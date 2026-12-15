@@ -196,6 +196,42 @@ class BitacoraTest(unittest.TestCase):
         texto = texto_entradas(("QA", "ruta")) + "\n## Lecciones\n- Siguiente: no es de la entrada\n"
         self.assertNotIn("Siguiente", L.leer_bitacora(texto)[0].campos)
 
+    def test_el_siguiente_que_otra_entrada_ya_tomo_no_vuelve_al_parte(self):
+        # Loop 2 (JUEGO) deja un «Siguiente»; Loop 3 (de otro modo) lo toma y lo dice en su «Por qué». El parte
+        # del próximo JUEGO no debe ofrecerlo otra vez (pasó con el Loop 11 de QA, que tomó el Loop 12).
+        e = entradas(("JUEGO", "ruta"), ("JUEGO", "ruta"), ("BACKEND", "ruta"))
+        e[0].campos["Siguiente"] = "lo viejo"
+        e[1].campos["Siguiente"] = "lo de daily.ts"
+        self.assertEqual(L.siguiente_pendiente(e, "JUEGO").n, 2)
+        e[2].campos["Por qué"] = "el turno dio BACKEND; el cambio es el «Siguiente» del Loop 2"
+        self.assertIsNone(L.siguiente_pendiente(e, "JUEGO"))  # no baja al del Loop 1: lo más viejo envejece
+
+    def test_el_siguiente_solo_sale_de_la_ultima_entrada_del_modo_que_lo_trae(self):
+        e = entradas(("VIM", "ruta"), ("VIM", "ruta"))
+        self.assertIsNone(L.siguiente_pendiente(e, "VIM"))
+        e[0].campos["Siguiente"] = "gugu"
+        self.assertEqual(L.siguiente_pendiente(e, "VIM").n, 1)
+        e[1].campos["Por qué"] = "directiva §1; el «Siguiente» del Loop 1 ya estaba hecho"
+        self.assertIsNone(L.siguiente_pendiente(e, "VIM"))
+        self.assertIsNone(L.siguiente_pendiente(e, "QA"))
+
+    def test_el_siguiente_tomado_por_su_modo_o_sin_comillas_tambien_cuenta(self):
+        e = entradas(("VIM", "ruta"), ("QA", "ruta"), ("VIM", "ruta"))
+        e[0].campos["Siguiente"] = "gugu"
+        # El texto literal del Loop 8 de loop/BITACORA.md, que nombra el «Siguiente» por su modo.
+        e[2].campos["Por qué"] = ("directiva §1, punto 1. El último «Siguiente» de VIM (`gugu`) ya estaba resuelto "
+                                  "en `dev` (#63).")
+        self.assertIsNone(L.siguiente_pendiente(e, "VIM"))
+        e[2].campos["Por qué"] = "lo de siempre"
+        e[1].campos["Verificación"] = "hecho el siguiente del loop 1"
+        self.assertIsNone(L.siguiente_pendiente(e, "VIM"))  # en cualquier campo, sin comillas ni mayúsculas
+
+    def test_el_campo_siguiente_no_toma_un_siguiente(self):
+        e = entradas(("JUEGO", "ruta"), ("QA", "ruta"))
+        e[0].campos["Siguiente"] = "daily.ts"
+        e[1].campos["Siguiente"] = "retomar el «Siguiente» del Loop 1 si queda tiempo"
+        self.assertEqual(L.siguiente_pendiente(e, "JUEGO").n, 1)
+
     def test_el_formato_trae_cada_campo_que_cierre_exige(self):
         salida = subprocess.run([sys.executable, "loop/loop.py", "formato"], cwd=L.RAIZ, capture_output=True,
                                 text=True).stdout
@@ -929,6 +965,65 @@ class EsperarTest(unittest.TestCase):
             t0 = time.time()
             callar(L.esperar, "t", [], 10_000, Path(d))
             self.assertLess(time.time() - t0, 600)
+
+
+class VimTest(unittest.TestCase):
+    """`loop.py vim`: lo esperado de un caso del editor, sacado del Vim de verdad con `feedkeys` (LOOP.md §6)."""
+
+    def test_la_notacion_de_los_ejercicios_pasa_a_una_cadena_de_vim(self):
+        self.assertEqual(L.teclas_vim("ciwhola<Esc>"), r'"ciwhola\<Esc>"')
+        self.assertEqual(L.teclas_vim("<C-r>:s/a/b/<CR>"), r'"\x12:s/a/b/\<CR>"')
+        # Un «<» que no abre un nombre conocido es literal, como en parseKeys (frontend/src/vim/keys.ts).
+        self.assertEqual(L.teclas_vim("a<b"), '"a<b"')
+        self.assertEqual(L.teclas_vim("d<foo>"), '"d<foo>"')
+        self.assertEqual(L.teclas_vim("<lt><Space>"), r'"\<lt>\<Space>"')
+        self.assertEqual(L.teclas_vim("<C-[>"), r'"\x1b"')
+        # Lo que cerraría la cadena o el renglón del guion va escapado, y <C-\> es Ctrl+\ como en parseKeys.
+        self.assertEqual(L.teclas_vim('f"x\\'), r'"f\"x\\"')
+        self.assertEqual(L.teclas_vim("i\n"), r'"i\x0a"')
+        self.assertEqual(L.teclas_vim("<C-\\>"), r'"\x1c"')
+        self.assertNotIn('"', L.teclas_vim('<C-">')[1:-1].replace('\\"', ""))
+
+    def test_el_guion_usa_feedkeys_y_no_normal(self):
+        g = L.guion_vim("v$d", (1, 2), ["ai"], "/t/entrada.json", "/t/salida.json")
+        self.assertIn('call feedkeys("v$d" .. "\\<Cmd>call Fin()\\<CR>", "tx")', g)
+        self.assertIn("set ai", g)
+        self.assertNotIn("normal", g)
+        with self.assertRaises(ValueError):
+            L.guion_vim("x", (0, 0), ["ai | !rm"], "/t/e", "/t/s")
+
+    def test_en_vivo_da_lo_mismo_que_las_filas_del_motor(self):
+        if not shutil.which("vim"):
+            # Sin vim no hay con qué comparar: la orden lo dice y sale 3, y el modo VIM cede su casilla.
+            self.assertEqual(callar(L.vim_cli, "abc", "x", "0,0", [], None)[0], 3)
+            return
+        # Filas de engine.test.ts (Loop 28) y una que `-Es` con `:normal` cortaba en el primer movimiento que falla.
+        self.assertEqual(L.correr_vim("abc\ndef", "v$d"), {"texto": "def", "cursor": [0, 0], "modo": "normal"})
+        self.assertEqual(L.correr_vim("abc\ndef", "jv$d")["texto"], "abc\n")
+        self.assertEqual(L.correr_vim("abc", "jx")["texto"], "bc")
+        self.assertEqual(L.correr_vim("añb", "lx"), {"texto": "ab", "cursor": [0, 1], "modo": "normal"})
+        self.assertEqual(L.correr_vim("x", "ihola<Esc>")["cursor"], [0, 3])
+        self.assertEqual(L.correr_vim("  a", "ox<Esc>", opciones=["ai"])["texto"], "  a\n  x")
+        self.assertEqual(L.correr_vim("  a", "ox<Esc>")["texto"], "  a\nx")
+        # Lo que queda abierto se lee donde quedó, con los nombres de modo del motor, no tras un <Esc> agregado.
+        self.assertEqual(L.correr_vim("abc", "ihola"), {"texto": "holaabc", "cursor": [0, 4], "modo": "insert"})
+        self.assertEqual(L.correr_vim("abc", "vl")["modo"], "visual")
+        self.assertEqual(L.correr_vim("abc", ":s/a/b/")["modo"], "cmdline")
+        self.assertIn("error", L.correr_vim("abc", "ix<C-r>"))
+        # Columnas en UTF-16, como Pos del motor: el emoji ocupa dos.
+        self.assertEqual(L.correr_vim("😀😀ab", "fax")["cursor"], [0, 4])
+        self.assertEqual(L.correr_vim("😀😀ab", "x", (0, 2))["texto"], "😀ab")
+
+    def test_en_vivo_sin_shell_y_con_los_errores_a_la_vista(self):
+        if not shutil.which("vim"):
+            self.assertEqual(callar(L.vim_cli, None, None, "0,0", [], "-")[0], 3)
+            return
+        with tempfile.TemporaryDirectory() as d:
+            marca = Path(d) / "marca"
+            L.correr_vim("abc", f":!touch {marca}<CR>")
+            self.assertFalse(marca.exists())
+        self.assertIn("E518", L.correr_vim("abc", "x", opciones=["foo"])["error"])
+        self.assertEqual(callar(L.vim_cli, "abc", "x", "a,b", [], None)[0], 1)
 
 
 class CliTest(unittest.TestCase):

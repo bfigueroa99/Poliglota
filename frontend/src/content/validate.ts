@@ -1,7 +1,7 @@
 // Revisa que el contenido de una pista sea jugable: ids únicos, respuestas que existen y retos de Vim
 // que su propia solución de referencia resuelve dentro del par. Lo usan los tests: un error aquí es un nivel roto.
 
-import { SYNTAXES, TRAP_SCENES, type Exercise, type Track } from '../core/types';
+import { SYNTAXES, TRAP_SCENES, type Exercise, type InputExercise, type Track } from '../core/types';
 import { Vim } from '../vim/engine';
 import { keyAllowed, vimGoalReached } from '../vim/goal';
 import { keyCount, parseKeys } from '../vim/keys';
@@ -34,6 +34,8 @@ export function validateTrack(track: Track): string[] {
       for (const m of validateDemo(level.demo)) err(`${where}/animación`, m);
       level.exercises.forEach((ex, i) => {
         for (const m of validateExercise(ex)) err(`${where}#${i + 1}`, m);
+        if (track.syntax === 'plain' && isVimKeysQuestion(ex) && !ex.caseSensitive)
+          err(`${where}#${i + 1}`, 'una pregunta de Vim con teclas por respuesta lleva caseSensitive: en Vim, DD y dd. son otra cosa');
       });
       // La trampa cierra el nivel: una sola, al final, cuando ya se practicó la idea que pone a prueba.
       const traps = level.exercises.flatMap((ex, i) => (ex.kind === 'trap' ? [i] : []));
@@ -115,6 +117,14 @@ export function validateExercise(ex: Exercise): string[] {
     }
   }
   return errors;
+}
+
+/**
+ * Una pregunta escrita sobre Vim cuyas respuestas son teclas (`dd`, `:wq`, `ZZ`): la consigna nombra Vim y ninguna
+ * respuesta lleva espacios. Una respuesta en palabras («modo normal») no es una tecla, y ahí las mayúsculas no importan.
+ */
+function isVimKeysQuestion(ex: Exercise): ex is InputExercise {
+  return ex.kind === 'input' && /\bvim\b/i.test(ex.prompt) && ex.answers.every((a) => !/\s/.test(a.trim()));
 }
 
 /** La retroalimentación por opción o por línea: claves que existen, que no son la respuesta, y textos no vacíos. */

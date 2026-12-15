@@ -61,6 +61,8 @@ desde su última vez × peso). No `N mod k`: una casilla perdida tardaría `k` i
   despertaría: un issue o un commit en `dev` fuera del loop (por ejemplo, un cambio de esta directiva).
 - **El «Siguiente» es opcional**: obligatorio, el loop se alimenta de sí mismo con el borde siguiente de lo
   mismo.
+- **Quien toma un «Siguiente» lo dice** en su entrada («el «Siguiente» del Loop K»): el parte ofrece solo el
+  último de cada modo y deja de ofrecerlo cuando alguna entrada lo nombra así (`siguiente_pendiente`).
 
 ## 3. Una iteración
 
@@ -132,7 +134,11 @@ típicas, un banco que no llega a 12, un texto copiado (todo es propio: CC BY-SA
   con su prueba; si no, el servidor rechaza el progreso de quien juega con cuenta.
 - **VIM**: el editor no tiene DOM; todo pasa por `feed(tecla)`. Un cambio de comportamiento lleva su prueba
   en `frontend/src/vim/engine.test.ts`, y lo esperado sale de correr el mismo caso en el `vim` de verdad
-  (`vim -Nu NONE -Es`), no de la memoria. La bitácora dice la orden y su salida.
+  con `loop.py vim TEXTO TECLAS [--cursor F,C] [--set ai]` (o `--casos` con un JSONL, para una comparación
+  aleatoria), no de la memoria. Usa `feedkeys`, como si se tecleara (`-Es` con `:normal` corta el resto en
+  el primer movimiento que falla), y devuelve texto, cursor y modo como el motor: columnas en UTF-16 y los
+  nombres de `Mode`. Sin shell (`-Z`); un caso que no se pudo leer trae `error`. La bitácora dice la orden y
+  su salida.
 
 ## 7. QA y BACKEND
 

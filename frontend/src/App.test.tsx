@@ -487,4 +487,18 @@ describe('con servidor', () => {
     expect(network.calls.some((c) => c.method === 'PUT')).toBe(false);
     expect(network.unhandled).toEqual([]);
   });
+
+  it('el teclado del teléfono no le pone mayúscula ni corrige el usuario', async () => {
+    // El servidor ya no distingue mayúsculas en el nombre (accounts/backends.py), pero el autocorrector del
+    // teléfono puede cambiar otras letras del usuario, y entonces no entra.
+    seedProgress();
+    server(0);
+    renderApp('#perfil');
+
+    const usuario = await screen.findByLabelText('Usuario');
+    expect(usuario).toHaveAttribute('autocapitalize', 'off');
+    expect(usuario).toHaveAttribute('autocorrect', 'off');
+    expect(usuario).toHaveAttribute('spellcheck', 'false');
+    expect(usuario).toHaveAttribute('autocomplete', 'username');
+  });
 });

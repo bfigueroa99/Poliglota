@@ -8,7 +8,7 @@ import {
   isDailyDone,
   type DailyChallenge,
 } from './daily';
-import { addDays, applyOutcome, applyPlacement, emptyProgress, type Progress } from './game';
+import { addDays, applyLegendary, applyOutcome, applyPlacement, emptyProgress, type Progress } from './game';
 import type { Exercise, Track, TypingExercise, VimExercise } from './types';
 
 // Pistas de juguete: tres mundos de dos niveles. El id de cada nivel dice su mundo (`vim-m2-n1`, mundo 2).
@@ -116,6 +116,31 @@ describe('reto del día: qué toca', () => {
     }
   });
 
+  it('la ronda de hoy que abre el mundo siguiente no cambia el reto de hoy; mañana, sí', () => {
+    const [n1, n2] = vim.worlds[0].levels;
+    const round = (levelId: string, mistakes: number, missed: string[] = []) => ({ trackId: 'vim', levelId, boss: false, exercises: 3, mistakes, overPar: 0, underPar: 0, maxCombo: 3, missed });
+    let changedTomorrow = false;
+    for (const day of days('2026-11-30', 20)) {
+      const yesterday = addDays(day, -1);
+      // Ayer: el primer nivel limpio (dominio 2) y el último del mundo 1 sin errores pero pidiendo ayuda (3 estrellas,
+      // dominio 1): el mundo 2 sigue cerrado.
+      let before = applyOutcome(emptyProgress(), round(n1.id, 0), TRACKS, at(yesterday)).progress;
+      before = applyOutcome(before, round(n2.id, 0, [`vim/${n2.id}/ayuda`]), TRACKS, at(yesterday)).progress;
+      expect(before.levels[`vim/${n2.id}`]).toMatchObject({ stars: 3, mastery: 1 });
+      // Hoy, otra ronda del último nivel le sube el dominio a 2 y abre el mundo 2.
+      const after = applyOutcome(before, round(n2.id, 1), TRACKS, at(day)).progress;
+      expect(after.levels[`vim/${n2.id}`].mastery).toBe(2);
+      expect(dailyChallenge(after, day, IDS, TRACKS), day).toEqual(dailyChallenge(before, day, IDS, TRACKS));
+      // Lo mismo con el modo legendario, que lleva el dominio al máximo de una vez.
+      const legend = applyLegendary(before, round(n2.id, 0), TRACKS, at(day));
+      expect(legend.passed).toBe(true);
+      expect(dailyChallenge(legend.progress, day, IDS, TRACKS), day).toEqual(dailyChallenge(before, day, IDS, TRACKS));
+      const tomorrow = addDays(day, 1);
+      if (worldOf(dailyChallenge(after, tomorrow, IDS, TRACKS).vim!.levelId) === 2) changedTomorrow = true;
+    }
+    expect(changedTomorrow).toBe(true);
+  });
+
   it('jugar hoy niveles saltados ayer no mueve el reto que ya estaba abierto', () => {
     const before = applyPlacement(emptyProgress(), vim, 1, 0, [], TRACKS, at('2026-11-29')).progress;
     const after = finishWorlds(before, vim, 2, '2026-11-30');
@@ -179,6 +204,22 @@ describe('reto del día: calificar y compartir', () => {
     // Sobre el par, sin resolver o bajo la meta: sale mal.
     expect(gradeDaily(challenge, { vimKeys: 10, typing: { wpm: 29, accuracy: 1 } }).map((r) => r.ok)).toEqual([false, false]);
     expect(gradeDaily(challenge, { vimKeys: null }).map((r) => r.ok)).toEqual([false]);
+  });
+
+  it('pedir ayuda en Vim o en mecanografía es no salir bien: vuelve al repaso, como en un nivel y como la pista', () => {
+    // El botón de ayuda dice «este ejercicio volverá en el repaso»; la parte de la pista ya llegaba aquí sin «a la primera».
+    expect(gradeDaily(challenge, { vimKeys: 7, vimHelp: true, typing: { wpm: 41, accuracy: 0.98 }, typingHelp: true })).toEqual([
+      { key: 'vim/v/00000001', trackId: 'vim', ok: false, underPar: true },
+      { key: 'mecanografia/m/00000002', trackId: 'mecanografia', ok: false, underPar: true },
+    ]);
+    // Sin ayuda en una parte, la otra no la arrastra.
+    expect(gradeDaily(challenge, { vimKeys: 9, vimHelp: false, typing: { wpm: 31, accuracy: 0.96 }, typingHelp: true }).map((r) => r.ok)).toEqual([true, false]);
+  });
+
+  it('el texto para compartir dice qué parte fue con ayuda', () => {
+    expect(dailyShareText(challenge, { vimKeys: 7, vimHelp: true, typing: { wpm: 41.4, accuracy: 0.981 }, typingHelp: true, trackCorrect: true })).toBe(
+      'Reto del día 30/11 · Vim: 7 teclas (par 9) con ayuda · Mecanografía: 41 PPM, 98 % con ayuda · Rust ✓',
+    );
   });
 
   it('una parte sin resultado no cuenta', () => {

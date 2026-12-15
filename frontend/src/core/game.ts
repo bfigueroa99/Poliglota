@@ -2,7 +2,7 @@
 // y logros. Todo es puro (recibe el progreso y devuelve uno nuevo) para poder probarlo sin navegador.
 
 import { ALL_PUZZLE_KEYS, PUZZLE_KIND_IDS } from '../puzzles/catalog';
-import { addFrozenDays, addToHistory, gapDays, isDay, mergeFrozenDays, mergeHistory } from './history';
+import { addFrozenDays, addToHistory, gapDays, isDay, mergeFrozenDays, mergeHistory, mergeOffStreakDays } from './history';
 import {
   advanceQuests,
   BOOST_SESSIONS,
@@ -61,6 +61,12 @@ export interface LevelRecord {
    * MASTERY_TO_UNLOCK se abre el siguiente. Falta en lo jugado antes de que hubiera rondas (ver `masteryOf`).
    */
   mastery?: number;
+  /**
+   * Cuándo el dominio llegó a MASTERY_TO_UNLOCK y abrió el nivel siguiente. El reto del día cuenta lo abierto antes de
+   * hoy (`daily.ts`): sin esto, una ronda de hoy que abre un mundo cambiaba el reto de hoy. Falta en lo que se abrió
+   * antes de que existiera, en lo saltado con la prueba (lo dice `firstAt`) y en lo que todavía no abre nada.
+   */
+  unlockedAt?: string;
 }
 
 export interface Progress {
@@ -97,12 +103,18 @@ export interface Progress {
   boosts?: number;
   /** Aciertos acumulados del repaso y errores encontrados en «Encuentra el error»: lo que cuentan sus logros. */
   counts?: { review: number; bugs: number };
-  /** XP de cada día del último año. Clave: `AAAA-MM-DD`. Un día con entrada es un día jugado. */
+  /** XP de cada día del último año. Clave: `AAAA-MM-DD`. Un día con entrada es un día jugado (salvo `offStreakDays`). */
   history?: Record<string, number>;
   /** Días del último año que cubrió un protector de racha, `AAAA-MM-DD`. */
   frozenDays?: string[];
   /** Días del último año que se recuperaron jugando (streakRepair.ts), `AAAA-MM-DD`. */
   repairedDays?: string[];
+  /**
+   * Días del último año que dieron XP sin sumar a la racha (repetir un nivel de otro día, una misión), `AAAA-MM-DD`.
+   * Están en `history` por su XP, pero el calendario de la racha no los marca como jugados. Un día sale de aquí en
+   * cuanto algo suma a la racha ese día.
+   */
+  offStreakDays?: string[];
   /** Los puzzles resueltos. Clave: `tipo/id` (puzzles/catalog.ts). Solo están los resueltos al menos una vez. */
   puzzles?: Record<string, PuzzleRecord>;
   /** Lo comprado en la tienda, con cuándo y a qué precio. Solo aparece al comprar algo. */
@@ -333,6 +345,25 @@ export function masteryOf(rec: LevelRecord | undefined): number {
   if (!rec) return 0;
   if (rec.skipped || rec.mastery === undefined) return MASTERY_TO_UNLOCK;
   return Math.min(MASTERY_MAX, Math.max(1, rec.mastery));
+}
+
+/**
+ * Desde cuándo abre el siguiente un nivel que queda con este dominio: lo guardado si ya lo abría, el instante de la
+ * ronda si esta lo abre, y nada si todavía no lo abre o lo abría desde antes de que esto se guardara.
+ */
+function opensAt(before: LevelRecord | undefined, mastery: number, iso: string): string | undefined {
+  if (mastery < MASTERY_TO_UNLOCK) return undefined;
+  if (before && masteryOf(before) >= MASTERY_TO_UNLOCK) return before.skipped ? undefined : before.unlockedAt;
+  return iso;
+}
+
+/** El registro con su `unlockedAt` al día (ver `opensAt`). */
+function withOpensAt(record: LevelRecord, before: LevelRecord | undefined, iso: string): LevelRecord {
+  const at = opensAt(before, masteryOf(record), iso);
+  const out = { ...record };
+  if (at) out.unlockedAt = at;
+  else delete out.unlockedAt;
+  return out;
 }
 
 /**
@@ -671,6 +702,10 @@ function finish(
   const boosts = clampBoosts(boostsLeft(prev) - (boosted ? 1 : 0) + (boostEarned ? BOOST_SESSIONS : 0));
   if (boosts > 0 || prev.boosts !== undefined) progress.boosts = boosts;
   if (gained > 0 || streakExtended) progress.history = addToHistory(prev.history, today, gained);
+  // El calendario de la racha marca un día jugado solo si sumó a la racha: uno que solo dio XP se anota aparte. Un
+  // último día de hoy o posterior (otro huso, como en `advanceStreak`) ya está contado.
+  if (countsForStreak && prev.offStreakDays?.includes(today)) progress.offStreakDays = prev.offStreakDays.filter((d) => d !== today);
+  else if (!countsForStreak && gained > 0 && !(isDay(prev.streak.lastDay) && prev.streak.lastDay >= today)) progress.offStreakDays = addFrozenDays(prev.offStreakDays, [today], today);
   const newAchievements = dueAchievements(progress, tracks);
   for (const a of newAchievements) progress.achievements[a.id] = iso;
   const gradesBefore = medalGrades(prev, tracks);
@@ -779,6 +814,8 @@ export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: TrackLike[
     mastery,
   };
   if (played?.legendary) record.legendary = true;
+  const unlockedAt = opensAt(before, mastery, iso);
+  if (unlockedAt) record.unlockedAt = unlockedAt;
   const next: Progress = {
     ...prev,
     levels: { ...prev.levels, [key]: record },
@@ -831,7 +868,7 @@ export function applyLegendary(prev: Progress, o: LevelOutcome, tracks: TrackLik
   const next: Progress = {
     ...prev,
     // De memoria y sin errores es dominarlo.
-    levels: { ...prev.levels, [key]: { ...before, completions: before.completions + 1, lastAt: now.toISOString(), legendary: true, mastery: MASTERY_MAX } },
+    levels: { ...prev.levels, [key]: withOpensAt({ ...before, completions: before.completions + 1, lastAt: now.toISOString(), legendary: true, mastery: MASTERY_MAX }, before, now.toISOString()) },
     stats: {
       ...prev.stats,
       underPar: prev.stats.underPar + o.underPar,
@@ -900,7 +937,7 @@ export interface DailyPartResult {
   /** La clave del ejercicio en el repaso. */
   key: string;
   trackId: string;
-  /** Salió bien: Vim dentro del par, mecanografía en la meta, el ejercicio de la pista al primer intento. */
+  /** Salió bien: Vim dentro del par, mecanografía en la meta, el ejercicio de la pista al primer intento; sin pedir ayuda. */
   ok: boolean;
   /** Vim bajo el par o mecanografía muy sobre la meta (cuenta para «Golfista»). */
   underPar: boolean;
@@ -1182,6 +1219,12 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
       const m = Math.max(masteryOf(ra), masteryOf(rb));
       if (!merged.skipped) merged.mastery = m;
     }
+    // Desde cuándo abre el siguiente: lo antes que lo abrió alguno. Si uno lo abría sin fecha (de antes, o saltado),
+    // no hay fecha: se abrió antes.
+    const opening = [ra, rb].filter((r) => masteryOf(r) >= MASTERY_TO_UNLOCK);
+    if (!merged.skipped && opening.length > 0 && opening.every((r) => r.unlockedAt !== undefined)) {
+      merged.unlockedAt = opening.map((r) => r.unlockedAt!).sort()[0];
+    }
     levels[key] = merged;
   }
   const achievements: Record<string, string> = { ...b.achievements };
@@ -1243,6 +1286,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.history || b.history ? { history: mergeHistory(a.history, b.history) } : {}),
     ...(a.frozenDays || b.frozenDays ? { frozenDays: mergeFrozenDays(a.frozenDays, b.frozenDays) } : {}),
     ...(a.repairedDays || b.repairedDays ? { repairedDays: mergeFrozenDays(a.repairedDays, b.repairedDays) } : {}),
+    ...(a.offStreakDays || b.offStreakDays ? { offStreakDays: mergeOffStreakDays(a, b) } : {}),
     ...(a.puzzles || b.puzzles ? { puzzles: mergePuzzles(a.puzzles, b.puzzles) } : {}),
     ...(a.purchases || b.purchases ? { purchases: mergePurchases(a.purchases, b.purchases) } : {}),
     ...(a.look || b.look ? { look: newerLook(a.look, b.look) } : {}),

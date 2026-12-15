@@ -9,6 +9,8 @@ from django.core.cache import cache
 from django.db import connection
 from django.test import Client, TestCase
 
+from accounts.forms import PASSWORD_TOO_SIMILAR, USERNAME_INVALID
+
 User = get_user_model()
 GOOD_PASSWORD = "caracol-azul-1987"
 LOGIN = "/api/auth/login/"
@@ -93,6 +95,46 @@ class AuthFlowTests(CacheIsolationMixin, TestCase):
         self.assertEqual(response.json(), {"user": {"username": "ana"}})
         self.assertEqual(self.api.get("/api/auth/me/").json(), {"user": {"username": "ana"}})
 
+    def test_login_ignores_the_case_of_the_name(self):
+        # El registro no deja crear «Ana» si existe «ana»: el nombre es uno solo. El teclado del teléfono pone la
+        # mayúscula inicial (o la quita), y eso no puede dejar fuera a nadie.
+        User.objects.create_user("ana", password=GOOD_PASSWORD)
+        User.objects.create_user("Bruno", password=GOOD_PASSWORD)
+        for typed, stored in (("Ana", "ana"), ("ANA", "ana"), ("bruno", "Bruno"), ("Bruno", "Bruno")):
+            with self.subTest(typed=typed):
+                api = ApiClient()
+                api.get("/api/csrf/")
+                response = api.post(LOGIN, {"username": typed, "password": GOOD_PASSWORD})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json(), {"user": {"username": stored}})
+        api = ApiClient()
+        api.get("/api/csrf/")
+        self.assertEqual(api.post(LOGIN, {"username": "Ana", "password": "otra-cosa-123"}).status_code, 400)
+
+    def test_a_session_opened_before_the_case_insensitive_login_stays_open(self):
+        # Django guarda en la sesión qué backend hizo el login y la descarta si ese backend ya no está en la lista:
+        # sin ModelBackend en AUTHENTICATION_BACKENDS, desplegar este cambio cerraría la sesión de todos.
+        User.objects.create_user("ana", password=GOOD_PASSWORD)
+        with self.settings(AUTHENTICATION_BACKENDS=["django.contrib.auth.backends.ModelBackend"]):
+            self.api.get("/api/csrf/")
+            self.assertEqual(self.api.post(LOGIN, {"username": "ana", "password": GOOD_PASSWORD}).status_code, 200)
+        self.assertEqual(self.api.get("/api/auth/me/").json(), {"user": {"username": "ana"}})
+
+    def test_two_old_names_that_differ_only_in_case_still_log_in_exactly(self):
+        # Cuentas de antes de que el registro mirara las mayúsculas: cada una entra con su nombre exacto.
+        User.objects.create_user("ana", password=GOOD_PASSWORD)
+        User.objects.create_user("Ana", password="Otra-Clave-987")
+        for typed, password, stored in (("ana", GOOD_PASSWORD, "ana"), ("Ana", "Otra-Clave-987", "Ana")):
+            with self.subTest(typed=typed):
+                api = ApiClient()
+                api.get("/api/csrf/")
+                response = api.post(LOGIN, {"username": typed, "password": password})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json(), {"user": {"username": stored}})
+        api = ApiClient()
+        api.get("/api/csrf/")
+        self.assertEqual(api.post(LOGIN, {"username": "ANA", "password": GOOD_PASSWORD}).status_code, 400)
+
     def test_inactive_user_cannot_log_in(self):
         User.objects.create_user("ana", password=GOOD_PASSWORD, is_active=False)
         self.api.get("/api/csrf/")
@@ -153,19 +195,48 @@ class RegisterValidationTests(CacheIsolationMixin, TestCase):
         self.assertIn("completamente numérica", text)
         self.assertIn("demasiado común", " ".join(self.errors({"username": "ana", "password": "password"})["password"]))
         similar = self.errors({"username": "maradona10", "password": "maradona10"})["password"]
-        self.assertIn("demasiado similar", " ".join(similar))
+        self.assertIn("demasiado común", " ".join(similar))
+
+    def test_password_similar_to_username(self):
+        # La traducción de Django dice «demasiado similar a la de nombre de usuario»: el mensaje es propio, en el tú
+        # de la app, y no deja de lado los demás que caen en el mismo envío.
+        errors = self.errors({"username": "maradona10", "password": "maradona10"})
+        self.assertEqual(list(errors), ["password"])
+        self.assertEqual(errors["password"][0], PASSWORD_TOO_SIMILAR)
+        self.assertIn("Esta contraseña es demasiado común.", errors["password"])
+        self.assertNotIn("la de nombre de usuario", " ".join(errors["password"]))
+        errors = self.errors({"username": "caracolazul", "password": "caracolazul1"})
+        self.assertEqual(errors, {"password": [PASSWORD_TOO_SIMILAR]})
+
+    def test_password_similar_even_if_username_fails(self):
+        # Si el nombre no pasa la revisión del campo (tomado, en otras mayúsculas o en letras de ancho completo, o con
+        # un carácter nulo), el formulario no lo copia al usuario: la contraseña se compara igual con lo que se
+        # escribió. Si no, el jugador corrige el nombre y recién en el segundo envío se entera de la contraseña.
+        User.objects.create_user("caracolazul", password="otra-clave-larga-9")
+        for username in ("caracolazul", "Caracolazul", "\uff43\uff41\uff52\uff41\uff43\uff4f\uff4c\uff41\uff5a\uff55\uff4c", "caracol\x00azul"):
+            with self.subTest(username=username):
+                errors = self.errors({"username": username, "password": "caracolazul1"})
+                self.assertEqual(set(errors), {"username", "password"})
+                self.assertEqual(errors["password"], [PASSWORD_TOO_SIMILAR])
+        # Más largo que el tope del nombre: no se compara (el validador no trabaja con textos enormes).
+        errors = self.errors({"username": "caracolazul " * 20, "password": "caracolazul1"})
+        self.assertEqual(list(errors), ["username"])
+        # Un nombre que falta no tiene con qué compararse: solo sale su error.
+        self.assertEqual(self.errors({"password": "caracolazul1"}), {"username": ["Este campo es obligatorio."]})
 
     def test_username_validators(self):
+        # Los mensajes son los que lee el jugador bajo el formulario: en el tú de la app y sin la errata de la
+        # traducción de Django («Introduza»), que además decía «menos de 150» cuando 150 sí vale.
         errors = self.errors({"username": "ana maría", "password": GOOD_PASSWORD})
-        self.assertIn("username", errors)
-        self.assertNotIn("password", errors)
+        self.assertEqual(errors, {"username": [USERNAME_INVALID]})
         errors = self.errors({"username": "a" * 151, "password": GOOD_PASSWORD})
-        self.assertIn("150", errors["username"][0])
+        self.assertEqual(errors, {"username": ["El nombre de usuario puede tener hasta 150 caracteres (tiene 151)."]})
+        response = self.api.post(REGISTER, {"username": "a" * 150, "password": GOOD_PASSWORD})
+        self.assertEqual(response.status_code, 201)
 
     def test_password_at_most_256_characters(self):
         errors = self.errors({"username": "ana", "password": "caracol-" + "x" * 249})
-        self.assertEqual(list(errors), ["password"])
-        self.assertIn("256", errors["password"][0])
+        self.assertEqual(errors, {"password": ["La contraseña puede tener hasta 256 caracteres (tiene 257)."]})
         response = self.api.post(REGISTER, {"username": "ana", "password": "caracol-" + "x" * 248})
         self.assertEqual(response.status_code, 201)
 

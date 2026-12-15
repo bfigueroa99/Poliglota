@@ -177,6 +177,13 @@ CACHES = {
 # Por encima de esto Django ni lee el cuerpo: el login o el registro no tienen por qué cargar megas en memoria.
 DATA_UPLOAD_MAX_MEMORY_SIZE = 600 * 1024
 
+# El login no distingue mayúsculas en el nombre, como el registro (accounts/backends.py). ModelBackend sigue en la
+# lista para que valgan las sesiones abiertas con él: Django descarta la de un backend que ya no está.
+AUTHENTICATION_BACKENDS = [
+    "accounts.backends.CaseInsensitiveModelBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},

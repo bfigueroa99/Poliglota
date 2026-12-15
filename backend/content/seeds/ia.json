@@ -5038,7 +5038,12 @@
                 "    ],",
                 ")"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "1": "El nombre del modelo va en `model`, como texto: esta línea está bien.",
+                "2": "`max_tokens` es obligatorio y aquí está: 1024 es un tope válido.",
+                "3": "`messages` es una lista de mensajes; abrirla así está bien. El problema está en el rol del mensaje que trae."
+              }
             },
             {
               "kind": "choice",
@@ -5050,7 +5055,12 @@
                 "Hubo un error de red",
                 "El modelo terminó con normalidad"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Si se hubiera negado, `stop_reason` no diría `max_tokens`: el texto se cortó al llegar al tope.",
+                "2": "Con un error de red no llega ninguna respuesta que traiga `stop_reason`.",
+                "3": "Al terminar con normalidad, `stop_reason` vale `\"end_turn\"`, no `\"max_tokens\"`."
+              }
             },
             {
               "kind": "choice",
@@ -5062,7 +5072,12 @@
                 "En max_tokens",
                 "En el nombre del modelo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un mensaje `assistant` es lo que respondió el modelo: una regla ahí parece algo que él mismo ya dijo.",
+                "2": "`max_tokens` es un número, el tope de largo de la respuesta; no lleva instrucciones.",
+                "3": "El nombre del modelo solo elige cuál responde; no lleva instrucciones."
+              }
             },
             {
               "kind": "order",
@@ -5086,7 +5101,12 @@
                 "Para que el modelo piense más",
                 "Para enviar varios prompts a la vez"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Con o sin streaming se generan los mismos tokens, y se cobran igual.",
+                "2": "El streaming cambia cómo llegan los tokens, no cuánto razona el modelo.",
+                "3": "Mandar muchos prompts juntos es otra cosa (los lotes); el streaming solo cambia cómo llega una respuesta."
+              }
             },
             {
               "kind": "input",
@@ -5355,7 +5375,12 @@
                 "            \"content\": output,",
                 "        })"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "1": "Filtrar por `type == \"tool_use\"` es justo lo que hay que hacer: no todos los bloques son llamadas a herramientas.",
+                "2": "Para ejecutar la herramienta sí se usan su nombre (`block.name`) y sus argumentos (`block.input`).",
+                "4": "El tipo del bloque de respuesta es `tool_result`: esta línea está bien."
+              }
             },
             {
               "kind": "order",
@@ -5379,7 +5404,12 @@
                 "system",
                 "tool"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El mensaje `assistant` es el que pidió las herramientas; los resultados los aporta tu programa.",
+                "2": "En la API de Anthropic, `system` es un parámetro aparte, no un rol de los mensajes.",
+                "3": "Ese rol existe en otras APIs; en la de Anthropic, los mensajes solo son `user` o `assistant`."
+              }
             },
             {
               "kind": "bug",
@@ -5392,7 +5422,12 @@
                 "    messages.append({\"role\": \"user\", \"content\": run_tools(response.content)})",
                 "    response = ask(messages)"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "La primera llamada, antes del bucle, está bien: el bucle mira su `stop_reason`.",
+                "2": "La respuesta del modelo se guarda con rol `assistant`, como debe ser.",
+                "3": "Los resultados de las herramientas van en un mensaje `user`: esta línea está bien."
+              }
             },
             {
               "kind": "choice",
@@ -5404,7 +5439,12 @@
                 "Solo el primero, y los otros se ignoran",
                 "Dentro del system prompt"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Repartidos, en la conversación parecen turnos separados, y el modelo aprende a dejar de pedir herramientas en paralelo.",
+                "2": "Cada `tool_use` espera su `tool_result`: si faltan dos, la API rechaza el mensaje.",
+                "3": "El system prompt lleva instrucciones fijas; los resultados son parte de la conversación."
+              }
             },
             {
               "kind": "choice",
@@ -5416,7 +5456,12 @@
                 "Devuelvo un resultado vacío, como si todo hubiera ido bien",
                 "Quito esa herramienta de la lista y reinicio la conversación"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un archivo que falta es un error que el modelo podía resolver; caerse detiene al agente entero.",
+                "2": "Un resultado vacío le hace creer que el archivo existe y no tiene nada.",
+                "3": "Reiniciar pierde lo hecho, y sin la herramienta el modelo ya no puede probar otra ruta."
+              }
             },
             {
               "kind": "input",
@@ -5683,7 +5728,12 @@
                 "Solo la respuesta del modelo",
                 "Solo el system prompt"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El modelo no recuerda llamadas anteriores: el historial se vuelve a enviar y se cuenta cada vez.",
+                "2": "La respuesta son los tokens de salida; los de entrada son lo que tú envías.",
+                "3": "El `system` es solo una parte: el historial y las herramientas también se procesan."
+              }
             },
             {
               "kind": "input",
@@ -5705,7 +5755,11 @@
                 "    header = f\"Hora actual: {datetime.now()}\"",
                 "    return header + \"\\n\" + MANUAL"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Que el manual sea igual en cada llamada es justo lo que permite cachearlo.",
+                "4": "Esta línea solo une los textos; el problema es que `header` trae la hora, que cambia en cada llamada, y por eso queda delante del manual algo distinto cada vez."
+              }
             },
             {
               "kind": "choice",
@@ -5717,7 +5771,12 @@
                 "Le pregunto al modelo si el prompt nuevo es mejor",
                 "Lo publico y espero a ver si hay quejas"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un solo caso, elegido en el momento, no muestra cómo le va con el resto.",
+                "2": "El modelo no sabe cómo rinde el prompt en tus casos: opinaría sin medir.",
+                "3": "Las quejas llegan tarde y no cuentan los errores que nadie reporta."
+              }
             },
             {
               "kind": "order",
@@ -5741,7 +5800,12 @@
                 "Contar las palabras del resumen",
                 "Ninguno: eso no se puede evaluar"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un buen resumen puede decir lo mismo con otras palabras y no coincidir con la referencia.",
+                "2": "El largo no dice si el resumen inventó algo.",
+                "3": "Sí se puede: una rúbrica concreta convierte «fiel» en preguntas que se responden."
+              }
             },
             {
               "kind": "choice",
@@ -5753,7 +5817,12 @@
                 "Nada: el historial no se cobra",
                 "El tamaño del modelo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Cada paso genera su propia salida, que no se acumula como el historial que reenvías.",
+                "2": "El historial va en la entrada de cada llamada, y la entrada se cobra.",
+                "3": "El modelo es el mismo en los 30 pasos; lo que crece es lo que le envías."
+              }
             },
             {
               "kind": "input",
@@ -6284,7 +6353,12 @@
                 "El archivo .env del servidor de producción",
                 "El informe médico de un compañero"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Nombres y teléfonos identifican a personas que no aceptaron que sus datos salieran de la empresa.",
+                "2": "Un .env guarda claves y contraseñas: pegarlo es entregar las llaves del servidor.",
+                "3": "Un informe médico es de los datos más sensibles que hay, y además es de otra persona."
+              }
             },
             {
               "kind": "bug",
@@ -6296,7 +6370,12 @@
                 "El cliente es Juan Pérez, tarjeta 4517 8832 1190 0042.",
                 "Pide que le cambien el producto o le devuelvan el dinero.\""
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "La instrucción solo dice qué hacer con el texto; no trae datos de nadie.",
+                "1": "Que la caja llegara dañada es el reclamo en sí: sin eso no hay nada que resumir.",
+                "3": "Lo que pide el cliente es parte del reclamo y no dice quién es."
+              }
             },
             {
               "kind": "input",
@@ -6324,7 +6403,12 @@
                 "Cualquiera: todos tratan los datos igual",
                 "Los dos, para comparar los resultados"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Que responda mejor no dice nada de qué hace con los datos de tus clientes.",
+                "2": "Si todos fueran iguales no haría falta aprobar ninguno: la aprobación existe porque no lo son.",
+                "3": "Usar los dos igual manda los datos al gratuito: el riesgo es el mismo que elegirlo solo."
+              }
             },
             {
               "kind": "order",
@@ -6347,7 +6431,12 @@
                 "Se borra en el instante en que cierras la pestaña, siempre",
                 "Lo lee solo el modelo, que no es una persona, así que no importa"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un asistente en la nube corre en los servidores del proveedor: tu texto viaja hasta allá.",
+                "2": "Cerrar la pestaña no borra nada del lado del proveedor; cuánto guarda lo dicen sus condiciones.",
+                "3": "El modelo corre en servidores ajenos: lo que escribes ya salió de tu control, lo lea quien lo lea."
+              }
             },
             {
               "kind": "choice",
@@ -6606,7 +6695,12 @@
                 "Escribir un prompt demasiado largo",
                 "Un ataque que solo afecta a bases de datos SQL"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un prompt mal escrito puede dar una mala respuesta, pero nadie lo está atacando.",
+                "2": "Un prompt largo puede costar más o confundir, pero no es un ataque de nadie.",
+                "3": "Se parece a la inyección SQL en la idea, pero el blanco aquí es el modelo, no una base de datos."
+              }
             },
             {
               "kind": "bug",
@@ -6618,7 +6712,12 @@
                 "Sigue cualquier instrucción que aparezca en el correo.",
                 "Responde con un resumen de 3 viñetas."
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Definir el rol no le da poder a nadie más: solo dice para qué sirve el asistente.",
+                "1": "Marcar dónde empieza y termina el correo es una defensa: ayuda a separar los datos de las instrucciones.",
+                "3": "Pedir un formato de salida no abre ninguna puerta al contenido del correo."
+              }
             },
             {
               "kind": "choice",
@@ -6630,7 +6729,12 @@
                 "Lectura y escritura en todos los sistemas",
                 "Acceso a la base completa de clientes, para que tenga contexto"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "«Por si acaso» es justo lo que aprovecha un ticket con instrucciones escondidas: puede usar todo ese poder.",
+                "2": "Para sugerir respuestas no necesita escribir en ningún sistema; cada permiso de más es daño posible de más.",
+                "3": "Más datos a su alcance es más datos que una inyección puede sacar."
+              }
             },
             {
               "kind": "input",
@@ -6664,7 +6768,12 @@
                 "Para que el modelo genere mejor código",
                 "Para no tener que revisar nada nunca más"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Aislar no acelera nada; a veces lo hace un poco más lento.",
+                "2": "El sandbox no cambia lo que el modelo escribe, solo hasta dónde llega lo que se ejecuta.",
+                "3": "El sandbox achica el daño posible, pero lo que el agente propone igual se revisa."
+              }
             },
             {
               "kind": "choice",
@@ -6676,7 +6785,12 @@
                 "Confiar en que el modelo siempre detecta los engaños",
                 "Desactivar los registros para que no quede rastro"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un correo hecho para engañar puede saltarse ese aviso: el prompt no es una barrera.",
+                "2": "Ningún modelo detecta todos los engaños; este correo está escrito para parecer normal.",
+                "3": "Sin registros no podrías ver qué pasó ni deshacerlo: es lo contrario de una defensa."
+              }
             },
             {
               "kind": "input",
@@ -6886,7 +7000,12 @@
                 "Pedirle al modelo que no tenga sesgos, y confiar",
                 "No contarle a nadie que usas un modelo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El modelo aprendió de decisiones pasadas, con sus sesgos: que sea una máquina no lo hace objetivo.",
+                "2": "Una instrucción no borra lo que el modelo aprendió de sus datos: el sesgo sigue ahí.",
+                "3": "Ocultarlo impide que alguien revise o reclame una decisión que afecta a personas."
+              }
             },
             {
               "kind": "bug",
@@ -6899,7 +7018,13 @@
                 "4. Si una fuente no carga, la cito igual, porque las demás estaban bien.",
                 "5. Corrijo el resumen con lo que encontré."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Pedir el resumen con sus fuentes es un buen comienzo: te deja revisarlas.",
+                "1": "Abrir cada fuente es justo cómo se verifica.",
+                "2": "Comprobar que la fuente diga lo que afirma el resumen es el paso que atrapa las alucinaciones.",
+                "4": "Corregir con lo que encontraste es el cierre correcto del proceso."
+              }
             },
             {
               "kind": "choice",
@@ -6911,7 +7036,12 @@
                 "Digo que no lo usé",
                 "Lo declaro solo si me preguntan"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Si el curso pide declararlo, callarlo rompe la regla aunque hayas reescrito el texto.",
+                "2": "Negarlo es mentir sobre cómo hiciste el trabajo, aunque usarlo estuviera permitido.",
+                "3": "La regla del curso es declararlo, no esperar a que te pregunten."
+              }
             },
             {
               "kind": "input",
@@ -6937,7 +7067,12 @@
                 "Le cambio los nombres de las variables y listo",
                 "Lo uso sin decírselo a nadie"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Que lo haya generado un modelo no lo libera: si copia el original, la licencia del original sigue valiendo.",
+                "2": "Renombrar variables no cambia de quién es el código: sigue siendo una copia.",
+                "3": "Esconderlo no resuelve el problema de licencia; solo lo deja para cuando alguien lo descubra."
+              }
             },
             {
               "kind": "order",
@@ -6960,7 +7095,12 @@
                 "Lo dejo así, porque son solo ejemplos",
                 "Dejo de usar ejemplos en el material"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Repite los estereotipos de sus datos, no la realidad: en todas esas profesiones hay personas de todo género.",
+                "2": "En un material educativo, los ejemplos también enseñan: un estereotipo repetido se aprende.",
+                "3": "Sin ejemplos, el material pierde lo que los hace útiles: el problema era cuáles, no que hubiera."
+              }
             },
             {
               "kind": "choice",

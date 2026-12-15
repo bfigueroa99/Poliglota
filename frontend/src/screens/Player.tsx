@@ -205,6 +205,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
   // cada texto.
   const vimKeysAt = useRef(new Map<number, number | null>());
   const typingAt = useRef(new Map<number, TypingStats>());
+  // En qué ejercicios se pidió ayuda: en el reto del día, esa parte no sale bien y vuelve al repaso, como en un nivel.
+  const helped = useRef(new Set<number>());
   const [dailyOutcome, setDailyOutcome] = useState<DailyOutcome | null>(null);
 
   const item = items[turn.index];
@@ -267,7 +269,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
 
   const check = useCallback(() => {
     if (turn.revealed || ex.kind === 'vim' || ex.kind === 'typing' || !isAnswered(ex, turn.value)) return;
-    const ok = grade(ex, turn.value);
+    const ok = grade(ex, turn.value, item.syntax);
     noteResult(turn.index, ok && !turn.hint, ok);
     setTurn((t) => ({ ...t, revealed: true, correct: ok }));
     if (ok) {
@@ -278,7 +280,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
       play('bad');
       loseHeart();
     }
-  }, [turn, ex, loseHeart, gainCombo, noteResult]);
+  }, [turn, ex, item.syntax, loseHeart, gainCombo, noteResult]);
 
   const onVimSolved = useCallback(
     ({ keys }: VimSolved) => {
@@ -376,8 +378,11 @@ export function Player({ spec }: { spec: PlaySpec }) {
       const outcome: DailyOutcome = {};
       const vimAt = at(c.vim?.key);
       if (vimKeysAt.current.has(vimAt)) outcome.vimKeys = vimKeysAt.current.get(vimAt) ?? null;
-      const typing = typingAt.current.get(at(c.typing?.key));
+      if (helped.current.has(vimAt)) outcome.vimHelp = true;
+      const typingIndex = at(c.typing?.key);
+      const typing = typingAt.current.get(typingIndex);
       if (typing) outcome.typing = typing;
+      if (helped.current.has(typingIndex)) outcome.typingHelp = true;
       const trackAt = at(c.track?.key);
       if (trackAt >= 0) outcome.trackCorrect = firstTry.includes(trackAt);
       const first = progress.challengeDay !== c.day;
@@ -492,6 +497,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
       solvedSet.current = new Set();
       vimKeysAt.current = new Map();
       typingAt.current = new Map();
+      helped.current = new Set();
       setSolved(0);
       setMistakes(0);
       setOverPar(0);
@@ -784,6 +790,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
               type="button"
               onClick={() => {
                 costly.current.add(turn.index);
+                helped.current.add(turn.index);
                 setTurn((t) => ({ ...t, hint: true }));
               }}
             >
@@ -1358,13 +1365,13 @@ function DailyResults({ spec, daily, result, outcome }: { spec: PlaySpec; daily:
     const detail =
       keys === null
         ? `viste la solución, par ${par}`
-        : `${plural(keys, 'tecla')}, par ${par} · ${keys < par ? 'bajo el par' : keys === par ? 'en el par' : 'sobre el par'}`;
+        : `${plural(keys, 'tecla')}, par ${par} · ${keys < par ? 'bajo el par' : keys === par ? 'en el par' : 'sobre el par'}${outcome.vimHelp ? ' · con ayuda' : ''}`;
     rows.push({ key: daily.vim.key, name: daily.vim.trackName, detail, ok: ok(daily.vim.key) });
   }
   if (daily.typing && outcome.typing) {
     const verdict = typingVerdict(outcome.typing, daily.typing.exercise);
     const goal = verdict === 'over' ? 'bajo la meta' : verdict === 'par' ? 'meta cumplida' : 'superaste la meta';
-    const detail = `${Math.round(outcome.typing.wpm)} PPM, ${Math.round(outcome.typing.accuracy * 100)} % · ${goal}`;
+    const detail = `${Math.round(outcome.typing.wpm)} PPM, ${Math.round(outcome.typing.accuracy * 100)} % · ${goal}${outcome.typingHelp ? ' · con ayuda' : ''}`;
     rows.push({ key: daily.typing.key, name: daily.typing.trackName, detail, ok: ok(daily.typing.key) });
   }
   if (daily.track && outcome.trackCorrect !== undefined) {

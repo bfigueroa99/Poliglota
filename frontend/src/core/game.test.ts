@@ -234,6 +234,28 @@ describe('el dominio por rondas', () => {
     expect(masteryOf(mergeProgress(old, a).levels['t/a'])).toBe(2);
   });
 
+  it('anota cuándo el dominio abrió el siguiente, y la fusión se queda con la primera vez', () => {
+    const one = applyOutcome(emptyProgress(), outcome({ mistakes: 1 }), [track], t('2026-11-28')).progress;
+    expect(one.levels['t/a'].unlockedAt).toBeUndefined();
+    const two = applyOutcome(one, outcome({ mistakes: 1 }), [track], t('2026-11-29')).progress;
+    expect(two.levels['t/a'].unlockedAt).toBe(t('2026-11-29').toISOString());
+    // Otra ronda no lo mueve: ya estaba abierto.
+    const three = applyOutcome(two, outcome(), [track], t('2026-11-30')).progress;
+    expect(three.levels['t/a'].unlockedAt).toBe(t('2026-11-29').toISOString());
+    // Limpio a la primera lo abre de una.
+    const clean = applyOutcome(emptyProgress(), outcome(), [track], t('2026-11-30')).progress;
+    expect(clean.levels['t/a'].unlockedAt).toBe(t('2026-11-30').toISOString());
+    expect(mergeProgress(clean, two).levels['t/a'].unlockedAt).toBe(t('2026-11-29').toISOString());
+    expect(mergeProgress(clean, one).levels['t/a'].unlockedAt).toBe(t('2026-11-30').toISOString());
+    // Uno de antes de las rondas (sin dominio) ya lo abría, sin fecha: la fusión no inventa una.
+    const old: Progress = {
+      ...emptyProgress(),
+      levels: { 't/a': { stars: 2, completions: 1, firstAt: '2026-11-01T00:00:00Z', lastAt: '2026-11-01T00:00:00Z' } },
+    };
+    expect(mergeProgress(old, clean).levels['t/a'].unlockedAt).toBeUndefined();
+    expect(applyOutcome(old, outcome(), [track], t('2026-11-30')).progress.levels['t/a'].unlockedAt).toBeUndefined();
+  });
+
   it('las respuestas de la partida corrigen la habilidad de la pista', () => {
     const r = applyOutcome(
       emptyProgress(),

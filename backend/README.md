@@ -48,8 +48,8 @@ de la cookie `csrftoken` (la cookie se lee desde JavaScript).
 |---|---|
 | `GET /api/csrf/` | 204. Deja puesta la cookie `csrftoken`. |
 | `GET /api/auth/me/` | `{"user": {"username": "ana"}}` o `{"user": null}`. |
-| `POST /api/auth/register/` `{"username", "password"}` | 201 `{"user": {…}}` y la sesión iniciada; 400 `{"errors": {"username": […], "password": […]}}` con los validadores de Django, en español (contraseña de hasta 256 caracteres); 429 `{"errors": {"__all__": ["Demasiados registros desde esta conexión. Prueba más tarde."]}}` pasadas 10 cuentas en una hora desde la misma IP. |
-| `POST /api/auth/login/` `{"username", "password"}` | 200 `{"user": {…}}`; 400 `{"errors": {"__all__": ["Usuario o contraseña incorrectos."]}}`; 429 `{"errors": {"__all__": ["Demasiados intentos. Espera 10 minutos."]}}` tras 8 fallos con ese nombre en 10 minutos. |
+| `POST /api/auth/register/` `{"username", "password"}` | 201 `{"user": {…}}` y la sesión iniciada; 400 `{"errors": {"username": […], "password": […]}}` con los validadores de Django, en español (el nombre, de hasta 150 caracteres: letras (también con tilde o ñ), números y `@ . + - _`; la contraseña, de hasta 256, y que no se parezca al nombre; esos cuatro mensajes son propios, en el tú de la app); 429 `{"errors": {"__all__": ["Demasiados registros desde esta conexión. Prueba más tarde."]}}` pasadas 10 cuentas en una hora desde la misma IP. |
+| `POST /api/auth/login/` `{"username", "password"}` | 200 `{"user": {…}}` (el nombre no distingue mayúsculas, como en el registro: «Ana» entra a la cuenta «ana», y la respuesta trae el nombre guardado); 400 `{"errors": {"__all__": ["Usuario o contraseña incorrectos."]}}`; 429 `{"errors": {"__all__": ["Demasiados intentos. Espera 10 minutos."]}}` tras 8 fallos con ese nombre en 10 minutos. |
 | `POST /api/auth/logout/` | 200 `{"user": null}`. |
 | `GET /api/progress/` | `{"progress": <Progress o null>, "updated_at": <ISO o null>}`; 401 `{"error": "Inicia sesión para guardar tu progreso."}` sin sesión. |
 | `PUT /api/progress/` `{"progress": <Progress>}` | 200 con la misma forma que el GET, con la XP que quedó guardada (recortada si pasaba los topes: ver «Límites»); 400 `{"errors": ["…"]}` si no es un `Progress` válido o si trae una compra nueva que no alcanza (ver «Progreso»); 413 si el cuerpo pasa de 512 KB; 429 `{"error": "Demasiados guardados seguidos. Espera unos segundos."}` y `Retry-After` pasados 20 guardados en 10 s del mismo jugador; 401 sin sesión. |
@@ -77,11 +77,12 @@ Detalles que importan al cliente:
   `streakRepair` (la racha cortada que se recupera jugando: `{day, count, lastDay, sessions}`, con `day` y `lastDay`
   fechas `"AAAA-MM-DD"`, `count` desde 1 y `sessions` de 0 a 3),
   `onboarded` (booleano), `challengeDay` (el último día en que se terminó el reto del día, `"AAAA-MM-DD"`), las
-  misiones y el desafío del mes (`quests`, `monthly`), `boosts` (0 a 30), el historial (`history`, `frozenDays`, `repairedDays`),
+  misiones y el desafío del mes (`quests`, `monthly`), `boosts` (0 a 30), el historial (`history`, `frozenDays`, `repairedDays`, `offStreakDays`),
   `puzzles` (los puzzles resueltos: `tipo/id` → `{stars 1..3, at}`, con `tipo` uno de `laberinto`, `regex`,
   `tuberias`, `fantasma`, `invernadero`, `fabrica`, `banco` o `transmisiones`, el id en kebab-case y `at` la fecha y
   hora ISO de la primera vez que se resolvió, como `"2026-11-30T14:05:00.000Z"`; hasta 500), `skipped` y
-  `legendary` (booleanos) y `mastery` (el dominio de las rondas, entero de 1 a 3) en cada nivel, y `ability` (la
+  `legendary` (booleanos), `mastery` (el dominio de las rondas, entero de 1 a 3) y `unlockedAt` (la fecha y hora ISO en
+  que ese dominio abrió el nivel siguiente; la usa el reto del día) en cada nivel, y `ability` (la
   habilidad en cada pista: id de pista en kebab-case → `{rating, answers}`, con `rating` un número entre -4 y 4 y
   `answers` un entero de 0 a 1.000.000; hasta 200 pistas). Cada vez que la XP guardada sube, se anota la diferencia: con eso se arma el
   ranking semanal. La XP tiene topes de subida (ver «Límites»): un guardado que los pasa responde 200 y se guarda

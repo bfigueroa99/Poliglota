@@ -113,6 +113,34 @@ describe('movimientos', () => {
     expect(run('fn main() {\n    x\n}', '$%').cursor).toEqual([2, 0]);
   });
 
+  // Lo esperado sale de `vim -Nu NONE -i NONE -Es` (9.1): sin `%` en 'cpoptions', `%` salta lo que está entre comillas
+  // dobles (si la línea tiene un número par) y los caracteres entre comillas simples, como `'('`.
+  it('% no cuenta los paréntesis entre comillas', () => {
+    expect(run('f(")") y', '%', [0, 1]).cursor).toEqual([0, 5]);
+    expect(run('f(")") y', '%', [0, 5]).cursor).toEqual([0, 1]);
+    expect(run('f(")",\n")") y', '%', [0, 1]).cursor).toEqual([1, 3]);
+    // Con un número impar de comillas en la línea, no se sabe qué está adentro: cuentan todos.
+    expect(run('(")', '%').cursor).toEqual([0, 2]);
+    // Desde adentro de unas comillas, lo que queda afuera no cuenta: `%` falla y el cursor no se mueve.
+    expect(run('say "a(b" (c)', '%', [0, 5]).cursor).toEqual([0, 5]);
+    expect(run('say "a(b)" (c)', '%', [0, 6]).cursor).toEqual([0, 8]);
+    expect(run("f('(') x", '%', [0, 1]).cursor).toEqual([0, 5]);
+    expect(run("f(')') x", '%', [0, 1]).cursor).toEqual([0, 5]);
+    expect(run("f('\\)') x", '%', [0, 1]).cursor).toEqual([0, 6]);
+  });
+
+  it('% sigue las comillas de una línea que termina en \\ (o detrás de una que termina así)', () => {
+    expect(run('"(a\\)\n")\\', '%%', [1, 0]).cursor).toEqual([0, 1]);
+    expect(run(')(" ) \\\n a)', '%', [1, 1]).cursor).toEqual([0, 1]);
+    expect(run('"(\\\n\\()"(', '%', [1, 2]).cursor).toEqual([0, 1]);
+    expect(run('f("\\)",\n)x', '%', [0, 1]).cursor).toEqual([1, 0]);
+  });
+
+  it('% empareja un paréntesis escapado solo con otro escapado', () => {
+    expect(run('f(\\)) x', '%', [0, 1]).cursor).toEqual([0, 4]);
+    expect(run('\\(a(b)\\) x', '%', [0, 1]).cursor).toEqual([0, 7]);
+  });
+
   it('{ y } saltan entre párrafos', () => {
     const v = run('a\nb\n\nc\nd\n\ne', '}');
     expect(v.cursor).toEqual([2, 0]);
@@ -473,8 +501,8 @@ describe('la búsqueda como movimiento (d/patrón<CR>)', () => {
 describe('objetos de texto con cuenta', () => {
   // Cada caso, comparado con Vim 9.1 (`vim -u NONE`). Además se comparó una tanda generada de 937 (aw, iw, aW, ip,
   // ap, i(, a(, i[ y a[, con cuentas de 1 a 3, desde cada columna de textos con puntuación, sangría, líneas vacías y
-  // tildes): difieren solo dos cosas que faltan, `i(` fuera de todo paréntesis (Vim 9.1 busca el siguiente) y `ip`
-  // con cuenta sobre una selección por líneas (Vim la extiende).
+  // tildes): difería `i(` fuera de todo paréntesis (Vim 9.1 busca el siguiente), que ya está, y falta `ip` con cuenta
+  // sobre una selección por líneas (Vim la extiende).
   const cases: [string, string, string, [number, number]][] = [
     // Palabras: con `aw`, cada una con sus blancos; con `iw`, palabras y blancos cuentan por uno. Cruzan líneas.
     ['uno dos tres cuatro', 'd2aw', 'tres cuatro', [0, 0]],
@@ -510,6 +538,57 @@ describe('objetos de texto con cuenta', () => {
     ['f(a(b(c)d)e)', '0llllllldi(', 'f(a(b()d)e)', [0, 6]],
     ['f(a(b(c)d)e)', '0lllllllda(', 'f(a(bd)e)', [0, 5]],
     ['f(a(b(c)d)e)', '0llllllld2i(', 'f(a()e)', [0, 4]],
+    // Fuera de todo paréntesis, Vim 9.1 busca el siguiente que abre, también en otra línea. Con cuenta, cada vez el
+    // siguiente desde el anterior (adentro o al lado, no el de afuera); un `)` suelto antes lo empareja y no cuenta.
+    ['foo(bar) x', 'di(', 'foo() x', [0, 4]],
+    ['foo(bar) x', 'da(', 'foo x', [0, 3]],
+    ['foo(bar) x', 'ci(Z<Esc>', 'foo(Z) x', [0, 4]],
+    ['foo(bar) x', 'yi(P', 'foo(barbar) x', [0, 6]],
+    ['foo x\nbar(baz)', 'di(', 'foo x\nbar()', [1, 4]],
+    ['foo x\n  bar{baz}', 'di{', 'foo x\n  bar{}', [1, 6]],
+    ['foo x[1] (y)', 'di[', 'foo x[] (y)', [0, 6]],
+    ['x f(\n  a\n)', 'di(', 'x f(\n)', [1, 0]],
+    // Lo de adentro en varias líneas, como `current_block`: si el `(` termina su línea, empieza en la siguiente, y si el
+    // `)` tiene delante solo sangría, termina antes de ella; el resto se ajusta como un movimiento exclusivo.
+    ['x f(\n  a)', 'jdi(', 'x f(\n)', [1, 0]],
+    ['f(\n  a,\n  b) x', 'jdi(', 'f(\n) x', [1, 0]],
+    ['f(\n  a, b)', 'jci(Z<Esc>', 'f(\nZ)', [1, 0]],
+    ['f(a\n  ) x', 'lldi(', 'f(\n  ) x', [0, 1]],
+    ['  g(\n    a\n  ) x', 'jdi(', '  g(\n  ) x', [1, 2]],
+    ['  g(\n    a\n  ) x', 'jci(Z<Esc>', '  g(\n    Z\n  ) x', [1, 4]],
+    ['{\n\ta\n\t} x', 'jldi{', '{\n\t} x', [1, 1]],
+    ['f(\n  a)', 'jllyi(P', 'f(\n  a  a)', [1, 2]],
+    ['f(\n\n  )', 'ldi(', 'f(\n  )', [1, 2]],
+    // Adentro solo hay blancos o nada: no se borra nada, y `ci(` escribe al principio de la línea del `)`.
+    ['f(\n  \n  )', 'jdi(', 'f(\n  \n  )', [1, 0]],
+    ['f(\n)', 'lci(Z<Esc>', 'f(\nZ)', [1, 0]],
+    ['f(\n  a\n)', 'jvi(d', 'f(\n)', [1, 0]],
+    // En visual, si el `)` tiene sangría delante y el `(` no termina su línea, un `a(` siguiente agranda al par de afuera.
+    ['x(a\n  g()\n  ) x', 'llvi(a(d', 'x x', [0, 1]],
+    ['f(a(b)c)', 'd2i(', 'f(a()c)', [0, 4]],
+    ['f(a(b)c)', 'd2a(', 'f(ac)', [0, 3]],
+    ['f(a(b)c)', 'd3i(', 'f(a(b)c)', [0, 0]],
+    ['x f(a) g(b)', 'd2i(', 'x f(a) g(b)', [0, 0]],
+    ['x) f(a)', 'di(', 'x) f(a)', [0, 0]],
+    ['x) f(a)', 'ldi(', 'x) f()', [0, 5]],
+    ['x (f(a)', 'lldi(', 'x (f(a)', [0, 2]],
+    ['foo(bar) x', '$di(', 'foo(bar) x', [0, 9]],
+    ['f(a) g(b)', 'di(w.', 'f() g()', [0, 6]],
+    // El cierre se busca como `%`: un `)` entre comillas no cierra (la apertura se busca sin mirar las comillas).
+    ['x f(")") y', 'di(', 'x f() y', [0, 4]],
+    ['f(")", g("x")) y', 'da(', 'f y', [0, 1]],
+    ["f(')') x", 'di(', 'f() x', [0, 2]],
+    // `\(` no es un paréntesis que `i(` busque, ni para abrir ni para cerrar.
+    ['x( a\\()', '5|di(', 'x()', [0, 2]],
+    ['(")" \\)x""x', 'lvi(d', '()" \\)x""x', [0, 1]],
+    ['x \\(a (c)', 'di(', 'x \\(a ()', [0, 7]],
+    ['f("\\")") y', 'di(', 'f() y', [0, 2]],
+    // Sobre un `\(`, Vim avanza una columna antes de buscar: no toma el `(` que lo sigue.
+    ['\\(()a', 'ldi(', '\\(()a', [0, 1]],
+    ['\\((  ()', 'l2di(', '\\((  ()', [0, 1]],
+    ['"\\(")()"', 'lldi(', '"\\(")()"', [0, 2]],
+    // Una línea con un número impar de comillas detrás de otra que termina en `\` (ya andaba; que no se rompa).
+    ['\\\\\n(\'"b)b', 'jdi(', '\\\\\n()b', [1, 1]],
     // Comillas: `2i"` se lleva las comillas, sin los blancos de `a"`.
     ['say "hi" now', 'fhd2i"', 'say  now', [0, 4]],
     ['say "hi" now', 'fhd3i"', 'say  now', [0, 4]],
@@ -540,6 +619,12 @@ describe('objetos de texto con cuenta', () => {
     expect(run('uno dos tres cuatro', 'v2awd').text).toBe('tres cuatro');
     expect(run('uno dos tres cuatro', 'wv2iwd').text).toBe('uno tres cuatro');
     expect(run('f(a(b)c)', 'fbv2i(d').text).toBe('f()');
+    // Fuera de todo paréntesis, `vi(` selecciona el de más adelante, como en Vim.
+    expect(run('f(a) x', 'vi(d').text).toBe('f() x');
+    expect(run('ab (cd)', 'vlli(d').text).toBe('ab ()');
+    // Sobre un par vacío, `vi(` falla y la selección queda como estaba.
+    expect(run('foo() x', 'vi(d').text).toBe('oo() x');
+    expect(run('foo() x', 'f(vi(d').text).toBe('foo) x');
     expect(run('say "hi" now', 'fhv2i"d').text).toBe('say  now');
     expect(run('uno dos tres cuatro', 'V2awd').text).toBe('tres cuatro');
   });
@@ -941,6 +1026,63 @@ describe('modo visual', () => {
     expect(v.cmdline).toBe(":'<,'>");
     v.type('s/a/b/<CR>');
     expect(v.text).toBe('a\nb\nb');
+  });
+});
+
+describe('la selección visual hasta el salto de línea', () => {
+  // Lo esperado sale de `vim -Nu NONE -i NONE -n` (9.1) con las mismas teclas, por `feedkeys`: con 'selection'
+  // inclusive, el cursor visual puede quedar sobre el salto de línea (con `$`, con `l` o siguiendo la columna deseada),
+  // y la selección lo incluye.
+  it('incluye el salto de línea como Vim', () => {
+    const cases: [string, string, string, Pos, Pos?][] = [
+      ['abc\ndef', 'v$d', 'def', [0, 0]],
+      ['abc\ndef\nghi', 'v$jd', 'aghi', [0, 1], [0, 1]],
+      ['abc\ndef', 'v$hd', '\ndef', [0, 0]],
+      ['abc\ndef', '$v$d', 'abdef', [0, 2]],
+      ['abc\n\ndef', 'jvd', 'abc\ndef', [1, 0]],
+      ['abc\ndef', 'vlllld', 'def', [0, 0]],
+      ['abcd\nde\nxyz', 'vllljd', 'xyz', [0, 0]],
+      ['abc\ndef', 'v$y$p', 'abcabc\n\ndef', [0, 3]],
+      ['abc\ndef', 'v$c<Esc>', 'adef', [0, 0], [0, 1]],
+      ['abc\ndef', 'v$rX', 'XXX\ndef', [0, 0]],
+      // En la última línea no hay salto que tomar.
+      ['abc\ndef', 'jv$d', 'abc\n', [1, 0]],
+      // `.` repite hasta el salto si la columna deseada era el final, y si no, la misma cantidad de caracteres.
+      ['abc\ndef\nghi', 'v$d.', 'ghi', [0, 0]],
+      ['abc\ndef\nghi', '$vhd.', 'def\nghi', [0, 0], [0, 1]],
+      ['hey\nx(c,\n  foo(a)x\n(c,\nabc\ndef', 'vk$d.', 'hey\nx(c,abc\ndef', [1, 4], [2, 1]],
+      // `vi(` por caracteres en varias líneas llega al salto, como `di(`.
+      ['x(a\n  b\n  ) x', 'lvi(d', 'x(  ) x', [0, 2]],
+      ['f(a,\n  b\n) z', 'f(lvi(d', 'f() z', [0, 2]],
+      // Con una selección, el par se busca desde su extremo de arriba, sin contar lo que está ahí.
+      ['  b)foo(a)foo(a)\n  {', '$v$ki(~', '  b)foo(a)foo(A)\n  {', [0, 14], [0, 6]],
+      ['{\nf(f(\n\n}  b)', 'vj$i(cZ<Esc>', '{\nf(f(\nZ)', [2, 0], [1, 1]],
+      // Un objeto que falla deja la columna deseada en el cursor: `k` ya no va al final.
+      ['  b)\nabab\nhey', '$vji{ky$p', '  b)\nababb\nhey', [1, 4], [1, 3]],
+      // `2$` en la última línea falla, como en Vim.
+      ['abc\ndef', 'j2$x', 'abc\ndf', [1, 1], [0, 1]],
+      // `p` por caracteres con un registro por líneas parte la línea y pone las líneas en medio.
+      ['abc\ndefgh\nx', 'yyjlv$p', 'abc\nd\nabc\nx', [2, 0]],
+      ['abc\n\nx', 'yyjvp', 'abc\n\nabc\nx', [2, 0]],
+      ['abc\ndefgh\nx', 'yyjllvlp', 'abc\nde\nabc\nh\nx', [2, 0]],
+      // Si lo de adentro no agranda la selección, el par de afuera se busca solo hacia atrás: sin él, falla.
+      ['f(a, (b))\nx', 'v$i(d', 'f(x', [0, 2], [0, 2]],
+      ['x ((a b)) y', 'vi(i(i(d', 'x () y', [0, 3], [0, 4]],
+      ['{{\n  x\n}}', 'vi{i{i{d', '{}', [0, 1], [1, 2]],
+    ];
+    for (const [text, keys, expected, cursor, start] of cases) {
+      const v = run(text, keys, start);
+      expect(v.text, keys).toBe(expected);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
+  });
+
+  it('la selección llega a la columna del salto de línea', () => {
+    const v = run('abc\ndef', 'v$');
+    expect(v.cursor).toEqual([0, 3]);
+    expect(v.selection).toEqual({ start: [0, 0], end: [0, 3], linewise: false });
+    v.type('<Esc>');
+    expect(v.cursor).toEqual([0, 2]);
   });
 });
 

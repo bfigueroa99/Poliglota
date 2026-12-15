@@ -212,7 +212,12 @@ que es el nombre de cada lenguaje o herramienta) y se ve si el jugador la pide; 
   cuando el jugador elige esa opción. Úsalo en los errores típicos: «Incluiste a Carla: `>` es estricto».
 - **`input`**: el jugador escribe. `answers` es la lista de respuestas aceptadas. Al comparar no importan las
   mayúsculas (salvo `caseSensitive: true`, que hace falta en Vim: `G` no es `g`) ni los espacios alrededor de
-  símbolos (`x=5` vale por `x = 5`). En `code`, el hueco se marca con `___`. Pon todas las variantes razonables.
+  símbolos (`x=5` vale por `x = 5`). En una pista de prosa (`syntax: "plain"`), en una respuesta de solo palabras
+  (letras, números y espacios), sin `code` ni `caseSensitive` y sin punto en ninguna respuesta, tampoco el punto final
+  que pone el teclado del teléfono con el doble espacio (`negarte.` vale por `negarte`). Por eso, en una pista de prosa,
+  una tecla u orden de Vim lleva `caseSensitive: true` (`dd.` borra dos líneas); `validateTrack` lo exige cuando la
+  consigna nombra Vim y ninguna respuesta lleva espacios. En las demás pistas, y en los demás
+  casos, escribe tú las variantes con punto que valgan. En `code`, el hueco se marca con `___`. Pon todas las variantes razonables.
 - **`order`**: `lines` en el orden correcto; la app las baraja. Las líneas no pueden repetirse y tiene que haber un
   solo orden válido. La indentación se conserva y se muestra.
 - **`bug`**: `code` es una lista de líneas y `answer` el índice (desde 0) de la que tiene el error. Opcional
