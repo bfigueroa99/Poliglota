@@ -56,7 +56,8 @@ const MAGENTA_PLAGA = '#e13bd2';
 const CABEZA_PLAGA = '#2a0b28';
 /** El muelle, azul saturado (el `--vim-blue` es tan claro que con brillo se ve blanco). */
 const AZUL_MUELLE = '#2f86ff';
-const AGUA = '#2a5f8f';
+/** El agua: un azul verdoso, que no se confunda con el aro del muelle. */
+const AGUA = '#2f8a9e';
 /** Cuánto aire queda entre lo más alto de una planta lista y su rombo. */
 export const AIRE_LISTA = 0.42;
 /** El rombo de «lista para cosechar»: un amarillo saturado, que no se confunda con un tomate verde. */
@@ -261,8 +262,9 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
   // bandejas, para no tapar el borde amarillo de una planta lista.
   const bajo = bay.at(bay.x, bay.y);
   const yMarco = bajo && bajo.floor !== 'pillar' ? suelo(bajo) : 0;
-  // Tierra oscura y no negra (negra parecía un hoyo), y por encima del charco, que si no la tapa.
-  piezas.push({ clave: 'bot-sombra', malla: 'cilindro', pos: [bx, yMarco + 0.022, bz], escala: [0.56, 0.004, 0.56], color: '#150e0b', tono: 1, sombra: false });
+  // Del mismo valor que la sombra de una planta (negra parecía un hoyo) y por debajo del charco, que se ve entero.
+  const oscura = bajo?.floor === 'dark' ? '#1b1522' : '#23190f';
+  piezas.push({ clave: 'bot-sombra', malla: 'cilindro', pos: [bx, yMarco + 0.0155, bz], escala: [0.6, 0.003, 0.6], color: oscura, tono: 1, sombra: false });
   for (let k = 0; k < 4; k++) {
     const [ox, oz] = [[0, -1], [1, 0], [0, 1], [-1, 0]][k];
     piezas.push({

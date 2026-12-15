@@ -666,8 +666,9 @@ class MotorWebGPU implements Motor {
         q.y = (desde ?? pos[1] + 0.45) + this.azar() * 0.2;
         q.vx = Math.cos(a) * radio * 0.8;
         q.vz = Math.sin(a) * radio * 0.8;
-        q.vy = -0.6 - this.azar() * 0.6;
-        q.vida = q.dura = 0.9;
+        // Rápidas: si tardan, el dron ya se fue y quedan colgando sobre la bandeja anterior.
+        q.vy = -1.5 - this.azar() * 0.8;
+        q.vida = q.dura = 0.6;
         q.tam = 0.06;
         q.piso = pos[1];
         q.seApaga = true;

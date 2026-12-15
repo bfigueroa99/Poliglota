@@ -183,12 +183,14 @@ export function escenaFabrica(f: Factory, pasoMs?: number): Escena {
     const [x, , z] = celda(it.x, it.y, ancho, fondo);
     const [px, pz] = PASO[b.dir];
     const forma = FORMA[it.item];
-    // La que espera en una máquina asoma sobre la punta de su boca (más adentro, atravesaba la pared).
-    const off = it.machine ? 0.52 : 0;
+    // La que espera en una máquina sale por su boca: delante de la punta si ahí hay una cinta o nada (encima de la
+    // boca la tapaba, y más adentro atravesaba la pared); si entrega directo a otra máquina o a la bodega, en la punta.
+    const pegada = f.ground(it.x + px, it.y + pz) === 'R' || (f.building(it.x + px, it.y + pz)?.kind ?? 'belt') !== 'belt';
+    const off = it.machine ? (pegada ? 0.52 : 0.76) : 0;
     piezas.push({
       clave: `pieza-${it.id}`,
       malla: forma.malla,
-      pos: [x + px * off, it.machine ? ALTO_PISO + 0.13 : ALTO_CINTA, z + pz * off],
+      pos: [x + px * off, it.machine ? (pegada ? ALTO_PISO + 0.13 : ALTO_CINTA) : ALTO_CINTA, z + pz * off],
       escala: forma.escala,
       giro: GIRO_X[b.dir],
       color: forma.color,
