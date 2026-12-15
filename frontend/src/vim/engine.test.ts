@@ -1061,6 +1061,14 @@ describe('la selección visual hasta el salto de línea', () => {
       ['  b)\nabab\nhey', '$vji{ky$p', '  b)\nababb\nhey', [1, 4], [1, 3]],
       // `2$` en la última línea falla, como en Vim.
       ['abc\ndef', 'j2$x', 'abc\ndf', [1, 1], [0, 1]],
+      // `p` por caracteres con un registro por líneas parte la línea y pone las líneas en medio.
+      ['abc\ndefgh\nx', 'yyjlv$p', 'abc\nd\nabc\nx', [2, 0]],
+      ['abc\n\nx', 'yyjvp', 'abc\n\nabc\nx', [2, 0]],
+      ['abc\ndefgh\nx', 'yyjllvlp', 'abc\nde\nabc\nh\nx', [2, 0]],
+      // Si lo de adentro no agranda la selección, el par de afuera se busca solo hacia atrás: sin él, falla.
+      ['f(a, (b))\nx', 'v$i(d', 'f(x', [0, 2], [0, 2]],
+      ['x ((a b)) y', 'vi(i(i(d', 'x () y', [0, 3], [0, 4]],
+      ['{{\n  x\n}}', 'vi{i{i{d', '{}', [0, 1], [1, 2]],
     ];
     for (const [text, keys, expected, cursor, start] of cases) {
       const v = run(text, keys, start);

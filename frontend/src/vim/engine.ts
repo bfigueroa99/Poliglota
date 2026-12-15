@@ -824,7 +824,8 @@ export class Vim {
     const e = inner.type === 'exclusive' ? decl(inner.end) : inner.end;
     if (cmpPos(inner.start, lo) >= 0 && cmpPos(sel.end, e) >= 0 && cmpPos(inner.start, inner.end) !== 0) {
       const p = decl(lo);
-      const outer = enclosingPair(L, p, pair[0], pair[1], 1, true);
+      // Solo hacia atrás (`findmatch`): si nada encierra, Vim falla y la selección queda como estaba.
+      const outer = enclosingPair(L, p, pair[0], pair[1], 1, true, false);
       if (!outer) return null;
       inner = this.innerBlock(outer[0], outer[1]);
     }
@@ -1791,6 +1792,13 @@ export class Vim {
         this.lines.splice(sel.start[0], 0, '');
         this.setCursor([sel.start[0], 0]);
         this.put(reg ?? '"', 1, true);
+      } else if (!linewise && val.linewise) {
+        // Por caracteres con un registro por líneas: Vim parte la línea donde empezaba la selección y pone las líneas
+        // en medio, con el cursor en la primera.
+        const [r, c] = sel.start;
+        const line = this.lines[r];
+        this.lines.splice(r, 1, line.slice(0, c), ...val.text.split('\n'), line.slice(c));
+        this.setCursor([r + 1, this.fnb(r + 1)]);
       } else {
         const atEnd = !linewise && this.col < sel.start[1];
         this.put(reg ?? '"', 1, linewise ? sel.start[0] <= this.last && this.row >= sel.start[0] : !atEnd);

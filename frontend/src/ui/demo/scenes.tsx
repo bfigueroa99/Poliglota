@@ -41,7 +41,8 @@ function VimView({ scene }: { scene: VimScene }) {
             let selTo = -1;
             if (sel && r >= sel.start[0] && r <= sel.end[0]) {
               selFrom = sel.linewise || r > sel.start[0] ? 0 : sel.start[1];
-              selTo = sel.linewise || r < sel.end[0] ? Math.max(line.length, 1) - 1 : sel.end[1];
+              // Como en el editor: por caracteres, el salto de línea seleccionado es una celda más.
+              selTo = sel.linewise ? Math.max(line.length, 1) - 1 : r < sel.end[0] ? line.length : sel.end[1];
             }
             const current = r === cr;
             return (

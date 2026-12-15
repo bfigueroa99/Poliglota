@@ -439,6 +439,7 @@ export function enclosingPair(
   close: string,
   count = 1,
   exclude = false,
+  forward = true,
 ): [Pos, Pos] | null {
   // Como `current_block`, que busca con 'cpoptions' en `%`: las comillas no cuentan, pero un paréntesis escapado
   // (`\(`) no es de los que se buscan.
@@ -491,6 +492,7 @@ export function enclosingPair(
   // líneas: un cierre suelto en el camino empareja la próxima apertura, que no cuenta. Con cuenta, cada búsqueda
   // parte de la apertura anterior, así que `d2i(` vacía el siguiente que viene, adentro o al lado.
   if (!enclosed) {
+    if (!forward) return null;
     let from: Pos = pos;
     for (let n = 0; n < count; n++) {
       let q = next(lines, from);
