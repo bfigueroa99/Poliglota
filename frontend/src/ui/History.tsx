@@ -52,6 +52,7 @@ const STATE_TEXT: Record<CalendarState, string> = {
   played: 'jugaste',
   frozen: 'te cubrió un protector',
   repaired: 'la recuperaste jugando',
+  offstreak: 'jugaste, sin sumar a la racha',
   missed: 'sin jugar',
   future: '',
   none: '',
@@ -61,7 +62,7 @@ const STATE_TEXT: Record<CalendarState, string> = {
 export function StreakCalendar({ progress }: { progress: Progress }) {
   const today = dayOf(new Date());
   const [month, setMonth] = useState(monthOf(today));
-  const weeks = monthCalendar(progress.history, progress.frozenDays, month, today, progress.repairedDays);
+  const weeks = monthCalendar(progress.history, progress.frozenDays, month, today, progress.repairedDays, progress.offStreakDays);
   const prevMonth = monthOf(addDays(`${month}-01`, -1));
   const nextMonth = monthOf(addDays(`${month}-01`, 32));
   // Hasta un año atrás, que es lo que guarda el historial.
@@ -114,6 +115,8 @@ export function StreakCalendar({ progress }: { progress: Progress }) {
         <span><span className="dot cal-frozen" aria-hidden="true" /> Te cubrió un protector</span>
         {/* Solo quien alguna vez recuperó la racha: a los demás les sobraría. */}
         {(progress.repairedDays?.length ?? 0) > 0 && <span><span className="dot cal-repaired" aria-hidden="true" /> La recuperaste jugando</span>}
+        {/* Solo si hay alguno en el mes: un día que dio XP sin sumar a la racha (repetir un nivel ya jugado). */}
+        {weeks.flat().some((c) => c?.state === 'offstreak') && <span><span className="dot cal-offstreak" aria-hidden="true" /> Jugaste sin sumar a la racha</span>}
         <span><span className="dot cal-missed" aria-hidden="true" /> Sin jugar</span>
       </p>
     </section>

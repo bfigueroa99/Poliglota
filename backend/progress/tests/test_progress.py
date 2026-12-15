@@ -805,3 +805,26 @@ class StreakRepairTests(FreshCountersMixin, TestCase):
         ):
             with self.subTest(days=days):
                 self.assertIn(expected, " | ".join(validate_progress(sample_progress(repairedDays=days))))
+
+
+class OffStreakDaysTests(FreshCountersMixin, TestCase):
+    """Los días que dieron XP sin sumar a la racha (`offStreakDays`, src/core/history.ts): el calendario no los marca."""
+
+    def setUp(self):
+        super().setUp()
+        self.user = User.objects.create_user("ana", password="clave-larga-123")
+        self.api = ApiClient(self.user)
+
+    def test_ida_y_vuelta(self):
+        progress = sample_progress(history={"2026-11-02": 20}, offStreakDays=["2026-11-02"])
+        self.assertEqual(validate_progress(progress), [])
+        self.assertEqual(self.api.put(URL, {"progress": progress}).status_code, 200)
+        self.assertEqual(self.api.get(URL).json()["progress"], progress)
+
+    def test_mal_formados(self):
+        for days, expected in (
+            ("2026-11-02", "«offStreakDays» tiene que ser una lista de fechas."),
+            (["2026-11-31"], "«offStreakDays.0» tiene que ser una fecha AAAA-MM-DD."),
+        ):
+            with self.subTest(days=days):
+                self.assertIn(expected, " | ".join(validate_progress(sample_progress(offStreakDays=days))))

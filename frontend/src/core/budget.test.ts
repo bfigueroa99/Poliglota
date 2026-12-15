@@ -73,6 +73,7 @@ function biggestProgress(): Progress {
     history: Object.fromEntries(days(HISTORY_DAYS).map((d) => [d, BIG])),
     frozenDays: days(HISTORY_DAYS),
     repairedDays: days(HISTORY_DAYS),
+    offStreakDays: days(HISTORY_DAYS),
     puzzles: Object.fromEntries(ALL_PUZZLE_KEYS.map((k) => [k, { stars: 3 as const, at: ISO }])),
     purchases: Object.fromEntries((Object.keys(SHOP_ITEMS) as ShopItemId[]).map((id) => [id, { at: ISO, price: BIG }])),
     look: { ...DEFAULT_LOOK, medal: ACHIEVEMENTS[0].id },

@@ -2,7 +2,7 @@
 // y logros. Todo es puro (recibe el progreso y devuelve uno nuevo) para poder probarlo sin navegador.
 
 import { ALL_PUZZLE_KEYS, PUZZLE_KIND_IDS } from '../puzzles/catalog';
-import { addFrozenDays, addToHistory, gapDays, isDay, mergeFrozenDays, mergeHistory } from './history';
+import { addFrozenDays, addToHistory, gapDays, isDay, mergeFrozenDays, mergeHistory, mergeOffStreakDays } from './history';
 import {
   advanceQuests,
   BOOST_SESSIONS,
@@ -103,12 +103,18 @@ export interface Progress {
   boosts?: number;
   /** Aciertos acumulados del repaso y errores encontrados en «Encuentra el error»: lo que cuentan sus logros. */
   counts?: { review: number; bugs: number };
-  /** XP de cada día del último año. Clave: `AAAA-MM-DD`. Un día con entrada es un día jugado. */
+  /** XP de cada día del último año. Clave: `AAAA-MM-DD`. Un día con entrada es un día jugado (salvo `offStreakDays`). */
   history?: Record<string, number>;
   /** Días del último año que cubrió un protector de racha, `AAAA-MM-DD`. */
   frozenDays?: string[];
   /** Días del último año que se recuperaron jugando (streakRepair.ts), `AAAA-MM-DD`. */
   repairedDays?: string[];
+  /**
+   * Días del último año que dieron XP sin sumar a la racha (repetir un nivel de otro día, una misión), `AAAA-MM-DD`.
+   * Están en `history` por su XP, pero el calendario de la racha no los marca como jugados. Un día sale de aquí en
+   * cuanto algo suma a la racha ese día.
+   */
+  offStreakDays?: string[];
   /** Los puzzles resueltos. Clave: `tipo/id` (puzzles/catalog.ts). Solo están los resueltos al menos una vez. */
   puzzles?: Record<string, PuzzleRecord>;
   /** Lo comprado en la tienda, con cuándo y a qué precio. Solo aparece al comprar algo. */
@@ -696,6 +702,10 @@ function finish(
   const boosts = clampBoosts(boostsLeft(prev) - (boosted ? 1 : 0) + (boostEarned ? BOOST_SESSIONS : 0));
   if (boosts > 0 || prev.boosts !== undefined) progress.boosts = boosts;
   if (gained > 0 || streakExtended) progress.history = addToHistory(prev.history, today, gained);
+  // El calendario de la racha marca un día jugado solo si sumó a la racha: uno que solo dio XP se anota aparte. Un
+  // último día de hoy o posterior (otro huso, como en `advanceStreak`) ya está contado.
+  if (countsForStreak && prev.offStreakDays?.includes(today)) progress.offStreakDays = prev.offStreakDays.filter((d) => d !== today);
+  else if (!countsForStreak && gained > 0 && !(isDay(prev.streak.lastDay) && prev.streak.lastDay >= today)) progress.offStreakDays = addFrozenDays(prev.offStreakDays, [today], today);
   const newAchievements = dueAchievements(progress, tracks);
   for (const a of newAchievements) progress.achievements[a.id] = iso;
   const gradesBefore = medalGrades(prev, tracks);
@@ -1276,6 +1286,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.history || b.history ? { history: mergeHistory(a.history, b.history) } : {}),
     ...(a.frozenDays || b.frozenDays ? { frozenDays: mergeFrozenDays(a.frozenDays, b.frozenDays) } : {}),
     ...(a.repairedDays || b.repairedDays ? { repairedDays: mergeFrozenDays(a.repairedDays, b.repairedDays) } : {}),
+    ...(a.offStreakDays || b.offStreakDays ? { offStreakDays: mergeOffStreakDays(a, b) } : {}),
     ...(a.puzzles || b.puzzles ? { puzzles: mergePuzzles(a.puzzles, b.puzzles) } : {}),
     ...(a.purchases || b.purchases ? { purchases: mergePurchases(a.purchases, b.purchases) } : {}),
     ...(a.look || b.look ? { look: newerLook(a.look, b.look) } : {}),

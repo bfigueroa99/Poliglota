@@ -327,3 +327,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #83
 - Siguiente: el feedback incompleto que queda en teoría de la computación (3), ética (2), redes (2), bases de datos (1) y computación gráfica (1)
+
+## Loop 27 · JUEGO · 2026-12-15
+- Qué: el calendario de la racha ya no pinta como jugado un día que dio XP sin sumar a la racha (por ejemplo, solo repetir un nivel ya jugado, o una misión). Esos días se anotan en `offStreakDays` (campo nuevo de `Progress`, validado en `backend/progress/validation.py`), salen de ahí en cuanto algo suma a la racha ese día y el calendario los marca aparte: «jugaste, sin sumar a la racha», con su entrada en la leyenda. Su XP sigue contando en la semana. Al fusionar dispositivos, un día queda fuera solo si ninguno lo sumó (`mergeOffStreakDays`). El README y `backend/README.md` lo dicen.
+- Por qué: el «Siguiente» del Loop 19. Directiva §1, punto 1: el README dice que la racha avanza solo con algo nuevo y que el perfil muestra «el calendario de la racha», pero ese calendario marcaba como jugado cualquier día con XP, también uno en que la racha se cortó. Decisión: el calendario es de la racha, así que un día así no se marca como jugado, pero tampoco como «sin jugar», porque sí se jugó.
+- Verificación: `loop.py puerta --base` en `dev`: `LÍNEA BASE VERDE · loop: pruebas: 114, frontend: tests: 1643, backend: tests: 273`. Pruebas nuevas en `quests.test.ts`: sin el cambio, `npx vitest run src/core/quests.test.ts` → `3 failed | 27 passed` (el día 3 salía `played`; faltaba `mergeOffStreakDays`). Con el cambio: `30 passed`. Prueba de pantalla nueva en `Constancia.test.tsx`: con el `History.tsx` de `dev` → `1 failed` (`Unable to find an element with the text: 14: jugaste, sin sumar a la racha, 15 XP`); con el cambio, `42 passed` entre los dos archivos. Backend: `manage.py test progress` → `OK (skipped=2)`. Puerta: `verificar: VERDE (89 s)`, `PUERTA VERDE · sello guardado` en los dos commits (frontend `Tests 1647 passed (1647)`, backend `Ran 275 tests`).
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos. Dejó dos para arreglar y un menor, arreglados en el segundo commit: el lector decía «sin jugar, 20 XP» de un día que sí se jugó (ahora tiene su estado `offstreak`), el cambio de pantalla no tenía su prueba (ahora la tiene y falla sin el cambio) y un último día de racha posterior a hoy (otro huso) anotaba el día como fuera de la racha (ahora no, con su prueba).
+- Modelos: contexto, puerta y cierre: comando; JUEGO: la sesión (opus) · high, al primer intento sí; revisión: subagente `revisor-loop` (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md`: cada prueba se vio fallar por la razón esperada antes del cambio. El revisor leyó `engineering-code-review` y `accessibility-review` (axe da `[]` en la prueba nueva).
+- Issues: sin pedidos
+- PR: #84
+- Siguiente: la racha de una partida que solo completa misiones (XP de misión sin partida que sume) también da un día fuera de la racha; mirar si el inicio debería decir que esa partida no sumó a la racha
