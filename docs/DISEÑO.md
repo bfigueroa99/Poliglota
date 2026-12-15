@@ -573,6 +573,50 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   una vez y cada corrida vuelve a definir la biblioteca de su juego), el puente y su armado (un `.mjs` por juego) y la
   pantalla (`Programa.tsx`: lenguaje, borrador, reproducción, consola, puente, tabla de órdenes). Las pruebas del
   Invernadero siguieron pasando sin cambios de comportamiento.
+- **La vista 3D de los puzzles** (`src/puzzles/mundo3d/`): Benjamin pidió mejorar los puzzles «para que sean juegos
+  3D», con la skill `mundo-procedural` de skillsf99. Los cuatro que tienen un mundo (el Laberinto, el Invernadero, la
+  Fábrica y la pista de la Carrera contra el fantasma) se ven como maquetas 3D; los de texto (regex, tuberías, banco,
+  transmisiones) no tienen un mundo que mostrar y siguen igual.
+  - *El 3D es otra forma de mirar el mismo estado*: cada puzzle tiene una función pura (`escena3d.ts`) que convierte
+    su estado en piezas con una clave estable; el motor compara por clave y anima lo que cambió (deslizar, saltar en
+    arco, crecer, encogerse, chispas de una vez). Las reglas, las teclas y las estrellas no cambian. El tablero en 2D
+    sigue siendo el respaldo: sin WebGPU (o en jsdom), si el jugador elige «Ver en 2D» (se recuerda en el navegador) o
+    si la GPU se cae, se ve el 2D de siempre.
+  - *WebGPU directo, sin motor de terceros* (lo que pide la skill): mallas, materiales y el atlas de letras se generan
+    por código, sin modelos ni imágenes. El motor (`motor.ts`, unos 17 KB comprimido) es un paquete aparte que se baja
+    solo si hay un adaptador WebGPU. Dibuja solo cuando algo se mueve, no crea objetos por cuadro y ajusta la
+    resolución con lo que mide la GPU (meta: 9 ms por cuadro en una GPU integrada).
+  - *Que se lea antes que lindo*: paredes bajas, una cámara alta y un poco girada, y una prueba (`tapados`, en
+    `camara.ts`) que tira un rayo desde la cámara a cada moneda, planta, pieza y máquina en cada paso de la solución de
+    referencia de cada puzzle: nada puede quedar detrás de una pared. Los colores salen de los tokens `--vim-*`, que
+    son oscuros en los dos temas, como el editor Vim.
+  - *Accesible igual que el 2D*: el marco del lienzo lleva la misma descripción en palabras que el tablero (y es
+    decorativo donde el tablero de verdad es el editor o el texto), la cámara se maneja también con botones, el foco
+    del teclado se queda en el puzzle y con «reducir movimiento» nada se anima solo.
+  - *Revisado con las dos puertas de la skill*: un banco de pruebas solo de desarrollo (`frontend/dev/mundo3d.html`,
+    con el contrato `window.__mundo`) saca capturas de poses fijas que revisa un crítico visual que no vio el código.
+    Hicieron falta 18 rondas para que no quedara nada bloqueante ni mayor, y 8 más para arreglar también los menores
+    (cada arreglo destapaba otra cosa que mirar). Lo que más enseñó: medir la lectura desde la cámara de juego (un aro
+    de pie se ve de canto, una bola café no es un hongo, una pieza rosada desaparece sobre una tapa rosada), que un
+    bisel más fino que un píxel necesita bajar su brillo y que las letras chicas se mezclan con su alfa de verdad. Esas
+    rondas también encontraron dos errores del motor: las piezas de una misma cosa flotaban cada una con su fase y se
+    separaban (ahora comparten la fase con `grupo`), y las partículas avanzaban con el reloj recortado de la cámara y,
+    si el motor estaba quieto, nacían ya caídas (ahora llevan su propio reloj). Los últimos puntos sueltos en las aristas
+    tenían dos causas. Una era del shader: las derivadas (la grilla del piso, los galones, el brillo) salían de valores
+    interpolados en el centroide, que salta de lugar en el borde de cada triángulo; ahora salen de copias interpoladas
+    en el centro. La otra, del renderizador por software con que se sacan las capturas: SwiftShader evalúa corrida la
+    profundidad de las 4 muestras, y lo que queda escondido a pocos centímetros bajo una superficie visible (la pared
+    de la tierra bajo el borde de una bandeja, el muro detrás de una puerta, los brazos del dron dentro del cuerpo)
+    asomaba en hileras de puntos a lo largo de las aristas. Se probó y se descartó la sombra, la precisión del búfer
+    de profundidad y la interpolación; lo que lo arregla es que cada muestra escriba su propia profundidad desde el
+    fragmento. Eso cuesta caro (el fragmento corre una vez por muestra y la GPU ya no descarta antes de sombrear),
+    así que el motor lo hace solo cuando el adaptador es por software (`esPorSoftware`, en `gpu.ts`); una GPU de
+    verdad calcula bien esa profundidad y usa el shader de siempre. Igual se dejó más holgura donde había poca: la
+    puerta sale 3 cm del muro y los brazos del dron nacen en su cáscara. La puerta de rendimiento necesita una
+    GPU de verdad: en la nube solo hay un renderizador por software, así que queda pendiente de correr en un equipo
+    con GPU (el comando está en el PR que la trajo).
+  - *Las piezas de la Fábrica tienen número*: para que una pieza se deslice por la cinta (y no desaparezca y aparezca
+    en la casilla siguiente) el simulador le da a cada una un número que no cambia mientras viaja.
 - **El Banco de pruebas y las Transmisiones** (`src/puzzles/banco/` y `src/puzzles/transmisiones/`): Benjamin mandó
   una lista de sitios para practicar programación (los de algoritmos y entrevistas, los de dominar un lenguaje, los de
   programación competitiva, los de acertijos matemáticos y el calendario de diciembre) y pidió llevar sus ideas a la
@@ -776,3 +820,5 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 - Ejercicios de arreglar el error escribiendo la línea corregida, no solo encontrándola.
 - Más retroalimentación por opción equivocada en el contenido (el formato ya existe: `feedback`).
 - Más pistas (Java, C++, Haskell, Kotlin…) y más mundos en las que tienen tres.
+- La vista 3D: medir el recorrido en GPUs de verdad (integradas y de teléfono) con `capturar.mjs` de la skill
+  `mundo-procedural`, y pensar si las Tuberías de Bash o las Transmisiones tienen un mundo que mostrar.
