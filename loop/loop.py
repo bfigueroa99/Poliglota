@@ -2,7 +2,7 @@
 """Herramienta del loop de Políglota (sin dependencias: solo la biblioteca estándar).
 
 El protocolo es LOOP.md; esta herramienta decide con código lo que allí se dice en prosa. Órdenes:
-contexto, turno, entorno, reclamar, puerta, cierre, fusionada, salud, issues, check, formato y esperar.
+contexto, turno, entorno, reclamar, puerta, cierre, fusionada, salud, issues, check, formato, esperar y vim.
 Las que solo leen no escriben nada en el árbol; `reclamar` empuja una rama y `puerta` guarda su estado en
 el directorio git del checkout (`.git/loop-estado/`, o el del worktree).
 
@@ -21,6 +21,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -1071,8 +1072,161 @@ def contexto(desde: str = "") -> int:
 
 # ---------------------------------------------------------------- CLI
 
+# ---------------------------------------------------------------- vim
+
+# Los nombres que parseKeys (frontend/src/vim/keys.ts) reconoce entre ángulos; los demás «<» son literales.
+NOMBRES_VIM = {"esc", "escape", "cr", "enter", "return", "bs", "backspace", "tab", "del", "delete", "space", "lt",
+               "bar", "bslash", "left", "right", "up", "down"}
+OPCION_VIM = re.compile(r"[a-z]+(=[\w,.-]*)?")
+# mode(1) de Vim → Mode del motor (frontend/src/vim/engine.ts); lo demás (p. ej. «no», un operador a medias)
+# se deja tal cual: el motor no tiene ese estado y la comparación lo verá.
+MODOS_VIM = {"n": "normal", "i": "insert", "v": "visual", "V": "visual-line", "c": "cmdline"}
+
+
+def teclas_vim(notacion: str) -> str:
+    """La notación de los ejercicios («ciwhola<Esc>») como cadena de Vim entre comillas dobles, para feedkeys."""
+    partes, i = [], 0
+    while i < len(notacion):
+        ch = notacion[i]
+        if ch == "<":
+            fin = notacion.find(">", i + 1)
+            nombre = notacion[i + 1:fin] if fin > i + 1 else ""
+            if nombre.lower() in NOMBRES_VIM:
+                partes.append(f"\\<{nombre}>")
+                i = fin + 1
+                continue
+            ctrl = re.fullmatch(r"[cC]-(.)", nombre)
+            if ctrl:  # Ctrl+tecla como en parseKeys, también <C-"> y <C-\>: va como su código de control
+                c = ctrl.group(1)
+                codigo = 27 if c == "[" else (ord(c.upper()) ^ 0x40 if c.upper() in "@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_"
+                                         else None)
+                if codigo is not None:
+                    partes.append(f"\\x{codigo:02x}")
+                elif c.isalnum():
+                    partes.append(f"\\<C-{c}>")
+                else:  # Ctrl con un signo («<C-">») no tiene código propio: llega el signo, escapado
+                    partes.append("\\" + c if c in '"\\' else c)
+                i = fin + 1
+                continue
+        if ch in '"\\':
+            partes.append("\\" + ch)
+        elif ord(ch) < 32:
+            partes.append(f"\\x{ord(ch):02x}")
+        else:
+            partes.append(ch)
+        i += 1
+    return '"' + "".join(partes) + '"'
+
+
+def guion_vim(teclas: str, cursor: tuple[int, int], opciones: list[str], entrada: str, salida: str) -> str:
+    """El guion que corre un caso. `feedkeys(…, "tx")` y no `:normal`: las teclas van como tecleadas, así que un
+    movimiento que falla suena y sigue, como en el editor; `:normal` cortaba ahí el resto (Loop 28). El estado se
+    lee con `<Cmd>` dentro del mismo tecleo, antes del `<Esc>` que agrega la bandera `x`: así un caso que queda en
+    insertar, en la línea de comandos o con un operador a medias dice dónde quedó. Un comando que espera una tecla
+    más se come el `<Cmd>`, y la orden lo dice como error. Las columnas van en unidades UTF-16, como `Pos` del motor."""
+    for op in opciones:
+        if not OPCION_VIM.fullmatch(op):
+            raise ValueError(f"opción de Vim no válida: {op!r}")
+    return "\n".join([
+        "scriptencoding utf-8",
+        "set nomore shortmess+=F",
+        "let s:errores = []",
+        *(f"try | set {op} | catch | call add(s:errores, v:exception) | endtry" for op in opciones),
+        "function! s:U16(fila, col) abort",  # caracteres → unidades UTF-16
+        "  return strutf16len(strcharpart(getline(a:fila + 1), 0, a:col))",
+        "endfunction",
+        "function! s:Car(fila, u16) abort",  # unidades UTF-16 → caracteres
+        "  let l:t = getline(a:fila + 1) | let l:n = 0",
+        "  while l:n < strcharlen(l:t) && strutf16len(strcharpart(l:t, 0, l:n + 1)) <= a:u16 | let l:n += 1 | endwhile",
+        "  return l:n",
+        "endfunction",
+        "function! Fin() abort",
+        "  let l:f = line('.') - 1",
+        "  let s:r = {'texto': join(getline(1, '$'), \"\\n\"), 'cursor': [l:f, s:U16(l:f, charcol('.') - 1)], "
+        "'modo': mode(1)}",
+        "endfunction",
+        f"call setline(1, json_decode(join(readfile({json.dumps(entrada)}), '')))",
+        f"call setcursorcharpos({cursor[0] + 1}, s:Car(min([{cursor[0]}, line('$') - 1]), {cursor[1]}) + 1)",
+        "let s:r = {}",
+        f"call feedkeys({teclas_vim(teclas)} .. \"\\<Cmd>call Fin()\\<CR>\", \"tx\")",
+        "if empty(s:r) | let s:r = {'a_medias': 1} | endif",
+        "let s:r.errores = s:errores",
+        f"call writefile([json_encode(s:r)], {json.dumps(salida)})",
+        "qa!",
+        "",
+    ])
+
+
+def correr_vim(texto: str, teclas: str, cursor: tuple[int, int] = (0, 0), opciones: list[str] | None = None,
+               tope: int = 20) -> dict:
+    """Corre un caso en el Vim de verdad, sin vimrc y sin shell (`-Z`): {"texto", "cursor" [fila, columna en
+    UTF-16] desde 0, "modo" en el nombre del motor}, y "error" si no terminó o una opción no existe."""
+    with tempfile.TemporaryDirectory() as d:
+        entrada, salida, guion = (str(Path(d) / n) for n in ("entrada.json", "salida.json", "guion.vim"))
+        Path(entrada).write_text(json.dumps(texto.split("\n"), ensure_ascii=False), encoding="utf-8")
+        Path(guion).write_text(guion_vim(teclas, cursor, opciones or [], entrada, salida), encoding="utf-8")
+        p = subprocess.Popen(["vim", "-Z", "-Nu", "NONE", "-i", "NONE", "-n", "-X", "--not-a-term",
+                              "--cmd", "set encoding=utf-8", "-S", guion], stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        try:
+            p.wait(timeout=tope)
+        except subprocess.TimeoutExpired:
+            os.killpg(p.pid, signal.SIGKILL)
+            p.wait()
+            return {"error": f"vim no terminó en {tope} s (¿las teclas lo dejaron esperando?)"}
+        if not Path(salida).exists():
+            return {"error": "vim terminó sin escribir el resultado"}
+        r = json.loads(Path(salida).read_text(encoding="utf-8"))
+    errores = r.pop("errores", [])
+    if r.pop("a_medias", None):
+        # Un comando que espera una tecla más (<C-r>, f, r, q…) se come el <Cmd>: no hay estado que leer.
+        return {"error": "las teclas quedaron esperando una tecla más (un registro, un carácter…)"}
+    r["modo"] = MODOS_VIM.get(r["modo"], r["modo"])
+    if errores:
+        r["error"] = "; ".join(errores)
+    return r
+
+
+def vim_cli(texto: str | None, teclas: str | None, cursor, opciones: list[str], casos: str | None) -> int:
+    if not shutil.which("vim"):
+        print("falta vim: el modo VIM no puede medir aquí")
+        return 3
+
+    def pos(c) -> tuple[int, int]:
+        partes = c.split(",") if isinstance(c, str) else c
+        if len(partes) != 2 or not all(str(x).strip().lstrip("-").isdigit() for x in partes):
+            raise ValueError(f"cursor no válido: {c!r} (fila,columna desde 0)")
+        return int(partes[0]), int(partes[1])
+
+    try:
+        if casos is None:
+            if texto is None or teclas is None:
+                print("uso: loop.py vim TEXTO TECLAS [--cursor=F,C] [--set OPCIÓN] · o --casos ARCHIVO.jsonl")
+                return 1
+            r = correr_vim(texto, teclas, pos(cursor), opciones)
+            print(json.dumps(r, ensure_ascii=False))
+            return 1 if "error" in r else 0
+        if casos == "-":
+            lineas = sys.stdin.read().splitlines()
+        else:
+            lineas = Path(casos).read_text(encoding="utf-8").splitlines()
+        malos = 0
+        for linea in filter(str.strip, lineas):
+            c = json.loads(linea)
+            ops = c.get("set", opciones)
+            if not isinstance(ops, list):
+                raise ValueError(f"«set» va como lista de opciones (p. ej. [\"ai\"]): {linea}")
+            r = correr_vim(c["texto"], c["teclas"], pos(c.get("cursor", [0, 0])), ops)
+            malos += "error" in r
+            print(json.dumps({**c, "vim": r}, ensure_ascii=False))
+        return 1 if malos else 0
+    except (ValueError, KeyError) as e:
+        print(f"loop.py vim: {e}")
+        return 1
+
+
 ORDENES = ["contexto", "turno", "entorno", "reclamar", "puerta", "cierre", "fusionada", "salud", "issues", "check",
-           "formato", "esperar"]
+           "formato", "esperar", "vim"]
 
 
 def main(argv=None) -> int:
@@ -1102,7 +1256,15 @@ def main(argv=None) -> int:
     es.add_argument("--tramo", type=int, default=540)
     es.add_argument("--parar", action="store_true")
     es.add_argument("comando", nargs=argparse.REMAINDER, help="-- orden a lanzar (vacío: solo esperar)")
+    v = sub.add_parser("vim", help="lo que hace el Vim de verdad con un caso del editor (feedkeys, sin vimrc)")
+    v.add_argument("texto", nargs="?", help="el buffer, con saltos de línea de verdad (p. ej. $'abc\\ndef')")
+    v.add_argument("teclas", nargs="?", help="en la notación de los ejercicios (p. ej. 'ciwhola<Esc>')")
+    v.add_argument("--cursor", default="0,0", help="fila,columna desde 0, la columna en UTF-16 como Pos de engine.ts")
+    v.add_argument("--set", action="append", default=[], dest="opciones", help="una opción de Vim (p. ej. ai)")
+    v.add_argument("--casos", help="un archivo JSONL ({texto, teclas, cursor?, set?} por línea), o - para stdin")
     a = ap.parse_args(argv)
+    if a.orden == "vim":
+        return vim_cli(a.texto, a.teclas, a.cursor, a.opciones, a.casos)
     if a.orden == "contexto":
         return contexto(a.desde)
     if a.orden == "turno":
