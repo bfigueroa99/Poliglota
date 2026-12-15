@@ -183,7 +183,8 @@ export function escenaFabrica(f: Factory, pasoMs?: number): Escena {
     const [x, , z] = celda(it.x, it.y, ancho, fondo);
     const [px, pz] = PASO[b.dir];
     const forma = FORMA[it.item];
-    const off = it.machine ? 0.3 : 0;
+    // La que espera en una máquina asoma sobre la punta de su boca (más adentro, atravesaba la pared).
+    const off = it.machine ? 0.52 : 0;
     piezas.push({
       clave: `pieza-${it.id}`,
       malla: forma.malla,

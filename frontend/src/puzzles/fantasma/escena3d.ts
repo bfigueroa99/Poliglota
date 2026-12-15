@@ -43,7 +43,7 @@ export const ERROR = '#e8432f';
 /** Los signos que se dibujan más grandes que las letras. */
 const PUNTUACION = '.,;:\'"`';
 /** El fantasma: dorado. */
-const DORADO = '#ffbf2e';
+const DORADO = '#e8961a';
 
 /** Cuánto se apartan los carriles del centro de la pista. */
 const CARRIL = 1.15;
@@ -111,7 +111,8 @@ export function escenaCarrera({ text, pos, ghostAt, lastError, errors, vuelta }:
     if (ch === ' ') {
       // El espacio también se ve (una baldosa vacía parecería una letra que falta), como una barra espaciadora en
       // relieve al centro: un «␣» es bajo y fino, y de lejos se confundía con una «r».
-      piezas.push({ clave: `letra-${i}`, malla: 'caja', pos: [x, 0.12, z], escala: [0.62, 0.04, 0.15], giro, ...tinta });
+      // Siempre clara y en relieve, también sobre lo escrito: oscura, se leía como una ranura o un guion.
+      piezas.push({ clave: `letra-${i}`, malla: 'caja', pos: [x, 0.12, z], escala: [0.66, 0.06, 0.16], giro, color: 'vim-fg', tono: 1, brillo: actual ? 0.05 : 0.15 });
     } else {
       piezas.push({
         clave: `letra-${i}`,
@@ -134,7 +135,7 @@ export function escenaCarrera({ text, pos, ghostAt, lastError, errors, vuelta }:
   // por su carril, al lado de las letras: nunca encima de lo que hay que leer.
   const suEn = Math.min(ghostAt, largo);
   const [gx, , gz] = alLado(suEn, CARRIL);
-  piezas.push({ clave: 'fantasma', malla: 'fantasma', pos: [gx, 0.14, gz], escala: [0.68, 0.88, 0.68], giro: rumbo(suEn), color: DORADO, brillo: 0.5, anim: 'flota', solido: true });
+  piezas.push({ clave: 'fantasma', malla: 'fantasma', pos: [gx, 0.14, gz], escala: [0.68, 0.88, 0.68], giro: rumbo(suEn), color: DORADO, brillo: 0.3, anim: 'flota', solido: true });
 
   const [cx, , cz] = enPista(tuEn);
   if (errors > 0) efectos.push({ clave: `error-${vuelta}-${errors}`, tipo: 'choque', pos: [cx, 0.15, cz], color: 'vim-red' });
@@ -149,7 +150,7 @@ export function escenaCarrera({ text, pos, ghostAt, lastError, errors, vuelta }:
     efectos,
     foco: [fx * 0.6 + cx * 0.4, 0, fz * 0.6 + cz * 0.4],
     // La cámara gira poco: de lado, las letras se leerían acostadas.
-    vista: { giro: 0, altura: 0.58, distancia: 0.85, margenGiro: 0.45 },
+    vista: { giro: 0, altura: 0.58, distancia: 0.85, margenGiro: 0.25 },
     acento: 'vim-blue',
     pasoMs: 110,
   };

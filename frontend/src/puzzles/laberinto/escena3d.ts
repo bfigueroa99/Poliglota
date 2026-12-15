@@ -12,6 +12,8 @@ export const ALTO_PARED = 0.55;
 const ALTO_PISO = 0.08;
 /** La salida cerrada: un rojo saturado (el `--vim-red` del tema es salmón y con luz fría se lee rosado). */
 const CERRADA = '#e8432f';
+/** El halo del cursor en el piso. */
+const HALO = '#2f86ff';
 
 export interface EstadoLaberinto {
   maze: Maze;
@@ -137,7 +139,7 @@ export function escenaLaberinto({ maze, run, choque, vuelta }: EstadoLaberinto):
       clave: 'salida-barra',
       malla: 'caja',
       pos: [sx, ALTO_PISO + 0.38, sz],
-      escala: [0.82, 0.1, 0.1],
+      escala: [0.88, 0.15, 0.15],
       giro: -0.32,
       color: 'vim-fg',
       tono: 0.9,
@@ -150,8 +152,9 @@ export function escenaLaberinto({ maze, run, choque, vuelta }: EstadoLaberinto):
     pos: [sx, ALTO_PISO, sz],
     escala: [0.72, 0.02, 0.72],
     color: abierta ? 'vim-green' : CERRADA,
-    tono: abierta ? 1 : 0.5,
-    brillo: abierta ? 1.1 : 0.15,
+    // Cerrada, el disco va oscuro: del mismo rojo que el aro, los dos se juntaban en una mancha con forma de balde.
+    tono: abierta ? 1 : 0.3,
+    brillo: abierta ? 1.1 : 0.05,
     sombra: false,
   });
 
@@ -184,9 +187,10 @@ export function escenaLaberinto({ maze, run, choque, vuelta }: EstadoLaberinto):
     malla: 'cilindro',
     pos: [cx, ALTO_PISO, cz],
     escala: [0.76, 0.012, 0.76],
-    color: 'vim-blue',
-    tono: 0.3,
-    brillo: 0.45,
+    // Un azul más saturado que el cursor: del mismo celeste, el cubo parecía derretido sobre una peana.
+    color: HALO,
+    tono: 0.7,
+    brillo: 0.25,
     sombra: false,
   });
 

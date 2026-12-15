@@ -55,7 +55,7 @@ const CABEZA_PLAGA = '#2a0b28';
 const AZUL_MUELLE = '#2f86ff';
 const AGUA = '#2a5f8f';
 /** Cuánto aire queda entre lo más alto de una planta lista y su rombo. */
-export const AIRE_LISTA = 0.3;
+export const AIRE_LISTA = 0.42;
 /** El rombo de «lista para cosechar»: un amarillo saturado, que no se confunda con un tomate verde. */
 const AMARILLO_LISTA = '#ffc21a';
 /** El borde de la bandeja de una planta lista: se enciende del amarillo del rombo, que así queda atado a su casilla. */
@@ -137,9 +137,11 @@ function planta(piezas: Pieza[], clave: string, cell: Cell, x: number, y: number
   if (madura && !bajoDron) {
     // Lista para cosechar: un rombo grande que gira encima de la planta, como el brillo del tablero en 2D. Donde
     // está el dron no va (lo atravesaría): el dron ya está ahí.
-    // Va con aire de por medio sobre lo más alto de la planta (si no, desde la cámara alta se ve clavado en ella),
-    // pero no tanto que caiga sobre la bandeja de atrás; el borde encendido de la bandeja lo ata a la suya.
-    piezas.push({ clave: `${base}-lista`, malla: 'diamante', pos: [x, y + alto + AIRE_LISTA, z], escala: [0.2, 0.26, 0.2], color: AMARILLO_LISTA, brillo: 0.4, anim: 'gira', sombra: false });
+    // Va con aire de por medio sobre lo más alto de la planta (si no, desde la cámara alta se ve clavado en ella).
+    // Tan alto, en pantalla cae sobre la bandeja de atrás: un hilo amarillo lo baja hasta su planta, y el borde
+    // encendido de la bandeja lo ata a la suya.
+    piezas.push({ clave: `${base}-lista`, malla: 'diamante', pos: [x, y + alto + AIRE_LISTA, z], escala: [0.24, 0.3, 0.24], color: AMARILLO_LISTA, brillo: 0.5, anim: 'gira', sombra: false });
+    piezas.push({ clave: `${base}-hilo`, malla: 'cilindro', pos: [x, y + alto + 0.03, z], escala: [0.03, AIRE_LISTA - 0.03, 0.03], color: AMARILLO_LISTA, brillo: 0.5, sombra: false });
   }
   if (cell.pest) {
     // Tres bichos magenta posados en la planta, caminando a su alrededor: cuerpo, cabeza oscura adelante y dos alas
