@@ -387,7 +387,7 @@ describe('el conteo de errores encontrados', () => {
     await user.keyboard('{Enter}');
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeInTheDocument();
     expect(line(1)).toHaveAccessibleName(/correcta/);
-    // Ya resuelto, los números no cambian lo elegido.
+    // Ya resuelto, las líneas quedan deshabilitadas: los números no cambian lo elegido.
     await user.keyboard('1');
     expect(line(1)).toHaveAttribute('aria-pressed', 'true');
   });
