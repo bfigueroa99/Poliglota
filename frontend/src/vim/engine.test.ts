@@ -1029,6 +1029,63 @@ describe('modo visual', () => {
   });
 });
 
+describe('la selección visual hasta el salto de línea', () => {
+  // Lo esperado sale de `vim -Nu NONE -i NONE -n` (9.1) con las mismas teclas, por `feedkeys`: con 'selection'
+  // inclusive, el cursor visual puede quedar sobre el salto de línea (con `$`, con `l` o siguiendo la columna deseada),
+  // y la selección lo incluye.
+  it('incluye el salto de línea como Vim', () => {
+    const cases: [string, string, string, Pos, Pos?][] = [
+      ['abc\ndef', 'v$d', 'def', [0, 0]],
+      ['abc\ndef\nghi', 'v$jd', 'aghi', [0, 1], [0, 1]],
+      ['abc\ndef', 'v$hd', '\ndef', [0, 0]],
+      ['abc\ndef', '$v$d', 'abdef', [0, 2]],
+      ['abc\n\ndef', 'jvd', 'abc\ndef', [1, 0]],
+      ['abc\ndef', 'vlllld', 'def', [0, 0]],
+      ['abcd\nde\nxyz', 'vllljd', 'xyz', [0, 0]],
+      ['abc\ndef', 'v$y$p', 'abcabc\n\ndef', [0, 3]],
+      ['abc\ndef', 'v$c<Esc>', 'adef', [0, 0], [0, 1]],
+      ['abc\ndef', 'v$rX', 'XXX\ndef', [0, 0]],
+      // En la última línea no hay salto que tomar.
+      ['abc\ndef', 'jv$d', 'abc\n', [1, 0]],
+      // `.` repite hasta el salto si la columna deseada era el final, y si no, la misma cantidad de caracteres.
+      ['abc\ndef\nghi', 'v$d.', 'ghi', [0, 0]],
+      ['abc\ndef\nghi', '$vhd.', 'def\nghi', [0, 0], [0, 1]],
+      ['hey\nx(c,\n  foo(a)x\n(c,\nabc\ndef', 'vk$d.', 'hey\nx(c,abc\ndef', [1, 4], [2, 1]],
+      // `vi(` por caracteres en varias líneas llega al salto, como `di(`.
+      ['x(a\n  b\n  ) x', 'lvi(d', 'x(  ) x', [0, 2]],
+      ['f(a,\n  b\n) z', 'f(lvi(d', 'f() z', [0, 2]],
+      // Con una selección, el par se busca desde su extremo de arriba, sin contar lo que está ahí.
+      ['  b)foo(a)foo(a)\n  {', '$v$ki(~', '  b)foo(a)foo(A)\n  {', [0, 14], [0, 6]],
+      ['{\nf(f(\n\n}  b)', 'vj$i(cZ<Esc>', '{\nf(f(\nZ)', [2, 0], [1, 1]],
+      // Un objeto que falla deja la columna deseada en el cursor: `k` ya no va al final.
+      ['  b)\nabab\nhey', '$vji{ky$p', '  b)\nababb\nhey', [1, 4], [1, 3]],
+      // `2$` en la última línea falla, como en Vim.
+      ['abc\ndef', 'j2$x', 'abc\ndf', [1, 1], [0, 1]],
+      // `p` por caracteres con un registro por líneas parte la línea y pone las líneas en medio.
+      ['abc\ndefgh\nx', 'yyjlv$p', 'abc\nd\nabc\nx', [2, 0]],
+      ['abc\n\nx', 'yyjvp', 'abc\n\nabc\nx', [2, 0]],
+      ['abc\ndefgh\nx', 'yyjllvlp', 'abc\nde\nabc\nh\nx', [2, 0]],
+      // Si lo de adentro no agranda la selección, el par de afuera se busca solo hacia atrás: sin él, falla.
+      ['f(a, (b))\nx', 'v$i(d', 'f(x', [0, 2], [0, 2]],
+      ['x ((a b)) y', 'vi(i(i(d', 'x () y', [0, 3], [0, 4]],
+      ['{{\n  x\n}}', 'vi{i{i{d', '{}', [0, 1], [1, 2]],
+    ];
+    for (const [text, keys, expected, cursor, start] of cases) {
+      const v = run(text, keys, start);
+      expect(v.text, keys).toBe(expected);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
+  });
+
+  it('la selección llega a la columna del salto de línea', () => {
+    const v = run('abc\ndef', 'v$');
+    expect(v.cursor).toEqual([0, 3]);
+    expect(v.selection).toEqual({ start: [0, 0], end: [0, 3], linewise: false });
+    v.type('<Esc>');
+    expect(v.cursor).toEqual([0, 2]);
+  });
+});
+
 describe('línea de comandos', () => {
   it(':s en la línea, con g y en todo el archivo', () => {
     expect(run('a a\na a', ':s/a/b/<CR>').text).toBe('b a\na a');

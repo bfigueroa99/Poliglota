@@ -213,7 +213,8 @@ export function VimEditor(props: VimEditorProps) {
           let selTo = -1;
           if (sel && r >= sel.start[0] && r <= sel.end[0]) {
             selFrom = sel.linewise || r > sel.start[0] ? 0 : sel.start[1];
-            selTo = sel.linewise || r < sel.end[0] ? Math.max(line.length, 1) - 1 : sel.end[1];
+            // Por caracteres, el salto de línea que entra en la selección se dibuja como una celda más, como en Vim.
+            selTo = sel.linewise ? Math.max(line.length, 1) - 1 : r < sel.end[0] ? line.length : sel.end[1];
           }
           const isCurrent = r === cr;
           return (
@@ -303,7 +304,9 @@ interface VimLineProps {
  */
 export const VimLine = memo(function VimLine({ line, num, current, cursorCol, insert, selFrom, selTo, goalCol, marks }: VimLineProps) {
   const chars = [...line];
-  const cells = Math.max(chars.length, 1) + (insert && current ? 1 : 0);
+  // Una celda más para el cursor de insertar, y en visual para el salto de línea seleccionado o con el cursor encima.
+  const eol = chars.length > 0 && (cursorCol >= chars.length || (selFrom >= 0 && selTo >= chars.length));
+  const cells = Math.max(chars.length, 1) + ((insert && current) || eol ? 1 : 0);
   const runs: { cls: string; text: string }[] = [];
   for (let c = 0; c < cells; c++) {
     const ch = chars[c] ?? ' ';

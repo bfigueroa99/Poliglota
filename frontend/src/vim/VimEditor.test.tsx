@@ -93,3 +93,30 @@ describe('las marcas del editor', () => {
     ]);
   });
 });
+
+describe('la selección visual en pantalla', () => {
+  it('dibuja el salto de línea seleccionado como una celda más, con el cursor encima después de `$`', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<VimEditor start={'ab\ncd\nef'} />);
+    await user.click(screen.getByRole('textbox', { name: /Editor Vim/ }));
+    await user.keyboard('v$');
+    expect(runs(container, 0)).toEqual([
+      ['ch sel', 'ab'],
+      ['ch cur sel', ' '],
+    ]);
+    // Bajando, el salto de la línea de arriba queda adentro y el cursor sigue sobre el de la nueva.
+    await user.keyboard('j');
+    expect(runs(container, 0)).toEqual([['ch sel', 'ab ']]);
+    expect(runs(container, 1)).toEqual([
+      ['ch sel', 'cd'],
+      ['ch cur sel', ' '],
+    ]);
+    expect(runs(container, 2)).toEqual([['ch', 'ef']]);
+    // Al salir, el cursor vuelve al último carácter y la celda de más desaparece.
+    await user.keyboard('{Escape}');
+    expect(runs(container, 1)).toEqual([
+      ['ch', 'c'],
+      ['ch cur', 'd'],
+    ]);
+  });
+});

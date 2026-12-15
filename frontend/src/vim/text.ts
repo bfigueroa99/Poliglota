@@ -432,7 +432,15 @@ export function matchBracket(lines: string[], pos: Pos, escaped = isEscaped(line
 }
 
 /** El par de paréntesis que encierra al cursor (o, si no hay, el siguiente), para `i(`, `a{`, etc. */
-export function enclosingPair(lines: string[], pos: Pos, open: string, close: string, count = 1): [Pos, Pos] | null {
+export function enclosingPair(
+  lines: string[],
+  pos: Pos,
+  open: string,
+  close: string,
+  count = 1,
+  exclude = false,
+  forward = true,
+): [Pos, Pos] | null {
   // Como `current_block`, que busca con 'cpoptions' en `%`: las comillas no cuentan, pero un paréntesis escapado
   // (`\(`) no es de los que se buscan.
   const at = (q: Pos) => (isEscaped(lines[q[0]], q[1]) ? '' : lines[q[0]][q[1]]);
@@ -445,9 +453,10 @@ export function enclosingPair(lines: string[], pos: Pos, open: string, close: st
   if (escapedOpen) pos = [pos[0], pos[1] + 1];
   // Si el cursor está sobre la apertura, ya está; sobre el cierre, se busca hacia atrás sin contarlo: la primera
   // apertura sin cerrar es la suya (antes se contaba dos veces y salía el par de afuera).
-  if (!escapedOpen && at(pos) === open) start = pos;
+  // Con `exclude` (desde una selección visual), lo que está en `pos` no cuenta, como en `findmatch` de Vim.
+  if (!exclude && !escapedOpen && at(pos) === open) start = pos;
   else {
-    if (lines[pos[0]][pos[1]] === close) p = prev(lines, pos);
+    if (exclude || lines[pos[0]][pos[1]] === close) p = prev(lines, pos);
     while (p !== null) {
       const c = at(p);
       if (c === close) depth++;
@@ -483,6 +492,7 @@ export function enclosingPair(lines: string[], pos: Pos, open: string, close: st
   // líneas: un cierre suelto en el camino empareja la próxima apertura, que no cuenta. Con cuenta, cada búsqueda
   // parte de la apertura anterior, así que `d2i(` vacía el siguiente que viene, adentro o al lado.
   if (!enclosed) {
+    if (!forward) return null;
     let from: Pos = pos;
     for (let n = 0; n < count; n++) {
       let q = next(lines, from);
