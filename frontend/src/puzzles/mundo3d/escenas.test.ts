@@ -119,6 +119,36 @@ describe('lo que se ve en la bahía', () => {
     }
   });
 
+  it('los hongos van en mata de tres, inclinados lejos de la cámara para que se les vea el pie, sin salirse de la tierra', async () => {
+    let matas = 0;
+    for (const def of INVERNADERO) {
+      const { actions } = await runProgram(def, 'javascript', def.solution);
+      const bay = new Bay(def);
+      for (const a of actions) bay.act(a);
+      const e = escenaBahia(bay);
+      for (let gy = 0; gy < bay.height; gy++) {
+        for (let gx = 0; gx < bay.width; gx++) {
+          if (bay.at(gx, gy)!.crop !== 'mushroom') continue;
+          matas++;
+          const base = `c-${gx}-${gy}-mushroom`;
+          const tierra = e.piezas.find((p) => p.clave === `c-${gx}-${gy}-tierra`)!;
+          const mitad = escala3(tierra.escala)[0] / 2;
+          for (let k = 0; k < 3; k++) {
+            const pie = e.piezas.find((p) => p.clave === `${base}-${k}-pie`)!;
+            const sombrero = e.piezas.find((p) => p.clave === `${base}-${k}-sombrero`)!;
+            expect(e.piezas.some((p) => p.clave === `${base}-${k}-laminillas`)).toBe(true);
+            // Inclinado hacia atrás (-z, lejos de la cámara): el giro lleva su +z a (sen g, cos g).
+            expect(Math.cos(pie.giro!) * Math.sin(pie.inclina!)).toBeLessThan(0);
+            const r = escala3(sombrero.escala)[0] / 2;
+            expect(Math.abs(sombrero.pos[0] - tierra.pos[0]) + r).toBeLessThanOrEqual(mitad);
+            expect(Math.abs(sombrero.pos[2] - tierra.pos[2]) + r).toBeLessThanOrEqual(mitad);
+          }
+        }
+      }
+    }
+    expect(matas).toBeGreaterThan(0);
+  });
+
   it('el rombo de lo que está listo flota con aire sobre lo más alto de su planta, colgado de un hilo, y su bandeja se enciende', async () => {
     let rombos = 0;
     for (const def of INVERNADERO) {

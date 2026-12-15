@@ -3,7 +3,7 @@
 // (cada cultivo con su forma, y un rombo que gira encima cuando están listas), la plaga como bichos magenta y el bot
 // como un dron con hélices que vuela sobre las bandejas mirando hacia donde fue. Es una función pura de la bahía: la reproducción solo vuelve a llamarla en cada paso.
 
-import { celda, type Efecto, type Escena, type Pieza } from '../mundo3d/escena';
+import { celda, escala3, type Efecto, type Escena, type Pieza } from '../mundo3d/escena';
 import { GROW, type Bay, type Cell, type Dir } from './sim';
 
 const ALTO_BANDEJA = 0.2;
@@ -87,6 +87,38 @@ function borde(cell: Cell, deSiempre: { color: string; tono: number }): { color:
   if (cell.pest) return BORDE_PLAGA;
   return lista(cell) ? BORDE_LISTA : deSiempre;
 }
+/** Las hojas de la lechuga: ángulo, distancia al centro, tamaño y capa (0 afuera, 1 adentro). */
+const HOJAS_LECHUGA: readonly (readonly [number, number, number, number])[] = [
+  [0.2, 0.16, 1.05, 0],
+  [1.0, 0.17, 0.9, 0],
+  [1.75, 0.15, 1.1, 0],
+  [2.6, 0.17, 0.95, 0],
+  [3.4, 0.16, 1.05, 0],
+  [4.2, 0.17, 0.9, 0],
+  [5.0, 0.15, 1.0, 0],
+  [5.7, 0.16, 0.95, 0],
+  [0.6, 0.07, 1.0, 1],
+  [1.9, 0.08, 0.9, 1],
+  [3.1, 0.07, 1.05, 1],
+  [4.4, 0.08, 0.95, 1],
+  [5.5, 0.07, 1.0, 1],
+];
+/**
+ * La mata de hongos: dónde va cada uno (respecto del centro), hacia dónde se inclina (el giro lleva su +z a
+ * (sen g, cos g): con g cerca de π, hacia atrás, lejos de la cámara) y cuánto, el alto del pie y el ancho del sombrero.
+ */
+const HONGOS: readonly (readonly [number, number, number, number, number, number])[] = [
+  [0, -0.05, Math.PI, 0.3, 0.26, 0.42],
+  [0.17, 0.13, Math.PI - 0.7, 0.5, 0.17, 0.24],
+  [-0.16, 0.15, Math.PI + 0.8, 0.45, 0.14, 0.2],
+];
+
+/** Un punto de una pieza (relativo a su base) con su giro e inclinación, como los aplica el motor. */
+function inclinado(lx: number, ly: number, lz: number, g: number, i: number): [number, number, number] {
+  const [qy, qz] = [ly * Math.cos(i) - lz * Math.sin(i), ly * Math.sin(i) + lz * Math.cos(i)];
+  return [lx * Math.cos(g) + qz * Math.sin(g), qy, -lx * Math.sin(g) + qz * Math.cos(g)];
+}
+
 /** Las pintas del sombrero del hongo: ángulo, distancia al centro y tamaño. */
 const PINTAS: readonly (readonly [number, number, number])[] = [
   [0.5, 0.12, 0.07],
@@ -106,25 +138,30 @@ function planta(piezas: Pieza[], clave: string, cell: Cell, x: number, y: number
   const verde = cell.pest ? 'vim-amber' : 'vim-green';
   const tono = cell.pest ? 0.45 : madura ? 1.1 : 0.8;
   const brillo = madura ? 0.22 : 0;
-  let alto = 0.3 * s;
+  const desde = piezas.length;
   if (cell.crop === 'lettuce') {
-    // Una roseta baja y ancha: hojas aplanadas alrededor de un cogollo claro.
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2 + 0.4;
+    // Una lechuga: dos capas de hojas que se tocan, de tamaños distintos y abiertas hacia afuera como un cuenco, y un
+    // corazón claro. Verdes de hoja, saturados: hojas iguales, separadas y de un solo menta parecían pétalos.
+    const [afuera, adentro, corazon] = cell.pest ? ['vim-amber', 'vim-amber', 'vim-amber'] : ['#3a8f37', '#6cbf45', '#b9e070'];
+    for (let k = 0; k < HOJAS_LECHUGA.length; k++) {
+      const [a, r, t, capa] = HOJAS_LECHUGA[k];
+      const fuera = capa === 0;
+      // El giro lleva el +z de la hoja hacia afuera; inclinada hacia -x, su punta exterior sube.
+      const g = Math.atan2(Math.cos(a), Math.sin(a));
       piezas.push({
         clave: `${base}-hoja-${k}`,
         malla: 'esfera',
-        pos: [x + Math.cos(a) * 0.17 * s, y, z + Math.sin(a) * 0.17 * s],
-        escala: [0.3 * s, 0.13 * s, 0.22 * s],
-        giro: -a,
-        color: verde,
-        tono: tono * 0.75,
+        pos: [x + Math.cos(a) * r * s, y + (fuera ? 0.05 : 0.08) * s, z + Math.sin(a) * r * s],
+        escala: fuera ? [0.24 * t * s, 0.07 * s, 0.32 * t * s] : [0.17 * t * s, 0.06 * s, 0.23 * t * s],
+        giro: g,
+        inclina: fuera ? -0.5 : -0.85,
+        color: fuera ? afuera : adentro,
+        tono: cell.pest ? tono * (fuera ? 0.7 : 0.9) : tono,
         brillo,
         anim: 'mece',
       });
     }
-    piezas.push({ clave: `${base}-cogollo`, malla: 'esfera', pos: [x, y + 0.01, z], escala: [0.24 * s, 0.2 * s, 0.24 * s], color: verde, tono: tono * 1.25, brillo });
-    alto = 0.01 + 0.2 * s;
+    piezas.push({ clave: `${base}-cogollo`, malla: 'esfera', pos: [x, y + 0.05 * s, z], escala: [0.15 * s, 0.13 * s, 0.15 * s], color: corazon, tono: cell.pest ? tono * 1.2 : tono, brillo });
   } else if (cell.crop === 'tomato') {
     // Una mata alta: tallo, follaje arriba y tomates colgando por fuera, que se ponen rojos al madurar.
     piezas.push({ clave: `${base}-tallo`, malla: 'cilindro', pos: [x, y, z], escala: [0.05, 0.5 * s, 0.05], color: verde, tono: tono * 0.5 });
@@ -142,24 +179,41 @@ function planta(piezas: Pieza[], clave: string, cell: Cell, x: number, y: number
         brillo: madura ? 0.25 : 0.05,
       });
     }
-    alto = 0.56 * s;
   } else {
-    // Un hongo: pie claro bien visible y un sombrero café, chato y ancho, con pintas claras de distinto tamaño (dos
-    // iguales parecerían ojos).
-    piezas.push({ clave: `${base}-pie`, malla: 'cilindro', pos: [x, y, z], escala: [0.13 * s, 0.3 * s, 0.13 * s], color: 'vim-fg', tono: tono * 0.85 });
-    piezas.push({ clave: `${base}-sombrero`, malla: 'esfera', pos: [x, y + 0.24 * s, z], escala: [0.48 * s, 0.17 * s, 0.48 * s], color: cell.pest ? 'vim-amber' : '#6b3a22', tono: cell.pest ? 0.45 : 1, brillo });
-    for (let k = 0; k < PINTAS.length; k++) {
-      const [a, r, t] = PINTAS[k];
-      piezas.push({
-        clave: `${base}-pinta-${k}`,
-        malla: 'esfera',
-        pos: [x + Math.cos(a) * r * s, y + (0.4 - r * 0.25) * s, z + Math.sin(a) * r * s],
-        escala: [t * s, t * 0.5 * s, t * s],
-        color: 'vim-fg',
-        tono: tono,
-      });
+    // Hongos: una mata de tres, inclinados hacia atrás y hacia los lados, para que desde la cámara alta se les vea el
+    // pie y las laminillas claras bajo el sombrero (uno solo y derecho se veía como una bola café). El grande lleva
+    // pintas claras de distinto tamaño (dos iguales parecerían ojos).
+    for (let k = 0; k < HONGOS.length; k++) {
+      const [ox, oz, g, inc, pie, ancho] = HONGOS[k];
+      const b: [number, number, number] = [x + ox * s, y, z + oz * s];
+      const en = (lx: number, ly: number, lz: number): [number, number, number] => {
+        const [dx, dy, dz] = inclinado(lx, ly, lz, g, inc);
+        return [b[0] + dx, b[1] + dy, b[2] + dz];
+      };
+      const [h, c, t] = [pie * s, ancho * s, ancho * 0.36 * s];
+      const clave = `${base}-${k}`;
+      const pose = { giro: g, inclina: inc };
+      piezas.push({ ...pose, clave: `${clave}-pie`, malla: 'cilindro', pos: b, escala: [c * 0.28, h, c * 0.28], color: 'vim-fg', tono: tono * 0.85 });
+      piezas.push({ ...pose, clave: `${clave}-laminillas`, malla: 'cilindro', pos: en(0, h - 0.03 * s, 0), escala: [c * 0.84, 0.022 * s, c * 0.84], color: '#d8c3a0', tono });
+      const sombrero = en(0, h - 0.3 * t, 0);
+      piezas.push({ ...pose, clave: `${clave}-sombrero`, malla: 'esfera', pos: sombrero, escala: [c, t, c], color: cell.pest ? 'vim-amber' : '#6b3a22', tono: cell.pest ? 0.45 : 1, brillo });
+      if (k > 0) continue;
+      for (let j = 0; j < PINTAS.length; j++) {
+        const [a, r, tam] = PINTAS[j];
+        const [pr, pt] = [r * (ancho / 0.48) * s, tam * (ancho / 0.48) * s];
+        // Sobre la cara de arriba del sombrero, a esa distancia del centro.
+        const arriba = h - 0.3 * t + t * (0.5 + 0.5 * Math.sqrt(Math.max(0, 1 - ((2 * pr) / c) ** 2))) - pt * 0.25;
+        piezas.push({ ...pose, clave: `${clave}-pinta-${j}`, malla: 'esfera', pos: en(Math.cos(a) * pr, arriba, Math.sin(a) * pr), escala: [pt, pt * 0.5, pt], color: 'vim-fg', tono });
+      }
     }
-    alto = 0.43 * s;
+  }
+  // Lo más alto de la planta, con lo que sube una pieza inclinada: ahí se posan los bichos y sobre eso flota el rombo.
+  let alto = 0;
+  for (let k = desde; k < piezas.length; k++) {
+    const p = piezas[k];
+    const [, ey, ez] = escala3(p.escala);
+    const i = p.inclina ?? 0;
+    alto = Math.max(alto, p.pos[1] - y + Math.max(ey, ey * Math.cos(i) + (ez / 2) * Math.abs(Math.sin(i))));
   }
   if (madura && bajoDron) {
     // Bajo el dron, el rombo va encima de él (en la planta lo taparía justo cuando importa: el dron va a cosecharla).

@@ -39,13 +39,16 @@ struct Entrada {
   @location(6) i3: vec4f, // alfa, glifo, material, fase
 };
 
+// La posición y las normales se interpolan en el centroide de lo cubierto: con el antialiasing de 4 muestras, un bisel
+// más fino que un píxel se sombreaba en el centro del píxel, fuera del triángulo, con una normal extrapolada, y dejaba
+// una hilera de puntos brillantes que chisporroteaba al mover la cámara.
 struct Salida {
   @builtin(position) clip: vec4f,
-  @location(0) mundo: vec3f,
-  @location(1) normal: vec3f,
+  @location(0) @interpolate(perspective, centroid) mundo: vec3f,
+  @location(1) @interpolate(perspective, centroid) normal: vec3f,
   @location(2) color: vec4f,
-  @location(3) local: vec3f,
-  @location(4) nlocal: vec3f,
+  @location(3) @interpolate(perspective, centroid) local: vec3f,
+  @location(4) @interpolate(perspective, centroid) nlocal: vec3f,
   @location(5) uv: vec2f,
   @location(6) @interpolate(flat) datos: vec4f,
 };
@@ -127,7 +130,9 @@ fn terminar(c: vec3f, mundo: vec3f, pix: vec2f) -> vec3f {
   return s + (azar(pix) - 0.5) / 255.0;
 }
 
-fn iluminar(base: vec3f, n: vec3f, mundo: vec3f, brillo: f32, brilloso: f32) -> vec3f {
+// «suave» baja el brillo y la luz de borde donde la normal da vuelta en menos de un píxel (el bisel de una baldosa
+// baja, el borde de una esfera chica): ahí el brillo caía en una muestra sí y otra no, y salía una hilera de puntos.
+fn iluminar(base: vec3f, n: vec3f, mundo: vec3f, brillo: f32, brilloso: f32, suave: f32) -> vec3f {
   let v = normalize(g.ojo.xyz - mundo);
   let l = g.sol.xyz;
   let ndl = max(dot(n, l), 0.0);
@@ -139,8 +144,8 @@ fn iluminar(base: vec3f, n: vec3f, mundo: vec3f, brillo: f32, brilloso: f32) -> 
   // Un brillo chico y apretado, y casi nada en las caras que miran arriba: en el piso, el reflejo del sol volvía gris
   // un parche de baldosas que además se corría con la cámara, y parecía otra zona del tablero.
   let mate = mix(1.0, 0.12, smoothstep(0.9, 0.99, n.y));
-  let espec = pow(max(dot(n, h), 0.0), 64.0) * 0.1 * s * g.sol.w * brilloso * mate;
-  let borde = pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.3;
+  let espec = pow(max(dot(n, h), 0.0), 64.0) * 0.1 * s * g.sol.w * brilloso * mate * suave;
+  let borde = pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.3 * suave;
   // Un poco de luz de relleno donde hay sombra: así una sombra es una sombra y no un agujero negro.
   let relleno = (1.0 - s) * (0.2 + 0.3 * ndl) * g.sol.w;
   var c = base * (hemi + (ndl * s * g.sol.w + relleno) * vec3f(1.0, 0.95, 0.88));
@@ -189,7 +194,7 @@ fn agua(mundo: vec3f, base: vec3f) -> vec3f {
   return base * (1.0 + 0.15 * o) + vec3f(0.7, 0.88, 1.0) * destello * 0.18;
 }
 
-fn superficie(s: Salida, dp: vec2f, dl: vec2f) -> vec3f {
+fn superficie(s: Salida, dp: vec2f, dl: vec2f, suave: f32) -> vec3f {
   var base = s.color.rgb;
   let material = s.datos.z;
   if (material > 0.5 && material < 1.5) {
@@ -201,19 +206,21 @@ fn superficie(s: Salida, dp: vec2f, dl: vec2f) -> vec3f {
   }
   // El suelo es mate: un brillo de sol en la cubierta, cerca de la cámara, se come el tablero.
   let brilloso = select(1.0, 0.0, material > 0.5 && material < 1.5);
-  return iluminar(base, normalize(s.normal), s.mundo, s.color.a, brilloso);
+  return iluminar(base, normalize(s.normal), s.mundo, s.color.a, brilloso, suave);
 }
 
 @fragment fn fs(s: Salida) -> @location(0) vec4f {
   let dp = fwidth(s.mundo.xz);
   let dl = fwidth(s.local.xz);
-  return vec4f(terminar(superficie(s, dp, dl), s.mundo, s.clip.xy), 1.0);
+  let suave = 1.0 - smoothstep(0.1, 0.5, length(fwidth(s.normal)));
+  return vec4f(terminar(superficie(s, dp, dl, suave), s.mundo, s.clip.xy), 1.0);
 }
 
 // Los glifos (escritos en el atlas) y lo translúcido: el alfa pasa a cobertura de las 4 muestras.
 @fragment fn fsCobertura(s: Salida) -> @location(0) vec4f {
   let dp = fwidth(s.mundo.xz);
   let dl = fwidth(s.local.xz);
+  let suave = 1.0 - smoothstep(0.1, 0.5, length(fwidth(s.normal)));
   // Las derivadas del uv, también en flujo uniforme: con ellas el atlas elige su nivel de detalle.
   let duvx = dpdx(s.uv) / g.atlas.xy;
   let duvy = dpdy(s.uv) / g.atlas.xy;
@@ -232,7 +239,7 @@ fn superficie(s: Salida, dp: vec2f, dl: vec2f) -> vec3f {
     let ndl = max(dot(n, g.sol.xyz), 0.0) * sombra(s.mundo, n);
     c = s.color.rgb * (0.55 + 0.45 * ndl) + s.color.rgb * s.color.a * 1.6;
   } else {
-    c = superficie(s, dp, dl);
+    c = superficie(s, dp, dl, suave);
     // Un tramado que se mueve con el píxel: el alfa constante no deja un dibujo fijo.
     alfa = clamp(alfa + (azar(s.clip.xy + g.ojo.w) - 0.5) * 0.2, 0.0, 1.0);
   }
