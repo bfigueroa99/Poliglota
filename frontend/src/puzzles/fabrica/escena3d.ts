@@ -1,0 +1,159 @@
+// La cubierta de producción en 3D: planchas de piso, muros, las fuentes con la pieza que dan girando encima, la bodega
+// con su techo verde, las cintas con galones que corren hacia donde llevan, y las máquinas con su forma (el horno con
+// chimenea y llama, la prensa con su pistón, la mezcladora con su paleta), que se encienden cuando trabajan. Cada pieza
+// tiene su número (sim.ts), así que va de casilla en casilla deslizándose. Es una función pura de la fábrica.
+
+import { celda, type Efecto, type Escena, type MallaId, type Pieza } from '../mundo3d/escena';
+import type { Dir, Factory, Item } from './sim';
+
+/** El giro que deja el +x de una pieza mirando hacia `dir` (los galones y las flechas apuntan a +x). */
+export const GIRO_X: Record<Dir, number> = { east: 0, south: -Math.PI / 2, west: Math.PI, north: Math.PI / 2 };
+const PASO: Record<Dir, [number, number]> = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
+
+const ALTO_PISO = 0.06;
+const ALTO_CINTA = 0.1;
+export const ALTO_MURO = 0.5;
+
+/** Cómo se ve cada pieza: su malla, su tamaño y su color. También tienen forma, no solo color. */
+export const FORMA: Record<Item, { malla: MallaId; escala: [number, number, number]; color: string; brillo?: number }> = {
+  ore: { malla: 'roca', escala: [0.4, 0.34, 0.4], color: '#8c6f5c' },
+  ice: { malla: 'prisma', escala: [0.28, 0.34, 0.28], color: '#9fe3ff', brillo: 0.2 },
+  metal: { malla: 'caja', escala: [0.44, 0.16, 0.22], color: '#c9d3dc' },
+  plate: { malla: 'caja', escala: [0.42, 0.06, 0.42], color: '#aebdc9' },
+  alloy: { malla: 'diamante', escala: [0.3, 0.38, 0.3], color: 'vim-rose', brillo: 0.25 },
+  module: { malla: 'caja', escala: [0.34, 0.14, 0.34], color: 'vim-green', brillo: 0.3 },
+};
+
+const corridas = new WeakMap<Factory, number>();
+let siguiente = 1;
+function corrida(f: Factory): number {
+  let n = corridas.get(f);
+  if (n === undefined) {
+    n = siguiente++;
+    corridas.set(f, n);
+  }
+  return n;
+}
+
+export function escenaFabrica(f: Factory, pasoMs?: number): Escena {
+  const { width: ancho, height: fondo } = f;
+  const piezas: Pieza[] = [];
+  const efectos: Efecto[] = [];
+  const corre = f.status === 'running';
+
+  piezas.push({ clave: 'suelo', malla: 'plano', pos: [0, -0.002, 0], escala: [ancho + 60, 1, fondo + 60], color: 'vim-bg', tono: 0.9, material: 'suelo' });
+
+  for (let gy = 0; gy < fondo; gy++) {
+    for (let gx = 0; gx < ancho; gx++) {
+      const g = f.ground(gx, gy)!;
+      const [x, , z] = celda(gx, gy, ancho, fondo);
+      const clave = `c-${gx}-${gy}`;
+      if (g === '#') {
+        piezas.push({ clave: `${clave}-muro`, malla: 'caja', pos: [x, 0, z], escala: [0.98, ALTO_MURO, 0.98], color: 'vim-wall', tono: 1.15, solido: true });
+        continue;
+      }
+      piezas.push({ clave: `${clave}-piso`, malla: 'caja', pos: [x, 0, z], escala: [0.96, ALTO_PISO, 0.96], color: 'vim-line', tono: (gx + gy) % 2 ? 1.3 : 1.55 });
+      if (g === 'R') {
+        // La bodega: un galpón bajo con techo verde y una puerta que brilla.
+        piezas.push({ clave: `${clave}-bodega`, malla: 'caja', pos: [x, ALTO_PISO, z], escala: [0.86, 0.42, 0.86], color: 'vim-green', tono: 0.35, solido: true });
+        piezas.push({ clave: `${clave}-techo`, malla: 'caja', pos: [x, ALTO_PISO + 0.42, z], escala: [0.96, 0.08, 0.96], color: 'vim-green', tono: 0.8, brillo: 0.35 });
+        piezas.push({ clave: `${clave}-puerta`, malla: 'caja', pos: [x, ALTO_PISO, z + 0.42], escala: [0.4, 0.3, 0.04], color: 'vim-green', brillo: 0.9, sombra: false });
+        continue;
+      }
+      if (g === 'S') {
+        const s = f.source(gx, gy)!;
+        const forma = FORMA[s.item];
+        const [px, pz] = PASO[s.dir];
+        piezas.push({ clave: `${clave}-fuente`, malla: 'cilindro', pos: [x, ALTO_PISO, z], escala: [0.7, 0.26, 0.7], color: 'vim-wall', tono: 1.4 });
+        piezas.push({ clave: `${clave}-boca`, malla: 'caja', pos: [x + px * 0.36, ALTO_PISO, z + pz * 0.36], escala: [0.26, 0.16, 0.26], color: 'vim-amber', brillo: 0.5 });
+        piezas.push({
+          clave: `${clave}-muestra`,
+          malla: forma.malla,
+          pos: [x, ALTO_PISO + 0.34, z],
+          escala: forma.escala.map((e) => e * 0.85) as [number, number, number],
+          color: forma.color,
+          brillo: (forma.brillo ?? 0) + 0.15,
+          anim: 'gira',
+        });
+        piezas.push({ clave: `${clave}-flecha`, malla: 'plano', pos: [x, ALTO_PISO + 0.265, z], escala: 0.5, giro: GIRO_X[s.dir], glifo: '>', color: 'vim-amber', brillo: 0.4 });
+        continue;
+      }
+      const b = f.building(gx, gy);
+      if (!b) continue;
+      const giro = GIRO_X[b.dir];
+      const [px, pz] = PASO[b.dir];
+      if (b.kind === 'belt') {
+        piezas.push({ clave: `${clave}-cinta`, malla: 'caja', pos: [x, 0, z], escala: [0.94, ALTO_CINTA, 0.94], giro, color: 'vim-bar', tono: 1.8, material: 'cinta', corre });
+        continue;
+      }
+      const estado = f.machineState(gx, gy)!;
+      const trabaja = estado.busy > 0;
+      // La salida de toda máquina: una boca hacia donde entrega, que brilla cuando trabaja.
+      piezas.push({ clave: `${clave}-salida`, malla: 'caja', pos: [x + px * 0.42, ALTO_PISO, z + pz * 0.42], escala: [0.24, 0.2, 0.24], color: 'vim-amber', brillo: trabaja ? 0.9 : 0.25 });
+      if (b.kind === 'smelter') {
+        piezas.push({ clave: `${clave}-horno`, malla: 'caja', pos: [x, ALTO_PISO, z], escala: [0.8, 0.44, 0.8], giro, color: 'vim-amber', tono: 0.32 });
+        piezas.push({ clave: `${clave}-chimenea`, malla: 'cilindro', pos: [x - px * 0.22 + pz * 0.22, ALTO_PISO + 0.44, z - pz * 0.22 - px * 0.22], escala: [0.18, 0.26, 0.18], color: 'vim-wall', tono: 1.4 });
+        piezas.push({ clave: `${clave}-llama`, malla: 'cono', pos: [x + px * 0.1, ALTO_PISO + 0.44, z + pz * 0.1], escala: trabaja ? [0.28, 0.32, 0.28] : [0.2, 0.12, 0.2], color: 'vim-amber', brillo: trabaja ? 1.5 : 0.3, anim: trabaja ? 'late' : undefined, sombra: false });
+      } else if (b.kind === 'press') {
+        piezas.push({ clave: `${clave}-prensa`, malla: 'caja', pos: [x, ALTO_PISO, z], escala: [0.8, 0.3, 0.8], giro, color: 'vim-blue', tono: 0.32 });
+        piezas.push({ clave: `${clave}-piston`, malla: 'caja', pos: [x, ALTO_PISO + 0.3, z], escala: [0.5, 0.28, 0.5], color: 'vim-muted', tono: 1.1, brillo: trabaja ? 0.2 : 0, anim: trabaja ? 'prensa' : undefined });
+      } else {
+        piezas.push({ clave: `${clave}-mezcladora`, malla: 'cilindro', pos: [x, ALTO_PISO, z], escala: [0.78, 0.4, 0.78], color: 'vim-rose', tono: 0.32 });
+        piezas.push({ clave: `${clave}-tapa`, malla: 'cilindro', pos: [x, ALTO_PISO + 0.4, z], escala: [0.56, 0.04, 0.56], color: 'vim-rose', tono: 0.7, brillo: trabaja ? 0.6 : 0.1 });
+        piezas.push({ clave: `${clave}-paleta`, malla: 'caja', pos: [x, ALTO_PISO + 0.44, z], escala: [0.5, 0.06, 0.08], color: 'vim-fg', tono: 0.8, anim: trabaja ? 'gira' : undefined });
+      }
+      // La flecha de la máquina, en su techo: hacia dónde entrega.
+      const techo = b.kind === 'smelter' ? 0.44 : b.kind === 'press' ? 0.3 : 0.4;
+      if (b.kind !== 'press') {
+        piezas.push({ clave: `${clave}-flecha`, malla: 'plano', pos: [x + px * 0.18, ALTO_PISO + techo + 0.005 + (b.kind === 'mixer' ? 0.04 : 0), z + pz * 0.18], escala: 0.36, giro, glifo: '>', color: 'vim-amber', brillo: 0.5 });
+      }
+    }
+  }
+
+  // Las piezas: en una cinta van en su centro; a la salida de una máquina esperan junto a su boca.
+  for (const it of f.items()) {
+    const b = f.building(it.x, it.y)!;
+    const [x, , z] = celda(it.x, it.y, ancho, fondo);
+    const [px, pz] = PASO[b.dir];
+    const forma = FORMA[it.item];
+    const off = it.machine ? 0.3 : 0;
+    piezas.push({
+      clave: `pieza-${it.id}`,
+      malla: forma.malla,
+      pos: [x + px * off, it.machine ? ALTO_PISO + 0.2 : ALTO_CINTA, z + pz * off],
+      escala: forma.escala,
+      giro: GIRO_X[b.dir],
+      color: forma.color,
+      brillo: forma.brillo,
+    });
+  }
+
+  // Cada entrega a la bodega echa chispas.
+  const entregadas = Object.values(f.delivered).reduce((s, n) => s + n, 0);
+  if (entregadas > 0) {
+    for (let gy = 0; gy < fondo; gy++) {
+      for (let gx = 0; gx < ancho; gx++) {
+        if (f.ground(gx, gy) !== 'R') continue;
+        const [x, , z] = celda(gx, gy, ancho, fondo);
+        efectos.push({ clave: `entrega-${corrida(f)}-${entregadas}-${gx}-${gy}`, tipo: 'chispas', pos: [x, 0.5, z], color: 'vim-green' });
+      }
+    }
+  }
+
+  return { ancho, fondo, piezas, efectos, acento: 'vim-amber', pasoMs };
+}
+
+/** Lo que tiene que verse: cada pieza en camino y cada máquina. Lo usan las pruebas. */
+export function puntosFabrica(f: Factory): { nombre: string; punto: [number, number, number] }[] {
+  const out: { nombre: string; punto: [number, number, number] }[] = [];
+  for (const it of f.items()) {
+    const [x, , z] = celda(it.x, it.y, f.width, f.height);
+    out.push({ nombre: `la pieza ${it.id} en x ${it.x}, y ${it.y}`, punto: [x, 0.2, z] });
+  }
+  for (const p of f.layout()) {
+    if (p.kind === 'belt') continue;
+    const [x, , z] = celda(p.x, p.y, f.width, f.height);
+    out.push({ nombre: `la máquina de x ${p.x}, y ${p.y}`, punto: [x, 0.45, z] });
+  }
+  return out;
+}

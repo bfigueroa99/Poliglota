@@ -1,0 +1,207 @@
+// El Laberinto Vim en 3D: el texto del editor hecho cubierta. Cada `#` es un bloque (con su `#` grabado arriba), cada
+// casilla de camino una baldosa con el carácter que lleva (así `w`, `f(` y `%` se entienden mirando), las monedas
+// giran, la salida es un aro que se enciende cuando no quedan monedas y el cursor de bloque de Vim salta en arco
+// cuando un movimiento vuela por encima de lo que hay en medio. Es una función pura del estado de la partida.
+
+import type { Pos } from '../../core/types';
+import { celda, type Efecto, type Escena, type Pieza } from '../mundo3d/escena';
+import { allCoins, COIN, EXIT, WALL, type Maze, type Run } from './logic';
+
+/** El alto de una pared: bajo, para que desde la cámara ninguna moneda quede detrás de una (ver las pruebas). */
+export const ALTO_PARED = 0.55;
+const ALTO_PISO = 0.08;
+
+export interface EstadoLaberinto {
+  maze: Maze;
+  run: Run;
+  /** El último choque: dónde y cuántos van (así cada uno se ve una vez). */
+  choque: { pos: Pos; n: number } | null;
+  /** Cuántas veces se reinició: una moneda que se vuelve a recoger vuelve a echar chispas. */
+  vuelta: number;
+}
+
+export function escenaLaberinto({ maze, run, choque, vuelta }: EstadoLaberinto): Escena {
+  const fondo = maze.lines.length;
+  const ancho = Math.max(...maze.lines.map((l) => l.length));
+  const en = (r: number, c: number) => celda(c, r, ancho, fondo);
+  const piezas: Pieza[] = [];
+  const efectos: Efecto[] = [];
+
+  piezas.push({
+    clave: 'suelo',
+    malla: 'plano',
+    pos: [0, -0.002, 0],
+    escala: [ancho + 60, 1, fondo + 60],
+    color: 'vim-bg',
+    tono: 0.9,
+    material: 'suelo',
+  });
+
+  maze.lines.forEach((line, r) => {
+    [...line].forEach((ch, c) => {
+      const [x, , z] = en(r, c);
+      if (ch === WALL) {
+        piezas.push({
+          clave: `pared-${r}-${c}`,
+          malla: 'caja',
+          pos: [x, 0, z],
+          escala: [0.97, ALTO_PARED, 0.97],
+          color: 'vim-wall',
+          tono: 1.35,
+          solido: true,
+        });
+        piezas.push({
+          clave: `pared-glifo-${r}-${c}`,
+          malla: 'plano',
+          pos: [x, ALTO_PARED + 0.004, z],
+          escala: 0.62,
+          glifo: '#',
+          color: 'vim-edge',
+          tono: 0.9,
+        });
+        return;
+      }
+      // El camino: baldosas en damero suave, para contar columnas con la vista.
+      piezas.push({
+        clave: `piso-${r}-${c}`,
+        malla: 'caja',
+        pos: [x, 0, z],
+        escala: [0.94, ALTO_PISO, 0.94],
+        color: 'vim-line',
+        tono: (r + c) % 2 ? 1.25 : 1.6,
+      });
+      if (ch !== ' ' && ch !== COIN && ch !== EXIT) {
+        piezas.push({
+          clave: `letra-${r}-${c}`,
+          malla: 'plano',
+          pos: [x, ALTO_PISO + 0.004, z],
+          escala: 0.72,
+          glifo: ch,
+          color: ch === '.' ? 'vim-muted' : 'vim-fg',
+          tono: ch === '.' ? 0.8 : 0.95,
+          brillo: 0.15,
+        });
+      }
+    });
+  });
+
+  // Las monedas: de pie y girando mientras faltan; acostadas y apagadas una vez recogidas (siguen en el texto).
+  maze.coins.forEach(([r, c], i) => {
+    const [x, , z] = en(r, c);
+    const tomada = (run.got & (1 << i)) !== 0;
+    if (tomada) {
+      piezas.push({
+        clave: `moneda-${i}`,
+        malla: 'moneda',
+        pos: [x, ALTO_PISO + 0.03, z + 0.2],
+        escala: 0.4,
+        inclina: -Math.PI / 2,
+        color: 'vim-muted',
+        tono: 0.55,
+      });
+      efectos.push({ clave: `moneda-${i}-${vuelta}`, tipo: 'chispas', pos: [x, ALTO_PISO, z], color: 'vim-yellow' });
+    } else {
+      piezas.push({
+        clave: `moneda-${i}`,
+        malla: 'moneda',
+        pos: [x, ALTO_PISO + 0.04, z],
+        escala: 0.62,
+        color: 'vim-yellow',
+        brillo: 0.35,
+        anim: 'gira',
+      });
+    }
+  });
+
+  // La salida: un aro de cara a la cámara, rojo y quieto mientras falten monedas; verde, con un disco que brilla y
+  // latiendo cuando está abierta.
+  const abierta = run.got === allCoins(maze);
+  const [sx, , sz] = en(maze.exit[0], maze.exit[1]);
+  piezas.push({
+    clave: 'salida',
+    malla: 'anillo',
+    pos: [sx, ALTO_PISO, sz],
+    escala: 0.9,
+    giro: -0.32,
+    color: abierta ? 'vim-green' : 'vim-red',
+    tono: abierta ? 1 : 0.8,
+    brillo: abierta ? 0.9 : 0.2,
+    anim: abierta ? 'late' : undefined,
+  });
+  piezas.push({
+    clave: 'salida-disco',
+    malla: 'cilindro',
+    pos: [sx, ALTO_PISO, sz],
+    escala: [0.72, 0.02, 0.72],
+    color: abierta ? 'vim-green' : 'vim-red',
+    tono: abierta ? 1 : 0.5,
+    brillo: abierta ? 1.1 : 0.15,
+    sombra: false,
+  });
+  piezas.push({
+    clave: 'salida-letra',
+    malla: 'plano',
+    pos: [sx, ALTO_PISO + 0.03, sz],
+    escala: 0.5,
+    glifo: EXIT,
+    color: abierta ? 'vim-green-ink' : 'vim-fg',
+    tono: 1,
+  });
+
+  // El cursor de bloque: salta en arco (un salto de Vim vuela por encima de lo que haya en medio), con su halo que
+  // se queda en el piso y marca por dónde pasó, y dos ojos que miran a la cámara.
+  const [cx, , cz] = en(run.cursor[0], run.cursor[1]);
+  piezas.push({
+    clave: 'cursor',
+    malla: 'caja',
+    pos: [cx, ALTO_PISO, cz],
+    escala: [0.6, 0.74, 0.6],
+    color: 'vim-blue',
+    brillo: run.solved ? 0.9 : 0.5,
+    salto: true,
+    anim: run.solved ? 'flota' : undefined,
+  });
+  for (const lado of [-1, 1]) {
+    piezas.push({
+      clave: `cursor-ojo-${lado}`,
+      malla: 'esfera',
+      pos: [cx + lado * 0.13, ALTO_PISO + 0.46, cz + 0.27],
+      escala: 0.11,
+      color: 'vim-bar',
+      salto: true,
+      anim: run.solved ? 'flota' : undefined,
+    });
+  }
+  piezas.push({
+    clave: 'cursor-halo',
+    malla: 'cilindro',
+    pos: [cx, ALTO_PISO, cz],
+    escala: [0.9, 0.012, 0.9],
+    color: 'vim-blue',
+    tono: 0.35,
+    brillo: 0.9,
+    sombra: false,
+  });
+
+  if (choque) {
+    const [x, , z] = en(choque.pos[0], choque.pos[1]);
+    efectos.push({ clave: `choque-${vuelta}-${choque.n}`, tipo: 'choque', pos: [x, ALTO_PARED * 0.5, z], color: 'vim-red' });
+  }
+
+  return { ancho, fondo, piezas, efectos, acento: 'vim-blue', pasoMs: 200 };
+}
+
+/** Los puntos que tienen que verse desde la cámara: las monedas, la salida y el cursor. Los usan las pruebas. */
+export function puntosClave(maze: Maze, run: Run): { nombre: string; punto: [number, number, number] }[] {
+  const fondo = maze.lines.length;
+  const ancho = Math.max(...maze.lines.map((l) => l.length));
+  const en = ([r, c]: Pos, y: number): [number, number, number] => {
+    const [x, , z] = celda(c, r, ancho, fondo);
+    return [x, y, z];
+  };
+  return [
+    ...maze.coins.map((p, i) => ({ nombre: `moneda ${i + 1} (fila ${p[0] + 1}, columna ${p[1] + 1})`, punto: en(p, 0.35) })),
+    { nombre: 'la salida', punto: en(maze.exit, 0.4) },
+    { nombre: 'el cursor', punto: en(run.cursor, 0.6) },
+  ];
+}

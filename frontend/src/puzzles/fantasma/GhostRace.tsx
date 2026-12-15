@@ -2,11 +2,13 @@
 // vez, el fantasma es un rival a ritmo fijo; después, tu mejor carrera en ese texto, tecla por tecla. El reloj y el
 // fantasma largan con la primera tecla; una tecla equivocada no avanza, como en la mecanografía de la app.
 
-import { Fragment, memo, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { typingStats } from '../../core/typing';
 import { Stars } from '../../ui/common';
 import { Keyboard } from '../../ui/Keyboard';
+import { Vista3D } from '../mundo3d/Vista3D';
 import type { PuzzleProps } from '../types';
+import { escenaCarrera } from './escena3d';
 import type { GhostPuzzle } from './puzzles';
 import {
   ANNOUNCE_EVERY_MS,
@@ -71,6 +73,8 @@ function Race({ puzzle, onSolved }: PuzzleProps<GhostPuzzle>) {
   const [end, setEnd] = useState<End | null>(null);
   const [say, setSay] = useState('');
   const [focused, setFocused] = useState(false);
+  // Cuántas carreras van: en la vista 3D, la revancha empieza su propia pista.
+  const [vuelta, setVuelta] = useState(0);
   const announcedAt = useRef(0);
   const ghostArrived = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -156,6 +160,7 @@ function Race({ puzzle, onSolved }: PuzzleProps<GhostPuzzle>) {
     raceRef.current = fresh;
     setRace(fresh);
     setGhost(nextGhost(puzzle));
+    setVuelta((v) => v + 1);
     setEnd(null);
     setSay('');
     setNow(performance.now());
@@ -188,6 +193,11 @@ function Race({ puzzle, onSolved }: PuzzleProps<GhostPuzzle>) {
 
   const { typing } = race;
   const { wpm, accuracy } = typingStats(typing, now);
+  // La pista en 3D cambia solo cuando alguien avanza: los ticks del reloj no la vuelven a armar.
+  const escena = useMemo(
+    () => escenaCarrera({ text, pos: typing.pos, ghostAt: gPos, lastError: typing.lastError, errors: typing.errors, vuelta }),
+    [text, typing.pos, gPos, typing.lastError, typing.errors, vuelta],
+  );
 
   return (
     <div className={`fg ${focused ? 'is-focused' : ''}`}>
@@ -208,10 +218,16 @@ function Race({ puzzle, onSolved }: PuzzleProps<GhostPuzzle>) {
         <span className={accuracy >= MIN_ACCURACY_3 ? 'ok' : 'low'}><strong>{fmtPct(accuracy)}</strong> precisión</span>
       </div>
 
-      <div className="fg-lanes" aria-hidden="true">
-        <Lane who="you" name="Tú" value={typing.pos / length} />
-        <Lane who="ghost" name="Fantasma" value={gPos / length} />
-      </div>
+      <Vista3D
+        escena={escena}
+        className="fg-mundo"
+        plano={
+          <div className="fg-lanes" aria-hidden="true">
+            <Lane who="you" name="Tú" value={typing.pos / length} />
+            <Lane who="ghost" name="Fantasma" value={gPos / length} />
+          </div>
+        }
+      />
 
       <p className={`fg-lead is-${started ? leader(lead) : 'waiting'}`}>
         {!started

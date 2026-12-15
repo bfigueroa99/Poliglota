@@ -573,6 +573,32 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   una vez y cada corrida vuelve a definir la biblioteca de su juego), el puente y su armado (un `.mjs` por juego) y la
   pantalla (`Programa.tsx`: lenguaje, borrador, reproducción, consola, puente, tabla de órdenes). Las pruebas del
   Invernadero siguieron pasando sin cambios de comportamiento.
+- **La vista 3D de los puzzles** (`src/puzzles/mundo3d/`): Benjamin pidió mejorar los puzzles «para que sean juegos
+  3D», con la skill `mundo-procedural` de skillsf99. Los cuatro que tienen un mundo (el Laberinto, el Invernadero, la
+  Fábrica y la pista de la Carrera contra el fantasma) se ven como maquetas 3D; los de texto (regex, tuberías, banco,
+  transmisiones) no tienen un mundo que mostrar y siguen igual.
+  - *El 3D es otra forma de mirar el mismo estado*: cada puzzle tiene una función pura (`escena3d.ts`) que convierte
+    su estado en piezas con una clave estable; el motor compara por clave y anima lo que cambió (deslizar, saltar en
+    arco, crecer, encogerse, chispas de una vez). Las reglas, las teclas y las estrellas no cambian. El tablero en 2D
+    sigue siendo el respaldo: sin WebGPU (o en jsdom), si el jugador elige «Ver en 2D» (se recuerda en el navegador) o
+    si la GPU se cae, se ve el 2D de siempre.
+  - *WebGPU directo, sin motor de terceros* (lo que pide la skill): mallas, materiales y el atlas de letras se generan
+    por código, sin modelos ni imágenes. El motor (`motor.ts`, unos 15 KB comprimido) es un paquete aparte que se baja
+    solo si hay un adaptador WebGPU. Dibuja solo cuando algo se mueve, no crea objetos por cuadro y ajusta la
+    resolución con lo que mide la GPU (meta: 9 ms por cuadro en una GPU integrada).
+  - *Que se lea antes que lindo*: paredes bajas, una cámara alta y un poco girada, y una prueba (`tapados`, en
+    `camara.ts`) que tira un rayo desde la cámara a cada moneda, planta, pieza y máquina en cada paso de la solución de
+    referencia de cada puzzle: nada puede quedar detrás de una pared. Los colores salen de los tokens `--vim-*`, que
+    son oscuros en los dos temas, como el editor Vim.
+  - *Accesible igual que el 2D*: el marco del lienzo lleva la misma descripción en palabras que el tablero (y es
+    decorativo donde el tablero de verdad es el editor o el texto), la cámara se maneja también con botones, el foco
+    del teclado se queda en el puzzle y con «reducir movimiento» nada se anima solo.
+  - *Revisado con las dos puertas de la skill*: un banco de pruebas solo de desarrollo (`frontend/dev/mundo3d.html`,
+    con el contrato `window.__mundo`) saca capturas de poses fijas que revisa un crítico visual que no vio el código.
+    La puerta de rendimiento necesita una GPU de verdad: en la nube solo hay un renderizador por software, así que
+    queda pendiente de correr en un equipo con GPU (el comando está en el PR que la trajo).
+  - *Las piezas de la Fábrica tienen número*: para que una pieza se deslice por la cinta (y no desaparezca y aparezca
+    en la casilla siguiente) el simulador le da a cada una un número que no cambia mientras viaja.
 - **El Banco de pruebas y las Transmisiones** (`src/puzzles/banco/` y `src/puzzles/transmisiones/`): Benjamin mandó
   una lista de sitios para practicar programación (los de algoritmos y entrevistas, los de dominar un lenguaje, los de
   programación competitiva, los de acertijos matemáticos y el calendario de diciembre) y pidió llevar sus ideas a la
@@ -776,3 +802,5 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 - Ejercicios de arreglar el error escribiendo la línea corregida, no solo encontrándola.
 - Más retroalimentación por opción equivocada en el contenido (el formato ya existe: `feedback`).
 - Más pistas (Java, C++, Haskell, Kotlin…) y más mundos en las que tienen tres.
+- La vista 3D: medir el recorrido en GPUs de verdad (integradas y de teléfono) con `capturar.mjs` de la skill
+  `mundo-procedural`, y pensar si las Tuberías de Bash o las Transmisiones tienen un mundo que mostrar.

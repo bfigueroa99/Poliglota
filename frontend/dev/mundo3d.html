@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- El banco de pruebas de la vista 3D de los puzzles: solo en desarrollo (`npm run dev` y /dev/mundo3d.html). No entra
+     al build (vite construye solo index.html). Expone window.__mundo, el contrato de las capturas y la medición de la
+     skill mundo-procedural: ver src/puzzles/mundo3d/dev.ts. -->
+<html lang="es" data-skin="atlas">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Políglota · banco de la vista 3D</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #0f1a24; overflow: hidden; }
+      canvas { display: block; width: 100vw; height: 100vh; }
+    </style>
+  </head>
+  <body>
+    <canvas id="lienzo" aria-label="Mundo 3D de prueba"></canvas>
+    <script type="module" src="/src/puzzles/mundo3d/dev.ts"></script>
+  </body>
+</html>

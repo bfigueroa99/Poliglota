@@ -12,12 +12,15 @@ import {
   freshList,
   LangPicker,
   PlaybackBar,
+  SPEEDS,
   useProgramGame,
   type ConsoleLine,
 } from '../codigo/Programa';
+import { Vista3D } from '../mundo3d/Vista3D';
 import type { PuzzleProps } from '../types';
-import { Board } from './Board';
+import { Board, describeFactory } from './Board';
 import { COMMANDS, goalText, starterFor } from './commands';
+import { escenaFabrica } from './escena3d';
 import { buildFactory, decodeLayout, LayoutError } from './layout';
 import type { FabricaDef } from './puzzles';
 import type { FactoryOutcome } from './run';
@@ -103,6 +106,9 @@ function Game({ puzzle, onSolved }: PuzzleProps<FabricaDef>) {
   };
 
   const busy = game.phase === 'running' || game.phase === 'loading';
+  // En 3D, cada paso se anima en lo que dura en la reproducción (un poco menos, para llegar antes del siguiente);
+  // «Al instante» no anima.
+  const pasoMs = Math.round((SPEEDS.find((s) => s.id === game.controls.speed)?.ms ?? 120) * 0.9);
   const f = factory.current;
 
   return (
@@ -119,7 +125,7 @@ function Game({ puzzle, onSolved }: PuzzleProps<FabricaDef>) {
       />
 
       <div className="prg-stage">
-        <Board factory={f} />
+        <Vista3D escena={escenaFabrica(f, pasoMs)} etiqueta={describeFactory(f)} plano={<Board factory={f} />} />
         <Hud factory={f} puzzle={puzzle} />
       </div>
 

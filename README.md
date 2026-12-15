@@ -99,7 +99,8 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   entrada propia de cada dispositivo: se resuelve en el navegador o en cualquier lenguaje, y se entrega solo la
   respuesta (ver [`docs/replica/retos/`](docs/replica/retos/), con el recon de los sitios de práctica). Es
   juego libre: todos están abiertos (las Transmisiones, desde su día), sin vidas, y cada tipo recomienda el siguiente
-  sin resolver. Un puzzle vale según
+  sin resolver. El Laberinto, el Invernadero, la Fábrica y la Carrera contra el fantasma se ven en **3D** si el
+  navegador tiene WebGPU (con botones para la cámara y «Ver en 2D» para volver al tablero de siempre). Un puzzle vale según
   su dificultad y sus mejores estrellas (de 10 a 50 XP): la primera vez da su valor y mejorar las estrellas da la
   diferencia, así que resolverlo perfecto a la primera rinde lo mismo que mejorar de a poco; repetirlo no da nada.
   Resolver por primera vez o mejorar suma a la racha.

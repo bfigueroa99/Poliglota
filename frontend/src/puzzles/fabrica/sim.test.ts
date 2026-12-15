@@ -77,13 +77,40 @@ describe('producir', () => {
     const f = new Factory(row({ goal: { item: 'ore', count: 1 } }));
     belts(f, [1, 2, 3, 4]);
     f.step(); // la mina deja la primera pieza en (1, 0)
-    expect(f.items()).toEqual([{ x: 1, y: 0, item: 'ore', machine: false }]);
+    expect(f.items()).toEqual([{ id: 1, x: 1, y: 0, item: 'ore', machine: false }]);
     f.step();
     f.step();
     f.step();
     expect(f.delivered.ore).toBe(0);
     expect(f.step()).toBe('won');
     expect(f.tick).toBe(5);
+  });
+
+  it('cada pieza lleva un número que no cambia mientras avanza (la vista 3D la anima de casilla en casilla)', () => {
+    const f = new Factory(row({ goal: { item: 'ore', count: 9 }, ticks: 20 }));
+    belts(f, [1, 2, 3, 4]);
+    f.step();
+    f.step();
+    // La primera pieza va en (2, 0) y la segunda acaba de salir de la mina.
+    expect(f.items().map(({ id, x }) => [id, x])).toEqual([
+      [2, 1],
+      [1, 2],
+    ]);
+    f.step();
+    expect(f.items().find((i) => i.id === 1)?.x).toBe(3);
+    expect(f.items().find((i) => i.id === 2)?.x).toBe(2);
+  });
+
+  it('lo que sale de una máquina es una pieza nueva, con su propio número', () => {
+    const f = new Factory(row({ goal: { item: 'metal', count: 1 }, ticks: 30 }));
+    belts(f, [1]);
+    expect(f.handle('place smelter 2 0 east')).toBe('ok');
+    belts(f, [3, 4]);
+    const vistas = new Set<number>();
+    while (f.step() === 'running') for (const i of f.items()) if (i.item === 'metal') vistas.add(i.id);
+    expect(f.status).toBe('won');
+    // El mineral que entró al horno no sigue como metal: el metal es otra pieza.
+    expect([...vistas].every((id) => id > 1)).toBe(true);
   });
 
   it('una fila llena avanza entera: una pieza por tic llega a la bodega', () => {

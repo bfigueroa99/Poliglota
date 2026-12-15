@@ -1,0 +1,223 @@
+// Los shaders del mundo, en WGSL. Un solo módulo con todo: el pase de sombra (solo profundidad), el pase principal
+// (luz de cielo y suelo, sol con sombra suavizada, brillo de borde, niebla, tonemapping y dithering) y la variante con
+// cobertura alfa para los glifos y lo translúcido, que con el antialiasing de 4 muestras no necesita ordenar nada.
+
+/** Números del bloque de uniformes `Globales` (ver abajo): dos matrices y nueve vec4. */
+export const GLOBALES_FLOATS = 16 * 2 + 4 * 9;
+
+/** Números por instancia: cuatro vec4 (ver `Entrada`). */
+export const POR_INSTANCIA = 16;
+
+export const WGSL = /* wgsl */ `
+struct Globales {
+  vp: mat4x4f,
+  luzVp: mat4x4f,
+  ojo: vec4f,       // xyz, w = tiempo en segundos
+  sol: vec4f,       // dirección hacia el sol, w = intensidad
+  niebla: vec4f,    // rgb, w = densidad
+  cielo: vec4f,     // rgb, w = 1 con sombras
+  piso: vec4f,      // rgb, w = tamaño del texel del mapa de sombra
+  acento: vec4f,    // rgb, w = movimiento (0 con movimiento reducido)
+  grilla: vec4f,    // xy = corrimiento de la grilla del suelo; zw = ancho y fondo del tablero
+  atlas: vec4f,     // columnas, filas, 0, 0
+  extra: vec4f,     // x = sacudón de la cámara, y sin uso, zw = tamaño del lienzo en píxeles
+};
+
+@group(0) @binding(0) var<uniform> g: Globales;
+@group(0) @binding(1) var mapaSombra: texture_depth_2d;
+@group(0) @binding(2) var compara: sampler_comparison;
+@group(0) @binding(3) var atlas: texture_2d<f32>;
+@group(0) @binding(4) var muestreo: sampler;
+
+struct Entrada {
+  @location(0) pos: vec3f,
+  @location(1) normal: vec3f,
+  @location(2) uv: vec2f,
+  @location(3) i0: vec4f, // posición, giro
+  @location(4) i1: vec4f, // escala, inclinación
+  @location(5) i2: vec4f, // color lineal, brillo
+  @location(6) i3: vec4f, // alfa, glifo, material, fase
+};
+
+struct Salida {
+  @builtin(position) clip: vec4f,
+  @location(0) mundo: vec3f,
+  @location(1) normal: vec3f,
+  @location(2) color: vec4f,
+  @location(3) local: vec3f,
+  @location(4) nlocal: vec3f,
+  @location(5) uv: vec2f,
+  @location(6) @interpolate(flat) datos: vec4f,
+};
+
+fn rotar(p: vec3f, giro: f32, inclina: f32) -> vec3f {
+  let cx = cos(inclina);
+  let sx = sin(inclina);
+  let q = vec3f(p.x, p.y * cx - p.z * sx, p.y * sx + p.z * cx);
+  let cy = cos(giro);
+  let sy = sin(giro);
+  return vec3f(q.x * cy + q.z * sy, q.y, -q.x * sy + q.z * cy);
+}
+
+fn aMundo(e: Entrada) -> vec3f {
+  return rotar(e.pos * e.i1.xyz, e.i0.w, e.i1.w) + e.i0.xyz;
+}
+
+@vertex fn vsSombra(e: Entrada) -> @builtin(position) vec4f {
+  return g.luzVp * vec4f(aMundo(e), 1.0);
+}
+
+@vertex fn vs(e: Entrada) -> Salida {
+  var s: Salida;
+  let w = aMundo(e);
+  s.mundo = w;
+  s.clip = g.vp * vec4f(w, 1.0);
+  // Con escala desigual, la normal se corrige con la inversa de la escala.
+  s.normal = normalize(rotar(e.normal / max(e.i1.xyz, vec3f(1e-4)), e.i0.w, e.i1.w));
+  s.color = e.i2;
+  s.local = e.pos;
+  s.nlocal = e.normal;
+  s.uv = e.uv;
+  s.datos = e.i3;
+  return s;
+}
+
+fn sombra(mundo: vec3f, n: vec3f) -> f32 {
+  let p = g.luzVp * vec4f(mundo + n * 0.04, 1.0);
+  let uv = p.xy * vec2f(0.5, -0.5) + 0.5;
+  let t = g.piso.w;
+  var s = 0.0;
+  for (var y = -1; y <= 1; y++) {
+    for (var x = -1; x <= 1; x++) {
+      s += textureSampleCompareLevel(mapaSombra, compara, uv + vec2f(f32(x), f32(y)) * t, p.z - 0.002);
+    }
+  }
+  s = s / 9.0;
+  let fuera = uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0 || p.z > 1.0 || g.cielo.w < 0.5;
+  return select(s, 1.0, fuera);
+}
+
+// ACES aproximado (Narkowicz): comprime lo brillante sin quemar los colores.
+fn tonemap(c: vec3f) -> vec3f {
+  let a = c * (2.51 * c + 0.03);
+  let b = c * (2.43 * c + 0.59) + 0.14;
+  return clamp(a / b, vec3f(0.0), vec3f(1.0));
+}
+
+fn aSrgb(c: vec3f) -> vec3f {
+  let bajo = c * 12.92;
+  let alto = 1.055 * pow(c, vec3f(1.0 / 2.4)) - 0.055;
+  return select(alto, bajo, c <= vec3f(0.0031308));
+}
+
+fn azar(p: vec2f) -> f32 {
+  return fract(sin(dot(p, vec2f(12.9898, 78.233))) * 43758.5453);
+}
+
+// La niebla, el tonemapping y el dithering, que va al final: sin él, los degradados largos de la niebla hacen bandas.
+fn terminar(c: vec3f, mundo: vec3f, pix: vec2f) -> vec3f {
+  let d = length(g.ojo.xyz - mundo);
+  let f = 1.0 - exp(-pow(d * g.niebla.w, 2.0));
+  let conNiebla = mix(c, g.niebla.rgb, clamp(f, 0.0, 1.0));
+  // Viñeta: las esquinas un poco más oscuras llevan la mirada al centro del tablero.
+  let q = pix / max(g.extra.zw, vec2f(1.0)) - 0.5;
+  let vineta = 1.0 - 0.38 * smoothstep(0.2, 0.75, dot(q, q) * 1.6);
+  let s = aSrgb(tonemap(conNiebla * vineta));
+  return s + (azar(pix) - 0.5) / 255.0;
+}
+
+fn iluminar(base: vec3f, n: vec3f, mundo: vec3f, brillo: f32, brilloso: f32) -> vec3f {
+  let v = normalize(g.ojo.xyz - mundo);
+  let l = g.sol.xyz;
+  let ndl = max(dot(n, l), 0.0);
+  let s = sombra(mundo, n);
+  // Oclusión barata: lo que está cerca del piso recibe menos cielo, y así las cosas se asientan.
+  let ao = mix(0.55, 1.0, clamp(mundo.y * 2.2 + 0.25, 0.0, 1.0));
+  let hemi = mix(g.piso.rgb, g.cielo.rgb, n.y * 0.5 + 0.5) * ao;
+  let h = normalize(l + v);
+  let espec = pow(max(dot(n, h), 0.0), 40.0) * 0.18 * s * g.sol.w * brilloso;
+  let borde = pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.3;
+  var c = base * (hemi + ndl * s * g.sol.w * vec3f(1.0, 0.95, 0.88));
+  c += vec3f(espec) + borde * g.acento.rgb * 0.35;
+  c += base * brillo * 1.6;
+  return c;
+}
+
+// La grilla de la cubierta: líneas finas en cada borde de casilla, más claras sobre el tablero, que se apagan lejos.
+// «dp» es fwidth de la posición, calculado arriba en el fragmento: aquí el flujo ya no es uniforme.
+fn suelo(mundo: vec3f, base: vec3f, dp: vec2f) -> vec3f {
+  let p = mundo.xz + g.grilla.xy;
+  let celda = abs(fract(p) - 0.5);
+  let ancho = dp * 1.8;
+  let lineas = min(smoothstep(0.5 - ancho.x, 0.5, celda.x) + smoothstep(0.5 - ancho.y, 0.5, celda.y), 1.0);
+  let fuera = max(abs(mundo.x) - g.grilla.z * 0.5, abs(mundo.z) - g.grilla.w * 0.5);
+  let cerca = 1.0 - smoothstep(0.0, 9.0, fuera);
+  return base + g.acento.rgb * lineas * (0.025 + 0.07 * cerca);
+}
+
+// Galones que corren por la cara de arriba de una cinta, hacia +x de la pieza.
+fn cinta(local: vec3f, nlocal: vec3f, base: vec3f, corre: f32) -> vec3f {
+  if (nlocal.y < 0.6) {
+    return base;
+  }
+  let t = g.ojo.w * corre * g.acento.w;
+  let u = fract(local.x * 2.0 - abs(local.z) * 1.4 - t * 1.2);
+  let galon = smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.3, 0.38, u));
+  let borde = smoothstep(0.36, 0.42, abs(local.z));
+  return mix(base, g.acento.rgb * 0.55, galon * (1.0 - borde) * 0.8);
+}
+
+fn agua(mundo: vec3f, base: vec3f) -> vec3f {
+  let t = g.ojo.w * g.acento.w;
+  let o = sin(mundo.x * 9.0 + t * 1.7) * sin(mundo.z * 7.0 - t * 1.3);
+  return base * (1.0 + 0.25 * o);
+}
+
+fn superficie(s: Salida, dp: vec2f) -> vec3f {
+  var base = s.color.rgb;
+  let material = s.datos.z;
+  if (material > 0.5 && material < 1.5) {
+    base = suelo(s.mundo, base, dp);
+  } else if (material > 1.5 && material < 2.5) {
+    base = cinta(s.local, s.nlocal, base, s.datos.w);
+  } else if (material > 2.5) {
+    base = agua(s.mundo, base);
+  }
+  // El suelo es mate: un brillo de sol en la cubierta, cerca de la cámara, se come el tablero.
+  let brilloso = select(1.0, 0.0, material > 0.5 && material < 1.5);
+  return iluminar(base, normalize(s.normal), s.mundo, s.color.a, brilloso);
+}
+
+@fragment fn fs(s: Salida) -> @location(0) vec4f {
+  let dp = fwidth(s.mundo.xz);
+  return vec4f(terminar(superficie(s, dp), s.mundo, s.clip.xy), 1.0);
+}
+
+// Los glifos (escritos en el atlas) y lo translúcido: el alfa pasa a cobertura de las 4 muestras.
+@fragment fn fsCobertura(s: Salida) -> @location(0) vec4f {
+  let dp = fwidth(s.mundo.xz);
+  // Las derivadas del uv, también en flujo uniforme: con ellas el atlas elige su nivel de detalle.
+  let duvx = dpdx(s.uv) / g.atlas.xy;
+  let duvy = dpdy(s.uv) / g.atlas.xy;
+  var alfa = s.datos.x;
+  var c: vec3f;
+  let glifo = s.datos.y;
+  if (glifo >= 0.0) {
+    let cols = g.atlas.x;
+    let celda = vec2f(glifo % cols, floor(glifo / cols));
+    let uv = (celda + clamp(s.uv, vec2f(0.02), vec2f(0.98))) / g.atlas.xy;
+    let t = textureSampleGrad(atlas, muestreo, uv, duvx, duvy).a;
+    // Un poco más de contraste en el borde: la letra se lee nítida también chica.
+    let a = smoothstep(0.25, 0.75, t);
+    alfa = alfa * a;
+    let n = normalize(s.normal);
+    let ndl = max(dot(n, g.sol.xyz), 0.0) * sombra(s.mundo, n);
+    c = s.color.rgb * (0.55 + 0.45 * ndl) + s.color.rgb * s.color.a * 1.6;
+  } else {
+    c = superficie(s, dp);
+    // Un tramado que se mueve con el píxel: el alfa constante no deja un dibujo fijo.
+    alfa = clamp(alfa + (azar(s.clip.xy + g.ojo.w) - 0.5) * 0.2, 0.0, 1.0);
+  }
+  return vec4f(terminar(c, s.mundo, s.clip.xy), alfa);
+}
+`;
