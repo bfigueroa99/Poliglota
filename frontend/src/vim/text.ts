@@ -219,9 +219,9 @@ function backInLine(L: string[], p: Cursor, big: boolean): void {
   }
 }
 
-/** `skip_chars()`: avanza mientras siga la misma clase; true si se acabó el buffer. */
-function skipClass(L: string[], p: Cursor, cls: number, big: boolean): boolean {
-  while (clsOf(L, p, big) === cls) if (inc(L, p) === -1) return true;
+/** `skip_chars()`: avanza (o retrocede) mientras siga la misma clase; true si se acabó el buffer. */
+function skipClass(L: string[], p: Cursor, cls: number, big: boolean, back = false): boolean {
+  while (clsOf(L, p, big) === cls) if ((back ? dec(L, p) : inc(L, p)) === -1) return true;
   return false;
 }
 
@@ -305,6 +305,116 @@ export function wordObjectCount(L: string[], [r, c]: Pos, big: boolean, around: 
     }
   }
   return { start, end: [p.r, p.c], inclusive };
+}
+
+/** `bck_word()` de una palabra, con `stop`: al principio de una palabra va al principio de la anterior. */
+function bckWordOnce(L: string[], p: Cursor, big: boolean): boolean {
+  const start = clsOf(L, p, big);
+  if (dec(L, p) === -1) return false;
+  if (start === clsOf(L, p, big) || start === 0) {
+    while (clsOf(L, p, big) === 0) {
+      if (p.c === 0 && L[p.r].length === 0) return true;
+      if (dec(L, p) === -1) return true;
+    }
+    if (skipClass(L, p, clsOf(L, p, big), big, true)) return true;
+  }
+  inc(L, p);
+  return true;
+}
+
+/**
+ * `bckend_word()` de una palabra, con `eol`: al fin de la palabra anterior, sin pasar a la línea de arriba. Falla
+ * solo si ya estaba al principio del buffer.
+ */
+function bckendWordOnce(L: string[], p: Cursor, big: boolean): boolean {
+  const start = clsOf(L, p, big);
+  let i = dec(L, p);
+  if (i === -1) return false;
+  if (i === 1) return true;
+  if (start !== 0) {
+    while (clsOf(L, p, big) === start) {
+      i = dec(L, p);
+      if (i !== 0) return true;
+    }
+  }
+  while (clsOf(L, p, big) === 0) {
+    if (p.c === 0 && L[p.r].length === 0) return true;
+    i = dec(L, p);
+    if (i !== 0) return true;
+  }
+  return true;
+}
+
+const cmpPos = (a: Pos, b: Pos): number => a[0] - b[0] || a[1] - b[1];
+
+/**
+ * Lo que arma `wordObjectVisual`: la selección nueva. Si falló, el cursor quedó donde llegó buscando, y el ancla ya
+ * puede haber pasado al principio del primer objeto, como en Vim.
+ */
+export type WordSelection = { anchor: Pos; cursor: Pos; failed: boolean };
+
+/**
+ * `aw` e `iw` en visual, como `current_word` de Vim con 'selection' inclusive. Si la selección es de un solo
+ * carácter, elige el objeto bajo el cursor (como con un operador) y cuenta uno; si no, cada cuenta agrega un objeto
+ * hacia donde está el cursor: adelante si está después del ancla, atrás si está antes. El cursor puede quedar sobre
+ * el salto de línea. Si no hay tantos objetos, falla (ver `WordSelection`).
+ */
+export function wordObjectVisual(
+  L: string[],
+  anchor: Pos,
+  cursor: Pos,
+  big: boolean,
+  around: boolean,
+  count: number,
+): WordSelection {
+  const p: Cursor = { r: cursor[0], c: cursor[1] };
+  let a: Pos = anchor;
+  const failed = (): WordSelection => ({ anchor: a, cursor: [p.r, p.c], failed: true });
+  let start: Pos = anchor;
+  let inclusive = true;
+  let includeWhite = false;
+  let n = count;
+  if (cmpPos(cursor, anchor) === 0) {
+    backInLine(L, p, big);
+    start = [p.r, p.c];
+    if ((clsOf(L, p, big) === 0) === around) {
+      if (!endWordOnce(L, p, big)) return failed();
+    } else {
+      fwdWordOnce(L, p, big);
+      if (p.c === 0) decl(L, p);
+      else oneLeft(p);
+      includeWhite = around;
+    }
+    a = start;
+    n--;
+  }
+  for (; n > 0; n--) {
+    inclusive = true;
+    if (cmpPos([p.r, p.c], a) < 0) {
+      // Con el cursor al principio de la selección, se agranda hacia atrás.
+      if (decl(L, p) === -1) return failed();
+      if (around !== (clsOf(L, p, big) !== 0)) {
+        if (!bckWordOnce(L, p, big)) return failed();
+      } else {
+        if (!bckendWordOnce(L, p, big)) return failed();
+        incl(L, p);
+      }
+    } else {
+      if (incl(L, p) === -1) return failed();
+      if (around !== (clsOf(L, p, big) === 0)) {
+        if (!fwdWordOnce(L, p, big) && n > 1) return failed();
+        if (!oneLeft(p)) inclusive = false;
+      } else if (!endWordOnce(L, p, big)) return failed();
+    }
+  }
+  if (includeWhite && (clsOf(L, p, big) !== 0 || (p.c === 0 && !inclusive))) {
+    const q: Cursor = { r: start[0], c: start[1] };
+    if (oneLeft(q)) {
+      backInLine(L, q, big);
+      if (clsOf(L, q, big) === 0 && q.c > 0) a = [q.r, q.c];
+    }
+  }
+  return { anchor: a, cursor: [p.r, p.c], failed: false };
 }
 
 const PAIRS: Record<string, [string, string]> = {

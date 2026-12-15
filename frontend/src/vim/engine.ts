@@ -20,6 +20,7 @@ import {
   wordForward,
   wordObject,
   wordObjectCount,
+  wordObjectVisual,
 } from './text';
 
 export type Mode = 'normal' | 'insert' | 'visual' | 'visual-line' | 'cmdline';
@@ -1669,9 +1670,19 @@ export class Vim {
     if (k === 'i' || k === 'a') {
       if (rest < 2) return;
       done();
-      // Desde el salto de línea, una palabra o una frase se busca como desde el último carácter (como hasta ahora); un
+      // Desde el salto de línea, una frase se busca como desde el último carácter (como hasta ahora); un
       // par, desde el salto mismo, como Vim: así `a(` después de `vi(` toma el par de afuera, no el último de la línea.
       const col = this.col;
+      const ch = keys[i + 1];
+      if (ch === 'w' || ch === 'W') {
+        // `aw` e `iw` agrandan la selección hacia donde está el cursor, como `current_word` de Vim.
+        const sel = wordObjectVisual(this.lines, this.visualAnchor, this.cursor, ch === 'W', k === 'a', count ?? 1);
+        // Si falla, la selección sigue por líneas si lo era, pero el ancla y el cursor quedan donde llegaron.
+        if (!sel.failed) this.mode = 'visual';
+        this.visualAnchor = sel.anchor;
+        this.setCursor(sel.cursor);
+        return;
+      }
       if (col > 0 && col >= this.lineLen() && !bracketPair(keys[i + 1])) this.col = col - 1;
       const obj = this.textObject(k === 'a', keys[i + 1], count ?? 1);
       // Un objeto que falla deja la selección como estaba, pero la columna deseada pasa a ser la del cursor, como en
