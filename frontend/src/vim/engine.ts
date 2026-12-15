@@ -99,6 +99,8 @@ interface VisualChange {
   lines: number;
   /** En una línea, cuántos caracteres; en varias, la columna final de la última. */
   cols: number;
+  /** Si la columna deseada era el final (`v$`): `.` llega hasta el salto de línea de la última, como en Vim. */
+  eol?: boolean;
   /** Con `>` y `<`, cuántas veces se corrió (`V3>`). `.` repite las mismas, aunque se le dé otra cuenta. */
   shift?: number;
 }
@@ -438,7 +440,9 @@ export class Vim {
 
   private clampCursor(insert = this.mode === 'insert'): void {
     this.row = Math.min(Math.max(0, this.row), this.last);
-    const max = insert ? this.lineLen() : Math.max(0, this.lineLen() - 1);
+    // En visual por caracteres el cursor puede quedar sobre el salto de línea, como en Vim (con 'selection'
+    // inclusive): la selección lo incluye y `d` une la línea con la siguiente.
+    const max = insert || this.mode === 'visual' ? this.lineLen() : Math.max(0, this.lineLen() - 1);
     this.col = Math.min(Math.max(0, this.col), max);
   }
 
@@ -451,7 +455,7 @@ export class Vim {
 
   private colFor(r: number): number {
     const len = this.lineLen(r);
-    return Math.min(this.want, Math.max(0, len - 1));
+    return Math.min(this.want, this.mode === 'visual' ? len : Math.max(0, len - 1));
   }
 
   private fnb(r: number = this.row): number {
@@ -465,6 +469,8 @@ export class Vim {
   private moveBy(motion: string, arg: string | undefined, count: number | null): void {
     const res = this.evalMotion(motion, arg, count, false);
     if (!res) {
+      // Vim deja la columna deseada en el final aunque `2$` falle en la última línea.
+      if (motion === '$') this.want = Infinity;
       this.fail();
       return;
     }
@@ -487,7 +493,7 @@ export class Vim {
       case 'l':
       case 'Right':
       case ' ': {
-        const max = forOp ? this.lineLen() : Math.max(0, this.lineLen() - 1);
+        const max = forOp || this.mode === 'visual' ? this.lineLen() : Math.max(0, this.lineLen() - 1);
         if (c >= max) return null;
         return { pos: [r, Math.min(max, c + n)], type: 'exclusive' };
       }
@@ -541,6 +547,8 @@ export class Vim {
       case '^':
         return { pos: [r, this.fnb()], type: 'exclusive' };
       case '$': {
+        // Con cuenta, baja `n - 1` líneas: en la última no hay adónde, y Vim falla (`2$`).
+        if (n > 1 && r >= this.last) return null;
         const nr = Math.min(this.last, r + n - 1);
         return { pos: [nr, Math.max(0, this.lineLen(nr) - 1)], type: 'inclusive' };
       }
@@ -800,11 +808,27 @@ export class Vim {
     if (ch === 'p') return this.paragraphObject(around, count);
     const pair = bracketPair(ch);
     if (!pair) return null;
-    const found = enclosingPair(L, [r, Math.min(this.col, Math.max(0, this.lineLen() - 1))], pair[0], pair[1], count);
+    // Con una selección visual de más de un carácter, Vim (`current_block`) busca desde su extremo de arriba, sin
+    // contar lo que está ahí.
+    const sel = this.selection;
+    const lo = sel && !sel.linewise && cmpPos(sel.start, sel.end) !== 0 ? sel.start : null;
+    const from: Pos = lo ?? [r, Math.min(this.col, Math.max(0, this.lineLen() - 1))];
+    const found = enclosingPair(L, from, pair[0], pair[1], count, lo !== null);
     if (!found) return null;
     const [open, close] = found;
     if (around) return { start: open, end: close, type: 'inclusive', exact: true };
-    return this.innerBlock(open, close);
+    let inner = this.innerBlock(open, close);
+    if (!sel || !lo) return inner;
+    // Si lo de adentro no es más grande que la selección, Vim toma lo de adentro del par de afuera.
+    const decl = (p: Pos): Pos => (p[1] > 0 ? [p[0], p[1] - 1] : p[0] > 0 ? [p[0] - 1, Math.max(0, this.lineLen(p[0] - 1) - 1)] : p);
+    const e = inner.type === 'exclusive' ? decl(inner.end) : inner.end;
+    if (cmpPos(inner.start, lo) >= 0 && cmpPos(sel.end, e) >= 0 && cmpPos(inner.start, inner.end) !== 0) {
+      const p = decl(lo);
+      const outer = enclosingPair(L, p, pair[0], pair[1], 1, true);
+      if (!outer) return null;
+      inner = this.innerBlock(outer[0], outer[1]);
+    }
+    return inner;
   }
 
   /**
@@ -887,6 +911,9 @@ export class Vim {
       if (cmpPos(end, start) < 0) [start, end] = [end, start];
       if (type === 'inclusive') {
         endEx = [end[0], Math.min(this.lineLen(end[0]), end[1] + 1)];
+        // Una selección visual que termina en el salto de línea (después de `$`, o en una línea vacía) lo incluye,
+        // salvo en la última línea, que no tiene salto que tomar.
+        if (range.visual && end[1] >= this.lineLen(end[0]) && end[0] < this.last) endEx = [end[0] + 1, 0];
       } else {
         endEx = end;
         // Exclusivo que termina en la columna 0 de otra línea: termina al final de la anterior, y si
@@ -946,7 +973,7 @@ export class Vim {
       case '>':
       case '<': {
         const top = linewise ? r1 : start[0];
-        const bottom = linewise ? r2 : endEx[0];
+        const bottom = linewise ? r2 : endEx[1] === 0 && endEx[0] > end[0] ? end[0] : endEx[0];
         const times = range.shift ?? 1;
         const unshift = new RegExp(`^ {1,${SHIFT.length}}|^\\t`);
         for (let i = top; i <= bottom; i++) {
@@ -1262,7 +1289,12 @@ export class Vim {
     const marks = this.lastVisual;
     this.mode = v.linewise ? 'visual-line' : 'visual';
     this.visualAnchor = [row, col];
-    this.setCursor([endRow, Math.max(0, Math.min(endCol, this.lines[endRow].length - 1))]);
+    // En visual, la cuenta de caracteres puede llegar al salto de línea, como en Vim.
+    this.setCursor([endRow, Math.max(0, Math.min(endCol, this.lines[endRow].length))]);
+    if (v.eol) {
+      this.want = Infinity;
+      this.setCursor([endRow, this.lineLen(endRow)], true);
+    }
     if (v.op === 'r') this.visualReplace(v.ch!, [row, col]);
     else this.visualOperator(v.op, lc.reg, [row, col], v.shift);
     this.lastVisual = marks;
@@ -1636,25 +1668,31 @@ export class Vim {
     if (k === 'i' || k === 'a') {
       if (rest < 2) return;
       done();
+      // Desde el salto de línea, una palabra o una frase se busca como desde el último carácter (como hasta ahora); un
+      // par, desde el salto mismo, como Vim: así `a(` después de `vi(` toma el par de afuera, no el último de la línea.
+      const col = this.col;
+      if (col > 0 && col >= this.lineLen() && !bracketPair(keys[i + 1])) this.col = col - 1;
       const obj = this.textObject(k === 'a', keys[i + 1], count ?? 1);
-      if (!obj) return;
+      // Un objeto que falla deja la selección como estaba, pero la columna deseada pasa a ser la del cursor, como en
+      // Vim (después de `$`, `j` ya no va al final).
+      if (!obj) {
+        this.col = col;
+        this.want = col;
+        return;
+      }
       // `i(` sobre un par vacío no tiene nada que seleccionar: Vim falla y deja la selección como estaba.
-      if (bracketPair(keys[i + 1]) && obj.type === 'exclusive' && cmpPos(obj.end, obj.start) <= 0) return;
+      if (bracketPair(keys[i + 1]) && obj.type === 'exclusive' && cmpPos(obj.end, obj.start) <= 0) {
+        this.col = col;
+        this.want = col;
+        return;
+      }
       // Lo de adentro que llega hasta el salto de línea de su última línea: Vim lo selecciona por caracteres con el
-      // salto incluido. La selección no tiene columna para el salto: desde el comienzo de una línea se toma por
-      // líneas (borra lo mismo); si no, llega hasta antes del cierre, como antes (un `a(` siguiente la agranda).
+      // salto incluido (el cursor queda sobre él), así `vi(d` borra lo mismo que `di(`.
       if (bracketPair(keys[i + 1]) && obj.type === 'exclusive' && !obj.exact && obj.end[1] === 0 && obj.close) {
         const r = obj.end[0] - 1;
-        if (obj.start[1] === 0) {
-          this.mode = 'visual-line';
-          this.visualAnchor = [obj.start[0], 0];
-          this.setCursor([r, 0]);
-        } else {
-          const c = obj.close;
-          this.mode = 'visual';
-          this.visualAnchor = obj.start;
-          this.setCursor(c[1] > 0 ? [c[0], c[1] - 1] : [c[0] - 1, Math.max(0, this.lineLen(c[0] - 1) - 1)]);
-        }
+        this.mode = 'visual';
+        this.visualAnchor = obj.start;
+        this.setCursor([r, this.lineLen(r)]);
         return;
       }
       if (obj.type === 'linewise') {
@@ -1716,10 +1754,13 @@ export class Vim {
     done();
     if (m === 'invalid') return;
     const res = this.evalMotion(m.motion, m.arg, count, false);
+    if (!res && m.motion === '$') this.want = Infinity;
     if (res) {
       const vertical = ['j', 'k', 'Up', 'Down'].includes(m.motion);
-      this.setCursor(res.pos, vertical);
       if (m.motion === '$') this.want = Infinity;
+      this.setCursor(res.pos, vertical || m.motion === '$');
+      // En visual, `$` deja el cursor sobre el salto de línea (y `j` y `k` lo siguen, por la columna deseada).
+      if (this.mode === 'visual' && m.motion === '$') this.col = this.lineLen();
     }
   }
 
@@ -1790,7 +1831,8 @@ export class Vim {
   private visualChange(op: string, sel: { start: Pos; end: Pos; linewise: boolean }): VisualChange {
     const lines = sel.end[0] - sel.start[0] + 1;
     const cols = lines === 1 ? sel.end[1] - sel.start[1] + 1 : sel.end[1];
-    return { op, linewise: sel.linewise, lines, cols };
+    const eol = !sel.linewise && this.want === Infinity;
+    return { op, linewise: sel.linewise, lines, cols, ...(eol ? { eol } : {}) };
   }
 
   private visualReplace(ch: string, undoAt?: Pos): void {
