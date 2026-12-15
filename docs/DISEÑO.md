@@ -583,7 +583,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     sigue siendo el respaldo: sin WebGPU (o en jsdom), si el jugador elige «Ver en 2D» (se recuerda en el navegador) o
     si la GPU se cae, se ve el 2D de siempre.
   - *WebGPU directo, sin motor de terceros* (lo que pide la skill): mallas, materiales y el atlas de letras se generan
-    por código, sin modelos ni imágenes. El motor (`motor.ts`, unos 15 KB comprimido) es un paquete aparte que se baja
+    por código, sin modelos ni imágenes. El motor (`motor.ts`, unos 17 KB comprimido) es un paquete aparte que se baja
     solo si hay un adaptador WebGPU. Dibuja solo cuando algo se mueve, no crea objetos por cuadro y ajusta la
     resolución con lo que mide la GPU (meta: 9 ms por cuadro en una GPU integrada).
   - *Que se lea antes que lindo*: paredes bajas, una cámara alta y un poco girada, y una prueba (`tapados`, en
@@ -595,7 +595,9 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     del teclado se queda en el puzzle y con «reducir movimiento» nada se anima solo.
   - *Revisado con las dos puertas de la skill*: un banco de pruebas solo de desarrollo (`frontend/dev/mundo3d.html`,
     con el contrato `window.__mundo`) saca capturas de poses fijas que revisa un crítico visual que no vio el código.
-    La puerta de rendimiento necesita una GPU de verdad: en la nube solo hay un renderizador por software, así que
+    Hicieron falta 18 rondas para que no quedara nada bloqueante ni mayor; lo que más enseñó: medir la lectura desde la
+    cámara de juego (un aro de pie se ve de canto, una bola café no es un hongo), que un bisel más fino que un píxel
+    necesita bajar su brillo y que las letras chicas se mezclan con su alfa de verdad. La puerta de rendimiento necesita una GPU de verdad: en la nube solo hay un renderizador por software, así que
     queda pendiente de correr en un equipo con GPU (el comando está en el PR que la trajo).
   - *Las piezas de la Fábrica tienen número*: para que una pieza se deslice por la cinta (y no desaparezca y aparezca
     en la casilla siguiente) el simulador le da a cada una un número que no cambia mientras viaja.
