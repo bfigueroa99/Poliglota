@@ -303,3 +303,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #81
 - Siguiente: en SQLite, `iexact` solo pliega ASCII («Ñandú» y «ñandú» son nombres distintos en desarrollo, para el registro y el login); revisar el `datctype` de la base de producción, que en `C` haría lo mismo
+
+## Loop 25 · BACKEND · 2026-12-15
+- Qué: el registro avisa de que la contraseña se parece al nombre también cuando el nombre no pasó su revisión: ya existe, o está en otras mayúsculas, en letras de ancho completo o con un carácter nulo. Antes salía solo «Ya existe un usuario con ese nombre.», y el jugador se enteraba de la contraseña recién en el segundo envío. Ahora salen los dos errores juntos. El nombre escrito se normaliza como en `UsernameField` (NFKC) y no se compara si pasa de 150 caracteres.
+- Por qué: el parte dio BACKEND (más deuda, 12). Es el caso que nombró la revisión del Loop 12 («si el nombre falla su propia validación, la similitud no se revisa»). Directiva §1, punto 3: un error se prueba por lo que lee la persona.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 114, frontend: tests: 1643, backend: tests: 272`. Con el `forms.py` de `dev`, `manage.py test accounts.tests.RegisterValidationTests` → `FAILED (failures=4)` (subtests `caracolazul`, `Caracolazul`, `ｃａｒａｃｏｌａｚｕｌ` y `caracol\x00azul`). Con el del primer commit → `FAILED (failures=2)` (ancho completo y nombre largo). Con todo, `manage.py test accounts` → `Ran 30 tests … OK`. Puerta: `PUERTA VERDE · sello guardado`, en los dos commits.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio). Hizo tres hallazgos, arreglados en el segundo commit. Uno, el nombre crudo no tenía tope: con un nombre de unos 590 KB, cada registro fallido tardaba 0,456 s, frente a 0,000 s en `dev`, y los fallidos no se limitan. Dos, no se normalizaba con NFKC, así que un nombre tomado en ancho completo no avisaba. Tres, dos casos de la prueba («caracol azul», «caracolazul!») ya pasaban en `dev`. El segundo commit lo revisé yo.
+- Modelos: contexto, puerta y cierre: comando; BACKEND: la sesión (opus) · high, al primer intento no (el tope y el NFKC, tras la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar con el `forms.py` de `dev` y con el del primer commit); `engineering-code-review` la leyó el revisor.
+- Issues: sin pedidos
+- PR: #82
+- Siguiente: el registro fallido no gasta cupo (`count_attempt` solo cuenta los exitosos); decidir si hace falta un límite aparte para los envíos fallidos
