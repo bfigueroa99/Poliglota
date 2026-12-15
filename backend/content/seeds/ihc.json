@@ -300,7 +300,8 @@
               "answer": 0,
               "feedback": {
                 "1": "La aprendibilidad mide la primera vez, y a Rosa la primera vez le resultó fácil. Lo que falla es recordarlo al volver.",
-                "2": "Rosa sí logra pedir el reembolso: el problema es todo lo que tiene que redescubrir para hacerlo."
+                "2": "Rosa sí logra pedir el reembolso: el problema es todo lo que tiene que redescubrir para hacerlo.",
+                "3": "A Rosa no le molesta la app: le cuesta volver a usarla. Eso no es satisfacción, es lo que recuerda de una vez a la otra."
               }
             },
             {
@@ -844,7 +845,8 @@
               "answer": 0,
               "feedback": {
                 "1": "La máquina muestra en qué paso estás (elegir tarifa); lo que falla es el idioma de las opciones.",
-                "2": "Nada impide volver o cancelar: el problema es que las opciones no se entienden."
+                "2": "Nada impide volver o cancelar: el problema es que las opciones no se entienden.",
+                "3": "Los atajos sirven a quien ya conoce la máquina; aquí ni siquiera se entiende qué significa cada código."
               }
             },
             {
@@ -860,7 +862,8 @@
               "answer": 0,
               "feedback": {
                 "1": "Quitar el botón de volver no es minimalismo: es dejar a la persona sin salida.",
-                "2": "No hay términos raros ni un orden extraño: lo que falta es una salida."
+                "2": "No hay términos raros ni un orden extraño: lo que falta es una salida.",
+                "3": "Más ayuda no arregla un pago sin salida: aunque la persona sepa volver, el carrito se vacía igual."
               }
             },
             {
@@ -1126,7 +1129,8 @@
               "answer": 0,
               "feedback": {
                 "1": "El cajero ya sabe hacerlo: no le falta ayuda, le sobran pasos.",
-                "2": "No está atrapado ni necesita deshacer: necesita un camino más corto."
+                "2": "No está atrapado ni necesita deshacer: necesita un camino más corto.",
+                "3": "El cajero sabe en qué paso está: el problema no es lo que ve, sino cuántos pasos tiene que dar."
               }
             },
             {
@@ -1644,7 +1648,8 @@
               "answer": 0,
               "feedback": {
                 "1": "El precio no está cerca de ningún enlace: lo que lo confunde con uno es que se le parece.",
-                "2": "No comparten un fondo ni un borde: comparten el color, y eso es semejanza."
+                "2": "No comparten un fondo ni un borde: comparten el color, y eso es semejanza.",
+                "3": "El cierre es completar figuras incompletas; aquí nada está a medias: el precio se parece a un enlace por el color."
               }
             },
             {
@@ -2533,7 +2538,8 @@
               "answer": 0,
               "feedback": {
                 "1": "El menú se ve sin problemas: lo que no se puede es usarlo sin mouse.",
-                "2": "El menú se entiende perfecto: lo que falla es que no se puede abrir con el teclado."
+                "2": "El menú se entiende perfecto: lo que falla es que no se puede abrir con el teclado.",
+                "3": "Robusto pide que el código funcione con navegadores y lectores de pantalla; aquí lo que falla es abrir el menú sin mouse."
               }
             },
             {
@@ -3136,7 +3142,8 @@
               "answer": 0,
               "feedback": {
                 "1": "Las limitaciones situacionales y temporales también afectan la vista: el sol, el cansancio, los lentes olvidados.",
-                "2": "Es una opción: quien no la necesita sigue usando el modo de siempre."
+                "2": "Es una opción: quien no la necesita sigue usando el modo de siempre.",
+                "3": "La letra grande y el alto contraste ayudan a leer a quien la necesita, y también a quien mira al sol o va cansado."
               }
             },
             {
@@ -3513,7 +3520,8 @@
               "answer": 0,
               "feedback": {
                 "1": "El problema está en la app, no en lo que ella sabe: un manual no le acerca los botones.",
-                "2": "Una versión aparte suele quedar atrasada y no ayuda a quien va con bolsas: mejor que la app principal funcione con una mano."
+                "2": "Una versión aparte suele quedar atrasada y no ayuda a quien va con bolsas: mejor que la app principal funcione con una mano.",
+                "3": "Su limitación dura un mes y la de quien carga bolsas, un rato: la app tiene que servirles ahora, con una mano."
               }
             },
             {
