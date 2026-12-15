@@ -314,7 +314,7 @@ describe('el resultado de un nivel', () => {
       streak: { count: 2, best: 2, lastDay: yesterday },
     });
     expect(screen.getByText(/\+\d+ XP/)).toBeInTheDocument();
-    expect(screen.getByText('Esta partida no sumó a la racha de hoy: algo nuevo, como un nivel o el reto del día, sí suma.')).toBeInTheDocument();
+    expect(screen.getByText('Esta partida no sumó a la racha de hoy: algo nuevo, como un nivel, una práctica de 5 ejercicios o el reto del día, sí suma.')).toBeInTheDocument();
     expect(screen.queryByText(/Racha de/)).not.toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
   });

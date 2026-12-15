@@ -1168,7 +1168,7 @@ export function DayChips({ result }: { result: AppliedResult }) {
       {/* Dio XP sin sumar a la racha (repetir un nivel de otro día, solo misiones) y hoy todavía no suma: que no
           parezca que la racha de hoy ya está. El calendario lo marca igual («jugaste, sin sumar a la racha»). */}
       {result.offStreak && (
-        <p className="banner streak"><Flame lit={false} /> Esta partida no sumó a la racha de hoy: algo nuevo, como un nivel o el reto del día, sí suma.</p>
+        <p className="banner streak"><Flame lit={false} /> Esta partida no sumó a la racha de hoy: algo nuevo, como un nivel, una práctica de 5 ejercicios o el reto del día, sí suma.</p>
       )}
       {result.streakGoalReached !== null && (
         <p className="banner goal"><Glyph name="flag" /> ¡Cumpliste tu meta de racha: {plural(result.streakGoalReached, 'día')} seguidos!</p>
