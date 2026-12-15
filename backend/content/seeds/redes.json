@@ -194,7 +194,8 @@
               "answer": 0,
               "feedback": {
                 "1": "El paquete es la unidad de IP, una capa más arriba: va dentro de la trama.",
-                "2": "El segmento es de TCP: va dentro del paquete, que va dentro de la trama."
+                "2": "El segmento es de TCP: va dentro del paquete, que va dentro de la trama.",
+                "3": "El mensaje es de la capa de aplicación, la de más arriba: va dentro del segmento (o datagrama), que va dentro del paquete, que va dentro de la trama."
               }
             },
             {
@@ -501,6 +502,7 @@
               "answer": 0,
               "feedback": {
                 "1": "32 bits es una dirección IPv4, como 192.168.1.37. Cuenta los pares: son seis bytes.",
+                "2": "64 bits serían ocho bytes. Cuenta los pares: son seis, y cada uno es un byte.",
                 "3": "128 bits es una dirección IPv6. Una MAC tiene seis bytes: 48 bits."
               }
             },

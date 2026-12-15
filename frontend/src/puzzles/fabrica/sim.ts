@@ -88,6 +88,8 @@ export interface Placement {
 interface Building extends Placement {
   /** En una cinta, la pieza que lleva; en una máquina, lo que ya hizo y espera salir. */
   slot: Item | null;
+  /** El número de esa pieza: no cambia mientras avanza, así la vista 3D la anima de casilla en casilla. */
+  slotId: number | null;
   /** Lo que la máquina ya tiene para su próxima tanda (a lo más una pieza de cada entrada). */
   inputs: Item[];
   /** Tics que le faltan a la tanda en curso (0: libre). */
@@ -121,6 +123,8 @@ export class Factory {
   /** Piezas que una fuente no pudo entregar porque su salida estaba ocupada o no había dónde dejarlas. */
   lost = 0;
   commands = 0;
+  /** El número de la próxima pieza que aparezca (en una fuente o a la salida de una máquina). */
+  private nextId = 1;
 
   constructor(def: FactoryDef) {
     this.def = def;
@@ -230,7 +234,7 @@ export class Factory {
     if (g === '#') return 'err wall';
     if (g !== '.' || this.building(x, y)) return 'err occupied';
     const placement: Placement = kind === 'mixer' ? { kind, x, y, dir, recipe: recipeName as MixRecipe } : { kind, x, y, dir };
-    this.buildings.set(`${x},${y}`, { ...placement, slot: null, inputs: [], busy: 0, making: null, arrived: false });
+    this.buildings.set(`${x},${y}`, { ...placement, slot: null, slotId: null, inputs: [], busy: 0, making: null, arrived: false });
     return 'ok';
   }
 
@@ -286,17 +290,19 @@ export class Factory {
         const how = this.accepts(tx, ty, b.slot, b.x, b.y);
         if (!how) continue;
         if (how === 'deliver') this.delivered[b.slot]++;
-        else this.receive(this.building(tx, ty)!, b.slot);
+        else this.receive(this.building(tx, ty)!, b.slot, b.slotId ?? this.nextId++);
         b.slot = null;
+        b.slotId = null;
         moved.add(b);
         changed = true;
       }
     }
   }
 
-  private receive(target: Building, item: Item) {
+  private receive(target: Building, item: Item, id: number) {
     if (target.kind === 'belt') {
       target.slot = item;
+      target.slotId = id;
       target.arrived = true;
     } else {
       target.inputs.push(item);
@@ -311,6 +317,7 @@ export class Factory {
       if (b.busy > 0) b.busy--;
       if (b.busy === 0 && b.making !== null && b.slot === null) {
         b.slot = b.making;
+        b.slotId = this.nextId++;
         b.making = null;
         // Lo recién hecho sale en el próximo tic.
         b.arrived = true;
@@ -330,15 +337,15 @@ export class Factory {
       const [dx, dy] = STEP[s.dir];
       const how = this.accepts(s.x + dx, s.y + dy, s.item, s.x, s.y);
       if (how === 'deliver') this.delivered[s.item]++;
-      else if (how === 'take') this.receive(this.building(s.x + dx, s.y + dy)!, s.item);
+      else if (how === 'take') this.receive(this.building(s.x + dx, s.y + dy)!, s.item, this.nextId++);
       else this.lost++;
     }
   }
 
   /** Las piezas que se ven en la cubierta, para dibujarlas: en cintas y a la salida de las máquinas. */
-  items(): { x: number; y: number; item: Item; machine: boolean }[] {
-    const out: { x: number; y: number; item: Item; machine: boolean }[] = [];
-    for (const b of this.buildings.values()) if (b.slot) out.push({ x: b.x, y: b.y, item: b.slot, machine: b.kind !== 'belt' });
+  items(): { id: number; x: number; y: number; item: Item; machine: boolean }[] {
+    const out: { id: number; x: number; y: number; item: Item; machine: boolean }[] = [];
+    for (const b of this.buildings.values()) if (b.slot) out.push({ id: b.slotId ?? 0, x: b.x, y: b.y, item: b.slot, machine: b.kind !== 'belt' });
     return out;
   }
 

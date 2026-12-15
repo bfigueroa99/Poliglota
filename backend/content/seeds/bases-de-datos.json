@@ -1818,6 +1818,7 @@
               ],
               "answer": 0,
               "feedback": {
+                "1": "Un solo teléfono por celda es un valor atómico: esa tabla está en 1FN. Lo que la rompe es guardar varios en la misma celda.",
                 "2": "Una fila por teléfono es justo cómo se arregla la 1FN.",
                 "3": "Una fecha es un solo valor, aunque tenga día, mes y año: está en 1FN."
               }

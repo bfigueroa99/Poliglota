@@ -12,12 +12,15 @@ import {
   freshList,
   LangPicker,
   PlaybackBar,
+  SPEEDS,
   useProgramGame,
   type ConsoleLine,
 } from '../codigo/Programa';
+import { Vista3D } from '../mundo3d/Vista3D';
 import type { PuzzleProps } from '../types';
-import { Board } from './Board';
+import { Board, describeBay } from './Board';
 import { COMMANDS, goalText, starterFor } from './commands';
+import { escenaBahia } from './escena3d';
 import type { InvernaderoDef } from './puzzles';
 import { decodeReplay, ReplayError } from './replay';
 import { Bay, CROP_NAMES, CROPS, starsFor, type Action } from './sim';
@@ -104,6 +107,9 @@ function Game({ puzzle, onSolved }: PuzzleProps<InvernaderoDef>) {
   };
 
   const busy = game.phase === 'running' || game.phase === 'loading';
+  // En 3D, cada paso se anima en lo que dura en la reproducción (un poco menos, para llegar antes del siguiente);
+  // «Al instante» no anima.
+  const pasoMs = Math.round((SPEEDS.find((s) => s.id === game.controls.speed)?.ms ?? 120) * 0.9);
   const b = bay.current;
 
   return (
@@ -121,7 +127,7 @@ function Game({ puzzle, onSolved }: PuzzleProps<InvernaderoDef>) {
       />
 
       <div className="prg-stage">
-        <Board bay={b} />
+        <Vista3D escena={escenaBahia(b, pasoMs)} etiqueta={describeBay(b)} plano={<Board bay={b} />} />
         <Hud bay={b} puzzle={puzzle} />
       </div>
 

@@ -1,6 +1,7 @@
 // El Laberinto Vim en pantalla: el editor de la app hace de tablero. Las reglas están en `logic.ts`; aquí se le
 // pasan al editor (cada tecla se prueba antes en una copia del motor, con `press`) y se muestra cómo va la partida.
 // El «Cómo se juega» (HOW_TO, en data.ts) no va aquí: la sección Puzzles lo muestra para todos los tipos por igual.
+// Con WebGPU, arriba del editor va el mismo laberinto en 3D (escena3d.ts): se juega igual, con las teclas en el editor.
 
 import { Fragment, useCallback, useMemo, useRef, useState } from 'react';
 import { Keycap, Stars } from '../../ui/common';
@@ -8,7 +9,9 @@ import { Inline } from '../../ui/Markdown';
 import { plural } from '../../ui/plural';
 import type { Vim } from '../../vim/engine';
 import { VimEditor, type CellMark } from '../../vim/VimEditor';
+import { Vista3D } from '../mundo3d/Vista3D';
 import type { PuzzleProps, PuzzleResult } from '../types';
+import { escenaLaberinto } from './escena3d';
 import {
   allCoins,
   coinsLeft,
@@ -59,6 +62,8 @@ function Board({ puzzle, onSolved }: PuzzleProps<LaberintoDef>) {
   const [note, setNote] = useState<Note>(IDLE);
   const [announce, setAnnounce] = useState('');
   const [result, setResult] = useState<PuzzleResult | null>(null);
+  // El último choque contra una pared, para que la vista 3D lo muestre una vez.
+  const [choque, setChoque] = useState<{ pos: [number, number]; n: number } | null>(null);
 
   const { keys: allowedKeys, counts } = allowedLabels(puzzle.allowed);
   const allowedText = `${allowedKeys.join(' ')}${counts ? ' y conteos' : ''}`;
@@ -78,6 +83,7 @@ function Board({ puzzle, onSolved }: PuzzleProps<LaberintoDef>) {
     const o = outcomeRef.current;
     setRun(r);
     if (o?.kind === 'wall') {
+      setChoque({ pos: o.pos, n: r.bumps });
       setNote({ kind: 'wall', text: '¡Pared! No te mueves y esa tecla no cuenta.' });
       setAnnounce(`Pared en la ${cell(o.pos)}: no te mueves. ${plural(r.bumps, 'choque')}.`);
     } else {
@@ -141,6 +147,7 @@ function Board({ puzzle, onSolved }: PuzzleProps<LaberintoDef>) {
     solvedRef.current = false;
     setRun(runRef.current);
     setReset((n) => n + 1);
+    setChoque(null);
     setResult(null);
     setNote(IDLE);
     setAnnounce(`Laberinto reiniciado. Quedan ${plural(total, 'moneda')}.`);
@@ -179,6 +186,7 @@ function Board({ puzzle, onSolved }: PuzzleProps<LaberintoDef>) {
   const description =
     `Laberinto: recoge ${plural(total, 'moneda')} (asteriscos) y termina en la salida, la S de la ${cell(maze.exit)}. ` +
     `Las paredes son almohadillas. Valen: ${allowedText}`;
+  const escena = useMemo(() => escenaLaberinto({ maze, run, choque, vuelta: reset }), [maze, run, choque, reset]);
   // La paridad de los choques alterna la animación: así un choque seguido de otro la vuelve a empezar.
   const bumpClass = run.bumps === 0 ? '' : run.bumps % 2 ? 'bump-a' : 'bump-b';
 
@@ -197,6 +205,8 @@ function Board({ puzzle, onSolved }: PuzzleProps<LaberintoDef>) {
         <span className="lab-stat">{`Teclas: ${run.keys.length} / par ${puzzle.par}`}</span>
         <span className={`lab-stat ${run.bumps ? 'has-bumps' : ''}`}>{`Choques: ${run.bumps}`}</span>
       </div>
+      {/* Decorativa para un lector de pantalla: el editor de abajo es el tablero y tiene la descripción. */}
+      <Vista3D escena={escena} plano={null} />
       <div className={`lab-board ${bumpClass}`}>
         <VimEditor
           start={maze.text}

@@ -445,8 +445,9 @@ export function Player({ spec }: { spec: PlaySpec }) {
   const closeLesson = useCallback(() => setShowLesson(false), []);
 
   // Atajos: Enter comprueba o sigue cuando el foco no está en un control (los botones hacen lo suyo con Enter);
-  // Esc cierra la pregunta de salir o la lección; 1-9 eligen opción mientras el foco está en el ejercicio. En el
-  // editor Vim y en la mecanografía, todas las teclas son del ejercicio hasta resolverlo.
+  // Esc cierra la pregunta de salir o la lección; 1-9 eligen opción (o línea, en «Encuentra el error»: el número que
+  // se ve a su lado) mientras el foco está en el ejercicio. En el editor Vim y en la mecanografía, todas las teclas
+  // son del ejercicio hasta resolverlo.
   const live = useRef({ check, next, turn, ex, phase, askLeave, closeAskLeave, showLesson, closeLesson });
   live.current = { check, next, turn, ex, phase, askLeave, closeAskLeave, showLesson, closeLesson };
   useEffect(() => {
@@ -471,9 +472,10 @@ export function Player({ spec }: { spec: PlaySpec }) {
         return;
       }
       const inExercise = !target || target === document.body || target.closest('.exercise');
-      if ((ex.kind === 'choice' || ex.kind === 'trap') && !turn.revealed && /^[1-9]$/.test(e.key) && inExercise && !target?.closest('input, textarea')) {
+      const numbered = ex.kind === 'choice' || ex.kind === 'trap' ? '.options .option' : ex.kind === 'bug' ? '.bug .bug-line' : null;
+      if (numbered && !turn.revealed && /^[1-9]$/.test(e.key) && inExercise && !target?.closest('input, textarea')) {
         const pos = Number(e.key) - 1;
-        const btn = document.querySelectorAll<HTMLButtonElement>('.options .option')[pos];
+        const btn = document.querySelectorAll<HTMLButtonElement>(numbered)[pos];
         btn?.click();
       }
     };
@@ -1143,7 +1145,7 @@ export function XpGain({ result }: { result: AppliedResult }) {
 export function DayChips({ result }: { result: AppliedResult }) {
   const quests = result.questsCompleted.length > 0 || result.boostEarned || result.monthlyBadge !== null;
   const streakNews = result.streakExtended || result.streakRepaired || result.repairOffer !== null || result.streakGoalReached !== null;
-  if (!quests && !streakNews && !result.leveledUp && !result.dailyGoalReached && !result.earnedFreeze && !result.usedFreezes) return null;
+  if (!quests && !streakNews && !result.offStreak && !result.leveledUp && !result.dailyGoalReached && !result.earnedFreeze && !result.usedFreezes) return null;
   // El título cambia cada dos rangos (core/game.ts, playerLevel): solo se celebra cuando de verdad hay uno nuevo.
   const rank = playerLevel(result.progress.xp);
   const newTitle = rank.title !== playerLevel(result.progress.xp - result.xp - result.questXp).title;
@@ -1162,6 +1164,11 @@ export function DayChips({ result }: { result: AppliedResult }) {
         result.streakExtended && (
           <p className="banner streak"><Flame lit /> {result.streak === 1 ? '¡Empezaste una racha!' : `Racha de ${plural(result.streak, 'día')}`}</p>
         )
+      )}
+      {/* Dio XP sin sumar a la racha (repetir un nivel de otro día, solo misiones) y hoy todavía no suma: que no
+          parezca que la racha de hoy ya está. El calendario lo marca igual («jugaste, sin sumar a la racha»). */}
+      {result.offStreak && (
+        <p className="banner streak"><Flame lit={false} /> Esta partida no sumó a la racha de hoy: algo nuevo, como un nivel, una práctica de 5 ejercicios o el reto del día, sí suma.</p>
       )}
       {result.streakGoalReached !== null && (
         <p className="banner goal"><Glyph name="flag" /> ¡Cumpliste tu meta de racha: {plural(result.streakGoalReached, 'día')} seguidos!</p>

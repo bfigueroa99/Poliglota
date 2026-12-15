@@ -1262,6 +1262,7 @@
               ],
               "answer": 0,
               "feedback": {
+                "1": "Tras el segundo empujar sí queda Bloqueado, pero falta la última entrada: la ficha lo pasa a Libre.",
                 "2": "Un AFD no tiene memoria aparte del estado: la segunda ficha se pierde, porque Libre con ficha sigue en Libre.",
                 "3": "En un AFD cada estado tiene transición para cada símbolo: Libre con ficha se queda en Libre."
               }
@@ -1582,7 +1583,8 @@
               "answer": 0,
               "feedback": {
                 "1": "Sintaxis y significado son cosas distintas, pero el nombre habla de otra cosa: de cómo se aplican las reglas.",
-                "2": "Pueden generar paréntesis sin problema: `S → (S)S | ε` genera los paréntesis balanceados."
+                "2": "Pueden generar paréntesis sin problema: `S → (S)S | ε` genera los paréntesis balanceados.",
+                "3": "Toda gramática trabaja sobre algún alfabeto. El «contexto» del nombre es lo que rodea al no terminal cuando se reemplaza."
               }
             },
             {
@@ -4403,7 +4405,8 @@
               "answer": 0,
               "feedback": {
                 "1": "El certificado sirve para la respuesta «sí»: muestra una solución. Convencer de que no hay ninguna es otra pregunta, y no se conoce una forma corta de hacerlo.",
-                "2": "Esa lista tiene 2ⁿ combinaciones: revisarla no es rápido. El certificado tiene que ser corto."
+                "2": "Esa lista tiene 2ⁿ combinaciones: revisarla no es rápido. El certificado tiene que ser corto.",
+                "3": "El tiempo no convence a quien revisa: el certificado es la solución misma, que se comprueba reemplazando los valores en la fórmula."
               }
             },
             {

@@ -42,6 +42,19 @@
 
 /* ── Los carriles: quién va adelante, de un vistazo ─────────────────────────── */
 
+/* La pista en 3D: una franja ancha y baja, para que el texto de abajo quede a la vista mientras se escribe. */
+.m3d-marco.fg-mundo {
+  aspect-ratio: 16 / 7;
+  max-height: 40vh;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 560px) {
+  .m3d-marco.fg-mundo {
+    aspect-ratio: 16 / 10;
+  }
+}
+
 .fg-lanes {
   display: grid;
   gap: 6px;

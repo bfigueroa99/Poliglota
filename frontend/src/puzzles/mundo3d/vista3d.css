@@ -1,0 +1,71 @@
+/* La vista 3D de los puzzles: el marco del lienzo y la barra de la cámara. Es una pantalla oscura en los dos modos,
+   como el editor Vim y los tableros en 2D (--vim-*). Solo usa tokens. */
+
+.m3d {
+  display: grid;
+  gap: 6px;
+}
+
+.m3d-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.m3d-cam {
+  min-width: 2.25rem;
+  padding-inline: 0.5rem;
+  font-family: var(--mono);
+}
+
+.m3d-modo {
+  margin-inline-start: 6px;
+}
+
+.m3d-marco {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  max-height: 62vh;
+  overflow: hidden;
+  border: 1px solid var(--vim-edge);
+  border-radius: var(--radius-md);
+  background: var(--vim-bg);
+}
+
+/* En un teléfono el tablero se ve mejor más alto que ancho. */
+@media (max-width: 560px) {
+  .m3d-marco {
+    aspect-ratio: 4 / 3.4;
+  }
+}
+
+.m3d-lienzo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  /* Arrastrar de lado gira la cámara; de arriba abajo sigue moviendo la página. */
+  touch-action: pan-y;
+}
+
+.m3d-lienzo:active {
+  cursor: grabbing;
+}
+
+.m3d-carga {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--vim-muted);
+  font: 600 var(--text-sm) var(--mono);
+}
+
+.m3d-aviso {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
