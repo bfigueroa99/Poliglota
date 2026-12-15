@@ -290,6 +290,8 @@ describe('historial', () => {
     expect(replay.streakExtended).toBe(false);
     expect(replay.progress.history?.['2026-11-02']).toBe(replay.xp + replay.questXp);
     expect(replay.progress.offStreakDays).toEqual(['2026-11-02']);
+    // El resultado lo dice: la partida dio XP y hoy todavía no suma a la racha.
+    expect(replay.offStreak).toBe(true);
     const cell = (q: Progress) =>
       monthCalendar(q.history, q.frozenDays, '2026-11', '2026-11-03', q.repairedDays, q.offStreakDays).flat().find((c) => c?.day === '2026-11-02')!;
     expect(cell(replay.progress).state).toBe('offstreak');
@@ -297,14 +299,18 @@ describe('historial', () => {
     const fresh = applyOutcome(replay.progress, outcome({ levelId: 'b' }), [track], at('2026-11-02'));
     expect(fresh.streakExtended).toBe(true);
     expect(fresh.progress.offStreakDays).toEqual([]);
+    expect(fresh.offStreak).toBe(false);
     expect(cell(fresh.progress).state).toBe('played');
     // Un último día posterior a hoy (otro dispositivo, en un huso más adelantado) ya cuenta hoy: no se anota.
     const ahead = applyOutcome({ ...p, streak: { ...p.streak, lastDay: '2026-11-03' } }, outcome(), [track], at('2026-11-02'));
     expect(ahead.xp).toBeGreaterThan(0);
     expect(ahead.progress.offStreakDays).toBeUndefined();
+    expect(ahead.offStreak).toBe(false);
     // Y repetir después, ese mismo día, no lo vuelve a sacar de la racha.
     const again = applyOutcome(fresh.progress, outcome(), [track], at('2026-11-02'));
     expect(again.progress.offStreakDays).toEqual([]);
+    // Hoy ya sumó: repetir no avisa nada.
+    expect(again.offStreak).toBe(false);
   });
 
   it('al fusionar dos dispositivos, un día queda fuera de la racha solo si ninguno lo sumó', () => {

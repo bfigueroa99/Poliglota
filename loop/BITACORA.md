@@ -386,3 +386,14 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #91
 - Siguiente: el «Siguiente» del Loop 24 (`iexact` en SQLite con «Ñandú») sigue abierto
+
+## Loop 32 · JUEGO · 2026-12-15
+- Qué: al terminar una partida que dio XP sin sumar a la racha (repetir un nivel de otro día, una práctica de menos de 5 ejercicios, solo misiones) y hoy todavía no suma, el resultado lo dice con la llama apagada: «Esta partida no sumó a la racha de hoy: algo nuevo, como un nivel, una práctica de 5 ejercicios o el reto del día, sí suma.» `AppliedResult.offStreak` es la misma condición que anota el día en `offStreakDays`. El README lo dice. `*.tsbuildinfo` entra al `.gitignore`.
+- Por qué: el «Siguiente» del Loop 27. Directiva §1, punto 1: con «+N XP» en pantalla y nada más, parecía que la racha de hoy ya estaba; el calendario lo marcaba aparte, pero el resultado no decía nada. Decisión: el aviso va en el resultado (donde se ve la XP), no en el inicio.
+- Verificación: `loop.py puerta --base` en `dev`: `LÍNEA BASE VERDE · loop: pruebas: 118, frontend: tests: 1653, backend: tests: 275`. Sin el cambio, `npx vitest run src/core/quests.test.ts src/screens/Player.test.tsx` → `2 failed | 59 passed` (`expected undefined to be true`; `Unable to find an element with the text: Esta partida no sumó a la racha de hoy…`). Con el cambio: `61 passed`. Puerta: `verificar: VERDE (108 s)` y `verificar: VERDE (107 s)`, `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos. Dos hallazgos, arreglados en el segundo commit: `frontend/tsconfig.tsbuildinfo` se había colado en el commit (salía de un `tsc -b` mío), y el aviso no nombraba la práctica de 5 ejercicios, que es lo que le falta a quien practica corto.
+- Modelos: contexto, puerta y cierre: comando; JUEGO: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (las dos pruebas se vieron fallar por la razón esperada). El revisor leyó `engineering-code-review` y `accessibility-review` (axe da `[]` en la prueba nueva).
+- Issues: sin pedidos
+- PR: #92

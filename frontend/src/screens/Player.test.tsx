@@ -304,6 +304,21 @@ describe('el resultado de un nivel', () => {
     expect(screen.getByText('Subiste a rango 3: Aprendiz')).toBeInTheDocument();
   });
 
+  it('repetir otro día sin mejorar da XP, pero avisa que no sumó a la racha', async () => {
+    const now = new Date();
+    const yesterday = dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12));
+    const lastAt = `${yesterday}T12:00:00.000Z`;
+    // Ya dominado ayer, con la racha viva desde ayer: hoy repetirlo da XP sin sumar a la racha.
+    await playClean({
+      levels: { 'vim/prueba': { stars: 3, completions: 3, firstAt: lastAt, lastAt, mastery: 3 } },
+      streak: { count: 2, best: 2, lastDay: yesterday },
+    });
+    expect(screen.getByText(/\+\d+ XP/)).toBeInTheDocument();
+    expect(screen.getByText('Esta partida no sumó a la racha de hoy: algo nuevo, como un nivel, una práctica de 5 ejercicios o el reto del día, sí suma.')).toBeInTheDocument();
+    expect(screen.queryByText(/Racha de/)).not.toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+  });
+
   it('repetir el mismo día sin mejorar da 0 XP y explica por qué', async () => {
     const lastAt = `${dayOf(new Date())}T12:00:00.000Z`;
     // Ya dominado (las tres rondas): repetirlo no sube nada.

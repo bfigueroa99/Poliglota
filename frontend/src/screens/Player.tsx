@@ -1145,7 +1145,7 @@ export function XpGain({ result }: { result: AppliedResult }) {
 export function DayChips({ result }: { result: AppliedResult }) {
   const quests = result.questsCompleted.length > 0 || result.boostEarned || result.monthlyBadge !== null;
   const streakNews = result.streakExtended || result.streakRepaired || result.repairOffer !== null || result.streakGoalReached !== null;
-  if (!quests && !streakNews && !result.leveledUp && !result.dailyGoalReached && !result.earnedFreeze && !result.usedFreezes) return null;
+  if (!quests && !streakNews && !result.offStreak && !result.leveledUp && !result.dailyGoalReached && !result.earnedFreeze && !result.usedFreezes) return null;
   // El título cambia cada dos rangos (core/game.ts, playerLevel): solo se celebra cuando de verdad hay uno nuevo.
   const rank = playerLevel(result.progress.xp);
   const newTitle = rank.title !== playerLevel(result.progress.xp - result.xp - result.questXp).title;
@@ -1164,6 +1164,11 @@ export function DayChips({ result }: { result: AppliedResult }) {
         result.streakExtended && (
           <p className="banner streak"><Flame lit /> {result.streak === 1 ? '¡Empezaste una racha!' : `Racha de ${plural(result.streak, 'día')}`}</p>
         )
+      )}
+      {/* Dio XP sin sumar a la racha (repetir un nivel de otro día, solo misiones) y hoy todavía no suma: que no
+          parezca que la racha de hoy ya está. El calendario lo marca igual («jugaste, sin sumar a la racha»). */}
+      {result.offStreak && (
+        <p className="banner streak"><Flame lit={false} /> Esta partida no sumó a la racha de hoy: algo nuevo, como un nivel, una práctica de 5 ejercicios o el reto del día, sí suma.</p>
       )}
       {result.streakGoalReached !== null && (
         <p className="banner goal"><Glyph name="flag" /> ¡Cumpliste tu meta de racha: {plural(result.streakGoalReached, 'día')} seguidos!</p>

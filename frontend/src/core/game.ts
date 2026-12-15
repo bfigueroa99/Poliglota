@@ -600,6 +600,11 @@ export interface AppliedResult {
   streakRepaired: boolean;
   /** La racha cortada que todavía se puede recuperar hoy y las partidas que faltan para eso. */
   repairOffer: { count: number; left: number } | null;
+  /**
+   * La sesión dio XP (de la partida o de misiones) sin sumar a la racha, y hoy todavía no suma: el día queda en
+   * `offStreakDays`. El resultado lo dice, para que nadie crea que la racha de hoy ya está.
+   */
+  offStreak: boolean;
   dailyGoalReached: boolean;
   newAchievements: Achievement[];
   /** Las medallas que subieron de grado con esta sesión: el grado más alto de cada pista. */
@@ -704,8 +709,9 @@ function finish(
   if (gained > 0 || streakExtended) progress.history = addToHistory(prev.history, today, gained);
   // El calendario de la racha marca un día jugado solo si sumó a la racha: uno que solo dio XP se anota aparte. Un
   // último día de hoy o posterior (otro huso, como en `advanceStreak`) ya está contado.
+  const offStreak = !countsForStreak && gained > 0 && !(isDay(prev.streak.lastDay) && prev.streak.lastDay >= today);
   if (countsForStreak && prev.offStreakDays?.includes(today)) progress.offStreakDays = prev.offStreakDays.filter((d) => d !== today);
-  else if (!countsForStreak && gained > 0 && !(isDay(prev.streak.lastDay) && prev.streak.lastDay >= today)) progress.offStreakDays = addFrozenDays(prev.offStreakDays, [today], today);
+  else if (offStreak) progress.offStreakDays = addFrozenDays(prev.offStreakDays, [today], today);
   const newAchievements = dueAchievements(progress, tracks);
   for (const a of newAchievements) progress.achievements[a.id] = iso;
   const gradesBefore = medalGrades(prev, tracks);
@@ -727,6 +733,7 @@ function finish(
     streakGoalReached: goal.reached,
     streakRepaired,
     repairOffer: countsForStreak && repair ? { count: repair.count, left: REPAIR_SESSIONS - repair.sessions } : null,
+    offStreak,
     dailyGoalReached: dailyBefore < prev.dailyGoal && daily.xp >= prev.dailyGoal,
     newAchievements,
     newMedals,
