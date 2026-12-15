@@ -670,7 +670,7 @@ class MotorWebGPU implements Motor {
 
   private disparar(tipo: Efecto['tipo'], pos: Vec3, [r, g, b]: [number, number, number], desde?: number) {
     if (this.opciones.movimientoReducido) return;
-    const cuantas = tipo === 'choque' ? 10 : tipo === 'gotas' ? 14 : 16;
+    const cuantas = tipo === 'choque' ? 10 : tipo === 'gotas' ? 20 : 16;
     if (tipo === 'choque') this.sacudon = 1;
     let puestas = 0;
     for (const q of this.particulas) {
@@ -684,19 +684,20 @@ class MotorWebGPU implements Motor {
         // El riego: gotas que caen desde arriba (el dron) en un cono corto y se apagan al tocar la tierra (`pos`).
         // Salen en un anillo más ancho que el cuerpo del dron (debajo, desde la cámara alta, él las tapaba) y son finas
         // y largas, como gotas que caen y no cuentas sueltas.
-        const radio = 0.12 + this.azar() * 0.1;
+        // Salen a alturas distintas, para que caigan de a una como lluvia y no todas juntas.
+        const radio = 0.1 + this.azar() * 0.14;
         q.x = pos[0] + Math.cos(a) * radio;
         q.z = pos[2] + Math.sin(a) * radio;
-        q.y = (desde ?? pos[1] + 0.45) + this.azar() * 0.2;
+        q.y = (desde ?? pos[1] + 0.45) + this.azar() * 0.35;
         q.vx = Math.cos(a) * radio * 0.4;
         q.vz = Math.sin(a) * radio * 0.4;
         // Rápidas: si tardan, el dron ya se fue y quedan colgando sobre la bandeja anterior.
         q.vy = -1.5 - this.azar() * 0.8;
         q.vida = q.dura = 0.6;
-        q.tam = 0.045;
+        q.tam = 0.04;
         q.piso = pos[1];
         q.seApaga = true;
-        q.alto = 3.2;
+        q.alto = 4.5;
       } else {
         const v = tipo === 'choque' ? 1.6 : 2.2;
         q.vida = q.dura = tipo === 'choque' ? 0.45 : 0.7;
@@ -767,6 +768,9 @@ class MotorWebGPU implements Motor {
     if (this.destruido || !this.escena) return;
     if (this.ultimoCuadro) this.anotarCpu(t - this.ultimoCuadro);
     const dt = this.ultimoCuadro ? Math.min(0.05, (t - this.ultimoCuadro) / 1000) : 1 / 60;
+    // Las partículas avanzan con el tiempo de verdad (en pasos chicos): con el de la cámara, que se recorta, a pocos
+    // cuadros por segundo quedaban atrasadas y las gotas seguían cayendo donde el dron ya no estaba.
+    const dtParticulas = this.ultimoCuadro ? Math.min(0.5, (t - this.ultimoCuadro) / 1000) : 1 / 60;
     this.ultimoCuadro = t;
     if (!this.visible && this.fotos.length === 0) {
       this.ultimoCuadro = 0;
@@ -775,7 +779,7 @@ class MotorWebGPU implements Motor {
 
     this.ajustarTamano();
     this.actualizarCamara(dt);
-    this.escribirInstancias(t, dt);
+    this.escribirInstancias(t, dtParticulas);
     this.escribirGlobales(t);
     this.dibujar();
 
@@ -930,13 +934,22 @@ class MotorWebGPU implements Motor {
     // Las chispas: esferas chicas que brillan, sin sombra.
     const tramoChispa = MALLAS.indexOf('esfera') * TIPOS + 1;
     for (const q of this.particulas) {
-      if (q.vida <= 0) continue;
-      q.vida -= dt;
-      q.vy -= 9 * dt;
-      q.x += q.vx * dt;
-      q.y = Math.max(q.piso, q.y + q.vy * dt);
-      q.z += q.vz * dt;
-      if (q.seApaga && q.y <= q.piso) q.vida = 0;
+      for (let resto = dt; resto > 0 && q.vida > 0; resto -= 0.02) {
+        const h = Math.min(0.02, resto);
+        q.vida -= h;
+        q.vy -= 9 * h;
+        q.x += q.vx * h;
+        q.y = Math.max(q.piso, q.y + q.vy * h);
+        q.z += q.vz * h;
+        if (q.seApaga && q.y <= q.piso) {
+          // La gota que toca la tierra salpica: un instante, chata y ancha, y se apaga.
+          q.seApaga = false;
+          q.alto = 0.3;
+          q.tam *= 1.8;
+          q.vx = q.vz = q.vy = 0;
+          q.vida = q.dura = 0.14;
+        }
+      }
       const n = this.cuenta[tramoChispa];
       if (n >= CAPACIDAD || q.vida <= 0) continue;
       this.cuenta[tramoChispa] = n + 1;

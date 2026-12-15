@@ -331,7 +331,9 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
         const giro = (gx * 2.1 + gy * 1.3) % (Math.PI * 2);
         LOBULOS.forEach(([a, r, e], k) => {
           const [lx, lz] = [Math.cos(giro + a) * r * d, Math.sin(giro + a) * r * d];
-          piezas.push({ ...agua, clave: `${clave}-agua-lobulo-${k}`, pos: [x + lx, piso - 0.006, z + lz], escala: [e * d, 0.012, e * d] });
+          // Cada lóbulo un poco más abajo que el disco y que el anterior: a la misma altura, donde se cruzaban, la
+          // profundidad peleaba y dibujaba una línea punteada dentro del agua.
+          piezas.push({ ...agua, clave: `${clave}-agua-lobulo-${k}`, pos: [x + lx, piso - 0.006 - 0.003 * (k + 1), z + lz], escala: [e * d, 0.012, e * d] });
         });
       }
       planta(piezas, clave, cell, x, piso, z, gx === bay.x && gy === bay.y);

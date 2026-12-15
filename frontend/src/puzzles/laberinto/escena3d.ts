@@ -197,8 +197,9 @@ export function escenaLaberinto({ maze, run, choque, vuelta }: EstadoLaberinto):
       clave: `cursor-ojo-${lado}`,
       malla: 'esfera',
       // Altos en la cara: más abajo, el muro de delante los tapaba.
-      pos: [cx + lado * 0.13, ALTO_PISO + 0.54, cz + 0.27],
-      escala: 0.11,
+      pos: [cx + lado * 0.14, ALTO_PISO + 0.52, cz + 0.27],
+      // Grandes: de lejos, con 0.11, eran dos puntos de 2 píxeles.
+      escala: 0.15,
       color: 'vim-bar',
       salto: true,
       anim: run.solved ? 'flota' : undefined,

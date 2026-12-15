@@ -16,6 +16,10 @@ export const ALTO_MURO = 0.5;
 /** La llama del horno: naranja fuego (el ámbar del tema, sobre el horno, se leía como una gota). */
 const FUEGO = '#ff6a1f';
 const CORAZON_FUEGO = '#ffd24a';
+/** El plato de cada pieza de la receta sobre la tapa de la mezcladora: gris, para que contraste con cualquier pieza. */
+const PLATO = '#4b5263';
+/** El resplandor bajo la pieza que la mezcladora está haciendo. */
+const RESPLANDOR_MEZCLA = '#fff1b8';
 
 /** Cómo se ve cada pieza: su malla, su tamaño y su color. También tienen forma, no solo color. */
 /** Cómo se ve cada pieza; `hunde` es cuánto entra en la cinta (la que se apoya en una punta). */
@@ -62,15 +66,23 @@ function carga(clave: string, b: Placement, estado: { inputs: Item[]; making: It
   if (!receta) return [];
   const [px, pz] = PASO[b.dir];
   // Las casillas de la receta van siempre, atrás, lado a lado (así nada se encoge hasta ser una mota al empezar a
-  // mezclar); la que se está haciendo, adelante, hacia la boca. En el tic en que empieza, las dos se ven encendidas:
-  // lo que llegó se ve antes de que se lo coma.
+  // mezclar), cada una en un plato gris: sobre la tapa rosada, una pieza rosada desaparecía. En el tic en que empieza a
+  // mezclar, las dos se ven encendidas: lo que llegó se ve antes de que se lo coma.
   const recien = estado.making !== null && estado.busy === receta.time;
-  const piezas = receta.inputs.map((item, k) => {
-    const lado = (k - (receta.inputs.length - 1) / 2) * 0.26;
-    const pos: [number, number, number] = [x + pz * lado - px * 0.1, arriba, z - px * lado - pz * 0.1];
-    return mini(item, pos, recien || estado.inputs.includes(item), `carga-${item}`, MINIATURA * 0.85);
+  const piezas: Pieza[] = [];
+  receta.inputs.forEach((item, k) => {
+    const lado = (k - (receta.inputs.length - 1) / 2) * 0.28;
+    const [cx, cz] = [x + pz * lado - px * 0.11, z - px * lado - pz * 0.11];
+    piezas.push({ clave: `${clave}-plato-${item}`, malla: 'cilindro', pos: [cx, arriba, cz], escala: [0.24, 0.025, 0.24], color: PLATO, sombra: false });
+    piezas.push(mini(item, [cx, arriba + 0.025, cz], recien || estado.inputs.includes(item), `carga-${item}`, MINIATURA * 0.8));
   });
-  if (estado.making) piezas.push(mini(estado.making, [x + px * 0.15, arriba + 0.02, z + pz * 0.15], true, 'mezcla', MINIATURA, 'gira'));
+  // La que se está haciendo, adelante, hacia la boca: más grande que las de la receta, en alto, girando, y con un
+  // resplandor debajo que la aparta de ellas.
+  if (estado.making) {
+    const [sx, sz] = [x + px * 0.15, z + pz * 0.15];
+    piezas.push({ clave: `${clave}-resplandor`, malla: 'cilindro', pos: [sx, arriba + 0.003, sz], escala: [0.5, 0.004, 0.5], color: RESPLANDOR_MEZCLA, brillo: 0.8, alfa: 0.9, material: 'halo', sombra: false });
+    piezas.push(mini(estado.making, [sx, arriba + 0.12, sz], true, 'mezcla', MINIATURA * 1.15, 'gira'));
+  }
   return piezas;
 }
 
@@ -147,9 +159,10 @@ export function escenaFabrica(f: Factory, pasoMs?: number): Escena {
       if (g === 'R') {
         // La bodega: un galpón bajo con techo verde y una puerta que brilla.
         // Más chica que su casilla (la boca de la máquina de al lado se ve en el hueco) y con el techo de un verde hondo:
-        // menta, se confundía con el módulo verde que le entregan.
-        piezas.push({ clave: `${clave}-bodega`, malla: 'caja', pos: [x, ALTO_PISO, z], escala: [0.8, 0.42, 0.8], color: 'vim-green', tono: 0.35, solido: true });
-        piezas.push({ clave: `${clave}-techo`, malla: 'caja', pos: [x, ALTO_PISO + 0.42, z], escala: [0.88, 0.08, 0.88], color: 'vim-green', tono: 0.5, brillo: 0.1 });
+        // menta, se confundía con el módulo verde que le entregan. Las paredes, más claras que el techo: la luz de arriba
+        // aclara el techo, y con el mismo tono se veía al revés.
+        piezas.push({ clave: `${clave}-bodega`, malla: 'caja', pos: [x, ALTO_PISO, z], escala: [0.8, 0.42, 0.8], color: 'vim-green', tono: 0.55, solido: true });
+        piezas.push({ clave: `${clave}-techo`, malla: 'caja', pos: [x, ALTO_PISO + 0.42, z], escala: [0.88, 0.08, 0.88], color: 'vim-green', tono: 0.26 });
         // La puerta, del lado por donde le entregan (una cinta, una máquina o una fuente que apunta hacia ella).
         const entra = (Object.keys(PASO) as Dir[]).find((d) => {
           const [dx, dz] = PASO[d];
@@ -209,8 +222,8 @@ export function escenaFabrica(f: Factory, pasoMs?: number): Escena {
         piezas.push({ clave: `${clave}-piston`, malla: 'caja', pos: [x, ALTO_PISO + 0.3, z], escala: [0.5, 0.28, 0.5], color: 'vim-muted', tono: 1.1, brillo: trabaja ? 0.2 : 0, anim: trabaja ? 'prensa' : undefined });
       } else {
         piezas.push({ clave: `${clave}-mezcladora`, malla: 'cilindro', pos: [x, ALTO_PISO, z], escala: [0.78, 0.4, 0.78], color: 'vim-rose', tono: 0.32 });
-        // La tapa, que late cuando mezcla.
-        piezas.push({ clave: `${clave}-tapa`, malla: 'cilindro', pos: [x, ALTO_PISO + 0.4, z], escala: [0.6, 0.04, 0.6], color: 'vim-rose', tono: 0.6, brillo: trabaja ? 0.5 : 0.05, anim: trabaja ? 'late' : undefined });
+        // La tapa, oscura (rosada, las piezas rosadas de la receta desaparecían encima), que late cuando mezcla.
+        piezas.push({ clave: `${clave}-tapa`, malla: 'cilindro', pos: [x, ALTO_PISO + 0.4, z], escala: [0.66, 0.04, 0.66], color: 'vim-rose', tono: 0.12, brillo: trabaja ? 0.3 : 0, anim: trabaja ? 'late' : undefined });
         piezas.push(...carga(clave, b, estado, x, z));
       }
     }
