@@ -110,12 +110,14 @@ export function escenaCarrera({ text, pos, ghostAt, lastError, errors, vuelta }:
       clave: `letra-${i}`,
       malla: 'plano',
       pos: [x, 0.125, z],
-      escala: 0.78,
+      // El «␣» es un trazo bajo y fino: se dibuja más grande para que se vea como las letras.
+      escala: ch === ' ' ? 1.1 : 0.78,
       giro,
       glifo,
-      color: hecha ? 'vim-green-ink' : 'vim-fg',
-      tono: hecha ? 1 : actual ? 1.2 : 0.9,
-      brillo: actual ? 0.5 : hecha ? 0 : 0.12,
+      // Sobre lo escrito (verde) y sobre la baldosa que toca (azul claro o roja), la letra va oscura: blanca no se lee.
+      color: hecha ? 'vim-green-ink' : actual ? 'vim-bg' : 'vim-fg',
+      tono: hecha || actual ? 1 : 0.9,
+      brillo: hecha || actual ? 0 : 0.12,
     });
   }
 
@@ -141,7 +143,8 @@ export function escenaCarrera({ text, pos, ghostAt, lastError, errors, vuelta }:
     piezas,
     efectos,
     foco: [fx * 0.6 + cx * 0.4, 0, fz * 0.6 + cz * 0.4],
-    vista: { giro: 0, altura: 0.58, distancia: 0.85 },
+    // La cámara gira poco: de lado, las letras se leerían acostadas.
+    vista: { giro: 0, altura: 0.58, distancia: 0.85, margenGiro: 0.45 },
     acento: 'vim-blue',
     pasoMs: 110,
   };

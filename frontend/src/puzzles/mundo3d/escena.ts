@@ -90,8 +90,12 @@ export interface Escena {
   efectos?: Efecto[];
   /** Adónde mira la cámara; por omisión, el centro del tablero. Si cambia, la cámara la sigue suave. */
   foco?: Vec3;
-  /** El encuadre inicial: giro y altura (radianes) y cuántos tableros de distancia. */
-  vista?: { giro?: number; altura?: number; distancia?: number };
+  /**
+   * El encuadre inicial: giro y altura (radianes) y cuántos tableros de distancia. `margenGiro` es cuánto puede girar
+   * el jugador la cámara desde ese giro (radianes; sin límite si falta): la carrera lo acota para que las letras se
+   * lean siempre derechas.
+   */
+  vista?: { giro?: number; altura?: number; distancia?: number; margenGiro?: number };
   /** Cuánto dura ir de una escena a la siguiente, en ms (la reproducción rápida pide menos). */
   pasoMs?: number;
   /** El color de la luz de borde y de la grilla. */

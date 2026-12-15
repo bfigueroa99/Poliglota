@@ -45,6 +45,20 @@ function suelo(cell: Cell): number {
 const ROJO_TOMATE = '#e8432f';
 /** La plaga: un magenta saturado que no tiene ninguna planta, para que se vea de lejos. */
 const MAGENTA_PLAGA = '#e13bd2';
+const CABEZA_PLAGA = '#2a0b28';
+/** El muelle, azul saturado (el `--vim-blue` es tan claro que con brillo se ve blanco). */
+const AZUL_MUELLE = '#2f86ff';
+const AGUA = '#2a5f8f';
+/** El rombo de «lista para cosechar»: un amarillo saturado, que no se confunda con un tomate verde. */
+const AMARILLO_LISTA = '#ffc21a';
+/** Las pintas del sombrero del hongo: ángulo, distancia al centro y tamaño. */
+const PINTAS: readonly (readonly [number, number, number])[] = [
+  [0.5, 0.12, 0.07],
+  [2.2, 0.15, 0.05],
+  [3.4, 0.07, 0.045],
+  [4.6, 0.14, 0.06],
+  [5.6, 0.04, 0.035],
+];
 
 function planta(piezas: Pieza[], clave: string, cell: Cell, x: number, y: number, z: number, bajoDron: boolean) {
   if (!cell.crop) return;
@@ -74,7 +88,7 @@ function planta(piezas: Pieza[], clave: string, cell: Cell, x: number, y: number
       });
     }
     piezas.push({ clave: `${base}-cogollo`, malla: 'esfera', pos: [x, y + 0.01, z], escala: [0.24 * s, 0.2 * s, 0.24 * s], color: verde, tono: tono * 1.25, brillo });
-    alto = 0.2 * s;
+    alto = 0.01 + 0.2 * s;
   } else if (cell.crop === 'tomato') {
     // Una mata alta: tallo, follaje arriba y tomates colgando por fuera, que se ponen rojos al madurar.
     piezas.push({ clave: `${base}-tallo`, malla: 'cilindro', pos: [x, y, z], escala: [0.05, 0.5 * s, 0.05], color: verde, tono: tono * 0.5 });
@@ -94,41 +108,54 @@ function planta(piezas: Pieza[], clave: string, cell: Cell, x: number, y: number
     }
     alto = 0.56 * s;
   } else {
-    // Un hongo: pie claro bien visible y un sombrero café, chato y ancho, con pintas claras.
+    // Un hongo: pie claro bien visible y un sombrero café, chato y ancho, con pintas claras de distinto tamaño (dos
+    // iguales parecerían ojos).
     piezas.push({ clave: `${base}-pie`, malla: 'cilindro', pos: [x, y, z], escala: [0.13 * s, 0.3 * s, 0.13 * s], color: 'vim-fg', tono: tono * 0.85 });
     piezas.push({ clave: `${base}-sombrero`, malla: 'esfera', pos: [x, y + 0.24 * s, z], escala: [0.48 * s, 0.17 * s, 0.48 * s], color: cell.pest ? 'vim-amber' : '#8a4d2c', tono: cell.pest ? 0.45 : 1, brillo });
-    for (let k = 0; k < 3; k++) {
-      const a = (k / 3) * Math.PI * 2 + 0.5;
+    for (let k = 0; k < PINTAS.length; k++) {
+      const [a, r, t] = PINTAS[k];
       piezas.push({
         clave: `${base}-pinta-${k}`,
         malla: 'esfera',
-        pos: [x + Math.cos(a) * 0.11 * s, y + 0.37 * s, z + Math.sin(a) * 0.11 * s],
-        escala: 0.06 * s,
+        pos: [x + Math.cos(a) * r * s, y + (0.4 - r * 0.25) * s, z + Math.sin(a) * r * s],
+        escala: [t * s, t * 0.5 * s, t * s],
         color: 'vim-fg',
         tono: tono,
       });
     }
-    alto = 0.41 * s;
+    alto = 0.43 * s;
   }
   if (madura && !bajoDron) {
     // Lista para cosechar: un rombo grande que gira encima de la planta, como el brillo del tablero en 2D. Donde
     // está el dron no va (lo atravesaría): el dron ya está ahí.
-    piezas.push({ clave: `${base}-lista`, malla: 'diamante', pos: [x, y + alto + 0.1, z], escala: [0.22, 0.3, 0.22], color: 'vim-yellow', brillo: 1.1, anim: 'gira', sombra: false });
+    // Va con aire de por medio sobre lo más alto de la planta: si la tocara, desde la cámara parecería clavado en ella.
+    piezas.push({ clave: `${base}-lista`, malla: 'diamante', pos: [x, y + alto + 0.24, z], escala: [0.26, 0.34, 0.26], color: AMARILLO_LISTA, brillo: 0.6, anim: 'gira', sombra: false });
   }
   if (cell.pest) {
-    // Tres bichos magenta posados en la planta (su sombra cae en ella): se ven antes que la planta.
+    // Tres bichos magenta posados en la planta, caminando a su alrededor: cuerpo, cabeza oscura adelante y dos alas
+    // claras abiertas, para que se lean como insectos y no como pétalos. Se ven antes que la planta.
     for (let k = 0; k < 3; k++) {
       const a = (k / 3) * Math.PI * 2 + 0.3;
-      piezas.push({
-        clave: `${base}-plaga-${k}`,
-        malla: 'esfera',
-        pos: [x + Math.cos(a) * 0.17, y + alto * 0.75 + (k % 2) * 0.05, z + Math.sin(a) * 0.17],
-        escala: [0.15, 0.12, 0.19],
-        giro: a,
-        color: MAGENTA_PLAGA,
-        brillo: 0.55,
-        anim: 'mece',
-      });
+      // El giro g lleva el +z de la pieza a (sen g, cos g): con g = -a el bicho mira en el sentido de la vuelta.
+      const g = -a;
+      const [fx, fz] = [-Math.sin(a), Math.cos(a)];
+      const [lx, lz] = [Math.cos(a), Math.sin(a)];
+      const [bx, by, bz] = [x + lx * 0.17, y + alto * 0.75 + (k % 2) * 0.05, z + lz * 0.17];
+      const clave = `${base}-plaga-${k}`;
+      piezas.push({ clave, malla: 'esfera', pos: [bx, by, bz], escala: [0.12, 0.1, 0.18], giro: g, color: MAGENTA_PLAGA, brillo: 0.45 });
+      piezas.push({ clave: `${clave}-cabeza`, malla: 'esfera', pos: [bx + fx * 0.1, by + 0.015, bz + fz * 0.1], escala: 0.075, color: CABEZA_PLAGA });
+      for (const lado of [-1, 1]) {
+        piezas.push({
+          clave: `${clave}-ala-${lado < 0 ? 'i' : 'd'}`,
+          malla: 'esfera',
+          pos: [bx + lx * lado * 0.055 - fx * 0.025, by + 0.06, bz + lz * lado * 0.055 - fz * 0.025],
+          escala: [0.09, 0.025, 0.15],
+          giro: g - lado * 0.45,
+          color: 'vim-fg',
+          tono: 0.95,
+          brillo: 0.2,
+        });
+      }
     }
   }
 }
@@ -171,9 +198,10 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
           malla: 'cilindro',
           pos: [x, piso - 0.006, z],
           escala: [0.74 * f, 0.012, 0.74 * f],
-          color: 'vim-blue',
-          tono: 0.6,
-          brillo: 0.3,
+          // Agua oscura que ondula, para que no se confunda con el aro azul del muelle.
+          color: AGUA,
+          tono: 1,
+          brillo: 0.15,
           material: 'agua',
           sombra: false,
         });
@@ -185,7 +213,7 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
   // El muelle: un aro azul acostado alrededor de la casilla donde el bot empieza y recarga el agua.
   const { x: mx, y: my } = bay.def.start;
   const [dx, , dz] = celda(mx, my, ancho, fondo);
-  piezas.push({ clave: 'muelle', malla: 'anillo', pos: [dx, ALTO_BANDEJA + 0.02, dz + 0.5], escala: [1.02, 1.02, 0.5], inclina: -Math.PI / 2, color: 'vim-blue', brillo: 0.7, sombra: false });
+  piezas.push({ clave: 'muelle', malla: 'anillo', pos: [dx, ALTO_BANDEJA + 0.02, dz + 0.5], escala: [1.02, 1.02, 0.5], inclina: -Math.PI / 2, color: AZUL_MUELLE, brillo: 0.35, sombra: false });
 
   // El dron: un cuerpo chato con visor y dos ojos, cuatro brazos con sus hélices y una luz arriba. Vuela alto (se ve
   // aire entre él y la bandeja) y mira hacia donde se movió.

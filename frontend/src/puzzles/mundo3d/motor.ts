@@ -366,6 +366,8 @@ class MotorWebGPU implements Motor {
   private holguras = 0;
   private congelado: number | null = null;
   private paseando = false;
+  /** Cuánto se paseó (radianes recorridos), para el vaivén cuando el giro tiene margen. */
+  private paseo = 0;
   private radioSombra = 8;
   private escalaPix: number;
   private escalaFija: number | null = null;
@@ -691,8 +693,13 @@ class MotorWebGPU implements Motor {
 
   // ── La cámara ──
 
+  private margenGiro(): number {
+    return this.escena?.vista?.margenGiro ?? Infinity;
+  }
+
   orbitar(dGiro: number, dAltura: number): void {
-    this.giroUsuario += dGiro;
+    const m = this.margenGiro();
+    this.giroUsuario = Math.max(-m, Math.min(m, this.giroUsuario + dGiro));
     this.alturaUsuario = Math.max(ALTURA_MIN - this.base.altura, Math.min(ALTURA_MAX - this.base.altura, this.alturaUsuario + dAltura));
     this.mantenerHasta(performance.now() + 50);
     this.pedirCuadro();
@@ -787,7 +794,14 @@ class MotorWebGPU implements Motor {
   private actualizarCamara(dt: number) {
     const seguir = this.opciones.movimientoReducido ? 1 : 1 - Math.exp(-dt * 6);
     for (let k = 0; k < 3; k++) this.foco[k] += (this.focoHacia[k] - this.foco[k]) * seguir;
-    if (this.paseando) this.giroUsuario += dt * 0.35;
+    // El paseo da la vuelta entera; si el giro tiene margen, va y viene dentro de él a la misma velocidad.
+    const m = this.margenGiro();
+    if (this.paseando) {
+      this.paseo += dt * 0.35;
+      this.giroUsuario = Number.isFinite(m) ? m * Math.sin(this.paseo / m) : this.giroUsuario + dt * 0.35;
+    } else if (Number.isFinite(m)) {
+      this.giroUsuario = Math.max(-m, Math.min(m, this.giroUsuario));
+    }
     const o = this.orbita;
     o.foco = this.foco as unknown as Vec3;
     o.giro = this.base.giro + this.giroUsuario;
@@ -1126,6 +1140,7 @@ class MotorWebGPU implements Motor {
 
   pasear(si: boolean): void {
     this.paseando = si;
+    this.paseo = 0;
     this.pedirCuadro();
   }
 

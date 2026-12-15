@@ -102,8 +102,32 @@ describe('lo que se ve en la bahía', () => {
     const e = escenaBahia(bay);
     const enfermas = bay.cells.filter((c) => c.pest).length;
     expect(enfermas).toBeGreaterThan(0);
-    const bichos = e.piezas.filter((p) => p.clave.includes('-plaga-'));
+    // Tres bichos por planta, cada uno con cuerpo, cabeza y dos alas: un insecto, no una mancha.
+    const bichos = e.piezas.filter((p) => /-plaga-\d+$/.test(p.clave));
     expect(bichos).toHaveLength(enfermas * 3);
+    for (const b of bichos) {
+      for (const parte of ['cabeza', 'ala-i', 'ala-d']) expect(e.piezas.some((p) => p.clave === `${b.clave}-${parte}`)).toBe(true);
+    }
+  });
+
+  it('el rombo de lo que está listo flota con aire sobre lo más alto de su planta', async () => {
+    let rombos = 0;
+    for (const def of INVERNADERO) {
+      const { actions } = await runProgram(def, 'javascript', def.solution);
+      const bay = new Bay(def);
+      for (const a of [null, ...actions]) {
+        if (a) bay.act(a);
+        const e = escenaBahia(bay);
+        for (const r of e.piezas.filter((p) => p.clave.endsWith('-lista'))) {
+          const planta = r.clave.slice(0, -'-lista'.length);
+          // Las mallas se apoyan en su `pos`: lo más alto de una pieza es pos.y + su alto.
+          const tope = Math.max(...e.piezas.filter((p) => p.clave.startsWith(`${planta}-`) && p !== r).map((p) => p.pos[1] + escala3(p.escala)[1]));
+          expect(r.pos[1] - tope, r.clave).toBeGreaterThanOrEqual(0.2);
+          rombos++;
+        }
+      }
+    }
+    expect(rombos).toBeGreaterThan(0);
   });
 
   it('el charco de riego queda centrado en su casilla y se achica al secarse', async () => {
