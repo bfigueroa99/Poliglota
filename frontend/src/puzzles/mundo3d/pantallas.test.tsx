@@ -12,6 +12,7 @@ import { Fabrica } from '../fabrica/Fabrica';
 import { FABRICA } from '../fabrica/puzzles';
 import { Factory } from '../fabrica/sim';
 import { GhostRace } from '../fantasma/GhostRace';
+import { ERROR } from '../fantasma/escena3d';
 import type { GhostPuzzle } from '../fantasma/puzzles';
 import { describeBay } from '../invernadero/Board';
 import { Invernadero } from '../invernadero/Invernadero';
@@ -130,7 +131,7 @@ describe('los puzzles en 3D', () => {
     await waitFor(() => expect(pieza('baldosa-0')!.color).toBe('vim-green'));
     expect(pieza('baldosa-1')!.color).toBe('vim-blue');
     await user.keyboard(typed('x'));
-    await waitFor(() => expect(pieza('baldosa-1')!.color).toBe('vim-red'));
+    await waitFor(() => expect(pieza('baldosa-1')!.color).toBe(ERROR));
     expect(await axeViolations()).toEqual([]);
   });
 });

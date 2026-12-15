@@ -9,7 +9,7 @@ import { GROW, type Bay, type Cell, type Dir } from './sim';
 const ALTO_BANDEJA = 0.2;
 const ALTO_SOMBRA = 0.12;
 /** A qué altura vuela el dron: alto para no tapar la planta de su casilla. */
-export const VUELO = 0.78;
+export const VUELO = 0.95;
 export const ALTO_PILAR = 0.92;
 
 const GIRO: Record<Dir, number> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 };
@@ -46,7 +46,7 @@ const ROJO_TOMATE = '#e8432f';
 /** La plaga: un magenta saturado que no tiene ninguna planta, para que se vea de lejos. */
 const MAGENTA_PLAGA = '#e13bd2';
 
-function planta(piezas: Pieza[], clave: string, cell: Cell, x: number, y: number, z: number) {
+function planta(piezas: Pieza[], clave: string, cell: Cell, x: number, y: number, z: number, bajoDron: boolean) {
   if (!cell.crop) return;
   const progreso = Math.min(1, cell.age / GROW[cell.crop]);
   const madura = progreso >= 1 && !cell.pest;
@@ -94,39 +94,40 @@ function planta(piezas: Pieza[], clave: string, cell: Cell, x: number, y: number
     }
     alto = 0.56 * s;
   } else {
-    // Un hongo: pie claro y sombrero ancho, café con pintas claras.
-    piezas.push({ clave: `${base}-pie`, malla: 'cilindro', pos: [x, y, z], escala: [0.12 * s, 0.24 * s, 0.12 * s], color: 'vim-fg', tono: tono * 0.8 });
-    piezas.push({ clave: `${base}-sombrero`, malla: 'esfera', pos: [x, y + 0.15 * s, z], escala: [0.46 * s, 0.22 * s, 0.46 * s], color: cell.pest ? 'vim-amber' : '#9a5a35', tono: cell.pest ? 0.45 : 1, brillo });
+    // Un hongo: pie claro bien visible y un sombrero café, chato y ancho, con pintas claras.
+    piezas.push({ clave: `${base}-pie`, malla: 'cilindro', pos: [x, y, z], escala: [0.13 * s, 0.3 * s, 0.13 * s], color: 'vim-fg', tono: tono * 0.85 });
+    piezas.push({ clave: `${base}-sombrero`, malla: 'esfera', pos: [x, y + 0.24 * s, z], escala: [0.48 * s, 0.17 * s, 0.48 * s], color: cell.pest ? 'vim-amber' : '#8a4d2c', tono: cell.pest ? 0.45 : 1, brillo });
     for (let k = 0; k < 3; k++) {
       const a = (k / 3) * Math.PI * 2 + 0.5;
       piezas.push({
         clave: `${base}-pinta-${k}`,
         malla: 'esfera',
-        pos: [x + Math.cos(a) * 0.1 * s, y + 0.3 * s, z + Math.sin(a) * 0.1 * s],
+        pos: [x + Math.cos(a) * 0.11 * s, y + 0.37 * s, z + Math.sin(a) * 0.11 * s],
         escala: 0.06 * s,
         color: 'vim-fg',
         tono: tono,
       });
     }
-    alto = 0.36 * s;
+    alto = 0.41 * s;
   }
-  if (madura) {
-    // Lista para cosechar: un rombo que gira encima, como el brillo del tablero en 2D.
-    piezas.push({ clave: `${base}-lista`, malla: 'diamante', pos: [x, y + alto + 0.14, z], escala: [0.13, 0.18, 0.13], color: 'vim-yellow', brillo: 0.9, anim: 'gira', sombra: false });
+  if (madura && !bajoDron) {
+    // Lista para cosechar: un rombo grande que gira encima de la planta, como el brillo del tablero en 2D. Donde
+    // está el dron no va (lo atravesaría): el dron ya está ahí.
+    piezas.push({ clave: `${base}-lista`, malla: 'diamante', pos: [x, y + alto + 0.1, z], escala: [0.22, 0.3, 0.22], color: 'vim-yellow', brillo: 1.1, anim: 'gira', sombra: false });
   }
   if (cell.pest) {
-    // Tres bichos magenta que revolotean encima de la planta: se ven antes que la planta.
+    // Tres bichos magenta posados en la planta (su sombra cae en ella): se ven antes que la planta.
     for (let k = 0; k < 3; k++) {
       const a = (k / 3) * Math.PI * 2 + 0.3;
       piezas.push({
         clave: `${base}-plaga-${k}`,
         malla: 'esfera',
-        pos: [x + Math.cos(a) * 0.2, y + alto + 0.06 + (k % 2) * 0.1, z + Math.sin(a) * 0.2],
+        pos: [x + Math.cos(a) * 0.17, y + alto * 0.75 + (k % 2) * 0.05, z + Math.sin(a) * 0.17],
         escala: [0.15, 0.12, 0.19],
         giro: a,
         color: MAGENTA_PLAGA,
         brillo: 0.55,
-        anim: 'flota',
+        anim: 'mece',
       });
     }
   }
@@ -177,7 +178,7 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
           sombra: false,
         });
       }
-      planta(piezas, clave, cell, x, piso, z);
+      planta(piezas, clave, cell, x, piso, z, gx === bay.x && gy === bay.y);
     }
   }
 
@@ -217,7 +218,11 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
     if (ultimo.action.kind === 'harvest' && ultimo.reply.startsWith('ok')) efectos.push({ clave: `cosecha-${n}`, tipo: 'chispas', pos: aqui, color: 'vim-green' });
     else if (ultimo.action.kind === 'harvest' && ultimo.reply === 'pest') efectos.push({ clave: `plaga-${n}`, tipo: 'chispas', pos: aqui, color: 'vim-rose' });
     else if (ultimo.action.kind === 'harvest' && ultimo.reply === 'lost') efectos.push({ clave: `perdida-${n}`, tipo: 'choque', pos: aqui, color: 'vim-amber' });
-    else if (ultimo.action.kind === 'water' && ultimo.reply === 'ok') efectos.push({ clave: `riego-${n}`, tipo: 'chispas', pos: aqui, color: 'vim-blue' });
+    else if (ultimo.action.kind === 'water' && ultimo.reply === 'ok') {
+      // El riego cae del dron a la tierra de su casilla.
+      const piso = suelo(bay.at(bay.x, bay.y)!) + 0.02;
+      efectos.push({ clave: `riego-${n}`, tipo: 'gotas', pos: [bx, piso, bz], color: 'vim-blue' });
+    }
     else if (ultimo.action.kind === 'move' && ultimo.reply === 'blocked') {
       const [px, pz] = PASO[ultimo.action.dir];
       const [cx, , cz] = celda(bay.x + px * 0.5, bay.y + pz * 0.5, ancho, fondo);

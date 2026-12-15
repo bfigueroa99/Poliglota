@@ -58,8 +58,9 @@ export function escenaLaberinto({ maze, run, choque, vuelta }: EstadoLaberinto):
           pos: [x, ALTO_PARED + 0.004, z],
           escala: 0.62,
           glifo: '#',
-          color: 'vim-edge',
-          tono: 0.9,
+          // Grabado oscuro: se lee por contraste propio, no según cómo le dé la luz a la pared.
+          color: 'vim-bar',
+          tono: 1,
         });
         return;
       }
@@ -131,16 +132,16 @@ export function escenaLaberinto({ maze, run, choque, vuelta }: EstadoLaberinto):
     anim: abierta ? 'late' : undefined,
   });
   if (!abierta) {
-    // Cerrada, además del color, una barra cruzada: no hay que distinguir rojo de verde para saberlo.
+    // Cerrada, además del color, una barra blanca cruzada: no hay que distinguir rojo de verde para saberlo.
     piezas.push({
       clave: 'salida-barra',
       malla: 'caja',
       pos: [sx, ALTO_PISO + 0.38, sz],
       escala: [0.82, 0.1, 0.1],
       giro: -0.32,
-      color: CERRADA,
+      color: 'vim-fg',
       tono: 0.9,
-      brillo: 0.2,
+      brillo: 0.3,
     });
   }
   piezas.push({
@@ -152,15 +153,6 @@ export function escenaLaberinto({ maze, run, choque, vuelta }: EstadoLaberinto):
     tono: abierta ? 1 : 0.5,
     brillo: abierta ? 1.1 : 0.15,
     sombra: false,
-  });
-  piezas.push({
-    clave: 'salida-letra',
-    malla: 'plano',
-    pos: [sx, ALTO_PISO + 0.03, sz],
-    escala: 0.5,
-    glifo: EXIT,
-    color: abierta ? 'vim-green-ink' : 'vim-fg',
-    tono: 1,
   });
 
   // El cursor de bloque: salta en arco (un salto de Vim vuela por encima de lo que haya en medio), con su halo que

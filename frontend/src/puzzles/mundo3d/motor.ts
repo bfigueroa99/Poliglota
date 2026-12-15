@@ -13,7 +13,7 @@
 
 import { ALTURA_MAX, ALTURA_MIN, FOV, ojoEn, vistaInicial, type Orbita } from './camara';
 import { crearAtlas, COLUMNAS, FILAS, indiceGlifo } from './atlas';
-import { escala3, hexARgb, lineal, MALLAS, MATERIALES, semilla, TINTAS, type Escena, type MallaId, type Pieza, type Vec3 } from './escena';
+import { escala3, hexARgb, lineal, MALLAS, MATERIALES, semilla, TINTAS, type Efecto, type Escena, type MallaId, type Pieza, type Vec3 } from './escena';
 import { frena, mat4, mirar, multiplicar, ortografica, perspectiva, rebota, suave } from './mate';
 import { malla, POR_VERTICE } from './mallas';
 import { contextoWebGPU, ETAPA, MAPA_LEER, USO_BUFFER, USO_TEXTURA } from './gpu';
@@ -245,6 +245,11 @@ class Particula {
   g = 1;
   b = 1;
   tam = 0.1;
+  /** Dónde está el piso para esta partícula; una gota se apaga al tocarlo (una chispa rueda). */
+  piso = 0.02;
+  seApaga = false;
+  /** Cuánto más alta que ancha (una gota es alargada). */
+  alto = 1;
 }
 
 export interface OpcionesMotor {
@@ -639,27 +644,46 @@ class MotorWebGPU implements Motor {
     return [c[0] * tono, c[1] * tono, c[2] * tono];
   }
 
-  private disparar(tipo: 'choque' | 'chispas', pos: Vec3, [r, g, b]: [number, number, number]) {
+  private disparar(tipo: Efecto['tipo'], pos: Vec3, [r, g, b]: [number, number, number]) {
     if (this.opciones.movimientoReducido) return;
-    const cuantas = tipo === 'choque' ? 10 : 16;
+    const cuantas = tipo === 'choque' ? 10 : tipo === 'gotas' ? 14 : 16;
     if (tipo === 'choque') this.sacudon = 1;
     let puestas = 0;
     for (const q of this.particulas) {
       if (puestas >= cuantas) break;
       if (q.vida > 0) continue;
       const a = (puestas / cuantas) * Math.PI * 2 + this.azar() * 0.4;
-      const v = tipo === 'choque' ? 1.6 : 2.2;
-      q.vida = q.dura = tipo === 'choque' ? 0.45 : 0.7;
-      q.x = pos[0];
-      q.y = pos[1] + 0.4;
-      q.z = pos[2];
-      q.vx = Math.cos(a) * v * (0.6 + this.azar() * 0.5);
-      q.vz = Math.sin(a) * v * (0.6 + this.azar() * 0.5);
-      q.vy = 1.8 + this.azar() * 1.6;
       q.r = r;
       q.g = g;
       q.b = b;
-      q.tam = tipo === 'choque' ? 0.09 : 0.08;
+      if (tipo === 'gotas') {
+        // El riego: gotas que caen desde arriba (el dron) en un cono corto y se apagan al tocar la tierra (`pos`).
+        const radio = 0.06 + this.azar() * 0.12;
+        q.x = pos[0] + Math.cos(a) * radio * 0.5;
+        q.z = pos[2] + Math.sin(a) * radio * 0.5;
+        q.y = pos[1] + 0.45 + this.azar() * 0.2;
+        q.vx = Math.cos(a) * radio * 0.8;
+        q.vz = Math.sin(a) * radio * 0.8;
+        q.vy = -0.6 - this.azar() * 0.6;
+        q.vida = q.dura = 0.9;
+        q.tam = 0.06;
+        q.piso = pos[1];
+        q.seApaga = true;
+        q.alto = 1.8;
+      } else {
+        const v = tipo === 'choque' ? 1.6 : 2.2;
+        q.vida = q.dura = tipo === 'choque' ? 0.45 : 0.7;
+        q.x = pos[0];
+        q.y = pos[1] + 0.4;
+        q.z = pos[2];
+        q.vx = Math.cos(a) * v * (0.6 + this.azar() * 0.5);
+        q.vz = Math.sin(a) * v * (0.6 + this.azar() * 0.5);
+        q.vy = 1.8 + this.azar() * 1.6;
+        q.tam = tipo === 'choque' ? 0.09 : 0.08;
+        q.piso = 0.02;
+        q.seApaga = false;
+        q.alto = 1;
+      }
       puestas++;
     }
     this.mantenerHasta(performance.now() + 800);
@@ -871,19 +895,21 @@ class MotorWebGPU implements Motor {
       q.vida -= dt;
       q.vy -= 9 * dt;
       q.x += q.vx * dt;
-      q.y = Math.max(0.02, q.y + q.vy * dt);
+      q.y = Math.max(q.piso, q.y + q.vy * dt);
       q.z += q.vz * dt;
+      if (q.seApaga && q.y <= q.piso) q.vida = 0;
       const n = this.cuenta[tramoChispa];
       if (n >= CAPACIDAD || q.vida <= 0) continue;
       this.cuenta[tramoChispa] = n + 1;
       const o = (tramoChispa * CAPACIDAD + n) * POR_INSTANCIA;
-      const s = q.tam * Math.max(0, q.vida / q.dura);
+      // Una chispa se achica al apagarse; una gota cae entera hasta el piso.
+      const s = q.seApaga ? q.tam : q.tam * Math.max(0, q.vida / q.dura);
       datos[o] = q.x;
       datos[o + 1] = q.y;
       datos[o + 2] = q.z;
       datos[o + 3] = 0;
       datos[o + 4] = s;
-      datos[o + 5] = s;
+      datos[o + 5] = s * q.alto;
       datos[o + 6] = s;
       datos[o + 7] = 0;
       datos[o + 8] = q.r;

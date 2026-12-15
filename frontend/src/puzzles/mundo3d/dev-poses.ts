@@ -51,6 +51,21 @@ function fabrica(id: string, layout: Awaited<ReturnType<typeof runFactoryProgram
   return escenaFabrica(f, 120);
 }
 
+/**
+ * La reproducción de una fábrica, paso a paso, con una sola fábrica que avanza (como en la app): así la escena ve
+ * el tic anterior y muestra las piezas que entran a las máquinas. Si se pide un paso anterior, vuelve a empezar.
+ */
+function enMarcha(id: string, layout: Awaited<ReturnType<typeof runFactoryProgram>>['layout']): (k: number) => Escena {
+  const def = FABRICA.find((p) => p.id === id)!;
+  let f = buildFactory(def, layout);
+  return (k) => {
+    const n = k % 60;
+    if (n < f.tick || f.status !== 'running') f = buildFactory(def, layout);
+    while (f.tick < n && f.step() === 'running');
+    return escenaFabrica(f, 120);
+  };
+}
+
 /** La carrera con `pos` caracteres escritos y el fantasma un poco adelante. */
 function carrera(id: string, pos: number, error = false): Escena {
   const { text } = GHOST_PUZZLES.find((p) => p.id === id)!;
@@ -134,7 +149,7 @@ export async function cargarPoses(): Promise<Pose[]> {
     {
       nombre: 'fábrica de aleación en marcha',
       escena: () => fabrica('aleacion', aleacion.layout, 14),
-      paso: (k) => fabrica('aleacion', aleacion.layout, k % 60),
+      paso: enMarcha('aleacion', aleacion.layout),
     },
     {
       nombre: 'línea de montaje en marcha',

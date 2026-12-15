@@ -37,6 +37,27 @@ function corrida(f: Factory): number {
   return n;
 }
 
+type Vista = { x: number; y: number; item: Item; machine: boolean };
+
+/** Lo que había en el tic anterior de cada fábrica: para ver entrar a una máquina la pieza que se consumió. */
+const memorias = new WeakMap<Factory, { tick: number; items: Map<number, Vista>; previos: Map<number, Vista> | null }>();
+
+/** Las piezas del tic anterior, si la fábrica avanzó justo un tic desde entonces (si no, no hay de dónde animar). */
+function previos(f: Factory, ahora: { id: number; x: number; y: number; item: Item; machine: boolean }[]): Map<number, Vista> | null {
+  const items = new Map(ahora.map(({ id, ...v }) => [id, v]));
+  const m = memorias.get(f);
+  if (!m || f.tick < m.tick) {
+    memorias.set(f, { tick: f.tick, items, previos: null });
+    return null;
+  }
+  if (f.tick !== m.tick) {
+    m.previos = f.tick === m.tick + 1 ? m.items : null;
+    m.tick = f.tick;
+    m.items = items;
+  }
+  return m.previos;
+}
+
 export function escenaFabrica(f: Factory, pasoMs?: number): Escena {
   const { width: ancho, height: fondo } = f;
   const piezas: Pieza[] = [];
@@ -107,13 +128,40 @@ export function escenaFabrica(f: Factory, pasoMs?: number): Escena {
       // La flecha de la máquina, en su techo: hacia dónde entrega.
       const techo = b.kind === 'smelter' ? 0.44 : b.kind === 'press' ? 0.3 : 0.4;
       if (b.kind !== 'press') {
-        piezas.push({ clave: `${clave}-flecha`, malla: 'plano', pos: [x + px * 0.18, ALTO_PISO + techo + 0.005 + (b.kind === 'mixer' ? 0.04 : 0), z + pz * 0.18], escala: 0.36, giro, glifo: '>', color: 'vim-amber', brillo: 0.5 });
+        const mezcla = b.kind === 'mixer';
+        piezas.push({ clave: `${clave}-flecha`, malla: 'plano', pos: [x + px * (mezcla ? 0.1 : 0.18), ALTO_PISO + techo + 0.005 + (mezcla ? 0.04 : 0), z + pz * (mezcla ? 0.1 : 0.18)], escala: mezcla ? 0.28 : 0.36, giro, glifo: '>', color: 'vim-amber', brillo: 0.5 });
       }
     }
   }
 
   // Las piezas: en una cinta van en su centro; a la salida de una máquina esperan junto a su boca.
-  for (const it of f.items()) {
+  const items = f.items();
+  const antes = previos(f, items);
+  if (antes) {
+    // Las que se consumió una máquina (o recibió la bodega) en este tic: se dibujan una vez más, ya entrando por su
+    // boca, para que se vea adónde fueron; en el tic siguiente se achican adentro.
+    const siguen = new Set(items.map((it) => it.id));
+    for (const [id, v] of antes) {
+      if (siguen.has(id) || v.machine) continue;
+      const b = f.building(v.x, v.y);
+      if (!b) continue;
+      const [px, pz] = PASO[b.dir];
+      const [tx, ty] = [v.x + px, v.y + pz];
+      if (!f.building(tx, ty) && f.ground(tx, ty) !== 'R') continue;
+      const [x, , z] = celda(tx, ty, ancho, fondo);
+      const forma = FORMA[v.item];
+      piezas.push({
+        clave: `pieza-${id}`,
+        malla: forma.malla,
+        pos: [x - px * 0.15, ALTO_CINTA + 0.04, z - pz * 0.15],
+        escala: [forma.escala[0] * 0.55, forma.escala[1] * 0.55, forma.escala[2] * 0.55],
+        giro: GIRO_X[b.dir],
+        color: forma.color,
+        brillo: forma.brillo,
+      });
+    }
+  }
+  for (const it of items) {
     const b = f.building(it.x, it.y)!;
     const [x, , z] = celda(it.x, it.y, ancho, fondo);
     const [px, pz] = PASO[b.dir];

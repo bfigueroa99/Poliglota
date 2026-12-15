@@ -8,7 +8,7 @@ import { escenaFabrica, puntosFabrica } from '../fabrica/escena3d';
 import { FABRICA } from '../fabrica/puzzles';
 import { runFactoryProgram } from '../fabrica/run';
 import { Factory } from '../fabrica/sim';
-import { escenaCarrera } from '../fantasma/escena3d';
+import { ERROR, escenaCarrera } from '../fantasma/escena3d';
 import { GHOST_PUZZLES } from '../fantasma/puzzles';
 import { escenaBahia, puntosBahia } from '../invernadero/escena3d';
 import { INVERNADERO } from '../invernadero/puzzles';
@@ -139,6 +139,31 @@ describe('la Fábrica en 3D', () => {
     }
   });
 
+  it('la pieza que se consume una máquina se ve entrando por su boca un tic, y después ya no', async () => {
+    const def = FABRICA.find((p) => p.id === 'el-primer-horno')!;
+    const { layout } = await runFactoryProgram(def, 'javascript', def.solution);
+    const f = buildFactory(def, layout);
+    let antes = new Set(f.items().map((it) => it.id));
+    escenaFabrica(f);
+    let entradas = 0;
+    let recienIdas: number[] = [];
+    for (let k = 0; k < 60 && f.step() === 'running'; k++) {
+      const ahora = new Set(f.items().map((it) => it.id));
+      const claves = new Set(escenaFabrica(f).piezas.map((p) => p.clave));
+      // Las que entraron el tic anterior ya no están.
+      for (const id of recienIdas) expect(claves.has(`pieza-${id}`), `la pieza ${id} en el tic ${f.tick}`).toBe(false);
+      recienIdas = [...antes].filter((id) => !ahora.has(id));
+      for (const id of recienIdas) {
+        expect(claves.has(`pieza-${id}`), `la pieza ${id} en el tic ${f.tick}`).toBe(true);
+        entradas++;
+      }
+      // Volver a dibujar el mismo tic no cambia nada.
+      expect(new Set(escenaFabrica(f).piezas.map((p) => p.clave))).toEqual(claves);
+      antes = ahora;
+    }
+    expect(entradas).toBeGreaterThan(0);
+  });
+
   it('cada pieza conserva su clave mientras viaja por la cinta', async () => {
     const def = FABRICA[0];
     const { layout } = await runFactoryProgram(def, 'javascript', def.solution);
@@ -169,10 +194,10 @@ describe('la carrera del fantasma en 3D', () => {
     const e = escenaCarrera({ text, pos: 3, ghostAt: 5, lastError: true, errors: 2, vuelta: 1 });
     const color = (clave: string) => e.piezas.find((p) => p.clave === clave)?.color;
     expect(color('baldosa-0')).toBe('vim-green');
-    expect(color('baldosa-3')).toBe('vim-red');
+    expect(color('baldosa-3')).toBe(ERROR);
     expect(color('baldosa-4')).toBe('vim-line');
-    // El espacio se ve como un punto, para que no parezca una letra que falta.
-    expect(e.piezas.find((p) => p.clave === 'letra-4')?.glifo).toBe('·');
+    // El espacio se ve como «␣», para que no parezca una letra que falta.
+    expect(e.piezas.find((p) => p.clave === 'letra-4')?.glifo).toBe('␣');
     expect(e.piezas.find((p) => p.clave === 'letra-5')?.glifo).toBe('m');
     expect(e.efectos?.map((ef) => ef.clave)).toEqual(['error-1-2']);
     const sinError = escenaCarrera({ text, pos: 3, ghostAt: 5, lastError: false, errors: 0, vuelta: 1 });

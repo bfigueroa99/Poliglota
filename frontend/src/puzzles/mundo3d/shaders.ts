@@ -89,7 +89,8 @@ fn sombra(mundo: vec3f, n: vec3f) -> f32 {
   var s = 0.0;
   for (var y = -1; y <= 1; y++) {
     for (var x = -1; x <= 1; x++) {
-      s += textureSampleCompareLevel(mapaSombra, compara, uv + vec2f(f32(x), f32(y)) * t, p.z - 0.002);
+      // Muestras separadas un texel y medio: el borde de la sombra queda más suave.
+      s += textureSampleCompareLevel(mapaSombra, compara, uv + vec2f(f32(x), f32(y)) * t * 1.5, p.z - 0.002);
     }
   }
   s = s / 9.0;
@@ -135,10 +136,11 @@ fn iluminar(base: vec3f, n: vec3f, mundo: vec3f, brillo: f32, brilloso: f32) -> 
   let ao = mix(0.55, 1.0, clamp(mundo.y * 2.2 + 0.25, 0.0, 1.0));
   let hemi = mix(g.piso.rgb, g.cielo.rgb, n.y * 0.5 + 0.5) * ao;
   let h = normalize(l + v);
-  let espec = pow(max(dot(n, h), 0.0), 40.0) * 0.18 * s * g.sol.w * brilloso;
+  // Un brillo chico y apretado: uno ancho lavaba las cintas y las baldosas desde algunos ángulos.
+  let espec = pow(max(dot(n, h), 0.0), 64.0) * 0.1 * s * g.sol.w * brilloso;
   let borde = pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.3;
   // Un poco de luz de relleno donde hay sombra: así una sombra es una sombra y no un agujero negro.
-  let relleno = (1.0 - s) * ndl * 0.22 * g.sol.w;
+  let relleno = (1.0 - s) * (0.2 + 0.3 * ndl) * g.sol.w;
   var c = base * (hemi + (ndl * s * g.sol.w + relleno) * vec3f(1.0, 0.95, 0.88));
   c += vec3f(espec) + borde * g.acento.rgb * 0.35;
   c += base * brillo * 1.6;

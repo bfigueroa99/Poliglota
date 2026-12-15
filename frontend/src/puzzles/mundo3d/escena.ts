@@ -74,7 +74,8 @@ export interface Pieza {
 /** Algo que pasa una vez: el motor lo dispara la primera vez que ve su clave. */
 export interface Efecto {
   clave: string;
-  tipo: 'choque' | 'chispas';
+  /** `choque`: un golpe que sacude la cámara; `chispas`: saltan y caen; `gotas`: caen desde arriba hasta `pos` y se apagan. */
+  tipo: 'choque' | 'chispas' | 'gotas';
   pos: Vec3;
   color: string;
 }

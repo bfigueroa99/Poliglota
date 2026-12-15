@@ -38,6 +38,11 @@ function alLado(i: number, lado: number): [number, number, number] {
   return [x + (lado * 1) / n, 0, z + (lado * dx) / n];
 }
 
+/** El error: un rojo saturado (el `--vim-red` del tema es salmón y no alarma). */
+export const ERROR = '#e8432f';
+/** El fantasma: dorado. */
+const DORADO = '#ffbf2e';
+
 /** Cuánto se apartan los carriles del centro de la pista. */
 const CARRIL = 1.15;
 
@@ -52,7 +57,7 @@ export function escenaCarrera({ text, pos, ghostAt, lastError, errors, vuelta }:
   const desde = Math.max(0, Math.min(pos, ghostAt) - ATRAS);
   const hasta = Math.min(largo, Math.max(pos, ghostAt) + ADELANTE);
 
-  piezas.push({ clave: 'suelo', malla: 'plano', pos: [0, -0.3, -largo / 2], escala: [80, 1, largo + 80], color: 'vim-bg', tono: 0.9, material: 'suelo' });
+  piezas.push({ clave: 'suelo', malla: 'plano', pos: [0, -0.002, -largo / 2], escala: [80, 1, largo + 80], color: 'vim-bg', tono: 0.9, material: 'suelo' });
 
   for (let i = desde; i <= hasta; i++) {
     const [x, , z] = enPista(i);
@@ -83,7 +88,7 @@ export function escenaCarrera({ text, pos, ghostAt, lastError, errors, vuelta }:
     const ch = text[i];
     const hecha = i < pos;
     const actual = i === pos;
-    const color = hecha ? 'vim-green' : actual ? (lastError ? 'vim-red' : 'vim-blue') : 'vim-line';
+    const color = hecha ? 'vim-green' : actual ? (lastError ? ERROR : 'vim-blue') : 'vim-line';
     // La baldosa del carácter, al centro; a los lados, los carriles por donde corren tú y el fantasma.
     piezas.push({
       clave: `baldosa-${i}`,
@@ -99,8 +104,8 @@ export function escenaCarrera({ text, pos, ghostAt, lastError, errors, vuelta }:
       const [lx, , lz] = alLado(i, lado * CARRIL);
       piezas.push({ clave: `carril-${nombre}-${i}`, malla: 'caja', pos: [lx, 0, lz], escala: [0.86, 0.06, 0.94], giro, color: 'vim-bar', tono: 1.5 });
     }
-    // El espacio también se ve: un punto, para que no parezca una letra que falta.
-    const glifo = ch === '\n' ? '↵' : ch === ' ' ? '·' : ch;
+    // El espacio también se ve (␣): una baldosa sin nada parecería una letra que falta.
+    const glifo = ch === '\n' ? '↵' : ch === ' ' ? '␣' : ch;
     piezas.push({
       clave: `letra-${i}`,
       malla: 'plano',
@@ -108,7 +113,7 @@ export function escenaCarrera({ text, pos, ghostAt, lastError, errors, vuelta }:
       escala: 0.78,
       giro,
       glifo,
-      color: hecha ? 'vim-green-ink' : ch === ' ' ? 'vim-muted' : 'vim-fg',
+      color: hecha ? 'vim-green-ink' : 'vim-fg',
       tono: hecha ? 1 : actual ? 1.2 : 0.9,
       brillo: actual ? 0.5 : hecha ? 0 : 0.12,
     });
@@ -122,7 +127,7 @@ export function escenaCarrera({ text, pos, ghostAt, lastError, errors, vuelta }:
   // por su carril, al lado de las letras: nunca encima de lo que hay que leer.
   const suEn = Math.min(ghostAt, largo);
   const [gx, , gz] = alLado(suEn, CARRIL);
-  piezas.push({ clave: 'fantasma', malla: 'fantasma', pos: [gx, 0.14, gz], escala: [0.68, 0.88, 0.68], giro: rumbo(suEn), color: 'vim-yellow', tono: 0.9, brillo: 0.55, anim: 'flota', solido: true });
+  piezas.push({ clave: 'fantasma', malla: 'fantasma', pos: [gx, 0.14, gz], escala: [0.68, 0.88, 0.68], giro: rumbo(suEn), color: DORADO, brillo: 0.5, anim: 'flota', solido: true });
 
   const [cx, , cz] = enPista(tuEn);
   if (errors > 0) efectos.push({ clave: `error-${vuelta}-${errors}`, tipo: 'choque', pos: [cx, 0.15, cz], color: 'vim-red' });
