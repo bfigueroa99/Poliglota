@@ -595,10 +595,15 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     del teclado se queda en el puzzle y con «reducir movimiento» nada se anima solo.
   - *Revisado con las dos puertas de la skill*: un banco de pruebas solo de desarrollo (`frontend/dev/mundo3d.html`,
     con el contrato `window.__mundo`) saca capturas de poses fijas que revisa un crítico visual que no vio el código.
-    Hicieron falta 18 rondas para que no quedara nada bloqueante ni mayor; lo que más enseñó: medir la lectura desde la
-    cámara de juego (un aro de pie se ve de canto, una bola café no es un hongo), que un bisel más fino que un píxel
-    necesita bajar su brillo y que las letras chicas se mezclan con su alfa de verdad. La puerta de rendimiento necesita una GPU de verdad: en la nube solo hay un renderizador por software, así que
-    queda pendiente de correr en un equipo con GPU (el comando está en el PR que la trajo).
+    Hicieron falta 18 rondas para que no quedara nada bloqueante ni mayor, y 6 más para arreglar también los menores
+    (cada arreglo destapaba otra cosa que mirar). Lo que más enseñó: medir la lectura desde la cámara de juego (un aro
+    de pie se ve de canto, una bola café no es un hongo, una pieza rosada desaparece sobre una tapa rosada), que un
+    bisel más fino que un píxel necesita bajar su brillo y que las letras chicas se mezclan con su alfa de verdad. Esas
+    rondas también encontraron dos errores del motor: las piezas de una misma cosa flotaban cada una con su fase y se
+    separaban (ahora comparten la fase con `grupo`), y las partículas avanzaban con el reloj recortado de la cámara y,
+    si el motor estaba quieto, nacían ya caídas (ahora llevan su propio reloj). La puerta de rendimiento necesita una
+    GPU de verdad: en la nube solo hay un renderizador por software, así que queda pendiente de correr en un equipo
+    con GPU (el comando está en el PR que la trajo).
   - *Las piezas de la Fábrica tienen número*: para que una pieza se deslice por la cinta (y no desaparezca y aparezca
     en la casilla siguiente) el simulador le da a cada una un número que no cambia mientras viaja.
 - **El Banco de pruebas y las Transmisiones** (`src/puzzles/banco/` y `src/puzzles/transmisiones/`): Benjamin mandó
