@@ -129,7 +129,7 @@ describe('lo que se ve en la bahía', () => {
           // Las mallas se apoyan en su `pos`: lo más alto de una pieza es pos.y + su alto.
           const tope = Math.max(...e.piezas.filter((p) => p.clave.startsWith(`${planta}-`) && p !== r && p !== hilo).map((p) => p.pos[1] + escala3(p.escala)[1]));
           // Ninguna planta llega a la altura del dron, con aire de por medio.
-          expect(tope, planta).toBeLessThan(VUELO - 0.3);
+          expect(tope, planta).toBeLessThan(VUELO - 0.25);
           if (!hilo) {
             // Bajo el dron, el rombo va encima de él.
             expect(e.piezas.find((p) => p.clave === 'bot-cuerpo')!.pos).toEqual([r.pos[0], VUELO, r.pos[2]]);
@@ -144,6 +144,18 @@ describe('lo que se ve en la bahía', () => {
       }
     }
     expect(rombos).toBeGreaterThan(0);
+  });
+
+  it('el dron no echa la sombra del sol: la suya va redonda justo debajo, dentro del marco de su bandeja', () => {
+    const e = escenaBahia(new Bay(INVERNADERO[0]));
+    const dron = e.piezas.filter((p) => p.clave.startsWith('bot-'));
+    for (const p of dron) expect(p.sombra, p.clave).toBe(false);
+    const [x, , z] = dron.find((p) => p.clave === 'bot-cuerpo')!.pos;
+    const sombra = dron.find((p) => p.clave === 'bot-sombra')!;
+    expect([sombra.pos[0], sombra.pos[2]]).toEqual([x, z]);
+    const marco = dron.filter((p) => p.clave.startsWith('bot-marco-'));
+    expect(marco).toHaveLength(4);
+    for (const m of marco) expect(Math.max(Math.abs(m.pos[0] - x), Math.abs(m.pos[2] - z))).toBeCloseTo(0.5, 6);
   });
 
   it('el charco de riego queda centrado en su casilla y se achica al secarse', async () => {

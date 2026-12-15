@@ -42,6 +42,8 @@ function alLado(i: number, lado: number): [number, number, number] {
 export const ERROR = '#e8432f';
 /** Los signos que se dibujan más grandes que las letras. */
 const PUNTUACION = '.,;:\'"`';
+/** Tú: un azul saturado, que no se funda con el azul claro de la baldosa que toca. */
+const AZUL_TU = '#2f86ff';
 /** El fantasma: dorado. */
 const DORADO = '#e8961a';
 
@@ -130,7 +132,7 @@ export function escenaCarrera({ text, pos, ghostAt, lastError, errors, vuelta }:
   // Tú: el cursor de bloque, en el carril izquierdo, que da un saltito por carácter.
   const tuEn = Math.min(pos, largo);
   const [tx, , tz] = alLado(tuEn, -CARRIL);
-  piezas.push({ clave: 'tu', malla: 'caja', pos: [tx, 0.06, tz], escala: [0.5, 0.62, 0.5], giro: rumbo(tuEn), color: 'vim-blue', brillo: 0.6, salto: true, solido: true });
+  piezas.push({ clave: 'tu', malla: 'caja', pos: [tx, 0.06, tz], escala: [0.5, 0.62, 0.5], giro: rumbo(tuEn), color: AZUL_TU, brillo: 0.3, salto: true, solido: true });
   // El fantasma: dorado y luminoso, como en 2D (la vista 3D es oscura en los dos temas: usa los colores --vim-*),
   // por su carril, al lado de las letras: nunca encima de lo que hay que leer.
   const suEn = Math.min(ghostAt, largo);

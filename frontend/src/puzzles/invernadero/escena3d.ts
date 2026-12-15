@@ -8,8 +8,11 @@ import { GROW, type Bay, type Cell, type Dir } from './sim';
 
 const ALTO_BANDEJA = 0.2;
 const ALTO_SOMBRA = 0.12;
-/** A qué altura vuela el dron: alto para no tapar la planta de su casilla. */
-export const VUELO = 1.2;
+/**
+ * A qué altura vuela el dron: con aire sobre la planta más alta de su casilla, pero no tanto que en pantalla caiga
+ * sobre la bandeja de atrás.
+ */
+export const VUELO = 1.05;
 export const ALTO_PILAR = 0.92;
 
 const GIRO: Record<Dir, number> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 };
@@ -250,12 +253,16 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
     partes.push({ clave: `bot-brazo-${k}`, malla: 'caja', pos: [mx2, VUELO + 0.08, mz2], escala: [0.05, 0.04, 0.26], giro: g - a + Math.PI / 2, color: 'vim-muted', tono: 0.8 });
     partes.push({ clave: `bot-helice-${k}`, malla: 'cilindro', pos: [hx, VUELO + 0.11, hz], escala: [0.24, 0.015, 0.24], color: 'vim-muted', tono: 0.75, sombra: false });
   }
-  for (const p of partes) piezas.push({ ...p, giro: p.giro ?? g, anim: bay.status === 'won' ? 'flota' : undefined });
+  // El dron no echa la sombra del sol (caía lejos, a veces fuera de la bahía, y lo ubicaba donde no estaba): lleva
+  // una redonda justo debajo, en la tierra de su bandeja.
+  for (const p of partes) piezas.push({ ...p, giro: p.giro ?? g, anim: bay.status === 'won' ? 'flota' : undefined, sombra: false });
   // Un marco claro alrededor de la bandeja de abajo: con la cámara alta, el dron y su sombra caen sobre la casilla de
   // atrás o de al lado, y sin el marco no se sabe sobre cuál está. Va por fuera del borde, en la junta entre
   // bandejas, para no tapar el borde amarillo de una planta lista.
   const bajo = bay.at(bay.x, bay.y);
   const yMarco = bajo && bajo.floor !== 'pillar' ? suelo(bajo) : 0;
+  // Tierra oscura y no negra (negra parecía un hoyo), y por encima del charco, que si no la tapa.
+  piezas.push({ clave: 'bot-sombra', malla: 'cilindro', pos: [bx, yMarco + 0.022, bz], escala: [0.56, 0.004, 0.56], color: '#150e0b', tono: 1, sombra: false });
   for (let k = 0; k < 4; k++) {
     const [ox, oz] = [[0, -1], [1, 0], [0, 1], [-1, 0]][k];
     piezas.push({
