@@ -61,7 +61,7 @@ const STATE_TEXT: Record<CalendarState, string> = {
 export function StreakCalendar({ progress }: { progress: Progress }) {
   const today = dayOf(new Date());
   const [month, setMonth] = useState(monthOf(today));
-  const weeks = monthCalendar(progress.history, progress.frozenDays, month, today, progress.repairedDays);
+  const weeks = monthCalendar(progress.history, progress.frozenDays, month, today, progress.repairedDays, progress.offStreakDays);
   const prevMonth = monthOf(addDays(`${month}-01`, -1));
   const nextMonth = monthOf(addDays(`${month}-01`, 32));
   // Hasta un año atrás, que es lo que guarda el historial.

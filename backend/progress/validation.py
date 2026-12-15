@@ -3,7 +3,7 @@ opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), 
 racha cortada que se está recuperando (`streakRepair`), `onboarded`, el día del último reto del día terminado
 (`challengeDay`), las misiones del día (`quests`), el desafío de cada mes (`monthly`), las partidas con XP doble
 (`boosts`), los aciertos del repaso y los errores encontrados que cuentan sus logros (`counts`), el historial
-(`history`, `frozenDays` y `repairedDays`), los puzzles resueltos (`puzzles`), `skipped`, `legendary` y el dominio de
+(`history`, `frozenDays`, `repairedDays` y `offStreakDays`), los puzzles resueltos (`puzzles`), `skipped`, `legendary` y el dominio de
 las rondas (`mastery`, y `unlockedAt`, cuándo abrió el siguiente) en cada nivel, lo que lleva puesto (`look`: tema, mascota, medalla y cuándo se eligió), las
 compras de la tienda (`purchases`), los talleres empezados (`workshops`), el examen de cada certificación (`exams`), los
 certificados reclamados (`certificates`) y la habilidad en cada pista (`ability`).
@@ -116,6 +116,7 @@ TOP_LEVEL_OPTIONAL = (
     "history",
     "frozenDays",
     "repairedDays",
+    "offStreakDays",
     "puzzles",
     "look",
     "purchases",
@@ -334,6 +335,8 @@ def validate_progress(progress) -> list[str]:
         _check_days(c, p["frozenDays"], "frozenDays")
     if "repairedDays" in p:
         _check_days(c, p["repairedDays"], "repairedDays")
+    if "offStreakDays" in p:
+        _check_days(c, p["offStreakDays"], "offStreakDays")
     if "puzzles" in p:
         _check_puzzles(c, p["puzzles"])
     if "purchases" in p:

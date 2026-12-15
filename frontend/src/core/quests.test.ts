@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { applyLegendary, applyOutcome, applySession, canGoLegendary, emptyProgress, mergeProgress, type LevelOutcome, type Progress } from './game';
-import { addToHistory, lastWeek, mergeFrozenDays, mergeHistory, monthCalendar, HISTORY_DAYS } from './history';
+import { addToHistory, lastWeek, mergeFrozenDays, mergeHistory, mergeOffStreakDays, monthCalendar, HISTORY_DAYS } from './history';
 import { addDays } from './review';
 import {
   advanceQuests,
@@ -265,6 +265,55 @@ describe('historial', () => {
     const weeks = monthCalendar({ '2026-11-02': 30, '2026-11-06': 10 }, ['2026-11-03'], '2026-11', '2026-11-07', ['2026-11-04', '2026-11-05']);
     const cells = weeks.flat().filter((c) => c !== null);
     expect([2, 3, 4, 5, 6].map((d) => cells[d - 1]!.state)).toEqual(['played', 'frozen', 'repaired', 'repaired', 'played']);
+  });
+
+  it('el calendario no marca como jugado un día que dio XP pero no sumó a la racha', () => {
+    // El 3 dio XP (repetir un nivel de otro día) pero no sumó a la racha: la racha se cortó ese día.
+    const weeks = monthCalendar({ '2026-11-02': 30, '2026-11-03': 20, '2026-11-04': 10 }, [], '2026-11', '2026-11-06', [], ['2026-11-03']);
+    const cells = weeks.flat().filter((c) => c !== null);
+    expect([2, 3, 4].map((d) => cells[d - 1]!.state)).toEqual(['played', 'missed', 'played']);
+    // La XP de ese día sigue ahí (la de la semana la cuenta).
+    expect(cells[2]!.xp).toBe(20);
+    // Si lo cubrió un protector, se ve cubierto, como cualquier día sin racha.
+    const frozen = monthCalendar({ '2026-11-02': 30, '2026-11-03': 20, '2026-11-04': 10 }, ['2026-11-03'], '2026-11', '2026-11-06', [], ['2026-11-03']);
+    expect(frozen.flat().filter((c) => c !== null)[2]!.state).toBe('frozen');
+  });
+
+  it('un día que da XP sin sumar a la racha queda anotado, y deja de estarlo si después suma', () => {
+    // Se juega el nivel el 1 hasta que repetirlo ya no mejora nada (el dominio al tope).
+    let p = emptyProgress();
+    for (let i = 0; i < 10; i++) p = applyOutcome(p, outcome(), [track], at('2026-11-01')).progress;
+    expect(p.offStreakDays).toBeUndefined();
+    // El 2, repetirlo da la mitad de la XP pero no suma a la racha.
+    const replay = applyOutcome(p, outcome(), [track], at('2026-11-02'));
+    expect(replay.xp).toBeGreaterThan(0);
+    expect(replay.streakExtended).toBe(false);
+    expect(replay.progress.history?.['2026-11-02']).toBe(replay.xp + replay.questXp);
+    expect(replay.progress.offStreakDays).toEqual(['2026-11-02']);
+    const cell = (q: Progress) =>
+      monthCalendar(q.history, q.frozenDays, '2026-11', '2026-11-03', q.repairedDays, q.offStreakDays).flat().find((c) => c?.day === '2026-11-02')!;
+    expect(cell(replay.progress).state).toBe('missed');
+    // El mismo día, un nivel nuevo sí suma: el día pasa a ser de la racha.
+    const fresh = applyOutcome(replay.progress, outcome({ levelId: 'b' }), [track], at('2026-11-02'));
+    expect(fresh.streakExtended).toBe(true);
+    expect(fresh.progress.offStreakDays).toEqual([]);
+    expect(cell(fresh.progress).state).toBe('played');
+    // Y repetir después, ese mismo día, no lo vuelve a sacar de la racha.
+    const again = applyOutcome(fresh.progress, outcome(), [track], at('2026-11-02'));
+    expect(again.progress.offStreakDays).toEqual([]);
+  });
+
+  it('al fusionar dos dispositivos, un día queda fuera de la racha solo si ninguno lo sumó', () => {
+    const a: Progress = { ...emptyProgress(), history: { '2026-11-02': 20, '2026-11-03': 10 }, offStreakDays: ['2026-11-02', '2026-11-03'] };
+    // El otro dispositivo sumó a la racha el 3 y no jugó el 2.
+    const b: Progress = { ...emptyProgress(), history: { '2026-11-03': 30 } };
+    expect(mergeOffStreakDays(a, b)).toEqual(['2026-11-02']);
+    expect(mergeProgress(a, b).offStreakDays).toEqual(['2026-11-02']);
+    expect(mergeProgress(b, a).offStreakDays).toEqual(['2026-11-02']);
+    // Si los dos lo dieron fuera de la racha, sigue fuera.
+    expect(mergeOffStreakDays(a, { ...b, offStreakDays: ['2026-11-03'] })).toEqual(['2026-11-02', '2026-11-03']);
+    // Sin ninguna lista, no aparece.
+    expect(mergeProgress(b, b).offStreakDays).toBeUndefined();
   });
 
   it('un protector deja anotados los días que cubrió', () => {

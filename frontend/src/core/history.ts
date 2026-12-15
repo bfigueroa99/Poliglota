@@ -61,8 +61,9 @@ export interface CalendarDay {
 
 /**
  * Un mes del calendario de la racha, en semanas de lunes a domingo (`null` es un hueco antes del día 1 o después
- * del último). Un día jugado es uno con entrada en el historial; los días sin jugar antes del primero que hay en el
- * historial quedan sin marcar (`none`): no se sabe si se jugó. Un día sin jugar puede estar cubierto por un protector
+ * del último). Un día jugado es uno con entrada en el historial que sumó a la racha: uno que dio XP sin sumar
+ * (`offStreak`, por ejemplo repetir un nivel de otro día) se ve como cualquier día sin racha, aunque su XP siga ahí.
+ * Los días sin jugar antes del primero que hay en el historial quedan sin marcar (`none`): no se sabe si se jugó. Un día sin jugar puede estar cubierto por un protector
  * (`frozen`) o recuperado jugando (`repaired`, core/streakRepair.ts).
  */
 export function monthCalendar(
@@ -71,6 +72,7 @@ export function monthCalendar(
   month: string,
   today: string,
   repaired: string[] = [],
+  offStreak: string[] = [],
 ): (CalendarDay | null)[][] {
   const [y, m] = month.split('-').map(Number);
   const first = new Date(Date.UTC(y, m - 1, 1));
@@ -80,6 +82,7 @@ export function monthCalendar(
   const known = days[0] ?? today;
   const frozenSet = new Set(frozen ?? []);
   const repairedSet = new Set(repaired);
+  const offStreakSet = new Set(offStreak);
   const cells: (CalendarDay | null)[] = Array.from({ length: lead }, () => null);
   for (let date = 1; date <= length; date++) {
     const day = `${month}-${String(date).padStart(2, '0')}`;
@@ -87,7 +90,7 @@ export function monthCalendar(
     const state: CalendarState =
       day > today
         ? 'future'
-        : history && day in history
+        : history && day in history && !offStreakSet.has(day)
           ? 'played'
           : frozenSet.has(day)
             ? 'frozen'
@@ -125,4 +128,17 @@ export function mergeFrozenDays(a: string[] = [], b: string[] = []): string[] {
   const all = [...new Set([...a, ...b])].filter(isDay).sort();
   const latest = all[all.length - 1];
   return latest ? all.filter((d) => d >= addDays(latest, -(HISTORY_DAYS - 1))) : all;
+}
+
+/**
+ * Los días que dieron XP sin sumar a la racha, de dos dispositivos. Un día queda fuera solo si ninguno de los dos lo
+ * sumó: en cada uno, o está en su lista o no lo jugó. Si uno lo sumó a la racha, la racha lo cuenta y el calendario
+ * también.
+ */
+export function mergeOffStreakDays(
+  a: { history?: Record<string, number>; offStreakDays?: string[] },
+  b: { history?: Record<string, number>; offStreakDays?: string[] },
+): string[] {
+  const off = (p: typeof a, day: string) => (p.offStreakDays ?? []).includes(day) || !(day in (p.history ?? {}));
+  return mergeFrozenDays(a.offStreakDays, b.offStreakDays).filter((d) => off(a, d) && off(b, d));
 }
