@@ -355,6 +355,10 @@ class MotorWebGPU implements Motor {
   private zoomUsuario = 1;
   private aspecto = 1.6;
   private sacudon = 0;
+  /** Cuándo cambió algo por última vez (para el largo de las animaciones). */
+  private ultimoCambio = -Infinity;
+  /** Cuántas ventanas seguidas sobró tiempo (para subir la resolución). */
+  private holguras = 0;
   private congelado: number | null = null;
   private paseando = false;
   private radioSombra = 8;
@@ -470,10 +474,18 @@ class MotorWebGPU implements Motor {
     if (this.destruido) return;
     const ahora = performance.now();
     const quieto = this.opciones.movimientoReducido;
-    const dur = quieto ? 0 : (escena.pasoMs ?? 220);
+    // Si los cambios llegan más rápido que la animación (alguien que escribe rápido), cada uno dura lo que tardó en
+    // llegar: así nada se queda atrás de lo que pasa.
+    const dur = quieto ? 0 : Math.min(escena.pasoMs ?? 220, Math.max(50, ahora - this.ultimoCambio));
     const anterior = this.escena;
     this.escena = escena;
     const vistas = new Set<string>();
+    // Otro tablero (otro puzzle) no se mezcla con el anterior: lo viejo sale de una vez, con sus partículas, y lo
+    // nuevo aparece entero, como la primera escena.
+    const otroMundo = anterior !== null && (anterior.ancho !== escena.ancho || anterior.fondo !== escena.fondo || anterior.mundo !== escena.mundo);
+    if (otroMundo) this.vaciar();
+    const deUna = this.primera || otroMundo;
+    let cambio = otroMundo;
 
     for (const p of escena.piezas) {
       vistas.add(p.clave);
@@ -492,7 +504,8 @@ class MotorWebGPU implements Motor {
         f.dur = 0;
         f.alturaSalto = 0;
         // Lo que está desde el comienzo aparece de una vez; lo que llega después, crece.
-        f.vidaDesde = this.primera || quieto ? 1 : 0;
+        f.vidaDesde = deUna || quieto ? 1 : 0;
+        cambio = true;
         f.vida = f.vidaDesde;
         f.vidaHacia = 1;
         f.tVida = ahora;
@@ -501,8 +514,10 @@ class MotorWebGPU implements Motor {
         f = this.fichas[i];
         this.valores(p, this.nuevos);
         // Si la pieza no cambió, su animación sigue como iba (una pantalla puede volver a dibujar sin que nada se mueva).
-        if (!igualesSalvoGiro(this.nuevos, f.hacia, p.orienta === true)) this.mover(f, p, ahora, dur);
-        else if (f.vidaHacia !== 1) {
+        if (!igualesSalvoGiro(this.nuevos, f.hacia, p.orienta === true)) {
+          this.mover(f, p, ahora, dur);
+          cambio = true;
+        } else if (f.vidaHacia !== 1) {
           f.vidaDesde = f.vida;
           f.vidaHacia = 1;
           f.tVida = ahora;
@@ -526,18 +541,20 @@ class MotorWebGPU implements Motor {
         f.vidaHacia = 0;
         f.tVida = ahora;
         if (quieto) f.vida = f.vidaDesde = 0;
+        cambio = true;
       }
     }
+    if (cambio) this.ultimoCambio = ahora;
 
     for (const ef of escena.efectos ?? []) {
       if (this.efectosVistos.has(ef.clave)) continue;
       if (this.efectosVistos.size > 400) this.efectosVistos.clear();
       this.efectosVistos.add(ef.clave);
-      if (!this.primera) this.disparar(ef.tipo, ef.pos, this.rgb(ef.color, 1));
+      if (!deUna) this.disparar(ef.tipo, ef.pos, this.rgb(ef.color, 1));
     }
 
     // La cámara: el encuadre de base cambia si cambia el tablero; el foco se sigue suave.
-    const cambioTablero = !anterior || anterior.ancho !== escena.ancho || anterior.fondo !== escena.fondo;
+    const cambioTablero = !anterior || otroMundo;
     const foco = escena.foco ?? [0, 0, 0];
     this.focoHacia[0] = foco[0];
     this.focoHacia[1] = foco[1];
@@ -555,6 +572,17 @@ class MotorWebGPU implements Motor {
   }
 
   /** Los valores de una pieza en el orden de la ficha. */
+  /** Saca todo de una vez (piezas y partículas): para pasar a otro tablero sin mezclarlos. */
+  private vaciar() {
+    for (const i of this.porClave.values()) {
+      this.fichas[i].activa = false;
+      this.libres.push(i);
+    }
+    this.porClave.clear();
+    for (const q of this.particulas) q.vida = 0;
+    this.sacudon = 0;
+  }
+
   /** Lleva la pieza de donde está a sus valores nuevos (ya en `this.nuevos`), deslizando o saltando. */
   private mover(f: Ficha, p: Pieza, ahora: number, dur: number) {
     f.desde.set(f.ahora);
@@ -1006,12 +1034,20 @@ class MotorWebGPU implements Motor {
     this.ventanaT = t;
     this.ventanaGpu = this.ventanaN = this.ventanaCpu = this.ventanaCpuN = 0;
     if (this.escalaFija !== null) return;
+    if (!gpu && !cpu) return;
     let escala = this.escalaPix;
-    // Sin timestamps, la señal es el tiempo entre cuadros (más ruidosa): solo baja si se cae claramente de 60 Hz.
+    const subida = Math.min(this.maxPix, escala + 0.1);
+    // Con timestamps: sube si, con los píxeles de más (el costo crece con el área), todavía queda holgura.
+    // Sin ellos, la señal es el tiempo entre cuadros (más ruidosa y atada a 60 Hz): baja si se cae claramente de
+    // 60 Hz y sube de a poco, después de varios segundos seguidos a 60 Hz.
     const lento = this.timestamps ? gpu > META_MS : cpu > 24;
-    const holgado = this.timestamps ? gpu > 0 && gpu < META_MS * 0.5 : false;
+    if (!lento && (this.timestamps ? gpu * (subida / escala) ** 2 < META_MS * 0.8 : cpu < 18)) this.holguras++;
+    else this.holguras = 0;
     if (lento) escala = Math.max(0.6, escala - 0.15);
-    else if (holgado) escala = Math.min(this.maxPix, escala + 0.1);
+    else if (this.holguras >= (this.timestamps ? 1 : 5)) {
+      escala = subida;
+      this.holguras = 0;
+    }
     if (escala !== this.escalaPix) {
       this.escalaPix = escala;
       try {

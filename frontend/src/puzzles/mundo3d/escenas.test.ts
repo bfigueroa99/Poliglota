@@ -19,7 +19,7 @@ import { escenaLaberinto, puntosClave } from '../laberinto/escena3d';
 import { allCoins, parseMaze, press, startRun } from '../laberinto/logic';
 import { indiceGlifo } from './atlas';
 import { tapados } from './camara';
-import { MALLAS, MATERIALES, TINTAS, type Escena } from './escena';
+import { escala3, MALLAS, MATERIALES, TINTAS, type Escena } from './escena';
 import { cargarPoses } from './dev-poses';
 
 /** Lo que toda escena cumple, venga del puzzle que venga. */
@@ -57,6 +57,16 @@ describe('el Laberinto en 3D', () => {
     expect(run.got).toBe(allCoins(maze));
   });
 
+  it('la salida cerrada lleva una barra cruzada (no solo el color); abierta, no', () => {
+    const def = LABERINTOS[0];
+    const maze = parseMaze(def);
+    let run = startRun(maze);
+    const barra = () => escenaLaberinto({ maze, run, choque: null, vuelta: 0 }).piezas.some((p) => p.clave === 'salida-barra');
+    expect(barra()).toBe(true);
+    for (const k of def.solution) run = press(maze, def.allowed, run, k).run;
+    expect(barra()).toBe(false);
+  });
+
   it('una moneda recogida echa chispas una vez, y un choque se ve con su número', () => {
     const def = LABERINTOS[0];
     const maze = parseMaze(def);
@@ -83,6 +93,36 @@ describe('el Invernadero en 3D', () => {
       bay.act(a);
       revisar();
     }
+  });
+});
+
+describe('lo que se ve en la bahía', () => {
+  it('una planta con plaga lleva sus bichos, y una sana no', () => {
+    const bay = new Bay(INVERNADERO.find((p) => p.id === 'plaga-en-la-bahia')!);
+    const e = escenaBahia(bay);
+    const enfermas = bay.cells.filter((c) => c.pest).length;
+    expect(enfermas).toBeGreaterThan(0);
+    const bichos = e.piezas.filter((p) => p.clave.includes('-plaga-'));
+    expect(bichos).toHaveLength(enfermas * 3);
+  });
+
+  it('el charco de riego queda centrado en su casilla y se achica al secarse', async () => {
+    const def = INVERNADERO.find((p) => p.id === 'turno-de-riego')!;
+    const { actions } = await runProgram(def, 'javascript', def.solution);
+    const bay = new Bay(def);
+    const vistos: number[] = [];
+    for (const a of actions) {
+      bay.act(a);
+      for (const p of escenaBahia(bay).piezas.filter((q) => q.clave.endsWith('-agua'))) {
+        const [, gx, gy] = p.clave.split('-').map(Number);
+        const tierra = escenaBahia(bay).piezas.find((q) => q.clave === `c-${gx}-${gy}-tierra`)!;
+        expect(p.pos[0]).toBeCloseTo(tierra.pos[0], 5);
+        expect(p.pos[2]).toBeCloseTo(tierra.pos[2], 5);
+        vistos.push(escala3(p.escala)[0]);
+      }
+    }
+    expect(vistos.length).toBeGreaterThan(0);
+    expect(new Set(vistos.map((v) => v.toFixed(3))).size).toBeGreaterThan(1);
   });
 });
 
@@ -131,13 +171,29 @@ describe('la carrera del fantasma en 3D', () => {
     expect(color('baldosa-0')).toBe('vim-green');
     expect(color('baldosa-3')).toBe('vim-red');
     expect(color('baldosa-4')).toBe('vim-line');
-    // El espacio no lleva letra; el resto sí.
-    expect(e.piezas.some((p) => p.clave === 'letra-4')).toBe(false);
+    // El espacio se ve como un punto, para que no parezca una letra que falta.
+    expect(e.piezas.find((p) => p.clave === 'letra-4')?.glifo).toBe('·');
     expect(e.piezas.find((p) => p.clave === 'letra-5')?.glifo).toBe('m');
     expect(e.efectos?.map((ef) => ef.clave)).toEqual(['error-1-2']);
     const sinError = escenaCarrera({ text, pos: 3, ghostAt: 5, lastError: false, errors: 0, vuelta: 1 });
     expect(sinError.piezas.find((p) => p.clave === 'baldosa-3')?.color).toBe('vim-blue');
     expect(sinError.efectos).toEqual([]);
+  });
+
+  it.each(GHOST_PUZZLES.map((p) => [p.id, p] as const))('%s: ni tú ni el fantasma tapan las letras que vienen', (_id, p) => {
+    const largo = p.text.length;
+    for (let pos = 0; pos <= largo; pos += 3) {
+      for (const ventaja of [-4, 0, 2, 6]) {
+        const ghostAt = Math.max(0, Math.min(largo, pos + ventaja));
+        const e = escenaCarrera({ text: p.text, pos, ghostAt, lastError: false, errors: 0, vuelta: 0 });
+        const letras = e.piezas
+          .filter((q) => q.clave.startsWith('letra-') && Number(q.clave.slice(6)) >= pos && Number(q.clave.slice(6)) < pos + 10)
+          // El centro y los dos bordes de cada letra: tapar media letra ya la hace ilegible.
+          .flatMap((q) => [-0.3, 0, 0.3].map((dx) => ({ nombre: `${q.clave} (${dx})`, punto: [q.pos[0] + dx, q.pos[1] + 0.01, q.pos[2]] as const })));
+        expect(tapados(e, letras), `en ${pos}, el fantasma en ${ghostAt}`).toEqual([]);
+        expect(tapados(e, letras, 4 / 3.4)).toEqual([]);
+      }
+    }
   });
 
   it('un salto de línea se ve como ↵', () => {

@@ -10,6 +10,8 @@ import { allCoins, COIN, EXIT, WALL, type Maze, type Run } from './logic';
 /** El alto de una pared: bajo, para que desde la cámara ninguna moneda quede detrás de una (ver las pruebas). */
 export const ALTO_PARED = 0.55;
 const ALTO_PISO = 0.08;
+/** La salida cerrada: un rojo saturado (el `--vim-red` del tema es salmón y con luz fría se lee rosado). */
+const CERRADA = '#e8432f';
 
 export interface EstadoLaberinto {
   maze: Maze;
@@ -123,17 +125,30 @@ export function escenaLaberinto({ maze, run, choque, vuelta }: EstadoLaberinto):
     pos: [sx, ALTO_PISO, sz],
     escala: 0.9,
     giro: -0.32,
-    color: abierta ? 'vim-green' : 'vim-red',
-    tono: abierta ? 1 : 0.8,
+    color: abierta ? 'vim-green' : CERRADA,
+    tono: abierta ? 1 : 0.9,
     brillo: abierta ? 0.9 : 0.2,
     anim: abierta ? 'late' : undefined,
   });
+  if (!abierta) {
+    // Cerrada, además del color, una barra cruzada: no hay que distinguir rojo de verde para saberlo.
+    piezas.push({
+      clave: 'salida-barra',
+      malla: 'caja',
+      pos: [sx, ALTO_PISO + 0.38, sz],
+      escala: [0.82, 0.1, 0.1],
+      giro: -0.32,
+      color: CERRADA,
+      tono: 0.9,
+      brillo: 0.2,
+    });
+  }
   piezas.push({
     clave: 'salida-disco',
     malla: 'cilindro',
     pos: [sx, ALTO_PISO, sz],
     escala: [0.72, 0.02, 0.72],
-    color: abierta ? 'vim-green' : 'vim-red',
+    color: abierta ? 'vim-green' : CERRADA,
     tono: abierta ? 1 : 0.5,
     brillo: abierta ? 1.1 : 0.15,
     sombra: false,
@@ -176,10 +191,10 @@ export function escenaLaberinto({ maze, run, choque, vuelta }: EstadoLaberinto):
     clave: 'cursor-halo',
     malla: 'cilindro',
     pos: [cx, ALTO_PISO, cz],
-    escala: [0.9, 0.012, 0.9],
+    escala: [0.76, 0.012, 0.76],
     color: 'vim-blue',
-    tono: 0.35,
-    brillo: 0.9,
+    tono: 0.3,
+    brillo: 0.45,
     sombra: false,
   });
 
@@ -188,7 +203,7 @@ export function escenaLaberinto({ maze, run, choque, vuelta }: EstadoLaberinto):
     efectos.push({ clave: `choque-${vuelta}-${choque.n}`, tipo: 'choque', pos: [x, ALTO_PARED * 0.5, z], color: 'vim-red' });
   }
 
-  return { ancho, fondo, piezas, efectos, acento: 'vim-blue', pasoMs: 200 };
+  return { ancho, fondo, mundo: `laberinto:${maze.text}`, piezas, efectos, acento: 'vim-blue', pasoMs: 200 };
 }
 
 /** Los puntos que tienen que verse desde la cámara: las monedas, la salida y el cursor. Los usan las pruebas. */

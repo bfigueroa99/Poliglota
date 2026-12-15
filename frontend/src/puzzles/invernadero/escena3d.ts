@@ -1,7 +1,7 @@
 // La bahía de cultivo en 3D: bandejas de metal con tierra, camas de sombra hundidas para los hongos, pilares que son
-// postes de luz, el agua como una lámina que brilla, las plantas que crecen de brote a maduras (con un rombo que
-// gira encima cuando están listas), la plaga como bichos rosados y el bot como un dron que vuela sobre las bandejas
-// mirando hacia donde fue. Es una función pura de la bahía: la reproducción solo vuelve a llamarla en cada paso.
+// postes de luz, el riego como tierra mojada con un charco que se seca, las plantas que crecen de brote a maduras
+// (cada cultivo con su forma, y un rombo que gira encima cuando están listas), la plaga como bichos magenta y el bot
+// como un dron con hélices que vuela sobre las bandejas mirando hacia donde fue. Es una función pura de la bahía: la reproducción solo vuelve a llamarla en cada paso.
 
 import { celda, type Efecto, type Escena, type Pieza } from '../mundo3d/escena';
 import { GROW, type Bay, type Cell, type Dir } from './sim';
@@ -9,7 +9,7 @@ import { GROW, type Bay, type Cell, type Dir } from './sim';
 const ALTO_BANDEJA = 0.2;
 const ALTO_SOMBRA = 0.12;
 /** A qué altura vuela el dron: alto para no tapar la planta de su casilla. */
-export const VUELO = 0.66;
+export const VUELO = 0.78;
 export const ALTO_PILAR = 0.92;
 
 const GIRO: Record<Dir, number> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 };
@@ -41,67 +41,91 @@ function suelo(cell: Cell): number {
   return cell.floor === 'dark' ? ALTO_SOMBRA : ALTO_BANDEJA;
 }
 
+/** El rojo de un tomate maduro: el `--vim-red` del tema es salmón y, con la luz fría, se leía como durazno. */
+const ROJO_TOMATE = '#e8432f';
+/** La plaga: un magenta saturado que no tiene ninguna planta, para que se vea de lejos. */
+const MAGENTA_PLAGA = '#e13bd2';
+
 function planta(piezas: Pieza[], clave: string, cell: Cell, x: number, y: number, z: number) {
   if (!cell.crop) return;
   const progreso = Math.min(1, cell.age / GROW[cell.crop]);
   const madura = progreso >= 1 && !cell.pest;
   const s = 0.38 + 0.62 * progreso;
   const base = `${clave}-${cell.crop}`;
-  // La plaga apaga el color: la planta se ve enferma, además de los bichos.
-  const tono = cell.pest ? 0.5 : madura ? 1.1 : 0.8;
+  // La plaga enferma a la planta: amarillenta y apagada, además de los bichos.
+  const verde = cell.pest ? 'vim-amber' : 'vim-green';
+  const tono = cell.pest ? 0.45 : madura ? 1.1 : 0.8;
   const brillo = madura ? 0.22 : 0;
+  let alto = 0.3 * s;
   if (cell.crop === 'lettuce') {
-    // Una roseta: hojas aplanadas alrededor de un cogollo.
-    for (let k = 0; k < 5; k++) {
-      const a = (k / 5) * Math.PI * 2 + 0.4;
+    // Una roseta baja y ancha: hojas aplanadas alrededor de un cogollo claro.
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2 + 0.4;
       piezas.push({
         clave: `${base}-hoja-${k}`,
         malla: 'esfera',
-        pos: [x + Math.cos(a) * 0.13 * s, y, z + Math.sin(a) * 0.13 * s],
-        escala: [0.3 * s, 0.2 * s, 0.3 * s],
-        color: 'vim-green',
-        tono: tono * 0.8,
+        pos: [x + Math.cos(a) * 0.17 * s, y, z + Math.sin(a) * 0.17 * s],
+        escala: [0.3 * s, 0.13 * s, 0.22 * s],
+        giro: -a,
+        color: verde,
+        tono: tono * 0.75,
         brillo,
         anim: 'mece',
       });
     }
-    piezas.push({ clave: `${base}-cogollo`, malla: 'esfera', pos: [x, y + 0.02, z], escala: [0.26 * s, 0.26 * s, 0.26 * s], color: 'vim-green', tono, brillo });
+    piezas.push({ clave: `${base}-cogollo`, malla: 'esfera', pos: [x, y + 0.01, z], escala: [0.24 * s, 0.2 * s, 0.24 * s], color: verde, tono: tono * 1.25, brillo });
+    alto = 0.2 * s;
   } else if (cell.crop === 'tomato') {
-    // Una mata: tallo, follaje y tomates que aparecen al crecer y se ponen rojos al madurar.
-    piezas.push({ clave: `${base}-tallo`, malla: 'cilindro', pos: [x, y, z], escala: [0.06, 0.46 * s, 0.06], color: 'vim-green', tono: tono * 0.5 });
-    piezas.push({ clave: `${base}-follaje`, malla: 'esfera', pos: [x, y + 0.24 * s, z], escala: [0.42 * s, 0.3 * s, 0.42 * s], color: 'vim-green', tono: tono * 0.6, brillo: brillo * 0.5, anim: 'mece' });
+    // Una mata alta: tallo, follaje arriba y tomates colgando por fuera, que se ponen rojos al madurar.
+    piezas.push({ clave: `${base}-tallo`, malla: 'cilindro', pos: [x, y, z], escala: [0.05, 0.5 * s, 0.05], color: verde, tono: tono * 0.5 });
+    piezas.push({ clave: `${base}-follaje`, malla: 'esfera', pos: [x, y + 0.3 * s, z], escala: [0.34 * s, 0.26 * s, 0.34 * s], color: verde, tono: tono * 0.55, brillo: brillo * 0.5, anim: 'mece' });
     const frutos = progreso < 0.35 ? 0 : progreso < 0.7 ? 2 : 3;
     for (let k = 0; k < frutos; k++) {
       const a = (k / 3) * Math.PI * 2 + 0.9;
       piezas.push({
         clave: `${base}-tomate-${k}`,
         malla: 'esfera',
-        pos: [x + Math.cos(a) * 0.16 * s, y + 0.2 * s, z + Math.sin(a) * 0.16 * s],
-        escala: 0.15 + 0.05 * progreso,
-        color: madura ? 'vim-red' : 'vim-amber',
+        pos: [x + Math.cos(a) * 0.2 * s, y + 0.16 * s, z + Math.sin(a) * 0.2 * s],
+        escala: 0.14 + 0.06 * progreso,
+        color: madura ? ROJO_TOMATE : cell.pest ? 'vim-muted' : 'vim-amber',
         tono: cell.pest ? 0.5 : 1,
-        brillo: madura ? 0.3 : 0.05,
+        brillo: madura ? 0.25 : 0.05,
       });
     }
+    alto = 0.56 * s;
   } else {
-    // Un hongo: pie claro y sombrero ancho.
-    piezas.push({ clave: `${base}-pie`, malla: 'cilindro', pos: [x, y, z], escala: [0.13 * s, 0.26 * s, 0.13 * s], color: 'vim-fg', tono: tono * 0.75 });
-    piezas.push({ clave: `${base}-sombrero`, malla: 'esfera', pos: [x, y + 0.17 * s, z], escala: [0.44 * s, 0.24 * s, 0.44 * s], color: 'vim-amber', tono: tono * 0.85, brillo });
+    // Un hongo: pie claro y sombrero ancho, café con pintas claras.
+    piezas.push({ clave: `${base}-pie`, malla: 'cilindro', pos: [x, y, z], escala: [0.12 * s, 0.24 * s, 0.12 * s], color: 'vim-fg', tono: tono * 0.8 });
+    piezas.push({ clave: `${base}-sombrero`, malla: 'esfera', pos: [x, y + 0.15 * s, z], escala: [0.46 * s, 0.22 * s, 0.46 * s], color: cell.pest ? 'vim-amber' : '#9a5a35', tono: cell.pest ? 0.45 : 1, brillo });
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * Math.PI * 2 + 0.5;
+      piezas.push({
+        clave: `${base}-pinta-${k}`,
+        malla: 'esfera',
+        pos: [x + Math.cos(a) * 0.1 * s, y + 0.3 * s, z + Math.sin(a) * 0.1 * s],
+        escala: 0.06 * s,
+        color: 'vim-fg',
+        tono: tono,
+      });
+    }
+    alto = 0.36 * s;
   }
   if (madura) {
     // Lista para cosechar: un rombo que gira encima, como el brillo del tablero en 2D.
-    piezas.push({ clave: `${base}-lista`, malla: 'diamante', pos: [x, y + 0.5, z], escala: [0.13, 0.18, 0.13], color: 'vim-yellow', brillo: 0.9, anim: 'gira', sombra: false });
+    piezas.push({ clave: `${base}-lista`, malla: 'diamante', pos: [x, y + alto + 0.14, z], escala: [0.13, 0.18, 0.13], color: 'vim-yellow', brillo: 0.9, anim: 'gira', sombra: false });
   }
   if (cell.pest) {
-    for (let k = 0; k < 4; k++) {
-      const a = (k / 4) * Math.PI * 2 + 0.3;
+    // Tres bichos magenta que revolotean encima de la planta: se ven antes que la planta.
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * Math.PI * 2 + 0.3;
       piezas.push({
         clave: `${base}-plaga-${k}`,
         malla: 'esfera',
-        pos: [x + Math.cos(a) * 0.24, y + 0.06 + (k % 2) * 0.14, z + Math.sin(a) * 0.24],
-        escala: 0.09,
-        color: 'vim-rose',
-        brillo: 0.7,
+        pos: [x + Math.cos(a) * 0.2, y + alto + 0.06 + (k % 2) * 0.1, z + Math.sin(a) * 0.2],
+        escala: [0.15, 0.12, 0.19],
+        giro: a,
+        color: MAGENTA_PLAGA,
+        brillo: 0.55,
         anim: 'flota',
       });
     }
@@ -135,20 +159,20 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
         piezas.push({ clave: `${clave}-tierra`, malla: 'caja', pos: [x, 0, z], escala: [0.8, ALTO_SOMBRA + 0.015, 0.8], color: '#2d2338', tono: 1 });
       } else {
         piezas.push({ clave: `${clave}-bandeja`, malla: 'caja', pos: [x, 0, z], escala: [0.95, ALTO_BANDEJA, 0.95], color: 'vim-wall', tono: 1.25 });
-        piezas.push({ clave: `${clave}-tierra`, malla: 'caja', pos: [x, 0, z], escala: [0.8, ALTO_BANDEJA + 0.015, 0.8], color: '#3a2a20', tono: 1 });
+        piezas.push({ clave: `${clave}-tierra`, malla: 'caja', pos: [x, 0, z], escala: [0.8, ALTO_BANDEJA + 0.015, 0.8], color: '#3a2a20', tono: riego && cell.water > 0 ? 0.6 : 1 });
       }
       const piso = suelo(cell) + 0.015;
       if (riego && cell.water > 0) {
-        // La lámina de agua cubre la tierra según cuánto riego le queda, como la barra del tablero en 2D.
-        const f = Math.min(1, cell.water * 0.2);
+        // Tierra mojada: un charco centrado que se achica parejo a medida que se seca (como la barra del 2D).
+        const f = 0.35 + 0.65 * Math.min(1, cell.water * 0.2);
         piezas.push({
           clave: `${clave}-agua`,
-          malla: 'caja',
-          pos: [x - 0.4 + 0.4 * f, piso - 0.008, z],
-          escala: [0.8 * f, 0.02, 0.8],
+          malla: 'cilindro',
+          pos: [x, piso - 0.006, z],
+          escala: [0.74 * f, 0.012, 0.74 * f],
           color: 'vim-blue',
-          tono: 0.55,
-          brillo: 0.25,
+          tono: 0.6,
+          brillo: 0.3,
           material: 'agua',
           sombra: false,
         });
@@ -162,21 +186,28 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
   const [dx, , dz] = celda(mx, my, ancho, fondo);
   piezas.push({ clave: 'muelle', malla: 'anillo', pos: [dx, ALTO_BANDEJA + 0.02, dz + 0.5], escala: [1.02, 1.02, 0.5], inclina: -Math.PI / 2, color: 'vim-blue', brillo: 0.7, sombra: false });
 
-  // El dron: cuerpo, visor con dos ojos, antena y su sombra de luz en el piso. Mira hacia donde se movió.
+  // El dron: un cuerpo chato con visor y dos ojos, cuatro brazos con sus hélices y una luz arriba. Vuela alto (se ve
+  // aire entre él y la bandeja) y mira hacia donde se movió.
   const mira = mirandoA(bay);
   const g = GIRO[mira];
   const [bx, , bz] = celda(bay.x, bay.y, ancho, fondo);
   const rot = (ox: number, oz: number): [number, number] => [bx + ox * Math.cos(g) + oz * Math.sin(g), bz - ox * Math.sin(g) + oz * Math.cos(g)];
   const vivo = bay.status !== 'out';
   const partes: Pieza[] = [
-    { clave: 'bot-cuerpo', malla: 'caja', pos: [bx, VUELO, bz], escala: [0.52, 0.3, 0.52], color: 'vim-fg', tono: 0.85 },
-    { clave: 'bot-visor', malla: 'caja', pos: [...ins(rot(0, 0.24), VUELO + 0.08)], escala: [0.4, 0.15, 0.08], color: 'vim-bar', tono: 1.2 },
-    { clave: 'bot-ojo-i', malla: 'esfera', pos: [...ins(rot(-0.09, 0.28), VUELO + 0.1)], escala: 0.08, color: vivo ? 'vim-green' : 'vim-red', brillo: 1.2 },
-    { clave: 'bot-ojo-d', malla: 'esfera', pos: [...ins(rot(0.09, 0.28), VUELO + 0.1)], escala: 0.08, color: vivo ? 'vim-green' : 'vim-red', brillo: 1.2 },
-    { clave: 'bot-antena', malla: 'cilindro', pos: [bx, VUELO + 0.3, bz], escala: [0.03, 0.16, 0.03], color: 'vim-muted' },
-    { clave: 'bot-luz', malla: 'esfera', pos: [bx, VUELO + 0.44, bz], escala: 0.09, color: 'vim-blue', brillo: 1.4 },
+    { clave: 'bot-cuerpo', malla: 'esfera', pos: [bx, VUELO, bz], escala: [0.4, 0.2, 0.4], color: 'vim-fg', tono: 0.85 },
+    { clave: 'bot-visor', malla: 'caja', pos: [...ins(rot(0, 0.17), VUELO + 0.04)], escala: [0.24, 0.1, 0.06], color: 'vim-bar', tono: 1.2 },
+    { clave: 'bot-ojo-i', malla: 'esfera', pos: [...ins(rot(-0.05, 0.2), VUELO + 0.06)], escala: 0.06, color: vivo ? 'vim-green' : 'vim-red', brillo: 1.2 },
+    { clave: 'bot-ojo-d', malla: 'esfera', pos: [...ins(rot(0.05, 0.2), VUELO + 0.06)], escala: 0.06, color: vivo ? 'vim-green' : 'vim-red', brillo: 1.2 },
+    { clave: 'bot-luz', malla: 'esfera', pos: [bx, VUELO + 0.17, bz], escala: 0.07, color: 'vim-blue', brillo: 1.4 },
   ];
-  for (const p of partes) piezas.push({ ...p, giro: g, anim: bay.status === 'won' ? 'flota' : undefined });
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+    const [hx, hz] = rot(Math.cos(a) * 0.3, Math.sin(a) * 0.3);
+    const [mx2, mz2] = rot(Math.cos(a) * 0.16, Math.sin(a) * 0.16);
+    partes.push({ clave: `bot-brazo-${k}`, malla: 'caja', pos: [mx2, VUELO + 0.08, mz2], escala: [0.05, 0.04, 0.26], giro: g - a + Math.PI / 2, color: 'vim-muted', tono: 0.8 });
+    partes.push({ clave: `bot-helice-${k}`, malla: 'cilindro', pos: [hx, VUELO + 0.11, hz], escala: [0.24, 0.015, 0.24], color: 'vim-muted', tono: 0.75, sombra: false });
+  }
+  for (const p of partes) piezas.push({ ...p, giro: p.giro ?? g, anim: bay.status === 'won' ? 'flota' : undefined });
 
   // Lo que pasó en la última acción, una vez.
   const ultimo = bay.last;
@@ -194,7 +225,7 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
     }
   }
 
-  return { ancho, fondo, piezas, efectos, acento: 'vim-green', pasoMs };
+  return { ancho, fondo, mundo: `bahia:${bay.def.rows.join('/')}`, piezas, efectos, acento: 'vim-green', pasoMs };
 }
 
 const ins = ([x, z]: [number, number], y: number): [number, number, number] => [x, y, z];

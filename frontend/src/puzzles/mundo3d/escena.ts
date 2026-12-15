@@ -83,6 +83,8 @@ export interface Escena {
   /** El tablero, en casillas: el motor encuadra la cámara para que quepa entero. */
   ancho: number;
   fondo: number;
+  /** Qué tablero es (otro puzzle, otro mundo): si cambia, o cambia el tamaño, lo anterior sale de una vez. */
+  mundo?: string;
   piezas: Pieza[];
   efectos?: Efecto[];
   /** Adónde mira la cámara; por omisión, el centro del tablero. Si cambia, la cámara la sigue suave. */

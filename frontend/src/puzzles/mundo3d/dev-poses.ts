@@ -103,17 +103,31 @@ export async function cargarPoses(): Promise<Pose[]> {
   };
   const riego = await bahiaResuelta('turno-de-riego');
   const plagas = await bahiaResuelta('plaga-en-la-bahia');
+  const hongos = await bahiaResuelta('hongos-a-la-sombra');
+  // El momento de la reproducción con más casillas regadas: es la pose del riego.
+  let masMojada = 0;
+  let mojadas = -1;
+  const bay = new Bay(INVERNADERO.find((p) => p.id === 'turno-de-riego')!);
+  riego.actions.forEach((a, k) => {
+    bay.act(a);
+    const n = bay.cells.filter((c) => c.water > 0).length;
+    if (n > mojadas) [mojadas, masMojada] = [n, k + 1];
+  });
   const aleacion = await fabricaResuelta('aleacion');
   const montaje = await fabricaResuelta('linea-de-montaje');
   const INVERNADERO_POSES: Pose[] = [
     {
       nombre: 'invernadero con riego, a mitad',
-      escena: () => bahia('turno-de-riego', riego.actions, Math.floor(riego.actions.length / 2)),
+      escena: () => bahia('turno-de-riego', riego.actions, masMojada),
       paso: (k) => bahia('turno-de-riego', riego.actions, k % (riego.actions.length + 1)),
     },
     {
       nombre: 'invernadero con plagas',
-      escena: () => bahia('plaga-en-la-bahia', plagas.actions, Math.floor(plagas.actions.length / 3)),
+      escena: () => bahia('plaga-en-la-bahia', plagas.actions, 1),
+    },
+    {
+      nombre: 'invernadero de hongos y lechugas',
+      escena: () => bahia('hongos-a-la-sombra', hongos.actions, Math.floor(hongos.actions.length * 0.6)),
     },
   ];
   const FABRICA_POSES: Pose[] = [

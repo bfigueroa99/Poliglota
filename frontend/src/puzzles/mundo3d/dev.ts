@@ -34,6 +34,8 @@ async function arrancar() {
     listo: Promise.resolve(),
     poses: POSES.length,
     async pose(i: number) {
+      // Las capturas, siempre a resolución completa: el renderizador por software la bajaría por lento.
+      motor.fijarResolucion(1);
       const pose = POSES[i];
       mostrar(pose.escena());
       if (pose.orbita) motor.orbitar(pose.orbita[0], pose.orbita[1]);
@@ -47,15 +49,19 @@ async function arrancar() {
       // Las reproducciones de cada puzzle, una tras otra (cuadros seguidos del mismo puzzle), con la cámara paseando.
       const pasos = POSES.filter((p) => p.paso);
       const porPuzzle = Math.ceil(n / pasos.length);
+      motor.fijarResolucion(1);
       motor.congelar(null);
       motor.pasear(true);
       const out: string[] = [];
       for (let k = 0; k < n; k++) {
         const p = pasos[Math.floor(k / porPuzzle)];
         if (p.paso) motor.poner(p.paso(k % porPuzzle + 4));
+        // Un paso de la reproducción dura lo que dura en la app: la foto se saca cuando ya avanzó.
+        await new Promise((r) => setTimeout(r, 140));
         out.push(await motor.foto());
       }
       motor.pasear(false);
+      motor.fijarResolucion(null);
       return out;
     },
     async recorrido(s: number) {

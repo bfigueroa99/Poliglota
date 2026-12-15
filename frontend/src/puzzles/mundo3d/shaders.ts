@@ -137,7 +137,9 @@ fn iluminar(base: vec3f, n: vec3f, mundo: vec3f, brillo: f32, brilloso: f32) -> 
   let h = normalize(l + v);
   let espec = pow(max(dot(n, h), 0.0), 40.0) * 0.18 * s * g.sol.w * brilloso;
   let borde = pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.3;
-  var c = base * (hemi + ndl * s * g.sol.w * vec3f(1.0, 0.95, 0.88));
+  // Un poco de luz de relleno donde hay sombra: así una sombra es una sombra y no un agujero negro.
+  let relleno = (1.0 - s) * ndl * 0.22 * g.sol.w;
+  var c = base * (hemi + (ndl * s * g.sol.w + relleno) * vec3f(1.0, 0.95, 0.88));
   c += vec3f(espec) + borde * g.acento.rgb * 0.35;
   c += base * brillo * 1.6;
   return c;
@@ -161,7 +163,8 @@ fn cinta(local: vec3f, nlocal: vec3f, base: vec3f, corre: f32) -> vec3f {
     return base;
   }
   let t = g.ojo.w * corre * g.acento.w;
-  let u = fract(local.x * 2.0 - abs(local.z) * 1.4 - t * 1.2);
+  // La punta de cada galón (en el centro de la cinta) va adelante: apunta y avanza hacia +x.
+  let u = fract(local.x * 2.0 + abs(local.z) * 1.4 - t * 1.2);
   let galon = smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.3, 0.38, u));
   let borde = smoothstep(0.36, 0.42, abs(local.z));
   return mix(base, g.acento.rgb * 0.55, galon * (1.0 - borde) * 0.8);
