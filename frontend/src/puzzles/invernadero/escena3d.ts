@@ -66,7 +66,8 @@ const AZUL_MUELLE = '#2f86ff';
 export const ESQUINA_MUELLE = 0.4375;
 /** El agua: un azul verdoso apagado (saturada parecía una ficha de plástico), con los reflejos que le pone `agua`. */
 const AGUA = '#1f5966';
-const AGUA_EN_SOMBRA = '#0c2228';
+/** La sombra del dron sobre el agua: oscurece lo que tiene debajo, suave hacia el borde. */
+const SOMBRA_EN_AGUA = '#061518';
 /** Los dos lóbulos que le quitan al charco la forma de disco: hacia qué lado y cuánto, en diámetros del charco. */
 const LOBULOS: [number, number, number][] = [
   [0, 0.2, 0.62],
@@ -404,10 +405,11 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
   // Del mismo valor que la sombra de una planta (negra parecía un hoyo) y por debajo del charco, que se ve entero.
   const oscura = bajo?.floor === 'dark' ? '#221a2b' : '#2b1f15';
   piezas.push({ clave: 'bot-sombra', malla: 'cilindro', pos: [bx, yMarco + 0.0155, bz], escala: [0.46, 0.003, 0.46], color: oscura, tono: 1, sombra: false });
-  // Sobre el charco también: un disco de agua en sombra, encima del agua y del tamaño que el charco le tapa.
+  // Sobre el charco también: una sombra translúcida que oscurece el agua más o menos como la de la tierra y se apaga
+  // hacia el borde. Un disco opaco de agua oscura, de borde duro, parecía un pozo o una diana en medio del charco.
   if (riego && bajo && bajo.water > 0) {
-    const d = Math.min(0.46, diametroCharco(bajo));
-    piezas.push({ clave: 'bot-sombra-charco', malla: 'cilindro', pos: [bx, yMarco + 0.0215, bz], escala: [d, 0.002, d], color: AGUA_EN_SOMBRA, tono: 1, material: 'agua', sombra: false });
+    const d = Math.min(0.46, diametroCharco(bajo)) * 1.15;
+    piezas.push({ clave: 'bot-sombra-charco', malla: 'cilindro', pos: [bx, yMarco + 0.0215, bz], escala: [d, 0.002, d], color: SOMBRA_EN_AGUA, alfa: 0.5, material: 'halo', sombra: false });
   }
   for (let k = 0; k < 4; k++) {
     const [ox, oz] = [[0, -1], [1, 0], [0, 1], [-1, 0]][k];

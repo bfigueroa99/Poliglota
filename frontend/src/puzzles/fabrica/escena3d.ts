@@ -22,6 +22,8 @@ const PLATO = '#4b5263';
 const RESPLANDOR_MEZCLA = '#fff1b8';
 /** El pedestal de la pieza que la mezcladora está haciendo: casi negro, para que cualquier pieza resalte encima. */
 const PEDESTAL = '#1d2029';
+/** La tapa de la mezcladora. */
+const TAPA_MEZCLA = '#2c2a33';
 /** El techo de la bodega: un verde hondo (el verde del tema, aunque sea oscuro, la luz de arriba lo aclaraba). */
 const TECHO_BODEGA = '#1a5236';
 
@@ -216,7 +218,8 @@ export function escenaFabrica(f: Factory, pasoMs?: number): Escena {
         // La llama: una gota (una esfera con un cono encima, del mismo radio) con otra amarilla adentro que asoma al
         // frente. Un cono solo parecía un cono de tránsito y, desde arriba, un botón.
         const [lx, lz] = [x + px * 0.1, z + pz * 0.1];
-        const k = trabaja ? 1 : 0.55;
+        // Apagada, más chica pero no una mota: de lejos, el horno se reconocía solo por la chimenea.
+        const k = trabaja ? 1 : 0.75;
         const base = ALTO_PISO + 0.4;
         const llama = { sombra: false, anim: trabaja ? ('late' as const) : undefined, grupo: `${clave}-llama` };
         const gota = (parte: string, r: number, alto: number, dz: number, color: string, brillo: number) => {
@@ -227,11 +230,19 @@ export function escenaFabrica(f: Factory, pasoMs?: number): Escena {
         gota('llama-corazon', 0.07 * k, 0.2 * k, 0.06 * k, CORAZON_FUEGO, trabaja ? 1.6 : 0.4);
       } else if (b.kind === 'press') {
         piezas.push({ clave: `${clave}-prensa`, malla: 'caja', pos: [x, ALTO_PISO, z], escala: [0.8, 0.3, 0.8], giro, color: 'vim-blue', tono: 0.32 });
-        piezas.push({ clave: `${clave}-piston`, malla: 'caja', pos: [x, ALTO_PISO + 0.3, z], escala: [0.5, 0.28, 0.5], color: 'vim-muted', tono: 1.1, brillo: trabaja ? 0.2 : 0, anim: trabaja ? 'prensa' : undefined });
+        // El pistón, de acero oscuro y más angosto, entre dos columnas: gris claro y cuadrado, se leía como un lingote
+        // sobre un pedestal.
+        piezas.push({ clave: `${clave}-piston`, malla: 'caja', pos: [x, ALTO_PISO + 0.3, z], escala: [0.4, 0.28, 0.4], color: 'vim-muted', tono: 0.5, brillo: trabaja ? 0.15 : 0, anim: trabaja ? 'prensa' : undefined });
+        for (const lado of [-1, 1]) {
+          piezas.push({ clave: `${clave}-columna-${lado}`, malla: 'cilindro', pos: [x + pz * lado * 0.3, ALTO_PISO + 0.3, z - px * lado * 0.3], escala: [0.07, 0.36, 0.07], color: 'vim-muted', tono: 0.8 });
+        }
+        // `giro` lleva el +x de la pieza hacia `dir`: el travesaño, largo en z, va de una columna a la otra.
+        piezas.push({ clave: `${clave}-travesano`, malla: 'caja', pos: [x, ALTO_PISO + 0.64, z], escala: [0.1, 0.06, 0.7], giro, color: 'vim-muted', tono: 0.8 });
       } else {
         piezas.push({ clave: `${clave}-mezcladora`, malla: 'cilindro', pos: [x, ALTO_PISO, z], escala: [0.78, 0.4, 0.78], color: 'vim-rose', tono: 0.32 });
-        // La tapa, oscura (rosada, las piezas rosadas de la receta desaparecían encima), que late cuando mezcla.
-        piezas.push({ clave: `${clave}-tapa`, malla: 'cilindro', pos: [x, ALTO_PISO + 0.4, z], escala: [0.66, 0.04, 0.66], color: 'vim-rose', tono: 0.12, brillo: trabaja ? 0.3 : 0, anim: trabaja ? 'late' : undefined });
+        // La tapa, gris oscura (rosada, aun oscura, las piezas rosadas de la receta desaparecían encima), que late
+        // cuando mezcla.
+        piezas.push({ clave: `${clave}-tapa`, malla: 'cilindro', pos: [x, ALTO_PISO + 0.4, z], escala: [0.66, 0.04, 0.66], color: TAPA_MEZCLA, brillo: trabaja ? 0.3 : 0, anim: trabaja ? 'late' : undefined });
         piezas.push(...carga(clave, b, estado, x, z));
       }
     }
