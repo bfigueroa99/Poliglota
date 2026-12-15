@@ -991,8 +991,12 @@ class VimTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             L.guion_vim("x", (0, 0), ["ai | !rm"], "/t/e", "/t/s")
 
-    @unittest.skipUnless(shutil.which("vim"), "sin vim")
     def test_en_vivo_da_lo_mismo_que_las_filas_del_motor(self):
+        if not shutil.which("vim"):
+            # Sin vim no hay con qué comparar: la orden lo dice y sale 3, y el modo VIM cede su casilla.
+            self.assertEqual(callar(L.vim_cli, "abc", "x", "0,0", [], None)[0], 3)
+            self.assertIn("VIM", L.requisitos_modo())
+            return
         # Filas de engine.test.ts (Loop 28) y una que `-Es` con `:normal` cortaba en el primer movimiento que falla.
         self.assertEqual(L.correr_vim("abc\ndef", "v$d"), {"texto": "def", "cursor": [0, 0], "modo": "n"})
         self.assertEqual(L.correr_vim("abc\ndef", "jv$d")["texto"], "abc\n")
