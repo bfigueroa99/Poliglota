@@ -110,7 +110,7 @@ describe('lo que se ve en la bahía', () => {
     }
   });
 
-  it('el rombo de lo que está listo flota con aire sobre lo más alto de su planta', async () => {
+  it('el rombo de lo que está listo flota con aire sobre lo más alto de su planta, y su bandeja se enciende', async () => {
     let rombos = 0;
     for (const def of INVERNADERO) {
       const { actions } = await runProgram(def, 'javascript', def.solution);
@@ -123,6 +123,10 @@ describe('lo que se ve en la bahía', () => {
           // Las mallas se apoyan en su `pos`: lo más alto de una pieza es pos.y + su alto.
           const tope = Math.max(...e.piezas.filter((p) => p.clave.startsWith(`${planta}-`) && p !== r).map((p) => p.pos[1] + escala3(p.escala)[1]));
           expect(r.pos[1] - tope, r.clave).toBeGreaterThanOrEqual(AIRE_LISTA - 1e-9);
+          // Y el borde de su bandeja se enciende del mismo amarillo, para que se sepa de cuál es.
+          const casilla = planta.split('-').slice(0, 3).join('-');
+          const borde = e.piezas.find((p) => p.clave === `${casilla}-bandeja` || p.clave === `${casilla}-borde`);
+          expect(borde?.color, casilla).toBe(r.color);
           rombos++;
         }
       }

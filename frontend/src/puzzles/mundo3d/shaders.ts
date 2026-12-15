@@ -136,8 +136,10 @@ fn iluminar(base: vec3f, n: vec3f, mundo: vec3f, brillo: f32, brilloso: f32) -> 
   let ao = mix(0.55, 1.0, clamp(mundo.y * 2.2 + 0.25, 0.0, 1.0));
   let hemi = mix(g.piso.rgb, g.cielo.rgb, n.y * 0.5 + 0.5) * ao;
   let h = normalize(l + v);
-  // Un brillo chico y apretado: uno ancho lavaba las cintas y las baldosas desde algunos ángulos.
-  let espec = pow(max(dot(n, h), 0.0), 64.0) * 0.1 * s * g.sol.w * brilloso;
+  // Un brillo chico y apretado, y casi nada en las caras que miran arriba: en el piso, el reflejo del sol volvía gris
+  // un parche de baldosas que además se corría con la cámara, y parecía otra zona del tablero.
+  let mate = mix(1.0, 0.12, smoothstep(0.9, 0.99, n.y));
+  let espec = pow(max(dot(n, h), 0.0), 64.0) * 0.1 * s * g.sol.w * brilloso * mate;
   let borde = pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.3;
   // Un poco de luz de relleno donde hay sombra: así una sombra es una sombra y no un agujero negro.
   let relleno = (1.0 - s) * (0.2 + 0.3 * ndl) * g.sol.w;

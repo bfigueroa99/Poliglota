@@ -37,6 +37,11 @@ export function mirandoA(bay: Bay): Dir {
 }
 
 /** Lo alto de lo que está sobre el piso de una casilla: la tierra de una bandeja o la de una cama de sombra. */
+/** Si la planta de la casilla está lista para cosechar. */
+function lista(cell: Cell): boolean {
+  return Boolean(cell.crop) && !cell.pest && cell.age >= GROW[cell.crop!];
+}
+
 function suelo(cell: Cell): number {
   return cell.floor === 'dark' ? ALTO_SOMBRA : ALTO_BANDEJA;
 }
@@ -50,9 +55,11 @@ const CABEZA_PLAGA = '#2a0b28';
 const AZUL_MUELLE = '#2f86ff';
 const AGUA = '#2a5f8f';
 /** Cuánto aire queda entre lo más alto de una planta lista y su rombo. */
-export const AIRE_LISTA = 0.42;
+export const AIRE_LISTA = 0.3;
 /** El rombo de «lista para cosechar»: un amarillo saturado, que no se confunda con un tomate verde. */
 const AMARILLO_LISTA = '#ffc21a';
+/** El borde de la bandeja de una planta lista: se enciende del amarillo del rombo, que así queda atado a su casilla. */
+const BORDE_LISTA = { color: AMARILLO_LISTA, tono: 0.6, brillo: 0.12 };
 /** Las pintas del sombrero del hongo: ángulo, distancia al centro y tamaño. */
 const PINTAS: readonly (readonly [number, number, number])[] = [
   [0.5, 0.12, 0.07],
@@ -65,7 +72,7 @@ const PINTAS: readonly (readonly [number, number, number])[] = [
 function planta(piezas: Pieza[], clave: string, cell: Cell, x: number, y: number, z: number, bajoDron: boolean) {
   if (!cell.crop) return;
   const progreso = Math.min(1, cell.age / GROW[cell.crop]);
-  const madura = progreso >= 1 && !cell.pest;
+  const madura = lista(cell);
   const s = 0.38 + 0.62 * progreso;
   const base = `${clave}-${cell.crop}`;
   // La plaga enferma a la planta: amarillenta y apagada, además de los bichos.
@@ -130,9 +137,9 @@ function planta(piezas: Pieza[], clave: string, cell: Cell, x: number, y: number
   if (madura && !bajoDron) {
     // Lista para cosechar: un rombo grande que gira encima de la planta, como el brillo del tablero en 2D. Donde
     // está el dron no va (lo atravesaría): el dron ya está ahí.
-    // Va con aire de por medio sobre lo más alto de la planta: con la cámara alta, el borde de atrás del sombrero o
-    // de la copa sube en pantalla, y con menos aire el rombo se ve clavado en ella.
-    piezas.push({ clave: `${base}-lista`, malla: 'diamante', pos: [x, y + alto + AIRE_LISTA, z], escala: [0.26, 0.34, 0.26], color: AMARILLO_LISTA, brillo: 0.6, anim: 'gira', sombra: false });
+    // Va con aire de por medio sobre lo más alto de la planta (si no, desde la cámara alta se ve clavado en ella),
+    // pero no tanto que caiga sobre la bandeja de atrás; el borde encendido de la bandeja lo ata a la suya.
+    piezas.push({ clave: `${base}-lista`, malla: 'diamante', pos: [x, y + alto + AIRE_LISTA, z], escala: [0.2, 0.26, 0.2], color: AMARILLO_LISTA, brillo: 0.4, anim: 'gira', sombra: false });
   }
   if (cell.pest) {
     // Tres bichos magenta posados en la planta, caminando a su alrededor: cuerpo, cabeza oscura adelante y dos alas
@@ -186,10 +193,10 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
       }
       if (cell.floor === 'dark') {
         // La cama de sombra: más baja, de tierra violácea y con un borde oscuro.
-        piezas.push({ clave: `${clave}-borde`, malla: 'caja', pos: [x, 0, z], escala: [0.95, ALTO_SOMBRA, 0.95], color: 'vim-bar', tono: 1.4 });
+        piezas.push({ clave: `${clave}-borde`, malla: 'caja', pos: [x, 0, z], escala: [0.95, ALTO_SOMBRA, 0.95], ...(lista(cell) ? BORDE_LISTA : { color: 'vim-bar', tono: 1.4 }) });
         piezas.push({ clave: `${clave}-tierra`, malla: 'caja', pos: [x, 0, z], escala: [0.8, ALTO_SOMBRA + 0.015, 0.8], color: '#2d2338', tono: 1 });
       } else {
-        piezas.push({ clave: `${clave}-bandeja`, malla: 'caja', pos: [x, 0, z], escala: [0.95, ALTO_BANDEJA, 0.95], color: 'vim-wall', tono: 1.25 });
+        piezas.push({ clave: `${clave}-bandeja`, malla: 'caja', pos: [x, 0, z], escala: [0.95, ALTO_BANDEJA, 0.95], ...(lista(cell) ? BORDE_LISTA : { color: 'vim-wall', tono: 1.25 }) });
         piezas.push({ clave: `${clave}-tierra`, malla: 'caja', pos: [x, 0, z], escala: [0.8, ALTO_BANDEJA + 0.015, 0.8], color: '#3a2a20', tono: riego && cell.water > 0 ? 0.6 : 1 });
       }
       const piso = suelo(cell) + 0.015;
