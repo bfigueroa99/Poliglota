@@ -301,7 +301,7 @@
               "feedback": {
                 "1": "La aprendibilidad mide la primera vez, y a Rosa la primera vez le resultó fácil. Lo que falla es recordarlo al volver.",
                 "2": "Rosa sí logra pedir el reembolso: el problema es todo lo que tiene que redescubrir para hacerlo.",
-                "3": "A Rosa no le molesta la app: le cuesta volver a usarla. Eso no es satisfacción, es lo que recuerda de una vez a la otra."
+                "3": "El enunciado no dice si la app le gusta o no: dice que olvidó cómo se usaba. Eso es memorabilidad, no satisfacción."
               }
             },
             {
@@ -3143,7 +3143,7 @@
               "feedback": {
                 "1": "Las limitaciones situacionales y temporales también afectan la vista: el sol, el cansancio, los lentes olvidados.",
                 "2": "Es una opción: quien no la necesita sigue usando el modo de siempre.",
-                "3": "La letra grande y el alto contraste ayudan a leer a quien la necesita, y también a quien mira al sol o va cansado."
+                "3": "A quien tiene baja visión la letra grande y el contraste le permiten leer: decir que no ayuda a nadie niega justo para quién se hizo."
               }
             },
             {
