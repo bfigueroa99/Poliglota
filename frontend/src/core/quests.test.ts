@@ -268,10 +268,10 @@ describe('historial', () => {
   });
 
   it('el calendario no marca como jugado un día que dio XP pero no sumó a la racha', () => {
-    // El 3 dio XP (repetir un nivel de otro día) pero no sumó a la racha: la racha se cortó ese día.
+    // El 3 dio XP (repetir un nivel de otro día) pero no sumó a la racha: se marca aparte.
     const weeks = monthCalendar({ '2026-11-02': 30, '2026-11-03': 20, '2026-11-04': 10 }, [], '2026-11', '2026-11-06', [], ['2026-11-03']);
     const cells = weeks.flat().filter((c) => c !== null);
-    expect([2, 3, 4].map((d) => cells[d - 1]!.state)).toEqual(['played', 'missed', 'played']);
+    expect([2, 3, 4].map((d) => cells[d - 1]!.state)).toEqual(['played', 'offstreak', 'played']);
     // La XP de ese día sigue ahí (la de la semana la cuenta).
     expect(cells[2]!.xp).toBe(20);
     // Si lo cubrió un protector, se ve cubierto, como cualquier día sin racha.
@@ -292,12 +292,16 @@ describe('historial', () => {
     expect(replay.progress.offStreakDays).toEqual(['2026-11-02']);
     const cell = (q: Progress) =>
       monthCalendar(q.history, q.frozenDays, '2026-11', '2026-11-03', q.repairedDays, q.offStreakDays).flat().find((c) => c?.day === '2026-11-02')!;
-    expect(cell(replay.progress).state).toBe('missed');
+    expect(cell(replay.progress).state).toBe('offstreak');
     // El mismo día, un nivel nuevo sí suma: el día pasa a ser de la racha.
     const fresh = applyOutcome(replay.progress, outcome({ levelId: 'b' }), [track], at('2026-11-02'));
     expect(fresh.streakExtended).toBe(true);
     expect(fresh.progress.offStreakDays).toEqual([]);
     expect(cell(fresh.progress).state).toBe('played');
+    // Un último día posterior a hoy (otro dispositivo, en un huso más adelantado) ya cuenta hoy: no se anota.
+    const ahead = applyOutcome({ ...p, streak: { ...p.streak, lastDay: '2026-11-03' } }, outcome(), [track], at('2026-11-02'));
+    expect(ahead.xp).toBeGreaterThan(0);
+    expect(ahead.progress.offStreakDays).toBeUndefined();
     // Y repetir después, ese mismo día, no lo vuelve a sacar de la racha.
     const again = applyOutcome(fresh.progress, outcome(), [track], at('2026-11-02'));
     expect(again.progress.offStreakDays).toEqual([]);

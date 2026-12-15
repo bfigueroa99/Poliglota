@@ -225,4 +225,22 @@ describe('el historial del perfil', () => {
     expect(screen.getByRole('table').querySelector('caption')!.textContent).not.toBe(caption);
     expect(await axeViolations()).toEqual([]);
   });
+
+  it('un día que dio XP sin sumar a la racha no sale como jugado, y la leyenda lo explica', async () => {
+    const t = today();
+    const yesterday = addDays(t, -1);
+    // Ayer solo se repitió un nivel ya jugado: dio XP, pero la racha no lo contó.
+    seedProgress({ history: { [t]: 40, [yesterday]: 15 }, offStreakDays: [yesterday], streak: { count: 1, best: 1, lastDay: t } });
+    renderApp('#perfil');
+    const week = await screen.findByRole('region', { name: 'Tu semana' });
+    // La XP de ese día sigue contando en la semana.
+    expect(within(week).getByText(/55 XP en 7 días/)).toBeInTheDocument();
+    // Ayer puede ser del mes anterior: entonces se mira ese mes.
+    if (yesterday.slice(0, 7) !== t.slice(0, 7)) await userEvent.setup().click(screen.getByRole('button', { name: 'Mes anterior' }));
+    const calendar = screen.getByRole('table');
+    expect(within(calendar).getByText(`${Number(yesterday.slice(8))}: jugaste, sin sumar a la racha, 15 XP`)).toBeInTheDocument();
+    expect(within(calendar).queryByText(`${Number(yesterday.slice(8))}: jugaste, 15 XP`)).not.toBeInTheDocument();
+    expect(screen.getByText('Jugaste sin sumar a la racha')).toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+  });
 });

@@ -702,9 +702,10 @@ function finish(
   const boosts = clampBoosts(boostsLeft(prev) - (boosted ? 1 : 0) + (boostEarned ? BOOST_SESSIONS : 0));
   if (boosts > 0 || prev.boosts !== undefined) progress.boosts = boosts;
   if (gained > 0 || streakExtended) progress.history = addToHistory(prev.history, today, gained);
-  // El calendario de la racha marca un día jugado solo si sumó a la racha: uno que solo dio XP se anota aparte.
+  // El calendario de la racha marca un día jugado solo si sumó a la racha: uno que solo dio XP se anota aparte. Un
+  // último día de hoy o posterior (otro huso, como en `advanceStreak`) ya está contado.
   if (countsForStreak && prev.offStreakDays?.includes(today)) progress.offStreakDays = prev.offStreakDays.filter((d) => d !== today);
-  else if (!countsForStreak && gained > 0 && prev.streak.lastDay !== today) progress.offStreakDays = addFrozenDays(prev.offStreakDays, [today], today);
+  else if (!countsForStreak && gained > 0 && !(isDay(prev.streak.lastDay) && prev.streak.lastDay >= today)) progress.offStreakDays = addFrozenDays(prev.offStreakDays, [today], today);
   const newAchievements = dueAchievements(progress, tracks);
   for (const a of newAchievements) progress.achievements[a.id] = iso;
   const gradesBefore = medalGrades(prev, tracks);

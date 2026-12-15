@@ -49,7 +49,7 @@ export function lastWeek(history: Record<string, number> | undefined, today: str
   });
 }
 
-export type CalendarState = 'played' | 'frozen' | 'repaired' | 'missed' | 'future' | 'none';
+export type CalendarState = 'played' | 'frozen' | 'repaired' | 'offstreak' | 'missed' | 'future' | 'none';
 
 export interface CalendarDay {
   day: string;
@@ -62,7 +62,8 @@ export interface CalendarDay {
 /**
  * Un mes del calendario de la racha, en semanas de lunes a domingo (`null` es un hueco antes del día 1 o después
  * del último). Un día jugado es uno con entrada en el historial que sumó a la racha: uno que dio XP sin sumar
- * (`offStreak`, por ejemplo repetir un nivel de otro día) se ve como cualquier día sin racha, aunque su XP siga ahí.
+ * (`offStreak`, por ejemplo repetir un nivel de otro día) se marca aparte (`offstreak`), salvo que lo haya cubierto un
+ * protector o se haya recuperado jugando: se jugó, pero la racha no lo cuenta.
  * Los días sin jugar antes del primero que hay en el historial quedan sin marcar (`none`): no se sabe si se jugó. Un día sin jugar puede estar cubierto por un protector
  * (`frozen`) o recuperado jugando (`repaired`, core/streakRepair.ts).
  */
@@ -96,7 +97,9 @@ export function monthCalendar(
             ? 'frozen'
             : repairedSet.has(day)
               ? 'repaired'
-              : day < known || day === today
+              : history && day in history
+                ? 'offstreak'
+                : day < known || day === today
                 ? 'none'
                 : 'missed';
     cells.push({ day, date, state, xp });
