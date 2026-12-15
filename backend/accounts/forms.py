@@ -59,8 +59,14 @@ class RegisterForm(forms.ModelForm):
         super()._post_clean()
         password = self.cleaned_data.get("password")
         if password:
+            # Si el nombre no pasó su revisión (ya existe, por ejemplo), el formulario no lo copió: la contraseña se
+            # compara igual con lo que se escribió, para que el jugador vea los dos errores en el mismo envío.
+            user = self.instance
+            typed = self.data.get("username")
+            if not user.username and isinstance(typed, str) and typed.strip():
+                user = User(username=typed.strip())
             try:
-                password_validation.validate_password(password, self.instance)
+                password_validation.validate_password(password, user)
             except ValidationError as error:
                 self.add_error("password", [own_password_message(item) for item in error.error_list])
 

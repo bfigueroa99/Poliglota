@@ -208,6 +208,18 @@ class RegisterValidationTests(CacheIsolationMixin, TestCase):
         errors = self.errors({"username": "caracolazul", "password": "caracolazul1"})
         self.assertEqual(errors, {"password": [PASSWORD_TOO_SIMILAR]})
 
+    def test_password_similar_even_if_username_fails(self):
+        # Si el nombre no vale (tomado, en otras mayúsculas, con espacios o un carácter que no vale), la contraseña se compara igual con lo que se
+        # escribió: si no, el jugador corrige el nombre y recién en el segundo envío se entera de la contraseña.
+        User.objects.create_user("caracolazul", password="otra-clave-larga-9")
+        for username in ("caracolazul", "Caracolazul", "caracol azul", "caracolazul!"):
+            with self.subTest(username=username):
+                errors = self.errors({"username": username, "password": "caracolazul1"})
+                self.assertEqual(set(errors), {"username", "password"})
+                self.assertEqual(errors["password"], [PASSWORD_TOO_SIMILAR])
+        # Un nombre que falta no tiene con qué compararse: solo sale su error.
+        self.assertEqual(self.errors({"password": "caracolazul1"}), {"username": ["Este campo es obligatorio."]})
+
     def test_username_validators(self):
         # Los mensajes son los que lee el jugador bajo el formulario: en el tú de la app y sin la errata de la
         # traducción de Django («Introduza»), que además decía «menos de 150» cuando 150 sí vale.
