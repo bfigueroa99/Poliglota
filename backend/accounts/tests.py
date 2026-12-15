@@ -209,14 +209,18 @@ class RegisterValidationTests(CacheIsolationMixin, TestCase):
         self.assertEqual(errors, {"password": [PASSWORD_TOO_SIMILAR]})
 
     def test_password_similar_even_if_username_fails(self):
-        # Si el nombre no vale (tomado, en otras mayúsculas, con espacios o un carácter que no vale), la contraseña se compara igual con lo que se
-        # escribió: si no, el jugador corrige el nombre y recién en el segundo envío se entera de la contraseña.
+        # Si el nombre no pasa la revisión del campo (tomado, en otras mayúsculas o en letras de ancho completo, o con
+        # un carácter nulo), el formulario no lo copia al usuario: la contraseña se compara igual con lo que se
+        # escribió. Si no, el jugador corrige el nombre y recién en el segundo envío se entera de la contraseña.
         User.objects.create_user("caracolazul", password="otra-clave-larga-9")
-        for username in ("caracolazul", "Caracolazul", "caracol azul", "caracolazul!"):
+        for username in ("caracolazul", "Caracolazul", "\uff43\uff41\uff52\uff41\uff43\uff4f\uff4c\uff41\uff5a\uff55\uff4c", "caracol\x00azul"):
             with self.subTest(username=username):
                 errors = self.errors({"username": username, "password": "caracolazul1"})
                 self.assertEqual(set(errors), {"username", "password"})
                 self.assertEqual(errors["password"], [PASSWORD_TOO_SIMILAR])
+        # Más largo que el tope del nombre: no se compara (el validador no trabaja con textos enormes).
+        errors = self.errors({"username": "caracolazul " * 20, "password": "caracolazul1"})
+        self.assertEqual(list(errors), ["username"])
         # Un nombre que falta no tiene con qué compararse: solo sale su error.
         self.assertEqual(self.errors({"password": "caracolazul1"}), {"username": ["Este campo es obligatorio."]})
 

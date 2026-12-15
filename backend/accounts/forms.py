@@ -60,11 +60,15 @@ class RegisterForm(forms.ModelForm):
         password = self.cleaned_data.get("password")
         if password:
             # Si el nombre no pasó su revisión (ya existe, por ejemplo), el formulario no lo copió: la contraseña se
-            # compara igual con lo que se escribió, para que el jugador vea los dos errores en el mismo envío.
+            # compara igual con lo que se escribió (normalizado como lo hace UsernameField), para que el jugador vea
+            # los dos errores en el mismo envío. Un nombre más largo que el tope no se compara: el validador de
+            # similitud no trabaja con textos de cientos de KB (como MAX_PASSWORD_LENGTH).
             user = self.instance
             typed = self.data.get("username")
-            if not user.username and isinstance(typed, str) and typed.strip():
-                user = User(username=typed.strip())
+            if not user.username and isinstance(typed, str):
+                typed = User.normalize_username(typed.strip())
+                if 0 < len(typed) <= User._meta.get_field("username").max_length:
+                    user = User(username=typed)
             try:
                 password_validation.validate_password(password, user)
             except ValidationError as error:
