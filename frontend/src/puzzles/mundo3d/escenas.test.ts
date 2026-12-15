@@ -10,7 +10,7 @@ import { runFactoryProgram } from '../fabrica/run';
 import { Factory } from '../fabrica/sim';
 import { ERROR, escenaCarrera } from '../fantasma/escena3d';
 import { GHOST_PUZZLES } from '../fantasma/puzzles';
-import { AIRE_LISTA, escenaBahia, puntosBahia, VUELO } from '../invernadero/escena3d';
+import { AIRE_LISTA, BORDE_PLAGA, escenaBahia, puntosBahia, VUELO } from '../invernadero/escena3d';
 import { INVERNADERO } from '../invernadero/puzzles';
 import { runProgram } from '../invernadero/run';
 import { Bay } from '../invernadero/sim';
@@ -19,7 +19,7 @@ import { escenaLaberinto, puntosClave } from '../laberinto/escena3d';
 import { allCoins, parseMaze, press, startRun } from '../laberinto/logic';
 import { indiceGlifo } from './atlas';
 import { tapados } from './camara';
-import { escala3, MALLAS, MATERIALES, TINTAS, type Escena } from './escena';
+import { celda, escala3, MALLAS, MATERIALES, TINTAS, type Escena } from './escena';
 import { cargarPoses } from './dev-poses';
 
 /** Lo que toda escena cumple, venga del puzzle que venga. */
@@ -108,6 +108,15 @@ describe('lo que se ve en la bahía', () => {
     for (const b of bichos) {
       for (const parte of ['cabeza', 'ala-i', 'ala-d']) expect(e.piezas.some((p) => p.clave === `${b.clave}-${parte}`)).toBe(true);
     }
+    // Y su bandeja se enciende del magenta de los bichos; la de una sana, no.
+    for (let gy = 0; gy < bay.height; gy++) {
+      for (let gx = 0; gx < bay.width; gx++) {
+        const cell = bay.at(gx, gy)!;
+        const borde = e.piezas.find((p) => p.clave === `c-${gx}-${gy}-bandeja` || p.clave === `c-${gx}-${gy}-borde`);
+        if (!borde) continue;
+        expect(borde.color === BORDE_PLAGA.color).toBe(Boolean(cell.pest));
+      }
+    }
   });
 
   it('el rombo de lo que está listo flota con aire sobre lo más alto de su planta, colgado de un hilo, y su bandeja se enciende', async () => {
@@ -175,6 +184,46 @@ describe('lo que se ve en la bahía', () => {
     }
     expect(vistos.length).toBeGreaterThan(0);
     expect(new Set(vistos.map((v) => v.toFixed(3))).size).toBeGreaterThan(1);
+  });
+
+  it('el charco, con sus lóbulos, no se sale de la tierra de su casilla', async () => {
+    const def = INVERNADERO.find((p) => p.id === 'turno-de-riego')!;
+    const { actions } = await runProgram(def, 'javascript', def.solution);
+    const bay = new Bay(def);
+    let lobulos = 0;
+    for (const a of actions) {
+      bay.act(a);
+      const piezas = escenaBahia(bay).piezas;
+      for (const p of piezas.filter((q) => /-agua(-lobulo-\d+)?$/.test(q.clave))) {
+        const [, gx, gy] = p.clave.split('-').map(Number);
+        const tierra = piezas.find((q) => q.clave === `c-${gx}-${gy}-tierra`)!;
+        const [ex, , ez] = escala3(p.escala);
+        const [tx, , tz] = escala3(tierra.escala);
+        expect(Math.abs(p.pos[0] - tierra.pos[0]) + ex / 2).toBeLessThanOrEqual(tx / 2);
+        expect(Math.abs(p.pos[2] - tierra.pos[2]) + ez / 2).toBeLessThanOrEqual(tz / 2);
+        if (p.clave.includes('lobulo')) lobulos++;
+      }
+    }
+    expect(lobulos).toBeGreaterThan(0);
+  });
+
+  it('el muelle es una H azul en la tierra de su casilla, no un aro que se confunda con el charco', () => {
+    for (const def of INVERNADERO) {
+      const bay = new Bay(def);
+      const piezas = escenaBahia(bay).piezas;
+      const muelle = piezas.filter((p) => p.clave.startsWith('muelle'));
+      expect(muelle).toHaveLength(3);
+      const [x, , z] = celda(def.start.x, def.start.y, bay.width, bay.height);
+      const tierra = piezas.find((p) => p.clave === `c-${def.start.x}-${def.start.y}-tierra`)!;
+      for (const p of muelle) {
+        expect(p.malla).toBe('caja');
+        const [ex, , ez] = escala3(p.escala);
+        expect(Math.abs(p.pos[0] - x) + ex / 2).toBeLessThanOrEqual(0.4);
+        expect(Math.abs(p.pos[2] - z) + ez / 2).toBeLessThanOrEqual(0.4);
+        // Apoyada en la tierra, sin hundirse en ella.
+        expect(p.pos[1]).toBeCloseTo(tierra.pos[1] + escala3(tierra.escala)[1], 5);
+      }
+    }
   });
 });
 

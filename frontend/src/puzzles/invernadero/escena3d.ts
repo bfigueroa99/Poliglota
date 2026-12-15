@@ -61,9 +61,14 @@ const MAGENTA_PLAGA = '#e13bd2';
 const CABEZA_PLAGA = '#2a0b28';
 /** El muelle, azul saturado (el `--vim-blue` es tan claro que con brillo se ve blanco). */
 const AZUL_MUELLE = '#2f86ff';
-/** El agua: un azul verdoso, que no se confunda con el aro del muelle. */
-const AGUA = '#2f8a9e';
-const AGUA_EN_SOMBRA = '#1c5462';
+/** El agua: un azul verdoso apagado (saturada parecía una ficha de plástico), con los reflejos que le pone `agua`. */
+const AGUA = '#1f5966';
+const AGUA_EN_SOMBRA = '#163f49';
+/** Los dos lóbulos que le quitan al charco la forma de disco: hacia qué lado y cuánto, en diámetros del charco. */
+const LOBULOS: [number, number, number][] = [
+  [0, 0.2, 0.62],
+  [2.3, 0.21, 0.5],
+];
 /** Las gotas del riego: celeste agua, no blancas (blancas se confundían con los tomates sin madurar). */
 const GOTAS = '#5fcbe0';
 /** Cuánto aire queda entre lo más alto de una planta lista y su rombo. */
@@ -72,6 +77,14 @@ export const AIRE_LISTA = 0.42;
 const AMARILLO_LISTA = '#ffc21a';
 /** El borde de la bandeja de una planta lista: se enciende del amarillo del rombo, que así queda atado a su casilla. */
 const BORDE_LISTA = { color: AMARILLO_LISTA, tono: 0.6, brillo: 0.12 };
+/** El de una planta con plaga, del magenta de los bichos: entre tantas listas, lo urgente no se pierde. */
+export const BORDE_PLAGA = { color: MAGENTA_PLAGA, tono: 0.55, brillo: 0.15 };
+
+/** El borde de la bandeja: encendido si su planta está lista o tiene plaga; si no, el de siempre. */
+function borde(cell: Cell, deSiempre: { color: string; tono: number }): { color: string; tono: number; brillo?: number } {
+  if (cell.pest) return BORDE_PLAGA;
+  return lista(cell) ? BORDE_LISTA : deSiempre;
+}
 /** Las pintas del sombrero del hongo: ángulo, distancia al centro y tamaño. */
 const PINTAS: readonly (readonly [number, number, number])[] = [
   [0.5, 0.12, 0.07],
@@ -209,38 +222,45 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
       }
       if (cell.floor === 'dark') {
         // La cama de sombra: más baja, de tierra violácea y con un borde oscuro.
-        piezas.push({ clave: `${clave}-borde`, malla: 'caja', pos: [x, 0, z], escala: [0.95, ALTO_SOMBRA, 0.95], ...(lista(cell) ? BORDE_LISTA : { color: 'vim-bar', tono: 1.4 }) });
+        piezas.push({ clave: `${clave}-borde`, malla: 'caja', pos: [x, 0, z], escala: [0.95, ALTO_SOMBRA, 0.95], ...borde(cell, { color: 'vim-bar', tono: 1.4 }) });
         piezas.push({ clave: `${clave}-tierra`, malla: 'caja', pos: [x, 0, z], escala: [0.8, ALTO_SOMBRA + 0.015, 0.8], color: '#2d2338', tono: 1 });
       } else {
-        piezas.push({ clave: `${clave}-bandeja`, malla: 'caja', pos: [x, 0, z], escala: [0.95, ALTO_BANDEJA, 0.95], ...(lista(cell) ? BORDE_LISTA : { color: 'vim-wall', tono: 1.25 }) });
+        piezas.push({ clave: `${clave}-bandeja`, malla: 'caja', pos: [x, 0, z], escala: [0.95, ALTO_BANDEJA, 0.95], ...borde(cell, { color: 'vim-wall', tono: 1.25 }) });
         piezas.push({ clave: `${clave}-tierra`, malla: 'caja', pos: [x, 0, z], escala: [0.8, ALTO_BANDEJA + 0.015, 0.8], color: '#3a2a20', tono: riego && cell.water > 0 ? 0.6 : 1 });
       }
       const piso = suelo(cell) + 0.015;
       if (riego && cell.water > 0) {
-        // Tierra mojada: un charco centrado que se achica parejo a medida que se seca (como la barra del 2D).
+        // Tierra mojada: un charco centrado que se achica parejo a medida que se seca (como la barra del 2D). Lleva dos
+        // lóbulos, girados distinto en cada casilla, para que el borde no sea un círculo perfecto.
         const d = diametroCharco(cell);
-        piezas.push({
-          clave: `${clave}-agua`,
-          malla: 'cilindro',
-          pos: [x, piso - 0.006, z],
-          escala: [d, 0.012, d],
-          // Agua oscura que ondula, para que no se confunda con el aro azul del muelle.
-          color: AGUA,
-          tono: 1,
-          brillo: 0.15,
-          material: 'agua',
-          sombra: false,
+        const agua = { malla: 'cilindro', color: AGUA, tono: 1, brillo: 0.04, material: 'agua', sombra: false } as const;
+        piezas.push({ ...agua, clave: `${clave}-agua`, pos: [x, piso - 0.006, z], escala: [d, 0.012, d] });
+        const giro = (gx * 2.1 + gy * 1.3) % (Math.PI * 2);
+        LOBULOS.forEach(([a, r, e], k) => {
+          const [lx, lz] = [Math.cos(giro + a) * r * d, Math.sin(giro + a) * r * d];
+          piezas.push({ ...agua, clave: `${clave}-agua-lobulo-${k}`, pos: [x + lx, piso - 0.006, z + lz], escala: [e * d, 0.012, e * d] });
         });
       }
       planta(piezas, clave, cell, x, piso, z, gx === bay.x && gy === bay.y);
     }
   }
 
-  // El muelle: un aro azul acostado alrededor de la casilla donde el bot empieza y recarga el agua.
+  // El muelle, donde el bot empieza y recarga el agua: una H azul pintada en la tierra, como un helipuerto. Un aro se
+  // confundía con el charco (redondo, azul y con la sombra del dron al medio).
   const { x: mx, y: my } = bay.def.start;
   const [dx, , dz] = celda(mx, my, ancho, fondo);
-  // Cabe adentro de la bandeja: más ancho, tapaba su borde (amarillo si la planta está lista).
-  piezas.push({ clave: 'muelle', malla: 'anillo', pos: [dx, ALTO_BANDEJA + 0.02, dz + 0.44], escala: [0.88, 0.88, 0.4], inclina: -Math.PI / 2, color: AZUL_MUELLE, tono: 0.85, brillo: 0.2, sombra: false });
+  const muelle = bay.at(mx, my);
+  const yMuelle = (muelle && muelle.floor !== 'pillar' ? suelo(muelle) : ALTO_BANDEJA) + 0.015;
+  // Con el dron encima, la H queda a la sombra de él (va pintada sobre la sombra redonda, que no la tapa).
+  const tonoMuelle = bay.x === mx && bay.y === my ? 0.55 : 0.9;
+  const trazos: [string, number, number, number, number][] = [
+    ['i', -0.17, 0, 0.09, 0.52],
+    ['d', 0.17, 0, 0.09, 0.52],
+    ['m', 0, 0, 0.28, 0.09],
+  ];
+  for (const [k, ox, oz, ex, ez] of trazos) {
+    piezas.push({ clave: `muelle-${k}`, malla: 'caja', pos: [dx + ox, yMuelle, dz + oz], escala: [ex, 0.012, ez], color: AZUL_MUELLE, tono: tonoMuelle, brillo: 0.2, sombra: false });
+  }
 
   // El dron: un cuerpo chato con visor y dos ojos, cuatro brazos con sus hélices y una luz arriba. Vuela alto (se ve
   // aire entre él y la bandeja) y mira hacia donde se movió.
@@ -280,7 +300,7 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
   // Sobre el charco también: un disco de agua en sombra, encima del agua y del tamaño que el charco le tapa.
   if (riego && bajo && bajo.water > 0) {
     const d = Math.min(0.46, diametroCharco(bajo));
-    piezas.push({ clave: 'bot-sombra-charco', malla: 'cilindro', pos: [bx, yMarco + 0.0215, bz], escala: [d, 0.002, d], color: AGUA_EN_SOMBRA, tono: 1, sombra: false });
+    piezas.push({ clave: 'bot-sombra-charco', malla: 'cilindro', pos: [bx, yMarco + 0.0215, bz], escala: [d, 0.002, d], color: AGUA_EN_SOMBRA, tono: 1, material: 'agua', sombra: false });
   }
   for (let k = 0; k < 4; k++) {
     const [ox, oz] = [[0, -1], [1, 0], [0, 1], [-1, 0]][k];

@@ -177,7 +177,12 @@ fn cinta(local: vec3f, nlocal: vec3f, base: vec3f, corre: f32) -> vec3f {
 fn agua(mundo: vec3f, base: vec3f) -> vec3f {
   let t = g.ojo.w * g.acento.w;
   let o = sin(mundo.x * 9.0 + t * 1.7) * sin(mundo.z * 7.0 - t * 1.3);
-  return base * (1.0 + 0.25 * o);
+  // Reflejos del cielo en las crestas de unas ondas finas, a trozos: líneas que corren, como en el agua de verdad
+  // (sin ellos, un charco liso parecía una ficha; con puntos redondos, una tela de lunares).
+  let cresta = sin(mundo.z * 34.0 + mundo.x * 8.0 + sin(mundo.x * 5.0) * 2.0 - t * 2.2);
+  let tramo = smoothstep(0.1, 0.7, sin(mundo.x * 13.0 - mundo.z * 4.0 + t * 0.9) * 0.5 + 0.5);
+  let destello = smoothstep(0.82, 0.98, cresta) * tramo;
+  return base * (1.0 + 0.15 * o) + vec3f(0.7, 0.88, 1.0) * destello * 0.18;
 }
 
 fn superficie(s: Salida, dp: vec2f) -> vec3f {
