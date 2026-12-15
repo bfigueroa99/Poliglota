@@ -263,8 +263,8 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
   const bajo = bay.at(bay.x, bay.y);
   const yMarco = bajo && bajo.floor !== 'pillar' ? suelo(bajo) : 0;
   // Del mismo valor que la sombra de una planta (negra parecía un hoyo) y por debajo del charco, que se ve entero.
-  const oscura = bajo?.floor === 'dark' ? '#1b1522' : '#23190f';
-  piezas.push({ clave: 'bot-sombra', malla: 'cilindro', pos: [bx, yMarco + 0.0155, bz], escala: [0.6, 0.003, 0.6], color: oscura, tono: 1, sombra: false });
+  const oscura = bajo?.floor === 'dark' ? '#221a2b' : '#2b1f15';
+  piezas.push({ clave: 'bot-sombra', malla: 'cilindro', pos: [bx, yMarco + 0.0155, bz], escala: [0.46, 0.003, 0.46], color: oscura, tono: 1, sombra: false });
   for (let k = 0; k < 4; k++) {
     const [ox, oz] = [[0, -1], [1, 0], [0, 1], [-1, 0]][k];
     piezas.push({
@@ -298,7 +298,9 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
     }
   }
 
-  return { ancho, fondo, mundo: `bahia:${bay.def.rows.join('/')}`, piezas, efectos, acento: 'vim-green', pasoMs };
+  // La cámara mira la bahía más desde arriba que los otros tableros: el dron y los rombos van en alto y, con la
+  // cámara rasante, en pantalla caían sobre la bandeja de atrás.
+  return { ancho, fondo, mundo: `bahia:${bay.def.rows.join('/')}`, piezas, efectos, acento: 'vim-green', pasoMs, vista: { altura: 1.25 } };
 }
 
 const ins = ([x, z]: [number, number], y: number): [number, number, number] => [x, y, z];

@@ -22,7 +22,7 @@ export const FORMA: Record<Item, { malla: MallaId; escala: [number, number, numb
   ice: { malla: 'prisma', escala: [0.28, 0.34, 0.28], color: '#9fe3ff', brillo: 0.2 },
   metal: { malla: 'caja', escala: [0.44, 0.16, 0.22], color: '#c9d3dc' },
   plate: { malla: 'caja', escala: [0.42, 0.06, 0.42], color: '#aebdc9' },
-  alloy: { malla: 'diamante', escala: [0.3, 0.38, 0.3], color: 'vim-rose', brillo: 0.25 },
+  alloy: { malla: 'diamante', escala: [0.36, 0.46, 0.36], color: 'vim-rose', brillo: 0.25 },
   module: { malla: 'caja', escala: [0.34, 0.14, 0.34], color: 'vim-green', brillo: 0.3 },
 };
 
@@ -69,7 +69,8 @@ function boca(clave: string, x: number, z: number, dir: Dir, brillo: number): Pi
     clave,
     malla: 'cono',
     pos: [x + px * 0.32, ALTO_PISO + 0.11, z + pz * 0.32],
-    escala: [0.36, 0.34, 0.2],
+    // La punta llega al borde de la casilla: más larga, se clavaba en la máquina de al lado.
+    escala: [0.36, 0.28, 0.2],
     inclina: Math.PI / 2,
     giro: GIRO_X[dir] + Math.PI / 2,
     color: 'vim-amber',
