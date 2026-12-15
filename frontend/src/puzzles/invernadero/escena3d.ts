@@ -142,8 +142,7 @@ function planta(piezas: Pieza[], clave: string, cell: Cell, x: number, y: number
   const madura = lista(cell);
   const s = 0.38 + 0.62 * progreso;
   const base = `${clave}-${cell.crop}`;
-  // La plaga enferma a la planta: amarillenta y apagada, además de los bichos.
-  const verde = cell.pest ? 'vim-amber' : 'vim-green';
+  // La plaga enferma a la planta: amarillenta (cada cultivo pasa sus verdes a ámbar) y apagada, además de los bichos.
   const tono = cell.pest ? 0.45 : madura ? 1.1 : 0.8;
   const brillo = madura ? 0.22 : 0;
   const desde = piezas.length;
