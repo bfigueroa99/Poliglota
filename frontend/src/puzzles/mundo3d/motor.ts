@@ -16,8 +16,8 @@ import { crearAtlas, COLUMNAS, FILAS, indiceGlifo } from './atlas';
 import { escala3, hexARgb, lineal, MALLAS, MATERIALES, semilla, TINTAS, type Efecto, type Escena, type MallaId, type Pieza, type Vec3 } from './escena';
 import { frena, mat4, mirar, multiplicar, ortografica, perspectiva, rebota, suave } from './mate';
 import { malla, POR_VERTICE } from './mallas';
-import { contextoWebGPU, ETAPA, MAPA_LEER, USO_BUFFER, USO_TEXTURA } from './gpu';
-import { GLOBALES_FLOATS, POR_INSTANCIA, WGSL } from './shaders';
+import { contextoWebGPU, esPorSoftware, ETAPA, MAPA_LEER, USO_BUFFER, USO_TEXTURA } from './gpu';
+import { GLOBALES_FLOATS, POR_INSTANCIA, wgsl } from './shaders';
 
 // ── Constantes ──────────────────────────────────────────────────────────────
 
@@ -84,6 +84,8 @@ async function crearRecursos(): Promise<Recursos> {
   const device = await adapter.requestDevice({ requiredFeatures: timestamps ? ['timestamp-query'] : [] });
   const info = adapter.info;
   const adaptador = [info?.vendor, info?.architecture, info?.description].filter(Boolean).join(' ') || 'desconocido';
+  // Por software, la profundidad de cada muestra la escribe el fragmento (ver `wgsl` en shaders.ts).
+  const software = esPorSoftware(info, (adapter as GPUAdapter & { isFallbackAdapter?: boolean }).isFallbackAdapter);
   device.addEventListener('uncapturederror', (e) => console.error('WebGPU:', (e as GPUUncapturedErrorEvent).error.message));
   const formato = navigator.gpu.getPreferredCanvasFormat();
 
@@ -106,7 +108,7 @@ async function crearRecursos(): Promise<Recursos> {
     oi += datos.length;
   }
 
-  const modulo = device.createShaderModule({ code: WGSL, label: 'mundo3d' });
+  const modulo = device.createShaderModule({ code: wgsl(software), label: software ? 'mundo3d por software' : 'mundo3d' });
   const info2 = await modulo.getCompilationInfo();
   for (const m of info2.messages) if (m.type === 'error') console.error(`WGSL ${m.lineNum}:${m.linePos} ${m.message}`);
 

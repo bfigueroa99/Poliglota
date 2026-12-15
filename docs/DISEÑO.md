@@ -604,10 +604,15 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     si el motor estaba quieto, nacían ya caídas (ahora llevan su propio reloj). Los últimos puntos sueltos en las aristas
     tenían dos causas. Una era del shader: las derivadas (la grilla del piso, los galones, el brillo) salían de valores
     interpolados en el centroide, que salta de lugar en el borde de cada triángulo; ahora salen de copias interpoladas
-    en el centro. La otra, de la geometría: lo que queda escondido a pocos centímetros bajo una superficie visible (la
-    puerta de la bodega a 1 cm del muro, los brazos del dron por dentro del cuerpo) asomaba en puntos por las aristas
-    de sus triángulos, al menos en SwiftShader. Por eso las piezas encimadas se separan 3 cm y nada corre escondido
-    justo bajo una cáscara, con pruebas que lo fijan. La puerta de rendimiento necesita una
+    en el centro. La otra, del renderizador por software con que se sacan las capturas: SwiftShader evalúa corrida la
+    profundidad de las 4 muestras, y lo que queda escondido a pocos centímetros bajo una superficie visible (la pared
+    de la tierra bajo el borde de una bandeja, el muro detrás de una puerta, los brazos del dron dentro del cuerpo)
+    asomaba en hileras de puntos a lo largo de las aristas. Se probó y se descartó la sombra, la precisión del búfer
+    de profundidad y la interpolación; lo que lo arregla es que cada muestra escriba su propia profundidad desde el
+    fragmento. Eso cuesta caro (el fragmento corre una vez por muestra y la GPU ya no descarta antes de sombrear),
+    así que el motor lo hace solo cuando el adaptador es por software (`esPorSoftware`, en `gpu.ts`); una GPU de
+    verdad calcula bien esa profundidad y usa el shader de siempre. Igual se dejó más holgura donde había poca: la
+    puerta sale 3 cm del muro y los brazos del dron nacen en su cáscara. La puerta de rendimiento necesita una
     GPU de verdad: en la nube solo hay un renderizador por software, así que queda pendiente de correr en un equipo
     con GPU (el comando está en el PR que la trajo).
   - *Las piezas de la Fábrica tienen número*: para que una pieza se deslice por la cinta (y no desaparezca y aparezca

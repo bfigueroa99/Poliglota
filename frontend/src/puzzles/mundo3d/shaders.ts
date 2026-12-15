@@ -8,7 +8,22 @@ export const GLOBALES_FLOATS = 16 * 2 + 4 * 9;
 /** Números por instancia: cuatro vec4 (ver `Entrada`). */
 export const POR_INSTANCIA = 16;
 
-export const WGSL = /* wgsl */ `
+/**
+ * El módulo, en una de dos variantes. Con `profundidadPorMuestra`, los pases principales escriben la profundidad de
+ * cada muestra desde el fragmento, interpolada por ellos mismos. Es para los adaptadores por software: SwiftShader
+ * evalúa la profundidad de las 4 muestras corrida, y lo que queda escondido a pocos centímetros bajo una superficie
+ * (la pared de la tierra bajo el borde de una bandeja, el muro detrás de una puerta) asomaba en hileras de puntos a lo
+ * largo de las aristas. Cuesta caro (el fragmento corre una vez por muestra y la GPU ya no descarta antes de
+ * sombrear), así que una GPU de verdad, que calcula bien esa profundidad, usa la variante de siempre.
+ */
+export function wgsl(profundidadPorMuestra: boolean): string {
+  const zw = profundidadPorMuestra ? '\n  @location(10) @interpolate(perspective, sample) zw: vec2f,' : '';
+  const copiarZw = profundidadPorMuestra ? '\n  s.zw = s.clip.zw;' : '';
+  const salida = (fn: string, cuerpo: string) =>
+    profundidadPorMuestra
+      ? `@fragment fn ${fn}(s: Salida) -> Pintado {\n  return Pintado(${cuerpo}(s), s.zw.x / s.zw.y);\n}`
+      : `@fragment fn ${fn}(s: Salida) -> @location(0) vec4f {\n  return ${cuerpo}(s);\n}`;
+  return /* wgsl */ `
 struct Globales {
   vp: mat4x4f,
   luzVp: mat4x4f,
@@ -56,7 +71,13 @@ struct Salida {
   @location(6) @interpolate(flat) datos: vec4f,
   @location(7) @interpolate(perspective, center) mundoC: vec3f,
   @location(8) @interpolate(perspective, center) normalC: vec3f,
-  @location(9) @interpolate(perspective, center) localC: vec3f,
+  @location(9) @interpolate(perspective, center) localC: vec3f,${zw}
+};
+
+// Lo que escribe un fragmento cuando también pone la profundidad de su muestra.
+struct Pintado {
+  @location(0) color: vec4f,
+  @builtin(frag_depth) hondo: f32,
 };
 
 fn rotar(p: vec3f, giro: f32, inclina: f32) -> vec3f {
@@ -90,7 +111,7 @@ fn aMundo(e: Entrada) -> vec3f {
   s.datos = e.i3;
   s.mundoC = s.mundo;
   s.normalC = s.normal;
-  s.localC = s.local;
+  s.localC = s.local;${copiarZw}
   return s;
 }
 
@@ -218,15 +239,17 @@ fn superficie(s: Salida, dp: vec2f, dl: vec2f, suave: f32) -> vec3f {
   return iluminar(base, normalize(s.normal), s.mundo, s.color.a, brilloso, suave);
 }
 
-@fragment fn fs(s: Salida) -> @location(0) vec4f {
+fn pintarOpaco(s: Salida) -> vec4f {
   let dp = fwidth(s.mundoC.xz);
   let dl = fwidth(s.localC.xz);
   let suave = 1.0 - smoothstep(0.1, 0.5, length(fwidth(s.normalC)));
   return vec4f(terminar(superficie(s, dp, dl, suave), s.mundo, s.clip.xy), 1.0);
 }
 
+${salida('fs', 'pintarOpaco')}
+
 // Los glifos (escritos en el atlas) y lo translúcido: el alfa pasa a cobertura de las 4 muestras.
-@fragment fn fsCobertura(s: Salida) -> @location(0) vec4f {
+fn pintarCobertura(s: Salida) -> vec4f {
   let dp = fwidth(s.mundoC.xz);
   let dl = fwidth(s.localC.xz);
   let suave = 1.0 - smoothstep(0.1, 0.5, length(fwidth(s.normalC)));
@@ -264,4 +287,7 @@ fn superficie(s: Salida, dp: vec2f, dl: vec2f, suave: f32) -> vec3f {
   }
   return vec4f(terminar(c, s.mundo, s.clip.xy), alfa);
 }
+
+${salida('fsCobertura', 'pintarCobertura')}
 `;
+}

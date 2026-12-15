@@ -26,3 +26,18 @@ export const MAPA_LEER = 0x0001;
 export function contextoWebGPU(lienzo: HTMLCanvasElement): GPUCanvasContext | null {
   return lienzo.getContext('webgpu' as '2d') as unknown as GPUCanvasContext | null;
 }
+
+/** Lo que el adaptador cuenta de sí (`GPUAdapterInfo`; `isFallbackAdapter` solo en los navegadores nuevos). */
+export interface DatosAdaptador {
+  vendor?: string;
+  architecture?: string;
+  description?: string;
+  isFallbackAdapter?: boolean;
+}
+
+/** Si el adaptador dibuja por software (SwiftShader, llvmpipe, WARP…) en vez de con una GPU. */
+export function esPorSoftware(datos: DatosAdaptador | undefined, deRespaldo = false): boolean {
+  if (deRespaldo || datos?.isFallbackAdapter) return true;
+  const texto = [datos?.vendor, datos?.architecture, datos?.description].filter(Boolean).join(' ');
+  return /swiftshader|llvmpipe|lavapipe|softpipe|software|warp|basic render/i.test(texto);
+}

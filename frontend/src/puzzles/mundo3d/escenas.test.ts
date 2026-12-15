@@ -10,7 +10,7 @@ import { runFactoryProgram } from '../fabrica/run';
 import { Factory, recipeOf } from '../fabrica/sim';
 import { ERROR, escenaCarrera } from '../fantasma/escena3d';
 import { GHOST_PUZZLES } from '../fantasma/puzzles';
-import { AIRE_LISTA, BORDE_LISTA, BORDE_PLAGA, escenaBahia, puntosBahia, VUELO } from '../invernadero/escena3d';
+import { AIRE_LISTA, AMARILLO_LISTA, BORDE_LISTA, BORDE_PLAGA, escenaBahia, puntosBahia, VUELO } from '../invernadero/escena3d';
 import { INVERNADERO } from '../invernadero/puzzles';
 import { runProgram } from '../invernadero/run';
 import { Bay } from '../invernadero/sim';
@@ -173,12 +173,22 @@ describe('lo que se ve en la bahía', () => {
 
   it('el rombo de lo que está listo flota con aire sobre lo más alto de su planta, colgado de un hilo, y su bandeja se enciende', async () => {
     let rombos = 0;
+    let bajoDron = 0;
     for (const def of INVERNADERO) {
       const { actions } = await runProgram(def, 'javascript', def.solution);
       const bay = new Bay(def);
       for (const a of [null, ...actions]) {
         if (a) bay.act(a);
         const e = escenaBahia(bay);
+        // Bajo el dron no hay rombo (se le encimaba): la luz del dron se enciende del mismo amarillo.
+        const abajo = bay.at(bay.x, bay.y)!;
+        const listaAbajo = e.piezas.some((p) => p.clave.startsWith(`c-${bay.x}-${bay.y}-`) && p.clave.endsWith('-lista'));
+        const luz = e.piezas.find((p) => p.clave === 'bot-luz')!;
+        const borde = e.piezas.find((p) => p.clave === `c-${bay.x}-${bay.y}-bandeja` || p.clave === `c-${bay.x}-${bay.y}-borde`);
+        const madura = Boolean(abajo.crop) && borde?.color === BORDE_LISTA.color;
+        expect(listaAbajo).toBe(false);
+        expect(luz.color === AMARILLO_LISTA, `luz del dron sobre ${bay.x},${bay.y}`).toBe(madura);
+        if (madura) bajoDron++;
         for (const r of e.piezas.filter((p) => p.clave.endsWith('-lista'))) {
           const planta = r.clave.slice(0, -'-lista'.length);
           rombos++;
@@ -192,12 +202,8 @@ describe('lo que se ve en la bahía', () => {
           const tope = Math.max(...e.piezas.filter((p) => p.clave.startsWith(`${planta}-`) && p !== r && p !== hilo).map((p) => p.pos[1] + escala3(p.escala)[1]));
           // Ninguna planta llega a la altura del dron, con aire de por medio.
           expect(tope, planta).toBeLessThan(VUELO - 0.25);
-          if (!hilo) {
-            // Bajo el dron, el rombo va encima de él.
-            expect(e.piezas.find((p) => p.clave === 'bot-cuerpo')!.pos).toEqual([r.pos[0], VUELO, r.pos[2]]);
-            expect(r.pos[1], r.clave).toBeGreaterThan(VUELO);
-            continue;
-          }
+          expect(hilo, planta).toBeDefined();
+          if (!hilo) continue;
           expect(r.pos[1] - tope, r.clave).toBeGreaterThanOrEqual(AIRE_LISTA - 1e-9);
           // Un hilo lo baja hasta la planta, sin entrar en ella.
           expect(hilo.pos[1]).toBeGreaterThanOrEqual(tope - 1e-9);
@@ -206,6 +212,7 @@ describe('lo que se ve en la bahía', () => {
       }
     }
     expect(rombos).toBeGreaterThan(0);
+    expect(bajoDron).toBeGreaterThan(0);
   });
 
   it('el dron no echa la sombra del sol: la suya va redonda justo debajo, dentro del marco de su bandeja', () => {

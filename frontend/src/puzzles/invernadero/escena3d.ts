@@ -80,7 +80,7 @@ const ROMBO: [number, number, number] = [0.28, 0.34, 0.28];
 /** Cuánto aire queda entre lo más alto de una planta lista y su rombo. */
 export const AIRE_LISTA = 0.42;
 /** El rombo de «lista para cosechar»: un amarillo saturado, que no se confunda con un tomate verde. */
-const AMARILLO_LISTA = '#ffd21f';
+export const AMARILLO_LISTA = '#ffd21f';
 /** El borde de la bandeja de una planta lista: se enciende del amarillo del rombo, que así queda atado a su casilla. */
 // Un ámbar más hondo y apagado que el rombo: del mismo amarillo, un rombo sobre la bandeja de atrás se fundía con su
 // borde encendido.
@@ -251,10 +251,9 @@ function planta(piezas: Pieza[], clave: string, cell: Cell, x: number, y: number
     const i = p.inclina ?? 0;
     alto = Math.max(alto, p.pos[1] - y + Math.max(ey, ey * Math.cos(i) + (ez / 2) * Math.abs(Math.sin(i))));
   }
-  if (madura && bajoDron) {
-    // Bajo el dron, el rombo va encima de él (en la planta lo taparía justo cuando importa: el dron va a cosecharla).
-    piezas.push({ clave: `${base}-lista`, malla: 'diamante', pos: [x, VUELO + 0.36, z], escala: ROMBO, color: AMARILLO_LISTA, brillo: 0.8, anim: 'gira', sombra: false });
-  } else if (madura) {
+  // Bajo el dron no lleva rombo: en la planta lo taparía el dron, y encima de él, desde la cámara alta, se le encimaba
+  // como una bandera clavada. La luz del dron se enciende del mismo amarillo (y el borde de la bandeja sigue encendido).
+  if (madura && !bajoDron) {
     // Lista para cosechar: un rombo grande que gira encima de la planta, como el brillo del tablero en 2D.
     // Va con aire de por medio sobre lo más alto de la planta (si no, desde la cámara alta se ve clavado en ella).
     // Tan alto, en pantalla cae sobre la bandeja de atrás: un hilo amarillo lo baja hasta su planta, y el borde
@@ -377,12 +376,17 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
   const [bx, , bz] = celda(bay.x, bay.y, ancho, fondo);
   const rot = (ox: number, oz: number): [number, number] => [bx + ox * Math.cos(g) + oz * Math.sin(g), bz - ox * Math.sin(g) + oz * Math.cos(g)];
   const vivo = bay.status !== 'out';
+  const abajo = bay.at(bay.x, bay.y);
+  const listaAbajo = Boolean(abajo && lista(abajo));
   const partes: Pieza[] = [
     { clave: 'bot-cuerpo', malla: 'esfera', pos: [bx, VUELO, bz], escala: [0.32, 0.18, 0.32], color: 'vim-fg', tono: 0.85 },
     { clave: 'bot-visor', malla: 'caja', pos: [...ins(rot(0, 0.13), VUELO + 0.04)], escala: [0.2, 0.09, 0.06], color: 'vim-muted', tono: 1 },
     { clave: 'bot-ojo-i', malla: 'esfera', pos: [...ins(rot(-0.045, 0.16), VUELO + 0.06)], escala: 0.055, color: vivo ? 'vim-green' : 'vim-red', brillo: 1.2 },
     { clave: 'bot-ojo-d', malla: 'esfera', pos: [...ins(rot(0.045, 0.16), VUELO + 0.06)], escala: 0.055, color: vivo ? 'vim-green' : 'vim-red', brillo: 1.2 },
-    { clave: 'bot-luz', malla: 'esfera', pos: [bx, VUELO + 0.15, bz], escala: 0.07, color: 'vim-blue', brillo: 1.4 },
+    // La luz de arriba: amarilla, más grande y latiendo si la planta de abajo está lista para cosechar.
+    listaAbajo
+      ? { clave: 'bot-luz', malla: 'esfera', pos: [bx, VUELO + 0.14, bz], escala: 0.1, color: AMARILLO_LISTA, brillo: 1.2, anim: 'late' }
+      : { clave: 'bot-luz', malla: 'esfera', pos: [bx, VUELO + 0.15, bz], escala: 0.07, color: 'vim-blue', brillo: 1.4 },
   ];
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
@@ -398,7 +402,7 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
   }
   // El dron no echa la sombra del sol (caía lejos, a veces fuera de la bahía, y lo ubicaba donde no estaba): lleva
   // una redonda justo debajo, en la tierra de su bandeja.
-  for (const p of partes) piezas.push({ ...p, giro: p.giro ?? g, anim: bay.status === 'won' ? 'flota' : undefined, grupo: 'bot', sombra: false });
+  for (const p of partes) piezas.push({ ...p, giro: p.giro ?? g, anim: bay.status === 'won' ? 'flota' : p.anim, grupo: 'bot', sombra: false });
   // Un marco claro alrededor de la bandeja de abajo: con la cámara alta, el dron y su sombra caen sobre la casilla de
   // atrás o de al lado, y sin el marco no se sabe sobre cuál está. Va por fuera del borde, en la junta entre
   // bandejas, para no tapar el borde amarillo de una planta lista.
