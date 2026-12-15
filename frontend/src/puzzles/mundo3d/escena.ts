@@ -29,9 +29,10 @@ export type Material =
   | 'liso'
   | 'suelo' // la grilla de la cubierta, que se desvanece en la niebla
   | 'cinta' // galones que corren por la cara de arriba hacia +x (con el giro de la pieza)
-  | 'agua'; // un brillo que ondula
+  | 'agua' // un brillo que ondula
+  | 'halo'; // luz propia que se apaga hacia el borde del disco, mezclada con su alfa (un resplandor en el piso)
 
-export const MATERIALES: readonly Material[] = ['liso', 'suelo', 'cinta', 'agua'];
+export const MATERIALES: readonly Material[] = ['liso', 'suelo', 'cinta', 'agua', 'halo'];
 
 /** Movimiento propio de una pieza, aunque la escena no cambie. Con movimiento reducido no corre. */
 export type Anim = 'gira' | 'flota' | 'late' | 'mece' | 'prensa';
@@ -61,6 +62,11 @@ export interface Pieza {
   /** Con `cinta`, si los galones corren. */
   corre?: boolean;
   anim?: Anim;
+  /**
+   * Las piezas de una misma cosa (un cuerpo y sus ojos) comparten la fase de su animación con esta clave: cada una
+   * con la suya, al flotar se separaban.
+   */
+  grupo?: string;
   /** Al cambiar de lugar, salta en arco (un movimiento de Vim que vuela por encima) en vez de deslizarse. */
   salto?: boolean;
   /** Al cambiar de lugar, gira para mirar hacia donde va (el bot). */

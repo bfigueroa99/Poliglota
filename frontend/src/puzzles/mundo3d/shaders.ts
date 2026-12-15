@@ -20,7 +20,7 @@ struct Globales {
   acento: vec4f,    // rgb, w = movimiento (0 con movimiento reducido)
   grilla: vec4f,    // xy = corrimiento de la grilla del suelo; zw = ancho y fondo del tablero
   atlas: vec4f,     // columnas, filas, 0, 0
-  extra: vec4f,     // x = sacudón de la cámara, y sin uso, zw = tamaño del lienzo en píxeles
+  extra: vec4f,     // x = sacudón de la cámara, y = a qué distancia del ojo empieza la niebla, zw = tamaño del lienzo
 };
 
 @group(0) @binding(0) var<uniform> g: Globales;
@@ -120,7 +120,7 @@ fn azar(p: vec2f) -> f32 {
 
 // La niebla, el tonemapping y el dithering, que va al final: sin él, los degradados largos de la niebla hacen bandas.
 fn terminar(c: vec3f, mundo: vec3f, pix: vec2f) -> vec3f {
-  let d = length(g.ojo.xyz - mundo);
+  let d = max(length(g.ojo.xyz - mundo) - g.extra.y, 0.0);
   let f = 1.0 - exp(-pow(d * g.niebla.w, 2.0));
   let conNiebla = mix(c, g.niebla.rgb, clamp(f, 0.0, 1.0));
   // Viñeta: las esquinas un poco más oscuras llevan la mirada al centro del tablero.
@@ -201,7 +201,7 @@ fn superficie(s: Salida, dp: vec2f, dl: vec2f, suave: f32) -> vec3f {
     base = suelo(s.mundo, base, dp);
   } else if (material > 1.5 && material < 2.5) {
     base = cinta(s.local, s.nlocal, base, s.datos.w, dl);
-  } else if (material > 2.5) {
+  } else if (material > 2.5 && material < 3.5) {
     base = agua(s.mundo, base);
   }
   // El suelo es mate: un brillo de sol en la cubierta, cerca de la cámara, se come el tablero.
@@ -243,6 +243,11 @@ fn superficie(s: Salida, dp: vec2f, dl: vec2f, suave: f32) -> vec3f {
     let n = normalize(s.normal);
     let ndl = max(dot(n, g.sol.xyz), 0.0) * sombra(s.mundo, n);
     c = s.color.rgb * (0.55 + 0.45 * ndl) + s.color.rgb * s.color.a * 1.6;
+  } else if (s.datos.z > 3.5) {
+    // Un halo: luz propia que se apaga hacia el borde del disco (uno opaco de borde duro parecía un plato).
+    let r = length(s.local.xz) * 2.0;
+    alfa = alfa * pow(1.0 - smoothstep(0.15, 1.0, r), 1.6);
+    c = s.color.rgb * (0.5 + s.color.a * 1.6);
   } else {
     c = superficie(s, dp, dl, suave);
     // Un tramado que se mueve con el píxel: el alfa constante no deja un dibujo fijo.

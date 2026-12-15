@@ -19,6 +19,10 @@ const CENTRO_ARO = 0.45;
 const CERRADA = '#e8432f';
 /** El halo del cursor en el piso. */
 const HALO = '#2f86ff';
+/** El dorado de una moneda: el `--vim-yellow` del tema, con la luz fría, se leía amarillo pálido de mantequilla. */
+export const ORO = '#f5b301';
+/** Cuánto se echan hacia atrás las monedas que giran: así nunca quedan de canto frente a la cámara alta. */
+const ECHADA_MONEDA = -0.3;
 
 export interface EstadoLaberinto {
   maze: Maze;
@@ -106,8 +110,9 @@ export function escenaLaberinto({ maze, run, choque, vuelta }: EstadoLaberinto):
         pos: [x, ALTO_PISO + 0.03, z + 0.2],
         escala: 0.4,
         inclina: -Math.PI / 2,
+        // Apagada y oscura: que se vaya al fondo y no se confunda con una que falta.
         color: 'vim-muted',
-        tono: 0.55,
+        tono: 0.35,
       });
       efectos.push({ clave: `moneda-${i}-${vuelta}`, tipo: 'chispas', pos: [x, ALTO_PISO, z], color: 'vim-yellow' });
     } else {
@@ -116,8 +121,9 @@ export function escenaLaberinto({ maze, run, choque, vuelta }: EstadoLaberinto):
         malla: 'moneda',
         pos: [x, ALTO_PISO + 0.04, z],
         escala: 0.62,
-        color: 'vim-yellow',
-        brillo: 0.35,
+        inclina: ECHADA_MONEDA,
+        color: ORO,
+        brillo: 0.4,
         anim: 'gira',
       });
     }
@@ -167,17 +173,11 @@ export function escenaLaberinto({ maze, run, choque, vuelta }: EstadoLaberinto):
       brillo: 0.3,
     });
   }
-  piezas.push({
-    clave: 'salida-disco',
-    malla: 'cilindro',
-    pos: [sx, ALTO_PISO, sz],
-    escala: abierta ? [0.72, 0.02, 0.72] : [0.5, 0.02, 0.5],
-    // Cerrada, un disco chico y oscuro, sin el rojo del aro: juntos se leían como una sola mancha con forma de balde.
-    color: abierta ? 'vim-green' : 'vim-bar',
-    tono: abierta ? 1 : 1.3,
-    brillo: abierta ? 1.1 : 0,
-    sombra: false,
-  });
+  if (abierta) {
+    // Abierta, un disco verde que brilla en el piso. Cerrada no lleva: oscuro parecía un agujero bajo la señal, y del
+    // rojo del aro, un balde.
+    piezas.push({ clave: 'salida-disco', malla: 'cilindro', pos: [sx, ALTO_PISO, sz], escala: [0.72, 0.02, 0.72], color: 'vim-green', brillo: 1.1, sombra: false });
+  }
 
   // El cursor de bloque: salta en arco (un salto de Vim vuela por encima de lo que haya en medio), con su halo que
   // se queda en el piso y marca por dónde pasó, y dos ojos que miran a la cámara.
@@ -196,22 +196,25 @@ export function escenaLaberinto({ maze, run, choque, vuelta }: EstadoLaberinto):
     piezas.push({
       clave: `cursor-ojo-${lado}`,
       malla: 'esfera',
-      pos: [cx + lado * 0.13, ALTO_PISO + 0.46, cz + 0.27],
+      // Altos en la cara: más abajo, el muro de delante los tapaba.
+      pos: [cx + lado * 0.13, ALTO_PISO + 0.54, cz + 0.27],
       escala: 0.11,
       color: 'vim-bar',
       salto: true,
       anim: run.solved ? 'flota' : undefined,
+      grupo: 'cursor',
     });
   }
   piezas.push({
     clave: 'cursor-halo',
     malla: 'cilindro',
-    pos: [cx, ALTO_PISO, cz],
-    escala: [0.76, 0.012, 0.76],
-    // Un azul más saturado que el cursor: del mismo celeste, el cubo parecía derretido sobre una peana.
+    pos: [cx, ALTO_PISO + 0.004, cz],
+    escala: [1.2, 0.004, 1.2],
+    // Un resplandor azul más saturado que el cursor, que se apaga hacia afuera: un disco opaco parecía un plato.
     color: HALO,
-    tono: 0.7,
-    brillo: 0.25,
+    brillo: 0.6,
+    alfa: 0.9,
+    material: 'halo',
     sombra: false,
   });
 

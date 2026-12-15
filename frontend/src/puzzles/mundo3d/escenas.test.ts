@@ -7,10 +7,10 @@ import { buildFactory } from '../fabrica/layout';
 import { escenaFabrica, FORMA, puntosFabrica, SILUETA } from '../fabrica/escena3d';
 import { FABRICA } from '../fabrica/puzzles';
 import { runFactoryProgram } from '../fabrica/run';
-import { Factory } from '../fabrica/sim';
+import { Factory, recipeOf } from '../fabrica/sim';
 import { ERROR, escenaCarrera } from '../fantasma/escena3d';
 import { GHOST_PUZZLES } from '../fantasma/puzzles';
-import { AIRE_LISTA, BORDE_PLAGA, escenaBahia, puntosBahia, VUELO } from '../invernadero/escena3d';
+import { AIRE_LISTA, BORDE_LISTA, BORDE_PLAGA, escenaBahia, puntosBahia, VUELO } from '../invernadero/escena3d';
 import { INVERNADERO } from '../invernadero/puzzles';
 import { runProgram } from '../invernadero/run';
 import { Bay } from '../invernadero/sim';
@@ -72,14 +72,16 @@ describe('el Laberinto en 3D', () => {
     const e = escenaLaberinto({ maze, run: startRun(maze), choque: null, vuelta: 0 });
     const aro = e.piezas.find((p) => p.clave === 'salida')!;
     const barra = e.piezas.find((p) => p.clave === 'salida-barra')!;
-    const disco = e.piezas.find((p) => p.clave === 'salida-disco')!;
+    // Cerrada no lleva disco en el piso (oscuro parecía un agujero bajo la señal).
+    expect(e.piezas.some((p) => p.clave === 'salida-disco')).toBe(false);
+    const centro = celda(maze.exit[1], maze.exit[0], Math.max(...maze.lines.map((l) => l.length)), maze.lines.length);
     // Echado lejos de la cámara (que mira desde +z): el giro lleva su +z a (sen g, cos g).
     expect(Math.cos(aro.giro!) * Math.sin(aro.inclina!)).toBeLessThan(0);
     // El centro del aro (a 0,45 de su base, por su eje inclinado) cae sobre el centro de la casilla.
     const eje = (p: typeof aro, l: number) => [p.pos[0] + l * Math.sin(p.inclina!) * Math.sin(p.giro!), p.pos[2] + l * Math.sin(p.inclina!) * Math.cos(p.giro!)];
     const [cx, cz] = eje(aro, 0.45);
-    expect(cx).toBeCloseTo(disco.pos[0], 6);
-    expect(cz).toBeCloseTo(disco.pos[2], 6);
+    expect(cx).toBeCloseTo(centro[0], 6);
+    expect(cz).toBeCloseTo(centro[2], 6);
     // La barra, con la misma inclinación, tiene su centro en el del aro.
     expect([barra.giro, barra.inclina]).toEqual([aro.giro, aro.inclina]);
     const [bx, bz] = eje(barra, escala3(barra.escala)[1] / 2);
@@ -180,10 +182,11 @@ describe('lo que se ve en la bahía', () => {
         for (const r of e.piezas.filter((p) => p.clave.endsWith('-lista'))) {
           const planta = r.clave.slice(0, -'-lista'.length);
           rombos++;
-          // El borde de su bandeja se enciende del mismo amarillo, para que se sepa de cuál es.
+          // El borde de su bandeja se enciende de un ámbar más hondo, para que se sepa de cuál es sin fundirse con él.
           const casilla = planta.split('-').slice(0, 3).join('-');
           const borde = e.piezas.find((p) => p.clave === `${casilla}-bandeja` || p.clave === `${casilla}-borde`);
-          expect(borde?.color, casilla).toBe(r.color);
+          expect(borde?.color, casilla).toBe(BORDE_LISTA.color);
+          expect(r.color).not.toBe(BORDE_LISTA.color);
           const hilo = e.piezas.find((p) => p.clave === `${planta}-hilo`);
           // Las mallas se apoyan en su `pos`: lo más alto de una pieza es pos.y + su alto.
           const tope = Math.max(...e.piezas.filter((p) => p.clave.startsWith(`${planta}-`) && p !== r && p !== hilo).map((p) => p.pos[1] + escala3(p.escala)[1]));
@@ -344,19 +347,19 @@ describe('la Fábrica en 3D', () => {
             const clave = `m-${gx}-${gy}`;
             const mezcla = e.piezas.find((p) => p.clave.endsWith(`${gx}-${gy}-mezcla`));
             const cargas = e.piezas.filter((p) => p.clave.includes(`${gx}-${gy}-carga-`));
-            if (estado.making) {
-              expect(mezcla?.malla, clave).toBe(FORMA[estado.making].malla);
-              expect(cargas).toHaveLength(0);
-            } else {
-              expect(mezcla).toBeUndefined();
-              expect(cargas).toHaveLength(2);
-              // A todo color y encendida la que ya tiene; la que le falta, una silueta oscura.
-              for (const c of cargas) {
-                const item = c.clave.split('-carga-')[1] as keyof typeof FORMA;
-                const tiene = estado.inputs.includes(item);
-                expect(c.color, `${clave} ${item}`).toBe(tiene ? FORMA[item].color : SILUETA);
-                expect(c.brillo! > 0, `${clave} ${item}`).toBe(tiene);
-              }
+            const receta = recipeOf(b)!;
+            // La que está mezclando, girando; las casillas de la receta, siempre (nada se encoge hasta ser una mota).
+            if (estado.making) expect(mezcla?.malla, clave).toBe(FORMA[estado.making].malla);
+            else expect(mezcla).toBeUndefined();
+            expect(cargas).toHaveLength(receta.inputs.length);
+            // A todo color y encendida la que ya tiene (y las dos en el tic en que empieza a mezclar); la que le
+            // falta, una silueta oscura.
+            const recien = estado.making !== null && estado.busy === receta.time;
+            for (const c of cargas) {
+              const item = c.clave.split('-carga-')[1] as keyof typeof FORMA;
+              const tiene = recien || estado.inputs.includes(item);
+              expect(c.color, `${clave} ${item}`).toBe(tiene ? FORMA[item].color : SILUETA);
+              expect(c.brillo! > 0, `${clave} ${item}`).toBe(tiene);
             }
             vistas++;
           }
@@ -429,6 +432,37 @@ describe('la carrera del fantasma en 3D', () => {
   it('un salto de línea se ve como ↵', () => {
     const e = escenaCarrera({ text: 'a\nb', pos: 0, ghostAt: 0, lastError: false, errors: 0, vuelta: 0 });
     expect(e.piezas.find((p) => p.clave === 'letra-1')?.glifo).toBe('↵');
+  });
+
+  it('el fantasma tiene ojos que miran a la cámara y flotan con él', () => {
+    const e = escenaCarrera({ text: 'hola mundo', pos: 2, ghostAt: 4, lastError: false, errors: 0, vuelta: 0 });
+    const fantasma = e.piezas.find((p) => p.clave === 'fantasma')!;
+    const ojos = e.piezas.filter((p) => p.clave.startsWith('fantasma-'));
+    expect(ojos).toHaveLength(4);
+    for (const ojo of ojos) {
+      // La misma animación y la misma fase que el cuerpo: si no, se le despegan al flotar.
+      expect(ojo.anim).toBe(fantasma.anim);
+      expect(ojo.grupo).toBe('fantasma');
+      // Del lado de la cámara (más +z que el centro del fantasma) y en la cara, no en el faldón.
+      expect(ojo.pos[2]).toBeGreaterThan(fantasma.pos[2] + 0.2);
+      expect(ojo.pos[1]).toBeGreaterThan(fantasma.pos[1] + 0.4);
+    }
+  });
+
+  it('la meta: los postes nacen en las puntas de la franja y el letrero va de poste a poste', () => {
+    const text = 'hola';
+    const e = escenaCarrera({ text, pos: 4, ghostAt: 3, lastError: false, errors: 0, vuelta: 0 });
+    const pieza = (clave: string) => e.piezas.find((p) => p.clave === clave)!;
+    const franja = pieza('meta-franja');
+    const [a, b] = [pieza('meta-poste--1'), pieza('meta-poste-1')];
+    const entrePostes = Math.hypot(a.pos[0] - b.pos[0], a.pos[2] - b.pos[2]);
+    expect(entrePostes).toBeCloseTo(escala3(franja.escala)[0], 5);
+    // El centro de la franja, entre los dos postes (antes quedaba corrida hacia un lado).
+    expect((a.pos[0] + b.pos[0]) / 2).toBeCloseTo(franja.pos[0], 5);
+    expect((a.pos[2] + b.pos[2]) / 2).toBeCloseTo(franja.pos[2], 5);
+    expect(escala3(pieza('meta-arco').escala)[0]).toBeGreaterThanOrEqual(entrePostes);
+    // A cuadros también arriba: un travesaño liso se leía como un arco de fútbol.
+    expect(e.piezas.filter((p) => p.clave.startsWith('meta-bandera-')).length).toBeGreaterThanOrEqual(10);
   });
 });
 

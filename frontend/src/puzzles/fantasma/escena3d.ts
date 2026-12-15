@@ -30,12 +30,15 @@ function rumbo(i: number): number {
   return Math.atan2(-dx, 1);
 }
 
-/** Un punto a `lado` del centro de la baldosa `i`, de través a la pista (negativo: a la izquierda de quien corre). */
-function alLado(i: number, lado: number): [number, number, number] {
+/**
+ * Un punto a `lado` del centro de la baldosa `i`, de través a la pista (negativo: a la izquierda de quien corre), y a
+ * `atras` de ella, a lo largo de la pista (positivo: hacia la cámara).
+ */
+function alLado(i: number, lado: number, atras = 0): [number, number, number] {
   const [x, , z] = enPista(i);
   const dx = Math.cos(i * 0.11) * 0.11 * 2.2;
   const n = Math.hypot(1, dx);
-  return [x + (lado * 1) / n, 0, z + (lado * dx) / n];
+  return [x + (lado - atras * dx) / n, 0, z + (lado * dx + atras) / n];
 }
 
 /** El error: un rojo saturado (el `--vim-red` del tema es salmón y no alarma). */
@@ -46,6 +49,8 @@ const PUNTUACION = '.,;:\'"`';
 const AZUL_TU = '#2f86ff';
 /** El fantasma: dorado. */
 const DORADO = '#e8961a';
+/** Los cuadros oscuros de la meta. */
+const CUADRO_OSCURO = '#15171c';
 
 /** Cuánto se apartan los carriles del centro de la pista. */
 const CARRIL = 1.15;
@@ -67,23 +72,35 @@ export function escenaCarrera({ text, pos, ghostAt, lastError, errors, vuelta }:
     const [x, , z] = enPista(i);
     const giro = rumbo(i);
     if (i === largo) {
-      // La meta: un arco claro de lado a lado (los dos carriles) y una franja a cuadros en el piso.
-      for (const lado of [-1, 1]) {
-        const [px, , pz] = alLado(i, lado * 1.85);
-        piezas.push({ clave: `meta-poste-${lado}`, malla: 'cilindro', pos: [px, 0, pz], escala: [0.18, 1.6, 0.18], color: 'vim-fg', tono: 0.85 });
-      }
-      piezas.push({ clave: 'meta-arco', malla: 'caja', pos: [x, 1.5, z], escala: [3.9, 0.22, 0.22], giro, color: 'vim-fg', brillo: 0.6 });
+      // La meta: una franja a cuadros pareja en el piso, de un carril al otro, y encima un letrero a cuadros entre dos
+      // postes que nacen en las puntas de la franja (un travesaño liso entre dos postes parecía un arco de fútbol).
+      const MEDIO = 1.8;
+      piezas.push({ clave: 'meta-franja', malla: 'caja', pos: [x, 0, z], escala: [MEDIO * 2, 0.05, 0.6], giro, color: CUADRO_OSCURO });
       for (let fila = 0; fila < 2; fila++) {
-        for (let k = 0; k < 12; k++) {
-          const [qx, , qz] = alLado(i, -1.65 + 0.3 * k + 0.15);
+        for (let k = fila % 2; k < 12; k += 2) {
+          const [qx, , qz] = alLado(i, -MEDIO + 0.15 + 0.3 * k, fila ? 0.15 : -0.15);
+          piezas.push({ clave: `meta-cuadro-${fila}-${k}`, malla: 'caja', pos: [qx, 0.05, qz], escala: [0.3, 0.012, 0.3], giro, color: 'vim-fg', tono: 0.95, sombra: false });
+        }
+      }
+      for (const lado of [-1, 1]) {
+        const [px, , pz] = alLado(i, lado * MEDIO);
+        piezas.push({ clave: `meta-poste-${lado}`, malla: 'cilindro', pos: [px, 0, pz], escala: [0.16, 1.82, 0.16], color: 'vim-fg', tono: 0.85 });
+      }
+      const ALTO_LETRERO = 1.42;
+      piezas.push({ clave: 'meta-arco', malla: 'caja', pos: [x, ALTO_LETRERO, z], escala: [MEDIO * 2 + 0.16, 0.4, 0.08], giro, color: CUADRO_OSCURO });
+      for (let fila = 0; fila < 2; fila++) {
+        for (let k = fila % 2; k < 12; k += 2) {
+          const [qx, , qz] = alLado(i, -MEDIO + 0.15 + 0.3 * k);
           piezas.push({
-            clave: `meta-cuadro-${fila}-${k}`,
+            clave: `meta-bandera-${fila}-${k}`,
             malla: 'caja',
-            pos: [qx, 0, qz + (fila ? 0.15 : -0.15)],
-            escala: [0.3, 0.13, 0.3],
+            pos: [qx, ALTO_LETRERO + 0.05 + fila * 0.15, qz],
+            escala: [0.3, 0.15, 0.1],
             giro,
-            color: (k + fila) % 2 ? 'vim-fg' : 'vim-bar',
-            tono: (k + fila) % 2 ? 0.9 : 1.2,
+            color: 'vim-fg',
+            tono: 0.95,
+            brillo: 0.25,
+            sombra: false,
           });
         }
       }
@@ -106,15 +123,18 @@ export function escenaCarrera({ text, pos, ghostAt, lastError, errors, vuelta }:
     });
     for (const [lado, nombre] of [[-1, 'i'], [1, 'd']] as const) {
       const [lx, , lz] = alLado(i, lado * CARRIL);
-      piezas.push({ clave: `carril-${nombre}-${i}`, malla: 'caja', pos: [lx, 0, lz], escala: [0.86, 0.06, 0.94], giro, color: 'vim-bar', tono: 1.5 });
+      // Más claros que el piso: oscuros, se fundían con él y quien corre parecía flotar en el vacío.
+      piezas.push({ clave: `carril-${nombre}-${i}`, malla: 'caja', pos: [lx, 0, lz], escala: [0.86, 0.06, 0.94], giro, color: 'vim-line', tono: 0.85 });
     }
     // Sobre lo escrito (verde) y sobre la baldosa que toca (azul claro o roja), la letra va oscura: blanca no se lee.
     const tinta = { color: hecha ? 'vim-green-ink' : actual ? 'vim-bg' : 'vim-fg', tono: hecha || actual ? 1 : 0.9, brillo: hecha || actual ? 0 : 0.12 };
     if (ch === ' ') {
       // El espacio también se ve (una baldosa vacía parecería una letra que falta), como una barra espaciadora en
       // relieve al centro: un «␣» es bajo y fino, y de lejos se confundía con una «r».
-      // Siempre clara y en relieve, también sobre lo escrito: oscura, se leía como una ranura o un guion.
-      piezas.push({ clave: `letra-${i}`, malla: 'caja', pos: [x, 0.12, z], escala: [0.66, 0.06, 0.16], giro, color: 'vim-fg', tono: 1, brillo: actual ? 0.05 : 0.15 });
+      // Siempre clara y en relieve, también sobre lo escrito: oscura, se leía como una ranura o un guion. Es una
+      // tecla ancha, con su base y su tapa: una barra fina también se leía como un guion.
+      piezas.push({ clave: `letra-${i}`, malla: 'caja', pos: [x, 0.12, z], escala: [0.94, 0.06, 0.34], giro, color: 'vim-fg', tono: 0.62, brillo: 0.05 });
+      piezas.push({ clave: `letra-${i}-tapa`, malla: 'caja', pos: [x, 0.18, z], escala: [0.82, 0.04, 0.24], giro, color: 'vim-fg', tono: 1, brillo: actual ? 0.05 : 0.15 });
     } else {
       piezas.push({
         clave: `letra-${i}`,
@@ -133,11 +153,35 @@ export function escenaCarrera({ text, pos, ghostAt, lastError, errors, vuelta }:
   const tuEn = Math.min(pos, largo);
   const [tx, , tz] = alLado(tuEn, -CARRIL);
   piezas.push({ clave: 'tu', malla: 'caja', pos: [tx, 0.06, tz], escala: [0.5, 0.62, 0.5], giro: rumbo(tuEn), color: AZUL_TU, brillo: 0.3, salto: true, solido: true });
+  // Un resplandor en el carril, debajo: sin él no se veía dónde se apoya.
+  piezas.push({ clave: 'tu-halo', malla: 'cilindro', pos: [tx, 0.064, tz], escala: [0.95, 0.004, 0.95], color: AZUL_TU, brillo: 0.6, alfa: 0.9, material: 'halo', sombra: false });
   // El fantasma: dorado y luminoso, como en 2D (la vista 3D es oscura en los dos temas: usa los colores --vim-*),
   // por su carril, al lado de las letras: nunca encima de lo que hay que leer.
   const suEn = Math.min(ghostAt, largo);
   const [gx, , gz] = alLado(suEn, CARRIL);
   piezas.push({ clave: 'fantasma', malla: 'fantasma', pos: [gx, 0.14, gz], escala: [0.68, 0.88, 0.68], giro: rumbo(suEn), color: DORADO, brillo: 0.3, anim: 'flota', solido: true });
+  // Sus ojos miran hacia atrás, a ti y a la cámara: sin cara, era una gota dorada. Flotan con él.
+  for (const lado of [-1, 1]) {
+    for (const [parte, ancho, adelante, color, tono] of [
+      ['ojo', 0.12, 0.27, 'vim-fg', 1],
+      ['pupila', 0.06, 0.32, 'vim-bg', 1],
+    ] as const) {
+      const [ox, , oz] = alLado(suEn, CARRIL + lado * 0.1, adelante);
+      piezas.push({
+        clave: `fantasma-${parte}-${lado}`,
+        malla: 'esfera',
+        pos: [ox, 0.14 + 0.62 - ancho * 0.6, oz],
+        escala: [ancho, ancho * 1.25, ancho * 0.6],
+        giro: rumbo(suEn),
+        color,
+        tono,
+        brillo: parte === 'ojo' ? 0.25 : 0,
+        anim: 'flota',
+        grupo: 'fantasma',
+        sombra: false,
+      });
+    }
+  }
 
   const [cx, , cz] = enPista(tuEn);
   if (errors > 0) efectos.push({ clave: `error-${vuelta}-${errors}`, tipo: 'choque', pos: [cx, 0.15, cz], color: 'vim-red' });

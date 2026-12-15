@@ -538,7 +538,7 @@ class MotorWebGPU implements Motor {
         f.vida = f.vidaDesde;
         f.vidaHacia = 1;
         f.tVida = ahora;
-        f.fase = (hash(p.clave) % 1000) / 159.15;
+        f.fase = (hash(p.grupo ?? p.clave) % 1000) / 159.15;
       } else {
         f = this.fichas[i];
         this.valores(p, this.nuevos);
@@ -555,7 +555,7 @@ class MotorWebGPU implements Motor {
       f.malla = MALLAS.indexOf(p.malla);
       const translucido = (p.alfa ?? 1) < 0.999 || p.glifo !== undefined;
       const sombra = p.sombra ?? (!translucido && p.malla !== 'plano');
-      f.tipo = p.glifo !== undefined ? 3 : translucido ? 2 : sombra ? 0 : 1;
+      f.tipo = p.glifo !== undefined || p.material === 'halo' ? 3 : translucido ? 2 : sombra ? 0 : 1;
       f.glifo = p.glifo !== undefined ? indiceGlifo(p.glifo) : -1;
       f.material = MATERIALES.indexOf(p.material ?? 'liso');
       f.corre = p.corre ? 1 : 0;
@@ -682,19 +682,21 @@ class MotorWebGPU implements Motor {
       q.b = b;
       if (tipo === 'gotas') {
         // El riego: gotas que caen desde arriba (el dron) en un cono corto y se apagan al tocar la tierra (`pos`).
-        const radio = 0.06 + this.azar() * 0.12;
-        q.x = pos[0] + Math.cos(a) * radio * 0.5;
-        q.z = pos[2] + Math.sin(a) * radio * 0.5;
+        // Salen en un anillo más ancho que el cuerpo del dron (debajo, desde la cámara alta, él las tapaba) y son finas
+        // y largas, como gotas que caen y no cuentas sueltas.
+        const radio = 0.12 + this.azar() * 0.1;
+        q.x = pos[0] + Math.cos(a) * radio;
+        q.z = pos[2] + Math.sin(a) * radio;
         q.y = (desde ?? pos[1] + 0.45) + this.azar() * 0.2;
-        q.vx = Math.cos(a) * radio * 0.8;
-        q.vz = Math.sin(a) * radio * 0.8;
+        q.vx = Math.cos(a) * radio * 0.4;
+        q.vz = Math.sin(a) * radio * 0.4;
         // Rápidas: si tardan, el dron ya se fue y quedan colgando sobre la bandeja anterior.
         q.vy = -1.5 - this.azar() * 0.8;
         q.vida = q.dura = 0.6;
-        q.tam = 0.06;
+        q.tam = 0.045;
         q.piso = pos[1];
         q.seApaga = true;
-        q.alto = 1.8;
+        q.alto = 3.2;
       } else {
         const v = tipo === 'choque' ? 1.6 : 2.2;
         q.vida = q.dura = tipo === 'choque' ? 0.45 : 0.7;
@@ -986,7 +988,11 @@ class MotorWebGPU implements Motor {
     u[40] = fondo[0];
     u[41] = fondo[1];
     u[42] = fondo[2];
-    u[43] = 1 / (this.orbita.distancia * 2.1 + 6);
+    // Empieza pasado el tablero (o, en uno muy largo como la pista de la carrera, unas casillas más allá del foco) y se
+    // come la grilla y lo lejano en las casillas siguientes: antes, la grilla llegaba al borde del cuadro casi igual de
+    // clara y no había un «lejos».
+    const radio = Math.min(Math.hypot(e.ancho, e.fondo) / 2, 3.5);
+    u[43] = 1 / (radio * 2 + 3);
     // Cielo: el fondo aclarado hacia el acento; suelo: el fondo apagado.
     u[44] = fondo[0] * 2.2 + acento[0] * 0.18 + 0.05;
     u[45] = fondo[1] * 2.2 + acento[1] * 0.18 + 0.05;
@@ -1010,6 +1016,7 @@ class MotorWebGPU implements Motor {
     u[62] = 0;
     u[63] = 0;
     u[64] = this.sacudon;
+    u[65] = this.orbita.distancia + radio;
     u[66] = this.lienzo.width;
     u[67] = this.lienzo.height;
     this.r.device.queue.writeBuffer(this.globales, 0, u);

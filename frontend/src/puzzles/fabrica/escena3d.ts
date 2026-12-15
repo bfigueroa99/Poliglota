@@ -15,14 +15,17 @@ const ALTO_CINTA = 0.1;
 export const ALTO_MURO = 0.5;
 /** La llama del horno: naranja fuego (el ámbar del tema, sobre el horno, se leía como una gota). */
 const FUEGO = '#ff6a1f';
+const CORAZON_FUEGO = '#ffd24a';
 
 /** Cómo se ve cada pieza: su malla, su tamaño y su color. También tienen forma, no solo color. */
-export const FORMA: Record<Item, { malla: MallaId; escala: [number, number, number]; color: string; brillo?: number }> = {
+/** Cómo se ve cada pieza; `hunde` es cuánto entra en la cinta (la que se apoya en una punta). */
+export const FORMA: Record<Item, { malla: MallaId; escala: [number, number, number]; color: string; brillo?: number; hunde?: number }> = {
   ore: { malla: 'roca', escala: [0.4, 0.34, 0.4], color: '#8c6f5c' },
   ice: { malla: 'prisma', escala: [0.28, 0.34, 0.28], color: '#9fe3ff', brillo: 0.2 },
   metal: { malla: 'caja', escala: [0.44, 0.16, 0.22], color: '#c9d3dc' },
   plate: { malla: 'caja', escala: [0.42, 0.06, 0.42], color: '#aebdc9' },
-  alloy: { malla: 'diamante', escala: [0.36, 0.46, 0.36], color: 'vim-rose', brillo: 0.25 },
+  // Hundida un poco en la cinta: apoyada en su punta parecía flotar, con la sombra despegada.
+  alloy: { malla: 'diamante', escala: [0.36, 0.46, 0.36], color: 'vim-rose', brillo: 0.25, hunde: 0.07 },
   module: { malla: 'caja', escala: [0.34, 0.14, 0.34], color: 'vim-green', brillo: 0.3 },
 };
 
@@ -36,17 +39,17 @@ export const MINIATURA = 0.7;
  * través a su boca, encendida si ya la tiene y apagada si le falta (así se ve que espera la otra); mientras mezcla, la
  * pieza que va a salir. Sin esto, lo que entraba desaparecía y no se sabía si cargaba, esperaba o estaba atascada.
  */
-function carga(clave: string, b: Placement, estado: { inputs: Item[]; making: Item | null }, x: number, z: number): Pieza[] {
+function carga(clave: string, b: Placement, estado: { inputs: Item[]; making: Item | null; busy: number }, x: number, z: number): Pieza[] {
   const arriba = ALTO_PISO + 0.44;
   // La que falta es una silueta oscura y la que tiene, a todo color y encendida: se distinguen sin saber de qué
   // color es cada pieza (un lingote apagado se parecía a uno de verdad). La que está mezclando gira.
-  const mini = (item: Item, pos: [number, number, number], lleno: boolean, k: string, anim?: Pieza['anim']): Pieza => {
+  const mini = (item: Item, pos: [number, number, number], lleno: boolean, k: string, tam: number, anim?: Pieza['anim']): Pieza => {
     const forma = FORMA[item];
     return {
       clave: `${clave}-${k}`,
       malla: forma.malla,
       pos,
-      escala: [forma.escala[0] * MINIATURA, forma.escala[1] * MINIATURA, forma.escala[2] * MINIATURA],
+      escala: [forma.escala[0] * tam, forma.escala[1] * tam, forma.escala[2] * tam],
       giro: GIRO_X[b.dir],
       color: lleno ? forma.color : SILUETA,
       tono: 1,
@@ -55,14 +58,20 @@ function carga(clave: string, b: Placement, estado: { inputs: Item[]; making: It
       sombra: false,
     };
   };
-  if (estado.making) return [mini(estado.making, [x, arriba, z], true, 'mezcla', 'gira')];
   const receta = recipeOf(b);
   if (!receta) return [];
   const [px, pz] = PASO[b.dir];
-  return receta.inputs.map((item, k) => {
-    const lado = (k - (receta.inputs.length - 1) / 2) * 0.28;
-    return mini(item, [x + pz * lado, arriba, z - px * lado], estado.inputs.includes(item), `carga-${item}`);
+  // Las casillas de la receta van siempre, atrás, lado a lado (así nada se encoge hasta ser una mota al empezar a
+  // mezclar); la que se está haciendo, adelante, hacia la boca. En el tic en que empieza, las dos se ven encendidas:
+  // lo que llegó se ve antes de que se lo coma.
+  const recien = estado.making !== null && estado.busy === receta.time;
+  const piezas = receta.inputs.map((item, k) => {
+    const lado = (k - (receta.inputs.length - 1) / 2) * 0.26;
+    const pos: [number, number, number] = [x + pz * lado - px * 0.1, arriba, z - px * lado - pz * 0.1];
+    return mini(item, pos, recien || estado.inputs.includes(item), `carga-${item}`, MINIATURA * 0.85);
   });
+  if (estado.making) piezas.push(mini(estado.making, [x + px * 0.15, arriba + 0.02, z + pz * 0.15], true, 'mezcla', MINIATURA, 'gira'));
+  return piezas;
 }
 
 const corridas = new WeakMap<Factory, number>();
@@ -137,21 +146,25 @@ export function escenaFabrica(f: Factory, pasoMs?: number): Escena {
       piezas.push({ clave: `${clave}-piso`, malla: 'caja', pos: [x, 0, z], escala: [0.96, ALTO_PISO, 0.96], color: 'vim-line', tono: (gx + gy) % 2 ? 1.3 : 1.55 });
       if (g === 'R') {
         // La bodega: un galpón bajo con techo verde y una puerta que brilla.
-        piezas.push({ clave: `${clave}-bodega`, malla: 'caja', pos: [x, ALTO_PISO, z], escala: [0.86, 0.42, 0.86], color: 'vim-green', tono: 0.35, solido: true });
-        piezas.push({ clave: `${clave}-techo`, malla: 'caja', pos: [x, ALTO_PISO + 0.42, z], escala: [0.96, 0.08, 0.96], color: 'vim-green', tono: 0.8, brillo: 0.35 });
+        // Más chica que su casilla (la boca de la máquina de al lado se ve en el hueco) y con el techo de un verde hondo:
+        // menta, se confundía con el módulo verde que le entregan.
+        piezas.push({ clave: `${clave}-bodega`, malla: 'caja', pos: [x, ALTO_PISO, z], escala: [0.8, 0.42, 0.8], color: 'vim-green', tono: 0.35, solido: true });
+        piezas.push({ clave: `${clave}-techo`, malla: 'caja', pos: [x, ALTO_PISO + 0.42, z], escala: [0.88, 0.08, 0.88], color: 'vim-green', tono: 0.5, brillo: 0.1 });
         // La puerta, del lado por donde le entregan (una cinta, una máquina o una fuente que apunta hacia ella).
         const entra = (Object.keys(PASO) as Dir[]).find((d) => {
           const [dx, dz] = PASO[d];
           return (f.building(gx - dx, gy - dz) ?? f.source(gx - dx, gy - dz))?.dir === d;
         }) ?? 'north';
         const [ex, ez] = PASO[entra];
-        piezas.push({ clave: `${clave}-puerta`, malla: 'caja', pos: [x - ex * 0.42, ALTO_PISO, z - ez * 0.42], escala: ex === 0 ? [0.4, 0.3, 0.04] : [0.04, 0.3, 0.4], color: 'vim-green', brillo: 0.9, sombra: false });
+        piezas.push({ clave: `${clave}-puerta`, malla: 'caja', pos: [x - ex * 0.39, ALTO_PISO, z - ez * 0.39], escala: ex === 0 ? [0.4, 0.3, 0.04] : [0.04, 0.3, 0.4], color: 'vim-green', brillo: 0.9, sombra: false });
         continue;
       }
       if (g === 'S') {
         const s = f.source(gx, gy)!;
         const forma = FORMA[s.item];
-        piezas.push({ clave: `${clave}-fuente`, malla: 'cilindro', pos: [x, ALTO_PISO, z], escala: [0.7, 0.26, 0.7], color: 'vim-wall', tono: 1.4 });
+        // Gris acero con un aro claro en la base: del azul pizarra de antes, se fundía con las baldosas vacías.
+        piezas.push({ clave: `${clave}-fuente`, malla: 'cilindro', pos: [x, ALTO_PISO, z], escala: [0.7, 0.26, 0.7], color: 'vim-muted', tono: 0.75 });
+        piezas.push({ clave: `${clave}-aro`, malla: 'cilindro', pos: [x, ALTO_PISO, z], escala: [0.78, 0.05, 0.78], color: 'vim-fg', tono: 0.85, brillo: 0.15 });
         piezas.push(boca(`${clave}-boca`, x, z, s.dir, 0.4));
         piezas.push({
           clave: `${clave}-muestra`,
@@ -179,7 +192,18 @@ export function escenaFabrica(f: Factory, pasoMs?: number): Escena {
       if (b.kind === 'smelter') {
         piezas.push({ clave: `${clave}-horno`, malla: 'caja', pos: [x, ALTO_PISO, z], escala: [0.8, 0.44, 0.8], giro, color: 'vim-amber', tono: 0.32 });
         piezas.push({ clave: `${clave}-chimenea`, malla: 'cilindro', pos: [x - px * 0.22 + pz * 0.22, ALTO_PISO + 0.44, z - pz * 0.22 - px * 0.22], escala: [0.18, 0.26, 0.18], color: 'vim-wall', tono: 1.4 });
-        piezas.push({ clave: `${clave}-llama`, malla: 'cono', pos: [x + px * 0.1, ALTO_PISO + 0.44, z + pz * 0.1], escala: trabaja ? [0.28, 0.34, 0.28] : [0.2, 0.14, 0.2], color: FUEGO, brillo: trabaja ? 1.4 : 0.35, anim: trabaja ? 'late' : undefined, sombra: false });
+        // La llama: una gota (una esfera con un cono encima, del mismo radio) con otra amarilla adentro que asoma al
+        // frente. Un cono solo parecía un cono de tránsito y, desde arriba, un botón.
+        const [lx, lz] = [x + px * 0.1, z + pz * 0.1];
+        const k = trabaja ? 1 : 0.55;
+        const base = ALTO_PISO + 0.4;
+        const llama = { sombra: false, anim: trabaja ? ('late' as const) : undefined, grupo: `${clave}-llama` };
+        const gota = (parte: string, r: number, alto: number, dz: number, color: string, brillo: number) => {
+          piezas.push({ ...llama, clave: `${clave}-${parte}-base`, malla: 'esfera', pos: [lx, base + 0.12 * k - r, lz + dz], escala: r * 2, color, brillo });
+          piezas.push({ ...llama, clave: `${clave}-${parte}`, malla: 'cono', pos: [lx, base + 0.12 * k, lz + dz], escala: [r * 2, alto, r * 2], color, brillo });
+        };
+        gota('llama', 0.12 * k, 0.34 * k, 0, FUEGO, trabaja ? 1.3 : 0.35);
+        gota('llama-corazon', 0.07 * k, 0.2 * k, 0.06 * k, CORAZON_FUEGO, trabaja ? 1.6 : 0.4);
       } else if (b.kind === 'press') {
         piezas.push({ clave: `${clave}-prensa`, malla: 'caja', pos: [x, ALTO_PISO, z], escala: [0.8, 0.3, 0.8], giro, color: 'vim-blue', tono: 0.32 });
         piezas.push({ clave: `${clave}-piston`, malla: 'caja', pos: [x, ALTO_PISO + 0.3, z], escala: [0.5, 0.28, 0.5], color: 'vim-muted', tono: 1.1, brillo: trabaja ? 0.2 : 0, anim: trabaja ? 'prensa' : undefined });
@@ -228,11 +252,13 @@ export function escenaFabrica(f: Factory, pasoMs?: number): Escena {
     // boca la tapaba, y más adentro atravesaba la pared); si entrega directo a otra máquina o a la bodega, en la punta.
     const pegada = f.ground(it.x + px, it.y + pz) === 'R' || (f.building(it.x + px, it.y + pz)?.kind ?? 'belt') !== 'belt';
     const off = it.machine ? (pegada ? 0.52 : 0.76) : 0;
+    // Pegada a otra máquina, más chica: entera atravesaba la pared de la de al lado, que no tiene boca de ese lado.
+    const t = it.machine && pegada ? 0.6 : 1;
     piezas.push({
       clave: `pieza-${it.id}`,
       malla: forma.malla,
-      pos: [x + px * off, it.machine ? (pegada ? ALTO_PISO + 0.13 : ALTO_CINTA) : ALTO_CINTA, z + pz * off],
-      escala: forma.escala,
+      pos: [x + px * off, (it.machine ? (pegada ? ALTO_PISO + 0.13 : ALTO_CINTA) : ALTO_CINTA) - (forma.hunde ?? 0) * t, z + pz * off],
+      escala: [forma.escala[0] * t, forma.escala[1] * t, forma.escala[2] * t],
       giro: GIRO_X[b.dir],
       color: forma.color,
       brillo: forma.brillo,

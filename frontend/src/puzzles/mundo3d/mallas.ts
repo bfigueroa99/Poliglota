@@ -355,11 +355,12 @@ function fantasma(): Malla {
   const perfil: [number, number][] = [];
   perfil.push([0.42, 0.06]);
   perfil.push([0.44, 0.3]);
-  for (let j = 0; j <= 8; j++) {
-    const a = (j / 8) * (Math.PI / 2);
+  // Con más filas y lados: con 8 y 28, la luz marcaba un pliegue en la cúpula.
+  for (let j = 0; j <= 14; j++) {
+    const a = (j / 14) * (Math.PI / 2);
     perfil.push([Math.max(1e-3, Math.cos(a) * 0.44), 0.55 + Math.sin(a) * 0.45]);
   }
-  return torno(perfil, 28, { cuantas: 7, alto: 0.06 });
+  return torno(perfil, 42, { cuantas: 7, alto: 0.06 });
 }
 
 /** El cuadrado acostado: de -½ a ½ en x y z, de cara arriba, con uv de 0 a 1 (v crece hacia +z, como se lee). */

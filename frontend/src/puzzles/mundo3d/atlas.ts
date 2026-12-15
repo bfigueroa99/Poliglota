@@ -42,9 +42,36 @@ function dibujar(lado: number, fuente: string): HTMLCanvasElement {
   CARACTERES.forEach((ch, i) => {
     const x = (i % COLUMNAS) * lado + lado / 2;
     const y = Math.floor(i / COLUMNAS) * lado + lado / 2 + lado * 0.03;
-    g.fillText(ch, x, y);
+    if (ch === '↵') intro(g, x, y, lado);
+    else g.fillText(ch, x, y);
   });
   return c;
+}
+
+/**
+ * El «↵» a mano: en las fuentes monoespaciadas es chico y su trazo vertical, corto, y de lejos se leía como una
+ * flecha a la izquierda. Este baja desde arriba a la derecha y dobla con una punta ancha.
+ */
+function intro(g: CanvasRenderingContext2D, x: number, y: number, lado: number) {
+  const u = lado / 64;
+  g.save();
+  g.strokeStyle = '#fff';
+  g.lineWidth = 7 * u;
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(x + 17 * u, y - 20 * u);
+  g.lineTo(x + 17 * u, y + 8 * u);
+  g.lineTo(x - 12 * u, y + 8 * u);
+  g.stroke();
+  g.beginPath();
+  g.moveTo(x - 22 * u, y + 8 * u);
+  g.lineTo(x - 8 * u, y - 5 * u);
+  g.lineTo(x - 8 * u, y + 21 * u);
+  g.closePath();
+  g.fillStyle = '#fff';
+  g.fill();
+  g.restore();
 }
 
 /** Un nivel más chico promediando el anterior: una letra de 8 o 4 píxeles dibujada con la fuente se rompía en trazos. */

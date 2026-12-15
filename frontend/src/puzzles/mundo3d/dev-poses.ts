@@ -89,8 +89,8 @@ const LABERINTO: Pose[] = [
   {
     nombre: 'laberinto de cerca',
     escena: () => laberinto('primeros-pasos', 'jjkkll').escena,
-    orbita: [0.7, -0.25],
-    zoom: 1.6,
+    orbita: [0.45, -0.1],
+    zoom: 1.35,
   },
 ];
 
@@ -128,6 +128,18 @@ export async function cargarPoses(): Promise<Pose[]> {
     const n = bay.cells.filter((c) => c.water > 0).length;
     if (n > mojadas) [mojadas, masMojada] = [n, k + 1];
   });
+  // En la de plagas, el primer momento en que el dron va cerca del centro y todavía hay plaga: en el muelle, en la
+  // esquina del fondo, era lo más chico de la imagen.
+  let cercaDelCentro = 1;
+  const conPlaga = new Bay(INVERNADERO.find((p) => p.id === 'plaga-en-la-bahia')!);
+  for (let k = 0; k < plagas.actions.length; k++) {
+    conPlaga.act(plagas.actions[k]);
+    const [cx, cy] = [(conPlaga.width - 1) / 2, (conPlaga.height - 1) / 2];
+    if (Math.abs(conPlaga.x - cx) + Math.abs(conPlaga.y - cy) <= 1 && conPlaga.cells.some((c) => c.pest)) {
+      cercaDelCentro = k + 1;
+      break;
+    }
+  }
   const aleacion = await fabricaResuelta('aleacion');
   const montaje = await fabricaResuelta('linea-de-montaje');
   const INVERNADERO_POSES: Pose[] = [
@@ -135,10 +147,11 @@ export async function cargarPoses(): Promise<Pose[]> {
       nombre: 'invernadero con riego, a mitad',
       escena: () => bahia('turno-de-riego', riego.actions, masMojada),
       paso: (k) => bahia('turno-de-riego', riego.actions, k % (riego.actions.length + 1)),
+      zoom: 1.3,
     },
     {
       nombre: 'invernadero con plagas',
-      escena: () => bahia('plaga-en-la-bahia', plagas.actions, 1),
+      escena: () => bahia('plaga-en-la-bahia', plagas.actions, cercaDelCentro),
     },
     {
       nombre: 'invernadero de hongos y lechugas',
@@ -158,8 +171,8 @@ export async function cargarPoses(): Promise<Pose[]> {
     {
       nombre: 'fábrica de cerca',
       escena: () => fabrica('aleacion', aleacion.layout, 20),
-      orbita: [-0.6, -0.2],
-      zoom: 1.8,
+      orbita: [-0.5, -0.15],
+      zoom: 1.5,
     },
   ];
   return [...LABERINTO, ...INVERNADERO_POSES, ...FABRICA_POSES, ...FANTASMA];

@@ -59,6 +59,7 @@ const ROJO_TOMATE = '#e8432f';
 /** La plaga: un magenta saturado que no tiene ninguna planta, para que se vea de lejos. */
 const MAGENTA_PLAGA = '#e13bd2';
 const CABEZA_PLAGA = '#2a0b28';
+const ALA_PLAGA = '#f4c4ee';
 /** El muelle, azul saturado (el `--vim-blue` es tan claro que con brillo se ve blanco). */
 const AZUL_MUELLE = '#2f86ff';
 /** Dónde van los esquineros del muelle: sobre el borde de la bandeja, fuera de la tierra donde crece la planta. */
@@ -73,12 +74,16 @@ const LOBULOS: [number, number, number][] = [
 ];
 /** Las gotas del riego: celeste agua, no blancas (blancas se confundían con los tomates sin madurar). */
 const GOTAS = '#5fcbe0';
+/** El rombo de «lista para cosechar». */
+const ROMBO: [number, number, number] = [0.28, 0.34, 0.28];
 /** Cuánto aire queda entre lo más alto de una planta lista y su rombo. */
 export const AIRE_LISTA = 0.42;
 /** El rombo de «lista para cosechar»: un amarillo saturado, que no se confunda con un tomate verde. */
-const AMARILLO_LISTA = '#ffc21a';
+const AMARILLO_LISTA = '#ffd21f';
 /** El borde de la bandeja de una planta lista: se enciende del amarillo del rombo, que así queda atado a su casilla. */
-const BORDE_LISTA = { color: AMARILLO_LISTA, tono: 0.6, brillo: 0.12 };
+// Un ámbar más hondo y apagado que el rombo: del mismo amarillo, un rombo sobre la bandeja de atrás se fundía con su
+// borde encendido.
+export const BORDE_LISTA = { color: '#e39a12', tono: 0.6, brillo: 0.08 };
 /** El de una planta con plaga, del magenta de los bichos: entre tantas listas, lo urgente no se pierde. */
 export const BORDE_PLAGA = { color: MAGENTA_PLAGA, tono: 0.55, brillo: 0.15 };
 
@@ -247,14 +252,15 @@ function planta(piezas: Pieza[], clave: string, cell: Cell, x: number, y: number
   }
   if (madura && bajoDron) {
     // Bajo el dron, el rombo va encima de él (en la planta lo taparía justo cuando importa: el dron va a cosecharla).
-    piezas.push({ clave: `${base}-lista`, malla: 'diamante', pos: [x, VUELO + 0.36, z], escala: [0.24, 0.3, 0.24], color: AMARILLO_LISTA, brillo: 0.5, anim: 'gira', sombra: false });
+    piezas.push({ clave: `${base}-lista`, malla: 'diamante', pos: [x, VUELO + 0.36, z], escala: ROMBO, color: AMARILLO_LISTA, brillo: 0.8, anim: 'gira', sombra: false });
   } else if (madura) {
     // Lista para cosechar: un rombo grande que gira encima de la planta, como el brillo del tablero en 2D.
     // Va con aire de por medio sobre lo más alto de la planta (si no, desde la cámara alta se ve clavado en ella).
     // Tan alto, en pantalla cae sobre la bandeja de atrás: un hilo amarillo lo baja hasta su planta, y el borde
     // encendido de la bandeja lo ata a la suya.
-    piezas.push({ clave: `${base}-lista`, malla: 'diamante', pos: [x, y + alto + AIRE_LISTA, z], escala: [0.24, 0.3, 0.24], color: AMARILLO_LISTA, brillo: 0.5, anim: 'gira', sombra: false });
-    piezas.push({ clave: `${base}-hilo`, malla: 'cilindro', pos: [x, y + alto + 0.03, z], escala: [0.03, AIRE_LISTA - 0.03, 0.03], color: AMARILLO_LISTA, brillo: 0.5, sombra: false });
+    piezas.push({ clave: `${base}-lista`, malla: 'diamante', pos: [x, y + alto + AIRE_LISTA, z], escala: ROMBO, color: AMARILLO_LISTA, brillo: 0.8, anim: 'gira', sombra: false });
+    // Fino: más grueso, desde arriba se leía como el mástil de una banderita.
+    piezas.push({ clave: `${base}-hilo`, malla: 'cilindro', pos: [x, y + alto + 0.03, z], escala: [0.018, AIRE_LISTA - 0.03, 0.018], color: AMARILLO_LISTA, brillo: 0.5, sombra: false });
   }
   if (cell.pest) {
     // Tres bichos magenta posados en la planta, caminando a su alrededor: cuerpo, cabeza oscura adelante y dos alas
@@ -267,18 +273,19 @@ function planta(piezas: Pieza[], clave: string, cell: Cell, x: number, y: number
       const [lx, lz] = [Math.cos(a), Math.sin(a)];
       const [bx, by, bz] = [x + lx * 0.17, y + alto * 0.75 + (k % 2) * 0.05, z + lz * 0.17];
       const clave = `${base}-plaga-${k}`;
-      piezas.push({ clave, malla: 'esfera', pos: [bx, by, bz], escala: [0.12, 0.1, 0.18], giro: g, color: MAGENTA_PLAGA, brillo: 0.45 });
+      piezas.push({ clave, malla: 'esfera', pos: [bx, by, bz], escala: [0.13, 0.11, 0.19], giro: g, color: MAGENTA_PLAGA, brillo: 0.6 });
       piezas.push({ clave: `${clave}-cabeza`, malla: 'esfera', pos: [bx + fx * 0.1, by + 0.015, bz + fz * 0.1], escala: 0.075, color: CABEZA_PLAGA });
       for (const lado of [-1, 1]) {
         piezas.push({
           clave: `${clave}-ala-${lado < 0 ? 'i' : 'd'}`,
           malla: 'esfera',
           pos: [bx + lx * lado * 0.055 - fx * 0.025, by + 0.06, bz + lz * lado * 0.055 - fz * 0.025],
-          escala: [0.09, 0.025, 0.15],
+          // Chicas y rosadas: blancas y grandes, el bicho se veía más blanco que magenta.
+          escala: [0.07, 0.02, 0.12],
           giro: g - lado * 0.45,
-          color: 'vim-fg',
-          tono: 0.95,
-          brillo: 0.2,
+          color: ALA_PLAGA,
+          tono: 0.9,
+          brillo: 0.15,
         });
       }
     }
@@ -340,9 +347,10 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
   // Con el dron encima, la H queda a la sombra de él (va pintada sobre la sombra redonda, que no la tapa).
   const tonoMuelle = bay.x === mx && bay.y === my ? 0.55 : 0.9;
   const trazos: [string, number, number, number, number][] = [
-    ['i', -0.17, 0, 0.09, 0.52],
-    ['d', 0.17, 0, 0.09, 0.52],
-    ['m', 0, 0, 0.28, 0.09],
+    // Grande, con las patas cerca del borde de la tierra: una planta crecida tapa el centro, no las puntas.
+    ['i', -0.25, 0, 0.09, 0.62],
+    ['d', 0.25, 0, 0.09, 0.62],
+    ['m', 0, 0, 0.42, 0.09],
   ];
   for (const [k, ox, oz, ex, ez] of trazos) {
     piezas.push({ clave: `muelle-${k}`, malla: 'caja', pos: [dx + ox, yMuelle, dz + oz], escala: [ex, 0.012, ez], color: AZUL_MUELLE, tono: tonoMuelle, brillo: 0.2, sombra: false });
@@ -353,9 +361,10 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
   for (const [k, sx, sz] of [[0, -1, -1], [1, 1, -1], [2, 1, 1], [3, -1, 1]]) {
     const [ex, ez] = [dx + sx * ESQUINA_MUELLE, dz + sz * ESQUINA_MUELLE];
     const [cx, cz] = [ex - sx * (lado - grueso) / 2, ez - sz * (lado - grueso) / 2];
-    const marca = { malla: 'caja', color: AZUL_MUELLE, tono: 1, brillo: 0.6, sombra: false } as const;
-    piezas.push({ ...marca, clave: `muelle-esquina-${k}-x`, pos: [cx, yMuelle - 0.015, ez], escala: [lado, 0.03, grueso] });
-    piezas.push({ ...marca, clave: `muelle-esquina-${k}-z`, pos: [ex, yMuelle - 0.015, cz], escala: [grueso, 0.03, lado] });
+    // Altos y bien encendidos, para que se lean por encima del borde de la bandeja (también si está encendido).
+    const marca = { malla: 'caja', color: AZUL_MUELLE, tono: 1, brillo: 0.95, sombra: false } as const;
+    piezas.push({ ...marca, clave: `muelle-esquina-${k}-x`, pos: [cx, yMuelle - 0.015, ez], escala: [lado, 0.06, grueso] });
+    piezas.push({ ...marca, clave: `muelle-esquina-${k}-z`, pos: [ex, yMuelle - 0.015, cz], escala: [grueso, 0.06, lado] });
   }
 
   // El dron: un cuerpo chato con visor y dos ojos, cuatro brazos con sus hélices y una luz arriba. Vuela alto (se ve
@@ -384,7 +393,7 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
   }
   // El dron no echa la sombra del sol (caía lejos, a veces fuera de la bahía, y lo ubicaba donde no estaba): lleva
   // una redonda justo debajo, en la tierra de su bandeja.
-  for (const p of partes) piezas.push({ ...p, giro: p.giro ?? g, anim: bay.status === 'won' ? 'flota' : undefined, sombra: false });
+  for (const p of partes) piezas.push({ ...p, giro: p.giro ?? g, anim: bay.status === 'won' ? 'flota' : undefined, grupo: 'bot', sombra: false });
   // Un marco claro alrededor de la bandeja de abajo: con la cámara alta, el dron y su sombra caen sobre la casilla de
   // atrás o de al lado, y sin el marco no se sabe sobre cuál está. Va por fuera del borde, en la junta entre
   // bandejas, para no tapar el borde amarillo de una planta lista.
