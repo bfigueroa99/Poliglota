@@ -35,7 +35,7 @@ const PARTICULAS = 192;
 /** La meta del mundo en una GPU integrada, en ms de GPU por cuadro (la página también dibuja lo suyo). */
 const META_MS = 9;
 const SOL: Vec3 = normalizar([-0.5, 1.0, -0.38]);
-const ANIMS = ['gira', 'flota', 'late', 'mece', 'prensa'] as const;
+const ANIMS = ['gira', 'flota', 'late', 'mece'] as const;
 const CLAVE_ESCALA = 'poliglota.mundo3d.escala';
 
 function normalizar(v: Vec3): Vec3 {
@@ -898,7 +898,7 @@ class MotorWebGPU implements Motor {
       let giro = a[G];
       let inclina = a[I];
       let brillo = a[B];
-      let ey = a[E + 1];
+      const ey = a[E + 1];
       if (f.anim >= 0 && !quieto) {
         const ta = tAnim + f.fase;
         switch (f.anim) {
@@ -913,9 +913,6 @@ class MotorWebGPU implements Motor {
             break;
           case 3: // mece
             inclina += Math.sin(ta * 1.6) * 0.07;
-            break;
-          case 4: // prensa
-            ey *= 0.6 + 0.4 * Math.abs(Math.cos(ta * 4));
             break;
         }
       }

@@ -35,7 +35,7 @@ export type Material =
 export const MATERIALES: readonly Material[] = ['liso', 'suelo', 'cinta', 'agua', 'halo'];
 
 /** Movimiento propio de una pieza, aunque la escena no cambie. Con movimiento reducido no corre. */
-export type Anim = 'gira' | 'flota' | 'late' | 'mece' | 'prensa';
+export type Anim = 'gira' | 'flota' | 'late' | 'mece';
 
 export interface Pieza {
   /** Estable entre escenas: con la misma clave, el motor anima del valor anterior al nuevo. */
