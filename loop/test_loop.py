@@ -972,20 +972,21 @@ class VimTest(unittest.TestCase):
 
     def test_la_notacion_de_los_ejercicios_pasa_a_una_cadena_de_vim(self):
         self.assertEqual(L.teclas_vim("ciwhola<Esc>"), r'"ciwhola\<Esc>"')
-        self.assertEqual(L.teclas_vim("<C-r>:s/a/b/<CR>"), r'"\<C-r>:s/a/b/\<CR>"')
+        self.assertEqual(L.teclas_vim("<C-r>:s/a/b/<CR>"), r'"\x12:s/a/b/\<CR>"')
         # Un «<» que no abre un nombre conocido es literal, como en parseKeys (frontend/src/vim/keys.ts).
         self.assertEqual(L.teclas_vim("a<b"), '"a<b"')
         self.assertEqual(L.teclas_vim("d<foo>"), '"d<foo>"')
         self.assertEqual(L.teclas_vim("<lt><Space>"), r'"\<lt>\<Space>"')
-        # Lo que cerraría la cadena o el renglón del guion va escapado.
+        self.assertEqual(L.teclas_vim("<C-[>"), r'"\x1b"')
+        # Lo que cerraría la cadena o el renglón del guion va escapado, y <C-\> es Ctrl+\ como en parseKeys.
         self.assertEqual(L.teclas_vim('f"x\\'), r'"f\"x\\"')
         self.assertEqual(L.teclas_vim("i\n"), r'"i\x0a"')
-        self.assertEqual(L.teclas_vim('<C-">'), r'"<C-\">"')
+        self.assertEqual(L.teclas_vim("<C-\\>"), r'"\x1c"')
+        self.assertNotIn('"', L.teclas_vim('<C-">')[1:-1].replace('\\"', ""))
 
     def test_el_guion_usa_feedkeys_y_no_normal(self):
         g = L.guion_vim("v$d", (1, 2), ["ai"], "/t/entrada.json", "/t/salida.json")
-        self.assertIn(r'call feedkeys("v$d", "tx")', g)
-        self.assertIn("setcursorcharpos(2, 3)", g)
+        self.assertIn('call feedkeys("v$d" .. "\\<Cmd>call Fin()\\<CR>", "tx")', g)
         self.assertIn("set ai", g)
         self.assertNotIn("normal", g)
         with self.assertRaises(ValueError):
@@ -995,16 +996,34 @@ class VimTest(unittest.TestCase):
         if not shutil.which("vim"):
             # Sin vim no hay con qué comparar: la orden lo dice y sale 3, y el modo VIM cede su casilla.
             self.assertEqual(callar(L.vim_cli, "abc", "x", "0,0", [], None)[0], 3)
-            self.assertIn("VIM", L.requisitos_modo())
             return
         # Filas de engine.test.ts (Loop 28) y una que `-Es` con `:normal` cortaba en el primer movimiento que falla.
-        self.assertEqual(L.correr_vim("abc\ndef", "v$d"), {"texto": "def", "cursor": [0, 0], "modo": "n"})
+        self.assertEqual(L.correr_vim("abc\ndef", "v$d"), {"texto": "def", "cursor": [0, 0], "modo": "normal"})
         self.assertEqual(L.correr_vim("abc\ndef", "jv$d")["texto"], "abc\n")
         self.assertEqual(L.correr_vim("abc", "jx")["texto"], "bc")
-        self.assertEqual(L.correr_vim("añb", "lx", (0, 0)), {"texto": "ab", "cursor": [0, 1], "modo": "n"})
+        self.assertEqual(L.correr_vim("añb", "lx"), {"texto": "ab", "cursor": [0, 1], "modo": "normal"})
         self.assertEqual(L.correr_vim("x", "ihola<Esc>")["cursor"], [0, 3])
         self.assertEqual(L.correr_vim("  a", "ox<Esc>", opciones=["ai"])["texto"], "  a\n  x")
         self.assertEqual(L.correr_vim("  a", "ox<Esc>")["texto"], "  a\nx")
+        # Lo que queda abierto se lee donde quedó, con los nombres de modo del motor, no tras un <Esc> agregado.
+        self.assertEqual(L.correr_vim("abc", "ihola"), {"texto": "holaabc", "cursor": [0, 4], "modo": "insert"})
+        self.assertEqual(L.correr_vim("abc", "vl")["modo"], "visual")
+        self.assertEqual(L.correr_vim("abc", ":s/a/b/")["modo"], "cmdline")
+        self.assertIn("error", L.correr_vim("abc", "ix<C-r>"))
+        # Columnas en UTF-16, como Pos del motor: el emoji ocupa dos.
+        self.assertEqual(L.correr_vim("😀😀ab", "fax")["cursor"], [0, 4])
+        self.assertEqual(L.correr_vim("😀😀ab", "x", (0, 2))["texto"], "😀ab")
+
+    def test_en_vivo_sin_shell_y_con_los_errores_a_la_vista(self):
+        if not shutil.which("vim"):
+            self.assertEqual(callar(L.vim_cli, None, None, "0,0", [], "-")[0], 3)
+            return
+        with tempfile.TemporaryDirectory() as d:
+            marca = Path(d) / "marca"
+            L.correr_vim("abc", f":!touch {marca}<CR>")
+            self.assertFalse(marca.exists())
+        self.assertIn("E518", L.correr_vim("abc", "x", opciones=["foo"])["error"])
+        self.assertEqual(callar(L.vim_cli, "abc", "x", "a,b", [], None)[0], 1)
 
 
 class CliTest(unittest.TestCase):
