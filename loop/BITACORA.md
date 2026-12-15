@@ -363,3 +363,14 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #86
 - Siguiente: que un comando que espera una tecla más (`<C-r>`, `f`, `r`, `q`) también dé su estado y no solo `error`
+
+## Loop 30 · CONTENIDO · 2026-12-15
+- Qué: `feedback` en la opción equivocada que faltaba en nueve preguntas de opción: teoría de la computación (`jefe-automatas`, `gramaticas-libres`, `p-y-np`), ética (`datos-personales`, `accesibilidad`), redes (`capas`, `enlace`), bases de datos (`formas-normales`) y computación gráfica (`triangulos-y-profundidad`); 9 textos. Quien elegía esa opción leía solo la explicación general; ahora lee por qué esa opción no es. Sin tocar consignas, opciones, respuestas ni ids. Con esto, ninguna pregunta de opción de las semillas tiene feedback a medias.
+- Por qué: el parte dio CONTENIDO (más deuda, 12). Es el «Siguiente» del Loop 26 y el punto 2 de la directiva §1.
+- Verificación: `loop.py puerta --base` en `dev`: `LÍNEA BASE VERDE · loop: pruebas: 118, frontend: tests: 1652, backend: tests: 275`. Recorrido de las semillas (preguntas con menos claves de feedback que opciones equivocadas): 9 antes, 0 después. `loop.py puerta` en la rama: `verificar: VERDE (103 s)` y `verificar: VERDE (108 s)`, `PUERTA VERDE · sello guardado` en los dos commits. El revisor corrió `manage.py test content.tests.test_seeds`: `Ran 18 tests ... OK`, y comprobó que el JSON vuelve a serializarse con los mismos bytes.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos. Hizo dos hallazgos menores, arreglados en el segundo commit: el feedback del modelo de celular calcaba el cierre del feedback del correo, y el del mensaje decía solo «segmento», aunque el explain aclara que en UDP se dice datagrama.
+- Modelos: contexto, puerta y cierre: comando; contenido: la sesión · medium, al primer intento sí; revisión: subagente (opus) · high, al primer intento sí
+- Skills: ninguna (`docs/CONTENIDO.md` es la regla); revisión con `engineering-code-review`
+- Issues: sin pedidos
+- PR: #90

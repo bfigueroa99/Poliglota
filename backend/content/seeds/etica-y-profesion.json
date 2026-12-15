@@ -1325,7 +1325,8 @@
               "answer": 0,
               "feedback": {
                 "1": "El correo es personal, pero no sensible: filtrarlo molesta, pero no revela salud, creencias ni origen.",
-                "2": "La comuna es personal y, combinada con otros datos, ayuda a identificar; pero no está entre las categorías sensibles."
+                "2": "La comuna es personal y, combinada con otros datos, ayuda a identificar; pero no está entre las categorías sensibles.",
+                "3": "El modelo de celular es un dato técnico; ligado a alguien es personal, pero no dice nada de su salud ni de su vida íntima."
               }
             },
             {
@@ -4150,6 +4151,7 @@
               "answer": 0,
               "feedback": {
                 "1": "Las velocidades distintas son parte del paisaje, pero la brecha es quién puede usar la tecnología y quién no.",
+                "2": "Una app que carga lento puede dejar fuera a quien tiene un equipo viejo, pero la brecha es la diferencia entre personas, no una medida de la app.",
                 "3": "La conexión es una parte, pero alguien con internet y un celular viejo, o sin práctica, también queda fuera."
               }
             },
