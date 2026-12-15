@@ -162,15 +162,19 @@ fn suelo(mundo: vec3f, base: vec3f, dp: vec2f) -> vec3f {
 }
 
 // Galones que corren por la cara de arriba de una cinta, hacia +x de la pieza.
-fn cinta(local: vec3f, nlocal: vec3f, base: vec3f, corre: f32) -> vec3f {
+// «dl» es fwidth de la posición en la pieza: el borde de cada galón mide un píxel a cualquier distancia (con un ancho
+// fijo, de cerca se veían borrosos), y de lejos, cuando ya no caben, se funden en su tono medio en vez de titilar.
+fn cinta(local: vec3f, nlocal: vec3f, base: vec3f, corre: f32, dl: vec2f) -> vec3f {
   if (nlocal.y < 0.6) {
     return base;
   }
   let t = g.ojo.w * corre * g.acento.w;
   // La punta de cada galón (en el centro de la cinta) va adelante: apunta y avanza hacia +x.
   let u = fract(local.x * 2.0 + abs(local.z) * 1.4 - t * 1.2);
-  let galon = smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.3, 0.38, u));
-  let borde = smoothstep(0.36, 0.42, abs(local.z));
+  let du = max(dl.x * 2.0 + dl.y * 1.4, 1e-4);
+  var galon = smoothstep(0.0, du, u) * (1.0 - smoothstep(0.34 - du, 0.34, u));
+  galon = mix(galon, 0.34, smoothstep(0.15, 0.35, du));
+  let borde = smoothstep(0.39 - dl.y, 0.39 + dl.y, abs(local.z));
   return mix(base, g.acento.rgb * 0.55, galon * (1.0 - borde) * 0.8);
 }
 
@@ -185,13 +189,13 @@ fn agua(mundo: vec3f, base: vec3f) -> vec3f {
   return base * (1.0 + 0.15 * o) + vec3f(0.7, 0.88, 1.0) * destello * 0.18;
 }
 
-fn superficie(s: Salida, dp: vec2f) -> vec3f {
+fn superficie(s: Salida, dp: vec2f, dl: vec2f) -> vec3f {
   var base = s.color.rgb;
   let material = s.datos.z;
   if (material > 0.5 && material < 1.5) {
     base = suelo(s.mundo, base, dp);
   } else if (material > 1.5 && material < 2.5) {
-    base = cinta(s.local, s.nlocal, base, s.datos.w);
+    base = cinta(s.local, s.nlocal, base, s.datos.w, dl);
   } else if (material > 2.5) {
     base = agua(s.mundo, base);
   }
@@ -202,12 +206,14 @@ fn superficie(s: Salida, dp: vec2f) -> vec3f {
 
 @fragment fn fs(s: Salida) -> @location(0) vec4f {
   let dp = fwidth(s.mundo.xz);
-  return vec4f(terminar(superficie(s, dp), s.mundo, s.clip.xy), 1.0);
+  let dl = fwidth(s.local.xz);
+  return vec4f(terminar(superficie(s, dp, dl), s.mundo, s.clip.xy), 1.0);
 }
 
 // Los glifos (escritos en el atlas) y lo translúcido: el alfa pasa a cobertura de las 4 muestras.
 @fragment fn fsCobertura(s: Salida) -> @location(0) vec4f {
   let dp = fwidth(s.mundo.xz);
+  let dl = fwidth(s.local.xz);
   // Las derivadas del uv, también en flujo uniforme: con ellas el atlas elige su nivel de detalle.
   let duvx = dpdx(s.uv) / g.atlas.xy;
   let duvy = dpdy(s.uv) / g.atlas.xy;
@@ -226,7 +232,7 @@ fn superficie(s: Salida, dp: vec2f) -> vec3f {
     let ndl = max(dot(n, g.sol.xyz), 0.0) * sombra(s.mundo, n);
     c = s.color.rgb * (0.55 + 0.45 * ndl) + s.color.rgb * s.color.a * 1.6;
   } else {
-    c = superficie(s, dp);
+    c = superficie(s, dp, dl);
     // Un tramado que se mueve con el píxel: el alfa constante no deja un dibujo fijo.
     alfa = clamp(alfa + (azar(s.clip.xy + g.ojo.w) - 0.5) * 0.2, 0.0, 1.0);
   }

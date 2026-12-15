@@ -207,11 +207,25 @@ describe('lo que se ve en la bahía', () => {
     expect(lobulos).toBeGreaterThan(0);
   });
 
-  it('el muelle es una H azul en la tierra de su casilla, no un aro que se confunda con el charco', () => {
+  it('el muelle es una H azul en la tierra de su casilla, con esquineros en el borde que ninguna planta tapa', () => {
     for (const def of INVERNADERO) {
       const bay = new Bay(def);
       const piezas = escenaBahia(bay).piezas;
-      const muelle = piezas.filter((p) => p.clave.startsWith('muelle'));
+      const esquineros = piezas.filter((p) => p.clave.startsWith('muelle-esquina-'));
+      expect(esquineros).toHaveLength(8);
+      const [cx, , cz] = celda(def.start.x, def.start.y, bay.width, bay.height);
+      const tierra0 = piezas.find((p) => p.clave === `c-${def.start.x}-${def.start.y}-tierra`)!;
+      const bandeja = piezas.find((p) => p.clave === `c-${def.start.x}-${def.start.y}-bandeja` || p.clave === `c-${def.start.x}-${def.start.y}-borde`)!;
+      const [mitadTierra, mitadBandeja] = [escala3(tierra0.escala)[0] / 2, escala3(bandeja.escala)[0] / 2];
+      for (const e of esquineros) {
+        const [ex, , ez] = escala3(e.escala);
+        const [ax, az] = [Math.abs(e.pos[0] - cx), Math.abs(e.pos[2] - cz)];
+        // Dentro de la bandeja, y a lo largo del borde: fuera de la tierra, donde crece la planta.
+        expect(ax + ex / 2).toBeLessThanOrEqual(mitadBandeja + 1e-9);
+        expect(az + ez / 2).toBeLessThanOrEqual(mitadBandeja + 1e-9);
+        expect(Math.max(ax - ex / 2, az - ez / 2)).toBeGreaterThanOrEqual(mitadTierra);
+      }
+      const muelle = piezas.filter((p) => p.clave.startsWith('muelle') && !p.clave.startsWith('muelle-esquina-'));
       expect(muelle).toHaveLength(3);
       const [x, , z] = celda(def.start.x, def.start.y, bay.width, bay.height);
       const tierra = piezas.find((p) => p.clave === `c-${def.start.x}-${def.start.y}-tierra`)!;

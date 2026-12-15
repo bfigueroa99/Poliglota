@@ -61,6 +61,8 @@ const MAGENTA_PLAGA = '#e13bd2';
 const CABEZA_PLAGA = '#2a0b28';
 /** El muelle, azul saturado (el `--vim-blue` es tan claro que con brillo se ve blanco). */
 const AZUL_MUELLE = '#2f86ff';
+/** Dónde van los esquineros del muelle: sobre el borde de la bandeja, fuera de la tierra donde crece la planta. */
+export const ESQUINA_MUELLE = 0.4375;
 /** El agua: un azul verdoso apagado (saturada parecía una ficha de plástico), con los reflejos que le pone `agua`. */
 const AGUA = '#1f5966';
 const AGUA_EN_SOMBRA = '#163f49';
@@ -260,6 +262,16 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
   ];
   for (const [k, ox, oz, ex, ez] of trazos) {
     piezas.push({ clave: `muelle-${k}`, malla: 'caja', pos: [dx + ox, yMuelle, dz + oz], escala: [ex, 0.012, ez], color: AZUL_MUELLE, tono: tonoMuelle, brillo: 0.2, sombra: false });
+  }
+  // Y cuatro esquineros azules encendidos sobre el borde, como las marcas de un helipuerto: una planta crecida tapa
+  // la H, pero no el borde (unas luces redondas se perdían como puntitos).
+  const [lado, grueso] = [0.22, 0.065];
+  for (const [k, sx, sz] of [[0, -1, -1], [1, 1, -1], [2, 1, 1], [3, -1, 1]]) {
+    const [ex, ez] = [dx + sx * ESQUINA_MUELLE, dz + sz * ESQUINA_MUELLE];
+    const [cx, cz] = [ex - sx * (lado - grueso) / 2, ez - sz * (lado - grueso) / 2];
+    const marca = { malla: 'caja', color: AZUL_MUELLE, tono: 1, brillo: 0.6, sombra: false } as const;
+    piezas.push({ ...marca, clave: `muelle-esquina-${k}-x`, pos: [cx, yMuelle - 0.015, ez], escala: [lado, 0.03, grueso] });
+    piezas.push({ ...marca, clave: `muelle-esquina-${k}-z`, pos: [ex, yMuelle - 0.015, cz], escala: [grueso, 0.03, lado] });
   }
 
   // El dron: un cuerpo chato con visor y dos ojos, cuatro brazos con sus hélices y una luz arriba. Vuela alto (se ve
