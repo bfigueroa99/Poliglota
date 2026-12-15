@@ -134,7 +134,9 @@ típicas, un banco que no llega a 12, un texto copiado (todo es propio: CC BY-SA
   con su prueba; si no, el servidor rechaza el progreso de quien juega con cuenta.
 - **VIM**: el editor no tiene DOM; todo pasa por `feed(tecla)`. Un cambio de comportamiento lleva su prueba
   en `frontend/src/vim/engine.test.ts`, y lo esperado sale de correr el mismo caso en el `vim` de verdad
-  (`vim -Nu NONE -Es`), no de la memoria. La bitácora dice la orden y su salida.
+  con `loop.py vim TEXTO TECLAS [--cursor F,C] [--set ai]` (o `--casos` con un JSONL, para una comparación
+  aleatoria), no de la memoria. Usa `feedkeys`, como si se tecleara: `-Es` con `:normal` corta el resto en
+  el primer movimiento que falla. La bitácora dice la orden y su salida.
 
 ## 7. QA y BACKEND
 

@@ -967,6 +967,42 @@ class EsperarTest(unittest.TestCase):
             self.assertLess(time.time() - t0, 600)
 
 
+class VimTest(unittest.TestCase):
+    """`loop.py vim`: lo esperado de un caso del editor, sacado del Vim de verdad con `feedkeys` (LOOP.md §6)."""
+
+    def test_la_notacion_de_los_ejercicios_pasa_a_una_cadena_de_vim(self):
+        self.assertEqual(L.teclas_vim("ciwhola<Esc>"), r'"ciwhola\<Esc>"')
+        self.assertEqual(L.teclas_vim("<C-r>:s/a/b/<CR>"), r'"\<C-r>:s/a/b/\<CR>"')
+        # Un «<» que no abre un nombre conocido es literal, como en parseKeys (frontend/src/vim/keys.ts).
+        self.assertEqual(L.teclas_vim("a<b"), '"a<b"')
+        self.assertEqual(L.teclas_vim("d<foo>"), '"d<foo>"')
+        self.assertEqual(L.teclas_vim("<lt><Space>"), r'"\<lt>\<Space>"')
+        # Lo que cerraría la cadena o el renglón del guion va escapado.
+        self.assertEqual(L.teclas_vim('f"x\\'), r'"f\"x\\"')
+        self.assertEqual(L.teclas_vim("i\n"), r'"i\x0a"')
+        self.assertEqual(L.teclas_vim('<C-">'), r'"<C-\">"')
+
+    def test_el_guion_usa_feedkeys_y_no_normal(self):
+        g = L.guion_vim("v$d", (1, 2), ["ai"], "/t/entrada.json", "/t/salida.json")
+        self.assertIn(r'call feedkeys("v$d", "tx")', g)
+        self.assertIn("setcursorcharpos(2, 3)", g)
+        self.assertIn("set ai", g)
+        self.assertNotIn("normal", g)
+        with self.assertRaises(ValueError):
+            L.guion_vim("x", (0, 0), ["ai | !rm"], "/t/e", "/t/s")
+
+    @unittest.skipUnless(shutil.which("vim"), "sin vim")
+    def test_en_vivo_da_lo_mismo_que_las_filas_del_motor(self):
+        # Filas de engine.test.ts (Loop 28) y una que `-Es` con `:normal` cortaba en el primer movimiento que falla.
+        self.assertEqual(L.correr_vim("abc\ndef", "v$d"), {"texto": "def", "cursor": [0, 0], "modo": "n"})
+        self.assertEqual(L.correr_vim("abc\ndef", "jv$d")["texto"], "abc\n")
+        self.assertEqual(L.correr_vim("abc", "jx")["texto"], "bc")
+        self.assertEqual(L.correr_vim("añb", "lx", (0, 0)), {"texto": "ab", "cursor": [0, 1], "modo": "n"})
+        self.assertEqual(L.correr_vim("x", "ihola<Esc>")["cursor"], [0, 3])
+        self.assertEqual(L.correr_vim("  a", "ox<Esc>", opciones=["ai"])["texto"], "  a\n  x")
+        self.assertEqual(L.correr_vim("  a", "ox<Esc>")["texto"], "  a\nx")
+
+
 class CliTest(unittest.TestCase):
     def test_cada_orden_del_cli_esta_en_ordenes(self):
         ayuda = subprocess.run([sys.executable, "loop/loop.py", "-h"], cwd=L.RAIZ, capture_output=True,
