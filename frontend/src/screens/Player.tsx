@@ -445,8 +445,9 @@ export function Player({ spec }: { spec: PlaySpec }) {
   const closeLesson = useCallback(() => setShowLesson(false), []);
 
   // Atajos: Enter comprueba o sigue cuando el foco no está en un control (los botones hacen lo suyo con Enter);
-  // Esc cierra la pregunta de salir o la lección; 1-9 eligen opción mientras el foco está en el ejercicio. En el
-  // editor Vim y en la mecanografía, todas las teclas son del ejercicio hasta resolverlo.
+  // Esc cierra la pregunta de salir o la lección; 1-9 eligen opción (o línea, en «Encuentra el error»: el número que
+  // se ve a su lado) mientras el foco está en el ejercicio. En el editor Vim y en la mecanografía, todas las teclas
+  // son del ejercicio hasta resolverlo.
   const live = useRef({ check, next, turn, ex, phase, askLeave, closeAskLeave, showLesson, closeLesson });
   live.current = { check, next, turn, ex, phase, askLeave, closeAskLeave, showLesson, closeLesson };
   useEffect(() => {
@@ -471,9 +472,10 @@ export function Player({ spec }: { spec: PlaySpec }) {
         return;
       }
       const inExercise = !target || target === document.body || target.closest('.exercise');
-      if ((ex.kind === 'choice' || ex.kind === 'trap') && !turn.revealed && /^[1-9]$/.test(e.key) && inExercise && !target?.closest('input, textarea')) {
+      const numbered = ex.kind === 'choice' || ex.kind === 'trap' ? '.options .option' : ex.kind === 'bug' ? '.bug .bug-line' : null;
+      if (numbered && !turn.revealed && /^[1-9]$/.test(e.key) && inExercise && !target?.closest('input, textarea')) {
         const pos = Number(e.key) - 1;
-        const btn = document.querySelectorAll<HTMLButtonElement>('.options .option')[pos];
+        const btn = document.querySelectorAll<HTMLButtonElement>(numbered)[pos];
         btn?.click();
       }
     };

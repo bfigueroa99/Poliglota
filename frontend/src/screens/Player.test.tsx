@@ -365,6 +365,33 @@ describe('el conteo de errores encontrados', () => {
     expect(savedProgress().counts).toEqual({ review: 0, bugs: 1 });
   });
 
+  it('los números eligen la línea, como en las opciones, solo con el foco en el ejercicio', async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={bugSpec({})} />);
+    await user.click(screen.getByRole('button', { name: 'Empezar' }));
+    screen.getByRole('button', { name: 'Lección' }).focus();
+    await user.keyboard('2');
+    expect(line(1)).toHaveAttribute('aria-pressed', 'false');
+
+    screen.getByRole('heading', { level: 2, name: error.prompt }).focus();
+    await user.keyboard('1');
+    expect(line(0)).toHaveAttribute('aria-pressed', 'true');
+    // Otro número cambia la línea elegida; uno sin línea no cambia nada.
+    await user.keyboard('2');
+    expect(line(1)).toHaveAttribute('aria-pressed', 'true');
+    expect(line(0)).toHaveAttribute('aria-pressed', 'false');
+    await user.keyboard('9');
+    expect(line(1)).toHaveAttribute('aria-pressed', 'true');
+
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeInTheDocument();
+    expect(line(1)).toHaveAccessibleName(/correcta/);
+    // Ya resuelto, las líneas quedan deshabilitadas: los números no cambian lo elegido.
+    await user.keyboard('1');
+    expect(line(1)).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('en un repaso, el error fallado no suma pero los aciertos sí', async () => {
     await play({ mode: 'review', title: 'Repaso', lesson: undefined, level: undefined, hearts: null }, 0);
     expect(savedProgress().counts).toEqual({ review: 1, bugs: 0 });
