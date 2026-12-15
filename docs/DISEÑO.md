@@ -595,7 +595,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     del teclado se queda en el puzzle y con «reducir movimiento» nada se anima solo.
   - *Revisado con las dos puertas de la skill*: un banco de pruebas solo de desarrollo (`frontend/dev/mundo3d.html`,
     con el contrato `window.__mundo`) saca capturas de poses fijas que revisa un crítico visual que no vio el código.
-    Hicieron falta 18 rondas para que no quedara nada bloqueante ni mayor, y 6 más para arreglar también los menores
+    Hicieron falta 18 rondas para que no quedara nada bloqueante ni mayor, y 8 más para arreglar también los menores
     (cada arreglo destapaba otra cosa que mirar). Lo que más enseñó: medir la lectura desde la cámara de juego (un aro
     de pie se ve de canto, una bola café no es un hongo, una pieza rosada desaparece sobre una tapa rosada), que un
     bisel más fino que un píxel necesita bajar su brillo y que las letras chicas se mezclan con su alfa de verdad. Esas
