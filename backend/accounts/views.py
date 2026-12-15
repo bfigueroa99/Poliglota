@@ -103,7 +103,8 @@ def register(request):
         # (username es único) y se responde lo mismo que si la revisión lo hubiera visto, no un 500.
         return JsonResponse({"errors": {"username": [USERNAME_TAKEN]}}, status=400)
     count_attempt(key, REGISTER_WINDOW_SECONDS)
-    login(request, user)
+    # Hay dos backends en la lista (settings.py): la sesión nueva queda con el primero, el que no mira mayúsculas.
+    login(request, user, backend=settings.AUTHENTICATION_BACKENDS[0])
     return JsonResponse(user_payload(user), status=201)
 
 
