@@ -409,3 +409,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #94
 - Siguiente: `e` al final del buffer, que el motor no mueve y Vim lleva al último carácter (`ab    ` con `e` desde la columna 4 da la 5 en Vim)
+
+## Loop 34 · CONTENIDO · 2026-12-16
+- Qué: `lineFeedback` en los siete ejercicios «¿qué línea falla?» de Bash que no lo tenían: `moverse` (`cd /viaje`), `archivos` (`cp` sin `-r` y `mv` con un solo argumento), `redirecciones` (`sort` sobre el mismo archivo), `pipes-y-filtros` (`grep` sin comillas), `primer-script` (`saludo = "hola"`) y `condiciones-y-bucles` (`[[$edad`); 19 textos. Quien marcaba una línea correcta leía solo la explicación general; ahora lee por qué esa línea no es. Sin tocar consignas, código, respuestas ni ids. Con esto, los 16 `bug` de Bash tienen `lineFeedback`.
+- Por qué: el parte dio CONTENIDO (más deuda, 12). Directiva §1, punto 2. Las preguntas de opción ya tienen feedback completo en todas las semillas (Loop 30); un recorrido de los `bug` sin `lineFeedback` dio rust 48, python 26, go 19, typescript 15, ia 12, nube-y-devops 10, javascript y react 8, y Bash, c, matemáticas 7, entre otras.
+- Verificación: `loop.py puerta --base` en `dev`: `LÍNEA BASE VERDE · loop: pruebas: 118, frontend: tests: 1753, backend: tests: 275`, con un rojo de carga (`src/screens/Puzzles.test.tsx` pasa aislado). Recorrido de Bash (`bug` sin `lineFeedback`): 7 antes, 0 después. `loop.py puerta` en la rama: `verificar: VERDE (133 s)`, `PUERTA VERDE · sello guardado`. El revisor reprodujo los siete casos en bash, corrió `npx vitest run src/content/content.test.ts` (`43/43`) y comprobó que el JSON vuelve a serializarse con los mismos bytes.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin hallazgos: cada texto comprobado contra bash de verdad (`-r not specified; omitting directory 'fotos'`, `missing destination file operand`, `nombres.txt` en 0 bytes, `[[20: command not found`, el `echo` vacío con rc=0).
+- Modelos: contexto, puerta y cierre: comando; contenido: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high, al primer intento sí
+- Skills: ninguna (`docs/CONTENIDO.md` es la regla); revisión con `engineering-code-review`
+- Issues: sin pedidos
+- PR: #95
+- Siguiente: `lineFeedback` en los `bug` de C (7) o de JavaScript (8), pistas cortas como Bash
