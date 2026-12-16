@@ -417,7 +417,8 @@ manage.py import_content`.
 
 ### Límites
 
-- **Login**: 8 fallos con un mismo nombre (sin importar mayúsculas) en 10 minutos lo bloquean hasta que se cumplen
+- **Login**: 8 fallos con un mismo nombre (sin importar mayúsculas, como las compara la base: «ſara» y «Sara» cuentan
+  para «sara») en 10 minutos lo bloquean hasta que se cumplen
   los 10 minutos: responde 429 sin mirar la contraseña. Un login correcto borra la cuenta de fallos. El precio: quien
   quiera puede dejar a otro jugador sin entrar 10 minutos.
 - **Registro**: 10 cuentas por hora desde una misma IP; los registros rechazados no cuentan. La IP es

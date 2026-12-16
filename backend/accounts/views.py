@@ -49,8 +49,10 @@ def _credentials(request) -> dict | None:
 def _login_key(username: str) -> str:
     # «Ana» y «ana» son el mismo jugador (el registro no deja crear las dos), así que comparten contador. El nombre
     # lo escribe cualquiera: se recorta al largo máximo de un usuario y se usa su hash, porque la clave de la caché
-    # tiene que ser corta y sin espacios ni caracteres de control.
-    normalized = username.lower()[:150]
+    # tiene que ser corta y sin espacios ni caracteres de control. Se pasa a mayúsculas antes que a minúsculas porque
+    # así compara `iexact` en PostgreSQL (UPPER de los dos lados): «ſara» y «ırıs» entran a «sara» e «iris», y
+    # `lower()` solo los dejaría con contadores propios.
+    normalized = username.upper().lower()[:150]
     return "login-failures:" + hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
 
