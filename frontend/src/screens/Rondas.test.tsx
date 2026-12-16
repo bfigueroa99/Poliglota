@@ -165,6 +165,27 @@ describe('el desafío de una ronda limpia', () => {
     expect(s.onChallenge).toHaveBeenCalledTimes(1);
   });
 
+  it('una ronda en que se pidió ayuda no lo ofrece: no es limpia, aunque no haya errores', async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    const conAyuda = { ...suma, hint: 'Cuenta con los dedos.' };
+    const s = spec({ onChallenge: vi.fn(), items: [conAyuda, guardar].map((exercise, i) => ({ exercise, key: `vim/prueba/${i}`, trackId: 'vim', levelId: 'prueba', syntax: 'plain' as const, difficulty: 0 })) });
+    renderWithGame(<Player spec={s} />);
+    await user.click(screen.getByRole('button', { name: /^Empezar/ }));
+    await user.click(screen.getByRole('button', { name: /^¿Necesitas ayuda\?/ }));
+    await user.click(screen.getByRole('button', { name: '4' }));
+    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await user.type(screen.getByRole('textbox', { name: 'Tu respuesta' }), ':w{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.getByText('Ronda 1 de 3 terminada')).toBeInTheDocument();
+    // Sin errores, pero con ayuda: la ronda suma 1 (masteryGain) y tampoco ofrece el desafío.
+    expect(savedProgress().levels['vim/prueba']).toMatchObject({ mastery: 1 });
+    expect(screen.queryByText('¡Ronda perfecta!')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Aceptar el desafío' })).not.toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+  });
+
   it('una ronda con errores no lo ofrece', async () => {
     seedProgress();
     await play(spec({ onChallenge: vi.fn() }), true);

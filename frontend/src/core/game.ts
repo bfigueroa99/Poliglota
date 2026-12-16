@@ -367,11 +367,16 @@ function withOpensAt(record: LevelRecord, before: LevelRecord | undefined, iso: 
 }
 
 /**
- * Lo que suma una ronda: 2 si fue limpia (sin errores, sin pasarse del par ni quedar bajo la meta, sin pedir ayuda ni
- * ver la solución: nada fue al repaso) y 1 si no.
+ * Una ronda limpia: sin errores, sin pasarse del par ni quedar bajo la meta, sin pedir ayuda ni ver la solución (nada
+ * fue al repaso). Es la misma regla para el dominio (`masteryGain`) y para el desafío que ofrece el resultado.
  */
+export function isCleanRound(o: Pick<LevelOutcome, 'mistakes' | 'overPar' | 'missed'>): boolean {
+  return o.mistakes === 0 && o.overPar === 0 && (o.missed?.length ?? 0) === 0;
+}
+
+/** Lo que suma una ronda: 2 si fue limpia (`isCleanRound`) y 1 si no. */
 export function masteryGain(o: Pick<LevelOutcome, 'mistakes' | 'overPar' | 'missed'>): number {
-  return o.mistakes === 0 && o.overPar === 0 && (o.missed?.length ?? 0) === 0 ? 2 : 1;
+  return isCleanRound(o) ? 2 : 1;
 }
 
 /** La ronda que toca jugar en un nivel (1, 2 o 3): la que sigue a su dominio; dominado, la última. */

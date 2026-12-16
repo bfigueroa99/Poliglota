@@ -15,6 +15,7 @@ import {
   applyPlacement,
   applySession,
   DAILY_XP,
+  isCleanRound,
   isCompleted,
   levelKey,
   MASTERY_MAX,
@@ -678,7 +679,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
 
   if (phase === 'done' && result) {
     if (spec.mode === 'level' || spec.mode === 'legendary') {
-      return <Results spec={spec} result={result} stats={{ solved, mistakes, maxCombo, underPar, overPar, belowGoal, seconds: elapsed }} onRetry={() => restart(false)} />;
+      return <Results spec={spec} result={result} stats={{ solved, mistakes, maxCombo, underPar, overPar, belowGoal, seconds: elapsed, missed: [...costly.current].map((i) => items[i].key) }} onRetry={() => restart(false)} />;
     }
     if (spec.mode === 'daily' && spec.daily && dailyOutcome) {
       return <DailyResults spec={spec} daily={spec.daily} result={result} outcome={dailyOutcome} />;
@@ -962,7 +963,7 @@ export function accuracy(solved: number, mistakes: number): number {
 function Results({ spec, result, stats, onRetry }: {
   spec: PlaySpec;
   result: AppliedResult & { passed?: boolean };
-  stats: { solved: number; mistakes: number; maxCombo: number; underPar: number; overPar: number; belowGoal: number; seconds: number };
+  stats: { solved: number; mistakes: number; maxCombo: number; underPar: number; overPar: number; belowGoal: number; seconds: number; missed: string[] };
   onRetry: () => void;
 }) {
   const legendary = spec.mode === 'legendary';
@@ -1009,8 +1010,8 @@ function Results({ spec, result, stats, onRetry }: {
   const mastery = spec.level ? masteryOf(result.progress.levels[levelKey(spec.level.trackId, spec.level.levelId)]) : 0;
   const nextOpen =
     !round || !spec.level || mastery >= MASTERY_TO_UNLOCK || !spec.nextLevelId || isCompleted(result.progress, spec.level.trackId, spec.nextLevelId);
-  // Limpia: sin errores ni retos sobre el par (core/game.ts, masteryGain).
-  const perfectRound = stats.mistakes === 0 && stats.overPar === 0;
+  // Limpia: sin errores, sin retos sobre el par y sin nada que fue al repaso por pedir ayuda (core/game.ts, isCleanRound).
+  const perfectRound = isCleanRound(stats);
   const nextRound = round && spec.onNextRound ? { index: Math.min(MASTERY_MAX, mastery + 1), name: ROUND_NAMES[Math.min(MASTERY_MAX, mastery + 1) - 1] } : null;
   // La mascota celebra lo impecable y anima lo demás; en el legendario fallido, se sorprende con quien juega.
   const great = legendary ? !!result.passed : result.stars === 3;
