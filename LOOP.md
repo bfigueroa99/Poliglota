@@ -137,9 +137,9 @@ típicas, un banco que no llega a 12, un texto copiado (todo es propio: CC BY-SA
   con `loop.py vim TEXTO TECLAS [--cursor F,C] [--set ai]` (o `--casos` con un JSONL, para una comparación
   aleatoria), no de la memoria. Usa `feedkeys`, como si se tecleara (`-Es` con `:normal` corta el resto en
   el primer movimiento que falla), y devuelve texto, cursor y modo como el motor: columnas en UTF-16 y los
-  nombres de `Mode`. Sin shell (`-Z`). Un caso que deja a Vim esperando una tecla más (`f`, `r`, `"`, `<C-r>`)
-  trae el estado donde quedó esperando y `"pendiente": true`, como los `pendingKeys` del motor; uno que no se
-  pudo leer trae `error`. La bitácora dice la orden y su salida.
+  nombres de `Mode`. Sin shell (`-Z`). Un caso que deja a Vim esperando una tecla más (`f`, `r`, `"`, `<C-r>`,
+  una cuenta o un operador sin terminar) trae el estado donde quedó esperando y `"pendiente": true`, como los
+  `pendingKeys` del motor; uno que no se pudo leer trae `error`. La bitácora dice la orden y su salida.
 
 ## 7. QA y BACKEND
 

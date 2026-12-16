@@ -1130,8 +1130,10 @@ def guion_vim(teclas: str, cursor: tuple[int, int], opciones: list[str], entrada
 
     Un comando que espera una tecla más (`f`, `r`, `"`, `<C-r>` en insertar…) se come el `<Cmd>`. Para ese caso,
     `a_medias` teclea sin `x` y lee el estado con un temporizador, que solo corre cuando Vim ya gastó las teclas y
-    se puso a esperar la siguiente: necesita una terminal de verdad (`correr_vim` le da una pty). Mientras espera el
-    carácter de `r`, Vim finge el modo reemplazar solo para el cursor; `InsertEnter` dice si se entró de verdad."""
+    se puso a esperar la siguiente (si duerme con teclas por leer, vuelve a esperar): necesita una terminal de verdad
+    (`correr_vim` le da una pty). Mientras espera el carácter de `r`, Vim finge el modo reemplazar solo para el
+    cursor, sin avisar a `ModeChanged`, que dice en qué modo estaba de verdad. «pendiente» va también con una cuenta, un registro o un
+    operador sin terminar, como los `pendingKeys` del motor."""
     for op in opciones:
         if not OPCION_VIM.fullmatch(op):
             raise ValueError(f"opción de Vim no válida: {op!r}")
@@ -1148,22 +1150,32 @@ def guion_vim(teclas: str, cursor: tuple[int, int], opciones: list[str], entrada
         "  while l:n < strcharlen(l:t) && strutf16len(strcharpart(l:t, 0, l:n + 1)) <= a:u16 | let l:n += 1 | endwhile",
         "  return l:n",
         "endfunction",
-        "function! Fin() abort",
+        "function! s:Leer() abort",
         "  let l:f = line('.') - 1",
         "  let s:r = {'texto': join(getline(1, '$'), \"\\n\"), 'cursor': [l:f, s:U16(l:f, charcol('.') - 1)], "
         "'modo': mode(1)}",
+        # Una cuenta, un registro o un operador sin terminar son, como en el motor, teclas pendientes.
+        "  if s:r.modo =~# '^no' || (s:r.modo =~# '^[nvV]$' && (v:count || v:register !=# '\"'))",
+        "    let s:r.pendiente = 1",
+        "  endif",
+        "endfunction",
+        "function! Fin() abort",
+        # La línea de comandos que esperaba un registro (`:<C-r>`) se come el `<Cmd>` y ejecuta el resto como Ex.
+        "  if histget(':', -1) =~# 'call Fin()$' | return | endif",
+        "  call s:Leer()",
         "endfunction",
         f"call setline(1, json_decode(join(readfile({json.dumps(entrada)}), '')))",
         f"call setcursorcharpos({cursor[0] + 1}, s:Car(min([{cursor[0]}, line('$') - 1]), {cursor[1]}) + 1)",
         "let s:r = {}",
         *([
-            "let s:reemplazo = 0",
-            "autocmd InsertEnter,InsertChange * let s:reemplazo = v:insertmode ==# 'r'",
-            "autocmd InsertLeave * let s:reemplazo = 0",
+            "let s:ultimo = 'n'",
+            "autocmd ModeChanged * let s:ultimo = v:event.new_mode",
             "function! s:Esperando(t) abort",
-            "  call Fin()",
-            "  if s:r.modo ==# 'R' && !s:reemplazo | let s:r.modo = 'n' | endif",
-            "  let s:r.pendiente = state() =~# 'S' || s:r.modo =~# '^no'",
+            # Vim también atiende el temporizador mientras duerme (`:sleep`, `gs`): se lee cuando no quedan teclas.
+            "  if getchar(1) | call timer_start(10, function('s:Esperando')) | return | endif",
+            "  call s:Leer()",
+            "  if s:r.modo ==# 'R' && s:ultimo !=# 'R' | let s:r.modo = s:ultimo | endif",
+            "  let s:r.pendiente = state() =~# 'S' || get(s:r, 'pendiente', 0)",
             "  let s:r.errores = s:errores",
             f"  call writefile([json_encode(s:r)], {json.dumps(salida)})",
             "  qa!",
@@ -1243,10 +1255,11 @@ def correr_vim(texto: str, teclas: str, cursor: tuple[int, int] = (0, 0), opcion
             if not r.pop("a_medias", None):
                 break
     errores = r.pop("errores", [])
-    if not r.pop("pendiente", True):
+    pendiente = r.pop("pendiente", 0)
+    if a_medias and not pendiente:
         # El temporizador leyó un estado que no espera nada: el `<Cmd>` se perdió por otra cosa.
         return {"error": "las teclas se comieron la lectura del estado sin quedar esperando una tecla más"}
-    if a_medias:
+    if pendiente:
         r["pendiente"] = True
     r["modo"] = MODOS_VIM.get(r["modo"], r["modo"])
     if errores:
