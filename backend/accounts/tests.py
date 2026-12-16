@@ -265,12 +265,12 @@ class LoginLockoutTests(CacheIsolationMixin, TestCase):
     def login(self, username="ana", password="no-es-la-clave"):
         return self.api.post(LOGIN, {"username": username, "password": password})
 
-    def fail(self, times, username="ana"):
+    def fail_logins(self, times, username="ana"):
         for _ in range(times):
             self.assertEqual(self.login(username).status_code, 400)
 
     def test_eight_failures_lock_the_username_for_ten_minutes(self):
-        self.fail(8)
+        self.fail_logins(8)
         with mock.patch("accounts.views.authenticate") as authenticate:
             response = self.login(password=GOOD_PASSWORD)
         authenticate.assert_not_called()
@@ -285,19 +285,40 @@ class LoginLockoutTests(CacheIsolationMixin, TestCase):
             self.assertEqual(self.login(password=GOOD_PASSWORD).status_code, 200)
 
     def test_success_resets_the_count(self):
-        self.fail(7)
+        self.fail_logins(7)
         self.assertEqual(self.login(password=GOOD_PASSWORD).status_code, 200)
-        self.fail(8)
+        self.fail_logins(8)
         self.assertEqual(self.login(password=GOOD_PASSWORD).status_code, 429)
 
     def test_the_count_ignores_case_and_what_follows_150_characters(self):
         for username in ("ANA", "Ana", "aNa", "anA"):
-            self.fail(2, username)
+            self.fail_logins(2, username)
         self.assertEqual(self.login(password=GOOD_PASSWORD).json(), self.TOO_MANY)
         long_name = "x" * 150
         for suffix in "abcdefgh":
-            self.fail(1, long_name + suffix)
+            self.fail_logins(1, long_name + suffix)
         self.assertEqual(self.login(long_name.upper()).json(), self.TOO_MANY)
+
+    def test_the_count_folds_like_the_database_does(self):
+        # En PostgreSQL, `iexact` compara UPPER() de los dos lados, y UPPER('ſara') es 'SARA' (la s larga) y
+        # UPPER('ırıs') es 'IRIS' (la i sin punto): «ſara» entra a la cuenta «sara». Si el contador solo pasara a
+        # minúsculas, cada variante tendría sus propios 8 intentos para adivinar la misma contraseña.
+        for account, variant in (("sara", "ſara"), ("iris", "ırıs"), ("ᾀna", "ᾈna")):
+            with self.subTest(variant=variant):
+                User.objects.create_user(account, password=GOOD_PASSWORD)
+                self.fail_logins(4, account)
+                self.fail_logins(4, variant)
+                self.assertEqual(self.login(account, GOOD_PASSWORD).json(), self.TOO_MANY)
+
+    def test_names_the_database_keeps_apart_do_not_share_the_count(self):
+        # UPPER('ß') es 'ß' en PostgreSQL: «straße» y «strasse» son dos cuentas, y los fallos de una no bloquean a la
+        # otra. Tampoco se juntan dos nombres largos que solo cambian después de un tramo de «ß».
+        for blocked, other in (("straße", "strasse"), ("ß" * 75 + "a", "ß" * 75 + "b")):
+            with self.subTest(other=other):
+                User.objects.create_user(other, password=GOOD_PASSWORD)
+                self.fail_logins(8, blocked)
+                self.assertEqual(self.login(blocked, GOOD_PASSWORD).json(), self.TOO_MANY)
+                self.assertEqual(self.login(other, GOOD_PASSWORD).status_code, 200)
 
     def test_a_password_over_256_characters_is_not_hashed(self):
         with mock.patch("accounts.views.authenticate") as authenticate:
