@@ -132,7 +132,11 @@
                 "    return 0;",
                 "}"
               ],
-              "answer": 6
+              "answer": 6,
+              "lineFeedback": {
+                "4": "`double promedio = 7.5;` está bien: `7.5` es un literal `double`. El problema está en cómo se imprime.",
+                "5": "`puntos` es un `int` y `%d` es su especificador: esta línea imprime `42 puntos`."
+              }
             },
             {
               "kind": "input",
@@ -339,7 +343,11 @@
                 "    printf(\"quedan %d\\n\", intentos);",
                 "}"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Aquí `=` sí va: `int intentos = 3;` es una declaración con su valor inicial.",
+                "4": "El `printf` muestra lo que vale `intentos` en ese momento. Imprime 0 porque la condición del `if` ya lo cambió."
+              }
             },
             {
               "kind": "input",
@@ -926,7 +934,11 @@
                 "    printf(\"bienvenido\\n\");",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "`char clave[] = \"secreto\";` reserva 8 bytes, las 7 letras y el `'\\0'`, y los llena: está bien.",
+                "2": "La lectura está bien: `%19s` deja lugar para el `'\\0'` en los 20 bytes de `intento`, y un arreglo se pasa a `scanf` sin `&`."
+              }
             },
             {
               "kind": "order",
@@ -1299,7 +1311,11 @@
                 "    return r;",
                 "}"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "2": "`strcpy` hace lo que debe: copia las letras y el `'\\0'`. El problema es que el bloque que recibe tiene un byte menos.",
+                "3": "Devolver `r` está bien: la memoria de `malloc` sigue viva después de volver, y la libera quien llama."
+              }
             },
             {
               "kind": "choice",
@@ -1849,7 +1865,11 @@
                 "    return 0;",
                 "}"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "7": "`int main(void) {` está bien, aunque gcc marque el error aquí: tropieza con `int` porque a la línea de arriba le falta algo.",
+                "8": "`{\"Rayuela\", 600}` sigue el orden de los campos, primero `titulo` y después `paginas`: está bien."
+              }
             },
             {
               "kind": "input",
@@ -2045,7 +2065,11 @@
                 "    suma += notas[i];",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Cinco valores para un arreglo de 5: entran justo.",
+                "3": "`suma += notas[i];` está bien; el problema es que `i` llega a 5, y `notas[5]` no existe."
+              }
             },
             {
               "kind": "choice",
@@ -2084,7 +2108,11 @@
                 "    return texto;",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "La firma está bien: una función puede devolver un puntero, si apunta a memoria que sigue viva al volver.",
+                "1": "Un arreglo local con `\"hola\"` es válido, y usarlo dentro de la función también. El problema es lo que se hace con él al volver."
+              }
             },
             {
               "kind": "choice",
