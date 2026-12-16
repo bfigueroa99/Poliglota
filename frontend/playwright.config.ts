@@ -16,10 +16,6 @@ const DJANGO = 'http://127.0.0.1:8005';
 const PREVIEW = 'npx vite preview --config e2e/servidores/preview.config.ts --host 127.0.0.1 --strictPort';
 // La config de las e2e importa vite.config.ts sin extensión; el aviso del cargador nativo de Vite sobra aquí.
 const ENV_VITE = { VITE_CONFIG_NATIVE_IGNORE_WARNING: 'true' };
-// Sin GPU (un contenedor, un CI), Chrome contesta `navigator.gpu.requestAdapter()` con null y lo anota en la consola. Es
-// la pregunta con que los puzzles con mundo deciden entre el 3D y el tablero 2D (src/puzzles/mundo3d/soporte.ts), no un
-// error: lo que sigue es el 2D de siempre, que es lo que prueban las e2e. Solo vale en las páginas de un puzzle.
-const SIN_GPU = /^consola \(warning\): No available adapters\. \[http:\/\/127\.0\.0\.1:520[56]\/#puzzle-[a-z0-9-]+\]$/;
 // SIGTERM y no SIGKILL: el servidor de Django borra su base temporal al cerrarse.
 const CIERRE = { signal: 'SIGTERM', timeout: 10_000 } as const;
 
@@ -52,13 +48,13 @@ export default defineConfig<OpcionesE2E>({
         baseURL: APP,
         // Sin backend, la app pregunta una vez por /api/auth/me/ y el hosting estático responde 404: Chrome lo anota
         // en la consola. Es la forma en que la app sabe que está sola (src/api.ts), no un error.
-        consolaEsperada: [/^consola \(error\): Failed to load resource: the server responded with a status of 404 \(Not Found\) \[http:\/\/127\.0\.0\.1:5205\/api\/auth\/me\/\]$/, SIN_GPU],
+        consolaEsperada: [/^consola \(error\): Failed to load resource: the server responded with a status of 404 \(Not Found\) \[http:\/\/127\.0\.0\.1:5205\/api\/auth\/me\/\]$/],
       },
     },
     {
       name: 'django',
       testDir: './e2e/django',
-      use: { baseURL: APP_CON_DJANGO, consolaEsperada: [SIN_GPU] },
+      use: { baseURL: APP_CON_DJANGO, consolaEsperada: [] },
     },
   ],
   webServer: [
