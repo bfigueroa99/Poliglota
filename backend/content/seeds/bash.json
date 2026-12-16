@@ -143,7 +143,12 @@
                 "cd /viaje",
                 "pwd"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "`cd /home/ana` es una ruta absoluta: funciona desde cualquier carpeta.",
+                "1": "`cd fotos` no empieza con `/`: busca `fotos` dentro de `/home/ana`, que es justo lo que querías.",
+                "3": "`pwd` solo imprime dónde quedaste: no puede fallar. El problema es que no quedaste en `viaje`."
+              }
             },
             {
               "kind": "choice",
@@ -310,7 +315,12 @@
                 "cp fotos respaldo/",
                 "ls respaldo"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "`mkdir -p respaldo` crea la carpeta, y con `-p` no se queja si ya existe.",
+                "1": "`notas.txt` es un archivo: `cp` sin opciones lo copia sin problema.",
+                "3": "`ls respaldo` solo muestra lo que hay; ahí se ve que `fotos` no llegó."
+              }
             },
             {
               "kind": "input",
@@ -403,7 +413,12 @@
                 "mv datos/2024/reporte.txt",
                 "ls datos/2024"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "`mkdir -p datos/2024` crea `datos` y `2024` de una vez, gracias a `-p`.",
+                "1": "`cp reporte.txt datos/2024/` está bien: deja la copia en esa carpeta, con el mismo nombre.",
+                "3": "`ls datos/2024` solo muestra lo que hay; ahí sigue `reporte.txt`, porque el `mv` no movió nada."
+              }
             },
             {
               "kind": "order",
@@ -671,7 +686,12 @@
                 "sort nombres.txt > nombres.txt",
                 "cat nombres.txt"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "`>` crea `nombres.txt` y escribe `carla`: es lo que querías para empezar.",
+                "1": "`>>` agrega `ana` al final sin borrar lo que había: el archivo queda con las dos líneas.",
+                "3": "`cat` solo muestra el archivo: cuando llega, ya estaba vacío."
+              }
             },
             {
               "kind": "choice",
@@ -905,7 +925,11 @@
                 "grep error de disco sistema.log > disco.txt",
                 "wc -l < disco.txt"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "`cd /var/log` solo cambia de carpeta, a la de `sistema.log`.",
+                "2": "`wc -l < disco.txt` está bien: cuenta lo que llegó al archivo. Lo que falla es qué llegó."
+              }
             },
             {
               "kind": "order",
@@ -1396,7 +1420,11 @@
                 "saludo = \"hola\"",
                 "echo \"$saludo\""
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "El shebang está bien: dice que el script lo interpreta Bash.",
+                "2": "`echo \"$saludo\"` está bien escrita: imprime una línea vacía porque `saludo` nunca recibió un valor, pero no da error."
+              }
             },
             {
               "kind": "input",
@@ -1602,7 +1630,12 @@
                 "    echo \"mayor de edad\"",
                 "fi"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "`edad=20` es una asignación correcta: sin espacios alrededor del `=`.",
+                "2": "El `echo` de adentro está bien; el error salta antes, en la línea del `if`.",
+                "3": "`fi` cierra el `if`, como corresponde."
+              }
             },
             {
               "kind": "choice",
