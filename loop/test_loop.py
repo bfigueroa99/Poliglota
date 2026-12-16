@@ -1009,7 +1009,23 @@ class VimTest(unittest.TestCase):
         self.assertEqual(L.correr_vim("abc", "ihola"), {"texto": "holaabc", "cursor": [0, 4], "modo": "insert"})
         self.assertEqual(L.correr_vim("abc", "vl")["modo"], "visual")
         self.assertEqual(L.correr_vim("abc", ":s/a/b/")["modo"], "cmdline")
-        self.assertIn("error", L.correr_vim("abc", "ix<C-r>"))
+        # Un comando que espera una tecla más (un carácter, un registro) da el estado donde quedó esperando, con
+        # «pendiente», como los pendingKeys del motor, y no un error.
+        self.assertEqual(L.correr_vim("abc def", "wf"),
+                         {"texto": "abc def", "cursor": [0, 4], "modo": "normal", "pendiente": True})
+        self.assertEqual(L.correr_vim("abc", "ix<C-r>"),
+                         {"texto": "xabc", "cursor": [0, 1], "modo": "insert", "pendiente": True})
+        self.assertEqual(L.correr_vim("abc def", 'jx2"')["cursor"], [0, 0])
+        self.assertTrue(L.correr_vim("abc def", 'jx2"')["pendiente"])
+        self.assertEqual(L.correr_vim("abc def", "jx2\"")["texto"], "bc def")
+        # Mientras espera el carácter de `r`, Vim finge el modo reemplazar solo para el cursor: es normal.
+        self.assertEqual(L.correr_vim("abc def", "wr")["modo"], "normal")
+        self.assertEqual(L.correr_vim("abc def", "Rx<C-r>")["modo"], "R")
+        self.assertEqual(L.correr_vim("abc", "vr")["modo"], "visual")
+        self.assertEqual(L.correr_vim("😀😀ab", "lf")["cursor"], [0, 2])
+        # Lo que termina no lleva «pendiente»: grabar una macro (`qa`) no espera nada.
+        self.assertNotIn("pendiente", L.correr_vim("abc", "qa"))
+        self.assertNotIn("pendiente", L.correr_vim("abc", "x"))
         # Columnas en UTF-16, como Pos del motor: el emoji ocupa dos.
         self.assertEqual(L.correr_vim("😀😀ab", "fax")["cursor"], [0, 4])
         self.assertEqual(L.correr_vim("😀😀ab", "x", (0, 2))["texto"], "😀ab")

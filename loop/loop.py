@@ -16,7 +16,9 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import pty
 import re
+import select
 import shutil
 import signal
 import subprocess
@@ -1118,12 +1120,18 @@ def teclas_vim(notacion: str) -> str:
     return '"' + "".join(partes) + '"'
 
 
-def guion_vim(teclas: str, cursor: tuple[int, int], opciones: list[str], entrada: str, salida: str) -> str:
+def guion_vim(teclas: str, cursor: tuple[int, int], opciones: list[str], entrada: str, salida: str,
+              a_medias: bool = False) -> str:
     """El guion que corre un caso. `feedkeys(…, "tx")` y no `:normal`: las teclas van como tecleadas, así que un
     movimiento que falla suena y sigue, como en el editor; `:normal` cortaba ahí el resto (Loop 28). El estado se
     lee con `<Cmd>` dentro del mismo tecleo, antes del `<Esc>` que agrega la bandera `x`: así un caso que queda en
-    insertar, en la línea de comandos o con un operador a medias dice dónde quedó. Un comando que espera una tecla
-    más se come el `<Cmd>`, y la orden lo dice como error. Las columnas van en unidades UTF-16, como `Pos` del motor."""
+    insertar, en la línea de comandos o con un operador a medias dice dónde quedó. Las columnas van en unidades
+    UTF-16, como `Pos` del motor.
+
+    Un comando que espera una tecla más (`f`, `r`, `"`, `<C-r>` en insertar…) se come el `<Cmd>`. Para ese caso,
+    `a_medias` teclea sin `x` y lee el estado con un temporizador, que solo corre cuando Vim ya gastó las teclas y
+    se puso a esperar la siguiente: necesita una terminal de verdad (`correr_vim` le da una pty). Mientras espera el
+    carácter de `r`, Vim finge el modo reemplazar solo para el cursor; `InsertEnter` dice si se entró de verdad."""
     for op in opciones:
         if not OPCION_VIM.fullmatch(op):
             raise ValueError(f"opción de Vim no válida: {op!r}")
@@ -1148,39 +1156,98 @@ def guion_vim(teclas: str, cursor: tuple[int, int], opciones: list[str], entrada
         f"call setline(1, json_decode(join(readfile({json.dumps(entrada)}), '')))",
         f"call setcursorcharpos({cursor[0] + 1}, s:Car(min([{cursor[0]}, line('$') - 1]), {cursor[1]}) + 1)",
         "let s:r = {}",
-        f"call feedkeys({teclas_vim(teclas)} .. \"\\<Cmd>call Fin()\\<CR>\", \"tx\")",
-        "if empty(s:r) | let s:r = {'a_medias': 1} | endif",
-        "let s:r.errores = s:errores",
-        f"call writefile([json_encode(s:r)], {json.dumps(salida)})",
-        "qa!",
+        *([
+            "let s:reemplazo = 0",
+            "autocmd InsertEnter,InsertChange * let s:reemplazo = v:insertmode ==# 'r'",
+            "autocmd InsertLeave * let s:reemplazo = 0",
+            "function! s:Esperando(t) abort",
+            "  call Fin()",
+            "  if s:r.modo ==# 'R' && !s:reemplazo | let s:r.modo = 'n' | endif",
+            "  let s:r.pendiente = state() =~# 'S' || s:r.modo =~# '^no'",
+            "  let s:r.errores = s:errores",
+            f"  call writefile([json_encode(s:r)], {json.dumps(salida)})",
+            "  qa!",
+            "endfunction",
+            "call timer_start(0, function('s:Esperando'))",
+            f"call feedkeys({teclas_vim(teclas)}, \"t\")",
+        ] if a_medias else [
+            f"call feedkeys({teclas_vim(teclas)} .. \"\\<Cmd>call Fin()\\<CR>\", \"tx\")",
+            "if empty(s:r) | let s:r = {'a_medias': 1} | endif",
+            "let s:r.errores = s:errores",
+            f"call writefile([json_encode(s:r)], {json.dumps(salida)})",
+            "qa!",
+        ]),
         "",
     ])
+
+
+def _lanzar_vim(guion: str, tope: int, terminal: bool) -> bool:
+    """Corre vim sin vimrc y sin shell (`-Z`) con el guion; False si no terminó en `tope` s. Con `terminal`, en una
+    pty cuya salida se va leyendo y se bota: así Vim puede esperar una tecla y su temporizador corre."""
+    orden = ["vim", "-Z", "-Nu", "NONE", "-i", "NONE", "-n", "-X", "--cmd", "set encoding=utf-8", "-S", guion]
+    if not terminal:
+        p = subprocess.Popen(orden[:8] + ["--not-a-term"] + orden[8:], stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        try:
+            p.wait(timeout=tope)
+            return True
+        except subprocess.TimeoutExpired:
+            os.killpg(p.pid, signal.SIGKILL)
+            p.wait()
+            return False
+    maestro, esclavo = pty.openpty()
+    try:
+        p = subprocess.Popen(orden, stdin=esclavo, stdout=esclavo, stderr=esclavo, start_new_session=True,
+                             env={**os.environ, "TERM": "dumb"})
+    finally:
+        os.close(esclavo)
+    limite = time.monotonic() + tope
+    try:
+        while p.poll() is None and time.monotonic() < limite:
+            if select.select([maestro], [], [], 0.05)[0]:
+                try:
+                    os.read(maestro, 65536)
+                except OSError:  # la pty se cerró: vim ya salió
+                    break
+        if p.poll() is None:
+            try:
+                p.wait(timeout=max(0.0, limite - time.monotonic()))
+            except subprocess.TimeoutExpired:
+                os.killpg(p.pid, signal.SIGKILL)
+                p.wait()
+                return False
+        return True
+    finally:
+        os.close(maestro)
 
 
 def correr_vim(texto: str, teclas: str, cursor: tuple[int, int] = (0, 0), opciones: list[str] | None = None,
                tope: int = 20) -> dict:
     """Corre un caso en el Vim de verdad, sin vimrc y sin shell (`-Z`): {"texto", "cursor" [fila, columna en
-    UTF-16] desde 0, "modo" en el nombre del motor}, y "error" si no terminó o una opción no existe."""
+    UTF-16] desde 0, "modo" en el nombre del motor}, "pendiente": True si quedó esperando una tecla más (un
+    carácter, un registro), y "error" si no terminó o una opción no existe."""
+    r: dict = {}
     with tempfile.TemporaryDirectory() as d:
         entrada, salida, guion = (str(Path(d) / n) for n in ("entrada.json", "salida.json", "guion.vim"))
         Path(entrada).write_text(json.dumps(texto.split("\n"), ensure_ascii=False), encoding="utf-8")
-        Path(guion).write_text(guion_vim(teclas, cursor, opciones or [], entrada, salida), encoding="utf-8")
-        p = subprocess.Popen(["vim", "-Z", "-Nu", "NONE", "-i", "NONE", "-n", "-X", "--not-a-term",
-                              "--cmd", "set encoding=utf-8", "-S", guion], stdin=subprocess.DEVNULL,
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-        try:
-            p.wait(timeout=tope)
-        except subprocess.TimeoutExpired:
-            os.killpg(p.pid, signal.SIGKILL)
-            p.wait()
-            return {"error": f"vim no terminó en {tope} s (¿las teclas lo dejaron esperando?)"}
-        if not Path(salida).exists():
-            return {"error": "vim terminó sin escribir el resultado"}
-        r = json.loads(Path(salida).read_text(encoding="utf-8"))
+        # Primero con `<Cmd>` al final; si un comando que espera una tecla más se lo comió, otra vez a medias.
+        for a_medias in (False, True):
+            Path(guion).write_text(guion_vim(teclas, cursor, opciones or [], entrada, salida, a_medias),
+                                   encoding="utf-8")
+            Path(salida).unlink(missing_ok=True)
+            if not _lanzar_vim(guion, tope, terminal=a_medias):
+                return {"error": f"vim no terminó en {tope} s (¿las teclas lo dejaron esperando?)"}
+            if not Path(salida).exists():
+                return {"error": "vim terminó sin escribir el resultado"}
+            r = json.loads(Path(salida).read_text(encoding="utf-8"))
+            if not r.pop("a_medias", None):
+                break
     errores = r.pop("errores", [])
-    if r.pop("a_medias", None):
-        # Un comando que espera una tecla más (<C-r>, f, r, q…) se come el <Cmd>: no hay estado que leer.
-        return {"error": "las teclas quedaron esperando una tecla más (un registro, un carácter…)"}
+    if not r.pop("pendiente", True):
+        # El temporizador leyó un estado que no espera nada: el `<Cmd>` se perdió por otra cosa.
+        return {"error": "las teclas se comieron la lectura del estado sin quedar esperando una tecla más"}
+    if a_medias:
+        r["pendiente"] = True
     r["modo"] = MODOS_VIM.get(r["modo"], r["modo"])
     if errores:
         r["error"] = "; ".join(errores)
