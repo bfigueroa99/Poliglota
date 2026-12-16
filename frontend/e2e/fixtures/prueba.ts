@@ -1,6 +1,7 @@
 // El `test` de las e2e: el de Playwright más una vigilancia que corre sola en cada prueba. Todo lo que la página dice
 // mal (un error o un aviso en la consola, una excepción sin atrapar, una violación de la CSP, que Chrome anuncia en
-// la consola) hace fallar la prueba al terminar, aunque lo que la prueba miraba haya salido bien.
+// la consola) hace fallar la prueba al terminar, aunque lo que la prueba miraba haya salido bien. También fija lo que
+// la página ve de WebGPU (`webgpu`), para que los puzzles con mundo den lo mismo en una máquina con GPU o sin ella.
 
 import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
 
@@ -32,9 +33,36 @@ export class Vigilancia {
   }
 }
 
+/**
+ * Lo que la página ve de WebGPU, fijo para que una e2e dé lo mismo en una máquina con GPU o sin ella. `sin-api`: el
+ * navegador no la tiene (`navigator.gpu` no existe), y los puzzles con mundo muestran el tablero 2D sin preguntar.
+ * `sin-adaptador`: la tiene, pero `requestAdapter()` contesta null, como Chrome sin GPU; cuenta las preguntas en
+ * `window.__pedidosAdaptador`.
+ */
+export type WebGPU = 'sin-api' | 'sin-adaptador';
+
 interface Opciones {
   /** Lo que la consola puede decir en ese proyecto sin que sea un error de la app (ver playwright.config.ts). */
   consolaEsperada: RegExp[];
+  /** Por omisión, `sin-api`: así corren las e2e (el 3D se prueba en `vista3d.e2e.ts` y en las pruebas del motor). */
+  webgpu: WebGPU;
+}
+
+/** Corre en la página antes que la app (`addInitScript`): no puede usar nada de este archivo. */
+function fijarWebGPU(modo: WebGPU): void {
+  if (modo === 'sin-api') {
+    delete (Navigator.prototype as { gpu?: unknown }).gpu;
+    return;
+  }
+  const w = window as Window & { __pedidosAdaptador?: number };
+  w.__pedidosAdaptador = 0;
+  const gpu = {
+    requestAdapter: () => {
+      w.__pedidosAdaptador = (w.__pedidosAdaptador ?? 0) + 1;
+      return Promise.resolve(null);
+    },
+  };
+  Object.defineProperty(Navigator.prototype, 'gpu', { configurable: true, get: () => gpu });
 }
 
 interface Fixtures {
@@ -48,8 +76,10 @@ interface Fixtures {
 
 export const test = base.extend<Opciones & Fixtures>({
   consolaEsperada: [[], { option: true }],
+  webgpu: ['sin-api', { option: true }],
   vigilancia: [
-    async ({ context, consolaEsperada }, use) => {
+    async ({ context, consolaEsperada, webgpu }, use) => {
+      await context.addInitScript(fijarWebGPU, webgpu);
       const vigilancia = new Vigilancia(consolaEsperada);
       vigilancia.vigilar(context);
       await use(vigilancia);
@@ -57,10 +87,11 @@ export const test = base.extend<Opciones & Fixtures>({
     },
     { auto: true },
   ],
-  nuevoDispositivo: async ({ browser, baseURL, locale, timezoneId, viewport, vigilancia }, use) => {
+  nuevoDispositivo: async ({ browser, baseURL, locale, timezoneId, viewport, vigilancia, webgpu }, use) => {
     const contextos: BrowserContext[] = [];
     await use(async () => {
       const contexto = await browser.newContext({ baseURL, locale, timezoneId, viewport });
+      await contexto.addInitScript(fijarWebGPU, webgpu);
       vigilancia.vigilar(contexto);
       contextos.push(contexto);
       return contexto.newPage();

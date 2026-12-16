@@ -257,9 +257,9 @@ Algunas variantes:
 
 Cada prueba falla además si la página escribe un error o un aviso en la consola, lanza una excepción o viola la CSP
 (`frontend/e2e/fixtures/prueba.ts`). Lo que la consola puede decir sin que sea un error de la app está en
-`consolaEsperada` de `frontend/playwright.config.ts`: el 404 de `/api/auth/me/` sin backend y, en una máquina sin GPU,
-el «No available adapters.» con que Chrome contesta a los puzzles que preguntan por WebGPU antes de mostrar el 3D (sin
-adaptador muestran el tablero 2D, que es el que prueban las e2e).
+`consolaEsperada` de `frontend/playwright.config.ts`: el 404 de `/api/auth/me/` sin backend. Las e2e corren sin la API
+de WebGPU (`webgpu` en `prueba.ts`), tenga o no GPU la máquina: los puzzles con mundo muestran el tablero 2D, que es el
+que prueban. `e2e/estatico/vista3d.e2e.ts` dice que con la API y sin adaptador se ve el 2D y no se ofrece el 3D.
 
 **Pruebas inestables.** No hay reintentos: una prueba que falla a veces se arregla, no se repite hasta que pase.
 Para encontrarla: `npm run e2e -- --project=estatico --repeat-each=10`. Las de Django se repiten corriendo la suite
