@@ -493,3 +493,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #101
 - Siguiente: correr las filas de `pendingKeys` de `engine.test.ts` contra `loop.py vim` y ver cuáles difieren de Vim
+
+## Loop 41 · QA · 2026-12-16
+- Qué: las e2e de los puzzles con mundo (Laberinto, Invernadero, Fábrica y Carrera) ya no dependen de que la máquina tenga GPU. El fixture `webgpu` de `frontend/e2e/fixtures/prueba.ts` fija lo que la página ve de WebGPU en cada contexto, también en `nuevoDispositivo`. Por omisión es `sin-api`: no hay `navigator.gpu`, y los puzzles muestran el 2D sin preguntar. Como Chrome ya no escribe «No available adapters.», ese aviso sale de `consolaEsperada` (`SIN_GPU` en `playwright.config.ts`). Con `sin-adaptador`, `requestAdapter()` contesta null y cuenta las preguntas. La e2e nueva `vista3d.e2e.ts` lo usa para decir que en los cuatro puzzles con la API y sin adaptador se pregunta, se ve el tablero 2D y no se ofrece el 3D (ni botón, ni cámara, ni lienzo). El README («Pruebas en el navegador») lo explica.
+- Por qué: el parte dio QA (más deuda, 10). Es el «Siguiente» del Loop 36. Directiva §1, punto 3. Antes, las e2e probaban el 2D solo porque la máquina no tenía GPU: en una con GPU habrían abierto el 3D, y nada decía qué pasa sin adaptador.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 118, frontend: tests: 1755, backend: tests: 277`. La e2e nueva con el fixture de `dev`: `5 failed` (`'gpu' in navigator` daba true, y sin el stub nadie contaba pedidos). Con el cambio: `5 passed (8.0s)`. Control positivo: con un adaptador falso (`{}`), el caso de la Fábrica falla porque aparece «Ver en 2D». `npm run e2e` → `62 passed (2.0m)` (57 de antes + 5), sin el permiso `SIN_GPU`. Con la mutación del revisor (Vista3D no dibuja nada sin adaptador), `3 failed, 2 passed`: el Laberinto no tiene `plano`, su tablero es el editor. Puerta: `verificar: VERDE (100 s)` y `verificar: VERDE (101 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: evidencia
+- Revisión: subagente (`revisor-loop`, worktree propio). Un hallazgo: la e2e no comprobaba que se viera el tablero 2D. Si `Vista3D` devolvía `null` sin adaptador, pasaba `5 passed`. Lo arreglé en el segundo commit, que revisé yo. Probó otras tres mutaciones: sin el `delete` del fixture, con un adaptador `{}` y con `setDisponible(true)`. Las tres fallan. Comprobó que `nuevoDispositivo` y los iframes también quedan sin `gpu`, y que quitar `SIN_GPU` es seguro: `62 passed`, `tsc` limpio.
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · medium, al primer intento no (el hallazgo de la revisión); revisión: subagente (opus) · high
+- Skills: ninguna de la tabla: no se tocó una pantalla ni hubo prueba unitaria (las pruebas son e2e, vistas fallar con el fixture de `dev` y con mutaciones)
+- Issues: sin pedidos
+- PR: #102
+- Siguiente: una e2e del 3D de verdad en una máquina con GPU (`webgpu: 'real'`), que no entre a `npm run e2e` por omisión
