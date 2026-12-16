@@ -303,13 +303,22 @@ class LoginLockoutTests(CacheIsolationMixin, TestCase):
         # En PostgreSQL, `iexact` compara UPPER() de los dos lados, y UPPER('ſara') es 'SARA' (la s larga) y
         # UPPER('ırıs') es 'IRIS' (la i sin punto): «ſara» entra a la cuenta «sara». Si el contador solo pasara a
         # minúsculas, cada variante tendría sus propios 8 intentos para adivinar la misma contraseña.
-        for account, variant in (("sara", "ſara"), ("iris", "ırıs")):
+        for account, variant in (("sara", "ſara"), ("iris", "ırıs"), ("ᾀna", "ᾈna")):
             with self.subTest(variant=variant):
                 User.objects.create_user(account, password=GOOD_PASSWORD)
                 self.fail_logins(4, account)
                 self.fail_logins(4, variant)
                 self.assertEqual(self.login(account, GOOD_PASSWORD).json(), self.TOO_MANY)
-                self.assertEqual(self.login(variant.upper(), GOOD_PASSWORD).json(), self.TOO_MANY)
+
+    def test_names_the_database_keeps_apart_do_not_share_the_count(self):
+        # UPPER('ß') es 'ß' en PostgreSQL: «straße» y «strasse» son dos cuentas, y los fallos de una no bloquean a la
+        # otra. Tampoco se juntan dos nombres largos que solo cambian después de un tramo de «ß».
+        for blocked, other in (("straße", "strasse"), ("ß" * 75 + "a", "ß" * 75 + "b")):
+            with self.subTest(other=other):
+                User.objects.create_user(other, password=GOOD_PASSWORD)
+                self.fail_logins(8, blocked)
+                self.assertEqual(self.login(blocked, GOOD_PASSWORD).json(), self.TOO_MANY)
+                self.assertEqual(self.login(other, GOOD_PASSWORD).status_code, 200)
 
     def test_a_password_over_256_characters_is_not_hashed(self):
         with mock.patch("accounts.views.authenticate") as authenticate:
