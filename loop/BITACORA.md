@@ -457,3 +457,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #98
 - Siguiente: decidir si una respuesta acertada con ayuda, un reto de Vim sobre el par o un texto bajo la meta deben sumar a la seguidilla que devuelve una vida (hoy suman)
+
+## Loop 38 · CONTENIDO · 2026-12-16
+- Qué: `lineFeedback` en los siete ejercicios «¿qué línea falla?» de C que no lo tenían: `printf-y-tipos` (`%d` con un `double`), `decidir-y-repetir` (`if (intentos = 0)`), `arreglos-y-strings` (`intento == clave`), `punteros-y-malloc` (`malloc(strlen(s))`), `structs-y-headers` (el `struct` sin `;`) y los dos de `comportamiento-indefinido` (`i <= 5` y el arreglo local devuelto); 14 textos. Quien marcaba una línea correcta leía solo la explicación general; ahora lee por qué esa línea no es. En el `struct` sin `;`, uno explica que gcc marca el error en `int main`, la línea de abajo. Sin tocar consignas, código, respuestas ni ids. Con esto, los 19 `bug` de C tienen `lineFeedback`.
+- Por qué: el parte dio CONTENIDO (más deuda, 12). Es el «Siguiente» del Loop 34 (`lineFeedback` en los `bug` de C o de JavaScript). Directiva §1, punto 2.
+- Verificación: `loop.py puerta --base` en `dev`: `LÍNEA BASE VERDE · loop: pruebas: 118, frontend: tests: 1754, backend: tests: 277`. Recorrido de C (`bug` sin `lineFeedback`): 7 antes, 0 después. Cada texto comprobado con gcc: `gcc -c` del `struct Libro` → `8:1: error: expected ';', identifier or '(' before 'int'`; `sizeof clave` → `8`; `if (intentos = 0)` imprime `quedan 0`. `npx vitest run src/content/content.test.ts` → `Tests 43 passed (43)`. Puerta: `verificar: VERDE (108 s)`, `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos. Comprobó cada índice contra `code`, compiló con `gcc -Wall -Wextra -Wformat=2` (los avisos caen solo en las líneas de las respuestas), vio que fuera de los `lineFeedback` el JSON queda igual y con los bytes de `export_content`. Una nota menor sin cambio: clang marca el `struct` sin `;` en la línea de la respuesta, no en `int main`; el texto nombra a gcc, así que no dice nada falso.
+- Modelos: contexto, puerta y cierre: comando; contenido: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high, al primer intento sí
+- Skills: ninguna (`docs/CONTENIDO.md` es la regla); revisión con `engineering-code-review`
+- Issues: sin pedidos
+- PR: #99
+- Siguiente: `lineFeedback` en los `bug` de JavaScript (8)
