@@ -433,3 +433,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #96
 - Siguiente: medir el mismo recorrido contra `postgres:18-alpine` (el de `compose.yaml`), cuyo `towupper` es el de musl
+
+## Loop 36 · QA · 2026-12-16
+- Qué: las e2e vuelven a verde en `dev`. Desde los puzzles en 3D (#89), el Laberinto, el Invernadero, la Fábrica y la Carrera preguntan por un adaptador WebGPU antes de elegir entre el 3D y el tablero 2D. En una máquina sin GPU, Chrome contesta `null` y escribe `No available adapters.` como aviso en la consola. La vigilancia de las e2e lo tomaba como error, así que 17 de las 57 caían aunque la página mostraba el 2D como debía. Ahora el aviso entra en `consolaEsperada` de los dos proyectos (`SIN_GPU` en `frontend/playwright.config.ts`), solo en las páginas `#puzzle-…`, como ya pasaba con el 404 de `/api/auth/me/`. El README («Pruebas en el navegador») lo explica.
+- Por qué: el parte dio QA (más deuda, 10). Directiva §1, punto 3. Al correr `npm run e2e` en `dev`, como pide LOOP.md §7 antes del recorrido, salió `17 failed, 40 passed (2.0m)`, y los 17 tenían el mismo y único problema: `consola (warning): No available adapters. [http://127.0.0.1:5205/#puzzle-…]`. Como las e2e no entran a la puerta, nadie lo vio. Probé `--disable-features=WebGPU`, `--disable-webgpu` y swiftshader en Chromium: ninguno quita `navigator.gpu` ni da un adaptador, así que el aviso se permite en vez de cambiar el navegador.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 118, frontend: tests: 1753, backend: tests: 277`. `npm run e2e` en `dev` dio `17 failed`, `40 passed (2.0m)`. Con el cambio, `npm run e2e` dio `57 passed (1.9m)`. Puerta: `verificar: VERDE (109 s)`, `PUERTA VERDE · sello guardado`.
+- Rinde: evidencia
+- Revisión: subagente (`revisor-loop`, worktree propio). Con la config de `dev`, `invernadero.e2e.ts` falla 6 de 6 solo por ese aviso. Con la de la rama pasa 6 de 6, y la suite entera da `57 passed (1.9m)`. Comprobó que el aviso sale de `hayAdaptador()` (`soporte.ts:14`), que sin adaptador `Vista3D` muestra el 2D, y que el patrón está anclado: exige el tipo `warning`, el texto exacto y una ruta de puzzle. Sin bloqueos. Dejó dos notas menores que vienen de #89: las e2e prueban el 2D solo porque la máquina no tiene GPU, y ninguna comprueba que sin adaptador no se ofrezca el 3D.
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: ninguna de la tabla: no se tocó una pantalla ni hubo prueba unitaria (la prueba son las 17 e2e que fallaban y ahora pasan)
+- Issues: no comprobados (`gh api` de issues: «No server is currently available»)
+- PR: #97
+- Siguiente: fijar el 2D en las e2e de los puzzles (`poliglota.vista3d=2d` o sin `navigator.gpu`), para que den lo mismo en una máquina con GPU, y una e2e que diga que sin adaptador no se ofrece el 3D
