@@ -44,6 +44,8 @@ type MotionType = 'exclusive' | 'inclusive' | 'linewise';
 interface MotionResult {
   pos: Pos;
   type: MotionType;
+  /** Movió el cursor pero falló, como `e` que se queda sin palabras: sin operador, Vim corta la macro igual. */
+  fail?: boolean;
 }
 
 interface OpRange {
@@ -479,6 +481,7 @@ export class Vim {
     const vertical = ['j', 'k', 'Up', 'Down'].includes(motion);
     this.setCursor(res.pos, vertical);
     if (motion === '$') this.want = Infinity;
+    if (res.fail) this.fail();
   }
 
   private evalMotion(motion: string, arg: string | undefined, count: number | null, forOp: boolean): MotionResult | null {
@@ -534,11 +537,13 @@ export class Vim {
       case 'E': {
         let p: Pos = [r, c];
         for (let i = 0; i < n; i++) p = wordEnd(L, p, motion === 'E');
-        // Sin más palabras, `e` va al último carácter del buffer, o al salto de línea en visual, como Vim. Si así no se
-        // mueve, falla solo; con un operador, toma el carácter del cursor.
+        // Sin más palabras, `wordEnd` llega al salto de línea final: `e` va al último carácter del buffer, o queda en
+        // el salto de línea en visual, como Vim. Sin operador falla igual (corta la macro), aunque se haya movido;
+        // con un operador no falla, y desde el último carácter toma ese.
+        const ranOff = p[1] >= L[p[0]].length;
         if (forOp || this.mode !== 'visual') p = onChar(L, p);
         if (cmpPos(p, [r, c]) === 0 && !forOp) return null;
-        return { pos: p, type: 'inclusive' };
+        return { pos: p, type: 'inclusive', fail: ranOff && !forOp };
       }
       case 'ge':
       case 'gE': {

@@ -100,9 +100,15 @@ describe('movimientos', () => {
       ['ab    ', 've', [0, 2], 'ab    ', [0, 6], 'visual'],
       ['xy ab', 'v3e', [0, 0], 'xy ab', [0, 5], 'visual'],
       ['xy ab', 'wve', [0, 0], 'xy ab', [0, 4], 'visual'],
-      // Si no se mueve, falla y corta la macro; si se movió, la macro sigue.
+      // Sin más palabras falla y corta la macro, aunque se haya movido; si llegó al final de una palabra, sigue.
       ['xy ab', 'qqe~q$@q', [0, 0], 'xY ab', [0, 4], 'normal'],
       ['xy ab', 'qqe~q0w@q', [0, 0], 'xY aB', [0, 4], 'normal'],
+      ['ab cd ef\nab   ', 'qqexqj0l@q', [0, 0], 'a cd ef\nab   ', [1, 4], 'normal'],
+      ['ab cd  ', 'qqexq@q@q', [0, 0], 'a c  ', [0, 4], 'normal'],
+      ['ab\n  ', 'qqexq@q', [0, 0], 'a\n  ', [1, 1], 'normal'],
+      ['ab cd ef\nab cd', 'qq3exqj0@q', [0, 0], 'ab cd e\nab cd', [1, 4], 'normal'],
+      // Con un operador no falla: la macro sigue.
+      ['ab cd ef\nab   ', 'qqdexqj0l@q', [0, 0], 'cd ef\n', [1, 0], 'normal'],
     ];
     for (const [text, keys, from, want, cursor, mode] of cases) {
       const v = run(text, keys, from);

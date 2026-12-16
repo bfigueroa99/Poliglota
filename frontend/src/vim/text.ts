@@ -81,7 +81,7 @@ export function wordEnd(lines: string[], pos: Pos, big: boolean, stayIfAtEnd = f
   while (classAt(lines, p, big) === 0) {
     const n = next(lines, p);
     // Sin otra palabra adelante, se queda al final del buffer (en el último salto de línea): Vim deja ahí el cursor
-    // en visual y, fuera de visual, en el último carácter (lo ajusta `endOfBuffer`).
+    // en visual y, fuera de visual, en el último carácter (lo ajusta `onChar`).
     if (n === null) return p;
     p = n;
   }
