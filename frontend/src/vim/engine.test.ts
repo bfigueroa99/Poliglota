@@ -79,6 +79,37 @@ describe('movimientos', () => {
     expect(run('foo bar', 'ge', [0, 5]).cursor).toEqual([0, 2]);
   });
 
+  it('e sin más palabras va al último carácter del buffer, como Vim', () => {
+    // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
+    const cases: [string, string, Pos, string, Pos, string][] = [
+      // Solo: va al último carácter, también desde los blancos del final y con una cuenta que no alcanza.
+      ['ab    ', 'e', [0, 4], 'ab    ', [0, 5], 'normal'],
+      ['ab    ', 'e', [0, 1], 'ab    ', [0, 5], 'normal'],
+      ['ab    ', 'E', [0, 2], 'ab    ', [0, 5], 'normal'],
+      [' x\n .. \n ', 'eee', [0, 1], ' x\n .. \n ', [2, 0], 'normal'],
+      ['  x .. ab \n  ab\t', '2e', [1, 0], '  x .. ab \n  ab\t', [1, 4], 'normal'],
+      // Con un operador, llega hasta ahí; desde el último carácter, toma ese.
+      ['xy ab', 'de', [0, 4], 'xy a', [0, 3], 'normal'],
+      ['xy ab', 'ceX<Esc>', [0, 4], 'xy aX', [0, 4], 'normal'],
+      ['ab    ', 'de', [0, 2], 'ab', [0, 1], 'normal'],
+      ['ab\n   ', 'de', [0, 1], 'a', [0, 0], 'normal'],
+      ['\n', 'de', [0, 0], '', [0, 0], 'normal'],
+      ['  \n ', 'ceX<Esc>', [1, 0], '  \nX', [1, 0], 'normal'],
+      ['xy ab  ', '2cwX<Esc>', [0, 3], 'xy X', [0, 3], 'normal'],
+      // En visual, el cursor queda sobre el salto de línea final.
+      ['ab    ', 've', [0, 2], 'ab    ', [0, 6], 'visual'],
+      ['xy ab', 'v3e', [0, 0], 'xy ab', [0, 5], 'visual'],
+      ['xy ab', 'wve', [0, 0], 'xy ab', [0, 4], 'visual'],
+      // Si no se mueve, falla y corta la macro; si se movió, la macro sigue.
+      ['xy ab', 'qqe~q$@q', [0, 0], 'xY ab', [0, 4], 'normal'],
+      ['xy ab', 'qqe~q0w@q', [0, 0], 'xY aB', [0, 4], 'normal'],
+    ];
+    for (const [text, keys, from, want, cursor, mode] of cases) {
+      const v = run(text, keys, from);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, mode]);
+    }
+  });
+
   it('0, ^, $, gg y G', () => {
     const v = run('  hola\nchao\n  fin', '$');
     expect(v.cursor).toEqual([0, 5]);

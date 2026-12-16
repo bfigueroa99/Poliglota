@@ -13,6 +13,7 @@ import {
   firstNonBlank,
   indentOf,
   matchBracket,
+  onChar,
   quotePair,
   wordBackward,
   wordEnd,
@@ -533,7 +534,10 @@ export class Vim {
       case 'E': {
         let p: Pos = [r, c];
         for (let i = 0; i < n; i++) p = wordEnd(L, p, motion === 'E');
-        if (cmpPos(p, [r, c]) === 0) return null;
+        // Sin más palabras, `e` va al último carácter del buffer, o al salto de línea en visual, como Vim. Si así no se
+        // mueve, falla solo; con un operador, toma el carácter del cursor.
+        if (forOp || this.mode !== 'visual') p = onChar(L, p);
+        if (cmpPos(p, [r, c]) === 0 && !forOp) return null;
         return { pos: p, type: 'inclusive' };
       }
       case 'ge':
@@ -757,7 +761,7 @@ export class Vim {
     if (op === 'c' && (motion === 'w' || motion === 'W') && charClass(this.lines[this.row][this.col], big) !== 0) {
       let p = wordEnd(this.lines, start, big, true);
       for (let i = 1; i < (count ?? 1); i++) p = wordEnd(this.lines, p, big);
-      return { start, end: p, type: 'inclusive' };
+      return { start, end: onChar(this.lines, p), type: 'inclusive' };
     }
     const res = this.evalMotion(motion, arg, count, true);
     if (!res) return null;

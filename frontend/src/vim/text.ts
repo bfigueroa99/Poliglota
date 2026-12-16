@@ -35,6 +35,11 @@ function prev(lines: string[], [r, c]: Pos): Pos | null {
   return null;
 }
 
+/** Una posición sobre el salto de línea, llevada al último carácter de su línea, donde queda el cursor del modo normal. */
+export function onChar(lines: string[], [r, c]: Pos): Pos {
+  return [r, Math.min(c, Math.max(0, lines[r].length - 1))];
+}
+
 const isEmptyLine = (lines: string[], [r, c]: Pos) => c === 0 && lines[r].length === 0;
 
 /**
@@ -60,7 +65,10 @@ export function wordForward(lines: string[], pos: Pos, big: boolean): Pos {
   }
 }
 
-/** `e`: el final de la palabra (la actual si no está ya en su final, si no la siguiente). */
+/**
+ * `e`: el final de la palabra (la actual si no está ya en su final, si no la siguiente). Si no hay más palabras,
+ * devuelve el final del buffer (la posición del último salto de línea).
+ */
 export function wordEnd(lines: string[], pos: Pos, big: boolean, stayIfAtEnd = false): Pos {
   let p: Pos = pos;
   if (stayIfAtEnd && classAt(lines, p, big) !== 0) {
@@ -72,7 +80,9 @@ export function wordEnd(lines: string[], pos: Pos, big: boolean, stayIfAtEnd = f
   p = first;
   while (classAt(lines, p, big) === 0) {
     const n = next(lines, p);
-    if (n === null) return pos;
+    // Sin otra palabra adelante, se queda al final del buffer (en el último salto de línea): Vim deja ahí el cursor
+    // en visual y, fuera de visual, en el último carácter (lo ajusta `endOfBuffer`).
+    if (n === null) return p;
     p = n;
   }
   const cls = classAt(lines, p, big);
