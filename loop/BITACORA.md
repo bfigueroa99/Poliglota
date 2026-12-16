@@ -445,3 +445,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: no comprobados (`gh api` de issues: «No server is currently available»)
 - PR: #97
 - Siguiente: fijar el 2D en las e2e de los puzzles (`poliglota.vista3d=2d` o sin `navigator.gpu`), para que den lo mismo en una máquina con GPU, y una e2e que diga que sin adaptador no se ofrece el 3D
+
+## Loop 37 · JUEGO · 2026-12-16
+- Qué: una ronda de un nivel en que se pidió ayuda, sin errores, ya no muestra «¡Ronda perfecta!» ni ofrece el desafío. El dominio ya la contaba como no limpia (suma 1); el resultado usaba otra regla (`mistakes === 0 && overPar === 0`) que olvidaba la ayuda. Ahora las dos salen de `isCleanRound` (`frontend/src/core/game.ts`), que usan `masteryGain` y `Results` en `Player.tsx` (con los ejercicios que fueron al repaso).
+- Por qué: el parte dio JUEGO (más deuda, 10), sin «Siguiente» de JUEGO pendiente. Directiva §1, punto 1: el README define la ronda limpia como «sin errores, sin pedir ayuda, dentro del par» y dice que una ronda limpia ofrece el desafío. Lo encontré comparando las reglas del README con `core/` y las pantallas.
+- Verificación: `loop.py puerta --base` en `dev`: `LÍNEA BASE VERDE · loop: pruebas: 118, frontend: tests: 1753, backend: tests: 277`. Sin el cambio, `npx vitest run src/screens/Rondas.test.tsx -t "pidió ayuda"` → `1 failed` (`expected document not to contain element, found <strong>¡Ronda perfecta!</strong>`). Con el cambio, `npx vitest run src/screens/Rondas.test.tsx src/core/game.test.ts src/screens/Player.test.tsx` → `138 passed`. Puerta: `verificar: VERDE (104 s)`, `PUERTA VERDE · sello guardado`.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin hallazgos. Volvió a la regla vieja y vio fallar la prueba nueva (`1 failed | 18 passed`); comprobó que pedir ayuda y ver la solución entran en `costly`, que `restart` conserva lo mismo para `finish` y `Results`, y axe sin violaciones.
+- Modelos: contexto, puerta y cierre: comando; JUEGO: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba de pantalla se vio fallar por la razón esperada). El revisor leyó `engineering-code-review` y `accessibility-review`.
+- Issues: sin pedidos
+- PR: #98
+- Siguiente: decidir si una respuesta acertada con ayuda, un reto de Vim sobre el par o un texto bajo la meta deben sumar a la seguidilla que devuelve una vida (hoy suman)
