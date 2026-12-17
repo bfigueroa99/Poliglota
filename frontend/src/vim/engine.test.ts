@@ -130,6 +130,8 @@ describe('movimientos', () => {
       // Con un operador, el rango llega hasta el primer carácter, incluido.
       ['ab cd', 'dge', [0, 1], ' cd', [0, 0], 'normal'],
       ['ab cd', 'd3ge', [0, 4], '', [0, 0], 'normal'],
+      // Con blancos al principio del buffer, la búsqueda que los cruza también termina en [0, 0].
+      [' ab', 'd2ge', [0, 2], '', [0, 0], 'normal'],
       ['ab cd', 'c3geZ<Esc>', [0, 4], 'Z', [0, 0], 'normal'],
       ['ab cd', 'yge$p', [0, 1], 'ab cdab', [0, 6], 'normal'],
       ['ab cd', 'vged', [0, 1], ' cd', [0, 0], 'normal'],
