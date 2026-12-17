@@ -137,7 +137,7 @@ describe('la certificación de una pista', () => {
     expect(certificationStatus(passed.progress, RUST, '2026-12-02')).toMatchObject({ passed: true, canTakeExam: false, canClaim: true });
   });
 
-  it('reprobado hoy, un intento que termina después (en otra pestaña u otro dispositivo) no cuenta hasta mañana', () => {
+  it('reprobado hoy, un intento que termina después (abierto antes en otra pestaña) no cuenta hasta mañana', () => {
     const failed = applyExam(withLevels(RUST), 'rust', results(EXAM_PASS - 1), TRACKS, NOW);
     const later = new Date('2026-12-01T18:00:00');
     const again = applyExam(failed.progress, 'rust', results(EXAM_SIZE), TRACKS, later);

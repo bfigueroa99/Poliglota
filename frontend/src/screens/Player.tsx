@@ -1319,7 +1319,7 @@ function SessionResults({ spec, result, firstTryRight, total, passed, seconds, o
 
 /**
  * El cierre del examen de una certificación: la nota, si aprobó y qué sigue (reclamar o volver otro día). Un intento
- * que no contó (`counted: false` en `applyExam`: ya lo había reprobado hoy en otra pestaña u otro dispositivo) lo dice,
+ * que no contó (`counted: false` en `applyExam`: ya lo había reprobado hoy, por ejemplo en otra pestaña) lo dice,
  * con la nota pero sin aprobar.
  */
 function ExamResults({ spec, exam, result, right, total, seconds }: {
@@ -1336,7 +1336,7 @@ function ExamResults({ spec, exam, result, right, total, seconds }: {
   const wrong = total - right;
   const title = !counted ? 'Este intento no cuenta' : passed ? '¡Aprobaste el examen!' : 'Esta vez no alcanzó';
   const text = !counted
-    ? 'Ya rendiste este examen hoy, en otra pestaña o en otro dispositivo: mañana puedes volver a rendirlo.'
+    ? 'Ya rendiste este examen hoy (quizás en otra pestaña): mañana puedes volver a rendirlo.'
     : passed
       ? `Ya puedes reclamar tu certificado de ${exam.trackName}.`
       : `Te faltaron ${plural(exam.pass - right, 'pregunta')} para aprobar. Lo que costó vuelve mañana al repaso, y mañana puedes volver a rendirlo.`;

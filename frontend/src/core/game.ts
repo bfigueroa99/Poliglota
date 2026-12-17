@@ -1103,8 +1103,10 @@ export function applyWorkshopStep(prev: Progress, o: WorkshopStepOutcome, tracks
  * aprobó. Lo que salió mal entra al repaso. Sostiene la racha: son veinte ejercicios de toda la pista.
  *
  * Reprobado, el próximo intento es mañana (`retryTomorrow` en certification.ts): un intento que termina el mismo día
- * del reprobado (empezado en otra pestaña o en otro dispositivo, que se enteran después) no cuenta y no cambia nada
- * (`counted: false`). Si no, bastaba con abrir el examen dos veces para rendirlo dos veces el mismo día.
+ * del reprobado (empezado antes en otra pestaña, que se entera por el evento `storage` de state.tsx) no cuenta y no
+ * cambia nada (`counted: false`). Si no, bastaba con abrir el examen dos veces para rendirlo dos veces el mismo día.
+ * Otro dispositivo no se entera a mitad del examen (el progreso del servidor se trae al entrar a la cuenta): eso no
+ * lo cubre.
  */
 export function applyExam(
   prev: Progress,
