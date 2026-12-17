@@ -105,19 +105,23 @@ export function wordBackward(lines: string[], pos: Pos, big: boolean): Pos {
   return p;
 }
 
-/** `ge`: el final de la palabra anterior. */
-export function wordEndBackward(lines: string[], pos: Pos, big: boolean): Pos {
+/**
+ * `ge`: el final de la palabra anterior. Devuelve null si llega al principio del buffer sin encontrarlo: Vim deja ahí
+ * el cursor, en [0, 0], y termina sin fallar aunque falten vueltas de la cuenta (`bckend_word`). `ab cd` con `ge`
+ * desde la `b` da [0, 0].
+ */
+export function wordEndBackward(lines: string[], pos: Pos, big: boolean): Pos | null {
   let p: Pos = pos;
   const cls = classAt(lines, p, big);
   if (cls !== 0) {
     while (p[1] > 0 && classAt(lines, [p[0], p[1] - 1], big) === cls) p = [p[0], p[1] - 1];
   }
   let q = prev(lines, p);
-  if (q === null) return pos;
+  if (q === null) return null;
   while (classAt(lines, q, big) === 0) {
     if (isEmptyLine(lines, q)) return q;
     const n = prev(lines, q);
-    if (n === null) return q;
+    if (n === null) return null;
     q = n;
   }
   return q;
