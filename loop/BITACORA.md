@@ -517,3 +517,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #103
 - Siguiente: `lineFeedback` en las demás líneas plausibles de los `bug` de JavaScript (por ejemplo `this.y = y` en `Point`, o el `for…of` y el `return sum` del `total` async)
+
+## Loop 43 · JUEGO · 2026-12-17
+- Qué: un examen de certificación reprobado hoy ya no se vuelve a rendir el mismo día al terminar un examen abierto antes en otra pestaña. `applyExam` (`frontend/src/core/game.ts`) no cambia nada si ya se reprobó hoy (`counted: false`), como `applyDaily` con el reto del día, y el cierre dice «Este intento no cuenta» en vez de «¡Aprobaste el examen!» con el enlace para reclamar el certificado.
+- Por qué: el parte dio JUEGO (más deuda, 12). Directiva §1, punto 1: el README dice «Si no alcanza, se vuelve a rendir al día siguiente», y el progreso se comparte entre pestañas (`storage` en `state.tsx`), así que el segundo intento aprobaba y volvía a dar XP. No tomé el «Siguiente» del Loop 37: es una decisión de regla que el README no resuelve. Lo encontré comparando las reglas del README con `core/`.
+- Verificación: `loop.py puerta --base` en `dev`: `LÍNEA BASE VERDE · loop: pruebas: 118, frontend: tests: 1755, backend: tests: 277`. Sin el cambio, `npx vitest run src/core/certification.test.ts` → `1 failed | 15 passed` (`"passed": true`, `"xp": 200`); la de pantalla → `Unable to find an accessible element with the role "heading" and name "Este intento no cuenta"`. Con el cambio, `npx vitest run src/screens/Certification.test.tsx src/core/certification.test.ts` → `30 passed`. Puerta: `verificar: VERDE (136 s)` y `verificar: VERDE (128 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio). Revertidos `game.ts` y `Player.tsx`, `2 failed | 28 passed`. Un hallazgo (arreglar): el comentario y el texto prometían también «otro dispositivo», que no se entera a mitad del examen (el servidor se trae al entrar a la cuenta); quedó dicho solo lo que se cumple, en el segundo commit.
+- Modelos: contexto, puerta y cierre: comando; JUEGO: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (las dos pruebas se vieron fallar por la razón esperada). El revisor leyó `engineering-code-review` y `accessibility-review`.
+- Issues: sin pedidos
+- PR: #104
+- Siguiente: que otro dispositivo tampoco cuente un segundo examen el mismo día (traer el progreso del servidor antes de cerrar el examen, o que `mergeExams` no acepte un `passedAt` del día de un reprobado)
