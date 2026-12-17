@@ -191,7 +191,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
   /** En qué racha se devolvió la última vida: el aviso dura hasta la respuesta siguiente. */
   const [heartBack, setHeartBack] = useState<number | null>(null);
   const [maxCombo, setMaxCombo] = useState(0);
-  const [result, setResult] = useState<(AppliedResult & { passed?: boolean }) | null>(null);
+  const [result, setResult] = useState<(AppliedResult & { passed?: boolean; counted?: boolean }) | null>(null);
   const [showLesson, setShowLesson] = useState(false);
   // Cuándo empezó a jugar (para la misión de tiempo y el resultado) y cuánto duró, en segundos.
   const startedAt = useRef<number | null>(null);
@@ -348,7 +348,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
     const answers = items.flatMap((it, i) => (it.difficulty === undefined ? [] : [{ trackId: it.trackId, difficulty: it.difficulty, correct: firstTry.includes(i) }]));
     // «Encuentra el error» acertado sin ayuda: lo que cuenta el logro «Cazabichos».
     const bugs = firstTry.filter((i) => items[i].exercise.kind === 'bug').length;
-    let r: AppliedResult & { passed?: boolean };
+    let r: AppliedResult & { passed?: boolean; counted?: boolean };
     if ((spec.mode === 'level' || spec.mode === 'legendary') && spec.level) {
       r = (spec.mode === 'legendary' ? applyLegendary : applyOutcome)(
         progress,
@@ -1317,29 +1317,36 @@ function SessionResults({ spec, result, firstTryRight, total, passed, seconds, o
   );
 }
 
-/** El cierre del examen de una certificación: la nota, si aprobó y qué sigue (reclamar o volver otro día). */
+/**
+ * El cierre del examen de una certificación: la nota, si aprobó y qué sigue (reclamar o volver otro día). Un intento
+ * que no contó (`counted: false` en `applyExam`: ya lo había reprobado hoy, por ejemplo en otra pestaña) lo dice,
+ * con la nota pero sin aprobar.
+ */
 function ExamResults({ spec, exam, result, right, total, seconds }: {
   spec: PlaySpec;
   exam: NonNullable<PlaySpec['exam']>;
-  result: AppliedResult;
+  result: AppliedResult & { counted?: boolean };
   right: number;
   total: number;
   seconds: number;
 }) {
-  const passed = right >= exam.pass;
+  const counted = result.counted !== false;
+  const passed = counted && right >= exam.pass;
   const line = useMascotLine(passed ? 'celebra' : 'pruebaFallida', `examen|${exam.trackId}|${result.progress.xp}`);
   const wrong = total - right;
+  const title = !counted ? 'Este intento no cuenta' : passed ? '¡Aprobaste el examen!' : 'Esta vez no alcanzó';
+  const text = !counted
+    ? 'Ya rendiste este examen hoy (quizás en otra pestaña): mañana puedes volver a rendirlo.'
+    : passed
+      ? `Ya puedes reclamar tu certificado de ${exam.trackName}.`
+      : `Te faltaron ${plural(exam.pass - right, 'pregunta')} para aprobar. Lo que costó vuelve mañana al repaso, y mañana puedes volver a rendirlo.`;
   return (
     <main className="page narrow center-page">
       <div className="card result-card">
         {!wonMedal(result) && <MascotSays mood={passed ? 'celebrando' : 'pensando'} line={line} />}
         <p className="eyebrow">{spec.title}</p>
-        <h1>{passed ? '¡Aprobaste el examen!' : 'Esta vez no alcanzó'}</h1>
-        <p className="muted">
-          {passed
-            ? `Ya puedes reclamar tu certificado de ${exam.trackName}.`
-            : `Te faltaron ${plural(exam.pass - right, 'pregunta')} para aprobar. Lo que costó vuelve mañana al repaso, y mañana puedes volver a rendirlo.`}
-        </p>
+        <h1>{title}</h1>
+        <p className="muted">{text}</p>
         <div className="result-stats">
           <span>
             <strong>{right}</strong> de {total} bien (para aprobar, {exam.pass})

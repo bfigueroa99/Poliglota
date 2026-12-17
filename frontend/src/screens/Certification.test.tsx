@@ -123,6 +123,25 @@ describe('el examen', () => {
     expect(savedProgress().exams?.c?.passedAt).toBeTruthy();
   });
 
+  it('reprobado hoy, un examen abierto antes en otra pestaña no cuenta aunque saque la nota', async () => {
+    const failed = { c: { best: 1, total: 2, lastDay: dayOf(new Date()) } };
+    seedProgress({ levels: allLevels(), exams: failed });
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec(1)} />);
+    for (const answer of ['2', '4']) {
+      await user.click(screen.getByRole('button', { name: answer }));
+      await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+      await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    }
+    expect(screen.getByRole('heading', { level: 1, name: 'Este intento no cuenta' })).toBeInTheDocument();
+    expect(screen.getByText(/Ya rendiste este examen hoy/)).toHaveTextContent('mañana puedes volver a rendirlo');
+    expect(screen.queryByText('¡Aprobaste el examen!')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Reclamar el certificado' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Volver a la certificación' })).toHaveAttribute('href', '#certificacion-c');
+    expect(savedProgress().exams).toEqual(failed);
+    expect(await axeViolations()).toEqual([]);
+  });
+
   it('en la app, el examen de la pista tiene 20 preguntas; cerrado, lo dice', async () => {
     seedProgress({ levels: allLevels() });
     const open = renderApp('#examen-c');

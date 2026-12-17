@@ -1101,6 +1101,12 @@ export function applyWorkshopStep(prev: Progress, o: WorkshopStepOutcome, tracks
  * Cierra un examen de la certificación de una pista. Cada pregunta que salió bien da lo de una práctica y aprobar por
  * primera vez da EXAM_PASS_XP. Se anota el día (reprobado, el siguiente intento es mañana), la mejor nota y cuándo se
  * aprobó. Lo que salió mal entra al repaso. Sostiene la racha: son veinte ejercicios de toda la pista.
+ *
+ * Reprobado, el próximo intento es mañana (`retryTomorrow` en certification.ts): un intento que termina el mismo día
+ * del reprobado (empezado antes en otra pestaña, que se entera por el evento `storage` de state.tsx) no cuenta y no
+ * cambia nada (`counted: false`). Si no, bastaba con abrir el examen dos veces para rendirlo dos veces el mismo día.
+ * Otro dispositivo no se entera a mitad del examen (el progreso del servidor se trae al entrar a la cuenta): eso no
+ * lo cubre.
  */
 export function applyExam(
   prev: Progress,
@@ -1109,11 +1115,14 @@ export function applyExam(
   tracks: TrackLike[],
   now: Date,
   extra: { combo?: number; seconds?: number; bugs?: number } = {},
-): AppliedResult & { passed: boolean; correct: number; total: number } {
+): AppliedResult & { passed: boolean; correct: number; total: number; counted: boolean } {
   const today = dayOf(now);
   const total = results.length;
   const correct = results.filter((r) => r.correct).length;
   const before = prev.exams?.[trackId];
+  if (before && !before.passedAt && before.lastDay >= today) {
+    return { ...finish(prev, prev, 0, false, tracks, now, { stars: 0, improved: false }), passed: false, correct, total, counted: false };
+  }
   const passed = total > 0 && correct >= passMark(total);
   const first = passed && !before?.passedAt;
   const better = !before || correct * before.total > before.best * total;
@@ -1128,7 +1137,7 @@ export function applyExam(
   );
   const xp = correct * PRACTICE_XP + (first ? EXAM_PASS_XP : 0);
   const activity = { ...NO_ACTIVITY, combo: extra.combo ?? 0, right: correct, practice: correct, seconds: extra.seconds ?? 0 };
-  return { ...finish(prev, next, xp, total > 0, tracks, now, { stars: 0, improved: first }, activity), passed, correct, total };
+  return { ...finish(prev, next, xp, total > 0, tracks, now, { stars: 0, improved: first }, activity), passed, correct, total, counted: true };
 }
 
 /**

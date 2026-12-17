@@ -136,6 +136,16 @@ describe('la certificación de una pista', () => {
     const passed = applyExam(failed.progress, 'rust', results(EXAM_PASS), TRACKS, TOMORROW);
     expect(certificationStatus(passed.progress, RUST, '2026-12-02')).toMatchObject({ passed: true, canTakeExam: false, canClaim: true });
   });
+
+  it('reprobado hoy, un intento que termina después (abierto antes en otra pestaña) no cuenta hasta mañana', () => {
+    const failed = applyExam(withLevels(RUST), 'rust', results(EXAM_PASS - 1), TRACKS, NOW);
+    const later = new Date('2026-12-01T18:00:00');
+    const again = applyExam(failed.progress, 'rust', results(EXAM_SIZE), TRACKS, later);
+    expect(again).toMatchObject({ counted: false, passed: false, xp: 0, streakExtended: false });
+    expect(again.progress).toEqual(failed.progress);
+    expect(certificationStatus(again.progress, RUST, '2026-12-01')).toMatchObject({ passed: false, retryTomorrow: true, canClaim: false });
+    expect(applyExam(failed.progress, 'rust', results(EXAM_SIZE), TRACKS, TOMORROW)).toMatchObject({ counted: true, passed: true });
+  });
 });
 
 describe('el examen', () => {
