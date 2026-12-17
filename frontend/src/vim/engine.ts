@@ -44,7 +44,10 @@ type MotionType = 'exclusive' | 'inclusive' | 'linewise';
 interface MotionResult {
   pos: Pos;
   type: MotionType;
-  /** Movió el cursor pero falló, como `e` que se queda sin palabras: sin operador, Vim corta la macro igual. */
+  /**
+   * Movió el cursor pero falló, como `e` que se queda sin palabras o `3ge` que llega antes a [0, 0]: Vim corta la macro
+   * igual y, con un operador, lo cancela.
+   */
   fail?: boolean;
 }
 
@@ -547,10 +550,25 @@ export class Vim {
       }
       case 'ge':
       case 'gE': {
+        // Como `bckend_word` de Vim: llegar al principio del buffer buscando termina ahí, en [0, 0], sin fallar; una
+        // vuelta que empieza en [0, 0] (porque ahí terminaba una palabra) falla. Si ya se había movido, el cursor queda
+        // ahí y falla igual: corta la macro y cancela el operador.
         let p: Pos = [r, c];
-        for (let i = 0; i < n; i++) p = wordEndBackward(L, p, motion === 'gE');
+        let stuck = false;
+        for (let i = 0; i < n; i++) {
+          if (cmpPos(p, [0, 0]) === 0) {
+            stuck = true;
+            break;
+          }
+          const q = wordEndBackward(L, p, motion === 'gE');
+          if (q === null) {
+            p = [0, 0];
+            break;
+          }
+          p = q;
+        }
         if (cmpPos(p, [r, c]) === 0) return null;
-        return { pos: p, type: 'inclusive' };
+        return { pos: p, type: 'inclusive', fail: stuck };
       }
       case '0':
         return { pos: [r, 0], type: 'exclusive' };
@@ -770,6 +788,12 @@ export class Vim {
     }
     const res = this.evalMotion(motion, arg, count, true);
     if (!res) return null;
+    // Un movimiento que se movió pero falló (`3ge` que llega a [0, 0] antes de tiempo) deja el cursor donde llegó y
+    // cancela el operador, como `clearopbeep` en Vim.
+    if (res.fail) {
+      this.setCursor(res.pos);
+      return null;
+    }
     // Con un operador, el último salto de `w` no pasa a la línea siguiente (`fwd_word` de Vim con `eol`): `dw` sobre la
     // última palabra de una línea no se lleva el salto de línea, y `d2w` sí cruza con el primero. Desde una línea
     // vacía, el salto termina al principio de la siguiente, y el ajuste de los exclusivos borra la línea entera.

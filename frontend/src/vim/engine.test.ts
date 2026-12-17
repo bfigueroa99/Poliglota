@@ -116,6 +116,43 @@ describe('movimientos', () => {
     }
   });
 
+  it('ge sin palabra anterior va al principio del buffer, como Vim', () => {
+    // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
+    const cases: [string, string, Pos, string, Pos, string][] = [
+      // Desde la primera palabra, o después de llegar al final de otra, va a [0, 0].
+      ['ab  ', 'ege', [0, 0], 'ab  ', [0, 0], 'normal'],
+      ['ab cd', 'ge', [0, 1], 'ab cd', [0, 0], 'normal'],
+      ['ab cd', 'gE', [0, 1], 'ab cd', [0, 0], 'normal'],
+      ['ab\ncd', 'gege', [1, 1], 'ab\ncd', [0, 0], 'normal'],
+      // Una cuenta que no alcanza llega a [0, 0] sin fallar.
+      ['ab cd', '3ge', [0, 4], 'ab cd', [0, 0], 'normal'],
+      ['ab cd', '2gex', [0, 4], 'b cd', [0, 0], 'normal'],
+      // Con un operador, el rango llega hasta el primer carácter, incluido.
+      ['ab cd', 'dge', [0, 1], ' cd', [0, 0], 'normal'],
+      ['ab cd', 'd3ge', [0, 4], '', [0, 0], 'normal'],
+      // Con blancos al principio del buffer, la búsqueda que los cruza también termina en [0, 0].
+      [' ab', 'd2ge', [0, 2], '', [0, 0], 'normal'],
+      ['ab cd', 'c3geZ<Esc>', [0, 4], 'Z', [0, 0], 'normal'],
+      ['ab cd', 'yge$p', [0, 1], 'ab cdab', [0, 6], 'normal'],
+      ['ab cd', 'vged', [0, 1], ' cd', [0, 0], 'normal'],
+      // Ya en [0, 0] falla: no borra nada y corta la macro.
+      ['ab', 'dge', [0, 0], 'ab', [0, 0], 'normal'],
+      ['ab cd', 'qqgexq$@q', [0, 1], ' cd', [0, 0], 'normal'],
+      ['ab cd', 'qq0gexq$@q', [0, 1], 'b cd', [0, 0], 'normal'],
+      // Una vuelta de la cuenta que empieza en [0, 0], porque ahí terminaba una palabra, falla: el cursor queda ahí, el
+      // operador se cancela y la macro se corta. Llegar a [0, 0] a mitad de una vuelta, en cambio, termina bien.
+      ['a _ \n b', 'd3ge', [1, 1], 'a _ \n b', [0, 0], 'normal'],
+      ['a _ b', 'qq3ge~q$@q', [0, 2], 'A _ b', [0, 0], 'normal'],
+      ['a _ b', '3gex', [0, 4], ' _ b', [0, 0], 'normal'],
+      ['a _ b', 'v3ged', [0, 4], '', [0, 0], 'normal'],
+      ['.a.a_.b', 'd2gE', [0, 2], 'a_.b', [0, 0], 'normal'],
+    ];
+    for (const [text, keys, from, want, cursor, mode] of cases) {
+      const v = run(text, keys, from);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, mode]);
+    }
+  });
+
   it('0, ^, $, gg y G', () => {
     const v = run('  hola\nchao\n  fin', '$');
     expect(v.cursor).toEqual([0, 5]);

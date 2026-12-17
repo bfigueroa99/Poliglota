@@ -529,3 +529,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #104
 - Siguiente: que otro dispositivo tampoco cuente un segundo examen el mismo día (traer el progreso del servidor antes de cerrar el examen, o que `mergeExams` no acepte un `passedAt` del día de un reprobado)
+
+## Loop 44 · TERMINAR · 2026-12-17
+- Qué: rescate de `loop/44`, una iteración de VIM cuya corrida (2026-12-17, reclamo de las 06:34Z) se cortó después de empujar el cambio. `ge` y `gE` desde la primera palabra (o desde los blancos que la siguen) no se movían; ahora van a [0, 0], como Vim (`bckend_word`). Con una cuenta, llegar a [0, 0] a mitad de una vuelta termina bien, y una vuelta que empieza ahí falla: el cursor queda en [0, 0], se cancela el operador y se corta la macro. En el rescate agregué el caso `" ab"` con `d2ge` que pidió la revisión, y anoté `loop/44 c9569cb RECUPERADO` en `loop/VEREDICTOS.md`.
+- Por qué: el parte dio TERMINAR (`loop/44` [VIM] varada, sin fusionar ni veredicto); el turno de la rotación la retomó como lo que dejó a medias la corrida perdida. Directiva §1, punto 1: un comando de Vim que no se comporta como Vim.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 118, frontend: tests: 1757, backend: tests: 277`. Con el `engine.ts` y `text.ts` de `dev`, `npx vitest run src/vim/engine.test.ts -t "ge sin palabra"` → `1 failed | 91 skipped`; con el cambio, `npx vitest run src/vim/` → `Tests 97 passed (97)`. `loop.py vim --casos` con los 19 casos de la prueba y 7 más (blancos iniciales, líneas vacías, `d5e`, `gEx`) → todos iguales al motor. Con el mutante `if (n === null) return q;` en `text.ts`, el caso nuevo → `1 failed`. Puerta: `PUERTA VERDE · sello guardado` en el commit del veredicto y en el del caso nuevo.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio, 69 casos a mano y 1.800 al azar contra `loop.py vim`, 10 mutantes). Sin bloqueos. Un arreglo: sobrevivía el mutante de `text.ts:124` (arreglado con el caso `" ab"` `d2ge`). Fuera del cambio, ya en `dev`: en visual un movimiento fallido no corta la macro (`qqv9ge<Esc>xq$@q`), y `g~`/`gu` sin cambio o `x` en línea vacía no quedan para `.`.
+- Modelos: contexto, puerta y cierre: comando; TERMINAR/VIM: la sesión (opus) · high, al primer intento no (un caso agregado tras la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar con el motor de `dev` y con el mutante); `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: sin pedidos
+- PR: #109
+- Siguiente: que en visual un movimiento que falla (`v9ge`, `vh` en la columna 0) corte la macro como en Vim, comparado con `loop.py vim`
