@@ -119,7 +119,11 @@
                 "total = total - discount;",
                 "console.log(total);"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "`discount` se declaró con `let`: es la que sí se puede reasignar.",
+                "2": "Reasignar `discount` es válido porque es `let`. La que no se puede cambiar es `total`."
+              }
             },
             {
               "kind": "choice",
@@ -199,7 +203,11 @@
                 "user = { name: 'Alan' };",
                 "console.log(user.name);"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Cambiar una propiedad de un objeto `const` es válido: `const` protege el nombre, no el contenido.",
+                "3": "Leer `user.name` está bien; el programa no llega aquí, porque se cae en la línea anterior."
+              }
             },
             {
               "kind": "input",
@@ -339,7 +347,11 @@
                 "}",
                 "console.log(status);"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "2": "El mensaje está bien; el problema es que la condición deja entrar al `if` siempre.",
+                "4": "Imprime `done` porque la condición cambió `status`. La línea en sí está bien."
+              }
             },
             {
               "kind": "input",
@@ -394,7 +406,11 @@
                 "  console.log('Carrito vacío');",
                 "}"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Un array vacío es un valor válido; lo que falla es cómo la condición lo revisa.",
+                "2": "El mensaje es el correcto; sale siempre porque `if (cart)` siempre entra."
+              }
             },
             {
               "kind": "input",
@@ -761,7 +777,11 @@
                 "const user = toUser('Ada');",
                 "console.log(user.name);"
               ],
-              "answer": 0
+              "answer": 0,
+              "lineFeedback": {
+                "1": "Llamar a `toUser('Ada')` es válido; el programa ni arranca, por el error de sintaxis de la línea anterior.",
+                "2": "Leer `user.name` estaría bien si `toUser` devolviera un objeto; el error de sintaxis está antes."
+              }
             },
             {
               "kind": "input",
@@ -997,7 +1017,11 @@
                 "const names = users.map((u) => { u.name });",
                 "console.log(names.join(', '));"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "El array de objetos está bien formado: cada uno tiene su `name`.",
+                "2": "`join(', ')` hace lo que debe; el problema es que recibe `[undefined, undefined]`."
+              }
             },
             {
               "kind": "choice",
@@ -1389,7 +1413,11 @@
                 "  return sum;",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Empezar `sum` en 0 es correcto: de ahí sale el `0` del principio del resultado.",
+                "4": "`sum += price` estaría bien con un número; aquí `price` es una promesa, y por eso aparece `[object Promise]`."
+              }
             },
             {
               "kind": "choice",
@@ -1621,7 +1649,11 @@
                 "const p = Point(1, 2);",
                 "console.log(p.x);"
               ],
-              "answer": 6
+              "answer": 6,
+              "lineFeedback": {
+                "2": "`this.x = x` guarda el valor en el objeto que se está creando: está bien.",
+                "7": "Leer `p.x` estaría bien; el programa falla antes, al llamar a la clase sin `new`."
+              }
             },
             {
               "kind": "choice",

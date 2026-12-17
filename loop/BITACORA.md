@@ -505,3 +505,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #102
 - Siguiente: una e2e del 3D de verdad en una máquina con GPU (`webgpu: 'real'`), que no entre a `npm run e2e` por omisión
+
+## Loop 42 · CONTENIDO · 2026-12-17
+- Qué: `lineFeedback` en los ocho ejercicios «¿qué línea falla?» de JavaScript que no lo tenían: `const total` reasignada, `user = {…}` con `const`, `if (status = 'done')`, `if (cart)` con un array vacío, la flecha que devuelve `{ name: name, … }` sin paréntesis, el `map` con llaves y sin `return`, el `getPrice` sin `await` y `Point(1, 2)` sin `new`; 16 textos. Quien marcaba una línea correcta leía solo la explicación general; ahora lee por qué esa línea no es. Sin tocar consignas, código, respuestas ni ids. Con esto, los 16 `bug` de JavaScript tienen `lineFeedback`.
+- Por qué: el parte dio CONTENIDO (más deuda, 12). Es el «Siguiente» del Loop 38 (`lineFeedback` en los `bug` de JavaScript). Directiva §1, punto 2.
+- Verificación: `loop.py puerta --base` en `dev`: `LÍNEA BASE VERDE · loop: pruebas: 118, frontend: tests: 1755, backend: tests: 277`. Recorrido de JavaScript (`bug` sin `lineFeedback`): 8 antes, 0 después. Cada texto comprobado con node v22: `total = total - discount` → `TypeError: Assignment to constant variable.`; la flecha → `SyntaxError: Unexpected token ':'` sin imprimir lo de antes (el programa no arranca); el `map` → `[ undefined, undefined ]` y `, `; sin `await` → `"0[object Promise][object Promise]"`; `Point(1, 2)` → `Class constructor Point cannot be invoked without 'new'`. `npx vitest run src/content/content.test.ts` → `Tests 43 passed (43)`. Puerta: `verificar: VERDE (116 s)` y `verificar: VERDE (115 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos. Comprobó las 16 claves contra `code` y `answer`, corrió los ocho programas con node, y vio que sin los `lineFeedback` nuevos el JSON queda igual al de `dev` y con los bytes de `export_content`. Una nota menor: «la condición lo deja entrar siempre» no decía a qué se refería «lo»; quedó «deja entrar al `if` siempre» en el segundo commit, que revisé yo.
+- Modelos: contexto, puerta y cierre: comando; contenido: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high, al primer intento sí
+- Skills: ninguna (`docs/CONTENIDO.md` es la regla); revisión con `engineering-code-review`
+- Issues: sin pedidos
+- PR: #103
+- Siguiente: `lineFeedback` en las demás líneas plausibles de los `bug` de JavaScript (por ejemplo `this.y = y` en `Point`, o el `for…of` y el `return sum` del `total` async)
