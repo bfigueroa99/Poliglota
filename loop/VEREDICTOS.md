@@ -7,3 +7,4 @@ no exige borrar la rama: el proxy puede negar `push --delete`.
 loop/9 4c598ed RECUPERADO la corrida se cortó tras empujar el cambio; rescatada por la iteración siguiente (un texto de `feedback` corregido)
 loop/22 88d7157 RECUPERADO la corrida se cortó tras empujar el cambio; rescatada por el turno siguiente (la guarda de `caseSensitive` para teclas de Vim en la prosa)
 loop/23 3b58e92 MUERTO la corrida (2026-12-14, reclamo de las 16:33Z) se cortó después de reclamar, sin empujar trabajo
+loop/44 c9569cb RECUPERADO la corrida (2026-12-17, reclamo de las 06:34Z) se cortó tras empujar el cambio; rescatada por el turno siguiente (`ge`/`gE` sin palabra anterior van a [0, 0], como Vim)
