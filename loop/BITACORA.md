@@ -541,3 +541,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #109
 - Siguiente: que en visual un movimiento que falla (`v9ge`, `vh` en la columna 0) corte la macro como en Vim, comparado con `loop.py vim`
+
+## Loop 45 · ISSUE · 2026-12-18
+- Qué: un enlace «Saltar al contenido» es lo primero que alcanza el Tab en cada pantalla con barra. Solo se ve con el foco, arriba a la izquierda y por encima de la barra y el riel. Con Enter lleva el foco al título de la pantalla (o al `<main>`) y desplaza la página hasta él, sin cambiar la ruta: su `href` es la pantalla actual. La función nueva es `focusMainContent` en `ui/focus.ts`.
+- Por qué: el issue #107 del dueño (estudio de UX, WCAG 2.4.1): el primer Tab caía en el logo, y había que pasar el logo más los cinco enlaces de la navegación antes del contenido. Directiva §1, punto 3: la app probada como la usa un jugador.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 118, frontend: tests: 1758, backend: tests: 277`. Con el `App.tsx` de `dev`, `npx vitest run src/App.test.tsx -t "Saltar al contenido|en el inicio también"` → `2 failed | 28 skipped`; con el cambio, `npx vitest run src/App.test.tsx` → `Tests 30 passed (30)`. Chromium con vite dev, a 1400 y 390 px: el primer Tab desde el principio de la página cae en «Saltar al contenido» (8,8; 182×46) y Enter deja el foco en `H1 Práctica #practica` y en `H1 Aprende a programar jugando`. Puerta: `PUERTA VERDE · sello guardado` en los dos commits del cambio.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos y dos menores, los dos arreglados: `href="#contenido"` no tenía destino y, abierto en otra pestaña, llevaba al inicio (ahora es `hrefFor(route)`); la prueba solo miraba que hubiera algún desplazamiento (ahora exige que llegue al h1).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (dos arreglos tras la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/test-driven-development/SKILL.md` (las dos pruebas vistas fallar sin el enlace); `.claude/skills/accessibility-review/SKILL.md` (teclado, foco visible, 44 px y axe); `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: Refs #107
+- PR: #110
+- Siguiente: el #108 (PG-4), objetivos de pulsación de 24 px en el Perfil (los botones ‹ › y la casilla)

@@ -311,6 +311,36 @@ describe('las pantallas', () => {
     await waitFor(() => expect(h1).toHaveFocus());
     expect(document.title).toBe('Vim · Políglota');
   });
+
+  it('el primer Tab cae en «Saltar al contenido», que lleva el foco al título sin cambiar de pantalla', async () => {
+    seedProgress();
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
+    const user = userEvent.setup();
+    renderApp('#practica');
+    const h1 = await screen.findByRole('heading', { level: 1 });
+    await waitFor(() => expect(h1).toHaveFocus());
+    // Desde el principio de la página, como quien llega con el teclado.
+    (document.activeElement as HTMLElement).blur();
+    await user.tab();
+    const skip = screen.getByRole('link', { name: 'Saltar al contenido' });
+    expect(skip).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(h1).toHaveFocus();
+    expect(scrolled.mock.contexts).toContain(h1);
+    expect(skip).toHaveAttribute('href', '#practica');
+    expect(window.location.hash).toBe('#practica');
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('en el inicio también: el enlace lleva a su título', async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'Saltar al contenido' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('heading', { level: 1, name: 'Aprende a programar jugando' })).toHaveFocus();
+    expect(window.location.hash).toBe('');
+  });
 });
 
 describe('el foco al entrar a una partida desde la app', () => {
