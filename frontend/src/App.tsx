@@ -16,7 +16,7 @@ import { isPuzzleKindId, PUZZLE_CATALOG } from './puzzles/catalog';
 import { WORKSHOP_LIST } from './workshops/list';
 import { hrefFor, useGame, useRoute, type Route } from './state';
 import { Bolt, Flame } from './ui/common';
-import { focusScreenTitle, focusSection } from './ui/focus';
+import { focusMainContent, focusScreenTitle, focusSection } from './ui/focus';
 import { Glyph, type GlyphName } from './ui/Icons';
 import { Mascot } from './ui/Mascot';
 
@@ -193,6 +193,11 @@ function toShopAgain(e: MouseEvent<HTMLAnchorElement>) {
   focusSection('tienda');
 }
 
+function skipToContent(e: MouseEvent<HTMLAnchorElement>) {
+  e.preventDefault();
+  focusMainContent();
+}
+
 const NAVIGATION = [
   { route: 'dojo', label: 'Práctica', icon: 'target' },
   { route: 'workshops', label: 'Talleres', icon: 'terminal' },
@@ -212,6 +217,10 @@ function TopBar({ active }: { active: string }) {
   const coins = coinBalance(progress, tracks);
   return (
     <header className="topbar" ref={bar}>
+      {/* Lo primero que alcanza el Tab: se ve solo con el foco. No cambia la dirección (la ruta va en el #). */}
+      <a className="skip-link" href="#contenido" onClick={skipToContent}>
+        Saltar al contenido
+      </a>
       <a className="brand" aria-current={active === 'home' ? 'page' : undefined} href={hrefFor({ name: 'home' })}>
         <span className="brand-mark" aria-hidden>{'{ }'}</span>
         Políglota

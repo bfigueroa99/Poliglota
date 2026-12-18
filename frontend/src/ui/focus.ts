@@ -18,6 +18,19 @@ export function focusScreenTitle(): void {
 }
 
 /**
+ * «Saltar al contenido» (WCAG 2.4.1): el foco al título de la pantalla, pasando de largo el nombre y la navegación.
+ * A diferencia del cambio de pantalla, lo pide el jugador: siempre lo mueve, y lleva la página hasta el título. Sin
+ * título, al <main> entero.
+ */
+export function focusMainContent(): void {
+  const target = document.querySelector<HTMLElement>('main h1') ?? document.querySelector<HTMLElement>('main');
+  if (!target) return;
+  target.tabIndex = -1;
+  target.scrollIntoView({ block: 'start' });
+  target.focus({ preventScroll: true });
+}
+
+/**
  * Lleva a una sección de la pantalla (la vitrina del perfil, `#perfil-estilo`, o su tienda, `#perfil-tienda`): la
  * sube hasta arriba y le da el foco a su título, el que la nombra (aria-labelledby). Así se encuentra sin buscarla, y
  * un lector de pantalla anuncia dónde se llegó. Si no está, el título de la pantalla, como siempre.
