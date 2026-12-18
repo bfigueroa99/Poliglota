@@ -111,7 +111,7 @@ export function App() {
   }, [route]);
   return (
     <>
-      {!playing && <TopBar active={route.name} />}
+      {!playing && <TopBar active={route.name} here={hrefFor(route)} />}
       {route.name === 'home' && <Home />}
       {route.name === 'track' && <TrackMap trackId={route.trackId} />}
       {route.name === 'level' && <LevelPlayer trackId={route.trackId} levelId={route.levelId} />}
@@ -206,7 +206,7 @@ const NAVIGATION = [
   { route: 'profile', label: 'Perfil', icon: 'badge' },
 ] as const satisfies ReadonlyArray<{ route: Route['name']; label: string; icon: GlyphName }>;
 
-function TopBar({ active }: { active: string }) {
+function TopBar({ active, here }: { active: string; here: string }) {
   const { progress, tracks } = useGame();
   const bar = useTopBarHeight();
   const now = new Date();
@@ -217,8 +217,9 @@ function TopBar({ active }: { active: string }) {
   const coins = coinBalance(progress, tracks);
   return (
     <header className="topbar" ref={bar}>
-      {/* Lo primero que alcanza el Tab: se ve solo con el foco. No cambia la dirección (la ruta va en el #). */}
-      <a className="skip-link" href="#contenido" onClick={skipToContent}>
+      {/* Lo primero que alcanza el Tab: se ve solo con el foco. No cambia la dirección (la ruta va en el #): su href es
+          la pantalla actual, por si se abre en otra pestaña. */}
+      <a className="skip-link" href={here} onClick={skipToContent}>
         Saltar al contenido
       </a>
       <a className="brand" aria-current={active === 'home' ? 'page' : undefined} href={hrefFor({ name: 'home' })}>

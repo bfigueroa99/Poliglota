@@ -326,7 +326,8 @@ describe('las pantallas', () => {
     expect(skip).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(h1).toHaveFocus();
-    expect(scrolled).toHaveBeenCalled();
+    expect(scrolled.mock.contexts).toContain(h1);
+    expect(skip).toHaveAttribute('href', '#practica');
     expect(window.location.hash).toBe('#practica');
     expect(await axeViolations()).toEqual([]);
   });
