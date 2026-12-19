@@ -256,7 +256,7 @@ function TopBar({ active, here }: { active: string; here: string }) {
             <Glyph name="coin" /> {coins}{' '}
             <span className="sr-only">{coins === 1 ? 'moneda' : 'monedas'}</span>
           </a>
-          <a className="chip chip-level" href={hrefFor({ name: 'profile' })} title={`${lvl.title}: ${progress.xp} XP`}>
+          <a className="chip chip-level" href={hrefFor({ name: 'profile' })} title={`Rango ${lvl.level} · ${lvl.title}: ${progress.xp} XP`}>
             <span aria-hidden="true">R{lvl.level}</span>
             <span className="sr-only">Rango {lvl.level}, {lvl.title}</span>
           </a>

@@ -271,6 +271,8 @@ describe('las pantallas', () => {
     const coins = within(bar).getByRole('link', { name: '160 monedas' });
     expect(coins).toHaveTextContent(/^160 monedas$/);
     expect(coins.nextElementSibling).toBe(within(bar).getByRole('link', { name: /^Rango 1/ }));
+    // «R1» a la vista; el título del chip dice qué es, para quien pasa el puntero sin saberlo.
+    expect(within(bar).getByRole('link', { name: /^Rango 1/ })).toHaveAttribute('title', expect.stringMatching(/^Rango 1 · .+: \d+ XP$/));
     expect(await axeViolations()).toEqual([]);
 
     await user.click(coins);

@@ -822,7 +822,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
                       : pick(RIGHT, turn.attempt)
                   : turn.gaveUp
                     ? 'Viste la solución'
-                    : pick(WRONG, turn.attempt)}
+                    : wrongTitle(ex.kind, turn.attempt)}
               </strong>
               {/* En Vim, la solución ya está arriba, dibujada en teclas: la notación cruda (`iw<Esc>`) sobraría. Al
                   elegir una opción o una línea, la correcta ya queda marcada en su lugar con ✓: aquí se repetiría, así
@@ -934,8 +934,23 @@ function chosenFeedback(ex: Exercise, v: AnswerValue | null): string | undefined
 }
 
 const RIGHT = ['¡Bien!', '¡Exacto!', '¡Eso es!', '¡Perfecto!', '¡Muy bien!'];
-const WRONG = ['Esa no', 'No es esa', 'Uy, no', 'Todavía no'];
 const pick = (list: string[], n: number) => list[n % list.length];
+
+/** Los títulos de un error, por tipo de ejercicio: dicen qué falló sin sequedad; la explicación de abajo dice por qué. */
+const WRONG: Partial<Record<Exercise['kind'], string[]>> = {
+  choice: ['Casi: esa no es', 'Esa no era: mira por qué', 'Todavía no: aquí va la clave'],
+  trap: ['Casi: esa no es', 'Esa no era: mira por qué', 'Todavía no: aquí va la clave'],
+  // No afirma nada de la línea elegida: en «¿qué línea falla primero?» puede fallar también, pero después.
+  bug: ['Casi: el error está en otra línea', 'Todavía no: el error está en otra parte'],
+  order: ['Casi: el orden no es ese', 'Alguna línea va en otro lugar'],
+  input: ['Casi: no es eso', 'Esa no es la respuesta: mira por qué'],
+};
+const WRONG_OTHER = ['Casi: todavía no', 'Todavía no: mira por qué'];
+
+/** El título del pie cuando la respuesta no es la correcta; `n` lo varía de un intento al siguiente. */
+export function wrongTitle(kind: Exercise['kind'], n: number): string {
+  return pick(WRONG[kind] ?? WRONG_OTHER, n);
+}
 
 function typingText(st: TypingStats, ex: Exercise): string {
   if (ex.kind !== 'typing') return '¡Bien!';
