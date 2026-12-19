@@ -10,7 +10,7 @@ import type { BugExercise, ChoiceExercise, InputExercise } from '../core/types';
 import { dayOf, type AppliedResult } from '../core/game';
 import { axeViolations, renderWithGame, savedProgress, seedProgress } from '../test/utils';
 import { MASCOT_DEFS } from '../ui/mascots';
-import { Player, XpGain, type PlaySpec } from './Player';
+import { Player, XpGain, wrongTitle, type PlaySpec } from './Player';
 
 const suma: ChoiceExercise = {
   kind: 'choice',
@@ -101,6 +101,8 @@ describe('el reproductor de un nivel', () => {
 
     await user.click(option('3'));
     await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    // El título no es un «Esa no» seco: dice qué falló, con calma, y la explicación de abajo dice por qué.
+    expect(screen.getByText('Casi: esa no es')).toHaveClass('feedback-title');
     expect(screen.getByText('Te quedaste corto: eso es 2 + 1.')).toBeInTheDocument();
     expect(screen.getByText('Dos más dos son cuatro.')).toBeInTheDocument();
     // La correcta ya queda marcada con ✓ entre las opciones; el pie no la repite a la vista, pero el botón para seguir
@@ -518,5 +520,24 @@ describe('el cierre: la medalla nueva, las monedas y lo que se abre', () => {
     const logro = screen.getByText('Explorador').closest('.achievement') as HTMLElement;
     expect(logro).not.toHaveTextContent(/Abre el tema/);
     expect(within(logro).queryByRole('link')).toBeNull();
+  });
+});
+
+describe('el título de un error', () => {
+  const kinds = ['choice', 'trap', 'bug', 'order', 'input', 'vim', 'typing'] as const;
+
+  it('nunca es un «Esa no» seco y cambia de un intento al siguiente', () => {
+    for (const kind of kinds) {
+      const titles = [0, 1, 2, 3].map((n) => wrongTitle(kind, n));
+      for (const title of titles) expect(title).not.toMatch(/^(Esa no|No es esa|Uy, no)$/);
+      expect(new Set(titles).size).toBeGreaterThan(1);
+    }
+  });
+
+  it('dice qué falló según el ejercicio', () => {
+    expect(wrongTitle('choice', 0)).toBe('Casi: esa no es');
+    expect(wrongTitle('bug', 0)).toBe('Casi: esa línea está bien');
+    expect(wrongTitle('order', 0)).toBe('Casi: el orden no es ese');
+    expect(wrongTitle('input', 0)).toBe('Casi: no es eso');
   });
 });
