@@ -553,3 +553,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #107
 - PR: #110
 - Siguiente: el #108 (PG-4), objetivos de pulsación de 24 px en el Perfil (los botones ‹ › y la casilla)
+
+## Loop 46 · ISSUE · 2026-12-19
+- Qué: en el Perfil, los botones ‹ y › del calendario de la racha miden 40×40 px (44×44 con el dedo) en vez de 23×40, y la casilla de «Sonidos» 24×24 en vez de 22×22. Es solo CSS (`styles.css`: `.calendar-nav .small-btn` y `.setting input[type='checkbox']`), más la e2e nueva `e2e/estatico/objetivos.e2e.ts`, que mide en Chromium cada control del Perfil.
+- Por qué: el «Siguiente» del Loop 45: el issue #108 del dueño, casilla PG-4 (estudio de UX, WCAG 2.5.8: objetivos de pulsación de menos de 24 px). Directiva §1, punto 3: la app probada como la usa un jugador. Las casillas PG-5 y PG-6 del mismo issue siguen abiertas.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 118, frontend: tests: 1760, backend: tests: 277`. Sin el cambio de CSS, `npx playwright test --trace off --project=estatico e2e/estatico/objetivos.e2e.ts` → `2 failed` (`"button «Mes anterior» 23×40", "button «Mes siguiente» 23×40", "input «checkbox» 22×22"`, y con el dedo `Expected: >= 44 / Received: 23.3125`); con el cambio → `2 passed`. Puerta: `verificar: VERDE (98 s)`, `PUERTA VERDE · sello guardado`.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos ni arreglos: vio la e2e fallar sin el CSS y pasar con él, que los temas no pisan las reglas, y con una sonda más amplia (toda la página, 1280/390/320 px, Perfil vacío, con progreso, con el diálogo de borrar y con cuenta en el proyecto `django`) no quedó ningún control de menos de 24 px. Dos menores: la prueba solo abre el Perfil vacío, y el enlace del certificado mide 26 px de alto.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: `.claude/skills/test-driven-development/SKILL.md` (la e2e vista fallar con las medidas del estudio); `.claude/skills/accessibility-review/SKILL.md` y `.claude/skills/engineering-code-review/SKILL.md` las leyó el revisor.
+- Issues: Refs #108
+- PR: #111
+- Siguiente: que `objetivos.e2e.ts` mida también el Perfil con progreso sembrado (el enlace del certificado, «Destacar», «Comprar»), como `medallas.e2e.ts`
