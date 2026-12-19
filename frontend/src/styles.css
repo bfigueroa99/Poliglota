@@ -3724,9 +3724,10 @@ a.path-link:hover {
   color: var(--text);
 }
 
+/* 24 px: el mínimo de un objetivo de pulsación (WCAG 2.5.8); la etiqueta que la envuelve también la marca. */
 .setting input[type='checkbox'] {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   accent-color: var(--accent);
 }
 
@@ -6036,6 +6037,17 @@ h2[tabindex='-1']:focus {
 .calendar-nav {
   display: inline-flex;
   gap: 4px;
+}
+
+/* ‹ y › son de un carácter: sin un ancho mínimo medían 23 px. Cuadrados como su alto (40, y 44 con el dedo). */
+.calendar-nav .small-btn {
+  min-width: 40px;
+}
+
+@media (pointer: coarse) {
+  .calendar-nav .small-btn {
+    min-width: 44px;
+  }
 }
 
 .calendar {
