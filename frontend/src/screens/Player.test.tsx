@@ -148,7 +148,7 @@ describe('el reproductor de un nivel', () => {
     };
     const user = await startLevel({ items: [{ exercise: verbo, key: 'etica/prueba/0', trackId: 'etica-y-profesion', levelId: 'prueba', syntax: 'plain' }] });
     await user.type(screen.getByRole('textbox', { name: 'Tu respuesta' }), 'negarte. {Enter}');
-    expect(document.querySelector('.feedback.is-right')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toHaveAccessibleDescription(/^¡/);
     expect(screen.getByRole('img', { name: '3 de 3 vidas' })).toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
   });
@@ -372,6 +372,17 @@ describe('el conteo de errores encontrados', () => {
     expect(savedProgress().counts).toEqual({ review: 0, bugs: 1 });
   });
 
+  it('la línea equivocada no se da por buena: el título dice que el error está en otra', async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={bugSpec({})} />);
+    await user.click(screen.getByRole('button', { name: 'Empezar' }));
+    await user.click(line(0));
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Continuar' })).toHaveAccessibleDescription(/^Casi: el error está en otra línea/);
+    expect(await axeViolations()).toEqual([]);
+  });
+
   it('en un nivel, el error que costó un intento no suma', async () => {
     await play({}, 0);
     expect(savedProgress().counts).toBeUndefined();
@@ -524,7 +535,8 @@ describe('el cierre: la medalla nueva, las monedas y lo que se abre', () => {
 });
 
 describe('el título de un error', () => {
-  const kinds = ['choice', 'trap', 'bug', 'order', 'input', 'vim', 'typing'] as const;
+  // Vim y mecanografía no llegan aquí: solo terminan mal al rendirse («Viste la solución»).
+  const kinds = ['choice', 'trap', 'bug', 'order', 'input'] as const;
 
   it('nunca es un «Esa no» seco y cambia de un intento al siguiente', () => {
     for (const kind of kinds) {
@@ -536,7 +548,7 @@ describe('el título de un error', () => {
 
   it('dice qué falló según el ejercicio', () => {
     expect(wrongTitle('choice', 0)).toBe('Casi: esa no es');
-    expect(wrongTitle('bug', 0)).toBe('Casi: esa línea está bien');
+    expect(wrongTitle('bug', 0)).toBe('Casi: el error está en otra línea');
     expect(wrongTitle('order', 0)).toBe('Casi: el orden no es ese');
     expect(wrongTitle('input', 0)).toBe('Casi: no es eso');
   });

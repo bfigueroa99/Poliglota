@@ -940,7 +940,8 @@ const pick = (list: string[], n: number) => list[n % list.length];
 const WRONG: Partial<Record<Exercise['kind'], string[]>> = {
   choice: ['Casi: esa no es', 'Esa no era: mira por qué', 'Todavía no: aquí va la clave'],
   trap: ['Casi: esa no es', 'Esa no era: mira por qué', 'Todavía no: aquí va la clave'],
-  bug: ['Casi: esa línea está bien', 'El error está en otra línea'],
+  // No afirma nada de la línea elegida: en «¿qué línea falla primero?» puede fallar también, pero después.
+  bug: ['Casi: el error está en otra línea', 'Todavía no: el error está en otra parte'],
   order: ['Casi: el orden no es ese', 'Alguna línea va en otro lugar'],
   input: ['Casi: no es eso', 'Esa no es la respuesta: mira por qué'],
 };
