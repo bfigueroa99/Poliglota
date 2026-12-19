@@ -148,7 +148,7 @@ describe('el reproductor de un nivel', () => {
     };
     const user = await startLevel({ items: [{ exercise: verbo, key: 'etica/prueba/0', trackId: 'etica-y-profesion', levelId: 'prueba', syntax: 'plain' }] });
     await user.type(screen.getByRole('textbox', { name: 'Tu respuesta' }), 'negarte. {Enter}');
-    expect(screen.queryByText('Uy, no')).not.toBeInTheDocument();
+    expect(document.querySelector('.feedback.is-right')).not.toBeNull();
     expect(screen.getByRole('img', { name: '3 de 3 vidas' })).toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
   });
