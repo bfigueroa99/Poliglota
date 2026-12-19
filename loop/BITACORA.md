@@ -565,3 +565,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #108
 - PR: #111
 - Siguiente: que `objetivos.e2e.ts` mida también el Perfil con progreso sembrado (el enlace del certificado, «Destacar», «Comprar»), como `medallas.e2e.ts`
+
+## Loop 47 · ISSUE · 2026-12-19
+- Qué: el pie de una respuesta equivocada ya no titula con un «Esa no» seco: el título depende del ejercicio y cambia entre intentos («Casi: esa no es» en opciones y trampas, «Casi: el error está en otra línea» en buscar el error, «Casi: el orden no es ese» al ordenar, «Casi: no es eso» al escribir). La función es `wrongTitle` en `screens/Player.tsx`. El chip «R1» de la barra lleva en su `title` «Rango 1 · ‹título›: N XP».
+- Por qué: el issue #108 del dueño, casilla PG-6 (estudio de UX, WCAG 3.3.3). Directiva §1, punto 3: la app probada como la usa un jugador. Vim y mecanografía no llegan a ese título (solo terminan mal al rendirse, «Viste la solución»), así que el ejemplo «Eso pasaría en modo insertar» del issue no aplica. PG-5 sigue abierta.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 118, frontend: tests: 1760, backend: tests: 277`. Con el `Player.tsx` y el `App.tsx` de `dev`, `npx vitest run src/screens/Player.test.tsx src/App.test.tsx` → `Tests 4 failed | 59 passed (63)` (no encuentra «Casi: esa no es», `wrongTitle is not a function` ×2, el `title` del chip); con el cambio → `Tests 64 passed (64)` tras los arreglos de la revisión. La prueba del punto final (`queryByText('Uy, no')`, que no podía fallar) ahora exige la descripción de acierto del botón Continuar; con «otra.» como respuesta falla. Puerta: `verificar: VERDE (111 s)`, `PUERTA VERDE · sello guardado`.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio). Un arreglo: «Casi: esa línea está bien» era falso en el ejercicio de docker «¿qué línea falla primero?», donde la línea 4 también falla (su `lineFeedback` dice «También falla»); ahora el título no afirma nada de la línea elegida, con su prueba de pantalla. Menores: la prueba del punto final usaba una clase CSS (ahora es por rol); la prueba de títulos recorría vim y typing, que no llegan ahí (quitados). Queda: el `title` del chip no se ve con toque ni teclado; el texto visible «Rango 1» en el teléfono es una decisión de diseño de la barra.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (un texto y dos pruebas tras la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/test-driven-development/SKILL.md` (las cuatro pruebas vistas fallar con el código de `dev`); `.claude/skills/engineering-code-review/SKILL.md` y `.claude/skills/accessibility-review/SKILL.md` las leyó el revisor.
+- Issues: Refs #108
+- PR: #112
+- Siguiente: que el chip del rango diga «Rango 1» a la vista donde quepa (o lo explique con toque), como pide PG-6 para quien juega en el teléfono
