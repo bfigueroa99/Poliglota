@@ -1991,9 +1991,13 @@ export class Vim {
     const before = this.snapshot();
     const depth = this.undoStack.length;
     this.ex(body);
-    // `:normal` y `:g` corren varios comandos, y cada uno anota su cambio: el comando entero se deshace de una vez.
+    // `:normal` y `:g` corren varios comandos, y cada uno anota su cambio: el comando entero se deshace de una vez. Un
+    // paso que no cambió el texto (`:norm cl` en una línea vacía) también cuenta, como en Vim.
+    const first = this.undoStack[depth];
     this.undoStack.splice(depth);
-    if (this.mode === 'normal' && !sameLines(before.lines, this.lines)) this.pushUndo(before);
+    if (this.mode !== 'normal') return;
+    if (!sameLines(before.lines, this.lines)) this.pushUndo(before);
+    else if (first) this.pushUndo({ ...before, cursor: first.cursor });
   }
 
   private parseAddress(s: string, i: number): [number | null, number] {

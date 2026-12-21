@@ -207,6 +207,12 @@ describe('movimientos', () => {
       ['ab\n', 'xGcl<Esc>u<C-r>u', [0, 0], 'b\n', [1, 0], 'normal'],
       // `.` lo repite, y también deja su paso.
       ['ab\n', 'xGcl<Esc>k.u', [0, 0], 'b\n', [0, 0], 'normal'],
+      // Por `:normal` (también con un rango o desde `:g`) es igual.
+      ['ab\n', 'x:norm Gcl<CR>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'x:2norm cl<CR>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'x:norm Gs<CR>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'x:g/^$/norm cl<CR>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'x:norm Gi<CR>u', [0, 0], 'ab\n', [0, 0], 'normal'],
       // Entrar a insertar sin `c` y salir sin escribir no deja paso.
       ['ab\n', 'xGi<Esc>u', [0, 0], 'ab\n', [0, 0], 'normal'],
       ['ab\n', 'xGa<Esc>u', [0, 0], 'ab\n', [0, 0], 'normal'],
