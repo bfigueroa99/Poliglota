@@ -636,3 +636,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #117
 - Siguiente: que `.` repita un `d` vacío y que deje su paso de deshacer, como Vim (`abc\nabc` desde [0, 1] con `x0dhj.` → `ac\nabc`)
+
+## Loop 53 · QA · 2026-12-21
+- Qué: las e2e vuelven a verde en `dev`. `Nivel.empezar()` (`frontend/e2e/paginas/Nivel.ts`) entra a los ejercicios por cualquiera de los tres botones que muestra `Player.tsx`: «Ir a los ejercicios» (la lección), «Enfrentar al jefe» (un jefe) y «Empezar la ronda» (la portada de las rondas 2 y 3, que abre un nivel ya jugado), con el texto exacto.
+- Por qué: el parte dio QA (más deuda, 24). Directiva §1, punto 3. Al correr `npm run e2e` en `dev` antes del recorrido salió `2 failed, 67 passed (2.1m)`: las dos «Atlas en light/dark: axe sin faltas y sin scroll horizontal en 360 px» se cortaban en `Nivel.ts:27` buscando «Ir a los ejercicios». El Loop 50 cambió el botón buscado desde «Empezar», que encontraba «Empezar la ronda» por subcadena; la «partida» de `temas.e2e.ts` abre `hjkl`, ya jugado en la siembra, que llega a la ronda 3 («Dominar»). La app estaba bien: lo roto era la prueba, que no entra a la puerta. No tomé el «Siguiente» del Loop 41: pide una máquina con GPU.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 118, frontend: tests: 1772, backend: tests: 277`. En `dev`, `npx playwright test e2e/estatico/temas.e2e.ts` → `TimeoutError: locator.click … getByRole('button', { name: 'Ir a los ejercicios' })`, con `button "Empezar la ronda"` en la página. Con el cambio, `temas.e2e.ts` → `6 passed (17.8s)` y `npm run e2e` → `69 passed (2.1m)`. Puerta: `PUERTA VERDE · sello guardado`.
+- Rinde: evidencia
+- Revisión: subagente (`revisor-loop`, worktrees propios de la rama y de `dev`). Sin bloqueos. En `dev`, `2 failed, 4 passed` por esa causa; en la rama, la suite entera `69 passed`. Comprobó que los tres textos salen de ramas de `Player.tsx` que se excluyen (nunca dos botones a la vez) y que la regex anclada no toma «Empezar el intento» ni «Empezar de nuevo». Dos notas menores: `empezar()` ya no vigila en qué fase abre el nivel (lo fijan `empezar.e2e.ts` y `medallas.e2e.ts`), y el comentario de `PARTIDA` en `temas.e2e.ts` no dice que `hjkl` también está jugado.
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: ninguna de la tabla: no se tocó una pantalla (la prueba son las dos e2e que fallaban y ahora pasan)
+- Issues: sin pedidos
+- PR: #118
+- Siguiente: que `empezar(titulo, boton?)` reciba el botón esperado, para que las e2e vigilen en qué fase abre cada nivel
