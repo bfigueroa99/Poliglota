@@ -63,6 +63,9 @@ desde su última vez × peso). No `N mod k`: una casilla perdida tardaría `k` i
   mismo.
 - **Quien toma un «Siguiente» lo dice** en su entrada («el «Siguiente» del Loop K»): el parte ofrece solo el
   último de cada modo y deja de ofrecerlo cuando alguna entrada lo nombra así (`siguiente_pendiente`).
+- **Una TERMINAR cuenta como el modo que rescata**: su «Qué» dice «rescate de `loop/N`, una iteración de
+  MODO» (`cierre` lo exige), y para la deuda, los secos y el «Siguiente» vale como ese modo (`modo_de`). Sin
+  eso, el parte le ofrecía al VIM siguiente el «Siguiente» del Loop 39, que `loop/44` ya había hecho.
 
 ## 3. Una iteración
 

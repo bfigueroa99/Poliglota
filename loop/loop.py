@@ -161,7 +161,22 @@ def faltas_entrada(e: Entrada) -> list[str]:
         faltas.append(f"«PR: {pr}» no nombra un PR (#K)")
     if e.modo not in MODOS:  # el REPOSO no escribe en la bitácora
         faltas.append(f"modo desconocido {e.modo}")
+    if e.modo == "TERMINAR" and e.campos.get("Qué") and not RESCATE.search(e.campos["Qué"]):
+        faltas.append("«Qué» de una TERMINAR no dice qué rescata («rescate de `loop/N`, una iteración de MODO»)")
     return faltas
+
+
+# Una TERMINAR termina la iteración de otro modo que una corrida cortada dejó varada, y su «Qué» lo dice («rescate de
+# `loop/44`, una iteración de VIM»). Para el turno (la deuda), los secos y el «Siguiente» cuenta como ese modo: si no,
+# el parte le ofrecía al VIM siguiente el «Siguiente» que la rama rescatada ya había hecho (Loop 39, hecho en loop/44)
+# y el de la entrada del rescate no se lo ofrecía a nadie.
+RESCATE = re.compile(r"una iteración de (" + "|".join(m for m in MODOS if m != "TERMINAR") + r")\b")
+
+
+def modo_de(e: Entrada) -> str:
+    """El modo del trabajo de una entrada: el suyo o, en una TERMINAR, el de la iteración que rescató."""
+    m = RESCATE.search(e.campos.get("Qué", "")) if e.modo == "TERMINAR" else None
+    return m.group(1) if m else e.modo
 
 
 # Cómo una entrada dice que tomó un «Siguiente»: por su número («el «Siguiente» del Loop K») o por su modo («el
@@ -170,9 +185,10 @@ TOMADO = re.compile(r"[«\"]?siguiente[»\"]? (?:del loop (\d+)|de ([A-ZÁÉÍÓ
 
 
 def siguiente_pendiente(entradas: list[Entrada], modo: str) -> Entrada | None:
-    """La última entrada de `modo` con «Siguiente», si ninguna entrada lo tomó todavía (`TOMADO`, en cualquier
-    campo salvo el propio «Siguiente», que habla del futuro). No baja a uno más viejo: ese ya envejeció, y
-    ofrecerlo hace gastar la iteración en comprobar que estaba hecho (Loop 8)."""
+    """La última entrada de `modo` (`modo_de`: una TERMINAR cuenta como el modo que rescató) con «Siguiente», si
+    ninguna entrada lo tomó todavía (`TOMADO`, en cualquier campo salvo el propio «Siguiente», que habla del
+    futuro). No baja a uno más viejo: ese ya envejeció, y ofrecerlo hace gastar la iteración en comprobar que
+    estaba hecho (Loop 8)."""
     tomados: set[int] = set()
     ultimo: dict[str, int] = {}  # el último «Siguiente» de cada modo, hasta la entrada que se lee
     for x in entradas:
@@ -185,8 +201,8 @@ def siguiente_pendiente(entradas: list[Entrada], modo: str) -> Entrada | None:
                 elif de_modo.upper() in ultimo:
                     tomados.add(ultimo[de_modo.upper()])
         if x.campos.get("Siguiente"):
-            ultimo[x.modo] = x.n
-    previas = [x for x in entradas if x.modo == modo and x.campos.get("Siguiente")]
+            ultimo[modo_de(x)] = x.n
+    previas = [x for x in entradas if modo_de(x) == modo and x.campos.get("Siguiente")]
     if not previas or previas[-1].n in tomados:
         return None
     return previas[-1]
@@ -195,7 +211,8 @@ def siguiente_pendiente(entradas: list[Entrada], modo: str) -> Entrada | None:
 def texto_formato() -> str:
     lineas = ["## Loop N · MODO · AAAA-MM-DD   (MODO: " + " | ".join(MODOS) + ")"]
     for c in CAMPOS:
-        extra = {"Rinde": " | ".join(RINDE), "Revisión": " | ".join(REVISION) + ", y qué encontró",
+        extra = {"Qué": "en TERMINAR, «rescate de `loop/N`, una iteración de MODO»",
+                 "Rinde": " | ".join(RINDE), "Revisión": " | ".join(REVISION) + ", y qué encontró",
                  "Modelos": "paso: modelo · esfuerzo, al primer intento sí o no",
                  "Verificación": "cada orden con su salida",
                  "Issues": "Refs #K, o sin pedidos", "PR": "#K"}.get(c)
@@ -390,7 +407,7 @@ def turno(e: Estado) -> tuple[str, str]:
         if modo in e.sin_requisito:
             saltados.append(f"{modo} sin {e.sin_requisito[modo]}")
             continue
-        hace = next((i for i, x in enumerate(reversed(reales)) if x.modo == modo), len(reales))
+        hace = next((i for i, x in enumerate(reversed(reales)) if modo_de(x) == modo), len(reales))
         if modo == "META" and hace < META_CADA:
             continue
         deuda = (hace + 1) * peso
@@ -1021,7 +1038,7 @@ def estado_actual(con_issues: bool, desde: str = "") -> tuple[Estado, dict, str,
     ajenos = git("log", "--no-merges", "--format=%H", dev, f"^{ultima}") if ultima else ""
     secos = set()
     for modo, rutas in RUTAS_MODO.items():
-        previas = [x for x in entradas if x.modo == modo]
+        previas = [x for x in entradas if modo_de(x) == modo]
         if not previas:
             continue
         donde = git("log", "-1", "--format=%H", f"-S## Loop {previas[-1].n} · ", dev, "--", BITACORA)

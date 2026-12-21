@@ -94,6 +94,15 @@ class TurnoTest(unittest.TestCase):
         # CONTENIDO recién corrido: (0+1)×3 = 3; JUEGO lleva una sin correr: (1+1)×2 = 4.
         self.assertEqual(L.turno(L.Estado(pesos=PESOS, entradas=entradas(("CONTENIDO", "ruta"))))[0], "JUEGO")
 
+    def test_el_rescate_paga_la_deuda_del_modo_que_rescato(self):
+        # QA hace una: (1+1)×2 = 4. VIM recién rescatado: contado como VIM, (0+1)×2 = 2, y gana QA; si la TERMINAR
+        # no contara, VIM llevaría dos sin correr, (2+1)×2 = 6, y volvería a ganar justo después de su rescate.
+        e = entradas(("QA", "ruta"), ("TERMINAR", "ruta"))
+        e[1].campos["Qué"] = "rescate de `loop/7`, una iteración de VIM"
+        self.assertEqual(L.turno(L.Estado(pesos={"VIM": 2, "QA": 2}, entradas=e))[0], "QA")
+        e[1].campos["Qué"] = "rescate de `loop/7`, una iteración de JUEGO"
+        self.assertEqual(L.turno(L.Estado(pesos={"VIM": 2, "QA": 2}, entradas=e))[0], "VIM")
+
     def test_tres_sin_valor_llevan_al_reposo(self):
         e = L.Estado(pesos=PESOS, entradas=entradas(("CONTENIDO", "nada"), ("VIM", "borde"), ("QA", "nada")))
         self.assertEqual(L.turno(e)[0], "REPOSO")
@@ -225,6 +234,31 @@ class BitacoraTest(unittest.TestCase):
         e[2].campos["Por qué"] = "lo de siempre"
         e[1].campos["Verificación"] = "hecho el siguiente del loop 1"
         self.assertIsNone(L.siguiente_pendiente(e, "VIM"))  # en cualquier campo, sin comillas ni mayúsculas
+
+    def test_una_terminar_cuenta_como_el_modo_que_rescato(self):
+        # Loops 39 y 44 de loop/BITACORA.md: el Loop 39 (VIM) dejó el «Siguiente» de `ge`; la corrida de loop/44 lo
+        # hizo y se cortó, y el Loop 44 (TERMINAR) la rescató con su propio «Siguiente» de VIM. El parte del VIM
+        # siguiente ofrecía el del Loop 39, ya hecho, y el del 44 no se lo ofrecía a nadie.
+        e = entradas(("VIM", "ruta"), ("QA", "ruta"), ("TERMINAR", "ruta"))
+        e[0].campos["Siguiente"] = "`ge` sin palabra anterior"
+        e[2].campos["Qué"] = "rescate de `loop/44`, una iteración de VIM cuya corrida se cortó"
+        e[2].campos["Siguiente"] = "que un movimiento que falla en visual corte la macro"
+        self.assertEqual(L.modo_de(e[2]), "VIM")
+        self.assertEqual(L.siguiente_pendiente(e, "VIM").n, 3)
+        self.assertIsNone(L.siguiente_pendiente(e, "TERMINAR"))
+        self.assertEqual(L.faltas_entrada(e[2]), [])
+
+    def test_una_terminar_sin_el_modo_que_rescata_no_cierra(self):
+        e = entradas(("TERMINAR", "ruta"))[0]
+        e.campos["Qué"] = "rescate de `loop/44`"
+        self.assertTrue(any("qué rescata" in f for f in L.faltas_entrada(e)), L.faltas_entrada(e))
+        self.assertEqual(L.modo_de(e), "TERMINAR")
+
+    def test_las_terminar_de_la_bitacora_real_dicen_que_rescatan(self):
+        # check() ya corre faltas_entrada sobre la bitácora entera; esto dice cuál falla si una deja de decirlo.
+        for e in L.leer_bitacora((L.RAIZ / L.BITACORA).read_text()):
+            if e.modo == "TERMINAR":
+                self.assertNotEqual(L.modo_de(e), "TERMINAR", f"Loop {e.n}")
 
     def test_el_campo_siguiente_no_toma_un_siguiente(self):
         e = entradas(("JUEGO", "ruta"), ("QA", "ruta"))
