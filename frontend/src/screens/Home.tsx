@@ -50,8 +50,9 @@ export function Home() {
       {/* Sin servidor, la app sola es lo normal: solo se avisa a quien tenía la sesión iniciada en este navegador,
           que si no creería que lo que juega ya está en su cuenta. */}
       {!checking && !online && lastAccount && (
-        <p className="banner offline" role="status" aria-label={`Sin conexión con el servidor: lo que juegues queda en este navegador y se sube a la cuenta de ${lastAccount} cuando vuelva.`}>
-          Sin conexión con el servidor: lo que juegues queda en este navegador y se sube a la cuenta de {lastAccount} cuando vuelva.
+        <p className="banner offline" role="status">
+          Sin conexión con el servidor: lo que juegues queda en este navegador y se suma a la cuenta de {lastAccount} la
+          próxima vez que abras la app con conexión (o al volver a entrar, si la sesión venció).
         </p>
       )}
       <section

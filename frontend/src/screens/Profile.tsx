@@ -323,7 +323,7 @@ const SYNC_LABEL: Record<SyncState, string> = {
 
 /** La cuenta: entrar, crearla o cerrar sesión. Sin servidor, explica que el progreso vive en el navegador. */
 function AccountCard() {
-  const { online, checking, user, sync, login, register, logout } = useGame();
+  const { online, checking, user, lastAccount, sync, login, register, logout } = useGame();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
@@ -343,6 +343,12 @@ function AccountCard() {
       <section className="card account">
         <h2>Cuenta</h2>
         <p className="muted">Tu progreso vive en este navegador. Para no perderlo, expórtalo en Ajustes.</p>
+        {lastAccount && (
+          <p className="muted">
+            Sin conexión con el servidor: se suma a la cuenta de <strong>{lastAccount}</strong> la próxima vez que abras la
+            app con conexión (o al volver a entrar, si la sesión venció).
+          </p>
+        )}
       </section>
     );
   }

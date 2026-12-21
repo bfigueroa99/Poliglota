@@ -107,7 +107,7 @@ describe('el inicio sin servidor', () => {
     app.unmount();
     network.routes = null;
   }
-  const notice = () => screen.queryByRole('status', { name: /Sin conexión con el servidor/ });
+  const notice = () => screen.queryAllByRole('status').find((el) => el.textContent?.startsWith('Sin conexión con el servidor')) ?? null;
   /** Abre la app sin servidor y espera a que su pregunta por el servidor haya fallado. */
   async function openOffline() {
     network.calls = [];
@@ -122,15 +122,52 @@ describe('el inicio sin servidor', () => {
     await visitOnline('ana');
     renderApp();
     await screen.findByRole('heading', { level: 1, name: '¡Sigamos!' });
-    const aviso = await screen.findByRole('status', { name: /Sin conexión con el servidor/ });
-    expect(aviso).toHaveTextContent('Sin conexión con el servidor: lo que juegues queda en este navegador y se sube a la cuenta de ana cuando vuelva.');
+    await waitFor(() => expect(notice()).not.toBeNull());
+    expect(notice()).toHaveTextContent(
+      'Sin conexión con el servidor: lo que juegues queda en este navegador y se suma a la cuenta de ana la próxima vez que abras la app con conexión (o al volver a entrar, si la sesión venció).',
+    );
     expect(await axeViolations()).toEqual([]);
+  });
+
+  it('mientras se pregunta por el servidor no afirma que no lo hay', async () => {
+    seedProgress({ lastTrack: 'vim', levels: played('vim', 1) });
+    await visitOnline('ana');
+    renderApp();
+    // Al montar, la pregunta todavía no volvió.
+    expect(notice()).toBeNull();
+    await waitFor(() => expect(notice()).not.toBeNull());
+  });
+
+  it('con servidor y la sesión abierta no hay aviso', async () => {
+    seedProgress({ lastTrack: 'vim', levels: played('vim', 1) });
+    await visitOnline('ana');
+    await visitOnline('ana');
+    network.routes = {
+      'GET auth/me/': () => ({ status: 200, json: { user: { username: 'ana' } } }),
+      'GET csrf/': () => ({ status: 204 }),
+      'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
+      'GET progress/': () => ({ status: 200, json: { progress: null, updated_at: null } }),
+      'PUT progress/': (body) => ({ status: 200, json: { progress: (body as { progress: unknown }).progress, updated_at: AT } }),
+    };
+    network.calls = [];
+    renderApp();
+    await waitFor(() => expect(network.calls.some((c) => c.path === 'tracks/?summary=1')).toBe(true));
+    expect(notice()).toBeNull();
+  });
+
+  it('el Perfil, sin servidor, dice lo mismo', async () => {
+    seedProgress({ lastTrack: 'vim', levels: played('vim', 1) });
+    await visitOnline('ana');
+    renderApp('#perfil');
+    expect(await screen.findByText(/se suma a la cuenta de/)).toHaveTextContent(
+      'Sin conexión con el servidor: se suma a la cuenta de ana la próxima vez que abras la app con conexión (o al volver a entrar, si la sesión venció).',
+    );
   });
 
   it('sin cuenta en este navegador, la app sola no avisa nada: es su forma normal de andar', async () => {
     seedProgress({ lastTrack: 'vim', levels: played('vim', 1) });
     await openOffline();
-    expect(notice()).not.toBeInTheDocument();
+    expect(notice()).toBeNull();
   });
 
   it('si la sesión se cerró la última vez que hubo servidor, tampoco', async () => {
@@ -138,7 +175,7 @@ describe('el inicio sin servidor', () => {
     await visitOnline('ana');
     await visitOnline(null);
     await openOffline();
-    expect(notice()).not.toBeInTheDocument();
+    expect(notice()).toBeNull();
   });
 
   it('cerrar sesión en el Perfil también lo olvida', async () => {
@@ -158,6 +195,6 @@ describe('el inicio sin servidor', () => {
     app.unmount();
     network.routes = null;
     await openOffline();
-    expect(notice()).not.toBeInTheDocument();
+    expect(notice()).toBeNull();
   });
 });
