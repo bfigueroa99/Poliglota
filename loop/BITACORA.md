@@ -707,3 +707,14 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #125
 - Siguiente: que un `c` vacío (`cl<Esc>`, `s<Esc>` o `C<Esc>` en una línea vacía) deje su paso de deshacer, como Vim (`ab\n` `xGcl<Esc>u` → `b\n`)
+
+## Loop 59 · QA · 2026-12-21
+- Qué: `Nivel.empezar(titulo, boton?)` (`frontend/e2e/paginas/Nivel.ts`) recibe el botón esperado («Ir a los ejercicios» por omisión, «Enfrentar al jefe» o «Empezar la ronda») y lo busca con el texto exacto. Las e2e vuelven a vigilar en qué fase abre cada nivel: si uno nuevo abriera en la ronda 3, la prueba lo dice. La partida de `temas.e2e.ts` pide «Empezar la ronda», y el comentario de `PARTIDA` dice por qué (la siembra deja jugados `modos` y `hjkl`).
+- Por qué: el parte dio QA (más deuda, 12). Es el «Siguiente» del Loop 53 (que `empezar(titulo, boton?)` reciba el botón esperado), y la nota de su revisión sobre el comentario de `PARTIDA`. Directiva §1, punto 3.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1773, backend: tests: 277`. `npm run e2e` → `69 passed (2.1m)`. Con la partida de `temas.e2e.ts` sin el botón (el de omisión) → `1 failed`, `waiting for getByRole('button', { name: 'Ir a los ejercicios', exact: true })`; con «Empezar la ronda», `temas.e2e.ts` → `6 passed (17.9s)`. Puerta: `verificar: VERDE (142 s)`, `PUERTA VERDE · sello guardado`.
+- Rinde: evidencia
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin hallazgos: `69 passed (2.1m)` y `tsc --noEmit` en la rama; los 11 llamadores sin botón abren el primer nivel de su pista sin progreso sembrado (lección de la ronda 1), y `hjkl` con `mastery` 2 por omisión abre en la ronda 3. Dos mutaciones (el botón equivocado en `temas.e2e.ts` y en `teclado.e2e.ts`) → `2 failed`; con la regex de antes, las dos pasaban. Menor: ningún llamador usa «Enfrentar al jefe».
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: ninguna de la tabla: no se tocó una pantalla (la prueba es la e2e que falla con el botón equivocado)
+- Issues: sin pedidos
+- PR: #126

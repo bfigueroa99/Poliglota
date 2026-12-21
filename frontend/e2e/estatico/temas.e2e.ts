@@ -30,7 +30,10 @@ import { visible } from '../paginas/texto';
 const ANCHO = 360;
 test.use({ viewport: { width: ANCHO, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 
-/** Una partida: el segundo nivel de Vim (el primero ya está terminado), con el editor Vim en pantalla. */
+/**
+ * Una partida: el segundo nivel de Vim, con el editor Vim en pantalla. La siembra deja jugados los dos primeros, así
+ * que abre en la portada de la ronda 3 («Dominar»), no en la lección.
+ */
 const PARTIDA = nivel('vim', 'hjkl').nivel;
 
 /**
@@ -104,7 +107,8 @@ const RUTAS: { nombre: string; abrir: (page: Page) => Promise<void> }[] = [
     abrir: async (page) => {
       await new App(page).abrir(`#nivel-vim--${PARTIDA.id}`);
       const jugador = new Nivel(page);
-      await jugador.empezar(PARTIDA.title);
+      // `hjkl` ya está jugado en la siembra (`paginas/temas.ts`): abre en la portada de la ronda 3.
+      await jugador.empezar(PARTIDA.title, 'Empezar la ronda');
       await expect(jugador.editorVim).toBeFocused();
     },
   },
