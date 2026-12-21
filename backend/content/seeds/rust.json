@@ -279,7 +279,7 @@
               ],
               "answer": 3,
               "lineFeedback": {
-                "1": "Declarar `lives` sin `mut` compila; lo que no se puede es cambiarla después.",
+                "1": "Ahí va el arreglo (`let mut lives`), pero sin `mut` esta línea compila: el error aparece donde se le asigna 2.",
                 "2": "Leer `lives` para imprimirla compila: leer no la cambia.",
                 "4": "Imprimir otra vez compila; el error está en la línea que le asigna 2."
               }
