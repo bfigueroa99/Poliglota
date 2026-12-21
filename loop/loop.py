@@ -88,6 +88,12 @@ def git(*args, cwd=None) -> str:
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
+def traer_dev(cwd=None) -> subprocess.CompletedProcess:
+    """Baja dev a `origin/dev` con su refspec entero: en un clon de una sola rama (`git clone --depth 1`, como en la
+    nube), `git fetch origin dev` deja `origin/dev` donde estaba y todo lo que lo lee mira un dev viejo."""
+    return sh(["git", "fetch", "-q", "origin", f"+refs/heads/{INTEGRACION}:refs/remotes/origin/{INTEGRACION}"], cwd=cwd)
+
+
 def ref(nombre: str, cwd=None) -> str:
     """Resuelve una ref con --verify -q: una que no existe vuelve vacía, no como texto."""
     return git("rev-parse", "--verify", "-q", nombre + "^{commit}", cwd=cwd)
@@ -434,7 +440,7 @@ def faltas_entorno(raiz: Path = RAIZ) -> list[str]:
     if git("rev-parse", "--is-shallow-repository", cwd=raiz) == "true":
         faltas.append("el clon es superficial (rompe la ancestría): git fetch -q --unshallow --filter=blob:none origin")
     if not ref(f"origin/{INTEGRACION}", cwd=raiz):
-        faltas.append(f"falta origin/{INTEGRACION}: git fetch -q origin {INTEGRACION}")
+        faltas.append(f"falta origin/{INTEGRACION}: git fetch -q origin +refs/heads/{INTEGRACION}:refs/remotes/origin/{INTEGRACION}")
     return faltas
 
 
@@ -656,7 +662,7 @@ def cierre(n: int, raiz: Path = RAIZ, solo_formato: bool = False) -> int:
     else:
         faltas += faltas_entrada(entradas[-1])
     if not solo_formato:
-        sh(["git", "fetch", "-q", "origin", INTEGRACION], cwd=raiz)
+        traer_dev(raiz)
         if sucio(raiz):
             faltas.append("el árbol tiene cambios sin commitear")
         selloj = dir_estado(raiz) / "sello.json"
@@ -687,11 +693,11 @@ def cierre(n: int, raiz: Path = RAIZ, solo_formato: bool = False) -> int:
 def fusionada(n: int, raiz: Path = RAIZ) -> int:
     """¿El trabajo de loop/N está en dev? La punta en el remoto o, si GitHub borró la rama al fusionar, la
     local; si no hay ninguna, la entrada de la bitácora en dev."""
-    sh(["git", "fetch", "-q", "origin", INTEGRACION], cwd=raiz)
+    traer_dev(raiz)
     dev = ref(f"origin/{INTEGRACION}", cwd=raiz)
     punta = git("ls-remote", "origin", f"refs/heads/loop/{n}", cwd=raiz).split("\t")[0]
     if punta and sh(["git", "cat-file", "-e", punta], cwd=raiz).returncode != 0:
-        sh(["git", "fetch", "-q", "origin", f"refs/heads/loop/{n}"], cwd=raiz)
+        sh(["git", "fetch", "-q", "origin", f"+refs/heads/loop/{n}:refs/remotes/origin/loop/{n}"], cwd=raiz)
     punta = punta or ref(f"loop/{n}", cwd=raiz)
     if punta:
         ok = ancestro(punta, dev, raiz)
@@ -711,7 +717,7 @@ def evaluar_reclamos(cwd: Path, sid: str, ahora: float) -> tuple[int, str, list[
     """(código, mensaje, ramas abiertas): 0 libre · 2 ocupada por otra sesión · 4 retomar la propia. El
     número se calcula con la misma foto del remoto que decidió «libre», para no reclamar el siguiente de una
     rama que otra sesión empujó entre medio (ese caso lo decide el push: el número ya existe y se reevalúa)."""
-    sh(["git", "fetch", "-q", "origin", INTEGRACION], cwd=cwd)
+    traer_dev(cwd)
     abiertas = ramas_abiertas(cwd)
     g = clasificar_ramas(abiertas, sid, ahora)
     if g["propias"]:
@@ -998,7 +1004,7 @@ def cita(s: str) -> str:
 def estado_actual(con_issues: bool, desde: str = "") -> tuple[Estado, dict, str, list[dict]]:
     """El estado para el turno, leído de origin/dev (o de `desde`, para probar una directiva antes de
     fusionarla: la salida dice cuál leyó)."""
-    sh(["git", "fetch", "-q", "origin", INTEGRACION])
+    traer_dev()
     dev = ref(desde or f"origin/{INTEGRACION}")
     nota, pedido, esperando = "", 0, []
     abiertas = ramas_abiertas()
