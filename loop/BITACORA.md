@@ -718,3 +718,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: ninguna de la tabla: no se tocó una pantalla (la prueba es la e2e que falla con el botón equivocado)
 - Issues: sin pedidos
 - PR: #126
+
+## Loop 60 · CONTENIDO · 2026-12-21
+- Qué: `lineFeedback` en los cinco ejercicios «¿qué línea no compila?» del primer mundo de Rust (Primeros pasos); 12 textos. Quien marca una línea que compila (las declaraciones de `a`, `b` y `lives`, los `println!`, la llamada a `double` o a `greet`) lee por qué esa no es; en el del punto y coma, el de la firma explica que rustc la subraya pero lo que se corrige es el `;`. Sin tocar consignas, código, respuestas ni ids.
+- Por qué: el parte dio CONTENIDO (más deuda, 9). Es el «Siguiente» del Loop 57 (`lineFeedback` en los `bug` de Rust, un mundo por iteración). Directiva §1, punto 2.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1773, backend: tests: 277`. Cada programa con `rustc --edition 2021` (1.97.0): un solo error, en la línea de la respuesta (`3 positional arguments in format string, but there are 2 arguments`, `E0384`, `this arithmetic operation will overflow`, `expected one of ':', '@', or '|'`); en el del punto y coma, `E0308` con el subrayado en `-> i32` (línea 0) y `help: remove this semicolon` en la 1. `npx vitest run src/content/content.test.ts` → `Tests 43 passed (43)`. Puerta: `verificar: VERDE (130 s)` y `verificar: VERDE (123 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos: compiló cada programa tal cual y corregido (corregir la firma en vez del `;` tampoco compila: `E0277`), y pasó `check_data('bug', …)` por los 74 `bug` de Rust. Una sugerencia menor: el texto de `let lives = 3;` no decía que el arreglo va ahí; quedó «Ahí va el arreglo (`let mut lives`), pero sin `mut` esta línea compila…», como el de E0596 del mundo del préstamo, en el segundo commit, que revisé yo.
+- Modelos: contexto, puerta y cierre: comando; contenido: la sesión (opus) · medium, al primer intento no (un texto tras la revisión); revisión: subagente (opus) · high
+- Skills: ninguna (`docs/CONTENIDO.md` es la regla); revisión con `engineering-code-review`
+- Issues: sin pedidos
+- PR: #127
+- Siguiente: `lineFeedback` en los `bug` del segundo mundo de Rust (Control de flujo, 8 sin él)

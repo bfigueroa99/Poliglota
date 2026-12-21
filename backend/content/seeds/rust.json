@@ -122,7 +122,11 @@
                 "    println!(\"{} y {} y {}\", a, b);",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "`let a = 1;` declara un entero: compila.",
+                "2": "Declarar `b` compila, igual que `a`. El problema es cuántos `{}` tiene el formato."
+              }
             },
             {
               "kind": "input",
@@ -273,7 +277,12 @@
                 "    println!(\"Vidas: {lives}\");",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Ahí va el arreglo (`let mut lives`), pero sin `mut` esta línea compila: el error aparece donde se le asigna 2.",
+                "2": "Leer `lives` para imprimirla compila: leer no la cambia.",
+                "4": "Imprimir otra vez compila; el error está en la línea que le asigna 2."
+              }
             },
             {
               "kind": "input",
@@ -334,7 +343,12 @@
                 "    println!(\"{total}\");",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "200 cabe en un `u8`, que llega hasta 255: compila.",
+                "2": "100 también cabe en un `u8`. Lo que no cabe es la suma.",
+                "4": "Imprimir compila; el compilador rechaza antes la suma que se desborda."
+              }
             },
             {
               "kind": "choice",
@@ -501,7 +515,11 @@
                 "    println!(\"{}\", double(4));",
                 "}"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "La firma está bien: `-> i32` es lo que la función promete. El compilador la subraya, pero lo que se corrige es el `;` que deja el cuerpo sin valor.",
+                "5": "La llamada está bien: `double(4)` daría 8 si la función devolviera su valor."
+              }
             },
             {
               "kind": "input",
@@ -543,7 +561,11 @@
                 "    greet(\"Ada\");",
                 "}"
               ],
-              "answer": 0
+              "answer": 0,
+              "lineFeedback": {
+                "1": "Usar `{name}` en el formato compila; el problema es que `name` no tiene tipo en la firma.",
+                "5": "La llamada con un texto compila con `name: &str`; el error está en la firma."
+              }
             },
             {
               "kind": "input",
