@@ -11,7 +11,9 @@ cd "$(dirname "$0")/.."
 if [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; then
   timeout 300 git fetch -q --unshallow --filter=blob:none origin || echo "entorno: no pude completar la historia"
 fi
-timeout 120 git fetch -q origin dev || echo "entorno: no pude traer origin/dev"
+# Con el refspec entero: en un clon de una sola rama (`git clone --depth 1`, como en la nube), `git fetch origin dev`
+# no crea ni mueve origin/dev.
+timeout 120 git fetch -q origin "+refs/heads/dev:refs/remotes/origin/dev" || echo "entorno: no pude traer origin/dev"
 # La rama dev local, igual a origin/dev sin mover el HEAD: sin `+`, no pisa commits propios ni una rama
 # que tenga un worktree (en esos casos git sale distinto de 0 y aquí solo se avisa).
 git fetch -q . refs/remotes/origin/dev:refs/heads/dev 2>/dev/null || echo "entorno: no adelanté la rama dev local (tiene commits propios o está en un worktree)"

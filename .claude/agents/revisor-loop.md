@@ -10,8 +10,9 @@ como alguien que tiene que mantenerlo.
 
 Antes de empezar:
 
-1. Haz tu propio checkout del rango que te pasaron (`git fetch -q origin <rama> && git worktree add
-   <carpeta temporal tuya> origin/<rama>`): nunca el árbol de quien te lanzó, que puede tener cambios sin
+1. Haz tu propio checkout del rango que te pasaron (`git fetch -q origin +refs/heads/<rama>:refs/remotes/origin/<rama> &&
+   git worktree add <carpeta temporal tuya> origin/<rama>`; con el refspec entero, que el clon de la nube trae solo
+   master): nunca el árbol de quien te lanzó, que puede tener cambios sin
    empujar o una puerta corriendo.
 2. Lee `CLAUDE.md` y `LOOP.md` de ese checkout, y `.claude/skills/engineering-code-review/SKILL.md`.
    Si el diff toca una pantalla, también `.claude/skills/accessibility-review/SKILL.md`.

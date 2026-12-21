@@ -659,3 +659,39 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: ninguna (sin cambio de código, no hubo prueba que escribir)
 - Issues: Refs #119
 - PR: #120
+
+## Loop 55 · BACKEND · 2026-12-21
+- Qué: sin cambio de código. Comparé el contrato del progreso: los topes del servidor (`backend/progress/validation.py`: `freezes` 0 a 2, `boosts` 30, `review` y `learned` 5.000, `puzzles` 500, `ability` ±4) con los del cliente (`MAX_FREEZES = 2`, `MAX_BOOSTS`, `MAX_REVIEW_ITEMS = 2000`, `pruneLearned` a 60 días y 2.000, 68 puzzles en el catálogo), y el guardado de `state.tsx` con lo que documenta `backend/README.md`: un 429 o un error deja «no se pudo guardar; se reintenta con el próximo cambio», como dice el perfil. No encontré diferencias.
+- Por qué: el parte dio BACKEND (más deuda, 20; JUEGO cedió por seco). No tomé el «Siguiente» del Loop 35: medir contra `postgres:18-alpine` necesita Docker, y en esta máquina `docker pull` responde `failed to connect to the docker API at unix:///var/run/docker.sock`.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 118, frontend: tests: 1772, backend: tests: 277`. Lectura de `validate_progress` y sus `MAX_*` contra `core/game.ts`, `core/review.ts`, `core/quests.ts` y `core/ability.ts`; `useEffect` de subida en `state.tsx` y `request`/`fail` en `api.ts` contra la tabla de `PUT /api/progress/` del README del backend.
+- Rinde: nada
+- Revisión: propia: no hay diff de código; la entrada la releí contra los archivos citados.
+- Modelos: contexto, puerta y cierre: comando; BACKEND: la sesión (opus) · medium, al primer intento sí
+- Skills: ninguna (sin cambio de código)
+- Issues: sin pedidos
+- PR: #121
+- Siguiente: medir el recorrido del Loop 35 contra `postgres:18-alpine` en una máquina con Docker
+
+## Loop 56 · META · 2026-12-21
+- Qué: las órdenes del loop bajan dev con su refspec entero. `traer_dev()` (`loop/loop.py`) hace `git fetch origin +refs/heads/dev:refs/remotes/origin/dev` en `fusionada`, `cierre`, `reclamar` y el parte, y `fusionada` trae `loop/N` también con refspec. Lo mismo en `loop/entorno.sh`, en el aviso de «entorno incompleto», en el paso 0 de la skill `iteracion` y en el paso 1 del agente `revisor-loop`. En la nube el repo llega con `git clone --depth 1` de master: `remote.origin.fetch` trae solo master, y `git fetch origin dev` deja `origin/dev` donde estaba (o sin crear).
+- Por qué: el parte dio META (dos iteraciones seguidas sin valor). Medí con `loop.py salud` (`Rinde` de las últimas 10: `… evidencia nada nada`) y con lo que tropezó esta misma corrida: `loop.py fusionada 51` dijo «NO está en dev (3b7acbe34)» justo después de fusionar el #116, y el paso 0 de la skill falló con `fatal: git checkout: --detach does not take a path argument 'origin/dev'`. No tomé el «Siguiente» del Loop 40: este rompía las órdenes que deciden el turno.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 118, frontend: tests: 1772, backend: tests: 277`. La prueba nueva `ClonDeUnaRamaTest` (clon con `remote.origin.fetch` solo de master, merge empujado desde otro clon): sin el cambio, `AssertionError: 1 != 0 : loop/5: NO está en dev (f59fb0999)`; con él, `python3 -m unittest loop.test_loop` → `Ran 119 tests … OK`. `loop.py check` → `check: ok`. Puerta: `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: loop
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos: sin el cambio la prueba falla con el síntoma del Loop 51; reprodujo el problema con `git clone --depth 1 --single-branch` (git 2.43.0: `origin/dev=2a75ee9 FETCH_HEAD=9b8136e`) y comprobó que el `+` solo escribe `refs/remotes/origin/*`. Dos hallazgos: el agente revisor tenía el mismo `fetch` sin refspec (arreglado en el segundo commit, que revisé yo) y `loop/PROMPT.md` también, en su paso 1; ese no lo toqué porque es el prompt de la tarea programada (§10): la skill lo corrige en su paso 0, y el PR #122 se lo deja al dueño.
+- Modelos: contexto, puerta y cierre: comando; META: la sesión (opus) · high, al primer intento no (el agente revisor, tras la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar por la razón esperada); el revisor leyó `engineering-code-review`
+- Issues: sin pedidos
+- PR: #122
+- Siguiente: el paso 1 de `loop/PROMPT.md` con el mismo refspec, si el dueño lo aprueba al volver a pegar el prompt
+
+## Loop 57 · CONTENIDO · 2026-12-21
+- Qué: `lineFeedback` en los 15 ejercicios «¿qué línea no compila?» de TypeScript que no lo tenían; 24 textos. Quien marca una línea que compila (la otra asignación, la otra llamada, la firma válida, la comprobación con `typeof` que no basta, la llamada a `fail`) lee por qué esa no es. Sin tocar consignas, código, respuestas ni ids. Con esto, los 21 `bug` de TypeScript tienen `lineFeedback`.
+- Por qué: el parte dio CONTENIDO (más deuda, 18; cedieron JUEGO y BACKEND, secos). Recorrí las 33 semillas: todas las opciones de `choice` tienen `feedback`, y los `bug` sin `lineFeedback` quedan en Rust (48 de 74) y TypeScript (15 de 21). Seguí con TypeScript, después de JavaScript en el Loop 51. Directiva §1, punto 2.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1772, backend: tests: 277`. Cada programa compilado con `tsc --ignoreConfig --strict --noEmit` (TypeScript 6.0.3): un solo error en cada uno, en la línea de la respuesta (por ejemplo `TS7006 Parameter 'name' implicitly has an 'any' type` en la 0 de `greet`; en el de `fail`, `TS18048 'n' is possibly 'undefined'` en la 7, como dice su consigna). `npx vitest run src/content/content.test.ts` → `Tests 43 passed (43)`. Puerta: `verificar: VERDE (141 s)` y `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos: comparó campo por campo con `dev` (solo cambia `lineFeedback`), compiló los 15 programas (un solo error, siempre en `answer`) y comprobó cada afirmación de tipos. Dos menores en el ejercicio de `fail`: «mientras `fail` devuelva `void`» confundía (nunca vuelve: lo que importa es la firma), y la llamada `fail('falta n')`, la distracción más probable, no tenía texto. Los dos arreglados en el segundo commit, que revisé yo.
+- Modelos: contexto, puerta y cierre: comando; contenido: la sesión (opus) · medium, al primer intento no (dos textos tras la revisión); revisión: subagente (opus) · high
+- Skills: ninguna (`docs/CONTENIDO.md` es la regla); revisión con `engineering-code-review`
+- Issues: sin pedidos
+- PR: #123
+- Siguiente: `lineFeedback` en los `bug` de Rust (48 de 74 sin él), un mundo por iteración

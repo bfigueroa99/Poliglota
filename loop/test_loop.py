@@ -620,6 +620,26 @@ class SaludRepoTest(RepoVivo):
         self.assertEqual(L.fechas_de_reclamos(["f" * 40], self.clon), [])
 
 
+class ClonDeUnaRamaTest(RepoVivo):
+    """En la nube el repo llega clonado con `git clone --depth 1` de la rama por defecto: `remote.origin.fetch` trae
+    solo esa, y `git fetch origin dev` deja `origin/dev` donde estaba (el Loop 51 vio «NO está en dev» recién
+    fusionado). Las órdenes traen dev con su refspec entero."""
+
+    def test_fusionada_ve_el_merge_aunque_el_clon_sea_de_una_rama(self):
+        git(self.clon, "config", "remote.origin.fetch", "+refs/heads/master:refs/remotes/origin/master")
+        otro = self.clonar("otro")
+        git(otro, "checkout", "-q", "-b", "loop/5")
+        (otro / "app.txt").write_text("v2\n")
+        git(otro, "commit", "-qam", "Cambia la app")
+        git(otro, "push", "-q", "origin", "loop/5")
+        git(otro, "checkout", "-q", "dev")
+        git(otro, "merge", "-q", "--no-ff", "loop/5", "-m", "Merge pull request #9 from x/loop/5")
+        git(otro, "push", "-q", "origin", "dev")
+        r, salida = callar(L.fusionada, 5, self.clon)
+        self.assertEqual(r, 0, salida)
+        self.assertEqual(git(self.clon, "rev-parse", "origin/dev"), git(otro, "rev-parse", "dev"))
+
+
 class PuertaCierreTest(RepoVivo):
     """La puerta con `npm run verificar` reemplazado por una salida fija; el resto (línea base, frontera,
     sello, cierre y fusionada) corre de verdad sobre git."""

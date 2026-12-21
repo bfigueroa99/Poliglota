@@ -32,7 +32,7 @@ no alcanza, el PR queda en borrador y la bitácora dice qué falló.
 
 ```sh
 cd <checkout de Poliglota>      # si está en una rama loop/* o con cambios, abre un worktree propio desde origin/dev
-git fetch -q origin dev && git checkout -q --detach origin/dev
+git fetch -q origin +refs/heads/dev:refs/remotes/origin/dev && git checkout -q --detach origin/dev   # el refspec entero: el clon de la nube trae solo master
 bash loop/entorno.sh            # node_modules, backend/.venv, historia completa, rama dev local; termina en LISTO o en lo que falta
 python3 loop/loop.py contexto
 ```
