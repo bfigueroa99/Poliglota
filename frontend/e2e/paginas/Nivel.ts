@@ -24,7 +24,7 @@ export class Nivel {
 
   async empezar(titulo: string): Promise<void> {
     await expect(this.page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
-    await this.page.getByRole('button', { name: 'Empezar' }).click();
+    await this.page.getByRole('button', { name: 'Ir a los ejercicios' }).click();
   }
 
   // ── Ejercicios ───────────────────────────────────────────────────────────

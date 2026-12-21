@@ -68,15 +68,10 @@ export function Home() {
           </h1>
           <p className="muted">
             {fresh
-              ? 'Elige una pista, lee una lección corta y supera sus retos. Cada nivel te da XP y estrellas; cada día que juegas suma a tu racha.'
+              ? 'Lee una lección corta y supera sus retos. Cada nivel te da XP y estrellas; cada día que juegas suma a tu racha.'
               : `Rango ${lvl.level} · ${lvl.title}. ${goalMet ? 'Ya cumpliste la meta de hoy: todo lo demás es extra.' : `Te faltan ${goal - today} XP para la meta de hoy.`}`}
           </p>
-          {welcome && (
-            <div className="welcome-actions">
-              <button className="btn primary big" type="button" onClick={() => focusSection('catalogo-bienvenida')}>Empezar</button>
-              <span className="muted">{plural(tracks.length, 'pista')} para explorar</span>
-            </div>
-          )}
+          {welcome && <StartButton />}
           {resume && lastTrack && !welcome && <ResumeCard track={lastTrack} level={resume} primary={due === 0} />}
           {due > 0 && (
             <div className="hero-actions">
@@ -123,8 +118,8 @@ export function Home() {
         )}
       </section>
 
-      {/* El reto del día y las misiones no van en la bienvenida: el primer paso de alguien nuevo es elegir pista. En
-          una pantalla ancha van lado a lado: son lo de hoy, y así la lista de pistas sube. */}
+      {/* El reto del día y las misiones no van en la bienvenida: el primer paso de alguien nuevo es su primera lección.
+          En una pantalla ancha van lado a lado: son lo de hoy, y así la lista de pistas sube. */}
       {!welcome && (
         <div className="home-today">
           <DailyCard />
@@ -282,6 +277,34 @@ function AreaSection({ id, title, children }: { id: string; title: string; child
       <h3 className="area-title" id={id}>{title}</h3>
       <div className="track-grid">{children}</div>
     </section>
+  );
+}
+
+/**
+ * «Empezar» de la primera vez: lleva directo a la lección del primer nivel del camino recomendado, con la meta
+ * «Normal» (la de un progreso nuevo, que no se toca). Antes solo bajaba a la lista de pistas, y la primera pregunta quedaba a cinco clics (issue #105): quien
+ * quiere otra pista o meta la elige en la bienvenida, debajo, y la meta también se cambia en el Perfil.
+ */
+function StartButton() {
+  const { setProgress, tracks } = useGame();
+  const first = pathStages(tracks)[0]?.tracks[0];
+  const level = first?.worlds[0]?.levels[0];
+  if (!first || !level) {
+    return (
+      <div className="welcome-actions">
+        <button className="btn primary big" type="button" onClick={() => focusSection('catalogo-bienvenida')}>Empezar</button>
+      </div>
+    );
+  }
+  const start = () => {
+    setProgress((p) => ({ ...p, onboarded: true, lastTrack: first.id }));
+    window.location.hash = hrefFor({ name: 'level', trackId: first.id, levelId: level.id });
+  };
+  return (
+    <div className="welcome-actions">
+      <button className="btn primary big" type="button" onClick={start}>Empezar</button>
+      <span className="muted">Parte por {first.name}, la primera del camino.</span>
+    </div>
   );
 }
 

@@ -33,7 +33,7 @@ const spec: PlaySpec = {
 async function playLevel() {
   const user = userEvent.setup();
   renderWithGame(<Player spec={spec} />);
-  await user.click(screen.getByRole('button', { name: /^Empezar/ }));
+  await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
   await user.click(screen.getByRole('button', { name: '4' }));
   await user.keyboard('{Enter}');
   await user.click(screen.getByRole('button', { name: 'Continuar' }));

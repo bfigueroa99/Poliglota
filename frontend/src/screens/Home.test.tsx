@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { BUNDLED_TRACKS } from '../content';
 import { dayOf, type LevelRecord } from '../core/game';
-import { axeViolations, network, renderApp, seedProgress } from '../test/utils';
+import { axeViolations, network, renderApp, savedProgress, seedProgress } from '../test/utils';
 import { MASCOT_DEFS } from '../ui/mascots';
 
 const AT = '2026-11-30T12:00:00.000Z';
@@ -19,12 +19,34 @@ function played(id: string, n: number, lastAt = AT): Record<string, LevelRecord>
   return Object.fromEntries(levelsOf(id).slice(0, n).map((l) => [`${id}/${l.id}`, { stars: 3, completions: 1, firstAt: AT, lastAt }]));
 }
 
-it('Empezar lleva el foco a la elección de pista sin cambiar de pantalla', async () => {
-  renderApp();
-  const user = userEvent.setup();
-  await user.click(await screen.findByRole('button', { name: /^Empezar$/ }));
-  expect(screen.getByRole('heading', { name: '¿Por dónde empiezas?' })).toHaveFocus();
-  expect(screen.getByRole('heading', { name: 'Aprende a programar jugando' })).toBeInTheDocument();
+describe('la primera vez', () => {
+  it('«Empezar» lleva directo a la lección del primer nivel del camino recomendado, con la meta «Normal»', async () => {
+    // Sin el progreso sembrado: alguien que abre la app por primera vez.
+    localStorage.clear();
+    renderApp();
+    const user = userEvent.setup();
+    const mecanografia = track('mecanografia');
+    const first = mecanografia.worlds[0].levels[0];
+    // El botón dice por dónde parte: la primera pista del camino recomendado.
+    expect(await screen.findByText(`Parte por ${mecanografia.name}, la primera del camino.`)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Empezar$/ }));
+    expect(window.location.hash).toBe(`#nivel-mecanografia--${first.id}`);
+    expect(await screen.findByRole('heading', { level: 1, name: first.title })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ir a los ejercicios' })).toBeInTheDocument();
+    const saved = savedProgress();
+    expect(saved.onboarded).toBe(true);
+    expect(saved.lastTrack).toBe('mecanografia');
+    expect(saved.dailyGoal).toBe(50);
+  });
+
+  it('elegir otra pista sigue a mano: la bienvenida la ofrece debajo, con la meta diaria', async () => {
+    localStorage.clear();
+    renderApp();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /^Python/ }));
+    expect(screen.getByRole('group', { name: 'Meta diaria' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Empezar desde cero' })).toBeInTheDocument();
+  });
 });
 
 describe('el inicio de quien ya juega', () => {

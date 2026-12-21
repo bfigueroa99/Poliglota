@@ -40,7 +40,7 @@ async function start(patch: Parameters<typeof seedProgress>[0] = {}) {
   seedProgress(patch);
   const user = userEvent.setup();
   renderWithGame(<Player spec={spec()} />);
-  await user.click(screen.getByRole('button', { name: 'Empezar' }));
+  await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
   return user;
 }
 
