@@ -609,6 +609,17 @@ class ReclamarTest(RepoVivo):
         self.assertIn("refs/heads/loop/6", cabezas)
 
 
+class SaludRepoTest(RepoVivo):
+    def test_los_reclamos_se_cuentan_aunque_falte_una_punta(self):
+        self.assertEqual(callar(L.reclamar, self.clon, time.time(), sid="sesion-a")[0], 0)
+        punta = git(self.clon, "ls-remote", "origin", "refs/heads/loop/5").split()[0]
+        git(self.clon, "commit", "-q", "--allow-empty", "-m", "otro commit, sin reclamo")
+        fechas = L.fechas_de_reclamos(["origin/dev", punta, "f" * 40], self.clon)
+        self.assertEqual(len(fechas), 1)
+        self.assertLess(abs(fechas[0] - time.time()), 600)
+        self.assertEqual(L.fechas_de_reclamos(["f" * 40], self.clon), [])
+
+
 class PuertaCierreTest(RepoVivo):
     """La puerta con `npm run verificar` reemplazado por una salida fija; el resto (línea base, frontera,
     sello, cierre y fusionada) corre de verdad sobre git."""

@@ -841,6 +841,14 @@ def mediana_de(xs: list[float]) -> float:
     return xs[len(xs) // 2]
 
 
+def fechas_de_reclamos(puntas: list[str], cwd=None) -> list[int]:
+    """Las fechas (epoch) de los commits «Reclama la iteración N» que se alcanzan desde `puntas` (dev y las ramas del
+    loop). Una punta que este clon no tiene se salta: si no, `git log` falla entero y la cadencia desaparece."""
+    vivas = [p for p in puntas if p and ref(p, cwd=cwd)]
+    salida = git("log", "--format=%ct", "--grep=^Reclama la iteración ", *vivas, cwd=cwd) if vivas else ""
+    return [int(x) for x in salida.split()]
+
+
 def salud_texto(entradas: list[Entrada], muertas: list[Rama], esperando: list[dict], hoy: str,
                 reclamos: list[int] | None = None, veredictos: str = "", ahora: float | None = None) -> list[str]:
     """El panel de salud, desde los rastros en git (la bitácora, las ramas, los commits de reclamo y los
@@ -1469,8 +1477,7 @@ def main(argv=None) -> int:
     if a.orden == "salud":
         e, g, nota, esperando = estado_actual(True)
         dev = ref(f"origin/{INTEGRACION}")
-        puntas = [dev] + [r.sha for grupo in g.values() for r in grupo]
-        reclamos = [int(x) for x in git("log", "--format=%ct", "--grep=^Reclama la iteración ", *puntas).split()]
+        reclamos = fechas_de_reclamos([dev] + [r.sha for grupo in g.values() for r in grupo])
         for linea in salud_texto(e.entradas, g["muertas"], esperando, time.strftime("%Y-%m-%d"), reclamos,
                                  git("show", f"{dev}:{VEREDICTOS}"), time.time()):
             print(linea)
