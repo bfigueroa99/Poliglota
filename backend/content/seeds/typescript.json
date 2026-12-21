@@ -1806,7 +1806,8 @@
               ],
               "answer": 0,
               "lineFeedback": {
-                "7": "Aquí es donde `tsc` marca el error, pero la causa está antes: mientras `fail` devuelva `void`, el compilador cree que `n` puede seguir siendo `undefined`."
+                "5": "La llamada compila; lo que falta es que la firma de `fail` diga que nunca vuelve.",
+                "7": "Aquí es donde `tsc` marca el error, pero la causa está antes: mientras la firma de `fail` diga `void`, el compilador cree que `n` puede seguir siendo `undefined`."
               }
             },
             {
