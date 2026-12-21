@@ -648,3 +648,14 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #118
 - Siguiente: que `empezar(titulo, boton?)` reciba el botón esperado, para que las e2e vigilen en qué fase abre cada nivel
+
+## Loop 54 · JUEGO · 2026-12-21
+- Qué: sin cambio de código. Comparé las reglas del README con `frontend/src/core/` y no encontré diferencias: monedas (`coins.ts`: 1 por estrella de nivel no saltado y de puzzle, 5 por misión, 10 por grado), XP de puzzles (`puzzleValue`: de 10 a 50, la diferencia al mejorar), talleres (5 por paso, 20 y 40 al terminar), la prueba para saltar mundos (un error como máximo), medallas (todos los mundos tienen jefe, así que la épica no sale gratis con el oro), misiones (10 XP, XP doble en 3 partidas, tope 30, insignia con 30), protectores (cada 7 días) y recuperar la racha (`repairOffer` con las mismas cuentas que `advanceStreak`). Abrí el issue #119 con la regla que el README no resuelve: un segundo dispositivo que aprueba el examen el mismo día de un reprobado.
+- Por qué: el parte dio JUEGO (más deuda, 22). No tomé el «Siguiente» del Loop 43: el arreglo que propone (que `mergeExams` no acepte un `passedAt` del día de un reprobado) le quitaría un aprobado legítimo a quien aprueba en la mañana y reprueba en la tarde en otro dispositivo sin conexión, porque el registro no guarda el orden. LOOP.md §6: si no está claro cuál tiene razón, un issue `loop:necesita-humano` en vez de elegir.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 118, frontend: tests: 1772, backend: tests: 277`. Lectura de `coins.ts`, `medals.ts`, `exams.ts`, `streakRepair.ts`, `quests.ts`, `workshops.ts` y `applyPuzzle`/`applyPlacement`/`advanceStreak` de `game.ts` contra las secciones «Racha», «Misiones del día», «Puzzles», «Monedas y tienda», «Talleres», «Certificación» y «Saltar lo que ya sabes» del README. Jefes por mundo en las 33 semillas: ningún mundo sin jefe. Issue: `gh api …/issues` → `119`, con `loop:necesita-humano`.
+- Rinde: nada
+- Revisión: propia: no hay diff de código que revisar; la entrada y el issue los releí contra el código citado.
+- Modelos: contexto, puerta y cierre: comando; JUEGO: la sesión (opus) · high, al primer intento sí
+- Skills: ninguna (sin cambio de código, no hubo prueba que escribir)
+- Issues: Refs #119
+- PR: #120
