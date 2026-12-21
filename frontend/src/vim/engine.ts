@@ -41,6 +41,9 @@ interface Snapshot {
 
 type MotionType = 'exclusive' | 'inclusive' | 'linewise';
 
+/** Los movimientos que, con `c`, `d` o `y`, no cancelan el operador cuando no pueden moverse (`motionRange`). */
+const EMPTY_OK = new Set(['h', 'Left', 'l', 'Right', ' ', 'w', 'W']);
+
 interface MotionResult {
   pos: Pos;
   type: MotionType;
@@ -787,6 +790,10 @@ export class Vim {
       return { start, end: onChar(this.lines, p), type: 'inclusive' };
     }
     const res = this.evalMotion(motion, arg, count, true);
+    // `h` en la columna 0, `l` en una línea vacía y `w` al final del buffer no cancelan `c`, `d` ni `y`: Vim (`nv_left`,
+    // `nv_right`, `nv_wordcmd`) solo pita, o ni eso, y el operador corre sobre un rango vacío. `cw` en la última línea
+    // vacía entra a insertar, `dh` no corta la macro y `yw` deja el registro vacío.
+    if (!res && (op === 'c' || op === 'd' || op === 'y') && EMPTY_OK.has(motion)) return { start, end: start, type: 'exclusive' };
     if (!res) return null;
     // Un movimiento que se movió pero falló (`3ge` que llega a [0, 0] antes de tiempo) deja el cursor donde llegó y
     // cancela el operador, como `clearopbeep` en Vim.

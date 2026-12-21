@@ -116,6 +116,43 @@ describe('movimientos', () => {
     }
   });
 
+  it('c, d e y con h, l o w que no pueden moverse operan sobre nada, como Vim', () => {
+    // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
+    // Con un operador, Vim no cancela `h` en la columna 0 (`nv_left` solo pita), `l` en una línea vacía (`nv_right`)
+    // ni `w` al final del buffer (`nv_wordcmd` solo falla sin operador): el operador corre sobre un rango vacío.
+    const cases: [string, string, Pos, string, Pos, string][] = [
+      // `cw` en la última línea vacía, o en un buffer vacío, entra a insertar.
+      ['ab\n', 'GcwX<Esc>', [0, 0], 'ab\nX', [1, 0], 'normal'],
+      ['ab\n', 'GcWX<Esc>', [0, 0], 'ab\nX', [1, 0], 'normal'],
+      ['ab\n', 'G2cwX<Esc>', [0, 0], 'ab\nX', [1, 0], 'normal'],
+      ['', 'cwX<Esc>', [0, 0], 'X', [0, 0], 'normal'],
+      // `cl` en una línea vacía y `ch` en la columna 0, también.
+      ['ab\n\ncd', 'clX<Esc>', [1, 0], 'ab\nX\ncd', [1, 0], 'normal'],
+      ['ab\n', 'G2clX<Esc>', [0, 0], 'ab\nX', [1, 0], 'normal'],
+      ['ab\n', 'Gc<Space>X<Esc>', [0, 0], 'ab\nX', [1, 0], 'normal'],
+      ['ab\n', 'Gc<Right>X<Esc>', [0, 0], 'ab\nX', [1, 0], 'normal'],
+      ['ab', 'chX<Esc>', [0, 0], 'Xab', [0, 0], 'normal'],
+      ['ab\ncd', 'c<Left>X<Esc>', [0, 0], 'Xab\ncd', [0, 0], 'normal'],
+      // No corta la macro, y `.` repite el cambio.
+      ['ab\ncd', 'qqchX<Esc>jq@q', [0, 0], 'Xab\nXcd', [1, 0], 'normal'],
+      ['ab\ncd', 'qqdhxjq@q', [0, 0], 'b\nd', [1, 0], 'normal'],
+      ['ab\n\n', 'qqdwiX<Esc>qu@q', [2, 0], 'ab\n\nX', [2, 0], 'normal'],
+      ['ab\n', 'GcwX<Esc>k$.', [0, 0], 'aX\nX', [0, 1], 'normal'],
+      // `yw` en la última línea vacía copia nada: `P` ya no pega la línea de antes.
+      ['ab\n', 'yyGywP', [0, 0], 'ab\n', [1, 0], 'normal'],
+      ['ab\ncd', 'yhP', [0, 0], 'ab\ncd', [0, 0], 'normal'],
+      // Sin operador siguen fallando y cortan la macro; `b` y `j` fallan también con uno.
+      ['ab\ncd', 'qqhxjq@q', [0, 0], 'b\ncd', [1, 0], 'normal'],
+      ['ab\n', 'qqGwxq@q', [0, 0], 'ab\n', [1, 0], 'normal'],
+      ['ab', 'cbX<Esc>', [0, 0], 'ab', [0, 0], 'normal'],
+      ['ab\n', 'GcjX<Esc>', [0, 0], 'ab\n', [1, 0], 'normal'],
+    ];
+    for (const [text, keys, from, want, cursor, mode] of cases) {
+      const v = run(text, keys, from);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, mode]);
+    }
+  });
+
   it('ge sin palabra anterior va al principio del buffer, como Vim', () => {
     // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
     const cases: [string, string, Pos, string, Pos, string][] = [
