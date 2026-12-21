@@ -159,6 +159,28 @@ describe('movimientos', () => {
     }
   });
 
+  it('un d sobre nada cuenta como cambio: . lo repite y u lo deshace primero, como Vim', () => {
+    // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
+    const cases: [string, string, Pos, string, Pos, string][] = [
+      // `.` repite el `d` vacío, no el cambio de antes.
+      ['abc\nabc', 'x0dhj.', [0, 1], 'ac\nabc', [1, 0], 'normal'],
+      ['abc\n', 'lxGdwgg.', [0, 0], '\n', [0, 0], 'normal'],
+      ['ab\n\ncd', 'jxk.', [0, 0], 'b\n\ncd', [0, 0], 'normal'],
+      ['ab\n', 'Gdwk.', [0, 0], '\n', [0, 0], 'normal'],
+      ['ab cd', '0Xw.', [0, 0], 'abcd', [0, 2], 'normal'],
+      ['abc\ndef', '0dhj$.', [0, 0], 'abc\ndf', [1, 1], 'normal'],
+      // `u` deshace primero el paso vacío, con el cursor donde se hizo.
+      ['ab', 'xdhu', [0, 1], 'a', [0, 0], 'normal'],
+      ['ab', 'xXu', [0, 1], 'a', [0, 0], 'normal'],
+      ['abc', '$x0dhu', [0, 0], 'ab', [0, 0], 'normal'],
+      ['ab\n', 'GdwkA!<Esc>Gdwu', [0, 0], 'ab!\n', [1, 0], 'normal'],
+    ];
+    for (const [text, keys, from, want, cursor, mode] of cases) {
+      const v = run(text, keys, from);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, mode]);
+    }
+  });
+
   it('ge sin palabra anterior va al principio del buffer, como Vim', () => {
     // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
     const cases: [string, string, Pos, string, Pos, string][] = [

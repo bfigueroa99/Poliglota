@@ -319,6 +319,8 @@ export class Vim {
    * Corta la macro que se esté reproduciendo y el resto de las teclas de `:normal` en esa línea.
    */
   private failed = false;
+  /** El último comando fue un `d` sobre nada (`x` en una línea vacía, `dh` en la columna 0): cuenta como cambio. */
+  private emptyDelete = false;
   private marks: Record<string, Pos> = {};
 
   constructor(text: string, cursor: Pos = [0, 0]) {
@@ -418,6 +420,7 @@ export class Vim {
     const selfManaged = p.action === 'u' || p.action === 'C-r' || p.action === '.' || p.action === '@';
 
     this.opStart = null;
+    this.emptyDelete = false;
     if (p.op) this.execOperator(p);
     else if (p.action) this.execAction(p);
     else if (p.motion) this.moveBy(p.motion, p.arg, p.count);
@@ -432,7 +435,9 @@ export class Vim {
       this.recordingChange = repeatable ? redoOf(p) : null;
       return;
     }
-    if (!sameLines(before.lines, this.lines)) {
+    // Un `d` sobre nada no cambia el texto, pero Vim lo cuenta igual: `.` lo repite (`prep_redo`) y deja un paso de
+    // deshacer vacío (`u_save_cursor` en `op_delete`), así que el `u` siguiente no deshace lo de antes.
+    if (!sameLines(before.lines, this.lines) || this.emptyDelete) {
       this.pushUndo(before);
       if (repeatable) this.lastChange = redoOf(p);
     }
@@ -997,6 +1002,7 @@ export class Vim {
         return true;
       case 'd':
         if (!empty) this.store(reg, text, linewise, 'delete');
+        else if (!range.visual) this.emptyDelete = true;
         if (linewise) this.deleteLines(r1, r2);
         else {
           this.deleteRange(start, endEx);
