@@ -68,7 +68,7 @@ export function Home() {
           </h1>
           <p className="muted">
             {fresh
-              ? 'Elige una pista, lee una lección corta y supera sus retos. Cada nivel te da XP y estrellas; cada día que juegas suma a tu racha.'
+              ? 'Lee una lección corta y supera sus retos. Cada nivel te da XP y estrellas; cada día que juegas suma a tu racha.'
               : `Rango ${lvl.level} · ${lvl.title}. ${goalMet ? 'Ya cumpliste la meta de hoy: todo lo demás es extra.' : `Te faltan ${goal - today} XP para la meta de hoy.`}`}
           </p>
           {welcome && <StartButton />}
@@ -118,8 +118,8 @@ export function Home() {
         )}
       </section>
 
-      {/* El reto del día y las misiones no van en la bienvenida: el primer paso de alguien nuevo es elegir pista. En
-          una pantalla ancha van lado a lado: son lo de hoy, y así la lista de pistas sube. */}
+      {/* El reto del día y las misiones no van en la bienvenida: el primer paso de alguien nuevo es su primera lección.
+          En una pantalla ancha van lado a lado: son lo de hoy, y así la lista de pistas sube. */}
       {!welcome && (
         <div className="home-today">
           <DailyCard />

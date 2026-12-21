@@ -76,7 +76,9 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Compacto*: todas las etapas se ven siempre; la que va en curso trae sus fichas (con el avance de cada pista y un
     enlace a su mapa) y las demás, los nombres de sus pistas en una línea, con un botón para abrirlas todas. Con las 29
     fichas a la vista, en el celular la tarjeta medía unos 2700 px y dejaba la lista de pistas muy abajo.
-  - *En la bienvenida*: quien no sabe cuál elegir tiene un botón que parte por la primera pista del camino.
+  - *En la bienvenida*: «Empezar», en el héroe, lleva directo a la lección del primer nivel de la primera pista del
+    camino, con la meta «Normal» (issue #105); quien quiere otra pista la elige debajo, donde también hay un botón para
+    seguir el camino.
 
 - **Django como backend**, a pedido: cuentas con sesión y CSRF, progreso como JSON validado de forma estricta
   (el cliente fusiona dispositivos con `mergeProgress`; el servidor guarda), XP por eventos para el ranking
@@ -129,8 +131,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Sin castigo*: perderse un día no quita nada y al volver vale lo mismo; lo que sale mal entra al repaso, como en
     un nivel. Para compartir hay un texto: «Reto del día 30/11 · Vim: 7 teclas (par 9) · Mecanografía: 41 PPM,
     98 % · Rust ✓».
-  - *En la app*: `#reto`, con una tarjeta en el inicio (no en la bienvenida: el primer paso de alguien nuevo es elegir
-    pista) y en Práctica. Se juega sin vidas y sin lección; el resultado dice con palabras cómo salió cada parte y
+  - *En la app*: `#reto`, con una tarjeta en el inicio (no en la bienvenida: el primer paso de alguien nuevo es su
+    primera lección) y en Práctica. Se juega sin vidas y sin lección; el resultado dice con palabras cómo salió cada parte y
     cuánta XP dio. El texto para compartir queda guardado en el dispositivo para volver a copiarlo ese día: el
     progreso solo guarda el día, para no agrandar el contrato con el servidor por un detalle que no se sincroniza.
 - **Rondas y dominio** (como los niveles de varias lecciones de Duolingo; recon en `docs/replica/dominio/`, diseño en
