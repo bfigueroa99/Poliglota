@@ -41,7 +41,8 @@ LOOP_MD = "LOOP.md"
 SKILL = ".claude/skills/iteracion/SKILL.md"
 VENDORIZADAS = ".claude/skills/VENDORIZADAS.md"
 GUARDIA = ".claude/hooks/guardia.py"
-# Antes del disparo siguiente (loop/PROGRAMADOR.md, «Cadencia mínima»); `check` lo compara con la ficha.
+# Antes de que el programador abra otra corrida sobre una que no cerró (loop/PROGRAMADOR.md, «Otra corrida con la
+# anterior sin cerrar»): así la siguiente la retoma. `check` lo compara con la ficha.
 VENCE_HORAS = 3.5
 MODOS = ["REPARAR", "TERMINAR", "ISSUE", "CONTENIDO", "JUEGO", "VIM", "QA", "BACKEND", "META"]
 MODOS_DIRECTIVA = ["CONTENIDO", "JUEGO", "VIM", "QA", "BACKEND", "META"]
@@ -950,12 +951,12 @@ def check(raiz: Path = RAIZ) -> list[str]:
     for e in leer_bitacora(leer(BITACORA)):
         for f in faltas_entrada(e):
             errores.append(f"{BITACORA} Loop {e.n}: {f}")
-    # El vencimiento del reclamo, antes del disparo siguiente.
-    cad = re.search(r"Cadencia mínima entre disparos \| (\d+(?:[.,]\d+)?) h", leer(PROGRAMADOR))
+    # El vencimiento del reclamo, antes de que llegue otra corrida sobre una que no cerró.
+    cad = re.search(r"Otra corrida con la anterior sin cerrar \| A las (\d+(?:[.,]\d+)?) h", leer(PROGRAMADOR))
     if not cad:
-        errores.append(f"{PROGRAMADOR}: falta la fila «Cadencia mínima entre disparos | N h»")
+        errores.append(f"{PROGRAMADOR}: falta la fila «Otra corrida con la anterior sin cerrar | A las N h»")
     elif VENCE_HORAS >= float(cad.group(1).replace(",", ".")):
-        errores.append(f"VENCE_HORAS ({VENCE_HORAS}) no vence antes del disparo siguiente ({cad.group(1)} h)")
+        errores.append(f"VENCE_HORAS ({VENCE_HORAS}) no vence antes de la corrida siguiente ({cad.group(1)} h)")
     # Skills: la de la iteración se activa sola; las vendorizadas no, y cada una tiene su paso y su registro.
     skill = leer(SKILL)
     frente = skill.split("---")[1] if skill.startswith("---") and skill.count("---") >= 2 else ""

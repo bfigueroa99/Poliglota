@@ -965,9 +965,13 @@ class CheckTest(unittest.TestCase):
             f.write("## Loop 99 · QA · 2026-12-07\n- Qué: algo\n")
         self.ve("Loop 99")
 
-    def test_el_reclamo_tiene_que_vencer_antes_del_disparo(self):
-        self.editar("loop/PROGRAMADOR.md", "Cadencia mínima entre disparos | 4 h", "Cadencia mínima entre disparos | 3 h")
+    def test_el_reclamo_tiene_que_vencer_antes_de_la_corrida_siguiente(self):
+        self.editar("loop/PROGRAMADOR.md", "sin cerrar | A las 6 h", "sin cerrar | A las 3 h")
         self.ve("VENCE_HORAS")
+
+    def test_sin_la_fila_del_programador_no_hay_con_que_comparar(self):
+        self.editar("loop/PROGRAMADOR.md", "| Otra corrida con la anterior sin cerrar |", "| Otra fila |")
+        self.ve("Otra corrida con la anterior sin cerrar")
 
     def test_skill_nombrada_que_no_existe(self):
         self.editar(".claude/skills/iteracion/SKILL.md", "`.claude/skills/systematic-debugging/SKILL.md`",
