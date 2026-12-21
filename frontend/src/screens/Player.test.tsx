@@ -56,7 +56,7 @@ async function startLevel(patch: Partial<PlaySpec> = {}) {
   seedProgress();
   const user = userEvent.setup();
   renderWithGame(<Player spec={spec(patch)} />);
-  await user.click(screen.getByRole('button', { name: 'Empezar' }));
+  await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
   return user;
 }
 
@@ -67,13 +67,13 @@ const pressedOptions = () =>
     .filter((b) => b.getAttribute('aria-pressed') === 'true');
 
 describe('el reproductor de un nivel', () => {
-  it('abre con la lección, con el foco en Empezar', async () => {
+  it('abre con la lección, con el foco en «Ir a los ejercicios»', async () => {
     seedProgress();
     renderWithGame(<Player spec={spec()} />);
     expect(screen.getByRole('heading', { level: 1, name: 'Nivel de prueba' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'La idea' })).toBeInTheDocument();
     expect(screen.getByText('2 ejercicios · 3 vidas')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Empezar' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Ir a los ejercicios' })).toHaveFocus();
     expect(await axeViolations()).toEqual([]);
   });
 
@@ -87,7 +87,7 @@ describe('el reproductor de un nivel', () => {
     expect(screen.getByRole('heading', { name: 'La idea' })).toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
 
-    await user.click(screen.getByRole('button', { name: 'Empezar' }));
+    await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
     expect(screen.queryByRole('figure')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Lección' }));
     expect(within(screen.getByRole('dialog', { name: 'Lección' })).getByRole('figure', { name: 'Animación de la lección' })).toBeInTheDocument();
@@ -281,7 +281,7 @@ describe('el resultado de un nivel', () => {
     seedProgress(progress);
     const user = userEvent.setup();
     renderWithGame(<Player spec={spec()} />);
-    await user.click(screen.getByRole('button', { name: 'Empezar' }));
+    await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
     await user.click(option('4'));
     await user.keyboard('{Enter}');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -349,7 +349,7 @@ describe('el conteo de errores encontrados', () => {
     seedProgress();
     const user = userEvent.setup();
     renderWithGame(<Player spec={bugSpec(patch)} />);
-    if (patch.lesson !== undefined || patch.mode === undefined) await user.click(screen.getByRole('button', { name: 'Empezar' }));
+    if (patch.lesson !== undefined || patch.mode === undefined) await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
     await user.click(line(firstPick));
     await user.keyboard('{Enter}');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -376,7 +376,7 @@ describe('el conteo de errores encontrados', () => {
     seedProgress();
     const user = userEvent.setup();
     renderWithGame(<Player spec={bugSpec({})} />);
-    await user.click(screen.getByRole('button', { name: 'Empezar' }));
+    await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
     await user.click(line(0));
     await user.keyboard('{Enter}');
     expect(screen.getByRole('button', { name: 'Continuar' })).toHaveAccessibleDescription(/^Casi: el error está en otra línea/);
@@ -397,7 +397,7 @@ describe('el conteo de errores encontrados', () => {
     seedProgress();
     const user = userEvent.setup();
     renderWithGame(<Player spec={bugSpec({})} />);
-    await user.click(screen.getByRole('button', { name: 'Empezar' }));
+    await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
     screen.getByRole('button', { name: 'Lección' }).focus();
     await user.keyboard('2');
     expect(line(1)).toHaveAttribute('aria-pressed', 'false');
@@ -447,7 +447,7 @@ describe('el cierre: la medalla nueva, las monedas y lo que se abre', () => {
         })}
       />,
     );
-    await user.click(screen.getByRole('button', { name: boss ? 'Enfrentar al jefe' : 'Empezar' }));
+    await user.click(screen.getByRole('button', { name: boss ? 'Enfrentar al jefe' : 'Ir a los ejercicios' }));
     await user.click(option('4'));
     await user.keyboard('{Enter}');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));

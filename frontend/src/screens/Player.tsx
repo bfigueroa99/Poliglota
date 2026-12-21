@@ -486,7 +486,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
 
   /**
    * Reintentar: `onlyPending` sigue con lo que faltaba (lo ya resuelto queda); si no, todo desde cero. `then` es
-   * la fase con que se vuelve: la partida, o la lección para releerla antes (su «Empezar» sigue desde ahí).
+   * la fase con que se vuelve: la partida, o la lección para releerla antes (su «Ir a los ejercicios» sigue desde ahí).
    */
   const restart = (onlyPending = false, then: Phase = 'play') => {
     attempts.current += 1;
@@ -618,7 +618,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
         <div className="lesson-actions">
           <span className="muted">{plural(total, 'ejercicio')}{withHearts ? ` · ${plural(maxHearts, 'vida')}` : ''}</span>
           <button ref={startButton} className="btn primary big" type="button" onClick={() => setPhase('play')}>
-            {spec.level?.boss ? 'Enfrentar al jefe' : 'Empezar'}
+            {/* «Ir a los ejercicios» y no «Empezar»: el «Empezar» del inicio es otra cosa (issue #105). */}
+            {spec.level?.boss ? 'Enfrentar al jefe' : 'Ir a los ejercicios'}
           </button>
         </div>
       </main>
@@ -668,7 +669,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
               Seguir con lo que falta
             </button>
             <button className="btn ghost" type="button" onClick={() => restart(false)}>Empezar de nuevo</button>
-            {/* Sin vidas, volver a la lección a secas dejaba la partida muerta: su «Empezar» sigue con lo que falta. */}
+            {/* Sin vidas, volver a la lección a secas dejaba la partida muerta: su «Ir a los ejercicios» sigue con lo que falta. */}
             {spec.lesson && <button className="btn ghost" type="button" onClick={() => restart(true, 'lesson')}>Releer la lección</button>}
             <a className="btn ghost" href={spec.backHref}>{spec.backLabel}</a>
           </div>

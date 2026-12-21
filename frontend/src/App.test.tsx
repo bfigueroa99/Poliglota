@@ -204,7 +204,7 @@ describe('las pantallas', () => {
     seedProgress();
     const user = userEvent.setup();
     renderApp(`#nivel-vim--${firstLevel.id}`);
-    await user.click(await screen.findByRole('button', { name: 'Empezar' }));
+    await user.click(await screen.findByRole('button', { name: 'Ir a los ejercicios' }));
     // La consigna del primer ejercicio, con el avance en cero.
     expect(screen.getByRole('heading', { level: 2 })).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Avance' })).toHaveAttribute('aria-valuenow', '0');

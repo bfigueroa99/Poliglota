@@ -41,7 +41,7 @@ function spec(patch: Partial<PlaySpec> = {}): PlaySpec {
 async function play(s: PlaySpec, mistake: boolean) {
   const user = userEvent.setup();
   renderWithGame(<Player spec={s} />);
-  await user.click(screen.getByRole('button', { name: /^Empezar/ }));
+  await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
   if (mistake) {
     await user.click(screen.getByRole('button', { name: '3' }));
     await user.keyboard('{Enter}');
@@ -121,7 +121,7 @@ describe('el cierre de una ronda', () => {
     const s = spec();
     s.items[0] = { ...s.items[0], hard: true, from: 'Moverse con hjkl' };
     renderWithGame(<Player spec={s} />);
-    await user.click(screen.getByRole('button', { name: 'Empezar' }));
+    await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
     expect(screen.getByText('Ejercicio difícil')).toBeInTheDocument();
     expect(screen.getByText('Repaso de «Moverse con hjkl»')).toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
@@ -134,7 +134,7 @@ describe('la racha que devuelve una vida', () => {
     const user = userEvent.setup();
     const items = [suma, suma, suma, suma, suma, suma].map((exercise, i) => ({ exercise, key: `vim/prueba/${i}`, trackId: 'vim', levelId: 'prueba', syntax: 'plain' as const }));
     renderWithGame(<Player spec={spec({ items })} />);
-    await user.click(screen.getByRole('button', { name: /^Empezar/ }));
+    await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
     // El primero, mal: queda una vida menos.
     await user.click(screen.getByRole('button', { name: '3' }));
     await user.keyboard('{Enter}');
@@ -171,7 +171,7 @@ describe('el desafío de una ronda limpia', () => {
     const conAyuda = { ...suma, hint: 'Cuenta con los dedos.' };
     const s = spec({ onChallenge: vi.fn(), items: [conAyuda, guardar].map((exercise, i) => ({ exercise, key: `vim/prueba/${i}`, trackId: 'vim', levelId: 'prueba', syntax: 'plain' as const, difficulty: 0 })) });
     renderWithGame(<Player spec={s} />);
-    await user.click(screen.getByRole('button', { name: /^Empezar/ }));
+    await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
     await user.click(screen.getByRole('button', { name: /^¿Necesitas ayuda\?/ }));
     await user.click(screen.getByRole('button', { name: '4' }));
     await user.keyboard('{Enter}');
@@ -232,7 +232,7 @@ describe('las tarjetas de recuerdo', () => {
     seedProgress();
     const user = userEvent.setup();
     renderWithGame(<Player spec={conTarjetas()} />);
-    await user.click(screen.getByRole('button', { name: /^Empezar/ }));
+    await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
     for (const answer of ['4', '2']) {
       await user.click(screen.getByRole('button', { name: answer }));
       await user.keyboard('{Enter}');
@@ -325,7 +325,7 @@ describe('las rondas en la app', () => {
     seedProgress({ levels: Object.fromEntries(levels.slice(0, 3).map((l) => [`python/${l.id}`, rec(2)])) });
     const user = userEvent.setup();
     renderApp(`#nivel-python--${levels[3].id}`);
-    await user.click(await screen.findByRole('button', { name: 'Empezar' }));
+    await user.click(await screen.findByRole('button', { name: 'Ir a los ejercicios' }));
     expect(screen.getByText('Ronda 1 de 3 · Aprender')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Avance' })).toHaveAttribute('aria-valuetext', `0 de ${roundLength(levels[3].exerciseCount, false) + 1} ejercicios`);
   });
