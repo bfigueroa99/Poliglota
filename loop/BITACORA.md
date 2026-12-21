@@ -695,3 +695,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #123
 - Siguiente: `lineFeedback` en los `bug` de Rust (48 de 74 sin él), un mundo por iteración
+
+## Loop 58 · VIM · 2026-12-21
+- Qué: un `d` sobre nada cuenta como cambio, como en Vim. `x` en una línea vacía, `X` o `dh` en la columna 0 y `dw` en la última línea vacía (movimientos exclusivos) quedan para `.` y dejan un paso de deshacer vacío (`u_save_cursor` en `op_delete`), así que el `u` siguiente no deshace lo de antes. `D`, `d$`, `de` o `diW` en una línea vacía (inclusivos) quedan para `.` pero no dejan paso de deshacer (`op_delete` sale antes de `u_save`). Antes `.` repetía el cambio anterior. `emptyDelete` en `frontend/src/vim/engine.ts`.
+- Por qué: el parte dio VIM (más deuda, 12). Es el «Siguiente» del Loop 52 (que `.` repita un `d` vacío y que deje su paso de deshacer), que encontró su revisor. Directiva §1, punto 1.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1772, backend: tests: 277`. Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): 28 casos a mano, `diferencias 0`. Sin el cambio, `npx vitest run src/vim/engine.test.ts -t "sobre nada cuenta"` → `"abc\nabc" x0dhj.: expected [ 'ac\nbc', [ 1, +0 ], 'normal' ] to deeply equal [ 'ac\nabc', [ 1, +0 ], 'normal' ]`; con él, `npx vitest run src/vim/` → `Tests 99 passed (99)`. 500 secuencias al azar (`x`, `X`, `dh`, `dl`, `dw`, `.`, `u`, `<C-r>`, `p`, macros) contra vim: 55 diferencias en `dev`, 54 en la rama; la que el primer commit agregaba (un `u` dentro de una macro repetida) desapareció con el segundo. Puerta: `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktrees de la rama y de `dev`, unos 85 casos contra vim). Un hallazgo (arreglar): el primer commit dejaba paso de deshacer también con un `d` inclusivo sobre una línea vacía (`ab\n\ncd` `xjDu`: vim `ab\n\ncd`, rama `b\n\ncd`); arreglado en el segundo commit con cuatro filas, que revisé yo. Las 10 filas del primer commit fallan en `dev`. Quedan, de antes: un `c` vacío (`cl<Esc>`, `s<Esc>`, `C<Esc>` en una línea vacía) tampoco deja su paso de deshacer; `:normal x` en una línea vacía, ídem; `vd` en la última línea vacía no cuenta; `u` después de `3@a` deshace solo el último cambio.
+- Modelos: contexto, puerta y cierre: comando; VIM: la sesión (opus) · high, al primer intento no (el `d` inclusivo, tras la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar con el `engine.ts` de `dev`); el revisor leyó `engineering-code-review`
+- Issues: sin pedidos
+- PR: #125
+- Siguiente: que un `c` vacío (`cl<Esc>`, `s<Esc>` o `C<Esc>` en una línea vacía) deje su paso de deshacer, como Vim (`ab\n` `xGcl<Esc>u` → `b\n`)
