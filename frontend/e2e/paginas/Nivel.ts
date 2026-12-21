@@ -23,12 +23,14 @@ export class Nivel {
   // ── Lección ──────────────────────────────────────────────────────────────
 
   /**
-   * Del título del nivel a los ejercicios: «Ir a los ejercicios» desde la lección, «Enfrentar al jefe» en un jefe y
-   * «Empezar la ronda» en la portada de las rondas 2 y 3 (`Player.tsx`), que abre un nivel ya jugado.
+   * Del título del nivel a los ejercicios, por el botón que la app muestra en la fase en que abre (`Player.tsx`): «Ir a
+   * los ejercicios» desde la lección (lo de siempre, un nivel nuevo), «Enfrentar al jefe» en un jefe y «Empezar la
+   * ronda» en la portada de las rondas 2 y 3, que abre un nivel ya jugado. Con el texto exacto: si el nivel abre en
+   * otra fase, la prueba lo dice.
    */
-  async empezar(titulo: string): Promise<void> {
+  async empezar(titulo: string, boton: 'Ir a los ejercicios' | 'Enfrentar al jefe' | 'Empezar la ronda' = 'Ir a los ejercicios'): Promise<void> {
     await expect(this.page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
-    await this.page.getByRole('button', { name: /^(Ir a los ejercicios|Enfrentar al jefe|Empezar la ronda)$/ }).click();
+    await this.page.getByRole('button', { name: boton, exact: true }).click();
   }
 
   // ── Ejercicios ───────────────────────────────────────────────────────────
