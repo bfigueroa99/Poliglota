@@ -613,3 +613,14 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #105
 - PR: #115
 - Siguiente: que la bienvenida deje de preguntar la meta diaria al elegir otra pista (queda en el Perfil), si el dueño lo confirma en el #105
+
+## Loop 51 · CONTENIDO · 2026-12-21
+- Qué: `lineFeedback` en las demás líneas plausibles de diez ejercicios «¿qué línea falla?» de JavaScript: las declaraciones iniciales (`const total`, `const user`, `let status`, `makeCounter`, el `user` sin `address`), el `for…of` y el `return sum` del `total` async, la llamada `readData()`, `this.y = y` en `Point`, `new Cart()` y el cuerpo de `greet`; 12 textos. Quien marcaba una de esas líneas leía solo la explicación general; ahora lee por qué esa línea no es. Sin tocar consignas, código, respuestas ni ids.
+- Por qué: el parte dio CONTENIDO (más deuda, 27). Es el «Siguiente» del Loop 42 (`lineFeedback` en las demás líneas plausibles de los `bug` de JavaScript). Directiva §1, punto 2.
+- Verificación: `loop.py puerta --base` en `dev`: `LÍNEA BASE VERDE · loop: pruebas: 118, frontend: tests: 1771, backend: tests: 277`. Cada texto comprobado con node v22: `total = total - discount` → `TypeError: Assignment to constant variable.` sin llegar al `console.log`; el `total` async → `"0[object Promise][object Promise]"`; `await` fuera de `async` → `SyntaxError: await is only valid in async functions…` sin imprimir lo de antes; `new Cart()` → `CREADO []` y después `ReferenceError: items is not defined`; `user.address` → `undefined` y `TypeError: Cannot destructure property 'city'…`. `npx vitest run src/content/content.test.ts` → `Tests 43 passed (43)`. Puerta: `verificar: VERDE (120 s)`, `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin hallazgos: corrió los diez programas con node 22 (también el `import` sin llaves como ESM), revisó los 45 `lineFeedback` de los `bug` de JavaScript (ninguno fuera de rango, en la respuesta ni en una línea vacía o una `}`), `npx vitest run src/content` → 101 passed y `manage.py test content` → OK.
+- Modelos: contexto, puerta y cierre: comando; contenido: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high, al primer intento sí
+- Skills: ninguna (`docs/CONTENIDO.md` es la regla); revisión con `engineering-code-review`
+- Issues: sin pedidos
+- PR: #116
