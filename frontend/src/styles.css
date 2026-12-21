@@ -1078,6 +1078,14 @@ html:has(.topbar) {
   color: var(--good-text);
 }
 
+/* Sin servidor, con una cuenta en este navegador (Home.tsx): informa, no alarma. */
+.banner.offline {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 400;
+  text-align: center;
+}
+
 /* ── Inicio ─────────────────────────────────────────────────────────────────── */
 
 .hero {

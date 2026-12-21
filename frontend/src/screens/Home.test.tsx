@@ -2,12 +2,12 @@
 // El inicio de quien ya juega: la mascota que lo recibe, la tarjeta para seguir (con el repaso primero si hay) y las
 // pistas en curso, arriba de la lista de todas.
 
-import { screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { BUNDLED_TRACKS } from '../content';
 import { dayOf, type LevelRecord } from '../core/game';
-import { axeViolations, renderApp, seedProgress } from '../test/utils';
+import { axeViolations, network, renderApp, seedProgress } from '../test/utils';
 import { MASCOT_DEFS } from '../ui/mascots';
 
 const AT = '2026-11-30T12:00:00.000Z';
@@ -88,5 +88,76 @@ describe('el inicio de quien ya juega', () => {
     renderApp();
     await screen.findByRole('heading', { level: 1, name: '¡Sigamos!' });
     expect(screen.queryByRole('region', { name: 'En curso' })).not.toBeInTheDocument();
+  });
+});
+
+describe('el inicio sin servidor', () => {
+  /** Abre la app con un servidor que responde con la sesión de `user` (null: sin sesión) y la cierra. */
+  async function visitOnline(user: string | null) {
+    network.routes = {
+      'GET auth/me/': () => ({ status: 200, json: { user: user ? { username: user } : null } }),
+      'GET csrf/': () => ({ status: 204 }),
+      'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
+      'GET progress/': () => ({ status: 200, json: { progress: null, updated_at: null } }),
+      'PUT progress/': (body) => ({ status: 200, json: { progress: (body as { progress: unknown }).progress, updated_at: AT } }),
+    };
+    const app = renderApp();
+    await waitFor(() => expect(network.calls.some((c) => c.path === 'tracks/?summary=1')).toBe(true));
+    expect(network.unhandled).toEqual([]);
+    app.unmount();
+    network.routes = null;
+  }
+  const notice = () => screen.queryByRole('status', { name: /Sin conexión con el servidor/ });
+  /** Abre la app sin servidor y espera a que su pregunta por el servidor haya fallado. */
+  async function openOffline() {
+    network.calls = [];
+    renderApp();
+    await screen.findByRole('heading', { level: 1, name: '¡Sigamos!' });
+    await waitFor(() => expect(network.calls.some((c) => c.path === 'auth/me/')).toBe(true));
+    await act(() => new Promise((r) => setTimeout(r, 0)));
+  }
+
+  it('a quien tenía la sesión iniciada en este navegador le avisa que lo que juegue se sube cuando vuelva', async () => {
+    seedProgress({ lastTrack: 'vim', levels: played('vim', 1) });
+    await visitOnline('ana');
+    renderApp();
+    await screen.findByRole('heading', { level: 1, name: '¡Sigamos!' });
+    const aviso = await screen.findByRole('status', { name: /Sin conexión con el servidor/ });
+    expect(aviso).toHaveTextContent('Sin conexión con el servidor: lo que juegues queda en este navegador y se sube a la cuenta de ana cuando vuelva.');
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('sin cuenta en este navegador, la app sola no avisa nada: es su forma normal de andar', async () => {
+    seedProgress({ lastTrack: 'vim', levels: played('vim', 1) });
+    await openOffline();
+    expect(notice()).not.toBeInTheDocument();
+  });
+
+  it('si la sesión se cerró la última vez que hubo servidor, tampoco', async () => {
+    seedProgress({ lastTrack: 'vim', levels: played('vim', 1) });
+    await visitOnline('ana');
+    await visitOnline(null);
+    await openOffline();
+    expect(notice()).not.toBeInTheDocument();
+  });
+
+  it('cerrar sesión en el Perfil también lo olvida', async () => {
+    seedProgress({ lastTrack: 'vim', levels: played('vim', 1) });
+    network.routes = {
+      'GET auth/me/': () => ({ status: 200, json: { user: { username: 'ana' } } }),
+      'GET csrf/': () => ({ status: 204 }),
+      'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
+      'GET progress/': () => ({ status: 200, json: { progress: null, updated_at: null } }),
+      'PUT progress/': (body) => ({ status: 200, json: { progress: (body as { progress: unknown }).progress, updated_at: AT } }),
+      'POST auth/logout/': () => ({ status: 200, json: { user: null } }),
+    };
+    const user = userEvent.setup();
+    const app = renderApp('#perfil');
+    await user.click(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    await waitFor(() => expect(network.calls.some((c) => c.path === 'auth/logout/')).toBe(true));
+    app.unmount();
+    network.routes = null;
+    await openOffline();
+    expect(notice()).not.toBeInTheDocument();
   });
 });
