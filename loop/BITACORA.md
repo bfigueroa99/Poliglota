@@ -671,3 +671,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #121
 - Siguiente: medir el recorrido del Loop 35 contra `postgres:18-alpine` en una máquina con Docker
+
+## Loop 56 · META · 2026-12-21
+- Qué: las órdenes del loop bajan dev con su refspec entero. `traer_dev()` (`loop/loop.py`) hace `git fetch origin +refs/heads/dev:refs/remotes/origin/dev` en `fusionada`, `cierre`, `reclamar` y el parte, y `fusionada` trae `loop/N` también con refspec. Lo mismo en `loop/entorno.sh`, en el aviso de «entorno incompleto», en el paso 0 de la skill `iteracion` y en el paso 1 del agente `revisor-loop`. En la nube el repo llega con `git clone --depth 1` de master: `remote.origin.fetch` trae solo master, y `git fetch origin dev` deja `origin/dev` donde estaba (o sin crear).
+- Por qué: el parte dio META (dos iteraciones seguidas sin valor). Medí con `loop.py salud` (`Rinde` de las últimas 10: `… evidencia nada nada`) y con lo que tropezó esta misma corrida: `loop.py fusionada 51` dijo «NO está en dev (3b7acbe34)» justo después de fusionar el #116, y el paso 0 de la skill falló con `fatal: git checkout: --detach does not take a path argument 'origin/dev'`. No tomé el «Siguiente» del Loop 40: este rompía las órdenes que deciden el turno.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 118, frontend: tests: 1772, backend: tests: 277`. La prueba nueva `ClonDeUnaRamaTest` (clon con `remote.origin.fetch` solo de master, merge empujado desde otro clon): sin el cambio, `AssertionError: 1 != 0 : loop/5: NO está en dev (f59fb0999)`; con él, `python3 -m unittest loop.test_loop` → `Ran 119 tests … OK`. `loop.py check` → `check: ok`. Puerta: `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: loop
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos: sin el cambio la prueba falla con el síntoma del Loop 51; reprodujo el problema con `git clone --depth 1 --single-branch` (git 2.43.0: `origin/dev=2a75ee9 FETCH_HEAD=9b8136e`) y comprobó que el `+` solo escribe `refs/remotes/origin/*`. Dos hallazgos: el agente revisor tenía el mismo `fetch` sin refspec (arreglado en el segundo commit, que revisé yo) y `loop/PROMPT.md` también, en su paso 1; ese no lo toqué porque es el prompt de la tarea programada (§10): la skill lo corrige en su paso 0, y el PR #122 se lo deja al dueño.
+- Modelos: contexto, puerta y cierre: comando; META: la sesión (opus) · high, al primer intento no (el agente revisor, tras la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar por la razón esperada); el revisor leyó `engineering-code-review`
+- Issues: sin pedidos
+- PR: #122
+- Siguiente: el paso 1 de `loop/PROMPT.md` con el mismo refspec, si el dueño lo aprueba al volver a pegar el prompt
