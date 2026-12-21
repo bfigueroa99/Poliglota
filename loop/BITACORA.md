@@ -659,3 +659,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: ninguna (sin cambio de código, no hubo prueba que escribir)
 - Issues: Refs #119
 - PR: #120
+
+## Loop 55 · BACKEND · 2026-12-21
+- Qué: sin cambio de código. Comparé el contrato del progreso: los topes del servidor (`backend/progress/validation.py`: `freezes` 0 a 2, `boosts` 30, `review` y `learned` 5.000, `puzzles` 500, `ability` ±4) con los del cliente (`MAX_FREEZES = 2`, `MAX_BOOSTS`, `MAX_REVIEW_ITEMS = 2000`, `pruneLearned` a 60 días y 2.000, 68 puzzles en el catálogo), y el guardado de `state.tsx` con lo que documenta `backend/README.md`: un 429 o un error deja «no se pudo guardar; se reintenta con el próximo cambio», como dice el perfil. No encontré diferencias.
+- Por qué: el parte dio BACKEND (más deuda, 20; JUEGO cedió por seco). No tomé el «Siguiente» del Loop 35: medir contra `postgres:18-alpine` necesita Docker, y en esta máquina `docker pull` responde `failed to connect to the docker API at unix:///var/run/docker.sock`.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 118, frontend: tests: 1772, backend: tests: 277`. Lectura de `validate_progress` y sus `MAX_*` contra `core/game.ts`, `core/review.ts`, `core/quests.ts` y `core/ability.ts`; `useEffect` de subida en `state.tsx` y `request`/`fail` en `api.ts` contra la tabla de `PUT /api/progress/` del README del backend.
+- Rinde: nada
+- Revisión: propia: no hay diff de código; la entrada la releí contra los archivos citados.
+- Modelos: contexto, puerta y cierre: comando; BACKEND: la sesión (opus) · medium, al primer intento sí
+- Skills: ninguna (sin cambio de código)
+- Issues: sin pedidos
+- PR: #121
+- Siguiente: medir el recorrido del Loop 35 contra `postgres:18-alpine` en una máquina con Docker
