@@ -683,3 +683,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #122
 - Siguiente: el paso 1 de `loop/PROMPT.md` con el mismo refspec, si el dueño lo aprueba al volver a pegar el prompt
+
+## Loop 57 · CONTENIDO · 2026-12-21
+- Qué: `lineFeedback` en los 15 ejercicios «¿qué línea no compila?» de TypeScript que no lo tenían; 24 textos. Quien marca una línea que compila (la otra asignación, la otra llamada, la firma válida, la comprobación con `typeof` que no basta, la llamada a `fail`) lee por qué esa no es. Sin tocar consignas, código, respuestas ni ids. Con esto, los 21 `bug` de TypeScript tienen `lineFeedback`.
+- Por qué: el parte dio CONTENIDO (más deuda, 18; cedieron JUEGO y BACKEND, secos). Recorrí las 33 semillas: todas las opciones de `choice` tienen `feedback`, y los `bug` sin `lineFeedback` quedan en Rust (48 de 74) y TypeScript (15 de 21). Seguí con TypeScript, después de JavaScript en el Loop 51. Directiva §1, punto 2.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1772, backend: tests: 277`. Cada programa compilado con `tsc --ignoreConfig --strict --noEmit` (TypeScript 6.0.3): un solo error en cada uno, en la línea de la respuesta (por ejemplo `TS7006 Parameter 'name' implicitly has an 'any' type` en la 0 de `greet`; en el de `fail`, `TS18048 'n' is possibly 'undefined'` en la 7, como dice su consigna). `npx vitest run src/content/content.test.ts` → `Tests 43 passed (43)`. Puerta: `verificar: VERDE (141 s)` y `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos: comparó campo por campo con `dev` (solo cambia `lineFeedback`), compiló los 15 programas (un solo error, siempre en `answer`) y comprobó cada afirmación de tipos. Dos menores en el ejercicio de `fail`: «mientras `fail` devuelva `void`» confundía (nunca vuelve: lo que importa es la firma), y la llamada `fail('falta n')`, la distracción más probable, no tenía texto. Los dos arreglados en el segundo commit, que revisé yo.
+- Modelos: contexto, puerta y cierre: comando; contenido: la sesión (opus) · medium, al primer intento no (dos textos tras la revisión); revisión: subagente (opus) · high
+- Skills: ninguna (`docs/CONTENIDO.md` es la regla); revisión con `engineering-code-review`
+- Issues: sin pedidos
+- PR: #123
+- Siguiente: `lineFeedback` en los `bug` de Rust (48 de 74 sin él), un mundo por iteración
