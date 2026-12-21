@@ -186,6 +186,43 @@ describe('movimientos', () => {
     }
   });
 
+  it('un c que no cambia nada deja igual su paso de deshacer, como Vim', () => {
+    // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
+    const cases: [string, string, Pos, string, Pos, string][] = [
+      // Sobre una línea vacía, todo `c` (exclusivo, inclusivo, por líneas o en visual) deja un paso: `u` lo deshace a él.
+      ['ab\n', 'xGcl<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGs<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGC<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGc$<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGcw<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGch<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xG2cl<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGcc<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGS<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGvc<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGVc<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n\ncd', 'xjC<Esc>u', [0, 0], 'b\n\ncd', [1, 0], 'normal'],
+      // El segundo `u` deshace lo de antes, y `<C-r>` rehace el paso vacío.
+      ['ab\n', 'xGcl<Esc>uu', [0, 0], 'ab\n', [0, 0], 'normal'],
+      ['ab\n', 'xGcl<Esc>u<C-r>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      // `.` lo repite, y también deja su paso.
+      ['ab\n', 'xGcl<Esc>k.u', [0, 0], 'b\n', [0, 0], 'normal'],
+      // Por `:normal` (también con un rango o desde `:g`) es igual.
+      ['ab\n', 'x:norm Gcl<CR>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'x:2norm cl<CR>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'x:norm Gs<CR>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'x:g/^$/norm cl<CR>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'x:norm Gi<CR>u', [0, 0], 'ab\n', [0, 0], 'normal'],
+      // Entrar a insertar sin `c` y salir sin escribir no deja paso.
+      ['ab\n', 'xGi<Esc>u', [0, 0], 'ab\n', [0, 0], 'normal'],
+      ['ab\n', 'xGa<Esc>u', [0, 0], 'ab\n', [0, 0], 'normal'],
+    ];
+    for (const [text, keys, from, want, cursor, mode] of cases) {
+      const v = run(text, keys, from);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, mode]);
+    }
+  });
+
   it('ge sin palabra anterior va al principio del buffer, como Vim', () => {
     // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
     const cases: [string, string, Pos, string, Pos, string][] = [

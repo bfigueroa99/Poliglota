@@ -730,3 +730,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #127
 - Siguiente: `lineFeedback` en los `bug` del segundo mundo de Rust (Control de flujo, 8 sin él)
+
+## Loop 61 · VIM · 2026-12-21
+- Qué: un `c` que no cambia nada deja igual su paso de deshacer, como en Vim. `cl`, `s`, `C`, `c$`, `cw`, `ch`, `2cl`, `cc`, `S`, `vc` o `Vc` en una línea vacía, salidos con `<Esc>` sin escribir, dejan un paso vacío, y el `u` siguiente lo deshace a él y no el cambio de antes. También por `:normal` y `:g … norm` (con el cursor del primer paso de adentro). `i<Esc>` y `a<Esc>` siguen sin dejarlo. `changeUndo` en `startInsert` y `runCmdline` de `frontend/src/vim/engine.ts`.
+- Por qué: el parte dio VIM (más deuda, 6; JUEGO seco cedió). Es el «Siguiente» del Loop 58 (que un `c` vacío deje su paso de deshacer). Directiva §1, punto 1.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1773, backend: tests: 277`. Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): `ab\n` `xGcl<Esc>u` → `b\n` [1,0], y así cada caso de la prueba. Sin el cambio, `npx vitest run src/vim/engine.test.ts -t "un c que no cambia"` → `"ab\n" xGcl<Esc>u: expected [ 'ab\n', [ +0, +0 ], 'normal' ] to deeply equal [ 'b\n', [ 1, +0 ], 'normal' ]`; con él, `npx vitest run src/vim/` → `Tests 100 passed (100)`. Al azar contra vim (900 secuencias de `c`, `x`, `.`, `u`, `<C-r>`, `dd`, `o` y `:norm`, con tres cambios reales delante para que `u` no pase del principio): 48 diferencias en `dev`, 18 con el primer commit, 12 en la rama, ninguna nueva. Puerta: `verificar: VERDE (116 s)` y `verificar: VERDE (123 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio, 47 casos contra vim: 17 pasan en `dev`, 40 en la rama, sin regresiones). Un hallazgo (arreglar): por `:normal` el paso vacío se perdía (`x:norm Gcl<CR>u`); arreglado en el segundo commit, con cinco filas, que revisé yo. Uno menor, de antes: una inserción sin `c` que escribe y borra (`xGia<BS><Esc>u`) no deja su paso.
+- Modelos: contexto, puerta y cierre: comando; VIM: la sesión (opus) · high, al primer intento no (`:normal`, tras la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar con el `engine.ts` de `dev`); el revisor leyó `engineering-code-review`
+- Issues: sin pedidos
+- PR: #128
+- Siguiente: que una inserción que escribe y borra (`ia<BS><Esc>`) deje su paso de deshacer aunque el texto quede igual, como Vim (`ab\n` `xGia<BS><Esc>u` → `b\n`)
