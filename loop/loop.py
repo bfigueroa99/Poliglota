@@ -832,8 +832,19 @@ def reclamar(cwd: Path = RAIZ, ahora: float | None = None, item: str = "", sid: 
 # ---------------------------------------------------------------- salud
 
 
-def salud_texto(entradas: list[Entrada], muertas: list[Rama], esperando: list[dict], hoy: str) -> list[str]:
-    """El panel de salud, desde los rastros en git (la bitácora y las ramas), nunca contra lo supuesto."""
+PUERTA_SEG = re.compile(r"verificar: VERDE \((\d+) s\)")  # lo que imprime `puerta` y la Verificación cita
+
+
+def mediana_de(xs: list[float]) -> float:
+    xs = sorted(xs)
+    return xs[len(xs) // 2]
+
+
+def salud_texto(entradas: list[Entrada], muertas: list[Rama], esperando: list[dict], hoy: str,
+                reclamos: list[int] | None = None, veredictos: str = "", ahora: float | None = None) -> list[str]:
+    """El panel de salud, desde los rastros en git (la bitácora, las ramas, los commits de reclamo y los
+    veredictos), nunca contra lo supuesto. `reclamos` son las fechas (epoch) de los commits «Reclama la
+    iteración N»: miden la cadencia en horas, que con varias corridas al día la fecha de la entrada no ve."""
     lineas = []
     if not entradas:
         lineas.append("iteraciones registradas: 0 (el loop todavía no corrió)")
@@ -860,6 +871,21 @@ def salud_texto(entradas: list[Entrada], muertas: list[Rama], esperando: list[di
         if seguidas:
             lineas.append(f"revisión propia (sin subagente) en las últimas {seguidas} seguidas" +
                           (": la próxima sesión con Agent revisa los merges acumulados" if seguidas >= 3 else ""))
+        tiempos = [int(s) for e in ult for s in PUERTA_SEG.findall(e.campos.get("Verificación", ""))]
+        if tiempos:  # loop/PROGRAMADOR.md («Carga») remite aquí en vez de escribir la cifra a mano
+            lineas.append(f"puerta verde (lo que anotan las últimas 10 entradas): mediana {mediana_de(tiempos):.0f} s, "
+                          f"máxima {max(tiempos)} s ({len(tiempos)} medidas)")
+    if reclamos and len(reclamos) >= 2:
+        r = sorted(reclamos)
+        lineas.append(f"reclamos: {len(r)} · el último hace {((ahora or time.time()) - r[-1]) / 3600:.1f} h · "
+                      f"mediana entre reclamos: {mediana_de([(b - a) / 3600 for a, b in zip(r, r[1:])]):.1f} h")
+    # Las corridas que se cortaron y otra ya juzgó: sin esto, «corridas muertas: ninguna» escondía las cortadas
+    # (3 de 36 turnos de la rotación del 13 al 21 de diciembre, rescatadas o anotadas MUERTO) (L-119 de skillsf99).
+    juzgadas = re.findall(r"^loop/(\d+) [0-9a-f]{7,40} (RECUPERADO|MUERTO)\b", veredictos, re.M)
+    lineas.append("corridas cortadas, con su veredicto en loop/VEREDICTOS.md: " + (
+        f"{len(juzgadas)}" + (f" de {len(reclamos)} reclamos" if reclamos else "") +
+        f" (RECUPERADO {sum(v == 'RECUPERADO' for _, v in juzgadas)}, MUERTO {sum(v == 'MUERTO' for _, v in juzgadas)}"
+        f"; la última, loop/{max(int(n) for n, _ in juzgadas)})" if juzgadas else "ninguna"))
     lineas.append("corridas muertas (reclamo vencido sin trabajo ni veredicto): " +
                   (", ".join(f"loop/{r.n} ({r.sesion or 'sin sesión'})" for r in muertas) or "ninguna"))
     lineas.append("esperan al dueño: " +
@@ -1441,7 +1467,11 @@ def main(argv=None) -> int:
         return fusionada(a.n)
     if a.orden == "salud":
         e, g, nota, esperando = estado_actual(True)
-        for linea in salud_texto(e.entradas, g["muertas"], esperando, time.strftime("%Y-%m-%d")):
+        dev = ref(f"origin/{INTEGRACION}")
+        puntas = [dev] + [r.sha for grupo in g.values() for r in grupo]
+        reclamos = [int(x) for x in git("log", "--format=%ct", "--grep=^Reclama la iteración ", *puntas).split()]
+        for linea in salud_texto(e.entradas, g["muertas"], esperando, time.strftime("%Y-%m-%d"), reclamos,
+                                 git("show", f"{dev}:{VEREDICTOS}"), time.time()):
             print(linea)
         if nota:
             print("issues:", nota)

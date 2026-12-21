@@ -850,6 +850,25 @@ class SaludTest(unittest.TestCase):
         self.assertIn("loop/9 (s9)", lineas)
         self.assertIn("#4 (desde 2026-12-01)", lineas)
 
+    def test_las_corridas_cortadas_la_cadencia_y_la_puerta_aparecen(self):
+        es = entradas(("CONTENIDO", "ruta"), ("TERMINAR", "ruta"), ("VIM", "ruta"))
+        es[0].campos["Verificación"] = "`loop.py puerta` → `verificar: VERDE (98 s)`, `PUERTA VERDE · sello guardado`"
+        es[2].campos["Verificación"] = "`verificar: VERDE (120 s)` y `verificar: VERDE (130 s)`"
+        veredictos = ("# Veredictos\n\nloop/9 4c598ed RECUPERADO se cortó tras empujar\n"
+                      "loop/23 3b58e92 MUERTO se cortó al reclamar\nloop/44 c9569cb RECUPERADO idem\n")
+        h = 3600
+        reclamos = [int(AHORA) - 12 * h, int(AHORA) - 7 * h, int(AHORA) - 4 * h, int(AHORA) - 2 * h]
+        lineas = "\n".join(L.salud_texto(es, [], [], "2026-12-07", reclamos, veredictos, AHORA))
+        self.assertIn("corridas cortadas, con su veredicto en loop/VEREDICTOS.md: 3 de 4 reclamos "
+                      "(RECUPERADO 2, MUERTO 1; la última, loop/44)", lineas)
+        self.assertIn("reclamos: 4 · el último hace 2.0 h · mediana entre reclamos: 3.0 h", lineas)
+        self.assertIn("puerta verde (lo que anotan las últimas 10 entradas): mediana 120 s, máxima 130 s (3 medidas)",
+                      lineas)
+        sin = "\n".join(L.salud_texto(entradas(("QA", "ruta")), [], [], "2026-12-07"))
+        self.assertIn("corridas cortadas, con su veredicto en loop/VEREDICTOS.md: ninguna", sin)
+        self.assertNotIn("puerta verde", sin)
+        self.assertNotIn("reclamos:", sin)
+
     def test_sin_iteraciones_lo_dice(self):
         self.assertIn("0", L.salud_texto([], [], [], "2026-12-07")[0])
 
