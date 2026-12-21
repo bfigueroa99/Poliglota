@@ -114,15 +114,20 @@
   isolation: isolate;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   gap: 12px;
-  padding: clamp(24px, 4.8vw, 64px);
-  min-height: 365px;
+  /* En escritorio la bienvenida no pasa de la mitad de la pantalla: las pistas, que son la tarea, asoman sin
+     desplazar (issue #106, PG-2 del estudio de UX; con el titular a 5.3rem ocupaba casi tres cuartos). */
+  padding: clamp(24px, 3vw, 40px) clamp(24px, 4.8vw, 64px);
   background: var(--hero-bg);
   color: var(--hero-text);
 }
 
+:where([data-skin='atlas']) .home-page .hero-welcome h1 {
+  font-size: clamp(2.6rem, 4vw, 3.9rem);
+}
+
 :where([data-skin='atlas']) .hero-welcome .hero-text > p {
   color: var(--hero-muted);
-  margin: 1.2rem 0 1.65rem;
+  margin: 0.9rem 0 1.25rem;
   line-height: 1.55;
 }
 
@@ -155,7 +160,7 @@
   justify-items: center;
   gap: 12px;
   align-content: center;
-  min-height: 256px;
+  min-height: 200px;
 }
 
 :where([data-skin='atlas']) .hero-welcome .hero-mascot::before {
@@ -170,7 +175,7 @@
 }
 
 :where([data-skin='atlas']) .hero-welcome .mascot {
-  width: min(68%, 220px);
+  width: min(60%, 150px);
   height: auto;
 }
 
