@@ -140,7 +140,13 @@ describe('movimientos', () => {
       ['ab\n', 'GcwX<Esc>k$.', [0, 0], 'aX\nX', [0, 1], 'normal'],
       // `yw` en la última línea vacía copia nada: `P` ya no pega la línea de antes.
       ['ab\n', 'yyGywP', [0, 0], 'ab\n', [1, 0], 'normal'],
-      ['ab\ncd', 'yhP', [0, 0], 'ab\ncd', [0, 0], 'normal'],
+      // `d` y `c` sobre nada no tocan los registros: `P` pega lo que había (también `x` en una línea vacía).
+      ['ab\n', 'yyGdwP', [0, 0], 'ab\nab\n', [1, 0], 'normal'],
+      ['ab', 'yydhP', [0, 0], 'ab\nab', [0, 0], 'normal'],
+      ['ab\n', 'yyjxP', [0, 0], 'ab\nab\n', [1, 0], 'normal'],
+      ['ab', '"ayy"adh"ap', [0, 0], 'ab\nab', [1, 0], 'normal'],
+      ['ab\n', 'yyGcwX<Esc>P', [0, 0], 'ab\nab\nX', [1, 0], 'normal'],
+      ['ab', 'yychX<Esc>p', [0, 0], 'Xab\nab', [1, 0], 'normal'],
       // Sin operador siguen fallando y cortan la macro; `b` y `j` fallan también con uno.
       ['ab\ncd', 'qqhxjq@q', [0, 0], 'b\ncd', [1, 0], 'normal'],
       ['ab\n', 'qqGwxq@q', [0, 0], 'ab\n', [1, 0], 'normal'],

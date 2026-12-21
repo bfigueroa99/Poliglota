@@ -985,6 +985,9 @@ export class Vim {
     }
 
     const text = linewise ? this.lines.slice(r1, r2 + 1).join('\n') : this.getRange(start, endEx);
+    // Un `d` o un `c` sobre nada (`x` en una línea vacía, `dh` en la columna 0) no toca los registros: `op_delete` de
+    // Vim sale antes (`oap->empty`). `y` sí copia nada.
+    const empty = !linewise && cmpPos(start, endEx) === 0;
 
     switch (op) {
       case 'y':
@@ -993,7 +996,7 @@ export class Vim {
         else this.setCursor(start);
         return true;
       case 'd':
-        this.store(reg, text, linewise, 'delete');
+        if (!empty) this.store(reg, text, linewise, 'delete');
         if (linewise) this.deleteLines(r1, r2);
         else {
           this.deleteRange(start, endEx);
@@ -1001,7 +1004,7 @@ export class Vim {
         }
         return true;
       case 'c':
-        this.store(reg, text, linewise, 'delete');
+        if (!empty) this.store(reg, text, linewise, 'delete');
         if (linewise) {
           const indent = indentOf(this.lines[r1]);
           this.lines.splice(r1, r2 - r1 + 1, indent);
