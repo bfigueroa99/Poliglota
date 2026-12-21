@@ -121,8 +121,10 @@
               ],
               "answer": 3,
               "lineFeedback": {
+                "0": "Declarar `total` con `const` y darle 10 es válido. El error llega después, cuando se le intenta asignar otro valor.",
                 "1": "`discount` se declaró con `let`: es la que sí se puede reasignar.",
-                "2": "Reasignar `discount` es válido porque es `let`. La que no se puede cambiar es `total`."
+                "2": "Reasignar `discount` es válido porque es `let`. La que no se puede cambiar es `total`.",
+                "4": "Esta línea no llega a correr: el programa se corta antes, al reasignar `total`."
               }
             },
             {
@@ -205,6 +207,7 @@
               ],
               "answer": 2,
               "lineFeedback": {
+                "0": "Declarar `user` con `const` y un objeto es válido. Lo que `const` prohíbe es volver a asignar `user`, no cambiar su contenido.",
                 "1": "Cambiar una propiedad de un objeto `const` es válido: `const` protege el nombre, no el contenido.",
                 "3": "Leer `user.name` está bien; el programa no llega aquí, porque se cae en la línea anterior."
               }
@@ -349,6 +352,7 @@
               ],
               "answer": 1,
               "lineFeedback": {
+                "0": "`let status = 'pending'` es una declaración normal. El problema está en el `if`, que usa `=` en vez de `===`.",
                 "2": "El mensaje está bien; el problema es que la condición deja entrar al `if` siempre.",
                 "4": "Imprime `done` porque la condición cambió `status`. La línea en sí está bien."
               }
@@ -848,6 +852,7 @@
               ],
               "answer": 4,
               "lineFeedback": {
+                "0": "`makeCounter` está bien definida: devuelve una flecha que cuenta. Lo que falla es usarla sin llamarla.",
                 "1": "Empezar `count` en 0 es correcto.",
                 "2": "`++count` suma 1 y devuelve el nuevo valor: está bien.",
                 "5": "Llamar a `next()` es lo esperado; lo que falla es qué valor tiene `next`."
@@ -1105,6 +1110,7 @@
               ],
               "answer": 2,
               "lineFeedback": {
+                "0": "El objeto `user` existe y tiene `name`. Lo que no tiene es `address`, y por eso falla la desestructuración de `city`.",
                 "1": "Desestructurar `role` con un valor por defecto es válido: como no existe, vale `'guest'`.",
                 "3": "Imprimir no falla; el error ocurre antes, en la línea de `city`."
               }
@@ -1416,7 +1422,9 @@
               "answer": 3,
               "lineFeedback": {
                 "1": "Empezar `sum` en 0 es correcto: de ahí sale el `0` del principio del resultado.",
-                "4": "`sum += price` estaría bien con un número; aquí `price` es una promesa, y por eso aparece `[object Promise]`."
+                "2": "Recorrer `ids` con `for…of` funciona en una función `async`: el `await` que falta va dentro del bucle, en la línea del precio.",
+                "4": "`sum += price` estaría bien con un número; aquí `price` es una promesa, y por eso aparece `[object Promise]`.",
+                "6": "Devolver `sum` está bien: la función `async` lo entrega en una promesa. Lo que sale mal es el valor, porque se sumaron promesas en vez de precios."
               }
             },
             {
@@ -1513,7 +1521,8 @@
               "answer": 1,
               "lineFeedback": {
                 "0": "La declaración es válida por sí sola; el problema es lo que contiene.",
-                "2": "`return text` está bien: el error aparece antes, al leer el `await`."
+                "2": "`return text` está bien: el error aparece antes, al leer el `await`.",
+                "4": "Llamar a `readData()` estaría bien, pero no llega a correr: el `await` fuera de una función `async` impide que el programa arranque."
               }
             },
             {
@@ -1652,6 +1661,7 @@
               "answer": 6,
               "lineFeedback": {
                 "2": "`this.x = x` guarda el valor en el objeto que se está creando: está bien.",
+                "3": "`this.y = y` guarda la otra coordenada, igual que la línea de `x`. El constructor está bien; lo que falla es llamarlo sin `new`.",
                 "7": "Leer `p.x` estaría bien; el programa falla antes, al llamar a la clase sin `new`."
               }
             },
@@ -1747,6 +1757,7 @@
               "answer": 5,
               "lineFeedback": {
                 "2": "`this.items = []` crea el atributo del objeto: está bien.",
+                "8": "`new Cart()` crea el carrito y corre el constructor sin problema. El error aparece al llamar a `add`, que busca `items` sin `this.`.",
                 "9": "La llamada es válida; el error salta dentro de `add`."
               }
             },
@@ -1972,6 +1983,7 @@
               "answer": 5,
               "lineFeedback": {
                 "1": "`export function greet` es válido: es un export con nombre. El problema es cómo se importa.",
+                "2": "La función está bien: une el saludo con el nombre. Lo que no cuadra es cómo se importa, porque `greet` es un export con nombre.",
                 "6": "La llamada estaría bien; el módulo ni siquiera llega a cargar, por la línea del `import`."
               }
             }

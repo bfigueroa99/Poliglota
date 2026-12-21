@@ -41,6 +41,9 @@ interface Snapshot {
 
 type MotionType = 'exclusive' | 'inclusive' | 'linewise';
 
+/** Los movimientos que, con `c`, `d` o `y`, no cancelan el operador cuando no pueden moverse (`motionRange`). */
+const EMPTY_OK = new Set(['h', 'Left', 'l', 'Right', ' ', 'w', 'W']);
+
 interface MotionResult {
   pos: Pos;
   type: MotionType;
@@ -787,6 +790,10 @@ export class Vim {
       return { start, end: onChar(this.lines, p), type: 'inclusive' };
     }
     const res = this.evalMotion(motion, arg, count, true);
+    // `h` en la columna 0, `l` en una línea vacía y `w` al final del buffer no cancelan `c`, `d` ni `y`: Vim (`nv_left`,
+    // `nv_right`, `nv_wordcmd`) solo pita, o ni eso, y el operador corre sobre un rango vacío. `cw` en la última línea
+    // vacía entra a insertar, `dh` no corta la macro y `yw` deja el registro vacío.
+    if (!res && (op === 'c' || op === 'd' || op === 'y') && EMPTY_OK.has(motion)) return { start, end: start, type: 'exclusive' };
     if (!res) return null;
     // Un movimiento que se movió pero falló (`3ge` que llega a [0, 0] antes de tiempo) deja el cursor donde llegó y
     // cancela el operador, como `clearopbeep` en Vim.
@@ -978,6 +985,9 @@ export class Vim {
     }
 
     const text = linewise ? this.lines.slice(r1, r2 + 1).join('\n') : this.getRange(start, endEx);
+    // Un `d` o un `c` sobre nada (`x` en una línea vacía, `dh` en la columna 0) no toca los registros: `op_delete` de
+    // Vim sale antes (`oap->empty`). `y` sí copia nada.
+    const empty = !linewise && cmpPos(start, endEx) === 0;
 
     switch (op) {
       case 'y':
@@ -986,7 +996,7 @@ export class Vim {
         else this.setCursor(start);
         return true;
       case 'd':
-        this.store(reg, text, linewise, 'delete');
+        if (!empty) this.store(reg, text, linewise, 'delete');
         if (linewise) this.deleteLines(r1, r2);
         else {
           this.deleteRange(start, endEx);
@@ -994,7 +1004,7 @@ export class Vim {
         }
         return true;
       case 'c':
-        this.store(reg, text, linewise, 'delete');
+        if (!empty) this.store(reg, text, linewise, 'delete');
         if (linewise) {
           const indent = indentOf(this.lines[r1]);
           this.lines.splice(r1, r2 - r1 + 1, indent);
