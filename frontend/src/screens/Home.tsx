@@ -22,7 +22,7 @@ import { RoadmapCard } from './RoadmapCard';
 import { QuestsCard } from '../ui/Quests';
 
 export function Home() {
-  const { progress, tracks } = useGame();
+  const { progress, tracks, online, checking, lastAccount } = useGame();
   const now = new Date();
   const lvl = playerLevel(progress.xp);
   const streak = currentStreak(progress, now);
@@ -47,6 +47,14 @@ export function Home() {
 
   return (
     <main className="page home-page">
+      {/* Sin servidor, la app sola es lo normal: solo se avisa a quien tenía la sesión iniciada en este navegador,
+          que si no creería que lo que juega ya está en su cuenta. */}
+      {!checking && !online && lastAccount && (
+        <p className="banner offline" role="status">
+          Sin conexión con el servidor: lo que juegues queda en este navegador y se suma a la cuenta de {lastAccount} la
+          próxima vez que abras la app con conexión (o al volver a entrar, si la sesión venció).
+        </p>
+      )}
       <section
         ref={heroRef}
         className={`${welcome ? 'hero hero-solo hero-welcome' : 'hero hero-back'}${groundDrawing ? ' ascii-ground' : ''}`}

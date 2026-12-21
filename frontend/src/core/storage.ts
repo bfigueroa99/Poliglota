@@ -41,6 +41,30 @@ export function saveProgress(p: Progress): void {
   }
 }
 
+const ACCOUNT_KEY = 'poliglota:cuenta:v1';
+
+/**
+ * La cuenta con que se entró la última vez que hubo servidor, o null. Sirve para avisar, cuando el servidor no
+ * responde, que lo jugado se sube después; sin cuenta, la app sola es lo normal y no hay nada que avisar.
+ */
+export function loadLastAccount(): string | null {
+  try {
+    const name = localStorage.getItem(ACCOUNT_KEY);
+    return name && name.length <= 150 ? name : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveLastAccount(name: string | null): void {
+  try {
+    if (name) localStorage.setItem(ACCOUNT_KEY, name);
+    else localStorage.removeItem(ACCOUNT_KEY);
+  } catch {
+    // Sin almacenamiento: no se avisa.
+  }
+}
+
 /** El progreso que otra pestaña acaba de guardar (un evento `storage`); null si el evento es de otra cosa. */
 export function progressFromStorageEvent(e: Pick<StorageEvent, 'key' | 'newValue'>): Progress | null {
   if (e.key !== KEY || e.newValue === null) return null;

@@ -8,7 +8,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, type User } from './api';
 import { adoptSaved, catchUpAchievements, mergeProgress, type Progress } from './core/game';
-import { loadProgress, progressFromStorageEvent, saveProgress } from './core/storage';
+import { loadLastAccount, loadProgress, progressFromStorageEvent, saveLastAccount, saveProgress } from './core/storage';
 import type { Track, TrackSummary } from './core/types';
 import { BUNDLED_TRACKS, loadBundledTrack } from './content';
 import { toSummary } from './content/summary';
@@ -53,6 +53,11 @@ interface GameState {
   /** Todavía no se sabe si hay backend (la primera pregunta no volvió): no hay que afirmar que no lo hay. */
   checking: boolean;
   user: User | null;
+  /**
+   * La cuenta con que se entró en este navegador la última vez que hubo servidor (null si se salió o nunca se
+   * entró). Sin servidor, dice a quién se le subirá lo jugado cuando vuelva.
+   */
+  lastAccount: string | null;
   sync: SyncState;
   /**
    * El último progreso que el servidor dijo tener guardado (al traerlo o al subirlo), o null sin cuenta. Sirve para
@@ -82,7 +87,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, [tracks]);
   const [online, setOnline] = useState(false);
   const [checking, setChecking] = useState(true);
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUserState] = useState<User | null>(null);
+  const [lastAccount, setLastAccount] = useState<string | null>(loadLastAccount);
+  // La sesión que dice el servidor se recuerda en el navegador: así, cuando no responda, se sabe a quién avisar.
+  const setUser = useCallback((u: User | null) => {
+    setUserState(u);
+    setLastAccount(u?.username ?? null);
+    saveLastAccount(u?.username ?? null);
+  }, []);
   const [sync, setSync] = useState<SyncState>('offline');
   const [serverProgress, setServerProgress] = useState<Progress | null>(null);
   // Lo último que se subió, para no repetir subidas iguales; y si ya se fusionó con el servidor. `merged` es
@@ -138,17 +150,15 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setOnline(true);
       setSync('idle');
       void api.csrf();
-      if (me.data.user) {
-        setUser(me.data.user);
-        void pullAndMerge();
-      }
+      setUser(me.data.user);
+      if (me.data.user) void pullAndMerge();
       const t = await api.trackSummaries();
       if (alive && t.ok && t.data.tracks.length > 0) setTracks(t.data.tracks.map(toSummary));
     })();
     return () => {
       alive = false;
     };
-  }, [pullAndMerge]);
+  }, [pullAndMerge, setUser]);
 
   // Con sesión, cada cambio del progreso se sube (agrupando los cambios seguidos). Si la fusión al entrar falló,
   // un cambio la reintenta (así lo promete el perfil): sin fusionar, subir pisaría lo guardado en el servidor.
@@ -186,7 +196,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       await pullAndMerge();
       return null;
     },
-    [pullAndMerge],
+    [pullAndMerge, setUser],
   );
 
   const logout = useCallback(async () => {
@@ -196,7 +206,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setServerProgress(null);
     lastSynced.current = '';
     setSync(online ? 'idle' : 'offline');
-  }, [online]);
+  }, [online, setUser]);
 
   const value = useMemo(
     () => ({
@@ -206,13 +216,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
       online,
       checking,
       user,
+      lastAccount,
       sync,
       serverProgress,
       register: (u: string, p: string) => enter('register', u, p),
       login: (u: string, p: string) => enter('login', u, p),
       logout,
     }),
-    [progress, tracks, online, checking, user, sync, serverProgress, enter, logout],
+    [progress, tracks, online, checking, user, lastAccount, sync, serverProgress, enter, logout],
   );
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }
