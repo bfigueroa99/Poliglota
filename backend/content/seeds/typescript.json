@@ -82,7 +82,11 @@
                 "count = '2';",
                 "console.log(count);"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`count += 1` suma un número a un `number`: compila.",
+                "3": "Imprimir `count` compila; el error está en la línea que le asigna un texto."
+              }
             },
             {
               "kind": "input",
@@ -122,7 +126,11 @@
                 "}",
                 "greet('Ada');"
               ],
-              "answer": 0
+              "answer": 0,
+              "lineFeedback": {
+                "1": "Concatenar con `+` compila; el problema es que `name` no tiene tipo en la firma.",
+                "3": "La llamada con un texto compila; `tsc` marca la firma de `greet`, no esta línea."
+              }
             },
             {
               "kind": "choice",
@@ -183,7 +191,11 @@
                 "names.push(42);",
                 "console.log(names.length);"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`push('Grace')` agrega un texto a un `string[]`: compila.",
+                "3": "Leer `names.length` compila; el error es meter un número en la lista."
+              }
             },
             {
               "kind": "input",
@@ -301,7 +313,11 @@
                 "  return 'ID-' + upper;",
                 "}"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "La firma con `number | string` es válida; el problema es usar un método que solo tiene `string`.",
+                "2": "Concatenar con `+` compila; `tsc` se queja antes, en `toUpperCase`."
+              }
             },
             {
               "kind": "input",
@@ -381,7 +397,11 @@
                 "mode = 'dark';",
                 "mode = 'auto';"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "`'light'` es uno de los dos valores de `Mode`: compila.",
+                "2": "`'dark'` también pertenece a la unión, así que esta asignación compila."
+              }
             },
             {
               "kind": "input",
@@ -684,7 +704,10 @@
                 "}",
                 "const p: Product = { name: 'Té' };"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "2": "`price: number` es un campo obligatorio bien declarado. Lo que falla es el objeto que no lo trae."
+              }
             },
             {
               "kind": "input",
@@ -727,7 +750,11 @@
                 "longest([1, 2], [3]);",
                 "longest(10, 20);"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "3": "Los strings tienen `length`: `longest('hola', 'chau')` cumple la condición.",
+                "4": "Los arrays tienen `length`: esta llamada compila."
+              }
             },
             {
               "kind": "order",
@@ -790,7 +817,10 @@
                 "}",
                 "countItems('hola');"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "3": "La llamada compila: `tsc` marca el cuerpo de la función, que lee `length` de un `T` cualquiera."
+              }
             },
             {
               "kind": "order",
@@ -881,7 +911,10 @@
                 "  pet.bark();",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "2": "La firma con `Cat | Dog` es válida; el problema es llamar a un método que solo tiene `Dog`."
+              }
             },
             {
               "kind": "input",
@@ -923,7 +956,11 @@
                 "  return 0;",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Esta comprobación compila, pero no basta: `typeof null` también es `'object'`, y por eso falla la línea siguiente.",
+                "4": "`return 0` devuelve un `number`, como pide la firma: compila."
+              }
             },
             {
               "kind": "choice",
@@ -996,7 +1033,10 @@
                 "  return id.toFixed(2);",
                 "}"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Dentro del `if`, `id` es `number`, y `toString()` existe: compila."
+              }
             },
             {
               "kind": "order",
@@ -1426,7 +1466,10 @@
                 "  return u.name + ' <' + u.email + '>';",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "`Omit<User, 'email'>` es un tipo válido: `User` sin `email`. El error es leer `email` después."
+              }
             },
             {
               "kind": "choice",
@@ -1539,7 +1582,11 @@
                 "setOption('host', 'example.org');",
                 "setOption('port', '8080');"
               ],
-              "answer": 6
+              "answer": 6,
+              "lineFeedback": {
+                "3": "`config[key] = value` compila: `value` tiene el tipo de esa misma clave.",
+                "5": "`'example.org'` es un string, el tipo de `host`: compila."
+              }
             },
             {
               "kind": "order",
@@ -1601,7 +1648,10 @@
                 "const found = names.find((n) => n.startsWith('G'));",
                 "console.log(found.toUpperCase());"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`find` compila; lo que hace es devolver `string | undefined`, y por eso falla la línea siguiente."
+              }
             },
             {
               "kind": "choice",
@@ -1754,7 +1804,10 @@
                 "  return n / 2;",
                 "}"
               ],
-              "answer": 0
+              "answer": 0,
+              "lineFeedback": {
+                "7": "Aquí es donde `tsc` marca el error, pero la causa está antes: mientras `fail` devuelva `void`, el compilador cree que `n` puede seguir siendo `undefined`."
+              }
             },
             {
               "kind": "trap",
