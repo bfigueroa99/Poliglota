@@ -8,8 +8,8 @@ el directorio git del checkout (`.git/loop-estado/`, o el del worktree).
 
 Códigos de salida:
   0 ok · 1 falla de verdad · 2 ocupada (el reclamo es de otra sesión) · 3 entorno incompleto (falta una
-  herramienta o una dependencia: no es un rojo del repo) · 4 retomar (el reclamo es de esta sesión) ·
-  5 sin remoto · 6 sin permiso · 124 sigue corriendo (esperar).
+  herramienta o una dependencia, o la carga ajena no dejó separar un rojo de carga: no es un rojo del repo) ·
+  4 retomar (el reclamo es de esta sesión) · 5 sin remoto · 6 sin permiso · 124 sigue corriendo (esperar).
 """
 from __future__ import annotations
 
@@ -535,6 +535,32 @@ def frontera_diff(diff: str, archivos: list[str]) -> list[str]:
 
 REPETIBLE = "frontend: tests"
 REPETIR_TOPE = 25
+# Bajo carga ajena, lo rojo se repite con la máquina quieta (L-125 de skillsf99): hasta tres rondas, cada una
+# esperando hasta CALMA_S a que la carga del último minuto baje de los núcleos. Con una sola ronda sin esperar, una
+# línea base de `dev` con carga 14 en 4 núcleos dejó 1 de 6 archivos rojo también aislado (5,2 s contra el tope de
+# 5 s) y salió «rojo de verdad»: REPARAR sobre un `dev` sano (2026-12-21; Loop 1, tres bases rojas).
+REPETIR_RONDAS = 3
+CALMA_S = 120
+
+
+def carga_actual() -> tuple[float, int]:
+    """(carga media del último minuto, núcleos que este proceso puede usar)."""
+    try:
+        nucleos = len(os.sched_getaffinity(0))
+    except AttributeError:  # sin sched_getaffinity (macOS)
+        nucleos = os.cpu_count() or 1
+    return os.getloadavg()[0], nucleos
+
+
+def esperar_calma(medir, dormir, tope: float = CALMA_S, paso: float = 10) -> tuple[float, int]:
+    """Espera, como mucho `tope` s, a que la carga baje de los núcleos; devuelve la última medida."""
+    c, n = medir()
+    esperado = 0.0
+    while c > n and esperado < tope:
+        dormir(paso)
+        esperado += paso
+        c, n = medir()
+    return c, n
 
 
 def archivos_rojos(texto: str) -> list[str]:
@@ -562,7 +588,7 @@ def sucio(cwd: Path = RAIZ) -> str:
     return git("status", "--porcelain", "--untracked-files=normal", cwd=cwd)
 
 
-def puerta(base: bool, raiz: Path = RAIZ, correr=None, repetir=None) -> int:
+def puerta(base: bool, raiz: Path = RAIZ, correr=None, repetir=None, carga=None, dormir=None) -> int:
     faltas = faltas_entorno(raiz)
     if faltas:
         print("ENTORNO INCOMPLETO (no es un rojo del repo; `bash loop/entorno.sh` lo arregla):")
@@ -597,20 +623,38 @@ def puerta(base: bool, raiz: Path = RAIZ, correr=None, repetir=None) -> int:
     medidas = medidas_de(partes)
     print(f"verificar: {'VERDE' if verde else 'ROJO (' + ', '.join(rojos_ahora) + ')'} ({time.time() - t0:.0f} s)")
     repetidos: list[str] = []
+    cargada = ""  # lo que siguió rojo aislado con la máquina todavía cargada: no se pudo separar
     if REPETIBLE in rojos_ahora:
         archivos = archivos_rojos(partes.get(REPETIBLE, ""))
         if 0 < len(archivos) <= REPETIR_TOPE:
-            print(f"  {REPETIBLE}: repito aislados (1 worker) los {len(archivos)} archivos rojos, por si es carga ajena")
-            salida2, codigo2 = (repetir or (lambda a: repetir_aislados(a, raiz)))(archivos)
-            (estado / "repetidos.log").write_text(salida2)
-            if codigo2 == 0 and not archivos_rojos(salida2):
+            repetir = repetir or (lambda a: repetir_aislados(a, raiz))
+            pendientes, salidas = archivos, []
+            for ronda in range(1, REPETIR_RONDAS + 1):
+                c, n = esperar_calma(carga or carga_actual, dormir or time.sleep)
+                print(f"  {REPETIBLE}: ronda {ronda}: repito aislados (1 worker) {len(pendientes)} archivos rojos, "
+                      f"por si es carga ajena (carga {c:.1f} en {n} núcleos)")
+                salida2, codigo2 = repetir(pendientes)
+                salidas.append(salida2)
+                rojos2 = archivos_rojos(salida2)
+                if codigo2 == 0 and not rojos2:
+                    pendientes = []
+                    break
+                pendientes = [a for a in pendientes if a in rojos2] or pendientes
+                if c <= n:  # con la máquina quieta, lo que falla aislado es de verdad: no se insiste
+                    break
+            (estado / "repetidos.log").write_text("\n".join(salidas))
+            if not pendientes:
                 repetidos = archivos
                 rojos_ahora = [r for r in rojos_ahora if r != REPETIBLE]
                 verde = not rojos_ahora
                 print(f"  rojo de carga: los {len(archivos)} pasan aislados ({', '.join(archivos[:4])}"
                       f"{'…' if len(archivos) > 4 else ''}); anótalo en la Verificación de la bitácora")
+            elif c > n:
+                cargada = f"carga {c:.1f} en {n} núcleos tras {REPETIR_RONDAS} rondas: {', '.join(pendientes[:4])}"
+                print(f"  sigue rojo aislado con la máquina cargada ({cargada}): no se distingue de un rojo de verdad")
             else:
-                print(f"  también rojo aislado: es un rojo de verdad (salida en {estado / 'repetidos.log'})")
+                print(f"  también rojo aislado con la máquina quieta: es un rojo de verdad "
+                      f"(salida en {estado / 'repetidos.log'})")
         elif archivos:
             print(f"  {len(archivos)} archivos rojos: más que el tope ({REPETIR_TOPE}) para repetir aislados")
     for nombre in rojos_ahora:
@@ -622,6 +666,14 @@ def puerta(base: bool, raiz: Path = RAIZ, correr=None, repetir=None) -> int:
     if rojos_ahora:
         print(f"  salida entera: {log} (se lee, no se corre otra vez)")
     archivo_base = estado / "base.json"
+    if cargada and rojos_ahora == [REPETIBLE]:
+        # Lo único rojo es lo que la carga ajena no dejó separar: no es un rojo del repo, ni REPARAR, ni un sello.
+        # Una línea base así no se guarda (y se borra la anterior: sería de otro momento).
+        if base:
+            archivo_base.unlink(missing_ok=True)
+        print(f"{'LÍNEA BASE' if base else 'PUERTA'} NO EVALUADA POR CARGA ({cargada}): no es un rojo del repo "
+              f"{'ni REPARAR' if base else 'y no sella'}; repítela cuando baje la carga (`uptime`)")
+        return 3
     if base:
         archivo_base.write_text(json.dumps({"verde": bool(verde), "rojos": rojos_ahora, "medidas": medidas,
                                             "dev": dev, "head": ref("HEAD", cwd=raiz), "repetidos": repetidos}))

@@ -51,8 +51,10 @@ python3 loop/loop.py esperar base -- python3 loop/loop.py puerta --base
 python3 loop/loop.py esperar base      # otra vez cada vez que salga 124
 ```
 
-Roja recién salida de `dev`: el modo pasa a REPARAR, sea cual sea el turno. Si sale 3, el entorno está
-incompleto: arréglalo con `loop/entorno.sh` o trabaja solo en lo que la puerta puede evaluar y dilo.
+Roja recién salida de `dev`: el modo pasa a REPARAR, sea cual sea el turno. Si sale 3, no es un rojo de
+`dev`: o falta entorno (arréglalo con `loop/entorno.sh`) o dice «NO EVALUADA POR CARGA» (la máquina no bajó
+de sus núcleos: espera y repítela, sin tocar nada). Si no se puede, trabaja solo en lo que la puerta puede
+evaluar y dilo.
 
 ## 2. Reclamar
 
@@ -81,7 +83,7 @@ git push -q -u origin loop/N
 ```
 
 Empuja después de cada commit verificado, no solo al final. Si la puerta sale roja, corrige, commitea y
-vuelve a lanzarla; no edites nada mientras corre.
+vuelve a lanzarla; si sale 3 por carga, relánzala sin cambiar nada. No edites nada mientras corre.
 
 ## 5. Revisión
 

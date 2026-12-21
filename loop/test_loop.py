@@ -691,24 +691,100 @@ class PuertaCierreTest(RepoVivo):
                                           "      Tests  3 failed | 1603 passed (1606)").replace(
         "verificar: VERDE", "verificar: ROJO (frontend: tests)")
 
-    def test_un_rojo_de_carga_se_repite_aislado_y_pasa(self):
-        pedidos = []
+    QUIETA = staticmethod(lambda: (0.5, 4))  # carga y núcleos: las pruebas no leen la carga de quien las corre
+    PASA = (" Test Files  2 passed (2)\n      Tests  40 passed (40)\n", 0)
+    FALLA_APP = (" FAIL  src/App.test.tsx > con servidor > entrar\nError: Test timed out in 5000ms.\n", 1)
+
+    def repetir_con(self, *salidas):
+        """Un `repetir` que devuelve cada salida en orden y anota qué archivos le pidieron."""
+        pedidos, cola = [], list(salidas)
 
         def repetir(archivos):
-            pedidos.append(archivos)
-            return " Test Files  2 passed (2)\n      Tests  40 passed (40)\n", 0
+            pedidos.append(list(archivos))
+            return cola.pop(0)
 
-        r, salida = callar(L.puerta, True, self.clon, correr=lambda: (self.ROJA_POR_CARGA, 1), repetir=repetir)
+        return repetir, pedidos
+
+    def cargas(self, *medidas):
+        """Un medidor de carga que da cada medida en orden y repite la última; y un `dormir` que las cuenta."""
+        cola, dormidas = list(medidas), []
+        return (lambda: cola.pop(0) if len(cola) > 1 else cola[0]), dormidas.append, dormidas
+
+    def test_un_rojo_de_carga_se_repite_aislado_y_pasa(self):
+        repetir, pedidos = self.repetir_con(self.PASA)
+        r, salida = callar(L.puerta, True, self.clon, correr=lambda: (self.ROJA_POR_CARGA, 1), repetir=repetir,
+                           carga=self.QUIETA, dormir=lambda s: self.fail("con la máquina quieta no se espera"))
         self.assertEqual(r, 0, salida)
         self.assertEqual(pedidos, [["src/App.test.tsx", "src/state.test.tsx"]])
         self.assertIn("rojo de carga", salida)
         self.assertIn("frontend: tests: 1606", salida)
 
-    def test_lo_que_falla_aislado_es_rojo_de_verdad(self):
-        r, salida = callar(L.puerta, True, self.clon, correr=lambda: (self.ROJA_POR_CARGA, 1),
-                           repetir=lambda a: (" FAIL  src/App.test.tsx > con servidor > entrar\n", 1))
+    def test_lo_que_falla_aislado_con_la_maquina_quieta_es_rojo_de_verdad(self):
+        repetir, pedidos = self.repetir_con(self.FALLA_APP, self.PASA)
+        r, salida = callar(L.puerta, True, self.clon, correr=lambda: (self.ROJA_POR_CARGA, 1), repetir=repetir,
+                           carga=self.QUIETA)
         self.assertEqual(r, 1)
         self.assertIn("rojo de verdad", salida)
+        self.assertEqual(len(pedidos), 1)  # quieta: una ronda, sin insistir hasta que pase
+        self.assertTrue((L.dir_estado(self.clon) / "base.json").exists())  # y REPARAR la ve
+
+    def test_con_la_maquina_cargada_espera_y_repite_solo_lo_que_sigue_rojo(self):
+        # La línea base de dev del 2026-12-21 con carga 14 en 4 núcleos: aislados, 5 de 6 archivos pasaron y
+        # App.test.tsx cayó por 5,2 s contra el tope de 5 s. Aquí la primera ronda espera su techo y corre cargada;
+        # la carga baja y la segunda, solo con lo que siguió rojo, pasa.
+        cargada = int(L.CALMA_S // 10) + 1  # las medidas de la primera ronda: la de entrada y una por espera
+        medir, dormir, dormidas = self.cargas(*[(14.0, 4)] * cargada, (3.0, 4))
+        repetir, pedidos = self.repetir_con(self.FALLA_APP, self.PASA)
+        r, salida = callar(L.puerta, True, self.clon, correr=lambda: (self.ROJA_POR_CARGA, 1), repetir=repetir,
+                           carga=medir, dormir=dormir)
+        self.assertEqual(r, 0, salida)
+        self.assertEqual(pedidos, [["src/App.test.tsx", "src/state.test.tsx"], ["src/App.test.tsx"]])
+        self.assertEqual(sum(dormidas), L.CALMA_S)  # esperó a que bajara, con techo, antes de la primera ronda
+        self.assertIn("carga 14.0 en 4 núcleos", salida)
+        self.assertIn("rojo de carga", salida)
+
+    def test_cargada_hasta_el_final_no_es_rojo_de_verdad_ni_linea_base(self):
+        archivo = L.dir_estado(self.clon) / "base.json"
+        archivo.write_text("{}")  # una línea base de antes: ya no vale
+        medir, dormir, dormidas = self.cargas((14.0, 4))
+        repetir, pedidos = self.repetir_con(*[self.FALLA_APP] * L.REPETIR_RONDAS)
+        r, salida = callar(L.puerta, True, self.clon, correr=lambda: (self.ROJA_POR_CARGA, 1), repetir=repetir,
+                           carga=medir, dormir=dormir)
+        self.assertEqual(r, 3, salida)
+        self.assertIn("NO EVALUADA POR CARGA", salida)
+        self.assertIn("ni REPARAR", salida)
+        self.assertEqual(len(pedidos), L.REPETIR_RONDAS)
+        self.assertLessEqual(sum(dormidas), L.REPETIR_RONDAS * L.CALMA_S)  # la espera tiene techo
+        self.assertFalse(archivo.exists())
+
+    def test_cargada_con_otro_paso_rojo_es_rojo(self):
+        roja = self.ROJA_POR_CARGA.replace("verificar: ROJO (frontend: tests)",
+                                           "verificar: ROJO (frontend: tests, backend: tests)")
+        medir, dormir, _ = self.cargas((14.0, 4))
+        repetir, _ = self.repetir_con(*[self.FALLA_APP] * L.REPETIR_RONDAS)
+        r, salida = callar(L.puerta, True, self.clon, correr=lambda: (roja, 1), repetir=repetir, carga=medir,
+                           dormir=dormir)
+        self.assertEqual(r, 1, salida)
+        self.assertNotIn("NO EVALUADA", salida)
+
+    def test_la_puerta_cargada_no_sella(self):
+        self.assertEqual(self.puerta(True)[0], 0)
+        self.reclamar_y_cambiar()
+        medir, dormir, _ = self.cargas((14.0, 4))
+        repetir, _ = self.repetir_con(*[self.FALLA_APP] * L.REPETIR_RONDAS)
+        r, salida = callar(L.puerta, False, self.clon, correr=lambda: (self.ROJA_POR_CARGA, 1), repetir=repetir,
+                           carga=medir, dormir=dormir)
+        self.assertEqual(r, 3, salida)
+        self.assertIn("PUERTA NO EVALUADA POR CARGA", salida)
+        self.assertFalse((L.dir_estado(self.clon) / "sello.json").exists())
+
+    def test_esperar_calma_espera_lo_justo_y_tiene_techo(self):
+        medir, dormir, dormidas = self.cargas((6.0, 4), (5.0, 4), (2.0, 4))
+        self.assertEqual(L.esperar_calma(medir, dormir, tope=100, paso=10), (2.0, 4))
+        self.assertEqual(dormidas, [10, 10])
+        medir, dormir, dormidas = self.cargas((6.0, 4))
+        self.assertEqual(L.esperar_calma(medir, dormir, tope=30, paso=10), (6.0, 4))
+        self.assertEqual(sum(dormidas), 30)
 
     def test_otro_paso_rojo_no_se_repite(self):
         salida = SALIDA_VERDE.replace("verificar: VERDE", "verificar: ROJO (backend: tests)")

@@ -104,9 +104,13 @@ se lanza con `loop.py esperar` (§4, último punto). `npm run e2e` no entra: nec
   que no sea el registro. Con el mismo árbol y el mismo `dev`, la puerta reusa su resultado.
 - Un paso rojo imprime las líneas que fallaron y dónde quedó su salida entera: se lee, no se corre otra vez.
 - **Bajo carga ajena**: la puerta usa 2 workers de Vitest (`VERIFICAR_HILOS`, ver `loop/PROGRAMADOR.md`).
-  Si solo `frontend: tests` sale rojo, repite aislados (1 worker) sus archivos rojos, hasta 25: si pasan, es
-  un **rojo de carga** (el tope de 5 s de una prueba de pantalla con la máquina llena), la puerta queda verde
-  y la Verificación de la bitácora lo dice con los archivos; si fallan también solos, es un rojo de verdad.
+  Si `frontend: tests` sale rojo, repite aislados (1 worker) sus archivos rojos, hasta 25, en hasta tres
+  rondas con lo que siga rojo; cada ronda espera antes (2 min como mucho) a que la carga baje de los núcleos.
+  Si pasan, es un **rojo de carga** (el tope de 5 s de una prueba de pantalla con la máquina llena), la puerta
+  queda verde y la Verificación de la bitácora lo dice con los archivos. Si fallan solos con la máquina
+  quieta, es un rojo de verdad. Si siguen rojos y la máquina no bajó, sale 3, **no evaluada por carga**: no
+  es REPARAR, no sella ni guarda la línea base, y se repite más tarde (L-1: una base cargada salió roja tres
+  veces; el 2026-12-21, con carga 14 en 4 núcleos, una ronda sin esperar dio «rojo de verdad» en `dev` sano).
 - No se edita la puerta ni se escribe la bitácora mientras la puerta corre.
 - **Lo largo se espera en primer plano**: `loop.py esperar <nombre> -- <orden…>` lo lanza desacoplado y
   `loop.py esperar <nombre>` espera en tramos de menos de 600 s, otra vez cada vez que sale 124. Nunca
