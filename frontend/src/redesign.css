@@ -116,7 +116,7 @@
   gap: 12px;
   /* En escritorio la bienvenida no pasa de la mitad de la pantalla: las pistas, que son la tarea, asoman sin
      desplazar (issue #106, PG-2 del estudio de UX; con el titular a 5.3rem ocupaba casi tres cuartos). */
-  padding: clamp(24px, 3vw, 40px) clamp(24px, 4.8vw, 64px);
+  padding: clamp(24px, 2.4vw, 36px) clamp(24px, 4.8vw, 64px);
   background: var(--hero-bg);
   color: var(--hero-text);
 }
@@ -376,10 +376,6 @@
 
   :where([data-skin='atlas']) .home-page .hero-back {
     padding: 16px;
-  }
-
-  :where([data-skin='atlas']) .home-page .hero-welcome {
-    min-height: 0;
   }
 
   :where([data-skin='atlas']) .hero-welcome .hero-text > p {

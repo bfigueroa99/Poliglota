@@ -1,7 +1,9 @@
 // La portada de la primera vez en escritorio (issue #106, PG-2 del estudio de UX): el héroe no se come la pantalla.
 // El estudio midió que el héroe ocupaba ≈70 % de la primera pantalla y que las tarjetas de las pistas, la tarea
-// principal, quedaban bajo el pliegue. Aquí, en los tamaños de escritorio más comunes, el héroe no pasa de la mitad
-// del alto visible y «Seguir el camino recomendado» y la primera tarjeta de pista se ven sin desplazar la página.
+// principal, quedaban bajo el pliegue. Aquí, en ventanas de escritorio comunes (también la de una pantalla de 1366×768,
+// que con la barra del navegador deja ≈657 px), el héroe termina antes del 55 % del alto visible y «Seguir el camino
+// recomendado» y la primera tarjeta de pista se ven sin desplazar la página. El diseño no usa unidades de alto: el
+// héroe mide lo mismo a cualquier alto, así que los casos bajos son los que cuentan.
 // jsdom no calcula diseño: esto solo se ve en un navegador.
 
 import { expect, test } from '../fixtures/prueba';
@@ -11,12 +13,12 @@ for (const [ancho, alto] of [
   [1280, 720],
   [1280, 800],
   [1440, 900],
-  [1920, 1080],
+  [1366, 657],
 ] as const) {
   test.describe(`a ${ancho}×${alto}`, () => {
     test.use({ viewport: { width: ancho, height: alto } });
 
-    test('el héroe ocupa a lo más la mitad y las pistas asoman sin desplazar', async ({ page }) => {
+    test('el héroe termina antes del 55 % del alto y las pistas asoman sin desplazar', async ({ page }) => {
       const inicio = new Inicio(page);
       await inicio.abrir();
       const camino = inicio.bienvenida.getByRole('button', { name: 'Seguir el camino recomendado' });
