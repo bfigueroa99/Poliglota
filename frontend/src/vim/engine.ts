@@ -325,6 +325,11 @@ export class Vim {
    * una línea vacía, como `D` o `de`: `op_delete` sale antes de `u_save`).
    */
   private emptyDelete: 'undo' | 'redo' | null = null;
+  /**
+   * La inserción en curso la empezó un `c`: al salir deja su paso de deshacer aunque no haya cambiado nada (`cl<Esc>`
+   * en una línea vacía), como Vim, donde `op_change` guarda el deshacer antes de entrar a insertar.
+   */
+  private changeUndo = false;
   private marks: Record<string, Pos> = {};
 
   constructor(text: string, cursor: Pos = [0, 0]) {
@@ -1426,6 +1431,7 @@ export class Vim {
     this.clampCursor(true);
     this.insertSession = { kind, count, keys: [] };
     this.autoIndented = false;
+    this.changeUndo = kind === 'c';
     this.beginInsert();
   }
 
@@ -1661,9 +1667,10 @@ export class Vim {
     }
     this.recordingChange = null;
     if (this.pendingUndo) {
-      if (!sameLines(this.pendingUndo.lines, this.lines)) this.pushUndo(this.pendingUndo);
+      if (!sameLines(this.pendingUndo.lines, this.lines) || this.changeUndo) this.pushUndo(this.pendingUndo);
       this.pendingUndo = null;
     }
+    this.changeUndo = false;
     this.insertSession = null;
   }
 
