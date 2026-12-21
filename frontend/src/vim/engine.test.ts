@@ -174,6 +174,11 @@ describe('movimientos', () => {
       ['ab', 'xXu', [0, 1], 'a', [0, 0], 'normal'],
       ['abc', '$x0dhu', [0, 0], 'ab', [0, 0], 'normal'],
       ['ab\n', 'GdwkA!<Esc>Gdwu', [0, 0], 'ab!\n', [1, 0], 'normal'],
+      // Uno inclusivo sobre una línea vacía (`D`, `d$`, `de`, `diW`) cuenta para `.`, pero no deja paso de deshacer.
+      ['ab\n\ncd', 'xjDu', [0, 0], 'ab\n\ncd', [0, 0], 'normal'],
+      ['ab\n\ncd', 'xjdiWu', [0, 0], 'ab\n\ncd', [0, 0], 'normal'],
+      ['ab\n', 'xGdeu', [0, 0], 'ab\n', [0, 0], 'normal'],
+      ['ab\n\ncd', 'jDk.', [0, 0], '\n\ncd', [0, 0], 'normal'],
     ];
     for (const [text, keys, from, want, cursor, mode] of cases) {
       const v = run(text, keys, from);
