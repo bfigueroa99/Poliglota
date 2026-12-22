@@ -732,6 +732,18 @@ export function Player({ spec }: { spec: PlaySpec }) {
   }
 
   const answered = isAnswered(ex, turn.value);
+  const continueButton = (
+    <button
+      className={`btn big ${turn.correct ? 'success' : 'danger'}`}
+      type="button"
+      autoFocus
+      aria-describedby="resultado"
+      aria-disabled={closing || undefined}
+      onClick={next}
+    >
+      {outOfHearts ? 'Ver resultado' : 'Continuar'}
+    </button>
+  );
   const leaveLabel = LEAVE[spec.mode].label;
   // La mascota acompaña la consigna y reacciona: contenta al llegar, pensando con una respuesta elegida, celebra el
   // acierto y se sorprende con el error. No va en el examen (es una prueba seria, sin compañía) ni en la trampa, donde
@@ -890,18 +902,19 @@ export function Player({ spec }: { spec: PlaySpec }) {
               )}
               <p className="explain"><Inline text={ex.explain} /></p>
             </div>
-            <button
-              className={`btn big ${turn.correct ? 'success' : 'danger'}`}
-              type="button"
-              autoFocus
-              aria-describedby="resultado"
-              aria-disabled={closing || undefined}
-              onClick={next}
-            >
-              {closing ? 'Cerrando el examen…' : outOfHearts ? 'Ver resultado' : 'Continuar'}
-            </button>
-            {/* El lector no anuncia el cambio de nombre del botón que tiene el foco: lo dice esta región. */}
-            {exam && <p className="sr-only" role="status">{closing ? 'Cerrando el examen: se trae tu progreso de la cuenta…' : ''}</p>}
+            {exam ? (
+              // Como «Entrando…» en el perfil: el botón conserva su nombre, en espera (aria-disabled, sin soltar el foco),
+              // y un aviso de estado que se lee en la página dice qué pasa. Siempre está, vacío mientras no espera: un
+              // lector anuncia lo que cambia en una región que ya existía.
+              <div className="feedback-action">
+                {continueButton}
+                <p className="muted small exam-status" role="status">
+                  {closing ? 'Cerrando el examen…' : ''}
+                </p>
+              </div>
+            ) : (
+              continueButton
+            )}
           </div>
         ) : ex.kind === 'typing' ? (
           <div className="feedback-inner">
