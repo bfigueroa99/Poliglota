@@ -131,6 +131,8 @@ típicas, un banco que no llega a 12, un texto copiado (todo es propio: CC BY-SA
 - Se edita el JSON con el formato de `export_content` (la puerta del backend comprueba que importar y exportar
   den los mismos bytes). Todo reto de Vim lleva su `solution`, que la puerta ejecuta.
 - Para revisar una sola pista mientras se trabaja: el comando de «La puerta» en `docs/CONTENIDO.md`.
+- Dónde faltan explicaciones por opción equivocada: `loop.py cobertura` (pistas y mundos de peor a mejor;
+  `--pista ID` lista los ejercicios a los que les falta).
 - No: pistas ni mundos nuevos sin un issue (§1), reescribir una pista entera de una vez, ni cambiar el
   formato de las semillas.
 

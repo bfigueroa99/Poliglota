@@ -1311,6 +1311,64 @@ class VimTest(unittest.TestCase):
         self.assertEqual(callar(L.vim_cli, "abc", "x", "a,b", [], None)[0], 1)
 
 
+class CoberturaTest(unittest.TestCase):
+    """`loop.py cobertura` (issue #171): cuántas opciones equivocadas tienen su explicación, de peor a mejor."""
+
+    @staticmethod
+    def pista(pid: str, ejercicios: list[dict], mundo: str = "m1") -> dict:
+        return {"id": pid, "worlds": [{"id": mundo, "levels": [{"id": "n1", "exercises": ejercicios}]}]}
+
+    CHOICE = {"kind": "choice", "options": ["a", "b", "c", "d"], "answer": 1}
+
+    def test_cuenta_solo_las_equivocadas_con_texto(self):
+        ej = dict(self.CHOICE, feedback={"0": "porque", "1": "es la correcta", "2": "  ", "7": "no existe"})
+        p, (m,) = L.cobertura_pista(self.pista("x", [ej]))
+        self.assertEqual((p.ejercicios, p.completos, p.equivocadas, p.explicadas), (1, 0, 3, 1))
+        self.assertEqual(m.nombre, "x/m1")
+        self.assertEqual(p.faltan, ["m1/n1 #0 (choice: 2 sin explicar)"])
+
+    def test_trap_cuenta_como_opcion_y_bug_por_ejercicio(self):
+        trap = {"kind": "trap", "options": ["a", "b"], "answer": 0, "feedback": {"1": "sale mal"}}
+        bug_sin = {"kind": "bug", "code": ["x", "y", "z"], "answer": 1, "lineFeedback": {"1": "es el error"}}
+        bug_con = {"kind": "bug", "code": ["x", "y", "z"], "answer": 1, "lineFeedback": {"2": "está bien"}}
+        otros = [{"kind": "input", "answers": ["a"]}, {"kind": "order", "lines": ["a", "b"]}]
+        p, _ = L.cobertura_pista(self.pista("x", [trap, bug_sin, bug_con] + otros))
+        self.assertEqual((p.ejercicios, p.completos, p.equivocadas, p.explicadas), (1, 1, 1, 1))
+        self.assertEqual((p.bugs, p.bugs_con, p.pct_bug), (2, 1, 50.0))
+        self.assertEqual(p.faltan, ["m1/n1 #1 (bug sin lineFeedback)"])
+
+    def test_informe_de_peor_a_mejor_y_por_pista(self):
+        completa = dict(self.CHOICE, feedback={"0": "a", "2": "c", "3": "d"})
+        media = dict(self.CHOICE, feedback={"0": "a"})
+        bug = {"kind": "bug", "code": ["x", "y"], "answer": 0}
+        with tempfile.TemporaryDirectory() as d:
+            raiz = Path(d)
+            for pid, ejs in (("buena", [completa]), ("mala", [media]), ("sin-bugs", [completa, bug])):
+                (raiz / f"{pid}.json").write_text(json.dumps(self.pista(pid, ejs)), encoding="utf-8")
+            (raiz / "order.json").write_text('["buena", "mala", "sin-bugs"]', encoding="utf-8")
+            lineas, codigo = L.cobertura_texto(raiz)
+            self.assertEqual(codigo, 0)
+            filas = [ln.split()[0] for ln in lineas if re.match(r"(buena|mala|sin-bugs|TOTAL) ", ln)]
+            self.assertEqual(filas, ["mala", "sin-bugs", "buena", "TOTAL"])
+            total = next(ln for ln in lineas if ln.startswith("TOTAL"))
+            self.assertEqual(total.split()[1:], ["3", "2", "9", "7", "77.8", "1", "0", "0.0"])
+            self.assertTrue(any("mala/m1" in ln for ln in lineas))
+            lineas, codigo = L.cobertura_texto(raiz, pista="mala")
+            self.assertEqual(codigo, 0)
+            self.assertIn("  m1/n1 #0 (choice: 2 sin explicar)", lineas)
+            self.assertFalse(any(ln.startswith("buena") for ln in lineas))
+            self.assertEqual(L.cobertura_texto(raiz, pista="no-existe")[1], 1)
+            lineas, _ = L.cobertura_texto(raiz, tope=1)
+            self.assertEqual(len([ln for ln in lineas if "/m1" in ln]), 1)
+
+    def test_las_semillas_del_repo_se_leen(self):
+        codigo, salida = callar(L.main, ["cobertura"])
+        self.assertEqual(codigo, 0)
+        orden = json.loads((L.RAIZ / L.SEMILLAS / "order.json").read_text(encoding="utf-8"))
+        filas = {ln.split()[0] for ln in salida.splitlines() if ln.split()}
+        self.assertLessEqual(set(orden) | {"TOTAL"}, filas)
+
+
 class CliTest(unittest.TestCase):
     def test_cada_orden_del_cli_esta_en_ordenes(self):
         ayuda = subprocess.run([sys.executable, "loop/loop.py", "-h"], cwd=L.RAIZ, capture_output=True,

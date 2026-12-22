@@ -2,7 +2,8 @@
 """Herramienta del loop de Políglota (sin dependencias: solo la biblioteca estándar).
 
 El protocolo es LOOP.md; esta herramienta decide con código lo que allí se dice en prosa. Órdenes:
-contexto, turno, entorno, reclamar, puerta, cierre, fusionada, salud, issues, check, formato, esperar y vim.
+contexto, turno, entorno, reclamar, puerta, cierre, fusionada, salud, issues, check, formato, esperar, vim y
+cobertura.
 Las que solo leen no escriben nada en el árbol; `reclamar` empuja una rama y `puerta` guarda su estado en
 el directorio git del checkout (`.git/loop-estado/`, o el del worktree).
 
@@ -1152,6 +1153,124 @@ def cita(s: str) -> str:
     return "'" + s.replace("'", "'\\''") + "'"
 
 
+# ---------------------------------------------------------------- cobertura de explicaciones
+
+
+SEMILLAS = "backend/content/seeds"
+# Las explicaciones por opción equivocada (docs/CONTENIDO.md, «Los ejercicios»): `feedback` en choice y trap, que
+# se mide opción por opción, y `lineFeedback` en bug, que se mide por ejercicio (con al menos una): en un bug cada
+# línea sana es una «opción», y la regla pide explicar los errores típicos, no cada línea.
+CON_OPCIONES = ("choice", "trap")
+
+
+@dataclass
+class Cobertura:
+    nombre: str
+    ejercicios: int = 0  # choice y trap
+    completos: int = 0  # con explicación para cada opción equivocada
+    equivocadas: int = 0
+    explicadas: int = 0
+    bugs: int = 0
+    bugs_con: int = 0  # con algún `lineFeedback` en una línea que no es la del error
+    faltan: list[str] = field(default_factory=list)  # «mundo/nivel #i» de los ejercicios incompletos
+
+    @property
+    def pct(self) -> float:
+        return 100.0 * self.explicadas / self.equivocadas if self.equivocadas else 100.0
+
+    @property
+    def pct_bug(self) -> float:
+        return 100.0 * self.bugs_con / self.bugs if self.bugs else 100.0
+
+    def sumar(self, otra: "Cobertura") -> None:
+        for campo in ("ejercicios", "completos", "equivocadas", "explicadas", "bugs", "bugs_con", "faltan"):
+            setattr(self, campo, getattr(self, campo) + getattr(otra, campo))
+
+
+def explicadas(ej: dict, campo: str, total: int) -> tuple[set[str], set[str]]:
+    """Las claves equivocadas posibles y las que tienen texto. Una clave que no es una opción equivocada (la
+    correcta, fuera de rango) o un texto vacío no cuenta."""
+    malas = {str(k) for k in range(total) if k != ej.get("answer")}
+    return malas, {k for k, v in (ej.get(campo) or {}).items() if k in malas and str(v).strip()}
+
+
+def cobertura_pista(pista: dict) -> tuple[Cobertura, list[Cobertura]]:
+    """La cobertura de una semilla ya leída: la de la pista y la de cada mundo (`pista/mundo`)."""
+    total, mundos = Cobertura(pista["id"]), []
+    for mundo in pista.get("worlds", []):
+        m = Cobertura(f"{pista['id']}/{mundo['id']}")
+        for nivel in mundo.get("levels", []):
+            for i, ej in enumerate(nivel.get("exercises", [])):
+                donde = f"{mundo['id']}/{nivel['id']} #{i}"
+                if ej.get("kind") in CON_OPCIONES:
+                    malas, buenas = explicadas(ej, "feedback", len(ej.get("options", [])))
+                    m.ejercicios += 1
+                    m.equivocadas += len(malas)
+                    m.explicadas += len(buenas)
+                    if buenas == malas:
+                        m.completos += 1
+                    else:
+                        m.faltan.append(f"{donde} ({ej['kind']}: {len(malas) - len(buenas)} sin explicar)")
+                elif ej.get("kind") == "bug":
+                    _, buenas = explicadas(ej, "lineFeedback", len(ej.get("code", [])))
+                    m.bugs += 1
+                    if buenas:
+                        m.bugs_con += 1
+                    else:
+                        m.faltan.append(f"{donde} (bug sin lineFeedback)")
+        total.sumar(m)
+        mundos.append(m)
+    return total, mundos
+
+
+def orden_cobertura(filas: list[Cobertura]) -> list[Cobertura]:
+    """De peor a mejor: el porcentaje de opciones, después el de bugs y, a igual porcentaje, la que deja más
+    sin explicar."""
+    return sorted(filas, key=lambda c: (c.pct, c.pct_bug, -(c.equivocadas - c.explicadas) - (c.bugs - c.bugs_con),
+                                        c.nombre))
+
+
+def tabla_cobertura(filas: list[Cobertura], titulo: str) -> list[str]:
+    ancho = max([len(titulo)] + [len(c.nombre) for c in filas])
+    lineas = [f"{titulo:<{ancho}}  opción  completos  equivocadas  explicadas      %    bug  con expl.      %",
+              "-" * (ancho + 79)]
+    for c in filas:
+        lineas.append(f"{c.nombre:<{ancho}}  {c.ejercicios:>6}  {c.completos:>9}  {c.equivocadas:>11}  "
+                      f"{c.explicadas:>10}  {c.pct:>5.1f}  {c.bugs:>5}  {c.bugs_con:>9}  {c.pct_bug:>5.1f}")
+    return lineas
+
+
+def cobertura_texto(semillas: Path, pista: str = "", tope: int = 15) -> tuple[list[str], int]:
+    """El informe: las pistas de peor a mejor, el total y los `tope` peores mundos (0: todos). Con `pista`,
+    sus mundos y los ejercicios a los que les falta explicación. Sale 1 si `pista` no existe."""
+    pistas, mundos = [], []
+    for archivo in sorted(semillas.glob("*.json")):
+        if archivo.name == "order.json":
+            continue
+        p, ms = cobertura_pista(json.loads(archivo.read_text(encoding="utf-8")))
+        if pista and p.nombre != pista:
+            continue
+        pistas.append(p)
+        mundos += ms
+    if pista and not pistas:
+        return [f"no hay una pista «{pista}» en {semillas}"], 1
+    total = Cobertura("TOTAL")
+    for p in pistas:
+        total.sumar(p)
+    lineas = ["Explicación por opción equivocada, de peor a mejor: `feedback` por opción en choice y trap,",
+              "`lineFeedback` (alguna) por ejercicio en bug", ""]
+    if not pista:
+        lineas += tabla_cobertura(orden_cobertura(pistas) + [total], "pista") + [""]
+    peores = orden_cobertura(mundos)
+    if tope and not pista:
+        peores = peores[:tope]
+    lineas += tabla_cobertura(peores, "mundo" if pista or not tope else f"mundo (los {len(peores)} peores)")
+    if pista:
+        lineas += ["", f"Sin explicación completa ({len(total.faltan)}), con el índice del ejercicio en su nivel:"]
+        lineas += [f"  {f}" for f in total.faltan]
+    return lineas, 0
+
+
 # ---------------------------------------------------------------- estado y contexto
 
 
@@ -1470,7 +1589,7 @@ def vim_cli(texto: str | None, teclas: str | None, cursor, opciones: list[str], 
 
 
 ORDENES = ["contexto", "turno", "entorno", "reclamar", "puerta", "cierre", "fusionada", "salud", "issues", "check",
-           "formato", "esperar", "vim"]
+           "formato", "esperar", "vim", "cobertura"]
 
 
 def main(argv=None) -> int:
@@ -1495,6 +1614,9 @@ def main(argv=None) -> int:
     sub.add_parser("issues")
     sub.add_parser("check", help="el validador del loop")
     sub.add_parser("formato", help="el formato de una entrada de la bitácora")
+    cb = sub.add_parser("cobertura", help="explicaciones por opción equivocada, por pista y mundo, de peor a mejor")
+    cb.add_argument("--pista", default="", help="solo esa pista: sus mundos y los ejercicios que no la tienen")
+    cb.add_argument("--tope", type=int, default=15, help="cuántos mundos mostrar (0: todos)")
     es = sub.add_parser("esperar", help="lanza desacoplado y espera en tramos (124 mientras sigue)")
     es.add_argument("nombre")
     es.add_argument("--tramo", type=int, default=540)
@@ -1558,6 +1680,10 @@ def main(argv=None) -> int:
             print("ERROR", err)
         print("check: ok" if not errores else f"check: {len(errores)} error(es)")
         return 0 if not errores else 1
+    if a.orden == "cobertura":
+        lineas, codigo = cobertura_texto(RAIZ / SEMILLAS, a.pista, a.tope)
+        print("\n".join(lineas))
+        return codigo
     if a.orden == "formato":
         print(texto_formato())
         return 0
