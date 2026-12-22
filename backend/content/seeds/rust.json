@@ -1953,7 +1953,11 @@
                 "    println!(\"{s1} {s2}\");",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "`let s1 = String::from(\"Rust\");` crea un `String` cuyo dueño es `s1`: compila.",
+                "2": "Ahí se mueve el `String` (rustc la marca como «value moved here», y ahí iría `s1.clone()`), pero mover compila: el error es usar `s1` después."
+              }
             },
             {
               "kind": "choice",
@@ -1989,7 +1993,13 @@
                 "    show(greeting);",
                 "}"
               ],
-              "answer": 7
+              "answer": 7,
+              "lineFeedback": {
+                "0": "La firma compila: una función puede recibir un `String`. Lo que pasa es que cada llamada le entrega el valor.",
+                "1": "Imprimir `text` dentro de `show` compila: ahí `text` es el dueño.",
+                "5": "Crear `greeting` compila.",
+                "6": "La primera llamada compila: `greeting` todavía es dueña del texto y se lo entrega a `show`. El problema es la segunda."
+              }
             },
             {
               "kind": "input",
@@ -2067,7 +2077,12 @@
                 "    println!(\"{first} {second}\");",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Crear `song` compila.",
+                "2": "`let first = song;` es el primer movimiento y compila: ahora el dueño es `first`. El error es mover `song` otra vez.",
+                "4": "Imprimir `first` y `second` no es lo que marca rustc: el error está antes, al mover `song` por segunda vez."
+              }
             },
             {
               "kind": "order",
@@ -2281,7 +2296,13 @@
                 "    r2.push('?');",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Crear `s` con `mut` compila, y hace falta para pedir `&mut s`.",
+                "2": "El primer `&mut s` compila (rustc lo marca como «first mutable borrow»). El error llega al pedir el segundo mientras `r1` sigue en uso.",
+                "4": "`r1.push('!')` es lo que mantiene vivo el primer préstamo (rustc: «first borrow later used here»), pero la línea que no compila es la del segundo `&mut`.",
+                "5": "Usar `r2` no es lo que marca rustc: el error está en la línea que lo pide."
+              }
             },
             {
               "kind": "input",
@@ -2324,7 +2345,12 @@
                 "    println!(\"{first}\");",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Crear `names` con `mut` compila.",
+                "2": "Tomar `&names` compila: un préstamo compartido está bien. El problema es modificar `names` mientras `first` sigue en uso.",
+                "4": "El `println!` es lo que mantiene vivo a `first` (rustc: «immutable borrow later used here»), pero el error está en `push_str`."
+              }
             },
             {
               "kind": "choice",
@@ -2390,7 +2416,13 @@
                 "    println!(\"{word}\");",
                 "}"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Ahí va el arreglo (`s: &mut String`), pero la firma compila: el error aparece al intentar modificar a través de `&`.",
+                "5": "`let mut word` compila; rustc solo avisa que el `mut` sobra, porque nadie la modifica.",
+                "6": "Pasar `&word` compila: `add_mark` pide `&String`. Al arreglar la firma, aquí también haría falta `&mut word`.",
+                "7": "Imprimir `word` compila."
+              }
             },
             {
               "kind": "bug",
@@ -2408,7 +2440,13 @@
                 "    println!(\"{level}\");",
                 "}"
               ],
-              "answer": 6
+              "answer": 6,
+              "lineFeedback": {
+                "0": "La firma compila: está bien que `bump` pida `&mut i32` para modificar el número.",
+                "1": "`*n += 1` compila: modifica el número a través de la referencia mutable.",
+                "5": "`let mut level` compila, y el `mut` hace falta para pedir `&mut level`.",
+                "7": "Imprimir `level` compila; el error está en la llamada."
+              }
             },
             {
               "kind": "order",
@@ -2737,7 +2775,11 @@
                 "    greet(\"Ada\");",
                 "}"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "0": "La firma compila. Cambiarla a `name: &str` es el arreglo idiomático, pero rustc marca la llamada, donde no coincide el tipo.",
+                "1": "Imprimir `name` compila."
+              }
             },
             {
               "kind": "bug",
@@ -2751,7 +2793,12 @@
                 "    println!(\"{word}\");",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Crear `s` con `mut` compila.",
+                "2": "Tomar el slice `&s[0..4]` compila: es un préstamo compartido. El problema es vaciar `s` mientras `word` sigue en uso.",
+                "4": "El `println!` mantiene vivo a `word`, pero el error está en `s.clear()`."
+              }
             },
             {
               "kind": "input",
@@ -2820,7 +2867,7 @@
             {
               "kind": "bug",
               "prompt": "¿Qué línea compila pero hace que el programa entre en pánico al ejecutarse?",
-              "explain": "Los índices de un slice son bytes, y la `ñ` ocupa los bytes 0 y 1. El corte `0..1` termina en la mitad de la letra: pánico, *byte index 1 is not a char boundary*. Con `0..2` saldría `ñ`.",
+              "explain": "Los índices de un slice son bytes, y la `ñ` ocupa los bytes 0 y 1. El corte `0..1` termina en la mitad de la letra: pánico, *end byte index 1 is not a char boundary*. Con `0..2` saldría `ñ`.",
               "hint": "¿Cuántos bytes ocupa la primera letra?",
               "code": [
                 "fn main() {",
@@ -2829,7 +2876,11 @@
                 "    println!(\"{part}\");",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Crear un `String` con `ñ` funciona: el problema es cortarlo por bytes.",
+                "3": "El `println!` no llega a correr: el pánico ocurre antes, al cortar."
+              }
             },
             {
               "kind": "order",
