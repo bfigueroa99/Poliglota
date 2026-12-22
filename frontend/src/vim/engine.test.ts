@@ -1199,6 +1199,69 @@ describe('deshacer, rehacer y repetir', () => {
   });
 });
 
+describe('rehacer con <C-r>', () => {
+  it('deja el cursor donde empezaba el cambio rehecho, como Vim (#194)', () => {
+    // Comparado con Vim 9.1 (`loop.py vim`): el cursor que guardó el paso de deshacer, si cae en lo que cambió o justo
+    // encima; si no, el primer carácter que no es blanco de la primera línea que cambió.
+    const cases: [string, string, string, [number, number]][] = [
+      ['hola mundo', 'iab<Esc>u<C-r>', 'abhola mundo', [0, 0]],
+      ['hola mundo', 'iabcdef<Esc>u<C-r>', 'abcdefhola mundo', [0, 0]],
+      ['hola mundo', 'cwabcdef<Esc>u<C-r>', 'abcdef mundo', [0, 0]],
+      ['hola', 'Rab<Esc>u<C-r>', 'abla', [0, 0]],
+      ['hola mundo', 'wiab<Esc>u<C-r>', 'hola abmundo', [0, 5]],
+      ['uno dos', '3iab<Esc>u<C-r>', 'abababuno dos', [0, 0]],
+      // `u` deja el cursor en la última columna de la línea corta; `<C-r>`, donde empezó lo escrito.
+      ['hola mundo', 'Aab<Esc>u<C-r>', 'hola mundoab', [0, 10]],
+      ['uno dos tres', '$iab<Esc>0u<C-r>', 'uno dos treabs', [0, 11]],
+      ['uno dos tres', 'w~u<C-r>', 'uno Dos tres', [0, 4]],
+      // Con dos pasos deshechos, cada `<C-r>` vuelve a donde empezó el suyo.
+      ['uno dos tres', 'wllxbxuu<C-r>', 'uno do tres', [0, 6]],
+      ['uno dos tres', 'wllxbxuu<C-r><C-r>', 'uno o tres', [0, 4]],
+      // Varias líneas: la línea de arriba de lo que cambió también cuenta (`o`, `p`).
+      ['uno\ndos\ntres', 'jlonuevo<Esc>u<C-r>', 'uno\ndos\nnuevo\ntres', [1, 1]],
+      ['uno\ndos\ntres', 'jlOnuevo<Esc>u<C-r>', 'uno\nnuevo\ndos\ntres', [1, 1]],
+      ['uno\ndos\ntres', 'jlAx<CR>y<Esc>u<C-r>', 'uno\ndosx\ny\ntres', [1, 3]],
+      ['uno\ndos\ntres', 'jlix<CR>y<Esc>u<C-r>', 'uno\ndx\nyos\ntres', [1, 1]],
+      ['uno\ndos\ntres', 'jlJu<C-r>', 'uno\ndos tres', [1, 1]],
+      ['uno\ndos\ntres', 'yyjlpu<C-r>', 'uno\ndos\nuno\ntres', [1, 1]],
+      ['uno\ndos\ntres', 'jlix<Esc>Gu<C-r>', 'uno\ndxos\ntres', [1, 1]],
+      // Lo rehecho borra las últimas líneas: el primer carácter que no es blanco de la última que queda.
+      ['uno\ndos\ntres', 'jlVjdu<C-r>', 'uno', [0, 0]],
+      ['uno\n  dos\ntres\ncuatro', ':3,4d<CR>u<C-r>', 'uno\n  dos', [1, 2]],
+      ['uno\ndos\ntres\ncuatro', 'jlddjddggu<C-r>', 'uno\ntres', [1, 0]],
+    ];
+    for (const [text, keys, after, cursor] of cases) {
+      const v = run(text, keys);
+      expect(v.text, keys).toBe(after);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
+  });
+
+  it('un `u` después de rehacer deja el cursor donde lo dejaba el primero', () => {
+    expect(run('hola mundo', 'Aab<Esc>u<C-r>u').cursor).toEqual([0, 9]);
+    expect(run('uno\ndos\ntres', 'jlonuevo<Esc>u<C-r>u').cursor).toEqual([1, 1]);
+  });
+
+  it('los comandos de la línea guardan el cursor de Vim: el de su primer cambio', () => {
+    // `:d` lo pone en la primera línea del rango; `:s`, en la columna 0 de la primera que cambia; `:normal`, donde
+    // empezó lo que escribió (comparado con Vim 9.1).
+    const cases: [string, [number, number]][] = [
+      [':2d<CR>u', [1, 2]],
+      [':2d<CR>u<C-r>', [1, 2]],
+      [':3,4d<CR>u', [2, 0]],
+      ['jl:s/o/0/<CR>u', [1, 0]],
+      ['jl:s/o/0/<CR>u<C-r>', [1, 0]],
+      ['jl:%s/o/0/<CR>u', [0, 0]],
+      ['jl:%s/r/R/<CR>u', [2, 0]],
+      ['jl:%s/r/R/<CR>u<C-r>', [2, 0]],
+      ['jl:2,3s/^/# /<CR>u<C-r>', [1, 0]],
+      [':2norm Ax<CR>u', [1, 4]],
+      [':2norm Ax<CR>u<C-r>', [1, 5]],
+    ];
+    for (const [keys, cursor] of cases) expect(run('uno\n  dos\ntres\ncuatro', keys).cursor, keys).toEqual(cursor);
+  });
+});
+
 describe('deshacer un operador', () => {
   it('deja el cursor donde empezaba lo que tomó, como Vim', () => {
     // Comparado con Vim 9.1: lo primero entre el cursor y donde lo dejó el movimiento (`oap->start`).
