@@ -206,6 +206,29 @@ describe('la tarjeta de la cuenta', () => {
     expect(title).toHaveFocus();
   });
 
+  it('«Cerrar sesión» deja el foco en el título de la tarjeta, y el Tab siguiente llega a «Usuario»', async () => {
+    seedProgress();
+    network.routes = {
+      ...routes(400, {}),
+      'GET auth/me/': () => ({ status: 200, json: { user: { username: 'ana' } } }),
+      'GET progress/': () => ({ status: 200, json: { progress: null } }),
+      'POST auth/logout/': () => ({ status: 200, json: { user: null } }),
+    };
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    const button = await screen.findByRole('button', { name: 'Cerrar sesión' });
+    button.focus();
+    await user.keyboard('{Enter}');
+
+    // El botón se desmonta con la sesión: sin esto, el foco caería al <body> y el Tab siguiente empezaría desde arriba.
+    const heading = screen.getByRole('heading', { level: 2, name: 'Cuenta' });
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(within(heading.closest('section')!).getByRole('status')).toHaveTextContent('Sesión cerrada.');
+    await user.tab();
+    expect(screen.getByLabelText('Usuario')).toHaveFocus();
+    expect(await axeViolations()).toEqual([]);
+  });
+
   it('si el jugador ya movió el foco mientras se fusionaba el progreso, entrar no se lo quita', async () => {
     seedProgress();
     network.routes = { ...routes(400, {}), 'POST auth/login/': () => ({ status: 200, json: { user: { username: 'ana' } } }) };
