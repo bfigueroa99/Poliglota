@@ -1,0 +1,84 @@
+// El examen de la certificación entre dos dispositivos con la misma cuenta (#119): uno lo rinde mientras el otro, que
+// él no vio, lo reprueba hoy y lo sube. Antes de cerrarlo, el primero trae el progreso del servidor: su intento no
+// cuenta aunque saque la nota, y el servidor no queda con un aprobado.
+
+import { pista, trozoDeConsigna } from '../fixtures/contenido';
+import { expect, test } from '../fixtures/prueba';
+import { CLAVE, nombreUnico, progresoEnElServidor } from '../fixtures/servidor';
+import { App } from '../paginas/App';
+import { Nivel } from '../paginas/Nivel';
+import { Perfil } from '../paginas/Perfil';
+import { visible } from '../paginas/texto';
+
+const C = pista('c');
+const EJERCICIOS = C.worlds.flatMap((w) => w.levels.flatMap((l) => l.exercises));
+
+test('reprobado hoy en el teléfono, el examen que rinde el computador no cuenta aunque saque la nota', async ({ page, nuevoDispositivo }) => {
+  test.setTimeout(120_000);
+  const usuario = nombreUnico('ada');
+  const perfil = new Perfil(page);
+  await perfil.abrir();
+  await perfil.crearCuenta(usuario, CLAVE);
+  await perfil.esperarGuardado();
+
+  // Todos los niveles de C hechos ayer, como si se hubieran jugado aquí.
+  await page.evaluate((levelIds) => {
+    const key = 'poliglota:progreso:v1';
+    const p = JSON.parse(localStorage.getItem(key) ?? '{}');
+    const at = new Date(Date.now() - 86_400_000).toISOString();
+    for (const id of levelIds) p.levels[`c/${id}`] = { stars: 3, completions: 1, firstAt: at, lastAt: at };
+    localStorage.setItem(key, JSON.stringify(p));
+  }, C.worlds.flatMap((w) => w.levels.map((l) => l.id)));
+  await page.reload();
+  await expect.poll(async () => Object.keys((await progresoEnElServidor(page))?.levels ?? {}).length).toBeGreaterThan(0);
+
+  // El computador abre el examen.
+  await new App(page).abrir('#examen-c');
+  const avance = page.getByRole('progressbar', { name: 'Avance' });
+  await expect(avance).toHaveAttribute('aria-valuetext', /^0 de \d+ preguntas$/);
+  const total = Number(/de (\d+)/.exec((await avance.getAttribute('aria-valuetext')) ?? '')?.[1]);
+
+  // Mientras, el teléfono entra a la cuenta, reprueba el examen hoy y lo sube.
+  const telefono = await nuevoDispositivo();
+  const otroPerfil = new Perfil(telefono);
+  await otroPerfil.abrir();
+  await otroPerfil.entrar(usuario, CLAVE);
+  await expect.poll(async () => Object.keys((await new App(telefono).progreso())?.levels ?? {}).length).toBeGreaterThan(0);
+  const hoy = await new App(telefono).hoy();
+  await telefono.evaluate((dia) => {
+    const key = 'poliglota:progreso:v1';
+    const p = JSON.parse(localStorage.getItem(key) ?? '{}');
+    p.exams = { c: { best: 10, total: 20, lastDay: dia } };
+    localStorage.setItem(key, JSON.stringify(p));
+  }, hoy);
+  await telefono.reload();
+  await expect.poll(async () => (await progresoEnElServidor(telefono))?.exams?.c?.lastDay).toBe(hoy);
+
+  // El computador responde bien todo el examen.
+  const jugador = new Nivel(page);
+  for (let i = 0; i < total; i++) {
+    const consigna = (await jugador.consigna.textContent()) ?? '';
+    // Dos ejercicios pueden compartir el trozo de consigna: vale el de la forma que se ve (una caja, líneas por
+    // ubicar, opciones), y de esos el del trozo más largo.
+    const forma = (await page.getByRole('textbox', { name: 'Tu respuesta' }).count())
+      ? ['input']
+      : (await page.getByRole('group', { name: 'Líneas por ubicar' }).count())
+        ? ['order']
+        : ['choice', 'trap', 'bug'];
+    // En los de opciones, además, las mismas opciones a la vista.
+    const botones = await page.getByRole('main').getByRole('group').getByRole('button').allTextContents();
+    const mismas = (e: (typeof EJERCICIOS)[number]) =>
+      e.kind !== 'choice' && e.kind !== 'trap' ? true : e.options.every((o) => botones.some((b) => b.trim().endsWith(visible(o))));
+    const ej = EJERCICIOS.filter((e) => forma.includes(e.kind) && consigna.includes(trozoDeConsigna(e)) && mismas(e)).sort(
+      (a, b) => trozoDeConsigna(b).length - trozoDeConsigna(a).length,
+    )[0];
+    if (!ej) throw new Error(`No encuentro el ejercicio de la consigna «${consigna}»`);
+    await jugador.responder(ej);
+    await jugador.continuar.click();
+  }
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Este intento no cuenta' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Reclamar el certificado' })).toHaveCount(0);
+  expect((await new App(page).progreso())?.exams?.c).toEqual({ best: 10, total: 20, lastDay: hoy });
+  expect((await progresoEnElServidor(page))?.exams?.c?.passedAt).toBeUndefined();
+});
