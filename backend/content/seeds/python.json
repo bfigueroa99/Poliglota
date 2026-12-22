@@ -5296,7 +5296,7 @@
               "lineFeedback": {
                 "0": "Una lista de `float` anotada como `list[float]`: está bien.",
                 "1": "`8.25` es un `float`, justo lo que promete la anotación.",
-                "3": "`len` funciona con cualquier lista e imprime `4`: mypy no tiene nada que decir de esta línea."
+                "3": "`print(len(prices))` muestra `4`, y `len` acepta cualquier lista: mypy no tiene nada que decir de esta línea."
               }
             },
             {
