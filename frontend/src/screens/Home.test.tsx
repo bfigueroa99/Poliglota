@@ -55,11 +55,12 @@ describe('la primera vez', () => {
     // La corta (issue #187): la larga alargaba el héroe y escondía las pistas bajo el pliegue (portada.e2e.ts). Dice
     // lo mismo que pidió #164, punto por punto.
     expect(note.textContent).toBe(FREE_NOTE_SHORT);
-    for (const point of [/gratis/i, /suscripción/, /anuncios/, /sin esperar vidas/, /progreso se exporta/, /CC\sBY-SA 4\.0/]) {
+    for (const point of [/gratis/i, /suscripción/, /anuncios/, /sin esperar vidas/, /progreso se exporta/, /CC BY-SA 4\.0/]) {
       expect(note.textContent).toMatch(point);
     }
-    // Arriba, justo después de «Empezar» y antes de la lista de pistas: donde se decide quedarse, no al fondo. Y en la
-    // misma fila que «Empezar», junto a la pista por la que parte: ahí no suma alto al héroe.
+    // Arriba, justo después de «Empezar» y antes de la lista de pistas: donde se decide quedarse, no al fondo. Y en el
+    // mismo contenedor que «Empezar», junto a la pista por la que parte (a 390 px se dobla debajo). Que no alargue el
+    // héroe en escritorio no se ve en jsdom: lo cuida e2e/estatico/portada.e2e.ts.
     const empezar = screen.getByRole('button', { name: /^Empezar$/ });
     expect(empezar.parentElement).toContainElement(note);
     const lista = screen.getByRole('heading', { level: 2, name: '¿Por dónde empiezas?' });
@@ -73,7 +74,7 @@ describe('la primera vez', () => {
     seedProgress({ xp: 120, lastTrack: 'vim', levels: played('vim', 2) });
     renderApp();
     await screen.findByRole('heading', { level: 1, name: '¡Sigamos!' });
-    // Ni la larga ni la corta (esa lleva un espacio duro, que queryByText con su texto exacto no encontraría).
+    // Ni la larga ni la corta (la corta viene en dos nodos de texto, que queryByText con su texto exacto no encontraría).
     expect(screen.queryByText(/sin suscripción/)).not.toBeInTheDocument();
   });
 });

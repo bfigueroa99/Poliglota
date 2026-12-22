@@ -234,14 +234,22 @@ export const FREE_NOTE =
  * así no alarga el héroe; con el texto largo, el héroe pasaba la mitad de la pantalla a 1280×720 y las pistas quedaban
  * bajo el pliegue (e2e/estatico/portada.e2e.ts). Dice lo mismo que la larga, punto por punto.
  */
-export const FREE_NOTE_SHORT =
-  // Con espacio duro en «CC BY-SA»: la licencia no se corta en dos líneas en la columna angosta.
-  'Gratis, sin suscripción ni anuncios, y sin esperar vidas. Tu progreso se exporta y el contenido es CC\u00a0BY-SA 4.0.';
+const FREE_NOTE_LICENSE = 'CC BY-SA 4.0';
+const FREE_NOTE_SHORT_LEAD = 'Gratis, sin suscripción ni anuncios, y sin esperar vidas. Tu progreso se exporta y el contenido es ';
+export const FREE_NOTE_SHORT = `${FREE_NOTE_SHORT_LEAD}${FREE_NOTE_LICENSE}.`;
 
 export function FreeNote({ short = false }: { short?: boolean }) {
   return (
     <p className="muted small free-note" role="note">
-      {short ? FREE_NOTE_SHORT : FREE_NOTE}
+      {short ? (
+        <>
+          {/* La licencia en un solo trozo: en la columna angosta, el navegador cortaba tras el guion de «BY-SA». */}
+          {FREE_NOTE_SHORT_LEAD}
+          <span className="nowrap">{FREE_NOTE_LICENSE}</span>.
+        </>
+      ) : (
+        FREE_NOTE
+      )}
     </p>
   );
 }
