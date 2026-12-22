@@ -5001,7 +5001,12 @@
                 "    f.write(lines[0] + \"\\n\")",
                 "f.write(lines[1] + \"\\n\")"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Una lista con dos textos: está bien.",
+                "1": "Abrir con `\"w\"` y `encoding=\"utf-8\"` está bien. El `with` cierra el archivo al salir del bloque: eso es lo que la última línea olvida.",
+                "2": "Esta escritura va dentro del `with`, con el archivo abierto: funciona y escribe `primera`."
+              }
             },
             {
               "kind": "choice",
@@ -5085,7 +5090,12 @@
                 "",
                 "print(config[\"tema\"])"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Importar `json` está bien: sin esa línea, el error sería otro (`NameError`).",
+                "2": "Abrir el archivo con `with` y `encoding=\"utf-8\"` está bien: `f` es el archivo abierto.",
+                "5": "Leer la clave `\"tema\"` está bien. Python no llega aquí: falla antes, en `json.loads`."
+              }
             },
             {
               "kind": "order",
@@ -5185,7 +5195,14 @@
                 "rooms[\"baño\"] = \"6 m2\"",
                 "print(rooms)"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "0": "Anotar los parámetros y lo que devuelve como `float` está bien.",
+                "1": "`width * height` es un `float`, como promete la firma.",
+                "3": "Un diccionario vacío de `str` a `float`: la anotación está bien. Es la que otra línea no cumple.",
+                "4": "`area(3, 4.5)` devuelve un `float`. mypy acepta el `3`, un `int`, donde se espera un `float`.",
+                "6": "Imprimir el diccionario no tiene problema de tipos: `print` acepta cualquier valor."
+              }
             },
             {
               "kind": "choice",
@@ -5275,7 +5292,12 @@
                 "prices.append(\"gratis\")",
                 "print(len(prices))"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Una lista de `float` anotada como `list[float]`: está bien.",
+                "1": "`8.25` es un `float`, justo lo que promete la anotación.",
+                "3": "`print(len(prices))` muestra `4`, y `len` acepta cualquier lista: mypy no tiene nada que decir de esta línea."
+              }
             },
             {
               "kind": "order",
@@ -5378,7 +5400,16 @@
                 "    with pytest.raises(TypeError):",
                 "        parse_age(\"-3\")"
               ],
-              "answer": 9
+              "answer": 9,
+              "lineFeedback": {
+                "0": "Importar `pytest` está bien: hace falta para `pytest.raises`.",
+                "3": "`int(\"-3\")` da `-3` sin problema: el texto es un número válido.",
+                "4": "Comparar con 0 está bien: `-3` es negativo y entra al `if`.",
+                "5": "Lanzar `ValueError` ante una edad negativa es lo correcto. Es la prueba la que espera otra excepción.",
+                "6": "Con una edad válida devuelve el número; con `\"-3\"` no se llega a esta línea.",
+                "8": "El nombre empieza con `test`, así que pytest la recoge y la corre.",
+                "10": "Llamar a `parse_age(\"-3\")` dentro del `with` es justo lo que hay que probar."
+              }
             },
             {
               "kind": "choice",
@@ -5471,7 +5502,12 @@
                 "def test_discount():",
                 "    assert apply_discount(200, 0.25) == 100"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "La firma está bien: recibe el precio y la tasa de descuento.",
+                "1": "`price * (1 - rate)` aplica bien el descuento: con 200 y 0.25 da 150. La función no tiene el error.",
+                "3": "El nombre empieza con `test`, así que pytest la recoge y la corre."
+              }
             },
             {
               "kind": "order",
