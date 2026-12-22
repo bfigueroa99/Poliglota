@@ -66,7 +66,8 @@ interface GameState {
   serverProgress: Progress | null;
   register: (username: string, password: string) => Promise<string[] | null>;
   login: (username: string, password: string) => Promise<string[] | null>;
-  logout: () => Promise<void>;
+  /** Cierra la sesión; si el servidor no la cerró, devuelve los errores y la sesión sigue abierta. */
+  logout: () => Promise<string[] | null>;
 }
 
 const GameContext = createContext<GameState | null>(null);
@@ -193,7 +194,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     async (kind: 'register' | 'login', username: string, password: string): Promise<string[] | null> => {
       await api.csrf();
       const res = kind === 'register' ? await api.register(username, password) : await api.login(username, password);
-      if (!res.ok) return res.offline ? ['No hay conexión con el servidor. Prueba de nuevo en un rato.'] : res.errors;
+      // Sin red, o un servidor que no contestó JSON (un 502 del proxy): las dos llegan como `offline`.
+    if (!res.ok) return res.offline ? ['No hay conexión con el servidor. Prueba de nuevo en un rato.'] : res.errors;
       setUser(res.data.user);
       await pullAndMerge();
       return null;
@@ -201,13 +203,18 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [pullAndMerge, setUser],
   );
 
-  const logout = useCallback(async () => {
-    await api.logout();
+  const logout = useCallback(async (): Promise<string[] | null> => {
+    // Como al entrar: el token CSRF fresco antes del POST. Si el servidor no cerró la sesión, la cookie sigue viva y al
+    // recargar la app volvería a entrar sola: no se da por cerrada (en un computador compartido, el siguiente entraría).
+    await api.csrf();
+    const res = await api.logout();
+    if (!res.ok) return res.offline ? ['No se pudo hablar con el servidor: la sesión sigue abierta. Prueba de nuevo en un rato.'] : res.errors;
     setUser(null);
     setMerged(false);
     setServerProgress(null);
     lastSynced.current = '';
     setSync(online ? 'idle' : 'offline');
+    return null;
   }, [online, setUser]);
 
   const value = useMemo(

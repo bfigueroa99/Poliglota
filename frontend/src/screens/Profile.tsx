@@ -327,8 +327,8 @@ function AccountCard() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
-  // Lo que espera al servidor: el aviso de estado dice cuál de los dos («Entrando…» o «Creando la cuenta…»).
-  const [busy, setBusy] = useState<'login' | 'register' | null>(null);
+  // Lo que espera al servidor: el aviso de estado dice cuál («Entrando…», «Creando la cuenta…» o «Cerrando sesión…»).
+  const [busy, setBusy] = useState<'login' | 'register' | 'logout' | null>(null);
   // Al entrar o crear la cuenta desde aquí, el formulario se desmonta: el foco pasa a la línea de la sesión iniciada,
   // que el lector lee, en vez de caer al <body>. Una sesión que ya estaba al abrir el perfil no se lleva el foco.
   const [entered, setEntered] = useState(false);
@@ -386,16 +386,34 @@ function AccountCard() {
         <p className="account-session" ref={sessionLine} tabIndex={-1}>
           Sesión iniciada como <strong>{user.username}</strong> · <span className={`sync sync-${sync}`}>{SYNC_LABEL[sync]}</span>
         </p>
+        {/* Si el servidor no cerró la sesión, sigue abierta y el aviso dice por qué; el foco se queda en el botón. */}
+        {errors.length > 0 && (
+          <div role="alert">
+            <ul className="form-errors">
+              {errors.map((e, i) => <li key={i}>{e}</li>)}
+            </ul>
+          </div>
+        )}
         <button
           className="btn ghost"
           type="button"
-          onClick={() => {
+          aria-disabled={busy !== null}
+          onClick={async () => {
+            if (busy) return;
             setErrors([]);
-            void logout().then(() => setLeft(true));
+            setBusy('logout');
+            const errs = await logout();
+            setBusy(null);
+            if (errs) setErrors(errs);
+            else setLeft(true);
           }}
         >
           Cerrar sesión
         </button>
+        {/* Siempre en la tarjeta, vacío mientras no espera, como el del formulario: el lector anuncia el cambio. */}
+        <p className="muted small account-status" role="status">
+          {busy === 'logout' ? 'Cerrando sesión…' : ''}
+        </p>
       </section>
     );
   }
