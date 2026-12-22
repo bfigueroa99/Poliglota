@@ -1073,3 +1073,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #158
 - PR: #159
 - Siguiente: cuando Benjamin responda el #158, aplicar la opción elegida con su prueba de pantalla (`Player.test.tsx`)
+
+## Loop 90 · META · 2026-12-22
+- Qué: `loop.py salud` (`rojos_de_carga`) busca el archivo en toda la frase que nombra el «rojo de carga» (cortada por «. » o «;»), antes o después de la frase, y una negación delante («sin», «no hubo», «ningún», «no es», «no fue», «ni») la anula. Hoy dice `rojos de carga repetidos: src/screens/Puzzles.test.tsx en 7 entradas (la última, Loop 77), src/screens/Profile.test.tsx en 3 entradas (la última, Loop 85)`; antes solo nombraba Puzzles.
+- Por qué: el parte dio META (más deuda, 12; JUEGO seco cedió; el META anterior fue el Loop 78). `loop.py salud`: 88 iteraciones, Rinde de las últimas 10 con dos `nada`, ninguna corrida muerta. El mecanismo del Loop 78 perdía una forma vista dos veces: los Loops 84 y 85 escribieron «por `src/screens/Profile.test.tsx`, que pasó aislado: rojo de carga», y el Loop 87 vio Profile en la puerta mientras `salud` seguía nombrando solo Puzzles (LOOP.md §10). No tomé el «Siguiente» del Loop 78 (acelerar `Puzzles.test.tsx`): es de QA.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 134, frontend: tests: 1808, backend: tests: 279`, con un rojo de carga: `src/screens/Certification.test.tsx` pasa aislado (1 worker). Sin el cambio, `python3 -m unittest loop.test_loop -k rojo` → `AssertionError: 'rojos de carga repetidos: src/screens/Profile.test.tsx en 2 entradas (la última, Loop 2)' not found`, `FAILED (failures=1)`; con él, `python3 -m unittest loop.test_loop` → `OK`. Mutantes sin `SIN_ROJO` y, tras la revisión, sin «no es», «no fue» y «ni» → `FAILED (failures=1)` cada uno. Extraje frase por frase de la bitácora real: solo se suman los Loops 84 y 85, todo verdadero positivo. `loop.py check` → `check: ok`. Puerta: `verificar: VERDE (132 s)` y `verificar: VERDE (133 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: loop
+- Revisión: subagente (`revisor-loop`, worktree propio; corrió `rojos_de_carga` sobre la bitácora real con la regex vieja y la nueva: solo cambian los Loops 84 y 85; la prueba nueva falla con el `loop.py` de `dev`). Sin nada bloqueante. Dos menores, los dos en el segundo commit: quedaba el comentario viejo («lo que sigue … es otra cosa»), y «no es rojo de carga» o «ni rojo de carga» con el archivo delante lo contaban (ahora son negaciones, con su caso en la prueba). Lo teórico, una frase que niega un rojo y anota otro, lo dejé.
+- Modelos: contexto, puerta y cierre: comando; META: la sesión (opus) · high, al primer intento no (las negaciones, tras la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar sin el cambio); el revisor leyó `engineering-code-review`
+- Issues: sin pedidos
+- PR: #160
+- Siguiente: que `puerta` nombre los archivos en su línea verde («(con 1 archivos repetidos aislados por carga: `src/…`)»), así la Verificación cita una forma fija y `salud` no depende de la prosa

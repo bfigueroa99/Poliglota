@@ -908,6 +908,31 @@ class SaludTest(unittest.TestCase):
             e.campos["Verificación"] = "sin rojos"
         self.assertNotIn("rojos de carga", "\n".join(L.salud_texto(es, [], [], "2026-12-07")))
 
+    def test_cuenta_el_rojo_de_carga_que_se_nombra_antes_que_el_archivo(self):
+        # Los Loops 84 y 85 escribieron el archivo antes de la frase («por `…Profile.test.tsx`, que pasó aislado: rojo de
+        # carga») y `salud` no los contó: el Loop 87 vio Profile en la puerta mientras `salud` seguía nombrando Puzzles.
+        es = entradas(("CONTENIDO", "producto"), ("QA", "ruta"), ("VIM", "ruta"), ("JUEGO", "ruta"), ("QA", "ruta"),
+                      ("VIM", "ruta"))
+        notas = [
+            "Puerta: `verificar: VERDE (129 s)` con `PUERTA VERDE · sello guardado`; en el segundo commit, "
+            "`verificar: ROJO (frontend: tests)` por `src/screens/Profile.test.tsx`, que pasó aislado: rojo de carga, "
+            "`PUERTA VERDE · sello guardado (con 1 archivos repetidos aislados por carga)`.",
+            "Antes, `src/a.test.ts` → `1 failed`. Puerta: `VERDE (144 s)`; en el tercer commit `verificar: ROJO "
+            "(frontend: tests)` por `src/screens/Profile.test.tsx`, que pasó aislado: rojo de carga; en el último, verde.",
+            # Una negación no cuenta, aunque el archivo esté en la misma frase.
+            "`src/b.test.tsx` → `Tests 3 passed`, sin rojos de carga.",
+            "`src/b.test.tsx` pasó a la primera, no hubo rojo de carga. Prueba `src/a.test.ts`.",
+            "`src/c.test.tsx` falló de verdad: no es rojo de carga.",
+            "`src/c.test.tsx` → `1 failed`, ni rojo de carga ni otra cosa.",
+        ]
+        for e, nota in zip(es, notas):
+            e.campos["Verificación"] = nota
+        lineas = "\n".join(L.salud_texto(es, [], [], "2026-12-07"))
+        self.assertIn("rojos de carga repetidos: src/screens/Profile.test.tsx en 2 entradas (la última, Loop 2)", lineas)
+        self.assertNotIn("a.test.ts", lineas)
+        self.assertNotIn("b.test.tsx", lineas)
+        self.assertNotIn("c.test.tsx", lineas)
+
     def test_las_corridas_cortadas_la_cadencia_y_la_puerta_aparecen(self):
         es = entradas(("CONTENIDO", "ruta"), ("TERMINAR", "ruta"), ("VIM", "ruta"))
         es[0].campos["Verificación"] = "`loop.py puerta` → `verificar: VERDE (98 s)`, `PUERTA VERDE · sello guardado`"
