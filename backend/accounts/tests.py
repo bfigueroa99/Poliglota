@@ -10,6 +10,7 @@ from django.db import connection
 from django.test import Client, TestCase
 
 from accounts.forms import PASSWORD_TOO_SIMILAR, USERNAME_INVALID
+from accounts.views import _login_key
 
 User = get_user_model()
 GOOD_PASSWORD = "caracol-azul-1987"
@@ -310,9 +311,28 @@ class LoginLockoutTests(CacheIsolationMixin, TestCase):
                 self.fail_logins(4, variant)
                 self.assertEqual(self.login(account, GOOD_PASSWORD).json(), self.TOO_MANY)
 
+    def test_every_character_the_database_joins_shares_the_count(self):
+        # El recorrido del Loop 35, contra la base con que corren las pruebas: cada carácter de U+0001 a U+2FFFF (sin
+        # sustitutos) pasa por UPPER() de la base y por el contador, y dos que la base iguala tienen que dar la misma
+        # clave. En SQLite solo pliega ASCII; con POSTGRES_HOST mide la base de verdad, que cambia con su libc: en
+        # `postgres:18-alpine` (musl) UPPER('ß') es 'ẞ', y con glibc es 'ß'.
+        chars = "".join(chr(code) for code in range(1, 0x30000) if not 0xD800 <= code <= 0xDFFF)
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT UPPER(%s)", [chars])
+            upper = cursor.fetchone()[0]
+        # Si la base cambiara el largo (ß → SS, como ICU), el contador ya no podría plegar carácter por carácter.
+        self.assertEqual(len(upper), len(chars), "UPPER() de la base cambia el largo de algún carácter")
+        first = {}
+        apart = []
+        for char, folded in zip(chars, upper):
+            other = first.setdefault(folded, char)
+            if _login_key(other) != _login_key(char):
+                apart.append(f"U+{ord(other):04X} y U+{ord(char):04X}")
+        self.assertEqual(apart, [], "la base los iguala, pero el contador los cuenta aparte")
+
     def test_names_the_database_keeps_apart_do_not_share_the_count(self):
-        # UPPER('ß') es 'ß' en PostgreSQL: «straße» y «strasse» son dos cuentas, y los fallos de una no bloquean a la
-        # otra. Tampoco se juntan dos nombres largos que solo cambian después de un tramo de «ß».
+        # UPPER('ß') es 'ß' con glibc y 'ẞ' con musl; con libc, nunca 'SS': «straße» y «strasse» son dos cuentas, y los fallos
+        # de una no bloquean a la otra. Tampoco se juntan dos nombres largos que solo cambian después de un tramo de «ß».
         for blocked, other in (("straße", "strasse"), ("ß" * 75 + "a", "ß" * 75 + "b")):
             with self.subTest(other=other):
                 User.objects.create_user(other, password=GOOD_PASSWORD)

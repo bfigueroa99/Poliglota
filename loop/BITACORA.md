@@ -742,3 +742,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #128
 - Siguiente: que una inserción que escribe y borra (`ia<BS><Esc>`) deje su paso de deshacer aunque el texto quede igual, como Vim (`ab\n` `xGia<BS><Esc>u` → `b\n`)
+
+## Loop 62 · BACKEND · 2026-12-22
+- Qué: una prueba nueva, `test_every_character_the_database_joins_shares_the_count` (`backend/accounts/tests.py`), pasa cada carácter de U+0001 a U+2FFFF (sin sustitutos) por `UPPER()` de la base de las pruebas. Exige que dos caracteres que la base iguala den la misma clave de `_login_key`, y que `UPPER()` no cambie el largo. En SQLite pliega solo ASCII; con `POSTGRES_HOST` mide el PostgreSQL de verdad. El README del backend («Límites») lo dice, y el comentario de «ß» dice que depende de la libc.
+- Por qué: el parte dio BACKEND (más deuda, 7; JUEGO seco cedió). Es el «Siguiente» del Loop 55 (medir el recorrido del Loop 35 contra `postgres:18-alpine`). Esta vez hubo Docker: `dockerd` temporal y la imagen desde `mirror.gcr.io`, porque Docker Hub respondió `429 Too Many Requests`. Directiva §1, punto 3.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1774, backend: tests: 277`. Base `PostgreSQL 18.7 on x86_64-pc-linux-musl`, `datlocprovider c`, `datctype en_US.utf8`; ahí `upper('straße')` da `STRAẞE`. Recorrido: 193.177 clases de `UPPER()`; `_fold` separa 0 y junta de más 73. De esas 73, 43 son entre nombres que el registro acepta: letras recientes que musl no pliega, como Ⱟ/ⱟ, Ꟁ/ꟁ y Vithkuqi. Con `POSTGRES_HOST`, `manage.py test accounts` da `Ran 33 tests … OK`. Con el contador cambiado a `lower()`, la prueba nueva contra pg18 da `Lists differ: ['U+0049 y U+0131', 'U+0053 y U+017F', …] != []`; en SQLite pasa. Puerta: `verificar: VERDE (135 s)` y `verificar: VERDE (133 s)`, `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: evidencia
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos. Corrió mutantes contra pg18: con `lower()` y con `upper()` la prueba falla, y con una reescritura equivalente pasa. Dos menores. Uno: en la puerta (SQLite) la prueba no cuida nada; el comentario y el README lo dicen. Dos: el comentario de «ß» decía «nunca 'SS'», y con ICU sí lo es; arreglado en el segundo commit, que revisé yo.
+- Modelos: contexto, puerta y cierre: comando; BACKEND: la sesión (opus) · high, al primer intento no (el comentario de «ß», tras la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar contra pg18 con el contador en `lower()`); el revisor leyó `engineering-code-review`
+- Issues: sin pedidos
+- PR: #129
+- Siguiente: que la puerta o un CI corran `manage.py test accounts` contra `postgres:18-alpine`, para que la prueba del plegado cuide algo sin una corrida a mano
