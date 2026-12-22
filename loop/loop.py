@@ -1170,7 +1170,11 @@ def guion_vim(teclas: str, cursor: tuple[int, int], opciones: list[str], entrada
         "  if histget(':', -1) =~# 'call Fin()$' | return | endif",
         "  call s:Leer()",
         "endfunction",
+        # El texto de partida no es un cambio que se pueda deshacer: con `undolevels` en -1 mientras se carga, un `u`
+        # de más dice «Already at oldest change», como el motor, en vez de borrar el buffer.
+        "let s:niveles = &undolevels | set undolevels=-1",
         f"call setline(1, json_decode(join(readfile({json.dumps(entrada)}), '')))",
+        "let &undolevels = s:niveles",
         f"call setcursorcharpos({cursor[0] + 1}, s:Car(min([{cursor[0]}, line('$') - 1]), {cursor[1]}) + 1)",
         "let s:r = {}",
         *([

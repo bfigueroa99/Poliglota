@@ -802,3 +802,14 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #133
 - Siguiente: `lineFeedback` en los `bug` del cuarto mundo de Rust (Structs y enums, 9 sin él)
+
+## Loop 67 · META · 2026-12-22
+- Qué: `loop.py vim` carga el texto de partida con `undolevels` en -1 y lo restaura después (`guion_vim`): un `u` de más ya no borra el buffer (daba `""`) y dice «Already at oldest change», como el motor, donde no hay nada antes del texto. Las comparaciones al azar ya no necesitan cambios delante para esquivarlo. Prueba en `test_en_vivo_da_lo_mismo_que_las_filas_del_motor`.
+- Por qué: el parte dio META (más deuda, 11; JUEGO seco cedió; el META anterior fue el Loop 56). `loop.py salud`: 65 iteraciones, Rinde de las últimas 10 sin `borde` ni `nada`, ninguna corrida muerta. La nota venía vista dos veces: el Loop 61 ponía «tres cambios reales delante para que `u` no pase del principio», y en el Loop 65 la comparación al azar y su revisor contaron decenas de diferencias falsas con vim en `""` por tanda (LOOP.md §10: lo visto dos veces pasa a una guarda).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1779, backend: tests: 278`. Antes, `loop.py vim abc u` → `{"texto": ""}`; después, `{"texto": "abc", "cursor": [0, 0]}`; `xu<C-r>` sigue en `bc`. Sin el cambio, `python3 -m unittest loop.test_loop -k en_vivo` → `{'texto': '', 'modo': 'normal', 'cursor': [0, 0]} != {'texto': 'abc', 'cursor': [0, 0], 'modo': 'normal'}`; con él, `OK`. Las mismas 613 secuencias al azar del Loop 65 contra el motor de `dev`: 191 diferencias con el arnés de antes (35 con vim en `""`), 152 con el nuevo (1). Puerta: `verificar: VERDE (115 s)`, `PUERTA VERDE · sello guardado`.
+- Rinde: loop
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin hallazgos que arreglar: 615 casos (`.`, `".p`, `U`, `g-`, `:undo 0`, `:earlier`, macros, `<C-g>u`, a medias, `--set ai`, `undolevels` de 0 a 7, UTF-16) en `dev` y en la rama dieron 167 diferencias, todas de una clase (en `dev` el texto quedaba `""` y en la rama queda el de partida); `undolevels` vuelve a su valor, también con `--set ul=7`. Una menor: LOOP.md §6 no lo dice, y el comentario de `guion_vim` alcanza.
+- Modelos: contexto, puerta y cierre: comando; META: la sesión (opus) · high, al primer intento no (una fila de la prueba esperaba mal un `f` que se comía la `u`); revisión: subagente (opus) · high
+- Skills: ninguna de la tabla (no es una regla del juego, del editor ni una pantalla); el revisor leyó `engineering-code-review`
+- Issues: sin pedidos
+- PR: #134
