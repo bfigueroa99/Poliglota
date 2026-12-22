@@ -1043,6 +1043,12 @@ class VimTest(unittest.TestCase):
         self.assertTrue(L.correr_vim("abc", '"a')["pendiente"])
         self.assertEqual(L.correr_vim("abc", "d"), {"texto": "abc", "cursor": [0, 0], "modo": "no", "pendiente": True})
         self.assertNotIn("pendiente", L.correr_vim("abc def", '"ayyl'))
+        # El texto de partida no se deshace (Loop 67): en el motor no hay nada antes de él, y un `u` de más daba "".
+        self.assertEqual(L.correr_vim("abc", "u"), {"texto": "abc", "cursor": [0, 0], "modo": "normal"})
+        self.assertEqual(L.correr_vim("ab\ncd", "xuu")["texto"], "ab\ncd")
+        self.assertEqual(L.correr_vim("abc", "xu<C-r>")["texto"], "bc")
+        self.assertEqual(L.correr_vim("abc def", "uf"),
+                         {"texto": "abc def", "cursor": [0, 0], "modo": "normal", "pendiente": True})
         # La línea de comandos que espera un registro no ejecuta la lectura como un comando Ex.
         self.assertEqual(L.correr_vim("abc", ":<C-r>"),
                          {"texto": "abc", "cursor": [0, 0], "modo": "cmdline", "pendiente": True})
