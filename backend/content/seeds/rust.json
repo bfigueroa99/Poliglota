@@ -6327,7 +6327,7 @@
               ],
               "answer": 8,
               "lineFeedback": {
-                "0": "Al `struct` no le falta nada para existir: `Debug` solo hace falta donde se pide, y se pide más abajo.",
+                "0": "El arreglo va aquí, con `#[derive(Debug)]` encima, pero el compilador marca la línea que pide `Debug`: el `{:?}` de más abajo.",
                 "7": "Crear el `Color` con sus tres campos compila. El problema aparece al imprimirlo con `{:?}`."
               }
             },
