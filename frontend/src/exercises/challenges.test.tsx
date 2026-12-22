@@ -30,6 +30,16 @@ const borrarDos: VimExercise = {
   solution: 'wdw',
 };
 
+const espacio: VimExercise = {
+  kind: 'vim',
+  prompt: 'Separa las letras',
+  explain: '`a` escribe después del cursor.',
+  start: 'ab',
+  target: 'a b',
+  par: 4,
+  solution: 'a <Esc>',
+};
+
 const filaBase: TypingExercise = {
   kind: 'typing',
   prompt: 'Escribe la fila base',
@@ -85,9 +95,9 @@ describe('un reto de Vim', () => {
     await user.keyboard('lllldw');
     expect(screen.getByText('Resuelto en 6 teclas; el par es 3: ¿ves un camino más corto?')).toBeInTheDocument();
     const compare = screen.getByRole('group', { name: 'Tus teclas junto a una solución' });
-    expect(compare).toHaveTextContent('Tus teclas (6)llllEnd'.replace('End', 'dw'));
+    expect(compare).toHaveTextContent('Tus teclas (6)lllldw');
     expect(compare).toHaveTextContent('Una solución (3)wdw');
-    expect(compare).toHaveTextContent('Se separan en la tecla 1: donde tú usaste «llll» (4 teclas), la solución usa «w» (1 tecla).');
+    expect(compare).toHaveTextContent('Se separan en la tecla 1: donde tú usaste «l l l l» (4 teclas), la solución usa «w» (1 tecla).');
     // Lo que difiere va marcado en las dos filas; lo común, no.
     const marked = compare.querySelectorAll('.key-split');
     expect([...marked].map((m) => m.textContent)).toEqual(['llll', 'w']);
@@ -95,6 +105,14 @@ describe('un reto de Vim', () => {
     expect(await axeViolations()).toEqual([]);
   });
 
+  it('la frase nombra las teclas como se dibujan: un espacio y un Esc se leen, no quedan en notación de Vim', async () => {
+    const user = play(espacio);
+    await user.keyboard('a  {Escape}x');
+    const compare = screen.getByRole('group', { name: 'Tus teclas junto a una solución' });
+    expect(compare).toHaveTextContent('Se separan en la tecla 3: donde tú usaste «Espacio Esc x» (3 teclas), la solución usa «Esc» (1 tecla).');
+  });
+
+  // Estas dos pasan también sin la comparación: son guardas de los casos en que no debe aparecer.
   it('en el par, o tras ver la solución, no compara: muestra la solución sola', async () => {
     const user = play(borrarDos);
     await user.keyboard('wdw');

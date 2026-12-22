@@ -3,11 +3,11 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { VimExercise } from '../core/types';
-import { Keycap, KeySequence } from '../ui/common';
+import { Keycap, KeySequence, keyLabel } from '../ui/common';
 import { plural } from '../ui/plural';
 import type { Vim } from '../vim/engine';
 import { keyAllowed, vimGoalReached } from '../vim/goal';
-import { formatKeys, parseKeys, splitKeys } from '../vim/keys';
+import { parseKeys, splitKeys } from '../vim/keys';
 import { VimEditor } from '../vim/VimEditor';
 
 export interface VimSolved {
@@ -155,10 +155,13 @@ function KeyComparison({ mine, solution }: { mine: string[]; solution: string[] 
   const { prefix, suffix } = splitKeys(mine, solution);
   const mineSplit = mine.slice(prefix, mine.length - suffix);
   const solutionSplit = solution.slice(prefix, solution.length - suffix);
+  // Con los mismos nombres que las teclas dibujadas y separadas por espacios: en notación de Vim un espacio sería un
+  // hueco invisible entre las comillas, y un lector de pantalla leería «<Esc>» como «menor que Esc mayor que».
+  const say = (keys: string[]) => keys.map(keyLabel).join(' ');
   const where = `Se separan en la tecla ${prefix + 1}: `;
   const summary = solutionSplit.length
-    ? `${where}donde tú usaste «${formatKeys(mineSplit)}» (${plural(mineSplit.length, 'tecla')}), la solución usa «${formatKeys(solutionSplit)}» (${plural(solutionSplit.length, 'tecla')}).`
-    : `${where}la solución es lo mismo sin «${formatKeys(mineSplit)}» (${plural(mineSplit.length, 'tecla')} de más).`;
+    ? `${where}donde tú usaste «${say(mineSplit)}» (${plural(mineSplit.length, 'tecla')}), la solución usa «${say(solutionSplit)}» (${plural(solutionSplit.length, 'tecla')}).`
+    : `${where}la solución es lo mismo sin «${say(mineSplit)}» (${plural(mineSplit.length, 'tecla')} de más).`;
   return (
     <div className="solution-box key-compare" role="group" aria-label="Tus teclas junto a una solución">
       <div className="key-compare-row">
