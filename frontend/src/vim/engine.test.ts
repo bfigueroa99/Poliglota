@@ -186,6 +186,47 @@ describe('movimientos', () => {
     }
   });
 
+  it('un <, >, gu, gU, g~ o 3J que no cambia nada deja igual su paso de deshacer, como Vim', () => {
+    // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
+    // `op_shift`, `op_tilde` y `do_join` guardan el deshacer antes de mirar si algo cambia: el `u` siguiente deshace
+    // ese paso vacío, no lo de antes (issue #196).
+    const cases: [string, string, Pos, string, Pos, string][] = [
+      ['foo bar', 'Acd<Esc><<u', [0, 0], 'foo barcd', [0, 0], 'normal'],
+      ['foo bar', 'Acd<Esc>0<<u', [0, 0], 'foo barcd', [0, 0], 'normal'],
+      ['uno\ndos', 'jAx<Esc>k<ju', [0, 0], 'uno\ndosx', [0, 2], 'normal'],
+      ['\nfoo', 'jAx<Esc>k>>u', [0, 0], '\nfoox', [0, 0], 'normal'],
+      ['uno dos', 'Ax<Esc>guiwu', [0, 0], 'uno dosx', [0, 4], 'normal'],
+      ['UNO DOS', 'AX<Esc>gUiwu', [0, 0], 'UNO DOSX', [0, 4], 'normal'],
+      ['uno 123', 'A4<Esc>g~iwu', [0, 0], 'uno 1234', [0, 4], 'normal'],
+      ['uno dos', 'Ax<Esc>gu$u', [0, 0], 'uno dosx', [0, 7], 'normal'],
+      ['uno dos', 'Ax<Esc>vuu', [0, 0], 'uno dosx', [0, 7], 'normal'],
+      ['UNO DOS', 'AX<Esc>vUu', [0, 0], 'UNO DOSX', [0, 7], 'normal'],
+      ['123', 'A4<Esc>v~u', [0, 0], '1234', [0, 3], 'normal'],
+      // `3J` en la última línea se recorta a una sola y no falla; `J` y `2J` sí fallan, sin paso.
+      ['uno\ndos', 'jAx<Esc>3Ju', [0, 0], 'uno\ndosx', [1, 3], 'normal'],
+      ['uno\ndos', 'jAx<Esc>Ju', [0, 0], 'uno\ndos', [1, 2], 'normal'],
+      ['uno\ndos', 'jAx<Esc>2Ju', [0, 0], 'uno\ndos', [1, 2], 'normal'],
+      ['uno\ndos', 'jAx<Esc>3Juu', [0, 0], 'uno\ndos', [1, 2], 'normal'],
+      // Sin fallar: lleva el cursor a la columna 0 (no al primer no blanco) y la macro sigue (#199, punto 2).
+      ['uno\n  dos', 'j$3J', [0, 0], 'uno\n  dos', [1, 0], 'normal'],
+      ['uno\n  dos', 'j$qq3Jxq', [0, 0], 'uno\n dos', [1, 0], 'normal'],
+      // `3<<` con menos líneas que la cuenta falla, sin paso.
+      ['uno dos', 'Ax<Esc>3<<u', [0, 0], 'uno dos', [0, 6], 'normal'],
+      // El segundo `u` deshace lo de antes, `<C-r>` rehace el paso vacío y `.` repite el comando, no la inserción. El
+      // `.` de un `3J` recortado repite la cuenta recortada: en la última línea es un `J` que falla, sin paso.
+      ['foo bar', 'Acd<Esc><<uu', [0, 0], 'foo bar', [0, 6], 'normal'],
+      ['foo bar', 'Acd<Esc><<u<C-r>u', [0, 0], 'foo barcd', [0, 0], 'normal'],
+      ['foo bar', 'Ax<Esc><<.u', [0, 0], 'foo barx', [0, 0], 'normal'],
+      ['uno\ndos', 'jAx<Esc>3J.uu', [0, 0], 'uno\ndos', [1, 2], 'normal'],
+      ['a\nb\nc\nd', 'G3Jgg.', [0, 0], 'a b\nc\nd', [0, 1], 'normal'],
+      ['a\nb\nc\nd', 'jj3Jgg.', [0, 0], 'a b\nc d', [0, 1], 'normal'],
+    ];
+    for (const [text, keys, from, want, cursor, mode] of cases) {
+      const v = run(text, keys, from);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, mode]);
+    }
+  });
+
   it('un c que no cambia nada deja igual su paso de deshacer, como Vim', () => {
     // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
     const cases: [string, string, Pos, string, Pos, string][] = [
