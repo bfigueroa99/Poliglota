@@ -1309,7 +1309,7 @@
               "answer": 5,
               "lineFeedback": {
                 "1": "`let mut n = 0;` compila, y el `mut` hace falta: `n += 4` la cambia.",
-                "2": "La anotación `i32` dice qué valor espera `total` (rustc la señala como «expected because of this»), pero la línea compila. El arreglo va donde el `loop` entrega su valor.",
+                "2": "La anotación `i32` fija el tipo de `total`, y rustc avisa que el `loop` debe dar un `i32`; la línea compila. El arreglo va donde el `loop` entrega su valor.",
                 "3": "`n += 4` compila: `n` es `mut`.",
                 "4": "`n > 10` es un `bool`: la condición compila.",
                 "8": "Imprimir `total` compila; el error está en lo que entrega el `break`."
@@ -1554,7 +1554,7 @@
               "lineFeedback": {
                 "1": "`let n = 1;` declara un entero: compila.",
                 "2": "`let text = match n {` compila: un `match` puede dar un valor si todos sus brazos dan el mismo tipo.",
-                "3": "`0 => \"cero\"` da texto, como el último brazo: compila. El brazo que da otro tipo es otro.",
+                "3": "`0 => \"cero\"` da texto, como el último brazo: compila. El que da otro tipo está más abajo.",
                 "5": "`_ => \"más\"` da texto, como el primer brazo: compila. El que da un número es otro.",
                 "7": "Imprimir `text` compila; el error está en el brazo que da un número."
               }
