@@ -4273,7 +4273,10 @@
                 "    println!(\"{}\", n * 2);",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`let n = \"5\".parse::<i32>();` compila: `n` guarda el `Result` entero, sin mirar si es `Ok` o `Err`. El error llega cuando se lo usa como número."
+              }
             },
             {
               "kind": "input",
@@ -4322,7 +4325,11 @@
                 "    println!(\"{}\", items[pos]);",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "`let items = [10, 20, 30];` está bien: un arreglo de 3 elementos.",
+                "2": "`items.len()` vale 3, y guardarlo en `pos` no hace nada malo. El pánico llega al usar ese 3 como índice."
+              }
             },
             {
               "kind": "input",
@@ -4458,7 +4465,11 @@
                 "    println!(\"{n}\");",
                 "}"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "`fn main()` es válido, pero devuelve `()`. El arreglo va en la firma (`-> Result<…>`), y rustc marca la línea del `?`, que no tiene adónde devolver el error.",
+                "2": "`println!(\"{n}\")` está bien; el error está antes, en el `?`."
+              }
             },
             {
               "kind": "input",
@@ -4561,7 +4572,12 @@
                 "    Ok(n + 1)",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "La firma está bien: la función devuelve `Result`, así que adentro se puede usar `?`. El problema es a qué se le aplica.",
+                "1": "`let base = 5;` compila: `base` es un `i32`.",
+                "3": "`Ok(n + 1)` está bien escrito; el error está antes, en `base?`."
+              }
             },
             {
               "kind": "input",
@@ -4840,7 +4856,12 @@
                 "    Err(ConfigError::Missing)",
                 "}"
               ],
-              "answer": 10
+              "answer": 10,
+              "lineFeedback": {
+                "2": "`Missing(String)` es una variante válida: lleva un `String` dentro. El error está donde se la usa sin él.",
+                "6": "La firma está bien: el error de un `Result` puede ser un enum propio.",
+                "8": "`Err(ConfigError::Invalid)` compila: `Invalid` no lleva datos, así que ya es un valor del enum."
+              }
             },
             {
               "kind": "input",
@@ -4887,7 +4908,12 @@
                 "    }",
                 "}"
               ],
-              "answer": 7
+              "answer": 7,
+              "lineFeedback": {
+                "3": "`Broken` es una variante válida. Lo que falta es atenderla en el `match`.",
+                "8": "El brazo `Ok(())` está bien; falta uno para `Err(DoorError::Broken)`, y rustc marca el `match`.",
+                "9": "El brazo de `Locked` está bien; el que falta es el de `Broken`."
+              }
             },
             {
               "kind": "input",
