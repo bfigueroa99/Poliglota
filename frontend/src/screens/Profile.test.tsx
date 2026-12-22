@@ -240,6 +240,38 @@ describe('la tarjeta de la cuenta', () => {
     expect(await axeViolations()).toEqual([]);
   });
 
+  it.each([
+    ['el servidor lo rechaza', 403, 'Falta el token de seguridad (CSRF) o venció. Recarga la página e inténtalo de nuevo.'],
+    ['no hay conexión', 0, 'No hay conexión con el servidor: la sesión sigue abierta. Prueba de nuevo en un rato.'],
+  ])('si %s, «Cerrar sesión» no la da por cerrada y lo dice', async (_caso, status, message) => {
+    seedProgress();
+    network.routes = {
+      ...routes(400, {}),
+      'GET auth/me/': () => ({ status: 200, json: { user: { username: 'ana' } } }),
+      'GET progress/': () => ({ status: 200, json: { progress: null } }),
+      'POST auth/logout/': () => ({ status: 403, json: { error: message } }),
+    };
+    if (status === 0) {
+      // Sin red solo para cerrar sesión: el resto de la página ya cargó.
+      const fetchStub = globalThis.fetch;
+      vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+        if (String(input).endsWith('auth/logout/')) throw new TypeError('Failed to fetch');
+        return fetchStub(input, init);
+      });
+    }
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    const button = await screen.findByRole('button', { name: 'Cerrar sesión' });
+    button.focus();
+    await user.keyboard('{Enter}');
+
+    // La cookie sigue en el servidor: si la app la diera por cerrada, al recargar volvería a entrar sola.
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(screen.getByText(/Sesión iniciada como/)).toHaveTextContent('Sesión iniciada como ana');
+    expect(button).toHaveFocus();
+    expect(await axeViolations()).toEqual([]);
+  });
+
   it('si el jugador ya movió el foco mientras se fusionaba el progreso, entrar no se lo quita', async () => {
     seedProgress();
     network.routes = { ...routes(400, {}), 'POST auth/login/': () => ({ status: 200, json: { user: { username: 'ana' } } }) };
