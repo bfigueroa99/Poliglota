@@ -4092,7 +4092,7 @@
               "answer": 3,
               "lineFeedback": {
                 "1": "`def wrapper(*args, **kwargs)` acepta cualquier argumento y se los pasa a `func`: está bien.",
-                "2": "El `print` solo anuncia la llamada. Quitarlo no cambia nada: el `wrapper` sigue devolviendo `None`.",
+                "2": "El `print` solo anuncia la llamada. Quitarlo no arregla nada: el `wrapper` sigue devolviendo `None`.",
                 "6": "`@log_call` está bien escrito. El problema está dentro del decorador, en lo que devuelve el `wrapper`.",
                 "8": "`return a + b` devuelve 5; es el `wrapper` el que pierde ese valor.",
                 "10": "El `TypeError` sale en esta línea, pero `* 10` está bien: falla porque `add(2, 3)` devuelve `None`. El arreglo va en el `wrapper`."
