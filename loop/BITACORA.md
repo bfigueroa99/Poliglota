@@ -825,3 +825,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #135
 - Siguiente: que entrar o crear la cuenta con éxito anuncie la sesión iniciada y deje el foco en la tarjeta (hoy el formulario se desmonta y el foco cae al `<body>`)
+
+## Loop 69 · CONTENIDO · 2026-12-22
+- Qué: `lineFeedback` en los nueve ejercicios `bug` del cuarto mundo de Rust (Structs y enums: `structs`, `enums`, `option`); 26 textos. Quien marca una línea que compila (un campo, la firma, un brazo que está, el `println!`) lee por qué esa no es; en el de `let lamp` («¿qué línea hay que cambiar?»), la línea que rustc marca dice que el arreglo va en la declaración. Sin tocar consignas, código, respuestas ni ids.
+- Por qué: el parte dio CONTENIDO (más deuda, 9; JUEGO seco cedió). Es el «Siguiente» del Loop 66 (`lineFeedback` en los `bug` del cuarto mundo de Rust). Directiva §1, punto 2.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1781, backend: tests: 278`. Cada programa con `rustc --edition 2021` (1.97.0): el error de la respuesta en su línea (E0596 en la llamada de `toggle`, cuya respuesta es la declaración; E0063, E0425 en dos, E0004 en dos, E0023, E0369, E0308). Los de `Light` y `Shape` no tienen `main` y dan además E0601: es de antes, y el `code` es parte de la clave del progreso, así que no se tocó. Variantes: `let mut lamp` compila; con el brazo `Light::Yellow` (y un `main`), 0 errores. `npx vitest run src/content/content.test.ts` → `Tests 43 passed (43)`. Puerta: `verificar: VERDE (152 s)` (la primera corrida murió con el reinicio de la sesión y se volvió a lanzar) y `verificar: VERDE (138 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio; compiló los nueve programas y una variante por cada afirmación). Sin bloqueos ni nada que arreglar. Dos menores aplicados en el segundo commit, que revisé yo: el texto de imprimir `total` no decía por qué esa línea está bien, y «sobre qué se lo llama» era torpe. Anotó, de antes: la consigna de `let lamp` admite otros arreglos (`fn toggle(mut self)` compila, aunque consume `lamp`).
+- Modelos: contexto, puerta y cierre: comando; contenido: la sesión (opus) · medium, al primer intento no (dos textos tras la revisión); revisión: subagente (opus) · high
+- Skills: ninguna (`docs/CONTENIDO.md` es la regla); revisión con `engineering-code-review`
+- Issues: sin pedidos
+- PR: #136
+- Siguiente: `lineFeedback` en los `bug` del quinto mundo de Rust (Errores, 6 sin él)
