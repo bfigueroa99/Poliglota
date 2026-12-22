@@ -223,7 +223,11 @@
                 "FROM alumnos",
                 "WHERE ciudad = \"Quito\";"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "`SELECT nombre, edad` pide dos columnas que existen en `alumnos`: está bien.",
+                "1": "`FROM alumnos` nombra la tabla correcta. Fíjate en las comillas del texto que se compara."
+              }
             },
             {
               "kind": "choice",
@@ -545,7 +549,12 @@
                 "ORDER BY edad",
                 "WHERE edad > 20;"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Pedir `nombre` y `edad` está bien: el problema es el orden de las cláusulas, no las columnas.",
+                "1": "`FROM alumnos` va justo después del `SELECT`: está en su lugar.",
+                "2": "`ORDER BY edad` está bien escrito, aunque al quedar antes del filtro también parece fuera de sitio. La línea que hay que mover es la del filtro: las filas se eligen antes de ordenarlas, así que el `WHERE` va justo después del `FROM`."
+              }
             },
             {
               "kind": "choice",
@@ -1349,7 +1358,12 @@
                 "WHERE COUNT(*) > 1",
                 "GROUP BY alumno_id;"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "`alumno_id` está en el `GROUP BY` y `COUNT(*)` es un agregado: este `SELECT` es válido.",
+                "1": "`FROM inscripciones` es la tabla donde está cada inscripción: está bien.",
+                "3": "Agrupar por `alumno_id` es lo que hace falta para contar por alumno. El problema es dónde se filtra por el conteo."
+              }
             },
             {
               "kind": "order",
@@ -1744,7 +1758,12 @@
                 "LEFT JOIN inscripciones i ON i.alumno_id = a.id",
                 "WHERE i.alumno_id = NULL;"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Pedir `a.nombre`, con el alias de `alumnos`, está bien.",
+                "1": "Partir de `alumnos` es lo correcto: se buscan alumnos, tengan o no inscripciones.",
+                "2": "El `LEFT JOIN` es justo lo que hace falta: deja a cada alumno aunque no tenga inscripciones, con `NULL` en las columnas de `i`. El problema es cómo se pregunta por ese `NULL`."
+              }
             },
             {
               "kind": "order",
@@ -2406,7 +2425,10 @@
                 "DELETE alumnos",
                 "WHERE id = 6;"
               ],
-              "answer": 0
+              "answer": 0,
+              "lineFeedback": {
+                "1": "`WHERE id = 6` está bien: limita el borrado a un alumno. Sin él se borrarían todos."
+              }
             },
             {
               "kind": "input",
@@ -2731,7 +2753,11 @@
                 "INSERT INTO inscripciones (alumno_id, curso_id, nota) VALUES (3, 3, 6);",
                 "INSERT INTO inscripciones (alumno_id, curso_id, nota) VALUES (3, 1, 9);"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es la primera vez que aparece el par `(3, 1)`: la fila se inserta sin problema.",
+                "1": "`(3, 3)` es otro curso de la misma alumna: no repite el par de la primera línea y la clave primaria lo acepta."
+              }
             },
             {
               "kind": "order",
