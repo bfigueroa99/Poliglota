@@ -4467,7 +4467,7 @@
               ],
               "answer": 1,
               "lineFeedback": {
-                "0": "`fn main()` es válido, pero devuelve `()`. El arreglo va en la firma (`-> Result<…>`), y rustc marca la línea del `?`, que no tiene adónde devolver el error.",
+                "0": "`fn main()` es válido, pero devuelve `()`. El arreglo va en la firma (`-> Result<…>`, con `Ok(())` al final), y rustc marca la línea del `?`, que no tiene adónde devolver el error.",
                 "2": "`println!(\"{n}\")` está bien; el error está antes, en el `?`."
               }
             },
@@ -4575,7 +4575,7 @@
               "answer": 2,
               "lineFeedback": {
                 "0": "La firma está bien: la función devuelve `Result`, así que adentro se puede usar `?`. El problema es a qué se le aplica.",
-                "1": "`let base = 5;` compila: `base` es un `i32`.",
+                "1": "`let base = 5;` compila: `base` es un entero (rustc lo llama `{integer}`).",
                 "3": "`Ok(n + 1)` está bien escrito; el error está antes, en `base?`."
               }
             },
