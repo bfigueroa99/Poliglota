@@ -9,7 +9,7 @@ import { MONTHLY_TARGET, monthName, monthOf } from '../core/quests';
 import { parseProgress } from '../core/storage';
 import { hrefFor, useGame, type SyncState } from '../state';
 import { applyColorMode, loadColorMode, saveColorMode, type ColorMode } from '../themes';
-import { Flame, ProgressBar, TrackBadge } from '../ui/common';
+import { Flame, FreeNote, ProgressBar, TrackBadge } from '../ui/common';
 import { StreakCalendar, WeekChart } from '../ui/History';
 import { AchievementIcon, Glyph } from '../ui/Icons';
 import { plural } from '../ui/plural';
@@ -263,6 +263,8 @@ export function Profile() {
             }}
           />
         </div>
+        {/* Junto a exportar, lo que Políglota no cobra (issue #164). */}
+        <FreeNote />
         {pending && (
           <div
             className="confirm-bar"

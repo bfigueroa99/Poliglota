@@ -6,8 +6,18 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { emptyProgress } from '../core/game';
 import { axeViolations, network, renderApp, savedProgress, seedProgress } from '../test/utils';
+import { FREE_NOTE } from '../ui/common';
 
 describe('los datos del perfil', () => {
+  it('junto a exportar dice que es gratis, sin anuncios, sin esperar y que el progreso se exporta (issue #164)', async () => {
+    seedProgress({ xp: 300 });
+    renderApp('#perfil');
+    const note = screen.getByRole('note', { name: 'Sin cobros' });
+    expect(note).toHaveTextContent(FREE_NOTE);
+    expect(screen.getByRole('button', { name: 'Exportar' }).closest('.setting')?.nextElementSibling).toBe(note);
+    expect(await axeViolations()).toEqual([]);
+  });
+
   it('borrar pregunta antes; «No, conservarlo» no borra y devuelve el foco al botón', async () => {
     seedProgress({ xp: 300 });
     const user = userEvent.setup();

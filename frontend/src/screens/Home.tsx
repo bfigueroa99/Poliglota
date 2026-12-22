@@ -10,7 +10,7 @@ import type { LevelSummary, TrackSummary } from '../core/types';
 import { PUZZLE_CATALOG, PUZZLE_KIND_IDS } from '../puzzles/catalog';
 import { hrefFor, useGame } from '../state';
 import { useHeroGround } from '../ui/ascii';
-import { Bolt, Flame, ProgressBar, Ring, TrackBadge } from '../ui/common';
+import { Bolt, Flame, FreeNote, ProgressBar, Ring, TrackBadge } from '../ui/common';
 import { focusSection } from '../ui/focus';
 import { Glyph } from '../ui/Icons';
 import { MascotSays, useMascotLine } from '../ui/Mascot';
@@ -72,6 +72,8 @@ export function Home() {
               : `Rango ${lvl.level} · ${lvl.title}. ${goalMet ? 'Ya cumpliste la meta de hoy: todo lo demás es extra.' : `Te faltan ${goal - today} XP para la meta de hoy.`}`}
           </p>
           {welcome && <StartButton />}
+          {/* Que no se cobra nada, a la vista junto al primer paso (issue #164); quien ya juega lo ve en su perfil. */}
+          {welcome && <FreeNote />}
           {resume && lastTrack && !welcome && <ResumeCard track={lastTrack} level={resume} primary={due === 0} />}
           {due > 0 && (
             <div className="hero-actions">

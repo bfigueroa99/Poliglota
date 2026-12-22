@@ -219,3 +219,20 @@ export function Confetti() {
     </div>
   );
 }
+
+/**
+ * Lo que Políglota no cobra, dicho donde se decide quedarse (issue #164): en la bienvenida y en el perfil, junto a
+ * exportar. La queja que más se repite contra las apps del rubro es el cobro, y aquí no hay ninguno; sin nombres ni
+ * cifras de otras apps. Las vidas no se recargan con el tiempo: sin vidas, el nivel sigue al tiro (Player.tsx).
+ */
+export const FREE_NOTE =
+  'Gratis, sin suscripción y sin anuncios. Sin esperar a que vuelvan las vidas: si se te acaban, sigues al tiro. ' +
+  'Tu progreso es tuyo y lo exportas cuando quieras; el contenido es CC BY-SA 4.0.';
+
+export function FreeNote() {
+  return (
+    <p className="muted small free-note" role="note" aria-label="Sin cobros">
+      {FREE_NOTE}
+    </p>
+  );
+}
