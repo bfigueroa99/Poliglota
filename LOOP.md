@@ -104,6 +104,7 @@ se lanza con `loop.py esperar` (§4, último punto). `npm run e2e` no entra: nec
   Si solo `frontend: tests` sale rojo, repite aislados (1 worker) sus archivos rojos, hasta 25: si pasan, es
   un **rojo de carga** (el tope de 5 s de una prueba de pantalla con la máquina llena), la puerta queda verde
   y la Verificación de la bitácora lo dice con los archivos; si fallan también solos, es un rojo de verdad.
+  `loop.py salud` nombra el archivo que sale así en más de una entrada: una prueba lenta, candidata a QA.
 - No se edita la puerta ni se escribe la bitácora mientras la puerta corre.
 - **Lo largo se espera en primer plano**: `loop.py esperar <nombre> -- <orden…>` lo lanza desacoplado y
   `loop.py esperar <nombre>` espera en tramos de menos de 600 s, otra vez cada vez que sale 124. Nunca
