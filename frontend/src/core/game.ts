@@ -843,6 +843,20 @@ export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: TrackLike[
   return finish(prev, withAnswers(addCounts(next, { bugs: o.bugs }), o.answers), xp, improved, tracks, now, { stars, improved }, levelActivity(o, stars, xp));
 }
 
+/**
+ * Quedarse sin vidas en un nivel (#165): no da XP ni sostiene la racha (el nivel no se terminó), pero lo fallado
+ * entra al repaso para mañana, como al terminarlo. «Seguir con lo que falta» conserva lo costado, así que cada vez
+ * que se vuelve a quedar sin vidas y al terminar el nivel (`applyOutcome`) se marca otra vez todo: la caja y el día
+ * quedan iguales y solo sube `misses`, que nada usa para decidir (`mergeReview` toma el mayor).
+ */
+export function fileMissed(prev: Progress, keys: readonly string[], now: Date): Progress {
+  if (keys.length === 0) return prev;
+  const today = dayOf(now);
+  let review = prev.review ?? {};
+  for (const k of keys) review = markMissed(review, k, today);
+  return { ...prev, review };
+}
+
 /** Corrige la habilidad con las respuestas de la partida. Sin respuestas, el progreso queda igual (sin crear el campo). */
 function withAnswers(p: Progress, answers: AbilityAnswer[] | undefined): Progress {
   if (!answers || answers.length === 0) return p;

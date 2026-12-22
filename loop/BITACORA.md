@@ -1149,3 +1149,17 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (las pruebas vistas fallar sin el cambio), `.claude/skills/accessibility-review/SKILL.md` (rol, nombre y tamaño de la nota); el revisor leyó `engineering-code-review`
 - Issues: Refs #164
 - PR: #183
+
+## Loop 96 · ISSUE · 2026-12-22
+- Qué: quedarse sin vidas en un nivel guarda lo fallado en el repaso para mañana. Lo hace `fileMissed` en `core/game.ts`, que no da XP ni toca la racha ni el nivel, y `Player.tsx` la llama al pasar a la fase `failed`, solo en el modo `level`. La pantalla «Te quedaste sin vidas» suma: «Sin espera: vuelve a intentarlo ahora. Y lo que fallaste queda en tu repaso para mañana.». La viñeta de Vidas del README también lo dice.
+- Por qué: el parte dio ISSUE (13 pedidos del dueño) y tomé el más antiguo, #165, que sale del estudio de competencia con Falcon: en otras apps, las vidas cortan el estudio. Las de Políglota no lo cortan, pero no había una prueba que lo fijara, y lo fallado se perdía si el jugador volvía al mapa sin terminar el nivel.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 135, frontend: tests: 1812, backend: tests: 281`. Sin la función, `npx vitest run src/core/game.test.ts` → `1 failed | 88 passed` (`fileMissed is not a function`); con ella → `89 passed`. Sin el cambio de pantalla, `src/screens/Player.test.tsx` → `1 failed | 34 passed` (`Unable to find … Sin espera`); con él, junto a `PlayerFlows` → `38 passed`. En Chromium a 390 px, con una e2e temporal que se borró (primer nivel de Python, tres errores): el repaso quedó con 3 ejercicios en la caja 1 para el 2026-12-23, el ancho medido fue `ANCHO 390` y «Seguir con lo que falta» volvió a los ejercicios. Puerta: `verificar: VERDE (137 s)` y `verificar: VERDE (133 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio). Nada que bloquee. Rompió el cambio tres veces (el `Player.tsx` de `dev`, sin la llamada a `fileMissed` y con `aria-disabled`) y las pruebas fallaron las tres. Tres menores, aplicados en el segundo commit:
+  - Al reintentar y volver a quedarse sin vidas, todo lo costado se marca otra vez (`misses` 1, 2, 3), sin efecto visible: la nota de `fileMissed` ahora lo dice.
+  - «al tiro» pasa a «enseguida» en el README y en el nombre de la prueba.
+  - El mensaje del primer commit también dice «al tiro»; queda así, porque no se reescribe lo empujado.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (los menores, tras la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (las dos pruebas vistas fallar sin el cambio), `.claude/skills/accessibility-review/SKILL.md` (el párrafo nuevo sin atenuar y axe en la prueba)
+- Issues: Refs #165
+- PR: #184

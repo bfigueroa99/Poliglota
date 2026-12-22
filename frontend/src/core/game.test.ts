@@ -14,6 +14,7 @@ import {
   currentStreak,
   DAILY_XP,
   emptyProgress,
+  fileMissed,
   isUnlocked,
   levelKey,
   isCleanRound,
@@ -611,6 +612,20 @@ describe('repaso espaciado', () => {
       't/a/aaaaaaaa': { box: 1, due: '2026-11-29', misses: 1 },
       't/a/bbbbbbbb': { box: 2, due: '2026-12-01', misses: 0 },
     });
+  });
+
+  it('quedarse sin vidas guarda lo fallado en el repaso para mañana, sin XP, racha ni nivel', () => {
+    const p = { ...emptyProgress(), xp: 40, review: { 't/b/cccccccc': { box: 3, due: '2026-12-05', misses: 0 } } };
+    const after = fileMissed(p, ['t/a/aaaaaaaa', 't/b/cccccccc'], day('2026-11-28'));
+    expect(after.review).toEqual({
+      't/a/aaaaaaaa': { box: 1, due: '2026-11-29', misses: 1 },
+      't/b/cccccccc': { box: 1, due: '2026-11-29', misses: 1 },
+    });
+    expect(after.xp).toBe(40);
+    expect(after.levels).toEqual({});
+    expect(after.streak).toEqual(p.streak);
+    // Sin nada fallado, el progreso es el mismo objeto: no se guarda nada.
+    expect(fileMissed(p, [], day('2026-11-28'))).toBe(p);
   });
 
   it('acertar sube de caja con intervalos crecientes y, tras la 5, sale del repaso', () => {

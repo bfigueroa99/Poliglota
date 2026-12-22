@@ -15,6 +15,7 @@ import {
   applyPlacement,
   applySession,
   DAILY_XP,
+  fileMissed,
   isCleanRound,
   isCompleted,
   levelKey,
@@ -453,7 +454,15 @@ export function Player({ spec }: { spec: PlaySpec }) {
     if (outOfHearts) {
       // En la prueba de saltar mundos, quedarse sin vidas es no pasarla: se muestra el resultado igual.
       if (spec.mode === 'placement') finish();
-      else setPhase('failed');
+      else {
+        // Lo fallado va al repaso aunque el jugador se vaya sin terminar el nivel (#165). En el legendario no: ahí
+        // el nivel ya está dominado y el intento termina con el primer error o el primer reto sobre el par.
+        if (spec.mode === 'level') {
+          const missed = [...costly.current].map((i) => items[i].key);
+          setProgress((p) => fileMissed(p, missed, new Date()));
+        }
+        setPhase('failed');
+      }
       return;
     }
     const rest = queue.slice(1);
@@ -465,7 +474,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
     attempts.current += 1;
     setQueue(rest);
     setTurn(newTurn(items, rest[0], attempts.current));
-  }, [turn, outOfHearts, queue, items, finish, spec.mode, exam]);
+  }, [turn, outOfHearts, queue, items, finish, spec.mode, exam, setProgress]);
 
   // Cada fase empieza arriba: si no, una lección larga abre con el título fuera de la pantalla.
   const startButton = useRef<HTMLButtonElement>(null);
@@ -702,6 +711,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
           <p className="muted">
             Resolviste {solved} de {total}. Sigue con {pending === 1 ? 'el que falta' : `los ${pending} que faltan`}, con todas tus vidas.
           </p>
+          {/* Las vidas son por nivel y no cortan el estudio (#165): ni temporizador ni vidas que se compran. */}
+          <p>Sin espera: vuelve a intentarlo ahora. Y lo que fallaste queda en tu repaso para mañana.</p>
           <div className="result-actions">
             <button className="btn primary big" type="button" autoFocus onClick={() => restart(true)}>
               Seguir con lo que falta

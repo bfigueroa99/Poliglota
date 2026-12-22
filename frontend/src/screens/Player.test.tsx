@@ -233,6 +233,29 @@ describe('el reproductor de un nivel', () => {
     expect(screen.getByText('Cuenta con los dedos.')).toBeInTheDocument();
   });
 
+  it('sin vidas se reintenta enseguida, sin espera, y lo fallado queda en el repaso', async () => {
+    // #165: las vidas son por nivel y no cortan el estudio. Ni temporizador ni botón bloqueado: si algún cambio
+    // agrega una espera, esta prueba falla.
+    const user = await startLevel({ hearts: 1 });
+    await user.click(option('3'));
+    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Ver resultado' }));
+
+    expect(screen.getByRole('heading', { name: 'Te quedaste sin vidas' })).toBeInTheDocument();
+    expect(screen.getByText(/Sin espera: vuelve a intentarlo ahora/)).toBeInTheDocument();
+    expect(screen.getByText(/lo que fallaste queda en tu repaso/)).toBeInTheDocument();
+    expect(savedProgress().review).toEqual({ 'vim/prueba/0': expect.objectContaining({ box: 1 }) });
+    expect(savedProgress().xp).toBe(0);
+    expect(await axeViolations()).toEqual([]);
+
+    const again = screen.getByRole('button', { name: 'Seguir con lo que falta' });
+    expect(again).toBeEnabled();
+    expect(again).not.toHaveAttribute('aria-disabled', 'true');
+    await user.click(again);
+    expect(screen.getByRole('heading', { level: 2, name: suma.prompt })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '1 de 1 vidas' })).toBeInTheDocument();
+  });
+
   it('sin vidas, «Seguir con lo que falta» conserva lo resuelto', async () => {
     const user = await startLevel({ hearts: 1 });
     await user.click(option('4'));
