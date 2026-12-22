@@ -1296,7 +1296,7 @@ class VimTest(unittest.TestCase):
         self.assertEqual(L.correr_vim("abc def", "gsxf")["texto"], "bc def")
         # Mientras espera el carácter de `r`, Vim finge el modo reemplazar solo para el cursor: es normal.
         self.assertEqual(L.correr_vim("abc def", "wr")["modo"], "normal")
-        self.assertEqual(L.correr_vim("abc def", "Rx<C-r>")["modo"], "R")
+        self.assertEqual(L.correr_vim("abc def", "Rx<C-r>")["modo"], "replace")  # el de verdad, con el nombre del motor
         self.assertEqual(L.correr_vim("abc", "vr")["modo"], "visual")
         self.assertEqual(L.correr_vim("abc", "ix<C-o>r")["modo"], "niI")
         self.assertEqual(L.correr_vim("😀😀ab", "lf")["cursor"], [0, 2])
