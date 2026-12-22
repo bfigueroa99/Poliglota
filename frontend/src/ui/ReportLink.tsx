@@ -11,7 +11,12 @@ export const ISSUES_NEW_URL = 'https://github.com/bfigueroa99/Poliglota/issues/n
 /** Un texto largo (una consigna, un bloque de código) se corta: GitHub no abre direcciones de más de unos 8 KB. */
 const MAX_TEXT = 400;
 
-const clip = (text: string) => (text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)}…` : text);
+/** Se corta por puntos de código, no por unidades UTF-16: partir un emoji deja un surrogate suelto, y con él
+ * `encodeURIComponent` lanza URIError en pleno render. */
+function clip(text: string): string {
+  const chars = Array.from(text);
+  return chars.length > MAX_TEXT ? `${chars.slice(0, MAX_TEXT).join('')}…` : text;
+}
 
 /** Qué se reporta: la pista y el nivel siempre; el ejercicio y la respuesta, si es un ejercicio. */
 export interface ReportTarget {
@@ -19,11 +24,20 @@ export interface ReportTarget {
   trackName?: string;
   levelId: string;
   levelTitle?: string;
-  exercise?: { key: string; prompt: string; answer?: string };
+  exercise?: { key: string; prompt: string; code?: string; answer?: string };
 }
 
-/** La respuesta que eligió quien juega, en palabras; nada si todavía no eligió (o si el ejercicio no se elige). */
+/** El código que el jugador ve junto a la consigna, si lo hay: el de la pregunta, el de la trampa o las líneas del error. */
+export function exerciseCode(ex: Exercise): string | undefined {
+  if (ex.kind === 'bug') return ex.code.join('\n');
+  if (ex.kind === 'choice' || ex.kind === 'input' || ex.kind === 'trap') return ex.code;
+  return undefined;
+}
+
+/** La respuesta que eligió quien juega, en palabras; nada si todavía no eligió. Un reto de Vim o de mecanografía no
+ * se elige: se teclea, y el issue lo dice en vez de «ninguna todavía». */
 export function chosenAnswerText(ex: Exercise, v: AnswerValue | null): string | undefined {
+  if (ex.kind === 'vim' || ex.kind === 'typing') return '(no aplica: reto de teclado)';
   if (!v) return undefined;
   if ((ex.kind === 'choice' || ex.kind === 'trap') && v.kind === 'choice' && v.index !== null) return ex.options[v.index];
   if (ex.kind === 'input' && v.kind === 'input' && v.text.trim() !== '') return v.text;
@@ -48,8 +62,11 @@ export function reportUrl(t: ReportTarget): string {
     `**Nivel:** ${t.levelTitle ?? t.levelId} (\`${t.levelId}\`)`,
   ];
   if (t.exercise) {
-    lines.push(`**Ejercicio:** \`${t.exercise.key}\``, '', '**Consigna:**', fenced(clip(t.exercise.prompt)), '');
-    lines.push('**Respuesta elegida:**', t.exercise.answer ? fenced(clip(t.exercise.answer)) : '(ninguna todavía)');
+    const { key, prompt, code, answer } = t.exercise;
+    lines.push(`**Ejercicio:** \`${key}\``, '', '**Consigna:**', fenced(clip(prompt)), '');
+    if (code) lines.push('**Código:**', fenced(clip(code)), '');
+    const keyboard = answer?.startsWith('(no aplica');
+    lines.push('**Respuesta elegida:**', !answer ? '(ninguna todavía)' : keyboard ? answer : fenced(clip(answer)));
   }
   lines.push('', '**Qué está mal:**', '<!-- Cuéntalo con tus palabras: una respuesta mal marcada, una explicación que dice otra cosa, una errata… -->', '');
   // `encodeURIComponent` y no URLSearchParams: este deja los espacios como `+`, y no todo lector de la dirección los
@@ -62,6 +79,7 @@ export function ReportLink({ target, label }: { target: ReportTarget; label: str
   return (
     <a className="report-link" href={reportUrl(target)} target="_blank" rel="noopener noreferrer">
       {label}
+      <span aria-hidden="true"> ↗</span>
       <span className="sr-only"> (abre GitHub en otra pestaña)</span>
     </a>
   );

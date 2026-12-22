@@ -1,0 +1,49 @@
+// El enlace de «Reportar un error» (issue #170): la dirección del issue nuevo y la respuesta elegida en palabras.
+
+import { describe, expect, it } from 'vitest';
+import type { BugExercise, InputExercise, OrderExercise, TrapExercise, TypingExercise, VimExercise } from '../core/types';
+import { chosenAnswerText, exerciseCode, reportUrl } from './ReportLink';
+
+const bodyOf = (url: string) => new URL(url).searchParams.get('body')!;
+
+describe('reportUrl', () => {
+  it('corta un texto largo sin partir un emoji: un surrogate suelto hacía fallar encodeURIComponent', () => {
+    const answer = `${'a'.repeat(399)}😀 y más`;
+    const url = reportUrl({ trackId: 't', levelId: 'l', exercise: { key: 't/l/x', prompt: 'p', answer } });
+    expect(bodyOf(url)).toContain(`${'a'.repeat(399)}😀…`);
+  });
+
+  it('trae el código que ve el jugador, en su bloque', () => {
+    const url = reportUrl({ trackId: 't', levelId: 'l', exercise: { key: 't/l/x', prompt: 'p', code: 'print(1)' } });
+    expect(bodyOf(url)).toContain('**Código:**\n```\nprint(1)\n```');
+  });
+});
+
+describe('chosenAnswerText', () => {
+  const base = { prompt: 'p', explain: 'e' };
+  it('nombra la opción de la trampa, la línea del error, el orden y lo escrito', () => {
+    const trap = { ...base, kind: 'trap', code: 'x = ___', options: ['1', '2'], answer: 0, outputs: ['a', 'b'] } as unknown as TrapExercise;
+    expect(chosenAnswerText(trap, { kind: 'choice', index: 1 })).toBe('2');
+    const bug: BugExercise = { ...base, kind: 'bug', code: ['a = 1', '  b = a +'], answer: 1 };
+    expect(chosenAnswerText(bug, { kind: 'bug', line: 1 })).toBe('Línea 2: b = a +');
+    const order: OrderExercise = { ...base, kind: 'order', lines: ['uno', 'dos'] };
+    expect(chosenAnswerText(order, { kind: 'order', picked: [1, 0] })).toBe('dos\nuno');
+    const input = { ...base, kind: 'input', answers: [':w'] } as InputExercise;
+    expect(chosenAnswerText(input, { kind: 'input', text: ':q' })).toBe(':q');
+    expect(chosenAnswerText(input, { kind: 'input', text: '  ' })).toBeUndefined();
+  });
+
+  it('en Vim y en mecanografía no hay respuesta que elegir: lo dice, en vez de «ninguna todavía»', () => {
+    const vim = { ...base, kind: 'vim' } as unknown as VimExercise;
+    const typing = { ...base, kind: 'typing' } as unknown as TypingExercise;
+    expect(chosenAnswerText(vim, null)).toBe('(no aplica: reto de teclado)');
+    expect(chosenAnswerText(typing, null)).toBe('(no aplica: reto de teclado)');
+  });
+
+  it('el código del ejercicio: el de la pregunta, el de la trampa o las líneas del error', () => {
+    const bug: BugExercise = { ...base, kind: 'bug', code: ['a', 'b'], answer: 1 };
+    expect(exerciseCode(bug)).toBe('a\nb');
+    const order: OrderExercise = { ...base, kind: 'order', lines: ['uno'] };
+    expect(exerciseCode(order)).toBeUndefined();
+  });
+});

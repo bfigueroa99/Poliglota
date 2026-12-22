@@ -58,7 +58,7 @@ import { AchievementIcon, Glyph, Medal } from '../ui/Icons';
 import { Inline, Markdown } from '../ui/Markdown';
 import { Mascot, MascotSays, useMascotLine, type MascotMood } from '../ui/Mascot';
 import { plural } from '../ui/plural';
-import { ReportLink, chosenAnswerText, type ReportTarget } from '../ui/ReportLink';
+import { ReportLink, chosenAnswerText, exerciseCode, type ReportTarget } from '../ui/ReportLink';
 import { ShareBox } from '../ui/Share';
 import { play } from '../ui/sound';
 import { medalCheer, TrackMedal } from '../ui/TrackMedal';
@@ -881,7 +881,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
               trackName: itemTrack?.name,
               levelId: item.levelId,
               levelTitle: itemLevelTitle,
-              exercise: { key: item.key, prompt: ex.prompt, answer: chosenAnswerText(ex, turn.value) },
+              exercise: { key: item.key, prompt: ex.prompt, code: exerciseCode(ex), answer: chosenAnswerText(ex, turn.value) },
             }}
           />
         </p>
