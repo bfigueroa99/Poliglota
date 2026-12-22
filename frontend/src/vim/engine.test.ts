@@ -1449,7 +1449,7 @@ describe('macros', () => {
     expect(run('uno\ndos', 'qa/zzz<CR>A!<Esc>qu@a').text).toBe('uno\ndos');
   });
 
-  it('cada @a se deshace de una vez, con su conteo, como en Vim', () => {
+  it('cada @a (y cada :normal) se deshace de una vez, con su conteo, como en Vim', () => {
     // Lo esperado salió de `loop.py vim` (Vim de verdad, con feedkeys).
     const casos: [string, string, string, Pos][] = [
       ['abcdef', 'qaxxq@au', 'cdef', [0, 0]],
@@ -1463,11 +1463,42 @@ describe('macros', () => {
       ['abc def', 'qaxwxq0@au', 'bc ef', [0, 0]],
       // Una macro que termina en insertar: el `<Esc>` cierra el mismo paso.
       ['xxiZ\nabcdef', '"ay$j0@a<Esc>u', 'xxiZ\nabcdef', [1, 0]],
+      // Una macro con `u` adentro: su `u` es un paso, y lo que cambia después, otro solo.
+      ['abcdefgh', 'xqauxxq@a', 'defgh', [0, 0]],
+      ['abcdefgh', 'xqauxxq@au', 'bcdefgh', [0, 0]],
+      ['abcdefgh', 'xqauxxq@au<C-r>', 'defgh', [0, 0]],
+      ['abcdefgh', 'xxqauxq@au', 'bcdefgh', [0, 0]],
+      ['abcdefgh', 'xxqauxq@auu', 'abcdefgh', [0, 0]],
+      ['abcdefgh', 'xxqauq@au', 'abcdefgh', [0, 0]],
+      ['abcdefgh', 'xqaxuq@au', 'abcdefgh', [0, 0]],
+      // `<C-r>` adentro también corta el paso, también en una macro anidada.
+      ['abcdefgh', 'xqau<C-r>xq@au', 'cdefgh', [0, 0]],
+      ['abcdefgh', 'xxqauu<C-r>xq@au', 'bcdefgh', [0, 0]],
+      ['abcdefghijkl', 'xqau<C-r>xq2@au', 'defghijkl', [0, 0]],
+      ['abcdefghijkl', 'xqau<C-r>xq@a@@u', 'defghijkl', [0, 0]],
+      ['abcdefghijkl', 'xxqbu<C-r>xqqa@bq@au', 'efghijkl', [0, 0]],
+      ['abcdefghijkl', 'xxqbuqqa@b<C-r>xq@au', 'cdefghijkl', [0, 0]],
+      ['abcdefghijkl', 'xxqauu<C-r><C-r>xq@au', 'defghijkl', [0, 0]],
+      ['abcdefghijkl', 'xxqbuxqqa@bxq@au', 'cdefghijkl', [0, 0]],
+      // `:normal u` deshace de verdad, también dentro de una macro.
+      ['abcdefgh', 'xqa:norm u<CR>xq@au', 'abcdefgh', [0, 0]],
+      ['abcdefgh', 'xqa:norm u<CR>xq@auu', 'abcdefgh', [0, 0]],
+      ['abcdefghijkl', 'xxqa:norm uu<CR>xq@au', 'abcdefghijkl', [0, 0]],
+      ['abcdef', 'x:norm u<CR>u', 'abcdef', [0, 0]],
+      ['abcdef', 'xx:norm ux<CR>u', 'bcdef', [0, 0]],
+      ['abcdef', 'xx:norm ux<CR>uu', 'abcdef', [0, 0]],
+      ['abcdef', 'xx:norm u<CR><C-r>', 'cdef', [0, 0]],
     ];
     for (const [texto, teclas, esperado, cursor] of casos) {
       const v = run(texto, teclas);
       expect([teclas, v.text, v.cursor]).toEqual([teclas, esperado, cursor]);
     }
+  });
+
+  it('con la pila de deshacer en su tope de 500, @a también se deshace de una vez', () => {
+    // Lo esperado salió de `loop.py vim abcdef` con las mismas teclas: `cdef` y las 501 `x` [0, 0].
+    const v = run('abcdef', 'Ax<Esc>'.repeat(501) + '0qaxxq@au');
+    expect([v.text, v.cursor]).toEqual(['cdef' + 'x'.repeat(501), [0, 0]]);
   });
 
   it('muestra que está grabando', () => {

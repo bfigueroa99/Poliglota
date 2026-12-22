@@ -269,6 +269,14 @@ export class Vim {
   private pending: string[] = [];
   private want = 0;
   private undoStack: Snapshot[] = [];
+  // Cuántos pasos sacó el tope de 500 por el fondo de la pila: con él, una altura de la pila sigue siendo la misma
+  // aunque la pila se corra.
+  private undoShifted = 0;
+  // La altura de la pila (contando lo corrido) tras el último `u` o `<C-r>` de la macro que corre, o null si no hubo:
+  // como en Vim, cada uno corta el paso, y al terminar se juntan en uno solo los pasos anotados después.
+  private macroCut: number | null = null;
+  // Cuántos `:normal` o `:g` están juntando sus pasos: un `u` o `<C-r>` adentro también los corta.
+  private grouping = 0;
   private redoStack: Snapshot[] = [];
   private pendingUndo: Snapshot | null = null;
   private insertSession: InsertSession | null = null;
@@ -1382,8 +1390,9 @@ export class Vim {
     if (!keys || this.depth > 20) return;
     this.lastMacro = reg;
     this.depth++;
-    const depth = this.undoStack.length;
-    const below = this.undoStack[depth - 1];
+    const outerCut = this.macroCut;
+    const start = this.undoStack.length + this.undoShifted;
+    this.macroCut = null;
     // Como en Vim, el primer comando que falla corta la macro: así `999@a` se detiene al final del archivo.
     run: for (let i = 0; i < n; i++) {
       for (const k of keys) {
@@ -1392,10 +1401,15 @@ export class Vim {
       }
     }
     this.depth--;
+    const cut = this.macroCut;
+    // Un corte de la macro de adentro también corta la de afuera (`@b` con `u` dentro de `@a`).
+    this.macroCut = cut ?? outerCut;
+    const low = cut ?? start;
     // Como en Vim, `@a` (con su conteo) se deshace de una vez: queda solo el primer paso que anotó, que guarda el texto
     // de antes y el cursor del primer cambio. Si la macro termina en insertar, ese paso es el que cierra `<Esc>`. Si la
-    // macro deshizo por debajo de donde empezó, o el tope de 500 corrió la pila, se dejan los pasos como están.
-    if (this.undoStack.length <= depth || this.undoStack[depth - 1] !== below) return;
+    // macro deshizo o rehízo (`u` o `<C-r>` adentro), se juntan solo los pasos que anotó después del último.
+    const depth = Math.max(0, low - this.undoShifted);
+    if (this.undoStack.length <= depth) return;
     if (this.mode === 'insert' && this.pendingUndo) {
       this.pendingUndo = this.undoStack[depth];
       this.undoStack.splice(depth);
@@ -1410,7 +1424,10 @@ export class Vim {
 
   private pushUndo(s: Snapshot): void {
     this.undoStack.push(s);
-    if (this.undoStack.length > 500) this.undoStack.shift();
+    if (this.undoStack.length > 500) {
+      this.undoStack.shift();
+      this.undoShifted++;
+    }
     this.redoStack = [];
   }
 
@@ -1427,6 +1444,11 @@ export class Vim {
     }
     this.redoStack.push(this.snapshot());
     this.restore(s);
+    this.markMacroCut();
+  }
+
+  private markMacroCut(): void {
+    if (this.depth > 0 || this.grouping > 0) this.macroCut = this.undoStack.length + this.undoShifted;
   }
 
   private redo(): void {
@@ -1437,6 +1459,7 @@ export class Vim {
     }
     this.undoStack.push(this.snapshot());
     this.restore(s);
+    this.markMacroCut();
   }
 
   // ── Modo insertar ───────────────────────────────────────────────────────────
@@ -2026,7 +2049,22 @@ export class Vim {
     }
     const before = this.snapshot();
     const depth = this.undoStack.length;
-    this.ex(body);
+    const outerCut = this.macroCut;
+    this.macroCut = null;
+    this.grouping++;
+    try {
+      this.ex(body);
+    } finally {
+      this.grouping--;
+    }
+    const cut = this.macroCut;
+    this.macroCut = cut ?? outerCut;
+    // `:normal u` deshace de verdad, como en Vim: no se anota como un cambio, y lo que cambia después es un paso aparte.
+    if (cut !== null) {
+      const at = Math.max(0, cut - this.undoShifted);
+      if (this.undoStack.length > at + 1) this.undoStack.splice(at + 1);
+      return;
+    }
     // `:normal` y `:g` corren varios comandos, y cada uno anota su cambio: el comando entero se deshace de una vez. Un
     // paso que no cambió el texto (`:norm cl` en una línea vacía) también cuenta, como en Vim.
     const first = this.undoStack[depth];
