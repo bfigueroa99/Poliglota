@@ -258,7 +258,7 @@ describe('el examen con cuenta: antes de cerrarlo trae el progreso del servidor 
     return () => release();
   };
 
-  it('mientras espera al servidor lo dice al lector de pantalla, y no se cierra dos veces', async () => {
+  it('mientras espera al servidor lo dice en la página con un aviso de estado, y no se cierra dos veces', async () => {
     const local = seedProgress({ levels: allLevels() });
     const server = account(local);
     renderWithGame(<Player spec={spec} />);
@@ -277,6 +277,7 @@ describe('el examen con cuenta: antes de cerrarlo trae el progreso del servidor 
     const closing = screen.getByRole('button', { name: 'Continuar' });
     expect(closing).toHaveAttribute('aria-disabled', 'true');
     expect(closing).toHaveFocus();
+    expect(await axeViolations()).toEqual([]);
     await user.click(closing);
     expect(gets()).toBe(2);
     release();
