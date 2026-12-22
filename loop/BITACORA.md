@@ -1272,3 +1272,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #197; abrí #199 (bordes sueltos del motor)
 - PR: #200
 - Siguiente: ya van cuatro iteraciones seguidas de bordes del motor de Vim; algo que le rinda más al jugador, como el `feedback` de los `bug` de go (29/44, el «Siguiente» del Loop 102)
+
+## Loop 106 · ISSUE · 2026-12-22
+- Qué: los comandos que en Vim guardan el deshacer antes de mirar si cambian algo dejan su paso vacío también en el motor: `<`, `>`, `gu`, `gU` y `g~` (por movimiento, objeto, doble y en visual), y `3J` en la última línea. El `u` siguiente deshace ese paso vacío y no lo de antes, `<C-r>` lo rehace y `.` repite el comando. `3J` en la última línea ya no falla: lleva el cursor a la columna 0. Y como en `nv_join`, la cuenta que se pasa del final se recorta antes de guardarla para `.`: tras un `3J` en la última línea, `.` es un `J` que falla, y `jj3Jgg.` une dos líneas, no cuatro.
+- Por qué: el parte dio ISSUE (8 pedidos del dueño) y tomé #196, el primero de los pedidos. Lo había anotado el Loop 104.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 140, frontend: tests: 1843, backend: tests: 282`. Lo esperado sale de `loop.py vim` (Vim 9.1). Por ejemplo, `foo bar` + `Acd<Esc><<u` da `{"texto": "foo barcd", "modo": "normal", "cursor": [0, 0]}`, y `a\nb\nc\nd` + `G3Jgg.` da `"a b\nc\nd"` [0,1]. Sin el cambio de `engine.ts`, la prueba nueva de `engine.test.ts` falla (`"foo bar" Acd<Esc><<u: expected [ 'foo bar', [ +0, 6 ], 'normal' ] to deeply equal [ 'foo barcd', [ +0, +0 ], 'normal' ]`). Con el cambio, `src/vim/` da `115 passed`. Puerta: `verificar: VERDE (152 s)` y, tras la revisión, `verificar: VERDE (154 s)`, las dos con `PUERTA VERDE · sello guardado`. No se toca nada que se vea, así que no corrí las e2e.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, unos 80 casos comparando Vim, `loop/106` y `dev`). Encontró dos cosas para arreglar, las dos ya arregladas y con sus casos: `.` tras un `3J` recortado repetía la cuenta original en vez de la recortada, y `3J` en la última línea no llevaba el cursor a la columna 0. Encontró también un menor, ya aplicado: el caso `3J.u` pasaba sin el cambio y ahora es `3J.uu`. Los huecos anteriores a este cambio los abrí en #201: `~` sin operador, `guh` en la columna 0, `:<` y `r` sin cambio.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (la cuenta recortada y el cursor de `3J`, tras la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba, vista fallar sin el cambio)
+- Issues: Refs #196; Refs #199 (punto 2, `3J` en la última línea); abrí #201 (más comandos sin efecto sin su paso vacío)
+- PR: #202
+- Siguiente: el «Siguiente» del Loop 105 sigue en pie: algo que le rinda más al jugador que otro borde del motor, como el `feedback` de los `bug` de go
