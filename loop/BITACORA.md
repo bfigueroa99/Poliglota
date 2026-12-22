@@ -813,3 +813,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: ninguna de la tabla (no es una regla del juego, del editor ni una pantalla); el revisor leyó `engineering-code-review`
 - Issues: sin pedidos
 - PR: #134
+
+## Loop 68 · QA · 2026-12-22
+- Qué: en la tarjeta «Cuenta» del perfil, un `role="status"` que ya está en la página (vacío en reposo) dice «Entrando…» o «Creando la cuenta…» mientras se espera al servidor, y se vacía al responder, en el mismo render en que aparece el aviso de error. Antes, quien usa un lector solo oía que el botón quedaba `aria-disabled`. `.account-status` guarda un renglón entero (`min-height: 1lh`): la tarjeta no crece al aparecer el texto.
+- Por qué: el parte dio QA (más deuda, 8; JUEGO seco cedió). Es el «Siguiente» del Loop 64 (que la tarjeta diga en un `role="status"` que está entrando o creando la cuenta). Directiva §1, punto 3.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1779, backend: tests: 278`. Sin el cambio, las dos pruebas nuevas de `Profile.test.tsx` → `Unable to find an accessible element with the role "status"`; con él, `npx vitest run src/screens/Profile.test.tsx src/state.test.tsx` → `Tests 17 passed (17)`. La e2e nueva de `e2e/django/cuenta.e2e.ts`, a 390 px, demora el login con `page.route` y mira el aviso, el alto de la tarjeta y axe con contraste: con `min-height: 1.5em` → `Expected: 466.421875 Received: 467.8125`; con `1lh`, `3 passed (6.8s)`. `npm run e2e` → `71 passed (2.0m)` y `71 passed (1.9m)`. Puerta: `verificar: VERDE (99 s)` y `verificar: VERDE (97 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio; revirtió `Profile.tsx` y `styles.css` y vio fallar las pruebas nuevas). Dos hallazgos (arreglar), del mismo punto: la e2e comparaba la caja del botón, que está encima del aviso y no se mueve nunca, y con `1.5em` la tarjeta sí crecía 1,4 px; arreglados en el segundo commit, que revisé yo. Dos menores: la tarjeta en reposo queda 27 px más alta (el renglón vacío y el `gap`), el precio de que la región exista antes de anunciar; y, de antes, al entrar con éxito el formulario se desmonta, el foco cae al `<body>` y nada anuncia la sesión iniciada.
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · medium, al primer intento no (el alto, tras la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/accessibility-review/SKILL.md` (4.1.3 mensajes de estado; 1.3.1); el revisor leyó `engineering-code-review` y `accessibility-review`
+- Issues: sin pedidos
+- PR: #135
+- Siguiente: que entrar o crear la cuenta con éxito anuncie la sesión iniciada y deje el foco en la tarjeta (hoy el formulario se desmonta y el foco cae al `<body>`)
