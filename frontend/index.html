@@ -5,7 +5,40 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Aprende Vim, mecanografía, IA y lenguajes de programación jugando." />
+    <meta name="description" content="Aprende Vim, mecanografía, IA y lenguajes de programación jugando. Gratis, en español y sin anuncios." />
+    <!-- Lo que muestra un enlace compartido (Open Graph y Twitter) y lo que lee un buscador (JSON-LD), issue #167. La
+         misma descripción en los tres; src/share-meta.test.ts lo comprueba. La imagen es public/og-peuco.png, que
+         dibuja scripts/og-image.mjs. Va con ruta desde la raíz porque el repo no fija el dominio público: Facebook,
+         LinkedIn y X piden la dirección completa, que se pone aquí (con og:url) cuando el dominio esté decidido. -->
+    <meta property="og:title" content="Políglota" />
+    <meta property="og:site_name" content="Políglota" />
+    <meta property="og:description" content="Aprende Vim, mecanografía, IA y lenguajes de programación jugando. Gratis, en español y sin anuncios." />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_CL" />
+    <meta property="og:image" content="/og-peuco.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Peuco, la mascota de Políglota, junto al nombre de la app y lo que enseña." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Políglota" />
+    <meta name="twitter:description" content="Aprende Vim, mecanografía, IA y lenguajes de programación jugando. Gratis, en español y sin anuncios." />
+    <meta name="twitter:image" content="/og-peuco.png" />
+    <meta name="twitter:image:alt" content="Peuco, la mascota de Políglota, junto al nombre de la app y lo que enseña." />
+    <!-- Un bloque de datos, no un programa: el navegador no lo ejecuta y la CSP (script-src 'self') no lo toca. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Políglota",
+        "description": "Aprende Vim, mecanografía, IA y lenguajes de programación jugando. Gratis, en español y sin anuncios.",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Web",
+        "inLanguage": "es",
+        "isAccessibleForFree": true,
+        "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    </script>
     <!-- El color de la barra del navegador: el fondo de Atlas, en claro y en oscuro. -->
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5fc" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111225" />
