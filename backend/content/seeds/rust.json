@@ -3217,7 +3217,13 @@
                 "    lamp.toggle();",
                 "}"
               ],
-              "answer": 11
+              "answer": 11,
+              "lineFeedback": {
+                "1": "El campo `on: bool` está bien declarado: el struct compila.",
+                "5": "`fn toggle(&mut self)` compila: un método que cambia el struct pide `&mut self`. El problema es sobre qué se lo llama.",
+                "6": "`self.on = !self.on` compila: con `&mut self` el método puede cambiar el campo.",
+                "12": "rustc marca esta línea (E0596), pero llamar a `toggle` está bien: lo que hay que cambiar es la declaración, que no dice `mut`."
+              }
             },
             {
               "kind": "input",
@@ -3252,7 +3258,12 @@
                 "    println!(\"{}\", u.name);",
                 "}"
               ],
-              "answer": 6
+              "answer": 6,
+              "lineFeedback": {
+                "1": "El campo `name: String` está bien declarado: el problema aparece al crear el `User`.",
+                "2": "`age: u32` está bien declarado: lo que falta es darlo al crear `u`.",
+                "7": "Leer `u.name` compila; el error está antes, al crear `u` sin `age`."
+              }
             },
             {
               "kind": "choice",
@@ -3328,7 +3339,13 @@
                 "    println!(\"{}\", r.area());",
                 "}"
               ],
-              "answer": 7
+              "answer": 7,
+              "lineFeedback": {
+                "1": "Declarar el campo `width` compila: el problema es cómo se lo nombra dentro del método.",
+                "6": "`fn area(&self) -> u32` compila: con `&self` el método puede leer los campos, pero a través de `self`.",
+                "12": "Crear `r` con sus dos campos compila.",
+                "13": "Llamar a `r.area()` compila; el error está dentro del método."
+              }
             },
             {
               "kind": "order",
@@ -3415,7 +3432,13 @@
                 "    }",
                 "}"
               ],
-              "answer": 7
+              "answer": 7,
+              "lineFeedback": {
+                "2": "La variante `Yellow` está bien declarada: el problema es que el `match` no la atiende.",
+                "6": "La firma de `act` compila.",
+                "8": "El brazo de `Light::Red` está bien: el problema no es un brazo que está, sino el que falta.",
+                "9": "El brazo de `Light::Green` está bien. Agregar el de `Light::Yellow` es el arreglo, pero rustc marca la línea del `match`."
+              }
             },
             {
               "kind": "input",
@@ -3475,7 +3498,12 @@
                 "    println!(\"{}\", price(Large));",
                 "}"
               ],
-              "answer": 13
+              "answer": 13,
+              "lineFeedback": {
+                "2": "La variante `Large` está bien declarada; fuera del enum se nombra `Size::Large`.",
+                "5": "La firma de `price` compila.",
+                "8": "`Size::Large => 5` compila: aquí la variante va con su enum. El error está en la línea que la nombra sola."
+              }
             },
             {
               "kind": "choice",
@@ -3530,7 +3558,12 @@
                 "    }",
                 "}"
               ],
-              "answer": 7
+              "answer": 7,
+              "lineFeedback": {
+                "1": "`Circle(f64)` declara una variante con un solo `f64`: compila. El patrón tiene que tener esa misma forma.",
+                "6": "`match s {` compila; el error es la forma de uno de sus brazos.",
+                "8": "`Shape::Square(side)` desarma el único `f64` de `Square`: compila."
+              }
             },
             {
               "kind": "choice",
@@ -3644,7 +3677,11 @@
                 "    println!(\"{total}\");",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`let maybe: Option<i32> = Some(5);` compila: el número va envuelto en `Some`.",
+                "3": "Imprimir `total` no es lo que marca rustc: el error está antes, en la suma."
+              }
             },
             {
               "kind": "input",
@@ -3677,7 +3714,11 @@
                 "    }",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`let x: Option<u8> = Some(3);` compila.",
+                "3": "El brazo `Some(v)` está bien; falta el de `None`, y rustc marca el `match`."
+              }
             },
             {
               "kind": "choice",
@@ -3748,7 +3789,10 @@
                 "    println!(\"{level:?}\");",
                 "}"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "2": "Imprimir con `{level:?}` compila para un `Option`; el error está antes, al darle un número sin `Some`."
+              }
             },
             {
               "kind": "input",
