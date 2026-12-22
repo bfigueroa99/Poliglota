@@ -1236,13 +1236,16 @@ def tabla_cobertura(filas: list[Cobertura], titulo: str) -> list[str]:
               "-" * (ancho + 79)]
     for c in filas:
         lineas.append(f"{c.nombre:<{ancho}}  {c.ejercicios:>6}  {c.completos:>9}  {c.equivocadas:>11}  "
-                      f"{c.explicadas:>10}  {c.pct:>5.1f}  {c.bugs:>5}  {c.bugs_con:>9}  {c.pct_bug:>5.1f}")
+                      f"{c.explicadas:>10}  {c.pct:>5.1f}  {c.bugs:>5}  {c.bugs_con:>9}  "
+                      f"{f'{c.pct_bug:5.1f}' if c.bugs else '    —'}")
     return lineas
 
 
 def cobertura_texto(semillas: Path, pista: str = "", tope: int = 15) -> tuple[list[str], int]:
     """El informe: las pistas de peor a mejor, el total y los `tope` peores mundos (0: todos). Con `pista`,
-    sus mundos y los ejercicios a los que les falta explicación. Sale 1 si `pista` no existe."""
+    sus mundos y los ejercicios a los que les falta explicación. Sale 1 si `pista` no existe o `tope` < 0."""
+    if tope < 0:
+        return [f"--tope no puede ser negativo ({tope}): 0 muestra todos los mundos"], 1
     pistas, mundos = [], []
     for archivo in sorted(semillas.glob("*.json")):
         if archivo.name == "order.json":
@@ -1262,9 +1265,9 @@ def cobertura_texto(semillas: Path, pista: str = "", tope: int = 15) -> tuple[li
     if not pista:
         lineas += tabla_cobertura(orden_cobertura(pistas) + [total], "pista") + [""]
     peores = orden_cobertura(mundos)
-    if tope and not pista:
+    if tope:
         peores = peores[:tope]
-    lineas += tabla_cobertura(peores, "mundo" if pista or not tope else f"mundo (los {len(peores)} peores)")
+    lineas += tabla_cobertura(peores, "mundo" if not tope else f"mundo (los {len(peores)} peores)")
     if pista:
         lineas += ["", f"Sin explicación completa ({len(total.faltan)}), con el índice del ejercicio en su nivel:"]
         lineas += [f"  {f}" for f in total.faltan]
@@ -1616,7 +1619,7 @@ def main(argv=None) -> int:
     sub.add_parser("formato", help="el formato de una entrada de la bitácora")
     cb = sub.add_parser("cobertura", help="explicaciones por opción equivocada, por pista y mundo, de peor a mejor")
     cb.add_argument("--pista", default="", help="solo esa pista: sus mundos y los ejercicios que no la tienen")
-    cb.add_argument("--tope", type=int, default=15, help="cuántos mundos mostrar (0: todos)")
+    cb.add_argument("--tope", type=int, default=None, help="cuántos mundos mostrar (0: todos; con --pista, 0 por omisión)")
     es = sub.add_parser("esperar", help="lanza desacoplado y espera en tramos (124 mientras sigue)")
     es.add_argument("nombre")
     es.add_argument("--tramo", type=int, default=540)
@@ -1681,7 +1684,8 @@ def main(argv=None) -> int:
         print("check: ok" if not errores else f"check: {len(errores)} error(es)")
         return 0 if not errores else 1
     if a.orden == "cobertura":
-        lineas, codigo = cobertura_texto(RAIZ / SEMILLAS, a.pista, a.tope)
+        tope = a.tope if a.tope is not None else (0 if a.pista else 15)
+        lineas, codigo = cobertura_texto(RAIZ / SEMILLAS, a.pista, tope)
         print("\n".join(lineas))
         return codigo
     if a.orden == "formato":

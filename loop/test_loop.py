@@ -1360,6 +1360,12 @@ class CoberturaTest(unittest.TestCase):
             self.assertEqual(L.cobertura_texto(raiz, pista="no-existe")[1], 1)
             lineas, _ = L.cobertura_texto(raiz, tope=1)
             self.assertEqual(len([ln for ln in lineas if "/m1" in ln]), 1)
+            self.assertEqual(L.cobertura_texto(raiz, tope=-1)[1], 1)
+            # Una pista sin bugs no tiene porcentaje de bugs: «—», no 100 %.
+            buena = next(ln for ln in L.cobertura_texto(raiz)[0] if ln.startswith("buena "))
+            self.assertEqual(buena.split()[-1], "—")
+            self.assertEqual(len([ln for ln in L.cobertura_texto(raiz, pista="sin-bugs", tope=1)[0]
+                                  if "/m1" in ln]), 1)
 
     def test_las_semillas_del_repo_se_leen(self):
         codigo, salida = callar(L.main, ["cobertura"])
