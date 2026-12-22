@@ -3220,7 +3220,7 @@
               "answer": 11,
               "lineFeedback": {
                 "1": "El campo `on: bool` está bien declarado: el struct compila.",
-                "5": "`fn toggle(&mut self)` compila: un método que cambia el struct pide `&mut self`. El problema es sobre qué se lo llama.",
+                "5": "`fn toggle(&mut self)` compila: un método que cambia el struct pide `&mut self`. El problema es la variable sobre la que se llama.",
                 "6": "`self.on = !self.on` compila: con `&mut self` el método puede cambiar el campo.",
                 "12": "rustc marca esta línea (E0596), pero llamar a `toggle` está bien: lo que hay que cambiar es la declaración, que no dice `mut`."
               }
@@ -3680,7 +3680,7 @@
               "answer": 2,
               "lineFeedback": {
                 "1": "`let maybe: Option<i32> = Some(5);` compila: el número va envuelto en `Some`.",
-                "3": "Imprimir `total` no es lo que marca rustc: el error está antes, en la suma."
+                "3": "`println!(\"{total}\")` está bien escrito; el error está antes, en la suma."
               }
             },
             {
