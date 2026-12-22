@@ -21,9 +21,11 @@ import {
   MASTERY_MAX,
   MASTERY_TO_UNLOCK,
   masteryOf,
+  mergeProgress,
   PLACEMENT_MAX_MISTAKES,
   playerLevel,
   type AppliedResult,
+  type Progress,
 } from '../core/game';
 import { pickRecallCards } from '../core/recall';
 import { CHALLENGE_SIZE, ROUND_NAMES } from '../core/rounds';
@@ -165,7 +167,7 @@ const LEAVE: Record<PlaySpec['mode'], { label: string; what: string }> = {
 };
 
 export function Player({ spec }: { spec: PlaySpec }) {
-  const { progress, setProgress, tracks } = useGame();
+  const { progress, setProgress, tracks, user, fetchServerProgress } = useGame();
   const items = spec.items;
   const maxHearts = spec.hearts ?? 0;
   const withHearts = spec.hearts !== null;
@@ -209,6 +211,9 @@ export function Player({ spec }: { spec: PlaySpec }) {
   // En qué ejercicios se pidió ayuda: en el reto del día, esa parte no sale bien y vuelve al repaso, como en un nivel.
   const helped = useRef(new Set<number>());
   const [dailyOutcome, setDailyOutcome] = useState<DailyOutcome | null>(null);
+  // Con cuenta, el examen espera al servidor antes de cerrarse (#119): mientras, no se cierra dos veces.
+  const [closing, setClosing] = useState(false);
+  const closingRef = useRef(false);
 
   const item = items[turn.index];
   const ex = item.exercise;
@@ -338,6 +343,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
   }, [loseHeart, hearts, turn.index, withHearts]);
 
   const finish = useCallback(() => {
+    if (closingRef.current) return;
     const now = new Date();
     const started = startedAt.current ?? now.getTime();
     const seconds = sessionSeconds(started, now.getTime(), total);
@@ -348,6 +354,12 @@ export function Player({ spec }: { spec: PlaySpec }) {
     const answers = items.flatMap((it, i) => (it.difficulty === undefined ? [] : [{ trackId: it.trackId, difficulty: it.difficulty, correct: firstTry.includes(i) }]));
     // «Encuentra el error» acertado sin ayuda: lo que cuenta el logro «Cazabichos».
     const bugs = firstTry.filter((i) => items[i].exercise.kind === 'bug').length;
+    const show = (r: AppliedResult & { passed?: boolean; counted?: boolean }) => {
+      setProgress(r.progress);
+      setResult(r);
+      setPhase('done');
+      play('win');
+    };
     let r: AppliedResult & { passed?: boolean; counted?: boolean };
     if ((spec.mode === 'level' || spec.mode === 'legendary') && spec.level) {
       r = (spec.mode === 'legendary' ? applyLegendary : applyOutcome)(
@@ -394,7 +406,23 @@ export function Player({ spec }: { spec: PlaySpec }) {
     } else if (spec.mode === 'exam' && spec.exam) {
       // Sale bien lo que salió limpio a la primera: Vim dentro del par y sin ver la solución, la mecanografía en la meta.
       const results = items.map((it, i) => ({ key: it.key, correct: firstTry.includes(i) }));
-      r = applyExam(progress, spec.exam.trackId, results, tracks, now, { combo: maxCombo, seconds, bugs });
+      const trackId = spec.exam.trackId;
+      const close = (base: Progress) => show(applyExam(base, trackId, results, tracks, now, { combo: maxCombo, seconds, bugs }));
+      // Con cuenta, se cierra sobre lo que el servidor guarda ahora: si otro dispositivo reprobó hoy y este no se
+      // enteró, este intento no cuenta (#119). Sin red o sin respuesta a tiempo, con lo de aquí: un aprobado de otro
+      // dispositivo igual se conserva al fusionar (mergeExams se queda con el primer `passedAt`). Sin cuenta, al tiro.
+      if (!user) {
+        close(progress);
+        return;
+      }
+      closingRef.current = true;
+      setClosing(true);
+      void fetchServerProgress().then((saved) => {
+        closingRef.current = false;
+        setClosing(false);
+        close(saved ? mergeProgress(progress, saved) : progress);
+      });
+      return;
     } else if (spec.mode === 'placement' && spec.placement) {
       // Los que costaron (un error, pedir ayuda, ver la solución) van al repaso para mañana, como en un nivel.
       r = applyPlacement(progress, spec.placement.track, spec.placement.worldIndex, mistakes, items.map((it) => it.key), tracks, now, [...costly.current].map(keyOf), seconds);
@@ -404,11 +432,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
       const due = spec.mode === 'review';
       r = applySession(progress, results, due ? 'review' : 'practice', tracks, now, due, { combo: maxCombo, seconds, bugs });
     }
-    setProgress(r.progress);
-    setResult(r);
-    setPhase('done');
-    play('win');
-  }, [progress, spec, items, total, mistakes, overPar, underPar, maxCombo, tracks, setProgress]);
+    show(r);
+  }, [progress, spec, items, total, mistakes, overPar, underPar, maxCombo, tracks, setProgress, user, fetchServerProgress]);
 
   const next = useCallback(() => {
     if (!turn.revealed) return;
@@ -852,8 +877,15 @@ export function Player({ spec }: { spec: PlaySpec }) {
               )}
               <p className="explain"><Inline text={ex.explain} /></p>
             </div>
-            <button className={`btn big ${turn.correct ? 'success' : 'danger'}`} type="button" autoFocus aria-describedby="resultado" onClick={next}>
-              {outOfHearts ? 'Ver resultado' : 'Continuar'}
+            <button
+              className={`btn big ${turn.correct ? 'success' : 'danger'}`}
+              type="button"
+              autoFocus
+              aria-describedby="resultado"
+              aria-disabled={closing || undefined}
+              onClick={next}
+            >
+              {closing ? 'Cerrando el examen…' : outOfHearts ? 'Ver resultado' : 'Continuar'}
             </button>
           </div>
         ) : ex.kind === 'typing' ? (
@@ -1335,7 +1367,7 @@ function SessionResults({ spec, result, firstTryRight, total, passed, seconds, o
 
 /**
  * El cierre del examen de una certificación: la nota, si aprobó y qué sigue (reclamar o volver otro día). Un intento
- * que no contó (`counted: false` en `applyExam`: ya lo había reprobado hoy, por ejemplo en otra pestaña) lo dice,
+ * que no contó (`counted: false` en `applyExam`: ya lo había reprobado hoy, en otra pestaña u otro dispositivo) lo dice,
  * con la nota pero sin aprobar.
  */
 function ExamResults({ spec, exam, result, right, total, seconds }: {
@@ -1352,7 +1384,7 @@ function ExamResults({ spec, exam, result, right, total, seconds }: {
   const wrong = total - right;
   const title = !counted ? 'Este intento no cuenta' : passed ? '¡Aprobaste el examen!' : 'Esta vez no alcanzó';
   const text = !counted
-    ? 'Ya rendiste este examen hoy (quizás en otra pestaña): mañana puedes volver a rendirlo.'
+    ? 'Ya rendiste este examen hoy (quizás en otra pestaña o en otro dispositivo): mañana puedes volver a rendirlo.'
     : passed
       ? `Ya puedes reclamar tu certificado de ${exam.trackName}.`
       : `Te faltaron ${plural(exam.pass - right, 'pregunta')} para aprobar. Lo que costó vuelve mañana al repaso, y mañana puedes volver a rendirlo.`;

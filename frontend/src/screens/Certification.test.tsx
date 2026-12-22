@@ -155,6 +155,111 @@ describe('el examen', () => {
   });
 });
 
+describe('el examen con cuenta: antes de cerrarlo trae el progreso del servidor (#119)', () => {
+  const pregunta = (n: number): ChoiceExercise => ({
+    kind: 'choice',
+    prompt: `¿Cuánto es ${n} + ${n}?`,
+    options: [String(n * 2), String(n * 2 + 1)],
+    answer: 0,
+    explain: 'Sumar.',
+    hint: 'Cuenta con los dedos.',
+  });
+  const spec: PlaySpec = {
+    mode: 'exam',
+    title: 'Examen de C',
+    color: '#336699',
+    items: [1, 2].map((n) => ({ exercise: pregunta(n), key: `c/printf-y-tipos/0000000${n}`, trackId: 'c', levelId: 'printf-y-tipos', syntax: 'c' as const })),
+    hearts: null,
+    backHref: '#certificacion-c',
+    backLabel: 'Volver a la certificación',
+    exam: { trackId: 'c', trackName: 'C', pass: 2 },
+  };
+  /** El servidor de una cuenta, con el progreso que guarda (se puede cambiar a mitad del examen: otro dispositivo). */
+  const account = (start: Progress) => {
+    const server = { progress: start };
+    network.routes = {
+      'GET auth/me/': () => ({ status: 200, json: { user: { username: 'ada' } } }),
+      'GET csrf/': () => ({ status: 204 }),
+      'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: BUNDLED_TRACKS } }),
+      'GET progress/': () => ({ status: 200, json: { progress: server.progress, updated_at: ISO } }),
+      'PUT progress/': (body) => {
+        server.progress = (body as { progress: Progress }).progress;
+        return { status: 200, json: { progress: server.progress, updated_at: ISO } };
+      },
+    };
+    return server;
+  };
+  const answer = async (answers: string[]) => {
+    const user = userEvent.setup();
+    for (const a of answers) {
+      await user.click(screen.getByRole('button', { name: a }));
+      await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+      await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    }
+  };
+  const gets = () => network.calls.filter((c) => c.method === 'GET' && c.path === 'progress/').length;
+
+  it('reprobado hoy en otro dispositivo que este no vio: el intento de aquí no cuenta aunque saque la nota', async () => {
+    const local = seedProgress({ levels: allLevels() });
+    const server = account(local);
+    renderWithGame(<Player spec={spec} />);
+    await waitFor(() => expect(gets()).toBe(1));
+    // Mientras se rinde aquí, el teléfono reprueba y lo sube.
+    const failed = { c: { best: 1, total: 2, lastDay: dayOf(new Date()) } };
+    server.progress = { ...local, exams: failed };
+    await answer(['2', '4']);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Este intento no cuenta' })).toBeInTheDocument();
+    expect(screen.getByText(/Ya rendiste este examen hoy/)).toHaveTextContent('en otro dispositivo');
+    expect(screen.queryByRole('link', { name: 'Reclamar el certificado' })).not.toBeInTheDocument();
+    expect(gets()).toBe(2);
+    expect(savedProgress().exams).toEqual(failed);
+    expect(network.unhandled).toEqual([]);
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('aprobado hoy en otro dispositivo: reprobar aquí no le quita el aprobado ni le da otra vez su XP', async () => {
+    const local = seedProgress({ levels: allLevels() });
+    const server = account(local);
+    renderWithGame(<Player spec={spec} />);
+    await waitFor(() => expect(gets()).toBe(1));
+    const passedAt = new Date().toISOString();
+    server.progress = { ...local, exams: { c: { best: 2, total: 2, lastDay: dayOf(new Date()), passedAt } } };
+    await answer(['3', '4']);
+    await screen.findByRole('heading', { level: 1 });
+    expect(savedProgress().exams?.c).toEqual({ best: 2, total: 2, lastDay: dayOf(new Date()), passedAt });
+  });
+
+  it('sin red al cerrar, el examen se cierra con lo que hay en este dispositivo', async () => {
+    const local = seedProgress({ levels: allLevels() });
+    account(local);
+    renderWithGame(<Player spec={spec} />);
+    await waitFor(() => expect(gets()).toBe(1));
+    // Se cae la conexión: el pedido falla como falla `fetch` sin red.
+    network.routes!['GET progress/'] = () => {
+      throw new TypeError('Failed to fetch');
+    };
+    await answer(['2', '4']);
+    expect(await screen.findByRole('heading', { level: 1, name: '¡Aprobaste el examen!' })).toBeInTheDocument();
+    expect(gets()).toBe(2);
+    expect(savedProgress().exams?.c?.passedAt).toBeTruthy();
+  });
+
+  it('sin cuenta no le pide nada al servidor: cierra con lo de este dispositivo', async () => {
+    seedProgress({ levels: allLevels() });
+    network.routes = {
+      'GET auth/me/': () => ({ status: 200, json: { user: null } }),
+      'GET csrf/': () => ({ status: 204 }),
+      'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: BUNDLED_TRACKS } }),
+    };
+    renderWithGame(<Player spec={spec} />);
+    await waitFor(() => expect(network.calls.some((c) => c.path === 'auth/me/')).toBe(true));
+    await answer(['2', '4']);
+    expect(await screen.findByRole('heading', { level: 1, name: '¡Aprobaste el examen!' })).toBeInTheDocument();
+    expect(gets()).toBe(0);
+    expect(network.unhandled).toEqual([]);
+  });
+});
+
 describe('reclamar el certificado', () => {
   it('pide un nombre y el compromiso de honestidad; reclamado, queda en el progreso con el logro', async () => {
     seedProgress({ levels: allLevels(), exams: passedExam });

@@ -1105,8 +1105,9 @@ export function applyWorkshopStep(prev: Progress, o: WorkshopStepOutcome, tracks
  * Reprobado, el próximo intento es mañana (`retryTomorrow` en certification.ts): un intento que termina el mismo día
  * del reprobado (empezado antes en otra pestaña, que se entera por el evento `storage` de state.tsx) no cuenta y no
  * cambia nada (`counted: false`). Si no, bastaba con abrir el examen dos veces para rendirlo dos veces el mismo día.
- * Otro dispositivo no se entera a mitad del examen (el progreso del servidor se trae al entrar a la cuenta): eso no
- * lo cubre.
+ * Entre dispositivos, con cuenta, quien cierra el examen (screens/Player.tsx) trae antes el progreso del servidor y
+ * lo junta con el de aquí (#119): un reprobado de hoy en otro dispositivo llega como `before`. Sin red o sin cuenta
+ * no hay cómo saberlo.
  */
 export function applyExam(
   prev: Progress,
