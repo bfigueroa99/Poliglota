@@ -4,7 +4,7 @@
 
 import { findWorkshop } from '../../src/workshops/index';
 import { expect, test } from '../fixtures/prueba';
-import { sinScrollHorizontal } from '../paginas/diseno';
+import { chicos, sinScrollHorizontal } from '../paginas/diseno';
 
 const BITACORA = findWorkshop('bitacora-de-a-bordo')!;
 const TURNOS = findWorkshop('turnos-de-guardia')!;
@@ -61,5 +61,27 @@ test.describe('en un teléfono de 390 px', () => {
     await page.getByRole('button', { name: 'Comprobar' }).click();
     await expect(page.getByText('No pasa:', { exact: false })).toBeVisible();
     await sinScrollHorizontal(page, 'un taller con una prueba que falla');
+  });
+});
+
+// El tamaño de lo que se toca (WCAG 2.5.8): ‹ y › de los pasos son de un carácter y medían 23 px de ancho, como los del
+// calendario de la racha antes del Loop 46 (`objetivos.e2e.ts`). Cuadrados como su alto: 40 px, y 44 con el dedo.
+test('en escritorio, cada control de un taller mide al menos 24×24 px, también ‹ y › de los pasos', async ({ page }) => {
+  await page.goto('/#taller-bitacora-de-a-bordo');
+  await expect(page.getByRole('button', { name: 'Paso anterior' })).toBeVisible();
+  expect(await chicos(page, 24)).toEqual([]);
+});
+
+test.describe('con el dedo', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('‹ y › de los pasos de un taller miden 44×44 px', async ({ page }) => {
+    await page.goto('/#taller-bitacora-de-a-bordo');
+    for (const nombre of ['Paso anterior', 'Paso siguiente']) {
+      const caja = (await page.getByRole('button', { name: nombre }).boundingBox())!;
+      expect(caja.width, nombre).toBeGreaterThanOrEqual(44);
+      expect(caja.height, nombre).toBeGreaterThanOrEqual(44);
+    }
+    expect(await chicos(page, 24)).toEqual([]);
   });
 });

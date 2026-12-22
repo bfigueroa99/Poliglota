@@ -30,6 +30,23 @@ export async function sinScrollHorizontal(page: Page, pantalla: string): Promise
   expect(ancho, `${pantalla}: la página mide ${ancho} px de ancho en una pantalla de ${vista} px. ${culpables.join('; ')}`).toBeLessThanOrEqual(vista);
 }
 
+/** Los controles visibles de la pantalla que miden menos de `minimo` de ancho o de alto, con su tamaño. */
+export async function chicos(page: Page, minimo: number): Promise<string[]> {
+  return page.locator('main').evaluate((main, min) => {
+    const controles = main.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex="0"]');
+    const fuera: string[] = [];
+    for (const el of controles) {
+      const caja = el.getBoundingClientRect();
+      if (caja.width === 0 && caja.height === 0) continue; // oculto
+      if (caja.width < min || caja.height < min) {
+        const nombre = el.getAttribute('aria-label') || el.textContent?.trim() || el.getAttribute('type') || el.tagName;
+        fuera.push(`${el.tagName.toLowerCase()} «${nombre}» ${Math.round(caja.width)}×${Math.round(caja.height)}`);
+      }
+    }
+    return fuera;
+  }, minimo);
+}
+
 /** axe-core, el de node_modules: nada se trae de afuera. */
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 
