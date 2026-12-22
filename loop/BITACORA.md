@@ -766,3 +766,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #130
 - Siguiente: `lineFeedback` en los `bug` del tercer mundo de Rust (Propiedad, 10 sin él)
+
+## Loop 64 · QA · 2026-12-22
+- Qué: en la tarjeta «Cuenta» del perfil, «Entrar» y «Crear cuenta» ya no sueltan el foco mientras esperan al servidor: usan `aria-disabled` en vez de `disabled`, `submit` no repite el envío mientras espera y vacía el aviso al empezar (el mismo error se vuelve a anunciar). Los errores iban en un `<ul role="alert">`, que le quitaba a la lista su rol; ahora `<div role="alert">` la envuelve. `.btn[aria-disabled='true']` se ve como `.btn:disabled`, y el hover de atlas y el `:active` no lo tratan como activo.
+- Por qué: el parte dio QA (más deuda, 10; JUEGO seco cedió). Jugando el formulario de la cuenta a 390 px en Chromium contra Django, con datos inválidos (nombre con espacio, clave corta, numérica, nombre de 151, usuario inexistente): los mensajes se leen bien, pero tras cada rechazo `document.activeElement` era `<body>`, y el Tab siguiente empezaba desde el principio de la página (WCAG 2.4.3). Directiva §1, punto 3.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1774, backend: tests: 278`; `npm run e2e` en `dev` → `69 passed (2.0m)`. Sin el cambio, la e2e nueva de `e2e/django/cuenta.e2e.ts` → `expect(locator).toBeFocused() failed … Received: inactive`; las dos de la lista en `Profile.test.tsx` → `Unable to find an accessible element with the role "list"` (y axe: `aria-allowed-role`, `listitem`); las dos del doble envío, sin el guardia → `expected […] to have a length of 1 but got 3`. Con el cambio, `npx vitest run src/screens/Profile.test.tsx src/state.test.tsx` → `Tests 15 passed (15)` y `npm run e2e` → `70 passed (2.0m)`. Puerta: `verificar: VERDE (108 s)` y `verificar: VERDE (112 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio; revirtió `Profile.tsx` y `styles.css` y vio fallar las pruebas nuevas). Un hallazgo (arreglar): ninguna prueba cubría el guardia de doble envío; agregada. Dos menores: el hover de atlas iluminaba el botón en espera, y un segundo rechazo con el mismo texto no se volvía a anunciar; arreglados en el segundo commit, que revisé yo. Queda, de antes: no hay un «Entrando…» hablado mientras espera.
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · medium, al primer intento no (la prueba del doble envío, tras la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/accessibility-review/SKILL.md` (2.4.3 y 1.3.1 de su lista); el revisor leyó `engineering-code-review` y `accessibility-review`
+- Issues: sin pedidos
+- PR: #131
+- Siguiente: que la tarjeta de la cuenta diga en un `role="status"` que está entrando o creando la cuenta mientras espera al servidor

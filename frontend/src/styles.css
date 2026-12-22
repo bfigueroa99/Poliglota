@@ -611,11 +611,13 @@ html:has(.topbar) {
 
 /* Al apretar, la respuesta es casi inmediata; al soltar vuelve con la duración normal. Cómo responde el botón al
    apuntarlo, enfocarlo y apretarlo (un color, un brillo, un hundimiento) lo pone el tema. */
-.btn:active:not(:disabled) {
+.btn:active:not(:disabled):not([aria-disabled='true']) {
   transition-duration: var(--dur-press);
 }
 
-.btn:disabled {
+/* aria-disabled: el botón que espera al servidor no suelta el foco (Profile.tsx, la tarjeta de la cuenta). */
+.btn:disabled,
+.btn[aria-disabled='true'] {
   opacity: 0.45;
   cursor: not-allowed;
 }

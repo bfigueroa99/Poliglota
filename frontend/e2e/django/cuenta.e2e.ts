@@ -35,3 +35,24 @@ test('crea una cuenta desde el perfil: la sesión sobrevive a recargar y se pued
   await page.getByRole('button', { name: 'Entrar' }).click();
   await perfil.esperarSesion(usuario);
 });
+
+test.describe('con datos que el servidor rechaza', () => {
+  // El 400 del servidor es la respuesta esperada: Chrome lo anota en la consola.
+  test.use({ consolaEsperada: [/status of 400 \(Bad Request\) \[http:\/\/127\.0\.0\.1:\d+\/api\/auth\/(register|login)\/\]/] });
+
+  test('con el teclado, un «Crear cuenta» o un «Entrar» que el servidor rechaza deja el foco en el botón', async ({ page }) => {
+    const perfil = new Perfil(page);
+    await perfil.abrir();
+    await page.getByLabel('Usuario').fill('ana luz');
+    await page.getByLabel('Contraseña').fill('abc');
+    // Mientras espera al servidor, el botón no vuelve a mandar (lo prueba Profile.test.tsx), pero no suelta el foco:
+    // si lo soltara, el siguiente Tab empezaría desde el principio de la página.
+    for (const nombre of ['Crear cuenta', 'Entrar']) {
+      const boton = page.getByRole('button', { name: nombre });
+      await boton.focus();
+      await page.keyboard.press('Enter');
+      await expect(perfil.cuenta.getByRole('alert')).toContainText(nombre === 'Entrar' ? 'incorrectos' : 'sin espacios');
+      await expect(boton).toBeFocused();
+    }
+  });
+});
