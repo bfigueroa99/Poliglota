@@ -39,6 +39,11 @@ interface Snapshot {
   cursor: Pos;
 }
 
+/** Un paso de rehacer: el texto que vuelve y el paso de deshacer de donde salió, con el cursor de antes del cambio. */
+interface RedoStep extends Snapshot {
+  undone: Snapshot;
+}
+
 type MotionType = 'exclusive' | 'inclusive' | 'linewise';
 
 /** Los movimientos que, con `c`, `d` o `y`, no cancelan el operador cuando no pueden moverse (`motionRange`). */
@@ -294,8 +299,13 @@ export class Vim {
   // `:normal` de más afuera, o el último `u` o `<C-r>` adentro), o null fuera de ellos. Vim no corta el deshacer
   // mientras corre un registro: un `u` adentro deshace de una vez todo lo cambiado desde aquí.
   private syncAt: number | null = null;
-  private redoStack: Snapshot[] = [];
+  private redoStack: RedoStep[] = [];
   private pendingUndo: Snapshot | null = null;
+  /**
+   * El cursor que guarda el paso de deshacer de la línea de comandos, si el comando lo movió antes de cambiar el texto
+   * (como Vim antes de `u_save`): `:d` a la primera línea del rango, `:s` a la columna 0 de la primera que cambia.
+   */
+  private exUndoAt: Pos | null = null;
   private insertSession: InsertSession | null = null;
   /** En modo reemplazar, lo pisado desde donde empezó lo escrito: Backspace lo devuelve en orden inverso. */
   private overwritten: Overwritten[] = [];
@@ -1481,7 +1491,7 @@ export class Vim {
       this.fail();
       return;
     }
-    this.redoStack.push(this.snapshot());
+    this.redoStack.push({ ...this.snapshot(), undone: s });
     this.restore(s);
     this.markMacroCut();
   }
@@ -1508,9 +1518,36 @@ export class Vim {
       this.fail();
       return;
     }
-    this.undoStack.push(this.snapshot());
-    this.restore(s);
+    // El paso vuelve a la pila de deshacer tal cual: un `u` después deja el cursor donde lo dejaba el primero.
+    this.undoStack.push({ lines: [...this.lines], cursor: s.undone.cursor });
+    const before = this.lines;
+    this.lines = [...s.lines];
+    this.setCursor(this.redoCursor(before, s.undone.cursor));
     this.markMacroCut();
+  }
+
+  /**
+   * Dónde deja el cursor `<C-r>`, como `u_undoredo` de Vim: `at` es el cursor de antes del cambio (el que guarda el paso
+   * de deshacer). Si cae en lo que cambió, o justo encima, vuelve ahí; si no, a la primera línea que cambió, en su
+   * primer carácter que no es blanco. Si lo rehecho borró las últimas líneas, al primero que no es blanco de la última.
+   */
+  private redoCursor(before: string[], at: Pos): Pos {
+    const after = this.lines;
+    let first = 0;
+    while (first < before.length && first < after.length && before[first] === after[first]) first++;
+    let tail = 0;
+    while (
+      tail < before.length - first &&
+      tail < after.length - first &&
+      before[before.length - 1 - tail] === after[after.length - 1 - tail]
+    )
+      tail++;
+    const size = after.length - first - tail;
+    // Si no cambió ninguna línea (un paso vacío), Vim vuelve igual al cursor guardado.
+    let row = at[0];
+    if (first < before.length || first < after.length) row = at[0] >= first - 1 && at[0] <= first + size ? at[0] : first;
+    if (row >= after.length) return [after.length - 1, firstNonBlank(after[after.length - 1])];
+    return [row, at[0] === row ? at[1] : firstNonBlank(after[row])];
   }
 
   // ── Modo insertar ───────────────────────────────────────────────────────────
@@ -2220,6 +2257,8 @@ export class Vim {
     }
     const before = this.snapshot();
     const depth = this.undoStack.length;
+    const outerExUndoAt = this.exUndoAt;
+    this.exUndoAt = null;
     const outerCut = this.macroCut;
     this.macroCut = null;
     const outerSync = this.syncAt;
@@ -2233,6 +2272,8 @@ export class Vim {
     }
     const cut = this.macroCut;
     this.macroCut = cut ?? outerCut;
+    const exUndoAt = this.exUndoAt;
+    this.exUndoAt = outerExUndoAt;
     // `:normal u` deshace de verdad, como en Vim: no se anota como un cambio, y lo que cambia después es un paso aparte.
     if (cut !== null) {
       const at = Math.max(0, cut - this.undoShifted);
@@ -2244,7 +2285,9 @@ export class Vim {
     const first = this.undoStack[depth];
     this.undoStack.splice(depth);
     if (this.mode !== 'normal') return;
-    if (!sameLines(before.lines, this.lines)) this.pushUndo(before);
+    // Como en Vim, el cursor que guarda el paso es el del primer cambio de adentro (`:2norm Ax` lo deja al final de la 2).
+    const at = first?.cursor ?? exUndoAt;
+    if (!sameLines(before.lines, this.lines)) this.pushUndo(at ? { ...before, cursor: at } : before);
     else if (first) this.pushUndo({ ...before, cursor: first.cursor });
   }
 
@@ -2330,6 +2373,7 @@ export class Vim {
       return;
     }
     if (/^d(elete)?$/.test(rest)) {
+      this.exUndoAt ??= [from, this.fnb(from)];
       this.store(null, this.lines.slice(from, to + 1).join('\n'), true, 'delete');
       this.deleteLines(from, to);
       return;
@@ -2407,6 +2451,7 @@ export class Vim {
         if (!global) break;
       }
       if (n === 0) continue;
+      this.exUndoAt ??= [r, 0];
       out += line.slice(lastIdx);
       total += n;
       const newLines = out.split('\n');
