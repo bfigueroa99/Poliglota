@@ -1260,3 +1260,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #194; abrí #196 (comandos sin efecto sin paso de deshacer vacío) y #197 (`2dd` en la última línea)
 - PR: #198
 - Siguiente: #197, `2dd` en la última línea (Vim falla sin borrar)
+
+## Loop 105 · ISSUE · 2026-12-22
+- Qué: los dobles con una cuenta de más de 1 en la última línea fallan como en Vim (`cursor_down`): `dd`, `cc`, `yy`, `>>`, `gUU`, `g~~`, `d2d`, y también `S` e `Y`. No borran, no copian ni cambian nada, el cursor se queda donde estaba y la falla corta la macro. Lo hace un helper nuevo, `countLines`, en `engine.ts`. Desde otra línea, la cuenta que se pasa del final sigue llegando hasta el final.
+- Por qué: el parte dio ISSUE (9 pedidos del dueño) y tomé #197, el «Siguiente» del Loop 104.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 140, frontend: tests: 1843, backend: tests: 282`. Lo esperado sale de `loop.py vim` (Vim 9.1): `uno dos tres` + `2dd` da `{"texto": "uno dos tres", "modo": "normal", "cursor": [0, 0]}`. También de ahí salen `j2cc`, `j2S`, `j2Y`, `j2yyp`, `j2>>`, `j2gUU`, `ddG2.` y la macro `qq2ddxqj@q` (`"f\ngh"`, [1,0]). Sin el cambio, la prueba nueva «un doble con cuenta en la última línea falla…» de `engine.test.ts` falla (`uno dos tres 2dd: expected '' to be 'uno dos tres'`). Con el cambio, `src/vim/` da `114 passed`. Puerta: `verificar: VERDE (141 s)`, con `PUERTA VERDE · sello guardado`. No se toca nada que se vea, así que no corrí las e2e. Según el revisor, en su corrida completa de vitest `src/screens/Puzzles.test.tsx` falló una vez y después pasó 10/10 tanto en el motor viejo como en el nuevo: puede ser intermitente bajo carga. En mi puerta no falló.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, 960 casos de tres vías entre Vim, `loop/105` y `dev`). Nada que arreglar: 0 regresiones y unos 280 casos arreglados. Tras la falla, los registros, el cursor, el modo, `.`, deshacer, las macros y `:normal` coinciden con Vim. Los vecinos no cambian, y las 303 `solution` de `vim.json` dan el mismo resultado byte a byte. Encontró cuatro menores anteriores a este cambio, que junté en un solo issue, #199: `2C` en un búfer vacío, `3J` en la última línea, `:g` con `:normal 2ddx`, y que faltan `<C-o>` y la cuenta antes de `:`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba, vista fallar sin el cambio)
+- Issues: Refs #197; abrí #199 (bordes sueltos del motor)
+- PR: #200
+- Siguiente: ya van cuatro iteraciones seguidas de bordes del motor de Vim; algo que le rinda más al jugador, como el `feedback` de los `bug` de go (29/44, el «Siguiente» del Loop 102)
