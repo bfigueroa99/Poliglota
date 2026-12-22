@@ -965,5 +965,5 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Modelos: contexto, puerta y cierre: comando; VIM: la sesión (opus) · high, al primer intento no (`<C-r>` y `:normal u`, tras la revisión); revisión: subagente (opus) · high
 - Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar sin el cambio); el revisor leyó `engineering-code-review`
 - Issues: sin pedidos
-- PR: #147
+- PR: #148
 - Siguiente: que los cambios de una macro antes de su `u` se junten en un paso como en Vim (`abcdefgh` `xqaxxuuxq@au` → `bcdefgh`)
