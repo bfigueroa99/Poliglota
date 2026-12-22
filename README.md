@@ -47,7 +47,7 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   acertarlos; la práctica libre elige igual. El **jefe** de cada mundo es su repaso: en cada ronda trae, además de lo
   suyo, uno de cada nivel del mundo. Un ejercicio que te va a costar dice «Ejercicio difícil».
 - **Vidas**: 3 por nivel (4 en los jefes). Un error cuesta una vida y el ejercicio vuelve al final de la cola. Sin
-  vidas se reintenta al tiro, sin espera ni nada que comprar, y lo fallado entra al repaso para mañana.
+  vidas se reintenta enseguida, sin espera ni nada que comprar, y lo fallado entra al repaso para mañana.
 - **Estrellas**: 3 sin errores; cada error, cada reto de Vim sobre el par o cada texto de mecanografía bajo la meta
   quita una.
 - **Repaso**: lo que costó (un error, pedir ayuda, ver la solución) vuelve al día siguiente, y después con

@@ -233,7 +233,7 @@ describe('el reproductor de un nivel', () => {
     expect(screen.getByText('Cuenta con los dedos.')).toBeInTheDocument();
   });
 
-  it('sin vidas se reintenta al tiro, sin espera, y lo fallado queda en el repaso', async () => {
+  it('sin vidas se reintenta enseguida, sin espera, y lo fallado queda en el repaso', async () => {
     // #165: las vidas son por nivel y no cortan el estudio. Ni temporizador ni botón bloqueado: si algún cambio
     // agrega una espera, esta prueba falla.
     const user = await startLevel({ hearts: 1 });
