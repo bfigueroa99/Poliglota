@@ -991,6 +991,38 @@ describe('modo insertar', () => {
 });
 
 describe('deshacer, rehacer y repetir', () => {
+  it('una flecha en insertar corta el deshacer y lo que repite `.`, como Vim', () => {
+    // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
+    // Vim cierra el paso en la flecha (`start_arrow`) y abre otro al volver a escribir (`stop_arrow`): `u` deshace por
+    // partes, `.` repite solo lo escrito después de la flecha (como `1i…`) y la cuenta no se repite.
+    const cases: [string, string, Pos, string, Pos, string][] = [
+      ['ab\ncd', 'xia<Left>b<Esc>u', [0, 0], 'ab\ncd', [0, 0], 'normal'],
+      ['ab\ncd', 'xia<Left>b<Esc>uu', [0, 0], 'b\ncd', [0, 0], 'normal'],
+      ['ab\ncd', 'xiab<Left><Left><Del><Del><Esc>u', [0, 0], 'abb\ncd', [0, 0], 'normal'],
+      ['ab\ncd', 'xAa<Left><Del><Esc>u', [0, 0], 'ba\ncd', [0, 1], 'normal'],
+      ['ab\ncd', 'xia<Down><Up><Del><Esc>u', [0, 0], 'ab\ncd', [0, 1], 'normal'],
+      ['ab\ncd', 'xcla<Left>z<Esc>u', [0, 0], 'a\ncd', [0, 0], 'normal'],
+      ['ab\ncd', 'xcla<Left>z<Esc>uu', [0, 0], 'b\ncd', [0, 0], 'normal'],
+      ['ab\ncd', 'xoq<Up>z<Esc>u', [0, 0], 'b\nq\ncd', [0, 0], 'normal'],
+      ['ab\ncd', 'xoq<Up>z<Esc>uu', [0, 0], 'b\ncd', [0, 0], 'normal'],
+      // `.` repite lo de después de la flecha, en el cursor y una vez.
+      ['ab\ncd', 'xia<Left>b<Esc>.', [0, 0], 'bbab\ncd', [0, 0], 'normal'],
+      ['abc', 'clz<Right>q<Esc>.', [0, 0], 'zbqqc', [0, 2], 'normal'],
+      ['abc', 'oz<Up>q<Esc>.', [0, 0], 'aqqbc\nz', [0, 1], 'normal'],
+      ['abc', 'Az<Left>q<Esc>$.', [0, 0], 'abcqqz', [0, 4], 'normal'],
+      ['abc', '3iz<Left>q<Esc>.', [0, 0], 'qqzabc', [0, 0], 'normal'],
+      // Con una flecha la cuenta no se repite; sin escribir después, `.` repite el comando entero, con su cuenta.
+      ['abc', '3iz<Left>q<Esc>', [0, 0], 'qzabc', [0, 0], 'normal'],
+      ['abc', '3iz<Left><Esc>', [0, 0], 'zabc', [0, 0], 'normal'],
+      ['abc', '2oz<Up><Esc>', [0, 0], 'abc\nz', [0, 0], 'normal'],
+      ['abc', '3iz<Left><Esc>.', [0, 0], 'zzzzabc', [0, 2], 'normal'],
+    ];
+    for (const [text, keys, from, want, cursor, mode] of cases) {
+      const v = run(text, keys, from);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, mode]);
+    }
+  });
+
   it('una inserción que escribe y borra deja su paso de deshacer aunque el texto quede igual, como Vim', () => {
     // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
     // Vim guarda el deshacer con el primer carácter que cambia (`u_save` en `ins_char`), no al salir.
@@ -1006,7 +1038,7 @@ describe('deshacer, rehacer y repetir', () => {
       ['ab\n', 'xGia<BS><Esc>uu', [0, 0], 'ab\n', [0, 0], 'normal'],
       ['ab\n', 'xGia<BS><Esc>u<C-r>u', [0, 0], 'b\n', [1, 0], 'normal'],
       ['ab\n', 'xGia<BS><Esc>.u', [0, 0], 'b\n', [1, 0], 'normal'],
-      // Con una flecha de por medio Vim corta el deshacer en dos; el motor no corta, y no deja el paso entero.
+      // Con una flecha de por medio, lo de antes de la flecha es su propio paso.
       ['ab\ncd', 'xia<Left><Del><Esc>u', [0, 0], 'ab\ncd', [0, 0], 'normal'],
     ];
     for (const [text, keys, from, want, cursor, mode] of cases) {
