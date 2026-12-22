@@ -1061,3 +1061,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #157
 - Siguiente: `lineFeedback` en los `bug` de Go (25 de 44 lo tienen, la pista con menos cobertura)
+
+## Loop 89 · JUEGO · 2026-12-22
+- Qué: sin cambio de código; abrí el issue #158 (`loop:necesita-humano`) con el «Siguiente» del Loop 37, que seguía sin dueño: si un acierto con ayuda, un reto de Vim sobre el par o un texto bajo la meta suman a la seguidilla que devuelve una vida. Hoy suman los tres (`gainCombo` en `screens/Player.tsx`: `check` no mira `turn.hint`, y `onVimSolved` y `onTypingSolved` llaman a `gainCombo` fuera del legendario), y un Vim con la solución vista no suma ni corta. La misma seguidilla da la XP de la mejor seguidilla (`xpFor`) y la misión «Acierta N seguidos». El issue trae tres opciones, con la de hoy como provisional.
+- Por qué: el parte dio JUEGO (más deuda, 12) porque el Loop 85 tocó `core/game.ts` (solo el comentario de `applyExam`) y `core/certification.test.ts`; no cambió ninguna regla. Las reglas del README ya se compararon con `core/` en los Loops 54, 72 y 83 sin diferencias, y esta vez revisé además lo que esos no nombran: la meta de racha (`streakGoal.ts`), el repaso y repasar por adelantado (`review.ts`, `applySession`), las misiones (`quests.ts`), las vidas y su devolución (`LevelPlayer.tsx`, `Player.tsx`), las estrellas (`starsFor`, mínimo 1) y la fusión de un nivel saltado en un dispositivo y jugado en otro (`mergeProgress`). Sin diferencias. El «Siguiente» del Loop 37 es una regla que el README no resuelve (LOOP.md §6: un issue en vez de elegir), como el #119 que terminó en el Loop 85.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 134, frontend: tests: 1808, backend: tests: 279`. `git show --stat a7753fa`: en `frontend/src/core` solo `game.ts` (5 líneas del comentario de `applyExam`) y `certification.test.ts`. Ejercicios por nivel en las semillas (para el repaso rápido de 5 que suma a la racha): `[(9, 121), (10, 27), (12, 429)]`, ninguno bajo 5. Issue creado con `gh api`: `158 https://github.com/bfigueroa99/Poliglota/issues/158`.
+- Rinde: nada
+- Revisión: subagente
+- Modelos: contexto, puerta y cierre: comando; JUEGO: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: ninguna de la tabla (sin cambio de código, no hubo prueba que escribir)
+- Issues: Refs #158
+- PR: #159
+- Siguiente: cuando Benjamin responda el #158, aplicar la opción elegida con su prueba de pantalla (`Player.test.tsx`)
