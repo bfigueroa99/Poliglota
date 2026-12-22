@@ -440,6 +440,38 @@ describe('borrar, cambiar y copiar', () => {
     expect(run('hola mundo', 'wD').text).toBe('hola ');
   });
 
+  it('un doble con cuenta en la última línea falla sin tocar nada, como en Vim (#197)', () => {
+    // Lo esperado sale de `loop.py vim` (Vim 9.1): `cursor_down` falla si ya está en la última línea; desde otra, la
+    // cuenta que se pasa del final llega hasta el final.
+    const cases: [string, string, Pos, string, Pos, string][] = [
+      ['uno dos tres', '2dd', [0, 0], 'uno dos tres', [0, 0], 'normal'],
+      ['uno\ndos', '3dd', [1, 0], 'uno\ndos', [1, 0], 'normal'],
+      ['uno\ndos', 'd2d', [1, 0], 'uno\ndos', [1, 0], 'normal'],
+      ['  uno\n  dos', '2dd', [1, 4], '  uno\n  dos', [1, 4], 'normal'],
+      ['uno\ndos', '2cc', [1, 0], 'uno\ndos', [1, 0], 'normal'],
+      ['uno\ndos', '2S', [1, 0], 'uno\ndos', [1, 0], 'normal'],
+      ['uno\ndos', '2>>', [1, 0], 'uno\ndos', [1, 0], 'normal'],
+      ['uno\ndos', '2gUU', [1, 0], 'uno\ndos', [1, 0], 'normal'],
+      ['uno\ndos', '2g~~', [1, 0], 'uno\ndos', [1, 0], 'normal'],
+      // `2yy` y `2Y` no copian: el `p` que sigue no tiene qué poner.
+      ['uno\ndos', '2yyp', [1, 0], 'uno\ndos', [1, 0], 'normal'],
+      ['uno\ndos', '2Yp', [1, 0], 'uno\ndos', [1, 0], 'normal'],
+      // Una cuenta de 1 sí corre, y desde otra línea la cuenta de más llega al final.
+      ['uno\ndos', '1dd', [1, 0], 'uno', [0, 0], 'normal'],
+      ['uno\ndos', '3dd', [0, 0], '', [0, 0], 'normal'],
+      // `2.` repite `dd` con la cuenta nueva, y falla igual.
+      ['a\nb\nc\nd', 'ddG2.', [0, 0], 'b\nc\nd', [2, 0], 'normal'],
+      // La falla corta la macro: el `x` que seguía no corre.
+      ['ab\ncd\nef\ngh', 'qq2ddxqj@q', [0, 0], 'f\ngh', [1, 0], 'normal'],
+    ];
+    for (const [text, keys, cursor, expected, at, mode] of cases) {
+      const v = run(text, keys, cursor);
+      expect(v.text, `${text} ${keys}`).toBe(expected);
+      expect(v.cursor, `${text} ${keys}`).toEqual(at);
+      expect(v.mode, `${text} ${keys}`).toBe(mode);
+    }
+  });
+
   it('x al final de la línea deja el cursor en el último carácter', () => {
     const v = run('abc', '$x');
     expect(v.text).toBe('ab');
