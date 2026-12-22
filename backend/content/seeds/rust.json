@@ -1956,7 +1956,7 @@
               "answer": 3,
               "lineFeedback": {
                 "1": "`let s1 = String::from(\"Rust\");` crea un `String` cuyo dueño es `s1`: compila.",
-                "2": "Ahí se mueve el `String` (rustc la marca como «value moved here», y ahí iría `s1.clone()`), pero mover compila: el error es usar `s1` después."
+                "2": "Ahí se mueve el `String` (rustc marca esa línea como «value moved here», y ahí iría `s1.clone()`), pero mover compila: el error es usar `s1` después."
               }
             },
             {
@@ -2419,7 +2419,7 @@
               "answer": 1,
               "lineFeedback": {
                 "0": "Ahí va el arreglo (`s: &mut String`), pero la firma compila: el error aparece al intentar modificar a través de `&`.",
-                "5": "`let mut word` compila; rustc solo avisa que el `mut` sobra, porque nadie la modifica.",
+                "5": "`let mut word` compila; rustc avisa que el `mut` sobra porque nadie la modifica, pero con el arreglo sí hace falta.",
                 "6": "Pasar `&word` compila: `add_mark` pide `&String`. Al arreglar la firma, aquí también haría falta `&mut word`.",
                 "7": "Imprimir `word` compila."
               }
