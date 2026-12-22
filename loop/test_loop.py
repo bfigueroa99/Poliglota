@@ -20,6 +20,7 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 from loop import loop as L
 
@@ -93,6 +94,15 @@ class TurnoTest(unittest.TestCase):
     def test_la_deuda_rota_los_modos(self):
         # CONTENIDO recién corrido: (0+1)×3 = 3; JUEGO lleva una sin correr: (1+1)×2 = 4.
         self.assertEqual(L.turno(L.Estado(pesos=PESOS, entradas=entradas(("CONTENIDO", "ruta"))))[0], "JUEGO")
+
+    def test_el_rescate_paga_la_deuda_del_modo_que_rescato(self):
+        # QA hace una: (1+1)×2 = 4. VIM recién rescatado: contado como VIM, (0+1)×2 = 2, y gana QA; si la TERMINAR
+        # no contara, VIM llevaría dos sin correr, (2+1)×2 = 6, y volvería a ganar justo después de su rescate.
+        e = entradas(("QA", "ruta"), ("TERMINAR", "ruta"))
+        e[1].campos["Qué"] = "rescate de `loop/7`, una iteración de VIM"
+        self.assertEqual(L.turno(L.Estado(pesos={"VIM": 2, "QA": 2}, entradas=e))[0], "QA")
+        e[1].campos["Qué"] = "rescate de `loop/7`, una iteración de JUEGO"
+        self.assertEqual(L.turno(L.Estado(pesos={"VIM": 2, "QA": 2}, entradas=e))[0], "VIM")
 
     def test_tres_sin_valor_llevan_al_reposo(self):
         e = L.Estado(pesos=PESOS, entradas=entradas(("CONTENIDO", "nada"), ("VIM", "borde"), ("QA", "nada")))
@@ -225,6 +235,31 @@ class BitacoraTest(unittest.TestCase):
         e[2].campos["Por qué"] = "lo de siempre"
         e[1].campos["Verificación"] = "hecho el siguiente del loop 1"
         self.assertIsNone(L.siguiente_pendiente(e, "VIM"))  # en cualquier campo, sin comillas ni mayúsculas
+
+    def test_una_terminar_cuenta_como_el_modo_que_rescato(self):
+        # Loops 39 y 44 de loop/BITACORA.md: el Loop 39 (VIM) dejó el «Siguiente» de `ge`; la corrida de loop/44 lo
+        # hizo y se cortó, y el Loop 44 (TERMINAR) la rescató con su propio «Siguiente» de VIM. El parte del VIM
+        # siguiente ofrecía el del Loop 39, ya hecho, y el del 44 no se lo ofrecía a nadie.
+        e = entradas(("VIM", "ruta"), ("QA", "ruta"), ("TERMINAR", "ruta"))
+        e[0].campos["Siguiente"] = "`ge` sin palabra anterior"
+        e[2].campos["Qué"] = "rescate de `loop/44`, una iteración de VIM cuya corrida se cortó"
+        e[2].campos["Siguiente"] = "que un movimiento que falla en visual corte la macro"
+        self.assertEqual(L.modo_de(e[2]), "VIM")
+        self.assertEqual(L.siguiente_pendiente(e, "VIM").n, 3)
+        self.assertIsNone(L.siguiente_pendiente(e, "TERMINAR"))
+        self.assertEqual(L.faltas_entrada(e[2]), [])
+
+    def test_una_terminar_sin_el_modo_que_rescata_no_cierra(self):
+        e = entradas(("TERMINAR", "ruta"))[0]
+        e.campos["Qué"] = "rescate de `loop/44`"
+        self.assertTrue(any("qué rescata" in f for f in L.faltas_entrada(e)), L.faltas_entrada(e))
+        self.assertEqual(L.modo_de(e), "TERMINAR")
+
+    def test_las_terminar_de_la_bitacora_real_dicen_que_rescatan(self):
+        # check() ya corre faltas_entrada sobre la bitácora entera; esto dice cuál falla si una deja de decirlo.
+        for e in L.leer_bitacora((L.RAIZ / L.BITACORA).read_text()):
+            if e.modo == "TERMINAR":
+                self.assertNotEqual(L.modo_de(e), "TERMINAR", f"Loop {e.n}")
 
     def test_el_campo_siguiente_no_toma_un_siguiente(self):
         e = entradas(("JUEGO", "ruta"), ("QA", "ruta"))
@@ -575,6 +610,17 @@ class ReclamarTest(RepoVivo):
         self.assertIn("refs/heads/loop/6", cabezas)
 
 
+class SaludRepoTest(RepoVivo):
+    def test_los_reclamos_se_cuentan_aunque_falte_una_punta(self):
+        self.assertEqual(callar(L.reclamar, self.clon, time.time(), sid="sesion-a")[0], 0)
+        punta = git(self.clon, "ls-remote", "origin", "refs/heads/loop/5").split()[0]
+        git(self.clon, "commit", "-q", "--allow-empty", "-m", "otro commit, sin reclamo")
+        fechas = L.fechas_de_reclamos(["origin/dev", punta, "f" * 40], self.clon)
+        self.assertEqual(len(fechas), 1)
+        self.assertLess(abs(fechas[0] - time.time()), 600)
+        self.assertEqual(L.fechas_de_reclamos(["f" * 40], self.clon), [])
+
+
 class ClonDeUnaRamaTest(RepoVivo):
     """En la nube el repo llega clonado con `git clone --depth 1` de la rama por defecto: `remote.origin.fetch` trae
     solo esa, y `git fetch origin dev` deja `origin/dev` donde estaba (el Loop 51 vio «NO está en dev» recién
@@ -677,24 +723,100 @@ class PuertaCierreTest(RepoVivo):
                                           "      Tests  3 failed | 1603 passed (1606)").replace(
         "verificar: VERDE", "verificar: ROJO (frontend: tests)")
 
-    def test_un_rojo_de_carga_se_repite_aislado_y_pasa(self):
-        pedidos = []
+    QUIETA = staticmethod(lambda: (0.5, 4))  # carga y núcleos: las pruebas no leen la carga de quien las corre
+    PASA = (" Test Files  2 passed (2)\n      Tests  40 passed (40)\n", 0)
+    FALLA_APP = (" FAIL  src/App.test.tsx > con servidor > entrar\nError: Test timed out in 5000ms.\n", 1)
+
+    def repetir_con(self, *salidas):
+        """Un `repetir` que devuelve cada salida en orden y anota qué archivos le pidieron."""
+        pedidos, cola = [], list(salidas)
 
         def repetir(archivos):
-            pedidos.append(archivos)
-            return " Test Files  2 passed (2)\n      Tests  40 passed (40)\n", 0
+            pedidos.append(list(archivos))
+            return cola.pop(0)
 
-        r, salida = callar(L.puerta, True, self.clon, correr=lambda: (self.ROJA_POR_CARGA, 1), repetir=repetir)
+        return repetir, pedidos
+
+    def cargas(self, *medidas):
+        """Un medidor de carga que da cada medida en orden y repite la última; y un `dormir` que las cuenta."""
+        cola, dormidas = list(medidas), []
+        return (lambda: cola.pop(0) if len(cola) > 1 else cola[0]), dormidas.append, dormidas
+
+    def test_un_rojo_de_carga_se_repite_aislado_y_pasa(self):
+        repetir, pedidos = self.repetir_con(self.PASA)
+        r, salida = callar(L.puerta, True, self.clon, correr=lambda: (self.ROJA_POR_CARGA, 1), repetir=repetir,
+                           carga=self.QUIETA, dormir=lambda s: self.fail("con la máquina quieta no se espera"))
         self.assertEqual(r, 0, salida)
         self.assertEqual(pedidos, [["src/App.test.tsx", "src/state.test.tsx"]])
         self.assertIn("rojo de carga", salida)
         self.assertIn("frontend: tests: 1606", salida)
 
-    def test_lo_que_falla_aislado_es_rojo_de_verdad(self):
-        r, salida = callar(L.puerta, True, self.clon, correr=lambda: (self.ROJA_POR_CARGA, 1),
-                           repetir=lambda a: (" FAIL  src/App.test.tsx > con servidor > entrar\n", 1))
+    def test_lo_que_falla_aislado_con_la_maquina_quieta_es_rojo_de_verdad(self):
+        repetir, pedidos = self.repetir_con(self.FALLA_APP, self.PASA)
+        r, salida = callar(L.puerta, True, self.clon, correr=lambda: (self.ROJA_POR_CARGA, 1), repetir=repetir,
+                           carga=self.QUIETA)
         self.assertEqual(r, 1)
         self.assertIn("rojo de verdad", salida)
+        self.assertEqual(len(pedidos), 1)  # quieta: una ronda, sin insistir hasta que pase
+        self.assertTrue((L.dir_estado(self.clon) / "base.json").exists())  # y REPARAR la ve
+
+    def test_con_la_maquina_cargada_espera_y_repite_solo_lo_que_sigue_rojo(self):
+        # La línea base de dev del 2026-12-21 con carga 14 en 4 núcleos: aislados, 5 de 6 archivos pasaron y
+        # App.test.tsx cayó por 5,2 s contra el tope de 5 s. Aquí la primera ronda espera su techo y corre cargada;
+        # la carga baja y la segunda, solo con lo que siguió rojo, pasa.
+        cargada = int(L.CALMA_S // 10) + 1  # las medidas de la primera ronda: la de entrada y una por espera
+        medir, dormir, dormidas = self.cargas(*[(14.0, 4)] * cargada, (3.0, 4))
+        repetir, pedidos = self.repetir_con(self.FALLA_APP, self.PASA)
+        r, salida = callar(L.puerta, True, self.clon, correr=lambda: (self.ROJA_POR_CARGA, 1), repetir=repetir,
+                           carga=medir, dormir=dormir)
+        self.assertEqual(r, 0, salida)
+        self.assertEqual(pedidos, [["src/App.test.tsx", "src/state.test.tsx"], ["src/App.test.tsx"]])
+        self.assertEqual(sum(dormidas), L.CALMA_S)  # esperó a que bajara, con techo, antes de la primera ronda
+        self.assertIn("carga 14.0 en 4 núcleos", salida)
+        self.assertIn("rojo de carga", salida)
+
+    def test_cargada_hasta_el_final_no_es_rojo_de_verdad_ni_linea_base(self):
+        archivo = L.dir_estado(self.clon) / "base.json"
+        archivo.write_text("{}")  # una línea base de antes: ya no vale
+        medir, dormir, dormidas = self.cargas((14.0, 4))
+        repetir, pedidos = self.repetir_con(*[self.FALLA_APP] * L.REPETIR_RONDAS)
+        r, salida = callar(L.puerta, True, self.clon, correr=lambda: (self.ROJA_POR_CARGA, 1), repetir=repetir,
+                           carga=medir, dormir=dormir)
+        self.assertEqual(r, 3, salida)
+        self.assertIn("NO EVALUADA POR CARGA", salida)
+        self.assertIn("ni REPARAR", salida)
+        self.assertEqual(len(pedidos), L.REPETIR_RONDAS)
+        self.assertLessEqual(sum(dormidas), L.REPETIR_RONDAS * L.CALMA_S)  # la espera tiene techo
+        self.assertFalse(archivo.exists())
+
+    def test_cargada_con_otro_paso_rojo_es_rojo(self):
+        roja = self.ROJA_POR_CARGA.replace("verificar: ROJO (frontend: tests)",
+                                           "verificar: ROJO (frontend: tests, backend: tests)")
+        medir, dormir, _ = self.cargas((14.0, 4))
+        repetir, _ = self.repetir_con(*[self.FALLA_APP] * L.REPETIR_RONDAS)
+        r, salida = callar(L.puerta, True, self.clon, correr=lambda: (roja, 1), repetir=repetir, carga=medir,
+                           dormir=dormir)
+        self.assertEqual(r, 1, salida)
+        self.assertNotIn("NO EVALUADA", salida)
+
+    def test_la_puerta_cargada_no_sella(self):
+        self.assertEqual(self.puerta(True)[0], 0)
+        self.reclamar_y_cambiar()
+        medir, dormir, _ = self.cargas((14.0, 4))
+        repetir, _ = self.repetir_con(*[self.FALLA_APP] * L.REPETIR_RONDAS)
+        r, salida = callar(L.puerta, False, self.clon, correr=lambda: (self.ROJA_POR_CARGA, 1), repetir=repetir,
+                           carga=medir, dormir=dormir)
+        self.assertEqual(r, 3, salida)
+        self.assertIn("PUERTA NO EVALUADA POR CARGA", salida)
+        self.assertFalse((L.dir_estado(self.clon) / "sello.json").exists())
+
+    def test_esperar_calma_espera_lo_justo_y_tiene_techo(self):
+        medir, dormir, dormidas = self.cargas((6.0, 4), (5.0, 4), (2.0, 4))
+        self.assertEqual(L.esperar_calma(medir, dormir, tope=100, paso=10), (2.0, 4))
+        self.assertEqual(dormidas, [10, 10])
+        medir, dormir, dormidas = self.cargas((6.0, 4))
+        self.assertEqual(L.esperar_calma(medir, dormir, tope=30, paso=10), (6.0, 4))
+        self.assertEqual(sum(dormidas), 30)
 
     def test_otro_paso_rojo_no_se_repite(self):
         salida = SALIDA_VERDE.replace("verificar: VERDE", "verificar: ROJO (backend: tests)")
@@ -785,6 +907,25 @@ class SaludTest(unittest.TestCase):
         for e in es:
             e.campos["Verificación"] = "sin rojos"
         self.assertNotIn("rojos de carga", "\n".join(L.salud_texto(es, [], [], "2026-12-07")))
+
+    def test_las_corridas_cortadas_la_cadencia_y_la_puerta_aparecen(self):
+        es = entradas(("CONTENIDO", "ruta"), ("TERMINAR", "ruta"), ("VIM", "ruta"))
+        es[0].campos["Verificación"] = "`loop.py puerta` → `verificar: VERDE (98 s)`, `PUERTA VERDE · sello guardado`"
+        es[2].campos["Verificación"] = "`verificar: VERDE (120 s)` y `verificar: VERDE (130 s)`"
+        veredictos = ("# Veredictos\n\nloop/9 4c598ed RECUPERADO se cortó tras empujar\n"
+                      "loop/23 3b58e92 MUERTO se cortó al reclamar\nloop/44 c9569cb RECUPERADO idem\n")
+        h = 3600
+        reclamos = [int(AHORA) - 12 * h, int(AHORA) - 7 * h, int(AHORA) - 4 * h, int(AHORA) - 2 * h]
+        lineas = "\n".join(L.salud_texto(es, [], [], "2026-12-07", reclamos, veredictos, AHORA))
+        self.assertIn("corridas cortadas, con su veredicto en loop/VEREDICTOS.md: 3 de 4 reclamos "
+                      "(RECUPERADO 2, MUERTO 1; la última, loop/44)", lineas)
+        self.assertIn("reclamos: 4 · el último hace 2.0 h · mediana entre reclamos: 3.0 h", lineas)
+        self.assertIn("puerta verde (lo que anotan las últimas 10 entradas): mediana 120 s, máxima 130 s (3 medidas)",
+                      lineas)
+        sin = "\n".join(L.salud_texto(entradas(("QA", "ruta")), [], [], "2026-12-07"))
+        self.assertIn("corridas cortadas, con su veredicto en loop/VEREDICTOS.md: ninguna", sin)
+        self.assertNotIn("puerta verde", sin)
+        self.assertNotIn("reclamos:", sin)
 
     def test_sin_iteraciones_lo_dice(self):
         self.assertIn("0", L.salud_texto([], [], [], "2026-12-07")[0])
@@ -882,9 +1023,13 @@ class CheckTest(unittest.TestCase):
             f.write("## Loop 99 · QA · 2026-12-07\n- Qué: algo\n")
         self.ve("Loop 99")
 
-    def test_el_reclamo_tiene_que_vencer_antes_del_disparo(self):
-        self.editar("loop/PROGRAMADOR.md", "Cadencia mínima entre disparos | 4 h", "Cadencia mínima entre disparos | 3 h")
+    def test_el_reclamo_tiene_que_vencer_antes_de_la_corrida_siguiente(self):
+        self.editar("loop/PROGRAMADOR.md", "sin cerrar | A las 6 h", "sin cerrar | A las 3 h")
         self.ve("VENCE_HORAS")
+
+    def test_sin_la_fila_del_programador_no_hay_con_que_comparar(self):
+        self.editar("loop/PROGRAMADOR.md", "| Otra corrida con la anterior sin cerrar |", "| Otra fila |")
+        self.ve("Otra corrida con la anterior sin cerrar")
 
     def test_skill_nombrada_que_no_existe(self):
         self.editar(".claude/skills/iteracion/SKILL.md", "`.claude/skills/systematic-debugging/SKILL.md`",
@@ -969,6 +1114,14 @@ class GuardiaTest(unittest.TestCase):
 
 
 class EsperarTest(unittest.TestCase):
+    def setUp(self):
+        # Las órdenes de estas pruebas entran a la lista; la regla no se afloja (EsperarListaTest la prueba).
+        parche = mock.patch.object(L, "ESPERABLES", [
+            ["bash", "-c", "sleep 1; exit 7"], ["sleep", "60"], ["bash", "-c", "echo 'FAIL una prueba'; sleep 3"],
+            ["true"]])
+        parche.start()
+        self.addCleanup(parche.stop)
+
     def test_lanza_espera_y_devuelve_el_codigo(self):
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(callar(L.esperar, "t", ["bash", "-c", "sleep 1; exit 7"], 0, Path(d))[0], 124)
@@ -1011,6 +1164,33 @@ class EsperarTest(unittest.TestCase):
             t0 = time.time()
             callar(L.esperar, "t", [], 10_000, Path(d))
             self.assertLess(time.time() - t0, 600)
+
+
+class EsperarListaTest(unittest.TestCase):
+    def test_solo_lanza_las_ordenes_de_la_lista(self):
+        # Con `Bash(python3 loop/loop.py *)` en `allow`, una orden libre saltaría los `deny` envuelta en `esperar`.
+        with tempfile.TemporaryDirectory() as d:
+            marca = Path(d) / "lanzada"
+            r, salida = callar(L.esperar, "t", ["bash", "-c", f"touch {marca}"], 0, Path(d))
+            self.assertEqual(r, 2, salida)
+            self.assertIn("solo lanza", salida)
+            time.sleep(0.5)
+            self.assertFalse(marca.exists())
+            self.assertFalse((Path(d) / "esperar-t").exists())
+
+    def test_la_lista_es_la_de_la_skill_y_nada_mas(self):
+        vistas = []
+        for doc in (".claude/skills/iteracion/SKILL.md", "LOOP.md"):
+            for m in re.finditer(r"loop\.py esperar [\w.-]+ -- ([^`#\n]+)", (L.RAIZ / doc).read_text()):
+                orden = m.group(1).split()
+                if not orden[0].startswith("<"):
+                    vistas.append(orden)
+                    self.assertTrue(L.esperable(orden), f"{doc}: {orden}")
+        self.assertGreaterEqual(len(vistas), 2, vistas)
+        for orden in ([], ["git", "push", "--force", "origin", "master"], ["bash", "-c", "true"],
+                      ["python3", "loop/loop.py", "esperar", "x", "--", "git", "push"],
+                      ["python3", "loop/loop.py", "puerta", "--base", "x"]):
+            self.assertFalse(L.esperable(orden), orden)
 
 
 class VimTest(unittest.TestCase):
