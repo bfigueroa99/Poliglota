@@ -217,6 +217,15 @@ describe('la tarjeta de la cuenta', () => {
     const user = userEvent.setup();
     renderApp('#perfil');
     const button = await screen.findByRole('button', { name: 'Cerrar sesión' });
+    // Qué texto trae la región de estado al aparecer: si nace con «Sesión cerrada.», el lector no lo anuncia.
+    const born: string[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const r of records)
+        r.addedNodes.forEach((n) => {
+          if (n instanceof HTMLElement) n.querySelectorAll('[role=status]').forEach((el) => born.push(el.textContent ?? ''));
+        });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
     button.focus();
     await user.keyboard('{Enter}');
 
@@ -224,6 +233,8 @@ describe('la tarjeta de la cuenta', () => {
     const heading = screen.getByRole('heading', { level: 2, name: 'Cuenta' });
     await waitFor(() => expect(heading).toHaveFocus());
     expect(within(heading.closest('section')!).getByRole('status')).toHaveTextContent('Sesión cerrada.');
+    observer.disconnect();
+    expect(born).toEqual(['']);
     await user.tab();
     expect(screen.getByLabelText('Usuario')).toHaveFocus();
     expect(await axeViolations()).toEqual([]);
