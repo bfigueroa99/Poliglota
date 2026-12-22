@@ -1382,6 +1382,8 @@ export class Vim {
     if (!keys || this.depth > 20) return;
     this.lastMacro = reg;
     this.depth++;
+    const depth = this.undoStack.length;
+    const below = this.undoStack[depth - 1];
     // Como en Vim, el primer comando que falla corta la macro: así `999@a` se detiene al final del archivo.
     run: for (let i = 0; i < n; i++) {
       for (const k of keys) {
@@ -1390,6 +1392,14 @@ export class Vim {
       }
     }
     this.depth--;
+    // Como en Vim, `@a` (con su conteo) se deshace de una vez: queda solo el primer paso que anotó, que guarda el texto
+    // de antes y el cursor del primer cambio. Si la macro termina en insertar, ese paso es el que cierra `<Esc>`. Si la
+    // macro deshizo por debajo de donde empezó, o el tope de 500 corrió la pila, se dejan los pasos como están.
+    if (this.undoStack.length <= depth || this.undoStack[depth - 1] !== below) return;
+    if (this.mode === 'insert' && this.pendingUndo) {
+      this.pendingUndo = this.undoStack[depth];
+      this.undoStack.splice(depth);
+    } else this.undoStack.splice(depth + 1);
   }
 
   // ── Deshacer ────────────────────────────────────────────────────────────────
