@@ -948,7 +948,11 @@
                 "    }",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`let lives = 3;` declara un entero y compila. El problema es usarlo donde Rust espera un `bool`.",
+                "3": "Imprimir un texto fijo compila; el error está en la condición del `if`."
+              }
             },
             {
               "kind": "input",
@@ -975,7 +979,13 @@
                 "    println!(\"{grade}\");",
                 "}"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "1": "`let points = 80;` declara un entero: compila.",
+                "2": "`let grade = if …` compila: un `if` puede dar un valor. Lo que falla es que sus ramas den tipos distintos.",
+                "3": "`\"aprobado\"` fija el tipo de las ramas (`&str`); rustc lo señala como «expected because of this». La rama que no coincide es la del `else`.",
+                "7": "Imprimir `grade` compila; el error aparece antes, en la rama que da un número."
+              }
             },
             {
               "kind": "input",
@@ -1057,7 +1067,13 @@
                 "    println!(\"{bonus}\");",
                 "}"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "1": "`let won = true;` declara un `bool`: compila.",
+                "2": "`let bonus = if won {` compila: un `if` puede dar un valor si sus dos ramas dan el mismo tipo.",
+                "3": "`10`, sin `;`, es el valor de la primera rama: así está bien. La que no entrega nada es la otra.",
+                "7": "Imprimir `bonus` compila; el error está en la rama que termina en `;`."
+              }
             },
             {
               "kind": "input",
@@ -1081,7 +1097,11 @@
                 "    }",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`let score = 10;` compila. El error está en la condición: un solo `=` asigna, no compara.",
+                "3": "Imprimir el texto compila; el error está en la condición del `if`."
+              }
             }
           ]
         },
@@ -1202,7 +1222,12 @@
                 "    }",
                 "}"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Ahí va el arreglo (`let mut count`), pero sin `mut` esta línea compila: el error aparece donde se le suma 1.",
+                "2": "Comparar `count < 3` compila: leer una variable no la cambia.",
+                "3": "Imprimir `count` compila: también solo la lee."
+              }
             },
             {
               "kind": "order",
@@ -1281,7 +1306,14 @@
                 "    println!(\"{total}\");",
                 "}"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "1": "`let mut n = 0;` compila, y el `mut` hace falta: `n += 4` la cambia.",
+                "2": "La anotación `i32` fija el tipo de `total`, y rustc avisa que el `loop` debe dar un `i32`; la línea compila. El arreglo va donde el `loop` entrega su valor.",
+                "3": "`n += 4` compila: `n` es `mut`.",
+                "4": "`n > 10` es un `bool`: la condición compila.",
+                "8": "Imprimir `total` compila; el error está en lo que entrega el `break`."
+              }
             },
             {
               "kind": "order",
@@ -1409,7 +1441,14 @@
                 "    println!(\"{name}\");",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`let n: u8 = 3;` compila: 3 cabe en un `u8`. Lo que importa es que `n` podría valer cualquier `u8`.",
+                "3": "El brazo del `0` está bien: el problema no es un brazo que está, sino el que falta.",
+                "4": "El brazo del `1` está bien: falta uno para los demás valores, y rustc lo marca en el `match`.",
+                "5": "El brazo del `2` está bien. Agregar `_ => …` después de él es el arreglo, pero rustc marca la línea del `match`.",
+                "7": "Imprimir `name` compila; el error está en el `match`, que no cubre todos los valores."
+              }
             },
             {
               "kind": "input",
@@ -1511,7 +1550,14 @@
                 "    println!(\"{text}\");",
                 "}"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "1": "`let n = 1;` declara un entero: compila.",
+                "2": "`let text = match n {` compila: un `match` puede dar un valor si todos sus brazos dan el mismo tipo.",
+                "3": "`0 => \"cero\"` da texto, como el último brazo: compila. El que da otro tipo está más abajo.",
+                "5": "`_ => \"más\"` da texto, como el primer brazo: compila. El que da un número es otro.",
+                "7": "Imprimir `text` compila; el error está en el brazo que da un número."
+              }
             },
             {
               "kind": "choice",

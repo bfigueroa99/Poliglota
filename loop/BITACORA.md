@@ -754,3 +754,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #129
 - Siguiente: que la puerta o un CI corran `manage.py test accounts` contra `postgres:18-alpine`, para que la prueba del plegado cuide algo sin una corrida a mano
+
+## Loop 63 · CONTENIDO · 2026-12-22
+- Qué: `lineFeedback` en los ocho ejercicios «¿qué línea no compila?» del segundo mundo de Rust (Control de flujo: `if-expresion`, `bucles`, `match-numeros`); 30 textos. Quien marca una línea que compila (las declaraciones, la rama que fija el tipo, los brazos que están, los `println!`) lee por qué esa no es; en el `match` sin `_`, el brazo del `2` dice que ahí va el arreglo pero rustc marca el `match`. Sin tocar consignas, código, respuestas ni ids.
+- Por qué: el parte dio CONTENIDO (más deuda, 9; JUEGO seco cedió). Es el «Siguiente» del Loop 60 (`lineFeedback` en los `bug` del segundo mundo de Rust). Directiva §1, punto 2.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1774, backend: tests: 278`. Cada programa con `rustc --edition 2021` (1.97.0): un solo error, en la línea de la respuesta (E0308 en seis, E0384 en `count += 1`, E0004 en `match n`). `npx vitest run src/content/content.test.ts` → `Tests 43 passed (43)`. Puerta: `verificar: VERDE (102 s)` y `verificar: VERDE (104 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio, compiló los ocho programas y sus variantes). Un hallazgo (arreglar): el texto de la anotación `i32` citaba «expected because of this» sobre `i32`, y rustc dice «expected because of this assignment» bajo `total` y «this loop is expected to be of type `i32`»; reescrito. Uno menor: «es otro» repetido en el brazo de `match`. Los dos en el segundo commit, que revisé yo.
+- Modelos: contexto, puerta y cierre: comando; contenido: la sesión (opus) · medium, al primer intento no (un texto tras la revisión); revisión: subagente (opus) · high
+- Skills: ninguna (`docs/CONTENIDO.md` es la regla); revisión con `engineering-code-review`
+- Issues: sin pedidos
+- PR: #130
+- Siguiente: `lineFeedback` en los `bug` del tercer mundo de Rust (Propiedad, 10 sin él)
