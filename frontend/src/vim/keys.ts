@@ -68,6 +68,19 @@ export function formatKey(key: string): string {
   return `<${key}>`;
 }
 
+/**
+ * Dónde se separan dos secuencias: cuántas teclas comparten al principio y cuántas al final. El final se cuenta en
+ * lo que sobra tras el principio, para que una tecla no quede en los dos («aaa» contra «aa»: 2 y 0).
+ */
+export function splitKeys(a: string[], b: string[]): { prefix: number; suffix: number } {
+  const max = Math.min(a.length, b.length);
+  let prefix = 0;
+  while (prefix < max && a[prefix] === b[prefix]) prefix += 1;
+  let suffix = 0;
+  while (suffix < max - prefix && a[a.length - 1 - suffix] === b[b.length - 1 - suffix]) suffix += 1;
+  return { prefix, suffix };
+}
+
 /** Cuántas teclas tiene una secuencia en notación de Vim. */
 export function keyCount(notation: string): number {
   return parseKeys(notation).length;

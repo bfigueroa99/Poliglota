@@ -19,11 +19,15 @@ const KEY_LABELS: Record<string, string> = {
   down: '↓',
 };
 
+/** El nombre que se muestra de una tecla: `Esc`, `C-r` → «Ctrl+r», ` ` → «Espacio» o el mismo carácter. */
+export function keyLabel(k: string): string {
+  const ctrl = /^(?:C|Ctrl)-(.)$/i.exec(k);
+  return ctrl ? `Ctrl+${ctrl[1]}` : (KEY_LABELS[k.toLowerCase()] ?? k);
+}
+
 /** Una tecla dibujada. Acepta `Esc`, `C-r` (Ctrl+r) o un carácter. */
 export function Keycap({ k }: { k: string }) {
-  const ctrl = /^(?:C|Ctrl)-(.)$/i.exec(k);
-  const label = ctrl ? `Ctrl+${ctrl[1]}` : (KEY_LABELS[k.toLowerCase()] ?? k);
-  return <kbd className="keycap">{label}</kbd>;
+  return <kbd className="keycap">{keyLabel(k)}</kbd>;
 }
 
 /** Una secuencia de teclas internas (`['d', 'w', 'Esc']`) como teclas dibujadas. */
