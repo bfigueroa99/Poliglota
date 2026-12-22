@@ -1248,3 +1248,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #173; abrí #193 y #194
 - PR: #195
 - Siguiente: #194, el cursor de `<C-r>` tras deshacer una inserción
+
+## Loop 104 · ISSUE · 2026-12-22
+- Qué: `<C-r>` deja el cursor donde lo deja Vim (`u_undoredo`). Vuelve al cursor que guardó el paso de deshacer si cae en lo que cambió o justo encima, también cuando el paso no cambió ninguna línea. Si no, va al primer carácter que no es blanco de la primera línea que cambió, y si lo rehecho borró las últimas líneas, al de la última. El paso de rehacer recuerda su paso de deshacer (`RedoStep.undone`) y lo devuelve tal cual a la pila. Como el cursor de rehacer sale ahora del de deshacer, los comandos de la línea guardan el cursor de Vim (`exUndoAt`): `:d` la primera línea del rango, `:s` la columna 0 de la primera que cambia y `:normal` el de su primer cambio. Con eso también se arregla el cursor de `u` tras esos comandos.
+- Por qué: el parte dio ISSUE (8 pedidos del dueño) y tomé #194, el «Siguiente» del Loop 103.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 140, frontend: tests: 1840, backend: tests: 282`. Lo esperado sale de `loop.py vim` (Vim 9.1): el caso del issue, `hola mundo` + `iab<Esc>u<C-r>`, da `"cursor": [0, 0]`. Sin el cambio de `engine.ts` fallan las 2 tablas nuevas de `engine.test.ts` (`iab<Esc>u<C-r>: expected [ +0, 1 ] to deeply equal [ +0, +0 ]` y `:2d<CR>u: expected [ +0, +0 ] to deeply equal [ 1, 2 ]`). Sin el arreglo de la revisión falla `jcc<Esc>uk<C-r>` (`expected [ +0, +0 ] to deeply equal [ 1, +0 ]`). En 400 casos al azar con `u` y `<C-r>` contra Vim, las diferencias bajan de 107 a 40. Las que quedan son sangría con tabs, autoindent, comandos de la línea que el motor no tiene, y los dos errores anteriores de #196 y #197. Puerta: `verificar: VERDE (139 s)` y `verificar: VERDE (145 s)`, con `PUERTA VERDE · sello guardado`. No se toca nada que se vea, así que no corrí las e2e.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, 103 casos dirigidos y 600 al azar, comparando el motor nuevo con `dev` y con Vim). Encontró una regresión, ya arreglada y con sus casos en la tabla: cuando lo rehecho no cambia ninguna línea, la fila quedaba en la del cursor actual en vez de volver a la guardada. Un menor, también aplicado: la prueba del `u` después de rehacer ya pasaba en `dev`, y ahora su comentario dice que es una guarda. Confirmó como errores anteriores los comandos sin efecto que no dejan un paso vacío (`<<`, `guiw`, `3J`) y `2dd` en la última línea. Notó además que `:g/…/d` prioriza el cursor del primer paso de adentro; eso quedó anotado en #196.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (el paso vacío, tras la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (las pruebas, vistas fallar sin el cambio)
+- Issues: Refs #194; abrí #196 (comandos sin efecto sin paso de deshacer vacío) y #197 (`2dd` en la última línea)
+- PR: #198
+- Siguiente: #197, `2dd` en la última línea (Vim falla sin borrar)
