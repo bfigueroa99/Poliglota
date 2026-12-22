@@ -247,6 +247,8 @@ function cmpPos(a: Pos, b: Pos): number {
   return a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1];
 }
 
+const INSERT_ARROWS = new Set(['Left', 'Right', 'Up', 'Down']);
+
 function sameLines(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((l, i) => l === b[i]);
 }
@@ -330,6 +332,10 @@ export class Vim {
    * en una línea vacía), como Vim, donde `op_change` guarda el deshacer antes de entrar a insertar.
    */
   private changeUndo = false;
+  /** La inserción en curso cambió el texto alguna vez, aunque después lo haya devuelto a como estaba. */
+  private insTyped = false;
+  /** La inserción en curso usó una flecha (ver `process`). */
+  private insArrowed = false;
   private marks: Record<string, Pos> = {};
 
   constructor(text: string, cursor: Pos = [0, 0]) {
@@ -388,9 +394,15 @@ export class Vim {
     // Una macro que se llama a sí misma con conteo crece sin fin: se corta en vez de colgar la página.
     if (--this.budget < 0) return;
     switch (this.mode) {
-      case 'insert':
+      case 'insert': {
+        const before = this.lines.slice();
         this.insertKey(key);
+        if (this.mode === 'insert' && !sameLines(before, this.lines)) this.insTyped = true;
+        // En Vim una flecha corta el deshacer en dos (`start_arrow`); el motor no corta, así que con una flecha de por
+        // medio se queda con lo de antes: un paso solo si el texto cambió.
+        if (INSERT_ARROWS.has(key)) this.insArrowed = true;
         break;
+      }
       case 'cmdline':
         this.cmdlineKey(key);
         break;
@@ -1667,10 +1679,14 @@ export class Vim {
     }
     this.recordingChange = null;
     if (this.pendingUndo) {
-      if (!sameLines(this.pendingUndo.lines, this.lines) || this.changeUndo) this.pushUndo(this.pendingUndo);
+      // Lo que se escribió y se borró antes de salir (`ia<BS><Esc>`) también deja su paso, aunque el texto quede igual:
+      // Vim guarda el deshacer con el primer carácter (`u_save` en `ins_char`), no al salir.
+      if (!sameLines(this.pendingUndo.lines, this.lines) || this.changeUndo || (this.insTyped && !this.insArrowed)) this.pushUndo(this.pendingUndo);
       this.pendingUndo = null;
     }
     this.changeUndo = false;
+    this.insTyped = false;
+    this.insArrowed = false;
     this.insertSession = null;
   }
 
