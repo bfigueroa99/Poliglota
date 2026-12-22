@@ -16,6 +16,7 @@ import {
   emptyProgress,
   isUnlocked,
   levelKey,
+  isCleanRound,
   masteryGain,
   masteryOf,
   MASTERY_MAX,
@@ -155,6 +156,11 @@ describe('el dominio por rondas', () => {
     expect(masteryGain({ mistakes: 0, overPar: 0, missed: ['t/a/00000000'] })).toBe(1);
     expect(masteryGain({ mistakes: 1, overPar: 0 })).toBe(1);
     expect(masteryGain({ mistakes: 0, overPar: 1 })).toBe(1);
+    // La misma regla dice si el resultado ofrece el desafío: pedir ayuda sin equivocarse no es una ronda limpia.
+    expect(isCleanRound({ mistakes: 0, overPar: 0 })).toBe(true);
+    expect(isCleanRound({ mistakes: 0, overPar: 0, missed: ['t/a/00000000'] })).toBe(false);
+    expect(isCleanRound({ mistakes: 1, overPar: 0 })).toBe(false);
+    expect(isCleanRound({ mistakes: 0, overPar: 1 })).toBe(false);
 
     const clean = applyOutcome(emptyProgress(), outcome(), [track], t('2026-11-30')).progress;
     expect(masteryOf(clean.levels['t/a'])).toBe(MASTERY_TO_UNLOCK);

@@ -68,6 +68,9 @@ Detalles que importan al cliente:
 - **Progreso**: la validación sigue `Progress` de `src/core/game.ts` (version 1) y es estricta también adentro: un
   campo desconocido en cualquier objeto se rechaza, y ningún texto (valor ni clave) puede traer el carácter nulo ni un
   sustituto suelto de UTF-16, que PostgreSQL no guarda en un `jsonb` (con SQLite pasaban, y en producción daban 500).
+  Las fechas que la app fusiona comparándolas como texto también se revisan: `streak.lastDay` (`"AAAA-MM-DD"` o
+  `null`), `daily.day` (`"AAAA-MM-DD"`, o `""` si todavía no hay XP del día), `firstAt` y `lastAt` de cada nivel y
+  los valores de `achievements` (fecha y hora ISO): un «zzzz» guardado ganaría siempre la fusión.
   Además de los campos de siempre acepta, opcionales, `review`
   (la cola de repaso: `pista/nivel/hash` → `{box 1..5, due "AAAA-MM-DD", misses}`, hasta 5.000), `learned` (lo que
   salió del repaso por aprendido en los últimos 60 días: `pista/nivel/hash` → el día, `"AAAA-MM-DD"`, hasta 5.000; con
@@ -417,9 +420,12 @@ manage.py import_content`.
 
 ### Límites
 
-- **Login**: 8 fallos con un mismo nombre (sin importar mayúsculas) en 10 minutos lo bloquean hasta que se cumplen
+- **Login**: 8 fallos con un mismo nombre (sin importar mayúsculas, como las compara la base: «ſara» y «Sara» cuentan
+  para «sara») en 10 minutos lo bloquean hasta que se cumplen
   los 10 minutos: responde 429 sin mirar la contraseña. Un login correcto borra la cuenta de fallos. El precio: quien
-  quiera puede dejar a otro jugador sin entrar 10 minutos.
+  quiera puede dejar a otro jugador sin entrar 10 minutos. Que el contador pliegue como la base lo comprueba una
+  prueba carácter por carácter (`test_every_character_the_database_joins_shares_the_count`) contra la base de las
+  pruebas: con `POSTGRES_HOST` mide el PostgreSQL de verdad, cuyo UPPER cambia con la libc de la imagen.
 - **Registro**: 10 cuentas por hora desde una misma IP; los registros rechazados no cuentan. La IP es
   `REMOTE_ADDR`, que detrás de un proxy es la del proxy (el cupo sería de todo el sitio), salvo con
   `DJANGO_TRUST_X_REAL_IP=1`: entonces es la de `X-Real-IP`, que pone el nginx de la app (la del jugador, también

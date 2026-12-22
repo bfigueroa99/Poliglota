@@ -15,6 +15,7 @@ import {
   applyPlacement,
   applySession,
   DAILY_XP,
+  isCleanRound,
   isCompleted,
   levelKey,
   MASTERY_MAX,
@@ -190,7 +191,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
   /** En qué racha se devolvió la última vida: el aviso dura hasta la respuesta siguiente. */
   const [heartBack, setHeartBack] = useState<number | null>(null);
   const [maxCombo, setMaxCombo] = useState(0);
-  const [result, setResult] = useState<(AppliedResult & { passed?: boolean }) | null>(null);
+  const [result, setResult] = useState<(AppliedResult & { passed?: boolean; counted?: boolean }) | null>(null);
   const [showLesson, setShowLesson] = useState(false);
   // Cuándo empezó a jugar (para la misión de tiempo y el resultado) y cuánto duró, en segundos.
   const startedAt = useRef<number | null>(null);
@@ -347,7 +348,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
     const answers = items.flatMap((it, i) => (it.difficulty === undefined ? [] : [{ trackId: it.trackId, difficulty: it.difficulty, correct: firstTry.includes(i) }]));
     // «Encuentra el error» acertado sin ayuda: lo que cuenta el logro «Cazabichos».
     const bugs = firstTry.filter((i) => items[i].exercise.kind === 'bug').length;
-    let r: AppliedResult & { passed?: boolean };
+    let r: AppliedResult & { passed?: boolean; counted?: boolean };
     if ((spec.mode === 'level' || spec.mode === 'legendary') && spec.level) {
       r = (spec.mode === 'legendary' ? applyLegendary : applyOutcome)(
         progress,
@@ -485,7 +486,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
 
   /**
    * Reintentar: `onlyPending` sigue con lo que faltaba (lo ya resuelto queda); si no, todo desde cero. `then` es
-   * la fase con que se vuelve: la partida, o la lección para releerla antes (su «Empezar» sigue desde ahí).
+   * la fase con que se vuelve: la partida, o la lección para releerla antes (su «Ir a los ejercicios» sigue desde ahí).
    */
   const restart = (onlyPending = false, then: Phase = 'play') => {
     attempts.current += 1;
@@ -617,7 +618,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
         <div className="lesson-actions">
           <span className="muted">{plural(total, 'ejercicio')}{withHearts ? ` · ${plural(maxHearts, 'vida')}` : ''}</span>
           <button ref={startButton} className="btn primary big" type="button" onClick={() => setPhase('play')}>
-            {spec.level?.boss ? 'Enfrentar al jefe' : 'Empezar'}
+            {/* «Ir a los ejercicios» y no «Empezar»: el «Empezar» del inicio es otra cosa (issue #105). */}
+            {spec.level?.boss ? 'Enfrentar al jefe' : 'Ir a los ejercicios'}
           </button>
         </div>
       </main>
@@ -667,7 +669,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
               Seguir con lo que falta
             </button>
             <button className="btn ghost" type="button" onClick={() => restart(false)}>Empezar de nuevo</button>
-            {/* Sin vidas, volver a la lección a secas dejaba la partida muerta: su «Empezar» sigue con lo que falta. */}
+            {/* Sin vidas, volver a la lección a secas dejaba la partida muerta: su «Ir a los ejercicios» sigue con lo que falta. */}
             {spec.lesson && <button className="btn ghost" type="button" onClick={() => restart(true, 'lesson')}>Releer la lección</button>}
             <a className="btn ghost" href={spec.backHref}>{spec.backLabel}</a>
           </div>
@@ -678,7 +680,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
 
   if (phase === 'done' && result) {
     if (spec.mode === 'level' || spec.mode === 'legendary') {
-      return <Results spec={spec} result={result} stats={{ solved, mistakes, maxCombo, underPar, overPar, belowGoal, seconds: elapsed }} onRetry={() => restart(false)} />;
+      return <Results spec={spec} result={result} stats={{ solved, mistakes, maxCombo, underPar, overPar, belowGoal, seconds: elapsed, missed: [...costly.current].map((i) => items[i].key) }} onRetry={() => restart(false)} />;
     }
     if (spec.mode === 'daily' && spec.daily && dailyOutcome) {
       return <DailyResults spec={spec} daily={spec.daily} result={result} outcome={dailyOutcome} />;
@@ -821,7 +823,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
                       : pick(RIGHT, turn.attempt)
                   : turn.gaveUp
                     ? 'Viste la solución'
-                    : pick(WRONG, turn.attempt)}
+                    : wrongTitle(ex.kind, turn.attempt)}
               </strong>
               {/* En Vim, la solución ya está arriba, dibujada en teclas: la notación cruda (`iw<Esc>`) sobraría. Al
                   elegir una opción o una línea, la correcta ya queda marcada en su lugar con ✓: aquí se repetiría, así
@@ -933,8 +935,23 @@ function chosenFeedback(ex: Exercise, v: AnswerValue | null): string | undefined
 }
 
 const RIGHT = ['¡Bien!', '¡Exacto!', '¡Eso es!', '¡Perfecto!', '¡Muy bien!'];
-const WRONG = ['Esa no', 'No es esa', 'Uy, no', 'Todavía no'];
 const pick = (list: string[], n: number) => list[n % list.length];
+
+/** Los títulos de un error, por tipo de ejercicio: dicen qué falló sin sequedad; la explicación de abajo dice por qué. */
+const WRONG: Partial<Record<Exercise['kind'], string[]>> = {
+  choice: ['Casi: esa no es', 'Esa no era: mira por qué', 'Todavía no: aquí va la clave'],
+  trap: ['Casi: esa no es', 'Esa no era: mira por qué', 'Todavía no: aquí va la clave'],
+  // No afirma nada de la línea elegida: en «¿qué línea falla primero?» puede fallar también, pero después.
+  bug: ['Casi: el error está en otra línea', 'Todavía no: el error está en otra parte'],
+  order: ['Casi: el orden no es ese', 'Alguna línea va en otro lugar'],
+  input: ['Casi: no es eso', 'Esa no es la respuesta: mira por qué'],
+};
+const WRONG_OTHER = ['Casi: todavía no', 'Todavía no: mira por qué'];
+
+/** El título del pie cuando la respuesta no es la correcta; `n` lo varía de un intento al siguiente. */
+export function wrongTitle(kind: Exercise['kind'], n: number): string {
+  return pick(WRONG[kind] ?? WRONG_OTHER, n);
+}
 
 function typingText(st: TypingStats, ex: Exercise): string {
   if (ex.kind !== 'typing') return '¡Bien!';
@@ -962,7 +979,7 @@ export function accuracy(solved: number, mistakes: number): number {
 function Results({ spec, result, stats, onRetry }: {
   spec: PlaySpec;
   result: AppliedResult & { passed?: boolean };
-  stats: { solved: number; mistakes: number; maxCombo: number; underPar: number; overPar: number; belowGoal: number; seconds: number };
+  stats: { solved: number; mistakes: number; maxCombo: number; underPar: number; overPar: number; belowGoal: number; seconds: number; missed: string[] };
   onRetry: () => void;
 }) {
   const legendary = spec.mode === 'legendary';
@@ -1009,8 +1026,8 @@ function Results({ spec, result, stats, onRetry }: {
   const mastery = spec.level ? masteryOf(result.progress.levels[levelKey(spec.level.trackId, spec.level.levelId)]) : 0;
   const nextOpen =
     !round || !spec.level || mastery >= MASTERY_TO_UNLOCK || !spec.nextLevelId || isCompleted(result.progress, spec.level.trackId, spec.nextLevelId);
-  // Limpia: sin errores ni retos sobre el par (core/game.ts, masteryGain).
-  const perfectRound = stats.mistakes === 0 && stats.overPar === 0;
+  // Limpia: sin errores, sin retos sobre el par y sin nada que fue al repaso por pedir ayuda (core/game.ts, isCleanRound).
+  const perfectRound = isCleanRound(stats);
   const nextRound = round && spec.onNextRound ? { index: Math.min(MASTERY_MAX, mastery + 1), name: ROUND_NAMES[Math.min(MASTERY_MAX, mastery + 1) - 1] } : null;
   // La mascota celebra lo impecable y anima lo demás; en el legendario fallido, se sorprende con quien juega.
   const great = legendary ? !!result.passed : result.stars === 3;
@@ -1316,29 +1333,36 @@ function SessionResults({ spec, result, firstTryRight, total, passed, seconds, o
   );
 }
 
-/** El cierre del examen de una certificación: la nota, si aprobó y qué sigue (reclamar o volver otro día). */
+/**
+ * El cierre del examen de una certificación: la nota, si aprobó y qué sigue (reclamar o volver otro día). Un intento
+ * que no contó (`counted: false` en `applyExam`: ya lo había reprobado hoy, por ejemplo en otra pestaña) lo dice,
+ * con la nota pero sin aprobar.
+ */
 function ExamResults({ spec, exam, result, right, total, seconds }: {
   spec: PlaySpec;
   exam: NonNullable<PlaySpec['exam']>;
-  result: AppliedResult;
+  result: AppliedResult & { counted?: boolean };
   right: number;
   total: number;
   seconds: number;
 }) {
-  const passed = right >= exam.pass;
+  const counted = result.counted !== false;
+  const passed = counted && right >= exam.pass;
   const line = useMascotLine(passed ? 'celebra' : 'pruebaFallida', `examen|${exam.trackId}|${result.progress.xp}`);
   const wrong = total - right;
+  const title = !counted ? 'Este intento no cuenta' : passed ? '¡Aprobaste el examen!' : 'Esta vez no alcanzó';
+  const text = !counted
+    ? 'Ya rendiste este examen hoy (quizás en otra pestaña): mañana puedes volver a rendirlo.'
+    : passed
+      ? `Ya puedes reclamar tu certificado de ${exam.trackName}.`
+      : `Te faltaron ${plural(exam.pass - right, 'pregunta')} para aprobar. Lo que costó vuelve mañana al repaso, y mañana puedes volver a rendirlo.`;
   return (
     <main className="page narrow center-page">
       <div className="card result-card">
         {!wonMedal(result) && <MascotSays mood={passed ? 'celebrando' : 'pensando'} line={line} />}
         <p className="eyebrow">{spec.title}</p>
-        <h1>{passed ? '¡Aprobaste el examen!' : 'Esta vez no alcanzó'}</h1>
-        <p className="muted">
-          {passed
-            ? `Ya puedes reclamar tu certificado de ${exam.trackName}.`
-            : `Te faltaron ${plural(exam.pass - right, 'pregunta')} para aprobar. Lo que costó vuelve mañana al repaso, y mañana puedes volver a rendirlo.`}
-        </p>
+        <h1>{title}</h1>
+        <p className="muted">{text}</p>
         <div className="result-stats">
           <span>
             <strong>{right}</strong> de {total} bien (para aprobar, {exam.pass})

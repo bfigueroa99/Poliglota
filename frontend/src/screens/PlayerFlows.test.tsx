@@ -39,9 +39,9 @@ function setup(patch: Partial<PlaySpec> = {}) {
 const button = (name: string) => screen.getByRole('button', { name });
 
 describe('flujos del reproductor', () => {
-  it('«Releer la lección» tras quedarse sin vidas y luego «Empezar» sigue con lo que falta, con las vidas llenas', async () => {
+  it('«Releer la lección» tras quedarse sin vidas y luego «Ir a los ejercicios» sigue con lo que falta, con las vidas llenas', async () => {
     const user = setup({ hearts: 1 });
-    await user.click(button('Empezar'));
+    await user.click(button('Ir a los ejercicios'));
     await user.click(button('4'));
     await user.click(button('Comprobar'));
     await user.click(button('Continuar'));
@@ -51,7 +51,7 @@ describe('flujos del reproductor', () => {
 
     await user.click(button('Releer la lección'));
     expect(screen.getByRole('heading', { name: 'La idea' })).toBeInTheDocument();
-    await user.click(button('Empezar'));
+    await user.click(button('Ir a los ejercicios'));
 
     // Una partida jugable: el ejercicio que faltaba, sin responder, y con su vida.
     expect(screen.getByRole('heading', { level: 2, name: guardar.prompt })).toBeInTheDocument();
@@ -63,7 +63,7 @@ describe('flujos del reproductor', () => {
 
   it('«Repetir» empieza sin la pregunta de salir que quedó abierta en la partida anterior', async () => {
     const user = setup();
-    await user.click(button('Empezar'));
+    await user.click(button('Ir a los ejercicios'));
     await user.click(button('4'));
     await user.click(button('Comprobar'));
     await user.click(button('Continuar'));

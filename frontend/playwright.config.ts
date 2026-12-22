@@ -54,7 +54,7 @@ export default defineConfig<OpcionesE2E>({
     {
       name: 'django',
       testDir: './e2e/django',
-      use: { baseURL: APP_CON_DJANGO },
+      use: { baseURL: APP_CON_DJANGO, consolaEsperada: [] },
     },
   ],
   webServer: [

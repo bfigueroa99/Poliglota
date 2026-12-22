@@ -79,6 +79,187 @@ describe('movimientos', () => {
     expect(run('foo bar', 'ge', [0, 5]).cursor).toEqual([0, 2]);
   });
 
+  it('e sin más palabras va al último carácter del buffer, como Vim', () => {
+    // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
+    const cases: [string, string, Pos, string, Pos, string][] = [
+      // Solo: va al último carácter, también desde los blancos del final y con una cuenta que no alcanza.
+      ['ab    ', 'e', [0, 4], 'ab    ', [0, 5], 'normal'],
+      ['ab    ', 'e', [0, 1], 'ab    ', [0, 5], 'normal'],
+      ['ab    ', 'E', [0, 2], 'ab    ', [0, 5], 'normal'],
+      [' x\n .. \n ', 'eee', [0, 1], ' x\n .. \n ', [2, 0], 'normal'],
+      ['  x .. ab \n  ab\t', '2e', [1, 0], '  x .. ab \n  ab\t', [1, 4], 'normal'],
+      // Con un operador, llega hasta ahí; desde el último carácter, toma ese.
+      ['xy ab', 'de', [0, 4], 'xy a', [0, 3], 'normal'],
+      ['xy ab', 'ceX<Esc>', [0, 4], 'xy aX', [0, 4], 'normal'],
+      ['ab    ', 'de', [0, 2], 'ab', [0, 1], 'normal'],
+      ['ab\n   ', 'de', [0, 1], 'a', [0, 0], 'normal'],
+      ['\n', 'de', [0, 0], '', [0, 0], 'normal'],
+      ['  \n ', 'ceX<Esc>', [1, 0], '  \nX', [1, 0], 'normal'],
+      ['xy ab  ', '2cwX<Esc>', [0, 3], 'xy X', [0, 3], 'normal'],
+      // En visual, el cursor queda sobre el salto de línea final.
+      ['ab    ', 've', [0, 2], 'ab    ', [0, 6], 'visual'],
+      ['xy ab', 'v3e', [0, 0], 'xy ab', [0, 5], 'visual'],
+      ['xy ab', 'wve', [0, 0], 'xy ab', [0, 4], 'visual'],
+      // Sin más palabras falla y corta la macro, aunque se haya movido; si llegó al final de una palabra, sigue.
+      ['xy ab', 'qqe~q$@q', [0, 0], 'xY ab', [0, 4], 'normal'],
+      ['xy ab', 'qqe~q0w@q', [0, 0], 'xY aB', [0, 4], 'normal'],
+      ['ab cd ef\nab   ', 'qqexqj0l@q', [0, 0], 'a cd ef\nab   ', [1, 4], 'normal'],
+      ['ab cd  ', 'qqexq@q@q', [0, 0], 'a c  ', [0, 4], 'normal'],
+      ['ab\n  ', 'qqexq@q', [0, 0], 'a\n  ', [1, 1], 'normal'],
+      ['ab cd ef\nab cd', 'qq3exqj0@q', [0, 0], 'ab cd e\nab cd', [1, 4], 'normal'],
+      // Con un operador no falla: la macro sigue.
+      ['ab cd ef\nab   ', 'qqdexqj0l@q', [0, 0], 'cd ef\n', [1, 0], 'normal'],
+    ];
+    for (const [text, keys, from, want, cursor, mode] of cases) {
+      const v = run(text, keys, from);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, mode]);
+    }
+  });
+
+  it('c, d e y con h, l o w que no pueden moverse operan sobre nada, como Vim', () => {
+    // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
+    // Con un operador, Vim no cancela `h` en la columna 0 (`nv_left` solo pita), `l` en una línea vacía (`nv_right`)
+    // ni `w` al final del buffer (`nv_wordcmd` solo falla sin operador): el operador corre sobre un rango vacío.
+    const cases: [string, string, Pos, string, Pos, string][] = [
+      // `cw` en la última línea vacía, o en un buffer vacío, entra a insertar.
+      ['ab\n', 'GcwX<Esc>', [0, 0], 'ab\nX', [1, 0], 'normal'],
+      ['ab\n', 'GcWX<Esc>', [0, 0], 'ab\nX', [1, 0], 'normal'],
+      ['ab\n', 'G2cwX<Esc>', [0, 0], 'ab\nX', [1, 0], 'normal'],
+      ['', 'cwX<Esc>', [0, 0], 'X', [0, 0], 'normal'],
+      // `cl` en una línea vacía y `ch` en la columna 0, también.
+      ['ab\n\ncd', 'clX<Esc>', [1, 0], 'ab\nX\ncd', [1, 0], 'normal'],
+      ['ab\n', 'G2clX<Esc>', [0, 0], 'ab\nX', [1, 0], 'normal'],
+      ['ab\n', 'Gc<Space>X<Esc>', [0, 0], 'ab\nX', [1, 0], 'normal'],
+      ['ab\n', 'Gc<Right>X<Esc>', [0, 0], 'ab\nX', [1, 0], 'normal'],
+      ['ab', 'chX<Esc>', [0, 0], 'Xab', [0, 0], 'normal'],
+      ['ab\ncd', 'c<Left>X<Esc>', [0, 0], 'Xab\ncd', [0, 0], 'normal'],
+      // No corta la macro, y `.` repite el cambio.
+      ['ab\ncd', 'qqchX<Esc>jq@q', [0, 0], 'Xab\nXcd', [1, 0], 'normal'],
+      ['ab\ncd', 'qqdhxjq@q', [0, 0], 'b\nd', [1, 0], 'normal'],
+      ['ab\n\n', 'qqdwiX<Esc>qu@q', [2, 0], 'ab\n\nX', [2, 0], 'normal'],
+      ['ab\n', 'GcwX<Esc>k$.', [0, 0], 'aX\nX', [0, 1], 'normal'],
+      // `yw` en la última línea vacía copia nada: `P` ya no pega la línea de antes.
+      ['ab\n', 'yyGywP', [0, 0], 'ab\n', [1, 0], 'normal'],
+      // `d` y `c` sobre nada no tocan los registros: `P` pega lo que había (también `x` en una línea vacía).
+      ['ab\n', 'yyGdwP', [0, 0], 'ab\nab\n', [1, 0], 'normal'],
+      ['ab', 'yydhP', [0, 0], 'ab\nab', [0, 0], 'normal'],
+      ['ab\n', 'yyjxP', [0, 0], 'ab\nab\n', [1, 0], 'normal'],
+      ['ab', '"ayy"adh"ap', [0, 0], 'ab\nab', [1, 0], 'normal'],
+      ['ab\n', 'yyGcwX<Esc>P', [0, 0], 'ab\nab\nX', [1, 0], 'normal'],
+      ['ab', 'yychX<Esc>p', [0, 0], 'Xab\nab', [1, 0], 'normal'],
+      // Sin operador siguen fallando y cortan la macro; `b` y `j` fallan también con uno.
+      ['ab\ncd', 'qqhxjq@q', [0, 0], 'b\ncd', [1, 0], 'normal'],
+      ['ab\n', 'qqGwxq@q', [0, 0], 'ab\n', [1, 0], 'normal'],
+      ['ab', 'cbX<Esc>', [0, 0], 'ab', [0, 0], 'normal'],
+      ['ab\n', 'GcjX<Esc>', [0, 0], 'ab\n', [1, 0], 'normal'],
+    ];
+    for (const [text, keys, from, want, cursor, mode] of cases) {
+      const v = run(text, keys, from);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, mode]);
+    }
+  });
+
+  it('un d sobre nada cuenta como cambio: . lo repite y u lo deshace primero, como Vim', () => {
+    // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
+    const cases: [string, string, Pos, string, Pos, string][] = [
+      // `.` repite el `d` vacío, no el cambio de antes.
+      ['abc\nabc', 'x0dhj.', [0, 1], 'ac\nabc', [1, 0], 'normal'],
+      ['abc\n', 'lxGdwgg.', [0, 0], '\n', [0, 0], 'normal'],
+      ['ab\n\ncd', 'jxk.', [0, 0], 'b\n\ncd', [0, 0], 'normal'],
+      ['ab\n', 'Gdwk.', [0, 0], '\n', [0, 0], 'normal'],
+      ['ab cd', '0Xw.', [0, 0], 'abcd', [0, 2], 'normal'],
+      ['abc\ndef', '0dhj$.', [0, 0], 'abc\ndf', [1, 1], 'normal'],
+      // `u` deshace primero el paso vacío, con el cursor donde se hizo.
+      ['ab', 'xdhu', [0, 1], 'a', [0, 0], 'normal'],
+      ['ab', 'xXu', [0, 1], 'a', [0, 0], 'normal'],
+      ['abc', '$x0dhu', [0, 0], 'ab', [0, 0], 'normal'],
+      ['ab\n', 'GdwkA!<Esc>Gdwu', [0, 0], 'ab!\n', [1, 0], 'normal'],
+      // Uno inclusivo sobre una línea vacía (`D`, `d$`, `de`, `diW`) cuenta para `.`, pero no deja paso de deshacer.
+      ['ab\n\ncd', 'xjDu', [0, 0], 'ab\n\ncd', [0, 0], 'normal'],
+      ['ab\n\ncd', 'xjdiWu', [0, 0], 'ab\n\ncd', [0, 0], 'normal'],
+      ['ab\n', 'xGdeu', [0, 0], 'ab\n', [0, 0], 'normal'],
+      ['ab\n\ncd', 'jDk.', [0, 0], '\n\ncd', [0, 0], 'normal'],
+    ];
+    for (const [text, keys, from, want, cursor, mode] of cases) {
+      const v = run(text, keys, from);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, mode]);
+    }
+  });
+
+  it('un c que no cambia nada deja igual su paso de deshacer, como Vim', () => {
+    // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
+    const cases: [string, string, Pos, string, Pos, string][] = [
+      // Sobre una línea vacía, todo `c` (exclusivo, inclusivo, por líneas o en visual) deja un paso: `u` lo deshace a él.
+      ['ab\n', 'xGcl<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGs<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGC<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGc$<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGcw<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGch<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xG2cl<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGcc<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGS<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGvc<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGVc<Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n\ncd', 'xjC<Esc>u', [0, 0], 'b\n\ncd', [1, 0], 'normal'],
+      // El segundo `u` deshace lo de antes, y `<C-r>` rehace el paso vacío.
+      ['ab\n', 'xGcl<Esc>uu', [0, 0], 'ab\n', [0, 0], 'normal'],
+      ['ab\n', 'xGcl<Esc>u<C-r>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      // `.` lo repite, y también deja su paso.
+      ['ab\n', 'xGcl<Esc>k.u', [0, 0], 'b\n', [0, 0], 'normal'],
+      // Por `:normal` (también con un rango o desde `:g`) es igual.
+      ['ab\n', 'x:norm Gcl<CR>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'x:2norm cl<CR>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'x:norm Gs<CR>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'x:g/^$/norm cl<CR>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'x:norm Gi<CR>u', [0, 0], 'ab\n', [0, 0], 'normal'],
+      // Entrar a insertar sin `c` y salir sin escribir no deja paso.
+      ['ab\n', 'xGi<Esc>u', [0, 0], 'ab\n', [0, 0], 'normal'],
+      ['ab\n', 'xGa<Esc>u', [0, 0], 'ab\n', [0, 0], 'normal'],
+    ];
+    for (const [text, keys, from, want, cursor, mode] of cases) {
+      const v = run(text, keys, from);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, mode]);
+    }
+  });
+
+  it('ge sin palabra anterior va al principio del buffer, como Vim', () => {
+    // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
+    const cases: [string, string, Pos, string, Pos, string][] = [
+      // Desde la primera palabra, o después de llegar al final de otra, va a [0, 0].
+      ['ab  ', 'ege', [0, 0], 'ab  ', [0, 0], 'normal'],
+      ['ab cd', 'ge', [0, 1], 'ab cd', [0, 0], 'normal'],
+      ['ab cd', 'gE', [0, 1], 'ab cd', [0, 0], 'normal'],
+      ['ab\ncd', 'gege', [1, 1], 'ab\ncd', [0, 0], 'normal'],
+      // Una cuenta que no alcanza llega a [0, 0] sin fallar.
+      ['ab cd', '3ge', [0, 4], 'ab cd', [0, 0], 'normal'],
+      ['ab cd', '2gex', [0, 4], 'b cd', [0, 0], 'normal'],
+      // Con un operador, el rango llega hasta el primer carácter, incluido.
+      ['ab cd', 'dge', [0, 1], ' cd', [0, 0], 'normal'],
+      ['ab cd', 'd3ge', [0, 4], '', [0, 0], 'normal'],
+      // Con blancos al principio del buffer, la búsqueda que los cruza también termina en [0, 0].
+      [' ab', 'd2ge', [0, 2], '', [0, 0], 'normal'],
+      ['ab cd', 'c3geZ<Esc>', [0, 4], 'Z', [0, 0], 'normal'],
+      ['ab cd', 'yge$p', [0, 1], 'ab cdab', [0, 6], 'normal'],
+      ['ab cd', 'vged', [0, 1], ' cd', [0, 0], 'normal'],
+      // Ya en [0, 0] falla: no borra nada y corta la macro.
+      ['ab', 'dge', [0, 0], 'ab', [0, 0], 'normal'],
+      ['ab cd', 'qqgexq$@q', [0, 1], ' cd', [0, 0], 'normal'],
+      ['ab cd', 'qq0gexq$@q', [0, 1], 'b cd', [0, 0], 'normal'],
+      // Una vuelta de la cuenta que empieza en [0, 0], porque ahí terminaba una palabra, falla: el cursor queda ahí, el
+      // operador se cancela y la macro se corta. Llegar a [0, 0] a mitad de una vuelta, en cambio, termina bien.
+      ['a _ \n b', 'd3ge', [1, 1], 'a _ \n b', [0, 0], 'normal'],
+      ['a _ b', 'qq3ge~q$@q', [0, 2], 'A _ b', [0, 0], 'normal'],
+      ['a _ b', '3gex', [0, 4], ' _ b', [0, 0], 'normal'],
+      ['a _ b', 'v3ged', [0, 4], '', [0, 0], 'normal'],
+      ['.a.a_.b', 'd2gE', [0, 2], 'a_.b', [0, 0], 'normal'],
+    ];
+    for (const [text, keys, from, want, cursor, mode] of cases) {
+      const v = run(text, keys, from);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, mode]);
+    }
+  });
+
   it('0, ^, $, gg y G', () => {
     const v = run('  hola\nchao\n  fin', '$');
     expect(v.cursor).toEqual([0, 5]);
@@ -810,6 +991,62 @@ describe('modo insertar', () => {
 });
 
 describe('deshacer, rehacer y repetir', () => {
+  it('una flecha en insertar corta el deshacer y lo que repite `.`, como Vim', () => {
+    // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
+    // Vim cierra el paso en la flecha (`start_arrow`) y abre otro al volver a escribir (`stop_arrow`): `u` deshace por
+    // partes, `.` repite solo lo escrito después de la flecha (como `1i…`) y la cuenta no se repite.
+    const cases: [string, string, Pos, string, Pos, string][] = [
+      ['ab\ncd', 'xia<Left>b<Esc>u', [0, 0], 'ab\ncd', [0, 0], 'normal'],
+      ['ab\ncd', 'xia<Left>b<Esc>uu', [0, 0], 'b\ncd', [0, 0], 'normal'],
+      ['ab\ncd', 'xiab<Left><Left><Del><Del><Esc>u', [0, 0], 'abb\ncd', [0, 0], 'normal'],
+      ['ab\ncd', 'xAa<Left><Del><Esc>u', [0, 0], 'ba\ncd', [0, 1], 'normal'],
+      ['ab\ncd', 'xia<Down><Up><Del><Esc>u', [0, 0], 'ab\ncd', [0, 1], 'normal'],
+      ['ab\ncd', 'xcla<Left>z<Esc>u', [0, 0], 'a\ncd', [0, 0], 'normal'],
+      ['ab\ncd', 'xcla<Left>z<Esc>uu', [0, 0], 'b\ncd', [0, 0], 'normal'],
+      ['ab\ncd', 'xoq<Up>z<Esc>u', [0, 0], 'b\nq\ncd', [0, 0], 'normal'],
+      ['ab\ncd', 'xoq<Up>z<Esc>uu', [0, 0], 'b\ncd', [0, 0], 'normal'],
+      // `.` repite lo de después de la flecha, en el cursor y una vez.
+      ['ab\ncd', 'xia<Left>b<Esc>.', [0, 0], 'bbab\ncd', [0, 0], 'normal'],
+      ['abc', 'clz<Right>q<Esc>.', [0, 0], 'zbqqc', [0, 2], 'normal'],
+      ['abc', 'oz<Up>q<Esc>.', [0, 0], 'aqqbc\nz', [0, 1], 'normal'],
+      ['abc', 'Az<Left>q<Esc>$.', [0, 0], 'abcqqz', [0, 4], 'normal'],
+      ['abc', '3iz<Left>q<Esc>.', [0, 0], 'qqzabc', [0, 0], 'normal'],
+      // Con una flecha la cuenta no se repite; sin escribir después, `.` repite el comando entero, con su cuenta.
+      ['abc', '3iz<Left>q<Esc>', [0, 0], 'qzabc', [0, 0], 'normal'],
+      ['abc', '3iz<Left><Esc>', [0, 0], 'zabc', [0, 0], 'normal'],
+      ['abc', '2oz<Up><Esc>', [0, 0], 'abc\nz', [0, 0], 'normal'],
+      ['abc', '3iz<Left><Esc>.', [0, 0], 'zzzzabc', [0, 2], 'normal'],
+    ];
+    for (const [text, keys, from, want, cursor, mode] of cases) {
+      const v = run(text, keys, from);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, mode]);
+    }
+  });
+
+  it('una inserción que escribe y borra deja su paso de deshacer aunque el texto quede igual, como Vim', () => {
+    // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
+    // Vim guarda el deshacer con el primer carácter que cambia (`u_save` en `ins_char`), no al salir.
+    const cases: [string, string, Pos, string, Pos, string][] = [
+      ['ab\n', 'xGia<BS><Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGib<BS><Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGia<BS>b<BS><Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGia<C-w><Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGia<C-u><Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGi<C-r>"<BS><Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['a b\nc', 'xjGazq<C-w><Esc>u', [0, 0], ' b\nc', [1, 0], 'normal'],
+      // El segundo `u` deshace lo de antes; `<C-r>` rehace el paso vacío y `.` repite la inserción, con su paso.
+      ['ab\n', 'xGia<BS><Esc>uu', [0, 0], 'ab\n', [0, 0], 'normal'],
+      ['ab\n', 'xGia<BS><Esc>u<C-r>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGia<BS><Esc>.u', [0, 0], 'b\n', [1, 0], 'normal'],
+      // Con una flecha de por medio, lo de antes de la flecha es su propio paso.
+      ['ab\ncd', 'xia<Left><Del><Esc>u', [0, 0], 'ab\ncd', [0, 0], 'normal'],
+    ];
+    for (const [text, keys, from, want, cursor, mode] of cases) {
+      const v = run(text, keys, from);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, mode]);
+    }
+  });
+
   it('u y Ctrl-r', () => {
     const v = run('uno dos tres', 'dwdw');
     expect(v.text).toBe('tres');
@@ -1084,6 +1321,33 @@ describe('la selección visual hasta el salto de línea', () => {
     v.type('<Esc>');
     expect(v.cursor).toEqual([0, 2]);
   });
+
+  // Lo esperado sale de `loop.py vim` (Vim 9.1, `current_word` de textobject.c).
+  it('aw e iw agrandan la selección como Vim', () => {
+    const cases: [string, string, string, Pos, Pos?][] = [
+      // Con más de un carácter seleccionado, cada objeto se agrega hacia donde está el cursor.
+      ['uno dos tres', 'vawawd', 'tres', [0, 0]],
+      ['uno dos tres', 'vawawrX', 'XXXXXXXXtres', [0, 0]],
+      ['uno dos tres', 'viwiwiwd', ' tres', [0, 0]],
+      ['uno dos tres cuatro', '$vbawd', 'uno dos ', [0, 7]],
+      ['uno dos tres', '$vbiwiwd', 'uno ', [0, 3]],
+      // Desde el salto de línea, el objeto siguiente está en la línea de abajo.
+      ['uno\ndos tres', 'v$awd', 'tres', [0, 0]],
+      // Un objeto que no encuentra lo que busca deja el cursor donde llegó, aunque sea el salto del final del buffer.
+      ['ab    ', 'llvawrX', 'abXXXX', [0, 2]],
+      ['    ', 'vhiwllx', '   ', [0, 2], [0, 2]],
+      ['}é  foo    ', 'vbawawlx', '} ', [0, 1], [0, 9]],
+      // Con cuenta, el ancla pasa al principio del primer objeto aunque los demás no estén.
+      ['foo   ', 'v2iwlc<Esc>', 'foo', [0, 2], [0, 5]],
+      // Por líneas, el objeto deja la selección por caracteres.
+      ['uno dos', 'Vawd', 'dos', [0, 0]],
+    ];
+    for (const [text, keys, expected, cursor, start] of cases) {
+      const v = run(text, keys, start);
+      expect(v.text, keys).toBe(expected);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
+  });
 });
 
 describe('línea de comandos', () => {
@@ -1183,6 +1447,58 @@ describe('macros', () => {
     expect(run('ax1\nax2\ny', 'qa0fxxjq9@a').text).toBe('a1\na2\ny');
     // Al grabar, lo que sigue a la búsqueda fallida se tipea igual; al reproducir, la macro se corta ahí.
     expect(run('uno\ndos', 'qa/zzz<CR>A!<Esc>qu@a').text).toBe('uno\ndos');
+  });
+
+  it('cada @a (y cada :normal) se deshace de una vez, con su conteo, como en Vim', () => {
+    // Lo esperado salió de `loop.py vim` (Vim de verdad, con feedkeys).
+    const casos: [string, string, string, Pos][] = [
+      ['abcdef', 'qaxxq@au', 'cdef', [0, 0]],
+      ['abcdef', 'qaxxq@auu', 'bcdef', [0, 0]],
+      ['abcdefgh', 'qaxxq2@au', 'cdefgh', [0, 0]],
+      ['abcdefgh', 'qaxxq@a@@u', 'efgh', [0, 0]],
+      ['abcdef', 'qaxq3@auu', 'abcdef', [0, 0]],
+      ['abcdef', 'qaxq@au<C-r>', 'cdef', [0, 0]],
+      ['one two three', 'qawxq@au', 'one wo three', [0, 7]],
+      ['abc\ndef\nghi', 'qajxq@au', 'abc\nef\nghi', [2, 0]],
+      ['abc def', 'qaxwxq0@au', 'bc ef', [0, 0]],
+      // Una macro que termina en insertar: el `<Esc>` cierra el mismo paso.
+      ['xxiZ\nabcdef', '"ay$j0@a<Esc>u', 'xxiZ\nabcdef', [1, 0]],
+      // Una macro con `u` adentro: su `u` es un paso, y lo que cambia después, otro solo.
+      ['abcdefgh', 'xqauxxq@a', 'defgh', [0, 0]],
+      ['abcdefgh', 'xqauxxq@au', 'bcdefgh', [0, 0]],
+      ['abcdefgh', 'xqauxxq@au<C-r>', 'defgh', [0, 0]],
+      ['abcdefgh', 'xxqauxq@au', 'bcdefgh', [0, 0]],
+      ['abcdefgh', 'xxqauxq@auu', 'abcdefgh', [0, 0]],
+      ['abcdefgh', 'xxqauq@au', 'abcdefgh', [0, 0]],
+      ['abcdefgh', 'xqaxuq@au', 'abcdefgh', [0, 0]],
+      // `<C-r>` adentro también corta el paso, también en una macro anidada.
+      ['abcdefgh', 'xqau<C-r>xq@au', 'cdefgh', [0, 0]],
+      ['abcdefgh', 'xxqauu<C-r>xq@au', 'bcdefgh', [0, 0]],
+      ['abcdefghijkl', 'xqau<C-r>xq2@au', 'defghijkl', [0, 0]],
+      ['abcdefghijkl', 'xqau<C-r>xq@a@@u', 'defghijkl', [0, 0]],
+      ['abcdefghijkl', 'xxqbu<C-r>xqqa@bq@au', 'efghijkl', [0, 0]],
+      ['abcdefghijkl', 'xxqbuqqa@b<C-r>xq@au', 'cdefghijkl', [0, 0]],
+      ['abcdefghijkl', 'xxqauu<C-r><C-r>xq@au', 'defghijkl', [0, 0]],
+      ['abcdefghijkl', 'xxqbuxqqa@bxq@au', 'cdefghijkl', [0, 0]],
+      // `:normal u` deshace de verdad, también dentro de una macro.
+      ['abcdefgh', 'xqa:norm u<CR>xq@au', 'abcdefgh', [0, 0]],
+      ['abcdefgh', 'xqa:norm u<CR>xq@auu', 'abcdefgh', [0, 0]],
+      ['abcdefghijkl', 'xxqa:norm uu<CR>xq@au', 'abcdefghijkl', [0, 0]],
+      ['abcdef', 'x:norm u<CR>u', 'abcdef', [0, 0]],
+      ['abcdef', 'xx:norm ux<CR>u', 'bcdef', [0, 0]],
+      ['abcdef', 'xx:norm ux<CR>uu', 'abcdef', [0, 0]],
+      ['abcdef', 'xx:norm u<CR><C-r>', 'cdef', [0, 0]],
+    ];
+    for (const [texto, teclas, esperado, cursor] of casos) {
+      const v = run(texto, teclas);
+      expect([teclas, v.text, v.cursor]).toEqual([teclas, esperado, cursor]);
+    }
+  });
+
+  it('con la pila de deshacer en su tope de 500, @a también se deshace de una vez', () => {
+    // Lo esperado salió de `loop.py vim abcdef` con las mismas teclas: `cdef` y las 501 `x` [0, 0].
+    const v = run('abcdef', 'Ax<Esc>'.repeat(501) + '0qaxxq@au');
+    expect([v.text, v.cursor]).toEqual(['cdef' + 'x'.repeat(501), [0, 0]]);
   });
 
   it('muestra que está grabando', () => {

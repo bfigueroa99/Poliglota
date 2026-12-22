@@ -63,6 +63,9 @@ desde su última vez × peso). No `N mod k`: una casilla perdida tardaría `k` i
   mismo.
 - **Quien toma un «Siguiente» lo dice** en su entrada («el «Siguiente» del Loop K»): el parte ofrece solo el
   último de cada modo y deja de ofrecerlo cuando alguna entrada lo nombra así (`siguiente_pendiente`).
+- **Una TERMINAR cuenta como el modo que rescata**: su «Qué» dice «rescate de `loop/N`, una iteración de
+  MODO» (`cierre` lo exige), y para la deuda, los secos y el «Siguiente» vale como ese modo (`modo_de`). Sin
+  eso, el parte le ofrecía al VIM siguiente el «Siguiente» del Loop 39, que `loop/44` ya había hecho.
 
 ## 3. Una iteración
 
@@ -101,14 +104,21 @@ se lanza con `loop.py esperar` (§4, último punto). `npm run e2e` no entra: nec
   que no sea el registro. Con el mismo árbol y el mismo `dev`, la puerta reusa su resultado.
 - Un paso rojo imprime las líneas que fallaron y dónde quedó su salida entera: se lee, no se corre otra vez.
 - **Bajo carga ajena**: la puerta usa 2 workers de Vitest (`VERIFICAR_HILOS`, ver `loop/PROGRAMADOR.md`).
-  Si solo `frontend: tests` sale rojo, repite aislados (1 worker) sus archivos rojos, hasta 25: si pasan, es
-  un **rojo de carga** (el tope de 5 s de una prueba de pantalla con la máquina llena), la puerta queda verde
-  y la Verificación de la bitácora lo dice con los archivos; si fallan también solos, es un rojo de verdad.
+  Si `frontend: tests` sale rojo, repite aislados (1 worker) sus archivos rojos, hasta 25, en hasta tres
+  rondas con lo que siga rojo; cada ronda espera antes (2 min como mucho) a que la carga baje de los núcleos.
+  Si pasan, es un **rojo de carga** (el tope de 5 s de una prueba de pantalla con la máquina llena), la puerta
+  queda verde y la Verificación de la bitácora lo dice con los archivos. Si fallan solos con la máquina
+  quieta, es un rojo de verdad. Si siguen rojos y la máquina no bajó, sale 3, **no evaluada por carga**: no
+  es REPARAR, no sella ni guarda la línea base, y se repite más tarde (L-1: una base cargada salió roja tres
+  veces; el 2026-12-21, con carga 14 en 4 núcleos, una ronda sin esperar dio «rojo de verdad» en `dev` sano).
+  `loop.py salud` nombra el archivo que sale así en más de una entrada: una prueba lenta, candidata a QA.
 - No se edita la puerta ni se escribe la bitácora mientras la puerta corre.
 - **Lo largo se espera en primer plano**: `loop.py esperar <nombre> -- <orden…>` lo lanza desacoplado y
   `loop.py esperar <nombre>` espera en tramos de menos de 600 s, otra vez cada vez que sale 124. Nunca
   `run_in_background`, `Monitor`, un `sleep` suelto ni cerrar el turno esperando un aviso: en una tarea
   programada el aviso casi nunca despierta a la sesión, y la corrida queda muerta con el reclamo vivo.
+  `esperar` solo lanza las órdenes de `ESPERABLES` (`loop/loop.py`) y sale 2 con cualquier otra: está en el
+  `allow`, y una orden libre envuelta en él saltaría los `deny`.
 
 ## 5. CONTENIDO
 
@@ -137,8 +147,9 @@ típicas, un banco que no llega a 12, un texto copiado (todo es propio: CC BY-SA
   con `loop.py vim TEXTO TECLAS [--cursor F,C] [--set ai]` (o `--casos` con un JSONL, para una comparación
   aleatoria), no de la memoria. Usa `feedkeys`, como si se tecleara (`-Es` con `:normal` corta el resto en
   el primer movimiento que falla), y devuelve texto, cursor y modo como el motor: columnas en UTF-16 y los
-  nombres de `Mode`. Sin shell (`-Z`); un caso que no se pudo leer trae `error`. La bitácora dice la orden y
-  su salida.
+  nombres de `Mode`. Sin shell (`-Z`). Un caso que deja a Vim esperando una tecla más (`f`, `r`, `"`, `<C-r>`,
+  una cuenta o un operador sin terminar) trae el estado donde quedó esperando y `"pendiente": true`, como los
+  `pendingKeys` del motor; uno que no se pudo leer trae `error`. La bitácora dice la orden y su salida.
 
 ## 7. QA y BACKEND
 

@@ -2,7 +2,7 @@
 // avance por pista, la vitrina («Tu estilo»: temas, mascotas y la tienda), el estante de medallas y los ajustes (meta diaria,
 // modo, sonido, exportar, importar y reiniciar).
 
-import { useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ACHIEVEMENTS, currentStreak, dayOf, emptyProgress, playerLevel, setStreakGoal, trackStats, type Progress } from '../core/game';
 import { goalChoices } from '../core/streakGoal';
 import { MONTHLY_TARGET, monthName, monthOf } from '../core/quests';
@@ -323,11 +323,37 @@ const SYNC_LABEL: Record<SyncState, string> = {
 
 /** La cuenta: entrar, crearla o cerrar sesión. Sin servidor, explica que el progreso vive en el navegador. */
 function AccountCard() {
-  const { online, checking, user, sync, login, register, logout } = useGame();
+  const { online, checking, user, lastAccount, sync, login, register, logout } = useGame();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
+  // Lo que espera al servidor: el aviso de estado dice cuál («Entrando…», «Creando la cuenta…» o «Cerrando sesión…»).
+  const [busy, setBusy] = useState<'login' | 'register' | 'logout' | null>(null);
+  // Al entrar o crear la cuenta desde aquí, el formulario se desmonta: el foco pasa a la línea de la sesión iniciada,
+  // que el lector lee, en vez de caer al <body>. Una sesión que ya estaba al abrir el perfil no se lleva el foco.
+  const [entered, setEntered] = useState(false);
+  const sessionLine = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (!entered || !user) return;
+    setEntered(false);
+    // Si mientras se fusionaba el progreso el jugador ya fue a otra parte (el foco dejó el <body>), no se lo quita.
+    const active = document.activeElement;
+    if (!active || active === document.body) sessionLine.current?.focus();
+  }, [entered, user]);
+  // Al cerrar sesión, «Cerrar sesión» se desmonta: el foco pasa al título de la tarjeta, en vez de caer al <body>, y el
+  // Tab siguiente llega a «Usuario». El aviso de estado dice que la sesión se cerró.
+  const [left, setLeft] = useState(false);
+  // El aviso se escribe en el render siguiente al que monta el formulario: una región que nace con su texto casi
+  // nunca se anuncia, una que ya estaba vacía y cambia, sí.
+  const [closedNote, setClosedNote] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!left || user) return;
+    setLeft(false);
+    setClosedNote(true);
+    const active = document.activeElement;
+    if (!active || active === document.body) heading.current?.focus();
+  }, [left, user]);
 
   if (checking) {
     return (
@@ -343,6 +369,12 @@ function AccountCard() {
       <section className="card account">
         <h2>Cuenta</h2>
         <p className="muted">Tu progreso vive en este navegador. Para no perderlo, expórtalo en Ajustes.</p>
+        {lastAccount && (
+          <p className="muted">
+            Sin conexión con el servidor: se suma a la cuenta de <strong>{lastAccount}</strong> la próxima vez que abras la
+            app con conexión (o al volver a entrar, si la sesión venció).
+          </p>
+        )}
       </section>
     );
   }
@@ -351,25 +383,59 @@ function AccountCard() {
     return (
       <section className="card account">
         <h2>Cuenta</h2>
-        <p>
+        <p className="account-session" ref={sessionLine} tabIndex={-1}>
           Sesión iniciada como <strong>{user.username}</strong> · <span className={`sync sync-${sync}`}>{SYNC_LABEL[sync]}</span>
         </p>
-        <button className="btn ghost" type="button" onClick={() => void logout()}>Cerrar sesión</button>
+        {/* Si el servidor no cerró la sesión, sigue abierta y el aviso dice por qué; el foco se queda en el botón. */}
+        {errors.length > 0 && (
+          <div role="alert">
+            <ul className="form-errors">
+              {errors.map((e, i) => <li key={i}>{e}</li>)}
+            </ul>
+          </div>
+        )}
+        <button
+          className="btn ghost"
+          type="button"
+          aria-disabled={busy !== null}
+          onClick={async () => {
+            if (busy) return;
+            setErrors([]);
+            setBusy('logout');
+            const errs = await logout();
+            setBusy(null);
+            if (errs) setErrors(errs);
+            else setLeft(true);
+          }}
+        >
+          Cerrar sesión
+        </button>
+        {/* Siempre en la tarjeta, vacío mientras no espera, como el del formulario: el lector anuncia el cambio. */}
+        <p className="muted small account-status" role="status">
+          {busy === 'logout' ? 'Cerrando sesión…' : ''}
+        </p>
       </section>
     );
   }
 
   const submit = async (kind: 'login' | 'register') => {
-    setBusy(true);
+    if (busy) return;
+    setClosedNote(false);
+    // Sin el aviso de antes: si el servidor repite el mismo error, el aviso vuelve a aparecer y el lector lo lee.
+    setErrors([]);
+    setBusy(kind);
     const errs = await (kind === 'login' ? login(username, password) : register(username, password));
-    setBusy(false);
+    setBusy(null);
     setErrors(errs ?? []);
-    if (!errs) setPassword('');
+    if (!errs) {
+      setPassword('');
+      setEntered(true);
+    }
   };
 
   return (
     <section className="card account">
-      <h2>Cuenta</h2>
+      <h2 ref={heading} tabIndex={-1}>Cuenta</h2>
       <p className="muted">Con una cuenta, tu progreso se guarda en el servidor, se sincroniza entre dispositivos y entras al ranking. Lo que jugaste en este navegador se suma al entrar.</p>
       <form
         className="account-form"
@@ -392,17 +458,27 @@ function AccountCard() {
         />
         <label htmlFor="cuenta-clave">Contraseña</label>
         <input id="cuenta-clave" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        {/* El aviso envuelve la lista: con role="alert" en el <ul>, la lista deja de serlo y el lector no cuenta los
+            errores. */}
         {errors.length > 0 && (
-          <ul className="form-errors" role="alert">
-            {errors.map((e, i) => <li key={i}>{e}</li>)}
-          </ul>
+          <div role="alert">
+            <ul className="form-errors">
+              {errors.map((e, i) => <li key={i}>{e}</li>)}
+            </ul>
+          </div>
         )}
         <div className="account-actions">
-          <button className="btn primary" type="submit" disabled={busy}>Entrar</button>
-          <button className="btn ghost" type="button" disabled={busy || !username || !password} onClick={() => void submit('register')}>
+          {/* Mientras espera al servidor, aria-disabled y no disabled: un botón deshabilitado suelta el foco, y el Tab
+              siguiente de quien usa el teclado empezaría desde el principio de la página. */}
+          <button className="btn primary" type="submit" aria-disabled={busy !== null}>Entrar</button>
+          <button className="btn ghost" type="button" disabled={!username || !password} aria-disabled={busy !== null} onClick={() => void submit('register')}>
             Crear cuenta
           </button>
         </div>
+        {/* Siempre en la página, vacío mientras no espera: un lector anuncia lo que cambia en una región que ya existía. */}
+        <p className="muted small account-status" role="status">
+          {busy === 'login' ? 'Entrando…' : busy === 'register' ? 'Creando la cuenta…' : closedNote ? 'Sesión cerrada.' : ''}
+        </p>
       </form>
     </section>
   );

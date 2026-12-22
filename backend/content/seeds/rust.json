@@ -122,7 +122,11 @@
                 "    println!(\"{} y {} y {}\", a, b);",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "`let a = 1;` declara un entero: compila.",
+                "2": "Declarar `b` compila, igual que `a`. El problema es cuántos `{}` tiene el formato."
+              }
             },
             {
               "kind": "input",
@@ -273,7 +277,12 @@
                 "    println!(\"Vidas: {lives}\");",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Ahí va el arreglo (`let mut lives`), pero sin `mut` esta línea compila: el error aparece donde se le asigna 2.",
+                "2": "Leer `lives` para imprimirla compila: leer no la cambia.",
+                "4": "Imprimir otra vez compila; el error está en la línea que le asigna 2."
+              }
             },
             {
               "kind": "input",
@@ -334,7 +343,12 @@
                 "    println!(\"{total}\");",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "200 cabe en un `u8`, que llega hasta 255: compila.",
+                "2": "100 también cabe en un `u8`. Lo que no cabe es la suma.",
+                "4": "Imprimir compila; el compilador rechaza antes la suma que se desborda."
+              }
             },
             {
               "kind": "choice",
@@ -501,7 +515,11 @@
                 "    println!(\"{}\", double(4));",
                 "}"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "La firma está bien: `-> i32` es lo que la función promete. El compilador la subraya, pero lo que se corrige es el `;` que deja el cuerpo sin valor.",
+                "5": "La llamada está bien: `double(4)` daría 8 si la función devolviera su valor."
+              }
             },
             {
               "kind": "input",
@@ -543,7 +561,11 @@
                 "    greet(\"Ada\");",
                 "}"
               ],
-              "answer": 0
+              "answer": 0,
+              "lineFeedback": {
+                "1": "Usar `{name}` en el formato compila; el problema es que `name` no tiene tipo en la firma.",
+                "5": "La llamada con un texto compila con `name: &str`; el error está en la firma."
+              }
             },
             {
               "kind": "input",
@@ -926,7 +948,11 @@
                 "    }",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`let lives = 3;` declara un entero y compila. El problema es usarlo donde Rust espera un `bool`.",
+                "3": "Imprimir un texto fijo compila; el error está en la condición del `if`."
+              }
             },
             {
               "kind": "input",
@@ -953,7 +979,13 @@
                 "    println!(\"{grade}\");",
                 "}"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "1": "`let points = 80;` declara un entero: compila.",
+                "2": "`let grade = if …` compila: un `if` puede dar un valor. Lo que falla es que sus ramas den tipos distintos.",
+                "3": "`\"aprobado\"` fija el tipo de las ramas (`&str`); rustc lo señala como «expected because of this». La rama que no coincide es la del `else`.",
+                "7": "Imprimir `grade` compila; el error aparece antes, en la rama que da un número."
+              }
             },
             {
               "kind": "input",
@@ -1035,7 +1067,13 @@
                 "    println!(\"{bonus}\");",
                 "}"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "1": "`let won = true;` declara un `bool`: compila.",
+                "2": "`let bonus = if won {` compila: un `if` puede dar un valor si sus dos ramas dan el mismo tipo.",
+                "3": "`10`, sin `;`, es el valor de la primera rama: así está bien. La que no entrega nada es la otra.",
+                "7": "Imprimir `bonus` compila; el error está en la rama que termina en `;`."
+              }
             },
             {
               "kind": "input",
@@ -1059,7 +1097,11 @@
                 "    }",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`let score = 10;` compila. El error está en la condición: un solo `=` asigna, no compara.",
+                "3": "Imprimir el texto compila; el error está en la condición del `if`."
+              }
             }
           ]
         },
@@ -1180,7 +1222,12 @@
                 "    }",
                 "}"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Ahí va el arreglo (`let mut count`), pero sin `mut` esta línea compila: el error aparece donde se le suma 1.",
+                "2": "Comparar `count < 3` compila: leer una variable no la cambia.",
+                "3": "Imprimir `count` compila: también solo la lee."
+              }
             },
             {
               "kind": "order",
@@ -1259,7 +1306,14 @@
                 "    println!(\"{total}\");",
                 "}"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "1": "`let mut n = 0;` compila, y el `mut` hace falta: `n += 4` la cambia.",
+                "2": "La anotación `i32` fija el tipo de `total`, y rustc avisa que el `loop` debe dar un `i32`; la línea compila. El arreglo va donde el `loop` entrega su valor.",
+                "3": "`n += 4` compila: `n` es `mut`.",
+                "4": "`n > 10` es un `bool`: la condición compila.",
+                "8": "Imprimir `total` compila; el error está en lo que entrega el `break`."
+              }
             },
             {
               "kind": "order",
@@ -1387,7 +1441,14 @@
                 "    println!(\"{name}\");",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`let n: u8 = 3;` compila: 3 cabe en un `u8`. Lo que importa es que `n` podría valer cualquier `u8`.",
+                "3": "El brazo del `0` está bien: el problema no es un brazo que está, sino el que falta.",
+                "4": "El brazo del `1` está bien: falta uno para los demás valores, y rustc lo marca en el `match`.",
+                "5": "El brazo del `2` está bien. Agregar `_ => …` después de él es el arreglo, pero rustc marca la línea del `match`.",
+                "7": "Imprimir `name` compila; el error está en el `match`, que no cubre todos los valores."
+              }
             },
             {
               "kind": "input",
@@ -1489,7 +1550,14 @@
                 "    println!(\"{text}\");",
                 "}"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "1": "`let n = 1;` declara un entero: compila.",
+                "2": "`let text = match n {` compila: un `match` puede dar un valor si todos sus brazos dan el mismo tipo.",
+                "3": "`0 => \"cero\"` da texto, como el último brazo: compila. El que da otro tipo está más abajo.",
+                "5": "`_ => \"más\"` da texto, como el primer brazo: compila. El que da un número es otro.",
+                "7": "Imprimir `text` compila; el error está en el brazo que da un número."
+              }
             },
             {
               "kind": "choice",
@@ -1885,7 +1953,11 @@
                 "    println!(\"{s1} {s2}\");",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "`let s1 = String::from(\"Rust\");` crea un `String` cuyo dueño es `s1`: compila.",
+                "2": "Ahí se mueve el `String` (rustc marca esa línea como «value moved here», y ahí iría `s1.clone()`), pero mover compila: el error es usar `s1` después."
+              }
             },
             {
               "kind": "choice",
@@ -1921,7 +1993,13 @@
                 "    show(greeting);",
                 "}"
               ],
-              "answer": 7
+              "answer": 7,
+              "lineFeedback": {
+                "0": "La firma compila: una función puede recibir un `String`. Lo que pasa es que cada llamada le entrega el valor.",
+                "1": "Imprimir `text` dentro de `show` compila: ahí `text` es el dueño.",
+                "5": "Crear `greeting` compila.",
+                "6": "La primera llamada compila: `greeting` todavía es dueña del texto y se lo entrega a `show`. El problema es la segunda."
+              }
             },
             {
               "kind": "input",
@@ -1999,7 +2077,12 @@
                 "    println!(\"{first} {second}\");",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Crear `song` compila.",
+                "2": "`let first = song;` es el primer movimiento y compila: ahora el dueño es `first`. El error es mover `song` otra vez.",
+                "4": "Imprimir `first` y `second` no es lo que marca rustc: el error está antes, al mover `song` por segunda vez."
+              }
             },
             {
               "kind": "order",
@@ -2213,7 +2296,13 @@
                 "    r2.push('?');",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Crear `s` con `mut` compila, y hace falta para pedir `&mut s`.",
+                "2": "El primer `&mut s` compila (rustc lo marca como «first mutable borrow»). El error llega al pedir el segundo mientras `r1` sigue en uso.",
+                "4": "`r1.push('!')` es lo que mantiene vivo el primer préstamo (rustc: «first borrow later used here»), pero la línea que no compila es la del segundo `&mut`.",
+                "5": "Usar `r2` no es lo que marca rustc: el error está en la línea que lo pide."
+              }
             },
             {
               "kind": "input",
@@ -2256,7 +2345,12 @@
                 "    println!(\"{first}\");",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Crear `names` con `mut` compila.",
+                "2": "Tomar `&names` compila: un préstamo compartido está bien. El problema es modificar `names` mientras `first` sigue en uso.",
+                "4": "El `println!` es lo que mantiene vivo a `first` (rustc: «immutable borrow later used here»), pero el error está en `push_str`."
+              }
             },
             {
               "kind": "choice",
@@ -2322,7 +2416,13 @@
                 "    println!(\"{word}\");",
                 "}"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Ahí va el arreglo (`s: &mut String`), pero la firma compila: el error aparece al intentar modificar a través de `&`.",
+                "5": "`let mut word` compila; rustc avisa que el `mut` sobra porque nadie la modifica, pero con el arreglo sí hace falta.",
+                "6": "Pasar `&word` compila: `add_mark` pide `&String`. Al arreglar la firma, aquí también haría falta `&mut word`.",
+                "7": "Imprimir `word` compila."
+              }
             },
             {
               "kind": "bug",
@@ -2340,7 +2440,13 @@
                 "    println!(\"{level}\");",
                 "}"
               ],
-              "answer": 6
+              "answer": 6,
+              "lineFeedback": {
+                "0": "La firma compila: está bien que `bump` pida `&mut i32` para modificar el número.",
+                "1": "`*n += 1` compila: modifica el número a través de la referencia mutable.",
+                "5": "`let mut level` compila, y el `mut` hace falta para pedir `&mut level`.",
+                "7": "Imprimir `level` compila; el error está en la llamada."
+              }
             },
             {
               "kind": "order",
@@ -2669,7 +2775,11 @@
                 "    greet(\"Ada\");",
                 "}"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "0": "La firma compila. Cambiarla a `name: &str` es el arreglo idiomático, pero rustc marca la llamada, donde no coincide el tipo.",
+                "1": "Imprimir `name` compila."
+              }
             },
             {
               "kind": "bug",
@@ -2683,7 +2793,12 @@
                 "    println!(\"{word}\");",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Crear `s` con `mut` compila.",
+                "2": "Tomar el slice `&s[0..4]` compila: es un préstamo compartido. El problema es vaciar `s` mientras `word` sigue en uso.",
+                "4": "El `println!` mantiene vivo a `word`, pero el error está en `s.clear()`."
+              }
             },
             {
               "kind": "input",
@@ -2752,7 +2867,7 @@
             {
               "kind": "bug",
               "prompt": "¿Qué línea compila pero hace que el programa entre en pánico al ejecutarse?",
-              "explain": "Los índices de un slice son bytes, y la `ñ` ocupa los bytes 0 y 1. El corte `0..1` termina en la mitad de la letra: pánico, *byte index 1 is not a char boundary*. Con `0..2` saldría `ñ`.",
+              "explain": "Los índices de un slice son bytes, y la `ñ` ocupa los bytes 0 y 1. El corte `0..1` termina en la mitad de la letra: pánico, *end byte index 1 is not a char boundary*. Con `0..2` saldría `ñ`.",
               "hint": "¿Cuántos bytes ocupa la primera letra?",
               "code": [
                 "fn main() {",
@@ -2761,7 +2876,11 @@
                 "    println!(\"{part}\");",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Crear un `String` con `ñ` funciona: el problema es cortarlo por bytes.",
+                "3": "El `println!` no llega a correr: el pánico ocurre antes, al cortar."
+              }
             },
             {
               "kind": "order",
@@ -3098,7 +3217,13 @@
                 "    lamp.toggle();",
                 "}"
               ],
-              "answer": 11
+              "answer": 11,
+              "lineFeedback": {
+                "1": "El campo `on: bool` está bien declarado: el struct compila.",
+                "5": "`fn toggle(&mut self)` compila: un método que cambia el struct pide `&mut self`. El problema es la variable sobre la que se llama.",
+                "6": "`self.on = !self.on` compila: con `&mut self` el método puede cambiar el campo.",
+                "12": "rustc marca esta línea (E0596), pero llamar a `toggle` está bien: lo que hay que cambiar es la declaración, que no dice `mut`."
+              }
             },
             {
               "kind": "input",
@@ -3133,7 +3258,12 @@
                 "    println!(\"{}\", u.name);",
                 "}"
               ],
-              "answer": 6
+              "answer": 6,
+              "lineFeedback": {
+                "1": "El campo `name: String` está bien declarado: el problema aparece al crear el `User`.",
+                "2": "`age: u32` está bien declarado: lo que falta es darlo al crear `u`.",
+                "7": "Leer `u.name` compila; el error está antes, al crear `u` sin `age`."
+              }
             },
             {
               "kind": "choice",
@@ -3209,7 +3339,13 @@
                 "    println!(\"{}\", r.area());",
                 "}"
               ],
-              "answer": 7
+              "answer": 7,
+              "lineFeedback": {
+                "1": "Declarar el campo `width` compila: el problema es cómo se lo nombra dentro del método.",
+                "6": "`fn area(&self) -> u32` compila: con `&self` el método puede leer los campos, pero a través de `self`.",
+                "12": "Crear `r` con sus dos campos compila.",
+                "13": "Llamar a `r.area()` compila; el error está dentro del método."
+              }
             },
             {
               "kind": "order",
@@ -3296,7 +3432,13 @@
                 "    }",
                 "}"
               ],
-              "answer": 7
+              "answer": 7,
+              "lineFeedback": {
+                "2": "La variante `Yellow` está bien declarada: el problema es que el `match` no la atiende.",
+                "6": "La firma de `act` compila.",
+                "8": "El brazo de `Light::Red` está bien: el problema no es un brazo que está, sino el que falta.",
+                "9": "El brazo de `Light::Green` está bien. Agregar el de `Light::Yellow` es el arreglo, pero rustc marca la línea del `match`."
+              }
             },
             {
               "kind": "input",
@@ -3356,7 +3498,12 @@
                 "    println!(\"{}\", price(Large));",
                 "}"
               ],
-              "answer": 13
+              "answer": 13,
+              "lineFeedback": {
+                "2": "La variante `Large` está bien declarada; fuera del enum se nombra `Size::Large`.",
+                "5": "La firma de `price` compila.",
+                "8": "`Size::Large => 5` compila: aquí la variante va con su enum. El error está en la línea que la nombra sola."
+              }
             },
             {
               "kind": "choice",
@@ -3411,7 +3558,12 @@
                 "    }",
                 "}"
               ],
-              "answer": 7
+              "answer": 7,
+              "lineFeedback": {
+                "1": "`Circle(f64)` declara una variante con un solo `f64`: compila. El patrón tiene que tener esa misma forma.",
+                "6": "`match s {` compila; el error es la forma de uno de sus brazos.",
+                "8": "`Shape::Square(side)` desarma el único `f64` de `Square`: compila."
+              }
             },
             {
               "kind": "choice",
@@ -3525,7 +3677,11 @@
                 "    println!(\"{total}\");",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`let maybe: Option<i32> = Some(5);` compila: el número va envuelto en `Some`.",
+                "3": "`println!(\"{total}\")` está bien escrito; el error está antes, en la suma."
+              }
             },
             {
               "kind": "input",
@@ -3558,7 +3714,11 @@
                 "    }",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`let x: Option<u8> = Some(3);` compila.",
+                "3": "El brazo `Some(v)` está bien; falta el de `None`, y rustc marca el `match`."
+              }
             },
             {
               "kind": "choice",
@@ -3629,7 +3789,10 @@
                 "    println!(\"{level:?}\");",
                 "}"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "2": "Imprimir con `{level:?}` compila para un `Option`; el error está antes, al darle un número sin `Some`."
+              }
             },
             {
               "kind": "input",
@@ -4110,7 +4273,10 @@
                 "    println!(\"{}\", n * 2);",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`let n = \"5\".parse::<i32>();` compila: `n` guarda el `Result` entero, sin mirar si es `Ok` o `Err`. El error llega cuando se lo usa como número."
+              }
             },
             {
               "kind": "input",
@@ -4159,7 +4325,11 @@
                 "    println!(\"{}\", items[pos]);",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "`let items = [10, 20, 30];` está bien: un arreglo de 3 elementos.",
+                "2": "`items.len()` vale 3, y guardarlo en `pos` no hace nada malo. El pánico llega al usar ese 3 como índice."
+              }
             },
             {
               "kind": "input",
@@ -4295,7 +4465,11 @@
                 "    println!(\"{n}\");",
                 "}"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "`fn main()` es válido, pero devuelve `()`. El arreglo va en la firma (`-> Result<…>`, con `Ok(())` al final), y rustc marca la línea del `?`, que no tiene adónde devolver el error.",
+                "2": "`println!(\"{n}\")` está bien; el error está antes, en el `?`."
+              }
             },
             {
               "kind": "input",
@@ -4398,7 +4572,12 @@
                 "    Ok(n + 1)",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "La firma está bien: la función devuelve `Result`, así que adentro se puede usar `?`. El problema es a qué se le aplica.",
+                "1": "`let base = 5;` compila: `base` es un entero (rustc lo llama `{integer}`).",
+                "3": "`Ok(n + 1)` está bien escrito; el error está antes, en `base?`."
+              }
             },
             {
               "kind": "input",
@@ -4677,7 +4856,12 @@
                 "    Err(ConfigError::Missing)",
                 "}"
               ],
-              "answer": 10
+              "answer": 10,
+              "lineFeedback": {
+                "2": "`Missing(String)` es una variante válida: lleva un `String` dentro. El error está donde se la usa sin él.",
+                "6": "La firma está bien: el error de un `Result` puede ser un enum propio.",
+                "8": "`Err(ConfigError::Invalid)` compila: `Invalid` no lleva datos, así que ya es un valor del enum."
+              }
             },
             {
               "kind": "input",
@@ -4724,7 +4908,12 @@
                 "    }",
                 "}"
               ],
-              "answer": 7
+              "answer": 7,
+              "lineFeedback": {
+                "3": "`Broken` es una variante válida. Lo que falta es atenderla en el `match`.",
+                "8": "El brazo `Ok(())` está bien; falta uno para `Err(DoorError::Broken)`, y rustc marca el `match`.",
+                "9": "El brazo de `Locked` está bien; el que falta es el de `Broken`."
+              }
             },
             {
               "kind": "input",
@@ -5075,7 +5264,12 @@
                 "    println!(\"{}\", names.len());",
                 "}"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "1": "Crear el vector con `vec!` es correcto; el problema es lo que le pasa en el `for`.",
+                "2": "`for n in names` compila: el bucle se queda con el vector y lo recorre. El error llega cuando se usa `names` después.",
+                "3": "Dentro del bucle, `n` es cada `String`, y se puede imprimir sin problema."
+              }
             },
             {
               "kind": "input",
@@ -5100,7 +5294,12 @@
                 "    }",
                 "}"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "1": "`let mut v` deja modificar el vector: eso está bien.",
+                "2": "`for x in &v` compila: el bucle toma prestado `v` para leerlo. El choque llega cuando, dentro de ese préstamo, se lo quiere modificar.",
+                "3": "`*x == 2` solo lee el elemento: compila."
+              }
             },
             {
               "kind": "order",
@@ -5392,7 +5591,12 @@
                 "    println!(\"{car}\");",
                 "}"
               ],
-              "answer": 6
+              "answer": 6,
+              "lineFeedback": {
+                "3": "`HashMap::new()` con `mut` es correcto: los tipos de clave y valor salen del `insert`.",
+                "4": "Crear el `String` está bien.",
+                "5": "`insert` compila: el mapa pasa a ser dueño de `car`. El error llega al usar `car` después."
+              }
             },
             {
               "kind": "choice",
@@ -5730,7 +5934,13 @@
                 "    inc();",
                 "}"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "1": "`let mut count = 0` es correcto: la closure lo va a modificar.",
+                "2": "Crear la closure compila: se lleva un préstamo mutable de `count` que dura mientras `inc` se siga usando.",
+                "3": "Llamar a `inc()` aquí está bien: la closure tiene el préstamo y nadie más usa `count`.",
+                "5": "Este `inc()` compila, pero es el que alarga el préstamo hasta aquí: sin él, el `println!` de arriba compilaría."
+              }
             },
             {
               "kind": "order",
@@ -6064,7 +6274,13 @@
                 "    }",
                 "}"
               ],
-              "answer": 9
+              "answer": 9,
+              "lineFeedback": {
+                "1": "Un método sin cuerpo en el trait es una promesa: cada `impl` tendrá que escribirlo. Declararlo así compila.",
+                "2": "`perimeter` sin cuerpo también es válido dentro del trait; el problema es que el `impl` de abajo no lo cumple.",
+                "5": "El `struct` con un campo `f64` es correcto: el error no está en el tipo, sino en lo que le falta a su `impl`.",
+                "10": "`area` está bien escrito y coincide con la firma del trait. Lo que falta es el otro método."
+              }
             },
             {
               "kind": "input",
@@ -6109,7 +6325,11 @@
                 "    println!(\"{:?}\", c);",
                 "}"
               ],
-              "answer": 8
+              "answer": 8,
+              "lineFeedback": {
+                "0": "El arreglo va aquí, con `#[derive(Debug)]` encima, pero el compilador marca la línea que pide `Debug`: el `{:?}` de más abajo.",
+                "7": "Crear el `Color` con sus tres campos compila. El problema aparece al imprimirlo con `{:?}`."
+              }
             },
             {
               "kind": "choice",
@@ -6298,7 +6518,12 @@
                 "    }",
                 "}"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "La firma con `<T>` compila sola: devolver `a` o `b` no le exige nada a `T`. Lo que exige algo es comparar.",
+                "2": "Devolver `a` está bien: es un `T`, como promete la firma.",
+                "4": "Devolver `b` también está bien. El error es de la línea que compara los dos."
+              }
             },
             {
               "kind": "input",
@@ -6358,7 +6583,14 @@
                 "    show(Point { x: 1, y: 2 });",
                 "}"
               ],
-              "answer": 14
+              "answer": 14,
+              "lineFeedback": {
+                "2": "`impl Display` es un límite válido: `show` acepta cualquier tipo que se pueda mostrar con `{}`.",
+                "3": "Dentro de `show`, `x` implementa `Display`, así que `{x}` compila.",
+                "6": "Declarar `Point` compila. El error llega cuando se le pasa a una función que pide `Display`.",
+                "12": "`i32` implementa `Display`: `show(5)` compila.",
+                "13": "`&str` también implementa `Display`: `show(\"hola\")` compila."
+              }
             },
             {
               "kind": "choice",
@@ -6506,7 +6738,10 @@
                 "    if a.len() >= b.len() { a } else { b }",
                 "}"
               ],
-              "answer": 0
+              "answer": 0,
+              "lineFeedback": {
+                "1": "El cuerpo está bien: devuelve una de las dos referencias. Lo que no sabe el compilador es cuál, y eso lo dice la firma."
+              }
             },
             {
               "kind": "input",
@@ -6537,7 +6772,14 @@
                 "    println!(\"{result}\");",
                 "}"
               ],
-              "answer": 9
+              "answer": 9,
+              "lineFeedback": {
+                "0": "La firma con `'a` es correcta: dice que lo devuelto vive tanto como la más corta de las dos entradas.",
+                "5": "`a` vive hasta el final de `main`: su préstamo no tiene problema.",
+                "6": "Declarar `result` sin valor y asignarlo después es válido en Rust.",
+                "8": "`b` se crea bien; el problema es que se libera en la `}` mientras `result` todavía la necesita.",
+                "11": "Aquí se usa `result`, y por eso el préstamo de `b` tendría que durar hasta esta línea; pero el compilador marca el préstamo, no el uso."
+              }
             },
             {
               "kind": "choice",

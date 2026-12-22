@@ -204,7 +204,7 @@ describe('las pantallas', () => {
     seedProgress();
     const user = userEvent.setup();
     renderApp(`#nivel-vim--${firstLevel.id}`);
-    await user.click(await screen.findByRole('button', { name: 'Empezar' }));
+    await user.click(await screen.findByRole('button', { name: 'Ir a los ejercicios' }));
     // La consigna del primer ejercicio, con el avance en cero.
     expect(screen.getByRole('heading', { level: 2 })).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Avance' })).toHaveAttribute('aria-valuenow', '0');
@@ -271,6 +271,8 @@ describe('las pantallas', () => {
     const coins = within(bar).getByRole('link', { name: '160 monedas' });
     expect(coins).toHaveTextContent(/^160 monedas$/);
     expect(coins.nextElementSibling).toBe(within(bar).getByRole('link', { name: /^Rango 1/ }));
+    // «R1» a la vista; el título del chip dice qué es, para quien pasa el puntero sin saberlo.
+    expect(within(bar).getByRole('link', { name: /^Rango 1/ })).toHaveAttribute('title', expect.stringMatching(/^Rango 1 · .+: \d+ XP$/));
     expect(await axeViolations()).toEqual([]);
 
     await user.click(coins);
@@ -310,6 +312,36 @@ describe('las pantallas', () => {
     const h1 = await screen.findByRole('heading', { level: 1, name: 'Vim' });
     await waitFor(() => expect(h1).toHaveFocus());
     expect(document.title).toBe('Vim · Políglota');
+  });
+
+  it('el primer Tab cae en «Saltar al contenido», que lleva el foco al título sin cambiar de pantalla', async () => {
+    seedProgress();
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
+    const user = userEvent.setup();
+    renderApp('#practica');
+    const h1 = await screen.findByRole('heading', { level: 1 });
+    await waitFor(() => expect(h1).toHaveFocus());
+    // Desde el principio de la página, como quien llega con el teclado.
+    (document.activeElement as HTMLElement).blur();
+    await user.tab();
+    const skip = screen.getByRole('link', { name: 'Saltar al contenido' });
+    expect(skip).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(h1).toHaveFocus();
+    expect(scrolled.mock.contexts).toContain(h1);
+    expect(skip).toHaveAttribute('href', '#practica');
+    expect(window.location.hash).toBe('#practica');
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('en el inicio también: el enlace lleva a su título', async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'Saltar al contenido' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('heading', { level: 1, name: 'Aprende a programar jugando' })).toHaveFocus();
+    expect(window.location.hash).toBe('');
   });
 });
 

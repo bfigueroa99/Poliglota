@@ -81,7 +81,7 @@ describe('las misiones del día', () => {
     seedProgress({ quests: { day: today(), list: [{ metric: 'xp', target: 20 }, { metric: 'levels', target: 3 }, { metric: 'combo', target: 12 }], counts: {}, done: [] } });
     const user = userEvent.setup();
     renderWithGame(<Player spec={spec()} />);
-    await user.click(screen.getByRole('button', { name: 'Empezar' }));
+    await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
     await answer(user, '4');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen.getByText(/Misión cumplida: Gana 20 XP$/)).toBeInTheDocument();
@@ -99,7 +99,7 @@ describe('las misiones del día', () => {
     seedProgress({ quests: { day: today(), list: [{ metric: 'xp', target: 20 }, { metric: 'levels', target: 1 }, { metric: 'combo', target: 1 }], counts: {}, done: [] } });
     const user = userEvent.setup();
     renderWithGame(<Player spec={spec()} />);
-    await user.click(screen.getByRole('button', { name: 'Empezar' }));
+    await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
     await answer(user, '4');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen.getByText('¡Las tres misiones! XP doble en tus 3 próximas partidas')).toBeInTheDocument();

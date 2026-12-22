@@ -8,7 +8,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, type User } from './api';
 import { adoptSaved, catchUpAchievements, mergeProgress, type Progress } from './core/game';
-import { loadProgress, progressFromStorageEvent, saveProgress } from './core/storage';
+import { loadLastAccount, loadProgress, progressFromStorageEvent, repairDates, saveLastAccount, saveProgress } from './core/storage';
 import type { Track, TrackSummary } from './core/types';
 import { BUNDLED_TRACKS, loadBundledTrack } from './content';
 import { toSummary } from './content/summary';
@@ -53,6 +53,11 @@ interface GameState {
   /** Todavía no se sabe si hay backend (la primera pregunta no volvió): no hay que afirmar que no lo hay. */
   checking: boolean;
   user: User | null;
+  /**
+   * La cuenta con que se entró en este navegador la última vez que hubo servidor (null si se salió o nunca se
+   * entró). Sin servidor, dice a quién se le subirá lo jugado cuando vuelva.
+   */
+  lastAccount: string | null;
   sync: SyncState;
   /**
    * El último progreso que el servidor dijo tener guardado (al traerlo o al subirlo), o null sin cuenta. Sirve para
@@ -61,7 +66,8 @@ interface GameState {
   serverProgress: Progress | null;
   register: (username: string, password: string) => Promise<string[] | null>;
   login: (username: string, password: string) => Promise<string[] | null>;
-  logout: () => Promise<void>;
+  /** Cierra la sesión; si el servidor no la cerró, devuelve los errores y la sesión sigue abierta. */
+  logout: () => Promise<string[] | null>;
 }
 
 const GameContext = createContext<GameState | null>(null);
@@ -82,7 +88,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, [tracks]);
   const [online, setOnline] = useState(false);
   const [checking, setChecking] = useState(true);
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUserState] = useState<User | null>(null);
+  const [lastAccount, setLastAccount] = useState<string | null>(loadLastAccount);
+  // La sesión que dice el servidor se recuerda en el navegador: así, cuando no responda, se sabe a quién avisar.
+  const setUser = useCallback((u: User | null) => {
+    setUserState(u);
+    setLastAccount(u?.username ?? null);
+    saveLastAccount(u?.username ?? null);
+  }, []);
   const [sync, setSync] = useState<SyncState>('offline');
   const [serverProgress, setServerProgress] = useState<Progress | null>(null);
   // Lo último que se subió, para no repetir subidas iguales; y si ya se fusionó con el servidor. `merged` es
@@ -117,8 +130,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
         return;
       }
       setMerged(true);
-      setServerProgress(res.data.progress);
-      setProgress((local) => (res.data.progress ? mergeProgress(local, res.data.progress) : local));
+      // Lo guardado antes de que el servidor revisara sus fechas puede traer una que hoy rechaza (repairDates).
+      const saved = res.data.progress ? repairDates(res.data.progress) : null;
+      setServerProgress(saved);
+      setProgress((local) => (saved ? mergeProgress(local, saved) : local));
       lastSynced.current = '';
       setSync('idle');
     } finally {
@@ -138,17 +153,15 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setOnline(true);
       setSync('idle');
       void api.csrf();
-      if (me.data.user) {
-        setUser(me.data.user);
-        void pullAndMerge();
-      }
+      setUser(me.data.user);
+      if (me.data.user) void pullAndMerge();
       const t = await api.trackSummaries();
       if (alive && t.ok && t.data.tracks.length > 0) setTracks(t.data.tracks.map(toSummary));
     })();
     return () => {
       alive = false;
     };
-  }, [pullAndMerge]);
+  }, [pullAndMerge, setUser]);
 
   // Con sesión, cada cambio del progreso se sube (agrupando los cambios seguidos). Si la fusión al entrar falló,
   // un cambio la reintenta (así lo promete el perfil): sin fusionar, subir pisaría lo guardado en el servidor.
@@ -181,22 +194,28 @@ export function GameProvider({ children }: { children: ReactNode }) {
     async (kind: 'register' | 'login', username: string, password: string): Promise<string[] | null> => {
       await api.csrf();
       const res = kind === 'register' ? await api.register(username, password) : await api.login(username, password);
-      if (!res.ok) return res.offline ? ['No hay conexión con el servidor. Prueba de nuevo en un rato.'] : res.errors;
+      // Sin red, o un servidor que no contestó JSON (un 502 del proxy): las dos llegan como `offline`.
+    if (!res.ok) return res.offline ? ['No hay conexión con el servidor. Prueba de nuevo en un rato.'] : res.errors;
       setUser(res.data.user);
       await pullAndMerge();
       return null;
     },
-    [pullAndMerge],
+    [pullAndMerge, setUser],
   );
 
-  const logout = useCallback(async () => {
-    await api.logout();
+  const logout = useCallback(async (): Promise<string[] | null> => {
+    // Como al entrar: el token CSRF fresco antes del POST. Si el servidor no cerró la sesión, la cookie sigue viva y al
+    // recargar la app volvería a entrar sola: no se da por cerrada (en un computador compartido, el siguiente entraría).
+    await api.csrf();
+    const res = await api.logout();
+    if (!res.ok) return res.offline ? ['No se pudo hablar con el servidor: la sesión sigue abierta. Prueba de nuevo en un rato.'] : res.errors;
     setUser(null);
     setMerged(false);
     setServerProgress(null);
     lastSynced.current = '';
     setSync(online ? 'idle' : 'offline');
-  }, [online]);
+    return null;
+  }, [online, setUser]);
 
   const value = useMemo(
     () => ({
@@ -206,13 +225,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
       online,
       checking,
       user,
+      lastAccount,
       sync,
       serverProgress,
       register: (u: string, p: string) => enter('register', u, p),
       login: (u: string, p: string) => enter('login', u, p),
       logout,
     }),
-    [progress, tracks, online, checking, user, sync, serverProgress, enter, logout],
+    [progress, tracks, online, checking, user, lastAccount, sync, serverProgress, enter, logout],
   );
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }

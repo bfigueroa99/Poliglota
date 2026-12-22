@@ -10,7 +10,7 @@ import type { BugExercise, ChoiceExercise, InputExercise } from '../core/types';
 import { dayOf, type AppliedResult } from '../core/game';
 import { axeViolations, renderWithGame, savedProgress, seedProgress } from '../test/utils';
 import { MASCOT_DEFS } from '../ui/mascots';
-import { Player, XpGain, type PlaySpec } from './Player';
+import { Player, XpGain, wrongTitle, type PlaySpec } from './Player';
 
 const suma: ChoiceExercise = {
   kind: 'choice',
@@ -56,7 +56,7 @@ async function startLevel(patch: Partial<PlaySpec> = {}) {
   seedProgress();
   const user = userEvent.setup();
   renderWithGame(<Player spec={spec(patch)} />);
-  await user.click(screen.getByRole('button', { name: 'Empezar' }));
+  await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
   return user;
 }
 
@@ -67,13 +67,13 @@ const pressedOptions = () =>
     .filter((b) => b.getAttribute('aria-pressed') === 'true');
 
 describe('el reproductor de un nivel', () => {
-  it('abre con la lección, con el foco en Empezar', async () => {
+  it('abre con la lección, con el foco en «Ir a los ejercicios»', async () => {
     seedProgress();
     renderWithGame(<Player spec={spec()} />);
     expect(screen.getByRole('heading', { level: 1, name: 'Nivel de prueba' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'La idea' })).toBeInTheDocument();
     expect(screen.getByText('2 ejercicios · 3 vidas')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Empezar' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Ir a los ejercicios' })).toHaveFocus();
     expect(await axeViolations()).toEqual([]);
   });
 
@@ -87,7 +87,7 @@ describe('el reproductor de un nivel', () => {
     expect(screen.getByRole('heading', { name: 'La idea' })).toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
 
-    await user.click(screen.getByRole('button', { name: 'Empezar' }));
+    await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
     expect(screen.queryByRole('figure')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Lección' }));
     expect(within(screen.getByRole('dialog', { name: 'Lección' })).getByRole('figure', { name: 'Animación de la lección' })).toBeInTheDocument();
@@ -101,6 +101,8 @@ describe('el reproductor de un nivel', () => {
 
     await user.click(option('3'));
     await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    // El título no es un «Esa no» seco: dice qué falló, con calma, y la explicación de abajo dice por qué.
+    expect(screen.getByText('Casi: esa no es')).toHaveClass('feedback-title');
     expect(screen.getByText('Te quedaste corto: eso es 2 + 1.')).toBeInTheDocument();
     expect(screen.getByText('Dos más dos son cuatro.')).toBeInTheDocument();
     // La correcta ya queda marcada con ✓ entre las opciones; el pie no la repite a la vista, pero el botón para seguir
@@ -146,7 +148,7 @@ describe('el reproductor de un nivel', () => {
     };
     const user = await startLevel({ items: [{ exercise: verbo, key: 'etica/prueba/0', trackId: 'etica-y-profesion', levelId: 'prueba', syntax: 'plain' }] });
     await user.type(screen.getByRole('textbox', { name: 'Tu respuesta' }), 'negarte. {Enter}');
-    expect(screen.queryByText('Uy, no')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toHaveAccessibleDescription(/^¡/);
     expect(screen.getByRole('img', { name: '3 de 3 vidas' })).toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
   });
@@ -279,7 +281,7 @@ describe('el resultado de un nivel', () => {
     seedProgress(progress);
     const user = userEvent.setup();
     renderWithGame(<Player spec={spec()} />);
-    await user.click(screen.getByRole('button', { name: 'Empezar' }));
+    await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
     await user.click(option('4'));
     await user.keyboard('{Enter}');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -347,7 +349,7 @@ describe('el conteo de errores encontrados', () => {
     seedProgress();
     const user = userEvent.setup();
     renderWithGame(<Player spec={bugSpec(patch)} />);
-    if (patch.lesson !== undefined || patch.mode === undefined) await user.click(screen.getByRole('button', { name: 'Empezar' }));
+    if (patch.lesson !== undefined || patch.mode === undefined) await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
     await user.click(line(firstPick));
     await user.keyboard('{Enter}');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -370,6 +372,17 @@ describe('el conteo de errores encontrados', () => {
     expect(savedProgress().counts).toEqual({ review: 0, bugs: 1 });
   });
 
+  it('la línea equivocada no se da por buena: el título dice que el error está en otra', async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={bugSpec({})} />);
+    await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
+    await user.click(line(0));
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Continuar' })).toHaveAccessibleDescription(/^Casi: el error está en otra línea/);
+    expect(await axeViolations()).toEqual([]);
+  });
+
   it('en un nivel, el error que costó un intento no suma', async () => {
     await play({}, 0);
     expect(savedProgress().counts).toBeUndefined();
@@ -384,7 +397,7 @@ describe('el conteo de errores encontrados', () => {
     seedProgress();
     const user = userEvent.setup();
     renderWithGame(<Player spec={bugSpec({})} />);
-    await user.click(screen.getByRole('button', { name: 'Empezar' }));
+    await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
     screen.getByRole('button', { name: 'Lección' }).focus();
     await user.keyboard('2');
     expect(line(1)).toHaveAttribute('aria-pressed', 'false');
@@ -434,7 +447,7 @@ describe('el cierre: la medalla nueva, las monedas y lo que se abre', () => {
         })}
       />,
     );
-    await user.click(screen.getByRole('button', { name: boss ? 'Enfrentar al jefe' : 'Empezar' }));
+    await user.click(screen.getByRole('button', { name: boss ? 'Enfrentar al jefe' : 'Ir a los ejercicios' }));
     await user.click(option('4'));
     await user.keyboard('{Enter}');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -518,5 +531,25 @@ describe('el cierre: la medalla nueva, las monedas y lo que se abre', () => {
     const logro = screen.getByText('Explorador').closest('.achievement') as HTMLElement;
     expect(logro).not.toHaveTextContent(/Abre el tema/);
     expect(within(logro).queryByRole('link')).toBeNull();
+  });
+});
+
+describe('el título de un error', () => {
+  // Vim y mecanografía no llegan aquí: solo terminan mal al rendirse («Viste la solución»).
+  const kinds = ['choice', 'trap', 'bug', 'order', 'input'] as const;
+
+  it('nunca es un «Esa no» seco y cambia de un intento al siguiente', () => {
+    for (const kind of kinds) {
+      const titles = [0, 1, 2, 3].map((n) => wrongTitle(kind, n));
+      for (const title of titles) expect(title).not.toMatch(/^(Esa no|No es esa|Uy, no)$/);
+      expect(new Set(titles).size).toBeGreaterThan(1);
+    }
+  });
+
+  it('dice qué falló según el ejercicio', () => {
+    expect(wrongTitle('choice', 0)).toBe('Casi: esa no es');
+    expect(wrongTitle('bug', 0)).toBe('Casi: el error está en otra línea');
+    expect(wrongTitle('order', 0)).toBe('Casi: el orden no es ese');
+    expect(wrongTitle('input', 0)).toBe('Casi: no es eso');
   });
 });

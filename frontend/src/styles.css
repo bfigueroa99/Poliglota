@@ -163,6 +163,36 @@ select {
   white-space: nowrap;
 }
 
+/* «Saltar al contenido» (App.tsx): fuera de la vista hasta que recibe el foco; entonces aparece arriba a la izquierda,
+   sobre la barra y el riel lateral, con el alto de un botón. */
+.skip-link {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  left: max(8px, env(safe-area-inset-left, 0px));
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:not(:focus) {
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .muted {
   color: var(--muted);
 }
@@ -581,11 +611,13 @@ html:has(.topbar) {
 
 /* Al apretar, la respuesta es casi inmediata; al soltar vuelve con la duración normal. Cómo responde el botón al
    apuntarlo, enfocarlo y apretarlo (un color, un brillo, un hundimiento) lo pone el tema. */
-.btn:active:not(:disabled) {
+.btn:active:not(:disabled):not([aria-disabled='true']) {
   transition-duration: var(--dur-press);
 }
 
-.btn:disabled {
+/* aria-disabled: el botón que espera al servidor no suelta el foco (Profile.tsx, la tarjeta de la cuenta). */
+.btn:disabled,
+.btn[aria-disabled='true'] {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -1046,6 +1078,16 @@ html:has(.topbar) {
 .banner.goal {
   background: var(--good-soft);
   color: var(--good-text);
+}
+
+/* Sin servidor, con una cuenta en este navegador (Home.tsx): informa, no alarma. */
+.banner.offline {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 400;
+  text-align: center;
+  /* Un nombre de usuario largo y sin espacios no saca el aviso de la pantalla. */
+  overflow-wrap: anywhere;
 }
 
 /* ── Inicio ─────────────────────────────────────────────────────────────────── */
@@ -2133,7 +2175,7 @@ a.path-link:hover {
 }
 
 .demo-out {
-  min-height: 1.5em;
+  min-height: 1lh;
   font: var(--text-sm) / 1.5 var(--mono);
   color: var(--vim-fg);
   white-space: pre-wrap;
@@ -3694,9 +3736,10 @@ a.path-link:hover {
   color: var(--text);
 }
 
+/* 24 px: el mínimo de un objetivo de pulsación (WCAG 2.5.8); la etiqueta que la envuelve también la marca. */
 .setting input[type='checkbox'] {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   accent-color: var(--accent);
 }
 
@@ -4376,6 +4419,13 @@ body::before {
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   max-width: 360px;
+}
+
+/* El aviso de «Entrando…» guarda su renglón aunque esté vacío: el formulario no salta cuando aparece. */
+.account-status {
+  margin: 0;
+  /* Un renglón entero del párrafo, sea cual sea su line-height: con 1.5em crecía 1,4 px al aparecer el texto. */
+  min-height: 1lh;
 }
 
 .account-form label {
@@ -5475,9 +5525,11 @@ a.path-link:active {
   color: var(--muted);
 }
 
-/* El foco que se pone en el título al cambiar de pantalla es para lectores de pantalla: sin marco. */
+/* El foco que se pone en el título al cambiar de pantalla (o en la sesión recién iniciada) es para lectores de
+   pantalla: sin marco. */
 h1[tabindex='-1']:focus,
-h2[tabindex='-1']:focus {
+h2[tabindex='-1']:focus,
+.account-session[tabindex='-1']:focus {
   outline: none;
 }
 
@@ -6006,6 +6058,17 @@ h2[tabindex='-1']:focus {
 .calendar-nav {
   display: inline-flex;
   gap: 4px;
+}
+
+/* ‹ y › son de un carácter: sin un ancho mínimo medían 23 px. Cuadrados como su alto (40, y 44 con el dedo). */
+.calendar-nav .small-btn {
+  min-width: 40px;
+}
+
+@media (pointer: coarse) {
+  .calendar-nav .small-btn {
+    min-width: 44px;
+  }
 }
 
 .calendar {

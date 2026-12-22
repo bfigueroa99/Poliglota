@@ -13,6 +13,7 @@ import {
   firstNonBlank,
   indentOf,
   matchBracket,
+  onChar,
   quotePair,
   wordBackward,
   wordEnd,
@@ -20,6 +21,7 @@ import {
   wordForward,
   wordObject,
   wordObjectCount,
+  wordObjectVisual,
 } from './text';
 
 export type Mode = 'normal' | 'insert' | 'visual' | 'visual-line' | 'cmdline';
@@ -39,9 +41,17 @@ interface Snapshot {
 
 type MotionType = 'exclusive' | 'inclusive' | 'linewise';
 
+/** Los movimientos que, con `c`, `d` o `y`, no cancelan el operador cuando no pueden moverse (`motionRange`). */
+const EMPTY_OK = new Set(['h', 'Left', 'l', 'Right', ' ', 'w', 'W']);
+
 interface MotionResult {
   pos: Pos;
   type: MotionType;
+  /**
+   * Movió el cursor pero falló, como `e` que se queda sin palabras o `3ge` que llega antes a [0, 0]: Vim corta la macro
+   * igual y, con un operador, lo cancela.
+   */
+  fail?: boolean;
 }
 
 interface OpRange {
@@ -237,6 +247,8 @@ function cmpPos(a: Pos, b: Pos): number {
   return a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1];
 }
 
+const INSERT_ARROWS = new Set(['Left', 'Right', 'Up', 'Down']);
+
 function sameLines(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((l, i) => l === b[i]);
 }
@@ -257,6 +269,14 @@ export class Vim {
   private pending: string[] = [];
   private want = 0;
   private undoStack: Snapshot[] = [];
+  // Cuántos pasos sacó el tope de 500 por el fondo de la pila: con él, una altura de la pila sigue siendo la misma
+  // aunque la pila se corra.
+  private undoShifted = 0;
+  // La altura de la pila (contando lo corrido) tras el último `u` o `<C-r>` de la macro que corre, o null si no hubo:
+  // como en Vim, cada uno corta el paso, y al terminar se juntan en uno solo los pasos anotados después.
+  private macroCut: number | null = null;
+  // Cuántos `:normal` o `:g` están juntando sus pasos: un `u` o `<C-r>` adentro también los corta.
+  private grouping = 0;
   private redoStack: Snapshot[] = [];
   private pendingUndo: Snapshot | null = null;
   private insertSession: InsertSession | null = null;
@@ -309,6 +329,19 @@ export class Vim {
    * Corta la macro que se esté reproduciendo y el resto de las teclas de `:normal` en esa línea.
    */
   private failed = false;
+  /**
+   * El último comando fue un `d` sobre nada: cuenta como cambio para `.`. `'undo'` si además deja un paso de deshacer
+   * vacío (un movimiento exclusivo: `x` en una línea vacía, `dh` en la columna 0); `'redo'` si no (uno inclusivo sobre
+   * una línea vacía, como `D` o `de`: `op_delete` sale antes de `u_save`).
+   */
+  private emptyDelete: 'undo' | 'redo' | null = null;
+  /**
+   * La inserción en curso la empezó un `c`: al salir deja su paso de deshacer aunque no haya cambiado nada (`cl<Esc>`
+   * en una línea vacía), como Vim, donde `op_change` guarda el deshacer antes de entrar a insertar.
+   */
+  private changeUndo = false;
+  /** La inserción en curso cambió el texto alguna vez, aunque después lo haya devuelto a como estaba. */
+  private insTyped = false;
   private marks: Record<string, Pos> = {};
 
   constructor(text: string, cursor: Pos = [0, 0]) {
@@ -367,9 +400,12 @@ export class Vim {
     // Una macro que se llama a sí misma con conteo crece sin fin: se corta en vez de colgar la página.
     if (--this.budget < 0) return;
     switch (this.mode) {
-      case 'insert':
+      case 'insert': {
+        const before = this.lines.slice();
         this.insertKey(key);
+        if (this.mode === 'insert' && !sameLines(before, this.lines)) this.insTyped = true;
         break;
+      }
       case 'cmdline':
         this.cmdlineKey(key);
         break;
@@ -408,6 +444,7 @@ export class Vim {
     const selfManaged = p.action === 'u' || p.action === 'C-r' || p.action === '.' || p.action === '@';
 
     this.opStart = null;
+    this.emptyDelete = null;
     if (p.op) this.execOperator(p);
     else if (p.action) this.execAction(p);
     else if (p.motion) this.moveBy(p.motion, p.arg, p.count);
@@ -422,10 +459,12 @@ export class Vim {
       this.recordingChange = repeatable ? redoOf(p) : null;
       return;
     }
-    if (!sameLines(before.lines, this.lines)) {
+    // Un `d` sobre nada no cambia el texto, pero Vim lo cuenta igual: `.` lo repite (`prep_redo`) y deja un paso de
+    // deshacer vacío (`u_save_cursor` en `op_delete`), así que el `u` siguiente no deshace lo de antes.
+    if (!sameLines(before.lines, this.lines) || this.emptyDelete === 'undo') {
       this.pushUndo(before);
       if (repeatable) this.lastChange = redoOf(p);
-    }
+    } else if (this.emptyDelete === 'redo' && repeatable) this.lastChange = redoOf(p);
   }
 
   // ── Cursor y movimientos ────────────────────────────────────────────────────
@@ -477,6 +516,7 @@ export class Vim {
     const vertical = ['j', 'k', 'Up', 'Down'].includes(motion);
     this.setCursor(res.pos, vertical);
     if (motion === '$') this.want = Infinity;
+    if (res.fail) this.fail();
   }
 
   private evalMotion(motion: string, arg: string | undefined, count: number | null, forOp: boolean): MotionResult | null {
@@ -532,15 +572,35 @@ export class Vim {
       case 'E': {
         let p: Pos = [r, c];
         for (let i = 0; i < n; i++) p = wordEnd(L, p, motion === 'E');
-        if (cmpPos(p, [r, c]) === 0) return null;
-        return { pos: p, type: 'inclusive' };
+        // Sin más palabras, `wordEnd` llega al salto de línea final: `e` va al último carácter del buffer, o queda en
+        // el salto de línea en visual, como Vim. Sin operador falla igual (corta la macro), aunque se haya movido;
+        // con un operador no falla, y desde el último carácter toma ese.
+        const ranOff = p[1] >= L[p[0]].length;
+        if (forOp || this.mode !== 'visual') p = onChar(L, p);
+        if (cmpPos(p, [r, c]) === 0 && !forOp) return null;
+        return { pos: p, type: 'inclusive', fail: ranOff && !forOp };
       }
       case 'ge':
       case 'gE': {
+        // Como `bckend_word` de Vim: llegar al principio del buffer buscando termina ahí, en [0, 0], sin fallar; una
+        // vuelta que empieza en [0, 0] (porque ahí terminaba una palabra) falla. Si ya se había movido, el cursor queda
+        // ahí y falla igual: corta la macro y cancela el operador.
         let p: Pos = [r, c];
-        for (let i = 0; i < n; i++) p = wordEndBackward(L, p, motion === 'gE');
+        let stuck = false;
+        for (let i = 0; i < n; i++) {
+          if (cmpPos(p, [0, 0]) === 0) {
+            stuck = true;
+            break;
+          }
+          const q = wordEndBackward(L, p, motion === 'gE');
+          if (q === null) {
+            p = [0, 0];
+            break;
+          }
+          p = q;
+        }
         if (cmpPos(p, [r, c]) === 0) return null;
-        return { pos: p, type: 'inclusive' };
+        return { pos: p, type: 'inclusive', fail: stuck };
       }
       case '0':
         return { pos: [r, 0], type: 'exclusive' };
@@ -756,10 +816,20 @@ export class Vim {
     if (op === 'c' && (motion === 'w' || motion === 'W') && charClass(this.lines[this.row][this.col], big) !== 0) {
       let p = wordEnd(this.lines, start, big, true);
       for (let i = 1; i < (count ?? 1); i++) p = wordEnd(this.lines, p, big);
-      return { start, end: p, type: 'inclusive' };
+      return { start, end: onChar(this.lines, p), type: 'inclusive' };
     }
     const res = this.evalMotion(motion, arg, count, true);
+    // `h` en la columna 0, `l` en una línea vacía y `w` al final del buffer no cancelan `c`, `d` ni `y`: Vim (`nv_left`,
+    // `nv_right`, `nv_wordcmd`) solo pita, o ni eso, y el operador corre sobre un rango vacío. `cw` en la última línea
+    // vacía entra a insertar, `dh` no corta la macro y `yw` deja el registro vacío.
+    if (!res && (op === 'c' || op === 'd' || op === 'y') && EMPTY_OK.has(motion)) return { start, end: start, type: 'exclusive' };
     if (!res) return null;
+    // Un movimiento que se movió pero falló (`3ge` que llega a [0, 0] antes de tiempo) deja el cursor donde llegó y
+    // cancela el operador, como `clearopbeep` en Vim.
+    if (res.fail) {
+      this.setCursor(res.pos);
+      return null;
+    }
     // Con un operador, el último salto de `w` no pasa a la línea siguiente (`fwd_word` de Vim con `eol`): `dw` sobre la
     // última palabra de una línea no se lleva el salto de línea, y `d2w` sí cruza con el primero. Desde una línea
     // vacía, el salto termina al principio de la siguiente, y el ajuste de los exclusivos borra la línea entera.
@@ -944,6 +1014,9 @@ export class Vim {
     }
 
     const text = linewise ? this.lines.slice(r1, r2 + 1).join('\n') : this.getRange(start, endEx);
+    // Un `d` o un `c` sobre nada (`x` en una línea vacía, `dh` en la columna 0) no toca los registros: `op_delete` de
+    // Vim sale antes (`oap->empty`). `y` sí copia nada.
+    const empty = !linewise && cmpPos(start, endEx) === 0;
 
     switch (op) {
       case 'y':
@@ -952,7 +1025,8 @@ export class Vim {
         else this.setCursor(start);
         return true;
       case 'd':
-        this.store(reg, text, linewise, 'delete');
+        if (!empty) this.store(reg, text, linewise, 'delete');
+        else if (!range.visual) this.emptyDelete = range.type === 'exclusive' ? 'undo' : 'redo';
         if (linewise) this.deleteLines(r1, r2);
         else {
           this.deleteRange(start, endEx);
@@ -960,7 +1034,7 @@ export class Vim {
         }
         return true;
       case 'c':
-        this.store(reg, text, linewise, 'delete');
+        if (!empty) this.store(reg, text, linewise, 'delete');
         if (linewise) {
           const indent = indentOf(this.lines[r1]);
           this.lines.splice(r1, r2 - r1 + 1, indent);
@@ -1316,6 +1390,9 @@ export class Vim {
     if (!keys || this.depth > 20) return;
     this.lastMacro = reg;
     this.depth++;
+    const outerCut = this.macroCut;
+    const start = this.undoStack.length + this.undoShifted;
+    this.macroCut = null;
     // Como en Vim, el primer comando que falla corta la macro: así `999@a` se detiene al final del archivo.
     run: for (let i = 0; i < n; i++) {
       for (const k of keys) {
@@ -1324,6 +1401,19 @@ export class Vim {
       }
     }
     this.depth--;
+    const cut = this.macroCut;
+    // Un corte de la macro de adentro también corta la de afuera (`@b` con `u` dentro de `@a`).
+    this.macroCut = cut ?? outerCut;
+    const low = cut ?? start;
+    // Como en Vim, `@a` (con su conteo) se deshace de una vez: queda solo el primer paso que anotó, que guarda el texto
+    // de antes y el cursor del primer cambio. Si la macro termina en insertar, ese paso es el que cierra `<Esc>`. Si la
+    // macro deshizo o rehízo (`u` o `<C-r>` adentro), se juntan solo los pasos que anotó después del último.
+    const depth = Math.max(0, low - this.undoShifted);
+    if (this.undoStack.length <= depth) return;
+    if (this.mode === 'insert' && this.pendingUndo) {
+      this.pendingUndo = this.undoStack[depth];
+      this.undoStack.splice(depth);
+    } else this.undoStack.splice(depth + 1);
   }
 
   // ── Deshacer ────────────────────────────────────────────────────────────────
@@ -1334,7 +1424,10 @@ export class Vim {
 
   private pushUndo(s: Snapshot): void {
     this.undoStack.push(s);
-    if (this.undoStack.length > 500) this.undoStack.shift();
+    if (this.undoStack.length > 500) {
+      this.undoStack.shift();
+      this.undoShifted++;
+    }
     this.redoStack = [];
   }
 
@@ -1351,6 +1444,11 @@ export class Vim {
     }
     this.redoStack.push(this.snapshot());
     this.restore(s);
+    this.markMacroCut();
+  }
+
+  private markMacroCut(): void {
+    if (this.depth > 0 || this.grouping > 0) this.macroCut = this.undoStack.length + this.undoShifted;
   }
 
   private redo(): void {
@@ -1361,6 +1459,7 @@ export class Vim {
     }
     this.undoStack.push(this.snapshot());
     this.restore(s);
+    this.markMacroCut();
   }
 
   // ── Modo insertar ───────────────────────────────────────────────────────────
@@ -1372,6 +1471,7 @@ export class Vim {
     this.clampCursor(true);
     this.insertSession = { kind, count, keys: [] };
     this.autoIndented = false;
+    this.changeUndo = kind === 'c';
     this.beginInsert();
   }
 
@@ -1392,6 +1492,20 @@ export class Vim {
    */
   private stopArrow(): void {
     if (this.arrowUsed) {
+      // Una flecha corta el deshacer en dos (`start_arrow` cierra el paso, `stop_arrow` abre otro con `u_save`): lo de
+      // antes de la flecha se deshace por su lado y lo de después empieza su propio paso, con el cursor aquí.
+      if (this.pendingUndo) {
+        if (!sameLines(this.pendingUndo.lines, this.lines) || this.changeUndo || this.insTyped) this.pushUndo(this.pendingUndo);
+        this.pendingUndo = this.snapshot();
+        this.changeUndo = false;
+        this.insTyped = false;
+      }
+      // Lo que repite `.` también empieza de nuevo (`ResetRedobuff` y «1i» en `stop_arrow`): una inserción sin cuenta
+      // con lo que se escriba desde aquí, empezando por la tecla que llegó (ya anotada en la sesión).
+      if (this.insertSession && !this.replayingInsert) {
+        this.insertSession = { kind: 'i', count: 1, keys: this.insertSession.keys.slice(-1) };
+        if (this.recordingChange) this.recordingChange = { reg: null, count: null, keys: ['i'] };
+      }
       this.insStart = this.cursor;
       if (this.insStart[1] > this.insStop[1] && this.insEdited) this.insStopFixed = true;
       this.arrowUsed = false;
@@ -1451,7 +1565,8 @@ export class Vim {
       return;
     }
     if (!this.insStopFixed) this.insStop = this.insStart;
-    if (this.insertSession && !this.replayingInsert) this.insertSession.keys.push(key);
+    // Las flechas no entran en lo que repiten `.` ni la cuenta (Vim no las anota en el redo).
+    if (this.insertSession && !this.replayingInsert && !INSERT_ARROWS.has(key)) this.insertSession.keys.push(key);
     const line = this.lines[this.row];
     switch (key) {
       case 'CR': {
@@ -1589,7 +1704,8 @@ export class Vim {
   private finishInsert(): void {
     const s = this.insertSession;
     this.insertRegPending = 'none';
-    if (s && s.count > 1 && !this.replayingInsert) {
+    // Con una flecha recién usada (sin escribir nada después) la cuenta no se repite, como en Vim (`ins_esc`).
+    if (s && s.count > 1 && !this.replayingInsert && !this.arrowUsed) {
       this.replayingInsert = true;
       for (let i = 1; i < s.count; i++) {
         if (s.kind === 'o' || s.kind === 'O') this.openLine(true);
@@ -1607,9 +1723,13 @@ export class Vim {
     }
     this.recordingChange = null;
     if (this.pendingUndo) {
-      if (!sameLines(this.pendingUndo.lines, this.lines)) this.pushUndo(this.pendingUndo);
+      // Lo que se escribió y se borró antes de salir (`ia<BS><Esc>`) también deja su paso, aunque el texto quede igual:
+      // Vim guarda el deshacer con el primer carácter (`u_save` en `ins_char`), no al salir.
+      if (!sameLines(this.pendingUndo.lines, this.lines) || this.changeUndo || this.insTyped) this.pushUndo(this.pendingUndo);
       this.pendingUndo = null;
     }
+    this.changeUndo = false;
+    this.insTyped = false;
     this.insertSession = null;
   }
 
@@ -1669,9 +1789,19 @@ export class Vim {
     if (k === 'i' || k === 'a') {
       if (rest < 2) return;
       done();
-      // Desde el salto de línea, una palabra o una frase se busca como desde el último carácter (como hasta ahora); un
+      // Desde el salto de línea, una frase se busca como desde el último carácter (como hasta ahora); un
       // par, desde el salto mismo, como Vim: así `a(` después de `vi(` toma el par de afuera, no el último de la línea.
       const col = this.col;
+      const ch = keys[i + 1];
+      if (ch === 'w' || ch === 'W') {
+        // `aw` e `iw` agrandan la selección hacia donde está el cursor, como `current_word` de Vim.
+        const sel = wordObjectVisual(this.lines, this.visualAnchor, this.cursor, ch === 'W', k === 'a', count ?? 1);
+        // Si falla, la selección sigue por líneas si lo era, pero el ancla y el cursor quedan donde llegaron.
+        if (!sel.failed) this.mode = 'visual';
+        this.visualAnchor = sel.anchor;
+        this.setCursor(sel.cursor);
+        return;
+      }
       if (col > 0 && col >= this.lineLen() && !bracketPair(keys[i + 1])) this.col = col - 1;
       const obj = this.textObject(k === 'a', keys[i + 1], count ?? 1);
       // Un objeto que falla deja la selección como estaba, pero la columna deseada pasa a ser la del cursor, como en
@@ -1919,10 +2049,29 @@ export class Vim {
     }
     const before = this.snapshot();
     const depth = this.undoStack.length;
-    this.ex(body);
-    // `:normal` y `:g` corren varios comandos, y cada uno anota su cambio: el comando entero se deshace de una vez.
+    const outerCut = this.macroCut;
+    this.macroCut = null;
+    this.grouping++;
+    try {
+      this.ex(body);
+    } finally {
+      this.grouping--;
+    }
+    const cut = this.macroCut;
+    this.macroCut = cut ?? outerCut;
+    // `:normal u` deshace de verdad, como en Vim: no se anota como un cambio, y lo que cambia después es un paso aparte.
+    if (cut !== null) {
+      const at = Math.max(0, cut - this.undoShifted);
+      if (this.undoStack.length > at + 1) this.undoStack.splice(at + 1);
+      return;
+    }
+    // `:normal` y `:g` corren varios comandos, y cada uno anota su cambio: el comando entero se deshace de una vez. Un
+    // paso que no cambió el texto (`:norm cl` en una línea vacía) también cuenta, como en Vim.
+    const first = this.undoStack[depth];
     this.undoStack.splice(depth);
-    if (this.mode === 'normal' && !sameLines(before.lines, this.lines)) this.pushUndo(before);
+    if (this.mode !== 'normal') return;
+    if (!sameLines(before.lines, this.lines)) this.pushUndo(before);
+    else if (first) this.pushUndo({ ...before, cursor: first.cursor });
   }
 
   private parseAddress(s: string, i: number): [number | null, number] {

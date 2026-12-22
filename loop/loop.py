@@ -8,15 +8,18 @@ el directorio git del checkout (`.git/loop-estado/`, o el del worktree).
 
 Códigos de salida:
   0 ok · 1 falla de verdad · 2 ocupada (el reclamo es de otra sesión) · 3 entorno incompleto (falta una
-  herramienta o una dependencia: no es un rojo del repo) · 4 retomar (el reclamo es de esta sesión) ·
-  5 sin remoto · 6 sin permiso · 124 sigue corriendo (esperar).
+  herramienta o una dependencia, o la carga ajena no dejó separar un rojo de carga: no es un rojo del repo) ·
+  4 retomar (el reclamo es de esta sesión) · 5 sin remoto · 6 sin permiso · 124 sigue corriendo (esperar).
+  `esperar` sale 2 si la orden no es de ESPERABLES.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import pty
 import re
+import select
 import shutil
 import signal
 import subprocess
@@ -39,7 +42,8 @@ LOOP_MD = "LOOP.md"
 SKILL = ".claude/skills/iteracion/SKILL.md"
 VENDORIZADAS = ".claude/skills/VENDORIZADAS.md"
 GUARDIA = ".claude/hooks/guardia.py"
-# Antes del disparo siguiente (loop/PROGRAMADOR.md, «Cadencia mínima»); `check` lo compara con la ficha.
+# Antes de que el programador abra otra corrida sobre una que no cerró (loop/PROGRAMADOR.md, «Otra corrida con la
+# anterior sin cerrar»): así la siguiente la retoma. `check` lo compara con la ficha.
 VENCE_HORAS = 3.5
 MODOS = ["REPARAR", "TERMINAR", "ISSUE", "CONTENIDO", "JUEGO", "VIM", "QA", "BACKEND", "META"]
 MODOS_DIRECTIVA = ["CONTENIDO", "JUEGO", "VIM", "QA", "BACKEND", "META"]
@@ -84,6 +88,12 @@ def sh(args, cwd=None, entrada=None, env=None) -> subprocess.CompletedProcess:
 def git(*args, cwd=None) -> str:
     r = sh(["git", *args], cwd=cwd)
     return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def traer_dev(cwd=None) -> subprocess.CompletedProcess:
+    """Baja dev a `origin/dev` con su refspec entero: en un clon de una sola rama (`git clone --depth 1`, como en la
+    nube), `git fetch origin dev` deja `origin/dev` donde estaba y todo lo que lo lee mira un dev viejo."""
+    return sh(["git", "fetch", "-q", "origin", f"+refs/heads/{INTEGRACION}:refs/remotes/origin/{INTEGRACION}"], cwd=cwd)
 
 
 def ref(nombre: str, cwd=None) -> str:
@@ -159,7 +169,22 @@ def faltas_entrada(e: Entrada) -> list[str]:
         faltas.append(f"«PR: {pr}» no nombra un PR (#K)")
     if e.modo not in MODOS:  # el REPOSO no escribe en la bitácora
         faltas.append(f"modo desconocido {e.modo}")
+    if e.modo == "TERMINAR" and e.campos.get("Qué") and not RESCATE.search(e.campos["Qué"]):
+        faltas.append("«Qué» de una TERMINAR no dice qué rescata («rescate de `loop/N`, una iteración de MODO»)")
     return faltas
+
+
+# Una TERMINAR termina la iteración de otro modo que una corrida cortada dejó varada, y su «Qué» lo dice («rescate de
+# `loop/44`, una iteración de VIM»). Para el turno (la deuda), los secos y el «Siguiente» cuenta como ese modo: si no,
+# el parte le ofrecía al VIM siguiente el «Siguiente» que la rama rescatada ya había hecho (Loop 39, hecho en loop/44)
+# y el de la entrada del rescate no se lo ofrecía a nadie.
+RESCATE = re.compile(r"una iteración de (" + "|".join(m for m in MODOS if m != "TERMINAR") + r")\b")
+
+
+def modo_de(e: Entrada) -> str:
+    """El modo del trabajo de una entrada: el suyo o, en una TERMINAR, el de la iteración que rescató."""
+    m = RESCATE.search(e.campos.get("Qué", "")) if e.modo == "TERMINAR" else None
+    return m.group(1) if m else e.modo
 
 
 # Cómo una entrada dice que tomó un «Siguiente»: por su número («el «Siguiente» del Loop K») o por su modo («el
@@ -168,9 +193,10 @@ TOMADO = re.compile(r"[«\"]?siguiente[»\"]? (?:del loop (\d+)|de ([A-ZÁÉÍÓ
 
 
 def siguiente_pendiente(entradas: list[Entrada], modo: str) -> Entrada | None:
-    """La última entrada de `modo` con «Siguiente», si ninguna entrada lo tomó todavía (`TOMADO`, en cualquier
-    campo salvo el propio «Siguiente», que habla del futuro). No baja a uno más viejo: ese ya envejeció, y
-    ofrecerlo hace gastar la iteración en comprobar que estaba hecho (Loop 8)."""
+    """La última entrada de `modo` (`modo_de`: una TERMINAR cuenta como el modo que rescató) con «Siguiente», si
+    ninguna entrada lo tomó todavía (`TOMADO`, en cualquier campo salvo el propio «Siguiente», que habla del
+    futuro). No baja a uno más viejo: ese ya envejeció, y ofrecerlo hace gastar la iteración en comprobar que
+    estaba hecho (Loop 8)."""
     tomados: set[int] = set()
     ultimo: dict[str, int] = {}  # el último «Siguiente» de cada modo, hasta la entrada que se lee
     for x in entradas:
@@ -183,8 +209,8 @@ def siguiente_pendiente(entradas: list[Entrada], modo: str) -> Entrada | None:
                 elif de_modo.upper() in ultimo:
                     tomados.add(ultimo[de_modo.upper()])
         if x.campos.get("Siguiente"):
-            ultimo[x.modo] = x.n
-    previas = [x for x in entradas if x.modo == modo and x.campos.get("Siguiente")]
+            ultimo[modo_de(x)] = x.n
+    previas = [x for x in entradas if modo_de(x) == modo and x.campos.get("Siguiente")]
     if not previas or previas[-1].n in tomados:
         return None
     return previas[-1]
@@ -193,7 +219,8 @@ def siguiente_pendiente(entradas: list[Entrada], modo: str) -> Entrada | None:
 def texto_formato() -> str:
     lineas = ["## Loop N · MODO · AAAA-MM-DD   (MODO: " + " | ".join(MODOS) + ")"]
     for c in CAMPOS:
-        extra = {"Rinde": " | ".join(RINDE), "Revisión": " | ".join(REVISION) + ", y qué encontró",
+        extra = {"Qué": "en TERMINAR, «rescate de `loop/N`, una iteración de MODO»",
+                 "Rinde": " | ".join(RINDE), "Revisión": " | ".join(REVISION) + ", y qué encontró",
                  "Modelos": "paso: modelo · esfuerzo, al primer intento sí o no",
                  "Verificación": "cada orden con su salida",
                  "Issues": "Refs #K, o sin pedidos", "PR": "#K"}.get(c)
@@ -388,7 +415,7 @@ def turno(e: Estado) -> tuple[str, str]:
         if modo in e.sin_requisito:
             saltados.append(f"{modo} sin {e.sin_requisito[modo]}")
             continue
-        hace = next((i for i, x in enumerate(reversed(reales)) if x.modo == modo), len(reales))
+        hace = next((i for i, x in enumerate(reversed(reales)) if modo_de(x) == modo), len(reales))
         if modo == "META" and hace < META_CADA:
             continue
         deuda = (hace + 1) * peso
@@ -432,7 +459,7 @@ def faltas_entorno(raiz: Path = RAIZ) -> list[str]:
     if git("rev-parse", "--is-shallow-repository", cwd=raiz) == "true":
         faltas.append("el clon es superficial (rompe la ancestría): git fetch -q --unshallow --filter=blob:none origin")
     if not ref(f"origin/{INTEGRACION}", cwd=raiz):
-        faltas.append(f"falta origin/{INTEGRACION}: git fetch -q origin {INTEGRACION}")
+        faltas.append(f"falta origin/{INTEGRACION}: git fetch -q origin +refs/heads/{INTEGRACION}:refs/remotes/origin/{INTEGRACION}")
     return faltas
 
 
@@ -516,6 +543,32 @@ def frontera_diff(diff: str, archivos: list[str]) -> list[str]:
 
 REPETIBLE = "frontend: tests"
 REPETIR_TOPE = 25
+# Bajo carga ajena, lo rojo se repite con la máquina quieta (L-125 de skillsf99): hasta tres rondas, cada una
+# esperando hasta CALMA_S a que la carga del último minuto baje de los núcleos. Con una sola ronda sin esperar, una
+# línea base de `dev` con carga 14 en 4 núcleos dejó 1 de 6 archivos rojo también aislado (5,2 s contra el tope de
+# 5 s) y salió «rojo de verdad»: REPARAR sobre un `dev` sano (2026-12-21; Loop 1, tres bases rojas).
+REPETIR_RONDAS = 3
+CALMA_S = 120
+
+
+def carga_actual() -> tuple[float, int]:
+    """(carga media del último minuto, núcleos que este proceso puede usar)."""
+    try:
+        nucleos = len(os.sched_getaffinity(0))
+    except AttributeError:  # sin sched_getaffinity (macOS)
+        nucleos = os.cpu_count() or 1
+    return os.getloadavg()[0], nucleos
+
+
+def esperar_calma(medir, dormir, tope: float = CALMA_S, paso: float = 10) -> tuple[float, int]:
+    """Espera, como mucho `tope` s, a que la carga baje de los núcleos; devuelve la última medida."""
+    c, n = medir()
+    esperado = 0.0
+    while c > n and esperado < tope:
+        dormir(paso)
+        esperado += paso
+        c, n = medir()
+    return c, n
 
 
 def archivos_rojos(texto: str) -> list[str]:
@@ -543,7 +596,7 @@ def sucio(cwd: Path = RAIZ) -> str:
     return git("status", "--porcelain", "--untracked-files=normal", cwd=cwd)
 
 
-def puerta(base: bool, raiz: Path = RAIZ, correr=None, repetir=None) -> int:
+def puerta(base: bool, raiz: Path = RAIZ, correr=None, repetir=None, carga=None, dormir=None) -> int:
     faltas = faltas_entorno(raiz)
     if faltas:
         print("ENTORNO INCOMPLETO (no es un rojo del repo; `bash loop/entorno.sh` lo arregla):")
@@ -578,20 +631,38 @@ def puerta(base: bool, raiz: Path = RAIZ, correr=None, repetir=None) -> int:
     medidas = medidas_de(partes)
     print(f"verificar: {'VERDE' if verde else 'ROJO (' + ', '.join(rojos_ahora) + ')'} ({time.time() - t0:.0f} s)")
     repetidos: list[str] = []
+    cargada = ""  # lo que siguió rojo aislado con la máquina todavía cargada: no se pudo separar
     if REPETIBLE in rojos_ahora:
         archivos = archivos_rojos(partes.get(REPETIBLE, ""))
         if 0 < len(archivos) <= REPETIR_TOPE:
-            print(f"  {REPETIBLE}: repito aislados (1 worker) los {len(archivos)} archivos rojos, por si es carga ajena")
-            salida2, codigo2 = (repetir or (lambda a: repetir_aislados(a, raiz)))(archivos)
-            (estado / "repetidos.log").write_text(salida2)
-            if codigo2 == 0 and not archivos_rojos(salida2):
+            repetir = repetir or (lambda a: repetir_aislados(a, raiz))
+            pendientes, salidas = archivos, []
+            for ronda in range(1, REPETIR_RONDAS + 1):
+                c, n = esperar_calma(carga or carga_actual, dormir or time.sleep)
+                print(f"  {REPETIBLE}: ronda {ronda}: repito aislados (1 worker) {len(pendientes)} archivos rojos, "
+                      f"por si es carga ajena (carga {c:.1f} en {n} núcleos)")
+                salida2, codigo2 = repetir(pendientes)
+                salidas.append(salida2)
+                rojos2 = archivos_rojos(salida2)
+                if codigo2 == 0 and not rojos2:
+                    pendientes = []
+                    break
+                pendientes = [a for a in pendientes if a in rojos2] or pendientes
+                if c <= n:  # con la máquina quieta, lo que falla aislado es de verdad: no se insiste
+                    break
+            (estado / "repetidos.log").write_text("\n".join(salidas))
+            if not pendientes:
                 repetidos = archivos
                 rojos_ahora = [r for r in rojos_ahora if r != REPETIBLE]
                 verde = not rojos_ahora
                 print(f"  rojo de carga: los {len(archivos)} pasan aislados ({', '.join(archivos[:4])}"
                       f"{'…' if len(archivos) > 4 else ''}); anótalo en la Verificación de la bitácora")
+            elif c > n:
+                cargada = f"carga {c:.1f} en {n} núcleos tras {REPETIR_RONDAS} rondas: {', '.join(pendientes[:4])}"
+                print(f"  sigue rojo aislado con la máquina cargada ({cargada}): no se distingue de un rojo de verdad")
             else:
-                print(f"  también rojo aislado: es un rojo de verdad (salida en {estado / 'repetidos.log'})")
+                print(f"  también rojo aislado con la máquina quieta: es un rojo de verdad "
+                      f"(salida en {estado / 'repetidos.log'})")
         elif archivos:
             print(f"  {len(archivos)} archivos rojos: más que el tope ({REPETIR_TOPE}) para repetir aislados")
     for nombre in rojos_ahora:
@@ -603,6 +674,14 @@ def puerta(base: bool, raiz: Path = RAIZ, correr=None, repetir=None) -> int:
     if rojos_ahora:
         print(f"  salida entera: {log} (se lee, no se corre otra vez)")
     archivo_base = estado / "base.json"
+    if cargada and rojos_ahora == [REPETIBLE]:
+        # Lo único rojo es lo que la carga ajena no dejó separar: no es un rojo del repo, ni REPARAR, ni un sello.
+        # Una línea base así no se guarda (y se borra la anterior: sería de otro momento).
+        if base:
+            archivo_base.unlink(missing_ok=True)
+        print(f"{'LÍNEA BASE' if base else 'PUERTA'} NO EVALUADA POR CARGA ({cargada}): no es un rojo del repo "
+              f"{'ni REPARAR' if base else 'y no sella'}; repítela cuando baje la carga (`uptime`)")
+        return 3
     if base:
         archivo_base.write_text(json.dumps({"verde": bool(verde), "rojos": rojos_ahora, "medidas": medidas,
                                             "dev": dev, "head": ref("HEAD", cwd=raiz), "repetidos": repetidos}))
@@ -654,7 +733,7 @@ def cierre(n: int, raiz: Path = RAIZ, solo_formato: bool = False) -> int:
     else:
         faltas += faltas_entrada(entradas[-1])
     if not solo_formato:
-        sh(["git", "fetch", "-q", "origin", INTEGRACION], cwd=raiz)
+        traer_dev(raiz)
         if sucio(raiz):
             faltas.append("el árbol tiene cambios sin commitear")
         selloj = dir_estado(raiz) / "sello.json"
@@ -685,11 +764,11 @@ def cierre(n: int, raiz: Path = RAIZ, solo_formato: bool = False) -> int:
 def fusionada(n: int, raiz: Path = RAIZ) -> int:
     """¿El trabajo de loop/N está en dev? La punta en el remoto o, si GitHub borró la rama al fusionar, la
     local; si no hay ninguna, la entrada de la bitácora en dev."""
-    sh(["git", "fetch", "-q", "origin", INTEGRACION], cwd=raiz)
+    traer_dev(raiz)
     dev = ref(f"origin/{INTEGRACION}", cwd=raiz)
     punta = git("ls-remote", "origin", f"refs/heads/loop/{n}", cwd=raiz).split("\t")[0]
     if punta and sh(["git", "cat-file", "-e", punta], cwd=raiz).returncode != 0:
-        sh(["git", "fetch", "-q", "origin", f"refs/heads/loop/{n}"], cwd=raiz)
+        sh(["git", "fetch", "-q", "origin", f"+refs/heads/loop/{n}:refs/remotes/origin/loop/{n}"], cwd=raiz)
     punta = punta or ref(f"loop/{n}", cwd=raiz)
     if punta:
         ok = ancestro(punta, dev, raiz)
@@ -709,7 +788,7 @@ def evaluar_reclamos(cwd: Path, sid: str, ahora: float) -> tuple[int, str, list[
     """(código, mensaje, ramas abiertas): 0 libre · 2 ocupada por otra sesión · 4 retomar la propia. El
     número se calcula con la misma foto del remoto que decidió «libre», para no reclamar el siguiente de una
     rama que otra sesión empujó entre medio (ese caso lo decide el push: el número ya existe y se reevalúa)."""
-    sh(["git", "fetch", "-q", "origin", INTEGRACION], cwd=cwd)
+    traer_dev(cwd)
     abiertas = ramas_abiertas(cwd)
     g = clasificar_ramas(abiertas, sid, ahora)
     if g["propias"]:
@@ -761,8 +840,52 @@ def reclamar(cwd: Path = RAIZ, ahora: float | None = None, item: str = "", sid: 
 # ---------------------------------------------------------------- salud
 
 
-def salud_texto(entradas: list[Entrada], muertas: list[Rama], esperando: list[dict], hoy: str) -> list[str]:
-    """El panel de salud, desde los rastros en git (la bitácora y las ramas), nunca contra lo supuesto."""
+# La frase del rojo de carga termina en el primer «. » o «;»: lo que sigue (la prueba nueva, la puerta) es otra cosa.
+ROJO_DE_CARGA = re.compile(r"rojo de carga([^;]*?)(?:\.\s|;|\.?$)", re.S | re.I)
+# Solo vitest: el rojo de carga es de `frontend: tests` (§4). Con o sin el `frontend/` delante.
+ARCHIVO_DE_PRUEBA = re.compile(r"`(?:frontend/)?(src/[^`\s]+\.test\.tsx?)`")
+
+
+def rojos_de_carga(entradas: list[Entrada]) -> list[tuple[str, int, int]]:
+    """Los archivos que la Verificación anota como «rojo de carga» en más de una entrada: (archivo, entradas, último
+    Loop), del más visto al menos.
+
+    La puerta da verde a un archivo que solo cae por la carga (§4) y la entrada lo anota; una vez es ruido, repetido
+    es una prueba lenta que nadie acelera porque la puerta la salva cada vez.
+    """
+    vistos: dict[str, int] = {}
+    ultima: dict[str, int] = {}
+    for e in entradas:
+        archivos = set()
+        for frase in ROJO_DE_CARGA.findall(e.campos.get("Verificación", "")):
+            archivos.update(ARCHIVO_DE_PRUEBA.findall(frase))
+        for a in archivos:
+            vistos[a] = vistos.get(a, 0) + 1
+            ultima[a] = e.n
+    return sorted(((a, k, ultima[a]) for a, k in vistos.items() if k > 1), key=lambda x: (-x[1], x[0]))
+
+
+PUERTA_SEG = re.compile(r"verificar: VERDE \((\d+) s\)")  # lo que imprime `puerta` y la Verificación cita
+
+
+def mediana_de(xs: list[float]) -> float:
+    xs = sorted(xs)
+    return xs[len(xs) // 2]
+
+
+def fechas_de_reclamos(puntas: list[str], cwd=None) -> list[int]:
+    """Las fechas (epoch) de los commits «Reclama la iteración N» que se alcanzan desde `puntas` (dev y las ramas del
+    loop). Una punta que este clon no tiene se salta: si no, `git log` falla entero y la cadencia desaparece."""
+    vivas = [p for p in puntas if p and ref(p, cwd=cwd)]
+    salida = git("log", "--format=%ct", "--grep=^Reclama la iteración ", *vivas, cwd=cwd) if vivas else ""
+    return [int(x) for x in salida.split()]
+
+
+def salud_texto(entradas: list[Entrada], muertas: list[Rama], esperando: list[dict], hoy: str,
+                reclamos: list[int] | None = None, veredictos: str = "", ahora: float | None = None) -> list[str]:
+    """El panel de salud, desde los rastros en git (la bitácora, las ramas, los commits de reclamo y los
+    veredictos), nunca contra lo supuesto. `reclamos` son las fechas (epoch) de los commits «Reclama la
+    iteración N»: miden la cadencia en horas, que con varias corridas al día la fecha de la entrada no ve."""
     lineas = []
     if not entradas:
         lineas.append("iteraciones registradas: 0 (el loop todavía no corrió)")
@@ -781,6 +904,11 @@ def salud_texto(entradas: list[Entrada], muertas: list[Rama], esperando: list[di
         lineas.append("modos (últimas 10): " + ", ".join(f"{k} {v}" for k, v in sorted(mezcla.items())))
         rinde = [e.campos.get("Rinde", "?") for e in ult]
         lineas.append("Rinde (últimas 10): " + " ".join(rinde))
+        repetidos = rojos_de_carga(entradas)
+        if repetidos:
+            lineas.append("rojos de carga repetidos: " +
+                          ", ".join(f"{a} en {k} entradas (la última, Loop {n})" for a, k, n in repetidos) +
+                          " · una prueba lenta que la puerta salva cada vez: candidata a QA")
         seguidas = 0
         for e in reversed(entradas):
             if not e.campos.get("Revisión", "").startswith("propia"):
@@ -789,6 +917,21 @@ def salud_texto(entradas: list[Entrada], muertas: list[Rama], esperando: list[di
         if seguidas:
             lineas.append(f"revisión propia (sin subagente) en las últimas {seguidas} seguidas" +
                           (": la próxima sesión con Agent revisa los merges acumulados" if seguidas >= 3 else ""))
+        tiempos = [int(s) for e in ult for s in PUERTA_SEG.findall(e.campos.get("Verificación", ""))]
+        if tiempos:  # loop/PROGRAMADOR.md («Carga») remite aquí en vez de escribir la cifra a mano
+            lineas.append(f"puerta verde (lo que anotan las últimas 10 entradas): mediana {mediana_de(tiempos):.0f} s, "
+                          f"máxima {max(tiempos)} s ({len(tiempos)} medidas)")
+    if reclamos and len(reclamos) >= 2:
+        r = sorted(reclamos)
+        lineas.append(f"reclamos: {len(r)} · el último hace {((ahora or time.time()) - r[-1]) / 3600:.1f} h · "
+                      f"mediana entre reclamos: {mediana_de([(b - a) / 3600 for a, b in zip(r, r[1:])]):.1f} h")
+    # Las corridas que se cortaron y otra ya juzgó: sin esto, «corridas muertas: ninguna» escondía las cortadas
+    # (3 de 36 turnos de la rotación del 13 al 21 de diciembre, rescatadas o anotadas MUERTO) (L-119 de skillsf99).
+    juzgadas = re.findall(r"^loop/(\d+) [0-9a-f]{7,40} (RECUPERADO|MUERTO)\b", veredictos, re.M)
+    lineas.append("corridas cortadas, con su veredicto en loop/VEREDICTOS.md: " + (
+        f"{len(juzgadas)}" + (f" de {len(reclamos)} reclamos" if reclamos else "") +
+        f" (RECUPERADO {sum(v == 'RECUPERADO' for _, v in juzgadas)}, MUERTO {sum(v == 'MUERTO' for _, v in juzgadas)}"
+        f"; la última, loop/{max(int(n) for n, _ in juzgadas)})" if juzgadas else "ninguna"))
     lineas.append("corridas muertas (reclamo vencido sin trabajo ni veredicto): " +
                   (", ".join(f"loop/{r.n} ({r.sesion or 'sin sesión'})" for r in muertas) or "ninguna"))
     lineas.append("esperan al dueño: " +
@@ -853,12 +996,12 @@ def check(raiz: Path = RAIZ) -> list[str]:
     for e in leer_bitacora(leer(BITACORA)):
         for f in faltas_entrada(e):
             errores.append(f"{BITACORA} Loop {e.n}: {f}")
-    # El vencimiento del reclamo, antes del disparo siguiente.
-    cad = re.search(r"Cadencia mínima entre disparos \| (\d+(?:[.,]\d+)?) h", leer(PROGRAMADOR))
+    # El vencimiento del reclamo, antes de que llegue otra corrida sobre una que no cerró.
+    cad = re.search(r"Otra corrida con la anterior sin cerrar \| A las (\d+(?:[.,]\d+)?) h", leer(PROGRAMADOR))
     if not cad:
-        errores.append(f"{PROGRAMADOR}: falta la fila «Cadencia mínima entre disparos | N h»")
+        errores.append(f"{PROGRAMADOR}: falta la fila «Otra corrida con la anterior sin cerrar | A las N h»")
     elif VENCE_HORAS >= float(cad.group(1).replace(",", ".")):
-        errores.append(f"VENCE_HORAS ({VENCE_HORAS}) no vence antes del disparo siguiente ({cad.group(1)} h)")
+        errores.append(f"VENCE_HORAS ({VENCE_HORAS}) no vence antes de la corrida siguiente ({cad.group(1)} h)")
     # Skills: la de la iteración se activa sola; las vendorizadas no, y cada una tiene su paso y su registro.
     skill = leer(SKILL)
     frente = skill.split("---")[1] if skill.startswith("---") and skill.count("---") >= 2 else ""
@@ -922,9 +1065,23 @@ def pid_de(pidf: Path) -> int:
         return 0
 
 
+# Lo único que `esperar` lanza: las órdenes largas que la skill manda esperar (la puerta y su línea base).
+# `Bash(python3 loop/loop.py *)` está en el `allow` y un `deny` calza con la forma escrita del comando: si `esperar`
+# lanzara cualquier orden, `esperar x -- git push --force origin master` correría sin preguntar.
+ESPERABLES = [["python3", "loop/loop.py", "puerta"], ["python3", "loop/loop.py", "puerta", "--base"]]
+
+
+def esperable(orden: list[str]) -> bool:
+    return bool(orden) and [orden[0].removeprefix("./"), *orden[1:]] in ESPERABLES
+
+
 def esperar(nombre: str, orden: list[str], tramo: int, estado: Path | None = None, parar: bool = False) -> int:
     """Lanza desacoplado (setsid) y espera en tramos de menos de 600 s; sale 124 mientras sigue. Llamarlo
     otra vez se engancha a la misma corrida; si ya terminó, reimprime su resultado."""
+    if orden and not esperable(orden):
+        # Antes de tocar la carpeta: una orden rechazada no borra la corrida que ya está en curso con ese nombre.
+        print("esperar: solo lanza las órdenes de ESPERABLES: " + " · ".join(" ".join(o) for o in ESPERABLES))
+        return 2
     tramo = min(tramo, 570)
     d = (estado or dir_estado()) / f"esperar-{re.sub(r'[^\w.-]', '-', nombre)}"
     pidf, rcf, logf = d / "pid", d / "rc", d / "log"
@@ -996,7 +1153,7 @@ def cita(s: str) -> str:
 def estado_actual(con_issues: bool, desde: str = "") -> tuple[Estado, dict, str, list[dict]]:
     """El estado para el turno, leído de origin/dev (o de `desde`, para probar una directiva antes de
     fusionarla: la salida dice cuál leyó)."""
-    sh(["git", "fetch", "-q", "origin", INTEGRACION])
+    traer_dev()
     dev = ref(desde or f"origin/{INTEGRACION}")
     nota, pedido, esperando = "", 0, []
     abiertas = ramas_abiertas()
@@ -1019,7 +1176,7 @@ def estado_actual(con_issues: bool, desde: str = "") -> tuple[Estado, dict, str,
     ajenos = git("log", "--no-merges", "--format=%H", dev, f"^{ultima}") if ultima else ""
     secos = set()
     for modo, rutas in RUTAS_MODO.items():
-        previas = [x for x in entradas if x.modo == modo]
+        previas = [x for x in entradas if modo_de(x) == modo]
         if not previas:
             continue
         donde = git("log", "-1", "--format=%H", f"-S## Loop {previas[-1].n} · ", dev, "--", BITACORA)
@@ -1118,12 +1275,20 @@ def teclas_vim(notacion: str) -> str:
     return '"' + "".join(partes) + '"'
 
 
-def guion_vim(teclas: str, cursor: tuple[int, int], opciones: list[str], entrada: str, salida: str) -> str:
+def guion_vim(teclas: str, cursor: tuple[int, int], opciones: list[str], entrada: str, salida: str,
+              a_medias: bool = False) -> str:
     """El guion que corre un caso. `feedkeys(…, "tx")` y no `:normal`: las teclas van como tecleadas, así que un
     movimiento que falla suena y sigue, como en el editor; `:normal` cortaba ahí el resto (Loop 28). El estado se
     lee con `<Cmd>` dentro del mismo tecleo, antes del `<Esc>` que agrega la bandera `x`: así un caso que queda en
-    insertar, en la línea de comandos o con un operador a medias dice dónde quedó. Un comando que espera una tecla
-    más se come el `<Cmd>`, y la orden lo dice como error. Las columnas van en unidades UTF-16, como `Pos` del motor."""
+    insertar, en la línea de comandos o con un operador a medias dice dónde quedó. Las columnas van en unidades
+    UTF-16, como `Pos` del motor.
+
+    Un comando que espera una tecla más (`f`, `r`, `"`, `<C-r>` en insertar…) se come el `<Cmd>`. Para ese caso,
+    `a_medias` teclea sin `x` y lee el estado con un temporizador, que solo corre cuando Vim ya gastó las teclas y
+    se puso a esperar la siguiente (si duerme con teclas por leer, vuelve a esperar): necesita una terminal de verdad
+    (`correr_vim` le da una pty). Mientras espera el carácter de `r`, Vim finge el modo reemplazar solo para el
+    cursor, sin avisar a `ModeChanged`, que dice en qué modo estaba de verdad. «pendiente» va también con una cuenta, un registro o un
+    operador sin terminar, como los `pendingKeys` del motor."""
     for op in opciones:
         if not OPCION_VIM.fullmatch(op):
             raise ValueError(f"opción de Vim no válida: {op!r}")
@@ -1140,47 +1305,121 @@ def guion_vim(teclas: str, cursor: tuple[int, int], opciones: list[str], entrada
         "  while l:n < strcharlen(l:t) && strutf16len(strcharpart(l:t, 0, l:n + 1)) <= a:u16 | let l:n += 1 | endwhile",
         "  return l:n",
         "endfunction",
-        "function! Fin() abort",
+        "function! s:Leer() abort",
         "  let l:f = line('.') - 1",
         "  let s:r = {'texto': join(getline(1, '$'), \"\\n\"), 'cursor': [l:f, s:U16(l:f, charcol('.') - 1)], "
         "'modo': mode(1)}",
+        # Una cuenta, un registro o un operador sin terminar son, como en el motor, teclas pendientes.
+        "  if s:r.modo =~# '^no' || (s:r.modo =~# '^[nvV]$' && (v:count || v:register !=# '\"'))",
+        "    let s:r.pendiente = 1",
+        "  endif",
         "endfunction",
+        "function! Fin() abort",
+        # La línea de comandos que esperaba un registro (`:<C-r>`) se come el `<Cmd>` y ejecuta el resto como Ex.
+        "  if histget(':', -1) =~# 'call Fin()$' | return | endif",
+        "  call s:Leer()",
+        "endfunction",
+        # El texto de partida no es un cambio que se pueda deshacer: con `undolevels` en -1 mientras se carga, un `u`
+        # de más dice «Already at oldest change», como el motor, en vez de borrar el buffer.
+        "let s:niveles = &undolevels | set undolevels=-1",
         f"call setline(1, json_decode(join(readfile({json.dumps(entrada)}), '')))",
+        "let &undolevels = s:niveles",
         f"call setcursorcharpos({cursor[0] + 1}, s:Car(min([{cursor[0]}, line('$') - 1]), {cursor[1]}) + 1)",
         "let s:r = {}",
-        f"call feedkeys({teclas_vim(teclas)} .. \"\\<Cmd>call Fin()\\<CR>\", \"tx\")",
-        "if empty(s:r) | let s:r = {'a_medias': 1} | endif",
-        "let s:r.errores = s:errores",
-        f"call writefile([json_encode(s:r)], {json.dumps(salida)})",
-        "qa!",
+        *([
+            "let s:ultimo = 'n'",
+            "autocmd ModeChanged * let s:ultimo = v:event.new_mode",
+            "function! s:Esperando(t) abort",
+            # Vim también atiende el temporizador mientras duerme (`:sleep`, `gs`): se lee cuando no quedan teclas.
+            "  if getchar(1) | call timer_start(10, function('s:Esperando')) | return | endif",
+            "  call s:Leer()",
+            "  if s:r.modo ==# 'R' && s:ultimo !=# 'R' | let s:r.modo = s:ultimo | endif",
+            "  let s:r.pendiente = state() =~# 'S' || get(s:r, 'pendiente', 0)",
+            "  let s:r.errores = s:errores",
+            f"  call writefile([json_encode(s:r)], {json.dumps(salida)})",
+            "  qa!",
+            "endfunction",
+            "call timer_start(0, function('s:Esperando'))",
+            f"call feedkeys({teclas_vim(teclas)}, \"t\")",
+        ] if a_medias else [
+            f"call feedkeys({teclas_vim(teclas)} .. \"\\<Cmd>call Fin()\\<CR>\", \"tx\")",
+            "if empty(s:r) | let s:r = {'a_medias': 1} | endif",
+            "let s:r.errores = s:errores",
+            f"call writefile([json_encode(s:r)], {json.dumps(salida)})",
+            "qa!",
+        ]),
         "",
     ])
+
+
+def _lanzar_vim(guion: str, tope: int, terminal: bool) -> bool:
+    """Corre vim sin vimrc y sin shell (`-Z`) con el guion; False si no terminó en `tope` s. Con `terminal`, en una
+    pty cuya salida se va leyendo y se bota: así Vim puede esperar una tecla y su temporizador corre."""
+    orden = ["vim", "-Z", "-Nu", "NONE", "-i", "NONE", "-n", "-X", "--cmd", "set encoding=utf-8", "-S", guion]
+    if not terminal:
+        p = subprocess.Popen(orden[:8] + ["--not-a-term"] + orden[8:], stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        try:
+            p.wait(timeout=tope)
+            return True
+        except subprocess.TimeoutExpired:
+            os.killpg(p.pid, signal.SIGKILL)
+            p.wait()
+            return False
+    maestro, esclavo = pty.openpty()
+    try:
+        p = subprocess.Popen(orden, stdin=esclavo, stdout=esclavo, stderr=esclavo, start_new_session=True,
+                             env={**os.environ, "TERM": "dumb"})
+    finally:
+        os.close(esclavo)
+    limite = time.monotonic() + tope
+    try:
+        while p.poll() is None and time.monotonic() < limite:
+            if select.select([maestro], [], [], 0.05)[0]:
+                try:
+                    os.read(maestro, 65536)
+                except OSError:  # la pty se cerró: vim ya salió
+                    break
+        if p.poll() is None:
+            try:
+                p.wait(timeout=max(0.0, limite - time.monotonic()))
+            except subprocess.TimeoutExpired:
+                os.killpg(p.pid, signal.SIGKILL)
+                p.wait()
+                return False
+        return True
+    finally:
+        os.close(maestro)
 
 
 def correr_vim(texto: str, teclas: str, cursor: tuple[int, int] = (0, 0), opciones: list[str] | None = None,
                tope: int = 20) -> dict:
     """Corre un caso en el Vim de verdad, sin vimrc y sin shell (`-Z`): {"texto", "cursor" [fila, columna en
-    UTF-16] desde 0, "modo" en el nombre del motor}, y "error" si no terminó o una opción no existe."""
+    UTF-16] desde 0, "modo" en el nombre del motor}, "pendiente": True si quedó esperando una tecla más (un
+    carácter, un registro), y "error" si no terminó o una opción no existe."""
+    r: dict = {}
     with tempfile.TemporaryDirectory() as d:
         entrada, salida, guion = (str(Path(d) / n) for n in ("entrada.json", "salida.json", "guion.vim"))
         Path(entrada).write_text(json.dumps(texto.split("\n"), ensure_ascii=False), encoding="utf-8")
-        Path(guion).write_text(guion_vim(teclas, cursor, opciones or [], entrada, salida), encoding="utf-8")
-        p = subprocess.Popen(["vim", "-Z", "-Nu", "NONE", "-i", "NONE", "-n", "-X", "--not-a-term",
-                              "--cmd", "set encoding=utf-8", "-S", guion], stdin=subprocess.DEVNULL,
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-        try:
-            p.wait(timeout=tope)
-        except subprocess.TimeoutExpired:
-            os.killpg(p.pid, signal.SIGKILL)
-            p.wait()
-            return {"error": f"vim no terminó en {tope} s (¿las teclas lo dejaron esperando?)"}
-        if not Path(salida).exists():
-            return {"error": "vim terminó sin escribir el resultado"}
-        r = json.loads(Path(salida).read_text(encoding="utf-8"))
+        # Primero con `<Cmd>` al final; si un comando que espera una tecla más se lo comió, otra vez a medias.
+        for a_medias in (False, True):
+            Path(guion).write_text(guion_vim(teclas, cursor, opciones or [], entrada, salida, a_medias),
+                                   encoding="utf-8")
+            Path(salida).unlink(missing_ok=True)
+            if not _lanzar_vim(guion, tope, terminal=a_medias):
+                return {"error": f"vim no terminó en {tope} s (¿las teclas lo dejaron esperando?)"}
+            if not Path(salida).exists():
+                return {"error": "vim terminó sin escribir el resultado"}
+            r = json.loads(Path(salida).read_text(encoding="utf-8"))
+            if not r.pop("a_medias", None):
+                break
     errores = r.pop("errores", [])
-    if r.pop("a_medias", None):
-        # Un comando que espera una tecla más (<C-r>, f, r, q…) se come el <Cmd>: no hay estado que leer.
-        return {"error": "las teclas quedaron esperando una tecla más (un registro, un carácter…)"}
+    pendiente = r.pop("pendiente", 0)
+    if a_medias and not pendiente:
+        # El temporizador leyó un estado que no espera nada: el `<Cmd>` se perdió por otra cosa.
+        return {"error": "las teclas se comieron la lectura del estado sin quedar esperando una tecla más"}
+    if pendiente:
+        r["pendiente"] = True
     r["modo"] = MODOS_VIM.get(r["modo"], r["modo"])
     if errores:
         r["error"] = "; ".join(errores)
@@ -1292,7 +1531,10 @@ def main(argv=None) -> int:
         return fusionada(a.n)
     if a.orden == "salud":
         e, g, nota, esperando = estado_actual(True)
-        for linea in salud_texto(e.entradas, g["muertas"], esperando, time.strftime("%Y-%m-%d")):
+        dev = ref(f"origin/{INTEGRACION}")
+        reclamos = fechas_de_reclamos([dev] + [r.sha for grupo in g.values() for r in grupo])
+        for linea in salud_texto(e.entradas, g["muertas"], esperando, time.strftime("%Y-%m-%d"), reclamos,
+                                 git("show", f"{dev}:{VEREDICTOS}"), time.time()):
             print(linea)
         if nota:
             print("issues:", nota)
