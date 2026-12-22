@@ -58,6 +58,7 @@ import { AchievementIcon, Glyph, Medal } from '../ui/Icons';
 import { Inline, Markdown } from '../ui/Markdown';
 import { Mascot, MascotSays, useMascotLine, type MascotMood } from '../ui/Mascot';
 import { plural } from '../ui/plural';
+import { ReportLink, chosenAnswerText, type ReportTarget } from '../ui/ReportLink';
 import { ShareBox } from '../ui/Share';
 import { play } from '../ui/sound';
 import { medalCheer, TrackMedal } from '../ui/TrackMedal';
@@ -230,6 +231,13 @@ export function Player({ spec }: { spec: PlaySpec }) {
 
   const item = items[turn.index];
   const ex = item.exercise;
+  // Para «Reportar un error»: los nombres que se leen, no solo los ids (un ejercicio de repaso es de otro nivel).
+  const itemTrack = tracks.find((t) => t.id === item.trackId);
+  const itemLevelTitle = itemTrack?.worlds.flatMap((w) => w.levels).find((l) => l.id === item.levelId)?.title;
+  const lessonReport: ReportTarget | null =
+    spec.level && spec.lesson
+      ? { trackId: spec.level.trackId, trackName: spec.lesson.trackName, levelId: spec.level.levelId, levelTitle: spec.title }
+      : null;
   const promptRef = useRef<HTMLHeadingElement>(null);
   const footerRef = useRef<HTMLElement>(null);
   const outOfHearts = withHearts && hearts <= 0;
@@ -669,6 +677,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
             {spec.level?.boss ? 'Enfrentar al jefe' : 'Ir a los ejercicios'}
           </button>
         </div>
+        {lessonReport && <p className="report-line"><ReportLink target={lessonReport} label="Reportar un error en la lección" /></p>}
       </main>
     );
   }
@@ -817,6 +826,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
             </div>
             {spec.lesson.demo && <LessonDemo demo={spec.lesson.demo} syntax={spec.lesson.syntax} />}
             <Markdown source={spec.lesson.markdown} syntax={spec.lesson.syntax} />
+            {lessonReport && <p className="report-line"><ReportLink target={lessonReport} label="Reportar un error en la lección" /></p>}
           </div>
         </div>
       )}
@@ -863,6 +873,18 @@ export function Player({ spec }: { spec: PlaySpec }) {
             </button>
           )
         )}
+        <p className="report-line">
+          <ReportLink
+            label="Reportar un error en este ejercicio"
+            target={{
+              trackId: item.trackId,
+              trackName: itemTrack?.name,
+              levelId: item.levelId,
+              levelTitle: itemLevelTitle,
+              exercise: { key: item.key, prompt: ex.prompt, answer: chosenAnswerText(ex, turn.value) },
+            }}
+          />
+        </p>
       </section>
 
       <footer ref={footerRef} className={`feedback ${turn.revealed ? (turn.correct ? 'is-right' : 'is-wrong') : ''}`}>
