@@ -1449,6 +1449,27 @@ describe('macros', () => {
     expect(run('uno\ndos', 'qa/zzz<CR>A!<Esc>qu@a').text).toBe('uno\ndos');
   });
 
+  it('cada @a se deshace de una vez, con su conteo, como en Vim', () => {
+    // Lo esperado salió de `loop.py vim` (Vim de verdad, con feedkeys).
+    const casos: [string, string, string, Pos][] = [
+      ['abcdef', 'qaxxq@au', 'cdef', [0, 0]],
+      ['abcdef', 'qaxxq@auu', 'bcdef', [0, 0]],
+      ['abcdefgh', 'qaxxq2@au', 'cdefgh', [0, 0]],
+      ['abcdefgh', 'qaxxq@a@@u', 'efgh', [0, 0]],
+      ['abcdef', 'qaxq3@auu', 'abcdef', [0, 0]],
+      ['abcdef', 'qaxq@au<C-r>', 'cdef', [0, 0]],
+      ['one two three', 'qawxq@au', 'one wo three', [0, 7]],
+      ['abc\ndef\nghi', 'qajxq@au', 'abc\nef\nghi', [2, 0]],
+      ['abc def', 'qaxwxq0@au', 'bc ef', [0, 0]],
+      // Una macro que termina en insertar: el `<Esc>` cierra el mismo paso.
+      ['xxiZ\nabcdef', '"ay$j0@a<Esc>u', 'xxiZ\nabcdef', [1, 0]],
+    ];
+    for (const [texto, teclas, esperado, cursor] of casos) {
+      const v = run(texto, teclas);
+      expect([teclas, v.text, v.cursor]).toEqual([teclas, esperado, cursor]);
+    }
+  });
+
   it('muestra que está grabando', () => {
     const v = run('a', 'qb');
     expect(v.recording).toBe('b');
