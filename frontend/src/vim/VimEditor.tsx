@@ -48,11 +48,15 @@ export interface VimEditorProps {
 /** Las teclas con Ctrl que el editor entiende; las demás (Ctrl+L, Ctrl+F…) se dejan al navegador. */
 const SUPPORTED_CTRL = new Set(['C-r', 'C-a', 'C-x', 'C-w', 'C-u', 'C-c']);
 
+/** Escribiendo texto (insertar o reemplazar): ahí Tab es de Vim y cada tecla cambia la línea. */
+const typing = (mode: Mode) => mode === 'insert' || mode === 'replace';
+
 const charName = (ch: string | undefined) => (ch === undefined ? 'fin de línea' : ch === ' ' ? 'espacio' : `«${ch}»`);
 
 export const MODE_LABEL: Record<Mode, string> = {
   normal: 'NORMAL',
   insert: 'INSERTAR',
+  replace: 'REEMPLAZAR',
   visual: 'VISUAL',
   'visual-line': 'V-LÍNEA',
   cmdline: 'COMANDO',
@@ -128,8 +132,8 @@ export function VimEditor(props: VimEditorProps) {
       const parts: string[] = [];
       if (vim.mode !== p.mode) parts.push(`Modo ${MODE_LABEL[vim.mode]}`);
       if (vim.mode === 'cmdline') parts.push(`Comando: ${vim.cmdline}`);
-      else if (r !== p.row || (vim.text !== p.text && vim.mode !== 'insert')) parts.push(`Línea ${r + 1}: ${line || 'vacía'}`);
-      else if (c !== p.col && vim.mode !== 'insert') parts.push(`Columna ${c + 1}: ${charName(line[c])}`);
+      else if (r !== p.row || (vim.text !== p.text && !typing(vim.mode))) parts.push(`Línea ${r + 1}: ${line || 'vacía'}`);
+      else if (c !== p.col && !typing(vim.mode)) parts.push(`Columna ${c + 1}: ${charName(line[c])}`);
       if (vim.message) parts.push(vim.message);
       prev.current = { mode: vim.mode, row: r, col: c, text: vim.text };
       if (parts.length) setAnnounce(parts.join('. '));
@@ -164,8 +168,8 @@ export function VimEditor(props: VimEditorProps) {
     if (e.nativeEvent.isComposing || e.key === 'Unidentified' || e.key === 'Process') return;
     const key = keyFromEvent(e);
     if (key === null) return;
-    // Fuera del modo insertar, Tab no es de Vim: se deja pasar para poder salir del editor con el teclado.
-    if (key === 'Tab' && vimRef.current.mode !== 'insert') return;
+    // Fuera de los modos insertar y reemplazar, Tab no es de Vim: se deja pasar para poder salir del editor con el teclado.
+    if (key === 'Tab' && !typing(vimRef.current.mode)) return;
     if (key.startsWith('C-') && !SUPPORTED_CTRL.has(key)) return;
     e.preventDefault();
     feedKey(key);
@@ -187,7 +191,7 @@ export function VimEditor(props: VimEditorProps) {
   // En una pantalla táctil no hay Tab que pulsar: ahí la barra no lo menciona (la descripción para lectores sí), y
   // la invitación a escribir es corta, para que quepa junto al contador en un teléfono.
   const coarse = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
-  const idleHint = coarse ? '' : vim.mode === 'insert' ? 'Esc y luego Tab para salir del editor' : 'Tab para salir del editor';
+  const idleHint = coarse ? '' : typing(vim.mode) ? 'Esc y luego Tab para salir del editor' : 'Tab para salir del editor';
 
   return (
     <div className={`vim ${focused ? 'is-focused' : ''} ${locked ? 'is-locked' : ''} mode-${vim.mode}`}>
@@ -237,7 +241,7 @@ export function VimEditor(props: VimEditorProps) {
       </div>
       <div id={descId} className="sr-only">
         {description ? `${description}. ` : ''}
-        Texto: {vim.lines.map((l, i) => `línea ${i + 1}: ${l || 'vacía'}`).join('; ')}. Tab sale del editor; en modo INSERTAR, pulsa Esc antes.
+        Texto: {vim.lines.map((l, i) => `línea ${i + 1}: ${l || 'vacía'}`).join('; ')}. Tab sale del editor; en modo INSERTAR o REEMPLAZAR, pulsa Esc antes.
       </div>
       <div className="sr-only" aria-live="polite" aria-atomic="true">{announce}</div>
       {vim.mode === 'cmdline' ? (

@@ -964,6 +964,20 @@ describe('modo insertar', () => {
     }
   });
 
+  it('Backspace, <C-w> y <C-u> al principio del texto no se anotan: la cuenta y `.` no los repiten, como Vim', () => {
+    // Lo esperado sale de `loop.py vim --set ai --set backspace=indent,eol,start`: Vim pita y no los guarda en el redo.
+    const cases: [string, string, string, Pos][] = [
+      ['xy', '3i<BS>a<Esc>', 'aaaxy', [0, 2]],
+      ['xy', '3i<C-u>a<Esc>', 'aaaxy', [0, 2]],
+      ['xy', 'i<C-w>a<Esc>l.', 'aaxy', [0, 1]],
+      ['xy\nzw', 'i<BS>a<Esc>j0.', 'axy\nazw', [1, 0]],
+    ];
+    for (const [text, keys, expected, cursor] of cases) {
+      const v = run(text, keys);
+      expect([v.text, v.cursor], keys).toEqual([expected, cursor]);
+    }
+  });
+
   it('. repite <C-u> y <C-w> desde donde empieza la inserción nueva', () => {
     expect(run('uno dos\nseis', 'A tres<CR><C-w>x<Esc>j.').text).toBe('uno dos tresx\nseis tresx');
     expect(run('uno dos\nseis', 'A tres<CR><C-u>x<Esc>j.').text).toBe('uno dos tresx\nseis tresx');
@@ -986,6 +1000,105 @@ describe('modo insertar', () => {
       const v = run(text, keys);
       expect(v.text, keys).toBe(text);
       expect(v.cursor, keys).toEqual(cursor);
+    }
+  });
+});
+
+describe('modo reemplazar (R)', () => {
+  it('cada tecla pisa un carácter, Backspace lo devuelve y Esc vuelve a normal, como Vim', () => {
+    // Lo esperado sale de `loop.py vim --set ai --set backspace=indent,eol,start` (vim 9.1, `feedkeys`):
+    // [texto, teclas, cursor de partida, texto, cursor, modo].
+    const cases: [string, string, Pos, string, Pos, string][] = [
+      ['hola mundo', 'Rxy', [0, 0], 'xyla mundo', [0, 2], 'replace'],
+      ['hola mundo', 'Rxy<Esc>', [0, 0], 'xyla mundo', [0, 1], 'normal'],
+      ['hola mundo', 'Rab<C-c>', [0, 0], 'abla mundo', [0, 1], 'normal'],
+      ['hola mundo', '"aRab<Esc>', [0, 0], 'abla mundo', [0, 1], 'normal'],
+      ['hola mundo', 'R<Esc>', [0, 0], 'hola mundo', [0, 0], 'normal'],
+      ['hola mundo', 'lR<Esc>', [0, 0], 'hola mundo', [0, 0], 'normal'],
+      // Pasado el final de la línea, agrega.
+      ['hola', 'lRxyzw<Esc>', [0, 0], 'hxyzw', [0, 4], 'normal'],
+      ['hola', '$Rab<Esc>', [0, 0], 'holab', [0, 4], 'normal'],
+      ['', 'Rab<Esc>', [0, 0], 'ab', [0, 1], 'normal'],
+      // Backspace devuelve lo que se pisó y borra lo agregado; antes de donde empezó, solo mueve el cursor.
+      ['hola', 'lRxyzw<BS><BS><BS><Esc>', [0, 0], 'hxla', [0, 1], 'normal'],
+      ['hola', 'lRxyzw<BS><BS><BS><BS><BS><BS><Esc>', [0, 0], 'hola', [0, 0], 'normal'],
+      ['hola mundo', 'wR<BS>x<Esc>', [0, 0], 'holaxmundo', [0, 4], 'normal'],
+      ['hola mundo', 'wR<BS><BS>xy<BS><BS><BS><Esc>', [0, 0], 'hola mundo', [0, 1], 'normal'],
+      ['hola\nmundo', 'jR<BS>x<Esc>', [0, 0], 'holax\nmundo', [0, 4], 'normal'],
+      ['hola\nmundo', 'jR<BS><BS>x<Esc>', [0, 0], 'holx\nmundo', [0, 3], 'normal'],
+      // `<C-w>` y `<C-u>` devuelven de una vez una palabra o todo lo escrito.
+      ['hola mundo', 'Rab cd<C-w><Esc>', [0, 0], 'ab a mundo', [0, 2], 'normal'],
+      ['hola mundo', 'Rab<C-w><Esc>', [0, 0], 'hola mundo', [0, 0], 'normal'],
+      ['hola mundo', 'Rabc<C-u><Esc>', [0, 0], 'hola mundo', [0, 0], 'normal'],
+      // Supr borra el de debajo; Backspace sigue devolviendo lo de antes.
+      ['hola mundo', 'Rab<Del><Esc>', [0, 0], 'aba mundo', [0, 1], 'normal'],
+      ['hola mundo', 'Rab<Del><BS><BS><Esc>', [0, 0], 'hoa mundo', [0, 0], 'normal'],
+      // Enter parte la línea sin pisar nada; Backspace la vuelve a unir, también con la sangría automática.
+      ['hola mundo', 'Rab<CR>cd<Esc>', [0, 0], 'ab\ncd mundo', [1, 1], 'normal'],
+      ['hola mundo', 'Rab<CR><Esc>', [0, 0], 'ab\nla mundo', [1, 0], 'normal'],
+      ['hola mundo', 'Rab<CR>cd<BS><BS><BS><BS><Esc>', [0, 0], 'aola mundo', [0, 0], 'normal'],
+      ['    hola mundo', 'wRab<CR>c<Esc>', [0, 0], '    ab\n    ca mundo', [1, 4], 'normal'],
+      ['    hola mundo', 'wRab<CR><BS><BS>x<Esc>', [0, 0], '    ab\n  xa mundo', [1, 2], 'normal'],
+      // Las flechas se mueven sin cambiar de modo; lo de antes de la flecha ya no se devuelve.
+      ['hola mundo', 'wRab<Left>c<Esc>', [0, 0], 'hola acndo', [0, 6], 'normal'],
+      ['hola mundo', 'wRab<Left><BS><Esc>', [0, 0], 'hola abndo', [0, 4], 'normal'],
+      ['hola mundo', 'Rabc<Left><BS><Esc>', [0, 0], 'abca mundo', [0, 0], 'normal'],
+      ['hola mundo', 'Rabc<Left><Right><BS><Esc>', [0, 0], 'abca mundo', [0, 1], 'normal'],
+      ['hola mundo', 'Rab<Left>x<Right>y<BS><BS><BS><Esc>', [0, 0], 'axla mundo', [0, 0], 'normal'],
+      ['hola mundo', 'Rab<Right><Right>c<Esc>', [0, 0], 'ablacmundo', [0, 4], 'normal'],
+      ['hola\nmundo', 'Rab<Down>c<Esc>', [0, 0], 'abla\nmucdo', [1, 2], 'normal'],
+      // Tab pisa un solo carácter con la sangría (como Vim con `expandtab`, `ts=4`, `sts=4`), y Backspace lo devuelve.
+      ['hola', 'R<Tab>x<Esc>', [0, 0], '    xla', [0, 4], 'normal'],
+      ['hola', 'R<Tab><BS>x<Esc>', [0, 0], 'xola', [0, 0], 'normal'],
+      ['', 'R<Tab>a<Esc>', [0, 0], '    a', [0, 4], 'normal'],
+      // `<C-r>` escribe el registro como tecleado: también pisa.
+      ['ab\nhola', 'yiwjR<C-r>0x<Esc>', [0, 0], 'ab\nabxa', [1, 2], 'normal'],
+      // Un carácter fuera del plano básico pisa uno, y Backspace lo devuelve entero (columnas en UTF-16).
+      ['h😀la mundo', 'Rab<BS><BS><Esc>', [0, 0], 'h😀la mundo', [0, 0], 'normal'],
+      ['hola mundo', 'R😀b<Esc>', [0, 0], '😀bla mundo', [0, 2], 'normal'],
+      ['hola mundo', 'R😀b<BS><BS><Esc>', [0, 0], 'hola mundo', [0, 0], 'normal'],
+    ];
+    for (const [text, keys, from, want, cursor, mode] of cases) {
+      const v = run(text, keys, from);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, mode]);
+    }
+  });
+
+  it('la cuenta, `.`, deshacer, las macros y :normal, como Vim', () => {
+    // Lo esperado sale de `loop.py vim --set ai --set backspace=indent,eol,start` (vim 9.1, `feedkeys`).
+    const cases: [string, string, Pos, string, Pos, string][] = [
+      ['hola mundo', '3Rab<Esc>', [0, 0], 'abababundo', [0, 5], 'normal'],
+      ['hola', '3Rab<Esc>', [0, 0], 'ababab', [0, 5], 'normal'],
+      ['hola mundo', '2Rab<BS><Esc>', [0, 0], 'aala mundo', [0, 1], 'normal'],
+      ['hola mundo', '2Rab<CR>c<Esc>', [0, 0], 'ab\ncab\ncundo', [2, 0], 'normal'],
+      ['hola mundo y mas', 'Rab<Esc>w.', [0, 0], 'abla abndo y mas', [0, 6], 'normal'],
+      ['hola mundo y mas', 'Rab<Esc>w3.', [0, 0], 'abla abababy mas', [0, 10], 'normal'],
+      ['hola mundo', '3Rab<Esc>j.', [0, 0], 'ababaababab', [0, 10], 'normal'],
+      ['hola\nmundo', 'Rab<Esc>j0.', [0, 0], 'abla\nabndo', [1, 1], 'normal'],
+      // Tras una flecha, `.` repite como `1i` lo escrito después (`stop_arrow` de Vim).
+      ['hola mundo', 'Ra<Left>b<Esc>.', [0, 3], 'holbb mundo', [0, 3], 'normal'],
+      ['hola mundo', 'Rab<Esc>u', [0, 0], 'hola mundo', [0, 0], 'normal'],
+      ['hola mundo', 'lRab<Esc>u', [0, 0], 'hola mundo', [0, 1], 'normal'],
+      ['hola mundo', '2Rab<Esc>u', [0, 0], 'hola mundo', [0, 0], 'normal'],
+      ['hola mundo y mas', 'Rab<Esc>w.u', [0, 0], 'abla mundo y mas', [0, 5], 'normal'],
+      ['hola mundo', 'qaRxy<Esc>wq@a', [0, 0], 'xyla xyndo', [0, 9], 'normal'],
+      ['hola mundo', ':normal Rxy<CR>', [0, 0], 'xyla mundo', [0, 1], 'normal'],
+      // Pisar una letra con la misma, un Backspace que solo retrocede o un Supr sin nada que borrar dejan su paso de
+      // deshacer (`u_save` en `stop_arrow`): `u` deshace el `.` y no lo de antes.
+      ['hola mundo', 'Rz<Esc>0.u', [0, 0], 'zola mundo', [0, 0], 'normal'],
+      ['  uno dos\n  tres', 'wR<BS><Esc>u', [0, 0], '  uno dos\n  tres', [0, 2], 'normal'],
+      ['x', 'G$R<Del><BS><Esc>0.u', [0, 0], '', [0, 0], 'normal'],
+      // Backspace al principio del texto no hace nada y no se anota: ni la cuenta ni `.` lo repiten.
+      ['ab\ncd ef\nghi', 'R<BS>a<Esc>3.', [0, 0], 'aaa\ncd ef\nghi', [0, 2], 'normal'],
+      ['hola mundo', '3R<BS><Left><Down>zz<Esc>', [0, 0], 'zzzzzzundo', [0, 5], 'normal'],
+      // Enter le quita a la línea partida el espacio del principio, y Backspace se lo devuelve al unir.
+      ['  uno dos\n  tres', '2R<CR><BS><Esc>', [0, 0], '  uno dos\n  tres', [0, 0], 'normal'],
+      // Backspace sube a la línea de arriba sin unir, y lo escrito empieza ahí: `<C-u>` se detiene en ese punto.
+      ['ab\ncd ef\nghi', 'jR<BS> <C-u><CR><C-w><Esc>', [0, 0], 'ab\ncd ef\nghi', [0, 1], 'normal'],
+    ];
+    for (const [text, keys, from, want, cursor, mode] of cases) {
+      const v = run(text, keys, from);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, mode]);
     }
   });
 });

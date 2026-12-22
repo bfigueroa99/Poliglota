@@ -1364,7 +1364,7 @@ NOMBRES_VIM = {"esc", "escape", "cr", "enter", "return", "bs", "backspace", "tab
 OPCION_VIM = re.compile(r"[a-z]+(=[\w,.-]*)?")
 # mode(1) de Vim → Mode del motor (frontend/src/vim/engine.ts); lo demás (p. ej. «no», un operador a medias)
 # se deja tal cual: el motor no tiene ese estado y la comparación lo verá.
-MODOS_VIM = {"n": "normal", "i": "insert", "v": "visual", "V": "visual-line", "c": "cmdline"}
+MODOS_VIM = {"n": "normal", "i": "insert", "R": "replace", "v": "visual", "V": "visual-line", "c": "cmdline"}
 
 
 def teclas_vim(notacion: str) -> str:

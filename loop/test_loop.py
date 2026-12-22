@@ -1221,6 +1221,14 @@ class EsperarListaTest(unittest.TestCase):
 class VimTest(unittest.TestCase):
     """`loop.py vim`: lo esperado de un caso del editor, sacado del Vim de verdad con `feedkeys` (LOOP.md §6)."""
 
+    def test_cada_modo_del_motor_tiene_su_nombre_en_vim(self):
+        # `loop.py vim` traduce mode(1) a los nombres de `Mode` (engine.ts): un modo nuevo del motor sin su traducción
+        # se compararía como «R» contra «replace» (Loop 103).
+        motor = (L.RAIZ / "frontend/src/vim/engine.ts").read_text()
+        tipo = re.search(r"^export type Mode = (.+);$", motor, re.M)
+        self.assertIsNotNone(tipo)
+        self.assertEqual(set(re.findall(r"'([\w-]+)'", tipo.group(1))), set(L.MODOS_VIM.values()))
+
     def test_la_notacion_de_los_ejercicios_pasa_a_una_cadena_de_vim(self):
         self.assertEqual(L.teclas_vim("ciwhola<Esc>"), r'"ciwhola\<Esc>"')
         self.assertEqual(L.teclas_vim("<C-r>:s/a/b/<CR>"), r'"\x12:s/a/b/\<CR>"')
@@ -1288,7 +1296,7 @@ class VimTest(unittest.TestCase):
         self.assertEqual(L.correr_vim("abc def", "gsxf")["texto"], "bc def")
         # Mientras espera el carácter de `r`, Vim finge el modo reemplazar solo para el cursor: es normal.
         self.assertEqual(L.correr_vim("abc def", "wr")["modo"], "normal")
-        self.assertEqual(L.correr_vim("abc def", "Rx<C-r>")["modo"], "R")
+        self.assertEqual(L.correr_vim("abc def", "Rx<C-r>")["modo"], "replace")  # el de verdad, con el nombre del motor
         self.assertEqual(L.correr_vim("abc", "vr")["modo"], "visual")
         self.assertEqual(L.correr_vim("abc", "ix<C-o>r")["modo"], "niI")
         self.assertEqual(L.correr_vim("😀😀ab", "lf")["cursor"], [0, 2])
