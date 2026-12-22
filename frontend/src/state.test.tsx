@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { loadBundledTrack } from './content';
 import { dayOf, emptyProgress, type Progress } from './core/game';
 import { exerciseKey } from './core/review';
+import { fullProgress } from './test/fullProgress';
 import { network, renderApp, savedProgress, seedProgress } from './test/utils';
 
 /**
@@ -104,6 +105,41 @@ describe('sincronizar con el servidor', () => {
     await waitFor(() => expect(uploaded?.xp).toBe(500), { timeout: 3000 });
     expect(savedProgress()).toMatchObject({ xp: 500, dailyGoal: 100 });
     expect(screen.getByText('guardado en el servidor')).toBeInTheDocument();
+  });
+});
+
+describe('lo jugado sin cuenta, al entrar a una (issue #166)', () => {
+  // Una cuenta nueva (sin progreso) o una que ya tenía algo menor: lo del navegador se conserva entero, campo por campo,
+  // en el navegador y en lo que se sube.
+  it.each([
+    { kind: 'register', button: 'Crear cuenta', stored: null },
+    { kind: 'login', button: 'Entrar', stored: { ...emptyProgress(), onboarded: true, xp: 100 } },
+  ])('con «$button», nada de lo jugado antes se pierde', async ({ kind, button, stored }) => {
+    const full = fullProgress();
+    seedProgress(full);
+    let uploaded: Progress | null = null;
+    network.routes = {
+      'GET auth/me/': () => ({ status: 200, json: { user: null } }),
+      'GET csrf/': () => ({ status: 204 }),
+      'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
+      [`POST auth/${kind}/`]: () => ({ status: kind === 'register' ? 201 : 200, json: { user: { username: 'ana' } } }),
+      'GET progress/': () => ({ status: 200, json: { progress: stored, updated_at: stored ? '2026-11-29T12:00:00Z' : null } }),
+      'PUT progress/': (body) => {
+        uploaded = (body as { progress: Progress }).progress;
+        return { status: 200, json: { progress: uploaded, updated_at: '2026-12-22T12:00:00Z' } };
+      },
+    };
+    slowProgressGet();
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    await user.type(await screen.findByLabelText('Usuario'), 'ana');
+    await user.type(screen.getByLabelText('Contraseña'), 'clave-larga-123');
+    await user.click(screen.getByRole('button', { name: button }));
+
+    await waitFor(() => expect(uploaded).not.toBeNull(), { timeout: 3000 });
+    expect(uploaded).toEqual(full);
+    expect(savedProgress()).toEqual(full);
+    expect(network.unhandled).toEqual([]);
   });
 });
 

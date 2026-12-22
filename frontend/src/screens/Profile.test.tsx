@@ -5,6 +5,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { emptyProgress } from '../core/game';
+import { fullProgress } from '../test/fullProgress';
 import { axeViolations, network, renderApp, savedProgress, seedProgress } from '../test/utils';
 import { FREE_NOTE } from '../ui/common';
 
@@ -77,6 +78,34 @@ describe('los datos del perfil', () => {
     await user.click(await screen.findByRole('button', { name: 'Sí, reemplazar' }));
     expect(savedProgress().xp).toBe(1500);
     expect(savedProgress().achievements).toHaveProperty('xp-1000');
+  });
+
+  it('lo exportado, borrado e importado de nuevo vuelve igual, campo por campo (issue #166)', async () => {
+    const full = fullProgress();
+    seedProgress(full);
+    // El archivo que baja «Exportar»: el Blob que el enlace de descarga apunta.
+    let exported: Blob | null = null;
+    vi.stubGlobal('URL', Object.assign(Object.create(URL), {
+      createObjectURL: (blob: Blob) => {
+        exported = blob;
+        return 'blob:progreso';
+      },
+      revokeObjectURL: () => {},
+    }));
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    await user.click(screen.getByRole('button', { name: 'Exportar' }));
+    expect(exported).not.toBeNull();
+    const text = await exported!.text();
+
+    await user.click(screen.getByRole('button', { name: 'Borrar progreso' }));
+    await user.click(screen.getByRole('button', { name: 'Sí, borrar todo' }));
+    expect(savedProgress().xp).toBe(0);
+
+    await user.upload(document.querySelector<HTMLInputElement>('input[type=file]')!, new File([text], 'progreso.json', { type: 'application/json' }));
+    await user.click(await screen.findByRole('button', { name: 'Sí, reemplazar' }));
+    expect(savedProgress()).toEqual(full);
   });
 
   it('un archivo que no es un progreso se rechaza sin preguntar', async () => {

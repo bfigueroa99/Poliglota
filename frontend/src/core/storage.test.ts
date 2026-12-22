@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { emptyProgress, type Progress } from './game';
+import { fullProgress } from '../test/fullProgress';
+import { emptyProgress, mergeProgress, type Progress } from './game';
 import { loadDailyShare, loadKeyStats, loadSeen, parseKeyStats, parseProgress, recordKeyStats, repairDates, saveDailyShare, saveKeyStats, saveSeen } from './storage';
 import { RENAMED_KEYS } from './renamedKeys';
 import { KEY_DECAY, MAX_STORED_KEYS } from './typing';
@@ -189,5 +192,28 @@ describe('las fechas que la fusión compara como texto', () => {
     const p = { ...emptyProgress(), streak: { count: 1, best: 1, lastDay: '2026-12-22' }, daily: { day: '2026-12-22', xp: 10 } };
     expect(repairDates(p)).toEqual(p);
     expect(repairDates(emptyProgress())).toEqual(emptyProgress());
+  });
+});
+
+describe('el progreso de ida y vuelta, con todos sus campos (issue #166)', () => {
+  // `fullProgress` va tipado con todos los campos: uno nuevo del progreso entra en estas pruebas sin tocarlas.
+  it('es el mismo que el servidor acepta en sus pruebas (backend/progress/tests/fixtures/progreso-completo.json)', () => {
+    // Así un campo nuevo que llega aquí también tiene que pasar la validación del servidor (test_progress.py).
+    const shared = JSON.parse(readFileSync(resolve(__dirname, '../../../backend/progress/tests/fixtures/progreso-completo.json'), 'utf8'));
+    expect(shared).toEqual(fullProgress());
+  });
+
+  it('exportado como lo escribe el perfil y vuelto a leer, es el mismo campo por campo', () => {
+    const full = fullProgress();
+    expect(parseProgress(JSON.stringify(full, null, 2))).toEqual(full);
+  });
+
+  it('fusionado con una cuenta sin nada, o consigo mismo, no pierde ni cambia nada', () => {
+    const full = fullProgress();
+    expect(mergeProgress(full, emptyProgress())).toEqual(full);
+    expect(mergeProgress(full, fullProgress())).toEqual(full);
+    // Desde el otro lado (un navegador nuevo que entra a la cuenta), lo de la cuenta llega entero; la meta diaria es
+    // la del navegador, que es la que se ve en esa pantalla.
+    expect(mergeProgress(emptyProgress(), full)).toEqual({ ...full, dailyGoal: emptyProgress().dailyGoal });
   });
 });
