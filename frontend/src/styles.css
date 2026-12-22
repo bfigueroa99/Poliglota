@@ -3768,9 +3768,9 @@ a.path-link:hover {
   max-width: 62ch;
 }
 
-/* En la bienvenida, `.hero-text p` y, a 560 px o menos, `.hero-welcome .hero-text > p` (redesign.css, (0,2,1) y cargado
-   después) la agrandarían como el párrafo de arriba: es una nota y va chica. (0,3,1) les gana a los dos. */
-.hero .hero-text > p.free-note {
+/* En la bienvenida, `.hero-text p` (styles.css, (0,1,1)) la agrandaría como el párrafo de arriba: es una nota y va
+   chica. (0,3,1) le gana. */
+.hero .hero-text p.free-note {
   font-size: var(--text-sm);
 }
 

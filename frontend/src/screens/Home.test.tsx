@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { BUNDLED_TRACKS } from '../content';
 import { dayOf, type LevelRecord } from '../core/game';
 import { axeViolations, network, renderApp, savedProgress, seedProgress } from '../test/utils';
-import { FREE_NOTE } from '../ui/common';
+import { FREE_NOTE_SHORT } from '../ui/common';
 import { MASCOT_DEFS } from '../ui/mascots';
 
 const AT = '2026-11-30T12:00:00.000Z';
@@ -52,9 +52,17 @@ describe('la primera vez', () => {
     localStorage.clear();
     renderApp();
     const note = await screen.findByRole('note');
-    expect(note).toHaveTextContent(FREE_NOTE);
-    // Arriba, justo después de «Empezar» y antes de la lista de pistas: donde se decide quedarse, no al fondo.
+    // La corta (issue #187): la larga alargaba el héroe y escondía las pistas bajo el pliegue (portada.e2e.ts). Dice
+    // lo mismo que pidió #164, punto por punto.
+    expect(note.textContent).toBe(FREE_NOTE_SHORT);
+    for (const point of [/gratis/i, /suscripción/, /anuncios/, /sin esperar vidas/, /progreso se exporta/, /CC BY-SA 4\.0/]) {
+      expect(note.textContent).toMatch(point);
+    }
+    // Arriba, justo después de «Empezar» y antes de la lista de pistas: donde se decide quedarse, no al fondo. Y en el
+    // mismo contenedor que «Empezar», junto a la pista por la que parte (a 390 px se dobla debajo). Que no alargue el
+    // héroe en escritorio no se ve en jsdom: lo cuida e2e/estatico/portada.e2e.ts.
     const empezar = screen.getByRole('button', { name: /^Empezar$/ });
+    expect(empezar.parentElement).toContainElement(note);
     const lista = screen.getByRole('heading', { level: 2, name: '¿Por dónde empiezas?' });
     expect(empezar.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(note.compareDocumentPosition(lista) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -66,7 +74,8 @@ describe('la primera vez', () => {
     seedProgress({ xp: 120, lastTrack: 'vim', levels: played('vim', 2) });
     renderApp();
     await screen.findByRole('heading', { level: 1, name: '¡Sigamos!' });
-    expect(screen.queryByText(FREE_NOTE)).not.toBeInTheDocument();
+    // Ni la larga ni la corta (la corta viene en dos nodos de texto, que queryByText con su texto exacto no encontraría).
+    expect(screen.queryByText(/sin suscripción/)).not.toBeInTheDocument();
   });
 });
 
