@@ -335,8 +335,10 @@ function AccountCard() {
   const sessionLine = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (!entered || !user) return;
-    sessionLine.current?.focus();
     setEntered(false);
+    // Si mientras se fusionaba el progreso el jugador ya fue a otra parte (el foco dejó el <body>), no se lo quita.
+    const active = document.activeElement;
+    if (!active || active === document.body) sessionLine.current?.focus();
   }, [entered, user]);
 
   if (checking) {
