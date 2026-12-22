@@ -10,6 +10,7 @@ import type { BugExercise, ChoiceExercise, InputExercise } from '../core/types';
 import { dayOf, type AppliedResult } from '../core/game';
 import { axeViolations, renderWithGame, savedProgress, seedProgress } from '../test/utils';
 import { MASCOT_DEFS } from '../ui/mascots';
+import { reportUrl } from '../ui/ReportLink';
 import { Player, XpGain, wrongTitle, type PlaySpec } from './Player';
 
 const suma: ChoiceExercise = {
@@ -275,6 +276,69 @@ describe('el reproductor de un nivel', () => {
     expect(screen.getByRole('heading', { level: 2, name: guardar.prompt })).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Avance' })).toHaveAttribute('aria-valuetext', '1 de 2 ejercicios');
     expect(screen.getByRole('img', { name: '1 de 1 vidas' })).toBeInTheDocument();
+  });
+});
+
+describe('reportar un error (issue #170)', () => {
+  /** Los parámetros del issue nuevo al que lleva un enlace. */
+  const issueOf = (link: HTMLElement) => {
+    const url = new URL(link.getAttribute('href')!);
+    return { base: `${url.origin}${url.pathname}`, title: url.searchParams.get('title')!, body: url.searchParams.get('body')! };
+  };
+
+  it('cada ejercicio lleva a un issue prellenado con la pista, el nivel, su id y la respuesta elegida', async () => {
+    const vim = BUNDLED_TRACKS.find((t) => t.id === 'vim')!;
+    const real = vim.worlds[0].levels[0];
+    const base = spec();
+    // Un ejercicio de repaso es de otro nivel: el issue nombra el nivel del ejercicio, no el de la partida.
+    const items = base.items.map((it) => ({ ...it, levelId: real.id, key: `vim/${real.id}/abc123` }));
+    seedProgress();
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={{ ...base, items }} />);
+    await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
+
+    const link = () => screen.getByRole('link', { name: /Reportar un error en este ejercicio/ });
+    expect(link()).toHaveAttribute('target', '_blank');
+    expect(link()).toHaveAttribute('rel', 'noopener noreferrer');
+    let issue = issueOf(link());
+    expect(issue.base).toBe('https://github.com/bfigueroa99/Poliglota/issues/new');
+    // Los espacios van como %20: un `+` suelto en la dirección se leería como espacio o como `+` según quién la lea.
+    expect(link().getAttribute('href')).not.toContain('+');
+    expect(issue.title).toBe(`Error en un ejercicio de «${real.title}» (Vim)`);
+    expect(issue.body).toContain('**Pista:** Vim (`vim`)');
+    expect(issue.body).toContain(`**Nivel:** ${real.title} (\`${real.id}\`)`);
+    expect(issue.body).toContain(`**Ejercicio:** \`vim/${real.id}/abc123\``);
+    expect(issue.body).toContain(suma.prompt);
+    expect(issue.body).toContain('(ninguna todavía)');
+
+    // La respuesta elegida entra al enlace, antes y después de comprobar.
+    await user.click(option('3'));
+    expect(issueOf(link()).body).toContain('**Respuesta elegida:**\n```\n3\n```');
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    issue = issueOf(link());
+    expect(issue.body).toContain('**Respuesta elegida:**\n```\n3\n```');
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('la lección y su cajón llevan a un issue de la lección, sin ejercicio', async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec()} />);
+    const fromLesson = issueOf(screen.getByRole('link', { name: /Reportar un error en la lección/ }));
+    expect(fromLesson.title).toBe('Error en la lección de «Nivel de prueba» (Vim)');
+    expect(fromLesson.body).toContain('**Nivel:** Nivel de prueba (`prueba`)');
+    expect(fromLesson.body).not.toContain('**Ejercicio:**');
+    expect(await axeViolations()).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
+    await user.click(screen.getByRole('button', { name: 'Lección' }));
+    const drawer = screen.getByRole('dialog', { name: 'Lección' });
+    expect(issueOf(within(drawer).getByRole('link', { name: /Reportar un error en la lección/ }))).toEqual(fromLesson);
+  });
+
+  it('un texto con comillas invertidas no rompe el bloque de código del issue', () => {
+    const url = reportUrl({ trackId: 'go', levelId: 'l1', exercise: { key: 'go/l1/x', prompt: 'Usa ```go dentro', answer: 'a' } });
+    expect(new URL(url).searchParams.get('body')).toContain('````\nUsa ```go dentro\n````');
   });
 });
 

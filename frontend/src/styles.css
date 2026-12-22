@@ -2678,6 +2678,32 @@ a.path-link:hover {
   animation: rise-in var(--dur-enter) var(--ease-out);
 }
 
+/* «Reportar un error» (ui/ReportLink.tsx): discreto, al pie del ejercicio o de la lección, sin competir con
+   «Comprobar». El área táctil llega a 44 px como la de `.link-btn`. */
+.report-line {
+  margin: 14px 0 0;
+  text-align: right;
+  font-size: var(--text-sm);
+}
+
+.report-link {
+  position: relative;
+  color: var(--muted);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.report-link::after {
+  content: '';
+  position: absolute;
+  inset: -14px -4px;
+}
+
+.report-link:hover {
+  color: var(--text);
+}
+
 .options {
   display: grid;
   gap: 10px;
