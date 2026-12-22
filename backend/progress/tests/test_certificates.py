@@ -92,12 +92,13 @@ class ValidationTests(TestCase):
                 self.assertTrue(any("pide el examen" in e for e in errors), errors)
 
     def test_certificate_names(self):
-        for name in ("A", "x" * 61, " Ada", "Ada  Lovelace", "Ada\u0000", "Ada\nLovelace", 7, None):
+        # El largo va en caracteres: un emoji es uno (cleanName en el navegador cuenta igual, frontend/src/core/exams.ts).
+        for name in ("A", "x" * 61, "🙂", "🙂" * 61, "Ada\ud800", " Ada", "Ada  Lovelace", "Ada\u0000", "Ada\nLovelace", 7, None):
             with self.subTest(name=name):
                 progress = sample_progress(exams={"rust": passed_exam()}, certificates={"rust": {"at": NOW, "name": name}})
                 errors = validate_progress(progress)
                 self.assertTrue(any("certificates.rust.name" in e for e in errors), errors)
-        for name in ("Al", "x" * 60, "María José Peña-Ñúñez"):
+        for name in ("Al", "x" * 60, "María José Peña-Ñúñez", "𠮷田", "🙂" * 60):
             with self.subTest(name=name):
                 progress = sample_progress(exams={"rust": passed_exam()}, certificates={"rust": {"at": NOW, "name": name}})
                 self.assertEqual(validate_progress(progress), [])

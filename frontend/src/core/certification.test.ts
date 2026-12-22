@@ -202,6 +202,24 @@ describe('el certificado', () => {
     expect(cleanName('x'.repeat(61))).toBeNull();
     expect(cleanName('x'.repeat(60))).toHaveLength(60);
   });
+
+  it('el largo se cuenta en caracteres, como el servidor (len de Python), no en unidades de UTF-16', () => {
+    // «𠮷» (U+20BB7) o un emoji son un carácter y dos unidades: con `length`, uno solo pasaba como nombre de 2, el
+    // servidor lo rechazaba y cada guardado del progreso fallaba desde entonces.
+    expect(cleanName('𠮷')).toBeNull();
+    expect(cleanName('🙂')).toBeNull();
+    expect(cleanName('𠮷田')).toBe('𠮷田');
+    expect(cleanName('🙂'.repeat(60))).toBe('🙂'.repeat(60));
+    expect(cleanName('🙂'.repeat(61))).toBeNull();
+  });
+
+  it('sin sustitutos sueltos de UTF-16, que el servidor no puede guardar', () => {
+    expect(cleanName('Ada\ud800 Lovelace')).toBe('Ada Lovelace');
+    expect(cleanName('Ada\udfff')).toBe('Ada');
+    expect(cleanName('\ud800\ud800')).toBeNull();
+    // Un par completo sí es un carácter, y se queda.
+    expect(cleanName('Ada 🙂')).toBe('Ada 🙂');
+  });
 });
 
 describe('entre dispositivos y al leer un progreso guardado', () => {
