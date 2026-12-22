@@ -1097,3 +1097,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #161
 - Siguiente: una cuenta antes de `:` escribe el rango `.,.+N-1`, como Vim (`ll2:norm x` en `abc\nabc\nabc` → Vim `bc\nbc\nabc` [1,0], motor `ab\nabc\nabc` [0,1]): el caso `':'` de `engine.ts` guarda la cuenta en `searchCount` y no la pasa a la línea de comandos
+
+## Loop 92 · CONTENIDO · 2026-12-22
+- Qué: `lineFeedback` en los cuatro ejercicios `bug` del mundo «Biblioteca estándar» de Go que no lo tenían (`strings-y-strconv`, `fmt-y-errores` y dos en `ordenar-y-buscar`): 15 textos. Quien marca una línea que está bien (el `strings.Builder` con su valor cero, el `range`, la coma de `i > 0`, el `errors.New` y el `errors.Is`, la llamada a `sort.Slice`, el `fmt.Println` tras un `slices.Sort` que no devuelve nada) lee por qué esa no es; si el error sale en otra línea, el texto dice dónde. No cambian consignas, código, respuestas ni ids.
+- Por qué: el parte dio CONTENIDO (más deuda, 12). Es el «Siguiente» del Loop 88: Go pasa de 25 a 29 de 44 `bug` con `lineFeedback`. Directiva §1, punto 2.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 135, frontend: tests: 1809, backend: tests: 279`. Cada programa con go1.27.5: `"\x01, \x02, \x03"` contra `"1, 2, 3"` con los dígitos; con `%v`, `reservar 3: sin stock false <nil>`, y con `%w`, `reservar 3: sin stock true false`; el comparador `[i]`/`[i]` deja `[{Ana 30} {Luis 25} {Eva 35}]` y con `[j]` da `[{Luis 25} {Ana 30} {Eva 35}]`; `d/main.go:10:15: slices.Sort(nums) (no value) used as value`. Ninguna clave es la `answer` y todas están dentro de `code`; la semilla vuelve a dar los mismos bytes con `json.dumps(indent=2, ensure_ascii=False)`. `npx vitest run src/content/content.test.ts` → `Tests 43 passed (43)`. Puerta: `verificar: VERDE (127 s)`, `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, en su propio worktree): sin hallazgos, ni para arreglar ni menores. Comprobó que, sin los `lineFeedback`, el JSON es igual al de `dev`; que son 4 ejercicios y 15 textos con claves válidas; que pasan las 101 pruebas de `src/content`; que cada texto cuadra con Go de verdad (incluido el aviso de `go vet` sobre `string(n)`), y que ninguno contradice el `explain`.
+- Modelos: contexto, puerta y cierre: comando; contenido: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: ninguna (`docs/CONTENIDO.md` es la regla); la revisión, con `engineering-code-review`
+- Issues: sin pedidos
+- PR: #162
+- Siguiente: `lineFeedback` en los `bug` de Go del mundo «Concurrencia y pruebas» (`select-y-context`, `mutex-y-carreras`, `pruebas`)
