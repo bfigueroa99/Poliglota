@@ -553,7 +553,7 @@
               "lineFeedback": {
                 "0": "Pedir `nombre` y `edad` está bien: el problema es el orden de las cláusulas, no las columnas.",
                 "1": "`FROM alumnos` va justo después del `SELECT`: está en su lugar.",
-                "2": "`ORDER BY edad` está bien escrito y ordenar es lo último que se pide. Lo que quedó fuera de lugar es el filtro que viene después: las filas se eligen antes de ordenarlas."
+                "2": "`ORDER BY edad` está bien escrito, aunque al quedar antes del filtro también parece fuera de sitio. La línea que hay que mover es la del filtro: las filas se eligen antes de ordenarlas, así que el `WHERE` va justo después del `FROM`."
               }
             },
             {
