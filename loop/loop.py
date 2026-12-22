@@ -8,8 +8,9 @@ el directorio git del checkout (`.git/loop-estado/`, o el del worktree).
 
 Códigos de salida:
   0 ok · 1 falla de verdad · 2 ocupada (el reclamo es de otra sesión) · 3 entorno incompleto (falta una
-  herramienta o una dependencia: no es un rojo del repo) · 4 retomar (el reclamo es de esta sesión) ·
-  5 sin remoto · 6 sin permiso · 124 sigue corriendo (esperar).
+  herramienta o una dependencia, o la carga ajena no dejó separar un rojo de carga: no es un rojo del repo) ·
+  4 retomar (el reclamo es de esta sesión) · 5 sin remoto · 6 sin permiso · 124 sigue corriendo (esperar).
+  `esperar` sale 2 si la orden no es de ESPERABLES.
 """
 from __future__ import annotations
 
@@ -41,7 +42,8 @@ LOOP_MD = "LOOP.md"
 SKILL = ".claude/skills/iteracion/SKILL.md"
 VENDORIZADAS = ".claude/skills/VENDORIZADAS.md"
 GUARDIA = ".claude/hooks/guardia.py"
-# Antes del disparo siguiente (loop/PROGRAMADOR.md, «Cadencia mínima»); `check` lo compara con la ficha.
+# Antes de que el programador abra otra corrida sobre una que no cerró (loop/PROGRAMADOR.md, «Otra corrida con la
+# anterior sin cerrar»): así la siguiente la retoma. `check` lo compara con la ficha.
 VENCE_HORAS = 3.5
 MODOS = ["REPARAR", "TERMINAR", "ISSUE", "CONTENIDO", "JUEGO", "VIM", "QA", "BACKEND", "META"]
 MODOS_DIRECTIVA = ["CONTENIDO", "JUEGO", "VIM", "QA", "BACKEND", "META"]
@@ -167,7 +169,22 @@ def faltas_entrada(e: Entrada) -> list[str]:
         faltas.append(f"«PR: {pr}» no nombra un PR (#K)")
     if e.modo not in MODOS:  # el REPOSO no escribe en la bitácora
         faltas.append(f"modo desconocido {e.modo}")
+    if e.modo == "TERMINAR" and e.campos.get("Qué") and not RESCATE.search(e.campos["Qué"]):
+        faltas.append("«Qué» de una TERMINAR no dice qué rescata («rescate de `loop/N`, una iteración de MODO»)")
     return faltas
+
+
+# Una TERMINAR termina la iteración de otro modo que una corrida cortada dejó varada, y su «Qué» lo dice («rescate de
+# `loop/44`, una iteración de VIM»). Para el turno (la deuda), los secos y el «Siguiente» cuenta como ese modo: si no,
+# el parte le ofrecía al VIM siguiente el «Siguiente» que la rama rescatada ya había hecho (Loop 39, hecho en loop/44)
+# y el de la entrada del rescate no se lo ofrecía a nadie.
+RESCATE = re.compile(r"una iteración de (" + "|".join(m for m in MODOS if m != "TERMINAR") + r")\b")
+
+
+def modo_de(e: Entrada) -> str:
+    """El modo del trabajo de una entrada: el suyo o, en una TERMINAR, el de la iteración que rescató."""
+    m = RESCATE.search(e.campos.get("Qué", "")) if e.modo == "TERMINAR" else None
+    return m.group(1) if m else e.modo
 
 
 # Cómo una entrada dice que tomó un «Siguiente»: por su número («el «Siguiente» del Loop K») o por su modo («el
@@ -176,9 +193,10 @@ TOMADO = re.compile(r"[«\"]?siguiente[»\"]? (?:del loop (\d+)|de ([A-ZÁÉÍÓ
 
 
 def siguiente_pendiente(entradas: list[Entrada], modo: str) -> Entrada | None:
-    """La última entrada de `modo` con «Siguiente», si ninguna entrada lo tomó todavía (`TOMADO`, en cualquier
-    campo salvo el propio «Siguiente», que habla del futuro). No baja a uno más viejo: ese ya envejeció, y
-    ofrecerlo hace gastar la iteración en comprobar que estaba hecho (Loop 8)."""
+    """La última entrada de `modo` (`modo_de`: una TERMINAR cuenta como el modo que rescató) con «Siguiente», si
+    ninguna entrada lo tomó todavía (`TOMADO`, en cualquier campo salvo el propio «Siguiente», que habla del
+    futuro). No baja a uno más viejo: ese ya envejeció, y ofrecerlo hace gastar la iteración en comprobar que
+    estaba hecho (Loop 8)."""
     tomados: set[int] = set()
     ultimo: dict[str, int] = {}  # el último «Siguiente» de cada modo, hasta la entrada que se lee
     for x in entradas:
@@ -191,8 +209,8 @@ def siguiente_pendiente(entradas: list[Entrada], modo: str) -> Entrada | None:
                 elif de_modo.upper() in ultimo:
                     tomados.add(ultimo[de_modo.upper()])
         if x.campos.get("Siguiente"):
-            ultimo[x.modo] = x.n
-    previas = [x for x in entradas if x.modo == modo and x.campos.get("Siguiente")]
+            ultimo[modo_de(x)] = x.n
+    previas = [x for x in entradas if modo_de(x) == modo and x.campos.get("Siguiente")]
     if not previas or previas[-1].n in tomados:
         return None
     return previas[-1]
@@ -201,7 +219,8 @@ def siguiente_pendiente(entradas: list[Entrada], modo: str) -> Entrada | None:
 def texto_formato() -> str:
     lineas = ["## Loop N · MODO · AAAA-MM-DD   (MODO: " + " | ".join(MODOS) + ")"]
     for c in CAMPOS:
-        extra = {"Rinde": " | ".join(RINDE), "Revisión": " | ".join(REVISION) + ", y qué encontró",
+        extra = {"Qué": "en TERMINAR, «rescate de `loop/N`, una iteración de MODO»",
+                 "Rinde": " | ".join(RINDE), "Revisión": " | ".join(REVISION) + ", y qué encontró",
                  "Modelos": "paso: modelo · esfuerzo, al primer intento sí o no",
                  "Verificación": "cada orden con su salida",
                  "Issues": "Refs #K, o sin pedidos", "PR": "#K"}.get(c)
@@ -396,7 +415,7 @@ def turno(e: Estado) -> tuple[str, str]:
         if modo in e.sin_requisito:
             saltados.append(f"{modo} sin {e.sin_requisito[modo]}")
             continue
-        hace = next((i for i, x in enumerate(reversed(reales)) if x.modo == modo), len(reales))
+        hace = next((i for i, x in enumerate(reversed(reales)) if modo_de(x) == modo), len(reales))
         if modo == "META" and hace < META_CADA:
             continue
         deuda = (hace + 1) * peso
@@ -524,6 +543,32 @@ def frontera_diff(diff: str, archivos: list[str]) -> list[str]:
 
 REPETIBLE = "frontend: tests"
 REPETIR_TOPE = 25
+# Bajo carga ajena, lo rojo se repite con la máquina quieta (L-125 de skillsf99): hasta tres rondas, cada una
+# esperando hasta CALMA_S a que la carga del último minuto baje de los núcleos. Con una sola ronda sin esperar, una
+# línea base de `dev` con carga 14 en 4 núcleos dejó 1 de 6 archivos rojo también aislado (5,2 s contra el tope de
+# 5 s) y salió «rojo de verdad»: REPARAR sobre un `dev` sano (2026-12-21; Loop 1, tres bases rojas).
+REPETIR_RONDAS = 3
+CALMA_S = 120
+
+
+def carga_actual() -> tuple[float, int]:
+    """(carga media del último minuto, núcleos que este proceso puede usar)."""
+    try:
+        nucleos = len(os.sched_getaffinity(0))
+    except AttributeError:  # sin sched_getaffinity (macOS)
+        nucleos = os.cpu_count() or 1
+    return os.getloadavg()[0], nucleos
+
+
+def esperar_calma(medir, dormir, tope: float = CALMA_S, paso: float = 10) -> tuple[float, int]:
+    """Espera, como mucho `tope` s, a que la carga baje de los núcleos; devuelve la última medida."""
+    c, n = medir()
+    esperado = 0.0
+    while c > n and esperado < tope:
+        dormir(paso)
+        esperado += paso
+        c, n = medir()
+    return c, n
 
 
 def archivos_rojos(texto: str) -> list[str]:
@@ -551,7 +596,7 @@ def sucio(cwd: Path = RAIZ) -> str:
     return git("status", "--porcelain", "--untracked-files=normal", cwd=cwd)
 
 
-def puerta(base: bool, raiz: Path = RAIZ, correr=None, repetir=None) -> int:
+def puerta(base: bool, raiz: Path = RAIZ, correr=None, repetir=None, carga=None, dormir=None) -> int:
     faltas = faltas_entorno(raiz)
     if faltas:
         print("ENTORNO INCOMPLETO (no es un rojo del repo; `bash loop/entorno.sh` lo arregla):")
@@ -586,20 +631,38 @@ def puerta(base: bool, raiz: Path = RAIZ, correr=None, repetir=None) -> int:
     medidas = medidas_de(partes)
     print(f"verificar: {'VERDE' if verde else 'ROJO (' + ', '.join(rojos_ahora) + ')'} ({time.time() - t0:.0f} s)")
     repetidos: list[str] = []
+    cargada = ""  # lo que siguió rojo aislado con la máquina todavía cargada: no se pudo separar
     if REPETIBLE in rojos_ahora:
         archivos = archivos_rojos(partes.get(REPETIBLE, ""))
         if 0 < len(archivos) <= REPETIR_TOPE:
-            print(f"  {REPETIBLE}: repito aislados (1 worker) los {len(archivos)} archivos rojos, por si es carga ajena")
-            salida2, codigo2 = (repetir or (lambda a: repetir_aislados(a, raiz)))(archivos)
-            (estado / "repetidos.log").write_text(salida2)
-            if codigo2 == 0 and not archivos_rojos(salida2):
+            repetir = repetir or (lambda a: repetir_aislados(a, raiz))
+            pendientes, salidas = archivos, []
+            for ronda in range(1, REPETIR_RONDAS + 1):
+                c, n = esperar_calma(carga or carga_actual, dormir or time.sleep)
+                print(f"  {REPETIBLE}: ronda {ronda}: repito aislados (1 worker) {len(pendientes)} archivos rojos, "
+                      f"por si es carga ajena (carga {c:.1f} en {n} núcleos)")
+                salida2, codigo2 = repetir(pendientes)
+                salidas.append(salida2)
+                rojos2 = archivos_rojos(salida2)
+                if codigo2 == 0 and not rojos2:
+                    pendientes = []
+                    break
+                pendientes = [a for a in pendientes if a in rojos2] or pendientes
+                if c <= n:  # con la máquina quieta, lo que falla aislado es de verdad: no se insiste
+                    break
+            (estado / "repetidos.log").write_text("\n".join(salidas))
+            if not pendientes:
                 repetidos = archivos
                 rojos_ahora = [r for r in rojos_ahora if r != REPETIBLE]
                 verde = not rojos_ahora
                 print(f"  rojo de carga: los {len(archivos)} pasan aislados ({', '.join(archivos[:4])}"
                       f"{'…' if len(archivos) > 4 else ''}); anótalo en la Verificación de la bitácora")
+            elif c > n:
+                cargada = f"carga {c:.1f} en {n} núcleos tras {REPETIR_RONDAS} rondas: {', '.join(pendientes[:4])}"
+                print(f"  sigue rojo aislado con la máquina cargada ({cargada}): no se distingue de un rojo de verdad")
             else:
-                print(f"  también rojo aislado: es un rojo de verdad (salida en {estado / 'repetidos.log'})")
+                print(f"  también rojo aislado con la máquina quieta: es un rojo de verdad "
+                      f"(salida en {estado / 'repetidos.log'})")
         elif archivos:
             print(f"  {len(archivos)} archivos rojos: más que el tope ({REPETIR_TOPE}) para repetir aislados")
     for nombre in rojos_ahora:
@@ -611,6 +674,14 @@ def puerta(base: bool, raiz: Path = RAIZ, correr=None, repetir=None) -> int:
     if rojos_ahora:
         print(f"  salida entera: {log} (se lee, no se corre otra vez)")
     archivo_base = estado / "base.json"
+    if cargada and rojos_ahora == [REPETIBLE]:
+        # Lo único rojo es lo que la carga ajena no dejó separar: no es un rojo del repo, ni REPARAR, ni un sello.
+        # Una línea base así no se guarda (y se borra la anterior: sería de otro momento).
+        if base:
+            archivo_base.unlink(missing_ok=True)
+        print(f"{'LÍNEA BASE' if base else 'PUERTA'} NO EVALUADA POR CARGA ({cargada}): no es un rojo del repo "
+              f"{'ni REPARAR' if base else 'y no sella'}; repítela cuando baje la carga (`uptime`)")
+        return 3
     if base:
         archivo_base.write_text(json.dumps({"verde": bool(verde), "rojos": rojos_ahora, "medidas": medidas,
                                             "dev": dev, "head": ref("HEAD", cwd=raiz), "repetidos": repetidos}))
@@ -794,8 +865,27 @@ def rojos_de_carga(entradas: list[Entrada]) -> list[tuple[str, int, int]]:
     return sorted(((a, k, ultima[a]) for a, k in vistos.items() if k > 1), key=lambda x: (-x[1], x[0]))
 
 
-def salud_texto(entradas: list[Entrada], muertas: list[Rama], esperando: list[dict], hoy: str) -> list[str]:
-    """El panel de salud, desde los rastros en git (la bitácora y las ramas), nunca contra lo supuesto."""
+PUERTA_SEG = re.compile(r"verificar: VERDE \((\d+) s\)")  # lo que imprime `puerta` y la Verificación cita
+
+
+def mediana_de(xs: list[float]) -> float:
+    xs = sorted(xs)
+    return xs[len(xs) // 2]
+
+
+def fechas_de_reclamos(puntas: list[str], cwd=None) -> list[int]:
+    """Las fechas (epoch) de los commits «Reclama la iteración N» que se alcanzan desde `puntas` (dev y las ramas del
+    loop). Una punta que este clon no tiene se salta: si no, `git log` falla entero y la cadencia desaparece."""
+    vivas = [p for p in puntas if p and ref(p, cwd=cwd)]
+    salida = git("log", "--format=%ct", "--grep=^Reclama la iteración ", *vivas, cwd=cwd) if vivas else ""
+    return [int(x) for x in salida.split()]
+
+
+def salud_texto(entradas: list[Entrada], muertas: list[Rama], esperando: list[dict], hoy: str,
+                reclamos: list[int] | None = None, veredictos: str = "", ahora: float | None = None) -> list[str]:
+    """El panel de salud, desde los rastros en git (la bitácora, las ramas, los commits de reclamo y los
+    veredictos), nunca contra lo supuesto. `reclamos` son las fechas (epoch) de los commits «Reclama la
+    iteración N»: miden la cadencia en horas, que con varias corridas al día la fecha de la entrada no ve."""
     lineas = []
     if not entradas:
         lineas.append("iteraciones registradas: 0 (el loop todavía no corrió)")
@@ -827,6 +917,21 @@ def salud_texto(entradas: list[Entrada], muertas: list[Rama], esperando: list[di
         if seguidas:
             lineas.append(f"revisión propia (sin subagente) en las últimas {seguidas} seguidas" +
                           (": la próxima sesión con Agent revisa los merges acumulados" if seguidas >= 3 else ""))
+        tiempos = [int(s) for e in ult for s in PUERTA_SEG.findall(e.campos.get("Verificación", ""))]
+        if tiempos:  # loop/PROGRAMADOR.md («Carga») remite aquí en vez de escribir la cifra a mano
+            lineas.append(f"puerta verde (lo que anotan las últimas 10 entradas): mediana {mediana_de(tiempos):.0f} s, "
+                          f"máxima {max(tiempos)} s ({len(tiempos)} medidas)")
+    if reclamos and len(reclamos) >= 2:
+        r = sorted(reclamos)
+        lineas.append(f"reclamos: {len(r)} · el último hace {((ahora or time.time()) - r[-1]) / 3600:.1f} h · "
+                      f"mediana entre reclamos: {mediana_de([(b - a) / 3600 for a, b in zip(r, r[1:])]):.1f} h")
+    # Las corridas que se cortaron y otra ya juzgó: sin esto, «corridas muertas: ninguna» escondía las cortadas
+    # (3 de 36 turnos de la rotación del 13 al 21 de diciembre, rescatadas o anotadas MUERTO) (L-119 de skillsf99).
+    juzgadas = re.findall(r"^loop/(\d+) [0-9a-f]{7,40} (RECUPERADO|MUERTO)\b", veredictos, re.M)
+    lineas.append("corridas cortadas, con su veredicto en loop/VEREDICTOS.md: " + (
+        f"{len(juzgadas)}" + (f" de {len(reclamos)} reclamos" if reclamos else "") +
+        f" (RECUPERADO {sum(v == 'RECUPERADO' for _, v in juzgadas)}, MUERTO {sum(v == 'MUERTO' for _, v in juzgadas)}"
+        f"; la última, loop/{max(int(n) for n, _ in juzgadas)})" if juzgadas else "ninguna"))
     lineas.append("corridas muertas (reclamo vencido sin trabajo ni veredicto): " +
                   (", ".join(f"loop/{r.n} ({r.sesion or 'sin sesión'})" for r in muertas) or "ninguna"))
     lineas.append("esperan al dueño: " +
@@ -891,12 +996,12 @@ def check(raiz: Path = RAIZ) -> list[str]:
     for e in leer_bitacora(leer(BITACORA)):
         for f in faltas_entrada(e):
             errores.append(f"{BITACORA} Loop {e.n}: {f}")
-    # El vencimiento del reclamo, antes del disparo siguiente.
-    cad = re.search(r"Cadencia mínima entre disparos \| (\d+(?:[.,]\d+)?) h", leer(PROGRAMADOR))
+    # El vencimiento del reclamo, antes de que llegue otra corrida sobre una que no cerró.
+    cad = re.search(r"Otra corrida con la anterior sin cerrar \| A las (\d+(?:[.,]\d+)?) h", leer(PROGRAMADOR))
     if not cad:
-        errores.append(f"{PROGRAMADOR}: falta la fila «Cadencia mínima entre disparos | N h»")
+        errores.append(f"{PROGRAMADOR}: falta la fila «Otra corrida con la anterior sin cerrar | A las N h»")
     elif VENCE_HORAS >= float(cad.group(1).replace(",", ".")):
-        errores.append(f"VENCE_HORAS ({VENCE_HORAS}) no vence antes del disparo siguiente ({cad.group(1)} h)")
+        errores.append(f"VENCE_HORAS ({VENCE_HORAS}) no vence antes de la corrida siguiente ({cad.group(1)} h)")
     # Skills: la de la iteración se activa sola; las vendorizadas no, y cada una tiene su paso y su registro.
     skill = leer(SKILL)
     frente = skill.split("---")[1] if skill.startswith("---") and skill.count("---") >= 2 else ""
@@ -960,9 +1065,23 @@ def pid_de(pidf: Path) -> int:
         return 0
 
 
+# Lo único que `esperar` lanza: las órdenes largas que la skill manda esperar (la puerta y su línea base).
+# `Bash(python3 loop/loop.py *)` está en el `allow` y un `deny` calza con la forma escrita del comando: si `esperar`
+# lanzara cualquier orden, `esperar x -- git push --force origin master` correría sin preguntar.
+ESPERABLES = [["python3", "loop/loop.py", "puerta"], ["python3", "loop/loop.py", "puerta", "--base"]]
+
+
+def esperable(orden: list[str]) -> bool:
+    return bool(orden) and [orden[0].removeprefix("./"), *orden[1:]] in ESPERABLES
+
+
 def esperar(nombre: str, orden: list[str], tramo: int, estado: Path | None = None, parar: bool = False) -> int:
     """Lanza desacoplado (setsid) y espera en tramos de menos de 600 s; sale 124 mientras sigue. Llamarlo
     otra vez se engancha a la misma corrida; si ya terminó, reimprime su resultado."""
+    if orden and not esperable(orden):
+        # Antes de tocar la carpeta: una orden rechazada no borra la corrida que ya está en curso con ese nombre.
+        print("esperar: solo lanza las órdenes de ESPERABLES: " + " · ".join(" ".join(o) for o in ESPERABLES))
+        return 2
     tramo = min(tramo, 570)
     d = (estado or dir_estado()) / f"esperar-{re.sub(r'[^\w.-]', '-', nombre)}"
     pidf, rcf, logf = d / "pid", d / "rc", d / "log"
@@ -1057,7 +1176,7 @@ def estado_actual(con_issues: bool, desde: str = "") -> tuple[Estado, dict, str,
     ajenos = git("log", "--no-merges", "--format=%H", dev, f"^{ultima}") if ultima else ""
     secos = set()
     for modo, rutas in RUTAS_MODO.items():
-        previas = [x for x in entradas if x.modo == modo]
+        previas = [x for x in entradas if modo_de(x) == modo]
         if not previas:
             continue
         donde = git("log", "-1", "--format=%H", f"-S## Loop {previas[-1].n} · ", dev, "--", BITACORA)
@@ -1412,7 +1531,10 @@ def main(argv=None) -> int:
         return fusionada(a.n)
     if a.orden == "salud":
         e, g, nota, esperando = estado_actual(True)
-        for linea in salud_texto(e.entradas, g["muertas"], esperando, time.strftime("%Y-%m-%d")):
+        dev = ref(f"origin/{INTEGRACION}")
+        reclamos = fechas_de_reclamos([dev] + [r.sha for grupo in g.values() for r in grupo])
+        for linea in salud_texto(e.entradas, g["muertas"], esperando, time.strftime("%Y-%m-%d"), reclamos,
+                                 git("show", f"{dev}:{VEREDICTOS}"), time.time()):
             print(linea)
         if nota:
             print("issues:", nota)
