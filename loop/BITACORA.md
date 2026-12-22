@@ -1175,3 +1175,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #166
 - PR: #185
 - Siguiente: que una prueba recorra los tipos de `Progress` y exija cada opcional anidado en `fullProgress`, para no depender de ponerlos a mano
+
+## Loop 98 · ISSUE · 2026-12-22
+- Qué: `loop.py cobertura` muestra, por pista y por mundo y de peor a mejor, cuántas opciones equivocadas tienen su explicación. En choice y trap cuenta el `feedback` opción por opción; en bug, los ejercicios con algún `lineFeedback` (ahí cada línea sana es una «opción», y la regla pide explicar los errores típicos). No cuenta una clave que sea la correcta, que esté fuera de rango o que tenga texto vacío. `--pista ID` lista los ejercicios a los que les falta explicación y `--tope N` limita los mundos (0: todos). LOOP.md §5 lo nombra.
+- Por qué: el parte dio ISSUE (11 pedidos del dueño) y tomé #171, que sale del estudio de competencia con Falcon y guía a #172. El resultado, que el issue pide anotar aquí: choice y trap están al 100 % (7628 de 7628 opciones equivocadas, en 2574 ejercicios); falta en los bug, 899 de 996 con `lineFeedback` (90,3 %). Las pistas peores son sql 11/17 (64,7 %), go 29/44 (65,9 %), python 31/45 (68,9 %) y nube-y-devops 23/33 (69,7 %); los mundos peores, python/fundamentos 1/5 y nube-y-devops/automatizar 2/9. Así, lo que le queda a #172 es `lineFeedback` en los bug.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 135, frontend: tests: 1820, backend: tests: 282`. Con el `loop.py` de `dev`, `python3 -m unittest loop.test_loop -k Cobertura` → `FAILED (errors=4)`; con el cambio, `Ran 4 tests … OK`. Son tres pruebas sobre semillas chicas en un directorio temporal y una sobre las semillas del repo. `loop.py cobertura --tope -1` → sale 1 con su mensaje. `loop.py check` → `check: ok`. Puerta: `verificar: VERDE (156 s)` y `verificar: VERDE (141 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: evidencia
+- Revisión: subagente (`revisor-loop`, worktree propio). Nada que bloquee. Contó las semillas con un script propio (choice 2510, trap 64, bug 996; 7628/7628 y 899/996, igual que `cobertura`) y la lógica coincide con `checkFeedback` (`validate.ts`). Cuatro mutaciones (contar la correcta, texto de espacios, orden, ignorar `--tope`) rompen alguna prueba. Cuatro menores; apliqué tres en el segundo commit:
+  - `--tope -1` quitaba el último mundo: ahora se rechaza.
+  - `--tope` no se aplicaba con `--pista`: ahora sí (por omisión muestra todos).
+  - Una pista sin bugs mostraba 100,0 % en bug: ahora «—».
+  - El cuarto era no contar mal las pruebas en esta entrada.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (los menores, tras la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (las pruebas vistas fallar sin el cambio)
+- Issues: Refs #171
+- PR: #186
