@@ -1121,3 +1121,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #163
 - Siguiente: medir el desborde de un taller a 390 px con `hasTouch` (‹ › de 44 más el contador y la barra), el menor que dejó la revisión del Loop 93
+
+## Loop 94 · BACKEND · 2026-12-22
+- Qué: un 500 en `/api/` responde JSON. Sin DEBUG, Django respondía su página HTML del 500, y el cliente (`frontend/src/api.ts`) lee toda respuesta que no es JSON como «no hay servidor»: la app decía «sin conexión» (o «No hay conexión con el servidor» al entrar) cuando el servidor sí estaba y falló. Ahora `handler500` es `config.views.server_error`: en `/api/`, 500 `{"error": "El servidor tuvo un problema y no pudo responder. Prueba de nuevo en un rato."}` con `Cache-Control: no-store` y sin el detalle, que queda en el log de `django.request`; fuera de `/api/` (el admin), la página de siempre. `backend/README.md` lo dice, con la nota de que con `DJANGO_DEBUG=1` sale la página técnica.
+- Por qué: el parte dio BACKEND (más deuda, 13; JUEGO seco cedió). Tomé el «Siguiente» del Loop 81. El cliente ya llevaba un 500 en JSON a `fail` con `offline: false` (lo cubre `state.test.tsx`), así que el arreglo es solo del servidor. Directiva §1, punto 3.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 135, frontend: tests: 1809, backend: tests: 279`. Sin `handler500`, `manage.py test config.tests.ServerErrorTests` → `AssertionError: 'text/html; charset=utf-8' != 'application/json'`; con él → `Ran 2 tests … OK`. Puerta: `verificar: VERDE (139 s)` y `verificar: VERDE (141 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio; vio fallar la prueba sin el handler, que `django.request` registra en ERROR y que `api.ts` lleva el 500 JSON a `fail(500)`). Nada que bloquee. Cuatro menores: la nota de DEBUG en el README (aplicada, segundo commit); `request.path` en vez de `path_info` (no aplicado: no hay `FORCE_SCRIPT_NAME` y `csrf_failure` usa el mismo criterio); la prueba del admin llama a la vista directo (el enlace lo cubre la de `/api/`); y un 404 o 400 en `/api/` sigue en HTML, previo al cambio.
+- Modelos: contexto, puerta y cierre: comando; BACKEND: la sesión (opus) · high, al primer intento sí (la nota del README, tras la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar sin el handler); el revisor leyó `engineering-code-review`
+- Issues: sin pedidos
+- PR: #182
+- Siguiente: que un 404 o un 400 de Django en `/api/` (una ruta que no existe, un `Host` no permitido) responda JSON (`handler404`, `handler400`), sin romper la lectura de «sin servidor» de un 404 no JSON en `api.ts`

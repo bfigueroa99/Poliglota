@@ -5,7 +5,7 @@ import logging
 from django.db import Error as DatabaseError
 from django.db import connection
 from django.http import JsonResponse
-from django.views import csrf
+from django.views import csrf, defaults
 
 from .api import allow
 
@@ -21,6 +21,22 @@ def csrf_failure(request, reason=""):
             status=403,
         )
     return csrf.csrf_failure(request, reason=reason)
+
+
+def server_error(request):
+    """Un error sin atrapar en la API responde JSON; en el admin, la página de siempre de Django.
+
+    Sin esto, el cliente (`frontend/src/api.ts`) leía la página HTML del 500 como «no hay servidor» y la app decía «sin
+    conexión» cuando el servidor sí estaba y falló. No toca la base ni plantillas: puede ser lo que se rompió. El detalle
+    del error queda en el log (`django.request`), no en la respuesta.
+    """
+    if request.path.startswith("/api/"):
+        response = JsonResponse(
+            {"error": "El servidor tuvo un problema y no pudo responder. Prueba de nuevo en un rato."}, status=500
+        )
+        response["Cache-Control"] = "no-store"
+        return response
+    return defaults.server_error(request)
 
 
 @allow("GET", "HEAD")

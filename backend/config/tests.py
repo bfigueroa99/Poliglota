@@ -18,6 +18,7 @@ from django.test import RequestFactory, SimpleTestCase, TestCase, override_setti
 
 from config.api import InvalidJSON, read_json
 from config.startup import require_secret_key
+from config.views import server_error
 
 GOOD_KEY = "clave-de-prueba-larga-y-al-azar-" + "0123456789abcdef" * 2
 
@@ -207,6 +208,33 @@ class HealthCheckTests(TestCase):
         response = self.client.post(self.url)
         self.assertEqual(response.status_code, 405)
         self.assertEqual(response["Allow"], "GET, HEAD")
+
+
+class ServerErrorTests(TestCase):
+    """Un error sin atrapar en una vista. Sin DEBUG, Django responde su página HTML de 500, y el cliente (`api.ts`) lee
+    cualquier respuesta que no es JSON como «no hay servidor»: un fallo del servidor no se confundía con estar sin red."""
+
+    def broken_client(self):
+        self.client.raise_request_exception = False
+        return mock.patch("content.views.version.current", side_effect=RuntimeError("se rompió"))
+
+    def test_api_answers_json(self):
+        with self.broken_client(), self.assertLogs("django.request", "ERROR") as logs:
+            response = self.client.get("/api/tracks/")
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response["Content-Type"], "application/json")
+        self.assertEqual(response["Cache-Control"], "no-store")
+        body = response.json()
+        self.assertEqual(set(body), {"error"})
+        self.assertIn("El servidor tuvo un problema", body["error"])
+        self.assertNotIn("se rompió", body["error"])  # El detalle queda en el log, no en la respuesta.
+        self.assertIn("se rompió", "\n".join(logs.output))
+
+    def test_outside_the_api_the_usual_page(self):
+        request = RequestFactory().get("/admin/")
+        response = server_error(request)
+        self.assertEqual(response.status_code, 500)
+        self.assertTrue(response["Content-Type"].startswith("text/html"))
 
 
 class SupabasePasswordTests(SimpleTestCase):
