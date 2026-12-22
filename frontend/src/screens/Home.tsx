@@ -72,8 +72,6 @@ export function Home() {
               : `Rango ${lvl.level} · ${lvl.title}. ${goalMet ? 'Ya cumpliste la meta de hoy: todo lo demás es extra.' : `Te faltan ${goal - today} XP para la meta de hoy.`}`}
           </p>
           {welcome && <StartButton />}
-          {/* Que no se cobra nada, a la vista junto al primer paso (issue #164); quien ya juega lo ve en su perfil. */}
-          {welcome && <FreeNote />}
           {resume && lastTrack && !welcome && <ResumeCard track={lastTrack} level={resume} primary={due === 0} />}
           {due > 0 && (
             <div className="hero-actions">
@@ -295,6 +293,9 @@ function StartButton() {
     return (
       <div className="welcome-actions">
         <button className="btn primary big" type="button" onClick={() => focusSection('catalogo-bienvenida')}>Empezar</button>
+        <div className="welcome-aside">
+          <FreeNote short />
+        </div>
       </div>
     );
   }
@@ -305,7 +306,13 @@ function StartButton() {
   return (
     <div className="welcome-actions">
       <button className="btn primary big" type="button" onClick={start}>Empezar</button>
-      <span className="muted">Parte por {first.name}, la primera del camino.</span>
+      {/* Que no se cobra nada, a la vista junto al primer paso (issue #164), en corto y en la columna de la pista
+          sugerida: debajo de «Empezar» alargaba el héroe y las pistas quedaban bajo el pliegue (issue #187). Quien ya
+          juega la lee entera en su perfil. */}
+      <div className="welcome-aside">
+        <span className="muted">Parte por {first.name}, la primera del camino.</span>
+        <FreeNote short />
+      </div>
     </div>
   );
 }

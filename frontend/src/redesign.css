@@ -153,6 +153,15 @@
   font-size: var(--text-sm);
 }
 
+/* La pista por la que se parte y, debajo, la nota de que no se cobra (issue #187): al lado de «Empezar» y no bajo él,
+   para que el héroe no crezca y las pistas asomen sin desplazar (e2e/estatico/portada.e2e.ts). */
+:where([data-skin='atlas']) .welcome-aside {
+  display: grid;
+  flex: 1 1 18rem;
+  gap: 4px;
+  line-height: 1.4;
+}
+
 :where([data-skin='atlas']) .hero-welcome .hero-mascot {
   position: relative;
   isolation: isolate;

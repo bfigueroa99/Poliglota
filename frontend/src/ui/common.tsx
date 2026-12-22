@@ -229,10 +229,19 @@ export const FREE_NOTE =
   'Gratis, sin suscripción y sin anuncios. Sin esperar a que vuelvan las vidas: si se te acaban, sigues de inmediato. ' +
   'Tu progreso es tuyo y lo exportas cuando quieras; el contenido es CC BY-SA 4.0.';
 
-export function FreeNote() {
+/**
+ * La misma nota en corto, para la bienvenida (issue #187): va junto a «Empezar», en la columna de la pista sugerida, y
+ * así no alarga el héroe; con el texto largo, el héroe pasaba la mitad de la pantalla a 1280×720 y las pistas quedaban
+ * bajo el pliegue (e2e/estatico/portada.e2e.ts). Dice lo mismo que la larga, punto por punto.
+ */
+export const FREE_NOTE_SHORT =
+  // Con espacio duro en «CC BY-SA»: la licencia no se corta en dos líneas en la columna angosta.
+  'Gratis, sin suscripción ni anuncios, y sin esperar vidas. Tu progreso se exporta y el contenido es CC\u00a0BY-SA 4.0.';
+
+export function FreeNote({ short = false }: { short?: boolean }) {
   return (
     <p className="muted small free-note" role="note">
-      {FREE_NOTE}
+      {short ? FREE_NOTE_SHORT : FREE_NOTE}
     </p>
   );
 }
