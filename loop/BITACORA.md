@@ -895,3 +895,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #141
 - Siguiente: que «Cerrar sesión» deje el foco en la tarjeta (hoy el botón se desmonta y el foco cae al `<body>`)
+
+## Loop 75 · VIM · 2026-12-22
+- Qué: cada `@a` (con su conteo, y `@@`) queda como un solo paso de deshacer, como en Vim. Antes cada comando de la macro dejaba su paso: `abcdef` `qaxxq@au` daba `def` y Vim da `cdef`. `playMacro` deja solo el primer paso que anotó la macro (el texto de antes y el cursor del primer cambio); si la macro termina en insertar, ese paso es el que cierra el `<Esc>` del jugador.
+- Por qué: el parte dio VIM (más deuda, 10; JUEGO seco cedió). Es el «Siguiente» del Loop 70 (que una macro `@a` sea un solo paso de deshacer). Directiva §1, punto 1.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1789, backend: tests: 279`. Lo esperado salió de `loop.py vim`: `abcdef` `qaxxq@au` → `cdef` [0,0]; `qaxxq@auu` → `bcdef`; `abcdefgh` `qaxxq2@au` → `cdefgh`; `qaxxq@a@@u` → `efgh`; `abcdef` `qaxq3@auu` → `abcdef`; `qaxq@au<C-r>` → `cdef`; `one two three` `qawxq@au` → `one wo three` [0,7]; `abc\ndef\nghi` `qajxq@au` → `abc\nef\nghi` [2,0]; `abc def` `qaxwxq0@au` → `bc ef` [0,0]; `xxiZ\nabcdef` `"ay$j0@a<Esc>u` → `xxiZ\nabcdef` [1,0]. Sin el cambio la prueba nueva falla (`expected [ 'qaxxq@au', 'def', … ] to deeply equal [ …'cdef'… ]`); con él, `npx vitest run src/vim/` → `Tests 103 passed (103)`. Puerta: `verificar: VERDE (94 s)` con `PUERTA VERDE · sello guardado`.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio; 106 casos contra `loop.py vim` en `loop/75` y en `dev`). Sin bloqueos ni nada que arreglar; `@b` dentro de `@a`, `:normal @a`, `.` tras la macro y macros que terminan en insertar coinciden con Vim (varios fallaban en `dev`). Tres menores que ya estaban en `dev` y el cambio no empeora: una macro con `u` adentro sigue en varios pasos (`uxx` → Vim `bcdefgh`, motor `cdefgh`), con la pila en su tope de 500 ya no se junta, y una macro que termina en la línea de órdenes no se junta con el `<CR>` del jugador.
+- Modelos: contexto, puerta y cierre: comando; VIM: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar sin el cambio); el revisor leyó `engineering-code-review`
+- Issues: sin pedidos
+- PR: #142
+- Siguiente: que una macro con `u` adentro también quede en un paso (guardar el mínimo de la pila durante la macro en vez de comparar por identidad; arregla también el tope de 500)
