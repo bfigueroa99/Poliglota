@@ -420,7 +420,9 @@ manage.py import_content`.
 - **Login**: 8 fallos con un mismo nombre (sin importar mayúsculas, como las compara la base: «ſara» y «Sara» cuentan
   para «sara») en 10 minutos lo bloquean hasta que se cumplen
   los 10 minutos: responde 429 sin mirar la contraseña. Un login correcto borra la cuenta de fallos. El precio: quien
-  quiera puede dejar a otro jugador sin entrar 10 minutos.
+  quiera puede dejar a otro jugador sin entrar 10 minutos. Que el contador pliegue como la base lo comprueba una
+  prueba carácter por carácter (`test_every_character_the_database_joins_shares_the_count`) contra la base de las
+  pruebas: con `POSTGRES_HOST` mide el PostgreSQL de verdad, cuyo UPPER cambia con la libc de la imagen.
 - **Registro**: 10 cuentas por hora desde una misma IP; los registros rechazados no cuentan. La IP es
   `REMOTE_ADDR`, que detrás de un proxy es la del proxy (el cupo sería de todo el sitio), salvo con
   `DJANGO_TRUST_X_REAL_IP=1`: entonces es la de `X-Real-IP`, que pone el nginx de la app (la del jugador, también
