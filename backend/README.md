@@ -262,7 +262,13 @@ lo cambia): está pensado para correrlo en local o detrás de un proxy en el mis
    DJANGO_CSRF_TRUSTED_ORIGINS=https://poliglota.example
    DJANGO_SECURE_COOKIES=1        # cookies solo por https y HSTS de un año
    DJANGO_BEHIND_HTTPS_PROXY=1    # Django cree en el X-Forwarded-Proto del proxy
+   POLIGLOTA_PUBLIC_ORIGIN=https://poliglota.example   # al construir la app: og:image con su dirección completa
    ```
+
+   `POLIGLOTA_PUBLIC_ORIGIN` no es del backend: la toma el build de la app (`compose.yaml` la pasa como `args` del
+   frontend, así que se aplica con `docker compose up -d --build frontend`). Con ella, la imagen de un enlace
+   compartido (`og:image`, `twitter:image` de `frontend/index.html`) va con la dirección completa, que piden X,
+   LinkedIn y Facebook; sin ella, con ruta relativa. Solo esquema y dominio: otra cosa corta el build.
 
    HSTS no se deshace con un cambio de configuración: durante un año el navegador no vuelve a entrar por http a ese
    dominio. Encender `DJANGO_SECURE_COOKIES` cuando el HTTPS ya funciona. Una variable nueva en `.env` llega al

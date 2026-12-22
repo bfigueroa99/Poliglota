@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { toSummary } from './src/content/summary';
+import { publicOrigin } from './src/publicOrigin';
 import { BRIDGES, buildBridge, type BridgeFile } from './src/puzzles/codigo/build-bridge';
 import { PYODIDE_FILES, PYODIDE_VERSION, pyodideDir } from './src/puzzles/codigo/pyodide-files';
 
@@ -93,6 +94,9 @@ const BACKEND = process.env.POLIGLOTA_BACKEND ?? 'http://127.0.0.1:8000';
 export default defineConfig({
   base: './',
   plugins: [react(), contentManifest(), programFiles()],
+  // `%POLIGLOTA_PUBLIC_ORIGIN%` en index.html: el dominio público, para las direcciones completas de og:image y
+  // twitter:image (src/publicOrigin.ts). Vite reemplaza en el HTML las claves `import.meta.env.*` de `define`.
+  define: { 'import.meta.env.POLIGLOTA_PUBLIC_ORIGIN': JSON.stringify(publicOrigin(process.env.POLIGLOTA_PUBLIC_ORIGIN)) },
   // Los workers como módulos: el de los programas carga Sucrase y Pyodide solo cuando hacen falta (import dinámico).
   worker: { format: 'es' },
   build: {
