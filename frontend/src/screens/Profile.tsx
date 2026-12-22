@@ -366,6 +366,7 @@ function AccountCard() {
   }
 
   const submit = async (kind: 'login' | 'register') => {
+    if (busy) return;
     setBusy(true);
     const errs = await (kind === 'login' ? login(username, password) : register(username, password));
     setBusy(false);
@@ -398,14 +399,20 @@ function AccountCard() {
         />
         <label htmlFor="cuenta-clave">Contraseña</label>
         <input id="cuenta-clave" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        {/* El aviso envuelve la lista: con role="alert" en el <ul>, la lista deja de serlo y el lector no cuenta los
+            errores. */}
         {errors.length > 0 && (
-          <ul className="form-errors" role="alert">
-            {errors.map((e, i) => <li key={i}>{e}</li>)}
-          </ul>
+          <div role="alert">
+            <ul className="form-errors">
+              {errors.map((e, i) => <li key={i}>{e}</li>)}
+            </ul>
+          </div>
         )}
         <div className="account-actions">
-          <button className="btn primary" type="submit" disabled={busy}>Entrar</button>
-          <button className="btn ghost" type="button" disabled={busy || !username || !password} onClick={() => void submit('register')}>
+          {/* Mientras espera al servidor, aria-disabled y no disabled: un botón deshabilitado suelta el foco, y el Tab
+              siguiente de quien usa el teclado empezaría desde el principio de la página. */}
+          <button className="btn primary" type="submit" aria-disabled={busy}>Entrar</button>
+          <button className="btn ghost" type="button" disabled={!username || !password} aria-disabled={busy} onClick={() => void submit('register')}>
             Crear cuenta
           </button>
         </div>

@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 // Los datos del perfil: importar y borrar piden confirmación en la página, y nada cambia hasta confirmar.
 
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { emptyProgress } from '../core/game';
-import { axeViolations, renderApp, savedProgress, seedProgress } from '../test/utils';
+import { axeViolations, network, renderApp, savedProgress, seedProgress } from '../test/utils';
 
 describe('los datos del perfil', () => {
   it('borrar pregunta antes; «No, conservarlo» no borra y devuelve el foco al botón', async () => {
@@ -71,5 +71,33 @@ describe('los datos del perfil', () => {
     expect(await screen.findByText('Ese archivo no es un progreso de Políglota. Elige el .json que descargaste con «Exportar».')).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(savedProgress().xp).toBe(10);
+  });
+});
+
+describe('la tarjeta de la cuenta', () => {
+  const routes = (status: number, json: unknown) => ({
+    'GET auth/me/': () => ({ status: 200, json: { user: null } }),
+    'GET csrf/': () => ({ status: 204 }),
+    'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
+    'POST auth/register/': () => ({ status, json }),
+    'POST auth/login/': () => ({ status, json }),
+  });
+
+  // Que el botón no suelte el foco mientras espera lo prueba la e2e (e2e/django/cuenta.e2e.ts): jsdom no lo suelta.
+  it.each(['Crear cuenta', 'Entrar'])('«%s» rechazado: el aviso lee los errores como una lista', async (name) => {
+    seedProgress();
+    network.routes = routes(400, { errors: { username: ['Ya existe un usuario con ese nombre.'], password: ['Esta contraseña es demasiado común.'] } });
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    await user.type(await screen.findByLabelText('Usuario'), 'ana');
+    await user.type(screen.getByLabelText('Contraseña'), 'clave-larga-123');
+    const button = screen.getByRole('button', { name });
+    button.focus();
+    await user.keyboard('{Enter}');
+
+    const alert = await screen.findByRole('alert');
+    const items = within(within(alert).getByRole('list')).getAllByRole('listitem');
+    expect(items.map((li) => li.textContent)).toEqual(['Ya existe un usuario con ese nombre.', 'Esta contraseña es demasiado común.']);
+    expect(await axeViolations()).toEqual([]);
   });
 });

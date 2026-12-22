@@ -615,7 +615,9 @@ html:has(.topbar) {
   transition-duration: var(--dur-press);
 }
 
-.btn:disabled {
+/* aria-disabled: el botón que espera al servidor no suelta el foco (Profile.tsx, la tarjeta de la cuenta). */
+.btn:disabled,
+.btn[aria-disabled='true'] {
   opacity: 0.45;
   cursor: not-allowed;
 }
