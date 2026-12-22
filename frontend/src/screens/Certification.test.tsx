@@ -269,9 +269,12 @@ describe('el examen con cuenta: antes de cerrarlo trae el progreso del servidor 
     await user.click(screen.getByRole('button', { name: '4' }));
     await user.click(screen.getByRole('button', { name: 'Comprobar' }));
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    // La región que lo anuncia (la página tiene otras con el rol status).
-    expect((await screen.findByText(/^Cerrando el examen: se trae tu progreso/)).closest('[role="status"]')).not.toBeNull();
-    const closing = screen.getByRole('button', { name: 'Cerrando el examen…' });
+    // Como «Entrando…» en el perfil: un aviso de estado que se lee en la página (no solo el lector), y el botón conserva
+    // su nombre, en espera.
+    const note = await screen.findByText('Cerrando el examen…');
+    expect(note).toHaveAttribute('role', 'status');
+    expect(note).not.toHaveClass('sr-only');
+    const closing = screen.getByRole('button', { name: 'Continuar' });
     expect(closing).toHaveAttribute('aria-disabled', 'true');
     expect(closing).toHaveFocus();
     await user.click(closing);
@@ -287,7 +290,7 @@ describe('el examen con cuenta: antes de cerrarlo trae el progreso del servidor 
     await waitFor(() => expect(gets()).toBe(1));
     const release = hold(server);
     await answer(['2', '4']);
-    await screen.findByRole('button', { name: 'Cerrando el examen…' });
+    await screen.findByText('Cerrando el examen…');
     // Otra pestaña guarda su progreso (con más XP) mientras este espera.
     const other = { ...savedProgress(), xp: 5000 };
     act(() => {
@@ -308,7 +311,7 @@ describe('el examen con cuenta: antes de cerrarlo trae el progreso del servidor 
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       await answer(['2', '4']);
-      await screen.findByRole('button', { name: 'Cerrando el examen…' });
+      await screen.findByText('Cerrando el examen…');
       await act(async () => {
         await vi.advanceTimersByTimeAsync(SERVER_WAIT_MS);
       });

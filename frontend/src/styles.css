@@ -2963,6 +2963,25 @@ a.path-link:hover {
   gap: 16px;
 }
 
+/* En el examen, el botón para seguir lleva debajo el aviso de que se cierra (Player.tsx, como en el perfil). */
+.feedback-action {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.exam-status {
+  margin: 0;
+  text-align: center;
+  /* Del ancho del botón: el aviso no lo ensancha (en el escritorio, el botón mide lo que su texto). */
+  width: 0;
+  min-width: 100%;
+}
+
+.exam-status:not(:empty) {
+  margin-top: 6px;
+}
+
 .feedback-text {
   flex: 1;
   min-width: 0;
