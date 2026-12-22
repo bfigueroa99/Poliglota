@@ -78,6 +78,9 @@ services:
     build:
       context: .
       dockerfile: frontend/Dockerfile
+      # Al construir: la dirección completa de la imagen de los enlaces compartidos (ver backend/README.md).
+      args:
+        POLIGLOTA_PUBLIC_ORIGIN: ${POLIGLOTA_PUBLIC_ORIGIN:-}
     ports:
       # Solo en esta máquina por omisión: el proxy con TLS de delante entra por aquí, y nadie de afuera llega por
       # http saltándoselo. Docker abre sus puertos por encima del firewall del sistema (ufw no los cierra).

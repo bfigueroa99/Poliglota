@@ -1,7 +1,7 @@
 // Lo que ve quien recibe un enlace a Políglota o la encuentra en un buscador (issue #167): título, descripción e
 // imagen para las tarjetas de las redes (Open Graph y Twitter) y un bloque JSON-LD `WebApplication` que dice que es
-// gratis, en español y con contenido CC BY-SA 4.0. Viven en index.html; esta prueba lee ese archivo y la imagen de
-// public/. La e2e `estatico/metadatos.e2e.ts` comprueba lo mismo en el index.html construido y servido.
+// gratis y en español, con el código MIT y el contenido CC BY-SA 4.0. Viven en index.html; esta prueba lee ese archivo
+// y la imagen de public/. La e2e `estatico/metadatos.e2e.ts` comprueba lo mismo en el index.html construido y servido.
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL as NodeURL } from 'node:url';
@@ -36,9 +36,10 @@ describe('los metadatos para compartir y buscar', () => {
   });
 
   it('muestran a Peuco en una imagen de 1200 × 630 que la app sirve', () => {
+    // El build antepone el dominio público (src/publicOrigin.ts); sin él, una ruta relativa.
     const image = meta.og('og:image');
-    expect(image).toBe('/og-peuco.png');
-    expect(pngSize(path(`../public${image}`))).toEqual([1200, 630]);
+    expect(image).toBe('%POLIGLOTA_PUBLIC_ORIGIN%/og-peuco.png');
+    expect(pngSize(path(`../public${image!.replace('%POLIGLOTA_PUBLIC_ORIGIN%', '')}`))).toEqual([1200, 630]);
     expect(meta.og('og:image:width')).toBe('1200');
     expect(meta.og('og:image:height')).toBe('630');
     expect(meta.og('og:image:type')).toBe('image/png');
@@ -52,7 +53,7 @@ describe('los metadatos para compartir y buscar', () => {
     expect(meta.named('twitter:image:alt')).toBe(meta.og('og:image:alt'));
   });
 
-  it('declaran en JSON-LD una aplicación web gratis, en español y CC BY-SA 4.0', () => {
+  it('declaran en JSON-LD una aplicación web gratis y en español, MIT, con su contenido CC BY-SA 4.0', () => {
     expect(meta.jsonLd).toMatchObject({
       '@context': 'https://schema.org',
       '@type': 'WebApplication',
@@ -60,7 +61,13 @@ describe('los metadatos para compartir y buscar', () => {
       description: meta.named('description'),
       isAccessibleForFree: true,
       inLanguage: 'es',
-      license: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      license: 'https://opensource.org/license/mit',
+      hasPart: {
+        '@type': 'LearningResource',
+        inLanguage: 'es',
+        isAccessibleForFree: true,
+        license: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      },
     });
   });
 });

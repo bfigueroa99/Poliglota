@@ -6,7 +6,7 @@
 //   cd frontend && node scripts/og-image.mjs
 //
 // El emblema sale de src/ui/mascots/peuco-emblem.ts (el mismo trazado del ícono y de la app) y los colores, del modo
-// claro de Atlas (src/themes/atlas.css); og-image.test.ts comprueba la medida y que index.html apunte aquí.
+// claro de Atlas (src/themes/atlas.css); src/share-meta.test.ts comprueba la medida y que index.html apunte aquí.
 
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

@@ -8,14 +8,15 @@
     <meta name="description" content="Aprende Vim, mecanografía, IA y lenguajes de programación jugando. Gratis, en español y sin anuncios." />
     <!-- Lo que muestra un enlace compartido (Open Graph y Twitter) y lo que lee un buscador (JSON-LD), issue #167. La
          misma descripción en los tres; src/share-meta.test.ts lo comprueba. La imagen es public/og-peuco.png, que
-         dibuja scripts/og-image.mjs. Va con ruta desde la raíz porque el repo no fija el dominio público: Facebook,
-         LinkedIn y X piden la dirección completa, que se pone aquí (con og:url) cuando el dominio esté decidido. -->
+         dibuja scripts/og-image.mjs. Facebook, LinkedIn y X piden su dirección completa: el build le antepone
+         POLIGLOTA_PUBLIC_ORIGIN (src/publicOrigin.ts, «Despliegue en internet» de backend/README.md); sin ella, va con
+         ruta relativa (Vite la deja así por `base: './'`). -->
     <meta property="og:title" content="Políglota" />
     <meta property="og:site_name" content="Políglota" />
     <meta property="og:description" content="Aprende Vim, mecanografía, IA y lenguajes de programación jugando. Gratis, en español y sin anuncios." />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_CL" />
-    <meta property="og:image" content="/og-peuco.png" />
+    <meta property="og:image" content="%POLIGLOTA_PUBLIC_ORIGIN%/og-peuco.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -23,9 +24,10 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Políglota" />
     <meta name="twitter:description" content="Aprende Vim, mecanografía, IA y lenguajes de programación jugando. Gratis, en español y sin anuncios." />
-    <meta name="twitter:image" content="/og-peuco.png" />
+    <meta name="twitter:image" content="%POLIGLOTA_PUBLIC_ORIGIN%/og-peuco.png" />
     <meta name="twitter:image:alt" content="Peuco, la mascota de Políglota, junto al nombre de la app y lo que enseña." />
-    <!-- Un bloque de datos, no un programa: el navegador no lo ejecuta y la CSP (script-src 'self') no lo toca. -->
+    <!-- Un bloque de datos, no un programa: el navegador no lo ejecuta y la CSP (script-src 'self') no lo toca. El
+         código es MIT (LICENSE) y el contenido, CC BY-SA 4.0 (backend/content/seeds/LICENSE): cada uno con la suya. -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -36,7 +38,14 @@
         "operatingSystem": "Web",
         "inLanguage": "es",
         "isAccessibleForFree": true,
-        "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+        "license": "https://opensource.org/license/mit",
+        "hasPart": {
+          "@type": "LearningResource",
+          "name": "Lecciones y ejercicios de Políglota",
+          "inLanguage": "es",
+          "isAccessibleForFree": true,
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
       }
     </script>
     <!-- El color de la barra del navegador: el fondo de Atlas, en claro y en oscuro. -->

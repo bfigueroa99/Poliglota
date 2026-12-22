@@ -15,6 +15,9 @@ test('el index.html servido trae los metadatos y su imagen es un PNG de 1200 × 
   expect(meta.named('twitter:card')).toBe('summary_large_image');
   expect(meta.jsonLd).toMatchObject({ '@type': 'WebApplication', isAccessibleForFree: true, inLanguage: 'es' });
 
+  // Construido sin POLIGLOTA_PUBLIC_ORIGIN, ya sin el marcador: una ruta, que Vite deja relativa por `base: './'`.
+  expect(meta.og('og:image')).toBe('./og-peuco.png');
+  expect(meta.named('twitter:image')).toBe('./og-peuco.png');
   const imagen = await request.get(meta.og('og:image')!);
   expect(imagen.ok()).toBe(true);
   expect(imagen.headers()['content-type']).toBe('image/png');
