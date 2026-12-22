@@ -3573,6 +3573,41 @@ a.path-link:hover {
   animation: rise-in var(--dur-enter) var(--ease-out);
 }
 
+/* Resuelto sobre el par: tus teclas sobre las de una solución. Lo que difiere va en un recuadro punteado, no
+   solo en otro color, y la frase de abajo lo dice con palabras. */
+.key-compare {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+/* Las dos filas comparten columnas: las teclas de las dos empiezan a la misma altura y se pueden leer en paralelo. */
+.key-compare-row {
+  display: contents;
+}
+
+.key-compare-label {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.key-split {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 1px 2px;
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius-xs);
+  background: var(--accent-soft);
+}
+
+.key-compare-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
 /* ── Dojo ───────────────────────────────────────────────────────────────────── */
 
 /* Vim libre: a la izquierda el editor y, justo debajo, el reto al azar (lo que se juega); a la derecha la guía,

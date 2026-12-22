@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Pos } from '../core/types';
 import { Vim, parseNormal } from './engine';
-import { formatKeys, keyCount, parseKeys } from './keys';
+import { formatKeys, keyCount, parseKeys, splitKeys } from './keys';
 import { compilePattern } from './pattern';
 
 function run(text: string, keys: string, cursor: Pos = [0, 0]): Vim {
@@ -18,6 +18,23 @@ describe('notación de teclas', () => {
     expect(parseKeys('<lt><Space>')).toEqual(['<', ' ']);
     expect(formatKeys(['c', 'w', 'Esc', '<'])).toBe('cw<Esc><lt>');
     expect(keyCount('dd<C-r>')).toBe(3);
+  });
+
+  it('el editor guarda las teclas tipeadas, también las de una macro solo una vez', () => {
+    const v = run('a b c', 'qqxqu@q');
+    expect(v.typed).toEqual(['q', 'q', 'x', 'q', 'u', '@', 'q']);
+    expect(v.typed).toHaveLength(v.keyCount);
+  });
+
+  it('dos secuencias se separan donde terminan su principio y su final comunes', () => {
+    // «lllldw» contra «wdw»: nada en común al principio, «dw» al final; en el medio, «llll» donde va «w».
+    expect(splitKeys(parseKeys('lllldw'), parseKeys('wdw'))).toEqual({ prefix: 0, suffix: 2 });
+    expect(splitKeys(parseKeys('wxxdw'), parseKeys('wdw'))).toEqual({ prefix: 1, suffix: 2 });
+    // El final común no se come el principio: «aaa» contra «aa» comparte dos al principio y nada más.
+    expect(splitKeys(parseKeys('aaa'), parseKeys('aa'))).toEqual({ prefix: 2, suffix: 0 });
+    expect(splitKeys(parseKeys('xdw'), parseKeys('dw'))).toEqual({ prefix: 0, suffix: 2 });
+    expect(splitKeys(parseKeys('ci"<Esc>'), parseKeys('ci"<Esc>'))).toEqual({ prefix: 4, suffix: 0 });
+    expect(splitKeys([], parseKeys('dw'))).toEqual({ prefix: 0, suffix: 0 });
   });
 });
 

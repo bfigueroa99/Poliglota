@@ -19,6 +19,17 @@ const borrarPalabra: VimExercise = {
   allowed: ['d', 'w'],
 };
 
+// Sin teclas prohibidas: se puede pasar del par.
+const borrarDos: VimExercise = {
+  kind: 'vim',
+  prompt: 'Borra «dos»',
+  explain: '`w` salta a la palabra siguiente y `dw` la borra.',
+  start: 'uno dos tres',
+  target: 'uno tres',
+  par: 3,
+  solution: 'wdw',
+};
+
 const filaBase: TypingExercise = {
   kind: 'typing',
   prompt: 'Escribe la fila base',
@@ -67,6 +78,39 @@ describe('un reto de Vim', () => {
     expect(screen.getByRole('textbox', { name: /Editor Vim/ })).toHaveAccessibleDescription(/línea 1: hola mundo/);
     // La nota del reto, y el editor que lo repite al rechazar la tecla.
     expect(screen.getAllByText('En este reto solo valen: d w')).toHaveLength(2);
+  });
+
+  it('resuelto sobre el par, muestra tus teclas junto a la solución y dónde se separan', async () => {
+    const user = play(borrarDos);
+    await user.keyboard('lllldw');
+    expect(screen.getByText('Resuelto en 6 teclas; el par es 3: ¿ves un camino más corto?')).toBeInTheDocument();
+    const compare = screen.getByRole('group', { name: 'Tus teclas junto a una solución' });
+    expect(compare).toHaveTextContent('Tus teclas (6)llllEnd'.replace('End', 'dw'));
+    expect(compare).toHaveTextContent('Una solución (3)wdw');
+    expect(compare).toHaveTextContent('Se separan en la tecla 1: donde tú usaste «llll» (4 teclas), la solución usa «w» (1 tecla).');
+    // Lo que difiere va marcado en las dos filas; lo común, no.
+    const marked = compare.querySelectorAll('.key-split');
+    expect([...marked].map((m) => m.textContent)).toEqual(['llll', 'w']);
+    expect(screen.queryByText('Una solución:')).not.toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('en el par, o tras ver la solución, no compara: muestra la solución sola', async () => {
+    const user = play(borrarDos);
+    await user.keyboard('wdw');
+    expect(screen.getByText('¡En el par! 3 teclas')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Tus teclas junto a una solución' })).not.toBeInTheDocument();
+    expect(screen.getByText('Una solución:')).toBeInTheDocument();
+  });
+
+  it('si viste la solución antes de resolver, no compara aunque pases del par', async () => {
+    const user = play(borrarDos);
+    await user.click(screen.getByRole('button', { name: 'Ver solución (−1 vida)' }));
+    await user.click(screen.getByRole('textbox', { name: /Editor Vim/ }));
+    await user.keyboard('lllldw');
+    expect(screen.getByText('Resuelto tras ver la solución (6 teclas)')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Tus teclas junto a una solución' })).not.toBeInTheDocument();
+    expect(screen.getByText('Una solución:')).toBeInTheDocument();
   });
 
   it('ver la solución cuesta una vida en un nivel', async () => {

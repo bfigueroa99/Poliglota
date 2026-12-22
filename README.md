@@ -25,7 +25,8 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   sus variables, una terminal, una consulta filtrando su tabla, o piezas y mensajes que viajan (una red, un árbol, un
   autómata). Se reproduce sola, se pausa y se recorre paso a paso.
 - **Ejercicios**: elegir la respuesta, completar el código, predecir la salida, ordenar líneas, encontrar la línea
-  con el error, **retos en un editor Vim de verdad** dentro de la app (con el par de teclas, como en el golf) y
+  con el error, **retos en un editor Vim de verdad** dentro de la app (con el par de teclas, como en el golf; resuelto
+  sobre el par sin ver la solución, tus teclas se muestran junto a una solución y se marca dónde se separan) y
   **mecanografía** con un teclado en pantalla que muestra qué dedo usar.
 - **Trampas**: algunos niveles de los lenguajes cierran con una. Peuco, la mascota, está frente a un peligro (un
   abismo, láseres, una esclusa, un reactor, una compactadora o un teletransportador) y el código con que va a salir

@@ -282,6 +282,8 @@ export class Vim {
   message = '';
   /** Teclas que recibió `feed` (las que tipeó la persona). */
   keyCount = 0;
+  /** Esas mismas teclas, en orden: el resultado de un reto las compara con su `solution`. */
+  typed: string[] = [];
   registers: Record<string, Register> = {};
 
   private pending: string[] = [];
@@ -412,6 +414,7 @@ export class Vim {
   /** Recibe una tecla tipeada (en la notación de `keys.ts`). */
   feed(key: string): void {
     this.keyCount += 1;
+    this.typed.push(key);
     this.budget = 20000;
     this.failed = false;
     if (this.macroRec && !(this.mode === 'normal' && this.pending.length === 0 && key === 'q')) {
