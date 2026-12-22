@@ -223,28 +223,6 @@ describe('movimientos', () => {
     }
   });
 
-  it('una inserción que escribe y borra deja su paso de deshacer aunque el texto quede igual, como Vim', () => {
-    // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
-    // Vim guarda el deshacer con el primer carácter que cambia (`u_save` en `ins_char`), no al salir.
-    const cases: [string, string, Pos, string, Pos, string][] = [
-      ['ab\n', 'xGia<BS><Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
-      ['ab\n', 'xGib<BS><Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
-      ['ab\n', 'xGia<BS>b<BS><Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
-      ['ab\n', 'xGia<C-w><Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
-      ['ab\n', 'xGia<C-u><Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
-      ['ab\n', 'xGi<C-r>"<BS><Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
-      ['a b\nc', 'xjGazq<C-w><Esc>u', [0, 0], ' b\nc', [1, 0], 'normal'],
-      // El segundo `u` deshace lo de antes; `<C-r>` rehace el paso vacío y `.` repite la inserción, con su paso.
-      ['ab\n', 'xGia<BS><Esc>uu', [0, 0], 'ab\n', [0, 0], 'normal'],
-      ['ab\n', 'xGia<BS><Esc>u<C-r>u', [0, 0], 'b\n', [1, 0], 'normal'],
-      ['ab\n', 'xGia<BS><Esc>.u', [0, 0], 'b\n', [1, 0], 'normal'],
-    ];
-    for (const [text, keys, from, want, cursor, mode] of cases) {
-      const v = run(text, keys, from);
-      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, mode]);
-    }
-  });
-
   it('ge sin palabra anterior va al principio del buffer, como Vim', () => {
     // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
     const cases: [string, string, Pos, string, Pos, string][] = [
@@ -1013,6 +991,30 @@ describe('modo insertar', () => {
 });
 
 describe('deshacer, rehacer y repetir', () => {
+  it('una inserción que escribe y borra deja su paso de deshacer aunque el texto quede igual, como Vim', () => {
+    // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
+    // Vim guarda el deshacer con el primer carácter que cambia (`u_save` en `ins_char`), no al salir.
+    const cases: [string, string, Pos, string, Pos, string][] = [
+      ['ab\n', 'xGia<BS><Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGib<BS><Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGia<BS>b<BS><Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGia<C-w><Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGia<C-u><Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGi<C-r>"<BS><Esc>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['a b\nc', 'xjGazq<C-w><Esc>u', [0, 0], ' b\nc', [1, 0], 'normal'],
+      // El segundo `u` deshace lo de antes; `<C-r>` rehace el paso vacío y `.` repite la inserción, con su paso.
+      ['ab\n', 'xGia<BS><Esc>uu', [0, 0], 'ab\n', [0, 0], 'normal'],
+      ['ab\n', 'xGia<BS><Esc>u<C-r>u', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGia<BS><Esc>.u', [0, 0], 'b\n', [1, 0], 'normal'],
+      // Con una flecha de por medio Vim corta el deshacer en dos; el motor no corta, y no deja el paso entero.
+      ['ab\ncd', 'xia<Left><Del><Esc>u', [0, 0], 'ab\ncd', [0, 0], 'normal'],
+    ];
+    for (const [text, keys, from, want, cursor, mode] of cases) {
+      const v = run(text, keys, from);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, mode]);
+    }
+  });
+
   it('u y Ctrl-r', () => {
     const v = run('uno dos tres', 'dwdw');
     expect(v.text).toBe('tres');
