@@ -611,7 +611,7 @@ html:has(.topbar) {
 
 /* Al apretar, la respuesta es casi inmediata; al soltar vuelve con la duración normal. Cómo responde el botón al
    apuntarlo, enfocarlo y apretarlo (un color, un brillo, un hundimiento) lo pone el tema. */
-.btn:active:not(:disabled) {
+.btn:active:not(:disabled):not([aria-disabled='true']) {
   transition-duration: var(--dur-press);
 }
 

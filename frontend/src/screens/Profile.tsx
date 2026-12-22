@@ -367,6 +367,8 @@ function AccountCard() {
 
   const submit = async (kind: 'login' | 'register') => {
     if (busy) return;
+    // Sin el aviso de antes: si el servidor repite el mismo error, el aviso vuelve a aparecer y el lector lo lee.
+    setErrors([]);
     setBusy(true);
     const errs = await (kind === 'login' ? login(username, password) : register(username, password));
     setBusy(false);

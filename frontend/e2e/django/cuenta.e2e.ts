@@ -45,8 +45,8 @@ test.describe('con datos que el servidor rechaza', () => {
     await perfil.abrir();
     await page.getByLabel('Usuario').fill('ana luz');
     await page.getByLabel('Contraseña').fill('abc');
-    // Mientras espera al servidor, el botón no se puede volver a pulsar, pero no suelta el foco: si lo soltara, el
-    // siguiente Tab empezaría desde el principio de la página.
+    // Mientras espera al servidor, el botón no vuelve a mandar (lo prueba Profile.test.tsx), pero no suelta el foco:
+    // si lo soltara, el siguiente Tab empezaría desde el principio de la página.
     for (const nombre of ['Crear cuenta', 'Entrar']) {
       const boton = page.getByRole('button', { name: nombre });
       await boton.focus();

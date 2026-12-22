@@ -3,7 +3,7 @@
 
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { emptyProgress } from '../core/game';
 import { axeViolations, network, renderApp, savedProgress, seedProgress } from '../test/utils';
 
@@ -99,5 +99,36 @@ describe('la tarjeta de la cuenta', () => {
     const items = within(within(alert).getByRole('list')).getAllByRole('listitem');
     expect(items.map((li) => li.textContent)).toEqual(['Ya existe un usuario con ese nombre.', 'Esta contraseña es demasiado común.']);
     expect(await axeViolations()).toEqual([]);
+  });
+
+  it.each([
+    ['Entrar', 'auth/login/'],
+    ['Crear cuenta', 'auth/register/'],
+  ])('mientras espera al servidor, «%s» no manda otra vez lo mismo', async (name, path) => {
+    seedProgress();
+    network.routes = routes(400, { errors: { __all__: ['Usuario o contraseña incorrectos.'] } });
+    // La respuesta no llega hasta soltarla: así se puede apretar el botón otra vez mientras espera.
+    let release = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    const fetchStub = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      if (String(input).endsWith(path)) await gate;
+      return fetchStub(input, init);
+    });
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    await user.type(await screen.findByLabelText('Usuario'), 'ana');
+    await user.type(screen.getByLabelText('Contraseña'), 'clave-larga-123');
+    const button = screen.getByRole('button', { name });
+    button.focus();
+    await user.keyboard('{Enter}');
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    await user.keyboard('{Enter}');
+    await user.click(button);
+    release();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Usuario o contraseña incorrectos.');
+    expect(network.calls.filter((c) => c.path === path)).toHaveLength(1);
+    expect(button).toHaveAttribute('aria-disabled', 'false');
   });
 });
