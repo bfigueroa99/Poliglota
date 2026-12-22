@@ -327,7 +327,8 @@ function AccountCard() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
+  // Lo que espera al servidor: el aviso de estado dice cuál de los dos («Entrando…» o «Creando la cuenta…»).
+  const [busy, setBusy] = useState<'login' | 'register' | null>(null);
 
   if (checking) {
     return (
@@ -369,9 +370,9 @@ function AccountCard() {
     if (busy) return;
     // Sin el aviso de antes: si el servidor repite el mismo error, el aviso vuelve a aparecer y el lector lo lee.
     setErrors([]);
-    setBusy(true);
+    setBusy(kind);
     const errs = await (kind === 'login' ? login(username, password) : register(username, password));
-    setBusy(false);
+    setBusy(null);
     setErrors(errs ?? []);
     if (!errs) setPassword('');
   };
@@ -413,11 +414,15 @@ function AccountCard() {
         <div className="account-actions">
           {/* Mientras espera al servidor, aria-disabled y no disabled: un botón deshabilitado suelta el foco, y el Tab
               siguiente de quien usa el teclado empezaría desde el principio de la página. */}
-          <button className="btn primary" type="submit" aria-disabled={busy}>Entrar</button>
-          <button className="btn ghost" type="button" disabled={!username || !password} aria-disabled={busy} onClick={() => void submit('register')}>
+          <button className="btn primary" type="submit" aria-disabled={busy !== null}>Entrar</button>
+          <button className="btn ghost" type="button" disabled={!username || !password} aria-disabled={busy !== null} onClick={() => void submit('register')}>
             Crear cuenta
           </button>
         </div>
+        {/* Siempre en la página, vacío mientras no espera: un lector anuncia lo que cambia en una región que ya existía. */}
+        <p className="muted small account-status" role="status">
+          {busy === 'login' ? 'Entrando…' : busy === 'register' ? 'Creando la cuenta…' : ''}
+        </p>
       </form>
     </section>
   );

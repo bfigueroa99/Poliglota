@@ -2,6 +2,7 @@
 
 import { expect, test } from '../fixtures/prueba';
 import { CLAVE, nombreUnico } from '../fixtures/servidor';
+import { revisarConAxe } from '../paginas/diseno';
 import { Perfil } from '../paginas/Perfil';
 
 test('crea una cuenta desde el perfil: la sesión sobrevive a recargar y se puede cerrar', async ({ page }) => {
@@ -54,5 +55,29 @@ test.describe('con datos que el servidor rechaza', () => {
       await expect(perfil.cuenta.getByRole('alert')).toContainText(nombre === 'Entrar' ? 'incorrectos' : 'sin espacios');
       await expect(boton).toBeFocused();
     }
+  });
+
+  test('mientras espera al servidor, la tarjeta dice «Entrando…» sin moverse, y axe no encuentra faltas', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    // El servidor de las pruebas responde enseguida: el login se demora hasta soltarlo, para ver la espera.
+    let soltar = () => {};
+    const espera = new Promise<void>((r) => (soltar = r));
+    await page.route('**/api/auth/login/', async (route) => {
+      await espera;
+      await route.continue();
+    });
+    const perfil = new Perfil(page);
+    await perfil.abrir();
+    await page.getByLabel('Usuario').fill('nadie');
+    await page.getByLabel('Contraseña').fill('clave-larga-123');
+    const boton = page.getByRole('button', { name: 'Entrar' });
+    const antes = await boton.boundingBox();
+    await boton.click();
+    await expect(perfil.cuenta.getByRole('status')).toHaveText('Entrando…');
+    expect(await boton.boundingBox()).toEqual(antes);
+    expect((await revisarConAxe(page)).faltas).toEqual([]);
+    soltar();
+    await expect(perfil.cuenta.getByRole('alert')).toContainText('incorrectos');
+    await expect(perfil.cuenta.getByRole('status')).toHaveText('');
   });
 });

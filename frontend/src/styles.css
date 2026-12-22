@@ -4421,6 +4421,12 @@ body::before {
   max-width: 360px;
 }
 
+/* El aviso de «Entrando…» guarda su renglón aunque esté vacío: el formulario no salta cuando aparece. */
+.account-status {
+  margin: 0;
+  min-height: 1.5em;
+}
+
 .account-form label {
   font-weight: 600;
   font-size: var(--text-sm);

@@ -131,4 +131,34 @@ describe('la tarjeta de la cuenta', () => {
     expect(network.calls.filter((c) => c.path === path)).toHaveLength(1);
     expect(button).toHaveAttribute('aria-disabled', 'false');
   });
+
+  it.each([
+    ['Entrar', 'auth/login/', 'Entrando…'],
+    ['Crear cuenta', 'auth/register/', 'Creando la cuenta…'],
+  ])('mientras espera al servidor, «%s» lo dice en un aviso de estado', async (name, path, waiting) => {
+    seedProgress();
+    network.routes = routes(400, { errors: { __all__: ['Usuario o contraseña incorrectos.'] } });
+    let release = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    const fetchStub = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      if (String(input).endsWith(path)) await gate;
+      return fetchStub(input, init);
+    });
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    await user.type(await screen.findByLabelText('Usuario'), 'ana');
+    await user.type(screen.getByLabelText('Contraseña'), 'clave-larga-123');
+    const card = screen.getByRole('heading', { level: 2, name: 'Cuenta' }).closest('section')!;
+    // El aviso ya está en la página antes de esperar: un lector anuncia lo que cambia en una región que ya existía.
+    const status = within(card).getByRole('status');
+    expect(status).toHaveTextContent('');
+    await user.click(screen.getByRole('button', { name }));
+    expect(status).toHaveTextContent(waiting);
+    expect(await axeViolations()).toEqual([]);
+    release();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Usuario o contraseña incorrectos.');
+    expect(status).toHaveTextContent('');
+  });
 });
