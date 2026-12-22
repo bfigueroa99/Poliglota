@@ -991,3 +991,14 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #151
 - Siguiente: acelerar `src/screens/Puzzles.test.tsx` (el índice tarda 1,5 s sin carga y cae por tiempo con la máquina llena; `loop.py salud` lo cuenta)
+
+## Loop 83 · JUEGO · 2026-12-22
+- Qué: sin cambio de código. El parte dio JUEGO (más deuda, 22) porque el Loop 82 tocó `frontend/src/core/exams.ts` (`cleanName`, el largo del nombre del certificado), que está en lo que mira el modo; no es una regla del juego. Comparé lo que cambió desde el Loop 72 y la certificación del README («Cómo se juega») con `applyExam` (`frontend/src/core/game.ts`): 20 preguntas, se aprueba con 18 (`passMark`), un reprobado no se vuelve a rendir el mismo día (`before.lastDay >= today`), lo que salió mal va al repaso (`markMissed` por cada respuesta errada) y la primera aprobación guarda `passedAt`. Sin diferencias. El caso de dos dispositivos espera al dueño en el #119 y no lo reintenté.
+- Por qué: el parte dio JUEGO; los Loops 54 y 72 ya compararon el resto de las reglas con `core/` sin diferencias, y nada de eso cambió desde entonces. No invento trabajo para llenar la iteración.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 134, frontend: tests: 1799, backend: tests: 279`. `git log --oneline origin/dev -- frontend/src/core` desde el Loop 72: solo los dos commits del Loop 82 en `exams.ts` (`a9278ae` y `191d9e4`). Lectura de `applyExam` (líneas 1111 a 1135) contra el README, línea por línea.
+- Rinde: nada
+- Revisión: propia (no hay código que revisar: la entrada solo registra la comparación)
+- Modelos: contexto, puerta y cierre: comando; JUEGO: la sesión (opus) · medium, al primer intento sí
+- Skills: ninguna de la tabla (no hubo cambio que probar)
+- Issues: sin pedidos
+- PR: #152
