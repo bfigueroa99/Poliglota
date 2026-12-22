@@ -4244,7 +4244,14 @@
                 "    return b.String()",
                 "}"
               ],
-              "answer": 6
+              "answer": 6,
+              "lineFeedback": {
+                "1": "`var b strings.Builder` está bien: el valor cero de un `strings.Builder` ya sirve, no hace falta crearlo con nada.",
+                "2": "`range` sobre un slice da el índice y el valor: `i` es la posición y `n` el número, y los dos se usan.",
+                "3": "`i > 0` pone la coma antes de cada número menos el primero, que es justo lo que pide `1, 2, 3`.",
+                "4": "Esta escribe la coma y el espacio que separan los números, y sale bien. Lo raro está en cómo se escribe cada número.",
+                "8": "`b.String()` devuelve lo que se fue escribiendo; si sale raro, el problema está en lo que se escribió."
+              }
             },
             {
               "kind": "choice",
@@ -4497,7 +4504,14 @@
                 "    }",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "`errors.New` crea un error con ese texto, y guardarlo en una variable del paquete es justo lo que permite compararlo después con `errors.Is`.",
+                "2": "La firma está bien: `reservar` recibe el id y devuelve un `error`.",
+                "7": "`reservar(3)` devuelve el error y `err` lo guarda; el problema es qué trae ese error adentro.",
+                "8": "`errors.Is` es la forma correcta de preguntar por un error que puede venir envuelto; da `false` porque, con `%v`, `ErrSinStock` no quedó envuelto.",
+                "9": "Este `Println` está bien; no se ejecuta porque la condición de arriba da `false`."
+              }
             },
             {
               "kind": "order",
@@ -4681,7 +4695,12 @@
                 "})",
                 "fmt.Println(personas)"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "El literal está bien: tres `Persona` con nombre y edad, desordenadas por edad.",
+                "1": "`sort.Slice` recibe el slice y una función que dice si el elemento `i` va antes que el `j`; la llamada está bien, el problema está en lo que compara la función.",
+                "4": "`fmt.Println` muestra el slice como quedó; imprime `[{Ana 30} {Luis 25} {Eva 35}]` porque la línea que compara no ordenó nada."
+              }
             },
             {
               "kind": "choice",
@@ -4764,7 +4783,11 @@
                 "ordenados := slices.Sort(nums)",
                 "fmt.Println(ordenados)"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "`[]int{5, 2, 8}` es un slice de enteros bien escrito.",
+                "2": "`fmt.Println` está bien; el compilador se queja una línea antes, donde `slices.Sort` se usa como si devolviera algo."
+              }
             },
             {
               "kind": "order",
