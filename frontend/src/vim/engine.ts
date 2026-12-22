@@ -2196,7 +2196,9 @@ export class Vim {
       const top = hasRange ? from : this.row;
       const bottom = hasRange ? to : this.row;
       for (let r = top; r <= bottom && r <= this.last; r++) {
-        this.setCursor([r, 0]);
+        // Como `ex_normal` de Vim: con rango, cada línea empieza en su columna 0; sin rango, las teclas corren
+        // desde donde está el cursor (`lx:norm lx` borra la tercera letra, no la segunda). `:g` siempre pasa el rango.
+        if (hasRange) this.setCursor([r, 0]);
         this.mode = 'normal';
         this.pending = [];
         this.failed = false;
