@@ -3,7 +3,8 @@
 // la comparación entera falla y dice cuál.
 //
 // Va tipado como `Required<Progress>`: un campo nuevo del progreso no compila hasta que se agrega aquí, y con eso
-// entra solo en esas pruebas (issue #166). El servidor valida la misma copia en JSON
+// entra solo en esas pruebas (issue #166). `Required` cubre solo el primer nivel: un campo opcional anidado (como
+// `MonthRecord.badge` o `WorkshopRecord.doneAt`) hay que ponerlo aquí a mano. El servidor valida la misma copia en JSON
 // (backend/progress/tests/fixtures/progreso-completo.json; una prueba de storage.test.ts exige que sean iguales).
 // Los logros son justo los que este progreso ya cumple: así la app no anota ninguno al cargarlo y la comparación es
 // exacta.
@@ -43,6 +44,8 @@ export function fullProgress(): Required<Progress> {
       mision: '2026-12-07T10:00:00.000Z',
       golfista: '2026-12-04T10:00:00.000Z',
       certificado: '2026-12-17T10:10:00.000Z',
+      insignia: '2026-12-12T10:00:00.000Z',
+      taller: '2026-12-11T11:00:00.000Z',
     },
     stats: { perfectLevels: 2, underPar: 1, correct: 57, bosses: 1 },
     lastTrack: 'vim',
@@ -54,7 +57,7 @@ export function fullProgress(): Required<Progress> {
     onboarded: true,
     challengeDay: '2026-12-19',
     quests: { day: '2026-12-20', list: [{ metric: 'xp', target: 30 }, { metric: 'levels', target: 2 }, { metric: 'right', target: 10 }], counts: { xp: 40, levels: 1 }, done: ['xp'] },
-    monthly: { '2026-12': { quests: 3 } },
+    monthly: { '2026-12': { quests: 3, badge: '2026-12-12T10:00:00.000Z' } },
     boosts: 1,
     counts: { review: 6, bugs: 2 },
     history: { '2026-12-18': 30, '2026-12-19': 25, '2026-12-20': 40 },
@@ -64,7 +67,7 @@ export function fullProgress(): Required<Progress> {
     puzzles: { 'laberinto/primeros-pasos': { stars: 3, at: '2026-12-06T10:00:00.000Z' } },
     purchases: { lentes: { at: '2026-12-09T10:00:00.000Z', price: 40 } },
     look: { theme: 'atlas', mascot: 'peuco', medal: 'jefe', accessory: 'lentes', at: '2026-12-09T10:05:00.000Z' },
-    workshops: { 'calculadora-de-combustible': { steps: 2, at: '2026-12-11T10:00:00.000Z' } },
+    workshops: { 'calculadora-de-combustible': { steps: 2, at: '2026-12-11T10:00:00.000Z', doneAt: '2026-12-11T11:00:00.000Z' } },
     exams: { vim: { best: 19, total: 20, lastDay: '2026-12-17', passedAt: '2026-12-17T10:00:00.000Z' } },
     certificates: { vim: { at: '2026-12-17T10:10:00.000Z', name: 'Ana Pérez' } },
     ability: { vim: { rating: 0.8, answers: 40 }, rust: { rating: -0.2, answers: 5 } },

@@ -48,7 +48,9 @@
     "primer-puzzle": "2026-12-06T10:00:00.000Z",
     "mision": "2026-12-07T10:00:00.000Z",
     "golfista": "2026-12-04T10:00:00.000Z",
-    "certificado": "2026-12-17T10:10:00.000Z"
+    "certificado": "2026-12-17T10:10:00.000Z",
+    "insignia": "2026-12-12T10:00:00.000Z",
+    "taller": "2026-12-11T11:00:00.000Z"
   },
   "stats": {
     "perfectLevels": 2,
@@ -106,7 +108,8 @@
   },
   "monthly": {
     "2026-12": {
-      "quests": 3
+      "quests": 3,
+      "badge": "2026-12-12T10:00:00.000Z"
     }
   },
   "boosts": 1,
@@ -150,7 +153,8 @@
   "workshops": {
     "calculadora-de-combustible": {
       "steps": 2,
-      "at": "2026-12-11T10:00:00.000Z"
+      "at": "2026-12-11T10:00:00.000Z",
+      "doneAt": "2026-12-11T11:00:00.000Z"
     }
   },
   "exams": {

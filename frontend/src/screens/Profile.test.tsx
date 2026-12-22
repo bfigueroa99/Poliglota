@@ -92,12 +92,13 @@ describe('los datos del perfil', () => {
       },
       revokeObjectURL: () => {},
     }));
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     const user = userEvent.setup();
     renderApp('#perfil');
     await user.click(screen.getByRole('button', { name: 'Exportar' }));
     expect(exported).not.toBeNull();
     const text = await exported!.text();
+    click.mockRestore();
 
     await user.click(screen.getByRole('button', { name: 'Borrar progreso' }));
     await user.click(screen.getByRole('button', { name: 'Sí, borrar todo' }));
