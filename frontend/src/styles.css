@@ -6079,13 +6079,16 @@ h2[tabindex='-1']:focus,
   gap: 4px;
 }
 
-/* ‹ y › son de un carácter: sin un ancho mínimo medían 23 px. Cuadrados como su alto (40, y 44 con el dedo). */
-.calendar-nav .small-btn {
+/* ‹ y › son de un carácter: sin un ancho mínimo medían 23 px. Cuadrados como su alto (40, y 44 con el dedo). Los
+   mismos del calendario de la racha y de los pasos de un taller. */
+.calendar-nav .small-btn,
+.ws-steps .small-btn {
   min-width: 40px;
 }
 
 @media (pointer: coarse) {
-  .calendar-nav .small-btn {
+  .calendar-nav .small-btn,
+  .ws-steps .small-btn {
     min-width: 44px;
   }
 }
