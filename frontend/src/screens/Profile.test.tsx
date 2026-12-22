@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Los datos del perfil: importar y borrar piden confirmación en la página, y nada cambia hasta confirmar.
 
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { emptyProgress } from '../core/game';
@@ -160,5 +160,75 @@ describe('la tarjeta de la cuenta', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Usuario o contraseña incorrectos.');
     expect(status).toHaveTextContent('');
+  });
+
+  it.each([
+    ['Entrar', 'POST auth/login/'],
+    ['Crear cuenta', 'POST auth/register/'],
+  ])('«%s» con éxito deja el foco en la sesión iniciada, que el lector lee', async (name, route) => {
+    seedProgress();
+    network.routes = { ...routes(400, {}), [route]: () => ({ status: 200, json: { user: { username: 'ana' } } }) };
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    await user.type(await screen.findByLabelText('Usuario'), 'ana');
+    await user.type(screen.getByLabelText('Contraseña'), 'clave-larga-123');
+    const button = screen.getByRole('button', { name });
+    button.focus();
+    await user.keyboard('{Enter}');
+
+    // El formulario se desmonta: sin esto, el foco caería al <body> y nada diría que la sesión empezó.
+    const session = await screen.findByText(/Sesión iniciada como/);
+    expect(session).toHaveTextContent('Sesión iniciada como ana');
+    expect(session).toHaveFocus();
+    // El Tab siguiente sigue desde la tarjeta: llega a «Cerrar sesión».
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toHaveFocus();
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('una sesión que ya estaba al abrir el perfil no se lleva el foco del título', async () => {
+    seedProgress();
+    network.routes = { ...routes(400, {}), 'GET auth/me/': () => ({ status: 200, json: { user: { username: 'ana' } } }), 'GET progress/': () => ({ status: 200, json: { progress: null } }) };
+    // La sesión llega después de que el título de la pantalla tomó el foco, como en un navegador con red lenta.
+    let release = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    const fetchStub = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      if (String(input).endsWith('auth/me/')) await gate;
+      return fetchStub(input, init);
+    });
+    renderApp('#perfil');
+    const title = screen.getByRole('heading', { level: 1 });
+    await waitFor(() => expect(title).toHaveFocus());
+    release();
+    const session = await screen.findByText(/Sesión iniciada como/);
+    expect(session).not.toHaveFocus();
+    expect(title).toHaveFocus();
+  });
+
+  it('si el jugador ya movió el foco mientras se fusionaba el progreso, entrar no se lo quita', async () => {
+    seedProgress();
+    network.routes = { ...routes(400, {}), 'POST auth/login/': () => ({ status: 200, json: { user: { username: 'ana' } } }) };
+    // El progreso del servidor no llega hasta soltarlo: mientras, el formulario ya se desmontó.
+    let release = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    const fetchStub = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      if (String(input).endsWith('progress/')) await gate;
+      return fetchStub(input, init);
+    });
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    await user.type(await screen.findByLabelText('Usuario'), 'ana');
+    await user.type(screen.getByLabelText('Contraseña'), 'clave-larga-123');
+    await user.keyboard('{Enter}');
+    await screen.findByText(/Sesión iniciada como/);
+    await user.tab();
+    const moved = document.activeElement;
+    expect(moved).not.toBe(document.body);
+    release();
+    await waitFor(() => expect(network.calls.some((c) => c.path === 'progress/')).toBe(true));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(document.activeElement).toBe(moved);
   });
 });

@@ -15,6 +15,8 @@ test('crea una cuenta desde el perfil: la sesión sobrevive a recargar y se pued
   await expect(campo).toHaveAttribute('autocorrect', 'off');
   await expect(campo).toHaveAttribute('spellcheck', 'false');
   await perfil.crearCuenta(usuario, CLAVE);
+  // El formulario se desmonta: el foco pasa a la sesión iniciada (que el lector lee), no al <body>.
+  await expect(perfil.cuenta.getByText(/Sesión iniciada como/)).toBeFocused();
   // Recién creada, la cuenta recibe el progreso de este navegador.
   await perfil.esperarGuardado();
 
@@ -33,8 +35,12 @@ test('crea una cuenta desde el perfil: la sesión sobrevive a recargar y se pued
   // Con la mayúscula que pone otro teclado también entra, a la misma cuenta.
   await page.getByLabel('Usuario').fill(usuario.toUpperCase());
   await page.getByLabel('Contraseña').fill(CLAVE);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByLabel('Contraseña').press('Enter');
   await perfil.esperarSesion(usuario);
+  // Con el teclado, el Tab siguiente sigue desde la tarjeta.
+  await expect(perfil.cuenta.getByText(/Sesión iniciada como/)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(perfil.cuenta.getByRole('button', { name: 'Cerrar sesión' })).toBeFocused();
 });
 
 test.describe('con datos que el servidor rechaza', () => {

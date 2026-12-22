@@ -5525,9 +5525,11 @@ a.path-link:active {
   color: var(--muted);
 }
 
-/* El foco que se pone en el título al cambiar de pantalla es para lectores de pantalla: sin marco. */
+/* El foco que se pone en el título al cambiar de pantalla (o en la sesión recién iniciada) es para lectores de
+   pantalla: sin marco. */
 h1[tabindex='-1']:focus,
-h2[tabindex='-1']:focus {
+h2[tabindex='-1']:focus,
+.account-session[tabindex='-1']:focus {
   outline: none;
 }
 
