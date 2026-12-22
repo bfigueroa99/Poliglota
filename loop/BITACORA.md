@@ -979,3 +979,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #149
 - Siguiente: que un 500 de Django sin DEBUG en `/api/` responda JSON (un `handler500` propio): hoy el cliente lo lee como «sin servidor»
+
+## Loop 82 · QA · 2026-12-22
+- Qué: el nombre del certificado se mide en caracteres, como el servidor. `cleanName` (`frontend/src/core/exams.ts`) contaba unidades de UTF-16 (`length`): un nombre de un solo emoji o de un carácter como «𠮷» pasaba en el navegador como de 2, el servidor (`len` de Python) lo rechazaba, y desde el reclamo cada guardado del progreso fallaba. Ahora cuenta caracteres y quita los sustitutos sueltos, que el servidor tampoco guarda; el campo deja escribir los 60 caracteres de cualquier nombre (`maxLength` cuenta unidades: ahora 140), y el backend prueba el mismo contrato.
+- Por qué: el parte dio QA (más deuda, 10; JUEGO seco cedió). El «Siguiente» del Loop 77 ya lo resolvió el Loop 81. Jugué la app con `npx playwright test` (las 71 e2e, estático y Django: `71 passed (2.5m)`) y, sin rojos ahí, mandé nombres inválidos al formulario del certificado (LOOP.md §7). Directiva §1, punto 1.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 134, frontend: tests: 1795, backend: tests: 279`. `node -e` → `'𠮷'.length` 2 y `[...'𠮷'].length` 1; `python -c "len('𠮷')"` → 1. Sin el cambio, las pruebas nuevas → `Tests 2 failed | 30 passed (32)` (`expected '𠮷' to be null`); con él, `npx vitest run src/core/certification.test.ts src/screens/Certification.test.tsx` → `Tests 34 passed (34)` y `manage.py test progress.tests.test_certificates` → `OK`. Tras la revisión, sin quitar los sustitutos → `1 failed | 17 passed`; con el `maxLength` de antes → `1 failed | 15 passed`. La e2e `e2e/django/certificados.e2e.ts` → `1 passed`. Puerta: `verificar: VERDE (187 s)` y `verificar: VERDE (184 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio; comparó el `cleanName` de JS con las reglas del servidor carácter por carácter en todo el plano básico y una muestra de los astrales). Un hallazgo (arreglar, de antes): los 2048 sustitutos sueltos pasaban el navegador y el servidor rechazaba el progreso entero (`UNSTORABLE`). Uno menor: el `maxLength` nuevo no tenía prueba. Los dos en el segundo commit, que revisé yo con mutantes.
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · medium, al primer intento no (los sustitutos, tras la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/accessibility-review/SKILL.md` (3.3.1 el error dicho en texto, `aria-invalid`); el ciclo de `.claude/skills/test-driven-development/SKILL.md`; el revisor leyó `engineering-code-review`
+- Issues: sin pedidos
+- PR: #151
+- Siguiente: acelerar `src/screens/Puzzles.test.tsx` (el índice tarda 1,5 s sin carga y cae por tiempo con la máquina llena; `loop.py salud` lo cuenta)
