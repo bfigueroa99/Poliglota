@@ -1002,3 +1002,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: ninguna de la tabla (no hubo cambio que probar)
 - Issues: sin pedidos
 - PR: #152
+
+## Loop 84 · CONTENIDO · 2026-12-22
+- Qué: `lineFeedback` en los seis ejercicios `bug` del mundo «Python idiomático» que no lo tenían (dos en `decoradores`, dos en `context-managers`, dos en `pattern-matching`); 22 textos. Quien marca una línea que está bien (el `wrapper` y su `print`, `return wrapper`, `open`/`close` sin `__enter__`, `return self`, `match n:`, el `case _` final, el `case "hola"` bajo el comodín) lee por qué esa no es; donde el rastro sale en otra línea que la del arreglo (el `print(add(2, 3) * 10)`, el `with Timer():`), el texto dice dónde va el arreglo. Sin tocar consignas, código, respuestas ni ids.
+- Por qué: el parte dio CONTENIDO (más deuda, 15; JUEGO seco cedió). Es el «Siguiente» del Loop 79: conté por pista los `bug` sin `lineFeedback` y Python es la de menos cobertura (26 de 45); en este mundo faltaban 6 de 7. Directiva §1, punto 2.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 134, frontend: tests: 1799, backend: tests: 279`. Cada programa con `python3` 3.13.18: `TypeError: unsupported operand type(s) for *: 'NoneType' and 'int'` (línea 11), `TypeError: shout() missing 1 required positional argument: 'func'`, `TypeError: 'Connection' object does not support the context manager protocol`, `TypeError: Timer.__exit__() takes 1 positional argument but 4 were given` (rastro en la línea 9, el `with`), `SyntaxError: name capture 'MAX' makes remaining patterns unreachable` (línea 5) y `SyntaxError: wildcard makes remaining patterns unreachable` (línea 3). Variantes: con `return func(...)` → `50`; `@shout` → `HOLA, ADA`; `closing(Connection())` → `consultando`, `cerrada`; `__exit__(self, exc_type, exc, tb)` → `trabajando`, `fin`; solo `case MAX:` sin el comodín compila. `npx vitest run src/content/content.test.ts` → `Tests 43 passed (43)`. Puerta: `verificar: VERDE (129 s)` con `PUERTA VERDE · sello guardado`; en el segundo commit, `verificar: ROJO (frontend: tests)` por `src/screens/Profile.test.tsx`, que pasó aislado: rojo de carga, `PUERTA VERDE · sello guardado (con 1 archivos repetidos aislados por carga)`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio; corrió los seis programas y sus variantes, comprobó las 22 claves contra `checkFeedback` y que el JSON sin los `lineFeedback` nuevos es igual al de `dev` y tiene el formato de `export_content`). Sin hallazgos que bloqueen; uno menor, aplicado: «Quitarlo no cambia nada» del `print` de `log_call` pasó a «no arregla nada» (sin él cambia la salida). En el segundo commit, que revisé yo.
+- Modelos: contexto, puerta y cierre: comando; contenido: la sesión (opus) · medium, al primer intento no (un texto, tras la revisión); revisión: subagente (opus) · high
+- Skills: ninguna (`docs/CONTENIDO.md` es la regla); revisión con `engineering-code-review`
+- Issues: sin pedidos
+- PR: #153
+- Siguiente: `lineFeedback` en los `bug` de `archivos-tipos-y-pruebas` de Python (6 sin él)
