@@ -334,8 +334,6 @@ export class Vim {
   private changeUndo = false;
   /** La inserción en curso cambió el texto alguna vez, aunque después lo haya devuelto a como estaba. */
   private insTyped = false;
-  /** La inserción en curso usó una flecha (ver `process`). */
-  private insArrowed = false;
   private marks: Record<string, Pos> = {};
 
   constructor(text: string, cursor: Pos = [0, 0]) {
@@ -398,9 +396,6 @@ export class Vim {
         const before = this.lines.slice();
         this.insertKey(key);
         if (this.mode === 'insert' && !sameLines(before, this.lines)) this.insTyped = true;
-        // En Vim una flecha corta el deshacer en dos (`start_arrow`); el motor no corta, así que con una flecha de por
-        // medio se queda con lo de antes: un paso solo si el texto cambió.
-        if (INSERT_ARROWS.has(key)) this.insArrowed = true;
         break;
       }
       case 'cmdline':
@@ -1464,6 +1459,20 @@ export class Vim {
    */
   private stopArrow(): void {
     if (this.arrowUsed) {
+      // Una flecha corta el deshacer en dos (`start_arrow` cierra el paso, `stop_arrow` abre otro con `u_save`): lo de
+      // antes de la flecha se deshace por su lado y lo de después empieza su propio paso, con el cursor aquí.
+      if (this.pendingUndo) {
+        if (!sameLines(this.pendingUndo.lines, this.lines) || this.changeUndo || this.insTyped) this.pushUndo(this.pendingUndo);
+        this.pendingUndo = this.snapshot();
+        this.changeUndo = false;
+        this.insTyped = false;
+      }
+      // Lo que repite `.` también empieza de nuevo (`ResetRedobuff` y «1i» en `stop_arrow`): una inserción sin cuenta
+      // con lo que se escriba desde aquí, empezando por la tecla que llegó (ya anotada en la sesión).
+      if (this.insertSession && !this.replayingInsert) {
+        this.insertSession = { kind: 'i', count: 1, keys: this.insertSession.keys.slice(-1) };
+        if (this.recordingChange) this.recordingChange = { reg: null, count: null, keys: ['i'] };
+      }
       this.insStart = this.cursor;
       if (this.insStart[1] > this.insStop[1] && this.insEdited) this.insStopFixed = true;
       this.arrowUsed = false;
@@ -1523,7 +1532,8 @@ export class Vim {
       return;
     }
     if (!this.insStopFixed) this.insStop = this.insStart;
-    if (this.insertSession && !this.replayingInsert) this.insertSession.keys.push(key);
+    // Las flechas no entran en lo que repiten `.` ni la cuenta (Vim no las anota en el redo).
+    if (this.insertSession && !this.replayingInsert && !INSERT_ARROWS.has(key)) this.insertSession.keys.push(key);
     const line = this.lines[this.row];
     switch (key) {
       case 'CR': {
@@ -1661,7 +1671,8 @@ export class Vim {
   private finishInsert(): void {
     const s = this.insertSession;
     this.insertRegPending = 'none';
-    if (s && s.count > 1 && !this.replayingInsert) {
+    // Con una flecha recién usada (sin escribir nada después) la cuenta no se repite, como en Vim (`ins_esc`).
+    if (s && s.count > 1 && !this.replayingInsert && !this.arrowUsed) {
       this.replayingInsert = true;
       for (let i = 1; i < s.count; i++) {
         if (s.kind === 'o' || s.kind === 'O') this.openLine(true);
@@ -1681,12 +1692,11 @@ export class Vim {
     if (this.pendingUndo) {
       // Lo que se escribió y se borró antes de salir (`ia<BS><Esc>`) también deja su paso, aunque el texto quede igual:
       // Vim guarda el deshacer con el primer carácter (`u_save` en `ins_char`), no al salir.
-      if (!sameLines(this.pendingUndo.lines, this.lines) || this.changeUndo || (this.insTyped && !this.insArrowed)) this.pushUndo(this.pendingUndo);
+      if (!sameLines(this.pendingUndo.lines, this.lines) || this.changeUndo || this.insTyped) this.pushUndo(this.pendingUndo);
       this.pendingUndo = null;
     }
     this.changeUndo = false;
     this.insTyped = false;
-    this.insArrowed = false;
     this.insertSession = null;
   }
 
