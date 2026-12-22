@@ -955,3 +955,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #146
 - Siguiente: `lineFeedback` en los `bug` de otra pista con menos cobertura (contar por pista los `bug` sin él)
+
+## Loop 80 · VIM · 2026-12-22
+- Qué: una macro con `u` o `<C-r>` adentro se deshace como en Vim: cada `u` o `<C-r>` de la macro corta el paso, y al terminar se juntan en uno solo los pasos anotados después del último (`macroCut`, contando lo que el tope de 500 saca por el fondo con `undoShifted`). Antes, `abcdefgh` `xqauxxq@au` daba `cdefgh` y Vim da `bcdefgh`; con la pila llena en su tope de 500, `@a` ya no se juntaba. Lo mismo para `:normal` y `:g`: `:normal u` deshace de verdad y no anota un paso falso.
+- Por qué: el parte dio VIM (más deuda, 10; JUEGO seco cedió). Es el «Siguiente» del Loop 75 (que una macro con `u` adentro también quede en un paso, y el tope de 500). Directiva §1, punto 1.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 120, frontend: tests: 1791, backend: tests: 279`. Lo esperado salió de `loop.py vim`: `abcdefgh` `xqauxxq@au` → `bcdefgh`; `xqau<C-r>xq@au` → `cdefgh`; `abcdefghijkl` `xxqbu<C-r>xqqa@bq@au` → `efghijkl`; `xxqbuxqqa@bxq@au` → `cdefghijkl`; `abcdefgh` `xqa:norm u<CR>xq@au` → `abcdefgh`; `abcdef` `xx:norm ux<CR>u` → `bcdef`; `xx:norm u<CR><C-r>` → `cdef`; `abcdef` con 501 `Ax<Esc>` y `0qaxxq@au` → `cdef` y 501 `x` [0,0]. Sin el cambio, `npx vitest run src/vim/` → `Tests 2 failed | 102 passed (104)` (`expected [ 'xqauxxq@au', 'cdefgh', … ] to deeply equal [ …'bcdefgh'… ]` y el del tope); con él, `Tests 104 passed (104)`. Los 100 casos de la revisión contra `loop.py vim --casos`: 93 coinciden; los 7 que no ya fallaban en `dev`. Puerta: `verificar: VERDE (176 s)` y `verificar: VERDE (172 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio; 100 casos contra `loop.py vim` en `loop/80` y en `dev`). Un hallazgo (arreglar): con la altura más baja, un `<C-r>` dentro de la macro hacía que el `u` siguiente deshiciera de más (siete casos, que en `dev` daban bien por casualidad). Uno menor: `xqa:norm u<CR>xq@au` empeoraba porque `:normal` anotaba un paso falso tras su `u`. Los dos en el segundo commit, que revisé yo con el mismo lote. Quedan, como en `dev`: los cambios antes del `u` de una macro cuentan como pasos separados (`xqaxxuuxq@au` → Vim `bcdefgh`, motor `cdefgh`) y `U` dentro de una macro.
+- Modelos: contexto, puerta y cierre: comando; VIM: la sesión (opus) · high, al primer intento no (`<C-r>` y `:normal u`, tras la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar sin el cambio); el revisor leyó `engineering-code-review`
+- Issues: sin pedidos
+- PR: #147
+- Siguiente: que los cambios de una macro antes de su `u` se junten en un paso como en Vim (`abcdefgh` `xqaxxuuxq@au` → `bcdefgh`)
