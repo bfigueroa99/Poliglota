@@ -3,8 +3,8 @@
 
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { TypingExercise } from '../core/types';
-import { DEFAULT_MIN_ACCURACY, startTyping, typeKey, typingStats, type KeyStats, type TypingState, type TypingStats } from '../core/typing';
-import { Keyboard } from '../ui/Keyboard';
+import { DEFAULT_MIN_ACCURACY, keyHeatmap, startTyping, typeKey, typingConsistency, typingStats, type KeyStats, type TypingState, type TypingStats } from '../core/typing';
+import { Keyboard, KeyHeatmap } from '../ui/Keyboard';
 
 interface Props {
   ex: TypingExercise;
@@ -91,6 +91,7 @@ export function TypingChallenge({ ex, locked, onSolved, weak }: Props) {
   const minAcc = ex.minAccuracy ?? DEFAULT_MIN_ACCURACY;
   const chars = [...ex.text];
   const next = state.pos < chars.length ? chars[state.pos] : undefined;
+  const finished = state.finishedAt !== null;
 
   return (
     <div className={`typing ${focused ? 'is-focused' : ''} ${locked ? 'is-locked' : ''}`}>
@@ -105,7 +106,7 @@ export function TypingChallenge({ ex, locked, onSolved, weak }: Props) {
           ref={inputRef}
           className="typing-input"
           aria-label="Escribe el texto"
-          aria-describedby={`${textId} ${hintId}`}
+          aria-describedby={finished ? textId : `${textId} ${hintId}`}
           autoCapitalize="off"
           autoComplete="off"
           autoCorrect="off"
@@ -124,7 +125,12 @@ export function TypingChallenge({ ex, locked, onSolved, weak }: Props) {
       <div className="typing-progress" aria-hidden>
         <span style={{ transform: `scaleX(${state.pos / chars.length})` }} />
       </div>
-      <Keyboard next={next} hintId={hintId} weak={weak} />
+      {/* Al terminar, el teclado deja de decir qué tecla sigue y muestra cómo le fue a cada una en este texto. */}
+      {finished ? (
+        <KeyHeatmap heat={keyHeatmap(state.keys)} consistency={typingConsistency(state.intervals)} />
+      ) : (
+        <Keyboard next={next} hintId={hintId} weak={weak} />
+      )}
       <p className="typing-coarse-note">
         En el teléfono, el teclado dibujado se oculta para dejar espacio al tuyo. La mecanografía se aprende mejor con un teclado
         físico.
