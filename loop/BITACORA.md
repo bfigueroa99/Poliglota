@@ -907,3 +907,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #142
 - Siguiente: que una macro con `u` adentro también quede en un paso (guardar el mínimo de la pila durante la macro en vez de comparar por identidad; arregla también el tope de 500)
+
+## Loop 76 · CONTENIDO · 2026-12-22
+- Qué: `lineFeedback` en los cuatro ejercicios `bug` del sexto mundo de Rust que no lo tenían (Colecciones e iteradores: dos en `vec`, uno en `hashmap`, uno en `iteradores`); 13 textos. Quien marca una línea que compila (el `for` que se queda con el vector, el `&v` del bucle, el `insert` que mueve la clave, la closure que toma el préstamo) lee por qué esa no es; en la closure, el último `inc()` dice que es él quien alarga el préstamo hasta el `println!`. Sin tocar consignas, código, respuestas ni ids.
+- Por qué: el parte dio CONTENIDO (más deuda, 9; JUEGO seco cedió). Es el «Siguiente» del Loop 73 (`lineFeedback` en los `bug` del sexto mundo de Rust). Directiva §1, punto 2.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1790, backend: tests: 279`, con un rojo de carga: `src/screens/Puzzles.test.tsx` pasa aislado (1 worker). Cada programa con `rustc --edition 2021` (1.97.0): el error en la línea de la respuesta (E0382 en 6:20 y 7:16, E0502 en 5:13 y 5:16). Variantes: sin el último `inc()` y con `for n in &names` compilan con 0 errores. `npx vitest run src/content/content.test.ts` → `Tests 43 passed (43)`. Puerta: `verificar: VERDE (160 s)` con `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio; compiló los cuatro programas y sus variantes, sin cada `mut` y sin la línea del error, y comprobó que el JSON sin los `lineFeedback` nuevos es igual al de `dev` y que el formato es el de `export_content`). Sin hallazgos.
+- Modelos: contexto, puerta y cierre: comando; contenido: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: ninguna (`docs/CONTENIDO.md` es la regla); revisión con `engineering-code-review`
+- Issues: sin pedidos
+- PR: #143
+- Siguiente: `lineFeedback` en los `bug` del séptimo mundo de Rust (Traits y genéricos, 6 sin él)
