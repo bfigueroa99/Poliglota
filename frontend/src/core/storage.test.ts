@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fullProgress } from '../test/fullProgress';
 import { emptyProgress, mergeProgress, type Progress } from './game';
-import { loadDailyShare, loadKeyStats, loadSeen, parseKeyStats, parseProgress, recordKeyStats, repairDates, saveDailyShare, saveKeyStats, saveSeen } from './storage';
+import { loadDailyShare, loadKeyStats, loadSeen, loadTypingRecords, parseKeyStats, parseProgress, parseTypingRecords, recordKeyStats, repairDates, saveDailyShare, saveKeyStats, saveSeen, saveTypingRecords } from './storage';
 import { RENAMED_KEYS } from './renamedKeys';
 import { KEY_DECAY, MAX_STORED_KEYS } from './typing';
 
@@ -69,6 +69,38 @@ describe('sumar lo de un texto a lo guardado', () => {
     expect(next.a).toEqual({ hits: 10 * KEY_DECAY + 1, misses: 1, ms: 1000 * KEY_DECAY + 100, timed: 10 * KEY_DECAY + 1 });
     expect(next.b).toEqual(a);
     expect(loadKeyStats()).toEqual(next);
+  });
+});
+
+describe('las marcas de la mecanografía libre (issue #178)', () => {
+  it('lee lo guardado y descarta lo que no entiende, sin fallar', () => {
+    const ok = { palabras: { wpm: 42, accuracy: 0.97 }, codigo: { wpm: 20, accuracy: 1 } };
+    expect(parseTypingRecords(JSON.stringify(ok))).toEqual(ok);
+    for (const raw of ['no es json', '[1, 2]', 'null', '"a"', '']) expect(parseTypingRecords(raw)).toEqual({});
+    const mixed = {
+      palabras: { wpm: 42, accuracy: 0.97 },
+      otro: { wpm: 42, accuracy: 0.97 }, // no es un tipo de texto
+      codigo: { wpm: 42.5, accuracy: 0.97 }, // los PPM se guardan enteros
+      propio: { wpm: 42, accuracy: 1.5 },
+      debiles: { wpm: 0, accuracy: 1 },
+    };
+    // Una marca imposible no se lee: quedaría imbatible.
+    expect(parseTypingRecords(JSON.stringify({ palabras: { wpm: 1e9, accuracy: 1 }, codigo: { wpm: 300, accuracy: 1 }, propio: { wpm: 301, accuracy: 1 } }))).toEqual({ codigo: { wpm: 300, accuracy: 1 } });
+    expect(parseTypingRecords(JSON.stringify(mixed))).toEqual({ palabras: { wpm: 42, accuracy: 0.97 } });
+  });
+
+  it('se guardan en su propia clave, aparte del progreso, y sin almacenamiento no falla', () => {
+    const store = memoryStorage();
+    expect(loadTypingRecords()).toEqual({});
+    saveTypingRecords({ propio: { wpm: 30, accuracy: 0.98 } });
+    expect([...store.keys()]).toEqual(['poliglota:marcas:v1']);
+    expect(loadTypingRecords()).toEqual({ propio: { wpm: 30, accuracy: 0.98 } });
+    const fail = () => {
+      throw new Error('bloqueado');
+    };
+    vi.stubGlobal('localStorage', { getItem: fail, setItem: fail });
+    expect(loadTypingRecords()).toEqual({});
+    expect(() => saveTypingRecords({})).not.toThrow();
   });
 });
 

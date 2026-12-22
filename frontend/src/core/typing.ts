@@ -240,3 +240,67 @@ export function weakKeyText(keys: readonly string[], texts: readonly string[], s
   }
   return words.join(' ');
 }
+
+// ── Marcas personales de la práctica libre ────────────────────────────────────
+
+/**
+ * Los tipos de texto de la mecanografía libre, cada uno con su marca: no se compara la prosa con el código, que se
+ * escribe más lento.
+ */
+export const PRACTICE_MODES = ['palabras', 'codigo', 'propio', 'debiles'] as const;
+export type PracticeMode = (typeof PRACTICE_MODES)[number];
+
+export const PRACTICE_MODE_LABELS: Record<PracticeMode, string> = {
+  palabras: 'Palabras',
+  codigo: 'Código',
+  propio: 'Tus textos',
+  debiles: 'Teclas débiles',
+};
+
+/** El mundo de la pista de mecanografía cuyos textos son código. */
+export const CODE_WORLD = 'para-programadores';
+
+/** La mejor carrera de un tipo de texto: PPM entero y precisión de 0 a 1 (dos decimales). */
+export interface TypingRecord {
+  wpm: number;
+  accuracy: number;
+}
+
+export type TypingRecords = Partial<Record<PracticeMode, TypingRecord>>;
+
+/** Una marca premia escribir bien rápido, no rápido a secas: con menos precisión que esto, no cuenta. */
+export const RECORD_MIN_ACCURACY = DEFAULT_MIN_ACCURACY;
+/** Con menos caracteres, un texto se escribe de un tirón y la cifra no dice nada del ritmo. */
+export const RECORD_MIN_CHARS = 20;
+
+export type RecordOutcome =
+  /** La primera marca de ese tipo de texto. */
+  | { kind: 'first'; record: TypingRecord }
+  /** Mejor que la anterior: más PPM, o los mismos con más precisión. */
+  | { kind: 'beaten'; record: TypingRecord; previous: TypingRecord }
+  /** Contaba, pero no la superó. */
+  | { kind: 'kept'; record: TypingRecord; attempt: TypingRecord }
+  /** No cuenta para la marca: le faltó precisión, o el texto es muy corto. */
+  | { kind: 'inaccurate'; attempt: TypingRecord }
+  | { kind: 'short' };
+
+/**
+ * Compara una carrera terminada con la marca de su tipo de texto. Devuelve las marcas con la nueva (si la hubo) y
+ * qué pasó, para decirlo. Las cifras se comparan como se muestran (PPM entero, precisión en %): una marca nueva se ve
+ * mayor que la anterior.
+ */
+export function recordAttempt(
+  records: TypingRecords,
+  mode: PracticeMode,
+  stats: Pick<TypingStats, 'wpm' | 'accuracy'>,
+  textLength: number,
+): { records: TypingRecords; outcome: RecordOutcome } {
+  if (textLength < RECORD_MIN_CHARS || stats.wpm <= 0) return { records, outcome: { kind: 'short' } };
+  const attempt: TypingRecord = { wpm: Math.round(stats.wpm), accuracy: Math.round(stats.accuracy * 100) / 100 };
+  if (attempt.accuracy < RECORD_MIN_ACCURACY) return { records, outcome: { kind: 'inaccurate', attempt } };
+  const previous = records[mode];
+  if (!previous) return { records: { ...records, [mode]: attempt }, outcome: { kind: 'first', record: attempt } };
+  const better = attempt.wpm > previous.wpm || (attempt.wpm === previous.wpm && attempt.accuracy > previous.accuracy);
+  if (!better) return { records, outcome: { kind: 'kept', record: previous, attempt } };
+  return { records: { ...records, [mode]: attempt }, outcome: { kind: 'beaten', record: attempt, previous } };
+}

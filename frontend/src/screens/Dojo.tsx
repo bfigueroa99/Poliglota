@@ -3,9 +3,25 @@
 
 import { useId, useMemo, useState } from 'react';
 import { allLevels, dayOf, isUnlocked, trackStats } from '../core/game';
-import { loadKeyStats, recordKeyStats } from '../core/storage';
+import { loadKeyStats, loadTypingRecords, recordKeyStats, saveTypingRecords } from '../core/storage';
 import type { TypingExercise, VimExercise } from '../core/types';
-import { MIN_KEY_SAMPLES, typingTexts, weakKeys, weakKeyText, type KeyStats } from '../core/typing';
+import {
+  CODE_WORLD,
+  MIN_KEY_SAMPLES,
+  PRACTICE_MODE_LABELS,
+  PRACTICE_MODES,
+  RECORD_MIN_ACCURACY,
+  RECORD_MIN_CHARS,
+  recordAttempt,
+  typingTexts,
+  weakKeys,
+  weakKeyText,
+  type KeyStats,
+  type PracticeMode,
+  type RecordOutcome,
+  type TypingRecord,
+  type TypingRecords,
+} from '../core/typing';
 import { TypingChallenge } from '../exercises/TypingChallenge';
 import { CodeLab } from '../practice/CodeLab';
 import { TrackBadge } from '../ui/common';
@@ -20,6 +36,9 @@ import { play } from '../ui/sound';
 import { VimEditor } from '../vim/VimEditor';
 import { DailyCard } from './DailyCard';
 import { AHEAD_RULE } from './Sessions';
+
+/** Desde cuántos caracteres un texto de la pista cuenta como largo para «al azar», por tipo de texto. */
+const LONG_TEXT = { palabras: 60, codigo: 40 } as const;
 
 /** La meta del texto de las teclas débiles: la misma que la de un texto propio. */
 const WEAK_PRACTICE_WPM = 25;
@@ -269,28 +288,54 @@ function RandomChallenge() {
 }
 
 const pct = (x: number) => `${Math.round(x * 100)} %`;
+const mark = (r: TypingRecord) => `${r.wpm} PPM con ${pct(r.accuracy)} de precisión`;
+
+/** Qué pasó con la marca al terminar un texto, dicho en una frase. */
+function recordLine(mode: PracticeMode, o: RecordOutcome): string {
+  const name = PRACTICE_MODE_LABELS[mode];
+  switch (o.kind) {
+    case 'first':
+      return `Primera marca en ${name}: ${mark(o.record)}.`;
+    case 'beaten':
+      return `¡Nueva marca en ${name}! ${mark(o.record)} (antes, ${o.previous.wpm} PPM con ${pct(o.previous.accuracy)}).`;
+    case 'kept':
+      return `Esta vez, ${mark(o.attempt)}. Tu marca en ${name} sigue en ${o.record.wpm} PPM con ${pct(o.record.accuracy)}.`;
+    case 'inaccurate':
+      return `Esta vez, ${mark(o.attempt)}: la marca cuenta desde ${pct(RECORD_MIN_ACCURACY)} de precisión.`;
+    case 'short':
+      return `Este texto es muy corto para una marca: cuenta desde ${RECORD_MIN_CHARS} caracteres.`;
+  }
+}
 
 function TypingPanel() {
   const typing = useFullTrack('mecanografia');
   const [n, setN] = useState(0);
   const [custom, setCustom] = useState('');
-  // El texto en juego y, si es la práctica de teclas débiles, cuáles marcar en el teclado.
-  const [current, setCurrent] = useState<{ ex: TypingExercise; weak?: string[] } | null>(null);
+  // El texto en juego, su tipo (cada uno con su marca) y, si es la práctica de teclas débiles, cuáles marcar.
+  const [current, setCurrent] = useState<{ ex: TypingExercise; mode: PracticeMode; weak?: string[] } | null>(null);
   const [done, setDone] = useState(false);
   const [keyStats, setKeyStats] = useState<KeyStats>(loadKeyStats);
+  const [records, setRecords] = useState<TypingRecords>(loadTypingRecords);
+  const [outcome, setOutcome] = useState<RecordOutcome | null>(null);
+  const recordsId = useId();
   const [note, setNote] = useState('');
   const weak = useMemo(() => weakKeys(keyStats), [keyStats]);
   const weakId = useId();
 
-  const pool = useMemo(
-    () => (typing ? allLevels(typing).flatMap((l) => l.exercises.filter((e): e is TypingExercise => e.kind === 'typing')) : []),
-    [typing],
-  );
+  // Los textos de la pista, separados en prosa y código: cada uno tiene su marca.
+  const pools = useMemo(() => {
+    const of = (code: boolean) =>
+      (typing?.worlds ?? [])
+        .filter((w) => (w.id === CODE_WORLD) === code)
+        .flatMap((w) => w.levels.flatMap((l) => l.exercises.filter((e): e is TypingExercise => e.kind === 'typing')));
+    return { palabras: of(false), codigo: of(true) };
+  }, [typing]);
   const texts = useMemo(() => (typing ? typingTexts(typing) : []), [typing]);
 
-  const start = (ex: TypingExercise, weakKeysToMark?: string[]) => {
-    setCurrent({ ex, weak: weakKeysToMark });
+  const start = (ex: TypingExercise, mode: PracticeMode, weakKeysToMark?: string[]) => {
+    setCurrent({ ex, mode, weak: weakKeysToMark });
     setDone(false);
+    setOutcome(null);
     setN((k) => k + 1);
   };
   /** Un texto con palabras de la pista que tienen las teclas débiles (core/typing.ts, weakKeyText). */
@@ -302,17 +347,26 @@ function TypingPanel() {
       return;
     }
     setNote('');
-    start({ kind: 'typing', prompt: 'Tus teclas débiles', explain: '', text, targetWpm: WEAK_PRACTICE_WPM }, keys);
+    start({ kind: 'typing', prompt: 'Tus teclas débiles', explain: '', text, targetWpm: WEAK_PRACTICE_WPM }, 'debiles', keys);
   };
-  const random = () => {
-    // Los textos más largos de la pista, que son los que entrenan el ritmo.
-    const long = pool.filter((e) => e.text.length >= 60);
+  const random = (mode: 'palabras' | 'codigo') => {
+    // Los textos más largos de la pista, que son los que entrenan el ritmo. El código es más corto: con 60 caracteres
+    // quedaban 2 textos de 35, y con 40 quedan 12.
+    const pool = pools[mode];
+    const long = pool.filter((e) => e.text.length >= LONG_TEXT[mode]);
     const list = long.length ? long : pool;
-    if (list.length) start(list[Math.floor(Math.random() * list.length)]);
+    if (list.length) start(list[Math.floor(Math.random() * list.length)], mode);
   };
   const fromCustom = () => {
     const text = custom.replace(/\t/g, '    ').replace(/[ ]+\n/g, '\n').trim().slice(0, 400);
-    if (text) start({ kind: 'typing', prompt: 'Tu texto', explain: '', text, targetWpm: 25 });
+    if (text) start({ kind: 'typing', prompt: 'Tu texto', explain: '', text, targetWpm: 25 }, 'propio');
+  };
+  /** Otro texto del mismo tipo; el propio se vuelve a escribir. */
+  const again = () => {
+    if (!current) return;
+    if (current.mode === 'debiles') practiceWeak();
+    else if (current.mode === 'propio') start(current.ex, 'propio');
+    else random(current.mode);
   };
 
   return (
@@ -338,8 +392,25 @@ function TypingPanel() {
           </>
         )}
       </div>
+      <div className="typing-records">
+        <h3 id={recordsId}>Tus marcas</h3>
+        <p className="muted small">
+          La mejor velocidad de cada tipo de texto, en este dispositivo. Cuenta con al menos {pct(RECORD_MIN_ACCURACY)} de precisión.
+        </p>
+        <ul className="records-list" aria-labelledby={recordsId}>
+          {PRACTICE_MODES.map((m) => {
+            const r = records[m];
+            return (
+              <li key={m}>
+                {PRACTICE_MODE_LABELS[m]}: {r ? `${r.wpm} PPM · ${pct(r.accuracy)}` : <span className="muted">sin marca todavía</span>}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
       <div className="typing-practice-actions">
-        <button className="btn primary" type="button" onClick={random} disabled={pool.length === 0}>Un texto al azar</button>
+        <button className="btn primary" type="button" onClick={() => random('palabras')} disabled={pools.palabras.length === 0}>Un texto al azar</button>
+        <button className="btn primary" type="button" onClick={() => random('codigo')} disabled={pools.codigo.length === 0}>Código al azar</button>
         <span className="muted small">o pega el tuyo (hasta 400 caracteres):</span>
       </div>
       <div className="typing-custom">
@@ -353,21 +424,34 @@ function TypingPanel() {
             ex={current.ex}
             locked={done}
             weak={current.weak}
-            onSolved={(_stats, keys) => {
-              play('good');
+            onSolved={(stats, keys) => {
               setDone(true);
               // Lo escrito suma a las teclas débiles de este dispositivo, y la lista de arriba se pone al día.
               setKeyStats(recordKeyStats(keys));
+              // La marca se lee de lo guardado: otra pestaña pudo haberla movido.
+              const stored = loadTypingRecords();
+              const next = recordAttempt(stored, current.mode, stats, current.ex.text.length);
+              if (next.records !== stored) saveTypingRecords(next.records);
+              setRecords(next.records);
+              setOutcome(next.outcome);
+              play(next.outcome.kind === 'beaten' ? 'win' : 'good');
             }}
           />
-          {done && (
-            <p className="banner goal">
-              ¡Listo!{' '}
-              <button className="link-btn" type="button" onClick={current.weak ? practiceWeak : random}>
-                {current.weak ? 'Otra práctica' : 'Otro texto'}
-              </button>
+          {/* La región de la marca existe desde que empieza el texto: al terminar, el campo se bloquea y el foco se
+              pierde, y un lector de pantalla solo anuncia lo que cambia dentro de una región que ya estaba. */}
+          <div className={done ? 'banner goal typing-done' : undefined}>
+            <p role="status" aria-label="Tu marca" className={outcome?.kind === 'beaten' ? 'record-new' : undefined}>
+              {outcome && (outcome.kind === 'beaten' ? <strong>{recordLine(current.mode, outcome)}</strong> : recordLine(current.mode, outcome))}
             </p>
-          )}
+            {done && (
+              <p>
+                ¡Listo!{' '}
+                <button className="link-btn" type="button" onClick={again}>
+                  {current.mode === 'debiles' ? 'Otra práctica' : current.mode === 'propio' ? 'Escribirlo otra vez' : 'Otro texto'}
+                </button>
+              </p>
+            )}
+          </div>
         </div>
       )}
     </div>

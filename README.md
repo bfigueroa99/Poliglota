@@ -82,7 +82,7 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
 - **Práctica**: el reto del día, el repaso del día (y, si está vacío, repasar por adelantado los 10 que vencen antes:
   acertar no cambia su fecha y fallar los trae mañana), práctica libre de cada pista (sin vidas, a tu medida), un editor Vim libre
   con guía rápida y retos al azar, mecanografía libre (con tus propios textos y con tus teclas débiles: las que más
-  errores y lentitud te dan, con palabras para practicarlas) y una zona de código donde JavaScript corre de verdad.
+  errores y lentitud te dan, con palabras para practicarlas, y con tu marca personal por tipo de texto) y una zona de código donde JavaScript corre de verdad.
 - **Puzzles** (`#puzzles`): ocho juegos para usar lo aprendido de otra forma, con ocho puzzles cada uno (doce las
   Transmisiones), de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
   regex** (llenar una cuadrícula para que cada fila y columna calce con su expresión regular), las **Tuberías de
