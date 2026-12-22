@@ -161,4 +161,36 @@ describe('la tarjeta de la cuenta', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Usuario o contraseña incorrectos.');
     expect(status).toHaveTextContent('');
   });
+
+  it.each([
+    ['Entrar', 'POST auth/login/'],
+    ['Crear cuenta', 'POST auth/register/'],
+  ])('«%s» con éxito deja el foco en la sesión iniciada, que el lector lee', async (name, route) => {
+    seedProgress();
+    network.routes = { ...routes(400, {}), [route]: () => ({ status: 200, json: { user: { username: 'ana' } } }) };
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    await user.type(await screen.findByLabelText('Usuario'), 'ana');
+    await user.type(screen.getByLabelText('Contraseña'), 'clave-larga-123');
+    const button = screen.getByRole('button', { name });
+    button.focus();
+    await user.keyboard('{Enter}');
+
+    // El formulario se desmonta: sin esto, el foco caería al <body> y nada diría que la sesión empezó.
+    const session = await screen.findByText(/Sesión iniciada como/);
+    expect(session).toHaveTextContent('Sesión iniciada como ana');
+    expect(session).toHaveFocus();
+    // El Tab siguiente sigue desde la tarjeta: llega a «Cerrar sesión».
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toHaveFocus();
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('una sesión que ya estaba al abrir el perfil no se lleva el foco', async () => {
+    seedProgress();
+    network.routes = { ...routes(400, {}), 'GET auth/me/': () => ({ status: 200, json: { user: { username: 'ana' } } }), 'GET progress/': () => ({ status: 200, json: { progress: null } }) };
+    renderApp('#perfil');
+    const session = await screen.findByText(/Sesión iniciada como/);
+    expect(session).not.toHaveFocus();
+  });
 });

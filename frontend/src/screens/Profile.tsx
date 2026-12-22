@@ -2,7 +2,7 @@
 // avance por pista, la vitrina («Tu estilo»: temas, mascotas y la tienda), el estante de medallas y los ajustes (meta diaria,
 // modo, sonido, exportar, importar y reiniciar).
 
-import { useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ACHIEVEMENTS, currentStreak, dayOf, emptyProgress, playerLevel, setStreakGoal, trackStats, type Progress } from '../core/game';
 import { goalChoices } from '../core/streakGoal';
 import { MONTHLY_TARGET, monthName, monthOf } from '../core/quests';
@@ -329,6 +329,15 @@ function AccountCard() {
   const [errors, setErrors] = useState<string[]>([]);
   // Lo que espera al servidor: el aviso de estado dice cuál de los dos («Entrando…» o «Creando la cuenta…»).
   const [busy, setBusy] = useState<'login' | 'register' | null>(null);
+  // Al entrar o crear la cuenta desde aquí, el formulario se desmonta: el foco pasa a la línea de la sesión iniciada,
+  // que el lector lee, en vez de caer al <body>. Una sesión que ya estaba al abrir el perfil no se lleva el foco.
+  const [entered, setEntered] = useState(false);
+  const sessionLine = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (!entered || !user) return;
+    sessionLine.current?.focus();
+    setEntered(false);
+  }, [entered, user]);
 
   if (checking) {
     return (
@@ -358,7 +367,7 @@ function AccountCard() {
     return (
       <section className="card account">
         <h2>Cuenta</h2>
-        <p>
+        <p className="account-session" ref={sessionLine} tabIndex={-1}>
           Sesión iniciada como <strong>{user.username}</strong> · <span className={`sync sync-${sync}`}>{SYNC_LABEL[sync]}</span>
         </p>
         <button className="btn ghost" type="button" onClick={() => void logout()}>Cerrar sesión</button>
@@ -374,7 +383,10 @@ function AccountCard() {
     const errs = await (kind === 'login' ? login(username, password) : register(username, password));
     setBusy(null);
     setErrors(errs ?? []);
-    if (!errs) setPassword('');
+    if (!errs) {
+      setPassword('');
+      setEntered(true);
+    }
   };
 
   return (
