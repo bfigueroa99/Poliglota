@@ -1780,8 +1780,9 @@ export class Vim {
         this.stopReplace();
         return false;
       case 'Tab':
+        // Como en Vim, Tab pisa un solo carácter (con `expandtab`, sus espacios son una entrada: Backspace lo devuelve).
         this.stopReplace();
-        for (const ch of SHIFT) this.overwrite(ch);
+        this.overwrite(SHIFT);
         return true;
     }
     if ([...key].length !== 1) return false;
@@ -1799,7 +1800,7 @@ export class Vim {
     this.insTyped = true;
   }
 
-  /** Pisa el carácter del cursor (un punto de código entero) con `s`, o lo agrega al final de la línea. */
+  /** Pisa el carácter del cursor (un punto de código entero) con `s` (uno o, con Tab, varios), o lo agrega al final. */
   private overwrite(s: string): void {
     this.autoIndented = false;
     const line = this.lines[this.row];

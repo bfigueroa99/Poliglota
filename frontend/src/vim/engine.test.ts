@@ -1047,6 +1047,10 @@ describe('modo reemplazar (R)', () => {
       ['hola mundo', 'Rab<Left>x<Right>y<BS><BS><BS><Esc>', [0, 0], 'axla mundo', [0, 0], 'normal'],
       ['hola mundo', 'Rab<Right><Right>c<Esc>', [0, 0], 'ablacmundo', [0, 4], 'normal'],
       ['hola\nmundo', 'Rab<Down>c<Esc>', [0, 0], 'abla\nmucdo', [1, 2], 'normal'],
+      // Tab pisa un solo carácter con la sangría (como Vim con `expandtab`, `ts=4`, `sts=4`), y Backspace lo devuelve.
+      ['hola', 'R<Tab>x<Esc>', [0, 0], '    xla', [0, 4], 'normal'],
+      ['hola', 'R<Tab><BS>x<Esc>', [0, 0], 'xola', [0, 0], 'normal'],
+      ['', 'R<Tab>a<Esc>', [0, 0], '    a', [0, 4], 'normal'],
       // `<C-r>` escribe el registro como tecleado: también pisa.
       ['ab\nhola', 'yiwjR<C-r>0x<Esc>', [0, 0], 'ab\nabxa', [1, 2], 'normal'],
       // Un carácter fuera del plano básico pisa uno, y Backspace lo devuelve entero (columnas en UTF-16).

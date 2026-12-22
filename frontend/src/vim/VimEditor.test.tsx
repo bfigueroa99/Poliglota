@@ -136,10 +136,10 @@ describe('el modo reemplazar en pantalla', () => {
       ['ch cur', 'l'],
       ['ch', 'a mundo'],
     ]);
-    // Tab es de Vim mientras se escribe: pisa con la sangría y el foco no se va.
+    // Tab es de Vim mientras se escribe: pisa la letra del cursor con la sangría y el foco no se va.
     await user.keyboard('{Tab}');
     expect(editor).toHaveFocus();
-    expect(container.querySelector('.vim-text')?.textContent).toBe('xy    undo');
+    expect(container.querySelector('.vim-text')?.textContent).toBe('xy    a mundo');
     expect(await axeViolations(container)).toEqual([]);
     await user.keyboard('{Escape}');
     expect(screen.getByText('NORMAL')).toBeInTheDocument();
