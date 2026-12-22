@@ -1173,9 +1173,14 @@ export class Vim {
       case 'J':
         this.join(Math.max(2, n));
         return;
-      case 'u':
-        for (let i = 0; i < n; i++) this.undo();
+      case 'u': {
+        // Como `u_undo` de Vim: con cambios sin cortar dentro de la macro o del `:normal`, deshace solo ese bloque,
+        // aunque traiga cuenta (`:norm xx3u` deshace las dos `x` y nada más).
+        const unsynced = this.syncAt !== null && (this.depth > 0 || this.grouping > 0) && this.undoStack.length + this.undoShifted > this.syncAt;
+        const times = unsynced ? 1 : n;
+        for (let i = 0; i < times; i++) this.undo();
         return;
+      }
       case 'C-r':
         for (let i = 0; i < n; i++) this.redo();
         return;

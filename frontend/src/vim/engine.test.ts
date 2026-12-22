@@ -1521,11 +1521,23 @@ describe('macros', () => {
       [':norm ux<CR>', 'abcdefghijkl', [0, 0]],
       ['xqa<C-r>xq@a', 'cdefghijkl', [0, 0]],
       ['qaxq:norm uux<CR>', 'abcdefghijkl', [0, 0]],
+      // Con cambios sin cortar, Vim deshace solo ese bloque aunque el `u` traiga cuenta.
+      [':norm xx3ux<CR>', 'bcdefghijkl', [0, 0]],
+      ['xxx:norm xx2ux<CR>', 'efghijkl', [0, 0]],
+      ['xxx:norm xx2ux<CR>u', 'defghijkl', [0, 0]],
+      ['xxx:norm xx2u2ux<CR>', 'cdefghijkl', [0, 0]],
+      ['xxxqaxx2u2uxq@a', 'bcdefghijkl', [0, 0]],
+      ['qaxxxx2uq@a', 'cdefghijkl', [0, 0]],
+      ['qaxxxx2uq@au', 'bcdefghijkl', [0, 0]],
+      ['xqaxx3uxq@a', 'cdefghijkl', [0, 0]],
+      ['xxqax2uxq@a', 'defghijkl', [0, 0]],
     ];
     for (const [teclas, esperado, cursor] of casos) {
       const v = run('abcdefghijkl', teclas);
       expect([teclas, v.text, v.cursor]).toEqual([teclas, esperado, cursor]);
     }
+    // `:g` también: cada línea deshace solo sus dos `x`.
+    expect(run('abcd\nefgh\nijkl\nmnop', ':g/./normal xx2ux<CR>').text).toBe('bcd\nefgh\nijkl\nmnop');
   });
 
   it('con la pila de deshacer en su tope de 500, @a también se deshace de una vez', () => {
