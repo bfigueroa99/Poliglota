@@ -860,3 +860,14 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (las pruebas vistas fallar sin cada cambio); el revisor leyó `engineering-code-review`
 - Issues: sin pedidos
 - PR: #138
+
+## Loop 72 · JUEGO · 2026-12-22
+- Qué: sin cambio de código. El parte dio JUEGO porque el Loop 71 tocó `frontend/src/core/storage.ts` (`repairDates`), que está en lo que mira el modo; no es una regla del juego. Volví a comparar con el README lo que se pudo mover: la racha y los protectores (`advanceStreak`: cada 7 días, tope 2), el repaso de las rondas (`buildRound` e `interleave`: desde el cuarto nivel, 1, 2 o 3 según la ronda, nunca en los dos primeros ni en los dos últimos lugares; el jefe, uno de cada nivel de su mundo), la XP de los puzzles (`puzzleValue`: de 10 a 50, la diferencia al mejorar, nada al repetir) y la de los talleres (5 por paso, 20 y 40 al terminar). Todo coincide.
+- Por qué: el parte dio JUEGO (más deuda, 36). Desde el Loop 54 (JUEGO, Rinde: nada) el único cambio en `frontend/src/core/` fue `storage.ts`; los «Siguiente» de JUEGO que quedan son una decisión de producto (Loop 37: si un acierto con ayuda suma a la seguidilla que devuelve una vida) o esperan al dueño (Loop 43, issue #119). Esta entrada vuelve a dejar el modo seco, para que no gaste otra casilla hasta que cambie una regla.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1785, backend: tests: 279`. `git diff --stat` de `frontend/src/core` desde la bitácora del Loop 54 hasta `dev`: solo `storage.ts` y `storage.test.ts`. Lectura de `advanceStreak`, `buildRound`, `interleave`, `puzzleValue`, `puzzleXp`, `applyPuzzle` y `WORKSHOP_STEP_XP`/`WORKSHOP_DONE_XP` contra «Rondas y dominio», «Dificultad a tu medida», «Racha», «Puzzles» y «Talleres» del README.
+- Rinde: nada
+- Revisión: propia: no hay diff de código que revisar; la entrada la releí contra el código citado.
+- Modelos: contexto, puerta y cierre: comando; JUEGO: la sesión (opus) · medium, al primer intento sí
+- Skills: ninguna (sin cambio de código, no hubo prueba que escribir)
+- Issues: Refs #119
+- PR: #139
