@@ -27,6 +27,11 @@ test('crea una cuenta desde el perfil: la sesión sobrevive a recargar y se pued
 
   await perfil.cerrarSesion();
   await expect(page.getByRole('button', { name: 'Crear cuenta' })).toBeVisible();
+  // «Cerrar sesión» se desmonta: el foco pasa al título de la tarjeta, no al <body>, y el Tab siguiente llega a «Usuario».
+  await expect(perfil.cuenta.getByRole('heading', { level: 2, name: 'Cuenta' })).toBeFocused();
+  await expect(perfil.cuenta.getByRole('status')).toHaveText('Sesión cerrada.');
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Usuario')).toBeFocused();
   // Cerrada también en el servidor: al recargar sigue fuera.
   await page.reload();
   await expect(page.getByRole('button', { name: 'Crear cuenta' })).toBeVisible();

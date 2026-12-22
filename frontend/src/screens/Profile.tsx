@@ -340,6 +340,20 @@ function AccountCard() {
     const active = document.activeElement;
     if (!active || active === document.body) sessionLine.current?.focus();
   }, [entered, user]);
+  // Al cerrar sesión, «Cerrar sesión» se desmonta: el foco pasa al título de la tarjeta, en vez de caer al <body>, y el
+  // Tab siguiente llega a «Usuario». El aviso de estado dice que la sesión se cerró.
+  const [left, setLeft] = useState(false);
+  // El aviso se escribe en el render siguiente al que monta el formulario: una región que nace con su texto casi
+  // nunca se anuncia, una que ya estaba vacía y cambia, sí.
+  const [closedNote, setClosedNote] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!left || user) return;
+    setLeft(false);
+    setClosedNote(true);
+    const active = document.activeElement;
+    if (!active || active === document.body) heading.current?.focus();
+  }, [left, user]);
 
   if (checking) {
     return (
@@ -372,13 +386,23 @@ function AccountCard() {
         <p className="account-session" ref={sessionLine} tabIndex={-1}>
           Sesión iniciada como <strong>{user.username}</strong> · <span className={`sync sync-${sync}`}>{SYNC_LABEL[sync]}</span>
         </p>
-        <button className="btn ghost" type="button" onClick={() => void logout()}>Cerrar sesión</button>
+        <button
+          className="btn ghost"
+          type="button"
+          onClick={() => {
+            setErrors([]);
+            void logout().then(() => setLeft(true));
+          }}
+        >
+          Cerrar sesión
+        </button>
       </section>
     );
   }
 
   const submit = async (kind: 'login' | 'register') => {
     if (busy) return;
+    setClosedNote(false);
     // Sin el aviso de antes: si el servidor repite el mismo error, el aviso vuelve a aparecer y el lector lo lee.
     setErrors([]);
     setBusy(kind);
@@ -393,7 +417,7 @@ function AccountCard() {
 
   return (
     <section className="card account">
-      <h2>Cuenta</h2>
+      <h2 ref={heading} tabIndex={-1}>Cuenta</h2>
       <p className="muted">Con una cuenta, tu progreso se guarda en el servidor, se sincroniza entre dispositivos y entras al ranking. Lo que jugaste en este navegador se suma al entrar.</p>
       <form
         className="account-form"
@@ -435,7 +459,7 @@ function AccountCard() {
         </div>
         {/* Siempre en la página, vacío mientras no espera: un lector anuncia lo que cambia en una región que ya existía. */}
         <p className="muted small account-status" role="status">
-          {busy === 'login' ? 'Entrando…' : busy === 'register' ? 'Creando la cuenta…' : ''}
+          {busy === 'login' ? 'Entrando…' : busy === 'register' ? 'Creando la cuenta…' : closedNote ? 'Sesión cerrada.' : ''}
         </p>
       </form>
     </section>

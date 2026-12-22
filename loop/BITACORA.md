@@ -919,3 +919,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #143
 - Siguiente: `lineFeedback` en los `bug` del séptimo mundo de Rust (Traits y genéricos, 6 sin él)
+
+## Loop 77 · QA · 2026-12-22
+- Qué: en la tarjeta «Cuenta» del perfil, «Cerrar sesión» deja el foco en el título «Cuenta» (`tabIndex={-1}`, sin marco, como los títulos) y el aviso de estado dice «Sesión cerrada.»; el Tab siguiente llega a «Usuario». Antes el botón se desmontaba, el foco caía al `<body>`, el Tab siguiente empezaba desde arriba y nada decía que la sesión se cerró. Solo si el foco quedó en el `<body>`. El aviso se escribe en el render siguiente al que monta el formulario, para que la región ya exista vacía y el lector lo anuncie.
+- Por qué: el parte dio QA (más deuda, 6; JUEGO seco cedió). Es el «Siguiente» del Loop 74 (que «Cerrar sesión» deje el foco en la tarjeta). Directiva §1, punto 3.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1790, backend: tests: 279`, con un rojo de carga: `src/screens/Puzzles.test.tsx` pasa aislado (1 worker). Sin el cambio, la prueba nueva de `Profile.test.tsx` → `1 failed | 15 passed`; con él, `npx vitest run src/screens/Profile.test.tsx src/state.test.tsx` → `Tests 23 passed (23)`. La e2e `e2e/django/cuenta.e2e.ts` (foco en el título, «Sesión cerrada.» y Tab a «Usuario»): sin el cambio → `expect(locator).toBeFocused() failed … Received: inactive`, `1 failed`; con él, `3 passed`. Tras la revisión, con el primer commit la prueba nueva → `expected [ 'Sesión cerrada.' ] to deeply equal [ '' ]`; con el arreglo, `Tests 16 passed (16)` y la e2e `3 passed (12.4s)`. Puerta: `verificar: VERDE (177 s)` y `verificar: VERDE (177 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio; vio fallar la prueba nueva con el `Profile.tsx` de `dev`). Un hallazgo (arreglar): la región de estado nacía con «Sesión cerrada.» (cerrar sesión y montar el formulario caían en el mismo render) y una región que nace llena casi nunca se anuncia; lo comprobó con un `MutationObserver`. Arreglado en el segundo commit, con esa misma comprobación en la prueba, que revisé yo.
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · medium, al primer intento no (el aviso, tras la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/accessibility-review/SKILL.md` (2.4.3 orden del foco; 4.1.3 mensajes de estado); el revisor leyó `engineering-code-review` y `accessibility-review`
+- Issues: sin pedidos
+- PR: #144
+- Siguiente: que un `logout` que falla (sin red) lo diga en la tarjeta en vez de quedar como una promesa rechazada sin aviso
