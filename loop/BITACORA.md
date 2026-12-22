@@ -778,3 +778,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #131
 - Siguiente: que la tarjeta de la cuenta diga en un `role="status"` que está entrando o creando la cuenta mientras espera al servidor
+
+## Loop 65 · VIM · 2026-12-22
+- Qué: una inserción que escribe y borra antes de salir (`ia<BS><Esc>`, `ia<C-w><Esc>`, `ia<C-u><Esc>`, `i<C-r>"<BS><Esc>`) deja su paso de deshacer aunque el texto quede igual, como Vim, que guarda el deshacer con el primer carácter (`u_save` en `ins_char`): el `u` siguiente deshace ese paso vacío y no el cambio de antes; `.` la repite con su paso. Con una flecha de por medio se queda como antes (Vim corta ahí el deshacer en dos y el motor no corta). `insTyped` e `insArrowed` en `frontend/src/vim/engine.ts`.
+- Por qué: el parte dio VIM (más deuda, 8; JUEGO seco cedió). Es el «Siguiente» del Loop 61 (que una inserción que escribe y borra deje su paso de deshacer). Directiva §1, punto 1.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1778, backend: tests: 278`. Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): `ab\n` `xGia<BS><Esc>u` → `b\n` [1,0], y así cada caso de la prueba. Sin el cambio, `npx vitest run src/vim/engine.test.ts` → `"ab\n" xGia<BS><Esc>u: expected [ 'ab\n', [ +0, +0 ], 'normal' ] to deeply equal [ 'b\n', [ 1, +0 ], 'normal' ]`; con él, `npx vitest run src/vim/` → `Tests 101 passed (101)`. 613 secuencias al azar (inserciones con `<BS>`, `<C-w>`, `<C-u>`, `<Del>`, flechas, `<CR>`, `<C-r>"`, y después `u`, `uu`, `u<C-r>`, `.u`) contra vim: 203 diferencias en `dev`, 191 en la rama. Dos aparecen nuevas (`xjO<BS><Esc>uu<C-r>`, `xGO<C-u><Esc>uu<C-r>`): los pasos ya son los de Vim y queda a la vista el cursor de `<C-r>` al rehacer un `x`, que ya difería en `dev` (`xjA<Esc>u<C-r>`). Puerta: `verificar: VERDE (107 s)` y `verificar: VERDE (109 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio; 4.500 secuencias al azar contra vim en `dev` y en la rama: 0 diferencias nuevas en las tandas sin flechas, 82 arregladas). Un hallazgo (arreglar): con una flecha de por medio (`xia<Left><Del><Esc>u`) la rama dejaba un solo paso y se apartaba de Vim; arreglado en el segundo commit con `insArrowed`, que revisé yo. Uno menor: la prueba estaba en «movimientos»; pasó a «deshacer, rehacer y repetir». Quedan, de antes: el motor no corta el deshacer en una flecha, el cursor de `<C-r>` al rehacer, `<BS>` en la columna 0 une líneas, y `A<Del><Esc>` al final de la última línea no deja su paso vacío.
+- Modelos: contexto, puerta y cierre: comando; VIM: la sesión (opus) · high, al primer intento no (la flecha, tras la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar con el `engine.ts` de `dev`); el revisor leyó `engineering-code-review`
+- Issues: sin pedidos
+- PR: #132
+- Siguiente: que una flecha en modo insertar corte el deshacer en dos, como Vim (`ab\ncd` `xia<Left>b<Esc>u` → `ab\ncd` [0,0])
