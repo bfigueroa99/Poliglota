@@ -37,6 +37,9 @@ import { VimEditor } from '../vim/VimEditor';
 import { DailyCard } from './DailyCard';
 import { AHEAD_RULE } from './Sessions';
 
+/** Desde cuántos caracteres un texto de la pista cuenta como largo para «al azar», por tipo de texto. */
+const LONG_TEXT = { palabras: 60, codigo: 40 } as const;
+
 /** La meta del texto de las teclas débiles: la misma que la de un texto propio. */
 const WEAK_PRACTICE_WPM = 25;
 
@@ -347,9 +350,10 @@ function TypingPanel() {
     start({ kind: 'typing', prompt: 'Tus teclas débiles', explain: '', text, targetWpm: WEAK_PRACTICE_WPM }, 'debiles', keys);
   };
   const random = (mode: 'palabras' | 'codigo') => {
-    // Los textos más largos de la pista, que son los que entrenan el ritmo.
+    // Los textos más largos de la pista, que son los que entrenan el ritmo. El código es más corto: con 60 caracteres
+    // quedaban 2 textos de 35, y con 40 quedan 12.
     const pool = pools[mode];
-    const long = pool.filter((e) => e.text.length >= 60);
+    const long = pool.filter((e) => e.text.length >= LONG_TEXT[mode]);
     const list = long.length ? long : pool;
     if (list.length) start(list[Math.floor(Math.random() * list.length)], mode);
   };
@@ -433,21 +437,21 @@ function TypingPanel() {
               play(next.outcome.kind === 'beaten' ? 'win' : 'good');
             }}
           />
-          {done && (
-            <div className="banner goal typing-done">
-              {outcome && (
-                <p className={outcome.kind === 'beaten' ? 'record-new' : undefined}>
-                  {outcome.kind === 'beaten' ? <strong>{recordLine(current.mode, outcome)}</strong> : recordLine(current.mode, outcome)}
-                </p>
-              )}
+          {/* La región de la marca existe desde que empieza el texto: al terminar, el campo se bloquea y el foco se
+              pierde, y un lector de pantalla solo anuncia lo que cambia dentro de una región que ya estaba. */}
+          <div className={done ? 'banner goal typing-done' : undefined}>
+            <p role="status" aria-label="Tu marca" className={outcome?.kind === 'beaten' ? 'record-new' : undefined}>
+              {outcome && (outcome.kind === 'beaten' ? <strong>{recordLine(current.mode, outcome)}</strong> : recordLine(current.mode, outcome))}
+            </p>
+            {done && (
               <p>
                 ¡Listo!{' '}
                 <button className="link-btn" type="button" onClick={again}>
                   {current.mode === 'debiles' ? 'Otra práctica' : current.mode === 'propio' ? 'Escribirlo otra vez' : 'Otro texto'}
                 </button>
               </p>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
     </div>

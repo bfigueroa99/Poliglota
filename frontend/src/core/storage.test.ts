@@ -84,6 +84,8 @@ describe('las marcas de la mecanografía libre (issue #178)', () => {
       propio: { wpm: 42, accuracy: 1.5 },
       debiles: { wpm: 0, accuracy: 1 },
     };
+    // Una marca imposible no se lee: quedaría imbatible.
+    expect(parseTypingRecords(JSON.stringify({ palabras: { wpm: 1e9, accuracy: 1 }, codigo: { wpm: 300, accuracy: 1 }, propio: { wpm: 301, accuracy: 1 } }))).toEqual({ codigo: { wpm: 300, accuracy: 1 } });
     expect(parseTypingRecords(JSON.stringify(mixed))).toEqual({ palabras: { wpm: 42, accuracy: 0.97 } });
   });
 

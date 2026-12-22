@@ -217,8 +217,10 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   marca es el PPM más alto, y a igual PPM, la precisión más alta, con las cifras redondeadas como se muestran. Solo
   cuenta con 95 % de precisión o más (premia escribir bien rápido, no rápido a secas) y en textos de 20 caracteres o
   más. Al terminar, una frase dice si es la primera marca, si la superaste (con la anterior), cuánto hiciste si no, o
-  por qué no contó. Se guarda como las teclas débiles: por dispositivo, fuera del progreso (`core/typing.ts`,
-  `recordAttempt`).
+  por qué no contó, en una región que el lector de pantalla anuncia. Se guarda como las teclas débiles: por
+  dispositivo, fuera del progreso (`core/typing.ts`, `recordAttempt`), y al leerla se descarta una cifra de más de
+  300 PPM. «Tus textos» es una sola marca para cualquier texto pegado, como pide el issue: un texto fácil da una marca
+  alta, y es la del propio jugador.
 - **Mecánicas de hábito de Duolingo, sin lo que presiona** (recon y paridad en `docs/replica/`, con las skills
   `replica-*` de skillsf99): tres **misiones del día** (siempre una de XP; la semilla es el día, así que todos los
   dispositivos ven las mismas), un **desafío del mes** (30 misiones dan la insignia del mes), un **modo legendario**

@@ -318,6 +318,8 @@ export function parseKeyStats(raw: string): KeyStats {
 // contrato con el backend.
 
 const RECORDS_KEY = 'poliglota:marcas:v1';
+/** Más que el récord mundial (unos 300 PPM sostenidos): una cifra así en lo guardado es basura, no una marca. */
+export const MAX_RECORD_WPM = 300;
 
 /** Lee las marcas guardadas. Tolerante: un tipo de texto que no conoce o una cifra imposible se descartan. */
 export function parseTypingRecords(raw: string): TypingRecords {
@@ -333,7 +335,7 @@ export function parseTypingRecords(raw: string): TypingRecords {
     const v = (data as Record<string, unknown>)[mode];
     if (!v || typeof v !== 'object') continue;
     const { wpm, accuracy } = v as Record<string, unknown>;
-    if (count(wpm) && Number.isInteger(wpm) && wpm > 0 && count(accuracy) && accuracy <= 1) out[mode] = { wpm, accuracy };
+    if (count(wpm) && Number.isInteger(wpm) && wpm > 0 && wpm <= MAX_RECORD_WPM && count(accuracy) && accuracy <= 1) out[mode] = { wpm, accuracy };
   }
   return out;
 }
