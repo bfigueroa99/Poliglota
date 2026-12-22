@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadDailyShare, loadKeyStats, loadSeen, parseKeyStats, parseProgress, recordKeyStats, saveDailyShare, saveKeyStats, saveSeen } from './storage';
+import { emptyProgress, type Progress } from './game';
+import { loadDailyShare, loadKeyStats, loadSeen, parseKeyStats, parseProgress, recordKeyStats, repairDates, saveDailyShare, saveKeyStats, saveSeen } from './storage';
 import { RENAMED_KEYS } from './renamedKeys';
 import { KEY_DECAY, MAX_STORED_KEYS } from './typing';
 
@@ -153,5 +154,40 @@ describe('el look de un progreso leído', () => {
     for (const old of ['cristal', 'papel', 'holograma', 'mision', 'neon', 3]) {
       expect(leer(old)).toEqual({ theme: 'atlas', mascot: 'peuco', medal: 'vim', accessory: 'gorro', at: '2026-12-01T12:00:00.000Z' });
     }
+  });
+});
+
+describe('las fechas que la fusión compara como texto', () => {
+  // Con la forma que pide el servidor (progress/validation.py): si no, rechaza el progreso entero.
+  const bad = {
+    version: 1,
+    xp: 50,
+    streak: { count: 4, best: 6, lastDay: 'zzzz' },
+    daily: { day: '2026/12/01', xp: 30 },
+    achievements: { 'primer-paso': '2026-11-28T14:00:00.000Z', jefe: 'pronto' },
+    levels: {
+      'vim/modos': { stars: 3, completions: 1, firstAt: '', lastAt: '2026-11-29T10:00:00.000Z' },
+      'vim/hjkl': { stars: 2, completions: 1, firstAt: '2026-02-30T00:00:00.000Z', lastAt: 'zzzz' },
+      'rust/hola-mundo': { stars: 1, completions: 1, firstAt: '2026-11-28T09:00:00.000Z', lastAt: '2026-11-28T09:00:00.000Z' },
+    },
+  };
+
+  it('lo que no se lee se olvida y el resto se conserva, al leer y al llegar del servidor', () => {
+    const p = parseProgress(JSON.stringify(bad))!;
+    expect(p.streak).toEqual({ count: 4, best: 6, lastDay: null });
+    expect(p.daily).toEqual({ day: '', xp: 0 });
+    expect(p.achievements).toEqual({ 'primer-paso': '2026-11-28T14:00:00.000Z' });
+    expect(p.levels['vim/modos']).toMatchObject({ stars: 3, firstAt: '2026-11-29T10:00:00.000Z', lastAt: '2026-11-29T10:00:00.000Z' });
+    expect(p.levels['vim/hjkl']).toMatchObject({ stars: 2, firstAt: '1970-01-01T00:00:00.000Z', lastAt: '1970-01-01T00:00:00.000Z' });
+    expect(p.levels['rust/hola-mundo']).toEqual(bad.levels['rust/hola-mundo']);
+    // Lo mismo con lo que llega del servidor, que no pasa por parseProgress.
+    const fixed = repairDates(bad as unknown as Progress);
+    expect([fixed.streak, fixed.daily, fixed.achievements, fixed.levels]).toEqual([p.streak, p.daily, p.achievements, p.levels]);
+  });
+
+  it('lo que la app escribe queda igual, también sin racha ni XP del día', () => {
+    const p = { ...emptyProgress(), streak: { count: 1, best: 1, lastDay: '2026-12-22' }, daily: { day: '2026-12-22', xp: 10 } };
+    expect(repairDates(p)).toEqual(p);
+    expect(repairDates(emptyProgress())).toEqual(emptyProgress());
   });
 });

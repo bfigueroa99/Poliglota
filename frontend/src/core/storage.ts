@@ -148,10 +148,41 @@ export function parseProgress(raw: string): Progress | null {
       if (parsed) (progress as unknown as Record<string, unknown>)[field] = parsed;
       else delete progress[field];
     }
-    return progress;
+    return repairDates(progress);
   } catch {
     return null;
   }
+}
+
+/** Lo que reemplaza una fecha de nivel ilegible cuando no queda otra: mucho antes de cualquier partida. */
+const LONG_AGO = '1970-01-01T00:00:00.000Z';
+
+/**
+ * Las fechas que la fusión compara como texto (`mergeProgress`), con la forma que pide el servidor: si no, rechaza el
+ * progreso entero, y un valor así que ya estuviera guardado (en el navegador, en un archivo importado o en el
+ * servidor, que antes lo aceptaba) dejaría sin guardar todo lo que se juegue después. Lo que no se lee se olvida:
+ * la racha queda sin último día, la XP de hoy en cero, el logro sin anotar (se vuelve a ganar) y la fecha de un nivel
+ * toma la otra, o una muy vieja; el nivel y sus estrellas se conservan.
+ */
+export function repairDates(p: Progress): Progress {
+  const out = { ...p };
+  if (out.streak && out.streak.lastDay !== null && !isDay(out.streak.lastDay)) out.streak = { ...out.streak, lastDay: null };
+  if (out.daily && out.daily.day !== '' && !isDay(out.daily.day)) out.daily = { day: '', xp: 0 };
+  if (out.achievements && Object.values(out.achievements).some((at) => typeof at !== 'string' || !isInstant(at))) {
+    out.achievements = Object.fromEntries(Object.entries(out.achievements).filter(([, at]) => typeof at === 'string' && isInstant(at)));
+  }
+  const ok = (at: unknown): at is string => typeof at === 'string' && isInstant(at);
+  if (out.levels && Object.values(out.levels).some((l) => l && typeof l === 'object' && (!ok(l.firstAt) || !ok(l.lastAt)))) {
+    out.levels = Object.fromEntries(
+      Object.entries(out.levels).map(([key, l]) => {
+        if (!l || typeof l !== 'object' || (ok(l.firstAt) && ok(l.lastAt))) return [key, l];
+        const firstAt = ok(l.firstAt) ? l.firstAt : ok(l.lastAt) ? l.lastAt : LONG_AGO;
+        const lastAt = ok(l.lastAt) ? l.lastAt : firstAt;
+        return [key, { ...l, firstAt, lastAt }];
+      }),
+    );
+  }
+  return out;
 }
 
 /** El largo máximo de una clave del repaso, el mismo del servidor (`MAX_REVIEW_KEY` en progress/validation.py). */

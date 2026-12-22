@@ -107,6 +107,38 @@ describe('sincronizar con el servidor', () => {
   });
 });
 
+describe('lo guardado antes de que el servidor revisara las fechas', () => {
+  it('una fecha que hoy rechazaría se olvida al fusionar, y lo que sube vuelve a guardarse', async () => {
+    seedProgress({ xp: 40 });
+    // Una fila guardada cuando el servidor aceptaba cualquier texto en estas fechas.
+    const stored = { ...emptyProgress(), onboarded: true, xp: 500, streak: { count: 3, best: 3, lastDay: 'zzzz' }, daily: { day: 'mañana', xp: 9 }, achievements: { jefe: 'pronto' } };
+    let uploaded: Progress | null = null;
+    network.routes = {
+      'GET auth/me/': () => ({ status: 200, json: { user: null } }),
+      'GET csrf/': () => ({ status: 204 }),
+      'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
+      'POST auth/login/': () => ({ status: 200, json: { user: { username: 'ana' } } }),
+      'GET progress/': () => ({ status: 200, json: { progress: stored, updated_at: '2026-11-29T12:00:00Z' } }),
+      'PUT progress/': (body) => {
+        uploaded = (body as { progress: Progress }).progress;
+        return { status: 200, json: { progress: uploaded, updated_at: '2026-11-30T12:00:00Z' } };
+      },
+    };
+    slowProgressGet();
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    await user.type(await screen.findByLabelText('Usuario'), 'ana');
+    await user.type(screen.getByLabelText('Contraseña'), 'clave-larga-123');
+    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+    await user.selectOptions(await screen.findByLabelText('Meta diaria'), '100');
+
+    await waitFor(() => expect(uploaded?.xp).toBe(500), { timeout: 3000 });
+    expect(uploaded!.streak.lastDay).toBeNull();
+    expect(uploaded!.daily).toEqual({ day: '', xp: 0 });
+    expect(uploaded!.achievements).not.toHaveProperty('jefe');
+  });
+});
+
 describe('lo que el progreso ya ganó', () => {
   it('lo que trae la fusión con el servidor y ya cumple un logro se anota solo, y se sube', async () => {
     // En este navegador, nada; en la cuenta, 1500 XP de un dispositivo con una versión de antes del logro «Mil XP».

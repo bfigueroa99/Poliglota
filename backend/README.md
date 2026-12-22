@@ -68,6 +68,9 @@ Detalles que importan al cliente:
 - **Progreso**: la validación sigue `Progress` de `src/core/game.ts` (version 1) y es estricta también adentro: un
   campo desconocido en cualquier objeto se rechaza, y ningún texto (valor ni clave) puede traer el carácter nulo ni un
   sustituto suelto de UTF-16, que PostgreSQL no guarda en un `jsonb` (con SQLite pasaban, y en producción daban 500).
+  Las fechas que la app fusiona comparándolas como texto también se revisan: `streak.lastDay` (`"AAAA-MM-DD"` o
+  `null`), `daily.day` (`"AAAA-MM-DD"`, o `""` si todavía no hay XP del día), `firstAt` y `lastAt` de cada nivel y
+  los valores de `achievements` (fecha y hora ISO): un «zzzz» guardado ganaría siempre la fusión.
   Además de los campos de siempre acepta, opcionales, `review`
   (la cola de repaso: `pista/nivel/hash` → `{box 1..5, due "AAAA-MM-DD", misses}`, hasta 5.000), `learned` (lo que
   salió del repaso por aprendido en los últimos 60 días: `pista/nivel/hash` → el día, `"AAAA-MM-DD"`, hasta 5.000; con
