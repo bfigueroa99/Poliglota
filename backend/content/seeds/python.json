@@ -4089,7 +4089,14 @@
                 "",
                 "print(add(2, 3) * 10)"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "`def wrapper(*args, **kwargs)` acepta cualquier argumento y se los pasa a `func`: está bien.",
+                "2": "El `print` solo anuncia la llamada. Quitarlo no cambia nada: el `wrapper` sigue devolviendo `None`.",
+                "6": "`@log_call` está bien escrito. El problema está dentro del decorador, en lo que devuelve el `wrapper`.",
+                "8": "`return a + b` devuelve 5; es el `wrapper` el que pierde ese valor.",
+                "10": "El `TypeError` sale en esta línea, pero `* 10` está bien: falla porque `add(2, 3)` devuelve `None`. El arreglo va en el `wrapper`."
+              }
             },
             {
               "kind": "input",
@@ -4170,7 +4177,13 @@
                 "",
                 "print(greet(\"ada\"))"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "0": "`shout(func)` recibe la función que decora: está bien. El problema es cómo se la llama.",
+                "2": "Llamar a `.upper()` sobre el resultado está bien: `greet` devuelve un texto.",
+                "3": "`return wrapper` es justo lo que tiene que hacer un decorador: devolver la función que reemplaza a la original.",
+                "9": "Python falla antes de llegar aquí, al definir `greet`. Con el decorador bien puesto, esta línea imprime `HOLA, ADA`."
+              }
             },
             {
               "kind": "order",
@@ -4305,7 +4318,12 @@
                 "with Connection() as conn:",
                 "    print(\"consultando\")"
               ],
-              "answer": 7
+              "answer": 7,
+              "lineFeedback": {
+                "1": "Un método `open` es válido, pero `with` no lo busca: busca `__enter__`.",
+                "4": "Lo mismo con `close`: `with` llama a `__exit__`, no a `close`. Con `contextlib.closing(Connection())` sí se llamaría.",
+                "8": "El programa falla antes, al entrar al `with`: `consultando` nunca se imprime."
+              }
             },
             {
               "kind": "choice",
@@ -4395,7 +4413,13 @@
                 "with Timer():",
                 "    print(\"trabajando\")"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "1": "`__enter__(self)` está bien así: Python lo llama sin argumentos extra.",
+                "3": "Devolver `self` está bien (es lo que recibiría un `as`). El error no es al entrar al bloque, sino al salir.",
+                "8": "El rastro del `TypeError` apunta a este `with`, pero el `with` está bien: el arreglo va en la firma de `__exit__`.",
+                "9": "`trabajando` se imprime sin problema; el error llega después, al salir del bloque."
+              }
             },
             {
               "kind": "order",
@@ -4523,7 +4547,12 @@
                 "        case _:",
                 "            return \"normal\""
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "`MAX = 10` es una constante válida. El problema es que `case MAX:` no la usa para comparar.",
+                "3": "`match n:` está bien escrito.",
+                "6": "`case _:` al final está bien. Queda inalcanzable por culpa del caso de arriba, y Python marca ese."
+              }
             },
             {
               "kind": "input",
@@ -4619,7 +4648,12 @@
                 "",
                 "print(reply(\"hola\"))"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`match message:` está bien escrito.",
+                "4": "`case \"hola\":` está bien escrito. El problema es que está debajo del comodín, y nunca se probaría.",
+                "7": "Python rechaza el programa antes de ejecutarlo: esta llamada nunca corre."
+              }
             },
             {
               "kind": "order",
