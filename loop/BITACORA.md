@@ -790,3 +790,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #132
 - Siguiente: que una flecha en modo insertar corte el deshacer en dos, como Vim (`ab\ncd` `xia<Left>b<Esc>u` → `ab\ncd` [0,0])
+
+## Loop 66 · CONTENIDO · 2026-12-22
+- Qué: `lineFeedback` en los diez ejercicios `bug` del tercer mundo de Rust (Propiedad: `mover-y-clonar`, `prestamos`, `string-y-slices`); 31 textos. Quien marca una línea que compila (el primer movimiento, el primer préstamo, el `println!` que mantiene vivo un préstamo, la firma donde iría el arreglo) lee por qué esa no es. El `explain` del slice con `ñ` citaba «byte index 1 is not a char boundary»; ahora cita el mensaje entero, «end byte index 1 is not a char boundary». Sin tocar consignas, código, respuestas ni ids.
+- Por qué: el parte dio CONTENIDO (más deuda, 9; JUEGO seco cedió). Es el «Siguiente» del Loop 63 (`lineFeedback` en los `bug` del tercer mundo de Rust). Directiva §1, punto 2.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1779, backend: tests: 278`. Cada programa con `rustc --edition 2021` (1.97.0): un solo error, en la línea de la respuesta (E0382 en tres, E0499, E0502 en dos, E0596, E0308 en dos); el del slice compila y al correr da `end byte index 1 is not a char boundary; it is inside 'ñ' (bytes 0..2 of string)` en la línea 3. Variantes: sin `s.clear()` compila; con `name: &str` compila. `npx vitest run src/content/content.test.ts` → `Tests 43 passed (43)`. Puerta: `verificar: VERDE (115 s)` y `verificar: VERDE (114 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio; compiló los diez programas y cada variante que los textos nombran: `s1.clone()`, `&mut word`, `let level` sin `mut`, `&str`, `&s[0..2]`). Sin bloqueos ni nada que arreglar. Dos menores: el texto de `let mut word` podía dejar la idea de que el `mut` sobra (con el arreglo hace falta) y un «la» sin antecedente; los dos en el segundo commit, que revisé yo.
+- Modelos: contexto, puerta y cierre: comando; contenido: la sesión (opus) · medium, al primer intento no (dos textos tras la revisión); revisión: subagente (opus) · high
+- Skills: ninguna (`docs/CONTENIDO.md` es la regla); revisión con `engineering-code-review`
+- Issues: sin pedidos
+- PR: #133
+- Siguiente: `lineFeedback` en los `bug` del cuarto mundo de Rust (Structs y enums, 9 sin él)
