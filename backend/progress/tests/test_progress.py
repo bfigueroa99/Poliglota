@@ -4,6 +4,7 @@ import json
 import threading
 import time
 from datetime import timedelta
+from pathlib import Path
 from unittest import mock, skipUnless
 
 from django.contrib.auth import get_user_model
@@ -847,3 +848,26 @@ class OffStreakDaysTests(FreshCountersMixin, TestCase):
         ):
             with self.subTest(days=days):
                 self.assertIn(expected, " | ".join(validate_progress(sample_progress(offStreakDays=days))))
+
+
+FULL_PROGRESS = Path(__file__).parent / "fixtures" / "progreso-completo.json"
+
+
+class FullProgressTests(FreshCountersMixin, TestCase):
+    """El progreso con todos sus campos que usan las pruebas de ida y vuelta del frontend (issue #166).
+
+    El frontend comprueba que este archivo sea su `fullProgress()`, tipado con todos los campos de `Progress`: un campo
+    nuevo del progreso llega aquí, y si la validación no lo conoce, esta prueba falla.
+    """
+
+    def test_validates_and_comes_back_the_same(self):
+        progress = json.loads(FULL_PROGRESS.read_text(encoding="utf-8"))
+        self.assertEqual(validate_progress(progress), [])
+        api = ApiClient(User.objects.create_user("ana", password="x"))
+        response = api.put(URL, {"progress": progress})
+        self.assertEqual(response.status_code, 200, response.content)
+        # Lo único que cambia es la economía: sin contenido en esta base no hay monedas ganadas, así que la compra se
+        # quita y el accesorio vuelve a ninguno (`save_progress`), como con cualquiera que no la alcanza.
+        expected = {k: v for k, v in progress.items() if k != "purchases"}
+        expected["look"] = {**progress["look"], "accessory": None}
+        self.assertEqual(api.get(URL).json()["progress"], expected)
