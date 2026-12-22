@@ -1229,6 +1229,10 @@ describe('rehacer con <C-r>', () => {
       ['uno\ndos\ntres', 'jlVjdu<C-r>', 'uno', [0, 0]],
       ['uno\n  dos\ntres\ncuatro', ':3,4d<CR>u<C-r>', 'uno\n  dos', [1, 2]],
       ['uno\ndos\ntres\ncuatro', 'jlddjddggu<C-r>', 'uno\ntres', [1, 0]],
+      // Un paso que no cambió ninguna línea vuelve igual al cursor que guardó, aunque el cursor se haya movido.
+      ['a\n\nb', 'jcc<Esc>uk<C-r>', 'a\n\nb', [1, 0]],
+      ['a\n\nb', 'jcc<Esc>uG<C-r>', 'a\n\nb', [1, 0]],
+      ['uno\ndos\ntres', 'jAx<BS><Esc>uk<C-r>', 'uno\ndos\ntres', [1, 2]],
     ];
     for (const [text, keys, after, cursor] of cases) {
       const v = run(text, keys);
@@ -1238,6 +1242,7 @@ describe('rehacer con <C-r>', () => {
   });
 
   it('un `u` después de rehacer deja el cursor donde lo dejaba el primero', () => {
+    // Una guarda: ya pasaba antes del cambio, y cuida que devolver el paso a la pila no mueva el cursor de `u`.
     expect(run('hola mundo', 'Aab<Esc>u<C-r>u').cursor).toEqual([0, 9]);
     expect(run('uno\ndos\ntres', 'jlonuevo<Esc>u<C-r>u').cursor).toEqual([1, 1]);
   });

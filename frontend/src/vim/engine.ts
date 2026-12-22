@@ -1543,7 +1543,8 @@ export class Vim {
     )
       tail++;
     const size = after.length - first - tail;
-    let row = this.row;
+    // Si no cambió ninguna línea (un paso vacío), Vim vuelve igual al cursor guardado.
+    let row = at[0];
     if (first < before.length || first < after.length) row = at[0] >= first - 1 && at[0] <= first + size ? at[0] : first;
     if (row >= after.length) return [after.length - 1, firstNonBlank(after[after.length - 1])];
     return [row, at[0] === row ? at[1] : firstNonBlank(after[row])];
