@@ -1109,3 +1109,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #162
 - Siguiente: `lineFeedback` en los `bug` de Go del mundo «Concurrencia y pruebas» (`select-y-context`, `mutex-y-carreras`, `pruebas`)
+
+## Loop 93 · QA · 2026-12-22
+- Qué: en la pantalla de un taller, los botones ‹ y › de los pasos («Paso anterior» y «Paso siguiente») miden 40 px de ancho, y 44×44 con el dedo. Antes medían 23×40, bajo los 24 px de WCAG 2.5.8. Toman la regla del calendario de la racha (`styles.css`: `.calendar-nav .small-btn, .ws-steps .small-btn`, del Loop 46). `chicos` pasa de `e2e/estatico/objetivos.e2e.ts` a `e2e/paginas/diseno.ts`, y `e2e/estatico/talleres.e2e.ts` suma dos pruebas: cada control de un taller ≥24×24 en escritorio, y ‹ › ≥44×44 con el dedo.
+- Por qué: el parte dio QA (más deuda, 12). No tomé su «Siguiente» (acelerar `Profile.test.tsx`): en esta sesión no hubo rojo de carga y sería trabajo de borde. Recorrí lo que la e2e de temas no recorre: 13 pantallas a 390 px, en claro y oscuro (talleres, un taller, certificación, guía, reto, repaso adelantado, leyenda, repaso rápido, verificar, pista Go, práctica de un mundo, examen y certificado), con axe, el contraste de lo que axe dejó sin decidir y el desborde. Todas salieron limpias. Después jugué con el teclado un `bug` de «Hola, Go», y medí los controles: solo ‹ y › del taller quedaban bajo el mínimo. Directiva §1, punto 3.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 135, frontend: tests: 1809, backend: tests: 279`. La medida en Chromium a 390 px: `Paso anterior {"width":23.3125,"height":40}`, y con `hasTouch` `{"width":23.3125,"height":44}`. Las e2e nuevas, con el `styles.css` de `dev`: `button «Paso anterior» 23×40`, `button «Paso siguiente» 23×40` y `Expected: >= 44 · Received: 23.3125` (`2 failed | 6 passed`); con el cambio, `8 passed (16.5s)`. `npx playwright test --trace off`: `74 passed (2.3m)`. Puerta: `verificar: VERDE (135 s)`, `PUERTA VERDE · sello guardado`.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin nada que arreglar ni que bloquee. Comprobó que `.ws-steps` solo existe en `Workshops.tsx`, con los dos `.small-btn`, y que ningún otro CSS los redefine. Con el `styles.css` de `dev`, las dos pruebas nuevas fallan por 23 px. El traslado de `chicos` es exacto. Dejó dos menores opcionales, que no apliqué: la regla vive en `styles.css`, junto a la del calendario, y no en `workshops/workshops.css`; y ninguna prueba mira el desborde a 390 px con `hasTouch` (por la cuenta cabe, pero no está medido).
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: `.claude/skills/accessibility-review/SKILL.md` (2.5.8, el tamaño mínimo de lo que se toca)
+- Issues: sin pedidos
+- PR: #163
+- Siguiente: medir el desborde de un taller a 390 px con `hasTouch` (‹ › de 44 más el contador y la barra), el menor que dejó la revisión del Loop 93
