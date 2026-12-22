@@ -143,11 +143,12 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
 - **Certificación**: cada pista tiene la suya (`#certificacion-<pista>`; el mapa de la pista dice qué falta). Pide
   terminar todos sus niveles (los saltados con la prueba de un mundo cuentan) y, en JavaScript y Python, sus talleres
   y labs; después, aprobar el **examen**: 20 preguntas de todos los mundos, sin vidas ni ayudas, cada una se responde
-  una vez y se aprueba con 18. Si no alcanza, se vuelve a rendir al día siguiente, y lo que costó va al repaso (con cuenta, también en otro dispositivo: antes de cerrar el examen se trae el progreso del servidor; sin red o sin cuenta, cuenta lo de ese dispositivo). Aprobado,
-  se reclama el **certificado** con el nombre que quieras y un compromiso de honestidad; se puede imprimir o guardar
-  como PDF. Con una cuenta, el servidor lo emite (solo si el progreso guardado lo respalda) con un **código y un
-  enlace** (`#verificar-<código>`) con que cualquiera comprueba el nombre, la pista y la fecha. El perfil lista las
-  certificaciones ganadas.
+  una vez y se aprueba con 18. Si no alcanza, se vuelve a rendir al día siguiente, y lo que costó va al repaso (con
+  cuenta, también en otro dispositivo: antes de cerrar el examen se trae el progreso del servidor; sin red o sin
+  cuenta, cuenta lo de ese dispositivo). Aprobado, se reclama el **certificado** con el nombre que quieras y un
+  compromiso de honestidad; se puede imprimir o guardar como PDF. Con una cuenta, el servidor lo emite (solo si el
+  progreso guardado lo respalda) con un **código y un enlace** (`#verificar-<código>`) con que cualquiera comprueba el
+  nombre, la pista y la fecha. El perfil lista las certificaciones ganadas.
 - **Saltar lo que ya sabes**: en el mapa, cada mundo tiene una prueba para saltarlo (su jefe, con dos vidas); con
   un error como máximo, ese mundo y los anteriores quedan como sabidos.
 - **Camino recomendado**: en el inicio, un orden para hacer todas las pistas, en 9 etapas (de las herramientas a la

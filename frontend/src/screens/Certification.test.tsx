@@ -3,14 +3,15 @@
 // vez, la nota al final), el reclamo con el nombre y el compromiso de honestidad, el certificado (sin cuenta y con
 // cuenta, con su código) y la página pública para comprobarlo, con el servidor simulado.
 
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BUNDLED_TRACKS } from '../content';
 import { EXAM_PASS, EXAM_SIZE } from '../core/exams';
 import { dayOf, type Progress } from '../core/game';
 import type { ChoiceExercise } from '../core/types';
 import { axeViolations, network, renderApp, renderWithGame, savedProgress, seedProgress } from '../test/utils';
+import { SERVER_WAIT_MS } from '../state';
 import { Player, type PlaySpec } from './Player';
 
 const ISO = '2026-12-01T10:00:00.000Z';
@@ -242,6 +243,79 @@ describe('el examen con cuenta: antes de cerrarlo trae el progreso del servidor 
     expect(await screen.findByRole('heading', { level: 1, name: '¡Aprobaste el examen!' })).toBeInTheDocument();
     expect(gets()).toBe(2);
     expect(savedProgress().exams?.c?.passedAt).toBeTruthy();
+  });
+
+  /** El `GET progress/` del cierre queda esperando hasta que la prueba lo suelta. */
+  const hold = (server: { progress: Progress }) => {
+    let release: () => void = () => {};
+    const answered = new Promise<void>((r) => {
+      release = r;
+    });
+    network.routes!['GET progress/'] = async () => {
+      await answered;
+      return { status: 200, json: { progress: server.progress, updated_at: ISO } };
+    };
+    return () => release();
+  };
+
+  it('mientras espera al servidor lo dice al lector de pantalla, y no se cierra dos veces', async () => {
+    const local = seedProgress({ levels: allLevels() });
+    const server = account(local);
+    renderWithGame(<Player spec={spec} />);
+    await waitFor(() => expect(gets()).toBe(1));
+    const release = hold(server);
+    const user = userEvent.setup();
+    await answer(['2']);
+    await user.click(screen.getByRole('button', { name: '4' }));
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    // La región que lo anuncia (la página tiene otras con el rol status).
+    expect((await screen.findByText(/^Cerrando el examen: se trae tu progreso/)).closest('[role="status"]')).not.toBeNull();
+    const closing = screen.getByRole('button', { name: 'Cerrando el examen…' });
+    expect(closing).toHaveAttribute('aria-disabled', 'true');
+    expect(closing).toHaveFocus();
+    await user.click(closing);
+    expect(gets()).toBe(2);
+    release();
+    expect(await screen.findByRole('heading', { level: 1, name: '¡Aprobaste el examen!' })).toBeInTheDocument();
+  });
+
+  it('lo que guardó otra pestaña mientras espera al servidor no se pierde al cerrar', async () => {
+    const local = seedProgress({ levels: allLevels() });
+    const server = account(local);
+    renderWithGame(<Player spec={spec} />);
+    await waitFor(() => expect(gets()).toBe(1));
+    const release = hold(server);
+    await answer(['2', '4']);
+    await screen.findByRole('button', { name: 'Cerrando el examen…' });
+    // Otra pestaña guarda su progreso (con más XP) mientras este espera.
+    const other = { ...savedProgress(), xp: 5000 };
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: 'poliglota:progreso:v1', newValue: JSON.stringify(other), storageArea: localStorage }));
+    });
+    release();
+    expect(await screen.findByRole('heading', { level: 1, name: '¡Aprobaste el examen!' })).toBeInTheDocument();
+    expect(savedProgress().xp).toBeGreaterThan(5000);
+    expect(savedProgress().exams?.c?.passedAt).toBeTruthy();
+  });
+
+  it('si el servidor no contesta a tiempo, cierra con lo de este dispositivo', async () => {
+    const local = seedProgress({ levels: allLevels() });
+    const server = account(local);
+    renderWithGame(<Player spec={spec} />);
+    await waitFor(() => expect(gets()).toBe(1));
+    hold(server);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await answer(['2', '4']);
+      await screen.findByRole('button', { name: 'Cerrando el examen…' });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(SERVER_WAIT_MS);
+      });
+      expect(await screen.findByRole('heading', { level: 1, name: '¡Aprobaste el examen!' })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('sin cuenta no le pide nada al servidor: cierra con lo de este dispositivo', async () => {

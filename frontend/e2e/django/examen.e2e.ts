@@ -70,7 +70,16 @@ test('reprobado hoy en el teléfono, el examen que rinde el computador no cuenta
     const grupo = page.getByRole('main').getByRole('group');
     const botones = await grupo.getByRole('button').allTextContents();
     const nombres = await grupo.getByRole('button').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label') ?? b.textContent ?? ''));
+    // Varias preguntas dicen lo mismo («¿Qué imprime?») y solo cambia su código: también tiene que verse ese código.
+    const pantalla = ((await page.getByRole('main').textContent()) ?? '').replace(/\s+/g, '');
+    const codigo = (e: (typeof EJERCICIOS)[number]) => {
+      const c = 'code' in e ? e.code : undefined;
+      // En «Encuentra el error» cada línea es un botón con su número delante: se busca línea por línea.
+      const tramos = Array.isArray(c) ? c : [c ?? ''];
+      return tramos.every((t) => pantalla.includes(t.replace(/\s+/g, '')));
+    };
     const mismas = (e: (typeof EJERCICIOS)[number]) => {
+      if (!codigo(e)) return false;
       if (e.kind === 'choice' || e.kind === 'trap') return e.options.every((o) => botones.some((b) => b.trim().endsWith(visible(o))));
       if (e.kind === 'order') return e.lines.every((l) => nombres.includes(lineName(l)));
       if (e.kind === 'bug') return e.code.length === botones.length;
@@ -85,7 +94,12 @@ test('reprobado hoy en el teléfono, el examen que rinde el computador no cuenta
   }
 
   await expect(page.getByRole('heading', { level: 1, name: 'Este intento no cuenta' })).toBeVisible();
+  // Sacó la nota completa: aun así no cuenta.
+  await expect(page.getByText(/de \d+ bien \(para aprobar/)).toContainText(`${total} de ${total} bien`);
   await expect(page.getByRole('link', { name: 'Reclamar el certificado' })).toHaveCount(0);
   expect((await new App(page).progreso())?.exams?.c).toEqual({ best: 10, total: 20, lastDay: hoy });
-  expect((await progresoEnElServidor(page))?.exams?.c?.passedAt).toBeUndefined();
+  // Un intento que no cuenta no cambia nada, así que no hay un cambio que esperar en el servidor: se deja pasar la
+  // subida agrupada (800 ms en state.tsx) con margen antes de mirar que el aprobado no llegó.
+  await page.waitForTimeout(2000);
+  expect((await progresoEnElServidor(page))?.exams?.c).toEqual({ best: 10, total: 20, lastDay: hoy });
 });

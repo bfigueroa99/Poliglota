@@ -214,6 +214,18 @@ export function Player({ spec }: { spec: PlaySpec }) {
   // Con cuenta, el examen espera al servidor antes de cerrarse (#119): mientras, no se cierra dos veces.
   const [closing, setClosing] = useState(false);
   const closingRef = useRef(false);
+  // Lo de ahora, para cerrar cuando contesta el servidor: en esa espera otra pestaña pudo guardar algo (evento
+  // `storage` de state.tsx) que el progreso del momento en que se terminó el examen no tiene.
+  const progressNow = useRef(progress);
+  progressNow.current = progress;
+  // Si el jugador se fue mientras se esperaba, el examen se anota igual (se respondió entero), pero sin sonido.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const item = items[turn.index];
   const ex = item.exercise;
@@ -358,7 +370,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
       setProgress(r.progress);
       setResult(r);
       setPhase('done');
-      play('win');
+      if (mounted.current) play('win');
     };
     let r: AppliedResult & { passed?: boolean; counted?: boolean };
     if ((spec.mode === 'level' || spec.mode === 'legendary') && spec.level) {
@@ -420,7 +432,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
       void fetchServerProgress().then((saved) => {
         closingRef.current = false;
         setClosing(false);
-        close(saved ? mergeProgress(progress, saved) : progress);
+        const base = progressNow.current;
+        close(saved ? mergeProgress(base, saved) : base);
       });
       return;
     } else if (spec.mode === 'placement' && spec.placement) {
@@ -887,6 +900,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
             >
               {closing ? 'Cerrando el examen…' : outOfHearts ? 'Ver resultado' : 'Continuar'}
             </button>
+            {/* El lector no anuncia el cambio de nombre del botón que tiene el foco: lo dice esta región. */}
+            {exam && <p className="sr-only" role="status">{closing ? 'Cerrando el examen: se trae tu progreso de la cuenta…' : ''}</p>}
           </div>
         ) : ex.kind === 'typing' ? (
           <div className="feedback-inner">
