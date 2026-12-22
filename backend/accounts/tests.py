@@ -331,7 +331,7 @@ class LoginLockoutTests(CacheIsolationMixin, TestCase):
         self.assertEqual(apart, [], "la base los iguala, pero el contador los cuenta aparte")
 
     def test_names_the_database_keeps_apart_do_not_share_the_count(self):
-        # UPPER('ß') es 'ß' con glibc y 'ẞ' con musl, nunca 'SS': «straße» y «strasse» son dos cuentas, y los fallos
+        # UPPER('ß') es 'ß' con glibc y 'ẞ' con musl; con libc, nunca 'SS': «straße» y «strasse» son dos cuentas, y los fallos
         # de una no bloquean a la otra. Tampoco se juntan dos nombres largos que solo cambian después de un tramo de «ß».
         for blocked, other in (("straße", "strasse"), ("ß" * 75 + "a", "ß" * 75 + "b")):
             with self.subTest(other=other):
