@@ -931,3 +931,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #144
 - Siguiente: que un `logout` que falla (sin red) lo diga en la tarjeta en vez de quedar como una promesa rechazada sin aviso
+
+## Loop 78 · META · 2026-12-22
+- Qué: `loop.py salud` nombra los archivos de prueba que la Verificación anota como «rojo de carga» en más de una entrada, con cuántas y la última (`rojos_de_carga`): hoy, `rojos de carga repetidos: src/screens/Puzzles.test.tsx en 7 entradas (la última, Loop 77) · una prueba lenta que la puerta salva cada vez: candidata a QA`. La frase se corta en el primer «. » o «;», y cada entrada cuenta una vez. LOOP.md §4 lo dice.
+- Por qué: el parte dio META (más deuda, 11; JUEGO seco cedió; el META anterior fue el Loop 67). `loop.py salud`: 76 iteraciones, Rinde de las últimas 10 con un solo `nada`, ninguna corrida muerta. La nota venía vista siete veces sin que nadie la contara: `Puzzles.test.tsx` salió como rojo de carga en los Loops 1, 2, 7, 34, 35, 76 y 77 (LOOP.md §10: lo visto dos veces pasa a una guarda). No tomé el «Siguiente» del Loop 56: espera al dueño.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1791, backend: tests: 279`. Sin el cambio, `python3 -m unittest loop.test_loop -k rojos` → `AssertionError: 'rojos de carga repetidos: …' not found`, `FAILED (failures=1)`; con él, `python3 -m unittest loop.test_loop` → `OK`. Tras la revisión, los dos mutantes (la frase sin acotar, `rojo de carga(.*)`, y sin contar una vez por entrada) → `FAILED (failures=1)` cada uno; con el código, `OK`. `loop.py check` → `check: ok`. Puerta: `verificar: VERDE (153 s)` y `verificar: VERDE (177 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: loop
+- Revisión: subagente (`revisor-loop`, worktree propio; extrajo entrada por entrada de la bitácora real sin falsos positivos ni formas perdidas). Un hallazgo (arreglar): la prueba seguía verde con la frase sin acotar y sin deduplicar por entrada (lo vio con mutantes). Dos menores: un «;» no cortaba la frase, y la alternativa `e2e/` nunca coincidía. Los tres en el segundo commit, que revisé yo con los mismos mutantes.
+- Modelos: contexto, puerta y cierre: comando; META: la sesión (opus) · high, al primer intento no (la prueba, tras la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar sin el cambio); el revisor leyó `engineering-code-review`
+- Issues: sin pedidos
+- PR: #145
+- Siguiente: acelerar `src/screens/Puzzles.test.tsx` (QA): la prueba que se acerca al tope de 5 s con la máquina llena
