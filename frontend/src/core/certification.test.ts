@@ -212,6 +212,14 @@ describe('el certificado', () => {
     expect(cleanName('🙂'.repeat(60))).toBe('🙂'.repeat(60));
     expect(cleanName('🙂'.repeat(61))).toBeNull();
   });
+
+  it('sin sustitutos sueltos de UTF-16, que el servidor no puede guardar', () => {
+    expect(cleanName('Ada\ud800 Lovelace')).toBe('Ada Lovelace');
+    expect(cleanName('Ada\udfff')).toBe('Ada');
+    expect(cleanName('\ud800\ud800')).toBeNull();
+    // Un par completo sí es un carácter, y se queda.
+    expect(cleanName('Ada 🙂')).toBe('Ada 🙂');
+  });
 });
 
 describe('entre dispositivos y al leer un progreso guardado', () => {

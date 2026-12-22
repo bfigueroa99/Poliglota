@@ -189,6 +189,16 @@ describe('el nombre del certificado, como lo cuenta el servidor', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Escribe el nombre que va en el certificado: de 2 a 60 caracteres.');
     expect(savedProgress().certificates?.c).toBeUndefined();
   });
+
+  it('caben los 60 caracteres aunque sean emojis (el campo cuenta unidades de UTF-16, dos por emoji)', async () => {
+    seedProgress({ levels: allLevels(), exams: passedExam });
+    const user = userEvent.setup();
+    renderApp('#certificacion-c');
+    await user.type(screen.getByLabelText('El nombre que va en el certificado'), '🙂'.repeat(60));
+    await user.click(screen.getByRole('checkbox', { name: /Compromiso de honestidad/ }));
+    await user.click(screen.getByRole('button', { name: 'Reclamar el certificado' }));
+    expect(savedProgress().certificates?.c).toMatchObject({ name: '🙂'.repeat(60) });
+  });
 });
 
 describe('el certificado', () => {

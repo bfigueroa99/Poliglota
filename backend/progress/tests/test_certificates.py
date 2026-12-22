@@ -93,7 +93,7 @@ class ValidationTests(TestCase):
 
     def test_certificate_names(self):
         # El largo va en caracteres: un emoji es uno (cleanName en el navegador cuenta igual, frontend/src/core/exams.ts).
-        for name in ("A", "x" * 61, "🙂", "🙂" * 61, " Ada", "Ada  Lovelace", "Ada\u0000", "Ada\nLovelace", 7, None):
+        for name in ("A", "x" * 61, "🙂", "🙂" * 61, "Ada\ud800", " Ada", "Ada  Lovelace", "Ada\u0000", "Ada\nLovelace", 7, None):
             with self.subTest(name=name):
                 progress = sample_progress(exams={"rust": passed_exam()}, certificates={"rust": {"at": NOW, "name": name}})
                 errors = validate_progress(progress)
