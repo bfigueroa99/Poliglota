@@ -820,8 +820,9 @@ export class Vim {
     const total = p.count === null && p.opCount === null ? null : (p.count ?? 1) * (p.opCount ?? 1);
     let range: OpRange | null = null;
     if (p.double) {
-      const n = total ?? 1;
-      range = { start: [this.row, 0], end: [Math.min(this.last, this.row + n - 1), 0], type: 'linewise' };
+      // Como `cursor_down` de Vim: con una cuenta de más de 1 en la última línea falla sin tocar nada (#197); desde
+      // otra línea, la cuenta que se pasa del final llega hasta el final.
+      range = this.countLines(total ?? 1);
     } else if (p.textObj) {
       this.objectFailedAt = null;
       range = this.textObject(p.textObj.around, p.textObj.ch, total ?? 1);
@@ -842,6 +843,13 @@ export class Vim {
     this.applyOperator(op, range, p.reg);
     // `guu`, `gUU` y `g~~` dejan el cursor ahí mismo: en el primer no blanco de la línea o, con un conteo, donde estaba.
     if (p.double && (op === 'gu' || op === 'gU' || op === 'g~')) this.setCursor(opStart);
+  }
+
+  /** Las `n` líneas desde el cursor para un doble (`dd`, `cc`, `S`, `Y`…), o `null` si Vim falla: una cuenta de más de 1
+   *  en la última línea (`cursor_down`). Desde otra línea, la cuenta que se pasa del final llega hasta el final. */
+  private countLines(n: number): OpRange | null {
+    if (n > 1 && this.row === this.last) return null;
+    return { start: [this.row, 0], end: [Math.min(this.last, this.row + n - 1), 0], type: 'linewise' };
   }
 
   private motionRange(op: string, motion: string, arg: string | undefined, count: number | null): OpRange | null {
@@ -1187,16 +1195,21 @@ export class Vim {
         else this.applyMotionOp('c', 'l', n, p.reg);
         return;
       case 'S': {
-        // Deshacer lo deja donde `cc`: en el primer carácter no blanco, si el cursor estaba después.
-        const end = Math.min(this.last, this.row + n - 1);
+        // Falla como `cc` (`countLines`). Deshacer lo deja donde `cc`: en el primer no blanco, si el cursor estaba después.
+        const range = this.countLines(n);
+        if (!range) return this.fail();
+        const end = range.end[0];
         const after: Pos = [end, this.fnb(end)];
         this.opStart = cmpPos(this.cursor, after) <= 0 ? this.cursor : after;
-        this.applyOperator('c', { start: this.cursor, end: [end, 0], type: 'linewise' }, p.reg);
+        this.applyOperator('c', { ...range, start: this.cursor }, p.reg);
         return;
       }
-      case 'Y':
-        this.applyOperator('y', { start: this.cursor, end: [Math.min(this.last, this.row + n - 1), 0], type: 'linewise' }, p.reg);
+      case 'Y': {
+        const range = this.countLines(n);
+        if (!range) return this.fail();
+        this.applyOperator('y', { ...range, start: this.cursor }, p.reg);
         return;
+      }
       case 'p':
       case 'P':
         this.put(p.reg ?? '"', n, a === 'P');
