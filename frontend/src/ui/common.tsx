@@ -226,12 +226,12 @@ export function Confetti() {
  * cifras de otras apps. Las vidas no se recargan con el tiempo: sin vidas, el nivel sigue al tiro (Player.tsx).
  */
 export const FREE_NOTE =
-  'Gratis, sin suscripción y sin anuncios. Sin esperar a que vuelvan las vidas: si se te acaban, sigues al tiro. ' +
+  'Gratis, sin suscripción y sin anuncios. Sin esperar a que vuelvan las vidas: si se te acaban, sigues de inmediato. ' +
   'Tu progreso es tuyo y lo exportas cuando quieras; el contenido es CC BY-SA 4.0.';
 
 export function FreeNote() {
   return (
-    <p className="muted small free-note" role="note" aria-label="Sin cobros">
+    <p className="muted small free-note" role="note">
       {FREE_NOTE}
     </p>
   );

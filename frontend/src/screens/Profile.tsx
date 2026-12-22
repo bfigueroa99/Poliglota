@@ -263,8 +263,6 @@ export function Profile() {
             }}
           />
         </div>
-        {/* Junto a exportar, lo que Políglota no cobra (issue #164). */}
-        <FreeNote />
         {pending && (
           <div
             className="confirm-bar"
@@ -308,6 +306,9 @@ export function Profile() {
           </div>
         )}
         {note && <p className="muted small" role="status">{note}</p>}
+        {/* Lo que Políglota no cobra (issue #164), bajo «Tus datos» y su Exportar; después de la confirmación y del aviso,
+            para que esos queden pegados al botón que los abrió. */}
+        <FreeNote />
       </div>
       </div>
       </div>

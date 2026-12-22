@@ -51,18 +51,22 @@ describe('la primera vez', () => {
   it('la bienvenida dice, a la vista, que es gratis, sin anuncios, sin esperar y que el progreso es tuyo (issue #164)', async () => {
     localStorage.clear();
     renderApp();
-    const note = await screen.findByRole('note', { name: 'Sin cobros' });
+    const note = await screen.findByRole('note');
     expect(note).toHaveTextContent(FREE_NOTE);
-    // Arriba, junto a «Empezar»: donde se decide quedarse, no al fondo de la lista de pistas.
-    expect(note.closest('.hero')).not.toBeNull();
+    // Arriba, justo después de «Empezar» y antes de la lista de pistas: donde se decide quedarse, no al fondo.
+    const empezar = screen.getByRole('button', { name: /^Empezar$/ });
+    const lista = screen.getByRole('heading', { level: 2, name: '¿Por dónde empiezas?' });
+    expect(empezar.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(note.compareDocumentPosition(lista) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(await axeViolations()).toEqual([]);
   });
 
+  // Guardia: esta pasa también sin el cambio; cuida que la nota no se cuele en el inicio de todos los días.
   it('quien ya juega no la ve en el inicio: queda en su perfil', async () => {
     seedProgress({ xp: 120, lastTrack: 'vim', levels: played('vim', 2) });
     renderApp();
     await screen.findByRole('heading', { level: 1, name: '¡Sigamos!' });
-    expect(screen.queryByRole('note', { name: 'Sin cobros' })).not.toBeInTheDocument();
+    expect(screen.queryByText(FREE_NOTE)).not.toBeInTheDocument();
   });
 });
 
