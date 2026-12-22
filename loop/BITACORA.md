@@ -871,3 +871,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: ninguna (sin cambio de código, no hubo prueba que escribir)
 - Issues: Refs #119
 - PR: #139
+
+## Loop 73 · CONTENIDO · 2026-12-22
+- Qué: `lineFeedback` en los seis ejercicios `bug` del quinto mundo de Rust (Errores: `panic-y-result`, `operador-interrogacion`, `errores-propios`); 14 textos. Quien marca una línea que compila (la firma, una variante del enum, un brazo que está, el `println!`) lee por qué esa no es; en el `?` dentro de `main`, la firma dice que el arreglo va ahí (`-> Result<…>` con `Ok(())`) aunque rustc marque el `?`. Sin tocar consignas, código, respuestas ni ids.
+- Por qué: el parte dio CONTENIDO (más deuda, 12; JUEGO seco cedió). Es el «Siguiente» del Loop 69 (`lineFeedback` en los `bug` del quinto mundo de Rust). Directiva §1, punto 2.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1785, backend: tests: 279`. Cada programa con `rustc --edition 2021` (1.97.0): el error en la línea de la respuesta (E0369, E0277 en dos, E0308, E0004); el de `items[pos]` compila y al correrlo `index out of bounds: the len is 3 but the index is 3`. Variantes: `.unwrap()`, `main -> Result<(), ParseIntError>` con `Ok(())`, `Missing(key.to_string())` y el brazo `Err(DoorError::Broken)` compilan con 0 errores. `npx vitest run src/content/content.test.ts` → `Tests 43 passed (43)`. Puerta: `verificar: VERDE (147 s)` y `verificar: VERDE (155 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio; compiló los seis programas y las variantes). Sin bloqueos ni nada que arreglar. Dos menores aplicados en el segundo commit, que revisé yo: rustc llama `{integer}` a `base`, no `i32`; y la firma de `main` pide también `Ok(())` al final.
+- Modelos: contexto, puerta y cierre: comando; contenido: la sesión (opus) · medium, al primer intento no (dos textos tras la revisión); revisión: subagente (opus) · high
+- Skills: ninguna (`docs/CONTENIDO.md` es la regla); revisión con `engineering-code-review`
+- Issues: sin pedidos
+- PR: #140
+- Siguiente: `lineFeedback` en los `bug` del sexto mundo de Rust (Colecciones e iteradores, 4 sin él)
