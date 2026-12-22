@@ -2175,7 +2175,7 @@ a.path-link:hover {
 }
 
 .demo-out {
-  min-height: 1.5em;
+  min-height: 1lh;
   font: var(--text-sm) / 1.5 var(--mono);
   color: var(--vim-fg);
   white-space: pre-wrap;
@@ -4419,6 +4419,13 @@ body::before {
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   max-width: 360px;
+}
+
+/* El aviso de «Entrando…» guarda su renglón aunque esté vacío: el formulario no salta cuando aparece. */
+.account-status {
+  margin: 0;
+  /* Un renglón entero del párrafo, sea cual sea su line-height: con 1.5em crecía 1,4 px al aparecer el texto. */
+  min-height: 1lh;
 }
 
 .account-form label {
