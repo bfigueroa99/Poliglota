@@ -8,7 +8,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, type User } from './api';
 import { adoptSaved, catchUpAchievements, mergeProgress, type Progress } from './core/game';
-import { loadLastAccount, loadProgress, progressFromStorageEvent, saveLastAccount, saveProgress } from './core/storage';
+import { loadLastAccount, loadProgress, progressFromStorageEvent, repairDates, saveLastAccount, saveProgress } from './core/storage';
 import type { Track, TrackSummary } from './core/types';
 import { BUNDLED_TRACKS, loadBundledTrack } from './content';
 import { toSummary } from './content/summary';
@@ -129,8 +129,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
         return;
       }
       setMerged(true);
-      setServerProgress(res.data.progress);
-      setProgress((local) => (res.data.progress ? mergeProgress(local, res.data.progress) : local));
+      // Lo guardado antes de que el servidor revisara sus fechas puede traer una que hoy rechaza (repairDates).
+      const saved = res.data.progress ? repairDates(res.data.progress) : null;
+      setServerProgress(saved);
+      setProgress((local) => (saved ? mergeProgress(local, saved) : local));
       lastSynced.current = '';
       setSync('idle');
     } finally {
