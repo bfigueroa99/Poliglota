@@ -1049,3 +1049,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #156
 - Siguiente: acelerar `src/screens/Profile.test.tsx` («borrar pregunta antes…», 1,9 s sin carga): salió como rojo de carga en los Loops 84 y 85
+
+## Loop 88 · CONTENIDO · 2026-12-22
+- Qué: `lineFeedback` en los seis ejercicios `bug` del mundo «Archivos, tipos y pruebas» de Python que no lo tenían (dos en `archivos-y-json`, dos en `type-hints`, dos en `pruebas`); 24 textos. Quien marca una línea que está bien (el `with open`, el `import json`, la anotación `dict[str, float]`, `area(3, 4.5)` con un `int`, el `raise ValueError` de `parse_age`, la fórmula de `apply_discount`) lee por qué esa no es; donde el error sale por otra línea, el texto dice dónde está. Sin tocar consignas, código, respuestas ni ids.
+- Por qué: el parte dio CONTENIDO (más deuda, 12). Es el «Siguiente» del Loop 84. Directiva §1, punto 2.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 134, frontend: tests: 1808, backend: tests: 279`. Cada programa con `python3` 3.13.18, `mypy` 2.3.1 y `pytest` 9.1.1: `ValueError: I/O operation on closed file.` (y `notas.txt` queda con `primera`), `TypeError: the JSON object must be str, bytes or bytearray, not TextIOWrapper` (con `json.load(f)` imprime `oscuro`), mypy `c.py:6: error: Incompatible types in assignment` y `d.py:3: error: Argument 1 to "append" of "list" has incompatible type "str"` (los dos corren: `{'cocina': 13.5, 'baño': '6 m2'}` y `4`), pytest `ValueError: edad negativa` y `assert 150.0 == 100`; con `pytest.raises(ValueError)` y `== 150`, pasan. `npx vitest run src/content/content.test.ts` → `Tests 43 passed (43)`. Puerta: `verificar: VERDE (127 s)` y `verificar: VERDE (129 s)`, las dos con `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio; corrió los seis programas con python3, mypy y pytest, comprobó las claves contra `checkFeedback`, el formato de `export_content` byte a byte y que sin los `lineFeedback` nuevos el JSON es igual al de `dev`). Sin hallazgos que bloqueen. Dos menores: «`len` … imprime `4`» pasó a nombrar a `print` (aplicado en el segundo commit, que revisé yo); «da 150» frente a `150.0` lo dejé, coherente con el `explain`.
+- Modelos: contexto, puerta y cierre: comando; contenido: la sesión (opus) · medium, al primer intento no (un texto, tras la revisión); revisión: subagente (opus) · high
+- Skills: ninguna (`docs/CONTENIDO.md` es la regla); revisión con `engineering-code-review`
+- Issues: sin pedidos
+- PR: #157
+- Siguiente: `lineFeedback` en los `bug` de Go (25 de 44 lo tienen, la pista con menos cobertura)
