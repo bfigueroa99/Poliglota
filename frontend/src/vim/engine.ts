@@ -277,6 +277,10 @@ export class Vim {
   private macroCut: number | null = null;
   // Cuántos `:normal` o `:g` están juntando sus pasos: un `u` o `<C-r>` adentro también los corta.
   private grouping = 0;
+  // La altura de la pila (contando lo corrido) desde la que se juntan los pasos de lo que corre ahora (la macro o el
+  // `:normal` de más afuera, o el último `u` o `<C-r>` adentro), o null fuera de ellos. Vim no corta el deshacer
+  // mientras corre un registro: un `u` adentro deshace de una vez todo lo cambiado desde aquí.
+  private syncAt: number | null = null;
   private redoStack: Snapshot[] = [];
   private pendingUndo: Snapshot | null = null;
   private insertSession: InsertSession | null = null;
@@ -1169,9 +1173,14 @@ export class Vim {
       case 'J':
         this.join(Math.max(2, n));
         return;
-      case 'u':
-        for (let i = 0; i < n; i++) this.undo();
+      case 'u': {
+        // Como `u_undo` de Vim: con cambios sin cortar dentro de la macro o del `:normal`, deshace solo ese bloque,
+        // aunque traiga cuenta (`:norm xx3u` deshace las dos `x` y nada más).
+        const unsynced = this.syncAt !== null && (this.depth > 0 || this.grouping > 0) && this.undoStack.length + this.undoShifted > this.syncAt;
+        const times = unsynced ? 1 : n;
+        for (let i = 0; i < times; i++) this.undo();
         return;
+      }
       case 'C-r':
         for (let i = 0; i < n; i++) this.redo();
         return;
@@ -1389,9 +1398,11 @@ export class Vim {
     const keys = this.macros[reg] ?? (this.registers[reg] ? parseKeys(this.registers[reg].text) : undefined);
     if (!keys || this.depth > 20) return;
     this.lastMacro = reg;
+    const start = this.undoStack.length + this.undoShifted;
+    const outerSync = this.syncAt;
+    if (this.depth === 0 && this.grouping === 0) this.syncAt = start;
     this.depth++;
     const outerCut = this.macroCut;
-    const start = this.undoStack.length + this.undoShifted;
     this.macroCut = null;
     // Como en Vim, el primer comando que falla corta la macro: así `999@a` se detiene al final del archivo.
     run: for (let i = 0; i < n; i++) {
@@ -1401,6 +1412,7 @@ export class Vim {
       }
     }
     this.depth--;
+    if (this.depth === 0 && this.grouping === 0) this.syncAt = outerSync;
     const cut = this.macroCut;
     // Un corte de la macro de adentro también corta la de afuera (`@b` con `u` dentro de `@a`).
     this.macroCut = cut ?? outerCut;
@@ -1437,9 +1449,12 @@ export class Vim {
   }
 
   private undo(): void {
+    this.joinSinceSync();
     const s = this.undoStack.pop();
     if (!s) {
       this.message = 'Ya estás en el cambio más antiguo';
+      // Como en Vim, sin nada que deshacer o rehacer corta la macro o el `:normal` que lo corre.
+      this.fail();
       return;
     }
     this.redoStack.push(this.snapshot());
@@ -1448,13 +1463,25 @@ export class Vim {
   }
 
   private markMacroCut(): void {
-    if (this.depth > 0 || this.grouping > 0) this.macroCut = this.undoStack.length + this.undoShifted;
+    if (this.depth > 0 || this.grouping > 0) {
+      this.macroCut = this.undoStack.length + this.undoShifted;
+      this.syncAt = this.macroCut;
+    }
+  }
+
+  /** Dentro de una macro o un `:normal`, los pasos anotados desde `syncAt` quedan en uno: el primero, con el texto de antes. */
+  private joinSinceSync(): void {
+    if (this.syncAt === null || (this.depth === 0 && this.grouping === 0)) return;
+    const at = Math.max(0, this.syncAt - this.undoShifted);
+    if (this.undoStack.length > at + 1) this.undoStack.splice(at + 1);
   }
 
   private redo(): void {
     const s = this.redoStack.pop();
     if (!s) {
       this.message = 'Ya estás en el cambio más reciente';
+      // Como en Vim, sin nada que deshacer o rehacer corta la macro o el `:normal` que lo corre.
+      this.fail();
       return;
     }
     this.undoStack.push(this.snapshot());
@@ -2051,11 +2078,14 @@ export class Vim {
     const depth = this.undoStack.length;
     const outerCut = this.macroCut;
     this.macroCut = null;
+    const outerSync = this.syncAt;
+    if (this.depth === 0 && this.grouping === 0) this.syncAt = this.undoStack.length + this.undoShifted;
     this.grouping++;
     try {
       this.ex(body);
     } finally {
       this.grouping--;
+      if (this.depth === 0 && this.grouping === 0) this.syncAt = outerSync;
     }
     const cut = this.macroCut;
     this.macroCut = cut ?? outerCut;

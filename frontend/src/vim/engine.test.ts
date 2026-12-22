@@ -1495,6 +1495,51 @@ describe('macros', () => {
     }
   });
 
+  it('dentro de @a o :normal, un `u` deshace de una vez todo lo que cambió desde el último corte, como en Vim', () => {
+    // Vim no corta el deshacer mientras corre un registro: los cambios de la macro hasta su `u` son un solo paso. Lo
+    // esperado salió de `loop.py vim abcdefghijkl TECLAS` (Vim de verdad, con feedkeys).
+    const casos: [string, string, Pos][] = [
+      ['xqaxxuuxq@a', 'cdefghijkl', [0, 0]],
+      ['xqaxxuuxq@au', 'bcdefghijkl', [0, 0]],
+      ['xqaxxuuxq@auu', 'abcdefghijkl', [0, 0]],
+      ['xqaxxuuxq@au<C-r>', 'cdefghijkl', [0, 0]],
+      ['xqaxxuq@a', 'cdefghijkl', [0, 0]],
+      ['xqaxxuq@au', 'bcdefghijkl', [0, 0]],
+      ['xxqaxxuq2@a', 'defghijkl', [0, 0]],
+      ['xqbxxuqqa@bq@a', 'cdefghijkl', [0, 0]],
+      ['xqbxxuqqax@bq@a', 'defghijkl', [0, 0]],
+      ['x:norm xxu<CR>', 'bcdefghijkl', [0, 0]],
+      ['x:norm xxu<CR>u', 'abcdefghijkl', [0, 0]],
+      ['xqaxxu<C-r>q@a', 'fghijkl', [0, 0]],
+      ['xqaxxu<C-r>q@au', 'defghijkl', [0, 0]],
+      ['xqaxxuxxuq@a', 'defghijkl', [0, 0]],
+      ['xqaxxuxxuq@au', 'cdefghijkl', [0, 0]],
+      ['xqaAzz<Esc>xuq@a', 'bcdefghijklzz', [0, 12]],
+      // Sin nada que rehacer (o deshacer), Vim corta la macro: el `u` que seguía no corre.
+      ['qa0xx<C-r>uxq@a', 'efghijkl', [0, 0]],
+      ['qa0xx<C-r>uxq@a0x', 'fghijkl', [0, 0]],
+      [':norm ux<CR>', 'abcdefghijkl', [0, 0]],
+      ['xqa<C-r>xq@a', 'cdefghijkl', [0, 0]],
+      ['qaxq:norm uux<CR>', 'abcdefghijkl', [0, 0]],
+      // Con cambios sin cortar, Vim deshace solo ese bloque aunque el `u` traiga cuenta.
+      [':norm xx3ux<CR>', 'bcdefghijkl', [0, 0]],
+      ['xxx:norm xx2ux<CR>', 'efghijkl', [0, 0]],
+      ['xxx:norm xx2ux<CR>u', 'defghijkl', [0, 0]],
+      ['xxx:norm xx2u2ux<CR>', 'cdefghijkl', [0, 0]],
+      ['xxxqaxx2u2uxq@a', 'bcdefghijkl', [0, 0]],
+      ['qaxxxx2uq@a', 'cdefghijkl', [0, 0]],
+      ['qaxxxx2uq@au', 'bcdefghijkl', [0, 0]],
+      ['xqaxx3uxq@a', 'cdefghijkl', [0, 0]],
+      ['xxqax2uxq@a', 'defghijkl', [0, 0]],
+    ];
+    for (const [teclas, esperado, cursor] of casos) {
+      const v = run('abcdefghijkl', teclas);
+      expect([teclas, v.text, v.cursor]).toEqual([teclas, esperado, cursor]);
+    }
+    // `:g` también: cada línea deshace solo sus dos `x`.
+    expect(run('abcd\nefgh\nijkl\nmnop', ':g/./normal xx2ux<CR>').text).toBe('bcd\nefgh\nijkl\nmnop');
+  });
+
   it('con la pila de deshacer en su tope de 500, @a también se deshace de una vez', () => {
     // Lo esperado salió de `loop.py vim abcdef` con las mismas teclas: `cdef` y las 501 `x` [0, 0].
     const v = run('abcdef', 'Ax<Esc>'.repeat(501) + '0qaxxq@au');
