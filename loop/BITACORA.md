@@ -1133,3 +1133,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #182
 - Siguiente: que un 404 o un 400 de Django en `/api/` (una ruta que no existe, un `Host` no permitido) responda JSON (`handler404`, `handler400`), sin romper la lectura de «sin servidor» de un 404 no JSON en `api.ts`
+
+## Loop 95 · ISSUE · 2026-12-22
+- Qué: la bienvenida y el perfil dicen, a la vista, que Políglota es gratis, sin suscripción ni anuncios, sin esperar a que vuelvan las vidas, que el progreso se exporta y que el contenido es CC BY-SA 4.0. Es `FreeNote` en `ui/common.tsx`, un `<p role="note">`. En la bienvenida va bajo «Empezar», solo la primera vez; en el perfil, bajo «Tus datos», después de la confirmación y del aviso. Sus estilos: `.free-note` y `.hero .hero-text > p.free-note`.
+- Por qué: el parte dio ISSUE (14 pedidos del dueño) y tomé el más antiguo, #164, que sale del estudio de competencia con Falcon: la queja que más se repite en el rubro es el cobro, y la app no decía que no cobra. Sin nombres ni cifras de otras apps, como pide el issue.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 135, frontend: tests: 1809, backend: tests: 281`, con un rojo de carga en `src/screens/Certification.test.tsx` que pasó aislado. Antes del cambio, `npx vitest run src/screens/Home.test.tsx src/screens/Profile.test.tsx` → `2 failed | 34 passed`, con `Unable to find role="note"`; después → `36 passed`. Con el orden anterior del perfil, la prueba de «Tus datos» → `1 failed`. En Chromium sobre `vite preview`: `390 nota 14px párrafo 16px` y `1280 nota 14px párrafo 18px`. Puerta: `verificar: VERDE (144 s)` y `verificar: VERDE (142 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, en su worktree, con Chromium a 390 y 1280 px, en claro y oscuro). Tres hallazgos, los tres corregidos:
+  - «sigues al tiro» es chilenismo y `docs/CONTENIDO.md` pide español neutro: ahora dice «sigues de inmediato».
+  - A 390 px la nota salía a 16 px: `.hero-welcome .hero-text > p` de `redesign.css` le ganaba en especificidad.
+  - En el perfil, la nota quedaba entre «Borrar progreso» y su confirmación.
+
+  También dos menores, aplicados: las pruebas ya no ubican la nota por clase y la de quien ya juega dice que es una guardia; y se quitó el `aria-label` «Sin cobros», que no coincidía con el texto visible. Confirmó que todo lo que dice la nota es cierto en el código: las vidas no esperan (`Player.tsx`), Exportar está en el perfil y la licencia está en `seeds/LICENSE`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (tres arreglos tras la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (las pruebas vistas fallar sin el cambio), `.claude/skills/accessibility-review/SKILL.md` (rol, nombre y tamaño de la nota); el revisor leyó `engineering-code-review`
+- Issues: Refs #164
+- PR: #183

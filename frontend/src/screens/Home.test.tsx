@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { BUNDLED_TRACKS } from '../content';
 import { dayOf, type LevelRecord } from '../core/game';
 import { axeViolations, network, renderApp, savedProgress, seedProgress } from '../test/utils';
+import { FREE_NOTE } from '../ui/common';
 import { MASCOT_DEFS } from '../ui/mascots';
 
 const AT = '2026-11-30T12:00:00.000Z';
@@ -46,6 +47,26 @@ describe('la primera vez', () => {
     await user.click(await screen.findByRole('button', { name: /^Python/ }));
     expect(screen.getByRole('group', { name: 'Meta diaria' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Empezar desde cero' })).toBeInTheDocument();
+  });
+  it('la bienvenida dice, a la vista, que es gratis, sin anuncios, sin esperar y que el progreso es tuyo (issue #164)', async () => {
+    localStorage.clear();
+    renderApp();
+    const note = await screen.findByRole('note');
+    expect(note).toHaveTextContent(FREE_NOTE);
+    // Arriba, justo después de «Empezar» y antes de la lista de pistas: donde se decide quedarse, no al fondo.
+    const empezar = screen.getByRole('button', { name: /^Empezar$/ });
+    const lista = screen.getByRole('heading', { level: 2, name: '¿Por dónde empiezas?' });
+    expect(empezar.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(note.compareDocumentPosition(lista) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  // Guardia: esta pasa también sin el cambio; cuida que la nota no se cuele en el inicio de todos los días.
+  it('quien ya juega no la ve en el inicio: queda en su perfil', async () => {
+    seedProgress({ xp: 120, lastTrack: 'vim', levels: played('vim', 2) });
+    renderApp();
+    await screen.findByRole('heading', { level: 1, name: '¡Sigamos!' });
+    expect(screen.queryByText(FREE_NOTE)).not.toBeInTheDocument();
   });
 });
 

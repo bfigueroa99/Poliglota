@@ -3762,6 +3762,18 @@ a.path-link:hover {
   accent-color: var(--accent);
 }
 
+/* Lo que no se cobra (ui/common.tsx, FreeNote): una línea que se lee, no un aviso que grita. */
+.free-note {
+  margin: 0;
+  max-width: 62ch;
+}
+
+/* En la bienvenida, `.hero-text p` y, a 560 px o menos, `.hero-welcome .hero-text > p` (redesign.css, (0,2,1) y cargado
+   después) la agrandarían como el párrafo de arriba: es una nota y va chica. (0,3,1) les gana a los dos. */
+.hero .hero-text > p.free-note {
+  font-size: var(--text-sm);
+}
+
 .setting-actions {
   display: flex;
   gap: 6px;

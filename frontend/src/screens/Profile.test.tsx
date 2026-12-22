@@ -6,8 +6,24 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { emptyProgress } from '../core/game';
 import { axeViolations, network, renderApp, savedProgress, seedProgress } from '../test/utils';
+import { FREE_NOTE } from '../ui/common';
 
 describe('los datos del perfil', () => {
+  it('bajo «Tus datos» dice que es gratis, sin anuncios, sin esperar y que el progreso se exporta (issue #164)', async () => {
+    seedProgress({ xp: 300 });
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    const note = screen.getByRole('note');
+    expect(note).toHaveTextContent(FREE_NOTE);
+    const exportar = screen.getByRole('button', { name: 'Exportar' });
+    expect(exportar.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // La confirmación de borrar queda pegada a su botón: la nota va después, no entre los dos.
+    await user.click(screen.getByRole('button', { name: 'Borrar progreso' }));
+    const confirm = screen.getByRole('alertdialog', { name: 'Borrar progreso' });
+    expect(confirm.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(await axeViolations()).toEqual([]);
+  });
+
   it('borrar pregunta antes; «No, conservarlo» no borra y devuelve el foco al botón', async () => {
     seedProgress({ xp: 300 });
     const user = userEvent.setup();
