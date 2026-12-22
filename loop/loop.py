@@ -769,6 +769,29 @@ def reclamar(cwd: Path = RAIZ, ahora: float | None = None, item: str = "", sid: 
 # ---------------------------------------------------------------- salud
 
 
+ROJO_DE_CARGA = re.compile(r"rojo de carga(.*?)(?:\.\s|\.?$)", re.S)
+ARCHIVO_DE_PRUEBA = re.compile(r"`((?:src|e2e)/[^`\s]+\.test\.tsx?)`")
+
+
+def rojos_de_carga(entradas: list[Entrada]) -> list[tuple[str, int, int]]:
+    """Los archivos que la Verificación anota como «rojo de carga» en más de una entrada: (archivo, entradas, último
+    Loop), del más visto al menos.
+
+    La puerta da verde a un archivo que solo cae por la carga (§4) y la entrada lo anota; una vez es ruido, repetido
+    es una prueba lenta que nadie acelera porque la puerta la salva cada vez.
+    """
+    vistos: dict[str, int] = {}
+    ultima: dict[str, int] = {}
+    for e in entradas:
+        archivos = set()
+        for frase in ROJO_DE_CARGA.findall(e.campos.get("Verificación", "")):
+            archivos.update(ARCHIVO_DE_PRUEBA.findall(frase))
+        for a in archivos:
+            vistos[a] = vistos.get(a, 0) + 1
+            ultima[a] = e.n
+    return sorted(((a, k, ultima[a]) for a, k in vistos.items() if k > 1), key=lambda x: (-x[1], x[0]))
+
+
 def salud_texto(entradas: list[Entrada], muertas: list[Rama], esperando: list[dict], hoy: str) -> list[str]:
     """El panel de salud, desde los rastros en git (la bitácora y las ramas), nunca contra lo supuesto."""
     lineas = []
@@ -789,6 +812,11 @@ def salud_texto(entradas: list[Entrada], muertas: list[Rama], esperando: list[di
         lineas.append("modos (últimas 10): " + ", ".join(f"{k} {v}" for k, v in sorted(mezcla.items())))
         rinde = [e.campos.get("Rinde", "?") for e in ult]
         lineas.append("Rinde (últimas 10): " + " ".join(rinde))
+        repetidos = rojos_de_carga(entradas)
+        if repetidos:
+            lineas.append("rojos de carga repetidos: " +
+                          ", ".join(f"{a} en {k} entradas (la última, Loop {n})" for a, k, n in repetidos) +
+                          " · una prueba lenta que la puerta salva cada vez: candidata a QA")
         seguidas = 0
         for e in reversed(entradas):
             if not e.campos.get("Revisión", "").startswith("propia"):

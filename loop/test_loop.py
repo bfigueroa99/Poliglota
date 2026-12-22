@@ -760,6 +760,27 @@ class SaludTest(unittest.TestCase):
         self.assertIn("loop/9 (s9)", lineas)
         self.assertIn("#4 (desde 2026-12-01)", lineas)
 
+    def test_nombra_los_rojos_de_carga_que_se_repiten(self):
+        # La puerta convierte en verde un archivo que solo cae por la carga, y la entrada lo anota en su Verificación.
+        # Visto una vez es ruido; repetido en varias entradas es una prueba lenta que alguien tiene que acelerar.
+        es = entradas(("QA", "ruta"), ("VIM", "ruta"), ("CONTENIDO", "producto"), ("JUEGO", "ruta"))
+        notas = [
+            "línea base verde, con un rojo de carga: `src/screens/Puzzles.test.tsx` pasa aislado (1 worker). Prueba `src/a.test.ts`.",
+            "rojo de carga (`src/screens/Puzzles.test.tsx` y `src/puzzles/x/days.test.ts` pasan aislados). Puerta verde.",
+            "sin rojos. La prueba nueva de `src/screens/Profile.test.tsx` → `1 failed`.",
+            "rojo de carga en `src/screens/Puzzles.test.tsx`, que pasa aislado. Puerta: verde.",
+        ]
+        for e, nota in zip(es, notas):
+            e.campos["Verificación"] = nota
+        lineas = "\n".join(L.salud_texto(es, [], [], "2026-12-07"))
+        self.assertIn("rojos de carga repetidos: src/screens/Puzzles.test.tsx en 3 entradas (la última, Loop 4)", lineas)
+        self.assertNotIn("days.test.ts", lineas)
+        self.assertNotIn("Profile.test.tsx", lineas)
+        self.assertNotIn("a.test.ts", lineas)
+        for e in es:
+            e.campos["Verificación"] = "sin rojos"
+        self.assertNotIn("rojos de carga", "\n".join(L.salud_texto(es, [], [], "2026-12-07")))
+
     def test_sin_iteraciones_lo_dice(self):
         self.assertIn("0", L.salud_texto([], [], [], "2026-12-07")[0])
 
