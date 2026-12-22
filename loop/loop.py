@@ -840,12 +840,12 @@ def reclamar(cwd: Path = RAIZ, ahora: float | None = None, item: str = "", sid: 
 # ---------------------------------------------------------------- salud
 
 
-# La frase del rojo de carga termina en el primer «. » o «;»: lo que sigue (la prueba nueva, la puerta) es otra cosa.
 # La frase se corta en «. » o «;», y el archivo puede ir antes o después de «rojo de carga» en ella: los Loops 84 y 85
 # lo escribieron antes («por `…Profile.test.tsx`, que pasó aislado: rojo de carga») y solo mirar después los perdía.
 FRASE = re.compile(r"\.\s|;")
 ROJO_DE_CARGA = re.compile(r"rojos? de carga", re.I)
-SIN_ROJO = re.compile(r"\b(?:sin|no hubo|ningún)\s+rojos? de carga", re.I)
+# Una negación delante de la frase la anula: «sin rojos de carga», «no hubo», «ningún», «no es (un)», «ni».
+SIN_ROJO = re.compile(r"\b(?:sin|no hubo|ningún|no es|no fue|ni)\s+(?:un\s+)?rojos? de carga", re.I)
 # Solo vitest: el rojo de carga es de `frontend: tests` (§4). Con o sin el `frontend/` delante.
 ARCHIVO_DE_PRUEBA = re.compile(r"`(?:frontend/)?(src/[^`\s]+\.test\.tsx?)`")
 
