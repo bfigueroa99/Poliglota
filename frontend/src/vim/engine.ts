@@ -269,6 +269,12 @@ export class Vim {
   private pending: string[] = [];
   private want = 0;
   private undoStack: Snapshot[] = [];
+  // Cuántos pasos sacó el tope de 500 por el fondo de la pila: con él, una altura de la pila sigue siendo la misma
+  // aunque la pila se corra.
+  private undoShifted = 0;
+  // La altura más baja (contando lo corrido) a la que bajó la pila durante la macro que corre: sus pasos de más arriba
+  // se juntan en uno al terminar.
+  private macroLow = Infinity;
   private redoStack: Snapshot[] = [];
   private pendingUndo: Snapshot | null = null;
   private insertSession: InsertSession | null = null;
@@ -1382,8 +1388,8 @@ export class Vim {
     if (!keys || this.depth > 20) return;
     this.lastMacro = reg;
     this.depth++;
-    const depth = this.undoStack.length;
-    const below = this.undoStack[depth - 1];
+    const outerLow = this.macroLow;
+    this.macroLow = this.undoStack.length + this.undoShifted;
     // Como en Vim, el primer comando que falla corta la macro: así `999@a` se detiene al final del archivo.
     run: for (let i = 0; i < n; i++) {
       for (const k of keys) {
@@ -1392,10 +1398,13 @@ export class Vim {
       }
     }
     this.depth--;
+    const low = this.macroLow;
+    this.macroLow = Math.min(outerLow, low);
     // Como en Vim, `@a` (con su conteo) se deshace de una vez: queda solo el primer paso que anotó, que guarda el texto
     // de antes y el cursor del primer cambio. Si la macro termina en insertar, ese paso es el que cierra `<Esc>`. Si la
-    // macro deshizo por debajo de donde empezó, o el tope de 500 corrió la pila, se dejan los pasos como están.
-    if (this.undoStack.length <= depth || this.undoStack[depth - 1] !== below) return;
+    // macro deshizo (`u` adentro), cada `u` es su propio paso y se juntan solo los que anotó después del más bajo.
+    const depth = Math.max(0, low - this.undoShifted);
+    if (this.undoStack.length <= depth) return;
     if (this.mode === 'insert' && this.pendingUndo) {
       this.pendingUndo = this.undoStack[depth];
       this.undoStack.splice(depth);
@@ -1410,7 +1419,10 @@ export class Vim {
 
   private pushUndo(s: Snapshot): void {
     this.undoStack.push(s);
-    if (this.undoStack.length > 500) this.undoStack.shift();
+    if (this.undoStack.length > 500) {
+      this.undoStack.shift();
+      this.undoShifted++;
+    }
     this.redoStack = [];
   }
 
@@ -1425,6 +1437,7 @@ export class Vim {
       this.message = 'Ya estás en el cambio más antiguo';
       return;
     }
+    if (this.depth > 0) this.macroLow = Math.min(this.macroLow, this.undoStack.length + this.undoShifted);
     this.redoStack.push(this.snapshot());
     this.restore(s);
   }
