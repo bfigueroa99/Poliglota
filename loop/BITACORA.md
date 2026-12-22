@@ -943,3 +943,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #145
 - Siguiente: acelerar `src/screens/Puzzles.test.tsx` (QA): la prueba que se acerca al tope de 5 s con la máquina llena
+
+## Loop 79 · CONTENIDO · 2026-12-22
+- Qué: `lineFeedback` en los seis ejercicios `bug` del séptimo mundo de Rust que no lo tenían (Traits y genéricos: dos en `traits`, dos en `genericos`, dos en `lifetimes`); 20 textos. Quien marca una línea que compila (el método sin cuerpo del trait, la firma con `<T>`, `show(5)`, el cuerpo de `longest`, el `let result;` sin valor, el `println!` que usa `result`) lee por qué esa no es; en el `struct Color`, que el arreglo va ahí pero el compilador marca el `{:?}`. Sin tocar consignas, código, respuestas ni ids.
+- Por qué: el parte dio CONTENIDO (más deuda, 9; JUEGO seco cedió). Es el «Siguiente» del Loop 76 (`lineFeedback` en los `bug` del séptimo mundo de Rust). Directiva §1, punto 2.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 120, frontend: tests: 1791, backend: tests: 279`. Cada programa con `rustc --edition 2021` (1.97.0): el error en la línea de la respuesta (E0046 en 10:1, E0277 en 9:22, E0369 en 2:10, E0277 en 15:10, E0106 en 1:33, E0597 en 10:30). Variantes con 0 errores: el `impl` con `perimeter`, `Color` impreso por campos y con `#[derive(Debug)]`, `biggest` sin comparar y con `T: PartialOrd`, `main` sin `show(Point…)`, `longest` con `<'a>`, el `println!` dentro del bloque y sin él. `npx vitest run src/content/content.test.ts` → `Tests 43 passed (43)`. Puerta: `verificar: VERDE (182 s)` y `verificar: VERDE (190 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio; compiló los seis programas y sus variantes y comprobó que el JSON sin los `lineFeedback` nuevos es igual al de `dev` y que el formato es el de `export_content`). Un hallazgo menor, aplicado: el texto de la línea del `struct Color` decía que no le faltaba nada, y el `explain` pone ahí el `#[derive(Debug)]`; ahora dice que el arreglo va ahí. En el segundo commit, que revisé yo.
+- Modelos: contexto, puerta y cierre: comando; contenido: la sesión (opus) · medium, al primer intento no (un texto, tras la revisión); revisión: subagente (opus) · high
+- Skills: ninguna (`docs/CONTENIDO.md` es la regla); revisión con `engineering-code-review`
+- Issues: sin pedidos
+- PR: #146
+- Siguiente: `lineFeedback` en los `bug` de otra pista con menos cobertura (contar por pista los `bug` sin él)
