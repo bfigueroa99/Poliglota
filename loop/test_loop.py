@@ -764,10 +764,14 @@ class SaludTest(unittest.TestCase):
         # La puerta convierte en verde un archivo que solo cae por la carga, y la entrada lo anota en su Verificación.
         # Visto una vez es ruido; repetido en varias entradas es una prueba lenta que alguien tiene que acelerar.
         es = entradas(("QA", "ruta"), ("VIM", "ruta"), ("CONTENIDO", "producto"), ("JUEGO", "ruta"))
+        # Lo que sigue a la frase (`src/a.test.ts`, `src/b.test.tsx`) sale en dos entradas y no se cuenta; Puzzles
+        # sale dos veces en la primera (base y puerta) y cuenta una.
         notas = [
-            "línea base verde, con un rojo de carga: `src/screens/Puzzles.test.tsx` pasa aislado (1 worker). Prueba `src/a.test.ts`.",
-            "rojo de carga (`src/screens/Puzzles.test.tsx` y `src/puzzles/x/days.test.ts` pasan aislados). Puerta verde.",
-            "sin rojos. La prueba nueva de `src/screens/Profile.test.tsx` → `1 failed`.",
+            "base con un rojo de carga: `src/screens/Puzzles.test.tsx` pasa aislado (1 worker). Prueba `src/a.test.ts`. "
+            "Puerta: otro rojo de carga (`src/screens/Puzzles.test.tsx`); la de `src/b.test.tsx` → `1 failed`.",
+            "Rojo de carga (`frontend/src/screens/Puzzles.test.tsx` y `src/puzzles/x/days.test.ts` pasan aislados). "
+            "Prueba `src/a.test.ts`.",
+            "no hubo rojo de carga; `src/b.test.tsx` → `1 failed`.",
             "rojo de carga en `src/screens/Puzzles.test.tsx`, que pasa aislado. Puerta: verde.",
         ]
         for e, nota in zip(es, notas):
@@ -777,6 +781,7 @@ class SaludTest(unittest.TestCase):
         self.assertNotIn("days.test.ts", lineas)
         self.assertNotIn("Profile.test.tsx", lineas)
         self.assertNotIn("a.test.ts", lineas)
+        self.assertNotIn("b.test.tsx", lineas)
         for e in es:
             e.campos["Verificación"] = "sin rojos"
         self.assertNotIn("rojos de carga", "\n".join(L.salud_texto(es, [], [], "2026-12-07")))

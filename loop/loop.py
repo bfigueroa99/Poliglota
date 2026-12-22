@@ -769,8 +769,10 @@ def reclamar(cwd: Path = RAIZ, ahora: float | None = None, item: str = "", sid: 
 # ---------------------------------------------------------------- salud
 
 
-ROJO_DE_CARGA = re.compile(r"rojo de carga(.*?)(?:\.\s|\.?$)", re.S)
-ARCHIVO_DE_PRUEBA = re.compile(r"`((?:src|e2e)/[^`\s]+\.test\.tsx?)`")
+# La frase del rojo de carga termina en el primer «. » o «;»: lo que sigue (la prueba nueva, la puerta) es otra cosa.
+ROJO_DE_CARGA = re.compile(r"rojo de carga([^;]*?)(?:\.\s|;|\.?$)", re.S | re.I)
+# Solo vitest: el rojo de carga es de `frontend: tests` (§4). Con o sin el `frontend/` delante.
+ARCHIVO_DE_PRUEBA = re.compile(r"`(?:frontend/)?(src/[^`\s]+\.test\.tsx?)`")
 
 
 def rojos_de_carga(entradas: list[Entrada]) -> list[tuple[str, int, int]]:
