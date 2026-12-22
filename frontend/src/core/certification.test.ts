@@ -223,6 +223,16 @@ describe('el certificado', () => {
 });
 
 describe('entre dispositivos y al leer un progreso guardado', () => {
+  it('aprobado en la mañana en un dispositivo y reprobado en la tarde en otro sin conexión: al juntarlos sigue aprobado (#119)', () => {
+    const start = withLevels(RUST);
+    const phone = applyExam(start, 'rust', results(EXAM_PASS), TRACKS, new Date('2026-12-01T09:00:00')).progress;
+    const computer = applyExam(start, 'rust', results(EXAM_PASS - 5), TRACKS, new Date('2026-12-01T18:00:00')).progress;
+    for (const merged of [mergeProgress(phone, computer), mergeProgress(computer, phone)]) {
+      expect(merged.exams?.rust?.passedAt).toBe(phone.exams?.rust?.passedAt);
+      expect(merged.exams?.rust?.best).toBe(EXAM_PASS);
+    }
+  });
+
   it('los exámenes y certificados se juntan sin perder lo ganado en ninguno', () => {
     expect(
       mergeExams(

@@ -21,6 +21,9 @@ const probe = new Promise<boolean>((r) => {
 });
 const probeOrTimeout = () => Promise.race([probe, new Promise<boolean>((r) => setTimeout(() => r(false), 1500))]);
 
+/** Cuánto se espera al servidor antes de decidir algo sin él (cerrar el examen): con más, la app parece colgada. */
+export const SERVER_WAIT_MS = 4000;
+
 const trackCache = new Map<string, Promise<Track | null>>();
 
 /** Una pista completa: del servidor si responde; si no, la que viene con la app. Se pide una sola vez. */
@@ -64,6 +67,12 @@ interface GameState {
    * pedirle algo que depende de lo guardado, como el código de un certificado, recién cuando ya lo tiene.
    */
   serverProgress: Progress | null;
+  /**
+   * Con cuenta, trae el progreso que el servidor guarda ahora (lo que subió otro dispositivo), para decidir algo con
+   * él: el examen se cierra sobre lo de los dos (#119). Null sin cuenta, sin red o si el servidor no contesta a
+   * tiempo: entonces se decide con lo de este dispositivo.
+   */
+  fetchServerProgress: () => Promise<Progress | null>;
   register: (username: string, password: string) => Promise<string[] | null>;
   login: (username: string, password: string) => Promise<string[] | null>;
   /** Cierra la sesión; si el servidor no la cerró, devuelve los errores y la sesión sigue abierta. */
@@ -190,6 +199,20 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [progress, user, merged, pullAndMerge]);
 
+  const fetchServerProgress = useCallback(async (): Promise<Progress | null> => {
+    if (!user) return null;
+    let timer = 0;
+    const late = new Promise<null>((r) => {
+      timer = window.setTimeout(() => r(null), SERVER_WAIT_MS);
+    });
+    const res = await Promise.race([api.getProgress(), late]);
+    window.clearTimeout(timer);
+    if (!res?.ok || !res.data.progress) return null;
+    const saved = repairDates(res.data.progress);
+    setServerProgress(saved);
+    return saved;
+  }, [user]);
+
   const enter = useCallback(
     async (kind: 'register' | 'login', username: string, password: string): Promise<string[] | null> => {
       await api.csrf();
@@ -228,11 +251,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
       lastAccount,
       sync,
       serverProgress,
+      fetchServerProgress,
       register: (u: string, p: string) => enter('register', u, p),
       login: (u: string, p: string) => enter('login', u, p),
       logout,
     }),
-    [progress, tracks, online, checking, user, lastAccount, sync, serverProgress, enter, logout],
+    [progress, tracks, online, checking, user, lastAccount, sync, serverProgress, fetchServerProgress, enter, logout],
   );
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }

@@ -18,8 +18,8 @@ Element.prototype.scrollIntoView = () => {};
 
 const PROGRESS_KEY = 'poliglota:progreso:v1';
 
-/** Una ruta del servidor falso: devuelve el estado y el cuerpo JSON (o nada, para un 204). */
-type Route = (body: unknown) => { status: number; json?: unknown };
+/** Una ruta del servidor falso: devuelve el estado y el cuerpo JSON (o nada, para un 204), al tiro o con una promesa. */
+type Route = (body: unknown) => { status: number; json?: unknown } | Promise<{ status: number; json?: unknown }>;
 
 /**
  * La red de las pruebas. Por omisión no hay servidor (la app funciona sola, como abierta desde archivos
@@ -50,7 +50,8 @@ beforeEach(() => {
       network.unhandled.push(`${method} ${path}`);
       return new Response('{}', { status: 500, headers: { 'Content-Type': 'application/json' } });
     }
-    const { status, json } = route(body);
+    // Una ruta puede tardar (devolver una promesa): así se prueba lo que la app hace mientras espera al servidor.
+    const { status, json } = await route(body);
     if (status === 204) return new Response(null, { status });
     return new Response(JSON.stringify(json ?? {}), { status, headers: { 'Content-Type': 'application/json' } });
   });
