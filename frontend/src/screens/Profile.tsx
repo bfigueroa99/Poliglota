@@ -327,7 +327,7 @@ function AccountCard() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
-  // Lo que espera al servidor: el aviso de estado dice cuál de los dos («Entrando…» o «Creando la cuenta…»).
+  // Lo que espera al servidor: el aviso de estado dice cuál («Entrando…», «Creando la cuenta…» o «Cerrando sesión…»).
   const [busy, setBusy] = useState<'login' | 'register' | 'logout' | null>(null);
   // Al entrar o crear la cuenta desde aquí, el formulario se desmonta: el foco pasa a la línea de la sesión iniciada,
   // que el lector lee, en vez de caer al <body>. Una sesión que ya estaba al abrir el perfil no se lleva el foco.
@@ -410,6 +410,10 @@ function AccountCard() {
         >
           Cerrar sesión
         </button>
+        {/* Siempre en la tarjeta, vacío mientras no espera, como el del formulario: el lector anuncia el cambio. */}
+        <p className="muted small account-status" role="status">
+          {busy === 'logout' ? 'Cerrando sesión…' : ''}
+        </p>
       </section>
     );
   }

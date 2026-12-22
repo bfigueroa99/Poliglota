@@ -194,7 +194,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     async (kind: 'register' | 'login', username: string, password: string): Promise<string[] | null> => {
       await api.csrf();
       const res = kind === 'register' ? await api.register(username, password) : await api.login(username, password);
-      if (!res.ok) return res.offline ? ['No hay conexión con el servidor. Prueba de nuevo en un rato.'] : res.errors;
+      // Sin red, o un servidor que no contestó JSON (un 502 del proxy): las dos llegan como `offline`.
+    if (!res.ok) return res.offline ? ['No hay conexión con el servidor. Prueba de nuevo en un rato.'] : res.errors;
       setUser(res.data.user);
       await pullAndMerge();
       return null;
@@ -207,7 +208,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     // recargar la app volvería a entrar sola: no se da por cerrada (en un computador compartido, el siguiente entraría).
     await api.csrf();
     const res = await api.logout();
-    if (!res.ok) return res.offline ? ['No hay conexión con el servidor: la sesión sigue abierta. Prueba de nuevo en un rato.'] : res.errors;
+    if (!res.ok) return res.offline ? ['No se pudo hablar con el servidor: la sesión sigue abierta. Prueba de nuevo en un rato.'] : res.errors;
     setUser(null);
     setMerged(false);
     setServerProgress(null);

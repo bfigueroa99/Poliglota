@@ -217,6 +217,9 @@ describe('la tarjeta de la cuenta', () => {
     const user = userEvent.setup();
     renderApp('#perfil');
     const button = await screen.findByRole('button', { name: 'Cerrar sesión' });
+    // Al cargar, la app ya pidió el token: cuenta lo que pide desde aquí.
+    await waitFor(() => expect(network.calls.some((c) => c.path === 'csrf/')).toBe(true));
+    const before = network.calls.length;
     // Qué texto trae la región de estado al aparecer: si nace con «Sesión cerrada.», el lector no lo anuncia.
     const born: string[] = [];
     const observer = new MutationObserver((records) => {
@@ -229,6 +232,9 @@ describe('la tarjeta de la cuenta', () => {
     button.focus();
     await user.keyboard('{Enter}');
 
+    // El token CSRF fresco antes del POST, como al entrar: con uno vencido, el servidor no cerraría la sesión.
+    await waitFor(() => expect(network.calls.some((c) => c.path === 'auth/logout/')).toBe(true));
+    expect(network.calls.slice(before).map((c) => `${c.method} ${c.path}`).slice(0, 2)).toEqual(['GET csrf/', 'POST auth/logout/']);
     // El botón se desmonta con la sesión: sin esto, el foco caería al <body> y el Tab siguiente empezaría desde arriba.
     const heading = screen.getByRole('heading', { level: 2, name: 'Cuenta' });
     await waitFor(() => expect(heading).toHaveFocus());
@@ -242,7 +248,7 @@ describe('la tarjeta de la cuenta', () => {
 
   it.each([
     ['el servidor lo rechaza', 403, 'Falta el token de seguridad (CSRF) o venció. Recarga la página e inténtalo de nuevo.'],
-    ['no hay conexión', 0, 'No hay conexión con el servidor: la sesión sigue abierta. Prueba de nuevo en un rato.'],
+    ['no hay conexión', 0, 'No se pudo hablar con el servidor: la sesión sigue abierta. Prueba de nuevo en un rato.'],
   ])('si %s, «Cerrar sesión» no la da por cerrada y lo dice', async (_caso, status, message) => {
     seedProgress();
     network.routes = {
@@ -270,6 +276,38 @@ describe('la tarjeta de la cuenta', () => {
     expect(screen.getByText(/Sesión iniciada como/)).toHaveTextContent('Sesión iniciada como ana');
     expect(button).toHaveFocus();
     expect(await axeViolations()).toEqual([]);
+  });
+
+  it('mientras cierra la sesión, la tarjeta dice «Cerrando sesión…» y un segundo Enter no envía otra vez', async () => {
+    seedProgress();
+    let release = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    network.routes = {
+      ...routes(400, {}),
+      'GET auth/me/': () => ({ status: 200, json: { user: { username: 'ana' } } }),
+      'GET progress/': () => ({ status: 200, json: { progress: null } }),
+      'POST auth/logout/': () => ({ status: 200, json: { user: null } }),
+    };
+    const fetchStub = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      const response = fetchStub(input, init);
+      if (String(input).endsWith('auth/logout/')) await gate;
+      return response;
+    });
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    const button = await screen.findByRole('button', { name: 'Cerrar sesión' });
+    const status = within(button.closest('section')!).getByRole('status');
+    expect(status).toHaveTextContent('');
+    button.focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(status).toHaveTextContent('Cerrando sesión…'));
+    await user.keyboard('{Enter}');
+    expect(await axeViolations()).toEqual([]);
+    release();
+
+    await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Cuenta' })).toHaveFocus());
+    expect(network.calls.filter((c) => c.path === 'auth/logout/')).toHaveLength(1);
   });
 
   it('si el jugador ya movió el foco mientras se fusionaba el progreso, entrar no se lo quita', async () => {
