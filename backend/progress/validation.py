@@ -268,8 +268,8 @@ def validate_progress(progress) -> list[str]:
                 if c.obj(record, LEVEL_RECORD, path, optional=LEVEL_RECORD_OPTIONAL):
                     c.integer(record["stars"], f"{path}.stars", 1, 3)
                     c.integer(record["completions"], f"{path}.completions", 1)
-                    c.text(record["firstAt"], f"{path}.firstAt")
-                    c.text(record["lastAt"], f"{path}.lastAt")
+                    c.instant(record["firstAt"], f"{path}.firstAt")
+                    c.instant(record["lastAt"], f"{path}.lastAt")
                     for flag in LEVEL_FLAGS:
                         if flag in record:
                             c.boolean(record[flag], f"{path}.{flag}")
@@ -280,9 +280,13 @@ def validate_progress(progress) -> list[str]:
     if "streak" in p and c.obj(p["streak"], STREAK, "streak"):
         c.integer(p["streak"]["count"], "streak.count")
         c.integer(p["streak"]["best"], "streak.best")
-        c.text(p["streak"]["lastDay"], "streak.lastDay", nullable=True)
+        # La fusión de dos dispositivos compara estas fechas como texto (`mergeProgress`): un «zzzz» ganaría siempre.
+        if p["streak"]["lastDay"] is not None:
+            c.day(p["streak"]["lastDay"], "streak.lastDay")
     if "daily" in p and c.obj(p["daily"], DAILY, "daily"):
-        c.text(p["daily"]["day"], "daily.day")
+        # "" es el progreso que todavía no ganó XP hoy (`emptyProgress`).
+        if p["daily"]["day"] != "":
+            c.day(p["daily"]["day"], "daily.day")
         c.integer(p["daily"]["xp"], "daily.xp")
     if "dailyGoal" in p:
         c.integer(p["dailyGoal"], "dailyGoal", 1, 1000)
@@ -291,7 +295,7 @@ def validate_progress(progress) -> list[str]:
             c.error("«achievements» tiene que ser un objeto.")
         else:
             for key, when in p["achievements"].items():
-                c.text(when, f"achievements.{key}")
+                c.instant(when, f"achievements.{key}")
     if "stats" in p and c.obj(p["stats"], STATS, "stats"):
         for key in STATS:
             c.integer(p["stats"][key], f"stats.{key}")

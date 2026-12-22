@@ -80,16 +80,16 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
             (sample_progress(levels={"vim--modos": {"stars": 1, "completions": 1, "firstAt": "", "lastAt": ""}}), "no tiene la forma pista/nivel"),
             (sample_progress(levels={"vim/modos": {"stars": 4, "completions": 1, "firstAt": "", "lastAt": ""}}), "«levels.vim/modos.stars» tiene que ser un entero entre 1 y 3."),
             (sample_progress(levels={"vim/modos": {"stars": 1, "completions": 0, "firstAt": "", "lastAt": ""}}), "«levels.vim/modos.completions» tiene que ser un entero mayor o igual a 1."),
-            (sample_progress(levels={"vim/modos": {"stars": 1, "completions": 1, "firstAt": 5, "lastAt": ""}}), "«levels.vim/modos.firstAt» tiene que ser texto."),
+            (sample_progress(levels={"vim/modos": {"stars": 1, "completions": 1, "firstAt": 5, "lastAt": ""}}), "«levels.vim/modos.firstAt» tiene que ser una fecha y hora ISO, como 2026-11-30T14:05:00.000Z."),
             (sample_progress(levels={"vim/modos": {"stars": 1, "completions": 1, "firstAt": "", "lastAt": "", "best": 3}}), "Campo desconocido: «levels.vim/modos.best»."),
             (sample_progress(levels=[]), "«levels» tiene que ser un objeto."),
             (sample_progress(streak={"count": 1, "best": -1, "lastDay": None}), "«streak.best» tiene que ser un entero mayor o igual a 0."),
-            (sample_progress(streak={"count": 1, "best": 1, "lastDay": 20261129}), "«streak.lastDay» tiene que ser texto o null."),
-            (sample_progress(daily={"day": None, "xp": 0}), "«daily.day» tiene que ser texto."),
+            (sample_progress(streak={"count": 1, "best": 1, "lastDay": 20261129}), "«streak.lastDay» tiene que ser una fecha AAAA-MM-DD."),
+            (sample_progress(daily={"day": None, "xp": 0}), "«daily.day» tiene que ser una fecha AAAA-MM-DD."),
             (sample_progress(daily={"day": "", "xp": -5}), "«daily.xp» tiene que ser un entero mayor o igual a 0."),
             (sample_progress(dailyGoal=0), "«dailyGoal» tiene que ser un entero entre 1 y 1.000."),
             (sample_progress(dailyGoal=1001), "«dailyGoal» tiene que ser un entero entre 1 y 1.000."),
-            (sample_progress(achievements={"jefe": True}), "«achievements.jefe» tiene que ser texto."),
+            (sample_progress(achievements={"jefe": True}), "«achievements.jefe» tiene que ser una fecha y hora ISO, como 2026-11-30T14:05:00.000Z."),
             (sample_progress(stats={"perfectLevels": 0, "underPar": 0, "correct": 0}), "Falta el campo «stats.bosses»."),
             (sample_progress(stats={"perfectLevels": 0, "underPar": 0, "correct": 0, "bosses": -1}), "«stats.bosses» tiene que ser un entero mayor o igual a 0."),
             (sample_progress(lastTrack=3), "«lastTrack» tiene que ser texto o null."),
@@ -542,6 +542,25 @@ class ValidatorTests(TestCase):
                 self.assertTrue(any(where in e and "no se puede guardar" in e for e in errors), errors)
         # Lo que sí se puede guardar, aunque no sea ASCII, pasa.
         self.assertEqual(validate_progress(sample_progress(achievements={"primer-paso": "2026-11-28T14:00:00.000Z"}, lastTrack="ñandú-🦜")), [])
+
+    def test_dates_that_the_merge_compares_as_text_are_checked(self):
+        """La app fusiona dos dispositivos comparando estas fechas como texto (`mergeProgress` en core/game.ts): un
+        «zzzz» guardado ganaría siempre a cualquier fecha de verdad, y la racha y la XP del día se tomarían de él."""
+        level = {"stars": 3, "completions": 1, "firstAt": "2026-11-28T14:00:00.000Z", "lastAt": "2026-11-29T10:00:00.000Z"}
+        cases = [
+            (sample_progress(streak={"count": 2, "best": 5, "lastDay": "zzzz"}), "«streak.lastDay» tiene que ser una fecha AAAA-MM-DD."),
+            (sample_progress(streak={"count": 2, "best": 5, "lastDay": "2026-02-30"}), "«streak.lastDay» tiene que ser una fecha AAAA-MM-DD."),
+            (sample_progress(daily={"day": "9999-99-99", "xp": 30}), "«daily.day» tiene que ser una fecha AAAA-MM-DD."),
+            (sample_progress(levels={"vim/modos": {**level, "lastAt": "zzzz"}}), "«levels.vim/modos.lastAt» tiene que ser una fecha y hora ISO, como 2026-11-30T14:05:00.000Z."),
+            (sample_progress(levels={"vim/modos": {**level, "firstAt": "ayer"}}), "«levels.vim/modos.firstAt» tiene que ser una fecha y hora ISO, como 2026-11-30T14:05:00.000Z."),
+            (sample_progress(achievements={"primer-paso": "pronto"}), "«achievements.primer-paso» tiene que ser una fecha y hora ISO, como 2026-11-30T14:05:00.000Z."),
+        ]
+        for progress, error in cases:
+            with self.subTest(error=error):
+                self.assertIn(error, validate_progress(progress))
+        # Lo que la app sí escribe pasa: sin racha (`null`), sin XP del día (`""`) y las fechas de `dayOf` y `toISOString`.
+        self.assertEqual(validate_progress(sample_progress(streak={"count": 0, "best": 0, "lastDay": None}, daily={"day": "", "xp": 0})), [])
+        self.assertEqual(validate_progress(sample_progress(daily={"day": "2026-12-22", "xp": 40})), [])
 
     def test_json_that_python_reads_but_javascript_never_sends(self):
         # NaN e Infinity los acepta json.loads de Python; nunca son un entero válido.
