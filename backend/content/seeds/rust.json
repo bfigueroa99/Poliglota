@@ -6274,7 +6274,13 @@
                 "    }",
                 "}"
               ],
-              "answer": 9
+              "answer": 9,
+              "lineFeedback": {
+                "1": "Un método sin cuerpo en el trait es una promesa: cada `impl` tendrá que escribirlo. Declararlo así compila.",
+                "2": "`perimeter` sin cuerpo también es válido dentro del trait; el problema es que el `impl` de abajo no lo cumple.",
+                "5": "El `struct` con un campo `f64` es correcto: el error no está en el tipo, sino en lo que le falta a su `impl`.",
+                "10": "`area` está bien escrito y coincide con la firma del trait. Lo que falta es el otro método."
+              }
             },
             {
               "kind": "input",
@@ -6319,7 +6325,11 @@
                 "    println!(\"{:?}\", c);",
                 "}"
               ],
-              "answer": 8
+              "answer": 8,
+              "lineFeedback": {
+                "0": "Al `struct` no le falta nada para existir: `Debug` solo hace falta donde se pide, y se pide más abajo.",
+                "7": "Crear el `Color` con sus tres campos compila. El problema aparece al imprimirlo con `{:?}`."
+              }
             },
             {
               "kind": "choice",
@@ -6508,7 +6518,12 @@
                 "    }",
                 "}"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "La firma con `<T>` compila sola: devolver `a` o `b` no le exige nada a `T`. Lo que exige algo es comparar.",
+                "2": "Devolver `a` está bien: es un `T`, como promete la firma.",
+                "4": "Devolver `b` también está bien. El error es de la línea que compara los dos."
+              }
             },
             {
               "kind": "input",
@@ -6568,7 +6583,14 @@
                 "    show(Point { x: 1, y: 2 });",
                 "}"
               ],
-              "answer": 14
+              "answer": 14,
+              "lineFeedback": {
+                "2": "`impl Display` es un límite válido: `show` acepta cualquier tipo que se pueda mostrar con `{}`.",
+                "3": "Dentro de `show`, `x` implementa `Display`, así que `{x}` compila.",
+                "6": "Declarar `Point` compila. El error llega cuando se le pasa a una función que pide `Display`.",
+                "12": "`i32` implementa `Display`: `show(5)` compila.",
+                "13": "`&str` también implementa `Display`: `show(\"hola\")` compila."
+              }
             },
             {
               "kind": "choice",
@@ -6716,7 +6738,10 @@
                 "    if a.len() >= b.len() { a } else { b }",
                 "}"
               ],
-              "answer": 0
+              "answer": 0,
+              "lineFeedback": {
+                "1": "El cuerpo está bien: devuelve una de las dos referencias. Lo que no sabe el compilador es cuál, y eso lo dice la firma."
+              }
             },
             {
               "kind": "input",
@@ -6747,7 +6772,14 @@
                 "    println!(\"{result}\");",
                 "}"
               ],
-              "answer": 9
+              "answer": 9,
+              "lineFeedback": {
+                "0": "La firma con `'a` es correcta: dice que lo devuelto vive tanto como la más corta de las dos entradas.",
+                "5": "`a` vive hasta el final de `main`: su préstamo no tiene problema.",
+                "6": "Declarar `result` sin valor y asignarlo después es válido en Rust.",
+                "8": "`b` se crea bien; el problema es que se libera en la `}` mientras `result` todavía la necesita.",
+                "11": "Aquí se usa `result`, y por eso el préstamo de `b` tendría que durar hasta esta línea; pero el compilador marca el préstamo, no el uso."
+              }
             },
             {
               "kind": "choice",
