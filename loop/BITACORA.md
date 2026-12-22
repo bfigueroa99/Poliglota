@@ -837,3 +837,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #136
 - Siguiente: `lineFeedback` en los `bug` del quinto mundo de Rust (Errores, 6 sin él)
+
+## Loop 70 · VIM · 2026-12-22
+- Qué: una flecha en modo insertar corta el deshacer en dos, como Vim (`start_arrow` cierra el paso; `stop_arrow` abre otro con `u_save`): `u` deshace por partes. Lo que repite `.` empieza de nuevo después de la flecha (como `1i` y lo escrito), las flechas no entran en lo que repiten `.` ni la cuenta, y con una flecha la cuenta no se repite (`3iz<Left>q<Esc>` → `qzabc`). `stopArrow`, `insertKey` y `finishInsert` en `frontend/src/vim/engine.ts`; sale el parche `insArrowed` del Loop 65.
+- Por qué: el parte dio VIM (más deuda, 10; JUEGO seco cedió). Es el «Siguiente» del Loop 65 (que una flecha en insertar corte el deshacer en dos). Directiva §1, punto 1.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1781, backend: tests: 278`. Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`, ya sin el `u` falso del Loop 67): `ab\ncd` `xia<Left>b<Esc>u` → `ab\ncd` [0,0], y así cada caso. Sin el cambio, `npx vitest run src/vim/engine.test.ts` → `"ab\ncd" xia<Left>b<Esc>u: expected [ 'b\ncd', [ +0, +0 ], 'normal' ] to deeply equal [ 'ab\ncd', [ +0, +0 ], 'normal' ]`; con él, `npx vitest run src/vim/` → `Tests 102 passed (102)`. 1.500 secuencias al azar con flechas contra vim: 685 diferencias en `dev`, 503 en la rama (383 arregladas, 201 nuevas, todas de dos clases viejas: `<BS>`/`<C-w>`/`<Del>` que cruzan un fin de línea, o el cursor de `<C-r>`). Puerta: `verificar: VERDE (143 s)`, `PUERTA VERDE · sello guardado`.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin nada que arreglar. 8.000 casos al azar contra vim: coinciden 7.183 en la rama y 5.548 en `dev` (1.645 arregladas, 30 nuevas); 114 dirigidos: 110 contra 31. Las 30 nuevas son de clases viejas: 22 son `@au` con una flecha en la macro (en Vim una macro entera es un paso de deshacer, en el motor nunca lo fue: `qaxxq@au` ya difería), y el resto, `<BS>`/`<Del>`/`<C-u>` (ese vim tiene `backspace=""` entero), el cursor de `<C-r>` y el de `u` tras `:g`.
+- Modelos: contexto, puerta y cierre: comando; VIM: la sesión (opus) · high, al primer intento no (el corte solo dejaba 190 nuevas en `.` y la cuenta: se agregaron el «1i» y la cuenta); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar con el `engine.ts` de `dev`); el revisor leyó `engineering-code-review`
+- Issues: sin pedidos
+- PR: #137
+- Siguiente: que una macro (`@a`) sea un solo paso de deshacer, como Vim (`abcdef` `qaxxq@au` → `cdef`)
