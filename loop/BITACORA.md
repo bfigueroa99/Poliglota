@@ -883,3 +883,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #140
 - Siguiente: `lineFeedback` en los `bug` del sexto mundo de Rust (Colecciones e iteradores, 4 sin él)
+
+## Loop 74 · QA · 2026-12-22
+- Qué: en la tarjeta «Cuenta» del perfil, entrar o crear la cuenta con éxito deja el foco en la línea «Sesión iniciada como …» (`tabIndex={-1}`, sin marco, como los títulos): el lector la lee y el Tab siguiente llega a «Cerrar sesión». Antes el formulario se desmontaba, el foco caía al `<body>` y nada anunciaba la sesión. Solo si la sesión empezó desde la tarjeta y el foco sigue en el `<body>`: una sesión que ya estaba al abrir el perfil no le quita el foco al título, y si el jugador se movió mientras se fusionaba el progreso, no se lo quita.
+- Por qué: el parte dio QA (más deuda, 12; JUEGO seco cedió). Es el «Siguiente» del Loop 68 (que entrar o crear la cuenta anuncie la sesión iniciada y deje el foco en la tarjeta). Directiva §1, punto 3.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 119, frontend: tests: 1785, backend: tests: 279`. Sin el cambio, las dos pruebas nuevas de `Profile.test.tsx` («Entrar» y «Crear cuenta» con éxito) → `2 failed | 12 passed`; con él, `npx vitest run src/screens/Profile.test.tsx src/state.test.tsx` → `Tests 21 passed (21)`. La e2e de `e2e/django/cuenta.e2e.ts` mira el foco tras crear la cuenta y tras entrar con Enter (y el Tab a «Cerrar sesión»): sin el cambio → `expect(locator).toBeFocused() failed … Received: inactive`; con él, `3 passed (10.7s)`. Tras la revisión, sin las dos guardas (`entered` y el `<body>`) → `2 failed | 13 passed`; con ellas, `Tests 15 passed (15)`. Puerta: `verificar: VERDE (161 s)` y `verificar: VERDE (158 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio; vio fallar las pruebas nuevas con el `Profile.tsx` de `dev`). Un hallazgo (arreglar): la prueba de la sesión que ya estaba pasaba sin su guarda, porque en jsdom el título tomaba el foco después; ahora `auth/me` llega después del título y la prueba se pone roja sin la guarda. Uno menor, aplicado: si el jugador movía el foco mientras se fusionaba el progreso, volvía a la tarjeta al terminar; ahora no, con su prueba. Los dos en el segundo commit, que revisé yo.
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · medium, al primer intento no (las guardas, tras la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/accessibility-review/SKILL.md` (2.4.3 orden del foco; 4.1.3); el revisor leyó `engineering-code-review` y `accessibility-review`
+- Issues: sin pedidos
+- PR: #141
+- Siguiente: que «Cerrar sesión» deje el foco en la tarjeta (hoy el botón se desmonta y el foco cae al `<body>`)
