@@ -5264,7 +5264,12 @@
                 "    println!(\"{}\", names.len());",
                 "}"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "1": "Crear el vector con `vec!` es correcto; el problema es lo que le pasa en el `for`.",
+                "2": "`for n in names` compila: el bucle se queda con el vector y lo recorre. El error llega cuando se usa `names` después.",
+                "3": "Dentro del bucle, `n` es cada `String`, y se puede imprimir sin problema."
+              }
             },
             {
               "kind": "input",
@@ -5289,7 +5294,12 @@
                 "    }",
                 "}"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "1": "`let mut v` deja modificar el vector: eso está bien.",
+                "2": "`for x in &v` compila: el bucle toma prestado `v` para leerlo. El choque llega cuando, dentro de ese préstamo, se lo quiere modificar.",
+                "3": "`*x == 2` solo lee el elemento: compila."
+              }
             },
             {
               "kind": "order",
@@ -5581,7 +5591,12 @@
                 "    println!(\"{car}\");",
                 "}"
               ],
-              "answer": 6
+              "answer": 6,
+              "lineFeedback": {
+                "3": "`HashMap::new()` con `mut` es correcto: los tipos de clave y valor salen del `insert`.",
+                "4": "Crear el `String` está bien.",
+                "5": "`insert` compila: el mapa pasa a ser dueño de `car`. El error llega al usar `car` después."
+              }
             },
             {
               "kind": "choice",
@@ -5919,7 +5934,13 @@
                 "    inc();",
                 "}"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "1": "`let mut count = 0` es correcto: la closure lo va a modificar.",
+                "2": "Crear la closure compila: se lleva un préstamo mutable de `count` que dura mientras `inc` se siga usando.",
+                "3": "Llamar a `inc()` aquí está bien: la closure tiene el préstamo y nadie más usa `count`.",
+                "5": "Este `inc()` compila, pero es el que alarga el préstamo hasta aquí: sin él, el `println!` de arriba compilaría."
+              }
             },
             {
               "kind": "order",
