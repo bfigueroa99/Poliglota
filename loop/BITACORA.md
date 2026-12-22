@@ -1224,3 +1224,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #170; abrí #190 (`loop:necesita-humano`): cómo triar los reportes de quienes no son `OWNER`, `MEMBER` ni `COLLABORATOR`, que el loop no abre (§9)
 - PR: #191
 - Siguiente: cuando #190 tenga respuesta, que el parte cuente los issues que traen «**Ejercicio:**» como reportes de jugadores
+
+## Loop 102 · ISSUE · 2026-12-22
+- Qué: los 6 ejercicios `bug` de la pista sql que no tenían `lineFeedback` ahora lo tienen: consultas/select-y-where #6, consultas/ordenar-y-resumir #6, combinar/agrupar #4, combinar/join-y-subconsultas #4, modificar-y-disenar/modificar-datos #3 y modificar-y-disenar/disenar-tablas #3. Cada línea sana dice por qué no es el error, según la lección de su nivel. Se escribió con el formato de `export_content` y no cambian ids, consignas ni respuestas.
+- Por qué: el parte dio ISSUE (8 pedidos del dueño) y tomé el más antiguo, #172. Pide completar el `feedback` de la pista más pobre según `loop.py cobertura`: sql, con 11 de 17 bug. El issue pide un mundo por iteración, pero completé la pista entera porque eran solo 6 ejercicios cortos (LOOP.md §5 admite una pista).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 139, frontend: tests: 1836, backend: tests: 282`. `loop.py cobertura --pista sql`: combinar 3/5 → 5/5, consultas 5/7 → 7/7, modificar-y-disenar 3/5 → 5/5 en bug. `npx vitest run src/content/content.test.ts -t "^contenido > sql$"` → `1 passed`. Puerta: `verificar: VERDE (124 s)` y `verificar: VERDE (132 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Sin bloqueantes. Revisó contra los datos y las lecciones que el SQL de las 6 entradas sea correcto, que ninguna clave apunte a la respuesta ni fuera de rango (`src/content` 101 verde, `manage.py test content` 93 OK) y que el formato coincida byte a byte con el de `export_content`. Un menor, aplicado: ordenar-y-resumir #6 era ambiguo de antes (`ORDER BY` y `WHERE` intercambiados), y la explicación de la línea `ORDER BY` decía que estaba bien. Ahora reconoce que también parece fuera de sitio y dice que la línea a mover es la del `WHERE`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (el menor, tras la revisión); revisión: subagente (opus) · high
+- Skills: ninguna: `docs/CONTENIDO.md` es la regla (CONTENIDO)
+- Issues: Refs #172
+- PR: #192
+- Siguiente: la siguiente pista más pobre en bug según `loop.py cobertura`: go (29/44)
