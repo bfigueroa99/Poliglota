@@ -1218,12 +1218,21 @@ export class Vim {
       case 'P':
         this.put(p.reg ?? '"', n, a === 'P');
         return;
-      case 'J':
-        // Como `nv_join` de Vim: una cuenta de más de 2 que se pasa del final se recorta a las líneas que quedan; en la
-        // última línea queda en una sola, que no une nada pero deja su paso de deshacer (`J` y `2J` ahí fallan).
-        if (n > 2 && this.row >= this.last) this.emptyDelete = 'undo';
-        else this.join(Math.max(2, n));
+      case 'J': {
+        // Como `nv_join` de Vim: una cuenta de más de 2 que se pasa del final se recorta a las líneas que quedan, y `.`
+        // repite la cuenta recortada (`prep_redo` va después). En la última línea queda en una sola, que no une nada,
+        // lleva el cursor a la columna 0 y deja su paso de deshacer; `J` y `2J` ahí fallan, y también su `.`.
+        let joins = Math.max(2, n);
+        if (n > 2 && this.row + n - 1 > this.last) {
+          joins = this.last - this.row + 1;
+          p.count = joins;
+        }
+        if (joins < 2) {
+          this.setCursor([this.row, 0]);
+          this.emptyDelete = 'undo';
+        } else this.join(joins);
         return;
+      }
       case 'u': {
         // Como `u_undo` de Vim: con cambios sin cortar dentro de la macro o del `:normal`, deshace solo ese bloque,
         // aunque traiga cuenta (`:norm xx3u` deshace las dos `x` y nada más).

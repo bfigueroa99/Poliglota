@@ -207,13 +207,19 @@ describe('movimientos', () => {
       ['uno\ndos', 'jAx<Esc>Ju', [0, 0], 'uno\ndos', [1, 2], 'normal'],
       ['uno\ndos', 'jAx<Esc>2Ju', [0, 0], 'uno\ndos', [1, 2], 'normal'],
       ['uno\ndos', 'jAx<Esc>3Juu', [0, 0], 'uno\ndos', [1, 2], 'normal'],
+      // Sin fallar: lleva el cursor a la columna 0 (no al primer no blanco) y la macro sigue (#199, punto 2).
+      ['uno\n  dos', 'j$3J', [0, 0], 'uno\n  dos', [1, 0], 'normal'],
+      ['uno\n  dos', 'j$qq3Jxq', [0, 0], 'uno\n dos', [1, 0], 'normal'],
       // `3<<` con menos líneas que la cuenta falla, sin paso.
       ['uno dos', 'Ax<Esc>3<<u', [0, 0], 'uno dos', [0, 6], 'normal'],
-      // El segundo `u` deshace lo de antes, `<C-r>` rehace el paso vacío y `.` repite el comando, no la inserción.
+      // El segundo `u` deshace lo de antes, `<C-r>` rehace el paso vacío y `.` repite el comando, no la inserción. El
+      // `.` de un `3J` recortado repite la cuenta recortada: en la última línea es un `J` que falla, sin paso.
       ['foo bar', 'Acd<Esc><<uu', [0, 0], 'foo bar', [0, 6], 'normal'],
       ['foo bar', 'Acd<Esc><<u<C-r>u', [0, 0], 'foo barcd', [0, 0], 'normal'],
       ['foo bar', 'Ax<Esc><<.u', [0, 0], 'foo barx', [0, 0], 'normal'],
-      ['uno\ndos', 'jAx<Esc>3J.u', [0, 0], 'uno\ndosx', [1, 3], 'normal'],
+      ['uno\ndos', 'jAx<Esc>3J.uu', [0, 0], 'uno\ndos', [1, 2], 'normal'],
+      ['a\nb\nc\nd', 'G3Jgg.', [0, 0], 'a b\nc\nd', [0, 1], 'normal'],
+      ['a\nb\nc\nd', 'jj3Jgg.', [0, 0], 'a b\nc d', [0, 1], 'normal'],
     ];
     for (const [text, keys, from, want, cursor, mode] of cases) {
       const v = run(text, keys, from);
