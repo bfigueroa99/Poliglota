@@ -5595,6 +5595,44 @@ a.path-link:active {
   font-variant-numeric: tabular-nums;
 }
 
+/* Las marcas de la mecanografía libre (Dojo.tsx): una por tipo de texto, con la cifra en texto. */
+.typing-records {
+  margin: 0 0 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.typing-records h3 {
+  font-size: var(--text-base);
+}
+
+.records-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.records-list li {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Al terminar un texto libre: la marca arriba y «Otro texto» debajo, cada uno en su línea. */
+.banner.typing-done {
+  flex-direction: column;
+  text-align: center;
+}
+
+.banner.typing-done p {
+  margin: 0;
+}
+
 .weak-key {
   display: inline-block;
   min-width: 1.8em;

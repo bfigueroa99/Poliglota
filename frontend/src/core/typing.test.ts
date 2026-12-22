@@ -10,6 +10,11 @@ import {
   MAX_KEY_MS,
   MAX_STORED_KEYS,
   MIN_KEY_SAMPLES,
+  PRACTICE_MODE_LABELS,
+  PRACTICE_MODES,
+  RECORD_MIN_ACCURACY,
+  RECORD_MIN_CHARS,
+  recordAttempt,
   startTyping,
   typeKey,
   typingStats,
@@ -20,6 +25,7 @@ import {
   weakKeyText,
   type KeyStat,
   type KeyStats,
+  type TypingRecords,
 } from './typing';
 
 const typeAll = (text: string, keys: string[], msPerKey: number) => {
@@ -216,5 +222,48 @@ describe('mecanografía: práctica de teclas débiles', () => {
         expect([...text!].every((c) => chars.has(c))).toBe(true);
       }
     }
+  });
+});
+
+describe('marcas personales de la práctica libre (issue #178)', () => {
+  const long = 40;
+
+  it('la primera carrera que cuenta es la marca, con las cifras como se muestran', () => {
+    const { records, outcome } = recordAttempt({}, 'palabras', { wpm: 41.6, accuracy: 0.9712 }, long);
+    expect(outcome).toEqual({ kind: 'first', record: { wpm: 42, accuracy: 0.97 } });
+    expect(records).toEqual({ palabras: { wpm: 42, accuracy: 0.97 } });
+  });
+
+  it('se supera con más PPM, o con los mismos y más precisión; cada tipo de texto tiene la suya', () => {
+    const start: TypingRecords = { palabras: { wpm: 42, accuracy: 0.97 }, codigo: { wpm: 20, accuracy: 1 } };
+    const faster = recordAttempt(start, 'palabras', { wpm: 45.2, accuracy: 0.96 }, long);
+    expect(faster.outcome).toEqual({ kind: 'beaten', record: { wpm: 45, accuracy: 0.96 }, previous: { wpm: 42, accuracy: 0.97 } });
+    expect(faster.records).toEqual({ palabras: { wpm: 45, accuracy: 0.96 }, codigo: { wpm: 20, accuracy: 1 } });
+    // 42,4 se muestra 42: igual en PPM, y con más precisión.
+    expect(recordAttempt(start, 'palabras', { wpm: 42.4, accuracy: 0.99 }, long).outcome.kind).toBe('beaten');
+    // 25 PPM de prosa no tocan la marca de código, y al revés.
+    expect(recordAttempt(start, 'codigo', { wpm: 25, accuracy: 1 }, long).records.palabras).toEqual(start.palabras);
+  });
+
+  it('si no la supera, la marca queda y dice cuánto hizo esta vez', () => {
+    const start: TypingRecords = { propio: { wpm: 42, accuracy: 0.97 } };
+    const slower = recordAttempt(start, 'propio', { wpm: 41.6, accuracy: 0.96 }, long);
+    expect(slower.outcome).toEqual({ kind: 'kept', record: { wpm: 42, accuracy: 0.97 }, attempt: { wpm: 42, accuracy: 0.96 } });
+    expect(slower.records).toBe(start);
+  });
+
+  it('no cuenta con menos precisión que la mínima, ni en un texto corto o sin PPM', () => {
+    const start: TypingRecords = { debiles: { wpm: 10, accuracy: 1 } };
+    const sloppy = recordAttempt(start, 'debiles', { wpm: 80, accuracy: 0.9 }, long);
+    expect(sloppy.outcome).toEqual({ kind: 'inaccurate', attempt: { wpm: 80, accuracy: 0.9 } });
+    expect(sloppy.records).toBe(start);
+    expect(RECORD_MIN_ACCURACY).toBe(0.95);
+    expect(recordAttempt(start, 'debiles', { wpm: 80, accuracy: 1 }, RECORD_MIN_CHARS - 1).outcome).toEqual({ kind: 'short' });
+    // Menos de un segundo: typingStats da 0 PPM.
+    expect(recordAttempt({}, 'debiles', { wpm: 0, accuracy: 1 }, long).outcome).toEqual({ kind: 'short' });
+  });
+
+  it('cada tipo de texto tiene su nombre', () => {
+    expect(PRACTICE_MODES.map((m) => PRACTICE_MODE_LABELS[m])).toEqual(['Palabras', 'Código', 'Tus textos', 'Teclas débiles']);
   });
 });

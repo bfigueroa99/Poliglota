@@ -211,6 +211,14 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Dónde*: por dispositivo, en su propia clave de `localStorage` y fuera del progreso, porque depende del teclado
     de cada uno y así no toca el contrato con el backend. Cada vez que se vuelve a escribir una tecla, lo guardado de
     esa tecla pesa 0,9 (lo viejo pesa menos) y ninguna guarda más de 200 muestras.
+- **Marcas personales de la mecanografía libre** (issue #178, como las de Monkeytype por modo): una marca por tipo
+  de texto (palabras, código, tus textos y teclas débiles), porque el código se escribe más lento que la prosa y no
+  se compara con ella. El código son los textos del mundo «para programadores»; las palabras, los de los demás. La
+  marca es el PPM más alto, y a igual PPM, la precisión más alta, con las cifras redondeadas como se muestran. Solo
+  cuenta con 95 % de precisión o más (premia escribir bien rápido, no rápido a secas) y en textos de 20 caracteres o
+  más. Al terminar, una frase dice si es la primera marca, si la superaste (con la anterior), cuánto hiciste si no, o
+  por qué no contó. Se guarda como las teclas débiles: por dispositivo, fuera del progreso (`core/typing.ts`,
+  `recordAttempt`).
 - **Mecánicas de hábito de Duolingo, sin lo que presiona** (recon y paridad en `docs/replica/`, con las skills
   `replica-*` de skillsf99): tres **misiones del día** (siempre una de XP; la semilla es el día, así que todos los
   dispositivos ven las mismas), un **desafío del mes** (30 misiones dan la insignia del mes), un **modo legendario**

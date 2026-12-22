@@ -12,7 +12,7 @@ import { clampBoosts } from './quests';
 import { parseGoal } from './streakGoal';
 import { parseRepair } from './streakRepair';
 import type { WorkshopRecord } from './workshops';
-import { addKeyStats, capKeyStats, type KeyStat, type KeyStats } from './typing';
+import { addKeyStats, capKeyStats, PRACTICE_MODES, type KeyStat, type KeyStats, type TypingRecords } from './typing';
 
 const KEY = 'poliglota:progreso:v1';
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -311,6 +311,48 @@ export function parseKeyStats(raw: string): KeyStats {
     if (count(hits) && count(misses) && count(ms) && count(timed)) out[key] = { hits, misses, ms, timed } satisfies KeyStat;
   }
   return capKeyStats(out);
+}
+
+// ── Marcas personales de la mecanografía libre ────────────────────────────────
+// Como las teclas: por dispositivo y aparte del progreso (dependen del teclado de cada uno), así que no tocan el
+// contrato con el backend.
+
+const RECORDS_KEY = 'poliglota:marcas:v1';
+
+/** Lee las marcas guardadas. Tolerante: un tipo de texto que no conoce o una cifra imposible se descartan. */
+export function parseTypingRecords(raw: string): TypingRecords {
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return {};
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+  const out: TypingRecords = {};
+  for (const mode of PRACTICE_MODES) {
+    const v = (data as Record<string, unknown>)[mode];
+    if (!v || typeof v !== 'object') continue;
+    const { wpm, accuracy } = v as Record<string, unknown>;
+    if (count(wpm) && Number.isInteger(wpm) && wpm > 0 && count(accuracy) && accuracy <= 1) out[mode] = { wpm, accuracy };
+  }
+  return out;
+}
+
+export function loadTypingRecords(): TypingRecords {
+  try {
+    const raw = localStorage.getItem(RECORDS_KEY);
+    return raw ? parseTypingRecords(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveTypingRecords(records: TypingRecords): void {
+  try {
+    localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+  } catch {
+    // Sin almacenamiento: la marca se celebra igual, solo que no se recuerda.
+  }
 }
 
 // ── El texto para compartir del reto del día ──────────────────────────────────
