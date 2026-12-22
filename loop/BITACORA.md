@@ -1085,3 +1085,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #160
 - Siguiente: que `puerta` nombre los archivos en su línea verde («(con 1 archivos repetidos aislados por carga: `src/…`)»), así la Verificación cita una forma fija y `salud` no depende de la prosa
+
+## Loop 91 · VIM · 2026-12-22
+- Qué: `:normal` sin rango corre las teclas desde donde está el cursor, como `ex_normal` de Vim; con rango (también `.` y el que pasa `:g`), cada línea sigue empezando en la columna 0 (`frontend/src/vim/engine.ts`, `ex`). Antes el bucle hacía `setCursor([r, 0])` también sin rango.
+- Por qué: el «Siguiente» del Loop 86: `lx:norm lx<CR>` en `abcdefghijklmnop` daba `adefghijklmnop` [0,1] y Vim da `acefghijklmnop` [0,2]. El parte dio VIM (más deuda, 10; JUEGO seco cedió).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 135, frontend: tests: 1808, backend: tests: 279`. `loop.py vim abcdefghijklmnop 'lx:norm lx<CR>'` → `{"texto": "acefghijklmnop", "modo": "normal", "cursor": [0, 2]}`; igual para los otros siete casos de la prueba nueva (`$:norm x`, `w:norm dw`, `ll:norm hx`, `ll:norm i-`, `l:norm jx` → `ab\nc` [1,0], `w:.norm dw` → `dos tres` [0,0], `ll:2norm x` → `abc\nbc` [1,0]). Sin el cambio, `npx vitest run src/vim/engine.test.ts -t "sin rango corre"` → `×`, recibido `adefghijklmnop` [0,1]; con él, `npx vitest run src/vim/` → `Tests 106 passed (106)`. Las `solution` de `vim.json` con `:norm` llevan todas rango o `:g`. Puerta: `verificar: VERDE (138 s)`, `PUERTA VERDE · sello guardado`.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio): 31 casos por `loop.py vim --casos` y por el motor (curswant, modos, `:'<,'>`, `:'a`, `:-`, `:+`, `:norm!`, `:g`); con `loop/91` 30 de 31 iguales a Vim, con `dev` 19 distintos (el cambio corrige 18); la prueba nueva falla con el `engine.ts` de `dev`. Nada que bloquee ni arreglar. Uno menor, de antes: la cuenta delante de `:` (`ll2:norm x`) no escribe el rango `.,.+N-1` de Vim; queda como «Siguiente».
+- Modelos: contexto, puerta y cierre: comando; VIM: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar sin el cambio); el revisor leyó `engineering-code-review`
+- Issues: sin pedidos
+- PR: #161
+- Siguiente: una cuenta antes de `:` escribe el rango `.,.+N-1`, como Vim (`ll2:norm x` en `abc\nabc\nabc` → Vim `bc\nbc\nabc` [1,0], motor `ab\nabc\nabc` [0,1]): el caso `':'` de `engine.ts` guarda la cuenta en `searchCount` y no la pasa a la línea de comandos

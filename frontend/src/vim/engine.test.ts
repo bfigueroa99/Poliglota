@@ -1411,6 +1411,25 @@ describe('línea de comandos', () => {
     expect(run('a\nb\nc', ':%norm I- <CR>').text).toBe('- a\n- b\n- c');
   });
 
+  it(':normal sin rango corre desde donde está el cursor; con rango, desde el principio de cada línea', () => {
+    // Lo esperado sale de `loop.py vim` (Vim de verdad, por `feedkeys`): sin rango, Vim no mueve el cursor antes
+    // de las teclas; con un rango (también `.`), cada línea empieza en la columna 0.
+    const cases: [string, string, string, Pos][] = [
+      ['abcdefghijklmnop', 'lx:norm lx<CR>', 'acefghijklmnop', [0, 2]],
+      ['abcdef', '$:norm x<CR>', 'abcde', [0, 4]],
+      ['uno dos tres', 'w:norm dw<CR>', 'uno tres', [0, 4]],
+      ['abcd', 'll:norm hx<CR>', 'acd', [0, 1]],
+      ['abcdef', 'll:norm i-<CR>', 'ab-cdef', [0, 2]],
+      ['ab\ncd', 'l:norm jx<CR>', 'ab\nc', [1, 0]],
+      ['uno dos tres', 'w:.norm dw<CR>', 'dos tres', [0, 0]],
+      ['abc\nabc', 'll:2norm x<CR>', 'abc\nbc', [1, 0]],
+    ];
+    for (const [text, keys, expected, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor]).toEqual([keys, expected, cursor]);
+    }
+  });
+
   it(':sort, :d y :w', () => {
     expect(run('c\na\nb', ':sort<CR>').text).toBe('a\nb\nc');
     expect(run('a\nb\nc', ':2d<CR>').text).toBe('a\nc');
