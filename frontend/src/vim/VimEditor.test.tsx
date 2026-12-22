@@ -5,7 +5,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import '../test/utils';
+import { axeViolations } from '../test/utils';
 import { VimEditor, type CellMark } from './VimEditor';
 
 /** Los tramos de la línea `row` del buffer: su clase y su texto. */
@@ -118,5 +118,32 @@ describe('la selección visual en pantalla', () => {
       ['ch', 'c'],
       ['ch cur', 'd'],
     ]);
+  });
+});
+
+describe('el modo reemplazar en pantalla', () => {
+  it('muestra REEMPLAZAR, pisa con el cursor de bloque y Tab se queda en el editor hasta salir con Esc', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<VimEditor start="hola mundo" />);
+    const editor = screen.getByRole('textbox', { name: /Editor Vim/ });
+    await user.click(editor);
+    await user.keyboard('Rxy');
+    expect(screen.getByText('REEMPLAZAR')).toBeInTheDocument();
+    expect(screen.getByText('Esc y luego Tab para salir del editor')).toBeInTheDocument();
+    // El cursor de bloque marca la letra que se va a pisar.
+    expect(runs(container)).toEqual([
+      ['ch', 'xy'],
+      ['ch cur', 'l'],
+      ['ch', 'a mundo'],
+    ]);
+    // Tab es de Vim mientras se escribe: pisa con la sangría y el foco no se va.
+    await user.keyboard('{Tab}');
+    expect(editor).toHaveFocus();
+    expect(container.querySelector('.vim-text')?.textContent).toBe('xy    undo');
+    expect(await axeViolations(container)).toEqual([]);
+    await user.keyboard('{Escape}');
+    expect(screen.getByText('NORMAL')).toBeInTheDocument();
+    await user.keyboard('{Tab}');
+    expect(editor).not.toHaveFocus();
   });
 });

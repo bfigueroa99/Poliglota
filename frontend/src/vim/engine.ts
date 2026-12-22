@@ -1,4 +1,4 @@
-// Un Vim de juguete, pero fiel en lo que enseña: modos normal, insertar, visual y línea de comandos;
+// Un Vim de juguete, pero fiel en lo que enseña: modos normal, insertar, reemplazar, visual y línea de comandos;
 // operadores con movimientos y objetos de texto; conteos; registros; deshacer y rehacer; repetir con `.`;
 // macros; búsqueda; y `:s`, `:g`, `:normal` y `:sort`.
 // No toca el DOM: recibe teclas (`feed`) y expone su estado, para que los tests lo usen igual que la app.
@@ -24,7 +24,7 @@ import {
   wordObjectVisual,
 } from './text';
 
-export type Mode = 'normal' | 'insert' | 'visual' | 'visual-line' | 'cmdline';
+export type Mode = 'normal' | 'insert' | 'replace' | 'visual' | 'visual-line' | 'cmdline';
 
 const SHIFT = '    ';
 const MAX_COUNT = 9999;
@@ -82,6 +82,19 @@ interface Parsed {
   action?: string;
 }
 
+/**
+ * Lo que pisó una tecla en modo reemplazar (`replace_push` de Vim), para que Backspace lo devuelva: desde `col`, lo
+ * escrito ocupa `len` unidades y antes estaba `orig` (vacío si se agregó al final). `nl` es un salto de línea
+ * puesto con Enter, que Backspace vuelve a unir; su `orig` es el espacio del principio que Enter le quitó a la línea.
+ */
+interface Overwritten {
+  row: number;
+  col: number;
+  len: number;
+  orig: string;
+  nl?: boolean;
+}
+
 interface InsertSession {
   kind: string;
   count: number;
@@ -122,13 +135,13 @@ const SIMPLE_MOTIONS = new Set([
 const ARG_MOTIONS = new Set(['f', 'F', 't', 'T', '`', "'"]);
 const OPERATORS = new Set(['d', 'c', 'y', '>', '<']);
 const SIMPLE_ACTIONS = new Set([
-  'x', 'X', 'D', 'C', 's', 'S', 'Y', 'p', 'P', 'J', 'u', 'C-r', '.', '~', 'i', 'a', 'I', 'A', 'o', 'O',
+  'x', 'X', 'D', 'C', 's', 'S', 'Y', 'p', 'P', 'J', 'u', 'C-r', '.', '~', 'i', 'a', 'I', 'A', 'o', 'O', 'R',
   'v', 'V', '*', '#', '/', '?', ':', 'C-a', 'C-x', 'Esc', 'C-c',
 ]);
 const ARG_ACTIONS = new Set(['r', 'q', '@', 'm', 'z', 'Z']);
 /** Lo que `.` repite: lo que cambia el texto. */
 const REPEATABLE = new Set([
-  'x', 'X', 'D', 'C', 's', 'S', 'p', 'P', 'J', '~', 'r', 'i', 'a', 'I', 'A', 'o', 'O', 'C-a', 'C-x',
+  'x', 'X', 'D', 'C', 's', 'S', 'p', 'P', 'J', '~', 'r', 'i', 'a', 'I', 'A', 'o', 'O', 'R', 'C-a', 'C-x',
 ]);
 
 function isDigit(k: string | undefined): boolean {
@@ -284,6 +297,8 @@ export class Vim {
   private redoStack: Snapshot[] = [];
   private pendingUndo: Snapshot | null = null;
   private insertSession: InsertSession | null = null;
+  /** En modo reemplazar, lo pisado desde donde empezó lo escrito: Backspace lo devuelve en orden inverso. */
+  private overwritten: Overwritten[] = [];
   private replayingInsert = false;
   /**
    * La línea del cursor tiene la sangría que puso `autoindent` (al abrir una línea, con Enter o con `cc`) y todavía no
@@ -404,10 +419,11 @@ export class Vim {
     // Una macro que se llama a sí misma con conteo crece sin fin: se corta en vez de colgar la página.
     if (--this.budget < 0) return;
     switch (this.mode) {
-      case 'insert': {
+      case 'insert':
+      case 'replace': {
         const before = this.lines.slice();
         this.insertKey(key);
-        if (this.mode === 'insert' && !sameLines(before, this.lines)) this.insTyped = true;
+        if (this.inserting && !sameLines(before, this.lines)) this.insTyped = true;
         break;
       }
       case 'cmdline':
@@ -458,7 +474,7 @@ export class Vim {
     if (this.opStart) before = { ...before, cursor: this.opStart };
     this.opStart = null;
     const repeatable = (p.op !== undefined && p.op !== 'y') || (p.action !== undefined && REPEATABLE.has(p.action));
-    if (this.mode === 'insert') {
+    if (this.inserting) {
       this.pendingUndo = before;
       this.recordingChange = repeatable ? redoOf(p) : null;
       return;
@@ -481,7 +497,12 @@ export class Vim {
     return this.lines[r].length;
   }
 
-  private clampCursor(insert = this.mode === 'insert'): void {
+  /** Escribiendo: en modo insertar o reemplazar (los dos son una inserción para deshacer, `.` y la cuenta). */
+  private get inserting(): boolean {
+    return this.mode === 'insert' || this.mode === 'replace';
+  }
+
+  private clampCursor(insert = this.inserting): void {
     this.row = Math.min(Math.max(0, this.row), this.last);
     // En visual por caracteres el cursor puede quedar sobre el salto de línea, como en Vim (con 'selection'
     // inclusive): la selección lo incluye y `d` une la línea con la siguiente.
@@ -1210,6 +1231,9 @@ export class Vim {
       case 'i':
         this.startInsert('i', n, this.cursor);
         return;
+      case 'R':
+        this.startInsert('R', n, this.cursor);
+        return;
       case 'a':
         this.startInsert('a', n, [this.row, Math.min(this.col + 1, this.lineLen())]);
         return;
@@ -1358,7 +1382,7 @@ export class Vim {
       this.process(k);
       if (this.failed) break;
     }
-    if (this.mode === 'insert') this.process('Esc');
+    if (this.inserting) this.process('Esc');
     this.depth--;
   }
 
@@ -1382,13 +1406,13 @@ export class Vim {
     if (v.op === 'r') this.visualReplace(v.ch!, [row, col]);
     else this.visualOperator(v.op, lc.reg, [row, col], v.shift);
     this.lastVisual = marks;
-    // TypeScript no ve que visualOperator cambia el modo (`c` deja en insertar).
-    if ((this.mode as Mode) === 'insert') {
+    // `c` deja en insertar.
+    if (this.inserting) {
       for (const k of lc.keys) {
         this.process(k);
         if (this.failed) break;
       }
-      if ((this.mode as Mode) === 'insert') this.process('Esc');
+      if (this.inserting) this.process('Esc');
     }
     this.depth--;
   }
@@ -1422,7 +1446,7 @@ export class Vim {
     // macro deshizo o rehízo (`u` o `<C-r>` adentro), se juntan solo los pasos que anotó después del último.
     const depth = Math.max(0, low - this.undoShifted);
     if (this.undoStack.length <= depth) return;
-    if (this.mode === 'insert' && this.pendingUndo) {
+    if (this.inserting && this.pendingUndo) {
       this.pendingUndo = this.undoStack[depth];
       this.undoStack.splice(depth);
     } else this.undoStack.splice(depth + 1);
@@ -1492,7 +1516,7 @@ export class Vim {
   // ── Modo insertar ───────────────────────────────────────────────────────────
 
   private startInsert(kind: string, count: number, at: Pos): void {
-    this.mode = 'insert';
+    this.mode = kind === 'R' ? 'replace' : 'insert';
     this.row = at[0];
     this.col = at[1];
     this.clampCursor(true);
@@ -1510,6 +1534,7 @@ export class Vim {
     this.arrowUsed = false;
     this.insEdited = false;
     this.insertRegPending = 'none';
+    this.overwritten = [];
   }
 
   /**
@@ -1534,6 +1559,8 @@ export class Vim {
         if (this.recordingChange) this.recordingChange = { reg: null, count: null, keys: ['i'] };
       }
       this.insStart = this.cursor;
+      // En modo reemplazar, lo pisado antes de la flecha ya no se devuelve: Backspace ahí solo mueve el cursor.
+      this.overwritten = [];
       if (this.insStart[1] > this.insStop[1] && this.insEdited) this.insStopFixed = true;
       this.arrowUsed = false;
     }
@@ -1591,9 +1618,13 @@ export class Vim {
       this.insertRegPending = 'reg';
       return;
     }
+    // Backspace, `<C-w>` y `<C-u>` al principio del texto no hacen nada: Vim pita y no los anota para `.` ni para la
+    // cuenta (`ins_bs` sale antes de `AppendCharToRedobuff`), así que `3i<BS>a<Esc>` escribe tres `a`.
+    if ((key === 'BS' || key === 'C-w' || key === 'C-u') && this.row === 0 && this.col === 0) return;
     if (!this.insStopFixed) this.insStop = this.insStart;
     // Las flechas no entran en lo que repiten `.` ni la cuenta (Vim no las anota en el redo).
     if (this.insertSession && !this.replayingInsert && !INSERT_ARROWS.has(key)) this.insertSession.keys.push(key);
+    if (this.mode === 'replace' && this.replaceKey(key)) return;
     const line = this.lines[this.row];
     switch (key) {
       case 'CR': {
@@ -1607,6 +1638,11 @@ export class Vim {
         this.row += 1;
         this.col = indent.length;
         this.autoIndented = indent.length > 0;
+        // En modo reemplazar, Enter no pisa nada: Backspace borra la sangría que puso y después une las líneas.
+        if (this.mode === 'replace') {
+          this.overwritten.push({ row: this.row, col: 0, len: 0, orig: /^\s*/.exec(after)![0], nl: true });
+          for (let c = 0; c < indent.length; c++) this.overwritten.push({ row: this.row, col: c, len: 1, orig: '' });
+        }
         return;
       }
       case 'BS':
@@ -1688,6 +1724,15 @@ export class Vim {
    */
   private deleteBack(wholeLine: boolean): void {
     this.stopArrow();
+    const p = this.backStop(wholeLine);
+    const line = this.lines[this.row];
+    this.lines[this.row] = line.slice(0, p) + line.slice(this.col);
+    this.col = p;
+    this.lowerInsStop();
+  }
+
+  /** Hasta qué columna borran `<C-w>` (una palabra) o `<C-u>` (la línea) desde el cursor; ver `deleteBack`. */
+  private backStop(wholeLine: boolean): number {
     const line = this.lines[this.row];
     const indent = indentOf(line).length;
     const mincol = wholeLine && indent < this.col ? indent : 0;
@@ -1703,9 +1748,106 @@ export class Vim {
       }
       p--;
     } while (p > mincol && !(this.row === this.insStop[0] && p === this.insStop[1]));
-    this.lines[this.row] = line.slice(0, p) + line.slice(this.col);
-    this.col = p;
-    this.lowerInsStop();
+    return p;
+  }
+
+  /**
+   * Una tecla en modo reemplazar (`:h Replace-mode`): un carácter pisa el que está debajo (al final de la línea,
+   * agrega); Backspace, `<C-w>` y `<C-u>` devuelven lo pisado y borran lo agregado, y antes de donde empezó lo escrito
+   * solo mueven el cursor (como Vim con `backspace=indent,eol,start`). Devuelve false si la tecla es como en insertar.
+   */
+  private replaceKey(key: string): boolean {
+    switch (key) {
+      case 'BS':
+        this.stopReplace();
+        this.restoreBack();
+        this.lowerInsStop();
+        return true;
+      case 'C-w':
+      case 'C-u': {
+        this.stopReplace();
+        if (this.col === 0) {
+          this.restoreBack();
+          return true;
+        }
+        const p = this.backStop(key === 'C-u');
+        while (this.col > p) this.restoreBack();
+        this.lowerInsStop();
+        return true;
+      }
+      case 'Del':
+        // Supr borra como en insertar, pero también deja su paso de deshacer aunque no haya nada que borrar.
+        this.stopReplace();
+        return false;
+      case 'Tab':
+        this.stopReplace();
+        for (const ch of SHIFT) this.overwrite(ch);
+        return true;
+    }
+    if ([...key].length !== 1) return false;
+    this.stopReplace();
+    this.overwrite(key);
+    return true;
+  }
+
+  /**
+   * `stopArrow` para modo reemplazar. Lo que hace algo ahí deja su paso de deshacer aunque el texto quede igual (pisar
+   * una letra con la misma, un Backspace que solo retrocede): Vim lo guarda antes de mirar (`u_save` en `stop_arrow`).
+   */
+  private stopReplace(): void {
+    this.stopArrow();
+    this.insTyped = true;
+  }
+
+  /** Pisa el carácter del cursor (un punto de código entero) con `s`, o lo agrega al final de la línea. */
+  private overwrite(s: string): void {
+    this.autoIndented = false;
+    const line = this.lines[this.row];
+    // `parseKeys` parte un carácter fuera del plano básico en sus dos mitades: la segunda completa la primera, que ya
+    // pisó un carácter, y no pisa otro.
+    const top = this.overwritten.at(-1);
+    const low = /^[\uDC00-\uDFFF]$/.test(s) && /[\uD800-\uDBFF]/.test(line[this.col - 1] ?? '');
+    if (low && top && top.row === this.row && top.col + top.len === this.col) {
+      this.lines[this.row] = line.slice(0, this.col) + s + line.slice(this.col);
+      top.len += 1;
+      this.col += 1;
+      return;
+    }
+    const cp = line.codePointAt(this.col);
+    const orig = cp === undefined ? '' : String.fromCodePoint(cp);
+    this.lines[this.row] = line.slice(0, this.col) + s + line.slice(this.col + orig.length);
+    this.overwritten.push({ row: this.row, col: this.col, len: s.length, orig });
+    this.col += s.length;
+  }
+
+  /** Un Backspace en modo reemplazar: devuelve lo último pisado justo antes del cursor, o solo retrocede. */
+  private restoreBack(): void {
+    this.autoIndented = false;
+    const top = this.overwritten.at(-1);
+    if (this.col === 0) {
+      if (top?.nl && top.row === this.row) {
+        // Al unir vuelve también el espacio del principio que Enter le quitó a la línea partida.
+        this.overwritten.pop();
+        this.lines[this.row] = top.orig + this.lines[this.row];
+        this.joinBack();
+      } else if (this.row > 0) {
+        // Una línea que no partió Enter no se une: el cursor pasa al final de la de arriba, y si ahí empezaba lo
+        // escrito, ahora empieza ahí (Vim baja `Insstart` igual que al unir): `<C-u>` y `<C-w>` se detienen en él.
+        if (this.row === this.insStart[0]) this.insStart = [this.row - 1, this.lineLen(this.row - 1)];
+        this.row -= 1;
+        this.col = this.lineLen();
+      }
+      return;
+    }
+    const line = this.lines[this.row];
+    if (top && !top.nl && top.row === this.row && top.col + top.len === this.col) {
+      this.overwritten.pop();
+      this.lines[this.row] = line.slice(0, top.col) + top.orig + line.slice(this.col);
+      this.col = top.col;
+      return;
+    }
+    const pair = this.col > 1 && /[\uDC00-\uDFFF]/.test(line[this.col - 1]) && /[\uD800-\uDBFF]/.test(line[this.col - 2]);
+    this.col -= pair ? 2 : 1;
   }
 
   /** Si se borró antes del tope de `<C-u>` y `<C-w>`, el tope baja al cursor (Vim, al final de `ins_bs`). */
@@ -1758,6 +1900,7 @@ export class Vim {
     this.changeUndo = false;
     this.insTyped = false;
     this.insertSession = null;
+    this.overwritten = [];
   }
 
   // ── Modo visual ─────────────────────────────────────────────────────────────
@@ -1974,7 +2117,7 @@ export class Vim {
         : theOp === 'p'
           ? { reg: op === 'P' ? '_' : null, count: null, keys: [], visual: { ...change, op: 'd' } }
           : { reg, count: null, keys: [], visual: change };
-    if (this.mode === 'insert') {
+    if (this.inserting) {
       this.pendingUndo = before;
       this.recordingChange = repeat;
     } else if (!sameLines(before.lines, this.lines)) {
@@ -2208,7 +2351,7 @@ export class Vim {
         }
         // `process` puede haber cambiado el modo: TypeScript no lo sabe.
         const mode = this.mode as Mode;
-        if (mode === 'insert') this.finishInsert();
+        if (mode === 'insert' || mode === 'replace') this.finishInsert();
         else if (mode !== 'normal') {
           this.mode = 'normal';
           this.cmdline = '';

@@ -1307,7 +1307,7 @@
         {
           "id": "sustituir-y-contar",
           "title": "s, S y los conteos",
-          "lesson": "### Borrar y escribir de una vez\n\n- [[s]] borra el carácter bajo el cursor y entra a insertar. Es [[x]] seguido de [[i]], en una tecla.\n- [[S]] vacía la línea entera, conserva la sangría y entra a insertar. Ideal para reescribir una línea desde cero.\n\nSi [[r]] cambia un carácter por **otro carácter**, [[s]] lo cambia por **lo que quieras escribir**: `5` por `10`, por ejemplo.\n\n### Conteos\n\nCasi todo en Vim acepta un número delante. Con las inserciones, el número repite lo que escribes:\n\n```\n20i-<Esc>     escribe veinte guiones\n3s            borra tres caracteres y entra a insertar\n3o- [ ]<Esc>  abre tres líneas con \"- [ ]\"\n```\n\nEl texto repetido aparece cuando sales con [[Esc]]: hasta entonces ves una sola copia.\n\n> Si tienes que escribir algo repetido, cuenta antes de teclear. Diez teclas pueden convertirse en cuatro.",
+          "lesson": "### Borrar y escribir de una vez\n\n- [[s]] borra el carácter bajo el cursor y entra a insertar. Es [[x]] seguido de [[i]], en una tecla.\n- [[S]] vacía la línea entera, conserva la sangría y entra a insertar. Ideal para reescribir una línea desde cero.\n\nSi [[r]] cambia un carácter por **otro carácter**, [[s]] lo cambia por **lo que quieras escribir**: `5` por `10`, por ejemplo.\n\n### Conteos\n\nCasi todo en Vim acepta un número delante. Con las inserciones, el número repite lo que escribes:\n\n```\n20i-<Esc>     escribe veinte guiones\n3s            borra tres caracteres y entra a insertar\n3o- [ ]<Esc>  abre tres líneas con \"- [ ]\"\n```\n\nEl texto repetido aparece cuando sales con [[Esc]]: hasta entonces ves una sola copia.\n\n### Reemplazar de corrido\n\n[[R]] entra al modo **reemplazar** (abajo dice `REEMPLAZAR`): cada letra que escribes pisa la que está debajo, y pasado el final de la línea sigue agregando. Es como [[r]], pero para muchos caracteres seguidos, y sin contarlos antes como pide [[s]].\n\n- [[BS]] (retroceso) **devuelve** la letra que pisaste, en vez de borrar.\n- [[Esc]] vuelve al modo normal.\n- Con un conteo, `3Rx-` y [[Esc]] escriben `x-` tres veces, pisando seis letras.\n\n> Si tienes que escribir algo repetido, cuenta antes de teclear. Diez teclas pueden convertirse en cuatro.",
           "demo": {
             "kind": "vim",
             "start": "Compras\n\ncafé: 5 euros\npendiente",
@@ -1504,6 +1504,68 @@
               "target": "Progreso: ##########",
               "par": 5,
               "solution": "10A#<Esc>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace [[R]] (mayúscula) en modo normal?",
+              "explain": "[[R]] entra al modo reemplazar: cada letra que escribes pisa la que está debajo, hasta que sales con [[Esc]]. Es [[r]] para muchos caracteres seguidos.",
+              "options": [
+                "Entra al modo reemplazar: cada letra pisa la de debajo",
+                "Cambia un solo carácter y vuelve al modo normal",
+                "Vacía la línea entera y entra a insertar",
+                "Rehace el último cambio que deshiciste"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es [[r]], en minúscula: un carácter y de vuelta al modo normal. [[R]] sigue pisando hasta [[Esc]].",
+                "2": "Ese es [[S]]: borra la línea y escribe desde cero. [[R]] no borra nada antes: pisa letra por letra.",
+                "3": "Rehacer es [[C-r]] (Ctrl+r). [[R]] solo, sin Ctrl, entra al modo reemplazar."
+              }
+            },
+            {
+              "kind": "vim",
+              "prompt": "Cambia la hora `09:30` por `18:45` pisando las letras con [[R]].",
+              "explain": "[[R]] y `18:45` pisan los cinco caracteres de la hora, y [[Esc]] vuelve al modo normal. Con [[s]] habrías tenido que contar antes: `5s`.",
+              "hint": "La R mayúscula escribe encima de lo que hay, letra por letra.",
+              "start": "hora: 09:30",
+              "cursor": [
+                0,
+                6
+              ],
+              "target": "hora: 18:45",
+              "par": 7,
+              "solution": "R18:45<Esc>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Sobre `abc`, con el cursor en la `a`, pulsas [[R]], escribes `xyz` y luego [[BS]] una vez. ¿Qué texto queda?",
+              "explain": "En el modo reemplazar, [[BS]] devuelve la letra que pisaste: la `z` vuelve a ser `c`. Queda `xyc`.",
+              "options": [
+                "xyc",
+                "xy",
+                "xyz",
+                "abc"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Así sería en modo insertar, donde [[BS]] borra. En el modo reemplazar devuelve la letra que había debajo.",
+                "2": "[[BS]] sí hace algo: retrocede una letra y devuelve la que pisaste.",
+                "3": "Un [[BS]] devuelve solo la última letra pisada; la `x` y la `y` se quedan."
+              }
+            },
+            {
+              "kind": "vim",
+              "prompt": "Pisa los seis primeros puntos con `x-x-x-`, usando [[R]] con un conteo.",
+              "explain": "`3R`, `x-` y [[Esc]]: el conteo repite lo escrito y cada copia sigue pisando. Cinco teclas en lugar de ocho.",
+              "hint": "Un número delante de R repite lo que escribes, y lo repetido también pisa.",
+              "start": "fila: ..........",
+              "cursor": [
+                0,
+                6
+              ],
+              "target": "fila: x-x-x-....",
+              "par": 5,
+              "solution": "3Rx-<Esc>"
             }
           ]
         },

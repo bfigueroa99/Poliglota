@@ -129,7 +129,7 @@ export function stepBounds(frames: Frame[]): { start: number; end: number }[] {
 
 // ── Vim ─────────────────────────────────────────────────────────────────────
 
-const INSERT_LIKE = new Set<Mode>(['insert', 'cmdline']);
+const INSERT_LIKE = new Set<Mode>(['insert', 'replace', 'cmdline']);
 
 function vimFrames(demo: VimDemo): Frame[] {
   const v = new Vim(demo.start, demo.cursor ?? [0, 0]);
