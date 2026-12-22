@@ -10,6 +10,7 @@ Códigos de salida:
   0 ok · 1 falla de verdad · 2 ocupada (el reclamo es de otra sesión) · 3 entorno incompleto (falta una
   herramienta o una dependencia, o la carga ajena no dejó separar un rojo de carga: no es un rojo del repo) ·
   4 retomar (el reclamo es de esta sesión) · 5 sin remoto · 6 sin permiso · 124 sigue corriendo (esperar).
+  `esperar` sale 2 si la orden no es de ESPERABLES.
 """
 from __future__ import annotations
 
@@ -1034,9 +1035,23 @@ def pid_de(pidf: Path) -> int:
         return 0
 
 
+# Lo único que `esperar` lanza: las órdenes largas que la skill manda esperar (la puerta y su línea base).
+# `Bash(python3 loop/loop.py *)` está en el `allow` y un `deny` calza con la forma escrita del comando: si `esperar`
+# lanzara cualquier orden, `esperar x -- git push --force origin master` correría sin preguntar.
+ESPERABLES = [["python3", "loop/loop.py", "puerta"], ["python3", "loop/loop.py", "puerta", "--base"]]
+
+
+def esperable(orden: list[str]) -> bool:
+    return bool(orden) and [orden[0].removeprefix("./"), *orden[1:]] in ESPERABLES
+
+
 def esperar(nombre: str, orden: list[str], tramo: int, estado: Path | None = None, parar: bool = False) -> int:
     """Lanza desacoplado (setsid) y espera en tramos de menos de 600 s; sale 124 mientras sigue. Llamarlo
     otra vez se engancha a la misma corrida; si ya terminó, reimprime su resultado."""
+    if orden and not esperable(orden):
+        # Antes de tocar la carpeta: una orden rechazada no borra la corrida que ya está en curso con ese nombre.
+        print("esperar: solo lanza las órdenes de ESPERABLES: " + " · ".join(" ".join(o) for o in ESPERABLES))
+        return 2
     tramo = min(tramo, 570)
     d = (estado or dir_estado()) / f"esperar-{re.sub(r'[^\w.-]', '-', nombre)}"
     pidf, rcf, logf = d / "pid", d / "rc", d / "log"

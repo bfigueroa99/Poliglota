@@ -116,6 +116,8 @@ se lanza con `loop.py esperar` (§4, último punto). `npm run e2e` no entra: nec
   `loop.py esperar <nombre>` espera en tramos de menos de 600 s, otra vez cada vez que sale 124. Nunca
   `run_in_background`, `Monitor`, un `sleep` suelto ni cerrar el turno esperando un aviso: en una tarea
   programada el aviso casi nunca despierta a la sesión, y la corrida queda muerta con el reclamo vivo.
+  `esperar` solo lanza las órdenes de `ESPERABLES` (`loop/loop.py`) y sale 2 con cualquier otra: está en el
+  `allow`, y una orden libre envuelta en él saltaría los `deny`.
 
 ## 5. CONTENIDO
 

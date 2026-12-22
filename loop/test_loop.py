@@ -20,6 +20,7 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 from loop import loop as L
 
@@ -1087,6 +1088,14 @@ class GuardiaTest(unittest.TestCase):
 
 
 class EsperarTest(unittest.TestCase):
+    def setUp(self):
+        # Las órdenes de estas pruebas entran a la lista; la regla no se afloja (EsperarListaTest la prueba).
+        parche = mock.patch.object(L, "ESPERABLES", [
+            ["bash", "-c", "sleep 1; exit 7"], ["sleep", "60"], ["bash", "-c", "echo 'FAIL una prueba'; sleep 3"],
+            ["true"]])
+        parche.start()
+        self.addCleanup(parche.stop)
+
     def test_lanza_espera_y_devuelve_el_codigo(self):
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(callar(L.esperar, "t", ["bash", "-c", "sleep 1; exit 7"], 0, Path(d))[0], 124)
@@ -1129,6 +1138,33 @@ class EsperarTest(unittest.TestCase):
             t0 = time.time()
             callar(L.esperar, "t", [], 10_000, Path(d))
             self.assertLess(time.time() - t0, 600)
+
+
+class EsperarListaTest(unittest.TestCase):
+    def test_solo_lanza_las_ordenes_de_la_lista(self):
+        # Con `Bash(python3 loop/loop.py *)` en `allow`, una orden libre saltaría los `deny` envuelta en `esperar`.
+        with tempfile.TemporaryDirectory() as d:
+            marca = Path(d) / "lanzada"
+            r, salida = callar(L.esperar, "t", ["bash", "-c", f"touch {marca}"], 0, Path(d))
+            self.assertEqual(r, 2, salida)
+            self.assertIn("solo lanza", salida)
+            time.sleep(0.5)
+            self.assertFalse(marca.exists())
+            self.assertFalse((Path(d) / "esperar-t").exists())
+
+    def test_la_lista_es_la_de_la_skill_y_nada_mas(self):
+        vistas = []
+        for doc in (".claude/skills/iteracion/SKILL.md", "LOOP.md"):
+            for m in re.finditer(r"loop\.py esperar [\w.-]+ -- ([^`#\n]+)", (L.RAIZ / doc).read_text()):
+                orden = m.group(1).split()
+                if not orden[0].startswith("<"):
+                    vistas.append(orden)
+                    self.assertTrue(L.esperable(orden), f"{doc}: {orden}")
+        self.assertGreaterEqual(len(vistas), 2, vistas)
+        for orden in ([], ["git", "push", "--force", "origin", "master"], ["bash", "-c", "true"],
+                      ["python3", "loop/loop.py", "esperar", "x", "--", "git", "push"],
+                      ["python3", "loop/loop.py", "puerta", "--base", "x"]):
+            self.assertFalse(L.esperable(orden), orden)
 
 
 class VimTest(unittest.TestCase):
