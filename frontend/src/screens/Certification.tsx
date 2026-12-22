@@ -220,7 +220,8 @@ function ClaimForm({ track, onClaimed }: { track: TrackSummary; onClaimed: (r: A
           id={`${ids}-name`}
           type="text"
           value={name}
-          maxLength={NAME_MAX + 20}
+          // `maxLength` cuenta unidades de UTF-16 (un emoji son dos): que quepan los 60 caracteres de cualquier nombre.
+          maxLength={NAME_MAX * 2 + 20}
           autoComplete="name"
           onChange={(e) => setName(e.target.value)}
           aria-invalid={error !== null && !cleanName(name)}

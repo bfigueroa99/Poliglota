@@ -177,6 +177,20 @@ describe('reclamar el certificado', () => {
   });
 });
 
+describe('el nombre del certificado, como lo cuenta el servidor', () => {
+  it('un solo carácter fuera del plano básico (un emoji) no alcanza: lo dice y no reclama', async () => {
+    seedProgress({ levels: allLevels(), exams: passedExam });
+    const user = userEvent.setup();
+    renderApp('#certificacion-c');
+    await user.type(screen.getByLabelText('El nombre que va en el certificado'), '🙂');
+    await user.click(screen.getByRole('checkbox', { name: /Compromiso de honestidad/ }));
+    await user.click(screen.getByRole('button', { name: 'Reclamar el certificado' }));
+    // El servidor cuenta un carácter y lo rechazaría: el progreso con ese reclamo no se podría guardar nunca más.
+    expect(screen.getByRole('alert')).toHaveTextContent('Escribe el nombre que va en el certificado: de 2 a 60 caracteres.');
+    expect(savedProgress().certificates?.c).toBeUndefined();
+  });
+});
+
 describe('el certificado', () => {
   const claimed = () => seedProgress({ levels: allLevels(), exams: passedExam, certificates: { c: { at: ISO, name: 'Ada Lovelace' } } });
 
