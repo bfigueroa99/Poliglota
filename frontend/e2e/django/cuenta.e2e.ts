@@ -71,10 +71,12 @@ test.describe('con datos que el servidor rechaza', () => {
     await page.getByLabel('Usuario').fill('nadie');
     await page.getByLabel('Contraseña').fill('clave-larga-123');
     const boton = page.getByRole('button', { name: 'Entrar' });
-    const antes = await boton.boundingBox();
+    // El aviso va debajo de los botones: lo que se movería es el alto de la tarjeta y lo que tiene debajo.
+    const alto = async () => (await perfil.cuenta.boundingBox())?.height;
+    const antes = await alto();
     await boton.click();
     await expect(perfil.cuenta.getByRole('status')).toHaveText('Entrando…');
-    expect(await boton.boundingBox()).toEqual(antes);
+    expect(await alto()).toBe(antes);
     expect((await revisarConAxe(page)).faltas).toEqual([]);
     soltar();
     await expect(perfil.cuenta.getByRole('alert')).toContainText('incorrectos');
