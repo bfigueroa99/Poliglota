@@ -67,7 +67,8 @@ Detalles que importan al cliente:
   cookie justo antes de cada petición, no guardarlo. Un fallo de CSRF responde 403 `{"error": "…"}`.
 - **Error del servidor**: un error sin atrapar en `/api/` responde 500 `{"error": "…"}`, sin el detalle (queda en el
   log, `config.views.server_error`). El cliente lo distingue así de «no hay servidor», que es una respuesta que no es
-  JSON (un servidor estático, o un 502 del proxy).
+  JSON (un servidor estático, o un 502 del proxy). Con `DJANGO_DEBUG=1`, Django responde en su lugar su página técnica
+  en HTML.
 - **Progreso**: la validación sigue `Progress` de `src/core/game.ts` (version 1) y es estricta también adentro: un
   campo desconocido en cualquier objeto se rechaza, y ningún texto (valor ni clave) puede traer el carácter nulo ni un
   sustituto suelto de UTF-16, que PostgreSQL no guarda en un `jsonb` (con SQLite pasaban, y en producción daban 500).
