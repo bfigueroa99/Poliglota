@@ -2091,6 +2091,7 @@ describe('gv y p en visual', () => {
   const T = 'abcd\nefgh\nijkl';
   const U = 'uno dos tres\ncuatro cinco\nseis\n\nsiete ocho nueve';
   const P = 'abcd efgh\nijkl mnop\nqrst';
+  const R = 'abcd efgh\nijkl mnop\nyz12 3456\nqrst';
   type Row = [string, string, string, string, Pos, Pos?];
   // Cada fila salió de `loop.py vim --casos` (Vim 9 de verdad, Loop 117). `gv` vuelve a seleccionar la última selección,
   // en su modo; desde visual la cambia por la actual. Borrar o agregar líneas la corre, como `mark_adjust`, y deshacer
@@ -2309,7 +2310,65 @@ describe('gv y p en visual', () => {
     [P, 'vl<Esc>:\'<,\'>s/a/X/<CR>gvd', 'cd efgh\nijkl mnop\nqrst', 'normal', [0, 0]],
     [P, 'Vjd:\'<,\'>d<CR>', '', 'normal', [0, 0]],
   ];
-  it.each([...reselect, ...put])('%j con %s', (text, keys, expected, mode, cursor, from) => {
+  // De la revisión (Loop 117), también de `loop.py vim --casos`: `"_p` en visual pone un texto vacío sin fallar (con `V`,
+  // una línea vacía), un bloque con un registro vacío falla y corta la macro, `p` con un registro por líneas sobre un
+  // bloque las pone debajo de la fila del cursor, `p` que deja el texto igual igual es un paso de deshacer, y la cuenta
+  // de `p` en visual pone varias copias.
+  const review: Row[] = [
+    [P, 'qavl"_p0jq2@a', 'cd efgh\nkl mnop\nst', 'normal', [2, 0]],
+    [R, 'qavl"_p0jq2@a', 'cd efgh\nkl mnop\n12 3456\nqrst', 'normal', [3, 0]],
+    [R, 'yiwj0Vj"_p', 'abcd efgh\n\nqrst', 'normal', [1, 0]],
+    [P, 'qa<C-v>"qp0jq2@a', 'bcd efgh\njkl mnop\nqrst', 'normal', [1, 0]],
+    [R, 'qa<C-v>"qp0jq2@a', 'bcd efgh\njkl mnop\nyz12 3456\nqrst', 'normal', [1, 0]],
+    [P, 'vl"_p', 'cd efgh\nijkl mnop\nqrst', 'normal', [0, 0]],
+    [P, 'vl"_pgv', 'cd efgh\nijkl mnop\nqrst', 'visual', [0, 0]],
+    [P, 'V"_p', '\nijkl mnop\nqrst', 'normal', [0, 0]],
+    [P, 'V"_pgvd', 'ijkl mnop\nqrst', 'normal', [0, 0]],
+    [P, '<C-v>j"_p', 'bcd efgh\njkl mnop\nqrst', 'normal', [0, 0]],
+    [P, '<C-v>j"_pgv', 'bcd efgh\njkl mnop\nqrst', 'visual-block', [0, 0]],
+    [P, 'qa<C-v>j"_p0jq@a', 'bcd efgh\nkl mnop\nrst', 'normal', [2, 0]],
+    [P, 'vl"_P', 'cd efgh\nijkl mnop\nqrst', 'normal', [0, 0]],
+    [R, 'jV"_pu', 'abcd efgh\nijkl mnop\nyz12 3456\nqrst', 'normal', [1, 0]],
+    [P, 'yyjj<C-v>kp', 'abcd efgh\njkl mnop\nabcd efgh\nrst', 'normal', [2, 0]],
+    [P, 'yyG$<C-v>jlP', 'abcd efgh\nijkl mnop\nqrs\nabcd efgh', 'normal', [3, 0]],
+    [R, 'yyG$<C-v>klP', 'abcd efgh\nijkl mnop\nyz1\nabcd efgh\nqrs', 'normal', [3, 0]],
+    [P, 'yyjjll<C-v>j$P', 'abcd efgh\nijkl mnop\nqr\nabcd efgh', 'normal', [3, 0]],
+    [P, 'yyjj$<C-v>kP', 'abcd efgh\nijk\nabcd efgh\nqrs', 'normal', [2, 0]],
+    [R, 'yyjj<C-v>kp', 'abcd efgh\njkl mnop\nabcd efgh\nz12 3456\nqrst', 'normal', [2, 0]],
+    [R, 'yyj<C-v>jp', 'abcd efgh\njkl mnop\nz12 3456\nabcd efgh\nqrst', 'normal', [3, 0]],
+    [R, 'yyj<C-v>jP', 'abcd efgh\nabcd efgh\njkl mnop\nz12 3456\nqrst', 'normal', [1, 0]],
+    [R, 'yyjj<C-v>kP', 'abcd efgh\nabcd efgh\njkl mnop\nz12 3456\nqrst', 'normal', [1, 0]],
+    [R, 'yyj$<C-v>jP', 'abcd efgh\nijkl mno\nabcd efgh\nyz12 345\nqrst', 'normal', [2, 0]],
+    [R, 'yyjj$<C-v>kp', 'abcd efgh\nijkl mno\nabcd efgh\nyz12 345\nqrst', 'normal', [2, 0]],
+    [P, 'yywVpugv', 'abcd efgh\nijkl mnop\nqrst', 'visual-line', [0, 5]],
+    [P, 'VjywVjPugv', 'abcd efgh\nijkl mnop\nqrst', 'visual-line', [1, 5]],
+    [P, 'VjyjwVkPu', 'abcd efgh\nijkl mnop\nqrst', 'normal', [0, 5]],
+    [P, 'yiwvlpvlpugv', 'abcdcd efgh\nijkl mnop\nqrst', 'visual', [0, 4]],
+    [P, 'yiwwviwpu', 'abcd efgh\nijkl mnop\nqrst', 'normal', [0, 5]],
+    [P, 'yiwviwpu', 'abcd efgh\nijkl mnop\nqrst', 'normal', [0, 0]],
+    [P, 'yiwviwpugv', 'abcd efgh\nijkl mnop\nqrst', 'visual', [0, 3]],
+    [P, 'yiwjjvl2p', 'abcd efgh\nijkl mnop\nabcdabcdst', 'normal', [2, 7]],
+    [P, 'yiwjjVl2p', 'abcd efgh\nijkl mnop\nabcd\nabcd', 'normal', [2, 0]],
+    [P, 'yiwjj<C-v>l2p', 'abcd efgh\nijkl mnop\nabcdabcdst', 'normal', [2, 7]],
+    [P, 'yyjjV2p', 'abcd efgh\nijkl mnop\nabcd efgh\nabcd efgh', 'normal', [2, 0]],
+    [P, 'yyjjvl2p', 'abcd efgh\nijkl mnop\n\nabcd efgh\nabcd efgh\nst', 'normal', [3, 0]],
+    [P, 'yiwvl3P', 'abcdabcdabcdcd efgh\nijkl mnop\nqrst', 'normal', [0, 11]],
+    [P, 'yiw<C-v>jl2p', 'abcdabcdcd efgh\nabcdabcdkl mnop\nqrst', 'normal', [0, 7]],
+    [P, 'yiwvl2pu', 'abcd efgh\nijkl mnop\nqrst', 'normal', [0, 0]],
+    [P, 'yiwvl2p.', 'abcdabcd efgh\nijkl mnop\nqrst', 'normal', [0, 7]],
+    [P, 'yiwjv$p', 'abcd efgh\nabcdqrst', 'normal', [1, 3]],
+    [P, 'yiwjv$d.', 'abcd efgh\n', 'normal', [1, 0]],
+    [P, 'qa"_p0jq2@a', 'abcd efgh\nijkl mnop\nqrst', 'normal', [2, 0]],
+    [P, '"_p', 'abcd efgh\nijkl mnop\nqrst', 'normal', [0, 0]],
+    [P, 'vl"_pgvd', 'd efgh\nijkl mnop\nqrst', 'normal', [0, 0]],
+    [P, 'yiwjj<C-v>lP', 'abcd efgh\nijkl mnop\nabcdst', 'normal', [2, 3]],
+    [P, 'yiwjj<C-v>l"_p', 'abcd efgh\nijkl mnop\nst', 'normal', [2, 0]],
+    [P, 'qa<C-v>j"_p0jq@a', 'bcd efgh\nkl mnop\nrst', 'normal', [2, 0]],
+    [P, 'yiwvl2pgv', 'abcdabcdcd efgh\nijkl mnop\nqrst', 'visual', [0, 7]],
+    [P, 'yyjjV2pgv', 'abcd efgh\nijkl mnop\nabcd efgh\nabcd efgh', 'visual-line', [3, 8]],
+    [P, 'yyjjvl2pgvd', 'abcd efgh\nijkl mnop\n\n\nst', 'normal', [3, 0]],
+  ];
+  it.each([...reselect, ...put, ...review])('%j con %s', (text, keys, expected, mode, cursor, from) => {
     const v = run(text, keys, from);
     expect({ text: v.text, mode: v.mode, cursor: v.cursor }).toEqual({ text: expected, mode, cursor });
   });
