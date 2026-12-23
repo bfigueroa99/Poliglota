@@ -18,6 +18,7 @@ import { StreakCalendar, WeekChart } from '../ui/History';
 import { AchievementIcon, Glyph } from '../ui/Icons';
 import { plural } from '../ui/plural';
 import { setSoundEnabled, soundEnabled } from '../ui/sound';
+import { DeleteAccount } from './profile/DeleteAccount';
 import { Friends } from './profile/Friends';
 import { MedalShelf } from './profile/MedalShelf';
 import { Showcase } from './profile/Showcase';
@@ -389,8 +390,9 @@ function AccountCard() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
-  // Lo que espera al servidor: el aviso de estado dice cuál («Entrando…», «Creando la cuenta…» o «Cerrando sesión…»).
-  const [busy, setBusy] = useState<'login' | 'register' | 'logout' | null>(null);
+  // Lo que espera al servidor: el aviso de estado dice cuál («Entrando…», «Creando la cuenta…», «Cerrando sesión…» o
+  // «Borrando la cuenta…»).
+  const [busy, setBusy] = useState<'login' | 'register' | 'logout' | 'delete' | null>(null);
   // Al entrar o crear la cuenta desde aquí, el formulario se desmonta: el foco pasa a la línea de la sesión iniciada,
   // que el lector lee, en vez de caer al <body>. Una sesión que ya estaba al abrir el perfil no se lleva el foco.
   const [entered, setEntered] = useState(false);
@@ -404,10 +406,11 @@ function AccountCard() {
   }, [entered, user]);
   // Al cerrar sesión, «Cerrar sesión» se desmonta: el foco pasa al título de la tarjeta, en vez de caer al <body>, y el
   // Tab siguiente llega a «Usuario». El aviso de estado dice que la sesión se cerró.
-  const [left, setLeft] = useState(false);
+  // Lo mismo al borrar la cuenta: `left` dice qué aviso va.
+  const [left, setLeft] = useState<'' | 'Sesión cerrada.' | 'Cuenta borrada.'>('');
   // El aviso se escribe en el render siguiente al que monta el formulario: una región que nace con su texto casi
   // nunca se anuncia, una que ya estaba vacía y cambia, sí.
-  const [closedNote, setClosedNote] = useState(false);
+  const [closedNote, setClosedNote] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!left || user) return;
@@ -416,8 +419,8 @@ function AccountCard() {
     // En otra tarea, y no aquí: si algo más del perfil cambia a la vez (la racha con amigos se va con la sesión), React
     // corre este efecto y el render siguiente en el mismo commit, y la región nacería con su texto.
     const id = window.setTimeout(() => {
-      setLeft(false);
-      setClosedNote(true);
+      setLeft('');
+      setClosedNote(left);
     });
     return () => window.clearTimeout(id);
   }, [left, user]);
@@ -473,22 +476,28 @@ function AccountCard() {
             const errs = await logout();
             setBusy(null);
             if (errs) setErrors(errs);
-            else setLeft(true);
+            else setLeft('Sesión cerrada.');
           }}
         >
           Cerrar sesión
         </button>
         {/* Siempre en la tarjeta, vacío mientras no espera, como el del formulario: el lector anuncia el cambio. */}
         <p className="muted small account-status" role="status">
-          {busy === 'logout' ? 'Cerrando sesión…' : ''}
+          {busy === 'logout' ? 'Cerrando sesión…' : busy === 'delete' ? 'Borrando la cuenta…' : ''}
         </p>
+        <DeleteAccount
+          username={user.username}
+          busy={busy !== null}
+          onBusy={(b) => setBusy(b ? 'delete' : null)}
+          onDeleted={() => setLeft('Cuenta borrada.')}
+        />
       </section>
     );
   }
 
   const submit = async (kind: 'login' | 'register') => {
     if (busy) return;
-    setClosedNote(false);
+    setClosedNote('');
     // Sin el aviso de antes: si el servidor repite el mismo error, el aviso vuelve a aparecer y el lector lo lee.
     setErrors([]);
     setBusy(kind);
@@ -545,7 +554,7 @@ function AccountCard() {
         </div>
         {/* Siempre en la página, vacío mientras no espera: un lector anuncia lo que cambia en una región que ya existía. */}
         <p className="muted small account-status" role="status">
-          {busy === 'login' ? 'Entrando…' : busy === 'register' ? 'Creando la cuenta…' : closedNote ? 'Sesión cerrada.' : ''}
+          {busy === 'login' ? 'Entrando…' : busy === 'register' ? 'Creando la cuenta…' : closedNote}
         </p>
       </form>
     </section>

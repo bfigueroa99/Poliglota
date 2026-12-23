@@ -125,6 +125,8 @@ export const api = {
   register: (username: string, password: string) => request<{ user: User }>('POST', 'auth/register/', { username, password }),
   login: (username: string, password: string) => request<{ user: User }>('POST', 'auth/login/', { username, password }),
   logout: () => request<{ user: null }>('POST', 'auth/logout/', {}),
+  /** Borra la cuenta de la sesión y todo lo suyo en el servidor, y cierra la sesión. Pide la contraseña. */
+  deleteAccount: (password: string) => request<{ user: null }>('POST', 'auth/delete/', { password }),
   getProgress: () => request<{ progress: Progress | null; updated_at: string | null }>('GET', 'progress/'),
   putProgress: (progress: Progress) =>
     request<{ progress: Progress; updated_at: string }>('PUT', 'progress/', { progress }),

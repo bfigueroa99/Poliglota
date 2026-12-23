@@ -5005,6 +5005,44 @@ body::before {
   max-width: 360px;
 }
 
+/* «Borrar mi cuenta» (#181), separado de «Cerrar sesión» como «No quiero compartir mi racha» en su tarjeta. La pregunta
+   lleva la contraseña: el texto va en negrita como en las otras confirmaciones, el campo y sus botones no. */
+.account-delete {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.account-delete-confirm {
+  margin: 12px 0 0;
+}
+
+.account-delete-confirm p {
+  margin: 0;
+}
+
+.account-delete-local {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  font-weight: normal;
+}
+
+/* 24 px, como las casillas de Ajustes: el mínimo de un objetivo de pulsación (WCAG 2.5.8). */
+.account-delete-local input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.account-delete-confirm .account-form {
+  width: 100%;
+  font-weight: normal;
+}
+
 /* El aviso de «Entrando…» guarda su renglón aunque esté vacío: el formulario no salta cuando aparece. */
 .account-status {
   margin: 0;

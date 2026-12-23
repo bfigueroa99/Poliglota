@@ -52,6 +52,7 @@ de la cookie `csrftoken` (la cookie se lee desde JavaScript).
 | `POST /api/auth/register/` `{"username", "password"}` | 201 `{"user": {…}}` y la sesión iniciada; 400 `{"errors": {"username": […], "password": […]}}` con los validadores de Django, en español (el nombre, de hasta 150 caracteres: letras (también con tilde o ñ), números y `@ . + - _`; la contraseña, de hasta 256, y que no se parezca al nombre; esos cuatro mensajes son propios, en el tú de la app); 429 `{"errors": {"__all__": ["Demasiados registros desde esta conexión. Prueba más tarde."]}}` pasadas 10 cuentas en una hora desde la misma IP. |
 | `POST /api/auth/login/` `{"username", "password"}` | 200 `{"user": {…}}` (el nombre no distingue mayúsculas, como en el registro: «Ana» entra a la cuenta «ana», y la respuesta trae el nombre guardado); 400 `{"errors": {"__all__": ["Usuario o contraseña incorrectos."]}}`; 429 `{"errors": {"__all__": ["Demasiados intentos. Espera 10 minutos."]}}` tras 8 fallos con ese nombre en 10 minutos. |
 | `POST /api/auth/logout/` | 200 `{"user": null}`. |
+| `POST /api/auth/delete/` `{"password"}` | Borra la cuenta de la sesión y todo lo suyo, y cierra la sesión: 200 `{"user": null}` (ver «Borrar la cuenta»). 400 `{"errors": {"password": ["La contraseña no es correcta."]}}` si falta o no es la de la cuenta; 401 `{"error": "Inicia sesión para borrar tu cuenta."}` sin sesión; 409 `{"error": "Una cuenta del admin se borra desde el admin."}` si la cuenta es del staff; 429 como el login, con el mismo contador. |
 | `GET /api/progress/` | `{"progress": <Progress o null>, "updated_at": <ISO o null>}`; 401 `{"error": "Inicia sesión para guardar tu progreso."}` sin sesión. |
 | `PUT /api/progress/` `{"progress": <Progress>}` | 200 con la misma forma que el GET, con la XP que quedó guardada (recortada si pasaba los topes: ver «Límites»); 400 `{"errors": ["…"]}` si no es un `Progress` válido o si trae una compra nueva que no alcanza (ver «Progreso»); 413 si el cuerpo pasa de 512 KB; 429 `{"error": "Demasiados guardados seguidos. Espera unos segundos."}` y `Retry-After` pasados 20 guardados en 10 s del mismo jugador; 401 sin sesión. |
 | `GET /api/leaderboard/?period=week\|all` | `{"period", "entries": [{"rank", "username", "xp", "medal"}], "me": {"rank", "xp", "medal"} \| null}`. Los 20 primeros; `week` por omisión. `medal` es la medalla que el jugador destaca, `{"track", "grade"}` (`grade`: `bronce`, `plata`, `oro` o `epica`), o `null`. |
@@ -163,6 +164,17 @@ Detalles que importan al cliente:
   lo ganado baja de lo gastado, lo comprado sigue siendo del jugador. Los precios y lo que abre cada tema y mascota
   están escritos en los dos lados; `progress/tests/fixtures/catalogo.json`, que corren las pruebas de los dos, los
   ata.
+- **Borrar la cuenta** (#181, «Borrar mi cuenta» en el perfil): pide la contraseña, porque una sesión abierta en un
+  computador compartido no alcanza para borrar lo de otro. Los fallos suman en el contador del login de ese nombre: 8 en
+  10 minutos bloquean las dos rutas, así que quien bloquea el login de un nombre (adivinando su contraseña) también le
+  impide borrar esa cuenta durante esos 10 minutos. Se borran el usuario y lo que cuelga de él (el progreso, las subidas de XP del
+  ranking, los certificados, cuyos códigos pasan a dar 404, y todo lo de la racha con amigos: para los demás es como si
+  los hubiera dejado). La sesión del pedido se borra; las de otros dispositivos quedan sin usuario y Django las trata
+  como anónimas, pero sus filas siguen en `django_session` hasta que corre `clearsessions`. Un guardado del progreso
+  que estaba en vuelo al borrarla responde 401, como sin sesión. El nombre queda libre. Las listas del ranking en caché
+  se vacían al tiro, pero la caché es de cada proceso: con varios workers, los demás pueden mostrar el nombre hasta
+  30 s. Lo jugado en el navegador la app lo borra también, salvo que se desmarque la casilla; si queda, la próxima
+  cuenta que entre en ese navegador se lo lleva (decisión provisional, #181).
 - **Ranking**: a igual XP gana quien llegó primero (en `all`, quien alcanzó esa XP antes; en `week`, el de la
   última subida más temprana). Quien tiene 0 XP en el periodo no aparece; `me` solo viene con sesión y XP mayor que 0.
   Para sacar a alguien del ranking, se desactiva su usuario en el admin. La lista de cada periodo puede tener hasta

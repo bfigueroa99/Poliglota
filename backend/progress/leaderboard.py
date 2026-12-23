@@ -47,6 +47,11 @@ def leaderboard(period: str, user=None) -> dict:
     return {"period": period, "entries": entries, "me": me}
 
 
+def forget_in_leaderboard() -> None:
+    """Vacía las listas en caché: una cuenta borrada no tiene que seguir 30 s en el ranking con su nombre."""
+    cache.delete_many(["leaderboard:all", f"leaderboard:week:{week_start().isoformat()}"])
+
+
 def _medal(value: str | None) -> dict | None:
     """`"pista:grado"` → `{"track", "grade"}`. Vacía (o sin progreso guardado, en la semana) → None."""
     if not value:

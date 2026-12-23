@@ -957,3 +957,28 @@ class FullProgressTests(FreshCountersMixin, TestCase):
         expected = {k: v for k, v in progress.items() if k != "purchases"}
         expected["look"] = {**progress["look"], "accessory": None}
         self.assertEqual(api.get(URL).json()["progress"], expected)
+
+
+class SaveWhileTheAccountIsDeletedTests(FreshCountersMixin, TransactionTestCase):
+    """Un guardado en vuelo cuando la cuenta se borra desde otra pestaña (#181): el pedido ya leyó la sesión, pero al
+    guardar el usuario ya no está. En una transacción de verdad (TransactionTestCase), porque la llave foránea se revisa
+    al confirmar: en PostgreSQL es DEFERRABLE. Tiene que ser un 401, como sin sesión, y no un 500."""
+
+    def test_a_save_after_the_account_was_deleted_is_a_401(self):
+        def deleted_first(user, data):
+            User.objects.filter(pk=user.pk).delete()
+            return save_progress(user, data)
+
+        for with_row in (False, True):
+            with self.subTest(with_row=with_row):
+                user = User.objects.create_user(f"ana{int(with_row)}", password="x")
+                api = ApiClient(user)
+                if with_row:
+                    self.assertEqual(api.put(URL, {"progress": sample_progress(xp=10)}).status_code, 200)
+                with mock.patch("progress.views.save_progress", deleted_first):
+                    response = api.put(URL, {"progress": sample_progress(xp=60)})
+                self.assertEqual(response.status_code, 401)
+                self.assertEqual(response.json(), {"error": "Inicia sesión para guardar tu progreso."})
+                self.assertFalse(User.objects.filter(pk=user.pk).exists())
+                self.assertFalse(Progress.objects.filter(user_id=user.pk).exists())
+                self.assertFalse(XpEvent.objects.filter(user_id=user.pk).exists())
