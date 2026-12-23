@@ -2054,3 +2054,33 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: `idempotency-and-side-effects` (de turno): «¿qué pasa si corre dos veces?», que es la prueba de repetir.
 - Issues: Refs #181
 - PR: #265
+
+## Loop 147 · ISSUE · 2026-12-23
+- Qué: en el editor Vim, las marcas siguen a su línea cuando se agregan, borran o unen otras, se pierden con ella y vuelven con `u`. `` `` `` y `''` vuelven del último salto; `` `< ``, `` `> `` y `m'` también andan.
+- Por qué: #207. Una marca guardaba el número de fila: tras un `O` o un `dd` arriba, `` `a `` caía en otra línea. Lo mostró un comparador de teclas al azar contra Vim.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, backend: tests: 362, frontend: tests: 3088`.
+  - `engine.test.ts`, con lo esperado de `loop.py vim`: `una marca sigue a su línea…` y `` `` y '' vuelven… ``; con el motor de `dev`, `2 failed`.
+  - Contra Vim, casos al azar con marcas y saltos: 248 de 1200 distintos con la primera versión, 20 de 1500 al final. Los que quedan son de otras cosas (`p` en visual sobre el buffer entero, `:g` y deshacer).
+  - Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Un bloqueo, arreglado: `y_` llevaba el cursor a la columna 0. También: volver a poner una marca cambiaba la que guardó deshacer, `:g` pisaba el salto, `:s` que parte líneas lo anotaba tarde, y `:'ad` sin la marca borraba la línea actual.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `typescript-patterns` (de turno): el acceso a un registro por nombre pasa por `Object.hasOwn`, porque el tipo no avisa que puede faltar.
+- Issues: Refs #207
+- PR: #268
+- Siguiente: #207, `gJ`, `gp` y `gP`, que el motor no conoce.
+
+## Loop 149 · ISSUE · 2026-12-23
+- Qué: el editor Vim suma `gJ`, `gp` y `gP`, en normal y en visual, con cuenta y `.`. En bloque visual avisan que todavía no están.
+- Por qué: #207. El motor no las conocía: `gJ` y `gp` no hacían nada.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, backend: tests: 362, frontend: tests: 3096`.
+  - `engine.test.ts`, `gJ une sin tocar los espacios, y gp y gP dejan el cursor después de lo puesto`: 22 casos con lo esperado de `loop.py vim`; con el motor de `dev`, `1 failed`.
+  - Contra Vim, 1300 casos al azar con estas teclas: 8 distintos, todos de bordes que ya estaban (buffer vacío, `.` tras `<C-o>`).
+  - Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Nada bloqueaba. Arreglado: `.` de un `J` visual por caracteres dejaba el cursor donde se apretó, `gp` de un registro vacío lo movía, `Vgp` de un bloque al final del buffer caía en la columna 0, y en bloque `gp` y `gJ` no avisaban.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `cazar-bugs` (de turno): su clase «bordes» dio los casos de última línea y cuenta que se pasa. Saltada `accessibility-engineering`: el cambio no toca pantallas.
+- Issues: Refs #207
+- PR: #269
+- Siguiente: #207, `g*`, `g#` y `*`/`#` como movimiento de un operador (`d*`) y en visual.

@@ -576,9 +576,98 @@ describe('movimientos', () => {
     expect(run('uno\ndos\ntres', 'lmajj`a').cursor).toEqual([0, 1]);
     expect(run('  uno\ndos\ntres', "llmajj'a").cursor).toEqual([0, 2]);
   });
+
+  it('una marca sigue a su línea cuando se agregan, borran o unen otras; deshacer la devuelve', () => {
+    // Lo esperado sale de `loop.py vim` (Vim 9.1): `x` al final muestra dónde quedó la marca.
+    for (const [text, keys, cursor, expected, at] of [
+      ['uno\ndos\ntres', 'jmaggOcero<Esc>`ax', [0, 0], 'cero\nuno\nos\ntres', [2, 0]],
+      ['uno\ndos\ntres', 'GmaggddG0`ax', [0, 0], 'dos\nres', [1, 0]],
+      ['uno\ndos\ntres', 'jmakyyp`ax', [0, 0], 'uno\nuno\nos\ntres', [2, 0]],
+      ['uno\ndos\ntres', 'jmakix<CR>y<Esc>gg`ax', [0, 0], 'x\nyuno\nos\ntres', [2, 0]],
+      // Si su línea se borra, la marca se pierde: `` `a `` no mueve, y vuelve con `u`.
+      ['uno\ndos\ntres', 'jmaddgg`ax', [0, 0], 'no\ntres', [0, 0]],
+      ['uno\ndos\ntres', 'jmaddgg`aux`ax', [0, 0], 'uno\ns\ntres', [1, 0]],
+      // Unida a la de arriba, va con su texto; en la sangría que `J` quita, queda en la unión.
+      ['uno\ndos\ntres', 'jlmakJ0`ax', [0, 0], 'uno ds\ntres', [0, 5]],
+      ['foo;\n    if', 'jllmakJ0`ax', [0, 0], 'foo;if', [0, 4]],
+      ['uno\ndos\ntres', "jlmaggy'aP", [0, 0], 'uno\ndos\nuno\ndos\ntres', [0, 0]],
+      // Una marca que se vuelve a poner no cambia la que guardó un paso de deshacer.
+      ['uno\ndos\ntres', 'jmaix<Esc>Gmauu`ax', [0, 0], 'uno\nos\ntres', [1, 0]],
+      ["uno\ndos", "maddu:'ad<CR>", [0, 0], 'dos', [0, 0]],
+      ["uno\ndos", "jmaddP:'ad<CR>", [0, 0], 'dos\nuno', [0, 0]],
+      ['uno dos\ntres\nfin', 'wvj<Esc>gg`<x', [0, 0], 'uno os\ntres\nfin', [0, 4]],
+      ['uno dos\ntres\nfin', 'wvj<Esc>gg`>x', [0, 0], 'uno dos\ntre\nfin', [1, 2]],
+    ] as const) {
+      const v = run(text, keys, [...cursor]);
+      expect([v.text, v.cursor], keys).toEqual([expected, at]);
+    }
+  });
+
+  it("`` y '' vuelven a donde se estaba antes del último salto", () => {
+    // Lo esperado sale de `loop.py vim` (Vim 9.1).
+    for (const [text, keys, cursor, expected, at] of [
+      ['uno\n  dos\ntres', 'lG``', [0, 1], 'uno\n  dos\ntres', [0, 2]],
+      ['uno\n  dos\ntres', "lG''", [0, 1], 'uno\n  dos\ntres', [0, 0]],
+      // Volver también es un salto: otro `` va de vuelta.
+      ['uno\n  dos\ntres', 'lG````', [0, 1], 'uno\n  dos\ntres', [2, 0]],
+      ['uno dos\nuno\nuno tres', '/tres<CR>``x', [0, 4], 'uno os\nuno\nuno tres', [0, 4]],
+      ['f(a, (b))', '%``x', [0, 1], 'fa, (b))', [0, 1]],
+      ['uno\n\ndos\n\ntres', '}}``x', [0, 1], 'uno\n\ndos\n\ntres', [1, 0]],
+      ['uno dos uno', '*``x', [0, 2], 'un dos uno', [0, 2]],
+      // `j`, `l` y `w` no son saltos; `m'` anota uno a mano.
+      ['uno\ndos\ntres', "m'jl``x", [0, 1], 'uo\ndos\ntres', [0, 1]],
+      ['uno', 'ly_x', [0, 0], 'uo', [0, 1]],
+      ['uno\ndos\ntres', "Gd''", [1, 1], 'uno', [0, 0]],
+      ['uno\ndos\ntres', ':3d<CR>``x', [0, 1], 'uo\ndos', [0, 1]],
+      ['uno\ndos\nuno', ':%s/uno/a/<CR>``x', [1, 1], 'a\nds\na', [1, 1]],
+      ['uno\ndos\nuno', 'jl:g/o/s/o/0/<CR>``x', [0, 0], 'un0\nds\nun0', [1, 1]],
+      ['uno\ndos\ntres', 'Gl:g/o/d<CR>``x', [0, 0], 'tes', [0, 1]],
+      ['a b\nc d\nfin', 'j:%s/ /\\r/<CR>:$<CR>``x', [0, 0], 'a\nb\n\nd\nfin', [2, 0]],
+      ['uno\ndos\ntres', 'jxGu``x', [0, 1], 'uno\ndos\nres', [2, 0]],
+    ] as const) {
+      const v = run(text, keys, [...cursor]);
+      expect([v.text, v.cursor], keys).toEqual([expected, at]);
+    }
+  });
 });
 
 describe('borrar, cambiar y copiar', () => {
+  it('gJ une sin tocar los espacios, y gp y gP dejan el cursor después de lo puesto', () => {
+    // Lo esperado sale de `loop.py vim` (Vim 9.1).
+    for (const [text, keys, cursor, expected, at] of [
+      ['uno\n  dos\ntres', 'gJ', [0, 0], 'uno  dos\ntres', [0, 3]],
+      ['uno\n  dos\ntres', '3gJ', [0, 0], 'uno  dostres', [0, 8]],
+      ['uno\ndos\ntres', 'gJ.', [0, 0], 'unodostres', [0, 6]],
+      ['uno\ndos\ntres', 'jgJu', [0, 0], 'uno\ndos\ntres', [1, 0]],
+      ['uno\ndos', 'G$gJx', [0, 0], 'uno\ndo', [1, 1]],
+      ['uno\ndos\ntres', 'VjjgJ', [0, 1], 'unodostres', [0, 6]],
+      ['uno\ndos\ntres', 'yyjgp', [0, 1], 'uno\ndos\nuno\ntres', [3, 0]],
+      ['uno\ndos\ntres', 'yyjgPx', [0, 1], 'uno\nuno\nos\ntres', [2, 0]],
+      ['uno\ndos\ntres', 'yygpx.', [0, 1], 'uno\nuno\ns\ntres', [2, 0]],
+      ['uno\ndos\ntres', 'yyGgpix<Esc>', [0, 0], 'uno\ndos\ntres\nxuno', [3, 0]],
+      ['uno dos', 'ywgp', [0, 0], 'uuno no dos', [0, 5]],
+      ['uno dos', 'yw2gPx', [0, 0], 'uno uno no dos', [0, 8]],
+      ['uno\ndos\ntres', 'yyjVgp', [0, 0], 'uno\nuno\ntres', [2, 0]],
+      ['uno dos tres', 'ywwvegpx', [0, 0], 'uno uno tres', [0, 8]],
+      // En visual, `gP` cambia el registro como `p`; solo `P` lo deja como estaba.
+      ['uno dos tres', 'yiwwvegPwviwp', [0, 0], 'uno uno dos', [0, 10]],
+      ['uno dos tres', 'yiwwvePwviwp', [0, 0], 'uno uno uno', [0, 10]],
+      // `J` en visual sobre la última línea no une nada y deja el cursor al principio de la selección.
+      ['uno\ndos tres', 'vJ', [1, 4], 'uno\ndos tres', [1, 4]],
+      // La cuenta de `p` en visual por líneas también repite un bloque.
+      ['ab\ncd\nef', '<C-v>jyjV2p', [0, 0], 'ab\na\nc\na\nc\nef', [1, 0]],
+      ['uno\ndos', '<C-v>jlyVjgpx', [0, 0], 'un\nd', [1, 0]],
+      // `.` de un `J` por caracteres sin nada que unir vuelve al principio de lo que seleccionó.
+      ['uno\ndos', 'vjJ.', [0, 0], 'uno dos', [0, 0]],
+      ['uno\ndos', 'vjgJ.', [0, 0], 'unodos', [0, 0]],
+      // Un registro vacío no mueve el cursor.
+      ['\nuno', 'yiwjgpx', [0, 0], '\nno', [1, 0]],
+    ] as const) {
+      const v = run(text, keys, [...cursor]);
+      expect([v.text, v.cursor], keys).toEqual([expected, at]);
+    }
+  });
+
   it('los operadores de mayúsculas dobles dejan el cursor donde Vim', () => {
     // Como `oap->start`: lo primero entre el cursor y el primer no blanco de la última línea. Cada caso, comparado con
     // Vim 9.1.
@@ -2195,7 +2284,7 @@ describe('bloque visual (Ctrl-v)', () => {
   });
 
   it('lo que el bloque todavía no tiene avisa y deja la selección como estaba', () => {
-    for (const keys of ['S', 'R', '>', 'J', 'iw']) {
+    for (const keys of ['S', 'R', '>', 'J', 'iw', 'gJ', 'gp', 'gP']) {
       const v = run(T, '<C-v>jl' + keys);
       expect(v.text, keys).toBe(T);
       expect(v.mode, keys).toBe('visual-block');
