@@ -78,7 +78,7 @@ services:
     build:
       context: .
       dockerfile: frontend/Dockerfile
-      # Al construir: la dirección completa de la imagen de los enlaces compartidos (ver backend/README.md).
+      # Al construir: las direcciones completas de los enlaces compartidos y el sitemap (ver backend/README.md).
       args:
         POLIGLOTA_PUBLIC_ORIGIN: ${POLIGLOTA_PUBLIC_ORIGIN:-}
     ports:

@@ -1,8 +1,9 @@
-// El origen público de la app (`https://poliglota.example`), para las direcciones de index.html que tienen que ir
-// completas: og:image y twitter:image (X, LinkedIn y Facebook no aceptan una ruta). Lo da POLIGLOTA_PUBLIC_ORIGIN al
-// construir (vite.config.ts lo pone en `%POLIGLOTA_PUBLIC_ORIGIN%`); sin ella queda vacío y la imagen sale con ruta
-// relativa, que basta en local y en los servicios que resuelven rutas. No se deriva del Host de cada pedido: ese
-// lo manda el cliente.
+// El origen público de la app (`https://poliglota.example`), para las direcciones que tienen que ir completas: og:image y
+// twitter:image de index.html (X, LinkedIn y Facebook no aceptan una ruta), y la canónica y el sitemap de las páginas por
+// pista (src/prerender/pages.tsx). Lo da POLIGLOTA_PUBLIC_ORIGIN al construir (vite.config.ts lo pone en
+// `%POLIGLOTA_PUBLIC_ORIGIN%`); sin ella queda vacío: la imagen sale con ruta relativa, que basta en local y en los
+// servicios que resuelven rutas, y no hay canónica ni sitemap. No se deriva del Host de cada pedido: ese lo manda el
+// cliente.
 
 /** Valida el origen y lo deja sin barra final; vacío si no hay. Un valor que no es un origen corta el build. */
 export function publicOrigin(raw: string | undefined): string {
