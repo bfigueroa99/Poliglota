@@ -266,8 +266,8 @@ El editor de la app es un Vim propio (`frontend/src/vim/engine.ts`, con tests en
 insertar, reemplazar (`R`, con conteo y `.`; Retroceso devuelve lo pisado), visual (`v`, `V`, con cuenta para `>` y `<`:
 `V3>`; `I` y `A` escriben al principio de la primera línea y después del cursor; `gv` vuelve a la última selección, y `p` en visual deja lo borrado en el registro sin nombre), bloque visual
 (`<C-v>`, con `o O d x X D y Y r ~ u U`, `I A` para escribir en cada línea, `c s C` para cambiar el bloque,
-`p P` sobre él y `p`/`P` de un bloque; todavía sin `> < J S R gJ gp gP` ni objetos de texto, que avisan) y línea de comandos;
-`h j k l <BS> <Space> w b e W B E ge 0 ^ $ g_ gg G gj gk g0 g^ g$ H M L f F t T ; , % 50% 4| ( ) { } n N * # g* g#`; operadores `d c y > < g~ gu gU` con movimientos, conteos y objetos de texto (`iw aw iW aW i" a" i' a' i( a( ib
+`p P gp gP` sobre él y `p`/`P` de un bloque, `> <` desde su columna, `J gJ S R` con las líneas enteras y objetos de texto) y línea de comandos;
+`h j k l <BS> <Space> w b e W B E ge 0 ^ $ g_ gg G gj gk g0 g^ g$ gM go H M L f F t T ; , % 50% 4| ( ) { } n N * # g* g#`; operadores `d c y > < g~ gu gU` con movimientos (también `dv` y `dV`), conteos y objetos de texto (`iw aw iW aW i" a" i' a' i( a( ib
 i[ i{ iB i< ip ap is as it at`…, también con cuenta: `d2aw`, `c2i(`, `y3ip`); `x X D C s S Y p P gp gP J gJ gi gI r ~ u <C-r> . <C-a> <C-x>` (`=` todavía no: avisa);
 inserción con `i a I A o O` y conteo, y dentro `<C-r>{registro}`, `<C-w>` y `<C-u>` (se detienen donde empezó lo
 escrito, como Vim) y `<C-o>` (un comando de normal y se vuelve a escribir); registros `"a`…`"z`, `"A` (agrega), `"0`, `"_`, `"1`…`"9` (lo borrado por líneas o de varias
@@ -275,7 +275,7 @@ líneas; `.` después de `"1p` pone `"2`) y `"-` (lo borrado dentro de una líne
 aunque se agreguen o borren otras), `` ` `` o `'` con `<` y `>`, y `` `` `` y `''` para volver del último salto;
 macros `q` y `@` (`@@`; un comando que falla corta la macro); búsqueda `/ ?` (con cuenta: `2/x`), también como movimiento de un operador
 (`d/patrón<CR>`, `c?x<CR>`) y en visual; y `:s` (con rangos `%`, `N,M`, `'<,'>`, grupos `\(\)`, `\1`, `&`, `\<\>`,
-banderas `g` `i`), `:g`/`:v` con `d` o con otro comando, `:normal`, `:sort`, `:d` e `:y` (con registro y cuenta), `:m`, `:t` (o `:co`), `:j`, `:pu`, `:k`, `:<` y `:>` (repetidos, `:>>`, y con cuenta, `:> 3`) y `:N`; una cuenta antes de `:` es
+opciones `g i I n e r &` y cuenta; `:s` y `:&&` solos, `&` y `g&` la repiten, y `~` es el reemplazo anterior), `:g`/`:v` con `d` o con otro comando, `:normal`, `:sort` (con `!`, `i`, `n` y `u`), `:d` e `:y` (con registro y cuenta), `:m`, `:t` (o `:co`), `:j`, `:pu`, `:k`, `:<` y `:>` (repetidos, `:>>`, y con cuenta, `:> 3`) y `:N`; una cuenta antes de `:` es
 un rango desde el cursor (`3:` abre `:.,.+2`). La sangría es de 4
 espacios. `cc`, `o` y Enter conservan la sangría. Si un reto necesita algo más, primero hay que sumarlo al editor
 con su test.
