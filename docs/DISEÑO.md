@@ -155,6 +155,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Sin contador guardado*: es lo que las dos rachas tienen en común, calculado al mirarla (`backend/friends/streak.py`).
     Un contador se descuadraría con lo jugado sin conexión y con la fusión de dispositivos.
   - *Sin presión*: solo se ve en el perfil, sin avisos. Dejarla o bloquear no le avisa a nadie, y la racha propia no cambia.
+    Los 7, 30 y 100 días se festejan en la fila de esa persona mientras la racha compartida vaya de N a N+6 días, para que
+    nadie tenga que entrar justo ese día (`core/friendStreak.ts`). Si la racha se corta y vuelve a empezar, se festeja otra vez.
 - **Reto del día** (como el reto diario de freeCodeCamp y VimGolf; `core/daily.ts`): un reto de Vim, un texto de
   mecanografía y un ejercicio de la pista del día, sin servidor. La fecha y un hash (el FNV-1a de las claves del
   repaso, con la mezcla final de MurmurHash3 porque sus bits bajos se repetían en días seguidos) eligen entre lo que
