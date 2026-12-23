@@ -70,6 +70,9 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
 - **Meta de racha**: en el inicio te pones una meta de 7, 14 o 30 días con un toque (en el perfil, también 50, 100 o
   365, o ninguna) y ves cuánto llevas. Al cumplirla se celebra y se ofrecen las siguientes. Si la racha se corta, la
   meta sigue: se vuelve a juntar.
+- **Racha con amigos**: con una cuenta, en el perfil, compartes la racha con hasta 5 personas que conozcas. Creas un código
+  de un solo uso y se lo das; cuando lo usa, ves quién es y decides si aceptas. Cada uno ve del otro solo su nombre de
+  usuario y los días seguidos que llevan los dos, hasta ayer. Se puede dejar o bloquear cuando quieras, y no hay avisos.
 - **Misiones del día**: tres metas chicas que cambian cada día (ganar XP, terminar niveles, acertar seguidos…). Cada
   una da 10 XP; las tres, **XP doble en tus 3 próximas partidas**, sin reloj (se guardan hasta 30 partidas con XP doble). Con 30 misiones en un mes se gana la
   insignia de ese mes.
@@ -181,6 +184,11 @@ sola dirección (`#pista-rust` no cuenta como otra). Con el dominio público def
 La app funciona también sola, sin backend: entonces usa el contenido empaquetado y guarda el progreso solo en el
 navegador (se puede exportar desde el perfil).
 
+También se **instala** desde el navegador y se juega **sin conexión**: al abrirla la primera vez queda guardada entera
+en el dispositivo (unos 3 MB comprimidos, con todas las pistas; Python, 13 MB, solo si se usa). Sin red, un aviso dice
+qué funciona y qué tiene que esperar, y con cuenta lo jugado se sube cuando vuelve la conexión. Hace falta `https` (o
+`localhost`): es lo que piden los navegadores.
+
 ## Correrla con Docker
 
 ```bash
@@ -258,6 +266,8 @@ Tarda alrededor de un minuto. Levanta sus servidores y los apaga al terminar (pu
 
 - **`estatico`**: `vite preview` del build (en `frontend/e2e/dist`) sin backend, con las cabeceras de
   `frontend/nginx.conf`. La app tiene que funcionar sola.
+  `sinconexion.e2e.ts` levanta aparte un servidor con una copia del build, para apagarlo de verdad y publicar otra
+  versión de la app; es la única que deja correr el service worker (en las demás está bloqueado).
 - **`django`**: el mismo build con `/api` derivado a un Django con `runserver`, sobre una base SQLite nueva en una
   carpeta temporal (`migrate` e `import_content` en cada corrida; nunca toca `backend/db.sqlite3`). Necesita
   `backend/.venv`.

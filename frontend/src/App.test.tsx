@@ -11,7 +11,7 @@ import type { MedalGrade } from './core/medals';
 import { BUNDLED_TRACKS } from './content';
 import { groupByArea } from './content/areas';
 import { PATH } from './content/path';
-import { axeViolations, network, renderApp, savedProgress, seedProgress } from './test/utils';
+import { axeViolations, FRIENDS_ROUTE, network, renderApp, savedProgress, seedProgress } from './test/utils';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -371,6 +371,7 @@ describe('con servidor', () => {
     network.routes = {
       'GET auth/me/': () => ({ status: 200, json: { user: null } }),
       'GET csrf/': () => ({ status: 204 }),
+      ...FRIENDS_ROUTE,
       'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
       'POST auth/login/': (body) => {
         const { username, password } = body as { username: string; password: string };

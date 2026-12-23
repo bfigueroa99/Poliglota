@@ -1,4 +1,4 @@
-// El perfil: nivel, estadísticas, la semana y el calendario de la racha, insignias del mes, logros, certificaciones,
+// El perfil: nivel, estadísticas, la semana y el calendario de la racha, la racha con amigos, insignias del mes, logros, certificaciones,
 // avance por pista, la vitrina («Tu estilo»: temas, mascotas y la tienda), el estante de medallas y los ajustes (meta diaria,
 // modo, sonido, exportar, importar y reiniciar).
 
@@ -7,6 +7,7 @@ import { ACHIEVEMENTS, currentStreak, dayOf, emptyProgress, playerLevel, setStre
 import { goalChoices } from '../core/streakGoal';
 import { MONTHLY_TARGET, monthName, monthOf } from '../core/quests';
 import { parseProgress } from '../core/storage';
+import { useDevice } from '../pwa/device';
 import { hrefFor, useGame, type SyncState } from '../state';
 import { applyColorMode, loadColorMode, saveColorMode, type ColorMode } from '../themes';
 import { Flame, FreeNote, ProgressBar, TrackBadge } from '../ui/common';
@@ -14,6 +15,7 @@ import { StreakCalendar, WeekChart } from '../ui/History';
 import { AchievementIcon, Glyph } from '../ui/Icons';
 import { plural } from '../ui/plural';
 import { setSoundEnabled, soundEnabled } from '../ui/sound';
+import { Friends } from './profile/Friends';
 import { MedalShelf } from './profile/MedalShelf';
 import { Showcase } from './profile/Showcase';
 
@@ -129,6 +131,8 @@ export function Profile() {
         <WeekChart progress={progress} />
         <StreakCalendar progress={progress} />
       </div>
+
+      <Friends />
 
       <h2 className="section-title">Insignias del mes <span className="muted small">{badges.length}</span></h2>
       <div className="card badges">
@@ -306,6 +310,11 @@ export function Profile() {
           </div>
         )}
         {note && <p className="muted small" role="status">{note}</p>}
+        <p className="muted small">
+          Políglota se juega también sin conexión, y se puede instalar desde el menú del navegador (en los que lo
+          permiten). En iPhone y iPad, la app instalada guarda su progreso aparte del de Safari: para tenerlo en las dos,
+          entra a tu cuenta en ambas, o expórtalo en una e impórtalo en la otra.
+        </p>
         {/* Lo que Políglota no cobra (issue #164), bajo «Tus datos» y su Exportar; después de la confirmación y del aviso,
             para que esos queden pegados al botón que los abrió. */}
         <FreeNote />
@@ -327,6 +336,7 @@ const SYNC_LABEL: Record<SyncState, string> = {
 /** La cuenta: entrar, crearla o cerrar sesión. Sin servidor, explica que el progreso vive en el navegador. */
 function AccountCard() {
   const { online, checking, user, lastAccount, sync, login, register, logout } = useGame();
+  const { offline } = useDevice();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
@@ -352,10 +362,15 @@ function AccountCard() {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!left || user) return;
-    setLeft(false);
-    setClosedNote(true);
     const active = document.activeElement;
     if (!active || active === document.body) heading.current?.focus();
+    // En otra tarea, y no aquí: si algo más del perfil cambia a la vez (la racha con amigos se va con la sesión), React
+    // corre este efecto y el render siguiente en el mismo commit, y la región nacería con su texto.
+    const id = window.setTimeout(() => {
+      setLeft(false);
+      setClosedNote(true);
+    });
+    return () => window.clearTimeout(id);
   }, [left, user]);
 
   if (checking) {
@@ -374,8 +389,9 @@ function AccountCard() {
         <p className="muted">Tu progreso vive en este navegador. Para no perderlo, expórtalo en Ajustes.</p>
         {lastAccount && (
           <p className="muted">
-            Sin conexión con el servidor: se suma a la cuenta de <strong>{lastAccount}</strong> la próxima vez que abras la
-            app con conexión (o al volver a entrar, si la sesión venció).
+            Sin conexión con el servidor: se suma a la cuenta de <strong>{lastAccount}</strong>{' '}
+            {offline ? 'cuando vuelva la conexión' : 'la próxima vez que abras la app con conexión'} (o al volver a entrar, si
+            la sesión venció).
           </p>
         )}
       </section>

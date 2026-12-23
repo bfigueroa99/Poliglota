@@ -8,6 +8,7 @@ import { pathStages } from '../content/path';
 import { currentStreak, dailyXp, dayOf, isCompleted, nextLevel, playerLevel, puzzleStats, trackStats } from '../core/game';
 import type { LevelSummary, TrackSummary } from '../core/types';
 import { PUZZLE_CATALOG, PUZZLE_KIND_IDS } from '../puzzles/catalog';
+import { useDevice } from '../pwa/device';
 import { hrefFor, useGame } from '../state';
 import { useHeroGround } from '../ui/ascii';
 import { Bolt, Flame, FreeNote, ProgressBar, Ring, TrackBadge } from '../ui/common';
@@ -23,6 +24,7 @@ import { QuestsCard } from '../ui/Quests';
 
 export function Home() {
   const { progress, tracks, online, checking, lastAccount } = useGame();
+  const { offline } = useDevice();
   const now = new Date();
   const lvl = playerLevel(progress.xp);
   const streak = currentStreak(progress, now);
@@ -48,8 +50,9 @@ export function Home() {
   return (
     <main className="page home-page">
       {/* Sin servidor, la app sola es lo normal: solo se avisa a quien tenía la sesión iniciada en este navegador,
-          que si no creería que lo que juega ya está en su cuenta. */}
-      {!checking && !online && lastAccount && (
+          que si no creería que lo que juega ya está en su cuenta. Si es el dispositivo el que no tiene red, lo dice
+          ui/DeviceNotice.tsx. */}
+      {!checking && !online && !offline && lastAccount && (
         <p className="banner offline" role="status">
           Sin conexión con el servidor: lo que juegues queda en este navegador y se suma a la cuenta de {lastAccount} la
           próxima vez que abras la app con conexión (o al volver a entrar, si la sesión venció).

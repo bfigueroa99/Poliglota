@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { emptyProgress } from '../core/game';
 import { fullProgress } from '../test/fullProgress';
-import { axeViolations, network, renderApp, savedProgress, seedProgress } from '../test/utils';
+import { axeViolations, FRIENDS_ROUTE, network, renderApp, savedProgress, seedProgress } from '../test/utils';
 import { FREE_NOTE } from '../ui/common';
 
 describe('los datos del perfil', () => {
@@ -124,6 +124,7 @@ describe('la tarjeta de la cuenta', () => {
   const routes = (status: number, json: unknown) => ({
     'GET auth/me/': () => ({ status: 200, json: { user: null } }),
     'GET csrf/': () => ({ status: 204 }),
+    ...FRIENDS_ROUTE,
     'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
     'POST auth/register/': () => ({ status, json }),
     'POST auth/login/': () => ({ status, json }),

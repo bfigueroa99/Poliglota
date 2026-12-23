@@ -5,12 +5,15 @@
 
 import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
 
+/** Lo que dice Playwright, no la app, cuando una prueba bloquea el service worker (`serviceWorkers: 'block'`). */
+const WORKER_BLOQUEADO = /^consola \(warning\): Service Worker registration blocked by Playwright/;
+
 export class Vigilancia {
   readonly problemas: string[] = [];
   private readonly permitidos: RegExp[];
 
   constructor(permitidos: RegExp[]) {
-    this.permitidos = [...permitidos];
+    this.permitidos = [WORKER_BLOQUEADO, ...permitidos];
   }
 
   /** Escucha un contexto (las pruebas que abren «otro dispositivo» con `browser.newContext()` lo suman aquí). */
@@ -87,10 +90,10 @@ export const test = base.extend<Opciones & Fixtures>({
     },
     { auto: true },
   ],
-  nuevoDispositivo: async ({ browser, baseURL, locale, timezoneId, viewport, vigilancia, webgpu }, use) => {
+  nuevoDispositivo: async ({ browser, baseURL, locale, timezoneId, viewport, serviceWorkers, vigilancia, webgpu }, use) => {
     const contextos: BrowserContext[] = [];
     await use(async () => {
-      const contexto = await browser.newContext({ baseURL, locale, timezoneId, viewport });
+      const contexto = await browser.newContext({ baseURL, locale, timezoneId, viewport, serviceWorkers });
       await contexto.addInitScript(fijarWebGPU, webgpu);
       vigilancia.vigilar(contexto);
       contextos.push(contexto);
