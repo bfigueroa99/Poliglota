@@ -102,7 +102,7 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   mejor marca en el dispositivo), mecanografía libre (con tus propios textos y con tus teclas débiles: las que más
   errores y lentitud te dan, con palabras para practicarlas, y con tu marca personal por tipo de texto) y una zona de código donde JavaScript corre de verdad.
 - **Puzzles** (`#puzzles`): nueve juegos para usar lo aprendido de otra forma, con ocho puzzles cada uno (doce las
-  Transmisiones; el Misterio SQL, recién empezado, trae uno), de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
+  Transmisiones y tres el Misterio SQL), de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
   regex** (llenar una cuadrícula para que cada fila y columna calce con su expresión regular), las **Tuberías de
   Bash** (encadenar `grep`, `sort`, `cut`, `uniq` y compañía hasta que la salida calce), la **Carrera contra el
   fantasma** (escribir un texto antes que el fantasma, que después es tu mejor carrera), el **Invernadero**
@@ -118,9 +118,11 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   sobre el estilo. Las **Transmisiones** son un acertijo por día del 1 al 12 de diciembre, en dos partes y con una
   entrada propia de cada dispositivo: se resuelve en el navegador o en cualquier lenguaje, y se entrega solo la
   respuesta (ver [`docs/replica/retos/`](docs/replica/retos/), con el recon de los sitios de práctica). El
-  **Misterio SQL** es un caso por resolver con consultas sobre una base SQLite de verdad (sql.js, en un worker y
+  **Misterio SQL** son casos por resolver con consultas sobre una base SQLite de verdad (sql.js, en un worker y
   servido por la misma app, sin red): se escriben consultas, se ven sus filas y se acusa a alguien por su nombre; la
-  respuesta solo sale uniendo tablas, consultar no cuesta nada y cada acusación equivocada quita una estrella. Es
+  respuesta solo sale uniendo tablas (dos en el primer caso, tres en el segundo y cinco en el tercero, que pide
+  además contar con `GROUP BY` y buscar lo que falta con `NOT EXISTS` o `NOT IN`), consultar no cuesta nada y cada acusación
+  equivocada quita una estrella. Es
   juego libre: todos están abiertos (las Transmisiones, desde su día), sin vidas, y cada tipo recomienda el siguiente
   sin resolver. El Laberinto, el Invernadero, la Fábrica y la Carrera contra el fantasma se ven en **3D** si el
   navegador tiene WebGPU (con botones para la cámara y «Ver en 2D» para volver al tablero de siempre). Un puzzle vale según

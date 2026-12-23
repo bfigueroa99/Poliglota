@@ -1948,3 +1948,25 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #260
 - Siguiente: #207, `*`/`#` sobre un emoji o fuera de una palabra (Vim busca la cadena o la palabra siguiente).
+
+## Loop 141 · ISSUE · 2026-12-23
+- Qué: de #234, los casos 2 y 3 del Misterio SQL, con su prueba de pistas. Con esto el issue tiene sus tres casos.
+  - «La muestra perdida» (`muestra-perdida`, medio): `tripulantes`, `permisos` y `accesos`, dos `JOIN`. Trampa: el permiso Laboratorio abre la puerta, no el congelador.
+  - «El registro borrado» (`registro-borrado`, difícil): cinco tablas. La sesión es un intervalo, la cuota se cuenta con `GROUP BY` (> 4) y la mentira es un acceso que falta (`NOT EXISTS` o `NOT IN`).
+  - El ejemplo de «Cómo se juega» pasa a `accesos` (el de `area` fallaba en el caso 2). Catálogo: 71 puzzles. README al día.
+- Por qué: el parte dio ISSUE con 3 pedidos (#207 tomado por `par-1`). Tomé el «Siguiente» del Loop 139: #234, los casos 2 y 3.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 181, frontend: tests: 3060, backend: tests: 360`.
+  - `sqlite3` de Python (3.55.0), tras la revisión: soluciones `[('Fernanda Ortiz', '14:05')]` y `[('Irene Mora', '21:25', '21:55', 5)]`. Con las tres pistas, una persona; sin cualquiera, dos. Con `>= 4`, Damián e Irene; con `NOT IN`, Irene.
+  - `cases.test.ts`: 8 rojos sin los casos (`Cannot read properties of undefined`). La prueba del último puzzle falla con el enlace «Siguiente» siempre visible y con «Volver» siempre secundario (dos mutaciones de `PuzzlePlay.tsx`).
+  - Puerta: `verificar: VERDE (167 s)` y `(164 s)`; tras la revisión e integrado `origin/dev` (Loops 140 y #258), `verificar: VERDE (223 s)`, `PUERTA VERDE · sello guardado`. Tests: frontend 3079, backend 360, loop 182.
+  - E2e completa con candado: `119 passed (3.2m)`; tras la revisión, `121 passed (3.2m)`. Captura a 390 px del caso 3 cerrado, sin desborde.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Resolvió los dos casos sin la solución: respuesta única y dificultad que calza. Encontró y quedó arreglado:
+  - La trampa «4 o más» no era trampa (con tres pistas, `>= 4` daba solo Irene): Damián manda un 4.º mensaje.
+  - El ejemplo de «Cómo se juega» daba «no such column: area» en el caso 2.
+  - Al quitar `hasNext` se perdió la prueba de «sin siguiente» en pantalla: prueba nueva del último puzzle.
+  - Menores: permiso de Bodega de Fernanda, la sesión de Irene alargada (se delataba sola), `NOT IN` en README y epílogo, e2e a 320 px con letra muy grande para los casos 2 y 3.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/test-driven-development/SKILL.md` (pistas y último puzzle vistos fallar); `.claude/skills/accessibility-review/SKILL.md` (axe a 390 y 320 px). Skill de turno saltada: el `loop.py` de skillsf99 de esta máquina no tiene `rotar` (sale 2).
+- Issues: Refs #234
+- PR: #261
