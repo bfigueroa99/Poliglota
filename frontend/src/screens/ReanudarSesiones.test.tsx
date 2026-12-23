@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BUNDLED_TRACKS, loadBundledTrack } from '../content';
 import { dailyChallenge, dailyTrackIds, type DailyChallenge } from '../core/daily';
 import { addDays, dayOf, emptyProgress } from '../core/game';
-import { loadSavedPlay } from '../core/resume';
+import { loadSavedPlay, saveSavedPlay, type SavedPlay } from '../core/resume';
 import { exerciseKey } from '../core/review';
 import type { InputExercise, Track } from '../core/types';
 import { keyCount } from '../vim/keys';
@@ -346,5 +346,69 @@ describe('la prueba para saltar un mundo a medias', () => {
     expect(loadSavedPlay()).toMatchObject({ levelId: level.id });
     await answer('no me acuerdo');
     expect(loadSavedPlay()).toMatchObject({ kind: 'placement' });
+  });
+  /** Una prueba de «La terminal» guardada a medias, con una vida y un error. */
+  const savedTest = (patch: Partial<SavedPlay> = {}): SavedPlay => {
+    const bash = BUNDLED_TRACKS.find((t) => t.id === 'bash')!;
+    const boss = bash.worlds[0].levels.find((l) => l.boss)!;
+    return {
+      version: 1,
+      id: 'prueba12345',
+      savedAt: Date.now(),
+      kind: 'placement',
+      trackId: 'bash',
+      worldIndex: 0,
+      title: TITLE,
+      items: Array.from({ length: 3 }, (_, i) => ({ key: `bash/${boss.id}/viejo${i}` })),
+      queue: [1, 2, 0],
+      turn: { index: 1, attempt: 1, hint: false, gaveUp: false },
+      hearts: 1,
+      solved: 0,
+      mistakes: 1,
+      overPar: 0,
+      underPar: 0,
+      belowGoal: 0,
+      combo: 0,
+      maxCombo: 0,
+      streak: 0,
+      attempts: 1,
+      elapsedMs: 5000,
+      costly: [0],
+      firstTry: [],
+      seen: [0],
+      solvedSet: [],
+      ...patch,
+    };
+  };
+
+  it('si el jefe cambió (otros ejercicios), no se retoma: empieza de nuevo y lo guardado se olvida', async () => {
+    seedProgress({});
+    saveSavedPlay(savedTest());
+    expect(loadSavedPlay()).toMatchObject({ kind: 'placement' });
+    renderApp(HASH);
+    await screen.findByRole('textbox', { name: 'Tu respuesta' });
+    expect(screen.getByRole('img', { name: '2 de 2 vidas' })).toBeInTheDocument();
+    await waitFor(() => expect(loadSavedPlay()).toBeNull());
+  });
+
+  it('el inicio no ofrece la prueba de un mundo que ya no está o que ya se terminó, y la olvida', async () => {
+    const bash = BUNDLED_TRACKS.find((t) => t.id === 'bash')!;
+    const at = new Date().toISOString();
+    const done = Object.fromEntries(bash.worlds[0].levels.map((l) => [`bash/${l.id}`, { stars: 3, completions: 1, firstAt: at, lastAt: at }]));
+    for (const [patch, levels] of [[{ worldIndex: 999 }, {}], [{}, done]] as const) {
+      cleanup();
+      seedProgress({ levels });
+      saveSavedPlay(savedTest(patch));
+      renderApp('');
+      await screen.findByRole('heading', { level: 1 });
+      expect(screen.queryByRole('link', { name: /Seguir la partida/ })).not.toBeInTheDocument();
+      await waitFor(() => expect(loadSavedPlay()).toBeNull());
+    }
+    // Control: la misma, con el mundo por hacer, sí se ofrece.
+    cleanup();
+    seedProgress({});
+    saveSavedPlay(savedTest());
+    renderApp('');
+    expect(await screen.findByRole('link', { name: `Seguir la partida de «${TITLE}»` })).toHaveAttribute('href', HASH);
   });
 });

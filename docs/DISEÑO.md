@@ -901,10 +901,10 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   respaldaba el progreso, no que alguien lo controló. Ver `docs/replica/freecodecamp/architecture.md`.
 - **Una partida a medias** (issue #240; `frontend/src/core/resume.ts`): el teléfono descarta pestañas en segundo plano,
   y antes recargar perdía el nivel entero. La partida de un nivel, del repaso del día, del reto del día o de la prueba
-  para saltar un mundo se guarda en el dispositivo en cada paso (los ejercicios por su clave, la cola, el ejercicio en curso y los contadores) y, al
-  recargar, sigue en el mismo ejercicio sin la lección; el inicio la ofrece con «Seguir la partida» y «Descartar». Hay
-  un solo lugar (empezar otra la reemplaza), vence a las 24 h y se borra al terminar, al quedarse sin vidas o al salir
-  con el botón. No es parte de `Progress`: no viaja al backend.
+  para saltar un mundo se guarda en el dispositivo en cada paso (los ejercicios por su clave, la cola, el ejercicio en
+  curso y los contadores) y, al recargar, sigue en el mismo ejercicio sin la lección; el inicio la ofrece con «Seguir la
+  partida» y «Descartar». Hay un solo lugar (empezar otra la reemplaza), vence a las 24 h y se borra al terminar, al
+  quedarse sin vidas o al salir con el botón. No es parte de `Progress`: no viaja al backend.
   - *El repaso y el reto son de su día*: la partida guarda el día de su lista. Al día siguiente ya no se ofrece ni se
     sigue (la lista de hoy es otra) y el repaso empieza de nuevo. La del reto se sigue solo si el reto de hoy trae las
     mismas partes, y guarda también lo que lo califica al cerrar (las teclas de Vim, los números del texto y dónde se
@@ -913,9 +913,10 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Abrir no es jugar*: el repaso, el reto y la prueba no tienen lección, así que no ocupan el lugar hasta la primera
     respuesta (o la ayuda). Abrirlos para mirar no borra la partida a medias de un nivel.
   - *La prueba para saltar un mundo* guarda su pista y su mundo, y sigue con las vidas y los errores que llevaba:
-    recargar no es otra vuelta con dos vidas. Si el jefe cambió (otros ejercicios), empieza de nuevo. Descartarla desde
-    el inicio sí la empieza de cero, como salir con el botón: la prueba se puede repetir cuando se quiera y fallarla no
-    cambia el progreso.
+    recargar no es otra vuelta con dos vidas. Si el jefe cambió (otros ejercicios), empieza de nuevo y lo guardado se
+    olvida; también si el mundo ya no está o ya se terminó (en otra pestaña o en otro dispositivo), y el inicio no la
+    ofrece. Descartarla desde el inicio sí la empieza de cero, como salir con el botón: la prueba se puede repetir
+    cuando se quiera y fallarla no cambia el progreso.
   - *Recargar no da ventaja*: un ejercicio ya corregido se guarda como si se hubiera pulsado «Continuar» (el error
     sigue en la cola y la vida, perdida), y la ayuda o la solución ya vistas siguen contando. Todavía no se guarda lo
     que va de un reto de Vim o de un texto de mecanografía: recargar a mitad de uno lo empieza de nuevo, con las teclas

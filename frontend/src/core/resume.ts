@@ -1,7 +1,7 @@
-// La partida a medias de un nivel, del repaso del día, del reto del día o de la prueba para saltar un mundo, guardada en este dispositivo para que
-// sobreviva a recargar la página o a que el teléfono descarte la pestaña (#240). No es parte del progreso: no viaja al
-// backend ni a otro dispositivo, y no cambia `Progress`. Hay un solo lugar: empezar a jugar otra lo reemplaza. Vence
-// a las 24 h; la del repaso y la del reto, además, son de su día.
+// La partida a medias de un nivel, del repaso del día, del reto del día o de la prueba para saltar un mundo, guardada
+// en este dispositivo para que sobreviva a recargar la página o a que el teléfono descarte la pestaña (#240). No es
+// parte del progreso: no viaja al backend ni a otro dispositivo, y no cambia `Progress`. Hay un solo lugar: empezar a
+// jugar otra lo reemplaza. Vence a las 24 h; la del repaso y la del reto, además, son de su día.
 //
 // Se guarda lo que la partida necesita para seguir igual: qué ejercicios trae (por su clave), la cola que falta, el
 // ejercicio en curso (con la ayuda o la solución ya vistas: ya costaron) y los contadores (vidas, errores, combo y lo

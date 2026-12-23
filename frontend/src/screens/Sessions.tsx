@@ -393,6 +393,10 @@ export function PlacementSession({ trackId, worldIndex }: { trackId: string; wor
     return play && play.kind === 'placement' && play.trackId === trackId && play.worldIndex === worldIndex ? play : null;
   });
   const resume = items && saved && sameKeys(items, saved) ? saved : undefined;
+  // El jefe cambió: lo que quedó a medias ya no se puede seguir, se olvida.
+  useEffect(() => {
+    if (items && saved && !sameKeys(items, saved)) clearSavedPlay(saved.id);
+  }, [items, saved]);
 
   if (summary && track === undefined) return <Loading text="Preparando la prueba…" />;
   if (!summary || !track || !world || !items) {

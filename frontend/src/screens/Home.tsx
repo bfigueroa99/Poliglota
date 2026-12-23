@@ -48,14 +48,23 @@ export function Home() {
   const titleRef = useRef<HTMLSpanElement>(null);
   const groundDrawing = useHeroGround(welcome ? 'welcome' : 'back', { hero: heroRef, copy: copyRef, title: titleRef });
   const heading = fresh ? 'Aprende a programar jugando' : '¡Sigamos!';
-  // Una partida que quedó a medias (la pestaña se recargó o se cerró): va primero (#240). La de un nivel o de una
-  // prueba, si su pista sigue; la del repaso o del reto, si es de hoy (y el reto no se terminó en otra parte).
+  // Una partida que quedó a medias (la pestaña se recargó o se cerró): va primero (#240). La de un nivel, si su pista
+  // sigue; la de una prueba, si su mundo sigue y todavía no está terminado; la del repaso o del reto, si es de hoy (y el
+  // reto no se terminó en otra parte).
   const [saved, setSaved] = useState<SavedPlay | null>(() => loadSavedPlay());
   const savedTrack = saved && saved.trackId !== undefined ? tracks.find((t) => t.id === saved.trackId) : undefined;
+  // Una prueba cuyo mundo ya no está, o ya se terminó (en otra pestaña o en otro dispositivo), no tiene qué saltar.
+  const staleTest =
+    !!saved && kindOf(saved) === 'placement' && !!savedTrack && !placementOpen(saved, savedTrack, (levelId) => isCompleted(progress, savedTrack.id, levelId));
+  useEffect(() => {
+    if (saved && staleTest) clearSavedPlay(saved.id);
+  }, [saved, staleTest]);
   const offered =
     saved && !welcome
-      ? kindOf(saved) === 'level' || kindOf(saved) === 'placement'
+      ? kindOf(saved) === 'level'
         ? !!savedTrack
+        : kindOf(saved) === 'placement'
+          ? !!savedTrack && !staleTest
         : kindOf(saved) === 'review'
           ? reviewStillDue(saved, progress.review, dayOf(now))
           : saved.day === dayOf(now) && !isDailyDone(progress, saved.day)
@@ -216,6 +225,12 @@ function SavedPlayCard({ play, track, onDiscard }: { play: SavedPlay; track?: Tr
       </div>
     </div>
   );
+}
+
+/** Si el mundo de la prueba guardada sigue en la pista y le queda algún nivel por terminar. */
+function placementOpen(play: SavedPlay, track: TrackSummary, completed: (levelId: string) => boolean): boolean {
+  const world = play.worldIndex === undefined ? undefined : track.worlds[play.worldIndex];
+  return !!world && !world.levels.every((l) => completed(l.id));
 }
 
 /** Tras descartar, el foco va a este aviso: el botón que lo tenía ya no está. */
