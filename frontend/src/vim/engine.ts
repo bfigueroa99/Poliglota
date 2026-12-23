@@ -214,7 +214,7 @@ interface VisualChange {
 
 const SIMPLE_MOTIONS = new Set([
   'h', 'j', 'k', 'l', 'w', 'W', 'b', 'B', 'e', 'E', '0', '^', '$', 'G', '%', '(', ')', '{', '}', ';', ',', 'n', 'N',
-  'Left', 'Right', 'Up', 'Down', 'BS', ' ', '_', '-', '+', 'CR', '*', '#', '|',
+  'Left', 'Right', 'Up', 'Down', 'BS', ' ', '_', '-', '+', 'CR', '*', '#', '|', 'H', 'M', 'L',
 ]);
 const ARG_MOTIONS = new Set(['f', 'F', 't', 'T', '`', "'"]);
 const OPERATORS = new Set(['d', 'c', 'y', '>', '<']);
@@ -951,6 +951,14 @@ export class Vim {
       case 'gg': {
         this.setJump();
         const nr = count === null ? 0 : Math.min(this.last, Math.max(0, count - 1));
+        return { pos: [nr, this.fnb(nr)], type: 'linewise' };
+      }
+      // La primera, la del medio y la última línea de la pantalla, que aquí es el texto entero. `M` no mira la cuenta.
+      case 'H':
+      case 'M':
+      case 'L': {
+        this.setJump();
+        const nr = motion === 'M' ? Math.floor(this.last / 2) : motion === 'H' ? Math.min(this.last, n - 1) : Math.max(0, this.last - n + 1);
         return { pos: [nr, this.fnb(nr)], type: 'linewise' };
       }
       case 'f':

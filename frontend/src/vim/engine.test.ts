@@ -1900,6 +1900,36 @@ describe('ir a un porcentaje, a una columna y cuentas en la última línea (#207
   });
 });
 
+describe('H, M y L: arriba, al medio y abajo de la pantalla (#207)', () => {
+  // Cada fila salió de `loop.py vim --casos` (Vim 9 de verdad), con todo el texto a la vista.
+  const cases: [string, string, Pos, string, Pos][] = [
+    ['  uno\ndos\n  tres\ncuatro\n\tcinco', 'H', [3, 2], '  uno\ndos\n  tres\ncuatro\n\tcinco', [0, 2]],
+    ['  uno\ndos\n  tres\ncuatro\n\tcinco', 'L', [0, 2], '  uno\ndos\n  tres\ncuatro\n\tcinco', [4, 1]],
+    ['  uno\ndos\n  tres\ncuatro\n\tcinco', 'M', [0, 2], '  uno\ndos\n  tres\ncuatro\n\tcinco', [2, 2]],
+    ['a\nb\nc\nd', 'M', [3, 0], 'a\nb\nc\nd', [1, 0]],
+    ['a\nb\nc\nd\ne\nf', 'M', [0, 0], 'a\nb\nc\nd\ne\nf', [2, 0]],
+    ['', 'M', [0, 0], '', [0, 0]],
+    ['a\n  b\nc\nd', '2H', [3, 0], 'a\n  b\nc\nd', [1, 2]],
+    ['a\nb\n  c\nd', '2L', [0, 0], 'a\nb\n  c\nd', [2, 2]],
+    ['a\nb', '9H', [0, 0], 'a\nb', [1, 0]],
+    ['a\nb', '9L', [1, 0], 'a\nb', [0, 0]],
+    ['a\nb\nc\nd\ne', '4M', [0, 0], 'a\nb\nc\nd\ne', [2, 0]],
+    ['a\nb\nc\nd', 'dH', [2, 0], 'd', [0, 0]],
+    ['a\nb\nc\nd', 'dL', [2, 0], 'a\nb', [1, 0]],
+    ['a\nb\nc\nd\ne', 'dM', [4, 0], 'a\nb', [1, 0]],
+    ['a\nb\nc', 'L``', [0, 0], 'a\nb\nc', [0, 0]],
+    ['a\nb\nc', 'H\'\'', [2, 0], 'a\nb\nc', [2, 0]],
+    ['a\nb\nc\nd', 'vLd', [1, 0], 'a\n', [1, 0]],
+    ['a\nb\nc\nd', 'VHd', [2, 0], 'd', [0, 0]],
+    ['a\nb\nc\nd', '>2L.', [0, 0], '        a\n        b\n        c\nd', [0, 8]],
+    ['a\nb\nc\nd', 'yHLp', [1, 0], 'a\nb\nc\nd\na\nb', [4, 0]],
+  ];
+  it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
+    const v = run(start, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+});
+
 describe('la columna que se ve, con tabs y emojis (#207)', () => {
   it('j, k, ↑, ↓ y `.` de una selección buscan la columna de la pantalla, como Vim', () => {
     // Lo esperado salió de `loop.py vim` con el mismo texto, las mismas teclas y el mismo cursor.
