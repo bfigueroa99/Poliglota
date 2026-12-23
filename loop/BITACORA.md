@@ -2111,8 +2111,8 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, backend: tests: 362, frontend: tests: 3094`.
   - e2e nueva en `lectura.e2e.ts`, con `Page.setFontSizes` a 32 px. Sin el CSS falla con `431 px` y `413 px`.
   - Cada uno de los seis arreglos, quitado por separado, la hace fallar. Sin `hyphens` falla con `«Mecanografía»: líneas de 197, 18 px`.
-  - Puerta: `verificar: VERDE (117 s)` en el cambio y `VERDE (133 s)` en lo de la revisión. Sobre el SHA integrado con `origin/dev`, `verificar: VERDE (143 s)` con `PUERTA VERDE · sello guardado`.
-  - e2e completa con candado: `123 passed (2.9m)` antes de integrar y `123 passed (3.0m)` después.
+  - Puerta: `verificar: VERDE (117 s)` en el cambio y `VERDE (133 s)` en lo de la revisión. Integré `origin/dev` dos veces (Loops 147, 149 y 150). Sobre el último SHA integrado, `verificar: VERDE (175 s)` con `PUERTA VERDE · sello guardado`.
+  - e2e completa con candado: `123 passed (2.9m)` antes de integrar y `123 passed (3.0m)` después de cada integración.
   - Capturas a 320 px: con letra normal, las pistas siguen en dos columnas.
 - Rinde: ruta
 - Revisión: subagente (`revisor-loop`). Sin bloqueos: 128 capturas, y con letra normal ninguna diferencia. Arreglado:
