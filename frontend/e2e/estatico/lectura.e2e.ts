@@ -196,6 +196,8 @@ test.describe('a 320 px', () => {
 /**
  * La letra que el jugador puso en su navegador, no la de Ajustes: la del navegador al 200 % (32 px), como la pide WCAG
  * 1.4.4. Es la preferencia de Chromium que cambia el menú de Configuración, puesta por el protocolo de depuración.
+ * Solo existe en Chromium, el único navegador de las e2e: en otro, `newCDPSession` falla con su motivo. No va con un
+ * `test.skip`, que la puerta cuenta como frontera, y saltarla sin aviso escondería la prueba.
  */
 async function letraDelNavegadorAl200(page: Page): Promise<void> {
   const cdp = await page.context().newCDPSession(page);
@@ -245,7 +247,6 @@ const nombresMalPartidos = (page: Page) =>
 for (const ancho of [320, 390]) {
   test.describe(`a ${ancho} px con la letra del navegador al 200 %`, () => {
     test.use({ viewport: { width: ancho, height: 700 } });
-    test.skip(({ browserName }) => browserName !== 'chromium', 'Page.setFontSizes es de Chromium');
 
     test('ni la bienvenida ni el inicio de quien vuelve se desbordan, con la partida a medias y sin ella', async ({ page }) => {
       // Un día fijo: lo que muestra el inicio (el reto del día, el mes de las misiones) no cambia con la fecha.
