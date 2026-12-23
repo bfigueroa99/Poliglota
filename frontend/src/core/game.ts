@@ -41,6 +41,7 @@ import { coinsEarned, type ShopItemId } from './coins';
 import type { Look } from './cosmetics';
 import { EXAM_PASS_XP, mergeCertificates, mergeExams, passMark, type CertificateRecord, type ExamRecord } from './exams';
 import type { TrackLike } from './types';
+import { newerKeyboard, type KeyboardChoice } from './keyboardLayout';
 import { newerReading, type Reading } from './reading';
 import { chooseGoal, mergeGoals, reachGoal, type StreakGoal } from './streakGoal';
 import { mergeRepairs, REPAIR_SESSIONS, repairOffer, stepRepair, type StreakRepair } from './streakRepair';
@@ -138,6 +139,8 @@ export interface Progress {
   ability?: Record<string, Ability>;
   /** Los ajustes de lectura (reading.ts): tamaño del texto y reducir movimiento. Solo aparece al cambiar uno. */
   reading?: Reading;
+  /** La distribución del teclado de la mecanografía (keyboardLayout.ts). Solo aparece al elegir una. */
+  keyboard?: KeyboardChoice;
 }
 
 /** Un puzzle resuelto: sus mejores estrellas y cuándo se resolvió la primera vez (fecha ISO). */
@@ -1352,6 +1355,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.ability || b.ability ? { ability: mergeAbility(a.ability, b.ability) } : {}),
     // Los ajustes de lectura, como el look: la elección más nueva.
     ...(a.reading || b.reading ? { reading: newerReading(a.reading, b.reading) } : {}),
+    ...(a.keyboard || b.keyboard ? { keyboard: newerKeyboard(a.keyboard, b.keyboard) } : {}),
   };
 }
 

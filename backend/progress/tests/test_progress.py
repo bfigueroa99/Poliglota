@@ -682,6 +682,35 @@ class ReadingTests(TestCase):
                 self.assertTrue(any(e.startswith(expected) for e in errors), errors)
 
 
+class KeyboardTests(TestCase):
+    """La distribución del teclado de la mecanografía (#238), con cuándo se eligió."""
+
+    NOW = "2026-12-23T12:00:00.000Z"
+
+    def keyboard(self, **changes):
+        return {"layout": "es", "at": self.NOW, **changes}
+
+    def test_distribuciones_validas(self):
+        for layout in ("latam", "es"):
+            with self.subTest(layout=layout):
+                self.assertEqual(validate_progress(sample_progress(keyboard=self.keyboard(layout=layout))), [])
+
+    def test_distribucion_mal_formada(self):
+        cases = [
+            ({"layout": "es"}, "Falta el campo «keyboard.at»."),
+            (self.keyboard(extra=1), "Campo desconocido: «keyboard.extra»."),
+            (self.keyboard(layout="us"), "«keyboard.layout» tiene que ser uno de: latam, es."),
+            (self.keyboard(layout=1), "«keyboard.layout» tiene que ser uno de"),
+            (self.keyboard(layout=["es"]), "«keyboard.layout» tiene que ser uno de"),
+            (self.keyboard(at="ayer"), "«keyboard.at» tiene que ser una fecha y hora ISO"),
+            ("es", "«keyboard» tiene que ser un objeto."),
+        ]
+        for keyboard, expected in cases:
+            with self.subTest(keyboard=keyboard):
+                errors = validate_progress(sample_progress(keyboard=keyboard))
+                self.assertTrue(any(e.startswith(expected) for e in errors), errors)
+
+
 class LookAndPurchasesTests(TestCase):
     NOW = "2026-12-01T12:00:00.000Z"
 

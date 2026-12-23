@@ -1579,3 +1579,31 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (las del historial, `playedAt` y la medalla fallan sin su cambio) y `.claude/skills/accessibility-review/SKILL.md` en la tarjeta: axe sin faltas, una región con nombre, `<dl>` para las cifras, el foco al encabezado al abrirla y el botón con alto táctil de 44 px.
 - Issues: Refs #236
 - PR: #244
+
+## Loop 128 · ISSUE · 2026-12-23
+- Qué: #238 entero, el ajuste «Teclado: Latinoamérica / España».
+  - Se elige junto al teclado de la mecanografía (al elegir, el foco vuelve al texto) y en los ajustes del perfil.
+  - Se guarda en `Progress.keyboard` (`{layout, at}`, `core/keyboardLayout.ts`). Al fusionar gana la elección más nueva, y el backend lo valida en `_check_keyboard`.
+  - `ui/Keyboard.tsx` suma las filas de España: º, ª y \ en la primera tecla; la ç; el ´ a la derecha de la Ñ; ` y ^ a la derecha de la P; @, #, |, ~ y ¬ con AltGr y un número; llaves y corchetes con AltGr; € con AltGr + E.
+  - El teclado, el mapa de calor y la animación de las lecciones la leen de `KeyboardLayoutContext`, que pone `GameProvider`.
+  - Los textos no cambian. Con España, una nota dice que las lecciones nombran las teclas del latinoamericano.
+  - El validador de las animaciones (`content/demo.ts`) y la prueba del fantasma miran las dos distribuciones.
+- Por qué: el parte dio ISSUE con 12 pedidos del dueño. La sesión pidió tomar uno de #229–#235, #238 o #239 sin seguir con #240. #238 cabía entero en una iteración.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 163, frontend: tests: 2875, backend: tests: 353`.
+  - Pruebas nuevas:
+    - `ui/Keyboard.test.tsx`: cada carácter de `mecanografia.json` y de las demás semillas tiene tecla y dedo en las dos distribuciones, y revisa dedo y modificador de las teclas que cambian. Con `es` apuntando a las filas latinoamericanas: `4 failed | 6 passed`.
+    - `screens/TecladoDistribucion.test.tsx` (con axe), `core/keyboardLayout.test.ts`, dos más en `storage.test.ts` y una más en `demo.test.ts`.
+    - `KeyboardTests` en el backend, que sin el cambio dio `FAILED (failures=9)`.
+    - Una e2e en `teclado.e2e.ts`: cambia a España a mitad de un texto de un nivel, no pierde lo escrito y lo guardado sobrevive a la recarga.
+  - Puerta: `verificar: VERDE (157 s)`, `VERDE (151 s)` y, tras la revisión, `VERDE (148 s)`, todas con `PUERTA VERDE · sello guardado`. Quedan loop 163, frontend 2895 y backend 355.
+  - `npx playwright test --trace off` completa: primero `1 failed, 104 passed`, porque `temas.e2e.ts` contaba 5 `<select>` en el perfil y ahora son 6. Arreglado en el segundo commit; después, `105 passed (2.7m)`.
+  - Chromium a 390 y 1280 px: `scrollWidth` 390 y 1280.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Revisó la distribución de España tecla por tecla, el contrato y las pantallas a 320, 390 y 1280 px, con letra grande y en modo oscuro: nada que arreglar antes del merge, y ninguna prueba se aflojó. Menores:
+  - El € queda solo en AltGr + E, que es correcto. AltGr + 5 no se pudo confirmar, así que no se agrega.
+  - La ~ (AltGr + 4) es tecla muerta en Windows. El teclado no marca las teclas muertas, así que quedó un comentario en las filas de España (tercer commit). Ningún texto la pide.
+  - Que las lecciones nombren las teclas del latinoamericano es una decisión de producto, ya dicha en la nota.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (la e2e de los `<select>`); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (teclado y backend vistos fallar sin su cambio) y `.claude/skills/accessibility-review/SKILL.md` en el selector: axe sin faltas, `<select>` con nombre, la nota de España como su descripción accesible, alto táctil de 44 px y el foco de vuelta al texto.
+- Issues: Refs #238
+- PR: #245

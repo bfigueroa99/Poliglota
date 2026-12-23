@@ -111,3 +111,38 @@ test('el primer nivel de Mecanografía se juega entero con el teclado', async ({
   await jugador.jugar(meca);
   await expect(jugador.estrellas).toHaveAccessibleName('3 de 3 estrellas');
 });
+
+test('la distribución de España se elige a mitad de un texto de un nivel, sin perder lo escrito, y queda guardada (#238)', async ({ page }) => {
+  const meca = nivel('mecanografia');
+  const i = meca.nivel.exercises.findIndex((e) => e.kind === 'typing');
+  const ej = meca.nivel.exercises[i];
+  if (ej.kind !== 'typing') throw new Error('El primer nivel de Mecanografía ya no tiene un texto');
+  await new App(page).abrir(`#nivel-mecanografia--${meca.nivel.id}`);
+  const jugador = new Nivel(page);
+  await jugador.empezar(meca.nivel.title);
+  for (const antes of meca.nivel.exercises.slice(0, i)) {
+    await jugador.responder(antes);
+    await jugador.continuar.click();
+  }
+
+  const caja = jugador.cajaMecanografia;
+  await expect(caja).toBeFocused();
+  await page.keyboard.type(ej.text.slice(0, 3));
+  const teclado = page.getByRole('combobox', { name: 'Teclado' });
+  await expect(teclado).toHaveValue('latam');
+  await expect(page.locator('.keyboard .kb-key', { hasText: /^Ç$/ })).toHaveCount(0);
+
+  await teclado.selectOption('España');
+  // El teclado dibujado es el de España, el foco vuelve al texto y lo escrito sigue escrito.
+  await expect(page.locator('.keyboard .kb-key', { hasText: /^Ç$/ })).toBeVisible();
+  await expect(caja).toBeFocused();
+  await expect(page.locator('.typing .tc.done')).toHaveCount(3);
+  await page.keyboard.type(ej.text.slice(3));
+  await expect(jugador.continuar).toBeVisible();
+
+  // Queda en el progreso: al recargar, el perfil la muestra.
+  await new App(page).abrir('#perfil');
+  await expect(page.getByRole('combobox', { name: 'Teclado' })).toHaveValue('es');
+  await page.reload();
+  await expect(page.getByRole('combobox', { name: 'Teclado' })).toHaveValue('es');
+});

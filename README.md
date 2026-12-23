@@ -27,7 +27,9 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
 - **Ejercicios**: elegir la respuesta, completar el código, predecir la salida, ordenar líneas, encontrar la línea
   con el error, **retos en un editor Vim de verdad** dentro de la app (con el par de teclas, como en el golf; resuelto
   sobre el par sin ver la solución, tus teclas se muestran junto a una solución y se marca dónde se separan) y
-  **mecanografía** con un teclado en pantalla que muestra qué dedo usar.
+  **mecanografía** con un teclado en pantalla que muestra qué dedo usar, en la distribución de Latinoamérica o la de
+  España (se elige junto al teclado o en los ajustes del perfil, y viaja con el progreso; las lecciones nombran las
+  teclas del latinoamericano).
 - **Trampas**: algunos niveles de los lenguajes cierran con una. Peuco, la mascota, está frente a un peligro (un
   abismo, láseres, una esclusa, un reactor, una compactadora o un teletransportador) y el código con que va a salir
   tiene un hueco. Eliges qué va en el hueco y Peuco lo corre: con un error clásico del lenguaje (`.sort()` que
