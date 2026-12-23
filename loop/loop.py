@@ -680,7 +680,7 @@ def carriles(medir=carga_actual) -> str:
     """«2» si caben los tests del frontend (2 workers) y el resto de la puerta a la vez; «1» si la máquina ya viene
     cargada con otra corrida: a la vez solo harían más lentas a las dos, y caer por tiempo a las de pantalla."""
     c, n = medir()
-    return "2" if n >= 4 and c <= n / 2 else "1"
+    return "2" if n >= 4 and c <= n * 0.7 else "1"
 
 
 def esperar_calma(medir, dormir, tope: float = CALMA_S, paso: float = 10) -> tuple[float, int]:

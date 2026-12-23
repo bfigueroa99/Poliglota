@@ -668,8 +668,8 @@ class PuertaPiezasTest(unittest.TestCase):
 
     def test_los_carriles_dependen_de_la_carga(self):
         self.assertEqual(L.carriles(lambda: (0.5, 4)), "2")
-        self.assertEqual(L.carriles(lambda: (2.0, 4)), "2")
-        self.assertEqual(L.carriles(lambda: (2.1, 4)), "1")  # otra puerta ya corre
+        self.assertEqual(L.carriles(lambda: (2.4, 4)), "2")  # la cola de lo que uno mismo acaba de correr
+        self.assertEqual(L.carriles(lambda: (2.9, 4)), "1")  # otra puerta ya corre
         self.assertEqual(L.carriles(lambda: (0.0, 2)), "1")  # no hay núcleos para los dos
 
     def test_sin_dependencias_entorno_incompleto(self):
