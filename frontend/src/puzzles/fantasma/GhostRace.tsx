@@ -3,9 +3,9 @@
 // fantasma largan con la primera tecla; una tecla equivocada no avanza, como en la mecanografía de la app.
 
 import { Fragment, memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { typingStats } from '../../core/typing';
+import { heatSummary, keyHeatmap, typingConsistency, typingStats } from '../../core/typing';
 import { Stars } from '../../ui/common';
-import { Keyboard } from '../../ui/Keyboard';
+import { Keyboard, KeyHeatmap } from '../../ui/Keyboard';
 import { Vista3D } from '../mundo3d/Vista3D';
 import type { PuzzleProps } from '../types';
 import { escenaCarrera } from './escena3d';
@@ -135,7 +135,9 @@ function Race({ puzzle, onSolved }: PuzzleProps<GhostPuzzle>) {
     const outcome = raceOutcome(r.typing, ghostFinishMs(ghost, length));
     const saved = saveGhostIfBetter(puzzle.id, r.times);
     setEnd({ outcome, saved, first: ghost.kind === 'rival', next: nextGhost(puzzle) });
-    setSay(`${outcomeTitle(outcome)} ${Math.round(outcome.wpm)} PPM y ${fmtPct(outcome.accuracy)} de precisión: ${outcome.stars} de 3 estrellas.`);
+    setSay(
+      `${outcomeTitle(outcome)} ${Math.round(outcome.wpm)} PPM y ${fmtPct(outcome.accuracy)} de precisión: ${outcome.stars} de 3 estrellas. ${heatSummary(r.typing)}`,
+    );
     // Cada carrera terminada avisa, también las revanchas: una revancha que sube las estrellas tiene que contar. La
     // sección se queda con lo mejor (core/game.ts, applyPuzzle). `press` no deja pasar teclas después de la meta, así
     // que una misma carrera avisa una sola vez.
@@ -260,7 +262,7 @@ function Race({ puzzle, onSolved }: PuzzleProps<GhostPuzzle>) {
       <p id={textId} className="sr-only">Texto a escribir: {text}</p>
       <p className="sr-only" role="status" aria-live="polite">{say}</p>
 
-      {end ? (
+      {end && (
         <section className="fg-result" aria-labelledby={resultId}>
           <h2 id={resultId} className={end.outcome.won ? 'won' : undefined}>{outcomeTitle(end.outcome)}</h2>
           <Stars count={end.outcome.stars} size="lg" />
@@ -273,6 +275,11 @@ function Race({ puzzle, onSolved }: PuzzleProps<GhostPuzzle>) {
             Revancha
           </button>
         </section>
+      )}
+      {/* Al terminar, el teclado deja de marcar la tecla que sigue y muestra cómo le fue a cada una en esta carrera,
+          como en la mecanografía de la app (issue #177). Va después del resultado: la revancha queda a mano. */}
+      {end ? (
+        <KeyHeatmap heat={keyHeatmap({ ...typing.keys, ...typing.spaces })} consistency={typingConsistency(typing.intervals)} />
       ) : (
         <Keyboard next={typing.pos < length ? text[typing.pos] : undefined} hintId={hintId} />
       )}

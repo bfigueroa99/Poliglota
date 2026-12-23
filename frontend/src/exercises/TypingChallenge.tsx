@@ -3,7 +3,7 @@
 
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { TypingExercise } from '../core/types';
-import { DEFAULT_MIN_ACCURACY, keyHeatmap, startTyping, typeKey, typingConsistency, typingStats, type KeyStats, type TypingState, type TypingStats } from '../core/typing';
+import { DEFAULT_MIN_ACCURACY, heatSummary, keyHeatmap, startTyping, typeKey, typingConsistency, typingStats, type KeyStats, type TypingState, type TypingStats } from '../core/typing';
 import { Keyboard, KeyHeatmap } from '../ui/Keyboard';
 
 interface Props {
@@ -16,14 +16,6 @@ interface Props {
 }
 
 const fmtPct = (x: number) => `${Math.round(x * 100)} %`;
-
-/** Lo que anuncia el lector de pantalla al terminar un texto: lo principal de la figura del resultado. */
-function resultSummary(state: TypingState): string {
-  const consistency = typingConsistency(state.intervals);
-  const misses = keyHeatmap({ ...state.keys, ...state.spaces }).filter((h) => h.level === 'miss').length;
-  const keys = misses === 0 ? 'Sin teclas con errores' : `${misses} ${misses === 1 ? 'tecla' : 'teclas'} con errores`;
-  return `Terminado. Consistencia ${consistency === null ? 'sin medir' : fmtPct(consistency)}. ${keys}.`;
-}
 
 export function TypingChallenge({ ex, locked, onSolved, weak }: Props) {
   const [state, setState] = useState<TypingState>(startTyping);
@@ -60,7 +52,7 @@ export function TypingChallenge({ ex, locked, onSolved, weak }: Props) {
           // Fuera del setState: avisar al reproductor es un efecto, no parte del nuevo estado.
           queueMicrotask(() => onSolved(stats, next.keys));
           // El resultado aparece donde estaba el teclado, con el campo ya bloqueado: se resume en la región viva.
-          setSay(resultSummary(next));
+          setSay(`Terminado. ${heatSummary(next)}`);
         }
         if (next.finishedAt !== null) {
           // Ya dicho arriba.

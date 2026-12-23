@@ -222,16 +222,17 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   300 PPM. «Tus textos» es una sola marca para cualquier texto pegado, como pide el issue: un texto fácil da una marca
   alta, y es la del propio jugador.
 - **El resultado de un texto, tecla por tecla** (issue #177, como el mapa de calor y la consistencia de Monkeytype):
-  al terminar un texto de mecanografía (en un nivel o en la práctica libre), el teclado de la pantalla deja de marcar
-  la tecla que sigue y muestra cómo le fue a cada una en ese texto: con errores (borde grueso y una cruz), lenta
-  (borde rayado y rayas: su tiempo medio es 1,5 veces el de las teclas del texto o más), bien (relleno liso) o sin
-  escribir (sin relleno, borde de puntos). Debajo, una lista dice lo mismo en texto, contando teclas y no caracteres
-  (a, A y á son una), y el teclado dibujado es decoración; la región viva del ejercicio anuncia un resumen. A
-  diferencia de las teclas débiles, mira un solo texto, no pide un mínimo de muestras (`keyHeatmap`) e incluye el
-  espacio y el salto de línea, que se guardan aparte (`TypingState.spaces`) para no entrar a las débiles. La *consistencia* es 1 menos
-  la variación relativa (desviación sobre media) del tiempo entre aciertos, sin bajar de 0, con al menos 10 tiempos
-  (`typingConsistency`): la fórmula más simple de explicar. Cuenta también los espacios, que marcan el ritmo, y como
-  usa los tiempos de cada tecla y no la velocidad de cada segundo (Monkeytype), una sola pausa larga la baja mucho.
+  al terminar un texto de mecanografía (en un nivel, en la práctica libre o en la carrera contra el fantasma, debajo del
+  resultado y su «Revancha»), el teclado de la pantalla deja de marcar la tecla que sigue y muestra cómo le fue a cada
+  una en ese texto: con errores (borde grueso y una cruz), lenta (borde rayado y rayas: su tiempo medio es 1,5 veces el
+  de las teclas del texto o más), bien (relleno liso) o sin escribir (sin relleno, borde de puntos). Debajo, una lista
+  dice lo mismo en texto, contando teclas y no caracteres (a, A y á son una), y el teclado dibujado es decoración; la
+  región viva del ejercicio anuncia un resumen (`heatSummary`). A diferencia de las teclas débiles, mira un solo texto,
+  no pide un mínimo de muestras (`keyHeatmap`) e incluye el espacio y el salto de línea, que se guardan aparte
+  (`TypingState.spaces`) para no entrar a las débiles. La *consistencia* es 1 menos la variación relativa (desviación
+  sobre media) del tiempo entre aciertos, sin bajar de 0, con al menos 10 tiempos (`typingConsistency`): la fórmula más
+  simple de explicar. Cuenta también los espacios, que marcan el ritmo, y como usa los tiempos de cada tecla y no la
+  velocidad de cada segundo (Monkeytype), una sola pausa larga la baja mucho.
 - **Mecánicas de hábito de Duolingo, sin lo que presiona** (recon y paridad en `docs/replica/`, con las skills
   `replica-*` de skillsf99): tres **misiones del día** (siempre una de XP; la semilla es el día, así que todos los
   dispositivos ven las mismas), un **desafío del mes** (30 misiones dan la insignia del mes), un **modo legendario**

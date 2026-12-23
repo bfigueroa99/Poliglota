@@ -5,6 +5,7 @@ import { validateExercise } from '../content/validate';
 import type { Track } from './types';
 import {
   addKeyStats,
+  heatSummary,
   KEY_DECAY,
   KEY_SAMPLES_CAP,
   keyHeatmap,
@@ -343,5 +344,16 @@ describe('mapa de calor y consistencia de un texto (issue #177)', () => {
     expect(keyHeatmap(keys).map((h) => h.level)).toEqual(['ok', 'ok']);
     expect(keyHeatmap({ a: { hits: 1, misses: 0, ms: 0, timed: 0 } })).toEqual([{ key: 'a', level: 'ok', misses: 0, meanMs: null }]);
     expect(keyHeatmap({})).toEqual([]);
+  });
+
+  it('heatSummary resume el resultado para anunciarlo: la consistencia y cuántas teclas tuvieron errores', () => {
+    // 10 tiempos parejos de 100 ms, una x donde tocaba la b y otra donde tocaba el espacio.
+    const s = typeAll('abcd efghij', ['a', 'x', 'b', 'c', 'd', 'x', ' ', 'e', 'f', 'g', 'h', 'i', 'j'], 100);
+    expect(s.intervals).toHaveLength(MIN_CONSISTENCY_SAMPLES - 2);
+    expect(heatSummary(s)).toBe('Consistencia sin medir. 2 teclas con errores.');
+    const parejo = typeAll('abcdefghijk', [...'abcdefghijk'], 100);
+    expect(heatSummary(parejo)).toBe('Consistencia 100 %. Sin teclas con errores.');
+    const uno = typeAll('abcdefghijkl', ['a', 'x', ...'bcdefghijkl'], 100);
+    expect(heatSummary(uno)).toBe('Consistencia 100 %. 1 tecla con errores.');
   });
 });
