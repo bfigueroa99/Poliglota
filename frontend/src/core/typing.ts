@@ -386,3 +386,15 @@ export function keyHeatmap(keys: KeyStats): KeyHeat[] {
         a.key.localeCompare(b.key, 'es'),
     );
 }
+
+/**
+ * Lo principal del resultado de un texto en una frase, para anunciarlo a un lector de pantalla al terminar (la figura
+ * aparece con el campo ya bloqueado): «Consistencia 17 %. 1 tecla con errores.». La usan el nivel, la práctica libre y
+ * la carrera contra el fantasma.
+ */
+export function heatSummary(state: Pick<TypingState, 'keys' | 'spaces' | 'intervals'>): string {
+  const consistency = typingConsistency(state.intervals);
+  const misses = keyHeatmap({ ...state.keys, ...state.spaces }).filter((h) => h.level === 'miss').length;
+  const keys = misses === 0 ? 'Sin teclas con errores' : `${misses} ${misses === 1 ? 'tecla' : 'teclas'} con errores`;
+  return `Consistencia ${consistency === null ? 'sin medir' : `${Math.round(consistency * 100)} %`}. ${keys}.`;
+}

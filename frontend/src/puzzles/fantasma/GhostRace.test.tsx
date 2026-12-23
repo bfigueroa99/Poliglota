@@ -2,7 +2,7 @@
 // La carrera contra el fantasma, jugada con teclas de verdad. El tiempo es falso: `performance.now` devuelve un reloj
 // que la prueba mueve, y los ticks del fantasma (setInterval) corren solo cuando la prueba hace pasar el tiempo.
 
-import { act, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations, renderWithGame, typed } from '../../test/utils';
@@ -72,7 +72,9 @@ describe('la carrera contra el fantasma', () => {
     expect(screen.getByRole('heading', { name: '¡Le ganaste al fantasma por 3,5 s!' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '3 de 3 estrellas' })).toBeInTheDocument();
     expect(screen.getByText('Tu primera marca en este texto: desde ahora, el fantasma es esta carrera.')).toBeInTheDocument();
-    expect(status()).toHaveTextContent('¡Le ganaste al fantasma por 3,5 s! 89 PPM y 100 % de precisión: 3 de 3 estrellas.');
+    expect(status()).toHaveTextContent(
+      '¡Le ganaste al fantasma por 3,5 s! 89 PPM y 100 % de precisión: 3 de 3 estrellas. Consistencia sin medir. Sin teclas con errores.',
+    );
     expect(onSolved).toHaveBeenCalledTimes(1);
     expect(onSolved).toHaveBeenCalledWith({ stars: 3, detail: '89 PPM y 100 %: le ganaste al fantasma por 3,5 s' });
     expect(loadGhost('prueba', corto.text.length)).toEqual([0, 150, 300, 450, 600, 750, 900, 1050, 1200, 1350]);
@@ -206,5 +208,41 @@ describe('la carrera contra el fantasma', () => {
     await user.keyboard('xyz');
     wait(1000);
     expect(onSolved).toHaveBeenCalledTimes(2);
+  });
+
+  it('al terminar, el teclado pasa a mostrar cómo le fue a cada tecla y la consistencia; la revancha lo devuelve (issue #177)', async () => {
+    const filas: GhostPuzzle = { id: 'filas', title: 'Filas', difficulty: 1, rivalWpm: 25, text: 'asdf asdf asdf' };
+    const { user } = setup(filas);
+    const figure = () => screen.queryByRole('figure', { name: 'Tus teclas en este texto' });
+    expect(figure()).not.toBeInTheDocument();
+
+    // Una x donde tocaba la s; la segunda d llega tras un segundo; todo lo demás, cada 200 ms.
+    const keys: [string, number][] = [
+      ['a', 0], ['x', 200], ['s', 200], ['d', 200], ['f', 200], [' ', 200],
+      ['a', 200], ['s', 200], ['d', 1000], ['f', 200], [' ', 200],
+      ['a', 200], ['s', 200], ['d', 200], ['f', 200],
+    ];
+    for (const [ch, ms] of keys) {
+      wait(ms);
+      await user.keyboard(typed(ch));
+    }
+
+    // Las mismas cifras que en un nivel (screens/ResultadoMecanografia.test.tsx): 12 tiempos, once de 200 ms y uno de
+    // 1000, dan 17 %; la d, a 467 ms, es lenta.
+    const shown = figure();
+    expect(shown).toBeInTheDocument();
+    expect(within(shown!).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Consistencia: 17 %. Qué tan parejo fue tu ritmo de una tecla a otra: 100 % es el mismo tiempo en todas.',
+      'Con errores: s 1 vez.',
+      'Lentas para tu ritmo en este texto: d 467 ms.',
+      'Sin errores ni lentitud: las otras 3 teclas.',
+      'Apagadas: las teclas que no salieron en este texto.',
+    ]);
+    expect(status()).toHaveTextContent(/de 3 estrellas\. Consistencia 17 %\. 1 tecla con errores\.$/);
+    expect(await axeViolations()).toEqual([]);
+
+    // La revancha vuelve al teclado que marca la tecla que sigue.
+    await user.click(screen.getByRole('button', { name: 'Revancha' }));
+    expect(figure()).not.toBeInTheDocument();
   });
 });
