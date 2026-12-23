@@ -250,7 +250,13 @@
                 "4. Elige un token y lo agrega a la respuesta.",
                 "5. Repite hasta terminar."
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es cierto: el texto entra partido en tokens, que son palabras o pedazos de palabras.",
+                "1": "Es cierto: el modelo le da una probabilidad a cada token que podría seguir.",
+                "3": "Es cierto: elige uno, lo agrega, y ese token cuenta para elegir el que viene.",
+                "4": "Es cierto: la respuesta se arma de a un token, hasta uno especial que marca el final o hasta un límite de largo."
+              }
             },
             {
               "kind": "choice",
@@ -533,7 +539,15 @@
                 "    history.append({\"role\": \"assistant\", \"content\": reply})",
                 "    print(reply)"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "El historial parte vacío una sola vez, antes del bucle. Si estuviera adentro, sí se borraría en cada turno.",
+                "1": "El bucle mantiene viva la conversación: no borra nada.",
+                "2": "Lee lo que escribe la persona. No toca el historial.",
+                "3": "Guarda el mensaje de la persona en el historial, como corresponde.",
+                "5": "Guarda también la respuesta: así el historial tiene los dos lados de la conversación.",
+                "6": "Solo muestra la respuesta en la pantalla."
+              }
             },
             {
               "kind": "input",
@@ -853,7 +867,12 @@
                 "3. Los pego en la bibliografía sin abrirlos.",
                 "4. Entrego el trabajo."
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Pedir ideas de lecturas es un buen uso. Lo que importa es qué haces después con ellas.",
+                "1": "Que vengan con buen formato es normal: el modelo sabe imitar cómo se ve una referencia. No prueba nada, pero tampoco es la falla.",
+                "3": "Entregar no es el problema. Antes de llegar aquí faltó algo."
+              }
             },
             {
               "kind": "choice",
@@ -1438,7 +1457,12 @@
                 "Tiene que tener exactamente 50 palabras y al menos 300.",
                 "Termina con una frase que invite a comprar."
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Dice qué escribir, sobre qué y para dónde: es una buena primera línea.",
+                "1": "Pide un tono y un dato concreto. Las dos cosas se pueden cumplir juntas.",
+                "3": "Es una instrucción clara sobre cómo cerrar el texto."
+              }
             },
             {
               "kind": "choice",
@@ -1749,7 +1773,14 @@
                 "\"Trabajo en Montevideo\" -> Montevideo",
                 "\"{frase}\" ->"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "La instrucción es clara: solo el nombre. Fíjate si todos los ejemplos la respetan.",
+                "1": "Este ejemplo cumple la instrucción: una frase, una ciudad.",
+                "2": "Este también: muestra solo el nombre, aunque la frase hable de un viaje.",
+                "4": "Este ejemplo cumple la instrucción: solo el nombre de la ciudad.",
+                "5": "Aquí entra la frase nueva, con el mismo formato de los ejemplos. Está bien."
+              }
             },
             {
               "kind": "choice",
@@ -2046,7 +2077,12 @@
                 "Ejemplo de respuesta:",
                 "{\"customer\": \"Ana\", \"total\": 25.5, \"pagado\": true}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Pide solo JSON, sin texto alrededor: es lo que un programa necesita.",
+                "1": "Describe las claves y el tipo de cada valor. Este es el formato que el programa espera.",
+                "2": "Presentar un ejemplo ayuda. Lo que importa es que el ejemplo cumpla el formato."
+              }
             },
             {
               "kind": "input",
@@ -2584,7 +2620,13 @@
                 "        total += n",
                 "    return total / len(numbers)"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "La función recibe la lista. Hasta aquí no hay nada que incumpla el pedido.",
+                "1": "La suma parte en 0, como tiene que ser.",
+                "2": "Con una lista vacía, este bucle no da ninguna vuelta. No falla.",
+                "3": "Suma cada número. Está bien."
+              }
             },
             {
               "kind": "input",
@@ -2913,7 +2955,12 @@
                 "DATABASE_PASSWORD = \"Xk9#mP2qvL\"",
                 "TIMEOUT_SECONDS = 30"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Un nombre interno no da acceso por sí solo. Algunas empresas piden taparlo también, pero hay algo mucho más delicado aquí.",
+                "1": "5432 es el puerto que PostgreSQL usa por defecto: no es ningún secreto.",
+                "3": "Un tiempo de espera no revela nada, y puede ser justo el dato que explica el problema."
+              }
             },
             {
               "kind": "input",
@@ -3288,7 +3335,13 @@
                 "- Clave de producción: sk-live-4f9a2c71b8",
                 "- No toques migrations/ sin preguntar"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Un título ayuda a saber para quién son las notas.",
+                "1": "Decirle al agente cómo correr los tests es de lo más útil que puede llevar este archivo.",
+                "2": "Una convención del proyecto, corta y clara: va aquí.",
+                "4": "Un límite claro sobre qué no tocar sin preguntar: para eso sirve este archivo."
+              }
             },
             {
               "kind": "order",
@@ -3865,7 +3918,16 @@
                 "        continue",
                 "print(reply.text)"
               ],
-              "answer": 6
+              "answer": 6,
+              "lineFeedback": {
+                "0": "Un tope de pasos es una buena protección: evita que el bucle siga para siempre.",
+                "1": "En cada vuelta se llama al modelo con los mensajes y las herramientas. Es el corazón del bucle.",
+                "2": "Separa los dos casos: el modelo pide una herramienta o ya respondió.",
+                "3": "Tu programa ejecuta la herramienta que el modelo pidió. Correcto.",
+                "4": "Agrega el pedido y su resultado, para que el modelo los vea en la vuelta siguiente.",
+                "5": "Aquí se llega cuando el modelo no pidió ninguna herramienta. Separar ese caso está bien.",
+                "7": "Muestra la respuesta final, ya fuera del bucle."
+              }
             },
             {
               "kind": "choice",
@@ -4189,7 +4251,16 @@
                 "  }",
                 "}"
               ],
-              "answer": 8
+              "answer": 8,
+              "lineFeedback": {
+                "0": "La definición de una herramienta es un objeto JSON. Aquí empieza.",
+                "1": "El nombre es claro y dice qué hace.",
+                "2": "La descripción dice qué hace y cuándo usarla: es lo que el modelo lee para decidir.",
+                "3": "Aquí empieza el esquema de los datos que recibe la herramienta.",
+                "4": "Los datos van en un objeto con propiedades: es lo normal.",
+                "5": "Dentro de `properties` va cada dato que la herramienta acepta.",
+                "6": "Una propiedad de tipo texto. Fíjate en su nombre."
+              }
             },
             {
               "kind": "input",
@@ -4548,7 +4619,13 @@
                 "3. Ejecutarla en producción sin pedir confirmación.",
                 "4. Verificar que los datos estén completos."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "El título dice qué se va a hacer.",
+                "1": "Respaldar primero es lo correcto: si algo sale mal, se puede volver atrás.",
+                "2": "Probar en una copia muestra los problemas sin arriesgar los datos de verdad.",
+                "4": "Verificar al final es parte de un buen plan."
+              }
             },
             {
               "kind": "input",

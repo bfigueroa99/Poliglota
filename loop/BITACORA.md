@@ -2264,3 +2264,41 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: ninguno
 - PR: #280
 - Siguiente: `lineFeedback` en los 8 `bug` de React que no lo traen; después nube y DevOps (10) y matemáticas (7).
+
+## Loop 159 · CONTENIDO · 2026-12-23
+- Qué: los 12 ejercicios de encontrar el error de IA y los 8 de React que faltaban explican cada línea equivocada (`lineFeedback`). Las dos pistas quedan completas. Además se corrige la entrada del Loop 158, que se fusionó sin su cambio.
+- Por qué: quien toca una línea sana leía solo por qué está mal otra. Los de IA eran del Loop 158: el script de la sesión que los aplicaba falló y el cierre siguió, porque nada comprueba que la rama traiga algo más que la bitácora.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, backend: tests: 362, frontend: tests: 3105`. `git show --stat` del commit: `ia.json`, `react.json` y la bitácora. Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`) sobre el borrador, antes del commit. Arreglado: un texto llamaba «bien descrita» a una propiedad sin descripción; uno olvidaba que la respuesta también se corta por largo; cuatro se leían mal o señalaban de más.
+- Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `product-lens` (de turno): quién gana con esto y cuándo lo nota. Es quien falla el ejercicio, y lo nota al tocar la línea; por eso cada texto habla de esa línea y no repite la explicación general.
+- Issues: ninguno
+- PR: #281
+- Siguiente: META: que `loop.py cierre` se niegue si la rama solo trae la bitácora y la entrada no dice «Rinde: nada». Después, `lineFeedback` en nube y DevOps (10) y matemáticas (7).
+
+## Loop 161 · META · 2026-12-23
+- Qué: `loop.py cierre` rechaza una rama que solo trae la bitácora, salvo que la entrada diga «Rinde: nada».
+- Por qué: el Loop 158 se fusionó sin su cambio y con «Rinde: producto». La puerta no lo podía ver: sin cambio no hay nada que romper. `salud` de hoy: 158 entradas, ninguna revisión propia en las últimas 10, ninguna corrida muerta; de los 6 merges que trajeron solo la bitácora, 5 decían `nada` y el sexto es el 158.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, backend: tests: 362, frontend: tests: 3115`.
+  - `test_cierre_frena_una_rama_que_solo_trae_la_bitacora`: sin el cambio, `0 != 1`; con él pasa.
+  - Puerta: `verificar: VERDE`.
+- Rinde: loop
+- Revisión: subagente (`revisor-loop`), nada bloqueaba. Arreglado: la guarda también frenaba un turno que solo juzga una rama muerta con su veredicto; ahora mira solo la bitácora, con su caso en la prueba.
+- Modelos: contexto, puerta y cierre: comando; META: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `testing-strategy` (de turno, en lugar de `auth-and-authorization`, que no calza): la prueba va al nivel del comando, sobre un git de verdad, y cubre el camino que falló y los dos que tienen que seguir pasando.
+- Issues: ninguno
+- PR: #282
+- Siguiente: `lineFeedback` en nube y DevOps (10) y matemáticas (7), que ya están escritos.
+
+## Loop 162 · CONTENIDO · 2026-12-23
+- Qué: los 10 ejercicios de encontrar el error de nube y DevOps y los 7 de matemáticas que faltaban explican cada línea equivocada (`lineFeedback`). Las dos pistas quedan completas.
+- Por qué: quien toca una línea sana leía solo por qué está mal otra. Es el «Siguiente» del Loop 161.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 362, frontend: tests: 3115`. Cuentas de los textos comprobadas en la revisión (0,1 % de 30 días son 43,2 minutos; 120 + 40 = 160; C(4, 2) = 6). Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`) sobre el borrador, antes del commit. Arreglado: un texto decía que un error «puede» saltar en una línea donde salta siempre; dos eran ambiguos y dos casi señalaban la línea mala.
+- Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `click-path-audit` (de turno): el camino que se siguió es tocar una línea equivocada, leer y volver a mirar el código; el texto tiene que servir ahí, así que explica esa línea sin nombrar la mala.
+- Issues: ninguno
+- PR: #283
+- Siguiente: de #207, `N%`, `N|` y las cuentas que fallan en la última línea; en contenido, `lineFeedback` en las nueve pistas chicas que quedan (25 ejercicios).

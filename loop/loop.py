@@ -875,6 +875,13 @@ def cierre(n: int, raiz: Path = RAIZ, solo_formato: bool = False) -> int:
         dev = ref(f"origin/{INTEGRACION}", cwd=raiz)
         ya = ancestro(cabeza, dev, raiz)
         remota = git("ls-remote", "origin", f"refs/heads/loop/{n}", cwd=raiz).split("\t")[0]
+        # El cambio pudo no llegar a un commit y la puerta pasa igual: se compara lo que la rama trae de verdad
+        # con lo que la entrada dice que rindió (Loop 158).
+        if not ya and entradas and entradas[-1].campos.get("Rinde", "") != "nada":
+            trae = git("diff", "--name-only", f"{dev}...{cabeza}", cwd=raiz).splitlines()
+            if all(f == str(BITACORA) for f in trae if f):
+                faltas.append("la rama solo trae la bitácora: falta commitear el cambio o, si no hubo, "
+                              "«Rinde: nada»")
         if not ya and remota != cabeza:
             faltas.append(f"loop/{n} no está empujada con este HEAD (git push -u origin loop/{n})")
     if faltas:

@@ -771,7 +771,12 @@
                 "Entra de nuevo y ∃ pasa a ∀: ∃x ∀y ¬(x < y).",
                 "Como ¬(x < y) es x > y, queda: ∃x ∀y (x > y)."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es la afirmación de partida: para cada entero hay uno mayor. Se copia tal cual.",
+                "1": "Este paso está bien: al negar «para todo», queda «existe uno para el que no».",
+                "2": "Este paso está bien: al negar «existe», queda «para todos no»."
+              }
             },
             {
               "kind": "order",
@@ -1359,7 +1364,12 @@
                 "UNION",
                 "SELECT email FROM compradores;"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es un comentario, y dice bien lo que se busca.",
+                "1": "Aquí parten los registrados: es el conjunto del que hay que quitar algo.",
+                "3": "Los compradores son justo los que hay que quitar. Esta consulta los trae bien."
+              }
             },
             {
               "kind": "order",
@@ -2314,7 +2324,12 @@
                 "Simétrica: si x ≤ y, entonces y ≤ x. Se cumple.",
                 "Transitiva: si x ≤ y e y ≤ z, entonces x ≤ z. Se cumple."
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Define la relación. No afirma nada que pueda estar mal.",
+                "1": "Es cierto: todo número es menor o igual que él mismo.",
+                "3": "Es cierto: si x no pasa de y, e y no pasa de z, x tampoco pasa de z."
+              }
             },
             {
               "kind": "choice",
@@ -2381,7 +2396,12 @@
                 "solo_uno = robotica & ajedrez",
                 "print(solo_uno)"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Un conjunto se escribe entre llaves. Los nombres están bien.",
+                "1": "Beto está en los dos talleres, y eso es a propósito: es quien no tiene que aparecer.",
+                "3": "Muestra el resultado. El valor ya venía mal calculado."
+              }
             },
             {
               "kind": "choice",
@@ -3027,7 +3047,13 @@
                 "saludos = list(permutations(invitados, 2))",
                 "print(len(saludos))   # tendría que dar 6"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Importa las dos funciones. Que una no se use no da error.",
+                "1": "Cuatro invitados, bien escritos.",
+                "2": "El comentario dice bien lo que se quiere: cada par, una sola vez.",
+                "4": "`len` cuenta los pares de la lista, y 6 es el número correcto. Esta línea solo cuenta."
+              }
             },
             {
               "kind": "order",
@@ -3339,7 +3365,13 @@
                 "En total, 160 correos tienen «gratis».",
                 "P(spam | gratis) = 120 / 1.000 = 12 %."
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "El 20 % de 1.000 es 200, y quedan 800. Bien.",
+                "1": "El 60 % de 200 es 120. Bien.",
+                "2": "El 5 % de 800 es 40. Bien.",
+                "3": "120 más 40 son 160. Bien: ese es el grupo que importa en la pregunta."
+              }
             },
             {
               "kind": "choice",
@@ -4037,7 +4069,13 @@
                 "    print(colores[i])",
                 "    i = i + 1 % len(colores)"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "Tres colores, con índices 0, 1 y 2.",
+                "1": "Partir en 0 es partir en el primer color.",
+                "2": "Siete turnos: más que colores, para que haya que dar la vuelta.",
+                "3": "Muestra el color del turno. El `IndexError` salta aquí, en la cuarta vuelta, pero esta línea solo usa el índice que recibe."
+              }
             },
             {
               "kind": "order",
