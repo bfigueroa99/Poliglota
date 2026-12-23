@@ -2002,3 +2002,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: `.claude/skills/test-driven-development/SKILL.md` (el ciclo, sin abrir el archivo). Sin skill de turno: `rotar` propuso `teach`, `click-path-audit` y `accessibility`, y ninguna calza con la puerta.
 - Issues: sin pedidos
 - PR: #262
+
+## Loop 145 · ISSUE · 2026-12-23
+- Qué: el código para compartir la racha también se da como enlace (`#amigos-<código>`). Abrirlo lleva a la tarjeta del perfil con el código puesto; no envía nada. Sin haber entrado dice qué falta y conserva el código. Usado, sale de la dirección y del campo.
+- Por qué: #181, segundo tramo del diseño. Un código dictado se escribe mal, y en el teléfono hay que ir a buscar el campo.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, backend: tests: 360, frontend: tests: 3080`.
+  - `Friends.test.tsx` y `ui.test.ts`: ruta, copiar, abrir con y sin sesión, sin servidor, código malo, cerrar sesión. Mutante (sin limpiar la dirección ni mover el foco): 2 fallan.
+  - `amigos.e2e.ts` con dos cuentas en Chromium: el teléfono abre el enlace, `1 passed`; capturas miradas.
+  - Puerta: `verificar: VERDE (158 s)`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Sin bloqueos. Arreglado: el código usado volvía al cerrar sesión y entrar; cerrar sesión llevaba el foco a la tarjeta de amigos; un punto pegado al enlace lo invalidaba; la nota salía sin campo si la lista no cargaba. Queda: un enlace cortado abre el perfil sin explicarlo.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `security-review` (de turno): validar con lista blanca lo que trae la dirección; el código va tras `#` y no llega a registros.
+- Issues: Refs #181
+- PR: #264
+- Siguiente: #181, la limpieza de solicitudes y códigos vencidos junto a `clearsessions`.
