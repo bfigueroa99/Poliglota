@@ -105,10 +105,12 @@ revisión con ojos frescos → entrada en la bitácora, PR y `loop.py cierre N` 
 
 ## 4. La puerta
 
-`loop.py puerta` envuelve `npm run verificar` (un solo comando, un solo código de salida): el validador del
-loop y sus pruebas, después tipos, pruebas (con todo el contenido: `validateTrack` corre cada reto de Vim con
-su `solution`) y build del frontend, y pruebas, migraciones y chequeo de Django. Tarda unos minutos, así que
-se lanza con `loop.py esperar` (§4, último punto). `npm run e2e` no entra: necesita un navegador; lo corre QA.
+`loop.py puerta` envuelve `npm run verificar` (un solo comando, un solo código de salida): el validador del loop
+y sus pruebas, después tipos, pruebas (con todo el contenido: `validateTrack` corre cada reto de Vim con su
+`solution`) y build del frontend, y pruebas, migraciones y chequeo de Django. Los tests del frontend corren a la
+vez que los demás pasos, salvo que la máquina venga cargada (`VERIFICAR_CARRILES`, `carriles` en
+`loop/loop.py`). Tarda unos minutos, así que se lanza con `loop.py esperar` (§4, último punto). `npm run e2e` no
+entra: necesita un navegador; lo corre QA.
 
 - **Lo que no corrió falla.** Sin la línea `verificar: …` la puerta es «no evaluada», que es roja. Si falta
   `frontend/node_modules` o `backend/.venv`, sale 3 («entorno incompleto»), no 1: no es un rojo del repo, y
