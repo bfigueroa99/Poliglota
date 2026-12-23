@@ -1960,4 +1960,4 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Modelos: contexto, puerta y cierre: comando; META: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
 - Skills: `.claude/skills/test-driven-development/SKILL.md` (el ciclo, sin abrir el archivo). Sin skill de turno: `rotar` propuso `teach`, `click-path-audit` y `accessibility`, y ninguna calza con la puerta.
 - Issues: sin pedidos
-- PR: #PEND
+- PR: #262
