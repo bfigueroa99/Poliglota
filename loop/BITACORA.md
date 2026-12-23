@@ -1671,4 +1671,29 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
 - Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (el backend y los arreglos de la revisión, vistos fallar sin su cambio) y `.claude/skills/accessibility-review/SKILL.md` en la pantalla: axe sin faltas también con el contraste, el lenguaje en un grupo de radios con nombre, el estado de cada prueba dicho en palabras, el foco al cierre al pasar y el aviso de carga.
 - Issues: Refs #235
-- PR: #247
+- PR: #248
+
+## Loop 131 · ISSUE · 2026-12-23
+- Qué: de #240, el repaso del día y el reto del día a medias también sobreviven a recargar.
+  - La partida guardada (`core/resume.ts`) suma `kind: 'review' | 'daily'` con el `day` de su lista; la de un nivel sigue igual (sin `kind`), así que lo guardado antes se lee como antes.
+  - Al recargar, el repaso y el reto siguen en el mismo ejercicio, con la misma lista, la cola y los contadores. El inicio los ofrece con «Seguir la partida» (sin la insignia de una pista) y, con el repaso a medias, no repite «Repasar».
+  - El reto guarda también lo que lo califica al cerrar: las teclas de Vim, los números del texto y dónde se pidió ayuda.
+  - La de otro día no se sigue ni se ofrece. El reto ya hecho en otra parte, o el repaso cuyos ejercicios ya no vencen hoy, se olvida.
+  - Abrir el repaso o el reto no ocupa el lugar hasta la primera respuesta o la ayuda: mirar no borra la partida a medias de un nivel.
+- Por qué: el parte dio ISSUE con 9 pedidos del dueño. Tomé el «Siguiente» del Loop 125 (de #240, guardar la partida del repaso, la práctica y el reto del día), que cabía en una iteración sin la práctica.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 163, frontend: tests: 2914, backend: tests: 355`.
+  - Pruebas nuevas: `screens/ReanudarSesiones.test.tsx` (7, en la app de verdad, con axe) y tres más en `core/resume.test.ts`. Sin el cambio de las pantallas, `3 failed | 1 passed`; los dos arreglos de la revisión, sin ellos, `2 failed | 5 passed`.
+  - `npx tsc --noEmit` sin errores.
+  - Puerta: `verificar: VERDE (129 s)` y, tras la revisión, `verificar: VERDE (124 s)`, las dos con `PUERTA VERDE · sello guardado`. En el log: loop `Ran 163 tests`, frontend `Tests 3006 passed (3006)`, backend `Ran 355 tests`.
+  - No corrí las e2e ni un navegador: lo nuevo se probó con pruebas de pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Encontró y quedó arreglado en el segundo commit:
+  - Abrir el repaso o el reto sin contestar reemplazaba la partida a medias de un nivel (y salir con el botón la borraba).
+  - Un repaso a medias ya hecho en otro dispositivo se ofrecía y se seguía: daba XP otra vez y movía las cajas de nuevo.
+  - Menores, también arreglados: una prueba que pasaba sin el cambio (no comprobaba que hubiera algo guardado) y faltaba probar en pantalla que la ayuda del reto cuenta tras recargar.
+  - Quedó sin cambio, por improbable: si la fusión con el servidor cambiara los niveles de antes de hoy, el reto guardado no coincidiría y empezaría de nuevo.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (pruebas vistas fallar sin su cambio) y `.claude/skills/accessibility-review/SKILL.md` en la tarjeta del inicio: axe sin faltas, el enlace con nombre «Seguir la partida de «Repaso del día»» y la barra de avance con su etiqueta.
+- Issues: Refs #240
+- PR: #248
+- Siguiente: de #240, guardar a medias la práctica, el modo legendario, el desafío y la prueba de saltar mundos, y lo que va de un reto de Vim o de un texto.
