@@ -95,6 +95,7 @@ export function sentenceMotion(lines: readonly string[], from: Pos, forward: boo
   const advance = () => (forward ? w.next() : w.prev());
   const paragraphStart = (p: Pos) => p[1] === 0 && lines[p[0]] === '';
   while (count-- > 0) {
+    const prev = w.pos;
     let skipBlanks = true;
     let found = false;
     if (w.at() === '') {
@@ -145,6 +146,14 @@ export function sentenceMotion(lines: readonly string[], from: Pos, forward: boo
       }
     }
     while (skipBlanks && isBlank(w.at())) if (w.next() === -1) break;
+    if (same(prev, w.pos)) {
+      // No se movió (ya estaba al final de una oración): prueba desde el carácter siguiente, sin gastar la cuenta.
+      if (advance() === -1) {
+        if (count > 0) return null;
+        break;
+      }
+      count++;
+    }
   }
   return w.pos;
 }

@@ -664,6 +664,18 @@ describe('borrar, cambiar y copiar', () => {
     }
   });
 
+  it('( y ) no se quedan pegadas donde ya termina una oración, y fallan si no hay tantas', () => {
+    for (const [text, keys, cursor, expected, at] of [
+      ['Uno. Dos.\nTres.', 'd9)', [0, 0], 'Uno. Dos.\nTres.', [0, 0]],
+      ['Hola. Fin. ', '4)x', [0, 0], 'ola. Fin. ', [0, 0]],
+      ['Uno.\n]', 'dis', [1, 0], ']', [0, 0]],
+      ['Uno.\n]', 'visd', [1, 0], '\n]', [0, 0]],
+    ] as const) {
+      const v = run(text, keys, [...cursor]);
+      expect([v.text, v.cursor], keys).toEqual([expected, at]);
+    }
+  });
+
   it('gu, gU y g~ dejan el cursor donde empieza el rango, aunque se amplíe a líneas enteras', () => {
     for (const [text, keys, cursor, expected, at] of [
       ['uno\n  dos', 'jlgUkx', [0, 2], 'UN\n  DOS', [0, 1]],
