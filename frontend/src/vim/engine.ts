@@ -1576,6 +1576,7 @@ export class Vim {
           const indent = indentOf(this.lines[r1]);
           // Vim baja a la segunda línea para borrar las que sobran: ahí deja el cursor `u`.
           this.changeBelow = r2 > r1 ? r1 + 1 : null;
+          if (r2 > r1) this.adjustVisual(r1 + 1, r2, null, r1 - r2);
           this.splice(r1, r2 - r1 + 1, indent);
           this.startInsert('c', 1, [r1, indent.length]);
           this.autoIndented = indent.length > 0;
@@ -2878,8 +2879,16 @@ export class Vim {
         return;
       }
       // Con varias filas elegidas, un párrafo solo corre el cursor: la selección sigue en su modo.
-      if (ch === 'p' && this.visualAnchor[0] !== this.row) {
+      // Con `V` en una sola fila donde ya empieza el objeto, también: si no, `Vipip` se quedaría ahí.
+      const startsHere = () => this.mode === 'visual-line' && this.paragraphObject(k === 'a', count ?? 1)?.start[0] === this.row;
+      if (ch === 'p' && (this.visualAnchor[0] !== this.row || startsHere())) {
         this.extendParagraph(k === 'a', count ?? 1);
+        return;
+      }
+      // Las comillas son de una línea: con varias filas elegidas, Vim falla y deja la selección como estaba.
+      if ('"\'`'.includes(ch) && this.visualAnchor[0] !== this.row) {
+        this.want = this.screenCol();
+        this.fail();
         return;
       }
       if (ch === 's') {
@@ -3596,7 +3605,7 @@ export class Vim {
         ? { start: [sel.start[0], 0], end: [sel.end[0], 0], type: 'linewise', shift }
         : { start: sel.start, end: sel.end, type: 'inclusive', exact: true, visual: true, shift };
       this.applyOperator(theOp, range, reg);
-      if (this.changeBelow !== null) before.cursor = [this.changeBelow, undoAt ? 0 : before.cursor[1]];
+      if (this.changeBelow !== null) before.cursor = [this.changeBelow, undoAt ? undoAt[1] : cursor[0] < anchor[0] ? cursor[1] : 0];
       this.changeBelow = null;
       // Copiar líneas enteras, o pasarlas a mayúsculas, deja el cursor al principio de la primera, salvo que el cursor estuviera arriba del ancla:
       // ahí no se mueve, como en Vim.

@@ -2368,6 +2368,59 @@ describe('un párrafo con varias filas elegidas solo corre el cursor (#207)', ()
   });
 });
 
+describe('de la revisión: comillas y párrafos en visual, y gv y u tras un cambio de varias líneas (#207)', () => {
+  // Lo esperado sale de `loop.py vim`.
+  const cases: [string, string, Pos, string, Pos][] = [
+    ['uno\n\n\ndos tres', '<C-v>ipipd', [0, 0], 'dos tres', [0, 0]],
+    ['uno\n\n\ndos tres', 'vipipd', [0, 0], 'dos tres', [0, 0]],
+    ['uno\n\n\ndos tres', 'V2ipd', [0, 0], '', [0, 0]],
+    ['uno\n\n\ndos tres', 'v2ipd', [0, 0], 'dos tres', [0, 0]],
+    ['uno\n\n\ndos tres', 'v3ipd', [0, 0], '', [0, 0]],
+    ['uno\n\n\ndos tres', 'Vipd', [0, 0], 'dos tres', [0, 0]],
+    ['uno\n\n\ndos tres', 'Vapd', [0, 0], '', [0, 0]],
+    ['uno\n\n\ndos tres', 'vapapd', [0, 0], '', [0, 0]],
+    ['uno\nx\n\n\ndos tres\ny\n\nz', 'vipd', [0, 0], '\n\ndos tres\ny\n\nz', [0, 0]],
+    ['uno\nx\n\n\ndos tres\ny\n\nz', 'V2ipd', [0, 0], 'dos tres\ny\n\nz', [0, 0]],
+    ['uno\nx\n\n\ndos tres\ny\n\nz', 'V2apd', [0, 0], 'z', [0, 0]],
+    ['uno\nx\n\n\ndos tres\ny\n\nz', 'v2ipd', [1, 0], 'dos tres\ny\n\nz', [0, 0]],
+    ['uno\nx\n\n\ndos tres\ny\n\nz', 'v2ipd', [2, 0], 'uno\nx\n\nz', [2, 0]],
+    ['uno\nx\n\n\ndos tres\ny\n\nz', 'vipipd', [7, 0], 'uno\nx\n\n\ndos tres\ny\n', [6, 0]],
+    ['uno\n\ndos', 'd2ip', [0, 0], 'dos', [0, 0]],
+    ['uno\n\ndos', 'd3ip', [0, 0], '', [0, 0]],
+    ['uno\n\ndos', 'vipd', [1, 0], 'uno\ndos', [1, 0]],
+    ['uno\n\ndos', 'vipipd', [1, 0], 'uno', [0, 0]],
+    ['uno\n\ndos', 'Vapapd', [2, 0], 'uno', [0, 0]],
+    ['a "x y" b\nc "z w" d', '<C-v>ji"d', [0, 0], ' "x y" b\n "z w" d', [0, 0]],
+    ['a "x y" b\nc "z w" d', 'vji"d', [0, 0], ' "z w" d', [0, 0]],
+    ['a "x y" b\nc "z w" d', 'Vji"d', [0, 0], '', [0, 0]],
+    ['a "x y" b\nc "z w" d', 'vli"d', [0, 0], 'a "" b\nc "z w" d', [0, 3]],
+    ['a "x y" b\nc "z w" d', 'v$i"d', [0, 0], 'c "z w" d', [0, 0]],
+    ['a "x y" b\nc "z w" d', 'v$ji"jd', [0, 0], '', [0, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'l<C-v>jjSX<Esc>gv<Esc>', [0, 0], 'X\nstu vwx\nyz ab', [1, 1]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'l<C-v>jjSX<Esc>gvd', [0, 0], 'X\nsu vwx\nyz ab', [0, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'VjjcX<Esc>gvd', [0, 0], 'yz ab', [0, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'jVjjcX<Esc>gvd', [0, 0], 'abc def', [0, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'jjVjj<Esc>gg3ccX<Esc>gvd', [0, 0], 'X', [0, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'jVjjjo<Esc>gg3ccX<Esc>gv<Esc>', [0, 0], 'X\nstu vwx\nyz ab', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'VjcX<Esc>jll.u', [0, 0], 'X\nmno pqr\nstu vwx\nyz ab', [2, 2]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'llvjSX<Esc>u', [0, 0], 'abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'llvjjhCX<Esc>u', [0, 0], 'abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'lljjvkkSX<Esc>u', [0, 0], 'abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', [1, 2]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'lljvkhRX<Esc>u', [0, 0], 'abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', [1, 1]],
+    ['uno\nx\ny\n\nz', 'jVipd', [0, 0], '\nz', [0, 0]],
+    ['uno\nx\ny\n\n\nz', 'jjjjVipd', [0, 0], 'uno\nx\ny\nz', [3, 0]],
+    ['uno\nx\ny\n\n\nz', 'jjjjVapd', [0, 0], 'uno\nx\ny', [2, 0]],
+    ['uno\nx\ny\n\n\nz', 'jjjVapd', [0, 0], 'uno\nx\ny', [2, 0]],
+    ['uno\nx\ny\n\n\nz', 'VipipipipJ', [0, 0], 'uno x y z', [0, 7]],
+    ['  \nx', 'vapapd', [1, 0], '', [0, 0]],
+    ['uno dos tres\nx y', '<C-v>j$i"d', [0, 2], 'undos tres\nx ', [0, 2]],
+  ];
+  it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
+    const v = run(start, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+});
+
 describe('la columna que se ve, con tabs y emojis (#207)', () => {
   it('j, k, ↑, ↓ y `.` de una selección buscan la columna de la pantalla, como Vim', () => {
     // Lo esperado salió de `loop.py vim` con el mismo texto, las mismas teclas y el mismo cursor.
