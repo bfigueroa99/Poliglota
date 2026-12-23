@@ -85,6 +85,7 @@ describe('un caso del Misterio SQL', () => {
     await user.keyboard('{Control>}{Enter}{/Control}');
     expect(await screen.findByRole('cell', { name: '2' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Resultado' })).toHaveTextContent('1 fila');
+    expect(screen.getByRole('region', { name: 'Resultado' })).not.toHaveTextContent('se recortaron');
     expect(screen.getByText(/Llevas 2 consultas/)).toBeInTheDocument();
   });
 
@@ -104,11 +105,32 @@ describe('un caso del Misterio SQL', () => {
     expect(screen.queryByRole('region', { name: 'Error de SQL' })).not.toBeInTheDocument();
   });
 
+  it('un texto enorme se recorta y lo avisa', async () => {
+    const { user } = setup();
+    await write(user, 'SELECT hex(zeroblob(4000)) AS h');
+    await user.click(run());
+    const result = await screen.findByRole('region', { name: 'Resultado' });
+    expect(result).toHaveTextContent('Los textos muy largos se recortaron');
+    expect(within(result).getByRole('cell').textContent).toMatch(/^0{1000}…$/);
+  });
+
+  it('ATTACH no corre: el aviso lo explica, sin el mensaje de SQLite', async () => {
+    const { user } = setup();
+    await write(user, "ATTACH 'x.db' AS x");
+    await user.click(run());
+    const error = await screen.findByRole('region', { name: 'Error de SQL' });
+    expect(error).toHaveTextContent('ATTACH no se puede usar en el Misterio');
+    expect(error).not.toHaveTextContent('SQLite dice');
+  });
+
   it('una consulta vacía no corre: dice que falta escribirla', async () => {
     const { user } = setup();
     await user.clear(editor());
     await user.click(run());
-    expect(screen.getByRole('region', { name: 'Error de SQL' })).toHaveTextContent('Escribe una consulta antes de ejecutarla.');
+    const error = screen.getByRole('region', { name: 'Error de SQL' });
+    expect(error).toHaveTextContent('Escribe una consulta antes de ejecutarla.');
+    // Es un aviso nuestro, no de SQLite: sin «SQLite dice».
+    expect(error).not.toHaveTextContent('SQLite');
   });
 
   it('una consulta que no devuelve filas lo dice', async () => {
@@ -135,12 +157,19 @@ describe('un caso del Misterio SQL', () => {
     expect(onSolved).not.toHaveBeenCalled();
     expect(await axeViolations()).toEqual([]);
 
+    // Solo el nombre de pila de quien fue: se pide el completo y no cuenta.
+    await user.clear(accuseBox());
+    await user.type(accuseBox(), 'Bruno{Enter}');
+    expect(screen.getByRole('alert')).toHaveTextContent('Escribe el nombre completo, con nombre y apellido. Esto no cuenta como acusación.');
+    expect(screen.getByText(/Llevas 1 acusación equivocada/)).toBeInTheDocument();
+
     await user.clear(accuseBox());
     await user.type(accuseBox(), 'bruno salas{Enter}');
     expect(onSolved).toHaveBeenCalledTimes(1);
     expect(onSolved).toHaveBeenCalledWith({ stars: 2, detail: '1 acusación equivocada' });
     const closed = screen.getByRole('region', { name: 'Caso cerrado: fue Bruno Salas' });
-    expect(closed).toHaveTextContent("WHERE p.puerta = 'Cocina'");
+    expect(within(closed).getByRole('region', { name: 'Consulta que resuelve el caso' })).toHaveTextContent("WHERE p.puerta = 'Cocina'");
+    expect(within(closed).getByRole('region', { name: 'Consulta que resuelve el caso' })).toHaveAttribute('tabindex', '0');
     expect(closed).toHaveTextContent('Las puertas dicen el id; el nombre está en gente.');
     expect(screen.queryByRole('textbox', { name: /¿Quién fue?/ })).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('¡Caso cerrado! Fue Bruno Salas.');

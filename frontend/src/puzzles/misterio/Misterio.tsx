@@ -8,7 +8,7 @@ import { plural } from '../../ui/plural';
 import type { PuzzleProps } from '../types';
 import { runSql } from './client';
 import { explainError, type QueryOutcome } from './engine';
-import { misterioResult, sameName } from './rules';
+import { misterioResult, partOfName, sameName } from './rules';
 import type { MisterioDef } from './types';
 import './misterio.css';
 
@@ -40,7 +40,7 @@ function Case({ puzzle, onSolved }: PuzzleProps<MisterioDef>) {
   const run = async () => {
     if (busy) return;
     if (!query.trim()) {
-      setOutcome({ ok: false, error: 'Escribe una consulta antes de ejecutarla.' });
+      setOutcome({ ok: false, local: true, error: 'Escribe una consulta antes de ejecutarla.' });
       return;
     }
     setBusy(true);
@@ -73,6 +73,10 @@ function Case({ puzzle, onSolved }: PuzzleProps<MisterioDef>) {
     const given = answer.trim();
     if (!given) {
       setProblem('Escribe el nombre de quien acusas.');
+      return;
+    }
+    if (partOfName(given, puzzle.answer)) {
+      setProblem(`Escribe el nombre completo, con nombre y apellido. Esto no cuenta como acusación.`);
       return;
     }
     if (!sameName(given, puzzle.answer)) {
@@ -137,7 +141,8 @@ function Case({ puzzle, onSolved }: PuzzleProps<MisterioDef>) {
         <section className="card msq-closed" aria-labelledby={`${ids}-closed`}>
           <h3 id={`${ids}-closed`}>Caso cerrado: fue {puzzle.answer}</h3>
           <p>Una consulta que lo resuelve:</p>
-          <pre className="msq-solution">
+          {/* Con foco y nombre: en un teléfono la consulta se desplaza a lo ancho, también con el teclado. */}
+          <pre className="msq-solution" tabIndex={0} role="region" aria-label="Consulta que resuelve el caso">
             <code>{puzzle.solution}</code>
           </pre>
           <Markdown source={puzzle.epilogue} syntax="sql" />
@@ -189,8 +194,8 @@ function Outcome({ outcome }: { outcome: QueryOutcome }) {
     return (
       <section className="msq-error" aria-labelledby={`${ids}-title`}>
         <h3 id={`${ids}-title`}>Error de SQL</h3>
-        <p>{outcome.timedOut ? outcome.error : explainError(outcome.error)}</p>
-        {!outcome.timedOut && (
+        <p>{outcome.local ? outcome.error : explainError(outcome.error)}</p>
+        {!outcome.local && (
           <p className="small">
             SQLite dice: <code className="inline-code">{outcome.error}</code>
           </p>
@@ -217,6 +222,7 @@ function Outcome({ outcome }: { outcome: QueryOutcome }) {
           : shown < result.total
             ? `Se muestran ${shown} de ${result.total} filas.`
             : plural(result.total, 'fila')}
+        {result.clipped && ' Los textos muy largos se recortaron (terminan en «…») para que la página no se trabe.'}
       </p>
       {/* Con foco y nombre: una tabla ancha se desplaza con el teclado. */}
       <div className="msq-table-wrap" tabIndex={0} role="region" aria-label="Filas del resultado">

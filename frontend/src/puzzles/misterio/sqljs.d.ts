@@ -8,6 +8,7 @@ declare module 'sql.js' {
     step(): boolean;
     get(): SqlValue[];
     getColumnNames(): string[];
+    getSQL(): string;
     free(): boolean;
   }
 

@@ -14,6 +14,16 @@ export const normalizeName = (s: string) =>
 
 export const sameName = (given: string, answer: string) => normalizeName(given) === normalizeName(answer);
 
+/**
+ * Solo una parte del nombre de la respuesta («Elena», «torres»): se pide el nombre completo sin contarlo como acusación,
+ * para no castigar a quien sí lo encontró. Un nombre que no es parte de la respuesta no entra aquí.
+ */
+export function partOfName(given: string, answer: string): boolean {
+  const words = normalizeName(given).split(' ').filter(Boolean);
+  const full = normalizeName(answer).split(' ');
+  return words.length > 0 && words.length < full.length && words.every((w) => full.includes(w));
+}
+
 /** Consultar no cuesta nada; cada acusación equivocada quita una estrella (nunca menos de una). */
 export function misterioResult(wrong: number): PuzzleResult {
   const stars = wrong === 0 ? 3 : wrong === 1 ? 2 : 1;

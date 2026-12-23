@@ -1,11 +1,14 @@
 // El Misterio SQL en el build de producción, con las cabeceras de nginx (la CSP de la página no deja compilar
 // WebAssembly): las consultas corren en SQLite de verdad, en el worker, con sql.js servido por la misma app y sin
 // pedir nada a otro servidor; un error de SQL se lee sin romper la pantalla; una consulta sin fin se corta y la
-// siguiente corre igual; y en el teléfono la tabla del resultado se desplaza dentro de su caja.
+// siguiente corre igual; y en el teléfono (también a 320 px con letra muy grande) la tabla del resultado y la solución
+// se desplazan dentro de su caja, y axe no encuentra faltas con el caso abierto ni cerrado.
 
+import { emptyProgress, type Progress } from '../../src/core/game';
 import { CASES } from '../../src/puzzles/misterio/cases';
 import { expect, test } from '../fixtures/prueba';
-import { sinScrollHorizontal } from '../paginas/diseno';
+import { CLAVE_PROGRESO } from '../paginas/App';
+import { revisarConAxe, sinScrollHorizontal } from '../paginas/diseno';
 import { Puzzles } from '../paginas/Puzzles';
 
 const caso = CASES[0];
@@ -85,13 +88,46 @@ test('acusar a quien no es quita una estrella; con la consulta que lo resuelve, 
 test.describe('en un teléfono de 390 px', () => {
   test.use({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 
-  test('una tabla ancha se desplaza dentro de su caja, sin desbordar la página', async ({ page }) => {
+  test('una tabla ancha se desplaza dentro de su caja, sin desbordar la página; axe sin faltas, también con el caso cerrado', async ({ page }) => {
     const seccion = new Puzzles(page);
     await abrir(seccion);
-    await correr(page, 'SELECT a.*, t.*, a.puerta || \' · \' || t.nombre || \' · \' || t.area AS resumen_largo FROM accesos AS a JOIN tripulantes AS t ON t.id = a.tripulante_id');
+    await correr(page, "SELECT a.*, t.*, a.puerta || ' · ' || t.nombre || ' · ' || t.area AS resumen_largo FROM accesos AS a JOIN tripulantes AS t ON t.id = a.tripulante_id");
     const caja = page.getByRole('region', { name: 'Filas del resultado' });
     await expect(caja).toBeVisible({ timeout: 15_000 });
     expect(await caja.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
     await sinScrollHorizontal(page, 'Misterio SQL con una tabla ancha');
+    expect((await revisarConAxe(page)).faltas, 'caso abierto').toEqual([]);
+
+    await seccion.misterio(caso);
+    await expect(page.getByRole('region', { name: 'Consulta que resuelve el caso' })).toBeVisible();
+    await sinScrollHorizontal(page, 'Misterio SQL cerrado');
+    expect((await revisarConAxe(page)).faltas, 'caso cerrado').toEqual([]);
+  });
+});
+
+test.describe('a 320 px con letra muy grande', () => {
+  test.use({ viewport: { width: 320, height: 700 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+
+  test('nada se desborda: el caso, el error, la acusación y el caso cerrado; axe sin faltas', async ({ page }) => {
+    const progreso: Progress = { ...emptyProgress(), onboarded: true, reading: { size: 'xlarge', motion: 'auto', at: '2026-12-23T12:00:00.000Z' } };
+    await page.addInitScript(({ clave, progreso }) => localStorage.setItem(clave, JSON.stringify(progreso)), { clave: CLAVE_PROGRESO, progreso });
+    await page.goto(`/#puzzle-misterio--${caso.id}`);
+    await expect(page.getByRole('heading', { level: 2, name: caso.title })).toBeVisible();
+    expect(await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(20);
+    await sinScrollHorizontal(page, 'caso con letra muy grande');
+
+    await correr(page, 'SELECT nombre FROM tripulante');
+    await expect(page.getByRole('region', { name: 'Error de SQL' })).toBeVisible({ timeout: 15_000 });
+    const campo = page.getByRole('textbox', { name: '¿Quién fue? Escribe su nombre completo' });
+    await campo.fill('Bruno Salas');
+    await campo.press('Enter');
+    await expect(page.getByRole('alert')).toBeVisible();
+    await sinScrollHorizontal(page, 'error y acusación equivocada con letra muy grande');
+    expect((await revisarConAxe(page)).faltas, 'caso abierto').toEqual([]);
+
+    await new Puzzles(page).misterio(caso);
+    await expect(page.getByRole('region', { name: 'Consulta que resuelve el caso' })).toBeVisible();
+    await sinScrollHorizontal(page, 'caso cerrado con letra muy grande');
+    expect((await revisarConAxe(page)).faltas, 'caso cerrado').toEqual([]);
   });
 });

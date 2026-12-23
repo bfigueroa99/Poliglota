@@ -27,6 +27,7 @@
 
 .msq-query {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
@@ -108,6 +109,8 @@
 
 .msq-accuse {
   display: grid;
+  /* minmax(0, 1fr): con letra muy grande, el campo y su botón bajan de línea en vez de ensanchar la página. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
@@ -116,7 +119,7 @@
 }
 
 .msq-answer {
-  flex: 1 1 12rem;
+  flex: 1 1 10rem;
   min-width: 0;
   padding: 8px 10px;
   border: 1px solid var(--border-strong);

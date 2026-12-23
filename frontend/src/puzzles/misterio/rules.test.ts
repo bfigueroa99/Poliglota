@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { misterioResult, sameName } from './rules';
+import { misterioResult, partOfName, sameName } from './rules';
 
 describe('sameName', () => {
   it('no mira mayúsculas, tildes ni espacios de más', () => {
@@ -12,6 +12,22 @@ describe('sameName', () => {
     expect(sameName('Elena', 'Elena Torres')).toBe(false);
     expect(sameName('Elena Torre', 'Elena Torres')).toBe(false);
     expect(sameName('Bruno Salas', 'Elena Torres')).toBe(false);
+  });
+});
+
+describe('partOfName', () => {
+  it('reconoce el nombre o el apellido solos, para pedir el completo sin contarlo', () => {
+    expect(partOfName('Elena', 'Elena Torres')).toBe(true);
+    expect(partOfName(' torres ', 'Elena Torres')).toBe(true);
+    expect(partOfName('Ines', 'Inés Rojas')).toBe(true);
+  });
+
+  it('no lo es el nombre completo, otro nombre ni un pedazo de palabra', () => {
+    expect(partOfName('Elena Torres', 'Elena Torres')).toBe(false);
+    expect(partOfName('Bruno', 'Elena Torres')).toBe(false);
+    expect(partOfName('Elena Salas', 'Elena Torres')).toBe(false);
+    expect(partOfName('Ele', 'Elena Torres')).toBe(false);
+    expect(partOfName('', 'Elena Torres')).toBe(false);
   });
 });
 

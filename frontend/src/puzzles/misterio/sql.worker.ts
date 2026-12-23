@@ -13,10 +13,8 @@ export interface SqlRequest {
   query: string;
 }
 
-export interface SqlReply {
-  id: number;
-  outcome: QueryOutcome;
-}
+/** `ready`: SQLite ya cargó y la consulta empieza (desde ahí corre su tope); `done`: lo que dio. */
+export type SqlReply = { id: number; kind: 'ready' } | { id: number; kind: 'done'; outcome: QueryOutcome };
 
 let sql: Promise<SqlJsStatic> | null = null;
 
@@ -25,10 +23,12 @@ self.onmessage = async (e: MessageEvent<SqlRequest>) => {
   let outcome: QueryOutcome;
   try {
     sql ??= initSqlJs({ locateFile: () => wasmUrl });
-    outcome = runQuery(await sql, setup, query);
+    const ready = await sql;
+    self.postMessage({ id, kind: 'ready' } satisfies SqlReply);
+    outcome = runQuery(ready, setup, query);
   } catch {
     sql = null;
-    outcome = { ok: false, error: 'No se pudo cargar SQLite en este navegador. Recarga la página y vuelve a intentarlo.' };
+    outcome = { ok: false, local: true, error: 'No se pudo cargar SQLite en este navegador. Recarga la página y vuelve a intentarlo.' };
   }
-  self.postMessage({ id, outcome } satisfies SqlReply);
+  self.postMessage({ id, kind: 'done', outcome } satisfies SqlReply);
 };

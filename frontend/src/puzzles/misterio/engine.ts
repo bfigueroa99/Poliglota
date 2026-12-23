@@ -5,6 +5,18 @@ import type { SqlJsStatic, SqlValue } from 'sql.js';
 
 /** Las filas que se muestran como mucho: una consulta sin filtro sobre un cruce de tablas puede traer miles. */
 export const MAX_ROWS = 200;
+/** Los caracteres de una celda que se muestran: un `zeroblob` o un `printf` enorme trae megas en una sola. */
+export const MAX_CELL = 1000;
+/** Los caracteres de todo el resultado: pasado esto se dejan de guardar filas (se siguen contando). Mandar y dibujar
+ *  megas de texto congelaba la página aun después de que la consulta terminara. */
+export const MAX_RESULT_CHARS = 200_000;
+
+/**
+ * Lo que no se deja correr: ATTACH y VACUUM INTO escriben archivos en el sistema de archivos del worker, que se
+ * reutiliza entre consultas; con eso una consulta le dejaría datos a la siguiente y la memoria crecería sin tope.
+ * DETACH va con ATTACH. Se mira el comienzo de cada sentencia, después de los comentarios.
+ */
+const FORBIDDEN = /^(?:\s|--[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)*(ATTACH|DETACH|VACUUM)\b/i;
 
 export type Cell = string | number | null;
 
@@ -14,14 +26,23 @@ export interface QueryResult {
   rows: Cell[][];
   /** Todas las filas que devolvió la consulta. */
   total: number;
+  /** Se recortaron celdas largas, o se dejaron de guardar filas por el tope de caracteres. */
+  clipped: boolean;
 }
 
 export type QueryOutcome =
   /** `result` es null si ninguna sentencia devuelve columnas (por ejemplo, un UPDATE). */
   | { ok: true; result: QueryResult | null }
-  | { ok: false; error: string; timedOut?: boolean };
+  /** `local`: el mensaje es nuestro, en español, y no de SQLite; `timedOut`: se cortó por tiempo. */
+  | { ok: false; error: string; timedOut?: boolean; local?: boolean };
 
-const cell = (v: SqlValue): Cell => (v instanceof Uint8Array ? `[${v.length} bytes]` : v);
+const cell = (v: SqlValue): Cell => {
+  if (v instanceof Uint8Array) return `[${v.length} bytes]`;
+  return typeof v === 'string' && v.length > MAX_CELL ? `${v.slice(0, MAX_CELL)}…` : v;
+};
+
+/** El largo de una celda tal como se va a mostrar. */
+const size = (c: Cell) => (c === null ? 4 : String(c).length);
 
 /**
  * Arma la base del caso, corre la consulta y la cierra: cada consulta empieza de la base intacta, así un DELETE o un DROP
@@ -34,14 +55,36 @@ export function runQuery(SQL: SqlJsStatic, setup: string, query: string, maxRows
     let result: QueryResult | null = null;
     for (const stmt of db.iterateStatements(query)) {
       try {
+        const forbidden = FORBIDDEN.exec(stmt.getSQL());
+        if (forbidden) {
+          return {
+            ok: false,
+            error: `${forbidden[1].toUpperCase()} no se puede usar en el Misterio: cada consulta trabaja solo con la base del caso.`,
+            local: true,
+          };
+        }
         const columns = stmt.getColumnNames();
         const rows: Cell[][] = [];
         let total = 0;
+        let chars = 0;
+        let clipped = false;
         while (stmt.step()) {
-          if (total < maxRows) rows.push(stmt.get().map(cell));
           total++;
+          if (rows.length >= maxRows || chars > MAX_RESULT_CHARS) {
+            if (rows.length < maxRows) clipped = true;
+            continue;
+          }
+          const raw = stmt.get();
+          const row = raw.map(cell);
+          if (row.some((c, i) => c !== raw[i] && !(raw[i] instanceof Uint8Array))) clipped = true;
+          chars += row.reduce<number>((n, c) => n + size(c), 0);
+          if (chars > MAX_RESULT_CHARS) {
+            clipped = true;
+            continue;
+          }
+          rows.push(row);
         }
-        if (columns.length > 0) result = { columns, rows, total };
+        if (columns.length > 0) result = { columns, rows, total, clipped };
       } finally {
         stmt.free();
       }
