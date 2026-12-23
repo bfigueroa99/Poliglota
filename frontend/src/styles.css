@@ -4260,6 +4260,20 @@ a.path-link:hover {
   overflow-wrap: anywhere;
 }
 
+/* El festejo de 7, 30 o 100 días compartidos: en la misma fila, con el acento y sin moverse. Con la letra al 200 % en un
+   teléfono, «compartiendo» no cabe en la columna y se parte con guion, como en «Guiones solo con la letra grande». */
+.friends-milestone {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+@media (max-width: 16em) {
+  .friends-milestone {
+    hyphens: auto;
+    hyphenate-limit-chars: 6 3 3;
+  }
+}
+
 .friends-actions {
   display: flex;
   flex-wrap: wrap;
