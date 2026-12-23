@@ -402,6 +402,106 @@ class IssuesTest(unittest.TestCase):
         self.assertIn("403", nota)
 
 
+def evento(tipo, quien, cuando, etiqueta=None, app=None, **mas):
+    """Un renglón del timeline de un issue, con los campos que pide `comprobar_aceptacion`."""
+    return {"event": tipo, "actor": quien, "label": etiqueta, "app": app, "created_at": cuando, "updated_at": None, **mas}
+
+
+class ReporteAceptadoTest(unittest.TestCase):
+    """#190, opción (a): el dueño lee el reporte de un jugador y le pone la etiqueta; el loop lo toma como pedido."""
+
+    ETIQUETA = "loop:reporte-aceptado"
+    PUSO = "2026-12-07T08:00:00Z"
+
+    def reporte(self, **mas):
+        return {"number": 7, "title": "Error en vim/salir", "author_association": "NONE", "labels": [self.ETIQUETA],
+                "updated_at": self.PUSO, **mas}
+
+    def leer(self, timeline, codigo=0, **mas):
+        """Lee un solo reporte con ese timeline, como si `gh` contestara; devuelve los grupos y las órdenes."""
+        ordenes = []
+
+        def correr(orden):
+            ordenes.append(" ".join(orden))
+            if "/timeline" in ordenes[-1]:
+                return respuesta(codigo, "".join(json.dumps(e) + "\n" for e in timeline), "HTTP 502" if codigo else "")
+            return respuesta(0, json.dumps(self.reporte(**mas)) + "\n")
+
+        items, _ = L.leer_issues(correr)
+        return L.clasificar_issues(items, ahora=AHORA), ordenes
+
+    def test_la_etiqueta_que_puso_el_dueno_lo_vuelve_un_pedido(self):
+        g, ordenes = self.leer([evento("labeled", L.DUENO, self.PUSO, self.ETIQUETA)])
+        self.assertEqual([i["number"] for i in g["pedido"]], [7])
+        self.assertEqual(g["ajenos"], [])
+        self.assertIn(f"repos/{L.REPO}/issues/7/timeline", ordenes[1])
+
+    def test_que_este_la_etiqueta_no_basta_si_la_puso_otro(self):
+        g, _ = self.leer([evento("labeled", "otra-persona", self.PUSO, self.ETIQUETA)])
+        self.assertEqual(g["pedido"], [])
+        self.assertIn("la puso otra-persona", g["ajenos"][0]["aceptacion"])
+
+    def test_cuenta_quien_la_puso_la_ultima_vez(self):
+        # El dueño la puso, se quitó y otro la volvió a poner: la que está ahora no es la del dueño.
+        g, _ = self.leer([evento("labeled", L.DUENO, "2026-12-07T06:00:00Z", self.ETIQUETA),
+                          evento("unlabeled", L.DUENO, "2026-12-07T07:00:00Z", self.ETIQUETA),
+                          evento("labeled", "otra-persona", self.PUSO, self.ETIQUETA)])
+        self.assertEqual(g["pedido"], [])
+
+    def test_otra_etiqueta_del_dueno_no_la_acepta(self):
+        g, _ = self.leer([evento("labeled", "otra-persona", self.PUSO, self.ETIQUETA),
+                          evento("labeled", L.DUENO, self.PUSO, "bug")])
+        self.assertEqual(g["pedido"], [])
+
+    def test_la_que_puso_un_agente_con_la_cuenta_del_dueno_no_vale(self):
+        # El loop escribe con la cuenta del dueño, a través de la app de Claude: GitHub lo anota en el evento.
+        g, _ = self.leer([evento("labeled", L.DUENO, self.PUSO, self.ETIQUETA, app="claude")])
+        self.assertEqual(g["pedido"], [])
+        self.assertIn("app claude", g["ajenos"][0]["aceptacion"])
+
+    def test_si_el_reporte_cambio_despues_hay_que_aceptarlo_de_nuevo(self):
+        # Quien lo abrió puede editar su texto cuando quiera: el dueño aceptó lo que leyó, no lo que diga después.
+        puso = evento("labeled", L.DUENO, self.PUSO, self.ETIQUETA)
+        g, _ = self.leer([puso], updated_at="2026-12-07T08:30:00Z")
+        self.assertEqual(g["pedido"], [])
+        self.assertIn("cambió después", g["ajenos"][0]["aceptacion"])
+        # Que alguien lo nombre en un commit no es volver a leerlo.
+        g, _ = self.leer([puso, evento("referenced", L.DUENO, "2026-12-07T09:00:00Z")], updated_at="2026-12-07T08:30:00Z")
+        self.assertEqual(g["pedido"], [])
+
+    def test_lo_que_comenta_el_loop_al_tomarlo_no_lo_invalida(self):
+        g, _ = self.leer([evento("labeled", L.DUENO, self.PUSO, self.ETIQUETA),
+                          evento("commented", L.DUENO, "2026-12-07T08:30:00Z", app="claude", updated_at="2026-12-07T08:30:00Z")],
+                         updated_at="2026-12-07T08:30:00Z")
+        self.assertEqual([i["number"] for i in g["pedido"]], [7])
+
+    def test_las_demas_etiquetas_del_loop_siguen_mandando(self):
+        puso = [evento("labeled", L.DUENO, self.PUSO, self.ETIQUETA)]
+        g, _ = self.leer(puso, labels=[self.ETIQUETA, "loop:necesita-humano"])
+        self.assertEqual([i["number"] for i in g["esperando"]], [7])
+        g, _ = self.leer(puso, labels=[self.ETIQUETA, "loop:ignorar"])
+        self.assertEqual([i["number"] for i in g["ignorados"]], [7])
+
+    def test_si_no_se_puede_comprobar_no_se_abre(self):
+        g, _ = self.leer([], codigo=1)
+        self.assertEqual(g["pedido"], [])
+        self.assertIn("no comprobado", g["ajenos"][0]["aceptacion"])
+        # Y clasificar sin haber leído quién la puso (un listado que no pasó por leer_issues) tampoco lo acepta.
+        self.assertEqual(L.clasificar_issues([self.reporte()], ahora=AHORA)["pedido"], [])
+
+    def test_sin_la_etiqueta_no_se_pregunta_nada(self):
+        g, ordenes = self.leer([], labels=["bug"])
+        self.assertEqual([i["number"] for i in g["ajenos"]], [7])
+        self.assertEqual(len(ordenes), 1)
+
+    def test_el_parte_dice_por_que_no_vale_y_marca_los_aceptados(self):
+        ajeno = self.reporte(aceptacion="la puso otra-persona")
+        self.assertEqual(L.texto_ajenos([ajeno, {"number": 9, "labels": []}]),
+                         "#7 (loop:reporte-aceptado no vale: la puso otra-persona), #9")
+        self.assertIn("reporte de un jugador", L.texto_pedido(self.reporte(aceptacion="")))
+        self.assertNotIn("jugador", L.texto_pedido({"number": 1, "title": "x", "author_association": "OWNER", "labels": []}))
+
+
 # ---------------------------------------------------------------- puerta (piezas)
 
 SALIDA_VERDE = """

@@ -40,7 +40,8 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   equivoca juega otra, con lo que le costó, antes de seguir. El mapa muestra el dominio de cada nivel con tres marcas.
   Lo jugado antes de que hubiera rondas sigue abierto. Una ronda limpia ofrece un **desafío** de 3 ejercicios difíciles,
   el cierre de cada ronda ofrece **tarjetas de recuerdo** (sus preguntas sin opciones, como Duolingo desde octubre de
-  2026) y en un nivel 5 aciertos seguidos devuelven una vida.
+  2026) y en un nivel 5 aciertos seguidos devuelven una vida. Para esa cuenta sirve cualquier acierto, también uno con
+  ayuda, sobre el par o bajo la meta; un error o ver la solución la empiezan de nuevo.
 - **Dificultad a tu medida**: cada pista lleva tu habilidad (un rating tipo Elo, como el primer Birdbrain de
   Duolingo) que se corrige con cada respuesta, y cada ejercicio una dificultad estimada (por su tipo, su lugar en la
   pista y si es de un jefe). Desde el cuarto nivel, cada ronda trae ejercicios de **repaso** de niveles ya jugados (1,
