@@ -278,6 +278,83 @@ describe('la racha con amigos', () => {
     expect(within(card).getByRole('heading', { name: 'Racha con amigos' })).toHaveFocus();
   });
 
+  it('«No quiero compartir mi racha» pregunta antes, junto al botón, y deja la tarjeta sin códigos', async () => {
+    list = {
+      ...EMPTY,
+      friends: [
+        { id: 'f1', username: 'beto', days: 12 },
+        { id: 'f2', username: 'cami', days: 3 },
+      ],
+      invite: { code: 'ABCDE23456', expiresAt: '2026-12-29T15:00:00Z' },
+      blocked: [{ id: 'b1', username: 'dani' }],
+    };
+    serve({ 'POST friends/opt-out/': change({ friends: [], invite: null, sharing: false }) });
+    const { user, card } = await openFriends();
+    const button = within(card).getByRole('button', { name: 'No quiero compartir mi racha' });
+    await user.click(button);
+    const dialog = within(card).getByRole('alertdialog', { name: 'No compartir mi racha' });
+    expect(dialog).toHaveAccessibleDescription(
+      '¿No compartir tu racha con nadie? Se terminan tus 2 rachas compartidas, con las solicitudes y el código que tengas, sin avisarle a nadie. Nadie podrá pedirte compartirla, y tú tampoco podrás invitar. Tu propia racha sigue igual.',
+    );
+    // La pregunta queda donde se apretó, no arriba junto a la lista.
+    expect(dialog.closest('.friends-opt-out')).not.toBeNull();
+    expect(await axeViolations()).toEqual([]);
+    await user.keyboard('{Escape}');
+    expect(within(card).getByRole('button', { name: 'No quiero compartir mi racha' })).toHaveFocus();
+    expect(network.calls.some((c) => c.method !== 'GET' && c.path.startsWith('friends/'))).toBe(false);
+
+    await user.click(within(card).getByRole('button', { name: 'No quiero compartir mi racha' }));
+    await user.click(within(card).getByRole('button', { name: 'Sí, no compartir' }));
+    expect(await within(card).findByRole('button', { name: 'Volver a compartir mi racha' })).toBeInTheDocument();
+    expect(within(card).getByRole('heading', { name: 'Racha con amigos' })).toHaveFocus();
+    expect(within(card).getByRole('status')).toHaveTextContent('Ya no compartes tu racha con nadie.');
+    expect(card).toHaveTextContent('Elegiste no compartir tu racha');
+    for (const gone of ['Crear un código', 'Enviar solicitud', 'No quiero compartir mi racha']) {
+      expect(within(card).queryByRole('button', { name: gone })).not.toBeInTheDocument();
+    }
+    expect(within(card).queryByLabelText('Código que te dieron')).not.toBeInTheDocument();
+    // Los bloqueos quedan: se pueden mirar y quitar.
+    expect(within(card).getByRole('button', { name: 'Desbloquear a dani' })).toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it.each([
+    [0, '¿No compartir tu racha con nadie? Se borran las solicitudes y el código que tengas, sin avisarle a nadie.'],
+    [1, '¿No compartir tu racha con nadie? Se termina tu racha compartida, con las solicitudes'],
+  ])('con %i rachas compartidas, la pregunta no promete terminar lo que no hay', async (count, text) => {
+    list = { ...EMPTY, friends: count ? [{ id: 'f1', username: 'beto', days: 12 }] : [] };
+    serve();
+    const { user, card } = await openFriends();
+    await user.click(within(card).getByRole('button', { name: 'No quiero compartir mi racha' }));
+    expect(within(card).getByRole('alertdialog')).toHaveTextContent(text);
+  });
+
+  it('quien no comparte puede volver a hacerlo, y el foco va a crear un código', async () => {
+    list = { ...EMPTY, sharing: false };
+    serve({ 'DELETE friends/opt-out/': change({ sharing: true }) });
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    const card = await screen.findByRole('region', { name: 'Racha con amigos' });
+    await user.click(await within(card).findByRole('button', { name: 'Volver a compartir mi racha' }));
+    expect(await within(card).findByRole('button', { name: 'Crear un código' })).toHaveFocus();
+    expect(within(card).getByRole('status')).toHaveTextContent('Ya puedes compartir tu racha otra vez.');
+    expect(within(card).getByRole('button', { name: 'Enviar solicitud' })).toBeInTheDocument();
+  });
+
+  it('abrir un enlace sin compartir la racha dice que para responder hay que volver a compartirla', async () => {
+    list = { ...EMPTY, sharing: false };
+    serve({ 'DELETE friends/opt-out/': change({ sharing: true }) });
+    const user = userEvent.setup();
+    renderApp('#amigos-abcde23456');
+    const card = await screen.findByRole('region', { name: 'Racha con amigos' });
+    await within(card).findByRole('button', { name: 'Volver a compartir mi racha' });
+    expect(within(card).getByRole('status')).toHaveTextContent('Te invitaron con un enlace, pero elegiste no compartir tu racha.');
+    await user.click(within(card).getByRole('button', { name: 'Volver a compartir mi racha' }));
+    // Al volver, el código del enlace sigue puesto, y enviar la solicitud sigue siendo un botón.
+    expect(await within(card).findByLabelText('Código que te dieron')).toHaveValue('ABCDE-23456');
+    expect(network.calls.some((c) => c.path === 'friends/redeem/')).toBe(false);
+  });
+
   it('quien está bloqueado se puede desbloquear', async () => {
     list = { ...EMPTY, blocked: [{ id: 'b1', username: 'beto' }] };
     serve({ 'DELETE friends/blocks/b1/': change({ blocked: [] }) });

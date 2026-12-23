@@ -57,11 +57,12 @@ de la cookie `csrftoken` (la cookie se lee desde JavaScript).
 | `GET /api/leaderboard/?period=week\|all` | `{"period", "entries": [{"rank", "username", "xp", "medal"}], "me": {"rank", "xp", "medal"} \| null}`. Los 20 primeros; `week` por omisión. `medal` es la medalla que el jugador destaca, `{"track", "grade"}` (`grade`: `bronce`, `plata`, `oro` o `epica`), o `null`. |
 | `POST /api/certificates/` `{"track"}` | Emite el certificado de esa pista, o devuelve el que ya tiene: 201 (nuevo) o 200 `{"certificate": {"code", "name", "track", "trackName", "issuedAt"}}`. Solo si el progreso **guardado** lo respalda: el reclamo en `certificates`, el examen aprobado en `exams` (con `passedAt` y una mejor nota que aprueba: el 90 % de `total`, redondeado hacia arriba) y todos los niveles de la pista (los saltados cuentan); en JavaScript y Python, además, sus talleres y labs con todos los pasos (`progress/certification.py`). Si no, 409 `{"errors": ["…"]}` con lo que falta. 401 sin sesión, 404 `{"error": "No hay una pista con ese id."}`, 429 pasados 30 pedidos por minuto del mismo jugador. |
 | `GET /api/certificates/<código>/` | Público, sin sesión: `{"certificate": {"code", "name", "track", "trackName", "issuedAt"}}`, o 404 `{"error": "No hay un certificado con ese código."}`. El código son 10 caracteres de `23456789ABCDEFGHJKMNPQRSTUVWXYZ` (sin los que se confunden al copiarlos). Solo eso: ni el usuario ni el progreso. |
-| `GET /api/friends/` | La racha con amigos de quien tiene la sesión: `{"friends": [{"id", "username", "days"}], "requests": [{"id", "username"}], "sent": [{"id", "on"}], "invite": {"code", "expiresAt"} \| null, "blocked": [{"id", "username"}], "limit"}` (ver «Racha con amigos»). |
+| `GET /api/friends/` | La racha con amigos de quien tiene la sesión: `{"friends": [{"id", "username", "days"}], "requests": [{"id", "username"}], "sent": [{"id", "on"}], "invite": {"code", "expiresAt"} \| null, "blocked": [{"id", "username"}], "limit", "sharing"}` (ver «Racha con amigos»). |
 | `POST /api/friends/invite/` · `DELETE /api/friends/invite/` | Crea un código nuevo (201; el anterior deja de servir) o lo anula (200). 409 `{"error": "…"}` con 5 rachas compartidas o 5 solicitudes sin responder. |
 | `POST /api/friends/redeem/` `{"code"}` | Usa el código de otra persona: le deja una solicitud. 404 `{"error": "Ese código no sirve: …"}`, siempre igual, si está mal escrito, usado, vencido o de alguien con quien hay un bloqueo; 409 si es propio, si ya comparten o si no queda lugar; 429 pasados 10 intentos en 10 minutos. |
 | `POST /api/friends/<id>/accept/` · `POST /api/friends/<id>/block/` · `DELETE /api/friends/<id>/` | Aceptar una solicitud (solo quien creó el código); cortar y bloquear; dejar de compartir, rechazar o retirar. 404 `{"error": "Eso ya no está. …"}` con un id ajeno o que no existe. |
 | `DELETE /api/friends/blocks/<id>/` | Desbloquear a alguien. |
+| `POST /api/friends/opt-out/` · `DELETE /api/friends/opt-out/` | «No quiero compartir mi racha» (termina sus amistades, sus solicitudes y su código; `sharing` pasa a `false`) o volver a compartirla. Las dos se pueden repetir. Mientras no comparte, crear o usar un código da 409. |
 | `GET /api/tracks/` | `{"tracks": [Track, …]}` en el orden de la app, con `ETag` (y 304 con `If-None-Match`). |
 | `GET /api/tracks/?summary=1` | `{"tracks": […]}`: las mismas pistas con sus datos y mundos, pero cada nivel es solo `{id, title, boss?, exerciseCount}` (sin lección ni ejercicios). Mismo orden; su propia `ETag` y 304. |
 | `GET /api/tracks/<id>/` | `{"track": Track}`: una pista completa, igual que en la lista, con su `ETag` y 304; 404 `{"error": "No existe esa pista."}`. |
@@ -178,7 +179,11 @@ Detalles que importan al cliente:
   en `DailyStreak`: mirar la lista a cada rato no dice a qué hora juega. Los ids son UUID al azar. Una cuenta desactivada desaparece de las listas; borrarla
   borra lo suyo. Con `DJANGO_FRIEND_STREAK=0` todas sus rutas responden 404 `{"error": "Este servidor no tiene la racha con
   amigos."}`, antes de mirar la sesión (también sin ella), y la app no la muestra. Un método que la ruta no acepta sigue
-  dando 405. Lo guardado queda, y lo que vence mientras tanto lo borra igual `clear_expired_invites`.
+  dando 405. Lo guardado queda, y lo que vence mientras tanto lo borra igual `clear_expired_invites`. Cada cuenta puede
+  decir «No quiero compartir mi racha» (`opt-out/`, `FriendOptOut`): se borran todas sus amistades y solicitudes, también
+  las vencidas, su código y la racha que los demás veían de ella hoy, sin avisarle a nadie; los bloqueos quedan. Para los
+  demás es igual que si los hubiera dejado, y su código viejo responde lo mismo que uno mal escrito. Mientras siga así no
+  puede crear ni usar códigos (409), y volver a compartir no devuelve nada de antes.
 - **Contenido**: cada pista tiene exactamente la forma de `Track` en `src/core/types.ts`, con las claves en el orden
   del tipo. Los opcionales vacíos no se mandan (`hint`, `code`, `placeholder`, `caseSensitive` falso,
   `minAccuracy`, `feedback`, `lineFeedback`) y `boss` solo va cuando es `true`. La lista completa pesa cientos de KB:
@@ -440,8 +445,8 @@ botón, a lo más una hora después de que vuelva a mirarla. Lo que importa si s
 
   El progreso no se toca: no vive en ese caché.
 
-**Volver a una versión sin la racha con amigos.** `friends/0001_initial` solo crea tablas propias, y `migrate friends zero`
-las quita (con las rachas compartidas y los bloqueos) sin tocar cuentas ni progreso. Tiene que correrlo el código nuevo: el
+**Volver a una versión sin la racha con amigos.** Las migraciones de `friends` solo crean tablas propias, y `migrate friends
+zero` las quita (con las rachas compartidas y los bloqueos) sin tocar cuentas ni progreso. Tiene que correrlo el código nuevo: el
 anterior no conoce `friends` y responde «No installed app with label 'friends'». Y va con el backend detenido, porque en los
 dos órdenes hay un rato en que borrar una cuenta en el admin da error: con el código nuevo y sin las tablas, falla siempre;
 con el código anterior y las tablas puestas, falla si la cuenta tiene filas ahí.
@@ -451,6 +456,9 @@ docker compose stop backend
 docker compose run --rm -e POLIGLOTA_MIGRATE_ON_START=0 backend python manage.py migrate friends zero
 git checkout <versión anterior> && docker compose up -d --build
 ```
+
+A una versión que tiene la racha pero no «No quiero compartir mi racha» (anterior al Loop 172), igual, con `migrate friends
+0001_initial` en vez de `zero`: quita solo `FriendOptOut`, y las cuentas que no compartían vuelven a poder hacerlo.
 
 **Varias réplicas del backend** (`docker compose up -d --scale backend=3`; nginx reparte entre ellas): el
 entrypoint migra con `migrate_locked`, así que migra una y las demás esperan el candado. Quien prefiera migrar a mano

@@ -12,6 +12,9 @@ Políglota no pide la edad, así que puede haber menores jugando: ante la duda, 
 - Cualquiera de los dos la deja cuando quiera, o bloquea. Al otro no se le avisa, y un bloqueo no se distingue de un
   código malo.
 - Lo de otros responde «no está», igual que lo que no existe.
+- Quien no quiere compartir su racha con nadie lo dice una vez (`FriendOptOut`): se terminan sus amistades, sus
+  solicitudes y su código, sin avisar, y mientras siga así no puede pedir ni recibir nada. Para los demás es lo mismo que
+  si los hubiera dejado, y su código viejo dice lo mismo que uno mal escrito.
 """
 
 from dataclasses import dataclass
@@ -26,7 +29,7 @@ from django.utils import timezone
 from progress.certification import is_code, new_code
 from progress.models import Progress
 
-from .models import DailyStreak, FriendBlock, FriendInvite, Friendship
+from .models import DailyStreak, FriendBlock, FriendInvite, FriendOptOut, Friendship
 from .streak import Run, run_of, shared_days
 
 # Pocos y cercanos: con cinco (los mismos de Duolingo) la lista se lee de una mirada y no se vuelve un ranking.
@@ -59,6 +62,7 @@ ALREADY = "Ya compartes tu racha con quien te dio ese código."
 FULL = f"Ya compartes tu racha con {MAX_FRIENDS} personas, el máximo. Deja una para sumar otra."
 TOO_MANY_PENDING = "Responde primero las solicitudes que tienes esperando."
 CANNOT_ACCEPT = "No se pudo aceptar esta solicitud ahora. Prueba más adelante."
+OPTED_OUT = "Elegiste no compartir tu racha. Para invitar o usar un código, vuelve a compartirla."
 
 
 def _requests_since() -> datetime:
@@ -99,6 +103,10 @@ def _blocked(user_id: int, other_id: int) -> bool:
     return FriendBlock.objects.filter(Q(blocker=user_id, blocked=other_id) | Q(blocker=other_id, blocked=user_id)).exists()
 
 
+def _opted_out(user_id: int) -> bool:
+    return FriendOptOut.objects.filter(user=user_id).exists()
+
+
 def overview(user) -> dict:
     """Todo lo que `user` puede ver. Los campos se nombran uno por uno: nada del otro sale sin decidirlo aquí."""
     # El día del servidor, y no uno que mande el navegador: pedir la lista «de mañana» diría si el otro ya jugó hoy.
@@ -125,6 +133,7 @@ def overview(user) -> dict:
         "invite": {"code": invite.code, "expiresAt": invite.expires_at} if invite else None,
         "blocked": [{"id": block.public_id, "username": block.blocked.username} for block in blocks],
         "limit": MAX_FRIENDS,
+        "sharing": not _opted_out(user.pk),
     }
 
 
@@ -162,6 +171,8 @@ def create_invite(user) -> None:
     """Un código nuevo; el anterior, si había, deja de servir."""
     with transaction.atomic():
         _lock(user.pk)
+        if _opted_out(user.pk):
+            raise Refused(OPTED_OUT)
         if _friends_count(user) >= MAX_FRIENDS:
             raise Refused(FULL)
         if _mine(user).filter(inviter=user, accepted_on__isnull=True).count() >= MAX_PENDING:
@@ -191,6 +202,8 @@ def redeem(user, typed: str) -> None:
         # bloqueó, y el tiempo de la respuesta tampoco los distingue.
         owner = FriendInvite.objects.filter(code=code).values_list("user_id", flat=True).first() or 0
         _lock(user.pk, owner)
+        if _opted_out(user.pk):
+            raise Refused(OPTED_OUT)
         # Lo que ocupa lugar a quien pide: sus amistades y lo que ya pidió. Va antes de mirar el código: así la
         # respuesta depende solo de él.
         if _mine(user).filter(Q(accepted_on__isnull=False) | Q(guest=user)).count() >= MAX_FRIENDS:
@@ -198,7 +211,10 @@ def redeem(user, typed: str) -> None:
         # Con las dos personas bloqueadas se vuelve a mirar: otra pudo usarlo mientras tanto.
         invite = FriendInvite.objects.filter(code=code, user_id=owner, user__is_active=True, expires_at__gt=timezone.now()).first()
         blocked = _blocked(user.pk, owner)
-        if invite is None or blocked:
+        # Quien dejó de compartir ya no tiene código: esto es por si acaso, y responde lo mismo que uno mal escrito. Las dos
+        # consultas van siempre, para que el tiempo tampoco los distinga.
+        left = _opted_out(owner)
+        if invite is None or blocked or left:
             raise Refused(BAD_CODE, 404)
         if owner == user.pk:
             raise Refused(OWN_CODE)
@@ -227,8 +243,8 @@ def accept(user, public_id) -> None:
         row = _find(waiting, public_id)
         _lock(user.pk, row.guest_id)
         row = _find(waiting, public_id)  # Mientras esperaba, quien la mandó pudo retirarla.
-        # Bloquear borra la solicitud, así que aquí no debería quedar ninguna: esto es por si acaso.
-        if _blocked(user.pk, row.guest_id):
+        # Bloquear y dejar de compartir borran la solicitud, así que aquí no debería quedar ninguna: esto es por si acaso.
+        if _blocked(user.pk, row.guest_id) or _opted_out(user.pk) or _opted_out(row.guest_id):
             raise Refused(NOT_FOUND, 404)
         if _friends_count(user) >= MAX_FRIENDS:
             raise Refused(FULL)
@@ -256,6 +272,23 @@ def block(user, public_id) -> None:
         # Todo lo que haya entre los dos, y no la fila leída antes del candado: mientras esperaba, la otra persona pudo
         # dejarla y pedir otra con un código nuevo.
         _between(user.pk, other).delete()
+
+
+def stop_sharing(user) -> None:
+    """«No quiero compartir mi racha»: termina todo lo que la cuenta comparte o pidió, vigente o vencido, y su código. No se
+    le avisa a nadie. Los bloqueos quedan: siguen protegiendo si vuelve a compartir."""
+    with transaction.atomic():
+        _lock(user.pk)
+        FriendOptOut.objects.get_or_create(user=user)
+        Friendship.objects.filter(Q(inviter=user) | Q(guest=user)).delete()
+        FriendInvite.objects.filter(user=user).delete()
+        # Cómo la veían los demás hoy: ya nadie la ve.
+        DailyStreak.objects.filter(user=user).delete()
+
+
+def share_again(user) -> None:
+    """Vuelve a poder invitar y usar códigos. No regresa nada de antes: lo de antes se borró."""
+    FriendOptOut.objects.filter(user=user).delete()
 
 
 def unblock(user, public_id) -> None:

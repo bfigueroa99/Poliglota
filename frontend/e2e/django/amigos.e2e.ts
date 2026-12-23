@@ -36,8 +36,8 @@ async function revisar(page: Page, momento: string): Promise<void> {
   await tarjeta(page).screenshot({ path: test.info().outputPath(`${momento}.png`) });
 }
 
-test('dos personas comparten la racha con un código: aceptan las dos, y una la deja', async ({ page, nuevoDispositivo }) => {
-  test.setTimeout(120_000);
+test('dos personas comparten la racha con un código: aceptan las dos, una la deja, y cada una puede salir del todo', async ({ page, nuevoDispositivo }) => {
+  test.setTimeout(180_000);
   // El de Ana, con el largo máximo y sin un lugar donde cortarlo: tiene que caber en el teléfono de Beto.
   const [ana, beto] = [nombreUnico('ana').padEnd(150, 'x'), nombreUnico('beto')];
   await conRacha(page, ana, 9);
@@ -93,4 +93,41 @@ test('dos personas comparten la racha con un código: aceptan las dos, y una la 
   await page.reload();
   await expect(tarjeta(page).getByRole('button', { name: 'Crear un código' })).toBeVisible();
   await expect(tarjeta(page)).not.toContainText(beto);
+
+  // «No quiero compartir mi racha», con las mismas cuentas. Beto, en el teléfono, sale del todo: pregunta antes, junto al
+  // botón.
+  await tarjeta(telefono).getByRole('button', { name: 'No quiero compartir mi racha' }).focus();
+  await telefono.keyboard.press('Enter');
+  await expect(tarjeta(telefono).getByRole('button', { name: 'No, seguir compartiendo' })).toBeFocused();
+  await revisar(telefono, 'telefono-no-compartir-pregunta');
+  await telefono.keyboard.press('Tab');
+  await telefono.keyboard.press('Enter');
+  await expect(tarjeta(telefono).getByRole('heading', { name: 'Racha con amigos' })).toBeFocused();
+  await expect(tarjeta(telefono).getByLabel('Código que te dieron')).toHaveCount(0);
+  await revisar(telefono, 'telefono-no-comparte');
+
+  // Vuelve a querer y usa el código de Ana.
+  await tarjeta(page).getByRole('button', { name: 'Crear un código' }).focus();
+  await page.keyboard.press('Enter');
+  const otro = (await tarjeta(page).locator('.share-text').first().textContent()) ?? '';
+  await tarjeta(telefono).getByRole('button', { name: 'Volver a compartir mi racha' }).focus();
+  await telefono.keyboard.press('Enter');
+  await expect(tarjeta(telefono).getByRole('button', { name: 'Crear un código' })).toBeFocused();
+  await tarjeta(telefono).getByLabel('Código que te dieron').fill(otro);
+  await telefono.keyboard.press('Enter');
+  await expect(tarjeta(telefono)).toContainText('Solicitud enviada el');
+
+  // Ana, que la tenía por responder, sale del todo: a Beto se le va la solicitud sin aviso.
+  await page.reload();
+  await expect(tarjeta(page)).toContainText(`${beto} quiere compartir la racha contigo.`);
+  await tarjeta(page).getByRole('button', { name: 'No quiero compartir mi racha' }).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(tarjeta(page).getByRole('button', { name: 'Volver a compartir mi racha' })).toBeVisible();
+  await expect(tarjeta(page)).not.toContainText(beto);
+  await revisar(page, 'computador-no-comparte');
+  await telefono.reload();
+  await expect(tarjeta(telefono).getByRole('button', { name: 'Crear un código' })).toBeVisible();
+  await expect(tarjeta(telefono)).not.toContainText('Solicitud enviada el');
 });

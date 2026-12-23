@@ -11,7 +11,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from friends import service
-from friends.models import DailyStreak, FriendBlock, FriendInvite, Friendship
+from friends.models import DailyStreak, FriendBlock, FriendInvite, FriendOptOut, Friendship
 
 from .helpers import FRIENDS, FreshLimitsMixin, Player, ask, befriend, later
 
@@ -29,7 +29,7 @@ class InvitationTests(FriendsTestCase):
         self.ana.streak(5)
         self.assertEqual(
             self.beto.friends(),
-            {"friends": [], "requests": [], "sent": [], "invite": None, "blocked": [], "limit": service.MAX_FRIENDS},
+            {"friends": [], "requests": [], "sent": [], "invite": None, "blocked": [], "limit": service.MAX_FRIENDS, "sharing": True},
         )
         self.assertFalse(Friendship.objects.exists())
 
@@ -202,6 +202,106 @@ class LeavingAndBlockingTests(FriendsTestCase):
         befriend(self.ana, self.beto)
 
 
+class OptOutTests(FriendsTestCase):
+    """«No quiero compartir mi racha»: la cuenta queda fuera, sin avisarle a nadie, hasta que vuelva a querer."""
+
+    def test_it_ends_everything_the_account_shares_or_asked_for(self):
+        befriend(self.ana, self.beto)
+        eva, cami = Player("eva"), Player("cami")
+        ask(self.ana, eva)  # Una que recibió.
+        ask(cami, self.ana)  # Una que mandó.
+        self.ana.code()
+        self.beto.streak(3)
+        self.ana.friends()  # Deja guardada la racha de beto como la ve ana hoy.
+        self.ana.streak(3)
+        self.beto.friends()
+        response = self.ana.post("opt-out/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {"friends": [], "requests": [], "sent": [], "invite": None, "blocked": [], "limit": service.MAX_FRIENDS, "sharing": False},
+        )
+        self.assertFalse(Friendship.objects.exists() or FriendInvite.objects.exists())
+        self.assertFalse(DailyStreak.objects.filter(user=self.ana.user).exists())
+        for other in (self.beto, eva, cami):
+            with self.subTest(other=other.user.username):
+                seen = other.friends()
+                self.assertEqual((seen["friends"], seen["requests"], seen["sent"], seen["sharing"]), ([], [], [], True))
+
+    def test_also_requests_that_already_expired(self):
+        """No se ven ni sirven, pero dicen quién quiso compartir con quién."""
+        ask(self.ana, self.beto)
+        with later(service.REQUEST_DAYS + 1):
+            self.ana.post("opt-out/")
+        self.assertFalse(Friendship.objects.exists())
+
+    def test_while_it_lasts_nobody_can_ask_and_it_cannot_ask(self):
+        code = self.ana.code()
+        self.ana.post("opt-out/")
+        bad = self.beto.post("redeem/", {"code": code})
+        fake = self.beto.post("redeem/", {"code": "ZZZZZZZZZZ"})
+        self.assertEqual((bad.status_code, bad.content), (fake.status_code, fake.content))
+        for response in (self.ana.post("invite/"), self.ana.post("redeem/", {"code": self.beto.code()})):
+            self.assertEqual((response.status_code, response.json()["error"]), (409, service.OPTED_OUT))
+        self.assertFalse(Friendship.objects.exists() or FriendInvite.objects.filter(user=self.ana.user).exists())
+
+    def test_the_others_cannot_tell_it_from_leaving(self):
+        eva = Player("eva")
+        befriend(self.ana, self.beto)
+        befriend(self.ana, eva)
+        self.ana.delete(f"{self.ana.friends()['friends'][1]['id']}/")  # A eva la deja.
+        self.ana.post("opt-out/")  # Y después ya no comparte con nadie.
+        self.assertEqual(self.beto.friends(), eva.friends())
+
+    def test_blocks_stay_and_still_protect_after_sharing_again(self):
+        befriend(self.ana, self.beto)
+        self.ana.post(f"{self.ana.friends()['friends'][0]['id']}/block/")
+        self.ana.post("opt-out/")
+        self.assertEqual([b["username"] for b in self.ana.friends()["blocked"]], ["beto"])
+        response = self.ana.delete("opt-out/")
+        self.assertEqual((response.status_code, response.json()["sharing"]), (200, True))
+        self.assertEqual(self.beto.post("redeem/", {"code": self.ana.code()}).status_code, 404)
+
+    def test_sharing_again_brings_nothing_back(self):
+        befriend(self.ana, self.beto)
+        self.ana.post("opt-out/")
+        self.ana.delete("opt-out/")
+        self.assertEqual(self.ana.friends()["friends"], [])
+        befriend(self.ana, self.beto)
+        self.assertEqual([f["username"] for f in self.ana.friends()["friends"]], ["beto"])
+
+    def test_saying_it_twice_is_the_same(self):
+        self.ana.post("opt-out/")
+        self.assertEqual(self.ana.post("opt-out/").json()["sharing"], False)
+        self.assertEqual(FriendOptOut.objects.count(), 1)
+        self.ana.delete("opt-out/")
+        self.assertEqual(self.ana.delete("opt-out/").json()["sharing"], True)
+
+    def test_a_code_left_behind_does_not_work(self):
+        """No debería quedar ninguno; si quedara, responde lo mismo que uno mal escrito y con las mismas consultas."""
+        code = self.ana.code()
+        FriendOptOut.objects.create(user=self.ana.user)
+
+        def queries(code):
+            with CaptureQueriesContext(connection) as captured:
+                response = self.beto.post("redeem/", {"code": code})
+            return response.status_code, response.content, [re.sub(r"'[^']*'|\d+", "?", q["sql"]) for q in captured]
+
+        self.assertEqual(queries(code), queries("ZZZZZZZZZZ"))
+        self.assertFalse(Friendship.objects.exists())
+
+    def test_a_request_to_someone_who_just_left_cannot_be_accepted(self):
+        """No debería quedar ninguna; si quedara, aceptar no la vuelve amistad, se vaya quien se vaya."""
+        ask(self.ana, self.beto)
+        request = self.ana.friends()["requests"][0]["id"]
+        for who in (self.ana, self.beto):
+            with self.subTest(who=who.user.username):
+                out = FriendOptOut.objects.create(user=who.user)
+                self.assertEqual(self.ana.post(f"{request}/accept/").status_code, 404)
+                self.assertIsNone(Friendship.objects.get().accepted_on)
+                out.delete()
+
+
 class ForeignAccessTests(FriendsTestCase):
     """Lo que intenta quien no es parte: siempre 404, igual que con un id que no existe, y nada cambia."""
 
@@ -254,6 +354,8 @@ class ForeignAccessTests(FriendsTestCase):
             ("post", "invite/"),
             ("delete", "invite/"),
             ("post", "redeem/"),
+            ("post", "opt-out/"),
+            ("delete", "opt-out/"),
             ("post", f"{pending}/accept/"),
             ("post", f"{pending}/block/"),
             ("delete", f"{pending}/"),
@@ -295,8 +397,11 @@ class ForeignAccessTests(FriendsTestCase):
         self.ana.code()
         ask(self.ana, self.eva)
         self.ana.post(f"{self.ana.friends()['requests'][0]['id']}/block/")
+        self.ana.post("opt-out/")
         self.ana.user.delete()
-        self.assertFalse(Friendship.objects.exists() or FriendBlock.objects.exists() or FriendInvite.objects.exists())
+        self.assertFalse(
+            Friendship.objects.exists() or FriendBlock.objects.exists() or FriendInvite.objects.exists() or FriendOptOut.objects.exists()
+        )
 
 
 class WhenTheyPlayTests(FriendsTestCase):
@@ -479,8 +584,9 @@ class QueryTests(FriendsTestCase):
             friend.streak(5)
             befriend(self.ana, friend)
         self.ana.friends()
-        # La sesión, el usuario, las amistades, la racha propia, las de hoy de los demás, el código y los bloqueos.
-        with self.assertNumQueries(7):
+        # La sesión, el usuario, las amistades, la racha propia, las de hoy de los demás, el código, los bloqueos y si
+        # comparte.
+        with self.assertNumQueries(8):
             data = self.ana.friends()
         self.assertEqual(len(data["friends"]), 3)
 
