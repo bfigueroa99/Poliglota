@@ -879,8 +879,8 @@ def cierre(n: int, raiz: Path = RAIZ, solo_formato: bool = False) -> int:
         # con lo que la entrada dice que rindió (Loop 158).
         if not ya and entradas and entradas[-1].campos.get("Rinde", "") != "nada":
             trae = git("diff", "--name-only", f"{dev}...{cabeza}", cwd=raiz).splitlines()
-            if all(f in REGISTRO for f in trae if f):
-                faltas.append("la rama solo trae el registro: falta commitear el cambio o, si no hubo, "
+            if all(f == str(BITACORA) for f in trae if f):
+                faltas.append("la rama solo trae la bitácora: falta commitear el cambio o, si no hubo, "
                               "«Rinde: nada»")
         if not ya and remota != cabeza:
             faltas.append(f"loop/{n} no está empujada con este HEAD (git push -u origin loop/{n})")

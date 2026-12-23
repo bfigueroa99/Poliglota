@@ -1292,7 +1292,13 @@ class PuertaCierreTest(RepoVivo):
         self.assertEqual(self.puerta(False)[0], 0)
         r, salida = cerrar("producto")
         self.assertEqual(r, 1)
-        self.assertIn("solo trae el registro", salida)
+        self.assertIn("solo trae la bitácora", salida)
+        # Juzgar una rama muerta deja solo su veredicto, y eso sí es trabajo.
+        (self.clon / "loop/VEREDICTOS.md").write_text("loop/3 · MUERTO\n")
+        git(self.clon, "add", "loop/VEREDICTOS.md")
+        r, salida = cerrar("loop")
+        self.assertEqual(r, 0, salida)
+        git(self.clon, "rm", "-q", "loop/VEREDICTOS.md")
         # Una iteración que no cambió nada y lo dice sí se cierra.
         r, salida = cerrar("nada")
         self.assertEqual(r, 0, salida)
