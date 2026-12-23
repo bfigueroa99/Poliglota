@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearSavedPlay, closePlay, isPlayClosed, kindOf, loadSavedPlay, parseSavedPlay, RESUME_HOURS, saveSavedPlay, type SavedPlay } from './resume';
+import { aheadStillOpen, clearSavedPlay, closePlay, isPlayClosed, kindOf, loadSavedPlay, parseSavedPlay, RESUME_HOURS, saveSavedPlay, type SavedPlay } from './resume';
 
 const NOW = Date.UTC(2026, 11, 23, 12);
 const HOUR = 60 * 60 * 1000;
@@ -191,5 +191,36 @@ describe('la partida guardada del modo legendario', () => {
     expect(parseSavedPlay(raw(legendary({ levelId: 'No Kebab' })), NOW)).toBeNull();
     expect(parseSavedPlay(raw(legendary({ worldIndex: 0 })), NOW)).toBeNull();
     expect(parseSavedPlay(raw(legendary({ day: '2026-12-23' })), NOW)).toBeNull();
+  });
+});
+
+describe('la partida guardada de la práctica y del repaso por adelantado', () => {
+  const practice = (patch: Partial<SavedPlay> = {}): SavedPlay => {
+    const { levelId: _l, ...rest } = play();
+    return { ...rest, kind: 'practice', title: 'Práctica de Vim', ...patch };
+  };
+
+  it('la práctica es de una pista, de un mundo o de un nivel, y no de un día ni de los dos a la vez', () => {
+    for (const p of [practice(), practice({ worldIndex: 0 }), practice({ levelId: 'jefe' })]) {
+      expect(parseSavedPlay(raw(p), NOW)).toEqual(p);
+      expect(kindOf(p)).toBe('practice');
+    }
+    expect(parseSavedPlay(raw(practice({ worldIndex: 0, levelId: 'jefe' })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(practice({ worldIndex: -1 })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(practice({ levelId: 'No Kebab' })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(practice({ day: '2026-12-23' })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw({ ...practice(), trackId: undefined }), NOW)).toBeNull();
+  });
+
+  it('el repaso por adelantado es de su día, y se sigue mientras nada de lo suyo venza hoy', () => {
+    const { trackId: _t, levelId: _l, ...rest } = play();
+    const ahead: SavedPlay = { ...rest, kind: 'ahead', day: '2026-12-23', title: 'Repaso por adelantado' };
+    expect(parseSavedPlay(raw(ahead), NOW)).toEqual(ahead);
+    expect(parseSavedPlay(raw({ ...ahead, day: undefined }), NOW)).toBeNull();
+    const due = (day: string) => Object.fromEntries(ahead.items.map((it) => [it.key, { due: day }]));
+    expect(aheadStillOpen(ahead, due('2026-12-24'), '2026-12-23')).toBe(true);
+    expect(aheadStillOpen(ahead, due('2026-12-23'), '2026-12-23')).toBe(false);
+    expect(aheadStillOpen(ahead, due('2026-12-30'), '2026-12-24')).toBe(false);
+    expect(aheadStillOpen(ahead, undefined, '2026-12-23')).toBe(false);
   });
 });

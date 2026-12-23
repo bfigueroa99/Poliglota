@@ -509,3 +509,112 @@ describe('el modo legendario a medias', () => {
     expect(screen.queryByRole('link', { name: `Seguir la partida de «${title}»` })).not.toBeInTheDocument();
   });
 });
+
+describe('la práctica a medias', () => {
+  const at = '2026-11-01T12:00:00.000Z';
+
+  /** Una práctica con dos ejercicios de escribir, el primero ya hecho mal: falta el segundo y volver al primero. */
+  async function halfway(place: Pick<SavedPlay, 'trackId' | 'worldIndex' | 'levelId'>, title: string) {
+    const [a, b] = await twoInputs();
+    const levels = Object.fromEntries([a, b].map(({ key }) => [key.split('/').slice(0, 2).join('/'), { stars: 2 as const, completions: 2, firstAt: at, lastAt: at, mastery: 2 }]));
+    seedProgress({ levels });
+    saveSavedPlay({
+      version: 1, id: 'practica123', savedAt: Date.now(), kind: 'practice', ...place, title,
+      items: [{ key: a.key, hard: true }, { key: b.key }], queue: [1, 0], turn: { index: 1, attempt: 1, hint: false, gaveUp: false },
+      hearts: 0, solved: 0, mistakes: 1, overPar: 0, underPar: 0, belowGoal: 0, combo: 0, maxCombo: 0, streak: 0, attempts: 1, elapsedMs: 5000,
+      costly: [0], firstTry: [], seen: [0], solvedSet: [],
+    });
+    return [a, b];
+  }
+
+  it('la de una pista: el inicio la ofrece, sigue donde iba, se vuelve a guardar y «Otra ronda» empieza de nuevo', async () => {
+    const [a, b] = await halfway({ trackId: 'rust' }, 'Práctica de Rust');
+    const user = userEvent.setup();
+    renderApp('');
+    const seguir = await screen.findByRole('link', { name: 'Seguir la partida de «Práctica de Rust»' });
+    expect(seguir).toHaveAttribute('href', '#practica-rust');
+    expect(screen.getByText('Partida a medias · Rust')).toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+
+    await user.click(seguir);
+    await screen.findByRole('textbox', { name: 'Tu respuesta' });
+    expect(prompt()).toBe(b.ex.prompt);
+    await answer(b.ex.answers[0]);
+    expect(loadSavedPlay()).toMatchObject({ kind: 'practice', trackId: 'rust', queue: [0], solved: 1, mistakes: 1 });
+
+    // Recargar otra vez, ya con el segundo corregido: queda el que salió mal.
+    cleanup();
+    renderApp('#practica-rust');
+    await screen.findByRole('textbox', { name: 'Tu respuesta' });
+    expect(prompt()).toBe(a.ex.prompt);
+    expect(screen.getByText(/Ejercicio difícil/)).toBeInTheDocument();
+    await answer(a.ex.answers[0]);
+    await user.click(button('Continuar'));
+    expect(screen.getByRole('heading', { level: 1, name: /terminada/ })).toBeInTheDocument();
+    expect(loadSavedPlay()).toBeNull();
+    await user.click(button('Otra ronda'));
+    expect(await screen.findByRole('progressbar', { name: 'Avance' })).toHaveAttribute('aria-valuetext', expect.stringMatching(/^0 de/));
+  });
+
+  it('la de un mundo y la de un nivel se siguen por su enlace, y no por el de otra', async () => {
+    const [a, b] = await twoInputs();
+    const levelId = a.key.split('/')[1];
+    await halfway({ trackId: 'rust', levelId }, 'Repaso rápido de «Algo»');
+    renderApp('');
+    expect(await screen.findByRole('link', { name: /Seguir la partida/ })).toHaveAttribute('href', `#repaso-rapido-rust--${levelId}`);
+    cleanup();
+    renderApp('#practica-rust');
+    expect(await screen.findByRole('progressbar', { name: 'Avance' })).not.toHaveAttribute('aria-valuetext', '0 de 2 ejercicios');
+    // Abrir otra práctica sin contestar no la borra.
+    expect(loadSavedPlay()).toMatchObject({ id: 'practica123' });
+
+    cleanup();
+    await halfway({ trackId: 'rust', worldIndex: 0 }, 'Práctica de «Mundo»');
+    renderApp('');
+    expect(await screen.findByRole('link', { name: /Seguir la partida/ })).toHaveAttribute('href', '#practica-rust--0');
+    cleanup();
+    renderApp('#practica-rust--0');
+    await screen.findByRole('textbox', { name: 'Tu respuesta' });
+    expect(prompt()).toBe(b.ex.prompt);
+
+    // La de un mundo que ya no está no se ofrece.
+    cleanup();
+    await halfway({ trackId: 'rust', worldIndex: 99 }, 'Práctica de «Otro»');
+    renderApp('');
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('link', { name: /Seguir la partida/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('repasar por adelantado, a medias', () => {
+  it('recargar sigue donde iba y el inicio lo ofrece; si algo ya vence hoy, se olvida', async () => {
+    const today = dayOf(new Date());
+    const [a, b] = await twoInputs();
+    const review = { [a.key]: { box: 2, due: addDays(today, 2), misses: 0 }, [b.key]: { box: 2, due: addDays(today, 3), misses: 0 } };
+    seedProgress({ review });
+    renderApp('#repaso-adelantado');
+    await screen.findByRole('textbox', { name: 'Tu respuesta' });
+    const first = prompt();
+    await answer('no me acuerdo');
+    expect(loadSavedPlay()).toMatchObject({ kind: 'ahead', day: today, mistakes: 1 });
+
+    cleanup();
+    renderApp('');
+    const seguir = await screen.findByRole('link', { name: 'Seguir la partida de «Repaso por adelantado»' });
+    expect(seguir).toHaveAttribute('href', '#repaso-adelantado');
+    await userEvent.setup().click(seguir);
+    await screen.findByRole('textbox', { name: 'Tu respuesta' });
+    expect(prompt()).not.toBe(first);
+
+    // Lo que trajo la fusión con el servidor: uno ya vence hoy, así que le toca al repaso del día.
+    cleanup();
+    seedProgress({ review: { ...review, [a.key]: { box: 1, due: today, misses: 1 } } });
+    renderApp('');
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('link', { name: /Seguir la partida/ })).not.toBeInTheDocument();
+    cleanup();
+    renderApp('#repaso-adelantado');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Primero, el repaso de hoy' })).toBeInTheDocument();
+    expect(loadSavedPlay()).toBeNull();
+  });
+});

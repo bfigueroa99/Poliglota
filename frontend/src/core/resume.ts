@@ -1,5 +1,5 @@
-// La partida a medias de un nivel (también en modo legendario), del repaso del día, del reto del día o de la prueba
-// para saltar un mundo, guardada en este dispositivo para que sobreviva a recargar la página o a que el teléfono
+// La partida a medias de un nivel (también en modo legendario), del repaso del día (o por adelantado), del reto del
+// día, de una práctica o de la prueba para saltar un mundo, guardada en este dispositivo para que sobreviva a recargar la página o a que el teléfono
 // descarte la pestaña (#240). No es parte del progreso: no viaja al backend ni a otro dispositivo, y no cambia
 // `Progress`. Hay un solo lugar: empezar a jugar otra lo reemplaza. Vence a las 24 h; la del repaso y la del reto,
 // además, son de su día.
@@ -22,9 +22,9 @@ const ID = /^[a-z0-9]{8,40}$/;
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Qué se jugaba: un nivel, el modo legendario de un nivel, el repaso del día, el reto del día o la prueba para
- * saltar un mundo. */
-export type SavedKind = 'level' | 'legendary' | 'review' | 'daily' | 'placement';
+/** Qué se jugaba: un nivel, el modo legendario de un nivel, el repaso del día, el repaso por adelantado, el reto del
+ * día, la prueba para saltar un mundo o la práctica (de una pista, de un mundo o de un nivel). */
+export type SavedKind = 'level' | 'legendary' | 'review' | 'ahead' | 'daily' | 'placement' | 'practice';
 
 export interface SavedItem {
   key: string;
@@ -41,12 +41,12 @@ export interface SavedPlay {
   /** Cuándo se guardó, en ms desde 1970: de ahí sale el vencimiento. */
   savedAt: number;
   /** Sin él, un nivel (así se guardaban antes del repaso y el reto). */
-  kind?: 'legendary' | 'review' | 'daily' | 'placement';
-  /** La pista: en la de un nivel (legendario o no) y en la de la prueba. */
+  kind?: Exclude<SavedKind, 'level'>;
+  /** La pista: en la de un nivel (legendario o no), en la de la prueba y en la práctica. */
   trackId?: string;
-  /** El nivel: solo en la de un nivel (legendario o no). */
+  /** El nivel: en la de un nivel (legendario o no) y en el repaso rápido de un nivel, que es una práctica. */
   levelId?: string;
-  /** El mundo que la prueba salta (su índice en la pista): solo en la de la prueba. */
+  /** El mundo (su índice en la pista): el que la prueba salta o el que se practica. */
   worldIndex?: number;
   /** El día del repaso o del reto (`YYYY-MM-DD`, el de `dayOf`): otro día, esa lista ya no es la que toca. */
   day?: string;
@@ -91,6 +91,11 @@ export function reviewStillDue(play: SavedPlay, review: Record<string, { due: st
   return play.kind === 'review' && play.day === today && play.items.every(({ key }) => (review?.[key]?.due ?? '9999-12-31') <= today);
 }
 
+/** Lo mismo del repaso por adelantado: nada de lo suyo vence ya hoy (si vence, le toca al repaso del día). */
+export function aheadStillOpen(play: SavedPlay, review: Record<string, { due: string }> | undefined, today: string): boolean {
+  return play.kind === 'ahead' && play.day === today && play.items.every(({ key }) => (review?.[key]?.due ?? '') > today);
+}
+
 /** Qué se jugaba en una partida guardada. */
 export function kindOf(play: Pick<SavedPlay, 'kind'>): SavedKind {
   return play.kind ?? 'level';
@@ -98,6 +103,8 @@ export function kindOf(play: Pick<SavedPlay, 'kind'>): SavedKind {
 
 const COUNTERS = ['hearts', 'solved', 'mistakes', 'overPar', 'underPar', 'belowGoal', 'combo', 'maxCombo', 'streak', 'attempts', 'elapsedMs'] as const;
 const SETS = ['costly', 'firstTry', 'seen', 'solvedSet'] as const;
+
+const KINDS: readonly unknown[] = ['legendary', 'review', 'ahead', 'daily', 'placement', 'practice'] satisfies SavedPlay['kind'][];
 
 const count = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 1e9;
 
@@ -108,23 +115,8 @@ export function parseSavedPlay(raw: string, now: number): SavedPlay | null {
     if (!d || typeof d !== 'object' || d.version !== 1) return null;
     if (typeof d.id !== 'string' || !ID.test(d.id)) return null;
     if (!Number.isSafeInteger(d.savedAt) || now - d.savedAt > RESUME_MS || d.savedAt - now > RESUME_MS) return null;
-    if (d.kind !== undefined && d.kind !== 'legendary' && d.kind !== 'review' && d.kind !== 'daily' && d.kind !== 'placement') return null;
-    // Un nivel (legendario o no) lleva su pista y su nivel; la prueba, su pista y su mundo; el repaso y el reto, su día
-    // y nada más.
-    const track = typeof d.trackId === 'string' && KEBAB.test(d.trackId);
-    const level = track && typeof d.levelId === 'string' && KEBAB.test(d.levelId) && d.day === undefined && d.worldIndex === undefined;
-    const where =
-      d.kind === undefined || d.kind === 'legendary'
-        ? level
-          ? { ...(d.kind === 'legendary' ? { kind: 'legendary' as const } : {}), trackId: d.trackId as string, levelId: d.levelId as string }
-          : null
-        : d.kind === 'placement'
-          ? track && count(d.worldIndex) && d.worldIndex < 1000 && d.levelId === undefined && d.day === undefined
-            ? { kind: 'placement' as const, trackId: d.trackId as string, worldIndex: d.worldIndex as number }
-            : null
-          : typeof d.day === 'string' && DAY.test(d.day) && d.trackId === undefined && d.levelId === undefined && d.worldIndex === undefined
-            ? { kind: d.kind as 'review' | 'daily', day: d.day as string }
-            : null;
+    if (d.kind !== undefined && !KINDS.includes(d.kind)) return null;
+    const where = placeOf(d);
     if (!where) return null;
     if (typeof d.title !== 'string' || d.title.length === 0 || d.title.length > 200) return null;
     if (!Array.isArray(d.items) || d.items.length === 0 || d.items.length > 100) return null;
@@ -167,6 +159,28 @@ export function parseSavedPlay(raw: string, now: number): SavedPlay | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * De dónde es la partida: un nivel (legendario o no) lleva su pista y su nivel; la prueba, su pista y su mundo; la
+ * práctica, su pista y, si es de uno, su mundo o su nivel; los repasos y el reto, su día. Null si falta algo o sobra.
+ */
+function placeOf(d: Record<string, unknown>): Pick<SavedPlay, 'kind' | 'trackId' | 'levelId' | 'worldIndex' | 'day'> | null {
+  const { trackId, levelId, worldIndex, day } = d;
+  const kind = d.kind as SavedPlay['kind'];
+  if (kind === 'review' || kind === 'ahead' || kind === 'daily') {
+    if (typeof day !== 'string' || !DAY.test(day) || trackId !== undefined || levelId !== undefined || worldIndex !== undefined) return null;
+    return { kind, day };
+  }
+  if (typeof trackId !== 'string' || !KEBAB.test(trackId) || day !== undefined) return null;
+  const level = typeof levelId === 'string' && KEBAB.test(levelId) ? levelId : undefined;
+  const world = count(worldIndex) && worldIndex < 1000 ? worldIndex : undefined;
+  if (level === undefined && levelId !== undefined) return null;
+  if (world === undefined && worldIndex !== undefined) return null;
+  if (level !== undefined && world !== undefined) return null;
+  if (kind === 'placement' && world === undefined) return null;
+  if ((kind === undefined || kind === 'legendary') && level === undefined) return null;
+  return { ...(kind ? { kind } : {}), trackId, ...(level !== undefined ? { levelId: level } : {}), ...(world !== undefined ? { worldIndex: world } : {}) };
 }
 
 /** Lo que el reto del día guarda para calificarse al cerrar; null si algo no cuadra. */

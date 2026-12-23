@@ -7,7 +7,7 @@ import { groupByArea } from '../content/areas';
 import { pathStages } from '../content/path';
 import { canGoLegendary, currentStreak, dailyXp, dayOf, isCompleted, nextLevel, playerLevel, puzzleStats, trackStats } from '../core/game';
 import { isDailyDone } from '../core/daily';
-import { clearSavedPlay, kindOf, loadSavedPlay, reviewStillDue, touchesSavedPlay, type SavedPlay } from '../core/resume';
+import { aheadStillOpen, clearSavedPlay, kindOf, loadSavedPlay, reviewStillDue, touchesSavedPlay, type SavedPlay } from '../core/resume';
 import type { LevelSummary, TrackSummary } from '../core/types';
 import { PUZZLE_CATALOG, PUZZLE_KIND_IDS } from '../puzzles/catalog';
 import { useDevice } from '../pwa/device';
@@ -50,7 +50,8 @@ export function Home() {
   const heading = fresh ? 'Aprende a programar jugando' : '¡Sigamos!';
   // Una partida que quedó a medias (la pestaña se recargó o se cerró): va primero (#240). La de un nivel, si su pista
   // sigue; la legendaria, si además el nivel sigue con sus 3 estrellas; la de una prueba, si su mundo sigue y todavía
-  // no está terminado; la del repaso o del reto, si es de hoy (y el reto no se terminó en otra parte).
+  // no está terminado; la práctica, si lo que practica sigue en su pista; las de los repasos o del reto, si son de hoy (y
+  // el reto no se terminó en otra parte).
   const [saved, setSaved] = useState<SavedPlay | null>(() => loadSavedPlay());
   const savedTrack = saved && saved.trackId !== undefined ? tracks.find((t) => t.id === saved.trackId) : undefined;
   // Una prueba cuyo mundo ya no está, o ya se terminó (en otra pestaña o en otro dispositivo), no tiene qué saltar.
@@ -67,6 +68,10 @@ export function Home() {
           ? !!savedTrack && canGoLegendary(progress, savedTrack.id, saved.levelId ?? '')
         : kindOf(saved) === 'placement'
           ? !!savedTrack && !staleTest
+        : kindOf(saved) === 'practice'
+          ? !!savedTrack && practiceExists(saved, savedTrack)
+        : kindOf(saved) === 'ahead'
+          ? aheadStillOpen(saved, progress.review, dayOf(now))
         : kindOf(saved) === 'review'
           ? reviewStillDue(saved, progress.review, dayOf(now))
           : saved.day === dayOf(now) && !isDailyDone(progress, saved.day)
@@ -124,7 +129,7 @@ export function Home() {
           )}
           {discarded && <DiscardedNote />}
           {/* Si la partida a medias es del nivel que viene, «Continuar» la repetiría: basta con la de la partida. */}
-          {resume && lastTrack && !welcome && !(offered && saved?.trackId === lastTrack.id && saved.levelId === resume.id) && (
+          {resume && lastTrack && !welcome && !(offered && saved?.kind !== 'practice' && saved?.trackId === lastTrack.id && saved.levelId === resume.id) && (
             <ResumeCard track={lastTrack} level={resume} primary={due === 0 && !offered} />
           )}
           {/* Con el repaso de hoy a medias, la tarjeta ya lleva a él. */}
@@ -207,6 +212,10 @@ function SavedPlayCard({ play, track, onDiscard }: { play: SavedPlay; track?: Tr
         ? hrefFor({ name: 'daily' })
         : kind === 'legendary'
           ? hrefFor({ name: 'legendary', trackId: play.trackId ?? '', levelId: play.levelId ?? '' })
+        : kind === 'practice'
+          ? practiceHref(play)
+        : kind === 'ahead'
+          ? hrefFor({ name: 'ahead' })
         : kind === 'placement'
           ? hrefFor({ name: 'placement', trackId: play.trackId ?? '', worldIndex: play.worldIndex ?? 0 })
           : hrefFor({ name: 'level', trackId: play.trackId ?? '', levelId: play.levelId ?? '' });
@@ -231,6 +240,18 @@ function SavedPlayCard({ play, track, onDiscard }: { play: SavedPlay; track?: Tr
       </div>
     </div>
   );
+}
+
+/** Si lo que se practicaba (el mundo o el nivel, si era de uno) sigue en la pista. */
+function practiceExists(play: SavedPlay, track: TrackSummary): boolean {
+  if (play.worldIndex !== undefined) return !!track.worlds[play.worldIndex];
+  return play.levelId === undefined || track.worlds.some((w) => w.levels.some((l) => l.id === play.levelId));
+}
+
+/** El enlace de la práctica guardada: la de un nivel (el repaso rápido), la de un mundo o la de la pista. */
+function practiceHref({ trackId = '', worldIndex, levelId }: SavedPlay): string {
+  if (levelId !== undefined) return hrefFor({ name: 'quick', trackId, levelId });
+  return hrefFor({ name: 'practice', trackId, ...(worldIndex === undefined ? {} : { worldIndex }) });
 }
 
 /** Si el mundo de la prueba guardada sigue en la pista y le queda algún nivel por terminar. */

@@ -1,13 +1,13 @@
 // Las sesiones que no son un nivel: el repaso del día, repasar por adelantado, la práctica libre de una pista, la
 // prueba para saltar un mundo y el reto del día. Cada una arma su lista de ejercicios y se la pasa al reproductor.
-// El repaso, el reto y la prueba siguen la partida que quedó a medias (core/resume.ts, #240).
+// Todas siguen la partida que quedó a medias (core/resume.ts, #240).
 
 import { useEffect, useMemo, useState } from 'react';
 import { dailyChallenge, dailyTrackIds, isDailyCodeDone, isDailyDone, type DailyChallenge } from '../core/daily';
 import { abilityIn, isHard } from '../core/ability';
 import { dayOf } from '../core/game';
 import { catalogItems, difficultiesOf, pickPractice, QUICK_SIZE } from '../core/rounds';
-import { clearSavedPlay, loadSavedPlay, reviewStillDue, type SavedKind, type SavedPlay } from '../core/resume';
+import { aheadStillOpen, clearSavedPlay, loadSavedPlay, reviewStillDue, type SavedKind, type SavedPlay } from '../core/resume';
 import { AHEAD_SIZE, dueExercises, exerciseKey, upcomingExercises, type DueExercise } from '../core/review';
 import { loadDailyShare } from '../core/storage';
 import type { SyntaxId, Track } from '../core/types';
@@ -72,9 +72,9 @@ function savedSession(kind: SavedKind, today: string): SavedPlay | null {
  */
 function savedItems(play: SavedPlay, tracks: Track[]): SessionItem[] | null {
   const byKey = new Map(tracks.flatMap((t) => [...catalogItems(t)].map(([key, it]) => [key, { it, track: t }] as const)));
-  const items = play.items.map(({ key }): SessionItem | null => {
+  const items = play.items.map(({ key, hard }): SessionItem | null => {
     const found = byKey.get(key);
-    return found ? { exercise: found.it.exercise, key, trackId: found.track.id, levelId: found.it.levelId, syntax: found.track.syntax, difficulty: found.it.difficulty } : null;
+    return found ? { exercise: found.it.exercise, key, trackId: found.track.id, levelId: found.it.levelId, syntax: found.track.syntax, difficulty: found.it.difficulty, ...(hard ? { hard } : {}) } : null;
   });
   return items.every((it): it is SessionItem => it !== null) ? items : null;
 }
@@ -157,14 +157,22 @@ export function AheadSession() {
   const emptyLine = useMascotLine('repasoVacio', `adelanto|${today}`);
   const review = progress.review ?? {};
   const dueToday = Object.values(review).some((it) => it.due <= today);
+  // El de hoy que quedó a medias sigue donde iba, si nada de lo suyo pasó al repaso del día.
+  const [saved] = useState(() => savedSession('ahead', today));
+  const open = !!saved && aheadStillOpen(saved, review, today);
   const trackIds = [...new Set(Object.entries(review).filter(([, it]) => it.due > today).map(([k]) => k.split('/')[0]))].sort();
   const tracks = useFullTracks(trackIds);
   const live = useMemo(() => (tracks ? upcomingExercises(progress.review, tracks, today, AHEAD_SIZE).map(toItem(tracks)) : null), [tracks, progress.review, today]);
   // Como en el repaso, la lista se fija al empezar: lo que se falla mientras se juega no debe moverla.
-  const [session, setSession] = useState<SessionItem[] | null>(null);
+  const [session, setSession] = useState<{ items: SessionItem[]; resume?: SavedPlay } | null>(null);
+  const resumed = useMemo(() => (tracks && saved && open ? savedItems(saved, tracks) : null), [tracks, saved, open]);
+  const current = session ?? (resumed && saved ? { items: resumed, resume: saved } : live ? { items: live } : null);
   useEffect(() => {
-    if (!session && !dueToday && live && live.length > 0) setSession(live);
-  }, [session, dueToday, live]);
+    if (!session && !dueToday && current && current.items.length > 0) setSession(current);
+  }, [session, dueToday, current]);
+  useEffect(() => {
+    if (!session && saved && !open) clearSavedPlay(saved.id);
+  }, [session, saved, open]);
 
   if (!session && dueToday) {
     return (
@@ -175,7 +183,7 @@ export function AheadSession() {
       />
     );
   }
-  const items = session ?? live;
+  const items = current?.items ?? null;
   if (!items) return <Loading text="Preparando el repaso…" />;
   if (items.length === 0) {
     return (
@@ -198,6 +206,7 @@ export function AheadSession() {
         hearts: null,
         backHref: hrefFor({ name: 'dojo' }),
         backLabel: 'Volver a Práctica',
+        ...(current?.resume ? { resume: current.resume } : {}),
       }}
     />
   );
@@ -299,8 +308,20 @@ export function PracticeSession({ trackId, worldIndex, levelId }: { trackId: str
   const level = levelId === undefined ? undefined : track?.worlds.flatMap((w) => w.levels).find((l) => l.id === levelId);
   const missing = (worldIndex !== undefined && !world) || (levelId !== undefined && !level);
   const [round, setRound] = useState(0);
+  // La práctica a medias de lo mismo (la pista, el mundo o el nivel) sigue donde iba, con sus ejercicios; si alguno ya no
+  // está, empieza otra. Vale para la primera ronda de la visita.
+  const [saved] = useState(() => {
+    const play = loadSavedPlay();
+    return play && play.kind === 'practice' && play.trackId === trackId && play.worldIndex === worldIndex && play.levelId === levelId ? play : null;
+  });
+  const resumed = useMemo(() => (track && !missing && saved ? savedItems(saved, [track]) : null), [track, missing, saved]);
+  const resume = round === 0 && resumed && saved ? saved : undefined;
+  useEffect(() => {
+    if (track && saved && !resumed) clearSavedPlay(saved.id);
+  }, [track, saved, resumed]);
   const items = useMemo(() => {
     if (!track || missing) return null;
+    if (round === 0 && resumed) return resumed;
     const today = dayOf(new Date());
     const rating = abilityIn(progress.ability, track.id).rating;
     // La semilla cambia con cada ronda y con lo respondido: otra ronda trae otra mezcla.
@@ -320,7 +341,7 @@ export function PracticeSession({ trackId, worldIndex, levelId }: { trackId: str
     );
     // Una ronda nueva arma otra; cambiar el progreso durante la ronda no.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [track, world, level, round]);
+  }, [track, world, level, round, resumed]);
 
   if (summary && track === undefined) return <Loading text="Preparando la práctica…" />;
   if (summary && track && missing) {
@@ -370,7 +391,9 @@ export function PracticeSession({ trackId, worldIndex, levelId }: { trackId: str
         // La de un mundo y el repaso de un nivel se abren desde el mapa y vuelven a él; la de la pista, desde Práctica.
         backHref: world || level ? map : hrefFor({ name: 'dojo' }),
         backLabel: world || level ? 'Volver al mapa' : 'Volver a Práctica',
+        practice: { trackId: track.id, ...(worldIndex === undefined ? {} : { worldIndex }), ...(levelId === undefined ? {} : { levelId }) },
         onAgain: () => setRound((r) => r + 1),
+        ...(resume ? { resume } : {}),
       }}
     />
   );

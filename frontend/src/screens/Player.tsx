@@ -124,12 +124,15 @@ export interface PlaySpec {
   challenge?: boolean;
   /** El id del nivel siguiente: para saber, al cerrar, si quedó abierto. */
   nextLevelId?: string;
+  /** De qué es la práctica: una pista, uno de sus mundos o uno de sus niveles (el repaso rápido). Con esto, a medias
+   * se guarda (#240). */
+  practice?: { trackId: string; worldIndex?: number; levelId?: string };
   /** El reto del día que se juega: con él se califica cada parte al terminar. */
   daily?: DailyChallenge;
   /** El examen de una certificación: de qué pista y cuántas preguntas tienen que salir bien. */
   exam?: { trackId: string; trackName: string; pass: number };
-  /** Una partida guardada a medias (core/resume.ts), de un nivel (legendario o no), del repaso del día, del reto del
-   * día o de la prueba para saltar un mundo: se sigue desde ahí, sin la lección. `items` tiene que ser el de la partida
+  /** Una partida guardada a medias (core/resume.ts), de un nivel (legendario o no), del repaso (del día o por
+   * adelantado), del reto del día, de una práctica o de la prueba para saltar un mundo: se sigue desde ahí, sin la lección. `items` tiene que ser el de la partida
    * guardada. */
   resume?: SavedPlay;
 }
@@ -188,21 +191,22 @@ export function Player({ spec }: { spec: PlaySpec }) {
   const legendary = spec.mode === 'legendary';
   // En el examen no hay ayudas y cada pregunta se responde una vez: la equivocada no vuelve al final.
   const exam = spec.mode === 'exam';
-  // Se guardan a medias un nivel (también en modo legendario), el repaso del día, el reto del día y la prueba para
-  // saltar un mundo (#240); el desafío, la práctica y repasar por adelantado todavía no. El examen no se reanuda: ver
+  // Se guardan a medias todas menos dos (#240): el desafío, que todavía no, y el examen. El examen no se reanuda: ver
   // «Una partida a medias» en docs/DISEÑO.md.
   const saveKind: SavedKind | null =
     spec.mode === 'level' && spec.level
       ? 'level'
       : spec.mode === 'legendary' && spec.level
         ? 'legendary'
-        : spec.mode === 'review'
-        ? 'review'
+        : spec.mode === 'review' || spec.mode === 'ahead'
+        ? spec.mode
         : spec.mode === 'daily' && spec.daily
           ? 'daily'
           : spec.mode === 'placement' && spec.placement
             ? 'placement'
-            : null;
+            : spec.mode === 'practice' && spec.practice
+              ? 'practice'
+              : null;
   const saves = saveKind !== null;
   const resumed = saveKind && spec.resume && kindOf(spec.resume) === saveKind ? spec.resume : undefined;
   // El día del repaso o del reto: el de la lista que se juega, aunque se cierre pasada la medianoche.
@@ -565,7 +569,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
       return;
     }
     if (phase !== 'play') return;
-    // El repaso, el reto y la prueba no tienen lección: abrirlos no es jugarlos. Hasta la primera respuesta (o la
+    // Los repasos, el reto, la práctica y la prueba no tienen lección: abrirlos no es jugarlos. Hasta la primera respuesta (o la
     // ayuda), no ocupan el único lugar, que puede tener la partida a medias de un nivel. El legendario, como el nivel,
     // ya empezó al dejar atrás sus reglas.
     // Empezar un texto de mecanografía ya es jugarlo: sus errores cuentan.
@@ -593,7 +597,9 @@ export function Player({ spec }: { spec: PlaySpec }) {
         ? { ...(saveKind === 'legendary' ? { kind: 'legendary' as const } : {}), trackId: spec.level.trackId, levelId: spec.level.levelId }
         : saveKind === 'placement' && spec.placement
           ? { kind: 'placement' as const, trackId: spec.placement.track.id, worldIndex: spec.placement.worldIndex }
-          : { kind: saveKind as 'review' | 'daily', day: playDay.current }),
+          : saveKind === 'practice' && spec.practice
+            ? { kind: 'practice' as const, ...spec.practice }
+            : { kind: saveKind as 'review' | 'ahead' | 'daily', day: playDay.current }),
       title: spec.title,
       items: items.map((it) => ({ key: it.key, ...(it.hard ? { hard: true } : {}), ...(it.from ? { review: true } : {}) })),
       queue: rest,
@@ -621,7 +627,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
           }
         : {}),
     });
-  }, [saveKind, spec.level, spec.placement, spec.title, phase, queue, turn, outOfHearts, items, hearts, solved, mistakes, overPar, underPar, belowGoal, combo, maxCombo, forget]);
+  }, [saveKind, spec.level, spec.placement, spec.practice, spec.title, phase, queue, turn, outOfHearts, items, hearts, solved, mistakes, overPar, underPar, belowGoal, combo, maxCombo, forget]);
 
   // Retomada con el último ejercicio ya corregido: solo faltaba cerrar la partida.
   const finishOnResume = useRef(resumed?.queue.length === 0);
