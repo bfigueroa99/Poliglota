@@ -69,7 +69,7 @@ describe('el índice', () => {
     renderApp('#puzzles');
     // La sección se carga aparte (React.lazy): la primera vez llega un momento después.
     expect(await screen.findByRole('heading', { level: 1, name: 'Puzzles' })).toBeInTheDocument();
-    expect(screen.getByText(/de 69 puzzles resueltos/)).toHaveTextContent('2 de 69 puzzles resueltos · 5 de 207 estrellas');
+    expect(screen.getByText(/de 71 puzzles resueltos/)).toHaveTextContent('2 de 71 puzzles resueltos · 5 de 213 estrellas');
     expect(await axeViolations()).toEqual([]);
 
     const names = ['Laberinto Vim', 'Crucigrama de regex', 'Tuberías de Bash', 'Carrera contra el fantasma', 'Invernadero', 'Fábrica', 'Banco de pruebas'];
@@ -197,7 +197,7 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
       expect(await screen.findByRole('heading', { level: 2, name: title })).toBeInTheDocument();
     }
     /** El aviso de resuelto: estrellas, XP y el camino de vuelta. */
-    async function solved(xp: number, achievement?: string, hasNext = true) {
+    async function solved(xp: number, achievement?: string) {
       const box = aviso();
       expect(box).toHaveAccessibleName('¡Puzzle resuelto!');
       expect(within(box).getByRole('img', { name: '3 de 3 estrellas' })).toBeInTheDocument();
@@ -205,9 +205,8 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
       // Junto a la XP, las monedas: una por estrella.
       expect(within(box).getByText('+3 monedas')).toBeInTheDocument();
       if (achievement) expect(within(box).getByText(achievement)).toBeInTheDocument();
-      // Después del último puzzle de la sección no hay siguiente.
-      if (hasNext) expect(within(box).getByRole('link', { name: 'Siguiente puzzle' })).toBeInTheDocument();
-      else expect(within(box).queryByRole('link', { name: 'Siguiente puzzle' })).not.toBeInTheDocument();
+      // Ninguno de estos es el último de la sección: siempre hay un siguiente (el último lo prueba core/puzzles.test.ts).
+      expect(within(box).getByRole('link', { name: 'Siguiente puzzle' })).toBeInTheDocument();
       expect(await axeViolations()).toEqual([]);
       await user.click(within(box).getByRole('link', { name: 'Volver a Puzzles' }));
       expect(await screen.findByRole('heading', { level: 1, name: 'Puzzles' })).toBeInTheDocument();
@@ -299,8 +298,8 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     await user.click(screen.getByRole('button', { name: 'Ejecutar' }));
     expect(await screen.findByRole('cell', { name: mystery.answer })).toBeInTheDocument();
     await user.type(screen.getByRole('textbox', { name: '¿Quién fue? Escribe su nombre completo' }), `${mystery.answer}{Enter}`);
-    // Es el último tipo de la sección: no hay siguiente.
-    await solved(30, undefined, false);
+    // Es el primero de los tres casos: le sigue «La muestra perdida».
+    await solved(30);
     expect(savedProgress().puzzles?.[`misterio/${mystery.id}`]).toMatchObject({ stars: 3 });
 
     // Fantasma: el texto sin errores, mucho antes que el rival de la primera vez. Con eso, uno de cada tipo.
@@ -320,7 +319,28 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     // Resolver algo nuevo sostiene la racha; las misiones vieron nueve aciertos.
     expect(saved.streak.count).toBe(1);
     expect(saved.quests?.counts.right).toBe(9);
-    expect(screen.getByText(/de 69 puzzles resueltos/)).toHaveTextContent('9 de 69 puzzles resueltos · 27 de 207 estrellas');
+    expect(screen.getByText(/de 71 puzzles resueltos/)).toHaveTextContent('9 de 71 puzzles resueltos · 27 de 213 estrellas');
+  });
+});
+
+describe('el último puzzle de la sección', () => {
+  it('al resolverlo no ofrece «Siguiente puzzle»: «Volver a Puzzles» pasa a ser el botón principal', async () => {
+    seed();
+    const user = userEvent.setup();
+    const last = CASES[CASES.length - 1];
+    renderApp(`#puzzle-misterio--${last.id}`);
+    const query = await screen.findByRole('textbox', { name: 'Tu consulta (SQL)' });
+    await user.clear(query);
+    await user.click(query);
+    await user.paste(last.solution);
+    await user.click(screen.getByRole('button', { name: 'Ejecutar' }));
+    expect(await screen.findByRole('cell', { name: last.answer })).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: '¿Quién fue? Escribe su nombre completo' }), `${last.answer}{Enter}`);
+    const box = aviso();
+    expect(box).toHaveAccessibleName('¡Puzzle resuelto!');
+    expect(within(box).queryByRole('link', { name: 'Siguiente puzzle' })).not.toBeInTheDocument();
+    expect(within(box).getByRole('link', { name: 'Volver a Puzzles' })).toHaveClass('btn', 'primary');
+    expect(await axeViolations()).toEqual([]);
   });
 });
 
