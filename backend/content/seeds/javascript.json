@@ -2747,8 +2747,8 @@
                 "line": 4,
                 "hi": "counts.get(w) ?? 0",
                 "vars": {
-                  "w": "'sol'",
-                  "n": "0"
+                  "n": "0",
+                  "w": "'sol'"
                 },
                 "say": "La primera vez, `get` da `undefined` y `??` lo cambia por 0."
               },
@@ -2762,8 +2762,8 @@
               {
                 "line": 5,
                 "vars": {
-                  "w": "'mar'",
                   "n": "0",
+                  "w": "'mar'",
                   "counts": "Map(2) { 'sol' => 1, 'mar' => 1 }"
                 },
                 "say": "`for…of` da el valor siguiente, `'mar'`, que entra con 1."
@@ -2771,8 +2771,8 @@
               {
                 "line": 5,
                 "vars": {
-                  "w": "'sol'",
                   "n": "1",
+                  "w": "'sol'",
                   "counts": "Map(2) { 'sol' => 2, 'mar' => 1 }"
                 },
                 "say": "`'sol'` ya estaba: `set` reemplaza su valor por 2, sin agregar otra entrada."
@@ -2781,8 +2781,8 @@
                 "line": 7,
                 "hi": "[first]",
                 "vars": {
-                  "w": null,
                   "n": null,
+                  "w": null,
                   "first": "'sol'"
                 },
                 "say": "`keys()` es un iterador: la desestructuración toma su primer valor, en el orden en que entraron."
