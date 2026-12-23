@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearSavedPlay, closePlay, isPlayClosed, loadSavedPlay, parseSavedPlay, RESUME_HOURS, saveSavedPlay, type SavedPlay } from './resume';
+import { clearSavedPlay, closePlay, isPlayClosed, kindOf, loadSavedPlay, parseSavedPlay, RESUME_HOURS, saveSavedPlay, type SavedPlay } from './resume';
 
 const NOW = Date.UTC(2026, 11, 23, 12);
 const HOUR = 60 * 60 * 1000;
@@ -91,5 +91,55 @@ describe('la partida guardada', () => {
     saveSavedPlay(play({ id: 'otra12345' }));
     clearSavedPlay('abc12345xyz');
     expect(loadSavedPlay(NOW)?.id).toBe('otra12345');
+  });
+});
+
+describe('la partida guardada del repaso y del reto del día', () => {
+  const session = (patch: Partial<SavedPlay> = {}): SavedPlay => {
+    const { trackId: _t, levelId: _l, ...rest } = play();
+    return { ...rest, kind: 'review', day: '2026-12-23', title: 'Repaso del día', ...patch };
+  };
+  const daily = (patch: Partial<SavedPlay> = {}) =>
+    session({
+      kind: 'daily',
+      title: 'Reto del día',
+      vimKeys: [[0, 7]],
+      typing: [[1, { wpm: 41.5, accuracy: 0.96, elapsedMs: 9000 }]],
+      helped: [1],
+      ...patch,
+    });
+
+  it('se leen tal como se guardaron, con su día', () => {
+    expect(parseSavedPlay(raw(session()), NOW)).toEqual(session());
+    expect(kindOf(session())).toBe('review');
+    expect(parseSavedPlay(raw(daily()), NOW)).toEqual(daily());
+    expect(kindOf(daily())).toBe('daily');
+    // La de un nivel, como se guardaba antes: sin `kind`.
+    expect(kindOf(play())).toBe('level');
+    // Lo que el reto no tiene todavía, vacío.
+    expect(parseSavedPlay(raw(session({ kind: 'daily' })), NOW)).toMatchObject({ vimKeys: [], typing: [], helped: [] });
+  });
+
+  it('un nivel lleva su pista y su nivel; el repaso y el reto, su día y nada más', () => {
+    expect(parseSavedPlay(raw({ ...session(), trackId: 'vim' }), NOW)).toBeNull();
+    expect(parseSavedPlay(raw({ ...session(), day: undefined }), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(session({ day: '23-12-2026' })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw({ ...play(), day: '2026-12-23' }), NOW)).toBeNull();
+    expect(parseSavedPlay(raw({ ...play(), levelId: undefined }), NOW)).toBeNull();
+    expect(parseSavedPlay(raw({ ...session(), kind: 'practice' }), NOW)).toBeNull();
+  });
+
+  it('lo del reto solo va en el reto, y tiene que cuadrar', () => {
+    expect(parseSavedPlay(raw({ ...session(), vimKeys: [[0, 7]] }), NOW)).toBeNull();
+    expect(parseSavedPlay(raw({ ...play(), helped: [] }), NOW)).toBeNull();
+    // Un índice que no existe, repetido o unos números imposibles.
+    expect(parseSavedPlay(raw(daily({ vimKeys: [[5, 7]] })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(daily({ vimKeys: [[0, 7], [0, 8]] })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(daily({ vimKeys: [[0, -1]] })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(daily({ helped: [1, 1] })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(daily({ typing: [[1, { wpm: 40, accuracy: 1.5, elapsedMs: 9000 }]] })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(daily({ typing: [[1, { wpm: -1, accuracy: 1, elapsedMs: 9000 }]] })), NOW)).toBeNull();
+    // Vim sin la solución vista se guarda con sus teclas; con ella, null.
+    expect(parseSavedPlay(raw(daily({ vimKeys: [[0, null]] })), NOW)?.vimKeys).toEqual([[0, null]]);
   });
 });

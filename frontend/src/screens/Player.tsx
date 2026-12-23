@@ -15,6 +15,7 @@ import {
   applyPlacement,
   applySession,
   DAILY_XP,
+  dayOf,
   fileMissed,
   isCleanRound,
   isCompleted,
@@ -32,7 +33,7 @@ import { pickRecallCards } from '../core/recall';
 import { CHALLENGE_SIZE, ROUND_NAMES } from '../core/rounds';
 import type { MedalGrade } from '../core/medals';
 import { BOOST_SESSIONS, boostsLeft, monthName, questText, sessionSeconds } from '../core/quests';
-import { clearSavedPlay, closePlay, newPlayId, saveSavedPlay, type SavedPlay } from '../core/resume';
+import { clearSavedPlay, closePlay, kindOf, newPlayId, saveSavedPlay, type SavedKind, type SavedPlay } from '../core/resume';
 import { recordKeyStats, saveDailyShare } from '../core/storage';
 import type { Demo, Exercise, SyntaxId, TrackLike } from '../core/types';
 import { DEFAULT_MIN_ACCURACY, typingVerdict, type KeyStats, type TypingStats } from '../core/typing';
@@ -127,8 +128,8 @@ export interface PlaySpec {
   daily?: DailyChallenge;
   /** El examen de una certificación: de qué pista y cuántas preguntas tienen que salir bien. */
   exam?: { trackId: string; trackName: string; pass: number };
-  /** Una partida del nivel guardada a medias (core/resume.ts): se sigue desde ahí, sin la lección. `items` tiene que
-   * ser el de la partida guardada. */
+  /** Una partida guardada a medias (core/resume.ts), de un nivel, del repaso del día o del reto del día: se sigue desde
+   * ahí, sin la lección. `items` tiene que ser el de la partida guardada. */
   resume?: SavedPlay;
 }
 
@@ -184,10 +185,15 @@ export function Player({ spec }: { spec: PlaySpec }) {
   const legendary = spec.mode === 'legendary';
   // En el examen no hay ayudas y cada pregunta se responde una vez: la equivocada no vuelve al final.
   const exam = spec.mode === 'exam';
-  // Solo un nivel se guarda a medias (#240); el modo legendario, el desafío, el repaso, la práctica, el reto del día y
-  // las pruebas todavía no. El examen no se reanuda: ver «Una partida a medias» en docs/DISEÑO.md.
-  const saves = spec.mode === 'level' && !!spec.level;
-  const resumed = saves ? spec.resume : undefined;
+  // Se guardan a medias un nivel, el repaso del día y el reto del día (#240); el modo legendario, el desafío, la
+  // práctica, repasar por adelantado y las pruebas todavía no. El examen no se reanuda: ver «Una partida a medias» en
+  // docs/DISEÑO.md.
+  const saveKind: SavedKind | null =
+    spec.mode === 'level' && spec.level ? 'level' : spec.mode === 'review' ? 'review' : spec.mode === 'daily' && spec.daily ? 'daily' : null;
+  const saves = saveKind !== null;
+  const resumed = saveKind && spec.resume && kindOf(spec.resume) === saveKind ? spec.resume : undefined;
+  // El día del repaso o del reto: el de la lista que se juega, aunque se cierre pasada la medianoche.
+  const playDay = useRef(resumed?.day ?? spec.daily?.day ?? dayOf(new Date()));
   // La partida tiene un id: la misma en cada pestaña que la retoma, para cerrarla (y contarla) una sola vez.
   const playId = useRef(resumed?.id ?? newPlayId());
   const [phase, setPhase] = useState<Phase>(resumed ? 'play' : spec.lesson || spec.intro ? 'lesson' : 'play');
@@ -223,10 +229,10 @@ export function Player({ spec }: { spec: PlaySpec }) {
   const solvedSet = useRef(new Set<number>(resumed?.solvedSet));
   // Para el reto del día: con cuántas teclas salió cada reto de Vim (null si se vio la solución) y los números de
   // cada texto.
-  const vimKeysAt = useRef(new Map<number, number | null>());
-  const typingAt = useRef(new Map<number, TypingStats>());
+  const vimKeysAt = useRef(new Map<number, number | null>(resumed?.vimKeys));
+  const typingAt = useRef(new Map<number, TypingStats>(resumed?.typing));
   // En qué ejercicios se pidió ayuda: en el reto del día, esa parte no sale bien y vuelve al repaso, como en un nivel.
-  const helped = useRef(new Set<number>());
+  const helped = useRef(new Set<number>(resumed?.helped));
   const [dailyOutcome, setDailyOutcome] = useState<DailyOutcome | null>(null);
   // Con cuenta, el examen espera al servidor antes de cerrarse (#119): mientras, no se cierra dos veces.
   const [closing, setClosing] = useState(false);
@@ -516,7 +522,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
     ownsSaved.current = false;
   }, []);
   useEffect(() => {
-    if (!saves || !spec.level) return;
+    if (!saveKind) return;
     if (phase === 'done' || phase === 'failed' || phase === 'elsewhere') {
       forget();
       return;
@@ -538,8 +544,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
       version: 1,
       id: playId.current,
       savedAt: Date.now(),
-      trackId: spec.level.trackId,
-      levelId: spec.level.levelId,
+      ...(saveKind === 'level' && spec.level ? { trackId: spec.level.trackId, levelId: spec.level.levelId } : { kind: saveKind as 'review' | 'daily', day: playDay.current }),
       title: spec.title,
       items: items.map((it) => ({ key: it.key, ...(it.hard ? { hard: true } : {}), ...(it.from ? { review: true } : {}) })),
       queue: rest,
@@ -559,8 +564,15 @@ export function Player({ spec }: { spec: PlaySpec }) {
       firstTry: [...firstTryOk.current],
       seen: [...seen.current],
       solvedSet: [...solvedSet.current],
+      ...(saveKind === 'daily'
+        ? {
+            vimKeys: [...vimKeysAt.current],
+            typing: [...typingAt.current].map(([i, t]) => [i, { wpm: t.wpm, accuracy: t.accuracy, elapsedMs: t.elapsedMs }] as [number, TypingStats]),
+            helped: [...helped.current],
+          }
+        : {}),
     });
-  }, [saves, spec.level, spec.title, phase, queue, turn, outOfHearts, items, hearts, solved, mistakes, overPar, underPar, belowGoal, combo, maxCombo, forget]);
+  }, [saveKind, spec.level, spec.title, phase, queue, turn, outOfHearts, items, hearts, solved, mistakes, overPar, underPar, belowGoal, combo, maxCombo, forget]);
 
   // Retomada con el último ejercicio ya corregido: solo faltaba cerrar la partida.
   const finishOnResume = useRef(resumed?.queue.length === 0);

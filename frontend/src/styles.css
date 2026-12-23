@@ -1523,6 +1523,10 @@ html:has(.topbar) {
   box-shadow: var(--shadow);
 }
 
+.resume-card.no-badge {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
 .resume-body {
   display: grid;
   gap: 4px;
@@ -1558,6 +1562,10 @@ html:has(.topbar) {
 @media (max-width: 560px) {
   .resume-card {
     grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .resume-card.no-badge {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .hero-back .hero-actions .btn {
