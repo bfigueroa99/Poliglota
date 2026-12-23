@@ -1967,6 +1967,825 @@
           ]
         }
       ]
+    },
+    {
+      "id": "texto-y-procesos",
+      "title": "Texto y procesos",
+      "description": "Lo que rompe los scripts de verdad: comillas y expansión, editar texto con sed y awk, y decidir con los códigos de salida.",
+      "levels": [
+        {
+          "id": "comillas-y-expansion",
+          "title": "Comillas y expansión",
+          "lesson": "### Lo que Bash hace antes de correr\n\nAntes de ejecutar una línea, Bash la **expande**: reemplaza cada `$variable` por su valor y, si ese valor no va entre comillas, lo **parte en palabras** en cada espacio y expande los comodines (`*`, `?`) que traiga.\n\n```bash\narchivo=\"mi informe.txt\"\nrm $archivo      # rm recibe dos: «mi» e «informe.txt»\nrm \"$archivo\"    # rm recibe uno: «mi informe.txt»\n```\n\nDe ahí la regla: **toda variable, entre comillas dobles** (`\"$x\"`, `\"$@\"`, `\"$(comando)\"`). Es el primer aviso de ShellCheck, el revisor de scripts más usado.\n\n### Expansiones útiles\n\n- `${nombre:-anónimo}`: el valor, o `anónimo` si está vacía o no existe.\n- `${#nombre}`: cuántos caracteres tiene.\n- `${archivo%.txt}` quita `.txt` del final; `${ruta#*/}` quita del principio hasta la primera `/`. Con `%%` y `##` se quita lo más largo que calce.\n- `{1..3}` y `{a,b}` generan palabras: `mkdir dia{1..3}` crea `dia1`, `dia2` y `dia3`.\n\nEntre comillas simples nada se expande; entre dobles, `\\$` deja un `$` tal cual.\n\n> Si dudas de qué recibe un comando, ponle `printf '[%s]\\n'` delante: muestra cada palabra entre corchetes.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "archivo=\"mi informe.txt\"",
+                "say": "Guarda un nombre de archivo que tiene un espacio."
+              },
+              {
+                "cmd": "printf '[%s]\\n' $archivo",
+                "out": "[mi]\n[informe.txt]",
+                "say": "Sin comillas, Bash parte el valor en el espacio: `printf` recibe dos palabras."
+              },
+              {
+                "cmd": "printf '[%s]\\n' \"$archivo\"",
+                "out": "[mi informe.txt]",
+                "say": "Entre comillas dobles llega una sola palabra, entera."
+              },
+              {
+                "cmd": "echo \"${archivo%.txt}.md\"",
+                "out": "mi informe.md",
+                "say": "`%.txt` quita la extensión del final, y se le pega otra."
+              },
+              {
+                "cmd": "echo \"${autor:-anónimo}\"",
+                "out": "anónimo",
+                "say": "`autor` no existe: `:-` pone el valor por defecto."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuántos argumentos recibe `rm`?",
+              "explain": "Sin comillas, Bash parte el valor de `$archivo` en cada espacio: `rm` recibe `mi` e `informe.txt`, y trata de borrar dos archivos que no son el tuyo. Con `rm \"$archivo\"` recibe uno solo.",
+              "hint": "¿Qué hace Bash con el espacio de un valor que no va entre comillas?",
+              "code": "archivo=\"mi informe.txt\"\nrm $archivo",
+              "options": [
+                "2: mi e informe.txt",
+                "1: mi informe.txt",
+                "0: la variable no se expande",
+                "Un error de sintaxis"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría con comillas, `rm \"$archivo\"`. Sin ellas, el espacio parte el valor en dos.",
+                "2": "`$archivo` sí se expande; lo que no se respeta sin comillas es el espacio de adentro.",
+                "3": "La línea es válida: Bash la corre, solo que con dos argumentos en vez de uno."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Entre comillas dobles, `\\$` deja un `$` tal cual, sin la barra; `$nombre` sí se reemplaza. Sin la barra, `$5` sería el quinto argumento del script, casi siempre vacío.",
+              "code": "nombre=\"Ana\"\necho \"Cuesta \\$5 y lo pagó $nombre\"",
+              "options": [
+                "Cuesta $5 y lo pagó Ana",
+                "Cuesta \\$5 y lo pagó Ana",
+                "Cuesta $5 y lo pagó $nombre",
+                "Cuesta y lo pagó Ana"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La barra solo le quita el significado especial al `$`: no se imprime.",
+                "2": "La barra protege solo el `$` que la sigue. `$nombre` se reemplaza igual, porque van comillas dobles.",
+                "3": "Eso pasaría sin la barra: `$5` sería el quinto argumento, vacío. `\\$` lo deja como texto."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`${nombre:-visitante}` da el valor de `nombre`, o `visitante` si está vacía o no existe. Aquí está vacía, así que sale el valor por defecto. La variable no cambia: sigue vacía.",
+              "code": "nombre=\"\"\necho \"Hola, ${nombre:-visitante}\"",
+              "answers": [
+                "Hola, visitante"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`%.jpg` quita `.jpg` del **final** del valor: queda `foto`, y se le pega `.png`. Así se cambia una extensión sin llamar a otro programa.",
+              "hint": "`%` quita algo del final del valor.",
+              "code": "archivo=\"foto.jpg\"\necho \"${archivo%.jpg}.png\"",
+              "answers": [
+                "foto.png"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En la carpeta solo están `a.txt` y `b.txt`. ¿Qué imprime la segunda línea con `echo`?",
+              "explain": "La primera línea imprime `*.txt`: entre comillas, el comodín queda como texto. En la segunda, sin comillas, Bash expande el `*` y `echo` recibe los nombres de los archivos que calzan.",
+              "hint": "¿Qué hace Bash con un `*` que no va entre comillas?",
+              "code": "patron=\"*.txt\"\necho \"$patron\"\necho $patron",
+              "options": [
+                "a.txt b.txt",
+                "*.txt",
+                "$patron",
+                "Nada: no hay ningún archivo llamado *.txt"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso imprime la primera, con comillas. Sin ellas, el `*` se expande a los archivos que calzan.",
+                "2": "`$patron` se reemplaza por su valor en las dos líneas; lo que cambia es qué pasa con el `*` después.",
+                "3": "Sí hay archivos que calzan con `*.txt`: `a.txt` y `b.txt`. Bash los pone en su lugar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`${#palabra}` es el largo del valor en caracteres: `nave` tiene 4.",
+              "code": "palabra=\"nave\"\necho ${#palabra}",
+              "answers": [
+                "4"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea da el error `[: =: unary operator expected`?",
+              "explain": "Con `respuesta` vacía y sin comillas, `[ $respuesta = \"si\" ]` llega como `[ = si ]`: falta un lado de la comparación. Con `[ \"$respuesta\" = \"si\" ]` llega un texto vacío y la comparación sale falsa, sin error.",
+              "hint": "¿En qué queda `[ $respuesta = \"si\" ]` si `respuesta` está vacía?",
+              "code": [
+                "respuesta=\"\"",
+                "if [ $respuesta = \"si\" ]; then",
+                "    echo \"confirmado\"",
+                "fi"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Asignar un texto vacío es válido: el problema es cómo se usa después.",
+                "2": "El `echo` ni siquiera corre: el error salta en la condición.",
+                "3": "`fi` cierra el `if`, como corresponde."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`##*/` quita del principio lo **más largo** que calce con `*/`: todo hasta la última `/`. Queda el nombre del archivo, como haría `basename`. Con un solo `#` quitaría hasta la primera `/`.",
+              "hint": "`##` quita del principio lo más largo que calce.",
+              "code": "ruta=\"/home/ana/fotos/playa.jpg\"\necho \"${ruta##*/}\"",
+              "answers": [
+                "playa.jpg"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`%/*` quita del final lo más corto que calce con `/*`: desde la última `/`. Queda la carpeta, como haría `dirname`.",
+              "code": "ruta=\"/home/ana/fotos/playa.jpg\"\necho \"${ruta%/*}\"",
+              "answers": [
+                "/home/ana/fotos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Sin comillas, Bash parte el valor en palabras y los espacios de sobra se pierden: `echo` recibe `hola` y `mundo`, y los une con un solo espacio. `echo \"$saludo\"` conservaría los cuatro.",
+              "code": "saludo=\"hola    mundo\"\necho $saludo",
+              "options": [
+                "hola mundo",
+                "hola    mundo",
+                "$saludo",
+                "hola"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso imprimiría `echo \"$saludo\"`. Sin comillas, `echo` recibe dos palabras y las une con un espacio.",
+                "2": "Sin comillas simples, `$saludo` se reemplaza por su valor.",
+                "3": "`mundo` no se pierde: es la segunda palabra, y `echo` imprime todas las que recibe."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que crea las carpetas `parte1`, `parte2` y `parte3` con `mkdir` y una expansión de llaves.",
+              "explain": "`parte{1..3}` se expande a `parte1 parte2 parte3` antes de que corra `mkdir`, que recibe los tres nombres. `{1,2,3}` hace lo mismo con la lista escrita.",
+              "hint": "Entre llaves, `1..3` cuenta del 1 al 3.",
+              "answers": [
+                "mkdir parte{1..3}",
+                "mkdir parte{1,2,3}",
+                "mkdir -p parte{1..3}",
+                "mkdir -p parte{1,2,3}"
+              ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "La radio no trajo ninguna orden, así que `orden` quedó vacía y deberían apagarse los láseres. ¿Qué va en el hueco?",
+              "explain": "`-n` pregunta si un texto no está vacío. Con la variable vacía y sin comillas, Bash no le pasa nada: queda `[ -n ]`, y `[` con una sola palabra responde si esa palabra, `-n`, no está vacía. Sí. Entre comillas llega un texto vacío y la respuesta es la correcta.",
+              "hint": "¿Qué queda entre los corchetes si la variable está vacía y no lleva comillas?",
+              "scene": "laser",
+              "code": "orden=\"\"\nif [ -n ___ ]; then\n    ejecutar \"$orden\"\nelse\n    apagar_laseres\nfi",
+              "options": [
+                "\"$orden\"",
+                "$orden",
+                "orden"
+              ],
+              "answer": 0,
+              "outputs": [
+                "[ -n \"\" ] → falso: se apagan los láseres",
+                "queda [ -n ] → verdadero: ejecuta una orden vacía",
+                "[ -n orden ] → la palabra «orden» no está vacía: ejecuta"
+              ],
+              "feedback": {
+                "1": "Sin comillas, la variable vacía desaparece: queda `[ -n ]`, que siempre sale verdadero.",
+                "2": "Sin `$`, es la palabra «orden», no la variable: nunca está vacía."
+              }
+            }
+          ]
+        },
+        {
+          "id": "sed-y-awk",
+          "title": "sed y awk",
+          "lesson": "### Editar texto en una tubería\n\n`sed` cambia texto línea por línea y `awk` lo parte en **campos** para elegir y hacer cuentas. Los dos leen un archivo o lo que llega por `|` y escriben el resultado en la salida: el archivo no cambia.\n\n```bash\nsed 's/error/ERROR/' app.log     # la primera de cada línea\nsed 's/error/ERROR/g' app.log    # todas: g es «global»\nsed -n '3p' app.log              # solo la línea 3\nsed '/^#/d' config.txt           # sin las líneas que empiezan con #\n```\n\n`sed -i` sí cambia el archivo, sin dejar copia: pruébalo antes sin `-i`.\n\n### `awk`: columnas y cuentas\n\n```bash\nawk '{print $1}' acceso.log                # la primera columna\nawk -F, '$3 > 100 {print $1}' ventas.csv   # el nombre, si la columna 3 pasa de 100\nawk '{s += $2} END {print s}' notas.txt    # la suma de la columna 2\n```\n\n`awk` parte cada línea en los espacios (o en lo que diga `-F`): `$1`, `$2`… son sus campos, `$0` la línea entera, `NF` cuántos campos tiene y `NR` su número. Un patrón antes de `{ }` elige las líneas, y `END` corre al final.\n\n> El programa de `awk` va entre comillas **simples**: entre dobles, Bash reemplazaría `$1` antes de que `awk` lo vea.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "cat notas.txt",
+                "out": "ana 7\nbeto 5\ncarla 9",
+                "say": "Cada línea trae un nombre y una nota, separados por un espacio."
+              },
+              {
+                "cmd": "sed 's/ /: /' notas.txt",
+                "out": "ana: 7\nbeto: 5\ncarla: 9",
+                "say": "`s/ /: /` cambia el espacio de cada línea por `: `. El archivo no cambia: el resultado sale por la pantalla."
+              },
+              {
+                "cmd": "awk '{print $2}' notas.txt",
+                "out": "7\n5\n9",
+                "say": "`awk` parte cada línea en campos: `$2` es la nota."
+              },
+              {
+                "cmd": "awk '$2 >= 7 {print $1}' notas.txt",
+                "out": "ana\ncarla",
+                "say": "El patrón `$2 >= 7` elige las líneas, y de esas imprime el nombre."
+              },
+              {
+                "cmd": "awk '{s += $2} END {print s}' notas.txt",
+                "out": "21",
+                "say": "`s` suma la nota de cada línea, y `END` la imprime cuando ya no quedan."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Sin la `g` del final, `s/uno/dos/` cambia solo la **primera** coincidencia de cada línea. `s/uno/dos/g` las cambiaría todas.",
+              "hint": "¿Qué agrega la `g` al final de un `s///`?",
+              "code": "echo \"uno uno uno\" | sed 's/uno/dos/'",
+              "options": [
+                "dos uno uno",
+                "dos dos dos",
+                "uno uno dos",
+                "dos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso haría `s/uno/dos/g`. Sin la `g`, solo cambia la primera de la línea.",
+                "2": "`sed` empieza por la izquierda: la primera coincidencia es el primer `uno`.",
+                "3": "`s` reemplaza el patrón, no la línea entera: el resto queda como estaba."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`-F,` le dice a `awk` que los campos van separados por comas: `$1` es `ana`, `$2` es `beto` y `$3`, `carla`.",
+              "code": "echo \"ana,beto,carla\" | awk -F, '{print $2}'",
+              "answers": [
+                "beto"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace `sed '/^#/d' config.txt`?",
+              "explain": "`/^#/` elige las líneas que empiezan con `#` y `d` las saca de la **salida**. Sin `-i`, `sed` no toca el archivo: escribe el resultado en la pantalla.",
+              "options": [
+                "Muestra config.txt sin las líneas que empiezan con #; el archivo queda igual",
+                "Borra del archivo las líneas que empiezan con #",
+                "Muestra solo las líneas que empiezan con #",
+                "Quita el carácter # de cada línea"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Para cambiar el archivo hace falta `-i`. Sin eso, `sed` solo escribe el resultado.",
+                "2": "Eso haría `sed -n '/^#/p'`. `d` hace lo contrario: borra las que calzan.",
+                "3": "`d` borra la línea entera. Para quitar solo el carácter sería `s/^#//`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`-n` apaga la impresión de cada línea, y `2p` imprime solo la línea 2. Sin `-n`, la línea 2 saldría dos veces.",
+              "hint": "`-n` hace que `sed` no imprima nada salvo lo que le pidas con `p`.",
+              "code": "printf \"uno\\ndos\\ntres\\n\" | sed -n '2p'",
+              "answers": [
+                "dos"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que imprime la primera columna de `acceso.log` con `awk`.",
+              "explain": "`$1` es el primer campo de cada línea, y por omisión `awk` separa en los espacios. El programa va entre comillas simples para que Bash no toque el `$1`.",
+              "hint": "El programa de `awk` va entre comillas simples y con llaves.",
+              "answers": [
+                "awk '{print $1}' acceso.log",
+                "awk '{print $1;}' acceso.log",
+                "awk -F' ' '{print $1}' acceso.log"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`NF` es la cantidad de campos de la línea: 3 en la primera y 2 en la segunda. `$NF`, con signo pesos, sería el **último** campo: `c` y `e`.",
+              "code": "printf \"a b c\\nd e\\n\" | awk '{print NF}'",
+              "options": [
+                "3 y 2, uno por línea",
+                "c y e, uno por línea",
+                "5",
+                "2"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso imprime `$NF`, el último campo. `NF` solo es la cantidad.",
+                "2": "`NF` se calcula línea por línea, no suma todo: cada línea imprime el suyo.",
+                "3": "2 es el número de líneas (`NR` al final). `NF` cuenta campos de cada línea."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la tubería: saca los comentarios de `ventas.csv`, deja las ventas cuya columna 3 pasa de 100 y cuéntalas.",
+              "explain": "Primero `grep -v` saca los comentarios, después `awk` deja las líneas que cumplen el patrón (sin `{ }`, las imprime enteras) y al final `wc -l` las cuenta. El último comando no lleva `|`.",
+              "lines": [
+                "grep -v '^#' ventas.csv |",
+                "    awk -F, '$3 > 100' |",
+                "    wc -l"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea da el error «unterminated `s' command»?",
+              "explain": "Sin comillas, Bash parte el programa de `sed` en el espacio: `sed` recibe `s/` como programa, que está incompleto. Con `sed 's/ /_/g' lista.txt` llega entero y cambia los espacios por guiones bajos.",
+              "hint": "¿Qué hace Bash con el espacio que hay dentro del programa de `sed`?",
+              "code": [
+                "cd ~/fotos",
+                "ls > lista.txt",
+                "sed s/ /_/g lista.txt",
+                "wc -l lista.txt"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "`cd` con una ruta que empieza en `~` está bien.",
+                "1": "`>` guarda la salida de `ls` en `lista.txt`, como corresponde.",
+                "3": "`wc -l` cuenta las líneas: no tiene nada que ver con el error de `s`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`{s += $2}` corre en cada línea y suma la segunda columna: 3 + 2 + 12. `END` corre una vez, al final, e imprime la suma. Una variable de `awk` empieza en 0 sin declararla.",
+              "code": "printf \"pan 3\\nleche 2\\nhuevos 12\\n\" | awk '{s += $2} END {print s}'",
+              "answers": [
+                "17"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`\\/` es una barra escapada, para que `sed` no la tome como separador: el comando cambia cada `-` por `/`. `sed 's|-|/|g'` hace lo mismo con otro separador.",
+              "hint": "La `g` cambia todas, y `\\/` es una barra común.",
+              "code": "echo \"2024-05-17\" | sed 's/-/\\//g'",
+              "answers": [
+                "2024/05/17"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`NR` es el número de línea. El patrón `NR > 1` deja pasar desde la segunda, y un patrón sin `{ }` imprime la línea entera. Así se salta el encabezado de un CSV.",
+              "code": "printf \"x\\ny\\nz\\n\" | awk 'NR > 1'",
+              "options": [
+                "y y z, una por línea",
+                "x",
+                "2 y 3",
+                "Nada: falta el print"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`NR > 1` deja afuera justo la línea 1, la de `x`.",
+                "2": "`NR` elige las líneas, pero se imprime la línea, no su número.",
+                "3": "Sin `{ }`, `awk` imprime las líneas que cumplen el patrón: el `print` va implícito."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "`destinos.txt` tiene una línea, «peuco plataforma-norte», y el teletransportador necesita la segunda palabra. ¿Qué va en el hueco?",
+              "explain": "El programa de `awk` va entre comillas simples. Entre dobles, Bash reemplaza `$2` por el segundo argumento del script antes de que `awk` lo vea, y ahí vale nada: `awk` recibe `{print }`, que imprime la línea entera.",
+              "hint": "¿Quién lee el `$2` primero si va entre comillas dobles?",
+              "scene": "teletransporte",
+              "code": "destino=$(awk ___ destinos.txt)\nteletransportar \"$destino\"",
+              "options": [
+                "'{print $2}'",
+                "\"{print $2}\"",
+                "'{print $1}'"
+              ],
+              "answer": 0,
+              "outputs": [
+                "destino = plataforma-norte → llega",
+                "Bash cambia $2 por nada: {print } → destino = peuco plataforma-norte",
+                "destino = peuco → salta hacia sí mismo"
+              ],
+              "feedback": {
+                "1": "Entre comillas dobles, Bash reemplaza `$2` antes: `awk` recibe `{print }` e imprime la línea entera.",
+                "2": "`$1` es la primera palabra, «peuco»: el destino es la segunda."
+              }
+            }
+          ]
+        },
+        {
+          "id": "codigos-de-salida",
+          "title": "Códigos de salida y modo estricto",
+          "lesson": "### Encadenar según cómo le fue\n\nCada comando termina con un código: `0` es éxito y cualquier otro, falla. Los operadores de control deciden con él:\n\n```bash\nmkdir respaldo && cp notas.txt respaldo/   # cp, solo si mkdir salió bien\nping -c1 servidor || echo \"sin conexión\"   # echo, solo si ping falló\ncd /tmp; ls                                # ls, pase lo que pase\n```\n\nOjo con `a && b || c`: no es un `if`. `c` corre si falla `a`, pero **también si falla `b`**.\n\n`$?` es el código del último comando, y cualquier comando lo pisa, también un `echo`. `!` lo invierte. En una tubería cuenta el **último**: `grep x falta.txt | sort` sale con 0 aunque el archivo no exista.\n\n### El modo estricto\n\n```bash\n#!/usr/bin/env bash\nset -euo pipefail\n```\n\n- `-e`: el script termina en el primer comando que falla (salvo en la condición de un `if` o a la izquierda de `&&` y `||`).\n- `-u`: usar una variable que no existe es un error, no un texto vacío.\n- `-o pipefail`: una tubería falla si falla cualquiera de sus comandos.\n\nUn script termina con `exit N`; sin él, con el código de su último comando.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "ls notas.txt && echo \"está\"",
+                "out": "notas.txt\nestá",
+                "say": "`ls` encuentra el archivo y sale con 0: `&&` deja correr el `echo`."
+              },
+              {
+                "cmd": "ls falta.txt && echo \"está\"",
+                "out": "ls: cannot access 'falta.txt': No such file or directory",
+                "say": "Ahora `ls` falla: `&&` corta y el `echo` no corre."
+              },
+              {
+                "cmd": "echo $?",
+                "out": "2",
+                "say": "`$?` guarda el código de `ls`: 2, una falla."
+              },
+              {
+                "cmd": "ls falta.txt 2> /dev/null || echo \"no está\"",
+                "out": "no está",
+                "say": "`||` corre lo de la derecha justo cuando lo de la izquierda falla."
+              },
+              {
+                "cmd": "grep x falta.txt | sort; echo $?",
+                "out": "grep: falta.txt: No such file or directory\n0",
+                "say": "En una tubería manda el último: `sort` salió bien y el código es 0, aunque `grep` falló."
+              },
+              {
+                "cmd": "set -o pipefail",
+                "say": "`set -o pipefail` hace que una tubería falle si falla cualquiera de sus comandos."
+              },
+              {
+                "cmd": "grep x falta.txt | sort; echo $?",
+                "out": "grep: falta.txt: No such file or directory\n2",
+                "say": "La misma tubería sale ahora con el 2 de `grep`."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`false` siempre sale con 1, así que `&&` no deja correr `echo \"a\"`. El `;` no mira códigos: `echo \"b\"` corre pase lo que pase.",
+              "code": "false && echo \"a\"; echo \"b\"",
+              "options": [
+                "b",
+                "a y b",
+                "a",
+                "Nada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`&&` corre lo de la derecha solo si lo de la izquierda sale bien, y `false` siempre falla.",
+                "2": "`echo \"a\"` es justo el que no corre: `false` falla y `&&` corta.",
+                "3": "Después del `;` viene otro comando, que corre siempre: `echo \"b\"`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`ls` falla porque la carpeta no existe; su error va a `/dev/null`. Como falló, `||` corre el `echo`.",
+              "code": "ls /no/existe 2> /dev/null || echo \"falta\"",
+              "answers": [
+                "falta"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "`nombres.txt` no tiene a ana. ¿Qué número imprime el último `echo`?",
+              "explain": "`$?` es el código del **último** comando, y ese es `echo \"listo\"`, que salió bien. El 1 de `grep` se perdió en cuanto corrió otro comando. Para usarlo, guárdalo enseguida: `codigo=$?`.",
+              "hint": "¿Cuál fue el último comando antes de `echo $?`?",
+              "code": "grep -q ana nombres.txt\necho \"listo\"\necho $?",
+              "options": [
+                "0",
+                "1",
+                "2",
+                "Ninguno: imprime listo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese era el código de `grep`, pero `echo \"listo\"` corrió después y lo pisó con su 0.",
+                "2": "`grep` sale con 2 cuando hay un error, como un archivo que no existe. Y de todos modos, `echo` lo pisó.",
+                "3": "`listo` lo imprime el `echo` anterior. El último imprime el código de ese `echo`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "El código de una tubería es el de su **último** comando, y `true` siempre sale con 0. El 1 de `false` no cuenta, salvo con `set -o pipefail`.",
+              "code": "false | true\necho $?",
+              "answers": [
+                "0"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Con `pipefail`, una tubería sale con el código del último comando que falló: el 1 de `false`. Así una falla al principio de una tubería no queda escondida.",
+              "code": "set -o pipefail\nfalse | true\necho $?",
+              "options": [
+                "1",
+                "0",
+                "2",
+                "Nada: el script se detiene"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería sin `pipefail`, que es lo que cambia: ahora cuenta el `false`.",
+                "2": "`false` sale con 1, no con 2. `pipefail` toma ese código tal cual.",
+                "3": "Eso haría `set -e`. `pipefail` solo cambia el código de la tubería; no detiene nada."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Si `/var/app/tmp` no existe, este script borra lo que hay en la carpeta desde donde lo corriste. ¿Qué línea hay que cambiar?",
+              "explain": "Si `cd` falla, el script sigue en la carpeta donde estaba y `rm` borra ahí. La línea del `cd` tiene que cortar: `cd /var/app/tmp || exit 1`, o `set -e` al principio.",
+              "hint": "¿Qué pasa con las líneas que siguen si `cd` falla?",
+              "code": [
+                "#!/usr/bin/env bash",
+                "cd /var/app/tmp",
+                "rm -rf ./*",
+                "echo \"limpio\""
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "El shebang está bien: elige Bash para correr el script.",
+                "2": "`rm` hace lo que dice en la carpeta en que está. El problema es que nadie revisó que el `cd` funcionara.",
+                "3": "El `echo` corre al final y solo avisa: no hace daño."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`a && b || c` no es un `if`: `c` corre si falla `a` **o** si falla `b`. `probar` salió bien, pero `avisar` falló, y el `||` corre el `echo` con un mensaje falso. Si importa, usa `if probar; then avisar; else …; fi`.",
+              "hint": "¿Con qué código termina `probar && avisar`?",
+              "code": "probar() { return 0; }\navisar() { return 1; }\nprobar && avisar || echo \"probar falló\"",
+              "options": [
+                "probar falló",
+                "Nada",
+                "probar falló, dos veces",
+                "Un error de sintaxis"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Así se porta un `if`, pero `a && b || c` no lo es: el `||` también responde a la falla de `avisar`.",
+                "2": "El `echo` corre una sola vez: `||` mira solo el código de lo que tiene a la izquierda.",
+                "3": "La sintaxis es válida: `return` dentro de una función fija su código de salida."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuál es la última línea que el script imprime en la salida estándar?",
+              "explain": "Con `set -u`, usar `$nombre` sin haberla definido es un error: Bash escribe «nombre: unbound variable» en la salida de errores y termina el script. `Hola, ` y `fin` no llegan a imprimirse.",
+              "hint": "`nombre` nunca se definió. ¿Qué hace `set -u` con eso?",
+              "code": "#!/usr/bin/env bash\nset -u\necho \"inicio\"\necho \"Hola, $nombre\"\necho \"fin\"",
+              "answers": [
+                "inicio"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que el aviso salga solo si `make` termina bien.",
+              "explain": "`&&` corre lo de la derecha solo si lo de la izquierda sale con 0. Con `;` saldría «compilado» aunque la compilación fallara.",
+              "code": "make ___ echo \"compilado\"",
+              "answers": [
+                "&&"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`exit 3` termina ese Bash con código 3, y `$?` lo muestra. Un script puede usar distintos números para distintas fallas: el que lo llama los lee con `$?`.",
+              "code": "bash -c 'exit 3'\necho $?",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "`nombres.txt` no tiene a ana. ¿Qué imprime este script?",
+              "explain": "`set -e` no corta por un comando que falla a la izquierda de `||`: esa falla ya está atendida. Corre el `echo \"no está\"`, la línea sale bien y el script sigue.",
+              "code": "#!/usr/bin/env bash\nset -e\ngrep -q ana nombres.txt || echo \"no está\"\necho \"sigo\"",
+              "options": [
+                "no está y después sigo",
+                "Solo no está: set -e corta el script",
+                "Solo sigo",
+                "Nada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`set -e` deja pasar las fallas a la izquierda de `&&` o `||`: ya hay quien las atiende.",
+                "2": "`grep` falla, así que `||` sí corre su `echo`.",
+                "3": "Las dos líneas con `echo` corren: ninguna falla deja al script sin atender."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "La bomba principal está rota y sale con 1. ¿Qué va en el hueco para que arranque la de respaldo?",
+              "explain": "`||` corre lo de la derecha justo cuando lo de la izquierda falla: es el «si no, esto». `&&` hace lo contrario, y `>` no encadena comandos: redirige la salida a un archivo.",
+              "hint": "¿Cuál de los operadores corre el segundo comando cuando el primero falla?",
+              "scene": "reactor",
+              "code": "bomba_principal ___ bomba_respaldo",
+              "options": [
+                "||",
+                "&&",
+                ">"
+              ],
+              "answer": 0,
+              "outputs": [
+                "bomba_principal falla (1) → || corre bomba_respaldo: se enfría",
+                "bomba_principal falla (1) → && no corre bomba_respaldo",
+                "la salida va a un archivo llamado bomba_respaldo: nadie la arranca"
+              ],
+              "feedback": {
+                "1": "`&&` corre lo de la derecha solo si lo de la izquierda sale bien, y la principal falló.",
+                "2": "`>` no es un operador entre comandos: crea un archivo llamado `bomba_respaldo` con la salida."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-texto-y-procesos",
+          "title": "Jefe: Texto y procesos",
+          "lesson": "### Repaso del mundo\n\n```bash\n#!/usr/bin/env bash\nset -euo pipefail\narchivo=\"${1:-ventas.csv}\"\ncp \"$archivo\" respaldo/ && echo \"respaldo listo\"\nawk -F, '$2 > 1000 {print $1}' \"$archivo\" | sort\n```\n\n- Toda variable, entre comillas dobles. `${x:-defecto}`, `${#x}`, `${x%sufijo}` y `${x#prefijo}` (con `%%` y `##`, lo más largo).\n- `sed 's/a/b/g'` reemplaza, `sed -n '3p'` elige, `sed '/patrón/d'` borra, y con `-i` cambia el archivo.\n- `awk` con `$1`…`$NF`, `-F`, un patrón antes de `{ }` y `END`, siempre entre comillas simples.\n- `&&` sigue si salió bien y `||`, si falló. `$?` se pisa con cada comando, y una tubería da el código de su último comando.\n- `set -euo pipefail` al principio de cada script.\n\n> ShellCheck lee un script y avisa de las variables sin comillas y de los `cd` que nadie revisa.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "archivo=\"ventas enero.csv\"",
+                "say": "Un nombre con un espacio: de aquí en adelante, siempre entre comillas."
+              },
+              {
+                "cmd": "cat \"$archivo\"",
+                "out": "pan,1200\nleche,950\nhuevos,2350",
+                "say": "Cada línea es `producto,monto`. `-F,` parte en las comas."
+              },
+              {
+                "cmd": "awk -F, '{s += $2} END {print s}' \"$archivo\"",
+                "out": "4500",
+                "say": "`awk` suma la columna 2 y `END` imprime el total."
+              },
+              {
+                "cmd": "sed 's/,/: /' \"$archivo\"",
+                "out": "pan: 1200\nleche: 950\nhuevos: 2350",
+                "say": "`sed` cambia la coma por `: ` solo en la salida."
+              },
+              {
+                "cmd": "cp \"$archivo\" respaldo/ && echo \"listo\"",
+                "out": "listo",
+                "say": "`&&`: el aviso sale solo porque la copia funcionó."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Entre comillas, `\"$datos\"` es una sola palabra, `a b`: el bucle da una vuelta. Sin comillas, Bash lo partiría en el espacio y daría dos.",
+              "code": "datos=\"a b\"\nfor x in \"$datos\"; do\n    echo \"[$x]\"\ndone",
+              "options": [
+                "[a b]",
+                "[a] y [b], una por línea",
+                "[$datos]",
+                "Nada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría con `for x in $datos`, sin comillas. Con ellas llega una sola palabra.",
+                "2": "Entre comillas dobles la variable se reemplaza: solo las simples la dejan tal cual.",
+                "3": "El bucle tiene una palabra que recorrer, `a b`, así que da una vuelta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`:-` da el valor por defecto cuando la variable está vacía o no existe. `respuesta` está vacía, así que sale `no`.",
+              "code": "respuesta=\"\"\necho \"${respuesta:-no}\"",
+              "answers": [
+                "no"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace `sed -i 's/viejo/nuevo/g' config.txt`?",
+              "explain": "`-i` hace que `sed` escriba el resultado en el mismo archivo, y la `g` cambia todas las coincidencias de cada línea. No deja copia: antes, conviene correrlo sin `-i` y mirar.",
+              "options": [
+                "Cambia en config.txt cada viejo por nuevo, sin dejar copia",
+                "Muestra el resultado en la pantalla y deja config.txt igual",
+                "Cambia solo el primer viejo del archivo",
+                "Crea config.txt.bak con el cambio"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso hace `sed` sin `-i`. Con `-i`, el resultado reemplaza el archivo.",
+                "2": "La `g` cambia todas las de cada línea, y `sed` recorre todas las líneas.",
+                "3": "Sin un sufijo después de `-i` (`-i.bak`), no queda copia."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`NF` es la cantidad de campos, 3, y `$NF` es el campo de ese número: el último. Sirve aunque cada línea tenga una cantidad distinta.",
+              "code": "echo \"rojo,verde,azul\" | awk -F, '{print $NF}'",
+              "answers": [
+                "azul"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`cd` falla, así que `&&` no corre `echo \"dentro\"`, y como la parte de la izquierda del `||` falló, corre `echo \"afuera\"`.",
+              "code": "cd /no/existe 2> /dev/null && echo \"dentro\" || echo \"afuera\"",
+              "answers": [
+                "afuera"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué número imprime `echo $?`?",
+              "explain": "`grep` no encuentra `y` y sale con 1; `wc -l` imprime `0` y sale bien. Sin `pipefail` el código sería el de `wc`, 0; con `pipefail` es el del último que falló: 1.",
+              "code": "set -o pipefail\nprintf \"x\\n\" | grep y | wc -l\necho $?",
+              "options": [
+                "1",
+                "0",
+                "2",
+                "Ninguno: el script se detiene"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "0 es lo que imprime `wc -l`, y el código sin `pipefail`. Con él, cuenta la falla de `grep`.",
+                "2": "`grep` sale con 2 solo ante un error, como un archivo que no existe. No encontrar es 1.",
+                "3": "Detener el script es cosa de `set -e`; `pipefail` solo cambia el código."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`%%.*` quita del final lo **más largo** que calce con `.*`: desde el primer punto. Con un solo `%` quitaría lo más corto, `.txt`, y quedaría `informe.final`.",
+              "hint": "`%%` quita del final lo más largo que calce.",
+              "code": "archivo=\"informe.final.txt\"\necho \"${archivo%%.*}\"",
+              "answers": [
+                "informe"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea detiene el script con «unbound variable»?",
+              "explain": "`$carpta` le falta una `e`: es una variable que no existe. Sin `set -u`, valdría un texto vacío y `cp` copiaría a `/`. Con `set -u`, el script se detiene ahí y te avisa.",
+              "hint": "Lee el nombre de cada variable letra por letra.",
+              "code": [
+                "#!/usr/bin/env bash",
+                "set -u",
+                "carpeta=\"$HOME/respaldo\"",
+                "mkdir -p \"$carpeta\"",
+                "cp notas.txt \"$carpta/\""
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "0": "El shebang está bien.",
+                "1": "`set -u` no da el error: hace que el error de más abajo se note.",
+                "2": "`$HOME` siempre está definida, y la asignación es correcta.",
+                "3": "`\"$carpeta\"` está bien escrita: esa variable sí existe."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el script: el modo estricto después del shebang, el archivo del primer argumento (o `ventas.csv`), la suma de su columna 2 y el total.",
+              "explain": "El shebang va primero y el modo estricto enseguida, para que cubra todo el script. `archivo` se define antes de usarlo en `awk`, y `total`, antes del `echo`.",
+              "lines": [
+                "#!/usr/bin/env bash",
+                "set -euo pipefail",
+                "archivo=\"${1:-ventas.csv}\"",
+                "total=$(awk -F, '{s += $2} END {print s}' \"$archivo\")",
+                "echo \"Total: $total\""
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`awk` deja las líneas cuya segunda columna no es 2 (`a` y `c`) e imprime su nombre; `wc -l` cuenta esas dos líneas.",
+              "code": "printf \"a 1\\nb 2\\nc 3\\n\" | awk '$2 != 2 {print $1}' | wc -l",
+              "answers": [
+                "2"
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }
