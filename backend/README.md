@@ -486,7 +486,8 @@ manage.py import_content`.
   backend`: los errores de Django con su traza, y gunicorn. Docker guarda hasta 5 archivos de 10 MB por servicio.
 - Nadie avisa de un error 500: queda solo en el log del backend.
 - `docker compose exec backend python manage.py clearsessions` una vez por semana (en `cron`): borra de la base las
-  sesiones vencidas, que si no se acumulan.
+  sesiones vencidas, que si no se acumulan. Lo mismo con `clear_expired_invites`: los códigos (7 días) y las solicitudes
+  (14 días) de la racha con amigos que vencieron. Ya no se ven ni sirven, pero dicen quién quiso compartir con quién.
 
 ### Límites
 
