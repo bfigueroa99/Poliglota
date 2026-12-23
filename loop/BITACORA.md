@@ -2566,3 +2566,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207 (sigue abierto)
 - PR: #301
 - Siguiente: de #207, las marcas de lo último cambiado (`[`, `]` y `.`) y la lista de saltos.
+
+## Loop 179 · ISSUE · 2026-12-23
+- Qué: la práctica (de una pista, de un mundo y el repaso rápido de un nivel) y repasar por adelantado se guardan a medias. Al recargar siguen en el mismo ejercicio, con la misma lista y los mismos errores, y el inicio las ofrece con «Seguir la partida» y su enlace. La práctica guarda su lugar y solo la retoma su enlace. Repasar por adelantado es de su día y cede ante el repaso de hoy. Ninguna de las dos pisa la partida a medias de un nivel, de un legendario ni de una prueba, y una práctica con un ejercicio que ya no está se olvida. El desafío sigue sin guardarse porque no tiene enlace propio (anotado en `docs/DISEÑO.md`).
+- Por qué: issue #240, lo que faltaba según el comentario del Loop 160: práctica, desafío y repasar por adelantado.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 391, frontend: tests: 3485`. `core/resume.test.ts` y `screens/ReanudarPractica.test.tsx` son nuevas: sin el cambio fallan 7 de 24. Cada prueba de la revisión se vio fallar al quitar su parte del código, en 5 mutaciones (5 de 5). Puerta tras la revisión: `PUERTA VERDE · sello guardado (con 1 archivos repetidos aislados por carga)`, rojo de carga de `src/screens/Certification.test.tsx`, que pasó aislado. Después de integrar `origin/dev` (357bc5885): `verificar: VERDE (111 s)`. E2e completa con candado: `128 passed (3.0m)`.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`). Sin bloqueos, y las trampas no funcionaron (XP doble, borrar errores, adelantado al día siguiente, legendario). Pidió pruebas que faltaban: la guarda de «Primero, el repaso de hoy» después de cargar las pistas, «Continuar» junto al repaso rápido del nivel que viene y `hard` al retomar. También pidió que la práctica no pisara un nivel ni una prueba guardados y que se borrara la práctica rota. Todo hecho, con su prueba. Revisó axe a 320 y 390 px y la e2e (128 passed).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: test-driven-development (las pruebas se vieron fallar antes); cazar-bugs (de turno, para mirar el diff por persistencia, tiempo y dos pestañas); auth-and-authorization, saltada con su motivo en el commit.
+- Issues: Refs #240 (sigue abierto: el desafío y la decisión de Reiniciar en el legendario)
+- PR: #302
+- Siguiente: de #240, guardar a medias el desafío. Necesita un enlace propio (o que la ruta del nivel lo retome) antes de poder guardarlo.
