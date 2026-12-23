@@ -830,7 +830,7 @@ export class Vim {
     this.setCursor(res.pos, vertical);
     if (motion === '$' || (motion === 'g$' && (count ?? 1) > 1)) this.want = Infinity;
     // `<C-o>g$` pasa del último carácter: lo que se escriba va al final de la línea.
-    else if (motion === 'g$' && this.restartEdit) this.want = this.screenCol(true) + 1;
+    else if (motion === 'g$' && this.restartEdit) this.want = this.screenCol() + 1;
     // `9|` en una línea corta recuerda la columna 9 para `j` y `k`.
     if (motion === '|') this.want = (count ?? 1) - 1;
     if (res.fail) this.fail();
