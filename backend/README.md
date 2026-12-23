@@ -394,6 +394,27 @@ migró, el código viejo puede no entender la base: antes de cambiar el código,
 restaurar el respaldo del paso 1 (se pierde lo guardado después). Una migración que borra o renombra columnas va en
 dos versiones: primero el código que ya no las usa, después la migración.
 
+**La app instalada y el caché.** La app deja una copia en cada dispositivo (`sw.js`, el service worker de
+`frontend/src/pwa/`), y no hay que hacer nada para que se actualice: con conexión, abrirla o recargarla trae siempre lo
+publicado, y la copia se renueva sola por detrás. A quien la tenga abierta le aparece «Hay una versión nueva» con un
+botón, a lo más una hora después de que vuelva a mirarla. Lo que importa si se pone otro servidor o un CDN delante:
+
+- `sw.js`, `manifest.webmanifest` y la página van sin caché largo (`no-cache`, como en `frontend/nginx.conf`); solo
+  `/assets/` se guarda para siempre.
+- Al volver a una versión anterior a esta función, `sw.js` deja de existir: con conexión todos ven la versión publicada;
+  sin conexión, quien ya la tenía abre la última que guardó. Para borrar también esa copia hay que publicar, una vez, un
+  `sw.js` que se retire solo:
+
+  ```js
+  self.addEventListener('install', () => self.skipWaiting());
+  self.addEventListener('activate', (e) => e.waitUntil((async () => {
+    for (const name of await caches.keys()) if (name.startsWith('poliglota ')) await caches.delete(name);
+    await self.registration.unregister();
+  })()));
+  ```
+
+  El progreso no se toca: no vive en ese caché.
+
 **Varias réplicas del backend** (`docker compose up -d --scale backend=3`; nginx reparte entre ellas): el
 entrypoint migra con `migrate_locked`, así que migra una y las demás esperan el candado. Quien prefiera migrar a mano
 antes de levantarlas pone `POLIGLOTA_MIGRATE_ON_START=0` en `.env` y, en cada actualización:

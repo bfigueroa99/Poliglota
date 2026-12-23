@@ -5,6 +5,7 @@
 // Sucrase (TypeScript) y Pyodide (Python) se cargan la primera vez que hacen falta, y Python queda cargado para las
 // corridas siguientes, de cualquier juego: tarda unos segundos en despertar.
 
+import { pythonLoadError } from './errors';
 import { runGame, type GameId, type Outcomes } from './games';
 import type { Lang, PythonRuntime } from './run';
 
@@ -57,7 +58,6 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
     }
     post({ id, kind: 'done', outcome: await running });
   } catch (err) {
-    const why = err instanceof Error ? err.message : String(err);
-    post({ id, kind: 'failed', message: lang === 'python' ? `No pude cargar Python: ${why}` : why });
+    post({ id, kind: 'failed', message: lang === 'python' ? pythonLoadError(err, navigator.onLine) : err instanceof Error ? err.message : String(err) });
   }
 };

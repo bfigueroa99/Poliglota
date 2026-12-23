@@ -14,20 +14,24 @@ import { TrackMap } from './screens/TrackMap';
 import type { TrackSummary } from './core/types';
 import { isPuzzleKindId, PUZZLE_CATALOG } from './puzzles/catalog';
 import { WORKSHOP_LIST } from './workshops/list';
+import { useDevice } from './pwa/device';
+import { loading } from './pwa/loading';
 import { hrefFor, useGame, useRoute, type Route } from './state';
 import { Bolt, Flame } from './ui/common';
+import { DeviceNotice } from './ui/DeviceNotice';
 import { focusMainContent, focusScreenTitle, focusSection } from './ui/focus';
 import { Glyph, type GlyphName } from './ui/Icons';
+import { LoadBoundary } from './ui/LoadBoundary';
 import { Mascot } from './ui/Mascot';
 
 // La sección Puzzles se baja al entrar: sus tipos (el simulador de Bash, el crucigrama, el laberinto, la carrera, el
 // invernadero) con sus estilos sumaban un 20 % al JavaScript inicial, y no todos los juegan. Con el índice y la
 // pantalla de un puzzle en el mismo pedazo, pasar de uno a otro no vuelve a cargar nada.
-const Puzzles = lazy(() => import('./screens/Puzzles').then((m) => ({ default: m.Puzzles })));
-const PuzzlePlay = lazy(() => import('./screens/PuzzlePlay').then((m) => ({ default: m.PuzzlePlay })));
+const Puzzles = lazy(() => loading(import('./screens/Puzzles')).then((m) => ({ default: m.Puzzles })));
+const PuzzlePlay = lazy(() => loading(import('./screens/PuzzlePlay')).then((m) => ({ default: m.PuzzlePlay })));
 // Los talleres también: su contenido, el editor y el corredor de pruebas llegan al entrar a la sección.
-const Workshops = lazy(() => import('./screens/Workshops').then((m) => ({ default: m.Workshops })));
-const WorkshopPlay = lazy(() => import('./screens/Workshops').then((m) => ({ default: m.WorkshopPlay })));
+const Workshops = lazy(() => loading(import('./screens/Workshops')).then((m) => ({ default: m.Workshops })));
+const WorkshopPlay = lazy(() => loading(import('./screens/Workshops')).then((m) => ({ default: m.WorkshopPlay })));
 
 const TITLES: Record<string, string> = {
   home: 'Inicio',
@@ -93,6 +97,7 @@ function screenTitle(route: Route, tracks: TrackSummary[]): string {
 export function App() {
   const route = useRoute();
   const { tracks } = useGame();
+  const device = useDevice();
   const playing = ['level', 'legendary', 'review', 'practice', 'quick', 'placement', 'daily', 'ahead', 'puzzle', 'workshop', 'exam'].includes(route.name);
 
   // El título de la pestaña nombra la pantalla. Va aparte del foco: cuando llega el índice de pistas del servidor
@@ -112,6 +117,8 @@ export function App() {
   return (
     <>
       {!playing && <TopBar active={route.name} here={hrefFor(route)} />}
+      {!playing && <DeviceNotice device={device} />}
+      <LoadBoundary route={hrefFor(route)}>
       {route.name === 'home' && <Home />}
       {route.name === 'track' && <TrackMap trackId={route.trackId} />}
       {route.name === 'level' && <LevelPlayer trackId={route.trackId} levelId={route.levelId} />}
@@ -140,6 +147,7 @@ export function App() {
       {route.name === 'exam' && <ExamSession trackId={route.trackId} />}
       {route.name === 'certificate' && <CertificateView trackId={route.trackId} />}
       {route.name === 'verify' && <VerifyCertificate code={route.code} />}
+      </LoadBoundary>
     </>
   );
 }

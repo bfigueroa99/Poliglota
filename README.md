@@ -181,6 +181,11 @@ sola dirección (`#pista-rust` no cuenta como otra). Con el dominio público def
 La app funciona también sola, sin backend: entonces usa el contenido empaquetado y guarda el progreso solo en el
 navegador (se puede exportar desde el perfil).
 
+También se **instala** desde el navegador y se juega **sin conexión**: al abrirla la primera vez queda guardada entera
+en el dispositivo (unos 3 MB comprimidos, con todas las pistas; Python, 13 MB, solo si se usa). Sin red, un aviso dice
+qué funciona y qué tiene que esperar, y con cuenta lo jugado se sube cuando vuelve la conexión. Hace falta `https` (o
+`localhost`): es lo que piden los navegadores.
+
 ## Correrla con Docker
 
 ```bash
@@ -258,6 +263,8 @@ Tarda alrededor de un minuto. Levanta sus servidores y los apaga al terminar (pu
 
 - **`estatico`**: `vite preview` del build (en `frontend/e2e/dist`) sin backend, con las cabeceras de
   `frontend/nginx.conf`. La app tiene que funcionar sola.
+  `sinconexion.e2e.ts` levanta aparte un servidor con una copia del build, para apagarlo de verdad y publicar otra
+  versión de la app; es la única que deja correr el service worker (en las demás está bloqueado).
 - **`django`**: el mismo build con `/api` derivado a un Django con `runserver`, sobre una base SQLite nueva en una
   carpeta temporal (`migrate` e `import_content` en cada corrida; nunca toca `backend/db.sqlite3`). Necesita
   `backend/.venv`.

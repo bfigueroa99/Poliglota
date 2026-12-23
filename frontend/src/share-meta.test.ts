@@ -6,17 +6,11 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL as NodeURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { pngSize } from './test/png';
 import { readShareMeta } from './test/shareMeta';
 
 const path = (p: string) => fileURLToPath(new NodeURL(p, import.meta.url));
 const meta = readShareMeta(readFileSync(path('../index.html'), 'utf8'));
-
-/** Ancho y alto de un PNG, de su cabecera IHDR. */
-function pngSize(file: string): [number, number] {
-  const bytes = readFileSync(file);
-  expect(bytes.subarray(1, 4).toString('latin1'), `${file} no es un PNG`).toBe('PNG');
-  return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
-}
 
 describe('los metadatos para compartir y buscar', () => {
   it('dan título, tipo y lugar en Open Graph', () => {

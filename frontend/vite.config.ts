@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react';
 import { toSummary } from './src/content/summary';
 import { trackPages } from './src/prerender/plugin';
 import { publicOrigin } from './src/publicOrigin';
+import { offlineApp } from './src/pwa/build';
 import { BRIDGES, buildBridge, type BridgeFile } from './src/puzzles/codigo/build-bridge';
 import { PYODIDE_FILES, PYODIDE_VERSION, pyodideDir } from './src/puzzles/codigo/pyodide-files';
 
@@ -99,7 +100,7 @@ const BACKEND = process.env.POLIGLOTA_BACKEND ?? 'http://127.0.0.1:8000';
 
 export default defineConfig({
   base: './',
-  plugins: [react(), contentManifest(), programFiles(), trackPages(readTracks, ORIGIN)],
+  plugins: [react(), contentManifest(), programFiles(), trackPages(readTracks, ORIGIN), offlineApp(join(SEEDS, 'order.json'))],
   // `%POLIGLOTA_PUBLIC_ORIGIN%` en index.html: el dominio público, para las direcciones completas de og:image y
   // twitter:image (src/publicOrigin.ts). Vite reemplaza en el HTML las claves `import.meta.env.*` de `define`.
   define: { 'import.meta.env.POLIGLOTA_PUBLIC_ORIGIN': JSON.stringify(ORIGIN) },

@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { startOffline } from './pwa/device';
 import { GameProvider } from './state';
 import { applyColorMode, loadColorMode, redrawSelectsOnFontLoad } from './themes';
 import './styles.css';
@@ -19,6 +20,8 @@ function start() {
       </GameProvider>
     </StrictMode>,
   );
+  // Solo en el build: en desarrollo no hay sw.js, y uno guardado taparía los cambios.
+  if (import.meta.env.PROD) startOffline();
 }
 
 start();

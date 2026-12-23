@@ -1090,6 +1090,40 @@ html:has(.topbar) {
   overflow-wrap: anywhere;
 }
 
+/* Sin red, o con una versión nueva por abrir (ui/DeviceNotice.tsx): bajo la barra, del ancho de la página. */
+.device-notice:not(:empty) {
+  max-width: var(--page-w);
+  margin: 0 auto;
+  padding: 8px max(clamp(16px, 3vw, 44px), env(safe-area-inset-right, 0px)) 0 max(clamp(16px, 3vw, 44px), env(safe-area-inset-left, 0px));
+}
+
+.device-notice .banner {
+  flex-direction: column;
+  gap: 4px;
+}
+
+.device-notice p,
+.device-notice ul {
+  margin: 0;
+}
+
+.device-notice ul {
+  padding-inline-start: 20px;
+  text-align: start;
+}
+
+.device-notice summary {
+  width: fit-content;
+  margin-inline: auto;
+  padding-block: 4px;
+  cursor: pointer;
+}
+
+.device-notice .banner.update {
+  flex-flow: row wrap;
+  gap: 8px 16px;
+}
+
 /* ── Inicio ─────────────────────────────────────────────────────────────────── */
 
 .hero {
