@@ -3024,12 +3024,13 @@
               ],
               "answer": 6,
               "lineFeedback": {
-                "1": "Pedir los comentarios a la API está bien: el peligro no está en traerlos, sino en cómo se muestran.",
+                "0": "Declarar la función como `async` está bien: así puede esperar con `await` a `fetch` y a `res.json()`.",
+                "1": "`fetch` trae los comentarios desde la API de la tienda. Pedirlos no ejecuta nada.",
                 "2": "`res.json()` solo convierte la respuesta en objetos. No ejecuta nada de lo que traiga el texto.",
-                "3": "Buscar la lista con `querySelector` es seguro: el selector lo escribe el programa, no quien comenta.",
-                "4": "Recorrer los comentarios está bien. Lo que importa es qué se hace con el texto de cada uno.",
-                "5": "`createElement` crea un `li` vacío. Hasta aquí no entra nada del comentario.",
-                "7": "`appendChild` solo pone el `li` en la lista. Lo peligroso pasa antes, al llenarlo."
+                "3": "`querySelector` busca la lista con un selector fijo, escrito en el programa.",
+                "4": "`for…of` recorre los comentarios uno por uno. El bucle no lee el texto de ninguno.",
+                "5": "`createElement` crea un elemento `li` nuevo y vacío.",
+                "7": "`appendChild` solo cuelga el `li` en la lista; no lee ni interpreta su contenido."
               }
             },
             {
@@ -4277,9 +4278,9 @@
               ],
               "answer": 2,
               "lineFeedback": {
-                "0": "`django` está bien escrito y fijado a una versión exacta.",
-                "1": "`psycopg` es el nombre correcto del conector de PostgreSQL (su versión 3), y está fijado.",
-                "3": "`pillow` es el nombre correcto de la biblioteca de imágenes (la que se importa como `PIL`), y está fijada."
+                "0": "`django` es el framework web de la app, fijado a una versión exacta.",
+                "1": "`psycopg` es el conector con que Django habla con PostgreSQL (su versión 3), fijado a una versión exacta.",
+                "3": "`pillow` es la biblioteca de imágenes que Django necesita para los campos de imagen, fijada a una versión exacta."
               }
             },
             {
