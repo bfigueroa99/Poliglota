@@ -2091,7 +2091,6 @@ describe('gv y p en visual', () => {
   const T = 'abcd\nefgh\nijkl';
   const U = 'uno dos tres\ncuatro cinco\nseis\n\nsiete ocho nueve';
   const P = 'abcd efgh\nijkl mnop\nqrst';
-  const Q = '  uno dos\n    tres\ncuatro cinco seis\n\nsiete';
   type Row = [string, string, string, string, Pos, Pos?];
   // Cada fila salió de `loop.py vim --casos` (Vim 9 de verdad, Loop 117). `gv` vuelve a seleccionar la última selección,
   // en su modo; desde visual la cambia por la actual. Borrar o agregar líneas la corre, como `mark_adjust`, y deshacer
