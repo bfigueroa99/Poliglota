@@ -632,6 +632,36 @@ describe('movimientos', () => {
 });
 
 describe('borrar, cambiar y copiar', () => {
+  it('gJ une sin tocar los espacios, y gp y gP dejan el cursor después de lo puesto', () => {
+    // Lo esperado sale de `loop.py vim` (Vim 9.1).
+    for (const [text, keys, cursor, expected, at] of [
+      ['uno\n  dos\ntres', 'gJ', [0, 0], 'uno  dos\ntres', [0, 3]],
+      ['uno\n  dos\ntres', '3gJ', [0, 0], 'uno  dostres', [0, 8]],
+      ['uno\ndos\ntres', 'gJ.', [0, 0], 'unodostres', [0, 6]],
+      ['uno\ndos\ntres', 'jgJu', [0, 0], 'uno\ndos\ntres', [1, 0]],
+      ['uno\ndos', 'G$gJx', [0, 0], 'uno\ndo', [1, 1]],
+      ['uno\ndos\ntres', 'VjjgJ', [0, 1], 'unodostres', [0, 6]],
+      ['uno\ndos\ntres', 'yyjgp', [0, 1], 'uno\ndos\nuno\ntres', [3, 0]],
+      ['uno\ndos\ntres', 'yyjgPx', [0, 1], 'uno\nuno\nos\ntres', [2, 0]],
+      ['uno\ndos\ntres', 'yygpx.', [0, 1], 'uno\nuno\ns\ntres', [2, 0]],
+      ['uno\ndos\ntres', 'yyGgpix<Esc>', [0, 0], 'uno\ndos\ntres\nxuno', [3, 0]],
+      ['uno dos', 'ywgp', [0, 0], 'uuno no dos', [0, 5]],
+      ['uno dos', 'yw2gPx', [0, 0], 'uno uno no dos', [0, 8]],
+      ['uno\ndos\ntres', 'yyjVgp', [0, 0], 'uno\nuno\ntres', [2, 0]],
+      ['uno dos tres', 'ywwvegpx', [0, 0], 'uno uno tres', [0, 8]],
+      // En visual, `gP` cambia el registro como `p`; solo `P` lo deja como estaba.
+      ['uno dos tres', 'yiwwvegPwviwp', [0, 0], 'uno uno dos', [0, 10]],
+      ['uno dos tres', 'yiwwvePwviwp', [0, 0], 'uno uno uno', [0, 10]],
+      // `J` en visual sobre la última línea no une nada y deja el cursor al principio de la selección.
+      ['uno\ndos tres', 'vJ', [1, 4], 'uno\ndos tres', [1, 4]],
+      // La cuenta de `p` en visual por líneas también repite un bloque.
+      ['ab\ncd\nef', '<C-v>jyjV2p', [0, 0], 'ab\na\nc\na\nc\nef', [1, 0]],
+    ] as const) {
+      const v = run(text, keys, [...cursor]);
+      expect([v.text, v.cursor], keys).toEqual([expected, at]);
+    }
+  });
+
   it('los operadores de mayúsculas dobles dejan el cursor donde Vim', () => {
     // Como `oap->start`: lo primero entre el cursor y el primer no blanco de la última línea. Cada caso, comparado con
     // Vim 9.1.

@@ -220,6 +220,7 @@ const BLOCK_PENDING = new Set(['S', 'R', '>', '<', 'J']);
 /** Lo que `.` repite: lo que cambia el texto. */
 const REPEATABLE = new Set([
   'x', 'X', 'D', 'C', 's', 'S', 'p', 'P', 'J', '~', 'r', 'i', 'a', 'I', 'A', 'o', 'O', 'R', 'C-a', 'C-x',
+  'gJ', 'gp', 'gP',
 ]);
 
 function isDigit(k: string | undefined): boolean {
@@ -283,7 +284,7 @@ export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
     if (n === '~' || n === 'u' || n === 'U') {
       op = 'g' + n;
       i += 2;
-    } else if (n === 'v') return { reg, count, body, action: 'gv' };
+    } else if (n === 'v' || n === 'J' || n === 'p' || n === 'P') return { reg, count, body, action: 'g' + n };
   }
 
   if (op !== null) {
@@ -1531,7 +1532,12 @@ export class Vim {
       case 'P':
         this.put(p.reg ?? '"', n, a === 'P');
         return;
-      case 'J': {
+      case 'gp':
+      case 'gP':
+        this.put(p.reg ?? '"', n, a === 'gP', undefined, true);
+        return;
+      case 'J':
+      case 'gJ': {
         // Como `nv_join` de Vim: una cuenta de más de 2 que se pasa del final se recorta a las líneas que quedan, y `.`
         // repite la cuenta recortada (`prep_redo` va después). En la última línea queda en una sola, que no une nada,
         // lleva el cursor a la columna 0 y deja su paso de deshacer; `J` y `2J` ahí fallan, y también su `.`.
@@ -1543,7 +1549,7 @@ export class Vim {
         if (joins < 2) {
           this.setCursor([this.row, 0]);
           this.emptyDelete = 'undo';
-        } else this.join(joins);
+        } else this.join(joins, a === 'gJ');
         return;
       }
       case 'u': {
@@ -1690,8 +1696,11 @@ export class Vim {
     else this.fail();
   }
 
-  /** `val`, si se da, es lo que se pone en vez de lo que el registro tiene ahora (`p` en un bloque lo lee antes de borrar). */
-  private put(reg: string, n: number, before: boolean, val: Register | undefined = this.registers[reg]): void {
+  /**
+   * `val`, si se da, es lo que se pone en vez de lo que el registro tiene ahora (`p` en un bloque lo lee antes de borrar).
+   * Con `after` (`gp` y `gP`), el cursor queda después de lo puesto.
+   */
+  private put(reg: string, n: number, before: boolean, val: Register | undefined = this.registers[reg], after = false): void {
     // `"_` se lee como un texto vacío: no pone nada, y no es un error (no corta la macro), como en Vim.
     if (!val && reg === '_') return;
     if (!val) {
@@ -1701,6 +1710,7 @@ export class Vim {
     }
     if (val.block) {
       this.putBlock(val, n, before);
+      if (after) this.setCursor([this.putSpan![1][0], this.putSpan![1][1] + 1]);
       return;
     }
     if (val.linewise) {
@@ -1711,7 +1721,7 @@ export class Vim {
       this.adjustVisual(at, Infinity, added.length, 0);
       this.splice(at, 0, ...added);
       this.putSpan = [[at, 0], [at + added.length - 1, Math.max(0, added[added.length - 1].length - 1)]];
-      this.setCursor([at, this.fnb(at)]);
+      this.setCursor(after ? [at + added.length, 0] : [at, this.fnb(at)]);
       return;
     }
     const text = val.text.repeat(n);
@@ -1726,10 +1736,10 @@ export class Vim {
     if (parts.length === 1) {
       this.lines[this.row] = line.slice(0, at) + text + line.slice(at);
       // Tras `<C-o>`, después de lo pegado, para seguir escribiendo ahí (`do_put` de Vim con `restart_edit`).
-      this.setCursor([this.row, at + (this.restartEdit ? text.length : text.length - widthBefore(text, text.length))]);
+      this.setCursor([this.row, at + (after || this.restartEdit ? text.length : text.length - widthBefore(text, text.length))]);
     } else {
       this.replaceRange([this.row, at], [this.row, at], text);
-      this.setCursor([this.row, at]);
+      this.setCursor(after ? [this.row + parts.length - 1, tail.length] : [this.row, at]);
     }
   }
 
@@ -1763,7 +1773,8 @@ export class Vim {
     this.setCursor([row, col]);
   }
 
-  private join(n: number): void {
+  /** Une `n` líneas. Con `raw` (`gJ`), tal cual: ni quita la sangría ni pone un espacio. */
+  private join(n: number, raw = false): void {
     if (this.row >= this.last) {
       this.fail();
       return;
@@ -1771,8 +1782,8 @@ export class Vim {
     let col = this.col;
     for (let i = 1; i < n && this.row < this.last; i++) {
       const cur = this.lines[this.row];
-      const nxt = this.lines[this.row + 1].replace(/^\s+/, '');
-      const sep = cur === '' || nxt === '' || /\s$/.test(cur) || nxt.startsWith(')') ? '' : ' ';
+      const nxt = raw ? this.lines[this.row + 1] : this.lines[this.row + 1].replace(/^\s+/, '');
+      const sep = raw || cur === '' || nxt === '' || /\s$/.test(cur) || nxt.startsWith(')') ? '' : ' ';
       col = cur.length;
       this.lines[this.row] = cur + sep + nxt;
       this.joinMarks(this.row, cur.length + sep.length, this.lineLen(this.row + 1) - nxt.length, sep.length);
@@ -2648,6 +2659,11 @@ export class Vim {
         this.reselectVisual();
         return;
       }
+      if (this.mode !== 'visual-block' && (n === 'J' || n === 'p' || n === 'P')) {
+        done();
+        this.visualOperator('g' + n, reg, undefined, undefined, n === 'J' ? 1 : (count ?? 1));
+        return;
+      }
     }
     if (k === 'r') {
       if (rest < 2) return;
@@ -3054,10 +3070,14 @@ export class Vim {
       linewise = true;
       theOp = op.toLowerCase();
     }
-    if (op === 'P') theOp = 'p';
-    if (theOp === 'J') {
-      this.setCursor([sel.start[0], 0]);
-      this.join(Math.max(2, sel.end[0] - sel.start[0] + 1));
+    // `gp` y `gP`: igual que `p` y `P`, con el cursor después de lo puesto.
+    const after = op === 'gp' || op === 'gP';
+    const keep = op === 'P'; // `gP` sí cambia el registro: Vim mira solo la primera tecla.
+    if (keep || after) theOp = 'p';
+    if (theOp === 'J' || theOp === 'gJ') {
+      // Si no hay con qué unir, falla y el cursor queda al principio de la selección (o donde se apretó `.`).
+      this.setCursor(undoAt ?? (linewise ? [sel.start[0], 0] : sel.start));
+      this.join(Math.max(2, sel.end[0] - sel.start[0] + 1), theOp === 'gJ');
     } else if (theOp === 'p') {
       // Como `nv_put` de Vim: el registro se lee antes de borrar, y lo borrado va al registro sin nombre (con `P`, a
       // ninguno). Un registro vacío igual borra la selección.
@@ -3067,7 +3087,7 @@ export class Vim {
       const range: OpRange = linewise
         ? { start: [sel.start[0], 0], end: [sel.end[0], 0], type: 'linewise' }
         : { start: sel.start, end: sel.end, type: 'inclusive', exact: true, visual: true };
-      this.applyOperator('d', range, op === 'P' ? '_' : null);
+      this.applyOperator('d', range, keep ? '_' : null);
       this.putSpan = null;
       if (!val) {
         this.message = `El registro ${name} está vacío`;
@@ -3076,11 +3096,11 @@ export class Vim {
         // Por líneas con un registro de bloque: cada pieza es una línea nueva en lugar de las borradas, como en Vim. Si
         // se borró el buffer entero, queda la línea vacía que no es de nadie: las piezas la reemplazan.
         const r = sel.start[0];
-        const pieces = val.text.split('\n');
+        const pieces = Array.from({ length: n }, () => val.text.split('\n')).flat();
         const emptied = sel.end[0] - r + 1 === before.lines.length;
         this.splice(r, emptied ? 1 : 0, ...pieces);
         this.putSpan = [[r, 0], [r + pieces.length - 1, Math.max(0, pieces[pieces.length - 1].length - 1)]];
-        this.setCursor([r, this.fnb(r)]);
+        this.setCursor(after ? [r + pieces.length, 0] : [r, this.fnb(r)]);
       } else if (linewise && !val.linewise) {
         // Como Vim, un texto por caracteres se pone como líneas, cada copia en las suyas, con el cursor en el primer
         // carácter que no es blanco de la primera.
@@ -3089,7 +3109,7 @@ export class Vim {
         for (let i = 0; i < n; i++) added.push(...val.text.split('\n'));
         this.splice(r, 0, ...added);
         this.putSpan = [[r, 0], [r + added.length - 1, Math.max(0, added[added.length - 1].length - 1)]];
-        this.setCursor([r, this.fnb(r)]);
+        this.setCursor(after ? [r + added.length, 0] : [r, this.fnb(r)]);
       } else if (!linewise && val.linewise) {
         // Por caracteres con un registro por líneas: Vim parte la línea donde empezaba la selección y pone las líneas
         // en medio, con el cursor en la primera.
@@ -3099,10 +3119,10 @@ export class Vim {
         for (let i = 0; i < n; i++) added.push(...val.text.split('\n'));
         this.splice(r, 1, line.slice(0, c), ...added, line.slice(c));
         this.putSpan = [[r + 1, 0], [r + added.length, Math.max(0, added[added.length - 1].length - 1)]];
-        this.setCursor([r + 1, this.fnb(r + 1)]);
+        this.setCursor(after ? [r + 1 + added.length, 0] : [r + 1, this.fnb(r + 1)]);
       } else if (val.text !== '' || val.linewise) {
         const atEnd = !linewise && this.col < sel.start[1];
-        this.put(name, n, linewise ? sel.start[0] <= this.last && this.row >= sel.start[0] : !atEnd, val);
+        this.put(name, n, linewise ? sel.start[0] <= this.last && this.row >= sel.start[0] : !atEnd, val, after);
       }
       // Si se borraron todas las líneas (`ggVGp`), lo puesto deja detrás la línea vacía que quedó: Vim la borra.
       const emptied = linewise && sel.end[0] - sel.start[0] + 1 === before.lines.length;
@@ -3126,7 +3146,7 @@ export class Vim {
       op === 'y' || op === 'Y'
         ? null
         : theOp === 'p'
-          ? { reg: op === 'P' ? '_' : null, count: null, keys: [], visual: { ...change, op: 'd' } }
+          ? { reg: keep ? '_' : null, count: null, keys: [], visual: { ...change, op: 'd' } }
           : { reg, count: null, keys: [], visual: change };
     if (this.inserting) {
       this.pendingUndo = before;
