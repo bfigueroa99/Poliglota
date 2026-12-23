@@ -2411,3 +2411,26 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: ninguno
 - PR: #288
 - Siguiente: de #207, el bloque visual por columnas de la pantalla.
+
+## Loop 169 · ISSUE · 2026-12-23
+- Qué: de #181, el ajuste del servidor para una instalación escolar. Con `DJANGO_FRIEND_STREAK=0`, todas las rutas de `friends/` responden 404 «Este servidor no tiene la racha con amigos.» antes de mirar la sesión (`friends/views.py`). La app no muestra la tarjeta, y solo avisa a quien llega con un enlace `#amigos-…`, con sesión o sin ella, o a quien la estaba mirando cuando la apagaron (el foco va al título, que describe el aviso). Lo guardado no se borra: al encenderla vuelve como estaba. `compose.yaml` pasa la variable al contenedor y `.env.example` la nombra. De paso, de #240, la e2e inestable de recargar a mitad de un texto: `TypingChallenge` avisaba el progreso desde un efecto pasivo, así que la partida guardada llegaba una tarea después de pintar la tecla. Ahora usa uno de layout, y la e2e espera lo guardado antes de recargar.
+- Por qué: el «Siguiente» del Loop 166. El parte dio ISSUE con #240 y #181 (#207 lo tenía `loop/168`, de otra corrida). #240 espera la decisión de Reiniciar en el modo legendario. De #181 tomé la parte del servidor porque no pide ninguna decisión; el ajuste «No quiero compartir mi racha» de cada cuenta queda para otra iteración. Lo de #240 lo encontró la e2e completa de esta iteración (1 fallo, y 1 de 3 al repetirla) y la revisión dio con la causa.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 362, frontend: tests: 3140`.
+  - `friends/tests/test_switch.py` (6): las 8 rutas, sin sesión, nada se pierde, valores de la variable, `settings.py` recargado con la variable en 0 (falla si el nombre está mal escrito) y `compose.yaml`. Antes del cambio fallaban con `401 != 404`.
+  - `Friends.test.tsx` (6 nuevas): con el `Friends.tsx` de dev fallan las 5 primeras; la del foco del enlace falla con el código del primer commit; la del código rechazado falla con el mutante `if (at === 'list' && !res.offline)`.
+  - Puerta: `verificar: VERDE (114 s)` en el primer commit y `verificar: VERDE (110 s)` con lo de la revisión.
+  - e2e completa con candado: `127 passed, 1 failed` en el primer commit (`teclado.e2e.ts:115`, #240, «0 errores» en vez de «1 error»); `128 passed (2.9m)` con el arreglo. Esa prueba sola con `--repeat-each 20`: `20 passed (22.2s)`. Vitest de `exercises` y `Player`: `59 passed`.
+  - Chromium (`vite preview`, puerto 5410, `/api` simulado): a 390 px, en `#perfil` no hay región y con `#amigos-ABCDE23456` sale el aviso con el foco en el título. Captura mirada.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Arreglado en el segundo commit:
+  - Un invitado sin sesión perdía el foco (iba a `<body>`) si el servidor contestaba después de enfocar la tarjeta. Ahora la tarjeta es la misma sección con el mismo título.
+  - La prueba del código rechazado pasaba sin `|| turnedOff(res)`, porque la lista la pedía la sincronización.
+  - El título del aviso no lo describía.
+  - Nada probaba el nombre de la variable en `settings.py`.
+  - En el README faltaba el 405 y `clear_expired_invites`.
+  - La causa de la e2e de #240.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/test-driven-development/SKILL.md` (cada prueba vista fallar, y el mutante de la revisión) y `.claude/skills/accessibility-review/SKILL.md` en la fila (foco al cambiar la tarjeta, aviso leído desde el título, axe `[]`). De turno, `cazar-bugs`, para mirar el diff: valores de la variable en el borde, la ruta sin sesión y la otra puerta (`compose.yaml` no pasaba la variable al contenedor, arreglado con su prueba).
+- Issues: Refs #181, Refs #240
+- PR: #292
+- Siguiente: de #181, el ajuste «No quiero compartir mi racha» de cada cuenta, o borrar la cuenta desde la app.
