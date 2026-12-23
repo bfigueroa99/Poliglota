@@ -1856,3 +1856,27 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #233
 - PR: #253
 - Siguiente: #234 (Misterio SQL), primero el motor con sql.js y un caso.
+
+## Loop 137 · ISSUE · 2026-12-23
+- Qué: de #255, iteraciones del loop en paralelo.
+  - `--paralelas k` (o `LOOP_PARALELAS`; por omisión 1, y con 1 la salida es la de siempre) y `--sesion` (o `LOOP_SESION`), delante de la orden; con k > 1 y sin sesión propia, `contexto` y `reclamar` salen 7.
+  - `reclamar` sale OCUPADA si las ajenas vigentes ya son k, si otra nombra la misma clave del ítem («issue #K» o «rescate de loop/N», `claves_item`/`tomados_por`) o si el ítem no tiene clave y otra sin clave ya corre (REPARAR o un modo: uno a la vez). Un choque por el número lo resuelve el push y la segunda toma el siguiente.
+  - El parte lista como «tomado» el issue de otra corrida; el turno no lo cuenta (`issues_libres`), ni la varada que otra rescata.
+  - `.gitignore` ignora los enlaces a `node_modules` y `.venv` de un worktree enlazado. LOOP.md §3 y la skill dicen cómo correr en paralelo.
+- Por qué: el parte dio ISSUE con 6 pedidos del dueño; la sesión pidió #255 primero (Benjamin, 2026-12-23: «correr iteraciones en paralelo para acelerar»), porque las siguientes corren en paralelo sobre él.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 163, frontend: tests: 3021, backend: tests: 356`.
+  - `ParalelasTest` (14 pruebas): con el `loop.py` de dev, 12 fallan (9 FAIL, 3 ERROR); las 2 que pasan fijan lo de siempre (el mensaje con k = 1 y el turno que ya saltaba el issue tomado).
+  - El guion del revisor (`comparar.py`) con k = 1: la salida de dev y la de la rama, idénticas (`diff` vacío); con k = 2, «tomado #12 … (lo tiene loop/5: no tomar)» y la segunda reclama loop/6.
+  - Un worktree con `node_modules` y `.venv` enlazados: `entorno.sh` LISTO, `vitest run src/core/game.test.ts` y `manage.py check` pasan, y `git status` queda limpio con el `.gitignore` nuevo.
+  - Puerta: `verificar: VERDE (176 s)`; tras la revisión, `verificar: VERDE (187 s)`, `Ran 177 tests` en el loop. Ambas `PUERTA VERDE · sello guardado`.
+- Rinde: loop
+- Revisión: subagente (`revisor-loop`). Confirmó que el push resuelve la carrera por el número y que las pruebas fallan sin el cambio. Lo que encontró quedó arreglado en `be7b9ab`:
+  - Con k = 1 el mensaje de OCUPADA y el parte cambiaban: ahora manda el límite primero y «tomado»/«Paralelas:» salen solo con k > 1.
+  - Nada separaba dos TERMINAR de la misma rama ni dos corridas sin issue: claves «loop/N» y un ítem sin clave a la vez.
+  - Un `LOOP_SESION` repetido o ausente daba RETOMAR sobre la rama de un hermano: salida 7 y banderas `--sesion`/`--paralelas`.
+  - Menores: e2e de una en una (puertos fijos), carga de dos puertas, enlaces en vez de `npm ci`, pruebas del parte por `estado_actual`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: ninguna; `.claude/skills/test-driven-development/SKILL.md` en espíritu: cada prueba vista fallar con el `loop.py` de dev.
+- Issues: Refs #255
+- PR: #256
+- Siguiente: correr la tanda con `--paralelas 2`, cada una en su worktree, y medir en `loop.py salud` si dos puertas a la vez salen por carga.
