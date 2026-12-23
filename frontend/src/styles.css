@@ -1109,7 +1109,10 @@ html:has(.topbar) {
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
-.hero-mascot {
+/* (0,2,0) y no `.hero-mascot` solo: la mascota es un `.mascot-says`, que más abajo trae `margin: 0 0 12px` con la misma
+   especificidad y ganaba. Esos 12 px invisibles bajo Peuco alargaban el héroe, y a 1366×657, con la frase de cuatro
+   líneas, lo pasaban del 55 % del alto (issue #219, e2e/estatico/portada.e2e.ts). */
+.hero-welcome .hero-mascot {
   margin: 0;
 }
 
