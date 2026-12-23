@@ -2080,6 +2080,13 @@ describe('I y A con texto seleccionado, con v y V (#207)', () => {
     ['abc def', 'vllhhAX<Esc>', [0, 0], 'Xabc def', [0, 0]],
     ['abc def', 'vh0AX<Esc>', [0, 2], 'Xabc def', [0, 0]],
     ['abc def', 'vh0oAX<Esc>', [0, 2], 'abcX def', [0, 3]],
+    ['uno dos tres\nabc def ghi', 'v$AX<Esc>j0.', [0, 4], 'uno dos treXs\nabc def ghXi', [1, 10]],
+    ['uno dos tres\nabc def ghi', 'V$AX<Esc>j0.', [0, 4], 'uno dos treXs\nabc def ghXi', [1, 10]],
+    ['uno dos tres\nabc def ghi', 'v$IX<Esc>jl.', [0, 4], 'Xuno dos tres\naXbc def ghi', [1, 1]],
+    ['uno\ndos\ntres\n', 'vj$AX<Esc>j0.', [0, 1], 'uno\ndoXs\ntres\nX', [3, 0]],
+    ['abc\n\nxyz w', 'vAX<Esc>j0.', [1, 0], 'abc\nX\nXxyz w', [2, 0]],
+    ['abc\n\nxyz w', 'v$AX<Esc>.', [1, 0], 'abc\nXX\nxyz w', [1, 0]],
+    ['abc\n\nxyz w', 'vjAX<Esc>gg.', [0, 1], 'abc\nXX\nxyz w', [1, 0]],
   ];
   it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
     const v = run(start, keys, at);
