@@ -2423,3 +2423,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207 (sigue abierto)
 - PR: #290
 - Siguiente: el editor dibuja el cursor y la selección una celda a la derecha después de un emoji; en #207, `H` `M` `L`, `gj` `gk` `g0` `g$`, `<BS>` y espacio entre líneas, y el operador `=`.
+
+## Loop 170 · ISSUE · 2026-12-23
+- Qué: después de un emoji, el editor dibujaba el cursor, la selección, la meta y las marcas una celda a la derecha de donde estaban. Ahora caen en su carácter. Un tab se dibuja hasta el próximo múltiplo de ocho y no siempre con cuatro espacios.
+- Por qué: el motor cuenta columnas en UTF-16 y la pantalla dibujaba por carácter. Salió al escribir la prueba en pantalla del Loop 168: el motor hacía lo correcto y el jugador veía otra cosa.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 362, frontend: tests: 3175`. Dos pruebas nuevas, y las dos fallan sin el cambio. Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`): nada bloquea. Anotó que `vimWidth` de las demos cuenta un tab como un carácter, y ahora puede dibujar ocho (ninguna demo trae tabs hoy).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: las tres de turno se saltaron, con su motivo en el commit.
+- Issues: #207 (sigue abierto)
+- PR: #291
+- Siguiente: de #207, `H` `M` `L`, `gj` `gk` `g0` `g$`, `<BS>` y espacio entre líneas, y el operador `=`.
