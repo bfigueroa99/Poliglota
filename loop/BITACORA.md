@@ -2197,3 +2197,17 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #276
 - Siguiente: #240, guardar a medias la práctica, el modo legendario, el desafío y repasar por adelantado.
+
+## Loop 156 · CONTENIDO · 2026-12-23
+- Qué: en Go, los 15 ejercicios de encontrar el error que faltaban explican cada línea equivocada (`lineFeedback`). Ya lo traen los 44.
+- Por qué: sin eso, quien toca una línea sana solo lee por qué está mal otra, y no aprende por qué la suya está bien. Es el «Siguiente» del Loop 92.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, frontend: tests: 3105, backend: tests: 362`.
+  - Con Go 1.27.5, `go vet` sobre los 15 programas: cada uno falla en la línea y por la razón que dice.
+  - Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Nada bloqueaba. Arreglado: un texto de `x.(type)` contradecía a `explain`, y tres casi señalaban la línea mala.
+- Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `ux-copy` (de turno): cada comentario dice primero qué está bien y por qué, en una o dos frases.
+- Issues: ninguno
+- PR: #277
+- Siguiente: `lineFeedback` en los 14 `bug` de Python que no lo traen; después IA (12) y React (8).
