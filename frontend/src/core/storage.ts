@@ -100,6 +100,7 @@ export function parseProgress(raw: string): Progress | null {
     // Un día del reto que no es una fecha haría que el servidor rechazara todo el progreso: mejor olvidarlo (a lo
     // más, el reto de hoy se puede volver a jugar).
     if ('challengeDay' in progress && !(typeof progress.challengeDay === 'string' && DAY.test(progress.challengeDay))) delete progress.challengeDay;
+    if ('codeDay' in progress && !(typeof progress.codeDay === 'string' && DAY.test(progress.codeDay))) delete progress.codeDay;
     // Lo mismo con los puzzles: lo que no tiene la forma que pide el servidor se descarta entrada por entrada, para
     // no perder el resto.
     if ('puzzles' in progress) {

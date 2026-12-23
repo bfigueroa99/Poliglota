@@ -2,7 +2,7 @@
 // prueba para saltar un mundo y el reto del día. Cada una arma su lista de ejercicios y se la pasa al reproductor.
 
 import { useEffect, useMemo, useState } from 'react';
-import { dailyChallenge, dailyTrackIds, isDailyDone, type DailyChallenge } from '../core/daily';
+import { dailyChallenge, dailyTrackIds, isDailyCodeDone, isDailyDone, type DailyChallenge } from '../core/daily';
 import { abilityIn, isHard } from '../core/ability';
 import { dayOf } from '../core/game';
 import { difficultiesOf, pickPractice, QUICK_SIZE } from '../core/rounds';
@@ -12,7 +12,7 @@ import type { SyntaxId, Track } from '../core/types';
 import { hrefFor, useFullTrack, useFullTracks, useGame, useTrack } from '../state';
 import { Mascot, MascotSays, useMascotLine, type MascotMood } from '../ui/Mascot';
 import { ShareBox } from '../ui/Share';
-import { Player, type SessionItem } from './Player';
+import { DailyCodeInvite, Player, type SessionItem } from './Player';
 
 /** La regla de repasar por adelantado, dicha igual en el repaso vacío y en Práctica. */
 export const AHEAD_RULE = 'Si aciertas, el ejercicio vuelve en su fecha de siempre; si fallas, vuelve mañana.';
@@ -219,6 +219,7 @@ export function DailySession() {
 
 /** El reto de hoy ya se hizo: el resultado guardado en este dispositivo, si está, para volver a copiarlo. */
 function DailyDone({ today }: { today: string }) {
+  const { progress } = useGame();
   const share = loadDailyShare(today);
   return (
     <main className="page narrow center-page">
@@ -227,6 +228,7 @@ function DailyDone({ today }: { today: string }) {
         <h1>Ya hiciste el reto de hoy</h1>
         <p className="muted">Mañana hay otro. Mientras, puedes repasar o practicar lo que quieras.</p>
         {share && <ShareBox text={share} />}
+        {!isDailyCodeDone(progress, today) && <DailyCodeInvite />}
         <div className="result-actions">
           <a className="btn primary big" href={hrefFor({ name: 'home' })}>Volver al inicio</a>
           <a className="btn ghost" href={hrefFor({ name: 'dojo' })}>Ir a Práctica</a>

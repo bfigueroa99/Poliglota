@@ -103,6 +103,8 @@ export interface Progress {
   onboarded?: boolean;
   /** El último día (`AAAA-MM-DD`) en que se terminó el reto del día: así se sabe si hoy ya se hizo. */
   challengeDay?: string;
+  /** El último día en que se resolvió el reto de código del reto del día (opcional, aparte de las otras tres partes). */
+  codeDay?: string;
   /** Las misiones del día (ver quests.ts). */
   quests?: QuestState;
   /** El desafío de cada mes. Clave: `AAAA-MM`. */
@@ -1017,6 +1019,21 @@ export function applyDaily(
   return finish(prev, next, right * DAILY_XP, true, tracks, now, { stars: 0, improved: false }, activity);
 }
 
+/**
+ * Cierra el reto de código del día, la cuarta parte del reto, que es opcional: da `DAILY_XP` la primera vez que pasa
+ * sus cinco pruebas en el día y nada las demás. Se juega aparte de las otras tres (no las cierra ni las necesita) y
+ * cuenta como jugar hoy, como un paso de un taller. No hacerlo no quita nada: no hay nada que fallar, se intenta hasta
+ * que pasa.
+ */
+export function applyDailyCode(prev: Progress, tracks: TrackLike[], now: Date, extra: { seconds?: number } = {}): AppliedResult {
+  const today = dayOf(now);
+  if (prev.codeDay === today) return finish(prev, prev, 0, false, tracks, now, { stars: 0, improved: false });
+  const next: Progress = { ...prev, codeDay: today };
+  // Para las misiones, lo de un paso de un taller: un acierto y su tiempo, con un tope de diez minutos.
+  const activity = { ...NO_ACTIVITY, right: 1, seconds: Math.max(0, Math.min(Math.round(extra.seconds ?? 0), 600)) };
+  return finish(prev, next, DAILY_XP, true, tracks, now, { stars: 0, improved: true }, activity);
+}
+
 // ── Puzzles ───────────────────────────────────────────────────────────────────
 
 /** Un puzzle resuelto en la sección Puzzles (puzzles/types.ts, `PuzzleResult`), con lo que la sección sabe de él. */
@@ -1335,6 +1352,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.onboarded || b.onboarded ? { onboarded: true } : {}),
     // Del reto del día, el día más reciente: si se hizo hoy en cualquiera de los dos, hoy ya está hecho.
     ...(a.challengeDay || b.challengeDay ? { challengeDay: (a.challengeDay ?? '') > (b.challengeDay ?? '') ? a.challengeDay : b.challengeDay } : {}),
+    ...(a.codeDay || b.codeDay ? { codeDay: (a.codeDay ?? '') > (b.codeDay ?? '') ? a.codeDay : b.codeDay } : {}),
     ...(a.quests || b.quests ? { quests: mergeQuests(a.quests, b.quests) } : {}),
     ...(a.monthly || b.monthly ? { monthly: mergeMonthly(a.monthly, b.monthly) } : {}),
     // Las partidas con XP doble: las del que tiene más. Si una se gastó sin conexión, puede volver una vez; es

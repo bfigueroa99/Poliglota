@@ -5884,6 +5884,15 @@ a.path-link:active {
   }
 }
 
+/* La cuarta parte del reto, opcional: una línea aparte, bajo el botón cuando el botón va abajo. */
+.daily-card p.daily-code-line {
+  margin: 10px 0 0;
+}
+
+.daily-code-invite {
+  margin: 12px 0;
+}
+
 /* Cada parte del resultado en su fila: qué fue y, a la derecha, lo que dio. */
 .daily-parts {
   list-style: none;

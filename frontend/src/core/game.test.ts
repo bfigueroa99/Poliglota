@@ -5,6 +5,7 @@ import {
   ACHIEVEMENTS,
   advanceStreak,
   applyDaily,
+  applyDailyCode,
   applyLegendary,
   applyOutcome,
   applyPlacement,
@@ -906,6 +907,49 @@ describe('reto del día', () => {
     expect(r.xp).toBe(0);
     expect(r.streakExtended).toBe(false);
     expect(r.progress).not.toHaveProperty('challengeDay');
+  });
+});
+
+describe('reto de código del día', () => {
+  it('da lo de una parte del reto la primera vez del día, y nada las demás', () => {
+    const r = applyDailyCode(emptyProgress(), [track], day('2026-11-30'), { seconds: 90 });
+    expect(r.xp).toBe(DAILY_XP);
+    expect(r.progress.xp).toBe(DAILY_XP);
+    expect(r.progress.codeDay).toBe('2026-11-30');
+    expect(r.progress.quests?.counts.right).toBe(1);
+    expect(r.progress.quests?.counts.time).toBe(90);
+    const again = applyDailyCode(r.progress, [track], day('2026-11-30'));
+    expect(again.xp).toBe(0);
+    expect(again.progress).toEqual(r.progress);
+    expect(applyDailyCode(r.progress, [track], day('2026-12-01')).xp).toBe(DAILY_XP);
+  });
+
+  it('va aparte de las otras tres partes: no las cierra, y cerrarlas no lo cierra', () => {
+    const code = applyDailyCode(emptyProgress(), [track], day('2026-11-30')).progress;
+    expect(code).not.toHaveProperty('challengeDay');
+    const both = applyDaily(code, [{ key: 't/a/00000000', trackId: 't', ok: true, underPar: false }], [track], day('2026-11-30'));
+    expect(both.xp).toBe(DAILY_XP);
+    expect(both.progress).toMatchObject({ challengeDay: '2026-11-30', codeDay: '2026-11-30' });
+    const daily = applyDaily(emptyProgress(), [{ key: 't/a/00000000', trackId: 't', ok: true, underPar: false }], [track], day('2026-11-30')).progress;
+    expect(applyDailyCode(daily, [track], day('2026-11-30')).xp).toBe(DAILY_XP);
+  });
+
+  it('cuenta como jugar hoy, y no hacerlo no corta nada', () => {
+    const p = applyDaily(emptyProgress(), [{ key: 't/a/00000000', trackId: 't', ok: true, underPar: false }], [track], day('2026-11-29')).progress;
+    const r = applyDailyCode(p, [track], day('2026-11-30'));
+    expect(r.streakExtended).toBe(true);
+    expect(r.progress.streak).toMatchObject({ count: 2, lastDay: '2026-11-30' });
+  });
+
+  it('se fusiona quedándose con el día más nuevo, y se lee solo si es una fecha', () => {
+    const a = { ...emptyProgress(), codeDay: '2026-11-29' };
+    const b = { ...emptyProgress(), codeDay: '2026-11-30' };
+    expect(mergeProgress(a, b).codeDay).toBe('2026-11-30');
+    expect(mergeProgress(b, a).codeDay).toBe('2026-11-30');
+    expect(mergeProgress(a, emptyProgress()).codeDay).toBe('2026-11-29');
+    expect(mergeProgress(emptyProgress(), emptyProgress())).not.toHaveProperty('codeDay');
+    expect(parseProgress(JSON.stringify({ version: 1, xp: 0, codeDay: '2026-11-30' }))?.codeDay).toBe('2026-11-30');
+    expect(parseProgress(JSON.stringify({ version: 1, xp: 0, codeDay: '30/11/2026' }))).not.toHaveProperty('codeDay');
   });
 });
 
