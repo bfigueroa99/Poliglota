@@ -318,6 +318,31 @@ for (const ancho of [320, 390]) {
       await sinScrollHorizontal(page, 'inicio sin la partida a medias');
       expect(await recortadoEnLaPortada(page), 'inicio sin la partida a medias').toEqual([]);
       expect((await revisarConAxe(page)).faltas, 'inicio con la letra al 200 %').toEqual([]);
+
+      // El modo legendario a medias, con su título largo («Modo legendario: …»): a 320 px se cortaba en «legendari» y
+      // la barra de avance quedaba recortada.
+      const legendaria = {
+        ...partida,
+        id: 'letra200ley',
+        kind: 'legendary',
+        worldIndex: undefined,
+        levelId: vim.nivel.id,
+        trackId: 'vim',
+        title: vim.nivel.title,
+        items: [0, 1, 2].map((i) => ({ key: `vim/${vim.nivel.id}/e2e${i}` })),
+        hearts: 1,
+        mistakes: 0,
+        costly: [],
+      } satisfies SavedPlay;
+      await page.evaluate((p) => localStorage.setItem('poliglota:partida:v1', JSON.stringify(p)), legendaria);
+      await page.reload();
+      await expect(page.getByRole('link', { name: `Seguir la partida de «Modo legendario: ${vim.nivel.title}»` })).toBeVisible();
+      await sinScrollHorizontal(page, 'inicio con el legendario a medias');
+      expect(await recortadoEnLaPortada(page), 'inicio con el legendario a medias').toEqual([]);
+      const desbordados = await page
+        .locator('.saved-play .resume-where, .saved-play .resume-level, .saved-play .progress')
+        .evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 0.5).map((el) => el.className));
+      expect(desbordados, 'textos de la tarjeta del legendario').toEqual([]);
     });
   });
 }

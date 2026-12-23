@@ -1582,6 +1582,23 @@ html:has(.topbar) {
   }
 }
 
+/* Con la letra del navegador al 200 % en un teléfono (16em: ver «Guiones solo con la letra grande»), la insignia sale de
+   la fila y el texto toma el ancho entero: a 320 px, «Modo legendario: Variables, tipos y f-strings» no cabía al lado y
+   se cortaba en «legendari», con la barra de avance recortada. Lo que aun así no cabe se parte con guion. */
+@media (max-width: 16em) {
+  .resume-card,
+  .resume-card.no-badge {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .resume-where,
+  .resume-level {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    hyphenate-limit-chars: 6 3 3;
+  }
+}
+
 /* Lo de hoy: el reto del día y las misiones, lado a lado en una pantalla ancha (el reto, más angosto, apila su botón
    bajo el texto). En el celular, uno bajo el otro, como antes. */
 .home-today {
