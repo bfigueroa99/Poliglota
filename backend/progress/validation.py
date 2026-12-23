@@ -1,7 +1,7 @@
 """Revisa que un progreso tenga exactamente la forma de `Progress` en `src/core/game.ts` (version 1), con sus campos
 opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), la meta de racha (`streakGoal`), la
 racha cortada que se está recuperando (`streakRepair`), `onboarded`, el día del último reto del día terminado
-(`challengeDay`), las misiones del día (`quests`), el desafío de cada mes (`monthly`), las partidas con XP doble
+(`challengeDay`) y del último reto de código resuelto (`codeDay`), las misiones del día (`quests`), el desafío de cada mes (`monthly`), las partidas con XP doble
 (`boosts`), los aciertos del repaso y los errores encontrados que cuentan sus logros (`counts`), el historial
 (`history`, `frozenDays`, `repairedDays` y `offStreakDays`), los puzzles resueltos (`puzzles`), `skipped`, `legendary` y el dominio de
 las rondas (`mastery`, y `unlockedAt`, cuándo abrió el siguiente) en cada nivel, lo que lleva puesto (`look`: tema, mascota, medalla y cuándo se eligió), las
@@ -112,6 +112,7 @@ TOP_LEVEL_OPTIONAL = (
     "streakRepair",
     "onboarded",
     "challengeDay",
+    "codeDay",
     "quests",
     "monthly",
     "boosts",
@@ -341,6 +342,8 @@ def validate_progress(progress) -> list[str]:
         c.boolean(p["onboarded"], "onboarded")
     if "challengeDay" in p:
         c.day(p["challengeDay"], "challengeDay")
+    if "codeDay" in p:
+        c.day(p["codeDay"], "codeDay")
     if "quests" in p:
         _check_quests(c, p["quests"])
     if "monthly" in p:

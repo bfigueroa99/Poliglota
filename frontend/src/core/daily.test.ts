@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DAILY_CODE_LINE,
   dailyChallenge,
+  dailyCodeIndex,
   dailyShareText,
   dailyTrackId,
   dailyTrackIds,
   gradeDaily,
+  isDailyCodeDone,
   isDailyDone,
+  withCodeLine,
   type DailyChallenge,
 } from './daily';
 import { addDays, applyLegendary, applyOutcome, applyPlacement, emptyProgress, type Progress } from './game';
@@ -255,5 +259,41 @@ describe('reto del día y misiones', () => {
     expect(counts.time).toBe(95);
     expect(counts.combo).toBe(2);
     expect(counts.xp).toBe(20);
+  });
+});
+
+describe('reto del día: el reto de código', () => {
+  it('sale de la fecha, no del progreso: es el mismo para todos y en dos dispositivos', () => {
+    // Nada del progreso entra en la elección: solo el día y el tamaño del banco.
+    expect(dailyCodeIndex('2026-12-23', 31)).toBe(dailyCodeIndex('2026-12-23', 31));
+    expect(dailyCodeIndex('1970-01-01', 31)).toBe(0);
+    expect(dailyCodeIndex('1970-01-02', 31)).toBe(1);
+    expect(dailyCodeIndex('1969-12-31', 31)).toBe(30);
+    expect(dailyCodeIndex('2026-12-23', 0)).toBe(-1);
+  });
+
+  it('recorre el banco entero antes de repetir uno, y nunca repite dos días seguidos', () => {
+    let day = '2026-12-23';
+    const seen: number[] = [];
+    for (let i = 0; i < 31; i++) {
+      seen.push(dailyCodeIndex(day, 31));
+      day = addDays(day, 1);
+    }
+    expect(new Set(seen).size).toBe(31);
+    expect(dailyCodeIndex(day, 31)).toBe(seen[0]);
+  });
+
+  it('sabe si hoy ya se resolvió', () => {
+    expect(isDailyCodeDone(emptyProgress(), '2026-11-30')).toBe(false);
+    expect(isDailyCodeDone({ ...emptyProgress(), codeDay: '2026-11-29' }, '2026-11-30')).toBe(false);
+    expect(isDailyCodeDone({ ...emptyProgress(), codeDay: '2026-11-30' }, '2026-11-30')).toBe(true);
+  });
+
+  it('suma «Código ✓» al texto para compartir, una sola vez', () => {
+    const c: DailyChallenge = { day: '2026-11-30', vim: null, typing: null, track: null };
+    expect(DAILY_CODE_LINE).toBe('Código ✓');
+    expect(dailyShareText(c, { code: true })).toBe('Reto del día 30/11 · Código ✓');
+    expect(withCodeLine('Reto del día 30/11 · Rust ✓')).toBe('Reto del día 30/11 · Rust ✓ · Código ✓');
+    expect(withCodeLine(withCodeLine('Reto del día 30/11 · Rust ✓'))).toBe('Reto del día 30/11 · Rust ✓ · Código ✓');
   });
 });

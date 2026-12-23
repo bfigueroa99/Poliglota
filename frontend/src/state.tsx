@@ -414,6 +414,8 @@ export type Route =
   | { name: 'quick'; trackId: string; levelId: string }
   | { name: 'placement'; trackId: string; worldIndex: number }
   | { name: 'daily' }
+  /** El reto de código del día: la cuarta parte del reto, opcional y aparte de las otras tres. */
+  | { name: 'dailyCode' }
   | { name: 'ahead' }
   | { name: 'legendary'; trackId: string; levelId: string }
   /** La guía de un mundo; con `levelId`, abierta en la lección de ese nivel (un resultado del buscador). */
@@ -429,7 +431,7 @@ export type Route =
 
 // Las rutas son nombres simples (letras, dígitos y guiones), que también viajan en el enlace de un artefacto:
 // `#pista-rust`, `#nivel-rust--hola-mundo`, `#perfil`, `#ranking`, `#practica`, `#repaso`, `#practica-rust`,
-// `#prueba-rust--2`, `#reto`, `#repaso-adelantado`, `#repaso-rapido-rust--hola-mundo`, `#leyenda-rust--hola-mundo`, `#guia-rust--2`,
+// `#prueba-rust--2`, `#reto`, `#reto-codigo`, `#repaso-adelantado`, `#repaso-rapido-rust--hola-mundo`, `#leyenda-rust--hola-mundo`, `#guia-rust--2`,
 // `#guia-rust--2--hola-mundo`, `#puzzles`,
 // `#puzzle-laberinto--primeros-pasos`, `#perfil-estilo`, `#perfil-tienda`, `#talleres`, `#taller-bitacora-de-a-bordo`,
 // `#certificacion-rust`, `#examen-rust`, `#certificado-rust`, `#verificar-<código>`. Los ids no llevan `--` (lo revisan
@@ -443,6 +445,7 @@ export function parseRoute(hash: string): Route {
   if (h === 'repaso') return { name: 'review' };
   if (h === 'repaso-adelantado') return { name: 'ahead' };
   if (h === 'reto') return { name: 'daily' };
+  if (h === 'reto-codigo') return { name: 'dailyCode' };
   if (h.startsWith('practica-') && h.length > 9) {
     // La de un mundo, desde su nodo en el mapa: `practica-vim--2`.
     const m = /^practica-(.+)--(\d+)$/.exec(h);
@@ -514,6 +517,8 @@ export function hrefFor(r: Route): string {
       return '#ranking';
     case 'daily':
       return '#reto';
+    case 'dailyCode':
+      return '#reto-codigo';
     case 'ahead':
       return '#repaso-adelantado';
     case 'puzzles':

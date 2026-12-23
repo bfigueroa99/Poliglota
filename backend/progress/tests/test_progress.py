@@ -115,6 +115,7 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
             freezes=2,
             onboarded=True,
             challengeDay="2026-11-29",
+            codeDay="2026-11-29",
             quests={
                 "day": "2026-11-29",
                 "list": [{"metric": "xp", "target": 60}, {"metric": "combo", "target": 8}, {"metric": "time", "target": 300}],
@@ -182,6 +183,8 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
             ({"challengeDay": "2026-02-30"}, "«challengeDay» tiene que ser una fecha AAAA-MM-DD."),
             ({"challengeDay": None}, "«challengeDay» tiene que ser una fecha AAAA-MM-DD."),
             ({"challengeDay": 20261130}, "«challengeDay» tiene que ser una fecha AAAA-MM-DD."),
+            ({"codeDay": "2026-02-30"}, "«codeDay» tiene que ser una fecha AAAA-MM-DD."),
+            ({"codeDay": None}, "«codeDay» tiene que ser una fecha AAAA-MM-DD."),
         ]:
             with self.subTest(expected=expected):
                 response = self.api.put(URL, {"progress": sample_progress(**changes)})

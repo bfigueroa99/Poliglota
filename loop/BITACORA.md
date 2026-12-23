@@ -1637,3 +1637,38 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (el foco de la guía, el velo y las rachas de teclas vistos fallar sin su cambio) y `.claude/skills/accessibility-review/SKILL.md` en el buscador: axe sin faltas también con el contraste, combobox con nombre y `aria-activedescendant`, la opción activa marcada con borde y no solo con color, una región de estado, la lupa de 44 px en el celular y el foco de vuelta al cerrar.
 - Issues: Refs #239
 - PR: #246
+
+## Loop 130 · ISSUE · 2026-12-23
+- Qué: #235 entero. El reto del día tiene una cuarta parte, opcional y aparte: el **reto de código** (`#reto-codigo`, `screens/DailyCode.tsx`, que se carga aparte).
+  - Es una función corta con cinco pruebas, en JavaScript o en Python, a elección del jugador.
+  - El banco es propio: 31 retos en `workshops/daily.ts`, cada uno con su solución en los dos lenguajes. Las pruebas son datos (argumentos y lo que devuelve), así que el mismo reto sirve en los dos lenguajes.
+  - Corre sobre el corredor de los talleres, en su worker.
+  - Lo elige solo la fecha (`dailyCodeIndex`): es el mismo para todos y recorre el banco en orden.
+  - Pasar las cinco da `DAILY_XP` una vez al día (`applyDailyCode`, `Progress.codeDay`, validado en el backend) y cuenta como jugar hoy. No entra al repaso ni suma a `stats.correct`. No va con las otras tres partes: ni las cierra ni las espera.
+  - El texto para compartir suma «Código ✓».
+  - La tarjeta del reto, su cierre y «Ya hiciste el reto de hoy» lo ofrecen.
+  - Cada prueba que falla dice qué devolvió la función, y la consola muestra lo que imprimió en cada prueba.
+- Por qué: el parte dio ISSUE con 10 pedidos del dueño. La sesión pidió preferir uno de #229–#235. #235 cabía en una iteración y es algo que el jugador nota.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 163, frontend: tests: 2914, backend: tests: 355`.
+  - Pruebas nuevas:
+    - `workshops/daily.test.ts`: cada reto corre de verdad en JS y en Python con Pyodide; la solución pasa las cinco y la partida ninguna. Atrapó un error mío en «Peuco vuela», que tiene 6 vocales y no 4.
+    - En `core/daily.test.ts` y `core/game.test.ts`: la elección por fecha (la misma en dos dispositivos, sin repetir en 31 días), la nota, la XP una vez, la racha y la fusión.
+    - `screens/DailyCode.test.tsx` (con axe) y `screens/CargandoPython.test.tsx`. Sin los arreglos de la revisión, dieron `4 failed | 4 passed`.
+    - En el backend, `codeDay` mal formado. Sin el cambio dio `FAILED (failures=4)`.
+    - La e2e `retocodigo.e2e.ts`: JS a 1280 px y Python con Pyodide a 390 px, sin desborde, con axe y el contraste.
+  - Puerta: `verificar: VERDE (150 s)` y, tras la revisión, `verificar: VERDE (151 s)`, las dos con `PUERTA VERDE · sello guardado`.
+  - `npx playwright test --trace off` completa: `110 passed (2.7m)`, antes y después de la revisión.
+  - Capturas en Chromium a 1280 y 390 px. Con ellas arreglé una frase de las pruebas que no tenía sentido y el margen de la línea opcional en el celular.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Nada que bloqueara: dio por buenos el aislamiento del worker, la comparación JS/Python, los 31 retos, la XP y la racha, el contrato y la pantalla (12 combinaciones sin desborde, axe limpio). Arreglado en el segundo commit:
+  - Lo que imprimía la función no salía en ningún lado. Ahora sale en la consola, con la prueba que lo imprimió.
+  - Mientras cargaba Python, el lector de pantalla no oía nada. Ahora el reto de código y los talleres lo anuncian en su región de estado y marcan su zona con `aria-busy`.
+  - Los dos mostraban el aviso de tiempo de los puzzles, que habla de un juego. Ahora usan `CODE_TIMEOUT_MESSAGE`.
+  - Pasada la medianoche, el reto de ayer pasaba con la XP de hoy. Ahora pasa sin XP y ofrece el reto de hoy.
+  - El borrador lleva el id del reto, y quedó documentado que el orden del banco cambia los días cuando el banco crece.
+  - «Paréntesis balanceados» prueba `)(`.
+  Visto y sin tocar, porque es del corredor de los talleres desde antes: el truco de Python de reemplazar `json.dumps`, que dura entre corridas del mismo Pyodide, y un print enorme.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (el backend y los arreglos de la revisión, vistos fallar sin su cambio) y `.claude/skills/accessibility-review/SKILL.md` en la pantalla: axe sin faltas también con el contraste, el lenguaje en un grupo de radios con nombre, el estado de cada prueba dicho en palabras, el foco al cierre al pasar y el aviso de carga.
+- Issues: Refs #235
+- PR: #247

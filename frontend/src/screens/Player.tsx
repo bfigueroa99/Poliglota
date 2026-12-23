@@ -5,7 +5,7 @@
 // Lo que cambia entre modos está en `PlaySpec`; las reglas, en src/core.
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { dailyShareText, gradeDaily, type DailyChallenge, type DailyOutcome } from '../core/daily';
+import { dailyShareText, gradeDaily, isDailyCodeDone, type DailyChallenge, type DailyOutcome } from '../core/daily';
 import { MASCOTS } from '../core/cosmetics';
 import {
   applyDaily,
@@ -439,6 +439,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
       if (helped.current.has(typingIndex)) outcome.typingHelp = true;
       const trackAt = at(c.track?.key);
       if (trackAt >= 0) outcome.trackCorrect = firstTry.includes(trackAt);
+      // El reto de código va aparte: si ya se resolvió hoy, el texto para compartir suma su línea.
+      if (isDailyCodeDone(progress, c.day)) outcome.code = true;
       const first = progress.challengeDay !== c.day;
       r = applyDaily(progress, gradeDaily(c, outcome), tracks, now, { combo: maxCombo, seconds });
       // El detalle no va al progreso: queda en este dispositivo para volver a copiarlo hoy.
@@ -1627,11 +1629,22 @@ function DailyResults({ spec, daily, result, outcome }: { spec: PlaySpec; daily:
         <NewMedals result={result} />
         <NewAchievements result={result} />
         <ShareBox text={dailyShareText(daily, outcome)} />
+        {!outcome.code && <DailyCodeInvite />}
         <div className="result-actions">
           <a className="btn primary big" href={spec.backHref}>{spec.backLabel}</a>
           <a className="btn ghost" href={hrefFor({ name: 'dojo' })}>Ir a Práctica</a>
         </div>
       </div>
     </main>
+  );
+}
+
+/** La invitación a la cuarta parte del reto, que es opcional: el reto de código, en JavaScript o en Python. */
+export function DailyCodeInvite() {
+  return (
+    <p className="daily-code-invite">
+      ¿Te quedan ganas? <a href={hrefFor({ name: 'dailyCode' })}>Resuelve el reto de código</a>: una función con cinco
+      pruebas, en JavaScript o en Python. Es opcional y da {DAILY_XP} XP más.
+    </p>
   );
 }

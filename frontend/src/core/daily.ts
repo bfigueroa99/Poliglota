@@ -114,6 +114,28 @@ export function dailyChallenge(p: Progress, day: string, trackIds: readonly stri
   };
 }
 
+/**
+ * El reto de código del día, la cuarta parte (opcional): su lugar en el banco (`workshops/daily.ts`, que llega aparte).
+ * Es el mismo para todos, sin mirar el progreso, y recorre el banco en orden: no se repite hasta que pasaron todos.
+ */
+export function dailyCodeIndex(day: string, bankSize: number): number {
+  if (bankSize <= 0) return -1;
+  return ((daysBetween('1970-01-01', day) % bankSize) + bankSize) % bankSize;
+}
+
+/** Hoy ya se resolvió el reto de código. */
+export function isDailyCodeDone(p: Progress, today: string): boolean {
+  return p.codeDay === today;
+}
+
+/** La línea del reto de código en el texto para compartir: solo se suma resuelto, porque se intenta hasta que pasa. */
+export const DAILY_CODE_LINE = 'Código ✓';
+
+/** El texto para compartir con la línea del reto de código al final, si no la tenía. */
+export function withCodeLine(text: string): string {
+  return text.endsWith(` · ${DAILY_CODE_LINE}`) ? text : `${text} · ${DAILY_CODE_LINE}`;
+}
+
 /** Hoy ya se terminó el reto del día. */
 export function isDailyDone(p: Progress, today: string): boolean {
   return p.challengeDay === today;
@@ -130,6 +152,8 @@ export interface DailyOutcome {
   typingHelp?: boolean;
   /** El ejercicio de la pista salió bien al primer intento. */
   trackCorrect?: boolean;
+  /** El reto de código ya estaba resuelto hoy: no se califica aquí (`applyDailyCode`), solo suma su línea al texto. */
+  code?: boolean;
 }
 
 /**
@@ -154,7 +178,10 @@ export function gradeDaily(c: DailyChallenge, o: DailyOutcome): DailyPartResult[
   return out;
 }
 
-/** El texto para copiar y compartir: «Reto del día 30/11 · Vim: 7 teclas (par 9) · Mecanografía: 41 PPM, 98 % · Rust ✓». */
+/**
+ * El texto para copiar y compartir: «Reto del día 30/11 · Vim: 7 teclas (par 9) · Mecanografía: 41 PPM, 98 % · Rust ✓»,
+ * y « · Código ✓» si el reto de código ya se resolvió.
+ */
 export function dailyShareText(c: DailyChallenge, o: DailyOutcome): string {
   const [, month, day] = c.day.split('-');
   const parts = [`Reto del día ${day}/${month}`];
@@ -165,5 +192,6 @@ export function dailyShareText(c: DailyChallenge, o: DailyOutcome): string {
   }
   if (c.typing && o.typing) parts.push(`${c.typing.trackName}: ${Math.round(o.typing.wpm)} PPM, ${Math.round(o.typing.accuracy * 100)} %${o.typingHelp ? ' con ayuda' : ''}`);
   if (c.track && o.trackCorrect !== undefined) parts.push(`${c.track.trackName} ${o.trackCorrect ? '✓' : '✗'}`);
+  if (o.code) parts.push(DAILY_CODE_LINE);
   return parts.join(' · ');
 }

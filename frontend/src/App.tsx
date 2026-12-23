@@ -33,6 +33,7 @@ const PuzzlePlay = lazy(() => loading(import('./screens/PuzzlePlay')).then((m) =
 // Los talleres también: su contenido, el editor y el corredor de pruebas llegan al entrar a la sección.
 const Workshops = lazy(() => loading(import('./screens/Workshops')).then((m) => ({ default: m.Workshops })));
 const WorkshopPlay = lazy(() => loading(import('./screens/Workshops')).then((m) => ({ default: m.WorkshopPlay })));
+const DailyCode = lazy(() => loading(import('./screens/DailyCode')).then((m) => ({ default: m.DailyCode })));
 
 const TITLES: Record<string, string> = {
   home: 'Inicio',
@@ -45,6 +46,7 @@ const TITLES: Record<string, string> = {
   practice: 'Práctica',
   placement: 'Prueba',
   daily: 'Reto del día',
+  dailyCode: 'Reto de código',
   ahead: 'Repaso por adelantado',
   legendary: 'Legendario',
   guide: 'Guía',
@@ -99,7 +101,7 @@ export function App() {
   const route = useRoute();
   const { tracks } = useGame();
   const device = useDevice();
-  const playing = ['level', 'legendary', 'review', 'practice', 'quick', 'placement', 'daily', 'ahead', 'puzzle', 'workshop', 'exam'].includes(route.name);
+  const playing = ['level', 'legendary', 'review', 'practice', 'quick', 'placement', 'daily', 'dailyCode', 'ahead', 'puzzle', 'workshop', 'exam'].includes(route.name);
 
   // El título de la pestaña nombra la pantalla. Va aparte del foco: cuando llega el índice de pistas del servidor
   // el título se actualiza, pero el foco no debe volver a saltar al encabezado.
@@ -144,6 +146,11 @@ export function App() {
       {(route.name === 'workshops' || route.name === 'workshop') && (
         <Suspense fallback={<LoadingSection text="Cargando los talleres…" />}>
           {route.name === 'workshops' ? <Workshops /> : <WorkshopPlay workshopId={route.workshopId} />}
+        </Suspense>
+      )}
+      {route.name === 'dailyCode' && (
+        <Suspense fallback={<LoadingSection text="Cargando el reto de código…" />}>
+          <DailyCode />
         </Suspense>
       )}
       {route.name === 'certification' && <Certification trackId={route.trackId} />}

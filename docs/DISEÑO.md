@@ -175,6 +175,15 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     primera lección) y en Práctica. Se juega sin vidas y sin lección; el resultado dice con palabras cómo salió cada parte y
     cuánta XP dio. El texto para compartir queda guardado en el dispositivo para volver a copiarlo ese día: el
     progreso solo guarda el día, para no agrandar el contrato con el servidor por un detalle que no se sincroniza.
+  - *El reto de código* (#235; `workshops/daily.ts`, `screens/DailyCode.tsx`, `#reto-codigo`): una cuarta parte,
+    opcional y aparte de las otras tres, para quien hacía el reto diario de código de freeCodeCamp. Una función corta
+    con cinco pruebas que son datos (argumentos y lo que devuelve), así que el mismo reto sirve en JavaScript y en
+    Python; corre sobre el corredor de los talleres, en su worker. El banco es propio (31 retos, cada uno con su
+    solución en los dos lenguajes, que las pruebas corren). Lo elige solo la fecha, sin mirar el progreso: el mismo
+    para todos, y recorre el banco en orden, así que no se repite hasta pasar por todos. Pasar las cinco da 10 XP la
+    primera vez del día (`codeDay`) y cuenta como jugar hoy, como un paso de un taller; no hay nada que fallar (se
+    intenta hasta que pasa), así que no entra al repaso, no va con las otras tres (que no lo esperan) y en el texto
+    para compartir solo suma «Código ✓».
 - **Rondas y dominio** (como los niveles de varias lecciones de Duolingo; recon en `docs/replica/dominio/`, diseño en
   `docs/superpowers/specs/2026-12-02-dominio-design.md`): Benjamin vio que todos avanzaban muy rápido, y era así: un
   nivel se abría al terminar una vez el anterior, y como el error vuelve al final de la cola, todos terminan, con 1
@@ -917,9 +926,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 
 - Ejercicios de las pistas que ejecuten código de verdad: el Banco de pruebas, las Transmisiones y los Talleres ya
   corren JavaScript, TypeScript y Python con pruebas; faltaría llevarlo a los niveles (y SQL con sql.js).
-- Del recon de freeCodeCamp (`docs/replica/freecodecamp/parity.md`): un reto de código en el reto del día (una función
-  con cinco pruebas, sobre el corredor de los talleres), su archivo por mes, una línea de tiempo en el perfil y más
-  talleres (Go, Rust, SQL), que piden correr esos lenguajes en el navegador.
+- Del recon de freeCodeCamp (`docs/replica/freecodecamp/parity.md`): el archivo por mes del reto de código, una línea
+  de tiempo en el perfil y más talleres (Go, Rust, SQL), que piden correr esos lenguajes en el navegador.
 - Del recon de los sitios de práctica (`docs/replica/retos/parity.md`): una ronda contra el reloj en solitario, con
   katas del banco, y diseños para replicar en HTML y CSS.
 - Ejercicios de arreglar el error escribiendo la línea corregida, no solo encontrándola.

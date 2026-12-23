@@ -134,6 +134,7 @@ describe('rutas', () => {
       { name: 'practice', trackId: 'teoria-de-la-computacion', worldIndex: 3 },
       { name: 'placement', trackId: 'vim', worldIndex: 2 },
       { name: 'daily' },
+      { name: 'dailyCode' },
       { name: 'ahead' },
       { name: 'puzzles' },
       { name: 'puzzle', kind: 'laberinto', puzzleId: 'primeros-pasos' },
@@ -153,6 +154,7 @@ describe('rutas', () => {
     expect(hrefFor({ name: 'level', trackId: 'rust', levelId: 'hola-mundo' })).toBe('#nivel-rust--hola-mundo');
     expect(parseRoute('#dojo')).toEqual({ name: 'dojo' });
     expect(hrefFor({ name: 'daily' })).toBe('#reto');
+    expect(hrefFor({ name: 'dailyCode' })).toBe('#reto-codigo');
     expect(hrefFor({ name: 'ahead' })).toBe('#repaso-adelantado');
     expect(hrefFor({ name: 'workshops' })).toBe('#talleres');
     expect(hrefFor({ name: 'certification', trackId: 'go' })).toBe('#certificacion-go');

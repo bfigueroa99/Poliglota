@@ -11,7 +11,7 @@ import { applyWorkshopStep, dayOf, type AppliedResult } from '../core/game';
 import { currentStep, isWorkshopDone, stepsDone } from '../core/workshops';
 import { workshopComments, type Comment } from '../puzzles/banco/analyzer';
 import { CodePane, ConsolePane, store, type ConsoleLine } from '../puzzles/codigo/Programa';
-import { startRun, type RunHandle } from '../puzzles/codigo/runner-client';
+import { CODE_TIMEOUT_MESSAGE, startRun, type RunHandle } from '../puzzles/codigo/runner-client';
 import { hrefFor, useGame } from '../state';
 import { ProgressBar, TrackBadge } from '../ui/common';
 import { useFocusTitleOnMount } from '../ui/focus';
@@ -260,6 +260,8 @@ function Workshop({ w }: { w: WorkshopDef }) {
       {
         loading: () => {
           setPhase('loading');
+          // La consola no es una región viva: quien usa un lector de pantalla se entera por el aviso.
+          setAnnounce('Cargando Python…');
           setLines([{ kind: 'note', text: 'Cargando Python (unos 12 MB la primera vez; después queda en tu navegador)…' }]);
         },
         done: (outcome) => {
@@ -289,7 +291,7 @@ function Workshop({ w }: { w: WorkshopDef }) {
           setAnnounce(message);
         },
       },
-      { data: JSON.stringify(step.inspect ?? {}) },
+      { data: JSON.stringify(step.inspect ?? {}), timeoutMessage: CODE_TIMEOUT_MESSAGE },
     );
   };
 
@@ -379,7 +381,7 @@ function Workshop({ w }: { w: WorkshopDef }) {
           </section>
         </section>
 
-        <section className="ws-work" aria-label="Tu código">
+        <section className="ws-work" aria-label="Tu código" aria-busy={busy}>
           <CodePane
             mode={w.lang}
             code={code}
