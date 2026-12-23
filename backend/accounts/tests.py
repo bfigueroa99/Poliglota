@@ -8,6 +8,7 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.db import connection
 from django.test import Client, TestCase
+from django.utils import timezone
 
 from accounts.forms import PASSWORD_TOO_SIMILAR, USERNAME_INVALID
 from accounts.views import _login_key
@@ -460,3 +461,117 @@ class SimultaneousRegistrationTests(CacheIsolationMixin, TestCase):
         self.assertEqual(response.json(), {"errors": {"username": ["Ya existe un usuario con ese nombre."]}})
         self.assertEqual(User.objects.filter(username="ana").count(), 1)
         self.assertEqual(api.get("/api/auth/me/").json(), {"user": None})
+
+
+DELETE = "/api/auth/delete/"
+
+
+class DeleteAccountTests(CacheIsolationMixin, TestCase):
+    """Borrar la cuenta desde la app (#181): pide la contraseña, borra todo lo de la cuenta y cierra la sesión."""
+
+    def setUp(self):
+        super().setUp()
+        self.ana = User.objects.create_user("ana", password=GOOD_PASSWORD)
+        self.api = ApiClient()
+        self.api.get("/api/csrf/")
+        self.assertEqual(self.api.post(LOGIN, {"username": "ana", "password": GOOD_PASSWORD}).status_code, 200)
+
+    def test_without_a_session_it_is_401(self):
+        api = ApiClient()
+        api.get("/api/csrf/")
+        response = api.post(DELETE, {"password": GOOD_PASSWORD})
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json(), {"error": "Inicia sesión para borrar tu cuenta."})
+        self.assertTrue(User.objects.filter(pk=self.ana.pk).exists())
+
+    def test_without_csrf_it_is_403(self):
+        self.assertEqual(self.api.post(DELETE, {"password": GOOD_PASSWORD}, csrf=False).status_code, 403)
+        self.assertTrue(User.objects.filter(pk=self.ana.pk).exists())
+
+    def test_only_post(self):
+        response = self.api.get(DELETE)
+        self.assertEqual(response.status_code, 405)
+        self.assertEqual(response["Allow"], "POST")
+
+    def test_a_wrong_or_missing_password_keeps_the_account(self):
+        for body in ({"password": "otra"}, {}, {"password": 123}, {"password": "x" * 257}):
+            with self.subTest(body=body):
+                response = self.api.post(DELETE, body)
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json(), {"errors": {"password": ["La contraseña no es correcta."]}})
+        response = self.api.post(DELETE, raw="no es json")
+        self.assertEqual(response.status_code, 400)
+        self.assertTrue(User.objects.filter(pk=self.ana.pk).exists())
+        self.assertEqual(self.api.get("/api/auth/me/").json(), {"user": {"username": "ana"}})
+
+    def test_the_right_password_deletes_everything_and_closes_the_session(self):
+        from friends.models import DailyStreak, FriendBlock, FriendInvite, FriendOptOut, Friendship
+        from progress.models import Certificate, Progress, XpEvent
+
+        bruno = User.objects.create_user("bruno", password=GOOD_PASSWORD)
+        Progress.objects.create(user=self.ana, data={"version": 1}, xp=50)
+        Progress.objects.create(user=bruno, data={"version": 1}, xp=10)
+        XpEvent.objects.create(user=self.ana, amount=50)
+        now = timezone.now()
+        Certificate.objects.create(user=self.ana, code="ABCDEFGHJK", name="Ana", track_id="vim", issued_at=now)
+        Friendship.objects.create(inviter=self.ana, guest=bruno, accepted_on=now.date())
+        FriendBlock.objects.create(blocker=bruno, blocked=self.ana)
+        FriendInvite.objects.create(user=self.ana, code="ZYXWVUTSRQ", expires_at=now)
+        DailyStreak.objects.create(user=self.ana, day=now.date())
+        carla = User.objects.create_user("carla", password=GOOD_PASSWORD)
+        FriendOptOut.objects.create(user=carla)
+        # Otra sesión de la misma cuenta, en otro dispositivo.
+        other = ApiClient()
+        other.client.force_login(self.ana)
+
+        response = self.api.post(DELETE, {"password": GOOD_PASSWORD})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"user": None})
+        self.assertFalse(User.objects.filter(pk=self.ana.pk).exists())
+        for model, field in (
+            (Progress, "user"), (XpEvent, "user"), (Certificate, "user"), (Friendship, "inviter"),
+            (FriendBlock, "blocked"), (FriendInvite, "user"), (DailyStreak, "user"),
+        ):
+            with self.subTest(model=model.__name__):
+                self.assertFalse(model.objects.filter(**{f"{field}_id": self.ana.pk}).exists())
+        # Lo de los demás queda.
+        self.assertTrue(Progress.objects.filter(user=bruno).exists())
+        self.assertTrue(FriendOptOut.objects.filter(user=carla).exists())
+        self.assertEqual(self.api.get("/api/auth/me/").json(), {"user": None})
+        self.assertEqual(other.get("/api/auth/me/").json(), {"user": None})
+        self.assertEqual(self.api.get("/api/certificates/ABCDEFGHJK/").status_code, 404)
+        # El nombre queda libre.
+        self.assertEqual(self.api.post(REGISTER, {"username": "ana", "password": GOOD_PASSWORD}).status_code, 201)
+
+    def test_the_ranking_forgets_the_account_at_once(self):
+        from progress.models import Progress, XpEvent
+
+        Progress.objects.create(user=self.ana, data={"version": 1}, xp=50)
+        XpEvent.objects.create(user=self.ana, amount=50)
+        for period in ("week", "all"):
+            names = [e["username"] for e in self.api.get(f"/api/leaderboard/?period={period}").json()["entries"]]
+            self.assertEqual(names, ["ana"], period)  # quedó en la caché de 30 s
+        self.assertEqual(self.api.post(DELETE, {"password": GOOD_PASSWORD}).status_code, 200)
+        for period in ("week", "all"):
+            with self.subTest(period=period):
+                self.assertEqual(self.api.get(f"/api/leaderboard/?period={period}").json()["entries"], [])
+
+    def test_wrong_passwords_share_the_login_lockout(self):
+        for _ in range(8):
+            self.assertEqual(self.api.post(DELETE, {"password": "otra"}).status_code, 400)
+        response = self.api.post(DELETE, {"password": GOOD_PASSWORD})
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.json(), {"errors": {"__all__": ["Demasiados intentos. Espera 10 minutos."]}})
+        self.assertTrue(User.objects.filter(pk=self.ana.pk).exists())
+        # Y al revés: tampoco se puede seguir probando desde el login.
+        other = ApiClient()
+        other.get("/api/csrf/")
+        self.assertEqual(other.post(LOGIN, {"username": "Ana", "password": GOOD_PASSWORD}).status_code, 429)
+
+    def test_an_admin_account_is_deleted_from_the_admin(self):
+        self.ana.is_staff = True
+        self.ana.save()
+        response = self.api.post(DELETE, {"password": GOOD_PASSWORD})
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json(), {"error": "Una cuenta del admin se borra desde el admin."})
+        self.assertTrue(User.objects.filter(pk=self.ana.pk).exists())

@@ -94,3 +94,53 @@ test.describe('con datos que el servidor rechaza', () => {
     await expect(perfil.cuenta.getByRole('status')).toHaveText('');
   });
 });
+
+test.describe('borrar la cuenta (#181)', () => {
+  // La contraseña equivocada es un 400 esperado, y después de borrarla, entrar con ella también.
+  test.use({ consolaEsperada: [/status of 400 \(Bad Request\) \[http:\/\/127\.0\.0\.1:\d+\/api\/auth\/(delete|login)\/\]/] });
+
+  test('pide la contraseña, la borra del servidor y lo jugado queda en el navegador', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const perfil = new Perfil(page);
+    const usuario = nombreUnico('borra');
+    await perfil.abrir();
+    await perfil.crearCuenta(usuario, CLAVE);
+    await perfil.esperarGuardado();
+    const xp = await perfil.xpTotal();
+
+    const abrir = perfil.cuenta.getByRole('button', { name: 'Borrar mi cuenta' });
+    await abrir.click();
+    const pregunta = perfil.cuenta.getByRole('alertdialog', { name: 'Borrar mi cuenta' });
+    await expect(pregunta).toContainText(`¿Borrar la cuenta ${usuario}?`);
+    await expect(pregunta.getByLabel('Tu contraseña')).toBeFocused();
+    // A 390 px los botones van uno bajo el otro y caben en la tarjeta.
+    const tarjeta = (await perfil.cuenta.boundingBox())!;
+    for (const nombre of ['No, conservarla', 'Sí, borrar mi cuenta']) {
+      const caja = (await pregunta.getByRole('button', { name: nombre }).boundingBox())!;
+      expect(caja.x + caja.width).toBeLessThanOrEqual(tarjeta.x + tarjeta.width);
+      expect(caja.height).toBeGreaterThanOrEqual(24);
+    }
+    expect((await revisarConAxe(page)).faltas).toEqual([]);
+
+    await page.keyboard.type('no-es-la-clave');
+    await page.keyboard.press('Enter');
+    await expect(pregunta.getByRole('alert')).toHaveText('La contraseña no es correcta.');
+    await expect(pregunta.getByLabel('Tu contraseña')).toBeFocused();
+    expect(await (await page.request.get('/api/auth/me/')).json()).toEqual({ user: { username: usuario } });
+    expect((await revisarConAxe(page)).faltas).toEqual([]);
+
+    await page.keyboard.type(CLAVE);
+    await page.keyboard.press('Enter');
+    await expect(perfil.cuenta.getByRole('heading', { level: 2, name: 'Cuenta' })).toBeFocused();
+    await expect(perfil.cuenta.getByRole('status')).toHaveText('Cuenta borrada.');
+    expect(await (await page.request.get('/api/auth/me/')).json()).toEqual({ user: null });
+    // Lo jugado sigue en este navegador, también al recargar, y la cuenta ya no existe: entrar con ella no sirve.
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Crear cuenta' })).toBeVisible();
+    expect(await perfil.xpTotal()).toBe(xp);
+    await page.getByLabel('Usuario').fill(usuario);
+    await page.getByLabel('Contraseña').fill(CLAVE);
+    await page.getByRole('button', { name: 'Entrar' }).click();
+    await expect(perfil.cuenta.getByRole('alert')).toContainText('incorrectos');
+  });
+});
