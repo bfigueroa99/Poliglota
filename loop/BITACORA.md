@@ -2041,3 +2041,16 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #240; nuevo #266
 - PR: #267
 - Siguiente: de #240, guardar a medias la práctica, el modo legendario, el desafío y repasar por adelantado, y lo que va de un reto de Vim o de un texto.
+
+## Loop 146 · ISSUE · 2026-12-23
+- Qué: `manage.py clear_expired_invites` borra los códigos (7 días) y las solicitudes sin respuesta (14 días) de la racha con amigos que vencieron. Va por `cron` junto a `clearsessions`.
+- Por qué: el «Siguiente» del Loop 145 (#181). Ya no se veían ni servían, pero la fila dice quién quiso compartir con quién.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, backend: tests: 360, frontend: tests: 3088`.
+  - `test_clear_expired.py`: se va solo lo vencido, repetirlo no cambia nada, y en el borde exacto cada fila se ve o se borra. Tres mutantes (sin mirar si se aceptó, `lt` en cada consulta): `FAILED (failures=1)` cada uno.
+  - Puerta: `verificar: VERDE (153 s)`. No se probó contra Postgres con cambios a la vez: es un `DELETE … WHERE` por tabla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Sin bloqueos ni arreglos obligatorios.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: `idempotency-and-side-effects` (de turno): «¿qué pasa si corre dos veces?», que es la prueba de repetir.
+- Issues: Refs #181
+- PR: #265
