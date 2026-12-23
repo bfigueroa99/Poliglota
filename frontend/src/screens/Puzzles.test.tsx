@@ -3,7 +3,7 @@
 // índice con todo abierto, la pantalla de un puzzle, un puzzle de cada tipo resuelto de punta a punta (con la XP, las
 // estrellas guardadas y los logros), que repetir no dé XP y mejorar sí, y la revancha del fantasma. Con axe.
 
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, configure, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dayOf, type Progress } from '../core/game';
@@ -16,6 +16,10 @@ import { KATAS } from '../puzzles/banco/katas';
 import { TRANSMISIONES } from '../puzzles/transmisiones/days';
 import { deviceSeed, inputFor } from '../puzzles/transmisiones/rules';
 import { axeViolations, renderApp, savedProgress, seedProgress, typed, vimTyped } from '../test/utils';
+
+// La sección llega aparte (React.lazy) y la primera carga trae todos los puzzles: con la máquina ocupada pasa del segundo
+// que espera `findBy` por omisión. Falla igual en `dev` con carga.
+configure({ asyncUtilTimeout: 4000 });
 
 /** Sin misiones hoy: así la XP guardada es solo la de los puzzles (las misiones tienen sus pruebas en core/). */
 function seed(patch: Partial<Progress> = {}): Progress {
