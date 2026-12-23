@@ -1565,6 +1565,50 @@ describe('movimientos por palabras con emojis (#207)', () => {
       expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, 'normal']);
     }
   });
+
+  it('`*` y `#` buscan un emoji, y fuera de una palabra toman la siguiente o la puntuación, como Vim (#207)', () => {
+    // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`); el tercer valor es el cursor de partida. Vim busca
+    // lo que da `find_ident_at_pos`: la palabra bajo el cursor o la siguiente de la línea (un emoji es palabra), y si no
+    // queda ninguna, la puntuación, sin `\<` ni `\>`. Antes, el motor fallaba en todo lo que no era una letra.
+    const cases: [string, string, Pos, Pos][] = [
+      ['😀 a 😀😀 😀', '*', [0, 0], [0, 10]],
+      ['😀 a 😀😀 😀', '#', [0, 0], [0, 10]],
+      ['a😀 b😀', '*', [0, 1], [0, 5]],
+      ['❤️ x ❤️', '*', [0, 0], [0, 5]],
+      ['❤️❤️ ❤️', '*', [0, 0], [0, 0]],
+      ['+🇨🇱+ 🇨🇱', '*', [0, 0], [0, 7]],
+      ['e\u0301x ex e\u0301x', '*', [0, 0], [0, 7]],
+      // Sobre un blanco o una puntuación, la palabra que sigue en la línea.
+      [' ab x ab', '*', [0, 0], [0, 6]],
+      ['(foo) foo', '*', [0, 0], [0, 6]],
+      ['a += b += c', '*', [0, 2], [0, 5]],
+      ['a.b a.b', '*', [0, 1], [0, 6]],
+      ['a. b.', '*', [0, 1], [0, 3]],
+      // Sin palabra después del cursor, la puntuación tal cual, también la que es especial en un patrón.
+      ['x ++\n++ x ++', '*', [0, 2], [1, 0]],
+      ['x ++\n++ x ++', '#', [0, 2], [1, 5]],
+      ['x $$\n$$ x $$', '*', [0, 2], [1, 0]],
+      ['x $$\n$$ x $$', '#', [0, 2], [1, 5]],
+      ['x ..\n.. x ..', '*', [0, 2], [1, 0]],
+      ['x ..\n.. x ..', '*n', [0, 2], [1, 5]],
+      ['x ~~\n~~ x ~~', '#', [0, 2], [1, 5]],
+      // Solo blancos: nada que buscar.
+      ['ab  ', '*', [0, 2], [0, 2]],
+      // `\<` y `\>` también separan un emoji de lo que no es emoji.
+      ['😀😀 😀', '/\\<😀\\><CR>', [0, 0], [0, 5]],
+      ['x 😀😀 😀b', '/😀\\><CR>', [0, 0], [0, 4]],
+      // Una marca combinante va con su letra: `\<e\>` no encuentra la «e» de «é» escrita con U+0301.
+      ['x e\u0301', '/\\<e\\><CR>', [0, 0], [0, 0]],
+      ['x e\u0301 e', '/\\<e\\><CR>', [0, 0], [0, 5]],
+    ];
+    for (const [text, keys, start, cursor] of cases) {
+      expect([text, keys, run(text, keys, start).cursor]).toEqual([text, keys, cursor]);
+    }
+    // Miles de marcas seguidas no vuelven cuadrática la búsqueda (el lookbehind tiene tope): el resultado, no el reloj.
+    const accents = 'a' + '\u0301'.repeat(10000);
+    expect(run(`${accents} a`, '/\\<a\\><CR>').cursor).toEqual([0, 10002]);
+    expect(run(accents, ':s/\\</|/g<CR>').text).toBe('|' + accents);
+  });
 });
 
 describe('deshacer, rehacer y repetir', () => {

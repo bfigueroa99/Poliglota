@@ -16,6 +16,7 @@ import {
   charsBefore,
   enclosingPair,
   firstNonBlank,
+  identUnderCursor,
   indentOf,
   matchBracket,
   onChar,
@@ -26,7 +27,6 @@ import {
   wordEnd,
   wordEndBackward,
   wordForward,
-  wordObject,
   wordObjectCount,
   wordObjectVisual,
 } from './text';
@@ -1530,15 +1530,18 @@ export class Vim {
         return;
       case '*':
       case '#': {
-        const obj = wordObject(this.lines, this.cursor, false, false);
-        if (!obj || classAtCol(this.lines[this.row], obj[0][1], false) !== 2) {
+        // Como Vim: la palabra bajo el cursor o la siguiente de la línea, y si no hay, la puntuación (#207). `\<` y
+        // `\>` solo junto a una palabra: sobre `+=` busca la cadena tal cual.
+        const ident = identUnderCursor(this.lines[this.row], this.col);
+        if (!ident) {
           this.fail();
           return;
         }
-        const word = this.lines[this.row].slice(obj[0][1], obj[1][1] + 1);
-        const pattern = `\\<${escapeVimLiteral(word)}\\>`;
+        const word = this.lines[this.row].slice(ident.start, ident.end);
+        const [open, close] = ident.keyword ? ['\\<', '\\>'] : ['', ''];
+        const pattern = `${open}${escapeVimLiteral(word)}${close}`;
         this.lastSearch = { pattern, forward: a === '*' };
-        this.setCursor(obj[0]);
+        this.setCursor([this.row, ident.start]);
         const pos = this.searchFrom(pattern, a === '*', n);
         if (pos) this.setCursor(pos);
         return;
