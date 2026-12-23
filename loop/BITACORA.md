@@ -1830,3 +1830,29 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: ninguna aparte de `docs/CONTENIDO.md`, la regla del modo CONTENIDO; el sentido de cada respuesta, comprobado con tsc y Node.
 - Issues: Refs #231
 - PR: #252
+
+## Loop 136 · ISSUE · 2026-12-23
+- Qué: de #233, un segundo taller y su lab de Python, en la historia de la nave.
+  - Taller «Lecturas de sensores» (`lecturas-de-sensores`, 9 pasos): diccionario de límites, `.get`, `split`/`strip`/`float`, `raise ValueError`, `try`/`except ValueError`, un estado por línea y contar con un diccionario.
+  - Lab «Registro de averías» (`registro-de-averias`, 16 pruebas): `parse_fault` con su `ValueError`, `load_faults`, `worst_by_part` y `urgent`.
+  - La certificación de Python los pide, con `since` (`2026-12-24T00:00:00Z`, en `list.ts`, `WORKSHOP_SINCE` y el fixture): quien aprobó el examen antes no los necesita. `canClaim` pide los proyectos al día. La regla, en `docs/CONTENIDO.md`.
+  - `.ws-brief` con `tabIndex={0}` (axe `scrollable-region-focusable`), README y una e2e del taller nuevo hasta su paso con `raise`.
+- Por qué: el parte dio ISSUE con 5 pedidos del dueño; la sesión pidió preferir #233 o #234. #233 cabía en una iteración; #234 pide un motor nuevo (sql.js) y quizá dos.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 163, frontend: tests: 3006, backend: tests: 355`.
+  - Las dos soluciones finales, corridas en `python3 -I`: los valores y los `ValueError` que esperan las pruebas.
+  - `npx vitest run src/workshops/content.test.ts`: los 10 pasos nuevos fallan con su partida y pasan con su solución (Pyodide).
+  - Variantes con Pyodide: «el último gana» y `> 4` fallan una prueba cada una; el acceso en un comentario y el paso 9 sin f-string fallan; `except (ValueError, TypeError)` y `counts = summary(log)` pasan.
+  - `since`: `test_a_workshop_added_after_the_exam_is_not_asked` (201 antes, 409 «Faltan 2 taller(es) o lab(s).» después), los de `certification.test.ts` y el del certificado («sus 2 proyectos» / «sus 4»), que falla sin el cambio de `CertificateView`.
+  - Puerta: `verificar: VERDE (186 s)`; repetida con el sello apartado tras el `checkout` ajeno a mitad de corrida: `verificar: VERDE (188 s)`; tras la revisión, `verificar: VERDE (165 s)`. Todas con `PUERTA VERDE · sello guardado`.
+  - `npx playwright test --trace off` completa, antes y después de la revisión: `111 passed`. El índice de Talleres, mirado a 390 px en Chromium.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Confirmó pasos, enunciados, contrato, pantalla y e2e. Lo que encontró quedó arreglado en `ed396f8`:
+  - Sumar talleres a una certificación dejaba en 409 a quien ya aprobó y no tenía su código, y el certificado contaba 4 proyectos a quien hizo 2: de ahí `since`.
+  - El lab dejaba pasar «el último gana» en `worst_by_part` y `> 4` en `urgent`: dos casos nuevos.
+  - Las pruebas de sintaxis leían comentarios; el paso 9 no aceptaba guardar el resumen en una variable ni pedía la f-string; el 6 no aceptaba una tupla en el `except`.
+  - axe `scrollable-region-focusable` en `.ws-brief` (anterior a este PR).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: ninguna aparte de `docs/CONTENIDO.md`; el sentido de cada prueba, comprobado con `python3` y Pyodide.
+- Issues: Refs #233
+- PR: #253
+- Siguiente: #234 (Misterio SQL), primero el motor con sql.js y un caso.
