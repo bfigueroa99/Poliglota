@@ -214,8 +214,10 @@ interface VisualChange {
 
 const SIMPLE_MOTIONS = new Set([
   'h', 'j', 'k', 'l', 'w', 'W', 'b', 'B', 'e', 'E', '0', '^', '$', 'G', '%', '(', ')', '{', '}', ';', ',', 'n', 'N',
-  'Left', 'Right', 'Up', 'Down', 'BS', ' ', '_', '-', '+', 'CR', '*', '#', '|',
+  'Left', 'Right', 'Up', 'Down', 'BS', ' ', '_', '-', '+', 'CR', '*', '#', '|', 'H', 'M', 'L',
 ]);
+/** Los que bajan o suben sin cambiar la columna deseada. */
+const VERTICAL = new Set(['j', 'k', 'Up', 'Down', 'gj', 'gk', 'gUp', 'gDown']);
 const ARG_MOTIONS = new Set(['f', 'F', 't', 'T', '`', "'"]);
 const OPERATORS = new Set(['d', 'c', 'y', '>', '<']);
 const SIMPLE_ACTIONS = new Set([
@@ -259,7 +261,7 @@ function parseMotion(keys: string[], i: number): MotionParse {
   if (k === 'g') {
     if (i + 1 >= keys.length) return 'incomplete';
     const a = keys[i + 1];
-    if (a === 'g' || a === 'e' || a === 'E' || a === '_' || a === '*' || a === '#') return { motion: 'g' + a, next: i + 2 };
+    if ('geE_*#jk0^$'.includes(a) || a === 'Down' || a === 'Up') return { motion: 'g' + a, next: i + 2 };
     return 'invalid';
   }
   return 'invalid';
@@ -824,9 +826,11 @@ export class Vim {
       this.fail();
       return;
     }
-    const vertical = ['j', 'k', 'Up', 'Down'].includes(motion);
+    const vertical = VERTICAL.has(motion);
     this.setCursor(res.pos, vertical);
-    if (motion === '$') this.want = Infinity;
+    if (motion === '$' || (motion === 'g$' && (count ?? 1) > 1)) this.want = Infinity;
+    // `<C-o>g$` pasa del último carácter: lo que se escriba va al final de la línea.
+    else if (motion === 'g$' && this.restartEdit) this.want = this.screenCol() + 1;
     // `9|` en una línea corta recuerda la columna 9 para `j` y `k`.
     if (motion === '|') this.want = (count ?? 1) - 1;
     if (res.fail) this.fail();
@@ -938,6 +942,25 @@ export class Vim {
         const m = /\S\s*$/.exec(L[nr]);
         return { pos: [nr, m ? charStart(L[nr], m.index) : 0], type: 'inclusive' };
       }
+      // Las líneas de la pantalla: aquí ninguna se dobla, así que `gj` llega a lo mismo que `j`, pero por caracteres.
+      case 'gj':
+      case 'gDown':
+      case 'gk':
+      case 'gUp': {
+        const to = motion === 'gj' || motion === 'gDown' ? r + n : r - n;
+        const nr = Math.min(this.last, Math.max(0, to));
+        // Si la cuenta se pasa, el cursor llega hasta donde hay, pero falla (`nv_screengo`): cancela el operador.
+        return { pos: [nr, this.colFor(nr)], type: this.want === Infinity ? 'inclusive' : 'exclusive', fail: nr !== to };
+      }
+      case 'g0':
+        return { pos: [r, 0], type: 'exclusive' };
+      case 'g^':
+        return { pos: [r, this.fnb()], type: 'exclusive' };
+      case 'g$': {
+        const nr = Math.min(this.last, r + n - 1);
+        const end = this.byChars ? this.lineLen(nr) : charStart(L[nr], Math.max(0, this.lineLen(nr) - 1));
+        return { pos: [nr, end], type: 'inclusive', fail: nr !== r + n - 1 };
+      }
       case '_': {
         if (n > 1 && r >= this.last) return null;
         const nr = Math.min(this.last, r + n - 1);
@@ -951,6 +974,14 @@ export class Vim {
       case 'gg': {
         this.setJump();
         const nr = count === null ? 0 : Math.min(this.last, Math.max(0, count - 1));
+        return { pos: [nr, this.fnb(nr)], type: 'linewise' };
+      }
+      // La primera, la del medio y la última línea de la pantalla, que aquí es el texto entero. `M` no mira la cuenta.
+      case 'H':
+      case 'M':
+      case 'L': {
+        this.setJump();
+        const nr = motion === 'M' ? Math.floor(this.last / 2) : motion === 'H' ? Math.min(this.last, n - 1) : Math.max(0, this.last - n + 1);
         return { pos: [nr, this.fnb(nr)], type: 'linewise' };
       }
       case 'f':
@@ -1208,7 +1239,8 @@ export class Vim {
     // Un movimiento que se movió pero falló (`3ge` que llega a [0, 0] antes de tiempo) deja el cursor donde llegó y
     // cancela el operador, como `clearopbeep` en Vim.
     if (res.fail) {
-      this.setCursor(res.pos);
+      this.setCursor(res.pos, VERTICAL.has(motion));
+      if (motion === 'g$') this.want = Infinity;
       return null;
     }
     // Con un operador, el último salto de `w` no pasa a la línea siguiente (`fwd_word` de Vim con `eol`): `dw` sobre la
@@ -1913,6 +1945,14 @@ export class Vim {
     this.depth--;
   }
 
+  private replayInsert(keys: string[]): void {
+    for (const k of keys) {
+      this.process(k);
+      if (this.failed) break;
+    }
+    if (this.inserting) this.process('Esc');
+  }
+
   /** Repite un operador visual: arma la misma cantidad de texto desde el cursor. Como en Vim, ignora la cuenta. */
   private repeatVisual(lc: Change, v: VisualChange): void {
     if (this.depth > 20) return;
@@ -1924,6 +1964,13 @@ export class Vim {
     // se apretó el `.`.
     const outer = this.repeatingVisual;
     this.repeatingVisual = true;
+    if (!v.block && (v.op === 'I' || v.op === 'A')) {
+      this.startLineInsert(v.op === 'I' ? [row, col] : [endRow, this.appendCol(endRow, v.eol ? Infinity : col, v.cols > 0)], v.count ?? 1, v);
+      this.repeatingVisual = outer;
+      this.replayInsert(lc.keys);
+      this.depth--;
+      return;
+    }
     if (v.block) {
       // Un bloque se repite con sus columnas exactas aunque una línea corta no deje poner el cursor en ellas.
       const eol = v.eol || this.want === Infinity;
@@ -1935,13 +1982,7 @@ export class Vim {
       this.repeatRect = null;
       this.repeatingVisual = outer;
       // `I` y `A` dejan en insertar: lo escrito vuelve a entrar, y Esc lo copia a las demás líneas.
-      if (this.inserting) {
-        for (const k of lc.keys) {
-          this.process(k);
-          if (this.failed) break;
-        }
-        if (this.inserting) this.process('Esc');
-      }
+      if (this.inserting) this.replayInsert(lc.keys);
       this.depth--;
       return;
     }
@@ -1958,11 +1999,7 @@ export class Vim {
     this.repeatingVisual = outer;
     // `c` deja en insertar.
     if (this.inserting) {
-      for (const k of lc.keys) {
-        this.process(k);
-        if (this.failed) break;
-      }
-      if (this.inserting) this.process('Esc');
+      this.replayInsert(lc.keys);
     }
     this.depth--;
   }
@@ -2803,6 +2840,11 @@ export class Vim {
       this.mode = 'cmdline';
       return;
     }
+    if (k === 'I' || k === 'A') {
+      done();
+      this.lineInsert(k, count ?? 1);
+      return;
+    }
     const ops: Record<string, string> = {
       d: 'd', x: 'd', X: 'D', D: 'D', y: 'y', Y: 'Y', c: 'c', s: 'c', C: 'C', S: 'C', R: 'C',
       '>': '>', '<': '<', '~': '~', u: 'u', U: 'U', J: 'J', p: 'p', P: 'P', ':': ':',
@@ -2835,9 +2877,10 @@ export class Vim {
     // `$`), como en Vim: el bloque vuelve a tener borde en la columna del cursor.
     if (!res && ['w', 'W', 'e', 'E'].includes(m.motion) && this.want === Infinity) this.want = this.screenCol();
     if (res) {
-      const vertical = ['j', 'k', 'Up', 'Down'].includes(m.motion);
+      const vertical = VERTICAL.has(m.motion);
       if (m.motion === '$') this.want = Infinity;
       this.setCursor(res.pos, vertical || m.motion === '$');
+      if (m.motion === 'g$' && (count ?? 1) > 1) this.want = Infinity;
       if (m.motion === '|') this.want = (count ?? 1) - 1;
       // En visual, `$` deja el cursor sobre el salto de línea (y `j` y `k` lo siguen, por la columna deseada).
       if (this.byChars && m.motion === '$') this.col = this.lineLen();
@@ -3218,6 +3261,44 @@ export class Vim {
     if (!v || this.repeatingVisual) return;
     const [start, end] = this.putSpan ?? [this.cursor, this.cursor];
     this.lastVisual = { ...v, start, end };
+  }
+
+  /**
+   * `I` y `A` con `v` o `V`, como `op_insert` de Vim, que ahí trabaja por líneas: `I` escribe al principio de la primera
+   * línea, y `A`, después del cursor en la última. Lo raro también es de Vim: con el cursor arriba, `I` escribe en el
+   * cursor y `A` al principio de la última; y tras `$`, `A` escribe antes del último carácter. `.`
+   * escribe desde el cursor, contando las mismas líneas y avanzando lo mismo (`cols`); tras `$`,
+   * antes del último carácter de su línea.
+   */
+  private lineInsert(kind: 'I' | 'A', count: number): void {
+    const { start, end } = this.selection!;
+    const above = this.row < end[0];
+    const col = this.col;
+    let at: Pos = [start[0], above ? col : 0];
+    // `A` no avanza si el cursor termina en la columna 0 de la pantalla (sobre un tab, sí), ni tras `$`.
+    const c = above ? 0 : col;
+    const eol = this.want === Infinity;
+    const len = this.lineLen(end[0]);
+    const step = !eol && len > 0 && (c >= len || screenAt(this.lines[end[0]], c, true) > 0);
+    if (kind === 'A') at = [end[0], this.appendCol(end[0], c, step)];
+    this.exitVisual();
+    const lines = end[0] - start[0] + 1;
+    this.startLineInsert(at, count, { op: kind, linewise: true, lines, cols: step ? 1 : 0, ...(eol ? { eol } : {}), ...(count > 1 ? { count } : {}) });
+  }
+
+  /** La columna del carácter en `col` de esa fila, o la que sigue si `step`. */
+  private appendCol(row: number, col: number, step: boolean): number {
+    const line = this.lines[row];
+    const c = charStart(line, Math.min(col, Math.max(0, line.length - 1)));
+    return step && line !== '' ? c + widthAt(line, c) : c;
+  }
+
+  private startLineInsert(at: Pos, count: number, visual: VisualChange): void {
+    const before: Snapshot = { lines: [...this.lines], cursor: at, marks: this.marks, visual: this.lastVisual };
+    this.emptyDelete = null;
+    this.startInsert('i', count, at);
+    this.pendingUndo = before;
+    this.recordingChange = { reg: null, count: null, keys: [], visual };
   }
 
   private visualOperator(op: string, reg: string | null, undoAt?: Pos, shift?: number, n = 1): void {

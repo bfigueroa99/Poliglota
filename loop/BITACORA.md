@@ -2458,3 +2458,39 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207 (sigue abierto)
 - PR: #291
 - Siguiente: de #207, `H` `M` `L`, `gj` `gk` `g0` `g$`, `<BS>` y espacio entre líneas, y el operador `=`.
+
+## Loop 171 · ISSUE · 2026-12-23
+- Qué: `H`, `M` y `L` llevan arriba, al medio y abajo de la pantalla (aquí, el texto entero), con cuenta, con operadores, en visual y como salto para `''`. Antes no hacían nada.
+- Por qué: son movimientos básicos que cualquier guía de Vim enseña junto a `gg` y `G`; estaban en las diferencias con Vim anotadas en #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 362, frontend: tests: 3177`. 20 casos sacados de Vim 9.1, que antes fallaban. Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), contra Vim: sin hallazgos en este cambio.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: las tres de turno se saltaron, con su motivo en el commit.
+- Issues: #207 (sigue abierto)
+- PR: #293
+- Siguiente: de #207, `gj` `gk` `g0` `g$`; `I` y `A` con texto seleccionado; `<BS>` y espacio entre líneas; el operador `=`.
+
+## Loop 173 · ISSUE · 2026-12-23
+- Qué: `gj`, `gk`, `g0`, `g^` y `g$` (y `g` con ↑ y ↓) mueven por líneas de la pantalla. Aquí ninguna se dobla, así que mueven como `j`, `k`, `0`, `^` y `$`, pero con un operador toman caracteres: `dgj` no borra dos líneas enteras.
+- Por qué: mucha gente los tiene en los dedos (o en su configuración) y aquí no hacían nada. Son de las diferencias con Vim anotadas en #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 368, frontend: tests: 3203`. 34 casos sacados de Vim 9.1. En 1500 casos al azar no queda ninguna diferencia de estos movimientos. Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), contra Vim: `<C-o>g$` escribía antes del último carácter y `2g$` en visual no seguía el final de las líneas. Arreglados los dos, con sus casos.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: las tres de turno se saltaron, con su motivo en el commit.
+- Issues: #207 (sigue abierto)
+- PR: #294
+- Siguiente: de #207, `I` y `A` con texto seleccionado (`v`, `V`); `<BS>` y espacio entre líneas; el operador `=`.
+
+## Loop 174 · ISSUE · 2026-12-23
+- Qué: `I` y `A` con texto seleccionado (`v`, `V`) escriben donde Vim: `I`, al principio de la primera línea; `A`, después del cursor en la última. Con cuenta, `.` y deshacer.
+- Por qué: antes la tecla se perdía y lo escrito después corría como comandos (`vIhola` borraba y movía cosas). Es de las diferencias con Vim anotadas en #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 3237, backend: tests: 368`. 108 casos sacados de Vim 9.1. En casos al azar quedan diferencias donde Vim corrompe bytes al repetir una `é` y donde una tecla que falla corta lo que sigue. Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), contra Vim: el `.` tras `v$A` y tras una línea vacía escribía en otra columna. Arreglados, con sus casos. Queda anotado `i<C-o>vlIX`, que en Vim sigue escribiendo.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `tech-debt` (de turno): miró el diff y sacó un bucle repetido a `replayInsert`.
+- Issues: #207 (sigue abierto)
+- PR: #295
+- Siguiente: de #207, `<BS>` y espacio entre líneas; el operador `=`; `gi` y `gI`.
