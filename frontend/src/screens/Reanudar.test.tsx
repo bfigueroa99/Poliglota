@@ -245,3 +245,87 @@ describe('una partida a medias en la app', () => {
     expect(await screen.findByRole('button', { name: 'Ir a los ejercicios' })).toBeInTheDocument();
   });
 });
+
+describe('una partida legendaria a medias', () => {
+  const mastered = { 'vim/prueba': { stars: 3, completions: 1, firstAt: '2026-11-01T10:00:00.000Z', lastAt: '2026-11-01T10:00:00.000Z' } };
+  const legendary: Partial<PlaySpec> = { mode: 'legendary', lesson: undefined, hearts: 1, intro: { trackName: 'Vim', glyph: 'V' } };
+
+  it('leer las reglas no la guarda; recargar sigue en el ejercicio siguiente, sin las reglas, y el cierre la cuenta', async () => {
+    seedProgress({ levels: mastered });
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec(legendary)} />);
+    expect(loadSavedPlay()).toBeNull();
+    await user.click(button('Empezar el intento'));
+    await user.click(button('4'));
+    await user.keyboard('{Enter}');
+    expect(loadSavedPlay()).toMatchObject({ kind: 'legendary', trackId: 'vim', levelId: 'prueba', hearts: 1, solved: 1, mistakes: 0 });
+    // Corregido y sin pulsar «Continuar»: recargar no lo vuelve a preguntar.
+    reload(legendary);
+
+    expect(screen.queryByRole('button', { name: 'Empezar el intento' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: guardar.prompt })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '1 de 1 vidas' })).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Avance' })).toHaveAttribute('aria-valuetext', '1 de 2 ejercicios');
+    expect(await axeViolations()).toEqual([]);
+
+    await user.type(screen.getByRole('textbox', { name: 'Tu respuesta' }), ':w{Enter}');
+    await user.click(button('Continuar'));
+    expect(screen.getByRole('heading', { level: 1, name: '¡Nivel de prueba: legendario!' })).toBeInTheDocument();
+    expect(savedProgress().levels['vim/prueba']).toMatchObject({ legendary: true, completions: 2 });
+    expect(loadSavedPlay()).toBeNull();
+  });
+
+  it('se guarda al dejar atrás las reglas, antes de la primera respuesta', async () => {
+    seedProgress({ levels: mastered });
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec(legendary)} />);
+    await user.click(button('Empezar el intento'));
+    expect(loadSavedPlay()).toMatchObject({ kind: 'legendary', solved: 0, queue: [0, 1] });
+  });
+
+  it('con dos pestañas, el error en una cierra el intento: la otra no lo gana después', async () => {
+    seedProgress({ levels: mastered });
+    const user = userEvent.setup();
+    const first = renderWithGame(<Player spec={spec(legendary)} />).container;
+    await user.click(within(first).getByRole('button', { name: 'Empezar el intento' }));
+    await user.click(within(first).getByRole('button', { name: '4' }));
+    await user.click(within(first).getByRole('button', { name: 'Comprobar' }));
+    await user.click(within(first).getByRole('button', { name: 'Continuar' }));
+    // Otra pestaña retoma el mismo intento; la primera se equivoca.
+    const b = renderWithGame(<Player spec={spec({ ...legendary, resume: loadSavedPlay()! })} />).container;
+    await user.type(within(first).getByRole('textbox', { name: 'Tu respuesta' }), ':q');
+    await user.click(within(first).getByRole('button', { name: 'Comprobar' }));
+    // La otra contesta bien y termina: ya no cuenta.
+    await user.type(within(b).getByRole('textbox', { name: 'Tu respuesta' }), ':w');
+    await user.click(within(b).getByRole('button', { name: 'Comprobar' }));
+    await user.click(within(b).getByRole('button', { name: 'Continuar' }));
+    expect(within(b).getByText(/ya se terminó en otra pestaña/)).toBeInTheDocument();
+    expect(savedProgress().levels['vim/prueba']).toEqual(mastered['vim/prueba']);
+    expect(loadSavedPlay()).toBeNull();
+  });
+
+  it('el primer error termina el intento y la borra: recargar no da otra oportunidad', async () => {
+    seedProgress({ levels: mastered });
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec(legendary)} />);
+    await user.click(button('Empezar el intento'));
+    await user.click(button('4'));
+    await user.keyboard('{Enter}');
+    await user.click(button('Continuar'));
+    expect(loadSavedPlay()).toMatchObject({ kind: 'legendary', solved: 1 });
+    await user.type(screen.getByRole('textbox', { name: 'Tu respuesta' }), ':q{Enter}');
+    expect(loadSavedPlay()).toBeNull();
+  });
+
+  it('la legendaria no se retoma como nivel', async () => {
+    seedProgress({ levels: mastered });
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec(legendary)} />);
+    await user.click(button('Empezar el intento'));
+    await user.click(button('4'));
+    await user.keyboard('{Enter}');
+    cleanup();
+    renderWithGame(<Player spec={spec({ resume: loadSavedPlay()! })} />);
+    expect(button('Ir a los ejercicios')).toBeInTheDocument();
+  });
+});

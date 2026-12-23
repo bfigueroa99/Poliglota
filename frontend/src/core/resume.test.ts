@@ -168,3 +168,21 @@ describe('la partida guardada de la prueba para saltar un mundo', () => {
     expect(parseSavedPlay(raw({ ...placement(), kind: 'review', trackId: undefined, day: '2026-12-23' }), NOW)).toBeNull();
   });
 });
+
+describe('la partida guardada del modo legendario', () => {
+  const legendary = (patch: Partial<SavedPlay> = {}): SavedPlay => play({ kind: 'legendary', hearts: 1, mistakes: 0, costly: [], ...patch });
+
+  it('se lee tal como se guardó, con su pista y su nivel, y no se confunde con la del nivel', () => {
+    expect(parseSavedPlay(raw(legendary()), NOW)).toEqual(legendary());
+    expect(kindOf(legendary())).toBe('legendary');
+    expect(kindOf(play())).toBe('level');
+  });
+
+  it('lleva su pista y su nivel, y nada más', () => {
+    expect(parseSavedPlay(raw({ ...legendary(), levelId: undefined }), NOW)).toBeNull();
+    expect(parseSavedPlay(raw({ ...legendary(), trackId: undefined }), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(legendary({ levelId: 'No Kebab' })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(legendary({ worldIndex: 0 })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(legendary({ day: '2026-12-23' })), NOW)).toBeNull();
+  });
+});

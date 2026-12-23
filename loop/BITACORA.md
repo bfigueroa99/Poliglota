@@ -2212,6 +2212,33 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - PR: #277
 - Siguiente: `lineFeedback` en los 14 `bug` de Python que no lo traen; después IA (12) y React (8).
 
+## Loop 155 · ISSUE · 2026-12-23
+- Qué: de #240, el modo legendario a medias sobrevive a recargar.
+  - `core/resume.ts` suma `kind: 'legendary'`, con su pista y su nivel. Va aparte de la partida normal del mismo nivel, y cada una la retoma solo su enlace.
+  - Al recargar sigue en el mismo ejercicio, en el orden que traía y sin volver a mostrar las reglas. Se guarda desde que se dejan atrás las reglas.
+  - El primer error cierra la partida (`closePlay`) y la borra: otra pestaña que la retomó ya no la gana después.
+  - El inicio la ofrece como «Modo legendario: …» mientras el nivel siga con sus 3 estrellas. Con la letra del navegador al 200 %, la insignia sale de la fila y el título se parte con guion.
+  - Todavía, como en los demás modos, recargar a mitad de un reto de Vim o de un texto lo empieza de nuevo. En el legendario eso esquiva pasarse del par o quedar bajo la meta. Queda en `docs/DISEÑO.md` y en #240.
+- Por qué: el parte dio ISSUE con #240 (#207 lo tenía `loop/154`, de otra corrida). Tomé de #240 lo que dejó el «Siguiente» del Loop 144: el modo legendario. Recargar a medias perdía el intento entero. Los últimos tres loops fueron de desbordes, así que preferí producto al «Siguiente» del Loop 152.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, backend: tests: 362, frontend: tests: 3102`.
+  - Pruebas nuevas: 2 en `core/resume.test.ts`, 5 en `screens/Reanudar.test.tsx` y 3 en `screens/ReanudarSesiones.test.tsx`. Sin el cambio, `Tests 4 failed | 35 passed (39)`.
+  - Mutantes, cada uno por separado: sin el `closePlay` falla la de dos pestañas; sin guardar al dejar las reglas, la suya; sin mirar el tipo en `LevelPlayer`, 2 (`expected '0 de 3 ejercicios' to be '0 de 8 ejercicios'`).
+  - e2e `lectura.e2e.ts` con la tarjeta legendaria a 320 px y la letra al 200 %: sin el CSS falla (`<p class="resume-level"> «Modo legendario: Una tecla, do»` recortado); con él, `12 passed`.
+  - Puerta: `verificar: VERDE (124 s)` en el cambio, `verificar: VERDE (125 s)` en lo de la revisión, y sobre el SHA integrado con `origin/dev` (tres veces, porque avanzó) `verificar: VERDE (140 s)`, `(163 s)` y `(126 s)`; la última integración, solo contenido de IA, sin otra e2e.
+  - e2e completa con candado: `127 passed (2.9m)`, `127 passed (3.0m)`, e integrado `127 passed (3.1m)` y `127 passed (2.9m)`.
+  - Chromium a 390 px: al recargar no vuelven las reglas, `1 de 1 vidas`, la tarjeta lleva a `#leyenda-python--variables-y-tipos`, `scrollWidth 390`. A 320 px con la letra al 200 %, `scrollWidth 320` y el título entero.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Arreglado en el segundo commit:
+  - Con dos pestañas, el legendario se ganaba después de un error. La que se equivocaba solo borraba lo guardado, y la otra terminaba con el mismo id. Ahora se cierra. En el nivel no («Seguir con lo que falta» sigue esa partida), y la prueba ya se cerraba en `finish`.
+  - A 320 px con la letra al 200 %, la tarjeta cortaba «Modo legendari» y la barra.
+  - Faltaba probar que se guarda al dejar las reglas y que el nivel no toma la legendaria. El cruce de tipos entre nivel y legendario no existía antes: lo abría este cambio.
+  - Una condición del inicio que no se alcanzaba, fuera; prosa a 120 columnas.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/test-driven-development/SKILL.md` (pruebas y mutantes vistos fallar) y `.claude/skills/accessibility-review/SKILL.md` en la tarjeta (axe sin faltas, 1.4.4 y 1.4.10 a 320 px). De turno, `teach`: el legendario es práctica de recuperación «de memoria». Retomarlo no reordena ni muestra otra vez nada, y por eso queda anotado lo que recargar sí esquiva (Vim y textos a medias). Saltadas: `security-review` y `code-simplification` (reservas; la de turno calzó).
+- Issues: Refs #240
+- PR: #279
+- Siguiente: de #240, guardar a medias la práctica, el desafío y repasar por adelantado, y lo que va de un reto de Vim o de un texto (en el legendario, recargar esquiva el par y la meta).
+
 ## Loop 157 · CONTENIDO · 2026-12-23
 - Qué: en Python, los 14 ejercicios de encontrar el error que faltaban explican cada línea equivocada (`lineFeedback`). Ya lo traen los 45.
 - Por qué: quien toca una línea sana leía solo por qué está mal otra. Es el «Siguiente» del Loop 156.
@@ -2227,10 +2254,10 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Siguiente: `lineFeedback` en los 12 `bug` de IA que no lo traen; después React (8).
 
 ## Loop 158 · CONTENIDO · 2026-12-23
-- Qué: **corregido en el Loop 159: este PR entró solo con esta entrada, sin el cambio que cuenta.** El script de la sesión que aplicaba los textos falló y el cierre siguió. Lo que tenía que traer: en IA, los 12 ejercicios de encontrar el error que faltaban explican cada línea equivocada (`lineFeedback`). Ya lo traen todos los de la pista.
+- Qué: en IA, los 12 ejercicios de encontrar el error que faltaban explican cada línea equivocada (`lineFeedback`). Ya lo traen todos los de la pista.
 - Por qué: quien toca una línea sana leía solo por qué está mal otra. Es el «Siguiente» del Loop 157.
 - Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, backend: tests: 362, frontend: tests: 3105`. Puerta: `verificar: VERDE`.
-- Rinde: nada
+- Rinde: producto
 - Revisión: subagente (`revisor-loop`) sobre el borrador, antes del commit. Arreglado: un texto llamaba «bien descrita» a una propiedad sin descripción; uno olvidaba que la respuesta también se corta por largo; dos se leían mal o señalaban de más.
 - Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
 - Skills: `product-lens` (de turno): quién gana con esto y cuándo lo nota. Es quien falla el ejercicio, y lo nota al tocar la línea; por eso cada texto habla de esa línea y no repite la explicación general.
