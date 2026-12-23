@@ -890,6 +890,17 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   comprobarla lo emite Django mirando el progreso guardado y el contenido de la pista. El examen se rinde en la app,
   sin vigilancia y con un compromiso de honestidad: Políglota no vigila a nadie, así que el certificado dice qué
   respaldaba el progreso, no que alguien lo controló. Ver `docs/replica/freecodecamp/architecture.md`.
+- **Una partida a medias** (issue #240; `frontend/src/core/resume.ts`): el teléfono descarta pestañas en segundo plano,
+  y antes recargar perdía el nivel entero. La partida de un nivel se guarda en el dispositivo en cada paso (los
+  ejercicios por su clave, la cola, el ejercicio en curso y los contadores) y, al recargar, sigue en el mismo ejercicio
+  sin la lección; el inicio la ofrece con «Seguir la partida» y «Descartar». Hay un solo lugar, vence a las 24 h y se
+  borra al terminar, al quedarse sin vidas o al salir con el botón. No es parte de `Progress`: no viaja al backend.
+  - *Recargar no da ventaja*: un ejercicio ya corregido se guarda como si se hubiera pulsado «Continuar» (el error
+    sigue en la cola y la vida, perdida), y la ayuda o la solución ya vistas siguen contando.
+  - *El examen de una certificación no se reanuda*: cada pregunta se responde una vez y recargar no tiene que servir
+    para mirar algo entre medio. Salir a medias ya no cuenta como intento, así que recargar es empezar otra vuelta.
+  - *Por ahora, solo el nivel*: el modo legendario, el desafío, el repaso, la práctica, el reto del día y la prueba de
+    saltar mundos empiezan de cero al recargar (lo que falta de #240).
 
 ## Lo que queda abierto
 

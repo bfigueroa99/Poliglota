@@ -32,6 +32,7 @@ import { pickRecallCards } from '../core/recall';
 import { CHALLENGE_SIZE, ROUND_NAMES } from '../core/rounds';
 import type { MedalGrade } from '../core/medals';
 import { BOOST_SESSIONS, boostsLeft, monthName, questText, sessionSeconds } from '../core/quests';
+import { clearSavedPlay, saveSavedPlay, type SavedPlay } from '../core/resume';
 import { recordKeyStats, saveDailyShare } from '../core/storage';
 import type { Demo, Exercise, SyntaxId, TrackLike } from '../core/types';
 import { DEFAULT_MIN_ACCURACY, typingVerdict, type KeyStats, type TypingStats } from '../core/typing';
@@ -125,6 +126,9 @@ export interface PlaySpec {
   daily?: DailyChallenge;
   /** El examen de una certificación: de qué pista y cuántas preguntas tienen que salir bien. */
   exam?: { trackId: string; trackName: string; pass: number };
+  /** Una partida del nivel guardada a medias (core/resume.ts): se sigue desde ahí, sin la lección. `items` tiene que
+   * ser el de la partida guardada. */
+  resume?: SavedPlay;
 }
 
 type Phase = 'lesson' | 'play' | 'done' | 'failed';
@@ -178,34 +182,41 @@ export function Player({ spec }: { spec: PlaySpec }) {
   const legendary = spec.mode === 'legendary';
   // En el examen no hay ayudas y cada pregunta se responde una vez: la equivocada no vuelve al final.
   const exam = spec.mode === 'exam';
-  const [phase, setPhase] = useState<Phase>(spec.lesson || spec.intro ? 'lesson' : 'play');
-  const [queue, setQueue] = useState<number[]>(() => items.map((_, i) => i));
-  const [turn, setTurn] = useState<Turn>(() => newTurn(items, 0, 0));
-  const [hearts, setHearts] = useState(maxHearts);
-  const [solved, setSolved] = useState(0);
-  const [mistakes, setMistakes] = useState(0);
-  const [overPar, setOverPar] = useState(0);
-  const [underPar, setUnderPar] = useState(0);
+  // Solo un nivel se guarda a medias (#240); el modo legendario, el desafío, el repaso, la práctica, el reto del día y
+  // las pruebas todavía no. El examen no se reanuda: ver «Una partida a medias» en docs/DISEÑO.md.
+  const saves = spec.mode === 'level' && !!spec.level;
+  const resumed = saves ? spec.resume : undefined;
+  const [phase, setPhase] = useState<Phase>(resumed ? 'play' : spec.lesson || spec.intro ? 'lesson' : 'play');
+  const [queue, setQueue] = useState<number[]>(() => resumed?.queue ?? items.map((_, i) => i));
+  const [turn, setTurn] = useState<Turn>(() =>
+    resumed ? { ...newTurn(items, resumed.turn.index, resumed.turn.attempt), hint: resumed.turn.hint, gaveUp: resumed.turn.gaveUp } : newTurn(items, 0, 0),
+  );
+  const [hearts, setHearts] = useState(resumed?.hearts ?? maxHearts);
+  const [solved, setSolved] = useState(resumed?.solved ?? 0);
+  const [mistakes, setMistakes] = useState(resumed?.mistakes ?? 0);
+  const [overPar, setOverPar] = useState(resumed?.overPar ?? 0);
+  const [underPar, setUnderPar] = useState(resumed?.underPar ?? 0);
   // De los de `overPar`, cuántos son textos de mecanografía que no llegaron a la meta: el resultado los nombra
   // aparte de los retos de Vim sobre el par.
-  const [belowGoal, setBelowGoal] = useState(0);
-  const [combo, setCombo] = useState(0);
+  const [belowGoal, setBelowGoal] = useState(resumed?.belowGoal ?? 0);
+  const [combo, setCombo] = useState(resumed?.combo ?? 0);
   /** Aciertos seguidos para devolver una vida. También suman uno con ayuda, sobre el par o bajo la meta (#158). */
-  const streak = useRef(0);
+  const streak = useRef(resumed?.streak ?? 0);
   /** En qué racha se devolvió la última vida: el aviso dura hasta la respuesta siguiente. */
   const [heartBack, setHeartBack] = useState<number | null>(null);
-  const [maxCombo, setMaxCombo] = useState(0);
+  const [maxCombo, setMaxCombo] = useState(resumed?.maxCombo ?? 0);
   const [result, setResult] = useState<(AppliedResult & { passed?: boolean; counted?: boolean }) | null>(null);
   const [showLesson, setShowLesson] = useState(false);
   // Cuándo empezó a jugar (para la misión de tiempo y el resultado) y cuánto duró, en segundos.
-  const startedAt = useRef<number | null>(null);
+  // Una partida retomada sigue con el tiempo que llevaba: el que pasó con la pestaña cerrada no cuenta.
+  const startedAt = useRef<number | null>(resumed ? Date.now() - resumed.elapsedMs : null);
   const [elapsed, setElapsed] = useState(0);
-  const attempts = useRef(0);
+  const attempts = useRef(resumed?.attempts ?? 0);
   // Para el repaso: qué ejercicios costaron algo, cuáles salieron bien a la primera y cuáles ya se resolvieron.
-  const costly = useRef(new Set<number>());
-  const firstTryOk = useRef(new Set<number>());
-  const seen = useRef(new Set<number>());
-  const solvedSet = useRef(new Set<number>());
+  const costly = useRef(new Set<number>(resumed?.costly));
+  const firstTryOk = useRef(new Set<number>(resumed?.firstTry));
+  const seen = useRef(new Set<number>(resumed?.seen));
+  const solvedSet = useRef(new Set<number>(resumed?.solvedSet));
   // Para el reto del día: con cuántas teclas salió cada reto de Vim (null si se vio la solución) y los números de
   // cada texto.
   const vimKeysAt = useRef(new Map<number, number | null>());
@@ -484,6 +495,69 @@ export function Player({ spec }: { spec: PlaySpec }) {
     setTurn(newTurn(items, rest[0], attempts.current));
   }, [turn, outOfHearts, queue, items, finish, spec.mode, exam, setProgress]);
 
+  // La partida de un nivel se guarda en cada paso (core/resume.ts), para seguirla si la página se recarga. Un ejercicio
+  // ya corregido se guarda como si se hubiera pulsado «Continuar»: recargar no da otra oportunidad con el mismo. Sin
+  // vidas no se guarda nada: ese intento ya terminó. Se borra al terminar, al quedarse sin vidas y al salir con el
+  // botón; solo la borra la partida que la guardó o la retomó (otro nivel abierto sin jugar no la toca).
+  const ownsSaved = useRef(!!resumed);
+  const forget = useCallback(() => {
+    if (ownsSaved.current) clearSavedPlay();
+    ownsSaved.current = false;
+  }, []);
+  useEffect(() => {
+    if (!saves || !spec.level) return;
+    if (phase === 'done' || phase === 'failed') {
+      forget();
+      return;
+    }
+    if (phase !== 'play') return;
+    let rest = queue;
+    let at = { index: turn.index, attempt: turn.attempt, hint: turn.hint, gaveUp: turn.gaveUp };
+    if (turn.revealed) {
+      if (outOfHearts) {
+        forget();
+        return;
+      }
+      rest = queue.slice(1);
+      if (!turn.correct) rest.push(turn.index);
+      if (rest.length > 0) at = { index: rest[0], attempt: attempts.current + 1, hint: false, gaveUp: false };
+    }
+    ownsSaved.current = true;
+    saveSavedPlay({
+      version: 1,
+      savedAt: Date.now(),
+      trackId: spec.level.trackId,
+      levelId: spec.level.levelId,
+      title: spec.title,
+      items: items.map((it) => ({ key: it.key, ...(it.hard ? { hard: true } : {}), ...(it.from ? { review: true } : {}) })),
+      queue: rest,
+      turn: at,
+      hearts,
+      solved,
+      mistakes,
+      overPar,
+      underPar,
+      belowGoal,
+      combo,
+      maxCombo,
+      streak: streak.current,
+      attempts: turn.revealed && rest.length > 0 ? attempts.current + 1 : attempts.current,
+      elapsedMs: Math.max(0, Date.now() - (startedAt.current ?? Date.now())),
+      costly: [...costly.current],
+      firstTry: [...firstTryOk.current],
+      seen: [...seen.current],
+      solvedSet: [...solvedSet.current],
+    });
+  }, [saves, spec.level, spec.title, phase, queue, turn, outOfHearts, items, hearts, solved, mistakes, overPar, underPar, belowGoal, combo, maxCombo, forget]);
+
+  // Retomada con el último ejercicio ya corregido: solo faltaba cerrar la partida.
+  const finishOnResume = useRef(resumed?.queue.length === 0);
+  useEffect(() => {
+    if (!finishOnResume.current) return;
+    finishOnResume.current = false;
+    finish();
+  }, [finish]);
+
   // Cada fase empieza arriba: si no, una lección larga abre con el título fuera de la pantalla.
   const startButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -576,9 +650,14 @@ export function Player({ spec }: { spec: PlaySpec }) {
     setPhase(then);
   };
 
+  // Salir con el botón es dejar la partida: no se ofrece seguirla después.
+  const leaveNow = () => {
+    forget();
+    window.location.hash = spec.backHref;
+  };
   const leave = () => {
     if (phase === 'play' && solved > 0) setAskLeave(true);
-    else window.location.hash = spec.backHref;
+    else leaveNow();
   };
 
   // Lo que dice la mascota si el intento termina antes: en el legendario, al primer error; si no, sin vidas.
@@ -813,7 +892,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
           <span id="confirmar-salida">¿{leaveLabel}? Perderás lo que llevas de esta {LEAVE[spec.mode].what}.</span>
           <span className="confirm-actions">
             <button className="btn ghost" type="button" autoFocus onClick={closeAskLeave}>Seguir jugando</button>
-            <button className="btn danger" type="button" onClick={() => (window.location.hash = spec.backHref)}>Salir</button>
+            <button className="btn danger" type="button" onClick={leaveNow}>Salir</button>
           </span>
         </div>
       )}
