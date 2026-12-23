@@ -23,6 +23,8 @@ interface Props {
   /** Lo que cuesta ver la solución, para decirlo en el botón (sin vidas, no cuesta nada). */
   giveUpCost?: string;
   showSolution: boolean;
+  /** La barra del editor no cambia de alto con el foco (ver `steadyHint` en VimEditor). */
+  steadyHint?: boolean;
 }
 
 /** El veredicto de un reto resuelto, contra su par: lo dicen el nivel y la práctica libre con las mismas palabras. */
@@ -33,7 +35,7 @@ export function vimVerdict(keys: number, ex: VimExercise, gaveUp: boolean): stri
   return `Resuelto en ${plural(keys, 'tecla')}; el par es ${ex.par}: ¿ves un camino más corto?`;
 }
 
-export function VimChallenge({ ex, locked, onSolved, onGiveUp, giveUpCost, showSolution }: Props) {
+export function VimChallenge({ ex, locked, onSolved, onGiveUp, giveUpCost, showSolution, steadyHint }: Props) {
   const [reset, setReset] = useState(0);
   const [flash, setFlash] = useState(0);
   const [current, setCurrent] = useState(ex.start);
@@ -93,6 +95,7 @@ export function VimChallenge({ ex, locked, onSolved, onGiveUp, giveUpCost, showS
             description={description}
             onReject={() => setFlash((n) => n + 1)}
             touchKeys={ex.allowed ? [...ex.allowed, 'Esc'] : undefined}
+            steadyHint={steadyHint}
           />
         </div>
         {targetLines && (

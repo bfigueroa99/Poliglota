@@ -3370,6 +3370,12 @@ a.path-link:hover {
   min-height: 30px;
 }
 
+.vim-status.steady {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  container-type: inline-size;
+}
+
 .vim-mode {
   padding: 1px 8px;
   border-radius: 2px;
@@ -3413,6 +3419,44 @@ a.path-link:hover {
   overflow-wrap: anywhere;
   line-height: 1.35;
   color: var(--vim-amber);
+}
+
+/* La barra quieta (`steadyHint`, la ronda contra el reloj): el mensaje y las dos invitaciones, con y sin foco, en la
+   misma celda. El alto es el de la más larga, así que ganar o perder el foco no mueve nada de lo que está debajo del
+   editor (#223). Las invitaciones reservadas no se ven ni se leen (`visibility: hidden` las saca también del árbol de
+   accesibilidad). */
+.steady .vim-msg {
+  display: grid;
+}
+
+.steady .vim-msg > span,
+.steady .vim-msg::before,
+.steady .vim-msg::after {
+  grid-area: 1 / 1;
+}
+
+.steady .vim-msg::before {
+  content: attr(data-hint-focus);
+  visibility: hidden;
+}
+
+.steady .vim-msg::after {
+  content: attr(data-hint-blur);
+  visibility: hidden;
+}
+
+/* En un editor angosto (la ronda en un teléfono de 320 a 390 px) el mensaje va en su propia línea, a todo el ancho:
+   apretado entre el modo y el contador, «Toca para escribir» ocupaba cuatro líneas y cortaba palabras. Queda después
+   del contador en pantalla y antes en el orden de lectura: son independientes. */
+@container (max-width: 400px) {
+  .steady .vim-msg {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .steady .vim-keys {
+    margin-left: auto;
+  }
 }
 
 .vim-showcmd {

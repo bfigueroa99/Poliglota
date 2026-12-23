@@ -39,6 +39,12 @@ export interface VimEditorProps {
    */
   touchKeys?: string[];
   /**
+   * La barra guarda el lugar de las dos invitaciones (con foco y sin él) para no cambiar de alto al perder el foco. Solo
+   * donde hay un botón bajo el editor que se toca con el foco adentro y apuro: la ronda contra el reloj (#223). En las
+   * demás pantallas sería una franja vacía en el teléfono.
+   */
+  steadyHint?: boolean;
+  /**
    * Casillas para dibujar distinto, cada una con su clase (las paredes y las monedas de un laberinto, por ejemplo).
    * Solo cambia el dibujo: el texto, el cursor y lo que oye un lector de pantalla quedan igual.
    */
@@ -75,10 +81,13 @@ const TOUCH_KEYS: { key: string; label: string }[] = [
 ];
 
 export function VimEditor(props: VimEditorProps) {
-  const { start, cursor, targetCursor, accept, blockedMessage, locked, resetToken, onKey, autoFocus, par, label, extra, description, onReject, touchKeys, marks } = props;
+  const { start, cursor, targetCursor, accept, blockedMessage, locked, resetToken, onKey, autoFocus, par, label, extra, description, onReject, touchKeys, marks, steadyHint } = props;
   const vimRef = useRef<Vim>(new Vim(start, cursor));
   const [tick, setTick] = useState(0);
   const bufferRef = useRef<HTMLDivElement>(null);
+  // Si alguna tecla se apretó aquí desde que el editor tiene el foco. Una repetición sin eso es de una tecla que se
+  // apretó en otra parte y sigue abajo (el Enter de «Siguiente reto», que lleva el foco a este editor): no se escribe.
+  const pressedHere = useRef(false);
   const [warn, setWarn] = useState('');
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -167,6 +176,11 @@ export function VimEditor(props: VimEditorProps) {
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.nativeEvent.isComposing || e.key === 'Unidentified' || e.key === 'Process') return;
+    if (e.repeat && !pressedHere.current) {
+      e.preventDefault();
+      return;
+    }
+    if (!e.repeat) pressedHere.current = true;
     const key = keyFromEvent(e);
     if (key === null) return;
     // Fuera de los modos insertar y reemplazar, Tab no es de Vim: se deja pasar para poder salir del editor con el teclado.
@@ -195,6 +209,9 @@ export function VimEditor(props: VimEditorProps) {
   // la invitación a escribir es corta, para que quepa junto al contador en un teléfono.
   const coarse = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
   const idleHint = coarse ? '' : typing(vim.mode) ? 'Esc y luego Tab para salir del editor' : 'Tab para salir del editor';
+  const blurHint = coarse ? 'Toca para escribir' : 'Haz clic en el texto para escribir';
+  // Bloqueado no muestra invitación: no hay nada que reservar.
+  const steady = steadyHint && !locked;
 
   return (
     <div className={`vim ${focused ? 'is-focused' : ''} ${locked ? 'is-locked' : ''} mode-${vim.mode}`}>
@@ -211,7 +228,10 @@ export function VimEditor(props: VimEditorProps) {
           inputMode={touchKeys ? 'none' : undefined}
           onKeyDown={onKeyDown}
           onInput={onInput}
-          onFocus={() => setFocused(true)}
+          onFocus={() => {
+            pressedHere.current = false;
+            setFocused(true);
+          }}
           onBlur={() => setFocused(false)}
         />
         <div aria-hidden="true">
@@ -247,13 +267,14 @@ export function VimEditor(props: VimEditorProps) {
           <span className="cmd-cursor" />
         </div>
       ) : null}
-      <div className="vim-status">
+      <div className={steady ? 'vim-status steady' : 'vim-status'}>
         <span className={`vim-mode m-${vim.mode}`}>{MODE_LABEL[vim.mode]}</span>
         {vim.recording && <span className="vim-rec">● grabando @{vim.recording}</span>}
-        <span className="vim-msg" role="status">
-          {warn ||
-            vim.message ||
-            (locked ? '' : focused ? idleHint : coarse ? 'Toca para escribir' : 'Haz clic en el texto para escribir')}
+        {/* Con `steadyHint`, la barra no cambia de alto al ganar o perder el foco: reserva el lugar de las dos invitaciones
+            (sin verse ni leerse, styles.css). Si creciera al perderlo, lo de abajo bajaría entre el toque y el clic, y
+            el primer toque en «Ver solución» caería en otra parte (#223). */}
+        <span className="vim-msg" role="status" data-hint-focus={steady ? idleHint : undefined} data-hint-blur={steady ? blurHint : undefined}>
+          <span>{warn || vim.message || (locked ? '' : focused ? idleHint : blurHint)}</span>
         </span>
         <span className="vim-showcmd">{pending}</span>
         {extra}

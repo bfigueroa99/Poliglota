@@ -149,9 +149,16 @@ describe('la ronda contra el reloj de Vim', () => {
     for (let i = 1; i <= 5; i++) {
       await solve(user, card, 1_000);
       await user.keyboard('{Enter}');
+      // Haber visto la del primero no pasa al siguiente: en cada reto nuevo la solución vuelve a estar escondida.
+      if (i < 5) {
+        expect(within(card).getByRole('button', { name: 'Ver solución (la ronda no deja marca)' })).toBeInTheDocument();
+        expect(within(card).queryByText('Una solución:')).not.toBeInTheDocument();
+      }
     }
     expect(within(card).getByRole('status', { name: 'La ronda' })).toHaveTextContent('viste una solución');
     expect(loadVimRecord()).toBeNull();
+    const rows = within(within(card).getByRole('list', { name: 'Los cinco retos' })).getAllByRole('listitem');
+    expect(rows.map((r) => r.textContent?.includes('con la solución a la vista'))).toEqual([true, false, false, false, false]);
   });
 
   it('se puede dejar a medias: no queda marca y el foco vuelve al botón de empezar', async () => {
@@ -168,6 +175,95 @@ describe('la ronda contra el reloj de Vim', () => {
     expect(within(card).getByRole('button', { name: 'Empezar la ronda' })).toHaveFocus();
     expect(loadVimRecord()).toBeNull();
     expect(screen.getByRole('textbox', { name: 'Editor Vim de práctica libre' })).toHaveAccessibleDescription(/línea 1: hola/);
+  });
+
+  it('mientras se lee la corrección, el reloj a la vista también se detiene', async () => {
+    const { user, card } = await openVim();
+    await user.click(within(card).getByRole('button', { name: 'Empezar la ronda' }));
+    await solve(user, card, 2_000);
+    const timer = within(card).getByRole('timer', { name: 'Tiempo de la ronda' });
+    expect(timer).toHaveTextContent('0:02');
+    act(() => {
+      clock += 60_000;
+    });
+    // Más que un tic del reloj (250 ms): si siguiera corriendo, ya diría 1:02.
+    await act(() => new Promise((r) => setTimeout(r, 400)));
+    expect(timer).toHaveTextContent('0:02');
+    // En el reto siguiente vuelve a correr desde ahí.
+    await user.keyboard('{Enter}');
+    act(() => {
+      clock += 3_000;
+    });
+    expect(await within(card).findByText('0:05')).toBeInTheDocument();
+  });
+
+  it('la marca se compara con la guardada al terminar, aunque otra pestaña la haya movido durante la ronda', async () => {
+    const { user, card } = await openVim();
+    await user.click(within(card).getByRole('button', { name: 'Empezar la ronda' }));
+    expect(card).toHaveTextContent('Sin marca todavía');
+    // Otra pestaña termina una ronda de 30 s mientras esta juega.
+    saveVimRecord({ ms: 30_000, keys: 25 });
+    for (let i = 1; i <= 5; i++) {
+      await solve(user, card, 8_000);
+      await user.keyboard('{Enter}');
+    }
+    expect(within(card).getByRole('status', { name: 'La ronda' })).toHaveTextContent(/Esta vez, 40,0 s con \d+ teclas\. Tu marca sigue en 30,0 s\./);
+    expect(loadVimRecord()).toEqual({ ms: 30_000, keys: 25 });
+  });
+
+  it('sin almacenamiento, la marca de la sesión no empeora con una ronda más lenta', async () => {
+    // El almacenamiento lleno: la marca no se puede escribir, pero se celebra y se recuerda mientras dure la página.
+    const setItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === 'poliglota:vim-reloj:v1') throw new DOMException('lleno', 'QuotaExceededError');
+      setItem.call(this, key, value);
+    });
+    const { user, card } = await openVim();
+    await playRound(user, card, 8_000);
+    expect(within(card).getByRole('status', { name: 'La ronda' })).toHaveTextContent(/Primera marca: 40,0 s/);
+    await playRound(user, card, 9_000);
+    expect(within(card).getByRole('status', { name: 'La ronda' })).toHaveTextContent(/Esta vez, 45,0 s con \d+ teclas\. Tu marca sigue en 40,0 s\./);
+    await user.click(within(card).getByRole('button', { name: 'Volver a Vim libre' }));
+    expect(card).toHaveTextContent(/Tu mejor marca en este dispositivo: 40,0 s/);
+    expect(loadVimRecord()).toBeNull();
+  });
+
+  it('mantener apretado el Enter que resuelve un reto no se salta la corrección', async () => {
+    // En «Línea de comandos» todos los retos terminan en Enter: el que lo deja apretado repite la tecla, y las
+    // repeticiones caen en el botón que recibe el foco.
+    const comandos = track.worlds.flatMap((w) => w.levels).find((l) => l.id === 'linea-de-comandos')!;
+    const pool = comandos.exercises.filter((e): e is VimExercise => e.kind === 'vim');
+    expect(pool.every((e) => e.solution.endsWith('<CR>'))).toBe(true);
+    const { user, card } = await openVim({ [`vim/${comandos.id}`]: played });
+    await user.click(within(card).getByRole('button', { name: 'Empezar la ronda' }));
+    const prompt = within(card).getByRole('heading', { level: 3 }).textContent;
+    const ex = pool.find((e) => plain(e.prompt) === prompt)!;
+    await user.keyboard(`${vimTyped(ex.solution.slice(0, -'<CR>'.length))}{Enter>4}`);
+    expect(within(card).getByRole('status', { name: 'La ronda' })).toHaveTextContent(/^Reto 1 de 5, resuelto en/);
+    expect(within(card).getByRole('button', { name: 'Siguiente reto' })).toHaveFocus();
+    // Soltarla y volver a apretarla sí sigue.
+    await user.keyboard('{Enter}');
+    expect(within(card).getByRole('status', { name: 'La ronda' })).toHaveTextContent(/^Reto 2 de 5$/);
+  });
+
+  it('mantener apretado el Enter de «Siguiente reto» no escribe en el reto que sigue', async () => {
+    // El primer Enter pasa al reto siguiente y el foco salta a su editor: las repeticiones caerían ahí, con el reloj
+    // ya corriendo, como teclas que nadie quiso apretar.
+    const comandos = track.worlds.flatMap((w) => w.levels).find((l) => l.id === 'linea-de-comandos')!;
+    const pool = comandos.exercises.filter((e): e is VimExercise => e.kind === 'vim');
+    const { user, card } = await openVim({ [`vim/${comandos.id}`]: played });
+    await user.click(within(card).getByRole('button', { name: 'Empezar la ronda' }));
+    const prompt = within(card).getByRole('heading', { level: 3 }).textContent;
+    await user.keyboard(vimTyped(pool.find((e) => plain(e.prompt) === prompt)!.solution));
+    expect(within(card).getByRole('button', { name: 'Siguiente reto' })).toHaveFocus();
+    await user.keyboard('{Enter>5}');
+    expect(within(card).getByRole('status', { name: 'La ronda' })).toHaveTextContent(/^Reto 2 de 5$/);
+    const editor = within(card).getByRole('textbox');
+    expect(editor).toHaveFocus();
+    expect(card.querySelector('.vim-keys')).toHaveTextContent(/^0 \//);
+    // Una tecla apretada dentro del editor sí se repite: mantener `l` avanza varias columnas.
+    await user.keyboard('{l>3}');
+    expect(card.querySelector('.vim-keys')).toHaveTextContent(/^3 \//);
   });
 
   it('el reloj se ve pero no interrumpe al lector de pantalla', async () => {
