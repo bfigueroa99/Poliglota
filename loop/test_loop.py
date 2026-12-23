@@ -672,6 +672,13 @@ class PuertaPiezasTest(unittest.TestCase):
         self.assertEqual(L.carriles(lambda: (2.1, 4)), "1")  # otra puerta ya corre
         self.assertEqual(L.carriles(lambda: (0.0, 2)), "1")  # no hay núcleos para los dos
 
+    def test_sin_dependencias_entorno_incompleto(self):
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(["git", "init", "-q", d], check=True)
+            r, salida = callar(L.puerta, True, Path(d), correr=lambda: (SALIDA_VERDE, 0))
+            self.assertEqual(r, 3)
+            self.assertIn("ENTORNO INCOMPLETO", salida)
+
 
 class VerificarTest(unittest.TestCase):
     """`scripts/verificar.mjs` de verdad, con órdenes falsas en vez de npx y python: qué corre, qué corre a la vez y
@@ -735,14 +742,6 @@ case "$*" in *"$FALLA"*) exit 1;; esac
         codigo, salida, _ = self.correr(sin_permiso="backend/.venv/bin/python")
         self.assertEqual((codigo, L.veredicto_verificar(salida)), (1, (False, self.PASOS[5:])), salida)
         self.assertIn("EACCES", L.partir_salida(salida)["backend: tests"])
-
-
-    def test_sin_dependencias_entorno_incompleto(self):
-        with tempfile.TemporaryDirectory() as d:
-            subprocess.run(["git", "init", "-q", d], check=True)
-            r, salida = callar(L.puerta, True, Path(d), correr=lambda: (SALIDA_VERDE, 0))
-            self.assertEqual(r, 3)
-            self.assertIn("ENTORNO INCOMPLETO", salida)
 
 
 # ---------------------------------------------------------------- en vivo: remoto local
