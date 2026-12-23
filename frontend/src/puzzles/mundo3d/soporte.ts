@@ -1,6 +1,8 @@
 // Si la vista 3D se puede usar, sin bajar el motor: la pregunta es barata y la respuesta se guarda para toda la
 // visita. El motor (motor.ts, un paquete aparte) se baja solo si hay un adaptador WebGPU.
 
+import { motionReduced } from '../../ui/reading';
+
 /** Si el navegador tiene la API de WebGPU (en jsdom y en navegadores viejos, no). */
 export function hayWebGPU(): boolean {
   return typeof navigator !== 'undefined' && 'gpu' in navigator && Boolean((navigator as Navigator & { gpu?: GPU }).gpu);
@@ -40,5 +42,5 @@ export function guardarPreferencia(tresD: boolean): void {
 
 /** Si el jugador pidió menos movimiento: entonces nada se anima solo y los cambios son de una vez. */
 export function movimientoReducido(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+  return motionReduced();
 }

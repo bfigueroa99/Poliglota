@@ -70,11 +70,23 @@ html {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* El tamaño del texto de Ajustes (ui/reading.ts, #237): crece la letra de la raíz y, con ella, todo lo que se mide en
+   rem, que es la escala de letra. Lo que va en px (el editor Vim, los teclados, el texto de mecanografía) se queda
+   como está, para que no se descuadre en el teléfono. En %, sobre la letra que el jugador puso en su navegador. */
+:root[data-text-size='large'] {
+  font-size: 112.5%;
+}
+
+:root[data-text-size='xlarge'] {
+  font-size: 125%;
+}
+
 body {
   margin: 0;
   background-color: var(--bg);
   color: var(--text);
-  font: 16px/1.6 var(--font);
+  /* En rem y no en px: así lo sigue el tamaño del texto. */
+  font: 1rem/1.6 var(--font);
 }
 
 a {
@@ -4235,10 +4247,8 @@ a.path-link:hover {
   font-weight: 600;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .look-tile:active:not(.is-locked) {
-    transform: scale(0.98);
-  }
+:where([data-motion='full']) .look-tile:active:not(.is-locked) {
+  transform: scale(0.98);
 }
 
 /* La tienda: el saldo, cómo se gana y lo que se vende, cada artículo con su mascota de muestra y su botón. */
@@ -4476,14 +4486,12 @@ a.path-link:hover {
 
 /* Se mueve poco y una sola vez (WCAG 2.2.2): el brillo de la épica la cruza y vuelve a su lugar; la medalla del
    festejo entra con un salto. Con «reducir movimiento», quietas: el brillo se ve en su lugar. */
-@media (prefers-reduced-motion: no-preference) {
-  .track-medal-sheen {
-    animation: track-medal-sheen 2.4s var(--ease-out) 0.3s 1 both;
-  }
+:where([data-motion='full']) .track-medal-sheen {
+  animation: track-medal-sheen 2.4s var(--ease-out) 0.3s 1 both;
+}
 
-  .medal-won .track-medal {
-    animation: track-medal-in var(--dur-slow) var(--ease-spring) both;
-  }
+:where([data-motion='full']) .medal-won .track-medal {
+  animation: track-medal-in var(--dur-slow) var(--ease-spring) both;
 }
 
 /* La franja va girada con la medalla: se mueve a lo largo de su eje, de un borde de la cara al otro. */
@@ -4669,13 +4677,11 @@ a.path-link:hover {
   font-weight: 600;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
-  }
+:where([data-motion='reduce']) *,
+:where([data-motion='reduce']) *::before,
+:where([data-motion='reduce']) *::after {
+  animation: none !important;
+  transition: none !important;
 }
 
 /* ── Confirmaciones en la página ────────────────────────────────────────────── */
@@ -5617,34 +5623,32 @@ a.path-link:active {
 
 /* El movimiento al apretar: corto, chico y que se puede interrumpir (son transiciones, no animaciones). Con
    «reducir movimiento» no se mueve nada: queda el cambio de color y de brillo de cada control. */
-@media (prefers-reduced-motion: no-preference) {
-  .icon-btn:active,
-  .tab:active:not(.active) {
-    transform: scale(0.96);
-  }
+:where([data-motion='full']) .icon-btn:active,
+:where([data-motion='full']) .tab:active:not(.active) {
+  transform: scale(0.96);
+}
 
-  /* Los anchos (opciones y líneas de código) se achican menos: el mismo porcentaje en 700 px sería un salto. */
-  .option:active:not(:disabled),
-  .code-line:active:not(:disabled) {
-    transform: scale(0.985);
-  }
+/* Los anchos (opciones y líneas de código) se achican menos: el mismo porcentaje en 700 px sería un salto. */
+:where([data-motion='full']) .option:active:not(:disabled),
+:where([data-motion='full']) .code-line:active:not(:disabled) {
+  transform: scale(0.985);
+}
 
-  a.path-link:active .node {
-    transform: scale(0.95);
-  }
+:where([data-motion='full']) a.path-link:active .node {
+  transform: scale(0.95);
+}
 
-  .track-card:active {
-    transform: scale(0.99);
-  }
+:where([data-motion='full']) .track-card:active {
+  transform: scale(0.99);
+}
 
-  .roadmap-track:active {
-    transform: scale(0.97);
-  }
+:where([data-motion='full']) .roadmap-track:active {
+  transform: scale(0.97);
 }
 
 /* La tarjeta se levanta con el puntero encima y baja al apretarla. */
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .track-card:hover:not(:active) {
+@media (hover: hover) {
+  :where([data-motion='full']) .track-card:hover:not(:active) {
     transform: translateY(-2px);
   }
 }
@@ -6871,39 +6875,37 @@ h2[tabindex='-1']:focus,
 
 /* Se mueven poco y por poco tiempo (menos de 5 s, WCAG 2.2.2): parpadean dos veces, saltan una vez al celebrar y sus
    «z» suben dos veces. Con «reducir movimiento», quietas. */
-@media (prefers-reduced-motion: no-preference) {
-  .mascot-eyes {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: mascot-blink 2.3s ease-in-out 0.6s 2;
-  }
-
-  .mascot.is-celebrando .mascot-figure {
-    animation: mascot-hop var(--dur-slow) var(--ease-spring) 0.15s 1 both;
-  }
-
-  .mascot-z {
-    animation: mascot-z 2.4s ease-in-out 2 both;
-  }
-
-  .mascot-z2 {
-    animation-delay: 0.4s;
-  }
-
-  /* Reacciona a lo que pasa, una vez por cambio: se sacude al sorprenderse (un error), se ladea al pensar (una
-     respuesta elegida) y salta si se la apunta con el mouse. Cada reacción dura menos de un segundo. */
-  .mascot.is-sorprendido .mascot-figure {
-    animation: mascot-shake 0.5s var(--ease-out) 0.05s 1 both;
-  }
-
-  .mascot.is-pensando .mascot-figure {
-    transform-origin: 60px 104px;
-    animation: mascot-ponder 1.2s ease-in-out 1 both;
-  }
+:where([data-motion='full']) .mascot-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascot-blink 2.3s ease-in-out 0.6s 2;
 }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .mascot:hover .mascot-figure {
+:where([data-motion='full']) .mascot.is-celebrando .mascot-figure {
+  animation: mascot-hop var(--dur-slow) var(--ease-spring) 0.15s 1 both;
+}
+
+:where([data-motion='full']) .mascot-z {
+  animation: mascot-z 2.4s ease-in-out 2 both;
+}
+
+:where([data-motion='full']) .mascot-z2 {
+  animation-delay: 0.4s;
+}
+
+/* Reacciona a lo que pasa, una vez por cambio: se sacude al sorprenderse (un error), se ladea al pensar (una
+   respuesta elegida) y salta si se la apunta con el mouse. Cada reacción dura menos de un segundo. */
+:where([data-motion='full']) .mascot.is-sorprendido .mascot-figure {
+  animation: mascot-shake 0.5s var(--ease-out) 0.05s 1 both;
+}
+
+:where([data-motion='full']) .mascot.is-pensando .mascot-figure {
+  transform-origin: 60px 104px;
+  animation: mascot-ponder 1.2s ease-in-out 1 both;
+}
+
+@media (hover: hover) {
+  :where([data-motion='full']) .mascot:hover .mascot-figure {
     animation: mascot-hop var(--dur-slow) var(--ease-spring) 1 both;
   }
 }
@@ -7805,108 +7807,106 @@ rect.ts-dim {
 
 /* ── El camino hasta el estado final ── */
 
-@media (prefers-reduced-motion: no-preference) {
-  .scene-puente.is-safe .trap-bridge {
-    animation: trap-bridge-full 600ms var(--ease-out) both;
-  }
+:where([data-motion='full']) .scene-puente.is-safe .trap-bridge {
+  animation: trap-bridge-full 600ms var(--ease-out) both;
+}
 
-  .scene-puente.is-fail .trap-bridge {
-    animation: trap-bridge-short 600ms var(--ease-out) both;
-  }
+:where([data-motion='full']) .scene-puente.is-fail .trap-bridge {
+  animation: trap-bridge-short 600ms var(--ease-out) both;
+}
 
-  .scene-puente.is-safe .trap-actor {
-    animation: trap-puente-safe 1.6s ease-in-out both;
-  }
+:where([data-motion='full']) .scene-puente.is-safe .trap-actor {
+  animation: trap-puente-safe 1.6s ease-in-out both;
+}
 
-  .scene-puente.is-fail .trap-actor {
-    animation: trap-puente-fail 1.9s both;
-  }
+:where([data-motion='full']) .scene-puente.is-fail .trap-actor {
+  animation: trap-puente-fail 1.9s both;
+}
 
-  .scene-laser.is-safe .trap-lasers {
-    animation: trap-fade-out 500ms ease-out both;
-  }
+:where([data-motion='full']) .scene-laser.is-safe .trap-lasers {
+  animation: trap-fade-out 500ms ease-out both;
+}
 
-  .scene-laser.is-safe .trap-actor {
-    animation: trap-laser-safe 1.6s ease-in-out both;
-  }
+:where([data-motion='full']) .scene-laser.is-safe .trap-actor {
+  animation: trap-laser-safe 1.6s ease-in-out both;
+}
 
-  .scene-laser.is-fail .trap-actor {
-    animation: trap-laser-fail 1.5s both;
-  }
+:where([data-motion='full']) .scene-laser.is-fail .trap-actor {
+  animation: trap-laser-fail 1.5s both;
+}
 
-  .scene-laser.is-fail .trap-zap {
-    animation: trap-zap 1.5s both;
-  }
+:where([data-motion='full']) .scene-laser.is-fail .trap-zap {
+  animation: trap-zap 1.5s both;
+}
 
-  .scene-laser.is-fail .trap-smoke,
-  .scene-reactor.is-fail .trap-smoke {
-    animation: trap-smoke 1.9s ease-out both;
-  }
+:where([data-motion='full']) .scene-laser.is-fail .trap-smoke,
+:where([data-motion='full']) .scene-reactor.is-fail .trap-smoke {
+  animation: trap-smoke 1.9s ease-out both;
+}
 
-  .scene-esclusa.is-safe .trap-door-in,
-  .scene-esclusa.is-fail .trap-door-out {
-    animation: trap-door-open 500ms var(--ease-out) both;
-  }
+:where([data-motion='full']) .scene-esclusa.is-safe .trap-door-in,
+:where([data-motion='full']) .scene-esclusa.is-fail .trap-door-out {
+  animation: trap-door-open 500ms var(--ease-out) both;
+}
 
-  .scene-esclusa.is-safe .trap-actor {
-    animation: trap-esclusa-safe 1.5s ease-in-out both;
-  }
+:where([data-motion='full']) .scene-esclusa.is-safe .trap-actor {
+  animation: trap-esclusa-safe 1.5s ease-in-out both;
+}
 
-  .scene-esclusa.is-fail .trap-actor {
-    animation: trap-esclusa-fail 2s ease-in both;
-  }
+:where([data-motion='full']) .scene-esclusa.is-fail .trap-actor {
+  animation: trap-esclusa-fail 2s ease-in both;
+}
 
-  .scene-esclusa.is-fail .ts-wind {
-    animation: trap-wind 2s both;
-  }
+:where([data-motion='full']) .scene-esclusa.is-fail .ts-wind {
+  animation: trap-wind 2s both;
+}
 
-  .scene-reactor.is-safe .trap-needle {
-    animation: trap-needle-cold 900ms var(--ease-out) both;
-  }
+:where([data-motion='full']) .scene-reactor.is-safe .trap-needle {
+  animation: trap-needle-cold 900ms var(--ease-out) both;
+}
 
-  .scene-reactor.is-fail .trap-needle {
-    animation: trap-needle-hot 900ms var(--ease-out) both;
-  }
+:where([data-motion='full']) .scene-reactor.is-fail .trap-needle {
+  animation: trap-needle-hot 900ms var(--ease-out) both;
+}
 
-  .scene-reactor.is-fail .trap-core {
-    animation: trap-alarm 600ms steps(1) 3;
-  }
+:where([data-motion='full']) .scene-reactor.is-fail .trap-core {
+  animation: trap-alarm 600ms steps(1) 3;
+}
 
-  .scene-reactor.is-fail .trap-actor {
-    animation: trap-reactor-fail 1.4s both;
-  }
+:where([data-motion='full']) .scene-reactor.is-fail .trap-actor {
+  animation: trap-reactor-fail 1.4s both;
+}
 
-  .scene-compactadora.is-safe .trap-hatch {
-    animation: trap-hatch 500ms var(--ease-out) both;
-  }
+:where([data-motion='full']) .scene-compactadora.is-safe .trap-hatch {
+  animation: trap-hatch 500ms var(--ease-out) both;
+}
 
-  .scene-compactadora.is-safe .trap-actor {
-    animation: trap-compactadora-safe 1.5s ease-in-out both;
-  }
+:where([data-motion='full']) .scene-compactadora.is-safe .trap-actor {
+  animation: trap-compactadora-safe 1.5s ease-in-out both;
+}
 
-  .scene-compactadora.is-fail .trap-wall-l {
-    animation: trap-wall-l 1.1s ease-in both;
-  }
+:where([data-motion='full']) .scene-compactadora.is-fail .trap-wall-l {
+  animation: trap-wall-l 1.1s ease-in both;
+}
 
-  .scene-compactadora.is-fail .trap-wall-r {
-    animation: trap-wall-r 1.1s ease-in both;
-  }
+:where([data-motion='full']) .scene-compactadora.is-fail .trap-wall-r {
+  animation: trap-wall-r 1.1s ease-in both;
+}
 
-  .scene-compactadora.is-fail .trap-actor {
-    animation: trap-squash 1.1s ease-in both;
-  }
+:where([data-motion='full']) .scene-compactadora.is-fail .trap-actor {
+  animation: trap-squash 1.1s ease-in both;
+}
 
-  .scene-teletransporte.is-safe .trap-actor {
-    animation: trap-tele-safe 1.6s both;
-  }
+:where([data-motion='full']) .scene-teletransporte.is-safe .trap-actor {
+  animation: trap-tele-safe 1.6s both;
+}
 
-  .scene-teletransporte.is-fail .trap-actor {
-    animation: trap-tele-fail 1.6s both;
-  }
+:where([data-motion='full']) .scene-teletransporte.is-fail .trap-actor {
+  animation: trap-tele-fail 1.6s both;
+}
 
-  .scene-teletransporte.is-fail .ts-glitch {
-    animation: trap-glitch 1.6s steps(1) both;
-  }
+:where([data-motion='full']) .scene-teletransporte.is-fail .ts-glitch {
+  animation: trap-glitch 1.6s steps(1) both;
 }
 
 @keyframes trap-bridge-full {

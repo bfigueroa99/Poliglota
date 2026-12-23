@@ -9,6 +9,7 @@ import { emptyProgress, type Progress, type PuzzleRecord } from './game';
 import { isDay } from './history';
 import { capLearned, capReview, renameLearnedKeys, renameReviewKeys } from './review';
 import { clampBoosts } from './quests';
+import { parseReading } from './reading';
 import { parseGoal } from './streakGoal';
 import { parseRepair } from './streakRepair';
 import type { WorkshopRecord } from './workshops';
@@ -138,6 +139,12 @@ export function parseProgress(raw: string): Progress | null {
     if (progress.look && !isMascotId(progress.look.mascot)) progress.look = { ...progress.look, mascot: DEFAULT_LOOK.mascot };
     // Lo mismo con un tema de antes de quedar solo Atlas.
     if (progress.look && !isThemeId(progress.look.theme)) progress.look = { ...progress.look, theme: DEFAULT_LOOK.theme };
+    // Los ajustes de lectura: unos que el servidor rechazaría se leen como los de entrada (se pueden volver a elegir).
+    if ('reading' in progress) {
+      const reading = parseReading(progress.reading);
+      if (reading) progress.reading = reading;
+      else delete progress.reading;
+    }
     // Y con los talleres, los exámenes y los certificados.
     for (const [field, parse] of [
       ['workshops', parseWorkshops],

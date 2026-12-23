@@ -123,6 +123,9 @@ Detalles que importan al cliente:
     costó). Los artículos son los accesorios `lentes` (40), `bufanda` (50), `gorro` (60) y `corona` (120). También se
     acepta `holograma`, el tema que se vendía hasta diciembre de 2026: su compra guardada queda, pero no cuenta como
     gastada (quien lo compró recupera sus monedas) y no se puede volver a comprar. Otra clave se rechaza.
+  - `reading`: los ajustes de lectura, `{size, motion, at}`: `size` es `normal`, `large` o `xlarge` (el tamaño del
+    texto), `motion` es `auto` (según el sistema), `reduce` o `full` (reducir movimiento: sí o no) y `at` la fecha y hora
+    ISO en que se eligieron (hasta 40 caracteres): al fusionar dos dispositivos, la app se queda con lo más nuevo.
 
   Con los talleres y la certificación, tres más, también opcionales (las claves son ids en kebab-case de hasta 100
   caracteres, y cada campo admite hasta 200 entradas):

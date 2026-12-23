@@ -8,13 +8,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Demo, SyntaxId } from '../../core/types';
 import { Inline } from '../Markdown';
+import { motionReduced } from '../reading';
 import { SceneView } from './scenes';
 import { buildTimeline, stepBounds } from './timeline';
 
 /** Cómo avanza: toda la animación, solo el paso actual (al recorrerla paso a paso) o detenida. */
 type Play = 'all' | 'one' | 'off';
 
-const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+// Lo que el jugador eligió en Ajustes o, si dejó «según el sistema», lo que dice el sistema (ui/reading.ts).
+const reducedMotion = motionReduced;
 
 export function LessonDemo({ demo, syntax }: { demo: Demo; syntax: SyntaxId }) {
   const frames = useMemo(() => buildTimeline(demo), [demo]);
