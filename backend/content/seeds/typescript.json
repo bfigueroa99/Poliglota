@@ -2046,7 +2046,7 @@
         {
           "id": "as-const-y-satisfies",
           "title": "as const y satisfies",
-          "lesson": "### Revisar sin perder el detalle\n\nAnotar una constante la revisa, pero desde ahí manda la anotación y se pierde lo que se sabía del valor:\n\n```typescript\ntype Palette = Record<string, string>;\n\nconst a: Palette = { bg: '#fff', fg: '#222' };\na.bgg;   // compila: para Palette, toda clave existe\n\nconst b = { bg: '#fff', fg: '#222' } satisfies Palette;\nb.bgg;   // error: Property 'bgg' does not exist\n```\n\n`satisfies` revisa que el valor cumpla el tipo (si un valor no encaja o falta una clave, no compila), pero `b` conserva el tipo que se infirió: `{ bg: string; fg: string }`. Es lo contrario de `as`, que no revisa nada: le pide al compilador que crea.\n\n`as const` congela la inferencia: literales en vez de `string`, tuplas `readonly` en vez de arrays y propiedades `readonly`.\n\n```typescript\nconst SIZES = ['s', 'm', 'l'] as const;\ntype Size = (typeof SIZES)[number];   // 's' | 'm' | 'l'\n```\n\nJuntos, `{ … } as const satisfies T` dan un valor revisado que guarda sus literales.\n\n> `as const` y `readonly` viven solo en los tipos: al correr, el array se puede cambiar igual. Para congelarlo de verdad está `Object.freeze`.",
+          "lesson": "### Revisar sin perder el detalle\n\nAnotar una constante la revisa, pero desde ahí manda la anotación y se pierde lo que se sabía del valor:\n\n```typescript\ntype Palette = Record<string, string>;\n\nconst a: Palette = { bg: '#fff', fg: '#222' };\na.bgg;   // compila: para Palette, toda clave existe\n\nconst b = { bg: '#fff', fg: '#222' } satisfies Palette;\nb.bgg;   // error: Property 'bgg' does not exist\n```\n\n`satisfies` revisa que el valor cumpla el tipo (si un valor no encaja, falta una clave o sobra una, no compila), pero `b` conserva el tipo que se infirió: `{ bg: string; fg: string }`. Es lo contrario de `as`, que no revisa nada: le pide al compilador que crea.\n\n`as const` congela la inferencia: literales en vez de `string`, tuplas `readonly` en vez de arrays y propiedades `readonly`.\n\n```typescript\nconst SIZES = ['s', 'm', 'l'] as const;\ntype Size = (typeof SIZES)[number];   // 's' | 'm' | 'l'\n```\n\nJuntos, `{ … } as const satisfies T` dan un valor revisado que guarda sus literales.\n\n> `as const` y `readonly` viven solo en los tipos: al correr, el array se puede cambiar igual. Para congelarlo de verdad está `Object.freeze`.",
           "demo": {
             "kind": "code",
             "code": "type Palette =\n  Record<string, string>;\nconst a: Palette = {\n  bg: '#fff', fg: '#222' };\na.bgg;\nconst b = {\n  bg: '#fff' } satisfies Palette;\nb.bgg;\nconst c = {\n  bg: 3 } satisfies Palette;",
@@ -2083,20 +2083,20 @@
           "exercises": [
             {
               "kind": "choice",
-              "prompt": "¿Qué tipo tiene `SIZES`?",
-              "explain": "`as const` deja cada elemento como su literal y el array como una tupla de solo lectura: `readonly ['s', 'm', 'l']`. Sin él, TypeScript infiere `string[]`, porque supone que el array puede cambiar.",
-              "code": "const SIZES = ['s', 'm', 'l'] as const;",
+              "prompt": "¿Qué tipo tiene `UI.sizes`?",
+              "explain": "`as const` llega hasta el fondo: no solo `UI` queda de solo lectura, también el array de adentro, que pasa a ser la tupla `readonly ['s', 'm']` con sus literales. Sin `as const`, `UI.sizes` sería `string[]`.",
+              "code": "const UI = { theme: 'dark', sizes: ['s', 'm'] } as const;",
               "options": [
                 "string[]",
-                "readonly ['s', 'm', 'l']",
-                "('s' | 'm' | 'l')[]",
+                "readonly ['s', 'm']",
+                "('s' | 'm')[]",
                 "readonly string[]"
               ],
               "answer": 1,
               "feedback": {
-                "0": "Ese es el tipo sin `as const`. Con él, cada elemento conserva su literal.",
+                "0": "Ese es el tipo sin `as const`. Con él, también lo que está adentro conserva sus literales.",
                 "2": "Casi: los literales se conservan, pero el array queda como una tupla de solo lectura, con su largo y su orden.",
-                "3": "`readonly` sí, pero los elementos no se ensanchan a `string`: quedan `'s'`, `'m'` y `'l'`."
+                "3": "`readonly` sí, pero los elementos no se ensanchan a `string`: quedan `'s'` y `'m'`."
               }
             },
             {
@@ -2141,7 +2141,8 @@
               "explain": "`satisfies Record<string, string>` revisa que cada valor sea un `string`, y `routes` sigue siendo `{ home: string; profile: string }`: `routes.profile` compila y `routes.perfil` no. Con una anotación (`const routes: Record<string, string>`) las dos compilarían.",
               "code": "const routes = { home: '/', profile: '/me' } ___ Record<string, string>;",
               "answers": [
-                "satisfies"
+                "satisfies",
+                "as const satisfies"
               ],
               "caseSensitive": true
             },
@@ -2166,20 +2167,20 @@
             },
             {
               "kind": "choice",
-              "prompt": "¿A qué equivale `Size`?",
-              "explain": "`typeof SIZES` es la tupla `readonly ['s', 'm', 'l']`, y al indexarla con `number` sale el tipo de cualquiera de sus elementos: la unión `'s' | 'm' | 'l'`. Si mañana agregas `'xl'` al array, el tipo lo sigue solo.",
-              "code": "const SIZES = ['s', 'm', 'l'] as const;\ntype Size = (typeof SIZES)[number];",
+              "prompt": "¿A qué equivale `Env`?",
+              "explain": "`satisfies` revisa `URLS` contra `Record<string, string>` pero no lo ensancha: sus claves siguen siendo `dev` y `prod`, y `keyof typeof URLS` es `'dev' | 'prod'`. Con una anotación, `const URLS: Record<string, string>`, `Env` sería `string` y aceptaría cualquier texto.",
+              "code": "const URLS = { dev: 'http://localhost', prod: 'https://ejemplo.com' } as const satisfies Record<string, string>;\ntype Env = keyof typeof URLS;",
               "options": [
-                "'s' | 'm' | 'l'",
+                "'dev' | 'prod'",
                 "string",
-                "number",
-                "readonly ['s', 'm', 'l']"
+                "'http://localhost' | 'https://ejemplo.com'",
+                "Record<string, string>"
               ],
               "answer": 0,
               "feedback": {
-                "1": "Daría `string` sin `as const`. Con él, los elementos son literales.",
-                "2": "`[number]` no es el índice: es «el tipo de un elemento cualquiera», y los elementos son strings.",
-                "3": "Ese es `typeof SIZES`. `[number]` saca el tipo de sus elementos."
+                "1": "Eso pasaría con una anotación. `satisfies` revisa sin ensanchar: las claves se conservan.",
+                "2": "`keyof` da las claves, no los valores.",
+                "3": "Ese es el tipo contra el que se revisa; `URLS` conserva el suyo, y `keyof` saca sus claves."
               }
             },
             {
@@ -2220,7 +2221,11 @@
                 "'up' | 'down'",
                 "\"up\" | \"down\"",
                 "'down' | 'up'",
-                "\"down\" | \"up\""
+                "\"down\" | \"up\"",
+                "'up' | \"down\"",
+                "\"up\" | 'down'",
+                "'down' | \"up\"",
+                "\"down\" | 'up'"
               ]
             },
             {
@@ -2231,7 +2236,8 @@
               "code": "const t = { kind: 'circle', r: 2 } as const;",
               "answers": [
                 "'circle'",
-                "\"circle\""
+                "\"circle\"",
+                "circle"
               ]
             },
             {
@@ -2254,27 +2260,27 @@
             {
               "kind": "trap",
               "prompt": "La esclusa abre la puerta de la nave solo si el escudo está activo. ¿Qué va en el hueco para que Peuco entre?",
-              "explain": "`as` (y su otra forma, `<Escudo>`) no revisa el valor: le pide al compilador que crea. Las tres opciones con `as` compilan sin `activo`, y al correr `escudo.activo` es `undefined`, que cuenta como falso. Solo `satisfies` revisa que el objeto tenga todo lo que pide `Escudo`; si faltara `activo`, no compilaría.",
-              "hint": "¿Cuál de estas formas revisa que el objeto tenga `activo`?",
+              "explain": "`activo` es opcional, así que un objeto sin esa clave también es un `Escudo`, y `as` (o su otra forma, `<Escudo>`) no revisa las claves de más: `activa`, `active` y `Activo` compilan, y al correr `escudo.activo` es `undefined`, que cuenta como falso. Solo `satisfies` revisa el objeto literal clave por clave: con un nombre mal escrito no compila (`Did you mean to write 'activo'?`), así que la opción que compila con él es la bien escrita.",
+              "hint": "¿Cuál de estas formas revisa que cada clave exista en `Escudo`?",
               "scene": "esclusa",
-              "code": "interface Escudo { activo: boolean; nivel: number }\nconst escudo = ___;\nesclusa.abrir(escudo.activo ? 'nave' : 'espacio');",
+              "code": "interface Escudo { nivel: number; activo?: boolean }\nconst escudo = ___;\nesclusa.abrir(escudo.activo ? 'nave' : 'espacio');",
               "options": [
-                "{ nivel: 3 } as Escudo",
+                "{ activa: true, nivel: 3 } as Escudo",
                 "{ activo: true, nivel: 3 } satisfies Escudo",
-                "JSON.parse('{\"nivel\": 3}') as Escudo",
-                "<Escudo>{ nivel: 3 }"
+                "{ active: true, nivel: 3 } as Escudo",
+                "<Escudo>{ Activo: true, nivel: 3 }"
               ],
               "answer": 1,
               "outputs": [
-                "abrir('espacio') → as no revisa: activo es undefined",
-                "abrir('nave') → satisfies revisó que estuviera activo",
-                "abrir('espacio') → el JSON no trae activo",
-                "abrir('espacio') → <Escudo> es otro as: activo es undefined"
+                "abrir('espacio') → as no revisa: activa no es activo",
+                "abrir('nave') → satisfies revisó cada clave",
+                "abrir('espacio') → as no revisa: active no es activo",
+                "abrir('espacio') → <Escudo> es otro as: Activo no es activo"
               ],
               "feedback": {
-                "0": "`as` no revisa: compila sin `activo`, y al correr `escudo.activo` es `undefined`, que cuenta como falso.",
-                "2": "`JSON.parse` devuelve `any` y `as` no comprueba nada: el JSON no trae `activo`.",
-                "3": "`<Escudo>` es la forma vieja de `as`: tampoco revisa, y `activo` queda `undefined`."
+                "0": "`as` no revisa las claves: `activa` pasa, y `escudo.activo` queda `undefined`, que cuenta como falso.",
+                "2": "`active` no es `activo`, y `as` no lo avisa: `escudo.activo` queda `undefined`.",
+                "3": "`<Escudo>` es la forma vieja de `as`: tampoco revisa, y `Activo` con mayúscula es otra clave."
               }
             }
           ]
@@ -2523,7 +2529,7 @@
         {
           "id": "condicionales-e-infer",
           "title": "Condicionales, infer y template literals",
-          "lesson": "### Tipos con un `if`\n\nUn **tipo condicional** elige entre dos tipos según si uno encaja en otro, como un ternario:\n\n```typescript\ntype IsText<T> = T extends string ? 'sí' : 'no';\ntype A = IsText<'hola'>;   // 'sí'\ntype B = IsText<42>;       // 'no'\n```\n\nCon una unión, se **reparte**: se evalúa con cada miembro y se juntan los resultados. Como `never` es la unión vacía, devolverlo borra ese miembro. Así está hecho `Exclude`:\n\n```typescript\ntype NoNull<T> = T extends null ? never : T;\ntype C = NoNull<string | null>;   // string\n```\n\n`infer` captura una parte del tipo mientras lo compara:\n\n```typescript\ntype Item<T> = T extends (infer U)[] ? U : T;\ntype D = Item<number[]>;   // number\ntype Ret<F> = F extends (...a: any[]) => infer R ? R : never;\n```\n\n`Ret` es lo que trae TypeScript como `ReturnType`.\n\nY los **template literal types** arman strings con tipos, también miembro por miembro:\n\n```typescript\ntype Size = 's' | 'l';\ntype Css = `size-${Size}`;   // 'size-s' | 'size-l'\ntype Handler = `on${Capitalize<'click'>}`;   // 'onClick'\n```",
+          "lesson": "### Tipos con un `if`\n\nUn **tipo condicional** elige entre dos tipos según si uno encaja en otro, como un ternario:\n\n```typescript\ntype IsText<T> = T extends string ? 'sí' : 'no';\ntype A = IsText<'hola'>;   // 'sí'\ntype B = IsText<42>;       // 'no'\n```\n\nCon una unión, se **reparte**: se evalúa con cada miembro y se juntan los resultados. Como `never` es la unión vacía, devolverlo borra ese miembro. Así está hecho `Exclude`:\n\n```typescript\ntype NoNull<T> = T extends null ? never : T;\ntype C = NoNull<string | null>;   // string\n```\n\nSolo se reparte cuando a la izquierda de `extends` está el parámetro solo. Envuelto, `[T] extends [null]`, se compara la unión entera de una vez.\n\n`infer` captura una parte del tipo mientras lo compara:\n\n```typescript\ntype Item<T> = T extends (infer U)[] ? U : T;\ntype D = Item<number[]>;   // number\ntype Unwrap<T> = T extends Promise<infer V> ? V : T;\ntype Ret<F> = F extends (...a: any[]) => infer R ? R : never;\n```\n\n`Ret` es lo que trae TypeScript como `ReturnType`.\n\nY los **template literal types** arman strings con tipos, también miembro por miembro:\n\n```typescript\ntype Size = 's' | 'l';\ntype Css = `size-${Size}`;   // 'size-s' | 'size-l'\ntype Handler = `on${Capitalize<'click'>}`;   // 'onClick'\nconst cls = `size-${'s'}` as const;   // 'size-s', no string\n```",
           "demo": {
             "kind": "code",
             "code": "type NoNull<T> =\n  T extends null ? never : T;\ntype C = NoNull<string | null>;\ntype Item<T> =\n  T extends (infer U)[] ? U : T;\ntype D = Item<number[]>;",
@@ -2692,20 +2698,21 @@
             },
             {
               "kind": "choice",
-              "prompt": "¿A qué equivale `X`?",
-              "explain": "`string` no es un array, así que no encaja en `(infer U)[]` y el condicional toma la rama de la derecha: `T` tal cual, `string`. `U` solo existe en la rama del `?`.",
-              "code": "type Item<T> = T extends (infer U)[] ? U : T;\ntype X = Item<string>;",
+              "prompt": "¿A qué equivale `R`?",
+              "explain": "Con `[T]` envuelto, el condicional no se reparte: compara la unión entera, `[string | number]`, con `[string]`. Como `number` no es un string, no encaja y da `'no'`. Sin los corchetes se repartiría y daría `'sí' | 'no'`.",
+              "hint": "¿Se reparte la unión cuando `T` va entre corchetes?",
+              "code": "type IsText<T> = [T] extends [string] ? 'sí' : 'no';\ntype R = IsText<string | number>;",
               "options": [
-                "string",
-                "never",
-                "unknown",
-                "string[]"
+                "'no'",
+                "'sí' | 'no'",
+                "'sí'",
+                "never"
               ],
               "answer": 0,
               "feedback": {
-                "1": "Aquí la rama del `:` no es `never`: es `T`, que vale `string`.",
-                "2": "`infer` no deja `unknown`: si no encaja, `U` ni se usa y queda `T`.",
-                "3": "`Item` no agrega un array: si `T` no es uno, lo devuelve igual."
+                "1": "Eso daría `T extends string`, que se reparte. Con `[T]` se compara la unión entera de una vez.",
+                "2": "`string | number` entero no cabe en `string`: le sobra `number`.",
+                "3": "Ninguna rama devuelve `never`: el resultado es uno de los dos literales."
               }
             },
             {
@@ -2717,7 +2724,11 @@
                 "'margin-top' | 'margin-left'",
                 "\"margin-top\" | \"margin-left\"",
                 "'margin-left' | 'margin-top'",
-                "\"margin-left\" | \"margin-top\""
+                "\"margin-left\" | \"margin-top\"",
+                "'margin-top' | \"margin-left\"",
+                "\"margin-top\" | 'margin-left'",
+                "'margin-left' | \"margin-top\"",
+                "\"margin-left\" | 'margin-top'"
               ]
             },
             {
@@ -2955,6 +2966,7 @@
               "answers": [
                 "{ port?: number }",
                 "{ port?: number; }",
+                "{ port?: number, }",
                 "{ port?: number | undefined }",
                 "{ port?: number | undefined; }"
               ]
