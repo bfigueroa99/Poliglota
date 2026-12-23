@@ -2670,6 +2670,48 @@ describe('bloque visual: c y p (Ctrl-v)', () => {
   });
 });
 
+describe('bloque visual: columnas de la pantalla, con tabs y emojis (#207)', () => {
+  // Cada fila salió de `loop.py vim --casos` (Vim 9 de verdad, Loop 168). Un tab a medias se parte en espacios; un emoji,
+  // que no se puede partir, entra entero.
+  const cases: [string, string, Pos, string, Pos][] = [
+    ['a\tb\tcd\nabcdefghijkl', '<C-v>jd', [0, 1], 'ab\tcd\naijkl', [0, 1]],
+    ['abcdefghijkl\na\tb\tcd', 'll<C-v>jld', [0, 1], 'abcjkl\na  \tcd', [0, 3]],
+    ['abcdefghijkl\na\tb\tcd', 'l<C-v>jllyP', [0, 1], 'abcdefghijkl    cdefghijkl\na       b\t      b\tcd', [0, 2]],
+    ['a👋b👋c\nabcdefgh', '<C-v>jd', [0, 1], 'ab👋c\nadefgh', [0, 1]],
+    ['abcdefgh\na👋b👋c', '<C-v>jd', [0, 2], 'adefgh\nab👋c', [0, 1]],
+    ['abcdefgh\na👋b👋c', '<C-v>jlrx', [0, 2], 'abxxefgh\na xx👋c', [0, 2]],
+    ['abcdefgh\na👋b👋c', '<C-v>jyp', [0, 2], 'abbccdefgh\na 👋👋b👋c', [0, 2]],
+    ['abcdefgh\na👋b👋c', '<C-v>jcX<Esc>', [0, 2], 'aXdefgh\naXb👋c', [0, 1]],
+    ['\tif\n\tx', '<C-v>jd', [0, 0], 'if\nx', [0, 0]],
+    ['\tif\nabcdefghijk', '<C-v>jrx', [0, 0], 'xxxxxxxxif\nxxxxxxxxijk', [0, 0]],
+    ['日本語\nabcdefg', '<C-v>jd', [0, 1], '日語\nabefg', [0, 1]],
+    ['日本語\nabcdefg', '<C-v>jlr👋', [1, 1], '日本語\na👋defg', [1, 1]],
+    ['}\n    abcdefgh', '<C-v>jllr👋', [0, 0], '\n👋  abcdefgh', [0, 0]],
+    ['\tif\n\t\tx', '<C-v>jIX<Esc>', [0, 1], '\tXif\n\tX\tx', [0, 1]],
+    ['\tif\n\t\tx', '<C-v>jAX<Esc>', [0, 1], '\tif      X\n\t\tXx', [0, 1]],
+    ['\tif\nabcdefghijklmnop', '<C-v>jIX<Esc>', [0, 1], '\tXif\nabcdefghXijklmnop', [0, 1]],
+    ['\tif\nabcdefghijklmnop', '<C-v>jlAX<Esc>', [0, 1], '\tifX\nabcdefghijXklmnop', [0, 1]],
+    ['\tif\nab\n\tx', '<C-v>jjAX<Esc>', [0, 1], '\tiXf\nab       X\n\txX', [0, 1]],
+    ['\tif\nabcdefghijk\n\txyz', '<C-v>jjcX<Esc>', [0, 1], '\tXf\nabcdefghXjk\n\tXyz', [0, 1]],
+    ['\tif\n\t\tx\n\ty', '<C-v>jIab<Esc>jj.', [0, 1], '\tabif\n\tab\tx\n\taby', [2, 1]],
+    ['\t\ty := 1\n}\n    abcdef', '<C-v>jw2IZ<Esc>', [0, 2], 'ZZ\t\ty := 1\n}\n    abcdef', [0, 1]],
+    ['\t\tres\nx', '<C-v>jl2IZ<Esc>', [0, 1], 'ZZ\t\tres\nxZ', [0, 0]],
+    ['\tgo()\n\t\ty\n}', '<C-v>ljjCZ<Esc>', [0, 2], 'Z \n Z\n}Z', [0, 0]],
+    ['\tdos\n\t\ttres', '<C-v>jlO~', [0, 2], '\tDOS\n\t\ttres', [0, 1]],
+    ['a👋b👋c d\nabcdefgh', '<C-v>jlOlx', [0, 2], 'ab👋c d\nadefgh', [0, 1]],
+    ['é\nabc', 'l<C-v>jyP', [0, 0], 'éé\naabc', [0, 0]],
+    ['日本語 abc\nabcdefghij', '<C-v>jlyjP', [0, 1], '日本語 abc\nab本cdefghij\n  cd', [1, 2]],
+    ['ab\ncd\n\tuno\n\tdos', 'l<C-v>jyjjvlp', [0, 0], 'ab\ncd\nbno\nd\tdos', [2, 0]],
+    ['uno\n\tab\nabcdefghij', 'yw<C-v>jp', [0, 0], 'uno\nunoab\nabcdefghij', [0, 2]],
+    ['uno\n\tab\nabcdefghijk', 'ywjl<C-v>jp', [0, 0], 'uno\n\tunob\nabcdefghunojk', [1, 3]],
+    ['uno\ndos\n\tab\nabcdefghijk', 'yyjj<C-v>jp', [0, 0], 'uno\ndos\nab\nijk\nuno', [4, 0]],
+  ];
+  it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
+    const v = run(start, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+});
+
 describe('bloque visual: I y A (Ctrl-v)', () => {
   // Cada fila salió de `loop.py vim --casos` (Vim 9 de verdad, Loop 114): `I` y `A` en un bloque, con `$`, con cuenta,
   // con líneas cortas o vacías, con `.` (también tras `$`, que repite hasta el final de cada línea), deshacer y
