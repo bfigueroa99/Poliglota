@@ -90,7 +90,9 @@ Una racha se da por cortada con un día de margen, por los husos y por lo que se
   corta y vuelve a empezar, el festejo se repite.
 - **Mostrar si hoy ya jugaron los dos**, si Benjamin lo quiere, quizás solo cuando ambos lo enciendan.
 - **Apagarlo del todo**: un ajuste «No quiero compartir mi racha» que deje la cuenta fuera, y uno del servidor para una
-  instalación escolar.
+  instalación escolar. El del servidor está hecho en el Loop 169: con `DJANGO_FRIEND_STREAK=0` todas las rutas responden 404,
+  también sin sesión, y la app no muestra la tarjeta. Solo lo dice a quien llega con un enlace o ya la estaba mirando. Lo
+  guardado no se borra: al encenderla vuelve como estaba.
 - **Limpieza**: las solicitudes y los códigos vencidos no se muestran ni sirven, y los pisa el siguiente intento, pero la fila
   queda en la base. Hecho en el Loop 146: `manage.py clear_expired_invites`, una vez por semana junto a `clearsessions`.
 - **Borrar la cuenta** desde la app: hoy solo se puede en el admin (con ella se van las amistades).

@@ -248,3 +248,7 @@ TEST_RUNNER = "config.testing.TestRunner"
 # opción se usa X-Real-IP, que el nginx de este repo sobrescribe con la IP de la conexión. Solo es seguro si al
 # backend no se llega sin pasar por ese nginx (en compose.yaml no tiene puerto publicado).
 TRUST_X_REAL_IP = os.environ.get("DJANGO_TRUST_X_REAL_IP", "0") == "1"
+
+# La racha con amigos (friends/). Apagada (`DJANGO_FRIEND_STREAK=0`, por ejemplo en una instalación escolar), todas sus
+# rutas responden 404 y la app no la muestra; lo guardado no se borra, y al encenderla vuelve como estaba.
+FRIEND_STREAK = env_bool("DJANGO_FRIEND_STREAK", True)
