@@ -1945,6 +1945,14 @@ export class Vim {
     this.depth--;
   }
 
+  private replayInsert(keys: string[]): void {
+    for (const k of keys) {
+      this.process(k);
+      if (this.failed) break;
+    }
+    if (this.inserting) this.process('Esc');
+  }
+
   /** Repite un operador visual: arma la misma cantidad de texto desde el cursor. Como en Vim, ignora la cuenta. */
   private repeatVisual(lc: Change, v: VisualChange): void {
     if (this.depth > 20) return;
@@ -1956,6 +1964,13 @@ export class Vim {
     // se apretó el `.`.
     const outer = this.repeatingVisual;
     this.repeatingVisual = true;
+    if (!v.block && (v.op === 'I' || v.op === 'A')) {
+      this.startLineInsert(v.op === 'I' ? [row, col] : [endRow, this.appendCol(endRow, v.eol ? Infinity : col, v.cols > 0)], v.count ?? 1, v);
+      this.repeatingVisual = outer;
+      this.replayInsert(lc.keys);
+      this.depth--;
+      return;
+    }
     if (v.block) {
       // Un bloque se repite con sus columnas exactas aunque una línea corta no deje poner el cursor en ellas.
       const eol = v.eol || this.want === Infinity;
@@ -1967,13 +1982,7 @@ export class Vim {
       this.repeatRect = null;
       this.repeatingVisual = outer;
       // `I` y `A` dejan en insertar: lo escrito vuelve a entrar, y Esc lo copia a las demás líneas.
-      if (this.inserting) {
-        for (const k of lc.keys) {
-          this.process(k);
-          if (this.failed) break;
-        }
-        if (this.inserting) this.process('Esc');
-      }
+      if (this.inserting) this.replayInsert(lc.keys);
       this.depth--;
       return;
     }
@@ -1990,11 +1999,7 @@ export class Vim {
     this.repeatingVisual = outer;
     // `c` deja en insertar.
     if (this.inserting) {
-      for (const k of lc.keys) {
-        this.process(k);
-        if (this.failed) break;
-      }
-      if (this.inserting) this.process('Esc');
+      this.replayInsert(lc.keys);
     }
     this.depth--;
   }
@@ -2835,6 +2840,11 @@ export class Vim {
       this.mode = 'cmdline';
       return;
     }
+    if (k === 'I' || k === 'A') {
+      done();
+      this.lineInsert(k, count ?? 1);
+      return;
+    }
     const ops: Record<string, string> = {
       d: 'd', x: 'd', X: 'D', D: 'D', y: 'y', Y: 'Y', c: 'c', s: 'c', C: 'C', S: 'C', R: 'C',
       '>': '>', '<': '<', '~': '~', u: 'u', U: 'U', J: 'J', p: 'p', P: 'P', ':': ':',
@@ -3251,6 +3261,44 @@ export class Vim {
     if (!v || this.repeatingVisual) return;
     const [start, end] = this.putSpan ?? [this.cursor, this.cursor];
     this.lastVisual = { ...v, start, end };
+  }
+
+  /**
+   * `I` y `A` con `v` o `V`, como `op_insert` de Vim, que ahí trabaja por líneas: `I` escribe al principio de la primera
+   * línea, y `A`, después del cursor en la última. Lo raro también es de Vim: con el cursor arriba, `I` escribe en el
+   * cursor y `A` al principio de la última; y tras `$`, `A` escribe antes del último carácter. `.`
+   * escribe desde el cursor, contando las mismas líneas y avanzando lo mismo (`cols`); tras `$`,
+   * antes del último carácter de su línea.
+   */
+  private lineInsert(kind: 'I' | 'A', count: number): void {
+    const { start, end } = this.selection!;
+    const above = this.row < end[0];
+    const col = this.col;
+    let at: Pos = [start[0], above ? col : 0];
+    // `A` no avanza si el cursor termina en la columna 0 de la pantalla (sobre un tab, sí), ni tras `$`.
+    const c = above ? 0 : col;
+    const eol = this.want === Infinity;
+    const len = this.lineLen(end[0]);
+    const step = !eol && len > 0 && (c >= len || screenAt(this.lines[end[0]], c, true) > 0);
+    if (kind === 'A') at = [end[0], this.appendCol(end[0], c, step)];
+    this.exitVisual();
+    const lines = end[0] - start[0] + 1;
+    this.startLineInsert(at, count, { op: kind, linewise: true, lines, cols: step ? 1 : 0, ...(eol ? { eol } : {}), ...(count > 1 ? { count } : {}) });
+  }
+
+  /** La columna del carácter en `col` de esa fila, o la que sigue si `step`. */
+  private appendCol(row: number, col: number, step: boolean): number {
+    const line = this.lines[row];
+    const c = charStart(line, Math.min(col, Math.max(0, line.length - 1)));
+    return step && line !== '' ? c + widthAt(line, c) : c;
+  }
+
+  private startLineInsert(at: Pos, count: number, visual: VisualChange): void {
+    const before: Snapshot = { lines: [...this.lines], cursor: at, marks: this.marks, visual: this.lastVisual };
+    this.emptyDelete = null;
+    this.startInsert('i', count, at);
+    this.pendingUndo = before;
+    this.recordingChange = { reg: null, count: null, keys: [], visual };
   }
 
   private visualOperator(op: string, reg: string | null, undoAt?: Pos, shift?: number, n = 1): void {

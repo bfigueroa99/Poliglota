@@ -2482,3 +2482,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207 (sigue abierto)
 - PR: #294
 - Siguiente: de #207, `I` y `A` con texto seleccionado (`v`, `V`); `<BS>` y espacio entre líneas; el operador `=`.
+
+## Loop 174 · ISSUE · 2026-12-23
+- Qué: `I` y `A` con texto seleccionado (`v`, `V`) escriben donde Vim: `I`, al principio de la primera línea; `A`, después del cursor en la última. Con cuenta, `.` y deshacer.
+- Por qué: antes la tecla se perdía y lo escrito después corría como comandos (`vIhola` borraba y movía cosas). Es de las diferencias con Vim anotadas en #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 3237, backend: tests: 368`. 108 casos sacados de Vim 9.1. En casos al azar quedan diferencias donde Vim corrompe bytes al repetir una `é` y donde una tecla que falla corta lo que sigue. Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), contra Vim: el `.` tras `v$A` y tras una línea vacía escribía en otra columna. Arreglados, con sus casos. Queda anotado `i<C-o>vlIX`, que en Vim sigue escribiendo.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `tech-debt` (de turno): miró el diff y sacó un bucle repetido a `replayInsert`.
+- Issues: #207 (sigue abierto)
+- PR: #295
+- Siguiente: de #207, `<BS>` y espacio entre líneas; el operador `=`; `gi` y `gI`.

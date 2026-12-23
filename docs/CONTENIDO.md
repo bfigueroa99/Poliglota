@@ -264,7 +264,7 @@ que es el nombre de cada lenguaje o herramienta) y se ve si el jugador la pide; 
 
 El editor de la app es un Vim propio (`frontend/src/vim/engine.ts`, con tests en `engine.test.ts`): modos normal,
 insertar, reemplazar (`R`, con conteo y `.`; Retroceso devuelve lo pisado), visual (`v`, `V`, con cuenta para `>` y `<`:
-`V3>`; `gv` vuelve a la última selección, y `p` en visual deja lo borrado en el registro sin nombre), bloque visual
+`V3>`; `I` y `A` escriben al principio de la primera línea y después del cursor; `gv` vuelve a la última selección, y `p` en visual deja lo borrado en el registro sin nombre), bloque visual
 (`<C-v>`, con `o O d x X D y Y r ~ u U`, `I A` para escribir en cada línea, `c s C` para cambiar el bloque,
 `p P` sobre él y `p`/`P` de un bloque; todavía sin `> < J S R gJ gp gP` ni objetos de texto, que avisan) y línea de comandos;
 `h j k l w b e W B E ge 0 ^ $ g_ gg G gj gk g0 g^ g$ H M L f F t T ; , % 50% 4| ( ) { } n N * # g* g#`; operadores `d c y > < g~ gu gU` con movimientos, conteos y objetos de texto (`iw aw iW aW i" a" i' a' i( a( ib
