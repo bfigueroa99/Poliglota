@@ -1,5 +1,6 @@
 // Las sesiones que no son un nivel: el repaso del día, repasar por adelantado, la práctica libre de una pista, la
 // prueba para saltar un mundo y el reto del día. Cada una arma su lista de ejercicios y se la pasa al reproductor.
+// El repaso, el reto y la prueba siguen la partida que quedó a medias (core/resume.ts, #240).
 
 import { useEffect, useMemo, useState } from 'react';
 import { dailyChallenge, dailyTrackIds, isDailyCodeDone, isDailyDone, type DailyChallenge } from '../core/daily';
@@ -385,6 +386,17 @@ export function PlacementSession({ trackId, worldIndex }: { trackId: string; wor
     () => (track && boss ? boss.exercises.map((exercise) => ({ exercise, key: exerciseKey(track.id, boss.id, exercise), trackId: track.id, levelId: boss.id, syntax: track.syntax })) : null),
     [track, boss],
   );
+  // La prueba de este mundo que quedó a medias sigue donde iba, con sus vidas y sus errores (#240): recargar no da otra
+  // vuelta. Si el jefe cambió (otros ejercicios), empieza de nuevo.
+  const [saved] = useState(() => {
+    const play = loadSavedPlay();
+    return play && play.kind === 'placement' && play.trackId === trackId && play.worldIndex === worldIndex ? play : null;
+  });
+  const resume = items && saved && sameKeys(items, saved) ? saved : undefined;
+  // El jefe cambió: lo que quedó a medias ya no se puede seguir, se olvida.
+  useEffect(() => {
+    if (items && saved && !sameKeys(items, saved)) clearSavedPlay(saved.id);
+  }, [items, saved]);
 
   if (summary && track === undefined) return <Loading text="Preparando la prueba…" />;
   if (!summary || !track || !world || !items) {
@@ -408,6 +420,7 @@ export function PlacementSession({ trackId, worldIndex }: { trackId: string; wor
         backHref: hrefFor({ name: 'track', trackId }),
         backLabel: 'Volver al mapa',
         placement: { track: summary, worldIndex, worldTitle: world.title },
+        ...(resume ? { resume } : {}),
       }}
     />
   );
