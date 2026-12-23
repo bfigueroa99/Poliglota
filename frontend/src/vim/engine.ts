@@ -50,12 +50,13 @@ interface BlockRect {
 }
 
 /**
- * Un `I` o `A` en un bloque, mientras se escribe en su primera línea (`op_insert` de Vim): `col` es donde empezó a
+ * Un `I`, `A` o `c` en un bloque, mientras se escribe en su primera línea (`op_insert` de Vim): `col` es donde empezó a
  * escribirse, y `pre`, cuántas unidades había desde ahí hasta el final de la línea. Al salir, lo que la línea creció
  * desde ahí es lo escrito.
  */
 interface BlockInsert {
-  kind: 'I' | 'A';
+  /** `c` es el cambio de un bloque (`op_change` de Vim): lo escrito va a las demás líneas desde la columna izquierda. */
+  kind: 'I' | 'A' | 'c';
   rect: BlockRect;
   col: number;
   pre: number;
@@ -186,7 +187,7 @@ const SIMPLE_ACTIONS = new Set([
 ]);
 const ARG_ACTIONS = new Set(['r', 'q', '@', 'm', 'z', 'Z']);
 /** Operadores que el bloque visual todavía no tiene: avisan en vez de hacer otra cosa que Vim. */
-const BLOCK_PENDING = new Set(['c', 's', 'C', 'S', 'R', '>', '<', 'J', 'p', 'P']);
+const BLOCK_PENDING = new Set(['S', 'R', '>', '<', 'J']);
 /** Lo que `.` repite: lo que cambia el texto. */
 const REPEATABLE = new Set([
   'x', 'X', 'D', 'C', 's', 'S', 'p', 'P', 'J', '~', 'r', 'i', 'a', 'I', 'A', 'o', 'O', 'R', 'C-a', 'C-x',
@@ -1425,8 +1426,8 @@ export class Vim {
     else this.fail();
   }
 
-  private put(reg: string, n: number, before: boolean): void {
-    const val = this.registers[reg];
+  /** `val`, si se da, es lo que se pone en vez de lo que el registro tiene ahora (`p` en un bloque lo lee antes de borrar). */
+  private put(reg: string, n: number, before: boolean, val: Register | undefined = this.registers[reg]): void {
     if (!val) {
       this.message = `El registro ${reg} está vacío`;
       this.fail();
@@ -1464,12 +1465,16 @@ export class Vim {
    * bloque, salvo la última copia en una línea que no tiene nada después.
    */
   private putBlock(val: Register, n: number, before: boolean): void {
+    // Como `p` en Vim: después del carácter del cursor, salvo en una línea vacía, donde no hay carácter.
+    this.placeBlock(val, n, this.row, before || this.lineLen() === 0 ? this.col : this.col + 1);
+  }
+
+  /** Pone las piezas de un bloque desde `row`, en la columna `col` (que puede ser el final de la línea). */
+  private placeBlock(val: Register, n: number, row: number, col: number): void {
     const pieces = val.text.split('\n');
     const width = val.block!.width;
-    // Como `p` en Vim: después del carácter del cursor, salvo en una línea vacía, donde no hay carácter.
-    const col = before || this.lineLen() === 0 ? this.col : this.col + 1;
     pieces.forEach((piece, j) => {
-      const r = this.row + j;
+      const r = row + j;
       if (r > this.last) this.lines.push('');
       const line = this.lines[r];
       const short = line.length <= col;
@@ -1480,7 +1485,7 @@ export class Vim {
       }
       this.lines[r] = line.slice(0, col).padEnd(col, ' ') + ins + line.slice(col);
     });
-    this.setCursor([this.row, col]);
+    this.setCursor([row, col]);
   }
 
   private join(n: number): void {
@@ -2307,13 +2312,24 @@ export class Vim {
 
   /**
    * Una tecla de operador en el bloque visual. Devuelve false si no es de un operador (un movimiento, `g` a medias).
-   * Lo que el bloque todavía no tiene (`c`, `I`, `A`, `p`…) lo dice y deja la selección como estaba.
+   * Lo que el bloque todavía no tiene (`>`, `J`, los objetos de texto…) lo dice y deja la selección como estaba.
    */
   private blockKey(keys: string[], reg: string | null, count: number | null): boolean {
     const k = keys[0];
     if (k === 'I' || k === 'A') {
       this.pending = [];
       this.blockInsert(k, count ?? 1);
+      return true;
+    }
+    // `c` y `s` cambian el bloque; `C`, desde el bloque hasta el final de cada línea.
+    if (k === 'c' || k === 's' || k === 'C') {
+      this.pending = [];
+      this.blockOperator('c', reg, { toEol: k === 'C' });
+      return true;
+    }
+    if (k === 'p' || k === 'P') {
+      this.pending = [];
+      this.blockPut(k, reg, count ?? 1);
       return true;
     }
     if (k === 'r') {
@@ -2342,7 +2358,7 @@ export class Vim {
     if (BLOCK_PENDING.has(k) || k === 'i' || k === 'a') {
       this.pending = [];
       const what = k === 'i' || k === 'a' ? k + keys[1] : k;
-      this.message = `«${what}» todavía no funciona en el bloque visual: aquí van d, x, X, D, y, Y, r, ~, u, U, g~, gu, gU, I, A, o y O`;
+      this.message = `«${what}» todavía no funciona en el bloque visual: aquí van d, x, X, D, y, Y, c, s, C, p, P, r, ~, u, U, g~, gu, gU, I, A, o y O`;
       this.fail();
       return true;
     }
@@ -2354,7 +2370,8 @@ export class Vim {
    * con un bloque: cada línea pierde (o cambia) sus columnas del bloque, y el registro guarda una pieza por línea. Una
    * línea que no llega al bloque aporta tantos espacios como su ancho (vacía si termina justo donde empieza). Un bloque
    * hasta el final (`$`, `D`) mide hasta el final de su línea más larga, y su ancho para `p` es uno menos, como en Vim
-   * (`op_yank` resta uno a `y_width` cuando `curswant` es `MAXCOL`).
+   * (`op_yank` resta uno a `y_width` cuando `curswant` es `MAXCOL`). `c` borra como `d` y se queda escribiendo en la
+   * primera línea: al salir, `finishBlockInsert` copia lo escrito en las demás.
    */
   private blockOperator(op: string, reg: string | null, opts: { ch?: string; toEol?: boolean; undoAt?: Pos } = {}): void {
     const rect = this.blockRect();
@@ -2376,25 +2393,31 @@ export class Vim {
       pieces.push(line.length < left ? ' '.repeat(span) : piece);
       if (line.length <= left) continue;
       let next = piece;
-      if (op === 'd') next = '';
+      if (op === 'd' || op === 'c') next = '';
       else if (op === 'r') next = opts.ch!.repeat(piece.length);
       else if (op === 'u') next = piece.toLowerCase();
       else if (op === 'U') next = piece.toUpperCase();
       else if (op === '~') next = [...piece].map(toggleCase).join('');
       this.lines[r] = line.slice(0, left) + next + line.slice(end);
     }
-    if (op === 'y' || op === 'd') this.store(reg, pieces.join('\n'), false, op === 'y' ? 'yank' : 'delete', { width });
+    if (op !== 'r' && op !== '~' && op !== 'u' && op !== 'U') {
+      this.store(reg, pieces.join('\n'), false, op === 'y' ? 'yank' : 'delete', { width });
+    }
     this.setCursor([top, left]);
     if (op === 'y') return;
+    const eol = right === Infinity;
+    const visual: VisualChange = { op, linewise: false, lines: bottom - top + 1, cols: eol ? 0 : span, block: true, ...(eol ? { eol } : {}), ...(op === 'r' ? { ch: opts.ch } : {}) };
+    if (op === 'c') {
+      // Como `I` en la columna del bloque: el borrado y lo escrito son un solo paso de deshacer, y `.` repite los dos.
+      this.startInsert('c', 1, [top, left]);
+      this.blockIns = { kind: 'c', rect: { top, bottom, left, right }, col: left, pre: this.lineLen(top) - left, longest };
+      this.pendingUndo = before;
+      this.recordingChange = { reg, count: null, keys: [], visual };
+      return;
+    }
     if (!sameLines(before.lines, this.lines)) this.pushUndo(before);
     // Aunque no haya cambiado nada (un bloque sobre líneas vacías), `.` lo repite, como en Vim.
-    const eol = right === Infinity;
-    this.lastChange = {
-      reg: op === 'r' ? null : reg,
-      count: null,
-      keys: [],
-      visual: { op, linewise: false, lines: bottom - top + 1, cols: eol ? 0 : span, block: true, ...(eol ? { eol } : {}), ...(op === 'r' ? { ch: opts.ch } : {}) },
-    };
+    this.lastChange = { reg: op === 'r' ? null : reg, count: null, keys: [], visual };
   }
 
   /**
@@ -2449,6 +2472,10 @@ export class Vim {
   private finishBlockInsert(): void {
     const b = this.blockIns;
     this.blockIns = null;
+    if (b?.kind === 'c') {
+      this.finishBlockChange(b);
+      return;
+    }
     if (!b || this.row !== b.rect.top) return;
     const { top, bottom, left, right } = b.rect;
     const eol = right === Infinity;
@@ -2501,6 +2528,67 @@ export class Vim {
     }
     this.setCursor([top, cursor]);
     this.want = this.col;
+  }
+
+  /**
+   * Al salir del `c` de un bloque, como `op_change` de Vim: si la primera línea creció, lo que creció desde la columna del
+   * bloque va a las demás líneas, salvo a las que no llegan a esa columna. Vim no mira dónde quedó el cursor (con `<Down>`
+   * también copia) y lo deja donde lo dejó Esc.
+   */
+  private finishBlockChange(b: BlockInsert): void {
+    const { top, bottom } = b.rect;
+    const first = this.lines[top];
+    const grown = first.length - (b.col + b.pre);
+    if (grown <= 0) return;
+    const text = first.slice(b.col, b.col + grown);
+    for (let r = top + 1; r <= Math.min(bottom, this.last); r++) {
+      const l = this.lines[r];
+      if (l.length >= b.col) this.lines[r] = l.slice(0, b.col) + text + l.slice(b.col);
+    }
+  }
+
+  /**
+   * `p` y `P` sobre un bloque, como `nv_put` y `do_put` de Vim: primero se borra el bloque (con `p`, al registro sin
+   * nombre; `P` no lo toca) y después se pone el registro donde estaba. Un bloque va en su columna, línea por línea; un
+   * texto de una línea se repite en cada línea del bloque que llega a su columna; uno de varias líneas va en la primera;
+   * y uno por líneas, debajo del bloque (`p`) o encima (`P`). `.` repite solo el borrado.
+   */
+  private blockPut(k: 'p' | 'P', reg: string | null, n: number): void {
+    // El registro se lee antes de borrar: con `p`, el borrado lo reemplaza.
+    const name = reg ?? '"';
+    const val = this.registers[name];
+    const { top, bottom, left } = this.blockRect();
+    const lines = [...this.lines];
+    const lastStep = this.undoStack[this.undoStack.length - 1];
+    this.blockOperator('d', k === 'P' ? '_' : null);
+    if (!val) {
+      this.message = `El registro ${name} está vacío`;
+      return;
+    }
+    if (val.block) {
+      this.placeBlock(val, n, top, left);
+    } else if (val.linewise) {
+      const at = k === 'P' ? top : bottom + 1;
+      const added: string[] = [];
+      for (let i = 0; i < n; i++) added.push(...val.text.split('\n'));
+      this.lines.splice(at, 0, ...added);
+      this.setCursor([at, this.fnb(at)]);
+    } else if (!val.text.includes('\n')) {
+      const text = val.text.repeat(n);
+      for (let r = top; r <= bottom; r++) {
+        const l = this.lines[r];
+        if (l.length >= left) this.lines[r] = l.slice(0, left) + text + l.slice(left);
+      }
+      this.setCursor([top, left + text.length - 1]);
+    } else {
+      this.row = top;
+      this.col = left;
+      this.put(name, n, true, val);
+    }
+    // Si el borrado no cambió nada (un bloque sobre líneas que no llegan), lo puesto igual es un paso de deshacer.
+    if (this.undoStack[this.undoStack.length - 1] === lastStep && !sameLines(lines, this.lines)) {
+      this.pushUndo({ lines, cursor: [top, left], from: top });
+    }
   }
 
   private visualOperator(op: string, reg: string | null, undoAt?: Pos, shift?: number): void {
