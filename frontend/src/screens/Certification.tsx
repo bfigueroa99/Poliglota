@@ -9,9 +9,9 @@
 
 import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { api, type IssuedCertificate } from '../api';
-import { certificationStatus, examItems, examPassMark } from '../core/certification';
+import { certificationStatus, examItems, examPassMark, levelsRequired, worldsRequired } from '../core/certification';
 import { cleanName, EXAM_PASS, EXAM_SIZE, NAME_MAX } from '../core/exams';
-import { applyCertificate, dayOf, type AppliedResult } from '../core/game';
+import { allLevels, applyCertificate, dayOf, isCompleted, type AppliedResult } from '../core/game';
 import type { TrackSummary } from '../core/types';
 import { hrefFor, useFullTrack, useGame, useTrack } from '../state';
 import { TrackBadge } from '../ui/common';
@@ -88,6 +88,11 @@ function Requirements({ track }: { track: TrackSummary }) {
   const projects = WORKSHOP_LIST.filter((w) => w.trackId === track.id);
   const [claimed, setClaimed] = useState<AppliedResult | null>(null);
   const levelsOk = status.levels.done === status.levels.total;
+  // Menos niveles que los de la pista: un mundo que llegó después de que aprobó, o que todavía no se publica (#254).
+  const fewer = status.levels.total < allLevels(track).length;
+  const pendingWorlds = worldsRequired(track, status.exam?.passedAt)
+    .map((w) => ({ world: w, left: w.levels.filter((l) => !isCompleted(progress, track.id, l.id)) }))
+    .filter((it) => it.left.length > 0);
   const projectsOk = status.workshops.pending.length === 0;
 
   return (
@@ -106,15 +111,26 @@ function Requirements({ track }: { track: TrackSummary }) {
       </p>
 
       <ol className="cert-steps" aria-label="Lo que pide la certificación">
-        <Requirement done={levelsOk} title="Todos los niveles" id={`${ids}-levels`}>
+        <Requirement done={levelsOk} title={fewer ? 'Los niveles que pide' : 'Todos los niveles'} id={`${ids}-levels`}>
           <p>
-            {status.levels.done} de {plural(status.levels.total, 'nivel', 'niveles')} terminados. Los que saltaste con la prueba de un mundo cuentan: el examen
-            comprueba lo que sabes.
+            {status.levels.done} de {plural(status.levels.total, 'nivel', 'niveles')} terminados
+            {fewer ? (status.passed ? ': los que pedía la pista cuando aprobaste el examen' : ': los mundos que acaban de llegar todavía no se piden') : ''}. Los
+            que saltaste con la prueba de un mundo cuentan: el examen comprueba lo que sabes.
           </p>
           {!levelsOk && (
-            <a className="btn ghost small-btn" href={hrefFor({ name: 'track', trackId: track.id })}>
-              Ir al mapa de {track.name}
-            </a>
+            <>
+              <ul className="cert-pending">
+                {pendingWorlds.map(({ world, left }) => (
+                  <li key={world.id}>
+                    <a href={hrefFor({ name: 'level', trackId: track.id, levelId: left[0].id })}>Mundo: {world.title}</a> ({plural(left.length, 'nivel', 'niveles')}{' '}
+                    por terminar)
+                  </li>
+                ))}
+              </ul>
+              <a className="btn ghost small-btn" href={hrefFor({ name: 'track', trackId: track.id })}>
+                Ir al mapa de {track.name}
+              </a>
+            </>
           )}
         </Requirement>
 
@@ -175,7 +191,7 @@ function Requirements({ track }: { track: TrackSummary }) {
           ) : status.canClaim ? (
             <ClaimForm track={track} onClaimed={setClaimed} />
           ) : (
-            <p className="muted">Se reclama al aprobar el examen.</p>
+            <p className="muted">{status.passed ? 'Se reclama cuando termines lo de arriba.' : 'Se reclama al aprobar el examen.'}</p>
           )}
         </Requirement>
       </ol>
@@ -372,7 +388,9 @@ export function CertificateView({ trackId }: { trackId: string }) {
       />
     );
   }
-  const levels = track.worlds.reduce((n, w) => n + w.levels.length, 0);
+  // Lo mismo con los niveles: sin los mundos que llegaron después de que aprobó el examen (o que no se publican aún).
+  const levels = levelsRequired(track, exam?.passedAt).length;
+  const fewer = levels < track.worlds.reduce((n, w) => n + w.levels.length, 0);
   const url = issued ? verifyUrl(issued.code) : null;
   return (
     <main className="page narrow cert-page">
@@ -388,7 +406,7 @@ export function CertificateView({ trackId }: { trackId: string }) {
         <p className="certificate-line">Se certifica que</p>
         <p className="certificate-name">{cert.name}</p>
         <p className="certificate-line">
-          terminó los {plural(levels, 'nivel', 'niveles')} de la pista {track.name}
+          terminó los {plural(levels, 'nivel', 'niveles')} {fewer ? 'que pedía' : 'de'} la pista {track.name}
           {projects.length > 0 ? ` y sus ${plural(projects.length, 'proyecto')}` : ''}
           {exam ? `, y aprobó su examen con ${exam.best} de ${exam.total}` : ''}.
         </p>
