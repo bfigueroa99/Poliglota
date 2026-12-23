@@ -2,7 +2,7 @@
 // renombran. Cada paso tiene que fallar con su código de partida y pasar con su solución (content.test.ts).
 
 import { codeOnly, defined, isFunction, logged, near, returned, same, valueOf } from '../grade';
-import type { WorkshopDef } from '../types';
+import type { StepRun, WorkshopDef } from '../types';
 
 const py = (code: string) => codeOnly(code, 'python');
 /** Una f-string (con `f` antes de las comillas) que usa `{nombre}`. */
@@ -368,4 +368,569 @@ const turnos: WorkshopDef = {
   ],
 };
 
-export const PYTHON_WORKSHOPS: WorkshopDef[] = [combustible, turnos];
+// ── Taller: Lecturas de sensores ─────────────────────────────────────────────
+
+/** El código sin comentarios, con los textos intactos: para las pruebas de sintaxis que miran una clave entre comillas. */
+const noComments = (code: string) => code.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|#.*$/gm, (_m, text: string | undefined) => text ?? '');
+
+/** Si la llamada número `i` lanzó un error y su mensaje dice `text` («ValueError: …»). */
+const raised = (run: StepRun, i: number, text: string) => {
+  const c = run.calls[i];
+  return c !== undefined && !c.ok && c.error.includes(text);
+};
+/** Si la llamada número `i` terminó bien y devolvió `None`. */
+const returnedNone = (run: StepRun, i: number) => returned(run, i) === null && run.calls[i]?.ok === true;
+
+const SENS_0 = `# Las lecturas de los sensores
+`;
+const SENS_1 = `${SENS_0}limits = {"temperatura": 40, "presion": 110}
+print(limits["temperatura"])
+`;
+const SENS_2 = `${SENS_1}limits["radiacion"] = 5
+`;
+const SENS_3 = `${SENS_2}
+
+def limit_of(sensor):
+    return limits.get(sensor)
+`;
+const SENS_4 = `${SENS_3}
+
+def parse_reading(line):
+    name, value = line.split("=")
+    return name.strip(), float(value)
+`;
+const SENS_5 = SENS_4.replace(
+  `def parse_reading(line):
+`,
+  `def parse_reading(line):
+    if "=" not in line:
+        raise ValueError(f"lectura sin =: {line}")
+`,
+);
+const SENS_6 = `${SENS_5}
+
+def safe_reading(line):
+    try:
+        return parse_reading(line)
+    except ValueError:
+        return None
+`;
+const SENS_7 = `${SENS_6}
+
+def status(line):
+    reading = safe_reading(line)
+    if reading is None:
+        return "error"
+    name, value = reading
+    limit = limit_of(name)
+    if limit is None:
+        return "desconocido"
+    if value > limit:
+        return "alarma"
+    return "ok"
+`;
+const SENS_8 = `${SENS_7}
+
+def summary(lines):
+    counts = {}
+    for line in lines:
+        key = status(line)
+        counts[key] = counts.get(key, 0) + 1
+    return counts
+`;
+const SENS_9 = `${SENS_8}
+
+log = ["temperatura=38.5", "presion=125", "radiacion=alta"]
+print(f"Alarmas: {summary(log).get('alarma', 0)}")
+`;
+
+const sensores: WorkshopDef = {
+  id: 'lecturas-de-sensores',
+  kind: 'taller',
+  lang: 'python',
+  trackId: 'python',
+  title: 'Lecturas de sensores',
+  tagline: 'Leer lo que mandan los sensores de la nave, sin caerse con una línea rota, y avisar cuando algo pasa del límite.',
+  topics: ['diccionarios', 'funciones', 'split', 'try y except', 'raise'],
+  intro:
+    'Los sensores de la nave mandan líneas de texto como `temperatura=38.5`, y a veces llegan rotas. Vas a armar el ' +
+    'programa que las **lee**: un diccionario de límites, funciones que separan cada línea, errores que se lanzan y se ' +
+    'atrapan, y un resumen de cuántas lecturas están bien, en alarma o rotas.',
+  start: SENS_0,
+  steps: [
+    {
+      instructions: [
+        'Un **diccionario** guarda pares de clave y valor entre llaves, y se lee con la clave entre corchetes:',
+        '',
+        '```python',
+        'crew = {"piloto": "Ada", "radio": "Lin"}',
+        'print(crew["radio"])  # Lin',
+        '```',
+        '',
+        'Crea `limits` con el máximo que aguanta cada sensor: `"temperatura"` hasta `40` y `"presion"` hasta `110`. ' +
+          'Después imprime el límite de `"temperatura"` leyéndolo del diccionario.',
+      ].join('\n'),
+      tests: [
+        {
+          text: '`limits` es `{"temperatura": 40, "presion": 110}`.',
+          hint: 'Las claves van entre comillas y los valores son números.',
+          check: (run) => same(valueOf(run, 'limits'), { temperatura: 40, presion: 110 }),
+        },
+        { text: 'Imprimes `40`.', hint: 'Lee la clave entre corchetes: `limits["temperatura"]`.', check: (run) => logged(run, '40') },
+        {
+          text: 'Lo lees con `limits["temperatura"]`.',
+          hint: 'Si el límite cambia, lo impreso tiene que cambiar solo: no escribas el `40` a mano.',
+          check: (_run, code) => /\blimits\s*\[\s*["']temperatura["']\s*\]/.test(noComments(code)),
+        },
+      ],
+      solution: SENS_1,
+      inspect: { vars: ['limits'] },
+    },
+    {
+      instructions: [
+        'Asignar a una clave que no está la **agrega**; a una que está, la cambia:',
+        '',
+        '```python',
+        'crew["cocina"] = "Bo"  # ahora hay tres',
+        '```',
+        '',
+        'Llegó un sensor nuevo: agrega a `limits` la clave `"radiacion"` con `5`, en una línea aparte (sin tocar la de arriba).',
+      ].join('\n'),
+      tests: [
+        {
+          text: '`limits` termina con `"radiacion"` en `5`.',
+          hint: 'Siguen las otras dos claves: `{"temperatura": 40, "presion": 110, "radiacion": 5}`.',
+          check: (run) => same(valueOf(run, 'limits'), { temperatura: 40, presion: 110, radiacion: 5 }),
+        },
+        {
+          text: 'La agregas con `limits["radiacion"] = 5`.',
+          hint: 'Una asignación a la clave nueva, no otra vez el diccionario entero.',
+          check: (_run, code) => /^limits\s*\[\s*["']radiacion["']\s*\]\s*=/m.test(noComments(code)),
+        },
+      ],
+      solution: SENS_2,
+      inspect: { vars: ['limits'] },
+    },
+    {
+      instructions: [
+        'Leer con corchetes una clave que no está lanza un `KeyError` y corta el programa. `.get` no: devuelve `None`, ' +
+          'o lo que le pases como segundo argumento.',
+        '',
+        '```python',
+        'crew.get("radio")     # "Lin"',
+        'crew.get("medico")    # None',
+        'crew.get("medico", "nadie")  # "nadie"',
+        '```',
+        '',
+        'Define `limit_of(sensor)`, que devuelva el límite de ese sensor, o `None` si `limits` no lo tiene.',
+      ].join('\n'),
+      tests: [
+        { text: 'Hay una función `limit_of` con un parámetro.', hint: '`def limit_of(sensor):`', check: (run) => isFunction(run, 'limit_of', 1) },
+        { text: '`limit_of("presion")` devuelve `110`.', hint: 'Busca el sensor en `limits` y devuélvelo con `return`.', check: (run) => returned(run, 0) === 110 },
+        { text: '`limit_of("radiacion")` devuelve `5`.', hint: 'Usa el parámetro, no una clave escrita a mano.', check: (run) => returned(run, 1) === 5 },
+        {
+          text: '`limit_of("ruido")` devuelve `None`.',
+          hint: 'Con `limits["ruido"]` sale un `KeyError`; `limits.get("ruido")` da `None`.',
+          check: (run) => returnedNone(run, 2),
+        },
+      ],
+      solution: SENS_3,
+      inspect: {
+        vars: ['limit_of'],
+        calls: [
+          { fn: 'limit_of', args: ['presion'] },
+          { fn: 'limit_of', args: ['radiacion'] },
+          { fn: 'limit_of', args: ['ruido'] },
+        ],
+      },
+    },
+    {
+      instructions: [
+        '`split` corta un texto donde aparece un separador y da la lista de los pedazos; `strip` le quita los espacios de ' +
+          'los bordes, y `float` convierte un texto en número. Una función puede devolver dos cosas separadas por coma:',
+        '',
+        '```python',
+        'a, b = "Ada:36".split(":")  # a = "Ada", b = "36"',
+        '" hola ".strip()            # "hola"',
+        'float("36")                 # 36.0',
+        '```',
+        '',
+        'Define `parse_reading(line)`, que corte la línea en el `=` y devuelva el nombre del sensor (sin espacios en los ' +
+          'bordes) y el valor como número.',
+      ].join('\n'),
+      tests: [
+        { text: 'Hay una función `parse_reading` con un parámetro.', hint: '`def parse_reading(line):`', check: (run) => isFunction(run, 'parse_reading', 1) },
+        {
+          text: '`parse_reading("temperatura=38.5")` devuelve `("temperatura", 38.5)`.',
+          hint: 'Corta con `line.split("=")` y devuelve `name, float(value)`.',
+          check: (run) => same(returned(run, 0), ['temperatura', 38.5]),
+        },
+        {
+          text: '`parse_reading("presion = 101")` devuelve `("presion", 101.0)`.',
+          hint: 'El nombre queda con un espacio al final: quítaselo con `.strip()`.',
+          check: (run) => same(returned(run, 1), ['presion', 101]),
+        },
+      ],
+      solution: SENS_4,
+      inspect: {
+        vars: ['parse_reading'],
+        calls: [
+          { fn: 'parse_reading', args: ['temperatura=38.5'] },
+          { fn: 'parse_reading', args: ['presion = 101'] },
+        ],
+      },
+    },
+    {
+      instructions: [
+        'Una línea sin `=` hace fallar a `parse_reading` con un error que no dice qué pasó («not enough values to ' +
+          'unpack»). Una función puede **lanzar** su propio error con `raise`, y explicar el problema:',
+        '',
+        '```python',
+        'def age(text):',
+        '    if not text.isdigit():',
+        '        raise ValueError(f"edad no válida: {text}")',
+        '    return int(text)',
+        '```',
+        '',
+        'Haz que `parse_reading`, antes de cortar, lance `ValueError(f"lectura sin =: {line}")` si la línea no tiene `=`.',
+      ].join('\n'),
+      tests: [
+        {
+          text: '`parse_reading("temperatura 38.5")` lanza `ValueError: lectura sin =: temperatura 38.5`.',
+          hint: 'Pregunta `if "=" not in line:` y lanza el error con `raise`.',
+          check: (run) => raised(run, 0, 'ValueError: lectura sin =: temperatura 38.5'),
+        },
+        {
+          text: '`parse_reading("temperatura=38.5")` sigue devolviendo `("temperatura", 38.5)`.',
+          hint: 'El `raise` va dentro del `if`: con `=`, la función sigue como antes.',
+          check: (run) => same(returned(run, 1), ['temperatura', 38.5]),
+        },
+      ],
+      solution: SENS_5,
+      inspect: {
+        calls: [
+          { fn: 'parse_reading', args: ['temperatura 38.5'] },
+          { fn: 'parse_reading', args: ['temperatura=38.5'] },
+        ],
+      },
+    },
+    {
+      instructions: [
+        'Un error se **atrapa** con `try` y `except`: si algo dentro del `try` lanza ese error, el programa no se corta y ' +
+          'sigue en el `except`.',
+        '',
+        '```python',
+        'try:',
+        '    years = age("mucho")',
+        'except ValueError:',
+        '    years = None',
+        '```',
+        '',
+        'Define `safe_reading(line)`, que devuelva lo mismo que `parse_reading(line)`, o `None` si `parse_reading` lanza ' +
+          'un `ValueError` (la línea sin `=`, o un valor que no es número, como `presion=mucha`).',
+      ].join('\n'),
+      tests: [
+        { text: 'Hay una función `safe_reading` con un parámetro.', hint: '`def safe_reading(line):`', check: (run) => isFunction(run, 'safe_reading', 1) },
+        {
+          text: '`safe_reading("presion=99")` devuelve `("presion", 99.0)`.',
+          hint: 'Dentro del `try`, devuelve lo que da `parse_reading(line)`.',
+          check: (run) => same(returned(run, 0), ['presion', 99]),
+        },
+        {
+          text: '`safe_reading("presion=mucha")` devuelve `None`.',
+          hint: '`float("mucha")` lanza un `ValueError`: atrápalo con `except ValueError:`.',
+          check: (run) => returnedNone(run, 1),
+        },
+        { text: '`safe_reading("ruido")` devuelve `None`.', hint: 'Es el `ValueError` que lanzaste en el paso anterior.', check: (run) => returnedNone(run, 2) },
+        {
+          text: 'Atrapas el error con `except ValueError`.',
+          hint: 'Un `except:` solo atraparía también los errores del programa, y los escondería.',
+          check: (_run, code) => /^\s*try\s*:/m.test(py(code)) && /^\s*except\s+(?:ValueError\b|\([^)]*\bValueError\b[^)]*\))/m.test(py(code)),
+        },
+      ],
+      solution: SENS_6,
+      inspect: {
+        vars: ['safe_reading'],
+        calls: [
+          { fn: 'safe_reading', args: ['presion=99'] },
+          { fn: 'safe_reading', args: ['presion=mucha'] },
+          { fn: 'safe_reading', args: ['ruido'] },
+        ],
+      },
+    },
+    {
+      instructions: [
+        'Ahora se juntan las piezas. `None` se pregunta con `is None`, y una función puede devolver apenas sabe la respuesta:',
+        '',
+        '```python',
+        'if years is None:',
+        '    return "sin edad"',
+        '```',
+        '',
+        'Define `status(line)`, que devuelva un texto:',
+        '',
+        '- `"error"` si la línea no se puede leer (usa `safe_reading`);',
+        '- `"desconocido"` si el sensor no está en `limits` (usa `limit_of`);',
+        '- `"alarma"` si el valor pasa del límite (es **mayor**);',
+        '- `"ok"` si no.',
+      ].join('\n'),
+      tests: [
+        { text: 'Hay una función `status` con un parámetro.', hint: '`def status(line):`', check: (run) => isFunction(run, 'status', 1) },
+        { text: '`status("temperatura=45")` devuelve `"alarma"`.', hint: 'El límite de la temperatura es 40.', check: (run) => returned(run, 0) === 'alarma' },
+        { text: '`status("temperatura=40")` devuelve `"ok"`.', hint: 'Justo en el límite no es alarma: `>`, no `>=`.', check: (run) => returned(run, 1) === 'ok' },
+        { text: '`status("ruido=3")` devuelve `"desconocido"`.', hint: '`limit_of("ruido")` da `None`.', check: (run) => returned(run, 2) === 'desconocido' },
+        { text: '`status("presion=")` devuelve `"error"`.', hint: '`float("")` lanza un `ValueError`, y `safe_reading` da `None`.', check: (run) => returned(run, 3) === 'error' },
+      ],
+      solution: SENS_7,
+      inspect: {
+        vars: ['status'],
+        calls: [
+          { fn: 'status', args: ['temperatura=45'] },
+          { fn: 'status', args: ['temperatura=40'] },
+          { fn: 'status', args: ['ruido=3'] },
+          { fn: 'status', args: ['presion='] },
+        ],
+      },
+    },
+    {
+      instructions: [
+        'Para **contar** con un diccionario, se suma 1 a la clave; `.get(clave, 0)` da `0` la primera vez, cuando la ' +
+          'clave todavía no está:',
+        '',
+        '```python',
+        'votes = {}',
+        'for name in ["Ada", "Lin", "Ada"]:',
+        '    votes[name] = votes.get(name, 0) + 1',
+        '# {"Ada": 2, "Lin": 1}',
+        '```',
+        '',
+        'Define `summary(lines)`, que devuelva un diccionario con cuántas líneas dieron cada estado de `status`.',
+      ].join('\n'),
+      tests: [
+        { text: 'Hay una función `summary` con un parámetro.', hint: '`def summary(lines):`', check: (run) => isFunction(run, 'summary', 1) },
+        {
+          text: '`summary(["temperatura=45", "presion=100", "presion=90", "x"])` devuelve `{"alarma": 1, "ok": 2, "error": 1}`.',
+          hint: 'Recorre las líneas, pide su `status` y suma 1 a esa clave.',
+          check: (run) => same(returned(run, 0), { alarma: 1, ok: 2, error: 1 }),
+        },
+        { text: '`summary([])` devuelve `{}`.', hint: 'Sin líneas, el diccionario queda vacío: no pongas claves en `0`.', check: (run) => same(returned(run, 1), {}) },
+      ],
+      solution: SENS_8,
+      inspect: {
+        vars: ['summary'],
+        calls: [
+          { fn: 'summary', args: [['temperatura=45', 'presion=100', 'presion=90', 'x']] },
+          { fn: 'summary', args: [[]] },
+        ],
+      },
+    },
+    {
+      instructions: [
+        'Llegó el registro de hoy. Crea `log` con estas tres líneas, en este orden: `"temperatura=38.5"`, `"presion=125"` ' +
+          'y `"radiacion=alta"`.',
+        '',
+        'Después imprime `Alarmas: <cuántas>` con una f-string, contando con `summary(log)`. Si no hubiera ninguna, ' +
+          'tendría que salir `Alarmas: 0`: usa `.get` con un valor por defecto.',
+      ].join('\n'),
+      tests: [
+        {
+          text: '`log` es `["temperatura=38.5", "presion=125", "radiacion=alta"]`.',
+          hint: 'Una lista de textos, entre corchetes.',
+          check: (run) => same(valueOf(run, 'log'), ['temperatura=38.5', 'presion=125', 'radiacion=alta']),
+        },
+        { text: 'Imprimes `Alarmas: 1`.', hint: 'Solo la presión pasa de su límite; `radiacion=alta` es un error.', check: (run) => logged(run, 'Alarmas: 1') },
+        {
+          text: 'Lo cuentas con `summary(log)` y `.get`, en una f-string.',
+          hint: '`summary(log).get("alarma", 0)`, dentro de las llaves de `f"Alarmas: {…}"`.',
+          check: (_run, code) => {
+            const c = noComments(code);
+            const direct = /\bsummary\(\s*log\s*\)\.get\(/.test(c);
+            // También en dos pasos: `counts = summary(log)` y después `counts.get(…)`.
+            const saved = /^(\w+)\s*=\s*summary\(\s*log\s*\)/m.exec(c);
+            const viaName = saved !== null && new RegExp(`\\b${saved[1]}\\.get\\(`).test(c);
+            return (direct || viaName) && /\bf(["'])Alarmas:/.test(c);
+          },
+        },
+      ],
+      solution: SENS_9,
+      inspect: { vars: ['log'] },
+    },
+  ],
+};
+
+// ── Lab: Registro de averías ─────────────────────────────────────────────────
+
+const AVERIAS_START = `# El registro de averías: cumple las historias de usuario.
+`;
+const AVERIAS_SOLUTION = `${AVERIAS_START}
+
+def parse_fault(line):
+    part, level = line.split(";")
+    level = int(level)
+    if not 1 <= level <= 5:
+        raise ValueError(f"nivel fuera de rango: {level}")
+    return {"part": part, "level": level}
+
+
+def load_faults(lines):
+    faults = []
+    for line in lines:
+        try:
+            faults.append(parse_fault(line))
+        except ValueError:
+            pass
+    return faults
+
+
+def worst_by_part(faults):
+    worst = {}
+    for fault in faults:
+        part = fault["part"]
+        worst[part] = max(worst.get(part, 0), fault["level"])
+    return worst
+
+
+def urgent(faults):
+    return sorted({fault["part"] for fault in faults if fault["level"] >= 4})
+
+
+print("Averías registradas")
+`;
+
+const averias: WorkshopDef = {
+  id: 'registro-de-averias',
+  kind: 'lab',
+  lang: 'python',
+  trackId: 'python',
+  title: 'Registro de averías',
+  tagline: 'Leer los reportes de averías, dejar fuera los que llegan rotos y decir qué hay que arreglar primero. Sin guía.',
+  topics: ['funciones', 'diccionarios', 'try y except', 'raise', 'sorted'],
+  intro: 'Cada tripulante anota las averías que ve, y no siempre bien. Escribe las funciones que piden las historias: las pruebas les pasan reportes de verdad, también rotos.',
+  start: AVERIAS_START,
+  steps: [
+    {
+      instructions: [
+        '**Historias de usuario**',
+        '',
+        '1. `parse_fault(line)` recibe un reporte `"<pieza>;<nivel>"`, como `"motor;3"`, y devuelve el diccionario `{"part": "motor", "level": 3}`, con el nivel como entero.',
+        '2. El nivel va de 1 a 5: si no es un entero, si está fuera de ese rango o si falta el `;`, `parse_fault` lanza un `ValueError`.',
+        '3. `load_faults(lines)` recibe una lista de reportes y devuelve la lista de las averías que se pudieron leer, en el mismo orden; los reportes rotos se saltan sin cortar el programa.',
+        '4. `worst_by_part(faults)` recibe una lista de averías y devuelve un diccionario de cada pieza a su nivel más alto.',
+        '5. `urgent(faults)` devuelve las piezas con alguna avería de nivel 4 o más, sin repetir y en orden alfabético.',
+        '6. El programa imprime `Averías registradas`.',
+      ].join('\n'),
+      tests: [
+        {
+          text: '`parse_fault("motor;3")` devuelve `{"part": "motor", "level": 3}`.',
+          hint: 'Corta con `split(";")` y convierte el nivel con `int`.',
+          check: (run) => same(returned(run, 0), { part: 'motor', level: 3 }),
+        },
+        {
+          text: '`parse_fault("antena;5")` devuelve `{"part": "antena", "level": 5}`.',
+          hint: 'El 5 todavía vale: el rango incluye los dos bordes.',
+          check: (run) => same(returned(run, 1), { part: 'antena', level: 5 }),
+        },
+        { text: '`parse_fault("motor;9")` lanza un `ValueError`.', hint: 'Revisa el rango y lanza el error con `raise ValueError(…)`.', check: (run) => raised(run, 2, 'ValueError') },
+        { text: '`parse_fault("motor;0")` lanza un `ValueError`.', hint: 'El nivel más bajo es 1.', check: (run) => raised(run, 3, 'ValueError') },
+        { text: '`parse_fault("motor;alto")` lanza un `ValueError`.', hint: '`int("alto")` ya lo lanza: no lo atrapes aquí.', check: (run) => raised(run, 4, 'ValueError') },
+        { text: '`parse_fault("motor")` lanza un `ValueError`.', hint: 'Sin `;` no hay dos pedazos que separar.', check: (run) => raised(run, 5, 'ValueError') },
+        {
+          text: '`load_faults(["motor;3", "nada", "antena;5", "radio;7"])` devuelve las averías del motor y de la antena.',
+          hint: 'Llama a `parse_fault` dentro de un `try` y salta el reporte en el `except ValueError`.',
+          check: (run) =>
+            same(returned(run, 6), [
+              { part: 'motor', level: 3 },
+              { part: 'antena', level: 5 },
+            ]),
+        },
+        { text: '`load_faults([])` devuelve `[]`.', hint: 'Sin reportes, una lista vacía.', check: (run) => same(returned(run, 7), []) },
+        {
+          text: '`worst_by_part` con motor 3, antena 2 y motor 5 devuelve `{"motor": 5, "antena": 2}`.',
+          hint: 'Guarda en el diccionario el mayor entre lo que había (`.get`) y el nivel nuevo.',
+          check: (run) => same(returned(run, 8), { motor: 5, antena: 2 }),
+        },
+        {
+          text: '`worst_by_part` con motor 5, antena 2 y motor 3 devuelve `{"motor": 5, "antena": 2}`.',
+          hint: 'La última avería del motor no es la peor: quédate con el mayor (`max`), no con el último.',
+          check: (run) => same(returned(run, 12), { motor: 5, antena: 2 }),
+        },
+        { text: '`worst_by_part([])` devuelve `{}`.', hint: 'Sin averías, un diccionario vacío.', check: (run) => same(returned(run, 9), {}) },
+        {
+          text: '`urgent` con motor 4, antena 2, casco 5 y motor 5 devuelve `["casco", "motor"]`.',
+          hint: 'El motor va una sola vez: junta las piezas en un conjunto y ordénalas con `sorted`.',
+          check: (run) => same(returned(run, 10), ['casco', 'motor']),
+        },
+        {
+          text: '`urgent` con radio 4 y antena 2 devuelve `["radio"]`.',
+          hint: '«4 o más»: el 4 cuenta (`>= 4`).',
+          check: (run) => same(returned(run, 13), ['radio']),
+        },
+        { text: '`urgent([])` devuelve `[]`.', hint: 'Sin averías, nada urgente.', check: (run) => same(returned(run, 11), []) },
+        { text: 'Imprimes `Averías registradas`.', hint: 'Un `print` fuera de las funciones.', check: (run) => logged(run, 'Averías registradas') },
+        {
+          text: 'Las cuatro funciones existen.',
+          hint: 'Revisa los nombres: `parse_fault`, `load_faults`, `worst_by_part` y `urgent`.',
+          check: (run) => ['parse_fault', 'load_faults', 'worst_by_part', 'urgent'].every((n) => defined(run, n)),
+        },
+      ],
+      solution: AVERIAS_SOLUTION,
+      inspect: {
+        vars: ['parse_fault', 'load_faults', 'worst_by_part', 'urgent'],
+        calls: [
+          { fn: 'parse_fault', args: ['motor;3'] },
+          { fn: 'parse_fault', args: ['antena;5'] },
+          { fn: 'parse_fault', args: ['motor;9'] },
+          { fn: 'parse_fault', args: ['motor;0'] },
+          { fn: 'parse_fault', args: ['motor;alto'] },
+          { fn: 'parse_fault', args: ['motor'] },
+          { fn: 'load_faults', args: [['motor;3', 'nada', 'antena;5', 'radio;7']] },
+          { fn: 'load_faults', args: [[]] },
+          {
+            fn: 'worst_by_part',
+            args: [
+              [
+                { part: 'motor', level: 3 },
+                { part: 'antena', level: 2 },
+                { part: 'motor', level: 5 },
+              ],
+            ],
+          },
+          { fn: 'worst_by_part', args: [[]] },
+          {
+            fn: 'urgent',
+            args: [
+              [
+                { part: 'motor', level: 4 },
+                { part: 'antena', level: 2 },
+                { part: 'casco', level: 5 },
+                { part: 'motor', level: 5 },
+              ],
+            ],
+          },
+          { fn: 'urgent', args: [[]] },
+          {
+            fn: 'worst_by_part',
+            args: [
+              [
+                { part: 'motor', level: 5 },
+                { part: 'antena', level: 2 },
+                { part: 'motor', level: 3 },
+              ],
+            ],
+          },
+          {
+            fn: 'urgent',
+            args: [
+              [
+                { part: 'radio', level: 4 },
+                { part: 'antena', level: 2 },
+              ],
+            ],
+          },
+        ],
+      },
+    },
+  ],
+};
+
+export const PYTHON_WORKSHOPS: WorkshopDef[] = [combustible, turnos, sensores, averias];

@@ -3,6 +3,7 @@ constantes que comparten con el navegador (certificacion.json) y la emisión y c
 sale si el progreso guardado lo respalda."""
 
 import json
+from datetime import datetime
 from pathlib import Path
 
 from django.contrib.auth import get_user_model
@@ -11,7 +12,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from content.tests.helpers import make_level
-from progress.certification import CODE_ALPHABET, CODE_LENGTH, EXAM_PASS, EXAM_SIZE, NAME_MAX, NAME_MIN, WORKSHOPS
+from progress.certification import CODE_ALPHABET, CODE_LENGTH, EXAM_PASS, EXAM_SIZE, NAME_MAX, NAME_MIN, WORKSHOP_SINCE, WORKSHOPS
 from progress.models import Certificate, Progress
 from progress.validation import validate_progress
 
@@ -40,6 +41,8 @@ class SharedConstantsTests(TestCase):
         self.assertEqual(data["exam"], {"size": EXAM_SIZE, "pass": EXAM_PASS})
         self.assertEqual(data["name"], {"min": NAME_MIN, "max": NAME_MAX})
         self.assertEqual({w["id"]: (w["track"], w["steps"]) for w in data["workshops"]}, WORKSHOPS)
+        since = {w["id"]: datetime.fromisoformat(w["since"]) for w in data["workshops"] if "since" in w}
+        self.assertEqual(since, WORKSHOP_SINCE)
 
 
 class ValidationTests(TestCase):
@@ -239,6 +242,22 @@ class IssueTests(TestCase):
         self.assertTrue(any("taller" in e for e in res.json()["errors"]))
         self.save(**base, workshops=done)
         self.assertEqual(self.issue("javascript").status_code, 201)
+
+    def test_a_workshop_added_after_the_exam_is_not_asked(self):
+        """Los talleres con `since` llegaron después de la certificación de Python: quien aprobó el examen antes no los
+        necesita para su código; quien aprueba después, sí."""
+        make_level("python", "mundo", "print")
+        old = {"calculadora-de-combustible": 9, "turnos-de-guardia": 1}
+        done = {wid: {"steps": steps, "at": NOW, "doneAt": NOW} for wid, steps in old.items()}
+        claim = {"python": {"at": "2026-12-24T12:00:00.000Z", "name": "Ada"}}
+        levels = {"python/print": played()}
+        self.save(levels=levels, workshops=done, exams={"python": passed_exam(passedAt="2026-12-23T23:59:59.000Z")}, certificates=claim)
+        self.assertEqual(self.issue("python").status_code, 201)
+        Certificate.objects.all().delete()
+        self.save(levels=levels, workshops=done, exams={"python": passed_exam(passedAt="2026-12-24T00:00:00.000Z")}, certificates=claim)
+        res = self.issue("python")
+        self.assertEqual(res.status_code, 409, res.content)
+        self.assertIn("Faltan 2 taller(es) o lab(s).", res.json()["errors"])
 
     def test_rate_limited(self):
         for _ in range(30):

@@ -163,13 +163,13 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   la lista y podría ser `for…of`, `range(len())`, `== None`…, las reglas de los comentarios del banco). Después de cada
   taller viene su **lab**: un programa parecido, sin guía, solo con las historias de usuario y todas sus pruebas. Hay
   dos talleres y dos labs de JavaScript (la bitácora de a bordo, la ficha de un tripulante, el inventario de la bodega,
-  las raciones del viaje) y un taller y un lab de Python (la calculadora de combustible, los turnos de guardia). Cada
-  paso nuevo da 5 XP y sostiene la racha; terminar un taller da 20 más, y un lab, 40. Lo escrito en cada paso queda como
+  las raciones del viaje) y dos talleres y dos labs de Python (la calculadora de combustible, los turnos de guardia,
+  las lecturas de los sensores, con `try`, `except` y `raise`, y el registro de averías). Cada paso nuevo da 5 XP y sostiene la racha; terminar un taller da 20 más, y un lab, 40. Lo escrito en cada paso queda como
   borrador en el navegador, y el avance viaja con la cuenta. La idea viene de los currículos que enseñan construyendo
   proyectos (ver [`docs/replica/freecodecamp/`](docs/replica/freecodecamp/)); los talleres y sus pruebas son propios.
 - **Certificación**: cada pista tiene la suya (`#certificacion-<pista>`; el mapa de la pista dice qué falta). Pide
   terminar todos sus niveles (los saltados con la prueba de un mundo cuentan) y, en JavaScript y Python, sus talleres
-  y labs; después, aprobar el **examen**: 20 preguntas de todos los mundos, sin vidas ni ayudas, cada una se responde
+  y labs (un taller que llegó después de que aprobaste el examen no se te pide); después, aprobar el **examen**: 20 preguntas de todos los mundos, sin vidas ni ayudas, cada una se responde
   una vez y se aprueba con 18. Si no alcanza, se vuelve a rendir al día siguiente, y lo que costó va al repaso (con
   cuenta, también en otro dispositivo: antes de cerrar el examen se trae el progreso del servidor; sin red o sin
   cuenta, cuenta lo de ese dispositivo). Aprobado, se reclama el **certificado** con el nombre que quieras y un

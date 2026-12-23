@@ -166,6 +166,11 @@ describe('un lab', () => {
     renderApp('#taller-ficha-de-tripulante');
     expect(await screen.findByRole('heading', { level: 1, name: 'Ficha de tripulante' })).toBeInTheDocument();
     expect(screen.queryByText(/Paso 1 de/)).not.toBeInTheDocument();
+    // La columna de las historias se desplaza sola en escritorio: se llega con el teclado (scrollable-region-focusable).
+    const brief = screen.getByRole('region', { name: 'El lab' });
+    expect(brief).toHaveAttribute('tabindex', '0');
+    await user.tab();
+    expect(brief).toHaveFocus();
     expect(tests()).toHaveLength(FICHA.steps[0].tests.length);
     await replaceCode(user, FICHA.steps[0].solution);
     await user.click(screen.getByRole('button', { name: 'Comprobar' }));

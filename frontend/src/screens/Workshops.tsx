@@ -342,7 +342,9 @@ function Workshop({ w }: { w: WorkshopDef }) {
       </header>
 
       <div className="ws-layout">
-        <section className="card ws-brief" aria-labelledby={`${ids}-brief`}>
+        {/* En escritorio la columna se desplaza sola (overflow: auto): con tabIndex se llega con el teclado y se desplaza
+            con las flechas (axe, scrollable-region-focusable). Es una región con nombre: el lector dice dónde entró. */}
+        <section className="card ws-brief" aria-labelledby={`${ids}-brief`} tabIndex={0}>
           <h2 id={`${ids}-brief`} className="pane-title">
             {isLab ? 'El lab' : `Paso ${index + 1}`}
           </h2>

@@ -2,7 +2,7 @@
 // examen (20 preguntas de toda la pista, 18 para aprobar, otro intento al día siguiente) y el certificado. Puro y con
 // tests; cerrar el examen y reclamar el certificado (XP, racha, logros) está en game.ts.
 
-import { workshopsOf } from '../workshops/list';
+import { workshopsRequired } from '../workshops/list';
 import type { WorkshopSummary } from '../workshops/types';
 import { EXAM_MAX_TYPING, EXAM_SIZE, passMark, type CertificateRecord, type ExamRecord } from './exams';
 import { allLevels, isCompleted, type Progress } from './game';
@@ -29,10 +29,11 @@ export interface CertificationStatus {
 export function certificationStatus(p: Progress, track: TrackLike, today: string): CertificationStatus {
   const levels = allLevels(track);
   const levelsDone = levels.filter((l) => isCompleted(p, track.id, l.id)).length;
-  const projects = workshopsOf(track.id);
+  const exam = p.exams?.[track.id] ?? null;
+  // Un proyecto que llegó después de que aprobó el examen no se le pide (workshopsRequired).
+  const projects = workshopsRequired(track.id, exam?.passedAt);
   const pending = projects.filter((w) => !isWorkshopDone(p.workshops, w));
   const ready = levels.length > 0 && levelsDone === levels.length && pending.length === 0;
-  const exam = p.exams?.[track.id] ?? null;
   const passed = !!exam?.passedAt;
   const retryTomorrow = !!exam && !passed && exam.lastDay >= today;
   const certificate = p.certificates?.[track.id] ?? null;
@@ -44,7 +45,8 @@ export function certificationStatus(p: Progress, track: TrackLike, today: string
     passed,
     retryTomorrow,
     canTakeExam: ready && !passed && !retryTomorrow,
-    canClaim: passed && !certificate,
+    // Con un proyecto pendiente, el servidor no daría el código: primero se muestra qué falta.
+    canClaim: passed && !certificate && pending.length === 0,
     certificate,
   };
 }

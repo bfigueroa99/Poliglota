@@ -94,4 +94,9 @@ export interface WorkshopSummary {
   tagline: string;
   topics: string[];
   steps: number;
+  /**
+   * Desde cuándo (fecha y hora ISO) lo pide la certificación, si llegó después de ella: quien aprobó el examen antes no
+   * lo necesita (`workshopsRequired`). Es `WORKSHOP_SINCE` en el servidor (progress/certification.py).
+   */
+  since?: string;
 }

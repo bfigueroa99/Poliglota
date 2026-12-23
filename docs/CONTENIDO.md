@@ -311,7 +311,11 @@ trae:
 
 Los ids son claves del progreso: no se renombran. Un taller nuevo se suma también a `workshops/list.ts` y, si es de una
 pista con certificación, a `backend/progress/certification.py` y a `backend/progress/tests/fixtures/certificacion.json`
-(las pruebas de los dos lados lo exigen). `frontend/src/workshops/content.test.ts` corre cada paso de verdad: tiene que
+(las pruebas de los dos lados lo exigen). Si la pista ya tenía certificación, lleva además su `since` (la fecha de su
+fusión, en los tres lugares: `since` en `list.ts` y en el fixture, `WORKSHOP_SINCE` en el servidor): quien aprobó el
+examen antes de esa fecha no lo necesita para su certificado, y quien aprueba después, sí. Sin eso, quien aprobó y aún no
+tenía su código recibía del servidor un 409 por un taller que no existía cuando rindió.
+`frontend/src/workshops/content.test.ts` corre cada paso de verdad: tiene que
 fallar con su código de partida y pasar con su solución.
 
 ## La puerta

@@ -19,7 +19,7 @@ import { Glyph } from '../ui/Icons';
 import { Mascot, MascotSays, useMascotLine } from '../ui/Mascot';
 import { plural } from '../ui/plural';
 import { ShareBox } from '../ui/Share';
-import { WORKSHOP_LIST } from '../workshops/list';
+import { WORKSHOP_LIST, workshopsRequired } from '../workshops/list';
 import { NewAchievements, Player, type SessionItem } from './Player';
 
 /** La fecha larga de un certificado: «1 de diciembre de 2026». */
@@ -358,7 +358,8 @@ export function CertificateView({ trackId }: { trackId: string }) {
   const cert = progress.certificates?.[trackId];
   const { issued, waiting, failed } = useIssued(trackId);
   const exam = progress.exams?.[trackId];
-  const projects = useMemo(() => WORKSHOP_LIST.filter((w) => w.trackId === trackId), [trackId]);
+  // Los proyectos que le pidió a esta persona: sin los que llegaron después de que aprobó el examen.
+  const projects = useMemo(() => workshopsRequired(trackId, exam?.passedAt), [trackId, exam?.passedAt]);
   const titleId = useId();
   const line = useMascotLine('celebra', `certificado|${trackId}`);
   if (!track) return <NotFound title="No encontré esa pista" text="Elige una pista desde el inicio." action={{ href: hrefFor({ name: 'home' }), label: 'Volver al inicio' }} />;

@@ -66,9 +66,41 @@ export const WORKSHOP_LIST: readonly WorkshopSummary[] = [
     topics: ['funciones', 'listas', 'diccionarios', 'sorted', 'f-strings'],
     steps: 1,
   },
+  {
+    id: 'lecturas-de-sensores',
+    kind: 'taller',
+    lang: 'python',
+    trackId: 'python',
+    title: 'Lecturas de sensores',
+    tagline: 'Leer lo que mandan los sensores de la nave, sin caerse con una línea rota, y avisar cuando algo pasa del límite.',
+    topics: ['diccionarios', 'funciones', 'split', 'try y except', 'raise'],
+    steps: 9,
+    since: '2026-12-24T00:00:00.000Z',
+  },
+  {
+    id: 'registro-de-averias',
+    kind: 'lab',
+    lang: 'python',
+    trackId: 'python',
+    title: 'Registro de averías',
+    tagline: 'Leer los reportes de averías, dejar fuera los que llegan rotos y decir qué hay que arreglar primero. Sin guía.',
+    topics: ['funciones', 'diccionarios', 'try y except', 'raise', 'sorted'],
+    steps: 1,
+    since: '2026-12-24T00:00:00.000Z',
+  },
 ];
 
 /** Los talleres y labs de una pista: los proyectos que pide su certificación (core/certificates.ts). */
 export function workshopsOf(trackId: string): readonly WorkshopSummary[] {
   return WORKSHOP_LIST.filter((w) => w.trackId === trackId);
+}
+
+/**
+ * Los proyectos que la certificación le pide a quien aprobó el examen en `passedAt`: sin los que llegaron después
+ * (`since`), porque cuando lo aprobó no existían. Sin `passedAt` (todavía no aprueba), todos. Igual que `workshops_of` en
+ * el servidor: si no, quien aprobó antes y aún no tenía su código recibía un 409 al pedirlo.
+ */
+export function workshopsRequired(trackId: string, passedAt?: string): readonly WorkshopSummary[] {
+  const passed = passedAt ? Date.parse(passedAt) : NaN;
+  return workshopsOf(trackId).filter((w) => !(w.since && passed < Date.parse(w.since)));
 }

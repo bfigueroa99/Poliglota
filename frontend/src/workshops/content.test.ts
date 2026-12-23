@@ -11,7 +11,7 @@ import { runStep } from './run';
 
 describe('el contenido de los talleres', () => {
   it('la lista liviana es la del contenido, en el mismo orden', () => {
-    expect(WORKSHOP_LIST).toEqual(
+    expect(WORKSHOP_LIST.map(({ since: _since, ...w }) => w)).toEqual(
       WORKSHOPS.map((w) => ({ id: w.id, kind: w.kind, lang: w.lang, trackId: w.trackId, title: w.title, tagline: w.tagline, topics: w.topics, steps: w.steps.length })),
     );
   });
