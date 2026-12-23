@@ -1,6 +1,7 @@
-// La partida de un nivel a medias, guardada en este dispositivo para que sobreviva a recargar la página o a que el
-// teléfono descarte la pestaña (#240). No es parte del progreso: no viaja al backend ni a otro dispositivo, y no
-// cambia `Progress`. Hay un solo lugar: empezar a jugar otro nivel lo reemplaza. Vence a las 24 h.
+// La partida a medias de un nivel, del repaso del día o del reto del día, guardada en este dispositivo para que
+// sobreviva a recargar la página o a que el teléfono descarte la pestaña (#240). No es parte del progreso: no viaja al
+// backend ni a otro dispositivo, y no cambia `Progress`. Hay un solo lugar: empezar a jugar otra lo reemplaza. Vence
+// a las 24 h; la del repaso y la del reto, además, son de su día.
 //
 // Se guarda lo que la partida necesita para seguir igual: qué ejercicios trae (por su clave), la cola que falta, el
 // ejercicio en curso (con la ayuda o la solución ya vistas: ya costaron) y los contadores (vidas, errores, combo y lo
@@ -15,6 +16,10 @@ const DONE_KEY = 'poliglota:partidas-cerradas:v1';
 const DONE_MAX = 20;
 const ID = /^[a-z0-9]{8,40}$/;
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Qué se jugaba: un nivel, el repaso del día o el reto del día. */
+export type SavedKind = 'level' | 'review' | 'daily';
 
 export interface SavedItem {
   key: string;
@@ -30,9 +35,14 @@ export interface SavedPlay {
   id: string;
   /** Cuándo se guardó, en ms desde 1970: de ahí sale el vencimiento. */
   savedAt: number;
-  trackId: string;
-  levelId: string;
-  /** El título del nivel, para ofrecerla en el inicio sin cargar la pista. */
+  /** Sin él, un nivel (así se guardaban antes del repaso y el reto). */
+  kind?: 'review' | 'daily';
+  /** El nivel: solo en la de un nivel. */
+  trackId?: string;
+  levelId?: string;
+  /** El día del repaso o del reto (`YYYY-MM-DD`, el de `dayOf`): otro día, esa lista ya no es la que toca. */
+  day?: string;
+  /** El título (del nivel, o «Repaso del día»), para ofrecerla en el inicio sin cargar nada. */
   title: string;
   items: SavedItem[];
   /** Los índices de `items` que faltan, en orden; el primero es el ejercicio en curso. Vacía: solo falta cerrar. */
@@ -56,6 +66,24 @@ export interface SavedPlay {
   firstTry: number[];
   seen: number[];
   solvedSet: number[];
+  /** Solo en el reto del día, que califica cada parte al cerrar: con cuántas teclas salió cada reto de Vim (null si se
+   * vio la solución), los números de cada texto y dónde se pidió ayuda. */
+  vimKeys?: [number, number | null][];
+  typing?: [number, { wpm: number; accuracy: number; elapsedMs: number }][];
+  helped?: number[];
+}
+
+/**
+ * Si el repaso guardado sigue siendo el de hoy: todos sus ejercicios vencen hoy o antes. Si el repaso se hizo en otro
+ * dispositivo (la fusión con el servidor los movió de fecha), seguirlo daría XP otra vez y movería sus cajas de nuevo.
+ */
+export function reviewStillDue(play: SavedPlay, review: Record<string, { due: string }> | undefined, today: string): boolean {
+  return play.kind === 'review' && play.day === today && play.items.every(({ key }) => (review?.[key]?.due ?? '9999-12-31') <= today);
+}
+
+/** Qué se jugaba en una partida guardada. */
+export function kindOf(play: Pick<SavedPlay, 'kind'>): SavedKind {
+  return play.kind ?? 'level';
 }
 
 const COUNTERS = ['hearts', 'solved', 'mistakes', 'overPar', 'underPar', 'belowGoal', 'combo', 'maxCombo', 'streak', 'attempts', 'elapsedMs'] as const;
@@ -70,7 +98,17 @@ export function parseSavedPlay(raw: string, now: number): SavedPlay | null {
     if (!d || typeof d !== 'object' || d.version !== 1) return null;
     if (typeof d.id !== 'string' || !ID.test(d.id)) return null;
     if (!Number.isSafeInteger(d.savedAt) || now - d.savedAt > RESUME_MS || d.savedAt - now > RESUME_MS) return null;
-    if (typeof d.trackId !== 'string' || !KEBAB.test(d.trackId) || typeof d.levelId !== 'string' || !KEBAB.test(d.levelId)) return null;
+    if (d.kind !== undefined && d.kind !== 'review' && d.kind !== 'daily') return null;
+    // Un nivel lleva su pista y su nivel; el repaso y el reto, su día y nada más.
+    const where =
+      d.kind === undefined
+        ? typeof d.trackId === 'string' && KEBAB.test(d.trackId) && typeof d.levelId === 'string' && KEBAB.test(d.levelId) && d.day === undefined
+          ? { trackId: d.trackId as string, levelId: d.levelId as string }
+          : null
+        : typeof d.day === 'string' && DAY.test(d.day) && d.trackId === undefined && d.levelId === undefined
+          ? { kind: d.kind as 'review' | 'daily', day: d.day as string }
+          : null;
+    if (!where) return null;
     if (typeof d.title !== 'string' || d.title.length === 0 || d.title.length > 200) return null;
     if (!Array.isArray(d.items) || d.items.length === 0 || d.items.length > 100) return null;
     const items: SavedItem[] = [];
@@ -91,22 +129,54 @@ export function parseSavedPlay(raw: string, now: number): SavedPlay | null {
     if (!COUNTERS.every((k) => count(d[k]))) return null;
     const sets = Object.fromEntries(SETS.map((k) => [k, indexes(d[k], n)]));
     if (SETS.some((k) => !sets[k])) return null;
+    // Lo del reto del día: solo en él, y cada índice una vez.
+    const daily = where.kind === 'daily' ? dailyParts(d, n) : {};
+    if (!daily || (where.kind !== 'daily' && (d.vimKeys !== undefined || d.typing !== undefined || d.helped !== undefined))) return null;
     return {
       version: 1,
       id: d.id,
       savedAt: d.savedAt,
-      trackId: d.trackId,
-      levelId: d.levelId,
+      ...where,
       title: d.title,
       items,
       queue,
       turn: { index: t.index, attempt: t.attempt, hint: t.hint, gaveUp: t.gaveUp },
       ...(Object.fromEntries(COUNTERS.map((k) => [k, d[k]])) as Pick<SavedPlay, (typeof COUNTERS)[number]>),
       ...(sets as Pick<SavedPlay, (typeof SETS)[number]>),
+      ...daily,
     };
   } catch {
     return null;
   }
+}
+
+/** Lo que el reto del día guarda para calificarse al cerrar; null si algo no cuadra. */
+function dailyParts(d: Record<string, unknown>, n: number): Pick<SavedPlay, 'vimKeys' | 'typing' | 'helped'> | null {
+  const index = (i: unknown): i is number => count(i) && i < n;
+  const unique = (xs: number[]) => new Set(xs).size === xs.length;
+  const vimKeys = d.vimKeys ?? [];
+  const typing = d.typing ?? [];
+  const helped = d.helped ?? [];
+  if (!Array.isArray(vimKeys) || vimKeys.length > n) return null;
+  if (!vimKeys.every((e) => Array.isArray(e) && e.length === 2 && index(e[0]) && (e[1] === null || count(e[1])))) return null;
+  if (!Array.isArray(typing) || typing.length > n) return null;
+  const stats = (s: unknown) => {
+    if (!s || typeof s !== 'object') return false;
+    const { wpm, accuracy, elapsedMs } = s as Record<string, unknown>;
+    return (
+      typeof wpm === 'number' && Number.isFinite(wpm) && wpm >= 0 && wpm <= 1e4 &&
+      typeof accuracy === 'number' && accuracy >= 0 && accuracy <= 1 &&
+      count(elapsedMs)
+    );
+  };
+  if (!typing.every((e) => Array.isArray(e) && e.length === 2 && index(e[0]) && stats(e[1]))) return null;
+  if (!Array.isArray(helped) || helped.length > n || !helped.every(index)) return null;
+  const vk = vimKeys as [number, number | null][];
+  const ty = (typing as [number, { wpm: number; accuracy: number; elapsedMs: number }][]).map(
+    ([i, s]) => [i, { wpm: s.wpm, accuracy: s.accuracy, elapsedMs: s.elapsedMs }] as [number, { wpm: number; accuracy: number; elapsedMs: number }],
+  );
+  if (!unique(vk.map(([i]) => i)) || !unique(ty.map(([i]) => i)) || !unique(helped as number[])) return null;
+  return { vimKeys: vk.map(([i, k]) => [i, k]), typing: ty, helped: [...(helped as number[])] };
 }
 
 /** Un id nuevo para una partida. */

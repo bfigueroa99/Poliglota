@@ -5,7 +5,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { dailyChallenge, dailyTrackIds, isDailyCodeDone, isDailyDone, type DailyChallenge } from '../core/daily';
 import { abilityIn, isHard } from '../core/ability';
 import { dayOf } from '../core/game';
-import { difficultiesOf, pickPractice, QUICK_SIZE } from '../core/rounds';
+import { catalogItems, difficultiesOf, pickPractice, QUICK_SIZE } from '../core/rounds';
+import { clearSavedPlay, loadSavedPlay, reviewStillDue, type SavedKind, type SavedPlay } from '../core/resume';
 import { AHEAD_SIZE, dueExercises, exerciseKey, upcomingExercises, type DueExercise } from '../core/review';
 import { loadDailyShare } from '../core/storage';
 import type { SyntaxId, Track } from '../core/types';
@@ -58,22 +59,51 @@ function Nothing({ title, text, action, note, mood = 'pensando', line }: {
   );
 }
 
+/** La partida a medias de hoy de esa sesión (core/resume.ts, #240), si la hay; la de otro día ya no es la que toca. */
+function savedSession(kind: SavedKind, today: string): SavedPlay | null {
+  const play = loadSavedPlay();
+  return play && play.kind === kind && play.day === today ? play : null;
+}
+
+/**
+ * Los ejercicios de una partida guardada, por su clave, con el resaltado de su pista y su dificultad; null si alguno ya
+ * no está (la pista cambió): entonces se empieza de nuevo.
+ */
+function savedItems(play: SavedPlay, tracks: Track[]): SessionItem[] | null {
+  const byKey = new Map(tracks.flatMap((t) => [...catalogItems(t)].map(([key, it]) => [key, { it, track: t }] as const)));
+  const items = play.items.map(({ key }): SessionItem | null => {
+    const found = byKey.get(key);
+    return found ? { exercise: found.it.exercise, key, trackId: found.track.id, levelId: found.it.levelId, syntax: found.track.syntax, difficulty: found.it.difficulty } : null;
+  });
+  return items.every((it): it is SessionItem => it !== null) ? items : null;
+}
+
 /** El repaso del día: lo que toca hoy, de todas las pistas, lo más atrasado primero. */
 export function ReviewSession() {
   const { progress } = useGame();
   const today = dayOf(new Date());
   const emptyLine = useMascotLine('repasoVacio', today);
-  // Solo se cargan las pistas que tienen algo para hoy. Hasta que empieza el repaso, la lista sigue al progreso:
-  // la fusión con el servidor, al abrir la app, puede traer lo que tocaba en otro dispositivo.
-  const trackIds = [...new Set(Object.entries(progress.review ?? {}).filter(([, it]) => it.due <= today).map(([k]) => k.split('/')[0]))].sort();
+  // Un repaso de hoy que quedó a medias (la pestaña se recargó o se cerró) sigue donde iba, con su lista.
+  const [saved] = useState(() => savedSession('review', today));
+  // Solo se cargan las pistas que tienen algo para hoy (y las del repaso a medias). Hasta que empieza el repaso, la
+  // lista sigue al progreso: la fusión con el servidor, al abrir la app, puede traer lo que tocaba en otro dispositivo.
+  const dueTracks = Object.entries(progress.review ?? {}).filter(([, it]) => it.due <= today).map(([k]) => k.split('/')[0]);
+  const trackIds = [...new Set([...dueTracks, ...(saved?.items.map((it) => it.key.split('/')[0]) ?? [])])].sort();
   const tracks = useFullTracks(trackIds);
   const live = useMemo(() => (tracks ? dueExercises(progress.review, tracks, today).slice(0, SESSION_SIZE).map(toItem(tracks)) : null), [tracks, progress.review, today]);
-  // Al empezar, la lista se fija: mientras se repasa, el progreso cambia y la sesión no debe moverse.
-  const [session, setSession] = useState<SessionItem[] | null>(null);
+  // Ya repasado en otro dispositivo (sus ejercicios ya no vencen hoy), lo que quedó a medias no se sigue: se olvida.
+  const due = !!saved && reviewStillDue(saved, progress.review, today);
+  const [session, setSession] = useState<{ items: SessionItem[]; resume?: SavedPlay } | null>(null);
   useEffect(() => {
-    if (!session && live && live.length > 0) setSession(live);
-  }, [session, live]);
-  const items = session ?? live;
+    if (!session && saved && !due) clearSavedPlay(saved.id);
+  }, [session, saved, due]);
+  const resumed = useMemo(() => (tracks && saved && due ? savedItems(saved, tracks) : null), [tracks, saved, due]);
+  // Al empezar, la lista se fija: mientras se repasa, el progreso cambia y la sesión no debe moverse.
+  const current = session ?? (resumed && saved && due ? { items: resumed, resume: saved } : live ? { items: live } : null);
+  useEffect(() => {
+    if (!session && current && current.items.length > 0) setSession(current);
+  }, [session, current]);
+  const items = current?.items ?? null;
 
   if (!items) return <Loading text="Preparando el repaso…" />;
   if (items.length === 0) {
@@ -100,6 +130,7 @@ export function ReviewSession() {
         hearts: null,
         backHref: hrefFor({ name: 'dojo' }),
         backLabel: 'Volver a Práctica',
+        ...(current?.resume ? { resume: current.resume } : {}),
       }}
     />
   );
@@ -176,6 +207,11 @@ function dailyItems(c: DailyChallenge): SessionItem[] {
   return [c.vim, c.typing, c.track].flatMap((p) => (p ? [{ exercise: p.exercise, key: p.key, trackId: p.trackId, levelId: p.levelId, syntax: p.syntax }] : []));
 }
 
+/** Si la partida guardada trae justo esos ejercicios, en ese orden. */
+function sameKeys(items: SessionItem[], play: SavedPlay): boolean {
+  return items.length === play.items.length && items.every((it, i) => it.key === play.items[i].key);
+}
+
 /** El reto del día: carga sus tres pistas, lo arma y lo fija al empezar. Si hoy ya se hizo, lo dice. */
 export function DailySession() {
   const { progress, tracks: summaries } = useGame();
@@ -189,12 +225,20 @@ export function DailySession() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tracks, progress.levels, today, ids],
   );
-  // Al empezar, el reto se fija: al terminarlo, el progreso dice que hoy ya se hizo y la sesión no debe cambiar.
-  const [session, setSession] = useState<DailyChallenge | null>(null);
+  // El reto de hoy que quedó a medias sigue donde iba, si es el mismo reto (las mismas partes, en el mismo orden).
+  const [saved] = useState(() => savedSession('daily', today));
+  const resume = live && saved && sameKeys(dailyItems(live), saved) ? saved : undefined;
+  // Ya hecho (en otra pestaña o en otro dispositivo), lo que quedó a medias no se puede seguir: se olvida.
   useEffect(() => {
-    if (!session && !done && live && dailyItems(live).length > 0) setSession(live);
-  }, [session, done, live]);
-  const challenge = session ?? (done ? null : live);
+    if (done && saved) clearSavedPlay(saved.id);
+  }, [done, saved]);
+  // Al empezar, el reto se fija: al terminarlo, el progreso dice que hoy ya se hizo y la sesión no debe cambiar.
+  const [session, setSession] = useState<{ challenge: DailyChallenge; resume?: SavedPlay } | null>(null);
+  const current = session ?? (done || !live ? null : { challenge: live, ...(resume ? { resume } : {}) });
+  useEffect(() => {
+    if (!session && current && dailyItems(current.challenge).length > 0) setSession(current);
+  }, [session, current]);
+  const challenge = current?.challenge ?? null;
   const items = useMemo(() => (challenge ? dailyItems(challenge) : null), [challenge]);
 
   if (!challenge && done) return <DailyDone today={today} />;
@@ -212,6 +256,7 @@ export function DailySession() {
         backHref: hrefFor({ name: 'home' }),
         backLabel: 'Volver al inicio',
         daily: challenge,
+        ...(current?.resume ? { resume: current.resume } : {}),
       }}
     />
   );

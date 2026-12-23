@@ -202,9 +202,9 @@ sola dirección (`#pista-rust` no cuenta como otra). Con el dominio público def
 La app funciona también sola, sin backend: entonces usa el contenido empaquetado y guarda el progreso solo en el
 navegador (se puede exportar desde el perfil).
 
-Un nivel que se recarga a medias (o que el teléfono cerró en segundo plano) sigue donde iba: el mismo ejercicio, con
-las mismas vidas y los mismos errores, y el inicio ofrece «Seguir la partida» o descartarla. Se guarda solo en ese
-dispositivo y vence a las 24 h.
+Un nivel, el repaso del día o el reto del día que se recarga a medias (o que el teléfono cerró en segundo plano) sigue
+donde iba: el mismo ejercicio, con las mismas vidas y los mismos errores, y el inicio ofrece «Seguir la partida» o
+descartarla. Se guarda solo en ese dispositivo y vence a las 24 h; el repaso y el reto, al cambiar el día.
 
 También se **instala** desde el navegador y se juega **sin conexión**: al abrirla la primera vez queda guardada entera
 en el dispositivo (unos 3 MB comprimidos, con todas las pistas; Python, 13 MB, solo si se usa). Sin red, un aviso dice

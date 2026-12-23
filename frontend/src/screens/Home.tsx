@@ -6,7 +6,8 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { groupByArea } from '../content/areas';
 import { pathStages } from '../content/path';
 import { currentStreak, dailyXp, dayOf, isCompleted, nextLevel, playerLevel, puzzleStats, trackStats } from '../core/game';
-import { clearSavedPlay, loadSavedPlay, touchesSavedPlay, type SavedPlay } from '../core/resume';
+import { isDailyDone } from '../core/daily';
+import { clearSavedPlay, kindOf, loadSavedPlay, reviewStillDue, touchesSavedPlay, type SavedPlay } from '../core/resume';
 import type { LevelSummary, TrackSummary } from '../core/types';
 import { PUZZLE_CATALOG, PUZZLE_KIND_IDS } from '../puzzles/catalog';
 import { useDevice } from '../pwa/device';
@@ -47,9 +48,18 @@ export function Home() {
   const titleRef = useRef<HTMLSpanElement>(null);
   const groundDrawing = useHeroGround(welcome ? 'welcome' : 'back', { hero: heroRef, copy: copyRef, title: titleRef });
   const heading = fresh ? 'Aprende a programar jugando' : '¡Sigamos!';
-  // Una partida de un nivel que quedó a medias (la pestaña se recargó o se cerró): va primero (#240).
+  // Una partida que quedó a medias (la pestaña se recargó o se cerró): va primero (#240). La de un nivel, si su pista
+  // sigue; la del repaso o del reto, si es de hoy (y el reto no se terminó en otra parte).
   const [saved, setSaved] = useState<SavedPlay | null>(() => loadSavedPlay());
-  const savedTrack = saved ? tracks.find((t) => t.id === saved.trackId) : undefined;
+  const savedTrack = saved && kindOf(saved) === 'level' ? tracks.find((t) => t.id === saved.trackId) : undefined;
+  const offered =
+    saved && !welcome
+      ? kindOf(saved) === 'level'
+        ? !!savedTrack
+        : kindOf(saved) === 'review'
+          ? reviewStillDue(saved, progress.review, dayOf(now))
+          : saved.day === dayOf(now) && !isDailyDone(progress, saved.day)
+      : false;
   const [discarded, setDiscarded] = useState(false);
   // Otra pestaña puede guardarla, terminarla o descartarla: la tarjeta la sigue.
   useEffect(() => {
@@ -90,10 +100,10 @@ export function Home() {
           {welcome && <StartButton />}
           {/* No en la bienvenida: su héroe tiene otro estilo y otra medida (ver portada.e2e.ts). Quien vuelve al nivel
               por su enlace la sigue igual. */}
-          {saved && savedTrack && !welcome && (
+          {saved && offered && (
             <SavedPlayCard
               play={saved}
-              track={savedTrack}
+              {...(savedTrack ? { track: savedTrack } : {})}
               onDiscard={() => {
                 clearSavedPlay(saved.id);
                 setSaved(null);
@@ -103,10 +113,11 @@ export function Home() {
           )}
           {discarded && <DiscardedNote />}
           {/* Si la partida a medias es del nivel que viene, «Continuar» la repetiría: basta con la de la partida. */}
-          {resume && lastTrack && !welcome && !(savedTrack && saved?.trackId === lastTrack.id && saved.levelId === resume.id) && (
-            <ResumeCard track={lastTrack} level={resume} primary={due === 0 && !(saved && savedTrack && !welcome)} />
+          {resume && lastTrack && !welcome && !(offered && saved?.trackId === lastTrack.id && saved.levelId === resume.id) && (
+            <ResumeCard track={lastTrack} level={resume} primary={due === 0 && !offered} />
           )}
-          {due > 0 && (
+          {/* Con el repaso de hoy a medias, la tarjeta ya lleva a él. */}
+          {due > 0 && !(offered && saved?.kind === 'review') && (
             <div className="hero-actions">
               <a className="btn primary big" href={hrefFor({ name: 'review' })}>
                 Repasar: {plural(due, 'ejercicio')}
@@ -171,21 +182,30 @@ export function Home() {
 }
 
 /**
- * La partida que quedó a medias: en qué nivel y cuánto llevaba. «Seguir la partida» vuelve al mismo ejercicio, con las
- * mismas vidas y el mismo combo; «Descartar» la olvida (el nivel queda como estaba antes de empezarla).
+ * La partida que quedó a medias: en qué nivel (o si es el repaso o el reto del día) y cuánto llevaba. «Seguir la
+ * partida» vuelve al mismo ejercicio, con las mismas vidas y el mismo combo; «Descartar» la olvida (el nivel queda como
+ * estaba antes de empezarla, y el repaso y el reto, por hacer).
  */
-function SavedPlayCard({ play, track, onDiscard }: { play: SavedPlay; track: TrackSummary; onDiscard: () => void }) {
+function SavedPlayCard({ play, track, onDiscard }: { play: SavedPlay; track?: TrackSummary; onDiscard: () => void }) {
   const total = play.items.length;
+  const kind = kindOf(play);
+  const href =
+    kind === 'review'
+      ? hrefFor({ name: 'review' })
+      : kind === 'daily'
+        ? hrefFor({ name: 'daily' })
+        : hrefFor({ name: 'level', trackId: play.trackId ?? '', levelId: play.levelId ?? '' });
+  const color = track?.color ?? 'var(--accent)';
   return (
-    <div className="resume-card saved-play" style={{ '--track': track.color } as CSSProperties}>
-      <TrackBadge track={track} size={52} />
+    <div className={`resume-card saved-play${track ? '' : ' no-badge'}`} style={{ '--track': color } as CSSProperties}>
+      {track && <TrackBadge track={track} size={52} />}
       <div className="resume-body">
-        <p className="resume-where">Partida a medias · {track.name}</p>
+        <p className="resume-where">Partida a medias{track ? ` · ${track.name}` : ''}</p>
         <p className="resume-level">{play.title}</p>
-        <ProgressBar value={play.solved} max={total} color={track.color} label={`Avance de la partida de «${play.title}»`} valueText={`${play.solved} de ${total} ejercicios`} />
+        <ProgressBar value={play.solved} max={total} color={color} label={`Avance de la partida de «${play.title}»`} valueText={`${play.solved} de ${total} ejercicios`} />
       </div>
       <div className="resume-actions">
-        <a className="btn big primary" href={hrefFor({ name: 'level', trackId: play.trackId, levelId: play.levelId })}>
+        <a className="btn big primary" href={href}>
           Seguir la partida <span className="sr-only">de «{play.title}»</span>
         </a>
         <button className="btn ghost" type="button" onClick={onDiscard}>
