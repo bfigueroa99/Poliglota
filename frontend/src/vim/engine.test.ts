@@ -2508,6 +2508,68 @@ it('un reemplazo que se duplica al repetirlo tiene un tope y avisa', () => {
   expect(v.message).toBe('Ese reemplazo ya quedó demasiado largo');
 });
 
+describe('la lista de saltos: <C-o> y <C-i> (como Vim)', () => {
+  // Cada línea queda una vez, un salto borrado pasa a la primera línea borrada y el primer <C-o> anota dónde estaba.
+  const cases: [string, string, Pos, string, Pos][] = [
+    ['a\nb\nc\nd\ne', 'G<C-o>x', [1, 0], 'a\n\nc\nd\ne', [1, 0]],
+    ['a\nb\nc\nd\ne', 'Ggg<C-o><C-o>x', [1, 0], 'a\n\nc\nd\ne', [1, 0]],
+    ['a\nb\nc\nd\ne', 'Ggg<C-o><Tab>x', [1, 0], '\nb\nc\nd\ne', [0, 0]],
+    ['a\nb\nc\nd\ne', 'Ggg2<C-o>x', [1, 0], 'a\n\nc\nd\ne', [1, 0]],
+    ['a\nb\nc\nd\ne', 'Ggg3<C-o>x', [1, 0], '\nb\nc\nd\ne', [0, 0]],
+    ['a\nb\nc\nd\ne', 'Ggg2<C-o>2<Tab>x', [1, 0], '\nb\nc\nd\ne', [0, 0]],
+    ['a\nb\nc\nd\ne', 'Ggg9<C-o>x', [1, 0], '\nb\nc\nd\ne', [0, 0]],
+    ['a\nb\nc\nd\ne', '<C-o>x', [1, 0], '\nb\nc\nd\ne', [0, 0]],
+    ['a\nb\nc\nd\ne', 'GggG<C-o><C-o><C-o>x', [1, 0], 'a\n\nc\nd\ne', [1, 0]],
+    ['a\nb\nc\nd\ne', 'GggGkdd<C-o><C-o>x', [1, 0], 'a\n\nc\ne', [1, 0]],
+    ['a\nb\nc\nd\ne', 'Gkdd<C-o>x', [3, 0], 'a\nb\nc\n', [3, 0]],
+    ['a\nb\nc\nd\ne', 'Gggddj<C-o>x', [0, 0], 'b\nc\nd\n', [3, 0]],
+    ['a\nb\nc\nd\ne', '3GGgg2ddG<C-o><C-o><C-o>x', [1, 0], '\nd\ne', [0, 0]],
+    ['a\nb\nc\nd\ne', 'Gd<C-o>x', [1, 0], 'a\nb\nc\nd\n', [4, 0]],
+    ['a\nb\nc\nd\ne', 'Gv<C-o>d', [1, 0], 'a\nb\nc\nd\n', [4, 0]],
+    ['a\nb\nc\nd\ne', 'GV<C-o>d', [1, 0], 'a\nb\nc\nd', [3, 0]],
+    ['a\nb\nc\nd\ne', 'G<C-o>``x', [1, 0], 'a\nb\nc\nd\n', [4, 0]],
+    ['a\nb\nc\nd\ne', 'G``<C-o>x', [1, 0], 'a\nb\nc\nd\n', [4, 0]],
+    ['a\nb\nc\nd\ne', 'G``<C-o><C-o>x', [1, 0], '\nb\nc\nd\ne', [0, 0]],
+    ['foo foo foo\nfoo', '*n<C-o>x', [0, 0], 'foo oo foo\nfoo', [0, 4]],
+    ['foo foo foo\nfoo', '*n<C-o><C-o>x', [0, 0], 'foo oo foo\nfoo', [0, 4]],
+    ['foo foo foo\nfoo', '*nn<C-o>x', [0, 0], 'foo foo oo\nfoo', [0, 8]],
+    ['foo foo foo\nfoo', '*nn<C-o><Tab>x', [0, 0], 'foo foo foo\noo', [1, 0]],
+    ['foo foo foo\nfoo', 'G<C-o>j$', [0, 5], 'foo foo foo\nfoo', [1, 2]],
+    ['foo foo foo\nfoo', 'GJ<C-o>x', [0, 5], 'foo fo foo\nfoo', [0, 5]],
+    ['foo foo foo\nfoo', '$GggJ<C-o>x', [0, 5], 'foo foo foo oo', [0, 12]],
+    ['a\nb\nc\nd\ne', 'Gddu<C-o>x', [1, 0], 'a\nb\nc\n\ne', [3, 0]],
+    ['a\nb\nc\nd\ne', 'G<C-o>ggG<C-o>x', [1, 0], '\nb\nc\nd\ne', [0, 0]],
+    ['a\nb\nc\nd\ne', 'G<C-o>3G<C-o><C-o>x', [1, 0], 'a\nb\nc\nd\n', [4, 0]],
+    ['a\nb\nc\nd\ne', 'G<C-o>3G<C-o><C-o><C-o>x', [1, 0], '\nb\nc\nd\ne', [0, 0]],
+    ['a\nb\nc\nd\ne', ':3<CR><C-o>x', [1, 0], '\nb\nc\nd\ne', [0, 0]],
+    ['a\nb\nc\nd\ne', ':s/b/x/<CR>G<C-o>x', [1, 0], 'a\n\nc\nd\ne', [1, 0]],
+    ['a\nb\nc\nd\ne', 'G:g/a/d<CR><C-o>x', [1, 0], 'b\nc\nd\n', [3, 0]],
+    ['a\nb\nc\nd\ne', 'G}<C-o>x', [1, 0], 'a\nb\nc\nd\n', [4, 0]],
+    ['a\nb\nc\nd\ne', 'm`G<C-o>x', [1, 0], 'a\n\nc\nd\ne', [1, 0]],
+    ['a\nb\nc\nd\ne', 'm`jjm`<C-o>x', [1, 0], 'a\nb\nc\n\ne', [3, 0]],
+    ['a b\nc d', ':s/z/y/<CR>Gi<C-o><C-o>x<Esc>', [0, 2], 'a xb\nc d', [0, 2]],
+    ['a b\nc d', '/d<CR><C-o>x', [0, 2], 'a \nc d', [0, 1]],
+    ['a b\nc d', '/zz<CR><C-o>x', [0, 2], ' b\nc d', [0, 0]],
+    ['a b\nc d', '%<C-o>x', [0, 2], ' b\nc d', [0, 0]],
+    ['a (b\nc) d', '%<C-o>x', [0, 2], 'a b\nc) d', [0, 2]],
+    ['a\nb\nc\nd\ne', 'GggVjjd<C-o>x', [1, 0], 'd\n', [1, 0]],
+    ['a\nb\nc\nd\ne', 'GggG:%s/$/z/<CR><C-o>x', [1, 0], 'az\nbz\ncz\ndz\nz', [4, 0]],
+    ['a\nb\nc\nd\ne', '4GG:m0<CR><C-o>x', [1, 0], 'e\na\nb\nc\n', [4, 0]],
+    ['a\nb\nc\nd\ne', '4GGggOz<Esc><C-o><C-o>x', [1, 0], 'z\na\nb\nc\n\ne', [4, 0]],
+    ['a\nb\nc\nd\ne', 'Gv<C-o><Esc>x', [1, 0], 'a\nb\nc\nd\n', [4, 0]],
+    ['a\nb\nc\nd\ne', 'Gkv<C-o>x', [1, 0], 'a\nb\nc\n\ne', [3, 0]],
+    ['a\nb\nc\nd\ne', 'GggGv<C-o>x', [1, 0], 'a\nb\nc\nd\n', [4, 0]],
+    ['a\nb\nc\nd\ne', 'GggG<C-o><C-o>v<Tab>x', [1, 0], 'a\n\nc\nd\ne', [1, 0]],
+    ['a\nb\nc\nd\ne', 'Gd<C-o>dx', [1, 0], 'a\nb\nc\nd\ne', [4, 0]],
+    ['a\nb\nc\nd\ne', 'GggG<C-o><C-o>d<Tab>x', [1, 0], 'a\n\nc\nd\ne', [1, 0]],
+    ['a\nb\nc\nd\ne', 'ddjj<C-o>x', [0, 0], '\nc\nd\ne', [0, 0]],
+  ];
+  it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
+    const v = run(start, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+});
+
 describe('la columna que se ve, con tabs y emojis (#207)', () => {
   it('j, k, ↑, ↓ y `.` de una selección buscan la columna de la pantalla, como Vim', () => {
     // Lo esperado salió de `loop.py vim` con el mismo texto, las mismas teclas y el mismo cursor.

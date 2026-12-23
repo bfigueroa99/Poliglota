@@ -110,6 +110,9 @@ interface RedoStep extends Snapshot {
 
 type MotionType = 'exclusive' | 'inclusive' | 'linewise';
 
+/** Cuántos saltos recuerda la lista, como Vim. */
+const MAX_JUMPS = 100;
+
 /** Lo más largo que puede quedar un reemplazo de `:s` con sus `~`. */
 const MAX_REPLACEMENT = 10_000;
 
@@ -231,7 +234,7 @@ const ARG_MOTIONS = new Set(['f', 'F', 't', 'T', '`', "'"]);
 const OPERATORS = new Set(['d', 'c', 'y', '>', '<', '=']);
 const SIMPLE_ACTIONS = new Set([
   'x', 'X', 'D', 'C', 's', 'S', 'Y', 'p', 'P', 'J', 'u', 'C-r', '.', '~', 'i', 'a', 'I', 'A', 'o', 'O', 'R',
-  'v', 'V', 'C-v', '/', '?', ':', 'C-a', 'C-x', 'Esc', 'C-c', '&',
+  'v', 'V', 'C-v', '/', '?', ':', 'C-a', 'C-x', 'Esc', 'C-c', '&', 'C-o', 'C-i', 'Tab',
 ]);
 const ARG_ACTIONS = new Set(['r', 'q', '@', 'm', 'z', 'Z']);
 /** `=` todavía no sangra: toma su movimiento, para que no se escriba nada sin querer, y lo dice. */
@@ -539,6 +542,9 @@ export class Vim {
    */
   private jump: Pos | null = [0, 0];
   private jumpBefore: Pos | null = null;
+  /** La lista de saltos (`:jumps` de Vim), para `<C-o>` y `<C-i>`: de dónde salió cada uno, y en cuál se está parado. */
+  private jumps: Pos[] = [[0, 0]];
+  private jumpAt = 1;
   /** Dentro de un `:g`: el salto se anotó una vez, antes de sus comandos. */
   private inGlobal = false;
   /** Un comando de `:` dio un error: un `:g` se corta ahí, como en Vim (`emsg` con `global_busy`). */
@@ -723,6 +729,33 @@ export class Vim {
     if (this.inGlobal) return;
     this.jumpBefore = this.jump;
     this.jump = from;
+    this.jumps.push(from);
+    if (this.jumps.length > MAX_JUMPS) this.jumps.shift();
+    this.jumpAt = this.jumps.length;
+  }
+
+  /** `<C-o>` (con `by` negativo) y `<C-i>`: camina por la lista de saltos, como `movemark` de Vim. */
+  private walkJumps(by: number): void {
+    // De cada línea queda solo la última vez que se saltó desde ella.
+    const kept: Pos[] = [];
+    let at = this.jumpAt;
+    this.jumps.forEach((p, i) => {
+      if (this.jumpAt === i) at = kept.length;
+      if (!this.jumps.slice(i + 1).some((q) => q[0] === p[0])) kept.push(p);
+    });
+    this.jumpAt = this.jumpAt >= this.jumps.length ? kept.length : at;
+    this.jumps = kept;
+    if (this.jumpAt + by < 0 || this.jumpAt + by >= kept.length) return this.fail();
+    // El primer `<C-o>` después de un salto anota dónde estaba, para poder volver con `<C-i>`.
+    if (this.jumpAt === kept.length) {
+      this.setJump();
+      this.jumpAt--;
+      if (this.jumpAt + by < 0) return this.fail();
+    }
+    this.jumpAt += by;
+    const [row, col] = this.jumps[this.jumpAt];
+    if (row > this.last) return this.fail();
+    this.setCursor([row, Math.min(col, charStart(this.lines[row], Math.max(0, this.lineLen(row) - 1)))]);
   }
 
   /** Un salto que terminó donde empezó, o cuya línea se borró, no cuenta: queda el de antes (`checkpcmark` de Vim). */
@@ -744,8 +777,12 @@ export class Vim {
     return Object.hasOwn(this.marks, name) ? this.marks[name] : null;
   }
 
-  /** Mueve las marcas con `to`, que da `null` si su línea se borró: ahí la marca se pierde. */
-  private moveMarks(to: (p: Pos) => Pos | null): void {
+  /**
+   * Mueve las marcas con `to`, que da `null` si su línea se borró: ahí la marca se pierde. Un salto de la lista no se
+   * pierde: pasa a la primera línea borrada, `at` (`one_adjust_nodel` de Vim).
+   */
+  private moveMarks(to: (p: Pos) => Pos | null, at = 0): void {
+    this.jumps = this.jumps.map((p) => to(p) ?? [at, p[1]]);
     const moved: Record<string, Pos> = {};
     for (const [name, p] of Object.entries(this.marks)) {
       const q = to(p);
@@ -764,7 +801,7 @@ export class Vim {
   private splice(at: number, del: number, ...items: string[]): void {
     this.lines.splice(at, del, ...items);
     const kept = at + Math.min(del, items.length);
-    this.moveMarks(([r, c]) => (r < kept ? [r, c] : r < at + del ? null : [r + items.length - del, c]));
+    this.moveMarks(([r, c]) => (r < kept ? [r, c] : r < at + del ? null : [r + items.length - del, c]), kept);
   }
 
   /**
@@ -793,7 +830,7 @@ export class Vim {
     let end = before.length;
     const grown = after.length - before.length;
     while (end > top && end + grown > top && before[end - 1] === after[end - 1 + grown]) end--;
-    if (grown !== 0) this.moveMarks(([r, c]) => (r < top ? [r, c] : r < end ? null : [r + grown, c]));
+    if (grown !== 0) this.moveMarks(([r, c]) => (r < top ? [r, c] : r < end ? null : [r + grown, c]), top);
     this.marks = { ...this.marks, ...saved };
   }
 
@@ -1824,6 +1861,13 @@ export class Vim {
       case '&':
         // `&` es `:s`, y con cuenta, `:.,.+2s`.
         this.runCmdline(p.count === null ? ':s' : `:.,.+${n - 1}s`);
+        return;
+      case 'C-o':
+        this.walkJumps(-n);
+        return;
+      case 'C-i':
+      case 'Tab':
+        this.walkJumps(n);
         return;
       case 'g&':
         this.runCmdline(':%s//~/&');

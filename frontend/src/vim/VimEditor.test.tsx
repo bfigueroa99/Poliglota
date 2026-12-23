@@ -213,15 +213,16 @@ describe('el bloque visual en pantalla', () => {
 });
 
 describe('Ctrl+o escribiendo (#199)', () => {
-  it('corre un comando de normal, muestra (INSERTAR) mientras tanto y vuelve a escribir; fuera de insertar es del navegador', async () => {
+  it('corre un comando de normal, muestra (INSERTAR) mientras tanto y vuelve a escribir; en la línea de comandos es del navegador', async () => {
     const user = userEvent.setup();
     const { container } = render(<VimEditor start="abc def" />);
     const editor = screen.getByRole('textbox', { name: /Editor Vim/ });
     await user.click(editor);
-    const normal = new KeyboardEvent('keydown', { key: 'o', ctrlKey: true, bubbles: true, cancelable: true });
-    editor.dispatchEvent(normal);
-    expect(normal.defaultPrevented).toBe(false);
-    await user.keyboard('ifoo');
+    await user.keyboard(':');
+    const cmdline = new KeyboardEvent('keydown', { key: 'o', ctrlKey: true, bubbles: true, cancelable: true });
+    editor.dispatchEvent(cmdline);
+    expect(cmdline.defaultPrevented).toBe(false);
+    await user.keyboard('{Escape}ifoo');
     await user.keyboard('{Control>}o{/Control}');
     expect(screen.getByText('(INSERTAR)')).toBeInTheDocument();
     // Los paréntesis no se oyen: el lector de pantalla dice que es normal por un comando.
@@ -237,6 +238,28 @@ describe('Ctrl+o escribiendo (#199)', () => {
     const insert = new KeyboardEvent('keydown', { key: 'o', ctrlKey: true, bubbles: true, cancelable: true });
     editor.dispatchEvent(insert);
     expect(insert.defaultPrevented).toBe(true);
+  });
+});
+
+describe('volver por los saltos (#207)', () => {
+  it('Ctrl+o vuelve a donde estaba antes del salto, Ctrl+i adelanta y Tab sigue saliendo del editor', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<VimEditor start={'uno\ndos\ntres'} />);
+    const editor = screen.getByRole('textbox', { name: /Editor Vim/ });
+    await user.click(editor);
+    await user.keyboard('jG{Control>}o{/Control}x');
+    const lines = () => [...container.querySelectorAll('.vim-text')].map((l) => l.textContent?.trim());
+    expect(lines()).toEqual(['uno', 'os', 'tres']);
+    await user.keyboard('{Control>}i{/Control}x');
+    expect(lines()).toEqual(['uno', 'os', 'res']);
+    // Escribiendo, Ctrl+i queda para el navegador.
+    await user.keyboard('i');
+    const insert = new KeyboardEvent('keydown', { key: 'i', ctrlKey: true, bubbles: true, cancelable: true });
+    editor.dispatchEvent(insert);
+    expect(insert.defaultPrevented).toBe(false);
+    await user.keyboard('{Escape}');
+    await user.tab();
+    expect(editor).not.toHaveFocus();
   });
 });
 
