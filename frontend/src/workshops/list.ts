@@ -66,6 +66,26 @@ export const WORKSHOP_LIST: readonly WorkshopSummary[] = [
     topics: ['funciones', 'listas', 'diccionarios', 'sorted', 'f-strings'],
     steps: 1,
   },
+  {
+    id: 'lecturas-de-sensores',
+    kind: 'taller',
+    lang: 'python',
+    trackId: 'python',
+    title: 'Lecturas de sensores',
+    tagline: 'Leer lo que mandan los sensores de la nave, sin caerse con una línea rota, y avisar cuando algo pasa del límite.',
+    topics: ['diccionarios', 'funciones', 'split', 'try y except', 'raise'],
+    steps: 9,
+  },
+  {
+    id: 'registro-de-averias',
+    kind: 'lab',
+    lang: 'python',
+    trackId: 'python',
+    title: 'Registro de averías',
+    tagline: 'Leer los reportes de averías, dejar fuera los que llegan rotos y decir qué hay que arreglar primero. Sin guía.',
+    topics: ['funciones', 'diccionarios', 'try y except', 'raise', 'sorted'],
+    steps: 1,
+  },
 ];
 
 /** Los talleres y labs de una pista: los proyectos que pide su certificación (core/certificates.ts). */

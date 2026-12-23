@@ -163,7 +163,8 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   la lista y podría ser `for…of`, `range(len())`, `== None`…, las reglas de los comentarios del banco). Después de cada
   taller viene su **lab**: un programa parecido, sin guía, solo con las historias de usuario y todas sus pruebas. Hay
   dos talleres y dos labs de JavaScript (la bitácora de a bordo, la ficha de un tripulante, el inventario de la bodega,
-  las raciones del viaje) y un taller y un lab de Python (la calculadora de combustible, los turnos de guardia). Cada
+  las raciones del viaje) y dos y dos de Python (la calculadora de combustible, los turnos de guardia, las lecturas de
+  los sensores, con `try`, `except` y `raise`, y el registro de averías). Cada
   paso nuevo da 5 XP y sostiene la racha; terminar un taller da 20 más, y un lab, 40. Lo escrito en cada paso queda como
   borrador en el navegador, y el avance viaja con la cuenta. La idea viene de los currículos que enseñan construyendo
   proyectos (ver [`docs/replica/freecodecamp/`](docs/replica/freecodecamp/)); los talleres y sus pruebas son propios.

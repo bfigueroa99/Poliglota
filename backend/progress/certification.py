@@ -26,6 +26,8 @@ WORKSHOPS = {
     "raciones-del-viaje": ("javascript", 1),
     "calculadora-de-combustible": ("python", 9),
     "turnos-de-guardia": ("python", 1),
+    "lecturas-de-sensores": ("python", 9),
+    "registro-de-averias": ("python", 1),
 }
 EXAM_SIZE = 20
 EXAM_PASS = 18

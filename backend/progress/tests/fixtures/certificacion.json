@@ -13,6 +13,8 @@
     { "id": "inventario-de-la-bodega", "track": "javascript", "steps": 10 },
     { "id": "raciones-del-viaje", "track": "javascript", "steps": 1 },
     { "id": "calculadora-de-combustible", "track": "python", "steps": 9 },
-    { "id": "turnos-de-guardia", "track": "python", "steps": 1 }
+    { "id": "turnos-de-guardia", "track": "python", "steps": 1 },
+    { "id": "lecturas-de-sensores", "track": "python", "steps": 9 },
+    { "id": "registro-de-averias", "track": "python", "steps": 1 }
   ]
 }
