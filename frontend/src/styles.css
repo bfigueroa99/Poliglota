@@ -4838,7 +4838,8 @@ body::before {
   transition: transform var(--dur-fast) linear;
 }
 
-.keyboard {
+.keyboard,
+.kb-map {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -4943,7 +4944,8 @@ body::before {
   }
 
   .kb-row,
-  .keyboard {
+  .keyboard,
+  .kb-map {
     gap: 2px;
   }
 
@@ -5651,6 +5653,88 @@ a.path-link:active {
 .kb-key.weak {
   border-style: dashed;
   background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--text) 22%, transparent) 5px 7px);
+}
+
+/* El resultado de un texto, tecla por tecla (KeyHeatmap): sin los tonos de los dedos, cada tecla según cómo le fue.
+   Cada estado tiene su forma además de su color: los errores, borde grueso y una cruz; las lentas, borde punteado
+   y rayas; las que fueron bien, relleno liso; las que no salieron en el texto, sin relleno y con borde de puntos. La lista lo dice en texto. */
+.key-heatmap {
+  margin: 12px auto 0;
+  max-width: 720px;
+}
+
+.key-heatmap figcaption {
+  margin: 0 0 8px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.kb-map .kb-key,
+.heat-swatch {
+  background: transparent;
+  border-color: var(--border-strong);
+  border-style: dotted;
+  border-bottom-width: 1px;
+  color: var(--muted);
+}
+
+.kb-map .kb-key.heat-ok,
+.heat-swatch.heat-ok {
+  border-style: solid;
+  border-bottom-width: 3px;
+  background: var(--good-soft);
+  border-color: var(--good);
+  color: var(--text);
+}
+
+.kb-map .kb-key.heat-slow,
+.heat-swatch.heat-slow {
+  border-style: dashed;
+  border-bottom-width: 3px;
+  border-color: var(--gold-text);
+  background: var(--surface) repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--gold) 45%, transparent) 5px 8px);
+  color: var(--text);
+}
+
+.kb-map .kb-key.heat-miss,
+.heat-swatch.heat-miss {
+  border: 3px solid var(--bad);
+  background: var(--bad-soft);
+  color: var(--bad-text);
+}
+
+.kb-map .kb-key.heat-miss::after {
+  content: '×';
+  position: absolute;
+  top: 0;
+  right: 3px;
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+.heat-legend {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: var(--text-sm);
+}
+
+.heat-swatch {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  border-width: 2px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: -0.2em;
+}
+
+/* La muestra es chica: el borde inferior grueso de las teclas, aquí, la deformaría. */
+.heat-swatch.heat-ok,
+.heat-swatch.heat-slow {
+  border-bottom-width: 2px;
 }
 
 .kb-legend {

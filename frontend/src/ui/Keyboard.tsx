@@ -1,7 +1,8 @@
 // Un teclado en pantalla, Español (Latinoamérica), con cada tecla pintada según el dedo que la pulsa.
 // Marca la tecla que sigue (y Shift o la tilde si hacen falta), para aprender a tipear sin mirar las manos.
 
-import { memo, type CSSProperties } from 'react';
+import { memo, useId, type CSSProperties } from 'react';
+import type { KeyHeat, KeyHeatLevel } from '../core/typing';
 
 export type Finger = 'lp' | 'lr' | 'lm' | 'li' | 'ri' | 'rm' | 'rr' | 'rp' | 'th';
 
@@ -98,6 +99,9 @@ export function planFor(ch: string | undefined): KeyPlan {
 
 const isLeft = (f: Finger) => f.startsWith('l');
 
+/** Lo que dice la tecla dibujada: las letras en mayúscula, como en un teclado de verdad. */
+const keyLabel = (key: KeyDef) => (key.base.length === 1 && key.base >= 'a' && key.base <= 'z' ? key.base.toUpperCase() : key.base === 'ñ' ? 'Ñ' : key.base);
+
 // Memorizado: sus props son dos textos, y el reloj de la mecanografía re-renderiza al padre cuatro veces por
 // segundo sin que cambie la tecla que sigue.
 export const Keyboard = memo(function Keyboard({ next, hintId, weak }: { next: string | undefined; hintId?: string; weak?: readonly string[] }) {
@@ -125,7 +129,7 @@ export const Keyboard = memo(function Keyboard({ next, hintId, weak }: { next: s
             let on = highlighted.has(key);
             if (key.base === 'Mayús' && needShift) on = (i === 0 ? 'left' : 'right') === shiftSide;
             if (key.base === 'AltGr' && needAltGr) on = i === 2;
-            const label = key.base.length === 1 && key.base >= 'a' && key.base <= 'z' ? key.base.toUpperCase() : key.base === 'ñ' ? 'Ñ' : key.base;
+            const label = keyLabel(key);
             return (
               <span
                 key={i}
@@ -150,3 +154,89 @@ export const Keyboard = memo(function Keyboard({ next, hintId, weak }: { next: s
     </div>
   );
 });
+
+const HEAT_RANK: Record<KeyHeatLevel, number> = { miss: 0, slow: 1, ok: 2 };
+
+const keyList = (items: readonly KeyHeat[], detail: (h: KeyHeat) => string) =>
+  items.map((h, i) => (
+    <span key={h.key}>
+      {i > 0 && ', '}
+      <kbd className="weak-key">{h.key === ' ' ? 'Espacio' : h.key === '\n' ? 'Enter' : h.key}</kbd> {detail(h)}
+    </span>
+  ));
+
+/**
+ * El resultado de un texto de mecanografía, tecla por tecla (issue #177): el teclado de la pantalla con cada tecla
+ * según cómo le fue en ese texto, y debajo lo mismo en texto, con la consistencia del ritmo. Las teclas dibujadas son
+ * decoración (`aria-hidden`): la lista dice todo lo que muestran, y el estado de cada tecla no depende solo del color
+ * (los errores llevan una cruz y borde grueso; las lentas, rayas y borde rayado; las que no salieron, borde de puntos
+ * y sin relleno).
+ */
+export function KeyHeatmap({ heat, consistency }: { heat: readonly KeyHeat[]; consistency: number | null }) {
+  const titleId = useId();
+  // Varios caracteres van a la misma tecla (a, A, á): gana el peor.
+  const levels = new Map<KeyDef, KeyHeatLevel>();
+  for (const h of heat) {
+    const key = planFor(h.key).keys.at(-1)?.key;
+    if (!key) continue;
+    const prev = levels.get(key);
+    if (prev === undefined || HEAT_RANK[h.level] < HEAT_RANK[prev]) levels.set(key, h.level);
+  }
+  const misses = heat.filter((h) => h.level === 'miss');
+  const slow = heat.filter((h) => h.level === 'slow');
+  // Se cuentan teclas del teclado, no caracteres: a, A y á son una. Las que no están en él cuentan una cada una.
+  const offBoard = heat.filter((h) => h.level === 'ok' && !planFor(h.key).keys.at(-1)).length;
+  const ok = [...levels.values()].filter((l) => l === 'ok').length + offBoard;
+
+  return (
+    <figure className="key-heatmap" aria-labelledby={titleId}>
+      <figcaption id={titleId}>Tus teclas en este texto</figcaption>
+      <div className="kb-map" aria-hidden="true">
+        {ROWS.map((row, r) => (
+          <div key={r} className="kb-row">
+            {row.map((key, i) => {
+              const level = levels.get(key);
+              return (
+                <span key={i} className={`kb-key heat-${level ?? 'none'}`} style={{ '--w': key.w ?? 1 } as CSSProperties}>
+                  <span>{keyLabel(key)}</span>
+                </span>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <ul className="heat-legend">
+        <li>
+          <strong>Consistencia: {consistency === null ? 'sin medir' : `${Math.round(consistency * 100)} %`}</strong>.{' '}
+          {consistency === null
+            ? 'Hace falta un texto más largo para saber qué tan parejo fue tu ritmo.'
+            : 'Qué tan parejo fue tu ritmo de una tecla a otra: 100 % es el mismo tiempo en todas.'}
+        </li>
+        {misses.length > 0 && (
+          <li>
+            <span className="heat-swatch heat-miss" aria-hidden="true" />
+            Con errores: {keyList(misses, (h) => (h.misses === 1 ? '1 vez' : `${h.misses} veces`))}.
+          </li>
+        )}
+        {slow.length > 0 && (
+          <li>
+            <span className="heat-swatch heat-slow" aria-hidden="true" />
+            Lentas para tu ritmo en este texto: {keyList(slow, (h) => `${Math.round(h.meanMs ?? 0)} ms`)}.
+          </li>
+        )}
+        {ok > 0 && (
+          <li>
+            <span className="heat-swatch heat-ok" aria-hidden="true" />
+            {misses.length + slow.length === 0
+              ? 'Todas sin errores y a buen ritmo.'
+              : `Sin errores ni lentitud: ${ok === 1 ? 'otra tecla' : `las otras ${ok} teclas`}.`}
+          </li>
+        )}
+        <li>
+          <span className="heat-swatch heat-none" aria-hidden="true" />
+          Apagadas: las teclas que no salieron en este texto.
+        </li>
+      </ul>
+    </figure>
+  );
+}

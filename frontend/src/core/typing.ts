@@ -35,12 +35,22 @@ export interface TypingState {
   lastAt: number | null;
   /** Lo de este texto, por tecla (ver `addKeyStats` para acumularlo). */
   keys: KeyStats;
+  /**
+   * Lo mismo para los espacios y los saltos de línea de este texto. Va aparte porque no entra a las teclas débiles
+   * (se pulsan con el pulgar o el meñique y no se practican con palabras), pero el resultado del texto sí los muestra.
+   */
+  spaces: KeyStats;
+  /**
+   * El tiempo de cada acierto cronometrado de este texto, en ms y con el tope de `MAX_KEY_MS`, en orden. Cuenta
+   * también los espacios y los saltos de línea, que no tienen estadística de tecla pero sí marcan el ritmo.
+   */
+  intervals: number[];
 }
 
 export const DEFAULT_MIN_ACCURACY = 0.95;
 
 export function startTyping(): TypingState {
-  return { pos: 0, keystrokes: 0, errors: 0, lastError: false, startedAt: null, finishedAt: null, lastAt: null, keys: {} };
+  return { pos: 0, keystrokes: 0, errors: 0, lastError: false, startedAt: null, finishedAt: null, lastAt: null, keys: {}, spaces: {}, intervals: [] };
 }
 
 /**
@@ -55,7 +65,11 @@ export function typeKey(state: TypingState, text: string, ch: string, now: numbe
   const pos = ok ? state.pos + 1 : state.pos;
   // Se cronometra un acierto que sigue a otro: el que corrige un error mide la corrección, no la velocidad.
   const timed = state.lastAt !== null && !state.lastError;
-  const keys = /\s/.test(expected) ? state.keys : { ...state.keys, [expected]: countKey(state.keys[expected], ok, timed, now - (state.lastAt ?? now)) };
+  const elapsed = now - (state.lastAt ?? now);
+  const space = /\s/.test(expected);
+  const keys = space ? state.keys : { ...state.keys, [expected]: countKey(state.keys[expected], ok, timed, elapsed) };
+  const spaces = space ? { ...state.spaces, [expected]: countKey(state.spaces[expected], ok, timed, elapsed) } : state.spaces;
+  const intervals = ok && timed ? [...state.intervals, clampMs(elapsed)] : state.intervals;
   return {
     pos,
     keystrokes: state.keystrokes + 1,
@@ -65,14 +79,18 @@ export function typeKey(state: TypingState, text: string, ch: string, now: numbe
     finishedAt: pos === text.length ? now : null,
     lastAt: now,
     keys,
+    spaces,
+    intervals,
   };
 }
+
+const clampMs = (ms: number) => Math.min(MAX_KEY_MS, Math.max(0, ms));
 
 function countKey(prev: KeyStat | undefined, ok: boolean, timed: boolean, elapsed: number): KeyStat {
   const s = prev ?? { hits: 0, misses: 0, ms: 0, timed: 0 };
   if (!ok) return { ...s, misses: s.misses + 1 };
   if (!timed) return { ...s, hits: s.hits + 1 };
-  return { hits: s.hits + 1, misses: s.misses, ms: s.ms + Math.min(MAX_KEY_MS, Math.max(0, elapsed)), timed: s.timed + 1 };
+  return { hits: s.hits + 1, misses: s.misses, ms: s.ms + clampMs(elapsed), timed: s.timed + 1 };
 }
 
 export interface TypingStats {
@@ -303,4 +321,68 @@ export function recordAttempt(
   const better = attempt.wpm > previous.wpm || (attempt.wpm === previous.wpm && attempt.accuracy > previous.accuracy);
   if (!better) return { records, outcome: { kind: 'kept', record: previous, attempt } };
   return { records: { ...records, [mode]: attempt }, outcome: { kind: 'beaten', record: attempt, previous } };
+}
+
+// ── El resultado de un texto: mapa de calor y consistencia (issue #177) ───────
+
+/** Tiempos que necesita la consistencia: con menos, una sola tecla lenta la mueve demasiado. */
+export const MIN_CONSISTENCY_SAMPLES = 10;
+
+/**
+ * Qué tan parejo fue el ritmo de un texto, de 0 a 1: 1 menos la variación relativa (desviación estándar sobre la
+ * media) del tiempo entre aciertos, sin bajar de 0. Con todas las teclas al mismo ritmo da 1; si la desviación es
+ * la mitad de la media, 0,5. Es la idea de la consistencia de Monkeytype, con la fórmula más simple de explicar.
+ * null si hay menos de `MIN_CONSISTENCY_SAMPLES` tiempos o todos son 0.
+ */
+export function typingConsistency(intervals: readonly number[]): number | null {
+  if (intervals.length < MIN_CONSISTENCY_SAMPLES) return null;
+  const mean = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+  if (mean <= 0) return null;
+  const variance = intervals.reduce((a, b) => a + (b - mean) ** 2, 0) / intervals.length;
+  return Math.max(0, 1 - Math.sqrt(variance) / mean);
+}
+
+/** En un texto, una tecla es lenta si su tiempo medio es esto veces el de todas las teclas del texto. */
+export const SLOW_FACTOR = 1.5;
+
+export type KeyHeatLevel = 'miss' | 'slow' | 'ok';
+
+export interface KeyHeat {
+  key: string;
+  /** `miss` si se falló alguna vez; si no, `slow` si fue lenta; si no, `ok`. */
+  level: KeyHeatLevel;
+  misses: number;
+  /** Tiempo medio de sus aciertos cronometrados, en ms; null si no tuvo ninguno. */
+  meanMs: number | null;
+}
+
+/**
+ * Cada tecla de un texto con cómo le fue: primero las que se fallaron (más errores primero), después las lentas
+ * (la más lenta primero) y al final las demás, en orden alfabético. Recibe también los espacios y saltos de línea
+ * (`TypingState.spaces`), que sí se fallan. A diferencia de `weakKeys`, mira un solo texto
+ * y no pide un mínimo de muestras: dice qué pasó en este, no cuál es la tendencia.
+ */
+export function keyHeatmap(keys: KeyStats): KeyHeat[] {
+  const entries = Object.entries(keys);
+  let ms = 0;
+  let timed = 0;
+  for (const [, s] of entries) {
+    ms += s.ms;
+    timed += s.timed;
+  }
+  const avgMs = timed > 0 ? ms / timed : 0;
+  const rank: Record<KeyHeatLevel, number> = { miss: 0, slow: 1, ok: 2 };
+  return entries
+    .map(([key, s]): KeyHeat => {
+      const meanMs = s.timed > 0 ? s.ms / s.timed : null;
+      const slow = meanMs !== null && avgMs > 0 && meanMs >= SLOW_FACTOR * avgMs;
+      return { key, level: s.misses > 0 ? 'miss' : slow ? 'slow' : 'ok', misses: s.misses, meanMs };
+    })
+    .sort(
+      (a, b) =>
+        rank[a.level] - rank[b.level] ||
+        (a.level === 'miss' ? b.misses - a.misses : 0) ||
+        (a.level === 'slow' ? (b.meanMs ?? 0) - (a.meanMs ?? 0) : 0) ||
+        a.key.localeCompare(b.key, 'es'),
+    );
 }

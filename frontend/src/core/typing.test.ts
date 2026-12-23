@@ -7,16 +7,20 @@ import {
   addKeyStats,
   KEY_DECAY,
   KEY_SAMPLES_CAP,
+  keyHeatmap,
   MAX_KEY_MS,
   MAX_STORED_KEYS,
+  MIN_CONSISTENCY_SAMPLES,
   MIN_KEY_SAMPLES,
   PRACTICE_MODE_LABELS,
   PRACTICE_MODES,
   RECORD_MIN_ACCURACY,
   RECORD_MIN_CHARS,
+  SLOW_FACTOR,
   recordAttempt,
   startTyping,
   typeKey,
+  typingConsistency,
   typingStats,
   typingTexts,
   typingVerdict,
@@ -265,5 +269,79 @@ describe('marcas personales de la práctica libre (issue #178)', () => {
 
   it('cada tipo de texto tiene su nombre', () => {
     expect(PRACTICE_MODES.map((m) => PRACTICE_MODE_LABELS[m])).toEqual(['Palabras', 'Código', 'Tus textos', 'Teclas débiles']);
+  });
+});
+
+describe('mapa de calor y consistencia de un texto (issue #177)', () => {
+  it('guarda el tiempo de cada acierto cronometrado, con el mismo tope que las teclas', () => {
+    // a (sin cronometrar: es la primera), b a los 100 ms, un error, c corrige (sin cronometrar), d tras una pausa larga.
+    let s = startTyping();
+    s = typeKey(s, 'abcd', 'a', 0);
+    s = typeKey(s, 'abcd', 'b', 100);
+    s = typeKey(s, 'abcd', 'x', 300);
+    s = typeKey(s, 'abcd', 'c', 400);
+    s = typeKey(s, 'abcd', 'd', 400 + MAX_KEY_MS + 500);
+    expect(s.intervals).toEqual([100, MAX_KEY_MS]);
+  });
+
+  it('los espacios también miden el ritmo, aunque no tengan estadística de tecla', () => {
+    const s = typeAll('a b', ['a', ' ', 'b'], 150);
+    expect(s.intervals).toEqual([150, 150]);
+    expect(Object.keys(s.keys)).toEqual(['a', 'b']);
+  });
+
+  it('los errores y tiempos del espacio y del salto de línea van aparte: sirven al mapa, no a las teclas débiles', () => {
+    // a, b, una x donde tocaba el espacio, el espacio (corrige: sin cronometrar), c, d.
+    const s = typeAll('ab cd', ['a', 'b', 'x', ' ', 'c', 'd'], 100);
+    expect(Object.keys(s.keys).sort()).toEqual(['a', 'b', 'c', 'd']);
+    expect(s.spaces).toEqual({ ' ': { hits: 1, misses: 1, ms: 0, timed: 0 } });
+    const t = typeAll('a\nb', ['a', '\n', 'b'], 100);
+    expect(t.spaces).toEqual({ '\n': { hits: 1, misses: 0, ms: 100, timed: 1 } });
+    expect(keyHeatmap({ ...s.keys, ...s.spaces })[0]).toEqual({ key: ' ', level: 'miss', misses: 1, meanMs: null });
+  });
+
+  it('la consistencia es 1 menos la variación relativa del ritmo: 100 % con un ritmo parejo', () => {
+    const parejo = Array(MIN_CONSISTENCY_SAMPLES).fill(200);
+    expect(typingConsistency(parejo)).toBe(1);
+    // Mitad a 100 ms y mitad a 300: media 200, desviación 100, variación 0,5.
+    const disparejo = [...Array(5).fill(100), ...Array(5).fill(300)];
+    expect(typingConsistency(disparejo)).toBeCloseTo(0.5);
+    // Muy disparejo: no baja de 0.
+    expect(typingConsistency([...Array(9).fill(10), 2000])).toBe(0);
+  });
+
+  it('sin suficientes tiempos no hay consistencia que decir', () => {
+    expect(typingConsistency(Array(MIN_CONSISTENCY_SAMPLES - 1).fill(200))).toBeNull();
+    expect(typingConsistency(Array(MIN_CONSISTENCY_SAMPLES).fill(0))).toBeNull();
+  });
+
+  it('marca cada tecla del texto: con errores, lenta (SLOW_FACTOR veces el promedio) o bien', () => {
+    const keys: KeyStats = {
+      a: { hits: 3, misses: 0, ms: 300, timed: 3 },
+      s: { hits: 2, misses: 2, ms: 200, timed: 1 },
+      d: { hits: 2, misses: 0, ms: 600, timed: 2 },
+      f: { hits: 1, misses: 1, ms: 0, timed: 0 },
+      g: { hits: 1, misses: 0, ms: 0, timed: 0 },
+    };
+    // Promedio del texto: 1100 ms en 6 aciertos ≈ 183 ms; d va a 300 ms, más de 1,5 veces.
+    expect(300 / (1100 / 6)).toBeGreaterThanOrEqual(SLOW_FACTOR);
+    expect(keyHeatmap(keys)).toEqual([
+      { key: 's', level: 'miss', misses: 2, meanMs: 200 },
+      { key: 'f', level: 'miss', misses: 1, meanMs: null },
+      { key: 'd', level: 'slow', misses: 0, meanMs: 300 },
+      { key: 'a', level: 'ok', misses: 0, meanMs: 100 },
+      { key: 'g', level: 'ok', misses: 0, meanMs: null },
+    ]);
+  });
+
+  it('justo bajo el umbral no es lenta, y sin tiempos no hay lentas', () => {
+    const keys: KeyStats = {
+      a: { hits: 1, misses: 0, ms: 100, timed: 1 },
+      b: { hits: 1, misses: 0, ms: 140, timed: 1 },
+    };
+    // Promedio 120: b está a 140/120 < 1,5.
+    expect(keyHeatmap(keys).map((h) => h.level)).toEqual(['ok', 'ok']);
+    expect(keyHeatmap({ a: { hits: 1, misses: 0, ms: 0, timed: 0 } })).toEqual([{ key: 'a', level: 'ok', misses: 0, meanMs: null }]);
+    expect(keyHeatmap({})).toEqual([]);
   });
 });

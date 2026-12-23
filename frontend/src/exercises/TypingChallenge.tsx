@@ -3,8 +3,8 @@
 
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { TypingExercise } from '../core/types';
-import { DEFAULT_MIN_ACCURACY, startTyping, typeKey, typingStats, type KeyStats, type TypingState, type TypingStats } from '../core/typing';
-import { Keyboard } from '../ui/Keyboard';
+import { DEFAULT_MIN_ACCURACY, keyHeatmap, startTyping, typeKey, typingConsistency, typingStats, type KeyStats, type TypingState, type TypingStats } from '../core/typing';
+import { Keyboard, KeyHeatmap } from '../ui/Keyboard';
 
 interface Props {
   ex: TypingExercise;
@@ -16,6 +16,14 @@ interface Props {
 }
 
 const fmtPct = (x: number) => `${Math.round(x * 100)} %`;
+
+/** Lo que anuncia el lector de pantalla al terminar un texto: lo principal de la figura del resultado. */
+function resultSummary(state: TypingState): string {
+  const consistency = typingConsistency(state.intervals);
+  const misses = keyHeatmap({ ...state.keys, ...state.spaces }).filter((h) => h.level === 'miss').length;
+  const keys = misses === 0 ? 'Sin teclas con errores' : `${misses} ${misses === 1 ? 'tecla' : 'teclas'} con errores`;
+  return `Terminado. Consistencia ${consistency === null ? 'sin medir' : fmtPct(consistency)}. ${keys}.`;
+}
 
 export function TypingChallenge({ ex, locked, onSolved, weak }: Props) {
   const [state, setState] = useState<TypingState>(startTyping);
@@ -51,8 +59,12 @@ export function TypingChallenge({ ex, locked, onSolved, weak }: Props) {
           const stats = typingStats(next, t);
           // Fuera del setState: avisar al reproductor es un efecto, no parte del nuevo estado.
           queueMicrotask(() => onSolved(stats, next.keys));
+          // El resultado aparece donde estaba el teclado, con el campo ya bloqueado: se resume en la región viva.
+          setSay(resultSummary(next));
         }
-        if (next.lastError && next.errors > s.errors) {
+        if (next.finishedAt !== null) {
+          // Ya dicho arriba.
+        } else if (next.lastError && next.errors > s.errors) {
           const want = ex.text[next.pos];
           setSay(`Error: la tecla es ${want === ' ' ? 'espacio' : want === '\n' ? 'Enter' : `«${want}»`}`);
         } else if (next.pos > s.pos && (ch === ' ' || ch === '\n') && next.pos < ex.text.length) {
@@ -91,6 +103,7 @@ export function TypingChallenge({ ex, locked, onSolved, weak }: Props) {
   const minAcc = ex.minAccuracy ?? DEFAULT_MIN_ACCURACY;
   const chars = [...ex.text];
   const next = state.pos < chars.length ? chars[state.pos] : undefined;
+  const finished = state.finishedAt !== null;
 
   return (
     <div className={`typing ${focused ? 'is-focused' : ''} ${locked ? 'is-locked' : ''}`}>
@@ -105,7 +118,7 @@ export function TypingChallenge({ ex, locked, onSolved, weak }: Props) {
           ref={inputRef}
           className="typing-input"
           aria-label="Escribe el texto"
-          aria-describedby={`${textId} ${hintId}`}
+          aria-describedby={finished ? textId : `${textId} ${hintId}`}
           autoCapitalize="off"
           autoComplete="off"
           autoCorrect="off"
@@ -124,10 +137,15 @@ export function TypingChallenge({ ex, locked, onSolved, weak }: Props) {
       <div className="typing-progress" aria-hidden>
         <span style={{ transform: `scaleX(${state.pos / chars.length})` }} />
       </div>
-      <Keyboard next={next} hintId={hintId} weak={weak} />
+      {/* Al terminar, el teclado deja de decir qué tecla sigue y muestra cómo le fue a cada una en este texto. */}
+      {finished ? (
+        <KeyHeatmap heat={keyHeatmap({ ...state.keys, ...state.spaces })} consistency={typingConsistency(state.intervals)} />
+      ) : (
+        <Keyboard next={next} hintId={hintId} weak={weak} />
+      )}
       <p className="typing-coarse-note">
-        En el teléfono, el teclado dibujado se oculta para dejar espacio al tuyo. La mecanografía se aprende mejor con un teclado
-        físico.
+        En el teléfono, el teclado dibujado se oculta mientras escribes, para dejar espacio al tuyo, y vuelve al terminar con
+        tu resultado. La mecanografía se aprende mejor con un teclado físico.
       </p>
     </div>
   );
