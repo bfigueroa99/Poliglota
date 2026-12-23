@@ -50,7 +50,7 @@ function Certificates() {
   );
 }
 
-export function Profile() {
+export function Profile({ friendCode }: { friendCode?: string }) {
   const { progress, setProgress, tracks, user } = useGame();
   const [sound, setSound] = useState(soundEnabled);
   const [mode, setMode] = useState<ColorMode>(loadColorMode);
@@ -150,7 +150,7 @@ export function Profile() {
         />
       </div>
 
-      <Friends />
+      <Friends invitedWith={friendCode} />
 
       <h2 className="section-title">Insignias del mes <span className="muted small">{badges.length}</span></h2>
       <div className="card badges">

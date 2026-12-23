@@ -30,9 +30,9 @@ const change = (patch: Partial<FriendsList>, status = 200) => () => {
   return { status, json: list };
 };
 
-async function openFriends() {
+async function openFriends(hash = '#perfil') {
   const user = userEvent.setup();
-  renderApp('#perfil');
+  renderApp(hash);
   const card = await screen.findByRole('region', { name: 'Racha con amigos' });
   await within(card).findByRole('button', { name: 'Enviar solicitud' });
   return { user, card };
@@ -96,6 +96,70 @@ describe('la racha con amigos', () => {
     expect(await axeViolations()).toEqual([]);
     await user.click(within(card).getByRole('button', { name: 'Anular el código' }));
     expect(await within(card).findByRole('button', { name: 'Crear un código' })).toHaveFocus();
+  });
+
+  it('el código también se da como enlace', async () => {
+    list = { ...EMPTY, invite: { code: 'ABCDE23456', expiresAt: '2026-12-29T15:00:00Z' } };
+    serve();
+    const { user, card } = await openFriends();
+    const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    await user.click(within(card).getByRole('button', { name: 'Copiar enlace' }));
+    expect(write).toHaveBeenCalledWith(`${window.location.origin}${window.location.pathname}#amigos-ABCDE23456`);
+    expect(await within(card).findByText('Enlace copiado al portapapeles.')).toBeInTheDocument();
+  });
+
+  it('abrir el enlace deja el código puesto y lleva a la tarjeta, pero no envía nada hasta que se aprieta el botón', async () => {
+    serve({ 'POST friends/redeem/': change({ sent: [{ id: 's1', on: '2026-12-22' }] }) });
+    const { user, card } = await openFriends('#amigos-abcde23456');
+    const input = within(card).getByLabelText('Código que te dieron');
+    expect(input).toHaveValue('ABCDE-23456');
+    await waitFor(() => expect(within(card).getByRole('heading', { name: 'Racha con amigos' })).toHaveFocus());
+    expect(within(card).getByRole('status', { name: 'Racha con amigos' })).toHaveTextContent('El código del enlace ya está puesto.');
+    expect(network.calls.some((c) => c.path === 'friends/redeem/')).toBe(false);
+    expect(await axeViolations()).toEqual([]);
+
+    await user.click(within(card).getByRole('button', { name: 'Enviar solicitud' }));
+    expect(await within(card).findByText(/Solicitud enviada el/)).toBeInTheDocument();
+    expect(network.calls.find((c) => c.path === 'friends/redeem/')?.body).toEqual({ code: 'ABCDE-23456' });
+    // Usado, el código sale del campo y de la dirección: al recargar no vuelve.
+    expect(input).toHaveValue('');
+    expect(window.location.hash).toBe('#perfil');
+  });
+
+  it('un enlace que ya no sirve lo dice al enviar, y el código sigue ahí para compararlo', async () => {
+    const error = 'Ese código no sirve: puede estar mal escrito, usado o vencido. Pide uno nuevo.';
+    serve({ 'POST friends/redeem/': () => ({ status: 404, json: { error } }) });
+    const { user, card } = await openFriends('#amigos-ABCDE23456');
+    await user.click(within(card).getByRole('button', { name: 'Enviar solicitud' }));
+    expect(await within(card).findByRole('alert')).toHaveTextContent(error);
+    expect(within(card).getByLabelText('Código que te dieron')).toHaveValue('ABCDE-23456');
+    expect(window.location.hash).toBe('#amigos-ABCDE23456');
+  });
+
+  it('abrir el enlace sin haber entrado dice qué falta, y al entrar el código está puesto', async () => {
+    serve({
+      'GET auth/me/': () => ({ status: 200, json: { user: null } }),
+      'POST auth/login/': () => ({ status: 200, json: { user: { username: 'ana' } } }),
+    });
+    const user = userEvent.setup();
+    renderApp('#amigos-ABCDE23456');
+    const guest = await screen.findByRole('region', { name: 'Racha con amigos' });
+    expect(guest).toHaveTextContent('Te invitaron a compartir la racha.');
+    await waitFor(() => expect(within(guest).getByRole('heading')).toHaveFocus());
+    expect(await axeViolations()).toEqual([]);
+
+    await user.click(within(guest).getByRole('button', { name: 'Entrar o crear una cuenta' }));
+    expect(screen.getByLabelText('Usuario')).toHaveFocus();
+    await user.keyboard('ana{Tab}clave-de-ana{Enter}');
+    expect(await screen.findByLabelText('Código que te dieron')).toHaveValue('ABCDE-23456');
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Racha con amigos' })).toHaveFocus());
+    expect(network.calls.some((c) => c.path === 'friends/redeem/')).toBe(false);
+  });
+
+  it('abrir el enlace sin servidor lo dice, en vez de no mostrar nada', async () => {
+    renderApp('#amigos-ABCDE23456');
+    const guest = await screen.findByRole('region', { name: 'Racha con amigos' });
+    expect(guest).toHaveTextContent('ahora no hay conexión con el servidor');
   });
 
   it('una solicitud muestra quién es, y aceptarla empieza la racha', async () => {
