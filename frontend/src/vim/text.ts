@@ -20,8 +20,13 @@ const MARK = /\p{M}/u;
  */
 const EMOJI_CHAR = '(?:(?![\\x00-\\xff])\\p{Emoji})';
 const WORD_ONLY = `(?:(?!${EMOJI_CHAR})${WORD_CLASS})`;
-export const WORD_START = [WORD_ONLY, EMOJI_CHAR].map((c) => `(?<!${c}\\p{M}*)(?=${c})`).join('|');
-export const WORD_END = [WORD_ONLY, EMOJI_CHAR].map((c) => `(?<=${c}\\p{M}*)(?!\\p{M}|${c})`).join('|');
+// Las marcas que se miran atrás tienen un tope: con `\p{M}*`, una fila de miles de acentos hacía cuadrática cada
+// búsqueda (4 s con 10 000). Vim tampoco guarda más que unas pocas marcas por carácter (`MAX_MCO`).
+const MARKS_BEHIND = '\\p{M}{0,8}';
+export const WORD_START = [WORD_ONLY, EMOJI_CHAR].map((c) => `(?<!${c}${MARKS_BEHIND})(?=${c})`).join('|');
+export const WORD_END = [WORD_ONLY, EMOJI_CHAR]
+  .map((c) => `(?<=${c}${MARKS_BEHIND})(?!\\p{M}|${c})`)
+  .join('|');
 
 /**
  * 0 = blanco (o fin de línea), 1 = puntuación, 2 = carácter de palabra, 3 = emoji. Con `big`, todo lo no blanco es 2.
@@ -165,45 +170,6 @@ export function wordEndBackward(lines: string[], pos: Pos, big: boolean): Pos | 
     q = n;
   }
   return q;
-}
-
-/** El rango [inicio, fin] (ambos incluidos) de la palabra bajo el cursor, para `iw` y `aw`. */
-export function wordObject(lines: string[], [r, c]: Pos, big: boolean, around: boolean): [Pos, Pos] | null {
-  const line = lines[r];
-  if (line.length === 0) return null;
-  const col = charStart(line, Math.min(c, line.length - 1));
-  // Paso a paso por caracteres: un emoji entra entero, y `e` queda en su principio.
-  const cls = classAtCol(line, col, big);
-  const after = (e: number) => e + widthAt(line, e);
-  let s = col;
-  let e = col;
-  while (s > 0 && classAtCol(line, s - 1, big) === cls) s -= widthBefore(line, s);
-  while (after(e) < line.length && classAtCol(line, after(e), big) === cls) e = after(e);
-  if (!around) return [
-    [r, s],
-    [r, e],
-  ];
-  if (cls === 0) {
-    // `aw` sobre blancos: los blancos y la palabra que sigue.
-    if (after(e) < line.length) {
-      const nc = classAtCol(line, after(e), big);
-      while (after(e) < line.length && classAtCol(line, after(e), big) === nc) e = after(e);
-    }
-    return [
-      [r, s],
-      [r, e],
-    ];
-  }
-  // `aw` sobre una palabra: la palabra y los blancos que siguen; si no hay, los que preceden.
-  if (after(e) < line.length && classAtCol(line, after(e), big) === 0) {
-    while (after(e) < line.length && classAtCol(line, after(e), big) === 0) e = after(e);
-  } else {
-    while (s > 0 && classAtCol(line, s - 1, big) === 0) s--;
-  }
-  return [
-    [r, s],
-    [r, e],
-  ];
 }
 
 /**

@@ -1583,19 +1583,31 @@ describe('movimientos por palabras con emojis (#207)', () => {
       ['(foo) foo', '*', [0, 0], [0, 6]],
       ['a += b += c', '*', [0, 2], [0, 5]],
       ['a.b a.b', '*', [0, 1], [0, 6]],
-      // Sin palabra después del cursor, la puntuación tal cual.
       ['a. b.', '*', [0, 1], [0, 3]],
+      // Sin palabra después del cursor, la puntuación tal cual, también la que es especial en un patrón.
       ['x ++\n++ x ++', '*', [0, 2], [1, 0]],
       ['x ++\n++ x ++', '#', [0, 2], [1, 5]],
+      ['x $$\n$$ x $$', '*', [0, 2], [1, 0]],
+      ['x $$\n$$ x $$', '#', [0, 2], [1, 5]],
+      ['x ..\n.. x ..', '*', [0, 2], [1, 0]],
+      ['x ..\n.. x ..', '*n', [0, 2], [1, 5]],
+      ['x ~~\n~~ x ~~', '#', [0, 2], [1, 5]],
       // Solo blancos: nada que buscar.
       ['ab  ', '*', [0, 2], [0, 2]],
       // `\<` y `\>` también separan un emoji de lo que no es emoji.
       ['😀😀 😀', '/\\<😀\\><CR>', [0, 0], [0, 5]],
       ['x 😀😀 😀b', '/😀\\><CR>', [0, 0], [0, 4]],
+      // Una marca combinante va con su letra: `\<e\>` no encuentra la «e» de «é» escrita con U+0301.
+      ['x e\u0301', '/\\<e\\><CR>', [0, 0], [0, 0]],
+      ['x e\u0301 e', '/\\<e\\><CR>', [0, 0], [0, 5]],
     ];
     for (const [text, keys, start, cursor] of cases) {
       expect([text, keys, run(text, keys, start).cursor]).toEqual([text, keys, cursor]);
     }
+    // Miles de marcas seguidas no vuelven cuadrática la búsqueda (el lookbehind tiene tope): el resultado, no el reloj.
+    const accents = 'a' + '\u0301'.repeat(10000);
+    expect(run(`${accents} a`, '/\\<a\\><CR>').cursor).toEqual([0, 10002]);
+    expect(run(accents, ':s/\\</|/g<CR>').text).toBe('|' + accents);
   });
 });
 

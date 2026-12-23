@@ -1530,8 +1530,8 @@ export class Vim {
         return;
       case '*':
       case '#': {
-        // Como Vim: la palabra bajo el cursor o la siguiente de la línea, y si no hay, la puntuación (#207). `\\<` y
-        // `\\>` solo junto a una palabra: sobre `+=` busca la cadena tal cual.
+        // Como Vim: la palabra bajo el cursor o la siguiente de la línea, y si no hay, la puntuación (#207). `\<` y
+        // `\>` solo junto a una palabra: sobre `+=` busca la cadena tal cual.
         const ident = identUnderCursor(this.lines[this.row], this.col);
         if (!ident) {
           this.fail();
