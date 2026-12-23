@@ -1499,6 +1499,7 @@ export class Vim {
         return;
       case 'o':
       case 'O':
+        this.insertWithinCtrlO(false);
         this.openLine(a === 'o');
         this.insertSession = { kind: a, count: n, keys: [] };
         this.beginInsert();
@@ -1599,7 +1600,8 @@ export class Vim {
     this.putSpan = [[this.row, at], [this.row + parts.length - 1, Math.max(0, parts.length === 1 ? at + last - 1 : last - 1)]];
     if (parts.length === 1) {
       this.lines[this.row] = line.slice(0, at) + text + line.slice(at);
-      this.setCursor([this.row, at + text.length - 1]);
+      // Tras `<C-o>`, después de lo pegado, para seguir escribiendo ahí (`do_put` de Vim con `restart_edit`).
+      this.setCursor([this.row, at + text.length - (this.restartEdit ? 0 : 1)]);
     } else {
       this.replaceRange([this.row, at], [this.row, at], text);
       this.setCursor([this.row, at]);
@@ -1874,6 +1876,7 @@ export class Vim {
   // ── Modo insertar ───────────────────────────────────────────────────────────
 
   private startInsert(kind: string, count: number, at: Pos): void {
+    this.insertWithinCtrlO(kind === 'c');
     this.mode = kind === 'R' ? 'replace' : 'insert';
     this.row = at[0];
     this.col = at[1];
@@ -1896,6 +1899,15 @@ export class Vim {
     this.finishInsert(true);
     this.changeBeforeCtrlO = before;
     this.restartEdit = { kind, row, eol, depth: this.processDepth, armed: false };
+  }
+
+  /**
+   * El comando de un `<C-o>` entra él mismo a insertar. Como `invoke_edit` de Vim: tecleado (`<C-o>a`), ya no hay que
+   * volver a escribir después; repetido por `.` o una macro (`<C-o>.` de un `A`), sí. Un operador (`c`, `s`, `cc`,
+   * también repetido) entra sin `invoke_edit` y tampoco vuelve: `<C-o>.` de un `cw` termina en normal.
+   */
+  private insertWithinCtrlO(byOperator: boolean): void {
+    if (this.restartEdit && (byOperator || this.depth === 0)) this.restartEdit = null;
   }
 
   /**
@@ -3238,6 +3250,10 @@ export class Vim {
     const norm = /^norm(?:al)?!?\s(.*)$/.exec(restRaw);
     if (norm) {
       const keys = parseKeys(norm[1]);
+      // Como `ex_normal` de Vim (`save_current_state`): un `<C-o>` de afuera espera a que termine, y uno de adentro no
+      // pasa de su línea.
+      const outerRestart = this.restartEdit;
+      this.restartEdit = null;
       const top = hasRange ? from : this.row;
       const bottom = hasRange ? to : this.row;
       for (let r = top; r <= bottom && r <= this.last; r++) {
@@ -3264,6 +3280,7 @@ export class Vim {
         this.searchOp = null;
         this.restartEdit = null;
       }
+      this.restartEdit = outerRestart;
       this.failed = false;
       return;
     }
@@ -3360,23 +3377,39 @@ export class Vim {
     const ids = this.lines.map((_, i) => i);
     const fresh = { next: this.lines.length };
     let pending = new Set(rows);
+    // Las líneas no cambian de orden (solo se borran o se agregan): la siguiente marcada está después de las que
+    // seguían antes de la anterior, y se busca desde ahí. Recorrer desde 0 cada vez hacía cuadrático un `:g` largo.
+    let scan = 0;
     while (pending.size > 0) {
-      const r = ids.findIndex((id) => pending.has(id));
+      let r = -1;
+      for (let i = scan; i < ids.length; i++) {
+        if (pending.has(ids[i])) {
+          r = i;
+          break;
+        }
+      }
       if (r < 0) break;
       pending.delete(ids[r]);
       const raw = this.lines;
-      const before = [...raw];
-      const tracked = trackLines(raw, ids, fresh);
-      this.lines = tracked;
-      this.setCursor([r, 0]);
-      this.ex(`${r + 1}${command}`);
-      if (this.lines === tracked) {
-        this.lines = raw;
+      const log: TrackLog = { lines: null, ids: null, removed: 0 };
+      const untrack = trackLines(raw, ids, fresh, log);
+      try {
+        this.setCursor([r, 0]);
+        this.ex(`${r + 1}${command}`);
+      } finally {
+        untrack();
+      }
+      // Si el comando reemplazó el arreglo (deshacer) o lo alargó por un costado (una fila más allá del final), los ids
+      // ya no alcanzan: se compara el buffer.
+      if (this.lines === raw && ids.length === raw.length) {
+        scan = Math.max(0, r - log.removed);
         continue;
       }
-      // El arreglo se reemplazó: las marcas que quedan se buscan por el tramo que cambió, y los ids se renumeran.
-      const rest = ids.flatMap((id, i) => (pending.has(id) ? [i] : []));
-      const moved = remapRows(before, this.lines, rest);
+      // El arreglo se reemplazó: las marcas que quedan se buscan por el tramo que cambió, desde las filas de antes del
+      // comando, y los ids se renumeran.
+      const rest = (log.ids ?? ids).flatMap((id, i) => (pending.has(id) ? [i] : []));
+      const moved = remapRows(log.lines ?? raw, this.lines, rest);
+      scan = 0;
       ids.length = 0;
       for (let i = 0; i < this.lines.length; i++) ids.push(fresh.next++);
       pending = new Set(moved.map((i) => ids[i]));
@@ -3384,45 +3417,52 @@ export class Vim {
   }
 }
 
+/** Lo que cambió un comando de `:g`: las líneas y los ids de antes del primer cambio, y cuántas líneas borró. */
+interface TrackLog {
+  lines: string[] | null;
+  ids: number[] | null;
+  removed: number;
+}
+
 /**
- * Envuelve las líneas para que `ids` las siga mientras corre el comando de un `:g`. Asignar una fila que existe
- * la reemplaza y conserva su id; `splice` conserva los ids de las primeras filas que reemplaza (las que quita y
- * vuelve a poner), quita los de las que borra y da ids nuevos a las que agrega; `push`, `pop` y `length`, igual.
+ * Hace que `ids` siga a las líneas mientras corre el comando de un `:g`, y devuelve cómo dejar de seguirlas. Asignar
+ * una fila la reemplaza y conserva su id; `splice` conserva los ids de las primeras filas que reemplaza (las que quita
+ * y vuelve a poner), quita los de las que borra y da ids nuevos a las que agrega; `push` y `pop`, igual. Se tapan solo
+ * esos tres métodos en el mismo arreglo (no un Proxy): leer una fila cuesta lo de siempre, y un `:g` de miles de
+ * líneas no se vuelve diez veces más lento.
  */
-function trackLines(lines: string[], ids: number[], fresh: { next: number }): string[] {
-  const isIndex = (p: string | symbol): p is string => typeof p === 'string' && /^(0|[1-9]\d*)$/.test(p);
-  return new Proxy(lines, {
-    get(target, prop, receiver) {
-      if (prop === 'splice') {
-        return (start: number, deleteCount?: number, ...items: string[]): string[] => {
-          const len = target.length;
-          const s = start < 0 ? Math.max(0, len + start) : Math.min(start, len);
-          const del = deleteCount === undefined ? len - s : Math.min(Math.max(0, deleteCount), len - s);
-          const keep = Math.min(del, items.length);
-          ids.splice(s + keep, del - keep, ...items.slice(keep).map(() => fresh.next++));
-          return target.splice(s, del, ...items);
-        };
-      }
-      if (prop === 'push') {
-        return (...items: string[]): number => {
-          for (const _ of items) ids.push(fresh.next++);
-          return target.push(...items);
-        };
-      }
-      if (prop === 'pop') {
-        return (): string | undefined => {
-          ids.pop();
-          return target.pop();
-        };
-      }
-      return Reflect.get(target, prop, receiver);
-    },
-    set(target, prop, value) {
-      if (prop === 'length') ids.length = Math.min(ids.length, Number(value));
-      else if (isIndex(prop)) while (ids.length <= Number(prop)) ids.push(fresh.next++);
-      return Reflect.set(target, prop, value);
-    },
-  });
+function trackLines(lines: string[], ids: number[], fresh: { next: number }, log: TrackLog): () => void {
+  // Antes del primer cambio se copian las líneas y los ids, por si el comando reemplaza el arreglo y hay que comparar.
+  const touch = () => {
+    if (log.lines) return;
+    log.lines = [...lines];
+    log.ids = [...ids];
+  };
+  const own = lines as string[] & Record<'splice' | 'push' | 'pop', unknown>;
+  own.splice = (start: number, deleteCount?: number, ...items: string[]): string[] => {
+    touch();
+    const len = lines.length;
+    const s = start < 0 ? Math.max(0, len + start) : Math.min(start, len);
+    const del = deleteCount === undefined ? len - s : Math.min(Math.max(0, deleteCount), len - s);
+    const keep = Math.min(del, items.length);
+    log.removed += del - keep;
+    ids.splice(s + keep, del - keep, ...items.slice(keep).map(() => fresh.next++));
+    return Array.prototype.splice.call(lines, s, del, ...items) as string[];
+  };
+  own.push = (...items: string[]): number => {
+    touch();
+    for (let i = 0; i < items.length; i++) ids.push(fresh.next++);
+    return Array.prototype.push.apply(lines, items);
+  };
+  own.pop = (): string | undefined => {
+    touch();
+    if (lines.length > 0) log.removed += 1;
+    ids.pop();
+    return Array.prototype.pop.call(lines) as string | undefined;
+  };
+  return () => {
+    for (const m of ['splice', 'push', 'pop']) Reflect.deleteProperty(lines, m);
+  };
 }
 
 /**

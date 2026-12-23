@@ -181,6 +181,8 @@ describe('Ctrl+o escribiendo (#199)', () => {
     await user.keyboard('ifoo');
     await user.keyboard('{Control>}o{/Control}');
     expect(screen.getByText('(INSERTAR)')).toBeInTheDocument();
+    // Los paréntesis no se oyen: el lector de pantalla dice que es normal por un comando.
+    expect(await screen.findByText(/Modo normal por un comando; vuelve a INSERTAR/)).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
     await user.keyboard('x');
     expect(screen.getByText('INSERTAR')).toBeInTheDocument();

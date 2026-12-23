@@ -1258,6 +1258,16 @@ describe('un comando de normal desde insertar (<C-o>, #199)', () => {
       ['x', 'A<C-o>^Z<Esc>', 'Zx', [0, 0], 'normal'],
       ['x', 'A<C-o>hlZ<Esc>', 'xlZ', [0, 2], 'normal'],
       ['x', 'A<C-o>1|Z<Esc>', 'xZ', [0, 1], 'normal'],
+      // Pegar por caracteres deja el cursor después de lo pegado (`do_put` con `restart_edit`); por líneas, no.
+      ['uno dos', 'yiwwiX<C-o>PY<Esc>', 'uno XunoYdos', [0, 8], 'normal'],
+      ['uno dos', 'yiwwiX<C-o>pY<Esc>', 'uno XdunoYos', [0, 9], 'normal'],
+      ['uno dos', 'yiwwiX<C-o>2pY<Esc>', 'uno XdunounoYos', [0, 12], 'normal'],
+      ['uno dos', 'yiwA<C-o>PY<Esc>', 'uno dounosY', [0, 10], 'normal'],
+      ['uno dos', 'yiwA<C-o>pY<Esc>', 'uno dosunoY', [0, 10], 'normal'],
+      ['uno\ndos', 'yyiX<C-o>pY<Esc>', 'Xuno\nYuno\ndos', [1, 0], 'normal'],
+      // Un `:normal` o un `:g` como comando de `<C-o>` no se llevan la vuelta a escribir.
+      ['uno dos', 'iX<C-o>:normal x<CR>Y<Esc>', 'XYno dos', [0, 1], 'normal'],
+      ['uno dos', 'iX<C-o>:g/o/normal x<CR>Y<Esc>', 'Yuno dos', [0, 0], 'normal'],
       // Un comando que entra él mismo a insertar ya no vuelve; una selección vuelve al cerrarse.
       ['abc def', 'ix<C-o>ay<Esc>', 'xaybc def', [0, 2], 'normal'],
       ['abc def', 'ifoo<C-o>vl<Esc>bar<Esc>', 'fooabarbc def', [0, 6], 'normal'],
@@ -1285,6 +1295,13 @@ describe('un comando de normal desde insertar (<C-o>, #199)', () => {
       ['abc def', 'x$ifoo<C-o>.<Esc>', 'bc defoo', [0, 7], 'normal'],
       ['abc def', 'x$ifoo<C-o>.bar<Esc>.', 'bc defoobabarr', [0, 12], 'normal'],
       ['abc def', 'qaifoo<C-o>xbar<Esc>q0@a', 'foobaroobarbc def', [0, 5], 'normal'],
+      // `.` de un cambio que escribe: si entra por un operador (`cw`), termina en normal y la `Y` copia la línea; si
+      // entra por `i`, `a`, `A` u `o`, vuelve a escribir después.
+      ['uno dos cuatro', 'wcwZ<Esc>wiX<C-o>.Y<Esc>', 'uno Z XZ', [0, 7], 'normal'],
+      ['uno dos cuatro', 'wcwZ<Esc>wiX<C-o>.Y<Esc>w.', 'uno Z XZ', [0, 7], 'normal'],
+      ['uno dos cuatro', 'sZ<Esc>wiX<C-o>.Y<Esc>', 'Zno XZos cuatro', [0, 5], 'normal'],
+      ['uno dos cuatro', 'aZ<Esc>wiX<C-o>.Y<Esc>', 'uZno XdYZos cuatro', [0, 7], 'normal'],
+      ['uno dos cuatro', 'AZ<Esc>0wiX<C-o>.Y<Esc>', 'uno Xdos cuatroZYZ', [0, 16], 'normal'],
     ];
     for (const [text, keys, out, cursor, mode] of cases) {
       const v = run(text, keys);
@@ -2863,6 +2880,11 @@ describe('línea de comandos', () => {
       [':g/./normal jdd<CR>', 'uno\ntres\ncinco\nsiete', [3, 0]],
       [':g/./normal dwx<CR>', '\n\n\n\n\n\n\nueve', [7, 0]],
     ];
+    // Con un deshacer adentro, el arreglo se reemplaza: las marcas que quedan se buscan desde las filas de antes.
+    for (const keys of [':g/x/normal ddu<CR>', ':g/x/normal ddpu<CR>', ':g/x/normal xu<CR>']) {
+      const v = run('ax\nb\ncx\nd\nex', keys);
+      expect([keys, v.text, v.cursor]).toEqual([keys, 'ax\nb\ncx\nd\nex', [4, 0]]);
+    }
     for (const [keys, text, cursor] of cases) {
       const v = run(L, keys);
       expect([keys, v.text, v.cursor]).toEqual([keys, text, cursor]);

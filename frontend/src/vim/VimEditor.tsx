@@ -68,6 +68,15 @@ function modeLabel(vim: Vim): string {
   return back ? `(${MODE_LABEL[back]})` : MODE_LABEL[vim.mode];
 }
 
+/**
+ * El modo como lo oye un lector de pantalla. Los paréntesis no se leen: «(INSERTAR)» sonaría igual que «INSERTAR», así
+ * que tras `<C-o>` se dice qué pasa.
+ */
+function modeSpoken(vim: Vim): string {
+  const back = vim.mode === 'normal' ? vim.restartMode : null;
+  return back ? `normal por un comando; vuelve a ${MODE_LABEL[back]}` : MODE_LABEL[vim.mode];
+}
+
 export const MODE_LABEL: Record<Mode, string> = {
   normal: 'NORMAL',
   insert: 'INSERTAR',
@@ -149,7 +158,7 @@ export function VimEditor(props: VimEditorProps) {
       const [r, c] = vim.cursor;
       const line = vim.lines[r];
       const parts: string[] = [];
-      const label = modeLabel(vim);
+      const label = modeSpoken(vim);
       if (label !== p.mode) parts.push(`Modo ${label}`);
       if (vim.mode === 'cmdline') parts.push(`Comando: ${vim.cmdline}`);
       else if (r !== p.row || (vim.text !== p.text && !typing(vim.mode))) parts.push(`Línea ${r + 1}: ${line || 'vacía'}`);
