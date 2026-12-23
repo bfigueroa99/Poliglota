@@ -4,11 +4,14 @@
 // No toca el DOM: recibe teclas (`feed`) y expone su estado, para que los tests lo usen igual que la app.
 
 import type { Pos } from '../core/types';
-import { parseKeys } from './keys';
+import { isCharKey, parseKeys } from './keys';
 import { compilePattern, compileReplacement, escapeVimLiteral, expandReplacement, nextIndex } from './pattern';
 import {
   bracketPair,
   charClass,
+  charStart,
+  charsAfter,
+  charsBefore,
   enclosingPair,
   firstNonBlank,
   indentOf,
@@ -237,7 +240,7 @@ function parseMotion(keys: string[], i: number): MotionParse {
   if (ARG_MOTIONS.has(k)) {
     if (i + 1 >= keys.length) return 'incomplete';
     const a = keys[i + 1];
-    if (a.length !== 1) return 'invalid';
+    if (!isCharKey(a)) return 'invalid';
     return { motion: k, arg: a, next: i + 2 };
   }
   if (k === 'g') {
@@ -307,7 +310,7 @@ export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
   if (ARG_ACTIONS.has(k)) {
     if (i + 1 >= keys.length) return 'incomplete';
     const a = keys[i + 1];
-    if (a.length !== 1 && !(k === 'z' || k === 'Z')) return 'invalid';
+    if (!isCharKey(a) && !(k === 'z' || k === 'Z')) return 'invalid';
     return { reg, count, body, action: k, arg: a };
   }
   const m = parseMotion(keys, i);
@@ -669,7 +672,9 @@ export class Vim {
     // Mientras corre el comando de un `<C-o>`, también: Vim lo deja después del final (`check_cursor_col` con
     // `restart_edit`), y ahí vuelve a escribir (`A<C-o>x` sigue escribiendo al final).
     const max = insert || this.byChars || this.restartEdit ? this.lineLen() : Math.max(0, this.lineLen() - 1);
-    this.col = Math.min(Math.max(0, this.col), max);
+    // Nunca entre las dos mitades de un emoji (las columnas van en UTF-16): Vim deja el cursor en su principio, también
+    // cuando `$`, `j` o lo pegado lo dejarían en la segunda mitad (#207).
+    this.col = charStart(this.lines[this.row], Math.min(Math.max(0, this.col), max));
   }
 
   private setCursor([r, c]: Pos, keepWant = false): void {
@@ -712,17 +717,19 @@ export class Vim {
     const c = this.col;
     const L = this.lines;
     switch (motion) {
+      // `h` y `l` cuentan caracteres, no unidades UTF-16: un emoji se cruza de un paso, y `x`, `X`, `s`, `cl` y `yl` lo
+      // toman entero (#207).
       case 'h':
       case 'Left':
       case 'BS':
         if (c === 0) return null;
-        return { pos: [r, Math.max(0, c - n)], type: 'exclusive' };
+        return { pos: [r, charsBefore(L[r], c, n)], type: 'exclusive' };
       case 'l':
       case 'Right':
       case ' ': {
-        const max = forOp || this.byChars ? this.lineLen() : Math.max(0, this.lineLen() - 1);
+        const max = forOp || this.byChars ? this.lineLen() : charStart(L[r], Math.max(0, this.lineLen() - 1));
         if (c >= max) return null;
-        return { pos: [r, Math.min(max, c + n)], type: 'exclusive' };
+        return { pos: [r, Math.min(max, charsAfter(L[r], c, n))], type: 'exclusive' };
       }
       case 'j':
       case 'Down':
@@ -797,12 +804,12 @@ export class Vim {
         // Con cuenta, baja `n - 1` líneas: en la última no hay adónde, y Vim falla (`2$`).
         if (n > 1 && r >= this.last) return null;
         const nr = Math.min(this.last, r + n - 1);
-        return { pos: [nr, Math.max(0, this.lineLen(nr) - 1)], type: 'inclusive' };
+        return { pos: [nr, charStart(L[nr], Math.max(0, this.lineLen(nr) - 1))], type: 'inclusive' };
       }
       case 'g_': {
         const nr = Math.min(this.last, r + n - 1);
         const m = /\S\s*$/.exec(L[nr]);
-        return { pos: [nr, m ? m.index : 0], type: 'inclusive' };
+        return { pos: [nr, m ? charStart(L[nr], m.index) : 0], type: 'inclusive' };
       }
       case '_': {
         const nr = Math.min(this.last, r + n - 1);
@@ -893,17 +900,18 @@ export class Vim {
     let col = this.col;
     for (let i = 0; i < n; i++) {
       const again = i > 0 || repeat;
+      // Los pasos son de caracteres: un emoji, buscado o saltado, cuenta uno (#207).
+      const steps = (cmd === 't' || cmd === 'T') && again ? 2 : 1;
       if (cmd === 'f' || cmd === 't') {
-        const from = cmd === 't' && again ? col + 2 : col + 1;
-        const idx = line.indexOf(ch, from);
+        const idx = line.indexOf(ch, charsAfter(line, col, steps));
         if (idx < 0) return null;
-        col = cmd === 't' ? idx - 1 : idx;
+        col = cmd === 't' ? charsBefore(line, idx, 1) : idx;
       } else {
-        const from = cmd === 'T' && again ? col - 2 : col - 1;
-        if (from < 0) return null;
-        const idx = line.lastIndexOf(ch, from);
+        // Sin `steps` caracteres antes del cursor no hay dónde buscar (sin recorrer la línea desde el principio).
+        if (col === 0 || (steps === 2 && charsBefore(line, col, 1) === 0)) return null;
+        const idx = line.lastIndexOf(ch, charsBefore(line, col, steps));
         if (idx < 0) return null;
-        col = cmd === 'T' ? idx + 1 : idx;
+        col = cmd === 'T' ? idx + ch.length : idx;
       }
     }
     return { pos: [this.row, col], type: cmd === 'f' || cmd === 't' ? 'inclusive' : 'exclusive' };
@@ -1183,7 +1191,8 @@ export class Vim {
     if (!linewise) {
       if (cmpPos(end, start) < 0) [start, end] = [end, start];
       if (type === 'inclusive') {
-        endEx = [end[0], Math.min(this.lineLen(end[0]), end[1] + 1)];
+        // Hasta después del carácter entero: un emoji al final del rango no se parte (`d$`, `de`, `v…d`).
+        endEx = [end[0], Math.min(this.lineLen(end[0]), end[1] + widthAt(this.lines[end[0]], end[1]))];
         // Una selección visual que termina en el salto de línea (después de `$`, o en una línea vacía) lo incluye,
         // salvo en la última línea, que no tiene salto que tomar.
         if (range.visual && end[1] >= this.lineLen(end[0]) && end[0] < this.last) endEx = [end[0] + 1, 0];
@@ -1459,22 +1468,26 @@ export class Vim {
           this.fail();
           return;
         }
-        const end = Math.min(len, this.col + n);
+        // La cuenta es de caracteres: un emoji cuenta uno, y el cursor pasa después de él entero.
         const line = this.lines[this.row];
+        const end = charsAfter(line, this.col, n);
         this.lines[this.row] = line.slice(0, this.col) + [...line.slice(this.col, end)].map(toggleCase).join('') + line.slice(end);
-        this.setCursor([this.row, Math.min(end, len - 1)]);
+        this.setCursor([this.row, Math.min(end, this.lineLen() - 1)]);
         this.emptyDelete = 'undo';
         return;
       }
       case 'r': {
+        // Reemplaza `n` caracteres, no unidades UTF-16: `rZ` sobre un emoji lo cambia entero, y si quedan menos de `n`
+        // caracteres falla sin tocar nada, como `nv_replace`.
         const ch = p.arg!;
         const line = this.lines[this.row];
-        if (this.col + n > line.length) {
+        const end = charsAfter(line, this.col, n);
+        if ([...line.slice(this.col, end)].length < n) {
           this.fail();
           return;
         }
-        this.lines[this.row] = line.slice(0, this.col) + ch.repeat(n) + line.slice(this.col + n);
-        this.setCursor([this.row, this.col + n - 1]);
+        this.lines[this.row] = line.slice(0, this.col) + ch.repeat(n) + line.slice(end);
+        this.setCursor([this.row, this.col + (n - 1) * ch.length]);
         // Como `nv_replace`: el paso de deshacer queda aunque el carácter sea el mismo (`r1` sobre un 1).
         this.emptyDelete = 'undo';
         return;
@@ -1594,14 +1607,17 @@ export class Vim {
     }
     const text = val.text.repeat(n);
     const line = this.lines[this.row];
-    const at = before ? this.col : Math.min(this.col + 1, line.length);
+    // `p` pone después del carácter del cursor entero, y el cursor queda al principio del último carácter pegado: un
+    // emoji no se parte en ninguno de los dos lados (#207).
+    const at = before ? this.col : Math.min(this.col + widthAt(line, this.col), line.length);
     const parts = text.split('\n');
-    const last = parts[parts.length - 1].length;
-    this.putSpan = [[this.row, at], [this.row + parts.length - 1, Math.max(0, parts.length === 1 ? at + last - 1 : last - 1)]];
+    const tail = parts[parts.length - 1];
+    const lastChar = Math.max(0, tail.length - widthBefore(tail, tail.length));
+    this.putSpan = [[this.row, at], [this.row + parts.length - 1, parts.length === 1 ? at + lastChar : lastChar]];
     if (parts.length === 1) {
       this.lines[this.row] = line.slice(0, at) + text + line.slice(at);
       // Tras `<C-o>`, después de lo pegado, para seguir escribiendo ahí (`do_put` de Vim con `restart_edit`).
-      this.setCursor([this.row, at + text.length - (this.restartEdit ? 0 : 1)]);
+      this.setCursor([this.row, at + (this.restartEdit ? text.length : text.length - widthBefore(text, text.length))]);
     } else {
       this.replaceRange([this.row, at], [this.row, at], text);
       this.setCursor([this.row, at]);
@@ -2109,7 +2125,8 @@ export class Vim {
         if (r < 0 || r > this.last) return;
         this.dropAutoIndent();
         this.row = r;
-        this.col = Math.min(this.col, this.lineLen(r));
+        // Si la columna cae en la segunda mitad de un emoji, queda en su principio, como en Vim (#207).
+        this.col = charStart(this.lines[r], Math.min(this.col, this.lineLen(r)));
         this.arrowUsed = true;
         return;
       }
@@ -2621,7 +2638,7 @@ export class Vim {
       if (keys.length < 2) return true;
       this.pending = [];
       // `r<Esc>` no reemplaza: la selección sigue, como en Vim.
-      if (keys[1].length === 1) this.blockOperator('r', null, { ch: keys[1] });
+      if (isCharKey(keys[1])) this.blockOperator('r', null, { ch: keys[1] });
       return true;
     }
     if (k === 'g') {
@@ -3026,12 +3043,13 @@ export class Vim {
     const change = this.visualChange('r', sel);
     this.exitVisual();
     before.visual = this.lastVisual;
-    if (ch.length !== 1) return;
+    if (!isCharKey(ch)) return;
     for (let r = sel.start[0]; r <= sel.end[0]; r++) {
       const line = this.lines[r];
       const from = sel.linewise || r > sel.start[0] ? 0 : sel.start[1];
-      const to = sel.linewise || r < sel.end[0] ? line.length : Math.min(line.length, sel.end[1] + 1);
-      this.lines[r] = line.slice(0, from) + ch.repeat(Math.max(0, to - from)) + line.slice(to);
+      const to = sel.linewise || r < sel.end[0] ? line.length : Math.min(line.length, sel.end[1] + widthAt(line, sel.end[1]));
+      // Un carácter de `ch` por carácter de la selección: un emoji, de los dos lados, cuenta uno (#207).
+      this.lines[r] = line.slice(0, from) + ch.repeat([...line.slice(from, Math.max(from, to))].length) + line.slice(to);
     }
     this.setCursor(sel.linewise ? [sel.start[0], 0] : sel.start);
     if (!sameLines(before.lines, this.lines)) {

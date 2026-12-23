@@ -17,6 +17,9 @@ describe('notación de teclas', () => {
     expect(parseKeys('a<b')).toEqual(['a', '<', 'b']);
     expect(parseKeys('<lt><Space>')).toEqual(['<', ' ']);
     expect(formatKeys(['c', 'w', 'Esc', '<'])).toBe('cw<Esc><lt>');
+    // Un emoji es una tecla, como la que manda el teclado, no dos mitades (#207).
+    expect(parseKeys('r😀x')).toEqual(['r', '😀', 'x']);
+    expect(formatKeys(['f', '😀'])).toBe('f😀');
     expect(keyCount('dd<C-r>')).toBe(3);
   });
 
@@ -1397,6 +1400,74 @@ describe('modo reemplazar (R)', () => {
       ['a😀b', '0a<Right><Esc>', 'a😀b', [0, 1]],
       // Supr también borra el emoji entero.
       ['a😀b', '0a<Del><Esc>', 'ab', [0, 0]],
+    ];
+    for (const [text, keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, 'normal']);
+    }
+  });
+
+  it('en normal, los movimientos y cambios de un carácter no parten un emoji (#207)', () => {
+    // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`). Las columnas van en UTF-16: un emoji ocupa dos, `h` y `l`
+    // lo cruzan de un paso, y `x`, `X`, `s`, `cl`, `yl`, `~`, `r` y sus cuentas lo toman entero.
+    const cases: [string, string, string, Pos][] = [
+      ['😀b', 'x', 'b', [0, 0]],
+      ['😀', 'x', '', [0, 0]],
+      ['a😀b', 'lx', 'ab', [0, 1]],
+      ['😀😀', 'lx', '😀', [0, 0]],
+      ['😀😀b', '2x', 'b', [0, 0]],
+      ['a😀b', '3x', '', [0, 0]],
+      ['a😀b', 'lx.', 'a', [0, 0]],
+      ['ab😀', '$X', 'a😀', [0, 1]],
+      ['😀😀b', '$3X', 'b', [0, 0]],
+      ['😀b', 'clx<Esc>', 'xb', [0, 0]],
+      ['😀b', 'sZ<Esc>', 'Zb', [0, 0]],
+      ['😀😀b', '2sZ<Esc>', 'Zb', [0, 0]],
+      ['😀b', 'ylp', '😀😀b', [0, 2]],
+      ['😀b', 'ylP', '😀😀b', [0, 0]],
+      ['😀😀b', '2yl$p', '😀😀b😀😀', [0, 7]],
+      ['a😀b', 'ld2l', 'a', [0, 0]],
+      ['a😀b', 'ldh', '😀b', [0, 0]],
+      ['😀b', '~', '😀b', [0, 2]],
+      ['a😀b', '~~~', 'A😀B', [0, 3]],
+      ['😀b', '3~', '😀B', [0, 2]],
+      ['😀b', 'rZ', 'Zb', [0, 0]],
+      ['😀😀b', '2rZ', 'ZZb', [0, 1]],
+      ['😀b', '3rZ', '😀b', [0, 0]],
+      ['ab', '2r😀', '😀😀', [0, 2]],
+      // `l`, `h`, `$`, las flechas y el espacio llegan al principio del emoji, nunca a su segunda mitad.
+      ['a😀b', 'll', 'a😀b', [0, 3]],
+      ['a😀b', '$h', 'a😀b', [0, 1]],
+      ['a😀b', '$2h', 'a😀b', [0, 0]],
+      ['😀😀', 'll', '😀😀', [0, 2]],
+      ['a😀', '$x', 'a', [0, 0]],
+      ['😀😀😀', '$x', '😀😀', [0, 2]],
+      ['a😀b', 'l<Space>x', 'a😀', [0, 1]],
+      ['a😀b', '$<BS>x', 'ab', [0, 1]],
+      ['a😀b', '$<Left>x', 'ab', [0, 1]],
+      ['a😀b', 'g_x', 'a😀', [0, 1]],
+      ['ab😀', 'd$', '', [0, 0]],
+      ['a 😀', 'wde', 'a ', [0, 1]],
+      // `j`, `k` y ↑/↓ en insertar tampoco caen en la segunda mitad.
+      ['abc\n😀b', 'ljx', 'abc\nb', [1, 0]],
+      ['abcd\n😀😀', 'llljx', 'abcd\n😀', [1, 0]],
+      ['xyz\na😀b', 'jlvkd', 'xb', [0, 1]],
+      ['a😀b\nxyz', 'jlli<Up>Z<Esc>', 'aZ😀b\nxyz', [0, 1]],
+      ['xyz\n😀b', 'li<Down>Z<Esc>', 'xyz\nZ😀b', [1, 0]],
+      // `f`, `t`, `F`, `T`, `;` y `,` buscan un emoji o saltan sobre él como sobre cualquier carácter.
+      ['a😀b😀c', 'f😀;x', 'a😀bc', [0, 4]],
+      ['a😀b😀c', '$F😀,x', 'a😀bc', [0, 4]],
+      ['😀ab', 'tbx', '😀b', [0, 2]],
+      ['a😀bc', '$T😀x', 'a😀c', [0, 3]],
+      ['😀b😀b', 'tb;x', '😀bb', [0, 3]],
+      ['b😀b😀x', '$Tb;x', 'bb😀x', [0, 1]],
+      ['a😀b😀c', '$T😀;x', 'a😀😀c', [0, 3]],
+      ['😀bc', '$T😀;x', '😀c', [0, 2]],
+      ['a😀b', 'dt😀', '😀b', [0, 0]],
+      ['a😀b', 'df😀', 'b', [0, 0]],
+      // `r` en visual pone un carácter por carácter seleccionado.
+      ['😀ab', 'vlr😀', '😀😀b', [0, 0]],
+      ['a😀b', 'lvlrZ', 'aZZ', [0, 1]],
     ];
     for (const [text, keys, want, cursor] of cases) {
       const v = run(text, keys);

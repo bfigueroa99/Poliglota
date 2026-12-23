@@ -23,7 +23,15 @@ const NAMED: Record<string, string> = {
   down: 'Down',
 };
 
-/** "dw<Esc>" -> ["d", "w", "Esc"]. Un "<" que no abre un nombre conocido es un "<" literal. */
+/** Una tecla que es un carácter (no un nombre como Esc): un emoji también, aunque ocupe dos unidades UTF-16. */
+export function isCharKey(key: string): boolean {
+  return [...key].length === 1;
+}
+
+/**
+ * "dw<Esc>" -> ["d", "w", "Esc"]. Un "<" que no abre un nombre conocido es un "<" literal. Un emoji es una tecla, como
+ * la que manda el teclado (`keyFromEvent`), no dos mitades sueltas.
+ */
 export function parseKeys(notation: string): string[] {
   const keys: string[] = [];
   let i = 0;
@@ -41,8 +49,9 @@ export function parseKeys(notation: string): string[] {
         }
       }
     }
-    keys.push(ch);
-    i += 1;
+    const char = String.fromCodePoint(notation.codePointAt(i)!);
+    keys.push(char);
+    i += char.length;
   }
   return keys;
 }
@@ -64,7 +73,7 @@ export function formatKeys(keys: string[]): string {
 }
 
 export function formatKey(key: string): string {
-  if (key.length === 1) return key === '<' ? '<lt>' : key;
+  if (isCharKey(key)) return key === '<' ? '<lt>' : key;
   return `<${key}>`;
 }
 
@@ -119,5 +128,5 @@ export function keyFromEvent(e: {
     case 'ArrowDown':
       return 'Down';
   }
-  return [...e.key].length === 1 ? e.key : null;
+  return isCharKey(e.key) ? e.key : null;
 }

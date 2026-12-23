@@ -28,6 +28,15 @@ describe('buildTimeline', () => {
     expect(stepBounds(frames)).toEqual([{ start: 0, end: 1 }, { start: 2, end: 7 }]);
   });
 
+  it('vim: un emoji escrito en insertar va junto con el resto del texto (#207)', () => {
+    const frames = buildTimeline({ kind: 'vim', start: 'xy', steps: [{ keys: 'iab😀c<Esc>', say: 'Escribe.' }] });
+    expect((frames[frames.length - 1].scene as VimScene).strip).toEqual([
+      { label: 'i', text: false },
+      { label: 'ab😀c', text: true },
+      { label: 'Esc', text: false },
+    ]);
+  });
+
   it('vim: mientras se graba una macro, el cuadro lo dice', () => {
     const demo: VimDemo = { kind: 'vim', start: 'a\nb', steps: [{ keys: 'qaA!<Esc>j', say: 'Graba.' }, { keys: 'q@a', say: 'Repite.' }] };
     const frames = buildTimeline(demo);

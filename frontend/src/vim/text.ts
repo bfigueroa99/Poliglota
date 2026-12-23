@@ -679,3 +679,22 @@ export function widthBefore(line: string, col: number): number {
 export function widthAt(line: string, col: number): number {
   return /[\uD800-\uDBFF]/.test(line[col] ?? '') && /[\uDC00-\uDFFF]/.test(line[col + 1] ?? '') ? 2 : 1;
 }
+
+/** La columna donde empieza el carácter que ocupa `col`: una menos si `col` cae en la segunda mitad de un emoji. */
+export function charStart(line: string, col: number): number {
+  return col > 0 && col < line.length && widthAt(line, col - 1) === 2 ? col - 1 : col;
+}
+
+/** La columna `n` caracteres después de `col`, sin pasar del final de la línea (un emoji es un carácter, no dos). */
+export function charsAfter(line: string, col: number, n: number): number {
+  let c = col;
+  for (let i = 0; i < n && c < line.length; i++) c += widthAt(line, c);
+  return Math.min(c, line.length);
+}
+
+/** La columna `n` caracteres antes de `col`, sin pasar de la columna 0. */
+export function charsBefore(line: string, col: number, n: number): number {
+  let c = col;
+  for (let i = 0; i < n && c > 0; i++) c -= widthBefore(line, c);
+  return Math.max(0, c);
+}
