@@ -2380,3 +2380,22 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207 sigue abierto
 - PR: #287
 - Siguiente: de #207, el bloque visual por columnas de la pantalla (hoy parte un emoji y no divide un tab); en contenido, `lineFeedback` en las nueve pistas chicas.
+
+## Loop 166 · ISSUE · 2026-12-23
+- Qué: de #181, la racha con amigos festeja los 7, 30 y 100 días compartidos. En el perfil, la fila de esa persona dice «¡Cumplieron N días compartiendo la racha! 🎉» mientras la racha compartida vaya de N a N+6 días (`core/friendStreak.ts`). No guarda nada ni avisa, y si la racha se corta y vuelve a empezar se festeja otra vez.
+- Por qué: el parte dio ISSUE con #240 y #181 (#207 lo tenía `loop/165`, de otra corrida). Lo que queda de #240 no se juega nada. De #181 tomé el festejo, del segundo tramo del diseño. Dura una semana para que nadie tenga que entrar justo ese día y para que no se lo pierda una racha que salta días con la recuperación.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 362, frontend: tests: 3132`.
+  - `core/friendStreak.test.ts` (5) y una en `Friends.test.tsx` (bordes 6, 7, 13, 14, 36, 37, 106 y 107; sin rol ni `aria-live`, sin foco, axe `[]`). Cada mutante se vio fallar: sin la fila (1), `<=` (2), `.at(0)` (3), sin la guarda de entero (1) y con `aria-live` (1).
+  - Puerta: `verificar: VERDE (102 s)` en el cambio, y `verificar: VERDE (103 s)` sobre el SHA integrado con `origin/dev` (trae el Loop 165).
+  - e2e completa con candado: `128 passed (3.0m)` en el cambio y `128 passed (2.9m)` tras integrar.
+  - Chromium (`vite preview`, puerto 5471): a 390 px en tema claro y oscuro (`scrollWidth 390`), y a 320 px con la letra del navegador al 200 % (`Page.setFontSizes`, `scrollWidth 320`). Capturas miradas.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Nada bloqueaba: bordes, privacidad, `aria-hidden` del 🎉 y axe a 320 y 390 px. Arreglado en el segundo commit:
+  - La prueba no atrapaba un `aria-live` sin rol.
+  - Las notas decían «una semana» en vez de «de N a N+6 días» y no decían que el festejo se repite.
+  - A 320 px con la letra al 200 %, el 🎉 quedaba solo en su línea. Ahora va al final y «compartiendo» se parte con guion.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/test-driven-development/SKILL.md` (mutantes vistos fallar) y `.claude/skills/accessibility-review/SKILL.md` en la fila (sin anuncio, emoji oculto al lector, contraste del acento en los dos temas). De turno, `plain-language`: el texto del festejo en una frase corta con el número delante (`medir.py`: 6 palabras, 0 frases largas). Saltadas: `security-review` y `performance-optimization` (reservas; la de turno calzó).
+- Issues: Refs #181
+- PR: #289
+- Siguiente: de #181, el ajuste «No quiero compartir mi racha» (y el del servidor para una instalación escolar), o borrar la cuenta desde la app.
