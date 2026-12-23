@@ -1467,3 +1467,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #219
 - PR: #225
 - Siguiente: el héroe de la portada con la barra de arriba (761–960 de ancho × 600: 363 contra 330 a 900×600) y con zoom de 125 % en 1366×768 (≈1093×526: 313,6 contra 289,3)
+
+## Loop 121 · ISSUE · 2026-12-23
+- Qué: los cuatro puntos de #201 en `frontend/src/vim/engine.ts`. `~` sin operador y `r` con el mismo carácter dejan su paso de deshacer vacío (`n_swapchar`, `nv_replace`), y `~` en una línea vacía falla y corta el `:normal`. `h` en la columna 0, `<BS>` en [0, 0], `l` en una línea vacía y `w` al final ya no cancelan ningún operador, antes solo `c`, `d` e `y`: `guh`, `<h`, `gul`, `g~l` y `>l` corren sobre nada. `gu`, `gU` y `g~` sobre un rango exclusivo vacío en la columna 0 copian el `dec` de `op_tilde`: en la primera línea cambian el carácter del cursor y en las demás la línea entera. `:<` y `:>` no existían y ahora sí, repetidos (`:>>`, `:> > 2`) y con cuenta (`:1,2> 2`). Guardan el deshacer antes de mirar si algo cambia, como `ex_operators`. `:>0` y un comando que el editor no tiene fallan y cortan la macro. `docs/CONTENIDO.md` nombra `:<` y `:>`.
+- Por qué: el parte dio ISSUE con cuatro pedidos (#223, #207, #201 y #199), tres de Vim. La sesión pidió cerrar #199 o #201, el que se pudiera terminar entero en una iteración, para que el loop vuelva a los otros modos. Tomé #201: sus cuatro puntos se miden con `loop.py vim`, sin decisiones de producto.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 140, frontend: tests: 2725, backend: tests: 282`. Todo lo esperado sale de `loop.py vim` (Vim 9.1). Por ejemplo, `123` + `A4<Esc>~u` da `{"texto": "1234", "modo": "normal", "cursor": [0, 3]}`, `uno dos` + `Ax<Esc>:<<CR>u` da `"uno dosx"` en [0, 0], `ABC` + `0guh` da `"aBC"` y `ABC\nDEF` + `j0gu0` da `"ABC\ndef"`. Sin el cambio, los dos bloques nuevos de `engine.test.ts` fallaron por la razón esperada: `"123" A4<Esc>~u` dio `[ '123', [ 0, 2 ] ]` y `:1,2><CR>` no cambió nada. Las filas de la revisión fallaron sobre `1aff040` (el motor dejaba `ABC`). Con los arreglos, `src/vim` dio `917 passed (917)`. Puerta: `verificar: VERDE (116 s)` y, tras la revisión, `verificar: VERDE (112 s)`, las dos con `PUERTA VERDE · sello guardado`. No toqué nada que se vea, así que no corrí las e2e.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`). Confirmó contra Vim los 58 casos nuevos, sin regresiones y sin retos rotos. Encontró 4 cosas que arreglar, las 4 arregladas:
+  - El `dec` de `op_tilde` solo saltaba con `h` y `<Left>`, cuando pasa con cualquier rango exclusivo vacío en la columna 0 (`0gu0`, `gu^`, una marca, `gu<BS>`). La regla pasó a `applyOperator`.
+  - `:>0` solo avisaba y no cortaba la macro. Ahora falla, igual que un comando desconocido (`:foo`), como promete `docs/CONTENIDO.md`.
+  - `docs/CONTENIDO.md` no nombraba `:<` ni `:>`.
+  - `:>> >` se leía como tres corrimientos, cuando en Vim es un error.
+  Lo de fuera del diff va a #207: tabs mezclados en `shiftLines`, `:5>` fuera de rango (E16), `:2,1>`, `;` y `|` en los rangos, `r<CR>`, emojis partidos con `x`, `l`, `~` y `r`, el movimiento `|`, que el motor no tiene, y `<BS>`/`<Space>` sin `whichwrap`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (los arreglos de la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (los bloques, vistos fallar sin el cambio)
+- Issues: Refs #201 (se cierra); los menores, en un comentario de #207
+- PR: #226

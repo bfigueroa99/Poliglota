@@ -244,6 +244,117 @@ describe('movimientos', () => {
     }
   });
 
+  it('un ~, un r, un :< o un operador sobre nada que no cambia nada deja igual su paso de deshacer, como Vim', () => {
+    // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
+    // `n_swapchar`, `nv_replace` y `ex_operators` guardan el deshacer antes de mirar si algo cambia (issue #201).
+    const cases: [string, string, Pos, string, Pos, string][] = [
+      // `~` sin operador: el `u` deshace el paso vacío; el segundo, lo de antes. `.` también deja el suyo.
+      ['123', 'A4<Esc>~u', [0, 0], '1234', [0, 3], 'normal'],
+      ['123', 'A4<Esc>~uu', [0, 0], '123', [0, 2], 'normal'],
+      ['123', 'A4<Esc>03~u', [0, 0], '1234', [0, 0], 'normal'],
+      ['123', 'A4<Esc>0~.u', [0, 0], '1234', [0, 1], 'normal'],
+      // En una línea vacía `~` falla: no deja paso y corta el resto del `:normal`.
+      ['ab\n\ncd', 'xj~u', [0, 0], 'ab\n\ncd', [0, 0], 'normal'],
+      ['ab\n\ncd', 'j:normal ~ix<CR>', [0, 0], 'ab\n\ncd', [1, 0], 'normal'],
+      // `h` en la columna 0 y `l` en una línea vacía no cancelan ningún operador: corre sobre nada, sin fallar.
+      ['abc', 'Ax<Esc>0guhu', [0, 0], 'abcx', [0, 0], 'normal'],
+      ['abc', 'Ax<Esc>0gUhu', [0, 0], 'abcx', [0, 0], 'normal'],
+      ['abc', 'Ax<Esc>0g~hu', [0, 0], 'abcx', [0, 0], 'normal'],
+      ['abc', 'Ax<Esc>0<hu', [0, 0], 'abcx', [0, 0], 'normal'],
+      ['abc', 'Ax<Esc>0>hu', [0, 0], 'abcx', [0, 0], 'normal'],
+      ['abc', ':normal 0guhx<CR>', [0, 0], 'bc', [0, 0], 'normal'],
+      ['abc', ':normal 0<hx<CR>', [0, 0], 'bc', [0, 0], 'normal'],
+      ['abc', '0guhix<Esc>', [0, 0], 'xabc', [0, 0], 'normal'],
+      ['ab\n', 'xGgulu', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGgUlu', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xGg~lu', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xG<lu', [0, 0], 'b\n', [1, 0], 'normal'],
+      ['ab\n', 'xG>lu', [0, 0], 'b\n', [1, 0], 'normal'],
+      // `<h` corre la línea entera aunque el rango esté vacío.
+      ['    abc', '<h', [0, 0], 'abc', [0, 0], 'normal'],
+      // `gu`, `gU` y `g~` con `h` en la columna 0 cambian el carácter del cursor en la primera línea y la línea entera en
+      // las demás (`op_tilde` retrocede el final con `dec`); `.` repite el `h`.
+      ['ABC', '0guh', [0, 0], 'aBC', [0, 0], 'normal'],
+      ['ABC', '02gu<Left>', [0, 0], 'aBC', [0, 0], 'normal'],
+      ['ABC', '0guh$.', [0, 0], 'abC', [0, 1], 'normal'],
+      ['AB\nCD', 'j0guh', [0, 0], 'AB\ncd', [1, 0], 'normal'],
+      ['AB\nCD', 'j0g~h', [0, 0], 'AB\ncd', [1, 0], 'normal'],
+      ['abcd\nEFGHIJ', 'j0guh', [0, 0], 'abcd\nefghij', [1, 0], 'normal'],
+      // No depende del movimiento: cualquier rango exclusivo vacío en la columna 0 (`0`, `^`, una marca, `<BS>`).
+      ['ABC', '0gu0', [0, 0], 'aBC', [0, 0], 'normal'],
+      ['ABC', 'gu^', [0, 0], 'aBC', [0, 0], 'normal'],
+      ['ABC', '0ma0gu`a', [0, 0], 'aBC', [0, 0], 'normal'],
+      ['ABC', 'gu<BS>', [0, 0], 'aBC', [0, 0], 'normal'],
+      ['ABC', '0g~0', [0, 0], 'aBC', [0, 0], 'normal'],
+      ['ABC\nDEF', 'j0gu0', [0, 0], 'ABC\ndef', [1, 0], 'normal'],
+      ['ABC\nDEF', 'j0g~0', [0, 0], 'ABC\ndef', [1, 0], 'normal'],
+      ['ABC\nDEF', 'jgu^', [0, 0], 'ABC\ndef', [1, 0], 'normal'],
+      ['ABC', '0gUl', [0, 0], 'ABC', [0, 0], 'normal'],
+      // `<BS>` en [0, 0] tampoco cancela el operador.
+      ['abc', ':normal 0d<BS>x<CR>', [0, 0], 'bc', [0, 0], 'normal'],
+      ['abc', ':normal 0y<BS>x<CR>', [0, 0], 'bc', [0, 0], 'normal'],
+      ['abc', 'Ax<Esc>0<<BS>u', [0, 0], 'abcx', [0, 0], 'normal'],
+      ['ab\n\ncd', 'j:normal gUlix<CR>', [0, 0], 'ab\nx\ncd', [1, 0], 'normal'],
+      ['    a\n    b', '0<hj.', [0, 0], 'a\nb', [1, 0], 'normal'],
+      // `r` con el mismo carácter.
+      ['123', 'A4<Esc>0r1u', [0, 0], '1234', [0, 0], 'normal'],
+      ['123', 'A4<Esc>0r1uu', [0, 0], '123', [0, 2], 'normal'],
+      ['123', 'A4<Esc>0r1u<C-r>u', [0, 0], '1234', [0, 0], 'normal'],
+      ['123', 'A4<Esc>0r1l.u', [0, 0], '1234', [0, 1], 'normal'],
+      ['113', 'A4<Esc>02r1u', [0, 0], '1134', [0, 0], 'normal'],
+      // `:<` y `:>` sin efecto: el paso guarda el cursor en el primer no blanco de la primera línea del rango.
+      ['uno dos', 'Ax<Esc>:<<CR>u', [0, 0], 'uno dosx', [0, 0], 'normal'],
+      ['uno dos', 'Ax<Esc>:<<CR>uu', [0, 0], 'uno dos', [0, 6], 'normal'],
+      ['uno dos', 'Ax<Esc>:<<CR>u<C-r>u', [0, 0], 'uno dosx', [0, 0], 'normal'],
+      ['  uno dos', 'Ax<Esc>:<<CR>u', [0, 0], '  uno dosx', [0, 2], 'normal'],
+      ['\nfoo', 'jAx<Esc>k:><CR>u', [0, 0], '\nfoox', [0, 0], 'normal'],
+      ['uno\ndos', 'jAx<Esc>:1<<CR>u', [0, 0], 'uno\ndosx', [0, 0], 'normal'],
+      ['uno\ndos', 'jAx<Esc>:%<<CR>u', [0, 0], 'uno\ndosx', [0, 0], 'normal'],
+    ];
+    for (const [text, keys, from, want, cursor, mode] of cases) {
+      const v = run(text, keys, from);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, mode]);
+    }
+  });
+
+  it(':< y :> corren las líneas del rango, con cuenta y repetidos, como Vim', () => {
+    // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`), con la sangría del motor: cuatro espacios donde Vim, con
+    // `shiftwidth=8`, pone un tab. El cursor queda en el primer no blanco de la última línea; `u`, en el de la primera.
+    const cases: [string, string, string, Pos][] = [
+      ['a\nb\nc\nd', ':1,2><CR>', '    a\n    b\nc\nd', [1, 4]],
+      ['a\nb\nc\nd', ':1,2>><CR>', '        a\n        b\nc\nd', [1, 8]],
+      ['a\nb\nc\nd', ':> 2<CR>', '    a\n    b\nc\nd', [1, 4]],
+      // Con cuenta, empieza en la última línea del rango, y la cuenta que se pasa del final llega hasta el final.
+      ['a\nb\nc\nd', ':1,2> 2<CR>', 'a\n    b\n    c\nd', [2, 4]],
+      ['a\nb\nc\nd', ':> 9<CR>', '    a\n    b\n    c\n    d', [3, 4]],
+      ['a\nb\nc\nd', ':%><CR>u', 'a\nb\nc\nd', [0, 0]],
+      ['a\nb\nc\nd', 'G:1,2><CR>u', 'a\nb\nc\nd', [0, 0]],
+      ['a\n\nb', ':%><CR>', '    a\n\n    b', [2, 4]],
+      ['    a\n  b', ':%<<CR>', 'a\nb', [1, 0]],
+      ['    a\n  b', ':%<<CR>u', '    a\n  b', [0, 4]],
+      ['\ta\n b', ':%<<CR>', 'a\nb', [1, 0]],
+      ['a\nb\nc', ':2<<CR>', 'a\nb\nc', [1, 0]],
+      ['a\nb\nc', 'Vj:><CR>', '    a\n    b\nc', [1, 4]],
+      ['a\nb\nc', 'jVj:><CR>u', 'a\nb\nc', [1, 0]],
+      ['a\nb', ':g/./><CR>', '    a\n    b', [1, 4]],
+      ['a\nb', ':g/./><CR>u', 'a\nb', [0, 0]],
+      // Una cuenta de 0 o algo detrás que no es una cuenta es un error: no cambia nada.
+      ['a\nb', ':>0<CR>', 'a\nb', [0, 0]],
+      ['a\nb', ':%>x<CR>', 'a\nb', [0, 0]],
+      // Los `>` repetidos van juntos: `:> > 2` son dos con cuenta, `:>> >` es un error.
+      ['a\nb', ':>>><CR>', '            a\nb', [0, 12]],
+      ['a\nb', ':> > 2<CR>', '        a\n        b', [1, 8]],
+      ['a\nb', ':>> ><CR>', 'a\nb', [0, 0]],
+      // Un comando que falla (una cuenta de 0, uno que el editor no tiene) corta la macro.
+      ['a\nb\nc', 'qq:>0<CR>jq@q', 'a\nb\nc', [1, 0]],
+      ['a\nb\nc', 'qq:foo<CR>jq@q', 'a\nb\nc', [1, 0]],
+    ];
+    for (const [text, keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, 'normal']);
+    }
+  });
+
   it('un c que no cambia nada deja igual su paso de deshacer, como Vim', () => {
     // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
     const cases: [string, string, Pos, string, Pos, string][] = [
