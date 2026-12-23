@@ -2597,7 +2597,7 @@ export class Vim {
   /**
    * `gv`, como `nv_gv_cmd` de Vim: vuelve a seleccionar la última selección, en su modo y con su columna deseada (tras
    * `$`, hasta el final de cada línea). Desde visual, la cambia por la actual, que pasa a ser la última. Un final en una
-   * fila o una columna que ya no existe queda en la última, y el cursor puede quedar sobre el salto de línea.
+   * fila o una columna que ya no existe queda en la última, uno a mitad de un emoji queda en su principio, y el cursor puede quedar sobre el salto de línea.
    */
   private reselectVisual(): void {
     const v = this.lastVisual;
@@ -2611,7 +2611,7 @@ export class Vim {
     }
     const clamp = ([r, c]: Pos): Pos => {
       const row = Math.min(r, this.last);
-      return [row, Math.min(c, this.lineLen(row))];
+      return [row, charStart(this.lines[row], Math.min(c, this.lineLen(row)))];
     };
     this.mode = v.mode;
     this.visualAnchor = clamp(v.start);
@@ -2852,6 +2852,8 @@ export class Vim {
   private swapBlockCorners(): void {
     const [ar] = this.visualAnchor;
     const [cr, cc] = this.cursor;
+    // Tras `$`, `O` vuelve a las columnas que de verdad tienen las esquinas.
+    this.want = 0;
     const { left, right } = this.blockRect();
     const at = (r: number, screen: number) => colAtScreen(this.lines[r], screen);
     let [anchorCol, col, want] = [at(ar, left), at(cr, right), right];

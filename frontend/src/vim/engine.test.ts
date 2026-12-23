@@ -2705,6 +2705,10 @@ describe('bloque visual: columnas de la pantalla, con tabs y emojis (#207)', () 
     ['uno\n\tab\nabcdefghij', 'yw<C-v>jp', [0, 0], 'uno\nunoab\nabcdefghij', [0, 2]],
     ['uno\n\tab\nabcdefghijk', 'ywjl<C-v>jp', [0, 0], 'uno\n\tunob\nabcdefghunojk', [1, 3]],
     ['uno\ndos\n\tab\nabcdefghijk', 'yyjj<C-v>jp', [0, 0], 'uno\ndos\nab\nijk\nuno', [4, 0]],
+    // `$` y después `O`: el bloque vuelve a las columnas de sus esquinas.
+    ['abcdefgh\nab', '<C-v>j$Od', [0, 3], 'abefgh\nab', [0, 2]],
+    ['abcdefgh\nabcdef', '<C-v>j$Od', [0, 3], 'abch\nabc', [0, 3]],
+    ['ab👋Y👋XcXXcYéXc\nY', 'yl<C-v>llypgvd', [0, 4], 'ab👋X👋XcXXcYéXc\nY', [0, 4]],
   ];
   it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
     const v = run(start, keys, at);
