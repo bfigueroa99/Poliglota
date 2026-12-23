@@ -5,7 +5,7 @@ import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, 
 import type { Pos } from '../core/types';
 import { Vim, type Mode } from './engine';
 import { formatKey, keyFromEvent } from './keys';
-import { blockSlice } from './text';
+import { blockSlice, cellsAt, widthAt } from './text';
 
 /** Una casilla del buffer con una clase más para dibujarla distinto. */
 export interface CellMark {
@@ -362,20 +362,24 @@ interface VimLineProps {
  * textos largos, cada tecla cuesta mucho menos.
  */
 export const VimLine = memo(function VimLine({ line, num, current, cursorCol, insert, selFrom, selTo, goalCol, marks }: VimLineProps) {
-  const chars = [...line];
+  // Las columnas (`cursorCol`, `selFrom`…) van en UTF-16, como en el motor: un emoji son dos, y se dibuja uno.
   // Una celda más para el cursor de insertar, y en visual para el salto de línea seleccionado o con el cursor encima.
-  const eol = chars.length > 0 && (cursorCol >= chars.length || (selFrom >= 0 && selTo >= chars.length));
-  const cells = Math.max(chars.length, 1) + ((insert && current) || eol ? 1 : 0);
+  const eol = line.length > 0 && (cursorCol >= line.length || (selFrom >= 0 && selTo >= line.length));
+  const cells = Math.max(line.length, 1) + ((insert && current) || eol ? 1 : 0);
   const runs: { cls: string; text: string }[] = [];
-  for (let c = 0; c < cells; c++) {
-    const ch = chars[c] ?? ' ';
+  let screen = 0;
+  for (let c = 0; c < cells; c += widthAt(line, c)) {
+    const ch = line.slice(c, c + widthAt(line, c)) || ' ';
+    const width = cellsAt(ch, 0, screen);
+    screen += width;
     let cls = 'ch';
     if (c === cursorCol) cls += insert ? ' cur-bar' : ' cur';
     if (selFrom >= 0 && c >= selFrom && c <= selTo) cls += ' sel';
     if (c === goalCol) cls += ' goal';
     const mark = marks?.get(c);
     if (mark) cls += ` ${mark}`;
-    const text = ch === '\t' ? '    ' : ch;
+    // Un tab llega hasta el próximo múltiplo de ocho, como en Vim: `j`, `k` y el bloque visual cuentan así.
+    const text = ch === '\t' ? ' '.repeat(width) : ch;
     const last = runs[runs.length - 1];
     // El cursor y la meta van siempre solos: se dibujan como una celda.
     const single = c === cursorCol || c === goalCol;

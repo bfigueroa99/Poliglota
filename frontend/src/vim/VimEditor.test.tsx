@@ -121,6 +121,40 @@ describe('la selección visual en pantalla', () => {
   });
 });
 
+describe('lo que no mide una columna', () => {
+  it('después de un emoji, el cursor, la selección, la meta y las marcas caen en su carácter', async () => {
+    const user = userEvent.setup();
+    const marks: CellMark[] = [{ pos: [0, 5], className: 'x-mark' }];
+    const { container } = render(<VimEditor start="a👋bcde" marks={marks} targetCursor={[0, 6]} />);
+    await user.click(screen.getByRole('textbox', { name: /Editor Vim/ }));
+    await user.keyboard('ll');
+    expect(runs(container)).toEqual([
+      ['ch', 'a👋'],
+      ['ch cur', 'b'],
+      ['ch', 'c'],
+      ['ch x-mark', 'd'],
+      ['ch goal', 'e'],
+    ]);
+    await user.keyboard('hvl');
+    expect(runs(container).slice(0, 4)).toEqual([
+      ['ch', 'a'],
+      ['ch sel', '👋'],
+      ['ch cur sel', 'b'],
+      ['ch', 'c'],
+    ]);
+    // Escribiendo al final, el cursor va en una celda más, y no en dos.
+    await user.keyboard('{Escape}A');
+    expect(runs(container).at(-1)).toEqual(['ch cur-bar', ' ']);
+    expect(container.querySelector('.vim-text')?.textContent).toBe('a👋bcde ');
+  });
+
+  it('un tab llega hasta el próximo múltiplo de ocho, como en Vim', () => {
+    const { container } = render(<VimEditor start={'\tuno\nab\tdos'} />);
+    const text = [...container.querySelectorAll('.vim-text')].map((t) => t.textContent);
+    expect(text).toEqual(['        uno', 'ab      dos']);
+  });
+});
+
 describe('el bloque visual en pantalla', () => {
   it('Ctrl+v muestra V-BLOQUE y pinta solo las columnas del bloque en cada línea', async () => {
     const user = userEvent.setup();
@@ -153,7 +187,7 @@ describe('el bloque visual en pantalla', () => {
     await user.click(screen.getByRole('textbox', { name: /Editor Vim/ }));
     await user.keyboard('ll{Control>}v{/Control}ljj');
     const selected = [0, 1, 2].map((r) => runs(container, r).filter(([c]) => c.includes('sel')).map(([, t]) => t).join(''));
-    expect(selected).toEqual(['abcdefgh', 'abc', '    ']);
+    expect(selected).toEqual(['abcdefgh', 'abc', '        ']);
   });
 
   it('escribiendo texto o un comando, Ctrl+v no es de Vim: el navegador puede pegar', async () => {
