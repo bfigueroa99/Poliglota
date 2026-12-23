@@ -1935,6 +1935,23 @@ describe('bloque visual: I y A (Ctrl-v)', () => {
     ['abcdef\nghijkl', 'll<C-v>j$I<Left>x<Esc>', 'axbcdef\nghbijkl', 'normal', [0, 1]],
     ['abcd\nefgh\nijkl', 'l<C-v>jjI<BS>z<Esc>', 'zbcd\nefgh\nijkl', 'normal', [0, 0]],
     ['ab\nabcd', 'jlll<C-v>kA<Esc>', 'ab  \nabcd', 'normal', [0, 3]],
+    // De la revisión: Supr que une líneas, `$A` con flechas a la izquierda o Enter, y `w`/`e` que fallan tras `$`.
+    ['ab\ncd', '$<C-v>jAx<Del><Esc>', 'abxcd', 'normal', [0, 1]],
+    ['\nz\nz', '3l<C-v>jjjIx<Del><C-c>', 'xz\nz', 'normal', [0, 0]],
+    ['ab\nab', 'll<C-v>j$Ax<Del><C-c>', 'abxab', 'normal', [0, 1]],
+    ['ab\ncd\nef\ngh', '$<C-v>jAx<Del><Esc>', 'abxcd\nefxcd\ngh', 'normal', [0, 1]],
+    ['x\nabc def\nab', '<C-v>jj$A<Left>x<Esc>', 'xx\nabc dexf\nabx', 'normal', [0, 0]],
+    ['ab\nabcdef\nabc', '<C-v>jj$A<Left>x<Esc>', 'axb\nabcdexf\nabcx', 'normal', [0, 0]],
+    ['abcdef\nabc def\nab', '<C-v>jj$A<Left><Left>x<Esc>', 'abcdxef\nabc dxef\nabx', 'normal', [0, 0]],
+    ['abcd\nefgh\nijkl', '<C-v>jj$Aab<CR><Up>x<Esc>', 'xabcdab\n\nefgh\nijkl', 'normal', [0, 0]],
+    ['ab\ncd', '$<C-v>jwAx<Esc>', 'ab x\ncd x', 'normal', [0, 1]],
+    ['ab\ncd', '$<C-v>jeAx<Esc>', 'ab x\ncd x', 'normal', [0, 1]],
+    ['let a = 1\nlet total = 20\nlet b = 3', '<C-v>jj$A;<Esc>', 'let a = 1;\nlet total = 20;\nlet b = 3;', 'normal', [0, 0]],
+    ['let a = 1\nlet total = 20\nlet b = 3', '<C-v>jjA;<Esc>', 'l;et a = 1\nl;et total = 20\nl;et b = 3', 'normal', [0, 0]],
+    ['ab\ncd', '$<C-v>jWAx<Esc>', 'ab x\ncd x', 'normal', [0, 1]],
+    ['ab\ncd', '$<C-v>jbAx<Esc>', 'abx\ncdx', 'normal', [0, 0]],
+    ['ab\ncd', '$<C-v>jlAx<Esc>', 'abx\ncdx', 'normal', [0, 1]],
+    ['ab\ncd', '$<C-v>jwd', 'a\nc', 'normal', [0, 0]],
   ];
   it.each(cases)('%j con %s', (text, keys, expected, mode, cursor) => {
     const v = run(text, keys);

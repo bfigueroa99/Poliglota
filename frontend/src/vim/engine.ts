@@ -59,6 +59,8 @@ interface BlockInsert {
   rect: BlockRect;
   col: number;
   pre: number;
+  /** El largo de la línea más larga del bloque antes de escribir: tras `$`, su borde derecho. */
+  longest: number;
 }
 
 interface Snapshot {
@@ -2261,6 +2263,9 @@ export class Vim {
     if (m === 'invalid') return;
     const res = this.evalMotion(m.motion, m.arg, count, false);
     if (!res && m.motion === '$') this.want = Infinity;
+    // `w`, `W`, `e` y `E` que no encuentran otra palabra al final del texto dejan de seguir el final de la línea (tras
+    // `$`), como en Vim: el bloque vuelve a tener borde en la columna del cursor.
+    if (!res && ['w', 'W', 'e', 'E'].includes(m.motion) && this.want === Infinity) this.want = this.col;
     if (res) {
       const vertical = ['j', 'k', 'Up', 'Down'].includes(m.motion);
       if (m.motion === '$') this.want = Infinity;
@@ -2424,7 +2429,9 @@ export class Vim {
       ...(count > 1 ? { count } : {}),
     };
     this.startInsert('i', count, [top, col]);
-    this.blockIns = { kind, rect, col, pre: this.lineLen(top) - col };
+    let longest = 0;
+    for (let r = top; r <= bottom; r++) longest = Math.max(longest, this.lineLen(r));
+    this.blockIns = { kind, rect, col, pre: this.lineLen(top) - col, longest };
     this.pendingUndo = before;
     this.recordingChange = { reg: null, count: null, keys: [], visual: change };
   }
@@ -2469,18 +2476,23 @@ export class Vim {
       at = started;
       cursor = started;
     } else if (kind === 'A' && eol && started < b.col) {
-      // Tras `$`, una flecha a la izquierda: lo escrito queda a esa distancia del final en cada línea.
+      // Tras `$`, una flecha a la izquierda: en Vim el borde derecho del bloque (el final de su línea más larga) se
+      // corre a la izquierda lo mismo, y lo escrito va ahí; las líneas que no llegan, al final. Si se corrió hasta el
+      // principio de la más larga, Vim no copia nada.
       offset = b.col - started;
+      if (b.longest - 1 <= offset) return;
       at = started;
     }
     const text = line.slice(at, at + grown);
-    for (let r = top + 1; r <= bottom; r++) {
+    // Si Supr unió líneas y el bloque ahora pasa del final del texto, Vim no copia en ninguna (pero sí mueve el cursor).
+    const last = bottom > this.last ? top : bottom;
+    for (let r = top + 1; r <= last; r++) {
       const l = this.lines[r];
       if (kind === 'I') {
         if (l.length < at) continue;
         this.lines[r] = l.slice(0, at) + text + l.slice(at);
       } else if (eol) {
-        const c = Math.max(0, l.length - offset);
+        const c = Math.min(l.length, b.longest - offset);
         this.lines[r] = l.slice(0, c) + text + l.slice(c);
       } else {
         const padded = l.length < b.col ? l + ' '.repeat(b.col - l.length) : l;

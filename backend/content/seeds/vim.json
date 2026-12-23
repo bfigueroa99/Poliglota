@@ -5840,16 +5840,16 @@
             {
               "kind": "vim",
               "prompt": "Con el bloque visual ([[C-v]]), agrega `;` al final de las tres líneas, aunque tengan largos distintos.",
-              "explain": "[[C-v]][[j]][[j]] marca un bloque en las tres líneas y [[$]] lo estira hasta el final de cada una, sea cual sea su largo. [[A]] escribe después del bloque: el `;` de la primera línea aparece en todas al apretar [[Esc]].",
-              "hint": "Sin [[$]], el bloque tiene un solo ancho y [[A]] rellena con espacios las líneas cortas.",
+              "explain": "[[C-v]] empieza un bloque, [[G]] lo estira hasta la última línea y [[$]], hasta el final de cada una, sea cual sea su largo. [[A]] escribe después del bloque: el `;` de la primera línea aparece en todas al apretar [[Esc]]. Sin el bloque, [[A]][[;]][[Esc]] y después [[j]][[.]] dos veces cuesta una tecla más.",
+              "hint": "Un bloque que llega hasta la última línea y, con [[$]], hasta el final de cada una.",
               "start": "let a = 1\nlet total = 20\nlet b = 3",
               "cursor": [
                 0,
                 0
               ],
               "target": "let a = 1;\nlet total = 20;\nlet b = 3;",
-              "par": 7,
-              "solution": "<C-v>jj$A;<Esc>"
+              "par": 6,
+              "solution": "<C-v>G$A;<Esc>"
             }
           ]
         },
