@@ -99,11 +99,12 @@ export interface TypingDraft {
   intervals: number[];
 }
 
-/** Lo que va del texto, o null si todavía no se tipea nada o ya se terminó. */
+/** Lo que va del texto, o null si todavía no se tipea nada o ya se terminó. El tiempo, en ms enteros: `performance.now`
+ * trae decimales. */
 export function typingDraft(state: TypingState): TypingDraft | null {
   if (state.startedAt === null || state.lastAt === null || state.finishedAt !== null) return null;
   const { pos, keystrokes, errors, keys, spaces, intervals } = state;
-  return { pos, keystrokes, errors, elapsedMs: Math.max(0, state.lastAt - state.startedAt), keys, spaces, intervals };
+  return { pos, keystrokes, errors, elapsedMs: Math.max(0, Math.round(state.lastAt - state.startedAt)), keys, spaces, intervals };
 }
 
 /**

@@ -128,6 +128,12 @@ describe('mecanografía: un texto a medias (#240)', () => {
     expect(parseTypingDraft({ ...draft, spaces: [] })).toBeNull();
     expect(parseTypingDraft(null)).toBeNull();
   });
+
+  it('con el reloj de verdad, que tiene decimales, se guarda y se lee igual', () => {
+    const draft = typingDraft(typeAll(text, ['h', 'x', 'o'], 433.7))!;
+    expect(draft.elapsedMs).toBe(867);
+    expect(parseTypingDraft(JSON.parse(JSON.stringify(draft)))).toEqual(draft);
+  });
 });
 
 describe('mecanografía: estadísticas por tecla', () => {

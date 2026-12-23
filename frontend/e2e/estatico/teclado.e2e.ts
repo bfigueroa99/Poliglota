@@ -112,6 +112,37 @@ test('el primer nivel de Mecanografía se juega entero con el teclado', async ({
   await expect(jugador.estrellas).toHaveAccessibleName('3 de 3 estrellas');
 });
 
+test('recargar a mitad de un texto de un nivel sigue en la misma letra, con el error que llevaba (#240)', async ({ page }) => {
+  const meca = nivel('mecanografia');
+  const i = meca.nivel.exercises.findIndex((e) => e.kind === 'typing');
+  const ej = meca.nivel.exercises[i];
+  if (ej.kind !== 'typing') throw new Error('El primer nivel de Mecanografía ya no tiene un texto');
+  await new App(page).abrir(`#nivel-mecanografia--${meca.nivel.id}`);
+  const jugador = new Nivel(page);
+  await jugador.empezar(meca.nivel.title);
+  for (const antes of meca.nivel.exercises.slice(0, i)) {
+    await jugador.responder(antes);
+    await jugador.continuar.click();
+  }
+
+  await expect(jugador.cajaMecanografia).toBeFocused();
+  // Tres letras bien y una tecla que el texto no tiene: un error.
+  await page.keyboard.type(ej.text.slice(0, 3));
+  await page.keyboard.type('#');
+  // La tercera cifra en vivo: «N errores».
+  const errores = page.locator('.typing-stats > span').nth(2);
+  await expect(errores).toHaveText('1 error');
+
+  await page.reload();
+  await expect(jugador.cajaMecanografia).toBeVisible();
+  await expect(page.locator('.typing .tc.done')).toHaveCount(3);
+  await expect(errores).toHaveText('1 error');
+  await jugador.cajaMecanografia.click();
+  await page.keyboard.type(ej.text.slice(3));
+  await expect(jugador.continuar).toBeVisible();
+  await expect(errores).toHaveText('1 error');
+});
+
 test('la distribución de España se elige a mitad de un texto de un nivel, sin perder lo escrito, y queda guardada (#238)', async ({ page }) => {
   const meca = nivel('mecanografia');
   const i = meca.nivel.exercises.findIndex((e) => e.kind === 'typing');
