@@ -2211,3 +2211,17 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: ninguno
 - PR: #277
 - Siguiente: `lineFeedback` en los 14 `bug` de Python que no lo traen; después IA (12) y React (8).
+
+## Loop 157 · CONTENIDO · 2026-12-23
+- Qué: en Python, los 14 ejercicios de encontrar el error que faltaban explican cada línea equivocada (`lineFeedback`). Ya lo traen los 45.
+- Por qué: quien toca una línea sana leía solo por qué está mal otra. Es el «Siguiente» del Loop 156.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, backend: tests: 362, frontend: tests: 3105`.
+  - Con Python 3.13, los 14 programas fallan con el error que dice cada ejercicio; en tres salta en otra línea, y el texto de esa línea lo avisa.
+  - Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin hallazgos que arreglar.
+- Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: `cazar-bugs` (de turno, en lugar de `migration-safety` y `accessibility`, que no calzan): correr cada programa y mirar dónde falla de verdad antes de escribir.
+- Issues: ninguno
+- PR: #278
+- Siguiente: `lineFeedback` en los 12 `bug` de IA que no lo traen; después React (8).

@@ -139,7 +139,12 @@
                 "print(\"Hola, \" + name)",
                 "print(\"Tienes \" + age + \" años\")"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "`input` muestra el mensaje y devuelve lo que se escribe, siempre como texto.",
+                "1": "Guardar un número en una variable no lleva comillas ni tipo: así está bien.",
+                "2": "Aquí se unen dos textos: `name` viene de `input`, que siempre devuelve un `str`."
+              }
             },
             {
               "kind": "order",
@@ -209,7 +214,12 @@
                 "label = \"Bonus: \" + bonus",
                 "print(label)"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Un número entero se asigna así, sin más.",
+                "1": "Dividir con `/` funciona entre enteros, y da un `float`: `5.0`.",
+                "3": "`print` muestra cualquier valor. Si el programa llega hasta aquí, esta línea no falla."
+              }
             },
             {
               "kind": "order",
@@ -356,7 +366,12 @@
                 "total = prices[\"cafe\"] + prices[\"agua\"]",
                 "print(total)"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Un diccionario se escribe así: pares `clave: valor` separados por comas.",
+                "1": "Asignar una clave que no existía la agrega. No es un error.",
+                "3": "`print` recibe un número y lo muestra. El programa ni siquiera llega a esta línea."
+              }
             },
             {
               "kind": "input",
@@ -408,7 +423,12 @@
                 "print(letters[3])",
                 "print(len(letters))"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Una lista de tres textos, bien escrita.",
+                "1": "Los índices empiezan en 0, así que `letters[0]` es `\"a\"`.",
+                "3": "`len` da cuántos elementos hay: 3. Recuerda ese número y piensa cuál es el último índice."
+              }
             },
             {
               "kind": "input",
@@ -732,7 +752,12 @@
                 "print(area(3, 4))",
                 "print(area(height=2, 5))"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "Dos parámetros separados por una coma y los dos puntos al final: la definición está bien.",
+                "1": "`return` con una multiplicación, y con su sangría. Correcto.",
+                "3": "Aquí los dos argumentos van por posición: `width` recibe 3 y `height`, 4."
+              }
             },
             {
               "kind": "choice",
@@ -1223,7 +1248,12 @@
                 "code[3] = \"_\"",
                 "print(code)"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Un texto común, con un guion entre medio.",
+                "1": "`upper()` devuelve un texto nuevo, y la línea lo guarda en la misma variable. Eso sí se puede.",
+                "3": "`print` muestra el texto. El programa se cae antes de llegar aquí."
+              }
             },
             {
               "kind": "choice",
@@ -1585,7 +1615,15 @@
                 "rex = Dog(\"Rex\")",
                 "print(rex.bark())"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "La clase se declara así: el nombre y los dos puntos.",
+                "1": "`__init__` recibe `self` y el nombre: así tiene que ser.",
+                "2": "Guarda el nombre en el objeto, para usarlo después en los demás métodos.",
+                "5": "El texto está bien armado. Fíjate de dónde podría salir ese `self`.",
+                "7": "`Dog(\"Rex\")` crea el perro y le pasa el nombre a `__init__`.",
+                "8": "El error salta aquí, pero la llamada es correcta: lo que hay que corregir está en la clase."
+              }
             },
             {
               "kind": "choice",
@@ -1861,7 +1899,12 @@
                 "print(sqrt(25))",
                 "print(math.pi)"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Importar un módulo entero es válido. Mira después cómo se usa.",
+                "1": "Así se trae un solo nombre de un módulo. Que no se use después no da error.",
+                "3": "`math.pi` sí funciona: usa el nombre del módulo y un punto."
+              }
             },
             {
               "kind": "choice",
@@ -2327,7 +2370,12 @@
                 "colors.add(\"rojo\")",
                 "print(colors[0])"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Llaves con valores sueltos, sin `clave: valor`: esto es un set.",
+                "1": "`add` agrega un elemento al set.",
+                "2": "`\"rojo\"` ya estaba, y el set no guarda repetidos: no pasa nada, y tampoco da error."
+              }
             },
             {
               "kind": "order",
@@ -2542,7 +2590,11 @@
                 "by_length = sorted(words, key=lambda w: return len(w))",
                 "print(by_length[-1])"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Una lista de textos, bien escrita.",
+                "2": "`[-1]` es el último elemento: en una lista ordenada por largo, la palabra más larga."
+              }
             },
             {
               "kind": "order",
@@ -2780,7 +2832,12 @@
                 "    counts[word] += 1",
                 "print(counts)"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Un diccionario vacío se crea así. Está bien, aunque importa que parta sin ninguna clave.",
+                "1": "Recorre las tres palabras de la lista, una por vuelta.",
+                "3": "`print` muestra el diccionario. El programa se cae antes de llegar aquí."
+              }
             },
             {
               "kind": "order",
@@ -3168,7 +3225,16 @@
                 "",
                 "bike = Bike(\"rojo\")"
               ],
-              "answer": 6
+              "answer": 6,
+              "lineFeedback": {
+                "0": "`Vehicle` es una clase común, sin padre declarado.",
+                "1": "El `__init__` de `Vehicle` pide las ruedas. Es una definición válida.",
+                "2": "Guarda en el objeto lo que recibió.",
+                "4": "El padre va entre paréntesis: `Bike` hereda de `Vehicle`.",
+                "5": "`Bike` recibe el color y nada más. Puede pedir otros datos que su padre.",
+                "7": "Después de preparar la parte del padre, la hija guarda lo suyo.",
+                "9": "El error salta al crear la bicicleta, pero la llamada es correcta: `Bike` solo pide el color."
+              }
             },
             {
               "kind": "input",
@@ -3401,7 +3467,14 @@
                 "",
                 "print(Temperature(21))"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "0": "La clase se declara así: el nombre y los dos puntos.",
+                "1": "Recibe los grados al crear el objeto. Correcto.",
+                "2": "Los guarda como número, y está bien: así se puede calcular con ellos.",
+                "4": "`__str__` se define así: recibe solo `self`.",
+                "7": "El error salta aquí, porque `print` llama a `__str__`. Lo que hay que corregir está en la clase."
+              }
             },
             {
               "kind": "choice",
@@ -3620,7 +3693,14 @@
                 "",
                 "team = Team(\"rojo\")"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "0": "`dataclass` se importa del módulo `dataclasses`. Correcto.",
+                "2": "El decorador va con `@`, justo encima de la clase.",
+                "3": "La clase se declara como cualquier otra.",
+                "4": "Un campo obligatorio: nombre, dos puntos y tipo. Va antes de los que tienen valor por defecto.",
+                "7": "Crear el equipo solo con su nombre estaría bien. El programa se cae antes, al definir la clase."
+              }
             },
             {
               "kind": "choice",
