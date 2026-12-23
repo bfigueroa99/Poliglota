@@ -49,6 +49,20 @@ interface BlockRect {
   right: number;
 }
 
+/**
+ * Un `I` o `A` en un bloque, mientras se escribe en su primera línea (`op_insert` de Vim): `col` es donde empezó a
+ * escribirse, y `pre`, cuántas unidades había desde ahí hasta el final de la línea. Al salir, lo que la línea creció
+ * desde ahí es lo escrito.
+ */
+interface BlockInsert {
+  kind: 'I' | 'A';
+  rect: BlockRect;
+  col: number;
+  pre: number;
+  /** El largo de la línea más larga del bloque antes de escribir: tras `$`, su borde derecho. */
+  longest: number;
+}
+
 interface Snapshot {
   lines: string[];
   cursor: Pos;
@@ -151,8 +165,13 @@ interface VisualChange {
   eol?: boolean;
   /** Con `>` y `<`, cuántas veces se corrió (`V3>`). `.` repite las mismas, aunque se le dé otra cuenta. */
   shift?: number;
-  /** Fue un bloque (`Ctrl-v`): `.` toma las mismas líneas y el mismo ancho (`cols`) desde el cursor. */
+  /**
+   * Fue un bloque (`Ctrl-v`): `.` toma las mismas líneas y el mismo ancho (`cols`) desde el cursor; si el cursor quedó
+   * con `$`, hasta el final de cada línea, como en Vim.
+   */
   block?: boolean;
+  /** Con `I` y `A` de bloque, la cuenta (`3I#`): `.` escribe lo mismo esas veces. */
+  count?: number;
 }
 
 const SIMPLE_MOTIONS = new Set([
@@ -167,7 +186,7 @@ const SIMPLE_ACTIONS = new Set([
 ]);
 const ARG_ACTIONS = new Set(['r', 'q', '@', 'm', 'z', 'Z']);
 /** Operadores que el bloque visual todavía no tiene: avisan en vez de hacer otra cosa que Vim. */
-const BLOCK_PENDING = new Set(['c', 's', 'C', 'S', 'R', 'I', 'A', '>', '<', 'J', 'p', 'P']);
+const BLOCK_PENDING = new Set(['c', 's', 'C', 'S', 'R', '>', '<', 'J', 'p', 'P']);
 /** Lo que `.` repite: lo que cambia el texto. */
 const REPEATABLE = new Set([
   'x', 'X', 'D', 'C', 's', 'S', 'p', 'P', 'J', '~', 'r', 'i', 'a', 'I', 'A', 'o', 'O', 'R', 'C-a', 'C-x',
@@ -369,6 +388,8 @@ export class Vim {
   private visualAnchor: Pos = [0, 0];
   /** El bloque que repite `.`: manda sobre el ancla y el cursor, que una línea corta no deja poner en su columna. */
   private repeatRect: BlockRect | null = null;
+  /** La inserción en curso salió de `I` o `A` en un bloque: al salir, lo escrito en la primera línea va a las demás. */
+  private blockIns: BlockInsert | null = null;
   private lastVisual: [number, number] | null = null;
   private cmdlineReturn: Mode = 'normal';
   /** El operador que espera el patrón de su búsqueda (`d/patrón<CR>`), mientras se escribe en la línea de comandos. */
@@ -1523,11 +1544,21 @@ export class Vim {
     const marks = this.lastVisual;
     if (v.block) {
       // Un bloque se repite con sus columnas exactas aunque una línea corta no deje poner el cursor en ellas.
-      this.repeatRect = { top: row, bottom: endRow, left: col, right: v.eol ? Infinity : col + v.cols - 1 };
+      const eol = v.eol || this.want === Infinity;
+      this.repeatRect = { top: row, bottom: endRow, left: col, right: eol ? Infinity : col + v.cols - 1 };
       this.mode = 'visual-block';
-      this.blockOperator(v.op, lc.reg, { ch: v.ch, undoAt: [row, col] });
+      if (v.op === 'I' || v.op === 'A') this.blockInsert(v.op, v.count ?? 1, [row, col]);
+      else this.blockOperator(v.op, lc.reg, { ch: v.ch, undoAt: [row, col] });
       this.repeatRect = null;
       this.lastVisual = marks;
+      // `I` y `A` dejan en insertar: lo escrito vuelve a entrar, y Esc lo copia a las demás líneas.
+      if (this.inserting) {
+        for (const k of lc.keys) {
+          this.process(k);
+          if (this.failed) break;
+        }
+        if (this.inserting) this.process('Esc');
+      }
       this.depth--;
       return;
     }
@@ -2055,6 +2086,7 @@ export class Vim {
     if (this.col > 0) this.col -= widthBefore(this.lines[this.row], this.col);
     this.clampCursor(false);
     this.want = this.col;
+    this.finishBlockInsert();
     if (this.recordingChange && s) {
       this.lastChange = { ...this.recordingChange, keys: [...this.recordingChange.keys, ...s.keys, 'Esc'] };
     }
@@ -2130,7 +2162,7 @@ export class Vim {
       this.swapBlockCorners();
       return;
     }
-    if (this.mode === 'visual-block' && this.blockKey(keys.slice(i), reg)) return;
+    if (this.mode === 'visual-block' && this.blockKey(keys.slice(i), reg, count)) return;
     if (k === 'i' || k === 'a') {
       if (rest < 2) return;
       done();
@@ -2231,6 +2263,9 @@ export class Vim {
     if (m === 'invalid') return;
     const res = this.evalMotion(m.motion, m.arg, count, false);
     if (!res && m.motion === '$') this.want = Infinity;
+    // `w`, `W`, `e` y `E` que no encuentran otra palabra al final del texto dejan de seguir el final de la línea (tras
+    // `$`), como en Vim: el bloque vuelve a tener borde en la columna del cursor.
+    if (!res && ['w', 'W', 'e', 'E'].includes(m.motion) && this.want === Infinity) this.want = this.col;
     if (res) {
       const vertical = ['j', 'k', 'Up', 'Down'].includes(m.motion);
       if (m.motion === '$') this.want = Infinity;
@@ -2274,8 +2309,13 @@ export class Vim {
    * Una tecla de operador en el bloque visual. Devuelve false si no es de un operador (un movimiento, `g` a medias).
    * Lo que el bloque todavía no tiene (`c`, `I`, `A`, `p`…) lo dice y deja la selección como estaba.
    */
-  private blockKey(keys: string[], reg: string | null): boolean {
+  private blockKey(keys: string[], reg: string | null, count: number | null): boolean {
     const k = keys[0];
+    if (k === 'I' || k === 'A') {
+      this.pending = [];
+      this.blockInsert(k, count ?? 1);
+      return true;
+    }
     if (k === 'r') {
       if (keys.length < 2) return true;
       this.pending = [];
@@ -2302,7 +2342,7 @@ export class Vim {
     if (BLOCK_PENDING.has(k) || k === 'i' || k === 'a') {
       this.pending = [];
       const what = k === 'i' || k === 'a' ? k + keys[1] : k;
-      this.message = `«${what}» todavía no funciona en el bloque visual: aquí van d, x, X, D, y, Y, r, ~, u, U, g~, gu, gU, o y O`;
+      this.message = `«${what}» todavía no funciona en el bloque visual: aquí van d, x, X, D, y, Y, r, ~, u, U, g~, gu, gU, I, A, o y O`;
       this.fail();
       return true;
     }
@@ -2355,6 +2395,112 @@ export class Vim {
       keys: [],
       visual: { op, linewise: false, lines: bottom - top + 1, cols: eol ? 0 : span, block: true, ...(eol ? { eol } : {}), ...(op === 'r' ? { ch: opts.ch } : {}) },
     };
+  }
+
+  /**
+   * `I` y `A` en un bloque, como `op_insert` de Vim: se escribe en la primera línea del bloque, antes de su columna
+   * izquierda (`I`) o después de la derecha (`A`, que primero rellena con espacios una línea corta; tras `$`, al final de
+   * la línea). Al salir, `finishBlockInsert` copia lo escrito en las demás líneas. `undoAt` es donde se apretó el `.`.
+   */
+  private blockInsert(kind: 'I' | 'A', count: number, undoAt?: Pos): void {
+    const rect = this.blockRect();
+    const { top, bottom, left, right } = rect;
+    const eol = right === Infinity;
+    // Si `A` rellena la primera línea, deshacer deja el cursor donde Vim lo puso antes de rellenar: al final de ella.
+    const at: Pos = kind === 'A' && !eol ? [top, Math.min(right + 1, this.lineLen(top))] : [top, left];
+    const before: Snapshot = { lines: [...this.lines], cursor: undoAt ?? at, from: top };
+    this.emptyDelete = null;
+    this.lastVisual = [top, bottom];
+    this.mode = 'normal';
+    let col = left;
+    if (kind === 'A') {
+      col = eol ? this.lineLen(top) : right + 1;
+      const line = this.lines[top];
+      if (line.length < col) this.lines[top] = line + ' '.repeat(col - line.length);
+    }
+    col = Math.min(col, this.lineLen(top));
+    const change: VisualChange = {
+      op: kind,
+      linewise: false,
+      lines: bottom - top + 1,
+      cols: eol ? 0 : right - left + 1,
+      block: true,
+      ...(eol ? { eol } : {}),
+      ...(count > 1 ? { count } : {}),
+    };
+    this.startInsert('i', count, [top, col]);
+    let longest = 0;
+    for (let r = top; r <= bottom; r++) longest = Math.max(longest, this.lineLen(r));
+    this.blockIns = { kind, rect, col, pre: this.lineLen(top) - col, longest };
+    this.pendingUndo = before;
+    this.recordingChange = { reg: null, count: null, keys: [], visual: change };
+  }
+
+  /**
+   * Al salir de un `I` o `A` de bloque: si el cursor sigue en la primera línea y esta creció, lo que creció va a las
+   * demás líneas del bloque, como `block_insert` de Vim. `I` salta las líneas que no llegan a su columna; `A` rellena con
+   * espacios las cortas, y tras `$` agrega al final de cada una. El cursor queda en la columna izquierda del bloque.
+   *
+   * Con flechas en el medio, como Vim 9 (`op_insert`, comparado caso por caso): «donde empezó» es `Insstart_orig`, que
+   * aquí es el tope de `<C-u>` tal como queda tras la última tecla. Con `I`, si eso quedó a la derecha (una flecha antes
+   * de escribir), lo copiado empieza ahí; a la izquierda, lo copiado sigue empezando en la columna del bloque, pero el
+   * cursor queda donde empezó. Con `A`, si quedó en la columna del bloque o antes, se vuelve un `I` desde ahí.
+   */
+  private finishBlockInsert(): void {
+    const b = this.blockIns;
+    this.blockIns = null;
+    if (!b || this.row !== b.rect.top) return;
+    const { top, bottom, left, right } = b.rect;
+    const eol = right === Infinity;
+    const line = this.lines[top];
+    const grown = line.length - (b.col + b.pre);
+    if (grown <= 0) return;
+    // Una flecha después de lo último escrito cerró el paso de deshacer (`start_arrow`): copiar a las demás líneas es
+    // otro paso, aunque no cambie nada (un bloque de una línea), con el cursor donde lo dejó Esc (`u_save` de Vim).
+    if (this.arrowUsed && this.pendingUndo) {
+      if (!sameLines(this.pendingUndo.lines, this.lines) || this.changeUndo || this.insTyped) this.pushUndo(this.pendingUndo);
+      this.pendingUndo = { lines: [...this.lines], cursor: this.cursor, from: top };
+      this.changeUndo = true;
+    }
+    const started = this.insStart[0] !== top ? b.col : this.insStopFixed ? this.insStop[1] : this.insStart[1];
+    let at = b.col;
+    let cursor = left;
+    let kind = b.kind;
+    let offset = 0;
+    if (kind === 'I') {
+      // Tras `$`, Vim no corre lo copiado a la derecha, y el cursor tampoco pasa de la columna del bloque.
+      at = eol ? b.col : Math.max(b.col, started);
+      cursor = eol ? Math.min(started, left) : started;
+    } else if (kind === 'A' && !eol && started <= left) {
+      kind = 'I';
+      at = started;
+      cursor = started;
+    } else if (kind === 'A' && eol && started < b.col) {
+      // Tras `$`, una flecha a la izquierda: en Vim el borde derecho del bloque (el final de su línea más larga) se
+      // corre a la izquierda lo mismo, y lo escrito va ahí; las líneas que no llegan, al final. Si se corrió hasta el
+      // principio de la más larga, Vim no copia nada.
+      offset = b.col - started;
+      if (b.longest - 1 <= offset) return;
+      at = started;
+    }
+    const text = line.slice(at, at + grown);
+    // Si Supr unió líneas y el bloque ahora pasa del final del texto, Vim no copia en ninguna (pero sí mueve el cursor).
+    const last = bottom > this.last ? top : bottom;
+    for (let r = top + 1; r <= last; r++) {
+      const l = this.lines[r];
+      if (kind === 'I') {
+        if (l.length < at) continue;
+        this.lines[r] = l.slice(0, at) + text + l.slice(at);
+      } else if (eol) {
+        const c = Math.min(l.length, b.longest - offset);
+        this.lines[r] = l.slice(0, c) + text + l.slice(c);
+      } else {
+        const padded = l.length < b.col ? l + ' '.repeat(b.col - l.length) : l;
+        this.lines[r] = padded.slice(0, b.col) + text + padded.slice(b.col);
+      }
+    }
+    this.setCursor([top, cursor]);
+    this.want = this.col;
   }
 
   private visualOperator(op: string, reg: string | null, undoAt?: Pos, shift?: number): void {
