@@ -11,7 +11,7 @@ from django.test import TransactionTestCase
 from django.utils import timezone
 
 from friends import service
-from friends.models import DailyStreak, FriendBlock, Friendship
+from friends.models import DailyStreak, FriendBlock, FriendInvite, FriendOptOut, Friendship
 
 from .helpers import FreshLimitsMixin, Player, ask, befriend
 
@@ -152,3 +152,60 @@ class AtOnceTests(FreshLimitsMixin, TransactionTestCase):
         self.assertEqual(self.at_once(lambda: look(ana), lambda: look(cami)), ["ok", "ok"])
         self.assertEqual(seen, {"ana": [9], "cami": [9]})
         self.assertEqual(DailyStreak.objects.filter(user=beto.user).count(), 1)
+
+    def after_the_checks_of(self, first, at, second) -> list[str]:
+        """`first` pasa sus revisiones y, justo antes de escribir (al llamar a `service.<at>`), `second` intenta correr
+        entera en otra conexión. Si `second` respeta el candado de `first`, espera; `first` sigue después de un segundo."""
+        checked, done, real = threading.Event(), threading.Event(), getattr(service, at)
+        waiting = threading.local()
+
+        def pause(*args, **kwargs):
+            if getattr(waiting, "here", False):
+                checked.set()
+                done.wait(1)
+            return real(*args, **kwargs)
+
+        def run_first():
+            waiting.here = True
+            first()
+
+        def run_second():
+            checked.wait(10)
+            try:
+                second()
+            finally:
+                done.set()
+
+        with mock.patch.object(service, at, pause):
+            return self.at_once(run_first, run_second)
+
+    def test_leaving_while_someone_uses_the_code_leaves_nothing_shared(self):
+        ana, beto = Player("ana"), Player("beto")
+        code = ana.code()
+        results = self.after_the_checks_of(lambda: service.redeem(beto.user, code), "_between", lambda: service.stop_sharing(ana.user))
+        self.assertEqual(results, ["ok", "ok"])
+        self.assertTrue(FriendOptOut.objects.filter(user=ana.user).exists())
+        self.assertFalse(Friendship.objects.exists())
+
+    def test_leaving_while_accepting_a_request_leaves_nothing_shared(self):
+        ana, beto = Player("ana"), Player("beto")
+        ask(ana, beto)
+        request = ana.friends()["requests"][0]["id"]
+        for leaving in (ana, beto):
+            with self.subTest(leaving=leaving.user.username):
+                results = self.after_the_checks_of(
+                    lambda: service.accept(ana.user, request), "_friends_count", lambda: service.stop_sharing(leaving.user)
+                )
+                self.assertIn(results[0], ("ok", service.NOT_FOUND))
+                self.assertEqual(results[1], "ok")
+                self.assertFalse(Friendship.objects.exists())
+                service.share_again(leaving.user)
+                cache.clear()
+                ask(ana, beto)
+                request = ana.friends()["requests"][0]["id"]
+
+    def test_leaving_while_creating_a_code_leaves_no_code(self):
+        ana = Player("ana")
+        results = self.after_the_checks_of(lambda: service.create_invite(ana.user), "new_code", lambda: service.stop_sharing(ana.user))
+        self.assertEqual(results, ["ok", "ok"])
+        self.assertFalse(FriendInvite.objects.exists())

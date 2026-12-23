@@ -34,7 +34,7 @@ export const network = {
 };
 
 /** La racha con amigos de quien no comparte con nadie: el perfil la pide al abrirse con una cuenta. */
-export const EMPTY_FRIENDS: FriendsList = { friends: [], requests: [], sent: [], invite: null, blocked: [], limit: 5 };
+export const EMPTY_FRIENDS: FriendsList = { friends: [], requests: [], sent: [], invite: null, blocked: [], limit: 5, sharing: true };
 export const FRIENDS_ROUTE: Record<string, Route> = {
   'GET friends/': () => ({ status: 200, json: EMPTY_FRIENDS }),
 };

@@ -4326,6 +4326,18 @@ a.path-link:hover {
   font-size: var(--text-sm);
 }
 
+/* «No quiero compartir mi racha»: al final y separado de lo demás, porque termina todo de una vez. Su pregunta va debajo
+   del botón, que sigue ahí para recibir el foco si se responde que no. */
+.friends-opt-out {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.friends-opt-out .confirm-bar {
+  margin: 12px 0 0;
+}
+
 /* ── Vitrina del perfil ─────────────────────────────────────────────────────── */
 
 /* «Tu estilo» (screens/profile/Showcase.tsx): temas, mascotas y la tienda, cada grupo con su rótulo. En cada tarjeta, lo

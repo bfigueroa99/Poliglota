@@ -95,3 +95,18 @@ class DailyStreak(models.Model):
 
     def __str__(self):
         return f"{self.user} · {self.day}"
+
+
+class FriendOptOut(models.Model):
+    """`user` no quiere compartir su racha con nadie: mientras exista esta fila no tiene amistades, solicitudes ni código, y
+    nadie le puede pedir nada. Se borra cuando vuelve a querer."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+", verbose_name="usuario")
+    created_at = models.DateTimeField("desde", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "cuenta que no comparte su racha"
+        verbose_name_plural = "cuentas que no comparten su racha"
+
+    def __str__(self):
+        return f"{self.user} no comparte su racha"

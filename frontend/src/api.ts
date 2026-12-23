@@ -64,6 +64,8 @@ export interface FriendsList {
   invite: { code: string; expiresAt: string } | null;
   blocked: { id: string; username: string }[];
   limit: number;
+  /** `false` si la cuenta eligió «No quiero compartir mi racha»: no tiene amistades, solicitudes ni código, y no puede pedir. */
+  sharing: boolean;
 }
 
 function csrfToken(): string {

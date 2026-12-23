@@ -9,7 +9,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from friends import service
-from friends.models import FriendInvite, Friendship
+from friends.models import DailyStreak, FriendInvite, Friendship
 
 from .helpers import FreshLimitsMixin, Player, ask, befriend
 
@@ -66,3 +66,11 @@ class ClearExpiredTests(FreshLimitsMixin, TestCase):
                 self.assertEqual(service.overview(self.ana.user)["invite"] is not None, kept)
                 clear()
                 self.assertEqual(FriendInvite.objects.filter(user=self.ana.user).exists(), kept)
+
+    def test_the_streaks_of_past_days_go_too(self):
+        """La de quien dejó de compartir queda si un amigo la pedía justo entonces, y nadie la vuelve a pedir."""
+        today = timezone.localdate()
+        DailyStreak.objects.create(user=self.ana.user, day=today - timedelta(days=1))
+        DailyStreak.objects.create(user=self.beto.user, day=today)
+        clear()
+        self.assertEqual(list(DailyStreak.objects.values_list("user__username", flat=True)), ["beto"])
