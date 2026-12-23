@@ -229,15 +229,15 @@ describe('hitos de racha', () => {
 });
 
 describe('historial', () => {
-  it('guarda la XP de cada día y olvida lo de hace más de un año', () => {
-    let h = addToHistory(undefined, '2025-11-01', 50);
+  it('guarda la XP de cada día y olvida lo de hace más de HISTORY_DAYS días', () => {
+    let h = addToHistory(undefined, '2025-10-01', 50);
     h = addToHistory(h, '2026-11-30', 20);
     h = addToHistory(h, '2026-11-30', 5);
     expect(h).toEqual({ '2026-11-30': 25 });
-    expect(HISTORY_DAYS).toBe(365);
+    expect(HISTORY_DAYS).toBe(400);
   });
 
-  it('al fusionar dos dispositivos de épocas distintas, queda un solo año (el servidor no acepta más de 400 días)', () => {
+  it('al fusionar dos dispositivos de épocas distintas, queda un solo historial (el servidor no acepta más de 440 días)', () => {
     const year = (end: string) => Object.fromEntries(Array.from({ length: HISTORY_DAYS }, (_, i) => [addDays(end, -i), 1]));
     const merged = mergeHistory(year('2025-12-31'), year('2026-11-30'));
     expect(Object.keys(merged)).toHaveLength(HISTORY_DAYS);

@@ -30,8 +30,9 @@ MONTH = re.compile(r"[0-9]{4}-(?:0[1-9]|1[0-2])")
 QUEST_METRICS = ("xp", "levels", "perfect", "combo", "right", "time", "practice")
 MAX_QUESTS = 3
 MAX_QUEST_COUNT = 1_000_000
-# Un año de historial (HISTORY_DAYS en src/core/history.ts) más un margen por las zonas horarias y la fusión.
-MAX_HISTORY = 400
+# El historial (HISTORY_DAYS en src/core/history.ts, 400 días: el 31 de enero todavía tiene entero el año anterior,
+# aunque sea bisiesto, para «Tu año en Políglota») más un margen por las zonas horarias y la fusión.
+MAX_HISTORY = 440
 # Un mes tiene a lo más 31 días de tres misiones.
 MAX_MONTH_QUESTS = 93
 MAX_MONTHS = 600
@@ -136,7 +137,7 @@ STREAK_GOAL_OPTIONAL = ("reached",)
 STREAK_REPAIR = ("day", "count", "lastDay", "sessions")
 REPAIR_SESSIONS = 3
 LEVEL_RECORD = ("stars", "completions", "firstAt", "lastAt")
-LEVEL_RECORD_OPTIONAL = ("skipped", "legendary", "mastery", "unlockedAt")
+LEVEL_RECORD_OPTIONAL = ("skipped", "legendary", "mastery", "unlockedAt", "playedAt")
 LEVEL_FLAGS = ("skipped", "legendary")
 QUESTS = ("day", "list", "counts", "done")
 QUEST = ("metric", "target")
@@ -284,6 +285,9 @@ def validate_progress(progress) -> list[str]:
                         c.integer(record["mastery"], f"{path}.mastery", 1, MASTERY_MAX)
                     if "unlockedAt" in record:
                         c.text(record["unlockedAt"], f"{path}.unlockedAt")
+                    # Cuándo se jugó de verdad la primera vez (no saltado con la prueba): lo cuenta «Tu año» (core/year.ts).
+                    if "playedAt" in record:
+                        c.instant(record["playedAt"], f"{path}.playedAt")
     if "streak" in p and c.obj(p["streak"], STREAK, "streak"):
         c.integer(p["streak"]["count"], "streak.count")
         c.integer(p["streak"]["best"], "streak.best")

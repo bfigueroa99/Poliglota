@@ -1,13 +1,14 @@
-// El perfil: nivel, estadísticas, la semana y el calendario de la racha, la racha con amigos, insignias del mes, logros, certificaciones,
+// El perfil: nivel, estadísticas, «Tu año en Políglota», la semana y el calendario de la racha, la racha con amigos, insignias del mes, logros, certificaciones,
 // avance por pista, la vitrina («Tu estilo»: temas, mascotas y la tienda), el estante de medallas y los ajustes (meta diaria,
 // modo, tamaño del texto, reducir movimiento, sonido, exportar, importar y reiniciar).
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ACHIEVEMENTS, currentStreak, dayOf, emptyProgress, playerLevel, setStreakGoal, trackStats, type Progress } from '../core/game';
 import { chooseReading, readingOf, type MotionChoice, type TextSize } from '../core/reading';
 import { goalChoices } from '../core/streakGoal';
 import { MONTHLY_TARGET, monthName, monthOf } from '../core/quests';
 import { parseProgress } from '../core/storage';
+import { seasonYear, yearSummary } from '../core/year';
 import { useDevice } from '../pwa/device';
 import { hrefFor, useGame, type SyncState } from '../state';
 import { applyColorMode, loadColorMode, saveColorMode, type ColorMode } from '../themes';
@@ -19,6 +20,7 @@ import { setSoundEnabled, soundEnabled } from '../ui/sound';
 import { Friends } from './profile/Friends';
 import { MedalShelf } from './profile/MedalShelf';
 import { Showcase } from './profile/Showcase';
+import { YearCard } from './profile/YearCard';
 
 /** Las certificaciones ganadas, con el enlace a cada certificado. Sin ninguna, dónde se ganan. */
 function Certificates() {
@@ -71,6 +73,14 @@ export function Profile() {
   const month = monthOf(dayOf(new Date()));
   const badges = Object.entries(progress.monthly ?? {}).filter(([, m]) => m.badge).map(([k]) => k).sort().reverse();
   const thisMonth = progress.monthly?.[month]?.quests ?? 0;
+  // «Tu año»: sola en diciembre y enero; el resto del año, desde el calendario. Sin días jugados ese año, no aparece.
+  const season = seasonYear(dayOf(new Date()));
+  const summary = useMemo(() => yearSummary(progress, tracks, season.year), [progress, tracks, season.year]);
+  const [yearOpen, setYearOpen] = useState(false);
+  const yearTitle = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (yearOpen) yearTitle.current?.focus();
+  }, [yearOpen]);
 
   const exportData = () => {
     const blob = new Blob([JSON.stringify(progress, null, 2)], { type: 'application/json' });
@@ -129,9 +139,14 @@ export function Profile() {
         <div className="card stat-card"><strong>{legendary}</strong><span className="muted small">Niveles legendarios</span></div>
       </div>
 
+      {summary && (season.season || yearOpen) && <YearCard ref={yearTitle} summary={summary} partial={!season.season} />}
+
       <div className="history-grid">
         <WeekChart progress={progress} />
-        <StreakCalendar progress={progress} />
+        <StreakCalendar
+          progress={progress}
+          openYear={summary && !season.season && !yearOpen ? { label: `Ver tu ${season.year} en Políglota`, onOpen: () => setYearOpen(true) } : undefined}
+        />
       </div>
 
       <Friends />

@@ -24,6 +24,7 @@ export function fullProgress(): Required<Progress> {
         legendary: true,
         mastery: 3,
         unlockedAt: '2026-12-02T10:00:00.000Z',
+        playedAt: '2026-12-01T12:00:00.000Z',
       },
       'vim/hjkl': { stars: 1, completions: 1, firstAt: '2026-12-03T10:00:00.000Z', lastAt: '2026-12-03T10:00:00.000Z', skipped: true },
       'rust/hola-mundo': { stars: 2, completions: 1, firstAt: '2026-12-05T09:00:00.000Z', lastAt: '2026-12-05T09:00:00.000Z', mastery: 1 },

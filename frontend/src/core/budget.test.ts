@@ -48,7 +48,7 @@ function biggestProgress(): Progress {
   return {
     ...emptyProgress(),
     xp: BIG,
-    levels: Object.fromEntries(levels.map((k) => [k, { stars: 3, completions: BIG, firstAt: ISO, lastAt: ISO, legendary: true, mastery: MASTERY_MAX, unlockedAt: ISO }])),
+    levels: Object.fromEntries(levels.map((k) => [k, { stars: 3, completions: BIG, firstAt: ISO, lastAt: ISO, legendary: true, mastery: MASTERY_MAX, unlockedAt: ISO, playedAt: ISO }])),
     streak: { count: BIG, best: BIG, lastDay: DAY },
     daily: { day: DAY, xp: BIG },
     achievements: Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, ISO])),

@@ -1559,3 +1559,23 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: `.claude/skills/accessibility-review/SKILL.md` en el perfil y en las pantallas con letra grande: axe sin faltas, los dos `<select>` con su nombre y sin desborde a 320 y 360 px. Del ciclo de `.claude/skills/test-driven-development/SKILL.md`, la del backend y la e2e de 320 px, vistas fallar sin el cambio.
 - Issues: Refs #237
 - PR: #243
+
+## Loop 127 · ISSUE · 2026-12-23
+- Qué: #236 entero, «Tu año en Políglota». `frontend/src/core/year.ts` arma el resumen de un año con el historial, los días cubiertos y el progreso: días jugados, XP, mejor mes, racha más larga dentro del año (lo cubierto la sostiene sin alargarla, como `advanceStreak`), niveles nuevos, pistas terminadas y lo más alto (una certificación de ese año o la medalla que subió de grado ese año). El texto para compartir no lleva el nombre de la cuenta. `screens/profile/YearCard.tsx` lo muestra en el perfil solo en diciembre (el año que termina) y enero (el que terminó). El resto del año se abre con «Ver tu AAAA en Políglota» en el calendario de la racha, con el foco en la tarjeta. Sin días jugados ese año, no aparece. Con la revisión, `HISTORY_DAYS` pasa de 365 a 400 (`MAX_HISTORY` del servidor, de 400 a 440) y `LevelRecord` gana `playedAt`: cuándo se jugó de verdad un nivel saltado con la prueba, validado en el backend.
+- Por qué: el parte dio ISSUE con 13 pedidos del dueño. La sesión pidió tomar uno de #229–#236, #238 o #239 sin seguir con #240. #236 cabía en una iteración y es de la fecha: hoy es 23 de diciembre.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 163, frontend: tests: 2853, backend: tests: 351`. Pruebas nuevas:
+  - `core/year.test.ts` (17): año vacío, racha que cruza el 1 de enero, días recuperados y cubiertos, días fuera de la racha, empate de mes, niveles y pistas, un saltado jugado al año siguiente, la medalla al cierre del año en los dos sentidos, el texto exacto para compartir, y el año entero en el historial tras jugar el 15 y el 31 de enero de 2027 y el 31 de enero de 2025 (bisiesto). Con 365 días, este último pierde los primeros días de enero.
+  - `screens/profile/YearCard.test.tsx` (4, con la fecha fija y axe).
+  - En `game.test.ts`, `playedAt` con `applyOutcome` y `mergeProgress`; en `storage.test.ts`, `repairDates` con un `playedAt` malo; en el backend, `playedAt` válido y mal formado, y 397 días de historial aceptados.
+  - `playedAt` entró en `fullProgress.ts` y `progreso-completo.json`.
+  Capturas en Chromium de la tarjeta a 390 y 320 px: `scrollWidth` 390 y 320. Puerta: `verificar: VERDE (126 s)` y, tras la revisión, `verificar: VERDE (146 s)`, las dos con `PUERTA VERDE · sello guardado`. `npx playwright test --trace off` completa: `104 passed (2.6m)` y, tras la revisión, `104 passed (2.7m)`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Dio por buenos la racha, `seasonYear`, el texto, la pantalla, axe y el rendimiento. Encontró 3 cosas que arreglar, con una sola causa: la tarjeta mostraba cifras de otro año. Las 3 quedaron arregladas en el segundo commit:
+  - En enero el historial de 365 días ya había olvidado los primeros días de enero del año que terminó. Jugando el 15 de enero de 2027, 2026 bajaba de 365 a 350 días, y el bisiesto perdía su 1 de enero. Ahora `HISTORY_DAYS` es 400 y `MAX_HISTORY` 440.
+  - Un nivel saltado con la prueba y jugado después nunca contaba como nuevo, porque `applyOutcome` conserva el `firstAt` del salto. Lo arregla `playedAt`, que la fusión deja en el más viejo.
+  - «Lo más alto» era la medalla de hoy. Ahora es la del 31 de diciembre contra la del 1 de enero, con los niveles jugados hasta entonces. Las estrellas y el modo legendario siguen siendo los de hoy, porque el progreso no guarda cuándo se ganaron (anotado en `levelsBefore`).
+  El menor del huso horario de `firstAt` quedó como comentario en `localDay`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (los arreglos de la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (las del historial, `playedAt` y la medalla fallan sin su cambio) y `.claude/skills/accessibility-review/SKILL.md` en la tarjeta: axe sin faltas, una región con nombre, `<dl>` para las cifras, el foco al encabezado al abrirla y el botón con alto táctil de 44 px.
+- Issues: Refs #236
+- PR: #244
