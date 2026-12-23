@@ -5,6 +5,7 @@ import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState 
 import type { TypingExercise } from '../core/types';
 import { DEFAULT_MIN_ACCURACY, heatSummary, keyHeatmap, startTyping, typeKey, typingConsistency, typingStats, type KeyStats, type TypingState, type TypingStats } from '../core/typing';
 import { Keyboard, KeyHeatmap } from '../ui/Keyboard';
+import { KeyboardLayoutPicker } from '../ui/KeyboardLayoutPicker';
 
 interface Props {
   ex: TypingExercise;
@@ -134,6 +135,12 @@ export function TypingChallenge({ ex, locked, onSolved, weak }: Props) {
         <KeyHeatmap heat={keyHeatmap({ ...state.keys, ...state.spaces })} consistency={typingConsistency(state.intervals)} />
       ) : (
         <Keyboard next={next} hintId={hintId} weak={weak} />
+      )}
+      {/* La distribución, junto al teclado que cambia: al elegir, el foco vuelve al texto, para seguir escribiendo. */}
+      {!locked && !finished && (
+        <div className="kb-layout">
+          <KeyboardLayoutPicker className="kb-layout-pick" onChosen={() => inputRef.current?.focus({ preventScroll: true })} />
+        </div>
       )}
       <p className="typing-coarse-note">
         En el teléfono, el teclado dibujado se oculta mientras escribes, para dejar espacio al tuyo, y vuelve al terminar con

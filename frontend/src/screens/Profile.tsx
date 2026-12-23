@@ -11,6 +11,7 @@ import { parseProgress } from '../core/storage';
 import { seasonYear, yearSummary } from '../core/year';
 import { useDevice } from '../pwa/device';
 import { hrefFor, useGame, type SyncState } from '../state';
+import { KeyboardLayoutPicker } from '../ui/KeyboardLayoutPicker';
 import { applyColorMode, loadColorMode, saveColorMode, type ColorMode } from '../themes';
 import { Flame, FreeNote, ProgressBar, TrackBadge } from '../ui/common';
 import { StreakCalendar, WeekChart } from '../ui/History';
@@ -273,6 +274,7 @@ export function Profile() {
             <option value="full">No</option>
           </select>
         </label>
+        <KeyboardLayoutPicker />
         <label className="setting">
           <span>Sonidos</span>
           <input

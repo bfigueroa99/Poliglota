@@ -127,6 +127,8 @@ Detalles que importan al cliente:
   - `reading`: los ajustes de lectura, `{size, motion, at}`: `size` es `normal`, `large` o `xlarge` (el tamaño del
     texto), `motion` es `auto` (según el sistema), `reduce` o `full` (reducir movimiento: sí o no) y `at` la fecha y hora
     ISO en que se eligieron (hasta 40 caracteres): al fusionar dos dispositivos, la app se queda con lo más nuevo.
+  - `keyboard`: la distribución del teclado de la mecanografía, `{layout, at}`: `layout` es `latam` (Latinoamérica) o
+    `es` (España) y `at` la fecha y hora ISO en que se eligió (hasta 40 caracteres); al fusionar, gana lo más nuevo.
 
   Con los talleres y la certificación, tres más, también opcionales (las claves son ids en kebab-case de hasta 100
   caracteres, y cada campo admite hasta 200 entradas):

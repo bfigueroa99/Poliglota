@@ -7,7 +7,8 @@ racha cortada que se está recuperando (`streakRepair`), `onboarded`, el día de
 las rondas (`mastery`, y `unlockedAt`, cuándo abrió el siguiente) en cada nivel, lo que lleva puesto (`look`: tema, mascota, medalla y cuándo se eligió), las
 compras de la tienda (`purchases`), los talleres empezados (`workshops`), el examen de cada certificación (`exams`), los
 certificados reclamados (`certificates`), la habilidad en cada pista (`ability`) y los ajustes de lectura (`reading`:
-tamaño del texto, reducir movimiento y cuándo se eligieron).
+tamaño del texto, reducir movimiento y cuándo se eligieron) y la distribución del teclado de la mecanografía
+(`keyboard`: Latinoamérica o España, y cuándo se eligió).
 
 Es estricta a propósito: lo que se guarda aquí vuelve a todos los dispositivos del jugador, así que un campo de más o
 un tipo cambiado se rechaza con un mensaje que diga dónde, en vez de propagarse.
@@ -127,6 +128,7 @@ TOP_LEVEL_OPTIONAL = (
     "certificates",
     "ability",
     "reading",
+    "keyboard",
 )
 # La meta de racha (src/core/streakGoal.ts): una de estas, y el día en que se cumplió.
 STREAK_GOALS = (7, 14, 30, 50, 100, 365)
@@ -160,6 +162,10 @@ STATS = ("perfectLevels", "underPar", "correct", "bosses")
 READING = ("size", "motion", "at")
 TEXT_SIZES = ("normal", "large", "xlarge")
 MOTION_CHOICES = ("auto", "reduce", "full")
+# La distribución del teclado de la mecanografía (src/core/keyboardLayout.ts): Latinoamérica o España, y cuándo se
+# eligió (al fusionar dos dispositivos gana lo más nuevo).
+KEYBOARD = ("layout", "at")
+KEYBOARD_LAYOUTS = ("latam", "es")
 
 
 def format_int(n: int) -> str:
@@ -368,6 +374,8 @@ def validate_progress(progress) -> list[str]:
         _check_ability(c, p["ability"])
     if "reading" in p:
         _check_reading(c, p["reading"])
+    if "keyboard" in p:
+        _check_keyboard(c, p["keyboard"])
 
     if len(c.errors) > MAX_ERRORS:
         hidden = len(c.errors) - MAX_ERRORS
@@ -383,6 +391,15 @@ def _check_reading(c: _Checker, reading) -> None:
         if not isinstance(reading[field], str) or reading[field] not in allowed:
             c.error(f"«reading.{field}» tiene que ser uno de: {', '.join(allowed)}.")
     _instant(c, reading["at"], "reading.at")
+
+
+def _check_keyboard(c: _Checker, keyboard) -> None:
+    """La distribución del teclado: {layout, at}, con una distribución conocida."""
+    if not c.obj(keyboard, KEYBOARD, "keyboard"):
+        return
+    if not isinstance(keyboard["layout"], str) or keyboard["layout"] not in KEYBOARD_LAYOUTS:
+        c.error(f"«keyboard.layout» tiene que ser uno de: {', '.join(KEYBOARD_LAYOUTS)}.")
+    _instant(c, keyboard["at"], "keyboard.at")
 
 
 def _check_ability(c: _Checker, ability) -> None:

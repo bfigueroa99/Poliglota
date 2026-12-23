@@ -284,3 +284,20 @@ describe('los ajustes de lectura de un progreso leído (#237)', () => {
     expect('reading' in mergeProgress(con(), con())).toBe(false);
   });
 });
+
+describe('la distribución del teclado de un progreso leído (#238)', () => {
+  const AT = '2026-12-23T12:00:00.000Z';
+  const read = (keyboard: unknown) => parseProgress(JSON.stringify({ ...emptyProgress(), keyboard }));
+
+  it('una que el servidor aceptaría se lee tal cual', () => {
+    expect(read({ layout: 'es', at: AT })?.keyboard).toEqual({ layout: 'es', at: AT });
+  });
+
+  it('una que el servidor rechazaría se olvida, sin perder el resto del progreso', () => {
+    for (const bad of [{ layout: 'us', at: AT }, { layout: 'es', at: '2026-02-30T12:00:00.000Z' }, 'es']) {
+      const p = read(bad);
+      expect(p, JSON.stringify(bad)).not.toBeNull();
+      expect(p && 'keyboard' in p, JSON.stringify(bad)).toBe(false);
+    }
+  });
+});

@@ -5248,7 +5248,8 @@ body::before {
     display: none;
   }
 
-  .typing .keyboard {
+  .typing .keyboard,
+  .typing .kb-layout {
     display: none;
   }
 
@@ -5982,6 +5983,42 @@ a.path-link:active {
 .kb-legend {
   margin: 4px 0 0;
   text-align: center;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+/* La distribución del teclado (#238), debajo del teclado de la mecanografía. */
+.kb-layout {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.kb-layout-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kb-layout-pick select {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.kb-layout-pick select:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.kb-layout-note {
+  margin: 4px 0 0;
   font-size: var(--text-sm);
   color: var(--muted);
 }

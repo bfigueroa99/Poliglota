@@ -9,6 +9,7 @@ import { emptyProgress, type Progress, type PuzzleRecord } from './game';
 import { isDay, isInstant } from './history';
 import { capLearned, capReview, renameLearnedKeys, renameReviewKeys } from './review';
 import { clampBoosts } from './quests';
+import { parseKeyboard } from './keyboardLayout';
 import { parseReading } from './reading';
 import { parseGoal } from './streakGoal';
 import { parseRepair } from './streakRepair';
@@ -143,6 +144,12 @@ export function parseProgress(raw: string): Progress | null {
       const reading = parseReading(progress.reading);
       if (reading) progress.reading = reading;
       else delete progress.reading;
+    }
+    // Y la distribución del teclado.
+    if ('keyboard' in progress) {
+      const keyboard = parseKeyboard(progress.keyboard);
+      if (keyboard) progress.keyboard = keyboard;
+      else delete progress.keyboard;
     }
     // Y con los talleres, los exámenes y los certificados.
     for (const [field, parse] of [

@@ -14,6 +14,8 @@ import { BUNDLED_TRACKS, loadBundledTrack } from './content';
 import { toSummary } from './content/summary';
 import { loading } from './pwa/loading';
 import { applyReading } from './ui/reading';
+import { KeyboardLayoutContext } from './ui/Keyboard';
+import { layoutOf } from './core/keyboardLayout';
 
 // ¿Hay servidor? Se pregunta al abrir la app. Cargar una pista espera la respuesta (como mucho un momento), para
 // preferir el contenido del servidor, que es el que se edita en el admin. Si no había y vuelve la red, ver
@@ -325,7 +327,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }),
     [progress, tracks, online, checking, user, lastAccount, sync, serverProgress, fetchServerProgress, enter, logout],
   );
-  return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
+  // La distribución del teclado de la mecanografía (#238): la leen el teclado de la pantalla, su mapa de calor y la
+  // animación de las lecciones, sin pasarla por cada pantalla.
+  return (
+    <GameContext.Provider value={value}>
+      <KeyboardLayoutContext.Provider value={layoutOf(progress.keyboard)}>{children}</KeyboardLayoutContext.Provider>
+    </GameContext.Provider>
+  );
 }
 
 export function useGame(): GameState {
