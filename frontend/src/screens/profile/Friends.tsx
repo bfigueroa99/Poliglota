@@ -1,0 +1,346 @@
+// La racha con amigos, en el perfil: con quién se comparte, las solicitudes, el código para invitar y los bloqueos. Solo
+// con una cuenta y con servidor, que es quien decide qué se ve (backend/friends/service.py). Sin avisos en otras
+// pantallas ni recordatorios: se mira cuando uno quiere.
+
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { api, type ApiResult, type FriendsList } from '../../api';
+import { dayOf } from '../../core/game';
+import { useGame } from '../../state';
+import { Flame } from '../../ui/common';
+import { plural } from '../../ui/plural';
+import { ShareBox } from '../../ui/Share';
+
+const OFFLINE = 'No hay conexión con el servidor. Prueba de nuevo en un rato.';
+
+const dayName = (date: Date) => date.toLocaleDateString('es', { day: 'numeric', month: 'long' });
+/** Un código se lee y se dicta mejor en dos partes; al usarlo, el guion no cuenta. */
+const readable = (code: string) => `${code.slice(0, 5)}-${code.slice(5)}`;
+
+/** Lo que pide un «sí» antes de hacerse. */
+interface Pending {
+  kind: 'leave' | 'block';
+  id: string;
+  username: string;
+}
+
+/** Dónde va el foco cuando el botón que se apretó desaparece con el cambio. */
+type FocusAfter = 'heading' | 'invite';
+
+export function Friends() {
+  const { online, user } = useGame();
+  return online && user ? <FriendsCard key={user.username} username={user.username} /> : null;
+}
+
+function FriendsCard({ username }: { username: string }) {
+  const { sync } = useGame();
+  const [list, setList] = useState<FriendsList | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const [error, setError] = useState<{ at: 'code' | 'list'; text: string } | null>(null);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [code, setCode] = useState('');
+  const titleId = useId();
+  const codeId = useId();
+  const codeHelpId = useId();
+  const codeErrorId = useId();
+  const confirmId = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const invite = useRef<HTMLDivElement>(null);
+  const focusAfter = useRef<FocusAfter | null>(null);
+  const asked = useRef<HTMLElement | null>(null);
+  // Cada lista pedida lleva su número: si llega tarde, no pisa la de un pedido o un cambio más nuevo.
+  const turn = useRef(0);
+
+  const load = useCallback(async () => {
+    const mine = ++turn.current;
+    const res = await api.friends(dayOf(new Date()));
+    if (mine !== turn.current) return;
+    setFailed(!res.ok);
+    if (res.ok) setList(res.data);
+  }, []);
+
+  // Al abrir el perfil, y otra vez cuando termina de subir lo jugado: la racha compartida sale de lo guardado.
+  const justSaved = sync === 'saved';
+  useEffect(() => {
+    void load();
+  }, [load, justSaved]);
+
+  useLayoutEffect(() => {
+    if (focusAfter.current === 'heading') heading.current?.focus();
+    if (focusAfter.current === 'invite') invite.current?.querySelector('button')?.focus();
+    focusAfter.current = null;
+  }, [list]);
+
+  /** Hace un cambio y adopta la lista que contesta el servidor. Devuelve si salió bien. */
+  const change = async (send: (day: string) => Promise<ApiResult<FriendsList>>, done: string, focus: FocusAfter | null, at: 'code' | 'list' = 'list') => {
+    if (busy) return false;
+    setBusy(true);
+    setNote('');
+    setError(null);
+    const res = await send(dayOf(new Date()));
+    setBusy(false);
+    if (!res.ok) {
+      setError({ at, text: res.offline ? OFFLINE : res.errors[0] });
+      // Lo que se quiso cambiar ya no era así (la otra persona lo quitó antes): se trae cómo quedó.
+      if (at === 'list' && !res.offline) void load();
+      return false;
+    }
+    // Lo que contesta un cambio manda sobre una lista que se haya pedido mientras tanto.
+    turn.current++;
+    focusAfter.current = focus;
+    setList(res.data);
+    setNote(done);
+    return true;
+  };
+
+  const ask = (next: Pending) => {
+    asked.current = document.activeElement as HTMLElement | null;
+    setNote('');
+    setError(null);
+    setPending(next);
+  };
+  const cancelPending = () => {
+    setPending(null);
+    asked.current?.focus();
+  };
+  const confirmPending = async () => {
+    if (!pending) return;
+    const { kind, id, username: other } = pending;
+    const ok = await (kind === 'leave'
+      ? change((day) => api.changeFriends('DELETE', `${id}/`, day), `Ya no compartes la racha con ${other}.`, 'heading')
+      : change((day) => api.changeFriends('POST', `${id}/block/`, day), `Bloqueaste a ${other}.`, 'heading'));
+    setPending(null);
+    if (!ok) heading.current?.focus();
+  };
+
+  const redeem = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!code.trim()) return;
+    const ok = await change((day) => api.changeFriends('POST', 'redeem/', day, { code: code.trim() }), 'Solicitud enviada.', null, 'code');
+    if (ok) setCode('');
+  };
+
+  return (
+    <section aria-labelledby={titleId} className="friends">
+      <h2 className="section-title" id={titleId} ref={heading} tabIndex={-1}>Racha con amigos</h2>
+      <div className="card friends-card">
+        <p className="muted small">
+          Comparte la racha con alguien que conozcas. Los dos tienen que aceptar, y cada uno ve solo el nombre de usuario del
+          otro y los días seguidos en que los dos mantuvieron su racha.
+        </p>
+
+        {!list && !failed && <p className="muted">Cargando…</p>}
+        {!list && failed && (
+          <p className="muted">
+            No se pudo cargar.{' '}
+            <button className="link-btn" type="button" onClick={() => void load()}>Reintentar</button>
+          </p>
+        )}
+
+        {/* Una región que ya estaba, para que el lector de pantalla anuncie lo que cambia. */}
+        <p role="status" aria-labelledby={titleId} className="muted small friends-note">{note}</p>
+        {error?.at === 'list' && <p role="alert" className="friends-error">{error.text}</p>}
+
+        {list && (
+          <>
+            {list.requests.length > 0 && (
+              <ul className="friends-list" aria-label="Solicitudes por responder">
+                {list.requests.map((r) => (
+                  <li key={r.id}>
+                    <span className="friends-who">
+                      <span><strong>{r.username}</strong> quiere compartir la racha contigo.</span>
+                      <span className="muted small">Acepta solo si conoces a esta persona.</span>
+                    </span>
+                    <span className="friends-actions">
+                      <button
+                        className="btn primary"
+                        type="button"
+                        aria-label={`Aceptar a ${r.username}`}
+                        aria-disabled={busy}
+                        onClick={() => void change((day) => api.changeFriends('POST', `${r.id}/accept/`, day), `Ahora compartes la racha con ${r.username}.`, 'heading')}
+                      >
+                        Aceptar
+                      </button>
+                      <button
+                        className="btn ghost"
+                        type="button"
+                        aria-label={`Rechazar a ${r.username}`}
+                        aria-disabled={busy}
+                        onClick={() => void change((day) => api.changeFriends('DELETE', `${r.id}/`, day), 'Solicitud rechazada.', 'heading')}
+                      >
+                        Rechazar
+                      </button>
+                      <button className="btn ghost danger-text" type="button" aria-label={`Bloquear a ${r.username}`} onClick={() => ask({ kind: 'block', ...r })}>
+                        Bloquear
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {list.friends.length > 0 && (
+              <ul className="friends-list" aria-label="Con quién compartes la racha">
+                {list.friends.map((f) => (
+                  <li key={f.id}>
+                    <Flame lit={f.days > 0} />
+                    <span className="friends-who">
+                      <strong>{f.username}</strong>
+                      <span>{f.days > 0 ? `Racha de ${plural(f.days, 'día')}` : 'Todavía sin racha'}</span>
+                      <span className="muted small">
+                        {f.today ? 'Hoy ya jugaron los dos.' : f.days > 0 ? 'Suma otro cuando los dos jueguen hoy.' : 'Empieza el día en que jueguen los dos.'}
+                      </span>
+                    </span>
+                    <span className="friends-actions">
+                      <button className="btn ghost" type="button" aria-label={`Dejar de compartir con ${f.username}`} onClick={() => ask({ kind: 'leave', id: f.id, username: f.username })}>
+                        Dejar
+                      </button>
+                      <button className="btn ghost danger-text" type="button" aria-label={`Bloquear a ${f.username}`} onClick={() => ask({ kind: 'block', id: f.id, username: f.username })}>
+                        Bloquear
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {pending && (
+              <div
+                className="confirm-bar"
+                role="alertdialog"
+                aria-label={pending.kind === 'leave' ? 'Dejar de compartir' : 'Bloquear'}
+                aria-describedby={confirmId}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Escape') return;
+                  e.preventDefault();
+                  cancelPending();
+                }}
+              >
+                <span id={confirmId}>
+                  {pending.kind === 'leave'
+                    ? `¿Dejar de compartir la racha con ${pending.username}? No se le avisa. Tu propia racha sigue igual.`
+                    : `¿Bloquear a ${pending.username}? Dejan de verse y no podrá pedirte compartir otra vez. No se le avisa.`}
+                </span>
+                <span className="confirm-actions">
+                  <button className="btn ghost" type="button" autoFocus onClick={cancelPending}>
+                    {list.requests.some((r) => r.id === pending.id) ? 'No, dejar la solicitud' : 'No, seguir compartiendo'}
+                  </button>
+                  <button className="btn danger" type="button" aria-disabled={busy} onClick={() => void confirmPending()}>
+                    {pending.kind === 'leave' ? 'Sí, dejar' : 'Sí, bloquear'}
+                  </button>
+                </span>
+              </div>
+            )}
+
+            <div className="friends-ways">
+              <div ref={invite}>
+                <h3>Invitar</h3>
+                {list.invite ? (
+                  <>
+                    <ShareBox text={readable(list.invite.code)} label="Copiar código" copiedNote="Código copiado al portapapeles." />
+                    <p className="muted small">
+                      Dáselo a la persona que quieras. Sirve una vez y vence el {dayName(new Date(list.invite.expiresAt))}.
+                    </p>
+                    <button
+                      className="link-btn"
+                      type="button"
+                      aria-disabled={busy}
+                      onClick={() => void change((day) => api.changeFriends('DELETE', 'invite/', day), 'Código anulado.', 'invite')}
+                    >
+                      Anular el código
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p className="muted small">Crea un código y dáselo tú. Cuando lo use, verás quién es y decides si aceptas.</p>
+                    <button
+                      className="btn ghost"
+                      type="button"
+                      aria-disabled={busy}
+                      onClick={() => void change((day) => api.changeFriends('POST', 'invite/', day), 'Código creado.', 'invite')}
+                    >
+                      Crear un código
+                    </button>
+                  </>
+                )}
+              </div>
+
+              <form onSubmit={(e) => void redeem(e)}>
+                <h3>Usar un código</h3>
+                <label htmlFor={codeId}>Código que te dieron</label>
+                <span className="friends-code">
+                  <input
+                    id={codeId}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    maxLength={24}
+                    aria-invalid={error?.at === 'code' || undefined}
+                    aria-describedby={error?.at === 'code' ? `${codeErrorId} ${codeHelpId}` : codeHelpId}
+                  />
+                  <button className="btn ghost" type="submit" aria-disabled={busy}>Enviar solicitud</button>
+                </span>
+                {error?.at === 'code' && <p role="alert" id={codeErrorId} className="friends-error">{error.text}</p>}
+                <p className="muted small" id={codeHelpId}>
+                  Quien te lo dio verá tu nombre de usuario ({username}) y decide si acepta.
+                </p>
+              </form>
+            </div>
+
+            {list.sent.length > 0 && (
+              <ul className="friends-list" aria-label="Solicitudes que enviaste">
+                {list.sent.map((s) => (
+                  <li key={s.id}>
+                    <span className="friends-who">
+                      <span>Solicitud enviada el {dayName(new Date(`${s.on}T12:00:00`))}.</span>
+                      <span className="muted small">Cuando la acepten, verás aquí la racha compartida.</span>
+                    </span>
+                    <span className="friends-actions">
+                      <button
+                        className="btn ghost"
+                        type="button"
+                        aria-label="Retirar la solicitud"
+                        aria-disabled={busy}
+                        onClick={() => void change((day) => api.changeFriends('DELETE', `${s.id}/`, day), 'Solicitud retirada.', 'heading')}
+                      >
+                        Retirar
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {list.blocked.length > 0 && (
+              <>
+                <h3>Personas bloqueadas</h3>
+                <ul className="friends-list" aria-label="Personas bloqueadas">
+                  {list.blocked.map((b) => (
+                    <li key={b.id}>
+                      <span className="friends-who">{b.username}</span>
+                      <span className="friends-actions">
+                        <button
+                          className="btn ghost"
+                          type="button"
+                          aria-label={`Desbloquear a ${b.username}`}
+                          aria-disabled={busy}
+                          onClick={() => void change((day) => api.changeFriends('DELETE', `blocks/${b.id}/`, day), `Desbloqueaste a ${b.username}.`, 'heading')}
+                        >
+                          Desbloquear
+                        </button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}

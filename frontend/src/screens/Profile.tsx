@@ -1,4 +1,4 @@
-// El perfil: nivel, estadísticas, la semana y el calendario de la racha, insignias del mes, logros, certificaciones,
+// El perfil: nivel, estadísticas, la semana y el calendario de la racha, la racha con amigos, insignias del mes, logros, certificaciones,
 // avance por pista, la vitrina («Tu estilo»: temas, mascotas y la tienda), el estante de medallas y los ajustes (meta diaria,
 // modo, sonido, exportar, importar y reiniciar).
 
@@ -14,6 +14,7 @@ import { StreakCalendar, WeekChart } from '../ui/History';
 import { AchievementIcon, Glyph } from '../ui/Icons';
 import { plural } from '../ui/plural';
 import { setSoundEnabled, soundEnabled } from '../ui/sound';
+import { Friends } from './profile/Friends';
 import { MedalShelf } from './profile/MedalShelf';
 import { Showcase } from './profile/Showcase';
 
@@ -129,6 +130,8 @@ export function Profile() {
         <WeekChart progress={progress} />
         <StreakCalendar progress={progress} />
       </div>
+
+      <Friends />
 
       <h2 className="section-title">Insignias del mes <span className="muted small">{badges.length}</span></h2>
       <div className="card badges">

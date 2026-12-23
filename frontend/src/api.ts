@@ -50,6 +50,22 @@ export interface IssuedCertificate {
   issuedAt: string;
 }
 
+/**
+ * La racha con amigos, como la ve quien tiene la sesión. De la otra persona llegan su nombre de usuario y los días que
+ * llevan los dos, y nada más; de una solicitud enviada, ni siquiera el nombre, hasta que la acepten.
+ */
+export interface FriendsList {
+  friends: { id: string; username: string; days: number; today: boolean }[];
+  /** Quienes usaron un código propio y esperan respuesta. */
+  requests: { id: string; username: string }[];
+  /** Las solicitudes propias sin respuesta, con el día en que se enviaron (`AAAA-MM-DD`). */
+  sent: { id: string; on: string }[];
+  /** El código vigente para invitar, si hay: sirve una vez y vence. */
+  invite: { code: string; expiresAt: string } | null;
+  blocked: { id: string; username: string }[];
+  limit: number;
+}
+
 function csrfToken(): string {
   const m = /(?:^|;\s*)csrftoken=([^;]+)/.exec(document.cookie);
   return m ? decodeURIComponent(m[1]) : '';
@@ -120,6 +136,12 @@ export const api = {
    * guardado lo respalda: si todavía no le llegó, contesta 409 y se vuelve a pedir después de la próxima subida.
    */
   issueCertificate: (track: string) => request<{ certificate: IssuedCertificate }>('POST', 'certificates/', { track }),
+  /**
+   * La racha con amigos (`friends/…`): la lista y cada cambio, que contesta la lista al día. `day` es la fecha de quien
+   * juega (`AAAA-MM-DD`), porque la racha va con su calendario.
+   */
+  friends: (day: string) => request<FriendsList>('GET', `friends/?day=${day}`),
+  changeFriends: (method: 'POST' | 'DELETE', path: string, day: string, body?: unknown) => request<FriendsList>(method, `friends/${path}?day=${day}`, body),
   /** Comprueba un certificado por su código. Es público: no pide cuenta. */
   verifyCertificate: (code: string) => request<{ certificate: IssuedCertificate }>('GET', `certificates/${encodeURIComponent(code)}/`),
 };

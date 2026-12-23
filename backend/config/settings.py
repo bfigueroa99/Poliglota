@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "content.apps.ContentConfig",
     "accounts.apps.AccountsConfig",
     "progress.apps.ProgressConfig",
+    "friends.apps.FriendsConfig",
 ]
 
 MIDDLEWARE = [

@@ -1,0 +1,90 @@
+// La racha con amigos entre dos cuentas de verdad: Ana en el computador y Beto en el teléfono, solo con el teclado. La
+// suite entera crea justo las 10 cuentas por hora que deja el backend desde una IP: otra prueba con cuenta nueva tiene
+// que compartir una de estas.
+
+import type { Page } from '@playwright/test';
+import { expect, test } from '../fixtures/prueba';
+import { CLAVE, nombreUnico, progresoEnElServidor } from '../fixtures/servidor';
+import { App, CLAVE_PROGRESO } from '../paginas/App';
+import { revisarConAxe, sinScrollHorizontal } from '../paginas/diseno';
+import { Perfil } from '../paginas/Perfil';
+
+/** Crea la cuenta y le deja una racha de `dias` que llega hasta hoy, como si se hubiera jugado aquí. */
+async function conRacha(page: Page, usuario: string, dias: number): Promise<void> {
+  const perfil = new Perfil(page);
+  await perfil.abrir();
+  await perfil.crearCuenta(usuario, CLAVE);
+  await perfil.esperarGuardado();
+  const hoy = await new App(page).hoy();
+  await page.evaluate(
+    ([clave, lastDay, count]) => {
+      const p = JSON.parse(localStorage.getItem(clave) ?? '{}');
+      localStorage.setItem(clave, JSON.stringify({ ...p, onboarded: true, streak: { count, best: count, lastDay } }));
+    },
+    [CLAVE_PROGRESO, hoy, dias] as const,
+  );
+  await page.reload();
+  await expect.poll(async () => (await progresoEnElServidor(page))?.streak.count).toBe(dias);
+}
+
+const tarjeta = (page: Page) => page.getByRole('region', { name: 'Racha con amigos' });
+
+/** El diseño de la tarjeta en una pantalla: sin desborde a lo ancho y sin faltas de axe, contraste incluido. */
+async function revisar(page: Page, momento: string): Promise<void> {
+  await sinScrollHorizontal(page, momento);
+  expect((await revisarConAxe(page)).faltas, momento).toEqual([]);
+  await tarjeta(page).screenshot({ path: test.info().outputPath(`${momento}.png`) });
+}
+
+test('dos personas comparten la racha con un código: aceptan las dos, y una la deja', async ({ page, nuevoDispositivo }) => {
+  test.setTimeout(120_000);
+  const [ana, beto] = [nombreUnico('ana'), nombreUnico('beto')];
+  await conRacha(page, ana, 9);
+  const telefono = await nuevoDispositivo();
+  await telefono.setViewportSize({ width: 390, height: 844 });
+  await conRacha(telefono, beto, 4);
+
+  // Ana crea el código.
+  await tarjeta(page).getByRole('button', { name: 'Crear un código' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(tarjeta(page).getByRole('button', { name: 'Copiar código' })).toBeFocused();
+  const codigo = (await tarjeta(page).locator('.share-text').textContent()) ?? '';
+  expect(codigo).toMatch(/^[2-9A-Z]{5}-[2-9A-Z]{5}$/);
+  await revisar(page, 'computador-codigo');
+
+  // Beto lo usa: no sabe todavía de quién es.
+  await tarjeta(telefono).getByLabel('Código que te dieron').focus();
+  await telefono.keyboard.type(codigo.toLowerCase());
+  await telefono.keyboard.press('Enter');
+  await expect(tarjeta(telefono)).toContainText('Solicitud enviada el');
+  await expect(tarjeta(telefono)).not.toContainText(ana);
+  await revisar(telefono, 'telefono-enviada');
+
+  // Ana ve quién es y acepta.
+  await page.reload();
+  await expect(tarjeta(page)).toContainText(`${beto} quiere compartir la racha contigo.`);
+  await revisar(page, 'computador-solicitud');
+  await tarjeta(page).getByRole('button', { name: `Aceptar a ${beto}` }).focus();
+  await page.keyboard.press('Enter');
+  // Cuenta desde hoy, aunque los dos jugaran antes.
+  await expect(tarjeta(page).getByRole('list', { name: 'Con quién compartes la racha' })).toContainText('Racha de 1 día');
+  await expect(tarjeta(page).getByRole('heading', { name: 'Racha con amigos' })).toBeFocused();
+  await revisar(page, 'computador-aceptada');
+
+  await telefono.reload();
+  await expect(tarjeta(telefono)).toContainText(ana);
+  await expect(tarjeta(telefono)).toContainText('Hoy ya jugaron los dos.');
+  await revisar(telefono, 'telefono-aceptada');
+
+  // Beto la deja: pregunta antes, y a Ana se le va de la lista sin aviso.
+  await tarjeta(telefono).getByRole('button', { name: `Dejar de compartir con ${ana}` }).focus();
+  await telefono.keyboard.press('Enter');
+  await expect(tarjeta(telefono).getByRole('button', { name: 'No, seguir compartiendo' })).toBeFocused();
+  await revisar(telefono, 'telefono-confirmar');
+  await telefono.keyboard.press('Tab');
+  await telefono.keyboard.press('Enter');
+  await expect(tarjeta(telefono)).not.toContainText('Racha de');
+  await page.reload();
+  await expect(tarjeta(page).getByRole('button', { name: 'Crear un código' })).toBeVisible();
+  await expect(tarjeta(page)).not.toContainText(beto);
+});
