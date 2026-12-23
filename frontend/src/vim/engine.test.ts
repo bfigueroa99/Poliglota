@@ -632,6 +632,34 @@ describe('movimientos', () => {
 });
 
 describe('borrar, cambiar y copiar', () => {
+  it('it y at toman un bloque de etiquetas, por dentro o entero', () => {
+    // Lo esperado sale de `loop.py vim` (Vim 9.1).
+    const T = '<p id="x">Hi <b>yo</b> tu</p>\n<ul>\n  <li>uno</li>\n  <li></li>\n</ul> <br/> fin';
+    for (const [text, keys, cursor, expected, at] of [
+      [T, 'dit', [0, 3], '<p id="x"></p>\n<ul>\n  <li>uno</li>\n  <li></li>\n</ul> <br/> fin', [0, 10]],
+      [T, 'dit', [0, 16], '<p id="x">Hi <b></b> tu</p>\n<ul>\n  <li>uno</li>\n  <li></li>\n</ul> <br/> fin', [0, 16]],
+      [T, 'dat', [0, 16], '<p id="x">Hi  tu</p>\n<ul>\n  <li>uno</li>\n  <li></li>\n</ul> <br/> fin', [0, 13]],
+      [T, 'd2it', [0, 16], '<p id="x"></p>\n<ul>\n  <li>uno</li>\n  <li></li>\n</ul> <br/> fin', [0, 10]],
+      [T, 'd3it', [0, 16], T, [0, 16]],
+      [T, 'dit', [1, 1], '<p id="x">Hi <b>yo</b> tu</p>\n<ul></ul> <br/> fin', [1, 4]],
+      [T, 'dat', [4, 2], '<p id="x">Hi <b>yo</b> tu</p>\n <br/> fin', [1, 0]],
+      [T, 'citdos<Esc>j.', [2, 0], '<p id="x">Hi <b>yo</b> tu</p>\n<ul>\n  <li>dos</li>\n  <li>dos</li>\n</ul> <br/> fin', [3, 8]],
+      [T, 'vitd', [3, 4], '<p id="x">Hi <b>yo</b> tu</p>\n<ul>\n  <li>uno</li>\n  <li>/li>\n</ul> <br/> fin', [3, 6]],
+      [T, 'vitd', [2, 7], '<p id="x">Hi <b>yo</b> tu</p>\n<ul>\n  <li></li>\n  <li></li>\n</ul> <br/> fin', [2, 6]],
+      [T, 'vititd', [2, 7], '<p id="x">Hi <b>yo</b> tu</p>\n<ul>\n  \n  <li></li>\n</ul> <br/> fin', [2, 1]],
+      [T, 'vatatd', [2, 7], '<p id="x">Hi <b>yo</b> tu</p>\n <br/> fin', [1, 0]],
+      [T, 'dit', [4, 14], T, [4, 14]],
+      [T, 'gUitx', [0, 16], '<p id="x">Hi <b>O</b> tu</p>\n<ul>\n  <li>uno</li>\n  <li></li>\n</ul> <br/> fin', [0, 16]],
+      ['<a href=">">uno</a>', 'dit', [0, 14], '<a href="></a>', [0, 10]],
+      ['<a>uno <br> dos</a>', 'dit', [0, 9], '<a></a>', [0, 3]],
+      ['<a><a>x</a></a>', 'dit', [0, 1], '<a></a>', [0, 3]],
+      ['<A>uno</a>', 'dit', [0, 4], '<A></a>', [0, 3]],
+    ] as const) {
+      const v = run(text, keys, [...cursor]);
+      expect([v.text, v.cursor], `${keys} en ${text} desde ${cursor}`).toEqual([expected, at]);
+    }
+  });
+
   it('( y ) van de oración en oración, e is y as la toman, también en visual', () => {
     // Lo esperado sale de `loop.py vim` (Vim 9.1).
     const T = 'Hola. Que tal?  Bien!\nNo se. (Si.) Fin\n\nOtro. Fin';

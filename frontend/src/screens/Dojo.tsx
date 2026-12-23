@@ -60,7 +60,7 @@ const CHEATSHEET: { title: string; rows: [string, string][] }[] = [
   { title: 'Insertar', rows: [['i a', 'antes y después del cursor'], ['I A', 'inicio y final de la línea'], ['o O', 'línea nueva abajo y arriba'], ['Esc', 'volver al modo normal']] },
   { title: 'Editar', rows: [['x r', 'borrar y reemplazar un carácter'], ['dd D', 'borrar línea, borrar hasta el final'], ['cc C', 'cambiar línea, cambiar hasta el final'], ['yy p P', 'copiar línea, pegar después y antes'], ['u Ctrl+r', 'deshacer y rehacer'], ['.', 'repetir el último cambio']] },
   { title: 'Operador + movimiento', rows: [['d c y', 'borrar, cambiar, copiar'], ['dw cw', 'una palabra'], ['d$ c0', 'hasta el final o el inicio'], ['d3w 3dd', 'con conteo'], ['> <', 'sangrar y quitar sangría']] },
-  { title: 'Objetos de texto', rows: [['iw aw', 'palabra (sin y con espacio)'], ['i" a"', 'entre comillas'], ['i( a(', 'entre paréntesis'], ['i{ a{', 'entre llaves'], ['ip ap', 'párrafo']] },
+  { title: 'Objetos de texto', rows: [['iw aw', 'palabra (sin y con espacio)'], ['i" a"', 'entre comillas'], ['i( a(', 'entre paréntesis'], ['i{ a{', 'entre llaves'], ['is as', 'oración'], ['ip ap', 'párrafo'], ['it at', 'entre etiquetas de HTML']] },
   { title: 'Visual, búsqueda y comandos', rows: [['v V', 'seleccionar caracteres o líneas'], ['/ ? n N', 'buscar y repetir'], ['* #', 'buscar la palabra del cursor'], [':s/a/b/g', 'reemplazar en la línea'], [':%s/a/b/g', 'reemplazar en todo el archivo'], ['qa … q @a', 'grabar y reproducir una macro']] },
 ];
 
