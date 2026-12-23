@@ -13,6 +13,7 @@ import { parseGoal } from './streakGoal';
 import { parseRepair } from './streakRepair';
 import type { WorkshopRecord } from './workshops';
 import { addKeyStats, capKeyStats, PRACTICE_MODES, type KeyStat, type KeyStats, type TypingRecords } from './typing';
+import type { VimRecord } from './vimRound';
 
 const KEY = 'poliglota:progreso:v1';
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -352,6 +353,42 @@ export function loadTypingRecords(): TypingRecords {
 export function saveTypingRecords(records: TypingRecords): void {
   try {
     localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+  } catch {
+    // Sin almacenamiento: la marca se celebra igual, solo que no se recuerda.
+  }
+}
+
+// ── La marca de la ronda contra el reloj de Vim ───────────────────────────────
+// Por dispositivo y aparte del progreso, como las de mecanografía: no viaja al servidor.
+
+const VIM_RECORD_KEY = 'poliglota:vim-reloj:v1';
+
+/** Lee la marca guardada; lo que no sea un tiempo y unas teclas de verdad se lee como ninguna. */
+export function parseVimRecord(raw: string): VimRecord | null {
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!data || typeof data !== 'object') return null;
+  const { ms, keys } = data as Record<string, unknown>;
+  const positive = (n: unknown): n is number => Number.isInteger(n) && (n as number) > 0;
+  return positive(ms) && positive(keys) ? { ms, keys } : null;
+}
+
+export function loadVimRecord(): VimRecord | null {
+  try {
+    const raw = localStorage.getItem(VIM_RECORD_KEY);
+    return raw ? parseVimRecord(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveVimRecord(record: VimRecord): void {
+  try {
+    localStorage.setItem(VIM_RECORD_KEY, JSON.stringify(record));
   } catch {
     // Sin almacenamiento: la marca se celebra igual, solo que no se recuerda.
   }

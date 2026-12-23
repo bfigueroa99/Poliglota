@@ -32,10 +32,13 @@ test('un lab de Python corre en el worker con Pyodide y se termina', async ({ pa
   test.setTimeout(90_000);
   await page.goto('/#taller-turnos-de-guardia');
   await expect(page.getByRole('heading', { level: 1, name: 'Turnos de guardia' })).toBeVisible();
-  await editor(page).fill(TURNOS.steps[0].solution);
+  // Con un `;` que sobra: el lab se termina igual y queda la nota de estilo, sin la de `print` (imprimir es lo pedido).
+  await editor(page).fill(`${TURNOS.steps[0].solution}listo = True;\n`);
   await page.getByRole('button', { name: 'Comprobar' }).click();
   await expect(page.getByRole('region', { name: '¡Lab terminado: Turnos de guardia!' })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole('region', { name: 'Consola' })).toContainText('Guardias listas');
+  const comentarios = page.getByRole('region', { name: 'Para escribirlo mejor' }).getByRole('listitem');
+  await expect(comentarios).toHaveText(['Nota En Python no hace falta el ; al final de la línea.']);
 });
 
 test('un bucle sin fin se corta a los 8 segundos sin colgar la página, y lo siguiente corre igual', async ({ page }) => {
@@ -52,7 +55,7 @@ test('un bucle sin fin se corta a los 8 segundos sin colgar la página, y lo sig
 test.describe('en un teléfono de 390 px', () => {
   test.use({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 
-  test('el índice y un taller con sus pruebas no se desbordan', async ({ page }) => {
+  test('el índice y un taller con sus pruebas y sus comentarios no se desbordan', async ({ page }) => {
     await page.goto('/#talleres');
     await expect(page.getByRole('heading', { level: 1, name: 'Talleres' })).toBeVisible();
     await sinScrollHorizontal(page, 'talleres');
@@ -61,6 +64,15 @@ test.describe('en un teléfono de 390 px', () => {
     await page.getByRole('button', { name: 'Comprobar' }).click();
     await expect(page.getByText('No pasa:', { exact: false })).toBeVisible();
     await sinScrollHorizontal(page, 'un taller con una prueba que falla');
+    await page.goto('/#taller-bitacora-de-a-bordo');
+    await expect(page.getByRole('heading', { level: 1, name: 'Bitácora de a bordo' })).toBeVisible();
+    await editor(page).fill(`${BITACORA.steps[0].solution}var shipName = "Aurora";\nif (shipName == "Aurora") shipName = "Aurora";\n`);
+    await page.getByRole('button', { name: 'Comprobar' }).click();
+    await expect(page.getByRole('region', { name: 'Para escribirlo mejor' }).getByRole('listitem')).toHaveCount(2);
+    // `==` y `===` se ven distintos: sin las ligaduras de la fuente de código, que los dibujaban como un solo signo.
+    const codigo = page.getByRole('region', { name: 'Para escribirlo mejor' }).locator('code', { hasText: /^===$/ });
+    expect(await codigo.evaluate((el) => getComputedStyle(el).fontVariantLigatures)).toBe('none');
+    await sinScrollHorizontal(page, 'un paso que pasa con dos comentarios de estilo');
   });
 });
 

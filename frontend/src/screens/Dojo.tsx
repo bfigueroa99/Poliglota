@@ -1,5 +1,5 @@
-// Práctica: el reto del día, el repaso (y repasar por adelantado), la práctica libre de cada pista, Vim libre,
-// mecanografía libre (con las teclas débiles) y código.
+// Práctica: el reto del día, el repaso (y repasar por adelantado), la práctica libre de cada pista, Vim libre (con la
+// ronda contra el reloj, VimTimed.tsx), mecanografía libre (con las teclas débiles) y código.
 
 import { useId, useMemo, useState } from 'react';
 import { allLevels, dayOf, isUnlocked, trackStats } from '../core/game';
@@ -36,6 +36,7 @@ import { play } from '../ui/sound';
 import { VimEditor } from '../vim/VimEditor';
 import { DailyCard } from './DailyCard';
 import { AHEAD_RULE } from './Sessions';
+import { VimTimed } from './VimTimed';
 
 /** Desde cuántos caracteres un texto de la pista cuenta como largo para «al azar», por tipo de texto. */
 const LONG_TEXT = { palabras: 60, codigo: 40 } as const;
@@ -199,10 +200,13 @@ function TracksPanel() {
 
 function VimPanel() {
   const [reset, setReset] = useState(0);
+  // Durante una ronda contra el reloj, el editor libre y el reto al azar se esconden (sin desmontarse: lo escrito sigue
+  // ahí al volver) y el reto queda arriba, a la vista en el celular.
+  const [racing, setRacing] = useState(false);
   return (
     <div className="dojo">
       <div className="dojo-main">
-        <section className="card dojo-editor">
+        <section className="card dojo-editor" hidden={racing}>
           <div className="pane-title">
             Editor libre
             <button className="link-btn" type="button" onClick={() => setReset((r) => r + 1)}>Reiniciar</button>
@@ -211,7 +215,11 @@ function VimPanel() {
         </section>
 
         {/* El reto al azar, junto al editor: al final de la guía quedaba 1.300 px más abajo. */}
-        <RandomChallenge />
+        <div hidden={racing}>
+          <RandomChallenge />
+        </div>
+
+        <VimTimed onRunning={setRacing} />
       </div>
 
       {/* En la computadora la guía se desplaza sola (styles.css, .cheatsheet): con tabIndex también se recorre con

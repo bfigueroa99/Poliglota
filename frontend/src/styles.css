@@ -1109,7 +1109,10 @@ html:has(.topbar) {
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
-.hero-mascot {
+/* (0,2,0) y no `.hero-mascot` solo: la mascota es un `.mascot-says`, que más abajo trae `margin: 0 0 12px` con la misma
+   especificidad y ganaba. Esos 12 px invisibles bajo Peuco alargaban el héroe, y a 1366×657, con la frase de cuatro
+   líneas, lo pasaban del 55 % del alto (issue #219, e2e/estatico/portada.e2e.ts). */
+.hero-welcome .hero-mascot {
   margin: 0;
 }
 
@@ -3628,8 +3631,53 @@ a.path-link:hover {
 }
 
 .dojo-editor,
-.dojo-random {
+.dojo-random,
+.vim-timed {
   min-width: 0;
+}
+
+/* La ronda contra el reloj (VimTimed.tsx). */
+.vim-timed-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+}
+
+.vim-timed-clock {
+  font: 700 var(--text-xl) var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.vim-timed-status {
+  margin: 4px 0 10px;
+  color: var(--muted);
+}
+
+.vim-timed-status:empty {
+  margin: 0;
+}
+
+.vim-timed-status.record-new {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.vim-timed-runs {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding-left: 1.4em;
+}
+
+.vim-timed-runs li > span {
+  display: block;
+}
+
+.vim-timed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .cheatsheet {

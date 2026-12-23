@@ -82,7 +82,8 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   medida y sin vidas (lo justo para sumar a la racha). Repetir el nivel entero sigue estando ahí.
 - **Práctica**: el reto del día, el repaso del día (y, si está vacío, repasar por adelantado los 10 que vencen antes:
   acertar no cambia su fecha y fallar los trae mañana), práctica libre de cada pista (sin vidas, a tu medida), un editor Vim libre
-  con guía rápida y retos al azar, mecanografía libre (con tus propios textos y con tus teclas débiles: las que más
+  con guía rápida, retos al azar y una ronda contra el reloj (5 retos de lo ya jugado, sin vidas ni ranking, con tu
+  mejor marca en el dispositivo), mecanografía libre (con tus propios textos y con tus teclas débiles: las que más
   errores y lentitud te dan, con palabras para practicarlas, y con tu marca personal por tipo de texto) y una zona de código donde JavaScript corre de verdad.
 - **Puzzles** (`#puzzles`): ocho juegos para usar lo aprendido de otra forma, con ocho puzzles cada uno (doce las
   Transmisiones), de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
@@ -133,16 +134,18 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
     cuestan de 40 a 120 monedas; comprar pide confirmación, lo comprado se pone al tiro y queda para
     siempre. No hay dinero real.
 - **Talleres** (`#talleres`): armar un programa de verdad, paso a paso, en JavaScript o en Python. Cada paso trae sus
-  instrucciones (una idea, con un ejemplo), el código del paso anterior ya resuelto y sus **pruebas**, que miran lo
-  que hace el programa: lo que imprime, lo que valen sus variables y lo que devuelven sus funciones. «Comprobar» (o
+  instrucciones (una idea, con un ejemplo), el código del paso anterior ya resuelto y sus **pruebas**, que miran lo que
+  hace el programa: lo que imprime, lo que valen sus variables y lo que devuelven sus funciones. «Comprobar» (o
   Ctrl+Enter) corre el código en el navegador y marca cada prueba con ✓ o ✗, con la pista de la primera que falla y la
-  consola con lo que imprimió; al pasar, «Seguir al paso n» (o Ctrl+Enter otra vez). Después de cada taller viene su
-  **lab**: un programa parecido, sin guía, solo con las historias de usuario y todas sus pruebas. Hay dos talleres y
-  dos labs de JavaScript (la bitácora de a bordo, la ficha de un tripulante, el inventario de la bodega, las raciones
-  del viaje) y un taller y un lab de Python (la calculadora de combustible, los turnos de guardia). Cada paso nuevo da
-  5 XP y sostiene la racha; terminar un taller da 20 más, y un lab, 40. Lo escrito en cada paso queda como borrador en
-  el navegador, y el avance viaja con la cuenta. La idea viene de los currículos que enseñan construyendo proyectos
-  (ver [`docs/replica/freecodecamp/`](docs/replica/freecodecamp/)); los talleres y sus pruebas son propios.
+  consola con lo que imprimió; al pasar, «Seguir al paso n» (o Ctrl+Enter otra vez) y, si hay algo que mejorar en el
+  estilo, uno o dos comentarios que no bloquean («Para escribirlo mejor»: `var`, `==`, un `for` con índice que solo lee
+  la lista y podría ser `for…of`, `range(len())`, `== None`…, las reglas de los comentarios del banco). Después de cada
+  taller viene su **lab**: un programa parecido, sin guía, solo con las historias de usuario y todas sus pruebas. Hay
+  dos talleres y dos labs de JavaScript (la bitácora de a bordo, la ficha de un tripulante, el inventario de la bodega,
+  las raciones del viaje) y un taller y un lab de Python (la calculadora de combustible, los turnos de guardia). Cada
+  paso nuevo da 5 XP y sostiene la racha; terminar un taller da 20 más, y un lab, 40. Lo escrito en cada paso queda como
+  borrador en el navegador, y el avance viaja con la cuenta. La idea viene de los currículos que enseñan construyendo
+  proyectos (ver [`docs/replica/freecodecamp/`](docs/replica/freecodecamp/)); los talleres y sus pruebas son propios.
 - **Certificación**: cada pista tiene la suya (`#certificacion-<pista>`; el mapa de la pista dice qué falta). Pide
   terminar todos sus niveles (los saltados con la prueba de un mundo cuentan) y, en JavaScript y Python, sus talleres
   y labs; después, aprobar el **examen**: 20 preguntas de todos los mundos, sin vidas ni ayudas, cada una se responde
