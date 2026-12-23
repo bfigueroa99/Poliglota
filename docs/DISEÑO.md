@@ -239,6 +239,23 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   dispositivo, fuera del progreso (`core/typing.ts`, `recordAttempt`), y al leerla se descarta una cifra de más de
   300 PPM. «Tus textos» es una sola marca para cualquier texto pegado, como pide el issue: un texto fácil da una marca
   alta, y es la del propio jugador.
+- **Vim contra el reloj** (issue #176, como los desafíos de Vim Adventures y VimMaster; `core/vimRound.ts` y
+  `screens/VimTimed.tsx`): en Práctica, «Vim libre», una ronda de 5 retos de los niveles ya jugados con un cronómetro. Lo
+  aprobó Benjamin el 2026-12-22.
+  - *Contra uno mismo*: el reloj cuenta hacia arriba y no hay tope de tiempo, vidas, ranking, XP ni racha: nada se pierde
+    por ir lento, y apurarse solo sirve para mejorar la marca propia. El progreso no cambia, así que tampoco el contrato
+    con el backend.
+  - *Qué retos*: uno al azar de cada quinto de los disponibles ordenados por su par, de corto a largo (`pickRound`). Con
+    5 al azar de todos, una ronda de retos cortos dejaría una marca inalcanzable. Al jugar niveles más avanzados los
+    retos se alargan, así que una marca vieja puede costar más: la marca es una sola y no se reinicia.
+  - *El reloj corre solo mientras se resuelve*: se detiene en cada corrección y sigue con «Siguiente reto». Así leer la
+    solución, que es lo que enseña, no cuesta tiempo, y las teclas de más no caen en el reto siguiente.
+  - *La marca*: gana el menor tiempo, en la décima que se muestra, y a igual tiempo la de menos teclas. Pedir una
+    solución deja seguir, pero esa ronda no cuenta. Se guarda por dispositivo (`poliglota:vim-reloj:v1`), como las de
+    mecanografía, porque depende del teclado.
+  - *Accesible*: se juega entera con el teclado (el foco va del editor al botón que sigue y al resultado); una región
+    anuncia el reto y su tiempo, y el reloj, que cambia cada segundo, no se anuncia solo. Sin tope, no hay tiempo que
+    ajustar (WCAG 2.2.1).
 - **El resultado de un texto, tecla por tecla** (issue #177, como el mapa de calor y la consistencia de Monkeytype):
   al terminar un texto de mecanografía (en un nivel, en la práctica libre o en la carrera contra el fantasma, debajo del
   resultado y su «Revancha»), el teclado de la pantalla deja de marcar la tecla que sigue y muestra cómo le fue a cada
@@ -853,8 +870,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 ## Lo que queda abierto
 
 - Las **ligas** del original (divisiones semanales con ascensos y descensos): están en las no-metas, así que no se
-  hicieron. Si se quieren, el ranking semanal ya suma la XP por semana y es la base. Tampoco hay amigos ni desafíos
-  contra reloj (`docs/replica/parity.md`).
+  hicieron. Si se quieren, el ranking semanal ya suma la XP por semana y es la base
+  (`docs/replica/parity.md`).
 
 - Ejercicios de las pistas que ejecuten código de verdad: el Banco de pruebas, las Transmisiones y los Talleres ya
   corren JavaScript, TypeScript y Python con pruebas; faltaría llevarlo a los niveles (y SQL con sql.js).
