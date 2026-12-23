@@ -177,7 +177,8 @@ Detalles que importan al cliente:
   así que no hay un contador que corregir cuando alguien sube tarde. La racha del otro se mira una sola vez por día y queda
   en `DailyStreak`: mirar la lista a cada rato no dice a qué hora juega. Los ids son UUID al azar. Una cuenta desactivada desaparece de las listas; borrarla
   borra lo suyo. Con `DJANGO_FRIEND_STREAK=0` todas sus rutas responden 404 `{"error": "Este servidor no tiene la racha con
-  amigos."}`, antes de mirar la sesión (también sin ella), y la app no la muestra.
+  amigos."}`, antes de mirar la sesión (también sin ella), y la app no la muestra. Un método que la ruta no acepta sigue
+  dando 405. Lo guardado queda, y lo que vence mientras tanto lo borra igual `clear_expired_invites`.
 - **Contenido**: cada pista tiene exactamente la forma de `Track` en `src/core/types.ts`, con las claves en el orden
   del tipo. Los opcionales vacíos no se mandan (`hint`, `code`, `placeholder`, `caseSensitive` falso,
   `minAccuracy`, `feedback`, `lineFeedback`) y `boss` solo va cuando es `true`. La lista completa pesa cientos de KB:

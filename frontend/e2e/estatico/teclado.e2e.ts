@@ -132,6 +132,10 @@ test('recargar a mitad de un texto de un nivel sigue en la misma letra, con el e
   // La tercera cifra en vivo: «N errores».
   const errores = page.locator('.typing-stats > span').nth(2);
   await expect(errores).toHaveText('1 error');
+  // Recargar recién cuando la partida guardada ya trae el error: si no, la prueba mide cuánto tarda en guardarse.
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('poliglota:partida:v1') ?? 'null')?.turn?.typing?.errors))
+    .toBe(1);
 
   await page.reload();
   await expect(jugador.cajaMecanografia).toBeVisible();

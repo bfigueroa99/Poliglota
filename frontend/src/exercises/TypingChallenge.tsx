@@ -38,11 +38,13 @@ export function TypingChallenge({ ex, locked, onSolved, weak, initial, onProgres
     inputRef.current?.focus({ preventScroll: true });
   }, []);
 
-  // Lo que va del texto, tras cada tecla. En un efecto: avisar al reproductor no es parte del nuevo estado.
+  // Lo que va del texto, tras cada tecla. En un efecto: avisar al reproductor no es parte del nuevo estado. De layout y no
+  // pasivo: con uno pasivo, el guardado de la partida llegaba una tarea después de pintar la tecla, y recargar justo
+  // entonces perdía la última (la e2e de #240 fallaba 1 de cada 20).
   const onProgressRef = useRef(onProgress);
   onProgressRef.current = onProgress;
   const resumedAt = useRef(initial ? state : null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (state === resumedAt.current) return;
     const draft = typingDraft(state, ex.text);
     if (draft) onProgressRef.current?.(draft);

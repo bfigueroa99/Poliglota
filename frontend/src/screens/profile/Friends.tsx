@@ -62,19 +62,26 @@ export function Friends({ invitedWith: fromLink }: { invitedWith?: string }) {
  * o ya la estaba mirando: a los demás no se les dice nada, porque no hay nada que hacer. */
 function TurnedOff({ headingRef }: { headingRef?: Ref<HTMLHeadingElement> }) {
   const titleId = useId();
+  const textId = useId();
   return (
     <section id={FRIENDS_SECTION} aria-labelledby={titleId} className="friends">
-      <h2 className="section-title" id={titleId} ref={headingRef} tabIndex={-1}>Racha con amigos</h2>
+      {/* El título recibe el foco cuando el aviso reemplaza lo que se miraba: que el lector lea también el aviso. */}
+      <h2 className="section-title" id={titleId} ref={headingRef} tabIndex={-1} aria-describedby={textId}>Racha con amigos</h2>
       <div className="card friends-card">
-        <p>Este servidor no tiene la racha con amigos, así que aquí no se puede compartir ni usar un código.</p>
+        <OffNotice id={textId} />
       </div>
     </section>
   );
 }
 
+const OffNotice = ({ id }: { id: string }) => (
+  <p id={id}>Este servidor no tiene la racha con amigos, así que aquí no se puede compartir ni usar un código.</p>
+);
+
 /** Quien abre un enlace sin haber entrado: qué es y qué falta. El código sigue en la dirección, así que al entrar aparece. */
 function InvitedGuest({ online }: { online: boolean }) {
   const titleId = useId();
+  const textId = useId();
   // Sin sesión, el servidor contesta 401 si tiene la racha y 404 si no: así se sabe si el enlace sirve aquí.
   const [off, setOff] = useState(false);
   useEffect(() => {
@@ -87,12 +94,14 @@ function InvitedGuest({ online }: { online: boolean }) {
       live = false;
     };
   }, [online]);
-  if (off) return <TurnedOff />;
+  // La misma sección y el mismo título que antes de saberlo: el título puede tener ya el foco, y no se pierde.
   return (
     <section id={FRIENDS_SECTION} aria-labelledby={titleId} className="friends">
-      <h2 className="section-title" id={titleId}>Racha con amigos</h2>
+      <h2 className="section-title" id={titleId} aria-describedby={off ? textId : undefined}>Racha con amigos</h2>
       <div className="card friends-card">
-        {online ? (
+        {off ? (
+          <OffNotice id={textId} />
+        ) : online ? (
           <>
             <p>
               Te invitaron a compartir la racha. Para responder hace falta una cuenta: entra o crea una, y el código del

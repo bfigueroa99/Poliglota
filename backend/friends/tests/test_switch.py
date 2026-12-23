@@ -1,6 +1,7 @@
 """El ajuste del servidor que apaga la racha con amigos (`DJANGO_FRIEND_STREAK=0`), pensado para una instalación escolar:
 ninguna ruta sirve, ni para quien ya compartía, y lo guardado no se borra (al encenderlo de nuevo vuelve como estaba)."""
 
+import importlib
 import os
 from pathlib import Path
 from unittest import mock
@@ -8,6 +9,7 @@ from unittest import mock
 from django.conf import settings
 from django.test import Client, TestCase, override_settings
 
+import config.settings
 from config.settings import env_bool
 from friends.models import FriendInvite, Friendship
 
@@ -48,6 +50,15 @@ class FriendStreakSwitchTests(FreshLimitsMixin, TestCase):
                 if value is not None:
                     os.environ["DJANGO_FRIEND_STREAK"] = value
                 self.assertIs(env_bool("DJANGO_FRIEND_STREAK", True), expected)
+
+    def test_the_settings_read_that_variable(self):
+        """Con el nombre mal escrito en settings.py, la variable no apagaría nada."""
+        try:
+            with mock.patch.dict(os.environ, {"DJANGO_FRIEND_STREAK": "0"}):
+                self.assertIs(importlib.reload(config.settings).FRIEND_STREAK, False)
+        finally:
+            importlib.reload(config.settings)
+        self.assertIs(config.settings.FRIEND_STREAK, True)
 
     def test_docker_compose_lets_the_setting_reach_the_backend(self):
         """Lo que está en .env solo llega al contenedor si compose.yaml lo nombra."""

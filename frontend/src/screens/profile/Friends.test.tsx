@@ -331,6 +331,20 @@ describe('la racha con amigos', () => {
       expect(within(guest).queryByRole('button', { name: 'Entrar o crear una cuenta' })).not.toBeInTheDocument();
     });
 
+    it('si el servidor contesta después de enfocar la tarjeta del enlace, el foco sigue en su título', async () => {
+      let answer!: () => void;
+      const late = new Promise<void>((resolve) => (answer = resolve));
+      serve({ 'GET auth/me/': () => ({ status: 200, json: { user: null } }), 'GET friends/': () => late.then(OFF) });
+      renderApp('#amigos-ABCDE23456');
+      const guest = await screen.findByRole('region', { name: 'Racha con amigos' });
+      await waitFor(() => expect(within(guest).getByRole('heading')).toHaveFocus());
+      answer();
+      await screen.findByText(/Este servidor no tiene la racha con amigos/);
+      const title = screen.getByRole('heading', { name: 'Racha con amigos' });
+      expect(title).toHaveFocus();
+      expect(title).toHaveAccessibleDescription(/Este servidor no tiene la racha con amigos/);
+    });
+
     it('si la apagan mientras se mira, lo dice y el foco queda en la tarjeta', async () => {
       list = { ...EMPTY, requests: [{ id: 'r1', username: 'beto' }] };
       serve({ 'POST friends/r1/accept/': OFF });
@@ -346,10 +360,17 @@ describe('la racha con amigos', () => {
     it('un código que se usa justo cuando la apagan lo dice igual', async () => {
       serve({ 'POST friends/redeem/': OFF });
       const { user, card } = await openFriends();
+      // Que termine la subida inicial antes: si no, la lista que dice que la apagaron la pediría la sincronización, y no el
+      // código rechazado.
+      await waitFor(() => expect(network.calls.some((c) => c.method === 'PUT' && c.path === 'progress/')).toBe(true));
+      // Y que la lista que pide la sincronización al terminar ya haya llegado.
+      await waitFor(() => expect(network.calls.at(-1)?.path).toBe('friends/'));
       network.routes!['GET friends/'] = OFF;
       await user.type(within(card).getByLabelText('Código que te dieron'), 'ABCDE23456');
       await user.click(within(card).getByRole('button', { name: 'Enviar solicitud' }));
       expect(await screen.findByText(/Este servidor no tiene la racha con amigos, así que/)).toBeInTheDocument();
+      const after = network.calls.slice(network.calls.findIndex((c) => c.path === 'friends/redeem/') + 1);
+      expect(after.map((c) => `${c.method} ${c.path}`)).toEqual(['GET friends/']);
       expect(screen.getByRole('heading', { name: 'Racha con amigos' })).toHaveFocus();
     });
   });
