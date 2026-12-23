@@ -1990,6 +1990,974 @@
           ]
         }
       ]
+    },
+    {
+      "id": "colecciones-y-sintaxis-moderna",
+      "title": "Colecciones y sintaxis moderna",
+      "description": "Desestructuración, rest y spread a fondo; Map, Set y encadenamiento opcional; iteradores, for…of y generadores.",
+      "levels": [
+        {
+          "id": "desestructuracion-y-spread",
+          "title": "Desestructuración, rest y spread a fondo",
+          "lesson": "### Abrir y repartir valores\n\nYa viste `const { name, ...rest } = user`. La desestructuración también va en los **parámetros**, con valores por defecto, y entra a objetos anidados:\n\n```javascript\nfunction connect({ host = 'localhost', port = 80 } = {}) {\n  return `${host}:${port}`;\n}\nconnect({ port: 8080 });  // 'localhost:8080'\nconnect();                // 'localhost:80'\n\nconst { pos: { x } } = { pos: { x: 3, y: 4 } };  // x = 3\nlet a = 1, b = 2;\n[a, b] = [b, a];                                 // a = 2, b = 1\n```\n\nEl `= {}` del final deja llamar a `connect()` sin argumentos: sin él, desestructurar `undefined` lanza un `TypeError`. Un valor por defecto se usa solo cuando lo que llega es `undefined`.\n\nLos mismos tres puntos hacen dos cosas opuestas. En un parámetro, **rest** junta en un array los argumentos que sobran: `function sum(...nums)`. En una llamada o en un literal de array, **spread** reparte un iterable en piezas: `Math.max(...[3, 9, 4])` es `Math.max(3, 9, 4)`, y `[...'hola']` da `['h', 'o', 'l', 'a']`.\n\n`[...lista]` es un array nuevo con los mismos elementos; `const otra = lista` no copia nada: es otro nombre para el mismo array.\n\n> Rest va siempre al final: `function f(...xs, y)` no compila.",
+          "demo": {
+            "kind": "code",
+            "code": "function connect({\n  host = 'localhost',\n  port = 80,\n} = {}) {\n  return `${host}:${port}`;\n}\nconsole.log(connect({ port: 8080 }));\nconsole.log(connect());\nconsole.log(Math.max(...[3, 9, 4]));\nlet a = 1, b = 2;\n[a, b] = [b, a];\nconsole.log(a, b);",
+            "steps": [
+              {
+                "line": 7,
+                "hi": "{ port: 8080 }",
+                "say": "Se llama a `connect` con un objeto que trae solo `port`."
+              },
+              {
+                "line": 2,
+                "hi": "host = 'localhost'",
+                "vars": {
+                  "host": "'localhost'",
+                  "port": "8080"
+                },
+                "say": "El parámetro abre el objeto: `port` toma 8080 y `host`, que falta, su valor por defecto."
+              },
+              {
+                "line": 7,
+                "vars": {
+                  "host": null,
+                  "port": null
+                },
+                "out": "localhost:8080",
+                "say": "La función devuelve el texto y se imprime."
+              },
+              {
+                "line": 8,
+                "out": "localhost:80",
+                "say": "Sin argumentos llega `undefined`: el `= {}` lo cambia por un objeto vacío y valen los dos por defecto."
+              },
+              {
+                "line": 9,
+                "hi": "...[3, 9, 4]",
+                "out": "9",
+                "say": "El spread reparte el array en argumentos sueltos: es `Math.max(3, 9, 4)`."
+              },
+              {
+                "line": 11,
+                "hi": "[a, b] = [b, a]",
+                "vars": {
+                  "a": "2",
+                  "b": "1"
+                },
+                "say": "Se arma `[2, 1]` y se reparte de vuelta en `a` y `b`: se intercambian sin variable auxiliar."
+              },
+              {
+                "line": 12,
+                "out": "2 1",
+                "say": "Se imprimen ya intercambiados."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "El objeto que llega trae `name` pero no `greeting`, así que `greeting` toma su valor por defecto, `'Hola'`. La desestructuración en el parámetro es como escribir `const { name, greeting = 'Hola' } = arg` al empezar la función.",
+              "code": "function greet({ name, greeting = 'Hola' }) {\n  return `${greeting}, ${name}`;\n}\nconsole.log(greet({ name: 'Ada' }));",
+              "options": [
+                "Hola, Ada",
+                "undefined, Ada",
+                "Ada, Hola",
+                "TypeError"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`greeting = 'Hola'` es un valor por defecto: se usa justo porque el objeto no trae `greeting`.",
+                "2": "El orden lo da el template, `${greeting}, ${name}`, no el de las llaves del parámetro.",
+                "3": "Llega un objeto, así que hay que desestructurar. El `TypeError` sale si no llega nada: `greet()`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`...nums` junta todos los argumentos en un array de verdad: `[4, 5, 6]`, que tiene 3 elementos. La función no suma: devuelve cuántos llegaron.",
+              "hint": "`...nums` junta los argumentos en un array. ¿Qué devuelve la función de ese array?",
+              "code": "function sum(...nums) {\n  return nums.length;\n}\nconsole.log(sum(4, 5, 6));",
+              "options": [
+                "3",
+                "1",
+                "15",
+                "[ 4, 5, 6 ]"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Rest no guarda solo el primero: junta todos los argumentos en un array.",
+                "2": "La función se llama `sum`, pero devuelve `nums.length`, no la suma.",
+                "3": "`nums` es el array, pero la función devuelve su `length`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la salida exacta.",
+              "explain": "La coma sin nombre salta una posición: `first` es 10, el 20 se descarta y `third` iría en la tercera, que no existe. Como llega `undefined`, vale el por defecto: 0.",
+              "hint": "La coma sola salta un elemento. ¿Hay tercer elemento?",
+              "code": "const [first, , third = 0] = [10, 20];\nconsole.log(first, third);",
+              "answers": [
+                "10 0"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`Math.max` espera números sueltos. Con el array entero, intenta convertirlo a número, `[3, 9, 4]` no es un número y da `NaN`. Con `...nums` recibe `3, 9, 4` y devuelve 9.",
+              "hint": "¿Qué recibe `Math.max` en cada llamada: un array o tres números?",
+              "code": "const nums = [3, 9, 4];\nconsole.log(Math.max(nums), Math.max(...nums));",
+              "options": [
+                "NaN 9",
+                "9 9",
+                "3 9",
+                "TypeError"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin los tres puntos, `Math.max` recibe un solo argumento, el array, y no lo abre.",
+                "2": "`Math.max` no toma el primer elemento: convierte el array a número, y eso da `NaN`.",
+                "3": "`Math.max` no lanza errores: lo que no puede convertir a número le da `NaN`."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "La función debe poder llamarse sin argumentos, pero `connect()` lanza `TypeError`. ¿Qué línea tiene el error?",
+              "explain": "Sin argumentos, el parámetro es `undefined`, y desestructurar `undefined` falla antes de mirar los valores por defecto. El arreglo es darle un objeto vacío por defecto al parámetro entero: `function connect({ host = 'localhost', port = 80 } = {})`.",
+              "hint": "Los valores por defecto de adentro sirven si llega un objeto. ¿Y si no llega nada?",
+              "code": [
+                "function connect({ host = 'localhost', port = 80 }) {",
+                "  return `${host}:${port}`;",
+                "}",
+                "console.log(connect({ port: 8080 }));",
+                "console.log(connect());"
+              ],
+              "answer": 0,
+              "lineFeedback": {
+                "1": "El template está bien: con los dos valores, arma `host:port`.",
+                "2": "La llave cierra la función; el problema está en lo que recibe.",
+                "3": "Esta llamada funciona: llega un objeto y `host` toma su valor por defecto.",
+                "4": "Llamarla sin argumentos es justo lo que debe aceptar: el arreglo va en la firma de la función."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con lo que junta todos los argumentos en un array llamado `nums`.",
+              "explain": "`...nums` es un parámetro rest: junta los argumentos que lleguen, sean cuantos sean, en el array `nums`. 2 + 4 + 9 es 15, y 15 / 3 es 5.",
+              "hint": "Son tres puntos y el nombre del array.",
+              "code": "function average(___) {\n  return nums.reduce((s, n) => s + n, 0) / nums.length;\n}\nconsole.log(average(2, 4, 9)); // 5",
+              "answers": [
+                "...nums"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `2 1`.",
+              "explain": "Primero se declaran `a` y `b` (`b` usa `a`, así que va después). El intercambio arma `[2, 1]` y lo reparte de vuelta, y solo entonces se imprime. Si el `console.log` fuera antes del intercambio, saldría `1 2`.",
+              "lines": [
+                "let a = 1;",
+                "let b = a + 1;",
+                "[a, b] = [b, a];",
+                "console.log(a, b);"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`pos: { x }` entra a `pos` y saca su `x`: no crea una variable `pos`. `...rest` junta lo que no se desestructuró en el primer nivel, que es solo `id`, porque `pos` ya se usó.",
+              "hint": "`pos: { x }` abre `pos`. ¿Qué le queda a `rest` en el primer nivel?",
+              "code": "const { pos: { x }, ...rest } = { id: 7, pos: { x: 3, y: 4 } };\nconsole.log(x, rest);",
+              "options": [
+                "3 { id: 7 }",
+                "3 { id: 7, pos: { x: 3, y: 4 } }",
+                "{ x: 3 } { id: 7 }",
+                "3 { id: 7, y: 4 }"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`pos` ya se desestructuró a la izquierda: `rest` no lo vuelve a juntar.",
+                "2": "`pos: { x }` abre `pos` y saca su `x`, que es el número 3.",
+                "3": "`...rest` junta lo del primer nivel: la `y` está dentro de `pos` y no sube."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la salida exacta.",
+              "explain": "Un string es iterable: el spread lo reparte en sus caracteres, como si se escribiera `Math.min('5', '3', '8', '1')`. `Math.min` convierte cada uno a número y devuelve el menor: 1.",
+              "hint": "¿En qué piezas reparte el spread un string?",
+              "code": "const code = '5381';\nconsole.log(Math.min(...code));",
+              "answers": [
+                "1"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `all` lleve los elementos de `base` sueltos, en el medio.",
+              "explain": "`...base` reparte el array dentro del literal: `[1, ...base, 4]` es `[1, 2, 3, 4]`. Con `base` sin los puntos quedaría un array dentro de otro: `[1, [2, 3], 4]`.",
+              "code": "const base = [2, 3];\nconst all = [1, ___, 4];\nconsole.log(all); // [ 1, 2, 3, 4 ]",
+              "answers": [
+                "...base"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código no llega a correr: sale un `SyntaxError`. ¿Qué línea tiene el error?",
+              "explain": "Un parámetro rest junta *todo* lo que sobra, así que no puede haber otro después: «Rest parameter must be last formal parameter» (así lo dice Node). Si hace falta el último aparte, se saca del array: `function log(level, ...parts)` y `parts.at(-1)`.",
+              "hint": "¿Dónde puede ir un parámetro rest?",
+              "code": [
+                "function log(level, ...parts, suffix) {",
+                "  console.log(level, parts.join(' '), suffix);",
+                "}",
+                "log('INFO', 'nave', 'lista', '!');"
+              ],
+              "answer": 0,
+              "lineFeedback": {
+                "1": "`parts.join(' ')` está bien: `parts` sería un array.",
+                "2": "La llave cierra la función sin problemas.",
+                "3": "La llamada es válida; el error está en cómo se declaran los parámetros, y por eso nada llega a correr."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El piloto va a invertir la ruta, pero Peuco tiene que saltar al destino de **antes**, `'A'`. ¿Qué va en el hueco para guardar una copia?",
+              "explain": "`[...ruta]` arma un array nuevo con los mismos elementos, así que `reverse()`, que cambia el array en su lugar, no lo toca. `const respaldo = ruta` no copia: los dos nombres apuntan al mismo array y el `reverse` se ve en los dos.",
+              "hint": "`reverse()` cambia el array en su lugar. ¿Cuál de las opciones crea un array nuevo?",
+              "scene": "teletransporte",
+              "code": "const ruta = ['A', 'B', 'C'];\nconst respaldo = ___;\nruta.reverse();\nteletransporte.saltarA(respaldo[0]);  // el destino era 'A'",
+              "options": [
+                "[...ruta]",
+                "ruta",
+                "[ruta]"
+              ],
+              "answer": 0,
+              "outputs": [
+                "respaldo[0] = 'A' → la copia no cambió con reverse: Peuco llega a A",
+                "respaldo[0] = 'C' → respaldo y ruta son el mismo array, y reverse cambió los dos",
+                "respaldo[0] = [ 'C', 'B', 'A' ] → [ruta] mete el mismo array dentro de otro: el salto apunta a una lista"
+              ],
+              "feedback": {
+                "1": "`respaldo = ruta` no copia: es otro nombre para el mismo array, y `reverse()` lo invierte para los dos.",
+                "2": "`[ruta]` no copia los elementos: arma un array de un solo elemento, que es el mismo `ruta` ya invertido."
+              }
+            }
+          ]
+        },
+        {
+          "id": "map-set-y-encadenamiento-opcional",
+          "title": "Map, Set y encadenamiento opcional",
+          "lesson": "### Colecciones con propósito\n\nUn objeto sirve para datos con forma fija. Para un diccionario que crece está **`Map`**: sus claves pueden ser de cualquier tipo (también números u objetos), recuerda el orden en que entraron y sabe cuántas tiene. `keys()`, `values()` y `entries()` dan iteradores con sus claves, sus valores o sus pares, en ese orden.\n\n```javascript\nconst stock = new Map();\nstock.set('tornillos', 40);\nstock.set('tuercas', 0);\nstock.get('tuercas');   // 0\nstock.has('clavos');    // false\nstock.size;             // 2\n[...stock.keys()];      // ['tornillos', 'tuercas']\n\nconst tags = new Set(['js', 'web', 'js']);\ntags.size;              // 2: no guarda repetidos\nconst unique = [...new Set([3, 1, 3, 2])];  // [3, 1, 2]\n```\n\nUn **`Set`** guarda valores sin repetir y responde `has` al instante. Compara como `===` (salvo con `NaN`, que sí encuentra): dos objetos con el mismo contenido son dos valores distintos.\n\nCuando un dato puede faltar, el **encadenamiento opcional** `?.` da `undefined` en vez de lanzar un error: `user?.address?.city`, `list?.[0]`, `user.greet?.()`. Junto con `??` da un valor por defecto: `user.address?.city ?? 'sin ciudad'`.\n\n> En un `Map`, `set(k, v)` y `get(k)`, nunca `map[k]`: los corchetes le ponen una propiedad al objeto, no una entrada al `Map`.",
+          "demo": {
+            "kind": "code",
+            "code": "const stock = new Map();\nstock.set('tornillos', 40);\nstock.set('tuercas', 0);\nconsole.log(stock.size);\nconsole.log(stock.get('tuercas'));\nconst ids = [3, 1, 3, 2];\nconst unique = [...new Set(ids)];\nconst user = {};\nconst city = user.address?.city;\nconsole.log(city ?? 'sin ciudad');",
+            "steps": [
+              {
+                "line": 2,
+                "hi": "set('tornillos', 40)",
+                "vars": {
+                  "stock": "Map(1) { 'tornillos' => 40 }"
+                },
+                "say": "`set` agrega una entrada: la clave `'tornillos'` con el valor 40."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "stock": "Map(2) { 'tornillos' => 40, 'tuercas' => 0 }"
+                },
+                "say": "Otra entrada. El `Map` recuerda el orden en que llegaron."
+              },
+              {
+                "line": 4,
+                "out": "2",
+                "say": "`size` cuenta las entradas: 2."
+              },
+              {
+                "line": 5,
+                "out": "0",
+                "say": "`get` lee un valor por su clave: el 0 de las tuercas."
+              },
+              {
+                "line": 7,
+                "hi": "new Set(ids)",
+                "vars": {
+                  "unique": "[ 3, 1, 2 ]"
+                },
+                "say": "El `Set` se queda con el primer 3 y descarta el repetido; el spread lo vuelve array."
+              },
+              {
+                "line": 9,
+                "hi": "user.address?.city",
+                "vars": {
+                  "city": "undefined"
+                },
+                "say": "`user.address` es `undefined`: `?.` corta ahí y da `undefined`, sin `TypeError`."
+              },
+              {
+                "line": 10,
+                "hi": "?? 'sin ciudad'",
+                "out": "sin ciudad",
+                "say": "`??` cambia ese `undefined` por el valor por defecto."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Volver a hacer `set` con una clave que ya está no agrega otra entrada: reemplaza su valor. Quedan 2 entradas, y `'tornillos'` vale ahora 35.",
+              "code": "const stock = new Map();\nstock.set('tornillos', 40);\nstock.set('tuercas', 0);\nstock.set('tornillos', 35);\nconsole.log(stock.size, stock.get('tornillos'));",
+              "options": [
+                "2 35",
+                "3 35",
+                "3 40",
+                "2 40"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una clave aparece una sola vez en un `Map`: el segundo `set` de `'tornillos'` reemplaza, no agrega.",
+                "2": "El tercer `set` no agrega una entrada y sí cambia el valor: quedan 2, con 35.",
+                "3": "El segundo `set` sí cambia el valor: el 40 se reemplaza por 35."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Un `Set` no guarda repetidos: el segundo `'js'` no entra. Quedan `'js'`, `'web'` y `'css'`: 3.",
+              "code": "const tags = new Set(['js', 'web', 'js', 'css']);\nconsole.log(tags.size);",
+              "options": [
+                "3",
+                "4",
+                "2",
+                "undefined"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El array trae 4, pero `'js'` está dos veces y el `Set` lo guarda una sola.",
+                "2": "Solo se descarta el `'js'` repetido; `'web'` y `'css'` se quedan.",
+                "3": "Un `Set` tiene `size`, como un `Map`. El que no lo tiene es el array: ahí es `length`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la salida exacta.",
+              "explain": "`user.address` no existe, así que es `undefined`. Con `?.`, en vez de intentar leer `city` de `undefined` (que lanzaría `TypeError`), la expresión entera da `undefined`.",
+              "hint": "¿Qué hace `?.` cuando lo de la izquierda falta?",
+              "code": "const user = { name: 'Ada' };\nconsole.log(user.address?.city);",
+              "answers": [
+                "undefined"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Un `Set` compara como `===`, y dos objetos escritos igual son dos objetos distintos: no son repetidos. Quedan los dos. Para no repetir por contenido, guarda algo que se compare por valor, como `obj.id`.",
+              "hint": "¿`{ id: 1 } === { id: 1 }` es `true`?",
+              "code": "const seen = new Set();\nseen.add({ id: 1 });\nseen.add({ id: 1 });\nconsole.log(seen.size);",
+              "options": [
+                "2",
+                "1",
+                "0",
+                "TypeError"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los dos objetos tienen el mismo contenido, pero son dos objetos distintos: `{ id: 1 } === { id: 1 }` es `false`.",
+                "2": "`add` sí agrega: el `Set` tiene lo que entró.",
+                "3": "Un `Set` acepta cualquier valor, también objetos."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Debe imprimir `vacío` cuando no hay ítems, pero lanza `TypeError`. ¿Qué línea tiene el error?",
+              "explain": "`order.items[0]` es `undefined` cuando el array está vacío, y leer `.name` de `undefined` lanza `TypeError` antes de que `??` pueda hacer nada. Con `order.items[0]?.name` la lectura da `undefined` y `??` pone `'vacío'`.",
+              "hint": "¿Qué es `order.items[0]` si no hay ítems?",
+              "code": [
+                "const order = { items: [] };",
+                "const first = order.items[0].name;",
+                "console.log(first ?? 'vacío');"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Un pedido sin ítems es justo el caso que hay que atender: el dato está bien.",
+                "2": "`??` haría su trabajo, pero el error salta una línea antes y no se llega aquí."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para quitar los repetidos.",
+              "explain": "`new Set(visits)` se queda con cada nombre una sola vez, en el orden en que apareció por primera vez, y el spread lo vuelve array. Va con mayúscula: `Set` es el constructor.",
+              "code": "const visits = ['ana', 'luis', 'ana', 'eva'];\nconst unique = [...new ___(visits)];\nconsole.log(unique); // [ 'ana', 'luis', 'eva' ]",
+              "answers": [
+                "Set"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `2`: hay 5 tuercas y se usan 3.",
+              "explain": "Primero se crea el `Map`, después la entrada con 5, después se le restan 3 leyendo con `get` y escribiendo con `set`, y al final se imprime. `get` antes del primer `set` daría `undefined`, y `undefined - 3` es `NaN`.",
+              "lines": [
+                "const stock = new Map();",
+                "stock.set('tuercas', 5);",
+                "stock.set('tuercas', stock.get('tuercas') - 3);",
+                "console.log(stock.get('tuercas'));"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "En un `Map`, las claves conservan su tipo: el número `1` y el string `'1'` son dos claves distintas. Quedan 2 entradas, y `get(1)` lee la del número. En un objeto común, en cambio, las dos serían la misma clave `'1'`.",
+              "hint": "¿Un `Map` convierte sus claves a string, como un objeto?",
+              "code": "const ids = new Map();\nids.set(1, 'uno');\nids.set('1', 'texto');\nconsole.log(ids.size, ids.get(1));",
+              "options": [
+                "2 uno",
+                "1 texto",
+                "1 uno",
+                "2 texto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Así funcionaría un objeto común, que convierte las claves a string. Un `Map` no las convierte.",
+                "2": "El número `1` y el string `'1'` son claves distintas: el segundo `set` no reemplaza al primero.",
+                "3": "Son dos entradas, y `get(1)` busca la del número, no la del string."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa al correrlo?",
+              "explain": "`ship.dock` no existe, así que `ship.dock?.()` no llama a nada y da `undefined`: se imprime. Pero `?.()` solo se detiene con `null` o `undefined`. `ship.launch` existe y es un string, y llamar a un string lanza `TypeError: ship.launch is not a function` (así lo dice Node).",
+              "hint": "`?.()` se detiene con `null` o `undefined`. ¿Qué es `ship.launch`?",
+              "code": "const ship = { name: 'Peuco', launch: 'mañana' };\nconsole.log(ship.dock?.());\nship.launch?.();",
+              "options": [
+                "Imprime undefined y después lanza TypeError",
+                "Imprime undefined y nada más",
+                "Lanza TypeError en la primera llamada",
+                "No imprime nada ni lanza errores"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`?.()` no revisa que sea una función: solo se detiene si es `null` o `undefined`. `launch` es un string, y llamarlo falla.",
+                "2": "`ship.dock` es `undefined`, y con `?.()` la llamada no se hace: da `undefined` sin error.",
+                "3": "El `console.log` sí corre e imprime `undefined`; después, llamar al string `launch` lanza `TypeError`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la salida exacta.",
+              "explain": "`retries` es 0, que no es `null` ni `undefined`: `??` lo respeta. `config.timeout` no existe, así que `?.ms` da `undefined` y `??` pone 1000.",
+              "hint": "`??` solo reemplaza `null` y `undefined`.",
+              "code": "const config = { retries: 0 };\nconsole.log(config.retries ?? 3, config.timeout?.ms ?? 1000);",
+              "answers": [
+                "0 1000"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Imprime `undefined` en vez de `2`. ¿Qué línea tiene el error?",
+              "explain": "Un `Map` dice cuántas entradas tiene con `size`, no con `length`: `cart.length` es una propiedad que no existe, y por eso da `undefined`. Arreglo: `cart.size`.",
+              "hint": "¿Un `Map` tiene `length`?",
+              "code": [
+                "const cart = new Map([['pan', 2]]);",
+                "cart.set('leche', 1);",
+                "console.log(cart.length);  // esperaba 2"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Un `Map` se puede crear con un array de pares `[clave, valor]`: esta línea está bien.",
+                "1": "`set` agrega la entrada: después de esta línea hay 2."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "La esclusa abre la compuerta **interior** solo si el permiso guardado lo dice. ¿Qué línea va en el hueco para que Peuco entre a la nave?",
+              "explain": "`permisos.set('esclusa', 'interior')` guarda la entrada en el `Map`, y `get('esclusa')` la encuentra. Los corchetes le ponen una propiedad al objeto, pero `get` no la ve; y con los argumentos al revés, la clave guardada es `'interior'`.",
+              "hint": "¿Con qué método se guarda una entrada para que `get` la encuentre?",
+              "scene": "esclusa",
+              "code": "const permisos = new Map();\n___;\nif (permisos.get('esclusa') === 'interior') {\n  esclusa.abrir('interior');\n} else {\n  esclusa.abrir('exterior');  // al espacio\n}",
+              "options": [
+                "permisos.set('esclusa', 'interior')",
+                "permisos['esclusa'] = 'interior'",
+                "permisos.set('interior', 'esclusa')"
+              ],
+              "answer": 0,
+              "outputs": [
+                "permisos.get('esclusa') = 'interior' → se abre la compuerta interior",
+                "permisos.get('esclusa') = undefined → los corchetes pusieron una propiedad, no una entrada del Map",
+                "permisos.get('esclusa') = undefined → la clave guardada es 'interior', no 'esclusa'"
+              ],
+              "feedback": {
+                "1": "Los corchetes le ponen una propiedad al objeto `permisos`, pero `get` solo busca entre las entradas del `Map`.",
+                "2": "`set` recibe primero la clave y después el valor: así se guardó la clave `'interior'`."
+              }
+            }
+          ]
+        },
+        {
+          "id": "iteradores-y-generadores",
+          "title": "Iteradores, for…of y generadores",
+          "lesson": "### Recorrer cualquier cosa\n\n`for…of` recorre los **valores** de cualquier iterable: arrays, strings, `Map`, `Set` y más. `for…in` recorre las **claves** de un objeto, como strings: con un array da los índices `'0'`, `'1'`…, y por eso no se usa para recorrer arrays.\n\n```javascript\nconst stock = new Map([['tornillos', 40], ['tuercas', 0]]);\nfor (const [item, qty] of stock) {\n  console.log(item, qty);   // tornillos 40, tuercas 0\n}\n\nfunction* countdown(n) {\n  while (n > 0) {\n    yield n;\n    n--;\n  }\n}\nconst it = countdown(2);\nit.next();   // { value: 2, done: false }\nit.next();   // { value: 1, done: false }\nit.next();   // { value: undefined, done: true }\n[...countdown(3)];   // [3, 2, 1]\n```\n\nUn objeto común no es iterable: `for (const x of { a: 1 })` lanza `TypeError`. Para recorrerlo están `Object.keys`, `Object.values` y `Object.entries`, que devuelven arrays.\n\nUn **generador** (`function*`) se pausa en cada `yield` y sigue donde quedó cuando le piden el siguiente valor. Nada de su cuerpo corre hasta el primer `next()`: por eso puede describir una secuencia sin fin y entregar solo lo que se pide.\n\n> Un iterador se gasta: después de recorrerlo una vez, otro recorrido del mismo no da nada.",
+          "demo": {
+            "kind": "code",
+            "code": "function* countdown(n) {\n  while (n > 0) {\n    yield n;\n    n--;\n  }\n}\nconst it = countdown(2);\nconsole.log(it.next().value);\nconsole.log(it.next().value);\nconsole.log(it.next().done);",
+            "steps": [
+              {
+                "line": 7,
+                "hi": "countdown(2)",
+                "say": "Llamar al generador no corre su cuerpo: devuelve un iterador, que espera su primer `next()`."
+              },
+              {
+                "line": 3,
+                "hi": "yield n",
+                "vars": {
+                  "n": "2"
+                },
+                "say": "El primer `next()` corre hasta el `yield`, entrega el 2 y se pausa ahí."
+              },
+              {
+                "line": 8,
+                "out": "2",
+                "say": "`next()` devolvió `{ value: 2, done: false }`, y se imprime su `value`."
+              },
+              {
+                "line": 3,
+                "hi": "yield n",
+                "vars": {
+                  "n": "1"
+                },
+                "say": "El segundo `next()` sigue donde quedó: `n--`, otra vuelta y entrega el 1."
+              },
+              {
+                "line": 9,
+                "out": "1",
+                "say": "Se imprime el 1."
+              },
+              {
+                "line": 10,
+                "hi": "done",
+                "vars": {
+                  "n": null
+                },
+                "out": "true",
+                "say": "El tercero sale del `while` y la función termina: `{ value: undefined, done: true }`."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`for…of` recorre los caracteres del string en orden: n, a, v, e. Cada vuelta suma el carácter en mayúscula y un punto: `N.A.V.E.`.",
+              "code": "let out = '';\nfor (const ch of 'nave') {\n  out += ch.toUpperCase() + '.';\n}\nconsole.log(out);",
+              "options": [
+                "N.A.V.E.",
+                "NAVE",
+                "0.1.2.3.",
+                "TypeError"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cada vuelta suma el carácter en mayúscula *y* un punto.",
+                "2": "`for…of` da los valores, los caracteres, no sus índices. Los índices, `'0'` a `'3'`, los daría `for…in`.",
+                "3": "Un string es iterable: `for…of` lo recorre carácter por carácter."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`for…in` recorre las claves, y las de un array son sus índices como strings: `'0'` y `'1'`. Se concatenan en `out` y queda `01`. Para los nombres, `for…of`.",
+              "hint": "¿`for…in` da los valores o las claves?",
+              "code": "const crew = ['Ada', 'Alan'];\nlet out = '';\nfor (const x in crew) {\n  out += x;\n}\nconsole.log(out);",
+              "options": [
+                "01",
+                "AdaAlan",
+                "1",
+                "Ada,Alan"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Así saldría con `for…of`. `for…in` da las claves: los índices.",
+                "2": "Recorre las dos claves, `'0'` y `'1'`, y las dos se suman a `out`.",
+                "3": "Ni `for…in` ni `for…of` arman el array con comas: eso lo hace `String(crew)` o `crew.join()`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la salida exacta.",
+              "explain": "El primer `next()` entrega `'a'`, que se descarta. El segundo entrega `'b'`. El tercero no encuentra otro `yield`, la función termina y da `{ value: undefined, done: true }`: `done` es `true`.",
+              "hint": "El primer `next()` ya gastó la `'a'`.",
+              "code": "function* steps() {\n  yield 'a';\n  yield 'b';\n}\nconst it = steps();\nit.next();\nconsole.log(it.next().value, it.next().done);",
+              "answers": [
+                "b true"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Recorrer un `Map` con `for…of` da cada entrada como un par `[clave, valor]`, y `[item, qty]` lo desestructura. Solo las tuercas tienen 0.",
+              "code": "const stock = new Map([['tornillos', 40], ['tuercas', 0]]);\nfor (const [item, qty] of stock) {\n  if (qty === 0) console.log(item);\n}",
+              "options": [
+                "tuercas",
+                "tornillos",
+                "[ 'tuercas', 0 ]",
+                "undefined"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`tornillos` tiene 40, así que no pasa el `if`.",
+                "2": "`[item, qty]` desestructura el par: se imprime solo `item`, la clave.",
+                "3": "`for…of` sobre un `Map` da sus pares, y la desestructuración los abre: `item` tiene la clave."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Lanza `TypeError: ship is not iterable` (así lo dice Node). ¿Qué línea tiene el error?",
+              "explain": "Un objeto común no es iterable, así que `for…of` no lo puede recorrer. Para sus valores, `for (const value of Object.values(ship))`; para clave y valor, `Object.entries(ship)`.",
+              "hint": "¿Qué cosas recorre `for…of`?",
+              "code": [
+                "const ship = { fuel: 80, oxygen: 95 };",
+                "for (const value of ship) {",
+                "  console.log(value);",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "El objeto está bien escrito; el problema es cómo se recorre.",
+                "2": "`console.log(value)` está bien: el error sale antes, al empezar el `for`.",
+                "3": "La llave cierra el bucle sin problemas."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `ids` sea un generador.",
+              "explain": "`function*` declara un generador: llamarlo devuelve un iterador, y cada `next()` corre hasta el siguiente `yield`. Sin el asterisco, `yield` no se puede usar ahí y el código no compila.",
+              "hint": "Un solo carácter, justo después de `function`.",
+              "code": "function___ ids() {\n  let n = 1;\n  while (true) yield n++;\n}\nconst gen = ids();\nconsole.log(gen.next().value); // 1",
+              "answers": [
+                "*"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el generador para que `[...countdown(3)]` dé `[ 3, 2, 1 ]`.",
+              "explain": "El `while` sigue mientras `n` sea positivo. Dentro, primero `yield n` entrega el valor y después `n--` lo baja. Si `n--` fuera antes, el primero en salir sería el 2 y el último el 0.",
+              "hint": "Primero se entrega el valor y después se baja.",
+              "lines": [
+                "function* countdown(n) {",
+                "  while (n > 0) {",
+                "    yield n;",
+                "    n--;",
+                "  }",
+                "}"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Un generador da un iterador que se gasta: el primer spread lo recorre entero y saca 2 valores; el segundo lo encuentra terminado y da un array vacío. Para recorrerlo otra vez, llama de nuevo a `pair()`.",
+              "hint": "Un iterador se gasta.",
+              "code": "function* pair() {\n  yield 1;\n  yield 2;\n}\nconst g = pair();\nconsole.log([...g].length, [...g].length);",
+              "options": [
+                "2 0",
+                "2 2",
+                "0 0",
+                "1 1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`g` es un solo iterador: el primer spread lo deja terminado y el segundo ya no recibe nada.",
+                "2": "El primer spread sí recibe los dos `yield`. El que no recibe nada es el segundo.",
+                "3": "El spread no saca un valor por vez: recorre el iterador hasta que termina."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la salida exacta.",
+              "explain": "`Object.entries` da los pares `[clave, valor]` del objeto como un array, y eso sí se recorre con `for…of`. La coma del principio salta la clave: `qty` toma 2 y después 3, y suman 5.",
+              "code": "let total = 0;\nfor (const [, qty] of Object.entries({ pan: 2, leche: 3 })) {\n  total += qty;\n}\nconsole.log(total);",
+              "answers": [
+                "5"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la salida exacta.",
+              "explain": "`while (true)` no cuelga nada: el generador solo avanza cuando le piden un valor. Los dos primeros `next()` sacan 1 y 2, y el tercero, 3. `n++` entrega el valor y después suma.",
+              "hint": "Cada `next()` corre solo hasta el siguiente `yield`.",
+              "code": "function* naturals() {\n  let n = 1;\n  while (true) yield n++;\n}\nconst it = naturals();\nit.next();\nit.next();\nconsole.log(it.next().value);",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Imprime `[]` en vez de `[ 0, 2, 4 ]`. ¿Qué línea tiene el error?",
+              "explain": "En un generador, `return` lo termina: el primer `next()` devuelve `{ value: 0, done: true }`, y el spread descarta lo que llega con `done: true`. Para entregar cada valor y seguir, `yield n`.",
+              "hint": "¿Qué le pasa a un generador con `return`?",
+              "code": [
+                "function* evens() {",
+                "  for (let n = 0; n < 6; n += 2) {",
+                "    return n;",
+                "  }",
+                "}",
+                "console.log([...evens()]);  // esperaba [ 0, 2, 4 ]"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "`function*` está bien: es un generador.",
+                "1": "El `for` cuenta 0, 2 y 4: el problema es qué se hace con cada uno.",
+                "3": "La llave cierra el `for` sin problemas.",
+                "4": "La llave cierra la función sin problemas.",
+                "5": "El spread es la forma correcta de juntar lo que entrega un generador."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "Los tres enfriadores bajan 30, 45 y 25 grados: juntos, los 100 que necesita el reactor. ¿Qué va en el hueco para sumarlos?",
+              "explain": "`for (const g of enfriadores)` recorre los valores, y la suma da 100. `for…in` da los índices como strings (`'0'`, `'1'`, `'2'`), y `+=` los concatena: `'0012'`. `enfriadores.keys()` también da los índices, como números: 0 + 1 + 2 = 3.",
+              "hint": "¿Cuál de las tres recorre los grados y no las posiciones?",
+              "scene": "reactor",
+              "code": "const enfriadores = [30, 45, 25];\nlet total = 0;\nfor (___) {\n  total += g;\n}\nreactor.enfriar(total);  // hacen falta 100",
+              "options": [
+                "const g of enfriadores",
+                "const g in enfriadores",
+                "const g of enfriadores.keys()"
+              ],
+              "answer": 0,
+              "outputs": [
+                "total = 100 → los tres enfriadores, sumados",
+                "total = '0012' → for…in da los índices como strings y += los concatenó",
+                "total = 3 → keys() da los índices 0, 1 y 2, no los grados"
+              ],
+              "feedback": {
+                "1": "`for…in` da las claves de un array, sus índices como strings, y `0 + '0'` ya es un string: `+=` concatena.",
+                "2": "`keys()` recorre las posiciones del array, no sus valores: suma 0 + 1 + 2."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-colecciones",
+          "title": "Jefe: Colecciones y sintaxis moderna",
+          "lesson": "### Repaso: colecciones y sintaxis moderna\n\n- La desestructuración va también en los parámetros. Con `= {}` al final, la función se puede llamar sin argumentos, y un valor por defecto vale solo cuando llega `undefined`.\n- `...` en un parámetro junta lo que sobra (rest); en una llamada o en un literal de array, reparte (spread). `[...lista]` copia; `=` no.\n- `Map` para diccionarios (`set`, `get`, `has`, `size`, claves de cualquier tipo); `Set` para valores sin repetir, comparados como `===`.\n- `?.` da `undefined` cuando algo falta, en vez de un `TypeError`; con `??`, un valor por defecto.\n- `for…of` recorre los valores de un iterable; `for…in`, las claves como strings. Un generador entrega sus valores uno por uno con `yield`, y su iterador se gasta.\n\n```javascript\nconst counts = new Map();\nfor (const w of ['sol', 'mar', 'sol']) {\n  counts.set(w, (counts.get(w) ?? 0) + 1);\n}\ncounts.get('sol');   // 2\n```\n\n> Para contar, `counts.get(w) ?? 0` es el cero de la primera vez: `get` da `undefined` con una clave nueva.",
+          "demo": {
+            "kind": "code",
+            "code": "const words = ['sol', 'mar', 'sol'];\nconst counts = new Map();\nfor (const w of words) {\n  const n = counts.get(w) ?? 0;\n  counts.set(w, n + 1);\n}\nconst [first] = counts.keys();\nconsole.log(first, counts.get(first));\nconsole.log(counts.get('luz') ?? 0);",
+            "steps": [
+              {
+                "line": 4,
+                "hi": "counts.get(w) ?? 0",
+                "vars": {
+                  "n": "0",
+                  "w": "'sol'"
+                },
+                "say": "La primera vez, `get` da `undefined` y `??` lo cambia por 0."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "counts": "Map(1) { 'sol' => 1 }"
+                },
+                "say": "`set` guarda `'sol'` con 1."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "n": "0",
+                  "w": "'mar'",
+                  "counts": "Map(2) { 'sol' => 1, 'mar' => 1 }"
+                },
+                "say": "`for…of` da el valor siguiente, `'mar'`, que entra con 1."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "n": "1",
+                  "w": "'sol'",
+                  "counts": "Map(2) { 'sol' => 2, 'mar' => 1 }"
+                },
+                "say": "`'sol'` ya estaba: `set` reemplaza su valor por 2, sin agregar otra entrada."
+              },
+              {
+                "line": 7,
+                "hi": "[first]",
+                "vars": {
+                  "n": null,
+                  "w": null,
+                  "first": "'sol'"
+                },
+                "say": "`keys()` es un iterador: la desestructuración toma su primer valor, en el orden en que entraron."
+              },
+              {
+                "line": 8,
+                "out": "sol 2",
+                "say": "Se imprime la clave y su cuenta."
+              },
+              {
+                "line": 9,
+                "out": "0",
+                "say": "`'luz'` no está: `get` da `undefined` y `??` pone 0."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Cada palabra suma 1 a su cuenta, empezando por `counts.get(w) ?? 0`, que es 0 la primera vez. `'sol'` aparece dos veces, y hay 3 palabras distintas: `sol`, `mar` y `luz`.",
+              "code": "const words = ['sol', 'mar', 'sol', 'luz', 'mar'];\nconst counts = new Map();\nfor (const w of words) {\n  counts.set(w, (counts.get(w) ?? 0) + 1);\n}\nconsole.log(counts.get('sol'), counts.size);",
+              "options": [
+                "2 3",
+                "2 5",
+                "1 3",
+                "NaN 3"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`size` cuenta las claves distintas: un `set` con una clave que ya está reemplaza su valor, no agrega otra.",
+                "2": "El segundo `'sol'` encuentra su 1 y lo sube a 2.",
+                "3": "`?? 0` es justo para la primera vez: sin él, `undefined + 1` sería `NaN`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "El spread reparte el string en tres argumentos: `'a'`, `'b'` y `'c'`. `first` toma el primero y `...rest` junta los otros dos.",
+              "hint": "¿Cuántos argumentos llegan, y cuántos se lleva `first`?",
+              "code": "function tag(first, ...rest) {\n  return rest.length;\n}\nconsole.log(tag(...'abc'));",
+              "options": [
+                "2",
+                "3",
+                "0",
+                "1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Llegan 3 argumentos, pero `first` se queda con el primero: `rest` junta lo que sobra.",
+                "2": "El spread sí abre el string: llegan 3 argumentos, no uno.",
+                "3": "Para que `rest` tuviera un solo elemento tendrían que llegar dos argumentos, y el spread de `'abc'` manda tres: `first` se lleva uno y `rest` junta dos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`user.profile` es `null`, y `?.` corta con `null` igual que con `undefined`: la lectura da `undefined`. `??` lo cambia por `'anónimo'`.",
+              "code": "const user = { profile: null };\nconsole.log(user.profile?.name ?? 'anónimo');",
+              "options": [
+                "anónimo",
+                "null",
+                "undefined",
+                "TypeError"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`?.` no devuelve el `null`: da `undefined`, y `??` igual lo cambia.",
+                "2": "`?.` da `undefined`, pero `??` está justo para cambiarlo por el valor por defecto.",
+                "3": "Sin `?.`, leer `name` de `null` lanzaría `TypeError`; con `?.`, no."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Lanza `TypeError: seen.push is not a function` (así lo dice Node). ¿Qué línea tiene el error?",
+              "explain": "Un `Set` no es un array: se le agrega con `add`, no con `push`. Arreglo: `seen.add(id)`. Así el segundo 3 se encuentra con `has` y se imprime `repetido 3`.",
+              "hint": "¿Con qué método se agrega a un `Set`?",
+              "code": [
+                "const seen = new Set();",
+                "for (const id of [3, 1, 3]) {",
+                "  if (seen.has(id)) console.log('repetido', id);",
+                "  seen.push(id);",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Un `Set` vacío es lo que hace falta para recordar lo visto.",
+                "1": "`for…of` recorre el array como debe.",
+                "2": "`has` es el método del `Set` para preguntar si un valor ya está.",
+                "4": "La llave cierra el bucle sin problemas."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la salida exacta.",
+              "explain": "El `Set` descarta el 5 repetido y queda con 5, 6 y 7. Es iterable, así que se puede desestructurar como un array: `head` toma el 5 y `...tail` junta los otros dos.",
+              "hint": "Primero el `Set` quita el repetido.",
+              "code": "const [head, ...tail] = new Set([5, 5, 6, 7]);\nconsole.log(head, tail.length);",
+              "answers": [
+                "5 2"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "El generador recorre `'hola'` con `for…of` y entrega caracteres mientras `n` no llegue a 0: entrega `h` y `o`, y en la tercera vuelta `n--` ya da 0 y el `return` lo termina. `join('')` los pega.",
+              "hint": "`n--` devuelve el valor de `n` antes de restarle.",
+              "code": "function* take(n, it) {\n  for (const x of it) {\n    if (n-- <= 0) return;\n    yield x;\n  }\n}\nconsole.log([...take(2, 'hola')].join(''));",
+              "options": [
+                "ho",
+                "hol",
+                "hola",
+                "h"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`n--` compara el valor de antes de restar: 2 y 1 pasan, y la tercera vuelta compara 0 y termina.",
+                "2": "El `return` corta el generador en la tercera vuelta: no llega a la `l` ni a la `a`.",
+                "3": "Entran dos vueltas antes del `return`, no una: `n` empieza en 2."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para recorrer las entradas del `Map` con su clave y su valor.",
+              "explain": "`for…of` sobre un `Map` da cada entrada como un par `[clave, valor]`, y `[name, score]` lo desestructura en dos variables, con los nombres que usa el template.",
+              "hint": "Desestructura el par con los dos nombres que usa el `console.log`.",
+              "code": "const scores = new Map([['ana', 9], ['eva', 7]]);\nfor (const ___ of scores) {\n  console.log(`${name}: ${score}`);\n}",
+              "answers": [
+                "[name, score]"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `3`: cuántos valores distintos hay.",
+              "explain": "La función crea un `Set` con la lista, que descarta la `'a'` repetida, y devuelve su `size`. Como es una expresión de función guardada en una `const`, no sube al principio como una declaración `function`: llamarla antes de su línea lanza `ReferenceError`. Por eso la llamada va al final.",
+              "lines": [
+                "const countUnique = function (list) {",
+                "  return new Set(list).size;",
+                "};",
+                "console.log(countUnique(['a', 'b', 'a', 'c']));"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Un `Map` busca las claves como `===`. `a` es el mismo objeto con que se guardó, así que lo encuentra; `{ x: 1 }` es un objeto nuevo, aunque se escriba igual, y no está.",
+              "hint": "¿`{ x: 1 } === a`?",
+              "code": "const a = { x: 1 };\nconst m = new Map([[a, 'uno']]);\nconsole.log(m.get(a), m.get({ x: 1 }));",
+              "options": [
+                "uno undefined",
+                "uno uno",
+                "undefined undefined",
+                "TypeError"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`{ x: 1 }` es otro objeto, aunque tenga el mismo contenido: no es la clave que se guardó.",
+                "2": "`a` sí es la clave: es el mismo objeto que entró al `Map`.",
+                "3": "Un `Map` acepta objetos como clave, y `get` con una clave que no está da `undefined`, sin error."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la salida exacta.",
+              "explain": "El valor por defecto se usa solo cuando la propiedad es `undefined`. `size` vale 0, que es un valor, y se queda; `color` no existe, así que toma `'gris'`.",
+              "hint": "¿Cuándo se usa un valor por defecto: con cualquier falsy o solo con `undefined`?",
+              "code": "const opts = { size: 0 };\nconst { size = 10, color = 'gris' } = opts;\nconsole.log(size, color);",
+              "answers": [
+                "0 gris"
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

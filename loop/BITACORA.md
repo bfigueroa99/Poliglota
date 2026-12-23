@@ -1720,3 +1720,43 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: ninguna aparte de `docs/CONTENIDO.md`, la regla del modo CONTENIDO; el sentido de cada respuesta, comprobado en bash.
 - Issues: Refs #232
 - PR: #249
+
+## Loop 133 · ISSUE · 2026-12-23
+- Qué: de #229, un cuarto mundo de JavaScript, «Colecciones y sintaxis moderna» (`colecciones-y-sintaxis-moderna`), al final de `javascript.json`.
+  - Tres niveles y su jefe:
+    - `desestructuracion-y-spread`: parámetros con valores por defecto y `= {}`, desestructuración anidada, intercambio, rest contra spread, y copiar contra asignar.
+    - `map-set-y-encadenamiento-opcional`: `Map` con `keys`/`values`/`entries`, `Set` e igualdad por referencia, y `?.`, `?.[]` y `?.()`.
+    - `iteradores-y-generadores`: `for…of` contra `for…in`, `Object.entries`, `function*`, `yield`, `next()` y el iterador que se gasta.
+    - Más `jefe-colecciones`.
+  - 46 ejercicios (12 + 12 + 12 + 10), una animación `code` en cada lección y `feedback` en cada opción equivocada (`loop.py cobertura`: 57 de 57, y 7 de 7 bugs con `lineFeedback`).
+  - Tres trampas: `respaldo = ruta` en vez de `[...ruta]` (`teletransporte`), `map[k] = v` en un `Map` (`esclusa`) y `for…in` para sumar (`reactor`). La de `??` contra `||` ya existía y no se repitió.
+  - README: 150 mundos, 585 niveles, 6607 ejercicios, 70 trampas y más de 9500 explicaciones (contadas: 9509).
+- Por qué: el parte dio ISSUE con 8 pedidos del dueño. La sesión pidió preferir uno de #229–#234 que siguiera abierto y comprobar cada salida con la herramienta real. Para JavaScript, la herramienta es Node. Descarté #230 (SQL): no hay CLI de `sqlite3`, solo el módulo de Python.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 163, frontend: tests: 3006, backend: tests: 355`.
+  - En Node 22.24.0, con un script en una carpeta temporal, corrí:
+    - cada «¿qué imprime?» y cada hueco con su respuesta;
+    - cada `order` y el error de cada bug;
+    - las tres opciones de cada trampa y el código de cada animación.
+    - Salieron 0 diferencias, también después de la revisión. El `order` del jefe, con la llamada primero, da `ReferenceError: Cannot access 'countUnique' before initialization`.
+  - `npx vitest run src/content/content.test.ts`: `Tests 43 passed (43)`.
+  - Puerta: `verificar: VERDE (167 s)` y, tras la revisión, `verificar: ROJO (backend: tests)`.
+    - La causa: las `vars` de una animación no seguían el orden de `export_content`, que va por largo de la clave y después por bytes, como `jsonb`.
+    - Arreglado, la puerta dio `verificar: VERDE (154 s)` con `PUERTA VERDE · sello guardado`. En el log: loop `Ran 163 tests`, frontend `Tests 3006 passed (3006)`, backend `Ran 355 tests`.
+  - `npx playwright test --trace off` completa, antes y después de la revisión: `110 passed (2.8m)`.
+  - Las cuatro lecciones, en Chromium a 390 px con progreso sembrado: scrollWidth 390 y sin errores de página.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Confirmó cada salida en Node 22. Encontró, y quedó arreglado en el segundo commit:
+  - El `order` del jefe tenía dos órdenes válidos: una declaración `function` sube al principio. Ahora es una `const` con una expresión de función, y el `explain` lo dice.
+  - Menores:
+    - la opción de `for…in` del primer ejercicio de iteradores no era lo que daría;
+    - tres ejercicios repetían otros de la pista: los cambié, y uno de ellos pasó a ser de `?.()`;
+    - un feedback del jefe explicaba otra opción;
+    - el jefe usaba `keys()`, que la lección no enseñaba;
+    - faltaba «así lo dice Node» junto a los errores de V8 citados;
+    - textos: «hay qué», «recién», «de a uno» y «literal» sin «de array»;
+    - README: el total de explicaciones;
+    - líneas de animación de 40 a 58 caracteres, ahora de 38 o menos.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: ninguna aparte de `docs/CONTENIDO.md`, la regla del modo CONTENIDO; el sentido de cada respuesta, comprobado en Node.
+- Issues: Refs #229
+- PR: #250
