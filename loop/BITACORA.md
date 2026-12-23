@@ -2364,3 +2364,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: ninguno
 - PR: #286
 - Siguiente: `lineFeedback` en los 10 que quedan: redes (2), sistemas operativos (2), arquitectura (2), teoría de la computación (2), ihc (1) y sistemas distribuidos (1).
+
+## Loop 165 · ISSUE · 2026-12-23
+- Qué: de #207, `j`, `k`, ↑ y ↓ del editor de Vim buscan la columna que se ve en la pantalla: un tab llega hasta el múltiplo de 8 y un emoji o una letra de Asia oriental ocupa dos. ↑ y ↓ al escribir recuerdan la columna al pasar por una línea corta, también después de un `<C-o>`, y `.` repite el ancho visto de una selección.
+- Por qué: en un código con tabs (Go), `j` caía en otra columna que en Vim. Y ↓ ↓ al escribir perdía la columna en cualquier texto con una línea corta en medio.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 362, frontend: tests: 3132`.
+  - 32 casos nuevos en `engine.test.ts`, con lo que da `loop.py vim`; con el motor de antes fallan 14 de los primeros 21.
+  - 15.000 casos al azar contra Vim 9.1 con tabs, emojis y líneas cortas: quedan diferencias raras de `gv` y del orden de `o` en visual.
+  - Costo: 4001 teclas en líneas de 2501 caracteres, 403 ms (0,1 ms por tecla).
+  - Puerta: `verificar: VERDE`.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`), 100.000 secuencias entre los dos motores y 2400 contra Vim; nada bloqueaba. Arreglado: `<C-o>` seguido de ↓ medía la columna de nuevo, y algunos emojis (🖥, 🗑) contaban una columna.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `performance-optimization` (de turno, en lugar de `plain-language` y `security-review`, ya usadas): se midió el costo por tecla antes de decidir si guardar la columna calculada; no hizo falta.
+- Issues: #207 sigue abierto
+- PR: #287
+- Siguiente: de #207, el bloque visual por columnas de la pantalla (hoy parte un emoji y no divide un tab); en contenido, `lineFeedback` en las nueve pistas chicas.

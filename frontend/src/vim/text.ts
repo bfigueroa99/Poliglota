@@ -726,10 +726,27 @@ export function widthAt(line: string, col: number): number {
 export function colAtScreen(line: string, screen: number): number {
   let seen = 0;
   for (let c = 0; c < line.length; c += widthAt(line, c)) {
-    seen += line[c] === '\t' ? 8 - (seen % 8) : widthAt(line, c);
+    seen += cellsAt(line, c, seen);
     if (seen > screen) return c;
   }
   return line.length;
+}
+
+/** La columna de la pantalla, desde 0, donde empieza el carácter `col`; con `end`, la última que ocupa. */
+export function screenAt(line: string, col: number, end = false): number {
+  let seen = 0;
+  let c = 0;
+  for (; c < Math.min(col, line.length); c += widthAt(line, c)) seen += cellsAt(line, c, seen);
+  return end && c < line.length ? seen + cellsAt(line, c, seen) - 1 : seen;
+}
+
+/** Los caracteres que ocupan dos columnas: los emojis y las letras de Asia oriental. */
+const WIDE = /^(?:\p{Emoji_Presentation}|(?=[\u{1f000}-\u{1ffff}])\p{Extended_Pictographic}|[\u{20000}-\u{3fffd}\u1100-\u115f\u2e80-\u303e\u3041-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6])/u;
+
+/** Cuántas columnas de la pantalla ocupa el carácter `col` si empieza en la columna `screen`. */
+function cellsAt(line: string, col: number, screen: number): number {
+  if (line[col] === '\t') return 8 - (screen % 8);
+  return line[col] >= '\u1100' && WIDE.test(line.slice(col, col + 2)) ? 2 : 1;
 }
 
 /** La columna donde empieza el carácter que ocupa `col`: una menos si `col` cae en la segunda mitad de un emoji. */

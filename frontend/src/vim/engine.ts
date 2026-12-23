@@ -24,6 +24,7 @@ import {
   matchBracket,
   onChar,
   quotePair,
+  screenAt,
   widthAt,
   widthBefore,
   wordBackward,
@@ -191,7 +192,7 @@ interface VisualChange {
   ch?: string;
   linewise: boolean;
   lines: number;
-  /** En una línea, cuántos caracteres; en varias, la columna final de la última. */
+  /** En una línea, cuántas columnas de la pantalla; en varias, la columna final de la última. En un bloque, su ancho. */
   cols: number;
   /** Si la columna deseada era el final (`v$`): `.` llega hasta el salto de línea de la última, como en Vim. */
   eol?: boolean;
@@ -341,6 +342,9 @@ function cmpPos(a: Pos, b: Pos): number {
   return a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1];
 }
 
+/** Las teclas de insertar que no olvidan la columna que buscan ↑ y ↓. */
+const KEEP_WANT = new Set(['Up', 'Down', 'Left', 'Right', 'C-o']);
+
 const INSERT_ARROWS = new Set(['Left', 'Right', 'Up', 'Down']);
 
 function sameLines(a: string[], b: string[]): boolean {
@@ -367,6 +371,8 @@ export class Vim {
 
   private pending: string[] = [];
   private want = 0;
+  /** La columna que buscan ↑ y ↓ mientras se escribe, desde la primera hasta que llega otra tecla. */
+  private insertWant: number | null = null;
   private undoStack: Snapshot[] = [];
   // Cuántos pasos sacó el tope de 500 por el fondo de la pila: con él, una altura de la pila sigue siendo la misma
   // aunque la pila se corra.
@@ -498,7 +504,7 @@ export class Vim {
     this.row = Math.min(Math.max(0, cursor[0]), this.lines.length - 1);
     this.col = cursor[1];
     this.clampCursor();
-    this.want = this.col;
+    this.want = this.screenCol();
   }
 
   // ── Estado público ──────────────────────────────────────────────────────────
@@ -770,12 +776,22 @@ export class Vim {
     this.row = r;
     this.col = c;
     this.clampCursor();
-    if (!keepWant) this.want = this.col;
+    if (!keepWant) this.want = this.screenCol();
+  }
+
+  /**
+   * La columna de la pantalla donde se ve el cursor (`w_virtcol` de Vim): es la que `j` y `k` buscan en otra línea. Sobre
+   * un tab, el cursor se ve en su última columna; al escribir, o en visual con el cursor antes del ancla, en la primera.
+   */
+  private screenCol(): number {
+    const end = !this.inserting && !(this.byChars && cmpPos(this.cursor, this.visualAnchor) <= 0);
+    const line = this.lines[this.row];
+    return screenAt(line, this.col, end && line[this.col] === '\t');
   }
 
   private colFor(r: number): number {
     const len = this.lineLen(r);
-    return Math.min(this.want, this.byChars ? len : Math.max(0, len - 1));
+    return Math.min(colAtScreen(this.lines[r], this.want), this.byChars ? len : Math.max(0, len - 1));
   }
 
   private fnb(r: number = this.row): number {
@@ -1877,7 +1893,7 @@ export class Vim {
     this.depth++;
     const [row, col] = this.cursor;
     const endRow = Math.min(this.last, row + v.lines - 1);
-    const endCol = v.lines === 1 ? col + v.cols - 1 : v.cols;
+    const endCol = v.lines === 1 ? this.screenCol() + v.cols - 1 : v.cols;
     // Como en Vim, repetir no cambia las marcas '< y '> (ni lo que vuelve a seleccionar `gv`), y deshacer vuelve a donde
     // se apretó el `.`.
     const outer = this.repeatingVisual;
@@ -1905,7 +1921,7 @@ export class Vim {
     this.mode = v.linewise ? 'visual-line' : 'visual';
     this.visualAnchor = [row, col];
     // En visual, la cuenta de caracteres puede llegar al salto de línea, como en Vim.
-    this.setCursor([endRow, Math.max(0, Math.min(endCol, this.lines[endRow].length))]);
+    this.setCursor([endRow, colAtScreen(this.lines[endRow], endCol)]);
     if (v.eol) {
       this.want = Infinity;
       this.setCursor([endRow, this.lineLen(endRow)], true);
@@ -1989,6 +2005,7 @@ export class Vim {
     const s = this.undoStack.pop();
     if (!s) {
       this.message = 'Ya estás en el cambio más antiguo';
+      this.want = this.screenCol();
       // Como en Vim, sin nada que deshacer o rehacer corta la macro o el `:normal` que lo corre.
       this.fail();
       return;
@@ -2019,6 +2036,7 @@ export class Vim {
     const s = this.redoStack.pop();
     if (!s) {
       this.message = 'Ya estás en el cambio más reciente';
+      this.want = this.screenCol();
       // Como en Vim, sin nada que deshacer o rehacer corta la macro o el `:normal` que lo corre.
       this.fail();
       return;
@@ -2079,10 +2097,14 @@ export class Vim {
    */
   private ctrlO(): void {
     const kind = this.mode === 'replace' ? 'R' : 'i';
+    // La columna deseada queda la de insertar, medida antes de que el cursor vuelva atrás.
+    const want = this.insertWant ?? this.screenCol();
+    this.insertWant = null;
     const eol = this.col >= this.lineLen();
     const row = this.row;
     const before = this.arrowUsed ? undefined : this.lastChange;
     this.finishInsert(true);
+    this.want = want;
     this.changeBeforeCtrlO = before;
     this.restartEdit = { kind, row, eol, depth: this.processDepth, armed: false };
   }
@@ -2107,7 +2129,7 @@ export class Vim {
     this.restartEdit = null;
     const line = this.lines[this.row];
     let col = this.col;
-    if (((r.eol && this.row === r.row) || this.want > col) && col < line.length && col + widthAt(line, col) === line.length) {
+    if (((r.eol && this.row === r.row) || this.want > this.screenCol()) && col < line.length && col + widthAt(line, col) === line.length) {
       col = line.length;
     }
     this.mode = r.kind === 'R' ? 'replace' : 'insert';
@@ -2120,6 +2142,8 @@ export class Vim {
     this.pendingUndo = this.snapshot();
     this.recordingChange = null;
     this.restartedInsert = true;
+    // El comando de `<C-o>` ya dejó su columna deseada: ↑ y ↓ siguen con ella.
+    this.insertWant = this.want;
   }
 
   /** Lo que se escriba ahora empieza en el cursor (lo que Vim guarda al entrar a insertar). */
@@ -2129,6 +2153,7 @@ export class Vim {
     this.insStopFixed = false;
     this.arrowUsed = false;
     this.insEdited = false;
+    this.insertWant = null;
     this.insertRegPending = 'none';
     this.overwritten = [];
   }
@@ -2197,6 +2222,8 @@ export class Vim {
   }
 
   private insertKey(key: string): void {
+    // Una flecha a los lados que no se mueve tampoco la cambia, y `<C-o>` la lleva a su comando.
+    if (!KEEP_WANT.has(key)) this.insertWant = null;
     if (this.insertRegPending !== 'none') {
       if (this.insertRegPending === 'reg' && key === 'C-r') {
         this.insertRegPending = 'literal';
@@ -2278,6 +2305,7 @@ export class Vim {
         return;
       case 'Left':
         if (this.col > 0) {
+          this.insertWant = null;
           this.col -= widthBefore(line, this.col);
           this.autoIndented = false;
           this.arrowUsed = true;
@@ -2285,6 +2313,7 @@ export class Vim {
         return;
       case 'Right':
         if (this.col < line.length) {
+          this.insertWant = null;
           this.col += widthAt(line, this.col);
           this.autoIndented = false;
           this.arrowUsed = true;
@@ -2294,10 +2323,11 @@ export class Vim {
       case 'Down': {
         const r = key === 'Up' ? this.row - 1 : this.row + 1;
         if (r < 0 || r > this.last) return;
+        // La columna que se busca es la de la primera flecha, aunque una línea corta de en medio no llegue.
+        this.insertWant ??= this.screenCol();
         this.dropAutoIndent();
         this.row = r;
-        // Si la columna cae en la segunda mitad de un emoji, queda en su principio, como en Vim (#207).
-        this.col = charStart(this.lines[r], Math.min(this.col, this.lineLen(r)));
+        this.col = colAtScreen(this.lines[r], this.insertWant);
         this.arrowUsed = true;
         return;
       }
@@ -2497,10 +2527,9 @@ export class Vim {
     // metería medio emoji).
     // Con `<C-o>` solo vuelve si está después del final de la línea, y la columna deseada queda la de insertar: un
     // `<C-o>j` desde el final de una línea vuelve a escribir al final de la de abajo (`curswant` de Vim).
-    const want = this.col;
     if (this.col > 0 && (!ctrlO || this.col >= this.lineLen())) this.col -= widthBefore(this.lines[this.row], this.col);
     this.clampCursor(false);
-    this.want = ctrlO ? want : this.col;
+    this.want = this.screenCol();
     this.finishBlockInsert();
     if (this.recordingChange && s) {
       this.lastChange = { ...this.recordingChange, keys: [...this.recordingChange.keys, ...s.keys, 'Esc'] };
@@ -2626,9 +2655,15 @@ export class Vim {
     // `O` en un bloque va a la otra esquina de la misma línea; fuera de un bloque es `o`, como en Vim.
     if (k === 'o' || (k === 'O' && this.mode !== 'visual-block')) {
       done();
-      const c = this.cursor;
-      this.setCursor(this.visualAnchor);
-      this.visualAnchor = c;
+      const to = this.visualAnchor;
+      // Sin nada que cambiar, la columna deseada es la que ya se veía: sobre un tab, la última (Vim no recalcula
+      // `w_virtcol` si el cursor no se movió).
+      if (cmpPos(to, this.cursor) === 0) {
+        this.want = screenAt(this.lines[this.row], this.col, this.lines[this.row][this.col] === '\t');
+        return;
+      }
+      this.visualAnchor = this.cursor;
+      this.setCursor(to);
       return;
     }
     if (k === 'O') {
@@ -2677,13 +2712,13 @@ export class Vim {
       // Vim (después de `$`, `j` ya no va al final).
       if (!obj) {
         this.col = col;
-        this.want = col;
+        this.want = this.screenCol();
         return;
       }
       // `i(` sobre un par vacío no tiene nada que seleccionar: Vim falla y deja la selección como estaba.
       if (bracketPair(keys[i + 1]) && obj.type === 'exclusive' && cmpPos(obj.end, obj.start) <= 0) {
         this.col = col;
-        this.want = col;
+        this.want = this.screenCol();
         return;
       }
       // Lo de adentro que llega hasta el salto de línea de su última línea: Vim lo selecciona por caracteres con el
@@ -2771,7 +2806,7 @@ export class Vim {
     if (!res && (m.motion === '$' || m.motion === 'g_')) this.want = Infinity;
     // `w`, `W`, `e` y `E` que no encuentran otra palabra al final del texto dejan de seguir el final de la línea (tras
     // `$`), como en Vim: el bloque vuelve a tener borde en la columna del cursor.
-    if (!res && ['w', 'W', 'e', 'E'].includes(m.motion) && this.want === Infinity) this.want = this.col;
+    if (!res && ['w', 'W', 'e', 'E'].includes(m.motion) && this.want === Infinity) this.want = this.screenCol();
     if (res) {
       const vertical = ['j', 'k', 'Up', 'Down'].includes(m.motion);
       if (m.motion === '$') this.want = Infinity;
@@ -2797,7 +2832,7 @@ export class Vim {
     if (col === cc) [anchorCol, col, want] = [at(ar, right), at(cr, left), left];
     this.visualAnchor = [ar, anchorCol];
     this.col = col;
-    this.want = want;
+    this.want = col === want ? this.screenCol() : want;
   }
 
   /** Las filas y columnas del bloque visual, incluidas; tras `$`, hasta el final de cada línea. */
@@ -3032,7 +3067,6 @@ export class Vim {
       }
     }
     this.setCursor([top, cursor]);
-    this.want = this.col;
   }
 
   /**
@@ -3239,7 +3273,8 @@ export class Vim {
 
   private visualChange(op: string, sel: { start: Pos; end: Pos; linewise: boolean }): VisualChange {
     const lines = sel.end[0] - sel.start[0] + 1;
-    const cols = lines === 1 ? sel.end[1] - sel.start[1] + 1 : sel.end[1];
+    const end = screenAt(this.lines[sel.end[0]], sel.end[1], true);
+    const cols = lines === 1 ? end - screenAt(this.lines[sel.start[0]], sel.start[1]) + 1 : end;
     const eol = !sel.linewise && this.want === Infinity;
     return { op, linewise: sel.linewise, lines, cols, ...(eol ? { eol } : {}) };
   }
