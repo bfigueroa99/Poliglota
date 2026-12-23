@@ -9,7 +9,7 @@ import { dayOf, emptyProgress, type Progress } from './core/game';
 import { exerciseKey } from './core/review';
 import { fullProgress } from './test/fullProgress';
 import { RETRY_DELAYS_MS } from './state';
-import { network, renderApp, savedProgress, seedProgress } from './test/utils';
+import { FRIENDS_ROUTE, network, renderApp, savedProgress, seedProgress } from './test/utils';
 
 /**
  * Como en una red de verdad, el progreso del servidor tarda en llegar: React alcanza a dibujar la sesión antes.
@@ -30,6 +30,7 @@ describe('sincronizar con el servidor', () => {
     network.routes = {
       'GET auth/me/': () => ({ status: 200, json: { user: null } }),
       'GET csrf/': () => ({ status: 204 }),
+      ...FRIENDS_ROUTE,
       'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
       'POST auth/register/': () => ({ status: 201, json: { user: { username: 'ana' } } }),
       // Una cuenta nueva no tiene progreso guardado.
@@ -63,6 +64,7 @@ describe('sincronizar con el servidor', () => {
     network.routes = {
       'GET auth/me/': () => ({ status: 200, json: { user: { username: 'ana' } } }),
       'GET csrf/': () => ({ status: 204 }),
+      ...FRIENDS_ROUTE,
       'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
       'GET tracks/vim/': () => ({ status: 404, json: { error: 'No existe.' } }),
       'GET progress/': () => ({ status: 200, json: { progress: stored, updated_at: '2026-11-29T12:00:00Z' } }),
@@ -85,6 +87,7 @@ describe('sincronizar con el servidor', () => {
     network.routes = {
       'GET auth/me/': () => ({ status: 200, json: { user: null } }),
       'GET csrf/': () => ({ status: 204 }),
+      ...FRIENDS_ROUTE,
       'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
       'POST auth/login/': () => ({ status: 200, json: { user: { username: 'ana' } } }),
       // La primera vez el servidor falla; después responde.
@@ -122,6 +125,7 @@ describe('lo jugado sin cuenta, al entrar a una (issue #166)', () => {
     network.routes = {
       'GET auth/me/': () => ({ status: 200, json: { user: null } }),
       'GET csrf/': () => ({ status: 204 }),
+      ...FRIENDS_ROUTE,
       'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
       [`POST auth/${kind}/`]: () => ({ status: kind === 'register' ? 201 : 200, json: { user: { username: 'ana' } } }),
       'GET progress/': () => ({ status: 200, json: { progress: stored, updated_at: stored ? '2026-11-29T12:00:00Z' : null } }),
@@ -153,6 +157,7 @@ describe('lo guardado antes de que el servidor revisara las fechas', () => {
     network.routes = {
       'GET auth/me/': () => ({ status: 200, json: { user: null } }),
       'GET csrf/': () => ({ status: 204 }),
+      ...FRIENDS_ROUTE,
       'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
       'POST auth/login/': () => ({ status: 200, json: { user: { username: 'ana' } } }),
       'GET progress/': () => ({ status: 200, json: { progress: stored, updated_at: '2026-11-29T12:00:00Z' } }),
@@ -185,6 +190,7 @@ describe('lo que el progreso ya ganó', () => {
     network.routes = {
       'GET auth/me/': () => ({ status: 200, json: { user: { username: 'ana' } } }),
       'GET csrf/': () => ({ status: 204 }),
+      ...FRIENDS_ROUTE,
       'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
       'GET progress/': () => ({ status: 200, json: { progress: stored, updated_at: '2026-11-29T12:00:00Z' } }),
       'PUT progress/': (body) => {
@@ -212,6 +218,7 @@ describe('lo que el servidor no guardó', () => {
     network.routes = {
       'GET auth/me/': () => ({ status: 200, json: { user: { username: 'ana' } } }),
       'GET csrf/': () => ({ status: 204 }),
+      ...FRIENDS_ROUTE,
       'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
       'GET progress/': () => ({ status: 200, json: { progress: null, updated_at: null } }),
       'PUT progress/': (body) => {
@@ -258,6 +265,7 @@ describe('la app abierta en dos pestañas', () => {
 
 describe('al volver la conexión, sin cerrar la app (#169)', () => {
   const session = (server: { progress: Progress | null }, uploads: Progress[]) => ({
+    ...FRIENDS_ROUTE,
     'GET auth/me/': () => ({ status: 200, json: { user: { username: 'ana' } } }),
     'GET csrf/': () => ({ status: 204 }),
     'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),

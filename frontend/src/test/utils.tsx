@@ -8,6 +8,7 @@ import axe from 'axe-core';
 import { StrictMode, type ReactElement } from 'react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { App } from '../App';
+import type { FriendsList } from '../api';
 import { emptyProgress, type Progress } from '../core/game';
 import { GameProvider } from '../state';
 import { parseKeys } from '../vim/keys';
@@ -30,6 +31,12 @@ export const network = {
   routes: null as Record<string, Route> | null,
   unhandled: [] as string[],
   calls: [] as { method: string; path: string; body: unknown }[],
+};
+
+/** La racha con amigos de quien no comparte con nadie: el perfil la pide al abrirse con una cuenta. */
+export const EMPTY_FRIENDS: FriendsList = { friends: [], requests: [], sent: [], invite: null, blocked: [], limit: 5 };
+export const FRIENDS_ROUTE: Record<string, Route> = {
+  'GET friends/': () => ({ status: 200, json: EMPTY_FRIENDS }),
 };
 
 beforeEach(() => {

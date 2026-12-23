@@ -1,11 +1,12 @@
 # Backend de Políglota
 
-Un servidor Django que le suma a la app tres cosas:
+Un servidor Django que le suma a la app cuatro cosas:
 
 - **Cuentas** con sesión de Django (cookie, sin tokens) y el **progreso guardado en el servidor**, para jugar en
   varios dispositivos. El servidor guarda el `Progress` que manda el navegador tal cual, después de validarlo; juntar
   lo de dos dispositivos es trabajo del cliente.
 - Un **ranking** de XP: el de la semana (desde el lunes a las 00:00 en `DJANGO_TIME_ZONE`) y el de siempre.
+- La **racha con amigos**: dos cuentas que se aceptan ven los días seguidos que llevan las dos (`friends/`).
 - El **contenido** (pistas, mundos, niveles y ejercicios) en la base de datos, editable desde el admin de Django.
 
 El editor Vim y la corrección de los ejercicios siguen en el navegador. Django 6.1, gunicorn, WhiteNoise para los
@@ -36,8 +37,8 @@ Los tests no necesitan variables de entorno ni red:
 ```
 
 Con `POSTGRES_HOST` (y los demás `POSTGRES_*`) apuntando a un PostgreSQL, los tests corren sobre él y suman los que
-SQLite no puede probar: dos guardados del mismo jugador a la vez, con hilos y conexiones de verdad, y el candado de
-`migrate_locked`. El usuario tiene que poder crear la base `test_<POSTGRES_DB>`.
+SQLite no puede probar: dos guardados del mismo jugador a la vez y dos cambios de la racha con amigos a la vez, con hilos y
+conexiones de verdad, y el candado de `migrate_locked`. El usuario tiene que poder crear la base `test_<POSTGRES_DB>`.
 
 ## La API
 
@@ -56,6 +57,11 @@ de la cookie `csrftoken` (la cookie se lee desde JavaScript).
 | `GET /api/leaderboard/?period=week\|all` | `{"period", "entries": [{"rank", "username", "xp", "medal"}], "me": {"rank", "xp", "medal"} \| null}`. Los 20 primeros; `week` por omisión. `medal` es la medalla que el jugador destaca, `{"track", "grade"}` (`grade`: `bronce`, `plata`, `oro` o `epica`), o `null`. |
 | `POST /api/certificates/` `{"track"}` | Emite el certificado de esa pista, o devuelve el que ya tiene: 201 (nuevo) o 200 `{"certificate": {"code", "name", "track", "trackName", "issuedAt"}}`. Solo si el progreso **guardado** lo respalda: el reclamo en `certificates`, el examen aprobado en `exams` (con `passedAt` y una mejor nota que aprueba: el 90 % de `total`, redondeado hacia arriba) y todos los niveles de la pista (los saltados cuentan); en JavaScript y Python, además, sus talleres y labs con todos los pasos (`progress/certification.py`). Si no, 409 `{"errors": ["…"]}` con lo que falta. 401 sin sesión, 404 `{"error": "No hay una pista con ese id."}`, 429 pasados 30 pedidos por minuto del mismo jugador. |
 | `GET /api/certificates/<código>/` | Público, sin sesión: `{"certificate": {"code", "name", "track", "trackName", "issuedAt"}}`, o 404 `{"error": "No hay un certificado con ese código."}`. El código son 10 caracteres de `23456789ABCDEFGHJKMNPQRSTUVWXYZ` (sin los que se confunden al copiarlos). Solo eso: ni el usuario ni el progreso. |
+| `GET /api/friends/` | La racha con amigos de quien tiene la sesión: `{"friends": [{"id", "username", "days"}], "requests": [{"id", "username"}], "sent": [{"id", "on"}], "invite": {"code", "expiresAt"} \| null, "blocked": [{"id", "username"}], "limit"}` (ver «Racha con amigos»). |
+| `POST /api/friends/invite/` · `DELETE /api/friends/invite/` | Crea un código nuevo (201; el anterior deja de servir) o lo anula (200). 409 `{"error": "…"}` con 5 rachas compartidas o 5 solicitudes sin responder. |
+| `POST /api/friends/redeem/` `{"code"}` | Usa el código de otra persona: le deja una solicitud. 404 `{"error": "Ese código no sirve: …"}`, siempre igual, si está mal escrito, usado, vencido o de alguien con quien hay un bloqueo; 409 si es propio, si ya comparten o si no queda lugar; 429 pasados 10 intentos en 10 minutos. |
+| `POST /api/friends/<id>/accept/` · `POST /api/friends/<id>/block/` · `DELETE /api/friends/<id>/` | Aceptar una solicitud (solo quien creó el código); cortar y bloquear; dejar de compartir, rechazar o retirar. 404 `{"error": "Eso ya no está. …"}` con un id ajeno o que no existe. |
+| `DELETE /api/friends/blocks/<id>/` | Desbloquear a alguien. |
 | `GET /api/tracks/` | `{"tracks": [Track, …]}` en el orden de la app, con `ETag` (y 304 con `If-None-Match`). |
 | `GET /api/tracks/?summary=1` | `{"tracks": […]}`: las mismas pistas con sus datos y mundos, pero cada nivel es solo `{id, title, boss?, exerciseCount}` (sin lección ni ejercicios). Mismo orden; su propia `ETag` y 304. |
 | `GET /api/tracks/<id>/` | `{"track": Track}`: una pista completa, igual que en la lista, con su `ETag` y 304; 404 `{"error": "No existe esa pista."}`. |
@@ -155,6 +161,15 @@ Detalles que importan al cliente:
   30 s de atraso (se guarda en caché); `me` se calcula siempre en el momento. `medal` es la que el jugador destaca
   (`look.medal`) con el grado que respaldan sus niveles guardados: se calcula al guardar el progreso, y si no la
   respaldan (o no destaca ninguna) va `null`. La app no muestra una medalla de una pista o un grado que no conoce.
+- **Racha con amigos** (`friends/`; el diseño y lo que se quiere evitar, en
+  `docs/superpowers/specs/2026-12-22-racha-con-amigos-design.md`): todo pide sesión (401 sin ella) y cada cambio contesta la
+  lista entera al día. Las reglas están en `friends/service.py`, y toda consulta parte de las amistades propias. `requests`
+  son quienes usaron el código propio y esperan respuesta; `sent`, las solicitudes propias, **sin nombre** hasta que las
+  acepten. `days` son los días seguidos en que los dos mantuvieron su racha, desde que aceptaron y **hasta ayer** (el día del
+  servidor, `DJANGO_TIME_ZONE`): se calculan al mirar con `streak` y `freezes` de los dos progresos (`friends/streak.py`),
+  así que no hay un contador que corregir cuando alguien sube tarde. La racha del otro se mira una sola vez por día y queda
+  en `DailyStreak`: mirar la lista a cada rato no dice a qué hora juega. Los ids son UUID al azar. Una cuenta desactivada desaparece de las listas; borrarla
+  borra lo suyo.
 - **Contenido**: cada pista tiene exactamente la forma de `Track` en `src/core/types.ts`, con las claves en el orden
   del tipo. Los opcionales vacíos no se mandan (`hint`, `code`, `placeholder`, `caseSensitive` falso,
   `minAccuracy`, `feedback`, `lineFeedback`) y `boss` solo va cuando es `true`. La lista completa pesa cientos de KB:
@@ -415,6 +430,18 @@ botón, a lo más una hora después de que vuelva a mirarla. Lo que importa si s
 
   El progreso no se toca: no vive en ese caché.
 
+**Volver a una versión sin la racha con amigos.** `friends/0001_initial` solo crea tablas propias, y `migrate friends zero`
+las quita (con las rachas compartidas y los bloqueos) sin tocar cuentas ni progreso. Tiene que correrlo el código nuevo: el
+anterior no conoce `friends` y responde «No installed app with label 'friends'». Y va con el backend detenido, porque en los
+dos órdenes hay un rato en que borrar una cuenta en el admin da error: con el código nuevo y sin las tablas, falla siempre;
+con el código anterior y las tablas puestas, falla si la cuenta tiene filas ahí.
+
+```bash
+docker compose stop backend
+docker compose run --rm -e POLIGLOTA_MIGRATE_ON_START=0 backend python manage.py migrate friends zero
+git checkout <versión anterior> && docker compose up -d --build
+```
+
 **Varias réplicas del backend** (`docker compose up -d --scale backend=3`; nginx reparte entre ellas): el
 entrypoint migra con `migrate_locked`, así que migra una y las demás esperan el candado. Quien prefiera migrar a mano
 antes de levantarlas pone `POLIGLOTA_MIGRATE_ON_START=0` en `.env` y, en cada actualización:
@@ -470,7 +497,12 @@ manage.py import_content`.
   después del último cambio: jugando no se acerca).
 - **Certificados**: 30 `POST /api/certificates/` por minuto por jugador (la pantalla del certificado pide uno cuando
   el progreso guardado ya tiene el reclamo, y no vuelve a pedirlo).
-- Los cuatro contadores viven en la memoria de cada proceso (`CACHES` en `config/settings.py`): con N workers de
+- **Racha con amigos** (`friends/service.py`): 10 códigos usados cada 10 minutos por jugador, buenos o malos, y 30 de los
+  demás cambios por minuto; pasado eso, 429 con `Retry-After`. Además, 5 rachas compartidas y 5 solicitudes sin responder por
+  persona; un código vence a los 7 días y una solicitud a los 14. Un código de alguien que te bloqueó hace las mismas
+  consultas que uno que no existe, para que la demora no los distinga; lo que queda es esperar el candado si esa persona está
+  cambiando algo en ese instante.
+- Estos contadores viven en la memoria de cada proceso (`CACHES` en `config/settings.py`): con N workers de
   gunicorn el límite real es N veces el de arriba, y se pierden al reiniciar.
 - **nginx**, por IP: el login y el registro de la API y el login del admin, 10 por minuto entre los tres (con una
   ráfaga de 5); el resto de la API, el admin y sus archivos, 10 por segundo (ráfaga de 30). Pasado eso responde 429;

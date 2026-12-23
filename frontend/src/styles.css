@@ -3981,6 +3981,94 @@ a.path-link:hover {
   }
 }
 
+/* ── Racha con amigos ───────────────────────────────────────────────────────── */
+
+/* screens/profile/Friends.tsx. Cada persona, en su fila: quién y su racha a la izquierda, los botones a la derecha; en el
+   celular, los botones bajan. */
+.friends-card h3 {
+  margin: 0 0 6px;
+  font-size: var(--text-base);
+}
+
+.friends-note:empty {
+  margin: 0;
+}
+
+.friends-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.friends-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.friends-who {
+  display: grid;
+  flex: 1 1 200px;
+  min-width: 0;
+  /* Un nombre de usuario puede tener 150 caracteres sin espacios. */
+  overflow-wrap: anywhere;
+}
+
+.friends-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.friends-ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 16px 24px;
+  margin-bottom: 16px;
+}
+
+.friends-ways p {
+  overflow-wrap: anywhere;
+}
+
+.friends-ways label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+
+.friends-code {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Bajo el campo, el texto deja lugar al anillo de foco. */
+.friends-code ~ p {
+  margin-top: 10px;
+}
+
+.friends-code input {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.friends-error {
+  margin: 8px 0;
+  color: var(--bad-text);
+  font-size: var(--text-sm);
+}
+
 /* ── Vitrina del perfil ─────────────────────────────────────────────────────── */
 
 /* «Tu estilo» (screens/profile/Showcase.tsx): temas, mascotas y la tienda, cada grupo con su rótulo. En cada tarjeta, lo
@@ -4597,6 +4685,8 @@ a.path-link:hover {
   border: 1px solid var(--bad);
   background: var(--bad-soft);
   font-weight: 600;
+  /* Puede nombrar a otra persona: un nombre de usuario tiene hasta 150 caracteres sin espacios. */
+  overflow-wrap: anywhere;
   animation: rise-in var(--dur-enter) var(--ease-out);
 }
 
@@ -4636,6 +4726,11 @@ body::before {
 
 .account h2 {
   font-size: var(--text-lg);
+}
+
+/* El nombre de usuario propio: hasta 150 caracteres sin espacios. */
+.account-session {
+  overflow-wrap: anywhere;
 }
 
 .account-form {

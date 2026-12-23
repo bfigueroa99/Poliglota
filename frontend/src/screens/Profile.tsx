@@ -1,4 +1,4 @@
-// El perfil: nivel, estadísticas, la semana y el calendario de la racha, insignias del mes, logros, certificaciones,
+// El perfil: nivel, estadísticas, la semana y el calendario de la racha, la racha con amigos, insignias del mes, logros, certificaciones,
 // avance por pista, la vitrina («Tu estilo»: temas, mascotas y la tienda), el estante de medallas y los ajustes (meta diaria,
 // modo, sonido, exportar, importar y reiniciar).
 
@@ -15,6 +15,7 @@ import { StreakCalendar, WeekChart } from '../ui/History';
 import { AchievementIcon, Glyph } from '../ui/Icons';
 import { plural } from '../ui/plural';
 import { setSoundEnabled, soundEnabled } from '../ui/sound';
+import { Friends } from './profile/Friends';
 import { MedalShelf } from './profile/MedalShelf';
 import { Showcase } from './profile/Showcase';
 
@@ -130,6 +131,8 @@ export function Profile() {
         <WeekChart progress={progress} />
         <StreakCalendar progress={progress} />
       </div>
+
+      <Friends />
 
       <h2 className="section-title">Insignias del mes <span className="muted small">{badges.length}</span></h2>
       <div className="card badges">
@@ -359,10 +362,15 @@ function AccountCard() {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!left || user) return;
-    setLeft(false);
-    setClosedNote(true);
     const active = document.activeElement;
     if (!active || active === document.body) heading.current?.focus();
+    // En otra tarea, y no aquí: si algo más del perfil cambia a la vez (la racha con amigos se va con la sesión), React
+    // corre este efecto y el render siguiente en el mismo commit, y la región nacería con su texto.
+    const id = window.setTimeout(() => {
+      setLeft(false);
+      setClosedNote(true);
+    });
+    return () => window.clearTimeout(id);
   }, [left, user]);
 
   if (checking) {

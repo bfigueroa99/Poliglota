@@ -18,5 +18,6 @@ urlpatterns = [
     path("api/health/", views.health, name="health"),
     path("api/", include("accounts.urls")),
     path("api/", include("progress.urls")),
+    path("api/", include("friends.urls")),
     path("api/", include("content.urls")),
 ]
