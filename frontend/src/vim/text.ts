@@ -740,11 +740,88 @@ export function screenAt(line: string, col: number, end = false): number {
   return end && c < line.length ? seen + cellsAt(line, c, seen) - 1 : seen;
 }
 
+/** Lo que un bloque de columnas `left` a `right` (de la pantalla, incluidas) toma de una línea. */
+export interface BlockSlice {
+  /** Los caracteres que el bloque toca, enteros: `line.slice(from, to)`. */
+  from: number;
+  to: number;
+  /** Las columnas de ese primer carácter que quedan antes del bloque, y las del último que quedan después. */
+  before: number;
+  after: number;
+  /** La línea termina antes del bloque. */
+  short: boolean;
+  /** Los caracteres que empiezan dentro del bloque y, si se copian, los espacios que valen los que quedan a medias. */
+  inner: [number, number];
+  pad: [number, number];
+}
+
+/**
+ * Como `block_prep` de Vim: un tab o un emoji a medias dentro del bloque cuenta entero para borrar o reemplazar (lo que
+ * sobra queda en espacios) y, para copiar, vale espacios.
+ */
+export function blockSlice(line: string, left: number, right: number): BlockSlice {
+  let c = 0;
+  let seen = 0;
+  let cells = 0;
+  while (c < line.length && (cells = cellsAt(line, c, seen)) + seen <= left) {
+    seen += cells;
+    c += widthAt(line, c);
+  }
+  const width = right - left + 1;
+  if (c >= line.length) {
+    return { from: c, to: c, before: 0, after: 0, short: seen < left, inner: [c, c], pad: [seen < left ? width : 0, 0] };
+  }
+  const from = c;
+  const before = left - seen;
+  let start = from;
+  let lead = 0;
+  if (before > 0) {
+    // El primer carácter empieza antes del bloque: adentro solo está el resto.
+    lead = Math.min(seen + cells - 1, right) - left + 1;
+    start = from + widthAt(line, from);
+  }
+  let end = start;
+  let last = from;
+  while (c < line.length && seen <= right) {
+    last = c;
+    cells = cellsAt(line, c, seen);
+    seen += cells;
+    c += widthAt(line, c);
+    if (seen - 1 <= right) end = Math.max(start, c);
+  }
+  const after = Math.max(0, seen - 1 - right);
+  const tail = after > 0 && last >= start ? cells - after : 0;
+  return { from, to: c, before, after, short: false, inner: [start, end], pad: [lead, tail] };
+}
+
+/**
+ * Mete `text` en la columna `screen` de la pantalla, como `block_insert` de Vim: rellena una línea corta y parte en
+ * espacios un tab que cae a medias. Un emoji no se puede partir: el texto va antes de él, con los espacios que falten.
+ */
+export function insertAtScreen(line: string, screen: number, text: string): string {
+  const at = colAtScreen(line, screen);
+  const start = screenAt(line, at);
+  const head = line.slice(0, at) + ' '.repeat(screen - start) + text;
+  if (start === screen || line[at] !== '\t') return head + line.slice(at);
+  return head + ' '.repeat(screenAt(line, at, true) + 1 - screen) + line.slice(at + 1);
+}
+
+/**
+ * Lo que `do_put` de Vim cree que mide una pieza de un bloque al calcular los espacios que la completan: cuenta por bytes,
+ * así que un tab vale ocho y cada byte de más de un carácter, cuatro (como se vería suelto, `<a9>`). Por eso en Vim una
+ * pieza con una `é` o un emoji casi nunca lleva espacios.
+ */
+export function putCells(piece: string): number {
+  let cells = 0;
+  for (const ch of piece) cells += ch === '\t' ? 8 : cellsAt(ch, 0, 0) + 4 * (new TextEncoder().encode(ch).length - 1);
+  return cells;
+}
+
 /** Los caracteres que ocupan dos columnas: los emojis y las letras de Asia oriental. */
 const WIDE = /^(?:\p{Emoji_Presentation}|(?=[\u{1f000}-\u{1ffff}])\p{Extended_Pictographic}|[\u{20000}-\u{3fffd}\u1100-\u115f\u2e80-\u303e\u3041-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6])/u;
 
 /** Cuántas columnas de la pantalla ocupa el carácter `col` si empieza en la columna `screen`. */
-function cellsAt(line: string, col: number, screen: number): number {
+export function cellsAt(line: string, col: number, screen: number): number {
   if (line[col] === '\t') return 8 - (screen % 8);
   return line[col] >= '\u1100' && WIDE.test(line.slice(col, col + 2)) ? 2 : 1;
 }

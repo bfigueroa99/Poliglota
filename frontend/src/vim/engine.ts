@@ -9,6 +9,7 @@ import { afterSentence, sentenceMotion, sentenceObject } from './sentences';
 import { tagBlock } from './tags';
 import { compilePattern, compileReplacement, escapeVimLiteral, expandReplacement, nextIndex } from './pattern';
 import {
+  blockSlice,
   bracketPair,
   charAt,
   charClass,
@@ -21,10 +22,12 @@ import {
   firstNonBlank,
   identUnderCursor,
   indentOf,
+  insertAtScreen,
   matchBracket,
   onChar,
   quotePair,
   screenAt,
+  putCells,
   widthAt,
   widthBefore,
   wordBackward,
@@ -61,7 +64,7 @@ interface VisualMarks {
   want: number;
 }
 
-/** Un bloque visual: filas y columnas, incluidas. `right` es `Infinity` cuando llega al final de cada línea (`$`). */
+/** Un bloque visual: filas y columnas de la pantalla, incluidas. `right` es `Infinity` cuando llega al final de cada línea (`$`). */
 interface BlockRect {
   top: number;
   bottom: number;
@@ -78,6 +81,8 @@ interface BlockInsert {
   /** `c` es el cambio de un bloque (`op_change` de Vim): lo escrito va a las demás líneas desde la columna izquierda. */
   kind: 'I' | 'A' | 'c';
   rect: BlockRect;
+  /** El primer carácter del bloque en su primera línea. */
+  from: number;
   col: number;
   pre: number;
   /** El largo de la línea más larga del bloque antes de escribir: tras `$`, su borde derecho. */
@@ -429,6 +434,8 @@ export class Vim {
   private repeatRect: BlockRect | null = null;
   /** La inserción en curso salió de `I` o `A` en un bloque: al salir, lo escrito en la primera línea va a las demás. */
   private blockIns: BlockInsert | null = null;
+  /** Dónde empezaba, en su primera línea, el último bloque que tomó un operador (`setCursor` no pasa del final). */
+  private blockAt = 0;
   private lastVisual: VisualMarks | null = null;
   /** `.` repite un operador visual: como en Vim (`redo_VIsual_busy`), no cambia la última selección. */
   private repeatingVisual = false;
@@ -539,7 +546,8 @@ export class Vim {
   get selection(): { start: Pos; end: Pos; linewise: boolean; block?: { left: number; right: number } } | null {
     if (this.mode === 'visual-block') {
       const { top, bottom, left, right } = this.blockRect();
-      return { start: [top, left], end: [bottom, right], linewise: false, block: { left, right } };
+      const at = (r: number, screen: number) => (screen === Infinity ? Infinity : this.colOrPast(r, screen));
+      return { start: [top, at(top, left)], end: [bottom, at(bottom, right)], linewise: false, block: { left, right } };
     }
     if (this.mode !== 'visual' && this.mode !== 'visual-line') return null;
     const [a, b] = this.ordered(this.visualAnchor, this.cursor);
@@ -787,6 +795,12 @@ export class Vim {
     const end = !this.inserting && !(this.byChars && cmpPos(this.cursor, this.visualAnchor) <= 0);
     const line = this.lines[this.row];
     return screenAt(line, this.col, end && line[this.col] === '\t');
+  }
+
+  /** El carácter que se ve en la columna `screen` de la fila `r`; pasado el final, cuántas columnas más allá. */
+  private colOrPast(r: number, screen: number): number {
+    const line = this.lines[r];
+    return colAtScreen(line, screen) + Math.max(0, screen - screenAt(line, line.length));
   }
 
   private colFor(r: number): number {
@@ -1810,27 +1824,39 @@ export class Vim {
    */
   private putBlock(val: Register, n: number, before: boolean): void {
     // Como `p` en Vim: después del carácter del cursor, salvo en una línea vacía, donde no hay carácter.
-    this.placeBlock(val, n, this.row, before || this.lineLen() === 0 ? this.col : this.col + 1);
+    const line = this.lines[this.row];
+    this.placeBlock(val, n, this.row, before || line === '' ? screenAt(line, this.col) : screenAt(line, this.col, true) + 1);
   }
 
-  /** Pone las piezas de un bloque desde `row`, en la columna `col` (que puede ser el final de la línea). */
-  private placeBlock(val: Register, n: number, row: number, col: number): void {
+  /**
+   * Pone las piezas de un bloque desde `row`, en la columna `screen` de la pantalla (que puede ser el final de la línea).
+   * Un tab que cae a medias se parte en espacios; un emoji no se puede partir, y la pieza va antes de él.
+   */
+  private placeBlock(val: Register, n: number, row: number, screen: number): void {
     const pieces = val.text.split('\n');
     const width = val.block!.width;
+    let first = 0;
     pieces.forEach((piece, j) => {
       const r = row + j;
       if (r > this.last) this.lines.push('');
       const line = this.lines[r];
-      const short = line.length <= col;
+      const total = screenAt(line, line.length);
+      const at = colAtScreen(line, screen);
+      const start = screenAt(line, at);
+      // Un tab a medias se parte en espacios; un emoji no se puede partir, y queda después de lo puesto.
+      const split = at < line.length && start < screen && line[at] === '\t';
+      const before = line.slice(0, at) + ' '.repeat(screen - start);
+      const after = split ? ' '.repeat(screenAt(line, at, true) + 1 - screen) + line.slice(at + 1) : line.slice(at);
       let ins = '';
       for (let k = 0; k < n; k++) {
         ins += piece;
-        if (k < n - 1 || !short) ins += ' '.repeat(Math.max(0, width - piece.length));
+        if (k < n - 1 || total > screen) ins += ' '.repeat(Math.max(0, width - putCells(piece)));
       }
-      this.lines[r] = line.slice(0, col).padEnd(col, ' ') + ins + line.slice(col);
-      this.putSpan = [[row, col], [r, Math.max(col, col + ins.length - 1)]];
+      this.lines[r] = before + ins + after;
+      if (j === 0) first = before.length;
+      this.putSpan = [[row, first], [r, Math.max(before.length, before.length + ins.length - 1)]];
     });
-    this.setCursor([row, col]);
+    this.setCursor([row, first]);
   }
 
   /** Une `n` líneas. Con `raw` (`gJ`), tal cual: ni quita la sangría ni pone un espacio. */
@@ -1901,7 +1927,8 @@ export class Vim {
     if (v.block) {
       // Un bloque se repite con sus columnas exactas aunque una línea corta no deje poner el cursor en ellas.
       const eol = v.eol || this.want === Infinity;
-      this.repeatRect = { top: row, bottom: endRow, left: col, right: eol ? Infinity : col + v.cols - 1 };
+      const left = screenAt(this.lines[row], col);
+      this.repeatRect = { top: row, bottom: endRow, left, right: eol ? Infinity : left + v.cols - 1 };
       this.mode = 'visual-block';
       if (v.op === 'I' || v.op === 'A') this.blockInsert(v.op, v.count ?? 1, [row, col]);
       else this.blockOperator(v.op, lc.reg, { ch: v.ch, undoAt: [row, col] });
@@ -2570,7 +2597,7 @@ export class Vim {
   /**
    * `gv`, como `nv_gv_cmd` de Vim: vuelve a seleccionar la última selección, en su modo y con su columna deseada (tras
    * `$`, hasta el final de cada línea). Desde visual, la cambia por la actual, que pasa a ser la última. Un final en una
-   * fila o una columna que ya no existe queda en la última, y el cursor puede quedar sobre el salto de línea.
+   * fila o una columna que ya no existe queda en la última, uno a mitad de un emoji queda en su principio, y el cursor puede quedar sobre el salto de línea.
    */
   private reselectVisual(): void {
     const v = this.lastVisual;
@@ -2584,7 +2611,7 @@ export class Vim {
     }
     const clamp = ([r, c]: Pos): Pos => {
       const row = Math.min(r, this.last);
-      return [row, Math.min(c, this.lineLen(row))];
+      return [row, charStart(this.lines[row], Math.min(c, this.lineLen(row)))];
     };
     this.mode = v.mode;
     this.visualAnchor = clamp(v.start);
@@ -2823,27 +2850,29 @@ export class Vim {
    * guarda la que quería.
    */
   private swapBlockCorners(): void {
-    const [ar, ac] = this.visualAnchor;
+    const [ar] = this.visualAnchor;
     const [cr, cc] = this.cursor;
-    const left = Math.min(ac, cc);
-    const right = Math.max(ac, cc);
-    const at = (r: number, c: number) => Math.min(c, this.lineLen(r));
+    // Tras `$`, `O` vuelve a las columnas que de verdad tienen las esquinas.
+    this.want = 0;
+    const { left, right } = this.blockRect();
+    const at = (r: number, screen: number) => colAtScreen(this.lines[r], screen);
     let [anchorCol, col, want] = [at(ar, left), at(cr, right), right];
     if (col === cc) [anchorCol, col, want] = [at(ar, right), at(cr, left), left];
     this.visualAnchor = [ar, anchorCol];
     this.col = col;
-    this.want = col === want ? this.screenCol() : want;
+    this.want = want;
   }
 
   /** Las filas y columnas del bloque visual, incluidas; tras `$`, hasta el final de cada línea. */
   private blockRect(): BlockRect {
     if (this.repeatRect) return this.repeatRect;
     const [ar, ac] = this.visualAnchor;
+    const [a, b] = [this.lines[ar], this.lines[this.row]];
     return {
       top: Math.min(ar, this.row),
       bottom: Math.max(ar, this.row),
-      left: Math.min(ac, this.col),
-      right: this.want === Infinity ? Infinity : Math.max(ac, this.col),
+      left: Math.min(screenAt(a, ac), screenAt(b, this.col)),
+      right: this.want === Infinity ? Infinity : Math.max(screenAt(a, ac, true), screenAt(b, this.col, true)),
     };
   }
 
@@ -2915,41 +2944,59 @@ export class Vim {
     const rect = this.blockRect();
     const { top, bottom, left } = rect;
     const right = opts.toEol ? Infinity : rect.right;
-    const before: Snapshot = { lines: [...this.lines], cursor: opts.undoAt ?? [top, left], from: top };
+    const before: Snapshot = { lines: [...this.lines], cursor: opts.undoAt ?? [top, this.colOrPast(top, left)], from: top };
     this.emptyDelete = null;
     this.rememberVisual();
     before.visual = this.lastVisual;
     this.mode = 'normal';
     let longest = 0;
-    for (let r = top; r <= bottom; r++) longest = Math.max(longest, this.lines[r].length);
+    for (let r = top; r <= bottom; r++) longest = Math.max(longest, screenAt(this.lines[r], this.lines[r].length));
     const span = right === Infinity ? longest - left + 1 : right - left + 1;
     const width = right === Infinity ? Math.max(1, span - 1) : span;
     const pieces: string[] = [];
+    let at = left;
     for (let r = top; r <= bottom; r++) {
       const line = this.lines[r];
-      const end = right === Infinity ? line.length : Math.min(line.length, right + 1);
-      const piece = line.slice(left, end);
-      pieces.push(line.length < left ? ' '.repeat(span) : piece);
-      if (line.length <= left) continue;
-      let next = piece;
-      if (op === 'd' || op === 'c') next = '';
-      else if (op === 'r') next = opts.ch!.repeat(piece.length);
-      else if (op === 'u') next = piece.toLowerCase();
-      else if (op === 'U') next = piece.toUpperCase();
-      else if (op === '~') next = [...piece].map(toggleCase).join('');
-      this.lines[r] = line.slice(0, left) + next + line.slice(end);
+      const cut = blockSlice(line, left, right === Infinity ? longest : right);
+      pieces.push(' '.repeat(cut.pad[0]) + line.slice(...cut.inner) + ' '.repeat(cut.pad[1]));
+      if (r === top) at = cut.from;
+      if (cut.from === cut.to) continue;
+      // Borrar o reemplazar parte un tab o un emoji a medias: lo que queda fuera del bloque son espacios.
+      let [from, to] = [cut.from, cut.to];
+      let next = '';
+      const [before, after] = [' '.repeat(cut.before), ' '.repeat(cut.after)];
+      if (op === 'd' || op === 'c') next = before + after;
+      else if (op === 'r') {
+        const cells = Math.min(right, screenAt(line, line.length) - 1) - left + 1;
+        const wide = screenAt(opts.ch!, opts.ch!.length);
+        // Uno de dos columnas entra la mitad de las veces; un espacio completa lo que sobra si la línea pasa del bloque.
+        const rest = right !== Infinity && screenAt(line, line.length) > right ? cells % wide : 0;
+        next = before + opts.ch!.repeat(Math.floor(cells / wide)) + ' '.repeat(rest) + after;
+      } else {
+        [from, to] = cut.inner;
+        const piece = line.slice(from, to);
+        next = op === 'u' ? piece.toLowerCase() : op === 'U' ? piece.toUpperCase() : op === '~' ? [...piece].map(toggleCase).join('') : piece;
+      }
+      if (r === top && op !== 'y') at += op === 'd' || op === 'c' ? cut.before : 0;
+      this.lines[r] = line.slice(0, from) + next + line.slice(to);
     }
     if (op !== 'r' && op !== '~' && op !== 'u' && op !== 'U') {
       this.store(reg, pieces.join('\n'), false, op === 'y' ? 'yank' : 'delete', { width });
     }
-    this.setCursor([top, left]);
+    this.blockAt = at;
+    this.setCursor([top, at]);
     if (op === 'y') return;
     const eol = right === Infinity;
     const visual: VisualChange = { op, linewise: false, lines: bottom - top + 1, cols: eol ? 0 : span, block: true, ...(eol ? { eol } : {}), ...(op === 'r' ? { ch: opts.ch } : {}) };
     if (op === 'c') {
+      // Como `op_change` de Vim: si tras borrar no queda nada después del bloque, el cursor retrocede y solo vuelve si
+      // quedó antes de donde empezaba (de un tab a medias quedan espacios, y ahí se escribe antes del último).
+      const from = blockSlice(before.lines[top], left, right).from;
+      const end = Math.max(0, this.lineLen(top) - 1);
+      if (at > end && from <= end && from < before.lines[top].length) at = end;
       // Como `I` en la columna del bloque: el borrado y lo escrito son un solo paso de deshacer, y `.` repite los dos.
-      this.startInsert('c', 1, [top, left]);
-      this.blockIns = { kind: 'c', rect: { top, bottom, left, right }, col: left, pre: this.lineLen(top) - left, longest };
+      this.startInsert('c', 1, [top, at]);
+      this.blockIns = { kind: 'c', rect: { top, bottom, left, right }, from: at, col: at, pre: this.lineLen(top) - at, longest };
       this.pendingUndo = before;
       this.recordingChange = { reg, count: null, keys: [], visual };
       return;
@@ -2969,19 +3016,20 @@ export class Vim {
     const { top, bottom, left, right } = rect;
     const eol = right === Infinity;
     // Si `A` rellena la primera línea, deshacer deja el cursor donde Vim lo puso antes de rellenar: al final de ella.
-    const at: Pos = kind === 'A' && !eol ? [top, Math.min(right + 1, this.lineLen(top))] : [top, left];
+    const first = this.lines[top];
+    const cut = blockSlice(first, left, right);
+    const at: Pos = [top, kind === 'A' && !eol ? cut.to : cut.from];
     const before: Snapshot = { lines: [...this.lines], cursor: undoAt ?? at, from: top };
     this.emptyDelete = null;
     this.rememberVisual();
     before.visual = this.lastVisual;
     this.mode = 'normal';
-    let col = left;
+    let col = cut.from;
     if (kind === 'A') {
-      col = eol ? this.lineLen(top) : right + 1;
-      const line = this.lines[top];
-      if (line.length < col) this.lines[top] = line + ' '.repeat(col - line.length);
+      const pad = eol ? 0 : Math.max(0, right + 1 - screenAt(first, first.length));
+      this.lines[top] = first + ' '.repeat(pad);
+      col = eol ? first.length : cut.to + pad;
     }
-    col = Math.min(col, this.lineLen(top));
     const change: VisualChange = {
       op: kind,
       linewise: false,
@@ -2993,8 +3041,8 @@ export class Vim {
     };
     this.startInsert('i', count, [top, col]);
     let longest = 0;
-    for (let r = top; r <= bottom; r++) longest = Math.max(longest, this.lineLen(r));
-    this.blockIns = { kind, rect, col, pre: this.lineLen(top) - col, longest };
+    for (let r = top; r <= bottom; r++) longest = Math.max(longest, screenAt(this.lines[r], this.lineLen(r)));
+    this.blockIns = { kind, rect, from: cut.from, col, pre: this.lineLen(top) - col, longest };
     this.pendingUndo = before;
     this.recordingChange = { reg: null, count: null, keys: [], visual: change };
   }
@@ -3020,7 +3068,7 @@ export class Vim {
     const { top, bottom, left, right } = b.rect;
     const eol = right === Infinity;
     const line = this.lines[top];
-    const grown = line.length - (b.col + b.pre);
+    let grown = line.length - (b.col + b.pre);
     if (grown <= 0) return;
     // Una flecha después de lo último escrito cerró el paso de deshacer (`start_arrow`): copiar a las demás líneas es
     // otro paso, aunque no cambie nada (un bloque de una línea), con el cursor donde lo dejó Esc (`u_save` de Vim).
@@ -3031,14 +3079,14 @@ export class Vim {
     }
     const started = this.insStart[0] !== top ? b.col : this.insStopFixed ? this.insStop[1] : this.insStart[1];
     let at = b.col;
-    let cursor = left;
+    let cursor = b.from;
     let kind = b.kind;
     let offset = 0;
     if (kind === 'I') {
       // Tras `$`, Vim no corre lo copiado a la derecha, y el cursor tampoco pasa de la columna del bloque.
       at = eol ? b.col : Math.max(b.col, started);
-      cursor = eol ? Math.min(started, left) : started;
-    } else if (kind === 'A' && !eol && started <= left) {
+      cursor = eol ? Math.min(started, b.from) : started;
+    } else if (kind === 'A' && !eol && started <= b.from) {
       kind = 'I';
       at = started;
       cursor = started;
@@ -3050,20 +3098,30 @@ export class Vim {
       if (b.longest - 1 <= offset) return;
       at = started;
     }
+    // En las demás líneas va en la misma columna de la pantalla.
+    let screen = right + 1;
+    if (kind === 'I') {
+      screen = at === b.from ? left : screenAt(line, at);
+      // Vim vuelve a buscar esa columna en la primera línea ya escrita y copia desde ahí (menos tras `$`): si el bloque
+      // empezaba a mitad de un tab, lo escrito quedó antes, y copia solo lo que pasa de la columna (a veces, nada).
+      if (b.kind === 'I' && !eol && at === b.from) {
+        at = colAtScreen(line, screen);
+        grown = line.length - at - b.pre;
+      }
+      if (grown <= 0) return;
+    }
     const text = line.slice(at, at + grown);
     // Si Supr unió líneas y el bloque ahora pasa del final del texto, Vim no copia en ninguna (pero sí mueve el cursor).
     const last = bottom > this.last ? top : bottom;
     for (let r = top + 1; r <= last; r++) {
       const l = this.lines[r];
       if (kind === 'I') {
-        if (l.length < at) continue;
-        this.lines[r] = l.slice(0, at) + text + l.slice(at);
+        if (screenAt(l, l.length) >= screen) this.lines[r] = insertAtScreen(l, screen, text);
       } else if (eol) {
-        const c = Math.min(l.length, b.longest - offset);
+        const c = colAtScreen(l, b.longest - offset);
         this.lines[r] = l.slice(0, c) + text + l.slice(c);
       } else {
-        const padded = l.length < b.col ? l + ' '.repeat(b.col - l.length) : l;
-        this.lines[r] = padded.slice(0, b.col) + text + padded.slice(b.col);
+        this.lines[r] = insertAtScreen(l, screen, text);
       }
     }
     this.setCursor([top, cursor]);
@@ -3075,14 +3133,15 @@ export class Vim {
    * también copia) y lo deja donde lo dejó Esc.
    */
   private finishBlockChange(b: BlockInsert): void {
-    const { top, bottom } = b.rect;
+    const { top, bottom, left, right } = b.rect;
     const first = this.lines[top];
     const grown = first.length - (b.col + b.pre);
     if (grown <= 0) return;
     const text = first.slice(b.col, b.col + grown);
     for (let r = top + 1; r <= Math.min(bottom, this.last); r++) {
       const l = this.lines[r];
-      if (l.length >= b.col) this.lines[r] = l.slice(0, b.col) + text + l.slice(b.col);
+      const { from, short } = blockSlice(l, left, right);
+      if (!short) this.lines[r] = l.slice(0, from) + text + l.slice(from);
     }
   }
 
@@ -3102,6 +3161,9 @@ export class Vim {
     const endRow = this.row;
     this.blockOperator('d', k === 'P' ? '_' : null);
     this.putSpan = null;
+    // Donde quedó el cursor tras borrar: ahí empieza lo que se pone, en esa columna de la pantalla en las demás líneas.
+    const at = this.lines[top].length < this.blockAt ? this.lines[top].length : this.blockAt;
+    const screen = screenAt(this.lines[top], at);
     // Como en Vim, un registro vacío borra el bloque y falla (corta la macro), salvo `"_`, que se pone como un texto vacío.
     if (!val) {
       if (name !== '_') {
@@ -3117,30 +3179,32 @@ export class Vim {
       // Como `do_put` de Vim: `p` pone las líneas debajo de la fila donde estaba el cursor (`vi_end`), no debajo del
       // bloque. `P` las pone encima del bloque, salvo que el borrado haya dejado la primera línea antes de su columna
       // (un bloque hasta el final de la línea): ahí van debajo de ella.
-      const short = left > 0 && this.lineLen(top) <= left;
-      const at = k === 'p' ? endRow + 1 : short ? top + 1 : top;
+      const short = left > 0 && this.lineLen(top) <= at;
+      const row = k === 'p' ? endRow + 1 : short ? top + 1 : top;
       const added: string[] = [];
       for (let i = 0; i < n; i++) added.push(...val.text.split('\n'));
-      this.splice(at, 0, ...added);
-      this.putSpan = [[at, 0], [at + added.length - 1, Math.max(0, added[added.length - 1].length - 1)]];
-      this.setCursor([at, this.fnb(at)]);
+      this.splice(row, 0, ...added);
+      this.putSpan = [[row, 0], [row + added.length - 1, Math.max(0, added[added.length - 1].length - 1)]];
+      this.setCursor([row, this.fnb(row)]);
     } else if (!val.text.includes('\n')) {
       const text = val.text.repeat(n);
       for (let r = top; r <= bottom; r++) {
         const l = this.lines[r];
-        if (l.length >= left) this.lines[r] = l.slice(0, left) + text + l.slice(left);
+        if (screenAt(l, l.length) < screen) continue;
+        const c = colAtScreen(l, screen);
+        this.lines[r] = l.slice(0, c) + text + l.slice(c);
       }
       // Como Vim, `'[` y `']` quedan en lo puesto en la primera línea.
-      this.putSpan = [[top, left], [top, Math.max(left, left + text.length - 1)]];
-      this.setCursor([top, left + text.length - 1]);
+      this.putSpan = [[top, at], [top, Math.max(at, at + text.length - 1)]];
+      this.setCursor([top, at + text.length - 1]);
     } else {
       this.row = top;
-      this.col = left;
+      this.col = at;
       this.put(name, n, true, val);
     }
     // Si el borrado no cambió nada (un bloque sobre líneas que no llegan), lo puesto igual es un paso de deshacer.
     if (this.undoStack[this.undoStack.length - 1] === lastStep && !sameLines(lines, this.lines)) {
-      this.pushUndo({ lines, cursor: [top, left], from: top });
+      this.pushUndo({ lines, cursor: [top, at], from: top });
     }
     this.selectPut();
   }
