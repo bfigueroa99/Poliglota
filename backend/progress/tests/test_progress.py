@@ -629,6 +629,39 @@ class MasteryAndAbilityTests(FreshCountersMixin, TestCase):
         self.assertIn("«ability.vim.rating» tiene que ser un número entre -4 y 4.", validate_progress(json.loads(raw)))
 
 
+class ReadingTests(TestCase):
+    """Los ajustes de lectura (#237): tamaño del texto y reducir movimiento, con cuándo se eligieron."""
+
+    NOW = "2026-12-23T12:00:00.000Z"
+
+    def reading(self, **changes):
+        return {"size": "normal", "motion": "auto", "at": self.NOW, **changes}
+
+    def test_ajustes_validos(self):
+        for size in ("normal", "large", "xlarge"):
+            for motion in ("auto", "reduce", "full"):
+                with self.subTest(size=size, motion=motion):
+                    self.assertEqual(validate_progress(sample_progress(reading=self.reading(size=size, motion=motion))), [])
+
+    def test_ajustes_mal_formados(self):
+        cases = [
+            ({"size": "large", "motion": "auto"}, "Falta el campo «reading.at»."),
+            (self.reading(extra=1), "Campo desconocido: «reading.extra»."),
+            (self.reading(size="enorme"), "«reading.size» tiene que ser uno de: normal, large, xlarge."),
+            (self.reading(size=2), "«reading.size» tiene que ser uno de"),
+            (self.reading(motion="si"), "«reading.motion» tiene que ser uno de: auto, reduce, full."),
+            (self.reading(motion=True), "«reading.motion» tiene que ser uno de"),
+            (self.reading(motion=[]), "«reading.motion» tiene que ser uno de"),
+            (self.reading(at="ayer"), "«reading.at» tiene que ser una fecha y hora ISO"),
+            (self.reading(at=self.NOW + "0" * 100), "«reading.at» tiene que ser una fecha y hora ISO de hasta 40 caracteres."),
+            ("large", "«reading» tiene que ser un objeto."),
+        ]
+        for reading, expected in cases:
+            with self.subTest(reading=reading):
+                errors = validate_progress(sample_progress(reading=reading))
+                self.assertTrue(any(e.startswith(expected) for e in errors), errors)
+
+
 class LookAndPurchasesTests(TestCase):
     NOW = "2026-12-01T12:00:00.000Z"
 

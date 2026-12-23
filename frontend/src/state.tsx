@@ -5,7 +5,7 @@
 //   después de cada cambio, así se sincroniza entre dispositivos.
 // - Ruta: en el hash de la URL, para que el build funcione como archivos estáticos en cualquier carpeta.
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, type User } from './api';
 import { adoptSaved, catchUpAchievements, mergeProgress, type Progress } from './core/game';
 import { loadLastAccount, loadProgress, progressFromStorageEvent, repairDates, saveLastAccount, saveProgress } from './core/storage';
@@ -13,6 +13,7 @@ import type { Track, TrackSummary } from './core/types';
 import { BUNDLED_TRACKS, loadBundledTrack } from './content';
 import { toSummary } from './content/summary';
 import { loading } from './pwa/loading';
+import { applyReading } from './ui/reading';
 
 // ¿Hay servidor? Se pregunta al abrir la app. Cargar una pista espera la respuesta (como mucho un momento), para
 // preferir el contenido del servidor, que es el que se edita en el admin. Si no había y vuelve la red, ver
@@ -154,6 +155,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => saveProgress(progress), [progress]);
+
+  // Los ajustes de lectura van a la página antes de dibujar (así no se ve un instante la letra de otro tamaño), y otra
+  // vez cada vez que cambian: en Ajustes, al fusionar con el servidor o con otra pestaña.
+  useLayoutEffect(() => applyReading(progress.reading), [progress.reading]);
 
   // Otra pestaña guardó el progreso (jugó, importó o borró): esta lo adopta. Si no, su próximo guardado pisaría
   // lo de la otra con la copia vieja que tiene en memoria.

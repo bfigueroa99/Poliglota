@@ -180,5 +180,10 @@
       "rating": -0.2,
       "answers": 5
     }
+  },
+  "reading": {
+    "size": "xlarge",
+    "motion": "reduce",
+    "at": "2026-12-21T10:00:00.000Z"
   }
 }

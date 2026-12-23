@@ -1,9 +1,10 @@
 // El perfil: nivel, estadísticas, la semana y el calendario de la racha, la racha con amigos, insignias del mes, logros, certificaciones,
 // avance por pista, la vitrina («Tu estilo»: temas, mascotas y la tienda), el estante de medallas y los ajustes (meta diaria,
-// modo, sonido, exportar, importar y reiniciar).
+// modo, tamaño del texto, reducir movimiento, sonido, exportar, importar y reiniciar).
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ACHIEVEMENTS, currentStreak, dayOf, emptyProgress, playerLevel, setStreakGoal, trackStats, type Progress } from '../core/game';
+import { chooseReading, readingOf, type MotionChoice, type TextSize } from '../core/reading';
 import { goalChoices } from '../core/streakGoal';
 import { MONTHLY_TARGET, monthName, monthOf } from '../core/quests';
 import { parseProgress } from '../core/storage';
@@ -50,6 +51,7 @@ export function Profile() {
   const { progress, setProgress, tracks, user } = useGame();
   const [sound, setSound] = useState(soundEnabled);
   const [mode, setMode] = useState<ColorMode>(loadColorMode);
+  const reading = readingOf(progress.reading);
   const [note, setNote] = useState('');
   // Confirmaciones en la página (en algunos visores `window.confirm` no aparece): lo que espera un "sí".
   const [pending, setPending] = useState<{ kind: 'import'; data: Progress } | { kind: 'reset' } | null>(null);
@@ -224,6 +226,36 @@ export function Profile() {
             <option value="auto">Automático</option>
             <option value="light">Claro</option>
             <option value="dark">Oscuro</option>
+          </select>
+        </label>
+        {/* Los de lectura viajan con el progreso (core/reading.ts): quien necesita letra grande la quiere en todos sus
+            dispositivos. */}
+        <label className="setting">
+          <span>Tamaño del texto</span>
+          <select
+            value={reading.size}
+            onChange={(e) => {
+              const size = e.target.value as TextSize;
+              setProgress((p) => ({ ...p, reading: chooseReading(p.reading, { size }, new Date()) }));
+            }}
+          >
+            <option value="normal">Normal</option>
+            <option value="large">Grande</option>
+            <option value="xlarge">Muy grande</option>
+          </select>
+        </label>
+        <label className="setting">
+          <span>Reducir movimiento</span>
+          <select
+            value={reading.motion}
+            onChange={(e) => {
+              const motion = e.target.value as MotionChoice;
+              setProgress((p) => ({ ...p, reading: chooseReading(p.reading, { motion }, new Date()) }));
+            }}
+          >
+            <option value="auto">Según el sistema</option>
+            <option value="reduce">Sí</option>
+            <option value="full">No</option>
           </select>
         </label>
         <label className="setting">

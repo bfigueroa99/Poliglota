@@ -59,6 +59,7 @@ import { AchievementIcon, Glyph, Medal } from '../ui/Icons';
 import { Inline, Markdown } from '../ui/Markdown';
 import { Mascot, MascotSays, useMascotLine, type MascotMood } from '../ui/Mascot';
 import { plural } from '../ui/plural';
+import { motionReduced } from '../ui/reading';
 import { ReportLink, chosenAnswerText, exerciseCode, type ReportTarget } from '../ui/ReportLink';
 import { ShareBox } from '../ui/Share';
 import { play } from '../ui/sound';
@@ -1208,7 +1209,7 @@ function Results({ spec, result, stats, onRetry }: {
     : result.stars === 3
       ? `Tres estrellas: ${clean}.`
       : `Perdiste ${plural(3 - result.stars, 'estrella')} por ${lost}.`;
-  const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const reduced = motionReduced();
   const round = legendary ? undefined : spec.round;
   const eyebrow = legendary
     ? 'Modo legendario'

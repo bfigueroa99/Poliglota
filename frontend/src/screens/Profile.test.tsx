@@ -120,6 +120,39 @@ describe('los datos del perfil', () => {
   });
 });
 
+describe('los ajustes de lectura (#237)', () => {
+  it('el tamaño del texto y reducir movimiento se eligen en Ajustes, se guardan y se ponen en la página', async () => {
+    seedProgress({ xp: 300 });
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    const size = screen.getByRole('combobox', { name: 'Tamaño del texto' });
+    const motion = screen.getByRole('combobox', { name: 'Reducir movimiento' });
+    expect(size).toHaveValue('normal');
+    expect(motion).toHaveValue('auto');
+    expect(within(motion).getByRole('option', { name: 'Según el sistema' })).toBeInTheDocument();
+
+    await user.selectOptions(size, 'Muy grande');
+    expect(document.documentElement.dataset.textSize).toBe('xlarge');
+    await user.selectOptions(motion, 'Sí');
+    expect(document.documentElement.dataset.motion).toBe('reduce');
+    expect(savedProgress().reading).toMatchObject({ size: 'xlarge', motion: 'reduce' });
+    expect(await axeViolations()).toEqual([]);
+
+    await user.selectOptions(motion, 'No');
+    expect(document.documentElement.dataset.motion).toBe('full');
+    await user.selectOptions(size, 'Normal');
+    expect(document.documentElement.dataset.textSize).toBeUndefined();
+    expect(savedProgress().reading).toMatchObject({ size: 'normal', motion: 'full' });
+  });
+
+  it('lo guardado se pone en la página al abrir la app, antes de entrar a Ajustes', () => {
+    seedProgress({ reading: { size: 'large', motion: 'reduce', at: '2026-12-23T12:00:00.000Z' } });
+    renderApp('');
+    expect(document.documentElement.dataset.textSize).toBe('large');
+    expect(document.documentElement.dataset.motion).toBe('reduce');
+  });
+});
+
 describe('la tarjeta de la cuenta', () => {
   const routes = (status: number, json: unknown) => ({
     'GET auth/me/': () => ({ status: 200, json: { user: null } }),

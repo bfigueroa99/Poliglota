@@ -41,6 +41,7 @@ import { coinsEarned, type ShopItemId } from './coins';
 import type { Look } from './cosmetics';
 import { EXAM_PASS_XP, mergeCertificates, mergeExams, passMark, type CertificateRecord, type ExamRecord } from './exams';
 import type { TrackLike } from './types';
+import { newerReading, type Reading } from './reading';
 import { chooseGoal, mergeGoals, reachGoal, type StreakGoal } from './streakGoal';
 import { mergeRepairs, REPAIR_SESSIONS, repairOffer, stepRepair, type StreakRepair } from './streakRepair';
 import { mergeWorkshops, WORKSHOP_STEP_WEIGHT, workshopStepXp, type WorkshopRecord } from './workshops';
@@ -129,6 +130,8 @@ export interface Progress {
   certificates?: Record<string, CertificateRecord>;
   /** La habilidad en cada pista (core/ability.ts): con ella se eligen los ejercicios a la medida. Clave: el id de la pista. */
   ability?: Record<string, Ability>;
+  /** Los ajustes de lectura (reading.ts): tamaño del texto y reducir movimiento. Solo aparece al cambiar uno. */
+  reading?: Reading;
 }
 
 /** Un puzzle resuelto: sus mejores estrellas y cuándo se resolvió la primera vez (fecha ISO). */
@@ -1330,6 +1333,8 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.exams || b.exams ? { exams: mergeExams(a.exams, b.exams) } : {}),
     ...(a.certificates || b.certificates ? { certificates: mergeCertificates(a.certificates, b.certificates) } : {}),
     ...(a.ability || b.ability ? { ability: mergeAbility(a.ability, b.ability) } : {}),
+    // Los ajustes de lectura, como el look: la elección más nueva.
+    ...(a.reading || b.reading ? { reading: newerReading(a.reading, b.reading) } : {}),
   };
 }
 

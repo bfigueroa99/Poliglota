@@ -3,7 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { startOffline } from './pwa/device';
 import { GameProvider } from './state';
+import { loadProgress } from './core/storage';
 import { applyColorMode, loadColorMode, redrawSelectsOnFontLoad } from './themes';
+import { applyReading } from './ui/reading';
 import './styles.css';
 // La capa de Atlas, el único tema, justo después de la base (index.html ya trae su data-skin).
 import './themes/atlas.css';
@@ -12,6 +14,9 @@ import './redesign.css';
 // El modo claro u oscuro se pone antes del primer dibujo, para no mostrar el otro un instante.
 function start() {
   applyColorMode(loadColorMode());
+  // Y los ajustes de lectura, antes que cualquier efecto de una pantalla: uno que mide la letra ya la ve del tamaño
+  // elegido. El proveedor del juego los vuelve a poner cada vez que cambian (state.tsx).
+  applyReading(loadProgress().reading);
   redrawSelectsOnFontLoad();
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

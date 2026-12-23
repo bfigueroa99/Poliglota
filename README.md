@@ -114,6 +114,11 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
 - **Personalizar**: en el perfil, la vitrina «Tu estilo» (`#perfil-estilo`) deja elegir qué lleva puesto Peuco, con
   un toque. El modo claro, oscuro o automático está aparte, en los ajustes del mismo perfil, y siempre es libre. Lo que no tienes sale con candado, el reto que lo abre y cuánto te falta. Al ganar algo, el aviso de
   fin de partida lo dice y trae un enlace «Probarlo» a la vitrina.
+- **Ajustes de lectura**: en los ajustes del perfil, el **tamaño del texto** (normal, grande o muy grande) agranda la
+  letra de toda la app sin el zoom del navegador (también la del editor Vim, el teclado en pantalla y el texto de
+  mecanografía, que a 360 px siguen sin desbordarse), y **reducir movimiento** (según el sistema, sí o no) deja quietas
+  las animaciones y transiciones aunque el sistema no lo pida, o las deja moverse aunque lo pida. Viajan con el
+  progreso: con una cuenta, valen en todos tus dispositivos.
   - **Tema**: uno solo, Atlas, en claro y en oscuro: una barra de navegación a la izquierda y una portada violeta con
     un fondo de caracteres de código que respira alrededor de Peuco (con
     [asciify-engine](https://github.com/ayangabryl/asciify-engine)). Hasta diciembre de 2026 hubo cuatro más (Cristal,
@@ -259,7 +264,8 @@ cuenta con un servidor simulado) y pasan [axe](https://github.com/dequelabs/axe-
 
 Lo que jsdom no ve se prueba en Chromium con [Playwright](https://playwright.dev) (`frontend/e2e/`): el build de
 producción con la CSP de nginx, el teclado de verdad en el editor Vim y en la mecanografía, el Web Worker de la zona
-de código, el diseño a 390 px, el tema en claro y en oscuro (axe con el contraste y el diseño a 360 px) y las
+de código, el diseño a 390 px, el tema en claro y en oscuro (axe con el contraste y el diseño a 360 px), los ajustes
+de lectura (la letra muy grande a 360 px y reducir movimiento contra lo que pide el sistema) y las
 cuentas, el progreso y el ranking contra Django. No entran a la puerta, porque necesitan un navegador y el backend:
 
 ```bash

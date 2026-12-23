@@ -6,7 +6,8 @@ racha cortada que se está recuperando (`streakRepair`), `onboarded`, el día de
 (`history`, `frozenDays`, `repairedDays` y `offStreakDays`), los puzzles resueltos (`puzzles`), `skipped`, `legendary` y el dominio de
 las rondas (`mastery`, y `unlockedAt`, cuándo abrió el siguiente) en cada nivel, lo que lleva puesto (`look`: tema, mascota, medalla y cuándo se eligió), las
 compras de la tienda (`purchases`), los talleres empezados (`workshops`), el examen de cada certificación (`exams`), los
-certificados reclamados (`certificates`) y la habilidad en cada pista (`ability`).
+certificados reclamados (`certificates`), la habilidad en cada pista (`ability`) y los ajustes de lectura (`reading`:
+tamaño del texto, reducir movimiento y cuándo se eligieron).
 
 Es estricta a propósito: lo que se guarda aquí vuelve a todos los dispositivos del jugador, así que un campo de más o
 un tipo cambiado se rechaza con un mensaje que diga dónde, en vez de propagarse.
@@ -124,6 +125,7 @@ TOP_LEVEL_OPTIONAL = (
     "exams",
     "certificates",
     "ability",
+    "reading",
 )
 # La meta de racha (src/core/streakGoal.ts): una de estas, y el día en que se cumplió.
 STREAK_GOALS = (7, 14, 30, 50, 100, 365)
@@ -152,6 +154,11 @@ PURCHASE = ("at", "price")
 STREAK = ("count", "best", "lastDay")
 DAILY = ("day", "xp")
 STATS = ("perfectLevels", "underPar", "correct", "bosses")
+# Los ajustes de lectura (src/core/reading.ts): el tamaño del texto, reducir movimiento («auto» es según el sistema) y
+# cuándo se eligieron (al fusionar dos dispositivos gana lo más nuevo).
+READING = ("size", "motion", "at")
+TEXT_SIZES = ("normal", "large", "xlarge")
+MOTION_CHOICES = ("auto", "reduce", "full")
 
 
 def format_int(n: int) -> str:
@@ -355,11 +362,23 @@ def validate_progress(progress) -> list[str]:
         _check_certificates(c, p["certificates"], p.get("exams"))
     if "ability" in p:
         _check_ability(c, p["ability"])
+    if "reading" in p:
+        _check_reading(c, p["reading"])
 
     if len(c.errors) > MAX_ERRORS:
         hidden = len(c.errors) - MAX_ERRORS
         return c.errors[:MAX_ERRORS] + [f"…y {hidden} problema(s) más."]
     return c.errors
+
+
+def _check_reading(c: _Checker, reading) -> None:
+    """Los ajustes de lectura: {size, motion, at}, con valores conocidos."""
+    if not c.obj(reading, READING, "reading"):
+        return
+    for field, allowed in (("size", TEXT_SIZES), ("motion", MOTION_CHOICES)):
+        if not isinstance(reading[field], str) or reading[field] not in allowed:
+            c.error(f"«reading.{field}» tiene que ser uno de: {', '.join(allowed)}.")
+    _instant(c, reading["at"], "reading.at")
 
 
 def _check_ability(c: _Checker, ability) -> None:
