@@ -9,6 +9,7 @@ import { FABRICA } from '../../src/puzzles/fabrica/puzzles';
 import { GHOST_PUZZLES } from '../../src/puzzles/fantasma/puzzles';
 import { INVERNADERO } from '../../src/puzzles/invernadero/puzzles';
 import { LABERINTOS } from '../../src/puzzles/laberinto/data';
+import { CASES } from '../../src/puzzles/misterio/cases';
 import { REGEX_PUZZLES } from '../../src/puzzles/regex/puzzles';
 import { TRANSMISIONES } from '../../src/puzzles/transmisiones/days';
 import { PUZZLES as TUBERIAS } from '../../src/puzzles/tuberias/puzzles';
@@ -36,6 +37,7 @@ const PRIMEROS = [
       await s.transmision([String(TRANSMISIONES[0].solve1(entrada)), String(TRANSMISIONES[0].solve2(entrada))]);
     },
   },
+  { tipo: 'Misterio SQL', clave: `misterio/${CASES[0].id}`, titulo: CASES[0].title, xp: puzzleValue(CASES[0].difficulty, 3), resolver: (s: Puzzles) => s.misterio(CASES[0]) },
   { tipo: 'Carrera contra el fantasma', clave: `fantasma/${GHOST_PUZZLES[0].id}`, titulo: GHOST_PUZZLES[0].title, xp: puzzleValue(GHOST_PUZZLES[0].difficulty, 3), resolver: (s: Puzzles) => s.carrera(GHOST_PUZZLES[0]) },
 ];
 
@@ -66,7 +68,7 @@ test('el primer puzzle de cada tipo se resuelve con el teclado de verdad y guard
   const misiones = progreso?.quests?.done.length ?? 0;
   expect(progreso?.xp).toBe(PRIMEROS.reduce((n, p) => n + p.xp, 0) + misiones * QUEST_XP);
   expect(Object.keys(progreso?.achievements ?? {})).toEqual(expect.arrayContaining(['primer-puzzle', 'todo-terreno']));
-  await expect(page.getByText(/de 68 puzzles resueltos/)).toContainText('8 de 68 puzzles resueltos');
+  await expect(page.getByText(/de 69 puzzles resueltos/)).toContainText('9 de 69 puzzles resueltos');
 });
 
 for (const ancho of [360, 390]) {
