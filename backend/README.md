@@ -176,7 +176,8 @@ Detalles que importan al cliente:
   servidor, `DJANGO_TIME_ZONE`): se calculan al mirar con `streak` y `freezes` de los dos progresos (`friends/streak.py`),
   así que no hay un contador que corregir cuando alguien sube tarde. La racha del otro se mira una sola vez por día y queda
   en `DailyStreak`: mirar la lista a cada rato no dice a qué hora juega. Los ids son UUID al azar. Una cuenta desactivada desaparece de las listas; borrarla
-  borra lo suyo.
+  borra lo suyo. Con `DJANGO_FRIEND_STREAK=0` todas sus rutas responden 404 `{"error": "Este servidor no tiene la racha con
+  amigos."}`, antes de mirar la sesión (también sin ella), y la app no la muestra.
 - **Contenido**: cada pista tiene exactamente la forma de `Track` en `src/core/types.ts`, con las claves en el orden
   del tipo. Los opcionales vacíos no se mandan (`hint`, `code`, `placeholder`, `caseSensitive` falso,
   `minAccuracy`, `feedback`, `lineFeedback`) y `boss` solo va cuando es `true`. La lista completa pesa cientos de KB:
@@ -242,6 +243,7 @@ no cambia la versión: se ve recién con el cambio siguiente, o después de rein
 | `DJANGO_SECURE_COOKIES` | Cookies de sesión y CSRF solo por HTTPS, y HSTS de un año. Apagarlo (`0`) para probar sin HTTPS fuera de `localhost`. | Encendido sin `DEBUG`. |
 | `DJANGO_BEHIND_HTTPS_PROXY` | `1` detrás de un proxy que termina el HTTPS: Django cree en su `X-Forwarded-Proto: https`. Solo si ese proxy pisa siempre la cabecera. | Apagado. |
 | `DJANGO_TIME_ZONE` | Zona horaria (la semana del ranking empieza el lunes a las 00:00 en ella). | `America/Santiago` |
+| `DJANGO_FRIEND_STREAK` | `0` apaga la racha con amigos (una instalación escolar, por ejemplo): sus rutas responden 404 y la app no la muestra. Lo guardado no se borra; al encenderla vuelve como estaba. | Encendida. |
 | `DJANGO_TRUST_X_REAL_IP` | `1` para contar los límites de registro por la IP de `X-Real-IP`, que el nginx de este repo pisa con la de la conexión. Solo si al backend no se llega sin pasar por ese nginx (en `compose.yaml` está en `1` y el backend no tiene puerto publicado). | Apagado. |
 | `POSTGRES_HOST` | Si está, se usa PostgreSQL; si no, SQLite en `backend/db.sqlite3`. | — |
 | `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | La conexión a PostgreSQL. | `5432`, `poliglota`, `poliglota`, vacía. |

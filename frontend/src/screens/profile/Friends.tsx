@@ -2,7 +2,7 @@
 // con una cuenta y con servidor, que es quien decide qué se ve (backend/friends/service.py). Sin avisos en otras
 // pantallas ni recordatorios: se mira cuando uno quiere.
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type Ref } from 'react';
 import { api, type ApiResult, type FriendsList } from '../../api';
 import { sharedMilestone } from '../../core/friendStreak';
 import { hrefFor, useGame } from '../../state';
@@ -12,6 +12,9 @@ import { plural } from '../../ui/plural';
 import { ShareBox } from '../../ui/Share';
 
 const OFFLINE = 'No hay conexión con el servidor. Prueba de nuevo en un rato.';
+/** Lo que dice un servidor con la racha apagada (`DJANGO_FRIEND_STREAK=0`, backend/friends/views.py): 404 en todas sus rutas,
+ * también sin sesión. Un 404 sin JSON es otra cosa: no hay servidor (api.ts). */
+const turnedOff = (res: ApiResult<unknown>) => !res.ok && !res.offline && res.status === 404;
 
 const dayName = (date: Date) => date.toLocaleDateString('es', { day: 'numeric', month: 'long' });
 /** Un código se lee y se dicta mejor en dos partes; al usarlo, el guion no cuenta. */
@@ -55,9 +58,36 @@ export function Friends({ invitedWith: fromLink }: { invitedWith?: string }) {
   return invitedWith && !checking ? <InvitedGuest online={online} /> : null;
 }
 
+/** Un servidor sin la racha con amigos (una instalación escolar, por ejemplo). Solo se muestra a quien llegó con un enlace
+ * o ya la estaba mirando: a los demás no se les dice nada, porque no hay nada que hacer. */
+function TurnedOff({ headingRef }: { headingRef?: Ref<HTMLHeadingElement> }) {
+  const titleId = useId();
+  return (
+    <section id={FRIENDS_SECTION} aria-labelledby={titleId} className="friends">
+      <h2 className="section-title" id={titleId} ref={headingRef} tabIndex={-1}>Racha con amigos</h2>
+      <div className="card friends-card">
+        <p>Este servidor no tiene la racha con amigos, así que aquí no se puede compartir ni usar un código.</p>
+      </div>
+    </section>
+  );
+}
+
 /** Quien abre un enlace sin haber entrado: qué es y qué falta. El código sigue en la dirección, así que al entrar aparece. */
 function InvitedGuest({ online }: { online: boolean }) {
   const titleId = useId();
+  // Sin sesión, el servidor contesta 401 si tiene la racha y 404 si no: así se sabe si el enlace sirve aquí.
+  const [off, setOff] = useState(false);
+  useEffect(() => {
+    if (!online) return;
+    let live = true;
+    void api.friends().then((res) => {
+      if (live) setOff(turnedOff(res));
+    });
+    return () => {
+      live = false;
+    };
+  }, [online]);
+  if (off) return <TurnedOff />;
   return (
     <section id={FRIENDS_SECTION} aria-labelledby={titleId} className="friends">
       <h2 className="section-title" id={titleId}>Racha con amigos</h2>
@@ -96,6 +126,7 @@ function FriendsCard({ username, invitedWith, onUsed }: { username: string; invi
   const { sync } = useGame();
   const [list, setList] = useState<FriendsList | null>(null);
   const [failed, setFailed] = useState(false);
+  const [off, setOff] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const [error, setError] = useState<{ at: 'code' | 'list'; text: string } | null>(null);
@@ -107,6 +138,7 @@ function FriendsCard({ username, invitedWith, onUsed }: { username: string; invi
   const codeErrorId = useId();
   const confirmId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
+  const section = useRef<HTMLElement>(null);
   const invite = useRef<HTMLDivElement>(null);
   const focusAfter = useRef<FocusAfter | null>(null);
   const asked = useRef<HTMLElement | null>(null);
@@ -117,6 +149,12 @@ function FriendsCard({ username, invitedWith, onUsed }: { username: string; invi
     const mine = ++turn.current;
     const res = await api.friends();
     if (mine !== turn.current) return;
+    if (turnedOff(res)) {
+      // Lo apagaron mientras se miraba: el botón que se apretó desaparece, y el foco no se pierde.
+      if (section.current?.contains(document.activeElement)) focusAfter.current = 'heading';
+      setOff(true);
+      return;
+    }
     setFailed(!res.ok);
     if (res.ok) setList(res.data);
   }, []);
@@ -140,7 +178,7 @@ function FriendsCard({ username, invitedWith, onUsed }: { username: string; invi
     if (focusAfter.current === 'heading') heading.current?.focus();
     if (focusAfter.current === 'invite') invite.current?.querySelector('button')?.focus();
     focusAfter.current = null;
-  }, [list]);
+  }, [list, off]);
 
   /** Hace un cambio y adopta la lista que contesta el servidor. Devuelve si salió bien. */
   const change = async (send: () => Promise<ApiResult<FriendsList>>, done: string, focus: FocusAfter | null, at: 'code' | 'list' = 'list') => {
@@ -152,8 +190,9 @@ function FriendsCard({ username, invitedWith, onUsed }: { username: string; invi
     setBusy(false);
     if (!res.ok) {
       setError({ at, text: res.offline ? OFFLINE : res.errors[0] });
-      // Lo que se quiso cambiar ya no era así (la otra persona lo quitó antes): se trae cómo quedó.
-      if (at === 'list' && !res.offline) void load();
+      // Lo que se quiso cambiar ya no era así (la otra persona lo quitó antes): se trae cómo quedó. Un código que no sirve
+      // también puede ser un servidor que apagó la racha: la lista lo dice.
+      if ((at === 'list' || turnedOff(res)) && !res.offline) void load();
       return false;
     }
     // Lo que contesta un cambio manda sobre una lista que se haya pedido mientras tanto.
@@ -196,8 +235,10 @@ function FriendsCard({ username, invitedWith, onUsed }: { username: string; invi
     onUsed();
   };
 
+  if (off) return list || invitedWith ? <TurnedOff headingRef={heading} /> : null;
+
   return (
-    <section id={FRIENDS_SECTION} aria-labelledby={titleId} className="friends">
+    <section id={FRIENDS_SECTION} aria-labelledby={titleId} className="friends" ref={section}>
       <h2 className="section-title" id={titleId} ref={heading} tabIndex={-1}>Racha con amigos</h2>
       <div className="card friends-card">
         <p className="muted small">
