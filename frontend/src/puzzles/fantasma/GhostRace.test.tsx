@@ -241,8 +241,24 @@ describe('la carrera contra el fantasma', () => {
     expect(status()).toHaveTextContent(/de 3 estrellas\. Consistencia 17 %\. 1 tecla con errores\.$/);
     expect(await axeViolations()).toEqual([]);
 
-    // La revancha vuelve al teclado que marca la tecla que sigue.
+    // La revancha vuelve al teclado que marca la tecla que sigue (su pista vuelve a describir el campo), con el foco
+    // en el campo y la región viva en blanco.
     await user.click(screen.getByRole('button', { name: 'Revancha' }));
     expect(figure()).not.toBeInTheDocument();
+    const input = screen.getByRole('textbox', { name: 'Escribe el texto' });
+    expect(input).toHaveFocus();
+    expect(input).toHaveAccessibleDescription(/^Texto a escribir: asdf asdf asdf .*Meñique izquierdo/);
+    expect(status()).toBeEmptyDOMElement();
+  });
+
+  it('un error en un espacio también sale en el mapa de la carrera y en el anuncio', async () => {
+    const { user } = setup({ id: 'espacio', title: 'Espacio', difficulty: 1, rivalWpm: 25, text: 'ab ab' });
+    for (const ch of ['a', 'b', 'x', ' ', 'a', 'b']) {
+      wait(100);
+      await user.keyboard(typed(ch));
+    }
+    const shown = screen.getByRole('figure', { name: 'Tus teclas en este texto' });
+    expect(within(shown).getAllByRole('listitem').map((li) => li.textContent)).toContain('Con errores: Espacio 1 vez.');
+    expect(status()).toHaveTextContent(/ 1 tecla con errores\.$/);
   });
 });
