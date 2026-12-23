@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { LevelRecord } from './game';
 import { parseVimRecord } from './storage';
 import type { Track, VimExercise } from './types';
-import { formatTime, pickRound, playedVimExercises, recordRound, ROUND_SIZE, type ChallengeRun } from './vimRound';
+import { bestRecord, formatTime, pickRound, playedVimExercises, recordRound, ROUND_SIZE, type ChallengeRun } from './vimRound';
 
 const vim = (prompt: string, par: number): VimExercise => ({ kind: 'vim', prompt, explain: '', start: 'a', target: 'b', solution: 'rb', par });
 const played: LevelRecord = { stars: 3, completions: 1, firstAt: '2026-12-01T10:00:00.000Z', lastAt: '2026-12-01T10:00:00.000Z' };
@@ -96,6 +96,25 @@ describe('la marca de la ronda', () => {
 
   it('una ronda a medias no cuenta', () => {
     expect(() => recordRound(null, round(1_000, 4).slice(1))).toThrow();
+  });
+});
+
+describe('la mejor de dos marcas', () => {
+  // La de la sesión y la guardada: sin almacenamiento, la guardada no avanza; en otra pestaña, la de la sesión se atrasa.
+  it('gana el menor tiempo y, a igual tiempo, la de menos teclas; sin una, la otra', () => {
+    const a = { ms: 40_000, keys: 30 };
+    const b = { ms: 45_000, keys: 10 };
+    expect(bestRecord(a, b)).toBe(a);
+    expect(bestRecord(b, a)).toBe(a);
+    expect(bestRecord({ ms: 40_000, keys: 31 }, a)).toBe(a);
+    expect(bestRecord(null, b)).toBe(b);
+    expect(bestRecord(a, null)).toBe(a);
+    expect(bestRecord(null, null)).toBeNull();
+  });
+
+  it('idénticas, se queda con la primera: la guardada, que no hace falta volver a escribir', () => {
+    const stored = { ms: 40_000, keys: 30 };
+    expect(bestRecord(stored, { ms: 40_000, keys: 30 })).toBe(stored);
   });
 });
 

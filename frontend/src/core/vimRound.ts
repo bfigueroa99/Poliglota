@@ -59,14 +59,28 @@ function total(runs: readonly ChallengeRun[]): VimRecord {
   return { ms: Math.max(TENTH, Math.round(ms / TENTH) * TENTH), keys: runs.reduce((s, r) => s + r.keys, 0) };
 }
 
+/** Gana el menor tiempo y, a igual tiempo, la de menos teclas. */
+function beats(a: VimRecord, b: VimRecord): boolean {
+  return a.ms < b.ms || (a.ms === b.ms && a.keys < b.keys);
+}
+
+/**
+ * La mejor de dos marcas, o la que haya. Empatadas, la primera: así, con la guardada primero, no se vuelve a escribir.
+ * Sirve para juntar la guardada con la de la sesión: con el almacenamiento lleno la guardada no avanza, y la otra
+ * pestaña puede haber dejado una mejor.
+ */
+export function bestRecord(a: VimRecord | null, b: VimRecord | null): VimRecord | null {
+  if (!a || !b) return a ?? b;
+  return beats(b, a) ? b : a;
+}
+
 /** La marca después de una ronda completa: gana el menor tiempo y, a igual tiempo, la de menos teclas. */
 export function recordRound(previous: VimRecord | null, runs: readonly ChallengeRun[]): { record: VimRecord | null; outcome: RoundOutcome } {
   if (runs.length !== ROUND_SIZE) throw new Error(`Una ronda son ${ROUND_SIZE} retos, no ${runs.length}`);
   const run = total(runs);
   if (runs.some((r) => r.sawSolution)) return { record: previous, outcome: { kind: 'assisted', run } };
   if (!previous) return { record: run, outcome: { kind: 'first', run } };
-  const better = run.ms < previous.ms || (run.ms === previous.ms && run.keys < previous.keys);
-  return better ? { record: run, outcome: { kind: 'beaten', run, previous } } : { record: previous, outcome: { kind: 'kept', run, record: previous } };
+  return beats(run, previous) ? { record: run, outcome: { kind: 'beaten', run, previous } } : { record: previous, outcome: { kind: 'kept', run, record: previous } };
 }
 
 /** Un tiempo para leer: «42,3 s» o «1 min 5,3 s». */

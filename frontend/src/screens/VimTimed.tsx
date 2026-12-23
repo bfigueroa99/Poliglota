@@ -5,7 +5,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { loadVimRecord, saveVimRecord } from '../core/storage';
 import type { VimExercise } from '../core/types';
-import { formatTime, pickRound, playedVimExercises, recordRound, ROUND_SIZE, type ChallengeRun, type RoundOutcome, type VimRecord } from '../core/vimRound';
+import { bestRecord, formatTime, pickRound, playedVimExercises, recordRound, ROUND_SIZE, type ChallengeRun, type RoundOutcome, type VimRecord } from '../core/vimRound';
 import { VimChallenge, vimVerdict } from '../exercises/VimChallenge';
 import { hrefFor, useFullTrack, useGame } from '../state';
 import { Inline } from '../ui/Markdown';
@@ -103,9 +103,10 @@ export function VimTimed({ onRunning }: { onRunning: (running: boolean) => void 
       setRound({ ...round, phase: 'playing', index: round.index + 1, sawSolution: false, startedAt: performance.now() });
       return;
     }
-    // La marca se lee de lo guardado: otra pestaña pudo haberla movido.
+    // La marca se lee de lo guardado, porque otra pestaña pudo haberla movido, junto con la de esta sesión: con el
+    // almacenamiento lleno lo guardado no avanza, y una ronda más lenta pasaría por la primera marca.
     const stored = loadVimRecord();
-    const result = recordRound(stored, round.runs);
+    const result = recordRound(bestRecord(stored, record), round.runs);
     if (result.record && result.record !== stored) saveVimRecord(result.record);
     setRecord(result.record);
     setOutcome(result.outcome);
@@ -186,7 +187,9 @@ export function VimTimed({ onRunning }: { onRunning: (running: boolean) => void 
           {phase === 'solved' && last && (
             <>
               <p className="banner goal">{vimVerdict(last.keys, ex, last.sawSolution)}</p>
-              <button ref={nextButton} className="btn primary" type="button" onClick={next}>
+              {/* El Enter que resuelve un reto (los de `:` terminan en Enter) sigue apretado cuando el foco llega aquí:
+                  sus repeticiones no pasan al siguiente sin haber leído la corrección. */}
+              <button ref={nextButton} className="btn primary" type="button" onClick={next} onKeyDown={(e) => e.repeat && e.preventDefault()}>
                 {index + 1 < ROUND_SIZE ? 'Siguiente reto' : 'Ver el resultado'}
               </button>
             </>

@@ -195,6 +195,7 @@ export function VimEditor(props: VimEditorProps) {
   // la invitación a escribir es corta, para que quepa junto al contador en un teléfono.
   const coarse = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
   const idleHint = coarse ? '' : typing(vim.mode) ? 'Esc y luego Tab para salir del editor' : 'Tab para salir del editor';
+  const blurHint = coarse ? 'Toca para escribir' : 'Haz clic en el texto para escribir';
 
   return (
     <div className={`vim ${focused ? 'is-focused' : ''} ${locked ? 'is-locked' : ''} mode-${vim.mode}`}>
@@ -250,10 +251,11 @@ export function VimEditor(props: VimEditorProps) {
       <div className="vim-status">
         <span className={`vim-mode m-${vim.mode}`}>{MODE_LABEL[vim.mode]}</span>
         {vim.recording && <span className="vim-rec">● grabando @{vim.recording}</span>}
-        <span className="vim-msg" role="status">
-          {warn ||
-            vim.message ||
-            (locked ? '' : focused ? idleHint : coarse ? 'Toca para escribir' : 'Haz clic en el texto para escribir')}
+        {/* La barra no cambia de alto al ganar o perder el foco: reserva el lugar de las dos invitaciones (sin verse ni
+            leerse, styles.css). Si creciera al perderlo, lo de abajo bajaría entre el toque y el clic, y el primer
+            toque en «Ver solución» caería en otra parte (#223). */}
+        <span className="vim-msg" role="status" data-hint-focus={idleHint} data-hint-blur={blurHint}>
+          <span>{warn || vim.message || (locked ? '' : focused ? idleHint : blurHint)}</span>
         </span>
         <span className="vim-showcmd">{pending}</span>
         {extra}
