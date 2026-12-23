@@ -2554,6 +2554,28 @@ describe('registros numerados y "-', () => {
     [W, 'vjc<Esc>"-p', 'uatro cinco\nseis', 'normal', [0, 0]],
     [W, '<C-v>jc<Esc>"1p', 'nuo dos tres\nucatro cinco\nseis', 'normal', [0, 1]],
     [W, '<C-v>lc<Esc>"-p', 'oun dos tres\ncuatro cinco\nseis', 'normal', [0, 1]],
+    // `:g/patrón/d` borra cada línea como un `:d`: corre los registros numerados una vez por línea.
+    [L, ':g/o/d<CR>p', 'tres\ncinco', 'normal', [1, 0]],
+    [L, ':g/o/d<CR>"1p', 'tres\ncinco', 'normal', [1, 0]],
+    [L, ':g/o/d<CR>"2p', 'tres\ncuatro', 'normal', [1, 0]],
+    [L, ':g/o/d<CR>"3p', 'tres\ndos', 'normal', [1, 0]],
+    [L, ':g/o/d<CR>"4p', 'tres\nuno', 'normal', [1, 0]],
+    [L, ':g/o/d<CR>"-p', 'tres', 'normal', [0, 0]],
+    [L, ':v/o/d<CR>"1p', 'uno\ndos\ncuatro\ntres\ncinco', 'normal', [3, 0]],
+    [L, ':v/o/d<CR>"2p', 'uno\ndos\ncuatro\ncinco', 'normal', [2, 0]],
+    [L, ':g/o/delete<CR>"2P', 'cuatro\ntres', 'normal', [0, 0]],
+    [L, ':2,4g/o/d<CR>"1p', 'uno\ntres\ncinco\ncuatro', 'normal', [3, 0]],
+    [L, ':g/./d<CR>"1p', '\ncinco', 'normal', [1, 0]],
+    [L, ':g/./d<CR>"5p', '\nuno', 'normal', [1, 0]],
+    [L, 'dd:g/o/d<CR>"4p', 'tres\nuno', 'normal', [1, 0]],
+    [L, 'dd:g/o/d<CR>"5p', 'tres', 'normal', [0, 0]],
+    // Y deja el cursor donde lo deja el último `:d`.
+    ['a1\nb\na2\nc\nd', 'Gk:g/a/d<CR>', 'b\nc\nd', 'normal', [1, 0]],
+    ['a1\nb\na2\nc\nd', ':g/a/d<CR>', 'b\nc\nd', 'normal', [1, 0]],
+    ['x\na\n  y\na', ':g/a/d<CR>', 'x\n  y', 'normal', [1, 2]],
+    ['b\na\n  y\nc\na\nz', ':g/a/d<CR>', 'b\n  y\nc\nz', 'normal', [3, 0]],
+    ['a\nb\nc', ':v/b/d<CR>', 'b', 'normal', [0, 0]],
+    ['  a\nb\n  c\nd', ':g/b\\|d/d<CR>', '  a\n  c', 'normal', [1, 2]],
   ];
   it.each(rows)('%j con %s', (text, keys, expected, mode, cursor) => {
     const v = run(text, keys);

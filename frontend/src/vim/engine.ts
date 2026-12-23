@@ -124,10 +124,11 @@ interface OpRange {
 }
 
 /**
- * Los movimientos con los que un borrado va a `"1` aunque quede en una sola línea (`use_reg_one` de Vim, por
- * compatibilidad con Vi): `%`, los párrafos, las búsquedas y las marcas.
+ * Los movimientos con los que un borrado va a `"1` aunque quede en una sola línea (`use_reg_one` de Vim y `:help
+ * quote1`): `%`, las oraciones, los párrafos, las búsquedas y las marcas. El motor todavía no tiene `(` ni `)`; ya
+ * están aquí para cuando los tenga.
  */
-const REG_ONE_MOTIONS = new Set(['%', '{', '}', '/', '?', 'n', 'N', '`']);
+const REG_ONE_MOTIONS = new Set(['%', '(', ')', '{', '}', '/', '?', 'n', 'N', '`']);
 
 interface Parsed {
   reg: string | null;
@@ -3181,9 +3182,13 @@ export class Vim {
       return;
     }
     if (/^d(elete)?$/.test(command.trimEnd())) {
+      // Como un `:d` por cada línea, de arriba hacia abajo: cada una corre los registros numerados y queda en `"1` la
+      // última (`:g/o/d` deja la última borrada en `""` y en `"1`, y la anterior en `"2`).
+      for (const r of rows) this.store(null, this.lines[r], true, 'delete');
       for (const r of [...rows].reverse()) this.lines.splice(r, 1);
       if (this.lines.length === 0) this.lines = [''];
-      const r = Math.min(rows[0], this.last);
+      // El cursor queda donde lo deja el último `:d`: en la línea que ocupó el lugar de la última borrada.
+      const r = Math.min(rows[rows.length - 1] - (rows.length - 1), this.last);
       this.setCursor([r, this.fnb(r)]);
       return;
     }
