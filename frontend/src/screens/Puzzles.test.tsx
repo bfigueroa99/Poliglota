@@ -323,6 +323,27 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
   });
 });
 
+describe('el último puzzle de la sección', () => {
+  it('al resolverlo no ofrece «Siguiente puzzle»: «Volver a Puzzles» pasa a ser el botón principal', async () => {
+    seed();
+    const user = userEvent.setup();
+    const last = CASES[CASES.length - 1];
+    renderApp(`#puzzle-misterio--${last.id}`);
+    const query = await screen.findByRole('textbox', { name: 'Tu consulta (SQL)' });
+    await user.clear(query);
+    await user.click(query);
+    await user.paste(last.solution);
+    await user.click(screen.getByRole('button', { name: 'Ejecutar' }));
+    expect(await screen.findByRole('cell', { name: last.answer })).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: '¿Quién fue? Escribe su nombre completo' }), `${last.answer}{Enter}`);
+    const box = aviso();
+    expect(box).toHaveAccessibleName('¡Puzzle resuelto!');
+    expect(within(box).queryByRole('link', { name: 'Siguiente puzzle' })).not.toBeInTheDocument();
+    expect(within(box).getByRole('link', { name: 'Volver a Puzzles' })).toHaveClass('btn', 'primary');
+    expect(await axeViolations()).toEqual([]);
+  });
+});
+
 describe('repetir y mejorar', () => {
   it('mejorar da la XP de las estrellas nuevas; repetir (de nuevo o con Reiniciar) no da nada ni baja lo guardado', async () => {
     const first = '2026-11-01T09:00:00.000Z';

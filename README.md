@@ -121,7 +121,7 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   **Misterio SQL** son casos por resolver con consultas sobre una base SQLite de verdad (sql.js, en un worker y
   servido por la misma app, sin red): se escriben consultas, se ven sus filas y se acusa a alguien por su nombre; la
   respuesta solo sale uniendo tablas (dos en el primer caso, tres en el segundo y cinco en el tercero, que pide
-  además contar con `GROUP BY` y buscar lo que falta con `NOT EXISTS`), consultar no cuesta nada y cada acusación
+  además contar con `GROUP BY` y buscar lo que falta con `NOT EXISTS` o `NOT IN`), consultar no cuesta nada y cada acusación
   equivocada quita una estrella. Es
   juego libre: todos están abiertos (las Transmisiones, desde su día), sin vidas, y cada tipo recomienda el siguiente
   sin resolver. El Laberinto, el Invernadero, la Fábrica y la Carrera contra el fantasma se ven en **3D** si el

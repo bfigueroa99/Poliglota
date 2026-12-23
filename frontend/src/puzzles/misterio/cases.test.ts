@@ -4,7 +4,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { SqlJsStatic } from 'sql.js';
 import { loadSql } from '../../test/sql';
-import { CASES } from './cases';
+import { CASES, HOW_TO } from './cases';
 import { runQuery, type Cell } from './engine';
 import { CASE_LIST } from './list';
 import type { MisterioDef } from './types';
@@ -45,6 +45,12 @@ describe('los casos', () => {
 
       it('el editor se abre con una consulta que corre', () => {
         expect(runQuery(SQL, c.setup, c.starter).ok).toBe(true);
+      });
+
+      it('el ejemplo de «Cómo se juega» corre en su base y trae filas (es el mismo para los tres casos)', () => {
+        const example = /```sql\n([\s\S]*?)\n```/.exec(HOW_TO)?.[1];
+        expect(example).toBeDefined();
+        expect(rows(c, example!).length).toBeGreaterThan(0);
       });
     });
   }
@@ -137,10 +143,21 @@ describe('El registro borrado', () => {
     // Con solo la hora de inicio entra Joaquín, cuya sesión terminó a las 21:35.
     const startedBefore = "EXISTS (SELECT 1 FROM sesiones AS s WHERE s.tripulante_id = t.id AND s.consola = 'C2' AND s.inicio <= '21:40')";
     expect(suspects(c, [startedBefore, LIED, OVER_QUOTA]).all).toEqual(['Irene Mora', 'Joaquín Núñez']);
-    // La cuota es 4: quien mandó justo 4 no se pasó.
-    expect(names(c, 'SELECT t.nombre FROM tripulantes AS t WHERE (SELECT count(*) FROM mensajes AS m WHERE m.remitente_id = t.id) = 4')).toEqual(['Clara Espinoza', 'Leonel Pizarro']);
+    // La cuota es 4: Damián mandó justo 4, así que no se pasó; con «4 o más» entra él también.
+    expect(names(c, 'SELECT t.nombre FROM tripulantes AS t WHERE (SELECT count(*) FROM mensajes AS m WHERE m.remitente_id = t.id) = 4')).toEqual([
+      'Clara Espinoza',
+      'Damián Farías',
+      'Leonel Pizarro',
+    ]);
+    expect(suspects(c, [SESSION, LIED, OVER_QUOTA.replace('> 4', '>= 4')]).all).toEqual(['Damián Farías', 'Irene Mora']);
     // Sin la hora, Irene parece decir la verdad: abrió el Gimnasio, pero a las 22:05.
     const anyTime = 'NOT EXISTS (SELECT 1 FROM declaraciones AS d JOIN accesos AS a ON a.tripulante_id = d.tripulante_id AND a.puerta = d.lugar WHERE d.tripulante_id = t.id)';
     expect(suspects(c, [SESSION, anyTime, OVER_QUOTA]).all).toEqual([]);
+  });
+
+  it('la mentira también se encuentra con NOT IN, lo que enseña la pista de SQL', () => {
+    const notIn =
+      "t.id NOT IN (SELECT d.tripulante_id FROM declaraciones AS d JOIN accesos AS a ON a.tripulante_id = d.tripulante_id AND a.puerta = d.lugar WHERE a.hora BETWEEN '21:00' AND '22:00')";
+    expect(suspects(c, [SESSION, notIn, OVER_QUOTA]).all).toEqual(['Irene Mora']);
   });
 });

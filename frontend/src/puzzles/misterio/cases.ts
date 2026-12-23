@@ -11,9 +11,10 @@ export const HOW_TO = `Cada caso trae una historia y una base de datos de verdad
 - La respuesta nunca está en una sola tabla: hay que unirlas con \`JOIN\`.
 
 \`\`\`sql
-SELECT nombre, area
-FROM tripulantes
-WHERE area = 'Cocina';
+SELECT puerta, hora
+FROM accesos
+ORDER BY hora
+LIMIT 5;
 \`\`\``;
 
 export const CASES: MisterioDef[] = [
@@ -115,6 +116,7 @@ INSERT INTO permisos VALUES
   (5, 'Congelador'),
   (6, 'Laboratorio'),
   (6, 'Congelador'),
+  (6, 'Bodega'),
   (7, 'Bodega'),
   (8, 'Laboratorio'),
   (8, 'Congelador'),
@@ -196,7 +198,7 @@ INSERT INTO sesiones VALUES
   (4, 10, 'C2', '21:05', '21:35'),
   (5, 4, 'C2', '21:20', '21:50'),
   (6, 7, 'C1', '21:30', '22:00'),
-  (7, 9, 'C2', '21:38', '21:44'),
+  (7, 9, 'C2', '21:25', '21:55'),
   (8, 12, 'C2', '21:45', '22:15');
 CREATE TABLE declaraciones (tripulante_id INTEGER PRIMARY KEY REFERENCES tripulantes (id), lugar TEXT NOT NULL);
 INSERT INTO declaraciones VALUES
@@ -262,7 +264,8 @@ INSERT INTO mensajes VALUES
   (31, 9, 'Puente', '20:50'),
   (32, 1, 'Navegación', '21:00'),
   (33, 4, 'Ingeniería', '21:12'),
-  (34, 10, 'Cocina', '21:25');`,
+  (34, 10, 'Cocina', '21:25'),
+  (35, 4, 'Puente', '21:33');`,
     tables: [
       { name: 'tripulantes', columns: ['id', 'nombre', 'area'], about: 'Quién va a bordo y en qué área trabaja.' },
       {
@@ -304,6 +307,6 @@ WHERE s.consola = 'C2'
       AND a.puerta = d.lugar
       AND a.hora BETWEEN '21:00' AND '22:00'
   );`,
-    epilogue: `Cada pista pedía algo distinto de SQL. La sesión abierta es un intervalo: empezó a las 21:40 o antes **y** terminó a las 21:40 o después (con solo el inicio entraba Joaquín Núñez, que cerró a las 21:35). La cuota se cuenta con \`count(*)\` y \`GROUP BY\`, aquí en un \`WITH\` que se une como si fuera una tabla; «más de 4» deja fuera a quien mandó justo 4. Y la mentira es una fila que **no** está: \`NOT EXISTS\` busca un acceso a la puerta declarada dentro de la hora y se queda con quien no lo tiene. Irene Mora abrió el Gimnasio, pero a las 22:05. Con dos de las tres pistas quedaban dos personas.`,
+    epilogue: `Cada pista pedía algo distinto de SQL. La sesión abierta es un intervalo: empezó a las 21:40 o antes **y** terminó a las 21:40 o después (con solo el inicio entraba Joaquín Núñez, que cerró a las 21:35). La cuota se cuenta con \`count(*)\` y \`GROUP BY\`, aquí en un \`WITH\` que se une como si fuera una tabla; «más de 4» deja fuera a Damián Farías, que mandó justo 4 (con \`>= 4\` quedaban dos). Y la mentira es una fila que **no** está: \`NOT EXISTS\` busca un acceso a la puerta declarada dentro de la hora y se queda con quien no lo tiene (también sirve \`t.id NOT IN (…)\` con los que sí lo tienen). Irene Mora abrió el Gimnasio, pero a las 22:05. Con dos de las tres pistas quedaban dos personas.`,
   },
 ];
