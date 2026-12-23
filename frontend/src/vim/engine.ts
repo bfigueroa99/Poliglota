@@ -110,6 +110,9 @@ interface RedoStep extends Snapshot {
 
 type MotionType = 'exclusive' | 'inclusive' | 'linewise';
 
+/** Lo más largo que puede quedar un reemplazo de `:s` con sus `~`. */
+const MAX_REPLACEMENT = 10_000;
+
 /** Los movimientos que, con `c`, `d` o `y`, no cancelan el operador cuando no pueden moverse (`motionRange`). */
 const EMPTY_OK = new Set(['h', 'Left', 'BS', 'l', 'Right', ' ', 'w', 'W']);
 
@@ -137,6 +140,8 @@ interface OpRange {
   shift?: number;
   /** Lo de adentro de un par: dónde está el cierre (para la selección visual). */
   close?: Pos;
+  /** Llevaba `v` o `V` antes del movimiento: `d` no pasa a borrar líneas enteras por su cuenta. */
+  forced?: boolean;
   /** El movimiento es uno de los que Vim borra siempre a `"1`, aunque no salga de la línea (`REG_ONE_MOTIONS`). */
   regOne?: boolean;
 }
@@ -156,6 +161,8 @@ interface Parsed {
   opCount?: number | null;
   double?: boolean;
   textObj?: { around: boolean; ch: string };
+  /** `dv` y `dV` (`o_v` y `o_V`): el movimiento toma caracteres o líneas enteras, aunque por su cuenta sea lo otro. */
+  force?: 'v' | 'V';
   motion?: string;
   arg?: string;
   action?: string;
@@ -224,7 +231,7 @@ const ARG_MOTIONS = new Set(['f', 'F', 't', 'T', '`', "'"]);
 const OPERATORS = new Set(['d', 'c', 'y', '>', '<', '=']);
 const SIMPLE_ACTIONS = new Set([
   'x', 'X', 'D', 'C', 's', 'S', 'Y', 'p', 'P', 'J', 'u', 'C-r', '.', '~', 'i', 'a', 'I', 'A', 'o', 'O', 'R',
-  'v', 'V', 'C-v', '/', '?', ':', 'C-a', 'C-x', 'Esc', 'C-c',
+  'v', 'V', 'C-v', '/', '?', ':', 'C-a', 'C-x', 'Esc', 'C-c', '&',
 ]);
 const ARG_ACTIONS = new Set(['r', 'q', '@', 'm', 'z', 'Z']);
 /** `=` todavía no sangra: toma su movimiento, para que no se escriba nada sin querer, y lo dice. */
@@ -263,7 +270,7 @@ function parseMotion(keys: string[], i: number): MotionParse {
   if (k === 'g') {
     if (i + 1 >= keys.length) return 'incomplete';
     const a = keys[i + 1];
-    if ('geE_*#jk0^$'.includes(a) || a === 'Down' || a === 'Up') return { motion: 'g' + a, next: i + 2 };
+    if ('geE_*#jk0^$oM'.includes(a) || a === 'Down' || a === 'Up') return { motion: 'g' + a, next: i + 2 };
     return 'invalid';
   }
   return 'invalid';
@@ -296,16 +303,26 @@ export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
     if (n === '~' || n === 'u' || n === 'U') {
       op = 'g' + n;
       i += 2;
-    } else if (n !== undefined && 'vJpPiI'.includes(n)) return { reg, count, body, action: 'g' + n };
+    } else if (n !== undefined && 'vJpPiI&'.includes(n)) return { reg, count, body, action: 'g' + n };
   }
 
   if (op !== null) {
-    const [opCount, i2] = parseCount(keys, i);
+    const [c3, i2] = parseCount(keys, i);
     i = i2;
     if (i >= keys.length) return 'incomplete';
+    let force: 'v' | 'V' | undefined;
+    let opCount = c3;
+    // `dvj`, `dV2w`: la cuenta puede ir también después de la `v`, y con varias manda la última.
+    for (let v = keys[i]; v === 'v' || v === 'V'; v = keys[i]) {
+      force = v;
+      const [c4, i3] = parseCount(keys, i + 1);
+      if (c4 !== null) opCount = Math.min(MAX_COUNT, (opCount ?? 1) * c4);
+      i = i3;
+      if (i >= keys.length) return 'incomplete';
+    }
     const n = keys[i];
     const last = op[op.length - 1];
-    const base = { reg, count, body, op, opCount };
+    const base = { reg, count, body, op, opCount, ...(force ? { force } : {}) };
     if (n === last && !(op.length === 2 && n === 'g')) return { ...base, double: true };
     if (op.length === 2 && n === 'g') {
       if (i + 1 >= keys.length) return 'incomplete';
@@ -344,8 +361,11 @@ function redoOf(p: Parsed): Change {
   if (p.action === 'gi') return { reg: p.reg, count: p.count, keys: ['i'] };
   if (!p.op || p.opCount == null) return { reg: p.reg, count: p.count, keys: [...p.body] };
   let j = p.op.length;
-  while (j < p.body.length && isDigit(p.body[j])) j++;
-  const keys = [...p.body.slice(0, p.op.length), ...p.body.slice(j)];
+  const keys = p.body.slice(0, j);
+  for (; j < p.body.length && (isDigit(p.body[j]) || (p.force && 'vV'.includes(p.body[j]))); j++) {
+    if (!isDigit(p.body[j])) keys.push(p.body[j]);
+  }
+  keys.push(...p.body.slice(j));
   return { reg: p.reg, count: Math.min(MAX_COUNT, (p.count ?? 1) * p.opCount), keys };
 }
 
@@ -404,6 +424,10 @@ export class Vim {
    * (como Vim antes de `u_save`): `:d` a la primera línea del rango, `:s` a la columna 0 de la primera que cambia.
    */
   private exUndoAt: Pos | null = null;
+  /** La última sustitución, para `&`, `g&` y `:s` sin patrón. */
+  private lastSub: { pattern: string; replacement: string; flags: string } | null = null;
+  /** El reemplazo de la última sustitución, ya sin sus `~`: lo que vale un `~` en la que sigue. */
+  private lastReplacement = '';
   private insertSession: InsertSession | null = null;
   /** En modo reemplazar, lo pisado desde donde empezó lo escrito: Backspace lo devuelve en orden inverso. */
   private overwritten: Overwritten[] = [];
@@ -661,7 +685,7 @@ export class Vim {
 
   private execNormal(p: Parsed): void {
     let before = this.snapshot();
-    const selfManaged = p.action === 'u' || p.action === 'C-r' || p.action === '.' || p.action === '@';
+    const selfManaged = p.action === 'u' || p.action === 'C-r' || p.action === '.' || p.action === '@' || p.action === '&' || p.action === 'g&';
 
     this.opStart = null;
     this.emptyDelete = null;
@@ -1028,6 +1052,27 @@ export class Vim {
         // Si la cuenta se pasa, el cursor llega hasta donde hay, pero falla (`nv_screengo`): cancela el operador.
         return { pos: [nr, this.colFor(nr)], type: this.want === Infinity ? 'inclusive' : 'exclusive', fail: nr !== to };
       }
+      case 'go': {
+        // El byte `n` del buffer: cada letra acentuada cuenta dos, un emoji cuatro, y el salto de línea uno.
+        let left = n - 1;
+        let row = 0;
+        while (row < this.last && left > byteLen(L[row])) left -= byteLen(L[row++]) + 1;
+        let col = 0;
+        for (const ch of L[row]) {
+          left -= byteLen(ch);
+          if (left < 0) break;
+          col += ch.length;
+        }
+        this.setJump();
+        return { pos: [row, this.byChars ? col : Math.min(col, charStart(L[row], Math.max(0, this.lineLen(row) - 1)))], type: 'exclusive' };
+      }
+      case 'gM': {
+        // La mitad del texto de la línea, o el porcentaje que diga la cuenta, en columnas de la pantalla.
+        const width = screenAt(L[r], this.lineLen());
+        const max = this.byChars ? this.lineLen() : Math.max(0, this.lineLen() - 1);
+        const at = Math.floor(count !== null && count <= 100 ? (width * count) / 100 : width / 2);
+        return { pos: [r, Math.min(max, colAtScreen(L[r], at))], type: 'exclusive' };
+      }
       case 'g0':
         return { pos: [r, 0], type: 'exclusive' };
       case 'g^':
@@ -1104,7 +1149,6 @@ export class Vim {
           const end = this.lineLen(this.last);
           p = next === null ? [this.last, forOp ? end : Math.max(0, end - 1)] : [next, 0];
         }
-        if (cmpPos(p, [r, c]) === 0) return null;
         this.setJump();
         return { pos: p, type: 'exclusive' };
       }
@@ -1122,7 +1166,6 @@ export class Vim {
           if (next === null && i < n - 1) return null;
           p = [next ?? 0, 0];
         }
-        if (cmpPos(p, [r, c]) === 0) return null;
         this.setJump();
         return { pos: p, type: 'exclusive' };
       }
@@ -1280,6 +1323,7 @@ export class Vim {
       this.fail();
       return;
     }
+    if (p.force) range = { ...this.forced(range, p.force, p.double === true, /["'`]/.test(p.textObj?.ch ?? '')), forced: true };
     // Como `oap->start` de Vim: lo primero entre el cursor y donde lo deja el movimiento. Los dobles (`dd`, `>>`…)
     // lo dejan en el primer carácter no blanco de su última línea.
     const after: Pos = p.double ? [range.end[0], this.fnb(range.end[0])] : range.end;
@@ -1291,7 +1335,29 @@ export class Vim {
     // `y` y los de mayúsculas dejan el cursor donde empezó el rango: `y'a` y `ygg`, donde llegó el movimiento si es
     // antes; `guu`, en el primer no blanco de la línea o, con un conteo, donde estaba. `y_` y `yy` no lo mueven.
     if (op === 'y' && !p.double && p.motion !== '_') this.setCursor(opStart);
+    else if (op === 'y' && p.force === 'v') this.setCursor(from);
     if ((op === 'gu' || op === 'gU' || op === 'g~')) this.setCursor(opStart);
+  }
+
+  /** El rango de un movimiento con `v` o `V` antes (`o_v`, `o_V`). */
+  private forced(range: OpRange, force: 'v' | 'V', double: boolean, quotes: boolean): OpRange {
+    if (force === 'V') return { ...range, type: 'linewise' };
+    if (double) {
+      const end: Pos = [range.end[0], this.fnb(range.end[0])];
+      return { start: this.cursor, end, type: 'exclusive' };
+    }
+    if (range.type !== 'exclusive') {
+      const [r, c] = range.end;
+      // `a"` es exclusivo hasta lo que sigue, salvo al final de la línea.
+      if (quotes && c + 1 < this.lineLen(r)) return { ...range, end: [r, c + 1] };
+      return { ...range, type: 'exclusive', exact: false };
+    }
+    // Uno que llegó al final de la línea (`dw` en la última palabra, `dl` en el último carácter) ya era inclusivo hasta
+    // su último carácter (`adjust_cursor` de Vim), así que pasa a ser exclusivo.
+    const [r, c] = range.end;
+    const len = this.lineLen(r);
+    if (len > 0 && c >= len) return { ...range, end: [r, charStart(this.lines[r], len - 1)], exact: false };
+    return { ...range, type: 'inclusive' };
   }
 
   /** Las `n` líneas desde el cursor para un doble (`dd`, `cc`, `S`, `Y`…), o `null` si Vim falla: una cuenta de más de 1
@@ -1537,7 +1603,7 @@ export class Vim {
 
     // `d` por caracteres que cruza líneas, empieza en la sangría y deja solo blancos al final de su línea, borra las
     // líneas enteras (como `op_delete` de Vim): `daw` sobre una línea vacía no deja una línea vacía de más.
-    if (!linewise && op === 'd' && !range.visual && endEx[0] > start[0]) {
+    if (!linewise && op === 'd' && !range.visual && !range.forced && endEx[0] > start[0]) {
       const before = this.lines[start[0]].slice(0, start[1]);
       const after = this.lines[endEx[0]].slice(endEx[1]);
       if (/^[ \t]*$/.test(before) && /^[ \t]*$/.test(after)) {
@@ -1755,6 +1821,13 @@ export class Vim {
         this.applyOperator('c', { ...range, start: this.cursor }, p.reg);
         return;
       }
+      case '&':
+        // `&` es `:s`, y con cuenta, `:.,.+2s`.
+        this.runCmdline(p.count === null ? ':s' : `:.,.+${n - 1}s`);
+        return;
+      case 'g&':
+        this.runCmdline(':%s//~/&');
+        return;
       case 'Y': {
         const range = this.countLines(n);
         if (!range) return this.fail();
@@ -3760,7 +3833,8 @@ export class Vim {
     // Como en Vim, el cursor que guarda el paso es el del primer cambio de adentro (`:2norm Ax` lo deja al final de la 2).
     const at = first?.cursor ?? exUndoAt;
     if (!sameLines(before.lines, this.lines)) this.pushUndo(at ? { ...before, cursor: at } : before);
-    else if (first) this.pushUndo({ ...before, cursor: first.cursor });
+    // Cambiar algo por lo mismo (`:s/a/a/`, `:sort` de lo que ya estaba en orden) también deja su paso.
+    else if (at) this.pushUndo({ ...before, cursor: at });
   }
 
   private parseAddress(s: string, i: number): [number | null, number] {
@@ -3850,6 +3924,18 @@ export class Vim {
       this.substitute(sub[1], sub[2], range);
       return;
     }
+    // `:s` y `:&` solos, con otras opciones o con una cuenta, repiten la última sustitución.
+    const again = /^(?:s(?:ubstitute)?(?=$|\s|g|\d|i$)|&)\s*(&?[a-zA-Z#]*\s*\d*)$/.exec(rest);
+    if (again) {
+      if (!this.lastSub) {
+        this.message = 'Todavía no hay una sustitución que repetir';
+        this.exFailed = true;
+        this.fail();
+        return;
+      }
+      this.runSubstitute(this.lastSub.pattern, this.lastSub.replacement, again[1], [from, to], true);
+      return;
+    }
     // `:g` lee `restRaw` y al comando solo le quita los espacios del principio: si es un `:normal`, los del final
     // son teclas (`:g/x/norm I- ` inserta "- "). Los demás comandos los vuelven a recortar al pasar por `ex`.
     const glob = /^(g!|g|v)(?:lobal)?([^\w\s])(.*)$/.exec(restRaw);
@@ -3930,13 +4016,15 @@ export class Vim {
       this.exFailed = false;
       return;
     }
-    const sort = /^sor(?:t)?(!?)$/.exec(rest);
-    if (sort) {
+    const sort = /^sort?(?:(!)\s*|\s+|$)([a-z]*)$/.exec(rest);
+    if (sort && /^[iun]*$/.test(sort[2])) {
       const top = hasRange ? from : 0;
       const bottom = hasRange ? to : this.last;
-      const sorted = this.lines.slice(top, bottom + 1).sort();
-      if (sort[1] === '!') sorted.reverse();
-      this.splice(top, sorted.length, ...sorted);
+      const sorted = sortLines(this.lines.slice(top, bottom + 1), sort[2], sort[1] === '!');
+      if (top === bottom) return;
+      this.exUndoAt ??= this.undoCursor(top, bottom - top + 1);
+      this.splice(top, bottom + 1 - top, ...sorted);
+      this.setCursor([top, this.fnb(top)]);
       return;
     }
     this.message = `No es un comando del editor: ${rest}`;
@@ -4072,36 +4160,76 @@ export class Vim {
     this.setCursor([to + by, this.fnb(to + by)]);
   }
 
-  private substitute(delim: string, spec: string, [from, to]: [number, number]): void {
+  private substitute(delim: string, spec: string, range: [number, number]): void {
     const [pattern, replacement, flags] = splitDelimited(spec, delim, 3);
-    const pat = pattern || this.lastSearch?.pattern;
-    if (!pat) return;
-    const fl = flags ?? '';
-    const compiled = compilePattern(fl.includes('i') ? `\\c${pat}` : pat, true);
+    const pat = pattern || this.lastSearch?.pattern || '';
+    this.runSubstitute(pat, replacement ?? '', flags ?? '', range);
+  }
+
+  /** `:s` con el patrón y el reemplazo ya resueltos: las opciones (`&` primero conserva las de antes) y la cuenta. */
+  private runSubstitute(pattern: string, replacement: string, options: string, [from, to]: [number, number], again = false): void {
+    const opt = /^\s*(&?)([cegiInpr#l]*)\s*(\d*)\s*$/.exec(options);
+    if (!opt || opt[3] === '0') {
+      this.message = opt ? 'La cuenta tiene que ser mayor que cero' : `Opciones que «:s» no conoce: ${options.trim()}`;
+      this.exFailed = true;
+      this.fail();
+      return;
+    }
+    const fl = (opt[1] ? (this.lastSub?.flags ?? '') : '') + opt[2];
+    // Con una cuenta, son esas líneas desde la última del rango.
+    if (opt[3]) [from, to] = [to, Math.min(this.last, to + Number(opt[3]) - 1)];
+    const pat = fl.includes('r') ? (this.lastSearch?.pattern ?? pattern) : pattern;
+    this.lastSub = { pattern: pat, replacement, flags: fl.replace(/r/g, '') };
+    // Un `~` en el reemplazo es el reemplazo anterior, también al repetir; `\~`, una tilde (`regtilde` de Vim).
+    const before = this.lastReplacement;
+    this.lastReplacement = replacement.replace(/\\[^]|~/g, (x) => (x === '~' ? before : x));
+    // Repetir un reemplazo con dos `~` lo duplica cada vez.
+    if (this.lastReplacement.length > MAX_REPLACEMENT) {
+      this.lastReplacement = before;
+      this.message = 'Ese reemplazo ya quedó demasiado largo';
+      this.exFailed = true;
+      this.fail();
+      return;
+    }
+    if (!pat) {
+      this.message = 'Todavía no buscaste nada: falta el patrón';
+      this.exFailed = true;
+      this.fail();
+      return;
+    }
+    const compiled = compilePattern(fl.includes('i') ? `\\c${pat}` : fl.includes('I') ? `\\C${pat}` : pat, true);
     if (!compiled) {
       this.message = `Patrón inválido: ${pat}`;
       return;
     }
-    this.lastSearch = { pattern: pat, forward: true };
-    const parts = compileReplacement(replacement ?? '');
-    const global = fl.includes('g');
+    if (!again) this.lastSearch = { pattern: pat, forward: this.lastSearch?.forward ?? true };
+    const parts = compileReplacement(this.lastReplacement);
+    // Dos `g` se anulan: `:s/a/b/g` y después `:&&g` cambia solo la primera de cada línea.
+    const global = (fl.match(/g/g)?.length ?? 0) % 2 === 1;
+    if (fl.includes('n')) {
+      let [hits, rows] = [0, 0];
+      for (let r = from; r <= to; r++) {
+        const n = substituteSpans(this.lines[r], compiled.regex, global).length;
+        hits += n;
+        if (n > 0) rows++;
+      }
+      this.message = hits > 0 ? `${hits} ${hits === 1 ? 'coincidencia' : 'coincidencias'} en ${rows} ${rows === 1 ? 'línea' : 'líneas'}` : `Patrón no encontrado: ${pat}`;
+      if (hits > 0) this.setCursor([this.row, this.fnb()]);
+      else if (!fl.includes('e')) this.fail();
+      return;
+    }
     let changedRow = -1;
     let total = 0;
     for (let r = from; r <= to; r++) {
       const line = this.lines[r];
-      const re = compiled.regex;
-      re.lastIndex = 0;
       let out = '';
       let lastIdx = 0;
-      let n = 0;
-      let m: RegExpExecArray | null;
-      while ((m = re.exec(line)) !== null) {
+      const spans = substituteSpans(line, compiled.regex, global);
+      for (const m of spans) {
         out += line.slice(lastIdx, m.index) + expandReplacement(parts, [...m].map((x) => x ?? ''));
         lastIdx = m.index + m[0].length;
-        n++;
-        if (m[0].length === 0) re.lastIndex = nextIndex(line, re.lastIndex);
-        if (!global) break;
       }
+      const n = spans.length;
       if (n === 0) continue;
       this.exUndoAt ??= [r, 0];
       if (total === 0) this.setJump();
@@ -4114,6 +4242,7 @@ export class Vim {
       changedRow = r;
     }
     if (total === 0) {
+      if (fl.includes('e')) return;
       this.message = `Patrón no encontrado: ${pat}`;
       this.fail();
       return;
@@ -4126,6 +4255,10 @@ export class Vim {
     if (!pat) return;
     const compiled = compilePattern(pat, false);
     if (!compiled) return;
+    // Queda como la última búsqueda y como el patrón de la última sustitución (`RE_BOTH` de Vim): lo toman `n`, un `//`
+    // de adentro y `&`.
+    this.lastSearch = { pattern: pat, forward: this.lastSearch?.forward ?? true };
+    if (this.lastSub) this.lastSub = { ...this.lastSub, pattern: pat };
     const rows: number[] = [];
     for (let r = from; r <= to; r++) if (compiled.regex.test(this.lines[r]) !== invert) rows.push(r);
     if (rows.length === 0) {
@@ -4217,6 +4350,51 @@ const LINE_COMMANDS: [string, number, LineCommand['name']][] = [
   ['put', 2, 'pu'],
   ['mark', 2, 'k'],
 ];
+
+/**
+ * Lo que cambia `:s` en una línea. Como `do_sub` de Vim: con `g`, algo vacío pegado al final de lo anterior no cuenta, y
+ * si lo anterior llegó al final de la línea, tampoco lo que queda ahí (cambiar por `-` cada `x*` de `axb` da `-a-b`).
+ */
+function substituteSpans(line: string, re: RegExp, global: boolean): RegExpExecArray[] {
+  const out: RegExpExecArray[] = [];
+  let from = 0;
+  let prev = -1;
+  while (out.length === 0 || from < line.length) {
+    re.lastIndex = from;
+    const m = re.exec(line);
+    if (!m) break;
+    const end = m.index + m[0].length;
+    if (end === from && prev === from) {
+      from = nextIndex(line, from);
+      continue;
+    }
+    out.push(m);
+    if (!global) break;
+    from = prev = end;
+  }
+  return out;
+}
+
+/** `:sort`: `i` no distingue mayúsculas, `n` mira el primer número de cada línea y `u` deja una de cada una. */
+function sortLines(lines: string[], opts: string, reverse: boolean): string[] {
+  const fold = (s: string) => (opts.includes('i') ? s.toLowerCase() : s);
+  const num = (s: string) => {
+    const m = /-?\d+/.exec(s);
+    return m ? Number(m[0]) : -Infinity;
+  };
+  const compare = (a: string, b: string) => {
+    const [x, y] = opts.includes('n') ? [num(a), num(b)] : [fold(a), fold(b)];
+    return x < y ? -1 : x > y ? 1 : 0;
+  };
+  const sorted = [...lines].sort(compare);
+  if (reverse) sorted.reverse();
+  // `u` compara el texto entero, también con `n`: dos líneas con el mismo número quedan las dos.
+  return opts.includes('u') ? sorted.filter((l, i) => i === 0 || fold(sorted[i - 1]) !== fold(l)) : sorted;
+}
+
+function byteLen(s: string): number {
+  return new TextEncoder().encode(s).length;
+}
 
 function parseLineCommand(text: string): LineCommand | null {
   // `:ka` es `:k a`: la marca va pegada.
