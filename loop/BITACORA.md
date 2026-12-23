@@ -1760,3 +1760,33 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: ninguna aparte de `docs/CONTENIDO.md`, la regla del modo CONTENIDO; el sentido de cada respuesta, comprobado en Node.
 - Issues: Refs #229
 - PR: #250
+
+## Loop 134 · ISSUE · 2026-12-23
+- Qué: de #230, un cuarto mundo de SQL, «Consultas de verdad» (`consultas-de-verdad`), al final de `sql.json`.
+  - Tres niveles y su jefe:
+    - `null-y-coalesce`: el `NULL` que contagia (`+`, `||`), la lógica de tres valores (`<>` deja fuera los `NULL`), `COALESCE` y `NOT IN` con un `NULL` en la lista.
+    - `case-y-agregados-condicionales`: el primer `WHEN` que se cumple, `CASE` sin `ELSE`, `SUM`/`COUNT` con `CASE` y `CASE` en `ORDER BY`.
+    - `with-y-ventanas`: `WITH`, `ROW_NUMBER`, `RANK`, `DENSE_RANK`, `PARTITION BY` y la ventana que se calcula después del `WHERE`.
+    - Más `jefe-consultas-de-verdad`.
+  - 46 ejercicios (12 + 12 + 12 + 10), una animación `table` en cada lección y `feedback` en cada opción equivocada (`loop.py cobertura`: 66 de 66, y 5 de 5 bugs con `lineFeedback`).
+  - Tres trampas: `NOT IN` con `NULL` (`teletransporte`), `SUM` contra `COUNT`/`MAX`/`AVG` de un `CASE` (`compactadora`) y `PARTITION BY` (`puente`). Las de `= NULL` y `COUNT(nota)` ya estaban en la pista y no las repetí.
+  - README: 151 mundos, 589 niveles, 6653 ejercicios y 73 trampas. Hay 9590 explicaciones, así que «más de 9500» sigue siendo cierto.
+- Por qué: el parte dio ISSUE con 7 pedidos del dueño. La sesión pidió preferir uno de #230, #231, #233 o #234 y comprobar cada salida con SQLite.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 163, frontend: tests: 3006, backend: tests: 355`.
+  - Corrí cada consulta en SQLite 3.55 (el módulo `sqlite3` de Python), con un script en una carpeta temporal: los ejercicios, las animaciones, las cuatro opciones de cada trampa, las versiones con bug y corregidas, y cada respuesta aceptada. Salieron 0 diferencias, también después de la revisión.
+  - `npx vitest run src/content/`: `Tests 114 passed (114)`.
+  - Puerta: `verificar: VERDE (157 s)` y, tras la revisión, `verificar: VERDE (144 s)`, las dos con `PUERTA VERDE · sello guardado`.
+  - `npx playwright test --trace off` completa, antes y después de la revisión: `110 passed (2.7m)`.
+  - Los cuatro niveles, jugados enteros en Chromium a 390 px con un spec temporal (borrado) y progreso sembrado: 3 de 3 estrellas y scrollWidth de 390 o menos en cada ejercicio.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Repitió 78 consultas en SQLite 3.55 y en PostgreSQL 16, con las mismas filas. Encontró, y quedó arreglado en el segundo commit:
+  - `||` aparecía sin enseñarse y no es igual en todas las bases. La lección ahora dice que en MySQL va `CONCAT` y que `CONCAT` salta los `NULL`. El feedback de «Nota: » lo nombra, y comprobé en SQLite que `CONCAT('Nota: ', NULL)` da `Nota: `.
+  - Menores:
+    - dos líneas de la animación del jefe, de 37 y 39 caracteres, se partían a 390 px: ahora son de 29 o menos, con las líneas de los pasos corridas;
+    - cinco ejercicios nombraban alumnos o datos que no mostraban;
+    - faltaban `lineFeedback` en dos bugs;
+    - faltaban dos respuestas equivalentes: `THEN 0 END` y `CASE` con `IS NOT NULL`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: ninguna aparte de `docs/CONTENIDO.md`, la regla del modo CONTENIDO; el sentido de cada respuesta, comprobado en SQLite.
+- Issues: Refs #230
+- PR: #251

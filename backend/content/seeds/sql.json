@@ -3112,6 +3112,1409 @@
           ]
         }
       ]
+    },
+    {
+      "id": "consultas-de-verdad",
+      "title": "Consultas de verdad",
+      "description": "El dato que falta, valores según condiciones, consultas con nombre y funciones de ventana.",
+      "levels": [
+        {
+          "id": "null-y-coalesce",
+          "title": "NULL y COALESCE",
+          "lesson": "### NULL contagia\n\n`NULL` es un dato que falta. Una cuenta con él también da `NULL`: `nota + 1` y `'Nota: ' || nota` no tienen de dónde sacar un valor. (`||` une textos; en MySQL se usa `CONCAT`, y ojo: `CONCAT` salta los `NULL` en vez de contagiarlos.)\n\nUna comparación con `NULL` no da verdadero ni falso: da **desconocido**, y el `WHERE` solo deja pasar lo verdadero. Por eso una fila sin nota no sale con `nota < 6` ni con `nota >= 6`, y `ciudad <> 'Lima'` no trae a quien no tiene ciudad.\n\n### COALESCE: un valor de reemplazo\n\n```sql\nSELECT alumno_id,\n  COALESCE(nota, 0) AS nota\nFROM inscripciones;\n```\n\n`COALESCE(a, b, …)` devuelve el primero de sus valores que no es `NULL`: la nota si está, y si no, 0. Ojo con los promedios: `AVG(COALESCE(nota, 0))` cuenta la nota que falta como un cero, y `AVG(nota)` la salta.\n\n### NOT IN y un NULL\n\n`x NOT IN (1, 3, NULL)` nunca es verdadero: ¿y si ese `NULL` era `x`? Da desconocido, y la fila no pasa. Si la subconsulta de un `NOT IN` puede traer `NULL`, quítalos con `WHERE columna IS NOT NULL`.\n\n> Para buscar el dato que falta, `IS NULL`; para reemplazarlo, `COALESCE`.",
+          "demo": {
+            "kind": "table",
+            "code": "SELECT alumno_id,\n  COALESCE(nota, 0) AS nota\nFROM inscripciones;",
+            "table": {
+              "name": "inscripciones",
+              "columns": [
+                "alumno_id",
+                "curso_id",
+                "nota"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "1",
+                  "9"
+                ],
+                [
+                  "1",
+                  "2",
+                  "7"
+                ],
+                [
+                  "2",
+                  "1",
+                  "6"
+                ],
+                [
+                  "2",
+                  "3",
+                  "NULL"
+                ],
+                [
+                  "3",
+                  "2",
+                  "10"
+                ],
+                [
+                  "4",
+                  "1",
+                  "5"
+                ],
+                [
+                  "5",
+                  "2",
+                  "8"
+                ],
+                [
+                  "5",
+                  "3",
+                  "4"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "line": 3,
+                "say": "`FROM inscripciones`: ocho filas, y la del alumno 2 en el curso 3 todavía no tiene nota."
+              },
+              {
+                "line": 2,
+                "rows": [
+                  3
+                ],
+                "cols": [
+                  2
+                ],
+                "say": "`COALESCE(nota, 0)` mira la nota de esa fila: es `NULL`, así que pasa a su siguiente valor, el 0."
+              },
+              {
+                "line": 2,
+                "rows": [
+                  0,
+                  1,
+                  2
+                ],
+                "cols": [
+                  2
+                ],
+                "say": "En las demás filas la nota existe, y `COALESCE` la devuelve tal cual: 9, 7, 6…"
+              },
+              {
+                "line": 2,
+                "table": {
+                  "columns": [
+                    "alumno_id",
+                    "nota"
+                  ],
+                  "rows": [
+                    [
+                      "1",
+                      "9"
+                    ],
+                    [
+                      "1",
+                      "7"
+                    ],
+                    [
+                      "2",
+                      "6"
+                    ],
+                    [
+                      "2",
+                      "0"
+                    ],
+                    [
+                      "3",
+                      "10"
+                    ],
+                    [
+                      "4",
+                      "5"
+                    ],
+                    [
+                      "5",
+                      "8"
+                    ],
+                    [
+                      "5",
+                      "4"
+                    ]
+                  ]
+                },
+                "say": "Salen las mismas ocho filas: donde había nota queda la nota, y donde faltaba, un 0."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué devuelve `SELECT 5 + NULL;`?",
+              "explain": "Una cuenta con un dato que falta no tiene de dónde sacar un resultado: `5 + NULL` da `NULL`. No es un error, y el `NULL` no vale 0.",
+              "options": [
+                "NULL",
+                "5",
+                "0",
+                "Un error"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería tratar el `NULL` como un 0. `NULL` es un dato que falta, y la suma tampoco tiene valor.",
+                "2": "0 no es «sin dato»: el resultado de la suma también es `NULL`.",
+                "3": "La consulta es válida: sumar con un `NULL` no falla, solo da `NULL`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas filas devuelve esta consulta? Escribe solo el número.",
+              "explain": "Cumplen `nota < 6` el 5 y el 4. La fila del alumno 2 en el curso 3 no tiene nota: `NULL < 6` da desconocido, y el `WHERE` solo deja pasar lo verdadero.",
+              "hint": "¿Una nota que falta es menor que 6?",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 | NULL\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT alumno_id\nFROM inscripciones\nWHERE nota < 6;",
+              "answers": [
+                "2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué devuelve esta consulta?",
+              "explain": "Las 7 filas con nota cumplen una de las dos condiciones. La fila sin nota no cumple ninguna: las dos comparaciones dan desconocido, y desconocido `OR` desconocido sigue siendo desconocido.",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 | NULL\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT COUNT(*)\nFROM inscripciones\nWHERE nota < 6 OR nota >= 6;",
+              "options": [
+                "7",
+                "8",
+                "0",
+                "1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Parece que el `OR` cubre todos los casos, pero la fila con `NULL` no es menor ni mayor que 6: no pasa.",
+                "2": "Las filas que tienen nota cumplen una de las dos condiciones: solo queda fuera la que no tiene.",
+                "3": "1 es la fila que **no** sale, la que no tiene nota."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La ciudad de Fabián todavía no está (`NULL`). ¿Qué devuelve esta consulta?",
+              "explain": "Bruno, Diego y Elena viven fuera de Lima. Para Fabián, `NULL <> 'Lima'` da desconocido, y el `WHERE` no lo deja pasar: «no es Lima» no incluye «no sé dónde vive».",
+              "code": "-- alumnos\n-- id | nombre | edad | ciudad\n--  1 | Ana    |   20 | Lima\n--  2 | Bruno  |   23 | Quito\n--  3 | Carla  |   19 | Lima\n--  4 | Diego  |   25 | Bogotá\n--  5 | Elena  |   22 | Quito\n--  6 | Fabián |   21 | NULL\nSELECT nombre\nFROM alumnos\nWHERE ciudad <> 'Lima';",
+              "options": [
+                "Bruno, Diego y Elena",
+                "Bruno, Diego, Elena y Fabián",
+                "Solo Fabián",
+                "Ningún alumno"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Fabián no sale: comparar su `NULL` con `'Lima'` no da verdadero, da desconocido.",
+                "2": "Fabián es justo el que **no** sale. Bruno, Diego y Elena sí cumplen `<> 'Lima'`.",
+                "3": "El `NULL` solo afecta la fila de Fabián: los que viven en Quito y Bogotá pasan el filtro."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué devuelve esta consulta? Escribe el texto sin comillas.",
+              "explain": "`COALESCE` recorre sus valores de izquierda a derecha y devuelve el primero que no es `NULL`: los dos primeros lo son, así que da `sin dato`, y `otro` ni se mira.",
+              "hint": "Busca el primer valor que no sea `NULL`.",
+              "code": "SELECT COALESCE(NULL, NULL, 'sin dato', 'otro');",
+              "answers": [
+                "sin dato",
+                "'sin dato'"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué devuelve esta consulta?",
+              "explain": "En el curso 3 hay un `NULL` y un 4. `COALESCE` cambia el `NULL` por 0 antes de promediar, así que `AVG` divide 0 + 4 entre 2 y da 2. Según la base de datos lo verás como `2.0` o `2.0000000000000000`.",
+              "hint": "Primero `COALESCE` en cada fila, después el promedio.",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 | NULL\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT AVG(COALESCE(nota, 0))\nFROM inscripciones\nWHERE curso_id = 3;",
+              "options": [
+                "2",
+                "4",
+                "NULL",
+                "0"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "4 sería `AVG(nota)`, que salta el `NULL`. Aquí `COALESCE` lo convirtió en un 0, y el 0 sí cuenta.",
+                "2": "`COALESCE` ya cambió el `NULL` por un 0: el promedio tiene dos valores, 0 y 4.",
+                "3": "El 0 es solo una de las dos notas: la otra es el 4."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la lista diga `sin ciudad` donde falta la ciudad.",
+              "explain": "`COALESCE(ciudad, 'sin ciudad')` devuelve la ciudad si existe y, si es `NULL`, el texto de reemplazo. Con el `AS ciudad` la columna conserva su nombre.",
+              "hint": "Una función que devuelve el primer valor que no es `NULL`.",
+              "code": "SELECT nombre, ___ AS ciudad\nFROM alumnos;",
+              "answers": [
+                "COALESCE(ciudad, 'sin ciudad')",
+                "COALESCE(ciudad,'sin ciudad')",
+                "CASE WHEN ciudad IS NULL THEN 'sin ciudad' ELSE ciudad END",
+                "CASE WHEN ciudad IS NOT NULL THEN ciudad ELSE 'sin ciudad' END"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Hay 4 cursos (del 1 al 4) y las inscripciones son de los cursos 1, 2 y 3, pero una quedó con `curso_id` en `NULL`. Quieres los cursos sin inscripciones, y la consulta no devuelve ninguno. ¿Qué línea hay que cambiar?",
+              "explain": "La subconsulta trae 1, 2, 3 y un `NULL`, y `4 NOT IN (1, 2, 3, NULL)` da desconocido: ¿y si el `NULL` era un 4? Hay que dejar fuera los `NULL` de la lista: `SELECT curso_id FROM inscripciones WHERE curso_id IS NOT NULL`.",
+              "hint": "¿Qué valores trae la subconsulta?",
+              "code": [
+                "SELECT nombre",
+                "FROM cursos",
+                "WHERE id NOT IN (",
+                "  SELECT curso_id FROM inscripciones",
+                ");"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Se pide el nombre del curso: esa línea está bien.",
+                "1": "Se buscan cursos, así que se parte de `cursos`.",
+                "2": "`NOT IN` es la idea correcta: el problema es lo que trae la lista.",
+                "4": "El paréntesis cierra la subconsulta: no cambia nada."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas filas devuelve esta consulta? Escribe solo el número.",
+              "explain": "De las 8 filas, sale la del 9 porque no cumple `<> 9`, y sale la del `NULL` porque `NULL <> 9` da desconocido. Quedan 6.",
+              "hint": "Dos filas no pasan, y por razones distintas.",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 | NULL\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT alumno_id\nFROM inscripciones\nWHERE nota <> 9;",
+              "answers": [
+                "6",
+                "seis"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué devuelve esta consulta?",
+              "explain": "`||` une textos, pero con un `NULL` no tiene qué juntar: el resultado entero es `NULL`, no `Nota: ` a secas. Con `'Nota: ' || COALESCE(nota, 0)` saldría `Nota: 0`.",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 | NULL\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT 'Nota: ' || nota\nFROM inscripciones\nWHERE alumno_id = 2 AND curso_id = 3;",
+              "options": [
+                "NULL",
+                "Nota: ",
+                "Nota: NULL",
+                "Nota: 0"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso daría `CONCAT('Nota: ', nota)`, que salta los `NULL`. Con `||`, el `NULL` no se convierte en un texto vacío: contagia el resultado entero.",
+                "2": "`NULL` no es la palabra «NULL»: es la falta de un dato, y la unión da `NULL`.",
+                "3": "Eso saldría con `COALESCE(nota, 0)`. Sin él, el `NULL` contagia el resultado."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la consulta: los alumnos mayores de 20, con su ciudad o `sin ciudad` si falta, por nombre.",
+              "explain": "Primero el `SELECT` con sus dos columnas; después `FROM`, `WHERE` y, al final, `ORDER BY`. `COALESCE` va donde va un valor: dentro del `SELECT`.",
+              "lines": [
+                "SELECT nombre,",
+                "       COALESCE(ciudad, 'sin ciudad') AS ciudad",
+                "FROM alumnos",
+                "WHERE edad > 20",
+                "ORDER BY nombre;"
+              ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "Peuco salta a una plataforma libre: una que no esté en `ocupadas`. Pero en `ocupadas` quedó una fila sin número (`NULL`). ¿Qué va en el hueco?",
+              "explain": "Con el `NULL` en la lista, `x NOT IN (1, 3, NULL)` nunca es verdadero, y no sale ninguna plataforma. Hay que sacar los `NULL` de la subconsulta con `IS NOT NULL`; `= NULL` no encuentra nada, así que vacía la lista entera.",
+              "hint": "El problema es el `NULL` de la lista: hay que dejarlo fuera.",
+              "scene": "teletransporte",
+              "code": "-- plataformas(id): 1, 2, 3, 4\n-- ocupadas(plataforma_id): 1, 3, NULL\nSELECT id FROM plataformas\nWHERE id NOT IN (\n  SELECT plataforma_id FROM ocupadas\n  ___\n);",
+              "options": [
+                "WHERE plataforma_id IS NOT NULL",
+                "WHERE plataforma_id = NULL",
+                "ORDER BY plataforma_id",
+                "WHERE plataforma_id IS NULL"
+              ],
+              "answer": 0,
+              "outputs": [
+                "2 filas: 2 y 4 → Peuco salta a una plataforma libre",
+                "4 filas: 1, 2, 3 y 4 → la lista quedó vacía y la 1 está ocupada",
+                "0 filas: el NULL sigue en la lista del NOT IN",
+                "0 filas: la lista solo tiene el NULL"
+              ],
+              "feedback": {
+                "1": "`= NULL` nunca da verdadero, así que la subconsulta no trae nada, y `NOT IN` de una lista vacía deja pasar todas las plataformas, también las ocupadas.",
+                "2": "Ordenar no saca el `NULL`: sigue en la lista y `NOT IN` da desconocido en cada fila.",
+                "3": "Al revés: eso deja **solo** el `NULL`, y con él ninguna plataforma pasa."
+              }
+            }
+          ]
+        },
+        {
+          "id": "case-y-agregados-condicionales",
+          "title": "CASE y agregados condicionales",
+          "lesson": "### Un valor según una condición\n\n```sql\nSELECT alumno_id, nota,\n  CASE\n    WHEN nota >= 9 THEN 'excelente'\n    WHEN nota >= 6 THEN 'aprobado'\n    ELSE 'reprobado'\n  END AS estado\nFROM inscripciones;\n```\n\n`CASE` prueba cada `WHEN` en orden y se queda con el **primero** que se cumple: un 9 también cumple `nota >= 6`, pero ya salió por la primera rama. Si no se cumple ninguno, da el `ELSE`; sin `ELSE`, da `NULL`. Una nota `NULL` no cumple ninguna comparación, así que cae en el `ELSE`.\n\n`CASE` vale donde va un valor: en el `SELECT`, dentro de un agregado y también en el `ORDER BY`.\n\n### Contar con condición\n\nDentro de un agregado, `CASE` cuenta solo lo que te interesa, en la misma pasada:\n\n```sql\nSELECT curso_id,\n  SUM(CASE WHEN nota >= 6 THEN 1 ELSE 0 END) AS aprobados,\n  COUNT(*) AS total\nFROM inscripciones\nGROUP BY curso_id;\n```\n\n> Con `COUNT` no pongas `ELSE 0`: `COUNT` cuenta todo lo que no es `NULL`, y el 0 también. Con `SUM`, el 0 no suma.",
+          "demo": {
+            "kind": "table",
+            "code": "SELECT alumno_id, nota,\n  CASE\n    WHEN nota >= 9 THEN 'excelente'\n    WHEN nota >= 6 THEN 'aprobado'\n    ELSE 'reprobado'\n  END AS estado\nFROM inscripciones;",
+            "table": {
+              "name": "inscripciones",
+              "columns": [
+                "alumno_id",
+                "curso_id",
+                "nota"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "1",
+                  "9"
+                ],
+                [
+                  "1",
+                  "2",
+                  "7"
+                ],
+                [
+                  "2",
+                  "1",
+                  "6"
+                ],
+                [
+                  "2",
+                  "3",
+                  "8"
+                ],
+                [
+                  "3",
+                  "2",
+                  "10"
+                ],
+                [
+                  "4",
+                  "1",
+                  "5"
+                ],
+                [
+                  "5",
+                  "2",
+                  "8"
+                ],
+                [
+                  "5",
+                  "3",
+                  "4"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "line": 3,
+                "rows": [
+                  0,
+                  4
+                ],
+                "cols": [
+                  2
+                ],
+                "say": "El 9 y el 10 cumplen el primer `WHEN`: salen `excelente`, y el `CASE` ya no mira los demás."
+              },
+              {
+                "line": 4,
+                "rows": [
+                  1,
+                  2,
+                  3,
+                  6
+                ],
+                "cols": [
+                  2
+                ],
+                "say": "El 7, el 6 y los dos 8 no llegan a 9, pero cumplen `nota >= 6`: salen `aprobado`."
+              },
+              {
+                "line": 5,
+                "rows": [
+                  5,
+                  7
+                ],
+                "cols": [
+                  2
+                ],
+                "say": "El 5 y el 4 no cumplen ningún `WHEN`: caen en el `ELSE` y salen `reprobado`."
+              },
+              {
+                "line": 6,
+                "table": {
+                  "columns": [
+                    "alumno_id",
+                    "nota",
+                    "estado"
+                  ],
+                  "rows": [
+                    [
+                      "1",
+                      "9",
+                      "excelente"
+                    ],
+                    [
+                      "1",
+                      "7",
+                      "aprobado"
+                    ],
+                    [
+                      "2",
+                      "6",
+                      "aprobado"
+                    ],
+                    [
+                      "2",
+                      "8",
+                      "aprobado"
+                    ],
+                    [
+                      "3",
+                      "10",
+                      "excelente"
+                    ],
+                    [
+                      "4",
+                      "5",
+                      "reprobado"
+                    ],
+                    [
+                      "5",
+                      "8",
+                      "aprobado"
+                    ],
+                    [
+                      "5",
+                      "4",
+                      "reprobado"
+                    ]
+                  ]
+                },
+                "say": "`END AS estado` cierra el `CASE` y le da nombre: una columna nueva, con un valor por fila."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Si `nota` vale 9, ¿qué devuelve este `CASE`?",
+              "explain": "El 9 cumple el primer `WHEN`, y `CASE` se queda con el primero que se cumple: `excelente`. Que también cumpla `nota >= 6` no importa, porque esa rama ya no se mira.",
+              "code": "CASE\n  WHEN nota >= 9 THEN 'excelente'\n  WHEN nota >= 6 THEN 'aprobado'\n  ELSE 'reprobado'\nEND",
+              "options": [
+                "excelente",
+                "aprobado",
+                "excelente y aprobado",
+                "NULL"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El 9 también cumple `nota >= 6`, pero `CASE` prueba en orden y se queda con el primero que se cumple.",
+                "2": "`CASE` da un solo valor por fila: el de la primera rama que se cumple.",
+                "3": "`NULL` saldría si no se cumpliera nada y no hubiera `ELSE`. Aquí se cumple el primer `WHEN`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Si `nota` vale 10, ¿qué devuelve este `CASE`?",
+              "explain": "Las ramas se prueban en orden, y el 10 ya cumple la primera, `nota >= 6`: sale `aprobado`. Con este orden, `excelente` no sale nunca: la condición más estricta va primero.",
+              "hint": "¿Cuál de las dos condiciones se prueba primero?",
+              "code": "CASE\n  WHEN nota >= 6 THEN 'aprobado'\n  WHEN nota >= 9 THEN 'excelente'\n  ELSE 'reprobado'\nEND",
+              "options": [
+                "aprobado",
+                "excelente",
+                "reprobado",
+                "NULL"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El 10 cumple `nota >= 9`, pero antes cumple `nota >= 6`, y `CASE` se queda con la primera rama que se cumple.",
+                "2": "`reprobado` es el `ELSE`, lo que queda si no se cumple ninguna rama. El 10 cumple la primera.",
+                "3": "Se cumple una rama, así que hay valor: `NULL` sale solo si no se cumple ninguna y no hay `ELSE`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué devuelve esta consulta?",
+              "explain": "`3 > 5` es falso y no hay `ELSE`, así que el `CASE` no tiene qué devolver: da `NULL`.",
+              "hint": "¿Qué da un `CASE` cuando no se cumple ninguna rama y no tiene `ELSE`?",
+              "code": "SELECT CASE WHEN 3 > 5 THEN 'sí' END;",
+              "answers": [
+                "NULL"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué devuelve esta consulta? Escribe solo el número.",
+              "explain": "El `CASE` vale 1 en las filas con 8 o más (9, 8, 10 y 8) y 0 en las otras cuatro. `SUM` suma esos unos: 4.",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 |    8\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT SUM(CASE WHEN nota >= 8 THEN 1 ELSE 0 END)\nFROM inscripciones;",
+              "answers": [
+                "4",
+                "cuatro"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué devuelve este `CASE` en la fila del alumno 2 en el curso 3, que no tiene nota?",
+              "explain": "Con `NULL`, `nota >= 6` y `nota < 6` dan desconocido, y un `WHEN` solo se toma si da verdadero. No se cumple ninguno, así que sale el `ELSE`: `pendiente`.",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 | NULL\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT CASE\n  WHEN nota >= 6 THEN 'aprobado'\n  WHEN nota < 6 THEN 'reprobado'\n  ELSE 'pendiente'\nEND\nFROM inscripciones\nWHERE alumno_id = 2 AND curso_id = 3;",
+              "options": [
+                "pendiente",
+                "reprobado",
+                "NULL",
+                "aprobado"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una nota que falta no es menor que 6: `NULL < 6` da desconocido, y esa rama no se toma.",
+                "2": "Hay `ELSE`, así que el `CASE` no da `NULL`: da lo que dice el `ELSE`.",
+                "3": "`NULL >= 6` da desconocido, no verdadero: la primera rama no se toma."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `COUNT` cuente solo las notas de 6 o más.",
+              "explain": "Sin `ELSE`, el `CASE` da 1 en las notas de 6 o más y `NULL` en las otras, y `COUNT` salta los `NULL`. Con `ELSE 0` contaría todas las filas: el 0 no es `NULL`.",
+              "hint": "`COUNT` cuenta todo lo que no es `NULL`.",
+              "code": "SELECT COUNT(CASE WHEN nota >= 6 ___)\nFROM inscripciones;",
+              "answers": [
+                "THEN 1 END",
+                "THEN 1 ELSE NULL END",
+                "THEN nota END",
+                "THEN 0 END"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué fila devuelve esta consulta para el curso 1?",
+              "explain": "El curso 1 tiene tres notas: 9, 6 y 5. El `CASE` da 1, 1 y 0, así que `aprobados` suma 2, y `COUNT(*)` cuenta las 3 filas del grupo.",
+              "hint": "Primero arma el grupo del curso 1; después suma los unos del `CASE`.",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 |    8\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT curso_id,\n  SUM(CASE WHEN nota >= 6 THEN 1 ELSE 0 END) AS aprobados,\n  COUNT(*) AS total\nFROM inscripciones\nGROUP BY curso_id;",
+              "options": [
+                "1 | 2 | 3",
+                "1 | 3 | 3",
+                "1 | 1 | 3",
+                "1 | 2 | 2"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El 5 no cumple `nota >= 6`: el `CASE` le da 0, y `SUM` no lo suma.",
+                "2": "`>=` incluye el 6: el 9 y el 6 suman uno cada uno.",
+                "3": "`COUNT(*)` cuenta todas las filas del grupo, también la del 5."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Quieres contar los reprobados (nota menor que 6) de cada curso, pero cada curso da su total de inscripciones. ¿Qué línea está mal?",
+              "explain": "`COUNT` cuenta los valores que no son `NULL`, y el `ELSE 0` le da un valor a cada fila: cuenta todas. Va `SUM(CASE WHEN nota < 6 THEN 1 ELSE 0 END)`, o `COUNT` sin `ELSE`.",
+              "hint": "¿Qué cuenta `COUNT` cuando el `CASE` da 0?",
+              "code": [
+                "SELECT curso_id,",
+                "  COUNT(CASE WHEN nota < 6 THEN 1 ELSE 0 END) AS reprobados",
+                "FROM inscripciones",
+                "GROUP BY curso_id;"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Cada fila del resultado es un curso, así que mostrar `curso_id` está bien.",
+                "2": "Las notas están en `inscripciones`: es la tabla correcta.",
+                "3": "Un grupo por curso es justo lo que se pide."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué nombre sale cuarto? Escribe solo el nombre.",
+              "explain": "El `CASE` da 0 a los de Lima y 1 a los demás, así que primero van Ana, Carla y Fabián, por nombre. Después vienen Bruno, Diego y Elena: el cuarto es Bruno.",
+              "hint": "Primero ordena por lo que da el `CASE`, y entre iguales, por nombre.",
+              "code": "-- alumnos\n-- id | nombre | edad | ciudad\n--  1 | Ana    |   20 | Lima\n--  2 | Bruno  |   23 | Quito\n--  3 | Carla  |   19 | Lima\n--  4 | Diego  |   25 | Bogotá\n--  5 | Elena  |   22 | Quito\n--  6 | Fabián |   21 | Lima\nSELECT nombre\nFROM alumnos\nORDER BY CASE WHEN ciudad = 'Lima' THEN 0 ELSE 1 END,\n         nombre;",
+              "answers": [
+                "Bruno"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "La inscripción sin nota sale como `reprobado` y no como `pendiente`. ¿Qué línea está mal?",
+              "explain": "`nota = NULL` nunca es verdadero: da desconocido, también cuando la nota falta. La fila sigue de largo y cae en el `ELSE`. Se pregunta con `WHEN nota IS NULL THEN 'pendiente'`.",
+              "code": [
+                "SELECT alumno_id,",
+                "  CASE",
+                "    WHEN nota = NULL THEN 'pendiente'",
+                "    WHEN nota >= 6 THEN 'aprobado'",
+                "    ELSE 'reprobado'",
+                "  END AS estado",
+                "FROM inscripciones;"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Mostrar `alumno_id` junto al estado está bien.",
+                "1": "`CASE` abre la expresión: el problema está en una de sus ramas.",
+                "3": "Esta rama no se cumple con `NULL`, y está bien que no: el problema es la de antes.",
+                "4": "El `ELSE` recibe lo que no cumplió ningún `WHEN`: por eso el `NULL` cae aquí. La causa está antes.",
+                "5": "`END AS estado` cierra el `CASE` y le da nombre: está bien.",
+                "6": "Las notas están en `inscripciones`: es la tabla correcta."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la consulta: los aprobados (nota 6 o más) de cada curso, del curso con más al que tiene menos.",
+              "explain": "`SELECT` con el agregado condicional, `FROM`, `GROUP BY` para tener un grupo por curso y, al final, `ORDER BY`, que puede usar el nombre `aprobados`.",
+              "lines": [
+                "SELECT curso_id,",
+                "  SUM(CASE WHEN nota >= 6 THEN 1 ELSE 0 END) AS aprobados",
+                "FROM inscripciones",
+                "GROUP BY curso_id",
+                "ORDER BY aprobados DESC;"
+              ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "Las paredes se detienen si el panel recibe cuántos sensores pasan de 90 grados: 2. ¿Qué va en el hueco?",
+              "explain": "El `CASE` da 1 en los sensores calientes y 0 en los otros, y solo `SUM` cuenta los unos. `COUNT` cuenta también los ceros, porque no son `NULL`.",
+              "hint": "Cada sensor caliente aporta un 1.",
+              "scene": "compactadora",
+              "code": "-- sensores(id, temp): (1, 80), (2, 95), (3, 60), (4, 99)\nSELECT ___(CASE WHEN temp > 90 THEN 1 ELSE 0 END) AS calientes\nFROM sensores;",
+              "options": [
+                "SUM",
+                "COUNT",
+                "MAX",
+                "AVG"
+              ],
+              "answer": 0,
+              "outputs": [
+                "calientes = 2 → las paredes se detienen",
+                "calientes = 4 → cuenta también los ceros",
+                "calientes = 1 → dice si hay alguno, no cuántos",
+                "calientes = 0.5 → la mitad de los sensores, no cuántos"
+              ],
+              "feedback": {
+                "1": "`COUNT` cuenta lo que no es `NULL`, y el 0 no lo es: cuenta los 4 sensores.",
+                "2": "`MAX` de unos y ceros da 1: dice que hay al menos uno caliente, no cuántos.",
+                "3": "`AVG` promedia los unos y los ceros: 2 de 4 da 0.5, la proporción y no la cuenta."
+              }
+            }
+          ]
+        },
+        {
+          "id": "with-y-ventanas",
+          "title": "WITH y funciones de ventana",
+          "lesson": "### WITH: una consulta con nombre\n\n```sql\nWITH promedios AS (\n  SELECT alumno_id, AVG(nota) AS promedio\n  FROM inscripciones\n  GROUP BY alumno_id\n)\nSELECT alumno_id\nFROM promedios\nWHERE promedio >= 7;\n```\n\n`WITH` arma una tabla con nombre, `promedios`, que existe solo mientras corre la consulta. Es una subconsulta que se lee de arriba abajo.\n\n### Ventanas: calcular sin juntar filas\n\n```sql\nSELECT curso_id, nota,\n  ROW_NUMBER() OVER (\n    PARTITION BY curso_id\n    ORDER BY nota DESC\n  ) AS puesto\nFROM inscripciones\nORDER BY curso_id, puesto;\n```\n\n`OVER` hace que la función mire un grupo de filas, la **ventana**, pero sin juntarlas como `GROUP BY`: siguen las ocho, cada una con su puesto. `PARTITION BY` parte las filas en ventanas (aquí, una por curso) y `ORDER BY` dice en qué orden se numeran. Sin `PARTITION BY`, la ventana es la tabla entera.\n\n- `ROW_NUMBER()` numera 1, 2, 3, aunque haya empates.\n- `RANK()` da el mismo puesto a los empates y se salta los siguientes: 1, 2, 2, 4.\n- `DENSE_RANK()` no se salta ninguno: 1, 2, 2, 3.\n\n> La ventana se calcula al armar el `SELECT`, después del `WHERE`: para filtrar por `puesto`, pon la consulta en un `WITH` y filtra afuera.",
+          "demo": {
+            "kind": "table",
+            "code": "SELECT curso_id, nota,\n  ROW_NUMBER() OVER (\n    PARTITION BY curso_id\n    ORDER BY nota DESC\n  ) AS puesto\nFROM inscripciones\nORDER BY curso_id, puesto;",
+            "table": {
+              "name": "inscripciones",
+              "columns": [
+                "alumno_id",
+                "curso_id",
+                "nota"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "1",
+                  "9"
+                ],
+                [
+                  "1",
+                  "2",
+                  "7"
+                ],
+                [
+                  "2",
+                  "1",
+                  "6"
+                ],
+                [
+                  "2",
+                  "3",
+                  "8"
+                ],
+                [
+                  "3",
+                  "2",
+                  "10"
+                ],
+                [
+                  "4",
+                  "1",
+                  "5"
+                ],
+                [
+                  "5",
+                  "2",
+                  "8"
+                ],
+                [
+                  "5",
+                  "3",
+                  "4"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "line": 6,
+                "say": "`FROM inscripciones`: las ocho filas."
+              },
+              {
+                "line": 3,
+                "rows": [
+                  0,
+                  2,
+                  5
+                ],
+                "cols": [
+                  1
+                ],
+                "say": "`PARTITION BY curso_id` arma una ventana por curso: la del curso 1 tiene tres filas."
+              },
+              {
+                "line": 4,
+                "rows": [
+                  0,
+                  2,
+                  5
+                ],
+                "cols": [
+                  2
+                ],
+                "say": "`ORDER BY nota DESC` ordena dentro de la ventana: el 9, el 6 y el 5 quedan 1°, 2° y 3°."
+              },
+              {
+                "line": 4,
+                "rows": [
+                  1,
+                  4,
+                  6
+                ],
+                "cols": [
+                  2
+                ],
+                "say": "Cada ventana se numera aparte: en el curso 2, el 10 es 1°, el 8 es 2° y el 7 es 3°."
+              },
+              {
+                "line": 7,
+                "table": {
+                  "columns": [
+                    "curso_id",
+                    "nota",
+                    "puesto"
+                  ],
+                  "rows": [
+                    [
+                      "1",
+                      "9",
+                      "1"
+                    ],
+                    [
+                      "1",
+                      "6",
+                      "2"
+                    ],
+                    [
+                      "1",
+                      "5",
+                      "3"
+                    ],
+                    [
+                      "2",
+                      "10",
+                      "1"
+                    ],
+                    [
+                      "2",
+                      "8",
+                      "2"
+                    ],
+                    [
+                      "2",
+                      "7",
+                      "3"
+                    ],
+                    [
+                      "3",
+                      "8",
+                      "1"
+                    ],
+                    [
+                      "3",
+                      "4",
+                      "2"
+                    ]
+                  ]
+                },
+                "say": "Siguen las ocho filas, cada una con su puesto en su curso: la ventana no las junta como `GROUP BY`."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuántas filas devuelve esta consulta?",
+              "explain": "Con `OVER`, `COUNT(*)` cuenta las filas de la ventana de cada fila, pero no las junta: salen las 8 inscripciones, cada una con el total de su curso. Con `GROUP BY curso_id` saldrían 3.",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 |    8\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT curso_id,\n  COUNT(*) OVER (PARTITION BY curso_id) AS total\nFROM inscripciones;",
+              "options": [
+                "8",
+                "3",
+                "1",
+                "4"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "3 filas, una por curso, saldrían con `GROUP BY`. Una ventana no junta filas: las deja todas.",
+                "2": "Una fila saldría con un `COUNT(*)` sin `OVER` ni `GROUP BY`. La ventana deja cada fila.",
+                "3": "Hay 3 cursos con inscripciones, no 4, y de todos modos la ventana no junta filas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué puesto tiene la nota 7 del curso 2?",
+              "explain": "La ventana del curso 2 tiene el 10, el 8 y el 7. Ordenadas de mayor a menor, el 7 queda tercero. Las notas de otros cursos no cuentan: están en otra ventana.",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 |    8\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT curso_id, nota,\n  ROW_NUMBER() OVER (\n    PARTITION BY curso_id\n    ORDER BY nota DESC\n  ) AS puesto\nFROM inscripciones;",
+              "options": [
+                "3",
+                "1",
+                "5",
+                "2"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El 1° es la nota más alta del curso 2, el 10: `ORDER BY nota DESC` numera de mayor a menor.",
+                "2": "5 sería su puesto en la tabla entera. `PARTITION BY curso_id` numera solo dentro del curso.",
+                "3": "En el curso 2 hay dos notas más altas que el 7: el 10 y el 8."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué puesto le da `RANK()` a la nota 7? Escribe solo el número.",
+              "explain": "De mayor a menor: el 10 es 1°, el 9 es 2° y los dos 8 empatan en el 3°. `RANK()` se salta el 4 por el empate, así que el 7 queda 5°.",
+              "hint": "Los dos 8 comparten puesto. ¿Qué número se salta `RANK()`?",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 |    8\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT nota,\n  RANK() OVER (ORDER BY nota DESC) AS puesto\nFROM inscripciones;",
+              "answers": [
+                "5",
+                "5°"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Con `DENSE_RANK()`, ¿qué puesto tiene la nota 7? Escribe solo el número.",
+              "explain": "El 10 es 1°, el 9 es 2° y los dos 8 empatan en el 3°. `DENSE_RANK()` no se salta números: el 7 queda 4°.",
+              "hint": "Como `RANK()`, pero sin saltarse el número que viene después del empate.",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 |    8\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT nota,\n  DENSE_RANK() OVER (ORDER BY nota DESC) AS puesto\nFROM inscripciones;",
+              "answers": [
+                "4",
+                "4°"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué devuelve esta consulta?",
+              "explain": "Los promedios son 8 (alumno 1), 7 (alumno 2), 10 (alumno 3), 5 (alumno 4) y 6 (alumno 5). Cumplen `>= 7` los tres primeros: la consulta de afuera lee `promedios` como si fuera una tabla.",
+              "hint": "Calcula primero el promedio de cada alumno.",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 |    8\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nWITH promedios AS (\n  SELECT alumno_id, AVG(nota) AS promedio\n  FROM inscripciones\n  GROUP BY alumno_id\n)\nSELECT COUNT(*)\nFROM promedios\nWHERE promedio >= 7;",
+              "options": [
+                "3",
+                "5",
+                "2",
+                "8"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "5 son todos los promedios. El `WHERE` de afuera deja solo los de 7 o más.",
+                "2": "`>=` incluye el 7 del alumno 2: son el 8, el 7 y el 10.",
+                "3": "El `WITH` ya agrupó por alumno: `promedios` tiene 5 filas, no las 8 inscripciones."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Hasta cuándo existe la tabla con nombre que arma un `WITH`?",
+              "explain": "`WITH` no guarda nada en la base: su tabla existe solo mientras corre esa consulta. La siguiente consulta ya no la ve; si quieres guardarla, va un `CREATE TABLE` o una vista.",
+              "options": [
+                "Solo mientras corre esa consulta",
+                "Hasta que la borres con DROP TABLE",
+                "Hasta que cierres la conexión",
+                "Hasta el siguiente COMMIT"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es una tabla de verdad, de `CREATE TABLE`. `WITH` no crea nada en la base.",
+                "2": "Eso se parece a una tabla temporal. La de un `WITH` dura menos: solo esa consulta.",
+                "3": "Las transacciones no tienen que ver: la tabla del `WITH` desaparece al terminar la consulta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `puesto` se numere aparte en cada curso.",
+              "explain": "`PARTITION BY curso_id` arma una ventana por curso, y `ROW_NUMBER()` vuelve a empezar en 1 en cada una. Sin él, la numeración recorre la tabla entera.",
+              "hint": "Lo que parte las filas en ventanas.",
+              "code": "SELECT curso_id, nota,\n  ROW_NUMBER() OVER (\n    ___\n    ORDER BY nota DESC\n  ) AS puesto\nFROM inscripciones;",
+              "answers": [
+                "PARTITION BY curso_id"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Quieres las 3 mejores notas, pero la base rechaza la consulta. ¿Qué línea tiene el error?",
+              "explain": "Una función de ventana se calcula al armar el `SELECT`, después del `WHERE`: en el `WHERE` todavía no existe, y la base da un error. Se calcula en un `WITH` (o una subconsulta) y se filtra afuera.",
+              "hint": "¿En qué momento se calcula una ventana?",
+              "code": [
+                "SELECT alumno_id, curso_id, nota",
+                "FROM inscripciones",
+                "WHERE ROW_NUMBER() OVER (ORDER BY nota DESC) <= 3;"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Las columnas del `SELECT` existen en `inscripciones`: esta línea está bien.",
+                "1": "Las notas están en `inscripciones`: es la tabla correcta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué devuelve esta consulta? Escribe solo el número.",
+              "explain": "El `WHERE` va antes de la ventana y deja una sola fila: la del alumno 3 en el curso 2, con un 10. La ventana del curso 2 ya no tiene el 8 ni el 7, así que su promedio es 10, y 10 - 10 da 0.",
+              "hint": "¿Qué filas quedan en la ventana después del `WHERE`?",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 |    8\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT nota - AVG(nota) OVER (PARTITION BY curso_id)\nFROM inscripciones\nWHERE alumno_id = 3;",
+              "answers": [
+                "0",
+                "0.0"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué devuelve esta consulta?",
+              "explain": "Adentro, cada curso numera sus notas de mayor a menor; afuera, `puesto = 1` deja la mejor de cada uno: el alumno 1 en el curso 1 (9), el 3 en el curso 2 (10) y el 2 en el curso 3 (8). El `WHERE` de afuera sí puede usar `puesto`: el `WITH` ya lo calculó.",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 |    8\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nWITH ranking AS (\n  SELECT alumno_id, curso_id,\n    ROW_NUMBER() OVER (\n      PARTITION BY curso_id\n      ORDER BY nota DESC\n    ) AS puesto\n  FROM inscripciones\n)\nSELECT alumno_id, curso_id\nFROM ranking\nWHERE puesto = 1;",
+              "options": [
+                "Los alumnos 1, 3 y 2: el mejor de cada curso",
+                "Solo el alumno 3, la mejor nota",
+                "Las 8 inscripciones",
+                "Un error: puesto no existe en el WHERE"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso saldría sin `PARTITION BY`. Con él, cada curso tiene su propio 1°.",
+                "2": "El `WHERE` de afuera deja solo las filas con `puesto = 1`: una por curso.",
+                "3": "El `WHERE` de afuera lee la tabla del `WITH`, donde `puesto` ya existe. El error sería ponerlo en el `WHERE` de adentro."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la consulta: los alumnos de las 3 notas más altas, con los empates incluidos.",
+              "explain": "El `WITH` calcula el `puesto` con `RANK()`, que da el mismo a los empates; afuera, el `WHERE` filtra por él. Al revés no se puede: la ventana no existe todavía en el `WHERE` de la misma consulta.",
+              "lines": [
+                "WITH ranking AS (",
+                "  SELECT alumno_id,",
+                "    RANK() OVER (ORDER BY nota DESC) AS puesto",
+                "  FROM inscripciones",
+                ")",
+                "SELECT alumno_id FROM ranking",
+                "WHERE puesto <= 3;"
+              ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "El puente se arma con un tablón por curso: el del mejor alumno de cada uno, que son el 1, el 3 y el 2. ¿Qué va en el hueco?",
+              "explain": "Para tener un 1° en cada curso, la ventana se parte por curso (`PARTITION BY curso_id`) y se ordena de la nota más alta a la más baja (`DESC`). Sin `PARTITION BY` hay un solo 1° en toda la tabla.",
+              "hint": "Un 1° por curso, y el 1° es la nota más alta.",
+              "scene": "puente",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 |    8\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nWITH ranking AS (\n  SELECT alumno_id,\n    ROW_NUMBER() OVER (___) AS puesto\n  FROM inscripciones\n)\nSELECT alumno_id FROM ranking WHERE puesto = 1;",
+              "options": [
+                "PARTITION BY curso_id ORDER BY nota DESC",
+                "ORDER BY nota DESC",
+                "PARTITION BY curso_id ORDER BY nota",
+                "PARTITION BY alumno_id ORDER BY nota DESC"
+              ],
+              "answer": 0,
+              "outputs": [
+                "3 filas: 1, 3 y 2 → un tablón por curso, el puente llega",
+                "1 fila: 3 → un solo tablón, la mejor nota de la tabla",
+                "3 filas: 4, 1 y 5 → los peores de cada curso",
+                "5 filas: 1, 2, 3, 4 y 5 → un tablón por alumno, no por curso"
+              ],
+              "feedback": {
+                "1": "Sin `PARTITION BY`, la ventana es la tabla entera y hay un solo 1°: el alumno 3, con el 10.",
+                "2": "`ORDER BY nota` ordena de menor a mayor: el 1° de cada curso es la nota más baja.",
+                "3": "Partir por alumno da la mejor nota de cada alumno, no de cada curso."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-consultas-de-verdad",
+          "title": "Jefe: Consultas de verdad",
+          "lesson": "### Repaso del mundo\n\n```sql\nWITH notas AS (\n  SELECT alumno_id, curso_id,\n    COALESCE(nota, 0) AS nota\n  FROM inscripciones\n)\nSELECT alumno_id, curso_id,\n  CASE WHEN nota >= 6\n    THEN 'aprobado'\n    ELSE 'reprobado'\n  END AS estado,\n  RANK() OVER (\n    PARTITION BY curso_id\n    ORDER BY nota DESC\n  ) AS puesto\nFROM notas\nORDER BY curso_id, puesto;\n```\n\n- `NULL` contagia las cuentas, y una comparación con él da desconocido: el `WHERE` no deja pasar la fila, y `NOT IN` con un `NULL` en la lista no deja pasar ninguna.\n- `COALESCE(a, b, …)` devuelve el primer valor que no es `NULL`.\n- `CASE` se queda con el primer `WHEN` que se cumple; si no hay ninguno, da el `ELSE` o `NULL`.\n- Para contar con condición, `SUM(CASE … THEN 1 ELSE 0 END)`, o `COUNT` sin `ELSE`.\n- `WITH` le pone nombre a una consulta, que existe solo mientras corre.\n- Una ventana (`OVER`) calcula sobre un grupo de filas sin juntarlas, después del `WHERE`. `ROW_NUMBER()` no repite puestos; `RANK()` da el mismo a los empates y se salta los siguientes; `DENSE_RANK()` no se salta.\n\n> Antes de confiar en un resultado, pregúntate qué pasa con las filas que tienen `NULL`.",
+          "demo": {
+            "kind": "table",
+            "code": "WITH notas AS (\n  SELECT alumno_id, curso_id,\n    COALESCE(nota, 0) AS nota\n  FROM inscripciones\n)\nSELECT alumno_id, curso_id,\n  CASE WHEN nota >= 6\n    THEN 'aprobado'\n    ELSE 'reprobado'\n  END AS estado,\n  RANK() OVER (\n    PARTITION BY curso_id\n    ORDER BY nota DESC\n  ) AS puesto\nFROM notas\nORDER BY curso_id, puesto;",
+            "table": {
+              "name": "inscripciones",
+              "columns": [
+                "alumno_id",
+                "curso_id",
+                "nota"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "1",
+                  "9"
+                ],
+                [
+                  "1",
+                  "2",
+                  "7"
+                ],
+                [
+                  "2",
+                  "1",
+                  "6"
+                ],
+                [
+                  "2",
+                  "3",
+                  "NULL"
+                ],
+                [
+                  "3",
+                  "2",
+                  "10"
+                ],
+                [
+                  "4",
+                  "1",
+                  "5"
+                ],
+                [
+                  "5",
+                  "2",
+                  "8"
+                ],
+                [
+                  "5",
+                  "3",
+                  "4"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "line": 3,
+                "rows": [
+                  3
+                ],
+                "cols": [
+                  2
+                ],
+                "say": "El `WITH` arma `notas`: `COALESCE` cambia la nota que falta, la del alumno 2 en el curso 3, por un 0."
+              },
+              {
+                "line": 15,
+                "table": {
+                  "columns": [
+                    "alumno_id",
+                    "curso_id",
+                    "nota"
+                  ],
+                  "rows": [
+                    [
+                      "1",
+                      "1",
+                      "9"
+                    ],
+                    [
+                      "1",
+                      "2",
+                      "7"
+                    ],
+                    [
+                      "2",
+                      "1",
+                      "6"
+                    ],
+                    [
+                      "2",
+                      "3",
+                      "0"
+                    ],
+                    [
+                      "3",
+                      "2",
+                      "10"
+                    ],
+                    [
+                      "4",
+                      "1",
+                      "5"
+                    ],
+                    [
+                      "5",
+                      "2",
+                      "8"
+                    ],
+                    [
+                      "5",
+                      "3",
+                      "4"
+                    ]
+                  ]
+                },
+                "say": "La consulta de afuera lee `notas`, que existe solo mientras corre: ya no hay ningún `NULL`."
+              },
+              {
+                "line": 9,
+                "rows": [
+                  3,
+                  5,
+                  7
+                ],
+                "cols": [
+                  2
+                ],
+                "say": "El `CASE` deja en `reprobado` las notas bajo 6: el 5, el 4 y el 0 que puso `COALESCE`."
+              },
+              {
+                "line": 12,
+                "rows": [
+                  3,
+                  7
+                ],
+                "cols": [
+                  1,
+                  2
+                ],
+                "say": "`RANK()` numera dentro de cada curso sin juntar filas: en el curso 3, el 4 queda 1° y el 0, 2°."
+              },
+              {
+                "line": 16,
+                "table": {
+                  "columns": [
+                    "alumno_id",
+                    "curso_id",
+                    "estado",
+                    "puesto"
+                  ],
+                  "rows": [
+                    [
+                      "1",
+                      "1",
+                      "aprobado",
+                      "1"
+                    ],
+                    [
+                      "2",
+                      "1",
+                      "aprobado",
+                      "2"
+                    ],
+                    [
+                      "4",
+                      "1",
+                      "reprobado",
+                      "3"
+                    ],
+                    [
+                      "3",
+                      "2",
+                      "aprobado",
+                      "1"
+                    ],
+                    [
+                      "5",
+                      "2",
+                      "aprobado",
+                      "2"
+                    ],
+                    [
+                      "1",
+                      "2",
+                      "aprobado",
+                      "3"
+                    ],
+                    [
+                      "5",
+                      "3",
+                      "reprobado",
+                      "1"
+                    ],
+                    [
+                      "2",
+                      "3",
+                      "reprobado",
+                      "2"
+                    ]
+                  ]
+                },
+                "say": "Salen las ocho filas, cada una con su estado y su puesto en el curso, ordenadas por curso."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué devuelve esta consulta?",
+              "explain": "El alumno 2 tiene un 6 en el curso 1 y ninguna nota en el curso 3. `COALESCE` deja el 6 como está y cambia el `NULL` por -1.",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 | NULL\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT COALESCE(nota, -1)\nFROM inscripciones\nWHERE alumno_id = 2\nORDER BY curso_id;",
+              "options": [
+                "6 y -1",
+                "6 y NULL",
+                "Solo 6",
+                "-1 y -1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`COALESCE` reemplaza justo el `NULL`: donde falta la nota pone -1.",
+                "2": "`COALESCE` no quita filas: cambia valores. Siguen las dos inscripciones del alumno 2.",
+                "3": "El 6 no es `NULL`, así que `COALESCE` lo devuelve tal cual."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas filas devuelve esta consulta? Escribe solo el número.",
+              "explain": "Queda fuera el 8 del alumno 5, que no cumple `<> 8`, y la fila sin nota, porque `NULL <> 8` da desconocido. De las 8 filas quedan 6.",
+              "hint": "Revisa la fila que no tiene nota.",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 | NULL\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT alumno_id\nFROM inscripciones\nWHERE nota <> 8;",
+              "answers": [
+                "6",
+                "seis"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué devuelve esta consulta?",
+              "explain": "El `CASE` da 0 a las notas de 6 o más y 1 a las demás. Las demás son el 5, el 4 y también el `NULL`: no cumple `nota >= 6`, así que cae en el `ELSE`. Suman 3.",
+              "hint": "¿Qué rama toma la fila sin nota?",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 | NULL\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT SUM(CASE WHEN nota >= 6 THEN 0 ELSE 1 END)\nFROM inscripciones;",
+              "options": [
+                "3",
+                "2",
+                "8",
+                "5"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Faltó la fila sin nota: `NULL >= 6` da desconocido, no se toma el `WHEN` y cae en el `ELSE`, que suma 1.",
+                "2": "8 son las filas, pero `SUM` suma lo que da el `CASE`: un 0 o un 1 en cada una.",
+                "3": "5 son las notas de 6 o más, y esas valen 0. Se suman las otras."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas filas tienen `puesto = 1`? Escribe solo el número.",
+              "explain": "`PARTITION BY alumno_id` arma una ventana por alumno, y cada una tiene un solo 1°. Hay 5 alumnos con inscripciones, así que son 5 filas.",
+              "hint": "¿Cuántas ventanas hay?",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 |    8\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT alumno_id, nota,\n  ROW_NUMBER() OVER (\n    PARTITION BY alumno_id\n    ORDER BY nota DESC\n  ) AS puesto\nFROM inscripciones;",
+              "answers": [
+                "5",
+                "cinco"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Quieres los alumnos sin ninguna nota de 6 o más, pero el alumno 4, que solo tiene un 5, no sale. ¿Qué línea está mal?",
+              "explain": "El `WITH` arma `aprobadas`, pero la consulta de afuera no la usa: lee `inscripciones` entera, y así solo sale quien no tiene ninguna inscripción, el alumno 6. Va `SELECT alumno_id FROM aprobadas`.",
+              "hint": "¿Dónde se usa `aprobadas`?",
+              "code": [
+                "WITH aprobadas AS (",
+                "  SELECT alumno_id FROM inscripciones",
+                "  WHERE nota >= 6",
+                ")",
+                "SELECT nombre FROM alumnos",
+                "WHERE id NOT IN (SELECT alumno_id FROM inscripciones);"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "0": "Ponerle nombre a la lista de aprobados con `WITH` está bien: el problema es si se usa.",
+                "1": "Adentro del `WITH`, las notas salen de `inscripciones`: está bien.",
+                "2": "`nota >= 6` es justo lo que define una nota aprobada.",
+                "3": "El paréntesis cierra el `WITH`: no cambia nada.",
+                "4": "Se piden nombres de alumnos, así que se parte de `alumnos`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué devuelve esta consulta?",
+              "explain": "De mayor a menor: el 10 es 1°, el 9 es 2° y los dos 8 empatan en el 3°. `RANK()` les da el mismo puesto, así que `puesto <= 3` deja 4 filas.",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 |    8\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nWITH p AS (\n  SELECT nota,\n    RANK() OVER (ORDER BY nota DESC) AS puesto\n  FROM inscripciones\n)\nSELECT COUNT(*)\nFROM p\nWHERE puesto <= 3;",
+              "options": [
+                "4",
+                "3",
+                "2",
+                "8"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con `ROW_NUMBER()` serían 3. `RANK()` les da el 3° a los dos 8.",
+                "2": "Los dos 8 cumplen `puesto <= 3`: empatan en el 3°.",
+                "3": "El `WHERE` de afuera deja solo los puestos 1, 2 y 3."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la nota que falta cuente como un 0 en el promedio.",
+              "explain": "`AVG(nota)` salta los `NULL` y divide solo por las notas que existen. Con `COALESCE(nota, 0)`, la que falta entra como un 0 y también cuenta para dividir.",
+              "hint": "Cambia el `NULL` por 0 antes de promediar.",
+              "code": "SELECT AVG(___)\nFROM inscripciones;",
+              "answers": [
+                "COALESCE(nota, 0)",
+                "COALESCE(nota,0)",
+                "CASE WHEN nota IS NULL THEN 0 ELSE nota END"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué devuelve este `CASE` en la fila que no tiene nota?",
+              "explain": "`NULL >= 6` da desconocido, así que el primer `WHEN` no se toma. El segundo, `nota IS NULL`, sí es verdadero: sale `pendiente`, y el `ELSE` ni se mira.",
+              "code": "CASE\n  WHEN nota >= 6 THEN 'aprobado'\n  WHEN nota IS NULL THEN 'pendiente'\n  ELSE 'reprobado'\nEND",
+              "options": [
+                "pendiente",
+                "reprobado",
+                "aprobado",
+                "NULL"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El `ELSE` es para lo que no cumple ningún `WHEN`, y la fila sin nota cumple el segundo.",
+                "2": "`NULL >= 6` no es verdadero: da desconocido, y esa rama no se toma.",
+                "3": "Una rama se cumple, `nota IS NULL`, así que el `CASE` da su valor."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la consulta: los aprobados de cada curso, con la nota que falta contada como 0.",
+              "explain": "El `WITH` va primero y cambia los `NULL` por 0; la consulta de afuera lee `notas`, suma los aprobados con `CASE` y agrupa por curso.",
+              "hint": "El `WITH` va antes de la consulta que lo usa.",
+              "lines": [
+                "WITH notas AS (",
+                "  SELECT curso_id, COALESCE(nota, 0) AS nota",
+                "  FROM inscripciones",
+                ")",
+                "SELECT curso_id,",
+                "  SUM(CASE WHEN nota >= 6 THEN 1 ELSE 0 END) AS aprobados",
+                "FROM notas",
+                "GROUP BY curso_id;"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una inscripción quedó con `curso_id` en `NULL`. ¿Qué devuelve esta consulta?",
+              "explain": "`COALESCE` cambia el `NULL` de la lista por 0, que no es ningún curso, así que la lista queda en 1, 2, 3 y 0, sin `NULL`. El único curso que no está es Ética, el 4.",
+              "hint": "¿Qué valores trae la subconsulta?",
+              "code": "-- cursos\n-- id | nombre         | creditos\n--  1 | Bases de datos |        6\n--  2 | Programación   |        8\n--  3 | Redes          |        4\n--  4 | Ética          |        2\n-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 |    8\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\n--         6 |     NULL |    7\nSELECT nombre\nFROM cursos\nWHERE id NOT IN (\n  SELECT COALESCE(curso_id, 0)\n  FROM inscripciones\n);",
+              "options": [
+                "Ética",
+                "Ningún curso",
+                "Los cuatro cursos",
+                "Un error"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría con el `NULL` en la lista. `COALESCE` lo cambió por 0, y con eso `NOT IN` funciona.",
+                "2": "Los cursos 1, 2 y 3 sí tienen inscripciones: están en la lista y `NOT IN` los deja fuera.",
+                "3": "`COALESCE` en una subconsulta es válido: devuelve un valor por fila, como cualquier columna."
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
