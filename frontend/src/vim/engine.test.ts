@@ -1925,6 +1925,18 @@ describe('la columna que se ve, con tabs y emojis (#207)', () => {
       ['abcdefghij\nab\n\nabcdefghij', 'kvllokkx', [3, 3], 'abcdefghij', [0, 0]],
       ['\tuno\nabcdefghijkl\nabcdefghijkl', 'u', [1, 9], '\tuno\nabcdefghijkl\nabcdefghijkl', [1, 9]],
       ['\tuno\nabcdefghijkl\nabcdefghijkl', 'kujx', [1, 9], '\tuno\nabcdefghikl\nabcdefghijkl', [1, 9]],
+      // Un `<C-o>` o una flecha que no se mueve no olvidan la columna de ↑ y ↓.
+      ['\tif x {\n\t\ty := 1\nabcdefghijklmnopqrst', 'a<C-o>k<Down>X<Esc>', [2, 5], '\tif x {\n\t\ty := 1\nabcdefXghijklmnopqrst', [2, 6]],
+      ['\tif x {\n\t\ty := 1\nabcdefghijklmnopqrst', 'a<C-o>k<C-o>jX<Esc>', [2, 5], '\tif x {\n\t\ty := 1\nabcdefXghijklmnopqrst', [2, 6]],
+      ['abcdefghij\nab\nabcdefghij', 'i<C-o>j<Down>X<Esc>', [0, 6], 'abcdefghij\nab\nabcdefXghij', [2, 6]],
+      ['abcdefghij\nab\nabcdefghij', 'a<Down><Right><Down>X<Esc>', [0, 6], 'abcdefghij\nab\nabcdefgXhij', [2, 7]],
+      ['abcdefghij\nab\nabcdefghij', 'a<Down><Left><Down>X<Esc>', [0, 6], 'abcdefghij\nab\naXbcdefghij', [2, 1]],
+      ['abcdefghij\nab\nabcdefghij', 'i<C-o>$<Down>X<Down>Y<Esc>', [0, 3], 'abcdefghij\nabX\nabcYdefghij', [2, 3]],
+      ['🖥🖥abcdef\nabcdefghijklmno', 'jx', [0, 5], '🖥🖥abcdef\nabcdeghijklmno', [1, 5]],
+      ['𠮷𠮷abc\nabcdefghijklmno', 'jx', [0, 5], '𠮷𠮷abc\nabcdeghijklmno', [1, 5]],
+      ['𝒳𝒳abc\nabcdefghijklmno', 'jx', [0, 5], '𝒳𝒳abc\nabcefghijklmno', [1, 3]],
+      ['🗑a🛠b🏍c\nabcdefghijklmno', 'jx', [0, 8], '🗑a🛠b🏍c\nabcdefghjklmno', [1, 8]],
+      ['ⓐ⚠a✔b→c\nabcdefghijklmno', 'jx', [0, 6], 'ⓐ⚠a✔b→c\nabcdefhijklmno', [1, 6]],
     ];
     for (const [texto, teclas, cursor, esperado, fin] of casos) {
       const v = run(texto, teclas, cursor);

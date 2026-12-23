@@ -741,7 +741,7 @@ export function screenAt(line: string, col: number, end = false): number {
 }
 
 /** Los caracteres que ocupan dos columnas: los emojis y las letras de Asia oriental. */
-const WIDE = /^(?:\p{Emoji_Presentation}|[\u1100-\u115f\u2e80-\u303e\u3041-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6])/u;
+const WIDE = /^(?:\p{Emoji_Presentation}|(?=[\u{1f000}-\u{1ffff}])\p{Extended_Pictographic}|[\u{20000}-\u{3fffd}\u1100-\u115f\u2e80-\u303e\u3041-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6])/u;
 
 /** Cuántas columnas de la pantalla ocupa el carácter `col` si empieza en la columna `screen`. */
 function cellsAt(line: string, col: number, screen: number): number {

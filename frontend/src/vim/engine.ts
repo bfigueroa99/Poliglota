@@ -342,6 +342,9 @@ function cmpPos(a: Pos, b: Pos): number {
   return a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1];
 }
 
+/** Las teclas de insertar que no olvidan la columna que buscan ↑ y ↓. */
+const KEEP_WANT = new Set(['Up', 'Down', 'Left', 'Right', 'C-o']);
+
 const INSERT_ARROWS = new Set(['Left', 'Right', 'Up', 'Down']);
 
 function sameLines(a: string[], b: string[]): boolean {
@@ -2095,7 +2098,8 @@ export class Vim {
   private ctrlO(): void {
     const kind = this.mode === 'replace' ? 'R' : 'i';
     // La columna deseada queda la de insertar, medida antes de que el cursor vuelva atrás.
-    const want = this.screenCol();
+    const want = this.insertWant ?? this.screenCol();
+    this.insertWant = null;
     const eol = this.col >= this.lineLen();
     const row = this.row;
     const before = this.arrowUsed ? undefined : this.lastChange;
@@ -2138,6 +2142,8 @@ export class Vim {
     this.pendingUndo = this.snapshot();
     this.recordingChange = null;
     this.restartedInsert = true;
+    // El comando de `<C-o>` ya dejó su columna deseada: ↑ y ↓ siguen con ella.
+    this.insertWant = this.want;
   }
 
   /** Lo que se escriba ahora empieza en el cursor (lo que Vim guarda al entrar a insertar). */
@@ -2147,6 +2153,7 @@ export class Vim {
     this.insStopFixed = false;
     this.arrowUsed = false;
     this.insEdited = false;
+    this.insertWant = null;
     this.insertRegPending = 'none';
     this.overwritten = [];
   }
@@ -2215,7 +2222,8 @@ export class Vim {
   }
 
   private insertKey(key: string): void {
-    if (key !== 'Up' && key !== 'Down') this.insertWant = null;
+    // Una flecha a los lados que no se mueve tampoco la cambia, y `<C-o>` la lleva a su comando.
+    if (!KEEP_WANT.has(key)) this.insertWant = null;
     if (this.insertRegPending !== 'none') {
       if (this.insertRegPending === 'reg' && key === 'C-r') {
         this.insertRegPending = 'literal';
@@ -2297,6 +2305,7 @@ export class Vim {
         return;
       case 'Left':
         if (this.col > 0) {
+          this.insertWant = null;
           this.col -= widthBefore(line, this.col);
           this.autoIndented = false;
           this.arrowUsed = true;
@@ -2304,6 +2313,7 @@ export class Vim {
         return;
       case 'Right':
         if (this.col < line.length) {
+          this.insertWant = null;
           this.col += widthAt(line, this.col);
           this.autoIndented = false;
           this.arrowUsed = true;
