@@ -1647,17 +1647,19 @@ def guion_vim(teclas: str, cursor: tuple[int, int], opciones: list[str], entrada
         "set nomore shortmess+=F",
         "let s:errores = []",
         *(f"try | set {op} | catch | call add(s:errores, v:exception) | endtry" for op in opciones),
-        "function! s:U16(fila, col) abort",  # caracteres → unidades UTF-16
-        "  return strutf16len(strcharpart(getline(a:fila + 1), 0, a:col))",
+        # Las columnas pasan por bytes, no por caracteres: para Vim, «e» y un acento combinado (U+0301) son un
+        # carácter, y para el motor, dos unidades UTF-16. Con `charcol` y `strcharpart` un caso con acentos
+        # combinados medía mal (#207). `countcc` en 1 cuenta cada combinado como su unidad UTF-16.
+        "function! s:U16(fila, byte) abort",  # bytes → unidades UTF-16
+        "  return strutf16len(strpart(getline(a:fila + 1), 0, a:byte), 1)",
         "endfunction",
-        "function! s:Car(fila, u16) abort",  # unidades UTF-16 → caracteres
-        "  let l:t = getline(a:fila + 1) | let l:n = 0",
-        "  while l:n < strcharlen(l:t) && strutf16len(strcharpart(l:t, 0, l:n + 1)) <= a:u16 | let l:n += 1 | endwhile",
-        "  return l:n",
+        "function! s:Byte(fila, u16) abort",  # unidades UTF-16 → bytes (en medio de un emoji, su principio)
+        "  let l:t = getline(a:fila + 1) | let l:b = byteidxcomp(l:t, a:u16, 1)",
+        "  return l:b < 0 ? len(l:t) : l:b",
         "endfunction",
         "function! s:Leer() abort",
         "  let l:f = line('.') - 1",
-        "  let s:r = {'texto': join(getline(1, '$'), \"\\n\"), 'cursor': [l:f, s:U16(l:f, charcol('.') - 1)], "
+        "  let s:r = {'texto': join(getline(1, '$'), \"\\n\"), 'cursor': [l:f, s:U16(l:f, col('.') - 1)], "
         "'modo': mode(1)}",
         # Una cuenta, un registro o un operador sin terminar son, como en el motor, teclas pendientes.
         "  if s:r.modo =~# '^no' || (s:r.modo =~# '^[nvV]$' && (v:count || v:register !=# '\"'))",
@@ -1674,7 +1676,7 @@ def guion_vim(teclas: str, cursor: tuple[int, int], opciones: list[str], entrada
         "let s:niveles = &undolevels | set undolevels=-1",
         f"call setline(1, json_decode(join(readfile({json.dumps(entrada)}), '')))",
         "let &undolevels = s:niveles",
-        f"call setcursorcharpos({cursor[0] + 1}, s:Car(min([{cursor[0]}, line('$') - 1]), {cursor[1]}) + 1)",
+        f"call cursor({cursor[0] + 1}, s:Byte(min([{cursor[0]}, line('$') - 1]), {cursor[1]}) + 1)",
         "let s:r = {}",
         *([
             "let s:ultimo = 'n'",

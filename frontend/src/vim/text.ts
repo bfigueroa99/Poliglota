@@ -9,28 +9,53 @@ import type { Pos } from '../core/types';
  */
 export const WORD_CLASS = '[\\p{L}\\p{N}_]';
 const WORD_CHAR = new RegExp(WORD_CLASS, 'u');
+const EMOJI = /\p{Emoji}/u;
+const MARK = /\p{M}/u;
 
-/** 0 = blanco (o fin de línea), 1 = puntuación, 2 = carácter de palabra. Con `big`, todo lo no blanco es 2. */
+/**
+ * 0 = blanco (o fin de línea), 1 = puntuación, 2 = carácter de palabra, 3 = emoji. Con `big`, todo lo no blanco es 2.
+ * Un emoji es una clase aparte, como en `utf_class` de Vim (desde U+0100): `😀b` son dos palabras y `😀😀` una sola, y
+ * `😀,` tampoco se junta (#207). La tabla de Vim se mira antes que la de palabra: así entran también las letras
+ * regionales de las banderas (🇨🇱), los tonos de piel (👍🏽) y ℹ. `ch` es el carácter entero: con un emoji, sus dos
+ * mitades (ver `charAt`).
+ */
 export function charClass(ch: string | undefined, big: boolean): number {
-  if (ch === undefined || ch === ' ' || ch === '\t') return 0;
+  if (ch === undefined || ch === '' || ch === ' ' || ch === '\t') return 0;
   if (big) return 2;
+  if (ch.codePointAt(0)! >= 0x100 && EMOJI.test(ch)) return 3;
   return WORD_CHAR.test(ch) ? 2 : 1;
 }
 
-function classAt(lines: string[], [r, c]: Pos, big: boolean): number {
-  return charClass(lines[r][c], big);
+/** El carácter entero que ocupa la columna `col`: con un emoji, sus dos mitades, también desde la segunda. */
+export function charAt(line: string, col: number): string | undefined {
+  if (col < 0 || col >= line.length) return undefined;
+  const start = charStart(line, col);
+  return line.slice(start, start + widthAt(line, start));
 }
 
-/** Avanza una posición, cruzando líneas. Devuelve null al final del buffer. */
+/** La clase (ver `charClass`) del carácter que ocupa la columna `col` de la línea. */
+export function classAtCol(line: string, col: number, big: boolean): number {
+  // Una marca combinante (U+FE0F de ❤️, U+20E3 de 1️⃣, un acento suelto) va pegada al carácter de antes, como en Vim:
+  // toma su clase, y `dw` sobre ❤️ no deja el FE0F suelto.
+  let c = col;
+  while (c > 0 && MARK.test(charAt(line, c) ?? '')) c = charStart(line, c - 1);
+  return charClass(charAt(line, c), big);
+}
+
+function classAt(lines: string[], [r, c]: Pos, big: boolean): number {
+  return classAtCol(lines[r], c, big);
+}
+
+/** Avanza un carácter (un emoji entero), cruzando líneas. Devuelve null al final del buffer. */
 function next(lines: string[], [r, c]: Pos): Pos | null {
-  if (c < lines[r].length) return [r, c + 1];
+  if (c < lines[r].length) return [r, c + widthAt(lines[r], c)];
   if (r + 1 < lines.length) return [r + 1, 0];
   return null;
 }
 
-/** Retrocede una posición, cruzando líneas. Devuelve null al principio del buffer. */
+/** Retrocede un carácter (un emoji entero), cruzando líneas. Devuelve null al principio del buffer. */
 function prev(lines: string[], [r, c]: Pos): Pos | null {
-  if (c > 0) return [r, c - 1];
+  if (c > 0) return [r, c - widthBefore(lines[r], c)];
   if (r > 0) return [r - 1, lines[r - 1].length];
   return null;
 }
@@ -50,7 +75,7 @@ export function wordForward(lines: string[], pos: Pos, big: boolean): Pos {
   let p: Pos = pos;
   const start = classAt(lines, p, big);
   if (start !== 0) {
-    while (p[1] < lines[p[0]].length && classAt(lines, p, big) === start) p = [p[0], p[1] + 1];
+    while (p[1] < lines[p[0]].length && classAt(lines, p, big) === start) p = [p[0], p[1] + widthAt(lines[p[0]], p[1])];
   }
   for (;;) {
     if (p[1] >= lines[p[0]].length) {
@@ -61,7 +86,7 @@ export function wordForward(lines: string[], pos: Pos, big: boolean): Pos {
       continue;
     }
     if (classAt(lines, p, big) !== 0) return p;
-    p = [p[0], p[1] + 1];
+    p = [p[0], p[1] + widthAt(lines[p[0]], p[1])];
   }
 }
 
@@ -72,7 +97,7 @@ export function wordForward(lines: string[], pos: Pos, big: boolean): Pos {
 export function wordEnd(lines: string[], pos: Pos, big: boolean, stayIfAtEnd = false): Pos {
   let p: Pos = pos;
   if (stayIfAtEnd && classAt(lines, p, big) !== 0) {
-    const after: Pos = [p[0], p[1] + 1];
+    const after: Pos = [p[0], p[1] + widthAt(lines[p[0]], p[1])];
     if (classAt(lines, after, big) !== classAt(lines, p, big)) return p;
   }
   const first = next(lines, p);
@@ -86,7 +111,11 @@ export function wordEnd(lines: string[], pos: Pos, big: boolean, stayIfAtEnd = f
     p = n;
   }
   const cls = classAt(lines, p, big);
-  while (p[1] + 1 < lines[p[0]].length && classAt(lines, [p[0], p[1] + 1], big) === cls) p = [p[0], p[1] + 1];
+  for (;;) {
+    const n = p[1] + widthAt(lines[p[0]], p[1]);
+    if (n >= lines[p[0]].length || classAt(lines, [p[0], n], big) !== cls) break;
+    p = [p[0], n];
+  }
   return p;
 }
 
@@ -101,7 +130,7 @@ export function wordBackward(lines: string[], pos: Pos, big: boolean): Pos {
     p = n;
   }
   const cls = classAt(lines, p, big);
-  while (p[1] > 0 && classAt(lines, [p[0], p[1] - 1], big) === cls) p = [p[0], p[1] - 1];
+  while (p[1] > 0 && classAt(lines, [p[0], p[1] - 1], big) === cls) p = [p[0], p[1] - widthBefore(lines[p[0]], p[1])];
   return p;
 }
 
@@ -114,7 +143,7 @@ export function wordEndBackward(lines: string[], pos: Pos, big: boolean): Pos | 
   let p: Pos = pos;
   const cls = classAt(lines, p, big);
   if (cls !== 0) {
-    while (p[1] > 0 && classAt(lines, [p[0], p[1] - 1], big) === cls) p = [p[0], p[1] - 1];
+    while (p[1] > 0 && classAt(lines, [p[0], p[1] - 1], big) === cls) p = [p[0], p[1] - widthBefore(lines[p[0]], p[1])];
   }
   let q = prev(lines, p);
   if (q === null) return null;
@@ -131,21 +160,23 @@ export function wordEndBackward(lines: string[], pos: Pos, big: boolean): Pos | 
 export function wordObject(lines: string[], [r, c]: Pos, big: boolean, around: boolean): [Pos, Pos] | null {
   const line = lines[r];
   if (line.length === 0) return null;
-  const col = Math.min(c, line.length - 1);
-  const cls = charClass(line[col], big);
+  const col = charStart(line, Math.min(c, line.length - 1));
+  // Paso a paso por caracteres: un emoji entra entero, y `e` queda en su principio.
+  const cls = classAtCol(line, col, big);
+  const after = (e: number) => e + widthAt(line, e);
   let s = col;
   let e = col;
-  while (s > 0 && charClass(line[s - 1], big) === cls) s--;
-  while (e + 1 < line.length && charClass(line[e + 1], big) === cls) e++;
+  while (s > 0 && classAtCol(line, s - 1, big) === cls) s -= widthBefore(line, s);
+  while (after(e) < line.length && classAtCol(line, after(e), big) === cls) e = after(e);
   if (!around) return [
     [r, s],
     [r, e],
   ];
   if (cls === 0) {
     // `aw` sobre blancos: los blancos y la palabra que sigue.
-    if (e + 1 < line.length) {
-      const nc = charClass(line[e + 1], big);
-      while (e + 1 < line.length && charClass(line[e + 1], big) === nc) e++;
+    if (after(e) < line.length) {
+      const nc = classAtCol(line, after(e), big);
+      while (after(e) < line.length && classAtCol(line, after(e), big) === nc) e = after(e);
     }
     return [
       [r, s],
@@ -153,10 +184,10 @@ export function wordObject(lines: string[], [r, c]: Pos, big: boolean, around: b
     ];
   }
   // `aw` sobre una palabra: la palabra y los blancos que siguen; si no hay, los que preceden.
-  if (e + 1 < line.length && charClass(line[e + 1], big) === 0) {
-    while (e + 1 < line.length && charClass(line[e + 1], big) === 0) e++;
+  if (after(e) < line.length && classAtCol(line, after(e), big) === 0) {
+    while (after(e) < line.length && classAtCol(line, after(e), big) === 0) e = after(e);
   } else {
-    while (s > 0 && charClass(line[s - 1], big) === 0) s--;
+    while (s > 0 && classAtCol(line, s - 1, big) === 0) s--;
   }
   return [
     [r, s],
@@ -173,12 +204,12 @@ interface Cursor {
   c: number;
 }
 
-const clsOf = (L: string[], p: Cursor, big: boolean) => charClass(L[p.r][p.c], big);
+const clsOf = (L: string[], p: Cursor, big: boolean) => classAtCol(L[p.r], p.c, big);
 
 /** `inc()` de Vim: 0 si avanzó en la línea, 2 si quedó en su fin, 1 si pasó a la siguiente y -1 al final del buffer. */
 function inc(L: string[], p: Cursor): number {
   if (p.c < L[p.r].length) {
-    p.c++;
+    p.c += widthAt(L[p.r], p.c);
     return p.c < L[p.r].length ? 0 : 2;
   }
   if (p.r + 1 < L.length) {
@@ -198,7 +229,7 @@ function incl(L: string[], p: Cursor): number {
 
 function dec(L: string[], p: Cursor): number {
   if (p.c > 0) {
-    p.c--;
+    p.c -= widthBefore(L[p.r], p.c);
     return 0;
   }
   if (p.r > 0) {
@@ -215,9 +246,9 @@ function decl(L: string[], p: Cursor): number {
   return r;
 }
 
-function oneLeft(p: Cursor): boolean {
+function oneLeft(L: string[], p: Cursor): boolean {
   if (p.c === 0) return false;
-  p.c--;
+  p.c -= widthBefore(L[p.r], p.c);
   return true;
 }
 
@@ -225,9 +256,9 @@ function oneLeft(p: Cursor): boolean {
 function backInLine(L: string[], p: Cursor, big: boolean): void {
   const start = clsOf(L, p, big);
   while (p.c > 0) {
-    p.c--;
+    p.c -= widthBefore(L[p.r], p.c);
     if (clsOf(L, p, big) !== start) {
-      p.c++;
+      p.c += widthAt(L[p.r], p.c);
       return;
     }
   }
@@ -297,7 +328,7 @@ export function wordObjectCount(L: string[], [r, c]: Pos, big: boolean, around: 
   } else {
     fwdWordOnce(L, p, big);
     if (p.c === 0) decl(L, p);
-    else oneLeft(p);
+    else oneLeft(L, p);
     includeWhite = around;
   }
   for (let n = count - 1; n > 0; n--) {
@@ -306,14 +337,14 @@ export function wordObjectCount(L: string[], [r, c]: Pos, big: boolean, around: 
     if (around !== (clsOf(L, p, big) === 0)) {
       if (!fwdWordOnce(L, p, big) && n > 1) return failed();
       // Si quedó justo pasado un salto de línea, el primer carácter de esa línea no entra.
-      if (!oneLeft(p)) inclusive = false;
+      if (!oneLeft(L, p)) inclusive = false;
     } else if (!endWordOnce(L, p, big)) return failed();
   }
   // Sin blancos al final, `aw` se lleva los de antes (no la sangría): así `daw` en la última palabra de una frase
   // no deja un blanco de más.
   if (includeWhite && (clsOf(L, p, big) !== 0 || (p.c === 0 && !inclusive))) {
     const q: Cursor = { r: start[0], c: start[1] };
-    if (oneLeft(q)) {
+    if (oneLeft(L, q)) {
       backInLine(L, q, big);
       if (clsOf(L, q, big) === 0 && q.c > 0) start = [q.r, q.c];
     }
@@ -396,7 +427,7 @@ export function wordObjectVisual(
     } else {
       fwdWordOnce(L, p, big);
       if (p.c === 0) decl(L, p);
-      else oneLeft(p);
+      else oneLeft(L, p);
       includeWhite = around;
     }
     a = start;
@@ -417,13 +448,13 @@ export function wordObjectVisual(
       if (incl(L, p) === -1) return failed();
       if (around !== (clsOf(L, p, big) === 0)) {
         if (!fwdWordOnce(L, p, big) && n > 1) return failed();
-        if (!oneLeft(p)) inclusive = false;
+        if (!oneLeft(L, p)) inclusive = false;
       } else if (!endWordOnce(L, p, big)) return failed();
     }
   }
   if (includeWhite && (clsOf(L, p, big) !== 0 || (p.c === 0 && !inclusive))) {
     const q: Cursor = { r: start[0], c: start[1] };
-    if (oneLeft(q)) {
+    if (oneLeft(L, q)) {
       backInLine(L, q, big);
       if (clsOf(L, q, big) === 0 && q.c > 0) a = [q.r, q.c];
     }
