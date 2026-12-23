@@ -72,13 +72,15 @@ describe('el resultado de un texto de mecanografía', () => {
     ]);
 
     // 12 tiempos: once de 200 ms y uno de 1000. Media 266,7, desviación 221,1: 1 − 0,83 ≈ 17 %. La d va en promedio a
-    // 467 ms, más de 1,5 veces los 280 de las teclas del texto.
+    // 467 ms, más de 1,5 veces los 267 de las teclas del texto (con los dos espacios). Bien: a, f y el espacio.
     expect(legend()).toEqual([
       'Consistencia: 17 %. Qué tan parejo fue tu ritmo de una tecla a otra: 100 % es el mismo tiempo en todas.',
       'Con errores: s 1 vez.',
       'Lentas para tu ritmo en este texto: d 467 ms.',
-      'Sin errores ni lentitud: las otras 2 teclas.',
+      'Sin errores ni lentitud: las otras 3 teclas.',
+      'Apagadas: las teclas que no salieron en este texto.',
     ]);
+    expect(screen.getByText('Terminado. Consistencia 17 %. 1 tecla con errores.')).toHaveAttribute('role', 'status');
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
   });
@@ -97,10 +99,41 @@ describe('el resultado de un texto de mecanografía', () => {
     expect(legend()).toEqual([
       'Consistencia: 100 %. Qué tan parejo fue tu ritmo de una tecla a otra: 100 % es el mismo tiempo en todas.',
       'Todas sin errores y a buen ritmo.',
+      'Apagadas: las teclas que no salieron en este texto.',
     ]);
     // El campo ya no apunta a la pista de qué tecla sigue, que se fue con el teclado.
     expect(within(panel).getByRole('textbox', { name: 'Escribe el texto' })).toHaveAccessibleDescription(`Texto a escribir: ${text}`);
     expect(await axeViolations()).toEqual([]);
+  });
+
+  it('un error en un espacio también sale en la lista, y el resultado se anuncia', async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    renderApp('#practica');
+    await user.click(screen.getByRole('tab', { name: 'Mecanografía' }));
+    const panel = screen.getByRole('tabpanel', { name: 'Mecanografía' });
+    await user.type(within(panel).getByRole('textbox', { name: 'Tu texto para escribir' }), 'ab cd');
+    await user.click(within(panel).getByRole('button', { name: 'Usar mi texto' }));
+    await typeAt(user, [['a', 100], ['b', 100], ['x', 100], [' ', 100], ['c', 100], ['d', 100]]);
+    expect(legend()).toEqual([
+      'Consistencia: sin medir. Hace falta un texto más largo para saber qué tan parejo fue tu ritmo.',
+      'Con errores: Espacio 1 vez.',
+      'Sin errores ni lentitud: las otras 4 teclas.',
+      'Apagadas: las teclas que no salieron en este texto.',
+    ]);
+    expect(within(panel).getByText('Terminado. Consistencia sin medir. 1 tecla con errores.')).toHaveAttribute('role', 'status');
+  });
+
+  it('a, A y á son una sola tecla en la cuenta de la lista', async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    renderApp('#practica');
+    await user.click(screen.getByRole('tab', { name: 'Mecanografía' }));
+    const panel = screen.getByRole('tabpanel', { name: 'Mecanografía' });
+    await user.type(within(panel).getByRole('textbox', { name: 'Tu texto para escribir' }), 'aAb x');
+    await user.click(within(panel).getByRole('button', { name: 'Usar mi texto' }));
+    await typeAt(user, [['a', 100], ['A', 100], ['b', 100], ['z', 100], [' ', 100], ['x', 100]]);
+    expect(legend()).toContain('Sin errores ni lentitud: las otras 3 teclas.');
   });
 
   it('en un texto corto no hay tiempos suficientes para la consistencia, y lo explica', async () => {

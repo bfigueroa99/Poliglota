@@ -161,7 +161,7 @@ const keyList = (items: readonly KeyHeat[], detail: (h: KeyHeat) => string) =>
   items.map((h, i) => (
     <span key={h.key}>
       {i > 0 && ', '}
-      <kbd className="weak-key">{h.key}</kbd> {detail(h)}
+      <kbd className="weak-key">{h.key === ' ' ? 'Espacio' : h.key === '\n' ? 'Enter' : h.key}</kbd> {detail(h)}
     </span>
   ));
 
@@ -169,7 +169,8 @@ const keyList = (items: readonly KeyHeat[], detail: (h: KeyHeat) => string) =>
  * El resultado de un texto de mecanografía, tecla por tecla (issue #177): el teclado de la pantalla con cada tecla
  * según cómo le fue en ese texto, y debajo lo mismo en texto, con la consistencia del ritmo. Las teclas dibujadas son
  * decoración (`aria-hidden`): la lista dice todo lo que muestran, y el estado de cada tecla no depende solo del color
- * (los errores llevan una cruz y borde grueso; las lentas, rayas y borde punteado).
+ * (los errores llevan una cruz y borde grueso; las lentas, rayas y borde rayado; las que no salieron, borde de puntos
+ * y sin relleno).
  */
 export function KeyHeatmap({ heat, consistency }: { heat: readonly KeyHeat[]; consistency: number | null }) {
   const titleId = useId();
@@ -183,7 +184,9 @@ export function KeyHeatmap({ heat, consistency }: { heat: readonly KeyHeat[]; co
   }
   const misses = heat.filter((h) => h.level === 'miss');
   const slow = heat.filter((h) => h.level === 'slow');
-  const ok = heat.length - misses.length - slow.length;
+  // Se cuentan teclas del teclado, no caracteres: a, A y á son una. Las que no están en él cuentan una cada una.
+  const offBoard = heat.filter((h) => h.level === 'ok' && !planFor(h.key).keys.at(-1)).length;
+  const ok = [...levels.values()].filter((l) => l === 'ok').length + offBoard;
 
   return (
     <figure className="key-heatmap" aria-labelledby={titleId}>
@@ -229,6 +232,10 @@ export function KeyHeatmap({ heat, consistency }: { heat: readonly KeyHeat[]; co
               : `Sin errores ni lentitud: ${ok === 1 ? 'otra tecla' : `las otras ${ok} teclas`}.`}
           </li>
         )}
+        <li>
+          <span className="heat-swatch heat-none" aria-hidden="true" />
+          Apagadas: las teclas que no salieron en este texto.
+        </li>
       </ul>
     </figure>
   );

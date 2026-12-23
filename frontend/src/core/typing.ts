@@ -36,6 +36,11 @@ export interface TypingState {
   /** Lo de este texto, por tecla (ver `addKeyStats` para acumularlo). */
   keys: KeyStats;
   /**
+   * Lo mismo para los espacios y los saltos de línea de este texto. Va aparte porque no entra a las teclas débiles
+   * (se pulsan con el pulgar o el meñique y no se practican con palabras), pero el resultado del texto sí los muestra.
+   */
+  spaces: KeyStats;
+  /**
    * El tiempo de cada acierto cronometrado de este texto, en ms y con el tope de `MAX_KEY_MS`, en orden. Cuenta
    * también los espacios y los saltos de línea, que no tienen estadística de tecla pero sí marcan el ritmo.
    */
@@ -45,7 +50,7 @@ export interface TypingState {
 export const DEFAULT_MIN_ACCURACY = 0.95;
 
 export function startTyping(): TypingState {
-  return { pos: 0, keystrokes: 0, errors: 0, lastError: false, startedAt: null, finishedAt: null, lastAt: null, keys: {}, intervals: [] };
+  return { pos: 0, keystrokes: 0, errors: 0, lastError: false, startedAt: null, finishedAt: null, lastAt: null, keys: {}, spaces: {}, intervals: [] };
 }
 
 /**
@@ -61,7 +66,9 @@ export function typeKey(state: TypingState, text: string, ch: string, now: numbe
   // Se cronometra un acierto que sigue a otro: el que corrige un error mide la corrección, no la velocidad.
   const timed = state.lastAt !== null && !state.lastError;
   const elapsed = now - (state.lastAt ?? now);
-  const keys = /\s/.test(expected) ? state.keys : { ...state.keys, [expected]: countKey(state.keys[expected], ok, timed, elapsed) };
+  const space = /\s/.test(expected);
+  const keys = space ? state.keys : { ...state.keys, [expected]: countKey(state.keys[expected], ok, timed, elapsed) };
+  const spaces = space ? { ...state.spaces, [expected]: countKey(state.spaces[expected], ok, timed, elapsed) } : state.spaces;
   const intervals = ok && timed ? [...state.intervals, clampMs(elapsed)] : state.intervals;
   return {
     pos,
@@ -72,6 +79,7 @@ export function typeKey(state: TypingState, text: string, ch: string, now: numbe
     finishedAt: pos === text.length ? now : null,
     lastAt: now,
     keys,
+    spaces,
     intervals,
   };
 }
@@ -350,7 +358,8 @@ export interface KeyHeat {
 
 /**
  * Cada tecla de un texto con cómo le fue: primero las que se fallaron (más errores primero), después las lentas
- * (la más lenta primero) y al final las demás, en orden alfabético. A diferencia de `weakKeys`, mira un solo texto
+ * (la más lenta primero) y al final las demás, en orden alfabético. Recibe también los espacios y saltos de línea
+ * (`TypingState.spaces`), que sí se fallan. A diferencia de `weakKeys`, mira un solo texto
  * y no pide un mínimo de muestras: dice qué pasó en este, no cuál es la tendencia.
  */
 export function keyHeatmap(keys: KeyStats): KeyHeat[] {
@@ -374,6 +383,6 @@ export function keyHeatmap(keys: KeyStats): KeyHeat[] {
         rank[a.level] - rank[b.level] ||
         (a.level === 'miss' ? b.misses - a.misses : 0) ||
         (a.level === 'slow' ? (b.meanMs ?? 0) - (a.meanMs ?? 0) : 0) ||
-        (a.key < b.key ? -1 : a.key > b.key ? 1 : 0),
+        a.key.localeCompare(b.key, 'es'),
     );
 }

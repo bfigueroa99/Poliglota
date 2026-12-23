@@ -290,6 +290,16 @@ describe('mapa de calor y consistencia de un texto (issue #177)', () => {
     expect(Object.keys(s.keys)).toEqual(['a', 'b']);
   });
 
+  it('los errores y tiempos del espacio y del salto de línea van aparte: sirven al mapa, no a las teclas débiles', () => {
+    // a, b, una x donde tocaba el espacio, el espacio (corrige: sin cronometrar), c, d.
+    const s = typeAll('ab cd', ['a', 'b', 'x', ' ', 'c', 'd'], 100);
+    expect(Object.keys(s.keys).sort()).toEqual(['a', 'b', 'c', 'd']);
+    expect(s.spaces).toEqual({ ' ': { hits: 1, misses: 1, ms: 0, timed: 0 } });
+    const t = typeAll('a\nb', ['a', '\n', 'b'], 100);
+    expect(t.spaces).toEqual({ '\n': { hits: 1, misses: 0, ms: 100, timed: 1 } });
+    expect(keyHeatmap({ ...s.keys, ...s.spaces })[0]).toEqual({ key: ' ', level: 'miss', misses: 1, meanMs: null });
+  });
+
   it('la consistencia es 1 menos la variación relativa del ritmo: 100 % con un ritmo parejo', () => {
     const parejo = Array(MIN_CONSISTENCY_SAMPLES).fill(200);
     expect(typingConsistency(parejo)).toBe(1);
