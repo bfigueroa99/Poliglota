@@ -2554,3 +2554,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207 (sigue abierto)
 - PR: #300
 - Siguiente: de #240, guardar a medias la práctica y repasar por adelantado.
+
+## Loop 180 · ISSUE · 2026-12-23
+- Qué: `&`, `g&`, `:s`, `:&&` y `:sg` repiten la última sustitución, con cuenta y opciones, y `~` es el reemplazo anterior. `:sort` con `i`, `n` y `u`. Movimientos `go` y `gM`. `dv` y `dV`. `{` al principio y `}` al final no fallan, `:g` deja su patrón como lo último buscado y `:s` con `g` no cambia un vacío pegado a lo anterior.
+- Por qué: `&` es la forma corta de repetir un `:s`, y aquí no hacía nada. Issue #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 391, frontend: tests: 3631`. 51 casos sacados de Vim 9.1 y unos 8000 al azar. Queda fuera `d<C-v>` y `gm`; Vim recuerda que un `dv` anterior era inclusivo y lo aplica al `go` que sigue, y aquí no. Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`): repetir pisaba lo último buscado, `:sortu` ordenaba, `:s2` y `:si` no estaban, y un reemplazo con dos `~` crecía sin tope. Arreglados, con sus casos.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: ninguna; click-path-audit, motion-foundations y postgres-patterns, saltadas con su motivo en el commit.
+- Issues: #207 (sigue abierto)
+- PR: #301
+- Siguiente: de #207, las marcas de lo último cambiado (`[`, `]` y `.`) y la lista de saltos.
