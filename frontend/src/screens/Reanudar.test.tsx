@@ -124,10 +124,11 @@ describe('una partida a medias', () => {
     expect(loadSavedPlay()).toBeNull();
   });
 
-  it('en la práctica y en el examen no se guarda nada', async () => {
+  it('en el desafío y en el examen no se guarda nada', async () => {
     seedProgress();
     const user = userEvent.setup();
-    renderWithGame(<Player spec={spec({ mode: 'practice', hearts: null, lesson: undefined, level: undefined })} />);
+    // El desafío es una práctica sin enlace propio por donde retomarla (la práctica sí se guarda: ReanudarPractica.test.tsx).
+    renderWithGame(<Player spec={spec({ mode: 'practice', challenge: true, hearts: null, lesson: undefined, level: undefined, practice: { trackId: 'vim' } })} />);
     await user.click(button('4'));
     await user.keyboard('{Enter}');
     expect(loadSavedPlay()).toBeNull();
