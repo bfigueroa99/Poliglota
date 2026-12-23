@@ -1452,3 +1452,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #219 (se cierra)
 - PR: #221
 - Siguiente: el héroe de la portada a 1024×600, que pasa del 55 % (397 contra 330) con cualquier frase; y la holgura de 3,75 px a 1366×657 con la frase larga
+
+## Loop 120 · ISSUE · 2026-12-23
+- Qué: el héroe de la bienvenida cabe bajo el 55 % del alto en pantallas bajas de escritorio. En `frontend/src/redesign.css`, un `@media (min-width: 761px) and (max-height: 760px)` hace cuatro cosas: ensancha la columna del texto (1.9fr contra 1fr, con menos margen a los lados) para que la nota de «Empezar» vaya a su lado, baja el párrafo a `text-base` en dos líneas, deja el relleno de arriba y abajo en 24 px, y achica a Peuco de 150 a 112 px. `portada.e2e.ts` mide también 1024×600, 1024×720 y 1366×600.
+- Por qué: el parte dio ISSUE con 3 pedidos del dueño, todos de Vim (#199, #201, #207). La sesión pidió preferir algo que el jugador note, y tomé el «Siguiente» del Loop 119, que el parte ofrecía para ISSUE. A 1024×600 el héroe terminaba en 397,5 px con el tope en 330, y la primera tarjeta de pista en 613, bajo el pliegue. A 1366×657 la holgura era de 3,75 px.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 140, frontend: tests: 2686, backend: tests: 282`. Sin el CSS, la e2e a 1024×600 dio `Received: 397.46875` (tope 330). Con el primer commit dio `10 passed` (`--repeat-each 2`). Las medidas de la revisión fallaron sin su commit (1024×720 `Received: 397.46875`, tope 396; 1366×600 `Received: 333.015625`, tope 330) y con él pasaron (`7 passed`). En Chromium el borde del héroe quedó en 309,5 a 1024×600 y a 1024×720, en 302 a 1152×701, en 315,5 a 1366×600 y a 1366×657, y en 308,7 a 1280×720 (antes 358,3). No hay desborde horizontal a 762×500, 819×480, 844×390 ni 1366. Miré capturas a 1024×600, 1366×657 y 844×390. Puerta: `verificar: VERDE (121 s)` y, tras la revisión, `verificar: VERDE (118 s)`, las dos con `PUERTA VERDE · sello guardado`. `npx playwright test --trace off` completa dio `76 passed (2.1m)` y, tras la revisión, `78 passed (2.2m)`.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`). Sin bloqueos: el @media solo toca la portada, nada se encima entre 761 y 1366 de ancho, ningún tamaño queda peor que en `dev`, el contraste pasa AA y la e2e falla sin el CSS. Encontró 3 menores; arreglé 2, con sus medidas en la e2e, vistas fallar antes:
+  - El corte en 700 px de alto dejaba un escalón: 1024×720 daba 397 contra 396, y 1152×701, 390 contra 386. El corte pasó a 760 px.
+  - 1366×600 daba 333 contra 330. El relleno de arriba y abajo quedó en 24 px.
+  - El tercero queda para el «Siguiente»: con zoom de 125 % en 1366×768 (≈1093×526) da 313,6 contra 289,3, y con la barra de arriba (761–960 × 600) da 363 contra 330 a 900×600.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (los menores de la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/accessibility-review/SKILL.md` en la pantalla tocada. No cambian colores ni el tamaño de «Empezar» (50 px de alto), el texto más chico es de 16 px y hay reflujo sin desborde a 125 %.
+- Issues: Refs #219
+- PR: #225
+- Siguiente: el héroe de la portada con la barra de arriba (761–960 de ancho × 600: 363 contra 330 a 900×600) y con zoom de 125 % en 1366×768 (≈1093×526: 313,6 contra 289,3)

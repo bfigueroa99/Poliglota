@@ -1,9 +1,10 @@
 // La portada de la primera vez en escritorio (issue #106, PG-2 del estudio de UX): el héroe no se come la pantalla.
 // El estudio midió que el héroe ocupaba ≈70 % de la primera pantalla y que las tarjetas de las pistas, la tarea
 // principal, quedaban bajo el pliegue. Aquí, en ventanas de escritorio comunes (también la de una pantalla de 1366×768,
-// que con la barra del navegador deja ≈657 px), el héroe termina antes del 55 % del alto visible y «Seguir el camino
-// recomendado» y la primera tarjeta de pista se ven sin desplazar la página. El diseño no usa unidades de alto: el
-// héroe mide lo mismo a cualquier alto, así que los casos bajos son los que cuentan.
+// que con la barra del navegador deja ≈657 px, y las bajas de 1024×600, 1024×720 y 1366×600), el héroe termina antes
+// del 55 % del alto visible y «Seguir el camino recomendado» y la primera tarjeta de pista se ven sin desplazar la
+// página. El héroe mide lo mismo a cualquier alto (redesign.css solo lo aprieta en pantallas bajas, con un @media de
+// alto), así que los casos bajos son los que cuentan.
 // La frase de Peuco cambia con el día (useMascotLine con dayOf) y la más larga ocupa una línea más del globo: sin fijar
 // el reloj, la prueba pasaba o fallaba según la fecha (issue #219). Se mide con cada frase del banco: el reloj avanza día
 // por día hasta que la portada mostró todas. No se fijan días a mano: con una frase más en el banco, el hash repartiría
@@ -24,6 +25,9 @@ for (const [ancho, alto] of [
   [1280, 800],
   [1440, 900],
   [1366, 657],
+  [1024, 600],
+  [1024, 720],
+  [1366, 600],
 ] as const) {
   test.describe(`a ${ancho}×${alto}`, () => {
     test.use({ viewport: { width: ancho, height: alto } });
