@@ -1890,6 +1890,8 @@ describe('ir a un porcentaje, a una columna y cuentas en la última línea (#207
       ['abcdefg\nab', '3g_k', [1, 0], 'abcdefg\nab', [0, 6]],
       ['uno\n  dos', 'd2_', [1, 3], 'uno\n  dos', [1, 3]],
       ['uno\n  dos', 'd9_', [0, 1], '', [0, 0]],
+      ['uno\n  dos  ', 'd2g_kx', [1, 1], 'un\n  dos  ', [0, 1]],
+      ['uno\n  dos  ', 'd2$kx', [1, 1], 'un\n  dos  ', [0, 1]],
     ];
     for (const [texto, teclas, cursor, esperado, fin] of casos) {
       const v = run(texto, teclas, cursor);

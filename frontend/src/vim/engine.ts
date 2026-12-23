@@ -1172,6 +1172,8 @@ export class Vim {
     // `<BS>` fuera de la primera línea pasa en Vim a la de arriba (`whichwrap`), que el motor todavía no tiene: ahí sigue
     // fallando.
     if (!res && EMPTY_OK.has(motion) && !(motion === 'BS' && this.row > 0)) return { start, end: start, type: 'exclusive' };
+    // `d2$` y `d2g_` que fallan en la última línea dejan igual la columna deseada en el final.
+    if (!res && (motion === '$' || motion === 'g_')) this.want = Infinity;
     if (!res) return null;
     // Un movimiento que se movió pero falló (`3ge` que llega a [0, 0] antes de tiempo) deja el cursor donde llegó y
     // cancela el operador, como `clearopbeep` en Vim.
