@@ -280,6 +280,20 @@ describe('movimientos', () => {
       ['AB\nCD', 'j0guh', [0, 0], 'AB\ncd', [1, 0], 'normal'],
       ['AB\nCD', 'j0g~h', [0, 0], 'AB\ncd', [1, 0], 'normal'],
       ['abcd\nEFGHIJ', 'j0guh', [0, 0], 'abcd\nefghij', [1, 0], 'normal'],
+      // No depende del movimiento: cualquier rango exclusivo vacío en la columna 0 (`0`, `^`, una marca, `<BS>`).
+      ['ABC', '0gu0', [0, 0], 'aBC', [0, 0], 'normal'],
+      ['ABC', 'gu^', [0, 0], 'aBC', [0, 0], 'normal'],
+      ['ABC', '0ma0gu`a', [0, 0], 'aBC', [0, 0], 'normal'],
+      ['ABC', 'gu<BS>', [0, 0], 'aBC', [0, 0], 'normal'],
+      ['ABC', '0g~0', [0, 0], 'aBC', [0, 0], 'normal'],
+      ['ABC\nDEF', 'j0gu0', [0, 0], 'ABC\ndef', [1, 0], 'normal'],
+      ['ABC\nDEF', 'j0g~0', [0, 0], 'ABC\ndef', [1, 0], 'normal'],
+      ['ABC\nDEF', 'jgu^', [0, 0], 'ABC\ndef', [1, 0], 'normal'],
+      ['ABC', '0gUl', [0, 0], 'ABC', [0, 0], 'normal'],
+      // `<BS>` en [0, 0] tampoco cancela el operador.
+      ['abc', ':normal 0d<BS>x<CR>', [0, 0], 'bc', [0, 0], 'normal'],
+      ['abc', ':normal 0y<BS>x<CR>', [0, 0], 'bc', [0, 0], 'normal'],
+      ['abc', 'Ax<Esc>0<<BS>u', [0, 0], 'abcx', [0, 0], 'normal'],
       ['ab\n\ncd', 'j:normal gUlix<CR>', [0, 0], 'ab\nx\ncd', [1, 0], 'normal'],
       ['    a\n    b', '0<hj.', [0, 0], 'a\nb', [1, 0], 'normal'],
       // `r` con el mismo carácter.
@@ -327,6 +341,13 @@ describe('movimientos', () => {
       // Una cuenta de 0 o algo detrás que no es una cuenta es un error: no cambia nada.
       ['a\nb', ':>0<CR>', 'a\nb', [0, 0]],
       ['a\nb', ':%>x<CR>', 'a\nb', [0, 0]],
+      // Los `>` repetidos van juntos: `:> > 2` son dos con cuenta, `:>> >` es un error.
+      ['a\nb', ':>>><CR>', '            a\nb', [0, 12]],
+      ['a\nb', ':> > 2<CR>', '        a\n        b', [1, 8]],
+      ['a\nb', ':>> ><CR>', 'a\nb', [0, 0]],
+      // Un comando que falla (una cuenta de 0, uno que el editor no tiene) corta la macro.
+      ['a\nb\nc', 'qq:>0<CR>jq@q', 'a\nb\nc', [1, 0]],
+      ['a\nb\nc', 'qq:foo<CR>jq@q', 'a\nb\nc', [1, 0]],
     ];
     for (const [text, keys, want, cursor] of cases) {
       const v = run(text, keys);

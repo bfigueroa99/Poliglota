@@ -95,7 +95,7 @@ interface RedoStep extends Snapshot {
 type MotionType = 'exclusive' | 'inclusive' | 'linewise';
 
 /** Los movimientos que, con `c`, `d` o `y`, no cancelan el operador cuando no pueden moverse (`motionRange`). */
-const EMPTY_OK = new Set(['h', 'Left', 'l', 'Right', ' ', 'w', 'W']);
+const EMPTY_OK = new Set(['h', 'Left', 'BS', 'l', 'Right', ' ', 'w', 'W']);
 
 interface MotionResult {
   pos: Pos;
@@ -970,16 +970,9 @@ export class Vim {
     // `nv_right`, `nv_wordcmd`) solo pita, o ni eso, y el operador corre sobre un rango vacío. `cw` en la última línea
     // vacía entra a insertar, `dh` no corta la macro, `yw` deja el registro vacío, `guh` deja su paso de deshacer y
     // `<h` corre la línea (#201).
-    if (!res && EMPTY_OK.has(motion)) {
-      // `gu`, `gU` y `g~` no miran si el rango está vacío: `op_tilde` retrocede el final exclusivo con `dec`, que en la
-      // columna 0 de la primera línea no se mueve (cambia el carácter del cursor: `0guh` sobre «ABC» da «aBC») y en otra
-      // línea salta a la de arriba (cambia la línea entera). Lo esperado sale de `loop.py vim`.
-      if ((motion === 'h' || motion === 'Left') && this.col === 0 && (op === 'gu' || op === 'gU' || op === 'g~')) {
-        const len = this.lineLen();
-        return { start, end: [this.row, this.row === 0 ? Math.min(1, len) : len], type: 'exclusive' };
-      }
-      return { start, end: start, type: 'exclusive' };
-    }
+    // `<BS>` fuera de la primera línea pasa en Vim a la de arriba (`whichwrap`), que el motor todavía no tiene: ahí sigue
+    // fallando.
+    if (!res && EMPTY_OK.has(motion) && !(motion === 'BS' && this.row > 0)) return { start, end: start, type: 'exclusive' };
     if (!res) return null;
     // Un movimiento que se movió pero falló (`3ge` que llega a [0, 0] antes de tiempo) deja el cursor donde llegó y
     // cancela el operador, como `clearopbeep` en Vim.
@@ -1222,11 +1215,19 @@ export class Vim {
         const kind = op[op.length - 1];
         const f = (s: string) =>
           kind === 'u' ? s.toLowerCase() : kind === 'U' ? s.toUpperCase() : [...s].map(toggleCase).join('');
+        // `op_tilde` no mira si el rango está vacío: retrocede el final exclusivo con `dec`, que en la columna 0 de la
+        // primera línea no se mueve (cambia el carácter del cursor: `0guh` o `0gu0` sobre «ABC» dan «aBC») y en otra
+        // línea salta a la de arriba (cambia la línea entera). Lo esperado sale de `loop.py vim`.
+        let caseEnd = endEx;
+        if (!linewise && type === 'exclusive' && start[1] === 0 && cmpPos(start, endEx) === 0) {
+          const len = this.lineLen(start[0]);
+          caseEnd = [start[0], start[0] === 0 ? Math.min(1, len) : len];
+        }
         if (linewise) {
           for (let i = r1; i <= r2; i++) this.lines[i] = f(this.lines[i]);
           this.setCursor([r1, r1 === this.row ? this.col : 0]);
         } else {
-          this.replaceRange(start, endEx, f(text));
+          this.replaceRange(start, caseEnd, f(this.getRange(start, caseEnd)));
           this.setCursor(start);
         }
         this.emptyDelete = 'undo';
@@ -3104,19 +3105,20 @@ export class Vim {
     // `:<` y `:>`, repetidos para correr más de una vez (`:>>`) y con una cuenta de líneas desde la última del rango
     // (`:> 3`). Como `ex_operators` de Vim, guardan el deshacer antes de mirar si algo cambia, con el cursor en el
     // primer no blanco de la primera línea (#201), y dejan el cursor en el de la última.
-    const shift = /^([<>])((?:\s*\1)*)\s*(\d*)$/.exec(rest);
+    const shift = /^([<>])\s*(\1*)\s*(\d*)$/.exec(rest);
     if (shift) {
       let [top, bottom] = [from, to];
       if (shift[3] !== '') {
         const n = Number(shift[3]);
         if (n === 0) {
           this.message = 'Hace falta una cuenta mayor que cero';
+          this.fail();
           return;
         }
         [top, bottom] = [to, Math.min(this.last, to + n - 1)];
       }
       this.pushUndo({ ...this.snapshot(), cursor: [top, this.fnb(top)] });
-      this.shiftLines(shift[1], top, bottom, 1 + shift[2].replace(/\s/g, '').length);
+      this.shiftLines(shift[1], top, bottom, 1 + shift[2].length);
       this.setCursor([bottom, this.fnb(bottom)]);
       return;
     }
@@ -3160,6 +3162,7 @@ export class Vim {
       return;
     }
     this.message = `No es un comando del editor: ${rest}`;
+    this.fail();
   }
 
   private substitute(delim: string, spec: string, [from, to]: [number, number]): void {

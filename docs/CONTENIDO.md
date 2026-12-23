@@ -260,7 +260,7 @@ escrito, como Vim); registros `"a`…`"z`, `"A` (agrega), `"0`, `"_`, `"1`…`"9
 líneas; `.` después de `"1p` pone `"2`) y `"-` (lo borrado dentro de una línea); marcas `m` + `` ` `` y `'`;
 macros `q` y `@` (`@@`; un comando que falla corta la macro); búsqueda `/ ?` (con cuenta: `2/x`), también como movimiento de un operador
 (`d/patrón<CR>`, `c?x<CR>`) y en visual; y `:s` (con rangos `%`, `N,M`, `'<,'>`, grupos `\(\)`, `\1`, `&`, `\<\>`,
-banderas `g` `i`), `:g`/`:v` con `d` o con otro comando, `:normal`, `:sort`, `:d` y `:N`. La sangría es de 4
+banderas `g` `i`), `:g`/`:v` con `d` o con otro comando, `:normal`, `:sort`, `:d`, `:<` y `:>` (repetidos, `:>>`, y con cuenta, `:> 3`) y `:N`. La sangría es de 4
 espacios. `cc`, `o` y Enter conservan la sangría. Si un reto necesita algo más, primero hay que sumarlo al editor
 con su test.
 
