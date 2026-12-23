@@ -2316,8 +2316,8 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
   - Pruebas nuevas en `core/typing.test.ts`, `core/resume.test.ts` y `screens/Reanudar.test.tsx` (21 ahí), todas vistas fallar sin su cambio.
   - Mutantes, uno por uno: sin `initial`, 2 rojas; sin la regla de la primera tecla, 1; sin guardar el texto, 3; si la lectura descarta el texto, 4; sin la pausa, 3; sin el cierre temprano del legendario, 2; sin la huella, 1; sin cuadrar las sumas, 1.
   - La e2e nueva de `teclado.e2e.ts` (recargar a mitad de un texto en Chromium) encontró que `performance.now` trae decimales: el `elapsedMs` no pasaba la lectura y se perdía la partida entera. Arreglado con `Math.round`, y una prueba con reloj de decimales.
-  - Puerta: `verificar: VERDE (140 s)`, `(133 s)` y `(113 s)` en los tres commits; sobre el SHA integrado con `origin/dev`, abajo.
-  - e2e completa con candado: `128 passed (3.1m)`.
+  - Puerta: `verificar: VERDE (140 s)`, `(133 s)` y `(113 s)` en los tres commits, y `verificar: VERDE (106 s)` sobre el SHA integrado con `origin/dev`.
+  - e2e completa con candado: `128 passed (3.1m)`, e integrada `128 passed (2.9m)`.
 - Rinde: ruta
 - Revisión: subagente (`revisor-loop`). Arreglado en el tercer commit:
   - Recargar daba una pausa gratis. Con 8 s de pausa, 112 PPM contra 27 sin recargar.
