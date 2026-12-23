@@ -4,7 +4,7 @@
 
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { BoardDemo, BoardEdge, BoardNode, BoardShape, CodeDemo, Demo, SyntaxId, TableDemo } from '../../core/types';
-import { MODE_LABEL, VimLine } from '../../vim/VimEditor';
+import { MODE_LABEL, VimLine, selectionSpan } from '../../vim/VimEditor';
 import { Highlighted } from '../Code';
 import { Keyboard } from '../Keyboard';
 import { boardSpan, type BoardScene, type CodeScene, type Scene, type TableScene, type TerminalScene, type TypingScene, type VimScene } from './timeline';
@@ -37,13 +37,7 @@ function VimView({ scene }: { scene: VimScene }) {
       <div className={`vim mode-${scene.mode}`}>
         <div className="vim-buffer">
           {scene.lines.map((line, r) => {
-            let selFrom = -1;
-            let selTo = -1;
-            if (sel && r >= sel.start[0] && r <= sel.end[0]) {
-              selFrom = sel.linewise || r > sel.start[0] ? 0 : sel.start[1];
-              // Como en el editor: por caracteres, el salto de línea seleccionado es una celda más.
-              selTo = sel.linewise ? Math.max(line.length, 1) - 1 : r < sel.end[0] ? line.length : sel.end[1];
-            }
+            const [selFrom, selTo] = selectionSpan(sel, line, r);
             const current = r === cr;
             return (
               <VimLine
