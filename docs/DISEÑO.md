@@ -119,7 +119,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   mantuvieron su racha, desde que aceptaron. Lo aprobó Benjamin el 2026-12-22.
   - *Lo más reservado*: la app no pide la edad y puede haber menores. No hay búsqueda, sugerencias ni mensajes: se invita
     con un código de un solo uso que se da fuera de la app, aceptan los dos, y quien usa un código no sabe de quién es
-    hasta que lo aceptan. Cada uno ve del otro su nombre de usuario y la racha compartida, nada más.
+    hasta que lo aceptan. Cada uno ve del otro su nombre de usuario y la racha compartida hasta ayer, nada más. Lo que se
+    ve del otro no cambia durante el día: así, mirar seguido no dice a qué hora juega (provisional: decide Benjamin).
   - *Sin contador guardado*: es lo que las dos rachas tienen en común, calculado al mirarla (`backend/friends/streak.py`).
     Un contador se descuadraría con lo jugado sin conexión y con la fusión de dispositivos.
   - *Sin presión*: solo se ve en el perfil, sin avisos. Dejarla o bloquear no le avisa a nadie, y la racha propia no cambia.

@@ -9,7 +9,7 @@ import { StrictMode, type ReactElement } from 'react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { App } from '../App';
 import type { FriendsList } from '../api';
-import { dayOf, emptyProgress, type Progress } from '../core/game';
+import { emptyProgress, type Progress } from '../core/game';
 import { GameProvider } from '../state';
 import { parseKeys } from '../vim/keys';
 
@@ -36,7 +36,7 @@ export const network = {
 /** La racha con amigos de quien no comparte con nadie: el perfil la pide al abrirse con una cuenta. */
 export const EMPTY_FRIENDS: FriendsList = { friends: [], requests: [], sent: [], invite: null, blocked: [], limit: 5 };
 export const FRIENDS_ROUTE: Record<string, Route> = {
-  [`GET friends/?day=${dayOf(new Date())}`]: () => ({ status: 200, json: EMPTY_FRIENDS }),
+  'GET friends/': () => ({ status: 200, json: EMPTY_FRIENDS }),
 };
 
 beforeEach(() => {

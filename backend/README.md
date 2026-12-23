@@ -57,7 +57,7 @@ de la cookie `csrftoken` (la cookie se lee desde JavaScript).
 | `GET /api/leaderboard/?period=week\|all` | `{"period", "entries": [{"rank", "username", "xp", "medal"}], "me": {"rank", "xp", "medal"} \| null}`. Los 20 primeros; `week` por omisión. `medal` es la medalla que el jugador destaca, `{"track", "grade"}` (`grade`: `bronce`, `plata`, `oro` o `epica`), o `null`. |
 | `POST /api/certificates/` `{"track"}` | Emite el certificado de esa pista, o devuelve el que ya tiene: 201 (nuevo) o 200 `{"certificate": {"code", "name", "track", "trackName", "issuedAt"}}`. Solo si el progreso **guardado** lo respalda: el reclamo en `certificates`, el examen aprobado en `exams` (con `passedAt` y una mejor nota que aprueba: el 90 % de `total`, redondeado hacia arriba) y todos los niveles de la pista (los saltados cuentan); en JavaScript y Python, además, sus talleres y labs con todos los pasos (`progress/certification.py`). Si no, 409 `{"errors": ["…"]}` con lo que falta. 401 sin sesión, 404 `{"error": "No hay una pista con ese id."}`, 429 pasados 30 pedidos por minuto del mismo jugador. |
 | `GET /api/certificates/<código>/` | Público, sin sesión: `{"certificate": {"code", "name", "track", "trackName", "issuedAt"}}`, o 404 `{"error": "No hay un certificado con ese código."}`. El código son 10 caracteres de `23456789ABCDEFGHJKMNPQRSTUVWXYZ` (sin los que se confunden al copiarlos). Solo eso: ni el usuario ni el progreso. |
-| `GET /api/friends/?day=AAAA-MM-DD` | La racha con amigos de quien tiene la sesión: `{"friends": [{"id", "username", "days", "today"}], "requests": [{"id", "username"}], "sent": [{"id", "on"}], "invite": {"code", "expiresAt"} \| null, "blocked": [{"id", "username"}], "limit"}` (ver «Racha con amigos»). `day` es la fecha del jugador; si falta o no es la del servidor o una vecina, vale la del servidor. |
+| `GET /api/friends/` | La racha con amigos de quien tiene la sesión: `{"friends": [{"id", "username", "days"}], "requests": [{"id", "username"}], "sent": [{"id", "on"}], "invite": {"code", "expiresAt"} \| null, "blocked": [{"id", "username"}], "limit"}` (ver «Racha con amigos»). |
 | `POST /api/friends/invite/` · `DELETE /api/friends/invite/` | Crea un código nuevo (201; el anterior deja de servir) o lo anula (200). 409 `{"error": "…"}` con 5 rachas compartidas o 5 solicitudes sin responder. |
 | `POST /api/friends/redeem/` `{"code"}` | Usa el código de otra persona: le deja una solicitud. 404 `{"error": "Ese código no sirve: …"}`, siempre igual, si está mal escrito, usado, vencido o de alguien con quien hay un bloqueo; 409 si es propio, si ya comparten o si no queda lugar; 429 pasados 10 intentos en 10 minutos. |
 | `POST /api/friends/<id>/accept/` · `POST /api/friends/<id>/block/` · `DELETE /api/friends/<id>/` | Aceptar una solicitud (solo quien creó el código); cortar y bloquear; dejar de compartir, rechazar o retirar. 404 `{"error": "Eso ya no está. …"}` con un id ajeno o que no existe. |
@@ -165,9 +165,10 @@ Detalles que importan al cliente:
   `docs/superpowers/specs/2026-12-22-racha-con-amigos-design.md`): todo pide sesión (401 sin ella) y cada cambio contesta la
   lista entera al día. Las reglas están en `friends/service.py`, y toda consulta parte de las amistades propias. `requests`
   son quienes usaron el código propio y esperan respuesta; `sent`, las solicitudes propias, **sin nombre** hasta que las
-  acepten. `days` son los días seguidos en que los dos mantuvieron su racha desde que aceptaron, y `today`, si hoy ya jugaron
-  los dos: se calculan al mirar con `streak` y `freezes` de los dos progresos (`friends/streak.py`), así que no hay nada que
-  corregir cuando alguien sube tarde. Los ids son UUID al azar. Una cuenta desactivada desaparece de las listas; borrarla
+  acepten. `days` son los días seguidos en que los dos mantuvieron su racha, desde que aceptaron y **hasta ayer** (el día del
+  servidor, `DJANGO_TIME_ZONE`): se calculan al mirar con `streak` y `freezes` de los dos progresos (`friends/streak.py`),
+  así que no hay un contador que corregir cuando alguien sube tarde. La racha del otro se mira una sola vez por día y queda
+  en `DailyStreak`: mirar la lista a cada rato no dice a qué hora juega. Los ids son UUID al azar. Una cuenta desactivada desaparece de las listas; borrarla
   borra lo suyo.
 - **Contenido**: cada pista tiene exactamente la forma de `Track` en `src/core/types.ts`, con las claves en el orden
   del tipo. Los opcionales vacíos no se mandan (`hint`, `code`, `placeholder`, `caseSensitive` falso,
@@ -403,9 +404,17 @@ migró, el código viejo puede no entender la base: antes de cambiar el código,
 restaurar el respaldo del paso 1 (se pierde lo guardado después). Una migración que borra o renombra columnas va en
 dos versiones: primero el código que ya no las usa, después la migración.
 
-La de la racha con amigos (`friends/0001_initial`) solo crea tablas propias y se deshace con `migrate friends zero`, que
-borra las rachas compartidas y los bloqueos y nada más. Si se vuelve atrás sin deshacerla, el código viejo funciona igual,
-salvo que el admin no podrá borrar una cuenta que todavía tenga filas ahí.
+**Volver a una versión sin la racha con amigos.** `friends/0001_initial` solo crea tablas propias, y `migrate friends zero`
+las quita (con las rachas compartidas y los bloqueos) sin tocar cuentas ni progreso. Tiene que correrlo el código nuevo: el
+anterior no conoce `friends` y responde «No installed app with label 'friends'». Y va con el backend detenido, porque en los
+dos órdenes hay un rato en que borrar una cuenta en el admin da error: con el código nuevo y sin las tablas, falla siempre;
+con el código anterior y las tablas puestas, falla si la cuenta tiene filas ahí.
+
+```bash
+docker compose stop backend
+docker compose run --rm -e POLIGLOTA_MIGRATE_ON_START=0 backend python manage.py migrate friends zero
+git checkout <versión anterior> && docker compose up -d --build
+```
 
 **Varias réplicas del backend** (`docker compose up -d --scale backend=3`; nginx reparte entre ellas): el
 entrypoint migra con `migrate_locked`, así que migra una y las demás esperan el candado. Quien prefiera migrar a mano
@@ -464,7 +473,9 @@ manage.py import_content`.
   el progreso guardado ya tiene el reclamo, y no vuelve a pedirlo).
 - **Racha con amigos** (`friends/service.py`): 10 códigos usados cada 10 minutos por jugador, buenos o malos, y 30 de los
   demás cambios por minuto; pasado eso, 429 con `Retry-After`. Además, 5 rachas compartidas y 5 solicitudes sin responder por
-  persona; un código vence a los 7 días y una solicitud a los 14.
+  persona; un código vence a los 7 días y una solicitud a los 14. Un código de alguien que te bloqueó hace las mismas
+  consultas que uno que no existe, para que la demora no los distinga; lo que queda es esperar el candado si esa persona está
+  cambiando algo en ese instante.
 - Estos contadores viven en la memoria de cada proceso (`CACHES` en `config/settings.py`): con N workers de
   gunicorn el límite real es N veces el de arriba, y se pierden al reiniciar.
 - **nginx**, por IP: el login y el registro de la API y el login del admin, 10 por minuto entre los tres (con una

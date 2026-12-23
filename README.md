@@ -71,7 +71,7 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   meta sigue: se vuelve a juntar.
 - **Racha con amigos**: con una cuenta, en el perfil, compartes la racha con hasta 5 personas que conozcas. Creas un código
   de un solo uso y se lo das; cuando lo usa, ves quién es y decides si aceptas. Cada uno ve del otro solo su nombre de
-  usuario y los días seguidos que llevan los dos. Se puede dejar o bloquear cuando quieras, y no hay avisos.
+  usuario y los días seguidos que llevan los dos, hasta ayer. Se puede dejar o bloquear cuando quieras, y no hay avisos.
 - **Misiones del día**: tres metas chicas que cambian cada día (ganar XP, terminar niveles, acertar seguidos…). Cada
   una da 10 XP; las tres, **XP doble en tus 3 próximas partidas**, sin reloj (se guardan hasta 30 partidas con XP doble). Con 30 misiones en un mes se gana la
   insignia de ese mes.

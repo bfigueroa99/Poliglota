@@ -4,7 +4,6 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { api, type ApiResult, type FriendsList } from '../../api';
-import { dayOf } from '../../core/game';
 import { useGame } from '../../state';
 import { Flame } from '../../ui/common';
 import { plural } from '../../ui/plural';
@@ -54,13 +53,14 @@ function FriendsCard({ username }: { username: string }) {
 
   const load = useCallback(async () => {
     const mine = ++turn.current;
-    const res = await api.friends(dayOf(new Date()));
+    const res = await api.friends();
     if (mine !== turn.current) return;
     setFailed(!res.ok);
     if (res.ok) setList(res.data);
   }, []);
 
-  // Al abrir el perfil, y otra vez cuando termina de subir lo jugado: la racha compartida sale de lo guardado.
+  // Al abrir el perfil, y otra vez cuando termina de subir lo jugado: la racha propia sale de lo guardado. La del otro no
+  // cambia durante el día (friends/service.py), así que aquí no se puede ver cuándo juega.
   const justSaved = sync === 'saved';
   useEffect(() => {
     void load();
@@ -73,12 +73,12 @@ function FriendsCard({ username }: { username: string }) {
   }, [list]);
 
   /** Hace un cambio y adopta la lista que contesta el servidor. Devuelve si salió bien. */
-  const change = async (send: (day: string) => Promise<ApiResult<FriendsList>>, done: string, focus: FocusAfter | null, at: 'code' | 'list' = 'list') => {
+  const change = async (send: () => Promise<ApiResult<FriendsList>>, done: string, focus: FocusAfter | null, at: 'code' | 'list' = 'list') => {
     if (busy) return false;
     setBusy(true);
     setNote('');
     setError(null);
-    const res = await send(dayOf(new Date()));
+    const res = await send();
     setBusy(false);
     if (!res.ok) {
       setError({ at, text: res.offline ? OFFLINE : res.errors[0] });
@@ -108,8 +108,8 @@ function FriendsCard({ username }: { username: string }) {
     if (!pending) return;
     const { kind, id, username: other } = pending;
     const ok = await (kind === 'leave'
-      ? change((day) => api.changeFriends('DELETE', `${id}/`, day), `Ya no compartes la racha con ${other}.`, 'heading')
-      : change((day) => api.changeFriends('POST', `${id}/block/`, day), `Bloqueaste a ${other}.`, 'heading'));
+      ? change(() => api.changeFriends('DELETE', `${id}/`), `Ya no compartes la racha con ${other}.`, 'heading')
+      : change(() => api.changeFriends('POST', `${id}/block/`), `Bloqueaste a ${other}.`, 'heading'));
     setPending(null);
     if (!ok) heading.current?.focus();
   };
@@ -117,7 +117,7 @@ function FriendsCard({ username }: { username: string }) {
   const redeem = async (e: FormEvent) => {
     e.preventDefault();
     if (!code.trim()) return;
-    const ok = await change((day) => api.changeFriends('POST', 'redeem/', day, { code: code.trim() }), 'Solicitud enviada.', null, 'code');
+    const ok = await change(() => api.changeFriends('POST', 'redeem/', { code: code.trim() }), 'Solicitud enviada.', null, 'code');
     if (ok) setCode('');
   };
 
@@ -158,7 +158,7 @@ function FriendsCard({ username }: { username: string }) {
                         type="button"
                         aria-label={`Aceptar a ${r.username}`}
                         aria-disabled={busy}
-                        onClick={() => void change((day) => api.changeFriends('POST', `${r.id}/accept/`, day), `Ahora compartes la racha con ${r.username}.`, 'heading')}
+                        onClick={() => void change(() => api.changeFriends('POST', `${r.id}/accept/`), `Ahora compartes la racha con ${r.username}.`, 'heading')}
                       >
                         Aceptar
                       </button>
@@ -167,7 +167,7 @@ function FriendsCard({ username }: { username: string }) {
                         type="button"
                         aria-label={`Rechazar a ${r.username}`}
                         aria-disabled={busy}
-                        onClick={() => void change((day) => api.changeFriends('DELETE', `${r.id}/`, day), 'Solicitud rechazada.', 'heading')}
+                        onClick={() => void change(() => api.changeFriends('DELETE', `${r.id}/`), 'Solicitud rechazada.', 'heading')}
                       >
                         Rechazar
                       </button>
@@ -189,7 +189,7 @@ function FriendsCard({ username }: { username: string }) {
                       <strong>{f.username}</strong>
                       <span>{f.days > 0 ? `Racha de ${plural(f.days, 'día')}` : 'Todavía sin racha'}</span>
                       <span className="muted small">
-                        {f.today ? 'Hoy ya jugaron los dos.' : f.days > 0 ? 'Suma otro cuando los dos jueguen hoy.' : 'Empieza el día en que jueguen los dos.'}
+                        {f.days > 0 ? 'Cuenta hasta ayer.' : 'Empieza al día siguiente de que jueguen los dos.'}
                       </span>
                     </span>
                     <span className="friends-actions">
@@ -246,7 +246,7 @@ function FriendsCard({ username }: { username: string }) {
                       className="link-btn"
                       type="button"
                       aria-disabled={busy}
-                      onClick={() => void change((day) => api.changeFriends('DELETE', 'invite/', day), 'Código anulado.', 'invite')}
+                      onClick={() => void change(() => api.changeFriends('DELETE', 'invite/'), 'Código anulado.', 'invite')}
                     >
                       Anular el código
                     </button>
@@ -258,7 +258,7 @@ function FriendsCard({ username }: { username: string }) {
                       className="btn ghost"
                       type="button"
                       aria-disabled={busy}
-                      onClick={() => void change((day) => api.changeFriends('POST', 'invite/', day), 'Código creado.', 'invite')}
+                      onClick={() => void change(() => api.changeFriends('POST', 'invite/'), 'Código creado.', 'invite')}
                     >
                       Crear un código
                     </button>
@@ -305,7 +305,7 @@ function FriendsCard({ username }: { username: string }) {
                         type="button"
                         aria-label="Retirar la solicitud"
                         aria-disabled={busy}
-                        onClick={() => void change((day) => api.changeFriends('DELETE', `${s.id}/`, day), 'Solicitud retirada.', 'heading')}
+                        onClick={() => void change(() => api.changeFriends('DELETE', `${s.id}/`), 'Solicitud retirada.', 'heading')}
                       >
                         Retirar
                       </button>
@@ -328,7 +328,7 @@ function FriendsCard({ username }: { username: string }) {
                           type="button"
                           aria-label={`Desbloquear a ${b.username}`}
                           aria-disabled={busy}
-                          onClick={() => void change((day) => api.changeFriends('DELETE', `blocks/${b.id}/`, day), `Desbloqueaste a ${b.username}.`, 'heading')}
+                          onClick={() => void change(() => api.changeFriends('DELETE', `blocks/${b.id}/`), `Desbloqueaste a ${b.username}.`, 'heading')}
                         >
                           Desbloquear
                         </button>

@@ -4607,6 +4607,8 @@ a.path-link:hover {
   border: 1px solid var(--bad);
   background: var(--bad-soft);
   font-weight: 600;
+  /* Puede nombrar a otra persona: un nombre de usuario tiene hasta 150 caracteres sin espacios. */
+  overflow-wrap: anywhere;
   animation: rise-in var(--dur-enter) var(--ease-out);
 }
 
@@ -4646,6 +4648,11 @@ body::before {
 
 .account h2 {
   font-size: var(--text-lg);
+}
+
+/* El nombre de usuario propio: hasta 150 caracteres sin espacios. */
+.account-session {
+  overflow-wrap: anywhere;
 }
 
 .account-form {

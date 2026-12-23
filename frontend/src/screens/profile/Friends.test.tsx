@@ -6,10 +6,8 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FriendsList } from '../../api';
-import { dayOf } from '../../core/game';
 import { axeViolations, EMPTY_FRIENDS as EMPTY, network, renderApp, seedProgress } from '../../test/utils';
 
-const DAY = `?day=${dayOf(new Date())}`;
 
 let list: FriendsList;
 
@@ -21,7 +19,7 @@ function serve(extra: NonNullable<typeof network.routes> = {}) {
     'GET progress/': () => ({ status: 200, json: { progress: null, updated_at: null } }),
     'PUT progress/': (body) => ({ status: 200, json: { ...(body as object), updated_at: '2026-12-22T12:00:00Z' } }),
     'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
-    [`GET friends/${DAY}`]: () => ({ status: 200, json: list }),
+    'GET friends/': () => ({ status: 200, json: list }),
     ...extra,
   };
 }
@@ -63,28 +61,28 @@ describe('la racha con amigos', () => {
     expect(await axeViolations()).toEqual([]);
   });
 
-  it('muestra la racha compartida y si hoy ya jugaron los dos, sin nada más de la otra persona', async () => {
+  it('muestra la racha compartida hasta ayer, sin decir si hoy ya jugaron', async () => {
     list = {
       ...EMPTY,
       friends: [
-        { id: 'f1', username: 'beto', days: 12, today: true },
-        { id: 'f2', username: 'cami', days: 1, today: false },
-        { id: 'f3', username: 'dani', days: 0, today: false },
+        { id: 'f1', username: 'beto', days: 12 },
+        { id: 'f2', username: 'cami', days: 1 },
+        { id: 'f3', username: 'dani', days: 0 },
       ],
     };
     serve();
     const { card } = await openFriends();
     const rows = within(within(card).getByRole('list', { name: 'Con quién compartes la racha' })).getAllByRole('listitem');
-    expect(rows[0]).toHaveTextContent('betoRacha de 12 díasHoy ya jugaron los dos.');
-    expect(rows[1]).toHaveTextContent('camiRacha de 1 díaSuma otro cuando los dos jueguen hoy.');
-    expect(rows[2]).toHaveTextContent('daniTodavía sin rachaEmpieza el día en que jueguen los dos.');
+    expect(rows[0]).toHaveTextContent('betoRacha de 12 díasCuenta hasta ayer.');
+    expect(rows[1]).toHaveTextContent('camiRacha de 1 díaCuenta hasta ayer.');
+    expect(rows[2]).toHaveTextContent('daniTodavía sin rachaEmpieza al día siguiente de que jueguen los dos.');
     expect(await axeViolations()).toEqual([]);
   });
 
   it('crea un código para copiar, dice hasta cuándo sirve y se puede anular', async () => {
     serve({
-      [`POST friends/invite/${DAY}`]: change({ invite: { code: 'ABCDE23456', expiresAt: '2026-12-29T15:00:00Z' } }, 201),
-      [`DELETE friends/invite/${DAY}`]: change({ invite: null }),
+      'POST friends/invite/': change({ invite: { code: 'ABCDE23456', expiresAt: '2026-12-29T15:00:00Z' } }, 201),
+      'DELETE friends/invite/': change({ invite: null }),
     });
     const { user, card } = await openFriends();
     const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
@@ -102,19 +100,19 @@ describe('la racha con amigos', () => {
 
   it('una solicitud muestra quién es, y aceptarla empieza la racha', async () => {
     list = { ...EMPTY, requests: [{ id: 'r1', username: 'beto' }] };
-    serve({ [`POST friends/r1/accept/${DAY}`]: change({ requests: [], friends: [{ id: 'r1', username: 'beto', days: 1, today: true }] }) });
+    serve({ 'POST friends/r1/accept/': change({ requests: [], friends: [{ id: 'r1', username: 'beto', days: 0 }] }) });
     const { user, card } = await openFriends();
     expect(card).toHaveTextContent('beto quiere compartir la racha contigo.');
     expect(await axeViolations()).toEqual([]);
     await user.click(within(card).getByRole('button', { name: 'Aceptar a beto' }));
-    expect(await within(card).findByText('Racha de 1 día')).toBeInTheDocument();
+    expect(await within(card).findByText('Todavía sin racha')).toBeInTheDocument();
     expect(within(card).getByRole('status', { name: 'Racha con amigos' })).toHaveTextContent('Ahora compartes la racha con beto.');
     expect(within(card).getByRole('heading', { name: 'Racha con amigos' })).toHaveFocus();
   });
 
   it('rechazar una solicitud la quita sin preguntar dos veces', async () => {
     list = { ...EMPTY, requests: [{ id: 'r1', username: 'beto' }] };
-    serve({ [`DELETE friends/r1/${DAY}`]: change({ requests: [] }) });
+    serve({ 'DELETE friends/r1/': change({ requests: [] }) });
     const { user, card } = await openFriends();
     await user.click(within(card).getByRole('button', { name: 'Rechazar a beto' }));
     await waitFor(() => expect(card).not.toHaveTextContent('beto quiere'));
@@ -122,8 +120,8 @@ describe('la racha con amigos', () => {
 
   it('usa un código; quien lo manda no ve de quién es hasta que lo acepten, y puede retirarla', async () => {
     serve({
-      [`POST friends/redeem/${DAY}`]: change({ sent: [{ id: 's1', on: '2026-12-22' }] }),
-      [`DELETE friends/s1/${DAY}`]: change({ sent: [] }),
+      'POST friends/redeem/': change({ sent: [{ id: 's1', on: '2026-12-22' }] }),
+      'DELETE friends/s1/': change({ sent: [] }),
     });
     const { user, card } = await openFriends();
     await user.type(within(card).getByLabelText('Código que te dieron'), 'abcde-23456{Enter}');
@@ -137,7 +135,7 @@ describe('la racha con amigos', () => {
 
   it('un código que no sirve lo dice junto al campo, que conserva lo escrito', async () => {
     const error = 'Ese código no sirve: puede estar mal escrito, usado o vencido. Pide uno nuevo.';
-    serve({ [`POST friends/redeem/${DAY}`]: () => ({ status: 404, json: { error } }) });
+    serve({ 'POST friends/redeem/': () => ({ status: 404, json: { error } }) });
     const { user, card } = await openFriends();
     const input = within(card).getByLabelText('Código que te dieron');
     await user.type(input, 'ABCDE99999{Enter}');
@@ -149,10 +147,10 @@ describe('la racha con amigos', () => {
   });
 
   it.each([
-    ['Dejar de compartir con beto', 'Sí, dejar', `DELETE friends/f1/${DAY}`, {}],
-    ['Bloquear a beto', 'Sí, bloquear', `POST friends/f1/block/${DAY}`, { blocked: [{ id: 'b1', username: 'beto' }] }],
+    ['Dejar de compartir con beto', 'Sí, dejar', 'DELETE friends/f1/', {}],
+    ['Bloquear a beto', 'Sí, bloquear', 'POST friends/f1/block/', { blocked: [{ id: 'b1', username: 'beto' }] }],
   ])('«%s» pregunta antes, Escape no hace nada y el sí lo quita', async (name, yes, route, patch) => {
-    list = { ...EMPTY, friends: [{ id: 'f1', username: 'beto', days: 12, today: true }] };
+    list = { ...EMPTY, friends: [{ id: 'f1', username: 'beto', days: 12 }] };
     serve({ [route]: change({ friends: [], ...patch }) });
     const { user, card } = await openFriends();
     await user.click(within(card).getByRole('button', { name }));
@@ -173,7 +171,7 @@ describe('la racha con amigos', () => {
 
   it('quien está bloqueado se puede desbloquear', async () => {
     list = { ...EMPTY, blocked: [{ id: 'b1', username: 'beto' }] };
-    serve({ [`DELETE friends/blocks/b1/${DAY}`]: change({ blocked: [] }) });
+    serve({ 'DELETE friends/blocks/b1/': change({ blocked: [] }) });
     const { user, card } = await openFriends();
     await user.click(within(card).getByRole('button', { name: 'Desbloquear a beto' }));
     await waitFor(() => expect(within(card).queryByText('beto')).not.toBeInTheDocument());
@@ -182,7 +180,7 @@ describe('la racha con amigos', () => {
   it('si algo ya no está, lo dice y la lista se pone al día', async () => {
     list = { ...EMPTY, requests: [{ id: 'r1', username: 'beto' }] };
     serve({
-      [`POST friends/r1/accept/${DAY}`]: () => {
+      'POST friends/r1/accept/': () => {
         list = EMPTY;
         return { status: 404, json: { error: 'Eso ya no está. Puede que la otra persona lo haya quitado.' } };
       },
@@ -195,7 +193,7 @@ describe('la racha con amigos', () => {
 
   it('si la lista no carga, lo dice y se puede reintentar', async () => {
     let up = false;
-    serve({ [`GET friends/${DAY}`]: () => (up ? { status: 200, json: list } : { status: 500, json: { error: 'x' } }) });
+    serve({ 'GET friends/': () => (up ? { status: 200, json: list } : { status: 500, json: { error: 'x' } }) });
     const user = userEvent.setup();
     renderApp('#perfil');
     const card = await screen.findByRole('region', { name: 'Racha con amigos' });

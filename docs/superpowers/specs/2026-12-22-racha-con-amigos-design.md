@@ -22,7 +22,7 @@ hubiera: ante la duda, lo más reservado. Lo que se quiere evitar, y cómo:
 | Probar códigos en serie | 31^10 combinaciones, 10 intentos cada 10 minutos por jugador y la misma respuesta para todo código que no sirve |
 | Mirar o tocar lo de otros con su id | Los ids son al azar y toda consulta parte de «las mías»: lo ajeno responde 404, igual que lo que no existe |
 | Seguir insistiendo | Bloquear corta en los dos sentidos. Al bloqueado no se le avisa, y no lo distingue de un código malo |
-| Averiguar cuánto o cuándo juega | Solo se ven los días compartidos y si hoy ya jugaron los dos; con la racha cortada, ni desde cuándo |
+| Averiguar cuánto o cuándo juega | Solo se ven los días compartidos, hasta ayer. La racha del otro se mira una vez por día y no cambia hasta el siguiente: consultar a cada rato no dice nada |
 
 ## Qué ve cada uno
 
@@ -31,10 +31,11 @@ hubiera: ante la duda, lo más reservado. Lo que se quiere evitar, y cómo:
 | Nadie en especial | Nada |
 | Quien usó un código | Que su solicitud está enviada y qué día. No de quién era |
 | Quien creó el código | El nombre de usuario de quien lo usó |
-| Los dos, ya aceptados | El nombre de usuario, los días de racha compartida y si hoy ya jugaron los dos |
+| Los dos, ya aceptados | El nombre de usuario y los días de racha compartida, hasta ayer |
 
-Nunca: la racha propia del otro, su XP, sus niveles, sus medallas, su última conexión o con quién más comparte. El
-ranking público no cambia.
+Nunca: si el otro ya jugó hoy, su racha propia, su XP, sus niveles, sus medallas o con quién más comparte. El ranking
+público no cambia: ya muestra la XP de los 20 primeros con hasta 30 segundos de atraso, y ahí sí se nota cuándo juega cada
+uno.
 
 ## Modelo de datos (`backend/friends/models.py`)
 
@@ -42,8 +43,9 @@ ranking público no cambia.
   pareja, en cualquier orden (`UNIQUE (LEAST, GREATEST)`), y nunca con uno mismo.
 - **FriendInvite**: el código vigente de una persona, uno a la vez, con su vencimiento.
 - **FriendBlock**: quién bloqueó a quién.
+- **DailyStreak**: la racha de una persona como la ven los demás en un día; una fila por persona.
 
-Las tres se borran con la cuenta. Dejar, rechazar y retirar borran la fila: no queda historial de con quién se compartió.
+Las cuatro se borran con la cuenta. Dejar, rechazar y retirar borran la fila: no queda historial de con quién se compartió.
 La migración `friends/0001_initial` solo crea estas tablas; `manage.py migrate friends zero` las quita sin tocar las
 cuentas ni el progreso.
 
@@ -66,18 +68,25 @@ ni dejen una pareja repetida.
 ## La cuenta
 
 La racha compartida no se guarda: es lo que tienen en común la racha vigente de cada uno, desde el día en que los dos
-aceptaron (`backend/friends/streak.py`). Se descartó un contador propio: habría que corregirlo cada vez que alguien juega
+aceptaron y hasta ayer (`backend/friends/streak.py`). Se descartó un contador propio: habría que corregirlo cada vez que alguien juega
 sin conexión y sube tarde, o cuando dos dispositivos se fusionan. Calcularla usa dos campos de cada progreso (`streak` y
 `freezes`), que salen de la base sin leer el resto.
 
-Un protector o una racha recuperada jugando valen igual que en la propia: si nadie la perdió, la compartida sigue. El día
-es el del calendario de quien mira, y el servidor acepta solo el suyo o uno vecino.
+Un protector o una racha recuperada jugando valen igual que en la propia: si nadie la perdió, la compartida sigue.
+
+**Hasta ayer, y una mirada por día** (provisional, 2026-12-23: Benjamin decide si se abre). La primera versión contaba hoy y
+decía si los dos ya habían jugado: quien consultara seguido sabía a qué hora jugaba el otro. Contar hasta ayer no basta,
+porque al gastar un protector, recuperar la racha o subir lo jugado sin conexión la cuenta también cambia en el momento. Por
+eso la racha del otro se guarda la primera vez que alguien pregunta en el día, y esa se muestra hasta el siguiente. La propia
+sí va al día. El día es el del servidor: con uno que mandara el navegador, pedir el de mañana diría si el otro ya jugó hoy.
+Una racha se da por cortada con un día de margen, por los husos y por lo que se juega sin conexión.
 
 ## Segundo tramo
 
 - **Un enlace** (`#amigos-<código>`) además del código escrito. Abrirlo solo llenaría el campo: enviar la solicitud seguiría
   siendo un botón.
 - **Un festejo** al cumplir 7, 30 o 100 días compartidos, solo en el perfil.
+- **Mostrar si hoy ya jugaron los dos**, si Benjamin lo quiere, quizás solo cuando ambos lo enciendan.
 - **Apagarlo del todo**: un ajuste «No quiero compartir mi racha» que deje la cuenta fuera, y uno del servidor para una
   instalación escolar.
 - **Limpieza**: las solicitudes y los códigos vencidos no se muestran ni sirven, y los pisa el siguiente intento, pero la fila

@@ -38,7 +38,8 @@ async function revisar(page: Page, momento: string): Promise<void> {
 
 test('dos personas comparten la racha con un código: aceptan las dos, y una la deja', async ({ page, nuevoDispositivo }) => {
   test.setTimeout(120_000);
-  const [ana, beto] = [nombreUnico('ana'), nombreUnico('beto')];
+  // El de Ana, con el largo máximo y sin un lugar donde cortarlo: tiene que caber en el teléfono de Beto.
+  const [ana, beto] = [nombreUnico('ana').padEnd(150, 'x'), nombreUnico('beto')];
   await conRacha(page, ana, 9);
   const telefono = await nuevoDispositivo();
   await telefono.setViewportSize({ width: 390, height: 844 });
@@ -66,14 +67,14 @@ test('dos personas comparten la racha con un código: aceptan las dos, y una la 
   await revisar(page, 'computador-solicitud');
   await tarjeta(page).getByRole('button', { name: `Aceptar a ${beto}` }).focus();
   await page.keyboard.press('Enter');
-  // Cuenta desde hoy, aunque los dos jugaran antes.
-  await expect(tarjeta(page).getByRole('list', { name: 'Con quién compartes la racha' })).toContainText('Racha de 1 día');
+  // Empieza desde cero aunque los dos jugaran antes, y no dice si hoy ya jugaron.
+  await expect(tarjeta(page).getByRole('list', { name: 'Con quién compartes la racha' })).toContainText('Todavía sin racha');
   await expect(tarjeta(page).getByRole('heading', { name: 'Racha con amigos' })).toBeFocused();
   await revisar(page, 'computador-aceptada');
 
   await telefono.reload();
   await expect(tarjeta(telefono)).toContainText(ana);
-  await expect(tarjeta(telefono)).toContainText('Hoy ya jugaron los dos.');
+  await expect(tarjeta(telefono)).toContainText('Empieza al día siguiente de que jueguen los dos.');
   await revisar(telefono, 'telefono-aceptada');
 
   // Beto la deja: pregunta antes, y a Ana se le va de la lista sin aviso.
@@ -83,7 +84,7 @@ test('dos personas comparten la racha con un código: aceptan las dos, y una la 
   await revisar(telefono, 'telefono-confirmar');
   await telefono.keyboard.press('Tab');
   await telefono.keyboard.press('Enter');
-  await expect(tarjeta(telefono)).not.toContainText('Racha de');
+  await expect(tarjeta(telefono).getByRole('list', { name: 'Con quién compartes la racha' })).toHaveCount(0);
   await page.reload();
   await expect(tarjeta(page).getByRole('button', { name: 'Crear un código' })).toBeVisible();
   await expect(tarjeta(page)).not.toContainText(beto);
