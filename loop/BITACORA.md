@@ -1902,3 +1902,31 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: `.claude/skills/test-driven-development/SKILL.md` (cada prueba vista fallar con su regla apagada); `.claude/skills/accessibility-review/SKILL.md` en la pantalla tocada (axe en las pruebas de pantalla).
 - Issues: Refs #254
 - PR: #257
+
+## Loop 139 · ISSUE · 2026-12-23
+- Qué: de #234, el motor del Misterio SQL y su primer caso, en un tipo de puzzle nuevo (`misterio`).
+  - sql.js 1.17.0 (exacta, MIT, sin dependencias) en un worker de `/assets/`; el `.wasm` lo sirve la app. Cada consulta corre sobre la base recién armada.
+  - Topes: 200 filas, celdas de 1000 caracteres, 200 000 por resultado, 6 s por consulta (la carga va aparte, 20 s). ATTACH, DETACH y VACUUM no corren.
+  - Pantalla: tabla accesible, error de SQLite con pista en español, acusar por nombre completo. Al cerrar, la solución y qué une.
+  - Caso «El tanque vacío» (`tanque-vacio`): con las tres pistas, una persona; con dos, 3, 2 y 2 sospechosos.
+  - Backend: `misterio` en `PUZZLE_KINDS`. README, `backend/README.md` y `docs/DISEÑO.md` al día.
+  - Decisión: el `.wasm` (~690 kB) entra en el precache del service worker, así el Misterio anda sin conexión. Pyodide sigue fuera.
+- Por qué: el parte dio ISSUE con 4 pedidos (#254 lo tenía `par-1`). La sesión pidió #234; el issue pide partirlo, motor y un caso primero.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 177, frontend: tests: 3021, backend: tests: 356`.
+  - Caso en `sqlite3` de Python (3.55.0): solución `[('Elena Torres', '03:12')]`; sin una pista, 3, 2 y 2 nombres.
+  - Primera puerta `ROJO: toca la puerta: frontend/package.json`: faltaba `Frontera:`. Con ella, `verificar: VERDE (177 s)`, frontend 3044. Esa vuelta tuvo un rojo de carga: `src/ui/LessonSearch.test.tsx` pasó aislado.
+  - Tras la revisión y la integración de `dev` (Loop 138): `verificar: VERDE (174 s)`, `PUERTA VERDE · sello guardado`. Tests: frontend 3060, backend 360, loop 181.
+  - E2e completa con candado: `116 passed (3.1m)`; tras la revisión, una falla de ritmo en la de 390 px (una tabla anterior a la vista), arreglada en la página de la e2e. Luego `27 passed` con `--repeat-each=3` y `117 passed (3.1m)`.
+  - Chromium a 390 px: caso, tablas, resultado y error de columna sin comillas, sin desborde.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Confirmó la solución única, sin HTML crudo, sql.js sin avisos y la CSP intacta. Encontró y quedó arreglado:
+  - ATTACH/VACUUM INTO dejaban archivos en el MEMFS del worker, visibles para la consulta siguiente.
+  - axe `scrollable-region-focusable` en la solución del caso cerrado, a 320 y 390 px.
+  - A 320 px con letra muy grande la página medía 347 px (la acusación).
+  - Un resultado de megas congelaba la página 14 s después del corte.
+  - Menores: aviso del corte neutro y con la carga aparte; solo el nombre o el apellido pide el completo sin contar.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/test-driven-development/SKILL.md` (motor, reglas y caso con pruebas); `.claude/skills/accessibility-review/SKILL.md` en la pantalla nueva (axe en pantalla y en e2e).
+- Issues: Refs #234
+- PR: #259
+- Siguiente: #234, los casos 2 (medio) y 3 (difícil) del Misterio SQL, con su base y su prueba de pistas.

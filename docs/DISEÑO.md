@@ -933,7 +933,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   (`docs/replica/parity.md`).
 
 - Ejercicios de las pistas que ejecuten código de verdad: el Banco de pruebas, las Transmisiones y los Talleres ya
-  corren JavaScript, TypeScript y Python con pruebas; faltaría llevarlo a los niveles (y SQL con sql.js).
+  corren JavaScript, TypeScript y Python con pruebas; faltaría llevarlo a los niveles. SQL ya corre
+  de verdad (sql.js) en el Misterio SQL de Puzzles; los ejercicios de la pista SQL todavía no.
 - Del recon de freeCodeCamp (`docs/replica/freecodecamp/parity.md`): el archivo por mes del reto de código, una línea
   de tiempo en el perfil y más talleres (Go, Rust, SQL), que piden correr esos lenguajes en el navegador.
 - Del recon de los sitios de práctica (`docs/replica/retos/parity.md`): una ronda contra el reloj en solitario, con
