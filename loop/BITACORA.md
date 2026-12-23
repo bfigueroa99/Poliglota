@@ -2142,3 +2142,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #273
 - Siguiente: #207, los objetos de etiqueta (`it` y `at`), que el motor no tiene.
+
+## Loop 153 · ISSUE · 2026-12-23
+- Qué: el editor Vim suma los objetos de etiqueta `it` y `at`, con operador, cuenta, `.` y en visual (repetirlo agranda). La chuleta de Práctica los nombra, junto con `is as`.
+- Por qué: #207. El motor no los conocía, y son lo primero que se usa al editar HTML o JSX.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, backend: tests: 362, frontend: tests: 3101`.
+  - `engine.test.ts`, `it y at toman un bloque de etiquetas…`: 18 casos con lo esperado de `loop.py vim`.
+  - Contra Vim, 1500 casos al azar de etiquetas: 0 distintos.
+  - Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), unos 21.000 casos contra Vim. Nada bloqueaba. Arreglado: la chuleta no los nombraba. Queda dicho: Vim usa el nombre de la etiqueta como patrón y el motor lo toma tal cual, así que `<T[]>` se empareja aquí y en Vim no.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: `error-handling` (de turno): un bloque sin cierre da `null` y el operador falla como los demás objetos, sin quedar a medias. Saltada `motion-foundations`: el cambio no anima nada.
+- Issues: Refs #207
+- PR: #274
+- Siguiente: #207, los comandos `:m`, `:t`, `:j`, `:y` y `:pu`, que el motor no conoce.
