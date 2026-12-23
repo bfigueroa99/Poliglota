@@ -480,9 +480,10 @@
     text-align: start;
   }
 
-  /* Dos columnas, salvo que la mitad no llegue a 8.5rem: con la letra del navegador al 200 %, la frase y los conteos
+  /* Dos columnas, salvo que la mitad no llegue a 8.5rem: con la letra del navegador al 200 %, la frase y los   /* Dos columnas, salvo que la mitad no llegue a 8.5rem: con la letra del navegador al 200 %, la frase y los conteos
      de cada pista no cabían en media pantalla de 320 px y salían de su tarjeta y de la página (issue #266). Con la
-     letra normal sigue habiendo dos desde los 316 px. */
+     letra normal sigue habiendo dos desde los 316 px. El rem también crece con «Grande» y «Muy grande» de Ajustes:
+     con ellos, a 320 y 360 px, las pistas van en una columna, con más aire para su frase. */
   :where([data-skin='atlas']) .home-page .track-grid {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.5rem, calc((100% - 12px) / 2))), 1fr));
   }

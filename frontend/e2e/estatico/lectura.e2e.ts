@@ -20,6 +20,7 @@ const ANCHO = 360;
 test.use({ viewport: { width: ANCHO, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 
 const AT = '2026-12-23T12:00:00.000Z';
+const AHORA = new Date(AT);
 
 /** Un jugador que ya pasó la bienvenida, con esos ajustes de lectura guardados (solo la primera vez: al recargar manda lo guardado). */
 async function sembrar(page: Page, reading?: Partial<Omit<Reading, 'at'>>): Promise<void> {
@@ -217,14 +218,38 @@ const recortadoEnLaPortada = (page: Page) =>
       .map((el) => `<${el.tagName.toLowerCase()} class="${el.getAttribute('class') ?? ''}"> «${(el.textContent ?? '').trim().slice(0, 30)}»`);
   });
 
+/**
+ * Las fichas del camino cuyo nombre deja una línea casi vacía: partido sin guion, «Mecanografía» dejaba una «a» sola
+ * abajo. Cada línea del nombre mide al menos 0.8em, más que una letra sola.
+ */
+const nombresMalPartidos = (page: Page) =>
+  page.locator('.roadmap-track').evaluateAll((fichas) =>
+    fichas.flatMap((ficha) => {
+      const nombre = ficha.querySelector(':scope > span:not(.track-badge, .sr-only, .pill, .roadmap-check)');
+      const texto = nombre?.firstChild;
+      if (!nombre || !texto) return [];
+      const rango = document.createRange();
+      rango.selectNodeContents(texto);
+      const em = parseFloat(getComputedStyle(nombre).fontSize);
+      // Un rectángulo por tramo y no por línea (el guion que pone `hyphens` va en el suyo): se suman los de cada línea.
+      const lineas = new Map<number, number>();
+      for (const r of rango.getClientRects()) if (r.width > 0) lineas.set(Math.round(r.top), (lineas.get(Math.round(r.top)) ?? 0) + r.width);
+      const anchos = [...lineas.values()];
+      return anchos.length > 1 && anchos.some((w) => w < 0.8 * em) ? [`«${nombre.textContent}»: líneas de ${anchos.map(Math.round).join(', ')} px`] : [];
+    }),
+  );
+
 // Issue #266: con la letra del navegador al 200 %, en un teléfono de 320 px el inicio medía 377 px de ancho. El titular
 // no bajaba de 2.6rem (83 px: «programar» medía 391 px), y detrás venían las tarjetas de las pistas en dos columnas, el
 // reto del día, las fichas del camino y, a 390 px, los contadores de la portada, que quedaban recortados.
 for (const ancho of [320, 390]) {
   test.describe(`a ${ancho} px con la letra del navegador al 200 %`, () => {
     test.use({ viewport: { width: ancho, height: 700 } });
+    test.skip(({ browserName }) => browserName !== 'chromium', 'Page.setFontSizes es de Chromium');
 
     test('ni la bienvenida ni el inicio de quien vuelve se desbordan, con la partida a medias y sin ella', async ({ page }) => {
+      // Un día fijo: lo que muestra el inicio (el reto del día, el mes de las misiones) no cambia con la fecha.
+      await page.clock.setFixedTime(AHORA);
       await letraDelNavegadorAl200(page);
       const inicio = new Inicio(page);
       await inicio.abrir();
@@ -244,7 +269,7 @@ for (const ancho of [320, 390]) {
       const partida = {
         version: 1,
         id: 'letra200abc',
-        savedAt: Date.now(),
+        savedAt: AHORA.getTime() - 60_000,
         kind: 'placement',
         trackId: 'bash',
         worldIndex: 0,
@@ -282,6 +307,8 @@ for (const ancho of [320, 390]) {
       const seguir = page.getByRole('link', { name: /^Seguir la partida/ });
       await expect(seguir).toBeVisible();
       await sinScrollHorizontal(page, 'inicio con la partida a medias');
+      await expect(page.locator('.roadmap-track').first()).toBeVisible();
+      expect(await nombresMalPartidos(page), 'fichas del camino').toEqual([]);
       expect(await recortadoEnLaPortada(page), 'inicio con la partida a medias').toEqual([]);
 
       await page.getByRole('button', { name: /^Descartar/ }).click();
