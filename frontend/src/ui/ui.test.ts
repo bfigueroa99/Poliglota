@@ -168,6 +168,15 @@ describe('rutas', () => {
     expect(parseRoute('#perfil-ajustes')).toEqual({ name: 'home' });
   });
 
+  it('la guía de un mundo, y abierta en un nivel (un resultado del buscador): `#guia-vim--1--objetos-palabra`', () => {
+    expect(hrefFor({ name: 'guide', trackId: 'vim', worldIndex: 1 })).toBe('#guia-vim--1');
+    expect(hrefFor({ name: 'guide', trackId: 'vim', worldIndex: 1, levelId: 'objetos-palabra' })).toBe('#guia-vim--1--objetos-palabra');
+    expect(parseRoute('#guia-vim--1')).toEqual({ name: 'guide', trackId: 'vim', worldIndex: 1 });
+    expect(parseRoute('#guia-teoria-de-la-computacion--3--jefe-final')).toEqual({ name: 'guide', trackId: 'teoria-de-la-computacion', worldIndex: 3, levelId: 'jefe-final' });
+    // Sin número de mundo no es una guía.
+    for (const hash of ['#guia-', '#guia-vim', '#guia-vim--', '#guia-vim--x--modos']) expect(parseRoute(hash)).toEqual({ name: 'home' });
+  });
+
   it('los puzzles: el índice y uno por tipo e id, separados por `--`', () => {
     expect(hrefFor({ name: 'puzzles' })).toBe('#puzzles');
     expect(hrefFor({ name: 'puzzle', kind: 'tuberias', puzzleId: 'la-ip-insistente' })).toBe('#puzzle-tuberias--la-ip-insistente');

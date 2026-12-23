@@ -44,6 +44,9 @@ export function focusSection(id: string): void {
   title.focus({ preventScroll: true });
 }
 
+/** El id de la sección de un nivel en la guía: `#guia-vim--1--objetos-palabra` lleva hasta ella (App y la guía). */
+export const guideLevelSection = (levelId: string) => `guia-${levelId}`;
+
 /**
  * Lo mismo, al montarse una pantalla que se carga aparte (React.lazy): App mueve el foco en el cuadro siguiente al
  * cambio de ruta, y la primera vez esa pantalla puede llegar después. Corre un cuadro más tarde, cuando el editor de

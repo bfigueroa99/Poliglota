@@ -19,7 +19,8 @@ import { loading } from './pwa/loading';
 import { hrefFor, useGame, useRoute, type Route } from './state';
 import { Bolt, Flame } from './ui/common';
 import { DeviceNotice } from './ui/DeviceNotice';
-import { focusMainContent, focusScreenTitle, focusSection } from './ui/focus';
+import { focusMainContent, focusScreenTitle, focusSection, guideLevelSection } from './ui/focus';
+import { LessonSearch } from './ui/LessonSearch';
 import { Glyph, type GlyphName } from './ui/Icons';
 import { LoadBoundary } from './ui/LoadBoundary';
 import { Mascot } from './ui/Mascot';
@@ -107,10 +108,12 @@ export function App() {
   }, [route, tracks]);
 
   // Al cambiar de pantalla, el foco va a su encabezado (ui/focus.ts), salvo en el inicio; si la ruta pide una sección
-  // (`#perfil-estilo`, `#perfil-tienda`), al título de esa sección, con la sección arriba de la pantalla.
+  // (`#perfil-estilo`, `#perfil-tienda`, la guía abierta en un nivel), al título de esa sección, con la sección arriba de
+  // la pantalla.
   useEffect(() => {
     if (route.name === 'home') return;
-    const section = route.name === 'profile' ? route.section : undefined;
+    const section =
+      route.name === 'profile' ? route.section : route.name === 'guide' && route.levelId ? guideLevelSection(route.levelId) : undefined;
     const id = window.requestAnimationFrame(() => (section ? focusSection(section) : focusScreenTitle()));
     return () => window.cancelAnimationFrame(id);
   }, [route]);
@@ -123,7 +126,7 @@ export function App() {
       {route.name === 'track' && <TrackMap trackId={route.trackId} />}
       {route.name === 'level' && <LevelPlayer trackId={route.trackId} levelId={route.levelId} />}
       {route.name === 'legendary' && <LevelPlayer key="leyenda" trackId={route.trackId} levelId={route.levelId} legendary />}
-      {route.name === 'guide' && <Guide trackId={route.trackId} worldIndex={route.worldIndex} />}
+      {route.name === 'guide' && <Guide trackId={route.trackId} worldIndex={route.worldIndex} levelId={route.levelId} />}
       {route.name === 'profile' && <Profile />}
       {route.name === 'ranking' && <Ranking />}
       {route.name === 'dojo' && <Dojo />}
@@ -234,6 +237,7 @@ function TopBar({ active, here }: { active: string; here: string }) {
         <span className="brand-mark" aria-hidden>{'{ }'}</span>
         Políglota
       </a>
+      <LessonSearch />
       <nav className="topnav" aria-label="Principal">
         {NAVIGATION.map(({ route, label, icon }) => (
           <a key={route} className={active === route ? 'active' : ''} aria-current={active === route ? 'page' : undefined} href={hrefFor({ name: route })}>

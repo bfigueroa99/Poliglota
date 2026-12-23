@@ -584,6 +584,149 @@ html:has(.topbar) {
   }
 }
 
+/* ── Buscador de lecciones ──────────────────────────────────────────────────── */
+
+/* El botón de la barra: la lupa, «Buscar» y su atajo («/»). En el celular queda la lupa sola, de 44 px. */
+.search-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--muted);
+  font: 600 var(--text-sm) var(--font-display);
+  cursor: pointer;
+}
+
+.search-open:hover {
+  color: var(--text);
+}
+
+.search-open-key {
+  padding: 0 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  font: 600 var(--text-xs) var(--mono);
+}
+
+/* El diálogo, arriba de la pantalla: con el teclado del teléfono abierto, los primeros resultados quedan a la vista. */
+.search-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: max(16px, 8vh) 16px 16px;
+  background: var(--scrim);
+  animation: fade-in var(--dur-base) var(--ease-out);
+}
+
+.search-dialog-inner {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, 100%);
+  max-height: 100%;
+  box-shadow: var(--shadow-lg);
+  animation: rise-in var(--dur-enter) var(--ease-out);
+}
+
+.search-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.search-dialog-head h2 {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.search-field-label {
+  margin-top: 12px;
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+
+.search-field {
+  margin-top: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.search-help {
+  margin: 8px 0 0;
+  font-size: var(--text-sm);
+}
+
+.search-status {
+  margin: 8px 0 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.search-status:empty {
+  display: none;
+}
+
+.search-results {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+/* Cada resultado: el nivel y, debajo, dónde está. El activo (el de las flechas) lleva el acento y un marco: no solo
+   color. */
+.search-results [role='option'] {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.search-results [role='option'][aria-selected='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.search-result-title {
+  font-weight: 600;
+}
+
+.search-result-where {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 560px) {
+  .search-open {
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 6px;
+  }
+
+  .search-open-label,
+  .search-open-key {
+    display: none;
+  }
+}
+
 /* ── Botones ────────────────────────────────────────────────────────────────── */
 
 /* Un botón: el cuerpo (relleno y borde) se dibuja en ::before, detrás del rótulo. Así un tema le puede dar otra forma

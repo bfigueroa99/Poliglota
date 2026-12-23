@@ -87,6 +87,9 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
 - **Modo legendario**: un nivel con 3 estrellas se puede jugar de memoria, sin lección ni ayudas, en otro orden y sin
   errores (en Vim, dentro del par). Superarlo lo marca en el mapa y da XP extra la primera vez.
 - **Guía**: cada mundo tiene una guía con todas sus lecciones, para releerlas sin jugar.
+- **Buscar en las lecciones**: la lupa de la barra de arriba (o `/`) busca en todas las lecciones, sin importar tildes
+  ni mayúsculas, y encuentra los comandos tal cual (`ciw`, `:s`). Cada resultado abre la guía de su mundo en ese nivel.
+  El índice se arma al compilar y se baja recién al abrir el buscador.
 - **Práctica en el camino**: al final de cada mundo del mapa, después del jefe, su práctica: lo que ya jugaste en ese
   mundo, a tu medida y sin vidas. Se abre en cuanto juegas uno de sus niveles.
 - **Repaso rápido**: cada nivel terminado tiene en el mapa, junto a su nodo, un repaso de 5 de sus ejercicios, a tu
