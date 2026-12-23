@@ -233,7 +233,11 @@ function Workshop({ w }: { w: WorkshopDef }) {
       else setGained(r);
     }
     setChecked({ results, passed: true, code: checkedCode });
-    setAnnounce(index === total - 1 ? `¡Pasa! Terminaste ${w.kind === 'lab' ? 'el lab' : 'el taller'}.` : '¡Pasa! Tu código cumple el paso.');
+    // El foco va al botón para seguir y los comentarios quedan después: el aviso los nombra, para que quien usa un
+    // lector de pantalla sepa que están.
+    const comments = workshopComments(checkedCode, w.lang).length;
+    const ideas = comments > 0 ? ` Hay ${plural(comments, 'idea')} para escribirlo mejor, más abajo.` : '';
+    setAnnounce(`${index === total - 1 ? `¡Pasa! Terminaste ${w.kind === 'lab' ? 'el lab' : 'el taller'}.` : '¡Pasa! Tu código cumple el paso.'}${ideas}`);
   };
 
   const check = () => {

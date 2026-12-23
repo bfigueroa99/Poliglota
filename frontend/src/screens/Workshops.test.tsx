@@ -88,6 +88,8 @@ describe('un paso de un taller', () => {
     expect(await screen.findByRole('button', { name: 'Seguir al paso 2' })).toBeInTheDocument();
     // Pasa igual, con su XP: los comentarios no bloquean nada.
     expect(savedProgress().workshops?.['bitacora-de-a-bordo']?.steps).toBe(1);
+    // El foco va a «Seguir»: el aviso dice que hay comentarios más abajo.
+    expect(screen.getByRole('status')).toHaveTextContent('¡Pasa! Tu código cumple el paso. Hay 2 ideas para escribirlo mejor, más abajo.');
     const comments = screen.getByRole('region', { name: 'Para escribirlo mejor' });
     const items = within(comments).getAllByRole('listitem');
     expect(items).toHaveLength(2);
@@ -102,6 +104,7 @@ describe('un paso de un taller', () => {
     await user.click(screen.getByRole('button', { name: 'Comprobar' }));
     expect(await screen.findByRole('button', { name: 'Seguir al paso 3' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Para escribirlo mejor' })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/^¡Pasa! Tu código cumple el paso\.$/);
   });
 
   it('Ctrl+Enter, con el paso ya aprobado y el código sin cambios, sigue al siguiente', async () => {

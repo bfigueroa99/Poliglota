@@ -108,9 +108,9 @@ describe('comentarios del banco', () => {
 
   it('JavaScript: un for con índice que solo lee la lista se puede escribir con for…of', () => {
     expect(ids('function f(xs) {\n  let t = 0;\n  for (let i = 0; i < xs.length; i++) {\n    t += xs[i];\n  }\n  return t;\n}', 'javascript')).toEqual(['index-loop']);
-    expect(ids('function f(xs) {\n  let t = 0;\n  for (let i = 0; i < xs.length; i += 1) t += xs[ i ];\n  return t;\n}', 'javascript')).toEqual(['index-loop']);
-    expect(ids('let t = 0;\nfor (let $i = 0; $i < $xs.length; ++$i) t += $xs[$i];', 'javascript')).toEqual(['index-loop']);
-    expect(ids('let t = 0;\nfor (let $i = 0; $i < $xs.length; ++$i) t += $xs[$i] + $i;', 'javascript')).toEqual([]);
+    expect(ids('function f(xs) {\n  let t = 0;\n  for (let i = 0; i < xs.length; i += 1) { t += xs[ i ]; }\n  return t;\n}', 'javascript')).toEqual(['index-loop']);
+    expect(ids('let t = 0;\nfor (let $i = 0; $i < $xs.length; ++$i) { t += $xs[$i]; }', 'javascript')).toEqual(['index-loop']);
+    expect(ids('let t = 0;\nfor (let $i = 0; $i < $xs.length; ++$i) { t += $xs[$i] + $i; }', 'javascript')).toEqual([]);
   });
 
   it('el for con índice no se comenta si el índice o la lista sirven para algo más', () => {
@@ -129,10 +129,39 @@ describe('comentarios del banco', () => {
     expect(ids(loop('let i = 0; i < xs.length; i += 2', '    t += xs[i];'), 'javascript')).toEqual([]);
   });
 
+  it('lo que va dentro de una plantilla o una f-string es código: un índice usado ahí sirve para algo más', () => {
+    expect(ids('function f(xs) {\n  for (let i = 0; i < xs.length; i++) {\n    console.log(`${i}: ${xs[i]}`);\n  }\n}', 'javascript')).toEqual(['leftover-log']);
+    expect(ids('def f(xs):\n    for i in range(len(xs)):\n        print(f"{i}: {xs[i]}")', 'python')).toEqual(['leftover-print']);
+    expect(ids('def f(xs):\n    for i in range(len(xs)):\n        print(F\'{{i}} {xs[i]}\')', 'python')).toEqual(['range-len', 'leftover-print']);
+    // Un `==` dentro de `${…}` también es código; fuera de las llaves, texto.
+    expect(ids('const s = `a == b ${x == 1}`;', 'javascript')).toEqual(['loose-equality']);
+    expect(ids('const s = `a == b ${x === 1}`;', 'javascript')).toEqual([]);
+    expect(ids('s = f"{x == None}"', 'python')).toEqual(['none-equality']);
+    expect(ids('s = "{x == None}"', 'python')).toEqual([]);
+  });
+
+  it('el for con índice sin llaves no se comenta: su cuerpo puede seguir en otra línea', () => {
+    expect(ids('function f(xs, t) {\n  for (let i = 0; i < xs.length; i++)\n    if (xs[i] === t)\n      return i;\n  return -1;\n}', 'javascript')).toEqual([]);
+  });
+
+  it('el for con índice no se comenta si escribe xs[i] con desestructuración o delete, ni con var', () => {
+    const loop = (body: string) => `function f(xs) {\n  let t = 0;\n  for (let i = 0; i < xs.length; i++) {\n${body}\n  }\n  return t;\n}`;
+    expect(ids(loop('    [xs[i], t] = [t, xs[i]];'), 'javascript')).toEqual([]);
+    expect(ids(loop('    [xs[i]] = [0];'), 'javascript')).toEqual([]);
+    expect(ids(loop('    ({ a: xs[i] } = { a: 0 });'), 'javascript')).toEqual([]);
+    expect(ids(loop('    delete xs[i];'), 'javascript')).toEqual([]);
+    // Leer xs[i] dentro de una lista o una flecha sigue siendo solo leer.
+    expect(ids(loop('    t = [t, xs[i]].map((v) => v);'), 'javascript')).toEqual(['index-loop']);
+    // Con `var`, el índice sigue vivo después del bucle y puede servir ahí.
+    expect(ids('function f(xs, t) {\n  for (var i = 0; i < xs.length; i++) {\n    if (xs[i] === t) break;\n  }\n  return i;\n}', 'javascript')).toEqual(['var']);
+  });
+
   it('nada en un código limpio, y nada por lo que diga un comentario o un texto', () => {
     expect(ids('function f(a) {\n  // no uses var ni ==\n  const s = "a == b; var x";\n  return a.sort((x, y) => x - y) === s;\n}', 'javascript')).toEqual([]);
     expect(ids('def f(a):\n    # print(a) == None\n    s = "range(len(a));"\n    return a is None or s != ""', 'python')).toEqual([]);
     expect(withoutCommentsAndStrings('x = "#no"  # sí', 'python')).toBe('x = ""  ');
+    expect(withoutCommentsAndStrings('return"a == None"', 'python')).toBe('return""');
+    expect(withoutCommentsAndStrings('s = f"{a}{{b}}{c[{1: 2}[1]]:>3}"', 'python')).toBe('s = "" (a) (c[{1: 2}[1]]:>3)');
   });
 });
 
@@ -148,7 +177,7 @@ describe('comentarios de estilo en los talleres', () => {
     expect(ids('var t = 0;', 'javascript')).toEqual(['var']);
     expect(ids('let ok = t == 0;', 'javascript')).toEqual(['loose-equality']);
     expect(ids('const xs = [10, 9, 1].sort();', 'javascript')).toEqual(['sort-without-compare']);
-    expect(ids('let t = 0;\nfor (let i = 0; i < xs.length; i++) t += xs[i];', 'javascript')).toEqual(['index-loop']);
+    expect(ids('let t = 0;\nfor (let i = 0; i < xs.length; i++) {\n  t += xs[i];\n}', 'javascript')).toEqual(['index-loop']);
     expect(ids('t = 0\nfor i in range(len(xs)):\n    t += xs[i]', 'python')).toEqual(['range-len']);
     expect(ids('ok = t == None', 'python')).toEqual(['none-equality']);
     expect(ids('if ok == True:\n    t = 1', 'python')).toEqual(['bool-equality']);
