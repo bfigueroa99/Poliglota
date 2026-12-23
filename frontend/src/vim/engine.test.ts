@@ -1461,6 +1461,8 @@ describe('modo reemplazar (R)', () => {
       ['a😀bc', '$T😀x', 'a😀c', [0, 3]],
       ['😀b😀b', 'tb;x', '😀bb', [0, 3]],
       ['b😀b😀x', '$Tb;x', 'bb😀x', [0, 1]],
+      ['a😀b😀c', '$T😀;x', 'a😀😀c', [0, 3]],
+      ['😀bc', '$T😀;x', '😀c', [0, 2]],
       ['a😀b', 'dt😀', '😀b', [0, 0]],
       ['a😀b', 'df😀', 'b', [0, 0]],
       // `r` en visual pone un carácter por carácter seleccionado.

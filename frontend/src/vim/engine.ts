@@ -907,7 +907,8 @@ export class Vim {
         if (idx < 0) return null;
         col = cmd === 't' ? charsBefore(line, idx, 1) : idx;
       } else {
-        if ([...line.slice(0, col)].length < steps) return null;
+        // Sin `steps` caracteres antes del cursor no hay dónde buscar (sin recorrer la línea desde el principio).
+        if (col === 0 || (steps === 2 && charsBefore(line, col, 1) === 0)) return null;
         const idx = line.lastIndexOf(ch, charsBefore(line, col, steps));
         if (idx < 0) return null;
         col = cmd === 'T' ? idx + ch.length : idx;
