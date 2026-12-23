@@ -6621,6 +6621,47 @@ h2[tabindex='-1']:focus,
   gap: 6px;
 }
 
+/* El botón que abre «Tu año» fuera de diciembre y enero: debajo de la leyenda, con su alto táctil. */
+.year-open {
+  margin-top: 10px;
+  min-height: 44px;
+}
+
+/* «Tu año en Políglota» (screens/profile/YearCard.tsx): las cifras en una grilla que baja a una columna en 320 px. */
+.year-card {
+  margin-top: 14px;
+  padding: 16px;
+}
+
+.year-card h2 {
+  margin: 0 0 4px;
+}
+
+.year-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px 14px;
+  margin: 12px 0 0;
+}
+
+.year-stats .year-wide {
+  grid-column: 1 / -1;
+}
+
+.year-stats dt {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.year-stats dd {
+  margin: 2px 0 0;
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 .dot {
   display: inline-block;
   width: 12px;

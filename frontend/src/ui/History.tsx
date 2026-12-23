@@ -59,7 +59,8 @@ const STATE_TEXT: Record<CalendarState, string> = {
 };
 
 /** El calendario de la racha: los días jugados, los que cubrió un protector o se recuperaron jugando y los perdidos, mes a mes. */
-export function StreakCalendar({ progress }: { progress: Progress }) {
+/** `openYear`: fuera de diciembre y enero, el botón que abre «Tu año en Políglota» (screens/profile/YearCard.tsx). */
+export function StreakCalendar({ progress, openYear }: { progress: Progress; openYear?: { label: string; onOpen: () => void } }) {
   const today = dayOf(new Date());
   const [month, setMonth] = useState(monthOf(today));
   const weeks = monthCalendar(progress.history, progress.frozenDays, month, today, progress.repairedDays, progress.offStreakDays);
@@ -119,6 +120,11 @@ export function StreakCalendar({ progress }: { progress: Progress }) {
         {weeks.flat().some((c) => c?.state === 'offstreak') && <span><span className="dot cal-offstreak" aria-hidden="true" /> Jugaste sin sumar a la racha</span>}
         <span><span className="dot cal-missed" aria-hidden="true" /> Sin jugar</span>
       </p>
+      {openYear && (
+        <button type="button" className="btn ghost small-btn year-open" onClick={openYear.onOpen}>
+          {openYear.label}
+        </button>
+      )}
     </section>
   );
 }
