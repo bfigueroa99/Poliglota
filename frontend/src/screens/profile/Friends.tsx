@@ -29,21 +29,28 @@ interface Pending {
 type FocusAfter = 'heading' | 'invite';
 
 /** `invitedWith`: el código del enlace con que se abrió el perfil (`#amigos-<código>`), si se abrió con uno. */
-export function Friends({ invitedWith }: { invitedWith?: string }) {
+export function Friends({ invitedWith: fromLink }: { invitedWith?: string }) {
   const { online, checking, user } = useGame();
   const name = online ? user?.username : undefined;
+  // El código que ya se usó se olvida aunque la sesión se cierre y entre otra persona.
+  const [used, setUsed] = useState<string>();
+  const invitedWith = fromLink === used ? undefined : fromLink;
+  const before = useRef<string>(undefined);
 
   // La sesión se comprueba después de abrir la pantalla, y la cuenta puede crearse aquí mismo: cuando la tarjeta aparece,
   // el foco va a ella. A quien ya está escribiendo no se lo quita.
   useEffect(() => {
-    if (!invitedWith || checking) return;
+    // Al cerrar sesión no: ahí el foco es de la tarjeta de la cuenta.
+    const left = before.current && !name;
+    before.current = name;
+    if (!invitedWith || checking || left) return;
     const id = window.requestAnimationFrame(() => {
       if (!document.activeElement?.matches('input, textarea')) focusSection(FRIENDS_SECTION);
     });
     return () => window.cancelAnimationFrame(id);
   }, [invitedWith, checking, name]);
 
-  if (name) return <FriendsCard key={name} username={name} invitedWith={invitedWith} />;
+  if (name) return <FriendsCard key={name} username={name} invitedWith={invitedWith} onUsed={() => setUsed(invitedWith)} />;
   return invitedWith && !checking ? <InvitedGuest online={online} /> : null;
 }
 
@@ -72,7 +79,7 @@ function InvitedGuest({ online }: { online: boolean }) {
   );
 }
 
-function FriendsCard({ username, invitedWith }: { username: string; invitedWith?: string }) {
+function FriendsCard({ username, invitedWith, onUsed }: { username: string; invitedWith?: string; onUsed: () => void }) {
   const { sync } = useGame();
   const [list, setList] = useState<FriendsList | null>(null);
   const [failed, setFailed] = useState(false);
@@ -171,7 +178,9 @@ function FriendsCard({ username, invitedWith }: { username: string; invitedWith?
     if (!ok) return;
     setCode('');
     // El código ya se usó: al recargar no vuelve a aparecer. `replaceState` no cambia de pantalla ni mueve el foco.
-    if (invitedWith) window.history.replaceState(null, '', hrefFor({ name: 'profile' }));
+    if (!invitedWith) return;
+    window.history.replaceState(null, '', hrefFor({ name: 'profile' }));
+    onUsed();
   };
 
   return (
@@ -192,7 +201,7 @@ function FriendsCard({ username, invitedWith }: { username: string; invitedWith?
         )}
 
         {/* Una región que ya estaba, para que el lector de pantalla anuncie lo que cambia. */}
-        <p role="status" aria-labelledby={titleId} className="muted small friends-note">{note}</p>
+        <p role="status" aria-labelledby={titleId} className="muted small friends-note">{list ? note : ''}</p>
         {error?.at === 'list' && <p role="alert" className="friends-error">{error.text}</p>}
 
         {list && (

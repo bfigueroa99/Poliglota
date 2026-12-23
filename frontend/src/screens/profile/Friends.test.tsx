@@ -126,6 +126,24 @@ describe('la racha con amigos', () => {
     expect(window.location.hash).toBe('#perfil');
   });
 
+  it.each([
+    ['usado, el código se olvida al cerrar sesión', true],
+    ['sin usar, sigue ahí para quien entre', false],
+  ])('%s, y el foco queda en la cuenta', async (_name, use) => {
+    serve({ 'POST friends/redeem/': change({ sent: [{ id: 's1', on: '2026-12-22' }] }), 'POST auth/logout/': () => ({ status: 204 }) });
+    const { user, card } = await openFriends('#amigos-ABCDE23456');
+    if (use) {
+      await user.click(within(card).getByRole('button', { name: 'Enviar solicitud' }));
+      await within(card).findByText(/Solicitud enviada el/);
+    }
+    await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    await screen.findByText('Sesión cerrada.');
+    await new Promise((done) => window.requestAnimationFrame(done));
+    expect(screen.getByRole('heading', { name: 'Cuenta' })).toHaveFocus();
+    if (use) expect(screen.queryByText(/Te invitaron/)).not.toBeInTheDocument();
+    else expect(screen.getByText(/Te invitaron/)).toBeInTheDocument();
+  });
+
   it('un enlace que ya no sirve lo dice al enviar, y el código sigue ahí para compararlo', async () => {
     const error = 'Ese código no sirve: puede estar mal escrito, usado o vencido. Pide uno nuevo.';
     serve({ 'POST friends/redeem/': () => ({ status: 404, json: { error } }) });

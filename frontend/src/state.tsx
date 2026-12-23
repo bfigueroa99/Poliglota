@@ -447,8 +447,8 @@ export function parseRoute(hash: string): Route {
   if (h === 'perfil-estilo') return { name: 'profile', section: 'estilo' };
   if (h === 'perfil-tienda') return { name: 'profile', section: 'tienda' };
   if (h.startsWith('amigos-')) {
-    // Un enlace cortado o cambiado al pasarlo abre el perfil sin código: ahí se puede escribir a mano.
-    const code = h.slice(7).replace(/[\s-]/g, '').toUpperCase();
+    // Sin el guion, y sin el punto o el paréntesis que quede pegado. Uno cortado abre el perfil sin código: ahí se puede escribir a mano.
+    const code = h.slice(7).replace(/[^0-9a-z]/gi, '').toUpperCase();
     return FRIEND_CODE.test(code) ? { name: 'profile', friendCode: code } : { name: 'profile' };
   }
   if (h === 'practica' || h === 'dojo') return { name: 'dojo' };
