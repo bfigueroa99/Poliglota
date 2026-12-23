@@ -8,7 +8,7 @@ import { NETWORK_WAIT_MS, serveOffline, type OfflineConfig, type WorkerScope } f
 const SCOPE = 'https://poliglota.example/';
 const PYTHON = 'assets/pyodide-1.0.0/';
 
-type Site = Record<string, string | { status: number; body?: string }>;
+type Site = Record<string, string | { status: number; body?: string; redirected?: boolean }>;
 
 /** Un `CacheStorage` en memoria, con lo que usa el worker. `keys()` va en orden de creación, como en el navegador. */
 class MemoryCaches {
@@ -27,6 +27,9 @@ class MemoryCaches {
   }
   async keys() {
     return [...this.all.keys()];
+  }
+  async has(name: string) {
+    return this.all.has(name);
   }
   async delete(name: string) {
     return this.all.delete(name);
@@ -52,7 +55,8 @@ class Browser {
     if (!this.site) throw new TypeError('Failed to fetch');
     const found = this.site[url.replace(this.scope, '/')];
     if (found === undefined) return new Response('no está', { status: 404 });
-    return typeof found === 'string' ? new Response(found) : new Response(found.body ?? '', { status: found.status });
+    if (typeof found === 'string') return new Response(found);
+    return Object.defineProperty(new Response(found.body ?? '', { status: found.status }), 'redirected', { value: found.redirected ?? false });
   };
 
   /** Publica el worker de una versión: se instala y, si pudo guardar todo, queda a cargo. */
@@ -229,6 +233,24 @@ describe('una versión nueva', () => {
     expect(await b.read('./', NAVIGATE)).toBe('página 1');
     expect(await b.read('assets/app-1.js')).toBe('app 1');
     expect([...b.caches.all.keys()].filter((k) => k.includes('v2'))).toEqual([]);
+  });
+
+  it('si falla al instalarse con el nombre de la que está en uso, no borra la copia en uso', async () => {
+    // Volver a una versión que ya estuvo publicada, por ejemplo: su caché todavía existe, y es de lo que vive la app.
+    const b = await installed();
+    b.site = { ...site1, '/manifest.webmanifest': { status: 503 } };
+    expect(await b.deploy(v1)).toBe(false);
+    b.site = null;
+    expect(await b.read('./', NAVIGATE)).toBe('página 1');
+    expect(await b.read('assets/rust-1.js')).toBe('rust');
+  });
+
+  it('no guarda como si fuera la app la página a la que redirige un proxy', async () => {
+    const b = await installed();
+    b.site = { ...site2, '/': { status: 200, body: 'Entra con tu cuenta de la oficina', redirected: true } };
+    expect(await b.deploy(v2)).toBe(false);
+    b.site = null;
+    expect(await b.read('./', NAVIGATE)).toBe('página 1');
   });
 
   it('les avisa a las páginas abiertas qué archivos trae, para que sepan si quedaron viejas', async () => {

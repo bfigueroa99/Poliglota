@@ -57,6 +57,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Todo o nada*: el build arma `sw.js` con la lista de sus archivos, y el navegador guarda la versión completa (la
     app y todas las pistas) o no guarda nada. Python queda fuera (13 MB): se guarda la primera vez que alguien lo usa.
     El build se corta si alguna pista de `order.json` no quedara en la lista.
+    El nombre del caché sale de los archivos y del código del worker: ninguna versión se instala sobre la que está en uso.
   - *La página, primero de la red*: con conexión se ve siempre lo último que se publicó, aunque el worker a cargo sea el
     de una versión anterior o el nuevo no se haya podido instalar. Lo guardado se usa sin red, si el servidor falla o si
     no contesta en 4 segundos. Lo más común en otras apps, servir primero lo guardado, deja al jugador una versión
@@ -66,7 +67,9 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Nada del servidor en el caché*: el worker solo contesta por los archivos de la app. La API, el admin y las cuentas
     siguen de largo, así que en un computador compartido no queda nada de nadie, salvo el progreso de siempre.
   - *Al volver la red*, la app abierta vuelve a preguntar por la sesión y fusiona con lo que tenga el servidor antes de
-    subir lo jugado: otro dispositivo pudo avanzar entretanto.
+    subir lo jugado: otro dispositivo pudo avanzar entretanto. Si el servidor todavía no contesta (el wifi conecta antes
+    de tener internet), insiste con esperas cada vez más largas durante unos dos minutos. El índice y las pistas del
+    servidor llegan juntos, y una respuesta pedida antes de entrar o salir de una cuenta no vale para la siguiente.
 - **Camino recomendado** (en el inicio; `content/path.ts` y `screens/RoadmapCard.tsx`): un orden para hacer las 30
   pistas, en 9 etapas, de las herramientas a la IA y el oficio. Cada pista va después de lo que supone, y eso se ve
   en sus ejemplos: Matemáticas, Algoritmos y Aprendizaje automático están escritos en Python; Sistemas operativos y

@@ -28,6 +28,17 @@ export function missingTracks(ids: readonly string[], chunks: readonly { fileNam
   return ids.filter((id) => !chunks.some((c) => kept.has(c.fileName) && c.moduleIds.some((m) => m.endsWith(`/seeds/${id}.json`))));
 }
 
+/**
+ * El nombre de una versión: cambia con cualquier archivo guardado y también con el código del worker. Si no, un
+ * despliegue que solo cambia el worker se instalaría sobre el caché de la versión en uso.
+ */
+export function versionOf(code: string, files: Iterable<readonly [string, string | Buffer]>): string {
+  const sha = (content: string | Buffer) => createHash('sha256').update(content).digest();
+  const version = createHash('sha256').update(sha(code));
+  for (const [file, content] of files) version.update(`${file}\0`).update(sha(content));
+  return version.digest('hex').slice(0, 12);
+}
+
 const read = (dir: string, file: string) => readFileSync(join(dir, file === './' ? 'index.html' : file));
 
 /** Arma y escribe `sw.js` en una carpeta con el build. Devuelve los archivos que guarda. */
@@ -36,10 +47,6 @@ export async function writeWorker(dir: string): Promise<string[]> {
     .filter((e) => e.isFile())
     .map((e) => join(e.parentPath, e.name).slice(join(dir, sep).length).split(sep).join('/'));
   const files = offlineFiles(built);
-  const version = createHash('sha256');
-  for (const file of files) version.update(`${file}\0`).update(createHash('sha256').update(read(dir, file)).digest());
-  const config: OfflineConfig = { version: version.digest('hex').slice(0, 12), files, python: pyodideDir() };
-
   const result = await build({
     input: fileURLToPath(new URL('./service-worker.ts', import.meta.url)),
     platform: 'browser',
@@ -49,6 +56,8 @@ export async function writeWorker(dir: string): Promise<string[]> {
   });
   const chunk = result.output.find((o) => o.type === 'chunk');
   if (!chunk || chunk.type !== 'chunk') throw new Error('No se pudo armar sw.js');
+  const version = versionOf(chunk.code, files.map((file) => [file, read(dir, file)] as const));
+  const config: OfflineConfig = { version, files, python: pyodideDir() };
   writeFileSync(join(dir, 'sw.js'), `// El service worker de Políglota (frontend/src/pwa/). Lo arma el build: no se edita a mano.\nconst OFFLINE_CONFIG = ${JSON.stringify(config)};\n${chunk.code}`);
   return files;
 }

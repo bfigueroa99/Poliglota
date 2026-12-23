@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BUNDLED_TRACKS } from '../content';
-import { missingTracks, offlineFiles, writeWorker } from './build';
+import { missingTracks, offlineFiles, versionOf, writeWorker } from './build';
 
 const BUILT = [
   'index.html', 'manifest.webmanifest', 'og-peuco.png', 'icons/peuco-192.png', 'fabrica.mjs', 'invernadero.mjs',
@@ -66,7 +66,19 @@ describe('sw.js', () => {
     expect(code).not.toMatch(/^\s*(import|export)\b/m);
   });
 
-  it('la versión cambia con cualquier archivo guardado, y solo con eso', async () => {
+  it('la versión cambia también si solo cambia el código del worker', async () => {
+    // Con el mismo nombre de caché que la versión en uso, una instalación a medias escribiría encima de ella.
+    const files: [string, string][] = [['./', 'página'], ['assets/index-A1.js', 'app']];
+    expect(versionOf('worker 1', files)).toBe(versionOf('worker 1', files));
+    expect(versionOf('worker 2', files)).not.toBe(versionOf('worker 1', files));
+    // Y es la que usa el build, con el código que publica.
+    await writeWorker(dir);
+    const [, code] = readFileSync(join(dir, 'sw.js'), 'utf8').split(/^const OFFLINE_CONFIG = .+;\n/m);
+    const built = config().files.map((f): [string, Buffer] => [f, readFileSync(join(dir, f === './' ? 'index.html' : f))]);
+    expect(config().version).toBe(versionOf(code, built));
+  });
+
+  it('la versión cambia con cualquier archivo guardado, y no con los demás', async () => {
     await writeWorker(dir);
     const { version } = config();
     await writeWorker(dir);

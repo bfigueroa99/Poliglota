@@ -16,7 +16,7 @@
 // la anterior encuentran sus archivos, porque su caché se borra recién con la versión siguiente.
 
 export interface OfflineConfig {
-  /** Cambia con cualquier archivo de la app: es el nombre del caché. */
+  /** Cambia con cualquier archivo de la app y con el código del worker: es el nombre del caché. */
   version: string;
   /** Lo que se guarda al instalar, relativo a la carpeta de la app (`./` es la página). */
   files: readonly string[];
@@ -83,13 +83,17 @@ export function serveOffline(sw: WorkerScope, { caches, fetch }: { caches: Cache
 
   sw.addEventListener('install', (e) => {
     e.waitUntil(
-      save().then(
-        () => sw.skipWaiting(),
-        async (why) => {
-          await caches.delete(own);
+      (async () => {
+        // Al volver a una versión que ya se publicó, su caché puede existir y ser el que está en uso: ese no se borra.
+        const inUse = await caches.has(own);
+        try {
+          await save();
+        } catch (why) {
+          if (!inUse) await caches.delete(own);
           throw why;
-        },
-      ),
+        }
+        await sw.skipWaiting();
+      })(),
     );
   });
 

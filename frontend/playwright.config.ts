@@ -38,7 +38,7 @@ export default defineConfig<OpcionesE2E>({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     actionTimeout: 10_000,
-    // El service worker guarda la app en cada contexto nuevo (2,6 MB comprimidos) y taparía los `page.route` de las
+    // El service worker guarda la app en cada contexto nuevo (unos 3 MB comprimidos) y taparía los `page.route` de las
     // pruebas. Lo que hace se prueba en estatico/sinconexion.e2e.ts.
     serviceWorkers: 'block',
     navigationTimeout: 30_000,

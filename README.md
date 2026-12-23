@@ -175,7 +175,7 @@ La app funciona también sola, sin backend: entonces usa el contenido empaquetad
 navegador (se puede exportar desde el perfil).
 
 También se **instala** desde el navegador y se juega **sin conexión**: al abrirla la primera vez queda guardada entera
-en el dispositivo (unos 2,6 MB comprimidos, con todas las pistas; Python, 13 MB, solo si se usa). Sin red, un aviso dice
+en el dispositivo (unos 3 MB comprimidos, con todas las pistas; Python, 13 MB, solo si se usa). Sin red, un aviso dice
 qué funciona y qué tiene que esperar, y con cuenta lo jugado se sube cuando vuelve la conexión. Hace falta `https` (o
 `localhost`): es lo que piden los navegadores.
 

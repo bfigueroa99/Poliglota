@@ -14,16 +14,24 @@ import { BUNDLED_TRACKS, loadBundledTrack } from './content';
 import { toSummary } from './content/summary';
 import { loading } from './pwa/loading';
 
-// ¿Hay servidor? Se pregunta una vez al abrir la app. Cargar una pista espera la respuesta (como mucho un
-// momento), para preferir el contenido del servidor, que es el que se edita en el admin.
+// ¿Hay servidor? Se pregunta al abrir la app. Cargar una pista espera la respuesta (como mucho un momento), para
+// preferir el contenido del servidor, que es el que se edita en el admin. Si no había y vuelve la red, ver
+// `tracksFromServer`.
 let resolveProbe: (online: boolean) => void = () => {};
-const probe = new Promise<boolean>((r) => {
+let probe = new Promise<boolean>((r) => {
   resolveProbe = r;
 });
 const probeOrTimeout = () => Promise.race([probe, new Promise<boolean>((r) => setTimeout(() => r(false), 1500))]);
 
 /** Cuánto se espera al servidor antes de decidir algo sin él (cerrar el examen): con más, la app parece colgada. */
 export const SERVER_WAIT_MS = 4000;
+
+/**
+ * Lo que se espera entre un intento y otro cuando la red avisa que volvió y el servidor todavía no contesta (el wifi
+ * conecta antes de tener internet). Unos dos minutos en total: donde no hay servidor, como en un hosting estático, se
+ * deja de insistir hasta que la red vuelva otra vez.
+ */
+export const RETRY_DELAYS_MS = [1, 2, 4, 8, 16, 30, 60].map((s) => s * 1000);
 
 const trackCache = new Map<string, Promise<Track | null>>();
 
@@ -43,9 +51,21 @@ export function loadTrack(id: string): Promise<Track | null> {
       return bundled ? await loading(bundled) : null;
     })();
     trackCache.set(id, p);
-    p.catch(() => trackCache.delete(id));
+    const failed = p;
+    failed.catch(() => {
+      if (trackCache.get(id) === failed) trackCache.delete(id);
+    });
   }
   return p;
+}
+
+/**
+ * Desde ahora las pistas salen del servidor, y las que ya se habían cargado se vuelven a pedir. Va junto con el cambio
+ * del índice: con el del servidor y las pistas del paquete, un nivel agregado en el admin se vería y no se encontraría.
+ */
+function tracksFromServer(): void {
+  probe = Promise.resolve(true);
+  trackCache.clear();
 }
 
 /** `offline`: no hay servidor; `saving`/`saved`/`error`: estado de la última subida del progreso. */
@@ -121,6 +141,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
   // sesión. Lo jugado sin red no se sube tal cual: otro dispositivo pudo jugar entretanto, así que antes se fusiona de
   // nuevo, y mientras tanto ningún cambio sube solo.
   const [reconnections, setReconnections] = useState(0);
+  // Las veces que se entró o se salió de una cuenta desde aquí. Una respuesta pedida antes de la última es de la sesión
+  // anterior: si llega después, no vale.
+  const sessionChanges = useRef(0);
   useEffect(() => {
     const onOnline = () => {
       setMerged(false);
@@ -145,12 +168,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   // Al entrar a la cuenta: trae el progreso del servidor, lo fusiona con el local y sube el resultado. Una sola
   // vez a la vez: también la llama, como reintento, el efecto que sube los cambios.
-  const pulling = useRef(false);
+  const pulling = useRef<number | null>(null);
   const pullAndMerge = useCallback(async () => {
-    if (pulling.current) return;
-    pulling.current = true;
+    const session = sessionChanges.current;
+    if (pulling.current === session) return;
+    pulling.current = session;
     try {
       const res = await api.getProgress();
+      if (session !== sessionChanges.current) return;
       if (!res.ok) {
         setSync(res.offline ? 'offline' : 'error');
         return;
@@ -163,7 +188,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       lastSynced.current = '';
       setSync('idle');
     } finally {
-      pulling.current = false;
+      if (pulling.current === session) pulling.current = null;
     }
   }, []);
 
@@ -171,18 +196,34 @@ export function GameProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let alive = true;
     void (async () => {
-      const me = await api.me();
+      let session = sessionChanges.current;
+      let me = await api.me();
       resolveProbe(me.ok);
       if (!alive) return;
       setChecking(false);
+      if (reconnections > 0) {
+        for (const delay of RETRY_DELAYS_MS) {
+          if (me.ok) break;
+          await new Promise((r) => setTimeout(r, delay));
+          // Si la red se volvió a cortar, el próximo aviso empieza de nuevo.
+          if (!alive || !navigator.onLine) return;
+          session = sessionChanges.current;
+          me = await api.me();
+          if (!alive) return;
+        }
+      }
       if (!me.ok) return;
       setOnline(true);
-      setSync('idle');
-      void api.csrf();
-      setUser(me.data.user);
-      if (me.data.user) void pullAndMerge();
+      if (session === sessionChanges.current) {
+        setSync('idle');
+        void api.csrf();
+        setUser(me.data.user);
+        if (me.data.user) void pullAndMerge();
+      }
       const t = await api.trackSummaries();
-      if (alive && t.ok && t.data.tracks.length > 0) setTracks(t.data.tracks.map(toSummary));
+      if (!alive || !t.ok || t.data.tracks.length === 0) return;
+      if (reconnections > 0) tracksFromServer();
+      setTracks(t.data.tracks.map(toSummary));
     })();
     return () => {
       alive = false;
@@ -201,7 +242,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
     if (json === lastSynced.current) return;
     const timer = window.setTimeout(async () => {
       setSync('saving');
+      const session = sessionChanges.current;
       const res = await api.putProgress(progress);
+      if (session !== sessionChanges.current) return;
       if (res.ok) {
         lastSynced.current = json;
         setSync('saved');
@@ -236,6 +279,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const res = kind === 'register' ? await api.register(username, password) : await api.login(username, password);
       // Sin red, o un servidor que no contestó JSON (un 502 del proxy): las dos llegan como `offline`.
     if (!res.ok) return res.offline ? ['No hay conexión con el servidor. Prueba de nuevo en un rato.'] : res.errors;
+      sessionChanges.current += 1;
       setUser(res.data.user);
       await pullAndMerge();
       return null;
@@ -249,6 +293,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     await api.csrf();
     const res = await api.logout();
     if (!res.ok) return res.offline ? ['No se pudo hablar con el servidor: la sesión sigue abierta. Prueba de nuevo en un rato.'] : res.errors;
+    sessionChanges.current += 1;
     setUser(null);
     setMerged(false);
     setServerProgress(null);
