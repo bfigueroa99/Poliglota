@@ -135,7 +135,7 @@ interface OpRange {
  * quote1`): `%`, las oraciones, los párrafos, las búsquedas y las marcas. El motor todavía no tiene `(` ni `)`; ya
  * están aquí para cuando los tenga.
  */
-const REG_ONE_MOTIONS = new Set(['%', '(', ')', '{', '}', '/', '?', 'n', 'N', '`']);
+const REG_ONE_MOTIONS = new Set(['%', '(', ')', '{', '}', '/', '?', 'n', 'N', '*', '#', 'g*', 'g#', '`']);
 
 interface Parsed {
   reg: string | null;
@@ -206,13 +206,13 @@ interface VisualChange {
 
 const SIMPLE_MOTIONS = new Set([
   'h', 'j', 'k', 'l', 'w', 'W', 'b', 'B', 'e', 'E', '0', '^', '$', 'G', '%', '{', '}', ';', ',', 'n', 'N',
-  'Left', 'Right', 'Up', 'Down', 'BS', ' ', '_', '-', '+', 'CR',
+  'Left', 'Right', 'Up', 'Down', 'BS', ' ', '_', '-', '+', 'CR', '*', '#',
 ]);
 const ARG_MOTIONS = new Set(['f', 'F', 't', 'T', '`', "'"]);
 const OPERATORS = new Set(['d', 'c', 'y', '>', '<']);
 const SIMPLE_ACTIONS = new Set([
   'x', 'X', 'D', 'C', 's', 'S', 'Y', 'p', 'P', 'J', 'u', 'C-r', '.', '~', 'i', 'a', 'I', 'A', 'o', 'O', 'R',
-  'v', 'V', 'C-v', '*', '#', '/', '?', ':', 'C-a', 'C-x', 'Esc', 'C-c',
+  'v', 'V', 'C-v', '/', '?', ':', 'C-a', 'C-x', 'Esc', 'C-c',
 ]);
 const ARG_ACTIONS = new Set(['r', 'q', '@', 'm', 'z', 'Z']);
 /** Operadores que el bloque visual todavía no tiene: avisan en vez de hacer otra cosa que Vim. */
@@ -251,7 +251,7 @@ function parseMotion(keys: string[], i: number): MotionParse {
   if (k === 'g') {
     if (i + 1 >= keys.length) return 'incomplete';
     const a = keys[i + 1];
-    if (a === 'g' || a === 'e' || a === 'E' || a === '_') return { motion: 'g' + a, next: i + 2 };
+    if (a === 'g' || a === 'e' || a === 'E' || a === '_' || a === '*' || a === '#') return { motion: 'g' + a, next: i + 2 };
     return 'invalid';
   }
   return 'invalid';
@@ -977,6 +977,22 @@ export class Vim {
         if (p) this.setJump();
         return p ? { pos: p, type: 'exclusive' } : null;
       }
+      case '*':
+      case '#':
+      case 'g*':
+      case 'g#': {
+        // Como `nv_ident` de Vim: busca la palabra bajo el cursor o la siguiente de la línea y, si no hay, la puntuación.
+        // `*` y `#` la buscan entera (`\<` y `\>`), salvo la puntuación. `g*` y `g#`, también dentro de otra palabra.
+        const ident = identUnderCursor(L[r], c);
+        if (!ident) return null;
+        const whole = ident.keyword && motion.length === 1;
+        const forward = motion.endsWith('*');
+        const pattern = `${whole ? '\\<' : ''}${escapeVimLiteral(L[r].slice(ident.start, ident.end))}${whole ? '\\>' : ''}`;
+        this.lastSearch = { pattern, forward };
+        this.setJump();
+        const p = this.searchFrom(pattern, forward, n, [r, ident.start]);
+        return p ? { pos: p, type: 'exclusive' } : null;
+      }
       case '`':
       case "'": {
         const m = arg !== undefined ? this.markPos(arg) : null;
@@ -1048,14 +1064,14 @@ export class Vim {
     return out;
   }
 
-  private searchFrom(pattern: string, forward: boolean, n: number): Pos | null {
+  private searchFrom(pattern: string, forward: boolean, n: number, from: Pos = this.cursor): Pos | null {
     const matches = this.allMatches(pattern);
     if (matches.length === 0) {
       this.message = `Patrón no encontrado: ${pattern}`;
       this.fail();
       return null;
     }
-    let p: Pos = [this.row, this.col];
+    let p = from;
     for (let i = 0; i < n; i++) {
       if (forward) p = matches.find((m) => cmpPos(m, p) > 0) ?? matches[0];
       else p = [...matches].reverse().find((m) => cmpPos(m, p) < 0) ?? matches[matches.length - 1];
@@ -1632,25 +1648,6 @@ export class Vim {
         this.mode = a === 'v' ? 'visual' : a === 'V' ? 'visual-line' : 'visual-block';
         this.visualAnchor = this.cursor;
         return;
-      case '*':
-      case '#': {
-        // Como Vim: la palabra bajo el cursor o la siguiente de la línea, y si no hay, la puntuación (#207). `\<` y
-        // `\>` solo junto a una palabra: sobre `+=` busca la cadena tal cual.
-        const ident = identUnderCursor(this.lines[this.row], this.col);
-        if (!ident) {
-          this.fail();
-          return;
-        }
-        const word = this.lines[this.row].slice(ident.start, ident.end);
-        const [open, close] = ident.keyword ? ['\\<', '\\>'] : ['', ''];
-        const pattern = `${open}${escapeVimLiteral(word)}${close}`;
-        this.lastSearch = { pattern, forward: a === '*' };
-        this.setJump();
-        this.setCursor([this.row, ident.start]);
-        const pos = this.searchFrom(pattern, a === '*', n);
-        if (pos) this.setCursor(pos);
-        return;
-      }
       case '/':
       case '?':
       case ':':

@@ -632,6 +632,26 @@ describe('movimientos', () => {
 });
 
 describe('borrar, cambiar y copiar', () => {
+  it('* y # son un movimiento: con un operador, en visual y, con g, dentro de otra palabra', () => {
+    // Lo esperado sale de `loop.py vim` (Vim 9.1).
+    const T = 'foobar foo\nfoo x foo(1)\nfin foo';
+    for (const [keys, cursor, expected, at, mode] of [
+      ['wg*', [0, 0], T, [1, 0], 'normal'],
+      ['wg#', [0, 0], T, [0, 0], 'normal'],
+      ['wd*', [0, 0], 'foobar \nfoo x foo(1)\nfin foo', [0, 6], 'normal'],
+      ['jd#', [0, 0], 'foobar \nfoo x foo(1)\nfin foo', [0, 6], 'normal'],
+      ['wc*Z<Esc>', [0, 0], 'foobar Z\nfoo x foo(1)\nfin foo', [0, 7], 'normal'],
+      ['wd*u', [0, 0], T, [0, 7], 'normal'],
+      ['jV*d', [0, 0], 'foobar foo\nfin foo', [1, 0], 'normal'],
+      ['wv#d', [0, 0], 'foobar oo', [0, 7], 'normal'],
+      ['w>*', [0, 0], '    foobar foo\nfoo x foo(1)\nfin foo', [0, 4], 'normal'],
+      ['wv*', [0, 0], T, [1, 0], 'visual'],
+    ] as const) {
+      const v = run(T, keys, [...cursor]);
+      expect([v.text, v.cursor, v.mode], keys).toEqual([expected, at, mode]);
+    }
+  });
+
   it('gJ une sin tocar los espacios, y gp y gP dejan el cursor después de lo puesto', () => {
     // Lo esperado sale de `loop.py vim` (Vim 9.1).
     for (const [text, keys, cursor, expected, at] of [
