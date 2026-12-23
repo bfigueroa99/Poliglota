@@ -15,6 +15,8 @@ import {
   matchBracket,
   onChar,
   quotePair,
+  widthAt,
+  widthBefore,
   wordBackward,
   wordEnd,
   wordEndBackward,
@@ -22,8 +24,6 @@ import {
   wordObject,
   wordObjectCount,
   wordObjectVisual,
-  widthAt,
-  widthBefore,
 } from './text';
 
 export type Mode = 'normal' | 'insert' | 'replace' | 'visual' | 'visual-line' | 'cmdline';
@@ -1281,9 +1281,12 @@ export class Vim {
       case 'R':
         this.startInsert('R', n, this.cursor);
         return;
-      case 'a':
-        this.startInsert('a', n, [this.row, Math.min(this.col + 1, this.lineLen())]);
+      case 'a': {
+        // Después del carácter entero: con un emoji, después de sus dos mitades.
+        const after = this.col + widthAt(this.lines[this.row], this.col);
+        this.startInsert('a', n, [this.row, Math.min(after, this.lineLen())]);
         return;
+      }
       case 'I':
         this.startInsert('I', n, [this.row, indentOf(this.lines[this.row]).length]);
         return;

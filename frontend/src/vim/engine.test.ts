@@ -1164,6 +1164,9 @@ describe('modo reemplazar (R)', () => {
       ['ab', 'i😀<Esc>.', '😀😀ab', [0, 0]],
       ['ab', 'A😀<Esc>', 'ab😀', [0, 2]],
       ['ab', 'A😀<Esc>.', 'ab😀😀', [0, 4]],
+      // `a` sobre un emoji escribe después de sus dos mitades.
+      ['ab', 'a😀<Esc>.', 'a😀😀b', [0, 3]],
+      ['😀b', 'ax<Esc>', '😀xb', [0, 2]],
       ['ab', '3A😀<Esc>', 'ab😀😀😀', [0, 6]],
       ['ab', 'o😀<Esc>', 'ab\n😀', [1, 0]],
       ['ab', 'a😀x<BS><Esc>', 'a😀b', [0, 1]],
