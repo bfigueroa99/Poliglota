@@ -3420,7 +3420,8 @@ a.path-link:hover {
 }
 
 .vim-mode.m-visual,
-.vim-mode.m-visual-line {
+.vim-mode.m-visual-line,
+.vim-mode.m-visual-block {
   background: var(--vim-rose);
   color: var(--vim-rose-ink);
 }

@@ -34,7 +34,7 @@ export interface VimScene {
   lines: string[];
   cursor: Pos;
   mode: Mode;
-  selection: { start: Pos; end: Pos; linewise: boolean } | null;
+  selection: Vim['selection'];
   cmdline: string;
   pending: string;
   message: string;
