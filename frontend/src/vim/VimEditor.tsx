@@ -52,12 +52,30 @@ export interface VimEditorProps {
 }
 
 /** Las teclas con Ctrl que el editor entiende; las demás (Ctrl+L, Ctrl+F…) se dejan al navegador. */
-const SUPPORTED_CTRL = new Set(['C-r', 'C-a', 'C-x', 'C-w', 'C-u', 'C-c', 'C-v']);
+const SUPPORTED_CTRL = new Set(['C-r', 'C-a', 'C-x', 'C-w', 'C-u', 'C-c', 'C-v', 'C-o']);
 
 /** Escribiendo texto (insertar o reemplazar): ahí Tab es de Vim y cada tecla cambia la línea. */
 const typing = (mode: Mode) => mode === 'insert' || mode === 'replace';
 
 const charName = (ch: string | undefined) => (ch === undefined ? 'fin de línea' : ch === ' ' ? 'espacio' : `«${ch}»`);
+
+/**
+ * El nombre del modo en la barra. Tras `<C-o>`, entre paréntesis el modo al que se vuelve (Vim muestra `-- (insert)
+ * --`): se está en normal, pero solo para un comando.
+ */
+function modeLabel(vim: Vim): string {
+  const back = vim.mode === 'normal' ? vim.restartMode : null;
+  return back ? `(${MODE_LABEL[back]})` : MODE_LABEL[vim.mode];
+}
+
+/**
+ * El modo como lo oye un lector de pantalla. Los paréntesis no se leen: «(INSERTAR)» sonaría igual que «INSERTAR», así
+ * que tras `<C-o>` se dice qué pasa.
+ */
+function modeSpoken(vim: Vim): string {
+  const back = vim.mode === 'normal' ? vim.restartMode : null;
+  return back ? `normal por un comando; vuelve a ${MODE_LABEL[back]}` : MODE_LABEL[vim.mode];
+}
 
 export const MODE_LABEL: Record<Mode, string> = {
   normal: 'NORMAL',
@@ -96,7 +114,7 @@ export function VimEditor(props: VimEditorProps) {
   // o la columna y el carácter bajo el cursor.
   const [announce, setAnnounce] = useState('');
   const annTimer = useRef<number | undefined>(undefined);
-  const prev = useRef({ mode: 'normal', row: -1, col: -1, text: '' });
+  const prev = useRef({ mode: MODE_LABEL.normal, row: -1, col: -1, text: '' });
   const descId = useId();
   // Las marcas por fila: una línea sin marcas recibe `undefined` y no se vuelve a dibujar por ellas.
   const marksByRow = useMemo(() => {
@@ -140,12 +158,13 @@ export function VimEditor(props: VimEditorProps) {
       const [r, c] = vim.cursor;
       const line = vim.lines[r];
       const parts: string[] = [];
-      if (vim.mode !== p.mode) parts.push(`Modo ${MODE_LABEL[vim.mode]}`);
+      const label = modeSpoken(vim);
+      if (label !== p.mode) parts.push(`Modo ${label}`);
       if (vim.mode === 'cmdline') parts.push(`Comando: ${vim.cmdline}`);
       else if (r !== p.row || (vim.text !== p.text && !typing(vim.mode))) parts.push(`Línea ${r + 1}: ${line || 'vacía'}`);
       else if (c !== p.col && !typing(vim.mode)) parts.push(`Columna ${c + 1}: ${charName(line[c])}`);
       if (vim.message) parts.push(vim.message);
-      prev.current = { mode: vim.mode, row: r, col: c, text: vim.text };
+      prev.current = { mode: label, row: r, col: c, text: vim.text };
       if (parts.length) setAnnounce(parts.join('. '));
     }, 150);
   }, []);
@@ -188,6 +207,8 @@ export function VimEditor(props: VimEditorProps) {
     if (key.startsWith('C-') && !SUPPORTED_CTRL.has(key)) return;
     // Ctrl+v escribiendo texto o un comando sigue siendo pegar: el bloque visual se abre desde normal o visual.
     if (key === 'C-v' && (typing(vimRef.current.mode) || vimRef.current.mode === 'cmdline')) return;
+    // Ctrl+o es de Vim solo escribiendo (un comando de normal y se vuelve a escribir); fuera de ahí, del navegador.
+    if (key === 'C-o' && !typing(vimRef.current.mode)) return;
     e.preventDefault();
     feedKey(key);
   };
@@ -268,7 +289,7 @@ export function VimEditor(props: VimEditorProps) {
         </div>
       ) : null}
       <div className={steady ? 'vim-status steady' : 'vim-status'}>
-        <span className={`vim-mode m-${vim.mode}`}>{MODE_LABEL[vim.mode]}</span>
+        <span className={`vim-mode m-${vim.mode}`}>{modeLabel(vim)}</span>
         {vim.recording && <span className="vim-rec">● grabando @{vim.recording}</span>}
         {/* Con `steadyHint`, la barra no cambia de alto al ganar o perder el foco: reserva el lugar de las dos invitaciones
             (sin verse ni leerse, styles.css). Si creciera al perderlo, lo de abajo bajaría entre el toque y el clic, y

@@ -433,6 +433,21 @@ export class Vim {
   private macros: Record<string, string[]> = {};
   private lastMacro: string | null = null;
   private depth = 0;
+  /** Cuántas llamadas a `process` están corriendo: una tecla de una macro o de `:normal` corre dentro de otra. */
+  private processDepth = 0;
+  /**
+   * `<C-o>` en insertar o reemplazar, como `restart_edit` de Vim: el comando de normal que sigue corre y después se
+   * vuelve a escribir. `row` y `eol` son `o_lnum` e `ins_at_eol` (el cursor estaba después del final de la línea);
+   * `depth` es el nivel de `process` en que llegó, para que una macro o un `:normal` de adentro no lo tomen.
+   */
+  private restartEdit: { kind: 'i' | 'R'; row: number; eol: boolean; depth: number; armed: boolean } | null = null;
+  /**
+   * Lo que repetía `.` antes de la inserción que cortó `<C-o>`: mientras corre su comando, `.` repite eso y no la
+   * inserción a medias (`start_redo` con `old_redo` de Vim). `undefined` si se había usado una flecha (repite lo último).
+   */
+  private changeBeforeCtrlO: Change | null | undefined = undefined;
+  /** La inserción que volvió tras `<C-o>`: lo primero que se escriba empieza lo que repite `.` (`"1i"` de Vim). */
+  private restartedInsert = false;
   private budget = 0;
   /**
    * Un comando falló (en Vim, un pitido): un movimiento que no puede moverse, una búsqueda sin resultados.
@@ -468,6 +483,12 @@ export class Vim {
 
   get text(): string {
     return this.lines.join('\n');
+  }
+
+  /** Tras `<C-o>`: el modo al que se vuelve cuando termine el comando de normal (Vim muestra `-- (insert) --`). */
+  get restartMode(): 'insert' | 'replace' | null {
+    if (!this.restartEdit) return null;
+    return this.restartEdit.kind === 'R' ? 'replace' : 'insert';
   }
 
   get cursor(): Pos {
@@ -519,6 +540,32 @@ export class Vim {
   private process(key: string): void {
     // Una macro que se llama a sí misma con conteo crece sin fin: se corta en vez de colgar la página.
     if (--this.budget < 0) return;
+    this.processDepth++;
+    try {
+      this.dispatch(key);
+      this.afterCtrlO();
+    } finally {
+      this.processDepth--;
+    }
+  }
+
+  /**
+   * Después de cada tecla del nivel en que llegó `<C-o>`: cuando el comando de normal terminó (también uno que falló,
+   * un `<Esc>` o una selección que se cerró), se vuelve a escribir. Si el comando entró él mismo a insertar (`<C-o>a`),
+   * ya no hay nada que volver a empezar, como en Vim.
+   */
+  private afterCtrlO(): void {
+    const r = this.restartEdit;
+    if (!r || this.processDepth !== r.depth) return;
+    if (!r.armed) {
+      r.armed = true;
+      return;
+    }
+    if (this.inserting) this.restartEdit = null;
+    else if (this.mode === 'normal' && this.pending.length === 0) this.restartInsert();
+  }
+
+  private dispatch(key: string): void {
     switch (this.mode) {
       case 'insert':
       case 'replace': {
@@ -567,6 +614,9 @@ export class Vim {
 
     this.opStart = null;
     this.emptyDelete = null;
+    // `0` y `^` (`nv_beginline` de Vim) olvidan que el cursor estaba al final antes de un `<C-o>`: en una línea de un
+    // carácter, `A<C-o>0` vuelve a escribir antes de él.
+    if (this.restartEdit && (p.motion === '0' || p.motion === '^' || p.motion === 'Home')) this.restartEdit.eol = false;
     if (p.op) this.execOperator(p);
     else if (p.action) this.execAction(p);
     else if (p.motion) this.moveBy(p.motion, p.arg, p.count);
@@ -616,7 +666,9 @@ export class Vim {
     this.row = Math.min(Math.max(0, this.row), this.last);
     // En visual por caracteres el cursor puede quedar sobre el salto de línea, como en Vim (con 'selection'
     // inclusive): la selección lo incluye y `d` une la línea con la siguiente.
-    const max = insert || this.byChars ? this.lineLen() : Math.max(0, this.lineLen() - 1);
+    // Mientras corre el comando de un `<C-o>`, también: Vim lo deja después del final (`check_cursor_col` con
+    // `restart_edit`), y ahí vuelve a escribir (`A<C-o>x` sigue escribiendo al final).
+    const max = insert || this.byChars || this.restartEdit ? this.lineLen() : Math.max(0, this.lineLen() - 1);
     this.col = Math.min(Math.max(0, this.col), max);
   }
 
@@ -1342,7 +1394,8 @@ export class Vim {
         this.applyMotionOp('d', '$', n, p.reg);
         return;
       case 'C':
-        if (this.lineLen() === 0) this.startInsert('c', 1, this.cursor);
+        // Con cuenta, `C` es `c$` hasta otra línea aunque esta esté vacía: `2C` en la última línea falla, como en Vim.
+        if (this.lineLen() === 0 && n === 1) this.startInsert('c', 1, this.cursor);
         else this.applyMotionOp('c', '$', n, p.reg);
         return;
       case 's':
@@ -1446,6 +1499,7 @@ export class Vim {
         return;
       case 'o':
       case 'O':
+        this.insertWithinCtrlO(false);
         this.openLine(a === 'o');
         this.insertSession = { kind: a, count: n, keys: [] };
         this.beginInsert();
@@ -1480,6 +1534,8 @@ export class Vim {
         this.cmdlineReturn = 'normal';
         this.searchCount = n;
         this.cmdline = a;
+        // Una cuenta antes de `:` es un rango de líneas desde el cursor, como en Vim: `3:` abre `:.,.+2`, y `1:`, `:.`.
+        if (a === ':' && p.count !== null) this.cmdline = p.count === 1 ? ':.' : `:.,.+${p.count - 1}`;
         this.mode = 'cmdline';
         return;
       case 'C-a':
@@ -1544,7 +1600,8 @@ export class Vim {
     this.putSpan = [[this.row, at], [this.row + parts.length - 1, Math.max(0, parts.length === 1 ? at + last - 1 : last - 1)]];
     if (parts.length === 1) {
       this.lines[this.row] = line.slice(0, at) + text + line.slice(at);
-      this.setCursor([this.row, at + text.length - 1]);
+      // Tras `<C-o>`, después de lo pegado, para seguir escribiendo ahí (`do_put` de Vim con `restart_edit`).
+      this.setCursor([this.row, at + text.length - (this.restartEdit ? 0 : 1)]);
     } else {
       this.replaceRange([this.row, at], [this.row, at], text);
       this.setCursor([this.row, at]);
@@ -1613,7 +1670,7 @@ export class Vim {
   }
 
   private repeatChange(count: number | null): void {
-    const lc = this.lastChange;
+    const lc = this.restartEdit && this.changeBeforeCtrlO !== undefined ? this.changeBeforeCtrlO : this.lastChange;
     if (!lc) return;
     if (lc.visual) {
       this.repeatVisual(lc, lc.visual);
@@ -1819,6 +1876,7 @@ export class Vim {
   // ── Modo insertar ───────────────────────────────────────────────────────────
 
   private startInsert(kind: string, count: number, at: Pos): void {
+    this.insertWithinCtrlO(kind === 'c');
     this.mode = kind === 'R' ? 'replace' : 'insert';
     this.row = at[0];
     this.col = at[1];
@@ -1827,6 +1885,55 @@ export class Vim {
     this.autoIndented = false;
     this.changeUndo = kind === 'c';
     this.beginInsert();
+  }
+
+  /**
+   * `<C-o>`, como `ins_ctrl_o` y `ins_esc` de Vim: termina la inserción sin repetir su cuenta y sin volver el cursor
+   * (salvo que esté después del final de la línea), y deja anotado que hay que volver a escribir.
+   */
+  private ctrlO(): void {
+    const kind = this.mode === 'replace' ? 'R' : 'i';
+    const eol = this.col >= this.lineLen();
+    const row = this.row;
+    const before = this.arrowUsed ? undefined : this.lastChange;
+    this.finishInsert(true);
+    this.changeBeforeCtrlO = before;
+    this.restartEdit = { kind, row, eol, depth: this.processDepth, armed: false };
+  }
+
+  /**
+   * El comando de un `<C-o>` entra él mismo a insertar. Como `invoke_edit` de Vim: tecleado (`<C-o>a`), ya no hay que
+   * volver a escribir después; repetido por `.` o una macro (`<C-o>.` de un `A`), sí. Un operador (`c`, `s`, `cc`,
+   * también repetido) entra sin `invoke_edit` y tampoco vuelve: `<C-o>.` de un `cw` termina en normal.
+   */
+  private insertWithinCtrlO(byOperator: boolean): void {
+    if (this.restartEdit && (byOperator || this.depth === 0)) this.restartEdit = null;
+  }
+
+  /**
+   * Vuelve a escribir tras el comando de `<C-o>`, como `edit()` con `restart_edit`: si el cursor estaba después del
+   * final de la línea y sigue en esa línea, o si la columna deseada quedó más allá (`<C-o>$`, `<C-o>j` desde el
+   * final), vuelve después del último carácter. Cuenta como una flecha (`arrow_used`): lo que se escriba es un paso
+   * de deshacer aparte y lo que repite `.` empieza en la primera tecla.
+   */
+  private restartInsert(): void {
+    const r = this.restartEdit!;
+    this.restartEdit = null;
+    const line = this.lines[this.row];
+    let col = this.col;
+    if (((r.eol && this.row === r.row) || this.want > col) && col < line.length && col + widthAt(line, col) === line.length) {
+      col = line.length;
+    }
+    this.mode = r.kind === 'R' ? 'replace' : 'insert';
+    this.col = col;
+    this.insertSession = { kind: 'i', count: 1, keys: [] };
+    this.autoIndented = false;
+    this.changeUndo = false;
+    this.beginInsert();
+    this.arrowUsed = true;
+    this.pendingUndo = this.snapshot();
+    this.recordingChange = null;
+    this.restartedInsert = true;
   }
 
   /** Lo que se escriba ahora empieza en el cursor (lo que Vim guarda al entrar a insertar). */
@@ -1859,7 +1966,8 @@ export class Vim {
       // con lo que se escriba desde aquí, empezando por la tecla que llegó (ya anotada en la sesión).
       if (this.insertSession && !this.replayingInsert) {
         this.insertSession = { kind: 'i', count: 1, keys: this.insertSession.keys.slice(-1) };
-        if (this.recordingChange) this.recordingChange = { reg: null, count: null, keys: ['i'] };
+        if (this.recordingChange || this.restartedInsert) this.recordingChange = { reg: null, count: null, keys: ['i'] };
+        this.restartedInsert = false;
       }
       this.insStart = this.cursor;
       // En modo reemplazar, lo pisado antes de la flecha ya no se devuelve: Backspace ahí solo mueve el cursor.
@@ -1925,6 +2033,10 @@ export class Vim {
     // Backspace, `<C-w>` y `<C-u>` al principio del texto no hacen nada: Vim pita y no los anota para `.` ni para la
     // cuenta (`ins_bs` sale antes de `AppendCharToRedobuff`), así que `3i<BS>a<Esc>` escribe tres `a`.
     if ((key === 'BS' || key === 'C-w' || key === 'C-u') && this.row === 0 && this.col === 0) return;
+    if (key === 'C-o') {
+      this.ctrlO();
+      return;
+    }
     if (!this.insStopFixed) this.insStop = this.insStart;
     // Las flechas no entran en lo que repiten `.` ni la cuenta (Vim no las anota en el redo).
     if (this.insertSession && !this.replayingInsert && !INSERT_ARROWS.has(key)) this.insertSession.keys.push(key);
@@ -2176,11 +2288,12 @@ export class Vim {
     for (const ch of text ?? '') this.insertKey(ch === '\n' ? 'CR' : ch === '\t' ? 'Tab' : ch);
   }
 
-  private finishInsert(): void {
+  private finishInsert(ctrlO = false): void {
     const s = this.insertSession;
     this.insertRegPending = 'none';
-    // Con una flecha recién usada (sin escribir nada después) la cuenta no se repite, como en Vim (`ins_esc`).
-    if (s && s.count > 1 && !this.replayingInsert && !this.arrowUsed) {
+    // Con una flecha recién usada (sin escribir nada después) la cuenta no se repite, como en Vim (`ins_esc`), y con
+    // `<C-o>` tampoco (`count = 0`).
+    if (s && s.count > 1 && !this.replayingInsert && !this.arrowUsed && !ctrlO) {
       this.replayingInsert = true;
       for (let i = 1; i < s.count; i++) {
         if (s.kind === 'o' || s.kind === 'O') this.openLine(true);
@@ -2192,14 +2305,18 @@ export class Vim {
     this.mode = 'normal';
     // Al salir, el cursor vuelve un carácter entero: con un emoji, sus dos mitades (si no, quedaría entre ellas y `.`
     // metería medio emoji).
-    if (this.col > 0) this.col -= widthBefore(this.lines[this.row], this.col);
+    // Con `<C-o>` solo vuelve si está después del final de la línea, y la columna deseada queda la de insertar: un
+    // `<C-o>j` desde el final de una línea vuelve a escribir al final de la de abajo (`curswant` de Vim).
+    const want = this.col;
+    if (this.col > 0 && (!ctrlO || this.col >= this.lineLen())) this.col -= widthBefore(this.lines[this.row], this.col);
     this.clampCursor(false);
-    this.want = this.col;
+    this.want = ctrlO ? want : this.col;
     this.finishBlockInsert();
     if (this.recordingChange && s) {
       this.lastChange = { ...this.recordingChange, keys: [...this.recordingChange.keys, ...s.keys, 'Esc'] };
     }
     this.recordingChange = null;
+    this.restartedInsert = false;
     if (this.pendingUndo) {
       // Lo que se escribió y se borró antes de salir (`ia<BS><Esc>`) también deja su paso, aunque el texto quede igual:
       // Vim guarda el deshacer con el primer carácter (`u_save` en `ins_char`), no al salir.
@@ -3075,6 +3192,14 @@ export class Vim {
       if (hasRange) this.setCursor([to, this.fnb(to)]);
       return;
     }
+    // Una línea que no existe no se recorta si después viene un comando: `:1,9d` en tres líneas falla con E16, como
+    // en Vim, y `2:` en la última línea (`:.,.+1`) también. La línea 0 vale por la 1 (`:0d`, `:.-1d` en la primera).
+    const outside = (r: number | null) => r !== null && (r > this.last || r < -1);
+    if (outside(r1) || outside(r2)) {
+      this.message = 'Rango inválido: esa línea no existe';
+      this.fail();
+      return;
+    }
     if (/^(w|q|wq|x|q!|wq!|wa|qa|qa!|wqa)$/.test(rest)) {
       this.message = 'Aquí no hay archivo que guardar ni ventana que cerrar: ¡sigue practicando!';
       return;
@@ -3125,6 +3250,10 @@ export class Vim {
     const norm = /^norm(?:al)?!?\s(.*)$/.exec(restRaw);
     if (norm) {
       const keys = parseKeys(norm[1]);
+      // Como `ex_normal` de Vim (`save_current_state`): un `<C-o>` de afuera espera a que termine, y uno de adentro no
+      // pasa de su línea.
+      const outerRestart = this.restartEdit;
+      this.restartEdit = null;
       const top = hasRange ? from : this.row;
       const bottom = hasRange ? to : this.row;
       for (let r = top; r <= bottom && r <= this.last; r++) {
@@ -3145,10 +3274,13 @@ export class Vim {
           this.mode = 'normal';
           this.cmdline = '';
         }
-        // Lo que quedó a medias se descarta, también un operador que esperaba su búsqueda (`:normal d/x`).
+        // Lo que quedó a medias se descarta, también un operador que esperaba su búsqueda (`:normal d/x`) y un `<C-o>`
+        // que esperaba su comando.
         this.pending = [];
         this.searchOp = null;
+        this.restartEdit = null;
       }
+      this.restartEdit = outerRestart;
       this.failed = false;
       return;
     }
@@ -3236,18 +3368,101 @@ export class Vim {
       this.setCursor([r, this.fnb(r)]);
       return;
     }
-    // Cualquier otro comando (`s/…`, `normal …`) se corre en cada línea marcada, de arriba hacia abajo como
-    // en Vim. Un comando puede agregar o borrar líneas: tras cada uno se compara el buffer de antes y el de
-    // después para saber a dónde se movieron las líneas marcadas que faltan, y saltar las que se borraron.
-    let marked = rows;
-    while (marked.length > 0) {
-      const [r, ...rest] = marked;
-      const before = [...this.lines];
-      this.setCursor([r, 0]);
-      this.ex(`${r + 1}${command}`);
-      marked = remapRows(before, this.lines, rest);
+    // Cualquier otro comando (`s/…`, `normal …`) se corre en cada línea marcada, como `global_exe` de Vim: en cada
+    // vuelta, la primera línea que siga marcada. La marca va con la línea, no con su número: una línea que el
+    // comando cambia (`x`, `A`, la primera de un `J`) la conserva, y una que borra (`dd`, la segunda de un `J`) la
+    // pierde, como `ml_replace` y `ml_delete` (#199). Para eso, mientras corre, cada línea lleva un id
+    // (`trackLines`). Si el comando reemplaza el arreglo entero (deshacer), se vuelve a comparar el buffer de antes
+    // y el de después (`remapRows`).
+    const ids = this.lines.map((_, i) => i);
+    const fresh = { next: this.lines.length };
+    let pending = new Set(rows);
+    // Las líneas no cambian de orden (solo se borran o se agregan): la siguiente marcada está después de las que
+    // seguían antes de la anterior, y se busca desde ahí. Recorrer desde 0 cada vez hacía cuadrático un `:g` largo.
+    let scan = 0;
+    while (pending.size > 0) {
+      let r = -1;
+      for (let i = scan; i < ids.length; i++) {
+        if (pending.has(ids[i])) {
+          r = i;
+          break;
+        }
+      }
+      if (r < 0) break;
+      pending.delete(ids[r]);
+      const raw = this.lines;
+      const log: TrackLog = { lines: null, ids: null, removed: 0 };
+      const untrack = trackLines(raw, ids, fresh, log);
+      try {
+        this.setCursor([r, 0]);
+        this.ex(`${r + 1}${command}`);
+      } finally {
+        untrack();
+      }
+      // Si el comando reemplazó el arreglo (deshacer) o lo alargó por un costado (una fila más allá del final), los ids
+      // ya no alcanzan: se compara el buffer.
+      if (this.lines === raw && ids.length === raw.length) {
+        scan = Math.max(0, r - log.removed);
+        continue;
+      }
+      // El arreglo se reemplazó: las marcas que quedan se buscan por el tramo que cambió, desde las filas de antes del
+      // comando, y los ids se renumeran.
+      const rest = (log.ids ?? ids).flatMap((id, i) => (pending.has(id) ? [i] : []));
+      const moved = remapRows(log.lines ?? raw, this.lines, rest);
+      scan = 0;
+      ids.length = 0;
+      for (let i = 0; i < this.lines.length; i++) ids.push(fresh.next++);
+      pending = new Set(moved.map((i) => ids[i]));
     }
   }
+}
+
+/** Lo que cambió un comando de `:g`: las líneas y los ids de antes del primer cambio, y cuántas líneas borró. */
+interface TrackLog {
+  lines: string[] | null;
+  ids: number[] | null;
+  removed: number;
+}
+
+/**
+ * Hace que `ids` siga a las líneas mientras corre el comando de un `:g`, y devuelve cómo dejar de seguirlas. Asignar
+ * una fila la reemplaza y conserva su id; `splice` conserva los ids de las primeras filas que reemplaza (las que quita
+ * y vuelve a poner), quita los de las que borra y da ids nuevos a las que agrega; `push` y `pop`, igual. Se tapan solo
+ * esos tres métodos en el mismo arreglo (no un Proxy): leer una fila cuesta lo de siempre, y un `:g` de miles de
+ * líneas no se vuelve diez veces más lento.
+ */
+function trackLines(lines: string[], ids: number[], fresh: { next: number }, log: TrackLog): () => void {
+  // Antes del primer cambio se copian las líneas y los ids, por si el comando reemplaza el arreglo y hay que comparar.
+  const touch = () => {
+    if (log.lines) return;
+    log.lines = [...lines];
+    log.ids = [...ids];
+  };
+  const own = lines as string[] & Record<'splice' | 'push' | 'pop', unknown>;
+  own.splice = (start: number, deleteCount?: number, ...items: string[]): string[] => {
+    touch();
+    const len = lines.length;
+    const s = start < 0 ? Math.max(0, len + start) : Math.min(start, len);
+    const del = deleteCount === undefined ? len - s : Math.min(Math.max(0, deleteCount), len - s);
+    const keep = Math.min(del, items.length);
+    log.removed += del - keep;
+    ids.splice(s + keep, del - keep, ...items.slice(keep).map(() => fresh.next++));
+    return Array.prototype.splice.call(lines, s, del, ...items) as string[];
+  };
+  own.push = (...items: string[]): number => {
+    touch();
+    for (let i = 0; i < items.length; i++) ids.push(fresh.next++);
+    return Array.prototype.push.apply(lines, items);
+  };
+  own.pop = (): string | undefined => {
+    touch();
+    if (lines.length > 0) log.removed += 1;
+    ids.pop();
+    return Array.prototype.pop.call(lines) as string | undefined;
+  };
+  return () => {
+    for (const m of ['splice', 'push', 'pop']) Reflect.deleteProperty(lines, m);
+  };
 }
 
 /**
