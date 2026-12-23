@@ -148,6 +148,41 @@ describe('la certificación de una pista', () => {
   });
 });
 
+describe('un proyecto que llegó después de la certificación (`since`)', () => {
+  const py = { ...track('python', 1, 3), id: 'python' };
+  const old = WORKSHOP_LIST.filter((w) => w.trackId === 'python' && !w.since);
+  const added = WORKSHOP_LIST.filter((w) => w.trackId === 'python' && w.since);
+  const oldDone = Object.fromEntries(old.map((w) => [w.id, { steps: w.steps, at: ISO, doneAt: ISO }]));
+  const passedAt = (at: string): Progress => ({
+    ...withLevels(py),
+    workshops: oldDone,
+    exams: { python: { best: 19, total: 20, lastDay: at.slice(0, 10), passedAt: at } },
+  });
+
+  it('Python tiene proyectos nuevos con `since`: los que esta prueba mira', () => {
+    expect(added.map((w) => w.id)).toEqual(['lecturas-de-sensores', 'registro-de-averias']);
+  });
+
+  it('a quien aprobó el examen antes no se le piden: reclama con los proyectos de entonces', () => {
+    const status = certificationStatus(passedAt('2026-12-23T23:59:59.000Z'), py, '2026-12-25');
+    expect(status).toMatchObject({ passed: true, canClaim: true, workshops: { done: old.length, total: old.length, pending: [] } });
+  });
+
+  it('a quien aprueba después sí, y sin ellos no reclama: ve lo que falta en vez de un 409 del servidor', () => {
+    const status = certificationStatus(passedAt('2026-12-24T00:00:00.000Z'), py, '2026-12-25');
+    expect(status.canClaim).toBe(false);
+    expect(status.workshops.pending.map((w) => w.id)).toEqual(added.map((w) => w.id));
+    const all = { ...oldDone, ...Object.fromEntries(added.map((w) => [w.id, { steps: w.steps, at: ISO, doneAt: ISO }])) };
+    expect(certificationStatus({ ...passedAt('2026-12-24T00:00:00.000Z'), workshops: all }, py, '2026-12-25').canClaim).toBe(true);
+  });
+
+  it('sin el examen aprobado se piden todos', () => {
+    const status = certificationStatus({ ...withLevels(py), workshops: oldDone }, py, '2026-12-25');
+    expect(status.workshops.total).toBe(old.length + added.length);
+    expect(status.ready).toBe(false);
+  });
+});
+
 describe('el examen', () => {
   it('tiene 20 preguntas de todos los mundos, por turnos, y se aprueba con 18', () => {
     const items = examItems(RUST, () => 0.42);
@@ -271,12 +306,12 @@ describe('lo mismo que el servidor (progress/tests/fixtures/certificacion.json)'
   const fixture = JSON.parse(readFileSync(join(process.cwd(), '..', 'backend', 'progress', 'tests', 'fixtures', 'certificacion.json'), 'utf8')) as {
     exam: { size: number; pass: number };
     name: { min: number; max: number };
-    workshops: { id: string; track: string; steps: number }[];
+    workshops: { id: string; track: string; steps: number; since?: string }[];
   };
 
   it('el examen, el nombre y los talleres que pide cada pista', () => {
     expect(fixture.exam).toEqual({ size: EXAM_SIZE, pass: EXAM_PASS });
     expect(fixture.name).toEqual({ min: NAME_MIN, max: NAME_MAX });
-    expect(fixture.workshops).toEqual(WORKSHOP_LIST.map((w) => ({ id: w.id, track: w.trackId, steps: w.steps })));
+    expect(fixture.workshops).toEqual(WORKSHOP_LIST.map((w) => ({ id: w.id, track: w.trackId, steps: w.steps, ...(w.since ? { since: w.since } : {}) })));
   });
 });

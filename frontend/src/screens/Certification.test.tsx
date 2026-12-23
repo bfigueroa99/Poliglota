@@ -402,6 +402,23 @@ describe('el certificado', () => {
     expect(await axeViolations()).toEqual([]);
   });
 
+  it('cuenta los proyectos que le pidió: sin los que llegaron después de que aprobó el examen', () => {
+    const PY = BUNDLED_TRACKS.find((t) => t.id === 'python')!;
+    const levels = Object.fromEntries(PY.worlds.flatMap((w) => w.levels).map((l) => [`python/${l.id}`, { stars: 3, completions: 1, firstAt: ISO, lastAt: ISO }]));
+    const levelCount = Object.keys(levels).length;
+    const exam = (passedAt: string) => ({ python: { best: 19, total: 20, lastDay: passedAt.slice(0, 10), passedAt } });
+    // Aprobó el 15: los dos proyectos de Python que había entonces.
+    seedProgress({ levels, exams: exam(ISO), certificates: { python: { at: ISO, name: 'Ada Lovelace' } } });
+    const before = renderApp('#certificado-python');
+    expect(within(screen.getByRole('article', { name: 'Certificación de Python' })).getByText(new RegExp(`terminó los ${levelCount} niveles de la pista Python y sus 2 proyectos,`))).toBeInTheDocument();
+    before.unmount();
+    // Aprobó después de que llegaron los otros dos: los cuatro.
+    const after = '2026-12-26T12:00:00.000Z';
+    seedProgress({ levels, exams: exam(after), certificates: { python: { at: after, name: 'Ada Lovelace' } } });
+    renderApp('#certificado-python');
+    expect(within(screen.getByRole('article', { name: 'Certificación de Python' })).getByText(/y sus 4 proyectos,/)).toBeInTheDocument();
+  });
+
   it('con cuenta, el servidor le da un código y un enlace para comprobarlo', async () => {
     const stored = claimed();
     network.routes = {

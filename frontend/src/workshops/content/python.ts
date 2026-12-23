@@ -370,6 +370,9 @@ const turnos: WorkshopDef = {
 
 // ── Taller: Lecturas de sensores ─────────────────────────────────────────────
 
+/** El código sin comentarios, con los textos intactos: para las pruebas de sintaxis que miran una clave entre comillas. */
+const noComments = (code: string) => code.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|#.*$/gm, (_m, text: string | undefined) => text ?? '');
+
 /** Si la llamada número `i` lanzó un error y su mensaje dice `text` («ValueError: …»). */
 const raised = (run: StepRun, i: number, text: string) => {
   const c = run.calls[i];
@@ -477,7 +480,7 @@ const sensores: WorkshopDef = {
         {
           text: 'Lo lees con `limits["temperatura"]`.',
           hint: 'Si el límite cambia, lo impreso tiene que cambiar solo: no escribas el `40` a mano.',
-          check: (_run, code) => /\blimits\s*\[\s*["']temperatura["']\s*\]/.test(code),
+          check: (_run, code) => /\blimits\s*\[\s*["']temperatura["']\s*\]/.test(noComments(code)),
         },
       ],
       solution: SENS_1,
@@ -502,7 +505,7 @@ const sensores: WorkshopDef = {
         {
           text: 'La agregas con `limits["radiacion"] = 5`.',
           hint: 'Una asignación a la clave nueva, no otra vez el diccionario entero.',
-          check: (_run, code) => /^limits\s*\[\s*["']radiacion["']\s*\]\s*=/m.test(code),
+          check: (_run, code) => /^limits\s*\[\s*["']radiacion["']\s*\]\s*=/m.test(noComments(code)),
         },
       ],
       solution: SENS_2,
@@ -642,7 +645,7 @@ const sensores: WorkshopDef = {
         {
           text: 'Atrapas el error con `except ValueError`.',
           hint: 'Un `except:` solo atraparía también los errores del programa, y los escondería.',
-          check: (_run, code) => /^\s*try\s*:/m.test(py(code)) && /^\s*except\s+ValueError\b/m.test(py(code)),
+          check: (_run, code) => /^\s*try\s*:/m.test(py(code)) && /^\s*except\s+(?:ValueError\b|\([^)]*\bValueError\b[^)]*\))/m.test(py(code)),
         },
       ],
       solution: SENS_6,
@@ -737,9 +740,16 @@ const sensores: WorkshopDef = {
         },
         { text: 'Imprimes `Alarmas: 1`.', hint: 'Solo la presión pasa de su límite; `radiacion=alta` es un error.', check: (run) => logged(run, 'Alarmas: 1') },
         {
-          text: 'Lo cuentas con `summary(log)` y `.get`.',
-          hint: '`summary(log).get("alarma", 0)`, dentro de las llaves de la f-string.',
-          check: (_run, code) => /\bsummary\(\s*log\s*\)\.get\(/.test(code),
+          text: 'Lo cuentas con `summary(log)` y `.get`, en una f-string.',
+          hint: '`summary(log).get("alarma", 0)`, dentro de las llaves de `f"Alarmas: {…}"`.',
+          check: (_run, code) => {
+            const c = noComments(code);
+            const direct = /\bsummary\(\s*log\s*\)\.get\(/.test(c);
+            // También en dos pasos: `counts = summary(log)` y después `counts.get(…)`.
+            const saved = /^(\w+)\s*=\s*summary\(\s*log\s*\)/m.exec(c);
+            const viaName = saved !== null && new RegExp(`\\b${saved[1]}\\.get\\(`).test(c);
+            return (direct || viaName) && /\bf(["'])Alarmas:/.test(c);
+          },
         },
       ],
       solution: SENS_9,
@@ -839,11 +849,21 @@ const averias: WorkshopDef = {
           hint: 'Guarda en el diccionario el mayor entre lo que había (`.get`) y el nivel nuevo.',
           check: (run) => same(returned(run, 8), { motor: 5, antena: 2 }),
         },
+        {
+          text: '`worst_by_part` con motor 5, antena 2 y motor 3 devuelve `{"motor": 5, "antena": 2}`.',
+          hint: 'La última avería del motor no es la peor: quédate con el mayor (`max`), no con el último.',
+          check: (run) => same(returned(run, 12), { motor: 5, antena: 2 }),
+        },
         { text: '`worst_by_part([])` devuelve `{}`.', hint: 'Sin averías, un diccionario vacío.', check: (run) => same(returned(run, 9), {}) },
         {
           text: '`urgent` con motor 4, antena 2, casco 5 y motor 5 devuelve `["casco", "motor"]`.',
           hint: 'El motor va una sola vez: junta las piezas en un conjunto y ordénalas con `sorted`.',
           check: (run) => same(returned(run, 10), ['casco', 'motor']),
+        },
+        {
+          text: '`urgent` con radio 4 y antena 2 devuelve `["radio"]`.',
+          hint: '«4 o más»: el 4 cuenta (`>= 4`).',
+          check: (run) => same(returned(run, 13), ['radio']),
         },
         { text: '`urgent([])` devuelve `[]`.', hint: 'Sin averías, nada urgente.', check: (run) => same(returned(run, 11), []) },
         { text: 'Imprimes `Averías registradas`.', hint: 'Un `print` fuera de las funciones.', check: (run) => logged(run, 'Averías registradas') },
@@ -888,6 +908,25 @@ const averias: WorkshopDef = {
             ],
           },
           { fn: 'urgent', args: [[]] },
+          {
+            fn: 'worst_by_part',
+            args: [
+              [
+                { part: 'motor', level: 5 },
+                { part: 'antena', level: 2 },
+                { part: 'motor', level: 3 },
+              ],
+            ],
+          },
+          {
+            fn: 'urgent',
+            args: [
+              [
+                { part: 'radio', level: 4 },
+                { part: 'antena', level: 2 },
+              ],
+            ],
+          },
         ],
       },
     },

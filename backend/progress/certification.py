@@ -29,6 +29,13 @@ WORKSHOPS = {
     "lecturas-de-sensores": ("python", 9),
     "registro-de-averias": ("python", 1),
 }
+# Desde cuándo pide la certificación un taller que llegó después de ella: quien aprobó el examen antes no lo necesita.
+# Sin esto, quien aprobó y todavía no tenía su código (o reclamó sin cuenta) se quedaba con un 409 que la app no le
+# explicaba. Es `since` en src/workshops/list.ts y en el fixture.
+WORKSHOP_SINCE = {
+    "lecturas-de-sensores": datetime(2026, 12, 24, tzinfo=UTC),
+    "registro-de-averias": datetime(2026, 12, 24, tzinfo=UTC),
+}
 EXAM_SIZE = 20
 EXAM_PASS = 18
 NAME_MIN = 2
@@ -67,9 +74,23 @@ def exam_passed(exam) -> bool:
     return 0 < total and pass_mark(total) <= best <= total
 
 
-def workshops_of(track_id: str) -> dict[str, int]:
-    """Los talleres y labs que pide la certificación de una pista, con sus pasos."""
-    return {wid: steps for wid, (track, steps) in WORKSHOPS.items() if track == track_id}
+def _instant(text) -> datetime | None:
+    try:
+        at = datetime.fromisoformat(text) if isinstance(text, str) else None
+    except ValueError:
+        return None
+    return at if at is not None and at.tzinfo is not None else None
+
+
+def workshops_of(track_id: str, passed_at: str | None = None) -> dict[str, int]:
+    """Los talleres y labs que pide la certificación de una pista, con sus pasos. Con `passed_at` (cuándo se aprobó el
+    examen), sin los que llegaron después: un taller con `WORKSHOP_SINCE` posterior a esa fecha no se pide."""
+    passed = _instant(passed_at)
+    return {
+        wid: steps
+        for wid, (track, steps) in WORKSHOPS.items()
+        if track == track_id and not (passed is not None and wid in WORKSHOP_SINCE and passed < WORKSHOP_SINCE[wid])
+    }
 
 
 def missing_for(track: Track, data: dict) -> list[str]:
@@ -86,7 +107,9 @@ def missing_for(track: Track, data: dict) -> list[str]:
     if pending:
         problems.append(f"Faltan {len(pending)} nivel(es) de la pista.")
     workshops = data.get("workshops") or {}
-    unfinished = [wid for wid, steps in workshops_of(track_id).items() if (workshops.get(wid) or {}).get("steps", 0) < steps]
+    exam = (data.get("exams") or {}).get(track_id)
+    passed_at = exam.get("passedAt") if isinstance(exam, dict) else None
+    unfinished = [wid for wid, steps in workshops_of(track_id, passed_at).items() if (workshops.get(wid) or {}).get("steps", 0) < steps]
     if unfinished:
         problems.append(f"Faltan {len(unfinished)} taller(es) o lab(s).")
     return problems
