@@ -1900,6 +1900,51 @@ describe('ir a un porcentaje, a una columna y cuentas en la última línea (#207
   });
 });
 
+describe('la columna que se ve, con tabs y emojis (#207)', () => {
+  it('j, k, ↑, ↓ y `.` de una selección buscan la columna de la pantalla, como Vim', () => {
+    // Lo esperado salió de `loop.py vim` con el mismo texto, las mismas teclas y el mismo cursor.
+    const casos: [string, string, Pos, string, Pos][] = [
+      ['\tif x {\n\t\ty := 1\nabcdefghijklmnopqrst', 'jjx', [0, 0], '\tif x {\n\t\ty := 1\nabcdefgijklmnopqrst', [2, 7]],
+      ['\tif x {\n\t\ty := 1\nabcdefghijklmnopqrst', 'jx', [0, 2], '\tif x {\n\ty := 1\nabcdefghijklmnopqrst', [1, 1]],
+      ['\tif x {\n\t\ty := 1\nabcdefghijklmnopqrst', 'kx', [2, 17], '\tif x {\n\t\ty:= 1\nabcdefghijklmnopqrst', [1, 3]],
+      ['\tif x {\n\t\ty := 1\nabcdefghijklmnopqrst', 'kkx', [2, 3], 'if x {\n\t\ty := 1\nabcdefghijklmnopqrst', [0, 0]],
+      ['a👋b👋c\nabcdefgh', 'jx', [0, 4], 'a👋b👋c\nabcdfgh', [1, 4]],
+      ['日本語 abc\nabcdefghij', 'jx', [0, 2], '日本語 abc\nabcdfghij', [1, 4]],
+      ['abcdefghij\n⭐a⭐b', 'jx', [0, 4], 'abcdefghij\n⭐ab', [1, 2]],
+      ['abcdefghij\nab\nabcdefghij', 'i<Down><Down>X<Esc>', [0, 6], 'abcdefghij\nab\nabcdefXghij', [2, 6]],
+      ['abcdefghij\nab\nabcdefghij', 'A<Down><Down>X<Esc>', [0, 0], 'abcdefghij\nab\nabcdefghijX', [2, 10]],
+      ['abcdefghij\nab\nabcdefghij', 'a<Down>X<Down>Y<Esc>', [0, 6], 'abcdefghij\nabX\nabcYdefghij', [2, 3]],
+      ['\tuno\nabcdefghijkl', 'a<Down>X<Esc>', [0, 0], '\tuno\nabcdefghXijkl', [1, 8]],
+      ['    foo\n    bar', 'o<Up>X<Esc>', [0, 0], '    Xfoo\n\n    bar', [0, 4]],
+      ['    foo\n\nabcdefgh', 'o<Down><Down>X<Esc>', [0, 0], '    foo\n\n\nabcdXefgh', [3, 4]],
+      ['if x {\nx\tgo()', 'i<C-o>kZ<Esc>', [1, 1], 'iZf x {\nx\tgo()', [0, 1]],
+      ['a\tb\tcd\n\tx yz\nabcdefghijklmnopqrst', 'vkojd', [1, 3], 'a\tblmnopqrst', [0, 3]],
+      ['a\tb\tcd\n\tx yz\nabcdefghijklmnopqrst', 'voj<Esc>', [0, 3], 'a\tb\tcd\n\tx yz\nabcdefghijklmnopqrst', [1, 4]],
+      ['日本語 abc\nabcdefghij', 'vlld.', [0, 0], 'abcdefghij', [0, 0]],
+      ['a\tb\tcd\n\tx yz\nabcdefghijklmnopqrst\nabcdefghijkl', 'vjdj.', [0, 2], 'a\t yz\nabcdefghjkl', [1, 8]],
+      ['abcdefghij\nab\n\nabcdefghij', 'kvllokkx', [3, 3], 'abcdefghij', [0, 0]],
+      ['\tuno\nabcdefghijkl\nabcdefghijkl', 'u', [1, 9], '\tuno\nabcdefghijkl\nabcdefghijkl', [1, 9]],
+      ['\tuno\nabcdefghijkl\nabcdefghijkl', 'kujx', [1, 9], '\tuno\nabcdefghikl\nabcdefghijkl', [1, 9]],
+      // Un `<C-o>` o una flecha que no se mueve no olvidan la columna de ↑ y ↓.
+      ['\tif x {\n\t\ty := 1\nabcdefghijklmnopqrst', 'a<C-o>k<Down>X<Esc>', [2, 5], '\tif x {\n\t\ty := 1\nabcdefXghijklmnopqrst', [2, 6]],
+      ['\tif x {\n\t\ty := 1\nabcdefghijklmnopqrst', 'a<C-o>k<C-o>jX<Esc>', [2, 5], '\tif x {\n\t\ty := 1\nabcdefXghijklmnopqrst', [2, 6]],
+      ['abcdefghij\nab\nabcdefghij', 'i<C-o>j<Down>X<Esc>', [0, 6], 'abcdefghij\nab\nabcdefXghij', [2, 6]],
+      ['abcdefghij\nab\nabcdefghij', 'a<Down><Right><Down>X<Esc>', [0, 6], 'abcdefghij\nab\nabcdefgXhij', [2, 7]],
+      ['abcdefghij\nab\nabcdefghij', 'a<Down><Left><Down>X<Esc>', [0, 6], 'abcdefghij\nab\naXbcdefghij', [2, 1]],
+      ['abcdefghij\nab\nabcdefghij', 'i<C-o>$<Down>X<Down>Y<Esc>', [0, 3], 'abcdefghij\nabX\nabcYdefghij', [2, 3]],
+      ['🖥🖥abcdef\nabcdefghijklmno', 'jx', [0, 5], '🖥🖥abcdef\nabcdeghijklmno', [1, 5]],
+      ['𠮷𠮷abc\nabcdefghijklmno', 'jx', [0, 5], '𠮷𠮷abc\nabcdeghijklmno', [1, 5]],
+      ['𝒳𝒳abc\nabcdefghijklmno', 'jx', [0, 5], '𝒳𝒳abc\nabcefghijklmno', [1, 3]],
+      ['🗑a🛠b🏍c\nabcdefghijklmno', 'jx', [0, 8], '🗑a🛠b🏍c\nabcdefghjklmno', [1, 8]],
+      ['ⓐ⚠a✔b→c\nabcdefghijklmno', 'jx', [0, 6], 'ⓐ⚠a✔b→c\nabcdefhijklmno', [1, 6]],
+    ];
+    for (const [texto, teclas, cursor, esperado, fin] of casos) {
+      const v = run(texto, teclas, cursor);
+      expect([texto, teclas, v.text, v.cursor]).toEqual([texto, teclas, esperado, fin]);
+    }
+  });
+});
+
 describe('deshacer, rehacer y repetir', () => {
   it('una flecha en insertar corta el deshacer y lo que repite `.`, como Vim', () => {
     // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].
