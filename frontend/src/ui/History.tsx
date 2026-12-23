@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { dayOf, type Progress } from '../core/game';
-import { lastWeek, monthCalendar, type CalendarState } from '../core/history';
+import { HISTORY_DAYS, lastWeek, monthCalendar, type CalendarState } from '../core/history';
 import { monthName, monthOf } from '../core/quests';
 import { addDays } from '../core/review';
 
@@ -66,8 +66,8 @@ export function StreakCalendar({ progress, openYear }: { progress: Progress; ope
   const weeks = monthCalendar(progress.history, progress.frozenDays, month, today, progress.repairedDays, progress.offStreakDays);
   const prevMonth = monthOf(addDays(`${month}-01`, -1));
   const nextMonth = monthOf(addDays(`${month}-01`, 32));
-  // Hasta un año atrás, que es lo que guarda el historial.
-  const oldest = monthOf(addDays(today, -364));
+  // Hasta donde llega el historial (HISTORY_DAYS).
+  const oldest = monthOf(addDays(today, -(HISTORY_DAYS - 1)));
   const played = weeks.flat().filter((c) => c?.state === 'played').length;
   return (
     <section className="card calendar-card" aria-labelledby="calendario">

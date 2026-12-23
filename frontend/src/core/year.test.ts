@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { addFrozenDays, addToHistory } from './history';
 import { emptyProgress, levelKey, type Progress } from './game';
+import { addDays } from './review';
 import { seasonYear, yearShareText, yearSummary } from './year';
 
 const T = {
@@ -83,11 +85,72 @@ describe('yearSummary', () => {
     expect(yearSummary(p, [T, U], 2026)!.highlight?.kind).toBe('medal');
   });
 
+  it('un nivel saltado con la prueba cuenta como nuevo el año en que se jugó, y la pista se termina ese año', () => {
+    const p = withHistory({ '2025-06-10': 10, '2026-03-01': 10 });
+    p.levels[levelKey('t', 'a')] = level('2025-06-10');
+    p.levels[levelKey('t', 'j')] = { ...level('2025-06-10'), lastAt: at('2026-03-01'), playedAt: at('2026-03-01') };
+    const y2025 = yearSummary(p, [T], 2025)!;
+    expect(y2025.levels).toBe(1);
+    expect(y2025.tracks).toEqual([]);
+    const y2026 = yearSummary(p, [T], 2026)!;
+    expect(y2026.levels).toBe(1);
+    expect(y2026.tracks).toEqual(['Pista T']);
+  });
+
+  it('la medalla de un año es la que se tenía al terminar ese año, no la de hoy', () => {
+    // El jefe se venció el 10 de enero de 2027: en 2026 la pista no tenía medalla.
+    const p = withHistory({ '2026-08-01': 10, '2027-01-10': 10 });
+    p.levels[levelKey('t', 'a')] = level('2026-08-01');
+    p.levels[levelKey('t', 'j')] = level('2027-01-10');
+    expect(yearSummary(p, [T], 2026)!.highlight).toBeNull();
+    expect(yearSummary(p, [T], 2027)!.highlight).toEqual({ kind: 'medal', grade: 'plata', trackName: 'Pista T' });
+  });
+
+  it('una medalla que subió ese año en una pista empezada antes es lo más alto de ese año', () => {
+    // El jefe (el bronce) en 2025; el último nivel (la plata) en 2026.
+    const p = withHistory({ '2025-05-01': 10, '2026-02-01': 10 });
+    p.levels[levelKey('t', 'j')] = level('2025-05-01');
+    p.levels[levelKey('t', 'a')] = level('2026-02-01');
+    expect(yearSummary(p, [T], 2025)!.highlight).toEqual({ kind: 'medal', grade: 'bronce', trackName: 'Pista T' });
+    expect(yearSummary(p, [T], 2026)!.highlight).toEqual({ kind: 'medal', grade: 'plata', trackName: 'Pista T' });
+  });
+
   it('una medalla de una pista que no se jugó ese año no es lo más alto de ese año', () => {
     const p = withHistory({ '2026-08-01': 10 });
     p.levels[levelKey('t', 'a')] = level('2025-08-01');
     p.levels[levelKey('t', 'j')] = level('2025-08-01');
     expect(yearSummary(p, [T], 2026)!.highlight).toBeNull();
+  });
+});
+
+describe('el historial alcanza para el año que terminó', () => {
+  /** Juega cada día de `year` (y protege cada uno, para medir también los días cubiertos) y después juega `then`. */
+  function playYearThen(year: number, then: string): Progress {
+    let history: Record<string, number> | undefined;
+    let frozen: string[] | undefined;
+    for (let d = `${year}-01-01`; d <= `${year}-12-31`; d = addDays(d, 1)) {
+      history = addToHistory(history, d, 10);
+      frozen = addFrozenDays(frozen, [d], d);
+    }
+    return withHistory(addToHistory(history, then, 10), { frozenDays: addFrozenDays(frozen, [], then) });
+  }
+
+  it('el 15 y el 31 de enero, el año anterior sigue entero', () => {
+    for (const then of ['2027-01-15', '2027-01-31']) {
+      const p = playYearThen(2026, then);
+      const s = yearSummary(p, [T], 2026)!;
+      expect(s.daysPlayed, then).toBe(365);
+      expect(s.xp, then).toBe(3650);
+      expect(s.longestStreak, then).toBe(365);
+      expect(s.bestMonth.month, then).toBe('2026-01');
+      expect(p.frozenDays, then).toContain('2026-01-01');
+    }
+  });
+
+  it('también un bisiesto, con su 1 de enero', () => {
+    const p = playYearThen(2024, '2025-01-31');
+    expect(yearSummary(p, [T], 2024)!.daysPlayed).toBe(366);
+    expect(p.history).toHaveProperty('2024-01-01');
   });
 });
 

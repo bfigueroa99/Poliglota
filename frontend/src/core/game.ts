@@ -68,6 +68,12 @@ export interface LevelRecord {
    * antes de que existiera, en lo saltado con la prueba (lo dice `firstAt`) y en lo que todavía no abre nada.
    */
   unlockedAt?: string;
+  /**
+   * Cuándo se jugó de verdad la primera vez, si no fue cuando llegó: solo en un nivel saltado con la prueba y jugado
+   * después (`firstAt` sigue siendo el del salto, que usa el reto del día). Sin esto, «Tu año» (core/year.ts) no lo
+   * contaba como nuevo el año en que se jugó. En lo demás falta: lo jugado sin saltar se jugó en `firstAt`.
+   */
+  playedAt?: string;
 }
 
 export interface Progress {
@@ -829,6 +835,9 @@ export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: TrackLike[
     mastery,
   };
   if (played?.legendary) record.legendary = true;
+  // Un saltado que se juega ahora: la primera vez de verdad es hoy, aunque `firstAt` sea la del salto.
+  if (played?.playedAt) record.playedAt = played.playedAt;
+  else if (before?.skipped) record.playedAt = iso;
   const unlockedAt = opensAt(before, mastery, iso);
   if (unlockedAt) record.unlockedAt = unlockedAt;
   const next: Progress = {
@@ -1234,6 +1243,11 @@ export { addDays };
  * nivel quedan las mejores estrellas, se suman los logros, y los contadores toman el mayor. La XP no se suma
  * (los dos pueden contar la misma historia): queda la mayor.
  */
+/** Cuándo se jugó de verdad la primera vez un nivel jugado (no saltado): `playedAt` o, si falta, `firstAt`. */
+export function firstPlayed(r: LevelRecord): string {
+  return r.playedAt ?? r.firstAt;
+}
+
 export function mergeProgress(a: Progress, b: Progress): Progress {
   const learned = mergeLearned(renameLearnedKeys(a.learned ?? {}), renameLearnedKeys(b.learned ?? {}));
   const levels: Record<string, LevelRecord> = { ...b.levels };
@@ -1251,6 +1265,9 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     };
     // Si en un dispositivo se jugó de verdad, ya no está "saltado".
     if (ra.skipped && rb.skipped) merged.skipped = true;
+    // La primera vez que se jugó de verdad, la más vieja de las dos; si es la misma que `firstAt`, no hace falta.
+    const playedAt = [ra, rb].filter((r) => !r.skipped).map(firstPlayed).sort()[0];
+    if (playedAt !== undefined && playedAt !== merged.firstAt) merged.playedAt = playedAt;
     if (ra.legendary || rb.legendary) merged.legendary = true;
     // El dominio, el mayor. Uno de antes de las rondas cuenta como lo que vale (masteryOf): ya tenía abierto el
     // siguiente, y la fusión no lo vuelve a cerrar.

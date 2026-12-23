@@ -220,6 +220,14 @@ describe('las fechas que la fusión compara como texto', () => {
     expect([fixed.streak, fixed.daily, fixed.achievements, fixed.levels]).toEqual([p.streak, p.daily, p.achievements, p.levels]);
   });
 
+  it('un playedAt que no es fecha se olvida (el nivel cuenta desde firstAt); uno bueno queda', () => {
+    const good = { stars: 1, completions: 1, firstAt: '2026-11-28T09:00:00.000Z', lastAt: '2026-12-01T09:00:00.000Z', playedAt: '2026-12-01T09:00:00.000Z' };
+    const p = { ...emptyProgress(), levels: { 'vim/modos': { ...good, playedAt: 'ayer' }, 'vim/hjkl': good } };
+    const fixed = repairDates(p);
+    expect(fixed.levels['vim/modos']).toEqual({ stars: 1, completions: 1, firstAt: good.firstAt, lastAt: good.lastAt });
+    expect(fixed.levels['vim/hjkl']).toEqual(good);
+  });
+
   it('lo que la app escribe queda igual, también sin racha ni XP del día', () => {
     const p = { ...emptyProgress(), streak: { count: 1, best: 1, lastDay: '2026-12-22' }, daily: { day: '2026-12-22', xp: 10 } };
     expect(repairDates(p)).toEqual(p);

@@ -3,7 +3,7 @@
 // historial guarda solo HISTORY_DAYS días, el resumen de un año cubre lo que quedó de él: en enero, el año que terminó
 // entero; el resto del año, lo que va.
 
-import { allLevels, dayOf, levelKey, type Progress } from './game';
+import { allLevels, dayOf, firstPlayed, levelKey, type LevelRecord, type Progress } from './game';
 import { gradeCount, medalGrade, type MedalGrade } from './medals';
 import { monthName } from './quests';
 import { addDays } from './review';
@@ -14,7 +14,10 @@ interface YearTrack {
   worlds: { levels: { id: string; title: string; boss?: boolean }[] }[];
 }
 
-/** Lo más alto del año: una certificación reclamada ese año o, si no hay, la mejor medalla de una pista jugada ese año. */
+/**
+ * Lo más alto del año: una certificación reclamada ese año o, si no hay, la mejor medalla que subió de grado ese año (la
+ * de esa pista al 31 de diciembre es mejor que la del 1 de enero).
+ */
 export type YearHighlight = { kind: 'certificate'; trackName: string } | { kind: 'medal'; grade: MedalGrade; trackName: string };
 
 export interface YearSummary {
@@ -26,14 +29,18 @@ export interface YearSummary {
   bestMonth: { month: string; xp: number };
   /** La racha más larga dentro del año, en días jugados que sumaron (los cubiertos la sostienen, no la alargan). */
   longestStreak: number;
-  /** Niveles jugados por primera vez en el año (no los saltados con la prueba). */
+  /** Niveles jugados por primera vez en el año (`firstPlayed`: un saltado con la prueba cuenta el año en que se jugó). */
   levels: number;
-  /** Pistas que se terminaron en el año: su último nivel pendiente se jugó ese año. */
+  /** Pistas que se terminaron en el año: todos sus niveles jugados al 31 de diciembre y no al 1 de enero. */
   tracks: string[];
   highlight: YearHighlight | null;
 }
 
-/** El día (`AAAA-MM-DD`, hora local) de una fecha y hora ISO, o `null` si no se entiende. */
+/**
+ * El día (`AAAA-MM-DD`, hora local) de una fecha y hora ISO, o `null` si no se entiende. Con el huso de hoy, no el de
+ * cuando se jugó: quien jugó a las 23:30 y después viajó puede ver ese nivel en el día de al lado, y en el borde del año,
+ * en el año de al lado. El progreso no guarda el huso de cada partida, y la diferencia es de un nivel.
+ */
 function localDay(at: string | undefined): string | null {
   if (!at) return null;
   const t = Date.parse(at);
@@ -60,6 +67,29 @@ function longestStreakIn(p: Progress, year: number): number {
   return best;
 }
 
+/**
+ * Los niveles como estaban antes de `day`: lo jugado después se quita, y lo saltado antes y jugado después vuelve a
+ * estar saltado. Las estrellas y el modo legendario quedan como hoy (el progreso no guarda cuándo se ganaron): una medalla
+ * de oro o épica puede salir un año antes de lo que fue, si sus estrellas se subieron después.
+ */
+function levelsBefore(p: Progress, day: string): Progress {
+  const levels: Record<string, LevelRecord> = {};
+  for (const [key, r] of Object.entries(p.levels)) {
+    const arrived = localDay(r.firstAt) ?? '';
+    if (!r.skipped && (localDay(firstPlayed(r)) ?? '') < day) levels[key] = r;
+    else if (arrived < day) levels[key] = { ...r, skipped: true };
+  }
+  return { ...p, levels };
+}
+
+/** Todos los niveles de la pista jugados (no saltados con la prueba). */
+function complete(p: Progress, t: YearTrack): boolean {
+  return allLevels(t).every((l) => {
+    const r = p.levels[levelKey(t.id, l.id)];
+    return r !== undefined && !r.skipped;
+  });
+}
+
 /** El resumen de `year`, o `null` si ese año no hay ningún día jugado en el historial. */
 export function yearSummary(p: Progress, tracks: YearTrack[], year: number): YearSummary | null {
   const prefix = `${year}-`;
@@ -72,22 +102,20 @@ export function yearSummary(p: Progress, tracks: YearTrack[], year: number): Yea
 
   const inYear = (at: string | undefined) => localDay(at)?.startsWith(prefix) ?? false;
   const played = Object.values(p.levels).filter((r) => !r.skipped);
-  const finished: YearTrack[] = [];
-  const touched: YearTrack[] = [];
-  for (const t of tracks) {
-    const records = allLevels(t).map((l) => p.levels[levelKey(t.id, l.id)]);
-    if (records.some((r) => r && !r.skipped && inYear(r.firstAt))) touched.push(t);
-    if (records.length === 0 || records.some((r) => !r || r.skipped)) continue;
-    const lastDay = records.map((r) => localDay(r.firstAt) ?? '').sort().pop() ?? '';
-    if (lastDay.startsWith(prefix)) finished.push(t);
-  }
+  const start = levelsBefore(p, `${year}-01-01`);
+  const end = levelsBefore(p, `${year + 1}-01-01`);
+  const finished = tracks.filter((t) => allLevels(t).length > 0 && complete(end, t) && !complete(start, t));
 
   const certified = tracks.filter((t) => inYear(p.certificates?.[t.id]?.at));
   let highlight: YearHighlight | null = certified.length > 0 ? { kind: 'certificate', trackName: certified[0].name } : null;
   if (!highlight) {
-    for (const t of touched) {
-      const grade = medalGrade(p, t);
-      if (grade && (!highlight || (highlight.kind === 'medal' && gradeCount(grade) > gradeCount(highlight.grade)))) highlight = { kind: 'medal', grade, trackName: t.name };
+    let best = 0;
+    for (const t of tracks) {
+      const grade = medalGrade(end, t);
+      if (grade && gradeCount(grade) > gradeCount(medalGrade(start, t)) && gradeCount(grade) > best) {
+        best = gradeCount(grade);
+        highlight = { kind: 'medal', grade, trackName: t.name };
+      }
     }
   }
 
@@ -97,7 +125,7 @@ export function yearSummary(p: Progress, tracks: YearTrack[], year: number): Yea
     xp: days.reduce((s, [, xp]) => s + xp, 0),
     bestMonth,
     longestStreak: longestStreakIn(p, year),
-    levels: played.filter((r) => inYear(r.firstAt)).length,
+    levels: played.filter((r) => inYear(firstPlayed(r))).length,
     tracks: finished.map((t) => t.name),
     highlight,
   };

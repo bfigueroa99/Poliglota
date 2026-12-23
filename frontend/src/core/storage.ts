@@ -189,6 +189,16 @@ export function repairDates(p: Progress): Progress {
       }),
     );
   }
+  // Un `playedAt` que no es fecha lo rechazaría el servidor: se olvida, y el nivel cuenta desde `firstAt`.
+  if (out.levels && Object.values(out.levels).some((l) => l && typeof l === 'object' && 'playedAt' in l && !ok(l.playedAt))) {
+    out.levels = Object.fromEntries(
+      Object.entries(out.levels).map(([key, l]) => {
+        if (!l || typeof l !== 'object' || !('playedAt' in l) || ok(l.playedAt)) return [key, l];
+        const { playedAt: _, ...rest } = l;
+        return [key, rest];
+      }),
+    );
+  }
   return out;
 }
 

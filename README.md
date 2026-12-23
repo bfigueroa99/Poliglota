@@ -75,9 +75,10 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   usuario y los días seguidos que llevan los dos, hasta ayer. Se puede dejar o bloquear cuando quieras, y no hay avisos.
 - **Tu año en Políglota**: en diciembre y enero, el perfil muestra la tarjeta «Tu 2026 en Políglota»: días que
   jugaste, XP del año, el mes con más XP, la racha más larga del año, los niveles nuevos, las pistas que terminaste y lo
-  más alto (una certificación de ese año o tu mejor medalla en una pista que jugaste). El resto del año se abre desde
-  el calendario de la racha, con lo que va. Se copia como texto para compartir, sin tu nombre. Se arma con el
-  historial, que guarda un año: sin días jugados ese año, no aparece.
+  más alto (una certificación de ese año o, si no hay, la medalla que subió de grado ese año). Un nivel saltado con la
+  prueba cuenta como nuevo el año en que lo jugaste. El resto del año se abre desde el calendario de la racha, con lo
+  que va. Se copia como texto para compartir, sin tu nombre. Se arma con el historial, que guarda 400 días (el 31 de
+  enero todavía tiene entero el año anterior): sin días jugados ese año, no aparece.
 - **Misiones del día**: tres metas chicas que cambian cada día (ganar XP, terminar niveles, acertar seguidos…). Cada
   una da 10 XP; las tres, **XP doble en tus 3 próximas partidas**, sin reloj (se guardan hasta 30 partidas con XP doble). Con 30 misiones en un mes se gana la
   insignia de ese mes.

@@ -3,7 +3,7 @@
 import json
 import threading
 import time
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from unittest import mock, skipUnless
 
@@ -224,9 +224,9 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
                 self.assertIn(expected, " | ".join(response.json()["errors"]))
         cache.clear()
         # Más de un año de días: el navegador guarda solo el último (src/core/history.ts).
-        too_long = {f"20{y:02d}-01-{d:02d}": 1 for y in range(10, 25) for d in range(1, 29)}
+        too_long = {f"20{y:02d}-01-{d:02d}": 1 for y in range(10, 27) for d in range(1, 29)}
         response = self.api.put(URL, {"progress": sample_progress(history=too_long)})
-        self.assertIn("«history» tiene 420 días y el máximo es 400.", response.json()["errors"])
+        self.assertIn("«history» tiene 476 días y el máximo es 440.", response.json()["errors"])
         self.assertFalse(Progress.objects.exists())
 
     def test_counts_se_valida(self):
@@ -587,6 +587,26 @@ class MasteryAndAbilityTests(FreshCountersMixin, TestCase):
         response = self.api.put(URL, {"progress": progress})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.api.get(URL).json()["progress"], progress)
+
+    def test_historial_de_un_bisiesto_entero_al_31_de_enero(self):
+        # HISTORY_DAYS (src/core/history.ts): del 1 de enero de 2024 al 31 de enero de 2025, 397 días, para «Tu año».
+        start = date(2024, 1, 1)
+        days = [(start + timedelta(days=i)).isoformat() for i in range(397)]
+        self.assertEqual(days[-1], "2025-01-31")
+        progress = sample_progress(history={d: 10 for d in days}, frozenDays=days)
+        self.assertEqual(validate_progress(progress), [])
+
+    def test_jugado_desde_valido_y_mal_formado(self):
+        progress = sample_progress()
+        progress["levels"]["vim/modos"]["playedAt"] = "2026-11-30T14:05:00.000Z"
+        self.assertEqual(validate_progress(progress), [])
+        for value in (None, 1, "ayer", "2026-02-30T10:00:00Z", []):
+            with self.subTest(value=value):
+                progress["levels"]["vim/modos"]["playedAt"] = value
+                self.assertIn(
+                    "«levels.vim/modos.playedAt» tiene que ser una fecha y hora ISO, como 2026-11-30T14:05:00.000Z.",
+                    validate_progress(progress),
+                )
 
     def test_apertura_mal_formada(self):
         for value in (None, 1, True, []):

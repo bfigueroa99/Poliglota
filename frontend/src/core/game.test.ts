@@ -833,6 +833,25 @@ describe('prueba para saltar mundos', () => {
     expect(r.progress.levels['t/a'].skipped).toBeUndefined();
     expect(r.xp).toBeGreaterThan(50);
   });
+
+  it('un saltado que se juega guarda cuándo se jugó la primera vez (playedAt), y la fusión deja la más vieja', () => {
+    const skipped = applyPlacement(emptyProgress(), track, 0, 0, [], [track], day('2025-06-10')).progress;
+    const firstAt = skipped.levels['t/a'].firstAt;
+    const played = applyOutcome(skipped, outcome({ levelId: 'a' }), [track], day('2026-03-01')).progress;
+    // `firstAt` sigue siendo el del salto (el reto del día lo usa); `playedAt` es la partida.
+    expect(played.levels['t/a'].firstAt).toBe(firstAt);
+    expect(played.levels['t/a'].playedAt).toBe(day('2026-03-01').toISOString());
+    // Jugarlo otra vez no lo mueve.
+    const again = applyOutcome(played, outcome({ levelId: 'a' }), [track], day('2026-04-01')).progress;
+    expect(again.levels['t/a'].playedAt).toBe(day('2026-03-01').toISOString());
+    // Un nivel jugado sin saltar no lo necesita: se jugó en `firstAt`.
+    expect(applyOutcome(emptyProgress(), outcome({ levelId: 'a' }), [track], day('2026-03-01')).progress.levels['t/a'].playedAt).toBeUndefined();
+    // Dos dispositivos: queda la primera vez de verdad, de cualquiera de los dos; con uno saltado, la del otro.
+    const later = applyOutcome(skipped, outcome({ levelId: 'a' }), [track], day('2026-05-01')).progress;
+    expect(mergeProgress(later, played).levels['t/a'].playedAt).toBe(day('2026-03-01').toISOString());
+    expect(mergeProgress(skipped, later).levels['t/a'].playedAt).toBe(day('2026-05-01').toISOString());
+    expect(mergeProgress(skipped, skipped).levels['t/a'].playedAt).toBeUndefined();
+  });
 });
 
 describe('reto del día', () => {
