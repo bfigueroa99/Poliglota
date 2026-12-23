@@ -8,6 +8,7 @@ import { chicos, sinScrollHorizontal } from '../paginas/diseno';
 
 const BITACORA = findWorkshop('bitacora-de-a-bordo')!;
 const TURNOS = findWorkshop('turnos-de-guardia')!;
+const SENSORES = findWorkshop('lecturas-de-sensores')!;
 
 const editor = (page: import('@playwright/test').Page) => page.getByRole('textbox', { name: /^Tu código/ });
 
@@ -39,6 +40,27 @@ test('un lab de Python corre en el worker con Pyodide y se termina', async ({ pa
   await expect(page.getByRole('region', { name: 'Consola' })).toContainText('Guardias listas');
   const comentarios = page.getByRole('region', { name: 'Para escribirlo mejor' }).getByRole('listitem');
   await expect(comentarios).toHaveText(['Nota En Python no hace falta el ; al final de la línea.']);
+});
+
+test('un taller de Python hasta su paso con `raise`: el ValueError de la prueba no corta la página y dice qué falta', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/#taller-lecturas-de-sensores');
+  await expect(page.getByRole('heading', { level: 1, name: 'Lecturas de sensores' })).toBeVisible();
+  for (let i = 0; i < 4; i++) {
+    await editor(page).fill(SENSORES.steps[i].solution);
+    await page.getByRole('button', { name: 'Comprobar' }).click();
+    const seguir = page.getByRole('button', { name: `Seguir al paso ${i + 2}` });
+    await expect(seguir).toBeVisible({ timeout: 60_000 });
+    await seguir.click();
+  }
+  // El paso 5 empieza con el código del 4: su `parse_reading` lanza el ValueError de Python, no el propio.
+  await expect(editor(page)).toHaveValue(SENSORES.steps[3].solution);
+  await page.getByRole('button', { name: 'Comprobar' }).click();
+  await expect(page.getByText('No pasa:', { exact: false })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('if "=" not in line:', { exact: false })).toBeVisible();
+  await editor(page).fill(SENSORES.steps[4].solution);
+  await page.getByRole('button', { name: 'Comprobar' }).click();
+  await expect(page.getByRole('button', { name: 'Seguir al paso 6' })).toBeVisible({ timeout: 60_000 });
 });
 
 test('un bucle sin fin se corta a los 8 segundos sin colgar la página, y lo siguiente corre igual', async ({ page }) => {
