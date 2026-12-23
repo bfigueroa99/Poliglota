@@ -908,7 +908,10 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *El repaso y el reto son de su día*: la partida guarda el día de su lista. Al día siguiente ya no se ofrece ni se
     sigue (la lista de hoy es otra) y el repaso empieza de nuevo. La del reto se sigue solo si el reto de hoy trae las
     mismas partes, y guarda también lo que lo califica al cerrar (las teclas de Vim, los números del texto y dónde se
-    pidió ayuda). Si el reto ya se hizo en otra pestaña o en otro dispositivo, lo que quedó a medias se olvida.
+    pidió ayuda). Si el reto ya se hizo en otra pestaña o en otro dispositivo, lo que quedó a medias se olvida; el
+    repaso, también, si sus ejercicios ya no vencen hoy (seguirlo daría XP otra vez y movería sus cajas de nuevo).
+  - *Abrir no es jugar*: el repaso y el reto no tienen lección, así que no ocupan el lugar hasta la primera respuesta
+    (o la ayuda). Abrirlos para mirar no borra la partida a medias de un nivel.
   - *Recargar no da ventaja*: un ejercicio ya corregido se guarda como si se hubiera pulsado «Continuar» (el error
     sigue en la cola y la vida, perdida), y la ayuda o la solución ya vistas siguen contando. Todavía no se guarda lo
     que va de un reto de Vim o de un texto de mecanografía: recargar a mitad de uno lo empieza de nuevo, con las teclas

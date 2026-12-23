@@ -7,7 +7,7 @@ import { groupByArea } from '../content/areas';
 import { pathStages } from '../content/path';
 import { currentStreak, dailyXp, dayOf, isCompleted, nextLevel, playerLevel, puzzleStats, trackStats } from '../core/game';
 import { isDailyDone } from '../core/daily';
-import { clearSavedPlay, kindOf, loadSavedPlay, touchesSavedPlay, type SavedPlay } from '../core/resume';
+import { clearSavedPlay, kindOf, loadSavedPlay, reviewStillDue, touchesSavedPlay, type SavedPlay } from '../core/resume';
 import type { LevelSummary, TrackSummary } from '../core/types';
 import { PUZZLE_CATALOG, PUZZLE_KIND_IDS } from '../puzzles/catalog';
 import { useDevice } from '../pwa/device';
@@ -56,7 +56,9 @@ export function Home() {
     saved && !welcome
       ? kindOf(saved) === 'level'
         ? !!savedTrack
-        : saved.day === dayOf(now) && !(kindOf(saved) === 'daily' && isDailyDone(progress, saved.day))
+        : kindOf(saved) === 'review'
+          ? reviewStillDue(saved, progress.review, dayOf(now))
+          : saved.day === dayOf(now) && !isDailyDone(progress, saved.day)
       : false;
   const [discarded, setDiscarded] = useState(false);
   // Otra pestaña puede guardarla, terminarla o descartarla: la tarjeta la sigue.

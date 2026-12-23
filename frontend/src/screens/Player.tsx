@@ -528,6 +528,9 @@ export function Player({ spec }: { spec: PlaySpec }) {
       return;
     }
     if (phase !== 'play') return;
+    // El repaso y el reto no tienen lección: abrirlos no es jugarlos. Hasta la primera respuesta (o la ayuda), no
+    // ocupan el único lugar, que puede tener la partida a medias de un nivel.
+    if (saveKind !== 'level' && !ownsSaved.current && !turn.revealed && !turn.hint && !turn.gaveUp) return;
     let rest = queue;
     let at = { index: turn.index, attempt: turn.attempt, hint: turn.hint, gaveUp: turn.gaveUp };
     if (turn.revealed) {

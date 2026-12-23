@@ -6,7 +6,7 @@ import { dailyChallenge, dailyTrackIds, isDailyCodeDone, isDailyDone, type Daily
 import { abilityIn, isHard } from '../core/ability';
 import { dayOf } from '../core/game';
 import { catalogItems, difficultiesOf, pickPractice, QUICK_SIZE } from '../core/rounds';
-import { clearSavedPlay, loadSavedPlay, type SavedKind, type SavedPlay } from '../core/resume';
+import { clearSavedPlay, loadSavedPlay, reviewStillDue, type SavedKind, type SavedPlay } from '../core/resume';
 import { AHEAD_SIZE, dueExercises, exerciseKey, upcomingExercises, type DueExercise } from '../core/review';
 import { loadDailyShare } from '../core/storage';
 import type { SyntaxId, Track } from '../core/types';
@@ -91,10 +91,15 @@ export function ReviewSession() {
   const trackIds = [...new Set([...dueTracks, ...(saved?.items.map((it) => it.key.split('/')[0]) ?? [])])].sort();
   const tracks = useFullTracks(trackIds);
   const live = useMemo(() => (tracks ? dueExercises(progress.review, tracks, today).slice(0, SESSION_SIZE).map(toItem(tracks)) : null), [tracks, progress.review, today]);
-  const resumed = useMemo(() => (tracks && saved ? savedItems(saved, tracks) : null), [tracks, saved]);
-  // Al empezar, la lista se fija: mientras se repasa, el progreso cambia y la sesión no debe moverse.
+  // Ya repasado en otro dispositivo (sus ejercicios ya no vencen hoy), lo que quedó a medias no se sigue: se olvida.
+  const due = !!saved && reviewStillDue(saved, progress.review, today);
   const [session, setSession] = useState<{ items: SessionItem[]; resume?: SavedPlay } | null>(null);
-  const current = session ?? (resumed && saved ? { items: resumed, resume: saved } : live ? { items: live } : null);
+  useEffect(() => {
+    if (!session && saved && !due) clearSavedPlay(saved.id);
+  }, [session, saved, due]);
+  const resumed = useMemo(() => (tracks && saved && due ? savedItems(saved, tracks) : null), [tracks, saved, due]);
+  // Al empezar, la lista se fija: mientras se repasa, el progreso cambia y la sesión no debe moverse.
+  const current = session ?? (resumed && saved && due ? { items: resumed, resume: saved } : live ? { items: live } : null);
   useEffect(() => {
     if (!session && current && current.items.length > 0) setSession(current);
   }, [session, current]);

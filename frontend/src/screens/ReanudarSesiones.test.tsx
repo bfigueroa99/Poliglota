@@ -105,6 +105,7 @@ describe('el repaso del día a medias', () => {
     const start = prompt();
     await answer('no me acuerdo');
     const play = loadSavedPlay()!;
+    expect(play).toMatchObject({ kind: 'review', day: today });
     localStorage.setItem('poliglota:partida:v1', JSON.stringify({ ...play, day: addDays(today, -1) }));
 
     cleanup();
@@ -117,6 +118,59 @@ describe('el repaso del día a medias', () => {
     await screen.findByRole('textbox', { name: 'Tu respuesta' });
     expect(prompt()).toBe(start);
     expect(screen.getByRole('progressbar', { name: 'Avance' })).toHaveAttribute('aria-valuetext', '0 de 2 ejercicios');
+  });
+});
+
+describe('abrir el repaso no es jugarlo', () => {
+  it('abrirlo sin contestar no reemplaza la partida a medias de un nivel', async () => {
+    const today = dayOf(new Date());
+    const [a, b] = await twoInputs();
+    const python = BUNDLED_TRACKS.find((t) => t.id === 'python')!;
+    const level = python.worlds[0].levels[0];
+    seedProgress({ review: { [a.key]: { box: 2, due: today, misses: 0 }, [b.key]: { box: 2, due: today, misses: 0 } } });
+    const user = userEvent.setup();
+    renderApp(`#nivel-python--${level.id}`);
+    await user.click(await screen.findByRole('button', { name: 'Ir a los ejercicios' }));
+    expect(loadSavedPlay()).toMatchObject({ levelId: level.id });
+
+    cleanup();
+    renderApp('#repaso');
+    await screen.findByRole('textbox', { name: 'Tu respuesta' });
+    expect(loadSavedPlay()).toMatchObject({ levelId: level.id });
+    // Salir sin contestar tampoco la borra.
+    await user.click(button('Salir del repaso'));
+    expect(loadSavedPlay()).toMatchObject({ levelId: level.id });
+    // Contestar sí: desde ahí la partida es la del repaso.
+    cleanup();
+    renderApp('#repaso');
+    await screen.findByRole('textbox', { name: 'Tu respuesta' });
+    await answer('no me acuerdo');
+    expect(loadSavedPlay()).toMatchObject({ kind: 'review' });
+  });
+
+  it('el repaso a medias ya hecho en otro dispositivo no se ofrece ni se sigue: no da XP dos veces', async () => {
+    const today = dayOf(new Date());
+    const [a, b] = await twoInputs();
+    seedProgress({ review: { [a.key]: { box: 2, due: today, misses: 0 }, [b.key]: { box: 2, due: today, misses: 0 } } });
+    renderApp('#repaso');
+    await screen.findByRole('textbox', { name: 'Tu respuesta' });
+    await answer('no me acuerdo');
+    expect(loadSavedPlay()).toMatchObject({ kind: 'review' });
+
+    // Lo que trajo la fusión con el servidor: los dos ya se repasaron y vencen más adelante.
+    cleanup();
+    const later = { box: 3, due: addDays(today, 7), misses: 0 };
+    seedProgress({ review: { [a.key]: later, [b.key]: later } });
+    renderApp('');
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('link', { name: /Seguir la partida/ })).not.toBeInTheDocument();
+
+    cleanup();
+    renderApp('#repaso');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Nada que repasar hoy' })).toBeInTheDocument();
+    expect(loadSavedPlay()).toBeNull();
+    expect(savedProgress().xp).toBe(0);
+    expect(savedProgress().review![a.key]).toEqual(later);
   });
 });
 
@@ -176,6 +230,39 @@ describe('el reto del día a medias', () => {
     expect(within(parts).getAllByRole('listitem')[0].textContent).toMatch(new RegExp(`^Vim: ${keyCount(c.vim!.exercise.solution)} teclas?, par ${c.vim!.exercise.par}`));
     expect(savedProgress()).toMatchObject({ challengeDay: day });
     expect(loadSavedPlay()).toBeNull();
+  });
+
+  it('la ayuda pedida antes de recargar sigue contando al calificar', async () => {
+    let found: { day: string; c: DailyChallenge } | undefined;
+    for (let i = 0; i < 60 && !found; i++) {
+      const day = addDays('2026-12-01', i);
+      const tracks = await Promise.all(dailyTrackIds(day, IDS).map((id) => loadBundledTrack(id) as Promise<Track>));
+      const c = dailyChallenge({ ...emptyProgress(), onboarded: true }, day, IDS, tracks);
+      if (c.vim?.exercise.hint && c.track?.exercise.kind === 'input') found = { day, c };
+    }
+    if (!found) throw new Error('Ningún día de diciembre trae un reto de Vim con ayuda y un ejercicio de escribir');
+    const { day, c } = found;
+    on(day);
+    seedProgress();
+    const user = userEvent.setup();
+    renderApp('#reto');
+    await screen.findByRole('textbox', { name: /Editor Vim/ });
+    await user.click(screen.getByRole('button', { name: /¿Necesitas ayuda\?/ }));
+    expect(loadSavedPlay()).toMatchObject({ kind: 'daily', helped: [0] });
+
+    cleanup();
+    renderApp('#reto');
+    const editor = await screen.findByRole('textbox', { name: /Editor Vim/ });
+    expect(screen.getByText('Ayuda:')).toBeInTheDocument();
+    await user.click(editor);
+    await user.keyboard(vimTyped(c.vim!.exercise.solution));
+    await user.click(button('Continuar'));
+    await user.keyboard(typed(c.typing!.exercise.text));
+    await user.click(button('Continuar'));
+    await answer(c.track!.exercise.kind === 'input' ? c.track!.exercise.answers[0] : '');
+    await user.click(button('Continuar'));
+    const parts = screen.getByRole('list', { name: 'Cómo te fue' });
+    expect(within(parts).getAllByRole('listitem')[0]).toHaveTextContent(/ · con ayuda ✗ sin XP$/);
   });
 
   it('el reto ya hecho (en otra pestaña o en otro dispositivo) no se ofrece ni se sigue: se olvida', async () => {

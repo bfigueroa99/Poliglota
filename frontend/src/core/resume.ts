@@ -73,6 +73,14 @@ export interface SavedPlay {
   helped?: number[];
 }
 
+/**
+ * Si el repaso guardado sigue siendo el de hoy: todos sus ejercicios vencen hoy o antes. Si el repaso se hizo en otro
+ * dispositivo (la fusión con el servidor los movió de fecha), seguirlo daría XP otra vez y movería sus cajas de nuevo.
+ */
+export function reviewStillDue(play: SavedPlay, review: Record<string, { due: string }> | undefined, today: string): boolean {
+  return play.kind === 'review' && play.day === today && play.items.every(({ key }) => (review?.[key]?.due ?? '9999-12-31') <= today);
+}
+
 /** Qué se jugaba en una partida guardada. */
 export function kindOf(play: Pick<SavedPlay, 'kind'>): SavedKind {
   return play.kind ?? 'level';
