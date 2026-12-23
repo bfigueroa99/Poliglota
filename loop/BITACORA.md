@@ -1380,3 +1380,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #174 (sigue abierto: faltan `c` y `p` sobre un bloque); comenta #207
 - PR: #211
 - Siguiente: #174, `c` en el bloque visual (borra el bloque y escribe en cada línea), con su reto
+
+## Loop 115 · ISSUE · 2026-12-23
+- Qué: comentarios de estilo al pasar un paso de un taller o un lab (#180). La pantalla muestra «Para escribirlo mejor» con uno o dos comentarios que no bloquean, y no muestra nada si el código está limpio. El aviso para el lector de pantalla dice cuántas ideas hay. `workshopComments` usa las reglas de los comentarios del banco, menos las de `print` y `console.log` (en un taller, imprimir es lo que se pide). Regla nueva de JavaScript, también para el banco: `index-loop` sugiere `for…of` cuando un `for (let i = 0; i < xs.length; i++) { … }` solo lee `xs[i]`. Ahora hay 4 reglas en JavaScript y 5 en Python. Al limpiar el código, lo de dentro de `${…}` y de `{…}` en una f-string se lee como código. Los `<code>` de los comentarios van sin ligaduras.
+- Por qué: el parte dio ISSUE con 5 pedidos del dueño. La sesión pidió preferir uno que el jugador notara fuera de Vim, después de dos iteraciones de #174, así que tomé #180.
+- Verificación: la línea base dio `LÍNEA BASE VERDE · loop: pruebas: 140, frontend: tests: 2130, backend: tests: 282`. Antes del cambio, `npx vitest run src/puzzles/banco/rules.test.ts src/workshops/content.test.ts` dio `5 failed | 52 passed`, con `workshopComments is not a function` y `expected [] to deeply equal [ 'index-loop' ]`. Sin el cambio en `Workshops.tsx`, la prueba de pantalla falla con `Unable to find … "Para escribirlo mejor"`. Sin el CSS, la e2e de las ligaduras da `Received: "normal"`. Las pruebas de la revisión, antes de su arreglo, dieron `3 failed | 22 passed`. Con todo arreglado, `npx vitest run src/puzzles/banco/ src/workshops/` da `154 passed`, con las soluciones de las katas sin comentarios. Las capturas en Chromium sobre `vite preview` a 390 y 1280 px mostraron `===` dibujado como un solo signo; con el arreglo se lee tal cual. `npx playwright test --trace off` dio `75 passed (2.1m)`. Puerta: `verificar: VERDE (121 s)` y `verificar: VERDE (115 s)`, las dos con `PUERTA VERDE · sello guardado` y con 2137 y 2140 tests de frontend.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Encontró 3 cosas que arreglar, todas arregladas y cada una con su prueba vista fallar antes:
+  - Una plantilla `${i}: ${xs[i]}` hacía saltar `index-loop`, porque la limpieza borraba lo de dentro de `${…}`.
+  - Lo mismo con una f-string y `range-len`, que ya pasaba antes de este cambio pero ahora se veía en los talleres.
+  - Un `for` sin llaves solo tomaba su primera línea; ahora se calla.
+  Encontró también 3 menores, todos aplicados: una escritura por desestructuración o con `delete` no se detectaba; con `var` el índice sigue vivo después del bucle, y ahora solo se acepta `let`; y el foco va a «Seguir», con los comentarios después y el aviso sin nombrarlos, así que ahora el aviso los nombra.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (los arreglos de la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (cada regla, vista fallar antes); la revisión de accesibilidad de la pantalla tocada: axe en la prueba de pantalla, el aviso de `role="status"` y las ligaduras
+- Issues: Refs #180
+- PR: #212
+- Siguiente: más reglas seguras para los comentarios de estilo (banco y talleres), por ejemplo una variable que se asigna y nunca se lee, o `let` que nunca se reasigna y podría ser `const`. Cada una con sus casos en que se calla.
