@@ -2458,3 +2458,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207 (sigue abierto)
 - PR: #291
 - Siguiente: de #207, `H` `M` `L`, `gj` `gk` `g0` `g$`, `<BS>` y espacio entre líneas, y el operador `=`.
+
+## Loop 171 · ISSUE · 2026-12-23
+- Qué: `H`, `M` y `L` llevan arriba, al medio y abajo de la pantalla (aquí, el texto entero), con cuenta, con operadores, en visual y como salto para `''`. Antes no hacían nada.
+- Por qué: son movimientos básicos que cualquier guía de Vim enseña junto a `gg` y `G`; estaban en las diferencias con Vim anotadas en #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 362, frontend: tests: 3177`. 20 casos sacados de Vim 9.1, que antes fallaban. Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), contra Vim: sin hallazgos en este cambio.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: las tres de turno se saltaron, con su motivo en el commit.
+- Issues: #207 (sigue abierto)
+- PR: #293
+- Siguiente: de #207, `gj` `gk` `g0` `g$`; `I` y `A` con texto seleccionado; `<BS>` y espacio entre líneas; el operador `=`.
