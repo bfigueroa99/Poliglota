@@ -1862,6 +1862,42 @@ describe('movimientos por palabras con emojis (#207)', () => {
   });
 });
 
+describe('ir a un porcentaje, a una columna y cuentas en la última línea (#207)', () => {
+  it('N%, N| y las cuentas de g_ y _ hacen lo mismo que Vim', () => {
+    // Lo esperado salió de `loop.py vim` con el mismo texto, las mismas teclas y el mismo cursor.
+    const casos: [string, string, Pos, string, Pos][] = [
+      // `50%` va a la mitad del archivo, por líneas; más de 100 falla.
+      ['uno\ndos\ntres\ncuatro', '50%', [0, 1], 'uno\ndos\ntres\ncuatro', [1, 0]],
+      ['uno\ndos\ntres\ncuatro', '101%', [2, 1], 'uno\ndos\ntres\ncuatro', [2, 1]],
+      ['uno\ndos\n  tres\ncuatro', 'd75%', [0, 1], 'cuatro', [0, 0]],
+      ['uno\ndos\ntres\ncuatro', 'G25%``x', [1, 0], 'uno\ndos\ntres\nuatro', [3, 0]],
+      ['uno (dos)\ntres', '2%', [1, 1], 'uno (dos)\ntres', [0, 0]],
+      // `4|` va a la cuarta columna de la pantalla: un tab llega hasta el múltiplo de 8 y un emoji ocupa dos.
+      ['abcdefgh', '4|x', [0, 0], 'abcefgh', [0, 3]],
+      ['abcdefgh', '|x', [0, 3], 'bcdefgh', [0, 0]],
+      ['abcdefgh', 'd4|', [0, 0], 'defgh', [0, 0]],
+      ['abcdefgh', 'd4|', [0, 6], 'abcgh', [0, 3]],
+      ['abcd', 'd9|', [0, 0], 'd', [0, 0]],
+      ['abcd', 'v9|d', [0, 1], 'a', [0, 0]],
+      ['abcdefgh\nab\nabcdefgh', '6|jjx', [0, 0], 'abcdefgh\nab\nabcdegh', [2, 5]],
+      ['a\tbcd', '10|x', [0, 0], 'a\tbd', [0, 3]],
+      ['a\tbcd', '5|x', [0, 0], 'abcd', [0, 1]],
+      ['a👋bcd', '4|x', [0, 0], 'a👋cd', [0, 3]],
+      ['a👋bcd', '3|x', [0, 0], 'abcd', [0, 1]],
+      // En la última línea, `2g_` y `2_` no tienen adónde bajar y fallan; antes, llegan hasta donde se puede.
+      ['uno\ndos', '3g_x', [0, 0], 'uno\ndo', [1, 1]],
+      ['uno\ndos', '2g_x', [1, 0], 'uno\nos', [1, 0]],
+      ['abcdefg\nab', '3g_k', [1, 0], 'abcdefg\nab', [0, 6]],
+      ['uno\n  dos', 'd2_', [1, 3], 'uno\n  dos', [1, 3]],
+      ['uno\n  dos', 'd9_', [0, 1], '', [0, 0]],
+    ];
+    for (const [texto, teclas, cursor, esperado, fin] of casos) {
+      const v = run(texto, teclas, cursor);
+      expect([texto, teclas, v.text, v.cursor]).toEqual([texto, teclas, esperado, fin]);
+    }
+  });
+});
+
 describe('deshacer, rehacer y repetir', () => {
   it('una flecha en insertar corta el deshacer y lo que repite `.`, como Vim', () => {
     // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`): [texto, teclas, cursor de partida, texto, cursor, modo].

@@ -719,6 +719,19 @@ export function widthAt(line: string, col: number): number {
   return /[\uD800-\uDBFF]/.test(line[col] ?? '') && /[\uDC00-\uDFFF]/.test(line[col + 1] ?? '') ? 2 : 1;
 }
 
+/**
+ * La columna del carácter que se ve en la columna `screen` de la pantalla, desde 0, como `coladvance` de Vim: un tab
+ * llega hasta el próximo múltiplo de 8 y un emoji ocupa dos. Si la línea no llega tan lejos, su largo.
+ */
+export function colAtScreen(line: string, screen: number): number {
+  let seen = 0;
+  for (let c = 0; c < line.length; c += widthAt(line, c)) {
+    seen += line[c] === '\t' ? 8 - (seen % 8) : widthAt(line, c);
+    if (seen > screen) return c;
+  }
+  return line.length;
+}
+
 /** La columna donde empieza el carácter que ocupa `col`: una menos si `col` cae en la segunda mitad de un emoji. */
 export function charStart(line: string, col: number): number {
   return col > 0 && col < line.length && widthAt(line, col - 1) === 2 ? col - 1 : col;
