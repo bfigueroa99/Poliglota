@@ -666,6 +666,77 @@ class PuertaPiezasTest(unittest.TestCase):
         self.assertIn("'loop: check'", texto)
         self.assertIn("'loop: pruebas'", texto)
 
+    def test_los_carriles_dependen_de_la_carga(self):
+        self.assertEqual(L.carriles(lambda: (0.5, 4)), "2")
+        self.assertEqual(L.carriles(lambda: (2.0, 4)), "2")
+        self.assertEqual(L.carriles(lambda: (2.1, 4)), "1")  # otra puerta ya corre
+        self.assertEqual(L.carriles(lambda: (0.0, 2)), "1")  # no hay núcleos para los dos
+
+
+class VerificarTest(unittest.TestCase):
+    """`scripts/verificar.mjs` de verdad, con órdenes falsas en vez de npx y python: qué corre, qué corre a la vez y
+    qué dice cuando algo falla."""
+
+    PASOS = ["loop: check", "loop: pruebas", "frontend: tipos", "frontend: tests", "frontend: build", "backend: tests",
+             "backend: migraciones", "backend: chequeo"]
+    # Anota cuándo empieza y termina cada orden; los tests del frontend duran más que cada uno de los otros.
+    FALSA = '''#!/bin/sh
+case "$*" in *vitest*) n=vitest; d=0.6;; *) n="$*"; d=0.05;; esac
+echo "+$n" >> "$REGISTRO"
+echo "salida de $n"
+sleep $d
+echo "fin de $n" >&2
+echo "-$n" >> "$REGISTRO"
+case "$*" in *"$FALLA"*) exit 1;; esac
+'''
+
+    def correr(self, falla="nada-falla", carriles="", sin_permiso=""):
+        with tempfile.TemporaryDirectory() as d:
+            raiz = Path(d)
+            for sub in ("scripts", "bin", "frontend/node_modules", "backend/.venv/bin", "loop"):
+                (raiz / sub).mkdir(parents=True)
+            shutil.copy(L.RAIZ / "scripts/verificar.mjs", raiz / "scripts/verificar.mjs")
+            for f in ("bin/npx", "bin/python3", "backend/.venv/bin/python"):
+                (raiz / f).write_text(self.FALSA)
+                (raiz / f).chmod(0o644 if f == sin_permiso else 0o755)
+            registro = raiz / "registro"
+            env = {**os.environ, "PATH": f"{raiz / 'bin'}:{os.environ['PATH']}", "REGISTRO": str(registro),
+                   "FALLA": falla, "VERIFICAR_CARRILES": carriles}
+            r = subprocess.run(["node", "scripts/verificar.mjs"], cwd=raiz, env=env, text=True,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            return r.returncode, r.stdout, registro.read_text().splitlines()
+
+    def test_corre_todos_los_pasos_a_la_vez_que_los_tests_del_frontend(self):
+        codigo, salida, registro = self.correr()
+        self.assertEqual((codigo, L.veredicto_verificar(salida)), (0, (True, [])), salida)
+        self.assertEqual(sorted(L.partir_salida(salida)), sorted(self.PASOS))
+        self.assertEqual(len(registro), 16)
+        i, f = registro.index("+vitest"), registro.index("-vitest")
+        self.assertGreater(f - i, 1, registro)  # algo más corrió mientras tanto
+        otros = [x for x in registro if "vitest" not in x]
+        self.assertTrue(all(a[1:] == b[1:] for a, b in zip(otros[::2], otros[1::2])), otros)  # los demás, de a uno
+        for nombre, texto in L.partir_salida(salida).items():
+            self.assertEqual((texto.count("salida de"), texto.count("fin de")), (1, 1), nombre)  # sin mezclarse
+
+    def test_con_un_carril_van_de_a_uno(self):
+        codigo, salida, registro = self.correr(carriles="1")
+        self.assertEqual(codigo, 0, salida)
+        self.assertEqual(list(L.partir_salida(salida)), self.PASOS)
+        self.assertEqual(registro.index("-vitest") - registro.index("+vitest"), 1, registro)
+
+    def test_un_paso_rojo_en_cualquier_carril_deja_roja_la_puerta_y_no_corta_los_demas(self):
+        for falla, nombre in (("vitest", "frontend: tests"), ("manage.py check", "backend: chequeo"),
+                              ("unittest", "loop: pruebas")):
+            codigo, salida, registro = self.correr(falla=falla)
+            self.assertEqual((codigo, L.veredicto_verificar(salida)), (1, (False, [nombre])), salida)
+            self.assertEqual(len(registro), 16)
+
+    def test_una_orden_que_no_arranca_es_roja(self):
+        codigo, salida, _ = self.correr(sin_permiso="backend/.venv/bin/python")
+        self.assertEqual((codigo, L.veredicto_verificar(salida)), (1, (False, self.PASOS[5:])), salida)
+        self.assertIn("EACCES", L.partir_salida(salida)["backend: tests"])
+
+
     def test_sin_dependencias_entorno_incompleto(self):
         with tempfile.TemporaryDirectory() as d:
             subprocess.run(["git", "init", "-q", d], check=True)

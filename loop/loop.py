@@ -676,6 +676,13 @@ def carga_actual() -> tuple[float, int]:
     return os.getloadavg()[0], nucleos
 
 
+def carriles(medir=carga_actual) -> str:
+    """«2» si caben los tests del frontend (2 workers) y el resto de la puerta a la vez; «1» si la máquina ya viene
+    cargada con otra corrida: a la vez solo harían más lentas a las dos, y caer por tiempo a las de pantalla."""
+    c, n = medir()
+    return "2" if n >= 4 and c <= n / 2 else "1"
+
+
 def esperar_calma(medir, dormir, tope: float = CALMA_S, paso: float = 10) -> tuple[float, int]:
     """Espera, como mucho `tope` s, a que la carga baje de los núcleos; devuelve la última medida."""
     c, n = medir()
@@ -729,6 +736,7 @@ def puerta(base: bool, raiz: Path = RAIZ, correr=None, repetir=None, carga=None,
             return 0
     env = dict(os.environ)
     env.setdefault("VERIFICAR_HILOS", "2")  # el límite de CPU declarado (loop/PROGRAMADOR.md, «Carga»)
+    env.setdefault("VERIFICAR_CARRILES", carriles())
     t0 = time.time()
     if correr is None:
         r = subprocess.run(["npm", "run", "--silent", "verificar"], cwd=raiz, text=True, env=env,

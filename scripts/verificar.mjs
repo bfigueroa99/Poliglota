@@ -4,7 +4,11 @@
 //
 // VERIFICAR_HILOS=<n> limita los workers de Vitest: en un contenedor compartido con otras corridas, todos los
 // núcleos para una sola suite la hacen más lenta para todos (y a veces la hace caer por tiempo).
-import { spawnSync } from 'node:child_process';
+//
+// Los pasos no dependen entre sí: los tests del frontend, que son más de la mitad del tiempo, corren a la vez que los
+// demás, que siguen de a uno. Cada paso se imprime entero al terminar, así las salidas no se mezclan.
+// VERIFICAR_CARRILES=1 los corre todos de a uno (`loop.py puerta` lo pone si la máquina ya viene cargada).
+import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,12 +44,41 @@ if (python === 'python3') {
   );
 }
 
-const fallidos = [];
-for (const [nombre, cwd, cmd, args] of pasos) {
-  console.error(`\n── ${nombre} ──`);
-  const r = spawnSync(cmd, args, { cwd, stdio: 'inherit', env: { ...process.env, DJANGO_DEBUG: process.env.DJANGO_DEBUG ?? '1' } });
-  if (r.status !== 0) fallidos.push(nombre);
-}
+const correr = ([nombre, cwd, cmd, args]) =>
+  new Promise((listo) => {
+    const env = { ...process.env, DJANGO_DEBUG: process.env.DJANGO_DEBUG ?? '1' };
+    const p = spawn(cmd, args, { cwd, stdio: ['inherit', 'pipe', 'pipe'], env });
+    const trozos = [];
+    let cerrado = false;
+    const cerrar = (ok) => {
+      if (cerrado) return;
+      cerrado = true;
+      process.stdout.write(`\n── ${nombre} ──\n${Buffer.concat(trozos).toString('utf8')}\n`);
+      listo(ok ? [] : [nombre]);
+    };
+    p.stdout.on('data', (d) => trozos.push(d));
+    p.stderr.on('data', (d) => trozos.push(d));
+    // Una orden que ni siquiera arranca (falta el programa) es un paso rojo, no uno que se salta.
+    p.on('error', (e) => {
+      trozos.push(Buffer.from(`${e}\n`));
+      cerrar(false);
+    });
+    p.on('close', (codigo) => cerrar(codigo === 0));
+  });
+
+const deAUno = async (lista) => {
+  const rojos = [];
+  for (const paso of lista) rojos.push(...(await correr(paso)));
+  return rojos;
+};
+
+const LARGO = 'frontend: tests';
+const carriles =
+  process.env.VERIFICAR_CARRILES === '1'
+    ? [pasos]
+    : [pasos.filter(([nombre]) => nombre === LARGO), pasos.filter(([nombre]) => nombre !== LARGO)];
+const rojos = (await Promise.all(carriles.map(deAUno))).flat();
+const fallidos = pasos.map(([nombre]) => nombre).filter((nombre) => rojos.includes(nombre));
 
 console.log(fallidos.length === 0 ? 'verificar: VERDE' : `verificar: ROJO (${fallidos.join(', ')})`);
-process.exit(fallidos.length === 0 ? 0 : 1);
+process.exitCode = fallidos.length === 0 ? 0 : 1;
