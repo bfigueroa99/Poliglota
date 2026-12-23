@@ -1332,3 +1332,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #177 (completo)
 - PR: #206
 - Siguiente: #193, el cursor a mitad de un emoji al salir de insertar o reemplazar: un error que el jugador ve, antes que otro borde suelto del motor
+
+## Loop 111 · ISSUE · 2026-12-23
+- Qué: el motor de Vim ya no parte un carácter fuera del plano básico (un emoji, dos unidades UTF-16) al salir de insertar o reemplazar: con Esc el cursor vuelve el carácter entero, y `.` ya no mete medio emoji. Backspace, Supr y ←/→ en insertar, Backspace en reemplazar y `a` en normal también cuentan el carácter entero. Para eso hay dos funciones nuevas en `vim/text.ts`, `widthBefore` y `widthAt`.
+- Por qué: el parte dio ISSUE (6 pedidos del dueño) y tomé #193, el «Siguiente» del Loop 110: un error que el jugador ve.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 140, frontend: tests: 1877, backend: tests: 282`. La prueba nueva de `engine.test.ts` tiene 18 casos, con lo esperado sacado de `loop.py vim TEXTO TECLAS --set ai --set backspace=indent,eol,start` (Vim 9.1). Por ejemplo, `ab` + `i😀<Esc>.` da `{"texto": "😀😀ab", "modo": "normal", "cursor": [0, 0]}` y `ab` + `a😀<Esc>.` da `{"texto": "a😀😀b", "modo": "normal", "cursor": [0, 3]}`. Sin el cambio fallan 16 de los primeros 17 (con `expect.soft`; uno da `'�😀�ab', [0, 2]`), y el caso de la revisión también falló antes de su arreglo (`'a�😀�b', [0, 2]`). Puerta: `verificar: VERDE (144 s)` y, tras la revisión, `verificar: VERDE (144 s)`, las dos con `PUERTA VERDE · sello guardado`.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`), con 725 casos nuevos de tres vías, unos 2.100 de arneses previos y 303 retos. Encontró una regresión, ya arreglada con su caso: Esc ahora deja el cursor al inicio del emoji, así que `a` caía entre sus mitades (`ab` + `a😀<Esc>.`). `a` ahora avanza el carácter entero, lo que además arregla `ax<Esc>` sobre un emoji, que ya estaba mal en `dev`. Menores: el orden del import, aplicado. Los demás van al issue #207: `l`, `h`, `x`, `cl`, `s`, `p` y ↑/↓ en insertar siguen partiendo emojis, y `loop.py vim` mide mal las columnas con caracteres combinados.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (`a`, tras la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba, vista fallar sin el cambio)
+- Issues: Refs #193; abre #207
+- PR: #208
+- Siguiente: #207, los movimientos de normal que parten un emoji (`l`, `h`, `x`, `cl`, `s`, `p`)

@@ -1154,6 +1154,40 @@ describe('modo reemplazar (R)', () => {
     }
   });
 
+  it('salir de insertar o reemplazar, Backspace y las flechas no parten un carácter fuera del plano básico (#193)', () => {
+    // Lo esperado sale de `loop.py vim --set ai --set backspace=indent,eol,start` (vim 9.1, `feedkeys`). Las columnas
+    // van en UTF-16: un emoji ocupa dos, y el cursor nunca queda entre sus dos mitades.
+    const cases: [string, string, string, Pos][] = [
+      ['ab', 'R😀<Esc>', '😀b', [0, 0]],
+      ['ab', 'R😀<Esc>.', '😀b', [0, 0]],
+      ['abcd', 'R😀😀<Esc>', '😀😀cd', [0, 2]],
+      ['ab', 'i😀<Esc>.', '😀😀ab', [0, 0]],
+      ['ab', 'A😀<Esc>', 'ab😀', [0, 2]],
+      ['ab', 'A😀<Esc>.', 'ab😀😀', [0, 4]],
+      // `a` sobre un emoji escribe después de sus dos mitades.
+      ['ab', 'a😀<Esc>.', 'a😀😀b', [0, 3]],
+      ['😀b', 'ax<Esc>', '😀xb', [0, 2]],
+      ['ab', '3A😀<Esc>', 'ab😀😀😀', [0, 6]],
+      ['ab', 'o😀<Esc>', 'ab\n😀', [1, 0]],
+      ['ab', 'a😀x<BS><Esc>', 'a😀b', [0, 1]],
+      // Backspace borra el emoji entero, también el que ya estaba antes de entrar.
+      ['ab', 'a😀<BS><Esc>', 'ab', [0, 0]],
+      ['😀😀', 'A<BS><Esc>', '😀', [0, 0]],
+      ['ab😀', 'A<BS><Esc>', 'ab', [0, 1]],
+      // Las flechas cruzan el emoji de una vez.
+      ['ab', 'A😀<Left><Esc>', 'ab😀', [0, 1]],
+      ['ab', 'A😀<Left>x<Esc>', 'abx😀', [0, 2]],
+      ['a😀', '0a<Right>x<Esc>', 'a😀x', [0, 3]],
+      ['a😀b', '0a<Right><Esc>', 'a😀b', [0, 1]],
+      // Supr también borra el emoji entero.
+      ['a😀b', '0a<Del><Esc>', 'ab', [0, 0]],
+    ];
+    for (const [text, keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, 'normal']);
+    }
+  });
+
   it('la cuenta, `.`, deshacer, las macros y :normal, como Vim', () => {
     // Lo esperado sale de `loop.py vim --set ai --set backspace=indent,eol,start` (vim 9.1, `feedkeys`).
     const cases: [string, string, Pos, string, Pos, string][] = [

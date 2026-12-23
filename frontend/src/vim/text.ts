@@ -665,3 +665,17 @@ export function firstNonBlank(line: string): number {
 export function indentOf(line: string): string {
   return /^[ \t]*/.exec(line)![0];
 }
+
+/**
+ * Cuántas unidades UTF-16 ocupa el carácter que termina justo antes de `col`: 2 si es un carácter fuera del plano
+ * básico (un emoji, un par sustituto), 1 si no. Las columnas del motor van en UTF-16, y Vim nunca deja el cursor entre
+ * las dos mitades de un carácter.
+ */
+export function widthBefore(line: string, col: number): number {
+  return col > 1 && /[\uDC00-\uDFFF]/.test(line[col - 1]) && /[\uD800-\uDBFF]/.test(line[col - 2]) ? 2 : 1;
+}
+
+/** Cuántas unidades UTF-16 ocupa el carácter que empieza en `col` (ver `widthBefore`). */
+export function widthAt(line: string, col: number): number {
+  return /[\uD800-\uDBFF]/.test(line[col] ?? '') && /[\uDC00-\uDFFF]/.test(line[col + 1] ?? '') ? 2 : 1;
+}
