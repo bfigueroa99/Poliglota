@@ -3,7 +3,7 @@
 // comentarios del banco y los iniciadores.
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import { analyze, withoutCommentsAndStrings } from './analyzer';
+import { analyze, withoutCommentsAndStrings, workshopComments } from './analyzer';
 import type { CaseReport, JudgeOutcome } from './judge';
 import { kataResult, rememberLang, rememberSubmission, solvedLangs, submissionsOf, SUBMISSIONS_KEPT } from './rules';
 import { starterFor } from './starters';
@@ -106,10 +106,59 @@ describe('comentarios del banco', () => {
     expect(ids('def f(xs):\n    t = 0\n    for i in range(len(xs)):\n        t += xs[ i ]\n    return i', 'python')).toEqual(['range-len']);
   });
 
+  it('JavaScript: un for con índice que solo lee la lista se puede escribir con for…of', () => {
+    expect(ids('function f(xs) {\n  let t = 0;\n  for (let i = 0; i < xs.length; i++) {\n    t += xs[i];\n  }\n  return t;\n}', 'javascript')).toEqual(['index-loop']);
+    expect(ids('function f(xs) {\n  let t = 0;\n  for (let i = 0; i < xs.length; i += 1) t += xs[ i ];\n  return t;\n}', 'javascript')).toEqual(['index-loop']);
+    expect(ids('let t = 0;\nfor (let $i = 0; $i < $xs.length; ++$i) t += $xs[$i];', 'javascript')).toEqual(['index-loop']);
+    expect(ids('let t = 0;\nfor (let $i = 0; $i < $xs.length; ++$i) t += $xs[$i] + $i;', 'javascript')).toEqual([]);
+  });
+
+  it('el for con índice no se comenta si el índice o la lista sirven para algo más', () => {
+    const loop = (header: string, body: string) => `function f(xs, ys) {\n  let t = 0;\n  for (${header}) {\n${body}\n  }\n  return t;\n}`;
+    // El índice se usa solo, en otra lista o con una cuenta.
+    expect(ids(loop('let i = 0; i < xs.length; i++', '    if (xs[i] > 0) return i;'), 'javascript')).toEqual([]);
+    expect(ids(loop('let i = 0; i < xs.length; i++', '    t += xs[i] * ys[i];'), 'javascript')).toEqual([]);
+    expect(ids(loop('let i = 0; i < xs.length; i++', '    t += xs[i + 1];'), 'javascript')).toEqual([]);
+    // Escribe en la lista o la cambia mientras la recorre: for…of no sirve igual.
+    expect(ids(loop('let i = 0; i < xs.length; i++', '    xs[i] = 0;'), 'javascript')).toEqual([]);
+    expect(ids(loop('let i = 0; i < xs.length; i++', '    xs[i]++;'), 'javascript')).toEqual([]);
+    expect(ids(loop('let i = 0; i < xs.length; i++', '    t += xs[i];\n    xs.push(1);'), 'javascript')).toEqual([]);
+    // No empieza en 0, no llega al final o no avanza de a uno.
+    expect(ids(loop('let i = 1; i < xs.length; i++', '    t += xs[i];'), 'javascript')).toEqual([]);
+    expect(ids(loop('let i = 0; i < xs.length - 1; i++', '    t += xs[i];'), 'javascript')).toEqual([]);
+    expect(ids(loop('let i = 0; i < xs.length; i += 2', '    t += xs[i];'), 'javascript')).toEqual([]);
+  });
+
   it('nada en un código limpio, y nada por lo que diga un comentario o un texto', () => {
     expect(ids('function f(a) {\n  // no uses var ni ==\n  const s = "a == b; var x";\n  return a.sort((x, y) => x - y) === s;\n}', 'javascript')).toEqual([]);
     expect(ids('def f(a):\n    # print(a) == None\n    s = "range(len(a));"\n    return a is None or s != ""', 'python')).toEqual([]);
     expect(withoutCommentsAndStrings('x = "#no"  # sí', 'python')).toBe('x = ""  ');
+  });
+});
+
+describe('comentarios de estilo en los talleres', () => {
+  const ids = (code: string, lang: 'javascript' | 'python') => workshopComments(code, lang).map((c) => c.id);
+
+  it('sin las notas de print y console.log: en un taller, imprimir es lo que se pide', () => {
+    expect(ids('console.log("Bitácora abierta");', 'javascript')).toEqual([]);
+    expect(ids('print("Bitácora abierta")', 'python')).toEqual([]);
+  });
+
+  it('las mismas reglas que en el banco, cuatro o más por lenguaje', () => {
+    expect(ids('var t = 0;', 'javascript')).toEqual(['var']);
+    expect(ids('let ok = t == 0;', 'javascript')).toEqual(['loose-equality']);
+    expect(ids('const xs = [10, 9, 1].sort();', 'javascript')).toEqual(['sort-without-compare']);
+    expect(ids('let t = 0;\nfor (let i = 0; i < xs.length; i++) t += xs[i];', 'javascript')).toEqual(['index-loop']);
+    expect(ids('t = 0\nfor i in range(len(xs)):\n    t += xs[i]', 'python')).toEqual(['range-len']);
+    expect(ids('ok = t == None', 'python')).toEqual(['none-equality']);
+    expect(ids('if ok == True:\n    t = 1', 'python')).toEqual(['bool-equality']);
+    expect(ids('def f(xs=[]):\n    return xs', 'python')).toEqual(['mutable-default']);
+    expect(ids('t = 0;', 'python')).toEqual(['semicolon']);
+  });
+
+  it('dos como mucho, para que no tapen lo que importa: que el paso pasó', () => {
+    expect(ids('var t = 0;\nif (t == 0) t = [3, 1].sort();', 'javascript')).toEqual(['var', 'loose-equality']);
+    expect(ids('def f(a=[]):\n    if a == None or a == True:\n        return 0;', 'python')).toHaveLength(2);
   });
 });
 

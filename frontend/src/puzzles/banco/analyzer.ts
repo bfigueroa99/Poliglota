@@ -36,6 +36,12 @@ const JS_RULES: Rule[] = [
     test: (c) => /\.sort\(\s*\)/.test(c),
   },
   {
+    id: 'index-loop',
+    kind: 'sugerencia',
+    text: '`for (let i = 0; i < datos.length; i++)` que solo lee `datos[i]` se escribe mejor `for (const dato of datos)`: sin índice que se pueda equivocar.',
+    test: indexLoopOnlyReadsItsList,
+  },
+  {
     id: 'leftover-log',
     kind: 'nota',
     text: 'Quedó un `console.log`: sirve mientras buscas un error, pero en la solución terminada sobra.',
@@ -101,6 +107,41 @@ function indexOnlyReadsItsList(code: string): boolean {
 }
 
 /**
+ * `for (let i = 0; i < xs.length; i++)` cuyo cuerpo usa `i` solo para leer `xs[i]` y no nombra `xs` de otra forma.
+ * Si escribe `xs[i]`, cambia la lista (`xs.push`) o usa el índice para algo más, el índice hace falta y no se comenta.
+ */
+function indexLoopOnlyReadsItsList(code: string): boolean {
+  const header = /\bfor\s*\(\s*(?:let|var)\s+([\w$]+)\s*=\s*0\s*;\s*\1\s*<\s*([\w$]+)\.length\s*;\s*(?:\1\s*\+\+|\+\+\s*\1|\1\s*\+=\s*1)\s*\)/g;
+  for (const m of code.matchAll(header)) {
+    // `$` vale en un nombre de JavaScript y en una expresión regular es un ancla: se escapa.
+    const [index, list] = [m[1], m[2]].map((name) => name.replace(/\$/g, '\\$'));
+    const body = statementAfter(code, m.index + m[0].length);
+    const item = `(?<![\\w$.])${list}\\s*\\[\\s*${index}\\s*\\]`;
+    // Una escritura en `xs[i]` (`=`, `+=`, `++`…) no se puede hacer con for…of.
+    if (new RegExp(`${item}\\s*(?:[-+*/%&|^]|\\*\\*|<<|>>>?|&&|\\|\\||\\?\\?)?=(?!=)|${item}\\s*(?:\\+\\+|--)|(?:\\+\\+|--)\\s*${item}`).test(body)) continue;
+    const rest = body.replace(new RegExp(item, 'g'), '');
+    if (!new RegExp(`(^|[^\\w$.])(${index}|${list})(?![\\w$])`).test(rest)) return true;
+  }
+  return false;
+}
+
+/** La sentencia que sigue a `from`: un bloque `{…}` con sus llaves balanceadas, o lo que queda de la línea. */
+function statementAfter(code: string, from: number): string {
+  let k = from;
+  while (k < code.length && /\s/.test(code[k])) k++;
+  if (code[k] !== '{') {
+    const end = code.indexOf('\n', k);
+    return code.slice(k, end === -1 ? code.length : end);
+  }
+  let depth = 0;
+  for (let j = k; j < code.length; j++) {
+    if (code[j] === '{') depth++;
+    else if (code[j] === '}' && --depth === 0) return code.slice(k, j + 1);
+  }
+  return code.slice(k);
+}
+
+/**
  * Quita comentarios y textos entre comillas, para que una regla no salte por algo escrito en un comentario o en un
  * texto («// no uses var»). Es aproximado (no entiende plantillas anidadas), pero solo puede callar una regla, no
  * inventarla.
@@ -116,4 +157,20 @@ export function withoutCommentsAndStrings(code: string, lang: Lang): string {
 export function analyze(code: string, lang: Lang): Comment[] {
   const clean = withoutCommentsAndStrings(code, lang);
   return (lang === 'python' ? PY_RULES : JS_RULES).filter((r) => r.test(clean)).map(({ id, kind, text }) => ({ id, kind, text }));
+}
+
+/**
+ * Las reglas que no se dicen en un taller: ahí el programa imprime a propósito (las pruebas leen lo que imprime), así que
+ * un `print` o un `console.log` no sobra.
+ */
+const NOT_IN_WORKSHOPS = new Set(['leftover-log', 'leftover-print']);
+
+/** Como mucho, los comentarios que se muestran al pasar un paso: no tapan lo que importa, que el paso pasó. */
+export const WORKSHOP_COMMENTS_MAX = 2;
+
+/** Los comentarios de estilo al pasar un paso de un taller: las reglas del banco que valen ahí, y no más de dos. */
+export function workshopComments(code: string, lang: Lang): Comment[] {
+  return analyze(code, lang)
+    .filter((c) => !NOT_IN_WORKSHOPS.has(c.id))
+    .slice(0, WORKSHOP_COMMENTS_MAX);
 }

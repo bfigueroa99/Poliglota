@@ -9,6 +9,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { applyWorkshopStep, dayOf, type AppliedResult } from '../core/game';
 import { currentStep, isWorkshopDone, stepsDone } from '../core/workshops';
+import { workshopComments, type Comment } from '../puzzles/banco/analyzer';
 import { CodePane, ConsolePane, store, type ConsoleLine } from '../puzzles/codigo/Programa';
 import { startRun, type RunHandle } from '../puzzles/codigo/runner-client';
 import { hrefFor, useGame } from '../state';
@@ -434,12 +435,37 @@ function Workshop({ w }: { w: WorkshopDef }) {
               )}
             </div>
           )}
+          {checked?.passed && <StyleComments comments={workshopComments(checked.code, w.lang)} />}
           <ConsolePane lines={lines} placeholder="Lo que imprima tu programa aparece aquí al comprobar." />
         </section>
       </div>
 
       {final && <Finished w={w} result={final} next={nextWorkshop} />}
     </main>
+  );
+}
+
+/**
+ * Al pasar un paso, uno o dos comentarios sobre el estilo del código, con las reglas de los comentarios del banco. No
+ * bloquean ni quitan nada: el paso ya pasó. Sin nada que comentar no se muestra nada, para no llenar cada paso de ruido.
+ */
+function StyleComments({ comments }: { comments: Comment[] }) {
+  const titleId = useId();
+  if (comments.length === 0) return null;
+  return (
+    <section className="card ws-comments" aria-labelledby={titleId}>
+      <h3 id={titleId} className="pane-title">
+        Para escribirlo mejor
+      </h3>
+      <p className="muted small">El paso ya pasó: esto no lo cambia, es una idea para la próxima.</p>
+      <ul>
+        {comments.map((c) => (
+          <li key={c.id}>
+            <span className="pill">{c.kind === 'sugerencia' ? 'Sugerencia' : 'Nota'}</span> <Inline text={c.text} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

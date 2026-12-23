@@ -78,6 +78,32 @@ describe('un paso de un taller', () => {
     expect(tests()[0]).toHaveTextContent('Esperando:');
   });
 
+  it('al pasar, comenta el estilo del código sin bloquear; con el código limpio no dice nada', async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    renderApp('#taller-bitacora-de-a-bordo');
+    await screen.findByRole('heading', { level: 1, name: 'Bitácora de a bordo' });
+    await replaceCode(user, `${BITACORA.steps[0].solution}var shipName = "Aurora";\nif (shipName == "Aurora") shipName = "Aurora";\n`);
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    expect(await screen.findByRole('button', { name: 'Seguir al paso 2' })).toBeInTheDocument();
+    // Pasa igual, con su XP: los comentarios no bloquean nada.
+    expect(savedProgress().workshops?.['bitacora-de-a-bordo']?.steps).toBe(1);
+    const comments = screen.getByRole('region', { name: 'Para escribirlo mejor' });
+    const items = within(comments).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent('Sugerencia Usa let o const en vez de var');
+    expect(items[1]).toHaveTextContent('Sugerencia Compara con === y !==');
+    // El console.log del paso es lo que se pide: no se comenta.
+    expect(comments).not.toHaveTextContent('console.log');
+    expect(await axeViolations()).toEqual([]);
+
+    await user.keyboard('{Enter}');
+    await replaceCode(user, BITACORA.steps[1].solution);
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    expect(await screen.findByRole('button', { name: 'Seguir al paso 3' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Para escribirlo mejor' })).not.toBeInTheDocument();
+  });
+
   it('Ctrl+Enter, con el paso ya aprobado y el código sin cambios, sigue al siguiente', async () => {
     seedProgress();
     const user = userEvent.setup();
