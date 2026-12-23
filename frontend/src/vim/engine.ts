@@ -8,8 +8,10 @@ import { isCharKey, parseKeys } from './keys';
 import { compilePattern, compileReplacement, escapeVimLiteral, expandReplacement, nextIndex } from './pattern';
 import {
   bracketPair,
+  charAt,
   charClass,
   charStart,
+  classAtCol,
   charsAfter,
   charsBefore,
   enclosingPair,
@@ -1020,7 +1022,7 @@ export class Vim {
     const start: Pos = [this.row, this.col];
     const big = motion === 'W';
     // `cw` sobre una palabra cambia hasta el final de la palabra, sin el blanco que sigue (como `ce`).
-    if (op === 'c' && (motion === 'w' || motion === 'W') && charClass(this.lines[this.row][this.col], big) !== 0) {
+    if (op === 'c' && (motion === 'w' || motion === 'W') && classAtCol(this.lines[this.row], this.col, big) !== 0) {
       let p = wordEnd(this.lines, start, big, true);
       for (let i = 1; i < (count ?? 1); i++) p = wordEnd(this.lines, p, big);
       return { start, end: onChar(this.lines, p), type: 'inclusive' };
@@ -1529,7 +1531,7 @@ export class Vim {
       case '*':
       case '#': {
         const obj = wordObject(this.lines, this.cursor, false, false);
-        if (!obj || charClass(this.lines[this.row][obj[0][1]], false) !== 2) {
+        if (!obj || classAtCol(this.lines[this.row], obj[0][1], false) !== 2) {
           this.fail();
           return;
         }
@@ -2174,14 +2176,15 @@ export class Vim {
     let p = this.col;
     let cls: number | null = null;
     do {
-      const ch = line[p - 1];
+      // Un carácter entero por paso: un emoji se borra con sus dos mitades y es una palabra aparte (#207).
+      const ch = charAt(line, p - 1) ?? '';
       if (!wholeLine) {
         const space = /\s/.test(ch);
         if (cls === null) {
           if (!space) cls = charClass(ch, false);
         } else if (space || charClass(ch, false) !== cls) break;
       }
-      p--;
+      p -= widthBefore(line, p);
     } while (p > mincol && !(this.row === this.insStop[0] && p === this.insStop[1]));
     return p;
   }

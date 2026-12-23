@@ -1475,6 +1475,43 @@ describe('modo reemplazar (R)', () => {
     }
   });
 
+  it('los movimientos por palabras toman un emoji entero, como una clase aparte (#207)', () => {
+    // Lo esperado sale de `loop.py vim --set backspace=indent,eol,start` (vim 9.1, `feedkeys`). En Vim un emoji es una
+    // clase propia (`utf_class` da 3): `😀b` son dos palabras, `😀😀` una y `😀,` dos. Antes, cada mitad contaba como
+    // puntuación y `de`, `dge` o `ciw` dejaban una mitad suelta.
+    const cases: [string, string, string, Pos][] = [
+      ['😀b c😀 d', 'e', '😀b c😀 d', [0, 2]],
+      ['😀b c😀 d', 'de', ' c😀 d', [0, 0]],
+      ['😀b c😀 d', 'ceZ<Esc>', 'Z c😀 d', [0, 0]],
+      ['😀b c😀 d', 'dw', 'b c😀 d', [0, 0]],
+      ['😀b c😀 d', '3e', '😀b c😀 d', [0, 5]],
+      ['😀,b', 'w', '😀,b', [0, 2]],
+      ['😀,b', 'diw', ',b', [0, 0]],
+      ['😀,b', '$b', '😀,b', [0, 2]],
+      ['😀😀 ab', 'daw', 'ab', [0, 0]],
+      ['😀😀 ab', 'e', '😀😀 ab', [0, 2]],
+      ['a😀😀b', '$b', 'a😀😀b', [0, 1]],
+      ['a😀😀b', 'lciwZ<Esc>', 'aZb', [0, 1]],
+      ['😀b', '$dge', '', [0, 0]],
+      ['a😀b', '$ge', 'a😀b', [0, 1]],
+      ['a 😀b c', 'wved', 'a  c', [0, 2]],
+      ['😀\nab', 'e', '😀\nab', [1, 1]],
+      ['😀 😀 😀', '2daw', '😀', [0, 0]],
+      ['😀 😀 😀', 'wv2iwd', '😀 😀', [0, 3]],
+      // `W` y `E` siguen juntando todo lo que no es blanco.
+      ['a😀😀b, 😀;x', 'dE', ' 😀;x', [0, 0]],
+      ['a😀😀b, 😀;x', 'WdW', 'a😀😀b, ', [0, 7]],
+      // `<C-w>` en insertar borra el emoji entero y lo toma como una palabra aparte.
+      ['ab😀', 'A<C-w><Esc>', 'ab', [0, 1]],
+      ['x 😀😀', 'A<C-w><Esc>', 'x ', [0, 1]],
+      ['😀.😀 😀', 'A<C-w><C-w><Esc>', '😀.', [0, 2]],
+    ];
+    for (const [text, keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([v.text, v.cursor, v.mode], `${JSON.stringify(text)} ${keys}`).toEqual([want, cursor, 'normal']);
+    }
+  });
+
   it('la cuenta, `.`, deshacer, las macros y :normal, como Vim', () => {
     // Lo esperado sale de `loop.py vim --set ai --set backspace=indent,eol,start` (vim 9.1, `feedkeys`).
     const cases: [string, string, Pos, string, Pos, string][] = [
