@@ -119,7 +119,15 @@ interface OpRange {
   shift?: number;
   /** Lo de adentro de un par: dónde está el cierre (para la selección visual). */
   close?: Pos;
+  /** El movimiento es uno de los que Vim borra siempre a `"1`, aunque no salga de la línea (`REG_ONE_MOTIONS`). */
+  regOne?: boolean;
 }
+
+/**
+ * Los movimientos con los que un borrado va a `"1` aunque quede en una sola línea (`use_reg_one` de Vim, por
+ * compatibilidad con Vi): `%`, los párrafos, las búsquedas y las marcas.
+ */
+const REG_ONE_MOTIONS = new Set(['%', '{', '}', '/', '?', 'n', 'N', '`']);
 
 interface Parsed {
   reg: string | null;
@@ -934,6 +942,7 @@ export class Vim {
     const from: Pos = p.double ? this.cursor : range.start;
     const opStart = cmpPos(from, after) <= 0 ? from : after;
     this.opStart = opStart;
+    if (p.motion && REG_ONE_MOTIONS.has(p.motion)) range.regOne = true;
     this.applyOperator(op, range, p.reg);
     // `guu`, `gUU` y `g~~` dejan el cursor ahí mismo: en el primer no blanco de la línea o, con un conteo, donde estaba.
     if (p.double && (op === 'gu' || op === 'gU' || op === 'g~')) this.setCursor(opStart);
@@ -1162,7 +1171,7 @@ export class Vim {
         else this.setCursor(start);
         return true;
       case 'd':
-        if (!empty) this.store(reg, text, linewise, 'delete');
+        if (!empty) this.store(reg, text, linewise, 'delete', undefined, range.regOne);
         else if (!range.visual) this.emptyDelete = range.type === 'exclusive' ? 'undo' : 'redo';
         if (linewise) this.deleteLines(r1, r2);
         else {
@@ -1172,7 +1181,7 @@ export class Vim {
         }
         return true;
       case 'c':
-        if (!empty) this.store(reg, text, linewise, 'delete');
+        if (!empty) this.store(reg, text, linewise, 'delete', undefined, range.regOne);
         if (linewise) {
           const indent = indentOf(this.lines[r1]);
           this.lines.splice(r1, r2 - r1 + 1, indent);
@@ -1249,9 +1258,22 @@ export class Vim {
     this.setCursor([r, this.fnb(r)]);
   }
 
-  private store(reg: string | null, text: string, linewise: boolean, kind: 'yank' | 'delete', block?: Register['block']): void {
+  /**
+   * Guarda lo copiado o borrado como `op_yank` y `op_delete` de Vim. Un borrado, además del registro que se nombró:
+   * si es por líneas, toma más de una línea o viene de `regOne` (un movimiento de `REG_ONE_MOTIONS`), corre `"1`…`"8`
+   * a `"2`…`"9` y va a `"1`; si queda en una línea y no se nombró registro, va a `"-`.
+   */
+  private store(
+    reg: string | null,
+    text: string,
+    linewise: boolean,
+    kind: 'yank' | 'delete',
+    block?: Register['block'],
+    regOne = false,
+  ): void {
     if (reg === '_') return;
-    let value: Register = block ? { text, linewise, block } : { text, linewise };
+    const fresh: Register = block ? { text, linewise, block } : { text, linewise };
+    let value = fresh;
     if (reg && /^[A-Z]$/.test(reg)) {
       const low = reg.toLowerCase();
       const prev = this.registers[low];
@@ -1266,6 +1288,21 @@ export class Vim {
     } else if (reg && reg !== '"') {
       this.registers[reg] = value;
     }
+    if (kind === 'delete') {
+      // Con un bloque, cada línea es una pieza: tiene un salto de línea si toma más de una, como el texto por caracteres.
+      const oneLine = !linewise && !text.includes('\n');
+      if (!oneLine || regOne) {
+        for (let i = 9; i > 1; i--) {
+          const prev = this.registers[String(i - 1)];
+          if (prev) this.registers[String(i)] = prev;
+          else delete this.registers[String(i)];
+        }
+        this.registers['1'] = fresh;
+      }
+      // `""dw` nombra un registro: no va a `"-`, como en Vim.
+      if (oneLine && reg === null) this.registers['-'] = fresh;
+    }
+    // Lo que se agrega a una mayúscula (`"Add`) deja en `""` el registro entero, no solo lo de `"1` (`y_append`).
     this.registers['"'] = value;
     if (kind === 'yank' && (!reg || reg === '"')) this.registers['0'] = value;
   }
@@ -1559,6 +1596,8 @@ export class Vim {
       return;
     }
     const n = count ?? lc.count;
+    // Como `start_redo` de Vim: `.` después de `"1p` usa `"2p`, y así hasta `"9` (`"1pu.u.` recorre lo borrado).
+    if (lc.reg && /^[1-8]$/.test(lc.reg)) lc.reg = String(Number(lc.reg) + 1);
     const keys = [...(lc.reg ? ['"', lc.reg] : []), ...(n !== null ? String(n).split('') : []), ...lc.keys];
     if (this.depth > 20) return;
     this.depth++;

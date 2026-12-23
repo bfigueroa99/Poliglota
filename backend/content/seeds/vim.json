@@ -6237,7 +6237,7 @@
         {
           "id": "registros-y-marcas",
           "title": "Registros y marcas",
-          "lesson": "### Muchos portapapeles\n\nTodo lo que copias o borras va a un **registro**. Hasta ahora usaste el que no tiene nombre, pero hay muchos más. Se eligen con [[\"]] y una letra, **antes** del comando:\n\n- [[\"]][[a]][[y]][[y]] copia la línea en el registro `a` y [[\"]][[a]][[p]] la pega. Hay uno por cada letra.\n- [[\"]][[A]], en mayúscula, **agrega** al registro `a` en lugar de reemplazarlo.\n- [[\"]][[0]] guarda siempre lo último que **copiaste**, aunque después hayas borrado otras cosas.\n- [[\"]][[_]] es el agujero negro: lo que borras ahí desaparece sin pisar lo que tenías copiado.\n\n### Marcas: puntos de regreso\n\n[[m]][[a]] deja una marca llamada `a` donde está el cursor. Después, [[`]][[a]] te devuelve a esa posición exacta y [[']][[a]] al comienzo de esa línea. Las marcas también son sustantivos: [[y]][[']][[a]] copia desde la línea de la marca hasta la actual.\n\n> El problema clásico: copias algo, borras una línea para hacerle lugar y al pegar aparece la línea borrada. La solución es [[\"]][[0]][[p]], o borrar con [[\"]][[_]].",
+          "lesson": "### Muchos portapapeles\n\nTodo lo que copias o borras va a un **registro**. Hasta ahora usaste el que no tiene nombre, pero hay muchos más. Se eligen con [[\"]] y una letra, **antes** del comando:\n\n- [[\"]][[a]][[y]][[y]] copia la línea en el registro `a` y [[\"]][[a]][[p]] la pega. Hay uno por cada letra.\n- [[\"]][[A]], en mayúscula, **agrega** al registro `a` en lugar de reemplazarlo.\n- [[\"]][[0]] guarda siempre lo último que **copiaste**, aunque después hayas borrado otras cosas.\n- [[\"]][[_]] es el agujero negro: lo que borras ahí desaparece sin pisar lo que tenías copiado.\n- [[\"]][[1]] guarda lo último que borraste por líneas, y cada borrado así corre los anteriores a [[\"]][[2]], [[\"]][[3]]… hasta [[\"]][[9]]. Lo que borras dentro de una línea va a [[\"]][[-]].\n\n### Marcas: puntos de regreso\n\n[[m]][[a]] deja una marca llamada `a` donde está el cursor. Después, [[`]][[a]] te devuelve a esa posición exacta y [[']][[a]] al comienzo de esa línea. Las marcas también son sustantivos: [[y]][[']][[a]] copia desde la línea de la marca hasta la actual.\n\n> El problema clásico: copias algo, borras una línea para hacerle lugar y al pegar aparece la línea borrada. La solución es [[\"]][[0]][[p]], o borrar con [[\"]][[_]].",
           "demo": {
             "kind": "vim",
             "start": "importante\nbasura\nhueco",
@@ -6375,6 +6375,23 @@
                 "1": "Lo último que borraste queda en el registro sin nombre, no en el `0`.",
                 "2": "El `0` no es un registro vacío: guarda texto de verdad, lo último que copiaste.",
                 "3": "La última búsqueda tiene su propio registro; el `0` guarda texto copiado."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Borraste una línea con [[d]][[d]] y después una palabra con [[d]][[w]]. ¿Cómo pegas la línea?",
+              "explain": "Lo borrado por líneas va a [[\"]][[1]], y la palabra, que no sale de su línea, va a [[\"]][[-]] sin tocarlo. El registro sin nombre tiene lo último, la palabra: por eso hace falta [[\"]][[1]][[p]].",
+              "options": [
+                "[[\"]][[1]][[p]]",
+                "[[p]]",
+                "[[\"]][[0]][[p]]",
+                "[[\"]][[-]][[p]]"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "[[p]] pega el registro sin nombre, que tiene lo último que borraste: la palabra.",
+                "2": "[[\"]][[0]] guarda lo último que copiaste con [[y]], no lo que borraste.",
+                "3": "[[\"]][[-]] guarda lo borrado dentro de una línea: aquí, la palabra."
               }
             },
             {
