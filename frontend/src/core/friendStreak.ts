@@ -1,7 +1,8 @@
 // El festejo de la racha con amigos (issue #181): al cumplir 7, 30 o 100 días compartidos, la fila de esa persona en el
 // perfil lo dice. Solo ahí, sin avisos: se ve cuando uno abre el perfil. Dura una semana y no un día, porque nadie tiene
 // que entrar justo ese día para verlo, y una racha que salta varios días de una vez (la recuperación) tampoco se lo
-// pierde. No guarda nada: sale de los días que manda el servidor, que cuentan hasta ayer. Puro y con tests.
+// pierde: se ve mientras la racha compartida vaya de N a N+6 días. No guarda nada: sale de los días que manda el
+// servidor, que cuentan hasta ayer; por eso, si la racha se corta y vuelve a empezar, se festeja otra vez. Puro y con tests.
 
 /** Los días compartidos que se festejan. */
 export const SHARED_MILESTONES = [7, 30, 100] as const;

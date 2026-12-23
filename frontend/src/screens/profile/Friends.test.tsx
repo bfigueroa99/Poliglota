@@ -93,7 +93,7 @@ describe('la racha con amigos', () => {
     serve();
     const { card } = await openFriends();
     const rows = within(within(card).getByRole('list', { name: 'Con quién compartes la racha' })).getAllByRole('listitem');
-    expect(rows[0]).toHaveTextContent('betoRacha de 7 días🎉 ¡Cumplieron 7 días compartiendo la racha!Cuenta hasta ayer.');
+    expect(rows[0]).toHaveTextContent('betoRacha de 7 días¡Cumplieron 7 días compartiendo la racha! 🎉Cuenta hasta ayer.');
     expect(rows[1]).not.toHaveTextContent('Cumplieron');
     expect(rows[2]).toHaveTextContent('¡Cumplieron 30 días compartiendo la racha!');
     expect(rows[3]).not.toHaveTextContent('Cumplieron');
@@ -101,6 +101,7 @@ describe('la racha con amigos', () => {
     // El festejo es texto de la fila, no un aviso: nada lo anuncia por su cuenta ni se lleva el foco.
     expect(within(card).getByRole('status')).toHaveTextContent('');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    for (const row of rows) expect(row.querySelector('[aria-live], [role]')).toBeNull();
     expect(card).not.toContainElement(document.activeElement as HTMLElement);
     expect(await axeViolations()).toEqual([]);
   });

@@ -80,13 +80,14 @@ function InvitedGuest({ online }: { online: boolean }) {
   );
 }
 
-/** El festejo de 7, 30 o 100 días compartidos. Dura una semana (core/friendStreak.ts) y solo está aquí: sin avisos. */
+/** El festejo de 7, 30 o 100 días compartidos, mientras la racha vaya de N a N+6 (core/friendStreak.ts). Solo aquí: sin
+ * avisos. El 🎉 va al final: al principio, a 320 px con la letra al 200 %, quedaba solo en su línea. */
 function Milestone({ days }: { days: number }) {
   const milestone = sharedMilestone(days);
   if (milestone === null) return null;
   return (
     <span className="friends-milestone">
-      <span aria-hidden="true">🎉 </span>¡Cumplieron {milestone} días compartiendo la racha!
+      ¡Cumplieron {milestone} días compartiendo la racha!<span aria-hidden="true"> 🎉</span>
     </span>
   );
 }
