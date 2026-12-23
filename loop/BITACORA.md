@@ -2054,3 +2054,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: `idempotency-and-side-effects` (de turno): «¿qué pasa si corre dos veces?», que es la prueba de repetir.
 - Issues: Refs #181
 - PR: #265
+
+## Loop 147 · ISSUE · 2026-12-23
+- Qué: en el editor Vim, las marcas siguen a su línea cuando se agregan, borran o unen otras, se pierden con ella y vuelven con `u`. `` `` `` y `''` vuelven del último salto; `` `< ``, `` `> `` y `m'` también andan.
+- Por qué: #207. Una marca guardaba el número de fila: tras un `O` o un `dd` arriba, `` `a `` caía en otra línea. Lo mostró un comparador de teclas al azar contra Vim.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, backend: tests: 362, frontend: tests: 3088`.
+  - `engine.test.ts`, con lo esperado de `loop.py vim`: `una marca sigue a su línea…` y `` `` y '' vuelven… ``; con el motor de `dev`, `2 failed`.
+  - Contra Vim, casos al azar con marcas y saltos: 248 de 1200 distintos con la primera versión, 20 de 1500 al final. Los que quedan son de otras cosas (`p` en visual sobre el buffer entero, `:g` y deshacer).
+  - Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Un bloqueo, arreglado: `y_` llevaba el cursor a la columna 0. También: volver a poner una marca cambiaba la que guardó deshacer, `:g` pisaba el salto, `:s` que parte líneas lo anotaba tarde, y `:'ad` sin la marca borraba la línea actual.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `typescript-patterns` (de turno): el acceso a un registro por nombre pasa por `Object.hasOwn`, porque el tipo no avisa que puede faltar.
+- Issues: Refs #207
+- PR: #268
+- Siguiente: #207, `gJ`, `gp` y `gP`, que el motor no conoce.
