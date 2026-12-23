@@ -4,13 +4,13 @@
 // terminarla o quedarse sin vidas la borra. «Recargar» aquí es desmontar la app y montarla otra vez sobre el mismo
 // localStorage, que es lo único que sobrevive a una recarga.
 
-import { cleanup, screen, within } from '@testing-library/react';
+import { act, cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BUNDLED_TRACKS } from '../content';
 import { loadSavedPlay } from '../core/resume';
-import type { ChoiceExercise, InputExercise } from '../core/types';
-import { axeViolations, renderApp, renderWithGame, savedProgress, seedProgress } from '../test/utils';
+import type { ChoiceExercise, InputExercise, TypingExercise } from '../core/types';
+import { axeViolations, renderApp, renderWithGame, savedProgress, seedProgress, typed } from '../test/utils';
 import { Player, type PlaySpec } from './Player';
 
 const suma: ChoiceExercise = { kind: 'choice', prompt: '¿Cuánto es 2 + 2?', options: ['3', '4', '5'], answer: 1, explain: 'Dos más dos son cuatro.', hint: 'Cuenta.' };
@@ -327,5 +327,82 @@ describe('una partida legendaria a medias', () => {
     cleanup();
     renderWithGame(<Player spec={spec({ resume: loadSavedPlay()! })} />);
     expect(button('Ir a los ejercicios')).toBeInTheDocument();
+  });
+});
+
+describe('un texto de mecanografía a medias', () => {
+  // Meta fácil de velocidad: lo que decide es la precisión (95 % por omisión). Con un error en 5 teclas, 80 %.
+  const filas: TypingExercise = { kind: 'typing', prompt: 'Escribe la fila base', explain: 'Los índices en la f y la j.', text: 'asdf', targetWpm: 1 };
+  const typingSpec = (patch: Partial<PlaySpec> = {}): Partial<PlaySpec> => ({
+    items: [{ exercise: filas, key: 'mecanografia/fila/0', trackId: 'mecanografia', levelId: 'fila', syntax: 'plain' as const }],
+    level: { trackId: 'mecanografia', levelId: 'fila', boss: false },
+    ...patch,
+  });
+  let clock = 10_000;
+  /** Cada tecla, un segundo después de la anterior (el reloj de `performance.now` es falso). */
+  async function press(user: ReturnType<typeof userEvent.setup>, keys: string) {
+    for (const ch of keys) {
+      act(() => {
+        clock += 1000;
+      });
+      await user.keyboard(typed(ch));
+    }
+  }
+  const errors = (n: string) => screen.getByText((_, el) => el?.tagName === 'SPAN' && el.textContent === n);
+  afterEach(() => vi.restoreAllMocks());
+
+  it('recargar a mitad de un texto sigue en la misma letra, con los errores que llevaba', async () => {
+    clock = 10_000;
+    vi.spyOn(performance, 'now').mockImplementation(() => clock);
+    seedProgress();
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec(typingSpec())} />);
+    await user.click(button('Ir a los ejercicios'));
+    await press(user, 'axs');
+    expect(errors('1 error')).toBeInTheDocument();
+    expect(loadSavedPlay()?.turn.typing).toMatchObject({ pos: 2, keystrokes: 3, errors: 1, elapsedMs: 2000 });
+    // Otra página, otro reloj.
+    clock = 500;
+    reload(typingSpec());
+
+    expect(screen.getByRole('heading', { level: 2, name: filas.prompt })).toBeInTheDocument();
+    expect(errors('1 error')).toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+    await press(user, 'df');
+    // Terminó con las dos letras que faltaban: 4 de 5 teclas bien, bajo la meta de precisión.
+    expect(errors('1 error')).toBeInTheDocument();
+    expect(screen.getByText('80 %')).toBeInTheDocument();
+    await user.click(button('Continuar'));
+    expect(screen.getByText(/1 texto bajo la meta/)).toBeInTheDocument();
+    expect(loadSavedPlay()).toBeNull();
+  });
+
+  it('en el repaso, que se guarda desde la primera respuesta, empezar un texto ya cuenta como jugarlo', async () => {
+    clock = 10_000;
+    vi.spyOn(performance, 'now').mockImplementation(() => clock);
+    seedProgress();
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec(typingSpec({ mode: 'review', title: 'Repaso del día', lesson: undefined, level: undefined, hearts: null }))} />);
+    await press(user, 'x');
+    expect(loadSavedPlay()).toMatchObject({ kind: 'review', turn: { index: 0, typing: { pos: 0, errors: 1 } } });
+  });
+
+  it('en el legendario, recargar no esquiva quedar bajo la meta: el error de antes termina el intento', async () => {
+    clock = 10_000;
+    vi.spyOn(performance, 'now').mockImplementation(() => clock);
+    const legendary = typingSpec({ mode: 'legendary', lesson: undefined, hearts: 1, intro: { trackName: 'Mecanografía', glyph: 'M' } });
+    const mastered = { 'mecanografia/fila': { stars: 3, completions: 1, firstAt: '2026-11-01T10:00:00.000Z', lastAt: '2026-11-01T10:00:00.000Z' } };
+    seedProgress({ levels: mastered });
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec(legendary)} />);
+    await user.click(button('Empezar el intento'));
+    await press(user, 'axsd');
+    reload(legendary);
+
+    await press(user, 'f');
+    await user.click(button('Ver resultado'));
+    expect(screen.getByRole('heading', { level: 1, name: 'El intento terminó' })).toBeInTheDocument();
+    expect(savedProgress().levels['mecanografia/fila']).toEqual(mastered['mecanografia/fila']);
+    expect(loadSavedPlay()).toBeNull();
   });
 });

@@ -3,7 +3,7 @@
 
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { TypingExercise } from '../core/types';
-import { DEFAULT_MIN_ACCURACY, heatSummary, keyHeatmap, startTyping, typeKey, typingConsistency, typingStats, type KeyStats, type TypingState, type TypingStats } from '../core/typing';
+import { DEFAULT_MIN_ACCURACY, heatSummary, keyHeatmap, resumeTyping, startTyping, typeKey, typingConsistency, typingDraft, typingStats, type KeyStats, type TypingDraft, type TypingState, type TypingStats } from '../core/typing';
 import { Keyboard, KeyHeatmap } from '../ui/Keyboard';
 import { KeyboardLayoutPicker } from '../ui/KeyboardLayoutPicker';
 
@@ -14,12 +14,16 @@ interface Props {
   onSolved: (stats: TypingStats, keys: KeyStats) => void;
   /** Teclas débiles para marcar en el teclado de la pantalla. */
   weak?: readonly string[];
+  /** Lo que iba del texto antes de recargar la página (#240): se sigue desde ahí, con sus errores y su tiempo. */
+  initial?: TypingDraft;
+  /** Tras cada tecla que no lo termina, lo que va del texto, para guardarlo. */
+  onProgress?: (draft: TypingDraft) => void;
 }
 
 const fmtPct = (x: number) => `${Math.round(x * 100)} %`;
 
-export function TypingChallenge({ ex, locked, onSolved, weak }: Props) {
-  const [state, setState] = useState<TypingState>(startTyping);
+export function TypingChallenge({ ex, locked, onSolved, weak, initial, onProgress }: Props) {
+  const [state, setState] = useState<TypingState>(() => (initial ? resumeTyping(initial, performance.now()) : startTyping()));
   const [now, setNow] = useState(() => performance.now());
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -33,6 +37,16 @@ export function TypingChallenge({ ex, locked, onSolved, weak }: Props) {
   useLayoutEffect(() => {
     inputRef.current?.focus({ preventScroll: true });
   }, []);
+
+  // Lo que va del texto, tras cada tecla. En un efecto: avisar al reproductor no es parte del nuevo estado.
+  const onProgressRef = useRef(onProgress);
+  onProgressRef.current = onProgress;
+  const resumedAt = useRef(initial ? state : null);
+  useEffect(() => {
+    if (state === resumedAt.current) return;
+    const draft = typingDraft(state);
+    if (draft) onProgressRef.current?.(draft);
+  }, [state]);
 
   // El reloj corre solo mientras se tipea, para que la cifra de PPM se mueva en vivo.
   useEffect(() => {

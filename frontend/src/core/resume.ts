@@ -6,7 +6,10 @@
 //
 // Se guarda lo que la partida necesita para seguir igual: qué ejercicios trae (por su clave), la cola que falta, el
 // ejercicio en curso (con la ayuda o la solución ya vistas: ya costaron) y los contadores (vidas, errores, combo y lo
-// que el cierre suma). Lo que se estaba escribiendo en la respuesta no: no costó nada.
+// que el cierre suma). Lo que se estaba escribiendo en la respuesta no: no costó nada. Lo que va de un texto de
+// mecanografía, sí: sus errores ya cuentan, y empezarlo de nuevo esquivaría quedar bajo la meta.
+
+import { parseTypingDraft, type TypingDraft } from './typing';
 
 /** Cuántas horas dura una partida guardada. */
 export const RESUME_HOURS = 24;
@@ -52,8 +55,9 @@ export interface SavedPlay {
   items: SavedItem[];
   /** Los índices de `items` que faltan, en orden; el primero es el ejercicio en curso. Vacía: solo falta cerrar. */
   queue: number[];
-  /** El ejercicio en curso: su índice, el número de intento y si ya se pidió ayuda o se vio la solución. */
-  turn: { index: number; attempt: number; hint: boolean; gaveUp: boolean };
+  /** El ejercicio en curso: su índice, el número de intento, si ya se pidió ayuda o se vio la solución y, si es un texto
+   * de mecanografía empezado, lo que va de él. Un reto de Vim no: «Reiniciar» ya lo empieza de cero sin costo. */
+  turn: { index: number; attempt: number; hint: boolean; gaveUp: boolean; typing?: TypingDraft };
   hearts: number;
   solved: number;
   mistakes: number;
@@ -137,6 +141,8 @@ export function parseSavedPlay(raw: string, now: number): SavedPlay | null {
     const t = d.turn;
     if (!t || typeof t !== 'object' || !count(t.index) || t.index >= n || !count(t.attempt)) return null;
     if (typeof t.hint !== 'boolean' || typeof t.gaveUp !== 'boolean') return null;
+    const typing = t.typing === undefined ? undefined : parseTypingDraft(t.typing);
+    if (typing === null) return null;
     if (queue.length > 0 && queue[0] !== t.index) return null;
     if (!COUNTERS.every((k) => count(d[k]))) return null;
     const sets = Object.fromEntries(SETS.map((k) => [k, indexes(d[k], n)]));
@@ -152,7 +158,7 @@ export function parseSavedPlay(raw: string, now: number): SavedPlay | null {
       title: d.title,
       items,
       queue,
-      turn: { index: t.index, attempt: t.attempt, hint: t.hint, gaveUp: t.gaveUp },
+      turn: { index: t.index, attempt: t.attempt, hint: t.hint, gaveUp: t.gaveUp, ...(typing ? { typing } : {}) },
       ...(Object.fromEntries(COUNTERS.map((k) => [k, d[k]])) as Pick<SavedPlay, (typeof COUNTERS)[number]>),
       ...(sets as Pick<SavedPlay, (typeof SETS)[number]>),
       ...daily,

@@ -18,10 +18,13 @@ import {
   RECORD_MIN_ACCURACY,
   RECORD_MIN_CHARS,
   SLOW_FACTOR,
+  parseTypingDraft,
   recordAttempt,
+  resumeTyping,
   startTyping,
   typeKey,
   typingConsistency,
+  typingDraft,
   typingStats,
   typingTexts,
   typingVerdict,
@@ -79,6 +82,51 @@ describe('mecanografía', () => {
     expect(typingVerdict({ wpm: 21, accuracy: 0.95 }, ex)).toBe('par');
     expect(typingVerdict({ wpm: 27, accuracy: 0.99 }, ex)).toBe('under');
     expect(typingVerdict({ wpm: 27, accuracy: 0.96 }, { targetWpm: 20 })).toBe('par');
+  });
+});
+
+describe('mecanografía: un texto a medias (#240)', () => {
+  const text = 'hola mundo';
+
+  it('lo que va de un texto se sigue igual: posición, errores, estadísticas por tecla y tiempo hasta la última tecla', () => {
+    // «h», un error, «ola»: 5 teclas, 1 error, 4 caracteres, 2,4 s de la primera a la última.
+    const before = typeAll(text, ['h', 'x', 'o', 'l', 'a'], 600);
+    const draft = typingDraft(before)!;
+    expect(draft).toEqual({ pos: 4, keystrokes: 5, errors: 1, elapsedMs: 2400, keys: before.keys, spaces: before.spaces, intervals: before.intervals });
+    // Recargada, la página tiene otro reloj: el tiempo se sigue desde lo que llevaba.
+    let s = resumeTyping(draft, 50_000);
+    expect(s).toMatchObject({ pos: 4, keystrokes: 5, errors: 1, startedAt: 47_600, lastAt: null, lastError: false, finishedAt: null });
+    for (const [i, ch] of [...' mundo'].entries()) s = typeKey(s, text, ch, 50_600 + i * 600);
+    const st = typingStats(s, 99_999);
+    // 11 teclas, 1 error; 10 caracteres en 6 s desde la primera, como si no se hubiera recargado (la pausa de la
+    // recarga, de la última tecla a la siguiente, cuenta como una tecla de 600 ms).
+    expect(s.finishedAt).not.toBeNull();
+    expect(st.accuracy).toBeCloseTo(10 / 11);
+    expect(st.elapsedMs).toBe(6000);
+    // La tecla que sigue a la recarga no se cronometra: mide la vuelta, no la velocidad.
+    expect(s.intervals).toHaveLength(before.intervals.length + 5);
+  });
+
+  it('sin empezar o ya terminado, no hay nada a medias', () => {
+    expect(typingDraft(startTyping())).toBeNull();
+    expect(typingDraft(typeAll('ab', ['a', 'b'], 100))).toBeNull();
+  });
+
+  it('se lee tal como se guardó, y uno que no cuadra consigo mismo no se lee', () => {
+    const draft = typingDraft(typeAll(text, ['h', 'x', 'o', 'l', 'a'], 600))!;
+    expect(parseTypingDraft(JSON.parse(JSON.stringify(draft)))).toEqual(draft);
+    // Cada tecla avanza o es un error: la posición es lo que no fue error.
+    expect(parseTypingDraft({ ...draft, errors: 0 })).toBeNull();
+    expect(parseTypingDraft({ ...draft, pos: 5 })).toBeNull();
+    expect(parseTypingDraft({ ...draft, errors: 6 })).toBeNull();
+    expect(parseTypingDraft({ ...draft, keystrokes: 0, pos: 0, errors: 0 })).toBeNull();
+    expect(parseTypingDraft({ ...draft, elapsedMs: -1 })).toBeNull();
+    expect(parseTypingDraft({ ...draft, intervals: [MAX_KEY_MS + 1] })).toBeNull();
+    expect(parseTypingDraft({ ...draft, intervals: [1, 2, 3, 4, 5] })).toBeNull();
+    expect(parseTypingDraft({ ...draft, keys: { h: { hits: -1, misses: 0, ms: 0, timed: 0 } } })).toBeNull();
+    expect(parseTypingDraft({ ...draft, keys: { hola: { hits: 1, misses: 0, ms: 0, timed: 0 } } })).toBeNull();
+    expect(parseTypingDraft({ ...draft, spaces: [] })).toBeNull();
+    expect(parseTypingDraft(null)).toBeNull();
   });
 });
 

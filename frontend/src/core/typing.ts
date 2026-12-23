@@ -84,6 +84,68 @@ export function typeKey(state: TypingState, text: string, ch: string, now: numbe
   };
 }
 
+/**
+ * Lo que va de un texto a medias, para seguirlo igual si la página se recarga (#240): sin eso, recargar antes de
+ * terminar lo empezaba con los errores y el reloj en cero, y quedar bajo la meta se esquivaba. Sin las horas de
+ * `performance.now`, que una recarga reinicia: el tiempo va como lo que se llevaba de la primera tecla a la última.
+ */
+export interface TypingDraft {
+  pos: number;
+  keystrokes: number;
+  errors: number;
+  elapsedMs: number;
+  keys: KeyStats;
+  spaces: KeyStats;
+  intervals: number[];
+}
+
+/** Lo que va del texto, o null si todavía no se tipea nada o ya se terminó. */
+export function typingDraft(state: TypingState): TypingDraft | null {
+  if (state.startedAt === null || state.lastAt === null || state.finishedAt !== null) return null;
+  const { pos, keystrokes, errors, keys, spaces, intervals } = state;
+  return { pos, keystrokes, errors, elapsedMs: Math.max(0, state.lastAt - state.startedAt), keys, spaces, intervals };
+}
+
+/**
+ * Sigue un texto a medias con el reloj de ahora. La tecla siguiente no se cronometra (como la que corrige un error):
+ * mide la vuelta, no la velocidad. La pausa hasta ella sí corre, como cualquier pausa.
+ */
+export function resumeTyping(draft: TypingDraft, now: number): TypingState {
+  return { ...draft, lastError: false, startedAt: now - draft.elapsedMs, finishedAt: null, lastAt: null };
+}
+
+const MAX_DRAFT_KEYS = 400;
+
+/** Lee lo que va de un texto guardado; null si no lo es o si no cuadra consigo mismo. */
+export function parseTypingDraft(v: unknown): TypingDraft | null {
+  if (!v || typeof v !== 'object') return null;
+  const d = v as Record<string, unknown>;
+  const count = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= 1e9;
+  if (!count(d.pos) || !count(d.keystrokes) || !count(d.errors) || !count(d.elapsedMs)) return null;
+  // Cada tecla avanza un carácter o es un error.
+  if (d.keystrokes === 0 || d.errors > d.keystrokes || d.pos !== d.keystrokes - d.errors) return null;
+  const ms = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0;
+  const stats = (x: unknown): KeyStats | null => {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+    const entries = Object.entries(x as Record<string, unknown>);
+    if (entries.length > MAX_DRAFT_KEYS) return null;
+    const out: KeyStats = {};
+    for (const [k, s] of entries) {
+      // Una clave es un carácter esperado del texto (una unidad de UTF-16, como `text[pos]`).
+      if (k.length !== 1 || !s || typeof s !== 'object') return null;
+      const { hits, misses, ms: t, timed } = s as Record<string, unknown>;
+      if (!ms(hits) || !ms(misses) || !ms(t) || !ms(timed)) return null;
+      out[k] = { hits, misses, ms: t, timed };
+    }
+    return out;
+  };
+  const keys = stats(d.keys);
+  const spaces = stats(d.spaces);
+  if (!keys || !spaces) return null;
+  if (!Array.isArray(d.intervals) || d.intervals.length > d.pos || !d.intervals.every((x) => ms(x) && x <= MAX_KEY_MS)) return null;
+  return { pos: d.pos, keystrokes: d.keystrokes, errors: d.errors, elapsedMs: d.elapsedMs, keys, spaces, intervals: [...(d.intervals as number[])] };
+}
+
 const clampMs = (ms: number) => Math.min(MAX_KEY_MS, Math.max(0, ms));
 
 function countKey(prev: KeyStat | undefined, ok: boolean, timed: boolean, elapsed: number): KeyStat {

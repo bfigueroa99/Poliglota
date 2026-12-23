@@ -36,7 +36,7 @@ import { BOOST_SESSIONS, boostsLeft, monthName, questText, sessionSeconds } from
 import { clearSavedPlay, closePlay, kindOf, newPlayId, saveSavedPlay, type SavedKind, type SavedPlay } from '../core/resume';
 import { recordKeyStats, saveDailyShare } from '../core/storage';
 import type { Demo, Exercise, SyntaxId, TrackLike } from '../core/types';
-import { DEFAULT_MIN_ACCURACY, typingVerdict, type KeyStats, type TypingStats } from '../core/typing';
+import { DEFAULT_MIN_ACCURACY, typingVerdict, type KeyStats, type TypingDraft, type TypingStats } from '../core/typing';
 import { RecallCards } from '../exercises/RecallCards';
 import { TrapView, trapReport } from '../exercises/TrapView';
 import { TypingChallenge } from '../exercises/TypingChallenge';
@@ -149,6 +149,8 @@ interface Turn {
   vimKeys: number | null;
   /** Mecanografía: los números con que se terminó. */
   typing: TypingStats | null;
+  /** Mecanografía: lo que va del texto, mientras no se termina (se guarda con la partida). */
+  typingSoFar?: TypingDraft;
 }
 
 /** Aciertos seguidos que devuelven una vida en un nivel. */
@@ -209,9 +211,14 @@ export function Player({ spec }: { spec: PlaySpec }) {
   const playId = useRef(resumed?.id ?? newPlayId());
   const [phase, setPhase] = useState<Phase>(resumed ? 'play' : spec.lesson || spec.intro ? 'lesson' : 'play');
   const [queue, setQueue] = useState<number[]>(() => resumed?.queue ?? items.map((_, i) => i));
-  const [turn, setTurn] = useState<Turn>(() =>
-    resumed ? { ...newTurn(items, resumed.turn.index, resumed.turn.attempt), hint: resumed.turn.hint, gaveUp: resumed.turn.gaveUp } : newTurn(items, 0, 0),
-  );
+  const [turn, setTurn] = useState<Turn>(() => {
+    if (!resumed) return newTurn(items, 0, 0);
+    const { index, attempt, hint, gaveUp, typing } = resumed.turn;
+    // Lo que iba del texto, si sigue siendo ese texto y le falta algo (el contenido pudo cambiar entre medio).
+    const ex = items[index].exercise;
+    const typingSoFar = typing && ex.kind === 'typing' && typing.pos < ex.text.length ? typing : undefined;
+    return { ...newTurn(items, index, attempt), hint, gaveUp, ...(typingSoFar ? { typingSoFar } : {}) };
+  });
   const [hearts, setHearts] = useState(resumed?.hearts ?? maxHearts);
   const [solved, setSolved] = useState(resumed?.solved ?? 0);
   const [mistakes, setMistakes] = useState(resumed?.mistakes ?? 0);
@@ -385,6 +392,11 @@ export function Player({ spec }: { spec: PlaySpec }) {
     [ex, turn.index, turn.hint, noteResult, gainCombo, legendary, loseHeart],
   );
 
+  // Lo que va de un texto se guarda con la partida: recargar a medias no lo empieza de nuevo con los errores en cero.
+  const onTypingProgress = useCallback((draft: TypingDraft) => {
+    setTurn((t) => (t.revealed ? t : { ...t, typingSoFar: draft }));
+  }, []);
+
   // Ver la solución cuesta una vida (si hay vidas). Si era la última, el ejercicio se da por perdido, pero la
   // solución se muestra igual en el pie antes de pasar al resultado.
   const onGiveUp = useCallback(() => {
@@ -542,9 +554,10 @@ export function Player({ spec }: { spec: PlaySpec }) {
     // El repaso, el reto y la prueba no tienen lección: abrirlos no es jugarlos. Hasta la primera respuesta (o la
     // ayuda), no ocupan el único lugar, que puede tener la partida a medias de un nivel. El legendario, como el nivel,
     // ya empezó al dejar atrás sus reglas.
-    if (saveKind !== 'level' && saveKind !== 'legendary' && !ownsSaved.current && !turn.revealed && !turn.hint && !turn.gaveUp) return;
+    // Empezar un texto de mecanografía ya es jugarlo: sus errores cuentan.
+    if (saveKind !== 'level' && saveKind !== 'legendary' && !ownsSaved.current && !turn.revealed && !turn.hint && !turn.gaveUp && !turn.typingSoFar) return;
     let rest = queue;
-    let at = { index: turn.index, attempt: turn.attempt, hint: turn.hint, gaveUp: turn.gaveUp };
+    let at: SavedPlay['turn'] = { index: turn.index, attempt: turn.attempt, hint: turn.hint, gaveUp: turn.gaveUp, ...(turn.typingSoFar ? { typing: turn.typingSoFar } : {}) };
     if (turn.revealed) {
       if (outOfHearts) {
         // El legendario sin vidas ya terminó: se cierra, y otra pestaña que lo retomó no lo puede ganar después del
@@ -992,6 +1005,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
           onSubmit={check}
           onVimSolved={onVimSolved}
           onTypingSolved={onTypingSolved}
+          onTypingProgress={onTypingProgress}
           onGiveUp={legendary ? undefined : onGiveUp}
           giveUpCost={withHearts ? '−1 vida' : undefined}
         />
@@ -1113,7 +1127,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
   );
 }
 
-function ExerciseBody({ ex, turn, syntax, setValue, onSubmit, onVimSolved, onTypingSolved, onGiveUp, giveUpCost }: {
+function ExerciseBody({ ex, turn, syntax, setValue, onSubmit, onVimSolved, onTypingSolved, onTypingProgress, onGiveUp, giveUpCost }: {
   ex: Exercise;
   turn: Turn;
   syntax: SyntaxId;
@@ -1121,6 +1135,7 @@ function ExerciseBody({ ex, turn, syntax, setValue, onSubmit, onVimSolved, onTyp
   onSubmit: () => void;
   onVimSolved: (r: VimSolved) => void;
   onTypingSolved: (s: TypingStats, keys: KeyStats) => void;
+  onTypingProgress: (draft: TypingDraft) => void;
   onGiveUp?: () => void;
   giveUpCost?: string;
 }) {
@@ -1139,7 +1154,7 @@ function ExerciseBody({ ex, turn, syntax, setValue, onSubmit, onVimSolved, onTyp
     case 'trap':
       return v?.kind === 'choice' ? <TrapView ex={ex} value={v} onChange={setValue} {...common} /> : null;
     case 'typing':
-      return <TypingChallenge ex={ex} locked={turn.revealed} onSolved={onTypingSolved} />;
+      return <TypingChallenge ex={ex} locked={turn.revealed} onSolved={onTypingSolved} initial={turn.typingSoFar} onProgress={onTypingProgress} />;
     case 'vim':
       return <VimChallenge ex={ex} locked={turn.revealed} onSolved={onVimSolved} onGiveUp={onGiveUp} giveUpCost={giveUpCost} showSolution={turn.gaveUp || turn.revealed} />;
   }
