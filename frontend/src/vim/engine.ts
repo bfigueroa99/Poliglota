@@ -966,10 +966,20 @@ export class Vim {
       return { start, end: onChar(this.lines, p), type: 'inclusive' };
     }
     const res = this.evalMotion(motion, arg, count, true);
-    // `h` en la columna 0, `l` en una línea vacía y `w` al final del buffer no cancelan `c`, `d` ni `y`: Vim (`nv_left`,
+    // `h` en la columna 0, `l` en una línea vacía y `w` al final del buffer no cancelan ningún operador: Vim (`nv_left`,
     // `nv_right`, `nv_wordcmd`) solo pita, o ni eso, y el operador corre sobre un rango vacío. `cw` en la última línea
-    // vacía entra a insertar, `dh` no corta la macro y `yw` deja el registro vacío.
-    if (!res && (op === 'c' || op === 'd' || op === 'y') && EMPTY_OK.has(motion)) return { start, end: start, type: 'exclusive' };
+    // vacía entra a insertar, `dh` no corta la macro, `yw` deja el registro vacío, `guh` deja su paso de deshacer y
+    // `<h` corre la línea (#201).
+    if (!res && EMPTY_OK.has(motion)) {
+      // `gu`, `gU` y `g~` no miran si el rango está vacío: `op_tilde` retrocede el final exclusivo con `dec`, que en la
+      // columna 0 de la primera línea no se mueve (cambia el carácter del cursor: `0guh` sobre «ABC» da «aBC») y en otra
+      // línea salta a la de arriba (cambia la línea entera). Lo esperado sale de `loop.py vim`.
+      if ((motion === 'h' || motion === 'Left') && this.col === 0 && (op === 'gu' || op === 'gU' || op === 'g~')) {
+        const len = this.lineLen();
+        return { start, end: [this.row, this.row === 0 ? Math.min(1, len) : len], type: 'exclusive' };
+      }
+      return { start, end: start, type: 'exclusive' };
+    }
     if (!res) return null;
     // Un movimiento que se movió pero falló (`3ge` que llega a [0, 0] antes de tiempo) deja el cursor donde llegó y
     // cancela el operador, como `clearopbeep` en Vim.
@@ -1198,13 +1208,7 @@ export class Vim {
       case '<': {
         const top = linewise ? r1 : start[0];
         const bottom = linewise ? r2 : endEx[1] === 0 && endEx[0] > end[0] ? end[0] : endEx[0];
-        const times = range.shift ?? 1;
-        const unshift = new RegExp(`^ {1,${SHIFT.length}}|^\\t`);
-        for (let i = top; i <= bottom; i++) {
-          let line = this.lines[i];
-          for (let n = 0; n < times; n++) line = op === '>' ? (line.length ? SHIFT + line : line) : line.replace(unshift, '');
-          this.lines[i] = line;
-        }
+        this.shiftLines(op, top, bottom, range.shift ?? 1);
         this.setCursor([top, this.fnb(top)]);
         this.emptyDelete = 'undo';
         return true;
@@ -1230,6 +1234,16 @@ export class Vim {
       }
     }
     return false;
+  }
+
+  /** Corre las líneas de `top` a `bottom` una sangría a la derecha (`>`, salvo las vacías) o a la izquierda (`<`). */
+  private shiftLines(op: string, top: number, bottom: number, times: number): void {
+    const unshift = new RegExp(`^ {1,${SHIFT.length}}|^\\t`);
+    for (let i = top; i <= bottom; i++) {
+      let line = this.lines[i];
+      for (let n = 0; n < times; n++) line = op === '>' ? (line.length ? SHIFT + line : line) : line.replace(unshift, '');
+      this.lines[i] = line;
+    }
   }
 
   private getRange(start: Pos, endEx: Pos): string {
@@ -1384,12 +1398,18 @@ export class Vim {
         this.repeatChange(p.count);
         return;
       case '~': {
+        // Como `n_swapchar` de Vim: en una línea vacía falla; si no, guarda el deshacer antes de mirar si algo cambia
+        // (`~` sobre un dígito deja un paso vacío, y `.` lo repite).
         const len = this.lineLen();
-        if (len === 0) return;
+        if (len === 0) {
+          this.fail();
+          return;
+        }
         const end = Math.min(len, this.col + n);
         const line = this.lines[this.row];
         this.lines[this.row] = line.slice(0, this.col) + [...line.slice(this.col, end)].map(toggleCase).join('') + line.slice(end);
         this.setCursor([this.row, Math.min(end, len - 1)]);
+        this.emptyDelete = 'undo';
         return;
       }
       case 'r': {
@@ -1401,6 +1421,8 @@ export class Vim {
         }
         this.lines[this.row] = line.slice(0, this.col) + ch.repeat(n) + line.slice(this.col + n);
         this.setCursor([this.row, this.col + n - 1]);
+        // Como `nv_replace`: el paso de deshacer queda aunque el carácter sea el mismo (`r1` sobre un 1).
+        this.emptyDelete = 'undo';
         return;
       }
       case 'i':
@@ -3077,6 +3099,25 @@ export class Vim {
       this.exUndoAt ??= [from, this.fnb(from)];
       this.store(null, this.lines.slice(from, to + 1).join('\n'), true, 'delete');
       this.deleteLines(from, to);
+      return;
+    }
+    // `:<` y `:>`, repetidos para correr más de una vez (`:>>`) y con una cuenta de líneas desde la última del rango
+    // (`:> 3`). Como `ex_operators` de Vim, guardan el deshacer antes de mirar si algo cambia, con el cursor en el
+    // primer no blanco de la primera línea (#201), y dejan el cursor en el de la última.
+    const shift = /^([<>])((?:\s*\1)*)\s*(\d*)$/.exec(rest);
+    if (shift) {
+      let [top, bottom] = [from, to];
+      if (shift[3] !== '') {
+        const n = Number(shift[3]);
+        if (n === 0) {
+          this.message = 'Hace falta una cuenta mayor que cero';
+          return;
+        }
+        [top, bottom] = [to, Math.min(this.last, to + n - 1)];
+      }
+      this.pushUndo({ ...this.snapshot(), cursor: [top, this.fnb(top)] });
+      this.shiftLines(shift[1], top, bottom, 1 + shift[2].replace(/\s/g, '').length);
+      this.setCursor([bottom, this.fnb(bottom)]);
       return;
     }
     const norm = /^norm(?:al)?!?\s(.*)$/.exec(restRaw);
