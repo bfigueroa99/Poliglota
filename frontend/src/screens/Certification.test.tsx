@@ -14,11 +14,13 @@ import { axeViolations, network, renderApp, renderWithGame, savedProgress, seedP
 import { SERVER_WAIT_MS } from '../state';
 import { Player, type PlaySpec } from './Player';
 
-const ISO = '2026-12-01T10:00:00.000Z';
+// Mediodía UTC del 15: el mismo mes en cualquier zona horaria. El día, no: de UTC-12 a UTC+14 hay 26 horas, y en
+// Kiritimati (UTC+14) ya es el 16.
+const ISO = '2026-12-15T12:00:00.000Z';
 const C = BUNDLED_TRACKS.find((t) => t.id === 'c')!;
 const allLevels = (): Progress['levels'] =>
   Object.fromEntries(C.worlds.flatMap((w) => w.levels).map((l) => [`c/${l.id}`, { stars: 3, completions: 1, firstAt: ISO, lastAt: ISO }]));
-const passedExam = { c: { best: 19, total: 20, lastDay: '2026-11-30', passedAt: ISO } };
+const passedExam = { c: { best: 19, total: 20, lastDay: '2026-12-15', passedAt: ISO } };
 
 const step = (name: string) => screen.getByRole('listitem', { name: new RegExp(`^${name}`) });
 
@@ -477,7 +479,7 @@ describe('comprobar un certificado', () => {
     seedProgress();
     renderApp('#verificar-ABCDEFGHJK');
     expect(await screen.findByRole('heading', { level: 1, name: 'Certificado válido' })).toBeInTheDocument();
-    expect(screen.getByText(/ganó la certificación de/)).toHaveTextContent('Ada Lovelace ganó la certificación de C en Políglota el 1 de diciembre de 2026.');
+    expect(screen.getByText(/ganó la certificación de/)).toHaveTextContent(/^Ada Lovelace ganó la certificación de C en Políglota el 1[56] de diciembre de 2026\.$/);
     expect(await axeViolations()).toEqual([]);
   });
 
