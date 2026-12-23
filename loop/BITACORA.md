@@ -1989,3 +1989,31 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #263
 - Siguiente: #207, el cursor sobre una marca combinante (`"1️⃣ x" e`, `"a ❤️" $b`) y que un cursor de partida sobre una marca vaya al principio del carácter.
+
+## Loop 143 · META · 2026-12-23
+- Qué: `scripts/verificar.mjs` corre los tests del frontend a la vez que los otros siete pasos, que siguen de a uno; cada paso se imprime entero al terminar. `loop.py puerta` elige con `carriles`: dos si la carga no pasa del 70 % de los núcleos (y hay 4), uno si la máquina ya viene cargada. No cambia qué corre ni qué exige.
+- Por qué: el parte daba ISSUE, pero el último META fue el Loop 90 (van 50 iteraciones; §10 pide uno cada 10) y la puerta es lo que más tarda de una iteración: 238 s en fila, dos o tres veces por iteración.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 182, frontend: tests: 3061, backend: tests: 360`, `verificar: VERDE (238 s)`.
+  - `VerificarTest` corre el `verificar.mjs` de verdad con órdenes falsas: con el de `dev`, `AssertionError: 1 not greater than 1` (nada corre mientras los tests). Mutantes: contar una señal como verde y salir con `process.exit()` → `FAILED (failures=1)` cada uno; `exit` en vez de `close` sigue en verde (depende de una carrera que no se dio).
+  - Puerta: `verificar: VERDE (171 s)` sola en la máquina; `VERDE (251 s)` con el revisor a la vez. Con el tope en la mitad, la cola de carga de la corrida anterior dejaba la siguiente en fila (241 s): subió al 70 %.
+- Rinde: loop
+- Revisión: subagente (`revisor-loop`). Sin bloqueos: ningún test lee `dist/`, los pasos no comparten archivos. Arreglado: faltaban pruebas de un paso muerto por señal y de una salida larga; el mensaje de una falla ensuciaba el log con `── paso ──` falsos. Queda dicho: `npm run verificar` a mano usa dos carriles y no mira la carga.
+- Modelos: contexto, puerta y cierre: comando; META: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/test-driven-development/SKILL.md` (el ciclo, sin abrir el archivo). Sin skill de turno: `rotar` propuso `teach`, `click-path-audit` y `accessibility`, y ninguna calza con la puerta.
+- Issues: sin pedidos
+- PR: #262
+
+## Loop 145 · ISSUE · 2026-12-23
+- Qué: el código para compartir la racha también se da como enlace (`#amigos-<código>`). Abrirlo lleva a la tarjeta del perfil con el código puesto; no envía nada. Sin haber entrado dice qué falta y conserva el código. Usado, sale de la dirección y del campo.
+- Por qué: #181, segundo tramo del diseño. Un código dictado se escribe mal, y en el teléfono hay que ir a buscar el campo.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, backend: tests: 360, frontend: tests: 3080`.
+  - `Friends.test.tsx` y `ui.test.ts`: ruta, copiar, abrir con y sin sesión, sin servidor, código malo, cerrar sesión. Mutante (sin limpiar la dirección ni mover el foco): 2 fallan.
+  - `amigos.e2e.ts` con dos cuentas en Chromium: el teléfono abre el enlace, `1 passed`; capturas miradas.
+  - Puerta: `verificar: VERDE (158 s)`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Sin bloqueos. Arreglado: el código usado volvía al cerrar sesión y entrar; cerrar sesión llevaba el foco a la tarjeta de amigos; un punto pegado al enlace lo invalidaba; la nota salía sin campo si la lista no cargaba. Queda: un enlace cortado abre el perfil sin explicarlo.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `security-review` (de turno): validar con lista blanca lo que trae la dirección; el código va tras `#` y no llega a registros.
+- Issues: Refs #181
+- PR: #264
+- Siguiente: #181, la limpieza de solicitudes y códigos vencidos junto a `clearsessions`.

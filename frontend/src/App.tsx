@@ -19,7 +19,7 @@ import { loading } from './pwa/loading';
 import { hrefFor, useGame, useRoute, type Route } from './state';
 import { Bolt, Flame } from './ui/common';
 import { DeviceNotice } from './ui/DeviceNotice';
-import { focusMainContent, focusScreenTitle, focusSection, guideLevelSection } from './ui/focus';
+import { FRIENDS_SECTION, focusMainContent, focusScreenTitle, focusSection, guideLevelSection } from './ui/focus';
 import { LessonSearch } from './ui/LessonSearch';
 import { Glyph, type GlyphName } from './ui/Icons';
 import { LoadBoundary } from './ui/LoadBoundary';
@@ -115,7 +115,7 @@ export function App() {
   useEffect(() => {
     if (route.name === 'home') return;
     const section =
-      route.name === 'profile' ? route.section : route.name === 'guide' && route.levelId ? guideLevelSection(route.levelId) : undefined;
+      route.name === 'profile' ? (route.friendCode ? FRIENDS_SECTION : route.section) : route.name === 'guide' && route.levelId ? guideLevelSection(route.levelId) : undefined;
     const id = window.requestAnimationFrame(() => (section ? focusSection(section) : focusScreenTitle()));
     return () => window.cancelAnimationFrame(id);
   }, [route]);
@@ -129,7 +129,7 @@ export function App() {
       {route.name === 'level' && <LevelPlayer trackId={route.trackId} levelId={route.levelId} />}
       {route.name === 'legendary' && <LevelPlayer key="leyenda" trackId={route.trackId} levelId={route.levelId} legendary />}
       {route.name === 'guide' && <Guide trackId={route.trackId} worldIndex={route.worldIndex} levelId={route.levelId} />}
-      {route.name === 'profile' && <Profile />}
+      {route.name === 'profile' && <Profile friendCode={route.friendCode} />}
       {route.name === 'ranking' && <Ranking />}
       {route.name === 'dojo' && <Dojo />}
       {route.name === 'review' && <ReviewSession />}

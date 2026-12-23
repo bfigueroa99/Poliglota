@@ -405,7 +405,8 @@ export type Route =
   | { name: 'home' }
   | { name: 'track'; trackId: string }
   | { name: 'level'; trackId: string; levelId: string }
-  | { name: 'profile'; section?: ProfileSection }
+  /** Con `friendCode`, el enlace de una invitación: la racha con amigos con el código puesto (screens/profile/Friends.tsx). */
+  | { name: 'profile'; section?: ProfileSection; friendCode?: string }
   | { name: 'ranking' }
   | { name: 'dojo' }
   | { name: 'review' }
@@ -434,13 +435,22 @@ export type Route =
 // `#prueba-rust--2`, `#reto`, `#reto-codigo`, `#repaso-adelantado`, `#repaso-rapido-rust--hola-mundo`, `#leyenda-rust--hola-mundo`, `#guia-rust--2`,
 // `#guia-rust--2--hola-mundo`, `#puzzles`,
 // `#puzzle-laberinto--primeros-pasos`, `#perfil-estilo`, `#perfil-tienda`, `#talleres`, `#taller-bitacora-de-a-bordo`,
-// `#certificacion-rust`, `#examen-rust`, `#certificado-rust`, `#verificar-<código>`. Los ids no llevan `--` (lo revisan
+// `#certificacion-rust`, `#examen-rust`, `#certificado-rust`, `#verificar-<código>`, `#amigos-<código>`. Los ids no llevan `--` (lo revisan
 // el validador y las pruebas de los puzzles y de los talleres).
+
+/** Un código de invitación, con el alfabeto y el largo de `backend/progress/certification.py`. */
+const FRIEND_CODE = /^[2-9A-HJKMNP-Z]{10}$/;
+
 export function parseRoute(hash: string): Route {
   const h = decodeURIComponent(hash.replace(/^#\/?/, ''));
   if (h === 'perfil') return { name: 'profile' };
   if (h === 'perfil-estilo') return { name: 'profile', section: 'estilo' };
   if (h === 'perfil-tienda') return { name: 'profile', section: 'tienda' };
+  if (h.startsWith('amigos-')) {
+    // Sin el guion, y sin el punto o el paréntesis que quede pegado. Uno cortado abre el perfil sin código: ahí se puede escribir a mano.
+    const code = h.slice(7).replace(/[^0-9a-z]/gi, '').toUpperCase();
+    return FRIEND_CODE.test(code) ? { name: 'profile', friendCode: code } : { name: 'profile' };
+  }
   if (h === 'practica' || h === 'dojo') return { name: 'dojo' };
   if (h === 'repaso') return { name: 'review' };
   if (h === 'repaso-adelantado') return { name: 'ahead' };
@@ -498,6 +508,7 @@ export function hrefFor(r: Route): string {
     case 'level':
       return `#nivel-${r.trackId}--${r.levelId}`;
     case 'profile':
+      if (r.friendCode) return `#amigos-${r.friendCode}`;
       return r.section ? `#perfil-${r.section}` : '#perfil';
     case 'dojo':
       return '#practica';
