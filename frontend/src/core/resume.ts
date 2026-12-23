@@ -1,8 +1,9 @@
-// La partida a medias de un nivel (también en modo legendario), del repaso del día, del reto del día o de la prueba
-// para saltar un mundo, guardada en este dispositivo para que sobreviva a recargar la página o a que el teléfono
+// La partida a medias de un nivel (también en modo legendario), del repaso del día, de repasar por adelantado, del
+// reto del día, de la práctica (de una pista, de un mundo o el repaso rápido de un nivel) o de la prueba para saltar
+// un mundo, guardada en este dispositivo para que sobreviva a recargar la página o a que el teléfono
 // descarte la pestaña (#240). No es parte del progreso: no viaja al backend ni a otro dispositivo, y no cambia
-// `Progress`. Hay un solo lugar: empezar a jugar otra lo reemplaza. Vence a las 24 h; la del repaso y la del reto,
-// además, son de su día.
+// `Progress`. Hay un solo lugar: empezar a jugar otra lo reemplaza. Vence a las 24 h; la del repaso, la de repasar por
+// adelantado y la del reto, además, son de su día.
 //
 // Se guarda lo que la partida necesita para seguir igual: qué ejercicios trae (por su clave), la cola que falta, el
 // ejercicio en curso (con la ayuda o la solución ya vistas: ya costaron) y los contadores (vidas, errores, combo y lo
@@ -22,9 +23,9 @@ const ID = /^[a-z0-9]{8,40}$/;
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Qué se jugaba: un nivel, el modo legendario de un nivel, el repaso del día, el reto del día o la prueba para
- * saltar un mundo. */
-export type SavedKind = 'level' | 'legendary' | 'review' | 'daily' | 'placement';
+/** Qué se jugaba: un nivel, el modo legendario de un nivel, el repaso del día, repasar por adelantado, el reto del día,
+ * la práctica o la prueba para saltar un mundo. */
+export type SavedKind = 'level' | 'legendary' | 'review' | 'ahead' | 'daily' | 'practice' | 'placement';
 
 export interface SavedItem {
   key: string;
@@ -41,14 +42,15 @@ export interface SavedPlay {
   /** Cuándo se guardó, en ms desde 1970: de ahí sale el vencimiento. */
   savedAt: number;
   /** Sin él, un nivel (así se guardaban antes del repaso y el reto). */
-  kind?: 'legendary' | 'review' | 'daily' | 'placement';
-  /** La pista: en la de un nivel (legendario o no) y en la de la prueba. */
+  kind?: Exclude<SavedKind, 'level'>;
+  /** La pista: en la de un nivel (legendario o no), en la de la práctica y en la de la prueba. */
   trackId?: string;
-  /** El nivel: solo en la de un nivel (legendario o no). */
+  /** El nivel: en la de un nivel (legendario o no) y en la del repaso rápido de un nivel (una práctica). */
   levelId?: string;
-  /** El mundo que la prueba salta (su índice en la pista): solo en la de la prueba. */
+  /** El mundo (su índice en la pista): en la de la prueba, el que salta; en la práctica de un mundo, el que practica. */
   worldIndex?: number;
-  /** El día del repaso o del reto (`YYYY-MM-DD`, el de `dayOf`): otro día, esa lista ya no es la que toca. */
+  /** El día del repaso, de repasar por adelantado o del reto (`YYYY-MM-DD`, el de `dayOf`): otro día, esa lista ya no
+   * es la que toca. */
   day?: string;
   /** El título (del nivel, o «Repaso del día»), para ofrecerla en el inicio sin cargar nada. */
   title: string;
@@ -100,6 +102,8 @@ const COUNTERS = ['hearts', 'solved', 'mistakes', 'overPar', 'underPar', 'belowG
 const SETS = ['costly', 'firstTry', 'seen', 'solvedSet'] as const;
 
 const count = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 1e9;
+const world = (v: unknown): v is number => count(v) && v < 1000;
+const KINDS = ['legendary', 'review', 'ahead', 'daily', 'practice', 'placement'] as const;
 
 /** Lee una partida guardada; null si no lo es, si no cuadra consigo misma o si ya venció. */
 export function parseSavedPlay(raw: string, now: number): SavedPlay | null {
@@ -108,9 +112,10 @@ export function parseSavedPlay(raw: string, now: number): SavedPlay | null {
     if (!d || typeof d !== 'object' || d.version !== 1) return null;
     if (typeof d.id !== 'string' || !ID.test(d.id)) return null;
     if (!Number.isSafeInteger(d.savedAt) || now - d.savedAt > RESUME_MS || d.savedAt - now > RESUME_MS) return null;
-    if (d.kind !== undefined && d.kind !== 'legendary' && d.kind !== 'review' && d.kind !== 'daily' && d.kind !== 'placement') return null;
-    // Un nivel (legendario o no) lleva su pista y su nivel; la prueba, su pista y su mundo; el repaso y el reto, su día
-    // y nada más.
+    if (d.kind !== undefined && !(KINDS as readonly unknown[]).includes(d.kind)) return null;
+    // Un nivel (legendario o no) lleva su pista y su nivel; la prueba, su pista y su mundo; la práctica, su pista y, si
+    // es la de un mundo o el repaso rápido de un nivel, ese mundo o ese nivel (no los dos); el repaso, repasar por
+    // adelantado y el reto, su día y nada más.
     const track = typeof d.trackId === 'string' && KEBAB.test(d.trackId);
     const level = track && typeof d.levelId === 'string' && KEBAB.test(d.levelId) && d.day === undefined && d.worldIndex === undefined;
     const where =
@@ -119,11 +124,20 @@ export function parseSavedPlay(raw: string, now: number): SavedPlay | null {
           ? { ...(d.kind === 'legendary' ? { kind: 'legendary' as const } : {}), trackId: d.trackId as string, levelId: d.levelId as string }
           : null
         : d.kind === 'placement'
-          ? track && count(d.worldIndex) && d.worldIndex < 1000 && d.levelId === undefined && d.day === undefined
+          ? track && world(d.worldIndex) && d.levelId === undefined && d.day === undefined
             ? { kind: 'placement' as const, trackId: d.trackId as string, worldIndex: d.worldIndex as number }
             : null
+          : d.kind === 'practice'
+            ? track && d.day === undefined && (d.worldIndex === undefined || world(d.worldIndex)) && (d.levelId === undefined || (typeof d.levelId === 'string' && KEBAB.test(d.levelId))) && (d.worldIndex === undefined || d.levelId === undefined)
+              ? {
+                  kind: 'practice' as const,
+                  trackId: d.trackId as string,
+                  ...(d.worldIndex !== undefined ? { worldIndex: d.worldIndex as number } : {}),
+                  ...(d.levelId !== undefined ? { levelId: d.levelId as string } : {}),
+                }
+              : null
           : typeof d.day === 'string' && DAY.test(d.day) && d.trackId === undefined && d.levelId === undefined && d.worldIndex === undefined
-            ? { kind: d.kind as 'review' | 'daily', day: d.day as string }
+            ? { kind: d.kind as 'review' | 'ahead' | 'daily', day: d.day as string }
             : null;
     if (!where) return null;
     if (typeof d.title !== 'string' || d.title.length === 0 || d.title.length > 200) return null;

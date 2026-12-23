@@ -193,3 +193,43 @@ describe('la partida guardada del modo legendario', () => {
     expect(parseSavedPlay(raw(legendary({ day: '2026-12-23' })), NOW)).toBeNull();
   });
 });
+
+describe('la partida guardada de la práctica', () => {
+  const practice = (patch: Partial<SavedPlay> = {}): SavedPlay => {
+    const { levelId: _l, ...rest } = play();
+    return { ...rest, kind: 'practice', trackId: 'vim', title: 'Práctica de Vim', hearts: 0, ...patch };
+  };
+
+  it('se lee tal como se guardó: la de la pista, la de un mundo y el repaso rápido de un nivel', () => {
+    expect(parseSavedPlay(raw(practice()), NOW)).toEqual(practice());
+    expect(kindOf(practice())).toBe('practice');
+    expect(parseSavedPlay(raw(practice({ worldIndex: 0 })), NOW)).toEqual(practice({ worldIndex: 0 }));
+    expect(parseSavedPlay(raw(practice({ levelId: 'moverse' })), NOW)).toEqual(practice({ levelId: 'moverse' }));
+  });
+
+  it('lleva su pista y, a lo más, su mundo o su nivel: no los dos, ni un día', () => {
+    expect(parseSavedPlay(raw({ ...practice(), trackId: undefined }), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(practice({ worldIndex: 0, levelId: 'moverse' })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(practice({ worldIndex: -1 })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(practice({ worldIndex: 1000 })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(practice({ levelId: '../x' })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(practice({ day: '2026-12-23' })), NOW)).toBeNull();
+    // Lo del reto del día no va en ella.
+    expect(parseSavedPlay(raw(practice({ helped: [] })), NOW)).toBeNull();
+  });
+});
+
+describe('la partida guardada de repasar por adelantado', () => {
+  const ahead = (patch: Partial<SavedPlay> = {}): SavedPlay => {
+    const { trackId: _t, levelId: _l, ...rest } = play();
+    return { ...rest, kind: 'ahead', day: '2026-12-23', title: 'Repaso por adelantado', hearts: 0, ...patch };
+  };
+
+  it('se lee tal como se guardó, con su día y nada más', () => {
+    expect(parseSavedPlay(raw(ahead()), NOW)).toEqual(ahead());
+    expect(kindOf(ahead())).toBe('ahead');
+    expect(parseSavedPlay(raw({ ...ahead(), day: undefined }), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(ahead({ trackId: 'vim' })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(ahead({ worldIndex: 0 })), NOW)).toBeNull();
+  });
+});

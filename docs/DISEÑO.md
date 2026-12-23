@@ -906,8 +906,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   sin vigilancia y con un compromiso de honestidad: Políglota no vigila a nadie, así que el certificado dice qué
   respaldaba el progreso, no que alguien lo controló. Ver `docs/replica/freecodecamp/architecture.md`.
 - **Una partida a medias** (issue #240; `frontend/src/core/resume.ts`): el teléfono descarta pestañas en segundo plano,
-  y antes recargar perdía el nivel entero. La partida de un nivel (también en modo legendario), del repaso del día, del
-  reto del día o de la prueba para saltar un mundo se guarda en el dispositivo en cada paso (los ejercicios por su
+  y antes recargar perdía el nivel entero. La partida de un nivel (también en modo legendario), del repaso del día, de
+  repasar por adelantado, del reto del día, de la práctica o de la prueba para saltar un mundo se guarda en el dispositivo en cada paso (los ejercicios por su
   clave, la cola, el ejercicio en curso y los contadores) y, al recargar, sigue en el mismo ejercicio sin la lección; el
   inicio la ofrece con «Seguir la partida» y «Descartar». Hay un solo lugar (empezar otra la reemplaza), vence a las
   24 h y se borra al terminar, al quedarse sin vidas o al salir con el botón. No es parte de `Progress`: no viaja al
@@ -951,8 +951,18 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     porque el héroe de la bienvenida tiene otro estilo y otra medida; el nivel la retoma igual por su enlace.
   - *El examen de una certificación no se reanuda*: cada pregunta se responde una vez y recargar no tiene que servir
     para mirar algo entre medio. Salir a medias ya no cuenta como intento, así que recargar es empezar otra vuelta.
-  - *Todavía no*: el desafío, la práctica y repasar por adelantado empiezan de cero al recargar
-    (lo que falta de #240).
+  - *La práctica* guarda su lugar: la pista y, si es la de un mundo o el repaso rápido de un nivel, ese mundo o ese
+    nivel. Cada una la retoma solo su enlace (la de un mundo no se sigue desde la de la pista entera), y el inicio la
+    ofrece con ese enlace mientras su pista, su mundo o su nivel sigan. Retomada, la primera ronda trae los ejercicios
+    que tenía; «Otra ronda» arma otra, como siempre. Como el repaso, no ocupa el lugar hasta la primera respuesta. Si su
+    mundo o su nivel ya no está, o uno de sus ejercicios cambió, empieza de nuevo y lo guardado se olvida.
+  - *La práctica no pisa lo que cuesta perder*: la práctica y repasar por adelantado se juegan cuando sea y empezarlas
+    de nuevo no cuesta nada, así que no reemplazan la partida a medias de un nivel, de un legendario ni de una prueba:
+    con una de esas guardada, se juegan sin guardarse. Otra práctica, el repaso o el reto, sí los reemplazan.
+  - *Repasar por adelantado* es de su día, como el repaso: al día siguiente ya no se sigue ni se ofrece. Tampoco
+    mientras haya repaso de hoy (la fusión con el servidor pudo traerlo), que va primero; el inicio lleva a él.
+  - *Todavía no*: el desafío empieza de cero al recargar. Se abre desde el cierre de una ronda limpia y no tiene
+    enlace propio por donde retomarlo (lo que falta de #240).
 
 ## Lo que queda abierto
 
