@@ -5625,7 +5625,7 @@
         {
           "id": "visual-lineas",
           "title": "V: líneas enteras",
-          "lesson": "### Selecciona por líneas\n\n[[V]] (mayúscula) selecciona líneas completas, sin importar la columna del cursor. [[j]] y [[k]] suman líneas a la selección, y también sirven [[}]], [[G]] o una búsqueda.\n\nCon las líneas seleccionadas:\n\n- [[d]] las borra, [[y]] las copia y [[c]] las reemplaza por lo que escribas.\n- [[>]] les agrega una sangría y [[<]] se la quita.\n- [[J]] las une en una sola línea, separadas por espacios.\n- [[:]] abre la línea de comandos con el rango de la selección. Lo usarás en el último mundo.\n\n```python\ndef f():\nprint(1)      # V j > en estas dos líneas...\nprint(2)      # ...las deja con cuatro espacios de sangría\n```\n\nEn modo normal, [[>]][[>]] sangra una línea y [[<]][[<]] le quita la sangría. Con [[V]] lo haces con muchas a la vez, y ves cuáles antes de actuar.\n\n> [[J]] también existe en modo normal: une la línea actual con la siguiente. [[3]][[J]] une tres.",
+          "lesson": "### Selecciona por líneas\n\n[[V]] (mayúscula) selecciona líneas completas, sin importar la columna del cursor. [[j]], [[k]], [[}]], [[G]] o una búsqueda suman más. Con las líneas seleccionadas:\n\n- [[d]] las borra, [[y]] las copia y [[c]] las reemplaza por lo que escribas.\n- [[>]] les agrega una sangría y [[<]] se la quita.\n- [[J]] las une en una sola línea, separadas por espacios.\n- [[:]] abre la línea de comandos con su rango. Lo usarás en el último mundo.\n\n```python\ndef f():\nprint(1)      # V j > en estas dos líneas...\nprint(2)      # ...las deja con cuatro espacios de sangría\n```\n\nEn modo normal, [[>]][[>]] y [[<]][[<]] hacen lo mismo con una sola línea.\n\n### Columnas: [[C-v]]\n\n[[C-v]] selecciona un **bloque**: un rectángulo de columnas. [[j]] y [[k]] le suman líneas, [[l]] o [[w]] lo ensanchan y [[$]] lo estira hasta el final de cada línea, aunque tengan largos distintos.\n\n- [[I]] escribe **antes** del bloque, [[A]] **después** y [[c]] en su lugar: escribes en la primera línea y, al apretar [[Esc]], aparece en todas.\n- [[d]], [[y]], [[r]] y [[p]] borran, copian, reemplazan o pegan solo en esas columnas.\n\n```\n<C-v>jjI# <Esc>     comenta tres líneas\n<C-v>jj$A;<Esc>     agrega «;» al final de tres líneas\n<C-v>Geclet<Esc>    cambia «var» por «let» en una columna\n```\n\n> [[J]] también existe en modo normal: [[3]][[J]] une tres líneas.",
           "demo": {
             "kind": "vim",
             "start": "def f():\nprint(1)\nprint(2)\nEste texto quedó\npartido en dos.",
@@ -5822,6 +5822,48 @@
               "target": "tres\ncuatro\nuno\ndos",
               "par": 5,
               "solution": "VjdGp"
+            },
+            {
+              "kind": "vim",
+              "prompt": "Comenta las tres líneas con el bloque visual ([[C-v]]): agrega `# ` al comienzo de cada una, de una sola vez.",
+              "explain": "[[C-v]] empieza un bloque y [[j]][[j]] lo estira por la primera columna de las tres líneas. [[I]] escribe antes del bloque: `# ` queda en la primera línea y, al apretar [[Esc]], aparece en las tres.",
+              "hint": "Marca la primera columna de las tres líneas y escribe antes de ella.",
+              "start": "x = 1\ny = 2\nz = 3",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "# x = 1\n# y = 2\n# z = 3",
+              "par": 7,
+              "solution": "<C-v>jjI# <Esc>"
+            },
+            {
+              "kind": "vim",
+              "prompt": "Con el bloque visual ([[C-v]]), agrega `;` al final de las tres líneas, aunque tengan largos distintos.",
+              "explain": "[[C-v]] empieza un bloque, [[G]] lo estira hasta la última línea y [[$]], hasta el final de cada una, sea cual sea su largo. [[A]] escribe después del bloque: el `;` de la primera línea aparece en todas al apretar [[Esc]]. Sin el bloque, [[A]][[;]][[Esc]] y después [[j]][[.]] dos veces cuesta una tecla más.",
+              "hint": "Un bloque que llega hasta la última línea y, con [[$]], hasta el final de cada una.",
+              "start": "let a = 1\nlet total = 20\nlet b = 3",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "let a = 1;\nlet total = 20;\nlet b = 3;",
+              "par": 6,
+              "solution": "<C-v>G$A;<Esc>"
+            },
+            {
+              "kind": "vim",
+              "prompt": "Cambia `var` por `let` en las tres líneas con un solo cambio de bloque ([[C-v]]).",
+              "explain": "[[C-v]] empieza un bloque, [[G]] lo baja hasta la última línea y [[e]] lo ensancha hasta el final de `var`. [[c]] borra esas columnas en las tres líneas; escribes `let` en la primera y, al apretar [[Esc]], aparece en todas. Con [[c]][[w]] en cada línea y [[.]] para repetir cuesta más teclas.",
+              "hint": "Un bloque que tape las tres palabras `var`, cambiado de una vez.",
+              "start": "var a = 1\nvar b = 2\nvar c = 3",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "let a = 1\nlet b = 2\nlet c = 3",
+              "par": 8,
+              "solution": "<C-v>Geclet<Esc>"
             }
           ]
         },
@@ -6195,7 +6237,7 @@
         {
           "id": "registros-y-marcas",
           "title": "Registros y marcas",
-          "lesson": "### Muchos portapapeles\n\nTodo lo que copias o borras va a un **registro**. Hasta ahora usaste el que no tiene nombre, pero hay muchos más. Se eligen con [[\"]] y una letra, **antes** del comando:\n\n- [[\"]][[a]][[y]][[y]] copia la línea en el registro `a` y [[\"]][[a]][[p]] la pega. Hay uno por cada letra.\n- [[\"]][[A]], en mayúscula, **agrega** al registro `a` en lugar de reemplazarlo.\n- [[\"]][[0]] guarda siempre lo último que **copiaste**, aunque después hayas borrado otras cosas.\n- [[\"]][[_]] es el agujero negro: lo que borras ahí desaparece sin pisar lo que tenías copiado.\n\n### Marcas: puntos de regreso\n\n[[m]][[a]] deja una marca llamada `a` donde está el cursor. Después, [[`]][[a]] te devuelve a esa posición exacta y [[']][[a]] al comienzo de esa línea. Las marcas también son sustantivos: [[y]][[']][[a]] copia desde la línea de la marca hasta la actual.\n\n> El problema clásico: copias algo, borras una línea para hacerle lugar y al pegar aparece la línea borrada. La solución es [[\"]][[0]][[p]], o borrar con [[\"]][[_]].",
+          "lesson": "### Muchos portapapeles\n\nTodo lo que copias o borras va a un **registro**. Hasta ahora usaste el que no tiene nombre, pero hay muchos más. Se eligen con [[\"]] y una letra, **antes** del comando:\n\n- [[\"]][[a]][[y]][[y]] copia la línea en el registro `a` y [[\"]][[a]][[p]] la pega. Hay uno por cada letra.\n- [[\"]][[A]], en mayúscula, **agrega** al registro `a` en lugar de reemplazarlo.\n- [[\"]][[0]] guarda siempre lo último que **copiaste**, aunque después hayas borrado otras cosas.\n- [[\"]][[_]] es el agujero negro: lo que borras ahí desaparece sin pisar lo que tenías copiado.\n- [[\"]][[1]] guarda lo último que borraste por líneas, y cada borrado así corre los anteriores a [[\"]][[2]], [[\"]][[3]]… hasta [[\"]][[9]]. Lo que borras dentro de una línea va a [[\"]][[-]].\n\n### Marcas: puntos de regreso\n\n[[m]][[a]] deja una marca llamada `a` donde está el cursor. Después, [[`]][[a]] te devuelve a esa posición exacta y [[']][[a]] al comienzo de esa línea. Las marcas también son sustantivos: [[y]][[']][[a]] copia desde la línea de la marca hasta la actual.\n\n> El problema clásico: copias algo, borras una línea para hacerle lugar y al pegar aparece la línea borrada. La solución es [[\"]][[0]][[p]], o borrar con [[\"]][[_]].",
           "demo": {
             "kind": "vim",
             "start": "importante\nbasura\nhueco",
@@ -6333,6 +6375,23 @@
                 "1": "Lo último que borraste queda en el registro sin nombre, no en el `0`.",
                 "2": "El `0` no es un registro vacío: guarda texto de verdad, lo último que copiaste.",
                 "3": "La última búsqueda tiene su propio registro; el `0` guarda texto copiado."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Borraste una línea con [[d]][[d]] y después una palabra con [[d]][[w]]. ¿Cómo pegas la línea?",
+              "explain": "Lo borrado por líneas va a [[\"]][[1]], y la palabra, que no sale de su línea, va a [[\"]][[-]] sin tocarlo. El registro sin nombre tiene lo último, la palabra: por eso hace falta [[\"]][[1]][[p]].",
+              "options": [
+                "[[\"]][[1]][[p]]",
+                "[[p]]",
+                "[[\"]][[0]][[p]]",
+                "[[\"]][[-]][[p]]"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "[[p]] pega el registro sin nombre, que tiene lo último que borraste: la palabra.",
+                "2": "[[\"]][[0]] guarda lo último que copiaste con [[y]], no lo que borraste.",
+                "3": "[[\"]][[-]] guarda lo borrado dentro de una línea: aquí, la palabra."
               }
             },
             {

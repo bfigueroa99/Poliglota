@@ -2,6 +2,7 @@
 // su solución, que es la partida del siguiente. Corre todo de verdad: JavaScript aquí mismo y Python con Pyodide.
 
 import { describe, expect, it } from 'vitest';
+import { workshopComments } from '../puzzles/banco/analyzer';
 import { nodeRunOptions as options } from '../test/python';
 import { gradeStep } from './grade';
 import { stepStart, WORKSHOPS } from './index';
@@ -32,6 +33,13 @@ describe('el contenido de los talleres', () => {
           expect(t.hint.trim(), w.id).not.toBe('');
         }
       }
+    }
+  });
+
+  it('ni el código de partida ni la solución de un paso traen algo que los comentarios de estilo le criticarían al jugador', () => {
+    for (const w of WORKSHOPS) {
+      expect(workshopComments(w.start, w.lang), `${w.id} · partida`).toEqual([]);
+      w.steps.forEach((s, i) => expect(workshopComments(s.solution, w.lang), `${w.id} · paso ${i + 1}`).toEqual([]));
     }
   });
 

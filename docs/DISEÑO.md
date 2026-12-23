@@ -230,6 +230,23 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   dispositivo, fuera del progreso (`core/typing.ts`, `recordAttempt`), y al leerla se descarta una cifra de más de
   300 PPM. «Tus textos» es una sola marca para cualquier texto pegado, como pide el issue: un texto fácil da una marca
   alta, y es la del propio jugador.
+- **Vim contra el reloj** (issue #176, como los desafíos de Vim Adventures y VimMaster; `core/vimRound.ts` y
+  `screens/VimTimed.tsx`): en Práctica, «Vim libre», una ronda de 5 retos de los niveles ya jugados con un cronómetro. Lo
+  aprobó Benjamin el 2026-12-22.
+  - *Contra uno mismo*: el reloj cuenta hacia arriba y no hay tope de tiempo, vidas, ranking, XP ni racha: nada se pierde
+    por ir lento, y apurarse solo sirve para mejorar la marca propia. El progreso no cambia, así que tampoco el contrato
+    con el backend.
+  - *Qué retos*: uno al azar de cada quinto de los disponibles ordenados por su par, de corto a largo (`pickRound`). Con
+    5 al azar de todos, una ronda de retos cortos dejaría una marca inalcanzable. Al jugar niveles más avanzados los
+    retos se alargan, así que una marca vieja puede costar más: la marca es una sola y no se reinicia.
+  - *El reloj corre solo mientras se resuelve*: se detiene en cada corrección y sigue con «Siguiente reto». Así leer la
+    solución, que es lo que enseña, no cuesta tiempo, y las teclas de más no caen en el reto siguiente.
+  - *La marca*: gana el menor tiempo, en la décima que se muestra, y a igual tiempo la de menos teclas. Pedir una
+    solución deja seguir, pero esa ronda no cuenta. Se guarda por dispositivo (`poliglota:vim-reloj:v1`), como las de
+    mecanografía, porque depende del teclado.
+  - *Accesible*: se juega entera con el teclado (el foco va del editor al botón que sigue y al resultado); una región
+    anuncia el reto y su tiempo, y el reloj, que cambia cada segundo, no se anuncia solo. Sin tope, no hay tiempo que
+    ajustar (WCAG 2.2.1).
 - **El resultado de un texto, tecla por tecla** (issue #177, como el mapa de calor y la consistencia de Monkeytype):
   al terminar un texto de mecanografía (en un nivel, en la práctica libre o en la carrera contra el fantasma, debajo del
   resultado y su «Revancha»), el teclado de la pantalla deja de marcar la tecla que sigue y muestra cómo le fue a cada
@@ -672,10 +689,14 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     etiqueta (**Clara**, **Ingeniosa**, **Eficiente**, como los votos de «buenas prácticas» e «ingeniosa»), su idea y
     su complejidad. Se pueden ver antes, avisando que dejan una estrella (los sitios hacen perder lo que se ganaría).
   - *Comentarios del banco* (`banco/analyzer.ts`): al aceptar, unas reglas chicas sugieren mejoras de estilo (`var`,
-    `==`, `sort()` sin función, `range(len())` que solo lee esa lista, `== None`, `[]` por defecto…), como el
-    analizador de los sitios por lenguaje. No quitan estrellas. Son pocas y seguras: una regla que se equivoca enseña
-    algo falso, por eso `range(len())` no se comenta si el índice sirve para otra cosa. Las soluciones de referencia
-    no pueden disparar ninguna (una prueba lo exige).
+    `==`, `sort()` sin función, un `for` con índice o `range(len())` que solo leen esa lista, `== None`, `[]` por
+    defecto…), como el analizador de los sitios por lenguaje. No quitan estrellas. Son pocas y seguras: una regla que se
+    equivoca enseña algo falso, por eso `range(len())` y el `for` con índice no se comentan si el índice sirve para otra
+    cosa (también dentro de una plantilla o una f-string, cuyo `${…}` o `{…}` se lee como código), si se escribe en la
+    lista o, en JavaScript, si el `for` no lleva llaves o declara el índice con `var`. Las soluciones de referencia no
+    pueden disparar ninguna (una prueba lo exige). Los Talleres usan las mismas reglas al pasar un paso
+    (`workshopComments`), menos las de `print` y `console.log` (ahí imprimir es lo que se pide) y con dos como mucho; ni
+    la partida ni la solución de un paso pueden disparar ninguna.
   - *Políglota también aquí*: resolver la misma kata en otro lenguaje es otra vuelta (no da XP de nuevo si no mejora)
     y la kata recuerda en qué lenguajes la resolviste, en el dispositivo, como las teclas débiles.
   - *Las Transmisiones*: un acertijo por día del 1 al 12 de diciembre (el formato del calendario de diciembre, que
