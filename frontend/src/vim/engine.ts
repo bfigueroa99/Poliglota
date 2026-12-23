@@ -121,6 +121,8 @@ interface MotionResult {
    * igual y, con un operador, lo cancela.
    */
   fail?: boolean;
+  /** El rango va tal cual, sin el ajuste de los exclusivos que terminan en la columna 0. */
+  exact?: boolean;
 }
 
 interface OpRange {
@@ -439,6 +441,8 @@ export class Vim {
   /** Dónde empezaba, en su primera línea, el último bloque que tomó un operador (`setCursor` no pasa del final). */
   private blockAt = 0;
   private lastVisual: VisualMarks | null = null;
+  /** El operador que espera su movimiento: `<BS>` mira cuál es. */
+  private opName = '';
   /** `.` repite un operador visual: como en Vim (`redo_VIsual_busy`), no cambia la última selección. */
   private repeatingVisual = false;
   /** La última selección tal como estaba antes de que el cambio en curso la corriera (ver `pushUndo`). */
@@ -836,6 +840,52 @@ export class Vim {
     if (res.fail) this.fail();
   }
 
+  /** `<BS>`, como `nv_left` de Vim con `whichwrap=b,s`: desde la columna 0 pasa al final de la línea de arriba. */
+  private backAcrossLines(n: number, forOp: boolean): MotionResult | null {
+    let [r, c] = this.cursor;
+    let wrapped = false;
+    for (let i = 0; i < n; i++) {
+      if (c > 0) c -= widthBefore(this.lines[r], c);
+      else if (r === 0) {
+        if (i === 0) return null;
+        break;
+      } else {
+        r--;
+        // `d<BS>` y `c<BS>` se llevan el salto de línea, no el último carácter; en visual, el cursor queda sobre el salto.
+        const len = this.lineLen(r);
+        const onBreak = this.byChars || (forOp && (this.opName === 'd' || this.opName === 'c'));
+        c = onBreak ? len : charStart(this.lines[r], Math.max(0, len - 1));
+        wrapped = forOp && onBreak && len > 0;
+      }
+    }
+    return { pos: [r, c], type: 'exclusive', exact: wrapped };
+  }
+
+  /**
+   * El espacio, como `nv_right` de Vim con `whichwrap=b,s`: desde el último carácter pasa a la línea de abajo. Con un
+   * operador, el salto de línea cuenta como un carácter más (`d2<Space>` desde el último no lo toma, `d3<Space>` sí).
+   */
+  private forwardAcrossLines(n: number, forOp: boolean): MotionResult | null {
+    let [r, c] = this.cursor;
+    let inclusive = false;
+    for (let i = 0; i < n; i++) {
+      const line = this.lines[r];
+      const next = c + widthAt(line, c);
+      if (this.byChars ? c < line.length : next < line.length) c = next;
+      else if (r === this.last) {
+        if (forOp && line !== '') inclusive = true;
+        else if (i === 0) return null;
+        break;
+      } else if (forOp && !inclusive && c < line.length) inclusive = true;
+      else {
+        r++;
+        c = 0;
+        inclusive = false;
+      }
+    }
+    return { pos: [r, c], type: inclusive ? 'inclusive' : 'exclusive' };
+  }
+
   private evalMotion(motion: string, arg: string | undefined, count: number | null, forOp: boolean): MotionResult | null {
     const n = count ?? 1;
     const r = this.row;
@@ -846,16 +896,18 @@ export class Vim {
       // toman entero (#207).
       case 'h':
       case 'Left':
-      case 'BS':
         if (c === 0) return null;
         return { pos: [r, charsBefore(L[r], c, n)], type: 'exclusive' };
       case 'l':
-      case 'Right':
-      case ' ': {
+      case 'Right': {
         const max = forOp || this.byChars ? this.lineLen() : charStart(L[r], Math.max(0, this.lineLen() - 1));
         if (c >= max) return null;
         return { pos: [r, Math.min(max, charsAfter(L[r], c, n))], type: 'exclusive' };
       }
+      case 'BS':
+        return this.backAcrossLines(n, forOp);
+      case ' ':
+        return this.forwardAcrossLines(n, forOp);
       case 'j':
       case 'Down':
       case '+':
@@ -1225,14 +1277,13 @@ export class Vim {
       for (let i = 1; i < (count ?? 1); i++) p = wordEnd(this.lines, p, big);
       return { start, end: onChar(this.lines, p), type: 'inclusive' };
     }
+    this.opName = op;
     const res = this.evalMotion(motion, arg, count, true);
     // `h` en la columna 0, `l` en una línea vacía y `w` al final del buffer no cancelan ningún operador: Vim (`nv_left`,
     // `nv_right`, `nv_wordcmd`) solo pita, o ni eso, y el operador corre sobre un rango vacío. `cw` en la última línea
     // vacía entra a insertar, `dh` no corta la macro, `yw` deja el registro vacío, `guh` deja su paso de deshacer y
     // `<h` corre la línea (#201).
-    // `<BS>` fuera de la primera línea pasa en Vim a la de arriba (`whichwrap`), que el motor todavía no tiene: ahí sigue
-    // fallando.
-    if (!res && EMPTY_OK.has(motion) && !(motion === 'BS' && this.row > 0)) return { start, end: start, type: 'exclusive' };
+    if (!res && EMPTY_OK.has(motion)) return { start, end: start, type: 'exclusive' };
     // `d2$` y `d2g_` que fallan en la última línea dejan igual la columna deseada en el final.
     if (!res && (motion === '$' || motion === 'g_')) this.want = Infinity;
     if (!res) return null;
@@ -1255,7 +1306,7 @@ export class Vim {
         return { start, end: [er, this.lineLen(er)], type: 'exclusive', exact: true };
       }
     }
-    return { start, end: res.pos, type: res.type };
+    return { start, end: res.pos, type: res.type, ...(res.exact ? { exact: true } : {}) };
   }
 
   /** El rango de un objeto de texto; con cuenta, como Vim: más palabras, más párrafos, el paréntesis de afuera. */
