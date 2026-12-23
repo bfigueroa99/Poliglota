@@ -268,6 +268,29 @@ def clasificar_ramas(ramas: list[Rama], sid: str, ahora: float) -> dict[str, lis
     return g
 
 
+def paralelas() -> int:
+    """Cuántas corridas pueden tener reclamo a la vez (`LOOP_PARALELAS`, LOOP.md §3). Por defecto 1: la rotación
+    de cada hora sigue siendo de una en una. Un valor que no es un entero de 1 o más vale 1."""
+    try:
+        return max(1, int(os.environ.get("LOOP_PARALELAS", "") or 1))
+    except ValueError:
+        return 1
+
+
+def tomados_por(ramas: list[Rama]) -> dict[str, int]:
+    """Los issues (número → rama) que ya nombra el «Ítem:» de una rama abierta: otra corrida no los toma."""
+    tomados: dict[str, int] = {}
+    for r in sorted(ramas, key=lambda x: x.n):
+        for m in re.findall(r"#(\d+)", r.item):
+            tomados.setdefault(m, r.n)
+    return tomados
+
+
+def issues_libres(pedidos: list[dict], tomados: dict[str, int]) -> list[dict]:
+    """Los issues pedidos que ninguna rama abierta nombra: los que el turno cuenta y una corrida puede tomar."""
+    return [i for i in pedidos if str(i.get("number")) not in tomados]
+
+
 def ramas_remotas(cwd=None) -> dict[int, str]:
     salida = git("ls-remote", "--heads", "origin", "loop/*", cwd=cwd)
     ramas = {}
@@ -860,19 +883,28 @@ def fusionada(n: int, raiz: Path = RAIZ) -> int:
 # ---------------------------------------------------------------- reclamar
 
 
-def evaluar_reclamos(cwd: Path, sid: str, ahora: float) -> tuple[int, str, list[Rama]]:
+def evaluar_reclamos(cwd: Path, sid: str, ahora: float, item: str = "") -> tuple[int, str, list[Rama]]:
     """(código, mensaje, ramas abiertas): 0 libre · 2 ocupada por otra sesión · 4 retomar la propia. El
     número se calcula con la misma foto del remoto que decidió «libre», para no reclamar el siguiente de una
-    rama que otra sesión empujó entre medio (ese caso lo decide el push: el número ya existe y se reevalúa)."""
+    rama que otra sesión empujó entre medio (ese caso lo decide el push: el número ya existe y se reevalúa).
+    Con `LOOP_PARALELAS` = k, caben k reclamos ajenos vigentes menos uno; el issue que nombra uno de ellos no
+    se toma dos veces, aunque quepa otro."""
     traer_dev(cwd)
     abiertas = ramas_abiertas(cwd)
     g = clasificar_ramas(abiertas, sid, ahora)
     if g["propias"]:
         r = g["propias"][-1]
         return 4, f"RETOMAR loop/{r.n}: el reclamo es de esta sesión ({r.sha[:9]})", abiertas
-    if g["vigentes"]:
+    tomados = tomados_por(g["vigentes"])
+    for k in re.findall(r"#(\d+)", item):
+        if k in tomados:
+            return 2, f"OCUPADA: el issue #{k} ya lo tomó loop/{tomados[k]}, de otra sesión", abiertas
+    limite = paralelas()
+    if len(g["vigentes"]) >= limite:
         r = g["vigentes"][0]
-        return 2, f"OCUPADA: loop/{r.n} es de otra sesión y su último push tiene menos de {VENCE_HORAS} h", abiertas
+        cuantas = "" if limite == 1 else f" (ya hay {len(g['vigentes'])} y LOOP_PARALELAS={limite})"
+        return 2, (f"OCUPADA: loop/{r.n} es de otra sesión y su último push tiene menos de {VENCE_HORAS} h"
+                   + cuantas), abiertas
     return 0, "", abiertas
 
 
@@ -880,7 +912,7 @@ def reclamar(cwd: Path = RAIZ, ahora: float | None = None, item: str = "", sid: 
     ahora = ahora if ahora is not None else time.time()
     sid = sid or sesion_id()
     for _ in range(3):
-        codigo, mensaje, abiertas = evaluar_reclamos(cwd, sid, ahora)
+        codigo, mensaje, abiertas = evaluar_reclamos(cwd, sid, ahora, item)
         if codigo:
             print(mensaje)
             return codigo
@@ -1361,12 +1393,12 @@ def estado_actual(con_issues: bool, desde: str = "") -> tuple[Estado, dict, str,
     abiertas = ramas_abiertas()
     g = clasificar_ramas(abiertas, os.environ.get("LOOP_SESION") or os.environ.get("CLAUDE_CODE_SESSION_ID") or
                          os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or "", time.time())
-    tomados = {m for r in g["propias"] + g["vigentes"] for m in re.findall(r"#(\d+)", r.item)}
+    tomados = tomados_por(g["propias"] + g["vigentes"])
     if con_issues:
         items, nota = leer_issues()
         if items is not None:
             gi = clasificar_issues(items)
-            pedido = len([i for i in gi["pedido"] if str(i["number"]) not in tomados])
+            pedido = len(issues_libres(gi["pedido"], tomados))
             esperando = gi["esperando"]
     base = dir_estado() / "base.json"
     rojo = False
@@ -1406,13 +1438,21 @@ def contexto(desde: str = "") -> int:
                                                    for r in g[clave]))
     if not any(g.values()):
         print("Ramas del loop sin fusionar: ninguna")
+    if paralelas() > 1:
+        print(f"Paralelas: hasta {paralelas()} corridas a la vez (LOOP_PARALELAS); "
+              f"ajenas vigentes ahora: {len(g['vigentes'])}")
     if nota:
         print("Issues:", nota, "— sigue con la directiva")
     else:
         items, _ = leer_issues()
         gi = clasificar_issues(items or [])
+        tomados = tomados_por(g["vigentes"])
         for it in gi["pedido"]:
-            print("  pedido ", texto_pedido(it))
+            n = tomados.get(str(it["number"]))
+            if n is None:
+                print("  pedido ", texto_pedido(it))
+            else:  # en paralelo, otra corrida lo tiene: se lista sin su texto, para no tomarlo dos veces
+                print(f"  tomado #{it['number']} {it['title']} (lo tiene loop/{n}: no tomar)")
         for it in esperando:
             print(f"  espera al dueño #{it['number']} {it['title']} (no reintentar lo que ese issue explica)")
         if gi["ajenos"]:

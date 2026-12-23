@@ -700,12 +700,13 @@ class RepoVivo(unittest.TestCase):
         git(semilla, "commit", "-q", "-m", "base")
         git(semilla, "push", "-q", "origin", "HEAD:dev")
         self.clon = self.clonar("clon")
-        self.guardado = os.environ.pop("LOOP_SESION", None)
+        self.guardado = {k: os.environ.pop(k, None) for k in ("LOOP_SESION", "LOOP_PARALELAS")}
 
     def tearDown(self):
-        os.environ.pop("LOOP_SESION", None)
-        if self.guardado is not None:
-            os.environ["LOOP_SESION"] = self.guardado
+        for k, v in self.guardado.items():
+            os.environ.pop(k, None)
+            if v is not None:
+                os.environ[k] = v
         shutil.rmtree(self.tmp)
 
     def configurar(self, d):
@@ -784,6 +785,81 @@ class ReclamarTest(RepoVivo):
         cabezas = git(self.clon, "ls-remote", "--heads", "origin", "loop/*")
         self.assertIn("refs/heads/loop/5", cabezas)
         self.assertIn("refs/heads/loop/6", cabezas)
+
+
+class ParalelasTest(RepoVivo):
+    """Issue #255: con `LOOP_PARALELAS` = k caben k corridas a la vez, cada una con su número y su ítem."""
+
+    def test_por_defecto_sigue_siendo_de_una_en_una(self):
+        for valor in (None, "1", "0", "dos"):
+            if valor is None:
+                os.environ.pop("LOOP_PARALELAS", None)
+            else:
+                os.environ["LOOP_PARALELAS"] = valor
+            self.assertEqual(L.paralelas(), 1, valor)
+
+    def test_con_dos_la_segunda_reclama_el_numero_siguiente(self):
+        os.environ["LOOP_PARALELAS"] = "2"
+        otro = self.clonar("otro")
+        self.assertEqual(callar(L.reclamar, otro, time.time(), item="issue #12", sid="par-1")[0], 0)
+        r, salida = callar(L.reclamar, self.clon, time.time(), item="CONTENIDO", sid="par-2")
+        self.assertEqual(r, 0, salida)
+        cabezas = git(self.clon, "ls-remote", "--heads", "origin", "loop/*")
+        self.assertIn("refs/heads/loop/5", cabezas)
+        self.assertIn("refs/heads/loop/6", cabezas)
+        self.assertIn("Sesión: par-2", git(self.clon, "log", "-1", "--format=%B", "origin/loop/6"))
+
+    def test_el_limite_cuenta_las_ajenas_vigentes(self):
+        os.environ["LOOP_PARALELAS"] = "2"
+        otro = self.clonar("otro")
+        self.assertEqual(callar(L.reclamar, otro, time.time(), sid="par-1")[0], 0)
+        git(otro, "checkout", "-q", "--detach", "origin/dev")
+        self.assertEqual(callar(L.reclamar, otro, time.time(), sid="par-2")[0], 0)
+        r, salida = callar(L.reclamar, self.clon, time.time(), sid="par-3")
+        self.assertEqual(r, 2, salida)
+        self.assertIn("LOOP_PARALELAS=2", salida)
+        self.assertNotIn("refs/heads/loop/7", git(self.clon, "ls-remote", "origin"))
+
+    def test_el_mismo_issue_no_se_toma_dos_veces(self):
+        os.environ["LOOP_PARALELAS"] = "3"
+        otro = self.clonar("otro")
+        self.assertEqual(callar(L.reclamar, otro, time.time(), item="issue #12", sid="par-1")[0], 0)
+        r, salida = callar(L.reclamar, self.clon, time.time(), item="issue #12", sid="par-2")
+        self.assertEqual(r, 2, salida)
+        self.assertIn("#12", salida)
+        self.assertEqual(callar(L.reclamar, self.clon, time.time(), item="issue #13", sid="par-2")[0], 0)
+
+    def test_la_carrera_por_el_numero_se_resuelve_con_el_siguiente(self):
+        # B vio el remoto vacío y quiso loop/5, que A acababa de empujar: el push falla y B reclama loop/6.
+        os.environ["LOOP_PARALELAS"] = "2"
+        otro = self.clonar("otro")
+        self.assertEqual(callar(L.reclamar, otro, time.time(), sid="par-1")[0], 0)
+        original, llamadas = L.ramas_abiertas, []
+
+        def ciega(cwd=L.RAIZ):
+            llamadas.append(1)
+            return [] if len(llamadas) == 1 else original(cwd)
+
+        L.ramas_abiertas = ciega
+        try:
+            r, salida = callar(L.reclamar, self.clon, time.time(), sid="par-2")
+        finally:
+            L.ramas_abiertas = original
+        self.assertEqual(r, 0, salida)
+        self.assertIn("Sesión: par-1", git(self.clon, "log", "-1", "--format=%B", "origin/loop/5"))
+        self.assertIn("Sesión: par-2", git(self.clon, "log", "-1", "--format=%B", "origin/loop/6"))
+
+    def test_el_turno_salta_los_issues_de_dos_ramas_abiertas(self):
+        ramas = [L.Rama(n=7, sha="a" * 40, cuando=0, item="issue #12"),
+                 L.Rama(n=8, sha="b" * 40, cuando=0, item="issue #13 y #14")]
+        tomados = L.tomados_por(ramas)
+        self.assertEqual(tomados, {"12": 7, "13": 8, "14": 8})
+        pedidos = [{"number": 12}, {"number": 13}, {"number": 14}]
+        self.assertEqual(L.issues_libres(pedidos, tomados), [])
+        e = L.Estado(issues_pedido=len(L.issues_libres(pedidos, tomados)), pesos=PESOS)
+        self.assertNotEqual(L.turno(e)[0], "ISSUE")
+        libres = L.issues_libres(pedidos + [{"number": 15}], tomados)
+        self.assertEqual([i["number"] for i in libres], [15])
 
 
 class SaludRepoTest(RepoVivo):

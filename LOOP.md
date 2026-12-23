@@ -84,6 +84,14 @@ revisión con ojos frescos → entrada en la bitácora, PR y `loop.py cierre N` 
 - **Una iteración por reclamo**, y el reclamo nombra lo que toma (`--item «issue #K»`): el turno salta el
   issue que ya nombra una rama abierta.
 - **Si a la sesión le sobra reloj**, puede encadenar otra iteración completa; nunca deja una a medias.
+- **En paralelo** (issue #255): `LOOP_PARALELAS=k` deja correr hasta k iteraciones a la vez; por defecto 1, y
+  la rotación de cada hora sigue de una en una. `reclamar` sale OCUPADA solo si las ramas ajenas vigentes ya
+  son k, o si otra vigente ya nombra el issue que pide `--item` (el parte lo lista como «tomado» y el turno no
+  lo cuenta). Si dos chocan por el número, el push de la segunda falla y reclama el siguiente. Cada corrida
+  trabaja en su propio worktree (`git worktree add <dir> origin/dev`), con su `LOOP_SESION` (los subagentes de
+  una sesión comparten `CLAUDE_CODE_SESSION_ID` y se creerían dueños del mismo reclamo), y antes del merge
+  integra `origin/dev` (`git merge --no-ff origin/dev`, puerta y cierre otra vez): la bitácora choca. Dos
+  corridas pueden tocar el mismo modo; lo que las separa es el ítem.
 
 ## 4. La puerta
 
