@@ -233,7 +233,8 @@ que es el nombre de cada lenguaje o herramienta) y se ve si el jugador la pide; 
 - **`order`**: `lines` en el orden correcto; la app las baraja. Las líneas no pueden repetirse y tiene que haber un
   solo orden válido. La indentación se conserva y se muestra.
 - **`bug`**: `code` es una lista de líneas y `answer` el índice (desde 0) de la que tiene el error. Opcional
-  **`lineFeedback`**, como `feedback` pero por línea.
+  **`lineFeedback`**, como `feedback` pero por línea. En lo que se publica no faltan: una prueba pide `feedback` en cada
+  opción equivocada de `choice` y `trap`, y `lineFeedback` en cada `bug`.
 - **`trap`**: una trampa. Peuco está en peligro y el código con que va a salir tiene un hueco. `scene` es la escena
   (`puente`, `laser`, `esclusa`, `reactor`, `compactadora` o `teletransporte`), `code` el código con **un solo**
   `___`, `options` lo que puede ir en el hueco (fragmentos de una línea), `answer` la que salva a Peuco y `outputs` lo

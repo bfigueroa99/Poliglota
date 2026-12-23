@@ -354,7 +354,13 @@
                 "Ethernet y Wi-Fi son tecnologías de la capa de enlace.",
                 "El modelo OSI cuenta siete capas."
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es cierto: son los protocolos que usan los programas para entenderse.",
+                "1": "Es cierto: los dos llevan datos entre programas de dos equipos.",
+                "3": "Es cierto: se ocupan de llevar los datos dentro de una misma red.",
+                "4": "Es cierto: son siete. El modelo TCP/IP agrupa varias y usa menos."
+              }
             }
           ]
         },
@@ -662,7 +668,13 @@
                 "La respuesta ARP queda guardada en una caché.",
                 "Para una IP de otra red, la trama se envía a la MAC del router."
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es cierto: esa es justo la pregunta que hace ARP.",
+                "1": "Es cierto: va en difusión, porque todavía no se sabe quién tiene esa IP.",
+                "3": "Es cierto: así no hay que preguntar de nuevo con cada mensaje.",
+                "4": "Es cierto: el router es quien la saca de la red local."
+              }
             }
           ]
         },

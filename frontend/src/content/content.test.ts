@@ -37,6 +37,23 @@ describe('contenido', () => {
     expect({ missing, alive }).toEqual({ missing: [], alive: [] });
   });
 
+  it('cada respuesta equivocada de las semillas dice por qué lo es', () => {
+    // El formato lo deja opcional (un borrador del admin puede no traerlo), pero lo publicado ya lo trae entero.
+    const missing = order.flatMap((id) =>
+      read(id).worlds.flatMap((w) =>
+        w.levels.flatMap((l) =>
+          l.exercises.flatMap((ex, i) => {
+            const at = `${id}/${l.id} ejercicio ${i + 1}`;
+            if (ex.kind === 'bug') return Object.keys(ex.lineFeedback ?? {}).length ? [] : [`${at}: lineFeedback`];
+            if (ex.kind !== 'choice' && ex.kind !== 'trap') return [];
+            return ex.options.flatMap((_, o) => (o === ex.answer || ex.feedback?.[o] ? [] : [`${at}: feedback de la opción ${o + 1}`]));
+          }),
+        ),
+      ),
+    );
+    expect(missing).toEqual([]);
+  });
+
   it('el índice empaquetado coincide con las semillas', () => {
     expect(BUNDLED_TRACKS).toEqual(order.map((id) => toSummary(read(id))));
   });
