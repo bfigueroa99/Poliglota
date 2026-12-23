@@ -2302,3 +2302,30 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: ninguno
 - PR: #283
 - Siguiente: de #207, `N%`, `N|` y las cuentas que fallan en la última línea; en contenido, `lineFeedback` en las nueve pistas chicas que quedan (25 ejercicios).
+
+## Loop 160 · ISSUE · 2026-12-23
+- Qué: de #240, lo que va de un texto de mecanografía sobrevive a recargar.
+  - La partida guardada lleva el texto en curso (`turn.typing`): la posición, las teclas, los errores, las estadísticas por tecla y el tiempo hasta la última tecla. Al recargar sigue en la misma letra.
+  - Al retomar, el reloj suma la pausa desde la última tecla guardada (`afterPause`, con un tope de 5 min). Recargar ya no es una pausa gratis.
+  - En el legendario, el error que ya no deja llegar a la precisión de la meta (largo / (largo + errores)) termina el intento enseguida y lo cierra.
+  - En el repaso, el reto y la prueba, la primera tecla de un texto ya ocupa el lugar.
+  - Lo guardado lleva la huella del texto (`textId`), y sus aciertos y errores por tecla tienen que cuadrar.
+  - Un reto de Vim no se guarda: «Reiniciar» ya lo empieza de cero sin costo. Corrige lo que decía `docs/DISEÑO.md` desde el Loop 155.
+- Por qué: el parte dio ISSUE con #240. Tomé del «Siguiente» del Loop 155 lo que va de un texto: recargar lo empezaba con los errores en cero, y en el legendario así se esquivaba quedar bajo la meta. La práctica, el desafío y repasar por adelantado quedan para otra iteración: no se juegan nada.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, backend: tests: 362, frontend: tests: 3115`.
+  - Pruebas nuevas en `core/typing.test.ts`, `core/resume.test.ts` y `screens/Reanudar.test.tsx` (21 ahí), todas vistas fallar sin su cambio.
+  - Mutantes, uno por uno: sin `initial`, 2 rojas; sin la regla de la primera tecla, 1; sin guardar el texto, 3; si la lectura descarta el texto, 4; sin la pausa, 3; sin el cierre temprano del legendario, 2; sin la huella, 1; sin cuadrar las sumas, 1.
+  - La e2e nueva de `teclado.e2e.ts` (recargar a mitad de un texto en Chromium) encontró que `performance.now` trae decimales: el `elapsedMs` no pasaba la lectura y se perdía la partida entera. Arreglado con `Math.round`, y una prueba con reloj de decimales.
+  - Puerta: `verificar: VERDE (140 s)`, `(133 s)` y `(113 s)` en los tres commits, y `verificar: VERDE (106 s)` sobre el SHA integrado con `origin/dev`.
+  - e2e completa con candado: `128 passed (3.1m)`, e integrada `128 passed (2.9m)`.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`). Arreglado en el tercer commit:
+  - Recargar daba una pausa gratis. Con 8 s de pausa, 112 PPM contra 27 sin recargar.
+  - En el legendario con dos pestañas, un error a mitad de un texto no cerraba la partida, y la otra pestaña la ganaba terminando limpio.
+  - La lectura no comprobaba que el texto fuera el mismo ni que las sumas por tecla cuadraran.
+  - Queda una pregunta para el dueño en #240: en el legendario, «Reiniciar» de Vim deja que nunca se pase del par.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (los decimales y lo de la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/test-driven-development/SKILL.md` (pruebas y mutantes vistos fallar). De turno, `product-lens` (ICE): dentro de #240, el texto de mecanografía era lo que se jugaba algo. Vim no aportaba nada, porque «Reiniciar» ya es gratis, y la práctica, el desafío y repasar por adelantado no cuestan nada. Saltadas: `auth-and-authorization` y `testing-strategy` (reservas; la de turno calzó).
+- Issues: Refs #240
+- PR: #284
+- Siguiente: de #240, guardar a medias la práctica, el desafío y repasar por adelantado.

@@ -5,11 +5,14 @@ import { validateExercise } from '../content/validate';
 import type { Track } from './types';
 import {
   addKeyStats,
+  afterPause,
+  canReachAccuracy,
   heatSummary,
   KEY_DECAY,
   KEY_SAMPLES_CAP,
   keyHeatmap,
   MAX_KEY_MS,
+  MAX_RELOAD_PAUSE_MS,
   MAX_STORED_KEYS,
   MIN_CONSISTENCY_SAMPLES,
   MIN_KEY_SAMPLES,
@@ -18,10 +21,14 @@ import {
   RECORD_MIN_ACCURACY,
   RECORD_MIN_CHARS,
   SLOW_FACTOR,
+  textId,
+  parseTypingDraft,
   recordAttempt,
+  resumeTyping,
   startTyping,
   typeKey,
   typingConsistency,
+  typingDraft,
   typingStats,
   typingTexts,
   typingVerdict,
@@ -79,6 +86,93 @@ describe('mecanografía', () => {
     expect(typingVerdict({ wpm: 21, accuracy: 0.95 }, ex)).toBe('par');
     expect(typingVerdict({ wpm: 27, accuracy: 0.99 }, ex)).toBe('under');
     expect(typingVerdict({ wpm: 27, accuracy: 0.96 }, { targetWpm: 20 })).toBe('par');
+  });
+});
+
+describe('mecanografía: un texto a medias (#240)', () => {
+  const text = 'hola mundo';
+
+  it('lo que va de un texto se sigue igual: posición, errores, estadísticas por tecla y tiempo hasta la última tecla', () => {
+    // «h», un error, «ola»: 5 teclas, 1 error, 4 caracteres, 2,4 s de la primera a la última.
+    const before = typeAll(text, ['h', 'x', 'o', 'l', 'a'], 600);
+    const draft = typingDraft(before, text)!;
+    expect(draft).toEqual({ text: textId(text), pos: 4, keystrokes: 5, errors: 1, elapsedMs: 2400, keys: before.keys, spaces: before.spaces, intervals: before.intervals });
+    // Recargada, la página tiene otro reloj: el tiempo se sigue desde lo que llevaba.
+    const s = resumeTyping(draft, 50_000);
+    expect(s).toMatchObject({ pos: 4, keystrokes: 5, errors: 1, startedAt: 47_600, lastAt: null, lastError: false, finishedAt: null });
+    expect(s).not.toHaveProperty('text');
+  });
+
+  it('recargar no es una pausa gratis: la pausa hasta retomar cuenta igual que sin recargar', () => {
+    // Las mismas teclas, con 8 s de pausa tras «hola»: de un tirón, y recargando en la pausa.
+    const pause = 8000;
+    const rest = [...' mundo'];
+    let straight = typeAll(text, ['h', 'x', 'o', 'l', 'a'], 600);
+    rest.forEach((ch, i) => {
+      straight = typeKey(straight, text, ch, 2400 + pause + 600 * i);
+    });
+    const draft = typingDraft(typeAll(text, ['h', 'x', 'o', 'l', 'a'], 600), text)!;
+    // Se retoma 7,4 s después de la última tecla, y la siguiente llega 600 ms después: 8 s, como de un tirón.
+    let reloaded = resumeTyping(afterPause(draft, pause - 600), 50_000);
+    rest.forEach((ch, i) => {
+      reloaded = typeKey(reloaded, text, ch, 50_000 + 600 * (i + 1));
+    });
+    expect(typingStats(reloaded, 0)).toEqual(typingStats(straight, 0));
+    expect(typingStats(reloaded, 0).elapsedMs).toBe(13_400);
+    // La tecla que sigue a la recarga no se cronometra: mide la vuelta, no la velocidad.
+    expect(reloaded.intervals).toHaveLength(draft.intervals.length + rest.length - 1);
+  });
+
+  it('la pausa de una recarga suma a lo más MAX_RELOAD_PAUSE_MS, y nunca resta', () => {
+    const draft = typingDraft(typeAll(text, ['h', 'o'], 600), text)!;
+    expect(afterPause(draft, 10 * 60 * 60 * 1000).elapsedMs).toBe(600 + MAX_RELOAD_PAUSE_MS);
+    expect(afterPause(draft, -5000).elapsedMs).toBe(600);
+  });
+
+  it('sin empezar o ya terminado, no hay nada a medias', () => {
+    expect(typingDraft(startTyping(), text)).toBeNull();
+    expect(typingDraft(typeAll('ab', ['a', 'b'], 100), 'ab')).toBeNull();
+  });
+
+  it('la precisión de la meta deja de estar al alcance cuando ni el resto sin errores llega', () => {
+    // 10 caracteres y 95 %: con un error, 10/11 ≈ 91 %. Con 90 %, un error todavía alcanza (10/11 ≥ 0,9); dos no.
+    expect(canReachAccuracy({ errors: 0 }, { text })).toBe(true);
+    expect(canReachAccuracy({ errors: 1 }, { text })).toBe(false);
+    expect(canReachAccuracy({ errors: 1 }, { text, minAccuracy: 0.9 })).toBe(true);
+    expect(canReachAccuracy({ errors: 2 }, { text, minAccuracy: 0.9 })).toBe(false);
+  });
+
+  it('se lee tal como se guardó, y uno que no cuadra consigo mismo no se lee', () => {
+    const draft = typingDraft(typeAll(text, ['h', 'x', 'o', 'l', 'a'], 600), text)!;
+    expect(parseTypingDraft(JSON.parse(JSON.stringify(draft)))).toEqual(draft);
+    // Cada tecla avanza o es un error: la posición es lo que no fue error.
+    expect(parseTypingDraft({ ...draft, errors: 0 })).toBeNull();
+    expect(parseTypingDraft({ ...draft, pos: 5 })).toBeNull();
+    expect(parseTypingDraft({ ...draft, errors: 6 })).toBeNull();
+    expect(parseTypingDraft({ ...draft, keystrokes: 0, pos: 0, errors: 0 })).toBeNull();
+    // Y cada tecla quedó anotada una vez en el carácter que tocaba.
+    expect(parseTypingDraft({ ...draft, keystrokes: 6, pos: 5 })).toBeNull();
+    expect(parseTypingDraft({ ...draft, keys: { ...draft.keys, o: { ...draft.keys.o, misses: 0 } } })).toBeNull();
+    expect(parseTypingDraft({ ...draft, elapsedMs: -1 })).toBeNull();
+    expect(parseTypingDraft({ ...draft, intervals: [MAX_KEY_MS + 1] })).toBeNull();
+    expect(parseTypingDraft({ ...draft, intervals: [1, 2, 3, 4, 5] })).toBeNull();
+    expect(parseTypingDraft({ ...draft, keys: { h: { hits: -1, misses: 0, ms: 0, timed: 0 } } })).toBeNull();
+    expect(parseTypingDraft({ ...draft, keys: { hola: { hits: 1, misses: 0, ms: 0, timed: 0 } } })).toBeNull();
+    expect(parseTypingDraft({ ...draft, spaces: [] })).toBeNull();
+    expect(parseTypingDraft({ ...draft, text: undefined })).toBeNull();
+    expect(parseTypingDraft(null)).toBeNull();
+  });
+
+  it('la huella del texto cambia si cambia el texto, aunque tenga el mismo largo', () => {
+    expect(textId('hola mundo')).toBe(textId('hola mundo'));
+    expect(textId('hola mundo')).not.toBe(textId('hola munda'));
+    expect(textId('ab')).not.toBe(textId('ba'));
+  });
+
+  it('con el reloj de verdad, que tiene decimales, se guarda y se lee igual', () => {
+    const draft = typingDraft(typeAll(text, ['h', 'x', 'o'], 433.7), text)!;
+    expect(draft.elapsedMs).toBe(867);
+    expect(parseTypingDraft(JSON.parse(JSON.stringify(draft)))).toEqual(draft);
   });
 });
 
