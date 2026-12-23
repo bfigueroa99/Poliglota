@@ -1277,6 +1277,26 @@ class PuertaCierreTest(RepoVivo):
         self.assertEqual(r, 1)
         self.assertIn("app.txt", salida)
 
+    def test_cierre_frena_una_rama_que_solo_trae_la_bitacora(self):
+        # Loop 158: el script que aplicaba el cambio falló y se fusionó solo la entrada, con «Rinde: producto».
+        def cerrar(rinde):
+            texto = (self.clon / "loop/BITACORA.md").read_text().split("## Loop 5")[0]
+            (self.clon / "loop/BITACORA.md").write_text(
+                texto + ENTRADA.format(n=5, modo="JUEGO", rinde=rinde, dia=2, rev="propia"))
+            git(self.clon, "commit", "-qam", "Bitácora")
+            git(self.clon, "push", "-q", "origin", "loop/5")
+            return callar(L.cierre, 5, self.clon)
+
+        self.assertEqual(self.puerta(True)[0], 0)
+        self.assertEqual(callar(L.reclamar, self.clon, time.time(), sid="s")[0], 0)
+        self.assertEqual(self.puerta(False)[0], 0)
+        r, salida = cerrar("producto")
+        self.assertEqual(r, 1)
+        self.assertIn("solo trae el registro", salida)
+        # Una iteración que no cambió nada y lo dice sí se cierra.
+        r, salida = cerrar("nada")
+        self.assertEqual(r, 0, salida)
+
     def test_cierre_solo_formato_no_mira_git(self):
         with open(self.clon / "loop/BITACORA.md", "a") as f:
             f.write(ENTRADA.format(n=5, modo="JUEGO", rinde="ruta", dia=2, rev="propia"))
