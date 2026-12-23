@@ -267,8 +267,8 @@ insertar, reemplazar (`R`, con conteo y `.`; Retroceso devuelve lo pisado), visu
 `V3>`; `I` y `A` escriben al principio de la primera línea y después del cursor; `gv` vuelve a la última selección, y `p` en visual deja lo borrado en el registro sin nombre), bloque visual
 (`<C-v>`, con `o O d x X D y Y r ~ u U`, `I A` para escribir en cada línea, `c s C` para cambiar el bloque,
 `p P` sobre él y `p`/`P` de un bloque; todavía sin `> < J S R gJ gp gP` ni objetos de texto, que avisan) y línea de comandos;
-`h j k l w b e W B E ge 0 ^ $ g_ gg G gj gk g0 g^ g$ H M L f F t T ; , % 50% 4| ( ) { } n N * # g* g#`; operadores `d c y > < g~ gu gU` con movimientos, conteos y objetos de texto (`iw aw iW aW i" a" i' a' i( a( ib
-i[ i{ iB i< ip ap is as it at`…, también con cuenta: `d2aw`, `c2i(`, `y3ip`); `x X D C s S Y p P gp gP J gJ r ~ u <C-r> . <C-a> <C-x>`;
+`h j k l <BS> <Space> w b e W B E ge 0 ^ $ g_ gg G gj gk g0 g^ g$ H M L f F t T ; , % 50% 4| ( ) { } n N * # g* g#`; operadores `d c y > < g~ gu gU` con movimientos, conteos y objetos de texto (`iw aw iW aW i" a" i' a' i( a( ib
+i[ i{ iB i< ip ap is as it at`…, también con cuenta: `d2aw`, `c2i(`, `y3ip`); `x X D C s S Y p P gp gP J gJ gi gI r ~ u <C-r> . <C-a> <C-x>` (`=` todavía no: avisa);
 inserción con `i a I A o O` y conteo, y dentro `<C-r>{registro}`, `<C-w>` y `<C-u>` (se detienen donde empezó lo
 escrito, como Vim) y `<C-o>` (un comando de normal y se vuelve a escribir); registros `"a`…`"z`, `"A` (agrega), `"0`, `"_`, `"1`…`"9` (lo borrado por líneas o de varias
 líneas; `.` después de `"1p` pone `"2`) y `"-` (lo borrado dentro de una línea); marcas `m` + `` ` `` y `'` (siguen a su línea

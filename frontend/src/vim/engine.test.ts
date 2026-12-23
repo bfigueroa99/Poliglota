@@ -2094,6 +2094,156 @@ describe('I y A con texto seleccionado, con v y V (#207)', () => {
   });
 });
 
+describe('Retroceso y espacio pasan de línea (#207)', () => {
+  // Cada fila salió de `loop.py vim --casos` (Vim 9 de verdad), con `whichwrap=b,s`, lo que Vim trae puesto. `h` y `l`, no.
+  const cases: [string, string, Pos, string, Pos][] = [
+    ['ab\ncd\n\nef', '<BS>', [1, 0], 'ab\ncd\n\nef', [0, 1]],
+    ['ab\ncd\n\nef', '<BS>', [2, 0], 'ab\ncd\n\nef', [1, 1]],
+    ['ab\ncd\n\nef', '<BS>', [3, 0], 'ab\ncd\n\nef', [2, 0]],
+    ['ab\ncd\n\nef', '3<BS>', [1, 1], 'ab\ncd\n\nef', [0, 0]],
+    ['ab\ncd\n\nef', '9<BS>', [1, 1], 'ab\ncd\n\nef', [0, 0]],
+    ['ab\ncd\n\nef', '<Space>', [0, 1], 'ab\ncd\n\nef', [1, 0]],
+    ['ab\ncd\n\nef', '<Space>', [1, 1], 'ab\ncd\n\nef', [2, 0]],
+    ['ab\ncd\n\nef', '<Space>', [2, 0], 'ab\ncd\n\nef', [3, 0]],
+    ['ab\ncd\n\nef', '3<Space>', [0, 0], 'ab\ncd\n\nef', [1, 1]],
+    ['ab\ncd\n\nef', '99<Space>', [0, 0], 'ab\ncd\n\nef', [3, 1]],
+    ['ab\ncd\n\nef', 'd<Space>', [0, 1], 'a\ncd\n\nef', [0, 0]],
+    ['ab\ncd\n\nef', 'd3<Space>', [0, 1], 'ad\n\nef', [0, 1]],
+    ['ab\ncd\n\nef', 'd<Space>', [2, 0], 'ab\ncd\nef', [2, 0]],
+    ['ab\ncd\n\nef', 'd2<Space>', [2, 0], 'ab\ncd\nf', [2, 0]],
+    ['ab\ncd\n\nef', 'd<BS>', [1, 0], 'abcd\n\nef', [0, 2]],
+    ['ab\ncd\n\nef', 'd<BS>', [3, 0], 'ab\ncd\nef', [2, 0]],
+    ['ab\ncd\n\nef', 'd2<BS>', [1, 0], 'acd\n\nef', [0, 1]],
+    ['ab\ncd\n\nef', 'c<BS>X<Esc>', [1, 0], 'abXcd\n\nef', [0, 2]],
+    ['ab\ncd\n\nef', 'c<Space>X<Esc>', [0, 1], 'aX\ncd\n\nef', [0, 1]],
+    ['ab\ncd\n\nef', 'c2<Space>X<Esc>', [0, 1], 'aX\ncd\n\nef', [0, 1]],
+    ['ab\ncd\n\nef', 'y2<Space>P', [0, 1], 'abb\ncd\n\nef', [0, 1]],
+    ['ab\ncd\n\nef', 'v<Space>d', [0, 1], 'acd\n\nef', [0, 1]],
+    ['ab\ncd\n\nef', 'v2<Space>d', [0, 1], 'ad\n\nef', [0, 1]],
+    ['ab\ncd\n\nef', 'v<BS>d', [1, 0], 'abd\n\nef', [0, 2]],
+    ['ab\ncd\n\nef', 'v2<BS>d', [1, 0], 'ad\n\nef', [0, 1]],
+    ['ab\ncd\n\nef', 'V<BS>d', [1, 0], '\nef', [0, 0]],
+    ['ab\ncd\n\nef', '<C-v><BS>d', [1, 0], '\n\n\nef', [0, 0]],
+    ['ab\ncd\n\nef', 'g~2<Space>', [0, 1], 'aB\ncd\n\nef', [0, 1]],
+    ['ab\ncd\n\nef', 'g~<BS>', [1, 0], 'aB\ncd\n\nef', [0, 1]],
+    ['ab\ncd', '<BS>', [0, 0], 'ab\ncd', [0, 0]],
+    ['ab\ncd', '<Space>', [1, 1], 'ab\ncd', [1, 1]],
+    ['ab\ncd', 'd<Space>', [1, 1], 'ab\nc', [1, 0]],
+    ['ab\ncd', 'd5<Space>', [1, 1], 'ab\nc', [1, 0]],
+    ['a👋\n👋b', '<Space><Space><Space>x', [0, 0], 'a👋\n👋', [1, 0]],
+    ['a👋\n👋b', '<BS>x', [1, 0], 'a\n👋b', [0, 0]],
+    ['ab\ncd', 'l<Space>.', [0, 0], 'ab\ncd', [1, 0]],
+    ['ab\ncd', '><Space>', [0, 1], '    ab\ncd', [0, 4]],
+    ['ab\ncd', '><BS>', [1, 0], '    ab\ncd', [0, 4]],
+    ['ab\ncd', '$<Space>k', [0, 0], 'ab\ncd', [0, 0]],
+    ['ab\ncd', 'h', [1, 0], 'ab\ncd', [1, 0]],
+    ['ab\ncd', 'l', [0, 1], 'ab\ncd', [0, 1]],
+    ['ab\ncd\n\nef', 'y<BS>P', [1, 0], 'abb\ncd\n\nef', [0, 1]],
+    ['  ab\n  cd', 'd<BS>', [1, 0], '  ab  cd', [0, 4]],
+    ['ab\ncd\nef', 'd4<BS>', [2, 0], 'abef', [0, 2]],
+    ['ab\ncd\nef', 'gu<BS>', [2, 0], 'ab\ncd\nef', [1, 1]],
+    ['ab\ncd\nef', '>3<Space>', [0, 1], '    ab\n    cd\nef', [0, 4]],
+    ['ab\ncd\nef', 'd9<Space>', [1, 0], 'ab', [0, 0]],
+    ['ab\ncd\nef', 'v9<Space>d', [1, 0], 'ab\n', [1, 0]],
+    ['ab\ncd\nef', '<C-v><Space><Space><Space>d', [0, 0], 'b\nd\nef', [0, 0]],
+    ['ab\ncd\nef', 'd<BS>.', [2, 0], 'ab\ncef', [1, 1]],
+    ['ab\ncd\nef', 'd3<Space>.', [0, 0], 'ef', [0, 0]],
+    ['ab\ncd', 'i<C-o><BS>X<Esc>', [1, 0], 'abX\ncd', [0, 2]],
+    ['ab\ncd', 'R<C-o><BS>X<Esc>', [1, 0], 'abX\ncd', [0, 2]],
+    ['ab\ncd', 'i<C-o>2<BS>X<Esc>', [1, 0], 'aXb\ncd', [0, 1]],
+    ['ab\ncd', 'i<C-o>y<BS>X<Esc>', [1, 0], 'abX\ncd', [0, 2]],
+    ['ab\ncd\n\nef', 'd3<BS>p', [1, 0], 'cd\nab\n\nef', [1, 0]],
+    ['ab\ncd\n\nef', 'c3<BS>X<Esc>p', [1, 0], 'Xcd\nab\n\nef', [1, 0]],
+    ['ab\n cd\n\nef', 'd3<BS>p', [1, 0], ' cd\nab\n\nef', [1, 0]],
+    [' ab\ncd\n\nef', 'c4<BS>X<Esc>p', [1, 0], 'Xcd\n ab\n\nef', [1, 1]],
+    ['ab\ncd\nef', 'd6<BS>p', [2, 0], 'ef\nab\ncd', [1, 0]],
+    ['ab\ncd\nef', 'd2<BS>P', [2, 0], 'ab\ncd\nef', [1, 1]],
+  ];
+  it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
+    const v = run(start, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+});
+
+describe('gi, gI y la marca del último texto escrito (#207)', () => {
+  // Lo esperado sale de `loop.py vim`.
+  const cases: [string, string, Pos, string, Pos][] = [
+    ['uno dos\ntres', 'iX<Esc>jgiY<Esc>', [0, 4], 'uno XYdos\ntres', [0, 5]],
+    ['uno dos\ntres', 'AX<Esc>ggjgiY<Esc>', [0, 4], 'uno dosXY\ntres', [0, 8]],
+    ['uno dos\ntres', 'gIX<Esc>', [0, 4], 'Xuno dos\ntres', [0, 0]],
+    ['  uno dos\ntres', 'gIX<Esc>', [0, 4], 'X  uno dos\ntres', [0, 0]],
+    ['  uno dos\ntres', '3gIX<Esc>j.', [0, 4], 'XXX  uno dos\nXXXtres', [1, 2]],
+    ['uno dos\ntres', 'giX<Esc>', [0, 4], 'uno Xdos\ntres', [0, 4]],
+    ['uno dos\ntres', 'iX<Esc>j3giY<Esc>', [0, 4], 'uno XYYYdos\ntres', [0, 7]],
+    ['uno dos\ntres', 'iX<Esc>jgiY<Esc>k0.', [0, 4], 'Yuno XYdos\ntres', [0, 0]],
+    ['uno dos\ntres', 'iX<Esc>uwgiY<Esc>', [0, 4], 'uno dYos\ntres', [0, 5]],
+    ['uno dos\ntres', 'iX<Esc>:1d<CR>giY<Esc>', [0, 4], 'Ytres', [0, 0]],
+    ['uno dos\ntres', 'jiX<Esc>kddgiY<Esc>', [0, 2], 'trXYes', [0, 3]],
+    ['uno dos\ntres', 'jiX<Esc>kOZ<Esc>jjgiY<Esc>', [0, 2], 'ZY\nuno dos\ntrXes', [0, 1]],
+    ['uno dos\ntres', 'AXY<Esc>0D:s/^/a/<CR>giZ<Esc>', [0, 2], 'aZ\ntres', [0, 1]],
+    ['uno dos\ntres', 'cwab<Esc>jgiY<Esc>', [0, 4], 'uno abY\ntres', [0, 6]],
+    ['uno dos\ntres', 'RXY<Esc>jgiY<Esc>', [0, 1], 'uXYY dos\ntres', [0, 3]],
+    ['uno dos\ntres', 'iab<Left>c<Esc>jgiY<Esc>', [0, 1], 'uacYbno dos\ntres', [0, 3]],
+    ['uno dos\ntres', 'ia<CR>b<Esc>gggiY<Esc>', [0, 1], 'ua\nbYno dos\ntres', [1, 1]],
+    ['uno dos\ntres', 'iX<Esc>jgiY<Esc>u', [0, 4], 'uno Xdos\ntres', [0, 5]],
+    ['uno dos\ntres', 'i<Esc>jgiY<Esc>', [0, 4], 'uno Ydos\ntres', [0, 4]],
+    ['uno dos\ntres', 'iX<Esc>xjgiY<Esc>', [0, 4], 'uno dYos\ntres', [0, 5]],
+    ['uno dos\ntres', 'iX<Esc>0xjgiY<Esc>', [0, 4], 'no XdYos\ntres', [0, 5]],
+    ['uno dos\ntres', 'iX<Esc>j`^x', [0, 4], 'uno Xos\ntres', [0, 5]],
+    ['uno dos\ntres', 'V~', [0, 4], 'UNO DOS\ntres', [0, 0]],
+    ['uno dos\ntres', 'Vgu', [0, 4], 'uno dos\ntres', [0, 0]],
+    ['uno dos\ntres', 'VjU', [0, 4], 'UNO DOS\nTRES', [0, 0]],
+    ['uno dos\ntres', 'jVkU', [0, 4], 'UNO DOS\nTRES', [0, 4]],
+    ['uno dos\ntres', 'jVkoU', [0, 4], 'UNO DOS\nTRES', [0, 0]],
+    ['uno dos\ntres', 'g~~', [0, 4], 'UNO DOS\ntres', [0, 0]],
+    ['uno dos\ntres', 'g~j', [0, 4], 'UNO DOS\nTRES', [0, 4]],
+    ['uno dos\ntres', 'jg~k', [0, 2], 'UNO DOS\nTRES', [0, 2]],
+    ['  uno dos\ntres', 'V~', [0, 4], '  UNO DOS\ntres', [0, 0]],
+    ['uno dos\ntres', 'V~j.', [0, 4], 'UNO DOS\nTRES', [1, 0]],
+    ['uno dos\ntres', 'iX<Esc>jyl:s/t/\\r/<CR>giY<Esc>', [0, 4], 'uno XYdos\n\nres', [0, 5]],
+    ['uno dos\ntres', 'AX<C-o>0a<Esc>jgiY<Esc>', [0, 1], 'aYuno dosX\ntres', [0, 1]],
+    ['uno dos\ntres', 'iX<C-o>j<Esc>gggiY<Esc>', [0, 1], 'uXno dos\ntrYes', [1, 2]],
+    ['uno dos\ntres', 'iX<Esc>kJgiY<Esc>', [1, 1], 'uno dos tXYres', [0, 10]],
+    ['uno dos\ntres', 'A<CR><Esc>gg3gIab<Esc>u', [0, 1], 'uno dos\n\ntres', [0, 0]],
+    ['uno 👋dos\ntres', 'a👋<Esc>jgiY<Esc>', [0, 4], 'uno 👋👋Ydos\ntres', [0, 8]],
+    ['uno dos\ntres', 'Vjg~', [0, 4], 'UNO DOS\nTRES', [0, 0]],
+    ['uno dos\ntres', 'Vg~', [0, 4], 'UNO DOS\ntres', [0, 0]],
+    ['uno dos\ntres', 'iX<Esc>jgi<Esc>.', [0, 4], 'uno Xdos\ntres', [0, 3]],
+    ['uno dos\ntres', 'jA<C-o>giY<Esc>', [0, 4], 'uno dos\ntresY', [1, 4]],
+    ['uno dos\ntres', 'iX<Esc>jqqgiY<Esc>qj@q', [0, 4], 'uno XYYdos\ntres', [0, 6]],
+  ];
+  it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
+    const v = run(start, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+});
+
+describe('Una marca después del final cae en el último carácter (#207)', () => {
+  // Lo esperado sale de `loop.py vim`.
+  const cases: [string, string, Pos, string, Pos][] = [
+    ['abc\ndef', 'AX<Esc>0Vg~gié<Esc>', [0, 2], 'ABCxé\ndef', [0, 4]],
+    ['abc\ndef', 'iX<Esc>0Vg~gié<Esc>', [0, 2], 'ABxéC\ndef', [0, 3]],
+    ['abc\ndef', 'iX<Esc>0g~~gié<Esc>', [0, 2], 'ABxéC\ndef', [0, 3]],
+    ['abcd ef', 'fdmxhD0d`x', [0, 0], 'b', [0, 0]],
+    ['abcd ef', 'fdmx0ld$0d`x', [0, 0], 'a', [0, 0]],
+    ['abcd ef', 'fdmx0ld$0v`xy', [0, 0], 'a', [0, 0]],
+    ['abcd ef', 'A<Esc>0d`^', [0, 0], 'f', [0, 0]],
+    ['abcd ef', 'A<Esc>0v`^d', [0, 0], '', [0, 0]],
+    ['abcd ef', 'A<Esc>0y`^P', [0, 0], 'abcd eabcd ef', [0, 5]],
+    ['abcd e👋', 'A<Esc>0d`^', [0, 0], '👋', [0, 0]],
+    ['abcd ef', 'V<Esc>0d`>', [0, 0], 'f', [0, 0]],
+    ['abcd ef', 'V<Esc>0v`>d', [0, 0], '', [0, 0]],
+    ['uno dos\ntres\ncuatro', 'llVj~j.', [0, 0], 'UNO DOS\ntres\nCUATRO', [1, 0]],
+    ['uno dos\ntres\ncuatro', 'llVjo~u.', [0, 0], 'UNO DOS\nTRES\ncuatro', [0, 2]],
+    ['uno dos\ntres\ncuatro', 'Vj~jll.u', [0, 0], 'UNO DOS\nTRES\ncuatro', [1, 2]],
+    ['uno', 'A<Esc>0ld\'^', [0, 0], '', [0, 0]],
+  ];
+  it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
+    const v = run(start, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+});
+
 describe('la columna que se ve, con tabs y emojis (#207)', () => {
   it('j, k, ↑, ↓ y `.` de una selección buscan la columna de la pantalla, como Vim', () => {
     // Lo esperado salió de `loop.py vim` con el mismo texto, las mismas teclas y el mismo cursor.
@@ -3839,5 +3989,14 @@ describe('robustez', () => {
         expect(c).toBeLessThanOrEqual(v.lines[r].length);
       }
     }
+  });
+});
+
+describe('el operador = todavía no sangra (#207)', () => {
+  it.each(['gg=G', '==', '=ip', '3==', 'V=', 'vj=', '<C-v>j=', '=/x<CR>'])('%s lo dice y no toca el texto', (keys) => {
+    const v = run('if (a) {\nxb;\n}', keys);
+    expect(v.text).toBe('if (a) {\nxb;\n}');
+    expect(v.mode).toBe('normal');
+    expect(v.message).toMatch(/«=» todavía no ordena la sangría/);
   });
 });
