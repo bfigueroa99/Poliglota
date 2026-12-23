@@ -632,6 +632,88 @@ describe('movimientos', () => {
 });
 
 describe('borrar, cambiar y copiar', () => {
+  it('it y at toman un bloque de etiquetas, por dentro o entero', () => {
+    // Lo esperado sale de `loop.py vim` (Vim 9.1).
+    const T = '<p id="x">Hi <b>yo</b> tu</p>\n<ul>\n  <li>uno</li>\n  <li></li>\n</ul> <br/> fin';
+    for (const [text, keys, cursor, expected, at] of [
+      [T, 'dit', [0, 3], '<p id="x"></p>\n<ul>\n  <li>uno</li>\n  <li></li>\n</ul> <br/> fin', [0, 10]],
+      [T, 'dit', [0, 16], '<p id="x">Hi <b></b> tu</p>\n<ul>\n  <li>uno</li>\n  <li></li>\n</ul> <br/> fin', [0, 16]],
+      [T, 'dat', [0, 16], '<p id="x">Hi  tu</p>\n<ul>\n  <li>uno</li>\n  <li></li>\n</ul> <br/> fin', [0, 13]],
+      [T, 'd2it', [0, 16], '<p id="x"></p>\n<ul>\n  <li>uno</li>\n  <li></li>\n</ul> <br/> fin', [0, 10]],
+      [T, 'd3it', [0, 16], T, [0, 16]],
+      [T, 'dit', [1, 1], '<p id="x">Hi <b>yo</b> tu</p>\n<ul></ul> <br/> fin', [1, 4]],
+      [T, 'dat', [4, 2], '<p id="x">Hi <b>yo</b> tu</p>\n <br/> fin', [1, 0]],
+      [T, 'citdos<Esc>j.', [2, 0], '<p id="x">Hi <b>yo</b> tu</p>\n<ul>\n  <li>dos</li>\n  <li>dos</li>\n</ul> <br/> fin', [3, 8]],
+      [T, 'vitd', [3, 4], '<p id="x">Hi <b>yo</b> tu</p>\n<ul>\n  <li>uno</li>\n  <li>/li>\n</ul> <br/> fin', [3, 6]],
+      [T, 'vitd', [2, 7], '<p id="x">Hi <b>yo</b> tu</p>\n<ul>\n  <li></li>\n  <li></li>\n</ul> <br/> fin', [2, 6]],
+      [T, 'vititd', [2, 7], '<p id="x">Hi <b>yo</b> tu</p>\n<ul>\n  \n  <li></li>\n</ul> <br/> fin', [2, 1]],
+      [T, 'vatatd', [2, 7], '<p id="x">Hi <b>yo</b> tu</p>\n <br/> fin', [1, 0]],
+      [T, 'dit', [4, 14], T, [4, 14]],
+      [T, 'gUitx', [0, 16], '<p id="x">Hi <b>O</b> tu</p>\n<ul>\n  <li>uno</li>\n  <li></li>\n</ul> <br/> fin', [0, 16]],
+      ['<a href=">">uno</a>', 'dit', [0, 14], '<a href="></a>', [0, 10]],
+      ['<a>uno <br> dos</a>', 'dit', [0, 9], '<a></a>', [0, 3]],
+      ['<a><a>x</a></a>', 'dit', [0, 1], '<a></a>', [0, 3]],
+      ['<A>uno</a>', 'dit', [0, 4], '<A></a>', [0, 3]],
+    ] as const) {
+      const v = run(text, keys, [...cursor]);
+      expect([v.text, v.cursor], `${keys} en ${text} desde ${cursor}`).toEqual([expected, at]);
+    }
+  });
+
+  it('( y ) van de oración en oración, e is y as la toman, también en visual', () => {
+    // Lo esperado sale de `loop.py vim` (Vim 9.1).
+    const T = 'Hola. Que tal?  Bien!\nNo se. (Si.) Fin\n\nOtro. Fin';
+    for (const [keys, cursor, expected, at] of [
+      [')x', [0, 0], 'Hola. ue tal?  Bien!\nNo se. (Si.) Fin\n\nOtro. Fin', [0, 6]],
+      ['5)x', [0, 0], 'Hola. Que tal?  Bien!\nNo se. (Si.) in\n\nOtro. Fin', [1, 13]],
+      ['3)ix<Esc>2(', [0, 0], 'Hola. Que tal?  Bien!\nxNo se. (Si.) Fin\n\nOtro. Fin', [0, 6]],
+      ['(x', [3, 8], 'Hola. Que tal?  Bien!\nNo se. (Si.) Fin\n\nOtro. in', [3, 6]],
+      ['d)', [0, 2], 'HoQue tal?  Bien!\nNo se. (Si.) Fin\n\nOtro. Fin', [0, 2]],
+      ['d)', [3, 6], 'Hola. Que tal?  Bien!\nNo se. (Si.) Fin\n\nOtro. ', [3, 5]],
+      ['c(Z<Esc>', [1, 3], 'Hola. Que tal?  Bien!\nZse. (Si.) Fin\n\nOtro. Fin', [1, 0]],
+      ['dis', [0, 8], 'Hola.   Bien!\nNo se. (Si.) Fin\n\nOtro. Fin', [0, 6]],
+      ['das', [0, 8], 'Hola. Bien!\nNo se. (Si.) Fin\n\nOtro. Fin', [0, 6]],
+      ['das', [0, 18], 'Hola. Que tal?\nNo se. (Si.) Fin\n\nOtro. Fin', [0, 13]],
+      ['cisYa.<Esc>', [1, 9], 'Hola. Que tal?  Bien!\nNo se. Ya. Fin\n\nOtro. Fin', [1, 9]],
+      ['d2as', [0, 0], 'Bien!\nNo se. (Si.) Fin\n\nOtro. Fin', [0, 0]],
+      ['dis', [2, 0], 'Hola. Que tal?  Bien!\nNo se. (Si.) Fin\nOtro. Fin', [2, 0]],
+      ['das.', [0, 0], 'Bien!\nNo se. (Si.) Fin\n\nOtro. Fin', [0, 0]],
+      ['visisisd', [0, 0], '  Bien!\nNo se. (Si.) Fin\n\nOtro. Fin', [0, 0]],
+      ['vhasd', [1, 9], 'Hola. Que tal?  Bien!\nNo se..) Fin\n\nOtro. Fin', [1, 6]],
+      ['visd', [0, 14], 'Hola. Que tal?Bien!\nNo se. (Si.) Fin\n\nOtro. Fin', [0, 14]],
+      ['Visd', [0, 7], 'Hola.   Bien!\nNo se. (Si.) Fin\n\nOtro. Fin', [0, 6]],
+      ['Vjasd', [0, 7], '\nOtro. Fin', [0, 0]],
+      ['9)gUisx', [0, 0], 'Hola. Que tal?  Bien!\nNo se. (Si.) Fin\n\nOtro. IN', [3, 6]],
+      ['99)', [0, 0], T, [0, 0]],
+      ['gUisx', [1, 3], 'Hola. Que tal?  Bien!\nO SE. (Si.) Fin\n\nOtro. Fin', [1, 0]],
+    ] as const) {
+      const v = run(T, keys, [...cursor]);
+      expect([v.text, v.cursor], `${keys} desde ${cursor}`).toEqual([expected, at]);
+    }
+  });
+
+  it('( y ) no se quedan pegadas donde ya termina una oración, y fallan si no hay tantas', () => {
+    for (const [text, keys, cursor, expected, at] of [
+      ['Uno. Dos.\nTres.', 'd9)', [0, 0], 'Uno. Dos.\nTres.', [0, 0]],
+      ['Hola. Fin. ', '4)x', [0, 0], 'ola. Fin. ', [0, 0]],
+      ['Uno.\n]', 'dis', [1, 0], ']', [0, 0]],
+      ['Uno.\n]', 'visd', [1, 0], '\n]', [0, 0]],
+    ] as const) {
+      const v = run(text, keys, [...cursor]);
+      expect([v.text, v.cursor], keys).toEqual([expected, at]);
+    }
+  });
+
+  it('gu, gU y g~ dejan el cursor donde empieza el rango, aunque se amplíe a líneas enteras', () => {
+    for (const [text, keys, cursor, expected, at] of [
+      ['uno\n  dos', 'jlgUkx', [0, 2], 'UN\n  DOS', [0, 1]],
+      ['  foo += bar\nfoo foo', 'jgU#x', [0, 2], '  OO += BAR\nFOo foo', [0, 2]],
+    ] as const) {
+      const v = run(text, keys, [...cursor]);
+      expect([v.text, v.cursor], keys).toEqual([expected, at]);
+    }
+  });
+
   it('* y # son un movimiento: con un operador, en visual y, con g, dentro de otra palabra', () => {
     // Lo esperado sale de `loop.py vim` (Vim 9.1).
     const T = 'foobar foo\nfoo x foo(1)\nfin foo';

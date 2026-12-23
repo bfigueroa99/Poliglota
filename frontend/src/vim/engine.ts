@@ -5,6 +5,8 @@
 
 import type { Pos } from '../core/types';
 import { isCharKey, parseKeys } from './keys';
+import { afterSentence, sentenceMotion, sentenceObject } from './sentences';
+import { tagBlock } from './tags';
 import { compilePattern, compileReplacement, escapeVimLiteral, expandReplacement, nextIndex } from './pattern';
 import {
   bracketPair,
@@ -132,8 +134,7 @@ interface OpRange {
 
 /**
  * Los movimientos con los que un borrado va a `"1` aunque quede en una sola línea (`use_reg_one` de Vim y `:help
- * quote1`): `%`, las oraciones, los párrafos, las búsquedas y las marcas. El motor todavía no tiene `(` ni `)`; ya
- * están aquí para cuando los tenga.
+ * quote1`): `%`, las oraciones, los párrafos, las búsquedas y las marcas.
  */
 const REG_ONE_MOTIONS = new Set(['%', '(', ')', '{', '}', '/', '?', 'n', 'N', '*', '#', 'g*', 'g#', '`']);
 
@@ -205,7 +206,7 @@ interface VisualChange {
 }
 
 const SIMPLE_MOTIONS = new Set([
-  'h', 'j', 'k', 'l', 'w', 'W', 'b', 'B', 'e', 'E', '0', '^', '$', 'G', '%', '{', '}', ';', ',', 'n', 'N',
+  'h', 'j', 'k', 'l', 'w', 'W', 'b', 'B', 'e', 'E', '0', '^', '$', 'G', '%', '(', ')', '{', '}', ';', ',', 'n', 'N',
   'Left', 'Right', 'Up', 'Down', 'BS', ' ', '_', '-', '+', 'CR', '*', '#',
 ]);
 const ARG_MOTIONS = new Set(['f', 'F', 't', 'T', '`', "'"]);
@@ -661,10 +662,10 @@ export class Vim {
   // ── Marcas ──────────────────────────────────────────────────────────────────
 
   /** Anota de dónde sale un salto, como `setpcmark` de Vim. */
-  private setJump(): void {
+  private setJump(from: Pos = this.cursor): void {
     if (this.inGlobal) return;
     this.jumpBefore = this.jump;
-    this.jump = this.cursor;
+    this.jump = from;
   }
 
   /** Un salto que terminó donde empezó, o cuya línea se borró, no cuenta: queda el de antes (`checkpcmark` de Vim). */
@@ -951,6 +952,13 @@ export class Vim {
         this.setJump();
         return { pos: p, type: 'exclusive' };
       }
+      case '(':
+      case ')': {
+        const p = sentenceMotion(L, [r, c], motion === ')', n);
+        if (!p) return null;
+        this.setJump();
+        return { pos: p, type: 'exclusive' };
+      }
       case '{': {
         let p: Pos = [r, c];
         for (let i = 0; i < n; i++) {
@@ -1115,10 +1123,10 @@ export class Vim {
     this.opStart = opStart;
     if (p.motion && REG_ONE_MOTIONS.has(p.motion)) range.regOne = true;
     this.applyOperator(op, range, p.reg);
-    // `y'a` y `ygg` dejan el cursor donde llegó el movimiento, si es antes; `y_` no lo mueve.
-    if (op === 'y' && p.motion && p.motion !== '_') this.setCursor(opStart);
-    // `guu`, `gUU` y `g~~` dejan el cursor ahí mismo: en el primer no blanco de la línea o, con un conteo, donde estaba.
-    if (p.double && (op === 'gu' || op === 'gU' || op === 'g~')) this.setCursor(opStart);
+    // `y` y los de mayúsculas dejan el cursor donde empezó el rango: `y'a` y `ygg`, donde llegó el movimiento si es
+    // antes; `guu`, en el primer no blanco de la línea o, con un conteo, donde estaba. `y_` y `yy` no lo mueven.
+    if (op === 'y' && !p.double && p.motion !== '_') this.setCursor(opStart);
+    if ((op === 'gu' || op === 'gU' || op === 'g~')) this.setCursor(opStart);
   }
 
   /** Las `n` líneas desde el cursor para un doble (`dd`, `cc`, `S`, `Y`…), o `null` si Vim falla: una cuenta de más de 1
@@ -1198,6 +1206,23 @@ export class Vim {
       return { start: [r, a], end: [r, b], type: 'inclusive', exact: true };
     }
     if (ch === 'p') return this.paragraphObject(around, count);
+    if (ch === 't') {
+      this.setJump();
+      const tag = tagBlock(L, null, [r, this.col], around, count);
+      if (!tag) return null;
+      const { start, end } = tag;
+      // Nada entre las etiquetas: un rango vacío. Y si lo de adentro termina en un salto de línea, también se lo lleva.
+      if (cmpPos(end, start) < 0) return { start, end: start, type: 'exclusive', exact: true };
+      if (end[1] >= this.lineLen(end[0]) && end[0] < this.last) return { start, end: [end[0] + 1, 0], type: 'exclusive', exact: true };
+      return { start, end, type: 'inclusive', exact: true };
+    }
+    if (ch === 's') {
+      const span = sentenceObject(L, null, [r, this.col], around, count);
+      for (const p of span.jumps) this.setJump(p);
+      const end = afterSentence(L, span.cursor);
+      // Toma también el salto de línea que sigue, si lo hay, y se ajusta como un movimiento exclusivo.
+      return end ? { start: span.anchor, end, type: 'exclusive' } : { start: span.anchor, end: span.cursor, type: 'inclusive' };
+    }
     const pair = bracketPair(ch);
     if (!pair) return null;
     // Con una selección visual de más de un carácter, Vim (`current_block`) busca desde su extremo de arriba, sin
@@ -2605,6 +2630,24 @@ export class Vim {
         if (!sel.failed) this.mode = 'visual';
         this.visualAnchor = sel.anchor;
         this.setCursor(sel.cursor);
+        return;
+      }
+      if (ch === 's') {
+        const span = sentenceObject(this.lines, this.visualAnchor, this.cursor, k === 'a', count ?? 1);
+        for (const p of span.jumps) this.setJump(p);
+        if (!span.extended) this.mode = 'visual';
+        this.visualAnchor = span.anchor;
+        this.setCursor(span.cursor);
+        return;
+      }
+      if (ch === 't') {
+        if (cmpPos(this.visualAnchor, this.cursor) === 0) this.setJump();
+        const tag = tagBlock(this.lines, this.visualAnchor, this.cursor, k === 'a', count ?? 1);
+        if (!tag) return;
+        this.mode = 'visual';
+        this.visualAnchor = tag.start;
+        // Sin nada entre las etiquetas queda el primer carácter del cierre, como en Vim.
+        this.setCursor(cmpPos(tag.end, tag.start) < 0 ? tag.start : tag.end);
         return;
       }
       if (col > 0 && col >= this.lineLen() && !bracketPair(keys[i + 1])) this.col = col - 1;
