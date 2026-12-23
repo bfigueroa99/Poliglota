@@ -1976,7 +1976,7 @@
         {
           "id": "comillas-y-expansion",
           "title": "Comillas y expansión",
-          "lesson": "### Lo que Bash hace antes de correr\n\nAntes de ejecutar una línea, Bash la **expande**: reemplaza cada `$variable` por su valor y, si ese valor no va entre comillas, lo **parte en palabras** en cada espacio y expande los comodines (`*`, `?`) que traiga.\n\n```bash\narchivo=\"mi informe.txt\"\nrm $archivo      # rm recibe dos: «mi» e «informe.txt»\nrm \"$archivo\"    # rm recibe uno: «mi informe.txt»\n```\n\nDe ahí la regla: **toda variable, entre comillas dobles** (`\"$x\"`, `\"$@\"`, `\"$(comando)\"`). Es el primer aviso de ShellCheck, el revisor de scripts más usado.\n\n### Expansiones útiles\n\n- `${nombre:-anónimo}`: el valor, o `anónimo` si está vacía o no existe.\n- `${#nombre}`: cuántos caracteres tiene.\n- `${archivo%.txt}` quita `.txt` del final; `${ruta#*/}` quita del principio hasta la primera `/`. Con `%%` y `##` se quita lo más largo que calce.\n- `{1..3}` y `{a,b}` generan palabras: `mkdir dia{1..3}` crea `dia1`, `dia2` y `dia3`.\n\nEntre comillas simples nada se expande; entre dobles, `\\$` deja un `$` tal cual.\n\n> Si dudas de qué recibe un comando, ponle `printf '[%s]\\n'` delante: muestra cada palabra entre corchetes.",
+          "lesson": "### Lo que Bash hace antes de correr\n\nAntes de ejecutar una línea, Bash la **expande**: reemplaza cada `$variable` por su valor y, si ese valor no va entre comillas, lo **parte en palabras** en cada espacio y expande los comodines (`*`, `?`) que traiga.\n\n```bash\narchivo=\"mi informe.txt\"\nrm $archivo      # rm recibe dos: «mi» e «informe.txt»\nrm \"$archivo\"    # rm recibe uno: «mi informe.txt»\n```\n\nLo mismo pasa dentro de `[ ]`, que es un comando común: sus argumentos se parten y se expanden. `[[ ]]` es sintaxis de Bash y no parte las variables, pero las comillas no sobran.\n\nDe ahí la regla: **toda variable, entre comillas dobles** (`\"$x\"`, `\"$@\"`, `\"$(comando)\"`). Es uno de los avisos más comunes de ShellCheck, el revisor de scripts más usado.\n\n### Expansiones útiles\n\n- `${nombre:-anónimo}`: el valor, o `anónimo` si está vacía o no existe.\n- `${#nombre}`: cuántos caracteres tiene.\n- `${archivo%.txt}` quita `.txt` del final; `${ruta#*/}` quita del principio hasta la primera `/`. Con `%%` y `##` se quita lo más largo que calce.\n- `{1..3}` y `{a,b}` generan palabras: `mkdir dia{1..3}` crea `dia1`, `dia2` y `dia3`.\n\nEntre comillas simples nada se expande; entre dobles, `\\$` deja un `$` tal cual.\n\n> Si dudas de qué recibe un comando, ponle `printf '[%s]\\n'` delante: muestra cada palabra entre corchetes.",
           "demo": {
             "kind": "terminal",
             "steps": [
@@ -2094,7 +2094,7 @@
             {
               "kind": "bug",
               "prompt": "¿Qué línea da el error `[: =: unary operator expected`?",
-              "explain": "Con `respuesta` vacía y sin comillas, `[ $respuesta = \"si\" ]` llega como `[ = si ]`: falta un lado de la comparación. Con `[ \"$respuesta\" = \"si\" ]` llega un texto vacío y la comparación sale falsa, sin error.",
+              "explain": "Con `respuesta` vacía y sin comillas, `[ $respuesta = \"si\" ]` llega como `[ = si ]`: falta un lado de la comparación. Con `[ \"$respuesta\" = \"si\" ]` llega un texto vacío y la comparación sale falsa, sin error. Con `[[ ]]` no pasaría: `[[` es sintaxis de Bash y no parte la variable; `[` es un comando más.",
               "hint": "¿En qué queda `[ $respuesta = \"si\" ]` si `respuesta` está vacía?",
               "code": [
                 "respuesta=\"\"",
@@ -2161,7 +2161,7 @@
             {
               "kind": "trap",
               "prompt": "La radio no trajo ninguna orden, así que `orden` quedó vacía y deberían apagarse los láseres. ¿Qué va en el hueco?",
-              "explain": "`-n` pregunta si un texto no está vacío. Con la variable vacía y sin comillas, Bash no le pasa nada: queda `[ -n ]`, y `[` con una sola palabra responde si esa palabra, `-n`, no está vacía. Sí. Entre comillas llega un texto vacío y la respuesta es la correcta.",
+              "explain": "`-n` pregunta si un texto no está vacío. Con la variable vacía y sin comillas, Bash no le pasa nada: queda `[ -n ]`, y `[` con una sola palabra responde si esa palabra, `-n`, no está vacía. Sí. Entre comillas llega un texto vacío y la respuesta es la correcta. `[[ -n $orden ]]` también acertaría: `[[` es sintaxis de Bash y no parte la variable, pero `[` es un comando común.",
               "hint": "¿Qué queda entre los corchetes si la variable está vacía y no lleva comillas?",
               "scene": "laser",
               "code": "orden=\"\"\nif [ -n ___ ]; then\n    ejecutar \"$orden\"\nelse\n    apagar_laseres\nfi",
@@ -2186,7 +2186,7 @@
         {
           "id": "sed-y-awk",
           "title": "sed y awk",
-          "lesson": "### Editar texto en una tubería\n\n`sed` cambia texto línea por línea y `awk` lo parte en **campos** para elegir y hacer cuentas. Los dos leen un archivo o lo que llega por `|` y escriben el resultado en la salida: el archivo no cambia.\n\n```bash\nsed 's/error/ERROR/' app.log     # la primera de cada línea\nsed 's/error/ERROR/g' app.log    # todas: g es «global»\nsed -n '3p' app.log              # solo la línea 3\nsed '/^#/d' config.txt           # sin las líneas que empiezan con #\n```\n\n`sed -i` sí cambia el archivo, sin dejar copia: pruébalo antes sin `-i`.\n\n### `awk`: columnas y cuentas\n\n```bash\nawk '{print $1}' acceso.log                # la primera columna\nawk -F, '$3 > 100 {print $1}' ventas.csv   # el nombre, si la columna 3 pasa de 100\nawk '{s += $2} END {print s}' notas.txt    # la suma de la columna 2\n```\n\n`awk` parte cada línea en los espacios (o en lo que diga `-F`): `$1`, `$2`… son sus campos, `$0` la línea entera, `NF` cuántos campos tiene y `NR` su número. Un patrón antes de `{ }` elige las líneas, y `END` corre al final.\n\n> El programa de `awk` va entre comillas **simples**: entre dobles, Bash reemplazaría `$1` antes de que `awk` lo vea.",
+          "lesson": "### Editar texto en una tubería\n\n`sed` cambia texto línea por línea y `awk` lo parte en **campos** para elegir y hacer cuentas. Los dos leen un archivo o lo que llega por `|` y escriben el resultado en la salida: el archivo no cambia.\n\n```bash\nsed 's/error/ERROR/' app.log     # la primera de cada línea\nsed 's/error/ERROR/g' app.log    # todas: g es «global»\nsed -n '3p' app.log              # solo la línea 3\nsed '/^#/d' config.txt           # sin las líneas que empiezan con #\n```\n\n`sed -i` sí cambia el archivo, sin dejar copia: pruébalo antes sin `-i`. `-i.bak` guarda el original en `config.txt.bak` y sirve también en macOS, donde sin copia se escribe `sed -i ''`.\n\n### `awk`: columnas y cuentas\n\n```bash\nawk '{print $1}' acceso.log                # la primera columna\nawk -F, '$3 > 100 {print $1}' ventas.csv   # el nombre, si la columna 3 pasa de 100\nawk '{s += $2} END {print s}' notas.txt    # la suma de la columna 2\n```\n\n`awk` parte cada línea en los espacios (o en lo que diga `-F`): `$1`, `$2`… son sus campos, `$0` la línea entera, `NF` cuántos campos tiene y `NR` su número. Un patrón antes de `{ }` elige las líneas, y `END` corre al final.\n\n> El programa de `awk` va entre comillas **simples**: entre dobles, Bash reemplazaría `$1` antes de que `awk` lo vea.",
           "demo": {
             "kind": "terminal",
             "steps": [
@@ -2281,13 +2281,15 @@
               "answers": [
                 "awk '{print $1}' acceso.log",
                 "awk '{print $1;}' acceso.log",
-                "awk -F' ' '{print $1}' acceso.log"
+                "awk -F' ' '{print $1}' acceso.log",
+                "awk '{print $1}' < acceso.log",
+                "cat acceso.log | awk '{print $1}'"
               ]
             },
             {
               "kind": "choice",
               "prompt": "¿Qué imprime?",
-              "explain": "`NF` es la cantidad de campos de la línea: 3 en la primera y 2 en la segunda. `$NF`, con signo pesos, sería el **último** campo: `c` y `e`.",
+              "explain": "`NF` es la cantidad de campos de la línea: 3 en la primera y 2 en la segunda. `$NF`, con signo de dólar, sería el **último** campo: `c` y `e`.",
               "code": "printf \"a b c\\nd e\\n\" | awk '{print NF}'",
               "options": [
                 "3 y 2, uno por línea",
@@ -2355,7 +2357,7 @@
               "explain": "`NR` es el número de línea. El patrón `NR > 1` deja pasar desde la segunda, y un patrón sin `{ }` imprime la línea entera. Así se salta el encabezado de un CSV.",
               "code": "printf \"x\\ny\\nz\\n\" | awk 'NR > 1'",
               "options": [
-                "y y z, una por línea",
+                "y, z: una por línea",
                 "x",
                 "2 y 3",
                 "Nada: falta el print"
@@ -2511,8 +2513,8 @@
             },
             {
               "kind": "bug",
-              "prompt": "Si `/var/app/tmp` no existe, este script borra lo que hay en la carpeta desde donde lo corriste. ¿Qué línea hay que cambiar?",
-              "explain": "Si `cd` falla, el script sigue en la carpeta donde estaba y `rm` borra ahí. La línea del `cd` tiene que cortar: `cd /var/app/tmp || exit 1`, o `set -e` al principio.",
+              "prompt": "Si `/var/app/tmp` no existe, este script borra lo que hay en la carpeta desde donde lo corriste. ¿Qué línea falla sin que el script lo note?",
+              "explain": "Si la carpeta no existe, `cd` falla, nadie mira su código y el script sigue en la carpeta donde estaba: `rm` borra ahí. Con `cd /var/app/tmp || exit 1`, la falla corta el script antes de borrar.",
               "hint": "¿Qué pasa con las líneas que siguen si `cd` falla?",
               "code": [
                 "#!/usr/bin/env bash",
@@ -2523,7 +2525,7 @@
               "answer": 1,
               "lineFeedback": {
                 "0": "El shebang está bien: elige Bash para correr el script.",
-                "2": "`rm` hace lo que dice en la carpeta en que está. El problema es que nadie revisó que el `cd` funcionara.",
+                "2": "`rm` no falla: borra lo que encuentra en la carpeta en que está. La falla que nadie revisa es la del `cd`.",
                 "3": "El `echo` corre al final y solo avisa: no hace daño."
               }
             },
@@ -2620,7 +2622,7 @@
         {
           "id": "jefe-texto-y-procesos",
           "title": "Jefe: Texto y procesos",
-          "lesson": "### Repaso del mundo\n\n```bash\n#!/usr/bin/env bash\nset -euo pipefail\narchivo=\"${1:-ventas.csv}\"\ncp \"$archivo\" respaldo/ && echo \"respaldo listo\"\nawk -F, '$2 > 1000 {print $1}' \"$archivo\" | sort\n```\n\n- Toda variable, entre comillas dobles. `${x:-defecto}`, `${#x}`, `${x%sufijo}` y `${x#prefijo}` (con `%%` y `##`, lo más largo).\n- `sed 's/a/b/g'` reemplaza, `sed -n '3p'` elige, `sed '/patrón/d'` borra, y con `-i` cambia el archivo.\n- `awk` con `$1`…`$NF`, `-F`, un patrón antes de `{ }` y `END`, siempre entre comillas simples.\n- `&&` sigue si salió bien y `||`, si falló. `$?` se pisa con cada comando, y una tubería da el código de su último comando.\n- `set -euo pipefail` al principio de cada script.\n\n> ShellCheck lee un script y avisa de las variables sin comillas y de los `cd` que nadie revisa.",
+          "lesson": "### Repaso del mundo\n\n```bash\n#!/usr/bin/env bash\nset -euo pipefail\narchivo=\"${1:-ventas.csv}\"\ncp \"$archivo\" respaldo/\necho \"respaldo listo\"\nawk -F, '$2 > 1000 {print $1}' \"$archivo\" | sort\n```\n\n- Toda variable, entre comillas dobles. `${x:-defecto}`, `${#x}`, `${x%sufijo}` y `${x#prefijo}` (con `%%` y `##`, lo más largo).\n- `sed 's/a/b/g'` reemplaza, `sed -n '3p'` elige, `sed '/patrón/d'` borra, y con `-i` cambia el archivo.\n- `awk` con `$1`…`$NF`, `-F`, un patrón antes de `{ }` y `END`, siempre entre comillas simples.\n- `&&` sigue si salió bien y `||`, si falló. `$?` se pisa con cada comando, y una tubería da el código de su último comando.\n- `set -euo pipefail` al principio de cada script.\n\n> ShellCheck lee un script y avisa de las variables sin comillas y de los `cd` que nadie revisa.",
           "demo": {
             "kind": "terminal",
             "steps": [
@@ -2693,7 +2695,7 @@
               "feedback": {
                 "1": "Eso hace `sed` sin `-i`. Con `-i`, el resultado reemplaza el archivo.",
                 "2": "La `g` cambia todas las de cada línea, y `sed` recorre todas las líneas.",
-                "3": "Sin un sufijo después de `-i` (`-i.bak`), no queda copia."
+                "3": "Eso haría `-i.bak`, y la copia guardaría el original, no el cambio. Sin sufijo no queda copia."
               }
             },
             {
