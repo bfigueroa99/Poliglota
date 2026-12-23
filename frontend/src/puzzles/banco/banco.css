@@ -144,6 +144,11 @@
   font: 600 var(--text-lg) var(--font-display);
 }
 
+/* Como en los talleres: sin ligaduras, `==` y `===` se ven distintos. */
+.banco-comments code {
+  font-variant-ligatures: none;
+}
+
 .banco-comments ul {
   display: grid;
   gap: 8px;
