@@ -2421,6 +2421,67 @@ describe('de la revisión: comillas y párrafos en visual, y gv y u tras un camb
   });
 });
 
+describe('repetir una sustitución (como Vim)', () => {
+  // `&`, `g&`, `:&&`, `:s` sin patrón, `~`, las opciones y lo vacío con `g`.
+  const cases: [string, string, Pos, string, Pos][] = [
+    ['foo bar foo\nbar foo\nfin foo foo', ':s/foo/X/g<CR>j&', [0, 0], 'X bar X\nbar X\nfin foo foo', [1, 0]],
+    ['foo bar foo\nbar foo\nfin foo foo', ':s/foo/X/g<CR>jjg&', [0, 0], 'X bar X\nbar X\nfin X X', [2, 0]],
+    ['foo bar foo\nbar foo\nfin foo foo', ':s/foo/X/<CR>2&', [0, 0], 'X bar X\nbar X\nfin foo foo', [1, 0]],
+    ['foo bar foo\nbar foo\nfin foo foo', ':s/foo/X/<CR>jj&u', [0, 0], 'X bar foo\nbar foo\nfin foo foo', [2, 0]],
+    ['foo bar foo\nbar foo\nfin foo foo', ':s/foo/X/g<CR>:%&&<CR>', [0, 0], 'X bar X\nbar X\nfin X X', [2, 0]],
+    ['foo bar foo\nbar foo\nfin foo foo', ':s/foo/X/<CR>:%sg<CR>', [0, 0], 'X bar X\nbar X\nfin X X', [2, 0]],
+    ['foo bar foo\nbar foo\nfin foo foo', ':s/foo/X/<CR>/bar<CR>g&', [0, 0], 'X X foo\nX foo\nfin foo foo', [1, 0]],
+    ['foo bar foo\nbar foo\nfin foo foo', ':s/foo/X/<CR>:s/bar/~~/<CR>', [0, 0], 'X XX foo\nbar foo\nfin foo foo', [0, 0]],
+    ['foo foo foo', ':s/foo/~x/<CR>&', [0, 0], 'x xx foo', [0, 0]],
+    ['foo\nfoo a', ':s/o/0/<CR>:g/a/&&<CR>', [0, 0], 'f0o\nfoo 0', [1, 0]],
+    ['foo bar foo\nbar foo\nfin foo foo', ':%s/foo/X/gn<CR>x', [1, 4], 'foo bar foo\nar foo\nfin foo foo', [1, 0]],
+    ['foo bar foo\nbar foo', ':s/foo/X/g 2<CR>x', [0, 4], 'X bar X\nar X', [1, 0]],
+    ['foo bar foo\nbar foo', ':s/foo/X/z<CR>x', [0, 4], 'foo ar foo\nbar foo', [0, 4]],
+    ['foo bar foo\nbar foo', '&x', [0, 4], 'foo ar foo\nbar foo', [0, 4]],
+    ['axb\nxx\n\nx a', ':%s/x*/-/g<CR>', [0, 0], '-a-b\n-\n-\n- -a', [3, 0]],
+    ['foo a\nfoo a\nba', '?f<CR>:g/a/s/o/0/<CR>nx', [1, 0], 'f0o a\nf0 a\nba', [1, 2]],
+    ['foo ab\nfoo a\nzab', ':v/b/d<CR>nx', [0, 0], 'foo ab\nza', [1, 1]],
+  ];
+  it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
+    const v = run(start, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+});
+
+describe(':sort con opciones, go, gM, dv y dV (como Vim)', () => {
+  // Y `{` y `}` que se quedan donde están, que no cortan la macro.
+  const cases: [string, string, Pos, string, Pos][] = [
+    ['  b\n a\n C\na', ':sort<CR>x', [2, 1], '  \n C\n a\na', [0, 1]],
+    ['b\na\nc\na', ':sort u<CR>', [2, 0], 'a\nb\nc', [0, 0]],
+    ['a\nA\nb\nB', ':sort! iu<CR>', [2, 0], 'B\nA', [0, 0]],
+    ['x2\ny\nz-3\nw2\nq', ':sort nu<CR>', [2, 0], 'y\nq\nz-3\nx2\nw2', [0, 0]],
+    ['x2\ny\nz-3\nw2', ':sort! n<CR>', [2, 0], 'w2\nx2\nz-3\ny', [0, 0]],
+    ['a\nb\nc', ':2sort<CR>x', [0, 0], '\nb\nc', [0, 0]],
+    ['b\na\nc\nd', ':1,2sort<CR>u', [3, 0], 'b\na\nc\nd', [0, 0]],
+    ['foo bar foo\nbar foo', '15go', [0, 0], 'foo bar foo\nbar foo', [1, 2]],
+    ['ñandú é\nx y', '8gox', [0, 0], 'ñandúé\nx y', [0, 5]],
+    ['foo bar foo\nbar foo', 'dgo', [1, 3], ' foo', [0, 0]],
+    ['a\tb\tcd', '75gM', [0, 0], 'a\tb\tcd', [0, 3]],
+    ['abcdef\nabcdefgh', 'dgM', [0, 0], 'def\nabcdefgh', [0, 0]],
+    ['foo bar\nb', 'dvj', [0, 2], 'fo\nb', [0, 1]],
+    ['foo bar\nb', 'dVw', [0, 2], 'b', [0, 0]],
+    ['foo bar\nbaz', 'dve', [0, 2], 'for\nbaz', [0, 2]],
+    ['foo bar\nbaz', 'dvb', [0, 5], 'foo r\nbaz', [0, 4]],
+    ['foo bar baz\nx', 'dvw', [0, 8], 'foo bar z\nx', [0, 8]],
+    ['foo bar baz\nx y', 'dv2l.', [0, 2], 'fobaz\nx y', [0, 2]],
+    ['foo bar baz\nx y', 'dvd', [0, 4], 'bar baz\nx y', [0, 0]],
+    ['foo a\n\nfoo a', 'dvj', [1, 0], 'foo a\nfoo a', [1, 0]],
+    ['a "b c" d', 'dva"', [0, 3], 'a ', [0, 1]],
+    ['uno\n    }\n}', 'dv}', [1, 2], 'uno\n}', [1, 0]],
+    ['uno\ndos', ':norm {x<CR>', [0, 0], 'no\ndos', [0, 0]],
+    ['uno\ndos', ':norm }x<CR>', [1, 2], 'uno\ndo', [1, 1]],
+  ];
+  it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
+    const v = run(start, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+});
+
 describe('la columna que se ve, con tabs y emojis (#207)', () => {
   it('j, k, ↑, ↓ y `.` de una selección buscan la columna de la pantalla, como Vim', () => {
     // Lo esperado salió de `loop.py vim` con el mismo texto, las mismas teclas y el mismo cursor.
