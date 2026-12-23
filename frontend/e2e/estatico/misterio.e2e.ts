@@ -103,6 +103,31 @@ test.describe('en un teléfono de 390 px', () => {
     await sinScrollHorizontal(page, 'Misterio SQL cerrado');
     expect((await revisarConAxe(page)).faltas, 'caso cerrado').toEqual([]);
   });
+
+  // Los casos 2 y 3 en el build de producción: el segundo une tres tablas; el tercero, cinco, con `WITH`, `GROUP BY` y
+  // `NOT EXISTS`. Su solución corre en el worker y da una sola fila, la de quien hay que acusar.
+  for (const otro of CASES.slice(1)) {
+    test(`«${otro.title}»: la consulta que lo resuelve da una fila y el caso se cierra a la primera, sin desborde ni faltas de axe`, async ({ page }) => {
+      const seccion = new Puzzles(page);
+      await page.goto(`/#puzzle-misterio--${otro.id}`);
+      await expect(page.getByRole('heading', { level: 2, name: otro.title })).toBeVisible();
+      const tablas = page.getByRole('region', { name: 'Las tablas del caso' }).getByRole('listitem');
+      await expect(tablas).toHaveText(otro.tables.map((t) => `${t.name} (${t.columns.join(', ')}) ${t.about.replace(/`/g, '')}`));
+      await sinScrollHorizontal(page, `${otro.title} abierto`);
+      expect((await revisarConAxe(page)).faltas, 'caso abierto').toEqual([]);
+
+      await correr(page, otro.solution);
+      const resultado = page.getByRole('region', { name: 'Resultado', exact: true });
+      await expect(resultado).toContainText('1 fila', { timeout: 15_000 });
+      await expect(resultado.getByRole('cell', { name: otro.answer, exact: true })).toBeVisible();
+
+      await seccion.misterio(otro);
+      await expect(seccion.aviso.getByRole('img', { name: '3 de 3 estrellas' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Consulta que resuelve el caso' })).toBeVisible();
+      await sinScrollHorizontal(page, `${otro.title} cerrado`);
+      expect((await revisarConAxe(page)).faltas, 'caso cerrado').toEqual([]);
+    });
+  }
 });
 
 test.describe('a 320 px con letra muy grande', () => {
