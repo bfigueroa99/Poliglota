@@ -166,11 +166,15 @@ Detalles que importan al cliente:
   ata.
 - **Borrar la cuenta** (#181, «Borrar mi cuenta» en el perfil): pide la contraseña, porque una sesión abierta en un
   computador compartido no alcanza para borrar lo de otro. Los fallos suman en el contador del login de ese nombre: 8 en
-  10 minutos bloquean las dos rutas. Se borran el usuario y lo que cuelga de él (el progreso, las subidas de XP del
+  10 minutos bloquean las dos rutas, así que quien bloquea el login de un nombre (adivinando su contraseña) también le
+  impide borrar esa cuenta durante esos 10 minutos. Se borran el usuario y lo que cuelga de él (el progreso, las subidas de XP del
   ranking, los certificados, cuyos códigos pasan a dar 404, y todo lo de la racha con amigos: para los demás es como si
-  los hubiera dejado). Las sesiones de otros dispositivos quedan sin usuario y Django las trata como anónimas. El nombre
-  queda libre. Las listas del ranking en caché se vacían al tiro, pero la caché es de cada proceso: con varios workers,
-  los demás pueden mostrar el nombre hasta 30 s. Lo jugado en el navegador queda ahí (la app lo dice antes de borrar).
+  los hubiera dejado). La sesión del pedido se borra; las de otros dispositivos quedan sin usuario y Django las trata
+  como anónimas, pero sus filas siguen en `django_session` hasta que corre `clearsessions`. Un guardado del progreso
+  que estaba en vuelo al borrarla responde 401, como sin sesión. El nombre queda libre. Las listas del ranking en caché
+  se vacían al tiro, pero la caché es de cada proceso: con varios workers, los demás pueden mostrar el nombre hasta
+  30 s. Lo jugado en el navegador la app lo borra también, salvo que se desmarque la casilla; si queda, la próxima
+  cuenta que entre en ese navegador se lo lleva (decisión provisional, #181).
 - **Ranking**: a igual XP gana quien llegó primero (en `all`, quien alcanzó esa XP antes; en `week`, el de la
   última subida más temprana). Quien tiene 0 XP en el periodo no aparece; `me` solo viene con sesión y XP mayor que 0.
   Para sacar a alguien del ranking, se desactiva su usuario en el admin. La lista de cada periodo puede tener hasta

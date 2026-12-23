@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
+import { emptyProgress } from '../../core/game';
 import { useGame } from '../../state';
 
-/** Lo que se lee antes de borrar: qué se va del servidor y qué queda en el navegador. */
-export const deleteWarning = (username: string) =>
-  `¿Borrar la cuenta ${username}? Se borran del servidor tu progreso, tu lugar en el ranking, tus certificados (sus códigos dejan de servir) y tu racha con amigos. No se puede deshacer. Lo que jugaste sigue en este navegador.`;
+/** Lo que se lee antes de borrar: qué se va del servidor y qué pasa con lo de este navegador. */
+export const deleteWarning = (username: string, clearLocal: boolean) =>
+  `¿Borrar la cuenta ${username}? Se borran del servidor tu progreso, tu lugar en el ranking, tus certificados (sus códigos dejan de servir) y tu racha con amigos. No se puede deshacer.` +
+  (clearLocal
+    ? ' Lo jugado en este navegador también se borra.'
+    : ' Lo jugado queda en este navegador, con el nombre de tus certificados: la próxima cuenta que entre aquí se lo lleva.');
 
 /**
  * «Borrar mi cuenta» (#181), al final de la tarjeta de la cuenta. Pregunta en la página, como «Borrar progreso», y pide
@@ -24,10 +28,14 @@ export function DeleteAccount({
   onBusy: (busy: boolean) => void;
   onDeleted: () => void;
 }) {
-  const { deleteAccount } = useGame();
+  const { deleteAccount, setProgress } = useGame();
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
+  // Decisión provisional (#181, la confirma Benjamin): marcada al abrir. Lo que queda en el navegador se suma a la
+  // próxima cuenta que entre en él (mergeProgress), con el nombre real de los certificados: en un computador
+  // compartido, ese sería otra persona.
+  const [clearLocal, setClearLocal] = useState(true);
   const opener = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLInputElement>(null);
   // Al abrirse, el foco va a la contraseña: es lo único que falta para responder que sí, y «No, conservarla» está a
@@ -40,6 +48,7 @@ export function DeleteAccount({
     setOpen(false);
     setPassword('');
     setErrors([]);
+    setClearLocal(true);
     opener.current?.focus();
   };
 
@@ -57,7 +66,11 @@ export function DeleteAccount({
     if (errs) {
       setPassword('');
       setErrors(errs);
-    } else onDeleted();
+    } else {
+      // Después de borrar la cuenta y salir de la sesión: así el progreso vacío no se sube a ninguna parte.
+      if (clearLocal) setProgress(emptyProgress());
+      onDeleted();
+    }
   };
 
   return (
@@ -84,7 +97,12 @@ export function DeleteAccount({
             }
           }}
         >
-          <p id="borrar-cuenta-texto">{deleteWarning(username)}</p>
+          <p id="borrar-cuenta-texto">{deleteWarning(username, clearLocal)}</p>
+          {/* Fuera del <form>: sus reglas de campo (borde y foco) son para la contraseña, no para una casilla. */}
+          <label className="account-delete-local">
+            <input type="checkbox" checked={clearLocal} onChange={(e) => setClearLocal(e.target.checked)} />
+            Borrar también lo jugado en este navegador
+          </label>
           <form
             className="account-form"
             onSubmit={(e) => {

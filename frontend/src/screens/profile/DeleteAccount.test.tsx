@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // «Borrar mi cuenta» (#181): pregunta en la página, pide la contraseña y, si el servidor la borró, la tarjeta vuelve
-// al formulario con lo jugado todavía en el navegador.
+// al formulario. Lo jugado en el navegador se borra también, salvo que se desmarque la casilla.
 
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -37,7 +37,8 @@ describe('borrar la cuenta', () => {
     seedProgress({ xp: 300 });
     withAccount(() => ({ status: 200, json: { user: null } }));
     const { user, opener, dialog } = await openConfirm();
-    expect(dialog).toHaveAccessibleDescription(deleteWarning('ana'));
+    expect(dialog).toHaveAccessibleDescription(deleteWarning('ana', true));
+    expect(within(dialog).getByRole('checkbox', { name: 'Borrar también lo jugado en este navegador' })).toBeChecked();
     expect(within(dialog).getByLabelText('Tu contraseña')).toHaveFocus();
     expect(opener).toHaveAttribute('aria-expanded', 'true');
     expect(await axeViolations()).toEqual([]);
@@ -101,7 +102,7 @@ describe('borrar la cuenta', () => {
     expect(screen.getByText(/Sesión iniciada como/)).toBeInTheDocument();
   });
 
-  it('con la contraseña bien, la borra: la tarjeta vuelve al formulario, dice «Cuenta borrada.» y lo jugado queda', async () => {
+  it('con la contraseña bien, la borra: la tarjeta vuelve al formulario, dice «Cuenta borrada.» y borra lo jugado aquí', async () => {
     seedProgress({ xp: 300 });
     let release = () => {};
     const gate = new Promise<void>((r) => (release = r));
@@ -129,9 +130,37 @@ describe('borrar la cuenta', () => {
     const mine = network.calls.slice(before).map((c) => `${c.method} ${c.path}`);
     expect(mine.slice(0, 2)).toEqual(['GET csrf/', 'POST auth/delete/']);
     expect(mine.filter((c) => c === 'POST auth/delete/')).toHaveLength(1);
-    // Lo jugado sigue en este navegador, y nada más se pidió al servidor por esa cuenta.
-    expect(JSON.parse(localStorage.getItem('poliglota:progreso:v1')!).xp).toBe(300);
+    // Con la casilla marcada (así viene), lo jugado en este navegador también se borra, y no se sube a ninguna parte.
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('poliglota:progreso:v1')!).xp).toBe(0));
+    expect(network.calls.slice(before).some((c) => c.method === 'PUT')).toBe(false);
     expect(network.unhandled).toEqual([]);
     expect(await axeViolations()).toEqual([]);
+  });
+
+  it('sin la casilla, avisa que la próxima cuenta que entre se lleva lo jugado, y lo deja en el navegador', async () => {
+    seedProgress({ xp: 300 });
+    withAccount(() => ({ status: 200, json: { user: null } }));
+    const { user, dialog } = await openConfirm();
+    const box = within(dialog).getByRole('checkbox', { name: 'Borrar también lo jugado en este navegador' });
+    await user.click(box);
+    expect(box).not.toBeChecked();
+    expect(dialog).toHaveAccessibleDescription(deleteWarning('ana', false));
+    expect(dialog).toHaveTextContent('la próxima cuenta que entre aquí se lo lleva');
+    expect(await axeViolations()).toEqual([]);
+
+    await user.type(within(dialog).getByLabelText('Tu contraseña'), 'caracol-azul-1987{Enter}');
+    await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Cuenta' })).toHaveFocus());
+    expect(JSON.parse(localStorage.getItem('poliglota:progreso:v1')!).xp).toBe(300);
+    expect(screen.getByText(/300 XP en total/)).toBeInTheDocument();
+  });
+
+  it('al cerrar la pregunta, la casilla vuelve a venir marcada', async () => {
+    seedProgress();
+    withAccount(() => ({ status: 200, json: { user: null } }));
+    const { user, opener, dialog } = await openConfirm();
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Borrar también lo jugado en este navegador' }));
+    await user.click(within(dialog).getByRole('button', { name: 'No, conservarla' }));
+    await user.click(opener);
+    expect(screen.getByRole('checkbox', { name: 'Borrar también lo jugado en este navegador' })).toBeChecked();
   });
 });

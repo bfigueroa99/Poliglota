@@ -543,6 +543,15 @@ class DeleteAccountTests(CacheIsolationMixin, TestCase):
         # El nombre queda libre.
         self.assertEqual(self.api.post(REGISTER, {"username": "ana", "password": GOOD_PASSWORD}).status_code, 201)
 
+    def test_the_session_is_flushed_and_its_cookie_changes(self):
+        from django.contrib.sessions.models import Session
+
+        before = self.api.client.cookies["sessionid"].value
+        self.assertTrue(Session.objects.filter(session_key=before).exists())
+        self.assertEqual(self.api.post(DELETE, {"password": GOOD_PASSWORD}).status_code, 200)
+        self.assertFalse(Session.objects.filter(session_key=before).exists())
+        self.assertNotEqual(self.api.client.cookies["sessionid"].value, before)
+
     def test_the_ranking_forgets_the_account_at_once(self):
         from progress.models import Progress, XpEvent
 
