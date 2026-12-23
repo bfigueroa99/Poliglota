@@ -2329,3 +2329,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #240
 - PR: #284
 - Siguiente: de #240, guardar a medias la práctica, el desafío y repasar por adelantado.
+
+## Loop 163 · ISSUE · 2026-12-23
+- Qué: de #207, el editor de Vim tiene `50%` (esa parte del archivo, por líneas) y `4|` (esa columna de la pantalla), y `2$`, `2g_` y `2_` fallan en la última línea y dejan la columna deseada como Vim, también con un operador.
+- Por qué: `50%` saltaba al paréntesis que calza, `4|` no hacía nada y `2g_` se movía en una línea donde Vim no se mueve. Quien practica aquí lo aprendía mal.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 362, frontend: tests: 3115`.
+  - 23 casos nuevos en `engine.test.ts`, con lo que da `loop.py vim`; sin el cambio, la prueba falla.
+  - 4500 casos al azar contra Vim 9.1: 31 diferencias, todas por tabs o emojis en `j`, `k` y el bloque, que ya estaban.
+  - Puerta: `verificar: VERDE`.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`), 2999 casos contra Vim; nada bloqueaba. Arreglado: `d2$` y `d2g_` que fallan no recordaban el final de la línea, y la guía de contenido no nombraba los movimientos nuevos.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `error-handling` (de turno, en lugar de `accessibility-engineering` y `postgres-patterns`, que no calzan): qué queda cuando el movimiento falla (cursor, columna deseada, operador cancelado, macro cortada) se comprobó aparte.
+- Issues: #207 sigue abierto
+- PR: #285
+- Siguiente: de #207, `j` y `k` por la columna que se ve cuando hay tabs o emojis; después, el bloque visual.
