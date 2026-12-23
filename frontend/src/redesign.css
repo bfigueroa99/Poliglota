@@ -365,15 +365,16 @@
   }
 }
 
-/* Una pantalla baja de escritorio (1024×600, o 1366×768 con la barra del navegador): el héroe mide lo mismo a cualquier
-   alto, así que aquí se aprieta para terminar antes del 55 % y que las pistas asomen sin desplazar
+/* Una pantalla baja de escritorio (1024×600, 1024×720, o 1366×768 con las barras del navegador): el héroe mide lo
+   mismo a cualquier alto, así que aquí se aprieta para terminar antes del 55 % y que las pistas asomen sin desplazar
    (e2e/estatico/portada.e2e.ts). La columna del texto se ensancha para que la nota de «Empezar» vaya a su lado y el
-   párrafo ocupe dos líneas, y Peuco se achica para que su columna no pase a ser la más alta. A 1024×600 el héroe
-   terminaba en 397 px con el tope en 330. */
-@media (min-width: 761px) and (max-height: 700px) {
+   párrafo ocupe dos líneas, el relleno de arriba y abajo queda en 24 px, y Peuco se achica para que su columna no pase
+   a ser la más alta. A 1024×600 el héroe terminaba en 397 px con el tope en 330. El corte en 760 px de alto cubre
+   1024×720 y 1152×701, que también pasaban del 55 %. */
+@media (min-width: 761px) and (max-height: 760px) {
   :where([data-skin='atlas']) .home-page .hero-welcome {
     grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
-    padding-inline: clamp(24px, 3vw, 64px);
+    padding: 24px clamp(24px, 3vw, 64px);
   }
 
   :where([data-skin='atlas']) .hero-welcome .hero-text > p {
