@@ -1651,6 +1651,20 @@ class VimTest(unittest.TestCase):
         self.assertEqual(L.correr_vim("😀😀ab", "fax")["cursor"], [0, 4])
         self.assertEqual(L.correr_vim("😀😀ab", "x", (0, 2))["texto"], "😀ab")
 
+    def test_en_vivo_columnas_utf16_con_acentos_combinados(self):
+        if not shutil.which("vim"):
+            return
+        # «e» + U+0301 es un carácter para Vim y dos unidades UTF-16 para el motor (#207): con `charcol`, `$` daba
+        # [0, 1] y un cursor de partida en la «x» caía en la «y».
+        combinado = "e\u0301xy"
+        self.assertEqual(L.correr_vim(combinado, "$")["cursor"], [0, 3])
+        self.assertEqual(L.correr_vim(combinado, "x", (0, 2)),
+                         {"texto": "e\u0301y", "cursor": [0, 2], "modo": "normal"})
+        self.assertEqual(L.correr_vim("ae\u0301\u0302b", "fb")["cursor"], [0, 4])
+        self.assertEqual(L.correr_vim(combinado, "ix", (0, 3))["cursor"], [0, 4])
+        # En medio de un emoji, el cursor de partida queda en su principio, como el motor.
+        self.assertEqual(L.correr_vim("a😀b", "x", (0, 2))["texto"], "ab")
+
     def test_en_vivo_sin_shell_y_con_los_errores_a_la_vista(self):
         if not shutil.which("vim"):
             self.assertEqual(callar(L.vim_cli, None, None, "0,0", [], "-")[0], 3)

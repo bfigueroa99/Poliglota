@@ -1930,3 +1930,21 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #234
 - PR: #259
 - Siguiente: #234, los casos 2 (medio) y 3 (difícil) del Misterio SQL, con su base y su prueba de pistas.
+
+## Loop 140 · ISSUE · 2026-12-23
+- Qué: de #207, los movimientos por palabras no parten un emoji y `loop.py vim` mide bien los acentos combinados.
+  - `w`, `e`, `b`, `ge` y sus operadores, `iw`/`aw` con cuenta y en visual, `cw` y `<C-w>` en insertar avanzan por caracteres enteros (`text.ts`: `next`/`prev`, `inc`/`dec`, `oneLeft`, `wordObject`; `charAt` y `classAtCol` nuevos).
+  - Un emoji es la clase 3, como `utf_class` de Vim: `\p{Emoji}` desde U+0100, antes que la de palabra (tonos 👍🏽, banderas 🇨🇱, ℹ). Una marca `\p{M}` (U+FE0F, U+20E3, un acento) toma la clase del carácter de antes.
+  - `loop.py vim` pasa las columnas por bytes (`col('.')`, `byteidxcomp(…, 1)`, `strutf16len(…, 1)`): con «e» + U+0301, `$` daba [0, 1] y un cursor de partida caía en otro carácter (punto 2 de #207).
+- Por qué: el parte dio ISSUE con 3 pedidos (#240, #207, #181; #234 tomado por `par-2`). Tomé #207 porque es preciso y medible con `loop.py vim`; #181 es una decisión de producto. Una pasada de 387 casos mostró que `h`, `l`, `x`, `cl`, `s`, `p` y ↑/↓ ya coincidían con Vim desde el Loop 124: lo que quedaba del punto 1 eran las palabras.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 181, frontend: tests: 3031, backend: tests: 360`.
+  - `loop.py vim --casos` contra el motor: 3720 casos de palabras con emoji, `dev` 526 diferencias y la rama 0; 1500 ASCII al azar, 0 y 0; los 406 de borde del revisor, `dev` 69 y la rama 20, ninguna nueva.
+  - 35 filas en `engine.test.ts` (describe propio), que fallan sin el cambio (`"😀b c😀 d" e`, `"👍🏽 x" dw`). `test_en_vivo_columnas_utf16_con_acentos_combinados` falla con el `loop.py` de dev: `[0, 1] != [0, 3]`.
+  - Puerta: `verificar: VERDE (201 s)`; tras la revisión e integrado `origin/dev` (Loop 139), `verificar: VERDE (170 s)`, `PUERTA VERDE · sello guardado` (el aviso de `frontend/package.json` viene de `dev`, Loop 139). Sin cambio de pantalla: sin e2e.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`). Confirmó ASCII y latino sin cambios (20 mil casos), las filas contra Vim y `loop.py vim` por bytes. Encontró una regresión, arreglada en `1b3774f`: con `Extended_Pictographic` y sin mirar las marcas, 👍🏽, las banderas y ❤️ (que en dev andaban) se partían; ahora `\p{Emoji}` antes que la palabra y las marcas con el carácter de antes. Menor: el test, en un describe propio. Lo demás va a #207.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/test-driven-development/SKILL.md` (cada prueba vista fallar sin su cambio)
+- Issues: Refs #207
+- PR: #260
+- Siguiente: #207, `*`/`#` sobre un emoji o fuera de una palabra (Vim busca la cadena o la palabra siguiente).
