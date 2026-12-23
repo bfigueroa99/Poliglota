@@ -169,7 +169,7 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   proyectos (ver [`docs/replica/freecodecamp/`](docs/replica/freecodecamp/)); los talleres y sus pruebas son propios.
 - **Certificación**: cada pista tiene la suya (`#certificacion-<pista>`; el mapa de la pista dice qué falta). Pide
   terminar todos sus niveles (los saltados con la prueba de un mundo cuentan) y, en JavaScript y Python, sus talleres
-  y labs (un taller que llegó después de que aprobaste el examen no se te pide); después, aprobar el **examen**: 20 preguntas de todos los mundos, sin vidas ni ayudas, cada una se responde
+  y labs (un mundo, un nivel o un taller que llegó después de que aprobaste el examen no se te pide); después, aprobar el **examen**: 20 preguntas de todos los mundos, sin vidas ni ayudas, cada una se responde
   una vez y se aprueba con 18. Si no alcanza, se vuelve a rendir al día siguiente, y lo que costó va al repaso (con
   cuenta, también en otro dispositivo: antes de cerrar el examen se trae el progreso del servidor; sin red o sin
   cuenta, cuenta lo de ese dispositivo). Aprobado, se reclama el **certificado** con el nombre que quieras y un
@@ -323,6 +323,12 @@ Las semillas de `backend/content/seeds/` son la fuente. Se editan en el admin de
 ## Ramas
 
 `dev` es la rama de integración; `master` es el release y solo recibe `dev` cuando se promueve.
+
+**Al promover** `dev` a `master`, antes del merge: `python3 loop/loop.py fechar AAAA-MM-DD`, con el día de la
+promoción, y commit del resultado en `dev` (por PR, con la puerta). Les pone fecha (la medianoche UTC del día
+siguiente) a los mundos, niveles y talleres nuevos de pistas que ya certificaban, que en `dev` van sin fecha y no se le
+piden a nadie, y rehace `backend/progress/tests/fixtures/publicado.json`. `python3 loop/loop.py fechar --revisar` lista
+lo que sigue sin fecha y sale con 1 si queda algo. Ver «La forma de una pista» en [`docs/CONTENIDO.md`](docs/CONTENIDO.md).
 
 ## Licencia
 

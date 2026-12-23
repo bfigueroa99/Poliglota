@@ -362,6 +362,42 @@ describe('reclamar el certificado', () => {
   });
 });
 
+describe('los niveles que pide, cuando no son todos los de la pista (#254)', () => {
+  const BASH = BUNDLED_TRACKS.find((t) => t.id === 'bash')!;
+  const old = BASH.worlds.filter((w) => w.id !== 'texto-y-procesos').flatMap((w) => w.levels);
+  const levels = Object.fromEntries(old.map((l) => [`bash/${l.id}`, { stars: 3, completions: 1, firstAt: ISO, lastAt: ISO }]));
+
+  it('un mundo que todavía no se publica no se pide: lo dice, sin llamarlos «todos»', () => {
+    seedProgress({ levels });
+    renderApp('#certificacion-bash');
+    const lv = step('Los niveles que pide');
+    expect(within(lv).getByText(new RegExp(`${old.length} de ${old.length} niveles terminados: los mundos que acaban de llegar todavía no se piden\\.`))).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Rendir el examen' })).toBeInTheDocument();
+  });
+
+  it('quien aprobó reclama con los niveles que pedía entonces', () => {
+    seedProgress({ levels, exams: { bash: { best: 19, total: 20, lastDay: '2026-12-15', passedAt: ISO } } });
+    renderApp('#certificacion-bash');
+    expect(within(step('Los niveles que pide')).getByText(/: los que pedía la pista cuando aprobaste el examen\./)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reclamar el certificado' })).toBeInTheDocument();
+  });
+
+  it('aprobó y le falta un nivel: ve el mundo con su enlace, sin el formulario que el servidor rechazaría', async () => {
+    const missing = C.worlds[1].levels[1];
+    const some = allLevels();
+    delete some[`c/${missing.id}`];
+    seedProgress({ levels: some, exams: passedExam });
+    renderApp('#certificacion-c');
+    const lv = step('Todos los niveles');
+    expect(within(lv).getByText(/8 de 9 niveles terminados\./)).toBeInTheDocument();
+    expect(within(lv).getByRole('link', { name: `Mundo: ${C.worlds[1].title}` })).toHaveAttribute('href', `#nivel-c--${missing.id}`);
+    expect(within(lv).getByText(/1 nivel por terminar/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reclamar el certificado' })).not.toBeInTheDocument();
+    expect(within(step('El certificado')).getByText('Se reclama cuando termines lo de arriba.')).toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+  });
+});
+
 describe('el nombre del certificado, como lo cuenta el servidor', () => {
   it('un solo carácter fuera del plano básico (un emoji) no alcanza: lo dice y no reclama', async () => {
     seedProgress({ levels: allLevels(), exams: passedExam });
@@ -402,21 +438,23 @@ describe('el certificado', () => {
     expect(await axeViolations()).toEqual([]);
   });
 
-  it('cuenta los proyectos que le pidió: sin los que llegaron después de que aprobó el examen', () => {
+  it('cuenta los proyectos que le pidió: sin los que todavía no se publican (`since: null`), apruebe cuando apruebe', () => {
     const PY = BUNDLED_TRACKS.find((t) => t.id === 'python')!;
     const levels = Object.fromEntries(PY.worlds.flatMap((w) => w.levels).map((l) => [`python/${l.id}`, { stars: 3, completions: 1, firstAt: ISO, lastAt: ISO }]));
     const levelCount = Object.keys(levels).length;
-    const exam = (passedAt: string) => ({ python: { best: 19, total: 20, lastDay: passedAt.slice(0, 10), passedAt } });
-    // Aprobó el 15: los dos proyectos de Python que había entonces.
-    seedProgress({ levels, exams: exam(ISO), certificates: { python: { at: ISO, name: 'Ada Lovelace' } } });
-    const before = renderApp('#certificado-python');
-    expect(within(screen.getByRole('article', { name: 'Certificación de Python' })).getByText(new RegExp(`terminó los ${levelCount} niveles de la pista Python y sus 2 proyectos,`))).toBeInTheDocument();
-    before.unmount();
-    // Aprobó después de que llegaron los otros dos: los cuatro.
-    const after = '2026-12-26T12:00:00.000Z';
-    seedProgress({ levels, exams: exam(after), certificates: { python: { at: after, name: 'Ada Lovelace' } } });
+    const late = '2027-06-01T12:00:00.000Z';
+    seedProgress({ levels, exams: { python: { best: 19, total: 20, lastDay: late.slice(0, 10), passedAt: late } }, certificates: { python: { at: late, name: 'Ada Lovelace' } } });
     renderApp('#certificado-python');
-    expect(within(screen.getByRole('article', { name: 'Certificación de Python' })).getByText(/y sus 4 proyectos,/)).toBeInTheDocument();
+    expect(within(screen.getByRole('article', { name: 'Certificación de Python' })).getByText(new RegExp(`terminó los ${levelCount} niveles de la pista Python y sus 2 proyectos,`))).toBeInTheDocument();
+  });
+
+  it('con menos niveles que los de la pista no dice «de la pista»: dice los que pedía (#254)', () => {
+    const BASH = BUNDLED_TRACKS.find((t) => t.id === 'bash')!;
+    const old = BASH.worlds.filter((w) => w.id !== 'texto-y-procesos').flatMap((w) => w.levels);
+    const levels = Object.fromEntries(old.map((l) => [`bash/${l.id}`, { stars: 3, completions: 1, firstAt: ISO, lastAt: ISO }]));
+    seedProgress({ levels, exams: { bash: { best: 19, total: 20, lastDay: ISO.slice(0, 10), passedAt: ISO } }, certificates: { bash: { at: ISO, name: 'Ada Lovelace' } } });
+    renderApp('#certificado-bash');
+    expect(within(screen.getByRole('article', { name: 'Certificación de Bash' })).getByText(new RegExp(`terminó los ${old.length} niveles que pedía la pista Bash, y aprobó`))).toBeInTheDocument();
   });
 
   it('con cuenta, el servidor le da un código y un enlace para comprobarlo', async () => {

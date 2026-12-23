@@ -75,7 +75,7 @@ export const WORKSHOP_LIST: readonly WorkshopSummary[] = [
     tagline: 'Leer lo que mandan los sensores de la nave, sin caerse con una línea rota, y avisar cuando algo pasa del límite.',
     topics: ['diccionarios', 'funciones', 'split', 'try y except', 'raise'],
     steps: 9,
-    since: '2026-12-24T00:00:00.000Z',
+    since: null,
   },
   {
     id: 'registro-de-averias',
@@ -86,7 +86,7 @@ export const WORKSHOP_LIST: readonly WorkshopSummary[] = [
     tagline: 'Leer los reportes de averías, dejar fuera los que llegan rotos y decir qué hay que arreglar primero. Sin guía.',
     topics: ['funciones', 'diccionarios', 'try y except', 'raise', 'sorted'],
     steps: 1,
-    since: '2026-12-24T00:00:00.000Z',
+    since: null,
   },
 ];
 
@@ -96,11 +96,21 @@ export function workshopsOf(trackId: string): readonly WorkshopSummary[] {
 }
 
 /**
- * Los proyectos que la certificación le pide a quien aprobó el examen en `passedAt`: sin los que llegaron después
- * (`since`), porque cuando lo aprobó no existían. Sin `passedAt` (todavía no aprueba), todos. Igual que `workshops_of` en
- * el servidor: si no, quien aprobó antes y aún no tenía su código recibía un 409 al pedirlo.
+ * Si la certificación no le pide algo que llegó a una pista que ya certificaba, según su `since`: `null` (está en `dev`,
+ * todavía sin publicar) no se le pide a nadie; una fecha, a nadie que haya aprobado el examen antes (`passed`, en ms;
+ * `NaN` si todavía no aprueba). Sin `since` es de antes y se pide siempre. Al promover, `loop.py fechar` cambia los
+ * `null` por la fecha de la promoción (#254): así el error, si lo hay, es no pedir, nunca un 409 del servidor.
  */
-export function workshopsRequired(trackId: string, passedAt?: string): readonly WorkshopSummary[] {
+export function notRequired(since: string | null | undefined, passed: number): boolean {
+  return since === null || (since !== undefined && passed < Date.parse(since));
+}
+
+/**
+ * Los proyectos que la certificación le pide a quien aprobó el examen en `passedAt`: sin los que llegaron después
+ * (`since`, ver `notRequired`). Sin `passedAt` (todavía no aprueba), todos los publicados. Igual que `workshops_of` en el
+ * servidor: si no, quien aprobó antes y aún no tenía su código recibía un 409 al pedirlo.
+ */
+export function workshopsRequired(trackId: string, passedAt?: string, list: readonly WorkshopSummary[] = WORKSHOP_LIST): readonly WorkshopSummary[] {
   const passed = passedAt ? Date.parse(passedAt) : NaN;
-  return workshopsOf(trackId).filter((w) => !(w.since && passed < Date.parse(w.since)));
+  return list.filter((w) => w.trackId === trackId && !notRequired(w.since, passed));
 }

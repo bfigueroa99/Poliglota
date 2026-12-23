@@ -14,7 +14,14 @@
     { "id": "raciones-del-viaje", "track": "javascript", "steps": 1 },
     { "id": "calculadora-de-combustible", "track": "python", "steps": 9 },
     { "id": "turnos-de-guardia", "track": "python", "steps": 1 },
-    { "id": "lecturas-de-sensores", "track": "python", "steps": 9, "since": "2026-12-24T00:00:00.000Z" },
-    { "id": "registro-de-averias", "track": "python", "steps": 1, "since": "2026-12-24T00:00:00.000Z" }
-  ]
+    { "id": "lecturas-de-sensores", "track": "python", "steps": 9, "since": null },
+    { "id": "registro-de-averias", "track": "python", "steps": 1, "since": null }
+  ],
+  "worlds": {
+    "bash/texto-y-procesos": null,
+    "javascript/colecciones-y-sintaxis-moderna": null,
+    "sql/consultas-de-verdad": null,
+    "typescript/tipos-que-calculan": null
+  },
+  "levels": {}
 }
