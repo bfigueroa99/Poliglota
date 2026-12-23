@@ -6,6 +6,7 @@
 import type { Pos } from '../core/types';
 import { isCharKey, parseKeys } from './keys';
 import { afterSentence, sentenceMotion, sentenceObject } from './sentences';
+import { tagBlock } from './tags';
 import { compilePattern, compileReplacement, escapeVimLiteral, expandReplacement, nextIndex } from './pattern';
 import {
   bracketPair,
@@ -1205,6 +1206,16 @@ export class Vim {
       return { start: [r, a], end: [r, b], type: 'inclusive', exact: true };
     }
     if (ch === 'p') return this.paragraphObject(around, count);
+    if (ch === 't') {
+      this.setJump();
+      const tag = tagBlock(L, null, [r, this.col], around, count);
+      if (!tag) return null;
+      const { start, end } = tag;
+      // Nada entre las etiquetas: un rango vacío. Y si lo de adentro termina en un salto de línea, también se lo lleva.
+      if (cmpPos(end, start) < 0) return { start, end: start, type: 'exclusive', exact: true };
+      if (end[1] >= this.lineLen(end[0]) && end[0] < this.last) return { start, end: [end[0] + 1, 0], type: 'exclusive', exact: true };
+      return { start, end, type: 'inclusive', exact: true };
+    }
     if (ch === 's') {
       const span = sentenceObject(L, null, [r, this.col], around, count);
       for (const p of span.jumps) this.setJump(p);
@@ -2627,6 +2638,16 @@ export class Vim {
         if (!span.extended) this.mode = 'visual';
         this.visualAnchor = span.anchor;
         this.setCursor(span.cursor);
+        return;
+      }
+      if (ch === 't') {
+        if (cmpPos(this.visualAnchor, this.cursor) === 0) this.setJump();
+        const tag = tagBlock(this.lines, this.visualAnchor, this.cursor, k === 'a', count ?? 1);
+        if (!tag) return;
+        this.mode = 'visual';
+        this.visualAnchor = tag.start;
+        // Sin nada entre las etiquetas queda el primer carácter del cierre, como en Vim.
+        this.setCursor(cmpPos(tag.end, tag.start) < 0 ? tag.start : tag.end);
         return;
       }
       if (col > 0 && col >= this.lineLen() && !bracketPair(keys[i + 1])) this.col = col - 1;
