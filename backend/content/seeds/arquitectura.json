@@ -2634,7 +2634,13 @@
                 "Subir la frecuencia siempre funciona: el circuito calcula igual de bien con un ciclo más corto.",
                 "El periodo del reloj es el inverso de su frecuencia."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es cierto: un flip-flop por bit, y todos con el mismo reloj.",
+                "1": "Es cierto: por eso los 8 bits cambian juntos.",
+                "2": "Es cierto: ese es el tiempo que tienen para dejar listo el resultado.",
+                "4": "Es cierto: a 1 GHz, cada ciclo dura 1 nanosegundo."
+              }
             },
             {
               "kind": "choice",
@@ -5440,7 +5446,13 @@
                 "Duplicar los núcleos siempre reduce el tiempo a la mitad.",
                 "Una GPU rinde mejor cuando miles de hilos hacen la misma operación sobre datos distintos."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es cierto: al menos un hilo por núcleo. Algunos procesadores corren dos por núcleo (se llama SMT), y entonces son más.",
+                "1": "Es cierto: los demás núcleos no lo ayudan si el programa no reparte el trabajo.",
+                "2": "Es cierto: por ejemplo, sumar 8 pares de números de una vez.",
+                "4": "Es cierto: está hecha para repetir la misma operación sobre muchísimos datos."
+              }
             },
             {
               "kind": "choice",

@@ -2399,3 +2399,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #181
 - PR: #289
 - Siguiente: de #181, el ajuste «No quiero compartir mi racha» (y el del servidor para una instalación escolar), o borrar la cuenta desde la app.
+
+## Loop 167 · CONTENIDO · 2026-12-23
+- Qué: los 10 ejercicios de encontrar el error que quedaban sin comentario por línea (`lineFeedback`), en arquitectura, redes, sistemas operativos, teoría de la computación, IHC y sistemas distribuidos. `cobertura` da 100 %: 7879 opciones y 1020 `bug`. Una prueba nueva lo mantiene: falla si una opción equivocada no trae explicación, si un `bug` no explica ninguna línea o si el texto cae en una línea en blanco. De paso, en Go, un comentario estaba corrido a una línea vacía y el `explain` nombraba la línea 7 en vez de la 8.
+- Por qué: quien toca una línea sana leía solo por qué está mal otra. Es el «Siguiente» del Loop 165; el 164 hizo bases de datos, seguridad e ingeniería de software.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 362, frontend: tests: 3133`. La prueba nueva fallaba con los 10 ejercicios antes de los textos, y lo de la línea en blanco con el caso de Go. Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), dos veces: el borrador de los textos (corregidos uno de IHC que decía lo contrario y otros que eran imprecisos) y la prueba, con mutaciones: no veía una línea en blanco, y ahí apareció el caso de Go. Arreglado todo; nada bloqueaba.
+- Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: las tres de turno se saltaron con su motivo en el commit; se siguió la pauta de `ux-copy` del Loop 156.
+- Issues: ninguno
+- PR: #288
+- Siguiente: de #207, el bloque visual por columnas de la pantalla.

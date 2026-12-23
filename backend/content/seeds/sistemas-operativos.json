@@ -317,7 +317,13 @@
                 "Recorrer un arreglo propio con un for: hace falta una syscall en cada vuelta.",
                 "Mandar bytes por la red: hace falta una syscall."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es cierto: es una cuenta que la CPU hace en modo usuario.",
+                "1": "Es cierto: el disco lo maneja el kernel, y hay que pedírselo.",
+                "2": "Es cierto: el teclado es un dispositivo, y lo atiende el kernel.",
+                "4": "Es cierto: la tarjeta de red la maneja el kernel."
+              }
             }
           ]
         },
@@ -1005,7 +1011,13 @@
                 "Un archivo abierto por un hilo puede usarlo otro hilo.",
                 "El heap, lo pedido con malloc, es uno solo para todo el proceso."
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es cierto: están en la memoria del proceso, que los hilos comparten.",
+                "1": "Es cierto: cada hilo va por su propia cadena de llamadas, y necesita dónde guardarla.",
+                "3": "Es cierto: los archivos abiertos son del proceso, no de un hilo.",
+                "4": "Es cierto: lo que un hilo pide con `malloc` lo puede usar otro si tiene el puntero."
+              }
             }
           ]
         },

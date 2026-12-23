@@ -974,7 +974,13 @@
                 "A cada problema se le da una gravedad.",
                 "Al juntar las listas se quitan los problemas repetidos."
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es cierto: así nadie influye en lo que ven los demás.",
+                "1": "Es cierto: la hacen evaluadores con una lista de principios. No reemplaza probar con usuarios.",
+                "3": "Es cierto: la gravedad ayuda a decidir qué se arregla primero.",
+                "4": "Es cierto: más de un evaluador puede anotar el mismo problema, y basta con dejarlo una vez."
+              }
             },
             {
               "kind": "order",
