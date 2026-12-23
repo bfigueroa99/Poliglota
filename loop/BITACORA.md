@@ -2017,3 +2017,27 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #181
 - PR: #264
 - Siguiente: #181, la limpieza de solicitudes y códigos vencidos junto a `clearsessions`.
+
+## Loop 144 · ISSUE · 2026-12-23
+- Qué: de #240, la prueba para saltar un mundo a medias sobrevive a recargar.
+  - `core/resume.ts` suma `kind: 'placement'` con la pista y el mundo (`worldIndex`, entero de 0 a 999; sin nivel ni día).
+  - Al recargar sigue con las vidas y los errores que llevaba: ya no es otra vuelta con dos vidas.
+  - El inicio la ofrece con «Seguir la partida», con la insignia de la pista. Si el mundo ya no está o ya se terminó, no la ofrece y la olvida.
+  - Si el jefe cambió, empieza de nuevo y olvida lo guardado. Abrirla sin contestar no pisa la partida a medias de un nivel.
+- Por qué: el parte dio ISSUE con 3 pedidos (#240, #207, #181; `loop/143` de otra corrida). Tomé el «Siguiente» del Loop 131 (de #240), en su parte de la prueba para saltar mundos: recargar daba otra vuelta con dos vidas. #207 ya llevaba tres iteraciones seguidas.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 182, frontend: tests: 3080, backend: tests: 360`.
+  - Pruebas nuevas: 2 en `core/resume.test.ts` y 4 en `screens/ReanudarSesiones.test.tsx`. Sin el cambio, `Tests 4 failed | 16 passed (20)`. Las dos de la revisión fallan sin su arreglo, cada una por separado (`1 failed | 10 passed (11)`).
+  - Puerta: `verificar: VERDE (163 s)` en el cambio y en lo de la revisión. Sobre el SHA integrado con `origin/dev`, `verificar: VERDE (122 s)` con `PUERTA VERDE · sello guardado`: loop 189, frontend 3094, backend 360.
+  - e2e completa con candado: `121 passed (2.9m)`, antes y después de integrar `dev`.
+  - Chromium a 390 px (`vite preview`): la tarjeta del inicio y, al recargar, `1 de 2 vidas` en el segundo ejercicio; `scrollWidth 390`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Sin bloqueos: recargar no devuelve vidas, las dos pestañas no chocan y axe da `[]`. Arreglado en el segundo commit:
+  - El inicio ofrecía la prueba de un mundo que ya no está o que ya se terminó.
+  - Una prueba con otro jefe no se borraba.
+  - La prosa pasaba de 120 columnas.
+  - Fuera de este cambio, abierto como #266: a 320 px con la letra al 200 %, el héroe del inicio se desborda (`scrollWidth 377`). Ya pasaba en `dev`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/test-driven-development/SKILL.md` (pruebas vistas fallar sin su cambio) y `.claude/skills/accessibility-review/SKILL.md` en la tarjeta (axe sin faltas, enlace con nombre completo). De turno, `security-review`: lo guardado en `localStorage` es entrada sin confianza, así que se valida con lista blanca (mundo entero y acotado, pista kebab, nada que no sea de la prueba). Saltadas: `idempotency-and-side-effects` y `error-handling` (reservas; la de turno calzó).
+- Issues: Refs #240; nuevo #266
+- PR: #267
+- Siguiente: de #240, guardar a medias la práctica, el modo legendario, el desafío y repasar por adelantado, y lo que va de un reto de Vim o de un texto.
