@@ -6,7 +6,7 @@ import { parseAbility } from './ability';
 import { ACCESSORIES, DEFAULT_LOOK, isMascotId, isThemeId } from './cosmetics';
 import { cleanName, type CertificateRecord, type ExamRecord } from './exams';
 import { emptyProgress, type Progress, type PuzzleRecord } from './game';
-import { isDay } from './history';
+import { isDay, isInstant } from './history';
 import { capLearned, capReview, renameLearnedKeys, renameReviewKeys } from './review';
 import { clampBoosts } from './quests';
 import { parseReading } from './reading';
@@ -19,7 +19,6 @@ import type { VimRecord } from './vimRound';
 const KEY = 'poliglota:progreso:v1';
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** Una fecha ISO con hora, como la escribe `toISOString()`: lo mismo que pide el backend (progress/validation.py). */
-const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
 /** La clave de un puzzle: `tipo/id`, con el id en kebab-case. */
 const PUZZLE_KEY = /^([a-z]+)\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** El id de un taller o de una pista: kebab-case. */
@@ -258,17 +257,6 @@ function parseCertificates(data: unknown): Record<string, CertificateRecord> | u
     if (typeof at !== 'string' || !isInstant(at) || typeof name !== 'string' || cleanName(name) !== name) return null;
     return { at, name };
   });
-}
-
-/**
- * Una fecha y hora ISO que existe en el calendario. `Date.parse` sola no alcanza: acepta el 30 de febrero (lo pasa al
- * 2 de marzo) y las 24:00, que el servidor rechaza.
- */
-function isInstant(at: string): boolean {
-  if (!ISO_TIME.test(at)) return false;
-  const [y, mo, d, h, mi, s] = at.split(/[-T:.Z+]/).slice(0, 6).map(Number);
-  const date = new Date(Date.UTC(y, mo - 1, d));
-  return date.getUTCMonth() === mo - 1 && date.getUTCDate() === d && h < 24 && mi < 60 && s < 60;
 }
 
 // ── Estadísticas de teclas (mecanografía) ─────────────────────────────────────

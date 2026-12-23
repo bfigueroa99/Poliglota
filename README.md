@@ -115,8 +115,8 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   un toque. El modo claro, oscuro o automático está aparte, en los ajustes del mismo perfil, y siempre es libre. Lo que no tienes sale con candado, el reto que lo abre y cuánto te falta. Al ganar algo, el aviso de
   fin de partida lo dice y trae un enlace «Probarlo» a la vitrina.
 - **Ajustes de lectura**: en los ajustes del perfil, el **tamaño del texto** (normal, grande o muy grande) agranda la
-  letra de toda la app sin el zoom del navegador (el editor Vim, los teclados y el texto de mecanografía quedan como
-  están, para que no se descuadren en el teléfono), y **reducir movimiento** (según el sistema, sí o no) deja quietas
+  letra de toda la app sin el zoom del navegador (también la del editor Vim, el teclado en pantalla y el texto de
+  mecanografía, que a 360 px siguen sin desbordarse), y **reducir movimiento** (según el sistema, sí o no) deja quietas
   las animaciones y transiciones aunque el sistema no lo pida, o las deja moverse aunque lo pida. Viajan con el
   progreso: con una cuenta, valen en todos tus dispositivos.
   - **Tema**: uno solo, Atlas, en claro y en oscuro: una barra de navegación a la izquierda y una portada violeta con

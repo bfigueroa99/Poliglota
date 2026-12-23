@@ -3,6 +3,8 @@
 // animación tenía que cambiar el ajuste de todo su sistema. Viajan con el progreso, como el look: el jugador que los
 // necesita los quiere en todos sus dispositivos. Puro y con tests; lo que toca la página está en ui/reading.ts.
 
+import { isInstant } from './history';
+
 /** El tamaño del texto: escala la letra de la raíz, y con ella todo lo que se mide en `rem`. */
 export const TEXT_SIZES = ['normal', 'large', 'xlarge'] as const;
 export type TextSize = (typeof TEXT_SIZES)[number];
@@ -21,8 +23,6 @@ export interface Reading {
 /** Lo de entrada, que es lo que había antes de estos ajustes: el progreso no lo guarda hasta que se cambia algo. */
 export const DEFAULT_READING: Omit<Reading, 'at'> = { size: 'normal', motion: 'auto' };
 
-const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/;
-
 export const isTextSize = (x: unknown): x is TextSize => (TEXT_SIZES as readonly unknown[]).includes(x);
 export const isMotionChoice = (x: unknown): x is MotionChoice => (MOTION_CHOICES as readonly unknown[]).includes(x);
 
@@ -31,7 +31,7 @@ export function parseReading(x: unknown): Reading | null {
   if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
   const r = x as Record<string, unknown>;
   if (Object.keys(r).some((k) => k !== 'size' && k !== 'motion' && k !== 'at')) return null;
-  if (!isTextSize(r.size) || !isMotionChoice(r.motion) || typeof r.at !== 'string' || r.at.length > 40 || !ISO.test(r.at)) return null;
+  if (!isTextSize(r.size) || !isMotionChoice(r.motion) || typeof r.at !== 'string' || r.at.length > 40 || !isInstant(r.at)) return null;
   return { size: r.size, motion: r.motion, at: r.at };
 }
 

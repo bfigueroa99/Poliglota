@@ -13,6 +13,7 @@ import { revisarConAxe, sinScrollHorizontal } from '../paginas/diseno';
 import { Inicio } from '../paginas/Inicio';
 import { Nivel } from '../paginas/Nivel';
 import { Perfil } from '../paginas/Perfil';
+import { Practica } from '../paginas/Practica';
 
 const ANCHO = 360;
 test.use({ viewport: { width: ANCHO, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -150,4 +151,42 @@ test('«Reducir movimiento: no» deja moverse a la app aunque el sistema pida me
   await new Inicio(page).abrir();
   await expect(page.locator('.mascot-eyes').first()).toBeAttached();
   expect(await animacionDeLaMascota(page)).toBe('mascot-blink');
+});
+
+// Lo que la revisión del Loop 126 encontró desbordado a 320 px con la letra grande: el campo del nombre del
+// certificado (sin ancho, medía lo que pedía su letra) y la Práctica de Vim, con su ronda contra el reloj y la chuleta
+// (columnas `1fr` y `9.5rem`, que no bajan de su contenido).
+test.describe('a 320 px', () => {
+  test.use({ viewport: { width: 320, height: 700 } });
+
+  for (const size of ['large', 'xlarge'] as const) {
+    test(`con letra ${size === 'large' ? 'grande' : 'muy grande'}, ni la certificación ni la Práctica de Vim se desbordan`, async ({ page }) => {
+      const c = nivel('c').pista;
+      await sembrar(page, { size });
+      // Todos los niveles de C y el examen aprobado ayer: la certificación muestra el formulario para reclamarla. Y el
+      // primer nivel de Vim, que abre la ronda contra el reloj de la Práctica.
+      await page.addInitScript((levelIds) => {
+        const key = 'poliglota:progreso:v1';
+        const p = JSON.parse(localStorage.getItem(key) ?? '{}');
+        if (p.exams) return;
+        const at = new Date(Date.now() - 86_400_000).toISOString();
+        for (const id of levelIds) p.levels[id] = { stars: 3, completions: 1, firstAt: at, lastAt: at };
+        p.exams = { c: { best: 19, total: 20, lastDay: at.slice(0, 10), passedAt: at } };
+        localStorage.setItem(key, JSON.stringify(p));
+      }, [...c.worlds.flatMap((w) => w.levels.map((l) => `c/${l.id}`)), `vim/${nivel('vim').nivel.id}`]);
+
+      await new App(page).abrir('#certificacion-c');
+      await expect(page.getByLabel('El nombre que va en el certificado')).toBeVisible();
+      await sinScrollHorizontal(page, 'certificación, con el formulario para reclamarla');
+
+      const practica = new Practica(page);
+      await practica.abrir('Vim libre');
+      await expect(page.locator('.cheat-row').first()).toBeVisible();
+      await sinScrollHorizontal(page, 'Práctica: Vim libre, con la chuleta');
+      const ronda = page.getByRole('region', { name: 'Contra el reloj' });
+      await ronda.getByRole('button', { name: 'Empezar la ronda' }).click();
+      await expect(ronda.getByRole('textbox')).toBeFocused();
+      await sinScrollHorizontal(page, 'Práctica: la ronda contra el reloj');
+    });
+  }
 });

@@ -13,6 +13,8 @@
 
 import { expect, test } from '../fixtures/prueba';
 import { PEUCO } from '../../src/ui/mascots/peuco';
+import { emptyProgress, type Progress } from '../../src/core/game';
+import { CLAVE_PROGRESO } from '../paginas/App';
 import { Inicio } from '../paginas/Inicio';
 import { pista } from '../fixtures/contenido';
 
@@ -55,6 +57,30 @@ for (const [ancho, alto] of [
         expect(tarjeta.y + 24, 'la primera tarjeta de pista').toBeLessThanOrEqual(alto);
       }
       expect([...frases].sort(), 'una medida por frase del banco de bienvenida').toEqual([...FRASES].sort());
+    });
+  });
+}
+
+// Con el texto grande o muy grande de Ajustes (#237) la bienvenida también cabe: redesign.css la aprieta en las pantallas
+// bajas (el titular no crece y el globo de Peuco se esconde), así que la frase del día no cuenta aquí. Sin eso, a
+// 1024×600 con letra muy grande ocupaba el 77 % y «Seguir el camino recomendado» quedaba bajo el pliegue.
+for (const size of ['large', 'xlarge'] as const) {
+  test.describe(`a 1024×600, con letra ${size === 'large' ? 'grande' : 'muy grande'}`, () => {
+    test.use({ viewport: { width: 1024, height: 600 } });
+
+    test('el héroe termina antes del 55 % y el camino recomendado se ve sin desplazar', async ({ page }) => {
+      await page.clock.setFixedTime(PRIMER_DIA);
+      // Quien no jugó nada todavía, solo con el ajuste puesto.
+      const progreso: Progress = { ...emptyProgress(), reading: { size, motion: 'auto', at: '2026-12-01T12:00:00.000Z' } };
+      await page.addInitScript(({ clave, progreso }) => localStorage.setItem(clave, JSON.stringify(progreso)), { clave: CLAVE_PROGRESO, progreso });
+      const inicio = new Inicio(page);
+      await inicio.abrir();
+      const camino = inicio.bienvenida.getByRole('button', { name: 'Seguir el camino recomendado' });
+      await expect(camino).toBeVisible();
+      const heroe = (await page.locator('.hero-welcome').boundingBox())!;
+      expect(heroe.y + heroe.height, 'el borde de abajo del héroe').toBeLessThanOrEqual(600 * 0.55);
+      const boton = (await camino.boundingBox())!;
+      expect(boton.y + boton.height, '«Seguir el camino recomendado»').toBeLessThanOrEqual(600);
     });
   });
 }

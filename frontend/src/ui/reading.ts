@@ -4,7 +4,8 @@
 // El movimiento va en `data-motion` de <html>, siempre resuelto («reduce» o «full»): el CSS mira ese atributo y no
 // `prefers-reduced-motion`, porque una consulta de medios no se puede apagar ni encender desde la app. Con «según el
 // sistema» el atributo sigue a la consulta, también si el jugador la cambia con la app abierta. Lo que se anima desde
-// el código pregunta a `motionReduced()`.
+// el código pregunta a `motionReduced()`. Safari anterior a 14 no tiene `addEventListener` en la consulta: ahí el
+// atributo se resuelve al abrir y al cambiar el ajuste, pero no sigue un cambio del sistema con la app abierta.
 
 import { reducesMotion, type MotionChoice, type Reading, readingOf } from '../core/reading';
 

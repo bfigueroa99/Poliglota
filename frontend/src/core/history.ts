@@ -23,6 +23,19 @@ export function gapDays(lastDay: string, today: string): string[] {
   return out;
 }
 
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
+
+/**
+ * Una fecha y hora ISO que existe en el calendario. `Date.parse` sola no alcanza: acepta el 30 de febrero (lo pasa al
+ * 2 de marzo) y las 24:00, que el servidor rechaza.
+ */
+export function isInstant(at: string): boolean {
+  if (!ISO_TIME.test(at)) return false;
+  const [y, mo, d, h, mi, s] = at.split(/[-T:.Z+]/).slice(0, 6).map(Number);
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  return date.getUTCMonth() === mo - 1 && date.getUTCDate() === d && h < 24 && mi < 60 && s < 60;
+}
+
 /** Una fecha `AAAA-MM-DD` que existe: el servidor rechaza un 31 de noviembre. */
 export function isDay(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;

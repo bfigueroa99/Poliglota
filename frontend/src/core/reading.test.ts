@@ -43,6 +43,9 @@ describe('los ajustes de lectura (#237)', () => {
       { size: 'enorme', motion: 'full', at: AT },
       { size: 'large', motion: 'si', at: AT },
       { size: 'large', motion: 'full', at: 'ayer' },
+      // Con la forma de una fecha pero fuera del calendario: el servidor la rechaza, y con ella todo el progreso.
+      { size: 'large', motion: 'full', at: '2026-02-30T12:00:00.000Z' },
+      { size: 'large', motion: 'full', at: '2026-12-23T24:00:00.000Z' },
       { size: 'large', motion: 'full', at: AT + '0'.repeat(100) },
       { size: 'large', motion: 'full', at: AT, extra: 1 },
     ]) {

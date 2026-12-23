@@ -249,3 +249,30 @@ describe('el progreso de ida y vuelta, con todos sus campos (issue #166)', () =>
     expect(mergeProgress(emptyProgress(), full)).toEqual({ ...full, dailyGoal: emptyProgress().dailyGoal });
   });
 });
+
+describe('los ajustes de lectura de un progreso leído (#237)', () => {
+  const AT = '2026-12-23T12:00:00.000Z';
+  const read = (reading: unknown) => parseProgress(JSON.stringify({ ...emptyProgress(), reading }));
+
+  it('unos que el servidor aceptaría se leen tal cual', () => {
+    expect(read({ size: 'xlarge', motion: 'reduce', at: AT })?.reading).toEqual({ size: 'xlarge', motion: 'reduce', at: AT });
+  });
+
+  it('unos que el servidor rechazaría se olvidan, sin perder el resto del progreso', () => {
+    for (const bad of [{ size: 'enorme', motion: 'auto', at: AT }, { size: 'large', motion: 'auto', at: '2026-02-30T12:00:00.000Z' }, 'large']) {
+      const p = read(bad);
+      expect(p, JSON.stringify(bad)).not.toBeNull();
+      expect(p && 'reading' in p, JSON.stringify(bad)).toBe(false);
+    }
+  });
+
+  it('al fusionar dos dispositivos queda la elección más nueva, y la de uno solo si el otro no tiene', () => {
+    const viejo = { size: 'large', motion: 'auto', at: '2026-12-20T10:00:00.000Z' } as const;
+    const nuevo = { size: 'normal', motion: 'reduce', at: '2026-12-21T10:00:00.000Z' } as const;
+    const con = (reading?: Progress['reading']): Progress => ({ ...emptyProgress(), ...(reading ? { reading } : {}) });
+    expect(mergeProgress(con(viejo), con(nuevo)).reading).toEqual(nuevo);
+    expect(mergeProgress(con(nuevo), con(viejo)).reading).toEqual(nuevo);
+    expect(mergeProgress(con(), con(viejo)).reading).toEqual(viejo);
+    expect('reading' in mergeProgress(con(), con())).toBe(false);
+  });
+});

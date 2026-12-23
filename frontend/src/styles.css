@@ -71,8 +71,11 @@ html {
 }
 
 /* El tamaño del texto de Ajustes (ui/reading.ts, #237): crece la letra de la raíz y, con ella, todo lo que se mide en
-   rem, que es la escala de letra. Lo que va en px (el editor Vim, los teclados, el texto de mecanografía) se queda
-   como está, para que no se descuadre en el teléfono. En %, sobre la letra que el jugador puso en su navegador. */
+   rem, que es la escala de letra: también el editor Vim (.vim-buffer), el teclado en pantalla (.kb-key) y el texto
+   de mecanografía (.typing-text), que crecen y se revisan sin desborde a 360 px en e2e/estatico/lectura.e2e.ts. Lo
+   poco que va en px (los campos de 16 px, las piezas de las demostraciones, que se miden al tablero) se queda como
+   está. En %,
+   sobre la letra que el jugador puso en su navegador. */
 :root[data-text-size='large'] {
   font-size: 112.5%;
 }
@@ -534,12 +537,14 @@ html:has(.topbar) {
     box-shadow: var(--shadow-up);
   }
 
-  /* Cinco destinos en 360 px: cada uno mide unos 66 px, así que la letra baja y el espaciado se angosta. */
+  /* Cinco destinos en 360 px: cada uno mide unos 66 px, así que la letra baja y el espaciado se angosta. Con el texto
+     grande de Ajustes la letra crece solo mientras «Talleres» quepa en su casilla (3,6 % del ancho de la pantalla),
+     y nunca baja de la de siempre: a 320 px con letra muy grande se salía. */
   .topnav a {
     justify-content: center;
     min-height: 48px;
     padding: 6px 2px;
-    font-size: var(--text-xs);
+    font-size: max(12px, min(var(--text-xs), 3.6vw));
   }
 
   .topnav a.active {
@@ -3790,7 +3795,8 @@ a.path-link:hover {
 /* En una columna, la guía va al final y sin desplazamiento propio. */
 @media (max-width: 860px) {
   .dojo {
-    grid-template-columns: 1fr;
+    /* minmax(0, …): una columna 1fr no baja del contenido más ancho, y con el texto muy grande se salía a 320 px. */
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* Relativa y no estática: lo que el tema le dibuja encima al panel (::after) se ubica respecto de ella. */
@@ -3814,7 +3820,9 @@ a.path-link:hover {
 
 .cheat-row {
   display: grid;
-  grid-template-columns: 9.5rem 1fr;
+  /* Las teclas, a lo más el 40 % de la fila: con la letra muy grande, 9.5rem dejaban a la explicación 48 px a 320 px
+     y sus palabras se salían. */
+  grid-template-columns: minmax(0, min(9.5rem, 40%)) minmax(0, 1fr);
   gap: 8px;
   align-items: baseline;
   font-size: var(--text-sm);
@@ -3823,6 +3831,7 @@ a.path-link:hover {
 .cheat-row dd {
   margin: 0;
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 /* ── Perfil ─────────────────────────────────────────────────────────────────── */
@@ -8220,6 +8229,9 @@ rect.ts-dim {
 }
 
 .cert-claim input[type='text'] {
+  /* Al ancho de la tarjeta y no al que pide su letra: con el texto muy grande, a 320 px se salía. */
+  width: 100%;
+  min-width: 0;
   padding: 10px 12px;
   background: var(--surface);
 }
