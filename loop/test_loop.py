@@ -680,6 +680,11 @@ class PuertaPiezasTest(unittest.TestCase):
             self.assertIn("ENTORNO INCOMPLETO", salida)
 
 
+def indentada(salida: str) -> str:
+    """Para el mensaje de una falla: sin sangría, la puerta de afuera leería sus `── paso ──` como propios."""
+    return "\n" + "\n".join("    " + ln[:200] for ln in salida.splitlines())
+
+
 class VerificarTest(unittest.TestCase):
     """`scripts/verificar.mjs` de verdad, con órdenes falsas en vez de npx y python: qué corre, qué corre a la vez y
     qué dice cuando algo falla."""
@@ -694,10 +699,12 @@ echo "salida de $n"
 sleep $d
 echo "fin de $n" >&2
 echo "-$n" >> "$REGISTRO"
+case "$*" in *"$MUERE"*) kill -9 $$;; esac
+case "$*" in *"$LARGA"*) head -c 3000000 /dev/zero | tr '\\0' x; echo; echo "ultima linea";; esac
 case "$*" in *"$FALLA"*) exit 1;; esac
 '''
 
-    def correr(self, falla="nada-falla", carriles="", sin_permiso=""):
+    def correr(self, falla="nada", carriles="", sin_permiso="", muere="nada", larga="nada"):
         with tempfile.TemporaryDirectory() as d:
             raiz = Path(d)
             for sub in ("scripts", "bin", "frontend/node_modules", "backend/.venv/bin", "loop"):
@@ -708,14 +715,14 @@ case "$*" in *"$FALLA"*) exit 1;; esac
                 (raiz / f).chmod(0o644 if f == sin_permiso else 0o755)
             registro = raiz / "registro"
             env = {**os.environ, "PATH": f"{raiz / 'bin'}:{os.environ['PATH']}", "REGISTRO": str(registro),
-                   "FALLA": falla, "VERIFICAR_CARRILES": carriles}
+                   "FALLA": falla, "MUERE": muere, "LARGA": larga, "VERIFICAR_CARRILES": carriles}
             r = subprocess.run(["node", "scripts/verificar.mjs"], cwd=raiz, env=env, text=True,
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             return r.returncode, r.stdout, registro.read_text().splitlines()
 
     def test_corre_todos_los_pasos_a_la_vez_que_los_tests_del_frontend(self):
         codigo, salida, registro = self.correr()
-        self.assertEqual((codigo, L.veredicto_verificar(salida)), (0, (True, [])), salida)
+        self.assertEqual((codigo, L.veredicto_verificar(salida)), (0, (True, [])), indentada(salida))
         self.assertEqual(sorted(L.partir_salida(salida)), sorted(self.PASOS))
         self.assertEqual(len(registro), 16)
         i, f = registro.index("+vitest"), registro.index("-vitest")
@@ -727,7 +734,7 @@ case "$*" in *"$FALLA"*) exit 1;; esac
 
     def test_con_un_carril_van_de_a_uno(self):
         codigo, salida, registro = self.correr(carriles="1")
-        self.assertEqual(codigo, 0, salida)
+        self.assertEqual(codigo, 0, indentada(salida))
         self.assertEqual(list(L.partir_salida(salida)), self.PASOS)
         self.assertEqual(registro.index("-vitest") - registro.index("+vitest"), 1, registro)
 
@@ -735,13 +742,24 @@ case "$*" in *"$FALLA"*) exit 1;; esac
         for falla, nombre in (("vitest", "frontend: tests"), ("manage.py check", "backend: chequeo"),
                               ("unittest", "loop: pruebas")):
             codigo, salida, registro = self.correr(falla=falla)
-            self.assertEqual((codigo, L.veredicto_verificar(salida)), (1, (False, [nombre])), salida)
+            self.assertEqual((codigo, L.veredicto_verificar(salida)), (1, (False, [nombre])), indentada(salida))
             self.assertEqual(len(registro), 16)
 
     def test_una_orden_que_no_arranca_es_roja(self):
         codigo, salida, _ = self.correr(sin_permiso="backend/.venv/bin/python")
-        self.assertEqual((codigo, L.veredicto_verificar(salida)), (1, (False, self.PASOS[5:])), salida)
+        self.assertEqual((codigo, L.veredicto_verificar(salida)), (1, (False, self.PASOS[5:])), indentada(salida))
         self.assertIn("EACCES", L.partir_salida(salida)["backend: tests"])
+
+    def test_un_paso_muerto_por_una_senal_es_rojo(self):
+        codigo, salida, _ = self.correr(muere="vite build")
+        self.assertEqual((codigo, L.veredicto_verificar(salida)), (1, (False, ["frontend: build"])), indentada(salida))
+
+    def test_una_salida_larga_llega_entera_y_con_su_veredicto(self):
+        # El último paso de la fila: lo que quede en la tubería al salir se perdería justo antes del veredicto.
+        codigo, salida, _ = self.correr(larga="manage.py check", carriles="1")
+        texto = L.partir_salida(salida)["backend: chequeo"]
+        self.assertEqual((codigo, texto.count("x") >= 3_000_000, "ultima linea" in texto), (0, True, True))
+        self.assertEqual(L.veredicto_verificar(salida), (True, []))
 
 
 # ---------------------------------------------------------------- en vivo: remoto local
