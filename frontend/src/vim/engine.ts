@@ -1520,7 +1520,7 @@ export class Vim {
         return true;
       case 'c': {
         // De la columna 0 a la columna 0 de más abajo, `op_yank` guarda líneas enteras aunque el cambio sea por caracteres.
-        const lines = !linewise && range.exact && type === 'exclusive' && endEx[0] > start[0] && start[1] === 0 && endEx[1] === 0;
+        const lines = !linewise && range.exact === true && type === 'exclusive' && endEx[0] > start[0] && start[1] === 0 && endEx[1] === 0;
         if (!empty) this.store(reg, lines ? text.slice(0, -1) : text, linewise || lines, 'delete', undefined, range.regOne);
         if (linewise) {
           const indent = indentOf(this.lines[r1]);
