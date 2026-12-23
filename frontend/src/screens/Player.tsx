@@ -32,7 +32,7 @@ import { pickRecallCards } from '../core/recall';
 import { CHALLENGE_SIZE, ROUND_NAMES } from '../core/rounds';
 import type { MedalGrade } from '../core/medals';
 import { BOOST_SESSIONS, boostsLeft, monthName, questText, sessionSeconds } from '../core/quests';
-import { clearSavedPlay, saveSavedPlay, type SavedPlay } from '../core/resume';
+import { clearSavedPlay, closePlay, newPlayId, saveSavedPlay, type SavedPlay } from '../core/resume';
 import { recordKeyStats, saveDailyShare } from '../core/storage';
 import type { Demo, Exercise, SyntaxId, TrackLike } from '../core/types';
 import { DEFAULT_MIN_ACCURACY, typingVerdict, type KeyStats, type TypingStats } from '../core/typing';
@@ -131,7 +131,8 @@ export interface PlaySpec {
   resume?: SavedPlay;
 }
 
-type Phase = 'lesson' | 'play' | 'done' | 'failed';
+/** `elsewhere`: la misma partida, retomada en otra pestaña, ya se cerró allá (core/resume.ts): aquí no se cuenta. */
+type Phase = 'lesson' | 'play' | 'done' | 'failed' | 'elsewhere';
 
 interface Turn {
   index: number;
@@ -186,6 +187,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
   // las pruebas todavía no. El examen no se reanuda: ver «Una partida a medias» en docs/DISEÑO.md.
   const saves = spec.mode === 'level' && !!spec.level;
   const resumed = saves ? spec.resume : undefined;
+  // La partida tiene un id: la misma en cada pestaña que la retoma, para cerrarla (y contarla) una sola vez.
+  const playId = useRef(resumed?.id ?? newPlayId());
   const [phase, setPhase] = useState<Phase>(resumed ? 'play' : spec.lesson || spec.intro ? 'lesson' : 'play');
   const [queue, setQueue] = useState<number[]>(() => resumed?.queue ?? items.map((_, i) => i));
   const [turn, setTurn] = useState<Turn>(() =>
@@ -376,6 +379,11 @@ export function Player({ spec }: { spec: PlaySpec }) {
 
   const finish = useCallback(() => {
     if (closingRef.current) return;
+    // Otra pestaña con esta misma partida ya la cerró: contarla aquí daría XP y dominio sin jugar.
+    if (saves && !closePlay(playId.current)) {
+      setPhase('elsewhere');
+      return;
+    }
     const now = new Date();
     const started = startedAt.current ?? now.getTime();
     const seconds = sessionSeconds(started, now.getTime(), total);
@@ -466,7 +474,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
       r = applySession(progress, results, due ? 'review' : 'practice', tracks, now, due, { combo: maxCombo, seconds, bugs });
     }
     show(r);
-  }, [progress, spec, items, total, mistakes, overPar, underPar, maxCombo, tracks, setProgress, user, fetchServerProgress]);
+  }, [progress, spec, items, total, mistakes, overPar, underPar, maxCombo, tracks, setProgress, user, fetchServerProgress, saves]);
 
   const next = useCallback(() => {
     if (!turn.revealed) return;
@@ -501,12 +509,12 @@ export function Player({ spec }: { spec: PlaySpec }) {
   // botón; solo la borra la partida que la guardó o la retomó (otro nivel abierto sin jugar no la toca).
   const ownsSaved = useRef(!!resumed);
   const forget = useCallback(() => {
-    if (ownsSaved.current) clearSavedPlay();
+    if (ownsSaved.current) clearSavedPlay(playId.current);
     ownsSaved.current = false;
   }, []);
   useEffect(() => {
     if (!saves || !spec.level) return;
-    if (phase === 'done' || phase === 'failed') {
+    if (phase === 'done' || phase === 'failed' || phase === 'elsewhere') {
       forget();
       return;
     }
@@ -525,6 +533,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
     ownsSaved.current = true;
     saveSavedPlay({
       version: 1,
+      id: playId.current,
       savedAt: Date.now(),
       trackId: spec.level.trackId,
       levelId: spec.level.levelId,
@@ -622,6 +631,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
     const pending = items.map((_, i) => i).filter((i) => !solvedSet.current.has(i));
     const order = onlyPending && pending.length > 0 ? pending : items.map((_, i) => i);
     if (!onlyPending) {
+      // Desde cero es otra partida.
+      playId.current = newPlayId();
       startedAt.current = null;
       costly.current = new Set();
       firstTryOk.current = new Set();
@@ -662,6 +673,18 @@ export function Player({ spec }: { spec: PlaySpec }) {
 
   // Lo que dice la mascota si el intento termina antes: en el legendario, al primer error; si no, sin vidas.
   const failedLine = useMascotLine(legendary ? 'legendarioFallido' : 'sinVidas', `${spec.title}|${solved}|${legendary ? total : mistakes}`);
+
+  if (phase === 'elsewhere') {
+    return (
+      <main className="page narrow">
+        <h1>{spec.title}</h1>
+        <p role="status">Esta partida ya se terminó en otra pestaña: lo que jugaste se contó allá, una sola vez.</p>
+        <div className="hero-actions">
+          <a className="btn primary" href={spec.backHref}>{spec.backLabel}</a>
+        </div>
+      </main>
+    );
+  }
 
   if (phase === 'lesson' && spec.intro) {
     return (

@@ -3,7 +3,8 @@
 
 import { nivel, trozoDeConsigna } from '../fixtures/contenido';
 import { expect, test } from '../fixtures/prueba';
-import { App } from '../paginas/App';
+import { emptyProgress } from '../../src/core/game';
+import { App, CLAVE_PROGRESO } from '../paginas/App';
 import { Inicio } from '../paginas/Inicio';
 import { Mapa } from '../paginas/Mapa';
 import { Nivel } from '../paginas/Nivel';
@@ -73,6 +74,13 @@ test('un error cuesta una vida y una estrella; el ejercicio vuelve al final', as
 
 test('recargar a mitad del nivel sigue en el mismo ejercicio, con la vida perdida; el inicio ofrece seguirla (#240)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  // Alguien que ya pasó la bienvenida: en la bienvenida, la tarjeta de la partida no va (ver portada.e2e.ts).
+  await page.addInitScript(
+    ({ clave, progreso }) => {
+      if (localStorage.getItem(clave) === null) localStorage.setItem(clave, JSON.stringify(progreso));
+    },
+    { clave: CLAVE_PROGRESO, progreso: { ...emptyProgress(), onboarded: true } },
+  );
   const app = new App(page);
   await app.abrir(`#nivel-vim--${vim.nivel.id}`);
   const jugador = new Nivel(page);
@@ -100,6 +108,7 @@ test('recargar a mitad del nivel sigue en el mismo ejercicio, con la vida perdid
   await expect(seguir).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await seguir.click();
+  await expect(page.getByRole('heading', { level: 1, name: vim.nivel.title })).toBeAttached();
   await expect(jugador.consigna).toContainText(trozoDeConsigna(ronda[mal + 1]));
 
   // Se termina: lo que faltaba y el error al final. El cierre cuenta el error de antes de recargar.

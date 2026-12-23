@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { groupByArea } from '../content/areas';
 import { pathStages } from '../content/path';
 import { currentStreak, dailyXp, dayOf, isCompleted, nextLevel, playerLevel, puzzleStats, trackStats } from '../core/game';
-import { clearSavedPlay, loadSavedPlay, type SavedPlay } from '../core/resume';
+import { clearSavedPlay, loadSavedPlay, touchesSavedPlay, type SavedPlay } from '../core/resume';
 import type { LevelSummary, TrackSummary } from '../core/types';
 import { PUZZLE_CATALOG, PUZZLE_KIND_IDS } from '../puzzles/catalog';
 import { useDevice } from '../pwa/device';
@@ -51,6 +51,14 @@ export function Home() {
   const [saved, setSaved] = useState<SavedPlay | null>(() => loadSavedPlay());
   const savedTrack = saved ? tracks.find((t) => t.id === saved.trackId) : undefined;
   const [discarded, setDiscarded] = useState(false);
+  // Otra pestaña puede guardarla, terminarla o descartarla: la tarjeta la sigue.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (touchesSavedPlay(e)) setSaved(loadSavedPlay());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   return (
     <main className="page home-page">
@@ -80,12 +88,14 @@ export function Home() {
               : `Rango ${lvl.level} · ${lvl.title}. ${goalMet ? 'Ya cumpliste la meta de hoy: todo lo demás es extra.' : `Te faltan ${goal - today} XP para la meta de hoy.`}`}
           </p>
           {welcome && <StartButton />}
-          {saved && savedTrack && (
+          {/* No en la bienvenida: su héroe tiene otro estilo y otra medida (ver portada.e2e.ts). Quien vuelve al nivel
+              por su enlace la sigue igual. */}
+          {saved && savedTrack && !welcome && (
             <SavedPlayCard
               play={saved}
               track={savedTrack}
               onDiscard={() => {
-                clearSavedPlay();
+                clearSavedPlay(saved.id);
                 setSaved(null);
                 setDiscarded(true);
               }}
@@ -94,7 +104,7 @@ export function Home() {
           {discarded && <DiscardedNote />}
           {/* Si la partida a medias es del nivel que viene, «Continuar» la repetiría: basta con la de la partida. */}
           {resume && lastTrack && !welcome && !(savedTrack && saved?.trackId === lastTrack.id && saved.levelId === resume.id) && (
-            <ResumeCard track={lastTrack} level={resume} primary={due === 0 && !(saved && savedTrack)} />
+            <ResumeCard track={lastTrack} level={resume} primary={due === 0 && !(saved && savedTrack && !welcome)} />
           )}
           {due > 0 && (
             <div className="hero-actions">

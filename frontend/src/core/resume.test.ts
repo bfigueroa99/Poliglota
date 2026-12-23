@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearSavedPlay, loadSavedPlay, parseSavedPlay, RESUME_HOURS, saveSavedPlay, type SavedPlay } from './resume';
+import { clearSavedPlay, closePlay, isPlayClosed, loadSavedPlay, parseSavedPlay, RESUME_HOURS, saveSavedPlay, type SavedPlay } from './resume';
 
 const NOW = Date.UTC(2026, 11, 23, 12);
 const HOUR = 60 * 60 * 1000;
@@ -8,6 +8,7 @@ const HOUR = 60 * 60 * 1000;
 function play(patch: Partial<SavedPlay> = {}): SavedPlay {
   return {
     version: 1,
+    id: 'abc12345xyz',
     savedAt: NOW,
     trackId: 'vim',
     levelId: 'moverse',
@@ -57,6 +58,7 @@ describe('la partida guardada', () => {
     expect(parseSavedPlay(raw(play({ items: [] })), NOW)).toBeNull();
     expect(parseSavedPlay(raw(play({ trackId: '../x' })), NOW)).toBeNull();
     expect(parseSavedPlay(raw({ ...play(), version: 2 }), NOW)).toBeNull();
+    expect(parseSavedPlay(raw({ ...play(), id: undefined }), NOW)).toBeNull();
     expect(parseSavedPlay('{', NOW)).toBeNull();
   });
 
@@ -73,5 +75,21 @@ describe('la partida guardada', () => {
     saveSavedPlay(play());
     expect(loadSavedPlay(NOW + 25 * HOUR)).toBeNull();
     expect(localStorage.getItem('poliglota:partida:v1')).toBeNull();
+  });
+
+  it('se cierra una sola vez: la cerrada no se vuelve a guardar ni a leer, y otra partida no se borra', () => {
+    saveSavedPlay(play());
+    expect(closePlay('abc12345xyz', NOW)).toBe(true);
+    expect(loadSavedPlay(NOW)).toBeNull();
+    // Otra pestaña con la misma partida: no le toca cerrarla, y su paso siguiente no la recrea.
+    expect(closePlay('abc12345xyz', NOW)).toBe(false);
+    saveSavedPlay(play());
+    expect(loadSavedPlay(NOW)).toBeNull();
+    // Después de 24 h, la marca vence (la partida guardada vence antes).
+    expect(isPlayClosed('abc12345xyz', NOW + 25 * HOUR)).toBe(false);
+
+    saveSavedPlay(play({ id: 'otra12345' }));
+    clearSavedPlay('abc12345xyz');
+    expect(loadSavedPlay(NOW)?.id).toBe('otra12345');
   });
 });

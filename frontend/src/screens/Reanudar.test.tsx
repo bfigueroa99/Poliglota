@@ -4,7 +4,7 @@
 // terminarla o quedarse sin vidas la borra. «Recargar» aquí es desmontar la app y montarla otra vez sobre el mismo
 // localStorage, que es lo único que sobrevive a una recarga.
 
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { BUNDLED_TRACKS } from '../content';
@@ -135,6 +135,61 @@ describe('una partida a medias', () => {
     renderWithGame(<Player spec={spec({ mode: 'exam', hearts: null, lesson: undefined, exam: { trackId: 'vim', trackName: 'Vim', pass: 2 } })} />);
     await user.click(button('4'));
     await user.keyboard('{Enter}');
+    expect(loadSavedPlay()).toBeNull();
+  });
+});
+
+describe('la misma partida en dos pestañas', () => {
+  // Dos pestañas comparten el localStorage: aquí, dos reproductores montados a la vez sobre el mismo.
+  async function upToLastChecked(user: ReturnType<typeof userEvent.setup>, tab: HTMLElement) {
+    const t = within(tab);
+    await user.click(t.getByRole('button', { name: 'Ir a los ejercicios' }));
+    await user.click(t.getByRole('button', { name: '4' }));
+    await user.click(t.getByRole('button', { name: 'Comprobar' }));
+    await user.click(t.getByRole('button', { name: 'Continuar' }));
+    await user.type(t.getByRole('textbox', { name: 'Tu respuesta' }), ':w');
+    await user.click(t.getByRole('button', { name: 'Comprobar' }));
+  }
+
+  it('la que la retoma la cierra; la primera, al seguir, no la cuenta otra vez', async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    const a = renderWithGame(<Player spec={spec()} />).container;
+    await upToLastChecked(user, a);
+    // Corregido el último y sin «Continuar»: otra pestaña abre el nivel, la retoma y la cierra.
+    const b = renderWithGame(<Player spec={spec({ resume: loadSavedPlay()! })} />).container;
+    expect(await within(b).findByRole('img', { name: '3 de 3 estrellas' })).toBeInTheDocument();
+    const after = savedProgress();
+    expect(after.levels['vim/prueba']).toMatchObject({ completions: 1 });
+
+    await user.click(within(a).getByRole('button', { name: 'Continuar' }));
+    expect(within(a).getByText(/ya se terminó en otra pestaña/)).toBeInTheDocument();
+    expect(savedProgress().levels['vim/prueba']).toMatchObject({ completions: 1 });
+    expect(savedProgress().xp).toBe(after.xp);
+    expect(loadSavedPlay()).toBeNull();
+  });
+
+  it('dos que la retoman a medias: solo la primera en terminar la cuenta, y la otra no la vuelve a guardar', async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    const first = renderWithGame(<Player spec={spec()} />).container;
+    const t = within(first);
+    await user.click(t.getByRole('button', { name: 'Ir a los ejercicios' }));
+    await user.click(t.getByRole('button', { name: '4' }));
+    await user.click(t.getByRole('button', { name: 'Comprobar' }));
+    await user.click(t.getByRole('button', { name: 'Continuar' }));
+    cleanup();
+    const saved = loadSavedPlay()!;
+    const a = renderWithGame(<Player spec={spec({ resume: saved })} />).container;
+    const b = renderWithGame(<Player spec={spec({ resume: saved })} />).container;
+    for (const tab of [b, a]) {
+      await user.type(within(tab).getByRole('textbox', { name: 'Tu respuesta' }), ':w');
+      await user.click(within(tab).getByRole('button', { name: 'Comprobar' }));
+      await user.click(within(tab).getByRole('button', { name: 'Continuar' }));
+    }
+    expect(within(b).getByRole('img', { name: '3 de 3 estrellas' })).toBeInTheDocument();
+    expect(within(a).getByText(/ya se terminó en otra pestaña/)).toBeInTheDocument();
+    expect(savedProgress().levels['vim/prueba']).toMatchObject({ completions: 1 });
     expect(loadSavedPlay()).toBeNull();
   });
 });

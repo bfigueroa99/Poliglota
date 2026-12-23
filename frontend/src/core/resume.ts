@@ -10,6 +10,10 @@
 export const RESUME_HOURS = 24;
 const RESUME_MS = RESUME_HOURS * 60 * 60 * 1000;
 const KEY = 'poliglota:partida:v1';
+/** Las partidas ya cerradas (sus ids, con cuándo): otra pestaña con la misma partida no la cierra otra vez. */
+const DONE_KEY = 'poliglota:partidas-cerradas:v1';
+const DONE_MAX = 20;
+const ID = /^[a-z0-9]{8,40}$/;
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export interface SavedItem {
@@ -22,6 +26,8 @@ export interface SavedItem {
 
 export interface SavedPlay {
   version: 1;
+  /** Cuál partida es: la misma en todas las pestañas que la retoman, para que se cierre una sola vez. */
+  id: string;
   /** Cuándo se guardó, en ms desde 1970: de ahí sale el vencimiento. */
   savedAt: number;
   trackId: string;
@@ -62,6 +68,7 @@ export function parseSavedPlay(raw: string, now: number): SavedPlay | null {
   try {
     const d = JSON.parse(raw);
     if (!d || typeof d !== 'object' || d.version !== 1) return null;
+    if (typeof d.id !== 'string' || !ID.test(d.id)) return null;
     if (!Number.isSafeInteger(d.savedAt) || now - d.savedAt > RESUME_MS || d.savedAt - now > RESUME_MS) return null;
     if (typeof d.trackId !== 'string' || !KEBAB.test(d.trackId) || typeof d.levelId !== 'string' || !KEBAB.test(d.levelId)) return null;
     if (typeof d.title !== 'string' || d.title.length === 0 || d.title.length > 200) return null;
@@ -86,6 +93,7 @@ export function parseSavedPlay(raw: string, now: number): SavedPlay | null {
     if (SETS.some((k) => !sets[k])) return null;
     return {
       version: 1,
+      id: d.id,
       savedAt: d.savedAt,
       trackId: d.trackId,
       levelId: d.levelId,
@@ -101,31 +109,86 @@ export function parseSavedPlay(raw: string, now: number): SavedPlay | null {
   }
 }
 
-/** La partida guardada, si hay una vigente. Una vencida o rota se borra. */
+/** Un id nuevo para una partida. */
+export function newPlayId(): string {
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`.toLowerCase();
+}
+
+/** La partida guardada, si hay una vigente. Una vencida, rota o ya cerrada (en otra pestaña) se borra. */
 export function loadSavedPlay(now: number = Date.now()): SavedPlay | null {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
     const play = parseSavedPlay(raw, now);
-    if (!play) localStorage.removeItem(KEY);
+    if (!play || isPlayClosed(play.id, now)) {
+      localStorage.removeItem(KEY);
+      return null;
+    }
     return play;
   } catch {
     return null;
   }
 }
 
+/** Guarda la partida, salvo que ya se haya cerrado (en esta pestaña o en otra): no vuelve a aparecer. */
 export function saveSavedPlay(play: SavedPlay): void {
   try {
+    if (isPlayClosed(play.id, play.savedAt)) return;
     localStorage.setItem(KEY, JSON.stringify(play));
   } catch {
     // Sin almacenamiento: se juega igual, solo que recargar la pierde.
   }
 }
 
-export function clearSavedPlay(): void {
+/** Borra la partida guardada; con `id`, solo si es esa (la de otro nivel, empezada en otra pestaña, queda). */
+export function clearSavedPlay(id?: string): void {
   try {
+    if (id !== undefined) {
+      const raw = localStorage.getItem(KEY);
+      if (!raw || JSON.parse(raw)?.id !== id) return;
+    }
     localStorage.removeItem(KEY);
   } catch {
     // Sin almacenamiento: no había nada guardado.
   }
+}
+
+/** Las partidas cerradas que siguen vigentes (las de las últimas 24 h), de la más nueva a la más vieja. */
+function closedPlays(now: number): { id: string; at: number }[] {
+  try {
+    const data = JSON.parse(localStorage.getItem(DONE_KEY) ?? '[]');
+    if (!Array.isArray(data)) return [];
+    return data
+      .filter((d): d is { id: string; at: number } => !!d && typeof d.id === 'string' && ID.test(d.id) && Number.isSafeInteger(d.at))
+      .filter((d) => now - d.at <= RESUME_MS)
+      .slice(0, DONE_MAX);
+  } catch {
+    return [];
+  }
+}
+
+/** Si esa partida ya se cerró: terminada o sin vidas, aquí o en otra pestaña. */
+export function isPlayClosed(id: string, now: number = Date.now()): boolean {
+  return closedPlays(now).some((d) => d.id === id);
+}
+
+/**
+ * Cierra la partida: true si le toca a quien llama (nadie la había cerrado); false si otra pestaña ya la cerró, y
+ * entonces no se cuenta otra vez. También borra la guardada, si es esa.
+ */
+export function closePlay(id: string, now: number = Date.now()): boolean {
+  if (isPlayClosed(id, now)) return false;
+  try {
+    localStorage.setItem(DONE_KEY, JSON.stringify([{ id, at: now }, ...closedPlays(now)].slice(0, DONE_MAX)));
+    const raw = localStorage.getItem(KEY);
+    if (raw && parseSavedPlay(raw, now)?.id === id) localStorage.removeItem(KEY);
+  } catch {
+    // Sin almacenamiento no hay otra pestaña que la haya retomado.
+  }
+  return true;
+}
+
+/** Si un evento `storage` (otra pestaña) cambió la partida guardada. */
+export function touchesSavedPlay(e: Pick<StorageEvent, 'key'>): boolean {
+  return e.key === null || e.key === KEY || e.key === DONE_KEY;
 }
