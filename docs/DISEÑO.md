@@ -901,8 +901,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   sin vigilancia y con un compromiso de honestidad: Políglota no vigila a nadie, así que el certificado dice qué
   respaldaba el progreso, no que alguien lo controló. Ver `docs/replica/freecodecamp/architecture.md`.
 - **Una partida a medias** (issue #240; `frontend/src/core/resume.ts`): el teléfono descarta pestañas en segundo plano,
-  y antes recargar perdía el nivel entero. La partida de un nivel, del repaso del día, del reto del día o de la prueba
-  para saltar un mundo se guarda en el dispositivo en cada paso (los ejercicios por su clave, la cola, el ejercicio en
+  y antes recargar perdía el nivel entero. La partida de un nivel (también en modo legendario), del repaso del día, del
+  reto del día o de la prueba para saltar un mundo se guarda en el dispositivo en cada paso (los ejercicios por su clave, la cola, el ejercicio en
   curso y los contadores) y, al recargar, sigue en el mismo ejercicio sin la lección; el inicio la ofrece con «Seguir la
   partida» y «Descartar». Hay un solo lugar (empezar otra la reemplaza), vence a las 24 h y se borra al terminar, al
   quedarse sin vidas o al salir con el botón. No es parte de `Progress`: no viaja al backend.
@@ -918,6 +918,10 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     olvida; también si el mundo ya no está o ya se terminó (en otra pestaña o en otro dispositivo), y el inicio no la
     ofrece. Descartarla desde el inicio sí la empieza de cero, como salir con el botón: la prueba se puede repetir
     cuando se quiera y fallarla no cambia el progreso.
+  - *El modo legendario* guarda su pista y su nivel, aparte de la partida normal del mismo nivel: cada una la retoma
+    solo su enlace, y el inicio la ofrece como «Modo legendario: …» mientras el nivel siga con sus 3 estrellas. Como el
+    nivel, ocupa el lugar al dejar atrás sus reglas, y retomada sigue en el orden que traía. El primer error la borra:
+    ese intento ya terminó.
   - *Recargar no da ventaja*: un ejercicio ya corregido se guarda como si se hubiera pulsado «Continuar» (el error
     sigue en la cola y la vida, perdida), y la ayuda o la solución ya vistas siguen contando. Todavía no se guarda lo
     que va de un reto de Vim o de un texto de mecanografía: recargar a mitad de uno lo empieza de nuevo, con las teclas
@@ -929,7 +933,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     porque el héroe de la bienvenida tiene otro estilo y otra medida; el nivel la retoma igual por su enlace.
   - *El examen de una certificación no se reanuda*: cada pregunta se responde una vez y recargar no tiene que servir
     para mirar algo entre medio. Salir a medias ya no cuenta como intento, así que recargar es empezar otra vuelta.
-  - *Todavía no*: el modo legendario, el desafío, la práctica y repasar por adelantado empiezan de cero al recargar
+  - *Todavía no*: el desafío, la práctica y repasar por adelantado empiezan de cero al recargar
     (lo que falta de #240).
 
 ## Lo que queda abierto

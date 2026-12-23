@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BUNDLED_TRACKS, loadBundledTrack } from '../content';
 import { dailyChallenge, dailyTrackIds, type DailyChallenge } from '../core/daily';
 import { addDays, dayOf, emptyProgress } from '../core/game';
-import { loadSavedPlay, saveSavedPlay, type SavedPlay } from '../core/resume';
+import { clearSavedPlay, loadSavedPlay, saveSavedPlay, type SavedPlay } from '../core/resume';
 import { exerciseKey } from '../core/review';
 import type { InputExercise, Track } from '../core/types';
 import { keyCount } from '../vim/keys';
@@ -410,5 +410,93 @@ describe('la prueba para saltar un mundo a medias', () => {
     saveSavedPlay(savedTest());
     renderApp('');
     expect(await screen.findByRole('link', { name: `Seguir la partida de «${TITLE}»` })).toHaveAttribute('href', HASH);
+  });
+});
+
+describe('el modo legendario a medias', () => {
+  /** El primer nivel de Python, con 3 estrellas, y su intento legendario guardado con un acierto. */
+  async function setup(stars = 3) {
+    const python = (await loadBundledTrack('python')) as Track;
+    const level = python.worlds[0].levels[0];
+    const at = new Date().toISOString();
+    seedProgress({ levels: { [`python/${level.id}`]: { stars, completions: 1, firstAt: at, lastAt: at } } });
+    const keys = level.exercises.slice(0, 3).map((ex) => exerciseKey('python', level.id, ex));
+    saveSavedPlay({
+      version: 1,
+      id: 'leyenda12345',
+      savedAt: Date.now(),
+      kind: 'legendary',
+      trackId: 'python',
+      levelId: level.id,
+      title: level.title,
+      items: keys.map((key) => ({ key })),
+      queue: [1, 2],
+      turn: { index: 1, attempt: 1, hint: false, gaveUp: false },
+      hearts: 1,
+      solved: 1,
+      mistakes: 0,
+      overPar: 0,
+      underPar: 0,
+      belowGoal: 0,
+      combo: 1,
+      maxCombo: 1,
+      streak: 1,
+      attempts: 1,
+      elapsedMs: 5000,
+      costly: [],
+      firstTry: [0],
+      seen: [0],
+      solvedSet: [0],
+    });
+    return { level, hash: `#leyenda-python--${level.id}`, title: `Modo legendario: ${level.title}` };
+  }
+
+  it('el inicio la ofrece; el nivel no la toma ni la borra; el enlace legendario la sigue sin las reglas', async () => {
+    const { level, hash, title } = await setup();
+    renderApp('');
+    const seguir = await screen.findByRole('link', { name: `Seguir la partida de «${title}»` });
+    expect(seguir).toHaveAttribute('href', hash);
+    expect(screen.getByText(title)).toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+
+    // El mismo nivel, jugado normal: empieza su ronda desde el principio y no pisa la legendaria.
+    cleanup();
+    renderApp(`#nivel-python--${level.id}`);
+    expect(await screen.findByRole('button', { name: 'Empezar la ronda' })).toBeInTheDocument();
+    expect(loadSavedPlay()).toMatchObject({ kind: 'legendary', id: 'leyenda12345' });
+
+    cleanup();
+    renderApp(hash);
+    expect(await screen.findByRole('img', { name: '1 de 1 vidas' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Empezar el intento' })).not.toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Avance' })).toHaveAttribute('aria-valuetext', '1 de 3 ejercicios');
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('la partida a medias del nivel no se juega como legendaria: el legendario empieza con los suyos', async () => {
+    const { hash } = await setup();
+    const avance = async () => {
+      await userEvent.setup().click(await screen.findByRole('button', { name: 'Empezar el intento' }));
+      return screen.getByRole('progressbar', { name: 'Avance' }).getAttribute('aria-valuetext');
+    };
+    // Sin nada guardado, cuántos trae el legendario.
+    clearSavedPlay();
+    renderApp(hash);
+    const fresh = await avance();
+    // La del nivel, con tres ejercicios y uno ya resuelto: el legendario no la toma.
+    cleanup();
+    await setup();
+    const legend = loadSavedPlay()!;
+    saveSavedPlay({ ...legend, id: 'nivel12345', kind: undefined, hearts: 3 });
+    renderApp(hash);
+    expect(await avance()).toBe(fresh);
+    expect(fresh).not.toBe('0 de 3 ejercicios');
+  });
+
+  it('sin las 3 estrellas (otro dispositivo, o el progreso cambió) no se ofrece', async () => {
+    const { title } = await setup(2);
+    renderApp('');
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('link', { name: `Seguir la partida de «${title}»` })).not.toBeInTheDocument();
   });
 });

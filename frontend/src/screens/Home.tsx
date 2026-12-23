@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { groupByArea } from '../content/areas';
 import { pathStages } from '../content/path';
-import { currentStreak, dailyXp, dayOf, isCompleted, nextLevel, playerLevel, puzzleStats, trackStats } from '../core/game';
+import { canGoLegendary, currentStreak, dailyXp, dayOf, isCompleted, nextLevel, playerLevel, puzzleStats, trackStats } from '../core/game';
 import { isDailyDone } from '../core/daily';
 import { clearSavedPlay, kindOf, loadSavedPlay, reviewStillDue, touchesSavedPlay, type SavedPlay } from '../core/resume';
 import type { LevelSummary, TrackSummary } from '../core/types';
@@ -49,7 +49,7 @@ export function Home() {
   const groundDrawing = useHeroGround(welcome ? 'welcome' : 'back', { hero: heroRef, copy: copyRef, title: titleRef });
   const heading = fresh ? 'Aprende a programar jugando' : '¡Sigamos!';
   // Una partida que quedó a medias (la pestaña se recargó o se cerró): va primero (#240). La de un nivel, si su pista
-  // sigue; la de una prueba, si su mundo sigue y todavía no está terminado; la del repaso o del reto, si es de hoy (y el
+  // sigue; la legendaria, si además el nivel sigue con sus 3 estrellas; la de una prueba, si su mundo sigue y todavía no está terminado; la del repaso o del reto, si es de hoy (y el
   // reto no se terminó en otra parte).
   const [saved, setSaved] = useState<SavedPlay | null>(() => loadSavedPlay());
   const savedTrack = saved && saved.trackId !== undefined ? tracks.find((t) => t.id === saved.trackId) : undefined;
@@ -63,6 +63,8 @@ export function Home() {
     saved && !welcome
       ? kindOf(saved) === 'level'
         ? !!savedTrack
+        : kindOf(saved) === 'legendary'
+          ? !!savedTrack && canGoLegendary(progress, savedTrack.id, saved.levelId ?? '')
         : kindOf(saved) === 'placement'
           ? !!savedTrack && !staleTest
         : kindOf(saved) === 'review'
@@ -122,7 +124,7 @@ export function Home() {
           )}
           {discarded && <DiscardedNote />}
           {/* Si la partida a medias es del nivel que viene, «Continuar» la repetiría: basta con la de la partida. */}
-          {resume && lastTrack && !welcome && !(offered && saved?.trackId === lastTrack.id && saved.levelId === resume.id) && (
+          {resume && lastTrack && !welcome && !(offered && saved && kindOf(saved) === 'level' && saved.trackId === lastTrack.id && saved.levelId === resume.id) && (
             <ResumeCard track={lastTrack} level={resume} primary={due === 0 && !offered} />
           )}
           {/* Con el repaso de hoy a medias, la tarjeta ya lleva a él. */}
@@ -203,24 +205,28 @@ function SavedPlayCard({ play, track, onDiscard }: { play: SavedPlay; track?: Tr
       ? hrefFor({ name: 'review' })
       : kind === 'daily'
         ? hrefFor({ name: 'daily' })
+        : kind === 'legendary'
+          ? hrefFor({ name: 'legendary', trackId: play.trackId ?? '', levelId: play.levelId ?? '' })
         : kind === 'placement'
           ? hrefFor({ name: 'placement', trackId: play.trackId ?? '', worldIndex: play.worldIndex ?? 0 })
           : hrefFor({ name: 'level', trackId: play.trackId ?? '', levelId: play.levelId ?? '' });
   const color = track?.color ?? 'var(--accent)';
+  // El legendario lo dice: el mismo nivel también puede estar a medias en su partida normal.
+  const title = kind === 'legendary' ? `Modo legendario: ${play.title}` : play.title;
   return (
     <div className={`resume-card saved-play${track ? '' : ' no-badge'}`} style={{ '--track': color } as CSSProperties}>
       {track && <TrackBadge track={track} size={52} />}
       <div className="resume-body">
         <p className="resume-where">Partida a medias{track ? ` · ${track.name}` : ''}</p>
-        <p className="resume-level">{play.title}</p>
-        <ProgressBar value={play.solved} max={total} color={color} label={`Avance de la partida de «${play.title}»`} valueText={`${play.solved} de ${total} ejercicios`} />
+        <p className="resume-level">{title}</p>
+        <ProgressBar value={play.solved} max={total} color={color} label={`Avance de la partida de «${title}»`} valueText={`${play.solved} de ${total} ejercicios`} />
       </div>
       <div className="resume-actions">
         <a className="btn big primary" href={href}>
-          Seguir la partida <span className="sr-only">de «{play.title}»</span>
+          Seguir la partida <span className="sr-only">de «{title}»</span>
         </a>
         <button className="btn ghost" type="button" onClick={onDiscard}>
-          Descartar <span className="sr-only">la partida de «{play.title}»</span>
+          Descartar <span className="sr-only">la partida de «{title}»</span>
         </button>
       </div>
     </div>

@@ -5,7 +5,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { abilityIn, isHard } from '../core/ability';
 import { allLevels, canGoLegendary, dayOf, isCompleted, isUnlocked, LEGENDARY_HEARTS, levelKey, masteryOf, roundFor } from '../core/game';
-import { loadSavedPlay } from '../core/resume';
+import { kindOf, loadSavedPlay } from '../core/resume';
 import { buildRound, catalogItems, pickChallenge, roundSeed, type RoundItem } from '../core/rounds';
 import { hrefFor, useFullTrack, useGame, useTrack } from '../state';
 import { Mascot } from '../ui/Mascot';
@@ -34,10 +34,11 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
   const [challenge, setChallenge] = useState<number | null>(null);
   const latest = useRef(progress);
   latest.current = progress;
-  // Una partida de este nivel guardada a medias (core/resume.ts, #240): la primera ronda de la visita la retoma.
+  // Una partida de este nivel guardada a medias (core/resume.ts, #240): la primera ronda de la visita la retoma. La del
+  // modo legendario solo la retoma el legendario, y la del nivel, solo el nivel.
   const [saved] = useState(() => {
-    const play = legendary ? null : loadSavedPlay();
-    return play && play.trackId === trackId && play.levelId === levelId ? play : null;
+    const play = loadSavedPlay();
+    return play && kindOf(play) === (legendary ? 'legendary' : 'level') && play.trackId === trackId && play.levelId === levelId ? play : null;
   });
 
   const spec = useMemo<PlaySpec | null>(() => {
@@ -56,7 +57,7 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
     });
     // Retomada, la partida trae sus propios ejercicios; si alguno ya no está en la pista, se empieza de nuevo.
     const byKey = catalogItems(track);
-    const resumed = !legendary && attempt === 0 && saved ? saved.items.map((it) => byKey.get(it.key)) : null;
+    const resumed = attempt === 0 && saved ? saved.items.map((it) => byKey.get(it.key)) : null;
     const resume = resumed && resumed.every((it): it is RoundItem => !!it) && saved ? { play: saved, items: resumed } : null;
     if (resume) plan.items = resume.items.map((it, i) => ({ ...it, review: !!resume.play.items[i].review }));
     const rating = abilityIn(p.ability, track.id).rating;
@@ -81,9 +82,16 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
       level: { trackId: track.id, levelId: level.id, boss: !!level.boss },
     };
     if (legendary) {
-      // De memoria: solo los del nivel, sin repaso.
-      const own = plan.items.filter((it) => !it.review).map(toItem);
-      return { ...common, mode: 'legendary', items: shuffle(own), hearts: LEGENDARY_HEARTS, intro: { trackName: track.name, glyph: track.glyph } };
+      // De memoria: solo los del nivel, sin repaso. Retomado, en el orden que traía.
+      const own = resume ? items : shuffle(plan.items.filter((it) => !it.review).map(toItem));
+      return {
+        ...common,
+        mode: 'legendary',
+        items: own,
+        ...(resume ? { resume: resume.play } : {}),
+        hearts: LEGENDARY_HEARTS,
+        intro: { trackName: track.name, glyph: track.glyph },
+      };
     }
     return {
       ...common,
