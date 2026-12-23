@@ -116,6 +116,17 @@ export class Puzzles {
     }
   }
 
+  /** Un caso del Misterio SQL: la consulta que lo resuelve, su fila a la vista y la acusación. */
+  async misterio(caso: { solution: string; answer: string }): Promise<void> {
+    await this.page.getByRole('textbox', { name: 'Tu consulta (SQL)' }).fill(caso.solution);
+    await this.page.getByRole('button', { name: 'Ejecutar' }).click();
+    // SQLite se carga la primera vez (unos 700 kB del mismo servidor).
+    await expect(this.page.getByRole('cell', { name: caso.answer, exact: true })).toBeVisible({ timeout: 15_000 });
+    const campo = this.page.getByRole('textbox', { name: '¿Quién fue? Escribe su nombre completo' });
+    await campo.fill(caso.answer);
+    await campo.press('Enter');
+  }
+
   /** La entrada de este dispositivo en una Transmisión, como se ve desplegada. */
   async entrada(): Promise<string> {
     const panel = this.page.getByRole('region', { name: 'Tu entrada' });

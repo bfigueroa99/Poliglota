@@ -1,0 +1,140 @@
+/* El Misterio SQL: la historia, las tablas del caso, el editor de consultas, la tabla del resultado y el campo para
+   acusar. Solo usa tokens, que declara cada tema (themes/<id>.css). */
+
+.msq {
+  display: grid;
+  /* minmax(0, 1fr): una tabla ancha se desplaza dentro de su caja en vez de ensanchar la página. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.msq h3 {
+  margin: 0 0 8px;
+  font: 600 var(--text-lg) var(--font-display);
+}
+
+.msq-story .md p,
+.msq-closed .md p {
+  margin: 0 0 8px;
+}
+
+.msq-tables ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.msq-query {
+  display: grid;
+  gap: 8px;
+}
+
+.msq-query label,
+.msq-accuse label {
+  font-weight: 600;
+}
+
+.msq-editor {
+  width: 100%;
+  min-height: 8em;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--code-bg);
+  color: var(--text);
+  font: var(--text-sm) / 1.5 var(--mono);
+  resize: vertical;
+}
+
+.msq-actions,
+.msq-accuse-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.msq-error {
+  padding: 12px 14px;
+  border: 1px solid var(--bad);
+  border-radius: var(--radius-md);
+  background: var(--bad-soft);
+}
+
+.msq-error p {
+  margin: 0 0 6px;
+}
+
+.msq-result p {
+  margin: 0 0 6px;
+}
+
+.msq-table-wrap {
+  overflow-x: auto;
+  max-height: 24rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.msq-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--text-sm) / 1.4 var(--mono);
+}
+
+.msq-table th,
+.msq-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.msq-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-2);
+}
+
+.msq-table .msq-num {
+  text-align: right;
+}
+
+.msq-table .msq-null {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.msq-accuse {
+  display: grid;
+  gap: 8px;
+}
+
+.msq-accuse p {
+  margin: 0;
+}
+
+.msq-answer {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--text-base) var(--font);
+}
+
+.msq-problem {
+  color: var(--bad-text);
+}
+
+.msq-solution {
+  overflow-x: auto;
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--code-bg);
+  font: var(--text-sm) / 1.5 var(--mono);
+}

@@ -1,6 +1,6 @@
 // La sección Puzzles: el índice. Un apartado por tipo (laberinto Vim, crucigrama de regex, tuberías de Bash, carrera
-// contra el fantasma, invernadero, fábrica, banco de pruebas, transmisiones) con su frase, su avance en estrellas, su
-// «Cómo se juega» y sus puzzles. Es juego libre: todos están abiertos desde el comienzo, sin bloqueos ni vidas, y el
+// contra el fantasma, invernadero, fábrica, banco de pruebas, transmisiones, misterio SQL) con su frase, su avance en
+// estrellas, su «Cómo se juega» y sus puzzles. Es juego libre: todos están abiertos desde el comienzo, sin bloqueos ni vidas, y el
 // «recomendado» solo sugiere el siguiente sin resolver. La única espera es la del calendario: cada Transmisión llega
 // su día de diciembre (`opensOn`) y antes se ve con su fecha, sin enlace.
 
@@ -29,6 +29,7 @@ export const KIND_LOOK: Record<PuzzleKindId, { glyph: GlyphName; tone: MedalKind
   fabrica: { glyph: 'factory', tone: 'precision', syntax: 'javascript' },
   banco: { glyph: 'flask', tone: 'reto', syntax: 'javascript' },
   transmisiones: { glyph: 'antenna', tone: 'constancia', syntax: 'plain' },
+  misterio: { glyph: 'database', tone: 'precision', syntax: 'sql' },
 };
 
 const DIFFICULTY: Record<PuzzleDef['difficulty'], string> = { 1: 'Fácil', 2: 'Media', 3: 'Difícil' };
@@ -77,9 +78,9 @@ export function Puzzles() {
         <div className="puzzles-hero-text">
           <h1>Puzzles</h1>
           <p className="muted">
-            Ocho juegos para usar lo que aprendes de otra forma: Vim, expresiones regulares, Bash, mecanografía, un bot que
-            programas, una fábrica que armas con código, funciones que pasan un banco de pruebas y un acertijo por día de
-            diciembre, en el lenguaje que quieras. Juega el que quieras, en el orden que quieras, y vuelve a cualquiera para
+            Nueve juegos para usar lo que aprendes de otra forma: Vim, expresiones regulares, Bash, mecanografía, un bot que
+            programas, una fábrica que armas con código, funciones que pasan un banco de pruebas, un acertijo por día de
+            diciembre, en el lenguaje que quieras, y casos que se resuelven con SQL. Juega el que quieras, en el orden que quieras, y vuelve a cualquiera para
             mejorar sus estrellas.
           </p>
           <p className="puzzles-total">
