@@ -2290,3 +2290,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: ninguno
 - PR: #282
 - Siguiente: `lineFeedback` en nube y DevOps (10) y matemáticas (7), que ya están escritos.
+
+## Loop 162 · CONTENIDO · 2026-12-23
+- Qué: los 10 ejercicios de encontrar el error de nube y DevOps y los 7 de matemáticas que faltaban explican cada línea equivocada (`lineFeedback`). Las dos pistas quedan completas.
+- Por qué: quien toca una línea sana leía solo por qué está mal otra. Es el «Siguiente» del Loop 161.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 362, frontend: tests: 3115`. Cuentas de los textos comprobadas en la revisión (0,1 % de 30 días son 43,2 minutos; 120 + 40 = 160; C(4, 2) = 6). Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`) sobre el borrador, antes del commit. Arreglado: un texto decía que un error «puede» saltar en una línea donde salta siempre; dos eran ambiguos y dos casi señalaban la línea mala.
+- Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `click-path-audit` (de turno): el camino que se siguió es tocar una línea equivocada, leer y volver a mirar el código; el texto tiene que servir ahí, así que explica esa línea sin nombrar la mala.
+- Issues: ninguno
+- PR: #283
+- Siguiente: de #207, `N%`, `N|` y las cuentas que fallan en la última línea; en contenido, `lineFeedback` en las nueve pistas chicas que quedan (25 ejercicios).

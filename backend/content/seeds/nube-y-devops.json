@@ -1504,7 +1504,13 @@
                 "-/+ cambia el recurso en el lugar, sin borrarlo.",
                 "La última línea resume cuántos recursos agrega, cambia y destruye."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es cierto: el `+` marca lo que se va a crear.",
+                "1": "Es cierto: un `-` sin `+` al lado marca lo que se va a destruir.",
+                "2": "Es cierto: `~` cambia el recurso sin borrarlo.",
+                "4": "Es cierto: el plan termina con ese resumen, y conviene leerlo antes de aplicar."
+              }
             },
             {
               "kind": "bug",
@@ -1565,7 +1571,12 @@
                 "- aws_instance.web[1]   (se destruye)",
                 "Plan: 2 to add, 1 to change, 1 to destroy."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "`~` es un cambio en el lugar, y la nota dice cuál. La línea está bien.",
+                "1": "`+` es un recurso nuevo. La línea está bien.",
+                "2": "`-` es un recurso que se destruye. La línea está bien."
+              }
             },
             {
               "kind": "choice",
@@ -1810,7 +1821,13 @@
                 "staging:    desplegar reg.ejemplo.com/tienda:$COMMIT",
                 "produccion: docker build -t reg.ejemplo.com/tienda:prod . && desplegar reg.ejemplo.com/tienda:prod"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "Probar primero es lo correcto: si los tests fallan, no se construye nada.",
+                "1": "La imagen se construye y se etiqueta con el commit: así se sabe de qué código salió.",
+                "2": "Publica la misma imagen que se acaba de construir.",
+                "3": "Staging despliega la imagen etiquetada con el commit, sin construir otra. Así tiene que ser."
+              }
             },
             {
               "kind": "input",
@@ -2137,7 +2154,13 @@
                 "Miramos los errores y la latencia durante 15 minutos.",
                 "Si algo falla, volvemos a la imagen de la v1."
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Probar antes en staging es una buena práctica. No rompe nada.",
+                "1": "El rolling update cambia los pods de a uno, sin cortar el servicio. Eso sí: por un rato conviven las dos versiones.",
+                "3": "Mirar errores y latencia después de desplegar es lo que permite reaccionar a tiempo.",
+                "4": "Volver a la imagen anterior es la forma normal de hacer rollback. Piensa qué encontraría la v1 al volver."
+              }
             },
             {
               "kind": "choice",
@@ -2233,7 +2256,13 @@
                 "Si hay errores, hacemos un despliegue nuevo para apagar la función.",
                 "Cuando todos la tienen, el flag se retira del código."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es justo la idea: el código ya está en producción, pero nadie ve la función todavía.",
+                "1": "Probar primero con el equipo limita el daño si algo sale mal.",
+                "2": "Abrir de a poco permite ver problemas antes de que lleguen a todos.",
+                "4": "Retirar los flags viejos es buena higiene: si se acumulan, el código se vuelve difícil de seguir."
+              }
             }
           ]
         },
@@ -2371,7 +2400,14 @@
                 "Si algo urge, se cambia a mano en la consola y el código se actualiza cuando haya tiempo.",
                 "La imagen probada en staging es la misma que llega a producción."
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "Que cada push se pruebe solo es la base de la integración continua.",
+                "1": "Construir una vez y etiquetar con el commit deja saber qué se desplegó.",
+                "2": "Revisar el plan antes de aplicar evita sorpresas.",
+                "3": "Que lo aplique el pipeline, y no una persona, deja el mismo camino para todos los cambios.",
+                "5": "Lo que se probó es lo que llega a producción: así tiene que ser."
+              }
             },
             {
               "kind": "input",
@@ -2442,7 +2478,13 @@
                 "Cambiamos el balanceador: 100 % al verde.",
                 "Apagamos y borramos el azul enseguida, para no pagar el doble."
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "Es la situación de partida: todo el tráfico va a la versión que ya funciona.",
+                "1": "Preparar la v2 sin tráfico permite equivocarse sin que nadie lo note.",
+                "2": "Probar el verde antes del cambio es parte del plan.",
+                "3": "El cambio de golpe es propio de blue-green, y se puede deshacer igual de rápido."
+              }
             },
             {
               "kind": "input",
@@ -2795,7 +2837,13 @@
                 "La saturación mide cuántas peticiones por segundo llegan al servicio.",
                 "El p99 es el tiempo bajo el cual queda el 99 % de las peticiones."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es cierto: un log cuenta un evento, con su hora y sus detalles.",
+                "1": "Es cierto: guardar un número cada tantos segundos ocupa mucho menos que guardar cada evento.",
+                "2": "Es cierto: una traza muestra por dónde pasó una petición y cuánto tardó en cada parte.",
+                "4": "Es cierto: solo el 1 % de las peticiones tarda más que el p99."
+              }
             }
           ]
         },
@@ -3627,7 +3675,13 @@
                 "Presupuesto de error: 0,1 %, unos 43 minutos al mes.",
                 "SLA con clientes: 99,99 %, con devolución de dinero si no se cumple."
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "Un buen SLI: mide lo que nota el usuario, con un límite claro para contar una petición como buena.",
+                "1": "Medir cerca del usuario cuenta también las fallas que la aplicación no alcanza a ver.",
+                "2": "Una meta y la ventana en que se mide: el SLO está completo.",
+                "3": "La cuenta está bien: el 0,1 % de 30 días son unos 43 minutos."
+              }
             },
             {
               "kind": "choice",
@@ -4867,7 +4921,13 @@
                 "Las sesiones en Redis, fuera de las réplicas.",
                 "Respaldos diarios, guardados en el mismo disco que la base de datos."
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "Repartir las réplicas deja la API en pie aunque se caiga una zona.",
+                "1": "El balanceador deja de mandar peticiones a la réplica que no responde. Correcto.",
+                "2": "La réplica en otra zona puede tomar el lugar de la principal si falla.",
+                "3": "Con las sesiones afuera, cualquier réplica puede atender a cualquier usuario."
+              }
             },
             {
               "kind": "choice",
