@@ -1697,3 +1697,26 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #240
 - PR: #248
 - Siguiente: de #240, guardar a medias la práctica, el modo legendario, el desafío y la prueba de saltar mundos, y lo que va de un reto de Vim o de un texto.
+
+## Loop 132 · ISSUE · 2026-12-23
+- Qué: de #232, un cuarto mundo de Bash, «Texto y procesos» (`texto-y-procesos`), al final de `bash.json`.
+  - Tres niveles y su jefe: `comillas-y-expansion` (partir en palabras, comodines, `[ ]` contra `[[ ]]`, `${x:-…}`, `${#x}`, `${x%…}`, `${x##…}` y llaves), `sed-y-awk` (`s///g`, `-n 'Np'`, `/patrón/d`, `-i` y `-i.bak`; campos, `-F`, `NF`, `NR` y `END`) y `codigos-de-salida` (`&&`, `||`, `$?` que se pisa, el código de una tubería, `a && b || c` y `set -euo pipefail`), más `jefe-texto-y-procesos`.
+  - 46 ejercicios (12 + 12 + 12 + 10), una animación `terminal` en cada lección y `feedback` en cada opción equivocada (`loop.py cobertura`: 54 de 54, y 4 de 4 bugs con `lineFeedback`).
+  - Tres trampas: `[ -n $orden ]` con la variable vacía (`laser`), el programa de `awk` entre comillas dobles (`teletransporte`) y `||` para la bomba de respaldo (`reactor`). El `cd` sin control va como `bug`.
+  - README: 149 mundos, 581 niveles, 6561 ejercicios y 67 trampas (ya estaba 8 ejercicios atrás: contaba 6507 y eran 6515).
+- Por qué: el parte dio ISSUE con 9 pedidos del dueño. La sesión pidió preferir uno de #229–#234 sin repetir lo del Loop 131 (#240). #232 cabía en una iteración y sus salidas se pueden comprobar en un bash de verdad.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 163, frontend: tests: 3006, backend: tests: 355`.
+  - Cada salida mostrada (ejercicios, trampas y animaciones) se corrió en GNU bash 5.2.21, GNU sed y mawk 1.3.4, en una carpeta de `mktemp -d`; también `sed -i.bak` y las respuestas que se sumaron en la revisión.
+  - `npx vitest run src/content/content.test.ts`: `Tests 43 passed (43)`.
+  - Puerta: `verificar: VERDE (170 s)` y, tras la revisión, `verificar: VERDE (165 s)`, las dos con `PUERTA VERDE · sello guardado`.
+  - `npx playwright test --trace off` completa: `110 passed (2.8m)`. Las tres lecciones nuevas y el jefe, mirados en Chromium a 390 px con progreso sembrado: sin errores de página.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Comprobó las salidas en bash, GNU sed y mawk, el formato y los totales. Encontró, y quedó arreglado en el segundo commit:
+  - El bug del `cd` admitía dos respuestas (cambiar `rm` a una ruta absoluta también evitaba el daño): ahora pregunta qué línea falla sin que el script lo note.
+  - La lección no decía que `[ ]` es un comando común que parte las variables y `[[ ]]` no; el ejercicio y la trampa que dependen de eso ahora lo nombran.
+  - `sed -i` sin sufijo es solo de GNU: la lección enseña `-i.bak` y `sed -i ''` en macOS, y el feedback de `-i.bak` decía que la copia guarda el cambio.
+  - Menores: el jefe escondía la falla de `cp` con `&&` bajo `set -e`, «signo pesos» por «signo de dólar», ShellCheck sin «el primer aviso», una opción mal escrita y dos respuestas más para la columna con `awk`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: ninguna aparte de `docs/CONTENIDO.md`, la regla del modo CONTENIDO; el sentido de cada respuesta, comprobado en bash.
+- Issues: Refs #232
+- PR: #249
