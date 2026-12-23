@@ -26,7 +26,7 @@ import {
   wordObjectVisual,
 } from './text';
 
-export type Mode = 'normal' | 'insert' | 'replace' | 'visual' | 'visual-line' | 'cmdline';
+export type Mode = 'normal' | 'insert' | 'replace' | 'visual' | 'visual-line' | 'visual-block' | 'cmdline';
 
 const SHIFT = '    ';
 const MAX_COUNT = 9999;
@@ -34,6 +34,19 @@ const MAX_COUNT = 9999;
 interface Register {
   text: string;
   linewise: boolean;
+  /**
+   * Un rectángulo de `Ctrl-v`: una pieza por línea, unidas por saltos de línea. `width` es su ancho, con el que `p`
+   * rellena las piezas cortas.
+   */
+  block?: { width: number };
+}
+
+/** Un bloque visual: filas y columnas, incluidas. `right` es `Infinity` cuando llega al final de cada línea (`$`). */
+interface BlockRect {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
 }
 
 interface Snapshot {
@@ -133,6 +146,8 @@ interface VisualChange {
   eol?: boolean;
   /** Con `>` y `<`, cuántas veces se corrió (`V3>`). `.` repite las mismas, aunque se le dé otra cuenta. */
   shift?: number;
+  /** Fue un bloque (`Ctrl-v`): `.` toma las mismas líneas y el mismo ancho (`cols`) desde el cursor. */
+  block?: boolean;
 }
 
 const SIMPLE_MOTIONS = new Set([
@@ -143,9 +158,11 @@ const ARG_MOTIONS = new Set(['f', 'F', 't', 'T', '`', "'"]);
 const OPERATORS = new Set(['d', 'c', 'y', '>', '<']);
 const SIMPLE_ACTIONS = new Set([
   'x', 'X', 'D', 'C', 's', 'S', 'Y', 'p', 'P', 'J', 'u', 'C-r', '.', '~', 'i', 'a', 'I', 'A', 'o', 'O', 'R',
-  'v', 'V', '*', '#', '/', '?', ':', 'C-a', 'C-x', 'Esc', 'C-c',
+  'v', 'V', 'C-v', '*', '#', '/', '?', ':', 'C-a', 'C-x', 'Esc', 'C-c',
 ]);
 const ARG_ACTIONS = new Set(['r', 'q', '@', 'm', 'z', 'Z']);
+/** Operadores que el bloque visual todavía no tiene: avisan en vez de hacer otra cosa que Vim. */
+const BLOCK_PENDING = new Set(['c', 's', 'C', 'S', 'R', 'I', 'A', '>', '<', 'J', 'p', 'P']);
 /** Lo que `.` repite: lo que cambia el texto. */
 const REPEATABLE = new Set([
   'x', 'X', 'D', 'C', 's', 'S', 'p', 'P', 'J', '~', 'r', 'i', 'a', 'I', 'A', 'o', 'O', 'R', 'C-a', 'C-x',
@@ -345,6 +362,8 @@ export class Vim {
   private lastFind: { cmd: string; ch: string } | null = null;
   private lastSearch: { pattern: string; forward: boolean } | null = null;
   private visualAnchor: Pos = [0, 0];
+  /** El bloque que repite `.`: manda sobre el ancla y el cursor, que una línea corta no deja poner en su columna. */
+  private repeatRect: BlockRect | null = null;
   private lastVisual: [number, number] | null = null;
   private cmdlineReturn: Mode = 'normal';
   /** El operador que espera el patrón de su búsqueda (`d/patrón<CR>`), mientras se escribe en la línea de comandos. */
@@ -409,8 +428,15 @@ export class Vim {
     return this.macroRec?.reg ?? null;
   }
 
-  /** La selección visual: inicio y fin incluidos. */
-  get selection(): { start: Pos; end: Pos; linewise: boolean } | null {
+  /**
+   * La selección visual: inicio y fin incluidos. En un bloque (`Ctrl-v`), `block` trae sus columnas, y `start` y `end`
+   * son sus esquinas de arriba a la izquierda y de abajo a la derecha.
+   */
+  get selection(): { start: Pos; end: Pos; linewise: boolean; block?: { left: number; right: number } } | null {
+    if (this.mode === 'visual-block') {
+      const { top, bottom, left, right } = this.blockRect();
+      return { start: [top, left], end: [bottom, right], linewise: false, block: { left, right } };
+    }
     if (this.mode !== 'visual' && this.mode !== 'visual-line') return null;
     const [a, b] = this.ordered(this.visualAnchor, this.cursor);
     return { start: a, end: b, linewise: this.mode === 'visual-line' };
@@ -451,6 +477,7 @@ export class Vim {
         break;
       case 'visual':
       case 'visual-line':
+      case 'visual-block':
         this.visualKey(key);
         break;
       default:
@@ -517,6 +544,14 @@ export class Vim {
     return this.lines[r].length;
   }
 
+  /**
+   * En visual por caracteres o por bloque, el cursor puede quedar sobre el salto de línea, como en Vim: `lll<C-v>l` en
+   * «abcd» llega a la columna 4, y `5l<C-v>j` sobre «ab» queda en la 2.
+   */
+  private get byChars(): boolean {
+    return this.mode === 'visual' || this.mode === 'visual-block';
+  }
+
   /** Escribiendo: en modo insertar o reemplazar (los dos son una inserción para deshacer, `.` y la cuenta). */
   private get inserting(): boolean {
     return this.mode === 'insert' || this.mode === 'replace';
@@ -526,7 +561,7 @@ export class Vim {
     this.row = Math.min(Math.max(0, this.row), this.last);
     // En visual por caracteres el cursor puede quedar sobre el salto de línea, como en Vim (con 'selection'
     // inclusive): la selección lo incluye y `d` une la línea con la siguiente.
-    const max = insert || this.mode === 'visual' ? this.lineLen() : Math.max(0, this.lineLen() - 1);
+    const max = insert || this.byChars ? this.lineLen() : Math.max(0, this.lineLen() - 1);
     this.col = Math.min(Math.max(0, this.col), max);
   }
 
@@ -539,7 +574,7 @@ export class Vim {
 
   private colFor(r: number): number {
     const len = this.lineLen(r);
-    return Math.min(this.want, this.mode === 'visual' ? len : Math.max(0, len - 1));
+    return Math.min(this.want, this.byChars ? len : Math.max(0, len - 1));
   }
 
   private fnb(r: number = this.row): number {
@@ -578,7 +613,7 @@ export class Vim {
       case 'l':
       case 'Right':
       case ' ': {
-        const max = forOp || this.mode === 'visual' ? this.lineLen() : Math.max(0, this.lineLen() - 1);
+        const max = forOp || this.byChars ? this.lineLen() : Math.max(0, this.lineLen() - 1);
         if (c >= max) return null;
         return { pos: [r, Math.min(max, c + n)], type: 'exclusive' };
       }
@@ -621,7 +656,7 @@ export class Vim {
         // el salto de línea en visual, como Vim. Sin operador falla igual (corta la macro), aunque se haya movido;
         // con un operador no falla, y desde el último carácter toma ese.
         const ranOff = p[1] >= L[p[0]].length;
-        if (forOp || this.mode !== 'visual') p = onChar(L, p);
+        if (forOp || !this.byChars) p = onChar(L, p);
         if (cmpPos(p, [r, c]) === 0 && !forOp) return null;
         return { pos: p, type: 'inclusive', fail: ranOff && !forOp };
       }
@@ -1162,9 +1197,9 @@ export class Vim {
     this.setCursor([r, this.fnb(r)]);
   }
 
-  private store(reg: string | null, text: string, linewise: boolean, kind: 'yank' | 'delete'): void {
+  private store(reg: string | null, text: string, linewise: boolean, kind: 'yank' | 'delete', block?: Register['block']): void {
     if (reg === '_') return;
-    let value: Register = { text, linewise };
+    let value: Register = block ? { text, linewise, block } : { text, linewise };
     if (reg && /^[A-Z]$/.test(reg)) {
       const low = reg.toLowerCase();
       const prev = this.registers[low];
@@ -1301,7 +1336,8 @@ export class Vim {
         return;
       case 'v':
       case 'V':
-        this.mode = a === 'v' ? 'visual' : 'visual-line';
+      case 'C-v':
+        this.mode = a === 'v' ? 'visual' : a === 'V' ? 'visual-line' : 'visual-block';
         this.visualAnchor = this.cursor;
         return;
       case '*':
@@ -1364,6 +1400,10 @@ export class Vim {
       this.fail();
       return;
     }
+    if (val.block) {
+      this.putBlock(val, n, before);
+      return;
+    }
     if (val.linewise) {
       const block = val.text.split('\n');
       const added: string[] = [];
@@ -1384,6 +1424,31 @@ export class Vim {
       this.replaceRange([this.row, at], [this.row, at], text);
       this.setCursor([this.row, at]);
     }
+  }
+
+  /**
+   * Pone un bloque como Vim (`do_put` con `MBLOCK`): cada pieza en su línea, en la misma columna, con las líneas
+   * cortas rellenas con espacios hasta ella y las que faltan agregadas al final. Cada pieza se rellena hasta el ancho del
+   * bloque, salvo la última copia en una línea que no tiene nada después.
+   */
+  private putBlock(val: Register, n: number, before: boolean): void {
+    const pieces = val.text.split('\n');
+    const width = val.block!.width;
+    // Como `p` en Vim: después del carácter del cursor, salvo en una línea vacía, donde no hay carácter.
+    const col = before || this.lineLen() === 0 ? this.col : this.col + 1;
+    pieces.forEach((piece, j) => {
+      const r = this.row + j;
+      if (r > this.last) this.lines.push('');
+      const line = this.lines[r];
+      const short = line.length <= col;
+      let ins = '';
+      for (let k = 0; k < n; k++) {
+        ins += piece;
+        if (k < n - 1 || !short) ins += ' '.repeat(Math.max(0, width - piece.length));
+      }
+      this.lines[r] = line.slice(0, col).padEnd(col, ' ') + ins + line.slice(col);
+    });
+    this.setCursor([this.row, col]);
   }
 
   private join(n: number): void {
@@ -1445,6 +1510,16 @@ export class Vim {
     const endCol = v.lines === 1 ? col + v.cols - 1 : v.cols;
     // Como en Vim, repetir no cambia las marcas '< y '>, y deshacer vuelve a donde se apretó el `.`.
     const marks = this.lastVisual;
+    if (v.block) {
+      // Un bloque se repite con sus columnas exactas aunque una línea corta no deje poner el cursor en ellas.
+      this.repeatRect = { top: row, bottom: endRow, left: col, right: v.eol ? Infinity : col + v.cols - 1 };
+      this.mode = 'visual-block';
+      this.blockOperator(v.op, lc.reg, { ch: v.ch, undoAt: [row, col] });
+      this.repeatRect = null;
+      this.lastVisual = marks;
+      this.depth--;
+      return;
+    }
     this.mode = v.linewise ? 'visual-line' : 'visual';
     this.visualAnchor = [row, col];
     // En visual, la cuenta de caracteres puede llegar al salto de línea, como en Vim.
@@ -2023,20 +2098,27 @@ export class Vim {
       this.exitVisual();
       return;
     }
-    if (k === 'v' || k === 'V') {
+    if (k === 'v' || k === 'V' || k === 'C-v') {
       done();
-      const target: Mode = k === 'v' ? 'visual' : 'visual-line';
+      const target: Mode = k === 'v' ? 'visual' : k === 'V' ? 'visual-line' : 'visual-block';
       if (this.mode === target) this.exitVisual();
       else this.mode = target;
       return;
     }
-    if (k === 'o') {
+    // `O` en un bloque va a la otra esquina de la misma línea; fuera de un bloque es `o`, como en Vim.
+    if (k === 'o' || (k === 'O' && this.mode !== 'visual-block')) {
       done();
       const c = this.cursor;
       this.setCursor(this.visualAnchor);
       this.visualAnchor = c;
       return;
     }
+    if (k === 'O') {
+      done();
+      this.swapBlockCorners();
+      return;
+    }
+    if (this.mode === 'visual-block' && this.blockKey(keys.slice(i), reg)) return;
     if (k === 'i' || k === 'a') {
       if (rest < 2) return;
       done();
@@ -2142,8 +2224,125 @@ export class Vim {
       if (m.motion === '$') this.want = Infinity;
       this.setCursor(res.pos, vertical || m.motion === '$');
       // En visual, `$` deja el cursor sobre el salto de línea (y `j` y `k` lo siguen, por la columna deseada).
-      if (this.mode === 'visual' && m.motion === '$') this.col = this.lineLen();
+      if (this.byChars && m.motion === '$') this.col = this.lineLen();
     }
+  }
+
+  /**
+   * `O` en un bloque, como `v_swap_corners` de Vim: el ancla pasa a la columna izquierda y el cursor a la derecha (o al
+   * revés, si así el cursor no se mueve). Una columna que su línea no tiene queda en el final de la línea, y el cursor
+   * guarda la que quería.
+   */
+  private swapBlockCorners(): void {
+    const [ar, ac] = this.visualAnchor;
+    const [cr, cc] = this.cursor;
+    const left = Math.min(ac, cc);
+    const right = Math.max(ac, cc);
+    const at = (r: number, c: number) => Math.min(c, this.lineLen(r));
+    let [anchorCol, col, want] = [at(ar, left), at(cr, right), right];
+    if (col === cc) [anchorCol, col, want] = [at(ar, right), at(cr, left), left];
+    this.visualAnchor = [ar, anchorCol];
+    this.col = col;
+    this.want = want;
+  }
+
+  /** Las filas y columnas del bloque visual, incluidas; tras `$`, hasta el final de cada línea. */
+  private blockRect(): BlockRect {
+    if (this.repeatRect) return this.repeatRect;
+    const [ar, ac] = this.visualAnchor;
+    return {
+      top: Math.min(ar, this.row),
+      bottom: Math.max(ar, this.row),
+      left: Math.min(ac, this.col),
+      right: this.want === Infinity ? Infinity : Math.max(ac, this.col),
+    };
+  }
+
+  /**
+   * Una tecla de operador en el bloque visual. Devuelve false si no es de un operador (un movimiento, `g` a medias).
+   * Lo que el bloque todavía no tiene (`c`, `I`, `A`, `p`…) lo dice y deja la selección como estaba.
+   */
+  private blockKey(keys: string[], reg: string | null): boolean {
+    const k = keys[0];
+    if (k === 'r') {
+      if (keys.length < 2) return true;
+      this.pending = [];
+      // `r<Esc>` no reemplaza: la selección sigue, como en Vim.
+      if (keys[1].length === 1) this.blockOperator('r', null, { ch: keys[1] });
+      return true;
+    }
+    if (k === 'g') {
+      if (keys.length < 2 || !['~', 'u', 'U'].includes(keys[1])) return false;
+      this.pending = [];
+      this.blockOperator(keys[1], reg);
+      return true;
+    }
+    // `X` y `Y` en un bloque son `d` e `y`; `D` borra desde el bloque hasta el final de cada línea.
+    const ops: Record<string, string> = { d: 'd', x: 'd', X: 'd', D: 'D', y: 'y', Y: 'y', '~': '~', u: 'u', U: 'U' };
+    if (k in ops) {
+      this.pending = [];
+      if (ops[k] === 'D') this.blockOperator('d', reg, { toEol: true });
+      else this.blockOperator(ops[k], reg);
+      return true;
+    }
+    // Los objetos de texto (`iw`, `a(`) todavía no arman un bloque: esperan su segunda tecla y avisan.
+    if ((k === 'i' || k === 'a') && keys.length < 2) return true;
+    if (BLOCK_PENDING.has(k) || k === 'i' || k === 'a') {
+      this.pending = [];
+      const what = k === 'i' || k === 'a' ? k + keys[1] : k;
+      this.message = `«${what}» todavía no funciona en el bloque visual: aquí van d, x, y, r, ~, u, U, o y O`;
+      this.fail();
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Un operador sobre el bloque visual, línea por línea, como `op_delete`, `op_yank`, `op_replace` y `op_tilde` de Vim
+   * con un bloque: cada línea pierde (o cambia) sus columnas del bloque, y el registro guarda una pieza por línea. Una
+   * línea que no llega al bloque aporta tantos espacios como su ancho (vacía si termina justo donde empieza). Un bloque
+   * hasta el final (`$`, `D`) mide hasta el final de su línea más larga, y su ancho para `p` es uno menos, como en Vim
+   * (`op_yank` resta uno a `y_width` cuando `curswant` es `MAXCOL`).
+   */
+  private blockOperator(op: string, reg: string | null, opts: { ch?: string; toEol?: boolean; undoAt?: Pos } = {}): void {
+    const rect = this.blockRect();
+    const { top, bottom, left } = rect;
+    const right = opts.toEol ? Infinity : rect.right;
+    const before: Snapshot = { lines: [...this.lines], cursor: opts.undoAt ?? [top, left] };
+    this.emptyDelete = null;
+    this.lastVisual = [top, bottom];
+    this.mode = 'normal';
+    let longest = 0;
+    for (let r = top; r <= bottom; r++) longest = Math.max(longest, this.lines[r].length);
+    const span = right === Infinity ? longest - left + 1 : right - left + 1;
+    const width = right === Infinity ? Math.max(1, span - 1) : span;
+    const pieces: string[] = [];
+    for (let r = top; r <= bottom; r++) {
+      const line = this.lines[r];
+      const end = right === Infinity ? line.length : Math.min(line.length, right + 1);
+      const piece = line.slice(left, end);
+      pieces.push(line.length < left ? ' '.repeat(span) : piece);
+      if (line.length <= left) continue;
+      let next = piece;
+      if (op === 'd') next = '';
+      else if (op === 'r') next = opts.ch!.repeat(piece.length);
+      else if (op === 'u') next = piece.toLowerCase();
+      else if (op === 'U') next = piece.toUpperCase();
+      else if (op === '~') next = [...piece].map(toggleCase).join('');
+      this.lines[r] = line.slice(0, left) + next + line.slice(end);
+    }
+    if (op === 'y' || op === 'd') this.store(reg, pieces.join('\n'), false, op === 'y' ? 'yank' : 'delete', { width });
+    this.setCursor([top, left]);
+    if (op === 'y') return;
+    if (!sameLines(before.lines, this.lines)) this.pushUndo(before);
+    // Aunque no haya cambiado nada (un bloque sobre líneas vacías), `.` lo repite, como en Vim.
+    const eol = right === Infinity;
+    this.lastChange = {
+      reg: op === 'r' ? null : reg,
+      count: null,
+      keys: [],
+      visual: { op, linewise: false, lines: bottom - top + 1, cols: eol ? 0 : span, block: true, ...(eol ? { eol } : {}), ...(op === 'r' ? { ch: opts.ch } : {}) },
+    };
   }
 
   private visualOperator(op: string, reg: string | null, undoAt?: Pos, shift?: number): void {

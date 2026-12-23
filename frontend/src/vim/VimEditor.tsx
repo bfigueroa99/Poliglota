@@ -46,7 +46,7 @@ export interface VimEditorProps {
 }
 
 /** Las teclas con Ctrl que el editor entiende; las demás (Ctrl+L, Ctrl+F…) se dejan al navegador. */
-const SUPPORTED_CTRL = new Set(['C-r', 'C-a', 'C-x', 'C-w', 'C-u', 'C-c']);
+const SUPPORTED_CTRL = new Set(['C-r', 'C-a', 'C-x', 'C-w', 'C-u', 'C-c', 'C-v']);
 
 /** Escribiendo texto (insertar o reemplazar): ahí Tab es de Vim y cada tecla cambia la línea. */
 const typing = (mode: Mode) => mode === 'insert' || mode === 'replace';
@@ -59,6 +59,7 @@ export const MODE_LABEL: Record<Mode, string> = {
   replace: 'REEMPLAZAR',
   visual: 'VISUAL',
   'visual-line': 'V-LÍNEA',
+  'visual-block': 'V-BLOQUE',
   cmdline: 'COMANDO',
 };
 
@@ -171,6 +172,8 @@ export function VimEditor(props: VimEditorProps) {
     // Fuera de los modos insertar y reemplazar, Tab no es de Vim: se deja pasar para poder salir del editor con el teclado.
     if (key === 'Tab' && !typing(vimRef.current.mode)) return;
     if (key.startsWith('C-') && !SUPPORTED_CTRL.has(key)) return;
+    // Ctrl+v escribiendo texto sigue siendo pegar: el bloque visual se abre desde normal o visual.
+    if (key === 'C-v' && typing(vimRef.current.mode)) return;
     e.preventDefault();
     feedKey(key);
   };
@@ -213,13 +216,7 @@ export function VimEditor(props: VimEditorProps) {
         />
         <div aria-hidden="true">
         {vim.lines.map((line, r) => {
-          let selFrom = -1;
-          let selTo = -1;
-          if (sel && r >= sel.start[0] && r <= sel.end[0]) {
-            selFrom = sel.linewise || r > sel.start[0] ? 0 : sel.start[1];
-            // Por caracteres, el salto de línea que entra en la selección se dibuja como una celda más, como en Vim.
-            selTo = sel.linewise ? Math.max(line.length, 1) - 1 : r < sel.end[0] ? line.length : sel.end[1];
-          }
+          const [selFrom, selTo] = selectionSpan(sel, line, r);
           const isCurrent = r === cr;
           return (
             <VimLine
@@ -285,6 +282,21 @@ export function VimEditor(props: VimEditorProps) {
       </div>
     </div>
   );
+}
+
+/**
+ * Las celdas seleccionadas de la línea `r`, incluidas, o [-1, -1]. Por caracteres, el salto de línea que entra en la
+ * selección se dibuja como una celda más, como en Vim; en un bloque, solo las columnas del bloque que la línea tiene.
+ */
+export function selectionSpan(sel: Vim['selection'], line: string, r: number): [number, number] {
+  if (!sel || r < sel.start[0] || r > sel.end[0]) return [-1, -1];
+  if (sel.block) {
+    const to = Math.min(sel.block.right, line.length - 1);
+    return sel.block.left <= to ? [sel.block.left, to] : [-1, -1];
+  }
+  const from = sel.linewise || r > sel.start[0] ? 0 : sel.start[1];
+  const to = sel.linewise ? Math.max(line.length, 1) - 1 : r < sel.end[0] ? line.length : sel.end[1];
+  return [from, to];
 }
 
 interface VimLineProps {

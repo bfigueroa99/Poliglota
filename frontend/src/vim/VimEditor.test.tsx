@@ -121,6 +121,49 @@ describe('la selección visual en pantalla', () => {
   });
 });
 
+describe('el bloque visual en pantalla', () => {
+  it('Ctrl+v muestra V-BLOQUE y pinta solo las columnas del bloque en cada línea', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<VimEditor start={'abcd\nx\nefgh'} />);
+    await user.click(screen.getByRole('textbox', { name: /Editor Vim/ }));
+    await user.keyboard('l{Control>}v{/Control}jjl');
+    expect(screen.getByText('V-BLOQUE')).toBeInTheDocument();
+    expect(runs(container, 0)).toEqual([
+      ['ch', 'a'],
+      ['ch sel', 'bc'],
+      ['ch', 'd'],
+    ]);
+    // Una línea que no llega al bloque no se pinta.
+    expect(runs(container, 1)).toEqual([['ch', 'x']]);
+    expect(runs(container, 2)).toEqual([
+      ['ch', 'e'],
+      ['ch sel', 'f'],
+      ['ch cur sel', 'g'],
+      ['ch', 'h'],
+    ]);
+    expect(await axeViolations(container)).toEqual([]);
+    await user.keyboard('d');
+    expect(container.querySelector('.vim-text')?.textContent).toBe('ad');
+    expect(screen.getByText('NORMAL')).toBeInTheDocument();
+  });
+
+  it('escribiendo, Ctrl+v no es de Vim: el navegador puede pegar', async () => {
+    const user = userEvent.setup();
+    render(<VimEditor start="ab" />);
+    const editor = screen.getByRole('textbox', { name: /Editor Vim/ });
+    await user.click(editor);
+    await user.keyboard('i');
+    const insert = new KeyboardEvent('keydown', { key: 'v', ctrlKey: true, bubbles: true, cancelable: true });
+    editor.dispatchEvent(insert);
+    expect(insert.defaultPrevented).toBe(false);
+    expect(screen.getByText('INSERTAR')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    const normal = new KeyboardEvent('keydown', { key: 'v', ctrlKey: true, bubbles: true, cancelable: true });
+    editor.dispatchEvent(normal);
+    expect(normal.defaultPrevented).toBe(true);
+  });
+});
+
 describe('el modo reemplazar en pantalla', () => {
   it('muestra REEMPLAZAR, pisa con el cursor de bloque y Tab se queda en el editor hasta salir con Esc', async () => {
     const user = userEvent.setup();
