@@ -216,6 +216,8 @@ const SIMPLE_MOTIONS = new Set([
   'h', 'j', 'k', 'l', 'w', 'W', 'b', 'B', 'e', 'E', '0', '^', '$', 'G', '%', '(', ')', '{', '}', ';', ',', 'n', 'N',
   'Left', 'Right', 'Up', 'Down', 'BS', ' ', '_', '-', '+', 'CR', '*', '#', '|', 'H', 'M', 'L',
 ]);
+/** Los que bajan o suben sin cambiar la columna deseada. */
+const VERTICAL = new Set(['j', 'k', 'Up', 'Down', 'gj', 'gk', 'gUp', 'gDown']);
 const ARG_MOTIONS = new Set(['f', 'F', 't', 'T', '`', "'"]);
 const OPERATORS = new Set(['d', 'c', 'y', '>', '<']);
 const SIMPLE_ACTIONS = new Set([
@@ -259,7 +261,7 @@ function parseMotion(keys: string[], i: number): MotionParse {
   if (k === 'g') {
     if (i + 1 >= keys.length) return 'incomplete';
     const a = keys[i + 1];
-    if (a === 'g' || a === 'e' || a === 'E' || a === '_' || a === '*' || a === '#') return { motion: 'g' + a, next: i + 2 };
+    if ('geE_*#jk0^$'.includes(a) || a === 'Down' || a === 'Up') return { motion: 'g' + a, next: i + 2 };
     return 'invalid';
   }
   return 'invalid';
@@ -824,9 +826,11 @@ export class Vim {
       this.fail();
       return;
     }
-    const vertical = ['j', 'k', 'Up', 'Down'].includes(motion);
+    const vertical = VERTICAL.has(motion);
     this.setCursor(res.pos, vertical);
-    if (motion === '$') this.want = Infinity;
+    if (motion === '$' || (motion === 'g$' && (count ?? 1) > 1)) this.want = Infinity;
+    // `<C-o>g$` pasa del último carácter: lo que se escriba va al final de la línea.
+    else if (motion === 'g$' && this.restartEdit) this.want = this.screenCol() + 1;
     // `9|` en una línea corta recuerda la columna 9 para `j` y `k`.
     if (motion === '|') this.want = (count ?? 1) - 1;
     if (res.fail) this.fail();
@@ -937,6 +941,25 @@ export class Vim {
         const nr = Math.min(this.last, r + n - 1);
         const m = /\S\s*$/.exec(L[nr]);
         return { pos: [nr, m ? charStart(L[nr], m.index) : 0], type: 'inclusive' };
+      }
+      // Las líneas de la pantalla: aquí ninguna se dobla, así que `gj` llega a lo mismo que `j`, pero por caracteres.
+      case 'gj':
+      case 'gDown':
+      case 'gk':
+      case 'gUp': {
+        const to = motion === 'gj' || motion === 'gDown' ? r + n : r - n;
+        const nr = Math.min(this.last, Math.max(0, to));
+        // Si la cuenta se pasa, el cursor llega hasta donde hay, pero falla (`nv_screengo`): cancela el operador.
+        return { pos: [nr, this.colFor(nr)], type: this.want === Infinity ? 'inclusive' : 'exclusive', fail: nr !== to };
+      }
+      case 'g0':
+        return { pos: [r, 0], type: 'exclusive' };
+      case 'g^':
+        return { pos: [r, this.fnb()], type: 'exclusive' };
+      case 'g$': {
+        const nr = Math.min(this.last, r + n - 1);
+        const end = this.byChars ? this.lineLen(nr) : charStart(L[nr], Math.max(0, this.lineLen(nr) - 1));
+        return { pos: [nr, end], type: 'inclusive', fail: nr !== r + n - 1 };
       }
       case '_': {
         if (n > 1 && r >= this.last) return null;
@@ -1216,7 +1239,8 @@ export class Vim {
     // Un movimiento que se movió pero falló (`3ge` que llega a [0, 0] antes de tiempo) deja el cursor donde llegó y
     // cancela el operador, como `clearopbeep` en Vim.
     if (res.fail) {
-      this.setCursor(res.pos);
+      this.setCursor(res.pos, VERTICAL.has(motion));
+      if (motion === 'g$') this.want = Infinity;
       return null;
     }
     // Con un operador, el último salto de `w` no pasa a la línea siguiente (`fwd_word` de Vim con `eol`): `dw` sobre la
@@ -2843,9 +2867,10 @@ export class Vim {
     // `$`), como en Vim: el bloque vuelve a tener borde en la columna del cursor.
     if (!res && ['w', 'W', 'e', 'E'].includes(m.motion) && this.want === Infinity) this.want = this.screenCol();
     if (res) {
-      const vertical = ['j', 'k', 'Up', 'Down'].includes(m.motion);
+      const vertical = VERTICAL.has(m.motion);
       if (m.motion === '$') this.want = Infinity;
       this.setCursor(res.pos, vertical || m.motion === '$');
+      if (m.motion === 'g$' && (count ?? 1) > 1) this.want = Infinity;
       if (m.motion === '|') this.want = (count ?? 1) - 1;
       // En visual, `$` deja el cursor sobre el salto de línea (y `j` y `k` lo siguen, por la columna deseada).
       if (this.byChars && m.motion === '$') this.col = this.lineLen();

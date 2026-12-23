@@ -2470,3 +2470,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207 (sigue abierto)
 - PR: #293
 - Siguiente: de #207, `gj` `gk` `g0` `g$`; `I` y `A` con texto seleccionado; `<BS>` y espacio entre líneas; el operador `=`.
+
+## Loop 173 · ISSUE · 2026-12-23
+- Qué: `gj`, `gk`, `g0`, `g^` y `g$` (y `g` con ↑ y ↓) mueven por líneas de la pantalla. Aquí ninguna se dobla, así que mueven como `j`, `k`, `0`, `^` y `$`, pero con un operador toman caracteres: `dgj` no borra dos líneas enteras.
+- Por qué: mucha gente los tiene en los dedos (o en su configuración) y aquí no hacían nada. Son de las diferencias con Vim anotadas en #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 368, frontend: tests: 3203`. 34 casos sacados de Vim 9.1. En 1500 casos al azar no queda ninguna diferencia de estos movimientos. Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), contra Vim: `<C-o>g$` escribía antes del último carácter y `2g$` en visual no seguía el final de las líneas. Arreglados los dos, con sus casos.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: las tres de turno se saltaron, con su motivo en el commit.
+- Issues: #207 (sigue abierto)
+- PR: #294
+- Siguiente: de #207, `I` y `A` con texto seleccionado (`v`, `V`); `<BS>` y espacio entre líneas; el operador `=`.
