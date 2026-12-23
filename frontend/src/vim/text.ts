@@ -9,18 +9,21 @@ import type { Pos } from '../core/types';
  */
 export const WORD_CLASS = '[\\p{L}\\p{N}_]';
 const WORD_CHAR = new RegExp(WORD_CLASS, 'u');
-const EMOJI = /\p{Extended_Pictographic}/u;
+const EMOJI = /\p{Emoji}/u;
+const MARK = /\p{M}/u;
 
 /**
  * 0 = blanco (o fin de línea), 1 = puntuación, 2 = carácter de palabra, 3 = emoji. Con `big`, todo lo no blanco es 2.
  * Un emoji es una clase aparte, como en `utf_class` de Vim (desde U+0100): `😀b` son dos palabras y `😀😀` una sola, y
- * `😀,` tampoco se junta (#207). `ch` es el carácter entero: con un emoji, sus dos mitades (ver `charAt`).
+ * `😀,` tampoco se junta (#207). La tabla de Vim se mira antes que la de palabra: así entran también las letras
+ * regionales de las banderas (🇨🇱), los tonos de piel (👍🏽) y ℹ. `ch` es el carácter entero: con un emoji, sus dos
+ * mitades (ver `charAt`).
  */
 export function charClass(ch: string | undefined, big: boolean): number {
   if (ch === undefined || ch === '' || ch === ' ' || ch === '\t') return 0;
   if (big) return 2;
-  if (WORD_CHAR.test(ch)) return 2;
-  return ch.codePointAt(0)! >= 0x100 && EMOJI.test(ch) ? 3 : 1;
+  if (ch.codePointAt(0)! >= 0x100 && EMOJI.test(ch)) return 3;
+  return WORD_CHAR.test(ch) ? 2 : 1;
 }
 
 /** El carácter entero que ocupa la columna `col`: con un emoji, sus dos mitades, también desde la segunda. */
@@ -32,7 +35,11 @@ export function charAt(line: string, col: number): string | undefined {
 
 /** La clase (ver `charClass`) del carácter que ocupa la columna `col` de la línea. */
 export function classAtCol(line: string, col: number, big: boolean): number {
-  return charClass(charAt(line, col), big);
+  // Una marca combinante (U+FE0F de ❤️, U+20E3 de 1️⃣, un acento suelto) va pegada al carácter de antes, como en Vim:
+  // toma su clase, y `dw` sobre ❤️ no deja el FE0F suelto.
+  let c = col;
+  while (c > 0 && MARK.test(charAt(line, c) ?? '')) c = charStart(line, c - 1);
+  return charClass(charAt(line, c), big);
 }
 
 function classAt(lines: string[], [r, c]: Pos, big: boolean): number {
