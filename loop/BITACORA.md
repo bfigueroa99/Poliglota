@@ -1438,3 +1438,17 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #215 (se cierra: lo que queda pasa a #207); abre #219 (QA, la portada a 1366×657)
 - PR: #220
 - Siguiente: #219, que el héroe de la portada quepa bajo el 55 % a 1366×657 sin relajar el tope
+
+## Loop 119 · ISSUE · 2026-12-23
+- Qué: el héroe de la portada vuelve a caber bajo el 55 % del alto a 1366×657 (#219), sin relajar el tope. La causa no era la nota «Gratis…» (la columna del texto mide 260 px) sino la de Peuco: `.hero-mascot { margin: 0 }` perdía contra `.mascot-says { margin: 0 0 12px }`, de la misma especificidad y más abajo en `styles.css`, y esos 12 px invisibles se sumaban a los 268 px de Peuco con la frase de cuatro líneas. La regla pasa a `.hero-welcome .hero-mascot`. `portada.e2e.ts` importa el banco de bienvenida de Peuco, avanza el reloj día por día hasta que la portada mostró todas sus frases y mide el héroe con cada una.
+- Por qué: el parte dio ISSUE y tomé #219, el «Siguiente» del Loop 118 y lo primero que ve el jugador. La frase de bienvenida cambia con el día (`useMascotLine('bienvenida', dayOf(now))`); la más larga cae el 23-12, y las otras ocupan una línea menos. Por eso la e2e pasaba unos días y otros no, también en un `dev` viejo, y el Loop 116 la anotó verde.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 140, frontend: tests: 2686, backend: tests: 282`. Sin el arreglo de CSS, la e2e nueva da `1 failed, 3 passed` a 1366×657 con `Received: 369.5625` y la frase «Hola, soy Peuco, un ave rapaz de Chile…»; con el arreglo, `4 passed`. Con una frase falsa larga en el banco, la e2e la alcanza y falla (`Received: 378.5625`); la revertí. En Chromium, con las tres frases, el borde de abajo del héroe queda así: 357,6/349,6/349,6 px a 1366×657 (tope 361,35), 358,3 a 1280×720 (tope 396) y 655/651 a 390×844, sin desborde horizontal y con `margin-bottom: 0px` en la mascota. Puerta `verificar: VERDE (126 s)` y, tras la revisión, `verificar: VERDE (117 s)`, las dos con `PUERTA VERDE · sello guardado`. `npx playwright test --trace off` completa dio `75 passed (2.1m)` y, tras la revisión, `75 passed (2.2m)`.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`). Confirmó que el selector más específico solo toca el héroe, que el manejo de la zona horaria y del año es correcto y que la holgura de 3,75 px no depende de fuentes (vienen en el build). Encontró 1 cosa que arreglar, ya arreglada:
+  - Los tres días fijos de la e2e se saltaban frases si el banco crecía: con 4 frases el hash daba los índices 3, 1 y 2, sin la frase larga. Ahora la e2e recorre días hasta ver el banco entero.
+  Un menor queda anotado: a 1024×600 el héroe pasa del 55 % (397 contra 330) con cualquier frase, y ese tamaño no se mide.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (el arreglo de la revisión); revisión: subagente (opus) · high
+- Skills: ninguna leída. El cambio es un margen de 12 px y no toca contraste, teclado, lector ni tamaños táctiles, que es lo que mira `.claude/skills/accessibility-review/SKILL.md`. Lo comprobé midiendo en Chromium.
+- Issues: Refs #219 (se cierra)
+- PR: #221
+- Siguiente: el héroe de la portada a 1024×600, que pasa del 55 % (397 contra 330) con cualquier frase; y la holgura de 3,75 px a 1366×657 con la frase larga
