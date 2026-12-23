@@ -5625,7 +5625,7 @@
         {
           "id": "visual-lineas",
           "title": "V: líneas enteras",
-          "lesson": "### Selecciona por líneas\n\n[[V]] (mayúscula) selecciona líneas completas, sin importar la columna del cursor. [[j]] y [[k]] suman líneas a la selección, y también sirven [[}]], [[G]] o una búsqueda.\n\nCon las líneas seleccionadas:\n\n- [[d]] las borra, [[y]] las copia y [[c]] las reemplaza por lo que escribas.\n- [[>]] les agrega una sangría y [[<]] se la quita.\n- [[J]] las une en una sola línea, separadas por espacios.\n- [[:]] abre la línea de comandos con el rango de la selección. Lo usarás en el último mundo.\n\n```python\ndef f():\nprint(1)      # V j > en estas dos líneas...\nprint(2)      # ...las deja con cuatro espacios de sangría\n```\n\nEn modo normal, [[>]][[>]] sangra una línea y [[<]][[<]] le quita la sangría. Con [[V]] lo haces con muchas a la vez, y ves cuáles antes de actuar.\n\n> [[J]] también existe en modo normal: une la línea actual con la siguiente. [[3]][[J]] une tres.",
+          "lesson": "### Selecciona por líneas\n\n[[V]] (mayúscula) selecciona líneas completas, sin importar la columna del cursor. [[j]] y [[k]] suman líneas a la selección, y también sirven [[}]], [[G]] o una búsqueda.\n\nCon las líneas seleccionadas:\n\n- [[d]] las borra, [[y]] las copia y [[c]] las reemplaza por lo que escribas.\n- [[>]] les agrega una sangría y [[<]] se la quita.\n- [[J]] las une en una sola línea, separadas por espacios.\n- [[:]] abre la línea de comandos con el rango de la selección. Lo usarás en el último mundo.\n\n```python\ndef f():\nprint(1)      # V j > en estas dos líneas...\nprint(2)      # ...las deja con cuatro espacios de sangría\n```\n\nEn modo normal, [[>]][[>]] sangra una línea y [[<]][[<]] le quita la sangría. Con [[V]] lo haces con muchas a la vez, y ves cuáles antes de actuar.\n\n### Columnas: [[C-v]]\n\n[[C-v]] (Ctrl y v) selecciona un **bloque**: el rectángulo que va de la columna del cursor a la del otro extremo, en cada línea. [[j]] y [[k]] le suman líneas; [[l]] o [[w]] lo ensanchan, y [[$]] lo estira hasta el final de cada línea, aunque tengan largos distintos.\n\n- [[I]] escribe **antes** del bloque y [[A]] **después**. Escribes en la primera línea y, al apretar [[Esc]], lo mismo aparece en todas.\n- [[d]], [[y]] y [[r]] borran, copian o reemplazan solo las columnas del rectángulo.\n\n```\n<C-v>jjI# <Esc>     comenta tres líneas: «# » al comienzo de cada una\n<C-v>jj$A;<Esc>     agrega «;» al final de tres líneas\n```\n\n> [[J]] también existe en modo normal: une la línea actual con la siguiente. [[3]][[J]] une tres.",
           "demo": {
             "kind": "vim",
             "start": "def f():\nprint(1)\nprint(2)\nEste texto quedó\npartido en dos.",
@@ -5822,6 +5822,34 @@
               "target": "tres\ncuatro\nuno\ndos",
               "par": 5,
               "solution": "VjdGp"
+            },
+            {
+              "kind": "vim",
+              "prompt": "Comenta las tres líneas con el bloque visual ([[C-v]]): agrega `# ` al comienzo de cada una, de una sola vez.",
+              "explain": "[[C-v]] empieza un bloque y [[j]][[j]] lo estira por la primera columna de las tres líneas. [[I]] escribe antes del bloque: `# ` queda en la primera línea y, al apretar [[Esc]], aparece en las tres.",
+              "hint": "Marca la primera columna de las tres líneas y escribe antes de ella.",
+              "start": "x = 1\ny = 2\nz = 3",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "# x = 1\n# y = 2\n# z = 3",
+              "par": 7,
+              "solution": "<C-v>jjI# <Esc>"
+            },
+            {
+              "kind": "vim",
+              "prompt": "Con el bloque visual ([[C-v]]), agrega `;` al final de las tres líneas, aunque tengan largos distintos.",
+              "explain": "[[C-v]][[j]][[j]] marca un bloque en las tres líneas y [[$]] lo estira hasta el final de cada una, sea cual sea su largo. [[A]] escribe después del bloque: el `;` de la primera línea aparece en todas al apretar [[Esc]].",
+              "hint": "Sin [[$]], el bloque tiene un solo ancho y [[A]] rellena con espacios las líneas cortas.",
+              "start": "let a = 1\nlet total = 20\nlet b = 3",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "let a = 1;\nlet total = 20;\nlet b = 3;",
+              "par": 7,
+              "solution": "<C-v>jj$A;<Esc>"
             }
           ]
         },
