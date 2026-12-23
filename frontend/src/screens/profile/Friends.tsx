@@ -4,8 +4,9 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { api, type ApiResult, type FriendsList } from '../../api';
-import { useGame } from '../../state';
+import { hrefFor, useGame } from '../../state';
 import { Flame } from '../../ui/common';
+import { FRIENDS_SECTION, focusSection } from '../../ui/focus';
 import { plural } from '../../ui/plural';
 import { ShareBox } from '../../ui/Share';
 
@@ -14,6 +15,8 @@ const OFFLINE = 'No hay conexión con el servidor. Prueba de nuevo en un rato.';
 const dayName = (date: Date) => date.toLocaleDateString('es', { day: 'numeric', month: 'long' });
 /** Un código se lee y se dicta mejor en dos partes; al usarlo, el guion no cuenta. */
 const readable = (code: string) => `${code.slice(0, 5)}-${code.slice(5)}`;
+/** El enlace de una invitación. El código va después de `#`, que el navegador no manda a ningún servidor. */
+const inviteLink = (code: string) => `${window.location.href.split('#')[0]}${hrefFor({ name: 'profile', friendCode: code })}`;
 
 /** Lo que pide un «sí» antes de hacerse. */
 interface Pending {
@@ -25,12 +28,58 @@ interface Pending {
 /** Dónde va el foco cuando el botón que se apretó desaparece con el cambio. */
 type FocusAfter = 'heading' | 'invite';
 
-export function Friends() {
-  const { online, user } = useGame();
-  return online && user ? <FriendsCard key={user.username} username={user.username} /> : null;
+/** `invitedWith`: el código del enlace con que se abrió el perfil (`#amigos-<código>`), si se abrió con uno. */
+export function Friends({ invitedWith: fromLink }: { invitedWith?: string }) {
+  const { online, checking, user } = useGame();
+  const name = online ? user?.username : undefined;
+  // El código que ya se usó se olvida aunque la sesión se cierre y entre otra persona.
+  const [used, setUsed] = useState<string>();
+  const invitedWith = fromLink === used ? undefined : fromLink;
+  const before = useRef<string>(undefined);
+
+  // La sesión se comprueba después de abrir la pantalla, y la cuenta puede crearse aquí mismo: cuando la tarjeta aparece,
+  // el foco va a ella. A quien ya está escribiendo no se lo quita.
+  useEffect(() => {
+    // Al cerrar sesión no: ahí el foco es de la tarjeta de la cuenta.
+    const left = before.current && !name;
+    before.current = name;
+    if (!invitedWith || checking || left) return;
+    const id = window.requestAnimationFrame(() => {
+      if (!document.activeElement?.matches('input, textarea')) focusSection(FRIENDS_SECTION);
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [invitedWith, checking, name]);
+
+  if (name) return <FriendsCard key={name} username={name} invitedWith={invitedWith} onUsed={() => setUsed(invitedWith)} />;
+  return invitedWith && !checking ? <InvitedGuest online={online} /> : null;
 }
 
-function FriendsCard({ username }: { username: string }) {
+/** Quien abre un enlace sin haber entrado: qué es y qué falta. El código sigue en la dirección, así que al entrar aparece. */
+function InvitedGuest({ online }: { online: boolean }) {
+  const titleId = useId();
+  return (
+    <section id={FRIENDS_SECTION} aria-labelledby={titleId} className="friends">
+      <h2 className="section-title" id={titleId}>Racha con amigos</h2>
+      <div className="card friends-card">
+        {online ? (
+          <>
+            <p>
+              Te invitaron a compartir la racha. Para responder hace falta una cuenta: entra o crea una, y el código del
+              enlace quedará puesto.
+            </p>
+            <button className="btn ghost" type="button" onClick={() => document.getElementById('cuenta-usuario')?.focus()}>
+              Entrar o crear una cuenta
+            </button>
+          </>
+        ) : (
+          <p>Te invitaron a compartir la racha, pero ahora no hay conexión con el servidor. Abre el enlace otra vez en un rato.</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function FriendsCard({ username, invitedWith, onUsed }: { username: string; invitedWith?: string; onUsed: () => void }) {
   const { sync } = useGame();
   const [list, setList] = useState<FriendsList | null>(null);
   const [failed, setFailed] = useState(false);
@@ -65,6 +114,14 @@ function FriendsCard({ username }: { username: string }) {
   useEffect(() => {
     void load();
   }, [load, justSaved]);
+
+  // El enlace solo llena el campo: enviar la solicitud, que muestra el nombre de usuario, lo decide quien lo abrió.
+  useEffect(() => {
+    if (!invitedWith) return;
+    setCode(readable(invitedWith));
+    setError(null);
+    setNote('El código del enlace ya está puesto. Si conoces a quien te lo dio, envía la solicitud.');
+  }, [invitedWith]);
 
   useLayoutEffect(() => {
     if (focusAfter.current === 'heading') heading.current?.focus();
@@ -118,11 +175,16 @@ function FriendsCard({ username }: { username: string }) {
     e.preventDefault();
     if (!code.trim()) return;
     const ok = await change(() => api.changeFriends('POST', 'redeem/', { code: code.trim() }), 'Solicitud enviada.', null, 'code');
-    if (ok) setCode('');
+    if (!ok) return;
+    setCode('');
+    // El código ya se usó: al recargar no vuelve a aparecer. `replaceState` no cambia de pantalla ni mueve el foco.
+    if (!invitedWith) return;
+    window.history.replaceState(null, '', hrefFor({ name: 'profile' }));
+    onUsed();
   };
 
   return (
-    <section aria-labelledby={titleId} className="friends">
+    <section id={FRIENDS_SECTION} aria-labelledby={titleId} className="friends">
       <h2 className="section-title" id={titleId} ref={heading} tabIndex={-1}>Racha con amigos</h2>
       <div className="card friends-card">
         <p className="muted small">
@@ -139,7 +201,7 @@ function FriendsCard({ username }: { username: string }) {
         )}
 
         {/* Una región que ya estaba, para que el lector de pantalla anuncie lo que cambia. */}
-        <p role="status" aria-labelledby={titleId} className="muted small friends-note">{note}</p>
+        <p role="status" aria-labelledby={titleId} className="muted small friends-note">{list ? note : ''}</p>
         {error?.at === 'list' && <p role="alert" className="friends-error">{error.text}</p>}
 
         {list && (
@@ -239,8 +301,9 @@ function FriendsCard({ username }: { username: string }) {
                 {list.invite ? (
                   <>
                     <ShareBox text={readable(list.invite.code)} label="Copiar código" copiedNote="Código copiado al portapapeles." />
+                    <ShareBox text={inviteLink(list.invite.code)} label="Copiar enlace" copiedNote="Enlace copiado al portapapeles." />
                     <p className="muted small">
-                      Dáselo a la persona que quieras. Sirve una vez y vence el {dayName(new Date(list.invite.expiresAt))}.
+                      Dale el código o el enlace a la persona que quieras. Sirve una vez y vence el {dayName(new Date(list.invite.expiresAt))}.
                     </p>
                     <button
                       className="link-btn"

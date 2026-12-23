@@ -83,8 +83,8 @@ Una racha se da por cortada con un día de margen, por los husos y por lo que se
 
 ## Segundo tramo
 
-- **Un enlace** (`#amigos-<código>`) además del código escrito. Abrirlo solo llenaría el campo: enviar la solicitud seguiría
-  siendo un botón.
+- **Un enlace** (`#amigos-<código>`) además del código escrito. Hecho en el Loop 145: abrirlo solo llena el campo, y enviar
+  la solicitud sigue siendo un botón.
 - **Un festejo** al cumplir 7, 30 o 100 días compartidos, solo en el perfil.
 - **Mostrar si hoy ya jugaron los dos**, si Benjamin lo quiere, quizás solo cuando ambos lo enciendan.
 - **Apagarlo del todo**: un ajuste «No quiero compartir mi racha» que deje la cuenta fuera, y uno del servidor para una

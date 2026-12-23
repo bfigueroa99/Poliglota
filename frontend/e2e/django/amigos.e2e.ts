@@ -49,13 +49,18 @@ test('dos personas comparten la racha con un código: aceptan las dos, y una la 
   await tarjeta(page).getByRole('button', { name: 'Crear un código' }).focus();
   await page.keyboard.press('Enter');
   await expect(tarjeta(page).getByRole('button', { name: 'Copiar código' })).toBeFocused();
-  const codigo = (await tarjeta(page).locator('.share-text').textContent()) ?? '';
+  const codigo = (await tarjeta(page).locator('.share-text').first().textContent()) ?? '';
   expect(codigo).toMatch(/^[2-9A-Z]{5}-[2-9A-Z]{5}$/);
   await revisar(page, 'computador-codigo');
 
-  // Beto lo usa: no sabe todavía de quién es.
+  // Beto abre el enlace: el código queda puesto y nada se envía solo. No sabe todavía de quién es.
+  const enlace = (await tarjeta(page).locator('.share-text').nth(1).textContent()) ?? '';
+  await telefono.goto(enlace);
+  await expect(tarjeta(telefono).getByRole('heading', { name: 'Racha con amigos' })).toBeFocused();
+  await expect(tarjeta(telefono).getByLabel('Código que te dieron')).toHaveValue(codigo);
+  await expect(tarjeta(telefono)).not.toContainText('Solicitud enviada el');
+  await revisar(telefono, 'telefono-enlace');
   await tarjeta(telefono).getByLabel('Código que te dieron').focus();
-  await telefono.keyboard.type(codigo.toLowerCase());
   await telefono.keyboard.press('Enter');
   await expect(tarjeta(telefono)).toContainText('Solicitud enviada el');
   await expect(tarjeta(telefono)).not.toContainText(ana);

@@ -170,6 +170,16 @@ describe('rutas', () => {
     expect(parseRoute('#perfil-ajustes')).toEqual({ name: 'home' });
   });
 
+  it('el enlace de una invitación: `#amigos-<código>`, como lo haya dejado quien lo pasó; uno roto abre el perfil', () => {
+    const route = { name: 'profile', friendCode: 'ABCDE23456' };
+    expect(hrefFor({ name: 'profile', friendCode: 'ABCDE23456' })).toBe('#amigos-ABCDE23456');
+    for (const hash of ['#amigos-ABCDE23456', '#amigos-abcde-23456', '#amigos-ABCDE%2023456', '#amigos-ABCDE23456.']) expect(parseRoute(hash)).toEqual(route);
+    // Corto, largo, con letras que ningún código lleva (I, L, O, 0, 1) o con otra cosa.
+    for (const hash of ['#amigos-', '#amigos-ABCDE2345', '#amigos-ABCDE234567', '#amigos-ABCDE2345O', '#amigos-ILOVE23456', '#amigos-<b>hola</b>']) {
+      expect(parseRoute(hash)).toEqual({ name: 'profile' });
+    }
+  });
+
   it('la guía de un mundo, y abierta en un nivel (un resultado del buscador): `#guia-vim--1--objetos-palabra`', () => {
     expect(hrefFor({ name: 'guide', trackId: 'vim', worldIndex: 1 })).toBe('#guia-vim--1');
     expect(hrefFor({ name: 'guide', trackId: 'vim', worldIndex: 1, levelId: 'objetos-palabra' })).toBe('#guia-vim--1--objetos-palabra');
