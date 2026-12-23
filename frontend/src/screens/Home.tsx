@@ -49,8 +49,8 @@ export function Home() {
   const groundDrawing = useHeroGround(welcome ? 'welcome' : 'back', { hero: heroRef, copy: copyRef, title: titleRef });
   const heading = fresh ? 'Aprende a programar jugando' : '¡Sigamos!';
   // Una partida que quedó a medias (la pestaña se recargó o se cerró): va primero (#240). La de un nivel, si su pista
-  // sigue; la legendaria, si además el nivel sigue con sus 3 estrellas; la de una prueba, si su mundo sigue y todavía no está terminado; la del repaso o del reto, si es de hoy (y el
-  // reto no se terminó en otra parte).
+  // sigue; la legendaria, si además el nivel sigue con sus 3 estrellas; la de una prueba, si su mundo sigue y todavía
+  // no está terminado; la del repaso o del reto, si es de hoy (y el reto no se terminó en otra parte).
   const [saved, setSaved] = useState<SavedPlay | null>(() => loadSavedPlay());
   const savedTrack = saved && saved.trackId !== undefined ? tracks.find((t) => t.id === saved.trackId) : undefined;
   // Una prueba cuyo mundo ya no está, o ya se terminó (en otra pestaña o en otro dispositivo), no tiene qué saltar.
@@ -124,7 +124,7 @@ export function Home() {
           )}
           {discarded && <DiscardedNote />}
           {/* Si la partida a medias es del nivel que viene, «Continuar» la repetiría: basta con la de la partida. */}
-          {resume && lastTrack && !welcome && !(offered && saved && kindOf(saved) === 'level' && saved.trackId === lastTrack.id && saved.levelId === resume.id) && (
+          {resume && lastTrack && !welcome && !(offered && saved?.trackId === lastTrack.id && saved.levelId === resume.id) && (
             <ResumeCard track={lastTrack} level={resume} primary={due === 0 && !offered} />
           )}
           {/* Con el repaso de hoy a medias, la tarjeta ya lleva a él. */}

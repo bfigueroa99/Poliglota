@@ -1,7 +1,8 @@
-// La partida a medias de un nivel (también en modo legendario), del repaso del día, del reto del día o de la prueba para
-// saltar un mundo, guardada en este dispositivo para que sobreviva a recargar la página o a que el teléfono descarte la pestaña (#240). No es
-// parte del progreso: no viaja al backend ni a otro dispositivo, y no cambia `Progress`. Hay un solo lugar: empezar a
-// jugar otra lo reemplaza. Vence a las 24 h; la del repaso y la del reto, además, son de su día.
+// La partida a medias de un nivel (también en modo legendario), del repaso del día, del reto del día o de la prueba
+// para saltar un mundo, guardada en este dispositivo para que sobreviva a recargar la página o a que el teléfono
+// descarte la pestaña (#240). No es parte del progreso: no viaja al backend ni a otro dispositivo, y no cambia
+// `Progress`. Hay un solo lugar: empezar a jugar otra lo reemplaza. Vence a las 24 h; la del repaso y la del reto,
+// además, son de su día.
 //
 // Se guarda lo que la partida necesita para seguir igual: qué ejercicios trae (por su clave), la cola que falta, el
 // ejercicio en curso (con la ayuda o la solución ya vistas: ya costaron) y los contadores (vidas, errores, combo y lo
@@ -18,8 +19,8 @@ const ID = /^[a-z0-9]{8,40}$/;
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Qué se jugaba: un nivel, el modo legendario de un nivel, el repaso del día, el reto del día o la prueba para saltar un
- * mundo. */
+/** Qué se jugaba: un nivel, el modo legendario de un nivel, el repaso del día, el reto del día o la prueba para
+ * saltar un mundo. */
 export type SavedKind = 'level' | 'legendary' | 'review' | 'daily' | 'placement';
 
 export interface SavedItem {

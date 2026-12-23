@@ -128,8 +128,9 @@ export interface PlaySpec {
   daily?: DailyChallenge;
   /** El examen de una certificación: de qué pista y cuántas preguntas tienen que salir bien. */
   exam?: { trackId: string; trackName: string; pass: number };
-  /** Una partida guardada a medias (core/resume.ts), de un nivel (legendario o no), del repaso del día, del reto del día
-   * o de la prueba para saltar un mundo: se sigue desde ahí, sin la lección. `items` tiene que ser el de la partida guardada. */
+  /** Una partida guardada a medias (core/resume.ts), de un nivel (legendario o no), del repaso del día, del reto del
+   * día o de la prueba para saltar un mundo: se sigue desde ahí, sin la lección. `items` tiene que ser el de la partida
+   * guardada. */
   resume?: SavedPlay;
 }
 
@@ -185,9 +186,9 @@ export function Player({ spec }: { spec: PlaySpec }) {
   const legendary = spec.mode === 'legendary';
   // En el examen no hay ayudas y cada pregunta se responde una vez: la equivocada no vuelve al final.
   const exam = spec.mode === 'exam';
-  // Se guardan a medias un nivel (también en modo legendario), el repaso del día, el reto del día y la prueba para saltar
-  // un mundo (#240); el desafío, la práctica y repasar por adelantado todavía no. El examen no se reanuda: ver «Una
-  // partida a medias» en docs/DISEÑO.md.
+  // Se guardan a medias un nivel (también en modo legendario), el repaso del día, el reto del día y la prueba para
+  // saltar un mundo (#240); el desafío, la práctica y repasar por adelantado todavía no. El examen no se reanuda: ver
+  // «Una partida a medias» en docs/DISEÑO.md.
   const saveKind: SavedKind | null =
     spec.mode === 'level' && spec.level
       ? 'level'
@@ -538,14 +539,17 @@ export function Player({ spec }: { spec: PlaySpec }) {
       return;
     }
     if (phase !== 'play') return;
-    // El repaso, el reto y la prueba no tienen lección: abrirlos no es jugarlos. Hasta la primera respuesta (o la ayuda), no
-    // ocupan el único lugar, que puede tener la partida a medias de un nivel. El legendario, como el nivel, ya empezó al
-    // dejar atrás sus reglas.
+    // El repaso, el reto y la prueba no tienen lección: abrirlos no es jugarlos. Hasta la primera respuesta (o la
+    // ayuda), no ocupan el único lugar, que puede tener la partida a medias de un nivel. El legendario, como el nivel,
+    // ya empezó al dejar atrás sus reglas.
     if (saveKind !== 'level' && saveKind !== 'legendary' && !ownsSaved.current && !turn.revealed && !turn.hint && !turn.gaveUp) return;
     let rest = queue;
     let at = { index: turn.index, attempt: turn.attempt, hint: turn.hint, gaveUp: turn.gaveUp };
     if (turn.revealed) {
       if (outOfHearts) {
+        // El legendario sin vidas ya terminó: se cierra, y otra pestaña que lo retomó no lo puede ganar después del
+        // error. El nivel no: «Seguir con lo que falta» sigue esta misma partida. La prueba se cierra en `finish`.
+        if (saveKind === 'legendary') closePlay(playId.current);
         forget();
         return;
       }

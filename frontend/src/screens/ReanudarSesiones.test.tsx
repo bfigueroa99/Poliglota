@@ -459,7 +459,8 @@ describe('el modo legendario a medias', () => {
     expect(screen.getByText(title)).toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
 
-    // El mismo nivel, jugado normal: empieza su ronda desde el principio y no pisa la legendaria.
+    // El mismo nivel, jugado normal: empieza su ronda desde el principio, con sus ejercicios y no con los tres de la
+    // legendaria, y abrirlo no la pisa.
     cleanup();
     renderApp(`#nivel-python--${level.id}`);
     expect(await screen.findByRole('button', { name: 'Empezar la ronda' })).toBeInTheDocument();
@@ -471,6 +472,14 @@ describe('el modo legendario a medias', () => {
     expect(screen.queryByRole('button', { name: 'Empezar el intento' })).not.toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Avance' })).toHaveAttribute('aria-valuetext', '1 de 3 ejercicios');
     expect(await axeViolations()).toEqual([]);
+
+    // Jugar el nivel normal sí la reemplaza, y con los ejercicios de su ronda.
+    cleanup();
+    await setup();
+    renderApp(`#nivel-python--${level.id}`);
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Empezar la ronda' }));
+    expect(screen.getByRole('progressbar', { name: 'Avance' })).not.toHaveAttribute('aria-valuetext', '0 de 3 ejercicios');
+    expect(loadSavedPlay()).not.toMatchObject({ kind: 'legendary' });
   });
 
   it('la partida a medias del nivel no se juega como legendaria: el legendario empieza con los suyos', async () => {
