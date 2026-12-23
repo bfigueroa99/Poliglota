@@ -2127,3 +2127,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #266; nuevo #270
 - PR: #272
 - Siguiente: #270, el perfil y el mapa de Vim con la letra del navegador al 200 %.
+
+## Loop 151 · ISSUE · 2026-12-23
+- Qué: el editor Vim suma las oraciones: `(`, `)`, `is` y `as`, con operador, cuenta, `.` y en visual. `gu`, `gU` y `g~` dejan el cursor donde empieza el rango.
+- Por qué: #207. El motor no las conocía, y son de los objetos de texto que más se usan al escribir prosa.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, backend: tests: 362, frontend: tests: 3098`.
+  - `engine.test.ts`: 27 casos nuevos con lo esperado de `loop.py vim`; el motor de `dev` los falla.
+  - Contra Vim, 1500 casos al azar de oraciones: 2 distintos, los dos con `vip` antes.
+  - Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Un bloqueo, arreglado con su prueba: faltaba el final del bucle de `findsent`, y `d9)` borraba todo en vez de fallar. Queda dicho: ``dis`` `` en un caso rebuscado deja el cursor una columna más allá, y una cuenta enorme sobre un texto de 100 mil caracteres tarda.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `tech-debt` (de turno): las oraciones van en `sentences.ts`, porque `engine.ts` ya pasa de 3400 líneas. Saltadas `query-discipline` y `design-critique`: ni base ni pantallas.
+- Issues: Refs #207
+- PR: #273
+- Siguiente: #207, los objetos de etiqueta (`it` y `at`), que el motor no tiene.
