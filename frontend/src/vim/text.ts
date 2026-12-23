@@ -13,6 +13,17 @@ const EMOJI = /\p{Emoji}/u;
 const MARK = /\p{M}/u;
 
 /**
+ * Dónde empieza y dónde termina una palabra en un patrón (`\<` y `\>`), como en el `regexp.c` de Vim: donde cambia la
+ * clase (ver `charClass`) y la nueva, o la que termina, es de palabra (2) o un emoji (3). Así `\<😀\>` encuentra un
+ * emoji suelto y no el de `😀😀`, y `😀b` tiene un límite entre los dos. Una marca combinante va con el carácter de
+ * antes: no abre ni cierra nada. Para una RegExp con la bandera `u` (#207).
+ */
+const EMOJI_CHAR = '(?:(?![\\x00-\\xff])\\p{Emoji})';
+const WORD_ONLY = `(?:(?!${EMOJI_CHAR})${WORD_CLASS})`;
+export const WORD_START = [WORD_ONLY, EMOJI_CHAR].map((c) => `(?<!${c}\\p{M}*)(?=${c})`).join('|');
+export const WORD_END = [WORD_ONLY, EMOJI_CHAR].map((c) => `(?<=${c}\\p{M}*)(?!\\p{M}|${c})`).join('|');
+
+/**
  * 0 = blanco (o fin de línea), 1 = puntuación, 2 = carácter de palabra, 3 = emoji. Con `big`, todo lo no blanco es 2.
  * Un emoji es una clase aparte, como en `utf_class` de Vim (desde U+0100): `😀b` son dos palabras y `😀😀` una sola, y
  * `😀,` tampoco se junta (#207). La tabla de Vim se mira antes que la de palabra: así entran también las letras
@@ -193,6 +204,37 @@ export function wordObject(lines: string[], [r, c]: Pos, big: boolean, around: b
     [r, s],
     [r, e],
   ];
+}
+
+/**
+ * Lo que buscan `*` y `#`, como `find_ident_at_pos` de Vim: la palabra bajo el cursor o la primera que le sigue en la
+ * línea; si no queda ninguna, la cadena que no es palabra (puntuación) bajo el cursor o después. Un emoji cuenta como
+ * palabra (su clase es mayor que 2). Devuelve el inicio, el fin (excluido) y si es palabra; null si no hay nada (#207).
+ */
+export function identUnderCursor(line: string, col: number): { start: number; end: number; keyword: boolean } | null {
+  // Los caracteres como los ve Vim: un emoji entero, con sus marcas combinantes pegadas.
+  const cells: { start: number; cls: number }[] = [];
+  for (let c = 0; c < line.length; c += widthAt(line, c)) {
+    if (cells.length > 0 && MARK.test(charAt(line, c) ?? '')) continue;
+    cells.push({ start: c, cls: classAtCol(line, c, false) });
+  }
+  const end = (k: number) => (k + 1 < cells.length ? cells[k + 1].start : line.length);
+  const from = cells.findIndex((_, k) => end(k) > col);
+  if (from < 0) return null;
+  for (const keyword of [true, false]) {
+    let j = from;
+    // 1. Hasta el principio de una palabra (o, en la segunda vuelta, de algo que no sea blanco).
+    while (j < cells.length && (cells[j].cls === 0 || (keyword && cells[j].cls === 1))) j++;
+    if (j === cells.length) continue;
+    // 2. Atrás, hasta el principio de esa palabra o cadena.
+    const cls = cells[j].cls;
+    while (j > 0 && cells[j - 1].cls === cls) j--;
+    // 3. Adelante, hasta su fin: la palabra, mientras siga su clase; la cadena, hasta un blanco.
+    let k = j;
+    while (k + 1 < cells.length && (keyword ? cells[k + 1].cls === cls : cells[k + 1].cls !== 0)) k++;
+    return { start: cells[j].start, end: end(k), keyword };
+  }
+  return null;
 }
 
 // ── `aw` e `iw` con cuenta ─────────────────────────────────────────────────────
