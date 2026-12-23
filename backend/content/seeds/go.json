@@ -111,7 +111,7 @@
               "lineFeedback": {
                 "2": "Se importa `fmt` y más abajo se usa `fmt.Println`: el import está bien y no sobra.",
                 "6": "`main` no recibe ni devuelve nada, y su `{` va en la misma línea, como pide Go.",
-                "7": "Una función puede usar una variable declarada fuera de ella. El problema está en cómo se declaró."
+                "7": "Una función puede usar una variable declarada fuera de ella: aquí `contador` se ve sin problema."
               }
             },
             {
@@ -2975,7 +2975,7 @@
               "answer": 5,
               "lineFeedback": {
                 "0": "El resultado con nombre, `(err error)`, es lo que le permite a la función diferida cambiar lo que se devuelve.",
-                "1": "Empezar así un `defer` con una función anónima está bien. Mira cómo termina.",
+                "1": "El compilador marca esta línea, pero empezar así un `defer` está bien: lo que hay que corregir está en otra.",
                 "2": "`recover()` va dentro de la función diferida, y devuelve `nil` si no hubo pánico: esta comprobación es la correcta.",
                 "3": "Convertir el pánico en un error es la idea, y `%v` sirve para mostrar cualquier valor.",
                 "6": "`panic` acepta cualquier valor, también un texto. Aquí se usa para probar que `recover` lo atrapa."
@@ -3602,7 +3602,7 @@
               ],
               "answer": 1,
               "lineFeedback": {
-                "4": "La función usa la restricción `Numero` como corresponde. Mira qué tipos deja pasar esa restricción.",
+                "4": "La función usa la restricción `Numero` como corresponde: `T` es el tipo de los elementos y el del resultado.",
                 "5": "`var total T` parte en el valor cero del tipo, sea cual sea. Es la forma normal de empezar una suma genérica.",
                 "7": "`+=` vale porque todos los tipos de la restricción se pueden sumar.",
                 "12": "Así se declara un tipo propio a partir de `float64`, y no hay nada que corregir: es lo que queremos poder sumar.",
@@ -3877,7 +3877,7 @@
               ],
               "answer": 3,
               "lineFeedback": {
-                "1": "`x.(type)` solo se puede escribir en un `switch` así, y guarda en `v` el valor ya convertido.",
+                "1": "`x.(type)` solo se puede escribir en un `switch` así, y `v` toma en cada `case` el tipo que le toca.",
                 "2": "Un `case` puede juntar varios tipos. Es válido, pero tiene una consecuencia para `v`.",
                 "5": "En este `case` hay un solo tipo, así que `v` es un `string`, y `+` une textos."
               }
