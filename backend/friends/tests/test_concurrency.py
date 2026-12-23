@@ -2,14 +2,16 @@
 
 import threading
 import time
-from unittest import skipUnless
+from datetime import timedelta
+from unittest import mock, skipUnless
 
 from django.core.cache import cache
 from django.db import connection
 from django.test import TransactionTestCase
+from django.utils import timezone
 
 from friends import service
-from friends.models import FriendBlock, Friendship
+from friends.models import DailyStreak, FriendBlock, Friendship
 
 from .helpers import FreshLimitsMixin, Player, ask, befriend
 
@@ -84,3 +86,69 @@ class AtOnceTests(FreshLimitsMixin, TransactionTestCase):
 
         self.at_once(lambda: service.block(ana.user, friendship), leave_and_ask)
         self.assertFalse(FriendBlock.objects.exists() and Friendship.objects.exists())
+
+    def in_the_middle_of(self, first, second) -> list[str]:
+        """`first` lee y, antes de su candado, `second` corre entera en otra conexión: el orden que al azar sale a veces."""
+        read, done, lock = threading.Event(), threading.Event(), service._lock
+        waiting = threading.local()
+
+        def wait_for_the_other(*ids):
+            if getattr(waiting, "here", False):
+                read.set()
+                done.wait(10)
+            lock(*ids)
+
+        def run_first():
+            waiting.here = True
+            first()
+
+        def run_second():
+            read.wait(10)
+            try:
+                second()
+            finally:
+                done.set()
+
+        with mock.patch.object(service, "_lock", wait_for_the_other):
+            return self.at_once(run_first, run_second)
+
+    def test_blocking_also_reaches_what_was_asked_while_it_waited(self):
+        ana, beto = Player("ana"), Player("beto")
+        befriend(ana, beto)
+        friendship = ana.friends()["friends"][0]["id"]
+        code = ana.code()
+
+        def leave_and_ask():
+            service.remove(beto.user, friendship)
+            service.redeem(beto.user, code)
+
+        self.assertEqual(self.in_the_middle_of(lambda: service.block(ana.user, friendship), leave_and_ask), ["ok", "ok"])
+        self.assertTrue(FriendBlock.objects.exists())
+        self.assertFalse(Friendship.objects.exists())
+
+    def test_accepting_while_the_other_withdraws_is_never_an_error(self):
+        ana, beto = Player("ana"), Player("beto")
+        for _ in range(4):
+            ask(ana, beto)
+            request = ana.friends()["requests"][0]["id"]
+            accepted, withdrawn = self.at_once(lambda: service.accept(ana.user, request), lambda: service.remove(beto.user, request))
+            self.assertIn(accepted, ("ok", service.NOT_FOUND))
+            self.assertEqual(withdrawn, "ok")
+            self.assertFalse(Friendship.objects.exists())
+
+    def test_two_friends_who_look_at_once_see_the_same(self):
+        ana, beto, cami = Player("ana"), Player("beto"), Player("cami")
+        for player in (ana, beto, cami):
+            player.streak(9, days_ago=1)
+        befriend(ana, beto)
+        befriend(cami, beto)
+        Friendship.objects.update(accepted_on=timezone.localdate() - timedelta(days=20))
+        DailyStreak.objects.all().delete()
+        seen = {}
+
+        def look(player):
+            seen[player.user.username] = [f["days"] for f in service.overview(player.user)["friends"]]
+
+        self.assertEqual(self.at_once(lambda: look(ana), lambda: look(cami)), ["ok", "ok"])
+        self.assertEqual(seen, {"ana": [9], "cami": [9]})
+        self.assertEqual(DailyStreak.objects.filter(user=beto.user).count(), 1)

@@ -1,15 +1,19 @@
 """La API de la racha con amigos: los dos aceptan, cada uno ve lo mínimo y nadie más ve ni toca nada."""
 
+import re
 from datetime import timedelta
+from unittest import mock
 
 from django.core.cache import cache
+from django.db import connection
 from django.test import Client, TestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from friends import service
-from friends.models import FriendBlock, FriendInvite, Friendship
+from friends.models import DailyStreak, FriendBlock, FriendInvite, Friendship
 
-from .helpers import FRIENDS, FreshLimitsMixin, Player, ask, befriend
+from .helpers import FRIENDS, FreshLimitsMixin, Player, ask, befriend, later
 
 GHOST = "00000000-0000-4000-8000-000000000000"
 
@@ -41,8 +45,8 @@ class InvitationTests(FriendsTestCase):
 
         accepted = self.ana.post(f"{request[0]['id']}/accept/")
         self.assertEqual(accepted.status_code, 200)
-        self.assertEqual(accepted.json()["friends"], [{"id": request[0]["id"], "username": "beto", "days": 1, "today": True}])
-        self.assertEqual(self.beto.friends()["friends"], [{"id": request[0]["id"], "username": "ana", "days": 1, "today": True}])
+        self.assertEqual(accepted.json()["friends"], [{"id": request[0]["id"], "username": "beto", "days": 0}])
+        self.assertEqual(self.beto.friends()["friends"], [{"id": request[0]["id"], "username": "ana", "days": 0}])
 
     def test_the_guest_does_not_learn_whose_code_it_was_until_accepted(self):
         """Un código encontrado o adivinado no dice de quién es: ni al usarlo ni en la lista de solicitudes enviadas."""
@@ -58,9 +62,10 @@ class InvitationTests(FriendsTestCase):
         self.beto.streak(7)
         befriend(self.ana, self.beto)
         Friendship.objects.update(accepted_on=timezone.localdate() - timedelta(days=6))
-        # Ni la racha propia de Ana (40), ni su XP, ni sus niveles, ni cuándo jugó: el objeto entero, clave por clave.
+        # Ni la racha propia de Ana (40), ni su XP, ni sus niveles, ni si jugó hoy: el objeto entero, clave por clave. De
+        # los 7 días desde que aceptaron, cuentan 6: hasta ayer.
         friend = self.beto.friends()["friends"]
-        self.assertEqual(friend, [{"id": friend[0]["id"], "username": "ana", "days": 7, "today": True}])
+        self.assertEqual(friend, [{"id": friend[0]["id"], "username": "ana", "days": 6}])
 
     def test_a_code_works_once(self):
         code = self.ana.code()
@@ -152,6 +157,19 @@ class LeavingAndBlockingTests(FriendsTestCase):
         real = self.beto.post("redeem/", {"code": self.ana.code()})
         fake = self.beto.post("redeem/", {"code": "ZZZZZZZZZZ"})
         self.assertEqual((real.status_code, real.content), (fake.status_code, fake.content))
+
+    def test_a_blocked_code_does_the_same_work_as_one_that_does_not_exist(self):
+        """Para que el tiempo de la respuesta tampoco lo diga: las mismas consultas, en el mismo orden."""
+        befriend(self.ana, self.beto)
+        self.ana.post(f"{self.ana.friends()['friends'][0]['id']}/block/")
+        code = self.ana.code()
+
+        def queries(code):
+            with CaptureQueriesContext(connection) as captured:
+                self.assertEqual(self.beto.post("redeem/", {"code": code}).status_code, 404)
+            return [re.sub(r"'[^']*'|\d+", "?", q["sql"]) for q in captured]
+
+        self.assertEqual(queries(code), queries("ZZZZZZZZZZ"))
 
     def test_a_blocked_try_does_not_burn_the_code(self):
         befriend(self.ana, self.beto)
@@ -281,6 +299,113 @@ class ForeignAccessTests(FriendsTestCase):
         self.assertFalse(Friendship.objects.exists() or FriendBlock.objects.exists() or FriendInvite.objects.exists())
 
 
+class WhenTheyPlayTests(FriendsTestCase):
+    """Quien consulta la lista a cada rato no puede saber a qué hora juega el otro: durante un día entero ve lo mismo,
+    haga lo que haga la otra persona. La app no pide la edad, y saber a qué hora se conecta alguien es de lo que más
+    conviene cuidar."""
+
+    def setUp(self):
+        super().setUp()
+        self.ana.streak(30, days_ago=0)
+        befriend(self.ana, self.beto)
+        # Como si hubieran aceptado hace 20 días y hoy todavía no mirara nadie.
+        Friendship.objects.update(accepted_on=timezone.localdate() - timedelta(days=20))
+        DailyStreak.objects.all().delete()
+
+    def assertHidden(self, days: int, before: dict, after: dict):
+        """Ana mira y ve `days`, Beto pasa de `before` a `after` y Ana vuelve a mirar: la respuesta es la misma, byte por
+        byte."""
+        self.beto.streak(**before)
+        self.assertEqual(self.ana.friends()["friends"][0]["days"], days)
+        seen = self.ana.get(FRIENDS).content
+        self.beto.streak(**after)
+        for query in ("", "?day=" + (timezone.localdate() + timedelta(days=1)).isoformat()):
+            self.assertEqual(self.ana.get(FRIENDS + query).content, seen)
+
+    def test_playing_today(self):
+        self.assertHidden(9, {"count": 9, "days_ago": 1}, {"count": 10})
+
+    def test_coming_back_after_losing_it(self):
+        self.assertHidden(0, {"count": 9, "days_ago": 5}, {"count": 1})
+
+    def test_spending_a_freeze(self):
+        self.assertHidden(9, {"count": 9, "days_ago": 2, "freezes": 1}, {"count": 10, "freezes": 0})
+
+    def test_recovering_it_by_playing(self):
+        self.assertHidden(0, {"count": 9, "days_ago": 3}, {"count": 10})
+
+    def test_connecting_after_playing_offline(self):
+        self.assertHidden(0, {"count": 9, "days_ago": 4}, {"count": 12, "days_ago": 1})
+
+    def test_erasing_the_progress(self):
+        self.assertHidden(9, {"count": 9, "days_ago": 1}, {"count": 1, "days_ago": 300})
+
+    def test_the_next_day_it_is_up_to_date(self):
+        self.beto.streak(9, days_ago=1)
+        self.assertEqual(self.ana.friends()["friends"][0]["days"], 9)
+        self.beto.streak(10)
+        with later(days=1):
+            self.assertEqual(self.ana.friends()["friends"][0]["days"], 10)
+
+    def test_your_own_streak_is_always_yours_to_see(self):
+        """Lo propio no se congela: quien jugó sin conexión y sube tarde ve su cuenta al día."""
+        self.beto.streak(9, days_ago=1)
+        self.ana.streak(3, days_ago=1)
+        self.assertEqual(self.ana.friends()["friends"][0]["days"], 3)
+        self.ana.streak(8, days_ago=1)
+        self.assertEqual(self.ana.friends()["friends"][0]["days"], 8)
+
+
+class RacingTests(FriendsTestCase):
+    """Lo que hace la otra persona justo entre que una operación lee y escribe. Con más de un proceso pasa de verdad
+    (test_concurrency.py lo prueba con dos conexiones); aquí se provoca siempre en el mismo punto."""
+
+    def meanwhile(self, name, action):
+        """La próxima llamada a `service.<name>` corre antes `action`, como si otro proceso se hubiera adelantado."""
+        real, pending = getattr(service, name), [action]
+
+        def others_go_first(*args):
+            if pending:
+                pending.pop()()
+            return real(*args)
+
+        return mock.patch.object(service, name, others_go_first)
+
+    def test_blocking_reaches_the_request_made_while_it_waited(self):
+        befriend(self.ana, self.beto)
+        friendship = self.ana.friends()["friends"][0]["id"]
+        code = self.ana.code()
+
+        def leave_and_ask_again():
+            service.remove(self.beto.user, friendship)
+            service.redeem(self.beto.user, code)
+
+        with self.meanwhile("_lock", leave_and_ask_again):
+            service.block(self.ana.user, friendship)
+        self.assertEqual(FriendBlock.objects.count(), 1)
+        self.assertFalse(Friendship.objects.exists())
+        self.assertEqual(self.ana.friends()["requests"], [])
+
+    def test_a_request_from_someone_blocked_cannot_be_accepted(self):
+        """No debería quedar ninguna; si quedara, aceptar no puede pasar por encima del bloqueo, sea de quien sea."""
+        ask(self.ana, self.beto)
+        request = self.ana.friends()["requests"][0]["id"]
+        for blocker, blocked in ((self.ana, self.beto), (self.beto, self.ana)):
+            with self.subTest(blocker=blocker.user.username):
+                block = FriendBlock.objects.create(blocker=blocker.user, blocked=blocked.user)
+                self.assertEqual(self.ana.post(f"{request}/accept/").status_code, 404)
+                self.assertIsNone(Friendship.objects.get().accepted_on)
+                block.delete()
+
+    def test_accepting_what_was_just_withdrawn_is_not_an_error(self):
+        ask(self.ana, self.beto)
+        request = self.ana.friends()["requests"][0]["id"]
+        with self.meanwhile("_friends_count", lambda: service.remove(self.beto.user, request)):
+            response = self.ana.post(f"{request}/accept/")
+        self.assertEqual((response.status_code, response.json()["error"]), (404, service.NOT_FOUND))
+        self.assertFalse(Friendship.objects.filter(accepted_on__isnull=False).exists())
+
+
 class LimitTests(FriendsTestCase):
     def fill(self, player, count=service.MAX_FRIENDS):
         for i in range(count):
@@ -339,25 +464,6 @@ class BadInputTests(FriendsTestCase):
             with self.subTest(code=code[:12]):
                 self.assertEqual(self.beto.post("redeem/", {"code": code}).status_code, 404)
 
-    def test_the_day_is_the_players_but_only_around_the_real_one(self):
-        """El día lo dice el navegador (la racha va con el calendario de quien juega), pero solo entre los que ya
-        existen en algún huso: otro no se cree."""
-        self.ana.streak(5, days_ago=1)
-        self.beto.streak(5, days_ago=1)
-        befriend(self.ana, self.beto)
-        Friendship.objects.update(accepted_on=timezone.localdate() - timedelta(days=10))
-        today = timezone.localdate()
-
-        def friend(query):
-            return self.beto.get(FRIENDS + query).json()["friends"][0]
-
-        self.assertEqual((friend("")["days"], friend("")["today"]), (5, False))
-        yesterday = friend(f"?day={today - timedelta(days=1)}")
-        self.assertEqual((yesterday["days"], yesterday["today"]), (5, True))
-        for bad in ("2020-01-01", "9999-12-31", "ayer", "", "2026-02-30", "0001-01-01"):
-            with self.subTest(day=bad):
-                self.assertEqual(friend(f"?day={bad}"), friend(""))
-
     def test_wrong_methods(self):
         self.assertEqual(self.ana.post("").status_code, 405)
         self.assertEqual(self.ana.get(FRIENDS + "redeem/").status_code, 405)
@@ -372,6 +478,16 @@ class QueryTests(FriendsTestCase):
             friend = Player(f"p{i}")
             friend.streak(5)
             befriend(self.ana, friend)
-        with self.assertNumQueries(6):  # la sesión, el usuario, las amistades, las rachas, el código y los bloqueos
+        self.ana.friends()
+        # La sesión, el usuario, las amistades, la racha propia, las de hoy de los demás, el código y los bloqueos.
+        with self.assertNumQueries(7):
             data = self.ana.friends()
         self.assertEqual(len(data["friends"]), 3)
+
+    def test_one_row_per_person_however_many_days_pass(self):
+        self.beto.streak(5)
+        befriend(self.ana, self.beto)
+        for days in range(3):
+            with later(days):
+                self.ana.friends()
+        self.assertEqual(DailyStreak.objects.filter(user=self.beto.user).count(), 1)

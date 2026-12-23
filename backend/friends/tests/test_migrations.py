@@ -8,7 +8,7 @@ from django.test import TransactionTestCase
 from progress.models import Progress
 from progress.tests.helpers import sample_progress
 
-TABLES = {"friends_friendship", "friends_friendinvite", "friends_friendblock"}
+TABLES = {"friends_friendship", "friends_friendinvite", "friends_friendblock", "friends_dailystreak"}
 
 
 class ReversibleMigrationTests(TransactionTestCase):

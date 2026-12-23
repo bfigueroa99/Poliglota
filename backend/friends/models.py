@@ -1,7 +1,8 @@
-"""Las relaciones entre cuentas para la racha con amigos: quiénes la comparten, el código para invitar y los bloqueos.
+"""Las relaciones entre cuentas para la racha con amigos: quiénes la comparten, el código para invitar, los bloqueos y la
+racha de cada uno como la ven los demás durante un día.
 
-Aquí no hay ninguna racha guardada: la compartida se calcula al mirarla con la que cada progreso ya tiene
-(friends/streak.py). Los ids que salen por la API son al azar (`public_id`): con uno correlativo, cualquiera sabría
+La racha compartida no se guarda: se calcula al mirarla con la que cada progreso ya tiene (friends/streak.py). Los ids que
+salen por la API son al azar (`public_id`): con uno correlativo, cualquiera sabría
 cuántas amistades hay y podría ir probando los de otros.
 """
 
@@ -73,3 +74,24 @@ class FriendBlock(models.Model):
 
     def __str__(self):
         return f"{self.blocker} bloqueó a {self.blocked}"
+
+
+class DailyStreak(models.Model):
+    """La racha de una persona como la ven sus amigos durante un día entero: se mira una vez, la primera que alguien
+    pregunta, y no cambia hasta el día siguiente. Con la del momento, quien consultara la lista a cada rato sabría a qué hora
+    juega el otro. Queda solo la del último día."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+", verbose_name="usuario", db_index=False)
+    day = models.DateField("día en que se ve")
+    # El primer y el último día de la racha; vacíos, sin racha.
+    first = models.DateField("desde", null=True)
+    last = models.DateField("hasta", null=True)
+
+    class Meta:
+        verbose_name = "racha del día"
+        verbose_name_plural = "rachas del día"
+        # La primera mirada gana: si dos amigos preguntan a la vez, los dos ven la misma.
+        constraints = [models.UniqueConstraint(fields=["user", "day"], name="dailystreak_once_a_day")]
+
+    def __str__(self):
+        return f"{self.user} · {self.day}"

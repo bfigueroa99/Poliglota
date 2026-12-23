@@ -1,12 +1,10 @@
 """La API de la racha con amigos. Todo pide sesión; las reglas están en friends/service.py. Cada cambio contesta la lista
 entera al día, así la app no tiene que pedirla de nuevo."""
 
-from datetime import date, timedelta
 from functools import wraps
 
 from django.core.cache import cache
 from django.http import JsonResponse
-from django.utils import timezone
 
 from config.api import InvalidJSON, allow, count_attempt, read_json, too_many
 
@@ -16,17 +14,6 @@ LOGIN_REQUIRED = "Inicia sesión para compartir tu racha."
 TOO_MANY_CODES = "Demasiados códigos seguidos. Espera 10 minutos."
 TOO_MANY_WRITES = "Demasiados cambios seguidos. Espera un minuto."
 BAD_BODY = "El cuerpo tiene que ser un objeto JSON con «code»."
-
-
-def _today(request) -> date:
-    """El día de quien mira. Lo dice el navegador, porque la racha va con su calendario, pero solo se le cree el del
-    servidor o uno de los vecinos (otro huso)."""
-    here = timezone.localdate()
-    try:
-        asked = date.fromisoformat(request.GET.get("day", ""))
-    except ValueError:
-        return here
-    return asked if abs(asked - here) <= timedelta(days=1) else here
 
 
 def _answers(view):
@@ -43,7 +30,7 @@ def _answers(view):
             return JsonResponse({"error": refused.message}, status=refused.status)
         if not isinstance(result, int):
             return result
-        return JsonResponse(service.overview(request.user, _today(request)), status=result)
+        return JsonResponse(service.overview(request.user), status=result)
 
     return wrapper
 

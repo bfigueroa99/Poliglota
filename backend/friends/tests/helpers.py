@@ -1,5 +1,6 @@
 import json
 from datetime import date, timedelta
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -58,6 +59,11 @@ def befriend(host: Player, guest: Player) -> None:
     request = next(r for r in host.friends()["requests"] if r["username"] == guest.user.username)
     response = host.post(f"{request['id']}/accept/")
     assert response.status_code == 200, response.content
+
+
+def later(days: int):
+    """Como si hubieran pasado `days` días."""
+    return mock.patch("django.utils.timezone.now", return_value=timezone.now() + timedelta(days=days))
 
 
 def day(text: str) -> date:
