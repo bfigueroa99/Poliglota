@@ -2344,3 +2344,23 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207 sigue abierto
 - PR: #285
 - Siguiente: de #207, `j` y `k` por la columna que se ve cuando hay tabs o emojis; después, el bloque visual.
+
+## Loop 164 · CONTENIDO · 2026-12-23
+- Qué: en bases de datos, seguridad e ingeniería de software, los 15 ejercicios de encontrar el error que faltaban explican cada línea equivocada (`lineFeedback`). Las tres pistas quedan completas.
+- Por qué: quien toca una línea sana leía solo por qué está mal otra. Es el «Siguiente» del Loop 162. El parte daba ISSUE con #240, pero lo que queda de ese issue (la práctica, el desafío y repasar por adelantado) no se juega nada, y la sesión que lanzó esta corrida pidió preferir contenido. Corrió en paralelo con loop/163 (#207, Vim).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 362, frontend: tests: 3131`.
+  - `loop.py cobertura`: bug con explicación 32/32, 34/34 y 32/32 en las tres pistas; total 1010 de 1020.
+  - El diff de las semillas solo cambia la línea `"answer"` y agrega `lineFeedback`; cada clave es una línea que existe y no es la respuesta (lo comprueba el script que las aplicó).
+  - Puerta: `verificar: VERDE (126 s)` en el primer commit, y `verificar: VERDE (104 s)` sobre el SHA integrado con `origin/dev` (trae el Loop 163).
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Arreglado en el segundo commit:
+  - Con MVCC no siempre se lee la última versión confirmada: en `REPEATABLE READ` no (comprobado con PostgreSQL 16). Lo decían dos textos, y uno contradecía otra línea del mismo ejercicio.
+  - En el de XSS, cuatro líneas sanas apuntaban a la mala («lo peligroso pasa antes»). Ahora dicen solo por qué esa línea está bien.
+  - La firma de la fábrica adelantaba la solución del `explain`.
+  - En `requirements.txt`, el foco estaba en la ortografía. Ahora dicen para qué es cada dependencia.
+  - Por mi cuenta, al releer, cambié tres textos que delataban por descarte (normalizar, la compra en `SERIALIZABLE` y el pipeline).
+- Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `error-handling` (de turno, en lugar de `accessibility-engineering`, sin pantalla que auditar, y `postgres-patterns`, de índices y esquemas): «fallar enseguida y no tragarse el error» guió los textos del pipeline, de la fábrica y del reintento en `SERIALIZABLE`, para que dijeran por qué la línea sana está bien sin adelantar la mala.
+- Issues: ninguno
+- PR: #286
+- Siguiente: `lineFeedback` en los 10 que quedan: redes (2), sistemas operativos (2), arquitectura (2), teoría de la computación (2), ihc (1) y sistemas distribuidos (1).

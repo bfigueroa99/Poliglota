@@ -220,7 +220,13 @@
                 "Un empleado lee los datos de pago sin necesitarlo -> disponibilidad",
                 "Se altera el precio de un pedido en tránsito -> integridad"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Está bien clasificada: las direcciones las vio quien no debía, y eso es confidencialidad.",
+                "1": "Está bien clasificada: alguien cambió un dato que no le correspondía, y eso es integridad.",
+                "2": "Está bien clasificada: el servicio no responde cuando se lo necesita, y eso es disponibilidad.",
+                "4": "Está bien clasificada: el precio cambió en el camino, y eso es integridad."
+              }
             },
             {
               "kind": "choice",
@@ -2192,7 +2198,13 @@
                 "4. Cada equipo descarga los dos.",
                 "5. Verifica la firma con la clave pública del fabricante, que ya trae instalada."
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Este paso está bien: primero se compila, y lo que se firma es el archivo que se va a publicar.",
+                "2": "Este paso está bien: la firma no es secreta. Viaja con el archivo, y sin ella el equipo no tendría qué verificar.",
+                "3": "Este paso está bien: el equipo necesita el archivo y la firma. Si alguien los cambia en el camino, la verificación lo nota.",
+                "4": "Este paso está bien: se verifica con la clave pública que el equipo ya trae, no con una que venga en la descarga, que un atacante podría cambiar."
+              }
             },
             {
               "kind": "choice",
@@ -2531,7 +2543,13 @@
                 "Los respaldos se cifran con AES en modo ECB, que oculta los patrones.",
                 "Las actualizaciones se firman con la clave privada del equipo."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es cierto, y es lo correcto: Argon2 es lento a propósito, y con una sal por usuario dos contraseñas iguales dan hashes distintos.",
+                "1": "Es cierto, y está bien: la sal no es secreta. Se guarda junto al hash para volver a calcularlo cuando la persona inicia sesión.",
+                "2": "Es cierto, y es lo correcto: AES-GCM cifra y además detecta si alguien tocó el archivo, y exige un nonce que no se repita con la misma clave.",
+                "4": "Es cierto, y es lo correcto: se firma con la privada, que solo tiene el equipo, y cualquiera verifica con la pública."
+              }
             },
             {
               "kind": "choice",
@@ -3004,7 +3022,16 @@
                 "  }",
                 "}"
               ],
-              "answer": 6
+              "answer": 6,
+              "lineFeedback": {
+                "0": "Declarar la función como `async` está bien: así puede esperar con `await` a `fetch` y a `res.json()`.",
+                "1": "`fetch` trae los comentarios desde la API de la tienda. Pedirlos no ejecuta nada.",
+                "2": "`res.json()` solo convierte la respuesta en objetos. No ejecuta nada de lo que traiga el texto.",
+                "3": "`querySelector` busca la lista con un selector fijo, escrito en el programa.",
+                "4": "`for…of` recorre los comentarios uno por uno. El bucle no lee el texto de ninguno.",
+                "5": "`createElement` crea un elemento `li` nuevo y vacío.",
+                "7": "`appendChild` solo cuelga el `li` en la lista; no lee ni interpreta su contenido."
+              }
             },
             {
               "kind": "choice",
@@ -4249,7 +4276,12 @@
                 "reqeusts==2.32.3",
                 "pillow==11.0.0"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "`django` es el framework web de la app, fijado a una versión exacta.",
+                "1": "`psycopg` es el conector con que Django habla con PostgreSQL (su versión 3), fijado a una versión exacta.",
+                "3": "`pillow` es la biblioteca de imágenes que Django necesita para los campos de imagen, fijada a una versión exacta."
+              }
             },
             {
               "kind": "input",
