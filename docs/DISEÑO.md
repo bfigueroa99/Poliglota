@@ -174,6 +174,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Una racha devuelve una vida* (como la Energía, que en 2025 reemplazó los corazones de Duolingo porque castigaban
     cada error): en un nivel, 5 aciertos seguidos devuelven una vida perdida. No en el legendario ni en las pruebas,
     que miden justamente los errores. Las vidas siguen siendo por nivel: nada de energía diaria ni de pagar por jugar.
+    Un acierto que no es limpio (con ayuda, sobre el par, bajo la meta) también suma: lo eligió Benjamin (#158). Eso ya
+    cuesta la ronda limpia, y los dos últimos una estrella; la vida premia seguir, no hacerlo perfecto.
 - **Dificultad a la medida** (como la v1 de Birdbrain, `core/ability.ts`): una habilidad por pista que se corrige con
   cada respuesta al primer intento (Elo: θ ← θ + K·(acierto − p), con K que baja con las respuestas) y una dificultad
   por ejercicio, estimada con sus rasgos (tipo: reconocer es más fácil que producir; lugar en la pista; jefe). Con las

@@ -190,7 +190,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
   // aparte de los retos de Vim sobre el par.
   const [belowGoal, setBelowGoal] = useState(0);
   const [combo, setCombo] = useState(0);
-  /** Aciertos seguidos para devolver una vida (no es el combo: ese también lo corta pedir ayuda). */
+  /** Aciertos seguidos para devolver una vida. También suman uno con ayuda, sobre el par o bajo la meta (#158). */
   const streak = useRef(0);
   /** En qué racha se devolvió la última vida: el aviso dura hasta la respuesta siguiente. */
   const [heartBack, setHeartBack] = useState<number | null>(null);
