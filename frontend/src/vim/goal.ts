@@ -17,7 +17,7 @@ export function vimGoalReached(v: Vim, ex: VimExercise): boolean {
 /** Si el reto deja usar esa tecla ahora. Fuera de los modos normal y visual (escribiendo texto o un comando), todo vale. */
 export function keyAllowed(v: Vim, ex: VimExercise, key: string): boolean {
   if (!ex.allowed) return true;
-  if (v.mode !== 'normal' && v.mode !== 'visual' && v.mode !== 'visual-line') return true;
+  if (v.mode !== 'normal' && v.mode !== 'visual' && v.mode !== 'visual-line' && v.mode !== 'visual-block') return true;
   if (key === 'Esc') return true;
   const pending = v.pendingKeys;
   if (pending.length > 0 && TAKES_ARG.has(pending[pending.length - 1])) return true;
