@@ -535,7 +535,14 @@
                 "5. En la Sprint Review se muestra lo construido a los interesados.",
                 "6. La Sprint Retrospective cierra el sprint con mejoras para el proceso."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es cierto: el sprint tiene un largo fijo de un mes o menos, y dos semanas es un largo muy común.",
+                "1": "Es cierto: en la Sprint Planning el equipo elige del Product Backlog lo que entra al sprint.",
+                "2": "Es cierto: la Daily Scrum es de los Developers, dura 15 minutos y revisa el avance hacia la meta del sprint.",
+                "4": "Es cierto: en la Sprint Review el equipo muestra lo construido a los interesados, y juntos ven qué sigue.",
+                "5": "Es cierto: la Retrospective es lo último del sprint, y en ella el equipo busca cómo trabajar mejor."
+              }
             },
             {
               "kind": "choice",
@@ -2238,7 +2245,13 @@
                 "  return undefined as unknown as Exportador;",
                 "}"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "0": "El tipo está bien: todo `Exportador` tiene un `exportar` que recibe los datos y devuelve un texto.",
+                "2": "La firma está bien: promete un `Exportador`, y la función tiene que cumplirlo o fallar con un error claro.",
+                "3": "Con `\"csv\"` devuelve un `Exportador` de verdad, que une los datos con comas.",
+                "4": "Con `\"lineas\"` devuelve un `Exportador` de verdad, que pone cada dato en su línea."
+              }
             },
             {
               "kind": "order",
@@ -4557,7 +4570,13 @@
                 "4. El build genera la versión que se despliega a staging.",
                 "5. A producción solo llega lo que pasó por staging."
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Está bien: correr el lint y las pruebas en cada push avisa del error enseguida, en cualquier rama.",
+                "1": "Está bien: si el lint falla, el pipeline se corta y el cambio no sigue.",
+                "3": "Está bien: lo que llega a staging es lo que salió del build, no algo armado a mano.",
+                "4": "Está bien: staging es la última prueba antes de producción, y nada se la salta."
+              }
             },
             {
               "kind": "choice",
@@ -4650,7 +4669,13 @@
                 "4. Con el pipeline en rojo, todos siguen integrando y el rojo se arregla el viernes.",
                 "5. Lo que pasa el pipeline queda listo para desplegar."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Va con la integración continua: integrar al menos una vez al día mantiene los cambios chicos y fáciles de juntar.",
+                "1": "Va con la integración continua: el pipeline corre solo con cada push, sin que nadie tenga que acordarse.",
+                "2": "Va con la integración continua: si una etapa falla, el resto no corre y el error se ve donde nació.",
+                "4": "Va con la integración continua: lo que pasó todas las etapas se puede desplegar cuando se decida."
+              }
             }
           ]
         },

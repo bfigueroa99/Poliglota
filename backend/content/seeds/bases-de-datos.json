@@ -2606,7 +2606,13 @@
                 "Después de normalizar, ver el título de un préstamo pide un join.",
                 "Normalizar quita la anomalía de actualización, pero crea una de inserción nueva."
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "Es cierto: el título depende solo del libro, no del préstamo. Por eso se va a `libros` y queda guardado una vez.",
+                "1": "Es cierto: el teléfono es del socio, no del préstamo. En `socios` se corrige en una sola fila.",
+                "2": "Es cierto: el título vive en `libros`, así que el libro sigue ahí aunque se borren todos sus préstamos.",
+                "3": "Es cierto, y es el precio de normalizar: el título ya no está en la fila del préstamo y hay que ir a buscarlo a `libros`."
+              }
             },
             {
               "kind": "input",
@@ -2910,7 +2916,13 @@
                 "Por columnas: los valores parecidos juntos se comprimen mejor.",
                 "Por columnas: insertar una fila es más barato, porque se escribe en un solo lugar."
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "Es cierto: por filas, cada fila va entera, con todas sus columnas, en la misma página.",
+                "1": "Es cierto: como la fila va completa, leer un pedido entero suele costar una sola página.",
+                "2": "Es cierto: cada columna se guarda aparte, y la suma solo necesita la de `monto`. Las demás no se leen.",
+                "3": "Es cierto: una columna junta valores del mismo tipo, a menudo repetidos, y eso se comprime muy bien."
+              }
             },
             {
               "kind": "input",
@@ -4491,7 +4503,13 @@
                 "El nivel por omisión es REPEATABLE READ en todos los motores.",
                 "Con MVCC, una lectura no espera a una escritura en curso."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es cierto: desde `READ COMMITTED`, una transacción solo ve lo que las otras ya confirmaron.",
+                "1": "Es cierto: en `REPEATABLE READ`, leer dos veces la misma fila da lo mismo, aunque otra transacción la cambie y confirme entre medio.",
+                "2": "Es cierto: `SERIALIZABLE` impide también que una consulta repetida encuentre filas nuevas que otra transacción insertó.",
+                "4": "Es cierto: con MVCC, la lectura toma la última versión confirmada de la fila, mientras la escritura prepara una versión nueva."
+              }
             },
             {
               "kind": "choice",
@@ -4978,7 +4996,13 @@
                 "Columnas anchas: reparten escrituras masivas entre muchos servidores.",
                 "Grafos: recorrer relaciones de varios saltos es barato."
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es cierto: un documento puede llevar el pedido con sus líneas adentro, y se lee de una sola vez.",
+                "1": "Es cierto: ir de la clave al valor es justo lo que mejor hace un clave-valor.",
+                "3": "Es cierto: las columnas anchas (como Cassandra) reparten las filas entre muchos servidores según su clave, y cada uno recibe una parte de las escrituras.",
+                "4": "Es cierto: en un grafo, cada nodo apunta a sus vecinos, así que seguir una relación no pide un join por cada salto."
+              }
             },
             {
               "kind": "order",
@@ -5346,7 +5370,13 @@
                 "Con READ COMMITTED en PostgreSQL, T1 puede llegar a hacer una lectura sucia.",
                 "Con MVCC, T1 puede leer un asiento mientras T2 lo modifica, sin esperar."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Está bien descrita: leer un cambio que todavía no se confirma es justo una lectura sucia.",
+                "1": "Está bien descrita: la misma fila, leída dos veces, cambió entre medio por un commit de otra transacción.",
+                "2": "Está bien descrita: la consulta repetida encuentra una fila que antes no estaba.",
+                "4": "Está bien descrita: con MVCC, T1 lee la última versión confirmada del asiento mientras T2 prepara la suya."
+              }
             },
             {
               "kind": "choice",
@@ -5391,7 +5421,13 @@
                 "Si la transacción falla por un error de serialización, doy la compra por hecha.",
                 "Si el COMMIT funciona, envío la entrada por correo."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Este paso está bien: con `SERIALIZABLE`, dos compras del mismo asiento no pueden terminar bien las dos.",
+                "1": "Este paso está bien: el asiento se comprueba antes de venderlo, dentro de la misma transacción.",
+                "2": "Este paso está bien: marcar el asiento y registrar el pago van en la misma transacción, así que pasan los dos o ninguno.",
+                "4": "Este paso está bien: la entrada sale solo después del `COMMIT`, cuando la venta ya es segura."
+              }
             },
             {
               "kind": "input",
