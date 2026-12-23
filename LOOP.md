@@ -84,14 +84,24 @@ revisión con ojos frescos → entrada en la bitácora, PR y `loop.py cierre N` 
 - **Una iteración por reclamo**, y el reclamo nombra lo que toma (`--item «issue #K»`): el turno salta el
   issue que ya nombra una rama abierta.
 - **Si a la sesión le sobra reloj**, puede encadenar otra iteración completa; nunca deja una a medias.
-- **En paralelo** (issue #255): `LOOP_PARALELAS=k` deja correr hasta k iteraciones a la vez; por defecto 1, y
-  la rotación de cada hora sigue de una en una. `reclamar` sale OCUPADA solo si las ramas ajenas vigentes ya
-  son k, o si otra vigente ya nombra el issue que pide `--item` (el parte lo lista como «tomado» y el turno no
-  lo cuenta). Si dos chocan por el número, el push de la segunda falla y reclama el siguiente. Cada corrida
-  trabaja en su propio worktree (`git worktree add <dir> origin/dev`), con su `LOOP_SESION` (los subagentes de
-  una sesión comparten `CLAUDE_CODE_SESSION_ID` y se creerían dueños del mismo reclamo), y antes del merge
-  integra `origin/dev` (`git merge --no-ff origin/dev`, puerta y cierre otra vez): la bitácora choca. Dos
-  corridas pueden tocar el mismo modo; lo que las separa es el ítem.
+- **En paralelo** (issue #255): `--paralelas k` deja correr hasta k iteraciones a la vez; por omisión 1, y
+  con 1 todo sale igual que antes (la rotación de cada hora sigue de una en una). Con k > 1:
+  - Cada corrida trabaja en su worktree, con `node_modules` y `.venv` enlazados del checkout principal (sin
+    `npm ci`), y pasa `--paralelas k --sesion par-K` **antes de la orden, en cada llamada** a `loop.py`
+    (`contexto`, `turno`, `reclamar`, `salud`…): las banderas mandan sobre `LOOP_PARALELAS` y `LOOP_SESION`, y una
+    orden con variables delante podría no caer en el permiso `Bash(python3 loop/loop.py *)`. Sin sesión propia,
+    `contexto` y `reclamar` salen 7: los subagentes de una sesión comparten `CLAUDE_CODE_SESSION_ID` y se
+    creerían dueños del reclamo de un hermano (RETOMAR).
+  - `reclamar` sale OCUPADA si las ajenas vigentes ya son k, si otra ya nombra la misma clave del `--item` (un
+    issue, «issue #K», o la rama que rescata, «rescate de loop/N»), o si el ítem no nombra ninguna y otra corrida
+    sin clave ya corre: REPARAR o un modo de la directiva, solo uno a la vez. El parte lista como «tomado» el
+    issue de otra corrida y el turno no lo cuenta, ni la varada que otra ya rescata. Si dos chocan por el número,
+    el push de la segunda falla y reclama el siguiente.
+  - Antes del merge, integra `origin/dev` (`git merge --no-ff origin/dev`, puerta y cierre otra vez): la
+    bitácora choca, y su orden puede quedar fuera de número sin romper nada.
+  - Dos puertas a la vez suben la carga: lo que salga «NO EVALUADA POR CARGA» se repite, sin tocar nada.
+  - Las e2e usan puertos fijos (5205, 5206 y 8005 con `strictPort`): una corrida de `npx playwright test` a la
+    vez.
 
 ## 4. La puerta
 

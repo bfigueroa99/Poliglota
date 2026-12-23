@@ -812,10 +812,10 @@ class ParalelasTest(RepoVivo):
     def test_el_limite_cuenta_las_ajenas_vigentes(self):
         os.environ["LOOP_PARALELAS"] = "2"
         otro = self.clonar("otro")
-        self.assertEqual(callar(L.reclamar, otro, time.time(), sid="par-1")[0], 0)
+        self.assertEqual(callar(L.reclamar, otro, time.time(), item="issue #1", sid="par-1")[0], 0)
         git(otro, "checkout", "-q", "--detach", "origin/dev")
-        self.assertEqual(callar(L.reclamar, otro, time.time(), sid="par-2")[0], 0)
-        r, salida = callar(L.reclamar, self.clon, time.time(), sid="par-3")
+        self.assertEqual(callar(L.reclamar, otro, time.time(), item="issue #2", sid="par-2")[0], 0)
+        r, salida = callar(L.reclamar, self.clon, time.time(), item="issue #3", sid="par-3")
         self.assertEqual(r, 2, salida)
         self.assertIn("LOOP_PARALELAS=2", salida)
         self.assertNotIn("refs/heads/loop/7", git(self.clon, "ls-remote", "origin"))
@@ -833,7 +833,7 @@ class ParalelasTest(RepoVivo):
         # B vio el remoto vacío y quiso loop/5, que A acababa de empujar: el push falla y B reclama loop/6.
         os.environ["LOOP_PARALELAS"] = "2"
         otro = self.clonar("otro")
-        self.assertEqual(callar(L.reclamar, otro, time.time(), sid="par-1")[0], 0)
+        self.assertEqual(callar(L.reclamar, otro, time.time(), item="issue #12", sid="par-1")[0], 0)
         original, llamadas = L.ramas_abiertas, []
 
         def ciega(cwd=L.RAIZ):
@@ -842,18 +842,110 @@ class ParalelasTest(RepoVivo):
 
         L.ramas_abiertas = ciega
         try:
-            r, salida = callar(L.reclamar, self.clon, time.time(), sid="par-2")
+            r, salida = callar(L.reclamar, self.clon, time.time(), item="issue #13", sid="par-2")
         finally:
             L.ramas_abiertas = original
         self.assertEqual(r, 0, salida)
         self.assertIn("Sesión: par-1", git(self.clon, "log", "-1", "--format=%B", "origin/loop/5"))
         self.assertIn("Sesión: par-2", git(self.clon, "log", "-1", "--format=%B", "origin/loop/6"))
 
+    def test_con_una_la_salida_es_la_de_siempre(self):
+        # Con k = 1 manda el límite, antes que el ítem: el mismo mensaje de antes del #255, byte a byte.
+        otro = self.clonar("otro")
+        self.assertEqual(callar(L.reclamar, otro, time.time(), item="issue #12", sid="a")[0], 0)
+        r, salida = callar(L.reclamar, self.clon, time.time(), item="issue #12", sid="b")
+        self.assertEqual((r, salida), (2, f"OCUPADA: loop/5 es de otra sesión y su último push tiene menos de "
+                                          f"{L.VENCE_HORAS} h\n"))
+
+    def test_dos_rescates_de_la_misma_rama_no_caben(self):
+        os.environ["LOOP_PARALELAS"] = "3"
+        otro = self.clonar("otro")
+        self.assertEqual(callar(L.reclamar, otro, time.time(), item="rescate de loop/3", sid="par-1")[0], 0)
+        r, salida = callar(L.reclamar, self.clon, time.time(), item="rescate de `loop/3`", sid="par-2")
+        self.assertEqual(r, 2, salida)
+        self.assertIn("loop/3 ya lo tomó loop/5", salida)
+        self.assertEqual(callar(L.reclamar, self.clon, time.time(), item="rescate de loop/4", sid="par-2")[0], 0)
+
+    def test_sin_issue_ni_rama_solo_una_a_la_vez(self):
+        # REPARAR o un modo de la directiva no nombran qué toman: dos así podrían pisarse.
+        os.environ["LOOP_PARALELAS"] = "3"
+        otro = self.clonar("otro")
+        self.assertEqual(callar(L.reclamar, otro, time.time(), item="REPARAR", sid="par-1")[0], 0)
+        r, salida = callar(L.reclamar, self.clon, time.time(), item="CONTENIDO", sid="par-2")
+        self.assertEqual(r, 2, salida)
+        self.assertIn("solo una así a la vez", salida)
+        self.assertEqual(callar(L.reclamar, self.clon, time.time(), item="issue #9", sid="par-2")[0], 0)
+
+    def test_en_paralelo_sin_sesion_propia_no_reclama(self):
+        os.environ["LOOP_PARALELAS"] = "2"
+        r, salida = callar(L.reclamar, self.clon, time.time(), item="issue #12")
+        self.assertEqual(r, 7, salida)
+        self.assertIn("SIN SESIÓN", salida)
+        self.assertNotIn("refs/heads/loop/", git(self.clon, "ls-remote", "origin"))
+        os.environ["LOOP_SESION"] = "par-1"
+        self.assertEqual(callar(L.reclamar, self.clon, time.time(), item="issue #12")[0], 0)
+        self.assertIn("Sesión: par-1", git(self.clon, "log", "-1", "--format=%B", "origin/loop/5"))
+
+    def test_las_banderas_mandan_sobre_el_entorno(self):
+        os.environ["LOOP_PARALELAS"] = "5"
+        os.environ["LOOP_SESION"] = "vieja"
+        callar(L.main, ["--paralelas", "2", "--sesion", "par-3", "formato"])
+        self.assertEqual((L.paralelas(), os.environ["LOOP_SESION"]), (2, "par-3"))
+
+    def parte(self, issues):
+        """`contexto` sobre el clon, con los issues dados y sin mirar el entorno de esta máquina."""
+        original_ramas, original_dir = L.ramas_abiertas, L.dir_estado
+        with mock.patch.object(L, "RAIZ", self.clon), \
+                mock.patch.object(L, "ramas_abiertas", lambda cwd=None: original_ramas(self.clon)), \
+                mock.patch.object(L, "dir_estado", lambda cwd=None: original_dir(self.clon)), \
+                mock.patch.object(L, "leer_issues", lambda correr=None: (issues, "")), \
+                mock.patch.object(L, "faltas_entorno", lambda raiz=None: []), \
+                mock.patch.object(L, "requisitos_modo", lambda: {}):
+            r, salida = callar(L.contexto)
+            e, _, _, _ = L.estado_actual(True)
+        return r, salida, e
+
+    def test_el_parte_marca_lo_tomado_solo_en_paralelo(self):
+        otro = self.clonar("otro")
+        self.assertEqual(callar(L.reclamar, otro, time.time(), item="issue #12", sid="par-1")[0], 0)
+        issues = [{"number": 12, "title": "Pide A", "author_association": "OWNER", "labels": []},
+                  {"number": 13, "title": "Pide B", "author_association": "OWNER", "labels": []}]
+        os.environ["LOOP_SESION"] = "par-2"
+        r, salida, _ = self.parte(issues)
+        self.assertEqual(r, 0, salida)
+        self.assertIn("  pedido  #12 Pide A", salida)  # con k = 1, como siempre
+        self.assertNotIn("tomado", salida)
+        self.assertNotIn("Paralelas:", salida)
+        os.environ["LOOP_PARALELAS"] = "2"
+        r, salida, e = self.parte(issues)
+        self.assertIn("  tomado #12 Pide A (lo tiene loop/5: no tomar)", salida)
+        self.assertIn("  pedido  #13 Pide B", salida)
+        self.assertIn("Paralelas: hasta 2 corridas a la vez", salida)
+        self.assertEqual(e.issues_pedido, 1)
+
+    def test_el_turno_por_estado_actual_salta_el_issue_tomado(self):
+        os.environ["LOOP_PARALELAS"] = "2"
+        os.environ["LOOP_SESION"] = "par-2"
+        otro = self.clonar("otro")
+        self.assertEqual(callar(L.reclamar, otro, time.time(), item="issue #12", sid="par-1")[0], 0)
+        _, salida, e = self.parte([{"number": 12, "title": "Pide A", "author_association": "OWNER", "labels": []}])
+        self.assertEqual(e.issues_pedido, 0)
+        self.assertNotEqual(L.turno(e)[0], "ISSUE")
+        self.assertIn("Turno: ", salida)
+        self.assertNotIn("Turno: ISSUE", salida)
+
+    def test_el_parte_en_paralelo_exige_sesion_propia(self):
+        os.environ["LOOP_PARALELAS"] = "2"
+        r, salida, _ = self.parte([])
+        self.assertEqual(r, 7)
+        self.assertIn("SIN SESIÓN", salida)
+
     def test_el_turno_salta_los_issues_de_dos_ramas_abiertas(self):
         ramas = [L.Rama(n=7, sha="a" * 40, cuando=0, item="issue #12"),
                  L.Rama(n=8, sha="b" * 40, cuando=0, item="issue #13 y #14")]
         tomados = L.tomados_por(ramas)
         self.assertEqual(tomados, {"12": 7, "13": 8, "14": 8})
+        self.assertEqual(L.tomados_por([L.Rama(n=9, sha="c" * 40, cuando=0, item="rescate de `loop/3`")]), {"loop/3": 9})
         pedidos = [{"number": 12}, {"number": 13}, {"number": 14}]
         self.assertEqual(L.issues_libres(pedidos, tomados), [])
         e = L.Estado(issues_pedido=len(L.issues_libres(pedidos, tomados)), pesos=PESOS)

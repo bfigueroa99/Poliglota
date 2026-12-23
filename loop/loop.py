@@ -277,13 +277,30 @@ def paralelas() -> int:
         return 1
 
 
+def claves_item(item: str) -> list[str]:
+    """Lo que nombra un «Ítem:»: sus issues («12», de «#12») y las ramas que rescata («loop/5»). Un ítem sin
+    ninguna (un modo, REPARAR) no tiene clave: en paralelo, solo una corrida así a la vez."""
+    return re.findall(r"#(\d+)", item) + [f"loop/{n}" for n in re.findall(r"\bloop/(\d+)", item)]
+
+
 def tomados_por(ramas: list[Rama]) -> dict[str, int]:
-    """Los issues (número → rama) que ya nombra el «Ítem:» de una rama abierta: otra corrida no los toma."""
+    """Las claves (issue «12» o rama «loop/5») que ya nombra el «Ítem:» de una rama abierta, con el número de
+    esa rama: otra corrida no las toma."""
     tomados: dict[str, int] = {}
     for r in sorted(ramas, key=lambda x: x.n):
-        for m in re.findall(r"#(\d+)", r.item):
-            tomados.setdefault(m, r.n)
+        for clave in claves_item(r.item):
+            tomados.setdefault(clave, r.n)
     return tomados
+
+
+def sin_sesion_propia() -> bool:
+    """En paralelo cada corrida necesita su `LOOP_SESION` (o `--sesion`): los subagentes de una sesión comparten
+    `CLAUDE_CODE_SESSION_ID` y, con él, se creerían dueños del reclamo de un hermano (RETOMAR)."""
+    return paralelas() > 1 and not os.environ.get("LOOP_SESION")
+
+
+MENSAJE_SIN_SESION = ("SIN SESIÓN: con LOOP_PARALELAS > 1 cada corrida necesita su propia sesión: "
+                      "`python3 loop/loop.py --sesion par-K …` (o LOOP_SESION)")
 
 
 def issues_libres(pedidos: list[dict], tomados: dict[str, int]) -> list[dict]:
@@ -887,29 +904,39 @@ def evaluar_reclamos(cwd: Path, sid: str, ahora: float, item: str = "") -> tuple
     """(código, mensaje, ramas abiertas): 0 libre · 2 ocupada por otra sesión · 4 retomar la propia. El
     número se calcula con la misma foto del remoto que decidió «libre», para no reclamar el siguiente de una
     rama que otra sesión empujó entre medio (ese caso lo decide el push: el número ya existe y se reevalúa).
-    Con `LOOP_PARALELAS` = k, caben k reclamos ajenos vigentes menos uno; el issue que nombra uno de ellos no
-    se toma dos veces, aunque quepa otro."""
+    Con `LOOP_PARALELAS` = k > 1 caben k corridas: ocupada si las ajenas vigentes ya son k, si una ya nombra
+    la misma clave (issue o rama que rescata) o, para un ítem sin clave, si otra sin clave ya corre. Con k = 1
+    la salida es la de siempre."""
     traer_dev(cwd)
     abiertas = ramas_abiertas(cwd)
     g = clasificar_ramas(abiertas, sid, ahora)
     if g["propias"]:
         r = g["propias"][-1]
         return 4, f"RETOMAR loop/{r.n}: el reclamo es de esta sesión ({r.sha[:9]})", abiertas
-    tomados = tomados_por(g["vigentes"])
-    for k in re.findall(r"#(\d+)", item):
-        if k in tomados:
-            return 2, f"OCUPADA: el issue #{k} ya lo tomó loop/{tomados[k]}, de otra sesión", abiertas
     limite = paralelas()
     if len(g["vigentes"]) >= limite:
         r = g["vigentes"][0]
         cuantas = "" if limite == 1 else f" (ya hay {len(g['vigentes'])} y LOOP_PARALELAS={limite})"
         return 2, (f"OCUPADA: loop/{r.n} es de otra sesión y su último push tiene menos de {VENCE_HORAS} h"
                    + cuantas), abiertas
+    tomados = tomados_por(g["vigentes"])
+    claves = claves_item(item)
+    for k in claves:
+        if k in tomados:
+            que = k if k.startswith("loop/") else f"el issue #{k}"
+            return 2, f"OCUPADA: {que} ya lo tomó loop/{tomados[k]}, de otra sesión", abiertas
+    sueltas = [r for r in g["vigentes"] if not claves_item(r.item)]
+    if not claves and sueltas:
+        return 2, (f"OCUPADA: loop/{sueltas[0].n} ya corre sin issue ni rama que nombrar ({sueltas[0].item or 'sin ítem'}); "
+                   "en paralelo, solo una así a la vez: `--item` con «issue #K» o «rescate de loop/N»"), abiertas
     return 0, "", abiertas
 
 
 def reclamar(cwd: Path = RAIZ, ahora: float | None = None, item: str = "", sid: str | None = None) -> int:
     ahora = ahora if ahora is not None else time.time()
+    if not sid and sin_sesion_propia():
+        print(MENSAJE_SIN_SESION)
+        return 7
     sid = sid or sesion_id()
     for _ in range(3):
         codigo, mensaje, abiertas = evaluar_reclamos(cwd, sid, ahora, item)
@@ -1417,13 +1444,18 @@ def estado_actual(con_issues: bool, desde: str = "") -> tuple[Estado, dict, str,
         cambio = bool(git("rev-list", "-1", dev, f"^{donde}", "--", *rutas)) if donde else True
         if modo_seco(previas[-1], cambio):
             secos.add(modo)
-    e = Estado(dev_rojo=rojo, varadas=[f"loop/{r.n}" for r in g["varadas"]], issues_pedido=pedido,
+    rescatadas = tomados_por(g["vigentes"]) if paralelas() > 1 else {}
+    e = Estado(dev_rojo=rojo, varadas=[f"loop/{r.n}" for r in g["varadas"] if f"loop/{r.n}" not in rescatadas],
+               issues_pedido=pedido,
                entradas=entradas, pesos=leer_pesos(git("show", f"{dev}:{LOOP_MD}") or "sin LOOP.md"),
                cambio_dueno=bool(ajenos), secos=secos, sin_requisito=requisitos_modo())
     return e, g, nota, esperando
 
 
 def contexto(desde: str = "") -> int:
+    if sin_sesion_propia():
+        print(MENSAJE_SIN_SESION)
+        return 7
     e, g, nota, esperando = estado_actual(True, desde)
     modo, motivo = turno(e)
     print(f"# Parte del loop de Políglota · dev {ref('origin/' + INTEGRACION)[:9]}" +
@@ -1446,7 +1478,7 @@ def contexto(desde: str = "") -> int:
     else:
         items, _ = leer_issues()
         gi = clasificar_issues(items or [])
-        tomados = tomados_por(g["vigentes"])
+        tomados = tomados_por(g["vigentes"]) if paralelas() > 1 else {}
         for it in gi["pedido"]:
             n = tomados.get(str(it["number"]))
             if n is None:
@@ -1713,6 +1745,10 @@ ORDENES = ["contexto", "turno", "entorno", "reclamar", "puerta", "cierre", "fusi
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="loop.py", description=__doc__.split("\n\n")[0])
+    # Van antes de la orden y mandan sobre el entorno (LOOP.md §3): una orden con variables delante podría no
+    # caer en el permiso `Bash(python3 loop/loop.py *)`.
+    ap.add_argument("--paralelas", type=int, default=None, help="corridas a la vez (LOOP_PARALELAS; por omisión 1)")
+    ap.add_argument("--sesion", default="", help="el id de esta corrida (LOOP_SESION); obligatorio en paralelo")
     sub = ap.add_subparsers(dest="orden", required=True)
     c = sub.add_parser("contexto", help="el parte de arranque")
     t = sub.add_parser("turno", help="el modo que toca y por qué")
@@ -1748,6 +1784,10 @@ def main(argv=None) -> int:
     v.add_argument("--set", action="append", default=[], dest="opciones", help="una opción de Vim (p. ej. ai)")
     v.add_argument("--casos", help="un archivo JSONL ({texto, teclas, cursor?, set?} por línea), o - para stdin")
     a = ap.parse_args(argv)
+    if a.paralelas is not None:
+        os.environ["LOOP_PARALELAS"] = str(a.paralelas)
+    if a.sesion:
+        os.environ["LOOP_SESION"] = a.sesion
     if a.orden == "vim":
         return vim_cli(a.texto, a.teclas, a.cursor, a.opciones, a.casos)
     if a.orden == "contexto":
