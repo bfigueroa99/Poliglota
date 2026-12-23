@@ -282,7 +282,8 @@ def stop_sharing(user) -> None:
         FriendOptOut.objects.get_or_create(user=user)
         Friendship.objects.filter(Q(inviter=user) | Q(guest=user)).delete()
         FriendInvite.objects.filter(user=user).delete()
-        # Cómo la veían los demás hoy: ya nadie la ve.
+        # Cómo la veían los demás hoy: ya nadie la ve. Si un amigo cargaba su lista en este momento, la de hoy puede volver
+        # a guardarse (lo mismo pasa al dejar o bloquear); nadie la ve, y `clear_expired` la borra cuando pasa el día.
         DailyStreak.objects.filter(user=user).delete()
 
 
@@ -299,7 +300,9 @@ def unblock(user, public_id) -> None:
 
 def clear_expired() -> tuple[int, int]:
     """Borra lo vencido, que ya no se muestra ni sirve: cuántos códigos y cuántas solicitudes. Cada borrado es una sola
-    consulta con su condición, así que un código que se renueva o una solicitud que se acepta en ese momento queda."""
+    consulta con su condición, así que un código que se renueva o una solicitud que se acepta en ese momento queda. También
+    las rachas del día de días pasados: la de quien ya no tiene amigos nadie la vuelve a pedir, y no se borraría sola."""
     invites, _ = FriendInvite.objects.filter(expires_at__lte=timezone.now()).delete()
     requests, _ = Friendship.objects.filter(accepted_on__isnull=True, created_at__lte=_requests_since()).delete()
+    DailyStreak.objects.filter(day__lt=timezone.localdate()).delete()
     return invites, requests

@@ -27,7 +27,7 @@ type Pending = { kind: 'leave' | 'block'; id: string; username: string } | { kin
 
 /** Lo que termina «No quiero compartir mi racha», según cuántas rachas se comparten: no promete terminar lo que no hay. */
 const optOutEnds = (friends: number) =>
-  `${friends === 0 ? 'Se borran' : friends === 1 ? 'Se termina tu racha compartida, con' : `Se terminan tus ${friends} rachas compartidas, con`} las solicitudes y el código que tengas, sin avisarle a nadie.`;
+  `${friends === 0 ? 'Se borran' : friends === 1 ? 'Se borra tu racha compartida, con' : `Se borran tus ${friends} rachas compartidas, con`} las solicitudes y el código que tengas, sin avisarle a nadie.`;
 
 /** Lo que dice el perfil abierto con un enlace. Si la cuenta no comparte, el campo del código no está y se dice otra cosa. */
 const LINK_NOTE = 'El código del enlace ya está puesto. Si conoces a quien te lo dio, envía la solicitud.';
@@ -255,7 +255,7 @@ function FriendsCard({ username, invitedWith, onUsed }: { username: string; invi
           ? `¿Dejar de compartir la racha con ${next.username}? No se le avisa. Tu propia racha sigue igual.`
           : next.kind === 'block'
             ? `¿Bloquear a ${next.username}? Dejan de verse y no podrá pedirte compartir otra vez. No se le avisa.`
-            : `¿No compartir tu racha con nadie? ${optOutEnds(friends)} Nadie podrá pedirte compartirla, y tú tampoco podrás invitar. Tu propia racha sigue igual.`}
+            : `¿No compartir tu racha con nadie? ${optOutEnds(friends)} Mientras tanto, nadie podrá pedirte compartirla. Si vuelves a compartir, lo borrado no vuelve: tendrás que invitar de nuevo. Tu propia racha sigue igual.`}
       </span>
       <span className="confirm-actions">
         <button className="btn ghost" type="button" autoFocus onClick={cancelPending}>

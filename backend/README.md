@@ -499,6 +499,7 @@ manage.py import_content`.
 - `docker compose exec backend python manage.py clearsessions` una vez por semana (en `cron`): borra de la base las
   sesiones vencidas, que si no se acumulan. Lo mismo con `clear_expired_invites`: los códigos (7 días) y las solicitudes
   (14 días) de la racha con amigos que vencieron. Ya no se ven ni sirven, pero dicen quién quiso compartir con quién.
+  También borra las rachas del día (`DailyStreak`) de días pasados.
 
 ### Límites
 

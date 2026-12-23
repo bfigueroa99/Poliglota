@@ -294,7 +294,7 @@ describe('la racha con amigos', () => {
     await user.click(button);
     const dialog = within(card).getByRole('alertdialog', { name: 'No compartir mi racha' });
     expect(dialog).toHaveAccessibleDescription(
-      '¿No compartir tu racha con nadie? Se terminan tus 2 rachas compartidas, con las solicitudes y el código que tengas, sin avisarle a nadie. Nadie podrá pedirte compartirla, y tú tampoco podrás invitar. Tu propia racha sigue igual.',
+      '¿No compartir tu racha con nadie? Se borran tus 2 rachas compartidas, con las solicitudes y el código que tengas, sin avisarle a nadie. Mientras tanto, nadie podrá pedirte compartirla. Si vuelves a compartir, lo borrado no vuelve: tendrás que invitar de nuevo. Tu propia racha sigue igual.',
     );
     // La pregunta queda donde se apretó, no arriba junto a la lista.
     expect(dialog.closest('.friends-opt-out')).not.toBeNull();
@@ -320,7 +320,7 @@ describe('la racha con amigos', () => {
 
   it.each([
     [0, '¿No compartir tu racha con nadie? Se borran las solicitudes y el código que tengas, sin avisarle a nadie.'],
-    [1, '¿No compartir tu racha con nadie? Se termina tu racha compartida, con las solicitudes'],
+    [1, '¿No compartir tu racha con nadie? Se borra tu racha compartida, con las solicitudes'],
   ])('con %i rachas compartidas, la pregunta no promete terminar lo que no hay', async (count, text) => {
     list = { ...EMPTY, friends: count ? [{ id: 'f1', username: 'beto', days: 12 }] : [] };
     serve();

@@ -122,6 +122,7 @@ test('dos personas comparten la racha con un código: aceptan las dos, una la de
   await expect(tarjeta(page)).toContainText(`${beto} quiere compartir la racha contigo.`);
   await tarjeta(page).getByRole('button', { name: 'No quiero compartir mi racha' }).focus();
   await page.keyboard.press('Enter');
+  await expect(tarjeta(page).getByRole('button', { name: 'No, seguir compartiendo' })).toBeFocused();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await expect(tarjeta(page).getByRole('button', { name: 'Volver a compartir mi racha' })).toBeVisible();
