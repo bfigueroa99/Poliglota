@@ -48,13 +48,13 @@ export function Home() {
   const titleRef = useRef<HTMLSpanElement>(null);
   const groundDrawing = useHeroGround(welcome ? 'welcome' : 'back', { hero: heroRef, copy: copyRef, title: titleRef });
   const heading = fresh ? 'Aprende a programar jugando' : '¡Sigamos!';
-  // Una partida que quedó a medias (la pestaña se recargó o se cerró): va primero (#240). La de un nivel, si su pista
-  // sigue; la del repaso o del reto, si es de hoy (y el reto no se terminó en otra parte).
+  // Una partida que quedó a medias (la pestaña se recargó o se cerró): va primero (#240). La de un nivel o de una
+  // prueba, si su pista sigue; la del repaso o del reto, si es de hoy (y el reto no se terminó en otra parte).
   const [saved, setSaved] = useState<SavedPlay | null>(() => loadSavedPlay());
-  const savedTrack = saved && kindOf(saved) === 'level' ? tracks.find((t) => t.id === saved.trackId) : undefined;
+  const savedTrack = saved && saved.trackId !== undefined ? tracks.find((t) => t.id === saved.trackId) : undefined;
   const offered =
     saved && !welcome
-      ? kindOf(saved) === 'level'
+      ? kindOf(saved) === 'level' || kindOf(saved) === 'placement'
         ? !!savedTrack
         : kindOf(saved) === 'review'
           ? reviewStillDue(saved, progress.review, dayOf(now))
@@ -182,7 +182,7 @@ export function Home() {
 }
 
 /**
- * La partida que quedó a medias: en qué nivel (o si es el repaso o el reto del día) y cuánto llevaba. «Seguir la
+ * La partida que quedó a medias: en qué nivel o prueba (o si es el repaso o el reto del día) y cuánto llevaba. «Seguir la
  * partida» vuelve al mismo ejercicio, con las mismas vidas y el mismo combo; «Descartar» la olvida (el nivel queda como
  * estaba antes de empezarla, y el repaso y el reto, por hacer).
  */
@@ -194,7 +194,9 @@ function SavedPlayCard({ play, track, onDiscard }: { play: SavedPlay; track?: Tr
       ? hrefFor({ name: 'review' })
       : kind === 'daily'
         ? hrefFor({ name: 'daily' })
-        : hrefFor({ name: 'level', trackId: play.trackId ?? '', levelId: play.levelId ?? '' });
+        : kind === 'placement'
+          ? hrefFor({ name: 'placement', trackId: play.trackId ?? '', worldIndex: play.worldIndex ?? 0 })
+          : hrefFor({ name: 'level', trackId: play.trackId ?? '', levelId: play.levelId ?? '' });
   const color = track?.color ?? 'var(--accent)';
   return (
     <div className={`resume-card saved-play${track ? '' : ' no-badge'}`} style={{ '--track': color } as CSSProperties}>
