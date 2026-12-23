@@ -2412,7 +2412,7 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - PR: #288
 - Siguiente: de #207, el bloque visual por columnas de la pantalla.
 
-## Loop 168 · ISSUE #207 · 2026-12-23
+## Loop 168 · ISSUE · 2026-12-23
 - Qué: el bloque visual (`Ctrl-v`) va por columnas de la pantalla. Antes tomaba el mismo número de carácter en cada línea, y con un tab o un emoji agarraba otra cosa. Un tab a medias se parte en espacios y un emoji entra entero, en `d`, `y`, `c`, `r`, `~`, `I`, `A`, `O`, `p`, `.` y la selección que se dibuja.
 - Por qué: es lo que quedaba del Loop 165 (columnas de la pantalla) en #207, y editar columnas de código con tabs es justo para lo que se usa el bloque.
 - Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 3134, backend: tests: 362`. 34 casos nuevos sacados de Vim 9.1; en 1500 casos al azar, de 86 diferencias a 5. La revisión comparó 312.450 casos ASCII con el motor anterior. Puerta: `verificar: VERDE`.
