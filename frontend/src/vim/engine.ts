@@ -22,6 +22,8 @@ import {
   wordObject,
   wordObjectCount,
   wordObjectVisual,
+  widthAt,
+  widthBefore,
 } from './text';
 
 export type Mode = 'normal' | 'insert' | 'replace' | 'visual' | 'visual-line' | 'cmdline';
@@ -1720,15 +1722,17 @@ export class Vim {
       case 'BS':
         if (this.col > 0) {
           this.stopArrow();
-          this.lines[this.row] = line.slice(0, this.col - 1) + line.slice(this.col);
-          this.col -= 1;
+          // Un emoji se borra entero: sus dos mitades son un solo carácter.
+          const w = widthBefore(line, this.col);
+          this.lines[this.row] = line.slice(0, this.col - w) + line.slice(this.col);
+          this.col -= w;
           this.lowerInsStop();
         } else this.joinBack();
         return;
       case 'Del':
         this.stopArrow();
         this.autoIndented = false;
-        if (this.col < line.length) this.lines[this.row] = line.slice(0, this.col) + line.slice(this.col + 1);
+        if (this.col < line.length) this.lines[this.row] = line.slice(0, this.col) + line.slice(this.col + widthAt(line, this.col));
         else if (this.row < this.last) {
           this.lines[this.row] = line + this.lines[this.row + 1];
           this.lines.splice(this.row + 1, 1);
@@ -1745,14 +1749,14 @@ export class Vim {
         return;
       case 'Left':
         if (this.col > 0) {
-          this.col -= 1;
+          this.col -= widthBefore(line, this.col);
           this.autoIndented = false;
           this.arrowUsed = true;
         }
         return;
       case 'Right':
         if (this.col < line.length) {
-          this.col += 1;
+          this.col += widthAt(line, this.col);
           this.autoIndented = false;
           this.arrowUsed = true;
         }
@@ -1919,8 +1923,7 @@ export class Vim {
       this.col = top.col;
       return;
     }
-    const pair = this.col > 1 && /[\uDC00-\uDFFF]/.test(line[this.col - 1]) && /[\uD800-\uDBFF]/.test(line[this.col - 2]);
-    this.col -= pair ? 2 : 1;
+    this.col -= widthBefore(line, this.col);
   }
 
   /** Si se borró antes del tope de `<C-u>` y `<C-w>`, el tope baja al cursor (Vim, al final de `ins_bs`). */
@@ -1957,7 +1960,9 @@ export class Vim {
     }
     this.dropAutoIndent();
     this.mode = 'normal';
-    this.col = Math.max(0, this.col - 1);
+    // Al salir, el cursor vuelve un carácter entero: con un emoji, sus dos mitades (si no, quedaría entre ellas y `.`
+    // metería medio emoji).
+    if (this.col > 0) this.col -= widthBefore(this.lines[this.row], this.col);
     this.clampCursor(false);
     this.want = this.col;
     if (this.recordingChange && s) {
