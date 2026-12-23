@@ -1880,3 +1880,25 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #255
 - PR: #256
 - Siguiente: correr la tanda con `--paralelas 2`, cada una en su worktree, y medir en `loop.py salud` si dos puertas a la vez salen por carga.
+
+## Loop 138 · ISSUE · 2026-12-23
+- Qué: de #254, un mundo o un nivel que llega a una pista que ya certifica no deja sin código a quien aprobó antes.
+  - `WORLD_SINCE` (`pista/mundo`) y `LEVEL_SINCE` (`pista/nivel`) en `core/certification.ts` y `progress/certification.py`, atados por `certificacion.json`: `levelsRequired`/`worldsRequired`, `certificationStatus`, `missing_for`/`levels_of` y el certificado («los N niveles que pedía la pista»).
+  - En dev, `since` sin fecha (`null`/`None`) no se le pide a nadie; así quedan los cuatro mundos de los Loops 132 a 135 y los dos talleres del Loop 136. `loop.py fechar AAAA-MM-DD` les pone fecha al promover (medianoche UTC del día siguiente, los cuatro archivos a la vez, y rehace `publicado.json`); `fechar --revisar` sale 1 si queda algo sin fecha.
+  - `publicado.json` (master 4c0e554) hace fallar la puerta si un mundo, nivel o taller de una pista publicada llega sin `since`.
+  - `canClaim` pide los niveles al día; con uno pendiente, la pantalla lista sus mundos con enlace y no ofrece el formulario. El servidor no exime con un `passedAt` futuro.
+- Por qué: el parte dio ISSUE con 5 pedidos; la sesión asignó #254 a esta corrida (`par-1`, en paralelo con `par-2`). Era un 409 que la app no explicaba, en dev y antes de promover.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 177, frontend: tests: 3021, backend: tests: 356`.
+  - Con la regla de fechas apagada fallaron 2 pruebas del backend y 4 del frontend; tras la revisión, sin `None`→«a nadie» falla `test_what_is_not_published_yet_is_asked_of_nobody`, sin el tope de `passedAt` falla `test_a_future_exam_date_does_not_exempt`, y sin `sql/consultas-de-verdad` en `WORLD_SINCE` la guarda lista sus 4 niveles.
+  - `FecharTest` (4 pruebas, sobre una copia del repo): los tres lados quedan con la misma fecha, `2026-12-31` → `2027-01-01T00:00:00.000Z`, fecha mala sale 2, lados distintos sale 1 sin tocar nada. `python3 -m unittest loop.test_loop`: `Ran 181 tests … OK`.
+  - Puerta: `verificar: VERDE (173 s)`; tras la revisión `verificar: VERDE (175 s)`, `PUERTA VERDE · sello guardado`. E2e completa con candado: `111 passed (2.9m)` y `111 passed (2.8m)`.
+  - Chromium a 390 px, `#certificacion-c` aprobado con un nivel sin terminar: «8 de 9 niveles terminados», «Mundo: Memoria (1 nivel por terminar)», «Se reclama cuando termines lo de arriba.».
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`). Confirmó la regla igual en los dos lados (6 bordes en node y Python) y que cada prueba falla sin su parte. Encontró, y quedó arreglado en `3ede790`:
+  - La fecha fija (2026-12-24) no coincide con cuándo llega a producción: master no tiene esos mundos ni los talleres; con una promoción tardía volvía el 409. Ahora `null` en dev y `loop.py fechar` al promover.
+  - Faltaba una guarda contra un mundo nuevo sin `since`: `publicado.json`.
+  - Menores: listar los mundos pendientes con enlace, no decir «todos los niveles» cuando se piden menos, `passedAt` futuro.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/test-driven-development/SKILL.md` (cada prueba vista fallar con su regla apagada); `.claude/skills/accessibility-review/SKILL.md` en la pantalla tocada (axe en las pruebas de pantalla).
+- Issues: Refs #254
+- PR: #257
