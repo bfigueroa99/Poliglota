@@ -2157,3 +2157,28 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #274
 - Siguiente: #207, los comandos `:m`, `:t`, `:j`, `:y` y `:pu`, que el motor no conoce.
+
+## Loop 152 · ISSUE · 2026-12-23
+- Qué: con la letra del navegador al 200 %, el perfil ya no se desborda a 320 ni a 768 px, ni el mapa de Vim a 320 (#270). Todo es CSS en `styles.css`:
+  - Los mínimos de las rejillas de logros y de la vitrina van en rem (230 y 220 px con la letra normal).
+  - La cifra del calendario de la racha baja a `min(var(--text-sm), 6.5vw)`. La de los selects de Ajustes baja a `min(1em, 10cqi)`, con `.settings` como contenedor y `max-width: 100%` de respaldo.
+  - El piso del rango del perfil pasa a `min(1.6rem, 11vw)`.
+  - El rango, la pastilla de la guía y el nombre de un nivel en el mapa se parten con guion solo bajo `@media (max-width: 16em)`, con `hyphenate-limit-chars: 6 3 3` y `anywhere` de respaldo. Con la letra normal no cambian.
+- Por qué: el parte dio ISSUE con #270 y #240 pedidos y #207 tomado por `loop/151`. Tomé #270, el «Siguiente» del Loop 148; #207 es el paraguas de Vim. Corrida en paralelo como par-1.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, backend: tests: 362, frontend: tests: 3098`.
+  - e2e nueva en `lectura.e2e.ts`, con `Page.setFontSizes` a 32 px. Antes del CSS fallaba con `339 px` (calendario y selects a 320), `781 px` (logros y vitrina a 768) y `322 px` (mapa de Vim). Las tres pantallas también pasan axe.
+  - Sin `min(1em, 10cqi)` falla «selects de Ajustes a 320 px». Con `hyphens: auto` sin la media query falla la de la letra normal: `«Guía de «Movimientos esenciales»: todas »: 58.78125 px, 81.171875 sin guion`.
+  - Puerta: `verificar: VERDE (125 s)` en el cambio y `VERDE (117 s)` en lo de la revisión, las dos con `PUERTA VERDE · sello guardado`.
+  - e2e completa con candado: `125 passed (3.0m)` y `127 passed (3.0m)`.
+  - Integré `origin/dev` (Loops 151 y 153) antes del cierre.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`). Al 200 % arreglaba todo, y con la letra normal el perfil quedaba igual en todos los anchos. Arreglado:
+  - `hyphens: auto` partía con la letra normal «to-das sus lecciones», «pro-fesional» e «itera-dores». Ahora va bajo la media query en em, con su prueba.
+  - La e2e no probaba la letra de los selects. Ahora los mide sin su `max-width`.
+  - `min-width: 0` en `.path-link` no hacía nada: fuera.
+  - El rango a 320 px medía lo mismo que el texto de abajo: el piso sube de 10vw a 11vw.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/accessibility-review/SKILL.md` (1.4.4 y 1.4.10; axe sin faltas en las tres pantallas). De turno, `design-critique` sobre las capturas: con guion, palabras cortas como «pri-mer» quedaban partidas, y por eso va `hyphenate-limit-chars`. Saltada: `query-discipline` (no hay consultas: el cambio es CSS).
+- Issues: Refs #270
+- PR: #275
+- Siguiente: con «Grande» o «Muy grande» de Ajustes además de la letra del navegador al 200 %, todavía se desbordan el perfil a 320 px (341 y 369) y los mapas a 768 px (787 y 849). Ya pasaba en `dev` (lo midió la revisión del Loop 152).
