@@ -2518,3 +2518,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207 (sigue abierto)
 - PR: #297
 - Siguiente: de #207, el operador `=` (hoy `=ip` entra a escribir); `gi` y `gI`; `V~` deja el cursor donde estaba.
+
+## Loop 177 · ISSUE · 2026-12-23
+- Qué: `gi` vuelve a escribir donde se dejó de escribir y `gI` escribe en la columna 0, con cuenta y con `.`; está la marca `^`. `=` avisa que todavía no ordena la sangría. `V~`, `Vgu` y `VU` dejan el cursor al principio, y una marca que quedó pasada del final cae en el último carácter.
+- Por qué: con `gi` y `gI` se perdía la `g` y lo escrito se ejecutaba como órdenes; `=ip` entraba a escribir y cambiaba el texto. Issue #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 3411, backend: tests: 381`. 59 casos sacados de Vim 9.1 y 3000 al azar, sin diferencias propias. `gi` tras `R<CR>` sigue un carácter antes que en Vim. Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), nada que bloquee. Quedan anotados: la marca `^` tras deshacer un `:m`, y que `=` corta la macro.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento; revisión: subagente (opus) · high
+- Skills: plain-language (de turno): el aviso de `=` dice qué usar, en dos frases cortas.
+- Issues: #207 (sigue abierto)
+- PR: #298
+- Siguiente: de #207, `>`, `<`, `J`, `S`, `R`, `gp` y los objetos de texto en el bloque visual.

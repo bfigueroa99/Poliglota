@@ -221,7 +221,7 @@ const SIMPLE_MOTIONS = new Set([
 /** Los que bajan o suben sin cambiar la columna deseada. */
 const VERTICAL = new Set(['j', 'k', 'Up', 'Down', 'gj', 'gk', 'gUp', 'gDown']);
 const ARG_MOTIONS = new Set(['f', 'F', 't', 'T', '`', "'"]);
-const OPERATORS = new Set(['d', 'c', 'y', '>', '<']);
+const OPERATORS = new Set(['d', 'c', 'y', '>', '<', '=']);
 const SIMPLE_ACTIONS = new Set([
   'x', 'X', 'D', 'C', 's', 'S', 'Y', 'p', 'P', 'J', 'u', 'C-r', '.', '~', 'i', 'a', 'I', 'A', 'o', 'O', 'R',
   'v', 'V', 'C-v', '/', '?', ':', 'C-a', 'C-x', 'Esc', 'C-c',
@@ -229,10 +229,12 @@ const SIMPLE_ACTIONS = new Set([
 const ARG_ACTIONS = new Set(['r', 'q', '@', 'm', 'z', 'Z']);
 /** Operadores que el bloque visual todavía no tiene: avisan en vez de hacer otra cosa que Vim. */
 const BLOCK_PENDING = new Set(['S', 'R', '>', '<', 'J']);
+/** `=` todavía no sangra: toma su movimiento, para que no se escriba nada sin querer, y lo dice. */
+const REINDENT_PENDING = 'Aquí «=» todavía no ordena la sangría. Usa > y < para moverla.';
 /** Lo que `.` repite: lo que cambia el texto. */
 const REPEATABLE = new Set([
   'x', 'X', 'D', 'C', 's', 'S', 'p', 'P', 'J', '~', 'r', 'i', 'a', 'I', 'A', 'o', 'O', 'R', 'C-a', 'C-x',
-  'gJ', 'gp', 'gP',
+  'gJ', 'gp', 'gP', 'gi', 'gI',
 ]);
 
 function isDigit(k: string | undefined): boolean {
@@ -296,7 +298,7 @@ export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
     if (n === '~' || n === 'u' || n === 'U') {
       op = 'g' + n;
       i += 2;
-    } else if (n === 'v' || n === 'J' || n === 'p' || n === 'P') return { reg, count, body, action: 'g' + n };
+    } else if (n !== undefined && 'vJpPiI'.includes(n)) return { reg, count, body, action: 'g' + n };
   }
 
   if (op !== null) {
@@ -340,6 +342,8 @@ export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
  * en Vim): así `3.` la reemplaza entera, en vez de multiplicarla.
  */
 function redoOf(p: Parsed): Change {
+  // `gi` repite como `i`, desde el cursor: no vuelve a la marca.
+  if (p.action === 'gi') return { reg: p.reg, count: p.count, keys: ['i'] };
   if (!p.op || p.opCount == null) return { reg: p.reg, count: p.count, keys: [...p.body] };
   let j = p.op.length;
   while (j < p.body.length && isDigit(p.body[j])) j++;
@@ -500,6 +504,8 @@ export class Vim {
   private insTyped = false;
   /** Las marcas de `m`, por su letra. Siguen a su línea cuando se agregan o se borran otras (`moveMarks`). */
   private marks: Record<string, Pos> = {};
+  /** Donde se dejó de escribir la última vez (la marca `^` de Vim): ahí vuelve a escribir `gi`. */
+  private insertMark: Pos | null = null;
   /**
    * De dónde fue el último salto (`G`, `gg`, una búsqueda, `%`, `{`, una marca): adonde vuelven `` y ''. Es `w_pcmark`
    * de Vim (null si su línea se borró), y `jumpBefore`, el de antes, por si el comando salta y termina donde empezó o borra
@@ -700,6 +706,7 @@ export class Vim {
   /** Dónde está una marca: una letra, `'` o el acento grave (el último salto), o `<` y `>` (la última selección). */
   private markPos(name: string): Pos | null {
     if (name === "'" || name === '`') return this.jump;
+    if (name === '^') return this.insertMark;
     const v = this.lastVisual;
     if ((name === '<' || name === '>') && v) {
       const [first, last] = this.ordered(v.start, v.end);
@@ -718,6 +725,7 @@ export class Vim {
     }
     this.marks = moved;
     this.jump = this.jump && to(this.jump);
+    this.insertMark = this.insertMark && to(this.insertMark);
     this.jumpBefore = this.jumpBefore && to(this.jumpBefore);
   }
 
@@ -1141,7 +1149,11 @@ export class Vim {
         if (!m || m[0] > this.last) return null;
         this.setJump();
         if (motion === "'") return { pos: [m[0], this.fnb(m[0])], type: 'linewise' };
-        return { pos: [m[0], Math.min(m[1], this.lineLen(m[0]))], type: 'exclusive' };
+        // Una marca que quedó después del final (se acortó la línea) cae en el último carácter (`check_cursor` de Vim);
+        // en visual puede quedar sobre el salto de línea.
+        const len = this.lineLen(m[0]);
+        const past = m[1] >= len && !this.mode.startsWith('visual');
+        return { pos: [m[0], past ? charsBefore(this.lines[m[0]], len, 1) : Math.min(m[1], len)], type: 'exclusive' };
       }
     }
     return null;
@@ -1232,6 +1244,11 @@ export class Vim {
       return;
     }
     const op = p.op!;
+    if (op === '=') {
+      this.message = REINDENT_PENDING;
+      this.fail();
+      return;
+    }
     const total = p.count === null && p.opCount === null ? null : (p.count ?? 1) * (p.opCount ?? 1);
     let range: OpRange | null = null;
     if (p.double) {
@@ -1793,6 +1810,15 @@ export class Vim {
       case 'I':
         this.startInsert('I', n, [this.row, indentOf(this.lines[this.row]).length]);
         return;
+      case 'gI':
+        this.startInsert('I', n, [this.row, 0]);
+        return;
+      case 'gi': {
+        const [r, c] = this.insertMark ?? this.cursor;
+        const row = Math.min(r, this.last);
+        this.startInsert('i', n, [row, Math.min(c, this.lineLen(row))]);
+        return;
+      }
       case 'A':
         this.startInsert('A', n, [this.row, this.lineLen()]);
         return;
@@ -2642,6 +2668,7 @@ export class Vim {
       this.replayingInsert = false;
     }
     this.dropAutoIndent();
+    this.insertMark = this.cursor;
     this.mode = 'normal';
     // Al salir, el cursor vuelve un carácter entero: con un emoji, sus dos mitades (si no, quedaría entre ellas y `.`
     // metería medio emoji).
@@ -2894,6 +2921,13 @@ export class Vim {
       this.cmdlineReturn = this.mode;
       this.cmdline = k;
       this.mode = 'cmdline';
+      return;
+    }
+    if (k === '=') {
+      done();
+      this.exitVisual();
+      this.message = REINDENT_PENDING;
+      this.fail();
       return;
     }
     if (k === 'I' || k === 'A') {
@@ -3440,9 +3474,11 @@ export class Vim {
         ? { start: [sel.start[0], 0], end: [sel.end[0], 0], type: 'linewise', shift }
         : { start: sel.start, end: sel.end, type: 'inclusive', exact: true, visual: true, shift };
       this.applyOperator(theOp, range, reg);
-      // Copiar líneas enteras deja el cursor al principio de la primera, salvo que el cursor estuviera arriba del ancla:
+      // Copiar líneas enteras, o pasarlas a mayúsculas, deja el cursor al principio de la primera, salvo que el cursor estuviera arriba del ancla:
       // ahí no se mueve, como en Vim.
-      if (theOp === 'y' && linewise) this.setCursor(cursor[0] < anchor[0] ? cursor : [sel.start[0], 0]);
+      if (linewise && (theOp === 'y' || /[~uU]$/.test(theOp))) {
+        this.setCursor(cursor[0] < anchor[0] ? cursor : (undoAt ?? [sel.start[0], 0]));
+      }
     }
     // Como en Vim, `.` después de `p` en visual repite solo el borrado, al registro sin nombre (después de `P`, al
     // agujero negro); `y` no es un cambio.
