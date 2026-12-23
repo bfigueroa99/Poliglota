@@ -5625,7 +5625,7 @@
         {
           "id": "visual-lineas",
           "title": "V: líneas enteras",
-          "lesson": "### Selecciona por líneas\n\n[[V]] (mayúscula) selecciona líneas completas, sin importar la columna del cursor. [[j]] y [[k]] suman líneas a la selección, y también sirven [[}]], [[G]] o una búsqueda.\n\nCon las líneas seleccionadas:\n\n- [[d]] las borra, [[y]] las copia y [[c]] las reemplaza por lo que escribas.\n- [[>]] les agrega una sangría y [[<]] se la quita.\n- [[J]] las une en una sola línea, separadas por espacios.\n- [[:]] abre la línea de comandos con el rango de la selección. Lo usarás en el último mundo.\n\n```python\ndef f():\nprint(1)      # V j > en estas dos líneas...\nprint(2)      # ...las deja con cuatro espacios de sangría\n```\n\nEn modo normal, [[>]][[>]] sangra una línea y [[<]][[<]] le quita la sangría. Con [[V]] lo haces con muchas a la vez, y ves cuáles antes de actuar.\n\n### Columnas: [[C-v]]\n\n[[C-v]] selecciona un **bloque**: el rectángulo que va de la columna del cursor a la del otro extremo, en cada línea. [[j]] y [[k]] le suman líneas; [[l]] o [[w]] lo ensanchan, y [[$]] lo estira hasta el final de cada línea, aunque tengan largos distintos.\n\n- [[I]] escribe **antes** del bloque y [[A]] **después**. Escribes en la primera línea y, al apretar [[Esc]], lo mismo aparece en todas.\n- [[d]], [[y]] y [[r]] borran, copian o reemplazan solo las columnas del rectángulo.\n\n```\n<C-v>jjI# <Esc>     comenta tres líneas: «# » al comienzo de cada una\n<C-v>jj$A;<Esc>     agrega «;» al final de tres líneas\n```\n\n> [[J]] también existe en modo normal: une la línea actual con la siguiente. [[3]][[J]] une tres.",
+          "lesson": "### Selecciona por líneas\n\n[[V]] (mayúscula) selecciona líneas completas, sin importar la columna del cursor. [[j]] y [[k]] suman líneas a la selección, y también sirven [[}]], [[G]] o una búsqueda.\n\nCon las líneas seleccionadas:\n\n- [[d]] las borra, [[y]] las copia y [[c]] las reemplaza por lo que escribas.\n- [[>]] les agrega una sangría y [[<]] se la quita.\n- [[J]] las une en una sola línea, separadas por espacios.\n- [[:]] abre la línea de comandos con el rango de la selección. Lo usarás en el último mundo.\n\n```python\ndef f():\nprint(1)      # V j > en estas dos líneas...\nprint(2)      # ...las deja con cuatro espacios de sangría\n```\n\nEn modo normal, [[>]][[>]] sangra una línea y [[<]][[<]] le quita la sangría. Con [[V]] lo haces con muchas a la vez, y ves cuáles antes de actuar.\n\n### Columnas: [[C-v]]\n\n[[C-v]] selecciona un **bloque**: el rectángulo que va de la columna del cursor a la del otro extremo, en cada línea. [[j]] y [[k]] le suman líneas; [[l]] o [[w]] lo ensanchan, y [[$]] lo estira hasta el final de cada línea, aunque tengan largos distintos.\n\n- [[I]] escribe **antes** del bloque y [[A]] **después**. Escribes en la primera línea y, al apretar [[Esc]], lo mismo aparece en todas.\n- [[c]] borra las columnas del rectángulo y te deja escribiendo en la primera línea: al apretar [[Esc]], lo escrito queda en su lugar en todas.\n- [[d]], [[y]] y [[r]] borran, copian o reemplazan solo las columnas del rectángulo, y [[p]] las reemplaza por lo que copiaste.\n\n```\n<C-v>jjI# <Esc>     comenta tres líneas: «# » al comienzo de cada una\n<C-v>jj$A;<Esc>     agrega «;» al final de tres líneas\n<C-v>Geclet<Esc>    cambia «var» por «let» en una columna de líneas\n```\n\n> [[J]] también existe en modo normal: une la línea actual con la siguiente. [[3]][[J]] une tres.",
           "demo": {
             "kind": "vim",
             "start": "def f():\nprint(1)\nprint(2)\nEste texto quedó\npartido en dos.",
@@ -5850,6 +5850,20 @@
               "target": "let a = 1;\nlet total = 20;\nlet b = 3;",
               "par": 6,
               "solution": "<C-v>G$A;<Esc>"
+            },
+            {
+              "kind": "vim",
+              "prompt": "Cambia `var` por `let` en las tres líneas con un solo cambio de bloque ([[C-v]]).",
+              "explain": "[[C-v]] empieza un bloque, [[G]] lo baja hasta la última línea y [[e]] lo ensancha hasta el final de `var`. [[c]] borra esas columnas en las tres líneas; escribes `let` en la primera y, al apretar [[Esc]], aparece en todas. Con [[c]][[w]] en cada línea y [[.]] para repetir cuesta más teclas.",
+              "hint": "Un bloque que tape las tres palabras `var`, cambiado de una vez.",
+              "start": "var a = 1\nvar b = 2\nvar c = 3",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "let a = 1\nlet b = 2\nlet c = 3",
+              "par": 8,
+              "solution": "<C-v>Geclet<Esc>"
             }
           ]
         },

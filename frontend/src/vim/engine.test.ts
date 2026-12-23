@@ -1811,7 +1811,7 @@ describe('bloque visual (Ctrl-v)', () => {
   });
 
   it('lo que el bloque todavía no tiene avisa y deja la selección como estaba', () => {
-    for (const keys of ['c', 'p', '>', 'J', 'iw']) {
+    for (const keys of ['S', 'R', '>', 'J', 'iw']) {
       const v = run(T, '<C-v>jl' + keys);
       expect(v.text, keys).toBe(T);
       expect(v.mode, keys).toBe('visual-block');
@@ -1828,6 +1828,127 @@ describe('bloque visual (Ctrl-v)', () => {
   it('`O` fuera de un bloque es `o`, como en Vim', () => {
     expect(run(T, 'vjlO').cursor).toEqual([0, 0]);
     expect(run(T, 'lVjO').cursor).toEqual([0, 1]);
+  });
+});
+
+describe('bloque visual: c y p (Ctrl-v)', () => {
+  const T = 'abcd\nefgh\nijkl';
+  const U = 'uno dos\nab\ntres cuatro\n\ncinco';
+  // Cada fila salió de `loop.py vim --casos` (Vim 9 de verdad, Loop 116). `c`, `s` y `C` borran el bloque y escriben en
+  // su primera línea; al salir, lo escrito va a las demás, salvo a las que no llegan a la columna del bloque.
+  const change: [string, string, string, string, Pos][] = [
+    [T, '<C-v>jlcX<Esc>', 'Xcd\nXgh\nijkl', 'normal', [0, 0]],
+    [T, '<C-v>jlc<Esc>', 'cd\ngh\nijkl', 'normal', [0, 0]],
+    [T, '<C-v>jlcXY<Esc>u', 'abcd\nefgh\nijkl', 'normal', [0, 0]],
+    [T, '<C-v>jlcX<Esc>j.', 'Xcd\nXh\nXkl', 'normal', [1, 0]],
+    [T, '<C-v>jlcX<Esc>u<C-r>', 'Xcd\nXgh\nijkl', 'normal', [0, 0]],
+    [T, '<C-v>jlsX<Esc>', 'Xcd\nXgh\nijkl', 'normal', [0, 0]],
+    [T, '<C-v>jjCX<Esc>', 'X\nX\nX', 'normal', [0, 0]],
+    [T, 'l<C-v>jCX<Esc>', 'aX\neX\nijkl', 'normal', [0, 1]],
+    [T, '<C-v>jj$cX<Esc>', 'X\nX\nX', 'normal', [0, 0]],
+    [T, 'l<C-v>jlcX<Esc>', 'aXd\neXh\nijkl', 'normal', [0, 1]],
+    [T, '<C-v>jlcX<C-c>', 'Xcd\nXgh\nijkl', 'normal', [0, 0]],
+    [T, '<C-v>jl"acX<Esc>"ap', 'Xabcd\nXefgh\nijkl', 'normal', [0, 1]],
+    [T, '<C-v>jlcX<Esc>p', 'Xabcd\nXefgh\nijkl', 'normal', [0, 1]],
+    [U, '5l<C-v>jjcX<Esc>', 'uno dXs\nab\ntres Xuatro\n\ncinco', 'normal', [0, 5]],
+    [U, 'l<C-v>jjjjcX<Esc>', 'uXo dos\naX\ntXes cuatro\n\ncXnco', 'normal', [0, 1]],
+    [U, '5l<C-v>jj$cX<Esc>', 'uno dX\nab\ntres X\n\ncinco', 'normal', [0, 5]],
+    [U, 'jj<C-v>jcX<Esc>', 'uno dos\nab\nXres cuatro\nX\ncinco', 'normal', [2, 0]],
+    [U, '5l<C-v>jjCX<Esc>', 'uno dX\nab\ntres X\n\ncinco', 'normal', [0, 5]],
+    [T, '<C-v>jlcX<Left>Y<Esc>', 'YXcd\nYXgh\nijkl', 'normal', [0, 0]],
+    [T, '<C-v>jlc<BS>X<Esc>', 'Xcd\nXgh\nijkl', 'normal', [0, 0]],
+    [T, '<C-v>jl2cX<Esc>', 'Xcd\nXgh\nijkl', 'normal', [0, 0]],
+    [U, 'jll<C-v>jcX<Esc>', 'uno dos\naX\ntXes cuatro\n\ncinco', 'normal', [1, 1]],
+    [U, 'jll<C-v>jjcX<Esc>', 'uno dos\nX\nXes cuatro\nX\ncinco', 'normal', [1, 0]],
+    [T, '<C-v>jlcX<Esc>.', 'Xd\nXh\nijkl', 'normal', [0, 0]],
+    [T, '<C-v>jlcX<CR>Y<Esc>', 'X\nYcd\ngh\nijkl', 'normal', [1, 0]],
+    [T, '<C-v>jlcX<Down>Y<Esc>', 'Xcd\nXgYh\nijkl', 'normal', [1, 1]],
+    [U, '5l<C-v>jjcX<Esc>u', 'uno dos\nab\ntres cuatro\n\ncinco', 'normal', [0, 5]],
+    [T, '<C-v>jlcXY<Esc>', 'XYcd\nXYgh\nijkl', 'normal', [0, 1]],
+    [T, '<C-v>jlcX<Down>Y<Esc>u', 'Xcd\ngh\nijkl', 'normal', [1, 1]],
+    ['ab\nabcd\nabcd', 'll<C-v>jjcX<Esc>', 'aX\naXcd\naXcd', 'normal', [0, 1]],
+    [T, '<C-v>jlcX<Esc>u<C-r>u', 'abcd\nefgh\nijkl', 'normal', [0, 0]],
+    [T, 'l<C-v>jCX<Esc>j.', 'aX\neX\niX', 'normal', [1, 1]],
+    [T, '<C-v>jj$cX<Esc>u', 'abcd\nefgh\nijkl', 'normal', [0, 0]],
+    [T, '<C-v>jj$cX<Esc>u<C-r>', 'X\nX\nX', 'normal', [0, 0]],
+    [U, '<C-v>jjjjcab<Esc>', 'abno dos\nabb\nabres cuatro\nab\nabinco', 'normal', [0, 1]],
+    [U, '<C-v>jjjj$c;<Esc>', ';\n;\n;\n;\n;', 'normal', [0, 0]],
+    ['  if x:\n  y = 1\n\n  z = 2', 'll<C-v>jjjc# <Esc>', '  # f x:\n  #  = 1\n\n  #  = 2', 'normal', [0, 3]],
+    ['  if x:\n  y = 1\n\n  z = 2', '<C-v>jjjlc--<Esc>', '--if x:\n--y = 1\n--\n--z = 2', 'normal', [0, 1]],
+    [T, 'qq<C-v>jlcX<Esc>jq@q', 'Xcd\nXh\nXkl', 'normal', [2, 0]],
+    [T, '<C-v>jlcX<Esc>jj.', 'Xcd\nXgh\nXkl', 'normal', [2, 0]],
+    [T, '<C-v>jlcab<BS>c<Esc>', 'accd\nacgh\nijkl', 'normal', [0, 1]],
+    [T, '<C-v>jlc<C-w>X<Esc>', 'Xcd\nXgh\nijkl', 'normal', [0, 0]],
+    [T, '<C-v>jlc<Esc>u', 'abcd\nefgh\nijkl', 'normal', [0, 0]],
+    [U, 'jjj<C-v>jc<Esc>u', 'uno dos\nab\ntres cuatro\n\ncinco', 'normal', [3, 0]],
+    [T, '<C-v>jjcX<Esc>', 'Xbcd\nXfgh\nXjkl', 'normal', [0, 0]],
+    [T, '$<C-v>jjcX<Esc>', 'abcX\nefgX\nijkX', 'normal', [0, 3]],
+    [T, '$<C-v>jjhcX<Esc>', 'abcX\nefgX\nijkX', 'normal', [0, 3]],
+    [T, '<C-v>jlsX<Esc>u', 'abcd\nefgh\nijkl', 'normal', [0, 0]],
+    [T, 'l<C-v>jCX<Esc>u', 'abcd\nefgh\nijkl', 'normal', [0, 1]],
+  ];
+  // `p` y `P` borran el bloque y ponen el registro: un bloque en su columna, un texto de una línea en cada línea, uno de
+  // varias en la primera, y uno por líneas debajo (`p`) o encima (`P`). Con `p` el borrado queda en el registro.
+  const put: [string, string, string, string, Pos][] = [
+    [T, 'yiw<C-v>jlp', 'abcdcd\nabcdgh\nijkl', 'normal', [0, 3]],
+    [T, 'yl<C-v>jlp', 'acd\nagh\nijkl', 'normal', [0, 0]],
+    [T, '<C-v>jly$<C-v>jp', 'abcab\nefgef\nijkl', 'normal', [0, 3]],
+    [T, '<C-v>jlyll<C-v>jp', 'ababd\nefefh\nijkl', 'normal', [0, 2]],
+    [T, '<C-v>jlyll<C-v>jP', 'ababd\nefefh\nijkl', 'normal', [0, 2]],
+    [T, 'yyj<C-v>jlp', 'abcd\ngh\nkl\nabcd', 'normal', [3, 0]],
+    [T, 'yiw<C-v>jlpu', 'abcd\nefgh\nijkl', 'normal', [0, 0]],
+    [T, 'yiw<C-v>jlp.', 'abcd\nabch\nijkl', 'normal', [0, 3]],
+    [T, '<C-v>jlyll<C-v>jlp', 'abab\nefef\nijkl', 'normal', [0, 2]],
+    [T, 'yiw<C-v>jl2p', 'abcdabcdcd\nabcdabcdgh\nijkl', 'normal', [0, 7]],
+    [T, 'yl<C-v>jjP', 'abcd\nafgh\najkl', 'normal', [0, 0]],
+    [T, 'yiw<C-v>jl"_P', 'cd\ngh\nijkl', 'normal', [0, 0]],
+    [T, '<C-v>jlyjl<C-v>jlp', 'abcd\neabh\niefl', 'normal', [1, 1]],
+    [U, 'yiw5l<C-v>jjp', 'uno dunos\nab\ntres unouatro\n\ncinco', 'normal', [0, 7]],
+    [T, 'yiw<C-v>jj$p', 'abcd\nabcd\nabcd', 'normal', [0, 3]],
+    [T, 'yiw<C-v>jlpp', 'abcdabcd\nabcdefgh\nijkl', 'normal', [0, 4]],
+    [T, '<C-v>jjyl<C-v>jp', 'aacd\neegh\niijkl', 'normal', [0, 1]],
+    [T, 'yyj<C-v>jlP', 'abcd\nabcd\ngh\nkl', 'normal', [1, 0]],
+    [T, 'yyj<C-v>jl2p', 'abcd\ngh\nkl\nabcd\nabcd', 'normal', [3, 0]],
+    [T, 'vjyG<C-v>lp', 'abcd\nefgh\nabcd\nekl', 'normal', [2, 0]],
+    [T, 'vjy<C-v>jlp', 'abcd\necd\ngh\nijkl', 'normal', [0, 0]],
+    [T, 'vjyl<C-v>jlp', 'aabcd\ned\neh\nijkl', 'normal', [0, 1]],
+    [T, '<C-v>jlyl<C-v>jl2p', 'aababd\neefefh\nijkl', 'normal', [0, 1]],
+    [T, '<C-v>jjylll<C-v>p', 'abca\nefgeh\nijkil', 'normal', [0, 3]],
+    [U, '<C-v>jly5l<C-v>jjp', 'uno duns\nab   ab\ntres uatro\n\ncinco', 'normal', [0, 5]],
+    [U, 'yiwjjj<C-v>jp', 'uno dos\nab\ntres cuatro\nuno\nunoinco', 'normal', [3, 2]],
+    [U, 'yiwl<C-v>jjjjp', 'uunoo dos\nauno\ntunoes cuatro\n\ncunonco', 'normal', [0, 3]],
+    [T, '<C-v>jjyl<C-v>j$p', 'aa\nee\niijkl', 'normal', [0, 1]],
+    [T, '<C-v>jly<C-v>jlpu', 'abcd\nefgh\nijkl', 'normal', [0, 0]],
+    [T, 'll<C-v>jly0<C-v>jlpu', 'abcd\nefgh\nijkl', 'normal', [0, 0]],
+    [T, 'yiw<C-v>jlP', 'abcdcd\nabcdgh\nijkl', 'normal', [0, 3]],
+    [T, 'yy<C-v>jlp', 'cd\ngh\nabcd\nijkl', 'normal', [2, 0]],
+    [T, 'yy<C-v>jlP', 'abcd\ncd\ngh\nijkl', 'normal', [0, 0]],
+    [T, 'yiw<C-v>jlPp', 'abcdabcdcd\nabcdgh\nijkl', 'normal', [0, 7]],
+    ['ab\nabcd\nabcd', 'yiwjll<C-v>jkkp', 'abab\nababd\nabcd', 'normal', [0, 3]],
+    ['abcd\nab\nabcd', 'yiwll<C-v>jjp', 'ababcdd\nababcd\nababcdd', 'normal', [0, 5]],
+    ['abcd\nab\nabcd', '<C-v>jyll<C-v>jjp', 'abad\naba\nabd', 'normal', [0, 2]],
+    [T, 'yiw<C-v>jl"ap', 'cd\ngh\nijkl', 'normal', [0, 0]],
+    [T, '"ayiw<C-v>jl"ap', 'abcdcd\nabcdgh\nijkl', 'normal', [0, 3]],
+    [T, '"ayiw<C-v>jl"apu<C-r>', 'abcdcd\nabcdgh\nijkl', 'normal', [0, 0]],
+    [T, 'yiw<C-v>jl"_p', 'cd\ngh\nijkl', 'normal', [0, 0]],
+    ['abcd\nefgh\nijkl\nmnop', '<C-v>jjlyjl<C-v>jjp', 'abcd\neabgh\niefkl\nmijop', 'normal', [1, 1]],
+    [T, '<C-v>jjlyG$p', 'abcd\nefgh\nijklab\n    ef\n    ij', 'normal', [2, 4]],
+    [T, '<C-v>jlyG<C-v>p', 'abcd\nefgh\nabjkl\nef', 'normal', [2, 0]],
+    [U, 'yiwG<C-v>kkkkp', 'unono dos\nunob\nunores cuatro\nuno\nunoinco', 'normal', [0, 2]],
+    [U, 'yy<C-v>jjp', 'no dos\nb\nres cuatro\nuno dos\n\ncinco', 'normal', [3, 0]],
+    [U, 'yyG<C-v>kP', 'uno dos\nab\ntres cuatro\nuno dos\n\ninco', 'normal', [3, 0]],
+    [T, 'yiw<C-v>jl3P', 'abcdabcdabcdcd\nabcdabcdabcdgh\nijkl', 'normal', [0, 11]],
+    [T, 'yiw<C-v>jlpj.', 'abcdcd\nabch\nijk', 'normal', [1, 3]],
+    [T, '"ayl<C-v>jj"ap', 'abcd\nafgh\najkl', 'normal', [0, 0]],
+    [T, '<C-v>jl"byl<C-v>jj"bp', 'aabcd\neefgh\nikl', 'normal', [0, 1]],
+    [T, 'yiw<C-v>jlp<C-r>', 'abcdcd\nabcdgh\nijkl', 'normal', [0, 3]],
+    [T, 'yiw<C-v>jlpu<C-r>', 'abcdcd\nabcdgh\nijkl', 'normal', [0, 0]],
+    [T, 'yiw<C-v>jlpu<C-r>u', 'abcd\nefgh\nijkl', 'normal', [0, 0]],
+    [T, 'yiw<C-v>jlp<C-v>jlp', 'abcabd\nabcefh\nijkl', 'normal', [0, 3]],
+  ];
+  it.each([...change, ...put])('%j con %s', (text, keys, expected, mode, cursor) => {
+    const v = run(text, keys);
+    expect({ text: v.text, mode: v.mode, cursor: v.cursor }).toEqual({ text: expected, mode, cursor });
   });
 });
 
