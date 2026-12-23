@@ -3,7 +3,7 @@
 // Se traduce a una RegExp de JavaScript para cubrir lo que se enseña: literales, `.`, `*`, `[]`, `^`, `$`,
 // grupos `\(…\)`, alternativas `\|`, `\+`, `\=`, `\<` `\>` y las clases `\d` `\w` `\s`.
 
-import { WORD_CLASS } from './text';
+import { WORD_END, WORD_START } from './text';
 
 export interface CompiledPattern {
   regex: RegExp;
@@ -74,10 +74,10 @@ function translate(pattern: string, unicode: boolean): { src: string; ignoreCase
           src += '?';
           break;
         case '<':
-          src += unicode ? `(?<!${WORD_CLASS})(?=${WORD_CLASS})` : '\\b';
+          src += unicode ? `(?:${WORD_START})` : '\\b';
           break;
         case '>':
-          src += unicode ? `(?<=${WORD_CLASS})(?!${WORD_CLASS})` : '\\b';
+          src += unicode ? `(?:${WORD_END})` : '\\b';
           break;
         case 'd':
         case 'D':

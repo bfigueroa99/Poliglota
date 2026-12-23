@@ -1971,6 +1971,25 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #234
 - PR: #261
 
+## Loop 142 · ISSUE · 2026-12-23
+- Qué: de #207, `*` y `#` sobre un emoji o fuera de una palabra, como Vim.
+  - `*`/`#` toman lo que da `find_ident_at_pos` de Vim (`identUnderCursor` en `text.ts`): la palabra bajo el cursor o la siguiente de la línea (un emoji es palabra) y, si no queda ninguna, la puntuación tal cual, sin `\<` ni `\>`. Antes fallaban en todo lo que no era letra.
+  - `\<` y `\>` (`pattern.ts`, `WORD_START`/`WORD_END`) separan un emoji (clase 3) de una letra (clase 2), como `regexp.c`; una marca combinante no abre ni cierra palabra (`\<e\>` no encuentra la de «é» con U+0301). El lookbehind de marcas tiene tope de 8.
+  - `wordObject` quedó sin uso y se borra.
+- Por qué: el parte dio ISSUE con 3 pedidos (#240, #207, #181; #234 tomado por `par-2`). Tomé el «Siguiente» del Loop 140: #207, `*`/`#` sobre un emoji o fuera de una palabra. #181 es una decisión de producto y #240 son varias iteraciones.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 182, frontend: tests: 3061, backend: tests: 360`.
+  - `loop.py vim --casos` contra el motor: 4176 casos al azar de `*`, `#`, `n`, `N`, cuentas y `/\<…\>`, con emoji, banderas, ❤️, 1️⃣ y acentos combinados (sin cursor de partida sobre una marca, que es otro punto de #207): `dev` 1080 diferencias, la rama 0.
+  - Un `it` nuevo en `engine.test.ts` con 26 filas de `loop.py vim`; visto fallar sin el cambio (`"😀 a 😀😀 😀" *`: [0, 0] en vez de [0, 10]).
+  - Con «a» + 10 000 U+0301, `/\<a\>` y `:s/\</|/g`: con `\p{M}*`, la prueba tardaba 7479 ms; con el tope, 91 ms. La prueba mira el resultado, no el reloj.
+  - Puerta: `verificar: VERDE (169 s)`; tras la revisión, `VERDE (171 s)`; integrado `origin/dev` (Loop 141), `verificar: VERDE (164 s)`, `PUERTA VERDE · sello guardado`, loop 182, frontend 3080, backend 360. Sin cambio de pantalla: sin e2e.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`). 6000 casos al azar: arregla 1052, y los 8 que `dev` acertaba y la rama no vienen de causas previas; las 306 soluciones de retos dan lo mismo. Encontró y quedó arreglado: `\<`/`\>` cuadráticos con miles de marcas (tope de 8); la fila `a. b.` decía puntuación y toma `b` (casos de `$$`, `..` y `~~` que sí la toman, y `\<e\>` con U+0301); `wordObject` sin uso; un comentario con `\\<`. Lo demás va a #207.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar sin el cambio). Skill de turno: `teach` (foco «aprendizaje»), para mirar que las lecciones de `vim.json` que enseñan `*`/`#` y `\<`/`\>` sigan diciendo lo que hace el motor: siguen bien, sin cambio. Reservas saltadas: `click-path-audit` y `accessibility` (sin cambio de pantalla).
+- Issues: Refs #207
+- PR: #263
+- Siguiente: #207, el cursor sobre una marca combinante (`"1️⃣ x" e`, `"a ❤️" $b`) y que un cursor de partida sobre una marca vaya al principio del carácter.
+
 ## Loop 143 · META · 2026-12-23
 - Qué: `scripts/verificar.mjs` corre los tests del frontend a la vez que los otros siete pasos, que siguen de a uno; cada paso se imprime entero al terminar. `loop.py puerta` elige con `carriles`: dos si la carga no pasa del 70 % de los núcleos (y hay 4), uno si la máquina ya viene cargada. No cambia qué corre ni qué exige.
 - Por qué: el parte daba ISSUE, pero el último META fue el Loop 90 (van 50 iteraciones; §10 pide uno cada 10) y la puerta es lo que más tarda de una iteración: 238 s en fila, dos o tres veces por iteración.
