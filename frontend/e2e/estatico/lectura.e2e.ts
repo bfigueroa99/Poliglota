@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test';
 import { emptyProgress, type Progress } from '../../src/core/game';
 import type { Reading } from '../../src/core/reading';
 import type { SavedPlay } from '../../src/core/resume';
-import { nivel } from '../fixtures/contenido';
+import { nivel, ordenDePistas } from '../fixtures/contenido';
 import { expect, test } from '../fixtures/prueba';
 import { App, CLAVE_PROGRESO } from '../paginas/App';
 import { revisarConAxe, sinScrollHorizontal } from '../paginas/diseno';
@@ -322,6 +322,39 @@ for (const ancho of [320, 390]) {
   });
 }
 
+/**
+ * Los selects de Ajustes que no caben enteros en su tarjeta. Un select mide su opción más larga, y su `max-width: 100%`
+ * lo recorta sin avisar (ni `scrollWidth` lo cuenta): se mide sin el tope y se compara con el ancho de los ajustes.
+ */
+const selectsRecortados = (page: Page) =>
+  page.locator('.setting select').evaluateAll((selects) =>
+    selects.flatMap((el) => {
+      const s = el as HTMLSelectElement;
+      const caja = s.closest('.settings')?.clientWidth ?? 0;
+      s.style.maxWidth = 'none';
+      const natural = s.getBoundingClientRect().width;
+      s.style.maxWidth = '';
+      return natural > caja + 0.5 ? [`«${s.selectedOptions[0]?.text}»: ${Math.round(natural)} px en ${caja}`] : [];
+    }),
+  );
+
+/**
+ * Los textos que `hyphens` parte con guion: los que miden otra altura con `hyphens: manual`. Con la letra normal no
+ * debe haber ninguno (en `dev` se leían enteros); los guiones son solo para la letra agrandada (issue #270).
+ */
+const conGuion = (page: Page, selector: string) =>
+  page.locator(selector).evaluateAll((els) =>
+    els.flatMap((el) => {
+      const h = el as HTMLElement;
+      const alto = h.getBoundingClientRect().height;
+      const antes = h.style.hyphens;
+      h.style.hyphens = 'manual';
+      const sinGuion = h.getBoundingClientRect().height;
+      h.style.hyphens = antes;
+      return alto === sinGuion ? [] : [`«${(h.textContent ?? '').trim().slice(0, 40)}»: ${alto} px, ${sinGuion} sin guion`];
+    }),
+  );
+
 // Issue #270: lo que el inicio (#266) dejó desbordado con la letra del navegador al 200 %. A 320 px, los selects de
 // Ajustes y la tabla de «Tu año» llegaban a 339 px, y el mapa de Vim a 322; a 768 px, la vitrina y las medallas, a 807.
 // Quien jugó todo el primer mundo de Vim en el año (diciembre: «Tu año» sale sola) ve en el perfil su año, sus medallas
@@ -360,6 +393,8 @@ for (const { ancho, pantallas } of [
       expect((await letra(page)).raiz).toBe(32);
       await expect(page.getByRole('heading', { name: /Tu 2026 en Políglota/ })).toBeVisible();
       await sinScrollHorizontal(page, `perfil a ${ancho} px`);
+      // Un select mide su opción más larga y no la parte: si no cabe, la recorta («Según el sis»). Se lee entera.
+      expect(await selectsRecortados(page), `selects de Ajustes a ${ancho} px`).toEqual([]);
       expect((await revisarConAxe(page)).faltas, `perfil a ${ancho} px`).toEqual([]);
 
       if (pantallas.includes('mapa de Vim')) {
@@ -368,6 +403,27 @@ for (const { ancho, pantallas } of [
         await sinScrollHorizontal(page, `mapa de Vim a ${ancho} px`);
         expect((await revisarConAxe(page)).faltas, `mapa de Vim a ${ancho} px`).toEqual([]);
       }
+    });
+  });
+}
+
+// Los guiones de #270 son para la letra agrandada: con la letra normal, ni el nombre de un nivel, ni la guía de un mundo,
+// ni el rango del perfil se parten. Antes, «to-das sus lecciones» (Rust y Vim a 390), «pro-fesional» e «itera-dores».
+for (const ancho of [320, 390]) {
+  test.describe(`a ${ancho} px con la letra normal`, () => {
+    test.use({ viewport: { width: ancho, height: 800 } });
+
+    test('los mapas y el perfil no parten palabras con guion', async ({ page }) => {
+      await sembrar(page);
+      const mapa = new Mapa(page);
+      for (const pistaId of ordenDePistas()) {
+        await mapa.abrir(pistaId);
+        await expect(page.locator('.node-title').first()).toBeVisible();
+        expect(await conGuion(page, '.node-title, .world-actions .guide-link'), `mapa de ${pistaId}`).toEqual([]);
+      }
+      await new Perfil(page).abrir();
+      await expect(page.locator('.profile-card h1')).toBeVisible();
+      expect(await conGuion(page, '.profile-card h1'), 'rango del perfil').toEqual([]);
     });
   });
 }

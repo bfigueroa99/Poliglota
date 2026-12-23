@@ -1850,9 +1850,6 @@ html:has(.topbar) {
   position: relative;
   z-index: 1;
   max-width: 100%;
-  /* Baja de su contenido para dejarles lugar al repaso y al modo legendario: con la letra del navegador al 200 %,
-     «Insertar y corregir» no bajaba de su palabra más larga y la fila medía 305 px en un mapa de 288 (issue #270). */
-  min-width: 0;
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 
@@ -1931,9 +1928,30 @@ a.path-link:hover {
 .node-title {
   font-family: var(--font-display);
   font-weight: 600;
-  /* Con el enlace angosto (arriba), una palabra que no cabe se parte con guion por sílabas; `anywhere`, de respaldo. */
+  /* Con la letra del navegador al 200 %, «Insertar y corregir» no bajaba de su palabra más larga y la fila, con el
+     repaso y el modo legendario, medía 305 px en un mapa de 288 (issue #270). Con la letra agrandada se parte con
+     guion (abajo, «Guiones solo con la letra grande»); `anywhere`, de respaldo. */
   overflow-wrap: anywhere;
-  hyphens: auto;
+}
+
+/* Guiones solo con la letra grande (issue #270). Con la letra normal, `hyphens: auto` partía palabras que se leían
+   enteras («to-das sus lecciones», «itera-dores»). En una media query, `em` es la letra del navegador: 16em son 256 px
+   con la letra normal (más angosto que cualquier teléfono) y 512 px al 200 %, donde un teléfono de 320 o 390 sí cae.
+   `hyphenate-limit-chars`: palabras de 6 letras o más, con 3 a cada lado del corte. La prueba de que con la letra
+   normal no aparece un guion está en e2e/estatico/lectura.e2e.ts. */
+.world-actions .guide-link,
+.node-title,
+.profile-card h1 {
+  hyphens: manual;
+}
+
+@media (max-width: 16em) {
+  .world-actions .guide-link,
+  .node-title,
+  .profile-card h1 {
+    hyphens: auto;
+    hyphenate-limit-chars: 6 3 3;
+  }
 }
 
 /* Bloqueado: se apaga el nombre, no el nodo (opaco, tapa el trazo que pasa por detrás; ya va en gris y punteado). */
@@ -4008,12 +4026,11 @@ a.path-link:hover {
 .profile-card h1 {
   margin: 0;
   /* El rango junto a su insignia: con la letra del navegador al 200 %, «Aprendiz» medía 212 px en los 156 que le deja
-     la insignia en un teléfono de 320, y el perfil se salía (issue #270). El piso baja a 10vw (32 px a 320; con la letra
-     normal, 10vw no baja de 1.6rem hasta los 256 px) y un rango largo («Programador») se parte con guion por sílabas,
-     con `anywhere` de respaldo. */
-  font-size: clamp(min(1.6rem, 10vw), 3.6vw, 2.2rem);
+     la insignia en un teléfono de 320, y el perfil se salía (issue #270). El piso baja a 11vw (35 px a 320, más que el
+     texto de abajo; con la letra normal, 11vw no baja de 1.6rem hasta los 233 px). Un rango largo («Programador») se
+     parte con guion solo con la letra agrandada (abajo, «Guiones solo con la letra grande»); `anywhere`, de respaldo. */
+  font-size: clamp(min(1.6rem, 11vw), 3.6vw, 2.2rem);
   overflow-wrap: anywhere;
-  hyphens: auto;
 }
 
 .profile-card p,
@@ -6649,11 +6666,10 @@ h2[tabindex='-1']:focus,
   align-items: center;
   gap: 6px;
   /* La pastilla no pasa del ancho del mundo: con la letra del navegador al 200 %, «Superpoderes» sola no cabía junto
-     al libro y el mapa de Vim medía 322 px en un teléfono de 320 (issue #270). El nombre se parte con guion por
-     sílabas (`lang="es"`), y `anywhere` queda de respaldo, como en las fichas del camino. */
+     al libro y el mapa de Vim medía 322 px en un teléfono de 320 (issue #270). Con la letra agrandada, el nombre se
+     parte con guion por sílabas (abajo, «Guiones solo con la letra grande»), y `anywhere` queda de respaldo. */
   max-width: 100%;
   overflow-wrap: anywhere;
-  hyphens: auto;
   margin: 0;
   padding: 6px 12px;
   border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
