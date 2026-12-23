@@ -2224,8 +2224,8 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
   - Pruebas nuevas: 2 en `core/resume.test.ts`, 5 en `screens/Reanudar.test.tsx` y 3 en `screens/ReanudarSesiones.test.tsx`. Sin el cambio, `Tests 4 failed | 35 passed (39)`.
   - Mutantes, cada uno por separado: sin el `closePlay` falla la de dos pestañas; sin guardar al dejar las reglas, la suya; sin mirar el tipo en `LevelPlayer`, 2 (`expected '0 de 3 ejercicios' to be '0 de 8 ejercicios'`).
   - e2e `lectura.e2e.ts` con la tarjeta legendaria a 320 px y la letra al 200 %: sin el CSS falla (`<p class="resume-level"> «Modo legendario: Una tecla, do»` recortado); con él, `12 passed`.
-  - Puerta: `verificar: VERDE (124 s)` en el cambio, `verificar: VERDE (125 s)` en lo de la revisión y `verificar: VERDE (140 s)` sobre el SHA integrado con `origin/dev`.
-  - e2e completa con candado: `127 passed (2.9m)`, `127 passed (3.0m)` y, integrado, `127 passed (3.1m)`.
+  - Puerta: `verificar: VERDE (124 s)` en el cambio, `verificar: VERDE (125 s)` en lo de la revisión, y sobre el SHA integrado con `origin/dev` (dos veces, porque avanzó) `verificar: VERDE (140 s)` y `verificar: VERDE (163 s)`.
+  - e2e completa con candado: `127 passed (2.9m)`, `127 passed (3.0m)`, e integrado `127 passed (3.1m)` y `127 passed (2.9m)`.
   - Chromium a 390 px: al recargar no vuelven las reglas, `1 de 1 vidas`, la tarjeta lleva a `#leyenda-python--variables-y-tipos`, `scrollWidth 390`. A 320 px con la letra al 200 %, `scrollWidth 320` y el título entero.
 - Rinde: producto
 - Revisión: subagente (`revisor-loop`). Arreglado en el segundo commit:
