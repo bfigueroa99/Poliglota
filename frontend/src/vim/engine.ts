@@ -1736,7 +1736,8 @@ export class Vim {
     if (parts.length === 1) {
       this.lines[this.row] = line.slice(0, at) + text + line.slice(at);
       // Tras `<C-o>`, después de lo pegado, para seguir escribiendo ahí (`do_put` de Vim con `restart_edit`).
-      this.setCursor([this.row, at + (after || this.restartEdit ? text.length : text.length - widthBefore(text, text.length))]);
+      // Un texto vacío no lo mueve.
+      this.setCursor([this.row, text === '' ? this.col : at + (after || this.restartEdit ? text.length : text.length - widthBefore(text, text.length))]);
     } else {
       this.replaceRange([this.row, at], [this.row, at], text);
       this.setCursor(after ? [this.row + parts.length - 1, tail.length] : [this.row, at]);
@@ -2659,7 +2660,7 @@ export class Vim {
         this.reselectVisual();
         return;
       }
-      if (this.mode !== 'visual-block' && (n === 'J' || n === 'p' || n === 'P')) {
+      if (n === 'J' || n === 'p' || n === 'P') {
         done();
         this.visualOperator('g' + n, reg, undefined, undefined, n === 'J' ? 1 : (count ?? 1));
         return;
@@ -2775,7 +2776,8 @@ export class Vim {
       if (isCharKey(keys[1])) this.blockOperator('r', null, { ch: keys[1] });
       return true;
     }
-    if (k === 'g') {
+    const joined = k === 'g' && ['J', 'p', 'P'].includes(keys[1]);
+    if (k === 'g' && !joined) {
       if (keys.length < 2 || !['~', 'u', 'U'].includes(keys[1])) return false;
       this.pending = [];
       this.blockOperator(keys[1], reg);
@@ -2791,9 +2793,9 @@ export class Vim {
     }
     // Los objetos de texto (`iw`, `a(`) todavía no arman un bloque: esperan su segunda tecla y avisan.
     if ((k === 'i' || k === 'a') && keys.length < 2) return true;
-    if (BLOCK_PENDING.has(k) || k === 'i' || k === 'a') {
+    if (BLOCK_PENDING.has(k) || k === 'i' || k === 'a' || joined) {
       this.pending = [];
-      const what = k === 'i' || k === 'a' ? k + keys[1] : k;
+      const what = k === 'i' || k === 'a' || joined ? k + keys[1] : k;
       this.message = `«${what}» todavía no funciona en el bloque visual: aquí van d, x, X, D, y, Y, c, s, C, p, P, r, ~, u, U, g~, gu, gU, I, A, o y O`;
       this.fail();
       return true;
@@ -3075,8 +3077,8 @@ export class Vim {
     const keep = op === 'P'; // `gP` sí cambia el registro: Vim mira solo la primera tecla.
     if (keep || after) theOp = 'p';
     if (theOp === 'J' || theOp === 'gJ') {
-      // Si no hay con qué unir, falla y el cursor queda al principio de la selección (o donde se apretó `.`).
-      this.setCursor(undoAt ?? (linewise ? [sel.start[0], 0] : sel.start));
+      // Si no hay con qué unir, falla y el cursor queda al principio de la selección (por líneas, donde se apretó `.`).
+      this.setCursor(linewise ? (undoAt ?? [sel.start[0], 0]) : sel.start);
       this.join(Math.max(2, sel.end[0] - sel.start[0] + 1), theOp === 'gJ');
     } else if (theOp === 'p') {
       // Como `nv_put` de Vim: el registro se lee antes de borrar, y lo borrado va al registro sin nombre (con `P`, a
@@ -3100,7 +3102,9 @@ export class Vim {
         const emptied = sel.end[0] - r + 1 === before.lines.length;
         this.splice(r, emptied ? 1 : 0, ...pieces);
         this.putSpan = [[r, 0], [r + pieces.length - 1, Math.max(0, pieces[pieces.length - 1].length - 1)]];
-        this.setCursor(after ? [r + pieces.length, 0] : [r, this.fnb(r)]);
+        // Al final del buffer no hay línea que siga: `gp` queda al final de la última pieza.
+        const end = r + pieces.length;
+        this.setCursor(after ? (end > this.last ? [this.last, Infinity] : [end, 0]) : [r, this.fnb(r)]);
       } else if (linewise && !val.linewise) {
         // Como Vim, un texto por caracteres se pone como líneas, cada copia en las suyas, con el cursor en el primer
         // carácter que no es blanco de la primera.

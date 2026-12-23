@@ -656,6 +656,12 @@ describe('borrar, cambiar y copiar', () => {
       ['uno\ndos tres', 'vJ', [1, 4], 'uno\ndos tres', [1, 4]],
       // La cuenta de `p` en visual por líneas también repite un bloque.
       ['ab\ncd\nef', '<C-v>jyjV2p', [0, 0], 'ab\na\nc\na\nc\nef', [1, 0]],
+      ['uno\ndos', '<C-v>jlyVjgpx', [0, 0], 'un\nd', [1, 0]],
+      // `.` de un `J` por caracteres sin nada que unir vuelve al principio de lo que seleccionó.
+      ['uno\ndos', 'vjJ.', [0, 0], 'uno dos', [0, 0]],
+      ['uno\ndos', 'vjgJ.', [0, 0], 'unodos', [0, 0]],
+      // Un registro vacío no mueve el cursor.
+      ['\nuno', 'yiwjgpx', [0, 0], '\nno', [1, 0]],
     ] as const) {
       const v = run(text, keys, [...cursor]);
       expect([v.text, v.cursor], keys).toEqual([expected, at]);
@@ -2278,7 +2284,7 @@ describe('bloque visual (Ctrl-v)', () => {
   });
 
   it('lo que el bloque todavía no tiene avisa y deja la selección como estaba', () => {
-    for (const keys of ['S', 'R', '>', 'J', 'iw']) {
+    for (const keys of ['S', 'R', '>', 'J', 'iw', 'gJ', 'gp', 'gP']) {
       const v = run(T, '<C-v>jl' + keys);
       expect(v.text, keys).toBe(T);
       expect(v.mode, keys).toBe('visual-block');
