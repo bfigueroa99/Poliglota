@@ -2730,7 +2730,10 @@ export class Vim {
       done();
       const op = ops[k];
       if (op === ':') {
+        // El cursor vuelve al principio de la selección, como con un operador.
+        const { start, linewise } = this.selection!;
         this.exitVisual();
+        this.setCursor(linewise ? [start[0], 0] : start);
         this.cmdline = ":'<,'>";
         this.cmdlineReturn = 'normal';
         this.mode = 'cmdline';
@@ -3439,7 +3442,7 @@ export class Vim {
     const lineCommand = parseLineCommand(rest);
     if (lineCommand) {
       // La línea 0 solo vale como tal para `:0pu`, que pone antes de la primera.
-      this.lineCommand(lineCommand, from, to, { given: !hasRange ? 0 : r2 === r1 && !s.slice(0, i).includes(',') ? 1 : 2, zero: r2 === -1 });
+      this.lineCommand(lineCommand, from, to, { given: s[0] === '%' || s.slice(0, i).includes(',') ? 2 : hasRange ? 1 : 0, zero: r2 === -1 });
       return;
     }
     // `:<` y `:>`, repetidos para correr más de una vez (`:>>`) y con una cuenta de líneas desde la última del rango
@@ -3498,6 +3501,8 @@ export class Vim {
       }
       this.restartEdit = outerRestart;
       this.failed = false;
+      // Un `:` de adentro que falla no corta el `:g` de afuera.
+      this.exFailed = false;
       return;
     }
     const sort = /^sor(?:t)?(!?)$/.exec(rest);
@@ -3572,7 +3577,7 @@ export class Vim {
         return;
       case 'pu': {
         if (arg.length > 1) return bad(`Sobra algo al final del comando: ${arg}`);
-        const val = this.registers[arg || '"'];
+        const val = this.registers[arg.toLowerCase() || '"'];
         this.setCursor([to, this.col]);
         if (!val) return bad(`El registro ${arg || '"'} está vacío`);
         const added = val.text.split('\n');
@@ -3708,6 +3713,7 @@ export class Vim {
     if (/^d(elete)?$/.test(command.trimEnd())) {
       // Como un `:d` por cada línea, de arriba hacia abajo: cada una corre los registros numerados y queda en `"1` la
       // última (`:g/o/d` deja la última borrada en `""` y en `"1`, y la anterior en `"2`).
+      this.exUndoAt ??= [rows[0], this.fnb(rows[0])];
       for (const r of rows) this.store(null, this.lines[r], true, 'delete');
       for (const r of [...rows].reverse()) this.splice(r, 1);
       if (this.lines.length === 0) this.lines = [''];
@@ -3744,7 +3750,8 @@ export class Vim {
       const untrack = trackLines(raw, ids, fresh, log);
       try {
         this.setCursor([r, 0]);
-        this.ex(`${r + 1}${command}`);
+        if (command.trim() === '') this.setCursor([r, this.fnb(r)]);
+        else this.ex(command);
       } finally {
         untrack();
       }

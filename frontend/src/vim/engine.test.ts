@@ -663,6 +663,23 @@ describe('comandos de líneas enteras', () => {
     }
   });
 
+  it(':g corre el comando desde su línea, con el rango que traiga', () => {
+    for (const [text, keys, cursor, expected, at] of [
+      ['uno\ndos\ntres', ':g/./norm x:foo<lt>CR><CR>', [0, 0], 'no\nos\nres', [2, 0]],
+      ['uno\ndos\ntres\ncuatro', ':g/tres/1m$<CR>', [0, 0], 'dos\ntres\ncuatro\nuno', [3, 0]],
+      ['uno\ndos\ntres\ncuatro', ':g/o/.t.<CR>', [0, 0], 'uno\nuno\ndos\ndos\ntres\ncuatro\ncuatro', [6, 0]],
+      ['uno\ndos\ntres\ncuatro', ':g/o/.,+1d<CR>', [0, 0], 'tres\ncuatro', [1, 0]],
+      ['uno\n  dos\ntres\ncuatro', ':v/uno/d<CR>u', [3, 2], 'uno\n  dos\ntres\ncuatro', [1, 2]],
+      ['uno\ndos', ':,j<CR>', [0, 0], 'uno\ndos', [0, 0]],
+      // `:` desde visual deja el cursor al principio de la selección.
+      ['uno\n  dos\ntres', 'Vj:y<CR>p', [1, 2], 'uno\n  dos\n  dos\ntres\ntres', [2, 2]],
+      ['uno\n  dos\ntres', 'vj:<Esc>x', [1, 3], 'uno\n  ds\ntres', [1, 3]],
+    ] as const) {
+      const v = run(text, keys, [...cursor]);
+      expect([v.text, v.cursor], keys).toEqual([expected, at]);
+    }
+  });
+
   it('un error dice qué falta y corta el :g que lo corre', () => {
     expect(run('uno\ndos', ':m<CR>').message).toMatch(/después de qué línea/);
     expect(run('uno\ndos\ntres', ':1,2m1<CR>').message).toMatch(/adentro de sí mismo/);
