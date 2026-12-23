@@ -53,19 +53,29 @@ describe('el buscador de lecciones (#239)', () => {
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
   }, 15_000);
 
-  it('los comandos de Vim tal cual: `:s` trae la línea de comandos de Vim', async () => {
+  it('los comandos de Vim tal cual: `:s` solo trae niveles de Vim, y `<C-r>` la lección de deshacer y rehacer', async () => {
     const { user, dialog, field } = await openSearch();
     await user.type(field, ':s');
     await waitFor(() => expect(within(dialog).getAllByRole('option').length).toBeGreaterThan(0));
-    const texts = within(dialog).getAllByRole('option').map((o) => o.textContent);
-    expect(texts.some((t) => /^Línea de comandos/.test(t ?? '') || /Vim · /.test(t ?? ''))).toBe(true);
-    expect(texts.every((t) => /Vim · Mundo \d+/.test(t ?? ''))).toBe(true);
+    const where = within(dialog).getAllByRole('option').map((o) => o.querySelector('.search-result-where')?.textContent);
+    expect(where.every((t) => /^Vim · Mundo \d+: /.test(t ?? ''))).toBe(true);
+    expect(within(dialog).getAllByRole('option').map((o) => o.querySelector('.search-result-title')?.textContent)).toContain('Sustituir con :s');
+
+    await user.clear(field);
+    // `<` y `{` son teclas especiales para user-event: se escriben escapadas.
+    await user.type(field, '{<}C-r>');
+    expect(field).toHaveValue('<C-r>');
+    await waitFor(() => expect(within(dialog).getAllByRole('option').length).toBeGreaterThan(0));
+    expect(within(dialog).getAllByRole('option').map((o) => o.querySelector('.search-result-title')?.textContent)).toContain('Deshacer, rehacer y el punto');
   });
 
   it('sin resultados lo dice, y Esc cierra y devuelve el foco al botón', async () => {
     const { user, dialog, field } = await openSearch();
     await user.type(field, 'zzyzx');
-    expect(within(dialog).getByRole('status')).toHaveTextContent('Ningún nivel nombra «zzyzx».');
+    // El estado espera a que se deje de escribir: no anuncia «z», «zz», «zzy»…
+    expect(within(dialog).getByRole('status')).toHaveTextContent('');
+    expect(within(dialog).getByRole('status')).not.toHaveTextContent('Ningún');
+    await waitFor(() => expect(within(dialog).getByRole('status')).toHaveTextContent('Ningún nivel nombra «zzyzx».'));
     expect(within(dialog).queryAllByRole('option')).toEqual([]);
     expect(field).toHaveAttribute('aria-expanded', 'false');
     expect(await axeViolations()).toEqual([]);
@@ -89,6 +99,13 @@ describe('el buscador de lecciones (#239)', () => {
     // La barra no quedó escrita en el campo del buscador.
     expect(within(dialog).getByRole('combobox')).toHaveValue('');
     expect(within(dialog).getByRole('combobox')).toHaveFocus();
+  });
+
+  it('un clic fuera del diálogo lo cierra y el foco vuelve al botón de la barra', async () => {
+    const { user, dialog } = await openSearch();
+    await user.click(dialog.parentElement!);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Buscar en las lecciones' })).toHaveFocus();
   });
 
   it('Tab no sale del diálogo', async () => {

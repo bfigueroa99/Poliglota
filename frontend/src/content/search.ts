@@ -47,16 +47,46 @@ function wordsOf(text: string): string[] {
   return normalize(text).split(WORD_SPLIT).filter(Boolean);
 }
 
-/** Los trozos de código de una lección: lo de entre comillas invertidas, las teclas [[…]] y las líneas de un bloque. */
-function codeOf(lesson: string): string[] {
+/** Una tecla de una lección (`[[d]]`, `[[C-r]]`, `[[Esc]]`) como se busca: sin los `<` `>` que la rodean al teclearla. */
+const keyText = (key: string) => key.replace(/^<(.+)>$/, '$1');
+
+/** Las teclas seguidas, sin nada entre ellas (`[[d]][[i]][[w]]`): un comando, que se busca entero (`diw`). */
+const KEY_RUN = /(?:\[\[.+?\]\])+/g;
+
+// Lo que en el texto corriente lleva signos y es un nombre: C++, C#, F#, .NET. Partido en lo que no es letra quedaría
+// en «c» o «net».
+const SYMBOL_NAME = /^(?:\.[\p{L}][\p{L}\p{N}]*|[\p{L}][\p{L}\p{N}]*[+#]+)$/u;
+
+/**
+ * Los trozos de código de una lección: lo de entre comillas invertidas, las líneas de un bloque, cada tecla [[…]] y
+ * cada racha de teclas seguidas, junta (`[[y]][[y]]` es `yy`). Devuelve aparte las rachas que son solo letras y
+ * dígitos (`yy`, `diw`): van con las palabras, donde se busca lo que no lleva signos.
+ */
+function codeOf(lesson: string): { code: string[]; words: string[] } {
   const chunks: string[] = [];
+  const words: string[] = [];
   const withoutBlocks = lesson.replace(/```[^\n]*\n([\s\S]*?)```/g, (_, body: string) => {
     chunks.push(...body.split(/\s+/));
     return ' ';
   });
-  for (const m of withoutBlocks.matchAll(/`([^`\n]+)`/g)) chunks.push(m[1], ...m[1].split(/\s+/));
-  for (const m of withoutBlocks.matchAll(/\[\[(.+?)\]\]/g)) chunks.push(m[1]);
-  return chunks.map((c) => normalize(c.trim())).filter((c) => c && !ALNUM_ONLY.test(c));
+  const withoutCode = withoutBlocks.replace(/`([^`\n]+)`/g, (_, code: string) => {
+    chunks.push(code, ...code.split(/\s+/));
+    return ' ';
+  });
+  for (const [run] of withoutCode.matchAll(KEY_RUN)) {
+    const keys = [...run.matchAll(/\[\[(.+?)\]\]/g)].map((m) => keyText(m[1]));
+    chunks.push(...keys);
+    if (keys.length > 1) {
+      const joined = normalize(keys.join(''));
+      if (ALNUM_ONLY.test(joined)) words.push(joined);
+      else chunks.push(joined);
+    }
+  }
+  for (const token of withoutCode.replace(KEY_RUN, ' ').split(/\s+/)) {
+    const name = token.replace(/^[«(¿¡"']+|[»),.;:!?"']+$/g, '');
+    if (SYMBOL_NAME.test(name)) chunks.push(name);
+  }
+  return { code: chunks.map((c) => normalize(c.trim())).filter((c) => c && !ALNUM_ONLY.test(c)), words };
 }
 
 // Lo que no sirve para buscar: «qué era un closure» busca «closure». Tampoco se guarda en el índice.
@@ -72,7 +102,8 @@ export function buildSearchIndex(tracks: Track[]): SearchIndexData {
       for (const level of world.levels) {
         const at = levels.push([track.id, w, level.id]) - 1;
         const words = wordsOf([level.title, track.name, world.title, level.lesson].join(' ')).filter((t) => !STOP_WORDS.has(t));
-        for (const term of new Set([...words, ...trackCode, ...codeOf(level.lesson)])) {
+        const code = codeOf(level.lesson);
+        for (const term of new Set([...words, ...code.words, ...trackCode, ...code.code])) {
           const list = postings.get(term) ?? [];
           list.push(at);
           postings.set(term, list);
@@ -103,7 +134,11 @@ export function loadSearchIndex(data: SearchIndexData): SearchIndex {
 
 /** Lo que se busca, partido en términos: sin tildes, sin mayúsculas y sin las palabras que no dicen nada. */
 export function queryTerms(query: string): string[] {
-  const terms = normalize(query).split(/\s+/).filter(Boolean);
+  // Las teclas como se escriben al hablar de Vim (`<C-r>`, `<Esc>`) se buscan como las nombra la lección (`[[C-r]]`).
+  const terms = normalize(query)
+    .split(/\s+/)
+    .map((t) => t.replace(/<([^<>\s]+)>/g, '$1'))
+    .filter(Boolean);
   const useful = terms.filter((t) => !STOP_WORDS.has(t));
   return useful.length > 0 ? useful : terms;
 }
@@ -123,11 +158,18 @@ function levelsWith(index: SearchIndex, term: string): Set<number> {
   return found;
 }
 
+/** Lo que ordena los resultados: el título del nivel y el nombre de su pista. */
+export interface SearchLabel {
+  title: string;
+  track: string;
+}
+
 /**
- * Los niveles que tienen todos los términos. Primero los que los nombran en el título (`titleOf`, que lo saca del
- * índice de las pistas que tiene la app); después, en el orden de las pistas.
+ * Los niveles que tienen todos los términos. Primero los que los nombran en el título, después los de la pista que se
+ * llama así («rust» trae primero Rust); con lo mismo, en el orden de las pistas. `labelOf` saca el título y la pista
+ * del índice de las pistas que tiene la app.
  */
-export function searchLessons(index: SearchIndex, query: string, titleOf: (level: SearchLevel) => string): SearchLevel[] {
+export function searchLessons(index: SearchIndex, query: string, labelOf: (level: SearchLevel) => SearchLabel): SearchLevel[] {
   const terms = queryTerms(query);
   if (terms.length === 0) return [];
   let hits = levelsWith(index, terms[0]);
@@ -136,14 +178,18 @@ export function searchLessons(index: SearchIndex, query: string, titleOf: (level
     const these = levelsWith(index, term);
     hits = new Set([...hits].filter((at) => these.has(at)));
   }
-  const inTitle = (level: SearchLevel) => {
-    const title = ` ${wordsOf(titleOf(level)).join(' ')}`;
-    return terms.filter((t) => title.includes(` ${t}`)).length;
+  const named = (text: string) => {
+    const spaced = ` ${wordsOf(text).join(' ')}`;
+    return terms.filter((t) => spaced.includes(` ${t}`)).length;
+  };
+  const score = (level: SearchLevel) => {
+    const { title, track } = labelOf(level);
+    return 2 * named(title) + named(track);
   };
   return [...hits]
     .sort((a, b) => a - b)
     .map((at) => index.levels[at])
-    .map((level, i) => ({ level, i, score: inTitle(level) }))
+    .map((level, i) => ({ level, i, score: score(level) }))
     .sort((a, b) => b.score - a.score || a.i - b.i)
     .map(({ level }) => level);
 }

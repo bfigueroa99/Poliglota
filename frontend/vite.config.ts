@@ -70,6 +70,35 @@ function searchIndex(): Plugin {
 }
 
 /**
+ * En desarrollo (`vite`), un cambio en una semilla rearma el índice de las pistas y el del buscador: los dos módulos
+ * virtuales se leen una vez y quedan en memoria, y `addWatchFile` solo sirve al compilar con `--watch`. Se invalidan y
+ * la página se recarga entera (los dos se leen al arrancar la app o al abrir el buscador).
+ */
+function seedsReload(): Plugin {
+  const virtual = ['\0virtual:poliglota-manifest', '\0virtual:poliglota-search'];
+  return {
+    name: 'poliglota-seeds-reload',
+    apply: 'serve',
+    configureServer(server) {
+      server.watcher.add(SEEDS);
+      const onSeed = (file: string) => {
+        if (!resolve(file).startsWith(SEEDS)) return;
+        for (const environment of Object.values(server.environments)) {
+          for (const id of virtual) {
+            const mod = environment.moduleGraph.getModuleById(id);
+            if (mod) environment.moduleGraph.invalidateModule(mod);
+          }
+        }
+        server.ws.send({ type: 'full-reload' });
+      };
+      server.watcher.on('change', onSeed);
+      server.watcher.on('add', onSeed);
+      server.watcher.on('unlink', onSeed);
+    },
+  };
+}
+
+/**
  * Lo que los juegos de programar (el Invernadero y la Fábrica) sirven aparte del paquete de la app:
  *
  * - Pyodide (Python en WebAssembly), en `assets/pyodide-<versión>/`. Se baja solo si alguien elige Python. Los dos
@@ -126,7 +155,7 @@ const BACKEND = process.env.POLIGLOTA_BACKEND ?? 'http://127.0.0.1:8000';
 
 export default defineConfig({
   base: './',
-  plugins: [react(), contentManifest(), searchIndex(), programFiles(), trackPages(readTracks, ORIGIN), offlineApp(join(SEEDS, 'order.json'))],
+  plugins: [react(), contentManifest(), searchIndex(), seedsReload(), programFiles(), trackPages(readTracks, ORIGIN), offlineApp(join(SEEDS, 'order.json'))],
   // `%POLIGLOTA_PUBLIC_ORIGIN%` en index.html: el dominio público, para las direcciones completas de og:image y
   // twitter:image (src/publicOrigin.ts). Vite reemplaza en el HTML las claves `import.meta.env.*` de `define`.
   define: { 'import.meta.env.POLIGLOTA_PUBLIC_ORIGIN': JSON.stringify(ORIGIN) },

@@ -23,6 +23,19 @@ function loadIndex(): Promise<SearchIndex> {
   return indexPromise;
 }
 
+/** Lo que tarda el estado en decir cuántos niveles hay, desde la última tecla. */
+export const STATUS_DELAY_MS = 400;
+
+/** El valor, `ms` después de que dejó de cambiar. */
+function useDebounced<T>(value: T, ms: number): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const id = window.setTimeout(() => setSettled(value), ms);
+    return () => window.clearTimeout(id);
+  }, [value, ms]);
+  return settled;
+}
+
 /** Que una tecla se esté escribiendo en un campo: ahí «/» es una barra, no el atajo del buscador. */
 function typingIn(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select') !== null);
@@ -72,6 +85,7 @@ interface Result {
   key: string;
   href: string;
   title: string;
+  track: string;
   where: string;
   route: { trackId: string; worldIndex: number; levelId: string };
 }
@@ -104,6 +118,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
         for (const level of world.levels) {
           byKey.set(`${track.id}/${level.id}`, {
             title: level.title,
+            track: track.name,
             where: `${track.name} · Mundo ${worldIndex + 1}: ${world.title}`,
             route: { trackId: track.id, worldIndex, levelId: level.id },
           });
@@ -115,7 +130,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
 
   const results = useMemo<Result[]>(() => {
     if (!index || index === 'error') return [];
-    const found = searchLessons(index, query, (l) => levels.get(`${l.trackId}/${l.levelId}`)?.title ?? '');
+    const found = searchLessons(index, query, (l) => levels.get(`${l.trackId}/${l.levelId}`) ?? { title: '', track: '' });
     return found.flatMap((l) => {
       const key = `${l.trackId}/${l.levelId}`;
       const level = levels.get(key);
@@ -178,11 +193,20 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
             ? `Ningún nivel nombra «${query.trim()}».`
             : `${results.length} ${results.length === 1 ? 'nivel' : 'niveles'}${results.length > shown.length ? `; se muestran los primeros ${shown.length}` : ''}.`;
 
+  // La región de estado se actualiza cuando se deja de escribir: si no, el lector anunciaría una cifra por tecla.
+  const announced = useDebounced(status, STATUS_DELAY_MS);
+
   const listId = `${id}-resultados`;
   const optionId = (i: number) => `${id}-opcion-${i}`;
 
   return (
-    <div className="search-dialog" onKeyDown={onDialogKey} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="search-dialog" onKeyDown={onDialogKey} onMouseDown={(e) => {
+        // Un clic en el velo cierra. Sin preventDefault, el navegador dejaría el foco en el <body> después de que onClose
+        // lo devolvió al botón de la barra.
+        if (e.target !== e.currentTarget) return;
+        e.preventDefault();
+        onClose();
+      }}>
       <div ref={dialog} className="search-dialog-inner card" role="dialog" aria-modal="true" aria-labelledby={`${id}-titulo`}>
         <div className="search-dialog-head">
           <h2 id={`${id}-titulo`}>Buscar en las lecciones</h2>
@@ -212,7 +236,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
         <p id={`${id}-ayuda`} className="muted search-help">
           Por ejemplo <code>ciw</code>, <code>:s</code> o «closure». Las flechas recorren los resultados y Enter abre la guía en ese nivel.
         </p>
-        <p className="search-status" role="status">{status}</p>
+        <p className="search-status" role="status">{announced}</p>
         <ul id={listId} className="search-results" role="listbox" aria-label="Niveles encontrados">
           {shown.map((r, i) => (
             <li
