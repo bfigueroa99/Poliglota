@@ -33,6 +33,26 @@ export function verifyUrl(code: string): string {
   return `${origin}${pathname}${hrefFor({ name: 'verify', code })}`;
 }
 
+/**
+ * El formulario público de LinkedIn para agregar una certificación al perfil, ya lleno (#179). Es un enlace y nada más:
+ * Políglota no usa la API de LinkedIn ni le manda datos. Lleva solo lo que la página de comprobación ya muestra a
+ * cualquiera (la pista, el emisor, la fecha y el código); el nombre de la persona no hace falta, porque el perfil es suyo.
+ * El mes y el año son los de la fecha que muestra el certificado, en la hora de quien lo mira.
+ */
+export function linkedInAddUrl(cert: IssuedCertificate, url: string): string {
+  const issued = new Date(cert.issuedAt);
+  const params = new URLSearchParams({
+    startTask: 'CERTIFICATION_NAME',
+    name: `Certificación de ${cert.trackName}`,
+    organizationName: 'Políglota',
+    issueYear: String(issued.getFullYear()),
+    issueMonth: String(issued.getMonth() + 1),
+    certUrl: url,
+    certId: cert.code,
+  });
+  return `https://www.linkedin.com/profile/add?${params.toString()}`;
+}
+
 function NotFound({ title, text, action }: { title: string; text: string; action: { href: string; label: string } }) {
   return (
     <main className="page narrow center-page">
@@ -392,12 +412,22 @@ export function CertificateView({ trackId }: { trackId: string }) {
             Volver a la certificación
           </a>
         </div>
-        {url ? (
-          <ShareBox
-            text={`Gané la certificación de ${track.name} en Políglota. Compruébala aquí: ${url}`}
-            label="Copiar el enlace"
-            copiedNote="El texto con el enlace quedó copiado."
-          />
+        {issued && url ? (
+          <>
+            <ShareBox
+              text={`Gané la certificación de ${track.name} en Políglota. Compruébala aquí: ${url}`}
+              label="Copiar el enlace"
+              copiedNote="El texto con el enlace quedó copiado."
+            />
+            <p className="cert-linkedin">
+              <a className="btn ghost" href={linkedInAddUrl(issued, url)} target="_blank" rel="noopener noreferrer">
+                Agregar a LinkedIn
+                <span aria-hidden="true"> ↗</span>
+                <span className="sr-only"> (abre LinkedIn en otra pestaña)</span>
+              </a>
+              <span className="muted small">Se abre el formulario de LinkedIn con la certificación, el emisor, la fecha y el enlace ya llenos.</span>
+            </p>
+          </>
         ) : !user ? (
           <p className="muted small">
             Para que otra persona pueda comprobarlo, entra a tu cuenta desde el <a href={hrefFor({ name: 'profile' })}>perfil</a>: el certificado recibe

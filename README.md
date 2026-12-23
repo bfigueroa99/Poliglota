@@ -150,7 +150,9 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   cuenta, cuenta lo de ese dispositivo). Aprobado, se reclama el **certificado** con el nombre que quieras y un
   compromiso de honestidad; se puede imprimir o guardar como PDF. Con una cuenta, el servidor lo emite (solo si el
   progreso guardado lo respalda) con un **código y un enlace** (`#verificar-<código>`) con que cualquiera comprueba el
-  nombre, la pista y la fecha. El perfil lista las certificaciones ganadas.
+  nombre, la pista y la fecha; con ese enlace, **Agregar a LinkedIn** abre el formulario de LinkedIn para sumar la
+  certificación al perfil, con el emisor, la fecha y el código ya llenos (es un enlace: Políglota no le manda nada).
+  El perfil lista las certificaciones ganadas.
 - **Saltar lo que ya sabes**: en el mapa, cada mundo tiene una prueba para saltarlo (su jefe, con dos vidas); con
   un error como máximo, ese mundo y los anteriores quedan como sabidos.
 - **Camino recomendado**: en el inicio, un orden para hacer todas las pistas, en 9 etapas (de las herramientas a la
