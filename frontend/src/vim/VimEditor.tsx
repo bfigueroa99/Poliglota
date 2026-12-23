@@ -212,6 +212,8 @@ export function VimEditor(props: VimEditorProps) {
     // Ctrl+o es de Vim escribiendo (un comando de normal y se vuelve a escribir) y en normal o visual (vuelve por los
     // saltos); en la línea de comandos, del navegador. Ctrl+i, solo en normal o visual.
     if (key === 'C-o' && vimRef.current.mode === 'cmdline') return;
+    // Con Shift son del navegador (los marcadores y las herramientas de desarrollo).
+    if (e.shiftKey && (key === 'C-o' || key === 'C-i')) return;
     if (key === 'C-i' && (typing(vimRef.current.mode) || vimRef.current.mode === 'cmdline')) return;
     e.preventDefault();
     feedKey(key);

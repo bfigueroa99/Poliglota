@@ -252,6 +252,12 @@ describe('volver por los saltos (#207)', () => {
     expect(lines()).toEqual(['uno', 'os', 'tres']);
     await user.keyboard('{Control>}i{/Control}x');
     expect(lines()).toEqual(['uno', 'os', 'res']);
+    // Con Shift son atajos del navegador.
+    for (const key of ['I', 'O']) {
+      const shifted = new KeyboardEvent('keydown', { key, ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true });
+      editor.dispatchEvent(shifted);
+      expect(shifted.defaultPrevented).toBe(false);
+    }
     // Escribiendo, Ctrl+i queda para el navegador.
     await user.keyboard('i');
     const insert = new KeyboardEvent('keydown', { key: 'i', ctrlKey: true, bubbles: true, cancelable: true });
