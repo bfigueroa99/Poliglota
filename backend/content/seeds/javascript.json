@@ -1999,19 +1999,19 @@
         {
           "id": "desestructuracion-y-spread",
           "title": "Desestructuración, rest y spread a fondo",
-          "lesson": "### Abrir y repartir valores\n\nYa viste `const { name, ...rest } = user`. La desestructuración también va en los **parámetros**, con valores por defecto, y entra a objetos anidados:\n\n```javascript\nfunction connect({ host = 'localhost', port = 80 } = {}) {\n  return `${host}:${port}`;\n}\nconnect({ port: 8080 });  // 'localhost:8080'\nconnect();                // 'localhost:80'\n\nconst { pos: { x } } = { pos: { x: 3, y: 4 } };  // x = 3\nlet a = 1, b = 2;\n[a, b] = [b, a];                                 // a = 2, b = 1\n```\n\nEl `= {}` del final deja llamar a `connect()` sin argumentos: sin él, desestructurar `undefined` lanza un `TypeError`. Un valor por defecto se usa solo cuando lo que llega es `undefined`.\n\nLos mismos tres puntos hacen dos cosas opuestas. En un parámetro, **rest** junta en un array los argumentos que sobran: `function sum(...nums)`. En una llamada o en un literal, **spread** reparte un iterable en piezas: `Math.max(...[3, 9, 4])` es `Math.max(3, 9, 4)`, y `[...'hola']` da `['h', 'o', 'l', 'a']`.\n\n`[...lista]` es un array nuevo con los mismos elementos; `const otra = lista` no copia nada: es otro nombre para el mismo array.\n\n> Rest va siempre al final: `function f(...xs, y)` no compila.",
+          "lesson": "### Abrir y repartir valores\n\nYa viste `const { name, ...rest } = user`. La desestructuración también va en los **parámetros**, con valores por defecto, y entra a objetos anidados:\n\n```javascript\nfunction connect({ host = 'localhost', port = 80 } = {}) {\n  return `${host}:${port}`;\n}\nconnect({ port: 8080 });  // 'localhost:8080'\nconnect();                // 'localhost:80'\n\nconst { pos: { x } } = { pos: { x: 3, y: 4 } };  // x = 3\nlet a = 1, b = 2;\n[a, b] = [b, a];                                 // a = 2, b = 1\n```\n\nEl `= {}` del final deja llamar a `connect()` sin argumentos: sin él, desestructurar `undefined` lanza un `TypeError`. Un valor por defecto se usa solo cuando lo que llega es `undefined`.\n\nLos mismos tres puntos hacen dos cosas opuestas. En un parámetro, **rest** junta en un array los argumentos que sobran: `function sum(...nums)`. En una llamada o en un literal de array, **spread** reparte un iterable en piezas: `Math.max(...[3, 9, 4])` es `Math.max(3, 9, 4)`, y `[...'hola']` da `['h', 'o', 'l', 'a']`.\n\n`[...lista]` es un array nuevo con los mismos elementos; `const otra = lista` no copia nada: es otro nombre para el mismo array.\n\n> Rest va siempre al final: `function f(...xs, y)` no compila.",
           "demo": {
             "kind": "code",
-            "code": "function connect({ host = 'localhost', port = 80 } = {}) {\n  return `${host}:${port}`;\n}\nconsole.log(connect({ port: 8080 }));\nconsole.log(connect());\nconsole.log(Math.max(...[3, 9, 4]));\nlet a = 1, b = 2;\n[a, b] = [b, a];\nconsole.log(a, b);",
+            "code": "function connect({\n  host = 'localhost',\n  port = 80,\n} = {}) {\n  return `${host}:${port}`;\n}\nconsole.log(connect({ port: 8080 }));\nconsole.log(connect());\nconsole.log(Math.max(...[3, 9, 4]));\nlet a = 1, b = 2;\n[a, b] = [b, a];\nconsole.log(a, b);",
             "steps": [
               {
-                "line": 4,
+                "line": 7,
                 "hi": "{ port: 8080 }",
                 "say": "Se llama a `connect` con un objeto que trae solo `port`."
               },
               {
-                "line": 1,
-                "hi": "{ host = 'localhost', port = 80 }",
+                "line": 2,
+                "hi": "host = 'localhost'",
                 "vars": {
                   "host": "'localhost'",
                   "port": "8080"
@@ -2019,7 +2019,7 @@
                 "say": "El parámetro abre el objeto: `port` toma 8080 y `host`, que falta, su valor por defecto."
               },
               {
-                "line": 4,
+                "line": 7,
                 "vars": {
                   "host": null,
                   "port": null
@@ -2028,18 +2028,18 @@
                 "say": "La función devuelve el texto y se imprime."
               },
               {
-                "line": 5,
+                "line": 8,
                 "out": "localhost:80",
                 "say": "Sin argumentos llega `undefined`: el `= {}` lo cambia por un objeto vacío y valen los dos por defecto."
               },
               {
-                "line": 6,
+                "line": 9,
                 "hi": "...[3, 9, 4]",
                 "out": "9",
                 "say": "El spread reparte el array en argumentos sueltos: es `Math.max(3, 9, 4)`."
               },
               {
-                "line": 8,
+                "line": 11,
                 "hi": "[a, b] = [b, a]",
                 "vars": {
                   "a": "2",
@@ -2048,7 +2048,7 @@
                 "say": "Se arma `[2, 1]` y se reparte de vuelta en `a` y `b`: se intercambian sin variable auxiliar."
               },
               {
-                "line": 9,
+                "line": 12,
                 "out": "2 1",
                 "say": "Se imprimen ya intercambiados."
               }
@@ -2070,7 +2070,7 @@
               "feedback": {
                 "1": "`greeting = 'Hola'` es un valor por defecto: se usa justo porque el objeto no trae `greeting`.",
                 "2": "El orden lo da el template, `${greeting}, ${name}`, no el de las llaves del parámetro.",
-                "3": "Llega un objeto, así que hay qué desestructurar. El `TypeError` sale si no llega nada: `greet()`."
+                "3": "Llega un objeto, así que hay que desestructurar. El `TypeError` sale si no llega nada: `greet()`."
               }
             },
             {
@@ -2154,7 +2154,7 @@
             {
               "kind": "order",
               "prompt": "Ordena para que imprima `2 1`.",
-              "explain": "Primero se declaran `a` y `b` (`b` usa `a`, así que va después). El intercambio arma `[2, 1]` y lo reparte de vuelta, y recién entonces se imprime. Si el `console.log` fuera antes del intercambio, saldría `1 2`.",
+              "explain": "Primero se declaran `a` y `b` (`b` usa `a`, así que va después). El intercambio arma `[2, 1]` y lo reparte de vuelta, y solo entonces se imprime. Si el `console.log` fuera antes del intercambio, saldría `1 2`.",
               "lines": [
                 "let a = 1;",
                 "let b = a + 1;",
@@ -2184,10 +2184,11 @@
             {
               "kind": "input",
               "prompt": "¿Qué imprime? Escribe la salida exacta.",
-              "explain": "Un string es iterable: el spread lo reparte en sus caracteres, `['h', 'o', 'l', 'a']`. Son 4, y el primero es `h`.",
-              "code": "const letters = [...'hola'];\nconsole.log(letters.length, letters[0]);",
+              "explain": "Un string es iterable: el spread lo reparte en sus caracteres, como si se escribiera `Math.min('5', '3', '8', '1')`. `Math.min` convierte cada uno a número y devuelve el menor: 1.",
+              "hint": "¿En qué piezas reparte el spread un string?",
+              "code": "const code = '5381';\nconsole.log(Math.min(...code));",
               "answers": [
-                "4 h"
+                "1"
               ]
             },
             {
@@ -2202,7 +2203,7 @@
             {
               "kind": "bug",
               "prompt": "Este código no llega a correr: sale un `SyntaxError`. ¿Qué línea tiene el error?",
-              "explain": "Un parámetro rest junta *todo* lo que sobra, así que no puede haber otro después: «Rest parameter must be last formal parameter». Si hace falta el último aparte, se saca del array: `function log(level, ...parts)` y `parts.at(-1)`.",
+              "explain": "Un parámetro rest junta *todo* lo que sobra, así que no puede haber otro después: «Rest parameter must be last formal parameter» (así lo dice Node). Si hace falta el último aparte, se saca del array: `function log(level, ...parts)` y `parts.at(-1)`.",
               "hint": "¿Dónde puede ir un parámetro rest?",
               "code": [
                 "function log(level, ...parts, suffix) {",
@@ -2245,10 +2246,10 @@
         {
           "id": "map-set-y-encadenamiento-opcional",
           "title": "Map, Set y encadenamiento opcional",
-          "lesson": "### Colecciones con propósito\n\nUn objeto sirve para datos con forma fija. Para un diccionario que crece está **`Map`**: sus claves pueden ser de cualquier tipo (también números u objetos), recuerda el orden en que entraron y sabe cuántas tiene.\n\n```javascript\nconst stock = new Map();\nstock.set('tornillos', 40);\nstock.set('tuercas', 0);\nstock.get('tuercas');   // 0\nstock.has('clavos');    // false\nstock.size;             // 2\n\nconst tags = new Set(['js', 'web', 'js']);\ntags.size;              // 2: no guarda repetidos\nconst unique = [...new Set([3, 1, 3, 2])];  // [3, 1, 2]\n```\n\nUn **`Set`** guarda valores sin repetir y responde `has` al instante. Compara como `===` (salvo con `NaN`, que sí encuentra): dos objetos con el mismo contenido son dos valores distintos.\n\nCuando un dato puede faltar, el **encadenamiento opcional** `?.` da `undefined` en vez de lanzar un error: `user?.address?.city`, `list?.[0]`, `user.greet?.()`. Junto con `??` da un valor por defecto: `user.address?.city ?? 'sin ciudad'`.\n\n> En un `Map`, `set(k, v)` y `get(k)`, nunca `map[k]`: los corchetes le ponen una propiedad al objeto, no una entrada al `Map`.",
+          "lesson": "### Colecciones con propósito\n\nUn objeto sirve para datos con forma fija. Para un diccionario que crece está **`Map`**: sus claves pueden ser de cualquier tipo (también números u objetos), recuerda el orden en que entraron y sabe cuántas tiene. `keys()`, `values()` y `entries()` dan iteradores con sus claves, sus valores o sus pares, en ese orden.\n\n```javascript\nconst stock = new Map();\nstock.set('tornillos', 40);\nstock.set('tuercas', 0);\nstock.get('tuercas');   // 0\nstock.has('clavos');    // false\nstock.size;             // 2\n[...stock.keys()];      // ['tornillos', 'tuercas']\n\nconst tags = new Set(['js', 'web', 'js']);\ntags.size;              // 2: no guarda repetidos\nconst unique = [...new Set([3, 1, 3, 2])];  // [3, 1, 2]\n```\n\nUn **`Set`** guarda valores sin repetir y responde `has` al instante. Compara como `===` (salvo con `NaN`, que sí encuentra): dos objetos con el mismo contenido son dos valores distintos.\n\nCuando un dato puede faltar, el **encadenamiento opcional** `?.` da `undefined` en vez de lanzar un error: `user?.address?.city`, `list?.[0]`, `user.greet?.()`. Junto con `??` da un valor por defecto: `user.address?.city ?? 'sin ciudad'`.\n\n> En un `Map`, `set(k, v)` y `get(k)`, nunca `map[k]`: los corchetes le ponen una propiedad al objeto, no una entrada al `Map`.",
           "demo": {
             "kind": "code",
-            "code": "const stock = new Map();\nstock.set('tornillos', 40);\nstock.set('tuercas', 0);\nconsole.log(stock.size, stock.get('tuercas'));\nconst unique = [...new Set([3, 1, 3, 2])];\nconst user = {};\nconsole.log(user.address?.city ?? 'sin ciudad');",
+            "code": "const stock = new Map();\nstock.set('tornillos', 40);\nstock.set('tuercas', 0);\nconsole.log(stock.size);\nconsole.log(stock.get('tuercas'));\nconst ids = [3, 1, 3, 2];\nconst unique = [...new Set(ids)];\nconst user = {};\nconst city = user.address?.city;\nconsole.log(city ?? 'sin ciudad');",
             "steps": [
               {
                 "line": 2,
@@ -2267,24 +2268,32 @@
               },
               {
                 "line": 4,
-                "out": "2 0",
-                "say": "`size` cuenta las entradas y `get` lee un valor por su clave: el 0 de las tuercas."
+                "out": "2",
+                "say": "`size` cuenta las entradas: 2."
               },
               {
                 "line": 5,
-                "hi": "new Set([3, 1, 3, 2])",
+                "out": "0",
+                "say": "`get` lee un valor por su clave: el 0 de las tuercas."
+              },
+              {
+                "line": 7,
+                "hi": "new Set(ids)",
                 "vars": {
                   "unique": "[ 3, 1, 2 ]"
                 },
                 "say": "El `Set` se queda con el primer 3 y descarta el repetido; el spread lo vuelve array."
               },
               {
-                "line": 7,
+                "line": 9,
                 "hi": "user.address?.city",
+                "vars": {
+                  "city": "undefined"
+                },
                 "say": "`user.address` es `undefined`: `?.` corta ahí y da `undefined`, sin `TypeError`."
               },
               {
-                "line": 7,
+                "line": 10,
                 "hi": "?? 'sin ciudad'",
                 "out": "sin ciudad",
                 "say": "`??` cambia ese `undefined` por el valor por defecto."
@@ -2414,13 +2423,23 @@
               }
             },
             {
-              "kind": "input",
-              "prompt": "Completa para que imprima `sin ciudad` aunque falte `address`.",
-              "explain": "`?.` lee `city` solo si `user.address` existe; si no, da `undefined` sin lanzar error, y `??` lo cambia por `'sin ciudad'`. Con un punto solo, `user.address.city` lanzaría `TypeError`.",
-              "code": "const user = {};\nconst city = user.address___city ?? 'sin ciudad';\nconsole.log(city);",
-              "answers": [
-                "?."
-              ]
+              "kind": "choice",
+              "prompt": "¿Qué pasa al correrlo?",
+              "explain": "`ship.dock` no existe, así que `ship.dock?.()` no llama a nada y da `undefined`: se imprime. Pero `?.()` solo se detiene con `null` o `undefined`. `ship.launch` existe y es un string, y llamar a un string lanza `TypeError: ship.launch is not a function` (así lo dice Node).",
+              "hint": "`?.()` se detiene con `null` o `undefined`. ¿Qué es `ship.launch`?",
+              "code": "const ship = { name: 'Peuco', launch: 'mañana' };\nconsole.log(ship.dock?.());\nship.launch?.();",
+              "options": [
+                "Imprime undefined y después lanza TypeError",
+                "Imprime undefined y nada más",
+                "Lanza TypeError en la primera llamada",
+                "No imprime nada ni lanza errores"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`?.()` no revisa que sea una función: solo se detiene si es `null` o `undefined`. `launch` es un string, y llamarlo falla.",
+                "2": "`ship.dock` es `undefined`, y con `?.()` la llamada no se hace: da `undefined` sin error.",
+                "3": "El `console.log` sí corre e imprime `undefined`; después, llamar al string `launch` lanza `TypeError`."
+              }
             },
             {
               "kind": "input",
@@ -2527,18 +2546,18 @@
             {
               "kind": "choice",
               "prompt": "¿Qué imprime?",
-              "explain": "`for…of` recorre los caracteres del string en orden: n, a, v, e. Cada vuelta pone el nuevo *delante* de lo que había, así que queda al revés: `evan`.",
-              "code": "let out = '';\nfor (const ch of 'nave') {\n  out = ch + out;\n}\nconsole.log(out);",
+              "explain": "`for…of` recorre los caracteres del string en orden: n, a, v, e. Cada vuelta suma el carácter en mayúscula y un punto: `N.A.V.E.`.",
+              "code": "let out = '';\nfor (const ch of 'nave') {\n  out += ch.toUpperCase() + '.';\n}\nconsole.log(out);",
               "options": [
-                "evan",
-                "nave",
-                "0123",
+                "N.A.V.E.",
+                "NAVE",
+                "0.1.2.3.",
                 "TypeError"
               ],
               "answer": 0,
               "feedback": {
-                "1": "`ch + out` pone cada carácter delante: el string se arma al revés.",
-                "2": "`for…of` da los valores, los caracteres, no sus índices. Los índices los daría `for…in`.",
+                "1": "Cada vuelta suma el carácter en mayúscula *y* un punto.",
+                "2": "`for…of` da los valores, los caracteres, no sus índices. Los índices, `'0'` a `'3'`, los daría `for…in`.",
                 "3": "Un string es iterable: `for…of` lo recorre carácter por carácter."
               }
             },
@@ -2591,7 +2610,7 @@
             },
             {
               "kind": "bug",
-              "prompt": "Lanza `TypeError: ship is not iterable`. ¿Qué línea tiene el error?",
+              "prompt": "Lanza `TypeError: ship is not iterable` (así lo dice Node). ¿Qué línea tiene el error?",
               "explain": "Un objeto común no es iterable, así que `for…of` no lo puede recorrer. Para sus valores, `for (const value of Object.values(ship))`; para clave y valor, `Object.entries(ship)`.",
               "hint": "¿Qué cosas recorre `for…of`?",
               "code": [
@@ -2719,52 +2738,62 @@
         {
           "id": "jefe-colecciones",
           "title": "Jefe: Colecciones y sintaxis moderna",
-          "lesson": "### Repaso: colecciones y sintaxis moderna\n\n- La desestructuración va también en los parámetros. Con `= {}` al final, la función se puede llamar sin argumentos, y un valor por defecto vale solo cuando llega `undefined`.\n- `...` en un parámetro junta lo que sobra (rest); en una llamada o en un literal, reparte (spread). `[...lista]` copia; `=` no.\n- `Map` para diccionarios (`set`, `get`, `has`, `size`, claves de cualquier tipo); `Set` para valores sin repetir, comparados como `===`.\n- `?.` da `undefined` cuando algo falta, en vez de un `TypeError`; con `??`, un valor por defecto.\n- `for…of` recorre los valores de un iterable; `for…in`, las claves como strings. Un generador entrega sus valores de a uno con `yield`, y su iterador se gasta.\n\n```javascript\nconst counts = new Map();\nfor (const w of ['sol', 'mar', 'sol']) {\n  counts.set(w, (counts.get(w) ?? 0) + 1);\n}\ncounts.get('sol');   // 2\n```\n\n> Para contar, `counts.get(w) ?? 0` es el cero de la primera vez: `get` da `undefined` con una clave nueva.",
+          "lesson": "### Repaso: colecciones y sintaxis moderna\n\n- La desestructuración va también en los parámetros. Con `= {}` al final, la función se puede llamar sin argumentos, y un valor por defecto vale solo cuando llega `undefined`.\n- `...` en un parámetro junta lo que sobra (rest); en una llamada o en un literal de array, reparte (spread). `[...lista]` copia; `=` no.\n- `Map` para diccionarios (`set`, `get`, `has`, `size`, claves de cualquier tipo); `Set` para valores sin repetir, comparados como `===`.\n- `?.` da `undefined` cuando algo falta, en vez de un `TypeError`; con `??`, un valor por defecto.\n- `for…of` recorre los valores de un iterable; `for…in`, las claves como strings. Un generador entrega sus valores uno por uno con `yield`, y su iterador se gasta.\n\n```javascript\nconst counts = new Map();\nfor (const w of ['sol', 'mar', 'sol']) {\n  counts.set(w, (counts.get(w) ?? 0) + 1);\n}\ncounts.get('sol');   // 2\n```\n\n> Para contar, `counts.get(w) ?? 0` es el cero de la primera vez: `get` da `undefined` con una clave nueva.",
           "demo": {
             "kind": "code",
-            "code": "const counts = new Map();\nfor (const w of ['sol', 'mar', 'sol']) {\n  counts.set(w, (counts.get(w) ?? 0) + 1);\n}\nconst [first] = counts.keys();\nconsole.log(first, counts.get(first));\nconsole.log(counts.get('luz') ?? 0);",
+            "code": "const words = ['sol', 'mar', 'sol'];\nconst counts = new Map();\nfor (const w of words) {\n  const n = counts.get(w) ?? 0;\n  counts.set(w, n + 1);\n}\nconst [first] = counts.keys();\nconsole.log(first, counts.get(first));\nconsole.log(counts.get('luz') ?? 0);",
             "steps": [
               {
-                "line": 3,
+                "line": 4,
                 "hi": "counts.get(w) ?? 0",
                 "vars": {
                   "w": "'sol'",
-                  "counts": "Map(1) { 'sol' => 1 }"
+                  "n": "0"
                 },
-                "say": "La primera vez, `get` da `undefined` y `??` lo cambia por 0: `'sol'` queda en 1."
+                "say": "La primera vez, `get` da `undefined` y `??` lo cambia por 0."
               },
               {
-                "line": 3,
+                "line": 5,
+                "vars": {
+                  "counts": "Map(1) { 'sol' => 1 }"
+                },
+                "say": "`set` guarda `'sol'` con 1."
+              },
+              {
+                "line": 5,
                 "vars": {
                   "w": "'mar'",
+                  "n": "0",
                   "counts": "Map(2) { 'sol' => 1, 'mar' => 1 }"
                 },
                 "say": "`for…of` da el valor siguiente, `'mar'`, que entra con 1."
               },
               {
-                "line": 3,
+                "line": 5,
                 "vars": {
                   "w": "'sol'",
+                  "n": "1",
                   "counts": "Map(2) { 'sol' => 2, 'mar' => 1 }"
                 },
                 "say": "`'sol'` ya estaba: `set` reemplaza su valor por 2, sin agregar otra entrada."
               },
               {
-                "line": 5,
+                "line": 7,
                 "hi": "[first]",
                 "vars": {
                   "w": null,
+                  "n": null,
                   "first": "'sol'"
                 },
                 "say": "`keys()` es un iterador: la desestructuración toma su primer valor, en el orden en que entraron."
               },
               {
-                "line": 6,
+                "line": 8,
                 "out": "sol 2",
                 "say": "Se imprime la clave y su cuenta."
               },
               {
-                "line": 7,
+                "line": 9,
                 "out": "0",
                 "say": "`'luz'` no está: `get` da `undefined` y `??` pone 0."
               }
@@ -2806,7 +2835,7 @@
               "feedback": {
                 "1": "Llegan 3 argumentos, pero `first` se queda con el primero: `rest` junta lo que sobra.",
                 "2": "El spread sí abre el string: llegan 3 argumentos, no uno.",
-                "3": "Sin el spread llegaría un solo argumento, el string entero, y `rest` quedaría vacío. Con el spread llegan tres."
+                "3": "Para que `rest` tuviera un solo elemento tendrían que llegar dos argumentos, y el spread de `'abc'` manda tres: `first` se lleva uno y `rest` junta dos."
               }
             },
             {
@@ -2829,7 +2858,7 @@
             },
             {
               "kind": "bug",
-              "prompt": "Lanza `TypeError: seen.push is not a function`. ¿Qué línea tiene el error?",
+              "prompt": "Lanza `TypeError: seen.push is not a function` (así lo dice Node). ¿Qué línea tiene el error?",
               "explain": "Un `Set` no es un array: se le agrega con `add`, no con `push`. Arreglo: `seen.add(id)`. Así el segundo 3 se encuentra con `has` y se imprime `repetido 3`.",
               "hint": "¿Con qué método se agrega a un `Set`?",
               "code": [
@@ -2889,11 +2918,11 @@
             {
               "kind": "order",
               "prompt": "Ordena para que imprima `3`: cuántos valores distintos hay.",
-              "explain": "La función crea un `Set` con la lista, que descarta la `'a'` repetida, y devuelve su `size`. Se declara antes de la llamada, y la llamada va adentro del `console.log`.",
+              "explain": "La función crea un `Set` con la lista, que descarta la `'a'` repetida, y devuelve su `size`. Como es una expresión de función guardada en una `const`, no sube al principio como una declaración `function`: llamarla antes de su línea lanza `ReferenceError`. Por eso la llamada va al final.",
               "lines": [
-                "function countUnique(list) {",
+                "const countUnique = function (list) {",
                 "  return new Set(list).size;",
-                "}",
+                "};",
                 "console.log(countUnique(['a', 'b', 'a', 'c']));"
               ]
             },
