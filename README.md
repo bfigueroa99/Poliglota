@@ -324,6 +324,12 @@ Las semillas de `backend/content/seeds/` son la fuente. Se editan en el admin de
 
 `dev` es la rama de integración; `master` es el release y solo recibe `dev` cuando se promueve.
 
+**Al promover** `dev` a `master`, antes del merge: `python3 loop/loop.py fechar AAAA-MM-DD`, con el día de la
+promoción, y commit del resultado en `dev` (por PR, con la puerta). Les pone fecha (la medianoche UTC del día
+siguiente) a los mundos, niveles y talleres nuevos de pistas que ya certificaban, que en `dev` van sin fecha y no se le
+piden a nadie, y rehace `backend/progress/tests/fixtures/publicado.json`. `python3 loop/loop.py fechar --revisar` lista
+lo que sigue sin fecha y sale con 1 si queda algo. Ver «La forma de una pista» en [`docs/CONTENIDO.md`](docs/CONTENIDO.md).
+
 ## Licencia
 
 El código va bajo la licencia MIT ([`LICENSE`](LICENSE)). El contenido de las pistas (lecciones, ejercicios y

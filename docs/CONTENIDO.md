@@ -67,14 +67,18 @@ Level    id, title, lesson, demo, boss?, exercises    ← una lección corta, su
   error clásico que la merezca (ver `trap`). Empiezan fácil y suben. Después de esos puede ir un **banco**: más
   ejercicios de la misma idea, hasta 12 en total, para que cada ronda traiga otros (ver «Cómo se usan en las
   rondas»).
-- **Un mundo o un nivel nuevo en una pista publicada** lleva su fecha, porque la certificación pide los niveles de la
-  pista: la de su fusión (o la siguiente medianoche UTC), en tres lugares que las pruebas de los dos lados atan:
-  `WORLD_SINCE` (`pista/mundo`) o `LEVEL_SINCE` (`pista/nivel`, para uno suelto en un mundo que ya estaba) en
-  `frontend/src/core/certification.ts` y en `backend/progress/certification.py`, y `worlds` o `levels` en
-  `backend/progress/tests/fixtures/certificacion.json`. Quien aprobó el examen antes de esa fecha no lo necesita para su
-  certificado; quien aprueba después, sí. Sin eso, quien aprobó y aún no tenía su código recibía del servidor un 409
-  por niveles que no existían cuando rindió (#254). Es la misma regla de los talleres (ver «Los talleres»). Una pista
-  nueva no la necesita: nadie aprobó todavía su examen.
+- **Un mundo o un nivel nuevo en una pista publicada** lleva su `since`, porque la certificación pide los niveles de
+  la pista: `WORLD_SINCE` (`pista/mundo`) o `LEVEL_SINCE` (`pista/nivel`, para uno suelto en un mundo que ya estaba)
+  en `frontend/src/core/certification.ts` y en `backend/progress/certification.py`, y `worlds` o `levels` en
+  `backend/progress/tests/fixtures/certificacion.json`; las pruebas de los dos lados los atan. En `dev` va **sin fecha**
+  (`null` en TypeScript y en el fixture, `None` en Python): no se le pide a nadie, porque no se sabe cuándo llegará a
+  `master`. Al promover, `python3 loop/loop.py fechar AAAA-MM-DD` (el día de la promoción) les pone a todos la
+  medianoche UTC del día siguiente, en los cuatro archivos a la vez, y rehace `publicado.json`. Desde ahí, quien aprobó
+  el examen antes de esa fecha no lo necesita para su certificado, y quien aprueba después, sí. Sin eso, quien aprobó y
+  aún no tenía su código recibía del servidor un 409 por niveles que no existían cuando rindió (#254); con una fecha
+  fija escrita en `dev`, una promoción tardía volvía a dejarlo así. `backend/progress/tests/fixtures/publicado.json` (lo
+  que está en `master`) hace fallar la puerta si un mundo o un nivel nuevo llega sin su `since`. Una pista nueva no lo
+  necesita: nadie aprobó todavía su examen.
 - **Idioma**: todo en español neutro, tuteando. El código y los nombres en el código, como se escriben de verdad
   en ese lenguaje (en inglés si es lo idiomático).
 - **Formato del archivo**: el que escribe `export_content` (2 espacios de sangría, claves en el orden de la API).
@@ -319,10 +323,9 @@ trae:
 
 Los ids son claves del progreso: no se renombran. Un taller nuevo se suma también a `workshops/list.ts` y, si es de una
 pista con certificación, a `backend/progress/certification.py` y a `backend/progress/tests/fixtures/certificacion.json`
-(las pruebas de los dos lados lo exigen). Si la pista ya tenía certificación, lleva además su `since` (la fecha de su
-fusión, en los tres lugares: `since` en `list.ts` y en el fixture, `WORKSHOP_SINCE` en el servidor): quien aprobó el
-examen antes de esa fecha no lo necesita para su certificado, y quien aprueba después, sí. Sin eso, quien aprobó y aún no
-tenía su código recibía del servidor un 409 por un taller que no existía cuando rindió.
+(las pruebas de los dos lados lo exigen). Si la pista ya tenía certificación, lleva además su `since`, sin fecha en `dev`
+(`since: null` en `list.ts` y en el fixture, `None` en `WORKSHOP_SINCE` del servidor), como un mundo nuevo (ver «La
+forma de una pista»): no se le pide a nadie hasta que `loop.py fechar` le pone la fecha de la promoción.
 `frontend/src/workshops/content.test.ts` corre cada paso de verdad: tiene que
 fallar con su código de partida y pasar con su solución.
 

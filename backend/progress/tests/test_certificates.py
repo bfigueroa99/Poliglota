@@ -3,7 +3,7 @@ constantes que comparten con el navegador (certificacion.json) y la emisión y c
 sale si el progreso guardado lo respalda."""
 
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -41,6 +41,14 @@ def played() -> dict:
     return {"stars": 3, "completions": 1, "firstAt": NOW, "lastAt": NOW}
 
 
+def instant(text: str | None) -> datetime | None:
+    """Una fecha del fixture: `null` (todavía sin publicar) queda como None."""
+    return None if text is None else datetime.fromisoformat(text)
+
+
+DATED = datetime.fromisoformat("2026-12-10T00:00:00+00:00")
+
+
 def passed_exam(**extra) -> dict:
     return {"best": 19, "total": 20, "lastDay": "2026-12-01", "passedAt": NOW, **extra}
 
@@ -53,10 +61,10 @@ class SharedConstantsTests(TestCase):
         self.assertEqual(data["exam"], {"size": EXAM_SIZE, "pass": EXAM_PASS})
         self.assertEqual(data["name"], {"min": NAME_MIN, "max": NAME_MAX})
         self.assertEqual({w["id"]: (w["track"], w["steps"]) for w in data["workshops"]}, WORKSHOPS)
-        since = {w["id"]: datetime.fromisoformat(w["since"]) for w in data["workshops"] if "since" in w}
+        since = {w["id"]: instant(w["since"]) for w in data["workshops"] if "since" in w}
         self.assertEqual(since, WORKSHOP_SINCE)
-        self.assertEqual({key: datetime.fromisoformat(at) for key, at in data["worlds"].items()}, WORLD_SINCE)
-        self.assertEqual({key: datetime.fromisoformat(at) for key, at in data["levels"].items()}, LEVEL_SINCE)
+        self.assertEqual({key: instant(at) for key, at in data["worlds"].items()}, WORLD_SINCE)
+        self.assertEqual({key: instant(at) for key, at in data["levels"].items()}, LEVEL_SINCE)
 
 
 class ValidationTests(TestCase):
@@ -258,49 +266,79 @@ class IssueTests(TestCase):
         self.assertEqual(self.issue("javascript").status_code, 201)
 
     def test_a_workshop_added_after_the_exam_is_not_asked(self):
-        """Los talleres con `since` llegaron después de la certificación de Python: quien aprobó el examen antes no los
-        necesita para su código; quien aprueba después, sí."""
+        """Un taller con fecha en `WORKSHOP_SINCE` llegó después de la certificación de Python: quien aprobó el examen
+        antes no lo necesita para su código; quien aprueba después, sí."""
         make_level("python", "mundo", "print")
         old = {"calculadora-de-combustible": 9, "turnos-de-guardia": 1}
         done = {wid: {"steps": steps, "at": NOW, "doneAt": NOW} for wid, steps in old.items()}
-        claim = {"python": {"at": "2026-12-24T12:00:00.000Z", "name": "Ada"}}
+        claim = {"python": {"at": "2026-12-10T12:00:00.000Z", "name": "Ada"}}
         levels = {"python/print": played()}
-        self.save(levels=levels, workshops=done, exams={"python": passed_exam(passedAt="2026-12-23T23:59:59.000Z")}, certificates=claim)
-        self.assertEqual(self.issue("python").status_code, 201)
-        Certificate.objects.all().delete()
-        self.save(levels=levels, workshops=done, exams={"python": passed_exam(passedAt="2026-12-24T00:00:00.000Z")}, certificates=claim)
-        res = self.issue("python")
-        self.assertEqual(res.status_code, 409, res.content)
-        self.assertIn("Faltan 2 taller(es) o lab(s).", res.json()["errors"])
+        dated = dict.fromkeys(WORKSHOP_SINCE, DATED)
+        with patch.dict(WORKSHOP_SINCE, dated):
+            self.save(levels=levels, workshops=done, exams={"python": passed_exam(passedAt="2026-12-09T23:59:59.000Z")}, certificates=claim)
+            self.assertEqual(self.issue("python").status_code, 201)
+            Certificate.objects.all().delete()
+            self.save(levels=levels, workshops=done, exams={"python": passed_exam(passedAt="2026-12-10T00:00:00.000Z")}, certificates=claim)
+            res = self.issue("python")
+            self.assertEqual(res.status_code, 409, res.content)
+            self.assertIn(f"Faltan {len(dated)} taller(es) o lab(s).", res.json()["errors"])
+
+    def test_what_is_not_published_yet_is_asked_of_nobody(self):
+        """Lo que está solo en dev lleva `None` (lo fecha `loop.py fechar` al promover): no se le pide a nadie, apruebe
+        cuando apruebe. Si la promoción llega tarde, el error es no pedirlo, nunca un 409 (#254)."""
+        self.assertTrue(WORLD_SINCE)
+        self.assertIn("bash/texto-y-procesos", WORLD_SINCE)
+        make_level("bash", "la-terminal", "moverse")
+        make_level("bash", "texto-y-procesos", "sed-y-awk")
+        claim = {"bash": {"at": "2026-12-10T12:00:00.000Z", "name": "Ada"}}
+        with patch.dict(WORLD_SINCE, {"bash/texto-y-procesos": None}):
+            self.save(levels={"bash/moverse": played()}, exams={"bash": passed_exam(passedAt="2026-12-10T10:00:00.000Z")}, certificates=claim)
+            self.assertEqual(self.issue("bash").status_code, 201)
+        make_level("python", "mundo", "print")
+        done = {wid: {"steps": steps, "at": NOW, "doneAt": NOW} for wid, steps in {"calculadora-de-combustible": 9, "turnos-de-guardia": 1}.items()}
+        with patch.dict(WORKSHOP_SINCE, dict.fromkeys(WORKSHOP_SINCE)):
+            self.save(levels={"python/print": played()}, workshops=done, exams={"python": passed_exam(passedAt="2026-12-10T10:00:00.000Z")}, certificates={"python": claim["bash"]})
+            self.assertEqual(self.issue("python").status_code, 201)
 
     def test_a_world_added_after_the_exam_is_not_asked(self):
-        """Los mundos con `since` llegaron después de la certificación de su pista (el cuarto de Bash, de los Loops 132 a
-        135): quien aprobó el examen antes no los necesita para su código; quien aprueba después, sí (#254)."""
+        """Un mundo con fecha en `WORLD_SINCE` (como quedan los de los Loops 132 a 135 al promover): quien aprobó el
+        examen antes no lo necesita para su código; quien aprueba después, sí (#254)."""
         make_level("bash", "la-terminal", "moverse")
         make_level("bash", "texto-y-procesos", "sed-y-awk")
         make_level("bash", "texto-y-procesos", "codigos-de-salida")
-        claim = {"bash": {"at": "2026-12-24T12:00:00.000Z", "name": "Ada"}}
+        claim = {"bash": {"at": "2026-12-10T12:00:00.000Z", "name": "Ada"}}
         levels = {"bash/moverse": played()}
-        self.save(levels=levels, exams={"bash": passed_exam(passedAt="2026-12-23T23:59:59.000Z")}, certificates=claim)
-        self.assertEqual(self.issue("bash").status_code, 201)
-        Certificate.objects.all().delete()
-        self.save(levels=levels, exams={"bash": passed_exam(passedAt="2026-12-24T00:00:00.000Z")}, certificates=claim)
-        res = self.issue("bash")
-        self.assertEqual(res.status_code, 409, res.content)
-        self.assertIn("Faltan 2 nivel(es) de la pista.", res.json()["errors"])
-        done = {**levels, "bash/sed-y-awk": played(), "bash/codigos-de-salida": played()}
-        self.save(levels=done, exams={"bash": passed_exam(passedAt="2026-12-24T00:00:00.000Z")}, certificates=claim)
-        self.assertEqual(self.issue("bash").status_code, 201)
+        with patch.dict(WORLD_SINCE, {"bash/texto-y-procesos": DATED}):
+            self.save(levels=levels, exams={"bash": passed_exam(passedAt="2026-12-09T23:59:59.000Z")}, certificates=claim)
+            self.assertEqual(self.issue("bash").status_code, 201)
+            Certificate.objects.all().delete()
+            self.save(levels=levels, exams={"bash": passed_exam(passedAt="2026-12-10T00:00:00.000Z")}, certificates=claim)
+            res = self.issue("bash")
+            self.assertEqual(res.status_code, 409, res.content)
+            self.assertIn("Faltan 2 nivel(es) de la pista.", res.json()["errors"])
+            done = {**levels, "bash/sed-y-awk": played(), "bash/codigos-de-salida": played()}
+            self.save(levels=done, exams={"bash": passed_exam(passedAt="2026-12-10T00:00:00.000Z")}, certificates=claim)
+            self.assertEqual(self.issue("bash").status_code, 201)
 
     def test_a_level_added_after_the_exam_is_not_asked(self):
         """Un nivel suelto que llegó a un mundo que ya estaba (`LEVEL_SINCE`), igual que un mundo entero."""
-        claim = {"rust": {"at": "2026-12-24T12:00:00.000Z", "name": "Ada"}}
+        claim = {"rust": {"at": "2026-12-10T12:00:00.000Z", "name": "Ada"}}
         levels = {"rust/hola": played()}
-        with patch.dict(LEVEL_SINCE, {"rust/adios": datetime.fromisoformat("2026-12-24T00:00:00+00:00")}):
-            self.save(levels=levels, exams={"rust": passed_exam(passedAt="2026-12-23T23:59:59.000Z")}, certificates=claim)
+        with patch.dict(LEVEL_SINCE, {"rust/adios": DATED}):
+            self.save(levels=levels, exams={"rust": passed_exam(passedAt="2026-12-09T23:59:59.000Z")}, certificates=claim)
             self.assertEqual(self.issue("rust").status_code, 201)
             Certificate.objects.all().delete()
-            self.save(levels=levels, exams={"rust": passed_exam(passedAt="2026-12-24T00:00:00.000Z")}, certificates=claim)
+            self.save(levels=levels, exams={"rust": passed_exam(passedAt="2026-12-10T00:00:00.000Z")}, certificates=claim)
+            res = self.issue("rust")
+            self.assertEqual(res.status_code, 409, res.content)
+            self.assertIn("Faltan 1 nivel(es) de la pista.", res.json()["errors"])
+
+    def test_a_future_exam_date_does_not_exempt(self):
+        """Un `passedAt` que todavía no ocurrió no sirve para saltarse lo nuevo: se pide todo, como sin fecha."""
+        claim = {"rust": {"at": "2026-12-10T12:00:00.000Z", "name": "Ada"}}
+        with patch.dict(LEVEL_SINCE, {"rust/adios": timezone.now() + timedelta(days=400)}):
+            future = (timezone.now() + timedelta(days=1)).isoformat()
+            self.save(levels={"rust/hola": played()}, exams={"rust": passed_exam(passedAt=future)}, certificates=claim)
             res = self.issue("rust")
             self.assertEqual(res.status_code, 409, res.content)
             self.assertIn("Faltan 1 nivel(es) de la pista.", res.json()["errors"])

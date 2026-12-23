@@ -1727,6 +1727,84 @@ class CoberturaTest(unittest.TestCase):
         self.assertLessEqual(set(orden) | {"TOTAL"}, filas)
 
 
+class FecharTest(unittest.TestCase):
+    """`fechar` (#254): al promover, cada `since` sin fecha recibe la misma en los cuatro archivos, y publicado.json se
+    rehace con lo que se promueve. Corre sobre una copia del repo de verdad, en un directorio temporal."""
+
+    def setUp(self):
+        self.raiz = Path(tempfile.mkdtemp(prefix="loop-fechar-"))
+        self.addCleanup(shutil.rmtree, self.raiz, ignore_errors=True)
+        for rel in [*L.FECHAS_ARCHIVOS, L.PUBLICADO]:
+            (self.raiz / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(L.RAIZ / rel, self.raiz / rel)
+        shutil.copytree(L.RAIZ / L.SEMILLAS, self.raiz / L.SEMILLAS)
+
+    def correr(self, *args):
+        with redirect_stdout(io.StringIO()) as out:
+            codigo = L.fechar(*args, raiz=self.raiz)
+        return codigo, out.getvalue()
+
+    def mapas(self) -> dict[str, dict[str, str | None]]:
+        """Las fechas de cada lado, leídas como las leen sus pruebas: navegador, servidor y fixture."""
+        ts = (self.raiz / "frontend/src/core/certification.ts").read_text(encoding="utf-8")
+        lista = (self.raiz / L.LISTA_TALLERES).read_text(encoding="utf-8")
+        py = (self.raiz / "backend/progress/certification.py").read_text(encoding="utf-8")
+        fx = json.loads((self.raiz / "backend/progress/tests/fixtures/certificacion.json").read_text(encoding="utf-8"))
+
+        def fecha_py(v: str) -> str | None:
+            m = re.fullmatch(r"datetime\((\d+), (\d+), (\d+), tzinfo=UTC\)", v)
+            return None if v == "None" else f"{int(m[1]):04d}-{int(m[2]):02d}-{int(m[3]):02d}T00:00:00.000Z"
+
+        def fecha_ts(v: str) -> str | None:
+            return None if v == "null" else v.strip("'")
+
+        navegador = {k: fecha_ts(v) for k, v in re.findall(r"^  '([a-z0-9-]+/[a-z0-9-]+)': (null|'[^']+'),$", ts, re.M)}
+        navegador |= {k: fecha_ts(v) for k, v in re.findall(r"^    id: '([a-z0-9-]+)',\n(?:    .*\n)*?    since: (null|'[^']+'),$", lista, re.M)}
+        servidor = {k: fecha_py(v) for k, v in re.findall(r'^    "([a-z0-9-]+(?:/[a-z0-9-]+)?)": (None|datetime\([^)]*\)),$', py, re.M)}
+        fixture = {w["id"]: w["since"] for w in fx["workshops"] if "since" in w} | fx["worlds"] | fx["levels"]
+        return {"navegador": navegador, "servidor": servidor, "fixture": fixture}
+
+    def test_revisar_lista_lo_que_sigue_sin_fecha(self):
+        pendientes = L.fechas_pendientes(self.raiz)
+        self.assertTrue(any("bash/texto-y-procesos" in p for p in pendientes), pendientes)
+        self.assertTrue(all(p.split(":")[0] in L.FECHAS_ARCHIVOS for p in pendientes))
+
+    def test_pone_la_misma_fecha_en_los_tres_lados(self):
+        antes = self.mapas()
+        self.assertTrue(antes["navegador"])
+        self.assertEqual(antes["navegador"], antes["servidor"])
+        self.assertEqual(antes["navegador"], antes["fixture"])
+        codigo, salida = self.correr("2026-12-28")
+        self.assertEqual(codigo, 0, salida)
+        self.assertEqual(L.fechas_pendientes(self.raiz), [])
+        despues = self.mapas()
+        esperado = {k: (v if v is not None else "2026-12-29T00:00:00.000Z") for k, v in antes["navegador"].items()}
+        self.assertEqual(despues["navegador"], esperado)
+        self.assertEqual(despues["servidor"], esperado)
+        self.assertEqual(despues["fixture"], esperado)
+        # publicado.json pasa a ser lo que se promueve: los mundos nuevos ya están en él.
+        publicado = json.loads((self.raiz / L.PUBLICADO).read_text(encoding="utf-8"))
+        self.assertIn("texto-y-procesos", publicado["tracks"]["bash"])
+        self.assertIn("lecturas-de-sensores", publicado["workshops"])
+        # Otra vez no cambia nada: ya no queda nada sin fecha.
+        self.assertEqual(self.correr("2027-01-05")[0], 0)
+        self.assertEqual(self.mapas()["servidor"], esperado)
+
+    def test_fin_de_mes_y_fecha_mala(self):
+        self.assertEqual(self.correr("2026-12-31")[0], 0)
+        self.assertEqual(set(self.mapas()["fixture"].values()), {"2027-01-01T00:00:00.000Z"})
+        self.assertEqual(self.correr("31-12-2026")[0], 2)
+
+    def test_si_los_lados_no_coinciden_no_cambia_nada(self):
+        ruta = self.raiz / "backend/progress/certification.py"
+        ruta.write_text(ruta.read_text(encoding="utf-8").replace('"bash/texto-y-procesos": None,', ""), encoding="utf-8")
+        antes = (self.raiz / "frontend/src/core/certification.ts").read_text(encoding="utf-8")
+        codigo, salida = self.correr("2026-12-28")
+        self.assertEqual(codigo, 1, salida)
+        self.assertIn("no coinciden", salida)
+        self.assertEqual((self.raiz / "frontend/src/core/certification.ts").read_text(encoding="utf-8"), antes)
+
+
 class CliTest(unittest.TestCase):
     def test_cada_orden_del_cli_esta_en_ordenes(self):
         ayuda = subprocess.run([sys.executable, "loop/loop.py", "-h"], cwd=L.RAIZ, capture_output=True,

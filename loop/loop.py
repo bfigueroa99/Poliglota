@@ -2,8 +2,8 @@
 """Herramienta del loop de Políglota (sin dependencias: solo la biblioteca estándar).
 
 El protocolo es LOOP.md; esta herramienta decide con código lo que allí se dice en prosa. Órdenes:
-contexto, turno, entorno, reclamar, puerta, cierre, fusionada, salud, issues, check, formato, esperar, vim y
-cobertura.
+contexto, turno, entorno, reclamar, puerta, cierre, fusionada, salud, issues, check, formato, esperar, vim,
+cobertura y fechar (al promover a master).
 Las que solo leen no escriben nada en el árbol; `reclamar` empuja una rama y `puerta` guarda su estado en
 el directorio git del checkout (`.git/loop-estado/`, o el del worktree).
 
@@ -1408,6 +1408,81 @@ def cobertura_texto(semillas: Path, pista: str = "", tope: int = 15) -> tuple[li
     return lineas, 0
 
 
+# ---------------------------------------------------------------- fechar lo nuevo de la certificación
+
+# Lo que llega a una pista que ya certifica (un mundo, un nivel suelto o un taller) lleva `since` (#254). En dev va sin
+# fecha (`null`/`None`: no se le pide a nadie) porque no se sabe cuándo llegará a master; al promover, `fechar` le pone
+# la medianoche UTC del día siguiente a la promoción en los cuatro lugares a la vez. Si la promoción se atrasa, el error
+# es no pedir algo, nunca el 409 del servidor a quien aprobó antes de que existiera.
+FECHAS_ARCHIVOS = {
+    "frontend/src/core/certification.ts": re.compile(r"^(  '[a-z0-9-]+/[a-z0-9-]+': )null(,)$", re.M),
+    "frontend/src/workshops/list.ts": re.compile(r"^(    since: )null(,)$", re.M),
+    "backend/progress/certification.py": re.compile(r'^(    "[a-z0-9-]+(?:/[a-z0-9-]+)?": )None(,)$', re.M),
+    "backend/progress/tests/fixtures/certificacion.json": re.compile(r'("(?:since|[a-z0-9-]+/[a-z0-9-]+)": )null(\b)'),
+}
+PUBLICADO = "backend/progress/tests/fixtures/publicado.json"
+LISTA_TALLERES = "frontend/src/workshops/list.ts"
+
+
+def fechas_pendientes(raiz: Path = RAIZ) -> list[str]:
+    """Cada `since` sin fecha, como `archivo:línea: texto`."""
+    out = []
+    for rel, patron in FECHAS_ARCHIVOS.items():
+        texto = (raiz / rel).read_text(encoding="utf-8")
+        for m in patron.finditer(texto):
+            out.append(f"{rel}:{texto.count(chr(10), 0, m.start()) + 1}: {m.group(0).strip()}")
+    return out
+
+
+def texto_publicado(raiz: Path, nota: str) -> str:
+    """publicado.json: los mundos y niveles de cada pista y los talleres, tal como están en `raiz` (lo que se promueve)."""
+    semillas = raiz / SEMILLAS
+    pistas = {}
+    for pista in json.loads((semillas / "order.json").read_text(encoding="utf-8")):
+        datos = json.loads((semillas / f"{pista}.json").read_text(encoding="utf-8"))
+        pistas[pista] = {w["id"]: [n["id"] for n in w["levels"]] for w in datos["worlds"]}
+    talleres = re.findall(r"^    id: '([a-z0-9-]+)',", (raiz / LISTA_TALLERES).read_text(encoding="utf-8"), re.M)
+    texto = json.dumps({"_": nota, "tracks": pistas, "workshops": talleres}, ensure_ascii=False, indent=2)
+    # Cada mundo en una línea: el archivo se lee y se compara a mano.
+    return re.sub(r"\[\n\s+(\"[^\]]*?)\n\s+\]", lambda m: "[" + re.sub(r"\n\s+", " ", m.group(1)) + "]", texto) + "\n"
+
+
+def fechar(dia: str, raiz: Path = RAIZ) -> int:
+    """Pone la medianoche UTC del día siguiente a `dia` (AAAA-MM-DD, el de la promoción) en cada `since` sin fecha, y
+    rehace publicado.json con lo que se promueve. 2 si la fecha no se lee."""
+    try:
+        t = time.strptime(dia, "%Y-%m-%d")
+    except ValueError:
+        print(f"fechar: «{dia}» no es una fecha AAAA-MM-DD")
+        return 2
+    sig = time.gmtime(calendar.timegm(t) + 86400)
+    iso = time.strftime("%Y-%m-%dT00:00:00.000Z", sig)
+    py = f"datetime({sig.tm_year}, {sig.tm_mon}, {sig.tm_mday}, tzinfo=UTC)"
+    valor = {".ts": f"'{iso}'", ".py": py, ".json": f'"{iso}"'}
+    textos = {rel: (raiz / rel).read_text(encoding="utf-8") for rel in FECHAS_ARCHIVOS}
+    cuenta = {rel: len(patron.findall(textos[rel])) for rel, patron in FECHAS_ARCHIVOS.items()}
+    navegador = sum(n for rel, n in cuenta.items() if rel.startswith("frontend/"))
+    servidor = cuenta["backend/progress/certification.py"]
+    fixture = cuenta["backend/progress/tests/fixtures/certificacion.json"]
+    if not navegador == servidor == fixture:
+        print(f"fechar: no coinciden los `since` sin fecha (navegador {navegador}, servidor {servidor}, fixture {fixture}); "
+              "no cambié nada")
+        return 1
+    total = 0
+    for rel, patron in FECHAS_ARCHIVOS.items():
+        ruta = raiz / rel
+        texto, n = patron.subn(lambda m, v=valor[ruta.suffix]: m.group(1) + v + m.group(2), textos[rel])
+        if n:
+            ruta.write_text(texto, encoding="utf-8")
+        print(f"fechar: {rel}: {n}")
+        total += n
+    nota = (f"Lo publicado al promover dev el {dia}: los mundos y niveles de cada pista y los talleres. Un mundo, un "
+            "nivel o un taller que no esté aquí lleva su `since` (#254). Lo rehace `loop.py fechar` al promover.")
+    (raiz / PUBLICADO).write_text(texto_publicado(raiz, nota), encoding="utf-8")
+    print(f"fechar: {total} fecha(s) en {iso}; {PUBLICADO} rehecho. Revisa con `loop.py fechar --revisar` y la puerta.")
+    return 0
+
+
 # ---------------------------------------------------------------- estado y contexto
 
 
@@ -1740,7 +1815,7 @@ def vim_cli(texto: str | None, teclas: str | None, cursor, opciones: list[str], 
 
 
 ORDENES = ["contexto", "turno", "entorno", "reclamar", "puerta", "cierre", "fusionada", "salud", "issues", "check",
-           "formato", "esperar", "vim", "cobertura"]
+           "formato", "esperar", "vim", "cobertura", "fechar"]
 
 
 def main(argv=None) -> int:
@@ -1777,6 +1852,9 @@ def main(argv=None) -> int:
     es.add_argument("--tramo", type=int, default=540)
     es.add_argument("--parar", action="store_true")
     es.add_argument("comando", nargs=argparse.REMAINDER, help="-- orden a lanzar (vacío: solo esperar)")
+    fe = sub.add_parser("fechar", help="al promover: pone la fecha a lo nuevo de la certificación (#254)")
+    fe.add_argument("dia", nargs="?", help="el día de la promoción, AAAA-MM-DD (vale desde la medianoche UTC siguiente)")
+    fe.add_argument("--revisar", action="store_true", help="lista lo que sigue sin fecha; sale 1 si queda algo")
     v = sub.add_parser("vim", help="lo que hace el Vim de verdad con un caso del editor (feedkeys, sin vimrc)")
     v.add_argument("texto", nargs="?", help="el buffer, con saltos de línea de verdad (p. ej. $'abc\\ndef')")
     v.add_argument("teclas", nargs="?", help="en la notación de los ejercicios (p. ej. 'ciwhola<Esc>')")
@@ -1788,6 +1866,15 @@ def main(argv=None) -> int:
         os.environ["LOOP_PARALELAS"] = str(a.paralelas)
     if a.sesion:
         os.environ["LOOP_SESION"] = a.sesion
+    if a.orden == "fechar":
+        if a.revisar:
+            pendientes = fechas_pendientes()
+            print("\n".join(pendientes) if pendientes else "fechar: nada sin fecha")
+            return 1 if pendientes else 0
+        if not a.dia:
+            print("fechar: falta el día de la promoción (AAAA-MM-DD), o --revisar")
+            return 2
+        return fechar(a.dia)
     if a.orden == "vim":
         return vim_cli(a.texto, a.teclas, a.cursor, a.opciones, a.casos)
     if a.orden == "contexto":

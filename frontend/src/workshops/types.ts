@@ -96,7 +96,8 @@ export interface WorkshopSummary {
   steps: number;
   /**
    * Desde cuándo (fecha y hora ISO) lo pide la certificación, si llegó después de ella: quien aprobó el examen antes no
-   * lo necesita (`workshopsRequired`). Es `WORKSHOP_SINCE` en el servidor (progress/certification.py).
+   * lo necesita (`workshopsRequired`). `null` mientras no se publica: no se le pide a nadie hasta que `loop.py fechar`
+   * le pone la fecha de la promoción. Es `WORKSHOP_SINCE` en el servidor (progress/certification.py).
    */
-  since?: string;
+  since?: string | null;
 }

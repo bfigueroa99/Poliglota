@@ -31,21 +31,22 @@ WORKSHOPS = {
 }
 # Desde cuándo pide la certificación un taller que llegó después de ella: quien aprobó el examen antes no lo necesita.
 # Sin esto, quien aprobó y todavía no tenía su código (o reclamó sin cuenta) se quedaba con un 409 que la app no le
-# explicaba. Es `since` en src/workshops/list.ts y en el fixture.
-WORKSHOP_SINCE = {
-    "lecturas-de-sensores": datetime(2026, 12, 24, tzinfo=UTC),
-    "registro-de-averias": datetime(2026, 12, 24, tzinfo=UTC),
+# explicaba. `None` mientras está solo en dev: no se le pide a nadie hasta que `loop.py fechar`, al promover, le pone la
+# fecha de la promoción (#254); así el error, si lo hay, es no pedir. Es `since` en src/workshops/list.ts y en el fixture.
+WORKSHOP_SINCE: dict[str, datetime | None] = {
+    "lecturas-de-sensores": None,
+    "registro-de-averias": None,
 }
 # Lo mismo para el contenido que llega a una pista que ya certifica: un mundo entero (`pista/mundo`) o un nivel suelto
-# (`pista/nivel`, la clave del progreso). Quien aprobó el examen antes no lo necesita; quien aprueba después, sí (#254).
-# Son WORLD_SINCE y LEVEL_SINCE en src/core/certification.ts y en el fixture.
-WORLD_SINCE = {
-    "bash/texto-y-procesos": datetime(2026, 12, 24, tzinfo=UTC),
-    "javascript/colecciones-y-sintaxis-moderna": datetime(2026, 12, 24, tzinfo=UTC),
-    "sql/consultas-de-verdad": datetime(2026, 12, 24, tzinfo=UTC),
-    "typescript/tipos-que-calculan": datetime(2026, 12, 24, tzinfo=UTC),
+# (`pista/nivel`, la clave del progreso). Son WORLD_SINCE y LEVEL_SINCE en src/core/certification.ts y en el fixture;
+# progress/tests/fixtures/publicado.json (lo que ya está en master) hace fallar la puerta si algo nuevo llega sin fecha.
+WORLD_SINCE: dict[str, datetime | None] = {
+    "bash/texto-y-procesos": None,
+    "javascript/colecciones-y-sintaxis-moderna": None,
+    "sql/consultas-de-verdad": None,
+    "typescript/tipos-que-calculan": None,
 }
-LEVEL_SINCE: dict[str, datetime] = {}
+LEVEL_SINCE: dict[str, datetime | None] = {}
 EXAM_SIZE = 20
 EXAM_PASS = 18
 NAME_MIN = 2
@@ -92,32 +93,42 @@ def _instant(text) -> datetime | None:
     return at if at is not None and at.tzinfo is not None else None
 
 
+def _passed(passed_at) -> datetime | None:
+    """Cuándo se aprobó el examen, si se puede leer y ya pasó: una fecha futura no exime de nada (se pide todo)."""
+    passed = _instant(passed_at)
+    return passed if passed is not None and passed <= datetime.now(UTC) else None
+
+
+def _not_required(table: dict[str, datetime | None], key: str, passed: datetime | None) -> bool:
+    """Si la certificación no pide algo que llegó después: con `None` (sin publicar), a nadie; con una fecha, a quien
+    aprobó el examen antes. Lo que no está en la tabla es de antes y se pide siempre (notRequired en list.ts)."""
+    if key not in table:
+        return False
+    since = table[key]
+    return since is None or (passed is not None and passed < since)
+
+
 def workshops_of(track_id: str, passed_at: str | None = None) -> dict[str, int]:
     """Los talleres y labs que pide la certificación de una pista, con sus pasos. Con `passed_at` (cuándo se aprobó el
-    examen), sin los que llegaron después: un taller con `WORKSHOP_SINCE` posterior a esa fecha no se pide."""
-    passed = _instant(passed_at)
+    examen), sin los que llegaron después (`WORKSHOP_SINCE`); los que no se publican aún, a nadie."""
+    passed = _passed(passed_at)
     return {
         wid: steps
         for wid, (track, steps) in WORKSHOPS.items()
-        if track == track_id and not (passed is not None and wid in WORKSHOP_SINCE and passed < WORKSHOP_SINCE[wid])
+        if track == track_id and not _not_required(WORKSHOP_SINCE, wid, passed)
     }
-
-
-def _arrived_after(since: datetime | None, passed: datetime | None) -> bool:
-    """Llegó después de que se aprobó el examen: entonces no se pide. Sin examen aprobado (o sin fecha legible), se pide."""
-    return since is not None and passed is not None and passed < since
 
 
 def levels_of(track: Track, passed_at: str | None = None) -> list[str]:
     """Los niveles que pide la certificación de una pista. Con `passed_at`, sin los que llegaron después (los de un
     mundo en WORLD_SINCE o los de LEVEL_SINCE posteriores a esa fecha), como `workshops_of`."""
-    passed = _instant(passed_at)
+    passed = _passed(passed_at)
     rows = Level.objects.filter(world__track=track).values_list("slug", "world__slug")
     return [
         slug
         for slug, world in rows
-        if not _arrived_after(WORLD_SINCE.get(f"{track.slug}/{world}"), passed)
-        and not _arrived_after(LEVEL_SINCE.get(f"{track.slug}/{slug}"), passed)
+        if not _not_required(WORLD_SINCE, f"{track.slug}/{world}", passed)
+        and not _not_required(LEVEL_SINCE, f"{track.slug}/{slug}", passed)
     ]
 
 

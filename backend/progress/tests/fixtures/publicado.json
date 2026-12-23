@@ -1,0 +1,220 @@
+{
+  "_": "Lo publicado en master 4c0e554 (release del 2026-12-22): los mundos y niveles de cada pista y los talleres. Un mundo, un nivel o un taller que no esté aquí lleva su `since` (#254). Lo rehace `loop.py fechar` al promover.",
+  "tracks": {
+    "vim": {
+      "primeros-pasos": ["modos", "hjkl", "insertar-y-corregir", "jefe-primeros-pasos"],
+      "insertar": ["i-y-a-mayusculas", "abrir-lineas", "sustituir-y-contar", "jefe-insertar"],
+      "movimientos": ["palabras", "extremos-de-linea", "buscar-en-la-linea", "jefe-movimientos"],
+      "operadores": ["verbo-y-movimiento", "lineas-enteras", "copiar-y-pegar", "deshacer-y-repetir", "jefe-operadores"],
+      "saltos": ["saltos-verticales", "parrafos-y-pares", "busqueda", "jefe-saltos"],
+      "objetos-de-texto": ["objetos-palabra", "objetos-delimitadores", "bloques-y-parrafos", "jefe-objetos"],
+      "modo-visual": ["visual-caracteres", "visual-lineas", "visual-objetos", "jefe-visual"],
+      "superpoderes": ["registros-y-marcas", "macros", "linea-de-comandos", "comandos-avanzados", "jefe-final"]
+    },
+    "mecanografia": {
+      "postura-y-fila-base": ["postura", "fila-base", "primeras-palabras", "jefe-fila-base"],
+      "fila-superior": ["e-i-r-u", "t-y-o-p-q-w", "frases-fila-superior", "jefe-fila-superior"],
+      "fila-inferior-y-mayusculas": ["fila-inferior", "coma-punto-guion", "mayusculas", "jefe-fila-inferior"],
+      "numeros-tildes-y-signos": ["numeros", "tildes", "signos", "jefe-numeros-tildes"],
+      "para-programadores": ["simbolos", "lineas-de-codigo", "terminal-y-vim", "jefe-programadores"]
+    },
+    "rust": {
+      "primeros-pasos": ["hola-mundo", "variables", "funciones", "jefe-primeros-pasos"],
+      "control-de-flujo": ["if-expresion", "bucles", "match-numeros", "jefe-control-de-flujo"],
+      "propiedad": ["mover-y-clonar", "prestamos", "string-y-slices", "jefe-propiedad"],
+      "structs-y-enums": ["structs", "enums", "option", "jefe-structs-y-enums"],
+      "errores": ["panic-y-result", "operador-interrogacion", "errores-propios", "jefe-errores"],
+      "colecciones": ["vec", "hashmap", "iteradores", "jefe-colecciones"],
+      "traits-y-genericos": ["traits", "genericos", "lifetimes", "jefe-traits-y-genericos"]
+    },
+    "python": {
+      "fundamentos": ["variables-y-tipos", "colecciones-y-bucles", "jefe-fundamentos"],
+      "funciones-y-colecciones": ["funciones", "slicing-y-comprensiones", "jefe-funciones"],
+      "mas-alla": ["clases-y-excepciones", "generadores-y-modulos", "jefe-mas-alla"],
+      "estructuras-de-datos": ["tuplas-y-sets", "ordenar-y-combinar", "modulo-collections", "jefe-estructuras"],
+      "objetos-a-fondo": ["herencia", "metodos-especiales", "propiedades-y-dataclasses", "jefe-objetos"],
+      "python-idiomatico": ["decoradores", "context-managers", "pattern-matching", "jefe-idiomatico"],
+      "archivos-tipos-y-pruebas": ["archivos-y-json", "type-hints", "pruebas", "jefe-archivos-tipos-pruebas"]
+    },
+    "javascript": {
+      "fundamentos": ["variables-y-tipos", "coercion-y-control", "jefe-fundamentos"],
+      "funciones-y-objetos": ["funciones-y-closures", "objetos-y-arrays", "jefe-funciones"],
+      "asincronia-y-mas": ["promesas-y-async", "clases-modulos-y-errores", "jefe-asincronia"]
+    },
+    "typescript": {
+      "tipos-basicos": ["anotaciones-e-inferencia", "uniones-y-literales", "jefe-tipos-basicos"],
+      "modelando": ["interfaces-y-genericos", "narrowing", "jefe-modelando"],
+      "avanzado": ["utility-types", "null-unknown-never", "jefe-avanzado"]
+    },
+    "react": {
+      "componentes": ["jsx", "props", "listas-y-condiciones", "jefe-componentes"],
+      "estado": ["eventos", "use-state", "estado-inmutable", "jefe-estado"],
+      "compartir": ["formularios", "levantar-el-estado", "use-reducer", "jefe-compartir"],
+      "efectos": ["use-effect", "limpieza", "use-ref", "jefe-efectos"],
+      "escalar": ["contexto", "hooks-propios", "rendimiento", "jefe-escalar"]
+    },
+    "go": {
+      "fundamentos": ["hola-go", "decidir-y-repetir", "jefe-fundamentos"],
+      "datos": ["slices-y-maps", "structs-y-metodos", "jefe-datos"],
+      "idiomatico": ["errores-e-interfaces", "goroutines-y-canales", "jefe-idiomatico"],
+      "funciones": ["closures", "variadicas", "defer-panic-recover", "jefe-funciones"],
+      "tipos": ["embedding", "genericos", "aserciones-de-tipo", "jefe-tipos"],
+      "biblioteca-estandar": ["strings-y-strconv", "fmt-y-errores", "ordenar-y-buscar", "jefe-biblioteca"],
+      "concurrencia-y-pruebas": ["select-y-context", "mutex-y-carreras", "pruebas", "jefe-concurrencia"]
+    },
+    "c": {
+      "fundamentos": ["printf-y-tipos", "decidir-y-repetir", "jefe-fundamentos"],
+      "memoria": ["arreglos-y-strings", "punteros-y-malloc", "jefe-memoria"],
+      "mas-alla": ["structs-y-headers", "comportamiento-indefinido", "jefe-mas-alla"]
+    },
+    "sql": {
+      "consultas": ["select-y-where", "ordenar-y-resumir", "funciones-de-resumen", "jefe-consultas"],
+      "combinar": ["agrupar", "join-y-subconsultas", "jefe-combinar"],
+      "modificar-y-disenar": ["modificar-datos", "disenar-tablas", "jefe-modificar-y-disenar"]
+    },
+    "bash": {
+      "la-terminal": ["moverse", "archivos", "jefe-terminal"],
+      "tuberias": ["redirecciones", "pipes-y-filtros", "jefe-tuberias"],
+      "scripts": ["primer-script", "condiciones-y-bucles", "jefe-scripts"]
+    },
+    "git": {
+      "primeros-commits": ["repositorio-y-commit", "estado-y-diferencias", "la-historia", "ignorar-archivos", "jefe-primeros-commits"],
+      "ramas": ["ramas-y-head", "fusionar", "conflictos", "rebase", "jefe-ramas"],
+      "deshacer": ["descartar-cambios", "corregir-commits", "revertir", "stash-y-reflog", "jefe-deshacer"],
+      "trabajo-en-equipo": ["clonar-y-remotos", "traer-y-subir", "pull-requests", "jefe-trabajo-en-equipo"]
+    },
+    "ia": {
+      "que-es-un-modelo": ["tokens-y-prediccion", "ventana-de-contexto", "entrenamiento-y-alucinaciones", "jefe-modelos"],
+      "buenos-prompts": ["claridad-y-contexto", "ejemplos-y-roles", "formato-y-razonamiento", "jefe-prompts"],
+      "ia-para-programar": ["asistentes-de-codigo", "dar-contexto", "agentes-en-la-terminal", "jefe-programar"],
+      "agentes-y-herramientas": ["el-bucle-del-agente", "herramientas-y-mcp", "planes-y-subagentes", "jefe-agentes"],
+      "construir-con-la-api": ["primera-llamada", "herramientas-en-codigo", "costos-y-evaluaciones", "jefe-api"],
+      "riesgos-y-buen-uso": ["privacidad-y-datos", "inyeccion-de-prompts", "sesgos-y-criterio", "jefe-riesgos"]
+    },
+    "docker": {
+      "imagenes-y-contenedores": ["imagen-y-contenedor", "ciclo-de-vida", "imagenes-y-etiquetas", "jefe-imagenes-y-contenedores"],
+      "dockerfile": ["primer-dockerfile", "capas-y-cache", "imagenes-livianas", "configurar-y-asegurar", "jefe-dockerfile"],
+      "puertos-volumenes-y-redes": ["puertos", "volumenes", "redes", "jefe-puertos-volumenes-y-redes"],
+      "compose": ["primer-compose", "servicios-que-colaboran", "compose-dia-a-dia", "jefe-compose"]
+    },
+    "kubernetes": {
+      "fundamentos-del-cluster": ["cluster-y-reconciliacion", "pods", "contexto-y-namespace", "manifiestos-y-etiquetas", "jefe-del-cluster"],
+      "deployments": ["manifiesto-deployment", "escalar-replicas", "rollout-y-vuelta", "jefe-deployments"],
+      "k8s-conectividad-y-configuracion": ["k8s-service", "k8s-configmap", "k8s-secret", "k8s-jefe-conecta-recetas"],
+      "k8s-trafico-externo": ["k8s-exponer-afuera", "k8s-ingress", "k8s-jefe-trafico-externo"],
+      "k8s-datos-persistentes": ["k8s-volumenes-persistentes", "k8s-statefulsets", "k8s-jefe-datos-persistentes"],
+      "k8s-operacion": ["k8s-recursos", "k8s-probes", "k8s-diagnostico", "k8s-jefe-estabiliza-recetas"]
+    },
+    "matematicas": {
+      "logica": ["proposiciones", "tablas-de-verdad", "cuantificadores", "jefe-logica"],
+      "conjuntos-y-funciones": ["conjuntos", "funciones", "demostraciones", "jefe-conjuntos"],
+      "conteo-y-probabilidad": ["permutaciones", "combinaciones", "probabilidad", "jefe-conteo"],
+      "numeros-y-matrices": ["bases-y-modulo", "mcd-y-primos", "vectores-y-matrices", "jefe-numeros"]
+    },
+    "algoritmos": {
+      "medir": ["contar-pasos", "o-grande", "busqueda-binaria", "jefe-medir"],
+      "lineales": ["arreglos-y-listas", "pilas-y-colas", "tablas-hash", "jefe-lineales"],
+      "recursion-y-orden": ["recursion", "ordenamientos-simples", "merge-y-quick", "jefe-recursion-y-orden"],
+      "arboles-y-grafos": ["arboles-de-busqueda", "heaps", "grafos-bfs-dfs", "jefe-arboles-y-grafos"],
+      "diseno": ["codiciosos", "programacion-dinamica", "backtracking", "jefe-diseno"]
+    },
+    "teoria-de-la-computacion": {
+      "automatas-finitos": ["afd", "afn", "expresiones-regulares", "jefe-automatas"],
+      "gramaticas": ["gramaticas-libres", "arboles-y-ambiguedad", "pila-y-chomsky", "jefe-gramaticas"],
+      "computabilidad": ["maquinas-de-turing", "church-turing", "detencion-y-rice", "jefe-computabilidad"],
+      "complejidad": ["p-y-np", "reducciones", "problemas-dificiles", "jefe-complejidad"],
+      "computacion-cuantica": ["qubits", "compuertas-y-entrelazamiento", "algoritmos-cuanticos", "jefe-cuantica"]
+    },
+    "arquitectura": {
+      "representar-datos": ["binario-y-hex", "enteros-con-signo", "flotantes-y-texto", "jefe-datos"],
+      "logica-digital": ["compuertas", "circuitos-combinacionales", "circuitos-secuenciales", "jefe-logica"],
+      "procesador": ["ciclo-de-instruccion", "ensamblador", "segmentacion", "jefe-procesador"],
+      "memoria-y-rendimiento": ["jerarquia-de-memoria", "caches", "rendimiento", "jefe-memoria"]
+    },
+    "sistemas-operativos": {
+      "kernel-y-procesos": ["modo-kernel", "fork-exec-wait", "hilos-y-procesos", "jefe-procesos"],
+      "planificacion-y-concurrencia": ["planificar-la-cpu", "condiciones-de-carrera", "semaforos-e-interbloqueos", "jefe-concurrencia"],
+      "memoria": ["espacio-de-direcciones", "paginas-y-tlb", "fallos-de-pagina", "jefe-memoria"],
+      "archivos-y-aislamiento": ["inodos-y-permisos", "entrada-y-salida", "vm-y-contenedores", "jefe-archivos"]
+    },
+    "redes": {
+      "como-se-organiza": ["capas", "enlace", "medir-red", "jefe-organizacion"],
+      "internet": ["subredes", "enrutamiento", "nat-ipv6-icmp", "jefe-internet"],
+      "transporte": ["puertos-udp", "tcp", "congestion", "jefe-transporte"],
+      "aplicaciones": ["dns", "http", "tls", "jefe-aplicaciones"]
+    },
+    "bases-de-datos": {
+      "modelo-relacional": ["relaciones-y-claves", "entidad-relacion", "algebra-relacional", "jefe-modelo-relacional"],
+      "diseno": ["dependencias-y-anomalias", "formas-normales", "desnormalizar", "jefe-diseno"],
+      "por-dentro": ["almacenamiento", "indices", "planes-de-consulta", "jefe-por-dentro"],
+      "transacciones-y-mas-alla": ["acid", "aislamiento", "nosql", "jefe-transacciones"]
+    },
+    "compiladores": {
+      "paradigmas": ["imperativo-declarativo", "funcional", "objetos", "jefe-paradigmas"],
+      "tipos-y-nombres": ["sistemas-de-tipos", "ambito-y-closures", "parametros-y-evaluacion", "jefe-tipos-y-nombres"],
+      "del-texto-al-arbol": ["analisis-lexico", "analisis-sintactico", "ast-e-interpretes", "jefe-texto-al-arbol"],
+      "del-arbol-a-la-maquina": ["analisis-semantico", "bytecode-y-pila", "optimizacion-y-memoria", "jefe-arbol-a-la-maquina"]
+    },
+    "ingenieria-de-software": {
+      "requisitos-y-proceso": ["requisitos-e-historias", "cascada-scrum-kanban", "estimacion-y-deuda", "jefe-requisitos-y-proceso"],
+      "diseno": ["acoplamiento-y-cohesion", "principios-solid", "patrones-de-diseno", "jefe-diseno"],
+      "pruebas": ["piramide-de-pruebas", "buenas-pruebas", "tdd-y-cobertura", "jefe-pruebas"],
+      "equipo-y-entrega": ["git-en-equipo", "revision-y-refactorizacion", "integracion-y-versiones", "jefe-equipo-y-entrega"]
+    },
+    "seguridad": {
+      "principios": ["cid-y-amenazas", "minimo-privilegio", "autenticacion", "jefe-principios"],
+      "criptografia": ["cifrado", "hashes-y-contrasenas", "firmas-y-certificados", "jefe-criptografia"],
+      "web": ["inyeccion", "xss-y-csrf", "acceso-y-ssrf", "jefe-web"],
+      "sistemas": ["memoria", "secretos-y-dependencias", "incidentes", "jefe-sistemas"]
+    },
+    "sistemas-distribuidos": {
+      "paralelismo": ["concurrencia-y-paralelismo", "ley-de-amdahl", "memoria-y-mensajes", "jefe-paralelismo"],
+      "lo-que-falla": ["fallas-parciales", "reintentos-e-idempotencia", "relojes", "jefe-lo-que-falla"],
+      "replicacion": ["lider-y-seguidores", "consistencia-y-cap", "particionamiento", "jefe-replicacion"],
+      "coordinacion": ["consenso", "colas-y-entregas", "circuit-breaker-y-sagas", "jefe-coordinacion"]
+    },
+    "desarrollo-web": {
+      "la-pagina": ["html-semantico", "cascada-y-caja", "diseno-adaptable", "jefe-pagina"],
+      "el-navegador": ["dom-y-eventos", "como-dibuja", "rendimiento", "jefe-navegador"],
+      "aplicaciones": ["apis-rest", "servidor-o-cliente", "sesion-y-origen", "jefe-aplicaciones"],
+      "mas-alla": ["apps-moviles", "offline-y-pwa", "publicar", "jefe-mas-alla"]
+    },
+    "nube-y-devops": {
+      "infraestructura": ["modelos-de-nube", "contenedores", "kubernetes", "jefe-infraestructura"],
+      "automatizar": ["infra-como-codigo", "pipelines", "estrategias-de-despliegue", "jefe-automatizar"],
+      "operar": ["observabilidad", "slo-y-presupuesto", "alertas-e-incidentes", "jefe-operar"],
+      "escalar-y-costear": ["escalado", "cache-y-cdn", "confiabilidad-y-costos", "jefe-escalar"]
+    },
+    "sistemas-embebidos": {
+      "el-microcontrolador": ["que-es-embebido", "gpio-y-registros", "sensores-y-actuadores", "jefe-microcontrolador"],
+      "tiempo-e-interrupciones": ["polling-e-interrupciones", "temporizadores", "tiempo-real", "jefe-tiempo"],
+      "comunicacion": ["uart", "i2c-y-spi", "iot", "jefe-comunicacion"],
+      "restricciones": ["memoria-limitada", "energia", "confiabilidad", "jefe-restricciones"]
+    },
+    "computacion-grafica": {
+      "imagenes": ["pixeles-y-color", "peso-de-una-imagen", "raster-y-vectorial", "jefe-imagenes"],
+      "transformaciones": ["vectores", "transformaciones-2d", "camara-y-proyeccion", "jefe-transformaciones"],
+      "dibujar": ["triangulos-y-profundidad", "gpu-y-shaders", "luz-y-texturas", "jefe-dibujar"],
+      "movimiento": ["interpolacion", "bucle-de-juego", "fisica-y-choques", "jefe-movimiento"]
+    },
+    "aprendizaje-automatico": {
+      "ia-clasica": ["bfs-y-dfs", "a-estrella", "minimax-y-alfa-beta", "jefe-buscar-y-decidir"],
+      "aprender-de-datos": ["tipos-de-aprendizaje", "datos-y-caracteristicas", "regresion-lineal", "jefe-aprender-de-datos"],
+      "clasificar-y-evaluar": ["clasificadores", "metricas", "sobreajuste", "jefe-clasificar-y-evaluar"],
+      "redes-neuronales": ["perceptron", "retropropagacion", "arquitecturas-y-buen-uso", "jefe-redes-neuronales"]
+    },
+    "ihc": {
+      "personas-y-usabilidad": ["que-es-usabilidad", "modelos-mentales", "heuristicas-nielsen", "jefe-usabilidad"],
+      "disenar-para-la-mente": ["memoria-hick-fitts", "percepcion-visual", "formularios-y-errores", "jefe-mente"],
+      "accesibilidad": ["wcag-y-pour", "accesibilidad-en-practica", "diseno-inclusivo", "jefe-accesibilidad"],
+      "investigar-y-evaluar": ["investigar-con-usuarios", "prototipos-y-pruebas", "metricas-y-ab", "jefe-evaluar"]
+    },
+    "etica-y-profesion": {
+      "etica-profesional": ["marcos-eticos", "codigo-acm", "dilemas-trabajo", "jefe-etica"],
+      "datos-y-privacidad": ["datos-personales", "consentimiento-y-derechos", "anonimizar", "jefe-privacidad"],
+      "propiedad-intelectual": ["derecho-de-autor", "licencias-libres", "patentes-marcas-ia", "jefe-propiedad"],
+      "tecnologia-y-sociedad": ["sesgo-algoritmico", "accesibilidad", "impacto-y-responsabilidad", "jefe-sociedad"]
+    }
+  },
+  "workshops": ["bitacora-de-a-bordo", "ficha-de-tripulante", "inventario-de-la-bodega", "raciones-del-viaje", "calculadora-de-combustible", "turnos-de-guardia"]
+}
