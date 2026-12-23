@@ -821,7 +821,7 @@ export function putCells(piece: string): number {
 const WIDE = /^(?:\p{Emoji_Presentation}|(?=[\u{1f000}-\u{1ffff}])\p{Extended_Pictographic}|[\u{20000}-\u{3fffd}\u1100-\u115f\u2e80-\u303e\u3041-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6])/u;
 
 /** Cuántas columnas de la pantalla ocupa el carácter `col` si empieza en la columna `screen`. */
-function cellsAt(line: string, col: number, screen: number): number {
+export function cellsAt(line: string, col: number, screen: number): number {
   if (line[col] === '\t') return 8 - (screen % 8);
   return line[col] >= '\u1100' && WIDE.test(line.slice(col, col + 2)) ? 2 : 1;
 }
