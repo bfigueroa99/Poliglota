@@ -143,3 +143,28 @@ describe('la partida guardada del repaso y del reto del día', () => {
     expect(parseSavedPlay(raw(daily({ vimKeys: [[0, null]] })), NOW)?.vimKeys).toEqual([[0, null]]);
   });
 });
+
+describe('la partida guardada de la prueba para saltar un mundo', () => {
+  const placement = (patch: Partial<SavedPlay> = {}): SavedPlay => {
+    const { levelId: _l, ...rest } = play();
+    return { ...rest, kind: 'placement', trackId: 'vim', worldIndex: 2, title: 'Prueba para saltar «Buscar»', hearts: 1, ...patch };
+  };
+
+  it('se lee tal como se guardó, con su pista y su mundo', () => {
+    expect(parseSavedPlay(raw(placement()), NOW)).toEqual(placement());
+    expect(kindOf(placement())).toBe('placement');
+    expect(parseSavedPlay(raw(placement({ worldIndex: 0 })), NOW)?.worldIndex).toBe(0);
+  });
+
+  it('lleva su pista y su mundo, y nada más', () => {
+    expect(parseSavedPlay(raw({ ...placement(), worldIndex: undefined }), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(placement({ worldIndex: -1 })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(placement({ worldIndex: 1.5 })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw({ ...placement(), trackId: undefined }), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(placement({ levelId: 'jefe' })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(placement({ day: '2026-12-23' })), NOW)).toBeNull();
+    // El mundo es solo de la prueba.
+    expect(parseSavedPlay(raw(play({ worldIndex: 2 })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw({ ...placement(), kind: 'review', trackId: undefined, day: '2026-12-23' }), NOW)).toBeNull();
+  });
+});

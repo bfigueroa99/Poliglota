@@ -1,7 +1,7 @@
-// La partida a medias de un nivel, del repaso del día o del reto del día, guardada en este dispositivo para que
-// sobreviva a recargar la página o a que el teléfono descarte la pestaña (#240). No es parte del progreso: no viaja al
-// backend ni a otro dispositivo, y no cambia `Progress`. Hay un solo lugar: empezar a jugar otra lo reemplaza. Vence
-// a las 24 h; la del repaso y la del reto, además, son de su día.
+// La partida a medias de un nivel, del repaso del día, del reto del día o de la prueba para saltar un mundo, guardada
+// en este dispositivo para que sobreviva a recargar la página o a que el teléfono descarte la pestaña (#240). No es
+// parte del progreso: no viaja al backend ni a otro dispositivo, y no cambia `Progress`. Hay un solo lugar: empezar a
+// jugar otra lo reemplaza. Vence a las 24 h; la del repaso y la del reto, además, son de su día.
 //
 // Se guarda lo que la partida necesita para seguir igual: qué ejercicios trae (por su clave), la cola que falta, el
 // ejercicio en curso (con la ayuda o la solución ya vistas: ya costaron) y los contadores (vidas, errores, combo y lo
@@ -18,8 +18,8 @@ const ID = /^[a-z0-9]{8,40}$/;
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Qué se jugaba: un nivel, el repaso del día o el reto del día. */
-export type SavedKind = 'level' | 'review' | 'daily';
+/** Qué se jugaba: un nivel, el repaso del día, el reto del día o la prueba para saltar un mundo. */
+export type SavedKind = 'level' | 'review' | 'daily' | 'placement';
 
 export interface SavedItem {
   key: string;
@@ -36,10 +36,13 @@ export interface SavedPlay {
   /** Cuándo se guardó, en ms desde 1970: de ahí sale el vencimiento. */
   savedAt: number;
   /** Sin él, un nivel (así se guardaban antes del repaso y el reto). */
-  kind?: 'review' | 'daily';
-  /** El nivel: solo en la de un nivel. */
+  kind?: 'review' | 'daily' | 'placement';
+  /** La pista: en la de un nivel y en la de la prueba. */
   trackId?: string;
+  /** El nivel: solo en la de un nivel. */
   levelId?: string;
+  /** El mundo que la prueba salta (su índice en la pista): solo en la de la prueba. */
+  worldIndex?: number;
   /** El día del repaso o del reto (`YYYY-MM-DD`, el de `dayOf`): otro día, esa lista ya no es la que toca. */
   day?: string;
   /** El título (del nivel, o «Repaso del día»), para ofrecerla en el inicio sin cargar nada. */
@@ -98,16 +101,21 @@ export function parseSavedPlay(raw: string, now: number): SavedPlay | null {
     if (!d || typeof d !== 'object' || d.version !== 1) return null;
     if (typeof d.id !== 'string' || !ID.test(d.id)) return null;
     if (!Number.isSafeInteger(d.savedAt) || now - d.savedAt > RESUME_MS || d.savedAt - now > RESUME_MS) return null;
-    if (d.kind !== undefined && d.kind !== 'review' && d.kind !== 'daily') return null;
-    // Un nivel lleva su pista y su nivel; el repaso y el reto, su día y nada más.
+    if (d.kind !== undefined && d.kind !== 'review' && d.kind !== 'daily' && d.kind !== 'placement') return null;
+    // Un nivel lleva su pista y su nivel; la prueba, su pista y su mundo; el repaso y el reto, su día y nada más.
+    const track = typeof d.trackId === 'string' && KEBAB.test(d.trackId);
     const where =
       d.kind === undefined
-        ? typeof d.trackId === 'string' && KEBAB.test(d.trackId) && typeof d.levelId === 'string' && KEBAB.test(d.levelId) && d.day === undefined
+        ? track && typeof d.levelId === 'string' && KEBAB.test(d.levelId) && d.day === undefined && d.worldIndex === undefined
           ? { trackId: d.trackId as string, levelId: d.levelId as string }
           : null
-        : typeof d.day === 'string' && DAY.test(d.day) && d.trackId === undefined && d.levelId === undefined
-          ? { kind: d.kind as 'review' | 'daily', day: d.day as string }
-          : null;
+        : d.kind === 'placement'
+          ? track && count(d.worldIndex) && d.worldIndex < 1000 && d.levelId === undefined && d.day === undefined
+            ? { kind: 'placement' as const, trackId: d.trackId as string, worldIndex: d.worldIndex as number }
+            : null
+          : typeof d.day === 'string' && DAY.test(d.day) && d.trackId === undefined && d.levelId === undefined && d.worldIndex === undefined
+            ? { kind: d.kind as 'review' | 'daily', day: d.day as string }
+            : null;
     if (!where) return null;
     if (typeof d.title !== 'string' || d.title.length === 0 || d.title.length > 200) return null;
     if (!Array.isArray(d.items) || d.items.length === 0 || d.items.length > 100) return null;
@@ -130,8 +138,8 @@ export function parseSavedPlay(raw: string, now: number): SavedPlay | null {
     const sets = Object.fromEntries(SETS.map((k) => [k, indexes(d[k], n)]));
     if (SETS.some((k) => !sets[k])) return null;
     // Lo del reto del día: solo en él, y cada índice una vez.
-    const daily = where.kind === 'daily' ? dailyParts(d, n) : {};
-    if (!daily || (where.kind !== 'daily' && (d.vimKeys !== undefined || d.typing !== undefined || d.helped !== undefined))) return null;
+    const daily = d.kind === 'daily' ? dailyParts(d, n) : {};
+    if (!daily || (d.kind !== 'daily' && (d.vimKeys !== undefined || d.typing !== undefined || d.helped !== undefined))) return null;
     return {
       version: 1,
       id: d.id,

@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BUNDLED_TRACKS, loadBundledTrack } from '../content';
 import { dailyChallenge, dailyTrackIds, type DailyChallenge } from '../core/daily';
 import { addDays, dayOf, emptyProgress } from '../core/game';
-import { loadSavedPlay } from '../core/resume';
+import { loadSavedPlay, saveSavedPlay, type SavedPlay } from '../core/resume';
 import { exerciseKey } from '../core/review';
 import type { InputExercise, Track } from '../core/types';
 import { keyCount } from '../vim/keys';
@@ -286,5 +286,129 @@ describe('el reto del día a medias', () => {
     renderApp('#reto');
     expect(await screen.findByRole('heading', { level: 1, name: 'Ya hiciste el reto de hoy' })).toBeInTheDocument();
     expect(loadSavedPlay()).toBeNull();
+  });
+});
+
+describe('la prueba para saltar un mundo a medias', () => {
+  // El jefe de «La terminal» (bash, mundo 0): primero un ejercicio de escribir la respuesta y después uno de elegir.
+  const HASH = '#prueba-bash--0';
+  const TITLE = 'Prueba para saltar «La terminal»';
+
+  it('recargar sigue con las mismas vidas y el mismo error: no da otra vuelta; el inicio la ofrece', async () => {
+    seedProgress({});
+    const user = userEvent.setup();
+    renderApp(HASH);
+    await screen.findByRole('textbox', { name: 'Tu respuesta' });
+    expect(screen.getByRole('img', { name: '2 de 2 vidas' })).toBeInTheDocument();
+    await answer('no me acuerdo');
+    expect(loadSavedPlay()).toMatchObject({ kind: 'placement', trackId: 'bash', worldIndex: 0, title: TITLE, hearts: 1, mistakes: 1 });
+
+    cleanup();
+    renderApp(HASH);
+    expect(await screen.findByRole('img', { name: '1 de 2 vidas' })).toBeInTheDocument();
+    // Sigue en el segundo, el de elegir: el primero, fallado, quedó al final de la cola.
+    expect(screen.queryByRole('textbox', { name: 'Tu respuesta' })).not.toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Avance' })).toHaveAttribute('aria-valuetext', '0 de 9 ejercicios');
+    expect(await axeViolations()).toEqual([]);
+
+    // Desde el inicio: la tarjeta lleva a la prueba, con la insignia de su pista.
+    cleanup();
+    renderApp('');
+    const seguir = await screen.findByRole('link', { name: `Seguir la partida de «${TITLE}»` });
+    expect(seguir).toHaveAttribute('href', HASH);
+    expect(screen.getByText('Partida a medias · Bash')).toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+
+    // El segundo error, con la vida que quedaba, termina la prueba sin pasarla.
+    await user.click(seguir);
+    await screen.findByRole('img', { name: '1 de 2 vidas' });
+    // La respuesta es `cd /fotos`: `cd fotos` sí lleva a la carpeta.
+    await user.click(screen.getByText('cd fotos'));
+    await user.click(button('Comprobar'));
+    await user.click(button('Ver resultado'));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Todavía no: juega los niveles de «La terminal»' })).toBeInTheDocument();
+    expect(loadSavedPlay()).toBeNull();
+    expect(Object.keys(savedProgress().levels)).toEqual([]);
+  });
+
+  it('abrirla sin contestar no reemplaza la partida a medias de un nivel', async () => {
+    const python = BUNDLED_TRACKS.find((t) => t.id === 'python')!;
+    const level = python.worlds[0].levels[0];
+    seedProgress({});
+    const user = userEvent.setup();
+    renderApp(`#nivel-python--${level.id}`);
+    await user.click(await screen.findByRole('button', { name: 'Ir a los ejercicios' }));
+    expect(loadSavedPlay()).toMatchObject({ levelId: level.id });
+
+    cleanup();
+    renderApp(HASH);
+    await screen.findByRole('textbox', { name: 'Tu respuesta' });
+    expect(loadSavedPlay()).toMatchObject({ levelId: level.id });
+    await answer('no me acuerdo');
+    expect(loadSavedPlay()).toMatchObject({ kind: 'placement' });
+  });
+  /** Una prueba de «La terminal» guardada a medias, con una vida y un error. */
+  const savedTest = (patch: Partial<SavedPlay> = {}): SavedPlay => {
+    const bash = BUNDLED_TRACKS.find((t) => t.id === 'bash')!;
+    const boss = bash.worlds[0].levels.find((l) => l.boss)!;
+    return {
+      version: 1,
+      id: 'prueba12345',
+      savedAt: Date.now(),
+      kind: 'placement',
+      trackId: 'bash',
+      worldIndex: 0,
+      title: TITLE,
+      items: Array.from({ length: 3 }, (_, i) => ({ key: `bash/${boss.id}/viejo${i}` })),
+      queue: [1, 2, 0],
+      turn: { index: 1, attempt: 1, hint: false, gaveUp: false },
+      hearts: 1,
+      solved: 0,
+      mistakes: 1,
+      overPar: 0,
+      underPar: 0,
+      belowGoal: 0,
+      combo: 0,
+      maxCombo: 0,
+      streak: 0,
+      attempts: 1,
+      elapsedMs: 5000,
+      costly: [0],
+      firstTry: [],
+      seen: [0],
+      solvedSet: [],
+      ...patch,
+    };
+  };
+
+  it('si el jefe cambió (otros ejercicios), no se retoma: empieza de nuevo y lo guardado se olvida', async () => {
+    seedProgress({});
+    saveSavedPlay(savedTest());
+    expect(loadSavedPlay()).toMatchObject({ kind: 'placement' });
+    renderApp(HASH);
+    await screen.findByRole('textbox', { name: 'Tu respuesta' });
+    expect(screen.getByRole('img', { name: '2 de 2 vidas' })).toBeInTheDocument();
+    await waitFor(() => expect(loadSavedPlay()).toBeNull());
+  });
+
+  it('el inicio no ofrece la prueba de un mundo que ya no está o que ya se terminó, y la olvida', async () => {
+    const bash = BUNDLED_TRACKS.find((t) => t.id === 'bash')!;
+    const at = new Date().toISOString();
+    const done = Object.fromEntries(bash.worlds[0].levels.map((l) => [`bash/${l.id}`, { stars: 3, completions: 1, firstAt: at, lastAt: at }]));
+    for (const [patch, levels] of [[{ worldIndex: 999 }, {}], [{}, done]] as const) {
+      cleanup();
+      seedProgress({ levels });
+      saveSavedPlay(savedTest(patch));
+      renderApp('');
+      await screen.findByRole('heading', { level: 1 });
+      expect(screen.queryByRole('link', { name: /Seguir la partida/ })).not.toBeInTheDocument();
+      await waitFor(() => expect(loadSavedPlay()).toBeNull());
+    }
+    // Control: la misma, con el mundo por hacer, sí se ofrece.
+    cleanup();
+    seedProgress({});
+    saveSavedPlay(savedTest());
+    renderApp('');
+    expect(await screen.findByRole('link', { name: `Seguir la partida de «${TITLE}»` })).toHaveAttribute('href', HASH);
   });
 });
