@@ -2276,3 +2276,17 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: ninguno
 - PR: #281
 - Siguiente: META: que `loop.py cierre` se niegue si la rama solo trae la bitácora y la entrada no dice «Rinde: nada». Después, `lineFeedback` en nube y DevOps (10) y matemáticas (7).
+
+## Loop 161 · META · 2026-12-23
+- Qué: `loop.py cierre` rechaza una rama que solo trae la bitácora, salvo que la entrada diga «Rinde: nada».
+- Por qué: el Loop 158 se fusionó sin su cambio y con «Rinde: producto». La puerta no lo podía ver: sin cambio no hay nada que romper. `salud` de hoy: 158 entradas, ninguna revisión propia en las últimas 10, ninguna corrida muerta; de los 6 merges que trajeron solo la bitácora, 5 decían `nada` y el sexto es el 158.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, backend: tests: 362, frontend: tests: 3115`.
+  - `test_cierre_frena_una_rama_que_solo_trae_la_bitacora`: sin el cambio, `0 != 1`; con él pasa.
+  - Puerta: `verificar: VERDE`.
+- Rinde: loop
+- Revisión: subagente (`revisor-loop`), nada bloqueaba. Arreglado: la guarda también frenaba un turno que solo juzga una rama muerta con su veredicto; ahora mira solo la bitácora, con su caso en la prueba.
+- Modelos: contexto, puerta y cierre: comando; META: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `testing-strategy` (de turno, en lugar de `auth-and-authorization`, que no calza): la prueba va al nivel del comando, sobre un git de verdad, y cubre el camino que falló y los dos que tienen que seguir pasando.
+- Issues: ninguno
+- PR: #282
+- Siguiente: `lineFeedback` en nube y DevOps (10) y matemáticas (7), que ya están escritos.
