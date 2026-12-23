@@ -1320,3 +1320,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #177
 - PR: #205
 - Siguiente: #177, el mapa y la consistencia en la carrera contra el fantasma (`puzzles/fantasma/race.ts`, que guarda sus propios `times`)
+
+## Loop 110 · ISSUE · 2026-12-23
+- Qué: al terminar la carrera contra el fantasma, el teclado de la pantalla deja de marcar la tecla que sigue y pasa a la figura «Tus teclas en este texto», igual que en un nivel y en la práctica libre. Va debajo del resultado, con «Revancha» a mano, y la revancha vuelve al teclado de siempre, con el foco en el campo y la región viva en blanco. Los datos salen del `TypingState` de la carrera (`keys`, `spaces` e `intervals`), así que los errores en un espacio también entran. El anuncio final suma la consistencia y cuántas teclas tuvieron errores. Ese resumen pasa a `core/typing.ts` como función pura (`heatSummary`), y lo usan `TypingChallenge.tsx` y `GhostRace.tsx`.
+- Por qué: el parte dio ISSUE (7 pedidos del dueño) y tomé #177, el «Siguiente» del Loop 109: faltaba la carrera, que el issue nombra junto al nivel y la práctica libre. Con esto #177 queda completo.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 140, frontend: tests: 1874, backend: tests: 282`. Sin el cambio fallan la prueba nueva de `typing.test.ts` (`heatSummary is not a function`) y la de `GhostRace.test.tsx` (la figura no estaba en el documento). Esta última usa las mismas cifras que el nivel (`Consistencia: 17 %`, `s 1 vez`, `d 467 ms`) y pasa axe. Puerta: `verificar: VERDE (144 s)` y, tras la revisión, `verificar: VERDE (138 s)`, las dos con `PUERTA VERDE · sello guardado`. `npx playwright test --trace off` dio `75 passed (2.3m)`. En Chromium, con una e2e temporal ya borrada, a 390 y 1280 px, en tema claro y oscuro: sin scroll horizontal, `revisarConAxe` dio `faltas []` y `medirContraste` ningún contraste bajo (el más bajo, 6,36), con capturas.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). No encontró nada que arreglar: `race.ts` y el almacenamiento quedan intactos, `heatSummary` dice lo mismo que el resumen de antes, hay una sola región viva y la revancha lo limpia todo. Propuso tres menores, todos aplicados: un caso con error en un espacio («Con errores: Espacio 1 vez.» y el anuncio), comprobar tras la revancha el teclado normal, el foco y la región viva vacía, y reflujar el párrafo de `docs/DISEÑO.md`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (las pruebas, vistas fallar sin el cambio); `.claude/skills/accessibility-review/SKILL.md` para la figura en la carrera (axe, contraste, teclado y foco de la revancha)
+- Issues: Refs #177 (completo)
+- PR: #206
+- Siguiente: #193, el cursor a mitad de un emoji al salir de insertar o reemplazar: un error que el jugador ve, antes que otro borde suelto del motor
