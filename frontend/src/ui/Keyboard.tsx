@@ -65,6 +65,8 @@ const LATAM: KeyDef[][] = [
 
 // España: la ç y la tilde a la derecha de la Ñ, el ` y el ^ a la derecha de la P, la @ con AltGr + 2 y las llaves y
 // corchetes con AltGr. Las mismas posiciones y los mismos dedos que la latinoamericana: cambia lo que lleva cada tecla.
+// En Windows, la ~ (AltGr + 4) es tecla muerta, como ` y ^: espera otra tecla. El teclado no marca las muertas (solo
+// arma la tilde y la diéresis con ACCENTS): hoy ningún texto de mecanografía ni de la carrera las pide sueltas.
 const ES: KeyDef[][] = [
   [
     k('º', 'lp', 'ª', '\\'), k('1', 'lp', '!', '|'), k('2', 'lr', '"', '@'), k('3', 'lm', '·', '#'), k('4', 'li', '$', '~'),
