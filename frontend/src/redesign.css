@@ -121,8 +121,11 @@
   color: var(--hero-text);
 }
 
+/* El piso del titular es `min(2.6rem, 15vw)` y no 2.6rem solo: con la letra del navegador al 200 % (32 px), 2.6rem son
+   83 px y «programar» mide 391 px, más que la columna de un teléfono de 320 px, y el héroe entero se salía por la
+   derecha (issue #266, e2e/estatico/lectura.e2e.ts). Con la letra normal, 15vw no baja de 2.6rem hasta los 277 px. */
 :where([data-skin='atlas']) .home-page .hero-welcome h1 {
-  font-size: clamp(2.6rem, 4vw, 3.9rem);
+  font-size: clamp(min(2.6rem, 15vw), 4vw, 3.9rem);
 }
 
 :where([data-skin='atlas']) .hero-welcome .hero-text > p {
@@ -209,7 +212,7 @@
 }
 
 :where([data-skin='atlas']) .home-page .hero-back h1 {
-  font-size: clamp(2.6rem, 5vw, 4.5rem);
+  font-size: clamp(min(2.6rem, 15vw), 5vw, 4.5rem);
   margin-bottom: 1rem;
 }
 
@@ -477,8 +480,12 @@
     text-align: start;
   }
 
+  /* Dos columnas, salvo que la mitad no llegue a 8.5rem: con la letra del navegador al 200 %, la frase y los   /* Dos columnas, salvo que la mitad no llegue a 8.5rem: con la letra del navegador al 200 %, la frase y los conteos
+     de cada pista no cabían en media pantalla de 320 px y salían de su tarjeta y de la página (issue #266). Con la
+     letra normal sigue habiendo dos desde los 316 px. El rem también crece con «Grande» y «Muy grande» de Ajustes:
+     con ellos, a 320 y 360 px, las pistas van en una columna, con más aire para su frase. */
   :where([data-skin='atlas']) .home-page .track-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.5rem, calc((100% - 12px) / 2))), 1fr));
   }
 
   :where([data-skin='atlas']) .home-page .track-grid .track-card {

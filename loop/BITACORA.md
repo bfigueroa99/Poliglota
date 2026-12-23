@@ -2099,3 +2099,31 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #271
 - Siguiente: #207, `G$<C-v>#d` parte un emoji (deja `\ude00`); y las oraciones `(`, `)`, `is` y `as`, que el motor no tiene.
+
+## Loop 148 · ISSUE · 2026-12-23
+- Qué: con la letra del navegador al 200 %, el inicio ya no se desborda a 320 ni a 390 px, con la partida a medias y sin ella. Eran seis cosas, no solo el héroe:
+  - El titular no bajaba de 2.6rem. Su piso pasa a `min(2.6rem, 15vw)`.
+  - Las pistas iban siempre en dos columnas. Ahora van en dos solo si la mitad llega a 8.5rem.
+  - `.home-today` tenía una columna implícita que no bajaba de su contenido.
+  - Las fichas del camino no se achicaban. Ahora se parten con guion, con `anywhere` de respaldo.
+  - El corte de `@container` de los contadores va en rem. A 390 px la portada los recortaba.
+- Por qué: el parte dio ISSUE con #266 y #240 pedidos y #207 tomado por `loop/147`. Tomé #266, el issue nuevo. El «Siguiente» de #240 es más largo, y #207 es el paraguas de Vim.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, backend: tests: 362, frontend: tests: 3094`.
+  - e2e nueva en `lectura.e2e.ts`, con `Page.setFontSizes` a 32 px. Sin el CSS falla con `431 px` y `413 px`.
+  - Cada uno de los seis arreglos, quitado por separado, la hace fallar. Sin `hyphens` falla con `«Mecanografía»: líneas de 197, 18 px`.
+  - Puerta: `verificar: VERDE (117 s)` en el cambio y `VERDE (133 s)` en lo de la revisión. Integré `origin/dev` dos veces (Loops 147, 149 y 150). Sobre el último SHA integrado, `verificar: VERDE (175 s)` con `PUERTA VERDE · sello guardado`.
+  - e2e completa con candado: `123 passed (2.9m)` antes de integrar y `123 passed (3.0m)` después de cada integración.
+  - Capturas a 320 px: con letra normal, las pistas siguen en dos columnas.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`). Sin bloqueos: 128 capturas, y con letra normal ninguna diferencia. Arreglado:
+  - «Mecanografí / a» partido sin guion.
+  - El reloj de la prueba no estaba fijo.
+  - Los comentarios del rem no decían que también cambia con «Grande» y «Muy grande».
+  - `sinScrollHorizontal` culpaba a la barra fija.
+  - El `test.skip` para otros navegadores que pidió no va: la puerta lo cuenta como frontera, y las e2e solo corren en Chromium.
+  - Abierto #270 con desbordes que ya estaban en `dev`: el perfil a 320 y 768 px, y el mapa de Vim a 320.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `.claude/skills/accessibility-review/SKILL.md` (1.4.4, texto al 200 %; axe sin faltas). De turno, `typescript-patterns`: la partida sembrada va con `satisfies SavedPlay` y sin `!`. Saltadas: `make-interfaces-feel-better` y `product-lens` (reservas; la de turno calzó).
+- Issues: Refs #266; nuevo #270
+- PR: #272
+- Siguiente: #270, el perfil y el mapa de Vim con la letra del navegador al 200 %.
