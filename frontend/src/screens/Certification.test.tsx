@@ -14,11 +14,13 @@ import { axeViolations, network, renderApp, renderWithGame, savedProgress, seedP
 import { SERVER_WAIT_MS } from '../state';
 import { Player, type PlaySpec } from './Player';
 
-const ISO = '2026-12-01T10:00:00.000Z';
+// Mediodía UTC del 15: el mismo mes en cualquier zona horaria. El día, no: de UTC-12 a UTC+14 hay 26 horas, y en
+// Kiritimati (UTC+14) ya es el 16.
+const ISO = '2026-12-15T12:00:00.000Z';
 const C = BUNDLED_TRACKS.find((t) => t.id === 'c')!;
 const allLevels = (): Progress['levels'] =>
   Object.fromEntries(C.worlds.flatMap((w) => w.levels).map((l) => [`c/${l.id}`, { stars: 3, completions: 1, firstAt: ISO, lastAt: ISO }]));
-const passedExam = { c: { best: 19, total: 20, lastDay: '2026-11-30', passedAt: ISO } };
+const passedExam = { c: { best: 19, total: 20, lastDay: '2026-12-15', passedAt: ISO } };
 
 const step = (name: string) => screen.getByRole('listitem', { name: new RegExp(`^${name}`) });
 
@@ -395,6 +397,8 @@ describe('el certificado', () => {
     expect(within(cert).getByText(/terminó los 9 niveles de la pista C, y aprobó su examen con 19 de 20\./)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Imprimir o guardar como PDF' })).toBeInTheDocument();
     expect(await screen.findByText(/entra a tu cuenta desde el/)).toBeInTheDocument();
+    // Sin código no hay URL que comprobar: LinkedIn no tendría a dónde llevar.
+    expect(screen.queryByRole('link', { name: /Agregar a LinkedIn/ })).not.toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
   });
 
@@ -419,6 +423,41 @@ describe('el certificado', () => {
     expect(network.unhandled).toEqual([]);
   });
 
+  it('con el código, un enlace abre el formulario de LinkedIn con la certificación ya llena (#179)', async () => {
+    const stored = claimed();
+    network.routes = {
+      'GET auth/me/': () => ({ status: 200, json: { user: { username: 'ada' } } }),
+      'GET csrf/': () => ({ status: 204 }),
+      'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: BUNDLED_TRACKS } }),
+      'GET progress/': () => ({ status: 200, json: { progress: stored, updated_at: ISO } }),
+      'PUT progress/': (body) => ({ status: 200, json: { progress: (body as { progress: unknown }).progress, updated_at: ISO } }),
+      'POST certificates/': () => ({
+        status: 201,
+        json: { certificate: { code: 'ABCDEFGHJK', name: 'Ada Lovelace', track: 'c', trackName: 'C', issuedAt: ISO } },
+      }),
+    };
+    renderApp('#certificado-c');
+    const link = await screen.findByRole('link', { name: /Agregar a LinkedIn/ }, { timeout: 3000 });
+    // jsdom junta el texto del lector sin el espacio del inicio del `sr-only`; el navegador lo deja.
+    expect(link).toHaveAccessibleName(/^Agregar a LinkedIn ?\(abre LinkedIn en otra pestaña\)$/);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    const url = new URL(link.getAttribute('href')!);
+    expect(`${url.origin}${url.pathname}`).toBe('https://www.linkedin.com/profile/add');
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      startTask: 'CERTIFICATION_NAME',
+      name: 'Certificación de C',
+      organizationName: 'Políglota',
+      issueYear: '2026',
+      issueMonth: '12',
+      certUrl: `${window.location.origin}${window.location.pathname}#verificar-ABCDEFGHJK`,
+      certId: 'ABCDEFGHJK',
+    });
+    // Ni el nombre de la persona ni su progreso viajan en el enlace: LinkedIn ya sabe de quién es el perfil.
+    expect(link.getAttribute('href')).not.toContain('Ada');
+    expect(await axeViolations()).toEqual([]);
+  });
+
   it('sin reclamarlo, lleva a la certificación', () => {
     seedProgress();
     renderApp('#certificado-c');
@@ -440,7 +479,7 @@ describe('comprobar un certificado', () => {
     seedProgress();
     renderApp('#verificar-ABCDEFGHJK');
     expect(await screen.findByRole('heading', { level: 1, name: 'Certificado válido' })).toBeInTheDocument();
-    expect(screen.getByText(/ganó la certificación de/)).toHaveTextContent('Ada Lovelace ganó la certificación de C en Políglota el 1 de diciembre de 2026.');
+    expect(screen.getByText(/ganó la certificación de/)).toHaveTextContent(/^Ada Lovelace ganó la certificación de C en Políglota el 1[56] de diciembre de 2026\.$/);
     expect(await axeViolations()).toEqual([]);
   });
 

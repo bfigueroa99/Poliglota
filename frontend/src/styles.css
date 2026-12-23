@@ -8085,6 +8085,15 @@ rect.ts-dim {
   margin-top: 22px;
 }
 
+/* Agregar a LinkedIn: el botón y, debajo, qué hace antes de salir de la app. */
+.cert-linkedin {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  margin: 0;
+  text-align: center;
+}
+
 .cert-verify h1 {
   display: inline-flex;
   align-items: center;
