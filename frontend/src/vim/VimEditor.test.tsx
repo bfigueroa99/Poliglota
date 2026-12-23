@@ -169,6 +169,32 @@ describe('el bloque visual en pantalla', () => {
   });
 });
 
+describe('Ctrl+o escribiendo (#199)', () => {
+  it('corre un comando de normal, muestra (INSERTAR) mientras tanto y vuelve a escribir; fuera de insertar es del navegador', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<VimEditor start="abc def" />);
+    const editor = screen.getByRole('textbox', { name: /Editor Vim/ });
+    await user.click(editor);
+    const normal = new KeyboardEvent('keydown', { key: 'o', ctrlKey: true, bubbles: true, cancelable: true });
+    editor.dispatchEvent(normal);
+    expect(normal.defaultPrevented).toBe(false);
+    await user.keyboard('ifoo');
+    await user.keyboard('{Control>}o{/Control}');
+    expect(screen.getByText('(INSERTAR)')).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+    await user.keyboard('x');
+    expect(screen.getByText('INSERTAR')).toBeInTheDocument();
+    await user.keyboard('bar{Escape}');
+    expect(container.querySelector('.vim-text')?.textContent).toBe('foobarbc def');
+    expect(screen.getByText('NORMAL')).toBeInTheDocument();
+    // Escribiendo, el navegador no recibe Ctrl+o (abriría un archivo).
+    await user.keyboard('a');
+    const insert = new KeyboardEvent('keydown', { key: 'o', ctrlKey: true, bubbles: true, cancelable: true });
+    editor.dispatchEvent(insert);
+    expect(insert.defaultPrevented).toBe(true);
+  });
+});
+
 describe('el modo reemplazar en pantalla', () => {
   it('muestra REEMPLAZAR, pisa con el cursor de bloque y Tab se queda en el editor hasta salir con Esc', async () => {
     const user = userEvent.setup();

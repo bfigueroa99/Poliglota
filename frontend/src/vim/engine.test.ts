@@ -790,6 +790,29 @@ describe('borrar, cambiar y copiar', () => {
   });
 });
 
+describe('C con cuenta en una línea vacía (#199)', () => {
+  it('con cuenta, C es c$ hasta otra línea aunque esta esté vacía: en la última, falla y queda en normal', () => {
+    // Lo esperado sale de `loop.py vim`: `2C` falla en la última línea, así que la `a` que sigue agrega.
+    const cases: [string, string, Pos, string, Pos][] = [
+      ['', '2Cab<Esc>', [0, 0], 'b', [0, 0]],
+      ['x\n', '2Cab<Esc>', [1, 0], 'x\nb', [1, 0]],
+      ['\nx', '2Cab<Esc>', [0, 0], 'ab', [0, 1]],
+      ['\nxy\nz', '2Cab<Esc>', [0, 0], 'ab\nz', [0, 1]],
+      ['\nx', '3Cab<Esc>', [0, 0], 'ab', [0, 1]],
+      ['', '2Cab<Esc>.', [0, 0], 'bb', [0, 1]],
+      // Sin cuenta (o con 1), sigue entrando a insertar en la línea vacía.
+      ['', 'Cab<Esc>', [0, 0], 'ab', [0, 1]],
+      ['', '1Cab<Esc>', [0, 0], 'ab', [0, 1]],
+    ];
+    for (const [text, keys, from, out, cursor] of cases) {
+      const v = run(text, keys, from);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, out, cursor, 'normal']);
+    }
+    const v = run('', '2C');
+    expect(v.mode).toBe('normal');
+  });
+});
+
 describe('la búsqueda como movimiento (d/patrón<CR>)', () => {
   // Cada caso, comparado con Vim 9 (`vim -u NONE`): el texto y el cursor quedan iguales.
   const cases: [string, string, string, [number, number]][] = [
@@ -1201,6 +1224,71 @@ describe('modo insertar', () => {
       const v = run(text, keys);
       expect(v.text, keys).toBe(text);
       expect(v.cursor, keys).toEqual(cursor);
+    }
+  });
+});
+
+describe('un comando de normal desde insertar (<C-o>, #199)', () => {
+  it('corre un comando y vuelve a escribir donde quedó el cursor, como Vim', () => {
+    // Lo esperado sale de `loop.py vim` (vim 9.1, `feedkeys`); los de Backspace, con `--set bs=indent,eol,start`,
+    // como el motor. [texto, teclas, texto, cursor, modo].
+    const cases: [string, string, string, Pos, string][] = [
+      ['uno\ndos\ntres\ncuatro\ncinco', 'Gi<C-o>2ddX<Esc>', 'uno\ndos\ntres\ncuatro\nXcinco', [4, 0], 'normal'],
+      ['abc def', 'ifoo<C-o>xbar<Esc>', 'foobarbc def', [0, 5], 'normal'],
+      ['abc def', 'i<C-o>wX<Esc>', 'abc Xdef', [0, 4], 'normal'],
+      ['abc def', 'i<C-o>dw', 'def', [0, 0], 'insert'],
+      ['abc def', 'i<C-o>:s/a/z/<CR>', 'zbc def', [0, 0], 'insert'],
+      ['abc def', 'ifoo<C-o>/d<CR>X<Esc>', 'fooabc Xdef', [0, 7], 'normal'],
+      // Un `<Esc>` (también tras una cuenta) cancela el comando y se sigue escribiendo; la cuenta de `3i` se pierde.
+      ['abc def', 'ix<C-o><Esc>', 'xabc def', [0, 1], 'insert'],
+      ['abc def', 'ifoo<C-o>2<Esc>bar<Esc>', 'foobarabc def', [0, 5], 'normal'],
+      ['abc def', '3ix<C-o>ly<Esc>', 'xaybc def', [0, 2], 'normal'],
+      // Desde el final de la línea: el cursor vuelve uno para el comando, y después del final si no salió de ahí.
+      ['abc def', 'A<C-o>x<Esc>', 'abc de', [0, 5], 'normal'],
+      ['abc def', 'A<C-o>h<Esc>', 'abc def', [0, 4], 'normal'],
+      ['abc def', 'A<C-o>hX<Esc>', 'abc dXef', [0, 5], 'normal'],
+      ['abc def', 'A<C-o>0X<Esc>', 'Xabc def', [0, 0], 'normal'],
+      ['abc\ndef', 'A<C-o>jZ<Esc>', 'abc\ndefZ', [1, 3], 'normal'],
+      ['abc\ndef', 'Ofoo<C-o>jbar<Esc>', 'foo\nabcbar\ndef', [1, 5], 'normal'],
+      ['abc def', 'ifoo<C-o>$bar<Esc>', 'fooabc defbar', [0, 12], 'normal'],
+      ['a😀', 'A<C-o>lZ<Esc>', 'a😀Z', [0, 3], 'normal'],
+      ['a😀', 'A<C-o>hZ<Esc>', 'Za😀', [0, 0], 'normal'],
+      // En una línea de un carácter, `0` y `^` olvidan que estaba al final (`nv_beginline`); `h` que falla, no.
+      ['x', 'A<C-o>0Z<Esc>', 'Zx', [0, 0], 'normal'],
+      ['x', 'A<C-o>^Z<Esc>', 'Zx', [0, 0], 'normal'],
+      ['x', 'A<C-o>hlZ<Esc>', 'xlZ', [0, 2], 'normal'],
+      ['x', 'A<C-o>1|Z<Esc>', 'xZ', [0, 1], 'normal'],
+      // Un comando que entra él mismo a insertar ya no vuelve; una selección vuelve al cerrarse.
+      ['abc def', 'ix<C-o>ay<Esc>', 'xaybc def', [0, 2], 'normal'],
+      ['abc def', 'ifoo<C-o>vl<Esc>bar<Esc>', 'fooabarbc def', [0, 6], 'normal'],
+      ['abc def', 'ifoo<C-o>vlybar<Esc>', 'foobarabc def', [0, 5], 'normal'],
+      ['abc def', 'Rxy<C-o>lz<Esc>', 'xyczdef', [0, 3], 'normal'],
+      ['abc def', 'ixy<C-o>hz<BS><BS><Esc>', 'yabc def', [0, 0], 'normal'],
+    ];
+    for (const [text, keys, out, cursor, mode] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, out, cursor, mode]);
+    }
+  });
+
+  it('lo de antes, el comando y lo de después son tres pasos de deshacer, y . repite lo último escrito', () => {
+    const cases: [string, string, string, Pos, string][] = [
+      ['abc def', 'ifoo<C-o>xbar<Esc>u', 'foobc def', [0, 3], 'normal'],
+      ['abc def', 'ifoo<C-o>xbar<Esc>uu', 'fooabc def', [0, 3], 'normal'],
+      ['abc def', 'ifoo<C-o>dwbar<Esc>u', 'foodef', [0, 3], 'normal'],
+      ['abc def', 'Rxy<C-o>lz<Esc>u', 'xyc def', [0, 3], 'normal'],
+      ['abc def', 'ifoo<C-o>u', 'abc def', [0, 0], 'insert'],
+      ['abc def', 'ifoo<C-o>ux<Esc>', 'xabc def', [0, 0], 'normal'],
+      ['abc def', 'ifoo<C-o>xbar<Esc>.', 'foobabarrbc def', [0, 7], 'normal'],
+      // Sin escribir nada después, `.` repite el comando; durante el comando, lo de antes de la inserción.
+      ['abc def', 'ifoo<C-o>x<Esc>.', 'fobc def', [0, 2], 'normal'],
+      ['abc def', 'x$ifoo<C-o>.<Esc>', 'bc defoo', [0, 7], 'normal'],
+      ['abc def', 'x$ifoo<C-o>.bar<Esc>.', 'bc defoobabarr', [0, 12], 'normal'],
+      ['abc def', 'qaifoo<C-o>xbar<Esc>q0@a', 'foobaroobarbc def', [0, 5], 'normal'],
+    ];
+    for (const [text, keys, out, cursor, mode] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, out, cursor, mode]);
     }
   });
 });
@@ -2716,6 +2804,33 @@ describe('línea de comandos', () => {
     expect(v.message).toMatch(/no encontrado/);
   });
 
+  it('una cuenta antes de : abre un rango desde el cursor, y una línea que no existe falla (#199)', () => {
+    // Lo esperado sale de `loop.py vim`: `3:` abre `:.,.+2`; con un comando, una línea pasada del final da E16.
+    expect(run('uno\ndos\ntres', '3:').cmdline).toBe(':.,.+2');
+    expect(run('uno\ndos\ntres', '1:').cmdline).toBe(':.');
+    const cases: [string, string, Pos][] = [
+      ['2:s/o/0/<CR>', 'un0\nd0s\ntres', [1, 0]],
+      ['2:normal Ax<CR>', 'unox\ndosx\ntres', [1, 3]],
+      ['2:d<CR>.', 'tres', [0, 0]],
+      ['qa2:d<CR>q@a', 'tres', [0, 0]],
+      ['G2:d<CR>', 'uno\ndos\ntres', [2, 0]],
+      ['j5:d<CR>', 'uno\ndos\ntres', [1, 0]],
+      [':5d<CR>', 'uno\ndos\ntres', [0, 0]],
+      [':1,5d<CR>', 'uno\ndos\ntres', [0, 0]],
+      [':2,9s/o/0/<CR>', 'uno\ndos\ntres', [0, 0]],
+      [':1,9g/o/d<CR>', 'uno\ndos\ntres', [0, 0]],
+      ['j:.-5d<CR>', 'uno\ndos\ntres', [1, 0]],
+      // Sin comando, la línea se recorta a la última; y la 0 vale por la 1.
+      [':999<CR>', 'uno\ndos\ntres', [2, 0]],
+      [':0d<CR>', 'dos\ntres', [0, 0]],
+      [':.-1d<CR>', 'dos\ntres', [0, 0]],
+    ];
+    for (const [keys, text, cursor] of cases) {
+      const v = run('uno\ndos\ntres', keys);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, text, cursor, 'normal']);
+    }
+  });
+
   it(':N salta a la línea N', () => {
     expect(run('a\nb\n  c', ':3<CR>').cursor).toEqual([2, 2]);
     expect(run('a\nb\nc', ':$<CR>').cursor).toEqual([2, 0]);
@@ -2731,6 +2846,27 @@ describe('línea de comandos', () => {
     expect(run('TODO a\nx\nTODO b\ny', ':g/TODO/normal "Ayy<CR>G"ap', [3, 0]).text).toBe('TODO a\nx\nTODO b\ny\nTODO a\nTODO b');
     expect(run('a\nb\na', ':g/a/normal o-<CR>').text).toBe('a\n-\nb\na\n-');
     expect(run('x1\nx2\ny', ':g/^x/normal dd<CR>').text).toBe('y');
+  });
+
+  it(':g sigue a cada línea marcada aunque otra se borre: la que cambia conserva su marca y la borrada la pierde (#199)', () => {
+    // Lo esperado sale de `loop.py vim`: Vim marca las líneas antes de correr el comando, y en cada vuelta toma la
+    // primera marcada que siga en el buffer. Una línea que se cambia (`x`, `A`) sigue marcada; una que se borra, no.
+    const L = 'uno\ndos\ntres\ncuatro\ncinco\nseis\nsiete\nocho nueve';
+    const cases: [string, string, Pos][] = [
+      [':g/./normal 2ddx<CR>', '', [0, 0]],
+      [':g/./normal ddx<CR>', '', [0, 0]],
+      [':g/./normal 3ddAx<CR>', 'x', [0, 0]],
+      [':g/./normal ddp<CR>', L, [7, 0]],
+      [':g/./normal ggdd<CR>', '', [0, 0]],
+      [':g/./normal Jx<CR>', 'unodos\ntrescuatro\ncincoseis\nsieteocho nueve', [3, 5]],
+      [':g/o/normal dj<CR>', 'tres\nseis\nsiete\nocho nueve', [3, 0]],
+      [':g/./normal jdd<CR>', 'uno\ntres\ncinco\nsiete', [3, 0]],
+      [':g/./normal dwx<CR>', '\n\n\n\n\n\n\nueve', [7, 0]],
+    ];
+    for (const [keys, text, cursor] of cases) {
+      const v = run(L, keys);
+      expect([keys, v.text, v.cursor]).toEqual([keys, text, cursor]);
+    }
   });
 
   it(':g y :v le pasan a :normal los espacios del final, como Vim', () => {
