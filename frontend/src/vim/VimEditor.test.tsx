@@ -147,6 +147,15 @@ describe('el bloque visual en pantalla', () => {
     expect(screen.getByText('NORMAL')).toBeInTheDocument();
   });
 
+  it('con un tab, pinta lo que está en las mismas columnas de la pantalla (#207)', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<VimEditor start={'abcdefghij\nabc\n\tx'} />);
+    await user.click(screen.getByRole('textbox', { name: /Editor Vim/ }));
+    await user.keyboard('ll{Control>}v{/Control}ljj');
+    const selected = [0, 1, 2].map((r) => runs(container, r).filter(([c]) => c.includes('sel')).map(([, t]) => t).join(''));
+    expect(selected).toEqual(['abcdefgh', 'abc', '    ']);
+  });
+
   it('escribiendo texto o un comando, Ctrl+v no es de Vim: el navegador puede pegar', async () => {
     const user = userEvent.setup();
     render(<VimEditor start="ab" />);

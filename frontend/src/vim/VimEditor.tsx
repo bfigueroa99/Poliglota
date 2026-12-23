@@ -5,6 +5,7 @@ import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, 
 import type { Pos } from '../core/types';
 import { Vim, type Mode } from './engine';
 import { formatKey, keyFromEvent } from './keys';
+import { blockSlice } from './text';
 
 /** Una casilla del buffer con una clase más para dibujarla distinto. */
 export interface CellMark {
@@ -328,13 +329,13 @@ export function VimEditor(props: VimEditorProps) {
 
 /**
  * Las celdas seleccionadas de la línea `r`, incluidas, o [-1, -1]. Por caracteres, el salto de línea que entra en la
- * selección se dibuja como una celda más, como en Vim; en un bloque, solo las columnas del bloque que la línea tiene.
+ * selección se dibuja como una celda más, como en Vim; en un bloque, los caracteres que tocan sus columnas de la pantalla.
  */
 export function selectionSpan(sel: Vim['selection'], line: string, r: number): [number, number] {
   if (!sel || r < sel.start[0] || r > sel.end[0]) return [-1, -1];
   if (sel.block) {
-    const to = Math.min(sel.block.right, line.length - 1);
-    return sel.block.left <= to ? [sel.block.left, to] : [-1, -1];
+    const { from, to } = blockSlice(line, sel.block.left, sel.block.right);
+    return from < to ? [from, to - 1] : [-1, -1];
   }
   const from = sel.linewise || r > sel.start[0] ? 0 : sel.start[1];
   const to = sel.linewise ? Math.max(line.length, 1) - 1 : r < sel.end[0] ? line.length : sel.end[1];
