@@ -2578,3 +2578,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #240 (sigue abierto: el desafío y la decisión de Reiniciar en el legendario)
 - PR: #302
 - Siguiente: de #240, guardar a medias el desafío. Necesita un enlace propio (o que la ruta del nivel lo retome) antes de poder guardarlo.
+
+## Loop 181 · ISSUE · 2026-12-23
+- Qué: `<C-o>` y `<C-i>` recorren la lista de saltos, con cuenta, en normal. En pantalla, Tab sigue saliendo del editor. La chuleta del Dojo suma estas teclas, `H M L`, `Ctrl+v` y `&`.
+- Por qué: es la forma habitual de volver después de saltar, y aquí Ctrl+o abría un archivo en el navegador. Issue #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 391, frontend: tests: 3683`. 52 casos sacados de Vim 9.1 y 2100 al azar. Queda: al deshacer un cambio en líneas separadas, los saltos de en medio van a la primera, y `r<C-i>` no vale por Tab. Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`): Ctrl+Shift+i y Ctrl+Shift+o quedaban tomados por el editor. Arreglado, con su prueba.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: teach (de turno): su idea de una hoja de referencia corta que se mantiene al día llevó a poner en la chuleta del Dojo las teclas que el editor ganó en estas iteraciones.
+- Issues: #207 (sigue abierto)
+- PR: #303
+- Siguiente: de #207, las marcas `[`, `]` y `.` con `g;` y `g,`.
