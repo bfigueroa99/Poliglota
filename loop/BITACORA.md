@@ -2542,3 +2542,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #181 (sigue abierto: lo que queda decide Benjamin)
 - PR: #299
 - Siguiente: de QA, `Workshops.test.tsx` «no tiene pasos…» falla 1 de cada 6 veces sola (el foco tras el primer Tab).
+
+## Loop 178 · ISSUE · 2026-12-23
+- Qué: el bloque visual (`Ctrl-v`) tiene `>` y `<` desde su columna, `J`, `gJ`, `S` y `R` con las líneas enteras, `gp` y `gP`, y los objetos de texto. `ip` con varias filas elegidas solo corre el cursor, `gv` tras `J` o tras cambiar varias líneas vuelve a lo que quedó, y `u` tras `2cc` deja el cursor en la segunda línea.
+- Por qué: eran teclas que el bloque solo avisaba que no tenía. Con esto el bloque queda completo. Issue #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 3478, backend: tests: 381`. 146 casos sacados de Vim 9.1 y unos 6000 al azar. Distinto a propósito: `<` con el borde a mitad de un carácter ancho lo borra en Vim, y aquí no. Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`): las comillas con varias filas elegidas, `Vipip` y `gv` tras `S`. Arreglados, con sus casos.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: code-simplification (reserva): separó en dos ramas el cálculo de `>` y `<` y quitó una función de un solo uso. auth-and-authorization y cazar-bugs, saltadas con su motivo en el commit.
+- Issues: #207 (sigue abierto)
+- PR: #300
+- Siguiente: de #240, guardar a medias la práctica y repasar por adelantado.

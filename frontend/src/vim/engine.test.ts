@@ -2244,6 +2244,183 @@ describe('Una marca después del final cae en el último carácter (#207)', () =
   });
 });
 
+describe('bloque visual: > < J S R gp y objetos de texto (#207)', () => {
+  // Lo esperado sale de `loop.py vim`.
+  const cases: [string, string, Pos, string, Pos][] = [
+    ['abc def\nghi jkl\nmno', 'lvjJgvd', [0, 0], 'ai jkl\nmno', [0, 1]],
+    ['abc def\nghi jkl\nmno', 'lVjJgvd', [0, 0], 'mno', [0, 0]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>jJgv<Esc>', [0, 0], 'abc def ghi jkl\nmno', [0, 9]],
+    ['abc def\nghi jkl\nmno', 'lvjJgv<Esc>', [0, 0], 'abc def ghi jkl\nmno', [0, 9]],
+    ['abc def\nghi jkl\nmno', 'lvjjJgv<Esc>', [0, 0], 'abc def ghi jkl mno', [0, 17]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>jlgJgv<Esc>', [0, 0], 'abc defghi jkl\nmno', [0, 9]],
+    ['abc def\nghi jkl\nmno', 'lVjSX<Esc>u', [0, 0], 'abc def\nghi jkl\nmno', [1, 0]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>jjSX<Esc>u', [0, 0], 'abc def\nghi jkl\nmno', [1, 0]],
+    ['abc def\nghi jkl\nmno', 'll<C-v>jhSX<Esc>u', [0, 0], 'abc def\nghi jkl\nmno', [1, 0]],
+    ['abc def\nghi jkl\nmno', 'jll<C-v>khSX<Esc>u', [0, 0], 'abc def\nghi jkl\nmno', [1, 1]],
+    ['abc def\nghi jkl\nmno', 'jl<C-v>klSX<Esc>u', [0, 0], 'abc def\nghi jkl\nmno', [1, 2]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>SX<Esc>u', [0, 0], 'abc def\nghi jkl\nmno', [0, 0]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>jSX<Esc>jp.u', [0, 0], 'X\nmno\nabc def\nghi jkl', [2, 0]],
+    ['abc def\nghi jkl\nmno\nx\ny', 'l<C-v>jSX<Esc>jl.u', [0, 0], 'X\nmno\nx\ny', [2, 0]],
+    ['abc def\nghi jkl\nmno\nx', 'jl<C-v>jSX<Esc>u', [0, 0], 'abc def\nghi jkl\nmno\nx', [2, 0]],
+    ['abc def\nghi jkl\nmno', 'll2ccX<Esc>u', [0, 0], 'abc def\nghi jkl\nmno', [1, 2]],
+    ['abc def\nghi jkl\nmno', 'llcjX<Esc>u', [0, 0], 'abc def\nghi jkl\nmno', [1, 2]],
+    ['abc def\nghi jkl\nmno', 'jllckX<Esc>u', [0, 0], 'abc def\nghi jkl\nmno', [1, 2]],
+    ['abc def\nghi jkl\nmno', 'llVjcX<Esc>u', [0, 0], 'abc def\nghi jkl\nmno', [1, 0]],
+    ['abc def\nghi jkl\nmno', 'JllvJgv<Esc>', [0, 0], 'abc def ghi jkl mno', [0, 9]],
+    ['abc def\nghi jkl\nmno', 'jlvl<Esc>kJgv<Esc>', [0, 0], 'abc def ghi jkl\nmno', [0, 10]],
+    ['abc def\nghi jkl\nmno', 'jjlvl<Esc>kkJgv<Esc>', [0, 0], 'abc def ghi jkl\nmno', [1, 2]],
+    ['abc def\n   ghi jkl\nmno', 'jlvll<Esc>kJgv<Esc>', [0, 0], 'abc def ghi jkl\nmno', [0, 8]],
+    ['abc def\nghi jkl\nmno', 'jlvl<Esc>kJugv<Esc>', [0, 0], 'abc def\nghi jkl\nmno', [1, 2]],
+    ['abc def\nghi jkl\nmno', 'jlvl<Esc>:1,2j<CR>gv<Esc>', [0, 0], 'abc def ghi jkl\nmno', [0, 10]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>j>', [0, 0], 'a    bc def\ng    hi jkl\nmno', [0, 1]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>jl3>', [0, 0], 'a            bc def\ng            hi jkl\nmno', [0, 1]],
+    ['abc   def\nghi jkl\nmno', 'lll<C-v>j<', [0, 0], 'abcdef\nghijkl\nmno', [0, 3]],
+    ['abc         def\nghi jkl\nmno', 'lll<C-v>j2<', [0, 0], 'abc def\nghijkl\nmno', [0, 3]],
+    ['abc\tdef\nghi jkl\nmno', 'lll<C-v>j<', [0, 0], 'abc def\nghijkl\nmno', [0, 3]],
+    ['abc\tdef\nghi jkl\nmno', 'lll<C-v>j>', [0, 0], 'abc         def\nghi     jkl\nmno', [0, 3]],
+    ['abc\t def\nghi\t\tjkl\nmno', 'lll<C-v>j>', [0, 0], 'abc          def\nghi                 jkl\nmno', [0, 3]],
+    ['\tabc\n\t\tdef', 'll<C-v>j>', [0, 0], '            abc\n                    def', [0, 1]],
+    ['\tabc\n\t\tdef', '<C-v>j>', [0, 0], '            abc\n                    def', [0, 0]],
+    ['\tabc\n\t\tdef', '<C-v>j<', [0, 0], '    abc\n\t    def', [0, 0]],
+    ['  abc\n    def\n', '<C-v>jj<', [0, 0], 'abc\ndef\n', [0, 0]],
+    ['abcdef\nab\nabcdef', 'lll<C-v>jj>', [0, 0], 'abc    def\nab\nabc    def', [0, 3]],
+    ['abcdef\nabc\nabcdef', 'lll<C-v>jj>', [0, 0], 'abc    def\nabc    \nabc    def', [0, 3]],
+    ['abcdef\nabcd\nabcdef', 'lll<C-v>jj>j.', [0, 0], 'abc    def\nabc        d\nabc        def', [1, 3]],
+    ['abcdef\nabcd\nabcdef', 'lll<C-v>jj>u', [0, 0], 'abcdef\nabcd\nabcdef', [0, 3]],
+    ['abcdef\nabcd\nabcdef', 'lll<C-v>jj>gvd', [0, 0], 'abc   def\nabc   d\nabc   def', [0, 3]],
+    ['abc def\nabcd\nabcdef', 'l<C-v>j$>', [0, 0], 'a    bc def\na    bcd\nabcdef', [0, 1]],
+    ['a👋c def\nabcd\nabcdef', 'll<C-v>j>', [0, 0], 'a👋    c def\nabc    d\nabcdef', [0, 3]],
+    ['a👋c def\nabcd\nabcdef', 'l<C-v>j>', [0, 0], 'a    👋c def\na    bcd\nabcdef', [0, 1]],
+    ['a  def\na    bcd\nabcdef', 'l<C-v>j<j.', [0, 0], 'adef\nabcd\nabcdef', [1, 1]],
+    ['a  def\na    bcd\nabcdef', 'lj<C-v>k<', [0, 0], 'adef\nabcd\nabcdef', [0, 1]],
+    ['a  def\na    bcd\nabcdef', 'llj<C-v>kh>', [0, 0], 'a      def\na        bcd\nabcdef', [0, 1]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>jJ', [0, 0], 'abc def ghi jkl\nmno', [0, 7]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>jjgJ', [0, 0], 'abc defghi jklmno', [0, 14]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>J', [0, 0], 'abc def ghi jkl\nmno', [0, 7]],
+    ['abc def\nghi jkl\nmno\nx', 'l<C-v>jJj.', [0, 0], 'abc def ghi jkl\nmno x', [1, 3]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>jSX<Esc>p', [0, 0], 'X\nabc def\nghi jkl\nmno', [1, 0]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>jRX<Esc>p', [0, 0], 'X\nabc def\nghi jkl\nmno', [1, 0]],
+    ['abc def\nghi jkl\nmno\nx\ny', 'l<C-v>jSX<Esc>j.', [0, 0], 'X\nX\ny', [1, 0]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>jSX<Esc>u', [0, 0], 'abc def\nghi jkl\nmno', [1, 0]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>jSX<Esc>gvd', [0, 0], 'X\nmo', [0, 0]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>jJgvd', [0, 0], 'ai jkl\nmno', [0, 1]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>jJu', [0, 0], 'abc def\nghi jkl\nmno', [0, 1]],
+    ['abc def\nghi jkl\nmno', 'jl<C-v>kJ', [0, 0], 'abc def ghi jkl\nmno', [0, 7]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>jgpx', [0, 0], 'a def\ngi jkl\nmno', [0, 1]],
+    ['abc def\nghi jkl\nmno', 'ylwl<C-v>jgp', [0, 0], 'abc daf\nghi jal\nmno', [0, 6]],
+    ['abc def\nghi jkl\nmno', 'yl<C-v>jlgPix<Esc>', [0, 0], 'axc def\nai jkl\nmno', [0, 1]],
+    ['abc def\nghi jkl\nmno', 'yyl<C-v>jlgpix<Esc>', [0, 0], 'a def\ng jkl\nabc def\nxmno', [3, 0]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>jlyw<C-v>jgpix<Esc>', [0, 0], 'abc bcef\nghi hixkl\nmno', [1, 6]],
+    ['abc def\nghi jkl\nmno', '<C-v>iwd', [0, 0], ' def\nghi jkl\nmno', [0, 0]],
+    ['abc def\nghi jkl\nmno', '<C-v>jiwd', [0, 0], ' def\n jkl\nmno', [0, 0]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>jiwd', [0, 0], 'a def\ng jkl\nmno', [0, 1]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>jawd', [0, 0], 'adef\ngjkl\nmno', [0, 1]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>ipd', [0, 0], '', [0, 0]],
+    ['f(abc, def)\nghi jkl\nmno', 'll<C-v>i(d', [0, 0], 'f()\nghi jkl\nmno', [0, 2]],
+    ['f(abc,\n def)\nghi jkl\nmno', 'll<C-v>i(d', [0, 0], 'f()\nghi jkl\nmno', [0, 2]],
+    ['f("abc")\nghi jkl\nmno', 'lll<C-v>i"d', [0, 0], 'f("")\nghi jkl\nmno', [0, 3]],
+    ['a. b c. d\nghi jkl\nmno', 'lll<C-v>isd', [0, 0], 'a.  d\nghi jkl\nmno', [0, 3]],
+    ['<a>bcd</a>\nghi jkl\nmno', 'llll<C-v>itd', [0, 0], '<a></a>\nghi jkl\nmno', [0, 3]],
+    ['abc def\nghi jkl\nmno', 'll2ccX<Esc>u<C-r>', [0, 0], 'X\nmno', [1, 2]],
+    ['abc def\nghi jkl\nmno', 'll2ccX<Esc>.u', [0, 0], 'X\nmno', [1, 0]],
+    ['abc def\nghi jkl\nmno\nx', 'll2ccX<Esc>jl.u', [0, 0], 'X\nmno\nx', [2, 0]],
+    ['abc def\n\nmno\nx', 'll2ccX<Esc>u', [0, 0], 'abc def\n\nmno\nx', [1, 0]],
+    ['  abc def\n    ghi jkl\nmno', 'Vjc<Esc>u<C-r>', [0, 3], '\nmno', [1, 0]],
+    ['abc def\nghi jkl\nmno\nx\ny', 'l<C-v>jJjl.u', [0, 0], 'abc def ghi jkl\nmno\nx\ny', [1, 2]],
+    ['abc def\nghi jkl\nmno\nx\ny', 'l<C-v>jjgJjl.u', [0, 0], 'abc defghi jklmno\nx\ny', [1, 0]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>jJ..l', [0, 0], 'abc def ghi jkl mno', [0, 16]],
+    ['abc def\nghi jkl\nmno', 'l<C-v>jJjJ', [0, 0], 'abc def ghi jkl\nmno', [1, 2]],
+  ];
+  it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
+    const v = run(start, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+});
+
+describe('un párrafo con varias filas elegidas solo corre el cursor (#207)', () => {
+  // Lo esperado sale de `loop.py vim`.
+  const cases: [string, string, Pos, string, Pos][] = [
+    ['ab cd\nef gh\nij\n\nkl\nmn', 'lvjipd', [0, 0], 'aj\n\nkl\nmn', [0, 1]],
+    ['ab cd\nef gh\nij\n\nkl\nmn', 'lvjipipd', [0, 0], 'akl\nmn', [0, 1]],
+    ['ab cd\nef gh\nij\n\nkl\nmn', 'lvjapd', [0, 0], 'akl\nmn', [0, 1]],
+    ['ab cd\nef gh\nij\n\nkl\nmn', 'lVjapd', [0, 0], 'kl\nmn', [0, 0]],
+    ['ab cd\nef gh\nij\n\nkl\nmn', 'lvlipd', [0, 0], '\nkl\nmn', [0, 0]],
+    ['ab cd\nef gh\nij\n\nkl\nmn', 'jjlvkipd', [0, 0], '\n\nkl\nmn', [0, 0]],
+    ['ab cd\nef gh\nij\n\nkl\nmn', 'jjvkoipd', [0, 0], 'ab cd\nkl\nmn', [1, 0]],
+    ['ab cd\nef gh\nij\n\nkl\nmn', 'l<C-v>jipd', [0, 0], ' cd\n gh\n\n\nkl\nmn', [0, 0]],
+    ['ab cd\nef gh\nij\n\nkl\nmn', 'l<C-v>japd', [0, 0], ' cd\n gh\n\n\nkl\nmn', [0, 0]],
+    ['ab cd\nef gh\nij\n\nkl\nmn', 'l<C-v>lipd', [0, 0], '\nkl\nmn', [0, 0]],
+    ['ab cd\nef gh\nij\n\nkl\nmn', 'jjl<C-v>kipd', [0, 0], ' cd\n gh\n\n\nkl\nmn', [0, 0]],
+    ['ab cd\nef gh\nij\n\nkl\nmn', 'l<C-v>j2ipd', [0, 0], ' cd\n gh\n\n\nkl\nmn', [0, 0]],
+    ['ab cd\nef gh\nij', 'jjl<C-v>kipipd', [0, 0], ' cd\n gh\n', [0, 0]],
+    ['ab cd\nef gh\nij', 'l<C-v>jjipl<Esc>', [0, 0], 'ab cd\nef gh\nij', [2, 1]],
+    ['ab cd\nef gh\nij', 'vj$ity', [0, 0], 'ab cd\nef gh\nij', [0, 0]],
+    ['ab cd\nef gh\nij', '<C-v>j$itjd', [0, 0], 'cd\ngh\n', [0, 0]],
+    ['ab cd\nef gh\nijabc', 'v$itjd', [0, 0], 'ijabc', [0, 0]],
+    ['  ab cd\nef gh\nij', 'yyj<C-v>jgp', [0, 0], '  ab cd\nf gh\nj\n  ab cd', [3, 0]],
+    ['  ab cd\nef gh\nij', 'jyy<C-v>j2gp', [0, 0], '  ab cd\nf gh\nj\nef gh\nef gh', [4, 0]],
+    ['ab\ncd\nef', 'jvjJ.', [0, 0], 'ab\ncd ef', [1, 0]],
+    ['ab\ncd\nef', 'jvjJvhy.', [0, 0], 'ab\ncd ef', [1, 0]],
+  ];
+  it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
+    const v = run(start, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+});
+
+describe('de la revisión: comillas y párrafos en visual, y gv y u tras un cambio de varias líneas (#207)', () => {
+  // Lo esperado sale de `loop.py vim`.
+  const cases: [string, string, Pos, string, Pos][] = [
+    ['uno\n\n\ndos tres', '<C-v>ipipd', [0, 0], 'dos tres', [0, 0]],
+    ['uno\n\n\ndos tres', 'vipipd', [0, 0], 'dos tres', [0, 0]],
+    ['uno\n\n\ndos tres', 'V2ipd', [0, 0], '', [0, 0]],
+    ['uno\n\n\ndos tres', 'v2ipd', [0, 0], 'dos tres', [0, 0]],
+    ['uno\n\n\ndos tres', 'v3ipd', [0, 0], '', [0, 0]],
+    ['uno\n\n\ndos tres', 'Vipd', [0, 0], 'dos tres', [0, 0]],
+    ['uno\n\n\ndos tres', 'Vapd', [0, 0], '', [0, 0]],
+    ['uno\n\n\ndos tres', 'vapapd', [0, 0], '', [0, 0]],
+    ['uno\nx\n\n\ndos tres\ny\n\nz', 'vipd', [0, 0], '\n\ndos tres\ny\n\nz', [0, 0]],
+    ['uno\nx\n\n\ndos tres\ny\n\nz', 'V2ipd', [0, 0], 'dos tres\ny\n\nz', [0, 0]],
+    ['uno\nx\n\n\ndos tres\ny\n\nz', 'V2apd', [0, 0], 'z', [0, 0]],
+    ['uno\nx\n\n\ndos tres\ny\n\nz', 'v2ipd', [1, 0], 'dos tres\ny\n\nz', [0, 0]],
+    ['uno\nx\n\n\ndos tres\ny\n\nz', 'v2ipd', [2, 0], 'uno\nx\n\nz', [2, 0]],
+    ['uno\nx\n\n\ndos tres\ny\n\nz', 'vipipd', [7, 0], 'uno\nx\n\n\ndos tres\ny\n', [6, 0]],
+    ['uno\n\ndos', 'd2ip', [0, 0], 'dos', [0, 0]],
+    ['uno\n\ndos', 'd3ip', [0, 0], '', [0, 0]],
+    ['uno\n\ndos', 'vipd', [1, 0], 'uno\ndos', [1, 0]],
+    ['uno\n\ndos', 'vipipd', [1, 0], 'uno', [0, 0]],
+    ['uno\n\ndos', 'Vapapd', [2, 0], 'uno', [0, 0]],
+    ['a "x y" b\nc "z w" d', '<C-v>ji"d', [0, 0], ' "x y" b\n "z w" d', [0, 0]],
+    ['a "x y" b\nc "z w" d', 'vji"d', [0, 0], ' "z w" d', [0, 0]],
+    ['a "x y" b\nc "z w" d', 'Vji"d', [0, 0], '', [0, 0]],
+    ['a "x y" b\nc "z w" d', 'vli"d', [0, 0], 'a "" b\nc "z w" d', [0, 3]],
+    ['a "x y" b\nc "z w" d', 'v$i"d', [0, 0], 'c "z w" d', [0, 0]],
+    ['a "x y" b\nc "z w" d', 'v$ji"jd', [0, 0], '', [0, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'l<C-v>jjSX<Esc>gv<Esc>', [0, 0], 'X\nstu vwx\nyz ab', [1, 1]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'l<C-v>jjSX<Esc>gvd', [0, 0], 'X\nsu vwx\nyz ab', [0, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'VjjcX<Esc>gvd', [0, 0], 'yz ab', [0, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'jVjjcX<Esc>gvd', [0, 0], 'abc def', [0, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'jjVjj<Esc>gg3ccX<Esc>gvd', [0, 0], 'X', [0, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'jVjjjo<Esc>gg3ccX<Esc>gv<Esc>', [0, 0], 'X\nstu vwx\nyz ab', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'VjcX<Esc>jll.u', [0, 0], 'X\nmno pqr\nstu vwx\nyz ab', [2, 2]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'llvjSX<Esc>u', [0, 0], 'abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'llvjjhCX<Esc>u', [0, 0], 'abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'lljjvkkSX<Esc>u', [0, 0], 'abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', [1, 2]],
+    ['abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', 'lljvkhRX<Esc>u', [0, 0], 'abc def\nghi jkl\nmno pqr\nstu vwx\nyz ab', [1, 1]],
+    ['uno\nx\ny\n\nz', 'jVipd', [0, 0], '\nz', [0, 0]],
+    ['uno\nx\ny\n\n\nz', 'jjjjVipd', [0, 0], 'uno\nx\ny\nz', [3, 0]],
+    ['uno\nx\ny\n\n\nz', 'jjjjVapd', [0, 0], 'uno\nx\ny', [2, 0]],
+    ['uno\nx\ny\n\n\nz', 'jjjVapd', [0, 0], 'uno\nx\ny', [2, 0]],
+    ['uno\nx\ny\n\n\nz', 'VipipipipJ', [0, 0], 'uno x y z', [0, 7]],
+    ['  \nx', 'vapapd', [1, 0], '', [0, 0]],
+    ['uno dos tres\nx y', '<C-v>j$i"d', [0, 2], 'undos tres\nx ', [0, 2]],
+  ];
+  it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
+    const v = run(start, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+});
+
 describe('la columna que se ve, con tabs y emojis (#207)', () => {
   it('j, k, ↑, ↓ y `.` de una selección buscan la columna de la pantalla, como Vim', () => {
     // Lo esperado salió de `loop.py vim` con el mismo texto, las mismas teclas y el mismo cursor.
@@ -2870,15 +3047,6 @@ describe('bloque visual (Ctrl-v)', () => {
     expect(run(U, 'l<C-v>j$').selection?.block).toEqual({ left: 1, right: Infinity });
     // `h` después de `$` vuelve a un bloque con borde: el de la columna del cursor.
     expect(run(U, 'l<C-v>j$h').selection?.block).toEqual({ left: 1, right: 1 });
-  });
-
-  it('lo que el bloque todavía no tiene avisa y deja la selección como estaba', () => {
-    for (const keys of ['S', 'R', '>', 'J', 'iw', 'gJ', 'gp', 'gP']) {
-      const v = run(T, '<C-v>jl' + keys);
-      expect(v.text, keys).toBe(T);
-      expect(v.mode, keys).toBe('visual-block');
-      expect(v.message, keys).toMatch(/todavía no funciona en el bloque visual/);
-    }
   });
 
   it('`r<Esc>` no reemplaza y deja el bloque seleccionado, como en Vim', () => {
