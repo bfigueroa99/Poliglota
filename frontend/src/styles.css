@@ -3921,6 +3921,11 @@ a.path-link:hover {
   gap: 8px;
 }
 
+/* Bajo el campo, el texto deja lugar al anillo de foco. */
+.friends-code ~ p {
+  margin-top: 10px;
+}
+
 .friends-code input {
   flex: 1 1 160px;
   min-width: 0;
