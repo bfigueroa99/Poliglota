@@ -2182,3 +2182,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #270
 - PR: #275
 - Siguiente: con «Grande» o «Muy grande» de Ajustes además de la letra del navegador al 200 %, todavía se desbordan el perfil a 320 px (341 y 369) y los mapas a 768 px (787 y 849). Ya pasaba en `dev` (lo midió la revisión del Loop 152).
+
+## Loop 154 · ISSUE · 2026-12-23
+- Qué: el editor Vim suma los comandos de líneas enteras `:m`, `:t` (o `:co`), `:j`, `:y`, `:pu` y `:k`; `:d` acepta registro y cuenta. `:g` corre el comando con el rango que traiga.
+- Por qué: #207. El motor contestaba «No es un comando». Y `:g/x/2d` borraba la línea 12: le pegaba el número de fila al comando.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, frontend: tests: 3102, backend: tests: 362`.
+  - `engine.test.ts`, `comandos de líneas enteras`: 29 casos con lo esperado de `loop.py vim`, más los mensajes de error.
+  - Contra Vim, 1200 casos al azar con estos comandos: unos 40 distintos, casi todos por dónde queda el cursor al deshacer.
+  - Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), 3580 casos contra Vim. Nada bloqueaba. Arreglado: un `:` que falla adentro de `:normal` cortaba el `:g` (regresión de esta rama), `:g` pegaba el número de fila al comando y `:` desde visual no llevaba el cursor al principio de la selección. Quedan: `` `] `` tras estos comandos, `` `. `` tras `:m` y `J` después de un punto, que este Vim une con dos espacios.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `teach` (de turno): cada error dice qué falta escribir («Falta decir después de qué línea…») en vez del código de Vim, y la chuleta suma `:m0 :t.`.
+- Issues: Refs #207
+- PR: #276
+- Siguiente: #240, guardar a medias la práctica, el modo legendario, el desafío y repasar por adelantado.

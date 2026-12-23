@@ -631,6 +631,66 @@ describe('movimientos', () => {
   });
 });
 
+describe('comandos de líneas enteras', () => {
+  it(':m, :t, :j, :y, :pu, :d y :k trabajan con el rango, el registro y la cuenta', () => {
+    // Lo esperado sale de `loop.py vim` (Vim 9.1).
+    const T = 'uno\n  dos\ntres\ncuatro';
+    for (const [keys, cursor, expected, at] of [
+      [':m0<CR>', [2, 2], 'tres\nuno\n  dos\ncuatro', [0, 0]],
+      [':2m$<CR>', [2, 2], 'uno\ntres\ncuatro\n  dos', [3, 2]],
+      [':1,2m+1<CR>u', [2, 2], 'uno\n  dos\ntres\ncuatro', [2, 2]],
+      [':2,3m2<CR>', [0, 2], 'uno\n  dos\ntres\ncuatro', [0, 2]],
+      [':2t0<CR>', [2, 2], '  dos\nuno\n  dos\ntres\ncuatro', [0, 2]],
+      [':1,2co$<CR>', [2, 2], 'uno\n  dos\ntres\ncuatro\nuno\n  dos', [5, 2]],
+      [':j<CR>', [0, 2], 'uno dos\ntres\ncuatro', [0, 0]],
+      [':%j!<CR>', [2, 2], 'uno  dostrescuatro', [0, 0]],
+      [':1j3<CR>', [2, 2], 'uno dos tres\ncuatro', [0, 0]],
+      [':2,2j<CR>', [2, 2], 'uno\n  dos\ntres\ncuatro', [1, 2]],
+      [':2y<CR>P', [2, 2], 'uno\n  dos\n  dos\ntres\ncuatro', [2, 2]],
+      [':1,2y a<CR>:$pu a<CR>', [2, 2], 'uno\n  dos\ntres\ncuatro\nuno\n  dos', [5, 2]],
+      ['yw:0pu<CR>', [2, 0], 'tres\nuno\n  dos\ntres\ncuatro', [0, 0]],
+      ['yy:1pu!<CR>', [2, 0], 'tres\nuno\n  dos\ntres\ncuatro', [0, 0]],
+      [':2d a 2<CR>"ap', [2, 0], 'uno\ncuatro\n  dos\ntres', [2, 2]],
+      [':2k a<CR>:1m$<CR>`ax', [2, 0], '  os\ntres\ncuatro\nuno', [0, 2]],
+      [':g/o/m0<CR>', [2, 0], 'cuatro\n  dos\nuno\ntres', [0, 0]],
+      [':g/o/t.<CR>', [2, 0], 'uno\nuno\n  dos\n  dos\ntres\ncuatro\ncuatro', [6, 0]],
+      [':g/o/m9<CR>', [2, 0], 'uno\n  dos\ntres\ncuatro', [0, 0]],
+      ['Vj:m0<CR>gvd', [1, 0], 'uno\ncuatro', [0, 0]],
+      [':m<CR>', [2, 2], 'uno\n  dos\ntres\ncuatro', [2, 2]],
+    ] as const) {
+      const v = run(T, keys, [...cursor]);
+      expect([v.text, v.cursor], keys).toEqual([expected, at]);
+    }
+  });
+
+  it(':g corre el comando desde su línea, con el rango que traiga', () => {
+    for (const [text, keys, cursor, expected, at] of [
+      ['uno\ndos\ntres', ':g/./norm x:foo<lt>CR><CR>', [0, 0], 'no\nos\nres', [2, 0]],
+      ['uno\ndos\ntres\ncuatro', ':g/tres/1m$<CR>', [0, 0], 'dos\ntres\ncuatro\nuno', [3, 0]],
+      ['uno\ndos\ntres\ncuatro', ':g/o/.t.<CR>', [0, 0], 'uno\nuno\ndos\ndos\ntres\ncuatro\ncuatro', [6, 0]],
+      ['uno\ndos\ntres\ncuatro', ':g/o/.,+1d<CR>', [0, 0], 'tres\ncuatro', [1, 0]],
+      ['uno\n  dos\ntres\ncuatro', ':v/uno/d<CR>u', [3, 2], 'uno\n  dos\ntres\ncuatro', [1, 2]],
+      ['uno\ndos', ':,j<CR>', [0, 0], 'uno\ndos', [0, 0]],
+      // `:` desde visual deja el cursor al principio de la selección.
+      ['uno\n  dos\ntres', 'Vj:y<CR>p', [1, 2], 'uno\n  dos\n  dos\ntres\ntres', [2, 2]],
+      ['uno\n  dos\ntres', 'vj:<Esc>x', [1, 3], 'uno\n  ds\ntres', [1, 3]],
+    ] as const) {
+      const v = run(text, keys, [...cursor]);
+      expect([v.text, v.cursor], keys).toEqual([expected, at]);
+    }
+  });
+
+  it('un error dice qué falta y corta el :g que lo corre', () => {
+    expect(run('uno\ndos', ':m<CR>').message).toMatch(/después de qué línea/);
+    expect(run('uno\ndos\ntres', ':1,2m1<CR>').message).toMatch(/adentro de sí mismo/);
+    expect(run('uno', ':pu a<CR>').message).toBe('El registro a está vacío');
+    expect(run('uno', ':d 0<CR>').message).toMatch(/mayor que cero/);
+    expect(run('uno', ':yankear<CR>').message).toMatch(/No es un comando/);
+    // La primera marcada falla: las demás no se corren.
+    expect(run('uno\ndos', ':g/o/pu a<CR>').cursor).toEqual([0, 0]);
+  });
+});
+
 describe('borrar, cambiar y copiar', () => {
   it('it y at toman un bloque de etiquetas, por dentro o entero', () => {
     // Lo esperado sale de `loop.py vim` (Vim 9.1).
