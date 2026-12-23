@@ -28,6 +28,10 @@ export interface DailyCodeChallenge {
 
 const t = (expected: WValue, ...args: WValue[]): DailyCodeTest => ({ args, expected });
 
+// El orden importa: `dailyCodeIndex` (core/daily.ts) toma el reto de cada día por su lugar y el largo del banco. Un reto
+// nuevo cambia cuál toca cada día desde que se publica (hoy puede tocar otro que ayer en otro dispositivo con la app
+// vieja); el borrador guardado lleva el id del reto, así que no se cruza. Se agregan al final.
+
 export const DAILY_CODE: readonly DailyCodeChallenge[] = [
   {
     id: 'contar-vocales',
@@ -397,7 +401,7 @@ export const DAILY_CODE: readonly DailyCodeChallenge[] = [
     prompt: 'Recibe un texto hecho solo de `(`, `)`, `[`, `]`, `{` y `}`, y devuelve si cada uno que abre se cierra con el suyo y en el orden correcto. `"([])"` sí; `"(]"` no.',
     names: { javascript: 'balanceados', python: 'balanceados' },
     params: { javascript: ['texto'], python: ['texto'] },
-    tests: [t(true, '([])'), t(false, '(]'), t(true, ''), t(false, '(('), t(true, '{}[()]')],
+    tests: [t(true, '([])'), t(false, '(]'), t(false, ')('), t(false, '(('), t(true, '{}[()]')],
     solutions: {
       javascript:
         'function balanceados(texto) {\n  const pareja = { ")": "(", "]": "[", "}": "{" };\n  const pila = [];\n  for (const c of texto) {\n    if ("([{".includes(c)) pila.push(c);\n    else if (pila.pop() !== pareja[c]) return false;\n  }\n  return pila.length === 0;\n}\n',

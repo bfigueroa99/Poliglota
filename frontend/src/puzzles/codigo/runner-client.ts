@@ -11,6 +11,8 @@ import type { Lang } from './run';
 
 /** El tope para el programa, sin contar lo que tarda en cargar Python. */
 export const RUN_LIMIT_MS = 8000;
+/** Lo que se dice si el código de un taller o del reto de código pasa el tope: el aviso de siempre habla de un juego. */
+export const CODE_TIMEOUT_MESSAGE = `Tu código siguió corriendo después de ${RUN_LIMIT_MS / 1000} segundos sin terminar. ¿Hay un bucle que nunca se corta?`;
 
 export interface RunCallbacks<O> {
   /** Python se está cargando: tarda unos segundos la primera vez. */

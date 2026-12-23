@@ -9,7 +9,7 @@ import { dailyCodeIndex, isDailyCodeDone, isDailyDone, withCodeLine } from '../c
 import { applyDailyCode, DAILY_XP, dayOf, type AppliedResult } from '../core/game';
 import { loadDailyShare, saveDailyShare } from '../core/storage';
 import { CodePane, ConsolePane, LangPicker, store, type ConsoleLine } from '../puzzles/codigo/Programa';
-import { startRun, type RunHandle } from '../puzzles/codigo/runner-client';
+import { CODE_TIMEOUT_MESSAGE, startRun, type RunHandle } from '../puzzles/codigo/runner-client';
 import { hrefFor, useGame } from '../state';
 import { useFocusTitleOnMount } from '../ui/focus';
 import { Glyph } from '../ui/Icons';
@@ -24,8 +24,11 @@ const LANGS: WorkshopLang[] = ['javascript', 'python'];
 const LANG_NAMES: Record<WorkshopLang, string> = { javascript: 'JavaScript', python: 'Python' };
 /** El lenguaje que eligió la última vez, en este navegador. */
 const LANG_KEY = 'poliglota.reto-codigo.lenguaje';
-/** El borrador de hoy en cada lenguaje: otro día es otro reto. */
-const draftKey = (day: string, lang: WorkshopLang) => `poliglota.reto-codigo.${day}.${lang}`;
+/**
+ * El borrador de hoy en cada lenguaje. Lleva el id del reto: si el banco crece, el reto de un día cambia
+ * (`dailyCodeIndex` recorre el banco por su largo) y el borrador de otro reto no se carga en este.
+ */
+const draftKey = (day: string, id: string, lang: WorkshopLang) => `poliglota.reto-codigo.${day}.${id}.${lang}`;
 
 function savedLang(): WorkshopLang {
   const v = store.get(LANG_KEY);
@@ -34,10 +37,10 @@ function savedLang(): WorkshopLang {
 
 export function DailyCode() {
   useFocusTitleOnMount();
-  const today = dayOf(new Date());
+  const [today, setToday] = useState(() => dayOf(new Date()));
   const challenge = DAILY_CODE[dailyCodeIndex(today, DAILY_CODE.length)];
-  // Otro día (la pestaña quedó abierta pasada la medianoche y se volvió a entrar), otro reto desde cero.
-  return <Challenge key={`${today}|${challenge.id}`} day={today} c={challenge} />;
+  // Otro día (la pestaña quedó abierta pasada la medianoche), otro reto desde cero.
+  return <Challenge key={`${today}|${challenge.id}`} day={today} c={challenge} onNewDay={() => setToday(dayOf(new Date()))} />;
 }
 
 type RunPhase = 'idle' | 'loading' | 'running';
@@ -49,16 +52,18 @@ interface Checked {
   lang: WorkshopLang;
 }
 
-function Challenge({ day, c }: { day: string; c: DailyCodeChallenge }) {
+function Challenge({ day, c, onNewDay }: { day: string; c: DailyCodeChallenge; onNewDay: () => void }) {
   const { progress, setProgress, tracks } = useGame();
   const ids = useId();
   const [lang, setLang] = useState<WorkshopLang>(savedLang);
-  const [code, setCode] = useState(() => store.get(draftKey(day, lang)) ?? dailyCodeStart(c, lang));
+  const [code, setCode] = useState(() => store.get(draftKey(day, c.id, lang)) ?? dailyCodeStart(c, lang));
   const [phase, setPhase] = useState<RunPhase>('idle');
   const [lines, setLines] = useState<ConsoleLine[]>([]);
   const [checked, setChecked] = useState<Checked | null>(null);
   const [announce, setAnnounce] = useState('');
   const [gained, setGained] = useState<AppliedResult | null>(null);
+  // Pasó la medianoche con la pantalla abierta: este reto ya no es el de hoy y no da XP.
+  const [stale, setStale] = useState(false);
   const [askReset, setAskReset] = useState(false);
   const run = useRef<RunHandle | null>(null);
   const startedAt = useRef(Date.now());
@@ -82,7 +87,7 @@ function Challenge({ day, c }: { day: string; c: DailyCodeChallenge }) {
     run.current = null;
     store.set(LANG_KEY, next);
     setLang(next);
-    setCode(store.get(draftKey(day, next)) ?? dailyCodeStart(c, next));
+    setCode(store.get(draftKey(day, c.id, next)) ?? dailyCodeStart(c, next));
     setPhase('idle');
     setLines([]);
     setChecked(null);
@@ -92,11 +97,11 @@ function Challenge({ day, c }: { day: string; c: DailyCodeChallenge }) {
 
   const changeCode = (value: string) => {
     setCode(value);
-    store.set(draftKey(day, lang), value);
+    store.set(draftKey(day, c.id, lang), value);
   };
 
   const reset = () => {
-    store.remove(draftKey(day, lang));
+    store.remove(draftKey(day, c.id, lang));
     setCode(dailyCodeStart(c, lang));
     setChecked(null);
     setLines([]);
@@ -106,7 +111,11 @@ function Challenge({ day, c }: { day: string; c: DailyCodeChallenge }) {
 
   const pass = (results: DailyCodeResult[], submitted: string, submittedLang: WorkshopLang) => {
     const now = latest.current;
-    if (!isDailyCodeDone(now, day)) {
+    const isStale = dayOf(new Date()) !== day;
+    setStale(isStale);
+    if (isStale) {
+      setGained(null);
+    } else if (!isDailyCodeDone(now, day)) {
       const r = applyDailyCode(now, tracks, new Date(), { seconds: (Date.now() - startedAt.current) / 1000 });
       setProgress(r.progress);
       setGained(r);
@@ -117,7 +126,7 @@ function Challenge({ day, c }: { day: string; c: DailyCodeChallenge }) {
       setGained(null);
     }
     setChecked({ results, passed: true, code: submitted, lang: submittedLang });
-    setAnnounce('¡Pasan las cinco pruebas!');
+    setAnnounce(isStale ? '¡Pasan las cinco pruebas! Pero ya es otro día: este reto era el de ayer.' : '¡Pasan las cinco pruebas!');
   };
 
   const check = () => {
@@ -137,6 +146,8 @@ function Challenge({ day, c }: { day: string; c: DailyCodeChallenge }) {
       {
         loading: () => {
           setPhase('loading');
+          // La consola no es una región viva: quien usa un lector de pantalla se entera por el aviso.
+          setAnnounce('Cargando Python…');
           setLines([{ kind: 'note', text: 'Cargando Python (unos 12 MB la primera vez; después queda en tu navegador)…' }]);
         },
         done: (outcome) => {
@@ -144,6 +155,13 @@ function Challenge({ day, c }: { day: string; c: DailyCodeChallenge }) {
           setPhase('idle');
           const out: ConsoleLine[] = [...outcome.output];
           if (outcome.error) out.push({ kind: 'bad', text: outcome.error });
+          // Lo que imprimió la función en cada prueba va aparte de lo que hizo el programa: es lo que más ayuda a
+          // encontrar el error (un print o un console.log dentro de la función).
+          outcome.calls.forEach((call, i) => {
+            if (!call.ok || call.printed.length === 0) return;
+            out.push({ kind: 'note', text: `Prueba ${i + 1}, ${callText(c, c.tests[i], submittedLang)}:` });
+            for (const line of call.printed) out.push({ kind: 'out', text: line });
+          });
           setLines(out);
           const results = gradeDailyCode(c, submittedLang, outcome);
           if (results.every((r) => r.passed)) {
@@ -166,7 +184,7 @@ function Challenge({ day, c }: { day: string; c: DailyCodeChallenge }) {
           setAnnounce(message);
         },
       },
-      { data: JSON.stringify(dailyCodeInspect(c, submittedLang)) },
+      { data: JSON.stringify(dailyCodeInspect(c, submittedLang)), timeoutMessage: CODE_TIMEOUT_MESSAGE },
     );
   };
 
@@ -240,7 +258,7 @@ function Challenge({ day, c }: { day: string; c: DailyCodeChallenge }) {
           </section>
         </section>
 
-        <section className="ws-work" aria-label="Tu código">
+        <section className="ws-work" aria-label="Tu código" aria-busy={busy}>
           <CodePane
             mode={lang}
             code={code}
@@ -283,7 +301,7 @@ function Challenge({ day, c }: { day: string; c: DailyCodeChallenge }) {
           <p className="sr-only" role="status" aria-live="polite">
             {announce}
           </p>
-          {checked?.passed && <Passed titleRef={passTitle} gained={gained} dailyDone={isDailyDone(progress, day)} />}
+          {checked?.passed && <Passed titleRef={passTitle} gained={gained} stale={stale} onNewDay={onNewDay} dailyDone={isDailyDone(progress, day)} />}
           <ConsolePane lines={lines} placeholder="Lo que imprima tu código aparece aquí al comprobar." />
         </section>
       </div>
@@ -296,14 +314,35 @@ function formatGot(got: string) {
   return got.split(/(`[^`]*`)/).map((part, i) => (part.startsWith('`') && part.endsWith('`') && part.length > 1 ? <code key={i}>{part.slice(1, -1)}</code> : part));
 }
 
-function Passed({ titleRef, gained, dailyDone }: { titleRef: React.RefObject<HTMLHeadingElement | null>; gained: AppliedResult | null; dailyDone: boolean }) {
+function Passed({
+  titleRef,
+  gained,
+  stale,
+  onNewDay,
+  dailyDone,
+}: {
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  gained: AppliedResult | null;
+  stale: boolean;
+  onNewDay: () => void;
+  dailyDone: boolean;
+}) {
   const titleId = useId();
   return (
     <section className="card ws-pass" aria-labelledby={titleId}>
       <h2 className="ws-pass-title" id={titleId} ref={titleRef} tabIndex={-1}>
         <Glyph name="check" size={20} /> ¡Pasan las cinco pruebas!
       </h2>
-      {gained ? (
+      {stale ? (
+        <>
+          <p className="muted small">Pero ya es otro día: este reto era el de ayer y no suma XP. Hoy hay otro.</p>
+          <div className="result-actions">
+            <button type="button" className="btn primary" onClick={onNewDay}>
+              Ver el reto de hoy
+            </button>
+          </div>
+        </>
+      ) : gained ? (
         <>
           <XpGain result={gained} />
           <DayChips result={gained} />
@@ -313,22 +352,24 @@ function Passed({ titleRef, gained, dailyDone }: { titleRef: React.RefObject<HTM
       ) : (
         <p className="muted small">Ya lo habías resuelto hoy: esta vez no suma XP. Mañana hay otro.</p>
       )}
-      <div className="result-actions">
-        {dailyDone ? (
-          <a className="btn primary" href={hrefFor({ name: 'dojo' })}>
-            Volver a Práctica
-          </a>
-        ) : (
-          <>
-            <a className="btn primary" href={hrefFor({ name: 'daily' })}>
-              Jugar el reto del día
-            </a>
-            <a className="btn ghost" href={hrefFor({ name: 'dojo' })}>
+      {!stale && (
+        <div className="result-actions">
+          {dailyDone ? (
+            <a className="btn primary" href={hrefFor({ name: 'dojo' })}>
               Volver a Práctica
             </a>
-          </>
-        )}
-      </div>
+          ) : (
+            <>
+              <a className="btn primary" href={hrefFor({ name: 'daily' })}>
+                Jugar el reto del día
+              </a>
+              <a className="btn ghost" href={hrefFor({ name: 'dojo' })}>
+                Volver a Práctica
+              </a>
+            </>
+          )}
+        </div>
+      )}
     </section>
   );
 }

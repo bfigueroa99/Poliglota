@@ -10,15 +10,16 @@ import { dailyCodeIndex } from '../core/daily';
 import { DAILY_XP } from '../core/game';
 import { loadDailyShare, saveDailyShare } from '../core/storage';
 import { axeViolations, renderApp, savedProgress, seedProgress } from '../test/utils';
+import { addDays } from '../core/game';
 import { DAILY_CODE, dailyCodeStart } from '../workshops/daily';
 
 const DAY = '2026-12-23';
 const C = DAILY_CODE[dailyCodeIndex(DAY, DAILY_CODE.length)];
 
-function today(day: string) {
+function today(day: string, hour = 12, minute = 0) {
   vi.useFakeTimers({ toFake: ['Date'] });
   const [y, m, d] = day.split('-').map(Number);
-  vi.setSystemTime(new Date(y, m - 1, d, 12));
+  vi.setSystemTime(new Date(y, m - 1, d, hour, minute));
 }
 
 afterEach(() => {
@@ -74,6 +75,43 @@ describe('el reto de código del día', () => {
     await user.click(screen.getByRole('button', { name: 'Comprobar' }));
     expect(await screen.findByText('Ya lo habías resuelto hoy: esta vez no suma XP. Mañana hay otro.')).toBeInTheDocument();
     expect(savedProgress().xp).toBe(DAILY_XP);
+  });
+
+  it('lo que imprime la función en cada prueba sale en la consola, con la prueba que lo imprimió', async () => {
+    today(DAY);
+    seedProgress();
+    const user = userEvent.setup();
+    renderApp('#reto-codigo');
+    await screen.findByRole('heading', { level: 1, name: 'Reto de código' });
+    const name = C.names.javascript;
+    // La solución de referencia, envuelta en una función que imprime antes de devolver.
+    const code = `${C.solutions.javascript.replace(`function ${name}(`, 'function original(')}\nfunction ${name}(...args) {\n  console.log("mirando", args.length);\n  return original(...args);\n}\n`;
+    await replaceCode(user, code);
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    await screen.findByRole('heading', { level: 2, name: '¡Pasan las cinco pruebas!' });
+    const consola = screen.getByRole('region', { name: 'Consola' });
+    expect(consola).toHaveTextContent(`Prueba 1, ${name}(`);
+    expect(consola).toHaveTextContent(`Prueba 5, ${name}(`);
+    expect(within(consola).getAllByText(`mirando ${C.params.javascript.length}`)).toHaveLength(5);
+  });
+
+  it('pasada la medianoche con la pantalla abierta, el reto de ayer pasa sin XP y lleva al de hoy', async () => {
+    today(DAY, 23, 59);
+    seedProgress();
+    const user = userEvent.setup();
+    renderApp('#reto-codigo');
+    await screen.findByRole('heading', { level: 1, name: 'Reto de código' });
+    vi.setSystemTime(new Date(2026, 11, 24, 0, 1));
+    await replaceCode(user, C.solutions.javascript);
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    await screen.findByRole('heading', { level: 2, name: '¡Pasan las cinco pruebas!' });
+    expect(screen.getByText('Pero ya es otro día: este reto era el de ayer y no suma XP. Hoy hay otro.')).toBeInTheDocument();
+    expect(savedProgress().codeDay).toBeUndefined();
+    expect(savedProgress().xp).toBe(0);
+    await user.click(screen.getByRole('button', { name: 'Ver el reto de hoy' }));
+    const next = DAILY_CODE[dailyCodeIndex(addDays(DAY, 1), DAILY_CODE.length)];
+    expect(await screen.findByRole('heading', { level: 2, name: next.title })).toBeInTheDocument();
+    expect(editor()).toHaveValue(dailyCodeStart(next, 'javascript'));
   });
 
   it('el lenguaje se elige con las flechas, cada uno con su borrador, y queda elegido', async () => {
