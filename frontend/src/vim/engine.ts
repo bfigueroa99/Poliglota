@@ -110,6 +110,9 @@ interface RedoStep extends Snapshot {
 
 type MotionType = 'exclusive' | 'inclusive' | 'linewise';
 
+/** Lo más largo que puede quedar un reemplazo de `:s` con sus `~`. */
+const MAX_REPLACEMENT = 10_000;
+
 /** Los movimientos que, con `c`, `d` o `y`, no cancelan el operador cuando no pueden moverse (`motionRange`). */
 const EMPTY_OK = new Set(['h', 'Left', 'BS', 'l', 'Right', ' ', 'w', 'W']);
 
@@ -3922,7 +3925,7 @@ export class Vim {
       return;
     }
     // `:s` y `:&` solos, con otras opciones o con una cuenta, repiten la última sustitución.
-    const again = /^(?:s(?:ubstitute)?(?=$|\s|g)|&(?=.*$))\s*(&?[a-zA-Z#]*\s*\d*)$/.exec(rest);
+    const again = /^(?:s(?:ubstitute)?(?=$|\s|g|\d|i$)|&)\s*(&?[a-zA-Z#]*\s*\d*)$/.exec(rest);
     if (again) {
       if (!this.lastSub) {
         this.message = 'Todavía no hay una sustitución que repetir';
@@ -3930,7 +3933,7 @@ export class Vim {
         this.fail();
         return;
       }
-      this.runSubstitute(this.lastSub.pattern, this.lastSub.replacement, again[1], [from, to]);
+      this.runSubstitute(this.lastSub.pattern, this.lastSub.replacement, again[1], [from, to], true);
       return;
     }
     // `:g` lee `restRaw` y al comando solo le quita los espacios del principio: si es un `:normal`, los del final
@@ -4013,7 +4016,7 @@ export class Vim {
       this.exFailed = false;
       return;
     }
-    const sort = /^sort?(!?)\s*([a-z]*)$/.exec(rest);
+    const sort = /^sort?(?:(!)\s*|\s+|$)([a-z]*)$/.exec(rest);
     if (sort && /^[iun]*$/.test(sort[2])) {
       const top = hasRange ? from : 0;
       const bottom = hasRange ? to : this.last;
@@ -4164,7 +4167,7 @@ export class Vim {
   }
 
   /** `:s` con el patrón y el reemplazo ya resueltos: las opciones (`&` primero conserva las de antes) y la cuenta. */
-  private runSubstitute(pattern: string, replacement: string, options: string, [from, to]: [number, number]): void {
+  private runSubstitute(pattern: string, replacement: string, options: string, [from, to]: [number, number], again = false): void {
     const opt = /^\s*(&?)([cegiInpr#l]*)\s*(\d*)\s*$/.exec(options);
     if (!opt || opt[3] === '0') {
       this.message = opt ? 'La cuenta tiene que ser mayor que cero' : `Opciones que «:s» no conoce: ${options.trim()}`;
@@ -4180,6 +4183,14 @@ export class Vim {
     // Un `~` en el reemplazo es el reemplazo anterior, también al repetir; `\~`, una tilde (`regtilde` de Vim).
     const before = this.lastReplacement;
     this.lastReplacement = replacement.replace(/\\[^]|~/g, (x) => (x === '~' ? before : x));
+    // Repetir un reemplazo con dos `~` lo duplica cada vez.
+    if (this.lastReplacement.length > MAX_REPLACEMENT) {
+      this.lastReplacement = before;
+      this.message = 'Ese reemplazo ya quedó demasiado largo';
+      this.exFailed = true;
+      this.fail();
+      return;
+    }
     if (!pat) {
       this.message = 'Todavía no buscaste nada: falta el patrón';
       this.exFailed = true;
@@ -4191,7 +4202,7 @@ export class Vim {
       this.message = `Patrón inválido: ${pat}`;
       return;
     }
-    this.lastSearch = { pattern: pat, forward: this.lastSearch?.forward ?? true };
+    if (!again) this.lastSearch = { pattern: pat, forward: this.lastSearch?.forward ?? true };
     const parts = compileReplacement(this.lastReplacement);
     // Dos `g` se anulan: `:s/a/b/g` y después `:&&g` cambia solo la primera de cada línea.
     const global = (fl.match(/g/g)?.length ?? 0) % 2 === 1;

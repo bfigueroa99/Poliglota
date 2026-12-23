@@ -2482,6 +2482,32 @@ describe(':sort con opciones, go, gM, dv y dV (como Vim)', () => {
   });
 });
 
+describe('repetir no cambia lo buscado, y las opciones pegadas (como Vim)', () => {
+  // Lo que encontró la revisión: `n` sigue en lo último buscado, y `:sortu` no es un comando.
+  const cases: [string, string, Pos, string, Pos][] = [
+    ['a b\nc a\nA b\na d\nb a', ':s/a/x/<CR>?b<CR>&nx', [0, 0], 'x b\nc a\nA \na d\nb x', [2, 1]],
+    ['a b\nc a\nA b\na d\nb a', ':s/a/x/<CR>?b<CR>:%&&<CR>nx', [0, 0], 'x b\nc x\nA \nx d\nb x', [2, 1]],
+    ['a b\nc a', ':s/a/x/<CR>/b<CR>g&nx', [0, 0], ' x\nc a', [0, 0]],
+    ['a\nb\na', ':sortu<CR>x', [0, 0], '\nb\na', [0, 0]],
+    ['a\nb\na', ':sort!u<CR>x', [0, 0], '\na', [0, 0]],
+    ['a\nb\na', ':sor<CR>x', [0, 0], '\na\nb', [0, 0]],
+    ['a a\nA a\na a', ':s/a/x/<CR>:s2<CR>', [0, 0], 'x x\nA x\na a', [1, 0]],
+    ['a a\nA a\na a', ':s/a/x/<CR>j:si<CR>', [0, 0], 'x a\nx a\na a', [1, 0]],
+    ['a a\nA a\na a', ':s/a/x/<CR>j:&i<CR>', [0, 0], 'x a\nx a\na a', [1, 0]],
+    ['a a\nA a\na a', ':s/a/x/<CR>j:& i<CR>', [0, 0], 'x a\nx a\na a', [1, 0]],
+  ];
+  it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
+    const v = run(start, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+});
+
+it('un reemplazo que se duplica al repetirlo tiene un tope y avisa', () => {
+  const v = run(`${'a'.repeat(40)}\nfin`, `:s/a/b~~/<CR>${'&'.repeat(30)}`, [0, 0]);
+  expect(v.text.length).toBeLessThan(40_000);
+  expect(v.message).toBe('Ese reemplazo ya quedó demasiado largo');
+});
+
 describe('la columna que se ve, con tabs y emojis (#207)', () => {
   it('j, k, ↑, ↓ y `.` de una selección buscan la columna de la pantalla, como Vim', () => {
     // Lo esperado salió de `loop.py vim` con el mismo texto, las mismas teclas y el mismo cursor.
