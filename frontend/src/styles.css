@@ -3360,15 +3360,19 @@ a.path-link:hover {
 
 .vim-status {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
+  gap: 10px;
   padding: 5px 10px;
   background: var(--vim-bar);
   font: 0.8rem var(--mono);
   color: var(--vim-bar-fg);
   border-top: 1px solid var(--vim-rule);
   min-height: 30px;
+}
+
+.vim-status.steady {
+  flex-wrap: wrap;
+  row-gap: 4px;
   container-type: inline-size;
 }
 
@@ -3415,37 +3419,42 @@ a.path-link:hover {
   overflow-wrap: anywhere;
   line-height: 1.35;
   color: var(--vim-amber);
+}
+
+/* La barra quieta (`steadyHint`, la ronda contra el reloj): el mensaje y las dos invitaciones, con y sin foco, en la
+   misma celda. El alto es el de la más larga, así que ganar o perder el foco no mueve nada de lo que está debajo del
+   editor (#223). Las invitaciones reservadas no se ven ni se leen (`visibility: hidden` las saca también del árbol de
+   accesibilidad). */
+.steady .vim-msg {
   display: grid;
 }
 
-/* El mensaje y las dos invitaciones, con y sin foco, en la misma celda: el alto es el de la más larga, así que ganar o
-   perder el foco no mueve nada de lo que está debajo del editor (#223). Las invitaciones reservadas no se ven ni se
-   leen (`visibility: hidden` las saca también del árbol de accesibilidad). */
-.vim-msg > span,
-.vim-msg::before,
-.vim-msg::after {
+.steady .vim-msg > span,
+.steady .vim-msg::before,
+.steady .vim-msg::after {
   grid-area: 1 / 1;
 }
 
-.vim-msg::before {
+.steady .vim-msg::before {
   content: attr(data-hint-focus);
   visibility: hidden;
 }
 
-.vim-msg::after {
+.steady .vim-msg::after {
   content: attr(data-hint-blur);
   visibility: hidden;
 }
 
-/* En un editor angosto (un teléfono de 320 a 390 px, o la ronda dentro de su tarjeta) el mensaje va en su propia línea,
-   a todo el ancho: apretado entre el modo y el contador, «Toca para escribir» ocupaba cuatro líneas y cortaba palabras. */
+/* En un editor angosto (la ronda en un teléfono de 320 a 390 px) el mensaje va en su propia línea, a todo el ancho:
+   apretado entre el modo y el contador, «Toca para escribir» ocupaba cuatro líneas y cortaba palabras. Queda después
+   del contador en pantalla y antes en el orden de lectura: son independientes. */
 @container (max-width: 400px) {
-  .vim-msg {
+  .steady .vim-msg {
     order: 1;
     flex-basis: 100%;
   }
 
-  .vim-keys {
+  .steady .vim-keys {
     margin-left: auto;
   }
 }

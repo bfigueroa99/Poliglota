@@ -183,6 +183,7 @@ export function VimTimed({ onRunning }: { onRunning: (running: boolean) => void 
             onSolved={({ keys }) => solved(keys)}
             onGiveUp={() => setRound({ ...round, sawSolution: true })}
             giveUpCost="la ronda no deja marca"
+            steadyHint
           />
           {phase === 'solved' && last && (
             <>

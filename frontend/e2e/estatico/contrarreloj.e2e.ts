@@ -25,7 +25,13 @@ for (const ancho of [320, 390]) {
         },
         { clave: CLAVE_PROGRESO, progreso },
       );
-      await new Practica(page).abrir('Vim libre');
+      const practica = new Practica(page);
+      await practica.abrir('Vim libre');
+      // Los demás editores no guardan ese lugar: en el teléfono sería una franja vacía. Con el foco, la barra del editor
+      // libre mide lo que mide en una línea.
+      await practica.editorVim.focus();
+      const barraLibre = page.locator('.vim', { has: practica.editorVim }).locator('.vim-status');
+      expect((await barraLibre.boundingBox())!.height, 'la barra del editor libre').toBe(30);
       const ronda = page.getByRole('region', { name: 'Contra el reloj' });
       await ronda.getByRole('button', { name: 'Empezar la ronda' }).click();
       const editor = ronda.getByRole('textbox');
