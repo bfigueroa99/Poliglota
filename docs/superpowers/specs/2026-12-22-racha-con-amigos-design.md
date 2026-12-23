@@ -90,5 +90,5 @@ Una racha se da por cortada con un día de margen, por los husos y por lo que se
 - **Apagarlo del todo**: un ajuste «No quiero compartir mi racha» que deje la cuenta fuera, y uno del servidor para una
   instalación escolar.
 - **Limpieza**: las solicitudes y los códigos vencidos no se muestran ni sirven, y los pisa el siguiente intento, pero la fila
-  queda en la base. Una tarea semanal, junto a `clearsessions`, los borraría.
+  queda en la base. Hecho en el Loop 146: `manage.py clear_expired_invites`, una vez por semana junto a `clearsessions`.
 - **Borrar la cuenta** desde la app: hoy solo se puede en el admin (con ella se van las amistades).

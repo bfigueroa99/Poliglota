@@ -15,7 +15,7 @@ Políglota no pide la edad, así que puede haber menores jugando: ante la duda, 
 """
 
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
@@ -61,13 +61,17 @@ TOO_MANY_PENDING = "Responde primero las solicitudes que tienes esperando."
 CANNOT_ACCEPT = "No se pudo aceptar esta solicitud ahora. Prueba más adelante."
 
 
+def _requests_since() -> datetime:
+    """Desde cuándo sigue vigente una solicitud: la de este momento o de antes ya venció."""
+    return timezone.now() - timedelta(days=REQUEST_DAYS)
+
+
 def _mine(user):
     """Las amistades en que `user` es parte: toda lectura o cambio parte de aquí, nunca de un id suelto. Las solicitudes
     viejas no cuentan, y lo de una cuenta desactivada no se ve."""
-    fresh = timezone.now() - timedelta(days=REQUEST_DAYS)
     return Friendship.objects.filter(
         Q(inviter=user) | Q(guest=user),
-        Q(accepted_on__isnull=False) | Q(created_at__gt=fresh),
+        Q(accepted_on__isnull=False) | Q(created_at__gt=_requests_since()),
         inviter__is_active=True,
         guest__is_active=True,
     )
@@ -258,3 +262,11 @@ def unblock(user, public_id) -> None:
     deleted, _ = FriendBlock.objects.filter(blocker=user, public_id=public_id).delete()
     if not deleted:
         raise Refused(NOT_FOUND, 404)
+
+
+def clear_expired() -> tuple[int, int]:
+    """Borra lo vencido, que ya no se muestra ni sirve: cuántos códigos y cuántas solicitudes. Cada borrado es una sola
+    consulta con su condición, así que un código que se renueva o una solicitud que se acepta en ese momento queda."""
+    invites, _ = FriendInvite.objects.filter(expires_at__lte=timezone.now()).delete()
+    requests, _ = Friendship.objects.filter(accepted_on__isnull=True, created_at__lte=_requests_since()).delete()
+    return invites, requests
