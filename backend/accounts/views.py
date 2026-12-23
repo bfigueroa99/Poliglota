@@ -11,6 +11,8 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 
 from config.api import InvalidJSON, allow, count_attempt, read_json, too_many
 
+from progress.leaderboard import forget_in_leaderboard
+
 from .forms import MAX_PASSWORD_LENGTH, USERNAME_TAKEN, RegisterForm
 
 BAD_CREDENTIALS = "Usuario o contraseña incorrectos."
@@ -27,6 +29,12 @@ TOO_MANY_LOGINS = "Demasiados intentos. Espera 10 minutos."
 REGISTER_MAX_PER_IP = 10
 REGISTER_WINDOW_SECONDS = 60 * 60
 TOO_MANY_REGISTRATIONS = "Demasiados registros desde esta conexión. Prueba más tarde."
+# Borrar la cuenta (#181) pide la contraseña: una sesión abierta en un computador compartido, o robada, no alcanza para
+# borrar lo de otro. Los fallos cuentan en el mismo contador del login de ese nombre: si no, quien tiene la sesión
+# podría probar contraseñas sin el tope de 8, y lo que aprendiera le serviría para entrar desde otro lado.
+DELETE_LOGIN_REQUIRED = "Inicia sesión para borrar tu cuenta."
+WRONG_PASSWORD = "La contraseña no es correcta."
+STAFF_DELETE = "Una cuenta del admin se borra desde el admin."
 # Los contadores viven en la caché del proceso (ver CACHES en settings.py): con varios workers, cada uno cuenta aparte.
 
 
@@ -147,4 +155,35 @@ def login_view(request):
 @allow("POST")
 def logout_view(request):
     logout(request)
+    return JsonResponse({"user": None})
+
+
+@allow("POST")
+def delete_account(request):
+    """Borra la cuenta de la sesión y todo lo suyo (progreso, XP del ranking, certificados, racha con amigos: todo cuelga
+    del usuario con CASCADE) y cierra la sesión. Las sesiones de otros dispositivos quedan sin usuario y Django las
+    trata como anónimas."""
+    user = request.user
+    if not user.is_authenticated:
+        return JsonResponse({"error": DELETE_LOGIN_REQUIRED}, status=401)
+    # Una cuenta del admin se borra desde el admin: desde la app, alguien podría dejar el sitio sin administrador.
+    if user.is_staff or user.is_superuser:
+        return JsonResponse({"error": STAFF_DELETE}, status=409)
+    key = _login_key(user.username)
+    if cache.get(key, 0) >= LOGIN_MAX_FAILURES:
+        return _too_many(TOO_MANY_LOGINS, LOGIN_WINDOW_SECONDS)
+    try:
+        body = read_json(request)
+    except InvalidJSON:
+        body = None
+    password = body.get("password") if isinstance(body, dict) else None
+    # Como en el login: una contraseña más larga que el tope ni se hashea, y cuenta como un fallo.
+    if not isinstance(password, str) or len(password) > MAX_PASSWORD_LENGTH or not user.check_password(password):
+        count_attempt(key, LOGIN_WINDOW_SECONDS)
+        return JsonResponse({"errors": {"password": [WRONG_PASSWORD]}}, status=400)
+    with transaction.atomic():
+        user.delete()
+    cache.delete(key)
+    logout(request)
+    forget_in_leaderboard()
     return JsonResponse({"user": None})

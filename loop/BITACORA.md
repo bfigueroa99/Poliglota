@@ -2530,3 +2530,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207 (sigue abierto)
 - PR: #298
 - Siguiente: de #207, `>`, `<`, `J`, `S`, `R`, `gp` y los objetos de texto en el bloque visual.
+
+## Loop 176 · ISSUE · 2026-12-23
+- Qué: «Borrar mi cuenta» en el perfil, con `POST /api/auth/delete/`. Pide la contraseña y borra la cuenta y todo lo suyo por CASCADE: progreso, XP del ranking, certificados (sus códigos dan 404) y la racha con amigos. Cierra la sesión y vacía el ranking en caché. Los fallos suman en el contador del login de ese nombre; una cuenta del staff da 409. Un `PUT /api/progress/` en vuelo al borrarla responde 401 y no 500. La pregunta trae «Borrar también lo jugado en este navegador», marcada (decisión provisional); sin marcar, avisa que la próxima cuenta que entre se lo lleva.
+- Por qué: el «Siguiente» del Loop 172, de #181: borrar la cuenta desde la app. Hasta ahora solo se podía desde el admin.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 381, frontend: tests: 3350`. Puerta final sobre el SHA integrado con `dev` (685ac1062): `verificar: VERDE (115 s)`, backend `Ran 391 tests … OK (skipped=14)`, frontend `Tests 3485 passed`. La primera vuelta cayó en `Workshops.test.tsx` («no tiene pasos…», el foco tras el Tab): solo, falla 1 de cada 6 veces, sin que este cambio la toque. 10 pruebas de API nuevas. La de la caché del ranking y la de la sesión las vi fallar al quitar `forget_in_leaderboard()` y `logout()`; la carrera del PUT (`TransactionTestCase`) falló sin el arreglo en SQLite y en un PostgreSQL 16 temporal, donde `accounts progress friends` dio OK. 7 pruebas de pantalla con axe. La e2e de cuenta suma el borrado a 320 px con la cuenta que ya crea: la suite llega al tope de 10 registros por IP. E2e completa con candado: `128 passed`, antes y después de integrar `dev`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). La e2e completa quedaba roja: mi prueba creaba la cuenta 11.ª, recibía 429 y caía `ranking.e2e.ts`. Además, un PUT en vuelo daba 500, y lo jugado quedaba en el navegador para la próxima cuenta, con el nombre real de los certificados. Menores: ninguna prueba veía `logout()`, y al README le faltaban el bloqueo compartido y las filas de `django_session`. Todo arreglado en el segundo commit.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: `test-driven-development` (fija); `accessibility-review` (fija: axe, teclado, foco y 24 px); `accessibility-engineering` (de turno): con ella miré foco al abrir y al cerrar, Escape, el error ligado al campo y capturas a 390, 1280 y 320 px.
+- Issues: Refs #181 (sigue abierto: lo que queda decide Benjamin)
+- PR: #299
+- Siguiente: de QA, `Workshops.test.tsx` «no tiene pasos…» falla 1 de cada 6 veces sola (el foco tras el primer Tab).

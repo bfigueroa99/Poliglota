@@ -105,6 +105,11 @@ interface GameState {
   login: (username: string, password: string) => Promise<string[] | null>;
   /** Cierra la sesión; si el servidor no la cerró, devuelve los errores y la sesión sigue abierta. */
   logout: () => Promise<string[] | null>;
+  /**
+   * Borra la cuenta en el servidor (pide la contraseña) y cierra la sesión. Lo jugado sigue en este navegador. Si el
+   * servidor no la borró, devuelve los errores y todo sigue como estaba.
+   */
+  deleteAccount: (password: string) => Promise<string[] | null>;
 }
 
 const GameContext = createContext<GameState | null>(null);
@@ -294,20 +299,39 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [pullAndMerge, setUser],
   );
 
-  const logout = useCallback(async (): Promise<string[] | null> => {
-    // Como al entrar: el token CSRF fresco antes del POST. Si el servidor no cerró la sesión, la cookie sigue viva y al
-    // recargar la app volvería a entrar sola: no se da por cerrada (en un computador compartido, el siguiente entraría).
-    await api.csrf();
-    const res = await api.logout();
-    if (!res.ok) return res.offline ? ['No se pudo hablar con el servidor: la sesión sigue abierta. Prueba de nuevo en un rato.'] : res.errors;
+  // Lo que queda al salir de la cuenta, al cerrar la sesión o al borrarla: sin usuario ni progreso del servidor, y el
+  // contador de sesiones sube para que una subida en vuelo no escriba su resultado.
+  const signedOut = useCallback(() => {
     sessionChanges.current += 1;
     setUser(null);
     setMerged(false);
     setServerProgress(null);
     lastSynced.current = '';
     setSync(online ? 'idle' : 'offline');
-    return null;
   }, [online, setUser]);
+
+  const logout = useCallback(async (): Promise<string[] | null> => {
+    // Como al entrar: el token CSRF fresco antes del POST. Si el servidor no cerró la sesión, la cookie sigue viva y al
+    // recargar la app volvería a entrar sola: no se da por cerrada (en un computador compartido, el siguiente entraría).
+    await api.csrf();
+    const res = await api.logout();
+    if (!res.ok) return res.offline ? ['No se pudo hablar con el servidor: la sesión sigue abierta. Prueba de nuevo en un rato.'] : res.errors;
+    signedOut();
+    return null;
+  }, [signedOut]);
+
+  const deleteAccount = useCallback(
+    async (password: string): Promise<string[] | null> => {
+      await api.csrf();
+      const res = await api.deleteAccount(password);
+      // Sin respuesta no se sabe si se borró: la sesión se deja como está, y volver a intentarlo dirá qué pasó (si ya
+      // no existe, el servidor contesta 401 y la app sale de la cuenta al recargar).
+      if (!res.ok) return res.offline ? ['No se pudo hablar con el servidor: la cuenta sigue igual. Prueba de nuevo en un rato.'] : res.errors;
+      signedOut();
+      return null;
+    },
+    [signedOut],
+  );
 
   const value = useMemo(
     () => ({
@@ -324,8 +348,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
       register: (u: string, p: string) => enter('register', u, p),
       login: (u: string, p: string) => enter('login', u, p),
       logout,
+      deleteAccount,
     }),
-    [progress, tracks, online, checking, user, lastAccount, sync, serverProgress, fetchServerProgress, enter, logout],
+    [progress, tracks, online, checking, user, lastAccount, sync, serverProgress, fetchServerProgress, enter, logout, deleteAccount],
   );
   // La distribución del teclado de la mecanografía (#238): la leen el teclado de la pantalla, su mapa de calor y la
   // animación de las lecciones, sin pasarla por cada pantalla.
