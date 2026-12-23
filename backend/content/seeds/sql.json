@@ -3121,7 +3121,7 @@
         {
           "id": "null-y-coalesce",
           "title": "NULL y COALESCE",
-          "lesson": "### NULL contagia\n\n`NULL` es un dato que falta. Una cuenta con él también da `NULL`: `nota + 1` y `'Nota: ' || nota` no tienen de dónde sacar un valor.\n\nUna comparación con `NULL` no da verdadero ni falso: da **desconocido**, y el `WHERE` solo deja pasar lo verdadero. Por eso una fila sin nota no sale con `nota < 6` ni con `nota >= 6`, y `ciudad <> 'Lima'` no trae a quien no tiene ciudad.\n\n### COALESCE: un valor de reemplazo\n\n```sql\nSELECT alumno_id,\n  COALESCE(nota, 0) AS nota\nFROM inscripciones;\n```\n\n`COALESCE(a, b, …)` devuelve el primero de sus valores que no es `NULL`: la nota si está, y si no, 0. Ojo con los promedios: `AVG(COALESCE(nota, 0))` cuenta la nota que falta como un cero, y `AVG(nota)` la salta.\n\n### NOT IN y un NULL\n\n`x NOT IN (1, 3, NULL)` nunca es verdadero: ¿y si ese `NULL` era `x`? Da desconocido, y la fila no pasa. Si la subconsulta de un `NOT IN` puede traer `NULL`, quítalos con `WHERE columna IS NOT NULL`.\n\n> Para buscar el dato que falta, `IS NULL`; para reemplazarlo, `COALESCE`.",
+          "lesson": "### NULL contagia\n\n`NULL` es un dato que falta. Una cuenta con él también da `NULL`: `nota + 1` y `'Nota: ' || nota` no tienen de dónde sacar un valor. (`||` une textos; en MySQL se usa `CONCAT`, y ojo: `CONCAT` salta los `NULL` en vez de contagiarlos.)\n\nUna comparación con `NULL` no da verdadero ni falso: da **desconocido**, y el `WHERE` solo deja pasar lo verdadero. Por eso una fila sin nota no sale con `nota < 6` ni con `nota >= 6`, y `ciudad <> 'Lima'` no trae a quien no tiene ciudad.\n\n### COALESCE: un valor de reemplazo\n\n```sql\nSELECT alumno_id,\n  COALESCE(nota, 0) AS nota\nFROM inscripciones;\n```\n\n`COALESCE(a, b, …)` devuelve el primero de sus valores que no es `NULL`: la nota si está, y si no, 0. Ojo con los promedios: `AVG(COALESCE(nota, 0))` cuenta la nota que falta como un cero, y `AVG(nota)` la salta.\n\n### NOT IN y un NULL\n\n`x NOT IN (1, 3, NULL)` nunca es verdadero: ¿y si ese `NULL` era `x`? Da desconocido, y la fila no pasa. Si la subconsulta de un `NOT IN` puede traer `NULL`, quítalos con `WHERE columna IS NOT NULL`.\n\n> Para buscar el dato que falta, `IS NULL`; para reemplazarlo, `COALESCE`.",
           "demo": {
             "kind": "table",
             "code": "SELECT alumno_id,\n  COALESCE(nota, 0) AS nota\nFROM inscripciones;",
@@ -3352,12 +3352,13 @@
               "answers": [
                 "COALESCE(ciudad, 'sin ciudad')",
                 "COALESCE(ciudad,'sin ciudad')",
-                "CASE WHEN ciudad IS NULL THEN 'sin ciudad' ELSE ciudad END"
+                "CASE WHEN ciudad IS NULL THEN 'sin ciudad' ELSE ciudad END",
+                "CASE WHEN ciudad IS NOT NULL THEN ciudad ELSE 'sin ciudad' END"
               ]
             },
             {
               "kind": "bug",
-              "prompt": "Quieres los cursos que no tienen inscripciones, pero una inscripción quedó con `curso_id` en `NULL` y la consulta no devuelve ninguno. ¿Qué línea hay que cambiar?",
+              "prompt": "Hay 4 cursos (del 1 al 4) y las inscripciones son de los cursos 1, 2 y 3, pero una quedó con `curso_id` en `NULL`. Quieres los cursos sin inscripciones, y la consulta no devuelve ninguno. ¿Qué línea hay que cambiar?",
               "explain": "La subconsulta trae 1, 2, 3 y un `NULL`, y `4 NOT IN (1, 2, 3, NULL)` da desconocido: ¿y si el `NULL` era un 4? Hay que dejar fuera los `NULL` de la lista: `SELECT curso_id FROM inscripciones WHERE curso_id IS NOT NULL`.",
               "hint": "¿Qué valores trae la subconsulta?",
               "code": [
@@ -3389,7 +3390,7 @@
             {
               "kind": "choice",
               "prompt": "¿Qué devuelve esta consulta?",
-              "explain": "`||` junta textos, pero con un `NULL` no tiene qué juntar: el resultado entero es `NULL`, no `Nota: ` a secas. Con `'Nota: ' || COALESCE(nota, 0)` saldría `Nota: 0`.",
+              "explain": "`||` une textos, pero con un `NULL` no tiene qué juntar: el resultado entero es `NULL`, no `Nota: ` a secas. Con `'Nota: ' || COALESCE(nota, 0)` saldría `Nota: 0`.",
               "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 | NULL\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT 'Nota: ' || nota\nFROM inscripciones\nWHERE alumno_id = 2 AND curso_id = 3;",
               "options": [
                 "NULL",
@@ -3399,7 +3400,7 @@
               ],
               "answer": 0,
               "feedback": {
-                "1": "El `NULL` no se convierte en un texto vacío: contagia el resultado entero.",
+                "1": "Eso daría `CONCAT('Nota: ', nota)`, que salta los `NULL`. Con `||`, el `NULL` no se convierte en un texto vacío: contagia el resultado entero.",
                 "2": "`NULL` no es la palabra «NULL»: es la falta de un dato, y la unión da `NULL`.",
                 "3": "Eso saldría con `COALESCE(nota, 0)`. Sin él, el `NULL` contagia el resultado."
               }
@@ -3677,7 +3678,8 @@
               "answers": [
                 "THEN 1 END",
                 "THEN 1 ELSE NULL END",
-                "THEN nota END"
+                "THEN nota END",
+                "THEN 0 END"
               ]
             },
             {
@@ -3742,8 +3744,12 @@
               ],
               "answer": 2,
               "lineFeedback": {
+                "0": "Mostrar `alumno_id` junto al estado está bien.",
+                "1": "`CASE` abre la expresión: el problema está en una de sus ramas.",
                 "3": "Esta rama no se cumple con `NULL`, y está bien que no: el problema es la de antes.",
-                "4": "El `ELSE` recibe lo que no cumplió ningún `WHEN`: por eso el `NULL` cae aquí. La causa está antes."
+                "4": "El `ELSE` recibe lo que no cumplió ningún `WHEN`: por eso el `NULL` cae aquí. La causa está antes.",
+                "5": "`END AS estado` cierra el `CASE` y le da nombre: está bien.",
+                "6": "Las notas están en `inscripciones`: es la tabla correcta."
               }
             },
             {
@@ -4063,7 +4069,7 @@
             {
               "kind": "input",
               "prompt": "¿Qué devuelve esta consulta? Escribe solo el número.",
-              "explain": "El `WHERE` va antes de la ventana y deja una sola fila: la de Carla en el curso 2, con un 10. La ventana del curso 2 ya no tiene el 8 ni el 7, así que su promedio es 10, y 10 - 10 da 0.",
+              "explain": "El `WHERE` va antes de la ventana y deja una sola fila: la del alumno 3 en el curso 2, con un 10. La ventana del curso 2 ya no tiene el 8 ni el 7, así que su promedio es 10, y 10 - 10 da 0.",
               "hint": "¿Qué filas quedan en la ventana después del `WHERE`?",
               "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 |    8\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT nota - AVG(nota) OVER (PARTITION BY curso_id)\nFROM inscripciones\nWHERE alumno_id = 3;",
               "answers": [
@@ -4124,7 +4130,7 @@
                 "5 filas: 1, 2, 3, 4 y 5 → un tablón por alumno, no por curso"
               ],
               "feedback": {
-                "1": "Sin `PARTITION BY`, la ventana es la tabla entera y hay un solo 1°: Carla, con el 10.",
+                "1": "Sin `PARTITION BY`, la ventana es la tabla entera y hay un solo 1°: el alumno 3, con el 10.",
                 "2": "`ORDER BY nota` ordena de menor a mayor: el 1° de cada curso es la nota más baja.",
                 "3": "Partir por alumno da la mejor nota de cada alumno, no de cada curso."
               }
@@ -4134,10 +4140,10 @@
         {
           "id": "jefe-consultas-de-verdad",
           "title": "Jefe: Consultas de verdad",
-          "lesson": "### Repaso del mundo\n\n```sql\nWITH notas AS (\n  SELECT alumno_id, curso_id,\n    COALESCE(nota, 0) AS nota\n  FROM inscripciones\n)\nSELECT alumno_id, curso_id,\n  CASE WHEN nota >= 6 THEN 'aprobado'\n       ELSE 'reprobado' END AS estado,\n  RANK() OVER (\n    PARTITION BY curso_id\n    ORDER BY nota DESC\n  ) AS puesto\nFROM notas\nORDER BY curso_id, puesto;\n```\n\n- `NULL` contagia las cuentas, y una comparación con él da desconocido: el `WHERE` no deja pasar la fila, y `NOT IN` con un `NULL` en la lista no deja pasar ninguna.\n- `COALESCE(a, b, …)` devuelve el primer valor que no es `NULL`.\n- `CASE` se queda con el primer `WHEN` que se cumple; si no hay ninguno, da el `ELSE` o `NULL`.\n- Para contar con condición, `SUM(CASE … THEN 1 ELSE 0 END)`, o `COUNT` sin `ELSE`.\n- `WITH` le pone nombre a una consulta, que existe solo mientras corre.\n- Una ventana (`OVER`) calcula sobre un grupo de filas sin juntarlas, después del `WHERE`. `ROW_NUMBER()` no repite puestos; `RANK()` da el mismo a los empates y se salta los siguientes; `DENSE_RANK()` no se salta.\n\n> Antes de confiar en un resultado, pregúntate qué pasa con las filas que tienen `NULL`.",
+          "lesson": "### Repaso del mundo\n\n```sql\nWITH notas AS (\n  SELECT alumno_id, curso_id,\n    COALESCE(nota, 0) AS nota\n  FROM inscripciones\n)\nSELECT alumno_id, curso_id,\n  CASE WHEN nota >= 6\n    THEN 'aprobado'\n    ELSE 'reprobado'\n  END AS estado,\n  RANK() OVER (\n    PARTITION BY curso_id\n    ORDER BY nota DESC\n  ) AS puesto\nFROM notas\nORDER BY curso_id, puesto;\n```\n\n- `NULL` contagia las cuentas, y una comparación con él da desconocido: el `WHERE` no deja pasar la fila, y `NOT IN` con un `NULL` en la lista no deja pasar ninguna.\n- `COALESCE(a, b, …)` devuelve el primer valor que no es `NULL`.\n- `CASE` se queda con el primer `WHEN` que se cumple; si no hay ninguno, da el `ELSE` o `NULL`.\n- Para contar con condición, `SUM(CASE … THEN 1 ELSE 0 END)`, o `COUNT` sin `ELSE`.\n- `WITH` le pone nombre a una consulta, que existe solo mientras corre.\n- Una ventana (`OVER`) calcula sobre un grupo de filas sin juntarlas, después del `WHERE`. `ROW_NUMBER()` no repite puestos; `RANK()` da el mismo a los empates y se salta los siguientes; `DENSE_RANK()` no se salta.\n\n> Antes de confiar en un resultado, pregúntate qué pasa con las filas que tienen `NULL`.",
           "demo": {
             "kind": "table",
-            "code": "WITH notas AS (\n  SELECT alumno_id, curso_id,\n    COALESCE(nota, 0) AS nota\n  FROM inscripciones\n)\nSELECT alumno_id, curso_id,\n  CASE WHEN nota >= 6 THEN 'aprobado'\n       ELSE 'reprobado' END AS estado,\n  RANK() OVER (\n    PARTITION BY curso_id\n    ORDER BY nota DESC\n  ) AS puesto\nFROM notas\nORDER BY curso_id, puesto;",
+            "code": "WITH notas AS (\n  SELECT alumno_id, curso_id,\n    COALESCE(nota, 0) AS nota\n  FROM inscripciones\n)\nSELECT alumno_id, curso_id,\n  CASE WHEN nota >= 6\n    THEN 'aprobado'\n    ELSE 'reprobado'\n  END AS estado,\n  RANK() OVER (\n    PARTITION BY curso_id\n    ORDER BY nota DESC\n  ) AS puesto\nFROM notas\nORDER BY curso_id, puesto;",
             "table": {
               "name": "inscripciones",
               "columns": [
@@ -4200,7 +4206,7 @@
                 "say": "El `WITH` arma `notas`: `COALESCE` cambia la nota que falta, la del alumno 2 en el curso 3, por un 0."
               },
               {
-                "line": 13,
+                "line": 15,
                 "table": {
                   "columns": [
                     "alumno_id",
@@ -4253,7 +4259,7 @@
                 "say": "La consulta de afuera lee `notas`, que existe solo mientras corre: ya no hay ningún `NULL`."
               },
               {
-                "line": 8,
+                "line": 9,
                 "rows": [
                   3,
                   5,
@@ -4265,7 +4271,7 @@
                 "say": "El `CASE` deja en `reprobado` las notas bajo 6: el 5, el 4 y el 0 que puso `COALESCE`."
               },
               {
-                "line": 10,
+                "line": 12,
                 "rows": [
                   3,
                   7
@@ -4277,7 +4283,7 @@
                 "say": "`RANK()` numera dentro de cada curso sin juntar filas: en el curso 3, el 4 queda 1° y el 0, 2°."
               },
               {
-                "line": 14,
+                "line": 16,
                 "table": {
                   "columns": [
                     "alumno_id",
@@ -4403,8 +4409,8 @@
             },
             {
               "kind": "bug",
-              "prompt": "Quieres los alumnos sin ninguna nota de 6 o más, pero Diego, que solo tiene un 5, no sale. ¿Qué línea está mal?",
-              "explain": "El `WITH` arma `aprobadas`, pero la consulta de afuera no la usa: lee `inscripciones` entera, y así solo sale quien no tiene ninguna inscripción, Fabián. Va `SELECT alumno_id FROM aprobadas`.",
+              "prompt": "Quieres los alumnos sin ninguna nota de 6 o más, pero el alumno 4, que solo tiene un 5, no sale. ¿Qué línea está mal?",
+              "explain": "El `WITH` arma `aprobadas`, pero la consulta de afuera no la usa: lee `inscripciones` entera, y así solo sale quien no tiene ninguna inscripción, el alumno 6. Va `SELECT alumno_id FROM aprobadas`.",
               "hint": "¿Dónde se usa `aprobadas`?",
               "code": [
                 "WITH aprobadas AS (",
@@ -4419,6 +4425,7 @@
                 "0": "Ponerle nombre a la lista de aprobados con `WITH` está bien: el problema es si se usa.",
                 "1": "Adentro del `WITH`, las notas salen de `inscripciones`: está bien.",
                 "2": "`nota >= 6` es justo lo que define una nota aprobada.",
+                "3": "El paréntesis cierra el `WITH`: no cambia nada.",
                 "4": "Se piden nombres de alumnos, así que se parte de `alumnos`."
               }
             },
@@ -4491,7 +4498,7 @@
               "prompt": "Una inscripción quedó con `curso_id` en `NULL`. ¿Qué devuelve esta consulta?",
               "explain": "`COALESCE` cambia el `NULL` de la lista por 0, que no es ningún curso, así que la lista queda en 1, 2, 3 y 0, sin `NULL`. El único curso que no está es Ética, el 4.",
               "hint": "¿Qué valores trae la subconsulta?",
-              "code": "-- cursos\n-- id | nombre         | creditos\n--  1 | Bases de datos |        6\n--  2 | Programación   |        8\n--  3 | Redes          |        4\n--  4 | Ética          |        2\nSELECT nombre\nFROM cursos\nWHERE id NOT IN (\n  SELECT COALESCE(curso_id, 0)\n  FROM inscripciones\n);",
+              "code": "-- cursos\n-- id | nombre         | creditos\n--  1 | Bases de datos |        6\n--  2 | Programación   |        8\n--  3 | Redes          |        4\n--  4 | Ética          |        2\n-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 |    8\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\n--         6 |     NULL |    7\nSELECT nombre\nFROM cursos\nWHERE id NOT IN (\n  SELECT COALESCE(curso_id, 0)\n  FROM inscripciones\n);",
               "options": [
                 "Ética",
                 "Ningún curso",
