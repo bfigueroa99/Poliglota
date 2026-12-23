@@ -2084,3 +2084,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #269
 - Siguiente: #207, `g*`, `g#` y `*`/`#` como movimiento de un operador (`d*`) y en visual.
+
+## Loop 150 · ISSUE · 2026-12-23
+- Qué: en el editor Vim, `*` y `#` son un movimiento (van con un operador, en visual y con cuenta) y se suman `g*` y `g#`.
+- Por qué: #207. Eran acciones aparte: `d*` y `y#` no hacían nada, y `v*` no extendía la selección.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, backend: tests: 362, frontend: tests: 3097`.
+  - `engine.test.ts`, `* y # son un movimiento…`: 10 casos con lo esperado de `loop.py vim`; con el motor de `dev`, `1 failed`.
+  - Contra Vim, 1700 casos al azar con estas teclas: 4 distintos, ninguno por el cambio.
+  - Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Nada que arreglar: unos 10.860 casos al azar contra Vim y los 17 retos de contenido con `*` o `#`. Dejó diferencias que ya estaban en `dev`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: `plain-language` (de turno): acortó el comentario del movimiento a una idea por frase. Saltada `auth-and-authorization`: el cambio no toca cuentas.
+- Issues: Refs #207
+- PR: #271
+- Siguiente: #207, `G$<C-v>#d` parte un emoji (deja `\ude00`); y las oraciones `(`, `)`, `is` y `as`, que el motor no tiene.
