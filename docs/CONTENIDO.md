@@ -67,6 +67,14 @@ Level    id, title, lesson, demo, boss?, exercises    ← una lección corta, su
   error clásico que la merezca (ver `trap`). Empiezan fácil y suben. Después de esos puede ir un **banco**: más
   ejercicios de la misma idea, hasta 12 en total, para que cada ronda traiga otros (ver «Cómo se usan en las
   rondas»).
+- **Un mundo o un nivel nuevo en una pista publicada** lleva su fecha, porque la certificación pide los niveles de la
+  pista: la de su fusión (o la siguiente medianoche UTC), en tres lugares que las pruebas de los dos lados atan:
+  `WORLD_SINCE` (`pista/mundo`) o `LEVEL_SINCE` (`pista/nivel`, para uno suelto en un mundo que ya estaba) en
+  `frontend/src/core/certification.ts` y en `backend/progress/certification.py`, y `worlds` o `levels` en
+  `backend/progress/tests/fixtures/certificacion.json`. Quien aprobó el examen antes de esa fecha no lo necesita para su
+  certificado; quien aprueba después, sí. Sin eso, quien aprobó y aún no tenía su código recibía del servidor un 409
+  por niveles que no existían cuando rindió (#254). Es la misma regla de los talleres (ver «Los talleres»). Una pista
+  nueva no la necesita: nadie aprobó todavía su examen.
 - **Idioma**: todo en español neutro, tuteando. El código y los nombres en el código, como se escriben de verdad
   en ese lenguaje (en inglés si es lo idiomático).
 - **Formato del archivo**: el que escribe `export_content` (2 espacios de sangría, claves en el orden de la API).

@@ -5,6 +5,7 @@ sale si el progreso guardado lo respalda."""
 import json
 from datetime import datetime
 from pathlib import Path
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -12,7 +13,18 @@ from django.test import TestCase
 from django.utils import timezone
 
 from content.tests.helpers import make_level
-from progress.certification import CODE_ALPHABET, CODE_LENGTH, EXAM_PASS, EXAM_SIZE, NAME_MAX, NAME_MIN, WORKSHOP_SINCE, WORKSHOPS
+from progress.certification import (
+    CODE_ALPHABET,
+    CODE_LENGTH,
+    EXAM_PASS,
+    EXAM_SIZE,
+    LEVEL_SINCE,
+    NAME_MAX,
+    NAME_MIN,
+    WORKSHOP_SINCE,
+    WORKSHOPS,
+    WORLD_SINCE,
+)
 from progress.models import Certificate, Progress
 from progress.validation import validate_progress
 
@@ -43,6 +55,8 @@ class SharedConstantsTests(TestCase):
         self.assertEqual({w["id"]: (w["track"], w["steps"]) for w in data["workshops"]}, WORKSHOPS)
         since = {w["id"]: datetime.fromisoformat(w["since"]) for w in data["workshops"] if "since" in w}
         self.assertEqual(since, WORKSHOP_SINCE)
+        self.assertEqual({key: datetime.fromisoformat(at) for key, at in data["worlds"].items()}, WORLD_SINCE)
+        self.assertEqual({key: datetime.fromisoformat(at) for key, at in data["levels"].items()}, LEVEL_SINCE)
 
 
 class ValidationTests(TestCase):
@@ -258,6 +272,38 @@ class IssueTests(TestCase):
         res = self.issue("python")
         self.assertEqual(res.status_code, 409, res.content)
         self.assertIn("Faltan 2 taller(es) o lab(s).", res.json()["errors"])
+
+    def test_a_world_added_after_the_exam_is_not_asked(self):
+        """Los mundos con `since` llegaron después de la certificación de su pista (el cuarto de Bash, de los Loops 132 a
+        135): quien aprobó el examen antes no los necesita para su código; quien aprueba después, sí (#254)."""
+        make_level("bash", "la-terminal", "moverse")
+        make_level("bash", "texto-y-procesos", "sed-y-awk")
+        make_level("bash", "texto-y-procesos", "codigos-de-salida")
+        claim = {"bash": {"at": "2026-12-24T12:00:00.000Z", "name": "Ada"}}
+        levels = {"bash/moverse": played()}
+        self.save(levels=levels, exams={"bash": passed_exam(passedAt="2026-12-23T23:59:59.000Z")}, certificates=claim)
+        self.assertEqual(self.issue("bash").status_code, 201)
+        Certificate.objects.all().delete()
+        self.save(levels=levels, exams={"bash": passed_exam(passedAt="2026-12-24T00:00:00.000Z")}, certificates=claim)
+        res = self.issue("bash")
+        self.assertEqual(res.status_code, 409, res.content)
+        self.assertIn("Faltan 2 nivel(es) de la pista.", res.json()["errors"])
+        done = {**levels, "bash/sed-y-awk": played(), "bash/codigos-de-salida": played()}
+        self.save(levels=done, exams={"bash": passed_exam(passedAt="2026-12-24T00:00:00.000Z")}, certificates=claim)
+        self.assertEqual(self.issue("bash").status_code, 201)
+
+    def test_a_level_added_after_the_exam_is_not_asked(self):
+        """Un nivel suelto que llegó a un mundo que ya estaba (`LEVEL_SINCE`), igual que un mundo entero."""
+        claim = {"rust": {"at": "2026-12-24T12:00:00.000Z", "name": "Ada"}}
+        levels = {"rust/hola": played()}
+        with patch.dict(LEVEL_SINCE, {"rust/adios": datetime.fromisoformat("2026-12-24T00:00:00+00:00")}):
+            self.save(levels=levels, exams={"rust": passed_exam(passedAt="2026-12-23T23:59:59.000Z")}, certificates=claim)
+            self.assertEqual(self.issue("rust").status_code, 201)
+            Certificate.objects.all().delete()
+            self.save(levels=levels, exams={"rust": passed_exam(passedAt="2026-12-24T00:00:00.000Z")}, certificates=claim)
+            res = self.issue("rust")
+            self.assertEqual(res.status_code, 409, res.content)
+            self.assertIn("Faltan 1 nivel(es) de la pista.", res.json()["errors"])
 
     def test_rate_limited(self):
         for _ in range(30):

@@ -362,6 +362,31 @@ describe('reclamar el certificado', () => {
   });
 });
 
+describe('un mundo que llegó a la pista después de la certificación (#254)', () => {
+  const BASH = BUNDLED_TRACKS.find((t) => t.id === 'bash')!;
+  const old = BASH.worlds.filter((w) => w.id !== 'texto-y-procesos').flatMap((w) => w.levels);
+  const levels = Object.fromEntries(old.map((l) => [`bash/${l.id}`, { stars: 3, completions: 1, firstAt: ISO, lastAt: ISO }]));
+  const exam = (passedAt: string) => ({ bash: { best: 19, total: 20, lastDay: passedAt.slice(0, 10), passedAt } });
+
+  it('quien aprobó antes reclama con los niveles de entonces', () => {
+    seedProgress({ levels, exams: exam(ISO) });
+    renderApp('#certificacion-bash');
+    expect(within(step('Todos los niveles')).getByText(new RegExp(`${old.length} de ${old.length} niveles terminados`))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reclamar el certificado' })).toBeInTheDocument();
+  });
+
+  it('quien aprobó después y no los tiene ve qué falta, sin el formulario que el servidor rechazaría', async () => {
+    seedProgress({ levels, exams: exam('2026-12-26T12:00:00.000Z') });
+    renderApp('#certificacion-bash');
+    const all = BASH.worlds.flatMap((w) => w.levels).length;
+    expect(within(step('Todos los niveles')).getByText(new RegExp(`${old.length} de ${all} niveles terminados`))).toBeInTheDocument();
+    expect(within(step('Todos los niveles')).getByRole('link', { name: 'Ir al mapa de Bash' })).toHaveAttribute('href', '#pista-bash');
+    expect(screen.queryByRole('button', { name: 'Reclamar el certificado' })).not.toBeInTheDocument();
+    expect(within(step('El certificado')).getByText('Se reclama cuando termines lo de arriba.')).toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+  });
+});
+
 describe('el nombre del certificado, como lo cuenta el servidor', () => {
   it('un solo carácter fuera del plano básico (un emoji) no alcanza: lo dice y no reclama', async () => {
     seedProgress({ levels: allLevels(), exams: passedExam });
@@ -417,6 +442,22 @@ describe('el certificado', () => {
     seedProgress({ levels, exams: exam(after), certificates: { python: { at: after, name: 'Ada Lovelace' } } });
     renderApp('#certificado-python');
     expect(within(screen.getByRole('article', { name: 'Certificación de Python' })).getByText(/y sus 4 proyectos,/)).toBeInTheDocument();
+  });
+
+  it('cuenta los niveles que le pidió: sin el mundo que llegó después de que aprobó el examen (#254)', () => {
+    const BASH = BUNDLED_TRACKS.find((t) => t.id === 'bash')!;
+    const old = BASH.worlds.filter((w) => w.id !== 'texto-y-procesos').flatMap((w) => w.levels);
+    const all = BASH.worlds.flatMap((w) => w.levels);
+    const exam = (passedAt: string) => ({ bash: { best: 19, total: 20, lastDay: passedAt.slice(0, 10), passedAt } });
+    const levels = Object.fromEntries(old.map((l) => [`bash/${l.id}`, { stars: 3, completions: 1, firstAt: ISO, lastAt: ISO }]));
+    seedProgress({ levels, exams: exam(ISO), certificates: { bash: { at: ISO, name: 'Ada Lovelace' } } });
+    const before = renderApp('#certificado-bash');
+    expect(within(screen.getByRole('article', { name: 'Certificación de Bash' })).getByText(new RegExp(`terminó los ${old.length} niveles de la pista Bash`))).toBeInTheDocument();
+    before.unmount();
+    const after = '2026-12-26T12:00:00.000Z';
+    seedProgress({ levels, exams: exam(after), certificates: { bash: { at: after, name: 'Ada Lovelace' } } });
+    renderApp('#certificado-bash');
+    expect(within(screen.getByRole('article', { name: 'Certificación de Bash' })).getByText(new RegExp(`terminó los ${all.length} niveles de la pista Bash`))).toBeInTheDocument();
   });
 
   it('con cuenta, el servidor le da un código y un enlace para comprobarlo', async () => {

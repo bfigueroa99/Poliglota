@@ -2,15 +2,15 @@
 
 El navegador decide cuándo se puede reclamar (`src/core/certification.ts`) y anota el reclamo en el progreso
 (`certificates`). El servidor no le cree al botón: emite el certificado solo si el progreso que tiene guardado lo
-respalda, mirando el contenido de la pista (todos sus niveles), los proyectos que pide (sus talleres y labs, con
-todos sus pasos) y el examen aprobado. El examen lo corrige el navegador, así que el servidor no puede saber si la nota
-es cierta; sí rechaza un examen que se dice aprobado con una nota que no aprueba, y una fecha de reclamo que no pudo
-ocurrir. El código que da es lo único que se comparte: con él cualquiera ve el nombre elegido, la pista y la fecha, y
-nada más de la cuenta.
+respalda, mirando el contenido de la pista (sus niveles), los proyectos que pide (sus talleres y labs, con todos sus
+pasos) y el examen aprobado; un mundo, un nivel o un taller que llegó después de que se aprobó el examen no se pide. El
+examen lo corrige el navegador, así que el servidor no puede saber si la nota es cierta; sí rechaza un examen que se
+dice aprobado con una nota que no aprueba, y una fecha de reclamo que no pudo ocurrir. El código que da es lo único que
+se comparte: con él cualquiera ve el nombre elegido, la pista y la fecha, y nada más de la cuenta.
 
-Los talleres que pide cada pista, el largo del examen y el del nombre están escritos dos veces, aquí y en el navegador
-(`src/workshops/list.ts` y `src/core/exams.ts`); `progress/tests/fixtures/certificacion.json`, que corren las pruebas
-de los dos lados, los ata.
+Los talleres que pide cada pista, las fechas del contenido nuevo, el largo del examen y el del nombre están escritos
+dos veces, aquí y en el navegador (`src/workshops/list.ts`, `src/core/certification.ts` y `src/core/exams.ts`);
+`progress/tests/fixtures/certificacion.json`, que corren las pruebas de los dos lados, los ata.
 """
 
 import secrets
@@ -36,6 +36,16 @@ WORKSHOP_SINCE = {
     "lecturas-de-sensores": datetime(2026, 12, 24, tzinfo=UTC),
     "registro-de-averias": datetime(2026, 12, 24, tzinfo=UTC),
 }
+# Lo mismo para el contenido que llega a una pista que ya certifica: un mundo entero (`pista/mundo`) o un nivel suelto
+# (`pista/nivel`, la clave del progreso). Quien aprobó el examen antes no lo necesita; quien aprueba después, sí (#254).
+# Son WORLD_SINCE y LEVEL_SINCE en src/core/certification.ts y en el fixture.
+WORLD_SINCE = {
+    "bash/texto-y-procesos": datetime(2026, 12, 24, tzinfo=UTC),
+    "javascript/colecciones-y-sintaxis-moderna": datetime(2026, 12, 24, tzinfo=UTC),
+    "sql/consultas-de-verdad": datetime(2026, 12, 24, tzinfo=UTC),
+    "typescript/tipos-que-calculan": datetime(2026, 12, 24, tzinfo=UTC),
+}
+LEVEL_SINCE: dict[str, datetime] = {}
 EXAM_SIZE = 20
 EXAM_PASS = 18
 NAME_MIN = 2
@@ -93,22 +103,39 @@ def workshops_of(track_id: str, passed_at: str | None = None) -> dict[str, int]:
     }
 
 
+def _arrived_after(since: datetime | None, passed: datetime | None) -> bool:
+    """Llegó después de que se aprobó el examen: entonces no se pide. Sin examen aprobado (o sin fecha legible), se pide."""
+    return since is not None and passed is not None and passed < since
+
+
+def levels_of(track: Track, passed_at: str | None = None) -> list[str]:
+    """Los niveles que pide la certificación de una pista. Con `passed_at`, sin los que llegaron después (los de un
+    mundo en WORLD_SINCE o los de LEVEL_SINCE posteriores a esa fecha), como `workshops_of`."""
+    passed = _instant(passed_at)
+    rows = Level.objects.filter(world__track=track).values_list("slug", "world__slug")
+    return [
+        slug
+        for slug, world in rows
+        if not _arrived_after(WORLD_SINCE.get(f"{track.slug}/{world}"), passed)
+        and not _arrived_after(LEVEL_SINCE.get(f"{track.slug}/{slug}"), passed)
+    ]
+
+
 def missing_for(track: Track, data: dict) -> list[str]:
     """Lo que le falta al progreso guardado para emitir el certificado de la pista, en español. Vacía si está todo."""
     track_id = track.slug
     problems = []
     if track_id not in (data.get("certificates") or {}):
         problems.append("Todavía no está reclamado en tu progreso.")
-    if not exam_passed((data.get("exams") or {}).get(track_id)):
+    exam = (data.get("exams") or {}).get(track_id)
+    if not exam_passed(exam):
         problems.append("Falta aprobar el examen.")
+    passed_at = exam.get("passedAt") if isinstance(exam, dict) else None
     levels = data.get("levels") or {}
-    slugs = Level.objects.filter(world__track=track).values_list("slug", flat=True)
-    pending = [slug for slug in slugs if f"{track_id}/{slug}" not in levels]
+    pending = [slug for slug in levels_of(track, passed_at) if f"{track_id}/{slug}" not in levels]
     if pending:
         problems.append(f"Faltan {len(pending)} nivel(es) de la pista.")
     workshops = data.get("workshops") or {}
-    exam = (data.get("exams") or {}).get(track_id)
-    passed_at = exam.get("passedAt") if isinstance(exam, dict) else None
     unfinished = [wid for wid, steps in workshops_of(track_id, passed_at).items() if (workshops.get(wid) or {}).get("steps", 0) < steps]
     if unfinished:
         problems.append(f"Faltan {len(unfinished)} taller(es) o lab(s).")

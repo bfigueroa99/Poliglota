@@ -16,5 +16,12 @@
     { "id": "turnos-de-guardia", "track": "python", "steps": 1 },
     { "id": "lecturas-de-sensores", "track": "python", "steps": 9, "since": "2026-12-24T00:00:00.000Z" },
     { "id": "registro-de-averias", "track": "python", "steps": 1, "since": "2026-12-24T00:00:00.000Z" }
-  ]
+  ],
+  "worlds": {
+    "bash/texto-y-procesos": "2026-12-24T00:00:00.000Z",
+    "javascript/colecciones-y-sintaxis-moderna": "2026-12-24T00:00:00.000Z",
+    "sql/consultas-de-verdad": "2026-12-24T00:00:00.000Z",
+    "typescript/tipos-que-calculan": "2026-12-24T00:00:00.000Z"
+  },
+  "levels": {}
 }

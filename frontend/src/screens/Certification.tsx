@@ -9,7 +9,7 @@
 
 import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { api, type IssuedCertificate } from '../api';
-import { certificationStatus, examItems, examPassMark } from '../core/certification';
+import { certificationStatus, examItems, examPassMark, levelsRequired } from '../core/certification';
 import { cleanName, EXAM_PASS, EXAM_SIZE, NAME_MAX } from '../core/exams';
 import { applyCertificate, dayOf, type AppliedResult } from '../core/game';
 import type { TrackSummary } from '../core/types';
@@ -175,7 +175,7 @@ function Requirements({ track }: { track: TrackSummary }) {
           ) : status.canClaim ? (
             <ClaimForm track={track} onClaimed={setClaimed} />
           ) : (
-            <p className="muted">Se reclama al aprobar el examen.</p>
+            <p className="muted">{status.passed ? 'Se reclama cuando termines lo de arriba.' : 'Se reclama al aprobar el examen.'}</p>
           )}
         </Requirement>
       </ol>
@@ -372,7 +372,8 @@ export function CertificateView({ trackId }: { trackId: string }) {
       />
     );
   }
-  const levels = track.worlds.reduce((n, w) => n + w.levels.length, 0);
+  // Lo mismo con los niveles: sin los mundos que llegaron después de que aprobó el examen.
+  const levels = levelsRequired(track, exam?.passedAt).length;
   const url = issued ? verifyUrl(issued.code) : null;
   return (
     <main className="page narrow cert-page">

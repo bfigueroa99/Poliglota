@@ -5,7 +5,7 @@
 import { workshopsRequired } from '../workshops/list';
 import type { WorkshopSummary } from '../workshops/types';
 import { EXAM_MAX_TYPING, EXAM_SIZE, passMark, type CertificateRecord, type ExamRecord } from './exams';
-import { allLevels, isCompleted, type Progress } from './game';
+import { isCompleted, type Progress } from './game';
 import { exerciseKey } from './review';
 import type { Exercise, Track, TrackLike } from './types';
 import { isWorkshopDone } from './workshops';
@@ -26,11 +26,51 @@ export interface CertificationStatus {
   certificate: CertificateRecord | null;
 }
 
-export function certificationStatus(p: Progress, track: TrackLike, today: string): CertificationStatus {
-  const levels = allLevels(track);
-  const levelsDone = levels.filter((l) => isCompleted(p, track.id, l.id)).length;
+/**
+ * Desde cuándo (fecha y hora ISO) pide la certificación lo que llegó a una pista que ya certificaba: un mundo entero
+ * (`pista/mundo`) o un nivel suelto (`pista/nivel`, la clave del progreso). Quien aprobó el examen antes no lo necesita;
+ * quien aprueba después, sí. Es WORLD_SINCE y LEVEL_SINCE en el servidor (progress/certification.py), y el fixture los
+ * ata: si no, quien aprobó antes y aún no tenía su código recibía un 409 al pedirlo (#254). Los cuatro mundos son los de
+ * los Loops 132 a 135.
+ */
+export const WORLD_SINCE: Readonly<Record<string, string>> = {
+  'bash/texto-y-procesos': '2026-12-24T00:00:00.000Z',
+  'javascript/colecciones-y-sintaxis-moderna': '2026-12-24T00:00:00.000Z',
+  'sql/consultas-de-verdad': '2026-12-24T00:00:00.000Z',
+  'typescript/tipos-que-calculan': '2026-12-24T00:00:00.000Z',
+};
+export const LEVEL_SINCE: Readonly<Record<string, string>> = {};
+
+/** Una pista con lo que la certificación mira: sus mundos con su id (para `WORLD_SINCE`) y sus niveles. */
+export interface CertificationTrack extends TrackLike {
+  worlds: { id: string; levels: { id: string; title: string; boss?: boolean }[] }[];
+}
+
+/** Llegó después de que aprobó el examen. Sin `passedAt` (todavía no aprueba), nada: se pide todo. */
+const arrivedAfter = (since: string | undefined, passed: number) => since !== undefined && passed < Date.parse(since);
+
+/**
+ * Los niveles que la certificación le pide a quien aprobó el examen en `passedAt`: sin los de un mundo o los sueltos que
+ * llegaron después (`WORLD_SINCE`, `LEVEL_SINCE`). Sin `passedAt`, todos. Igual que `levels_of` en el servidor, y que
+ * `workshopsRequired` con los proyectos.
+ */
+export function levelsRequired<L extends { id: string }>(
+  track: { id: string; worlds: { id: string; levels: L[] }[] },
+  passedAt?: string,
+  since: { worlds: Readonly<Record<string, string>>; levels: Readonly<Record<string, string>> } = { worlds: WORLD_SINCE, levels: LEVEL_SINCE },
+): L[] {
+  const passed = passedAt ? Date.parse(passedAt) : NaN;
+  return track.worlds
+    .filter((w) => !arrivedAfter(since.worlds[`${track.id}/${w.id}`], passed))
+    .flatMap((w) => w.levels)
+    .filter((l) => !arrivedAfter(since.levels[`${track.id}/${l.id}`], passed));
+}
+
+export function certificationStatus(p: Progress, track: CertificationTrack, today: string): CertificationStatus {
   const exam = p.exams?.[track.id] ?? null;
-  // Un proyecto que llegó después de que aprobó el examen no se le pide (workshopsRequired).
+  // Un nivel o un proyecto que llegó después de que aprobó el examen no se le pide (levelsRequired, workshopsRequired).
+  const levels = levelsRequired(track, exam?.passedAt);
+  const levelsDone = levels.filter((l) => isCompleted(p, track.id, l.id)).length;
   const projects = workshopsRequired(track.id, exam?.passedAt);
   const pending = projects.filter((w) => !isWorkshopDone(p.workshops, w));
   const ready = levels.length > 0 && levelsDone === levels.length && pending.length === 0;
@@ -45,8 +85,8 @@ export function certificationStatus(p: Progress, track: TrackLike, today: string
     passed,
     retryTomorrow,
     canTakeExam: ready && !passed && !retryTomorrow,
-    // Con un proyecto pendiente, el servidor no daría el código: primero se muestra qué falta.
-    canClaim: passed && !certificate && pending.length === 0,
+    // Con un nivel o un proyecto pendiente, el servidor no daría el código: primero se muestra qué falta.
+    canClaim: passed && !certificate && levelsDone === levels.length && pending.length === 0,
     certificate,
   };
 }

@@ -169,7 +169,7 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   proyectos (ver [`docs/replica/freecodecamp/`](docs/replica/freecodecamp/)); los talleres y sus pruebas son propios.
 - **Certificación**: cada pista tiene la suya (`#certificacion-<pista>`; el mapa de la pista dice qué falta). Pide
   terminar todos sus niveles (los saltados con la prueba de un mundo cuentan) y, en JavaScript y Python, sus talleres
-  y labs (un taller que llegó después de que aprobaste el examen no se te pide); después, aprobar el **examen**: 20 preguntas de todos los mundos, sin vidas ni ayudas, cada una se responde
+  y labs (un mundo, un nivel o un taller que llegó después de que aprobaste el examen no se te pide); después, aprobar el **examen**: 20 preguntas de todos los mundos, sin vidas ni ayudas, cada una se responde
   una vez y se aprueba con 18. Si no alcanza, se vuelve a rendir al día siguiente, y lo que costó va al repaso (con
   cuenta, también en otro dispositivo: antes de cerrar el examen se trae el progreso del servidor; sin red o sin
   cuenta, cuenta lo de ese dispositivo). Aprobado, se reclama el **certificado** con el nombre que quieras y un

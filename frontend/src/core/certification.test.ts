@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { WORKSHOP_LIST } from '../workshops/list';
-import { certificationStatus, examItems } from './certification';
+import { BUNDLED_TRACKS } from '../content';
+import { certificationStatus, examItems, LEVEL_SINCE, levelsRequired, WORLD_SINCE } from './certification';
 import { cleanName, EXAM_MAX_TYPING, EXAM_PASS, EXAM_PASS_XP, EXAM_SIZE, mergeCertificates, mergeExams, NAME_MAX, NAME_MIN, passMark } from './exams';
 import { applyCertificate, applyExam, applyWorkshopStep, emptyProgress, mergeProgress, PRACTICE_XP, type Progress } from './game';
 import { parseProgress } from './storage';
@@ -183,6 +184,56 @@ describe('un proyecto que llegó después de la certificación (`since`)', () =>
   });
 });
 
+describe('un mundo o un nivel que llegó después de la certificación (`since`, #254)', () => {
+  const bash = BUNDLED_TRACKS.find((t) => t.id === 'bash')!;
+  const added = bash.worlds.find((w) => w.id === 'texto-y-procesos')!;
+  const before = bash.worlds.filter((w) => w !== added).flatMap((w) => w.levels);
+  const progress = (at: string, levels = before): Progress => ({
+    ...emptyProgress(),
+    levels: Object.fromEntries(levels.map((l) => [`bash/${l.id}`, { stars: 3, completions: 1, firstAt: ISO, lastAt: ISO }])),
+    exams: { bash: { best: 19, total: 20, lastDay: at.slice(0, 10), passedAt: at } },
+  });
+
+  it('los cuatro mundos de los Loops 132 a 135 llevan su fecha, y cada uno existe en las semillas', () => {
+    expect(Object.keys(WORLD_SINCE)).toEqual(['bash/texto-y-procesos', 'javascript/colecciones-y-sintaxis-moderna', 'sql/consultas-de-verdad', 'typescript/tipos-que-calculan']);
+    for (const key of Object.keys(WORLD_SINCE)) {
+      const [trackId, worldId] = key.split('/');
+      expect(BUNDLED_TRACKS.find((t) => t.id === trackId)?.worlds.some((w) => w.id === worldId), key).toBe(true);
+    }
+    for (const key of Object.keys(LEVEL_SINCE)) {
+      const [trackId, levelId] = key.split('/');
+      expect(BUNDLED_TRACKS.find((t) => t.id === trackId)?.worlds.some((w) => w.levels.some((l) => l.id === levelId)), key).toBe(true);
+    }
+  });
+
+  it('a quien aprobó el examen antes no se le piden sus niveles: reclama con los de entonces', () => {
+    const status = certificationStatus(progress('2026-12-23T23:59:59.000Z'), bash, '2026-12-25');
+    expect(status).toMatchObject({ passed: true, canClaim: true, levels: { done: before.length, total: before.length } });
+  });
+
+  it('a quien aprueba después sí, y sin ellos no reclama: ve lo que falta en vez de un 409 del servidor', () => {
+    const status = certificationStatus(progress('2026-12-24T00:00:00.000Z'), bash, '2026-12-25');
+    expect(status.levels).toEqual({ done: before.length, total: before.length + added.levels.length });
+    expect(status.canClaim).toBe(false);
+    const all = progress('2026-12-24T00:00:00.000Z', [...before, ...added.levels]);
+    expect(certificationStatus(all, bash, '2026-12-25').canClaim).toBe(true);
+  });
+
+  it('sin el examen aprobado se piden todos', () => {
+    const p = { ...progress(ISO), exams: {} };
+    expect(certificationStatus(p, bash, '2026-12-25')).toMatchObject({ ready: false, levels: { total: before.length + added.levels.length } });
+  });
+
+  it('un nivel suelto con su fecha, igual que un mundo', () => {
+    const since = { worlds: {}, levels: { 'rust/m1-n1': '2026-12-24T00:00:00.000Z' } };
+    const ids = (passedAt?: string) => levelsRequired(RUST, passedAt, since).map((l) => l.id);
+    expect(ids('2026-12-23T12:00:00.000Z')).not.toContain('m1-n1');
+    expect(ids('2026-12-23T12:00:00.000Z')).toHaveLength(5);
+    expect(ids('2026-12-24T00:00:00.000Z')).toContain('m1-n1');
+    expect(ids()).toHaveLength(6);
+  });
+});
+
 describe('el examen', () => {
   it('tiene 20 preguntas de todos los mundos, por turnos, y se aprueba con 18', () => {
     const items = examItems(RUST, () => 0.42);
@@ -307,11 +358,18 @@ describe('lo mismo que el servidor (progress/tests/fixtures/certificacion.json)'
     exam: { size: number; pass: number };
     name: { min: number; max: number };
     workshops: { id: string; track: string; steps: number; since?: string }[];
+    worlds: Record<string, string>;
+    levels: Record<string, string>;
   };
 
   it('el examen, el nombre y los talleres que pide cada pista', () => {
     expect(fixture.exam).toEqual({ size: EXAM_SIZE, pass: EXAM_PASS });
     expect(fixture.name).toEqual({ min: NAME_MIN, max: NAME_MAX });
     expect(fixture.workshops).toEqual(WORKSHOP_LIST.map((w) => ({ id: w.id, track: w.trackId, steps: w.steps, ...(w.since ? { since: w.since } : {}) })));
+  });
+
+  it('desde cuándo pide la certificación cada mundo o nivel que llegó después', () => {
+    expect(fixture.worlds).toEqual(WORLD_SINCE);
+    expect(fixture.levels).toEqual(LEVEL_SINCE);
   });
 });
