@@ -172,6 +172,11 @@ compose.yaml             todo junto: PostgreSQL, Django y nginx sirviendo la app
 compose.supabase.yaml    lo mismo, con la base en Supabase en vez del PostgreSQL local
 ```
 
+El build publica además una **página estática por pista** (`pistas/<id>.html`, con sus mundos y niveles, y la lista en
+`pistas.html`): es lo que puede leer un buscador, o quien tiene JavaScript apagado, porque la app vive entera en una
+sola dirección (`#pista-rust` no cuenta como otra). Con el dominio público definido (`POLIGLOTA_PUBLIC_ORIGIN`, ver
+[`backend/README.md`](backend/README.md)) escribe también `sitemap.xml` y las direcciones completas; sin él, no.
+
 La app funciona también sola, sin backend: entonces usa el contenido empaquetado y guarda el progreso solo en el
 navegador (se puede exportar desde el perfil).
 

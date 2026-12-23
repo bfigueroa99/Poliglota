@@ -61,6 +61,13 @@
     <title>Políglota</title>
   </head>
   <body>
+    <!-- Sin JavaScript no hay juego, pero sí las páginas estáticas de cada pista (src/prerender/pages.tsx, issue #168). -->
+    <noscript>
+      <main class="page narrow">
+        <h1>Políglota</h1>
+        <p>Para jugar hace falta JavaScript. Sin él puedes ver <a href="./pistas.html">todas las pistas y lo que enseña cada una</a>.</p>
+      </main>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

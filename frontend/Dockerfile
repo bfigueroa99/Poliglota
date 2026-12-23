@@ -7,7 +7,7 @@ COPY frontend/package.json frontend/package-lock.json frontend/.npmrc ./
 RUN npm ci
 COPY frontend/ ./
 COPY backend/content/seeds/ /repo/backend/content/seeds/
-# El dominio público, para la dirección completa de la imagen de los enlaces compartidos (src/publicOrigin.ts).
+# El dominio público, para las direcciones completas de los enlaces compartidos y el sitemap (src/publicOrigin.ts).
 ARG POLIGLOTA_PUBLIC_ORIGIN=""
 RUN POLIGLOTA_PUBLIC_ORIGIN="$POLIGLOTA_PUBLIC_ORIGIN" npm run build
 

@@ -50,6 +50,18 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   primera vez del día y nada después, salvo que se mejoren las estrellas.
 - **Racha** por días del calendario local; **meta diaria** de XP configurable.
 - **Navegación por hash** con nombres simples (`#pista-rust`, `#nivel-rust--hola-mundo`): el build funciona abierto desde cualquier carpeta o servidor estático, y los enlaces a una pista o a un nivel se pueden compartir.
+- **Una página estática por pista, para los buscadores** (issue #168; `frontend/src/prerender/`): con la navegación por
+  hash, un buscador ve una sola dirección. El build escribe `pistas/<id>.html` desde las semillas (nombre, lema, mundos y
+  niveles, y el enlace a `#pista-<id>`), la lista `pistas.html`, `robots.txt` y `sitemap.xml`. La app y sus direcciones no
+  cambian.
+  - *Páginas aparte, no la app prerenderizada*: dibujar las pantallas de la app en el build y luego activarlas obligaba a
+    cambiar las rutas de hash por rutas de verdad, con reglas en el servidor, y rompía que el build funcione desde
+    cualquier carpeta.
+  - *Archivos planos con enlaces relativos*: `pistas/rust.html` sirve igual en nginx, en un hosting estático o en una
+    subcarpeta, sin configurar nada. Con el estilo en la misma página pesan unos 9 kB y no corren ningún programa.
+  - *Sin dominio no hay sitemap*: las direcciones completas salen solo de `POLIGLOTA_PUBLIC_ORIGIN`. Un sitemap con un
+    dominio inventado es peor que ninguno.
+  - *Sin fechas* (`lastmod`): el build no sabe cuándo cambió cada pista.
 - **Contenido como datos validados**: `validateTrack` revisa ids, respuestas y retos; los tests fallan si un nivel
   está roto.
 - **Instalable y sin conexión** (issue #169; `frontend/src/pwa/`): un manifest y un service worker propio, sin Workbox:

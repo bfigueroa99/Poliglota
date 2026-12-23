@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { toSummary } from './src/content/summary';
+import { trackPages } from './src/prerender/plugin';
 import { publicOrigin } from './src/publicOrigin';
 import { offlineApp } from './src/pwa/build';
 import { BRIDGES, buildBridge, type BridgeFile } from './src/puzzles/codigo/build-bridge';
@@ -11,6 +12,12 @@ import { PYODIDE_FILES, PYODIDE_VERSION, pyodideDir } from './src/puzzles/codigo
 
 // Las semillas del contenido viven en el backend: es la fuente que carga Django y la que empaqueta la app.
 const SEEDS = resolve(fileURLToPath(new URL('.', import.meta.url)), '../backend/content/seeds');
+
+const readTrack = (id: string) => toSummary(JSON.parse(readFileSync(join(SEEDS, `${id}.json`), 'utf8')));
+const readTracks = () => (JSON.parse(readFileSync(join(SEEDS, 'order.json'), 'utf8')) as string[]).map(readTrack);
+
+// El dominio público, si está definido. Uno mal escrito corta el build.
+const ORIGIN = publicOrigin(process.env.POLIGLOTA_PUBLIC_ORIGIN);
 
 /**
  * `virtual:poliglota-manifest`: el índice de las pistas (sin lecciones ni ejercicios), armado al compilar
@@ -28,9 +35,8 @@ function contentManifest(): Plugin {
       this.addWatchFile(orderFile);
       const order: string[] = JSON.parse(readFileSync(orderFile, 'utf8'));
       const tracks = order.map((trackId) => {
-        const file = join(SEEDS, `${trackId}.json`);
-        this.addWatchFile(file);
-        return toSummary(JSON.parse(readFileSync(file, 'utf8')));
+        this.addWatchFile(join(SEEDS, `${trackId}.json`));
+        return readTrack(trackId);
       });
       return `export default ${JSON.stringify(tracks)};`;
     },
@@ -94,10 +100,10 @@ const BACKEND = process.env.POLIGLOTA_BACKEND ?? 'http://127.0.0.1:8000';
 
 export default defineConfig({
   base: './',
-  plugins: [react(), contentManifest(), programFiles(), offlineApp(join(SEEDS, 'order.json'))],
+  plugins: [react(), contentManifest(), programFiles(), trackPages(readTracks, ORIGIN), offlineApp(join(SEEDS, 'order.json'))],
   // `%POLIGLOTA_PUBLIC_ORIGIN%` en index.html: el dominio público, para las direcciones completas de og:image y
   // twitter:image (src/publicOrigin.ts). Vite reemplaza en el HTML las claves `import.meta.env.*` de `define`.
-  define: { 'import.meta.env.POLIGLOTA_PUBLIC_ORIGIN': JSON.stringify(publicOrigin(process.env.POLIGLOTA_PUBLIC_ORIGIN)) },
+  define: { 'import.meta.env.POLIGLOTA_PUBLIC_ORIGIN': JSON.stringify(ORIGIN) },
   // Los workers como módulos: el de los programas carga Sucrase y Pyodide solo cuando hacen falta (import dinámico).
   worker: { format: 'es' },
   build: {
