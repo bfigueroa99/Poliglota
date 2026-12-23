@@ -300,6 +300,81 @@ describe('la racha con amigos', () => {
     await waitFor(() => expect(card).not.toHaveTextContent('beto quiere'));
   });
 
+  describe('en un servidor que la apagó (una instalación escolar)', () => {
+    const OFF = () => ({ status: 404, json: { error: 'Este servidor no tiene la racha con amigos.' } });
+
+    it('no aparece, ni siquiera para decir que no está', async () => {
+      serve({ 'GET friends/': OFF });
+      renderApp('#perfil');
+      await waitFor(() => expect(network.calls.some((c) => c.path === 'friends/')).toBe(true));
+      await waitFor(() => expect(screen.queryByRole('region', { name: 'Racha con amigos' })).not.toBeInTheDocument());
+      expect(screen.queryByText('No se pudo cargar.')).not.toBeInTheDocument();
+    });
+
+    it('a quien abre un enlace le dice que aquí no sirve, haya entrado o no', async () => {
+      serve({ 'GET friends/': OFF });
+      renderApp('#amigos-ABCDE23456');
+      // La tarjeta de siempre aparece mientras se pregunta, y la reemplaza la que dice que no está.
+      await screen.findByText(/Este servidor no tiene la racha con amigos/);
+      const card = screen.getByRole('region', { name: 'Racha con amigos' });
+      expect(card).not.toHaveTextContent('Te invitaron');
+      expect(within(card).queryByRole('textbox')).not.toBeInTheDocument();
+      expect(await axeViolations()).toEqual([]);
+    });
+
+    it('sin sesión, el enlace también lo dice en vez de pedir una cuenta', async () => {
+      serve({ 'GET auth/me/': () => ({ status: 200, json: { user: null } }), 'GET friends/': OFF });
+      renderApp('#amigos-ABCDE23456');
+      await screen.findByText(/Este servidor no tiene la racha con amigos/);
+      const guest = screen.getByRole('region', { name: 'Racha con amigos' });
+      expect(guest).not.toHaveTextContent('Te invitaron');
+      expect(within(guest).queryByRole('button', { name: 'Entrar o crear una cuenta' })).not.toBeInTheDocument();
+    });
+
+    it('si el servidor contesta después de enfocar la tarjeta del enlace, el foco sigue en su título', async () => {
+      let answer!: () => void;
+      const late = new Promise<void>((resolve) => (answer = resolve));
+      serve({ 'GET auth/me/': () => ({ status: 200, json: { user: null } }), 'GET friends/': () => late.then(OFF) });
+      renderApp('#amigos-ABCDE23456');
+      const guest = await screen.findByRole('region', { name: 'Racha con amigos' });
+      await waitFor(() => expect(within(guest).getByRole('heading')).toHaveFocus());
+      answer();
+      await screen.findByText(/Este servidor no tiene la racha con amigos/);
+      const title = screen.getByRole('heading', { name: 'Racha con amigos' });
+      expect(title).toHaveFocus();
+      expect(title).toHaveAccessibleDescription(/Este servidor no tiene la racha con amigos/);
+    });
+
+    it('si la apagan mientras se mira, lo dice y el foco queda en la tarjeta', async () => {
+      list = { ...EMPTY, requests: [{ id: 'r1', username: 'beto' }] };
+      serve({ 'POST friends/r1/accept/': OFF });
+      const { user, card } = await openFriends();
+      network.routes!['GET friends/'] = OFF;
+      await user.click(within(card).getByRole('button', { name: 'Aceptar a beto' }));
+      const off = await screen.findByText(/Este servidor no tiene la racha con amigos, así que/);
+      expect(screen.queryByText('beto quiere compartir la racha contigo.')).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Racha con amigos' })).toHaveFocus();
+      expect(off).toBeInTheDocument();
+    });
+
+    it('un código que se usa justo cuando la apagan lo dice igual', async () => {
+      serve({ 'POST friends/redeem/': OFF });
+      const { user, card } = await openFriends();
+      // Que termine la subida inicial antes: si no, la lista que dice que la apagaron la pediría la sincronización, y no el
+      // código rechazado.
+      await waitFor(() => expect(network.calls.some((c) => c.method === 'PUT' && c.path === 'progress/')).toBe(true));
+      // Y que la lista que pide la sincronización al terminar ya haya llegado.
+      await waitFor(() => expect(network.calls.at(-1)?.path).toBe('friends/'));
+      network.routes!['GET friends/'] = OFF;
+      await user.type(within(card).getByLabelText('Código que te dieron'), 'ABCDE23456');
+      await user.click(within(card).getByRole('button', { name: 'Enviar solicitud' }));
+      expect(await screen.findByText(/Este servidor no tiene la racha con amigos, así que/)).toBeInTheDocument();
+      const after = network.calls.slice(network.calls.findIndex((c) => c.path === 'friends/redeem/') + 1);
+      expect(after.map((c) => `${c.method} ${c.path}`)).toEqual(['GET friends/']);
+      expect(screen.getByRole('heading', { name: 'Racha con amigos' })).toHaveFocus();
+    });
+  });
+
   it('si la lista no carga, lo dice y se puede reintentar', async () => {
     let up = false;
     serve({ 'GET friends/': () => (up ? { status: 200, json: list } : { status: 500, json: { error: 'x' } }) });

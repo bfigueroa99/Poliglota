@@ -3,6 +3,7 @@ entera al día, así la app no tiene que pedirla de nuevo."""
 
 from functools import wraps
 
+from django.conf import settings
 from django.core.cache import cache
 from django.http import JsonResponse
 
@@ -14,14 +15,18 @@ LOGIN_REQUIRED = "Inicia sesión para compartir tu racha."
 TOO_MANY_CODES = "Demasiados códigos seguidos. Espera 10 minutos."
 TOO_MANY_WRITES = "Demasiados cambios seguidos. Espera un minuto."
 BAD_BODY = "El cuerpo tiene que ser un objeto JSON con «code»."
+TURNED_OFF = "Este servidor no tiene la racha con amigos."
 
 
 def _answers(view):
-    """Pide sesión, convierte lo que no se puede en su respuesta y contesta la lista al día. `view` devuelve el código HTTP
+    """Mira que el servidor tenga la racha encendida, pide sesión, convierte lo que no se puede en su respuesta y contesta la lista al día. `view` devuelve el código HTTP
     de la respuesta, o una respuesta ya hecha."""
 
     @wraps(view)
     def wrapper(request, *args, **kwargs):
+        # Antes que la sesión: quien abre un enlace sin haber entrado también tiene que saber que aquí no sirve.
+        if not settings.FRIEND_STREAK:
+            return JsonResponse({"error": TURNED_OFF}, status=404)
         if not request.user.is_authenticated:
             return JsonResponse({"error": LOGIN_REQUIRED}, status=401)
         try:
