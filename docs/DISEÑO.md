@@ -663,10 +663,14 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     etiqueta (**Clara**, **Ingeniosa**, **Eficiente**, como los votos de «buenas prácticas» e «ingeniosa»), su idea y
     su complejidad. Se pueden ver antes, avisando que dejan una estrella (los sitios hacen perder lo que se ganaría).
   - *Comentarios del banco* (`banco/analyzer.ts`): al aceptar, unas reglas chicas sugieren mejoras de estilo (`var`,
-    `==`, `sort()` sin función, `range(len())` que solo lee esa lista, `== None`, `[]` por defecto…), como el
-    analizador de los sitios por lenguaje. No quitan estrellas. Son pocas y seguras: una regla que se equivoca enseña
-    algo falso, por eso `range(len())` no se comenta si el índice sirve para otra cosa. Las soluciones de referencia
-    no pueden disparar ninguna (una prueba lo exige).
+    `==`, `sort()` sin función, un `for` con índice o `range(len())` que solo leen esa lista, `== None`, `[]` por
+    defecto…), como el analizador de los sitios por lenguaje. No quitan estrellas. Son pocas y seguras: una regla que se
+    equivoca enseña algo falso, por eso `range(len())` y el `for` con índice no se comentan si el índice sirve para otra
+    cosa (también dentro de una plantilla o una f-string, cuyo `${…}` o `{…}` se lee como código), si se escribe en la
+    lista o, en JavaScript, si el `for` no lleva llaves o declara el índice con `var`. Las soluciones de referencia no
+    pueden disparar ninguna (una prueba lo exige). Los Talleres usan las mismas reglas al pasar un paso
+    (`workshopComments`), menos las de `print` y `console.log` (ahí imprimir es lo que se pide) y con dos como mucho; ni
+    la partida ni la solución de un paso pueden disparar ninguna.
   - *Políglota también aquí*: resolver la misma kata en otro lenguaje es otra vuelta (no da XP de nuevo si no mejora)
     y la kata recuerda en qué lenguajes la resolviste, en el dispositivo, como las teclas débiles.
   - *Las Transmisiones*: un acertijo por día del 1 al 12 de diciembre (el formato del calendario de diciembre, que

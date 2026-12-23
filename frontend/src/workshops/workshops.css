@@ -273,6 +273,28 @@
   font: 600 var(--text-base) var(--font-display);
 }
 
+.ws-comments {
+  display: grid;
+  gap: 8px;
+}
+
+.ws-comments p {
+  margin: 0;
+}
+
+/* Los comentarios distinguen `==` de `===`: con las ligaduras de JetBrains Mono se dibujaban como un solo signo. */
+.ws-comments code {
+  font-variant-ligatures: none;
+}
+
+.ws-comments ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .ws-confirm {
   padding: 10px 12px;
   border: 1px dashed var(--border);
