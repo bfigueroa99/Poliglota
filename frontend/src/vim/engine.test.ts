@@ -576,6 +576,51 @@ describe('movimientos', () => {
     expect(run('uno\ndos\ntres', 'lmajj`a').cursor).toEqual([0, 1]);
     expect(run('  uno\ndos\ntres', "llmajj'a").cursor).toEqual([0, 2]);
   });
+
+  it('una marca sigue a su línea cuando se agregan, borran o unen otras; deshacer la devuelve', () => {
+    // Lo esperado sale de `loop.py vim` (Vim 9.1): `x` al final muestra dónde quedó la marca.
+    for (const [text, keys, cursor, expected, at] of [
+      ['uno\ndos\ntres', 'jmaggOcero<Esc>`ax', [0, 0], 'cero\nuno\nos\ntres', [2, 0]],
+      ['uno\ndos\ntres', 'GmaggddG0`ax', [0, 0], 'dos\nres', [1, 0]],
+      ['uno\ndos\ntres', 'jmakyyp`ax', [0, 0], 'uno\nuno\nos\ntres', [2, 0]],
+      ['uno\ndos\ntres', 'jmakix<CR>y<Esc>gg`ax', [0, 0], 'x\nyuno\nos\ntres', [2, 0]],
+      // Si su línea se borra, la marca se pierde: `` `a `` no mueve, y vuelve con `u`.
+      ['uno\ndos\ntres', 'jmaddgg`ax', [0, 0], 'no\ntres', [0, 0]],
+      ['uno\ndos\ntres', 'jmaddgg`aux`ax', [0, 0], 'uno\ns\ntres', [1, 0]],
+      // Unida a la de arriba, va con su texto; en la sangría que `J` quita, queda en la unión.
+      ['uno\ndos\ntres', 'jlmakJ0`ax', [0, 0], 'uno ds\ntres', [0, 5]],
+      ['foo;\n    if', 'jllmakJ0`ax', [0, 0], 'foo;if', [0, 4]],
+      ['uno\ndos\ntres', "jlmaggy'aP", [0, 0], 'uno\ndos\nuno\ndos\ntres', [0, 0]],
+      ['uno dos\ntres\nfin', 'wvj<Esc>gg`<x', [0, 0], 'uno os\ntres\nfin', [0, 4]],
+      ['uno dos\ntres\nfin', 'wvj<Esc>gg`>x', [0, 0], 'uno dos\ntre\nfin', [1, 2]],
+    ] as const) {
+      const v = run(text, keys, [...cursor]);
+      expect([v.text, v.cursor], keys).toEqual([expected, at]);
+    }
+  });
+
+  it("`` y '' vuelven a donde se estaba antes del último salto", () => {
+    // Lo esperado sale de `loop.py vim` (Vim 9.1).
+    for (const [text, keys, cursor, expected, at] of [
+      ['uno\n  dos\ntres', 'lG``', [0, 1], 'uno\n  dos\ntres', [0, 2]],
+      ['uno\n  dos\ntres', "lG''", [0, 1], 'uno\n  dos\ntres', [0, 0]],
+      // Volver también es un salto: otro `` va de vuelta.
+      ['uno\n  dos\ntres', 'lG````', [0, 1], 'uno\n  dos\ntres', [2, 0]],
+      ['uno dos\nuno\nuno tres', '/tres<CR>``x', [0, 4], 'uno os\nuno\nuno tres', [0, 4]],
+      ['f(a, (b))', '%``x', [0, 1], 'fa, (b))', [0, 1]],
+      ['uno\n\ndos\n\ntres', '}}``x', [0, 1], 'uno\n\ndos\n\ntres', [1, 0]],
+      ['uno dos uno', '*``x', [0, 2], 'un dos uno', [0, 2]],
+      // `j`, `l` y `w` no son saltos; `m'` anota uno a mano.
+      ['uno\ndos\ntres', "m'jl``x", [0, 1], 'uo\ndos\ntres', [0, 1]],
+      ['uno\ndos\ntres', "Gd''", [1, 1], 'uno', [0, 0]],
+      ['uno\ndos\ntres', ':3d<CR>``x', [0, 1], 'uo\ndos', [0, 1]],
+      ['uno\ndos\nuno', ':%s/uno/a/<CR>``x', [1, 1], 'a\nds\na', [1, 1]],
+      ['uno\ndos\ntres', 'jxGu``x', [0, 1], 'uno\ndos\nres', [2, 0]],
+    ] as const) {
+      const v = run(text, keys, [...cursor]);
+      expect([v.text, v.cursor], keys).toEqual([expected, at]);
+    }
+  });
 });
 
 describe('borrar, cambiar y copiar', () => {
