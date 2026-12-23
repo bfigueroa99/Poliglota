@@ -1790,3 +1790,43 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: ninguna aparte de `docs/CONTENIDO.md`, la regla del modo CONTENIDO; el sentido de cada respuesta, comprobado en SQLite.
 - Issues: Refs #230
 - PR: #251
+
+## Loop 135 · ISSUE · 2026-12-23
+- Qué: de #231, un cuarto mundo de TypeScript, «Tipos que calculan» (`tipos-que-calculan`), al final de `typescript.json`.
+  - Tres niveles y su jefe:
+    - `as-const-y-satisfies`: `satisfies` frente a la anotación y a `as`, y `as const` hasta el fondo.
+    - `tipos-mapeados`: `[K in keyof T]`, `?`, `readonly`, `-?`, `-readonly`, `T[K]` y los modificadores que se conservan.
+    - `condicionales-e-infer`: el condicional que se reparte (y `[T] extends [U]`, que no), `never`, `infer` y los template literal types.
+    - Más `jefe-tipos-que-calculan`.
+  - 46 ejercicios (12 + 12 + 12 + 10), una animación `code` en cada lección, con líneas de 35 caracteres o menos, y `feedback` en cada opción equivocada (`loop.py cobertura`: 62 de 62, y 8 de 8 bugs con `lineFeedback`).
+  - Dos trampas:
+    - `esclusa`: `as` deja pasar una clave mal escrita y `satisfies` no;
+    - `reactor`: `Object.keys` trae una clave que el tipo no nombra.
+  - README: 152 mundos, 593 niveles, 6699 ejercicios y 75 trampas, contados de las semillas.
+- Por qué: el parte dio ISSUE con 6 pedidos del dueño. La sesión pidió preferir #231, #233 o #234 y comprobar cada salida con la herramienta real.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 163, frontend: tests: 3006, backend: tests: 355`.
+  - tsc 6.0.3 (el de `frontend/package.json`), con `--strict`. Un script en una carpeta temporal lee la semilla y comprueba:
+    - cada `err` de las animaciones: mismo texto y misma línea;
+    - cada bug: falla solo en su línea;
+    - cada `order`: compila e imprime en Node 22 lo que dice su consigna.
+
+    Salió `FALLAS 0`, antes y después de la revisión.
+  - Cada «¿qué tipo queda?», con aserciones `Expect<Equal<…>>`, sin errores de tsc.
+  - Las opciones de las dos trampas, corridas en Node: `abrir('nave')`/`abrir('espacio')` y `cargar(5)`/`cargar(905)`, como dicen sus `outputs`.
+  - `npx vitest run src/content/`: `Tests 114 passed (114)`.
+  - Puerta: `verificar: VERDE (183 s)` y, tras la revisión, `verificar: VERDE (181 s)`, las dos con `PUERTA VERDE · sello guardado`.
+  - `npx playwright test --trace off` completa, antes y después de la revisión: `110 passed`.
+  - Los cuatro niveles, jugados enteros en Chromium a 390 px con un spec temporal (borrado) y el progreso anterior sembrado: 3 de 3 estrellas y scrollWidth de 390 o menos.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Repitió todo con tsc 6.0.3 y Node 22 sin diferencias. Lo que encontró quedó arreglado en el segundo commit:
+  - `¿A qué equivale Size?` repetía casi igual el #9 de `jefe-avanzado`. Ahora pregunta `keyof typeof` de un `as const satisfies`. El de `SIZES` pasó a `UI.sizes`, con `as const` hasta el fondo, para no repetir `uniones-y-literales`.
+  - En la trampa de la esclusa, la buena era la única con `activo: true`. Ahora las cuatro lo traen: `activo` es opcional y solo `satisfies` atrapa la clave mal escrita.
+  - La lección de condicionales:
+    - dice que solo se reparte con `T` solo;
+    - suma `Promise<infer V>`, que usaba el jefe, y un template con `as const`;
+    - un ejercicio flojo se cambió por uno de `[T] extends [string]`.
+  - Respuestas aceptadas que faltaban: `as const satisfies`, `circle` sin comillas, comillas mezcladas y `{ port?: number, }`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: ninguna aparte de `docs/CONTENIDO.md`, la regla del modo CONTENIDO; el sentido de cada respuesta, comprobado con tsc y Node.
+- Issues: Refs #231
+- PR: #252
