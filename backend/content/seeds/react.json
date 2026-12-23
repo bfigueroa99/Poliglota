@@ -210,7 +210,12 @@
                 "  );",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Un componente es una función cuyo nombre empieza con mayúscula. Correcto.",
+                "1": "Una constante común antes del `return`: aquí va el código que prepara los datos.",
+                "2": "El paréntesis deja escribir el JSX en varias líneas."
+              }
             },
             {
               "kind": "input",
@@ -688,7 +693,13 @@
                 "  );",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Recibe `names` de las props. Correcto.",
+                "1": "El paréntesis deja escribir el JSX en varias líneas.",
+                "2": "La lista `<ul>` es la que envuelve a los elementos: no necesita nada más.",
+                "4": "Solo cierra la lista."
+              }
             },
             {
               "kind": "order",
@@ -730,7 +741,13 @@
                 "  );",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Recibe `names` de las props. Correcto.",
+                "1": "Este `return` es el del componente, y devuelve el JSX. Está bien.",
+                "2": "La lista `<ul>` sí se dibuja, pero queda vacía.",
+                "4": "Solo cierra la lista."
+              }
             },
             {
               "kind": "input",
@@ -974,7 +991,15 @@
                 "  );",
                 "}"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "Recibe `members` de las props. Correcto.",
+                "1": "El paréntesis deja escribir el JSX en varias líneas.",
+                "2": "La lista `<ul>` no necesita `key`: no sale de un `map`.",
+                "3": "La flecha usa paréntesis, así que devuelve el JSX sin escribir `return`. Está bien.",
+                "5": "Solo cierra la flecha y el `map`.",
+                "6": "Solo cierra la lista."
+              }
             },
             {
               "kind": "bug",
@@ -2244,7 +2269,12 @@
                 "<button onClick={() => setQty(qty + 1)}>Más</button>",
                 "<p>{qty} × 5 = {total}</p>"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "La cantidad sí es estado: la persona la cambia.",
+                "2": "El botón pone la cantidad nueva, y se ve en la pantalla: esta parte funciona.",
+                "3": "Muestra los dos valores tal como están. La cantidad cambia; el total ya llega mal."
+              }
             },
             {
               "kind": "input",
@@ -2803,7 +2833,14 @@
                 "  }",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Un reductor recibe el estado y la acción. Correcto.",
+                "1": "Elige qué hacer según el tipo de la acción: es lo habitual.",
+                "2": "El nombre de la acción es el que manda el botón. Aquí sí entra.",
+                "4": "El caso por defecto cubre las acciones que no se conocen.",
+                "5": "Ante una acción desconocida, devolver el mismo estado es lo correcto."
+              }
             },
             {
               "kind": "input",
@@ -3148,7 +3185,11 @@
                 "  return <input value={name} onChange={setName} />;",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "El componente no recibe props, y no las necesita.",
+                "1": "El estado parte como un texto vacío: es lo que un campo de texto espera."
+              }
             },
             {
               "kind": "order",
@@ -5492,7 +5533,13 @@
                 "  return <Gauge range={[0, 100]} />;",
                 "}"
               ],
-              "answer": 6
+              "answer": 6,
+              "lineFeedback": {
+                "0": "`memo` está bien puesto: compara las props y evita dibujar si no cambiaron.",
+                "1": "Lee los dos extremos del rango. No provoca ningún render.",
+                "4": "`Panel` es un componente común.",
+                "5": "El tic cambia el estado y dibuja `Panel` otra vez: eso es lo esperado. La pregunta es por qué arrastra a `Gauge`."
+              }
             },
             {
               "kind": "order",

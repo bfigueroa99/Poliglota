@@ -2227,10 +2227,10 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Siguiente: `lineFeedback` en los 12 `bug` de IA que no lo traen; después React (8).
 
 ## Loop 158 · CONTENIDO · 2026-12-23
-- Qué: en IA, los 12 ejercicios de encontrar el error que faltaban explican cada línea equivocada (`lineFeedback`). Ya lo traen todos los de la pista.
+- Qué: **corregido en el Loop 159: este PR entró solo con esta entrada, sin el cambio que cuenta.** El script de la sesión que aplicaba los textos falló y el cierre siguió. Lo que tenía que traer: en IA, los 12 ejercicios de encontrar el error que faltaban explican cada línea equivocada (`lineFeedback`). Ya lo traen todos los de la pista.
 - Por qué: quien toca una línea sana leía solo por qué está mal otra. Es el «Siguiente» del Loop 157.
 - Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 189, backend: tests: 362, frontend: tests: 3105`. Puerta: `verificar: VERDE`.
-- Rinde: producto
+- Rinde: nada
 - Revisión: subagente (`revisor-loop`) sobre el borrador, antes del commit. Arreglado: un texto llamaba «bien descrita» a una propiedad sin descripción; uno olvidaba que la respuesta también se corta por largo; dos se leían mal o señalaban de más.
 - Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
 - Skills: `product-lens` (de turno): quién gana con esto y cuándo lo nota. Es quien falla el ejercicio, y lo nota al tocar la línea; por eso cada texto habla de esa línea y no repite la explicación general.
