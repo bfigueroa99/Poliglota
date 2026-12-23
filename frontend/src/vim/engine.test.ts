@@ -2148,6 +2148,16 @@ describe('Retroceso y espacio pasan de línea (#207)', () => {
     ['ab\ncd\nef', '<C-v><Space><Space><Space>d', [0, 0], 'b\nd\nef', [0, 0]],
     ['ab\ncd\nef', 'd<BS>.', [2, 0], 'ab\ncef', [1, 1]],
     ['ab\ncd\nef', 'd3<Space>.', [0, 0], 'ef', [0, 0]],
+    ['ab\ncd', 'i<C-o><BS>X<Esc>', [1, 0], 'abX\ncd', [0, 2]],
+    ['ab\ncd', 'R<C-o><BS>X<Esc>', [1, 0], 'abX\ncd', [0, 2]],
+    ['ab\ncd', 'i<C-o>2<BS>X<Esc>', [1, 0], 'aXb\ncd', [0, 1]],
+    ['ab\ncd', 'i<C-o>y<BS>X<Esc>', [1, 0], 'abX\ncd', [0, 2]],
+    ['ab\ncd\n\nef', 'd3<BS>p', [1, 0], 'cd\nab\n\nef', [1, 0]],
+    ['ab\ncd\n\nef', 'c3<BS>X<Esc>p', [1, 0], 'Xcd\nab\n\nef', [1, 0]],
+    ['ab\n cd\n\nef', 'd3<BS>p', [1, 0], ' cd\nab\n\nef', [1, 0]],
+    [' ab\ncd\n\nef', 'c4<BS>X<Esc>p', [1, 0], 'Xcd\n ab\n\nef', [1, 1]],
+    ['ab\ncd\nef', 'd6<BS>p', [2, 0], 'ef\nab\ncd', [1, 0]],
+    ['ab\ncd\nef', 'd2<BS>P', [2, 0], 'ab\ncd\nef', [1, 1]],
   ];
   it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
     const v = run(start, keys, at);

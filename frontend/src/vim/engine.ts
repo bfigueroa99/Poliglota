@@ -853,12 +853,14 @@ export class Vim {
         r--;
         // `d<BS>` y `c<BS>` se llevan el salto de línea, no el último carácter; en visual, el cursor queda sobre el salto.
         const len = this.lineLen(r);
-        const onBreak = this.byChars || (forOp && (this.opName === 'd' || this.opName === 'c'));
-        c = onBreak ? len : charStart(this.lines[r], Math.max(0, len - 1));
-        wrapped = forOp && onBreak && len > 0;
+        // Tras `<C-o>` también: lo que se escriba va al final de esa línea.
+        const takesBreak = forOp && (this.opName === 'd' || this.opName === 'c');
+        c = takesBreak || this.byChars || this.restartEdit ? len : charStart(this.lines[r], Math.max(0, len - 1));
+        wrapped = takesBreak && len > 0;
       }
     }
-    return { pos: [r, c], type: 'exclusive', exact: wrapped };
+    // De la columna 0 a la columna 0 son líneas enteras: así las guarda el registro.
+    return { pos: [r, c], type: 'exclusive', exact: wrapped && (c > 0 || this.opName === 'c') };
   }
 
   /**
@@ -1516,8 +1518,10 @@ export class Vim {
           this.setCursor(start);
         }
         return true;
-      case 'c':
-        if (!empty) this.store(reg, text, linewise, 'delete', undefined, range.regOne);
+      case 'c': {
+        // De la columna 0 a la columna 0 de más abajo, `op_yank` guarda líneas enteras aunque el cambio sea por caracteres.
+        const lines = !linewise && range.exact && type === 'exclusive' && endEx[0] > start[0] && start[1] === 0 && endEx[1] === 0;
+        if (!empty) this.store(reg, lines ? text.slice(0, -1) : text, linewise || lines, 'delete', undefined, range.regOne);
         if (linewise) {
           const indent = indentOf(this.lines[r1]);
           this.splice(r1, r2 - r1 + 1, indent);
@@ -1529,6 +1533,7 @@ export class Vim {
           this.startInsert('c', 1, start);
         }
         return true;
+      }
       case '>':
       case '<': {
         const top = linewise ? r1 : start[0];
