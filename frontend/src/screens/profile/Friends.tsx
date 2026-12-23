@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { api, type ApiResult, type FriendsList } from '../../api';
+import { sharedMilestone } from '../../core/friendStreak';
 import { hrefFor, useGame } from '../../state';
 import { Flame } from '../../ui/common';
 import { FRIENDS_SECTION, focusSection } from '../../ui/focus';
@@ -76,6 +77,17 @@ function InvitedGuest({ online }: { online: boolean }) {
         )}
       </div>
     </section>
+  );
+}
+
+/** El festejo de 7, 30 o 100 días compartidos. Dura una semana (core/friendStreak.ts) y solo está aquí: sin avisos. */
+function Milestone({ days }: { days: number }) {
+  const milestone = sharedMilestone(days);
+  if (milestone === null) return null;
+  return (
+    <span className="friends-milestone">
+      <span aria-hidden="true">🎉 </span>¡Cumplieron {milestone} días compartiendo la racha!
+    </span>
   );
 }
 
@@ -250,6 +262,7 @@ function FriendsCard({ username, invitedWith, onUsed }: { username: string; invi
                     <span className="friends-who">
                       <strong>{f.username}</strong>
                       <span>{f.days > 0 ? `Racha de ${plural(f.days, 'día')}` : 'Todavía sin racha'}</span>
+                      <Milestone days={f.days} />
                       <span className="muted small">
                         {f.days > 0 ? 'Cuenta hasta ayer.' : 'Empieza al día siguiente de que jueguen los dos.'}
                       </span>

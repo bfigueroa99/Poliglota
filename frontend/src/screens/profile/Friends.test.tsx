@@ -65,7 +65,7 @@ describe('la racha con amigos', () => {
     list = {
       ...EMPTY,
       friends: [
-        { id: 'f1', username: 'beto', days: 12 },
+        { id: 'f1', username: 'beto', days: 15 },
         { id: 'f2', username: 'cami', days: 1 },
         { id: 'f3', username: 'dani', days: 0 },
       ],
@@ -73,9 +73,35 @@ describe('la racha con amigos', () => {
     serve();
     const { card } = await openFriends();
     const rows = within(within(card).getByRole('list', { name: 'Con quién compartes la racha' })).getAllByRole('listitem');
-    expect(rows[0]).toHaveTextContent('betoRacha de 12 díasCuenta hasta ayer.');
+    expect(rows[0]).toHaveTextContent('betoRacha de 15 díasCuenta hasta ayer.');
     expect(rows[1]).toHaveTextContent('camiRacha de 1 díaCuenta hasta ayer.');
     expect(rows[2]).toHaveTextContent('daniTodavía sin rachaEmpieza al día siguiente de que jueguen los dos.');
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('festeja 7, 30 y 100 días compartidos en la fila de esa persona, durante una semana', async () => {
+    list = {
+      ...EMPTY,
+      friends: [
+        { id: 'f1', username: 'beto', days: 7 },
+        { id: 'f2', username: 'cami', days: 6 },
+        { id: 'f3', username: 'dani', days: 36 },
+        { id: 'f4', username: 'eli', days: 37 },
+        { id: 'f5', username: 'fran', days: 100 },
+      ],
+    };
+    serve();
+    const { card } = await openFriends();
+    const rows = within(within(card).getByRole('list', { name: 'Con quién compartes la racha' })).getAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent('betoRacha de 7 días🎉 ¡Cumplieron 7 días compartiendo la racha!Cuenta hasta ayer.');
+    expect(rows[1]).not.toHaveTextContent('Cumplieron');
+    expect(rows[2]).toHaveTextContent('¡Cumplieron 30 días compartiendo la racha!');
+    expect(rows[3]).not.toHaveTextContent('Cumplieron');
+    expect(rows[4]).toHaveTextContent('¡Cumplieron 100 días compartiendo la racha!');
+    // El festejo es texto de la fila, no un aviso: nada lo anuncia por su cuenta ni se lleva el foco.
+    expect(within(card).getByRole('status')).toHaveTextContent('');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(card).not.toContainElement(document.activeElement as HTMLElement);
     expect(await axeViolations()).toEqual([]);
   });
 

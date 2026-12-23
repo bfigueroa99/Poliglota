@@ -4260,6 +4260,12 @@ a.path-link:hover {
   overflow-wrap: anywhere;
 }
 
+/* El festejo de 7, 30 o 100 días compartidos: en la misma fila, con el acento y sin moverse. */
+.friends-milestone {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
 .friends-actions {
   display: flex;
   flex-wrap: wrap;
