@@ -954,7 +954,11 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *La práctica* guarda su lugar: la pista y, si es la de un mundo o el repaso rápido de un nivel, ese mundo o ese
     nivel. Cada una la retoma solo su enlace (la de un mundo no se sigue desde la de la pista entera), y el inicio la
     ofrece con ese enlace mientras su pista, su mundo o su nivel sigan. Retomada, la primera ronda trae los ejercicios
-    que tenía; «Otra ronda» arma otra, como siempre. Como el repaso, no ocupa el lugar hasta la primera respuesta.
+    que tenía; «Otra ronda» arma otra, como siempre. Como el repaso, no ocupa el lugar hasta la primera respuesta. Si su
+    mundo o su nivel ya no está, o uno de sus ejercicios cambió, empieza de nuevo y lo guardado se olvida.
+  - *La práctica no pisa lo que cuesta perder*: la práctica y repasar por adelantado se juegan cuando sea y empezarlas
+    de nuevo no cuesta nada, así que no reemplazan la partida a medias de un nivel, de un legendario ni de una prueba:
+    con una de esas guardada, se juegan sin guardarse. Otra práctica, el repaso o el reto, sí los reemplazan.
   - *Repasar por adelantado* es de su día, como el repaso: al día siguiente ya no se sigue ni se ofrece. Tampoco
     mientras haya repaso de hoy (la fusión con el servidor pudo traerlo), que va primero; el inicio lleva a él.
   - *Todavía no*: el desafío empieza de cero al recargar. Se abre desde el cierre de una ronda limpia y no tiene

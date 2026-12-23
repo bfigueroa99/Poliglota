@@ -5,12 +5,12 @@
 // donde retomarlo.
 // «Recargar» aquí es desmontar la app y montarla otra vez sobre el mismo localStorage.
 
-import { cleanup, screen } from '@testing-library/react';
+import { act, cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BUNDLED_TRACKS, loadBundledTrack } from '../content';
 import { addDays, dayOf, type LevelRecord } from '../core/game';
-import { loadSavedPlay } from '../core/resume';
+import { loadSavedPlay, saveSavedPlay, type SavedPlay } from '../core/resume';
 import { exerciseKey } from '../core/review';
 import { pickPractice, QUICK_SIZE } from '../core/rounds';
 import type { ChoiceExercise, InputExercise, Track } from '../core/types';
@@ -57,6 +57,45 @@ async function answer(text: string) {
 afterEach(() => {
   vi.useRealTimers();
 });
+
+/** Deja terminar lo que la pantalla carga (las pistas) y lo que hace al terminar. */
+async function settle() {
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 300));
+  });
+}
+
+/** Una partida guardada de la práctica, de ejercicios de verdad (por su clave). */
+function practicePlay(patch: Partial<SavedPlay> & { keys: string[] }): SavedPlay {
+  const { keys, ...rest } = patch;
+  return {
+    version: 1,
+    id: 'practica12345',
+    savedAt: Date.now(),
+    kind: 'practice',
+    trackId: 'python',
+    title: 'Práctica de Python',
+    items: keys.map((key) => ({ key })),
+    queue: keys.map((_, i) => i),
+    turn: { index: 0, attempt: 0, hint: false, gaveUp: false },
+    hearts: 0,
+    solved: 0,
+    mistakes: 0,
+    overPar: 0,
+    underPar: 0,
+    belowGoal: 0,
+    combo: 0,
+    maxCombo: 0,
+    streak: 0,
+    attempts: 0,
+    elapsedMs: 0,
+    costly: [],
+    firstTry: [],
+    seen: [],
+    solvedSet: [],
+    ...rest,
+  };
+}
 
 describe('una práctica a medias', () => {
   it('abrirla no la guarda; tras la primera respuesta, recargar sigue en el ejercicio siguiente con el error en la cola', async () => {
@@ -282,6 +321,10 @@ describe('repasar por adelantado a medias', () => {
     cleanup();
     renderApp('#repaso-adelantado');
     expect(await screen.findByRole('heading', { level: 1, name: 'Primero, el repaso de hoy' })).toBeInTheDocument();
+    // También cuando ya cargaron las pistas: lo guardado no se retoma por encima del repaso de hoy.
+    await settle();
+    expect(screen.getByRole('heading', { level: 1, name: 'Primero, el repaso de hoy' })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Tu respuesta' })).not.toBeInTheDocument();
 
     // La de ayer: el repaso por adelantado de hoy empieza de nuevo.
     cleanup();
@@ -295,5 +338,75 @@ describe('repasar por adelantado a medias', () => {
     await screen.findByRole('textbox', { name: 'Tu respuesta' });
     expect(prompt()).toBe(sooner.ex.prompt);
     expect(screen.getByRole('progressbar', { name: 'Avance' })).toHaveAttribute('aria-valuetext', '0 de 2 ejercicios');
+  });
+});
+
+describe('lo que la práctica guardada no hace', () => {
+  const python = BUNDLED_TRACKS.find((t) => t.id === 'python')!;
+  const level = python.worlds[0].levels[0];
+  const at = '2026-11-01T12:00:00.000Z';
+
+  async function keysOf(n: number) {
+    const track = (await loadBundledTrack('python')) as Track;
+    const lv = track.worlds[0].levels[0];
+    return { lv, keys: lv.exercises.slice(0, n).map((ex) => exerciseKey('python', lv.id, ex)) };
+  }
+
+  it('no pisa la partida a medias de un nivel: la práctica se juega sin guardarse', async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    // Un nivel a medias, guardado por el reproductor.
+    renderWithGame(<Player spec={spec({ mode: 'level', hearts: 3, practice: undefined, level: { trackId: 'vim', levelId: 'prueba', boss: false }, title: 'Nivel de prueba' })} />);
+    await user.click(button('3'));
+    await user.keyboard('{Enter}');
+    const levelPlay = loadSavedPlay()!;
+    expect(levelPlay).toMatchObject({ levelId: 'prueba', mistakes: 1 });
+
+    cleanup();
+    renderWithGame(<Player spec={spec()} />);
+    await user.click(button('3'));
+    await user.keyboard('{Enter}');
+    await user.click(button('Continuar'));
+    expect(loadSavedPlay()).toEqual(levelPlay);
+
+    // Otra práctica a medias, en cambio, sí se reemplaza.
+    cleanup();
+    saveSavedPlay(practicePlay({ keys: ['python/x/1'] }));
+    renderWithGame(<Player spec={spec()} />);
+    await user.click(button('3'));
+    await user.keyboard('{Enter}');
+    expect(loadSavedPlay()).toMatchObject({ kind: 'practice', trackId: 'vim', mistakes: 1 });
+  });
+
+  it('retomada, sigue marcando «Ejercicio difícil» donde lo marcaba', async () => {
+    const { keys } = await keysOf(2);
+    seedProgress({ levels: { [`python/${level.id}`]: { stars: 2, completions: 1, firstAt: at, lastAt: at, mastery: 2 } } });
+    saveSavedPlay(practicePlay({ keys, items: [{ key: keys[0], hard: true }, { key: keys[1] }] }));
+    renderApp('#practica-python');
+    await screen.findByRole('progressbar', { name: 'Avance' });
+    expect(screen.getByRole('progressbar', { name: 'Avance' })).toHaveAttribute('aria-valuetext', '0 de 2 ejercicios');
+    expect(screen.getByText('Ejercicio difícil')).toBeInTheDocument();
+  });
+
+  it('con un ejercicio que ya no está en la pista, empieza de nuevo y la olvida', async () => {
+    const { keys } = await keysOf(1);
+    seedProgress({ levels: { [`python/${level.id}`]: { stars: 2, completions: 1, firstAt: at, lastAt: at, mastery: 2 } } });
+    saveSavedPlay(practicePlay({ keys: [...keys, 'python/ya-no-esta/abc'] }));
+    renderApp('#practica-python');
+    await screen.findByRole('progressbar', { name: 'Avance' });
+    await settle();
+    expect(screen.getByRole('progressbar', { name: 'Avance' })).not.toHaveAttribute('aria-valuetext', '0 de 2 ejercicios');
+    expect(loadSavedPlay()).toBeNull();
+  });
+
+  it('el repaso rápido a medias del nivel que viene no esconde «Continuar»: son dos cosas', async () => {
+    // Con 3 estrellas y dominio 1, el nivel sigue siendo el que viene (le faltan rondas) y ya tiene repaso rápido.
+    const { keys } = await keysOf(2);
+    seedProgress({ lastTrack: 'python', levels: { [`python/${level.id}`]: { stars: 3, completions: 1, firstAt: at, lastAt: at, mastery: 1 } } });
+    saveSavedPlay(practicePlay({ keys, levelId: level.id, title: `Repaso rápido de «${level.title}»` }));
+    renderApp('');
+    expect(await screen.findByRole('link', { name: `Seguir la partida de «Repaso rápido de «${level.title}»»` })).toHaveAttribute('href', `#repaso-rapido-python--${level.id}`);
+    expect(screen.getByRole('link', { name: `Continuar con «${level.title}»` })).toHaveAttribute('href', `#nivel-python--${level.id}`);
+    expect(await axeViolations()).toEqual([]);
   });
 });

@@ -33,7 +33,7 @@ import { pickRecallCards } from '../core/recall';
 import { CHALLENGE_SIZE, ROUND_NAMES } from '../core/rounds';
 import type { MedalGrade } from '../core/medals';
 import { BOOST_SESSIONS, boostsLeft, monthName, questText, sessionSeconds } from '../core/quests';
-import { clearSavedPlay, closePlay, kindOf, newPlayId, saveSavedPlay, type SavedKind, type SavedPlay } from '../core/resume';
+import { clearSavedPlay, closePlay, kindOf, loadSavedPlay, newPlayId, saveSavedPlay, type SavedKind, type SavedPlay } from '../core/resume';
 import { recordKeyStats, saveDailyShare } from '../core/storage';
 import type { Demo, Exercise, SyntaxId, TrackLike } from '../core/types';
 import { afterPause, canReachAccuracy, DEFAULT_MIN_ACCURACY, draftStats, textId, typingVerdict, type KeyStats, type TypingDraft, type TypingStats } from '../core/typing';
@@ -136,6 +136,9 @@ export interface PlaySpec {
    * lección. `items` tiene que ser el de la partida guardada. */
   resume?: SavedPlay;
 }
+
+/** Las partidas a medias que una práctica o un repaso por adelantado no reemplazan (#240). */
+const STICKY = new Set<SavedKind>(['level', 'legendary', 'placement']);
 
 /** `elsewhere`: la misma partida, retomada en otra pestaña, ya se cerró allá (core/resume.ts): aquí no se cuenta. */
 type Phase = 'lesson' | 'play' | 'done' | 'failed' | 'elsewhere';
@@ -577,6 +580,12 @@ export function Player({ spec }: { spec: PlaySpec }) {
     // ya empezó al dejar atrás sus reglas.
     // Empezar un texto de mecanografía ya es jugarlo: sus errores cuentan.
     if (saveKind !== 'level' && saveKind !== 'legendary' && !ownsSaved.current && !turn.revealed && !turn.hint && !turn.gaveUp && !turn.typingSoFar) return;
+    // La práctica y repasar por adelantado se juegan cuando sea y empezarlas de nuevo no cuesta nada: no pisan la
+    // partida a medias de un nivel, de un legendario o de una prueba, que sí costaría perder. Se juegan sin guardarse.
+    if ((saveKind === 'practice' || saveKind === 'ahead') && !ownsSaved.current) {
+      const other = loadSavedPlay();
+      if (other && other.id !== playId.current && STICKY.has(kindOf(other))) return;
+    }
     let rest = queue;
     let at: SavedPlay['turn'] = { index: turn.index, attempt: turn.attempt, hint: turn.hint, gaveUp: turn.gaveUp, ...(turn.typingSoFar ? { typing: turn.typingSoFar } : {}) };
     if (turn.revealed) {

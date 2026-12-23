@@ -168,6 +168,10 @@ export function AheadSession() {
   const tracks = useFullTracks(trackIds);
   const live = useMemo(() => (tracks ? upcomingExercises(progress.review, tracks, today, AHEAD_SIZE).map(toItem(tracks)) : null), [tracks, progress.review, today]);
   const resumed = useMemo(() => (tracks && saved ? savedItems(saved, tracks) : null), [tracks, saved]);
+  // Uno de sus ejercicios ya no está (el contenido cambió): lo que quedó a medias no se puede seguir, se olvida.
+  useEffect(() => {
+    if (tracks && saved && !resumed) clearSavedPlay(saved.id);
+  }, [tracks, saved, resumed]);
   // Como en el repaso, la lista se fija al empezar: lo que se falla mientras se juega no debe moverla.
   const [session, setSession] = useState<{ items: SessionItem[]; resume?: SavedPlay } | null>(null);
   const current = session ?? (dueToday ? null : resumed && saved ? { items: resumed, resume: saved } : live ? { items: live } : null);
@@ -315,6 +319,10 @@ export function PracticeSession({ trackId, worldIndex, levelId }: { trackId: str
   });
   // La primera ronda de la visita retoma la guardada, si sus ejercicios siguen en la pista; «Otra ronda» arma otra.
   const resumed = useMemo(() => (track && !missing && saved && round === 0 ? savedItems(saved, [track]) : null), [track, missing, saved, round]);
+  // Su mundo o su nivel ya no está, o uno de sus ejercicios cambió: lo que quedó a medias no se puede seguir, se olvida.
+  useEffect(() => {
+    if (track && saved && round === 0 && !resumed) clearSavedPlay(saved.id);
+  }, [track, saved, round, resumed]);
   const items = useMemo(() => {
     if (!track || missing) return null;
     if (resumed) return resumed;
