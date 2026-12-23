@@ -172,8 +172,8 @@ export function VimEditor(props: VimEditorProps) {
     // Fuera de los modos insertar y reemplazar, Tab no es de Vim: se deja pasar para poder salir del editor con el teclado.
     if (key === 'Tab' && !typing(vimRef.current.mode)) return;
     if (key.startsWith('C-') && !SUPPORTED_CTRL.has(key)) return;
-    // Ctrl+v escribiendo texto sigue siendo pegar: el bloque visual se abre desde normal o visual.
-    if (key === 'C-v' && typing(vimRef.current.mode)) return;
+    // Ctrl+v escribiendo texto o un comando sigue siendo pegar: el bloque visual se abre desde normal o visual.
+    if (key === 'C-v' && (typing(vimRef.current.mode) || vimRef.current.mode === 'cmdline')) return;
     e.preventDefault();
     feedKey(key);
   };

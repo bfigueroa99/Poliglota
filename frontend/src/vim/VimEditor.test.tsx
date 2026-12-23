@@ -147,7 +147,7 @@ describe('el bloque visual en pantalla', () => {
     expect(screen.getByText('NORMAL')).toBeInTheDocument();
   });
 
-  it('escribiendo, Ctrl+v no es de Vim: el navegador puede pegar', async () => {
+  it('escribiendo texto o un comando, Ctrl+v no es de Vim: el navegador puede pegar', async () => {
     const user = userEvent.setup();
     render(<VimEditor start="ab" />);
     const editor = screen.getByRole('textbox', { name: /Editor Vim/ });
@@ -157,6 +157,11 @@ describe('el bloque visual en pantalla', () => {
     editor.dispatchEvent(insert);
     expect(insert.defaultPrevented).toBe(false);
     expect(screen.getByText('INSERTAR')).toBeInTheDocument();
+    await user.keyboard('{Escape}:');
+    const cmdline = new KeyboardEvent('keydown', { key: 'v', ctrlKey: true, bubbles: true, cancelable: true });
+    editor.dispatchEvent(cmdline);
+    expect(cmdline.defaultPrevented).toBe(false);
+    expect(screen.getByText('COMANDO')).toBeInTheDocument();
     await user.keyboard('{Escape}');
     const normal = new KeyboardEvent('keydown', { key: 'v', ctrlKey: true, bubbles: true, cancelable: true });
     editor.dispatchEvent(normal);

@@ -52,6 +52,11 @@ interface BlockRect {
 interface Snapshot {
   lines: string[];
   cursor: Pos;
+  /**
+   * La primera línea que guardó el paso aunque no haya cambiado (`u_save` de Vim desde ahí): un bloque guarda todas sus
+   * líneas, y `<C-r>` vuelve al cursor guardado si cae entre ellas.
+   */
+  from?: number;
 }
 
 /** Un paso de rehacer: el texto que vuelve y el paso de deshacer de donde salió, con el cursor de antes del cambio. */
@@ -549,7 +554,7 @@ export class Vim {
    * «abcd» llega a la columna 4, y `5l<C-v>j` sobre «ab» queda en la 2.
    */
   private get byChars(): boolean {
-    return this.mode === 'visual' || this.mode === 'visual-block';
+    return this.mode === 'visual' || this.mode === 'visual-line' || this.mode === 'visual-block';
   }
 
   /** Escribiendo: en modo insertar o reemplazar (los dos son una inserción para deshacer, `.` y la cuenta). */
@@ -739,7 +744,10 @@ export class Vim {
         for (let i = 0; i < n; i++) {
           const next = this.paragraphForward(p[0]);
           if (next === null && i < n - 1) return null;
-          p = next === null ? [this.last, this.lineLen(this.last)] : [next, 0];
+          // Sin otro párrafo, `}` llega al final del buffer: con un operador, hasta el salto de línea; si no, al último
+          // carácter, también en visual (`v}`, `V}` y `<C-v>}` no quedan sobre el salto, como en Vim).
+          const end = this.lineLen(this.last);
+          p = next === null ? [this.last, forOp ? end : Math.max(0, end - 1)] : [next, 0];
         }
         if (cmpPos(p, [r, c]) === 0) return null;
         return { pos: p, type: 'exclusive' };
@@ -1203,7 +1211,10 @@ export class Vim {
     if (reg && /^[A-Z]$/.test(reg)) {
       const low = reg.toLowerCase();
       const prev = this.registers[low];
-      if (prev) {
+      if (prev?.block && block) {
+        // Un bloque que se agrega a otro suma sus piezas como líneas de más, con el ancho del más ancho, como en Vim.
+        value = { text: prev.text + '\n' + text, linewise: false, block: { width: Math.max(prev.block.width, block.width) } };
+      } else if (prev) {
         const sep = prev.linewise || linewise ? '\n' : '';
         value = { text: prev.text + sep + text, linewise: prev.linewise || linewise };
       }
@@ -1634,10 +1645,10 @@ export class Vim {
       return;
     }
     // El paso vuelve a la pila de deshacer tal cual: un `u` después deja el cursor donde lo dejaba el primero.
-    this.undoStack.push({ lines: [...this.lines], cursor: s.undone.cursor });
+    this.undoStack.push({ ...s.undone, lines: [...this.lines] });
     const before = this.lines;
     this.lines = [...s.lines];
-    this.setCursor(this.redoCursor(before, s.undone.cursor));
+    this.setCursor(this.redoCursor(before, s.undone.cursor, s.undone.from));
     this.markMacroCut();
   }
 
@@ -1646,10 +1657,11 @@ export class Vim {
    * de deshacer). Si cae en lo que cambió, o justo encima, vuelve ahí; si no, a la primera línea que cambió, en su
    * primer carácter que no es blanco. Si lo rehecho borró las últimas líneas, al primero que no es blanco de la última.
    */
-  private redoCursor(before: string[], at: Pos): Pos {
+  private redoCursor(before: string[], at: Pos, from?: number): Pos {
     const after = this.lines;
     let first = 0;
     while (first < before.length && first < after.length && before[first] === after[first]) first++;
+    if (from !== undefined) first = Math.min(first, from);
     let tail = 0;
     while (
       tail < before.length - first &&
@@ -2290,7 +2302,7 @@ export class Vim {
     if (BLOCK_PENDING.has(k) || k === 'i' || k === 'a') {
       this.pending = [];
       const what = k === 'i' || k === 'a' ? k + keys[1] : k;
-      this.message = `«${what}» todavía no funciona en el bloque visual: aquí van d, x, y, r, ~, u, U, o y O`;
+      this.message = `«${what}» todavía no funciona en el bloque visual: aquí van d, x, X, D, y, Y, r, ~, u, U, g~, gu, gU, o y O`;
       this.fail();
       return true;
     }
@@ -2308,7 +2320,7 @@ export class Vim {
     const rect = this.blockRect();
     const { top, bottom, left } = rect;
     const right = opts.toEol ? Infinity : rect.right;
-    const before: Snapshot = { lines: [...this.lines], cursor: opts.undoAt ?? [top, left] };
+    const before: Snapshot = { lines: [...this.lines], cursor: opts.undoAt ?? [top, left], from: top };
     this.emptyDelete = null;
     this.lastVisual = [top, bottom];
     this.mode = 'normal';
@@ -2369,7 +2381,15 @@ export class Vim {
         ? { start: [sel.start[0], 0], end: [sel.end[0], 0], type: 'linewise' }
         : { start: sel.start, end: sel.end, type: 'inclusive', exact: true, visual: true };
       this.applyOperator('d', range, '_');
-      if (linewise && !val.linewise) {
+      if (linewise && val.block) {
+        // Por líneas con un registro de bloque: cada pieza es una línea nueva en lugar de las borradas, como en Vim. Si
+        // se borró el buffer entero, queda la línea vacía que no es de nadie: las piezas la reemplazan.
+        const r = sel.start[0];
+        const pieces = val.text.split('\n');
+        const emptied = sel.end[0] - r + 1 === before.lines.length;
+        this.lines.splice(r, emptied ? 1 : 0, ...pieces);
+        this.setCursor([r, this.fnb(r)]);
+      } else if (linewise && !val.linewise) {
         this.lines.splice(sel.start[0], 0, '');
         this.setCursor([sel.start[0], 0]);
         this.put(reg ?? '"', 1, true);

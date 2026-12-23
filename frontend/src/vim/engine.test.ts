@@ -1779,6 +1779,24 @@ describe('bloque visual (Ctrl-v)', () => {
     ['ab\nabcd', '<C-v>jl$O', 'ab\nabcd', 'visual-block', [1, 0]],
     ['ab\nabcd', 'l<C-v>jlO', 'ab\nabcd', 'visual-block', [1, 1]],
     ['abcd\nab', 'lll<C-v>jOd', 'ab\nab', 'normal', [0, 1]],
+    // De la revisión: `Vp` con un bloque, `"A` que agrega un bloque, `Vj<C-v>` desde una línea más larga, `<C-r>` de
+    // un bloque que empieza en líneas vacías y `}` hasta el final del buffer en visual.
+    ['hola\nmundo', '<C-v>jlyVp', 'ho\nmu\nmundo', 'normal', [0, 0]],
+    ['hola\nmundo', '<C-v>jlyVP', 'ho\nmu\nmundo', 'normal', [0, 0]],
+    ['hola\nmundo', '<C-v>jlyjVp', 'hola\nho\nmu', 'normal', [1, 0]],
+    ['hola', '<C-v>lyVp', 'ho', 'normal', [0, 0]],
+    ['hola\nmundo', '<C-v>jlyVjp', 'ho\nmu', 'normal', [0, 0]],
+    ['  hola\nmundo', '<C-v>jllyjVp', '  hola\n  h\nmun', 'normal', [1, 2]],
+    ['hola\nmundo', '<C-v>jl"ay<C-v>j"Ay"aP', 'hohola\nmumundo\nh\nm', 'normal', [0, 0]],
+    ['hola\nmundo', '<C-v>jl"ay<C-v>j"Ay"ap', 'hhoola\nmmuundo\n h\n m', 'normal', [0, 1]],
+    ['abcdef\nab', 'llVj<C-v>d', 'abdef\nab', 'normal', [0, 2]],
+    ['abcdef\nab', 'llVj', 'abcdef\nab', 'visual-line', [1, 2]],
+    ['abc\n\n\nabc', 'j<C-v>jjldu<C-r>', 'abc\n\n\nc', 'normal', [1, 0]],
+    ['abc\nx\nabcd', 'l<C-v>jjlr*u<C-r>', 'a**\nx\na**d', 'normal', [0, 1]],
+    ['x\ntres', 'v}', 'x\ntres', 'visual', [1, 3]],
+    ['x\ntres', 'V}', 'x\ntres', 'visual-line', [1, 3]],
+    ['x\ntres', '<C-v>}', 'x\ntres', 'visual-block', [1, 3]],
+    ['x\ntres', 'd}', '', 'normal', [0, 0]],
   ];
   it.each(cases)('%j con %s', (text, keys, expected, mode, cursor) => {
     const v = run(text, keys);
