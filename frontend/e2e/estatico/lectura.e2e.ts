@@ -12,6 +12,7 @@ import { expect, test } from '../fixtures/prueba';
 import { App, CLAVE_PROGRESO } from '../paginas/App';
 import { revisarConAxe, sinScrollHorizontal } from '../paginas/diseno';
 import { Inicio } from '../paginas/Inicio';
+import { Mapa } from '../paginas/Mapa';
 import { Nivel } from '../paginas/Nivel';
 import { Perfil } from '../paginas/Perfil';
 import { Practica } from '../paginas/Practica';
@@ -317,6 +318,56 @@ for (const ancho of [320, 390]) {
       await sinScrollHorizontal(page, 'inicio sin la partida a medias');
       expect(await recortadoEnLaPortada(page), 'inicio sin la partida a medias').toEqual([]);
       expect((await revisarConAxe(page)).faltas, 'inicio con la letra al 200 %').toEqual([]);
+    });
+  });
+}
+
+// Issue #270: lo que el inicio (#266) dejó desbordado con la letra del navegador al 200 %. A 320 px, los selects de
+// Ajustes y la tabla de «Tu año» llegaban a 339 px, y el mapa de Vim a 322; a 768 px, la vitrina y las medallas, a 807.
+// Quien jugó todo el primer mundo de Vim en el año (diciembre: «Tu año» sale sola) ve en el perfil su año, sus medallas
+// y su vitrina, y en el mapa el mundo terminado y el siguiente.
+for (const { ancho, pantallas } of [
+  { ancho: 320, pantallas: ['perfil', 'mapa de Vim'] },
+  { ancho: 768, pantallas: ['perfil'] },
+]) {
+  test.describe(`a ${ancho} px con la letra del navegador al 200 %`, () => {
+    test.use({ viewport: { width: ancho, height: 900 } });
+
+    test(`no se desborda: ${pantallas.join(' ni el ')}`, async ({ page }) => {
+      await page.clock.setFixedTime(AHORA);
+      await letraDelNavegadorAl200(page);
+      const [mundo] = nivel('vim').pista.worlds;
+      if (!mundo) throw new Error('La pista de Vim no tiene mundos');
+      const at = '2026-12-20T15:00:00.000Z';
+      const progreso: Progress = {
+        ...emptyProgress(),
+        onboarded: true,
+        xp: 400,
+        levels: Object.fromEntries(mundo.levels.map((l) => [`vim/${l.id}`, { stars: 3, completions: 1, firstAt: at, lastAt: at }])),
+        history: { '2026-12-20': 400 },
+        streak: { count: 1, best: 1, lastDay: '2026-12-20' },
+      };
+      await page.addInitScript(
+        ({ clave, progreso }) => {
+          if (localStorage.getItem(clave) === null) localStorage.setItem(clave, JSON.stringify(progreso));
+        },
+        { clave: CLAVE_PROGRESO, progreso },
+      );
+
+      const perfil = new Perfil(page);
+      await perfil.abrir();
+      await expect(page.getByRole('combobox', { name: 'Tamaño del texto' })).toBeVisible();
+      expect((await letra(page)).raiz).toBe(32);
+      await expect(page.getByRole('heading', { name: /Tu 2026 en Políglota/ })).toBeVisible();
+      await sinScrollHorizontal(page, `perfil a ${ancho} px`);
+      expect((await revisarConAxe(page)).faltas, `perfil a ${ancho} px`).toEqual([]);
+
+      if (pantallas.includes('mapa de Vim')) {
+        await new Mapa(page).abrir('vim');
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await sinScrollHorizontal(page, `mapa de Vim a ${ancho} px`);
+        expect((await revisarConAxe(page)).faltas, `mapa de Vim a ${ancho} px`).toEqual([]);
+      }
     });
   });
 }

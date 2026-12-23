@@ -1850,6 +1850,9 @@ html:has(.topbar) {
   position: relative;
   z-index: 1;
   max-width: 100%;
+  /* Baja de su contenido para dejarles lugar al repaso y al modo legendario: con la letra del navegador al 200 %,
+     «Insertar y corregir» no bajaba de su palabra más larga y la fila medía 305 px en un mapa de 288 (issue #270). */
+  min-width: 0;
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 
@@ -1928,6 +1931,9 @@ a.path-link:hover {
 .node-title {
   font-family: var(--font-display);
   font-weight: 600;
+  /* Con el enlace angosto (arriba), una palabra que no cabe se parte con guion por sílabas; `anywhere`, de respaldo. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 /* Bloqueado: se apaga el nombre, no el nodo (opaco, tapa el trazo que pasa por detrás; ya va en gris y punteado). */
@@ -4001,6 +4007,13 @@ a.path-link:hover {
 
 .profile-card h1 {
   margin: 0;
+  /* El rango junto a su insignia: con la letra del navegador al 200 %, «Aprendiz» medía 212 px en los 156 que le deja
+     la insignia en un teléfono de 320, y el perfil se salía (issue #270). El piso baja a 10vw (32 px a 320; con la letra
+     normal, 10vw no baja de 1.6rem hasta los 256 px) y un rango largo («Programador») se parte con guion por sílabas,
+     con `anywhere` de respaldo. */
+  font-size: clamp(min(1.6rem, 10vw), 3.6vw, 2.2rem);
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .profile-card p,
@@ -4041,7 +4054,10 @@ a.path-link:hover {
 
 .achievement-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  /* El ancho mínimo va en rem, no en px (son los 230 px de siempre con la letra normal): con la letra del navegador al
+     200 %, tres columnas de 234 px no le alcanzaban a «Bajo par» y su frase, y a 768 px el perfil medía 781 (issue
+     #270, e2e/estatico/lectura.e2e.ts). `min(100%, …)`: en un teléfono angosto, una columna que no pasa de la tarjeta. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.375rem), 1fr));
   gap: 10px;
 }
 
@@ -4117,6 +4133,8 @@ a.path-link:hover {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  /* Un contenedor, para que la letra de los selects se mida contra su ancho (abajo). */
+  container-type: inline-size;
 }
 
 .setting {
@@ -4128,6 +4146,12 @@ a.path-link:hover {
 }
 
 .setting select {
+  /* Un select mide su opción más larga y no la parte: con la letra del navegador al 200 %, «Según el sistema» medía
+     302 px en una tarjeta de 246 y el perfil se salía en un teléfono de 320 (issue #270). Ahí, y solo ahí, la letra
+     baja a 10cqi (25 px en esa tarjeta) para que la opción se lea entera; con la letra normal, 10cqi no baja del
+     1em hasta una tarjeta de 160 px. `max-width` queda de respaldo: antes cortado que fuera de la página. */
+  max-width: 100%;
+  font-size: min(1em, 10cqi);
   padding: 8px 10px;
   background: var(--surface);
   color: var(--text);
@@ -4274,10 +4298,12 @@ a.path-link:hover {
   gap: 10px;
 }
 
-/* Las mascotas y los accesorios, de a uno o de a tres. */
+/* Las mascotas y los accesorios, de a uno o de a tres. El mínimo, en rem (los 220 px de siempre con la letra normal):
+   con la letra del navegador al 200 %, «Se compra en la tienda: 50 monedas» no cabía en un tercio y el perfil se salía
+   a 768 px (issue #270). */
 .look-mascots,
 .look-accessories {
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.75rem), 1fr));
 }
 
 .look-tile {
@@ -6622,6 +6648,12 @@ h2[tabindex='-1']:focus,
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  /* La pastilla no pasa del ancho del mundo: con la letra del navegador al 200 %, «Superpoderes» sola no cabía junto
+     al libro y el mapa de Vim medía 322 px en un teléfono de 320 (issue #270). El nombre se parte con guion por
+     sílabas (`lang="es"`), y `anywhere` queda de respaldo, como en las fichas del camino. */
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   margin: 0;
   padding: 6px 12px;
   border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
@@ -6781,7 +6813,10 @@ h2[tabindex='-1']:focus,
 .calendar td {
   height: 34px;
   border-radius: 50%;
-  font-size: var(--text-sm);
+  /* Siete columnas tienen que caber en la tarjeta: con la letra del navegador al 200 %, «31» a 28 px hacía columnas de
+     38 y el calendario medía 337 px en un teléfono de 320 (issue #270). Ahí, y solo ahí, la cifra baja a 6.5vw (21 px a
+     320); con la letra normal, 6.5vw no baja de var(--text-sm) hasta los 215 px. */
+  font-size: min(var(--text-sm), 6.5vw);
 }
 
 .cal-played {
