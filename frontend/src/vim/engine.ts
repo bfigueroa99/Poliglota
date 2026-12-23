@@ -485,6 +485,8 @@ export class Vim {
    */
   private jump: Pos | null = [0, 0];
   private jumpBefore: Pos | null = null;
+  /** Dentro de un `:g`: el salto se anotó una vez, antes de sus comandos. */
+  private inGlobal = false;
 
   constructor(text: string, cursor: Pos = [0, 0]) {
     this.lines = text.split('\n');
@@ -659,6 +661,7 @@ export class Vim {
 
   /** Anota de dónde sale un salto, como `setpcmark` de Vim. */
   private setJump(): void {
+    if (this.inGlobal) return;
     this.jumpBefore = this.jump;
     this.jump = this.cursor;
   }
@@ -1095,8 +1098,8 @@ export class Vim {
     this.opStart = opStart;
     if (p.motion && REG_ONE_MOTIONS.has(p.motion)) range.regOne = true;
     this.applyOperator(op, range, p.reg);
-    // `y'a` y `ygg` dejan el cursor donde llegó el movimiento, si es antes.
-    if (op === 'y' && p.motion) this.setCursor(opStart);
+    // `y'a` y `ygg` dejan el cursor donde llegó el movimiento, si es antes; `y_` no lo mueve.
+    if (op === 'y' && p.motion && p.motion !== '_') this.setCursor(opStart);
     // `guu`, `gUU` y `g~~` dejan el cursor ahí mismo: en el primer no blanco de la línea o, con un conteo, donde estaba.
     if (p.double && (op === 'gu' || op === 'gU' || op === 'g~')) this.setCursor(opStart);
   }
@@ -1666,7 +1669,7 @@ export class Vim {
         this.playMacro(p.arg === '@' ? this.lastMacro : p.arg!, n);
         return;
       case 'm':
-        if (/^[a-z]$/.test(p.arg!)) this.marks[p.arg!] = this.cursor;
+        if (/^[a-z]$/.test(p.arg!)) this.marks = { ...this.marks, [p.arg!]: this.cursor };
         else if (p.arg === "'" || p.arg === '`') {
           // Lo pidió el jugador: queda aunque el cursor no se mueva después.
           this.setJump();
@@ -3284,7 +3287,7 @@ export class Vim {
       const vis = this.lastVisual;
       if (m === '<' && vis) row = Math.min(vis.start[0], vis.end[0]);
       else if (m === '>' && vis) row = Math.max(vis.start[0], vis.end[0]);
-      else row = this.markPos(m)?.[0] ?? null;
+      else row = this.markPos(m)?.[0] ?? Infinity;
       i += 2;
     }
     while (s[i] === '+' || s[i] === '-') {
@@ -3312,6 +3315,11 @@ export class Vim {
       if (s[i] === ',') {
         [r2, i] = this.parseAddress(s, i + 1);
       }
+    }
+    if (r1 === Infinity || r2 === Infinity) {
+      this.message = 'Esa marca no está puesta';
+      this.fail();
+      return;
     }
     const hasRange = r1 !== null;
     if (r2 === null) r2 = r1;
@@ -3353,7 +3361,11 @@ export class Vim {
       const [pattern, command] = splitDelimited(glob[3], glob[2], 2);
       const all = !hasRange;
       const cmd = (command ?? '').replace(/^\s+/, '');
-      this.global(pattern, cmd, glob[1] !== 'g', all ? 0 : from, all ? this.last : to);
+      try {
+        this.global(pattern, cmd, glob[1] !== 'g', all ? 0 : from, all ? this.last : to);
+      } finally {
+        this.inGlobal = false;
+      }
       return;
     }
     if (/^d(elete)?$/.test(rest)) {
@@ -3466,6 +3478,7 @@ export class Vim {
       }
       if (n === 0) continue;
       this.exUndoAt ??= [r, 0];
+      if (total === 0) this.setJump();
       out += line.slice(lastIdx);
       total += n;
       const newLines = out.split('\n');
@@ -3479,7 +3492,6 @@ export class Vim {
       this.fail();
       return;
     }
-    this.setJump();
     this.setCursor([changedRow, this.fnb(changedRow)]);
   }
 
@@ -3496,14 +3508,13 @@ export class Vim {
       return;
     }
     this.setJump();
+    this.inGlobal = true;
     if (/^d(elete)?$/.test(command.trimEnd())) {
       // Como un `:d` por cada línea, de arriba hacia abajo: cada una corre los registros numerados y queda en `"1` la
       // última (`:g/o/d` deja la última borrada en `""` y en `"1`, y la anterior en `"2`).
       for (const r of rows) this.store(null, this.lines[r], true, 'delete');
       for (const r of [...rows].reverse()) this.splice(r, 1);
       if (this.lines.length === 0) this.lines = [''];
-      // Cada `:d` anota el suyo: con más de uno, el último salto y el de antes salieron de líneas que ya no están.
-      if (rows.length > 1) this.jump = this.jumpBefore = null;
       // El cursor queda donde lo deja el último `:d`: en la línea que ocupó el lugar de la última borrada.
       const r = Math.min(rows[rows.length - 1] - (rows.length - 1), this.last);
       this.setCursor([r, this.fnb(r)]);

@@ -591,6 +591,10 @@ describe('movimientos', () => {
       ['uno\ndos\ntres', 'jlmakJ0`ax', [0, 0], 'uno ds\ntres', [0, 5]],
       ['foo;\n    if', 'jllmakJ0`ax', [0, 0], 'foo;if', [0, 4]],
       ['uno\ndos\ntres', "jlmaggy'aP", [0, 0], 'uno\ndos\nuno\ndos\ntres', [0, 0]],
+      // Una marca que se vuelve a poner no cambia la que guardó un paso de deshacer.
+      ['uno\ndos\ntres', 'jmaix<Esc>Gmauu`ax', [0, 0], 'uno\nos\ntres', [1, 0]],
+      ["uno\ndos", "maddu:'ad<CR>", [0, 0], 'dos', [0, 0]],
+      ["uno\ndos", "jmaddP:'ad<CR>", [0, 0], 'dos\nuno', [0, 0]],
       ['uno dos\ntres\nfin', 'wvj<Esc>gg`<x', [0, 0], 'uno os\ntres\nfin', [0, 4]],
       ['uno dos\ntres\nfin', 'wvj<Esc>gg`>x', [0, 0], 'uno dos\ntre\nfin', [1, 2]],
     ] as const) {
@@ -612,9 +616,13 @@ describe('movimientos', () => {
       ['uno dos uno', '*``x', [0, 2], 'un dos uno', [0, 2]],
       // `j`, `l` y `w` no son saltos; `m'` anota uno a mano.
       ['uno\ndos\ntres', "m'jl``x", [0, 1], 'uo\ndos\ntres', [0, 1]],
+      ['uno', 'ly_x', [0, 0], 'uo', [0, 1]],
       ['uno\ndos\ntres', "Gd''", [1, 1], 'uno', [0, 0]],
       ['uno\ndos\ntres', ':3d<CR>``x', [0, 1], 'uo\ndos', [0, 1]],
       ['uno\ndos\nuno', ':%s/uno/a/<CR>``x', [1, 1], 'a\nds\na', [1, 1]],
+      ['uno\ndos\nuno', 'jl:g/o/s/o/0/<CR>``x', [0, 0], 'un0\nds\nun0', [1, 1]],
+      ['uno\ndos\ntres', 'Gl:g/o/d<CR>``x', [0, 0], 'tes', [0, 1]],
+      ['a b\nc d\nfin', 'j:%s/ /\\r/<CR>:$<CR>``x', [0, 0], 'a\nb\n\nd\nfin', [2, 0]],
       ['uno\ndos\ntres', 'jxGu``x', [0, 1], 'uno\ndos\nres', [2, 0]],
     ] as const) {
       const v = run(text, keys, [...cursor]);
