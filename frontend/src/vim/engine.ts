@@ -829,6 +829,8 @@ export class Vim {
     const vertical = VERTICAL.has(motion);
     this.setCursor(res.pos, vertical);
     if (motion === '$' || (motion === 'g$' && (count ?? 1) > 1)) this.want = Infinity;
+    // `<C-o>g$` pasa del último carácter: lo que se escriba va al final de la línea.
+    else if (motion === 'g$' && this.restartEdit) this.want = this.screenCol(true) + 1;
     // `9|` en una línea corta recuerda la columna 9 para `j` y `k`.
     if (motion === '|') this.want = (count ?? 1) - 1;
     if (res.fail) this.fail();
@@ -2868,6 +2870,7 @@ export class Vim {
       const vertical = VERTICAL.has(m.motion);
       if (m.motion === '$') this.want = Infinity;
       this.setCursor(res.pos, vertical || m.motion === '$');
+      if (m.motion === 'g$' && (count ?? 1) > 1) this.want = Infinity;
       if (m.motion === '|') this.want = (count ?? 1) - 1;
       // En visual, `$` deja el cursor sobre el salto de línea (y `j` y `k` lo siguen, por la columna deseada).
       if (this.byChars && m.motion === '$') this.col = this.lineLen();

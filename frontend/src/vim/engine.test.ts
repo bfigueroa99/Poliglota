@@ -1957,6 +1957,17 @@ describe('por líneas de la pantalla: gj, gk, g0, g^ y g$ (#207)', () => {
     ['uno dos\nab\ntres', 'g<Down>g<Up>x', [0, 3], 'unodos\nab\ntres', [0, 3]],
     ['uno dos\nab\ntres', 'xgj.gj.', [0, 1], 'uo dos\na\nres', [2, 0]],
     ['uno 👋 dos\nab\ntres', 'g$x', [0, 0], 'uno 👋 do\nab\ntres', [0, 8]],
+    ['uno dos', 'i<C-o>g$Z<Esc>', [0, 2], 'uno dosZ', [0, 7]],
+    ['uno dos', 'R<C-o>g$Z<Esc>', [0, 2], 'uno dosZ', [0, 7]],
+    ['uno dos\nab', 'i<C-o>2g$Z<Esc>', [0, 2], 'uno dos\nabZ', [1, 2]],
+    ['ab👋', 'i<C-o>g$Z<Esc>', [0, 0], 'ab👋Z', [0, 4]],
+    ['a\t', 'i<C-o>g$Z<Esc>', [0, 0], 'a\tZ', [0, 2]],
+    ['uno dos\nab\ntres cuatro', '<C-v>j2g$AZ<Esc>', [0, 1], 'uno dosZ\nabZ\ntres cuatroZ', [0, 1]],
+    ['uno dos\nab\ntres cuatro', 'v2g$jd', [0, 1], 'u', [0, 0]],
+    ['uno dos\nab\ntres cuatro', '<C-v>2g$jd', [0, 1], 'u\na\nt', [0, 0]],
+    ['uno dos\nab\ntres cuatro', '<C-v>9g$d', [0, 1], 'u\na\nt', [0, 0]],
+    ['uno dos\nab\ntres cuatro', '<C-v>jg$d', [0, 1], 'u dos\na\ntres cuatro', [0, 1]],
+    ['uno dos\nab\ntres cuatro', 'vg$jd', [0, 1], 'utres cuatro', [0, 1]],
   ];
   it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
     const v = run(start, keys, at);
