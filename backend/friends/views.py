@@ -87,6 +87,19 @@ def redeem(request):
     return 200
 
 
+@allow("POST", "DELETE")
+@_answers
+def opt_out(request):
+    """POST: «No quiero compartir mi racha». DELETE: volver a compartirla."""
+    if limited := _write(request):
+        return limited
+    if request.method == "DELETE":
+        service.share_again(request.user)
+    else:
+        service.stop_sharing(request.user)
+    return 200
+
+
 @allow("POST")
 @_answers
 def accept(request, public_id):

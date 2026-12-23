@@ -23,11 +23,15 @@ const readable = (code: string) => `${code.slice(0, 5)}-${code.slice(5)}`;
 const inviteLink = (code: string) => `${window.location.href.split('#')[0]}${hrefFor({ name: 'profile', friendCode: code })}`;
 
 /** Lo que pide un «sí» antes de hacerse. */
-interface Pending {
-  kind: 'leave' | 'block';
-  id: string;
-  username: string;
-}
+type Pending = { kind: 'leave' | 'block'; id: string; username: string } | { kind: 'optOut' };
+
+/** Lo que termina «No quiero compartir mi racha», según cuántas rachas se comparten: no promete terminar lo que no hay. */
+const optOutEnds = (friends: number) =>
+  `${friends === 0 ? 'Se borran' : friends === 1 ? 'Se borra tu racha compartida, con' : `Se borran tus ${friends} rachas compartidas, con`} las solicitudes y el código que tengas, sin avisarle a nadie.`;
+
+/** Lo que dice el perfil abierto con un enlace. Si la cuenta no comparte, el campo del código no está y se dice otra cosa. */
+const LINK_NOTE = 'El código del enlace ya está puesto. Si conoces a quien te lo dio, envía la solicitud.';
+const LINK_NOTE_OPTED_OUT = 'Te invitaron con un enlace, pero elegiste no compartir tu racha. Para responder, vuelve a compartirla.';
 
 /** Dónde va el foco cuando el botón que se apretó desaparece con el cambio. */
 type FocusAfter = 'heading' | 'invite';
@@ -180,7 +184,7 @@ function FriendsCard({ username, invitedWith, onUsed }: { username: string; invi
     if (!invitedWith) return;
     setCode(readable(invitedWith));
     setError(null);
-    setNote('El código del enlace ya está puesto. Si conoces a quien te lo dio, envía la solicitud.');
+    setNote(LINK_NOTE);
   }, [invitedWith]);
 
   useLayoutEffect(() => {
@@ -224,13 +228,45 @@ function FriendsCard({ username, invitedWith, onUsed }: { username: string; invi
   };
   const confirmPending = async () => {
     if (!pending) return;
-    const { kind, id, username: other } = pending;
-    const ok = await (kind === 'leave'
-      ? change(() => api.changeFriends('DELETE', `${id}/`), `Ya no compartes la racha con ${other}.`, 'heading')
-      : change(() => api.changeFriends('POST', `${id}/block/`), `Bloqueaste a ${other}.`, 'heading'));
+    const ok = await (pending.kind === 'optOut'
+      ? change(() => api.changeFriends('POST', 'opt-out/'), 'Ya no compartes tu racha con nadie.', 'heading')
+      : pending.kind === 'leave'
+        ? change(() => api.changeFriends('DELETE', `${pending.id}/`), `Ya no compartes la racha con ${pending.username}.`, 'heading')
+        : change(() => api.changeFriends('POST', `${pending.id}/block/`), `Bloqueaste a ${pending.username}.`, 'heading'));
     setPending(null);
     if (!ok) heading.current?.focus();
   };
+
+  /** La pregunta, junto a lo que la pidió. */
+  const confirmBar = (next: Pending, requests: FriendsList['requests'], friends: number) => (
+    <div
+      className="confirm-bar"
+      role="alertdialog"
+      aria-label={next.kind === 'leave' ? 'Dejar de compartir' : next.kind === 'block' ? 'Bloquear' : 'No compartir mi racha'}
+      aria-describedby={confirmId}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return;
+        e.preventDefault();
+        cancelPending();
+      }}
+    >
+      <span id={confirmId}>
+        {next.kind === 'leave'
+          ? `¿Dejar de compartir la racha con ${next.username}? No se le avisa. Tu propia racha sigue igual.`
+          : next.kind === 'block'
+            ? `¿Bloquear a ${next.username}? Dejan de verse y no podrá pedirte compartir otra vez. No se le avisa.`
+            : `¿No compartir tu racha con nadie? ${optOutEnds(friends)} Mientras tanto, nadie podrá pedirte compartirla. Si vuelves a compartir, lo borrado no vuelve: tendrás que invitar de nuevo. Tu propia racha sigue igual.`}
+      </span>
+      <span className="confirm-actions">
+        <button className="btn ghost" type="button" autoFocus onClick={cancelPending}>
+          {next.kind !== 'optOut' && requests.some((r) => r.id === next.id) ? 'No, dejar la solicitud' : 'No, seguir compartiendo'}
+        </button>
+        <button className="btn danger" type="button" aria-disabled={busy} onClick={() => void confirmPending()}>
+          {next.kind === 'leave' ? 'Sí, dejar' : next.kind === 'block' ? 'Sí, bloquear' : 'Sí, no compartir'}
+        </button>
+      </span>
+    </div>
+  );
 
   const redeem = async (e: FormEvent) => {
     e.preventDefault();
@@ -245,12 +281,14 @@ function FriendsCard({ username, invitedWith, onUsed }: { username: string; invi
   };
 
   if (off) return list || invitedWith ? <TurnedOff headingRef={heading} /> : null;
+  // Un servidor de antes de este ajuste no manda `sharing`: ahí se comparte.
+  const sharing = list?.sharing !== false;
 
   return (
     <section id={FRIENDS_SECTION} aria-labelledby={titleId} className="friends" ref={section}>
       <h2 className="section-title" id={titleId} ref={heading} tabIndex={-1}>Racha con amigos</h2>
       <div className="card friends-card">
-        <p className="muted small">
+        <p className="muted small" hidden={!sharing}>
           Comparte la racha con alguien que conozcas. Los dos tienen que aceptar, y cada uno ve solo el nombre de usuario del
           otro y los días seguidos en que los dos mantuvieron su racha.
         </p>
@@ -264,7 +302,9 @@ function FriendsCard({ username, invitedWith, onUsed }: { username: string; invi
         )}
 
         {/* Una región que ya estaba, para que el lector de pantalla anuncie lo que cambia. */}
-        <p role="status" aria-labelledby={titleId} className="muted small friends-note">{list ? note : ''}</p>
+        <p role="status" aria-labelledby={titleId} className="muted small friends-note">
+          {!list ? '' : !sharing && note === LINK_NOTE ? LINK_NOTE_OPTED_OUT : note}
+        </p>
         {error?.at === 'list' && <p role="alert" className="friends-error">{error.text}</p>}
 
         {list && (
@@ -331,35 +371,26 @@ function FriendsCard({ username, invitedWith, onUsed }: { username: string; invi
               </ul>
             )}
 
-            {pending && (
-              <div
-                className="confirm-bar"
-                role="alertdialog"
-                aria-label={pending.kind === 'leave' ? 'Dejar de compartir' : 'Bloquear'}
-                aria-describedby={confirmId}
-                onKeyDown={(e) => {
-                  if (e.key !== 'Escape') return;
-                  e.preventDefault();
-                  cancelPending();
-                }}
-              >
-                <span id={confirmId}>
-                  {pending.kind === 'leave'
-                    ? `¿Dejar de compartir la racha con ${pending.username}? No se le avisa. Tu propia racha sigue igual.`
-                    : `¿Bloquear a ${pending.username}? Dejan de verse y no podrá pedirte compartir otra vez. No se le avisa.`}
-                </span>
-                <span className="confirm-actions">
-                  <button className="btn ghost" type="button" autoFocus onClick={cancelPending}>
-                    {list.requests.some((r) => r.id === pending.id) ? 'No, dejar la solicitud' : 'No, seguir compartiendo'}
-                  </button>
-                  <button className="btn danger" type="button" aria-disabled={busy} onClick={() => void confirmPending()}>
-                    {pending.kind === 'leave' ? 'Sí, dejar' : 'Sí, bloquear'}
-                  </button>
-                </span>
+            {pending && pending.kind !== 'optOut' && confirmBar(pending, list.requests, list.friends.length)}
+
+            {!sharing && (
+              <div ref={invite}>
+                <p>
+                  Elegiste no compartir tu racha: nadie puede pedirte compartirla. Si cambias de idea, lo de antes no vuelve:
+                  hay que invitar de nuevo.
+                </p>
+                <button
+                  className="btn ghost"
+                  type="button"
+                  aria-disabled={busy}
+                  onClick={() => void change(() => api.changeFriends('DELETE', 'opt-out/'), 'Ya puedes compartir tu racha otra vez.', 'invite')}
+                >
+                  Volver a compartir mi racha
+                </button>
               </div>
             )}
 
-            <div className="friends-ways">
+            {sharing && <div className="friends-ways">
               <div ref={invite}>
                 <h3>Invitar</h3>
                 {list.invite ? (
@@ -416,7 +447,7 @@ function FriendsCard({ username, invitedWith, onUsed }: { username: string; invi
                   Quien te lo dio verá tu nombre de usuario ({username}) y decide si acepta.
                 </p>
               </form>
-            </div>
+            </div>}
 
             {list.sent.length > 0 && (
               <ul className="friends-list" aria-label="Solicitudes que enviaste">
@@ -464,6 +495,17 @@ function FriendsCard({ username, invitedWith, onUsed }: { username: string; invi
                   ))}
                 </ul>
               </>
+            )}
+
+            {sharing && (
+              <div className="friends-opt-out">
+                <h3>No compartir</h3>
+                <p className="muted small">Si prefieres que nadie te pida compartir la racha, puedes salir de esto del todo.</p>
+                <button className="btn ghost danger-text" type="button" onClick={() => ask({ kind: 'optOut' })}>
+                  No quiero compartir mi racha
+                </button>
+                {pending?.kind === 'optOut' && confirmBar(pending, list.requests, list.friends.length)}
+              </div>
             )}
           </>
         )}

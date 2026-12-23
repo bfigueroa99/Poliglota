@@ -76,7 +76,8 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   meta sigue: se vuelve a juntar.
 - **Racha con amigos**: con una cuenta, en el perfil, compartes la racha con hasta 5 personas que conozcas. Creas un código
   de un solo uso y se lo das, escrito o como enlace (abrirlo deja el código puesto; enviar la solicitud es un botón); cuando lo usa, ves quién es y decides si aceptas. Cada uno ve del otro solo su nombre de
-  usuario y los días seguidos que llevan los dos, hasta ayer. Se puede dejar o bloquear cuando quieras, y no hay avisos.
+  usuario y los días seguidos que llevan los dos, hasta ayer. Se puede dejar o bloquear cuando quieras, y no hay avisos. Con
+  «No quiero compartir mi racha» sales del todo: se termina lo que compartías y nadie puede pedirte nada hasta que vuelvas.
 - **Tu año en Políglota**: en diciembre y enero, el perfil muestra la tarjeta «Tu 2026 en Políglota»: días que
   jugaste, XP del año, el mes con más XP, la racha más larga del año, los niveles nuevos, las pistas que terminaste y lo
   más alto (una certificación de ese año o, si no hay, la medalla que subió de grado ese año). Un nivel saltado con la

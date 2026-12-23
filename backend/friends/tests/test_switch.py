@@ -23,6 +23,8 @@ ROUTES = [
     ("post", "invite/"),
     ("delete", "invite/"),
     ("post", "redeem/"),
+    ("post", "opt-out/"),
+    ("delete", "opt-out/"),
     ("post", f"{GHOST}/accept/"),
     ("post", f"{GHOST}/block/"),
     ("delete", f"{GHOST}/"),
