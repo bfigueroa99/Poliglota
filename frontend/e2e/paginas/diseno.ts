@@ -12,19 +12,29 @@ import { expect, type Page } from '@playwright/test';
 export async function sinScrollHorizontal(page: Page, pantalla: string): Promise<void> {
   const { ancho, vista, culpables } = await page.evaluate(() => {
     const vista = document.documentElement.clientWidth;
+    // Solo lo que se desplaza adentro (`auto`, `scroll`) se descarta: lo que está bajo `hidden` o `clip` no ensancha la
+    // página, pero tampoco es lo que la ensancha, y sin descartarlo la lista se llenaba de lo que solo está recortado.
     const desplazable = (el: Element | null): boolean => {
       for (let p = el?.parentElement; p && p !== document.body; p = p.parentElement) {
-        if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(p).overflowX)) return true;
+        if (/(auto|scroll)/.test(getComputedStyle(p).overflowX)) return true;
       }
+      return false;
+    };
+    // Lo fijo (la barra de abajo) crece con el documento cuando algo lo ensancha: no es culpable, es testigo.
+    const fijo = (el: Element): boolean => {
+      for (let p: Element | null = el; p; p = p.parentElement) if (getComputedStyle(p).position === 'fixed') return true;
       return false;
     };
     const culpables = [...document.body.querySelectorAll('*')]
       .filter((el) => {
         const r = el.getBoundingClientRect();
-        return r.width > 0 && r.height > 0 && r.right > vista + 0.5 && !desplazable(el);
+        return r.width > 0 && r.height > 0 && r.right > vista + 0.5 && !desplazable(el) && !fijo(el);
       })
       .slice(0, 6)
-      .map((el) => `<${el.tagName.toLowerCase()} class="${el.className}"> llega a ${Math.round(el.getBoundingClientRect().right)} px`);
+      .map((el) => {
+        const texto = (el.textContent ?? '').trim().slice(0, 30);
+        return `<${el.tagName.toLowerCase()} class="${el.getAttribute('class') ?? ''}">${texto ? ` «${texto}»` : ''} llega a ${Math.round(el.getBoundingClientRect().right)} px`;
+      });
     return { ancho: document.documentElement.scrollWidth, vista, culpables };
   });
   expect(ancho, `${pantalla}: la página mide ${ancho} px de ancho en una pantalla de ${vista} px. ${culpables.join('; ')}`).toBeLessThanOrEqual(vista);

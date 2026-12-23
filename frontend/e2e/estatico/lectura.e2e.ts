@@ -6,6 +6,7 @@
 import type { Page } from '@playwright/test';
 import { emptyProgress, type Progress } from '../../src/core/game';
 import type { Reading } from '../../src/core/reading';
+import type { SavedPlay } from '../../src/core/resume';
 import { nivel } from '../fixtures/contenido';
 import { expect, test } from '../fixtures/prueba';
 import { App, CLAVE_PROGRESO } from '../paginas/App';
@@ -19,6 +20,7 @@ const ANCHO = 360;
 test.use({ viewport: { width: ANCHO, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 
 const AT = '2026-12-23T12:00:00.000Z';
+const AHORA = new Date(AT);
 
 /** Un jugador que ya pasó la bienvenida, con esos ajustes de lectura guardados (solo la primera vez: al recargar manda lo guardado). */
 async function sembrar(page: Page, reading?: Partial<Omit<Reading, 'at'>>): Promise<void> {
@@ -190,3 +192,131 @@ test.describe('a 320 px', () => {
     });
   }
 });
+
+/**
+ * La letra que el jugador puso en su navegador, no la de Ajustes: la del navegador al 200 % (32 px), como la pide WCAG
+ * 1.4.4. Es la preferencia de Chromium que cambia el menú de Configuración, puesta por el protocolo de depuración.
+ * Solo existe en Chromium, el único navegador de las e2e: en otro, `newCDPSession` falla con su motivo. No va con un
+ * `test.skip`, que la puerta cuenta como frontera, y saltarla sin aviso escondería la prueba.
+ */
+async function letraDelNavegadorAl200(page: Page): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+}
+
+/**
+ * Lo que se sale de la portada aunque la página no crezca: la portada recorta lo que sobresale (`overflow: clip`, por
+ * el fondo de caracteres), así que un contador cortado no ensancha la página pero el jugador no lo lee entero.
+ */
+const recortadoEnLaPortada = (page: Page) =>
+  page.locator('.hero').evaluate((hero) => {
+    const borde = hero.getBoundingClientRect().right;
+    return [...hero.querySelectorAll('*')]
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        return !el.closest('.sr-only, canvas') && r.width > 0 && r.right > borde + 0.5;
+      })
+      .slice(0, 6)
+      .map((el) => `<${el.tagName.toLowerCase()} class="${el.getAttribute('class') ?? ''}"> «${(el.textContent ?? '').trim().slice(0, 30)}»`);
+  });
+
+/**
+ * Las fichas del camino cuyo nombre deja una línea casi vacía: partido sin guion, «Mecanografía» dejaba una «a» sola
+ * abajo. Cada línea del nombre mide al menos 0.8em, más que una letra sola.
+ */
+const nombresMalPartidos = (page: Page) =>
+  page.locator('.roadmap-track').evaluateAll((fichas) =>
+    fichas.flatMap((ficha) => {
+      const nombre = ficha.querySelector(':scope > span:not(.track-badge, .sr-only, .pill, .roadmap-check)');
+      const texto = nombre?.firstChild;
+      if (!nombre || !texto) return [];
+      const rango = document.createRange();
+      rango.selectNodeContents(texto);
+      const em = parseFloat(getComputedStyle(nombre).fontSize);
+      // Un rectángulo por tramo y no por línea (el guion que pone `hyphens` va en el suyo): se suman los de cada línea.
+      const lineas = new Map<number, number>();
+      for (const r of rango.getClientRects()) if (r.width > 0) lineas.set(Math.round(r.top), (lineas.get(Math.round(r.top)) ?? 0) + r.width);
+      const anchos = [...lineas.values()];
+      return anchos.length > 1 && anchos.some((w) => w < 0.8 * em) ? [`«${nombre.textContent}»: líneas de ${anchos.map(Math.round).join(', ')} px`] : [];
+    }),
+  );
+
+// Issue #266: con la letra del navegador al 200 %, en un teléfono de 320 px el inicio medía 377 px de ancho. El titular
+// no bajaba de 2.6rem (83 px: «programar» medía 391 px), y detrás venían las tarjetas de las pistas en dos columnas, el
+// reto del día, las fichas del camino y, a 390 px, los contadores de la portada, que quedaban recortados.
+for (const ancho of [320, 390]) {
+  test.describe(`a ${ancho} px con la letra del navegador al 200 %`, () => {
+    test.use({ viewport: { width: ancho, height: 700 } });
+
+    test('ni la bienvenida ni el inicio de quien vuelve se desbordan, con la partida a medias y sin ella', async ({ page }) => {
+      // Un día fijo: lo que muestra el inicio (el reto del día, el mes de las misiones) no cambia con la fecha.
+      await page.clock.setFixedTime(AHORA);
+      await letraDelNavegadorAl200(page);
+      const inicio = new Inicio(page);
+      await inicio.abrir();
+      await expect(page.getByRole('heading', { level: 1, name: 'Aprende a programar jugando' })).toBeVisible();
+      expect((await letra(page)).raiz).toBe(32);
+      await sinScrollHorizontal(page, 'bienvenida');
+      expect(await recortadoEnLaPortada(page), 'bienvenida').toEqual([]);
+
+      // Quien ya jugó el primer nivel de Vim y dejó a medias la prueba para saltar el primer mundo de Bash. La partida
+      // se escribe con su tipo (`satisfies`): si `SavedPlay` cambia, esta prueba no compila en vez de sembrar algo que
+      // el inicio ya no ofrece.
+      const vim = nivel('vim');
+      const bash = nivel('bash').pista;
+      const [mundo] = bash.worlds;
+      const jefe = mundo?.levels.find((l) => l.boss);
+      if (!mundo || !jefe) throw new Error('El primer mundo de Bash no tiene jefe: la prueba para saltarlo no existe');
+      const partida = {
+        version: 1,
+        id: 'letra200abc',
+        savedAt: AHORA.getTime() - 60_000,
+        kind: 'placement',
+        trackId: 'bash',
+        worldIndex: 0,
+        title: `Prueba para saltar «${mundo.title}»`,
+        items: [0, 1, 2].map((i) => ({ key: `bash/${jefe.id}/e2e${i}` })),
+        queue: [1, 2, 0],
+        turn: { index: 1, attempt: 1, hint: false, gaveUp: false },
+        hearts: 1,
+        solved: 0,
+        mistakes: 1,
+        overPar: 0,
+        underPar: 0,
+        belowGoal: 0,
+        combo: 0,
+        maxCombo: 0,
+        streak: 0,
+        attempts: 1,
+        elapsedMs: 5000,
+        costly: [0],
+        firstTry: [],
+        seen: [0],
+        solvedSet: [],
+      } satisfies SavedPlay;
+      await page.evaluate(
+        ({ clave, nivelVim, partida }) => {
+          const at = new Date(Date.now() - 3_600_000).toISOString();
+          const p = JSON.parse(localStorage.getItem(clave) ?? '{}');
+          const levels = { [`vim/${nivelVim}`]: { stars: 3, completions: 1, firstAt: at, lastAt: at } };
+          localStorage.setItem(clave, JSON.stringify({ ...p, onboarded: true, xp: 60, levels }));
+          localStorage.setItem('poliglota:partida:v1', JSON.stringify(partida));
+        },
+        { clave: CLAVE_PROGRESO, nivelVim: vim.nivel.id, partida },
+      );
+      await page.reload();
+      const seguir = page.getByRole('link', { name: /^Seguir la partida/ });
+      await expect(seguir).toBeVisible();
+      await sinScrollHorizontal(page, 'inicio con la partida a medias');
+      await expect(page.locator('.roadmap-track').first()).toBeVisible();
+      expect(await nombresMalPartidos(page), 'fichas del camino').toEqual([]);
+      expect(await recortadoEnLaPortada(page), 'inicio con la partida a medias').toEqual([]);
+
+      await page.getByRole('button', { name: /^Descartar/ }).click();
+      await expect(seguir).toHaveCount(0);
+      await sinScrollHorizontal(page, 'inicio sin la partida a medias');
+      expect(await recortadoEnLaPortada(page), 'inicio sin la partida a medias').toEqual([]);
+      expect((await revisarConAxe(page)).faltas, 'inicio con la letra al 200 %').toEqual([]);
+    });
+  });
+}

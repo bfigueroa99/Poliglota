@@ -1439,8 +1439,11 @@ html:has(.topbar) {
   }
 }
 
-/* Muy angosto (un iPhone SE de los primeros): lado a lado no caben, van una bajo la otra. */
-@container (max-width: 300px) {
+/* Muy angosto (un iPhone SE de los primeros): lado a lado no caben, van una bajo la otra. El corte va en rem: con la
+   letra del navegador al 200 % los contadores miden el doble, y a 390 px seguían lado a lado y la portada los
+   recortaba (issue #266). Con la letra normal son los 300 px de antes; con «Grande» o «Muy grande» de Ajustes, que
+   también crecen la raíz, el corte sube con ellos (338 y 375 px) y se apilan antes. */
+@container (max-width: 18.75rem) {
   .hero-stats .stat:not(.wide) {
     grid-column: 1 / -1;
   }
@@ -1583,6 +1586,9 @@ html:has(.topbar) {
    bajo el texto). En el celular, uno bajo el otro, como antes. */
 .home-today {
   display: grid;
+  /* `minmax(0, 1fr)` y no la columna implícita, que no baja del contenido más ancho: con la letra del navegador al
+     200 %, el reto del día y las misiones medían 361 px en un teléfono de 320 (issue #266). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   margin: 16px 0 8px;
 }
@@ -6321,6 +6327,21 @@ h2[tabindex='-1']:focus,
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* Una ficha no pasa del ancho de la etapa: con la letra del navegador al 200 %, «Mecanografía» sola medía más que la
+   tarjeta en un teléfono de 320 px y salía de la página (issue #266). Ahí, y solo ahí, el nombre se parte: primero
+   con guion por sílabas («Mecanogra-fía», con el `lang="es"` de la página); `anywhere` queda de respaldo para lo que
+   no se pueda dividir así, que sin el guion dejaba una «a» sola en la última línea. */
+.roadmap-tracks > li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.roadmap-track {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 /* Una pista del camino: una ficha con su insignia que lleva al mapa. Mide 40 px de alto (44 con el dedo) y su radio
