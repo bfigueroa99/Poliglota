@@ -1,18 +1,28 @@
 // La guía de un mundo: todas sus lecciones juntas, para leerlas de corrido o volver a una idea sin jugar el nivel.
 
-import type { CSSProperties } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import { isCompleted, isUnlocked } from '../core/game';
 import { hrefFor, useFullTrack, useGame, useTrack } from '../state';
 import { TrackBadge } from '../ui/common';
+import { focusSection, guideLevelSection } from '../ui/focus';
 import { Inline, Markdown } from '../ui/Markdown';
 import { LessonDemo } from '../ui/demo/LessonDemo';
 import { Mascot } from '../ui/Mascot';
 
-export function Guide({ trackId, worldIndex }: { trackId: string; worldIndex: number }) {
+export function Guide({ trackId, worldIndex, levelId }: { trackId: string; worldIndex: number; levelId?: string }) {
   const { progress } = useGame();
   const summary = useTrack(trackId);
   const track = useFullTrack(summary ? trackId : null);
   const world = track?.worlds[worldIndex];
+  const ready = world !== undefined;
+
+  // Abierta en un nivel (desde el buscador): la lección de ese nivel arriba, con el foco en su título. App ya lo hace
+  // al cambiar de ruta, pero la primera vez la pista llega después, y la sección todavía no estaba.
+  useEffect(() => {
+    if (!ready || !levelId) return;
+    const id = window.requestAnimationFrame(() => focusSection(guideLevelSection(levelId)));
+    return () => window.cancelAnimationFrame(id);
+  }, [ready, levelId, trackId, worldIndex]);
 
   if (summary && track === undefined) {
     return (
@@ -50,7 +60,7 @@ export function Guide({ trackId, worldIndex }: { trackId: string; worldIndex: nu
         const done = isCompleted(progress, track.id, l.id);
         const open = isUnlocked(progress, track, l.id);
         return (
-          <section key={l.id} className="guide-level" aria-labelledby={`guia-nivel-${l.id}`}>
+          <section key={l.id} id={guideLevelSection(l.id)} className="guide-level" aria-labelledby={`guia-nivel-${l.id}`}>
             <h2 id={`guia-nivel-${l.id}`}>
               {l.title}
               {done && <span className="pill done">Terminado</span>}

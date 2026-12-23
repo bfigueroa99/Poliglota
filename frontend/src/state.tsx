@@ -416,7 +416,8 @@ export type Route =
   | { name: 'daily' }
   | { name: 'ahead' }
   | { name: 'legendary'; trackId: string; levelId: string }
-  | { name: 'guide'; trackId: string; worldIndex: number }
+  /** La guía de un mundo; con `levelId`, abierta en la lección de ese nivel (un resultado del buscador). */
+  | { name: 'guide'; trackId: string; worldIndex: number; levelId?: string }
   | { name: 'puzzles' }
   | { name: 'puzzle'; kind: string; puzzleId: string }
   | { name: 'workshops' }
@@ -428,7 +429,8 @@ export type Route =
 
 // Las rutas son nombres simples (letras, dígitos y guiones), que también viajan en el enlace de un artefacto:
 // `#pista-rust`, `#nivel-rust--hola-mundo`, `#perfil`, `#ranking`, `#practica`, `#repaso`, `#practica-rust`,
-// `#prueba-rust--2`, `#reto`, `#repaso-adelantado`, `#repaso-rapido-rust--hola-mundo`, `#leyenda-rust--hola-mundo`, `#guia-rust--2`, `#puzzles`,
+// `#prueba-rust--2`, `#reto`, `#repaso-adelantado`, `#repaso-rapido-rust--hola-mundo`, `#leyenda-rust--hola-mundo`, `#guia-rust--2`,
+// `#guia-rust--2--hola-mundo`, `#puzzles`,
 // `#puzzle-laberinto--primeros-pasos`, `#perfil-estilo`, `#perfil-tienda`, `#talleres`, `#taller-bitacora-de-a-bordo`,
 // `#certificacion-rust`, `#examen-rust`, `#certificado-rust`, `#verificar-<código>`. Los ids no llevan `--` (lo revisan
 // el validador y las pruebas de los puzzles y de los talleres).
@@ -451,8 +453,8 @@ export function parseRoute(hash: string): Route {
     if (m) return { name: 'placement', trackId: m[1], worldIndex: Number(m[2]) };
   }
   if (h.startsWith('guia-')) {
-    const m = /^guia-(.+)--(\d+)$/.exec(h);
-    if (m) return { name: 'guide', trackId: m[1], worldIndex: Number(m[2]) };
+    const m = /^guia-(.+?)--(\d+)(?:--(.+))?$/.exec(h);
+    if (m) return m[3] ? { name: 'guide', trackId: m[1], worldIndex: Number(m[2]), levelId: m[3] } : { name: 'guide', trackId: m[1], worldIndex: Number(m[2]) };
   }
   if (h.startsWith('repaso-rapido-')) {
     const rest = h.slice(14);
@@ -507,7 +509,7 @@ export function hrefFor(r: Route): string {
     case 'legendary':
       return `#leyenda-${r.trackId}--${r.levelId}`;
     case 'guide':
-      return `#guia-${r.trackId}--${r.worldIndex}`;
+      return r.levelId ? `#guia-${r.trackId}--${r.worldIndex}--${r.levelId}` : `#guia-${r.trackId}--${r.worldIndex}`;
     case 'ranking':
       return '#ranking';
     case 'daily':

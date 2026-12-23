@@ -1607,3 +1607,33 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (teclado y backend vistos fallar sin su cambio) y `.claude/skills/accessibility-review/SKILL.md` en el selector: axe sin faltas, `<select>` con nombre, la nota de España como su descripción accesible, alto táctil de 44 px y el foco de vuelta al texto.
 - Issues: Refs #238
 - PR: #245
+
+## Loop 129 · ISSUE · 2026-12-23
+- Qué: #239 entero: un buscador en todas las lecciones.
+  - Se abre con la lupa de la barra o con `/`. En el escritorio la lupa va en el riel, bajo el logo.
+  - Busca sin tildes ni mayúsculas. Los comandos se encuentran tal cual: `ciw`, `:s`, `yy`, `"_dd`, `<C-r>`, C++ y C#.
+  - Cada resultado abre la guía del mundo en ese nivel (`#guia-vim--1--objetos-palabra`), con el foco en el título de la lección.
+  - Es un combobox con su lista: flechas, Enter, Esc o un clic fuera, y Tab dentro del diálogo. Un estado dice cuántos niveles hay, 400 ms después de la última tecla.
+  - El orden: primero lo que lo nombra en el título, después la pista que se llama así.
+  - El índice invertido lo arma el build (`virtual:poliglota-search`, en `content/search.ts`). Mide **289,6 kB (121,3 kB comprimido)**, en un archivo aparte que se baja solo al abrir el buscador.
+  - En `vite` (desarrollo), un cambio en una semilla invalida los dos módulos virtuales.
+- Por qué: el parte dio ISSUE con 11 pedidos del dueño. La sesión pidió tomar uno de #229–#235 o #239, sin seguir con #240. #239 es algo que el jugador nota y cabía en una iteración.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 163, frontend: tests: 2895, backend: tests: 355`.
+  - Puerta: `verificar: VERDE (149 s)`, `VERDE (145 s)` y, tras la revisión, `VERDE (147 s)`. Todas con `PUERTA VERDE · sello guardado` y el aviso de `vite.config.ts`, que va con `Frontera:`. Quedan frontend 2914, loop 163 y backend 355.
+  - Pruebas nuevas:
+    - `content/search.test.ts`, con una que recorre en las semillas cada racha de 2 o más teclas `[[k]]` de una lección y exige que encuentre su nivel. Sin el arreglo, faltaban 108.
+    - `ui/LessonSearch.test.tsx`, con axe. Sin el foco de la guía dio `1 failed`, y sin el `preventDefault` del velo también `1 failed`.
+    - Las rutas de la guía en `ui/ui.test.ts`.
+    - La e2e `buscar.e2e.ts`, a 1280, 390 y 320 px, con axe y el contraste.
+  - `npx playwright test --trace off` completa: primero `4 failed, 104 passed`, porque la lupa hacía crecer la barra del inicio y `portada.e2e.ts` falló a 1024×600 y 1366×600. Con la lupa en el riel, `108 passed (2.7m)`; tras la revisión, `108 passed (2.6m)`.
+  - El rearmado en desarrollo lo verifiqué a mano con `vite --port 5299` y `curl` del módulo virtual. Sin el plugin, el índice seguía viejo después de editar `vim.json`; con él, se rearma.
+  - Capturas en Chromium a 1280, 800, 390 y 320 px, en claro y en oscuro.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Dio por buenos la tecla `/`, ARIA, el build (determinista, en el caché del service worker), la ruta y las pantallas. Encontró y quedó arreglado en el tercer commit:
+  - La mayoría de los comandos de Vim no se encontraban tal cual. Las lecciones escriben `[[y]][[y]]`, el índice guardaba cada tecla suelta y dejaba fuera las de solo letras: 108 de 127 rachas no encontraban su nivel, y `<C-r>` daba 0. Ahora cada racha se guarda junta, y la búsqueda le quita los `<` `>`.
+  - `c++` no encontraba las lecciones que dicen «C++» en el texto corriente. Ahora se guardan los nombres con signos.
+  - Menores, también arreglados: el rearmado en desarrollo, el foco tras un clic en el velo, la espera del estado, el peso del nombre de la pista al ordenar y una prueba de `:s` que no comprobaba nada.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (la portada y lo de la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (el foco de la guía, el velo y las rachas de teclas vistos fallar sin su cambio) y `.claude/skills/accessibility-review/SKILL.md` en el buscador: axe sin faltas también con el contraste, combobox con nombre y `aria-activedescendant`, la opción activa marcada con borde y no solo con color, una región de estado, la lupa de 44 px en el celular y el foco de vuelta al cerrar.
+- Issues: Refs #239
+- PR: #246

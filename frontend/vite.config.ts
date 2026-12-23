@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { buildSearchIndex } from './src/content/search';
 import { toSummary } from './src/content/summary';
 import { trackPages } from './src/prerender/plugin';
 import { publicOrigin } from './src/publicOrigin';
@@ -39,6 +40,60 @@ function contentManifest(): Plugin {
         return readTrack(trackId);
       });
       return `export default ${JSON.stringify(tracks)};`;
+    },
+  };
+}
+
+/**
+ * `virtual:poliglota-search`: el índice del buscador de lecciones (src/content/search.ts), armado al compilar desde las
+ * semillas completas. La app lo importa recién al abrir el buscador, así que queda en un archivo aparte.
+ */
+function searchIndex(): Plugin {
+  const id = 'virtual:poliglota-search';
+  const resolved = `\0${id}`;
+  return {
+    name: 'poliglota-search',
+    resolveId: (source) => (source === id ? resolved : undefined),
+    load(source) {
+      if (source !== resolved) return;
+      const orderFile = join(SEEDS, 'order.json');
+      this.addWatchFile(orderFile);
+      const order: string[] = JSON.parse(readFileSync(orderFile, 'utf8'));
+      const tracks = order.map((trackId) => {
+        const file = join(SEEDS, `${trackId}.json`);
+        this.addWatchFile(file);
+        return JSON.parse(readFileSync(file, 'utf8'));
+      });
+      return `export default ${JSON.stringify(buildSearchIndex(tracks))};`;
+    },
+  };
+}
+
+/**
+ * En desarrollo (`vite`), un cambio en una semilla rearma el índice de las pistas y el del buscador: los dos módulos
+ * virtuales se leen una vez y quedan en memoria, y `addWatchFile` solo sirve al compilar con `--watch`. Se invalidan y
+ * la página se recarga entera (los dos se leen al arrancar la app o al abrir el buscador).
+ */
+function seedsReload(): Plugin {
+  const virtual = ['\0virtual:poliglota-manifest', '\0virtual:poliglota-search'];
+  return {
+    name: 'poliglota-seeds-reload',
+    apply: 'serve',
+    configureServer(server) {
+      server.watcher.add(SEEDS);
+      const onSeed = (file: string) => {
+        if (!resolve(file).startsWith(SEEDS)) return;
+        for (const environment of Object.values(server.environments)) {
+          for (const id of virtual) {
+            const mod = environment.moduleGraph.getModuleById(id);
+            if (mod) environment.moduleGraph.invalidateModule(mod);
+          }
+        }
+        server.ws.send({ type: 'full-reload' });
+      };
+      server.watcher.on('change', onSeed);
+      server.watcher.on('add', onSeed);
+      server.watcher.on('unlink', onSeed);
     },
   };
 }
@@ -100,7 +155,7 @@ const BACKEND = process.env.POLIGLOTA_BACKEND ?? 'http://127.0.0.1:8000';
 
 export default defineConfig({
   base: './',
-  plugins: [react(), contentManifest(), programFiles(), trackPages(readTracks, ORIGIN), offlineApp(join(SEEDS, 'order.json'))],
+  plugins: [react(), contentManifest(), searchIndex(), seedsReload(), programFiles(), trackPages(readTracks, ORIGIN), offlineApp(join(SEEDS, 'order.json'))],
   // `%POLIGLOTA_PUBLIC_ORIGIN%` en index.html: el dominio público, para las direcciones completas de og:image y
   // twitter:image (src/publicOrigin.ts). Vite reemplaza en el HTML las claves `import.meta.env.*` de `define`.
   define: { 'import.meta.env.POLIGLOTA_PUBLIC_ORIGIN': JSON.stringify(ORIGIN) },
