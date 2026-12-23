@@ -3885,7 +3885,13 @@
                 "4. Un sistema puede elegir no tener particiones y quedarse con C y A.",
                 "5. Sin partición, un sistema puede ser consistente y disponible a la vez."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es cierto: las réplicas funcionan, pero no se pueden hablar.",
+                "1": "Es cierto: prefiere no responder antes que dar un dato que podría estar mal.",
+                "2": "Es cierto: prefiere responder, aunque el dato no sea el último.",
+                "4": "Es cierto: el dilema de CAP aparece solo mientras dura el corte."
+              }
             },
             {
               "kind": "choice",

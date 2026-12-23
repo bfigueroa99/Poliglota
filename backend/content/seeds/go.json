@@ -1705,7 +1705,7 @@
             {
               "kind": "bug",
               "prompt": "El compilador dice que `ErrEdad` no cumple la interfaz `error`. ¿Qué línea hay que corregir?",
-              "explain": "El método tiene que llamarse `Error`, con mayúscula: Go distingue mayúsculas, y un método `error` no es el que pide la interfaz. Sin él, `ErrEdad` no cumple `error` y la línea 7 no compila.",
+              "explain": "El método tiene que llamarse `Error`, con mayúscula: Go distingue mayúsculas, y un método `error` no es el que pide la interfaz. Sin él, `ErrEdad` no cumple `error` y la línea 8 no compila.",
               "hint": "Compara el nombre del método con el que pide la interfaz `error`.",
               "code": [
                 "type ErrEdad struct{ Minima int }",
@@ -1721,7 +1721,7 @@
               ],
               "answer": 2,
               "lineFeedback": {
-                "1": "Un campo `Minima` en el struct está bien: lo que falla es el método.",
+                "0": "Un campo `Minima` en el struct está bien: lo que falla es el método.",
                 "7": "El compilador marca esta línea, pero el arreglo está en el nombre del método."
               }
             },
