@@ -4,4 +4,8 @@
 
 import type { PuzzleDef } from '../types';
 
-export const CASE_LIST: readonly PuzzleDef[] = [{ id: 'tanque-vacio', title: 'El tanque vacío', difficulty: 1 }];
+export const CASE_LIST: readonly PuzzleDef[] = [
+  { id: 'tanque-vacio', title: 'El tanque vacío', difficulty: 1 },
+  { id: 'muestra-perdida', title: 'La muestra perdida', difficulty: 2 },
+  { id: 'registro-borrado', title: 'El registro borrado', difficulty: 3 },
+];
