@@ -44,9 +44,9 @@ export function TypingChallenge({ ex, locked, onSolved, weak, initial, onProgres
   const resumedAt = useRef(initial ? state : null);
   useEffect(() => {
     if (state === resumedAt.current) return;
-    const draft = typingDraft(state);
+    const draft = typingDraft(state, ex.text);
     if (draft) onProgressRef.current?.(draft);
-  }, [state]);
+  }, [state, ex.text]);
 
   // El reloj corre solo mientras se tipea, para que la cifra de PPM se mueva en vivo.
   useEffect(() => {

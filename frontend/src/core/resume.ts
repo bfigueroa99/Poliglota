@@ -56,7 +56,8 @@ export interface SavedPlay {
   /** Los índices de `items` que faltan, en orden; el primero es el ejercicio en curso. Vacía: solo falta cerrar. */
   queue: number[];
   /** El ejercicio en curso: su índice, el número de intento, si ya se pidió ayuda o se vio la solución y, si es un texto
-   * de mecanografía empezado, lo que va de él. Un reto de Vim no: «Reiniciar» ya lo empieza de cero sin costo. */
+   * de mecanografía empezado, lo que va de él (con su reloj hasta la última tecla: al retomarlo se suma la pausa desde
+   * `savedAt`). Un reto de Vim no: «Reiniciar» ya lo empieza de cero sin costo. */
   turn: { index: number; attempt: number; hint: boolean; gaveUp: boolean; typing?: TypingDraft };
   hearts: number;
   solved: number;

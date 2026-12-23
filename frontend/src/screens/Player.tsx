@@ -36,7 +36,7 @@ import { BOOST_SESSIONS, boostsLeft, monthName, questText, sessionSeconds } from
 import { clearSavedPlay, closePlay, kindOf, newPlayId, saveSavedPlay, type SavedKind, type SavedPlay } from '../core/resume';
 import { recordKeyStats, saveDailyShare } from '../core/storage';
 import type { Demo, Exercise, SyntaxId, TrackLike } from '../core/types';
-import { DEFAULT_MIN_ACCURACY, typingVerdict, type KeyStats, type TypingDraft, type TypingStats } from '../core/typing';
+import { afterPause, canReachAccuracy, DEFAULT_MIN_ACCURACY, draftStats, textId, typingVerdict, type KeyStats, type TypingDraft, type TypingStats } from '../core/typing';
 import { RecallCards } from '../exercises/RecallCards';
 import { TrapView, trapReport } from '../exercises/TrapView';
 import { TypingChallenge } from '../exercises/TypingChallenge';
@@ -214,9 +214,11 @@ export function Player({ spec }: { spec: PlaySpec }) {
   const [turn, setTurn] = useState<Turn>(() => {
     if (!resumed) return newTurn(items, 0, 0);
     const { index, attempt, hint, gaveUp, typing } = resumed.turn;
-    // Lo que iba del texto, si sigue siendo ese texto y le falta algo (el contenido pudo cambiar entre medio).
+    // Lo que iba del texto, si sigue siendo ese texto y le falta algo (el contenido pudo cambiar entre medio). La pausa
+    // desde la última tecla guardada hasta ahora cuenta, como si no se hubiera recargado: si no, recargar subía las PPM.
     const ex = items[index].exercise;
-    const typingSoFar = typing && ex.kind === 'typing' && typing.pos < ex.text.length ? typing : undefined;
+    const typingSoFar =
+      typing && ex.kind === 'typing' && typing.text === textId(ex.text) && typing.pos < ex.text.length ? afterPause(typing, Date.now() - resumed.savedAt) : undefined;
     return { ...newTurn(items, index, attempt), hint, gaveUp, ...(typingSoFar ? { typingSoFar } : {}) };
   });
   const [hearts, setHearts] = useState(resumed?.hearts ?? maxHearts);
@@ -393,9 +395,21 @@ export function Player({ spec }: { spec: PlaySpec }) {
   );
 
   // Lo que va de un texto se guarda con la partida: recargar a medias no lo empieza de nuevo con los errores en cero.
-  const onTypingProgress = useCallback((draft: TypingDraft) => {
-    setTurn((t) => (t.revealed ? t : { ...t, typingSoFar: draft }));
-  }, []);
+  // En el legendario, el texto que ya no puede llegar a la precisión de la meta termina el intento enseguida, como el
+  // primer error de otro ejercicio: así se cierra la partida, y otra pestaña que la retomó no la gana después.
+  const onTypingProgress = useCallback(
+    (draft: TypingDraft) => {
+      if (legendary && ex.kind === 'typing' && !turn.revealed && !canReachAccuracy(draft, ex)) {
+        play('bad');
+        noteResult(turn.index, false, false);
+        setTurn((t) => (t.revealed ? t : { ...t, typingSoFar: undefined, revealed: true, correct: false, typing: draftStats(draft) }));
+        loseHeart();
+        return;
+      }
+      setTurn((t) => (t.revealed ? t : { ...t, typingSoFar: draft }));
+    },
+    [legendary, ex, turn.revealed, turn.index, noteResult, loseHeart],
+  );
 
   // Ver la solución cuesta una vida (si hay vidas). Si era la última, el ejercicio se da por perdido, pero la
   // solución se muestra igual en el pie antes de pasar al resultado.
@@ -1059,12 +1073,14 @@ export function Player({ spec }: { spec: PlaySpec }) {
                       : pick(RIGHT, turn.attempt)
                   : turn.gaveUp
                     ? 'Viste la solución'
-                    : wrongTitle(ex.kind, turn.attempt)}
+                    : turn.typing !== null
+                      ? typingText(turn.typing, ex)
+                      : wrongTitle(ex.kind, turn.attempt)}
               </strong>
               {/* En Vim, la solución ya está arriba, dibujada en teclas: la notación cruda (`iw<Esc>`) sobraría. Al
                   elegir una opción o una línea, la correcta ya queda marcada en su lugar con ✓: aquí se repetiría, así
                   que solo la oye el lector de pantalla (este pie es la descripción del botón para seguir). */}
-              {!turn.correct && ex.kind !== 'vim' && (
+              {!turn.correct && ex.kind !== 'vim' && ex.kind !== 'typing' && (
                 <div className={ex.kind === 'choice' || ex.kind === 'bug' || ex.kind === 'trap' ? 'correct-answer sr-only' : 'correct-answer'}>
                   <span>Respuesta correcta:</span>
                   {ex.kind === 'order' || ex.kind === 'input' ? (
