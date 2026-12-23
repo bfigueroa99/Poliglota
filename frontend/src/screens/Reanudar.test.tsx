@@ -4,13 +4,13 @@
 // terminarla o quedarse sin vidas la borra. «Recargar» aquí es desmontar la app y montarla otra vez sobre el mismo
 // localStorage, que es lo único que sobrevive a una recarga.
 
-import { cleanup, screen, within } from '@testing-library/react';
+import { act, cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BUNDLED_TRACKS } from '../content';
 import { loadSavedPlay } from '../core/resume';
-import type { ChoiceExercise, InputExercise } from '../core/types';
-import { axeViolations, renderApp, renderWithGame, savedProgress, seedProgress } from '../test/utils';
+import type { ChoiceExercise, InputExercise, TypingExercise } from '../core/types';
+import { axeViolations, renderApp, renderWithGame, savedProgress, seedProgress, typed } from '../test/utils';
 import { Player, type PlaySpec } from './Player';
 
 const suma: ChoiceExercise = { kind: 'choice', prompt: '¿Cuánto es 2 + 2?', options: ['3', '4', '5'], answer: 1, explain: 'Dos más dos son cuatro.', hint: 'Cuenta.' };
@@ -327,5 +327,151 @@ describe('una partida legendaria a medias', () => {
     cleanup();
     renderWithGame(<Player spec={spec({ resume: loadSavedPlay()! })} />);
     expect(button('Ir a los ejercicios')).toBeInTheDocument();
+  });
+});
+
+describe('un texto de mecanografía a medias', () => {
+  // Meta fácil de velocidad: lo que decide es la precisión (95 % por omisión). Con un error en 5 teclas, 80 %.
+  const filas: TypingExercise = { kind: 'typing', prompt: 'Escribe la fila base', explain: 'Los índices en la f y la j.', text: 'asdf', targetWpm: 1 };
+  const typingSpec = (patch: Partial<PlaySpec> = {}, ex: TypingExercise = filas): Partial<PlaySpec> => ({
+    items: [{ exercise: ex, key: 'mecanografia/fila/0', trackId: 'mecanografia', levelId: 'fila', syntax: 'plain' as const }],
+    level: { trackId: 'mecanografia', levelId: 'fila', boss: false },
+    ...patch,
+  });
+  const legendary = (ex: TypingExercise = filas) => typingSpec({ mode: 'legendary', lesson: undefined, hearts: 1, intro: { trackName: 'Mecanografía', glyph: 'M' } }, ex);
+  const mastered = { 'mecanografia/fila': { stars: 3, completions: 1, firstAt: '2026-11-01T10:00:00.000Z', lastAt: '2026-11-01T10:00:00.000Z' } };
+  // Los dos relojes, falsos: `performance.now` (el del texto) y `Date.now` (el de la partida guardada).
+  let clock = 10_000;
+  let wall = Date.UTC(2026, 11, 23, 12);
+  function fakeClocks() {
+    clock = 10_000;
+    wall = Date.UTC(2026, 11, 23, 12);
+    vi.spyOn(performance, 'now').mockImplementation(() => clock);
+    vi.spyOn(Date, 'now').mockImplementation(() => wall);
+  }
+  const wait = (ms: number) =>
+    act(() => {
+      clock += ms;
+      wall += ms;
+    });
+  /** Cada tecla, un segundo después de la anterior. */
+  async function press(user: ReturnType<typeof userEvent.setup>, keys: string) {
+    for (const ch of keys) {
+      wait(1000);
+      await user.keyboard(typed(ch));
+    }
+  }
+  const errors = (n: string, root: HTMLElement = document.body) => within(root).getByText((_, el) => el?.tagName === 'SPAN' && el.textContent === n);
+  afterEach(() => vi.restoreAllMocks());
+
+  it('recargar a mitad de un texto sigue en la misma letra, con los errores que llevaba', async () => {
+    fakeClocks();
+    seedProgress();
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec(typingSpec())} />);
+    await user.click(button('Ir a los ejercicios'));
+    await press(user, 'axs');
+    expect(errors('1 error')).toBeInTheDocument();
+    expect(loadSavedPlay()?.turn.typing).toMatchObject({ pos: 2, keystrokes: 3, errors: 1, elapsedMs: 2000 });
+    // Otra página, otro reloj.
+    clock = 500;
+    reload(typingSpec());
+
+    expect(screen.getByRole('heading', { level: 2, name: filas.prompt })).toBeInTheDocument();
+    expect(errors('1 error')).toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+    await press(user, 'df');
+    // Terminó con las dos letras que faltaban: 4 de 5 teclas bien, bajo la meta de precisión.
+    expect(errors('1 error')).toBeInTheDocument();
+    expect(screen.getByText('80 %')).toBeInTheDocument();
+    await user.click(button('Continuar'));
+    expect(screen.getByText(/1 texto bajo la meta/)).toBeInTheDocument();
+    expect(loadSavedPlay()).toBeNull();
+  });
+
+  it('recargar no es una pausa gratis: el tiempo desde la última tecla cuenta', async () => {
+    fakeClocks();
+    seedProgress();
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec(typingSpec())} />);
+    await user.click(button('Ir a los ejercicios'));
+    await press(user, 'as');
+    expect(loadSavedPlay()?.turn.typing).toMatchObject({ elapsedMs: 1000 });
+    wait(8000);
+    reload(typingSpec());
+    expect(loadSavedPlay()?.turn.typing).toMatchObject({ elapsedMs: 9000 });
+  });
+
+  it('un texto guardado de otro texto (el contenido cambió) empieza de nuevo', async () => {
+    fakeClocks();
+    seedProgress();
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec(typingSpec())} />);
+    await user.click(button('Ir a los ejercicios'));
+    await press(user, 'ax');
+    reload(typingSpec({}, { ...filas, text: 'jklñ' }));
+    expect(errors('0 errores')).toBeInTheDocument();
+  });
+
+  it('en el repaso, que se guarda desde la primera respuesta, empezar un texto ya cuenta como jugarlo', async () => {
+    fakeClocks();
+    seedProgress();
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec(typingSpec({ mode: 'review', title: 'Repaso del día', lesson: undefined, level: undefined, hearts: null }))} />);
+    await press(user, 'x');
+    expect(loadSavedPlay()).toMatchObject({ kind: 'review', turn: { index: 0, typing: { pos: 0, errors: 1 } } });
+  });
+
+  it('en el legendario, el error que ya deja el texto bajo la meta termina el intento enseguida: recargar no da otro', async () => {
+    fakeClocks();
+    seedProgress({ levels: mastered });
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec(legendary())} />);
+    await user.click(button('Empezar el intento'));
+    await press(user, 'as');
+    expect(loadSavedPlay()).toMatchObject({ kind: 'legendary', turn: { typing: { pos: 2 } } });
+    await press(user, 'x');
+    // 4 caracteres y un error: a lo más 80 %, bajo el 95 %. No hace falta terminar el texto.
+    expect(screen.getByText(/te faltó precisión para la meta/)).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Escribe el texto' })).toBeDisabled();
+    expect(loadSavedPlay()).toBeNull();
+    await user.click(button('Ver resultado'));
+    expect(screen.getByRole('heading', { level: 1, name: 'El intento terminó' })).toBeInTheDocument();
+    expect(savedProgress().levels['mecanografia/fila']).toEqual(mastered['mecanografia/fila']);
+  });
+
+  it('en el legendario, un error que todavía alcanza la meta sigue tras recargar', async () => {
+    fakeClocks();
+    const amplio = { ...filas, minAccuracy: 0.75 };
+    seedProgress({ levels: mastered });
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec(legendary(amplio))} />);
+    await user.click(button('Empezar el intento'));
+    await press(user, 'axs');
+    reload(legendary(amplio));
+    expect(errors('1 error')).toBeInTheDocument();
+    await press(user, 'df');
+    await user.click(button('Continuar'));
+    expect(screen.getByRole('heading', { level: 1, name: '¡Nivel de prueba: legendario!' })).toBeInTheDocument();
+  });
+
+  it('en el legendario con dos pestañas, el error en una cierra el intento: la otra no lo gana terminando el texto', async () => {
+    fakeClocks();
+    seedProgress({ levels: mastered });
+    const user = userEvent.setup();
+    const a = renderWithGame(<Player spec={spec(legendary())} />).container;
+    await user.click(within(a).getByRole('button', { name: 'Empezar el intento' }));
+    await press(user, 'a');
+    // Otra pestaña retoma el mismo intento; la primera se equivoca.
+    const b = renderWithGame(<Player spec={spec({ ...legendary(), resume: loadSavedPlay()! })} />).container;
+    await user.click(within(a).getByRole('textbox', { name: 'Escribe el texto' }));
+    await press(user, 'x');
+    expect(within(a).getByText(/te faltó precisión para la meta/)).toBeInTheDocument();
+    // La otra termina el texto sin errores: ya no cuenta.
+    await user.click(within(b).getByRole('textbox', { name: 'Escribe el texto' }));
+    await press(user, 'sdf');
+    await user.click(within(b).getByRole('button', { name: 'Continuar' }));
+    expect(within(b).getByText(/ya se terminó en otra pestaña/)).toBeInTheDocument();
+    expect(savedProgress().levels['mecanografia/fila']).toEqual(mastered['mecanografia/fila']);
   });
 });

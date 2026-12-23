@@ -62,6 +62,13 @@ describe('la partida guardada', () => {
     expect(parseSavedPlay('{', NOW)).toBeNull();
   });
 
+  it('lleva lo que va del texto de mecanografía en curso, y uno que no cuadra deja la partida sin leer', () => {
+    const typing = { text: '4-1abc', pos: 2, keystrokes: 3, errors: 1, elapsedMs: 900, keys: { h: { hits: 1, misses: 1, ms: 0, timed: 0 }, o: { hits: 1, misses: 0, ms: 300, timed: 1 } }, spaces: {}, intervals: [300] };
+    const withTyping = play({ turn: { index: 1, attempt: 2, hint: false, gaveUp: false, typing } });
+    expect(parseSavedPlay(raw(withTyping), NOW)).toEqual(withTyping);
+    expect(parseSavedPlay(raw(play({ turn: { index: 1, attempt: 2, hint: false, gaveUp: false, typing: { ...typing, errors: 0 } } })), NOW)).toBeNull();
+  });
+
   it('con la cola vacía solo falta cerrarla', () => {
     expect(parseSavedPlay(raw(play({ queue: [] })), NOW)?.queue).toEqual([]);
   });

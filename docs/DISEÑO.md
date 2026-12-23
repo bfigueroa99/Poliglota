@@ -922,14 +922,23 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *El modo legendario* guarda su pista y su nivel, aparte de la partida normal del mismo nivel: cada una la retoma
     solo su enlace, y el inicio la ofrece como «Modo legendario: …» mientras el nivel siga con sus 3 estrellas. Como el
     nivel, ocupa el lugar al dejar atrás sus reglas, y retomada sigue en el orden que traía. El primer error la cierra
-    (como una terminada) y la borra: otra pestaña que la retomó no puede ganarla después. Lo que sí da todavía es lo
-    que falta en todos los modos: recargar a mitad de un reto de Vim o de un texto de mecanografía lo empieza de nuevo,
-    así que pasarse del par o quedar bajo la meta, que en el legendario cuesta la vida, se puede esquivar recargando
-    antes de terminarlo.
+    (como una terminada) y la borra: otra pestaña que la retomó no puede ganarla después. En un texto de mecanografía,
+    el «primer error» es el que ya no deja llegar a la precisión de la meta ni escribiendo el resto sin errores (el
+    largo del texto sobre el largo más los errores): ahí el intento termina enseguida, sin esperar al último carácter.
+    Recargar a mitad de un texto tampoco esquiva quedar bajo la meta: el texto sigue con sus errores y su tiempo
+    (abajo).
   - *Recargar no da ventaja*: un ejercicio ya corregido se guarda como si se hubiera pulsado «Continuar» (el error
-    sigue en la cola y la vida, perdida), y la ayuda o la solución ya vistas siguen contando. Todavía no se guarda lo
-    que va de un reto de Vim o de un texto de mecanografía: recargar a mitad de uno lo empieza de nuevo, con las teclas
-    y los errores en cero (queda en #240). Tampoco el tiempo desde el último paso guardado.
+    sigue en la cola y la vida, perdida), y la ayuda o la solución ya vistas siguen contando. Un texto de mecanografía
+    empezado sigue en la misma letra, con sus teclas y sus errores; antes volvía a cero, y recargar antes de terminarlo
+    esquivaba quedar bajo la meta. Su reloj sigue con el tiempo que llevaba más la pausa desde la última tecla hasta
+    retomarlo (hasta 5 minutos, para que una partida retomada horas después no quede con unas PPM ridículas): sin esa
+    pausa, recargar era una pausa gratis que subía las PPM. Si el texto cambió entre medio (otra huella), empieza de
+    nuevo. En el repaso, el reto y
+    la prueba, la primera tecla de un texto ya ocupa el lugar, como una respuesta. Un reto de Vim, en cambio, empieza
+    de nuevo: «Reiniciar» ya lo hace sin costo (las teclas vuelven a cero y el par se mide en el intento que llega a la
+    meta), así que recargar no da nada que el botón no dé. En el legendario, eso quiere decir que pasarse del par
+    nunca llega a costar la vida: si «Reiniciar» debe costar ahí es una pregunta abierta para el dueño (en #240). Tampoco
+    se guarda el tiempo desde el último paso guardado.
   - *Se cuenta una sola vez*: cada partida tiene un id, el mismo en las pestañas que la retoman. La que la cierra deja
     una marca (`poliglota:partidas-cerradas:v1`, 24 h); otra pestaña con esa partida, al terminarla, dice que ya se
     terminó en otra pestaña y no suma nada, ni la vuelve a guardar.

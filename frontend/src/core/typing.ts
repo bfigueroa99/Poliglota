@@ -84,6 +84,113 @@ export function typeKey(state: TypingState, text: string, ch: string, now: numbe
   };
 }
 
+/**
+ * Lo que va de un texto a medias, para seguirlo igual si la página se recarga (#240): sin eso, recargar antes de
+ * terminar lo empezaba con los errores y el reloj en cero, y quedar bajo la meta se esquivaba. Sin las horas de
+ * `performance.now`, que una recarga reinicia: el tiempo va como lo que se llevaba de la primera tecla a la última.
+ */
+export interface TypingDraft {
+  /** Qué texto era (`textId`): si el contenido cambió entre medio, lo guardado no se sigue. */
+  text: string;
+  pos: number;
+  keystrokes: number;
+  errors: number;
+  elapsedMs: number;
+  keys: KeyStats;
+  spaces: KeyStats;
+  intervals: number[];
+}
+
+/** Una huella corta del texto (FNV-1a de 32 bits, en base 36): basta para notar que el texto ya no es el mismo. */
+export function textId(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `${text.length.toString(36)}-${h.toString(36)}`;
+}
+
+/** Lo que va del texto, o null si todavía no se tipea nada o ya se terminó. El tiempo, en ms enteros: `performance.now`
+ * trae decimales. */
+export function typingDraft(state: TypingState, text: string): TypingDraft | null {
+  if (state.startedAt === null || state.lastAt === null || state.finishedAt !== null) return null;
+  const { pos, keystrokes, errors, keys, spaces, intervals } = state;
+  return { text: textId(text), pos, keystrokes, errors, elapsedMs: Math.max(0, Math.round(state.lastAt - state.startedAt)), keys, spaces, intervals };
+}
+
+/** Lo más que suma al reloj de un texto la pausa de una recarga: una partida retomada horas después no queda con unas
+ * PPM ridículas, y una pausa así ya deja el texto muy lejos de cualquier meta. */
+export const MAX_RELOAD_PAUSE_MS = 5 * 60 * 1000;
+
+/**
+ * Lo que va del texto, con la pausa desde que se guardó (la última tecla) hasta que se retoma. Sin ella, recargar era
+ * una pausa gratis: el reloj seguía desde la última tecla y las PPM subían.
+ */
+export function afterPause(draft: TypingDraft, pausedMs: number): TypingDraft {
+  const pause = Math.min(MAX_RELOAD_PAUSE_MS, Math.max(0, Math.round(pausedMs)));
+  return { ...draft, elapsedMs: draft.elapsedMs + pause };
+}
+
+/** Los números de lo que va del texto, como si se hubiera parado en la última tecla. */
+export function draftStats(draft: TypingDraft): TypingStats {
+  return typingStats(resumeTyping(draft, 0), 0);
+}
+
+/**
+ * Si el texto todavía puede llegar a la precisión de la meta: cada error ya cuenta, y en el mejor caso lo que falta
+ * sale sin errores (la precisión, entonces, es el largo del texto sobre el largo más los errores).
+ */
+export function canReachAccuracy(draft: Pick<TypingDraft, 'errors'>, ex: Pick<TypingExercise, 'text' | 'minAccuracy'>): boolean {
+  const n = ex.text.length;
+  return n / (n + draft.errors) >= (ex.minAccuracy ?? DEFAULT_MIN_ACCURACY);
+}
+
+/**
+ * Sigue un texto a medias con el reloj de ahora. La tecla siguiente no se cronometra (como la que corrige un error):
+ * mide la vuelta, no la velocidad. La pausa hasta ella sí corre, como cualquier pausa.
+ */
+export function resumeTyping(draft: TypingDraft, now: number): TypingState {
+  const { pos, keystrokes, errors, keys, spaces, intervals } = draft;
+  return { pos, keystrokes, errors, keys, spaces, intervals, lastError: false, startedAt: now - draft.elapsedMs, finishedAt: null, lastAt: null };
+}
+
+const MAX_DRAFT_KEYS = 400;
+
+/** Lee lo que va de un texto guardado; null si no lo es o si no cuadra consigo mismo. */
+export function parseTypingDraft(v: unknown): TypingDraft | null {
+  if (!v || typeof v !== 'object') return null;
+  const d = v as Record<string, unknown>;
+  const count = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= 1e9;
+  if (typeof d.text !== 'string' || !/^[a-z0-9]{1,8}-[a-z0-9]{1,7}$/.test(d.text)) return null;
+  if (!count(d.pos) || !count(d.keystrokes) || !count(d.errors) || !count(d.elapsedMs)) return null;
+  // Cada tecla avanza un carácter o es un error.
+  if (d.keystrokes === 0 || d.errors > d.keystrokes || d.pos !== d.keystrokes - d.errors) return null;
+  const ms = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0;
+  const stats = (x: unknown): KeyStats | null => {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+    const entries = Object.entries(x as Record<string, unknown>);
+    if (entries.length > MAX_DRAFT_KEYS) return null;
+    const out: KeyStats = {};
+    for (const [k, s] of entries) {
+      // Una clave es un carácter esperado del texto (una unidad de UTF-16, como `text[pos]`).
+      if (k.length !== 1 || !s || typeof s !== 'object') return null;
+      const { hits, misses, ms: t, timed } = s as Record<string, unknown>;
+      if (!ms(hits) || !ms(misses) || !ms(t) || !ms(timed)) return null;
+      out[k] = { hits, misses, ms: t, timed };
+    }
+    return out;
+  };
+  const keys = stats(d.keys);
+  const spaces = stats(d.spaces);
+  if (!keys || !spaces) return null;
+  // Cada tecla quedó anotada una vez, como acierto o como error, en el carácter que tocaba.
+  const all = [...Object.values(keys), ...Object.values(spaces)];
+  if (all.reduce((n, k) => n + k.hits, 0) !== d.pos || all.reduce((n, k) => n + k.misses, 0) !== d.errors) return null;
+  if (!Array.isArray(d.intervals) || d.intervals.length > d.pos || !d.intervals.every((x) => ms(x) && x <= MAX_KEY_MS)) return null;
+  return { text: d.text, pos: d.pos, keystrokes: d.keystrokes, errors: d.errors, elapsedMs: d.elapsedMs, keys, spaces, intervals: [...(d.intervals as number[])] };
+}
+
 const clampMs = (ms: number) => Math.min(MAX_KEY_MS, Math.max(0, ms));
 
 function countKey(prev: KeyStat | undefined, ok: boolean, timed: boolean, elapsed: number): KeyStat {
