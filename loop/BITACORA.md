@@ -2506,3 +2506,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #181 (sigue abierto)
 - PR: #296
 - Siguiente: de #181, borrar la cuenta desde la app.
+
+## Loop 175 · ISSUE · 2026-12-23
+- Qué: Retroceso y el espacio pasan a la línea de al lado en normal, en visual y con operadores, como Vim con lo que trae puesto. Con un operador el salto de línea cuenta como un carácter: `d<BS>` en la columna 0 une las dos líneas.
+- Por qué: son las teclas con que se mueve quien recién llega, y se trababan en el borde de cada línea. El motor lo tenía anotado como pendiente. Issue #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 368, frontend: tests: 3345`. 61 casos sacados de Vim 9.1; en 1200 casos al azar no queda ninguna diferencia de estas teclas. Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), contra Vim: `<C-o><BS>` escribía antes del último carácter y `d3<BS>` guardaba el registro por caracteres. Arreglados, con sus casos. Los pares de los ejercicios no cambian.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: las tres de turno se saltaron, con su motivo en el commit.
+- Issues: #207 (sigue abierto)
+- PR: #297
+- Siguiente: de #207, el operador `=` (hoy `=ip` entra a escribir); `gi` y `gI`; `V~` deja el cursor donde estaba.
