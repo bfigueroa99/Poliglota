@@ -1,0 +1,149 @@
+// El service worker: con él, la app instalada (o abierta en una pestaña) funciona sin red. Lo arma el build
+// (build-worker.ts) con la lista de archivos de esa versión y queda en `sw.js`, junto a index.html.
+//
+// Qué hace con cada pedido, y nada más que con estos:
+//
+// - La página: primero la red. Quien tiene conexión ve siempre la última versión publicada, aunque este worker sea de
+//   una anterior; si la red falla o no contesta a tiempo, la página guardada.
+// - Lo de `assets/` (con un hash en el nombre, no cambia nunca): lo guardado, y si no está, la red.
+// - Los demás archivos de la app (el manifest, los íconos, los puentes): la red, y sin ella lo guardado.
+// - Python (Pyodide, 13 MB): no se guarda al instalar, sino la primera vez que alguien lo usa.
+//
+// Todo lo demás sigue de largo, como si no hubiera worker: la API (cuentas, progreso, ranking), el admin, lo que no es
+// GET. Por eso nada de una cuenta queda en el caché.
+//
+// Una versión nueva se instala entera o no se instala, y toma el control al tiro. Las pestañas que siguen abiertas con
+// la anterior encuentran sus archivos, porque su caché se borra recién con la versión siguiente.
+
+export interface OfflineConfig {
+  /** Cambia con cualquier archivo de la app: es el nombre del caché. */
+  version: string;
+  /** Lo que se guarda al instalar, relativo a la carpeta de la app (`./` es la página). */
+  files: readonly string[];
+  /** La carpeta de Pyodide, con su versión en el nombre. */
+  python: string;
+}
+
+/** Lo que el worker les dice a las páginas abiertas al tomar el control: los archivos de su versión. */
+export interface VersionMessage {
+  type: 'poliglota:version';
+  files: readonly string[];
+}
+
+interface LifeEvent {
+  waitUntil(work: Promise<unknown>): void;
+}
+
+interface RequestEvent extends LifeEvent {
+  request: Request;
+  respondWith(answer: Promise<Response>): void;
+}
+
+/** Lo que se usa de `ServiceWorkerGlobalScope`: sus tipos chocan con los del DOM, que usa el resto de la app. */
+export interface WorkerScope {
+  registration: { scope: string };
+  skipWaiting(): Promise<void>;
+  clients: { claim(): Promise<void>; matchAll(options: { type: 'window' }): Promise<readonly { postMessage(message: VersionMessage): void }[]> };
+  addEventListener(type: 'install' | 'activate', listener: (e: LifeEvent) => void): void;
+  addEventListener(type: 'fetch', listener: (e: RequestEvent) => void): void;
+}
+
+/** Cuánto se espera a la red para abrir la app antes de usar lo guardado. */
+export const NETWORK_WAIT_MS = 4000;
+
+const PAGE = './';
+/** Los archivos con hash: los mismos que nginx manda guardar para siempre (nginx.conf). */
+const HASHED = 'assets/';
+// Un `Vary` del servidor no cambia lo que hay en estos archivos.
+const ANY = { ignoreVary: true };
+
+export function serveOffline(sw: WorkerScope, { caches, fetch }: { caches: CacheStorage; fetch: typeof globalThis.fetch }, config: OfflineConfig): void {
+  const root = sw.registration.scope;
+  const href = (file: string) => new URL(file, root).href;
+  // Con la carpeta en el nombre: otra copia de la app en el mismo dominio tiene los suyos.
+  const prefix = `poliglota ${new URL(root).pathname} `;
+  const own = `${prefix}app ${config.version}`;
+  const pythonCache = `${prefix}${config.python}`;
+  const files = new Set(config.files);
+
+  async function save(): Promise<void> {
+    const cache = await caches.open(own);
+    await Promise.all(
+      config.files.map(async (file) => {
+        const url = href(file);
+        const hashed = file.startsWith(HASHED);
+        // Lo que ya bajó otra versión se copia; lo que no lleva hash se pide sin confiar en el caché del navegador.
+        const res = (hashed && (await caches.match(url, ANY))) || (await fetch(url, { cache: hashed ? 'default' : 'no-cache' }));
+        // Una redirección es otra cosa que la app (la entrada de un proxy, por ejemplo).
+        if (!res.ok || res.redirected) throw new Error(`No se pudo guardar ${file} (${res.status})`);
+        await cache.put(url, res);
+      }),
+    );
+  }
+
+  sw.addEventListener('install', (e) => {
+    e.waitUntil(
+      save().then(
+        () => sw.skipWaiting(),
+        async (why) => {
+          await caches.delete(own);
+          throw why;
+        },
+      ),
+    );
+  });
+
+  sw.addEventListener('activate', (e) => {
+    e.waitUntil(
+      (async () => {
+        const names = (await caches.keys()).filter((name) => name.startsWith(prefix));
+        const previous = names.filter((name) => name.startsWith(`${prefix}app `) && name !== own).at(-1);
+        await Promise.all(names.filter((name) => ![own, previous, pythonCache].includes(name)).map((name) => caches.delete(name)));
+        await sw.clients.claim();
+        for (const page of await sw.clients.matchAll({ type: 'window' })) page.postMessage({ type: 'poliglota:version', files: config.files });
+      })(),
+    );
+  });
+
+  const saved = async (file: string) => (await caches.open(own)).match(href(file), ANY);
+
+  /** La red y, si falla, da un error del servidor o no contesta a tiempo, lo guardado de esta versión. */
+  async function networkFirst(request: Request, file: string): Promise<Response> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<undefined>((resolve) => {
+      timer = setTimeout(() => resolve(undefined), NETWORK_WAIT_MS);
+    });
+    const network = fetch(request);
+    const first = await Promise.race([network.catch(() => undefined), late]);
+    clearTimeout(timer);
+    if (first && first.status < 500) return first;
+    return (await saved(file)) ?? network;
+  }
+
+  async function savedFirst(request: Request): Promise<Response> {
+    return (await caches.match(request.url, ANY)) ?? fetch(request);
+  }
+
+  async function python(e: RequestEvent): Promise<Response> {
+    const hit = await caches.match(e.request.url, ANY);
+    if (hit) return hit;
+    const res = await fetch(e.request);
+    if (res.ok) {
+      const copy = res.clone();
+      // Sin espacio para guardarlo, Python funciona igual: la próxima vez se baja de nuevo.
+      e.waitUntil(caches.open(pythonCache).then((cache) => cache.put(e.request.url, copy)).catch(() => {}));
+    }
+    return res;
+  }
+
+  sw.addEventListener('fetch', (e) => {
+    const { request } = e;
+    if (request.method !== 'GET' || !request.url.startsWith(root)) return;
+    const file = request.url.slice(root.length).replace(/[?#].*$/, '');
+    if (request.mode === 'navigate') {
+      if (file === '' || file === 'index.html') e.respondWith(networkFirst(request, PAGE));
+    } else if (file.startsWith(config.python)) e.respondWith(python(e));
+    else if (file.startsWith(HASHED)) e.respondWith(savedFirst(request));
+    else if (files.has(file)) e.respondWith(networkFirst(request, file));
+  });
+}

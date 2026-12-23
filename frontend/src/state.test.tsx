@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Auditoría de flujos del estado: la cuenta y la sincronización del progreso con el servidor.
 
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { loadBundledTrack } from './content';
@@ -252,5 +252,51 @@ describe('la app abierta en dos pestañas', () => {
     await user.selectOptions(screen.getByLabelText('Meta diaria'), '100');
     expect(savedProgress().dailyGoal).toBe(100);
     expect(savedProgress().xp).toBe(900);
+  });
+});
+
+describe('al volver la conexión, sin cerrar la app (#169)', () => {
+  const session = (server: { progress: Progress | null }, uploads: Progress[]) => ({
+    'GET auth/me/': () => ({ status: 200, json: { user: { username: 'ana' } } }),
+    'GET csrf/': () => ({ status: 204 }),
+    'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
+    'GET progress/': () => ({ status: 200, json: { progress: server.progress, updated_at: null } }),
+    'PUT progress/': (body: unknown) => {
+      server.progress = (body as { progress: Progress }).progress;
+      uploads.push(server.progress);
+      return { status: 200, json: { progress: server.progress, updated_at: '2026-12-22T12:00:00Z' } };
+    },
+  });
+
+  it('abierta sin red, entra a la cuenta y sube lo que se jugó', async () => {
+    seedProgress({ xp: 70 });
+    localStorage.setItem('poliglota:cuenta:v1', 'ana');
+    renderApp('#perfil');
+    expect(await screen.findByText(/se suma a la cuenta de/)).toBeInTheDocument();
+    const uploads: Progress[] = [];
+    network.routes = session({ progress: null }, uploads);
+    window.dispatchEvent(new Event('online'));
+    expect(await screen.findByText(/Sesión iniciada como/)).toHaveTextContent('ana');
+    await waitFor(() => expect(uploads.at(-1)?.xp).toBe(70), { timeout: 3000 });
+    expect(network.unhandled).toEqual([]);
+  });
+
+  it('con la sesión abierta, trae lo que jugó otro dispositivo antes de subir lo suyo: nadie pierde nada', async () => {
+    const played = (levelId: string) => ({ [`vim/${levelId}`]: { stars: 3, completions: 1, firstAt: '2026-12-20T12:00:00.000Z', lastAt: '2026-12-20T12:00:00.000Z' } });
+    seedProgress({ xp: 40 });
+    const uploads: Progress[] = [];
+    const server = { progress: null as Progress | null };
+    network.routes = session(server, uploads);
+    renderApp('#perfil');
+    await waitFor(() => expect(uploads.length).toBeGreaterThan(0), { timeout: 3000 });
+    // Se corta la red. Mientras tanto, otro dispositivo sube un nivel.
+    server.progress = { ...uploads.at(-1)!, xp: 90, levels: played('sobrevivir') as Progress['levels'] };
+    uploads.length = 0;
+    window.dispatchEvent(new Event('online'));
+    await waitFor(() => expect(savedProgress().xp).toBe(90), { timeout: 3000 });
+    expect(Object.keys(savedProgress().levels)).toEqual(['vim/sobrevivir']);
+    // Si algo se subió, ya traía lo del otro dispositivo.
+    await act(() => new Promise((r) => setTimeout(r, 1000)));
+    for (const p of uploads) expect(Object.keys(p.levels)).toEqual(['vim/sobrevivir']);
   });
 });

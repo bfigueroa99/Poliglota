@@ -12,6 +12,7 @@ import { loadLastAccount, loadProgress, progressFromStorageEvent, repairDates, s
 import type { Track, TrackSummary } from './core/types';
 import { BUNDLED_TRACKS, loadBundledTrack } from './content';
 import { toSummary } from './content/summary';
+import { loading } from './pwa/loading';
 
 // ¿Hay servidor? Se pregunta una vez al abrir la app. Cargar una pista espera la respuesta (como mucho un
 // momento), para preferir el contenido del servidor, que es el que se edita en el admin.
@@ -26,7 +27,10 @@ export const SERVER_WAIT_MS = 4000;
 
 const trackCache = new Map<string, Promise<Track | null>>();
 
-/** Una pista completa: del servidor si responde; si no, la que viene con la app. Se pide una sola vez. */
+/**
+ * Una pista completa: del servidor si responde; si no, la que viene con la app. Se pide una sola vez, salvo que no
+ * llegue (sin red y sin tenerla guardada): entonces falla con `LoadError` y la próxima vez se vuelve a pedir.
+ */
 export function loadTrack(id: string): Promise<Track | null> {
   let p = trackCache.get(id);
   if (!p) {
@@ -36,9 +40,10 @@ export function loadTrack(id: string): Promise<Track | null> {
         if (res.ok) return res.data.track;
       }
       const bundled = loadBundledTrack(id);
-      return bundled ? await bundled : null;
+      return bundled ? await loading(bundled) : null;
     })();
     trackCache.set(id, p);
+    p.catch(() => trackCache.delete(id));
   }
   return p;
 }
@@ -112,6 +117,18 @@ export function GameProvider({ children }: { children: ReactNode }) {
   // nueva, sin nada guardado, igual tiene que recibir lo que ya había en el navegador).
   const lastSynced = useRef<string>('');
   const [merged, setMerged] = useState(false);
+  // Las veces que volvió la red con la app abierta (issue #169): cada una vuelve a preguntar por el servidor y la
+  // sesión. Lo jugado sin red no se sube tal cual: otro dispositivo pudo jugar entretanto, así que antes se fusiona de
+  // nuevo, y mientras tanto ningún cambio sube solo.
+  const [reconnections, setReconnections] = useState(0);
+  useEffect(() => {
+    const onOnline = () => {
+      setMerged(false);
+      setReconnections((n) => n + 1);
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, []);
 
   useEffect(() => saveProgress(progress), [progress]);
 
@@ -150,7 +167,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Al abrir la app: ¿hay servidor? ¿hay sesión? Y el contenido de la API, si responde.
+  // Al abrir la app, y cuando vuelve la red: ¿hay servidor? ¿hay sesión? Y el contenido de la API, si responde.
   useEffect(() => {
     let alive = true;
     void (async () => {
@@ -170,7 +187,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return () => {
       alive = false;
     };
-  }, [pullAndMerge, setUser]);
+  }, [pullAndMerge, setUser, reconnections]);
 
   // Con sesión, cada cambio del progreso se sube (agrupando los cambios seguidos). Si la fusión al entrar falló,
   // un cambio la reintenta (así lo promete el perfil): sin fusionar, subir pisaría lo guardado en el servidor.
@@ -280,9 +297,15 @@ export function useFullTrack(id: string | null): Track | null | undefined {
     if (!id) return;
     let alive = true;
     setState({ id, track: undefined });
-    void loadTrack(id).then((track) => {
-      if (alive) setState({ id, track });
-    });
+    loadTrack(id).then(
+      (track) => {
+        if (alive) setState({ id, track });
+      },
+      // Lanzarlo al dibujar lo lleva a ui/LoadBoundary.tsx, que dice qué pasó.
+      (error) => {
+        if (alive) setState(() => { throw error; });
+      },
+    );
     return () => {
       alive = false;
     };
@@ -296,9 +319,14 @@ export function useFullTracks(ids: string[]): Track[] | undefined {
   const [tracks, setTracks] = useState<{ key: string; tracks: Track[] } | null>(null);
   useEffect(() => {
     let alive = true;
-    void Promise.all(key ? key.split(',').map(loadTrack) : []).then((list) => {
-      if (alive) setTracks({ key, tracks: list.filter((t): t is Track => t !== null) });
-    });
+    Promise.all(key ? key.split(',').map(loadTrack) : []).then(
+      (list) => {
+        if (alive) setTracks({ key, tracks: list.filter((t): t is Track => t !== null) });
+      },
+      (error) => {
+        if (alive) setTracks(() => { throw error; });
+      },
+    );
     return () => {
       alive = false;
     };

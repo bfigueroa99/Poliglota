@@ -7,6 +7,7 @@ import { ACHIEVEMENTS, currentStreak, dayOf, emptyProgress, playerLevel, setStre
 import { goalChoices } from '../core/streakGoal';
 import { MONTHLY_TARGET, monthName, monthOf } from '../core/quests';
 import { parseProgress } from '../core/storage';
+import { useDevice } from '../pwa/device';
 import { hrefFor, useGame, type SyncState } from '../state';
 import { applyColorMode, loadColorMode, saveColorMode, type ColorMode } from '../themes';
 import { Flame, FreeNote, ProgressBar, TrackBadge } from '../ui/common';
@@ -306,6 +307,11 @@ export function Profile() {
           </div>
         )}
         {note && <p className="muted small" role="status">{note}</p>}
+        <p className="muted small">
+          Políglota se juega también sin conexión, y se puede instalar desde el menú del navegador (en los que lo
+          permiten). En iPhone y iPad, la app instalada guarda su progreso aparte del de Safari: para tenerlo en las dos,
+          entra a tu cuenta en ambas, o expórtalo en una e impórtalo en la otra.
+        </p>
         {/* Lo que Políglota no cobra (issue #164), bajo «Tus datos» y su Exportar; después de la confirmación y del aviso,
             para que esos queden pegados al botón que los abrió. */}
         <FreeNote />
@@ -327,6 +333,7 @@ const SYNC_LABEL: Record<SyncState, string> = {
 /** La cuenta: entrar, crearla o cerrar sesión. Sin servidor, explica que el progreso vive en el navegador. */
 function AccountCard() {
   const { online, checking, user, lastAccount, sync, login, register, logout } = useGame();
+  const { offline } = useDevice();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
@@ -374,8 +381,9 @@ function AccountCard() {
         <p className="muted">Tu progreso vive en este navegador. Para no perderlo, expórtalo en Ajustes.</p>
         {lastAccount && (
           <p className="muted">
-            Sin conexión con el servidor: se suma a la cuenta de <strong>{lastAccount}</strong> la próxima vez que abras la
-            app con conexión (o al volver a entrar, si la sesión venció).
+            Sin conexión con el servidor: se suma a la cuenta de <strong>{lastAccount}</strong>{' '}
+            {offline ? 'cuando vuelva la conexión' : 'la próxima vez que abras la app con conexión'} (o al volver a entrar, si
+            la sesión venció).
           </p>
         )}
       </section>
