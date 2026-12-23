@@ -272,7 +272,7 @@ i[ i{ iB i< ip ap is as it at`…, también con cuenta: `d2aw`, `c2i(`, `y3ip`);
 inserción con `i a I A o O` y conteo, y dentro `<C-r>{registro}`, `<C-w>` y `<C-u>` (se detienen donde empezó lo
 escrito, como Vim) y `<C-o>` (un comando de normal y se vuelve a escribir); registros `"a`…`"z`, `"A` (agrega), `"0`, `"_`, `"1`…`"9` (lo borrado por líneas o de varias
 líneas; `.` después de `"1p` pone `"2`) y `"-` (lo borrado dentro de una línea); marcas `m` + `` ` `` y `'` (siguen a su línea
-aunque se agreguen o borren otras), `` ` `` o `'` con `<` y `>`, y `` `` `` y `''` para volver del último salto;
+aunque se agreguen o borren otras), `` ` `` o `'` con `<` y `>`, y `` `` `` y `''` para volver del último salto, y `<C-o>` y `<C-i>` para recorrerlos todos (Tab sale del editor);
 macros `q` y `@` (`@@`; un comando que falla corta la macro); búsqueda `/ ?` (con cuenta: `2/x`), también como movimiento de un operador
 (`d/patrón<CR>`, `c?x<CR>`) y en visual; y `:s` (con rangos `%`, `N,M`, `'<,'>`, grupos `\(\)`, `\1`, `&`, `\<\>`,
 opciones `g i I n e r &` y cuenta; `:s` y `:&&` solos, `&` y `g&` la repiten, y `~` es el reemplazo anterior), `:g`/`:v` con `d` o con otro comando, `:normal`, `:sort` (con `!`, `i`, `n` y `u`), `:d` e `:y` (con registro y cuenta), `:m`, `:t` (o `:co`), `:j`, `:pu`, `:k`, `:<` y `:>` (repetidos, `:>>`, y con cuenta, `:> 3`) y `:N`; una cuenta antes de `:` es
