@@ -1,0 +1,194 @@
+// La partida de un nivel a medias, guardada en este dispositivo para que sobreviva a recargar la página o a que el
+// teléfono descarte la pestaña (#240). No es parte del progreso: no viaja al backend ni a otro dispositivo, y no
+// cambia `Progress`. Hay un solo lugar: empezar a jugar otro nivel lo reemplaza. Vence a las 24 h.
+//
+// Se guarda lo que la partida necesita para seguir igual: qué ejercicios trae (por su clave), la cola que falta, el
+// ejercicio en curso (con la ayuda o la solución ya vistas: ya costaron) y los contadores (vidas, errores, combo y lo
+// que el cierre suma). Lo que se estaba escribiendo en la respuesta no: no costó nada.
+
+/** Cuántas horas dura una partida guardada. */
+export const RESUME_HOURS = 24;
+const RESUME_MS = RESUME_HOURS * 60 * 60 * 1000;
+const KEY = 'poliglota:partida:v1';
+/** Las partidas ya cerradas (sus ids, con cuándo): otra pestaña con la misma partida no la cierra otra vez. */
+const DONE_KEY = 'poliglota:partidas-cerradas:v1';
+const DONE_MAX = 20;
+const ID = /^[a-z0-9]{8,40}$/;
+const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export interface SavedItem {
+  key: string;
+  /** Se mostró como «Ejercicio difícil». */
+  hard?: boolean;
+  /** Es de repaso, de otro nivel de la pista. */
+  review?: boolean;
+}
+
+export interface SavedPlay {
+  version: 1;
+  /** Cuál partida es: la misma en todas las pestañas que la retoman, para que se cierre una sola vez. */
+  id: string;
+  /** Cuándo se guardó, en ms desde 1970: de ahí sale el vencimiento. */
+  savedAt: number;
+  trackId: string;
+  levelId: string;
+  /** El título del nivel, para ofrecerla en el inicio sin cargar la pista. */
+  title: string;
+  items: SavedItem[];
+  /** Los índices de `items` que faltan, en orden; el primero es el ejercicio en curso. Vacía: solo falta cerrar. */
+  queue: number[];
+  /** El ejercicio en curso: su índice, el número de intento y si ya se pidió ayuda o se vio la solución. */
+  turn: { index: number; attempt: number; hint: boolean; gaveUp: boolean };
+  hearts: number;
+  solved: number;
+  mistakes: number;
+  overPar: number;
+  underPar: number;
+  belowGoal: number;
+  combo: number;
+  maxCombo: number;
+  /** Aciertos seguidos para devolver una vida. */
+  streak: number;
+  attempts: number;
+  /** Cuánto se llevaba jugado, en ms: el tiempo con la pestaña cerrada no cuenta. */
+  elapsedMs: number;
+  costly: number[];
+  firstTry: number[];
+  seen: number[];
+  solvedSet: number[];
+}
+
+const COUNTERS = ['hearts', 'solved', 'mistakes', 'overPar', 'underPar', 'belowGoal', 'combo', 'maxCombo', 'streak', 'attempts', 'elapsedMs'] as const;
+const SETS = ['costly', 'firstTry', 'seen', 'solvedSet'] as const;
+
+const count = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 1e9;
+
+/** Lee una partida guardada; null si no lo es, si no cuadra consigo misma o si ya venció. */
+export function parseSavedPlay(raw: string, now: number): SavedPlay | null {
+  try {
+    const d = JSON.parse(raw);
+    if (!d || typeof d !== 'object' || d.version !== 1) return null;
+    if (typeof d.id !== 'string' || !ID.test(d.id)) return null;
+    if (!Number.isSafeInteger(d.savedAt) || now - d.savedAt > RESUME_MS || d.savedAt - now > RESUME_MS) return null;
+    if (typeof d.trackId !== 'string' || !KEBAB.test(d.trackId) || typeof d.levelId !== 'string' || !KEBAB.test(d.levelId)) return null;
+    if (typeof d.title !== 'string' || d.title.length === 0 || d.title.length > 200) return null;
+    if (!Array.isArray(d.items) || d.items.length === 0 || d.items.length > 100) return null;
+    const items: SavedItem[] = [];
+    for (const it of d.items) {
+      if (!it || typeof it !== 'object' || typeof it.key !== 'string' || it.key.length === 0 || it.key.length > 300) return null;
+      items.push({ key: it.key, ...(it.hard === true ? { hard: true } : {}), ...(it.review === true ? { review: true } : {}) });
+    }
+    const n = items.length;
+    const indexes = (v: unknown, max: number): number[] | null =>
+      Array.isArray(v) && v.length <= max && v.every((i) => count(i) && i < n) ? (v as number[]) : null;
+    // La cola puede repetir un ejercicio que volvió al final, pero no crece sin tope.
+    const queue = indexes(d.queue, n * 4);
+    if (!queue) return null;
+    const t = d.turn;
+    if (!t || typeof t !== 'object' || !count(t.index) || t.index >= n || !count(t.attempt)) return null;
+    if (typeof t.hint !== 'boolean' || typeof t.gaveUp !== 'boolean') return null;
+    if (queue.length > 0 && queue[0] !== t.index) return null;
+    if (!COUNTERS.every((k) => count(d[k]))) return null;
+    const sets = Object.fromEntries(SETS.map((k) => [k, indexes(d[k], n)]));
+    if (SETS.some((k) => !sets[k])) return null;
+    return {
+      version: 1,
+      id: d.id,
+      savedAt: d.savedAt,
+      trackId: d.trackId,
+      levelId: d.levelId,
+      title: d.title,
+      items,
+      queue,
+      turn: { index: t.index, attempt: t.attempt, hint: t.hint, gaveUp: t.gaveUp },
+      ...(Object.fromEntries(COUNTERS.map((k) => [k, d[k]])) as Pick<SavedPlay, (typeof COUNTERS)[number]>),
+      ...(sets as Pick<SavedPlay, (typeof SETS)[number]>),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Un id nuevo para una partida. */
+export function newPlayId(): string {
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`.toLowerCase();
+}
+
+/** La partida guardada, si hay una vigente. Una vencida, rota o ya cerrada (en otra pestaña) se borra. */
+export function loadSavedPlay(now: number = Date.now()): SavedPlay | null {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return null;
+    const play = parseSavedPlay(raw, now);
+    if (!play || isPlayClosed(play.id, now)) {
+      localStorage.removeItem(KEY);
+      return null;
+    }
+    return play;
+  } catch {
+    return null;
+  }
+}
+
+/** Guarda la partida, salvo que ya se haya cerrado (en esta pestaña o en otra): no vuelve a aparecer. */
+export function saveSavedPlay(play: SavedPlay): void {
+  try {
+    if (isPlayClosed(play.id, play.savedAt)) return;
+    localStorage.setItem(KEY, JSON.stringify(play));
+  } catch {
+    // Sin almacenamiento: se juega igual, solo que recargar la pierde.
+  }
+}
+
+/** Borra la partida guardada; con `id`, solo si es esa (la de otro nivel, empezada en otra pestaña, queda). */
+export function clearSavedPlay(id?: string): void {
+  try {
+    if (id !== undefined) {
+      const raw = localStorage.getItem(KEY);
+      if (!raw || JSON.parse(raw)?.id !== id) return;
+    }
+    localStorage.removeItem(KEY);
+  } catch {
+    // Sin almacenamiento: no había nada guardado.
+  }
+}
+
+/** Las partidas cerradas que siguen vigentes (las de las últimas 24 h), de la más nueva a la más vieja. */
+function closedPlays(now: number): { id: string; at: number }[] {
+  try {
+    const data = JSON.parse(localStorage.getItem(DONE_KEY) ?? '[]');
+    if (!Array.isArray(data)) return [];
+    return data
+      .filter((d): d is { id: string; at: number } => !!d && typeof d.id === 'string' && ID.test(d.id) && Number.isSafeInteger(d.at))
+      .filter((d) => now - d.at <= RESUME_MS)
+      .slice(0, DONE_MAX);
+  } catch {
+    return [];
+  }
+}
+
+/** Si esa partida ya se cerró: terminada o sin vidas, aquí o en otra pestaña. */
+export function isPlayClosed(id: string, now: number = Date.now()): boolean {
+  return closedPlays(now).some((d) => d.id === id);
+}
+
+/**
+ * Cierra la partida: true si le toca a quien llama (nadie la había cerrado); false si otra pestaña ya la cerró, y
+ * entonces no se cuenta otra vez. También borra la guardada, si es esa.
+ */
+export function closePlay(id: string, now: number = Date.now()): boolean {
+  if (isPlayClosed(id, now)) return false;
+  try {
+    localStorage.setItem(DONE_KEY, JSON.stringify([{ id, at: now }, ...closedPlays(now)].slice(0, DONE_MAX)));
+    const raw = localStorage.getItem(KEY);
+    if (raw && parseSavedPlay(raw, now)?.id === id) localStorage.removeItem(KEY);
+  } catch {
+    // Sin almacenamiento no hay otra pestaña que la haya retomado.
+  }
+  return true;
+}
+
+/** Si un evento `storage` (otra pestaña) cambió la partida guardada. */
+export function touchesSavedPlay(e: Pick<StorageEvent, 'key'>): boolean {
+  return e.key === null || e.key === KEY || e.key === DONE_KEY;
+}

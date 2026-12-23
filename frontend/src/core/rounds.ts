@@ -103,6 +103,11 @@ function catalog(track: Track): { index: number; boss: boolean; items: RoundItem
   }));
 }
 
+/** Cada ejercicio de la pista por su clave, con su nivel y su dificultad: para rearmar una partida guardada. */
+export function catalogItems(track: Track): Map<string, RoundItem> {
+  return new Map(catalog(track).flatMap((l) => l.items.map((it) => [it.key, it] as const)));
+}
+
 /**
  * Los que quedan más cerca de la probabilidad que se busca (TARGET_CHANCE), en ese orden. `bonus` resta al puntaje
  * (lo que conviene más, como lo que vence en el repaso); a igual puntaje decide la semilla.

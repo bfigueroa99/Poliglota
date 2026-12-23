@@ -14,6 +14,9 @@
 import { expect, test } from '../fixtures/prueba';
 import { PEUCO } from '../../src/ui/mascots/peuco';
 import { Inicio } from '../paginas/Inicio';
+import { pista } from '../fixtures/contenido';
+
+const VIM = pista('vim');
 
 const FRASES = new Set(PEUCO.lines.bienvenida);
 // Desde un mediodía en Santiago (lejos del cambio de día). Con un reparto parejo, 60 días sobran para ver cada frase.
@@ -55,3 +58,28 @@ for (const [ancho, alto] of [
     });
   });
 }
+
+// Quien todavía no pasa la bienvenida pero entró a un nivel por su enlace y lo dejó a medias (#240): la tarjeta de la
+// partida no va en el héroe de la bienvenida (su estilo es el del héroe de quien vuelve, y lo alargaba hasta empujar
+// «Seguir el camino recomendado» bajo el pliegue). El nivel la retoma igual, por su enlace.
+test.describe('a 1024×600, con una partida a medias', () => {
+  test.use({ viewport: { width: 1024, height: 600 } });
+
+  test('el héroe de la bienvenida sigue bajo el 55 % y sin la tarjeta de la partida', async ({ page }) => {
+    await page.goto(`/#nivel-vim--${VIM.worlds[0].levels[0].id}`);
+    await page.getByRole('button', { name: 'Ir a los ejercicios' }).click();
+    const inicio = new Inicio(page);
+    await inicio.abrir();
+    const camino = inicio.bienvenida.getByRole('button', { name: 'Seguir el camino recomendado' });
+    await expect(camino).toBeVisible();
+    await expect(page.getByRole('link', { name: /Seguir la partida/ })).toHaveCount(0);
+    const heroe = (await page.locator('.hero-welcome').boundingBox())!;
+    expect(heroe.y + heroe.height, 'el borde de abajo del héroe').toBeLessThanOrEqual(600 * 0.55);
+    const boton = (await camino.boundingBox())!;
+    expect(boton.y + boton.height, '«Seguir el camino recomendado»').toBeLessThanOrEqual(600);
+    // Y la partida sigue guardada: el nivel la retoma por su enlace.
+    await page.goto(`/#nivel-vim--${VIM.worlds[0].levels[0].id}`);
+    await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Ir a los ejercicios' })).toHaveCount(0);
+  });
+});

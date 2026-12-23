@@ -1389,6 +1389,12 @@ html:has(.topbar) {
   height: 6px;
 }
 
+/* La partida a medias tiene dos botones: seguirla, el principal, y descartarla debajo. */
+.resume-actions {
+  display: grid;
+  gap: 8px;
+}
+
 @media (max-width: 560px) {
   .resume-card {
     grid-template-columns: auto minmax(0, 1fr);
@@ -1398,7 +1404,8 @@ html:has(.topbar) {
     flex: 1;
   }
 
-  .resume-card > .btn {
+  .resume-card > .btn,
+  .resume-card > .resume-actions {
     grid-column: 1 / -1;
     justify-self: stretch;
   }
