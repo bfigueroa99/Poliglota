@@ -107,7 +107,12 @@
                 "    fmt.Println(contador)",
                 "}"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Se importa `fmt` y más abajo se usa `fmt.Println`: el import está bien y no sobra.",
+                "6": "`main` no recibe ni devuelve nada, y su `{` va en la misma línea, como pide Go.",
+                "7": "Una función puede usar una variable declarada fuera de ella. El problema está en cómo se declaró."
+              }
             },
             {
               "kind": "choice",
@@ -372,7 +377,11 @@
                 "    fmt.Println(n)",
                 "}"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "1": "`if n := 10; n > 5` es válido: el `if` puede declarar una variable antes de la condición.",
+                "2": "Aquí adentro todo está en orden: `fmt.Println` recibe un texto y no usa `n`."
+              }
             },
             {
               "kind": "order",
@@ -748,7 +757,11 @@
                 "append(nums, 4)",
                 "fmt.Println(nums)"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Así se escribe un slice con tres enteros: `[]int{1, 2, 3}`.",
+                "2": "Imprimir un slice entero es válido: `Println` lo muestra como `[1 2 3]`."
+              }
             },
             {
               "kind": "choice",
@@ -991,7 +1004,12 @@
                 "    r.Alto *= f",
                 "}"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Dos campos del mismo tipo pueden ir en una sola línea, separados por una coma.",
+                "5": "La multiplicación está bien escrita. Fíjate en de quién es ese `r`: ¿el rectángulo original o una copia?",
+                "6": "La multiplicación está bien escrita. Fíjate en de quién es ese `r`: ¿el rectángulo original o una copia?"
+              }
             },
             {
               "kind": "order",
@@ -1611,7 +1629,12 @@
                 "    return nil",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`os.WriteFile` devuelve solo un error, y se guarda en `err`. `0644` son los permisos del archivo.",
+                "3": "El mensaje es bueno: dice qué se intentaba y con qué archivo. Lo que falla es cuándo se llega hasta aquí.",
+                "5": "Devolver `nil` es la forma normal de decir que todo salió bien."
+              }
             },
             {
               "kind": "choice",
@@ -1964,7 +1987,13 @@
                 "}",
                 "wg.Wait()"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "2": "`wg.Add(1)` va justo aquí: antes de lanzar la goroutine y una vez por cada una.",
+                "3": "Lanzar una función anónima con `go func() { … }()` es lo normal.",
+                "5": "Desde Go 1.22 cada vuelta tiene su propia `url`, así que cada goroutine descarga la suya.",
+                "8": "Este `Wait` sí va: `main` espera aquí a que el contador llegue a cero. Falta que alguien lo haga bajar."
+              }
             },
             {
               "kind": "input",
@@ -2367,7 +2396,12 @@
                 "    }",
                 "}"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Devolver una función anónima es justo la idea de un contador. Mira qué variable usa y dónde nace.",
+                "3": "`n++` suma bien. Lo que pasa es que `n` no llega aquí con el valor de la llamada anterior.",
+                "4": "Devolver `n` está bien. El valor ya venía mal de antes."
+              }
             },
             {
               "kind": "order",
@@ -2582,7 +2616,11 @@
                 "    }",
                 "}"
               ],
-              "answer": 0
+              "answer": 0,
+              "lineFeedback": {
+                "1": "Adentro de la función, `partes` es un `[]string`, y `range` lo recorre como a cualquier slice.",
+                "2": "`Println` acepta valores de tipos distintos: un `int` y un `string` juntos no son problema."
+              }
             },
             {
               "kind": "input",
@@ -2934,7 +2972,14 @@
                 "    panic(\"fallo\")",
                 "}"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "0": "El resultado con nombre, `(err error)`, es lo que le permite a la función diferida cambiar lo que se devuelve.",
+                "1": "Empezar así un `defer` con una función anónima está bien. Mira cómo termina.",
+                "2": "`recover()` va dentro de la función diferida, y devuelve `nil` si no hubo pánico: esta comprobación es la correcta.",
+                "3": "Convertir el pánico en un error es la idea, y `%v` sirve para mostrar cualquier valor.",
+                "6": "`panic` acepta cualquier valor, también un texto. Aquí se usa para probar que `recover` lo atrapa."
+              }
             },
             {
               "kind": "order",
@@ -3328,7 +3373,13 @@
                 "    revisar(a)",
                 "}"
               ],
-              "answer": 11
+              "answer": 11,
+              "lineFeedback": {
+                "0": "Un struct de un solo campo cabe en una línea.",
+                "3": "Un tipo escrito sin nombre de campo se incrusta: `Auto` recibe los campos y métodos de `Motor`.",
+                "7": "`revisar` pide un `Motor` y usa su campo `Potencia`: por sí sola está bien.",
+                "10": "Sin nombres, los valores van en el orden de los campos: primero el `Motor` y después la `Marca`."
+              }
             },
             {
               "kind": "choice",
@@ -3549,7 +3600,14 @@
                 "    fmt.Println(Sumar(temps))",
                 "}"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "4": "La función usa la restricción `Numero` como corresponde. Mira qué tipos deja pasar esa restricción.",
+                "5": "`var total T` parte en el valor cero del tipo, sea cual sea. Es la forma normal de empezar una suma genérica.",
+                "7": "`+=` vale porque todos los tipos de la restricción se pueden sumar.",
+                "12": "Así se declara un tipo propio a partir de `float64`, y no hay nada que corregir: es lo que queremos poder sumar.",
+                "16": "La llamada está bien: Go deduce `T` del slice. Se queja aquí, pero lo que hay que cambiar está en otra línea."
+              }
             },
             {
               "kind": "input",
@@ -3817,7 +3875,12 @@
                 "    return nil",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "`x.(type)` solo se puede escribir en un `switch` así, y guarda en `v` el valor ya convertido.",
+                "2": "Un `case` puede juntar varios tipos. Es válido, pero tiene una consecuencia para `v`.",
+                "5": "En este `case` hay un solo tipo, así que `v` es un `string`, y `+` une textos."
+              }
             },
             {
               "kind": "choice",
@@ -5135,7 +5198,12 @@
                 "    }",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Un `for` sin condición es lo normal aquí: el trabajador sigue hasta que lo cancelan.",
+                "4": "`return` sale de la función, y el trabajador termina. Un `break` solo saldría del `select`.",
+                "5": "Recibir de `tareas` y guardar el valor en `t` dentro del `case` es válido."
+              }
             },
             {
               "kind": "order",
@@ -5446,7 +5514,13 @@
                 "    c.n++",
                 "}"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "1": "Guardar el mutex junto al dato que protege es la costumbre en Go. No necesita inicializarse.",
+                "6": "Bloquear antes de tocar `n` está bien. Fíjate en qué mutex es: ¿el del contador original?",
+                "7": "`defer` con `Unlock` justo después de `Lock` es lo recomendado: lo suelta aunque la función salga antes.",
+                "8": "`c.n++` suma, y con el mutex tomado. Mira a qué `c` le suma."
+              }
             },
             {
               "kind": "input",
@@ -5675,7 +5749,13 @@
                 "    }",
                 "}"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "La prueba puede estar en el mismo paquete que el código. Por eso llama a `Sumar` sin prefijo.",
+                "2": "El paquete `testing` es el que trae `*testing.T`: hace falta.",
+                "5": "Comparar el resultado con lo esperado usando un `if` es la forma normal de probar en Go.",
+                "6": "`t.Errorf` marca la prueba como fallida y la deja seguir. Está bien, pero nadie llega a ejecutarla."
+              }
             },
             {
               "kind": "order",
