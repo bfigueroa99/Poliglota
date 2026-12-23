@@ -7,10 +7,9 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FriendsList } from '../../api';
 import { dayOf } from '../../core/game';
-import { axeViolations, network, renderApp, seedProgress } from '../../test/utils';
+import { axeViolations, EMPTY_FRIENDS as EMPTY, network, renderApp, seedProgress } from '../../test/utils';
 
 const DAY = `?day=${dayOf(new Date())}`;
-const EMPTY: FriendsList = { friends: [], requests: [], sent: [], invite: null, blocked: [], limit: 5 };
 
 let list: FriendsList;
 

@@ -355,10 +355,15 @@ function AccountCard() {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!left || user) return;
-    setLeft(false);
-    setClosedNote(true);
     const active = document.activeElement;
     if (!active || active === document.body) heading.current?.focus();
+    // En otra tarea, y no aquí: si algo más del perfil cambia a la vez (la racha con amigos se va con la sesión), React
+    // corre este efecto y el render siguiente en el mismo commit, y la región nacería con su texto.
+    const id = window.setTimeout(() => {
+      setLeft(false);
+      setClosedNote(true);
+    });
+    return () => window.clearTimeout(id);
   }, [left, user]);
 
   if (checking) {
