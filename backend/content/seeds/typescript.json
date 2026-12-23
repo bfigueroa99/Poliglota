@@ -2037,6 +2037,931 @@
           ]
         }
       ]
+    },
+    {
+      "id": "tipos-que-calculan",
+      "title": "Tipos que calculan",
+      "description": "as const y satisfies, tipos mapeados, condicionales con infer y template literal types: tipos que salen de otros.",
+      "levels": [
+        {
+          "id": "as-const-y-satisfies",
+          "title": "as const y satisfies",
+          "lesson": "### Revisar sin perder el detalle\n\nAnotar una constante la revisa, pero desde ahí manda la anotación y se pierde lo que se sabía del valor:\n\n```typescript\ntype Palette = Record<string, string>;\n\nconst a: Palette = { bg: '#fff', fg: '#222' };\na.bgg;   // compila: para Palette, toda clave existe\n\nconst b = { bg: '#fff', fg: '#222' } satisfies Palette;\nb.bgg;   // error: Property 'bgg' does not exist\n```\n\n`satisfies` revisa que el valor cumpla el tipo (si un valor no encaja o falta una clave, no compila), pero `b` conserva el tipo que se infirió: `{ bg: string; fg: string }`. Es lo contrario de `as`, que no revisa nada: le pide al compilador que crea.\n\n`as const` congela la inferencia: literales en vez de `string`, tuplas `readonly` en vez de arrays y propiedades `readonly`.\n\n```typescript\nconst SIZES = ['s', 'm', 'l'] as const;\ntype Size = (typeof SIZES)[number];   // 's' | 'm' | 'l'\n```\n\nJuntos, `{ … } as const satisfies T` dan un valor revisado que guarda sus literales.\n\n> `as const` y `readonly` viven solo en los tipos: al correr, el array se puede cambiar igual. Para congelarlo de verdad está `Object.freeze`.",
+          "demo": {
+            "kind": "code",
+            "code": "type Palette =\n  Record<string, string>;\nconst a: Palette = {\n  bg: '#fff', fg: '#222' };\na.bgg;\nconst b = {\n  bg: '#fff' } satisfies Palette;\nb.bgg;\nconst c = {\n  bg: 3 } satisfies Palette;",
+            "steps": [
+              {
+                "line": 3,
+                "hi": "a: Palette",
+                "say": "Anotar revisa el valor, pero `a` queda con el tipo de la anotación: un objeto con cualquier clave."
+              },
+              {
+                "line": 5,
+                "hi": "a.bgg",
+                "say": "Por eso `a.bgg`, con una letra de más, compila: para `Palette` toda clave es un `string`."
+              },
+              {
+                "line": 7,
+                "hi": "satisfies Palette",
+                "say": "`satisfies` revisa lo mismo, pero `b` se queda con lo que se infirió: `{ bg: string }`."
+              },
+              {
+                "line": 8,
+                "hi": "b.bgg",
+                "err": "error TS2339: Property 'bgg' does not exist on type '{ bg: string; }'.",
+                "say": "Ahora el error de tipeo no compila: `b` sabe qué claves tiene."
+              },
+              {
+                "line": 10,
+                "hi": "bg: 3",
+                "err": "error TS2322: Type 'number' is not assignable to type 'string'.",
+                "say": "Y un valor que no cumple tampoco: `satisfies` revisa como la anotación."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué tipo tiene `SIZES`?",
+              "explain": "`as const` deja cada elemento como su literal y el array como una tupla de solo lectura: `readonly ['s', 'm', 'l']`. Sin él, TypeScript infiere `string[]`, porque supone que el array puede cambiar.",
+              "code": "const SIZES = ['s', 'm', 'l'] as const;",
+              "options": [
+                "string[]",
+                "readonly ['s', 'm', 'l']",
+                "('s' | 'm' | 'l')[]",
+                "readonly string[]"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Ese es el tipo sin `as const`. Con él, cada elemento conserva su literal.",
+                "2": "Casi: los literales se conservan, pero el array queda como una tupla de solo lectura, con su largo y su orden.",
+                "3": "`readonly` sí, pero los elementos no se ensanchan a `string`: quedan `'s'`, `'m'` y `'l'`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué tipo tiene `b.size`?",
+              "explain": "Con la anotación, `a.size` queda como `number | string`, el tipo de `Opts`. Con `satisfies`, el valor se revisa contra `Opts` pero `b` conserva lo inferido: `size` es `number`. No es el literal `14`, porque sin `as const` una propiedad se puede cambiar por otro número.",
+              "code": "type Opts = { size: number | string };\nconst a: Opts = { size: 14 };\nconst b = { size: 14 } satisfies Opts;",
+              "options": [
+                "number | string",
+                "number",
+                "14",
+                "string"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Ese es el tipo de `a.size`: con la anotación manda `Opts`. `satisfies` conserva lo que se infirió.",
+                "2": "Sin `as const`, el `14` de una propiedad se ensancha a `number`: `b.size` se podría cambiar por otro número.",
+                "3": "`14` es un número: la inferencia da `number`, y `satisfies` comprueba que `number` encaje en `number | string`."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`a` tiene el tipo `Palette`, `Record<string, string>`: para él toda clave existe, así que `a.bgg` compila (y vale `undefined` al correr). `b` pasó por `satisfies` y conserva su tipo inferido, `{ bg: string; fg: string }`: `bgg` no está, y `tsc` dice `Property 'bgg' does not exist`.",
+              "hint": "¿Qué tipo tiene cada constante: el de la anotación o el inferido?",
+              "code": [
+                "type Palette = Record<string, string>;",
+                "const a: Palette = { bg: '#fff', fg: '#222' };",
+                "const b = { bg: '#fff', fg: '#222' } satisfies Palette;",
+                "console.log(a.bgg);",
+                "console.log(b.bgg);"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Los dos valores son `string`: `b` cumple `Palette` y compila.",
+                "3": "`a` tiene el tipo `Palette` y para él toda clave existe: `a.bgg` compila, aunque al correr vale `undefined`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `routes` se revise contra el tipo sin perder sus claves.",
+              "explain": "`satisfies Record<string, string>` revisa que cada valor sea un `string`, y `routes` sigue siendo `{ home: string; profile: string }`: `routes.profile` compila y `routes.perfil` no. Con una anotación (`const routes: Record<string, string>`) las dos compilarían.",
+              "code": "const routes = { home: '/', profile: '/me' } ___ Record<string, string>;",
+              "answers": [
+                "satisfies"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa al compilar?",
+              "explain": "`as` no revisa que el valor cumpla el tipo: le pide al compilador que crea, y solo se queja si los dos tipos no tienen nada que ver. `p` compila sin `y`, y al correr `p.y` es `undefined`. `satisfies` sí revisa: a `q` le falta `y` y no compila.",
+              "hint": "¿Cuál de las dos revisa el valor y cuál solo le pide al compilador que crea?",
+              "code": "interface Point { x: number; y: number }\nconst p = { x: 1 } as Point;\nconst q = { x: 1 } satisfies Point;",
+              "options": [
+                "Las dos líneas compilan",
+                "Solo la de p compila",
+                "Solo la de q compila",
+                "Ninguna compila"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "`satisfies` revisa el valor: a `q` le falta `y` y no compila.",
+                "2": "Es al revés: `as` no revisa nada, así que `p` compila aunque le falte `y`.",
+                "3": "`as` compila: `{ x: number }` y `Point` se parecen lo suficiente y el compilador te cree."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿A qué equivale `Size`?",
+              "explain": "`typeof SIZES` es la tupla `readonly ['s', 'm', 'l']`, y al indexarla con `number` sale el tipo de cualquiera de sus elementos: la unión `'s' | 'm' | 'l'`. Si mañana agregas `'xl'` al array, el tipo lo sigue solo.",
+              "code": "const SIZES = ['s', 'm', 'l'] as const;\ntype Size = (typeof SIZES)[number];",
+              "options": [
+                "'s' | 'm' | 'l'",
+                "string",
+                "number",
+                "readonly ['s', 'm', 'l']"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Daría `string` sin `as const`. Con él, los elementos son literales.",
+                "2": "`[number]` no es el índice: es «el tipo de un elemento cualquiera», y los elementos son strings.",
+                "3": "Ese es `typeof SIZES`. `[number]` saca el tipo de sus elementos."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que compile e imprima `#000 #222`.",
+              "explain": "`dark` copia `base` con el spread y pisa `bg`, así que va después. Como las dos pasaron por `satisfies`, sus claves se conocen: `dark.fg` compila y es `'#222'`. Al final se arma el texto y se imprime.",
+              "lines": [
+                "const base = { bg: '#fff', fg: '#222' } satisfies Record<string, string>;",
+                "const dark = { ...base, bg: '#000' } satisfies Record<string, string>;",
+                "const css = `${dark.bg} ${dark.fg}`;",
+                "console.log(css);"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`as const` vive solo en los tipos: le dice al compilador que no deje cambiar el array, pero al correr es un array común. `as unknown as string[]` engaña al compilador, `push` corre y el largo queda en 3. Con `Object.freeze`, en cambio, `push` lanza un `TypeError`.",
+              "code": "const SIZES = ['s', 'm'] as const;\n(SIZES as unknown as string[]).push('xl');\nconsole.log(SIZES.length);",
+              "options": [
+                "3",
+                "2",
+                "TypeError: Cannot add property 2",
+                "No compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`push` sí corrió: `as const` no existe al correr y el array creció.",
+                "2": "Eso pasaría con `Object.freeze`. `as const` no congela nada al correr.",
+                "3": "`as unknown as` le pide al compilador que crea: compila, aunque sea mala idea."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿A qué unión equivale `Dir`?",
+              "explain": "`as const` deja `DIRS` como `readonly ['up', 'down']`, y `[number]` saca el tipo de sus elementos: `'up' | 'down'`. Sin `as const`, `Dir` sería `string`.",
+              "code": "const DIRS = ['up', 'down'] as const;\ntype Dir = (typeof DIRS)[number];",
+              "answers": [
+                "'up' | 'down'",
+                "\"up\" | \"down\"",
+                "'down' | 'up'",
+                "\"down\" | \"up\""
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué tipo tiene `t.kind`?",
+              "explain": "Con `as const`, cada propiedad queda `readonly` y con su literal: `t.kind` es `'circle'`, no `string`. Por eso `t` sirve donde se espera `{ kind: 'circle'; r: number }`, por ejemplo en una unión discriminada.",
+              "hint": "¿Qué hace `as const` con un string?",
+              "code": "const t = { kind: 'circle', r: 2 } as const;",
+              "answers": [
+                "'circle'",
+                "\"circle\""
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`Record<Env, string>` pide exactamente las claves `'dev'` y `'prod'`. `satisfies` revisa el objeto literal como una anotación, así que una clave de más no compila: `Object literal may only specify known properties, and 'test' does not exist in type 'Record<Env, string>'`. El error se marca en la clave que sobra.",
+              "code": [
+                "type Env = 'dev' | 'prod';",
+                "const urls = {",
+                "  dev: 'http://localhost',",
+                "  prod: 'https://ejemplo.com',",
+                "  test: 'http://test',",
+                "} satisfies Record<Env, string>;"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "5": "`satisfies` es lo que revisa, pero `tsc` marca el error donde está: en la clave `test`, que no es un `Env`."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "La esclusa abre la puerta de la nave solo si el escudo está activo. ¿Qué va en el hueco para que Peuco entre?",
+              "explain": "`as` (y su otra forma, `<Escudo>`) no revisa el valor: le pide al compilador que crea. Las tres opciones con `as` compilan sin `activo`, y al correr `escudo.activo` es `undefined`, que cuenta como falso. Solo `satisfies` revisa que el objeto tenga todo lo que pide `Escudo`; si faltara `activo`, no compilaría.",
+              "hint": "¿Cuál de estas formas revisa que el objeto tenga `activo`?",
+              "scene": "esclusa",
+              "code": "interface Escudo { activo: boolean; nivel: number }\nconst escudo = ___;\nesclusa.abrir(escudo.activo ? 'nave' : 'espacio');",
+              "options": [
+                "{ nivel: 3 } as Escudo",
+                "{ activo: true, nivel: 3 } satisfies Escudo",
+                "JSON.parse('{\"nivel\": 3}') as Escudo",
+                "<Escudo>{ nivel: 3 }"
+              ],
+              "answer": 1,
+              "outputs": [
+                "abrir('espacio') → as no revisa: activo es undefined",
+                "abrir('nave') → satisfies revisó que estuviera activo",
+                "abrir('espacio') → el JSON no trae activo",
+                "abrir('espacio') → <Escudo> es otro as: activo es undefined"
+              ],
+              "feedback": {
+                "0": "`as` no revisa: compila sin `activo`, y al correr `escudo.activo` es `undefined`, que cuenta como falso.",
+                "2": "`JSON.parse` devuelve `any` y `as` no comprueba nada: el JSON no trae `activo`.",
+                "3": "`<Escudo>` es la forma vieja de `as`: tampoco revisa, y `activo` queda `undefined`."
+              }
+            }
+          ]
+        },
+        {
+          "id": "tipos-mapeados",
+          "title": "Tipos mapeados",
+          "lesson": "### Un `for` sobre las claves\n\nUn **tipo mapeado** arma un objeto recorriendo una unión de claves, como un `for` de tipos:\n\n```typescript\ntype Flags = { [K in 'dark' | 'beta']: boolean };\n// { dark: boolean; beta: boolean }\n```\n\nCon `keyof T` recorre las claves de otro tipo, y `T[K]` es el tipo de cada una. Así están hechos `Partial` y `Readonly`:\n\n```typescript\ntype MyPartial<T> = { [K in keyof T]?: T[K] };\ntype MyReadonly<T> = { readonly [K in keyof T]: T[K] };\ntype Mutable<T> = { -readonly [K in keyof T]: T[K] };\n```\n\n`?` y `readonly` se agregan; con un `-` delante se quitan (`-?` vuelve obligatoria cada clave). Si no los nombras, se conservan los que ya tenía `T`. Y el valor puede ser otro tipo armado con `T[K]`:\n\n```typescript\ninterface User { name: string; age: number }\ntype Checks = { [K in keyof User]: (v: User[K]) => boolean };\n// name recibe un string; age, un number\n```\n\n> `keyof` existe solo para el compilador. Al correr, `Object.keys(obj)` trae todas las claves que tenga el objeto, también las que su tipo no nombra: por eso TypeScript le da `string[]`.",
+          "demo": {
+            "kind": "code",
+            "code": "interface User {\n  name: string;\n  age: number;\n}\ntype Opt<T> =\n  { [K in keyof T]?: T[K] };\nconst u: Opt<User> = {};\nconst v: Opt<User> =\n  { age: '36' };",
+            "steps": [
+              {
+                "line": 6,
+                "hi": "K in keyof T",
+                "vars": {
+                  "K": "'name'",
+                  "T[K]": "string"
+                },
+                "say": "`[K in keyof T]` recorre las claves de `User`: primero `K` es `'name'` y `T[K]`, `string`."
+              },
+              {
+                "line": 6,
+                "hi": "?: T[K]",
+                "vars": {
+                  "K": "'age'",
+                  "T[K]": "number"
+                },
+                "say": "Después `K` es `'age'` y `T[K]`, `number`. El `?` vuelve opcional cada una."
+              },
+              {
+                "line": 7,
+                "hi": "{}",
+                "vars": {
+                  "K": null,
+                  "T[K]": null
+                },
+                "say": "`Opt<User>` es `{ name?: string; age?: number }`: un objeto vacío vale."
+              },
+              {
+                "line": 9,
+                "hi": "'36'",
+                "err": "error TS2322: Type 'string' is not assignable to type 'number'.",
+                "say": "Pero cada clave conserva su tipo: `age` sigue siendo `number`."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿A qué equivale `Flags`?",
+              "explain": "`[K in 'dark' | 'beta']` recorre la unión: una propiedad por cada miembro, y cada una con el tipo de la derecha. Queda `{ dark: boolean; beta: boolean }`.",
+              "code": "type Flags = { [K in 'dark' | 'beta']: boolean };",
+              "options": [
+                "{ dark: boolean; beta: boolean }",
+                "boolean[]",
+                "{ K: boolean }",
+                "('dark' | 'beta')[]"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un tipo mapeado arma un objeto, no un array: una propiedad por cada clave de la unión.",
+                "2": "`K` no es el nombre de la propiedad: es la variable que toma `'dark'` y después `'beta'`.",
+                "3": "La unión da los nombres de las propiedades; el resultado es un objeto con esas dos claves."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `Nullable<T>` recorra las claves de `T`.",
+              "explain": "`keyof T` es la unión de las claves de `T`, y `[K in keyof T]` la recorre. `Nullable<{ id: number }>` es `{ id: number | null }`.",
+              "code": "type Nullable<T> = { [K in ___ T]: T[K] | null };",
+              "answers": [
+                "keyof"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace `Mutable<T>`?",
+              "explain": "El `-` delante de `readonly` quita ese modificador de cada propiedad: `Mutable<Readonly<User>>` vuelve a ser `User`. Sin el `-`, `readonly` lo agrega; `-?` hace lo mismo con el `?`.",
+              "code": "type Mutable<T> = { -readonly [K in keyof T]: T[K] };",
+              "options": [
+                "Quita readonly de cada propiedad",
+                "Vuelve readonly cada propiedad",
+                "Quita las propiedades que eran readonly",
+                "Vuelve opcional cada propiedad"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es `readonly` sin el `-`. El `-` quita el modificador.",
+                "2": "No quita propiedades: recorre todas las de `keyof T` y a cada una le saca el `readonly`.",
+                "3": "Eso lo hace un `?`. Aquí no hay `?`: el `-readonly` quita la marca de solo lectura."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`-?` quita el `?` de cada propiedad: en `Done`, `body` es obligatoria y de tipo `string`. A `b` le falta `body`, y `tsc` dice `Property 'body' is missing in type '{ title: string; }' but required in type 'Done'`.",
+              "hint": "¿Qué hace el `-?` con `body`?",
+              "code": [
+                "interface Draft { title: string; body?: string }",
+                "type Done = { [K in keyof Draft]-?: Draft[K] };",
+                "const a: Draft = { title: 'Hola' };",
+                "const b: Done = { title: 'Hola' };"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "`-?` es válido: quita el `?` de cada clave, como hace `Required`.",
+                "2": "En `Draft`, `body` es opcional: `a` compila sin ella."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué tipo tiene el parámetro `v` de `Checks['age']`?",
+              "explain": "El tipo mapeado recorre `'name' | 'age'`; para `age`, `User[K]` es `User['age']`, o sea `number`. Por eso `Checks['age']` es `(v: number) => boolean`: cada validador recibe el tipo de su propia clave.",
+              "code": "interface User { name: string; age: number }\ntype Checks = { [K in keyof User]: (v: User[K]) => boolean };",
+              "options": [
+                "number",
+                "string",
+                "string | number",
+                "User"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es el de `Checks['name']`. Para `age`, `User[K]` es `number`.",
+                "2": "`User[K]` se calcula clave por clave, con un solo `K` a la vez: para `age` es solo `number`.",
+                "3": "`User[K]` es el tipo de una propiedad, no el objeto entero."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`p3` tiene una clave de más, pero no es un objeto literal: TypeScript solo revisa que tenga `x` e `y`, y lo deja pasar como `Point`. Al correr, `Object.keys` ve el objeto de verdad, con sus tres claves. Por eso su tipo es `string[]` y no `(keyof Point)[]`.",
+              "hint": "Al correr, ¿qué objeto ve `Object.keys`?",
+              "code": "interface Point { x: number; y: number }\nconst p3 = { x: 1, y: 2, z: 3 };\nconst p: Point = p3;\nconsole.log(Object.keys(p).length);",
+              "options": [
+                "3",
+                "2",
+                "No compila: sobra z",
+                "undefined"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El tipo dice dos claves, pero al correr no hay tipos: el objeto tiene tres.",
+                "2": "La revisión de claves de más es solo para objetos literales; `p3` es una variable y compila.",
+                "3": "`Object.keys` devuelve un array, y su `length` es un número: 3."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que compile e imprima `Ada, 36`.",
+              "explain": "`keys` lee `user` y `values` recorre `keys`, así que cada línea va después de la que usa. El `as (keyof typeof user)[]` es seguro aquí porque `user` se armó en la línea de arriba y no tiene claves de más; con eso, `user[k]` compila.",
+              "lines": [
+                "const user = { name: 'Ada', age: 36 };",
+                "const keys = Object.keys(user) as (keyof typeof user)[];",
+                "const values = keys.map((k) => user[k]);",
+                "console.log(values.join(', '));"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿A qué equivale `R`?",
+              "explain": "Un tipo mapeado sobre `keyof T` conserva los modificadores de cada propiedad si no los nombras: `host` sigue `readonly` y `port`, opcional. Por eso `Partial` o `Readonly` no borran lo que ya tenía el tipo.",
+              "hint": "Si no escribes `?` ni `readonly`, ¿qué pasa con los que ya tenía cada propiedad?",
+              "code": "interface Cfg { readonly host: string; port?: number }\ntype R = { [K in keyof Cfg]: Cfg[K] };",
+              "options": [
+                "{ readonly host: string; port?: number }",
+                "{ host: string; port: number }",
+                "{ host: string; port?: number }",
+                "{ readonly host: string; port: number | undefined }"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Recorrer `keyof Cfg` conserva los modificadores: `readonly` y `?` siguen ahí.",
+                "2": "El `readonly` de `host` también se conserva; para quitarlo haría falta `-readonly`.",
+                "3": "`port` sigue opcional: se conserva el `?`, no solo el tipo. Para volverla obligatoria haría falta `-?`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `Frozen<T>` vuelva de solo lectura cada propiedad.",
+              "explain": "`readonly` delante de `[K in keyof T]` lo agrega a cada propiedad: así está hecho `Readonly<T>`. `+readonly` es lo mismo, escrito explícito.",
+              "code": "type Frozen<T> = { ___ [K in keyof T]: T[K] };",
+              "answers": [
+                "readonly",
+                "+readonly"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "¿A qué tipo equivale `Getters<{ n: number }>`?",
+              "explain": "Para la única clave, `n`, el valor es `() => T[K]`, con `T[K]` igual a `number`. Queda `{ n: () => number }`: una función sin argumentos que devuelve el tipo de esa propiedad.",
+              "code": "type Getters<T> = { [K in keyof T]: () => T[K] };",
+              "answers": [
+                "{ n: () => number }",
+                "{ n: () => number; }",
+                "{ n: () => number, }"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`Object.keys(s)` es `string[]`, así que `k` es un `string` cualquiera, y `Stock` no se puede indexar con cualquier string: `Element implicitly has an 'any' type because expression of type 'string' can't be used to index type 'Stock'`. TypeScript no promete que las claves sean `'pan' | 'leche'`, porque al correr puede haber más.",
+              "hint": "¿Qué tipo tiene `k`?",
+              "code": [
+                "interface Stock { pan: number; leche: number }",
+                "function total(s: Stock): number {",
+                "  let n = 0;",
+                "  for (const k of Object.keys(s)) n += s[k];",
+                "  return n;",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "La firma es válida: recibe un `Stock` y promete un `number`.",
+                "2": "`let n = 0` infiere `number`: compila.",
+                "4": "`n` es `number`, como promete la firma: compila."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El reactor suma el combustible de una lectura y tiene que quedar en 5 unidades. ¿Qué va en el hueco?",
+              "explain": "La lectura trae una clave que `Carga` no nombra, y TypeScript la deja pasar porque no es un objeto literal. Al correr no hay tipos: `Object.keys` y `Reflect.ownKeys` traen todas las claves, también `temperatura`, y el `as` solo calla al compilador. `CLAVES`, en cambio, es una lista fija con las dos claves del combustible: 2 + 3.",
+              "hint": "Al correr, ¿qué claves tiene `lectura`?",
+              "scene": "reactor",
+              "code": "interface Carga { uranio: number; torio: number }\nconst CLAVES = ['uranio', 'torio'] as const;\nconst lectura = { uranio: 2, torio: 3, temperatura: 900 };\nfunction total(c: Carga): number {\n  let n = 0;\n  for (const k of ___) n += c[k];\n  return n;\n}\nreactor.cargar(total(lectura));",
+              "options": [
+                "CLAVES",
+                "Object.keys(c) as (keyof Carga)[]",
+                "Reflect.ownKeys(c) as (keyof Carga)[]"
+              ],
+              "answer": 0,
+              "outputs": [
+                "cargar(5) → solo uranio y torio",
+                "cargar(905) → Object.keys trajo también temperatura",
+                "cargar(905) → ownKeys trajo también temperatura"
+              ],
+              "feedback": {
+                "1": "El `as` calla al compilador, pero al correr `Object.keys` trae las tres claves: suma también los 900 de `temperatura`.",
+                "2": "`Reflect.ownKeys` trae todas las claves del objeto de verdad: también `temperatura`."
+              }
+            }
+          ]
+        },
+        {
+          "id": "condicionales-e-infer",
+          "title": "Condicionales, infer y template literals",
+          "lesson": "### Tipos con un `if`\n\nUn **tipo condicional** elige entre dos tipos según si uno encaja en otro, como un ternario:\n\n```typescript\ntype IsText<T> = T extends string ? 'sí' : 'no';\ntype A = IsText<'hola'>;   // 'sí'\ntype B = IsText<42>;       // 'no'\n```\n\nCon una unión, se **reparte**: se evalúa con cada miembro y se juntan los resultados. Como `never` es la unión vacía, devolverlo borra ese miembro. Así está hecho `Exclude`:\n\n```typescript\ntype NoNull<T> = T extends null ? never : T;\ntype C = NoNull<string | null>;   // string\n```\n\n`infer` captura una parte del tipo mientras lo compara:\n\n```typescript\ntype Item<T> = T extends (infer U)[] ? U : T;\ntype D = Item<number[]>;   // number\ntype Ret<F> = F extends (...a: any[]) => infer R ? R : never;\n```\n\n`Ret` es lo que trae TypeScript como `ReturnType`.\n\nY los **template literal types** arman strings con tipos, también miembro por miembro:\n\n```typescript\ntype Size = 's' | 'l';\ntype Css = `size-${Size}`;   // 'size-s' | 'size-l'\ntype Handler = `on${Capitalize<'click'>}`;   // 'onClick'\n```",
+          "demo": {
+            "kind": "code",
+            "code": "type NoNull<T> =\n  T extends null ? never : T;\ntype C = NoNull<string | null>;\ntype Item<T> =\n  T extends (infer U)[] ? U : T;\ntype D = Item<number[]>;",
+            "steps": [
+              {
+                "line": 3,
+                "hi": "string | null",
+                "say": "`NoNull` recibe una unión: el condicional se evalúa con cada miembro."
+              },
+              {
+                "line": 2,
+                "hi": "T extends null",
+                "vars": {
+                  "T": "string"
+                },
+                "say": "Primero `T` es `string`, que no encaja en `null`: queda `T`, o sea `string`."
+              },
+              {
+                "line": 2,
+                "hi": "never",
+                "vars": {
+                  "T": "null"
+                },
+                "say": "Después `T` es `null`: da `never`, la unión vacía, que no deja nada."
+              },
+              {
+                "line": 3,
+                "hi": "type C",
+                "vars": {
+                  "C": "string",
+                  "T": null
+                },
+                "say": "Se juntan los resultados: `string | never` es `string`."
+              },
+              {
+                "line": 5,
+                "hi": "infer U",
+                "vars": {
+                  "T": "number[]",
+                  "U": "number"
+                },
+                "say": "`infer U` captura el tipo de los elementos mientras compara: con `number[]`, `U` es `number`."
+              },
+              {
+                "line": 6,
+                "hi": "type D",
+                "vars": {
+                  "D": "number",
+                  "T": null,
+                  "U": null
+                },
+                "say": "`D` es ese `number`. Si `T` no fuera un array, daría `T` tal cual."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿A qué equivale `B`?",
+              "explain": "`42` no encaja en `string`, así que el condicional toma la rama de la derecha: `'no'`. Con `'hola'`, que sí es un string, daría `'sí'`.",
+              "code": "type IsText<T> = T extends string ? 'sí' : 'no';\ntype B = IsText<42>;",
+              "options": [
+                "'no'",
+                "'sí'",
+                "boolean",
+                "never"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`42` es un número: no encaja en `string` y va a la rama del `:`.",
+                "2": "El condicional devuelve uno de los dos tipos que escribiste, `'sí'` o `'no'`, no un booleano.",
+                "3": "`never` aparece solo si alguna rama lo devuelve; aquí las dos son literales."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿A qué equivale `C`?",
+              "explain": "El condicional se reparte sobre la unión: `string` da `string`, `number` da `number` y `null` da `never`, que no deja nada. Queda `string | number`. Así funciona `Exclude<T, null>`, y también `NonNullable`.",
+              "hint": "Evalúalo con cada miembro de la unión y junta los resultados.",
+              "code": "type NoNull<T> = T extends null ? never : T;\ntype C = NoNull<string | number | null>;",
+              "options": [
+                "string | number",
+                "never",
+                "string | number | null",
+                "string"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El condicional no mira la unión entera de una vez: se reparte miembro por miembro, y solo `null` da `never`.",
+                "2": "`null` encaja en `null` y da `never`, que desaparece de la unión.",
+                "3": "`number` tampoco encaja en `null`: se queda."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `Item<T>` capture el tipo de los elementos de un array.",
+              "explain": "`infer U` declara una variable de tipo que TypeScript llena al comparar: con `string[]`, `U` es `string`. Solo se puede usar en el lado `extends` de un condicional.",
+              "code": "type Item<T> = T extends (___ U)[] ? U : T;",
+              "answers": [
+                "infer"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿A qué equivale `Css`?",
+              "explain": "Un template literal type con una unión adentro arma un string por cada miembro: `'size-s' | 'size-l'`. Con dos uniones, arma todas las combinaciones.",
+              "code": "type Size = 's' | 'l';\ntype Css = `size-${Size}`;",
+              "options": [
+                "'size-s' | 'size-l'",
+                "string",
+                "`size-${string}`",
+                "'size-sl'"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con una unión de literales adentro, el resultado también son literales, uno por miembro.",
+                "2": "Eso sería con `string` adentro. Con `'s' | 'l'`, salen exactamente dos strings.",
+                "3": "No los pega: arma un string por cada miembro de la unión."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`Capitalize` pasa a mayúscula la primera letra de cada miembro, así que `Handler` es `'onClick' | 'onFocus'`. `'onfocus'` va en minúscula y no está: `tsc` lo rechaza y hasta sugiere `Did you mean '\"onFocus\"'?`.",
+              "code": [
+                "type EventName = 'click' | 'focus';",
+                "type Handler = `on${Capitalize<EventName>}`;",
+                "const a: Handler = 'onClick';",
+                "const b: Handler = 'onfocus';"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Es un template literal type válido: `Handler` es `'onClick' | 'onFocus'`.",
+                "2": "`Capitalize<'click'>` es `'Click'`: `'onClick'` está en la unión."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿A qué equivale `P`?",
+              "explain": "`typeof parse` es `(s: string) => boolean`. Al compararlo, `infer R` captura lo que devuelve: `boolean`. TypeScript ya trae este tipo como `ReturnType`.",
+              "code": "type Ret<F> = F extends (...a: any[]) => infer R ? R : never;\nfunction parse(s: string) { return s.length > 0; }\ntype P = Ret<typeof parse>;",
+              "options": [
+                "boolean",
+                "string",
+                "(s: string) => boolean",
+                "never"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`string` es lo que recibe `parse`. `infer R` está en el lugar del retorno.",
+                "2": "Ese es `typeof parse`. `Ret` saca solo lo que devuelve.",
+                "3": "`typeof parse` es una función, así que encaja y da `R`, no la rama del `never`."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que compile e imprima `size-l`.",
+              "explain": "`classes` recorre `sizes` y `last` lee `classes`, así que cada línea va después de la que usa. Con `as const` en el template, `classes` es `('size-s' | 'size-l')[]`, no `string[]`: el template literal type sale solo.",
+              "lines": [
+                "const sizes = ['s', 'l'] as const;",
+                "const classes = sizes.map((s) => `size-${s}` as const);",
+                "const last = classes[classes.length - 1];",
+                "console.log(last);"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿A qué equivale `X`?",
+              "explain": "`string` no es un array, así que no encaja en `(infer U)[]` y el condicional toma la rama de la derecha: `T` tal cual, `string`. `U` solo existe en la rama del `?`.",
+              "code": "type Item<T> = T extends (infer U)[] ? U : T;\ntype X = Item<string>;",
+              "options": [
+                "string",
+                "never",
+                "unknown",
+                "string[]"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Aquí la rama del `:` no es `never`: es `T`, que vale `string`.",
+                "2": "`infer` no deja `unknown`: si no encaja, `U` ni se usa y queda `T`.",
+                "3": "`Item` no agrega un array: si `T` no es uno, lo devuelve igual."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿A qué unión equivale `Css`?",
+              "explain": "El template literal type arma un string por cada miembro de `Side`: `'margin-top' | 'margin-left'`. Si agregas `'right'` a `Side`, aparece `'margin-right'` sin tocar `Css`.",
+              "code": "type Side = 'top' | 'left';\ntype Css = `margin-${Side}`;",
+              "answers": [
+                "'margin-top' | 'margin-left'",
+                "\"margin-top\" | \"margin-left\"",
+                "'margin-left' | 'margin-top'",
+                "\"margin-left\" | \"margin-top\""
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para escribir `Exclude` a mano: quita de `T` lo que encaja en `U`.",
+              "explain": "Con `never` en la rama del `?`, cada miembro que encaja en `U` desaparece de la unión, y los demás quedan: `MyExclude<'a' | 'b', 'a'>` es `'b'`.",
+              "hint": "¿Qué tipo es la unión vacía?",
+              "code": "type MyExclude<T, U> = T extends U ? ___ : T;",
+              "answers": [
+                "never"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "¿A qué tipo equivale `E`?",
+              "explain": "`(string | number)[]` es un array, así que `infer U` captura el tipo de sus elementos: `string | number`. Aquí no se reparte nada: `T` es un solo tipo, el array.",
+              "code": "type Elem<T> = T extends (infer U)[] ? U : never;\ntype E = Elem<(string | number)[]>;",
+              "answers": [
+                "string | number",
+                "number | string"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`ReturnType<typeof load>` es `Promise<number>`, y `Unwrap` captura con `infer V` lo que hay adentro: `N` es `number`. `'7'` es un string: `Type 'string' is not assignable to type 'number'`.",
+              "hint": "¿Qué tipo es `N`?",
+              "code": [
+                "type Unwrap<T> = T extends Promise<infer V> ? V : T;",
+                "async function load(): Promise<number> { return 7; }",
+                "type N = Unwrap<ReturnType<typeof load>>;",
+                "const n: N = '7';"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es un condicional válido: `infer V` captura lo que hay dentro de la promesa.",
+                "1": "Una función `async` que devuelve `7` cumple `Promise<number>`.",
+                "2": "`ReturnType` da `Promise<number>` y `Unwrap` saca el `number`: compila."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-tipos-que-calculan",
+          "title": "Jefe: Tipos que calculan",
+          "lesson": "### Repaso: tipos que calculan\n\nEste jefe junta las cuatro herramientas del mundo. Cada una calcula un tipo a partir de otro, así que escribes cada dato una vez y el resto lo sigue:\n\n```typescript\nconst SIZES = ['s', 'm', 'l'] as const;\ntype Size = (typeof SIZES)[number];              // 's' | 'm' | 'l'\n\ntype Classes = { [K in Size]: `size-${K}` };   // tipo mapeado + template\nconst classes = {\n  s: 'size-s', m: 'size-m', l: 'size-l',\n} satisfies Classes;                           // revisado, sin perder el detalle\n\ntype Plain<T> = T extends Promise<infer V> ? V : T;   // condicional + infer\n```\n\n- `as const` deja los literales y `(typeof X)[number]` los vuelve una unión.\n- `satisfies` revisa sin ensanchar; `as` no revisa.\n- Un tipo mapeado recorre claves: `?`, `readonly` y sus `-` cambian modificadores, y si no los nombras se conservan.\n- Un condicional se reparte sobre las uniones, `never` borra un miembro e `infer` captura una parte.\n\n> Al correr no queda ningún tipo: `Object.keys` trae lo que el objeto tenga de verdad.",
+          "demo": {
+            "kind": "code",
+            "code": "const SIZES =\n  ['s', 'l'] as const;\ntype Size =\n  (typeof SIZES)[number];\ntype Css = { [K in Size]:\n  `size-${K}` };\nconst css = {\n  s: 'size-s', l: 'size-l',\n} satisfies Css;",
+            "steps": [
+              {
+                "line": 2,
+                "hi": "as const",
+                "say": "`as const` deja la tupla con sus literales: `readonly ['s', 'l']`."
+              },
+              {
+                "line": 4,
+                "hi": "[number]",
+                "vars": {
+                  "Size": "'s' | 'l'"
+                },
+                "say": "Indexar con `number` saca la unión de sus elementos."
+              },
+              {
+                "line": 5,
+                "hi": "[K in Size]",
+                "vars": {
+                  "K": "'s'"
+                },
+                "say": "El tipo mapeado recorre la unión: con `K` igual a `'s'`, la clave `s` vale `'size-s'`."
+              },
+              {
+                "line": 6,
+                "hi": "size-${K}",
+                "vars": {
+                  "K": "'l'"
+                },
+                "say": "Con `'l'`, la clave `l` vale `'size-l'`: el template literal arma el string con el tipo."
+              },
+              {
+                "line": 9,
+                "hi": "satisfies Css",
+                "vars": {
+                  "K": null
+                },
+                "say": "`satisfies` revisa `css` contra el tipo calculado: una clave de menos o un valor mal escrito no compila."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`as const` deja `SIZES` como `readonly ['s', 'm', 'l']`, y `(typeof SIZES)[number]` es `'s' | 'm' | 'l'`. `'xl'` no está en la unión: `Type '\"xl\"' is not assignable to type '\"s\" | \"m\" | \"l\"'`.",
+              "code": [
+                "const SIZES = ['s', 'm', 'l'] as const;",
+                "type Size = (typeof SIZES)[number];",
+                "const a: Size = 'm';",
+                "const b: Size = 'xl';"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Indexar la tupla con `number` es válido: da la unión de sus elementos.",
+                "2": "`'m'` es uno de los tres literales: compila."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿A qué equivale `B`?",
+              "explain": "El tipo mapeado recorre `'id' | 'tag'` y a cada clave le da `T[K][]`, un array del tipo que tenía: `{ id: number[]; tag: string[] }`. Cada clave se calcula por separado.",
+              "code": "type Box<T> = { [K in keyof T]: T[K][] };\ntype B = Box<{ id: number; tag: string }>;",
+              "options": [
+                "{ id: number[]; tag: string[] }",
+                "{ id: number; tag: string }[]",
+                "(number | string)[]",
+                "{ id: number[] | string[]; tag: number[] | string[] }"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El `[]` va dentro de cada propiedad, no afuera: el resultado sigue siendo un objeto.",
+                "2": "Un tipo mapeado arma un objeto con las mismas claves, no un array.",
+                "3": "`T[K]` se calcula clave por clave: para `id` es solo `number`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `theme` se revise contra `Theme` y conserve sus literales.",
+              "explain": "`as const` deja `theme.bg` como `'#fff'` y `satisfies Theme` revisa que cada valor sea un `string`. El orden es ese: primero `as const`, después `satisfies`. Una anotación `: Theme` ensancharía todo a `Record<string, string>`.",
+              "code": "type Theme = Record<string, string>;\nconst theme = { bg: '#fff', fg: '#222' } as const ___ Theme;",
+              "answers": [
+                "satisfies"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`as const satisfies` revisa `COLORS` y deja sus claves exactas: `Status` es `'ok' | 'error'`. Con `'error'`, `COLORS[s]` es `'red'`, y el template imprime `error:red`.",
+              "code": "const COLORS = { ok: 'green', error: 'red' } as const satisfies Record<string, string>;\ntype Status = keyof typeof COLORS;\nfunction paint(s: Status): string { return `${s}:${COLORS[s]}`; }\nconsole.log(paint('error'));",
+              "options": [
+                "error:red",
+                "error:undefined",
+                "No compila: as const y satisfies no van juntos",
+                "red"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`'error'` es una clave de `COLORS` y vale `'red'`.",
+                "2": "Van juntos y en ese orden: primero `as const`, después `satisfies`.",
+                "3": "El template imprime también la clave: `${s}:` va antes del color."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que compile e imprima `2190`.",
+              "explain": "Cada línea usa la anterior: `names` lee `prices`, `total` recorre `names` y el `console.log` va al final. `satisfies` deja que `prices` conserve sus claves, y el `as` es seguro porque el objeto se armó ahí mismo, sin claves de más: 1200 + 990.",
+              "lines": [
+                "const prices = { pan: 1200, leche: 990 } satisfies Record<string, number>;",
+                "const names = Object.keys(prices) as (keyof typeof prices)[];",
+                "const total = names.reduce((sum, k) => sum + prices[k], 0);",
+                "console.log(total);"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿A qué equivale `P`?",
+              "explain": "El condicional se reparte: `Promise<string>` encaja y `infer V` captura `string`; `number` no encaja y queda tal cual. Se juntan: `string | number`.",
+              "hint": "Evalúalo con cada miembro de la unión.",
+              "code": "type Plain<T> = T extends Promise<infer V> ? V : T;\ntype P = Plain<Promise<string> | number>;",
+              "options": [
+                "string | number",
+                "Promise<string> | number",
+                "string",
+                "never"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El miembro `Promise<string>` sí encaja y da lo que hay adentro, `string`.",
+                "2": "`number` no encaja en `Promise`, así que se queda: no desaparece.",
+                "3": "Ninguna rama da `never`: la del `:` devuelve `T`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para escribir `Required` a mano: vuelve obligatoria cada propiedad.",
+              "explain": "`-?` quita el `?` de cada propiedad: `MyRequired<{ port?: number }>` es `{ port: number }`. Sin el `-`, `?` haría lo contrario, como `Partial`.",
+              "code": "type MyRequired<T> = { [K in keyof T]___: T[K] };",
+              "answers": [
+                "-?"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué tipo tiene `r.kind`?",
+              "explain": "`as const` deja cada propiedad con su literal y `readonly`: `r.kind` es `'ok'`. `satisfies` solo revisa que `'ok'` encaje en `string`, sin ensancharlo.",
+              "code": "const r = { kind: 'ok', code: 200 } as const satisfies { kind: string; code: number };",
+              "options": [
+                "'ok'",
+                "string",
+                "string | 'ok'",
+                "readonly string"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`satisfies` revisa contra `string` pero no ensancha: el tipo sigue siendo el inferido, `'ok'`.",
+                "2": "`string | 'ok'` se reduce a `string`, y `satisfies` no ensancha: el tipo es el literal `'ok'`.",
+                "3": "`readonly` va en la propiedad, no en su tipo: `r.kind` es `'ok'`."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`satisfies Theme` revisa el objeto: a `dark` le falta `fg` y `tsc` dice `Type '{ bg: string; }' does not satisfy the expected type 'Theme'`. `Mode` es `'bg-color' | 'fg-color'`, así que `'bg-color'` compila.",
+              "code": [
+                "interface Theme { bg: string; fg: string }",
+                "const light = { bg: '#fff', fg: '#222' } satisfies Theme;",
+                "const dark = { bg: '#000' } satisfies Theme;",
+                "type Mode = `${keyof Theme}-color`;",
+                "const m: Mode = 'bg-color';"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`light` tiene `bg` y `fg`: cumple `Theme`.",
+                "3": "`keyof Theme` es `'bg' | 'fg'`: `Mode` es `'bg-color' | 'fg-color'`.",
+                "4": "`'bg-color'` está en esa unión: compila."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿A qué tipo equivale `Cfg`?",
+              "explain": "El tipo mapeado recorre la única clave, `port`, le pone `?` y conserva su tipo con `T[K]`: `{ port?: number }`. Es `Partial<{ port: number }>` hecho a mano.",
+              "code": "type Opt<T> = { [K in keyof T]?: T[K] };\ntype Cfg = Opt<{ port: number }>;",
+              "answers": [
+                "{ port?: number }",
+                "{ port?: number; }",
+                "{ port?: number | undefined }",
+                "{ port?: number | undefined; }"
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }
