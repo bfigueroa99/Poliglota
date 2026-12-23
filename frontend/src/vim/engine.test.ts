@@ -1930,6 +1930,40 @@ describe('H, M y L: arriba, al medio y abajo de la pantalla (#207)', () => {
   });
 });
 
+describe('por líneas de la pantalla: gj, gk, g0, g^ y g$ (#207)', () => {
+  // Cada fila salió de `loop.py vim --casos` (Vim 9 de verdad), con líneas que caben enteras. Con un operador, `gj` y
+  // `gk` toman caracteres, no líneas, y una cuenta que se pasa mueve el cursor pero cancela el operador.
+  const cases: [string, string, Pos, string, Pos][] = [
+    ['uno dos\nab\ntres cuatro', '5lgjgj', [0, 0], 'uno dos\nab\ntres cuatro', [2, 5]],
+    ['uno dos\nab\ntres cuatro', '$gjgj', [0, 0], 'uno dos\nab\ntres cuatro', [2, 10]],
+    ['uno dos\nab\ntres cuatro', 'gk', [2, 4], 'uno dos\nab\ntres cuatro', [1, 1]],
+    ['uno dos\nab\ntres cuatro', '5gj', [0, 1], 'uno dos\nab\ntres cuatro', [2, 1]],
+    ['uno dos\nab\ntres cuatro', '5gk', [2, 1], 'uno dos\nab\ntres cuatro', [0, 1]],
+    ['uno dos\nab\ntres cuatro', 'dgj', [0, 3], 'unob\ntres cuatro', [0, 3]],
+    ['uno dos\nab\ntres cuatro', 'dgk', [2, 1], 'uno dos\nares cuatro', [1, 1]],
+    ['uno dos\nab\ntres cuatro', '$dgj', [0, 0], 'uno do\ntres cuatro', [0, 5]],
+    ['uno dos\nab\ntres cuatro', 'd5gj', [0, 3], 'uno dos\nab\ntres cuatro', [2, 3]],
+    ['  uno dos', 'g0', [0, 5], '  uno dos', [0, 0]],
+    ['  uno dos', 'g^', [0, 7], '  uno dos', [0, 2]],
+    ['  uno dos', 'dg^', [0, 7], '  os', [0, 2]],
+    ['  uno dos', 'dg0', [0, 5], ' dos', [0, 0]],
+    ['uno dos\nab\ntres', 'g$j', [0, 0], 'uno dos\nab\ntres', [1, 1]],
+    ['uno dos\nab\ntres', '2g$jx', [0, 0], 'uno dos\nab\ntre', [2, 2]],
+    ['uno dos\nab\ntres', 'dg$', [0, 3], 'uno\nab\ntres', [0, 2]],
+    ['uno dos\nab\ntres', '9g$', [0, 3], 'uno dos\nab\ntres', [2, 3]],
+    ['uno dos\nab\ntres', 'vg$d', [0, 3], 'unoab\ntres', [0, 3]],
+    ['uno dos\nab\ntres', 'vgjd', [0, 1], 'u\ntres', [0, 0]],
+    ['uno dos\nab\ntres', 'vg0gU', [0, 4], 'UNO Dos\nab\ntres', [0, 0]],
+    ['uno dos\nab\ntres', 'g<Down>g<Up>x', [0, 3], 'unodos\nab\ntres', [0, 3]],
+    ['uno dos\nab\ntres', 'xgj.gj.', [0, 1], 'uo dos\na\nres', [2, 0]],
+    ['uno 👋 dos\nab\ntres', 'g$x', [0, 0], 'uno 👋 do\nab\ntres', [0, 8]],
+  ];
+  it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
+    const v = run(start, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+});
+
 describe('la columna que se ve, con tabs y emojis (#207)', () => {
   it('j, k, ↑, ↓ y `.` de una selección buscan la columna de la pantalla, como Vim', () => {
     // Lo esperado salió de `loop.py vim` con el mismo texto, las mismas teclas y el mismo cursor.
