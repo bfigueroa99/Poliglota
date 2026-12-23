@@ -489,6 +489,8 @@ export class Vim {
   private jumpBefore: Pos | null = null;
   /** Dentro de un `:g`: el salto se anotó una vez, antes de sus comandos. */
   private inGlobal = false;
+  /** Un comando de `:` dio un error: un `:g` se corta ahí, como en Vim (`emsg` con `global_busy`). */
+  private exFailed = false;
 
   constructor(text: string, cursor: Pos = [0, 0]) {
     this.lines = text.split('\n');
@@ -3382,6 +3384,7 @@ export class Vim {
     }
     if (r1 === Infinity || r2 === Infinity) {
       this.message = 'Esa marca no está puesta';
+      this.exFailed = true;
       this.fail();
       return;
     }
@@ -3404,6 +3407,7 @@ export class Vim {
     const outside = (r: number | null) => r !== null && (r > this.last || r < -1);
     if (outside(r1) || outside(r2)) {
       this.message = 'Rango inválido: esa línea no existe';
+      this.exFailed = true;
       this.fail();
       return;
     }
@@ -3432,11 +3436,10 @@ export class Vim {
       }
       return;
     }
-    if (/^d(elete)?$/.test(rest)) {
-      this.exUndoAt ??= [from, this.fnb(from)];
-      this.setJump();
-      this.store(null, this.lines.slice(from, to + 1).join('\n'), true, 'delete');
-      this.deleteLines(from, to);
+    const lineCommand = parseLineCommand(rest);
+    if (lineCommand) {
+      // La línea 0 solo vale como tal para `:0pu`, que pone antes de la primera.
+      this.lineCommand(lineCommand, from, to, { given: !hasRange ? 0 : r2 === r1 && !s.slice(0, i).includes(',') ? 1 : 2, zero: r2 === -1 });
       return;
     }
     // `:<` y `:>`, repetidos para correr más de una vez (`:>>`) y con una cuenta de líneas desde la última del rango
@@ -3507,7 +3510,136 @@ export class Vim {
       return;
     }
     this.message = `No es un comando del editor: ${rest}`;
+    this.exFailed = true;
     this.fail();
+  }
+
+  /**
+   * Los comandos que trabajan con líneas enteras: `:d`, `:y`, `:m`, `:t` (o `:co`), `:j`, `:pu` y `:k` (o `:ma`). `given`
+   * es cuántas direcciones se escribieron: sin ninguna, o con una sola, `:j` une también la siguiente.
+   */
+  private lineCommand(cmd: LineCommand, from: number, to: number, range: { given: number; zero: boolean }): void {
+    const bad = (message: string) => {
+      this.message = message;
+      this.exFailed = true;
+      this.fail();
+    };
+    let { given } = range;
+    let arg = cmd.arg;
+    let reg: string | null = null;
+    if (cmd.name === 'd' || cmd.name === 'y') {
+      // El registro va antes de la cuenta: `:d a 3`.
+      const named = /^([a-zA-Z"_-])\s*(?=\d|$)/.exec(arg);
+      if (named) {
+        reg = named[1];
+        arg = arg.slice(named[0].length);
+      }
+    }
+    if (cmd.name === 'd' || cmd.name === 'y' || cmd.name === 'j') {
+      if (arg !== '') {
+        // Una cuenta son las líneas desde la última del rango, y la que se pasa del final se recorta.
+        if (!/^\d+$/.test(arg)) return bad(`Sobra algo al final del comando: ${arg}`);
+        if (Number(arg) === 0) return bad('Hace falta una cuenta mayor que cero');
+        [from, to] = [to, Math.min(this.last, to + Number(arg) - 1)];
+        given++;
+      }
+    }
+    switch (cmd.name) {
+      case 'd':
+        this.exUndoAt ??= [from, this.fnb(from)];
+        this.setJump();
+        this.store(reg, this.lines.slice(from, to + 1).join('\n'), true, 'delete');
+        this.deleteLines(from, to);
+        return;
+      case 'y':
+        this.store(reg, this.lines.slice(from, to + 1).join('\n'), true, 'yank');
+        return;
+      case 'j': {
+        this.setCursor([from, this.col]);
+        if (from === to) {
+          if (given >= 2) return;
+          if (from === this.last) return this.fail();
+          to++;
+        }
+        this.exUndoAt ??= this.cursor;
+        this.join(to - from + 1, cmd.bang);
+        this.setCursor([from, this.fnb(from)]);
+        return;
+      }
+      case 'k':
+        if (!/^[a-zA-Z]$/.test(arg)) return bad('La marca es una letra: :k a');
+        this.marks = { ...this.marks, [arg]: [to, this.fnb(to)] };
+        return;
+      case 'pu': {
+        if (arg.length > 1) return bad(`Sobra algo al final del comando: ${arg}`);
+        const val = this.registers[arg || '"'];
+        this.setCursor([to, this.col]);
+        if (!val) return bad(`El registro ${arg || '"'} está vacío`);
+        const added = val.text.split('\n');
+        const at = cmd.bang || range.zero ? to : to + 1;
+        this.exUndoAt ??= this.undoCursor(at, 0);
+        this.adjustVisual(at, Infinity, added.length, 0);
+        this.splice(at, 0, ...added);
+        const end = at + added.length - 1;
+        this.setCursor([end, this.fnb(end)]);
+        return;
+      }
+      case 'm':
+      case 't': {
+        const [row, next] = this.parseAddress(arg, 0);
+        if (row === Infinity) return bad('Esa marca no está puesta');
+        if (row === null || next !== arg.length || row > this.last || row < -1) return bad('Falta decir después de qué línea: una que exista, o 0 para el principio');
+        if (cmd.name === 't') {
+          const copied = this.lines.slice(from, to + 1);
+          this.exUndoAt ??= this.undoCursor(row + 1, 0);
+          this.adjustVisual(row + 1, Infinity, copied.length, 0);
+          this.splice(row + 1, 0, ...copied);
+          this.setCursor([row + copied.length, this.fnb(row + copied.length)]);
+          return;
+        }
+        if (row >= from && row < to) return bad('No se puede mover un tramo adentro de sí mismo');
+        this.moveLines(from, to, row + 1);
+        return;
+      }
+    }
+  }
+
+  /**
+   * Dónde queda el cursor al deshacer un cambio de `n` líneas en la fila `at` (`u_undoredo` de Vim): donde estaba, si era
+   * en ellas o al lado, y si no, en la primera.
+   */
+  private undoCursor(at: number, n: number): Pos {
+    if (this.row >= at - 1 && this.row <= at + n) return this.cursor;
+    return [at, at <= this.last ? this.fnb(at) : 0];
+  }
+
+  /** `:m`: pasa las líneas `from` a `to` a quedar antes de la fila `at`, con sus marcas y la última selección. */
+  private moveLines(from: number, to: number, at: number): void {
+    const n = to - from + 1;
+    const down = at > to;
+    const by = down ? at - 1 - to : at - from;
+    if (by !== 0) {
+      // Hacia arriba, deshacer pasa por las líneas donde quedaban las viejas, corridas por las nuevas.
+      const nearOld = this.row >= from + n - 1 && this.row <= from + 2 * n;
+      const nearNew = this.row === at - 1 || this.row === at;
+      const old = Math.min(from + n, this.last);
+      if (down) this.exUndoAt ??= this.undoCursor(from, n);
+      else this.exUndoAt ??= nearOld || nearNew ? this.cursor : [old, this.fnb(old)];
+      const moved = this.lines.splice(from, n);
+      this.lines.splice(from + by, 0, ...moved);
+      const move = ([r, c]: Pos): Pos => {
+        if (r >= from && r <= to) return [r + by, c];
+        if (down ? r > to && r < at : r >= at && r < from) return [down ? r - n : r + n, c];
+        return [r, c];
+      };
+      this.moveMarks(move);
+      const v = this.lastVisual;
+      if (v) {
+        if (this.visualBeforeChange === undefined) this.visualBeforeChange = v;
+        this.lastVisual = { ...v, start: move(v.start), end: move(v.end) };
+      }
+    }
+    this.setCursor([to + by, this.fnb(to + by)]);
   }
 
   private substitute(delim: string, spec: string, [from, to]: [number, number]): void {
@@ -3606,6 +3738,7 @@ export class Vim {
       }
       if (r < 0) break;
       pending.delete(ids[r]);
+      this.exFailed = false;
       const raw = this.lines;
       const log: TrackLog = { lines: null, ids: null, removed: 0 };
       const untrack = trackLines(raw, ids, fresh, log);
@@ -3615,6 +3748,7 @@ export class Vim {
       } finally {
         untrack();
       }
+      if (this.exFailed) break;
       // Si el comando reemplazó el arreglo (deshacer) o lo alargó por un costado (una fila más allá del final), los ids
       // ya no alcanzan: se compara el buffer.
       if (this.lines === raw && ids.length === raw.length) {
@@ -3631,6 +3765,38 @@ export class Vim {
       pending = new Set(moved.map((i) => ids[i]));
     }
   }
+}
+
+/** Un comando de líneas enteras, ya reconocido por cualquiera de sus formas cortas. */
+interface LineCommand {
+  name: 'd' | 'y' | 'm' | 't' | 'j' | 'pu' | 'k';
+  bang: boolean;
+  arg: string;
+}
+
+/** El nombre entero y desde cuántas letras vale, como en Vim: `:m`, `:mo`, `:mov` y `:move`. */
+const LINE_COMMANDS: [string, number, LineCommand['name']][] = [
+  ['delete', 1, 'd'],
+  ['yank', 1, 'y'],
+  ['move', 1, 'm'],
+  ['copy', 2, 't'],
+  ['t', 1, 't'],
+  ['join', 1, 'j'],
+  ['put', 2, 'pu'],
+  ['mark', 2, 'k'],
+];
+
+function parseLineCommand(text: string): LineCommand | null {
+  // `:ka` es `:k a`: la marca va pegada.
+  const k = /^k\s*([a-zA-Z]?)$/.exec(text);
+  if (k) return { name: 'k', bang: false, arg: k[1] };
+  const m = /^([a-z]+)(!?)\s*(.*)$/.exec(text);
+  if (!m) return null;
+  const found = LINE_COMMANDS.find(([name, min]) => m[1].length >= min && name.startsWith(m[1]));
+  if (!found) return null;
+  const name = found[2];
+  if (m[2] === '!' && name !== 'j' && name !== 'pu') return null;
+  return { name, bang: m[2] === '!', arg: m[3] };
 }
 
 /** Lo que cambió un comando de `:g`: las líneas y los ids de antes del primer cambio, y cuántas líneas borró. */
