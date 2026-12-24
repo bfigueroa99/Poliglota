@@ -111,7 +111,8 @@ describe('borrar la cuenta', () => {
       return { status: 200, json: { user: null } };
     });
     const { user, dialog } = await openConfirm();
-    await waitFor(() => expect(network.calls.some((c) => c.path === 'csrf/')).toBe(true));
+    // La subida inicial termina antes de borrar: después, ninguna otra.
+    await waitFor(() => expect(network.calls.some((c) => c.method === 'PUT')).toBe(true));
     const before = network.calls.length;
     await user.keyboard('caracol-azul-1987{Enter}');
     const card = screen.getByRole('heading', { level: 2, name: 'Cuenta' }).closest('section')!;
@@ -126,12 +127,13 @@ describe('borrar la cuenta', () => {
     expect(within(heading.closest('section')!).getByRole('status')).toHaveTextContent('Cuenta borrada.');
     expect(screen.getByLabelText('Usuario')).toBeInTheDocument();
     expect(dialog).not.toBeInTheDocument();
-    // El token CSRF fresco antes del POST, y un solo POST.
-    const mine = network.calls.slice(before).map((c) => `${c.method} ${c.path}`);
+    // El token CSRF fresco antes del POST, y un solo POST. La lista de amigos se pide sola tras cada subida.
+    const mine = network.calls.slice(before).map((c) => `${c.method} ${c.path}`).filter((c) => c !== 'GET friends/');
     expect(mine.slice(0, 2)).toEqual(['GET csrf/', 'POST auth/delete/']);
     expect(mine.filter((c) => c === 'POST auth/delete/')).toHaveLength(1);
     // Con la casilla marcada (así viene), lo jugado en este navegador también se borra, y no se sube a ninguna parte.
     await waitFor(() => expect(JSON.parse(localStorage.getItem('poliglota:progreso:v1')!).xp).toBe(0));
+    await new Promise((r) => setTimeout(r, 900)); // más que los 800 ms que espera una subida
     expect(network.calls.slice(before).some((c) => c.method === 'PUT')).toBe(false);
     expect(network.unhandled).toEqual([]);
     expect(await axeViolations()).toEqual([]);
