@@ -56,12 +56,12 @@ Una línea de texto para practicar movimientos por palabras.
 "Comillas", (paréntesis) y [corchetes] para los objetos de texto.`;
 
 const CHEATSHEET: { title: string; rows: [string, string][] }[] = [
-  { title: 'Moverse', rows: [['h j k l', 'izquierda, abajo, arriba, derecha'], ['w b e', 'palabra siguiente, anterior, final'], ['0 ^ $', 'inicio, primer carácter, final de línea'], ['gg G', 'primera y última línea'], ['f t F T', 'saltar a un carácter de la línea'], ['% { }', 'paréntesis pareja; párrafo anterior y siguiente']] },
+  { title: 'Moverse', rows: [['h j k l', 'izquierda, abajo, arriba, derecha'], ['w b e', 'palabra siguiente, anterior, final'], ['0 ^ $', 'inicio, primer carácter, final de línea'], ['gg G', 'primera y última línea'], ['f t F T', 'saltar a un carácter de la línea'], ['% { }', 'paréntesis pareja; párrafo anterior y siguiente'], ['H M L', 'primera, media y última línea que se ve'], ['Ctrl+o Ctrl+i', 'volver a donde estabas antes de saltar, y adelantar'], ['g; g,', 'ir a los cambios anteriores, y volver']] },
   { title: 'Insertar', rows: [['i a', 'antes y después del cursor'], ['I A', 'inicio y final de la línea'], ['o O', 'línea nueva abajo y arriba'], ['Esc', 'volver al modo normal']] },
   { title: 'Editar', rows: [['x r', 'borrar y reemplazar un carácter'], ['dd D', 'borrar línea, borrar hasta el final'], ['cc C', 'cambiar línea, cambiar hasta el final'], ['yy p P', 'copiar línea, pegar después y antes'], ['u Ctrl+r', 'deshacer y rehacer'], ['.', 'repetir el último cambio']] },
   { title: 'Operador + movimiento', rows: [['d c y', 'borrar, cambiar, copiar'], ['dw cw', 'una palabra'], ['d$ c0', 'hasta el final o el inicio'], ['d3w 3dd', 'con conteo'], ['> <', 'sangrar y quitar sangría']] },
   { title: 'Objetos de texto', rows: [['iw aw', 'palabra (sin y con espacio)'], ['i" a"', 'entre comillas'], ['i( a(', 'entre paréntesis'], ['i{ a{', 'entre llaves'], ['is as', 'oración'], ['ip ap', 'párrafo'], ['it at', 'entre etiquetas de HTML']] },
-  { title: 'Visual, búsqueda y comandos', rows: [['v V', 'seleccionar caracteres o líneas'], ['/ ? n N', 'buscar y repetir'], ['* #', 'buscar la palabra del cursor'], [':s/a/b/g', 'reemplazar en la línea'], [':%s/a/b/g', 'reemplazar en todo el archivo'], [':m0 :t.', 'mover la línea al principio, duplicarla'], ['qa … q @a', 'grabar y reproducir una macro']] },
+  { title: 'Visual, búsqueda y comandos', rows: [['v V Ctrl+v', 'seleccionar caracteres, líneas o un bloque'], ['/ ? n N', 'buscar y repetir'], ['* #', 'buscar la palabra del cursor'], [':s/a/b/g', 'reemplazar en la línea'], [':%s/a/b/g', 'reemplazar en todo el archivo'], ['&', 'repetir el último reemplazo en esta línea'], [':m0 :t.', 'mover la línea al principio, duplicarla'], ['qa … q @a', 'grabar y reproducir una macro']] },
 ];
 
 type Tab = 'repaso' | 'pistas' | 'vim' | 'mecanografia' | 'codigo';

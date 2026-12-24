@@ -2508,6 +2508,196 @@ it('un reemplazo que se duplica al repetirlo tiene un tope y avisa', () => {
   expect(v.message).toBe('Ese reemplazo ya quedó demasiado largo');
 });
 
+describe('la lista de saltos: <C-o> y <C-i> (como Vim)', () => {
+  // Cada línea queda una vez, un salto borrado pasa a la primera línea borrada y el primer <C-o> anota dónde estaba.
+  const cases: [string, string, Pos, string, Pos][] = [
+    ['a\nb\nc\nd\ne', 'G<C-o>x', [1, 0], 'a\n\nc\nd\ne', [1, 0]],
+    ['a\nb\nc\nd\ne', 'Ggg<C-o><C-o>x', [1, 0], 'a\n\nc\nd\ne', [1, 0]],
+    ['a\nb\nc\nd\ne', 'Ggg<C-o><Tab>x', [1, 0], '\nb\nc\nd\ne', [0, 0]],
+    ['a\nb\nc\nd\ne', 'Ggg2<C-o>x', [1, 0], 'a\n\nc\nd\ne', [1, 0]],
+    ['a\nb\nc\nd\ne', 'Ggg3<C-o>x', [1, 0], '\nb\nc\nd\ne', [0, 0]],
+    ['a\nb\nc\nd\ne', 'Ggg2<C-o>2<Tab>x', [1, 0], '\nb\nc\nd\ne', [0, 0]],
+    ['a\nb\nc\nd\ne', 'Ggg9<C-o>x', [1, 0], '\nb\nc\nd\ne', [0, 0]],
+    ['a\nb\nc\nd\ne', '<C-o>x', [1, 0], '\nb\nc\nd\ne', [0, 0]],
+    ['a\nb\nc\nd\ne', 'GggG<C-o><C-o><C-o>x', [1, 0], 'a\n\nc\nd\ne', [1, 0]],
+    ['a\nb\nc\nd\ne', 'GggGkdd<C-o><C-o>x', [1, 0], 'a\n\nc\ne', [1, 0]],
+    ['a\nb\nc\nd\ne', 'Gkdd<C-o>x', [3, 0], 'a\nb\nc\n', [3, 0]],
+    ['a\nb\nc\nd\ne', 'Gggddj<C-o>x', [0, 0], 'b\nc\nd\n', [3, 0]],
+    ['a\nb\nc\nd\ne', '3GGgg2ddG<C-o><C-o><C-o>x', [1, 0], '\nd\ne', [0, 0]],
+    ['a\nb\nc\nd\ne', 'Gd<C-o>x', [1, 0], 'a\nb\nc\nd\n', [4, 0]],
+    ['a\nb\nc\nd\ne', 'Gv<C-o>d', [1, 0], 'a\nb\nc\nd\n', [4, 0]],
+    ['a\nb\nc\nd\ne', 'GV<C-o>d', [1, 0], 'a\nb\nc\nd', [3, 0]],
+    ['a\nb\nc\nd\ne', 'G<C-o>``x', [1, 0], 'a\nb\nc\nd\n', [4, 0]],
+    ['a\nb\nc\nd\ne', 'G``<C-o>x', [1, 0], 'a\nb\nc\nd\n', [4, 0]],
+    ['a\nb\nc\nd\ne', 'G``<C-o><C-o>x', [1, 0], '\nb\nc\nd\ne', [0, 0]],
+    ['foo foo foo\nfoo', '*n<C-o>x', [0, 0], 'foo oo foo\nfoo', [0, 4]],
+    ['foo foo foo\nfoo', '*n<C-o><C-o>x', [0, 0], 'foo oo foo\nfoo', [0, 4]],
+    ['foo foo foo\nfoo', '*nn<C-o>x', [0, 0], 'foo foo oo\nfoo', [0, 8]],
+    ['foo foo foo\nfoo', '*nn<C-o><Tab>x', [0, 0], 'foo foo foo\noo', [1, 0]],
+    ['foo foo foo\nfoo', 'G<C-o>j$', [0, 5], 'foo foo foo\nfoo', [1, 2]],
+    ['foo foo foo\nfoo', 'GJ<C-o>x', [0, 5], 'foo fo foo\nfoo', [0, 5]],
+    ['foo foo foo\nfoo', '$GggJ<C-o>x', [0, 5], 'foo foo foo oo', [0, 12]],
+    ['a\nb\nc\nd\ne', 'Gddu<C-o>x', [1, 0], 'a\nb\nc\n\ne', [3, 0]],
+    ['a\nb\nc\nd\ne', 'G<C-o>ggG<C-o>x', [1, 0], '\nb\nc\nd\ne', [0, 0]],
+    ['a\nb\nc\nd\ne', 'G<C-o>3G<C-o><C-o>x', [1, 0], 'a\nb\nc\nd\n', [4, 0]],
+    ['a\nb\nc\nd\ne', 'G<C-o>3G<C-o><C-o><C-o>x', [1, 0], '\nb\nc\nd\ne', [0, 0]],
+    ['a\nb\nc\nd\ne', ':3<CR><C-o>x', [1, 0], '\nb\nc\nd\ne', [0, 0]],
+    ['a\nb\nc\nd\ne', ':s/b/x/<CR>G<C-o>x', [1, 0], 'a\n\nc\nd\ne', [1, 0]],
+    ['a\nb\nc\nd\ne', 'G:g/a/d<CR><C-o>x', [1, 0], 'b\nc\nd\n', [3, 0]],
+    ['a\nb\nc\nd\ne', 'G}<C-o>x', [1, 0], 'a\nb\nc\nd\n', [4, 0]],
+    ['a\nb\nc\nd\ne', 'm`G<C-o>x', [1, 0], 'a\n\nc\nd\ne', [1, 0]],
+    ['a\nb\nc\nd\ne', 'm`jjm`<C-o>x', [1, 0], 'a\nb\nc\n\ne', [3, 0]],
+    ['a b\nc d', ':s/z/y/<CR>Gi<C-o><C-o>x<Esc>', [0, 2], 'a xb\nc d', [0, 2]],
+    ['a b\nc d', '/d<CR><C-o>x', [0, 2], 'a \nc d', [0, 1]],
+    ['a b\nc d', '/zz<CR><C-o>x', [0, 2], ' b\nc d', [0, 0]],
+    ['a b\nc d', '%<C-o>x', [0, 2], ' b\nc d', [0, 0]],
+    ['a (b\nc) d', '%<C-o>x', [0, 2], 'a b\nc) d', [0, 2]],
+    ['a\nb\nc\nd\ne', 'GggVjjd<C-o>x', [1, 0], 'd\n', [1, 0]],
+    ['a\nb\nc\nd\ne', 'GggG:%s/$/z/<CR><C-o>x', [1, 0], 'az\nbz\ncz\ndz\nz', [4, 0]],
+    ['a\nb\nc\nd\ne', '4GG:m0<CR><C-o>x', [1, 0], 'e\na\nb\nc\n', [4, 0]],
+    ['a\nb\nc\nd\ne', '4GGggOz<Esc><C-o><C-o>x', [1, 0], 'z\na\nb\nc\n\ne', [4, 0]],
+    ['a\nb\nc\nd\ne', 'Gv<C-o><Esc>x', [1, 0], 'a\nb\nc\nd\n', [4, 0]],
+    ['a\nb\nc\nd\ne', 'Gkv<C-o>x', [1, 0], 'a\nb\nc\n\ne', [3, 0]],
+    ['a\nb\nc\nd\ne', 'GggGv<C-o>x', [1, 0], 'a\nb\nc\nd\n', [4, 0]],
+    ['a\nb\nc\nd\ne', 'GggG<C-o><C-o>v<Tab>x', [1, 0], 'a\n\nc\nd\ne', [1, 0]],
+    ['a\nb\nc\nd\ne', 'Gd<C-o>dx', [1, 0], 'a\nb\nc\nd\ne', [4, 0]],
+    ['a\nb\nc\nd\ne', 'GggG<C-o><C-o>d<Tab>x', [1, 0], 'a\n\nc\nd\ne', [1, 0]],
+    ['a\nb\nc\nd\ne', 'ddjj<C-o>x', [0, 0], '\nc\nd\ne', [0, 0]],
+  ];
+  it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
+    const v = run(start, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+});
+
+describe('las marcas de lo último cambiado: `.`, `[` y `]`, y la lista de cambios g; y g, (como Vim)', () => {
+  // Un `:s/^/+/` al principio deja un cambio anotado: sin él, `loop.py vim` trae el de haber puesto el texto.
+  const cases: [string, string, Pos, string, Pos][] = [
+    ['foo\n\nbar\n\nbaz', 'yw`]x', [0, 0], 'fo\n\nbar\n\nbaz', [0, 1]],
+    ['foo bar\nbaz', 'yiwP`[iX<Esc>', [0, 5], 'foo Xbarbar\nbaz', [0, 4]],
+    ['foo bar\nbaz', 'yiwP`]iX<Esc>', [0, 5], 'foo baXrbar\nbaz', [0, 6]],
+    ['foo bar\nbaz', 'yyjp`[x', [0, 5], 'foo bar\nbaz\noo bar', [2, 0]],
+    ['foo bar\nbaz', 'rx`]iX<Esc>', [0, 5], 'foo bXxr\nbaz', [0, 5]],
+    ['foo bar\nbaz', 'J`[iX<Esc>', [0, 5], 'foo barX baz', [0, 7]],
+    ['foo bar\nbaz', 'J`]iX<Esc>', [0, 5], 'foo bar baXz', [0, 10]],
+    ['foo bar\nbaz', '~`]iX<Esc>', [0, 5], 'foo bXAr\nbaz', [0, 5]],
+    ['foo bar\nbaz', 'dw`]iX<Esc>', [0, 1], 'fXbar\nbaz', [0, 1]],
+    ['foo bar\nbaz', 'dd`]iX<Esc>', [0, 1], 'Xbaz', [0, 0]],
+    ['foo bar\nbaz', '>j`]iX<Esc>', [0, 1], '    foo bar\n    baXz', [1, 6]],
+    ['foo bar\nbaz', 'gUiw`]iX<Esc>', [0, 1], 'FOXO bar\nbaz', [0, 2]],
+    ['foo bar\nbaz', 'ciwab<Esc>`[iX<Esc>', [0, 1], 'Xab bar\nbaz', [0, 0]],
+    ['foo bar\nbaz', 'oabc<Esc>`[iX<Esc>', [0, 1], 'foo bar\nXabc\nbaz', [1, 0]],
+    ['foo bar\nbaz', 'oabc<Esc>`]iX<Esc>', [0, 1], 'foo bar\nabXc\nbaz', [1, 2]],
+    ['foo bar\nbaz', 'xu`]iX<Esc>', [0, 1], 'Xfoo bar\nbaz', [0, 0]],
+    ['foo bar\nbaz', 'ddu`]iX<Esc>', [0, 1], 'Xfoo bar\nbaz', [0, 0]],
+    ['foo bar\nbaz', 'xu`.iX<Esc>', [0, 1], 'Xfoo bar\nbaz', [0, 0]],
+    ['foo bar\nbaz', 'xjx`.iX<Esc>', [0, 1], 'fo bar\nbXz', [1, 1]],
+    ['foo bar\nbaz', 'yyp`.iX<Esc>', [0, 1], 'foo bar\nXfoo bar\nbaz', [1, 0]],
+    ['foo bar\nbaz', 'yiwP`.iX<Esc>', [0, 1], 'Xfoofoo bar\nbaz', [0, 0]],
+    ['foo bar\nbaz', 'dw`.iX<Esc>', [0, 4], 'fooX \nbaz', [0, 3]],
+    ['foo bar\nbaz', 'J`.iX<Esc>', [0, 1], 'foo barX baz', [0, 7]],
+    ['foo bar\nbaz', '>j`.iX<Esc>', [0, 1], 'X    foo bar\n    baz', [0, 0]],
+    ['foo bar\nbaz', 'g~j`.iX<Esc>', [0, 1], 'XFOO BAR\nBAZ', [0, 0]],
+    ['foo bar\nbaz', ':s/bar/X/<CR>`.iX<Esc>', [0, 1], 'Xfoo X\nbaz', [0, 0]],
+    ['foo bar\nbaz', ':%s/a/X/<CR>`[iX<Esc>', [0, 1], 'Xfoo bXr\nbXz', [0, 0]],
+    ['foo bar\nbaz', ':%s/a/X/<CR>`]iX<Esc>', [0, 1], 'foo bXr\nXbXz', [1, 0]],
+    ['foo bar\nbaz', ':t.<CR>`[iX<Esc>', [0, 1], 'foo bar\nXfoo bar\nbaz', [1, 0]],
+    ['foo bar\nbaz', ':m$<CR>`]iX<Esc>', [0, 1], 'baz\nXfoo bar', [1, 0]],
+    ['foo bar\nbaz', 'vjd`[iX<Esc>', [0, 1], 'fXz', [0, 1]],
+    ['foo bar\nbaz', 'vjy`]iX<Esc>', [0, 1], 'foo bar\nbXaz', [1, 1]],
+    ['foo bar\nbaz', 'Vy`]iX<Esc>', [0, 1], 'foo baXr\nbaz', [0, 6]],
+    ['a\nb\nc\nd', ':s/^/+/<CR>jo<Esc>gg`.x', [0, 0], '+a\nb\n\nc\nd', [2, 0]],
+    ['a\nb\nc\nd', ':s/^/+/<CR>jO<Esc>gg`.x', [0, 0], '+a\n\nb\nc\nd', [1, 0]],
+    ['a\nb\nc\nd', ':s/^/+/<CR>jo<Esc>gg`]x', [0, 0], '+a\nb\n\nc\nd', [2, 0]],
+    ['abcd\nb\nc\nd', ':s/^/+/<CR><C-v>jld`]x', [0, 0], 'bcd\n\nc\nd', [1, 0]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>l<C-v>jld`.x', [0, 0], '+d\nbe\nc\nd', [0, 1]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>l<C-v>jlrZ`]x', [0, 0], '+ZZcd\nbZe\nc\nd', [1, 2]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>l<C-v>jlrZ`.x', [0, 0], '+Zcd\nbZZe\nc\nd', [0, 1]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>l<C-v>jlU`.x', [0, 0], 'ABcd\nbCDe\nc\nd', [0, 0]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>l<C-v>jl>`.x', [0, 0], '    abcd\nb    cde\nc\nd', [0, 0]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>l<C-v>jlIZ<Esc>$`.x', [0, 0], '+Zabcd\nZcde\nc\nd', [1, 0]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>l<C-v>jlIZ<Esc>$`[x', [0, 0], '+abcd\nbZcde\nc\nd', [0, 1]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>l<C-v>jlIZ<Esc>$`]x', [0, 0], '+Zabcd\nbZde\nc\nd', [1, 2]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>l<C-v>jlcZ<Esc>$`]x', [0, 0], '+Zd\nbZe\nc\nd', [0, 2]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>l<C-v>jlcZ<Esc>$`.x', [0, 0], '+Zcd\nZe\nc\nd', [1, 0]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>l<C-v>jlygg0P$`]x', [0, 0], 'ab+abcd\ncbcde\nc\nd', [1, 1]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>l<C-v>jlygg0P$`.x', [0, 0], 'b+abcd\ncdbcde\nc\nd', [0, 0]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>lvjrZ$`.x', [0, 0], '+ZZZ\nZZde\nc\nd', [0, 1]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>lvjrZ$`]x', [0, 0], '+ZZZZ\nZde\nc\nd', [1, 1]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>jcwZ<BS><Esc>$`.x', [0, 0], '+abcd\n\nc\nd', [1, 0]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>ju$`]x', [0, 0], 'bcd\nbcde\nc\nd', [0, 0]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>jddu$`]x', [0, 0], '+abcd\ncde\nc\nd', [1, 0]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>jdju$`]x', [0, 0], '+abcd\nbcde\n\nd', [2, 0]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>jdju$`.x', [0, 0], '+abcd\ncde\nc\nd', [1, 0]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>jdju<C-r>$`]x', [0, 0], '+abcd\n', [1, 0]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>j:g/./s/$/z/<CR>`[x', [0, 0], '+abcdz\nbcdez\ncz\nz', [3, 0]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>j:g/./normal Az<CR>`[x', [0, 0], '+abcdz\nbcdez\ncz\nd', [3, 0]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>j:3,4>  <CR>gg`[x', [0, 0], '+abcd\nbcde\n   c\n    d', [2, 0]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>j:3,4><CR>gg`.x', [0, 0], '+abcd\nbcde\n   c\n    d', [2, 0]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>j:3,4d<CR>gg`.x', [0, 0], 'abcd\nbcde', [0, 0]],
+    ['abcd\nbcde\nc\nd', ':s/^/+/<CR>j:3,4y<CR>gg`]x', [0, 0], '+abcd\nbcde\nc\n', [3, 0]],
+    ['foo bar\nbaz\nq', ':%s/^/+/<CR>xjxg;x', [0, 1], '+foo bar\n+baz\n', [2, 0]],
+    ['foo bar\nbaz\nq', ':s/^/+/<CR>jxjxg;g;x', [0, 1], '+foo bar\nz\n', [1, 0]],
+    ['foo bar\nbaz\nq', ':s/^/+/<CR>jxjx2g;x', [0, 1], '+foo bar\nz\n', [1, 0]],
+    ['foo bar\nbaz\nq', ':s/^/+/<CR>jxjxg;g;g;g,x', [0, 1], '+foo bar\nz\n', [1, 0]],
+    ['foo bar\nbaz\nq', ':s/^/+/<CR>jxjxg;g;9g,x', [0, 1], '+foo bar\naz\n', [2, 0]],
+    ['foo bar\nbaz\nq', ':s/^/+/<CR>jxjxg,x', [0, 1], '+foo bar\naz\n', [2, 0]],
+    ['foo bar\nbaz\nq', ':s/^/+/<CR>jxjddg;g;x', [0, 1], '+foo bar\nz', [1, 0]],
+    ['foo bar\nbaz\nq', ':s/^/+/<CR>jxGOn<Esc>ggg;xg;x', [0, 1], '+foo bar\naz\n\nq', [2, 0]],
+    ['foo bar\nbaz\nq', ':s/^/+/<CR>jxjxgg\'.x', [0, 1], '+foo bar\naz\n', [2, 0]],
+    ['foo bar\nbaz\nq', ':s/^/+/<CR>jxjxggd\'.', [0, 1], '', [0, 0]],
+    ['foo bar\nbaz\nq', ':s/^/+/<CR>yiwP`[v`]d', [0, 1], '+foo bar\nbaz\nq', [0, 0]],
+    ['foo bar\nbaz\nq', ':s/^/+/<CR>jxkddggg;x', [0, 1], 'z\nq', [0, 0]],
+    ['foo bar\nbaz\nq', ':s/^/+/<CR>j:\'[,\']s/a/X/<CR>', [0, 1], '+foo bXr\nbaz\nq', [0, 0]],
+    ['foo bar\nbaz\nq', ':%s/^/+/<CR>gg:\'[,\']d<CR>', [0, 1], '', [0, 0]],
+    ['foo bar\nbaz\nq', 'yj:\'[,\']m$<CR>', [0, 1], 'q\nfoo bar\nbaz', [2, 0]],
+  ];
+  it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
+    const v = run(start, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+});
+
+it('la marca `.` después de escribir una palabra queda en su última letra, como dice `:help `.``', () => {
+  const v = run('uno\ndos', 'Aabc<Esc>j`.', [0, 0]);
+  expect(v.cursor).toEqual([0, 5]);
+});
+
+it('sin cambios todavía, g; avisa y no se mueve', () => {
+  const v = run('uno\ndos', 'g;', [1, 1]);
+  expect([v.cursor, v.message]).toEqual([[1, 1], 'Todavía no hay cambios']);
+});
+
+describe('las marcas de lo último cambiado tras `p` en visual y `<<` sin sangría (como Vim)', () => {
+  // Lo que encontró la revisión: `p` en visual dejaba las marcas en lo borrado.
+  const cases: [string, string, Pos, string, Pos][] = [
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yyjvp`]x', [0, 1], '+abc def\n\n+abc de\nhi jkl\nmno pqr\nstu', [2, 6]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yyjvp`[x', [0, 1], '+abc def\n\nabc def\nhi jkl\nmno pqr\nstu', [2, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yyjvp`.x', [0, 1], '+abc def\n\nabc def\nhi jkl\nmno pqr\nstu', [2, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yyjvp:\'[,\']s/$/E/<CR>', [0, 1], '+abc def\n\n+abc defE\nhi jkl\nmno pqr\nstu', [2, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yiwjVp`]x', [0, 1], '+abc def\n\nmno pqr\nstu', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yiwjVp`.x', [0, 1], '+abc def\n\nmno pqr\nstu', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yiwjviwp`]x', [0, 1], '+abc def\n jkl\nmno pqr\nstu', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yiwjviwp`.x', [0, 1], '+abc def\n jkl\nmno pqr\nstu', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yiwj<C-v>jp`]x', [0, 1], '+abc def\nhi jkl\n+no pqr\nstu', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yyj<C-v>jp`]x', [0, 1], '+abc def\nhi jkl\nno pqr\n+abc de\nstu', [3, 6]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yyj<C-v>jP`[x', [0, 1], '+abc def\nabc def\nhi jkl\nno pqr\nstu', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR><C-v>jlyjVp`]x', [0, 1], '+abc def\n+a\ng\nmno pqr\nstu', [2, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR><C-v>jlyj<C-v>lp`]x', [0, 1], '+abc def\n+ai jkl\ngmno pqr\nstu', [2, 1]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR><C-v>jlyj<C-v>lp`.x', [0, 1], '+abc def\nai jkl\nghmno pqr\nstu', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>j<<gg`.x', [0, 1], '+abc def\nhi jkl\nmno pqr\nstu', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>j<<ggg;x', [0, 1], '+abc def\nhi jkl\nmno pqr\nstu', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>jv`]p`]x', [0, 1], 'i jkl\nmno pqr\nstu', [0, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yyjVp`]x', [0, 1], '+abc def\n+abc de\nmno pqr\nstu', [1, 6]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yyjVp`.x', [0, 1], '+abc def\nabc def\nmno pqr\nstu', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>jVyvp`[x', [0, 1], '+abc def\n\nhi jkl\nhi jkl\nmno pqr\nstu', [2, 0]],
+  ];
+  it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
+    const v = run(start, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+});
+
 describe('la columna que se ve, con tabs y emojis (#207)', () => {
   it('j, k, ↑, ↓ y `.` de una selección buscan la columna de la pantalla, como Vim', () => {
     // Lo esperado salió de `loop.py vim` con el mismo texto, las mismas teclas y el mismo cursor.
