@@ -1983,7 +1983,7 @@
         {
           "id": "comportamiento-indefinido",
           "title": "Comportamiento indefinido",
-          "lesson": "### Cuando C no promete nada\n\nEl estándar de C deja algunas situaciones **indefinidas**: si tu programa cae en una, no hay ninguna garantía. Puede funcionar bien, imprimir basura, caerse o portarse distinto con otras opciones de compilación. Lo peor es que a menudo *parece* funcionar.\n\nLas tres más comunes:\n\n- **Salirse de un arreglo**: en un `int v[5]`, `v[5]` lee o escribe memoria ajena.\n- **Punteros colgantes**: usar memoria después de `free`, o devolver la dirección de una variable local, que deja de existir al salir de la función.\n- **Variables sin inicializar**: una variable local sin valor inicial contiene lo que haya quedado en esa memoria.\n\n```c\nint *crear(void) {\n    int n = 42;\n    return &n;   // n muere al volver: el puntero queda colgando\n}\n\nint contar(void) {\n    int total;   // sin inicializar\n    total += 1;  // indefinido: ¿1 más qué?\n    return total;\n}\n```\n\n> Mientras desarrollas, compila con `-fsanitize=address,undefined`: el programa se detiene y te muestra la línea exacta donde entró en terreno indefinido.",
+          "lesson": "### Cuando C no promete nada\n\nEl estándar de C deja algunas situaciones **indefinidas**: si tu programa cae en una, no hay ninguna garantía. Puede funcionar bien, imprimir basura, caerse o portarse distinto con otras opciones de compilación. Lo peor es que a menudo *parece* funcionar.\n\nLas tres más comunes:\n\n- **Salirse de un arreglo**: en un `int v[5]`, `v[5]` lee o escribe memoria ajena.\n- **Punteros colgantes**: usar memoria después de `free`, o devolver la dirección de una variable local, que deja de existir al salir de la función.\n- **Variables sin inicializar**: una variable local sin valor inicial contiene lo que haya quedado en esa memoria.\n\n```c\nint *crear(void) {\n    int n = 42;\n    return &n;   // n muere al volver: el puntero queda colgando\n}\n\nint contar(void) {\n    int total;   // sin inicializar\n    total += 1;  // indefinido: ¿1 más qué?\n    return total;\n}\n```\n\n> Mientras desarrollas, compila con `-fsanitize=address,undefined`: te muestra la línea exacta donde el programa entró en terreno indefinido. Con un acceso fuera de un arreglo o de un bloque, `address` lo detiene ahí; `undefined` avisa y sigue, salvo que agregues `-fno-sanitize-recover=undefined`.",
           "demo": {
             "kind": "code",
             "code": "#include <stdio.h>\n\nint main(void) {\n    int v[5] = {1, 2, 3, 4, 5};\n    int suma = 0;\n    for (int i = 0; i <= 5; i++) {\n        suma += v[i];\n    }\n    printf(\"%d\\n\", suma);\n    return 0;\n}",
@@ -2431,7 +2431,7 @@
         {
           "id": "bits-y-mascaras",
           "title": "Bits y máscaras",
-          "lesson": "### Un entero es una fila de bits\n\nLos operadores de bits trabajan con cada bit por separado:\n\n- `&` (y): queda en 1 donde **los dos** tienen 1. `6 & 3` es `110 & 011`, o sea `010`: 2.\n- `|` (o): queda en 1 donde **alguno** tiene 1. `6 | 3` es 7.\n- `^` (o exclusivo): queda en 1 donde son **distintos**. `~` da vuelta todos los bits.\n- `<<` y `>>` corren los bits: `1u << 3` es 8, y `x >> 4` descarta los 4 bits de la derecha.\n\nCon eso, un solo `unsigned` guarda muchos sí o no, uno por bit. La **máscara** `1u << n` tiene encendido solo el bit `n`:\n\n```c\nunsigned permisos = 0;\n// enciende el bit 2\npermisos |= 1u << 2;\n// ¿está encendido? (vale 4: sí)\nif (permisos & (1u << 2)) { /* … */ }\n// lo apaga\npermisos &= ~(1u << 2);\n```\n\nDos errores de siempre: `&&` no es `&` (`6 && 3` vale 1, porque solo pregunta si los dos son distintos de 0), y `==` se evalúa antes que `&`, así que `flags & m == m` es `flags & (m == m)`. Ante la duda, paréntesis.\n\n> Usa `unsigned` para los bits: correr un `int` hasta el bit de signo, o tantos lugares como bits tiene el tipo (`1 << 32`), es comportamiento indefinido.",
+          "lesson": "### Un entero es una fila de bits\n\nLos operadores de bits trabajan con cada bit por separado:\n\n- `&` (y): queda en 1 donde **los dos** tienen 1. `6 & 3` es `110 & 011`, o sea `010`: 2.\n- `|` (o): queda en 1 donde **alguno** tiene 1. `6 | 3` es 7.\n- `^` (o exclusivo): queda en 1 donde son **distintos**. `~` da vuelta todos los bits.\n- `<<` y `>>` corren los bits: `1u << 3` es 8, y `x >> 4` descarta los 4 bits de la derecha.\n\nCon eso, un solo `unsigned` guarda muchos sí o no, uno por bit. La **máscara** `1u << n` tiene encendido solo el bit `n`:\n\n```c\nunsigned permisos = 0;\n// enciende el bit 2\npermisos |= 1u << 2;\n// ¿está encendido?\nif (permisos & (1u << 2)) { /* … */ }\n// lo apaga\npermisos &= ~(1u << 2);\n```\n\nDos errores de siempre: `&&` no es `&` (`6 && 3` vale 1, porque solo pregunta si los dos son distintos de 0), y `==` se evalúa antes que `&`: `f & m == m` es `f & (m == m)`. Ante la duda, paréntesis.\n\n> Usa `unsigned` para los bits: correr un `int` hasta el bit de signo, o tantos lugares como bits tiene el tipo (`1 << 32`), es comportamiento indefinido.",
           "demo": {
             "kind": "code",
             "code": "#include <stdio.h>\n\nint main(void) {\n    unsigned permisos = 0;\n    permisos |= 1u << 0;\n    permisos |= 1u << 2;\n    permisos &= ~(1u << 0);\n    if (permisos & (1u << 2)) {\n        printf(\"%u\\n\", permisos);\n    }\n    return 0;\n}",
@@ -2600,13 +2600,13 @@
               "answer": 1,
               "lineFeedback": {
                 "0": "4 es `100`: tiene encendido solo el bit 2. Ese es el dato, y está bien.",
-                "2": "El `puts` solo muestra el mensaje; el problema es que la condición deja pasar el 4."
+                "2": "`puts` muestra el mensaje y nada más: imprimir un texto no enciende ni apaga ningún bit."
               }
             },
             {
               "kind": "choice",
               "prompt": "¿Por qué `1 << 32` es un error en un `int` de 32 bits?",
-              "explain": "Correr tantos lugares como bits tiene el tipo, o más, es comportamiento indefinido: el estándar no dice qué pasa. Con `gcc` en una PC, `1 << 32` escrito tal cual dio 0, y el mismo corrimiento con la cuenta en una variable dio 1. `gcc -Wall` avisa *left shift count >= width of type*, y `-fsanitize=undefined` lo detiene al ejecutar.",
+              "explain": "Correr tantos lugares como bits tiene el tipo, o más, es comportamiento indefinido: el estándar no dice qué pasa. Con `gcc` sin optimizar, en una PC, `1 << 32` escrito tal cual dio 0 y el mismo corrimiento con la cuenta en una variable dio 1; con `clang`, otros números. `gcc -Wall` avisa *left shift count >= width of type*, y `-fsanitize=undefined` lo señala al ejecutar.",
               "options": [
                 "Es comportamiento indefinido: corre tantos lugares como bits tiene el tipo",
                 "Vale 4294967296: el resultado crece a 64 bits",
@@ -2616,7 +2616,7 @@
               "answer": 0,
               "feedback": {
                 "1": "El resultado tiene el tipo de lo que se corre, `int`, y no crece: en 32 bits no cabe 2³².",
-                "2": "A veces da 0, pero no está garantizado: con la cuenta en una variable, en una PC salió 1.",
+                "2": "A veces da 0, pero no está garantizado: con la cuenta en una variable, sin optimizar, en una PC salió 1.",
                 "3": "A veces da 1, porque el procesador usa solo los últimos 5 bits de la cuenta, pero C no promete nada."
               }
             },
@@ -2642,7 +2642,7 @@
               "lineFeedback": {
                 "0": "6 es `110`: el bit 1 está encendido. El dato está bien.",
                 "1": "2 es `010`, la máscara del bit 1. Está bien.",
-                "3": "El mensaje está bien; el problema es que la condición vale 0."
+                "3": "`puts(\"tiene el bit 1\")` está bien escrita: imprime justo el texto pedido."
               }
             },
             {
@@ -2686,7 +2686,7 @@
         {
           "id": "enum-y-switch",
           "title": "enum y switch",
-          "lesson": "### Nombres para los casos\n\nUn `enum` le pone nombre a una lista de enteros. Sin más, empiezan en 0 y suben de a 1; si le das un valor a uno, los que siguen continúan desde ahí: en `enum { X = 3, Y }`, `Y` vale 4.\n\n```c\nenum Estado {\n    APAGADO,     // 0\n    ENCENDIDO,   // 1\n    FALLA        // 2\n};\n\nswitch (e) {\ncase APAGADO:\n    puts(\"apagado\");\n    break;\ncase ENCENDIDO:\n    puts(\"encendido\");\n    break;\ndefault:\n    puts(\"revisar\");\n}\n```\n\n`switch` salta al `case` que coincide y corre desde ahí **hasta un `break`**, aunque pase por otros `case`. Sin el `break`, sigue de largo al de abajo. `default` corre cuando ningún `case` coincide.\n\nEn C, un `enum` es un `int` con nombres: `enum Estado e = 7;` compila. Lo que ganas es legibilidad, y que `gcc -Wall` te avise si un `switch` sobre un `enum` se olvida de uno de sus valores (y no tiene `default`).\n\n> `gcc -Wextra` avisa cuando un `case` sigue de largo (*this statement may fall through*). Si lo quieres a propósito, escribe `/* fall through */` antes del `case` siguiente: el aviso se calla, y quien lea sabe que no falta un `break`.",
+          "lesson": "### Nombres para los casos\n\nUn `enum` le pone nombre a una lista de enteros. Sin más, empiezan en 0 y suben de a 1; si le das un valor a uno, los que siguen continúan desde ahí: en `enum { X = 3, Y }`, `Y` vale 4.\n\n```c\nenum Estado {\n    APAGADO,     // 0\n    ENCENDIDO,   // 1\n    FALLA        // 2\n};\n\nswitch (e) {\ncase APAGADO:\n    puts(\"apagado\");\n    break;\ncase ENCENDIDO:\n    puts(\"encendido\");\n    break;\ndefault:\n    puts(\"revisar\");\n}\n```\n\n`switch` salta al `case` que coincide y corre desde ahí **hasta un `break`**, aunque pase por otros `case`. Sin el `break`, sigue de largo al de abajo. `default` corre cuando ningún `case` coincide.\n\nEn C, los nombres de un `enum` son constantes `int`, y nadie revisa que una variable `enum` guarde uno de ellos: `enum Estado e = 7;` compila. Lo que ganas es legibilidad, y que `gcc -Wall` te avise si un `switch` sobre un `enum` se olvida de uno de sus valores (y no tiene `default`).\n\n> `gcc -Wextra` avisa cuando un `case` sigue de largo (*this statement may fall through*). Si lo quieres a propósito, escribe `/* fall through */` antes del `case` siguiente: el aviso se calla, y quien lea sabe que no falta un `break`.",
           "demo": {
             "kind": "code",
             "code": "#include <stdio.h>\n\nenum Estado { APAGADO, ENCENDIDO, FALLA };\n\nint main(void) {\n    enum Estado e = FALLA;\n    switch (e) {\n    case APAGADO:\n        puts(\"apagado\");\n        break;\n    case FALLA:\n        puts(\"falla\");\n    default:\n        puts(\"revisar\");\n    }\n    return 0;\n}",
@@ -2810,16 +2810,16 @@
             {
               "kind": "choice",
               "prompt": "Con `enum Dir { NORTE, SUR };`, ¿qué pasa con `enum Dir d = 7;`?",
-              "explain": "En C, un `enum` es un entero con nombres: el compilador acepta cualquier `int`, y ni `-Wall` ni `-Wextra` avisan. El `enum` documenta qué valores esperas, pero no los hace cumplir; eso queda en tus manos (por ejemplo, con un `default` que avise).",
+              "explain": "En C, una variable `enum` acepta cualquier entero: el compilador no revisa que sea uno de sus nombres, y ni `-Wall` ni `-Wextra` avisan. El `enum` documenta qué valores esperas, pero no los hace cumplir; eso queda en tus manos (por ejemplo, con un `default` que avise).",
               "options": [
-                "Compila: en C un enum guarda cualquier int",
+                "Compila: C no revisa que 7 sea uno de sus nombres",
                 "No compila: 7 no es un valor de Dir",
                 "Compila, pero d queda en SUR, el último",
                 "Compila, y d queda en NORTE, el primero"
               ],
               "answer": 0,
               "feedback": {
-                "1": "Eso pasa en C++ o con un `enum class`; en C, un `enum` es un `int` y acepta el 7.",
+                "1": "Eso pasa en C++; en C, una variable `enum` acepta cualquier entero, y el 7 entra.",
                 "2": "C no ajusta el valor: `d` vale 7, aunque ningún nombre lo diga.",
                 "3": "Tampoco lo lleva al primero: C guarda el 7 tal cual, y `d == NORTE` es falso."
               }
@@ -2841,8 +2841,8 @@
               "answer": 3,
               "lineFeedback": {
                 "2": "El `switch` sobre `luz` está bien: salta a `case ROJA`, como debe.",
-                "4": "`case VERDE` está bien y tiene su `break`. Se imprime porque el de arriba sigue de largo hasta aquí.",
-                "5": "`default` va al final y no tiene que llevar `break`: no corre, porque el `break` de arriba sale antes."
+                "4": "`case VERDE` está bien: imprime `avanza` y su `break` sale del `switch`.",
+                "5": "`default` va al final, así que no necesita `break`: después de él no hay nada más."
               }
             },
             {
@@ -2865,8 +2865,8 @@
               ],
               "lineFeedback": {
                 "0": "6 es el sábado: el dato está bien.",
-                "3": "`case 7` está bien: imprime `domingo` porque el `case` de arriba sigue de largo hasta aquí.",
-                "4": "`default` no corre: el `break` de `case 7` sale antes."
+                "3": "`case 7` está bien: imprime `domingo` y su `break` sale del `switch`.",
+                "4": "`default` está bien: es el último y atrapa los días que ningún `case` nombra."
               }
             },
             {
@@ -3099,9 +3099,9 @@
               ],
               "answer": 0,
               "lineFeedback": {
-                "1": "Revisar el `NULL` está bien; aquí `fopen` no falló: abrió el archivo, pero para escribir.",
-                "3": "El bucle de lectura está bien: `fgets` devuelve `NULL` enseguida porque el archivo se abrió para escribir.",
-                "6": "Cerrar el archivo está bien; el contenido ya se había perdido al abrirlo."
+                "1": "Revisar el `NULL` de `fopen` antes de seguir está bien: hay que hacerlo siempre.",
+                "3": "El bucle está bien escrito: lee línea por línea hasta que `fgets` devuelve `NULL`.",
+                "6": "`fclose` está bien: cierra el archivo y no borra nada de lo que tiene."
               }
             },
             {
@@ -3142,7 +3142,7 @@
               ],
               "lineFeedback": {
                 "0": "Abrir para leer con `\"r\"` está bien, y el archivo existe.",
-                "3": "Aquí se cae, porque `f` ya vale `NULL`, pero la causa está antes."
+                "3": "`fgets(linea, sizeof linea, f)` está bien escrita: lee una línea, y `sizeof linea` le da el tamaño justo."
               }
             },
             {
@@ -3185,7 +3185,7 @@
         {
           "id": "jefe-bits-enums-y-archivos",
           "title": "Jefe: Bits, enums y archivos",
-          "lesson": "### Repaso del mundo\n\n- `&`, `|`, `^` y `~` trabajan bit a bit; `1u << n` es la máscara del bit `n`. `|=` enciende, `&= ~` apaga y `&` pregunta. No confundas `&` con `&&`, y pon paréntesis: `==` va antes que `&`.\n- Un `enum` nombra enteros que empiezan en 0. `switch` salta al `case` que coincide y sigue hasta un `break`; `default` atrapa lo demás.\n- `fopen` abre con un modo (`\"r\"`, `\"w\"` vacía, `\"a\"` agrega) y devuelve `NULL` si no puede. `fgets` lee una línea con su `\\n` y devuelve `NULL` al final; `fclose` escribe lo pendiente.\n\n```c\nenum Modo { LEER = 1u << 0, ESCRIBIR = 1u << 1 };\n\nunsigned m = LEER | ESCRIBIR;   // 3\nFILE *f = fopen(\"log.txt\", \"a\");\nif (f == NULL) return 1;\nif (m & ESCRIBIR) {\n    fprintf(f, \"modo %u\\n\", m);\n}\nfclose(f);\n```\n\n> Un `enum` con valores `1u << n` sirve de banderas: cada nombre es un bit, y se combinan con `|`.",
+          "lesson": "### Repaso del mundo\n\n- `&`, `|`, `^` y `~` trabajan bit a bit; `1u << n` es la máscara del bit `n`. `|=` enciende, `&= ~` apaga y `&` pregunta. No confundas `&` con `&&`, y pon paréntesis: `==` va antes que `&`.\n- Un `enum` nombra enteros que empiezan en 0. `switch` salta al `case` que coincide y sigue hasta un `break`; `default` atrapa lo demás.\n- `fopen` abre con un modo (`\"r\"`, `\"w\"` vacía, `\"a\"` agrega) y devuelve `NULL` si no puede. `fgets` lee una línea con su `\\n` y devuelve `NULL` al final; `fclose` escribe lo pendiente.\n\n```c\nenum Modo {\n    LEER = 1u << 0,      // 1\n    ESCRIBIR = 1u << 1   // 2\n};\n\nunsigned m = LEER | ESCRIBIR;\nFILE *f = fopen(\"log.txt\", \"a\");\nif (f == NULL) return 1;\nif (m & ESCRIBIR) {\n    fprintf(f, \"modo %u\\n\", m);\n}\nfclose(f);\n```\n\n> Un `enum` con valores `1u << n` sirve de banderas: cada nombre es un bit, y se combinan con `|`.",
           "demo": {
             "kind": "code",
             "code": "#include <stdio.h>\n\nenum Modo { LEER = 1u << 0, ESCRIBIR = 1u << 1 };\n\nint main(void) {\n    unsigned m = LEER | ESCRIBIR;\n    FILE *f = fopen(\"log.txt\", \"a\");\n    if (f == NULL) return 1;\n    if (m & ESCRIBIR) {\n        fprintf(f, \"modo %u\\n\", m);\n    }\n    fclose(f);\n    printf(\"%u\\n\", m);\n    return 0;\n}",
@@ -3263,8 +3263,8 @@
               ],
               "answer": 0,
               "feedback": {
-                "1": "5 sería contar los nombres desde 1; pero `XL = 8` cambia la cuenta.",
-                "2": "4 sería seguir desde `L` sin mirar el `XL = 8`.",
+                "1": "5 sería seguir contando desde `S = 1` sin mirar el `XL = 8`, que cambia la cuenta.",
+                "2": "4 es el lugar de `XXL` contando desde 0, como si ningún nombre tuviera valor escrito; aquí `S = 1` y `XL = 8` cambian la cuenta.",
                 "3": "8 es `XL`. `XXL` vale uno más."
               }
             },
@@ -3284,7 +3284,7 @@
               "answer": 2,
               "lineFeedback": {
                 "0": "`'+'` es un `char`, y en C un `char` es un entero chico: sirve en un `switch`.",
-                "3": "`case '-'` está bien y tiene su `break`; se imprime porque el de arriba sigue de largo."
+                "3": "`case '-'` está bien: imprime `resta` y su `break` sale del `switch`."
               }
             },
             {
@@ -3340,7 +3340,7 @@
               "answer": 1,
               "lineFeedback": {
                 "0": "1 es `001`: solo el bit 0. Es el caso que tiene que dar falso.",
-                "2": "El mensaje está bien; el problema es que la condición deja pasar el 1."
+                "2": "`puts(\"listo\")` está bien: imprime el mensaje pedido."
               }
             },
             {
