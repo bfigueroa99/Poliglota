@@ -301,7 +301,7 @@ describe('el examen con cuenta: antes de cerrarlo trae el progreso del servidor 
     });
     release();
     expect(await screen.findByRole('heading', { level: 1, name: '¡Aprobaste el examen!' })).toBeInTheDocument();
-    expect(savedProgress().xp).toBeGreaterThan(5000);
+    await waitFor(() => expect(savedProgress().xp).toBeGreaterThan(5000));
     expect(savedProgress().exams?.c?.passedAt).toBeTruthy();
   });
 

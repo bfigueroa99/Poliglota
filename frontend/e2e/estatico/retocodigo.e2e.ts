@@ -36,6 +36,27 @@ test('en JavaScript: la partida falla con lo que devolvió, la solución pasa co
   expect((await revisarConAxe(page)).faltas).toEqual([]);
 });
 
+test('uno de «Días anteriores» corre igual, queda marcado al recargar y no da XP', async ({ page }) => {
+  const dia = '2026-12-19';
+  const reto = DAILY_CODE[dailyCodeIndex(dia, DAILY_CODE.length)];
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/#reto-codigo');
+  await page.getByText('Días anteriores', { exact: true }).click();
+  await sinScrollHorizontal(page, 'los días anteriores');
+  await page.getByRole('link', { name: reto.title }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Reto de código del 19 de diciembre' })).toBeFocused();
+  await editor(page).fill(reto.solutions.javascript);
+  await editor(page).press('Control+Enter');
+  await expect(page.getByRole('heading', { level: 2, name: '¡Pasan las cinco pruebas!' })).toBeFocused();
+  await page.reload();
+  const fila = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: reto.title }) });
+  await expect(fila).toContainText('Resuelto');
+  await sinScrollHorizontal(page, 'un reto de un día anterior');
+  expect((await revisarConAxe(page)).faltas).toEqual([]);
+  const p = await new App(page).progreso();
+  expect([p?.codeDays, p?.codeDay, p?.xp]).toEqual([[dia], undefined, 0]);
+});
+
 test.describe('en un teléfono de 390 px', () => {
   test.use({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 

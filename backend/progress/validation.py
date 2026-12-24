@@ -7,7 +7,7 @@ racha cortada que se está recuperando (`streakRepair`), `onboarded`, el día de
 las rondas (`mastery`, y `unlockedAt`, cuándo abrió el siguiente) en cada nivel, lo que lleva puesto (`look`: tema, mascota, medalla y cuándo se eligió), las
 compras de la tienda (`purchases`), los talleres empezados (`workshops`), el examen de cada certificación (`exams`), los
 certificados reclamados (`certificates`), la habilidad en cada pista (`ability`) y los ajustes de lectura (`reading`:
-tamaño del texto, reducir movimiento y cuándo se eligieron) y la distribución del teclado de la mecanografía
+tamaño del texto, reducir movimiento, contraste y cuándo se eligieron) y la distribución del teclado de la mecanografía
 (`keyboard`: Latinoamérica o España, y cuándo se eligió).
 
 Es estricta a propósito: lo que se guarda aquí vuelve a todos los dispositivos del jugador, así que un campo de más o
@@ -113,6 +113,7 @@ TOP_LEVEL_OPTIONAL = (
     "onboarded",
     "challengeDay",
     "codeDay",
+    "codeDays",
     "quests",
     "monthly",
     "boosts",
@@ -161,8 +162,11 @@ STATS = ("perfectLevels", "underPar", "correct", "bosses")
 # Los ajustes de lectura (src/core/reading.ts): el tamaño del texto, reducir movimiento («auto» es según el sistema) y
 # cuándo se eligieron (al fusionar dos dispositivos gana lo más nuevo).
 READING = ("size", "motion", "at")
+# El contraste llegó después (#317): lo guardado antes no lo trae.
+READING_OPTIONAL = ("contrast",)
 TEXT_SIZES = ("normal", "large", "xlarge")
 MOTION_CHOICES = ("auto", "reduce", "full")
+CONTRAST_CHOICES = ("auto", "more", "normal")
 # La distribución del teclado de la mecanografía (src/core/keyboardLayout.ts): Latinoamérica o España, y cuándo se
 # eligió (al fusionar dos dispositivos gana lo más nuevo).
 KEYBOARD = ("layout", "at")
@@ -344,6 +348,8 @@ def validate_progress(progress) -> list[str]:
         c.day(p["challengeDay"], "challengeDay")
     if "codeDay" in p:
         c.day(p["codeDay"], "codeDay")
+    if "codeDays" in p:
+        _check_days(c, p["codeDays"], "codeDays")
     if "quests" in p:
         _check_quests(c, p["quests"])
     if "monthly" in p:
@@ -387,10 +393,12 @@ def validate_progress(progress) -> list[str]:
 
 
 def _check_reading(c: _Checker, reading) -> None:
-    """Los ajustes de lectura: {size, motion, at}, con valores conocidos."""
-    if not c.obj(reading, READING, "reading"):
+    """Los ajustes de lectura: {size, motion, contrast, at}, con valores conocidos."""
+    if not c.obj(reading, READING, "reading", READING_OPTIONAL):
         return
-    for field, allowed in (("size", TEXT_SIZES), ("motion", MOTION_CHOICES)):
+    for field, allowed in (("size", TEXT_SIZES), ("motion", MOTION_CHOICES), ("contrast", CONTRAST_CHOICES)):
+        if field not in reading:
+            continue
         if not isinstance(reading[field], str) or reading[field] not in allowed:
             c.error(f"«reading.{field}» tiene que ser uno de: {', '.join(allowed)}.")
     _instant(c, reading["at"], "reading.at")

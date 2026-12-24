@@ -2649,3 +2649,27 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207 (sigue abierto)
 - PR: #320
 - Siguiente: de #207, un operador de bloque que no cambia nada no deja su paso de deshacer (`op_tilde` guarda siempre).
+
+## Loop 187 · ISSUE · 2026-12-24
+- Qué: «Alto contraste» en los ajustes de lectura (según el sistema, sí o no): textos a 7:1 y bordes a 3:1, en claro y en oscuro.
+- Por qué: issue #317; quien ve poco no tenía cómo pedir más contraste dentro de la app, y lo del sistema no se seguía.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 3859, backend: tests: 391`. axe con `color-contrast-enhanced` en el build (inicio, perfil, mapa, lección, ejercicios y Vim), en los dos modos; con el ajuste en «No» falla. La primera puerta salió roja: la prueba del ícono de la pestaña leía también las tintas nuevas; corregida. Puerta final: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`): nada que bloquee; el nombre de los niveles bloqueados quedaba en 4,1:1 (axe no lo mide por `aria-disabled`) y el borde de las teclas en 1,4:1 en claro. Los dos arreglados, el primero con su comprobación en la e2e.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al segundo intento; revisión: subagente (opus) · high
+- Skills: make-interfaces-feel-better (de turno): la opción elegida se nota por el grosor del borde y no solo por el color.
+- Issues: #317
+- PR: #321
+- Siguiente: ISSUE #314: la línea de tiempo de lo completado en el perfil.
+
+## Loop 189 · ISSUE · 2026-12-24
+- Qué: «Días anteriores» en el reto de código: los de los últimos 30 días, cada uno con su enlace y su marca, sin XP ni racha.
+- Por qué: issue #313; quien no jugó un día no podía volver a ese reto.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 3920, backend: tests: 392`. e2e `retocodigo` en el build: uno de un día anterior queda marcado al recargar y la XP sigue en 0. Pruebas de la medianoche con la pantalla abierta, en los tres enlaces posibles. Puerta final: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`): nada que bloquee; encontró que pasada la medianoche «Ver el reto de hoy» seguía en el de ayer, que la fusión perdía el último día de un progreso viejo y que un enlace de otro año no lo decía. Los tres arreglados, con su prueba.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: accessibility (de turno): el área para tocar cada enlace de la lista pasa de los 24 px de la WCAG 2.2, y el estado va en texto y no solo en color.
+- Issues: #313
+- PR: #322
+- Siguiente: ISSUE #311: el ejercicio de arreglar el error.

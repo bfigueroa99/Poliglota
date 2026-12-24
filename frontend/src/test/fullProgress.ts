@@ -58,6 +58,7 @@ export function fullProgress(): Required<Progress> {
     onboarded: true,
     challengeDay: '2026-12-19',
     codeDay: '2026-12-19',
+    codeDays: ['2026-12-11', '2026-12-19'],
     quests: { day: '2026-12-20', list: [{ metric: 'xp', target: 30 }, { metric: 'levels', target: 2 }, { metric: 'right', target: 10 }], counts: { xp: 40, levels: 1 }, done: ['xp'] },
     monthly: { '2026-12': { quests: 3, badge: '2026-12-12T10:00:00.000Z' } },
     boosts: 1,
@@ -73,7 +74,7 @@ export function fullProgress(): Required<Progress> {
     exams: { vim: { best: 19, total: 20, lastDay: '2026-12-17', passedAt: '2026-12-17T10:00:00.000Z' } },
     certificates: { vim: { at: '2026-12-17T10:10:00.000Z', name: 'Ana Pérez' } },
     ability: { vim: { rating: 0.8, answers: 40 }, rust: { rating: -0.2, answers: 5 } },
-    reading: { size: 'xlarge', motion: 'reduce', at: '2026-12-21T10:00:00.000Z' },
+    reading: { size: 'xlarge', motion: 'reduce', contrast: 'more', at: '2026-12-21T10:00:00.000Z' },
     keyboard: { layout: 'es', at: '2026-12-22T10:00:00.000Z' },
   };
 }

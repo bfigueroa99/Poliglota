@@ -10,8 +10,8 @@ Lo que falta es opcional:
 - **Un reto de código del día** (`should`, a medias): el reto del día de Políglota tiene Vim, mecanografía y un
   ejercicio, pero no una función que escribir. Con el corredor de los talleres se puede sumar una cuarta parte: una
   función corta con cinco pruebas, en JavaScript o Python. Es lo que conviene hacer después.
-- **El archivo del reto del día** (`could`). La línea de tiempo de lo completado ya está en el perfil, «Lo que
-  terminaste» (#314).
+- El archivo del reto del día ya está: «Días anteriores», en el reto de código (#313); y la línea de tiempo de lo
+  completado, «Lo que terminaste», en el perfil (#314).
 
 Lo dejado fuera a propósito está en `features.csv` con su motivo (`skip`): el perfil público, los talleres de HTML y CSS
 dibujados en la página, el examen vigilado en una aplicación aparte, los videos y el foro, las donaciones, los cursos de

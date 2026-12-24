@@ -324,10 +324,10 @@ test.describe('en un computador', () => {
       .poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.includes('Inter') && f.status === 'loaded')))
       .toBe(true);
     await page.evaluate(() => document.fonts.ready);
-    // La meta diaria, la meta de racha, el modo, el tamaño del texto, reducir movimiento y el teclado: los seis tienen
+    // La meta diaria, la meta de racha, el modo, el tamaño del texto, reducir movimiento, alto contraste y el teclado: los siete tienen
     // que volver a dibujarse.
     const selects = await page.locator('select').all();
-    expect(selects).toHaveLength(6);
+    expect(selects).toHaveLength(7);
     for (const select of selects) {
       const visto = await select.screenshot();
       // Un cálculo de diseño a la fuerza: así se ve el <select> dibujado con las letras que ya están.

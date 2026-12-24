@@ -18,7 +18,8 @@ describe('el ícono de la pestaña', () => {
   });
 
   it('va en la tinta de Atlas, la del modo claro y la del oscuro', () => {
-    const atlas = read('../../themes/atlas.css');
+    // Sin los bloques de alto contraste, que oscurecen o aclaran la tinta de la página: el ícono lleva la de siempre.
+    const atlas = read('../../themes/atlas.css').replace(/^\s*:root\S*\[data-contrast='more'\][^{]*\{[^}]*\}/gm, '');
     const inks = [...atlas.matchAll(/--text: (#[0-9a-f]{6});/g)].map((m) => m[1]);
     expect(new Set(inks)).toEqual(new Set(['#202043', '#f6f5ff']));
     expect(svg).toContain('path{fill:#202043}');
