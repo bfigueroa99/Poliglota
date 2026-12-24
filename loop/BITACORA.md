@@ -2613,3 +2613,27 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: test-driven-development (fija: las pruebas se vieron fallar antes); accessibility-review (fija: axe, foco y 320 px); testing-strategy (reserva de turno: repartió las pruebas en lo guardado, la ruta, la pantalla y una e2e); teach, saltada con su motivo en el commit.
 - Issues: Refs #240 (de lo pedido solo queda la decisión de Reiniciar en el modo legendario, que es del dueño)
 - PR: #305
+
+## Loop 184 · META · 2026-12-24
+- Qué: las pruebas de pantalla llevan topes de tiempo más altos, en un solo lugar, y la de borrar la cuenta ya no depende de cuándo sale la subida inicial.
+- Por qué: caían a ratos con la máquina ocupada y la puerta tenía que repetirlas aisladas; en el Loop 183 la línea base cayó por `DeleteAccount.test.tsx`.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 3849, backend: tests: 391`. Con 12 procesos ocupando 4 núcleos, 155 pruebas de pantalla: 4 fallidas antes, 0 después. Queda: una pantalla que se ponga hasta 6 s más lenta ya no da rojo. Puerta: `verificar: VERDE`.
+- Rinde: loop
+- Revisión: subagente (`revisor-loop`): cuatro archivos conservaban esperas propias más cortas. Quitadas.
+- Modelos: contexto, puerta y cierre: comando; META: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: ninguna de turno (security-review saltada: el cambio es de tiempos en pruebas).
+- Issues: ninguno
+- PR: #306
+- Siguiente: QA: un enlace con un `%` de más deja la página en blanco.
+
+## Loop 186 · QA · 2026-12-24
+- Qué: un enlace con un `%` suelto abre la app; antes dejaba la página en blanco.
+- Por qué: una invitación o un certificado se comparten por chat, donde el enlace puede llegar cortado o con algo pegado.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 3857, backend: tests: 391`. En Chromium, con el build: `#%`, `#amigos-ABCDE23456%` y `#verificar-%F0%9F` daban página vacía y ahora abren; otros 22 enlaces raros (ids que no existen, `__proto__`, mundos fuera de rango) ya decían qué pasaba. Puerta: `verificar: VERDE`.
+- Rinde: borde
+- Revisión: subagente (`revisor-loop`): nada que bloquee; 160.424 enlaces válidos al azar dan lo mismo que antes. Anotó que `csrfToken` decodifica sin protección, con un valor que Django no produce.
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: error-handling (de turno): su regla de tratar el error donde nace llevó a tolerar solo la parte que no se decodifica, y no a atrapar todo el cálculo de la ruta.
+- Issues: ninguno
+- PR: #319
+- Siguiente: ISSUE #317: alto contraste en los ajustes de lectura.

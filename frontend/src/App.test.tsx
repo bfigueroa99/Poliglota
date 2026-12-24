@@ -171,6 +171,11 @@ describe('el camino recomendado del inicio', () => {
 });
 
 describe('las pantallas', () => {
+  it('un enlace con un `%` de más abre la app igual, y no una página en blanco', async () => {
+    renderApp('#%');
+    expect(await screen.findByRole('main')).toHaveTextContent('Lee una lección corta');
+  });
+
   it('el inicio muestra las pistas agrupadas por área, y después la práctica y los puzzles', async () => {
     seedProgress();
     renderApp();
@@ -399,7 +404,7 @@ describe('con servidor', () => {
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
     expect(await screen.findByText(/Sesión iniciada como/)).toHaveTextContent('Sesión iniciada como ana');
-    await waitFor(() => expect(screen.getByText('guardado en el servidor')).toBeInTheDocument(), { timeout: 3000 });
+    await waitFor(() => expect(screen.getByText('guardado en el servidor')).toBeInTheDocument());
     expect(backend.uploaded()?.xp).toBeGreaterThanOrEqual(500);
     expect(savedProgress().xp).toBeGreaterThanOrEqual(500);
     expect(network.unhandled).toEqual([]);

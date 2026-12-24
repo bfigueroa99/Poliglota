@@ -148,7 +148,7 @@ describe('el examen', () => {
   it('en la app, el examen de la pista tiene 20 preguntas; cerrado, lo dice', async () => {
     seedProgress({ levels: allLevels() });
     const open = renderApp('#examen-c');
-    expect(await screen.findByRole('progressbar', { name: 'Avance' }, { timeout: 3000 })).toHaveAttribute('aria-valuetext', `0 de ${EXAM_SIZE} preguntas`);
+    expect(await screen.findByRole('progressbar', { name: 'Avance' })).toHaveAttribute('aria-valuetext', `0 de ${EXAM_SIZE} preguntas`);
     expect(screen.getByText(new RegExp(`${EXAM_PASS} de ${EXAM_SIZE} para aprobar`))).toBeInTheDocument();
     open.unmount();
 
@@ -471,7 +471,7 @@ describe('el certificado', () => {
       }),
     };
     renderApp('#certificado-c');
-    const code = await screen.findByText('ABCDEFGHJK', {}, { timeout: 3000 });
+    const code = await screen.findByText('ABCDEFGHJK', {});
     expect(code.closest('p')).toHaveTextContent('#verificar-ABCDEFGHJK');
     expect(screen.getByRole('button', { name: 'Copiar el enlace' })).toBeInTheDocument();
     expect(network.calls.find((c) => c.path === 'certificates/')?.body).toEqual({ track: 'c' });
@@ -492,7 +492,7 @@ describe('el certificado', () => {
       }),
     };
     renderApp('#certificado-c');
-    const link = await screen.findByRole('link', { name: /Agregar a LinkedIn/ }, { timeout: 3000 });
+    const link = await screen.findByRole('link', { name: /Agregar a LinkedIn/ });
     // jsdom junta el texto del lector sin el espacio del inicio del `sr-only`; el navegador lo deja.
     expect(link).toHaveAccessibleName(/^Agregar a LinkedIn ?\(abre LinkedIn en otra pestaña\)$/);
     expect(link).toHaveAttribute('target', '_blank');
