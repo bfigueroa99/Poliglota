@@ -2716,6 +2716,8 @@ export class Vim {
   private insertKey(key: string): void {
     // `<C-j>` (el salto de línea de un registro que corre `@`) parte la línea como Enter, también en reemplazar.
     if (key === 'C-j' && this.insertRegPending === 'none') key = 'CR';
+    // `<C-i>` es Tab. En normal las dos ya hacen lo mismo.
+    if (key === 'C-i' && this.insertRegPending === 'none') key = 'Tab';
     // Una flecha a los lados que no se mueve tampoco la cambia, y `<C-o>` la lleva a su comando.
     if (!KEEP_WANT.has(key)) this.insertWant = null;
     if (this.insertRegPending !== 'none') {

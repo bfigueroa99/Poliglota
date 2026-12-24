@@ -269,6 +269,24 @@ describe('volver por los saltos (#207)', () => {
   });
 });
 
+describe('Ctrl con una letra que en Vim es otra tecla (#207)', () => {
+  it('Ctrl+m y Ctrl+j parten la línea, Ctrl+h borra hacia atrás, y con Shift son del navegador', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<VimEditor start="hola" />);
+    const editor = screen.getByRole('textbox', { name: /Editor Vim/ });
+    await user.click(editor);
+    const lines = () => [...container.querySelectorAll('.vim-text')].map((l) => l.textContent?.trim());
+    await user.keyboard('iab{Control>}h{/Control}{Control>}m{/Control}c{Control>}j{/Control}d{Escape}');
+    expect(lines()).toEqual(['a', 'c', 'dhola']);
+    for (const key of ['H', 'J', 'M']) {
+      const shifted = new KeyboardEvent('keydown', { key, ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true });
+      editor.dispatchEvent(shifted);
+      expect(shifted.defaultPrevented).toBe(false);
+    }
+    expect(lines()).toEqual(['a', 'c', 'dhola']);
+  });
+});
+
 describe('el modo reemplazar en pantalla', () => {
   it('muestra REEMPLAZAR, pisa con el cursor de bloque y Tab se queda en el editor hasta salir con Esc', async () => {
     const user = userEvent.setup();

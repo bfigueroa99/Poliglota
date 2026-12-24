@@ -23,6 +23,19 @@ const NAMED: Record<string, string> = {
   down: 'Down',
 };
 
+/**
+ * Ctrl con una letra que en Vim es otra tecla: `<C-m>` es Enter (el mismo código en una terminal), `<C-h>` borra como
+ * Backspace y `<C-[>` es Esc. `<C-i>` también es Tab, pero aquí se queda con su nombre: en el navegador, Tab sale del
+ * editor y Ctrl+i no.
+ */
+const CTRL_ALIAS: Record<string, string> = { '[': 'Esc', h: 'BS', m: 'CR' };
+
+/** El nombre de Ctrl con un signo o una letra. */
+function ctrlKey(ch: string): string {
+  const c = ch.toLowerCase();
+  return CTRL_ALIAS[c] ?? `C-${c}`;
+}
+
 /** Una tecla que es un carácter (no un nombre como Esc): un emoji también, aunque ocupe dos unidades UTF-16. */
 export function isCharKey(key: string): boolean {
   return [...key].length === 1;
@@ -60,11 +73,7 @@ function namedKey(name: string): string | null {
   const lower = name.toLowerCase();
   if (lower in NAMED) return NAMED[lower];
   const ctrl = /^c-(.)$/i.exec(name);
-  if (ctrl) {
-    const c = ctrl[1].toLowerCase();
-    return c === '[' ? 'Esc' : `C-${c}`;
-  }
-  return null;
+  return ctrl ? ctrlKey(ctrl[1]) : null;
 }
 
 /** Lo inverso de `parseKeys`, para mostrar una secuencia: ["c", "w", "Esc"] -> "cw<Esc>". */
@@ -103,11 +112,7 @@ export function keyFromEvent(e: {
   altKey: boolean;
 }): string | null {
   if (e.metaKey || e.altKey) return null;
-  if (e.ctrlKey) {
-    if (e.key === '[') return 'Esc';
-    if (/^[a-z]$/i.test(e.key)) return `C-${e.key.toLowerCase()}`;
-    return null;
-  }
+  if (e.ctrlKey) return /^[a-z[]$/i.test(e.key) ? ctrlKey(e.key) : null;
   switch (e.key) {
     case 'Escape':
       return 'Esc';
