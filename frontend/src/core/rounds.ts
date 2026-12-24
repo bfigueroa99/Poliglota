@@ -33,6 +33,8 @@ export const CHALLENGE_SIZE = 3;
  * lo justo para que sume a la racha.
  */
 export const QUICK_SIZE = SESSION_MIN_FOR_STREAK;
+/** Una sesión de repaso o de práctica libre: ninguna misión de aciertos seguidos pide más que esto (quests.ts). */
+export const SESSION_SIZE = 10;
 /** Lo que pesa, al elegir el desafío, que el ejercicio sea del banco del nivel que se acaba de jugar. */
 const CHALLENGE_OWN_BONUS = 0.15;
 /** Cuántos ejercicios del nivel trae Dominar: al menos 4 (o todos, si son menos), o el 70 %. */
