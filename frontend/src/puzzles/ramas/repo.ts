@@ -62,6 +62,7 @@ function resolve(r: Repo, text: string): string {
   const m = /^([^~^]+)((?:~\d*|\^\d*)*)$/.exec(text);
   const base = m?.[1] ?? text;
   let id = base === 'HEAD' || base === '@' ? headCommit(r) : (branchOf(r, base) ?? r.commits.find((c) => c.id === base.toLowerCase())?.id);
+  if (base === '-') return fail('Aquí no hay `-` para la rama anterior: escribe su nombre.');
   if (id === undefined) return fail(`No existe «${base}»: no es una rama ni un commit de este repositorio.`);
   for (const [, kind, digits] of (m?.[2] ?? '').matchAll(/([~^])(\d*)/g)) {
     const n = digits === '' ? 1 : Number(digits);
@@ -75,8 +76,13 @@ function resolve(r: Repo, text: string): string {
 
 function checkNewName(r: Repo, name: string): void {
   if (/^c\d+'*$/i.test(name)) fail(`«${name}» se confunde con el nombre de un commit: usa otro para la rama.`);
-  if (name === 'HEAD' || !/^[\p{L}\d_][\p{L}\d_./-]*$/u.test(name) || /\.\.|\/\/|[./]$|\.lock$/.test(name)) fail(`«${name}» no sirve como nombre de rama.`);
+  // Lo que Git prohíbe, más los signos que la terminal se come.
+  const bad = name === 'HEAD' || name === '@' || /^[-/]|[\s~^:?*[\\"'`$&|;<>()!]|\.\.|@\{|\/\/|(?:^|\/)\.|[./]$|\.lock(?:\/|$)/.test(name);
+  if (bad) fail(`«${name}» no sirve como nombre de rama.`);
   if (branchOf(r, name) !== undefined) fail(`Ya hay una rama «${name}».`);
+  // Una rama es un archivo: `a` y `a/b` no caben a la vez.
+  const clash = Object.keys(r.branches).find((b) => b.startsWith(`${name}/`) || name.startsWith(`${b}/`));
+  if (clash !== undefined) fail(`«${name}» choca con la rama «${clash}»: una no puede ser la carpeta de la otra.`);
 }
 
 function nextId(r: Repo): string {
@@ -95,24 +101,34 @@ const where = (r: Repo) => ('branch' in r.head ? `«${r.head.branch}»` : 'HEAD'
 
 interface Args {
   flags: Set<string>;
+  /** Lo que tomaron las opciones que llevan un valor (`-c nombre`): la última manda. */
+  value?: string;
   rest: string[];
 }
 
-function parseArgs(tokens: string[], known: readonly string[], command: string): Args {
+function parseArgs(tokens: string[], known: readonly string[], command: string, valued: readonly string[] = []): Args {
   const flags = new Set<string>();
   const rest: string[] = [];
-  for (const t of tokens) {
-    if (t.startsWith('-') && t !== '-') {
+  let value: string | undefined;
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (valued.includes(t)) {
+      value = tokens[++i] ?? fail(`Falta el nombre después de «${t}»: \`git ${command} ${t} nombre\`.`);
+    } else if (t.startsWith('-') && t !== '-') {
       if (!known.includes(t)) fail(`Aquí \`git ${command}\` no tiene la opción «${t}».`);
       flags.add(t);
     } else rest.push(t);
   }
-  return { flags, rest };
+  return { flags, value, rest };
 }
 
 const one = (rest: string[], usage: string): string => (rest.length === 1 ? rest[0] : fail(rest.length === 0 ? `Falta algo: ${usage}.` : `Sobra algo: ${usage}.`));
 
 type Done = { repo: Repo; text: string; changed?: boolean };
+
+/** `-m"un mensaje"` y `--message="un mensaje"`: el mensaje pegado a su opción (`words` ya le quitó las comillas). */
+const GLUED_MESSAGE = /^(?:-a?m(?=.)|--message=)/;
+const EMPTY_MESSAGE = 'Git no hace un commit con el mensaje vacío: escribe algo entre las comillas.';
 
 function commit(r: Repo, tokens: string[]): Done {
   const rest = [...tokens];
@@ -120,8 +136,12 @@ function commit(r: Repo, tokens: string[]): Done {
     const t = rest.shift()!;
     if (t === '--amend') fail('Aquí no hay `--amend`: usa «Deshacer» para volver atrás.');
     else if (t === '-m' || t === '-am' || t === '--message') {
-      if (rest.shift() === undefined) fail(`Falta el mensaje después de «${t}»: \`git commit -m "un mensaje"\`.`);
-    } else if (t !== '-a' && t !== '--allow-empty' && !t.startsWith('--message=')) {
+      const message = rest.shift();
+      if (message === undefined) fail(`Falta el mensaje después de «${t}»: \`git commit -m "un mensaje"\`.`);
+      if (message === '') fail(EMPTY_MESSAGE);
+    } else if (GLUED_MESSAGE.test(t)) {
+      if (t.replace(GLUED_MESSAGE, '') === '') fail(EMPTY_MESSAGE);
+    } else if (t !== '-a' && t !== '--allow-empty') {
       fail(t.startsWith('-') ? `Aquí \`git commit\` no tiene la opción «${t}».` : `Sobra «${t}»: el mensaje va entre comillas después de \`-m\`.`);
     }
   }
@@ -152,11 +172,12 @@ function branch(r: Repo, tokens: string[]): Done {
   return { repo: { ...r, branches: { ...r.branches, [rest[0]]: at } }, text: `Rama «${rest[0]}» creada en ${at}. Sigues en ${where(r)}.` };
 }
 
-function createAndSwitch(r: Repo, rest: string[], usage: string): Done {
-  if (rest.length === 0 || rest.length > 2) fail(`Así se crea una rama y se pasa a ella: ${usage}.`);
-  checkNewName(r, rest[0]);
-  const at = resolve(r, rest[1] ?? 'HEAD');
-  return { repo: { ...r, branches: { ...r.branches, [rest[0]]: at }, head: { branch: rest[0] } }, text: `Rama «${rest[0]}» creada en ${at}, y estás en ella.` };
+function createAndSwitch(r: Repo, name: string, { flags, rest }: Args, usage: string): Done {
+  if (flags.size > 0) fail('Crear una rama y soltar HEAD con `--detach` no van juntos: usa uno de los dos.');
+  if (rest.length > 1) fail(`Así se crea una rama y se pasa a ella: ${usage}.`);
+  checkNewName(r, name);
+  const at = resolve(r, rest[0] ?? 'HEAD');
+  return { repo: { ...r, branches: { ...r.branches, [name]: at }, head: { branch: name } }, text: `Rama «${name}» creada en ${at}, y estás en ella.` };
 }
 
 function goTo(r: Repo, name: string): Done {
@@ -170,8 +191,10 @@ function detach(r: Repo, ref: string): Done {
 }
 
 function switchTo(r: Repo, tokens: string[]): Done {
-  const { flags, rest } = parseArgs(tokens, ['-c', '--create', '-d', '--detach'], 'switch');
-  if (flags.has('-c') || flags.has('--create')) return createAndSwitch(r, rest, '`git switch -c nombre`');
+  const args = parseArgs(tokens, ['-d', '--detach'], 'switch', ['-c', '--create']);
+  const { flags, value, rest } = args;
+  if (value !== undefined) return createAndSwitch(r, value, args, '`git switch -c nombre`');
+  if (flags.size > 0 && rest.length === 0) return detach(r, 'HEAD');
   const name = one(rest, '`git switch rama`');
   if (flags.size > 0) return detach(r, name);
   if (branchOf(r, name) !== undefined) return goTo(r, name);
@@ -180,21 +203,28 @@ function switchTo(r: Repo, tokens: string[]): Done {
 }
 
 function checkout(r: Repo, tokens: string[]): Done {
-  const { flags, rest } = parseArgs(tokens, ['-b', '--detach'], 'checkout');
-  if (flags.has('-b')) return createAndSwitch(r, rest, '`git checkout -b nombre`');
+  const args = parseArgs(tokens, ['--detach'], 'checkout', ['-b']);
+  const { flags, value, rest } = args;
+  if (value !== undefined) return createAndSwitch(r, value, args, '`git checkout -b nombre`');
+  if (flags.size > 0 && rest.length === 0) return detach(r, 'HEAD');
   const name = one(rest, '`git checkout rama`');
+  // `HEAD` a secas es quedarse donde se está; `@` o `HEAD~0`, en cambio, la sueltan.
+  if (name === 'HEAD' && flags.size === 0) return { repo: r, text: `Sigues en ${where(r)}.`, changed: false };
   return !flags.has('--detach') && branchOf(r, name) !== undefined ? goTo(r, name) : detach(r, name);
 }
 
 function merge(r: Repo, tokens: string[]): Done {
-  const { flags, rest } = parseArgs(tokens, ['--no-ff', '--ff', '--ff-only', '--no-edit'], 'merge');
+  const glued = tokens.filter((t) => !/^(?:-m.|--message=)/.test(t));
+  const { rest } = parseArgs(glued, ['--no-ff', '--ff', '--ff-only', '--no-edit'], 'merge', ['-m']);
+  // Si vienen varias, manda la última.
+  const mode = tokens.filter((t) => /^--(?:no-ff|ff|ff-only)$/.test(t)).at(-1);
   const name = one(rest, '`git merge rama`');
   const theirs = resolve(r, name);
   const ours = headCommit(r);
   if (ancestors(r, ours).has(theirs)) return { repo: r, text: `Ya está al día: ${where(r)} ya tiene todo lo de «${name}».`, changed: false };
   const forward = ancestors(r, theirs).has(ours);
-  if (forward && !flags.has('--no-ff')) return { repo: moveHead(r, theirs), text: `Avance rápido (fast-forward): ${where(r)} pasó de ${ours} a ${theirs}.` };
-  if (flags.has('--ff-only')) fail(`No se puede con avance rápido: ${where(r)} y «${name}» se separaron.`);
+  if (forward && mode !== '--no-ff') return { repo: moveHead(r, theirs), text: `Avance rápido (fast-forward): ${where(r)} pasó de ${ours} a ${theirs}.` };
+  if (mode === '--ff-only') fail(`No se puede con avance rápido: ${where(r)} y «${name}» se separaron.`);
   const id = nextId(r);
   return { repo: moveHead(r, id, [...r.commits, { id, parents: [ours, theirs] }]), text: `Commit de merge ${id}: junta ${ours} y ${theirs}.` };
 }
@@ -261,10 +291,13 @@ const ELSEWHERE: Record<string, string> = {
 
 /** Parte una línea en palabras. Las comillas juntan un mensaje; el apóstrofo de `c3'` es parte del nombre. */
 export function words(line: string): string[] {
-  const parts = line.match(/c\d+'+[~^\d]*(?=\s|$)|--message=(?:"[^"]*"|'[^']*'|[^\s"']*)|"[^"]*"|'[^']*'|\S+/gi) ?? [];
+  const parts = line.match(/c\d+'+[~^\d]*(?=\s|$)|(?:--message=|-a?m)(?:"[^"]*"|'[^']*')(?=\s|$)|"[^"]*"|'[^']*'|\S+/gi) ?? [];
   return parts.map((p) => {
     if (/^"[^"]*"$|^'[^']*'$/.test(p)) return p.slice(1, -1);
-    if (/^["']/.test(p)) return fail('Falta cerrar las comillas.');
+    const glued = /^(--message=|-a?m)(?:"([^"]*)"|'([^']*)')$/.exec(p);
+    // Un `-m""` vacío no puede quedar como un `-m` que espera su mensaje.
+    if (glued) return `${glued[1] === '--message=' || (glued[2] ?? glued[3]) !== '' ? glued[1] : '--message='}${glued[2] ?? glued[3]}`;
+    if (/^(?:--message=|-a?m)?["']/.test(p)) return fail('Falta cerrar las comillas.');
     return p;
   });
 }

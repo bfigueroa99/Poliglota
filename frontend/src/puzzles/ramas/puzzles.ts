@@ -104,7 +104,7 @@ export const PUZZLES: RamasDef[] = [
     story: '`alas` y `cabina` salieron del mismo commit que `main`, que también avanzó. El capitán quiere una sola línea: `main`, después `alas`, después `cabina`, y `main` al final de todo.',
     setup: ['git switch -c alas', 'git commit', 'git switch -c cabina main', 'git commit', 'git switch main', 'git commit'],
     solution: ['git rebase main alas', 'git rebase alas cabina', 'git switch main', 'git merge cabina'],
-    hint: 'Con `git rebase base rama` no hace falta un `switch` antes. Arma la fila de atrás hacia adelante y deja `main` para el final.',
+    hint: 'Con `git rebase base rama` no hace falta un `switch` antes. Empieza por la rama que va pegada a `main`, sigue con la otra y deja `main` para el final.',
     lesson: 'Cada rebase pone una rama encima de la anterior. Cuando todo está en línea, el último `merge` es un avance rápido.',
   },
 ];

@@ -104,6 +104,10 @@ describe('Ramas de Git', () => {
     expect(input).toHaveValue('git commit');
     await user.keyboard('{ArrowDown}{ArrowDown}');
     expect(input).toHaveValue('');
+    // Tras un error la línea sigue en el campo: ↑ trae la de antes, no la misma.
+    await git('git marge main');
+    await user.keyboard('{ArrowUp}');
+    expect(input).toHaveValue('git merge main');
     await user.click(screen.getByRole('button', { name: 'Volver al comienzo' }));
     expect(mine()).toEqual(before);
     expect(screen.queryByRole('list', { name: 'Lo que ya escribiste' })).toBeNull();

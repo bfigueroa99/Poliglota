@@ -58,7 +58,8 @@ function Reto({ puzzle, onSolved }: PuzzleProps<RamasDef>) {
     const out = run(repo, line);
     back.current = 0;
     if (!out.ok) {
-      // La línea se queda para corregirla.
+      // La línea se queda para corregirla: ya es la última que se escribió, y ↑ sigue con la de antes.
+      back.current = 1;
       setEntries((es) => [...es, { line, text: out.text, ok: false }]);
       say(out.text);
       return;

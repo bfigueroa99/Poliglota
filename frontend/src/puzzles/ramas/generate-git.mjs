@@ -21,6 +21,12 @@ const HAND = [
   ['git switch nada', 'git merge nada', 'git rebase nada', 'git branch main', 'git switch -c main', 'git branch -d nada', 'git branch x HEAD~9'],
   ['git switch -c a', 'git rebase main', 'git switch main', 'git commit', 'git rebase main a'],
   ['git switch -c a', 'git commit', 'git commit', 'git switch main', 'git commit', 'git rebase main a~1', 'git branch b'],
+  // HEAD a secas en un checkout, `--detach` sin nombre y las opciones que se llevan la palabra que sigue.
+  ['git checkout HEAD', 'git commit', 'git checkout @', 'git checkout HEAD', 'git commit', 'git switch main', 'git switch --detach', 'git switch main', 'git checkout --detach'],
+  ['git branch a c1', 'git switch a -c b', 'git commit', 'git switch d -c', 'git checkout --detach -b d', 'git switch -d -c d', 'git checkout c1 -b d'],
+  ['git branch x/y', 'git branch x', 'git branch x/y/z', 'git branch main/x', 'git branch arreglo#1', 'git branch fix+1 c1', 'git branch .x', 'git branch x/.y', 'git branch y.lock/z'],
+  ['git switch -c a', 'git commit', 'git switch main', 'git merge --ff-only --no-ff -m junta a', 'git commit', 'git switch a', 'git commit', 'git merge --no-ff --ff-only main', 'git merge -mjunta --ff-only --ff main'],
+  ['git switch -c a', 'git commit', 'git switch main', 'git merge --no-ff --ff a'],
 ];
 
 // mulberry32: el mismo azar en cada corrida.

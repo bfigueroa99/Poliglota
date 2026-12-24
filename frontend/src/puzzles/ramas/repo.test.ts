@@ -47,6 +47,16 @@ describe('los mensajes', () => {
     ['git commit --amend', /usa «Deshacer»/],
     ['git commit -m', /Falta el mensaje/],
     ['git commit -m "sin cerrar', /Falta cerrar las comillas/],
+    ['git commit -m"sin cerrar', /Falta cerrar las comillas/],
+    ['git commit -m ""', /mensaje vacío/],
+    ['git commit -am""', /mensaje vacío/],
+    ['git commit --message=', /mensaje vacío/],
+    ['git switch -', /rama anterior: escribe su nombre/],
+    ['git checkout -', /rama anterior: escribe su nombre/],
+    ['git merge -', /rama anterior: escribe su nombre/],
+    ['git switch nueva -c', /Falta el nombre después de «-c»/],
+    ['git checkout --detach -b nueva', /no van juntos/],
+    ['git branch main/x', /choca con la rama «main»/],
     ['git commit arreglo', /Sobra «arreglo»/],
     ['git switch', /Falta algo/],
     ['git switch otra', /No existe «otra»/],
@@ -67,14 +77,15 @@ describe('los mensajes', () => {
   });
 
   it('acepta mensajes con espacios, `$` delante y los nombres de una copia', () => {
-    expect(after(['$ git commit -m "un mensaje largo"', "git commit -m 'otro'", 'git commit --message="uno más"']).commits).toHaveLength(5);
+    expect(after(['$ git commit -m "un mensaje largo"', "git commit -m 'otro'", 'git commit --message="uno más"', 'git commit -m"pegado y largo"', "git commit -am'también así'", 'git commit -mcorto']).commits).toHaveLength(8);
+    expect(after(['git switch -c a', 'git commit', 'git switch main', 'git merge --no-ff -m "junta a" a', 'git merge -m"otra vez" a']).commits).toHaveLength(4);
     const rebased = after(['git switch -c a', 'git commit', 'git switch main', 'git commit', 'git rebase main a', "git branch b c3'"]);
     expect(rebased.branches).toEqual({ main: 'c4', a: "c3'", b: "c3'" });
     expect(after(["git switch --detach c3'~1"], rebased).head).toEqual({ commit: 'c4' });
   });
 
   it('mirar o quedarse en el mismo lugar no cambia nada', () => {
-    for (const line of ['git branch', 'git switch main', 'git merge main', 'git rebase c1']) expect(run(START, line)).toMatchObject({ ok: true, changed: false });
+    for (const line of ['git branch', 'git switch main', 'git checkout HEAD', 'git merge main', 'git rebase c1']) expect(run(START, line)).toMatchObject({ ok: true, changed: false });
     expect(run(START, 'git branch')).toMatchObject({ text: '* main' });
     expect(run(after(['git switch -c a', 'git commit']), 'git rebase c2 main')).toMatchObject({ ok: true, changed: true });
   });
