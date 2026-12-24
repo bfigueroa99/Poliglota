@@ -56,6 +56,7 @@ class AtOnceTests(FreshLimitsMixin, TransactionTestCase):
         self.assertEqual(Friendship.objects.count(), 1)
 
     def test_the_same_person_sending_a_code_twice_at_once_is_not_an_error(self):
+        """Un doble clic: el segundo envío espera el candado y encuentra la solicitud que dejó el primero."""
         ana, beto = Player("ana"), Player("beto")
         code = ana.code()
         self.assertEqual(self.at_once(lambda: service.redeem(beto.user, code), lambda: service.redeem(beto.user, code)), ["ok", "ok"])
