@@ -2668,6 +2668,36 @@ it('sin cambios todavía, g; avisa y no se mueve', () => {
   expect([v.cursor, v.message]).toEqual([[1, 1], 'Todavía no hay cambios']);
 });
 
+describe('las marcas de lo último cambiado tras `p` en visual y `<<` sin sangría (como Vim)', () => {
+  // Lo que encontró la revisión: `p` en visual dejaba las marcas en lo borrado.
+  const cases: [string, string, Pos, string, Pos][] = [
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yyjvp`]x', [0, 1], '+abc def\n\n+abc de\nhi jkl\nmno pqr\nstu', [2, 6]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yyjvp`[x', [0, 1], '+abc def\n\nabc def\nhi jkl\nmno pqr\nstu', [2, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yyjvp`.x', [0, 1], '+abc def\n\nabc def\nhi jkl\nmno pqr\nstu', [2, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yyjvp:\'[,\']s/$/E/<CR>', [0, 1], '+abc def\n\n+abc defE\nhi jkl\nmno pqr\nstu', [2, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yiwjVp`]x', [0, 1], '+abc def\n\nmno pqr\nstu', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yiwjVp`.x', [0, 1], '+abc def\n\nmno pqr\nstu', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yiwjviwp`]x', [0, 1], '+abc def\n jkl\nmno pqr\nstu', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yiwjviwp`.x', [0, 1], '+abc def\n jkl\nmno pqr\nstu', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yiwj<C-v>jp`]x', [0, 1], '+abc def\nhi jkl\n+no pqr\nstu', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yyj<C-v>jp`]x', [0, 1], '+abc def\nhi jkl\nno pqr\n+abc de\nstu', [3, 6]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yyj<C-v>jP`[x', [0, 1], '+abc def\nabc def\nhi jkl\nno pqr\nstu', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR><C-v>jlyjVp`]x', [0, 1], '+abc def\n+a\ng\nmno pqr\nstu', [2, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR><C-v>jlyj<C-v>lp`]x', [0, 1], '+abc def\n+ai jkl\ngmno pqr\nstu', [2, 1]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR><C-v>jlyj<C-v>lp`.x', [0, 1], '+abc def\nai jkl\nghmno pqr\nstu', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>j<<gg`.x', [0, 1], '+abc def\nhi jkl\nmno pqr\nstu', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>j<<ggg;x', [0, 1], '+abc def\nhi jkl\nmno pqr\nstu', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>jv`]p`]x', [0, 1], 'i jkl\nmno pqr\nstu', [0, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yyjVp`]x', [0, 1], '+abc def\n+abc de\nmno pqr\nstu', [1, 6]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>yyjVp`.x', [0, 1], '+abc def\nabc def\nmno pqr\nstu', [1, 0]],
+    ['abc def\nghi jkl\nmno pqr\nstu', ':s/^/+/<CR>jVyvp`[x', [0, 1], '+abc def\n\nhi jkl\nhi jkl\nmno pqr\nstu', [2, 0]],
+  ];
+  it.each(cases)('%j con %s', (start, keys, at, text, cursor) => {
+    const v = run(start, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+});
+
 describe('la columna que se ve, con tabs y emojis (#207)', () => {
   it('j, k, ↑, ↓ y `.` de una selección buscan la columna de la pantalla, como Vim', () => {
     // Lo esperado salió de `loop.py vim` con el mismo texto, las mismas teclas y el mismo cursor.

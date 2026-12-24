@@ -1668,7 +1668,7 @@ export class Vim {
       const [from, to] = this.opSpan as [Pos, Pos];
       if (op === 'y') this.span = [from, to];
       else if (op === 'd' || op === 'c') this.noteChange(from, from, range.type !== 'linewise' && from[0] !== to[0] ? [from[0] + 1, 0] : from);
-      else if (sameLines(same, this.lines)) this.span = [from, to];
+      else if (op !== '<' && sameLines(same, this.lines)) this.span = [from, to];
       else this.noteChange(from, to, from[0] !== to[0] ? [from[0], 0] : from);
     }
     return done;
@@ -3712,6 +3712,7 @@ export class Vim {
   private selectPut(): void {
     const v = this.lastVisual;
     if (!v || this.repeatingVisual) return;
+    if (this.putSpan) this.noteChange(...this.putSpan);
     const [start, end] = this.putSpan ?? [this.cursor, this.cursor];
     this.lastVisual = { ...v, start, end };
   }
