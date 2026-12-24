@@ -49,7 +49,7 @@ describe('sincronizar con el servidor', () => {
     await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
 
     expect(await screen.findByText(/Sesión iniciada como/)).toHaveTextContent('Sesión iniciada como ana');
-    await waitFor(() => expect(uploaded?.xp).toBe(40), { timeout: 3000 });
+    await waitFor(() => expect(uploaded?.xp).toBe(40));
     expect(screen.getByText('guardado en el servidor')).toBeInTheDocument();
     expect(network.unhandled).toEqual([]);
   });
@@ -74,7 +74,7 @@ describe('sincronizar con el servidor', () => {
     renderApp('#repaso');
     expect(await screen.findByText('Nada que repasar hoy')).toBeInTheDocument();
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Repaso del día' }, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Repaso del día' })).toBeInTheDocument();
     expect(screen.queryByText('Nada que repasar hoy')).not.toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Avance' })).toHaveAttribute('aria-valuetext', '0 de 1 ejercicios');
   });
@@ -106,7 +106,7 @@ describe('sincronizar con el servidor', () => {
     expect(await screen.findByText('no se pudo guardar; se reintenta con el próximo cambio')).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText('Meta diaria'), '100');
-    await waitFor(() => expect(uploaded?.xp).toBe(500), { timeout: 3000 });
+    await waitFor(() => expect(uploaded?.xp).toBe(500));
     expect(savedProgress()).toMatchObject({ xp: 500, dailyGoal: 100 });
     expect(screen.getByText('guardado en el servidor')).toBeInTheDocument();
   });
@@ -141,7 +141,7 @@ describe('lo jugado sin cuenta, al entrar a una (issue #166)', () => {
     await user.type(screen.getByLabelText('Contraseña'), 'clave-larga-123');
     await user.click(screen.getByRole('button', { name: button }));
 
-    await waitFor(() => expect(uploaded).not.toBeNull(), { timeout: 3000 });
+    await waitFor(() => expect(uploaded).not.toBeNull());
     expect(uploaded).toEqual(full);
     expect(savedProgress()).toEqual(full);
     expect(network.unhandled).toEqual([]);
@@ -174,7 +174,7 @@ describe('lo guardado antes de que el servidor revisara las fechas', () => {
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
     await user.selectOptions(await screen.findByLabelText('Meta diaria'), '100');
 
-    await waitFor(() => expect(uploaded?.xp).toBe(500), { timeout: 3000 });
+    await waitFor(() => expect(uploaded?.xp).toBe(500));
     expect(uploaded!.streak.lastDay).toBeNull();
     expect(uploaded!.daily).toEqual({ day: '', xp: 0 });
     expect(uploaded!.achievements).not.toHaveProperty('jefe');
@@ -199,7 +199,7 @@ describe('lo que el progreso ya ganó', () => {
       },
     };
     renderApp('#perfil');
-    await waitFor(() => expect(uploads.at(-1)?.achievements).toHaveProperty('xp-1000'), { timeout: 3000 });
+    await waitFor(() => expect(uploads.at(-1)?.achievements).toHaveProperty('xp-1000'));
     expect(savedProgress().achievements).toHaveProperty('xp-1000');
   });
 });
@@ -230,12 +230,12 @@ describe('lo que el servidor no guardó', () => {
     };
     const user = userEvent.setup();
     renderApp('#perfil');
-    await waitFor(() => expect(savedProgress().purchases).toBeUndefined(), { timeout: 3000 });
+    await waitFor(() => expect(savedProgress().purchases).toBeUndefined());
     expect(savedProgress().look?.accessory).toBeNull();
 
     // El guardado siguiente ya no la trae: el navegador y el servidor quedaron de acuerdo.
     await user.selectOptions(screen.getByLabelText('Meta diaria'), '100');
-    await waitFor(() => expect(uploads.at(-1)?.dailyGoal).toBe(100), { timeout: 3000 });
+    await waitFor(() => expect(uploads.at(-1)?.dailyGoal).toBe(100));
     expect(uploads.at(-1)).not.toHaveProperty('purchases');
     expect(uploads.at(-1)?.look?.accessory).toBeNull();
     expect(screen.getByText('guardado en el servidor')).toBeInTheDocument();
@@ -286,7 +286,7 @@ describe('al volver la conexión, sin cerrar la app (#169)', () => {
     network.routes = session({ progress: null }, uploads);
     window.dispatchEvent(new Event('online'));
     expect(await screen.findByText(/Sesión iniciada como/)).toHaveTextContent('ana');
-    await waitFor(() => expect(uploads.at(-1)?.xp).toBe(70), { timeout: 3000 });
+    await waitFor(() => expect(uploads.at(-1)?.xp).toBe(70));
     expect(network.unhandled).toEqual([]);
   });
 
@@ -297,12 +297,12 @@ describe('al volver la conexión, sin cerrar la app (#169)', () => {
     const server = { progress: null as Progress | null };
     network.routes = session(server, uploads);
     renderApp('#perfil');
-    await waitFor(() => expect(uploads.length).toBeGreaterThan(0), { timeout: 3000 });
+    await waitFor(() => expect(uploads.length).toBeGreaterThan(0));
     // Se corta la red. Mientras tanto, otro dispositivo sube un nivel.
     server.progress = { ...uploads.at(-1)!, xp: 90, levels: played('sobrevivir') as Progress['levels'] };
     uploads.length = 0;
     window.dispatchEvent(new Event('online'));
-    await waitFor(() => expect(savedProgress().xp).toBe(90), { timeout: 3000 });
+    await waitFor(() => expect(savedProgress().xp).toBe(90));
     expect(Object.keys(savedProgress().levels)).toEqual(['vim/sobrevivir']);
     // Si algo se subió, ya traía lo del otro dispositivo.
     await act(() => new Promise((r) => setTimeout(r, 1000)));
@@ -316,7 +316,7 @@ describe('al volver la conexión, sin cerrar la app (#169)', () => {
     const routes = session(server, uploads);
     network.routes = routes;
     renderApp('#perfil');
-    await waitFor(() => expect(uploads.length).toBeGreaterThan(0), { timeout: 3000 });
+    await waitFor(() => expect(uploads.length).toBeGreaterThan(0));
     // Otro dispositivo llegó a 90 XP mientras este estaba sin red, y al volver el servidor tarda en decirlo.
     const deOtro = { ...uploads.at(-1)!, xp: 90 };
     uploads.length = 0;
@@ -326,7 +326,7 @@ describe('al volver la conexión, sin cerrar la app (#169)', () => {
     } };
     act(() => void window.dispatchEvent(new Event('online')));
     await userEvent.setup().selectOptions(screen.getByLabelText('Meta diaria'), '100');
-    await waitFor(() => expect(uploads.length).toBeGreaterThan(0), { timeout: 5000 });
+    await waitFor(() => expect(uploads.length).toBeGreaterThan(0));
     // Todo lo que se subió ya traía lo del otro dispositivo, y el cambio de aquí tampoco se perdió.
     expect(uploads.map((up) => up.xp)).toEqual(uploads.map(() => 90));
     expect(uploads.at(-1)!.dailyGoal).toBe(100);
@@ -343,7 +343,7 @@ describe('al volver la conexión, sin cerrar la app (#169)', () => {
     await waitFor(() => expect(asked()).toBeGreaterThan(before));
     // El primer intento falló. Ahora sí hay servidor, y nadie vuelve a avisar nada.
     network.routes = session({ progress: null }, []);
-    expect(await screen.findByText(/Sesión iniciada como/, {}, { timeout: 5000 })).toHaveTextContent('ana');
+    expect(await screen.findByText(/Sesión iniciada como/, {})).toHaveTextContent('ana');
   }, 15_000);
 
   it('sin red no insiste, y donde no hay servidor deja de insistir', async () => {
@@ -380,7 +380,7 @@ describe('al volver la conexión, sin cerrar la app (#169)', () => {
     renderApp('#guia-c--0');
     // Sin servidor: la pista que viene con la app, que queda en memoria.
     const c = (await loadBundledTrack('c'))!;
-    expect(await screen.findByText(c.worlds[0].levels[0].title, {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(await screen.findByText(c.worlds[0].levels[0].title, {})).toBeInTheDocument();
     const nuevo = { ...c.worlds[0].levels[0], id: 'recien-agregado', title: 'Recién agregado en el admin' };
     const editada = { ...c, worlds: [{ ...c.worlds[0], levels: [nuevo, ...c.worlds[0].levels] }, ...c.worlds.slice(1)] };
     network.routes = {
@@ -391,9 +391,9 @@ describe('al volver la conexión, sin cerrar la app (#169)', () => {
     };
     act(() => void window.dispatchEvent(new Event('online')));
     act(() => void (window.location.hash = '#pista-c'));
-    expect(await screen.findByText('Recién agregado en el admin', {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(await screen.findByText('Recién agregado en el admin', {})).toBeInTheDocument();
     act(() => void (window.location.hash = '#nivel-c--recien-agregado'));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Recién agregado en el admin' }, { timeout: 4000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Recién agregado en el admin' })).toBeInTheDocument();
     expect(network.unhandled).toEqual([]);
   }, 15_000);
 
@@ -410,12 +410,12 @@ describe('al volver la conexión, sin cerrar la app (#169)', () => {
     const routes = session({ progress: null }, []);
     network.routes = routes;
     renderApp('#perfil');
-    const salir = await screen.findByRole('button', { name: 'Cerrar sesión' }, { timeout: 4000 });
+    const salir = await screen.findByRole('button', { name: 'Cerrar sesión' });
     const me = held();
     network.routes = { ...routes, 'GET auth/me/': () => me.promise, 'POST auth/logout/': () => ({ status: 200, json: { user: null } }) };
     act(() => void window.dispatchEvent(new Event('online')));
     await userEvent.setup().click(salir);
-    expect(await screen.findByLabelText('Usuario', {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Usuario', {})).toBeInTheDocument();
     await act(async () => me.release({ status: 200, json: { user: { username: 'ana' } } }));
     await act(() => new Promise((r) => setTimeout(r, 50)));
     expect(screen.queryByText(/Sesión iniciada como/)).not.toBeInTheDocument();
@@ -428,8 +428,8 @@ describe('al volver la conexión, sin cerrar la app (#169)', () => {
     const routes = session({ progress: null }, uploads);
     network.routes = routes;
     renderApp('#perfil');
-    const salir = await screen.findByRole('button', { name: 'Cerrar sesión' }, { timeout: 4000 });
-    await waitFor(() => expect(uploads.length).toBeGreaterThan(0), { timeout: 3000 });
+    const salir = await screen.findByRole('button', { name: 'Cerrar sesión' });
+    await waitFor(() => expect(uploads.length).toBeGreaterThan(0));
     uploads.length = 0;
 
     // Al volver la red se piden la sesión y el progreso de ana, que tardan.
@@ -450,7 +450,7 @@ describe('al volver la conexión, sin cerrar la app (#169)', () => {
     act(() => void window.dispatchEvent(new Event('online')));
     const user = userEvent.setup();
     await user.click(salir);
-    await user.type(await screen.findByLabelText('Usuario', {}, { timeout: 4000 }), 'beto');
+    await user.type(await screen.findByLabelText('Usuario', {}), 'beto');
     await user.type(screen.getByLabelText('Contraseña'), 'clave-larga-123');
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
     // Llega lo de ana, tarde.
@@ -458,7 +458,7 @@ describe('al volver la conexión, sin cerrar la app (#169)', () => {
       deAna.release({ status: 200, json: { progress: { ...emptyProgress(), onboarded: true, xp: 40 }, updated_at: null } });
       me.release({ status: 200, json: { user: { username: 'ana' } } });
     });
-    await waitFor(() => expect(savedProgress().xp).toBe(500), { timeout: 3000 });
+    await waitFor(() => expect(savedProgress().xp).toBe(500));
     expect(screen.getByText(/Sesión iniciada como/)).toHaveTextContent('beto');
     // Lo que se suba a la cuenta de beto ya trae lo que beto tenía.
     await act(() => new Promise((r) => setTimeout(r, 1000)));

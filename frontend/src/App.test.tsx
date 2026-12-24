@@ -399,7 +399,7 @@ describe('con servidor', () => {
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
     expect(await screen.findByText(/Sesión iniciada como/)).toHaveTextContent('Sesión iniciada como ana');
-    await waitFor(() => expect(screen.getByText('guardado en el servidor')).toBeInTheDocument(), { timeout: 3000 });
+    await waitFor(() => expect(screen.getByText('guardado en el servidor')).toBeInTheDocument());
     expect(backend.uploaded()?.xp).toBeGreaterThanOrEqual(500);
     expect(savedProgress().xp).toBeGreaterThanOrEqual(500);
     expect(network.unhandled).toEqual([]);
