@@ -2866,3 +2866,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #337
 - Siguiente: VIM: fuera de `:g`, un rango al revés pregunta si se da vuelta (la tecla siguiente es la respuesta), como Vim
+
+## Loop 206 · ISSUE · 2026-12-24
+- Qué: fuera de `:g`, un rango al revés de la línea de `:` (`:4,2d`) pregunta «¿lo doy vuelta? (y/n)», como `ask_yesno` de Vim, y la tecla siguiente responde, también la de una macro o la de `@:`. `y` lo da vuelta y sigue con lo que va después del `|`; `n`, Esc y Ctrl-c no hacen nada (tampoco lo de después del `|`); otra tecla se come y se vuelve a preguntar. La respuesta corta el deshacer (`:1d|3,1d<CR>yu` deshace solo lo segundo). Pregunta antes de mirar si las líneas existen (`:9,2d` da E16 después del `y`) y no por un comando que no existe (`:4,2foo`). Un `:normal` sin teclas responde que no, y `<C-o>` en insertar vuelve a escribir después de la respuesta.
+- Por qué: el parte dio ISSUE (#207); toma el «Siguiente» del Loop 205. Turno de la rotación, sesión 2 de 5.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4496`.
+  - `loop.py vim --casos` (Vim 9.1) con 150 casos al azar (rangos al revés × comandos × respuestas): 140 que terminan; el motor de `dev` da 82 de 140 iguales y la rama 137 de 140. Las 3 que quedan son `:ri` con tabuladores del Vim crudo (límite del arnés).
+  - `npx vitest run src/vim/engine.test.ts`: 35 casos nuevos; con el `engine.ts` de `dev`, `19 failed | 2028 passed (2047)`; con el cambio, `Tests  2062 passed (2062)` en `src/vim/`. Sin la guarda de `afterCtrlO`, la prueba de `<C-o>` falla.
+  - Puerta: `verificar: VERDE (183 s)` y, tras la revisión, `verificar: VERDE (160 s)`, las dos `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio, 188 casos contra Vim 9.1: todos los de la pregunta iguales). Sin bloqueos. Arreglado: pruebas para `<C-o>` y `:sort`, y `YNy` (pasaba sin el cambio) por `3Ny`; la `q` grabada queda dicha como fidelidad. Quedan, de `dev`: `:4,2u`, `:4,2p` (Vim pregunta; el motor no tiene `:undo N` ni `:print`), `:2,4noh|1d` (Vim da E481), `:2,4s/a/X/|1d<CR>u` (cursor), y el `@` de un registro por líneas no termina en Enter. `vimGoalReached` no ve la pregunta abierta (ninguna semilla usa un rango al revés).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (pruebas tras la revisión); revisión: subagente (opus) · high
+- Skills: product-lens (de turno): quién ve la pregunta (la barra del editor ya muestra `message`), nada que cambiar; accessibility-engineering y click-path-audit saltadas. `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: #207
+- PR: #338
+- Siguiente: VIM: el `@` de un registro por líneas termina cada línea en Enter, como Vim (`"ayy@a`)

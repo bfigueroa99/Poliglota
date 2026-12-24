@@ -4930,11 +4930,62 @@ describe('direcciones con patrón en `:`, y `@:`', () => {
     // Esa línea de antes de la primera no queda para la línea de `:` que sigue, ni al repetirla con `@:`.
     [':-9;<CR>G:.-1<CR>', [3, 4], TEXT, [4, 2]],
     [':-9;+2<CR>j@:x', [3, 4], 'uno na\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 4]],
+    // Fuera de `:g`, un rango al revés pregunta si se da vuelta, como `ask_yesno` de Vim: `y` lo da vuelta, `n`, Esc y
+    // Ctrl-c no hacen nada (tampoco lo que sigue al `|`), y cualquier otra tecla se come y se vuelve a preguntar (#207).
+    [':4,2d<CR>y', [0, 0], 'uno ana\n  cinco dos\nfin', [1, 2]],
+    [':4,2d<CR>n', [3, 1], TEXT, [3, 1]],
+    [':4,2d<CR>xy', [0, 0], 'uno ana\n  cinco dos\nfin', [1, 2]],
+    [':4,2d<CR>3Ny', [0, 0], 'uno ana\n  cinco dos\nfin', [1, 2]],
+    [':4,2d<CR>xnx', [5, 1], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfn', [5, 1]],
+    [':4,2d<CR><Esc>x', [5, 1], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfn', [5, 1]],
+    [':4,2d<CR><C-c>x', [5, 1], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfn', [5, 1]],
+    [':4,2d|1d<CR>y', [5, 0], '  cinco dos\nfin', [0, 2]],
+    [':4,2d|1d<CR>nx', [5, 0], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nin', [5, 0]],
+    [':/cinco/,2d<CR>nx', [0, 0], 'no ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 0]],
+    [':3;1d<CR>n', [5, 0], TEXT, [2, 0]],
+    [':3;1d<CR>y', [5, 0], 'cuatro b/c\n  cinco dos\nfin', [0, 0]],
+    // La respuesta corta el deshacer: lo de antes del `|` es un paso y lo que se dio vuelta, otro.
+    [':4,2d<CR>yu', [0, 2], TEXT, [1, 2]],
+    [':1d|3,1d<CR>yu', [5, 0], '  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 2]],
+    [':1d|3,1d<CR>nu', [5, 0], TEXT, [0, 0]],
+    [':4,2s/a/X/<CR>y', [0, 0], 'uno ana\n  dos\ntres Xna\ncuXtro b/c\n  cinco dos\nfin', [3, 0]],
+    [':4,2s/a/X/g<CR>yu', [0, 0], TEXT, [2, 0]],
+    [':4,2m0<CR>y', [0, 0], '  dos\ntres ana\ncuatro b/c\nuno ana\n  cinco dos\nfin', [2, 0]],
+    [':4,2j<CR>y', [0, 0], 'uno ana\n  dos tres ana cuatro b/c\n  cinco dos\nfin', [1, 2]],
+    [':4,2sort<CR>y', [0, 0], 'uno ana\n  dos\ncuatro b/c\ntres ana\n  cinco dos\nfin', [1, 2]],
+    [':4,2norm Ax<CR>y', [0, 0], 'uno ana\n  dosx\ntres anax\ncuatro b/cx\n  cinco dos\nfin', [3, 10]],
+    // Pregunta antes de mirar si las líneas existen (E16), y no pregunta por un comando que no existe.
+    [':9,2d<CR>yx', [0, 0], 'no ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 0]],
+    [':4,2foo<CR>x', [0, 0], 'no ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 0]],
+    // En una macro la tecla siguiente es la respuesta, también una `q` que habría cortado la grabación; `@:` vuelve a
+    // preguntar, y un `:normal` que se queda sin teclas responde que no.
+    ['qa:4,2d<CR>yqu@an', [0, 0], 'uno ana\n  cinco dos\nfin', [1, 2]],
+    ['qa:4,2d<CR>qyqu@a', [0, 0], 'uno ana\n  cinco dos\nfin', [1, 2]],
+    ['qa:4,2d<CR>yqu:norm @axx<CR>', [0, 0], 'uno ana\n  nco dos\nfin', [1, 2]],
+    ['qa:4,2d<CR>yq:norm @ay<CR>', [0, 0], 'uno ana\n  cinco dos\nfin', [1, 2]],
+    [':4,2d<CR>nj@:y', [0, 0], 'uno ana\n  cinco dos\nfin', [1, 2]],
+    [':4,2d<CR>n:norm @:<CR>', [0, 0], TEXT, [0, 0]],
+    [':4,2d<CR>n:norm @:xx<CR>', [0, 0], TEXT, [0, 0]],
+    [':4,2d<CR>n:norm @:<CR>x', [0, 0], 'no ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 0]],
+    [':4,2d<CR>n:norm @:y<CR>', [0, 0], 'uno ana\n  cinco dos\nfin', [1, 2]],
+    [':4,2d<CR>n:norm @:yx<CR>', [0, 0], 'uno ana\n  inco dos\nfin', [1, 2]],
   ];
   it.each(cases)('%s desde %j', (keys, at, text, cursor) => {
     const v = run(TEXT, keys, at);
     expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
   });
+});
+
+// Con `<C-o>` en insertar, el comando de `:` no termina hasta la respuesta: mientras pregunta no se vuelve a escribir
+// (Vim muestra `r?`), y después sí. Lo final sale de `loop.py vim` (#207).
+it('`<C-o>` con un rango al revés vuelve a insertar después de la respuesta', () => {
+  const text = 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin';
+  const v = run(text, 'i<C-o>:4,2d<CR>', [0, 0]);
+  expect(v.mode).toBe('normal');
+  v.type('yX<Esc>');
+  expect([v.text, v.cursor, v.mode]).toEqual(['uno ana\n  Xcinco dos\nfin', [1, 2], 'normal']);
+  const w = run(text, 'i<C-o>:4,2d<CR>nX<Esc>', [0, 0]);
+  expect([w.text, w.cursor, w.mode]).toEqual(['X' + text, [0, 0], 'normal']);
 });
 
 // Frontera a propósito: en Vim 9.1 este caso no termina (`loop.py vim` lo corta a los 20 s); el motor corta la
