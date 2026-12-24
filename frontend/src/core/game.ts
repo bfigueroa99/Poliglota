@@ -105,6 +105,8 @@ export interface Progress {
   challengeDay?: string;
   /** El último día en que se resolvió el reto de código del reto del día (opcional, aparte de las otras tres partes). */
   codeDay?: string;
+  /** Los días cuyo reto de código se resolvió, el mismo día o después desde «Días anteriores» (#313). */
+  codeDays?: string[];
   /** Las misiones del día (ver quests.ts). */
   quests?: QuestState;
   /** El desafío de cada mes. Clave: `AAAA-MM`. */
@@ -1028,10 +1030,19 @@ export function applyDaily(
 export function applyDailyCode(prev: Progress, tracks: TrackLike[], now: Date, extra: { seconds?: number } = {}): AppliedResult {
   const today = dayOf(now);
   if (prev.codeDay === today) return finish(prev, prev, 0, false, tracks, now, { stars: 0, improved: false });
-  const next: Progress = { ...prev, codeDay: today };
+  const next: Progress = { ...markCodeDay(prev, today), codeDay: today };
   // Para las misiones, lo de un paso de un taller: un acierto y su tiempo, con un tope de diez minutos.
   const activity = { ...NO_ACTIVITY, right: 1, seconds: Math.max(0, Math.min(Math.round(extra.seconds ?? 0), 600)) };
   return finish(prev, next, DAILY_XP, true, tracks, now, { stars: 0, improved: true }, activity);
+}
+
+/**
+ * Marca como resuelto el reto de código de un día. Es todo lo que hace uno de un día anterior (#313): sin XP, racha,
+ * misiones ni historial, porque se puede jugar un mes entero en una tarde.
+ */
+export function markCodeDay(p: Progress, day: string): Progress {
+  // El último día suelto viene de antes de que se guardara la lista.
+  return { ...p, codeDays: mergeFrozenDays(p.codeDays, p.codeDay ? [p.codeDay, day] : [day]) };
 }
 
 // ── Puzzles ───────────────────────────────────────────────────────────────────
@@ -1353,6 +1364,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     // Del reto del día, el día más reciente: si se hizo hoy en cualquiera de los dos, hoy ya está hecho.
     ...(a.challengeDay || b.challengeDay ? { challengeDay: (a.challengeDay ?? '') > (b.challengeDay ?? '') ? a.challengeDay : b.challengeDay } : {}),
     ...(a.codeDay || b.codeDay ? { codeDay: (a.codeDay ?? '') > (b.codeDay ?? '') ? a.codeDay : b.codeDay } : {}),
+    ...(a.codeDays || b.codeDays ? { codeDays: mergeFrozenDays(a.codeDays, b.codeDays) } : {}),
     ...(a.quests || b.quests ? { quests: mergeQuests(a.quests, b.quests) } : {}),
     ...(a.monthly || b.monthly ? { monthly: mergeMonthly(a.monthly, b.monthly) } : {}),
     // Las partidas con XP doble: las del que tiene más. Si una se gastó sin conexión, puede volver una vez; es

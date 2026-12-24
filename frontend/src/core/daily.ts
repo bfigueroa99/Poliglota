@@ -3,7 +3,7 @@
 // en el mismo punto ven el mismo. La dificultad sigue al jugador: cada parte sale de los dos mundos más avanzados que
 // abrió en esa pista antes de hoy. Puro y con tests; cerrarlo (XP, racha, repaso) es `applyDaily` en game.ts.
 
-import { dayOf, daysBetween, isUnlocked, type DailyPartResult, type LevelRecord, type Progress } from './game';
+import { addDays, dayOf, daysBetween, isUnlocked, type DailyPartResult, type LevelRecord, type Progress } from './game';
 import { exerciseKey, fnv1a, type DueExercise } from './review';
 import type { Exercise, SyntaxId, Track, TypingExercise, VimExercise, World } from './types';
 import { typingVerdict } from './typing';
@@ -126,6 +126,24 @@ export function dailyCodeIndex(day: string, bankSize: number): number {
 /** Hoy ya se resolvió el reto de código. */
 export function isDailyCodeDone(p: Progress, today: string): boolean {
   return p.codeDay === today;
+}
+
+/** Cuántos días atrás llega «Días anteriores» (#313). */
+export const CODE_ARCHIVE_DAYS = 30;
+
+/** Un día (`AAAA-MM-DD`) como se dice: «20 de diciembre». */
+export function dayText(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString('es', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+}
+
+/** Los días del archivo del reto de código, de ayer hacia atrás. */
+export function codeArchiveDays(today: string): string[] {
+  return Array.from({ length: CODE_ARCHIVE_DAYS }, (_, i) => addDays(today, -(i + 1)));
+}
+
+/** El reto de código de ese día se resolvió, entonces o después desde el archivo. */
+export function isCodeDaySolved(p: Progress, day: string): boolean {
+  return isDailyCodeDone(p, day) || (p.codeDays ?? []).includes(day);
 }
 
 /** La línea del reto de código en el texto para compartir: solo se suma resuelto, porque se intenta hasta que pasa. */

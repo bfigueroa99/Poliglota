@@ -12,7 +12,7 @@ export interface DailyCodeTest {
 }
 
 export interface DailyCodeChallenge {
-  /** Único, en kebab-case. No se guarda en el progreso: el día ya dice cuál tocó. */
+  /** Único, en kebab-case. No se guarda en el progreso: el día ya dice cuál tocó (también en «Días anteriores»). */
   id: string;
   title: string;
   /** Qué hace la función, en mini-markdown (ui/Markdown.tsx), sin su nombre: el nombre cambia con el lenguaje. */

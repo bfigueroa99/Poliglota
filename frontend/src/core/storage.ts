@@ -101,6 +101,11 @@ export function parseProgress(raw: string): Progress | null {
     // más, el reto de hoy se puede volver a jugar).
     if ('challengeDay' in progress && !(typeof progress.challengeDay === 'string' && DAY.test(progress.challengeDay))) delete progress.challengeDay;
     if ('codeDay' in progress && !(typeof progress.codeDay === 'string' && DAY.test(progress.codeDay))) delete progress.codeDay;
+    if ('codeDays' in progress) {
+      const days: unknown = progress.codeDays;
+      if (Array.isArray(days)) progress.codeDays = days.filter(isDay);
+      else delete progress.codeDays;
+    }
     // Lo mismo con los puzzles: lo que no tiene la forma que pide el servidor se descarta entrada por entrada, para
     // no perder el resto.
     if ('puzzles' in progress) {

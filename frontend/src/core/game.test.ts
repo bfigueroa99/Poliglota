@@ -20,6 +20,7 @@ import {
   levelKey,
   isCleanRound,
   masteryGain,
+  markCodeDay,
   masteryOf,
   MASTERY_MAX,
   MASTERY_TO_UNLOCK,
@@ -922,6 +923,18 @@ describe('reto de código del día', () => {
     expect(again.xp).toBe(0);
     expect(again.progress).toEqual(r.progress);
     expect(applyDailyCode(r.progress, [track], day('2026-12-01')).xp).toBe(DAILY_XP);
+  });
+
+  it('uno de un día anterior solo queda marcado: ni XP, ni racha, ni misiones (#313)', () => {
+    const p = applyDailyCode(emptyProgress(), [track], day('2026-11-30')).progress;
+    const marked = markCodeDay(p, '2026-11-20');
+    expect(marked).toEqual({ ...p, codeDays: ['2026-11-20', '2026-11-30'] });
+    expect(markCodeDay(marked, '2026-11-20')).toEqual(marked);
+    // El último día, guardado antes de que hubiera lista, no se pierde.
+    expect(markCodeDay({ ...emptyProgress(), codeDay: '2026-11-29' }, '2026-11-20').codeDays).toEqual(['2026-11-20', '2026-11-29']);
+    expect(mergeProgress(marked, markCodeDay(emptyProgress(), '2026-11-25')).codeDays).toEqual(['2026-11-20', '2026-11-25', '2026-11-30']);
+    expect(parseProgress(JSON.stringify({ version: 1, xp: 0, codeDays: ['2026-11-20', '2026-02-30', 3] }))?.codeDays).toEqual(['2026-11-20']);
+    expect(parseProgress(JSON.stringify({ version: 1, xp: 0, codeDays: 'ayer' }))).not.toHaveProperty('codeDays');
   });
 
   it('va aparte de las otras tres partes: no las cierra, y cerrarlas no lo cierra', () => {
