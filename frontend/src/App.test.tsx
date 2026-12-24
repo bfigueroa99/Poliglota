@@ -171,6 +171,11 @@ describe('el camino recomendado del inicio', () => {
 });
 
 describe('las pantallas', () => {
+  it('un enlace con un `%` de más abre la app igual, y no una página en blanco', async () => {
+    renderApp('#%');
+    expect(await screen.findByRole('main')).toHaveTextContent('Lee una lección corta');
+  });
+
   it('el inicio muestra las pistas agrupadas por área, y después la práctica y los puzzles', async () => {
     seedProgress();
     renderApp();

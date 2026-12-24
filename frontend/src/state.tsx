@@ -468,8 +468,19 @@ export type Route =
 /** Un código de invitación, con el alfabeto y el largo de `backend/progress/certification.py`. */
 const FRIEND_CODE = /^[2-9A-HJKMNP-Z]{10}$/;
 
+/** Lo que `%XX` esconde. Un `%` suelto (un enlace cortado o con algo pegado al final) queda tal cual: `decodeURIComponent`
+ * falla con todo el texto, y sin ruta la página quedaba en blanco. */
+const decodeHash = (text: string) =>
+  text.replace(/(?:%[0-9a-f]{2})+/gi, (bytes) => {
+    try {
+      return decodeURIComponent(bytes);
+    } catch {
+      return bytes;
+    }
+  });
+
 export function parseRoute(hash: string): Route {
-  const h = decodeURIComponent(hash.replace(/^#\/?/, ''));
+  const h = decodeHash(hash.replace(/^#\/?/, ''));
   if (h === 'perfil') return { name: 'profile' };
   if (h === 'perfil-estilo') return { name: 'profile', section: 'estilo' };
   if (h === 'perfil-tienda') return { name: 'profile', section: 'tienda' };
