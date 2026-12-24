@@ -2781,3 +2781,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #307
 - PR: #331
 - Siguiente: META: el modo paralelo (LOOP.md §3) enlaza `node_modules`, y así la prueba de TypeScript de `Workshops.test.tsx` sale roja (`Denied ID`): `loop/entorno.sh` o `server.fs.allow` (archivo de la puerta) tienen que dejar leer la ruta real. CONTENIDO: C, los punteros a función con `qsort`, que quedaron fuera de #307 para no meter dos ideas en un nivel. El mundo nuevo tiene menos ejercicios `input` que los mundos 1 a 3. Unos 200 `lineFeedback` del repo usan «el problema es…» y dejan encontrar la línea mala por descarte.
+
+## Loop 198 · ISSUE · 2026-12-24
+- Qué: una pista de Java (#308): «Fundamentos» y «Clases y objetos», 8 niveles con sus jefes, 90 ejercicios y 6 trampas con los errores clásicos (`==` entre String, división entera, `NullPointerException`). Totales del README al día (venían atrasados en 29 ejercicios).
+- Por qué: Java es el lenguaje de los primeros ramos de informática en Latinoamérica, y el primero de la lista de pistas pendientes.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4211. Cada programa se compiló y corrió con OpenJDK 21.0.13. Pruebas de contenido y puerta VERDE.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), nada bloqueaba; seis hallazgos, los seis arreglados (un `fix` que aceptaba algo que no compila, dos `order` con más de un orden válido, `HashMap.get` sin enseñar, dos variantes de un `fix` y `DISEÑO.md`).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: typescript-patterns (de turno): leída; el cambio de TypeScript son dos líneas de datos ya tipados y no pidió nada.
+- Issues: #308
+- PR: #332
+- Siguiente: JUEGO: el código se dibuja sin ligaduras en toda la app.
