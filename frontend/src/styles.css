@@ -2865,6 +2865,27 @@ a.path-link:hover {
   height: 10px;
 }
 
+/* En un teléfono angosto, con la seguidilla (×5) y las vidas a la vez no cabía todo: el último corazón quedaba afuera. */
+@media (max-width: 23em) {
+  .play-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .play-bar .progress {
+    flex: 1 1 2.5rem;
+  }
+
+  .play-bar .hearts {
+    gap: 1px;
+  }
+
+  .play-bar .heart {
+    width: 18px;
+    height: 18px;
+  }
+}
+
 .combo {
   font-family: var(--mono);
   font-weight: 700;
@@ -3167,8 +3188,11 @@ a.path-link:hover {
   transition-timing-function: var(--ease-out);
 }
 
+/* Una línea que no cabe pasa al renglón de abajo: el recuadro no se desplaza y el final quedaba cortado. */
 .bug-line code {
-  white-space: pre;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   font: inherit;
 }
 
@@ -3190,6 +3214,16 @@ a.path-link:hover {
 .bug-line.wrong {
   background: var(--bad-soft);
   border-left-color: var(--bad);
+}
+
+.fix-line {
+  display: block;
+  margin-top: 14px;
+  font-weight: 600;
+}
+
+.fix-line .answer-input {
+  margin-top: 6px;
 }
 
 .bug-num {

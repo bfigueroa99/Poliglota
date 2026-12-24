@@ -1,7 +1,7 @@
 // El enlace de «Reportar un error» (issue #170): la dirección del issue nuevo y la respuesta elegida en palabras.
 
 import { describe, expect, it } from 'vitest';
-import type { BugExercise, InputExercise, OrderExercise, TrapExercise, TypingExercise, VimExercise } from '../core/types';
+import type { BugExercise, FixExercise, InputExercise, OrderExercise, TrapExercise, TypingExercise, VimExercise } from '../core/types';
 import { chosenAnswerText, exerciseCode, reportUrl } from './ReportLink';
 
 const bodyOf = (url: string) => new URL(url).searchParams.get('body')!;
@@ -26,6 +26,10 @@ describe('chosenAnswerText', () => {
     expect(chosenAnswerText(trap, { kind: 'choice', index: 1 })).toBe('2');
     const bug: BugExercise = { ...base, kind: 'bug', code: ['a = 1', '  b = a +'], answer: 1 };
     expect(chosenAnswerText(bug, { kind: 'bug', line: 1 })).toBe('Línea 2: b = a +');
+    const fix: FixExercise = { ...base, kind: 'fix', code: ['a = 1', '  b = a +'], answer: 1, answers: ['b = a'] };
+    expect(chosenAnswerText(fix, { kind: 'fix', line: 1, text: 'b = a ' })).toBe('Línea 2: b = a');
+    expect(chosenAnswerText(fix, { kind: 'fix', line: null, text: '' })).toBeUndefined();
+    expect(exerciseCode(fix)).toBe('a = 1\n  b = a +');
     const order: OrderExercise = { ...base, kind: 'order', lines: ['uno', 'dos'] };
     expect(chosenAnswerText(order, { kind: 'order', picked: [1, 0] })).toBe('dos\nuno');
     const input = { ...base, kind: 'input', answers: [':w'] } as InputExercise;

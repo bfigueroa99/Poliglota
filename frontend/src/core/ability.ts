@@ -21,7 +21,8 @@ export interface AbilityAnswer {
 /**
  * La dificultad de cada tipo de ejercicio, en logits. Reconocer es más fácil que producir (en Duolingo, los niveles
  * van de elegir a escribir): elegir tiene la respuesta a la vista, la trampa también pero con código, ordenar da las
- * piezas, encontrar el error pide leer el código entero, y escribir o resolver en el editor Vim no dan nada.
+ * piezas, encontrar el error pide leer el código entero, escribir o resolver en el editor Vim no dan nada, y
+ * arreglar el error pide las dos cosas: encontrarlo y escribir la línea bien.
  */
 export const KIND_DIFFICULTY: Record<Exercise['kind'], number> = {
   choice: -1,
@@ -30,6 +31,7 @@ export const KIND_DIFFICULTY: Record<Exercise['kind'], number> = {
   bug: 0,
   typing: 0.2,
   input: 0.6,
+  fix: 0.7,
   vim: 0.6,
 };
 

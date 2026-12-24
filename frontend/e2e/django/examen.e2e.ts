@@ -65,7 +65,7 @@ test('reprobado hoy en el teléfono, el examen que rinde el computador no cuenta
       ? ['input']
       : (await page.getByRole('group', { name: 'Líneas por ubicar' }).count())
         ? ['order']
-        : ['choice', 'trap', 'bug'];
+        : ['choice', 'trap', 'bug', 'fix'];
     // Y lo que se ve tiene que ser lo suyo: sus opciones, sus líneas por ubicar o sus líneas de código.
     const grupo = page.getByRole('main').getByRole('group');
     const botones = await grupo.getByRole('button').allTextContents();
@@ -82,7 +82,7 @@ test('reprobado hoy en el teléfono, el examen que rinde el computador no cuenta
       if (!codigo(e)) return false;
       if (e.kind === 'choice' || e.kind === 'trap') return e.options.every((o) => botones.some((b) => b.trim().endsWith(visible(o))));
       if (e.kind === 'order') return e.lines.every((l) => nombres.includes(lineName(l)));
-      if (e.kind === 'bug') return e.code.length === botones.length;
+      if (e.kind === 'bug' || e.kind === 'fix') return e.code.length === botones.length;
       return true;
     };
     const ej = EJERCICIOS.filter((e) => forma.includes(e.kind) && consigna.includes(trozoDeConsigna(e)) && mismas(e)).sort(

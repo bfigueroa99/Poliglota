@@ -1,6 +1,7 @@
 // Revisa que el contenido de una pista sea jugable: ids únicos, respuestas que existen y retos de Vim
 // que su propia solución de referencia resuelve dentro del par. Lo usan los tests: un error aquí es un nivel roto.
 
+import { checkFix } from '../core/answers';
 import { SYNTAXES, TRAP_SCENES, type Exercise, type InputExercise, type Track } from '../core/types';
 import { Vim } from '../vim/engine';
 import { keyAllowed, vimGoalReached } from '../vim/goal';
@@ -66,10 +67,18 @@ export function validateExercise(ex: Exercise): string[] {
       if (new Set(ex.lines).size !== ex.lines.length) errors.push('líneas repetidas: el orden sería ambiguo');
       break;
     case 'bug':
+    case 'fix':
       if (ex.code.length < 2) errors.push('el código necesita al menos 2 líneas');
       if (!Number.isInteger(ex.answer) || ex.answer < 0 || ex.answer >= ex.code.length)
         errors.push(`la línea ${ex.answer} no existe`);
       errors.push(...checkFeedback(ex.lineFeedback, ex.code.length, ex.answer, 'lineFeedback'));
+      if (ex.kind === 'fix') {
+        if (ex.answers.length === 0 || ex.answers.some((a) => !a.trim())) errors.push('faltan correcciones aceptadas');
+        if (ex.answers.some((a) => a.includes('\n'))) errors.push('cada corrección es una sola línea');
+        const line = ex.code[ex.answer];
+        if (line !== undefined && !line.trim()) errors.push('la línea con el error no puede estar en blanco');
+        if (line?.trim() && checkFix(ex, line)) errors.push('la línea con el error ya vale como corregida: solo cambian los espacios');
+      }
       break;
     case 'trap': {
       if (!(TRAP_SCENES as readonly string[]).includes(ex.scene)) errors.push(`la escena «${ex.scene}» no existe (valen: ${TRAP_SCENES.join(', ')})`);

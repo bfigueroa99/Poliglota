@@ -2685,3 +2685,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #314
 - PR: #323
 - Siguiente: QA: a 195 px (320 px con zoom) y letra muy grande, «Tu semana» del perfil desborda la página (la página mide 296 px, lo vio la e2e de la línea de tiempo).
+
+## Loop 190 · ISSUE · 2026-12-24
+- Qué: ejercicio nuevo «Arregla el error» (`fix`): elegir la línea y escribirla corregida, con cuatro en Python y JavaScript.
+- Por qué: issue #311; señalar un error no prueba que se sepa arreglar.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 3929, backend: tests: 392`. Las 33 correcciones aceptadas se corrieron con Python y Node y dan lo que pide la consigna; el código con el error, no. e2e `arreglar` en el build, a 320 px y con axe. Puerta final: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`): nada que bloquee; encontró correcciones buenas que se marcaban como error, una consigna que admitía arreglar otra línea y Ctrl+número interceptado. Los tres arreglados. Queda: una app vieja abierta frente a un servidor con un tipo nuevo se queda sin ejercicio que contestar (ya pasaba con `trap`).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: product-lens (de turno, reserva): su pregunta «cómo sabes que funciona» separó lo que mide cada ejercicio, y de ahí sale que acertar la línea y fallar la corrección tenga su propia respuesta. Saltada idempotency-and-side-effects: el cambio no escribe en ningún lado.
+- Issues: #311
+- PR: #324
+- Siguiente: ISSUE #312: `fix` en cada mundo de cinco lenguajes.

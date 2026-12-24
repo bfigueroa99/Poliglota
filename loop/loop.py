@@ -1360,13 +1360,13 @@ def cobertura_pista(pista: dict) -> tuple[Cobertura, list[Cobertura]]:
                         m.completos += 1
                     else:
                         m.faltan.append(f"{donde} ({ej['kind']}: {len(malas) - len(buenas)} sin explicar)")
-                elif ej.get("kind") == "bug":
+                elif ej.get("kind") in ("bug", "fix"):
                     _, buenas = explicadas(ej, "lineFeedback", len(ej.get("code", [])))
                     m.bugs += 1
                     if buenas:
                         m.bugs_con += 1
                     else:
-                        m.faltan.append(f"{donde} (bug sin lineFeedback)")
+                        m.faltan.append(f"{donde} ({ej['kind']} sin lineFeedback)")
         total.sumar(m)
         mundos.append(m)
     return total, mundos

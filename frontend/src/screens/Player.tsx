@@ -43,6 +43,7 @@ import { TypingChallenge } from '../exercises/TypingChallenge';
 import { VimChallenge, vimVerdict, type VimSolved } from '../exercises/VimChallenge';
 import {
   BugView,
+  FixView,
   ChoiceView,
   InputView,
   OrderView,
@@ -171,6 +172,7 @@ const KIND_LABEL: Record<Exercise['kind'], string> = {
   input: 'Escribe la respuesta',
   order: 'Ordena las líneas',
   bug: 'Encuentra el error',
+  fix: 'Arregla el error',
   vim: 'Reto de Vim',
   typing: 'Mecanografía',
   trap: 'Salva a Peuco',
@@ -303,7 +305,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
   // mecanografía y los ejercicios de escribir se enfocan solos. Todos en el commit que muestra el ejercicio, no en un
   // useEffect: el cuadro con que App enfoca el título (ui/focus.ts) puede llegar antes de los efectos pasivos.
   useLayoutEffect(() => {
-    if (phase === 'play' && (ex.kind === 'choice' || ex.kind === 'order' || ex.kind === 'bug' || ex.kind === 'trap')) {
+    if (phase === 'play' && (ex.kind === 'choice' || ex.kind === 'order' || ex.kind === 'bug' || ex.kind === 'fix' || ex.kind === 'trap')) {
       promptRef.current?.focus({ preventScroll: true });
     }
   }, [phase, turn.index, turn.attempt, ex.kind]);
@@ -317,7 +319,13 @@ export function Player({ spec }: { spec: PlaySpec }) {
   useEffect(() => {
     const el = footerRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--footer-h', `${el.offsetHeight}px`));
+    const ro = new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--footer-h', `${el.offsetHeight}px`);
+      // En una pantalla chica la corrección larga se desplaza dentro del pie: ahí recibe el foco, para leerla con las flechas.
+      const text = el.querySelector<HTMLElement>('.feedback-text');
+      if (text && text.scrollHeight > text.clientHeight + 1) text.tabIndex = 0;
+      else text?.removeAttribute('tabindex');
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, [phase]);
@@ -452,8 +460,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
     const keyOf = (i: number) => items[i].key;
     // Lo que salió limpio a la primera, con la dificultad de cada ejercicio: corrige la habilidad de la pista.
     const answers = items.flatMap((it, i) => (it.difficulty === undefined ? [] : [{ trackId: it.trackId, difficulty: it.difficulty, correct: firstTry.includes(i) }]));
-    // «Encuentra el error» acertado sin ayuda: lo que cuenta el logro «Cazabichos».
-    const bugs = firstTry.filter((i) => items[i].exercise.kind === 'bug').length;
+    // El error encontrado (o arreglado) sin ayuda: lo que cuenta el logro «Cazabichos».
+    const bugs = firstTry.filter((i) => ['bug', 'fix'].includes(items[i].exercise.kind)).length;
     const show = (r: AppliedResult & { passed?: boolean; counted?: boolean }) => {
       setProgress(r.progress);
       setResult(r);
@@ -681,7 +689,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
   const closeLesson = useCallback(() => setShowLesson(false), []);
 
   // Atajos: Enter comprueba o sigue cuando el foco no está en un control (los botones hacen lo suyo con Enter);
-  // Esc cierra la pregunta de salir o la lección; 1-9 eligen opción (o línea, en «Encuentra el error»: el número que
+  // Esc cierra la pregunta de salir o la lección; 1-9 eligen opción (o línea, en los de encontrar o arreglar el error: el número que
   // se ve a su lado) mientras el foco está en el ejercicio. En el editor Vim y en la mecanografía, todas las teclas
   // son del ejercicio hasta resolverlo.
   const live = useRef({ check, next, turn, ex, phase, askLeave, closeAskLeave, showLesson, closeLesson });
@@ -708,11 +716,14 @@ export function Player({ spec }: { spec: PlaySpec }) {
         return;
       }
       const inExercise = !target || target === document.body || target.closest('.exercise');
-      const numbered = ex.kind === 'choice' || ex.kind === 'trap' ? '.options .option' : ex.kind === 'bug' ? '.bug .bug-line' : null;
-      if (numbered && !turn.revealed && /^[1-9]$/.test(e.key) && inExercise && !target?.closest('input, textarea')) {
+      const numbered = ex.kind === 'choice' || ex.kind === 'trap' ? '.options .option' : ex.kind === 'bug' || ex.kind === 'fix' ? '.bug .bug-line' : null;
+      if (numbered && !turn.revealed && /^[1-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && inExercise && !target?.closest('input, textarea')) {
         const pos = Number(e.key) - 1;
         const btn = document.querySelectorAll<HTMLButtonElement>(numbered)[pos];
-        btn?.click();
+        if (!btn) return;
+        // Elegir la línea de un `fix` pasa el foco a su caja: que el número no se escriba ahí.
+        e.preventDefault();
+        btn.click();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -1108,7 +1119,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
                     ? 'Viste la solución'
                     : turn.typing !== null
                       ? typingText(turn.typing, ex)
-                      : wrongTitle(ex.kind, turn.attempt)}
+                      : wrongTitle(ex.kind, turn.attempt, ex.kind === 'fix' && turn.value?.kind === 'fix' && turn.value.line === ex.answer)}
               </strong>
               {/* En Vim, la solución ya está arriba, dibujada en teclas: la notación cruda (`iw<Esc>`) sobraría. Al
                   elegir una opción o una línea, la correcta ya queda marcada en su lugar con ✓: aquí se repetiría, así
@@ -1116,7 +1127,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
               {!turn.correct && ex.kind !== 'vim' && ex.kind !== 'typing' && (
                 <div className={ex.kind === 'choice' || ex.kind === 'bug' || ex.kind === 'trap' ? 'correct-answer sr-only' : 'correct-answer'}>
                   <span>Respuesta correcta:</span>
-                  {ex.kind === 'order' || ex.kind === 'input' ? (
+                  {ex.kind === 'order' || ex.kind === 'input' || ex.kind === 'fix' ? (
                     <CodeBlock code={correctAnswerText(ex)} syntax={ex.kind === 'input' && !ex.code ? 'plain' : item.syntax} />
                   ) : (
                     <>
@@ -1200,6 +1211,8 @@ function ExerciseBody({ ex, turn, syntax, setValue, onSubmit, onVimSolved, onTyp
       return v?.kind === 'order' ? <OrderView ex={ex} value={v} onChange={setValue} {...common} /> : null;
     case 'bug':
       return v?.kind === 'bug' ? <BugView ex={ex} value={v} onChange={setValue} {...common} /> : null;
+    case 'fix':
+      return v?.kind === 'fix' ? <FixView ex={ex} value={v} onChange={setValue} {...common} /> : null;
     case 'trap':
       return v?.kind === 'choice' ? <TrapView ex={ex} value={v} onChange={setValue} {...common} /> : null;
     case 'typing':
@@ -1227,6 +1240,7 @@ function newTurn(items: SessionItem[], index: number, attempt: number): Turn {
 function chosenFeedback(ex: Exercise, v: AnswerValue | null): string | undefined {
   if ((ex.kind === 'choice' || ex.kind === 'trap') && v?.kind === 'choice' && v.index !== null) return ex.feedback?.[String(v.index)];
   if (ex.kind === 'bug' && v?.kind === 'bug' && v.line !== null) return ex.lineFeedback?.[String(v.line)];
+  if (ex.kind === 'fix' && v?.kind === 'fix' && v.line !== null) return ex.lineFeedback?.[String(v.line)];
   return undefined;
 }
 
@@ -1239,14 +1253,17 @@ const WRONG: Partial<Record<Exercise['kind'], string[]>> = {
   trap: ['Casi: esa no es', 'Esa no era: mira por qué', 'Todavía no: aquí va la clave'],
   // No afirma nada de la línea elegida: en «¿qué línea falla primero?» puede fallar también, pero después.
   bug: ['Casi: el error está en otra línea', 'Todavía no: el error está en otra parte'],
+  fix: ['Casi: el error está en otra línea', 'Todavía no: el error está en otra parte'],
   order: ['Casi: el orden no es ese', 'Alguna línea va en otro lugar'],
   input: ['Casi: no es eso', 'Esa no es la respuesta: mira por qué'],
 };
+/** En un `fix`, la línea era esa y falló lo escrito. */
+const WRONG_FIX = ['Casi: la línea es esa, la corrección no', 'Todavía no: es esa línea, corregida de otra forma'];
 const WRONG_OTHER = ['Casi: todavía no', 'Todavía no: mira por qué'];
 
 /** El título del pie cuando la respuesta no es la correcta; `n` lo varía de un intento al siguiente. */
-export function wrongTitle(kind: Exercise['kind'], n: number): string {
-  return pick(WRONG[kind] ?? WRONG_OTHER, n);
+export function wrongTitle(kind: Exercise['kind'], n: number, lineFound = false): string {
+  return pick(lineFound ? WRONG_FIX : WRONG[kind] ?? WRONG_OTHER, n);
 }
 
 function typingText(st: TypingStats, ex: Exercise): string {

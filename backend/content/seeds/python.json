@@ -459,6 +459,31 @@
                 "    if qty == 0:",
                 "        print(item, \"agotado\")"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que ir sumando cada precio en `total` dentro del bucle e imprimir `10`, pero imprime `5`. Arregla la línea con el error.",
+              "explain": "`total = price` reemplaza lo que había en cada vuelta, así que al final queda solo el último precio. Para acumular hay que sumarle a lo que ya había: `total += price`, que es lo mismo que `total = total + price`.",
+              "hint": "Sigue el valor de `total` en cada vuelta.",
+              "code": [
+                "prices = [2, 3, 5]",
+                "total = 0",
+                "for price in prices:",
+                "    total = price",
+                "print(total)"
+              ],
+              "answer": 3,
+              "answers": [
+                "total += price",
+                "total = total + price",
+                "total = price + total"
+              ],
+              "lineFeedback": {
+                "0": "La lista está bien: 2, 3 y 5 suman 10.",
+                "1": "Empezar en 0 es lo correcto para sumar. El problema es lo que pasa después con `total`.",
+                "2": "El `for` recorre bien la lista: `price` vale 2, luego 3 y luego 5.",
+                "4": "Imprime `total` cuando el bucle ya terminó, que es lo que se busca."
+              }
             }
           ]
         },
@@ -859,6 +884,29 @@
                 "print(make_label(\"Intro\"))",
                 "print(make_label(\"Datos\", level=2))"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `11`, pero lanza `TypeError`. Arregla la línea con el error.",
+              "explain": "`print` muestra el valor en la pantalla, pero no se lo entrega a quien llamó: sin `return`, la función devuelve `None`, y `None + 1` lanza `TypeError`. Con `return n * 2`, `double(5)` vale 10.",
+              "hint": "¿Qué vale `double(5)` para el código que la llama?",
+              "code": [
+                "def double(n):",
+                "    print(n * 2)",
+                "",
+                "print(double(5) + 1)"
+              ],
+              "answer": 1,
+              "answers": [
+                "return n * 2",
+                "return 2 * n",
+                "return n + n",
+                "return (n * 2)"
+              ],
+              "lineFeedback": {
+                "0": "La definición está bien: recibe `n`.",
+                "3": "Ahí aparece el error, pero la causa está antes: `double(5)` tendría que valer 10."
+              }
             },
             {
               "kind": "trap",
