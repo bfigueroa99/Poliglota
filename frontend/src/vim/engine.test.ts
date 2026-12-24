@@ -4347,6 +4347,27 @@ describe('macros', () => {
     }
   });
 
+  it('<C-m> es Enter, <C-h> es Backspace y <C-i> es Tab, en todos los modos (#207)', () => {
+    // Lo esperado salió de `loop.py vim … --set ai --set et --set sw=4 --set ts=4 --set backspace=indent,eol,start`.
+    const cases: [string, string, string, Pos][] = [
+      ['abc de', 'lr<C-m>', 'a\nc de', [1, 0]],
+      ['abc', 'A<C-m>x<Esc>', 'abc\nx', [1, 0]],
+      ['ab\n  cd', '<C-m>x', 'ab\n  d', [1, 2]],
+      ['ab\ncd ef', '/ef<C-m>x', 'ab\ncd f', [1, 3]],
+      ['ab\ncd\nef', ':2x<C-h><C-m>x', 'ab\nd\nef', [1, 0]],
+      ['abc', 'A<C-h><C-h>x<Esc>', 'ax', [0, 1]],
+      ['abc', 'R12<C-h><C-h>x<Esc>', 'xbc', [0, 0]],
+      ['abc', 'll<C-h>x', 'ac', [0, 1]],
+      ['abc', 'lld<C-h>', 'ac', [0, 1]],
+      ['abc', 'vll<C-h>d', 'c', [0, 0]],
+      ['abcd', 'A<C-i>x<Esc>', 'abcd    x', [0, 8]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, out, cursor, 'normal']);
+    }
+  });
+
   it('una macro se detiene cuando falla un movimiento (así 999@a termina al final del archivo)', () => {
     expect(run('a\nb', 'qaA.<Esc>jq5@a').text).toBe('a.\nb.');
     expect(run('ax1\nax2\ny', 'qa0fxxjq9@a').text).toBe('a1\na2\ny');

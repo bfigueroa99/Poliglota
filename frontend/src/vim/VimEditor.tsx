@@ -53,7 +53,7 @@ export interface VimEditorProps {
 }
 
 /** Las teclas con Ctrl que el editor entiende; las demás (Ctrl+L, Ctrl+F…) se dejan al navegador. */
-const SUPPORTED_CTRL = new Set(['C-r', 'C-a', 'C-x', 'C-w', 'C-u', 'C-c', 'C-v', 'C-o', 'C-i']);
+const SUPPORTED_CTRL = new Set(['C-r', 'C-a', 'C-x', 'C-w', 'C-u', 'C-c', 'C-v', 'C-o', 'C-i', 'C-j']);
 
 /** Escribiendo texto (insertar o reemplazar): ahí Tab es de Vim y cada tecla cambia la línea. */
 const typing = (mode: Mode) => mode === 'insert' || mode === 'replace';
@@ -212,8 +212,8 @@ export function VimEditor(props: VimEditorProps) {
     // Ctrl+o es de Vim escribiendo (un comando de normal y se vuelve a escribir) y en normal o visual (vuelve por los
     // saltos); en la línea de comandos, del navegador. Ctrl+i, solo en normal o visual.
     if (key === 'C-o' && vimRef.current.mode === 'cmdline') return;
-    // Con Shift son del navegador (los marcadores y las herramientas de desarrollo).
-    if (e.shiftKey && (key === 'C-o' || key === 'C-i')) return;
+    // Con Shift son del navegador (los marcadores, el historial y las herramientas de desarrollo).
+    if (e.ctrlKey && e.shiftKey && /^[hijmo]$/i.test(e.key)) return;
     if (key === 'C-i' && (typing(vimRef.current.mode) || vimRef.current.mode === 'cmdline')) return;
     e.preventDefault();
     feedKey(key);
