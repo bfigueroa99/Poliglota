@@ -8,8 +8,8 @@
 
 import type { OutLine } from '../puzzles/codigo/run';
 
-/** Los lenguajes de los talleres: los dos que corren en el navegador sin quitar tipos. */
-export type WorkshopLang = 'javascript' | 'python';
+/** Los lenguajes de los talleres: los que corren en el navegador. TypeScript, además, con su revisor (type-checker.ts). */
+export type WorkshopLang = 'javascript' | 'typescript' | 'python';
 
 /** Lo que puede valer una variable para las pruebas: lo que viaja por JSON entre JavaScript y Python. */
 export type WValue = number | string | boolean | null | WValue[] | { [key: string]: WValue };
@@ -31,6 +31,17 @@ export interface Inspect {
   vars?: string[];
   /** Las funciones que se llaman con estos argumentos (una copia cada vez), en este orden. */
   calls?: { fn: string; args: WValue[] }[];
+  /**
+   * Solo TypeScript: fragmentos que se revisan después del programa, cada uno en su bloque (`typed` en grade.ts lee si el
+   * número `i` calza con los tipos del jugador). Así una prueba mira qué deja pasar un tipo y no cómo se escribió.
+   */
+  types?: string[];
+}
+
+/** Lo que contesta el revisor de tipos: los errores del programa, ya explicados, y qué fragmentos no dan error. */
+export interface TypeCheck {
+  errors: string[];
+  snippets: boolean[];
 }
 
 /** Lo que hizo el programa del jugador: lo que imprimió, el error que lo cortó, sus variables y sus llamadas. */
@@ -40,6 +51,8 @@ export interface StepRun {
   error: string | null;
   vars: Record<string, Seen>;
   calls: CallResult[];
+  /** Solo TypeScript: por cada fragmento de `Inspect.types`, si calza con los tipos del programa. */
+  types?: boolean[];
 }
 
 export interface WorkshopTest {

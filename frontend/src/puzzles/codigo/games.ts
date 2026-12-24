@@ -47,8 +47,8 @@ export const GAMES: { [G in GameId]: Runner<G> } = {
   // La entrada viene armada desde la página: el worker no sabe la semilla del dispositivo.
   transmisiones: (_puzzleId, lang, code, options, data) => runScript(lang, code, data, options),
   // Qué mirar después de correr (los nombres y las llamadas del paso) viene de la página, como JSON: así el worker no
-  // carga el contenido de los talleres. Los talleres son de JavaScript o de Python.
-  taller: (_workshopId, lang, code, options, data) => (lang === 'typescript' ? null : runStep(lang, code, JSON.parse(data || '{}') as Inspect, options)),
+  // carga el contenido de los talleres.
+  taller: (_workshopId, lang, code, options, data) => runStep(lang, code, JSON.parse(data || '{}') as Inspect, options),
 };
 
 /** Corre un programa en un juego, o null si ese puzzle (o esa tanda) no existe. */

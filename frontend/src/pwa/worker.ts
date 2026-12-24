@@ -7,7 +7,8 @@
 //   una anterior; si la red falla o no contesta a tiempo, la página guardada.
 // - Lo de `assets/` (con un hash en el nombre, no cambia nunca): lo guardado, y si no está, la red.
 // - Los demás archivos de la app (el manifest, los íconos, los puentes): la red, y sin ella lo guardado.
-// - Python (Pyodide, 13 MB): no se guarda al instalar, sino la primera vez que alguien lo usa.
+// - Python (Pyodide, 13 MB) y lo demás que pesa y pocos usan (`onDemand`): no se guarda al instalar, sino la primera
+//   vez que alguien lo usa.
 //
 // Todo lo demás sigue de largo, como si no hubiera worker: la API (cuentas, progreso, ranking), el admin, lo que no es
 // GET. Por eso nada de una cuenta queda en el caché.
@@ -22,6 +23,8 @@ export interface OfflineConfig {
   files: readonly string[];
   /** La carpeta de Pyodide, con su versión en el nombre. */
   python: string;
+  /** Archivos de `assets/` que no están en `files` y se guardan al usarlos: el revisor de tipos de los talleres. */
+  onDemand: readonly string[];
 }
 
 /** Lo que el worker les dice a las páginas abiertas al tomar el control: los archivos de su versión. */
@@ -65,6 +68,7 @@ export function serveOffline(sw: WorkerScope, { caches, fetch }: { caches: Cache
   const own = `${prefix}app ${config.version}`;
   const pythonCache = `${prefix}${config.python}`;
   const files = new Set(config.files);
+  const onDemand = new Set(config.onDemand);
 
   async function save(): Promise<void> {
     const cache = await caches.open(own);
@@ -79,6 +83,11 @@ export function serveOffline(sw: WorkerScope, { caches, fetch }: { caches: Cache
         await cache.put(url, res);
       }),
     );
+    // Lo que ya se usó y sigue igual pasa a la versión nueva; si no, se perdería al borrarse la anterior.
+    for (const file of config.onDemand) {
+      const kept = await caches.match(href(file), ANY);
+      if (kept) await cache.put(href(file), kept).catch(() => {});
+    }
   }
 
   sw.addEventListener('install', (e) => {
@@ -128,14 +137,15 @@ export function serveOffline(sw: WorkerScope, { caches, fetch }: { caches: Cache
     return (await caches.match(request.url, ANY)) ?? fetch(request);
   }
 
-  async function python(e: RequestEvent): Promise<Response> {
+  /** Lo guardado; si no está, la red, y queda guardado para la próxima. */
+  async function keepOnUse(e: RequestEvent, name: string): Promise<Response> {
     const hit = await caches.match(e.request.url, ANY);
     if (hit) return hit;
     const res = await fetch(e.request);
     if (res.ok) {
       const copy = res.clone();
-      // Sin espacio para guardarlo, Python funciona igual: la próxima vez se baja de nuevo.
-      e.waitUntil(caches.open(pythonCache).then((cache) => cache.put(e.request.url, copy)).catch(() => {}));
+      // Sin espacio para guardarlo, funciona igual: la próxima vez se baja de nuevo.
+      e.waitUntil(caches.open(name).then((cache) => cache.put(e.request.url, copy)).catch(() => {}));
     }
     return res;
   }
@@ -146,7 +156,8 @@ export function serveOffline(sw: WorkerScope, { caches, fetch }: { caches: Cache
     const file = request.url.slice(root.length).replace(/[?#].*$/, '');
     if (request.mode === 'navigate') {
       if (file === '' || file === 'index.html') e.respondWith(networkFirst(request, PAGE));
-    } else if (file.startsWith(config.python)) e.respondWith(python(e));
+    } else if (file.startsWith(config.python)) e.respondWith(keepOnUse(e, pythonCache));
+    else if (onDemand.has(file)) e.respondWith(keepOnUse(e, own));
     else if (file.startsWith(HASHED)) e.respondWith(savedFirst(request));
     else if (files.has(file)) e.respondWith(networkFirst(request, file));
   });

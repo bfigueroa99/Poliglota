@@ -15,7 +15,7 @@ export const RUN_LIMIT_MS = 8000;
 export const CODE_TIMEOUT_MESSAGE = `Tu código siguió corriendo después de ${RUN_LIMIT_MS / 1000} segundos sin terminar. ¿Hay un bucle que nunca se corta?`;
 
 export interface RunCallbacks<O> {
-  /** Python se está cargando: tarda unos segundos la primera vez. */
+  /** Python, o el revisor de tipos de los talleres, se está cargando: tarda unos segundos la primera vez. */
   loading(): void;
   /** Ya cargó lo que hacía falta y el programa empieza a correr. */
   started?(): void;
@@ -111,7 +111,9 @@ function runHere<G extends GameId>(game: G, puzzleId: string, lang: Lang, code: 
     return { cancel() {} };
   }
   const stripTypes = async (source: string) => (await import('sucrase')).transform(source, { transforms: ['typescript'], disableESTransforms: true }).code;
-  const running = runGame(game, puzzleId, lang, code, { stripTypes }, data);
+  // Solo en las pruebas: en el build sería otra copia del compilador, además de la del worker.
+  const checkTypes = import.meta.env.MODE === 'test' ? async (source: string, snippets?: readonly string[]) => (await import('../../workshops/type-checker')).checkTypes(source, snippets) : undefined;
+  const running = runGame(game, puzzleId, lang, code, { stripTypes, checkTypes }, data);
   if (!running) {
     on.failed(`No hay un puzzle «${puzzleId}».`);
     return { cancel() {} };

@@ -2745,3 +2745,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #315
 - PR: #328
 - Siguiente: ISSUE #309: un taller y un lab de TypeScript.
+
+## Loop 196 · ISSUE · 2026-12-24
+- Qué: Talleres suma TypeScript, con un taller de 10 pasos («Manifiesto de carga») y un lab («Control de acoplamiento»), revisados con el compilador de verdad.
+- Por qué: issue #309.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4159`. Cada paso falla con su partida y pasa con su solución; pantalla con axe; e2e `talleres` (8 passed). Puerta final: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), no bloqueó; 5 hallazgos. Arreglados con su prueba: `// @ts-nocheck` y los campos `any` hacían pasar pasos mal tipados, un fragmento calzaba con el programa roto, y el revisor guardado se perdía a las dos actualizaciones. Se deja que `readonly Cargo[]` no valga por `Cargo[]`: el paso pide ese tipo.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no; revisión: subagente (opus) · high
+- Skills: plain-language (de turno): tres textos del taller, más cortos.
+- Issues: #309
+- PR: #329
+- Siguiente: ISSUE #310: un taller y un lab de SQL.

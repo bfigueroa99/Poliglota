@@ -3,11 +3,10 @@
 
 import { describe, expect, it } from 'vitest';
 import { nodeRunOptions as options } from '../test/python';
-import { callText, DAILY_CODE, dailyCodeInspect, dailyCodeStart, gradeDailyCode, literal } from './daily';
+import { callText, DAILY_CODE, dailyCodeInspect, dailyCodeStart, gradeDailyCode, literal, type DailyLang } from './daily';
 import { runStep } from './run';
-import type { WorkshopLang } from './types';
 
-const LANGS: WorkshopLang[] = ['javascript', 'python'];
+const LANGS: DailyLang[] = ['javascript', 'python'];
 
 describe('el banco del reto de código', () => {
   it('tiene al menos 30 retos, con ids únicos en kebab-case y cinco pruebas cada uno', () => {

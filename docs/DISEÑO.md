@@ -932,6 +932,13 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   (`workshops/run.ts`); las pruebas, funciones del contenido, corren en la página con eso. Así el worker no carga el
   contenido, y una prueba de Vitest exige que cada paso falle con su código de partida y pase con su solución. Solo
   los pasos de sintaxis («usa una plantilla») miran el código, y sin comentarios ni textos (`codeOnly`).
+  - *TypeScript con el compilador de verdad* (#309, `workshops/type-checker.ts`): Sucrase solo quita los tipos, y sin
+    revisarlos quien aprende no vería nunca un error de tipos. Primero se revisa y, si algo no calza, el programa no
+    corre: se dicen hasta tres errores, con su línea y los mensajes en español del propio compilador. Las pruebas miran
+    los tipos y no cómo se escribieron: cada paso trae fragmentos (`Inspect.types`) que tienen que calzar, o dar error,
+    puestos después del programa. El compilador con sus bibliotecas pesa 1,1 MB comprimido: lo baja solo el worker, la
+    primera vez que se comprueba uno de estos talleres, y el service worker lo guarda entonces y no al instalar
+    (`onDemand`). El Banco de pruebas y los juegos siguen sin revisar tipos.
 - **Una certificación que el servidor respalda**: el navegador decide cuándo se reclama, pero el código para
   comprobarla lo emite Django mirando el progreso guardado y el contenido de la pista. El examen se rinde en la app,
   sin vigilancia y con un compromiso de honestidad: Políglota no vigila a nadie, así que el certificado dice qué

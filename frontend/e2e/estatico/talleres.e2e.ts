@@ -7,6 +7,7 @@ import { expect, test } from '../fixtures/prueba';
 import { chicos, sinScrollHorizontal } from '../paginas/diseno';
 
 const BITACORA = findWorkshop('bitacora-de-a-bordo')!;
+const MANIFIESTO = findWorkshop('manifiesto-de-carga')!;
 const TURNOS = findWorkshop('turnos-de-guardia')!;
 const SENSORES = findWorkshop('lecturas-de-sensores')!;
 
@@ -27,6 +28,22 @@ test('un paso de JavaScript: con un error dice qué falta; corregido, pasa y Ent
   await page.keyboard.press('Enter');
   await expect(editor(page)).toHaveValue(BITACORA.steps[0].solution);
   await expect(page.getByText('Paso 2', { exact: true })).toBeVisible();
+});
+
+test('un paso de TypeScript: el compilador de verdad, en el worker, dice el error de tipos en español; corregido, pasa', async ({ page }) => {
+  test.setTimeout(60_000);
+  const bajados: string[] = [];
+  page.context().on('request', (r) => /type-checker-/.test(r.url()) && bajados.push(r.url()));
+  await page.goto('/#taller-manifiesto-de-carga');
+  await expect(page.getByRole('heading', { level: 1, name: 'Manifiesto de carga' })).toBeVisible();
+  await editor(page).fill(MANIFIESTO.steps[0].solution.replace('= 40', '= "40"'));
+  // Pesa 1 MB: no se baja hasta que hace falta.
+  expect(bajados).toEqual([]);
+  await editor(page).press('Control+Enter');
+  await expect(page.getByRole('region', { name: 'Consola' })).toContainText("Línea 3: error de tipos: El tipo 'string' no se puede asignar al tipo 'number'.", { timeout: 30_000 });
+  await editor(page).fill(MANIFIESTO.steps[0].solution);
+  await editor(page).press('Control+Enter');
+  await expect(page.getByRole('button', { name: 'Seguir al paso 2' })).toBeFocused();
 });
 
 test('un lab de Python corre en el worker con Pyodide y se termina', async ({ page }) => {
