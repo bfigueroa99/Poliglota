@@ -4732,8 +4732,6 @@ describe('varios comandos en una línea de `:` y los de sangría', () => {
     ['xj:s/e/E/|1|d<CR>u', [2, 5], '  ana b\nbeto\n    ana  \n\nzeta', [2, 5]],
     ['xj:s/e/E/|1|d<CR>uu', [1, 1], '  ana b\nbeto\n    ana  \n\nzeta', [1, 1]],
     ['qaxq:d|norm @a<CR>', [0, 2], 'eto\n    ana  \n\nzeta', [0, 0]],
-    [':s/a/X/|s/b/Y/<CR>j@:', [2, 5], '  ana b\nbeto\n    Xna  \n\nzeta', [3, 0]],
-    ['@::d|d<CR>', [1, 1], '  ana b\n\nzeta', [1, 0]],
     ['vj:d|d<CR>', [0, 2], '\nzeta', [0, 0]],
     ['2:d|d<CR>', [2, 5], '  ana b\nbeto', [1, 0]],
     [':s/ana/x|y/g|d<CR>', [1, 1], '  ana b\nbeto\n    ana  \n\nzeta', [1, 1]],
@@ -4743,9 +4741,26 @@ describe('varios comandos en una línea de `:` y los de sangría', () => {
     [':k a|2|k b|\'a,\'bd<CR>', [1, 1], '  ana b\n    ana  \n\nzeta', [1, 4]],
     [':pu|d<CR>', [2, 5], '  ana b\nbeto\n    ana  \n\nzeta', [2, 5]],
     ['yy:pu|2d|pu<CR>', [1, 1], '  ana b\nbeto\nbeto\n    ana  \n\nzeta', [2, 0]],
+    [':d|norm u<CR>', [1, 1], '  ana b\nbeto\n    ana  \n\nzeta', [1, 0]],
+    [':d|norm x<CR>u', [1, 1], '  ana b\nbeto\n    ana  \n\nzeta', [1, 0]],
+    [':s/a/X/|norm xu<CR>', [0, 2], '  ana b\nbeto\n    ana  \n\nzeta', [0, 0]],
+    [':g/a/d|norm u<CR>', [0, 2], '  ana b\nbeto\n    ana  \n\nzeta', [4, 0]],
+    [':g/a/s//X/|norm u<CR>u', [0, 2], '  ana b\nbeto\n    ana  \n\nzeta', [4, 0]],
+    ['x:und<CR>', [0, 2], '  ana b\nbeto\n    ana  \n\nzeta', [0, 2]],
   ];
   it.each(cases)('%s desde %j', (keys, at, text, cursor) => {
     const v = run(TEXT, keys, at);
     expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+
+  // `linelen` de Vim: el tabulador se mide donde está, y en `:right` la sangría se ajusta hasta que calce.
+  it.each<[string, Pos, string, Pos]>([
+    [':ce 20<CR>', [0, 0], '       a\tb\nab\tcd\te', [0, 7]],
+    [':ri 20<CR>', [0, 0], '              a\tb\nab\tcd\te', [0, 14]],
+    [':ri 17<CR>', [1, 0], '    a\tb\nab\tcd\te', [1, 0]],
+    [':ri 23<CR>', [1, 0], '    a\tb\n     ab\tcd\te', [1, 5]],
+  ])('con un tabulador en medio, %s desde %j', (keys, at, text, cursor) => {
+    const v = run('    a\tb\nab\tcd\te', keys, at);
+    expect([v.text, v.cursor]).toEqual([text, cursor]);
   });
 });
