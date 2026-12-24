@@ -2497,7 +2497,9 @@
               "hint": "Las llaves vacías no sirven.",
               "code": "seen = ___\nseen.add(\"a\")\nprint(seen)  # {'a'}",
               "answers": [
-                "set()"
+                "set()",
+                "set([])",
+                "set(())"
               ]
             },
             {

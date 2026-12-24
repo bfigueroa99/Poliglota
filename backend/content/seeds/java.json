@@ -481,7 +481,8 @@
                 "for (int i = 0; i < tripulacion.length; i += 1) {",
                 "for (int i = 0; i < 3; i++) {",
                 "for (int i = 0; i <= 2; i++) {",
-                "for (int i = 0; tripulacion.length > i; i++) {"
+                "for (int i = 0; tripulacion.length > i; i++) {",
+                "for (int i = 0; i < tripulacion.length; i = i + 1) {"
               ],
               "lineFeedback": {
                 "0": "El arreglo tiene sus tres nombres.",
@@ -1398,7 +1399,9 @@
                 "int puntos = 0;",
                 "int puntos;",
                 "public int puntos = 0;",
-                "protected int puntos = 0;"
+                "protected int puntos = 0;",
+                "public int puntos;",
+                "protected int puntos;"
               ],
               "lineFeedback": {
                 "2": "Suma uno a `puntos`: está bien. La pregunta es de quién es ese campo.",
