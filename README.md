@@ -108,10 +108,11 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   mejor marca en el dispositivo), mecanografía libre (con tus propios textos y con tus teclas débiles: las que más
   errores y lentitud te dan, con palabras para practicarlas, y con tu marca personal por tipo de texto), una zona de código donde JavaScript corre de verdad y
   una ronda de tres katas contra el reloj, en JavaScript o Python, también solo contra tu propia marca.
-- **Puzzles** (`#puzzles`): nueve juegos para usar lo aprendido de otra forma, con ocho puzzles cada uno (doce las
+- **Puzzles** (`#puzzles`): diez juegos para usar lo aprendido de otra forma, con ocho puzzles cada uno (doce las
   Transmisiones y tres el Misterio SQL), de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
   regex** (llenar una cuadrícula para que cada fila y columna calce con su expresión regular), las **Tuberías de
-  Bash** (encadenar `grep`, `sort`, `cut`, `uniq` y compañía hasta que la salida calce), la **Carrera contra el
+  Bash** (encadenar `grep`, `sort`, `cut`, `uniq` y compañía hasta que la salida calce), las **Ramas de Git** (escribir `git switch`, `merge` o
+  `rebase` hasta que el grafo de commits quede como el objetivo), la **Carrera contra el
   fantasma** (escribir un texto antes que el fantasma, que después es tu mejor carrera), el **Invernadero**
   (programar al bot de la bahía de cultivo para que siembre, riegue y coseche gastando poca batería) y la **Fábrica**
   (escribir el programa que arma la fábrica de la nave, con cintas, hornos y mezcladoras, para cumplir un pedido

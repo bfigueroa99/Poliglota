@@ -107,6 +107,15 @@ export class Puzzles {
     await this.page.getByRole('button', { name: 'Enviar' }).click();
   }
 
+  /** Las Ramas de Git: los comandos, uno por uno. */
+  async ramas(comandos: readonly string[]): Promise<void> {
+    const campo = this.page.getByRole('textbox', { name: 'Tu comando' });
+    for (const c of comandos) {
+      await campo.fill(c);
+      await campo.press('Enter');
+    }
+  }
+
   /** Una Transmisión: las respuestas de cada parte escritas a mano, como las traería alguien de su computador. */
   async transmision(respuestas: readonly string[]): Promise<void> {
     for (const [i, r] of respuestas.entries()) {

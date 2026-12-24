@@ -1,4 +1,4 @@
-// La sección Puzzles: el índice. Un apartado por tipo (laberinto Vim, crucigrama de regex, tuberías de Bash, carrera
+// La sección Puzzles: el índice. Un apartado por tipo (laberinto Vim, crucigrama de regex, tuberías de Bash, ramas de Git, carrera
 // contra el fantasma, invernadero, fábrica, banco de pruebas, transmisiones, misterio SQL) con su frase, su avance en
 // estrellas, su «Cómo se juega» y sus puzzles. Es juego libre: todos están abiertos desde el comienzo, sin bloqueos ni vidas, y el
 // «recomendado» solo sugiere el siguiente sin resolver. La única espera es la del calendario: cada Transmisión llega
@@ -24,6 +24,7 @@ export const KIND_LOOK: Record<PuzzleKindId, { glyph: GlyphName; tone: MedalKind
   laberinto: { glyph: 'maze', tone: 'avance', syntax: 'vim' },
   regex: { glyph: 'regex', tone: 'reto', syntax: 'plain' },
   tuberias: { glyph: 'pipe', tone: 'precision', syntax: 'bash' },
+  ramas: { glyph: 'branch', tone: 'avance', syntax: 'bash' },
   fantasma: { glyph: 'ghost', tone: 'constancia', syntax: 'plain' },
   invernadero: { glyph: 'sprout', tone: 'xp', syntax: 'javascript' },
   fabrica: { glyph: 'factory', tone: 'precision', syntax: 'javascript' },
@@ -78,7 +79,7 @@ export function Puzzles() {
         <div className="puzzles-hero-text">
           <h1>Puzzles</h1>
           <p className="muted">
-            Nueve juegos para usar lo que aprendes de otra forma: Vim, expresiones regulares, Bash, mecanografía, un bot que
+            Diez juegos para usar lo que aprendes de otra forma: Vim, expresiones regulares, Bash, ramas de Git, mecanografía, un bot que
             programas, una fábrica que armas con código, funciones que pasan un banco de pruebas, un acertijo por día de
             diciembre, en el lenguaje que quieras, y casos que se resuelven con SQL. Juega el que quieras, en el orden que quieras, y vuelve a cualquiera para
             mejorar sus estrellas.
