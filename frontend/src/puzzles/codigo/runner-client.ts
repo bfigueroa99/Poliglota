@@ -17,6 +17,8 @@ export const CODE_TIMEOUT_MESSAGE = `Tu código siguió corriendo después de ${
 export interface RunCallbacks<O> {
   /** Python se está cargando: tarda unos segundos la primera vez. */
   loading(): void;
+  /** Ya cargó lo que hacía falta y el programa empieza a correr. */
+  started?(): void;
   done(outcome: O): void;
   /** `timedOut`: el programa pasó el tope de tiempo y se cortó (un bucle sin fin, o un algoritmo lento). */
   failed(message: string, timedOut?: boolean): void;
@@ -64,6 +66,7 @@ export function startRun<G extends GameId>(game: G, puzzleId: string, lang: Lang
     if (m.id !== id || over) return;
     if (m.kind === 'loading') on.loading();
     if (m.kind === 'started') {
+      on.started?.();
       // Un bucle que no llama al juego no termina nunca: se corta y se arma otro worker.
       timer = window.setTimeout(() => {
         finish();

@@ -282,6 +282,21 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   dispositivo, fuera del progreso (`core/typing.ts`, `recordAttempt`), y al leerla se descarta una cifra de más de
   300 PPM. «Tus textos» es una sola marca para cualquier texto pegado, como pide el issue: un texto fácil da una marca
   alta, y es la del propio jugador.
+- **Katas contra el reloj** (issue #316, como las rondas de Codeforces y AtCoder pero a solas; `core/kataRound.ts`,
+  `screens/KataTimed.tsx` y `KataTurn.tsx`): en Práctica, «Código», tres katas del Banco de pruebas en JavaScript o en
+  Python.
+  - *Contra uno mismo*: como la de Vim, sin tope de tiempo, ranking, XP ni racha, y sin tocar el progreso. La marca es
+    una por lenguaje y queda en el dispositivo.
+  - *Qué katas*: las elige la fecha, las mismas para todos: dos fáciles y una media. El issue pedía tres fáciles, pero
+    el banco tiene exactamente tres y saldrían siempre las mismas; con una media hay nueve rondas distintas.
+  - *El reloj* corre desde la primera hasta pasar la tercera, sin pausas entre ellas, porque aquí no hay corrección que
+    leer. Se detiene mientras se baja la kata o se carga Python: eso no es tiempo de quien juega (se puede seguir
+    escribiendo mientras espera; es una marca contra uno mismo, no hay a quién hacerle trampa). Un lector de pantalla
+    oye el tiempo solo al final.
+  - *Rendirse* suma 10 minutos y pasa a la siguiente. Tiene que costar más que resolverla con calma; si no, la mejor
+    marca sería la de rendirse. En las tres, no hay marca. Un envío que falla no suma nada: ya cuesta su tiempo.
+  - *Aparte del Banco*: cada kata empieza en blanco, aunque tenga un borrador, y pasarla aquí no la da por resuelta. Las
+    dos pantallas juzgan con el mismo código (`banco/judging.ts`).
 - **Vim contra el reloj** (issue #176, como los desafíos de Vim Adventures y VimMaster; `core/vimRound.ts` y
   `screens/VimTimed.tsx`): en Práctica, «Vim libre», una ronda de 5 retos de los niveles ya jugados con un cronómetro. Lo
   aprobó Benjamin el 2026-12-22.
@@ -767,8 +782,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     reloj. Antes de su día la casilla dice cuándo llega y no es un enlace; «Recomendado» y «Siguiente puzzle» se saltan
     lo que no llegó.
   - *Lo que no se llevó*: mentoría humana, foros, soluciones de otras personas, rating y rondas en vivo (comunidad y
-    presión: no-metas), etiquetas por empresa y certificaciones. Quedan abiertos la ronda contra el reloj en solitario
-    y los diseños para replicar en HTML y CSS (`docs/replica/retos/parity.md`).
+    presión: no-metas), etiquetas por empresa y certificaciones. La ronda contra el reloj en solitario llegó después
+    (#316, abajo); quedan abiertos los diseños para replicar en HTML y CSS (`docs/replica/retos/parity.md`).
 - **Trampas** (`kind: "trap"`; `exercises/TrapView.tsx` y `exercises/TrapScene.tsx`), a pedido: el dueño mostró
   los videos de 99bugs.dev, donde un personaje cae en una trampa por un error sutil del código, y pidió puzzles así
   dentro de las lecciones. Se tomó el formato (código con un error clásico y su consecuencia a la vista) y no sus
@@ -983,8 +998,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   de verdad (sql.js) en el Misterio SQL de Puzzles; los ejercicios de la pista SQL todavía no.
 - Del recon de freeCodeCamp (`docs/replica/freecodecamp/parity.md`): más talleres (Go, Rust, SQL), que piden correr
   esos lenguajes en el navegador.
-- Del recon de los sitios de práctica (`docs/replica/retos/parity.md`): una ronda contra el reloj en solitario, con
-  katas del banco, y diseños para replicar en HTML y CSS.
+- Del recon de los sitios de práctica (`docs/replica/retos/parity.md`): diseños para replicar en HTML y CSS.
 - Más ejercicios `fix` (arreglar el error escribiendo la línea corregida, #311 y #312): hay uno por mundo en Python,
   JavaScript, TypeScript, Go y Rust; faltan C, SQL, Bash, React y las pistas de computación.
 - Más retroalimentación por opción equivocada en el contenido (el formato ya existe: `feedback`).

@@ -49,7 +49,7 @@ export function dailyTrackIds(day: string, trackIds: readonly string[]): string[
  * Un índice de 0 a n − 1 para esta semilla. FNV-1a reparte mal sus bits bajos (días seguidos daban índices
  * parecidos con `% n`), así que el hash pasa por la mezcla final de MurmurHash3.
  */
-function pick(seed: string, n: number): number {
+export function pick(seed: string, n: number): number {
   let h = fnv1a(seed);
   h ^= h >>> 16;
   h = Math.imul(h, 0x85ebca6b);

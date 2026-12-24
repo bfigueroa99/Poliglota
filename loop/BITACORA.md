@@ -2709,3 +2709,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #312
 - PR: #325
 - Siguiente: ISSUE #316: una ronda de katas contra el reloj.
+
+## Loop 193 · ISSUE · 2026-12-24
+- Qué: una ronda de tres katas contra el reloj en Práctica, «Código», en JavaScript o Python, con la mejor marca de cada lenguaje en el dispositivo.
+- Por qué: issue #316. Son dos fáciles y una media, no tres fáciles: el banco solo tiene tres fáciles y saldrían siempre las mismas.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 3949, backend: tests: 393`. Pruebas de pantalla (la ronda entera, rendirse, la carga de Python que se detiene, falla o se corta), e2e `rondakatas` (2 passed) y capturas. Puerta final: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`): «Detener» perdía el foco y no se anunciaba, faltaban pruebas del reloj en las salidas anormales, y un texto ambiguo. Todo arreglado; escribir con el reloj detenido queda dicho en DISEÑO.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no; revisión: subagente (opus) · high
+- Skills: cazar-bugs (de turno): por clase de error, sobre el reloj y lo guardado; las salidas anormales de una corrida son donde faltaban pruebas.
+- Issues: #316
+- PR: #326
+- Siguiente: ISSUE #315: Ramas de Git, un puzzle con comandos.

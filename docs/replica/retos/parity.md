@@ -4,13 +4,10 @@ Hecho con `replica-diff` (`python3 skills/replica-diff/parity.py docs/replica/re
 la paridad de **funciones**: no se comparó el diseño contra capturas de los sitios, porque Políglota tiene su propia
 marca y no tiene que parecerse a ninguno.
 
-**Veredicto: listo para usar.** Las 15 funciones imprescindibles están hechas, el puntaje es 96,2 (el umbral es 80) y
-no hay fallas abiertas (`test-plan.md`). Lo que falta es opcional y queda anotado en `docs/DISEÑO.md`: una ronda
-contra el reloj en solitario (de Codeforces y AtCoder) y diseños para replicar en HTML y CSS (de Frontend Mentor).
-
-Lo que conviene decidir primero: **la ronda contra el reloj**. Se puede armar con las katas del banco (tres katas, un
-reloj y una penalización por envío fallido) sin tocar el backend; la duda es si un reloj cabe en una app que evita
-presionar (no-metas de `docs/DISEÑO.md`). Como modo aparte y sin ranking entre personas, no debería.
+**Veredicto: listo para usar.** Las 15 funciones imprescindibles están hechas, el puntaje es 97,7 (el umbral es 80) y
+no hay fallas abiertas (`test-plan.md`). Lo que falta es opcional y queda anotado en `docs/DISEÑO.md`: diseños
+para replicar en HTML y CSS (de Frontend Mentor). La ronda contra el reloj en solitario (de Codeforces y AtCoder)
+llegó con #316, como modo aparte y sin ranking entre personas.
 
 ## Diferencias de comportamiento
 
@@ -46,20 +43,19 @@ envío fallido y una Transmisión con su entrada. Así apareció también un err
 código de los juegos de programar usaba una clase sin estilo (`inv-editor` en vez de `prg-editor`) y se veía como un
 campo de texto de dos líneas; ahora es la pantalla oscura que describe `programa.css`, en los cuatro juegos.
 
-### Puntaje: 96.2 / 100
+### Puntaje: 97.7 / 100
 
-features 96.2  (27 counted, must-haves 15 of 15 done)
+features 97.7  (27 counted, must-haves 15 of 15 done)
 
 ### By area, weakest first
-- ronda                          0.0  (1 features)
 - maquetas                       0.0  (1 features)
 - calendario                    97.6  (8 features)
 - banco                        100.0  (16 features)
+- ronda                        100.0  (1 features)
 - bots                         100.0  (1 features)
 
 ### Missing, in build order
 - [could] maquetas: Diseños para replicar en HTML y CSS, no  (Frontend Mentor: queda abierto (DISEÑO.md))
-- [could] ronda: Ronda cronometrada con penalización, no  (Codeforces, AtCoder: queda abierta (DISEÑO.md))
 - [could] calendario: Acertijos matemáticos sin entrada, partial  (los días de la órbita y de la escalera son de matemática; todos tienen entrada)
 
 ### Left out on purpose (not scored)

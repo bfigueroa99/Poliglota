@@ -106,7 +106,8 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   acertar no cambia su fecha y fallar los trae mañana), práctica libre de cada pista (sin vidas, a tu medida), un editor Vim libre
   con guía rápida, retos al azar y una ronda contra el reloj (5 retos de lo ya jugado, sin vidas ni ranking, con tu
   mejor marca en el dispositivo), mecanografía libre (con tus propios textos y con tus teclas débiles: las que más
-  errores y lentitud te dan, con palabras para practicarlas, y con tu marca personal por tipo de texto) y una zona de código donde JavaScript corre de verdad.
+  errores y lentitud te dan, con palabras para practicarlas, y con tu marca personal por tipo de texto), una zona de código donde JavaScript corre de verdad y
+  una ronda de tres katas contra el reloj, en JavaScript o Python, también solo contra tu propia marca.
 - **Puzzles** (`#puzzles`): nueve juegos para usar lo aprendido de otra forma, con ocho puzzles cada uno (doce las
   Transmisiones y tres el Misterio SQL), de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
   regex** (llenar una cuadrícula para que cada fila y columna calce con su expresión regular), las **Tuberías de
