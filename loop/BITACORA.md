@@ -2625,3 +2625,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: ninguno
 - PR: #306
 - Siguiente: QA: un enlace con un `%` de más deja la página en blanco.
+
+## Loop 186 · QA · 2026-12-24
+- Qué: un enlace con un `%` suelto abre la app; antes dejaba la página en blanco.
+- Por qué: una invitación o un certificado se comparten por chat, donde el enlace puede llegar cortado o con algo pegado.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 3857, backend: tests: 391`. En Chromium, con el build: `#%`, `#amigos-ABCDE23456%` y `#verificar-%F0%9F` daban página vacía y ahora abren; otros 22 enlaces raros (ids que no existen, `__proto__`, mundos fuera de rango) ya decían qué pasaba. Puerta: `verificar: VERDE`.
+- Rinde: borde
+- Revisión: subagente (`revisor-loop`): nada que bloquee; 160.424 enlaces válidos al azar dan lo mismo que antes. Anotó que `csrfToken` decodifica sin protección, con un valor que Django no produce.
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: error-handling (de turno): su regla de tratar el error donde nace llevó a tolerar solo la parte que no se decodifica, y no a atrapar todo el cálculo de la ruta.
+- Issues: ninguno
+- PR: #319
+- Siguiente: ISSUE #317: alto contraste en los ajustes de lectura.

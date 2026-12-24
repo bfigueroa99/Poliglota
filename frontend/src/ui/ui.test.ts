@@ -173,6 +173,14 @@ describe('rutas', () => {
     expect(parseRoute('#perfil-ajustes')).toEqual({ name: 'home' });
   });
 
+  it('un `%` suelto en el enlace no deja la app sin ruta: lo demás se lee igual', () => {
+    expect(parseRoute('#%')).toEqual({ name: 'home' });
+    expect(parseRoute('#pista-rust%')).toEqual({ name: 'track', trackId: 'rust%' });
+    expect(parseRoute('#amigos-ABCDE23456%')).toEqual({ name: 'profile', friendCode: 'ABCDE23456' });
+    expect(parseRoute('#verificar-%F0%9F')).toEqual({ name: 'verify', code: '%F0%9F' });
+    expect(parseRoute('#verificar-%41%C3%A1%')).toEqual({ name: 'verify', code: 'Aá%' });
+  });
+
   it('el enlace de una invitación: `#amigos-<código>`, como lo haya dejado quien lo pasó; uno roto abre el perfil', () => {
     const route = { name: 'profile', friendCode: 'ABCDE23456' };
     expect(hrefFor({ name: 'profile', friendCode: 'ABCDE23456' })).toBe('#amigos-ABCDE23456');
