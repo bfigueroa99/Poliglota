@@ -563,6 +563,8 @@ export class Vim {
   private inGlobal = false;
   /** Un comando de `:` dio un error: un `:g` se corta ahí, como en Vim (`emsg` con `global_busy`). */
   private exFailed = false;
+  /** Lo que repite `@:`: la última línea de `:` que escribió el jugador, aunque haya fallado a mitad. */
+  private lastCmdline: string[] | undefined;
   /** Si el comando de `:` solo hizo sonar la campana: corta la macro, pero no lo que sigue al `|`. */
   private beeped = false;
   /** Desde dónde se anota lo que cambia la línea de `:` que corre: su comienzo, o su último `:u` o `:red`. */
@@ -2370,7 +2372,9 @@ export class Vim {
 
   private playMacro(reg: string | null, n: number): void {
     if (!reg) return;
-    const keys = this.macros[reg] ?? (this.registers[reg] ? parseKeys(this.registers[reg].text) : undefined);
+    const keys = reg === ':' ? this.lastCmdline : this.macros[reg] ?? (this.registers[reg] ? parseKeys(this.registers[reg].text) : undefined);
+    // `@:` sin una línea de `:` antes es un error (E30): corta la macro o el `:normal` que lo trae.
+    if (reg === ':' && !keys) return this.fail();
     if (!keys || this.depth > 20) return;
     this.lastMacro = reg;
     const start = this.undoStack.length + this.undoShifted;
@@ -3985,6 +3989,9 @@ export class Vim {
         // Una búsqueda desde el modo visual vuelve a él, con la selección hasta lo encontrado.
         this.mode = this.cmdlineReturn;
         this.runCmdline(line);
+        // Lo que repite `@:`: la última línea de `:` que se escribió (no una de adentro de otra ni de una macro), aunque
+        // un comando suyo haya fallado, como Vim.
+        if (line.length > 1 && line[0] === ':' && this.depth === 0 && this.grouping === 0) this.lastCmdline = [...line, 'CR'];
         return;
       }
       case 'Tab':
@@ -4083,6 +4090,17 @@ export class Vim {
       else row = this.markPos(m)?.[0] ?? Infinity;
       i += 2;
     }
+    // La línea siguiente (o anterior) con un patrón, dando la vuelta, desde el cursor o desde la dirección de antes
+    // (`0/dos/`, `/ana//dos/`). Queda como la última búsqueda.
+    for (let ch = s[i]; (ch === '/' || ch === '?') && row !== Infinity; ch = s[i]) {
+      const end = skipPattern(s, i + 1, ch);
+      const pattern = splitDelimited(s.slice(i + 1, end), ch, 1)[0] || this.lastSearch?.pattern;
+      i = Math.min(s.length, end + 1);
+      if (pattern) this.lastSearch = { pattern, forward: ch === '/' };
+      const found = pattern ? this.searchFrom(pattern, ch === '/', 1, [row ?? this.row, ch === '/' ? Infinity : 0]) : null;
+      if (!found) return [NaN, i];
+      row = found[0];
+    }
     while (s[i] === '+' || s[i] === '-') {
       const sign = s[i] === '+' ? 1 : -1;
       i++;
@@ -4123,9 +4141,22 @@ export class Vim {
       i = 1;
     } else {
       [r1, i] = this.parseAddress(s, 0);
-      if (s[i] === ',') {
+      // Con más de dos direcciones, valen las dos últimas.
+      while (s[i] === ',' || s[i] === ';') {
+        const prev: number = r2 ?? r1 ?? this.row;
+        if (Number.isNaN(prev) || prev === Infinity) break;
+        // Con `;`, la que sigue se cuenta desde esta.
+        if (s[i] === ';' && prev >= 0 && prev <= this.last) this.setCursor([prev, this.col]);
+        r1 = prev;
         [r2, i] = this.parseAddress(s, i + 1);
+        r2 ??= this.row;
       }
+    }
+    // El patrón de una dirección no está: `searchFrom` ya avisó.
+    if (Number.isNaN(r1) || Number.isNaN(r2)) {
+      this.exFailed = true;
+      this.fail();
+      return;
     }
     if (r1 === Infinity || r2 === Infinity) {
       this.message = 'Esa marca no está puesta';
@@ -4829,7 +4860,7 @@ function changeCase(kind: string, s: string): string {
  * patrón o el reemplazo es una letra más, y en los otros `\\|` es una barra.
  */
 function splitBar(line: string): [string, string | null] {
-  const start = /^(?:'.|[\s%.$+\-,\d])*/.exec(line)![0].length;
+  const start = /^(?:'.|[\s%.$+\-,;\d]|\/(?:\\.|[^\\/])*(?:\/|$)|\?(?:\\.|[^\\?])*(?:\?|$))*/.exec(line)![0].length;
   const rest = line.slice(start);
   if (/^(?:(?:g!?|v)(?:lobal)?!?[^\w\s]|norm(?:al)?!?\s)/.test(rest)) return [line, null];
   let i = start;
@@ -4848,6 +4879,13 @@ function splitBar(line: string): [string, string | null] {
     command += line[i];
   }
   return [command, null];
+}
+
+/** Dónde termina un patrón que empieza en `from`: en su próximo `delim` sin barra invertida, o al final. */
+function skipPattern(s: string, from: number, delim: string): number {
+  let i = from;
+  while (i < s.length && s[i] !== delim) i += s[i] === '\\' ? 2 : 1;
+  return Math.min(i, s.length);
 }
 
 /** Parte `a/b/c` por un delimitador sin escapar (`\/` es un `/` literal). */

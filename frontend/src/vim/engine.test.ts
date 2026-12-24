@@ -4764,3 +4764,110 @@ describe('varios comandos en una línea de `:` y los de sangría', () => {
     expect([v.text, v.cursor]).toEqual([text, cursor]);
   });
 });
+
+describe('direcciones con patrón en `:`, y `@:`', () => {
+  // Sacados de Vim 9.1 con `loop.py vim --casos` y `set et sw=4`.
+  const TEXT = 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin';
+  const cases: [string, Pos, string, Pos][] = [
+    [':/ana/d<CR>', [0, 4], 'uno ana\n  dos\ncuatro b/c\n  cinco dos\nfin', [2, 0]],
+    [':/dos/d<CR>', [2, 2], 'uno ana\n  dos\ntres ana\ncuatro b/c\nfin', [4, 0]],
+    [':?ana?d<CR>', [4, 0], 'uno ana\n  dos\ncuatro b/c\n  cinco dos\nfin', [2, 0]],
+    [':?dos?d<CR>', [5, 1], 'uno ana\n  dos\ntres ana\ncuatro b/c\nfin', [4, 0]],
+    [':/ana/,/dos/d<CR>', [4, 0], 'tres ana\ncuatro b/c\n  cinco dos\nfin', [0, 0]],
+    [':/dos/,/ana/d<CR>', [0, 4], 'uno ana\ncuatro b/c\n  cinco dos\nfin', [1, 0]],
+    [':1;/dos/d<CR>', [4, 0], 'tres ana\ncuatro b/c\n  cinco dos\nfin', [0, 0]],
+    [':1,/dos/d<CR>', [5, 1], 'tres ana\ncuatro b/c\n  cinco dos\nfin', [0, 0]],
+    [':/ana/+1d<CR>', [0, 4], 'uno ana\n  dos\ntres ana\n  cinco dos\nfin', [3, 2]],
+    [':/ana/-1d<CR>', [2, 2], '  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 2]],
+    [':/ana/;+1d<CR>', [4, 0], 'tres ana\ncuatro b/c\n  cinco dos\nfin', [0, 0]],
+    [':/dos/;/cinco/d<CR>', [5, 1], 'uno ana\nfin', [1, 0]],
+    [':/nada/d<CR>', [0, 4], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 4]],
+    [':/nada/d|d<CR>', [2, 2], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [2, 2]],
+    [':?nada?d<CR>', [4, 0], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [4, 0]],
+    [':/ana<CR>', [5, 1], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 0]],
+    [':/dos/<CR>', [0, 4], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [1, 2]],
+    [':?ana?<CR>', [2, 2], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 0]],
+    [':/b\\/c/d<CR>', [4, 0], 'uno ana\n  dos\ntres ana\n  cinco dos\nfin', [3, 2]],
+    [':?b/c?d<CR>', [5, 1], 'uno ana\n  dos\ntres ana\n  cinco dos\nfin', [3, 2]],
+    [':/ana/m0<CR>', [0, 4], 'tres ana\nuno ana\n  dos\ncuatro b/c\n  cinco dos\nfin', [0, 0]],
+    [':/dos/t.<CR>', [2, 2], 'uno ana\n  dos\ntres ana\n  cinco dos\ncuatro b/c\n  cinco dos\nfin', [3, 2]],
+    [':/ana/s/ana/X/<CR>', [4, 0], 'uno X\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 0]],
+    [':/ana/s//X/<CR>', [5, 1], 'uno X\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 0]],
+    [':/dos/,$s/s/S/g<CR>', [0, 4], 'uno ana\n  doS\ntreS ana\ncuatro b/c\n  cinco doS\nfin', [4, 2]],
+    [':g/ana/.,/dos/s/^/> /<CR>', [2, 2], '> uno ana\n>   dos\n> tres ana\n> cuatro b/c\n>   cinco dos\nfin', [4, 0]],
+    [':g/dos/?ana?d<CR>', [4, 0], '  dos\ncuatro b/c\n  cinco dos\nfin', [1, 0]],
+    [':/ana/d|/dos/d<CR>', [5, 1], '  dos\ntres ana\ncuatro b/c\nfin', [3, 0]],
+    [':1|/ana/d<CR>', [0, 4], 'uno ana\n  dos\ncuatro b/c\n  cinco dos\nfin', [2, 0]],
+    [':/a\\|b/d<CR>', [2, 2], 'uno ana\n  dos\ntres ana\n  cinco dos\nfin', [3, 2]],
+    [':2;+1d<CR>', [4, 0], 'uno ana\ncuatro b/c\n  cinco dos\nfin', [1, 0]],
+    [':1,3;/dos/d<CR>', [5, 1], 'uno ana\n  dos\nfin', [2, 0]],
+    [':1;3d<CR>', [0, 4], 'cuatro b/c\n  cinco dos\nfin', [0, 0]],
+    [':,/dos/d<CR>', [2, 2], 'uno ana\n  dos\nfin', [2, 0]],
+    [':/ana/,d<CR>', [4, 0], 'fin', [0, 0]],
+    [':/ana/y|$pu<CR>', [5, 1], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin\nuno ana', [6, 0]],
+    [':/ana/norm x<CR>', [0, 4], 'uno ana\n  dos\nres ana\ncuatro b/c\n  cinco dos\nfin', [2, 0]],
+    [':/dos/><CR>', [2, 2], 'uno ana\n  dos\ntres ana\ncuatro b/c\n      cinco dos\nfin', [4, 6]],
+    [':;+1d<CR>', [4, 0], 'uno ana\n  dos\ntres ana\ncuatro b/c', [3, 0]],
+    [':/uno/d<CR>', [5, 1], '  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 2]],
+    [':?fin?d<CR>', [0, 4], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos', [4, 2]],
+    [':/^$/d<CR>', [2, 2], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [2, 2]],
+    [':/^/d<CR>', [4, 0], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos', [4, 2]],
+    [':/ana/=<CR>', [5, 1], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [5, 1]],
+    [':/ana//dos/d<CR>', [0, 4], 'uno ana\n  dos\ntres ana\ncuatro b/c\nfin', [4, 0]],
+    [':t/ana/<CR>', [2, 2], 'uno ana\ntres ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [1, 0]],
+    [':m/dos/<CR>', [4, 0], 'uno ana\n  dos\n  cinco dos\ntres ana\ncuatro b/c\nfin', [2, 2]],
+    [':m?ana?<CR>', [5, 1], 'uno ana\n  dos\ntres ana\nfin\ncuatro b/c\n  cinco dos', [3, 0]],
+    [':1,2m/cinco/<CR>', [0, 4], 'tres ana\ncuatro b/c\n  cinco dos\nuno ana\n  dos\nfin', [4, 2]],
+    [':1t/dos/-1<CR>', [2, 2], 'uno ana\n  dos\ntres ana\ncuatro b/c\nuno ana\n  cinco dos\nfin', [4, 0]],
+    [':s/a/X/<CR>j@:', [4, 0], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [5, 0]],
+    [':d<CR>@:', [5, 1], 'uno ana\n  dos\ntres ana\ncuatro b/c', [3, 0]],
+    [':d<CR>2@:', [0, 4], 'cuatro b/c\n  cinco dos\nfin', [0, 0]],
+    [':d<CR>@:u', [2, 2], 'uno ana\n  dos\ncuatro b/c\n  cinco dos\nfin', [2, 0]],
+    [':d<CR>2@:u', [4, 0], 'uno ana\n  dos\ntres ana\ncuatro b/c\nfin', [4, 0]],
+    [':d<CR>@:@@', [5, 1], 'uno ana\n  dos\ntres ana', [2, 0]],
+    [':d|d<CR>@:', [0, 4], '  cinco dos\nfin', [0, 2]],
+    ['@:', [2, 2], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [2, 2]],
+    [':/dos/d<CR>@:', [4, 0], 'uno ana\ntres ana\ncuatro b/c\nfin', [3, 0]],
+    [':t.|s/$/!/<CR>@:', [5, 1], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin\nfin!\nfin!!', [7, 0]],
+    [':t.<CR>x@:u', [0, 4], 'uno ana\nno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [1, 0]],
+    ['qa:d<CR>q@:', [2, 2], 'uno ana\n  dos\n  cinco dos\nfin', [2, 2]],
+    [':norm x<CR>j@:', [4, 0], 'uno ana\n  dos\ntres ana\ncuatro b/c\n cinco dos\nin', [5, 0]],
+    [':1<CR>j@:x', [5, 1], 'no ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 0]],
+    ['x:u<CR>x@:', [0, 4], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 4]],
+    [':/ana/d<CR>n', [2, 2], '  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [1, 5]],
+    [':/ana/d<CR>N', [4, 0], '  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [1, 5]],
+    [':?dos?<CR>nx', [5, 1], 'uno ana\n  os\ntres ana\ncuatro b/c\n  cinco dos\nfin', [1, 2]],
+    [':/dos/,/ana/d<CR>u', [0, 4], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [1, 2]],
+    [':/ana/;+1d<CR>u', [2, 2], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 0]],
+    [':/ana/<CR>``x', [4, 0], 'no ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 0]],
+    [':/ana/<CR>\'\'x', [5, 1], 'no ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 0]],
+    [':2;+1d<CR>``x', [0, 4], 'no ana\ncuatro b/c\n  cinco dos\nfin', [0, 0]],
+    [':/ana/d<CR>``x', [2, 2], '  dos\ntrs ana\ncuatro b/c\n  cinco dos\nfin', [1, 2]],
+    ['j2@:', [4, 0], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [5, 0]],
+    [':d<CR>:nada<CR>@:', [5, 1], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos', [4, 2]],
+    [':d<CR>j3@:', [0, 4], '  dos\nfin', [1, 0]],
+    ['dd:/ana/<CR>.', [2, 2], '  dos\ncuatro b/c\n  cinco dos\nfin', [0, 2]],
+    ['/dos<CR>:/ana/<CR>nx', [4, 0], 'uno na\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 4]],
+    [':s/a/X/<CR>:/dos/<CR>&', [5, 1], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [1, 2]],
+    [':/dos/s/o/O/<CR>j&', [0, 4], 'uno ana\n  dOs\ntres ana\ncuatro b/c\n  cinco dos\nfin', [2, 2]],
+    // `@:` guarda la línea aunque un comando suyo falle; sin línea antes, falla y corta lo que sigue.
+    [':d|nada|d<CR>j@:', [0, 0], '  dos\ncuatro b/c\n  cinco dos\nfin', [1, 0]],
+    [':d<CR>:nada|d<CR>j@:', [0, 0], '  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [1, 2]],
+    [':d<CR>:/nada/d|d<CR>j@:', [0, 0], '  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [1, 2]],
+    [':norm @:x<CR>', [0, 0], TEXT, [0, 0]],
+    ['qaj@:xq@a', [0, 0], 'uno ana\n dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [2, 0]],
+    // Una línea de `:` que corre desde una macro no reemplaza a `@:`.
+    ['qa:d<CR>q:s/a/X/<CR>@aj@:', [0, 0], 'tres ana\ncuXtro b/c\n  cinco dos\nfin', [1, 0]],
+  ];
+  it.each(cases)('%s desde %j', (keys, at, text, cursor) => {
+    const v = run(TEXT, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+});
+
+// Frontera a propósito: en Vim 9.1 este caso no termina (`loop.py vim` lo corta a los 20 s); el motor corta la
+// recursión para que el juego no se cuelgue.
+it('`@:` de una línea que se llama a sí misma termina', () => {
+  const v = run('hola\nb a', ':norm @:@:<CR>@:', [0, 0]);
+  expect([v.text, v.mode]).toEqual(['hola\nb a', 'normal']);
+});
