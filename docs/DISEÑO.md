@@ -1026,6 +1026,6 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 - Más ejercicios `fix` (arreglar el error escribiendo la línea corregida, #311 y #312): hay uno por mundo en Python,
   JavaScript, TypeScript, Go y Rust; faltan C, SQL, Bash, React y las pistas de computación.
 - Más retroalimentación por opción equivocada en el contenido (el formato ya existe: `feedback`).
-- Más pistas (Java, C++, Haskell, Kotlin…) y más mundos en las que tienen tres.
+- Más pistas (C++, Haskell, Kotlin…) y más mundos en las que tienen tres.
 - La vista 3D: medir el recorrido en GPUs de verdad (integradas y de teléfono) con `capturar.mjs` de la skill
   `mundo-procedural`, y pensar si las Tuberías de Bash o las Transmisiones tienen un mundo que mostrar.

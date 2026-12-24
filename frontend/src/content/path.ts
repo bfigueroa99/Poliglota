@@ -33,8 +33,8 @@ export const PATH: readonly PathStage[] = [
   {
     id: 'programar',
     title: 'Programar',
-    why: 'Python para aprender a pensar como programador; JavaScript y TypeScript, el lenguaje de la web; y Git, para guardar cada versión de tu trabajo y compartirlo.',
-    tracks: ['python', 'javascript', 'typescript', 'git'],
+    why: 'Python para aprender a pensar como programador; JavaScript y TypeScript, el lenguaje de la web; Java, el de los primeros ramos de informática; y Git, para guardar cada versión de tu trabajo y compartirlo.',
+    tracks: ['python', 'javascript', 'typescript', 'java', 'git'],
   },
   {
     id: 'fundamentos',

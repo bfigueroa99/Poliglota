@@ -1,0 +1,1888 @@
+{
+  "id": "java",
+  "name": "Java",
+  "glyph": "Jv",
+  "color": "#f89820",
+  "tagline": "Clases, objetos y tipos: el lenguaje de los primeros ramos de informática.",
+  "syntax": "java",
+  "area": "languages",
+  "worlds": [
+    {
+      "id": "fundamentos",
+      "title": "Fundamentos",
+      "description": "main, los tipos y la división entera; cómo decide y repite un programa; y los textos, que se comparan con equals.",
+      "levels": [
+        {
+          "id": "main-y-tipos",
+          "title": "main y tipos",
+          "lesson": "### El programa más chico\n\nEn Java todo vive dentro de una clase. El programa empieza en `main`:\n\n```java\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(\"¡Hola!\");\n    }\n}\n```\n\n`println` imprime y baja de línea; `print`, sin bajar. Cada instrucción termina con `;`.\n\n### Variables con tipo\n\nUna variable dice su tipo una vez, y no lo cambia:\n\n```java\nint edad = 20;            // enteros\ndouble nota = 5.5;        // decimales\nboolean aprobado = true;  // true o false\nchar letra = 'A';         // un carácter, comillas simples\nString nombre = \"Ana\";    // texto, comillas dobles\n```\n\n`final` la deja fija: `final int MAX = 3;`. Y con `var`, Java deduce el tipo del valor: `var n = 3;` es un `int`.\n\n### Dividir enteros\n\nEntre dos `int`, `/` da un `int`: bota los decimales. `7 / 2` es 3. Para tener 3.5, uno de los dos tiene que ser `double`: `7 / 2.0` o `(double) 7 / 2`. El resto lo da `%`: `7 % 2` es 1.\n\n> `+` con un texto pega: `\"nota: \" + 5` es `nota: 5`. Se va de izquierda a derecha, así que `\"a\" + 1 + 2` es `a12`.",
+          "demo": {
+            "kind": "code",
+            "code": "int total = 7;\nint amigos = 2;\nint entero = total / amigos;\ndouble justo = (double) total / amigos;\nSystem.out.println(entero);\nSystem.out.println(justo);",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "total": "7"
+                },
+                "say": "`total` es un `int`: guarda enteros, y nada más."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "amigos": "2"
+                },
+                "say": "`amigos`, también."
+              },
+              {
+                "line": 3,
+                "hi": "total / amigos",
+                "vars": {
+                  "entero": "3"
+                },
+                "say": "Entre dos `int`, la división da un `int`: el `.5` se pierde."
+              },
+              {
+                "line": 4,
+                "hi": "(double) total",
+                "vars": {
+                  "justo": "3.5"
+                },
+                "say": "`(double)` convierte el 7 en 7.0 antes de dividir: ahora sale 3.5."
+              },
+              {
+                "line": 5,
+                "out": "3",
+                "say": "Cada tipo se imprime a su manera: el entero, sin decimales."
+              },
+              {
+                "line": 6,
+                "out": "3.5",
+                "say": "Y el `double`, con ellos."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Dónde empieza a correr un programa de Java?",
+              "explain": "Java busca un método `main` con esa forma y corre lo que hay adentro. Lo demás corre solo si alguien lo llama.",
+              "options": [
+                "En el método main",
+                "En la primera línea del archivo",
+                "En el primer método de la clase",
+                "En el constructor de la clase"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El orden en el archivo no importa: Java busca `main`.",
+                "2": "Puede haber otros métodos antes: se busca el que se llama `main`.",
+                "3": "Un constructor corre cuando alguien hace `new`, no al empezar."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Los dos son `int`, así que la división también: 9 / 2 son 4 enteros, y el resto se pierde.",
+              "hint": "¿De qué tipo son `9` y `2`?",
+              "code": "System.out.println(9 / 2);",
+              "options": [
+                "4",
+                "4.5",
+                "5",
+                "4.0"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Para eso uno de los dos tendría que ser `double`: `9 / 2.0`.",
+                "2": "La división entera no redondea: corta.",
+                "3": "Un `int` se imprime sin punto."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el tipo de la variable.",
+              "explain": "`5.5` tiene decimales: en Java, un literal así es `double`. Un `float` llevaría una `f` al final.",
+              "hint": "No cabe en un `int`.",
+              "code": "___ nota = 5.5;\nSystem.out.println(nota);",
+              "answers": [
+                "double",
+                "var",
+                "final double",
+                "final var",
+                "Double"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`%` da el resto de la división: 17 son tres veces 5 y sobran 2.",
+              "code": "System.out.println(17 % 5);",
+              "answers": [
+                "2"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`3.7` es un `double` y `int` no guarda decimales. Java no los bota sin que se lo pidas: hay que escribir `(int) 3.7`, que da 3.",
+              "code": [
+                "int a = 3;",
+                "double b = a;",
+                "int c = 3.7;",
+                "System.out.println(a + b);"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "De `int` a `double` no se pierde nada, así que Java convierte solo.",
+                "3": "Sumar un `int` con un `double` da un `double`: eso está permitido."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Se evalúa de izquierda a derecha: `\"total: \" + 1` ya es un texto, `total: 1`, y al sumarle 2 se pega un `2`.",
+              "code": "System.out.println(\"total: \" + 1 + 2);",
+              "options": [
+                "total: 12",
+                "total: 3",
+                "total: 1 2",
+                "No compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Para sumar antes hacen falta paréntesis: `\"total: \" + (1 + 2)`.",
+                "2": "`+` pega sin poner espacios.",
+                "3": "Pegar un número a un texto está permitido: Java lo convierte."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el programa que imprime `¡Hola!`.",
+              "explain": "La clase envuelve a `main` y `main` a la instrucción. Cada llave se cierra en orden contrario.",
+              "lines": [
+                "public class Main {",
+                "    public static void main(String[] args) {",
+                "        System.out.println(\"¡Hola!\");",
+                "    }",
+                "}"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué diferencia hay entre `'A'` y `\"A\"`?",
+              "explain": "Las comillas simples son para **un** carácter (`char`) y las dobles, para un texto (`String`), aunque tenga una sola letra.",
+              "options": [
+                "La primera es un char y la segunda, un String",
+                "Ninguna: son lo mismo",
+                "La primera es un String y la segunda, un char",
+                "La primera no compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En JavaScript o Python sí da igual; en Java son tipos distintos.",
+                "2": "Es al revés: las dobles son las de `String`.",
+                "3": "`'A'` es válido: es un `char`. Lo que no compila es `'AB'`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`(int)` corta los decimales, no redondea: 3.9 queda en 3.",
+              "code": "double precio = 3.9;\nSystem.out.println((int) precio);",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`final` deja la variable fija: una vez que vale 3, no se le puede asignar otro valor.",
+              "code": [
+                "final int MAX = 3;",
+                "int usados = 1;",
+                "usados = usados + 1;",
+                "MAX = 5;"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Declarar una constante así está bien.",
+                "2": "`usados` no es `final`: puede cambiar."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "El promedio de 5 y 6 tiene que ser `5.5`, pero imprime `5.0`. Arregla la línea.",
+              "explain": "`(a + b) / 2` se calcula entre enteros, da 5, y recién ahí se guarda como 5.0. Con `2.0`, la división ya es entre `double`.",
+              "hint": "Basta con que uno de los dos lados de `/` sea `double`.",
+              "code": [
+                "int a = 5;",
+                "int b = 6;",
+                "double promedio = (a + b) / 2;",
+                "System.out.println(promedio);"
+              ],
+              "answer": 2,
+              "answers": [
+                "double promedio = (a + b) / 2.0;",
+                "double promedio = (double) (a + b) / 2;",
+                "double promedio = (a + b) / (double) 2;",
+                "double promedio = (a + b) / 2d;",
+                "double promedio = (a + b) / 2.;",
+                "double promedio = 1.0 * (a + b) / 2;",
+                "double promedio = (a + b) * 0.5;",
+                "double promedio = 0.5 * (a + b);",
+                "double promedio = ((double) a + b) / 2;",
+                "double promedio = ((double) (a + b)) / 2;",
+                "double promedio = (double)(a + b) / 2.0;",
+                "var promedio = (a + b) / 2.0;"
+              ],
+              "lineFeedback": {
+                "0": "Los datos son enteros y está bien: lo que hay que mirar es la división.",
+                "3": "Imprime lo que se calculó arriba."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El puente mide lo que diga `largo`, y el hueco es de 3.5 metros. ¿Qué va para que alcance?",
+              "explain": "Entre dos `int`, `7 / 2` da 3 antes de guardarse en el `double`. Con `2.0` la división conserva el medio metro.",
+              "scene": "puente",
+              "code": "double largo = ___;\nSystem.out.println(\"largo = \" + largo);",
+              "options": [
+                "7 / 2.0",
+                "7 / 2",
+                "(double) (7 / 2)"
+              ],
+              "answer": 0,
+              "outputs": [
+                "largo = 3.5 → llega justo",
+                "largo = 3.0 → le falta medio metro",
+                "largo = 3.0 → le falta medio metro"
+              ],
+              "feedback": {
+                "1": "Los dos son `int`: da 3, y al guardarlo queda 3.0.",
+                "2": "La conversión llega tarde: primero se calcula `7 / 2`, que ya es 3."
+              }
+            }
+          ]
+        },
+        {
+          "id": "decidir-y-repetir",
+          "title": "Decidir y repetir",
+          "lesson": "### Decidir\n\nLa condición de un `if` va entre paréntesis y tiene que ser un `boolean`: ni un número ni un texto.\n\n```java\nif (nota >= 4.0) {\n    System.out.println(\"aprueba\");\n} else {\n    System.out.println(\"reprueba\");\n}\n```\n\nSe combinan con `&&` (y), `||` (o) y `!` (no). Para elegir entre valores fijos está `switch`, que con flechas no necesita `break`:\n\n```java\nString dia = switch (n) {\n    case 6, 7 -> \"finde\";\n    default -> \"semana\";\n};\n```\n\n### Repetir\n\n- `for (int i = 0; i < 3; i++)` da tres vueltas: 0, 1 y 2.\n- `while (condición)` repite mientras se cumpla.\n- `for (int n : notas)` recorre un arreglo sin índice.\n\n### Arreglos\n\n```java\nint[] notas = {4, 6, 7};\nnotas[0] = 5;\nSystem.out.println(notas.length);   // 3\n```\n\nSe cuentan desde 0, así que el último es `notas[notas.length - 1]`. Pasarse lanza `ArrayIndexOutOfBoundsException`.\n\n> Un arreglo tiene largo fijo. `new int[3]` parte con tres ceros.",
+          "demo": {
+            "kind": "code",
+            "code": "int[] notas = {4, 6, 7};\nint altas = 0;\nfor (int n : notas) {\n    if (n >= 6) {\n        altas++;\n    }\n}\nSystem.out.println(altas);",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "notas": "[4, 6, 7]"
+                },
+                "say": "Un arreglo de tres `int`."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "altas": "0"
+                },
+                "say": "`altas` cuenta desde cero."
+              },
+              {
+                "line": 4,
+                "hi": "n >= 6",
+                "vars": {
+                  "n": "4"
+                },
+                "say": "Primera vuelta: `n` es 4. `4 >= 6` es falso, así que no entra."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "n": "6",
+                  "altas": "1"
+                },
+                "say": "Segunda: 6 sí cumple, y `altas` sube a 1."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "n": "7",
+                  "altas": "2"
+                },
+                "say": "Tercera: 7 también."
+              },
+              {
+                "line": 8,
+                "vars": {
+                  "n": null
+                },
+                "out": "2",
+                "say": "No quedan notas: el `for` termina, y `n` deja de existir."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`i` toma 0, 1 y 2. Cuando llega a 3, `3 < 3` es falso y el ciclo termina.",
+              "code": "for (int i = 0; i < 3; i++) {\n    System.out.print(i + \" \");\n}",
+              "options": [
+                "0 1 2",
+                "1 2 3",
+                "0 1 2 3",
+                "0 1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El ciclo parte en `i = 0`.",
+                "2": "Con `<`, el 3 no entra. Con `<=`, sí.",
+                "3": "`2 < 3` es verdadero: el 2 también se imprime."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para recorrer todo el arreglo, sin pasarse.",
+              "explain": "`length` es el largo del arreglo, 3. Los índices van de 0 a 2, así que la condición es `i < notas.length`. En un arreglo va sin paréntesis.",
+              "hint": "El largo de un arreglo, sin paréntesis.",
+              "code": "int[] notas = {4, 6, 7};\nint suma = 0;\nfor (int i = 0; i < notas.___; i++) {\n    suma += notas[i];\n}\nSystem.out.println(suma);",
+              "answers": [
+                "length"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "Entra a la primera condición que se cumple: `15 >= 10` es verdadera, así que imprime `B` y no mira más.",
+              "code": "int puntos = 15;\nif (puntos >= 20) {\n    System.out.println(\"A\");\n} else if (puntos >= 10) {\n    System.out.println(\"B\");\n} else if (puntos >= 5) {\n    System.out.println(\"C\");\n}",
+              "answers": [
+                "B"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "La condición de un `if` tiene que ser un `boolean`, y `vidas` es un `int`. En C o JavaScript un 3 cuenta como verdadero; en Java hay que escribir la pregunta: `vidas > 0`.",
+              "code": [
+                "int vidas = 3;",
+                "if (vidas) {",
+                "    System.out.println(\"sigues\");",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "`int vidas = 3;` está bien declarado.",
+                "2": "Imprime un texto: eso está bien."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa al correr esto?",
+              "explain": "Hay tres notas, en los lugares 0, 1 y 2. El lugar 3 no existe, y Java lo revisa mientras corre: lanza `ArrayIndexOutOfBoundsException`.",
+              "code": "int[] notas = {4, 6, 7};\nSystem.out.println(notas[3]);",
+              "options": [
+                "Lanza ArrayIndexOutOfBoundsException",
+                "Imprime 7",
+                "Imprime 0",
+                "No compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El 7 está en `notas[2]`: se cuenta desde 0.",
+                "2": "Eso no pasa en Java: nunca lee fuera del arreglo.",
+                "3": "El compilador no revisa los índices: se sabe al correr."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "Se divide por 2 hasta llegar a 1: 8, 4, 2, 1. Son tres vueltas.",
+              "code": "int n = 8;\nint vueltas = 0;\nwhile (n > 1) {\n    n = n / 2;\n    vueltas++;\n}\nSystem.out.println(vueltas);",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el método que devuelve el mayor de un arreglo.",
+              "explain": "Parte con el primero como candidato y lo cambia cada vez que aparece uno más grande. Devuelve recién cuando los vio todos.",
+              "lines": [
+                "static int mayor(int[] v) {",
+                "    int m = v[0];",
+                "    for (int x : v)",
+                "        if (x > m) m = x;",
+                "    return m;",
+                "}"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`case 6, 7` junta los dos valores, y con la flecha no hay que poner `break`: corre solo lo suyo.",
+              "code": "int dia = 6;\nString tipo = switch (dia) {\n    case 6, 7 -> \"finde\";\n    default -> \"semana\";\n};\nSystem.out.println(tipo);",
+              "options": [
+                "finde",
+                "semana",
+                "findesemana",
+                "No compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "6 está en la lista del primer `case`.",
+                "2": "Eso pasaría con los `case` de dos puntos y sin `break`. Con flecha no sigue de largo.",
+                "3": "Este `switch` que devuelve un valor existe desde Java 14."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para sumar solo los pares.",
+              "explain": "`n % 2` es el resto de dividir por 2: 0 en los pares. Se compara con `==`.",
+              "code": "int suma = 0;\nfor (int n = 1; n <= 6; n++) {\n    if (n % 2 ___ 0) {\n        suma += n;\n    }\n}\nSystem.out.println(suma);",
+              "answers": [
+                "=="
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que contar cuántas notas son 7, pero el programa se cae. ¿Qué línea está mal?",
+              "explain": "Con `<=`, la última vuelta usa `i = 3`, y `notas[3]` no existe. Los índices llegan hasta `length - 1`: va `<`.",
+              "code": [
+                "int[] notas = {7, 4, 7};",
+                "int sietes = 0;",
+                "for (int i = 0; i <= notas.length; i++) {",
+                "    if (notas[i] == 7) sietes++;",
+                "}",
+                "System.out.println(sietes);"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Contar desde 0 está bien.",
+                "3": "La excepción sale de aquí, pero por el índice que le llega: mira de dónde viene `i`."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir los tres nombres, pero después del último se cae. Arregla la línea.",
+              "explain": "Los lugares son 0, 1 y 2, y `length` es 3: la condición tiene que ser `<`.",
+              "code": [
+                "String[] tripulacion = {\"Ana\", \"Beto\", \"Caro\"};",
+                "for (int i = 0; i <= tripulacion.length; i++) {",
+                "    System.out.println(tripulacion[i]);",
+                "}"
+              ],
+              "answer": 1,
+              "answers": [
+                "for (int i = 0; i < tripulacion.length; i++) {",
+                "for (int i = 0; i <= tripulacion.length - 1; i++) {",
+                "for (int i = 0; i != tripulacion.length; i++) {",
+                "for (int i = 0; i < tripulacion.length; ++i) {",
+                "for (int i = 0; i < tripulacion.length; i += 1) {",
+                "for (int i = 0; i < 3; i++) {",
+                "for (int i = 0; i <= 2; i++) {",
+                "for (int i = 0; tripulacion.length > i; i++) {"
+              ],
+              "lineFeedback": {
+                "0": "El arreglo tiene sus tres nombres.",
+                "2": "Imprime el nombre del lugar `i`: está bien si `i` existe."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "Hay tres láseres y el robot los apaga uno por uno. ¿Qué va en el hueco para que no quede ninguno?",
+              "explain": "Los láseres están en los lugares 0, 1 y 2. `i < laser.length` los recorre todos; con `length - 1`, el último queda prendido.",
+              "scene": "laser",
+              "code": "boolean[] laser = {true, true, true};\nfor (int i = 0; ___; i++) laser[i] = false;\nint prendidos = 0;\nfor (boolean l : laser) if (l) prendidos++;\nSystem.out.println(\"prendidos: \" + prendidos);",
+              "options": [
+                "i < laser.length",
+                "i < laser.length - 1",
+                "i > laser.length"
+              ],
+              "answer": 0,
+              "outputs": [
+                "prendidos: 0 → el camino está libre",
+                "para en 2 → prendidos: 1",
+                "0 > 3 es falso, no da ni una vuelta → prendidos: 3"
+              ],
+              "feedback": {
+                "1": "Con `length - 1` se salta el último, el del lugar 2.",
+                "2": "La condición se mira antes de la primera vuelta, y parte siendo falsa."
+              }
+            }
+          ]
+        },
+        {
+          "id": "strings",
+          "title": "Strings",
+          "lesson": "### Un texto es un objeto\n\n`String` empieza con mayúscula porque es una clase, y trae sus métodos:\n\n```java\nString s = \"Peuco\";\ns.length();          // 5\ns.charAt(0);         // 'P'\ns.substring(0, 3);   // \"Peu\": del 0 al 2, el 3 no entra\ns.toUpperCase();     // \"PEUCO\"\ns.contains(\"uc\");    // true\n```\n\n### No cambia nunca\n\nUn `String` es **inmutable**: sus métodos devuelven uno nuevo y el original queda igual. Hay que guardar el resultado:\n\n```java\ns.toUpperCase();        // se pierde\ns = s.toUpperCase();    // ahora sí\n```\n\n### Comparar textos\n\n`==` entre objetos pregunta si son **el mismo objeto**, no si dicen lo mismo. Para el contenido está `equals`:\n\n```java\nString a = new String(\"hola\");\nString b = new String(\"hola\");\na == b        // false: son dos objetos\na.equals(b)   // true: dicen lo mismo\n```\n\nLo traicionero es que a veces `==` funciona: Java reutiliza los textos escritos en el código. Pero uno que llega del teclado o de un archivo es otro objeto.\n\n> Escribe `\"si\".equals(respuesta)`, con el texto fijo adelante: si `respuesta` es `null`, da `false` en vez de caerse.",
+          "demo": {
+            "kind": "code",
+            "code": "String a = new String(\"hola\");\nString b = new String(\"hola\");\nString c = a;\nSystem.out.println(a == b);\nSystem.out.println(a == c);\nSystem.out.println(a.equals(b));",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "a": "objeto 1: \"hola\""
+                },
+                "say": "`new` crea un objeto, y `a` apunta a él."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "b": "objeto 2: \"hola\""
+                },
+                "say": "Otro `new`, otro objeto, aunque diga lo mismo."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "c": "objeto 1: \"hola\""
+                },
+                "say": "`c = a` no copia el texto: apunta al mismo objeto que `a`."
+              },
+              {
+                "line": 4,
+                "hi": "a == b",
+                "out": "false",
+                "say": "`==` pregunta si son el mismo objeto: el 1 y el 2 no lo son."
+              },
+              {
+                "line": 5,
+                "hi": "a == c",
+                "out": "true",
+                "say": "`a` y `c` sí: los dos apuntan al objeto 1."
+              },
+              {
+                "line": 6,
+                "hi": "a.equals(b)",
+                "out": "true",
+                "say": "`equals` compara letra por letra. Es lo que casi siempre quieres."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`length()` cuenta los caracteres: `Peuco` tiene 5. En un `String` va con paréntesis; en un arreglo, sin ellos.",
+              "code": "String s = \"Peuco\";\nSystem.out.println(s.length());",
+              "answers": [
+                "5"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cómo preguntas si dos `String` dicen lo mismo?",
+              "explain": "`equals` compara el contenido. `==` pregunta si son el mismo objeto.",
+              "options": [
+                "a.equals(b)",
+                "a == b",
+                "a = b",
+                "a.same(b)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pregunta si son el mismo objeto: puede dar `false` con textos iguales.",
+                "2": "Un solo `=` asigna: no pregunta nada.",
+                "3": "Ese método no existe en `String`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`toUpperCase` devuelve un texto nuevo, y aquí nadie lo guarda. `s` sigue igual, porque un `String` no cambia.",
+              "hint": "¿Quién guarda el resultado?",
+              "code": "String s = \"hola\";\ns.toUpperCase();\nSystem.out.println(s);",
+              "options": [
+                "hola",
+                "HOLA",
+                "Hola",
+                "No compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Haría falta guardarlo: `s = s.toUpperCase();`.",
+                "2": "Ese método pasa todo a mayúsculas, no solo la primera. Y además, el resultado se perdió.",
+                "3": "Java permite ignorar lo que devuelve un método."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`substring(0, 3)` toma los lugares 0, 1 y 2. El segundo número es donde se detiene, y no entra.",
+              "hint": "El lugar 3 no se incluye.",
+              "code": "String s = \"planeta\";\nSystem.out.println(s.substring(0, 3));",
+              "answers": [
+                "pla"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con el método que pregunta si dicen exactamente lo mismo.",
+              "explain": "`equals` compara el contenido de los dos textos.",
+              "code": "String clave = new String(\"luna\");\nSystem.out.println(clave.___(\"luna\"));",
+              "answers": [
+                "equals",
+                "contentEquals"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El jugador escribe `si`, pero el programa nunca imprime `¡vamos!`. ¿Qué línea está mal?",
+              "explain": "Lo que llega del teclado es un objeto nuevo, distinto del `\"si\"` del código: `==` da `false`. Va `respuesta.equals(\"si\")`.",
+              "code": [
+                "Scanner teclado = new Scanner(System.in);",
+                "String respuesta = teclado.nextLine();",
+                "if (respuesta == \"si\") {",
+                "    System.out.println(\"¡vamos!\");",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Así se lee del teclado.",
+                "1": "`nextLine` devuelve lo que se escribió, sin el salto de línea."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`charAt` cuenta desde 0: en `sol`, la `s` es el 0, la `o` el 1 y la `l` el 2.",
+              "code": "System.out.println(\"sol\".charAt(1));",
+              "options": [
+                "o",
+                "s",
+                "l",
+                "so"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa está en el lugar 0.",
+                "2": "Esa está en el lugar 2.",
+                "3": "`charAt` da un solo carácter. Para un trozo está `substring`."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el método que da vuelta un texto.",
+              "explain": "Parte con un texto vacío y le va pegando las letras desde la última, que está en `length() - 1`, hasta la 0.",
+              "lines": [
+                "static String alReves(String s) {",
+                "    String r = \"\";",
+                "    for (int i = s.length() - 1; i >= 0; i--)",
+                "        r = r + s.charAt(i);",
+                "    return r;",
+                "}"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`trim` devuelve el texto sin los espacios de los bordes, y aquí sí se guarda. Quedan las 3 letras.",
+              "code": "String s = \"  ana \";\ns = s.trim();\nSystem.out.println(s.length());",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "`respuesta` es `null`. ¿Cuál de estas da `false` sin caerse?",
+              "explain": "Se le pide `equals` al texto fijo, que existe. Comparado con `null`, da `false`. Al revés, se le pediría a `null`, y eso lanza `NullPointerException`.",
+              "options": [
+                "\"si\".equals(respuesta)",
+                "respuesta.equals(\"si\")",
+                "respuesta.length() == 0",
+                "respuesta.isEmpty()"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`respuesta` es `null`: no hay a quién pedirle `equals`, y se cae.",
+                "2": "`null` no tiene largo: lanza `NullPointerException`.",
+                "3": "`null` no es un texto vacío: no hay ningún texto."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`nombre` tiene que quedar en mayúsculas, pero imprime `peuco`. Arregla la línea.",
+              "explain": "Los métodos de `String` devuelven un texto nuevo: hay que guardarlo.",
+              "hint": "¿Dónde queda lo que devuelve `toUpperCase`?",
+              "code": [
+                "String nombre = \"peuco\";",
+                "nombre.toUpperCase();",
+                "System.out.println(nombre);"
+              ],
+              "answer": 1,
+              "answers": [
+                "nombre = nombre.toUpperCase();"
+              ],
+              "lineFeedback": {
+                "0": "El dato parte en minúsculas, como dice la consigna.",
+                "2": "Imprime lo que hay en `nombre`: el problema es que `nombre` no cambió."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "Peuco dicta la clave y la compactadora la compara con la suya. ¿Qué va en el hueco para que se detenga?",
+              "explain": "`dictada` se creó mientras corría: dice `alto`, pero es otro objeto. `==` pregunta si es el mismo; `equals`, si dice lo mismo.",
+              "scene": "compactadora",
+              "code": "String clave = \"alto\";\nString dictada = new String(\"alto\");\nif (___) System.out.println(\"me detengo\");\nelse System.out.println(\"sigo cerrando\");",
+              "options": [
+                "clave.equals(dictada)",
+                "clave == dictada",
+                "clave.length() == 0"
+              ],
+              "answer": 0,
+              "outputs": [
+                "\"alto\" y \"alto\" → me detengo",
+                "son dos objetos: false → sigo cerrando",
+                "4 == 0 es false → sigo cerrando"
+              ],
+              "feedback": {
+                "1": "Dicen lo mismo, pero son dos objetos distintos: `==` da `false`.",
+                "2": "Eso pregunta si la clave está vacía, y no lo está."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-fundamentos",
+          "title": "Jefe: Fundamentos",
+          "lesson": "### Repaso del mundo\n\n- El programa empieza en `main`. Cada variable tiene un tipo, y no cambia.\n- Entre dos `int`, `/` corta los decimales; `%` da el resto.\n- La condición de un `if` o un `while` es un `boolean`: `vidas > 0`, no `vidas`.\n- Un arreglo va de `0` a `length - 1`. Pasarse lanza `ArrayIndexOutOfBoundsException`.\n- Un `String` no cambia: sus métodos devuelven otro. Y se compara con `equals`, no con `==`.\n\n```java\nString[] claves = {\"sol\", \"luna\"};\nfor (String c : claves) {\n    if (c.equals(\"luna\")) {\n        System.out.println(c.length());   // 4\n    }\n}\n```\n\n> `length` en un arreglo, `length()` en un `String`.",
+          "demo": {
+            "kind": "code",
+            "code": "String[] claves = {\"sol\", \"luna\"};\nint letras = 0;\nfor (String c : claves) {\n    letras += c.length();\n}\ndouble media = letras / 2;\nSystem.out.println(media);\nSystem.out.println(letras / 2.0);",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "claves": "[\"sol\", \"luna\"]"
+                },
+                "say": "Un arreglo con dos textos."
+              },
+              {
+                "line": 4,
+                "hi": "c.length()",
+                "vars": {
+                  "c": "\"sol\"",
+                  "letras": "3"
+                },
+                "say": "El `for` los recorre: `sol` tiene 3 letras."
+              },
+              {
+                "line": 4,
+                "vars": {
+                  "c": "\"luna\"",
+                  "letras": "7"
+                },
+                "say": "`luna` suma 4: van 7."
+              },
+              {
+                "line": 6,
+                "hi": "letras / 2",
+                "vars": {
+                  "c": null,
+                  "media": "3.0"
+                },
+                "say": "`letras / 2` es entre enteros: da 3, y recién después se guarda como 3.0."
+              },
+              {
+                "line": 7,
+                "out": "3.0",
+                "say": "Se perdió medio, aunque la variable fuera `double`."
+              },
+              {
+                "line": 8,
+                "hi": "letras / 2.0",
+                "out": "3.5",
+                "say": "Con `2.0`, la división conserva los decimales."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`7 / 2` son 3 y `7 % 2` es 1. Los paréntesis hacen que se sumen como números: 4.",
+              "code": "System.out.println(\"r\" + (7 / 2 + 7 % 2));",
+              "answers": [
+                "r4"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`a` y `b` dicen lo mismo, pero cada `new` creó su objeto: `==` da `false` y `equals`, `true`.",
+              "code": "String a = new String(\"sol\");\nString b = new String(\"sol\");\nSystem.out.println((a == b) + \" \" + a.equals(b));",
+              "options": [
+                "false true",
+                "true true",
+                "true false",
+                "false false"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`==` no compara el contenido: son dos objetos.",
+                "2": "Es al revés: el que compara el contenido es `equals`.",
+                "3": "`equals` compara letra por letra, y son iguales."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`charAt` da un `char`, y no se puede guardar en un `String`. Va `char c`, o `s.substring(0, 1)` si se quiere un texto.",
+              "code": [
+                "String s = \"sol\";",
+                "int n = s.length();",
+                "String c = s.charAt(0);",
+                "System.out.println(n + c);"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`length()` da un `int`: está bien.",
+                "3": "Pegar un número y un texto con `+` está permitido."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que imprima `luna`, la última.",
+              "explain": "El último lugar es `length - 1`: con dos claves, el 1.",
+              "code": "String[] claves = {\"sol\", \"luna\"};\nSystem.out.println(claves[claves.length ___]);",
+              "answers": [
+                "- 1"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el método que cuenta cuántas veces está `buscado` en el arreglo.",
+              "explain": "El contador parte en 0, sube cuando el texto coincide y se devuelve al final. Se compara con `equals`.",
+              "lines": [
+                "static int contar(String[] v, String buscado) {",
+                "    int n = 0;",
+                "    for (String s : v)",
+                "        if (s.equals(buscado)) n++;",
+                "    return n;",
+                "}"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "La primera vuelta que se cumple es `i = 3`: `break` sale del ciclo, y `i` se imprimió justo antes.",
+              "hint": "Prueba con 1, 2, 3…",
+              "code": "for (int i = 1; i < 10; i++) {\n    if (i * i > 8) {\n        System.out.println(i);\n        break;\n    }\n}",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`replace` devuelve un texto nuevo, y se guardó en `t`. `s` sigue como estaba.",
+              "code": "String s = \"casa\";\nString t = s.replace(\"ca\", \"co\");\nSystem.out.println(s + \" \" + t);",
+              "options": [
+                "casa cosa",
+                "cosa cosa",
+                "casa casa",
+                "cosa casa"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un `String` no cambia: `s` sigue siendo `casa`.",
+                "2": "El resultado se guardó en `t`, que sí tiene el cambio.",
+                "3": "Es al revés: el cambio está en `t`."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir el promedio, `4.5`, pero imprime `4.0`. ¿Qué línea está mal?",
+              "explain": "`suma` y `length` son `int`: `9 / 2` da 4 antes de guardarse. Va `(double) suma / notas.length`.",
+              "code": [
+                "int[] notas = {4, 5};",
+                "int suma = 0;",
+                "for (int n : notas) suma += n;",
+                "double promedio = suma / notas.length;",
+                "System.out.println(promedio);"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "La suma de enteros puede ser un `int`. Lo que se pierde, se pierde al dividir.",
+                "2": "La suma está bien: da 9."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Se escribe la clave correcta y tiene que imprimir `pasa`, pero imprime `alto`. Arregla la línea.",
+              "explain": "`new String` hace lo mismo que leer del teclado: otro objeto con el mismo texto. Se compara con `equals`.",
+              "code": [
+                "String escrita = new String(\"luna\");",
+                "if (escrita == \"luna\") {",
+                "    System.out.println(\"pasa\");",
+                "} else {",
+                "    System.out.println(\"alto\");",
+                "}"
+              ],
+              "answer": 1,
+              "answers": [
+                "if (escrita.equals(\"luna\")) {",
+                "if (\"luna\".equals(escrita)) {",
+                "if (escrita.contentEquals(\"luna\")) {",
+                "if (escrita.equals(\"luna\") == true) {",
+                "if (escrita.compareTo(\"luna\") == 0) {",
+                "if (escrita.equalsIgnoreCase(\"luna\")) {",
+                "if (\"luna\".equalsIgnoreCase(escrita)) {"
+              ],
+              "lineFeedback": {
+                "0": "La clave es la correcta. Está hecha con `new` para que se parezca a una que llegó del teclado: déjala así.",
+                "4": "Imprime lo que le toca: lo que falla es la comparación."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clases-y-objetos",
+      "title": "Clases y objetos",
+      "description": "Clases y constructores, static y private, ArrayList, null y por qué == no es equals.",
+      "levels": [
+        {
+          "id": "clases-y-constructores",
+          "title": "Clases y constructores",
+          "lesson": "### Una clase es el plano\n\nUna clase dice qué datos tiene un objeto (sus **campos**) y qué sabe hacer (sus **métodos**). Con `new` se construye uno:\n\n```java\nclass Nave {\n    String nombre;\n    int combustible = 100;\n\n    Nave(String nombre) {        // el constructor\n        this.nombre = nombre;\n    }\n\n    void viajar(int gasto) {\n        combustible -= gasto;\n    }\n}\n\nNave n = new Nave(\"Cóndor\");\nn.viajar(30);\nSystem.out.println(n.combustible);   // 70\n```\n\nEl **constructor** se llama igual que la clase y no lleva tipo, ni siquiera `void`. `this` es el objeto que se está usando: `this.nombre` es el campo, y `nombre` a secas, el parámetro.\n\n### Si no escribes un constructor\n\nJava pone uno vacío. Los campos sin valor parten en `0`, `false` o `null`. Pero en cuanto escribes uno, el vacío desaparece: `new Nave()` ya no compila.\n\n### La variable guarda una referencia\n\n`Nave b = a;` no copia la nave: las dos variables apuntan al **mismo** objeto, y lo que cambia por una se ve por la otra.\n\n> `nombre = nombre;` dentro del constructor compila y no hace nada: el parámetro se asigna a sí mismo. Falta el `this.`.",
+          "demo": {
+            "kind": "code",
+            "code": "class Nave {\n    int combustible = 100;\n\n    void viajar(int gasto) {\n        combustible -= gasto;\n    }\n}\n\nNave a = new Nave();\nNave b = a;\nb.viajar(30);\nSystem.out.println(a.combustible);",
+            "steps": [
+              {
+                "line": 9,
+                "hi": "new Nave()",
+                "vars": {
+                  "a": "Nave 1",
+                  "Nave 1": "combustible: 100"
+                },
+                "say": "`new` construye una nave a partir de la clase. `a` apunta a ella."
+              },
+              {
+                "line": 10,
+                "vars": {
+                  "b": "Nave 1"
+                },
+                "say": "`b = a` no copia nada: ahora las dos apuntan a la misma nave."
+              },
+              {
+                "line": 11,
+                "say": "`b.viajar(30)` corre el método sobre esa nave."
+              },
+              {
+                "line": 5,
+                "hi": "combustible -= gasto",
+                "vars": {
+                  "Nave 1": "combustible: 70"
+                },
+                "say": "Adentro del método, `combustible` es el campo de la nave que lo llamó."
+              },
+              {
+                "line": 12,
+                "hi": "a.combustible",
+                "out": "70",
+                "say": "Por `a` también se ve: hay una sola nave."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "En `Nave n = new Nave(\"Cóndor\");`, ¿qué hace `new`?",
+              "explain": "`Nave` es el plano y `new` construye un objeto con él, corriendo el constructor. `n` guarda la referencia a ese objeto.",
+              "options": [
+                "Construye un objeto de la clase Nave",
+                "Declara la clase Nave",
+                "Copia una nave que ya existía",
+                "Reserva la memoria, pero sin correr el constructor"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La clase se declara con `class`. Aquí se usa.",
+                "2": "No parte de otro objeto: hace uno desde cero.",
+                "3": "El constructor siempre corre con `new`: por eso recibe `\"Cóndor\"`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "Parte con 100, gasta 30 y después 20: quedan 50.",
+              "code": "class Nave {\n    int combustible = 100;\n    void viajar(int gasto) { combustible -= gasto; }\n}\n\nNave n = new Nave();\nn.viajar(30);\nn.viajar(20);\nSystem.out.println(n.combustible);",
+              "answers": [
+                "50"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el constructor para que el campo reciba lo que llega.",
+              "explain": "`this` es el objeto que se está construyendo. Hace falta porque el campo y el parámetro se llaman igual.",
+              "hint": "La palabra que nombra al propio objeto.",
+              "code": "class Nave {\n    String nombre;\n\n    Nave(String nombre) {\n        ___.nombre = nombre;\n    }\n}",
+              "answers": [
+                "this"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`b = a` hace que las dos apunten al mismo objeto. El cambio hecho por `b` se ve también por `a`.",
+              "code": "class Caja { int n = 1; }\n\nCaja a = new Caja();\nCaja b = a;\nb.n = 5;\nSystem.out.println(a.n);",
+              "options": [
+                "5",
+                "1",
+                "0",
+                "No compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría si `b` fuera una copia. En Java, asignar un objeto no lo copia.",
+                "2": "El campo partió en 1 y luego se cambió a 5.",
+                "3": "Se puede cambiar un campo desde afuera si no es `private`."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "Al escribir un constructor con un parámetro, el vacío que ponía Java desaparece. Hay que darle un nombre, `new Robot(\"R2\")`, o escribir también un constructor sin parámetros.",
+              "code": [
+                "class Robot {",
+                "    String nombre;",
+                "    Robot(String nombre) { this.nombre = nombre; }",
+                "}",
+                "",
+                "Robot r = new Robot();",
+                "System.out.println(r.nombre);"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "2": "El constructor está bien: usa `this` para distinguir el campo del parámetro.",
+                "6": "Leer el campo está bien. El problema es construir el robot."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál es un constructor de la clase `Nave`?",
+              "explain": "Se llama igual que la clase y no tiene tipo de retorno.",
+              "options": [
+                "Nave(int nivel) { … }",
+                "void Nave(int nivel) { … }",
+                "new Nave(int nivel) { … }",
+                "int constructor(int nivel) { … }"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con `void` compila, pero es un método cualquiera que se llama `Nave`: `new` no lo corre.",
+                "2": "`new` se usa para construir, no para declarar.",
+                "3": "No se llama `constructor`, sino igual que la clase, y sin tipo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "Un campo `int` sin valor parte en 0, y un `String` sin valor, en `null`.",
+              "hint": "¿Con qué parte un campo al que nadie le dio valor?",
+              "code": "class Piloto {\n    String nombre;\n    int vuelos;\n}\n\nPiloto p = new Piloto();\nSystem.out.println(p.nombre + \" \" + p.vuelos);",
+              "answers": [
+                "null 0"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la clase: su campo, el constructor que lo llena y el método que lo devuelve.",
+              "explain": "El campo se declara, el constructor lo llena con `this` y el método lo lee.",
+              "lines": [
+                "class Cuenta {",
+                "    int saldo;",
+                "    Cuenta(int saldo) { this.saldo = saldo; }",
+                "    int doble() { return saldo * 2; }",
+                "}"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Imprime `null` en vez de `Ana`. ¿Qué línea está mal?",
+              "explain": "Adentro del constructor, `nombre` es el parámetro: se asigna a sí mismo y el campo queda en `null`. Falta `this.nombre = nombre;`.",
+              "code": [
+                "class Piloto {",
+                "    String nombre;",
+                "    Piloto(String nombre) {",
+                "        nombre = nombre;",
+                "    }",
+                "}",
+                "",
+                "Piloto p = new Piloto(\"Ana\");",
+                "System.out.println(p.nombre);"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "El campo está bien declarado.",
+                "7": "Le pasa bien el nombre: el problema es qué hace el constructor con él."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para construir una nave de nivel 3.",
+              "explain": "`new` seguido del constructor, que recibe el nivel.",
+              "hint": "Son dos palabras.",
+              "code": "class Nave {\n    int nivel;\n    Nave(int nivel) { this.nivel = nivel; }\n}\n\nNave n = ___(3);\nSystem.out.println(n.nivel);",
+              "answers": [
+                "new Nave"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "El robot parte con 0 de batería y tiene que partir con lo que recibe. Imprime `0`. Arregla la línea.",
+              "explain": "El parámetro tapa al campo: sin `this`, la línea se asigna a sí misma. `this.bateria` es el campo.",
+              "code": [
+                "class Robot {",
+                "    int bateria;",
+                "    Robot(int bateria) {",
+                "        bateria = bateria;",
+                "    }",
+                "}",
+                "",
+                "System.out.println(new Robot(80).bateria);"
+              ],
+              "answer": 3,
+              "answers": [
+                "this.bateria = bateria;"
+              ],
+              "lineFeedback": {
+                "1": "El campo parte en 0, y está bien: lo tiene que llenar el constructor.",
+                "7": "Le pasa el 80 al constructor: está bien."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El reactor se construye con 5 de potencia. ¿Qué va en el hueco para que no arranque al máximo?",
+              "explain": "El campo parte en 100, y el parámetro se llama igual. Solo `this.potencia` cambia el campo.",
+              "scene": "reactor",
+              "code": "class Reactor {\n    int potencia = 100;\n    Reactor(int potencia) { ___; }\n}\n\nReactor r = new Reactor(5);\nSystem.out.println(\"potencia: \" + r.potencia);",
+              "options": [
+                "this.potencia = potencia",
+                "potencia = potencia",
+                "potencia = this.potencia"
+              ],
+              "answer": 0,
+              "outputs": [
+                "potencia: 5 → estable",
+                "el parámetro se asigna a sí mismo → potencia: 100",
+                "cambia el parámetro, no el campo → potencia: 100"
+              ],
+              "feedback": {
+                "1": "Las dos son el parámetro: el campo sigue en 100.",
+                "2": "Está al revés: copia el campo en el parámetro, que se pierde al terminar."
+              }
+            }
+          ]
+        },
+        {
+          "id": "static-y-private",
+          "title": "static y private",
+          "lesson": "### `static`: de la clase, no del objeto\n\nCada objeto tiene sus propios campos. Uno `static` es **uno solo para todos**, y se nombra con la clase:\n\n```java\nclass Nave {\n    static int fabricadas = 0;\n    int numero;\n\n    Nave() {\n        fabricadas++;\n        numero = fabricadas;\n    }\n}\n\nnew Nave();\nnew Nave();\nSystem.out.println(Nave.fabricadas);   // 2\n```\n\nUn método `static` se llama sin objeto, como `Math.max(3, 7)`. Por eso adentro no hay `this`, y no puede usar los campos de un objeto: ¿de cuál serían? `main` es `static`, y ahí aparece el error clásico: *non-static method cannot be referenced from a static context*.\n\n### `private`: que nadie lo toque\n\nUn campo `private` solo se usa desde su clase. Desde afuera se pasa por métodos, que pueden cuidar las reglas:\n\n```java\nclass Cuenta {\n    private int saldo = 0;\n\n    void depositar(int monto) {\n        if (monto > 0) saldo += monto;\n    }\n    int getSaldo() { return saldo; }\n}\n```\n\nAsí nadie puede dejar la cuenta con un saldo imposible.\n\n> Regla práctica: los campos, `private`; los métodos que otros necesitan, `public`.",
+          "demo": {
+            "kind": "code",
+            "code": "class Nave {\n    static int fabricadas = 0;\n    int numero;\n\n    Nave() {\n        fabricadas++;\n        numero = fabricadas;\n    }\n}\n\nNave a = new Nave();\nNave b = new Nave();\nSystem.out.println(a.numero);\nSystem.out.println(b.numero);\nSystem.out.println(Nave.fabricadas);",
+            "steps": [
+              {
+                "line": 2,
+                "vars": {
+                  "Nave.fabricadas": "0"
+                },
+                "say": "`static`: hay un solo `fabricadas`, y es de la clase. Existe antes de la primera nave."
+              },
+              {
+                "line": 11,
+                "vars": {
+                  "a.numero": "1",
+                  "Nave.fabricadas": "1"
+                },
+                "say": "La primera nave sube la cuenta común a 1 y anota ese número en su propio campo."
+              },
+              {
+                "line": 12,
+                "vars": {
+                  "b.numero": "2",
+                  "Nave.fabricadas": "2"
+                },
+                "say": "La segunda usa **la misma** cuenta: ya va en 2."
+              },
+              {
+                "line": 13,
+                "out": "1",
+                "say": "Cada nave tiene su `numero`: el de `a` no cambió."
+              },
+              {
+                "line": 14,
+                "out": "2",
+                "say": "El de `b` es otro."
+              },
+              {
+                "line": 15,
+                "hi": "Nave.fabricadas",
+                "out": "2",
+                "say": "Lo que es `static` se pide a la clase, no a un objeto."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`total` es de la clase: hay uno solo, y cada `new` le suma 1.",
+              "code": "class Robot {\n    static int total = 0;\n    Robot() { total++; }\n}\n\nnew Robot();\nnew Robot();\nnew Robot();\nSystem.out.println(Robot.total);",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué significa que un campo sea `static`?",
+              "explain": "Es de la clase: existe uno solo, y todos los objetos ven el mismo.",
+              "options": [
+                "Hay uno solo, compartido por todos los objetos",
+                "Su valor no puede cambiar",
+                "Solo se puede usar dentro de la clase",
+                "Cada objeto tiene el suyo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es `final`. Un campo `static` sí puede cambiar.",
+                "2": "Eso es `private`.",
+                "3": "Así son los campos sin `static`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`n` no es `static`: cada objeto tiene el suyo. `a.n` llegó a 2 y `b.n`, a 1.",
+              "code": "class Contador {\n    int n = 0;\n    void subir() { n++; }\n}\n\nContador a = new Contador();\nContador b = new Contador();\na.subir();\na.subir();\nb.subir();\nSystem.out.println(a.n + \" \" + b.n);",
+              "options": [
+                "2 1",
+                "3 3",
+                "2 2",
+                "1 1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría si `n` fuera `static`: habría uno solo.",
+                "2": "`b` llamó a `subir` una sola vez.",
+                "3": "`a` llamó a `subir` dos veces."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`main` es `static`: no hay ningún objeto, así que no puede llamar a `saludar`, que no lo es. Se arregla haciendo `saludar` `static`, o con `new Main().saludar()`.",
+              "hint": "¿Qué objeto estaría saludando?",
+              "code": [
+                "public class Main {",
+                "    void saludar() {",
+                "        System.out.println(\"hola\");",
+                "    }",
+                "",
+                "    public static void main(String[] args) {",
+                "        saludar();",
+                "    }",
+                "}"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "1": "Un método sin `static` es normal: se llama desde un objeto.",
+                "5": "`main` tiene que ser `static`: Java lo llama sin crear ningún objeto."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que nadie pueda cambiar el saldo desde afuera de la clase.",
+              "explain": "`private` deja el campo a la vista solo de su clase. Los demás pasan por `depositar`.",
+              "code": "class Cuenta {\n    ___ int saldo = 0;\n\n    void depositar(int monto) {\n        if (monto > 0) saldo += monto;\n    }\n}",
+              "answers": [
+                "private"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "El depósito negativo no pasa la condición: el saldo queda en 50.",
+              "code": "class Cuenta {\n    private int saldo = 0;\n    void depositar(int m) {\n        if (m > 0) saldo += m;\n    }\n    int getSaldo() { return saldo; }\n}\n\nCuenta c = new Cuenta();\nc.depositar(50);\nc.depositar(-20);\nSystem.out.println(c.getSaldo());",
+              "answers": [
+                "50"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué `Math.max(3, 7)` se llama sin hacer `new Math()`?",
+              "explain": "`max` es `static`: no necesita los datos de ningún objeto, solo lo que recibe.",
+              "options": [
+                "Porque max es static",
+                "Porque Math es una palabra del lenguaje",
+                "Porque max es private",
+                "Porque Java crea el objeto solo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`Math` es una clase como cualquier otra.",
+                "2": "Si fuera `private`, no se podría llamar desde afuera.",
+                "3": "No se crea ningún objeto: no hace falta."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la clase que cuenta cuántos boletos se han vendido.",
+              "explain": "El contador es `static`, uno solo para todos. El constructor lo sube y un método `static` lo cuenta sin necesitar un boleto.",
+              "lines": [
+                "class Boleto {",
+                "    private static int vendidos = 0;",
+                "    Boleto() { vendidos++; }",
+                "    static int cuantos() { return vendidos; }",
+                "}"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`clave` es `private`: fuera de `Caja` no se puede ni leer. Para eso están sus métodos, como `abre`.",
+              "code": [
+                "class Caja {",
+                "    private String clave = \"sol\";",
+                "    boolean abre(String c) { return clave.equals(c); }",
+                "}",
+                "public class Main {",
+                "    public static void main(String[] args) {",
+                "        Caja caja = new Caja();",
+                "        System.out.println(caja.abre(\"sol\"));",
+                "        System.out.println(caja.clave);",
+                "    }",
+                "}"
+              ],
+              "answer": 8,
+              "lineFeedback": {
+                "2": "Desde adentro de `Caja` sí se puede usar `clave`.",
+                "7": "`abre` no es `private`: se puede llamar desde afuera."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para llamar al método **desde la clase**, sin crear ningún objeto.",
+              "explain": "Un método `static` se llama con el nombre de la clase: `Conversor.aMetros(2)`.",
+              "code": "class Conversor {\n    static int aMetros(int km) { return km * 1000; }\n}\n\nSystem.out.println(___.aMetros(2));",
+              "answers": [
+                "Conversor"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `2 1`: `a` anotó dos puntos y `b`, uno. Pero imprime `3 3`. Arregla la línea.",
+              "explain": "Con `static` hay un solo `puntos` para todos los jugadores. Sin él, cada uno tiene el suyo.",
+              "code": [
+                "class Jugador {",
+                "    static int puntos = 0;",
+                "    void anotar() { puntos++; }",
+                "}",
+                "",
+                "Jugador a = new Jugador();",
+                "Jugador b = new Jugador();",
+                "a.anotar();",
+                "a.anotar();",
+                "b.anotar();",
+                "System.out.println(a.puntos + \" \" + b.puntos);"
+              ],
+              "answer": 1,
+              "answers": [
+                "int puntos = 0;",
+                "int puntos;",
+                "private int puntos = 0;",
+                "public int puntos = 0;",
+                "protected int puntos = 0;"
+              ],
+              "lineFeedback": {
+                "2": "Suma uno a `puntos`: está bien. La pregunta es de quién es ese campo.",
+                "10": "Imprime lo de cada uno: está bien."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "Cada compuerta de la nave tiene su seguro. ¿Qué va en el hueco para que abrir la de adentro no abra la de afuera?",
+              "explain": "Con `static`, las dos compuertas comparten un solo `abierta`. Como campo normal, cada una tiene el suyo.",
+              "scene": "esclusa",
+              "code": "class Compuerta {\n    ___;\n    void abrir() { abierta = true; }\n}\n\nCompuerta adentro = new Compuerta();\nCompuerta afuera = new Compuerta();\nadentro.abrir();\nSystem.out.println(\"afuera abierta: \" + afuera.abierta);",
+              "options": [
+                "boolean abierta",
+                "static boolean abierta",
+                "boolean abierta = true"
+              ],
+              "answer": 0,
+              "outputs": [
+                "afuera abierta: false → aire a salvo",
+                "una sola para las dos → afuera abierta: true",
+                "parte abierta → afuera abierta: true"
+              ],
+              "feedback": {
+                "1": "`static` es de la clase: al abrir una se abren todas.",
+                "2": "Así las dos parten abiertas."
+              }
+            }
+          ]
+        },
+        {
+          "id": "listas-y-null",
+          "title": "ArrayList, equals y null",
+          "lesson": "### Una lista que crece\n\nUn arreglo tiene largo fijo. `ArrayList` crece sola, y viene en `java.util`:\n\n```java\nimport java.util.ArrayList;\n\nArrayList<String> pilotos = new ArrayList<>();\npilotos.add(\"Ana\");\npilotos.add(\"Beto\");\npilotos.get(0);        // \"Ana\"\npilotos.size();        // 2\npilotos.contains(\"Ana\");  // true\n```\n\nEntre `<>` va el tipo de lo que guarda, y tiene que ser una clase: para enteros es `Integer`, no `int`.\n\n### `null` es «no hay objeto»\n\nUna variable de objeto puede valer `null`. Pedirle algo a `null` lanza `NullPointerException`, el error más famoso de Java. Se pregunta antes: `if (p != null)`.\n\n### `==` contra `equals`, otra vez\n\nCon cualquier objeto, `==` pregunta si son el mismo. Y `equals`, en una clase tuya, hace **lo mismo que `==`** hasta que le digas qué es ser iguales:\n\n```java\nclass Punto {\n    int x;\n    Punto(int x) { this.x = x; }\n\n    @Override\n    public boolean equals(Object o) {\n        return o instanceof Punto p && p.x == x;\n    }\n\n    @Override\n    public int hashCode() { return x; }\n}\n```\n\n> Si escribes `equals`, escribe también `hashCode`: dos objetos iguales tienen que dar el mismo, o un `HashMap` no los encuentra.",
+          "demo": {
+            "kind": "code",
+            "code": "ArrayList<String> cola = new ArrayList<>();\ncola.add(\"Ana\");\ncola.add(\"Beto\");\ncola.remove(0);\nSystem.out.println(cola.get(0));\nString jefe = null;\nSystem.out.println(jefe.length());",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "cola": "[]"
+                },
+                "say": "Una lista vacía, que solo guarda `String`."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "cola": "[Ana]"
+                },
+                "say": "`add` agrega al final. No hay que decir cuántos van a ser."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "cola": "[Ana, Beto]"
+                },
+                "say": "Crece sola."
+              },
+              {
+                "line": 4,
+                "vars": {
+                  "cola": "[Beto]"
+                },
+                "say": "`remove(0)` saca al primero, y los demás se corren un lugar."
+              },
+              {
+                "line": 5,
+                "hi": "cola.get(0)",
+                "out": "Beto",
+                "say": "Ahora el 0 es Beto."
+              },
+              {
+                "line": 6,
+                "vars": {
+                  "jefe": "null"
+                },
+                "say": "`null`: la variable existe, pero no apunta a ningún objeto."
+              },
+              {
+                "line": 7,
+                "hi": "jefe.length()",
+                "err": "NullPointerException",
+                "say": "Pedirle el largo a nadie lanza `NullPointerException`."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "Se agregan tres y se saca uno: quedan 2.",
+              "code": "ArrayList<String> v = new ArrayList<>();\nv.add(\"a\");\nv.add(\"b\");\nv.add(\"c\");\nv.remove(\"b\");\nSystem.out.println(v.size());",
+              "answers": [
+                "2"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué línea crea una lista de enteros?",
+              "explain": "Entre `<>` va una clase, y `int` no lo es: se usa `Integer`. Java convierte de uno a otro solo.",
+              "options": [
+                "ArrayList<Integer> v = new ArrayList<>();",
+                "ArrayList<int> v = new ArrayList<>();",
+                "int[] v = new ArrayList<>();",
+                "ArrayList v = new int[];"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`int` es un tipo primitivo, no una clase: no compila.",
+                "2": "`int[]` es un arreglo, y `ArrayList`, otra cosa.",
+                "3": "Un arreglo no se puede guardar en una variable `ArrayList`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para leer el primer elemento.",
+              "explain": "En una lista no se usan corchetes: `get(0)`, contando desde 0.",
+              "hint": "Un método que recibe el lugar.",
+              "code": "ArrayList<String> v = new ArrayList<>(List.of(\"sol\", \"luna\"));\nSystem.out.println(v.___);",
+              "answers": [
+                "get(0)",
+                "getFirst()"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa al correr esto?",
+              "explain": "`nombre` no apunta a ningún objeto, así que no hay a quién pedirle el largo: lanza `NullPointerException`.",
+              "code": "String nombre = null;\nSystem.out.println(nombre.length());",
+              "options": [
+                "Lanza NullPointerException",
+                "Imprime 0",
+                "Imprime 4",
+                "No compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`null` no es un texto vacío: es que no hay texto.",
+                "2": "`null` no es la palabra `\"null\"`.",
+                "3": "Compila: el compilador no revisa si la variable vale `null`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`Punto` no escribió su `equals`, así que usa el que trae todo objeto, que hace lo mismo que `==`. Son dos objetos distintos.",
+              "hint": "¿Quién escribió ese `equals`?",
+              "code": "class Punto {\n    int x;\n    Punto(int x) { this.x = x; }\n}\n\nPunto a = new Punto(1);\nPunto b = new Punto(1);\nSystem.out.println(a.equals(b));",
+              "options": [
+                "false",
+                "true",
+                "null",
+                "No compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Dicen lo mismo, pero nadie le dijo a Java que eso los hace iguales.",
+                "2": "`equals` devuelve un `boolean`: nunca `null`.",
+                "3": "Todo objeto trae un `equals`, aunque no lo escribas."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "A veces el piloto no existe, y el programa se cae. ¿Qué línea lanza `NullPointerException`?",
+              "explain": "`get` de un `HashMap` devuelve `null` si la clave no está. En la línea siguiente se le pide `toUpperCase` a ese `null`. Hay que preguntar antes si es `null`.",
+              "code": [
+                "HashMap<Integer, String> pilotos = new HashMap<>();",
+                "pilotos.put(1, \"Ana\");",
+                "String p = pilotos.get(2);",
+                "System.out.println(p.toUpperCase());"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Guardar un piloto con su número está bien.",
+                "2": "Buscar una clave que no está no lanza nada: devuelve `null`. El golpe viene después."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el método que cuenta los nombres de la lista que no son `null` y tienen más de 3 letras.",
+              "explain": "La pregunta por `null` va primero: `&&` no mira lo de la derecha si lo de la izquierda es falso, así que nunca se le pide el largo a `null`.",
+              "lines": [
+                "static int largos(List<String> v) {",
+                "    int n = 0;",
+                "    for (String s : v)",
+                "        if (s != null && s.length() > 3) n++;",
+                "    return n;",
+                "}"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`remove(0)` saca a `a`, y los demás se corren: el lugar 0 es ahora `b`.",
+              "code": "ArrayList<String> v = new ArrayList<>(List.of(\"a\", \"b\", \"c\"));\nv.remove(0);\nSystem.out.println(v.get(0));",
+              "answers": [
+                "b"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`size()` es de las listas. En un arreglo es `length`, sin paréntesis; en un `String`, `length()`.",
+              "code": [
+                "int[] v = {1, 2, 3};",
+                "ArrayList<Integer> w = new ArrayList<>();",
+                "w.add(v[0]);",
+                "System.out.println(w.size());",
+                "System.out.println(v.size());"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "`v[0]` es un `int`, y Java lo pasa a `Integer` solo.",
+                "3": "`w` es una lista: `size()` es suyo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para no caerse si `nombre` es `null`.",
+              "explain": "Se pregunta si **no** es `null`. Con `null` sí se usa `!=`: no hay ningún objeto al que pedirle `equals`.",
+              "code": "String nombre = null;\nif (nombre ___ null) {\n    System.out.println(nombre.length());\n} else {\n    System.out.println(\"sin nombre\");\n}",
+              "answers": [
+                "!="
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Los dos valen 1000 y tiene que imprimir `iguales`, pero imprime `distintos`. Arregla la línea.",
+              "explain": "`Integer` es un objeto, y `==` pregunta si es el mismo. Con números chicos a veces da `true`, porque Java guarda los de -128 a 127: por eso el error se esconde. `equals` compara el valor.",
+              "hint": "`Integer` es una clase. ¿Qué pregunta `==` entre objetos?",
+              "code": [
+                "ArrayList<Integer> v = new ArrayList<>(List.of(1000, 1000));",
+                "if (v.get(0) == v.get(1)) {",
+                "    System.out.println(\"iguales\");",
+                "} else {",
+                "    System.out.println(\"distintos\");",
+                "}"
+              ],
+              "answer": 1,
+              "answers": [
+                "if (v.get(0).equals(v.get(1))) {",
+                "if (v.get(1).equals(v.get(0))) {",
+                "if (v.get(0).intValue() == v.get(1).intValue()) {",
+                "if (v.get(0).intValue() == v.get(1)) {",
+                "if (v.get(0) == v.get(1).intValue()) {",
+                "if ((int) v.get(0) == v.get(1)) {",
+                "if ((int) v.get(0) == (int) v.get(1)) {",
+                "if (v.get(0).compareTo(v.get(1)) == 0) {",
+                "if (v.get(0) - v.get(1) == 0) {",
+                "if (Objects.equals(v.get(0), v.get(1))) {"
+              ],
+              "lineFeedback": {
+                "0": "La lista tiene los dos 1000, como dice la consigna.",
+                "4": "Eso está bien: lo que falla es la pregunta."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "Peuco tiene que saltar a la base, y la compara con el destino del mapa. ¿Qué va en el hueco para que el salto salga bien?",
+              "explain": "`Integer` es un objeto. `==` entre dos `Integer` pregunta si son el mismo, y con números grandes no lo son. `equals` compara el valor.",
+              "scene": "teletransporte",
+              "code": "Integer base = Integer.valueOf(4200);\nInteger destino = Integer.valueOf(4200);\nif (___) System.out.println(\"salto a la base\");\nelse System.out.println(\"destino desconocido\");",
+              "options": [
+                "base.equals(destino)",
+                "base == destino",
+                "base > destino"
+              ],
+              "answer": 0,
+              "outputs": [
+                "4200 y 4200 → salto a la base",
+                "son dos objetos: false → destino desconocido",
+                "4200 > 4200 es false → destino desconocido"
+              ],
+              "feedback": {
+                "1": "Valen lo mismo, pero son dos objetos. Con 42 habría dado `true`: Java guarda los chicos.",
+                "2": "`>` sí compara los valores, pero son iguales: ninguno es mayor."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-clases-y-objetos",
+          "title": "Jefe: Clases y objetos",
+          "lesson": "### Repaso del mundo\n\n- `new` construye un objeto y corre el constructor. `this` es ese objeto: `this.nombre = nombre`.\n- Una variable guarda una **referencia**: `b = a` no copia, las dos ven el mismo objeto.\n- `static` es de la clase, uno solo para todos. `private` se usa solo desde adentro.\n- `ArrayList` crece sola: `add`, `get`, `size`, `remove`.\n- Pedirle algo a `null` lanza `NullPointerException`.\n- Entre objetos, `==` es «el mismo» y `equals`, «iguales».\n\n```java\nclass Tripulacion {\n    private final ArrayList<String> nombres = new ArrayList<>();\n\n    void sumar(String n) {\n        if (n != null) nombres.add(n);\n    }\n    int cuantos() { return nombres.size(); }\n}\n```\n\n> `final` en una lista impide cambiarla por otra lista. Agregarle cosas sí se puede.",
+          "demo": {
+            "kind": "code",
+            "code": "class Bodega {\n    static int total = 0;\n    private int cajas;\n\n    Bodega(int cajas) {\n        this.cajas = cajas;\n        total += cajas;\n    }\n}\n\nBodega a = new Bodega(3);\nBodega b = new Bodega(4);\nBodega c = a;\nSystem.out.println(Bodega.total);\nSystem.out.println(c == a);",
+            "steps": [
+              {
+                "line": 2,
+                "vars": {
+                  "Bodega.total": "0"
+                },
+                "say": "`total` es `static`: uno para todas las bodegas."
+              },
+              {
+                "line": 6,
+                "hi": "this.cajas",
+                "vars": {
+                  "a": "Bodega 1 (3 cajas)"
+                },
+                "say": "`this.cajas` es el campo; `cajas`, lo que llegó."
+              },
+              {
+                "line": 7,
+                "vars": {
+                  "Bodega.total": "3"
+                },
+                "say": "Y suma lo suyo al total común."
+              },
+              {
+                "line": 12,
+                "vars": {
+                  "b": "Bodega 2 (4 cajas)",
+                  "Bodega.total": "7"
+                },
+                "say": "Otra bodega, con su propio campo. El total es el mismo: 7."
+              },
+              {
+                "line": 13,
+                "vars": {
+                  "c": "Bodega 1 (3 cajas)"
+                },
+                "say": "`c = a` no construye nada: por eso el total no cambia."
+              },
+              {
+                "line": 14,
+                "out": "7",
+                "say": "Se construyeron dos bodegas: 3 + 4."
+              },
+              {
+                "line": 15,
+                "out": "true",
+                "say": "`c` y `a` son el mismo objeto."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`id` toma el valor del contador común después de subirlo: la primera nave tiene 1 y la segunda, 2.",
+              "code": "class Nave {\n    static int cuenta = 0;\n    int id;\n    Nave() { id = ++cuenta; }\n}\n\nNave a = new Nave();\nNave b = new Nave();\nSystem.out.println(a.id + b.id);",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "El método recibe una referencia a la misma caja: al cambiar su campo, lo ve quien llamó.",
+              "code": "public class Main {\n    static class Caja { int n = 1; }\n\n    static void llenar(Caja c) { c.n = 9; }\n\n    public static void main(String[] args) {\n        Caja caja = new Caja();\n        llenar(caja);\n        System.out.println(caja.n);\n    }\n}",
+              "options": [
+                "9",
+                "1",
+                "0",
+                "No compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La caja no se copia al pasarla: el método trabaja sobre la misma.",
+                "2": "El campo partió en 1 y el método lo cambió.",
+                "3": "Pasar un objeto a un método es lo más común."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea lanza `NullPointerException`?",
+              "explain": "El campo `pasajeros` nunca se creó: vale `null`. La línea que se cae es la que le pide `add`. Se arregla arriba, con `= new ArrayList<>()`.",
+              "code": [
+                "class Vuelo {",
+                "    ArrayList<String> pasajeros;",
+                "    void subir(String p) {",
+                "        pasajeros.add(p);",
+                "    }",
+                "}",
+                "",
+                "Vuelo v = new Vuelo();",
+                "v.subir(\"Ana\");"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Aquí está el origen: la lista se declara, pero no se crea. Todavía no se cae; se cae al usarla.",
+                "7": "Construir el vuelo funciona: el campo queda en `null`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que cada tripulante quede en la lista.",
+              "explain": "`add` agrega al final de la lista.",
+              "code": "ArrayList<String> v = new ArrayList<>();\nfor (String s : new String[]{\"Ana\", \"Beto\"}) {\n    v.___(s);\n}\nSystem.out.println(v);",
+              "answers": [
+                "add",
+                "addLast"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu clase `Piloto` no escribe `equals`. ¿Qué hace `a.equals(b)`?",
+              "explain": "El `equals` que trae todo objeto compara referencias, igual que `==`. Para que mire los campos hay que escribirlo.",
+              "options": [
+                "Lo mismo que a == b",
+                "Compara campo por campo",
+                "No compila",
+                "Lanza una excepción"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso hace un `record`, no una clase común.",
+                "2": "Todo objeto trae un `equals`, aunque no lo escribas.",
+                "3": "Devuelve `true` o `false`, sin problemas."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la clase que guarda puntajes y dice el mejor.",
+              "explain": "La lista se crea con la clase. `anotar` agrega, y `mejor` parte en 0 y se queda con el más grande.",
+              "lines": [
+                "class Tabla {",
+                "    private ArrayList<Integer> puntos = new ArrayList<>();",
+                "    void anotar(int p) { puntos.add(p); }",
+                "    int mejor() {",
+                "        int m = 0;",
+                "        for (int p : puntos) m = Math.max(m, p);",
+                "        return m; } }"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`doble` no es `static`: necesita una calculadora. Va `new Calculadora().doble(4)`, o hacer `static` el método.",
+              "code": [
+                "class Calculadora {",
+                "    int doble(int n) { return n * 2; }",
+                "    static int triple(int n) { return n * 3; }",
+                "}",
+                "",
+                "System.out.println(Calculadora.triple(4));",
+                "System.out.println(Calculadora.doble(4));"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "1": "El método está bien escrito: no usar `static` no es un error.",
+                "5": "`triple` es `static`: se llama con el nombre de la clase."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`a` y `b` son el mismo objeto; `c` es otro, aunque valga igual.",
+              "hint": "¿Cuántas veces se usó `new`?",
+              "code": "class Llave { int n = 7; }\n\nLlave a = new Llave();\nLlave b = a;\nLlave c = new Llave();\nSystem.out.println((a == b) + \" \" + (a == c));",
+              "answers": [
+                "true false"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `Ana`, pero imprime `null`. Arregla la línea.",
+              "explain": "Sin `this`, el parámetro se asigna a sí mismo y el campo queda sin valor.",
+              "code": [
+                "class Piloto {",
+                "    private String nombre;",
+                "    Piloto(String nombre) { nombre = nombre; }",
+                "    String getNombre() { return nombre; }",
+                "}",
+                "",
+                "System.out.println(new Piloto(\"Ana\").getNombre());"
+              ],
+              "answer": 2,
+              "answers": [
+                "Piloto(String nombre) { this.nombre = nombre; }",
+                "Piloto(String n) { nombre = n; }",
+                "Piloto(String n) { this.nombre = n; }"
+              ],
+              "lineFeedback": {
+                "1": "`private` está bien: para eso está `getNombre`.",
+                "3": "Aquí no hay ningún parámetro que tape al campo: `nombre` es el campo."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
