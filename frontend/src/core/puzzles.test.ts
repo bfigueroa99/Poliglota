@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ALL_PUZZLE_KEYS, isPuzzleOpen, PUZZLE_CATALOG, PUZZLE_KIND_IDS } from '../puzzles/catalog';
+import { ALL_PUZZLE_KEYS, isPuzzleOpen, PUZZLE_CATALOG, PUZZLE_KIND_IDS, PUZZLE_KIND_NAMES } from '../puzzles/catalog';
 import { ALL_PUZZLES, findPuzzle, PUZZLE_KINDS, puzzleAfter } from '../puzzles';
 import {
   ACHIEVEMENTS,
@@ -46,6 +46,8 @@ describe('el catálogo de los puzzles', () => {
   it('son 71: ocho por tipo, doce Transmisiones y tres casos del Misterio SQL, en el orden de la sección y con el componente de cada tipo', () => {
     expect(PUZZLE_KIND_IDS).toEqual(['laberinto', 'regex', 'tuberias', 'fantasma', 'invernadero', 'fabrica', 'banco', 'transmisiones', 'misterio']);
     expect(PUZZLE_KINDS.map((k) => k.id)).toEqual(PUZZLE_KIND_IDS);
+    // La línea de tiempo del perfil nombra el tipo sin cargar React: con el mismo nombre que la sección.
+    expect(Object.fromEntries(PUZZLE_KINDS.map((k) => [k.id, k.name]))).toEqual(PUZZLE_KIND_NAMES);
     // El catálogo lleva lo que se lista de cada puzzle; el Banco, las Transmisiones y el Misterio, en una lista aparte y
     // liviana (list.ts) que tiene que calzar con su contenido.
     const meta = (p: { id: string; title: string; difficulty: number; opensOn?: string }) => ({ id: p.id, title: p.title, difficulty: p.difficulty, opensOn: p.opensOn });

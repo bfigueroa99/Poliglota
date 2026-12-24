@@ -85,6 +85,10 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   prueba cuenta como nuevo el año en que lo jugaste. El resto del año se abre desde el calendario de la racha, con lo
   que va. Se copia como texto para compartir, sin tu nombre. Se arma con el historial, que guarda 400 días (el 31 de
   enero todavía tiene entero el año anterior): sin días jugados ese año, no aparece.
+- **Lo que terminaste**: la línea de tiempo del perfil, de lo más nuevo a lo más viejo y con su fecha: cada mundo
+  terminado (el día de su último nivel; un nivel saltado con la prueba lo termina el día en que lo jugaste), cada jefe
+  vencido, los talleres y labs terminados, los puzzles resueltos y las certificaciones. Niveles sueltos no, para que no
+  se llene. Se arma con lo que el progreso ya guarda y se ve de a 20, con «Ver más».
 - **Misiones del día**: tres metas chicas que cambian cada día (ganar XP, terminar niveles, acertar seguidos…). Cada
   una da 10 XP; las tres, **XP doble en tus 3 próximas partidas**, sin reloj (se guardan hasta 30 partidas con XP doble). Con 30 misiones en un mes se gana la
   insignia de ese mes.

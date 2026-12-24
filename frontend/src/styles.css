@@ -7019,6 +7019,44 @@ h2[tabindex='-1']:focus,
   border-radius: 50%;
 }
 
+/* «Lo que terminaste» (screens/profile/Timeline.tsx): la fecha arriba, chica y con cifras de ancho fijo, y la frase debajo;
+   en 320 px y con letra muy grande, la frase se parte en vez de salirse. */
+.timeline-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.timeline-list li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 0 8px 14px;
+  border-left: 2px solid var(--border-strong);
+}
+
+.timeline-list li + li {
+  margin-top: 2px;
+}
+
+.timeline-list time {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline-text {
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+/* Con zoom o letra muy grande, «Ver más (quedan N)» se parte en dos líneas en vez de salirse de la card. */
+.timeline-more {
+  margin-top: 10px;
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+}
+
 .badge-list {
   list-style: none;
   margin: 0 0 8px;

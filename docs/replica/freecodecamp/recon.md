@@ -115,7 +115,7 @@ y la verificación es un modelo nuevo del backend con su código público.
 | El examen en una aplicación aparte que vigila la pantalla | Políglota corre en el navegador y no vigila a nadie: el examen se rinde en la app, con un compromiso de honestidad |
 | Videos de teoría y el foro («pedir ayuda») | piden una comunidad y moderación (no-meta de `docs/DISEÑO.md`) |
 | Donaciones, la tienda de ropa, los cursos de inglés y de otros idiomas | fuera del alcance de una app para aprender a programar jugando |
-| El perfil público con su línea de tiempo | el perfil de Políglota es de cada uno; un certificado sí se puede mostrar con su enlace |
+| El perfil *público* con su línea de tiempo (la línea de tiempo en el perfil propio sí está: «Lo que terminaste», #314) | el perfil de Políglota es de cada uno; un certificado sí se puede mostrar con su enlace |
 | Agregar el certificado a LinkedIn | es de una empresa ajena: el certificado trae su enlace y un texto para copiar |
 
 ## Tamaño
