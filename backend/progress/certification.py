@@ -42,6 +42,7 @@ WORKSHOP_SINCE: dict[str, datetime | None] = {
 # progress/tests/fixtures/publicado.json (lo que ya está en master) hace fallar la puerta si algo nuevo llega sin fecha.
 WORLD_SINCE: dict[str, datetime | None] = {
     "bash/texto-y-procesos": None,
+    "c/bits-enums-y-archivos": None,
     "javascript/colecciones-y-sintaxis-moderna": None,
     "sql/consultas-de-verdad": None,
     "typescript/tipos-que-calculan": None,
