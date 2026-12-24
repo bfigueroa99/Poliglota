@@ -4102,9 +4102,20 @@ export class Vim {
         const pattern = splitDelimited(s.slice(i + 1, end), ch, 1)[0] || this.lastSearch?.pattern;
         i = Math.min(s.length, end + 1);
         if (pattern) this.lastSearch = { pattern, forward: ch === '/' };
-        const found = pattern ? this.searchFrom(pattern, ch === '/', 1, [row ?? this.row, ch === '/' ? Infinity : 0]) : null;
+        // Con una dirección de antes en la línea 0 o más arriba, busca desde el cursor (`/dos/-9/ana/`).
+        const start = row !== null && row >= 0 ? Math.min(row, this.last) : this.row;
+        const found = pattern ? this.searchFrom(pattern, ch === '/', 1, [start, ch === '/' ? Infinity : 0]) : null;
         if (!found) return [NaN, i];
         row = found[0];
+        // Lo que va pegado al patrón es el desplazamiento de la búsqueda (`do_search` de Vim): queda dentro del archivo
+        // (`:/dos/-3d` borra la primera línea), a diferencia de los que vienen después de un espacio o de otro signo.
+        if (s[i] === '+' || s[i] === '-' || /[0-9]/.test(s[i] ?? '')) {
+          const sign = s[i] === '-' ? -1 : 1;
+          if (s[i] === '+' || s[i] === '-') i++;
+          let num = '';
+          while (i < s.length && /[0-9]/.test(s[i])) num += s[i++];
+          row = Math.min(this.last, Math.max(0, row + sign * (num ? Number(num) : 1)));
+        }
       }
       for (;;) {
         let j = i;
@@ -4581,8 +4592,10 @@ export class Vim {
         if (n > 0) rows++;
       }
       this.message = hits > 0 ? `${hits} ${hits === 1 ? 'coincidencia' : 'coincidencias'} en ${rows} ${rows === 1 ? 'línea' : 'líneas'}` : `Patrón no encontrado: ${pat}`;
-      if (hits > 0) this.setCursor([this.row, this.fnb()]);
-      else if (!fl.includes('e')) this.fail();
+      if (hits > 0) {
+        this.setCursor([this.row, this.fnb()]);
+        if (this.inGlobal) this.globalBeginline = true;
+      } else if (!fl.includes('e')) this.fail();
       return;
     }
     let changedRow = -1;
@@ -4619,7 +4632,8 @@ export class Vim {
       this.fail();
       return;
     }
-    this.setCursor([changedRow, this.fnb(changedRow)]);
+    // Dentro de un `:g` queda en la columna 0, y el primer no blanco llega al terminar el `:g` (`global_busy` de Vim).
+    this.setCursor([changedRow, this.inGlobal ? 0 : this.fnb(changedRow)]);
     this.noteChange([from, 0], [to, 0], [firstRow, 0]);
     if (this.inGlobal) this.globalBeginline = true;
   }
