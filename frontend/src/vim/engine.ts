@@ -303,7 +303,8 @@ export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
   } else if (k === 'g') {
     if (i + 1 >= keys.length) return 'incomplete';
     const n = keys[i + 1];
-    if (n === '~' || n === 'u' || n === 'U') {
+    // `g?` es rot13 (`op_tilde` con `OP_ROT13`), de la familia de `g~`.
+    if (n === '~' || n === 'u' || n === 'U' || n === '?') {
       op = 'g' + n;
       i += 2;
     } else if (n !== undefined && 'vJpPiI&;,'.includes(n)) return { reg, count, body, action: 'g' + n };
@@ -1426,7 +1427,7 @@ export class Vim {
     // antes; `guu`, en el primer no blanco de la línea o, con un conteo, donde estaba. `y_` y `yy` no lo mueven.
     if (op === 'y' && !p.double && p.motion !== '_') this.setCursor(opStart);
     else if (op === 'y' && p.force === 'v') this.setCursor(from);
-    if ((op === 'gu' || op === 'gU' || op === 'g~')) this.setCursor(opStart);
+    if (op === 'gu' || op === 'gU' || op === 'g~' || op === 'g?') this.setCursor(opStart);
   }
 
   /** El rango de un movimiento con `v` o `V` antes (`o_v`, `o_V`). */
@@ -1721,7 +1722,7 @@ export class Vim {
     // Un `d` o un `c` sobre nada (`x` en una línea vacía, `dh` en la columna 0) no toca los registros: `op_delete` de
     // Vim sale antes (`oap->empty`). `y` sí copia nada.
     const empty = !linewise && cmpPos(start, endEx) === 0;
-    this.opSpan = linewise ? [[r1, 0], [r2, Infinity]] : [start, type === 'inclusive' ? end : /[~uU]$/.test(op) && endEx[1] > start[1] ? [endEx[0], endEx[1] - 1] : endEx];
+    this.opSpan = linewise ? [[r1, 0], [r2, Infinity]] : [start, type === 'inclusive' ? end : /[~uU?]$/.test(op) && endEx[1] > start[1] ? [endEx[0], endEx[1] - 1] : endEx];
     if (empty && 'dc'.includes(op)) this.opSpan = null;
 
     switch (op) {
@@ -1771,12 +1772,11 @@ export class Vim {
       case 'g~':
       case 'gu':
       case 'gU':
+      case 'g?':
       case '~':
       case 'u':
       case 'U': {
-        const kind = op[op.length - 1];
-        const f = (s: string) =>
-          kind === 'u' ? s.toLowerCase() : kind === 'U' ? s.toUpperCase() : [...s].map(toggleCase).join('');
+        const f = (s: string) => changeCase(op[op.length - 1], s);
         // `op_tilde` no mira si el rango está vacío: retrocede el final exclusivo con `dec`, que en la columna 0 de la
         // primera línea no se mueve (cambia el carácter del cursor: `0guh` o `0gu0` sobre «ABC» dan «aBC») y en otra
         // línea salta a la de arriba (cambia la línea entera). Lo esperado sale de `loop.py vim`.
@@ -3167,7 +3167,7 @@ export class Vim {
     if (k === 'g') {
       if (rest < 2) return;
       const n = keys[i + 1];
-      if (n === '~' || n === 'u' || n === 'U') {
+      if (n === '~' || n === 'u' || n === 'U' || n === '?') {
         done();
         this.visualOperator('g' + n, reg);
         return;
@@ -3333,7 +3333,7 @@ export class Vim {
       return true;
     }
     if (k === 'g') {
-      if (keys.length < 2 || !['~', 'u', 'U'].includes(keys[1])) return false;
+      if (keys.length < 2 || !['~', 'u', 'U', '?'].includes(keys[1])) return false;
       this.pending = [];
       this.blockOperator(keys[1], reg);
       return true;
@@ -3392,12 +3392,12 @@ export class Vim {
       } else {
         [from, to] = cut.inner;
         const piece = line.slice(from, to);
-        next = op === 'u' ? piece.toLowerCase() : op === 'U' ? piece.toUpperCase() : op === '~' ? [...piece].map(toggleCase).join('') : piece;
+        next = op === 'y' ? piece : changeCase(op, piece);
       }
       if (r === top && op !== 'y') at += op === 'd' || op === 'c' ? cut.before : 0;
       this.lines[r] = line.slice(0, from) + next + line.slice(to);
     }
-    if (op !== 'r' && op !== '~' && op !== 'u' && op !== 'U') {
+    if (op !== 'r' && op !== '~' && op !== 'u' && op !== 'U' && op !== '?') {
       this.store(reg, pieces.join('\n'), false, op === 'y' ? 'yank' : 'delete', { width });
     }
     this.blockAt = at;
@@ -3842,7 +3842,7 @@ export class Vim {
       this.changeBelow = null;
       // Copiar líneas enteras, o pasarlas a mayúsculas, deja el cursor al principio de la primera, salvo que el cursor estuviera arriba del ancla:
       // ahí no se mueve, como en Vim.
-      if (linewise && (theOp === 'y' || /[~uU]$/.test(theOp))) {
+      if (linewise && (theOp === 'y' || /[~uU?]$/.test(theOp))) {
         this.setCursor(cursor[0] < anchor[0] ? cursor : (undoAt ?? [sel.start[0], 0]));
       }
     }
@@ -4662,6 +4662,22 @@ function remapRows(before: string[], after: string[], rows: number[]): number[] 
 function toggleCase(ch: string): string {
   const up = ch.toUpperCase();
   return ch === up ? ch.toLowerCase() : up;
+}
+
+/** Como `swapchar` de Vim: rot13 solo mueve las letras ASCII; una «ñ» o una «Á» quedan como están. */
+function rot13(s: string): string {
+  return s.replace(/[a-z]/gi, (c) => {
+    const base = c <= 'Z' ? 65 : 97;
+    return String.fromCharCode(((c.charCodeAt(0) - base + 13) % 26) + base);
+  });
+}
+
+/** Lo que hace cada operador de la familia de `~` con un texto: `u` minúsculas, `U` mayúsculas, `?` rot13 y `~` invierte. */
+function changeCase(kind: string, s: string): string {
+  if (kind === 'u') return s.toLowerCase();
+  if (kind === 'U') return s.toUpperCase();
+  if (kind === '?') return rot13(s);
+  return [...s].map(toggleCase).join('');
 }
 
 /** Parte `a/b/c` por un delimitador sin escapar (`\/` es un `/` literal). */

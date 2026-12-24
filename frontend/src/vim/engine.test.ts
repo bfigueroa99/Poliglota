@@ -4445,3 +4445,73 @@ describe('el operador = todavía no sangra (#207)', () => {
     expect(v.message).toMatch(/«=» todavía no ordena la sangría/);
   });
 });
+
+describe('g? (rot13), comparado con Vim 9.1 (#207)', () => {
+  // Cada fila salió de `loop.py vim`: texto, teclas, cursor de partida, texto final, cursor y modo. Rot13 solo corre las
+  // letras ASCII («ÁÉ» y «Ñandú» quedan como están), y va por el mismo camino que `g~`: `g??`, `g?g?`, cuenta,
+  // objetos de texto, visual, bloque, `.`, `u` y las marcas `[` y `]`.
+  const cases: [string, string, Pos, string, Pos, string][] = [
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'g??', [0, 0], 'Uryyb Jbeyq nop\nZebra xyz 123 ÁÉ', [0, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'g?g?', [0, 6], 'Uryyb Jbeyq nop\nZebra xyz 123 ÁÉ', [0, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'wg?w', [0, 0], 'Hello Jbeyq abc\nZebra xyz 123 ÁÉ', [0, 6], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'g?$', [0, 3], 'Helyb Jbeyq nop\nZebra xyz 123 ÁÉ', [0, 3], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', '2g??', [0, 0], 'Uryyb Jbeyq nop\nMroen klm 123 ÁÉ', [0, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'g?j', [0, 4], 'Uryyb Jbeyq nop\nMroen klm 123 ÁÉ', [0, 4], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'vjg?', [0, 0], 'Uryyb Jbeyq nop\nMebra xyz 123 ÁÉ', [0, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'Vg?', [0, 5], 'Uryyb Jbeyq nop\nZebra xyz 123 ÁÉ', [0, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'lvlg?', [0, 0], 'Hrylo World abc\nZebra xyz 123 ÁÉ', [0, 1], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'l<C-v>jlg?', [0, 0], 'Hrylo World abc\nZrora xyz 123 ÁÉ', [0, 1], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'g?wu', [0, 0], 'Hello World abc\nZebra xyz 123 ÁÉ', [0, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'g?ww.', [0, 0], 'Uryyb Jbeyq abc\nZebra xyz 123 ÁÉ', [0, 6], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'wg?iw', [0, 0], 'Hello Jbeyq abc\nZebra xyz 123 ÁÉ', [0, 6], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', '$g?b', [0, 0], 'Hello World noc\nZebra xyz 123 ÁÉ', [0, 12], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'g??j.', [0, 0], 'Uryyb Jbeyq nop\nMroen klm 123 ÁÉ', [1, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', '3g?l', [0, 0], 'Urylo World abc\nZebra xyz 123 ÁÉ', [0, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'g?3l', [0, 0], 'Urylo World abc\nZebra xyz 123 ÁÉ', [0, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'jg??', [0, 0], 'Hello World abc\nMroen klm 123 ÁÉ', [1, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'jg??', [1, 7], 'Hello World abc\nMroen klm 123 ÁÉ', [1, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'g??g??', [0, 0], 'Hello World abc\nZebra xyz 123 ÁÉ', [0, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', '0g?h', [0, 0], 'Uello World abc\nZebra xyz 123 ÁÉ', [0, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'j0g?h', [0, 0], 'Hello World abc\nMroen klm 123 ÁÉ', [1, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'j0g?0', [0, 0], 'Hello World abc\nMroen klm 123 ÁÉ', [1, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'g?Gu', [0, 3], 'Hello World abc\nZebra xyz 123 ÁÉ', [0, 3], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'vjg?u', [0, 2], 'Hello World abc\nZebra xyz 123 ÁÉ', [0, 2], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'Vjg?.', [0, 0], 'Hello World abc\nZebra xyz 123 ÁÉ', [0, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'vllg?w.', [0, 0], 'Urylo Jbeld abc\nZebra xyz 123 ÁÉ', [0, 6], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'g?2g?', [0, 0], 'Uryyb Jbeyq nop\nMroen klm 123 ÁÉ', [0, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', '2g?g?', [0, 0], 'Uryyb Jbeyq nop\nMroen klm 123 ÁÉ', [0, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'g?ap', [0, 3], 'Uryyb Jbeyq nop\nMroen klm 123 ÁÉ', [0, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'kVg?', [1, 3], 'Uryyb Jbeyq nop\nZebra xyz 123 ÁÉ', [0, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'Vkg?', [1, 3], 'Uryyb Jbeyq nop\nMroen klm 123 ÁÉ', [0, 3], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'vkg?', [1, 3], 'Helyb Jbeyq nop\nMroea xyz 123 ÁÉ', [0, 3], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', '<C-v>j$g?', [0, 4], 'Hellb Jbeyq nop\nZebrn klm 123 ÁÉ', [0, 4], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', '<C-v>jlg?u', [0, 1], 'Hello World abc\nZebra xyz 123 ÁÉ', [0, 1], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', '<C-v>jlg?w.', [0, 1], 'Hrylo Jbrld abc\nZrora klz 123 ÁÉ', [0, 6], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'g?wg?w', [0, 0], 'Hello World abc\nZebra xyz 123 ÁÉ', [0, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'g?wgv', [0, 0], 'Uryyb World abc\nZebra xyz 123 ÁÉ', [0, 0], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'g?e`[', [0, 6], 'Hello Jbeyq abc\nZebra xyz 123 ÁÉ', [0, 6], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', 'g?e`]', [0, 6], 'Hello Jbeyq abc\nZebra xyz 123 ÁÉ', [0, 10], 'normal'],
+    ['  Ñandú 😀 Mz\nnop\n\nQRS', 'g??', [0, 0], '  Ñnaqú 😀 Zm\nnop\n\nQRS', [0, 0], 'normal'],
+    ['  Ñandú 😀 Mz\nnop\n\nQRS', 'g?$', [0, 0], '  Ñnaqú 😀 Zm\nnop\n\nQRS', [0, 0], 'normal'],
+    ['  Ñandú 😀 Mz\nnop\n\nQRS', 'wg?w', [0, 0], '  Ñnaqú 😀 Mz\nnop\n\nQRS', [0, 2], 'normal'],
+    ['  Ñandú 😀 Mz\nnop\n\nQRS', 'fMg?l', [0, 0], '  Ñandú 😀 Zz\nnop\n\nQRS', [0, 11], 'normal'],
+    ['  Ñandú 😀 Mz\nnop\n\nQRS', 'g?G', [0, 0], '  Ñnaqú 😀 Zm\nabc\n\nDEF', [0, 0], 'normal'],
+    ['  Ñandú 😀 Mz\nnop\n\nQRS', 'f😀g?l', [0, 0], '  Ñandú 😀 Mz\nnop\n\nQRS', [0, 8], 'normal'],
+    ['  Ñandú 😀 Mz\nnop\n\nQRS', '<C-v>jjjg?', [0, 2], '  Ñandú 😀 Mz\nnoc\n\nQRF', [0, 2], 'normal'],
+    ['  Ñandú 😀 Mz\nnop\n\nQRS', 'Gg??u', [0, 0], '  Ñandú 😀 Mz\nnop\n\nQRS', [3, 0], 'normal'],
+    ['  Ñandú 😀 Mz\nnop\n\nQRS', 'jjg??', [0, 0], '  Ñandú 😀 Mz\nnop\n\nQRS', [2, 0], 'normal'],
+    ['  Ñandú 😀 Mz\nnop\n\nQRS', '3g??', [0, 0], '  Ñnaqú 😀 Zm\nabc\n\nQRS', [0, 0], 'normal'],
+    ['abc', '"ag?w"ap', [0, 0], 'nop', [0, 0], 'normal'],
+    ['ABC xyz', 'g?wP', [0, 0], 'NOP xyz', [0, 0], 'normal'],
+    ['abc', 'yyg??p', [0, 0], 'nop\nabc', [1, 0], 'normal'],
+  ];
+  it.each(cases)('%j con %s', (start, keys, at, text, cursor, mode) => {
+    const v = run(start, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, mode]);
+  });
+
+  it('rot13 dos veces deja el texto como estaba', () => {
+    expect(run('Hola, Mundo 42', 'g??').text).toBe('Ubyn, Zhaqb 42');
+    expect(run('Hola, Mundo 42', 'g??g??').text).toBe('Hola, Mundo 42');
+  });
+});
