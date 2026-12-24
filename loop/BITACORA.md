@@ -2820,3 +2820,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #334
 - Siguiente: que las e2e esperen la condición (ningún bloque desbordado sin `tabindex`, con tope) en vez de dos cuadros
+
+## Loop 203 · TERMINAR · 2026-12-24
+- Qué: rescate de `loop/201`, una iteración de ISSUE (#207) cuya corrida (2026-12-24, reclamo de las 03:59Z) se cortó después de empujar el cambio, sin PR. La línea de `:` acepta direcciones con patrón (`:/x/d`, `:?x?`, `:/a/,/b/d`, encadenadas como `:/ana//dos/d`) y `N;M`, y `@:` repite la última línea de `:`. En el rescate, por la revisión y comparado con Vim 9.1: `@:` guarda la línea aunque un comando suyo falle (`:d|nada|d`), `@:` sin línea antes falla (E30) y corta la macro o el `:normal`, y hay un caso para la línea de `:` que corre desde una macro. Anoté `loop/201 fa4b303 RECUPERADO` en `loop/VEREDICTOS.md`.
+- Por qué: el parte dio TERMINAR (`loop/201` [issue #207] varada); toma el «Siguiente» del Loop 200. El turno de la rotación fue un relevo de otra cuenta.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4348`.
+  - Con lo de `loop/201`: `verificar: VERDE (159 s)`, `PUERTA VERDE · sello guardado`.
+  - `loop.py vim` (Vim 9.1) desde [0,0]: `:d|nada|d<CR>j@:` → `  dos\ncuatro b/c\n  cinco dos\nfin` [1,0]; `:norm @:x<CR>` → sin cambios [0,0]; `qaj@:xq@a` → `uno ana\n dos\ntres ana…` [2,0]; `qa:d<CR>q:s/a/X/<CR>@aj@:` → `tres ana\ncuXtro b/c…` [1,0].
+  - `npx vitest run src/vim/engine.test.ts` → `Tests  1955 passed (1955)`; con el `engine.ts` de `loop/201` → `5 failed | 1950 passed`; sin `this.depth === 0` → `1 failed | 1954 passed`.
+  - Puerta: `verificar: VERDE (152 s)`, `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio, unos 110 casos comparados con Vim 9.1). Arreglados: `@:` tras una línea que falló (y su prueba), `@:` sin línea, la condición de macro sin prueba, la prueba de la recursión marcada como frontera (Vim no termina). Quedan: una búsqueda después de un desplazamiento (`:/ana/+/dos/d`) y el rango al revés, que el motor intercambia callado (dentro de `:g` borra de más: `:g/dos/;/ana/d`), que viene de `dev`.
+- Modelos: contexto, puerta y cierre: comando; TERMINAR/ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: cazar-bugs (de turno): los casos de borde de `@:` y de las direcciones; make-interfaces-feel-better saltada (sin pantalla). `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: #207
+- PR: #335
+- Siguiente: VIM: un rango al revés dentro de `:g` no se ejecuta, como Vim (`:g/dos/;/ana/d`, `:g/cinco/.,1d`), y una búsqueda después de un desplazamiento en una dirección (`:/ana/+/dos/d`)
