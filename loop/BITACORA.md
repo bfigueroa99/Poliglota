@@ -2697,3 +2697,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #311
 - PR: #324
 - Siguiente: ISSUE #312: `fix` en cada mundo de cinco lenguajes.
+
+## Loop 192 · ISSUE · 2026-12-24
+- Qué: 25 ejercicios «Arregla el error»: uno en cada mundo de Python, JavaScript, TypeScript, Go y Rust (con los cuatro de #311, 29).
+- Por qué: issue #312; el ejercicio existía, pero casi ningún nivel lo tenía.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 3949, backend: tests: 393`. Un script corre cada fragmento con el error (falla o da otra cosa) y con cada corrección aceptada (da lo que pide la consigna): Python y Node, `tsc --strict`, `go run`, `rustc`. Dos variantes de JavaScript con `let` e `i = i + 1` se leyeron, no se corrieron. Puerta final: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`): cuatro ejercicios se podían arreglar en otra línea, la explicación del mutex de Go era falsa y faltaban formas buenas (`satisfies`, `defer mu.Unlock()`, `isinstance`). Todo arreglado.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no; revisión: subagente (opus) · high
+- Skills: performance-optimization (de turno): medir antes de decidir. Cada pista crece entre 0,5 y 1,7 KB comprimidos y se baja sola: no hay nada que optimizar.
+- Issues: #312
+- PR: #325
+- Siguiente: ISSUE #316: una ronda de katas contra el reloj.
