@@ -4347,7 +4347,30 @@ describe('macros', () => {
     }
   });
 
-  it('<C-m> es Enter, <C-h> es Backspace y <C-i> es Tab, en todos los modos (#207)', () => {
+  it('`:s` cambia mayúsculas y minúsculas con `\\u \\U \\l \\L \\e` en el reemplazo (#207)', () => {
+    // Lo esperado salió de `loop.py vim` (Vim 9.1).
+    const cases: [string, string, string][] = [
+      ['uno dos', ':s/\\w\\+/\\u&/g<CR>', 'Uno Dos'],
+      ['uno dos', ':s/uno/\\U&x\\e-y/<CR>', 'UNOX-y dos'],
+      ['UNO DOS', ':s/\\w\\+/\\L\\u&/g<CR>', 'Uno Dos'],
+      ['foo_bar_baz', ':s/_\\(\\w\\)/\\u\\1/g<CR>', 'fooBarBaz'],
+      ['fooBar', ':s/\\u/_\\l&/<CR>', 'foo_bar'],
+      ['ab cd', ':s/\\(\\w\\+\\) \\(\\w\\+\\)/\\U\\1\\E \\u\\2/<CR>', 'AB Cd'],
+      // `\u` espera al primer carácter que haya, aunque el grupo venga vacío.
+      ['uno', ':s/\\(x*\\)uno/\\u\\1ab/<CR>', 'Ab'],
+      // `ß` no tiene una mayúscula de un solo carácter: queda igual.
+      ['ñu ßa', ':s/.*/\\U&/<CR>', 'ÑU ßA'],
+      // Cada coincidencia parte de cero.
+      ['a b', ':s/\\w/&\\U/g<CR>', 'a b'],
+      ['uno\ndos', ':s/\\w\\+/\\u&/<CR>j&', 'Uno\nDos'],
+      ['uno dos', ':s/uno/\\u&/<CR>:s/dos/\\U~/<CR>', 'Uno DOS'],
+      ['uno dos', ':s/uno /\\u\\r/<CR>', '\ndos'],
+      ['uno', ':s/uno/\\u\\e&/<CR>', 'uno'],
+    ];
+    for (const [text, keys, out] of cases) expect([keys, run(text, keys).text]).toEqual([keys, out]);
+  });
+
+  it('<C-m> es Enter y <C-h> es Backspace en todos los modos, y <C-i> es Tab al insertar (#207)', () => {
     // Lo esperado salió de `loop.py vim … --set ai --set et --set sw=4 --set ts=4 --set backspace=indent,eol,start`.
     const cases: [string, string, string, Pos][] = [
       ['abc de', 'lr<C-m>', 'a\nc de', [1, 0]],
