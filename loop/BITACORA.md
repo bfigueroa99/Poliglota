@@ -2971,3 +2971,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #344
 - Siguiente: VIM: `<C-r>{registro}` y `<C-w>` en la línea de `:` y de búsqueda, como Vim
+
+## Loop 213 · ISSUE · 2026-12-24
+- Qué: el patrón y el reemplazo de `:s`, y el patrón de `:g`, terminan donde termina en Vim (`skip_regexp`): `\\` antes del delimitador es una barra (`:s/a/x\\/g` escribía «x/g»), el delimitador dentro de `[]` es un carácter más (`:s/[/]/-/`, `:g/[/]/d`), y el patrón conserva sus barras (en `:s+a\+b+x+`, `\+` es «uno o más»). Un `]` al principio de `[]` es literal. En una dirección (`:/[/]b/d`) Vim no mira los `[]`, y el motor tampoco. Un patrón que no compila en `:s` o `:g` corta lo que sigue al `|`.
+- Por qué: el parte dio ISSUE (#207); toma el «Siguiente» del Loop 211.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`.
+  - `loop.py vim --casos` (Vim 9.1): 135 casos de `:`, 131 iguales; los 4 que quedan son `[[:alpha:]]`, que el motor no traduce, y `n` después de una dirección que falla. Con búsquedas incluidas, `dev` daba 86 iguales de 174 (faltan los `/patrón/e`, que el motor no tiene).
+  - 1200 casos al azar de teclas comunes: 1197 iguales, los mismos 3 distintos que `dev`.
+  - `npx vitest run src/vim`: `2075 passed`; con el `engine.ts` y el `pattern.ts` de `dev`, la prueba nueva falla.
+  - Puerta, tras la revisión y traer `dev`: `verificar: VERDE (227 s)`, `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio, 5878 casos contra Vim 9.1, casi todos al azar). Sin bloqueos. Arreglado: un patrón inválido no cortaba lo que sigue al `|`, `\?` dentro de `[]` y `[:backspace:]`. Quedan: `\` y las clases con nombre dentro de `[]` se traducen distinto (`[\/]`, `[[:alpha:]]`), y `^` a mitad del patrón.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: code-simplification (de turno): el corte de un patrón estaba escrito de tres maneras; queda una función por cada regla de Vim.
+- Issues: #207
+- PR: #345
+- Siguiente: VIM: lo que va dentro de `[]` como en Vim (`[[:alpha:]]`, `[\/]`), y el desplazamiento de una búsqueda (`/patrón/e`, `/patrón/+1`)
