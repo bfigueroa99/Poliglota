@@ -4370,6 +4370,28 @@ describe('macros', () => {
     for (const [text, keys, out] of cases) expect([keys, run(text, keys).text]).toEqual([keys, out]);
   });
 
+  it('el patrón de `:s` y `:g` termina donde termina en Vim, con `\\` o `[/]` adentro (#207)', () => {
+    // Lo esperado salió de `loop.py vim` (Vim 9.1).
+    const cases: [string, string, string][] = [
+      ['a\\b', ':s/a\\\\/x/<CR>', 'xb'],
+      ['a a', ':s/a/x\\\\/g<CR>', 'x\\ x\\'],
+      ['a/b', ':s/[/]/-/<CR>', 'a-b'],
+      ['a/b', ':s/[^/]/x/g<CR>', 'x/x'],
+      ['a/b]', ':s/[]/]/x/g<CR>', 'axbx'],
+      ['a/b\nc', ':g/[/]/d<CR>', 'c'],
+      ['a\\b\nc', ':g/\\\\/s//-/<CR>', 'a-b\nc'],
+      ['a/b\nx', ':s/[/]/-/|2d<CR>', 'a-b'],
+      ['a/b\nx', ':s/a\\/b/c\\/d/<CR>', 'c/d\nx'],
+      // Con otro delimitador, la barra queda: `\+` sigue siendo «uno o más».
+      ['aab', ':s+a\\+b+x+<CR>', 'x'],
+      ['a?b', ':s?a\\?b?x?<CR>', 'x'],
+      ['a b', ':s&a&\\&&<CR>', '& b'],
+      // Una dirección sí corta en la `/` de adentro de `[]`: es un error y no toca nada.
+      ['a/b\nc', ':/[/]b/d<CR>', 'a/b\nc'],
+    ];
+    for (const [text, keys, out] of cases) expect([keys, run(text, keys).text]).toEqual([keys, out]);
+  });
+
   it('<C-m> es Enter y <C-h> es Backspace en todos los modos, y <C-i> es Tab al insertar (#207)', () => {
     // Lo esperado salió de `loop.py vim … --set ai --set et --set sw=4 --set ts=4 --set backspace=indent,eol,start`.
     const cases: [string, string, string, Pos][] = [

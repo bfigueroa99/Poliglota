@@ -123,6 +123,9 @@ function translate(pattern: string, unicode: boolean): { src: string; ignoreCase
       case '[':
         inClass = true;
         src += ch;
+        if (pattern[i + 1] === '^') src += pattern[++i];
+        // Un `]` al principio es un carácter más de la clase.
+        if (pattern[i + 1] === ']') src += '\\' + pattern[++i];
         break;
       case ']':
         // Suelto es literal, en Vim y en JavaScript sin `u`; con `u`, sin la barra no compila.
