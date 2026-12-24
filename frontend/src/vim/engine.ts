@@ -561,6 +561,8 @@ export class Vim {
   private newEdit = true;
   /** Dentro de un `:g`: el salto se anotó una vez, antes de sus comandos. */
   private inGlobal = false;
+  /** Un `:s` cambió algo dentro del `:g` que corre: al terminar, el cursor va al primer no blanco (`global_need_beginline`). */
+  private globalBeginline = false;
   /** Un comando de `:` dio un error: un `:g` se corta ahí, como en Vim (`emsg` con `global_busy`). */
   private exFailed = false;
   /** Lo que repite `@:`: la última línea de `:` que escribió el jugador, aunque haya fallado a mitad. */
@@ -4090,24 +4092,45 @@ export class Vim {
       else row = this.markPos(m)?.[0] ?? Infinity;
       i += 2;
     }
-    // La línea siguiente (o anterior) con un patrón, dando la vuelta, desde el cursor o desde la dirección de antes
-    // (`0/dos/`, `/ana//dos/`). Queda como la última búsqueda.
-    for (let ch = s[i]; (ch === '/' || ch === '?') && row !== Infinity; ch = s[i]) {
-      const end = skipPattern(s, i + 1, ch);
-      const pattern = splitDelimited(s.slice(i + 1, end), ch, 1)[0] || this.lastSearch?.pattern;
-      i = Math.min(s.length, end + 1);
-      if (pattern) this.lastSearch = { pattern, forward: ch === '/' };
-      const found = pattern ? this.searchFrom(pattern, ch === '/', 1, [row ?? this.row, ch === '/' ? Infinity : 0]) : null;
-      if (!found) return [NaN, i];
-      row = found[0];
-    }
-    while (s[i] === '+' || s[i] === '-') {
-      const sign = s[i] === '+' ? 1 : -1;
-      i++;
-      let num = '';
-      while (i < s.length && /[0-9]/.test(s[i])) num += s[i++];
-      row = (row ?? this.row) + sign * (num ? Number(num) : 1);
-    }
+    // Como `get_address` de Vim, en vueltas: la línea siguiente (o anterior) con un patrón, dando la vuelta, desde el
+    // cursor o desde la dirección de antes (`0/dos/`, `/ana//dos/`), y después los desplazamientos, con espacios
+    // delante y un número solo valiendo por `+número` (`/ana/ +1`, `.2`). Otro patrón después de un desplazamiento
+    // busca desde ahí (`/ana/+/dos/`). Cada patrón queda como la última búsqueda.
+    do {
+      for (let ch = s[i]; (ch === '/' || ch === '?') && row !== Infinity; ch = s[i]) {
+        const end = skipPattern(s, i + 1, ch);
+        const pattern = splitDelimited(s.slice(i + 1, end), ch, 1)[0] || this.lastSearch?.pattern;
+        i = Math.min(s.length, end + 1);
+        if (pattern) this.lastSearch = { pattern, forward: ch === '/' };
+        // Con una dirección de antes en la línea 0 o más arriba, busca desde el cursor (`/dos/-9/ana/`).
+        const start = row !== null && row >= 0 ? Math.min(row, this.last) : this.row;
+        const found = pattern ? this.searchFrom(pattern, ch === '/', 1, [start, ch === '/' ? Infinity : 0]) : null;
+        if (!found) return [NaN, i];
+        row = found[0];
+        // Lo que va pegado al patrón es el desplazamiento de la búsqueda (`do_search` de Vim): queda dentro del archivo
+        // (`:/dos/-3d` borra la primera línea), a diferencia de los que vienen después de un espacio o de otro signo.
+        if (s[i] === '+' || s[i] === '-' || /[0-9]/.test(s[i] ?? '')) {
+          const sign = s[i] === '-' ? -1 : 1;
+          if (s[i] === '+' || s[i] === '-') i++;
+          let num = '';
+          while (i < s.length && /[0-9]/.test(s[i])) num += s[i++];
+          row = Math.min(this.last, Math.max(0, row + sign * (num ? Number(num) : 1)));
+        }
+      }
+      for (;;) {
+        let j = i;
+        while (s[j] === ' ' || s[j] === '\t') j++;
+        const sign = s[j] === '-' ? -1 : 1;
+        if (s[j] !== '+' && s[j] !== '-' && !(row !== null && /[0-9]/.test(s[j] ?? ''))) {
+          i = j;
+          break;
+        }
+        i = s[j] === '+' || s[j] === '-' ? j + 1 : j;
+        let num = '';
+        while (i < s.length && /[0-9]/.test(s[i])) num += s[i++];
+        row = (row ?? this.row) + sign * (num ? Number(num) : 1);
+      }
+    } while ((s[i] === '/' || s[i] === '?') && row !== Infinity);
     return [row, i];
   }
 
@@ -4174,8 +4197,20 @@ export class Vim {
     const restRaw = s.slice(i).replace(/^\s+/, '');
     const rest = restRaw.trimEnd();
 
+    // Solo un rango: va a la segunda dirección, aunque el rango esté al revés (`:5,2`, como en Vim, sin preguntar).
     if (rest === '') {
-      if (hasRange) this.setCursor([to, this.fnb(to)]);
+      if (hasRange) {
+        const row = clamp(r2 ?? this.row);
+        this.setCursor([row, this.fnb(row)]);
+      }
+      return;
+    }
+    // Un rango al revés dentro de `:g` es un error que corta el `:g`, como en Vim (`:g/dos/;/ana/d`): afuera, Vim pregunta
+    // si lo da vuelta, y el motor lo da vuelta sin preguntar.
+    if (this.inGlobal && r1 !== null && r2 !== null && r1 > r2) {
+      this.message = 'Rango al revés: pon primero la línea de más arriba';
+      this.exFailed = true;
+      this.fail();
       return;
     }
     // Una línea que no existe no se recorta si después viene un comando: `:1,9d` en tres líneas falla con E16, como
@@ -4557,8 +4592,10 @@ export class Vim {
         if (n > 0) rows++;
       }
       this.message = hits > 0 ? `${hits} ${hits === 1 ? 'coincidencia' : 'coincidencias'} en ${rows} ${rows === 1 ? 'línea' : 'líneas'}` : `Patrón no encontrado: ${pat}`;
-      if (hits > 0) this.setCursor([this.row, this.fnb()]);
-      else if (!fl.includes('e')) this.fail();
+      if (hits > 0) {
+        this.setCursor([this.row, this.fnb()]);
+        if (this.inGlobal) this.globalBeginline = true;
+      } else if (!fl.includes('e')) this.fail();
       return;
     }
     let changedRow = -1;
@@ -4595,8 +4632,10 @@ export class Vim {
       this.fail();
       return;
     }
-    this.setCursor([changedRow, this.fnb(changedRow)]);
+    // Dentro de un `:g` queda en la columna 0, y el primer no blanco llega al terminar el `:g` (`global_busy` de Vim).
+    this.setCursor([changedRow, this.inGlobal ? 0 : this.fnb(changedRow)]);
     this.noteChange([from, 0], [to, 0], [firstRow, 0]);
+    if (this.inGlobal) this.globalBeginline = true;
   }
 
   private global(pattern: string, command: string, invert: boolean, from: number, to: number): void {
@@ -4637,6 +4676,19 @@ export class Vim {
     // pierde, como `ml_replace` y `ml_delete` (#199). Para eso, mientras corre, cada línea lleva un id
     // (`trackLines`). Si el comando reemplaza el arreglo entero (deshacer), se vuelve a comparar el buffer de antes
     // y el de después (`remapRows`).
+    this.globalBeginline = false;
+    try {
+      this.globalEach(rows, command);
+    } finally {
+      // Como al final de `global_exe` de Vim: si un `:s` cambió algo, el cursor queda en el primer no blanco de su
+      // línea, también si un comando de después falló (`:g/dos/;/ana/s/^/X/`).
+      if (this.globalBeginline) this.setCursor([this.row, this.fnb(this.row)]);
+      this.globalBeginline = false;
+    }
+  }
+
+  /** Corre el comando de un `:g` en cada línea marcada, hasta el primero que falla. */
+  private globalEach(rows: number[], command: string): void {
     const ids = this.lines.map((_, i) => i);
     const fresh = { next: this.lines.length };
     let pending = new Set(rows);

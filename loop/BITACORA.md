@@ -2836,3 +2836,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #335
 - Siguiente: VIM: un rango al revés dentro de `:g` no se ejecuta, como Vim (`:g/dos/;/ana/d`, `:g/cinco/.,1d`), y una búsqueda después de un desplazamiento en una dirección (`:/ana/+/dos/d`)
+
+## Loop 204 · ISSUE · 2026-12-24
+- Qué: dentro de `:g`, un rango al revés (`:g/dos/;/ana/d`, `:g/cinco/.,1d`) falla y corta el `:g`, como Vim, en vez de darse vuelta y borrar de más. Las direcciones se leen en vueltas, como `get_address`: otro patrón después de un desplazamiento busca desde ahí (`:/ana/+/dos/d`), un número solo vale por `+número` (`:.2d`), se aceptan espacios (`:/ana/ +1d`) y el desplazamiento pegado al patrón queda dentro del archivo (`:/dos/-3d`). Un rango solo va a su segunda dirección (`:5,2`), y si un `:s` cambió algo en el `:g`, el cursor termina en el primer no blanco (`global_need_beginline`), con `:s` en la columna 0 mientras corre.
+- Por qué: el parte dio ISSUE (#207); toma el «Siguiente» del Loop 203. El turno de la rotación fue un relevo de otra cuenta.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4436`.
+  - `loop.py vim --casos` (Vim 9.1) contra el motor, unos 160 casos de direcciones y `:g`: todos iguales salvo cuatro con un tabulador en la línea de `:` (en Vim el Tab completa: límite del arnés).
+  - `npx vitest run src/vim/engine.test.ts`: 32 casos nuevos; con el `engine.ts` de `dev`, `22 failed | 1956 passed (1978)`, y con el del primer commit, `8 failed | 1979 passed (1987)`; con el cambio, `Tests  2000 passed (2000)` en `src/vim/`.
+  - Puerta: `verificar: VERDE (151 s)` y, tras la revisión, `verificar: VERDE (159 s)`, las dos `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio, unos 200 casos comparados con Vim 9.1). Sin bloqueos. Arreglados: la regresión de `:g/uno/.,/dos/-2d` (el desplazamiento de la búsqueda no se recortaba), el patrón tras una dirección por encima de la primera línea, `:s` con `n` en `:g` y la columna 0 de `:s` en `:g`. Quedan, de `dev`: `:-9` salta a la primera línea en vez de fallar (E16) y `:2, 4d` con un espacio después de la coma no hace nada.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: plain-language (de turno): el mensaje del error dice qué hacer («pon primero la línea de más arriba»). `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: #207
+- PR: #336
+- Siguiente: VIM: `:-9` falla con E16 sin mover el cursor, y `:2, 4d` acepta el espacio después de la coma, como Vim

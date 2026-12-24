@@ -4858,6 +4858,44 @@ describe('direcciones con patrón en `:`, y `@:`', () => {
     ['qaj@:xq@a', [0, 0], 'uno ana\n dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [2, 0]],
     // Una línea de `:` que corre desde una macro no reemplaza a `@:`.
     ['qa:d<CR>q:s/a/X/<CR>@aj@:', [0, 0], 'tres ana\ncuXtro b/c\n  cinco dos\nfin', [1, 0]],
+    // Un rango al revés dentro de `:g` falla y corta el `:g`; un rango solo va a su segunda dirección (#207).
+    [':g/dos/;/ana/d<CR>', [0, 0], 'uno ana\ncuatro b/c\n  cinco dos\nfin', [2, 0]],
+    [':g/dos/;/ana/d<CR>u', [4, 2], TEXT, [1, 2]],
+    [':g/cinco/.,1d<CR>', [0, 0], TEXT, [4, 0]],
+    [':g/dos/.,1d<CR>', [4, 2], TEXT, [1, 0]],
+    [':g/dos/.,0d<CR>', [0, 0], TEXT, [1, 0]],
+    [':g/ana/.+1,.d<CR>', [0, 0], TEXT, [0, 0]],
+    [':g/dos/s/^/X/|.,1d<CR>', [0, 0], 'uno ana\nX  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [1, 0]],
+    [':g/dos/.,1<CR>', [4, 2], TEXT, [0, 0]],
+    [':5,2<CR>', [0, 0], TEXT, [1, 2]],
+    // Si un `:s` cambió algo, el `:g` termina en el primer no blanco, aunque después algo falle o mueva el cursor.
+    [':g/dos/;/ana/s/^/X/<CR>', [0, 0], 'uno ana\nX  dos\nXtres ana\ncuatro b/c\n  cinco dos\nfin', [4, 2]],
+    [':g/dos/s/^/X/|norm l<CR>', [0, 0], 'uno ana\nX  dos\ntres ana\ncuatro b/c\nX  cinco dos\nfin', [4, 0]],
+    // Otro patrón después de un desplazamiento busca desde ahí; un número solo vale por `+número`, y se aceptan espacios.
+    [':/ana/+/dos/d<CR>', [0, 0], 'uno ana\n  dos\ntres ana\ncuatro b/c\nfin', [4, 0]],
+    [':/ana/+/dos/d<CR>n', [0, 0], 'uno ana\n  dos\ntres ana\ncuatro b/c\nfin', [1, 2]],
+    [':/ana/-/dos/d<CR>', [4, 2], 'uno ana\ntres ana\ncuatro b/c\n  cinco dos\nfin', [1, 0]],
+    [':/ana/+?uno?d<CR>', [0, 0], '  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 2]],
+    [':/ana/2/dos/d<CR>', [0, 0], 'uno ana\ntres ana\ncuatro b/c\n  cinco dos\nfin', [1, 0]],
+    [':/ana/1/cinco/-1d<CR>', [0, 0], 'uno ana\n  dos\ntres ana\n  cinco dos\nfin', [3, 2]],
+    [':/ana/ /dos/d<CR>', [4, 2], 'uno ana\ntres ana\ncuatro b/c\n  cinco dos\nfin', [1, 0]],
+    [':/ana/+ /dos/d<CR>', [0, 0], 'uno ana\n  dos\ntres ana\ncuatro b/c\nfin', [4, 0]],
+    [':/ana/ +1d<CR>', [0, 0], 'uno ana\n  dos\ntres ana\n  cinco dos\nfin', [3, 2]],
+    [':/ana/2d<CR>', [0, 0], 'uno ana\n  dos\ntres ana\ncuatro b/c\nfin', [4, 0]],
+    [':.2d<CR>', [0, 0], 'uno ana\n  dos\ncuatro b/c\n  cinco dos\nfin', [2, 0]],
+    [':3 +1d<CR>', [4, 2], 'uno ana\n  dos\ntres ana\n  cinco dos\nfin', [3, 2]],
+    // El desplazamiento pegado al patrón queda dentro del archivo (`do_search`); el que viene después de un espacio, no.
+    // Con una dirección de antes por encima de la primera línea, el patrón se busca desde el cursor.
+    [':g/uno/.,/dos/-2d<CR>', [0, 0], '  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 2]],
+    [':g/ana/.,/dos/-2d<CR>', [0, 0], '  dos\ncuatro b/c\n  cinco dos\nfin', [1, 0]],
+    [':/dos/-3d<CR>', [3, 0], 'uno ana\ntres ana\ncuatro b/c\n  cinco dos\nfin', [1, 0]],
+    [':1,/dos/-3d<CR>', [0, 0], '  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 2]],
+    [':/fin/+9d<CR>', [0, 0], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos', [4, 2]],
+    [':/dos/-2 -1d<CR>', [0, 0], '  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 2]],
+    [':/dos/-9/ana/<CR>', [0, 0], TEXT, [2, 0]],
+    // Dentro de `:g`, `:s` deja el cursor en la columna 0, y con la bandera `n` también cuenta para el primer no blanco.
+    [':g/dos/s/o//n|norm $<CR>', [0, 0], TEXT, [4, 2]],
+    [':g/dos/s/o/O/|norm x<CR>', [0, 0], 'uno ana\n dOs\ntres ana\ncuatro b/c\n cincO dos\nfin', [4, 1]],
   ];
   it.each(cases)('%s desde %j', (keys, at, text, cursor) => {
     const v = run(TEXT, keys, at);
