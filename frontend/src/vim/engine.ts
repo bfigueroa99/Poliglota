@@ -7,6 +7,7 @@ import type { Pos } from '../core/types';
 import { isCharKey, parseKeys } from './keys';
 import { afterSentence, sentenceMotion, sentenceObject } from './sentences';
 import { tagBlock } from './tags';
+import { currentSearch, matchSpans } from './gn';
 import { compilePattern, compileReplacement, escapeVimLiteral, expandReplacement, nextIndex } from './pattern';
 import {
   blockSlice,
@@ -273,7 +274,7 @@ function parseMotion(keys: string[], i: number): MotionParse {
   if (k === 'g') {
     if (i + 1 >= keys.length) return 'incomplete';
     const a = keys[i + 1];
-    if ('geE_*#jk0^$oM'.includes(a) || a === 'Down' || a === 'Up') return { motion: 'g' + a, next: i + 2 };
+    if ('geE_*#jk0^$oMnN'.includes(a) || a === 'Down' || a === 'Up') return { motion: 'g' + a, next: i + 2 };
     return 'invalid';
   }
   return 'invalid';
@@ -307,7 +308,7 @@ export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
     if (n === '~' || n === 'u' || n === 'U' || n === '?') {
       op = 'g' + n;
       i += 2;
-    } else if (n !== undefined && 'vJpPiI&;,'.includes(n)) return { reg, count, body, action: 'g' + n };
+    } else if (n !== undefined && 'vJpPiI&;,nN'.includes(n)) return { reg, count, body, action: 'g' + n };
   }
 
   if (op !== null) {
@@ -1352,19 +1353,21 @@ export class Vim {
   }
 
   private allMatches(pattern: string): Pos[] {
-    const compiled = compilePattern(pattern);
-    if (!compiled) return [];
-    const out: Pos[] = [];
-    this.lines.forEach((line, r) => {
-      const re = compiled.regex;
-      re.lastIndex = 0;
-      let m: RegExpExecArray | null;
-      while ((m = re.exec(line)) !== null) {
-        out.push([r, m.index]);
-        if (m[0].length === 0) re.lastIndex = nextIndex(line, re.lastIndex);
-      }
-    });
-    return out;
+    return matchSpans(this.lines, pattern).map(({ r, s }): Pos => [r, s]);
+  }
+
+  /**
+   * `gn` y `gN`: la próxima coincidencia de la última búsqueda, seleccionada (`current_search` de Vim). Con una
+   * selección, la agranda; sin coincidencias, o sin búsqueda, falla y no mueve nada.
+   */
+  private matchSelection(forward: boolean, n: number, anchor: Pos | null): { anchor: Pos; cursor: Pos } | null {
+    if (!this.lastSearch) {
+      this.message = 'No hay una búsqueda anterior';
+      return null;
+    }
+    const sel = currentSearch(this.lines, matchSpans(this.lines, this.lastSearch.pattern), this.cursor, anchor, forward, n);
+    if (!sel) this.message = `Patrón no encontrado: ${this.lastSearch.pattern}`;
+    return sel;
   }
 
   private searchFrom(pattern: string, forward: boolean, n: number, from: Pos = this.cursor): Pos | null {
@@ -1461,6 +1464,15 @@ export class Vim {
 
   private motionRange(op: string, motion: string, arg: string | undefined, count: number | null): OpRange | null {
     const start: Pos = [this.row, this.col];
+    // `dgn`, `cgn`: el operador toma la coincidencia como una selección visual, y `.` vuelve a buscar la siguiente.
+    if (motion === 'gn' || motion === 'gN') {
+      const sel = this.matchSelection(motion === 'gn', count ?? 1, null);
+      if (!sel) return null;
+      // Como en Vim, la coincidencia queda como la última selección: `gv` la vuelve a tomar.
+      this.lastVisual = { start: sel.anchor, end: sel.cursor, mode: 'visual', want: this.want };
+      const [a, b] = this.ordered(sel.anchor, sel.cursor);
+      return { start: a, end: b, type: 'inclusive', exact: true, visual: true };
+    }
     const big = motion === 'W';
     // `cw` sobre una palabra cambia hasta el final de la palabra, sin el blanco que sigue (como `ce`).
     if (op === 'c' && (motion === 'w' || motion === 'W') && classAtCol(this.lines[this.row], this.col, big) !== 0) {
@@ -2063,6 +2075,19 @@ export class Vim {
       case 'gv':
         this.reselectVisual();
         return;
+      case 'gn':
+      case 'gN': {
+        const sel = this.matchSelection(a === 'gn', n, null);
+        if (!sel) {
+          this.fail();
+          return;
+        }
+        this.mode = 'visual';
+        this.visualAnchor = sel.anchor;
+        // `current_search` no toca la columna deseada: `j` y `k` siguen buscando la de antes.
+        this.setCursor(sel.cursor, true);
+        return;
+      }
       case 'v':
       case 'V':
       case 'C-v':
@@ -3176,6 +3201,20 @@ export class Vim {
       if (n === 'v') {
         done();
         this.reselectVisual();
+        return;
+      }
+      if (n === 'n' || n === 'N') {
+        done();
+        const sel = this.matchSelection(n === 'n', count ?? 1, this.visualAnchor);
+        if (!sel) {
+          this.fail();
+          return;
+        }
+        // Por líneas o en bloque, pasa a ser por caracteres, como en Vim.
+        this.mode = 'visual';
+        this.visualAnchor = sel.anchor;
+        // `current_search` no toca la columna deseada: `j` y `k` siguen buscando la de antes.
+        this.setCursor(sel.cursor, true);
         return;
       }
       if (n === 'J' || n === 'p' || n === 'P') {
