@@ -828,9 +828,20 @@ export function putCells(piece: string): number {
 /** Los caracteres que ocupan dos columnas: los emojis y las letras de Asia oriental. */
 const WIDE = /^(?:\p{Emoji_Presentation}|(?=[\u{1f000}-\u{1ffff}])\p{Extended_Pictographic}|[\u{20000}-\u{3fffd}\u1100-\u115f\u2e80-\u303e\u3041-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6])/u;
 
+const CONTROL = /[\x00-\x08\x0a-\x1f\x7f-\x9f]/;
+
+/** Los caracteres de control de un texto, como los muestra Vim: Esc es `^[` y el de una tecla especial, `<80>`. */
+export function showControl(text: string): string {
+  return text.replace(new RegExp(CONTROL, 'g'), (ch) => {
+    const code = ch.charCodeAt(0);
+    return code >= 0x80 ? `<${code.toString(16)}>` : `^${String.fromCharCode(code ^ 0x40)}`;
+  });
+}
+
 /** Cuántas columnas de la pantalla ocupa el carácter `col` si empieza en la columna `screen`. */
 export function cellsAt(line: string, col: number, screen: number): number {
   if (line[col] === '\t') return 8 - (screen % 8);
+  if (CONTROL.test(line[col] ?? '')) return showControl(line[col]).length;
   return line[col] >= '\u1100' && WIDE.test(line.slice(col, col + 2)) ? 2 : 1;
 }
 

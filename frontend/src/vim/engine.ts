@@ -4,7 +4,7 @@
 // No toca el DOM: recibe teclas (`feed`) y expone su estado, para que los tests lo usen igual que la app.
 
 import type { Pos } from '../core/types';
-import { isCharKey, parseKeys } from './keys';
+import { isCharKey, keysToText, parseKeys, textToKeys } from './keys';
 import { afterSentence, sentenceMotion, sentenceObject } from './sentences';
 import { tagBlock } from './tags';
 import { currentSearch, matchSpans } from './gn';
@@ -499,7 +499,6 @@ export class Vim {
   /** Dónde empieza lo que tomó el último operador: ahí deja el cursor deshacerlo, como en Vim. */
   private opStart: Pos | null = null;
   private macroRec: { reg: string; keys: string[] } | null = null;
-  private macros: Record<string, string[]> = {};
   private lastMacro: string | null = null;
   private depth = 0;
   /** Cuántas llamadas a `process` están corriendo: una tecla de una macro o de `:normal` corre dentro de otra. */
@@ -639,8 +638,6 @@ export class Vim {
     this.budget = 20000;
     this.failed = false;
     // Con la pregunta de un rango al revés, la `q` es una respuesta que no vale: se graba y la grabación sigue, como en Vim.
-    // Hoy no se ve (la `q` comida no hace nada al repetir la macro, y el motor no pega un registro de macro con `"ap`):
-    // es para que el registro guarde lo mismo que el de Vim.
     if (this.macroRec && !(this.mode === 'normal' && this.pending.length === 0 && key === 'q' && !this.askSwap)) {
       this.macroRec.keys.push(key);
     }
@@ -711,7 +708,7 @@ export class Vim {
     if (this.pending.length === 0) this.message = '';
     if (this.macroRec && this.pending.length === 0 && key === 'q') {
       const { reg, keys } = this.macroRec;
-      this.macros[reg] = keys;
+      this.recordRegister(reg, keysToText(keys));
       this.macroRec = null;
       this.message = '';
       return;
@@ -724,7 +721,7 @@ export class Vim {
     const p = parseNormal(this.pending);
     if (p === 'incomplete') return;
     this.pending = [];
-    if (p === 'invalid') return;
+    if (p === 'invalid') return this.fail();
     this.execNormal(p);
   }
 
@@ -2147,7 +2144,7 @@ export class Vim {
         this.increment(a === 'C-a' ? n : -n);
         return;
       case 'q':
-        if (/^[a-z]$/.test(p.arg!)) {
+        if (/^[a-z0-9"]$/i.test(p.arg!)) {
           this.macroRec = { reg: p.arg!, keys: [] };
           this.message = `grabando @${p.arg}`;
         }
@@ -2396,21 +2393,28 @@ export class Vim {
   }
 
   /**
-   * Las teclas que `@` lee de un registro escrito con `y` o `d`. Como `do_execreg` de Vim, cada salto de línea es un
-   * `<NL>` (`<C-j>`: baja como `j` en normal y es Enter en insertar y en la línea de comandos), y un registro por
-   * líneas termina cada línea en uno, también la última: `"ayy@a` corre la línea y baja. El texto no se lee como
-   * notación: `<C-j>` escrito en una línea son cinco teclas.
+   * Guarda una grabación en su registro, como `stuff_reg` de Vim: es el mismo registro de `y` y `p`, así que `"ap` pega
+   * la macro. Con mayúscula (`qA`) sigue la última línea de lo que había, sin salto. No toca `""`; `q"` graba en `"0`.
+   */
+  private recordRegister(name: string, text: string): void {
+    const reg = name === '"' ? '0' : name.toLowerCase();
+    const prev = /[A-Z]/.test(name) ? this.registers[reg] : undefined;
+    this.registers[reg] = { text: (prev?.text ?? '') + text, linewise: prev?.linewise ?? false };
+  }
+
+  /**
+   * Las teclas que `@` lee de un registro. Como `do_execreg` de Vim, cada salto de línea es un `<NL>` (`<C-j>`: baja
+   * como `j` en normal y es Enter en insertar y en la línea de comandos), y un registro por líneas termina cada línea
+   * en uno, también la última: `"ayy@a` corre la línea y baja.
    */
   private registerKeys(reg: string): string[] | undefined {
-    const val = this.registers[reg];
-    if (!val) return undefined;
-    // Cada carácter es una tecla tal cual (un emoji, una): «<Esc>» escrito en el texto son cinco letras, no Esc.
-    return Array.from(val.linewise ? val.text + '\n' : val.text, (k) => (k === '\n' ? 'C-j' : k));
+    const val = this.registers[/^[A-Z]$/.test(reg) ? reg.toLowerCase() : reg];
+    return val && textToKeys(val.linewise ? val.text + '\n' : val.text);
   }
 
   private playMacro(reg: string | null, n: number): void {
     if (!reg) return;
-    const keys = reg === ':' ? this.lastCmdline : this.macros[reg] ?? this.registerKeys(reg);
+    const keys = reg === ':' ? this.lastCmdline : this.registerKeys(reg);
     // `@:` sin una línea de `:` antes es un error (E30): corta la macro o el `:normal` que lo trae.
     if (reg === ':' && !keys) return this.fail();
     if (!keys || this.depth > 20) return;
@@ -3009,7 +3013,11 @@ export class Vim {
       const reg = this.registers[/^[A-Z]$/.test(name) ? name.toLowerCase() : name];
       if (reg) text = reg.linewise ? reg.text + '\n' : reg.text;
     }
-    for (const ch of text ?? '') this.insertKey(ch === '\n' ? 'CR' : ch === '\t' ? 'Tab' : ch);
+    for (const key of textToKeys(text ?? '')) {
+      // El Esc de una macro termina de insertar, y lo que sigue son comandos, como en Vim.
+      if (this.inserting) this.insertKey(key);
+      else this.dispatch(key);
+    }
   }
 
   private finishInsert(ctrlO = false): void {
