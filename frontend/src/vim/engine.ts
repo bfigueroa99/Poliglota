@@ -2692,7 +2692,9 @@ export class Vim {
     const indent = after ? indentOf(before) : '';
     this.lines[this.row] = before;
     this.splice(this.row + 1, 0, indent + after);
-    this.noteChange([this.row, before.length], [this.row + 1, 0]);
+    this.noteChange([this.row, before.length], [this.row + 1, indent.length]);
+    // Como al salir de `edit()`: la marca `^` (la de `gi`) queda después de la sangría de la línea nueva.
+    this.insertMark = [this.row + 1, indent.length];
     this.setCursor([this.row + 1, Math.max(0, indent.length - 1)]);
     this.emptyDelete = 'undo';
   }

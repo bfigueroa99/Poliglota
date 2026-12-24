@@ -4495,6 +4495,10 @@ describe('r<CR> parte la línea y `.` sin un cambio antes falla (#207)', () => {
       ['abcd', 'lr<CR>3.', 'a\ncd', [1, 0]],
       ['abcd', 'lr<CR>`[', 'a\ncd', [0, 0]],
       ['abcd', 'lr<CR>`]', 'a\ncd', [1, 0]],
+      ['  abcd', '3lr<CR>`]', '  a\n  cd', [1, 2]],
+      ['abcd\nef', 'Gix<Esc>ggr<CR>giy<Esc>', '\nybcd\nxef', [1, 0]],
+      ['  abcd', '3lr<CR>gix<Esc>', '  a\n  xcd', [1, 2]],
+      ['abcd\nef', 'lr<CR>G`^', 'a\ncd\nef', [1, 0]],
       ['ab\ncd\nef', 'lr<CR>jjdd', 'a\n\ncd', [2, 0]],
       ['abcd', 'qalr<CR>q@a', 'a\nc\n', [2, 0]],
     ];
