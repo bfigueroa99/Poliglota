@@ -7,6 +7,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { BUNDLED_TRACKS } from '../content';
+import { LEVEL_SINCE, WORLD_SINCE } from '../core/certification';
 import { EXAM_PASS, EXAM_SIZE } from '../core/exams';
 import { dayOf, type Progress } from '../core/game';
 import type { ChoiceExercise } from '../core/types';
@@ -21,20 +22,32 @@ const C = BUNDLED_TRACKS.find((t) => t.id === 'c')!;
 const allLevels = (): Progress['levels'] =>
   Object.fromEntries(C.worlds.flatMap((w) => w.levels).map((l) => [`c/${l.id}`, { stars: 3, completions: 1, firstAt: ISO, lastAt: ISO }]));
 const passedExam = { c: { best: 19, total: 20, lastDay: '2026-12-15', passedAt: ISO } };
+// Lo que pide «todos los niveles» se prueba en Go: una pista sin talleres y sin mundos que esperen su fecha
+// (`WORLD_SINCE`). C ya no sirve para eso: su cuarto mundo, sin fecha en `dev`, no se pide (#307).
+const GO = BUNDLED_TRACKS.find((t) => t.id === 'go')!;
+const GO_LEVELS = GO.worlds.flatMap((w) => w.levels);
+const allGoLevels = (): Progress['levels'] =>
+  Object.fromEntries(GO_LEVELS.map((l) => [`go/${l.id}`, { stars: 3, completions: 1, firstAt: ISO, lastAt: ISO }]));
+const passedGoExam = { go: { best: 19, total: 20, lastDay: '2026-12-15', passedAt: ISO } };
 
 const step = (name: string) => screen.getByRole('listitem', { name: new RegExp(`^${name}`) });
 
 describe('los requisitos de una certificación', () => {
+  it('Go no tiene mundos sin fecha: es la pista de las pruebas de «todos los niveles»', () => {
+    expect(Object.keys(WORLD_SINCE).filter((k) => k.startsWith('go/'))).toEqual([]);
+    expect(Object.keys(LEVEL_SINCE).filter((k) => k.startsWith('go/'))).toEqual([]);
+  });
+
   it('sin nada hecho, cada requisito dice qué falta y el examen todavía no se abre', async () => {
     seedProgress();
-    renderApp('#certificacion-c');
-    expect(screen.getByRole('heading', { level: 1, name: 'Certificación de C' })).toBeInTheDocument();
-    expect(within(step('Todos los niveles')).getByText(/0 de 9 niveles terminados/)).toBeInTheDocument();
+    renderApp('#certificacion-go');
+    expect(screen.getByRole('heading', { level: 1, name: 'Certificación de Go' })).toBeInTheDocument();
+    expect(within(step('Todos los niveles')).getByText(new RegExp(`0 de ${GO_LEVELS.length} niveles terminados`))).toBeInTheDocument();
     expect(within(step('Todos los niveles')).getByRole('heading')).toHaveTextContent('Todos los niveles: pendiente');
-    expect(within(step('Todos los niveles')).getByRole('link', { name: 'Ir al mapa de C' })).toHaveAttribute('href', '#pista-c');
+    expect(within(step('Todos los niveles')).getByRole('link', { name: 'Ir al mapa de Go' })).toHaveAttribute('href', '#pista-go');
     expect(within(step('El examen')).getByText('Se abre cuando termines lo de arriba.')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Rendir el examen' })).not.toBeInTheDocument();
-    // C no tiene talleres: no pide proyectos.
+    // Go no tiene talleres: no pide proyectos.
     expect(screen.queryByText(/Los proyectos/)).not.toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
   });
@@ -49,14 +62,14 @@ describe('los requisitos de una certificación', () => {
   });
 
   it('con todos los niveles, el examen se abre; reprobado hoy, vuelve mañana', () => {
-    seedProgress({ levels: allLevels() });
-    const first = renderApp('#certificacion-c');
+    seedProgress({ levels: allGoLevels() });
+    const first = renderApp('#certificacion-go');
     expect(within(step('Todos los niveles')).getByRole('heading')).toHaveTextContent('Todos los niveles: listo');
-    expect(screen.getByRole('link', { name: 'Rendir el examen' })).toHaveAttribute('href', '#examen-c');
+    expect(screen.getByRole('link', { name: 'Rendir el examen' })).toHaveAttribute('href', '#examen-go');
     first.unmount();
 
-    seedProgress({ levels: allLevels(), exams: { c: { best: 12, total: 20, lastDay: dayOf(new Date()) } } });
-    renderApp('#certificacion-c');
+    seedProgress({ levels: allGoLevels(), exams: { go: { best: 12, total: 20, lastDay: dayOf(new Date()) } } });
+    renderApp('#certificacion-go');
     expect(within(step('El examen')).getByText(/Lo rendiste hoy \(mejor nota: 12 de 20\)\. Puedes volver a rendirlo mañana/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Rendir el examen' })).not.toBeInTheDocument();
   });
@@ -383,14 +396,14 @@ describe('los niveles que pide, cuando no son todos los de la pista (#254)', () 
   });
 
   it('aprobó y le falta un nivel: ve el mundo con su enlace, sin el formulario que el servidor rechazaría', async () => {
-    const missing = C.worlds[1].levels[1];
-    const some = allLevels();
-    delete some[`c/${missing.id}`];
-    seedProgress({ levels: some, exams: passedExam });
-    renderApp('#certificacion-c');
+    const missing = GO.worlds[1].levels[1];
+    const some = allGoLevels();
+    delete some[`go/${missing.id}`];
+    seedProgress({ levels: some, exams: passedGoExam });
+    renderApp('#certificacion-go');
     const lv = step('Todos los niveles');
-    expect(within(lv).getByText(/8 de 9 niveles terminados\./)).toBeInTheDocument();
-    expect(within(lv).getByRole('link', { name: `Mundo: ${C.worlds[1].title}` })).toHaveAttribute('href', `#nivel-c--${missing.id}`);
+    expect(within(lv).getByText(new RegExp(`${GO_LEVELS.length - 1} de ${GO_LEVELS.length} niveles terminados\\.`))).toBeInTheDocument();
+    expect(within(lv).getByRole('link', { name: `Mundo: ${GO.worlds[1].title}` })).toHaveAttribute('href', `#nivel-go--${missing.id}`);
     expect(within(lv).getByText(/1 nivel por terminar/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reclamar el certificado' })).not.toBeInTheDocument();
     expect(within(step('El certificado')).getByText('Se reclama cuando termines lo de arriba.')).toBeInTheDocument();
@@ -430,7 +443,7 @@ describe('el certificado', () => {
     renderApp('#certificado-c');
     const cert = screen.getByRole('article', { name: 'Certificación de C' });
     expect(within(cert).getByText('Ada Lovelace')).toBeInTheDocument();
-    expect(within(cert).getByText(/terminó los 9 niveles de la pista C, y aprobó su examen con 19 de 20\./)).toBeInTheDocument();
+    expect(within(cert).getByText(/terminó los 9 niveles que pedía la pista C, y aprobó su examen con 19 de 20\./)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Imprimir o guardar como PDF' })).toBeInTheDocument();
     expect(await screen.findByText(/entra a tu cuenta desde el/)).toBeInTheDocument();
     // Sin código no hay URL que comprobar: LinkedIn no tendría a dónde llevar.

@@ -2950,16 +2950,16 @@
                 "line": 11,
                 "hi": "fgets(linea, sizeof linea, f)",
                 "vars": {
-                  "linea": "\"7\\n\"",
-                  "n": "0"
+                  "n": "0",
+                  "linea": "\"7\\n\""
                 },
                 "say": "`fgets` lee la primera línea, con su salto de línea incluido."
               },
               {
                 "line": 12,
                 "vars": {
-                  "linea": "\"6\\n\"",
-                  "n": "2"
+                  "n": "2",
+                  "linea": "\"6\\n\""
                 },
                 "say": "Una vuelta por línea: después de la segunda, `n` vale 2."
               },
