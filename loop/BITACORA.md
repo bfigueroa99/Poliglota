@@ -2955,3 +2955,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #343
 - Siguiente: VIM: `:s/a\\/b/` termina el patrón después de la barra escapada, como Vim
+
+## Loop 212 · VIM · 2026-12-24
+- Qué: una macro se graba en el mismo registro que usan `y` y `p`, como texto (Esc es `\x1b`, Enter `\r`, Backspace `<80>kb`), igual que `stuff_reg` de Vim: `"ap` la pega, se corrige, `0"ay$` la copia de vuelta y `@a` corre la corregida. `qA` le agrega, copiar en `"a` la reemplaza, se graba también en `"0` a `"9`, y `@A` y `"Ap` leen `a`. `<C-r>a` la corre como si se tecleara hasta el primer comando que falla. Una tecla que no completa ningún comando (`dq`) corta la macro. En pantalla un carácter de control se ve como en Vim (`^[`), ocupa sus dos columnas, y el lector de pantalla lo nombra.
+- Por qué: el parte dio VIM con #207 tomado por la otra corrida. Pegar y corregir una macro es la manera habitual de arreglarla, y aquí `"ap` no pegaba nada.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`.
+  - `loop.py vim --casos` (Vim 9.1): 921 casos (21 a mano y 900 al azar: grabar, pegar, agregar, corregir, correr). `dev` da 406 iguales; la rama, 849 de 887 que se pueden comparar. Los 38 que quedan son de antes (una cuenta sobre `J` con `!`, lo que Vim descarta al fallar `p` sin registro) o teclas que quedan esperando.
+  - 1200 casos al azar de teclas comunes: 1197 iguales, los mismos 3 distintos que `dev`.
+  - `npx vitest run src/vim`: `2074 passed`; con el `engine.ts` de `dev`, las 3 pruebas nuevas de la primera vuelta fallan.
+  - Puerta: la primera, `PUERTA VERDE · sello guardado`; tras la revisión, `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio, unas 230 secuencias contra Vim 9.1). Dos bloqueos, arreglados con su prueba: `qad<Esc>xq@a` se cortaba en el Esc, y un registro que se trae a sí mismo con `<C-r>` desbordaba la pila. Arreglado también: `<C-r>a` seguía después de un comando que falla, `"Ap` y `""` cuando apunta al registro grabado. Quedan: `<C-h>` grabado se pega como `<80>kb` y no `^H`, en visual una tecla inválida no corta la macro, `<C-r>a` en la línea de `:`, y `]<Esc>`.
+- Modelos: contexto, puerta y cierre: comando; VIM: la sesión (opus) · high, al primer intento no (los dos bloqueos); revisión: subagente (opus) · high
+- Skills: accessibility-engineering (de turno): el carácter de control pegado no se anunciaba; ahora se nombra `^[`, y el color no es la única señal.
+- Issues: #207
+- PR: #344
+- Siguiente: VIM: `<C-r>{registro}` y `<C-w>` en la línea de `:` y de búsqueda, como Vim

@@ -5,7 +5,7 @@ import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, 
 import type { Pos } from '../core/types';
 import { Vim, type Mode } from './engine';
 import { formatKey, keyFromEvent } from './keys';
-import { blockSlice, cellsAt, widthAt } from './text';
+import { blockSlice, cellsAt, showControl, widthAt } from './text';
 
 /** Una casilla del buffer con una clase más para dibujarla distinto. */
 export interface CellMark {
@@ -58,7 +58,7 @@ const SUPPORTED_CTRL = new Set(['C-r', 'C-a', 'C-x', 'C-w', 'C-u', 'C-c', 'C-v',
 /** Escribiendo texto (insertar o reemplazar): ahí Tab es de Vim y cada tecla cambia la línea. */
 const typing = (mode: Mode) => mode === 'insert' || mode === 'replace';
 
-const charName = (ch: string | undefined) => (ch === undefined ? 'fin de línea' : ch === ' ' ? 'espacio' : `«${ch}»`);
+const charName = (ch: string | undefined) => (ch === undefined ? 'fin de línea' : ch === ' ' ? 'espacio' : `«${showControl(ch)}»`);
 
 /**
  * El nombre del modo en la barra. Tras `<C-o>`, entre paréntesis el modo al que se vuelve (Vim muestra `-- (insert)
@@ -162,7 +162,7 @@ export function VimEditor(props: VimEditorProps) {
       const label = modeSpoken(vim);
       if (label !== p.mode) parts.push(`Modo ${label}`);
       if (vim.mode === 'cmdline') parts.push(`Comando: ${vim.cmdline}`);
-      else if (r !== p.row || (vim.text !== p.text && !typing(vim.mode))) parts.push(`Línea ${r + 1}: ${line || 'vacía'}`);
+      else if (r !== p.row || (vim.text !== p.text && !typing(vim.mode))) parts.push(`Línea ${r + 1}: ${showControl(line) || 'vacía'}`);
       else if (c !== p.col && !typing(vim.mode)) parts.push(`Columna ${c + 1}: ${charName(line[c])}`);
       if (vim.message) parts.push(vim.message);
       prev.current = { mode: label, row: r, col: c, text: vim.text };
@@ -383,8 +383,10 @@ export const VimLine = memo(function VimLine({ line, num, current, cursorCol, in
     if (c === goalCol) cls += ' goal';
     const mark = marks?.get(c);
     if (mark) cls += ` ${mark}`;
+    const shown = showControl(ch);
+    if (shown !== ch && ch !== '\t') cls += ' ctl';
     // Un tab llega hasta el próximo múltiplo de ocho, como en Vim: `j`, `k` y el bloque visual cuentan así.
-    const text = ch === '\t' ? ' '.repeat(width) : ch;
+    const text = ch === '\t' ? ' '.repeat(width) : shown;
     const last = runs[runs.length - 1];
     // El cursor y la meta van siempre solos: se dibujan como una celda.
     const single = c === cursorCol || c === goalCol;

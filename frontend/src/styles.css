@@ -3592,6 +3592,11 @@ a.path-link:hover {
   min-width: 1ch;
 }
 
+/* Un carácter de control (`^[` es Esc): se ve distinto de un `^` y un `[` escritos. */
+.ch.ctl {
+  color: var(--vim-blue);
+}
+
 .ch.cur {
   background: var(--vim-cur);
   color: var(--vim-cur-ink);

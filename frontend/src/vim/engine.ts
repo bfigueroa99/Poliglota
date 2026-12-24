@@ -4,7 +4,7 @@
 // No toca el DOM: recibe teclas (`feed`) y expone su estado, para que los tests lo usen igual que la app.
 
 import type { Pos } from '../core/types';
-import { isCharKey, parseKeys } from './keys';
+import { isCharKey, keysToText, parseKeys, textToKeys } from './keys';
 import { afterSentence, sentenceMotion, sentenceObject } from './sentences';
 import { tagBlock } from './tags';
 import { currentSearch, matchSpans } from './gn';
@@ -499,8 +499,9 @@ export class Vim {
   /** Dónde empieza lo que tomó el último operador: ahí deja el cursor deshacerlo, como en Vim. */
   private opStart: Pos | null = null;
   private macroRec: { reg: string; keys: string[] } | null = null;
-  private macros: Record<string, string[]> = {};
   private lastMacro: string | null = null;
+  /** Cuántos `<C-r>` de insertar están abiertos, uno dentro de otro. */
+  private regDepth = 0;
   private depth = 0;
   /** Cuántas llamadas a `process` están corriendo: una tecla de una macro o de `:normal` corre dentro de otra. */
   private processDepth = 0;
@@ -639,8 +640,6 @@ export class Vim {
     this.budget = 20000;
     this.failed = false;
     // Con la pregunta de un rango al revés, la `q` es una respuesta que no vale: se graba y la grabación sigue, como en Vim.
-    // Hoy no se ve (la `q` comida no hace nada al repetir la macro, y el motor no pega un registro de macro con `"ap`):
-    // es para que el registro guarde lo mismo que el de Vim.
     if (this.macroRec && !(this.mode === 'normal' && this.pending.length === 0 && key === 'q' && !this.askSwap)) {
       this.macroRec.keys.push(key);
     }
@@ -711,9 +710,14 @@ export class Vim {
     if (this.pending.length === 0) this.message = '';
     if (this.macroRec && this.pending.length === 0 && key === 'q') {
       const { reg, keys } = this.macroRec;
-      this.macros[reg] = keys;
+      this.recordRegister(reg, keysToText(keys));
       this.macroRec = null;
       this.message = '';
+      return;
+    }
+    // Cancelar un comando a medias (`d<Esc>`) no es un error: la macro sigue.
+    if (this.pending.length > 0 && (key === 'Esc' || key === 'C-c')) {
+      this.pending = [];
       return;
     }
     this.pending.push(key);
@@ -724,7 +728,8 @@ export class Vim {
     const p = parseNormal(this.pending);
     if (p === 'incomplete') return;
     this.pending = [];
-    if (p === 'invalid') return;
+    // Como en Vim, una tecla que no completa ningún comando corta la macro.
+    if (p === 'invalid') return this.fail();
     this.execNormal(p);
   }
 
@@ -2002,11 +2007,11 @@ export class Vim {
       }
       case 'p':
       case 'P':
-        this.put(p.reg ?? '"', n, a === 'P');
+        this.put(regName(p.reg), n, a === 'P');
         return;
       case 'gp':
       case 'gP':
-        this.put(p.reg ?? '"', n, a === 'gP', undefined, true);
+        this.put(regName(p.reg), n, a === 'gP', undefined, true);
         return;
       case 'J':
       case 'gJ': {
@@ -2147,7 +2152,7 @@ export class Vim {
         this.increment(a === 'C-a' ? n : -n);
         return;
       case 'q':
-        if (/^[a-z]$/.test(p.arg!)) {
+        if (/^[a-z0-9"]$/i.test(p.arg!)) {
           this.macroRec = { reg: p.arg!, keys: [] };
           this.message = `grabando @${p.arg}`;
         }
@@ -2396,21 +2401,31 @@ export class Vim {
   }
 
   /**
-   * Las teclas que `@` lee de un registro escrito con `y` o `d`. Como `do_execreg` de Vim, cada salto de línea es un
-   * `<NL>` (`<C-j>`: baja como `j` en normal y es Enter en insertar y en la línea de comandos), y un registro por
-   * líneas termina cada línea en uno, también la última: `"ayy@a` corre la línea y baja. El texto no se lee como
-   * notación: `<C-j>` escrito en una línea son cinco teclas.
+   * Guarda una grabación en su registro, como `stuff_reg` de Vim: es el mismo registro de `y` y `p`, así que `"ap` pega
+   * la macro. Con mayúscula (`qA`) sigue la última línea de lo que había, sin salto. `q"` graba en `"0`. `""` cambia solo
+   * si lo último que se copió o borró está en ese registro.
+   */
+  private recordRegister(name: string, text: string): void {
+    const reg = name === '"' ? '0' : name.toLowerCase();
+    const prev = /[A-Z]/.test(name) ? this.registers[reg] : undefined;
+    const unnamed = this.registers[reg] !== undefined && this.registers['"'] === this.registers[reg];
+    this.registers[reg] = { text: (prev?.text ?? '') + text, linewise: prev?.linewise ?? false };
+    if (unnamed) this.registers['"'] = this.registers[reg];
+  }
+
+  /**
+   * Las teclas que `@` lee de un registro. Como `do_execreg` de Vim, cada salto de línea es un `<NL>` (`<C-j>`: baja
+   * como `j` en normal y es Enter en insertar y en la línea de comandos), y un registro por líneas termina cada línea
+   * en uno, también la última: `"ayy@a` corre la línea y baja.
    */
   private registerKeys(reg: string): string[] | undefined {
-    const val = this.registers[reg];
-    if (!val) return undefined;
-    // Cada carácter es una tecla tal cual (un emoji, una): «<Esc>» escrito en el texto son cinco letras, no Esc.
-    return Array.from(val.linewise ? val.text + '\n' : val.text, (k) => (k === '\n' ? 'C-j' : k));
+    const val = this.registers[regName(reg)];
+    return val && textToKeys(val.linewise ? val.text + '\n' : val.text);
   }
 
   private playMacro(reg: string | null, n: number): void {
     if (!reg) return;
-    const keys = reg === ':' ? this.lastCmdline : this.macros[reg] ?? this.registerKeys(reg);
+    const keys = reg === ':' ? this.lastCmdline : this.registerKeys(reg);
     // `@:` sin una línea de `:` antes es un error (E30): corta la macro o el `:normal` que lo trae.
     if (reg === ':' && !keys) return this.fail();
     if (!keys || this.depth > 20) return;
@@ -3006,10 +3021,21 @@ export class Vim {
     let text: string | undefined;
     if (name === '/') text = this.lastSearch?.pattern;
     else if ([...name].length === 1) {
-      const reg = this.registers[/^[A-Z]$/.test(name) ? name.toLowerCase() : name];
+      const reg = this.registers[regName(name)];
       if (reg) text = reg.linewise ? reg.text + '\n' : reg.text;
     }
-    for (const ch of text ?? '') this.insertKey(ch === '\n' ? 'CR' : ch === '\t' ? 'Tab' : ch);
+    // Un registro que se trae a sí mismo no termina nunca en Vim: se corta.
+    if (this.regDepth > 20) return;
+    this.regDepth++;
+    try {
+      // El Esc de una macro termina de insertar, y lo que sigue son comandos: el primero que falla corta el resto.
+      for (const key of textToKeys(text ?? '')) {
+        this.process(key);
+        if (this.failed) break;
+      }
+    } finally {
+      this.regDepth--;
+    }
   }
 
   private finishInsert(ctrlO = false): void {
@@ -3765,7 +3791,7 @@ export class Vim {
    */
   private blockPut(k: 'p' | 'P', reg: string | null, n: number, after = false): void {
     // El registro se lee antes de borrar: con `p`, el borrado lo reemplaza.
-    const name = reg ?? '"';
+    const name = regName(reg);
     const val = this.registers[name];
     const { top, bottom, left } = this.blockRect();
     const lines = [...this.lines];
@@ -3900,7 +3926,7 @@ export class Vim {
     } else if (theOp === 'p') {
       // Como `nv_put` de Vim: el registro se lee antes de borrar, y lo borrado va al registro sin nombre (con `P`, a
       // ninguno). Un registro vacío igual borra la selección.
-      const name = reg ?? '"';
+      const name = regName(reg);
       // `"_` se pone como un texto vacío (con `V`, una línea vacía), sin error, como en Vim.
       const val: Register | undefined = name === '_' ? { text: '', linewise: false } : this.registers[name];
       const range: OpRange = linewise
@@ -5085,6 +5111,12 @@ function splitBar(line: string): [string, string | null] {
     command += line[i];
   }
   return [command, null];
+}
+
+/** El registro que se lee: sin nombre es `""`, y con mayúscula, el de la minúscula (`"Ap` pega `a`). */
+function regName(reg: string | null): string {
+  if (!reg) return '"';
+  return /^[A-Z]$/.test(reg) ? reg.toLowerCase() : reg;
 }
 
 /** Dónde termina un patrón que empieza en `from`: en su próximo `delim` sin barra invertida, o al final. */

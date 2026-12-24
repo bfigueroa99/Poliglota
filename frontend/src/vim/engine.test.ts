@@ -4391,6 +4391,55 @@ describe('macros', () => {
     }
   });
 
+  it('una macro se graba en el mismo registro que usan y y p: se pega, se agrega y se vuelve a correr (#207)', () => {
+    // Lo esperado salió de `loop.py vim … --set ai --set et --set sw=4 --set backspace=indent,eol,start` (Vim 9.1).
+    const cases: [string, string, string, Pos][] = [
+      ['uno dos\ntres', 'qaA!<Esc>qo<Esc>"ap', 'uno dos!\nA!\x1b\ntres', [1, 2]],
+      ['uno dos', 'qa:s/u/é/<CR>qo<Esc>"ap', 'éno dos\n:s/u/é/\r', [1, 7]],
+      ['uno dos', 'qaix<BS><C-w>y<Esc>qo<Esc>"ap', 'yuno dos\nix\x80kb\x17y\x1b', [1, 7]],
+      // `<C-r>a` la escribe como si se tecleara: el Esc de la macro termina de insertar.
+      ['uno dos\ntres', 'qaA!<Esc>qo<C-r>a<Esc>', 'uno dos!\nA!\ntres', [1, 1]],
+      // Copiar en el registro reemplaza la macro, y grabar reemplaza lo copiado.
+      ['uno dos', 'qaxq"ayl@a', 'no dos', [0, 0]],
+      ['uno dos', '"aylqaxq"ap', 'nxo dos', [0, 1]],
+      // Con mayúscula se agrega.
+      ['uno dos\ntres', 'qaA!<Esc>qqAjquu@a', 'uno dos!\ntres', [1, 3]],
+      ['uno dos\ntres', '"ayyqAxq"ap', 'no dos\nuno dosx\ntres', [1, 0]],
+      ['uno dos\ntres', 'qaxqqAlxq0j@a', 'n dos\nrs', [1, 1]],
+      // Corregir la macro como texto: se pega, se cambia, se copia de vuelta y se corre.
+      ['ab\ncd', 'qaA!<Esc>qGo<Esc>"ap0rI0"ay$gg@a', '!ab!\ncd\nI!\x1b', [0, 0]],
+      ['uno dos', 'q0xq@0', 'o dos', [0, 0]],
+      ['uno dos', 'q1xq@1', 'o dos', [0, 0]],
+      ['uno dos', 'qaxq@A', 'o dos', [0, 0]],
+      ['uno dos', 'qaxq"Ap', 'nxo dos', [0, 1]],
+      // `""` es el registro de lo último que se copió: si se graba en él, `p` pega la macro.
+      ['uno dos\ntres', '"ayyqajqp', 'uno dos\ntjres', [1, 1]],
+      // Con `<C-r>a`, el primer comando que falla corta el resto.
+      ['uno dos', 'qaix<Esc>fzxqA<C-r>a<Esc>', 'uno dosix', [0, 8]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, out, cursor, 'normal']);
+    }
+  });
+
+  it('un registro que se trae a sí mismo con <C-r> se corta en vez de colgar la página (#207)', () => {
+    // Vim no termina nunca aquí.
+    const v = run('uno', 'qaA<C-r>a<Esc>q@a');
+    expect(v.text.length).toBeLessThan(100);
+    v.type('<Esc>uix<Esc>');
+    expect(v.mode).toBe('normal');
+  });
+
+  it('una tecla que no completa ningún comando corta la macro, como en Vim (#207)', () => {
+    // «dqx»: `dq` no es nada, y la `x` que sigue ya no corre.
+    expect(run('dqx dos', '"ay3l@a').text).toBe('dqx dos');
+    // Cancelar con Esc o Ctrl+c no es un error: la macro sigue.
+    for (const cancel of ['d<Esc>', 'd<C-c>', '"<Esc>', 'f<Esc>', '2d<Esc>', 'di<Esc>']) {
+      expect([cancel, run('uno\ndos', `qa${cancel}xq@a`).text]).toEqual([cancel, 'o\ndos']);
+    }
+  });
+
   it('una macro se detiene cuando falla un movimiento (así 999@a termina al final del archivo)', () => {
     expect(run('a\nb', 'qaA.<Esc>jq5@a').text).toBe('a.\nb.');
     expect(run('ax1\nax2\ny', 'qa0fxxjq9@a').text).toBe('a1\na2\ny');

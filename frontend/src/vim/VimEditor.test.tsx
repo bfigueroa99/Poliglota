@@ -287,6 +287,20 @@ describe('Ctrl con una letra que en Vim es otra tecla (#207)', () => {
   });
 });
 
+describe('una macro pegada como texto (#207)', () => {
+  it('el Esc se ve `^[` con su color, ocupa dos columnas y el lector de pantalla lo nombra', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<VimEditor start="uno" autoFocus />);
+    await user.keyboard('qaA!{Escape}qo{Escape}"ap');
+    expect(runs(container, 1)).toEqual([
+      ['ch', 'A!'],
+      ['ch cur ctl', '^['],
+    ]);
+    expect(await screen.findByText(/Línea 2: A!\^\[/)).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
 describe('el modo reemplazar en pantalla', () => {
   it('muestra REEMPLAZAR, pisa con el cursor de bloque y Tab se queda en el editor hasta salir con Esc', async () => {
     const user = userEvent.setup();
