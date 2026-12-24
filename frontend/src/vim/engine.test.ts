@@ -4935,7 +4935,7 @@ describe('direcciones con patrón en `:`, y `@:`', () => {
     [':4,2d<CR>y', [0, 0], 'uno ana\n  cinco dos\nfin', [1, 2]],
     [':4,2d<CR>n', [3, 1], TEXT, [3, 1]],
     [':4,2d<CR>xy', [0, 0], 'uno ana\n  cinco dos\nfin', [1, 2]],
-    [':4,2d<CR>YNy', [0, 0], 'uno ana\n  cinco dos\nfin', [1, 2]],
+    [':4,2d<CR>3Ny', [0, 0], 'uno ana\n  cinco dos\nfin', [1, 2]],
     [':4,2d<CR>xnx', [5, 1], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfn', [5, 1]],
     [':4,2d<CR><Esc>x', [5, 1], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfn', [5, 1]],
     [':4,2d<CR><C-c>x', [5, 1], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfn', [5, 1]],
@@ -4952,6 +4952,7 @@ describe('direcciones con patrón en `:`, y `@:`', () => {
     [':4,2s/a/X/g<CR>yu', [0, 0], TEXT, [2, 0]],
     [':4,2m0<CR>y', [0, 0], '  dos\ntres ana\ncuatro b/c\nuno ana\n  cinco dos\nfin', [2, 0]],
     [':4,2j<CR>y', [0, 0], 'uno ana\n  dos tres ana cuatro b/c\n  cinco dos\nfin', [1, 2]],
+    [':4,2sort<CR>y', [0, 0], 'uno ana\n  dos\ncuatro b/c\ntres ana\n  cinco dos\nfin', [1, 2]],
     [':4,2norm Ax<CR>y', [0, 0], 'uno ana\n  dosx\ntres anax\ncuatro b/cx\n  cinco dos\nfin', [3, 10]],
     // Pregunta antes de mirar si las líneas existen (E16), y no pregunta por un comando que no existe.
     [':9,2d<CR>yx', [0, 0], 'no ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 0]],
@@ -4973,6 +4974,18 @@ describe('direcciones con patrón en `:`, y `@:`', () => {
     const v = run(TEXT, keys, at);
     expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
   });
+});
+
+// Con `<C-o>` en insertar, el comando de `:` no termina hasta la respuesta: mientras pregunta no se vuelve a escribir
+// (Vim muestra `r?`), y después sí. Lo final sale de `loop.py vim` (#207).
+it('`<C-o>` con un rango al revés vuelve a insertar después de la respuesta', () => {
+  const text = 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin';
+  const v = run(text, 'i<C-o>:4,2d<CR>', [0, 0]);
+  expect(v.mode).toBe('normal');
+  v.type('yX<Esc>');
+  expect([v.text, v.cursor, v.mode]).toEqual(['uno ana\n  Xcinco dos\nfin', [1, 2], 'normal']);
+  const w = run(text, 'i<C-o>:4,2d<CR>nX<Esc>', [0, 0]);
+  expect([w.text, w.cursor, w.mode]).toEqual(['X' + text, [0, 0], 'normal']);
 });
 
 // Frontera a propósito: en Vim 9.1 este caso no termina (`loop.py vim` lo corta a los 20 s); el motor corta la

@@ -638,6 +638,8 @@ export class Vim {
     this.budget = 20000;
     this.failed = false;
     // Con la pregunta de un rango al revés, la `q` es una respuesta que no vale: se graba y la grabación sigue, como en Vim.
+    // Hoy no se ve (la `q` comida no hace nada al repetir la macro, y el motor no pega un registro de macro con `"ap`):
+    // es para que el registro guarde lo mismo que el de Vim.
     if (this.macroRec && !(this.mode === 'normal' && this.pending.length === 0 && key === 'q' && !this.askSwap)) {
       this.macroRec.keys.push(key);
     }
