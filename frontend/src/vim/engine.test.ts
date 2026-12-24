@@ -4515,3 +4515,106 @@ describe('g? (rot13), comparado con Vim 9.1 (#207)', () => {
     expect(run('Hola, Mundo 42', 'g??g??').text).toBe('Hola, Mundo 42');
   });
 });
+
+describe('gn y gN, comparados con Vim 9.1 (#207)', () => {
+  // Cada fila salió de `loop.py vim`: texto, teclas, cursor de partida, texto final, cursor y modo. `gn` selecciona la
+  // próxima coincidencia de la última búsqueda (la que tiene el cursor encima, si la hay) y `gN` la anterior; con una
+  // selección, la agrandan hasta ella. Con un operador la toman entera, y `.` repite con la siguiente: `cgn` y `.` es
+  // «buscar y cambiar una por una». La `o` del final muestra dónde quedó el ancla. Esc deja como columna deseada la
+  // del cursor (`nv_esc`), y una `v` o una `V` forzada no cambia la coincidencia.
+  const cases: [string, string, Pos, string, Pos, string][] = [
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gn', [0, 0], 'foo bar foo\nbaz foo qux', [0, 10], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gno', [0, 0], 'foo bar foo\nbaz foo qux', [0, 8], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>0gn', [0, 0], 'foo bar foo\nbaz foo qux', [0, 2], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>0gno', [0, 0], 'foo bar foo\nbaz foo qux', [0, 0], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>0lgn', [0, 0], 'foo bar foo\nbaz foo qux', [0, 2], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>0lgno', [0, 0], 'foo bar foo\nbaz foo qux', [0, 0], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>0fbgn', [0, 0], 'foo bar foo\nbaz foo qux', [0, 10], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>0fbgno', [0, 0], 'foo bar foo\nbaz foo qux', [0, 8], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>G$gn', [0, 0], 'foo bar foo\nbaz foo qux', [0, 2], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>G$gno', [0, 0], 'foo bar foo\nbaz foo qux', [0, 0], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0gN', [0, 0], 'foo bar foo\nbaz foo qux', [0, 0], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0gNo', [0, 0], 'foo bar foo\nbaz foo qux', [0, 2], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0lgN', [0, 0], 'foo bar foo\nbaz foo qux', [0, 0], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0lgNo', [0, 0], 'foo bar foo\nbaz foo qux', [0, 2], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg02gn', [0, 0], 'foo bar foo\nbaz foo qux', [0, 10], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg03gno', [0, 0], 'foo bar foo\nbaz foo qux', [1, 4], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>G$2gN', [0, 0], 'foo bar foo\nbaz foo qux', [0, 8], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0gngn', [0, 0], 'foo bar foo\nbaz foo qux', [0, 10], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0gngno', [0, 0], 'foo bar foo\nbaz foo qux', [0, 0], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0fbvgn', [0, 0], 'foo bar foo\nbaz foo qux', [0, 10], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0fbvgno', [0, 0], 'foo bar foo\nbaz foo qux', [0, 4], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0fbvgN', [0, 0], 'foo bar foo\nbaz foo qux', [0, 0], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0fbvgNo', [0, 0], 'foo bar foo\nbaz foo qux', [0, 4], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0fbvhgn', [0, 0], 'foo bar foo\nbaz foo qux', [0, 8], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0fbvhgno', [0, 0], 'foo bar foo\nbaz foo qux', [0, 4], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0Vgn', [0, 0], 'foo bar foo\nbaz foo qux', [0, 2], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0Vgno', [0, 0], 'foo bar foo\nbaz foo qux', [0, 0], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0<C-v>jgn', [0, 0], 'foo bar foo\nbaz foo qux', [1, 6], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0gnd', [0, 0], ' bar foo\nbaz foo qux', [0, 0], 'normal'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0dgn', [0, 0], ' bar foo\nbaz foo qux', [0, 0], 'normal'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0dgn.', [0, 0], ' bar \nbaz foo qux', [0, 4], 'normal'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0d2gn', [0, 0], 'foo bar \nbaz foo qux', [0, 7], 'normal'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0fbdgN', [0, 0], ' bar foo\nbaz foo qux', [0, 0], 'normal'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0cgnX<Esc>', [0, 0], 'X bar foo\nbaz foo qux', [0, 0], 'normal'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0cgnX<Esc>.', [0, 0], 'X bar X\nbaz foo qux', [0, 6], 'normal'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0cgnX<Esc>..', [0, 0], 'X bar X\nbaz X qux', [1, 4], 'normal'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0cgnX<Esc>...', [0, 0], 'X bar X\nbaz X qux', [1, 4], 'normal'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0cgnX<Esc>n.', [0, 0], 'X bar X\nbaz foo qux', [0, 6], 'normal'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0cgnX<Esc>u', [0, 0], 'foo bar foo\nbaz foo qux', [0, 0], 'normal'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>G$cgNX<Esc>.', [0, 0], 'foo bar X\nbaz X qux', [0, 8], 'normal'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0ygn', [0, 0], 'foo bar foo\nbaz foo qux', [0, 0], 'normal'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0fbygnP', [0, 0], 'foo bar foofoo\nbaz foo qux', [0, 10], 'normal'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0gUgn', [0, 0], 'FOO bar foo\nbaz foo qux', [0, 0], 'normal'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0gUgn.', [0, 0], 'FOO bar FOO\nbaz foo qux', [0, 8], 'normal'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0dgngv', [0, 0], ' bar foo\nbaz foo qux', [0, 2], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0dgngvo', [0, 0], ' bar foo\nbaz foo qux', [0, 0], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/zzz<CR>gn', [0, 0], 'foo bar foo\nbaz foo qux', [0, 0], 'normal'],
+    ['foo bar foo\nbaz foo qux', 'gn', [0, 4], 'foo bar foo\nbaz foo qux', [0, 4], 'normal'],
+    ['foo bar foo\nbaz foo qux', 'dgn', [0, 4], 'foo bar foo\nbaz foo qux', [0, 4], 'normal'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0jjgn', [0, 0], 'foo bar foo\nbaz foo qux', [1, 6], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/o<CR>gg0fbjgn', [0, 0], 'foo bar foo\nbaz foo qux', [1, 5], 'visual'],
+    ['uno 😀 dos 😀 tres', '/😀<CR>gn', [0, 0], 'uno 😀 dos 😀 tres', [0, 4], 'visual'],
+    ['uno 😀 dos 😀 tres', '/😀<CR>gno', [0, 0], 'uno 😀 dos 😀 tres', [0, 4], 'visual'],
+    ['uno 😀 dos 😀 tres', '/😀<CR>gg0dgn.', [0, 0], 'uno  dos  tres', [0, 9], 'normal'],
+    ['uno 😀 dos 😀 tres', '/😀<CR>gg0cgn:)<Esc>.', [0, 0], 'uno :) dos :) tres', [0, 12], 'normal'],
+    ['uno 😀 dos 😀 tres', '/dos\\|tres<CR>gg0vgngn', [0, 0], 'uno 😀 dos 😀 tres', [0, 17], 'visual'],
+    ['uno 😀 dos 😀 tres', '/dos\\|tres<CR>gg0vgngno', [0, 0], 'uno 😀 dos 😀 tres', [0, 0], 'visual'],
+    ['ab\ncd\nab', '/ab<CR>gg0jgN', [0, 0], 'ab\ncd\nab', [0, 0], 'visual'],
+    ['ab\ncd\nab', '/ab<CR>gg0jgNo', [0, 0], 'ab\ncd\nab', [0, 1], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg07gn', [0, 0], 'foo bar foo\nbaz foo qux', [0, 2], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg07gN', [0, 0], 'foo bar foo\nbaz foo qux', [0, 0], 'visual'],
+    ['foo bar foo\nbaz foo qux', '/foo<CR>gg0d8gn', [0, 0], 'foo bar \nbaz foo qux', [0, 7], 'normal'],
+    ['é aa abab aa xa\nñé abab é 😀 ä', '/x\\|😀<CR>gg0egn<Esc>j', [0, 0], 'é aa abab aa xa\nñé abab é 😀 ä', [1, 13], 'normal'],
+    ['é aa abab aa xa\nñé abab é 😀 ä', '/x\\|😀<CR>gg0egN<Esc>j', [0, 0], 'é aa abab aa xa\nñé abab é 😀 ä', [1, 10], 'normal'],
+    ['é aa abab aa xa\nñé abab é 😀 ä', '/x<CR>gg0lvgn<Esc>j', [0, 0], 'é aa abab aa xa\nñé abab é 😀 ä', [1, 13], 'normal'],
+    ['é aa abab aa xa\nñé abab é 😀 ä', '/x\\|😀<CR>gg0egn<C-c>j', [0, 0], 'é aa abab aa xa\nñé abab é 😀 ä', [1, 13], 'normal'],
+    ['é aa abab aa xa\nñé abab é 😀 ä', '/x\\|😀<CR>gg0egnj', [0, 0], 'é aa abab aa xa\nñé abab é 😀 ä', [1, 3], 'visual'],
+    ['é aa abab aa xa\nñé abab é 😀 ä', '/x\\|😀<CR>gg0egnvj', [0, 0], 'é aa abab aa xa\nñé abab é 😀 ä', [1, 3], 'normal'],
+    ['é aa abab aa xa\nñé abab é 😀 ä', '/x\\|😀<CR>gg0egnyj', [0, 0], 'é aa abab aa xa\nñé abab é 😀 ä', [1, 13], 'normal'],
+    ['abc\nabcdefgh\nab', 'v$<Esc>j', [0, 0], 'abc\nabcdefgh\nab', [1, 2], 'normal'],
+    ['abc\nabcdefgh\nab', 'lvll<Esc>j', [0, 0], 'abc\nabcdefgh\nab', [1, 2], 'normal'],
+    ['x1 x2 x3\nx4 x5', '/x\\d<CR>gg0dvgn', [0, 0], ' x2 x3\nx4 x5', [0, 0], 'normal'],
+    ['x1 x2 x3\nx4 x5', '/x\\d<CR>gg0dVgn', [0, 0], ' x2 x3\nx4 x5', [0, 0], 'normal'],
+    ['x1 x2 x3\nx4 x5', '/x\\d<CR>gg0cvgnZ<Esc>', [0, 0], 'Z x2 x3\nx4 x5', [0, 0], 'normal'],
+    ['x1 x2 x3\nx4 x5', '/x\\d<CR>gg0dVgN', [0, 0], ' x2 x3\nx4 x5', [0, 0], 'normal'],
+    ['\nab ä a ba\naa a ä\n', '/x\\=<CR>G$dgn2.', [0, 0], 'ab ä a ba\naa a ä\n', [0, 0], 'normal'],
+    ['ab\ncd\nab', '/$<CR>gg0gn', [0, 0], 'ab\ncd\nab', [0, 2], 'visual'],
+    ['ab\ncd\nab', '/$<CR>gg0gnd', [0, 0], 'abcd\nab', [0, 2], 'normal'],
+    ['ab\ncd\nab', '/^<CR>gg0lgn', [0, 0], 'ab\ncd\nab', [1, 0], 'visual'],
+    ['ab\ncd\nab', '/^<CR>gg0lgnd', [0, 0], 'ab\nd\nab', [1, 0], 'normal'],
+  ];
+  it.each(cases)('%j con %s', (start, keys, at, text, cursor, mode) => {
+    const v = run(start, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, mode]);
+  });
+
+  it('sin una búsqueda anterior, o sin coincidencias, lo dice y no mueve nada', () => {
+    const sinBusqueda = run('foo bar', 'lgn');
+    expect([sinBusqueda.mode, sinBusqueda.cursor]).toEqual(['normal', [0, 1]]);
+    expect(sinBusqueda.message).toMatch(/No hay una búsqueda anterior/);
+    const sinCoincidencia = run('foo bar', '/foo<CR>xxxlgn');
+    expect([sinCoincidencia.mode, sinCoincidencia.cursor]).toEqual(['normal', [0, 1]]);
+    expect(sinCoincidencia.message).toMatch(/Patrón no encontrado: foo/);
+  });
+});

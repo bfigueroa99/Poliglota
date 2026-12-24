@@ -254,6 +254,14 @@ function decl(L: string[], p: Cursor): number {
   return r;
 }
 
+/** Un carácter adelante (`incl` de Vim) o atrás (`decl`), sin quedarse en el fin de una línea con texto (lo usa `gn`). */
+export function stepChar(lines: string[], [r, c]: Pos, forward: boolean): Pos {
+  const p = { r, c };
+  if (forward) incl(lines, p);
+  else decl(lines, p);
+  return [p.r, p.c];
+}
+
 function oneLeft(L: string[], p: Cursor): boolean {
   if (p.c === 0) return false;
   p.c -= widthBefore(L[p.r], p.c);
