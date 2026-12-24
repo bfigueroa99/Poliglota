@@ -3,10 +3,11 @@
 
 import { JAVASCRIPT_WORKSHOPS } from './content/javascript';
 import { PYTHON_WORKSHOPS } from './content/python';
+import { SQL_WORKSHOPS } from './content/sql';
 import { TYPESCRIPT_WORKSHOPS } from './content/typescript';
 import type { WorkshopDef } from './types';
 
-export const WORKSHOPS: readonly WorkshopDef[] = [...JAVASCRIPT_WORKSHOPS, ...TYPESCRIPT_WORKSHOPS, ...PYTHON_WORKSHOPS];
+export const WORKSHOPS: readonly WorkshopDef[] = [...JAVASCRIPT_WORKSHOPS, ...TYPESCRIPT_WORKSHOPS, ...PYTHON_WORKSHOPS, ...SQL_WORKSHOPS];
 
 export function findWorkshop(id: string): WorkshopDef | undefined {
   return WORKSHOPS.find((w) => w.id === id);

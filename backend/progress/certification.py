@@ -30,6 +30,8 @@ WORKSHOPS = {
     "turnos-de-guardia": ("python", 1),
     "lecturas-de-sensores": ("python", 9),
     "registro-de-averias": ("python", 1),
+    "la-bodega-en-tablas": ("sql", 10),
+    "horas-de-vuelo": ("sql", 1),
 }
 # Desde cuándo pide la certificación un taller que llegó después de ella: quien aprobó el examen antes no lo necesita.
 # Sin esto, quien aprobó y todavía no tenía su código (o reclamó sin cuenta) se quedaba con un 409 que la app no le
@@ -40,6 +42,8 @@ WORKSHOP_SINCE: dict[str, datetime | None] = {
     "control-de-acoplamiento": None,
     "lecturas-de-sensores": None,
     "registro-de-averias": None,
+    "la-bodega-en-tablas": None,
+    "horas-de-vuelo": None,
 }
 # Lo mismo para el contenido que llega a una pista que ya certifica: un mundo entero (`pista/mundo`) o un nivel suelto
 # (`pista/nivel`, la clave del progreso). Son WORLD_SINCE y LEVEL_SINCE en src/core/certification.ts y en el fixture;

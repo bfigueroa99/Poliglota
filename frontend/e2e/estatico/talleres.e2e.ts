@@ -8,6 +8,7 @@ import { chicos, sinScrollHorizontal } from '../paginas/diseno';
 
 const BITACORA = findWorkshop('bitacora-de-a-bordo')!;
 const MANIFIESTO = findWorkshop('manifiesto-de-carga')!;
+const BODEGA = findWorkshop('la-bodega-en-tablas')!;
 const TURNOS = findWorkshop('turnos-de-guardia')!;
 const SENSORES = findWorkshop('lecturas-de-sensores')!;
 
@@ -44,6 +45,23 @@ test('un paso de TypeScript: el compilador de verdad, en el worker, dice el erro
   await editor(page).fill(MANIFIESTO.steps[0].solution);
   await editor(page).press('Control+Enter');
   await expect(page.getByRole('button', { name: 'Seguir al paso 2' })).toBeFocused();
+});
+
+test('un paso de SQL corre en SQLite de verdad: el error dice su línea; una consulta sin fin se detiene y lo siguiente corre igual', async ({ page }) => {
+  await page.goto('/#taller-la-bodega-en-tablas');
+  await expect(page.getByRole('heading', { level: 1, name: 'La bodega en tablas' })).toBeVisible();
+  const consola = page.getByRole('region', { name: 'Consola' });
+  await editor(page).fill('CREATE TABLE cargas (\n  id INTEGER PRIMARY KEY,\n);');
+  await editor(page).press('Control+Enter');
+  await expect(consola).toContainText('Línea 1: SQL no entiende lo que hay cerca de «)».');
+  await editor(page).fill('WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n;');
+  await page.getByRole('button', { name: 'Comprobar' }).click();
+  await page.getByRole('button', { name: 'Detener' }).click();
+  await expect(consola).toContainText('Detuviste tu programa.');
+  await editor(page).fill(BODEGA.steps[0].solution);
+  await editor(page).press('Control+Enter');
+  await expect(page.getByRole('button', { name: 'Seguir al paso 2' })).toBeFocused();
+  await expect(consola).toContainText('Listo: 1 sentencia, sin filas que mostrar.');
 });
 
 test('un lab de Python corre en el worker con Pyodide y se termina', async ({ page }) => {

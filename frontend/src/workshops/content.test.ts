@@ -1,13 +1,18 @@
 // El contenido de los talleres: cada paso tiene que fallar con su código de partida (si no, no pide nada) y pasar con
-// su solución, que es la partida del siguiente. Corre todo de verdad: JavaScript aquí mismo y Python con Pyodide.
+// su solución, que es la partida del siguiente. Corre todo de verdad: JavaScript aquí mismo, Python con Pyodide y SQL con SQLite.
 
 import { describe, expect, it } from 'vitest';
 import { workshopComments } from '../puzzles/banco/analyzer';
 import { nodeRunOptions as options } from '../test/python';
+import { loadSql } from '../test/sql';
 import { gradeStep } from './grade';
 import { stepStart, WORKSHOPS } from './index';
 import { WORKSHOP_LIST } from './list';
 import { runStep } from './run';
+import { runSqlStep } from './sql';
+import type { Inspect, WorkshopLang } from './types';
+
+const runAny = async (lang: WorkshopLang, code: string, inspect?: Inspect) => (lang === 'sql' ? runSqlStep(await loadSql(), code, inspect) : runStep(lang, code, inspect, options));
 
 describe('el contenido de los talleres', () => {
   it('la lista liviana es la del contenido, en el mismo orden', () => {
@@ -44,7 +49,7 @@ describe('el contenido de los talleres', () => {
   });
 
   it('los nombres que mira un paso de JavaScript o TypeScript no son de la página ni del worker', () => {
-    for (const w of WORKSHOPS.filter((x) => x.lang !== 'python')) {
+    for (const w of WORKSHOPS.filter((x) => x.lang === 'javascript' || x.lang === 'typescript')) {
       for (const s of w.steps) {
         for (const n of [...(s.inspect?.vars ?? []), ...(s.inspect?.calls ?? []).map((c) => c.fn)]) {
           // `name`, `status` o `length` existen en `self`: un programa que no los declare los vería igual.
@@ -59,9 +64,9 @@ describe('el contenido de los talleres', () => {
       w.steps.forEach((step, i) => {
         it(`paso ${i + 1}: falla con su código de partida y pasa con su solución`, async () => {
           const start = stepStart(w, i);
-          const before = gradeStep(step, await runStep(w.lang, start, step.inspect, options), start);
+          const before = gradeStep(step, await runAny(w.lang, start, step.inspect), start);
           expect(before.some((r) => !r.passed), 'el código de partida ya pasa todo: el paso no pide nada').toBe(true);
-          const run = await runStep(w.lang, step.solution, step.inspect, options);
+          const run = await runAny(w.lang, step.solution, step.inspect);
           expect(run.error).toBeNull();
           const after = gradeStep(step, run, step.solution);
           expect(after.filter((r) => !r.passed).map((r) => r.text)).toEqual([]);

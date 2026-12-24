@@ -5,13 +5,17 @@
 
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { dayOf } from '../core/game';
 import { WORKSHOP_STEP_XP, WORKSHOP_DONE_XP } from '../core/workshops';
 import { axeViolations, renderApp, savedProgress, seedProgress } from '../test/utils';
 import { findWorkshop } from '../workshops/index';
 
+// En jsdom no hay workers: SQLite corre en el mismo hilo.
+vi.mock('../puzzles/misterio/client', async () => (await import('../test/sql')).clientHere);
+
 const BITACORA = findWorkshop('bitacora-de-a-bordo')!;
+const BODEGA = findWorkshop('la-bodega-en-tablas')!;
 const MANIFIESTO = findWorkshop('manifiesto-de-carga')!;
 const FICHA = findWorkshop('ficha-de-tripulante')!;
 
@@ -38,6 +42,7 @@ describe('el índice de los talleres', () => {
     expect(within(js).getByRole('link', { name: 'certificación de JavaScript' })).toHaveAttribute('href', '#certificacion-javascript');
     expect(within(screen.getByRole('region', { name: 'TypeScript' })).getByRole('link', { name: /Lab Control de acoplamiento/ })).toHaveAttribute('href', '#taller-control-de-acoplamiento');
     expect(screen.getByRole('region', { name: 'Python' })).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'SQL' })).getByRole('link', { name: 'certificación de SQL' })).toHaveAttribute('href', '#certificacion-sql');
     expect(screen.getByRole('link', { name: 'Talleres' })).toHaveAttribute('aria-current', 'page');
     expect(await axeViolations()).toEqual([]);
   });
@@ -100,6 +105,26 @@ describe('un paso de un taller', () => {
     expect(await screen.findByRole('button', { name: 'Seguir al paso 2' }, { timeout: 10_000 })).toBeInTheDocument();
     expect(savedProgress().workshops?.['manifiesto-de-carga']?.steps).toBe(1);
   }, 30_000);
+
+  it('en SQL, un error se lee con su línea y en español; corregido, pasa, y una consulta muestra sus filas', async () => {
+    seedProgress({ workshops: { 'la-bodega-en-tablas': { steps: 2, at: '2026-12-01T10:00:00.000Z' } } });
+    const user = userEvent.setup();
+    renderApp('#taller-la-bodega-en-tablas');
+    expect(await screen.findByRole('heading', { level: 1, name: 'La bodega en tablas' })).toBeInTheDocument();
+    expect(editor()).toHaveAccessibleName('Tu código · SQL');
+    await replaceCode(user, `${BODEGA.steps[1].solution}\nSELECT nombre, toneladas FROM carga;`);
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    const why = 'Línea 14: No existe la tabla «carga». Mira los nombres en tus CREATE TABLE. SQLite dice: no such table: carga';
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Consola' })).toHaveTextContent(why));
+    expect(screen.getByRole('status')).toHaveTextContent(`Tu código lanzó un error: ${why}`);
+    expect(await axeViolations()).toEqual([]);
+
+    await replaceCode(user, BODEGA.steps[2].solution);
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    expect(await screen.findByRole('button', { name: 'Seguir al paso 4' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Consola' })).toHaveTextContent('nombre | toneladas');
+    expect(savedProgress().workshops?.['la-bodega-en-tablas']?.steps).toBe(3);
+  });
 
   it('al pasar, comenta el estilo del código sin bloquear; con el código limpio no dice nada', async () => {
     seedProgress();
