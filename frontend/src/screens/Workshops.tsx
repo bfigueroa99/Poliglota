@@ -25,9 +25,18 @@ import type { WorkshopDef, WorkshopKind, WorkshopLang } from '../workshops/types
 import { DayChips, NewAchievements, NewMedals, XpGain } from './Player';
 import '../workshops/workshops.css';
 
-export const LANG_NAMES: Record<WorkshopLang, string> = { javascript: 'JavaScript', python: 'Python' };
+export const LANG_NAMES: Record<WorkshopLang, string> = { javascript: 'JavaScript', typescript: 'TypeScript', python: 'Python' };
 export const KIND_NAMES: Record<WorkshopKind, string> = { taller: 'Taller', lab: 'Lab' };
-const LANG_ORDER: WorkshopLang[] = ['javascript', 'python'];
+const LANG_ORDER: WorkshopLang[] = ['javascript', 'typescript', 'python'];
+/** Lo que se baja la primera vez que se comprueba, y cómo se dice. JavaScript no baja nada. */
+const LOADING: Record<WorkshopLang, { short: string; long: string }> = {
+  javascript: { short: '', long: '' },
+  typescript: { short: 'Cargando el revisor de tipos…', long: 'Cargando el revisor de tipos de TypeScript (1 MB la primera vez; después queda en tu navegador)…' },
+  python: { short: 'Cargando Python…', long: 'Cargando Python (unos 12 MB la primera vez; después queda en tu navegador)…' },
+};
+
+/** Lo que se dice de cada lenguaje bajo el editor. */
+const LANG_NOTES: Record<WorkshopLang, string> = { javascript: '', typescript: 'Los tipos se revisan antes de correr.', python: '' };
 
 /** El borrador de un paso: lo que el jugador escribió, en este navegador. */
 const draftKey = (id: string, step: number) => `poliglota.taller.${id}.${step}`;
@@ -261,8 +270,8 @@ function Workshop({ w }: { w: WorkshopDef }) {
         loading: () => {
           setPhase('loading');
           // La consola no es una región viva: quien usa un lector de pantalla se entera por el aviso.
-          setAnnounce('Cargando Python…');
-          setLines([{ kind: 'note', text: 'Cargando Python (unos 12 MB la primera vez; después queda en tu navegador)…' }]);
+          setAnnounce(LOADING[w.lang].short);
+          setLines([{ kind: 'note', text: LOADING[w.lang].long }]);
         },
         done: (outcome) => {
           run.current = null;
@@ -279,7 +288,7 @@ function Workshop({ w }: { w: WorkshopDef }) {
           setChecked({ results, passed: false, code: submitted });
           setAnnounce(
             outcome.error
-              ? `Tu código lanzó un error: ${outcome.error}`
+              ? `${w.lang === 'typescript' && outcome.error.includes('error de tipos') ? 'Los tipos no calzan' : 'Tu código lanzó un error'}: ${outcome.error}`
               : `${failed === 1 ? 'Falta una prueba' : `Faltan ${failed} pruebas`}. Revisa la pista de la primera.`,
           );
         },
@@ -393,6 +402,7 @@ function Workshop({ w }: { w: WorkshopDef }) {
             onStop={stop}
             onRestore={() => setAskReset(true)}
             title="Tu código"
+            language={{ name: LANG_NAMES[w.lang], note: LANG_NOTES[w.lang] }}
             runKeyText={checked?.passed ? 'sigue al paso siguiente' : 'comprueba tu código'}
             actions={
               <div className="prg-actions">
@@ -405,7 +415,7 @@ function Workshop({ w }: { w: WorkshopDef }) {
                     Comprobar
                   </button>
                 )}
-                {phase === 'loading' && <span className="muted small">Cargando Python…</span>}
+                {phase === 'loading' && <span className="muted small">{LOADING[w.lang].short}</span>}
                 {phase === 'running' && <span className="muted small">Corriendo tu código…</span>}
               </div>
             }

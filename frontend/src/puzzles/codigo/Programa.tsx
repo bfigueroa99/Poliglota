@@ -347,6 +347,8 @@ export function CodePane(props: {
   title?: string;
   /** Lo que hace Ctrl+Enter, para la ayuda bajo el editor: «corre el programa» si no se dice otra cosa. */
   runKeyText?: string;
+  /** Cómo se llama el lenguaje y qué se dice de él bajo el editor, si no es lo de los juegos (los talleres revisan tipos). */
+  language?: { name: string; note: string };
   /** Los botones de abajo, si no son Ejecutar y Detener (el Banco de pruebas tiene Probar y Enviar). */
   actions?: ReactNode;
 }) {
@@ -357,7 +359,7 @@ export function CodePane(props: {
     <div className="prg-code">
       <div className="prg-code-head">
         <label className="pane-title" htmlFor={`${ids}-code`}>
-          {props.title ?? 'Tu programa'} · {MODES.find((m) => m.id === mode)!.name}
+          {props.title ?? 'Tu programa'} · {props.language?.name ?? MODES.find((m) => m.id === mode)!.name}
         </label>
         <button className="btn ghost small-btn" type="button" onClick={props.onRestore}>
           Volver al inicial
@@ -366,7 +368,7 @@ export function CodePane(props: {
       <CodeEditor id={`${ids}-code`} value={props.code} onChange={props.onChange} onRun={props.onRun} indent={mode === 'python' ? 4 : 2} describedBy={`${ids}-keys`} />
       <p className="muted small prg-keys" id={`${ids}-keys`}>
         Ctrl+Enter {props.runKeyText ?? 'corre el programa'}. Tab indenta; Esc y después Tab sale del editor.
-        {mode === 'typescript' && ' Los tipos se quitan antes de correr: no se revisan.'}
+        {props.language ? props.language.note && ` ${props.language.note}` : mode === 'typescript' && ' Los tipos se quitan antes de correr: no se revisan.'}
       </p>
       {props.actions ?? (
       <div className="prg-actions">

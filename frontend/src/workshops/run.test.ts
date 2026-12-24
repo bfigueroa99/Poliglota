@@ -1,9 +1,9 @@
-// El corredor de los talleres: lo que ve una prueba de un programa de JavaScript o de Python (su salida, su error, sus
-// variables y sus llamadas), igual en los dos lenguajes.
+// El corredor de los talleres: lo que ve una prueba de un programa de JavaScript, de TypeScript o de Python (su salida, su error, sus
+// variables y sus llamadas), igual en los tres lenguajes.
 
 import { describe, expect, it } from 'vitest';
 import { nodeRunOptions as options } from '../test/python';
-import { callPrinted, codeOnly, gradeStep, isFunction, logged, printed, returned, same, valueOf } from './grade';
+import { callPrinted, codeOnly, exactly, gradeStep, isFunction, logged, printed, rejected, returned, same, typed, valueOf } from './grade';
 import { runStep } from './run';
 
 describe('el corredor en JavaScript', () => {
@@ -54,6 +54,59 @@ describe('el corredor en JavaScript', () => {
   it('solo acepta nombres de JavaScript en lo que se mira', async () => {
     const run = await runStep('javascript', '', { vars: ['a; alert(1)'] });
     expect(run.error).toMatch(/no es un nombre/);
+  });
+});
+
+describe('el corredor en TypeScript', () => {
+  it('con los tipos bien, corre y se ve lo mismo que en JavaScript', async () => {
+    const code = 'interface Ship { name: string }\nconst ship: Ship = { name: "Aurora" };\nfunction twice(n: number): number { return n * 2; }\nconsole.log(`Nave ${ship.name}`);';
+    const run = await runStep('typescript', code, { vars: ['ship', 'twice'], calls: [{ fn: 'twice', args: [4] }] }, options);
+    expect(run.error).toBeNull();
+    expect(valueOf(run, 'ship')).toEqual({ name: 'Aurora' });
+    expect(isFunction(run, 'twice', 1)).toBe(true);
+    expect(returned(run, 0)).toBe(8);
+    expect(printed(run)).toEqual(['Nave Aurora']);
+  });
+
+  it('un error de tipos se explica en español, con su línea, y el programa no corre', async () => {
+    const run = await runStep('typescript', 'console.log("antes");\nconst tons: number = "doce";', { vars: ['tons'] }, options);
+    expect(run.error).toBe("Línea 2: error de tipos: El tipo 'string' no se puede asignar al tipo 'number'.");
+    expect(printed(run)).toEqual([]);
+    expect(run.vars).toEqual({});
+  });
+
+  it('muestra a lo más tres errores, y cada uno sin su detalle', async () => {
+    const run = await runStep('typescript', Array.from({ length: 5 }, (_, i) => `const a${i}: { x: number } = { x: "${i}" };`).join('\n'), {}, options);
+    expect(run.error!.split('\n')).toHaveLength(3);
+    const nested = await runStep('typescript', 'const f = (v: string | number) => v.toUpperCase();', {}, options);
+    expect(nested.error!.split('\n')).toHaveLength(1);
+  });
+
+  it('un error de sintaxis se dice como tal: una llave sin cerrar no culpa a los fragmentos de las pruebas', async () => {
+    const run = await runStep('typescript', 'function f(n: number) {\n  return n;', { types: ['f(1);'] }, options);
+    expect(run.error).toMatch(/^Línea 2: error de sintaxis: /);
+    expect(run.types).toEqual([false]);
+  });
+
+  it('un fragmento calza o no con los tipos del jugador, aunque su última línea no lleve punto y coma', async () => {
+    const code = 'type Dock = "norte" | "sur"\nconst docks: Dock[] = []\nconst wide = (d: any) => d';
+    const types = ['const d: Dock = "norte";', 'const d: Dock = "este";', exactly('docks', 'Dock[]'), exactly('wide', '(d: string) => string')];
+    const run = await runStep('typescript', code, { types }, options);
+    expect(run.error).toBeNull();
+    expect([0, 1, 2, 3].map((i) => typed(run, i))).toEqual([true, false, true, false]);
+    expect(rejected(run, 1)).toBe(true);
+    expect(rejected(run, 0)).toBe(false);
+  });
+
+  it('con un error propio, nada cuenta como rechazado: ahí todo falla', async () => {
+    const run = await runStep('typescript', 'const n: number = "x";', { types: ['const s: string = 1;'] }, options);
+    expect(run.types).toEqual([false]);
+    expect(rejected(run, 0)).toBe(false);
+  });
+
+  it('no conoce la página: `document` no existe, y un nombre como `name` es del programa', async () => {
+    expect((await runStep('typescript', 'document.title;', {}, options)).error).toContain('No se encuentra el nombre "document"');
+    expect((await runStep('typescript', 'const name = "Ada";\nconsole.log(name);', {}, options)).error).toBeNull();
   });
 });
 

@@ -5,6 +5,7 @@
 // El programa corre de un tirón: el juego está en el mismo hilo y cada orden se contesta al instante. La animación
 // viene después, cuando la página reproduce lo que pasó.
 
+import type { TypeCheck } from '../../workshops/types';
 import { RUN_ENDED, show } from './errors';
 import { PYTHON_BASE, pythonBrowserRun } from './python';
 
@@ -36,6 +37,8 @@ export interface RunOptions {
   loadPython?: () => Promise<PythonRuntime>;
   /** Quita los tipos de TypeScript: solo se llama si el programa es de TypeScript. */
   stripTypes?: (code: string) => Promise<string>;
+  /** Revisa los tipos con el compilador de verdad (workshops/type-checker.ts): solo lo usan los talleres de TypeScript. */
+  checkTypes?: (code: string, snippets?: readonly string[]) => Promise<TypeCheck>;
 }
 
 /** Un juego, visto desde el programa: una puerta para las líneas y su biblioteca en cada lenguaje. */

@@ -49,7 +49,7 @@ frontend y del backend.
   vuelve a rendir otro día. Cada acierto da lo de una práctica; aprobar por primera vez, 100 más. Lo que salió mal
   entra al repaso.
 - **La certificación pide** todos los niveles de la pista (los saltados con la prueba de un mundo cuentan: el examen
-  comprueba lo que se sabe) y, en JavaScript y Python, sus talleres y labs; después, el examen.
+  comprueba lo que se sabe) y, en JavaScript, TypeScript y Python, sus talleres y labs; después, el examen.
 - **El certificado** se reclama con un nombre y el compromiso de honestidad. No da XP; da el logro «Certificado».
 
 ## 4. Seguridad

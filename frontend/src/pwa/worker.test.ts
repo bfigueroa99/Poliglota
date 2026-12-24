@@ -105,9 +105,9 @@ async function run(listener: (e: never) => void): Promise<void> {
   await Promise.all(pending);
 }
 
-const v1: OfflineConfig = { version: 'v1', files: ['./', 'manifest.webmanifest', 'assets/app-1.js', 'assets/rust-1.js'], python: PYTHON };
+const v1: OfflineConfig = { version: 'v1', files: ['./', 'manifest.webmanifest', 'assets/app-1.js', 'assets/rust-1.js'], python: PYTHON, onDemand: ['assets/type-checker-1.js'] };
 const site1: Site = { '/': 'página 1', '/manifest.webmanifest': 'manifest 1', '/assets/app-1.js': 'app 1', '/assets/rust-1.js': 'rust' };
-const v2: OfflineConfig = { version: 'v2', files: ['./', 'manifest.webmanifest', 'assets/app-2.js', 'assets/rust-1.js'], python: PYTHON };
+const v2: OfflineConfig = { version: 'v2', files: ['./', 'manifest.webmanifest', 'assets/app-2.js', 'assets/rust-1.js'], python: PYTHON, onDemand: ['assets/type-checker-1.js'] };
 const site2: Site = { '/': 'página 2', '/manifest.webmanifest': 'manifest 2', '/assets/app-2.js': 'app 2', '/assets/rust-1.js': 'rust' };
 
 const NAVIGATE = { mode: 'navigate' };
@@ -144,6 +144,14 @@ describe('sin red', () => {
     expect(await b.read(`${PYTHON}pyodide.asm.wasm`)).toBe('wasm');
     b.site = null;
     expect(await b.read(`${PYTHON}pyodide.asm.wasm`)).toBe('wasm');
+  });
+
+  it('el revisor de tipos de los talleres, también: no se baja al instalar y queda al usarlo', async () => {
+    const b = await installed();
+    b.site = { '/assets/type-checker-1.js': 'revisor' };
+    expect(await b.read('assets/type-checker-1.js')).toBe('revisor');
+    b.site = null;
+    expect(await b.read('assets/type-checker-1.js')).toBe('revisor');
   });
 
   it('no guarda una respuesta fallida de Python', async () => {

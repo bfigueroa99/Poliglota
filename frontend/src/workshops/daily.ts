@@ -4,7 +4,10 @@
 // de referencia en los dos lenguajes: `daily.test.ts` exige que pase sus cinco pruebas y que el código de partida no.
 
 import { same } from './grade';
-import type { Inspect, StepRun, WorkshopLang, WValue } from './types';
+import type { Inspect, StepRun, WValue } from './types';
+
+/** Los lenguajes del reto de código: TypeScript queda para los talleres. */
+export type DailyLang = 'javascript' | 'python';
 
 export interface DailyCodeTest {
   args: WValue[];
@@ -18,12 +21,12 @@ export interface DailyCodeChallenge {
   /** Qué hace la función, en mini-markdown (ui/Markdown.tsx), sin su nombre: el nombre cambia con el lenguaje. */
   prompt: string;
   /** El nombre de la función en cada lenguaje: camelCase en JavaScript, snake_case en Python. */
-  names: Record<WorkshopLang, string>;
+  names: Record<DailyLang, string>;
   /** Los parámetros, en el orden de los argumentos de las pruebas (también cambian de forma con el lenguaje). */
-  params: Record<WorkshopLang, string[]>;
+  params: Record<DailyLang, string[]>;
   /** Exactamente cinco. */
   tests: DailyCodeTest[];
-  solutions: Record<WorkshopLang, string>;
+  solutions: Record<DailyLang, string>;
 }
 
 const t = (expected: WValue, ...args: WValue[]): DailyCodeTest => ({ args, expected });
@@ -413,14 +416,14 @@ export const DAILY_CODE: readonly DailyCodeChallenge[] = [
 ];
 
 /** El código con que empieza el jugador: la función vacía, con sus parámetros, que todavía no devuelve nada. */
-export function dailyCodeStart(c: DailyCodeChallenge, lang: WorkshopLang): string {
+export function dailyCodeStart(c: DailyCodeChallenge, lang: DailyLang): string {
   const name = c.names[lang];
   const params = c.params[lang].join(', ');
   return lang === 'python' ? `def ${name}(${params}):\n    # Tu código aquí\n    pass\n` : `function ${name}(${params}) {\n  // Tu código aquí\n}\n`;
 }
 
 /** Un valor escrito como se escribe en el lenguaje: `true` en JavaScript es `True` en Python, `null` es `None`. */
-export function literal(v: WValue, lang: WorkshopLang): string {
+export function literal(v: WValue, lang: DailyLang): string {
   if (v === null) return lang === 'python' ? 'None' : 'null';
   if (typeof v === 'boolean') return lang === 'python' ? (v ? 'True' : 'False') : String(v);
   if (typeof v === 'number' || typeof v === 'string') return JSON.stringify(v);
@@ -430,12 +433,12 @@ export function literal(v: WValue, lang: WorkshopLang): string {
 }
 
 /** La llamada de una prueba como se escribe: `contarVocales("nave")`. */
-export function callText(c: DailyCodeChallenge, test: DailyCodeTest, lang: WorkshopLang): string {
+export function callText(c: DailyCodeChallenge, test: DailyCodeTest, lang: DailyLang): string {
   return `${c.names[lang]}(${test.args.map((a) => literal(a, lang)).join(', ')})`;
 }
 
 /** Lo que el corredor tiene que hacer después de correr el código: llamar a la función con cada prueba. */
-export function dailyCodeInspect(c: DailyCodeChallenge, lang: WorkshopLang): Inspect {
+export function dailyCodeInspect(c: DailyCodeChallenge, lang: DailyLang): Inspect {
   return { calls: c.tests.map((test) => ({ fn: c.names[lang], args: test.args })) };
 }
 
@@ -446,7 +449,7 @@ export interface DailyCodeResult {
 }
 
 /** Las cinco pruebas con lo que hizo el código (`dailyCodeInspect`). */
-export function gradeDailyCode(c: DailyCodeChallenge, lang: WorkshopLang, run: StepRun): DailyCodeResult[] {
+export function gradeDailyCode(c: DailyCodeChallenge, lang: DailyLang, run: StepRun): DailyCodeResult[] {
   return c.tests.map((test, i) => {
     const call = run.calls[i];
     if (!call) return { passed: false, got: run.error ? 'El código no llegó a correr' : 'No se pudo llamar' };

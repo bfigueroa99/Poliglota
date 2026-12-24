@@ -11,6 +11,7 @@ const BUILT = [
   'index.html', 'manifest.webmanifest', 'og-peuco.png', 'icons/peuco-192.png', 'fabrica.mjs', 'invernadero.mjs',
   'assets/index-A1.js', 'assets/index-B2.css', 'assets/rust-C3.js', 'assets/inter-D4.woff2',
   'assets/pyodide-314.0.8/pyodide.asm.wasm', 'assets/pyodide-314.0.8/pyodide.esm.js',
+  'assets/type-checker-E5.js',
 ];
 
 describe('lo que se guarda para jugar sin red', () => {
@@ -21,9 +22,9 @@ describe('lo que se guarda para jugar sin red', () => {
     ]);
   });
 
-  it('no trae Python (13 MB, se guarda al usarlo) ni lo que la app no usa', () => {
+  it('no trae Python (13 MB) ni el revisor de tipos (1 MB), que se guardan al usarlos, ni lo que la app no usa', () => {
     const files = offlineFiles([...BUILT, 'sw.js', 'robots.txt', 'pistas/rust/index.html', 'assets/index-A1.js.map']);
-    expect(files.filter((f) => /pyodide|og-peuco|sw\.js|robots|pistas|\.map$/.test(f))).toEqual([]);
+    expect(files.filter((f) => /pyodide|type-checker|og-peuco|sw\.js|robots|pistas|\.map$/.test(f))).toEqual([]);
   });
 });
 
@@ -54,12 +55,13 @@ describe('sw.js', () => {
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-  const config = () => JSON.parse(/^const OFFLINE_CONFIG = (.+);$/m.exec(readFileSync(join(dir, 'sw.js'), 'utf8'))![1]) as { version: string; files: string[]; python: string };
+  const config = () => JSON.parse(/^const OFFLINE_CONFIG = (.+);$/m.exec(readFileSync(join(dir, 'sw.js'), 'utf8'))![1]) as { version: string; files: string[]; python: string; onDemand: string[] };
 
   it('lleva la lista de archivos y la carpeta de Python, y es un programa que se puede leer entero', async () => {
     await writeWorker(dir);
     expect(config().files).toEqual(offlineFiles(BUILT));
     expect(config().python).toBe('assets/pyodide-314.0.8/');
+    expect(config().onDemand).toEqual(['assets/type-checker-E5.js']);
     const code = readFileSync(join(dir, 'sw.js'), 'utf8');
     // Un worker clásico: sin import ni export, así lo entiende cualquier navegador con service workers.
     expect(() => new Function(code)).not.toThrow();

@@ -15,23 +15,22 @@ import { hrefFor, useGame } from '../state';
 import { focusScreenTitle, useFocusTitleOnMount } from '../ui/focus';
 import { Glyph } from '../ui/Icons';
 import { Markdown } from '../ui/Markdown';
-import { callText, DAILY_CODE, dailyCodeInspect, dailyCodeStart, gradeDailyCode, literal, type DailyCodeChallenge, type DailyCodeResult } from '../workshops/daily';
-import type { WorkshopLang } from '../workshops/types';
+import { callText, DAILY_CODE, dailyCodeInspect, dailyCodeStart, gradeDailyCode, literal, type DailyCodeChallenge, type DailyCodeResult, type DailyLang } from '../workshops/daily';
 import { DayChips, NewAchievements, NewMedals, XpGain } from './Player';
 import '../workshops/workshops.css';
 
-const LANGS: WorkshopLang[] = ['javascript', 'python'];
+const LANGS: DailyLang[] = ['javascript', 'python'];
 // Los mismos nombres que en Talleres; aquí aparte, para no traer con la pantalla el contenido de todos los talleres.
-const LANG_NAMES: Record<WorkshopLang, string> = { javascript: 'JavaScript', python: 'Python' };
+const LANG_NAMES: Record<DailyLang, string> = { javascript: 'JavaScript', python: 'Python' };
 /** El lenguaje que eligió la última vez, en este navegador. */
 const LANG_KEY = 'poliglota.reto-codigo.lenguaje';
 /**
  * El borrador de hoy en cada lenguaje. Lleva el id del reto: si el banco crece, el reto de un día cambia
  * (`dailyCodeIndex` recorre el banco por su largo) y el borrador de otro reto no se carga en este.
  */
-const draftKey = (day: string, id: string, lang: WorkshopLang) => `poliglota.reto-codigo.${day}.${id}.${lang}`;
+const draftKey = (day: string, id: string, lang: DailyLang) => `poliglota.reto-codigo.${day}.${id}.${lang}`;
 
-function savedLang(): WorkshopLang {
+function savedLang(): DailyLang {
   const v = store.get(LANG_KEY);
   return v === 'python' ? 'python' : 'javascript';
 }
@@ -108,7 +107,7 @@ interface Checked {
   results: DailyCodeResult[];
   passed: boolean;
   code: string;
-  lang: WorkshopLang;
+  lang: DailyLang;
 }
 
 interface ChallengeProps {
@@ -125,7 +124,7 @@ function Challenge({ day, today, c, missing, onNewDay }: ChallengeProps) {
   const archived = day !== today;
   const { progress, setProgress, tracks } = useGame();
   const ids = useId();
-  const [lang, setLang] = useState<WorkshopLang>(savedLang);
+  const [lang, setLang] = useState<DailyLang>(savedLang);
   const [code, setCode] = useState(() => store.get(draftKey(day, c.id, lang)) ?? dailyCodeStart(c, lang));
   const [phase, setPhase] = useState<RunPhase>('idle');
   const [lines, setLines] = useState<ConsoleLine[]>([]);
@@ -151,7 +150,7 @@ function Challenge({ day, today, c, missing, onNewDay }: ChallengeProps) {
   );
   const doneToday = isDailyCodeDone(progress, day);
 
-  const switchLang = (next: WorkshopLang) => {
+  const switchLang = (next: DailyLang) => {
     if (next === lang) return;
     run.current?.cancel();
     run.current = null;
@@ -179,7 +178,7 @@ function Challenge({ day, today, c, missing, onNewDay }: ChallengeProps) {
     setAnnounce('Volviste al código de partida.');
   };
 
-  const pass = (results: DailyCodeResult[], submitted: string, submittedLang: WorkshopLang) => {
+  const pass = (results: DailyCodeResult[], submitted: string, submittedLang: DailyLang) => {
     const now = latest.current;
     const isStale = !archived && dayOf(new Date()) !== day;
     setStale(isStale);
