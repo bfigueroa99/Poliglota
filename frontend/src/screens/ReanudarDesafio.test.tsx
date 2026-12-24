@@ -164,7 +164,7 @@ describe('el desafío a medias en la app', () => {
     seedProgress({ levels });
     renderApp(`#desafio-python--${level.id}`);
     expect(await screen.findByRole('heading', { level: 1, name: `Desafío: ${level.title}` })).toBeInTheDocument();
-    expect(screen.getByText(/no quedó a medias/)).toBeInTheDocument();
+    expect(screen.getByText(/No hay un desafío a medias de este nivel/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Jugar el nivel' })).toHaveAttribute('href', `#nivel-python--${level.id}`);
     expect(screen.queryByRole('progressbar', { name: 'Avance' })).not.toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
@@ -174,7 +174,7 @@ describe('el desafío a medias en la app', () => {
     const other = python.worlds[0].levels[1];
     saveSavedPlay(saved({ keys: [a.key], levelId: other.id, title: `Desafío: ${other.title}` }));
     renderApp(`#desafio-python--${level.id}`);
-    expect(await screen.findByText(/no quedó a medias/)).toBeInTheDocument();
+    expect(await screen.findByText(/No hay un desafío a medias de este nivel/)).toBeInTheDocument();
     expect(loadSavedPlay()?.levelId).toBe(other.id);
   });
 
@@ -183,7 +183,7 @@ describe('el desafío a medias en la app', () => {
     seedProgress({ levels });
     saveSavedPlay(saved({ keys: [a.key, 'python/no-existe/abc'], levelId: level.id, title: `Desafío: ${level.title}` }));
     renderApp(`#desafio-python--${level.id}`);
-    expect(await screen.findByText(/no quedó a medias/)).toBeInTheDocument();
+    expect(await screen.findByText(/No hay un desafío a medias de este nivel/)).toBeInTheDocument();
     expect(loadSavedPlay()).toBeNull();
   });
 
@@ -194,5 +194,7 @@ describe('el desafío a medias en la app', () => {
     renderApp('');
     await screen.findByRole('heading', { level: 1 });
     expect(screen.queryByRole('link', { name: /Seguir la partida/ })).not.toBeInTheDocument();
+    // Y se borra: como una práctica no pisa un desafío, si no, ocuparía el lugar hasta vencer.
+    expect(loadSavedPlay()).toBeNull();
   });
 });

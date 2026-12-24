@@ -147,12 +147,7 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
       },
       ...(canChallenge
         ? {
-            onChallenge: () => {
-              setChallenge(attempt);
-              // La barra pasa al enlace del desafío, sin cambiar de pantalla (replaceState no avisa a useRoute): así,
-              // recargar lo sigue (ChallengeResume) en vez de abrir el nivel otra vez, y «Atrás» no vuelve a la ronda.
-              window.history.replaceState(window.history.state, '', hrefFor({ name: 'challenge', trackId: track.id, levelId: level.id }));
-            },
+            onChallenge: () => setChallenge(attempt),
           }
         : {}),
     };
@@ -164,6 +159,18 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
     const picked = pickChallenge(track, level.id, p, spec.items.map((it) => it.key), `${track.id}/${level.id}/${challenge}`);
     return challengeSpecFor(track, levels, index, picked);
   }, [challenge, spec, track, level, levels, index]);
+
+  // Aceptado el desafío, si quedó guardado (no lo guarda si otra pestaña tiene a medias la partida de otro nivel), la
+  // barra pasa a su enlace sin cambiar de pantalla (replaceState no avisa a useRoute): así, recargar lo sigue
+  // (ChallengeResume) en vez de abrir el nivel otra vez, y «Atrás» no vuelve a la ronda. El efecto del reproductor, que
+  // lo guarda, corre antes que este. La pestaña también lo nombra.
+  useEffect(() => {
+    if (challenge === null || !track || !level) return;
+    const play = loadSavedPlay();
+    if (!play || kindOf(play) !== 'challenge' || play.trackId !== track.id || play.levelId !== level.id) return;
+    window.history.replaceState(window.history.state, '', hrefFor({ name: 'challenge', trackId: track.id, levelId: level.id }));
+    document.title = `Desafío: ${level.title} · ${track.name} · Políglota`;
+  }, [challenge, track, level]);
 
   if (summary && track === undefined) {
     return (
@@ -217,7 +224,7 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
 
 /**
  * El enlace del desafío (`#desafio-<pista>--<nivel>`): sigue el desafío de ese nivel que quedó a medias (#240). Sin uno,
- * no arma otro, porque el desafío se gana con una ronda limpia: dice que no quedó a medias y lleva al nivel. Si su nivel
+ * no arma otro, porque el desafío se gana con una ronda limpia: dice que no hay uno a medias y lleva al nivel. Si su nivel
  * o uno de sus ejercicios ya no está en la pista, lo guardado se olvida.
  */
 export function ChallengeResume({ trackId, levelId }: { trackId: string; levelId: string }) {
@@ -255,7 +262,7 @@ export function ChallengeResume({ trackId, levelId }: { trackId: string; levelId
   return (
     <main className="page narrow">
       <h1>{level ? `Desafío: ${level.title}` : 'Desafío'}</h1>
-      <p>Este desafío no quedó a medias: se ofrece al cerrar una ronda sin errores del nivel.</p>
+      <p>No hay un desafío a medias de este nivel. El desafío se ofrece al cerrar una ronda sin errores.</p>
       <div className="hero-actions">
         {level ? (
           <a className="btn primary" href={hrefFor({ name: 'level', trackId, levelId })}>Jugar el nivel</a>

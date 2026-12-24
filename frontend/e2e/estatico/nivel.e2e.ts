@@ -139,6 +139,7 @@ test('el desafío de una ronda limpia tiene su enlace: recargar lo sigue y el in
   // La barra pasa al enlace del desafío; recargar sigue en el mismo ejercicio, sin volver al nivel.
   const desafio = `#desafio-vim--${vim.nivel.id}`;
   await expect(page).toHaveURL(new RegExp(`${desafio}$`));
+  await expect(page).toHaveTitle(`Desafío: ${vim.nivel.title} · ${vim.pista.name} · Políglota`);
   await expect(page.getByText('Ejercicio difícil')).toBeVisible();
   const consigna = await jugador.consigna.textContent();
   await page.reload();
@@ -161,6 +162,6 @@ test('el desafío de una ronda limpia tiene su enlace: recargar lo sigue y el in
   // Sale al nivel siguiente. Se espera a verlo: dos cambios del hash seguidos los lee la app de una vez, en el último.
   await expect(page.getByRole('heading', { level: 1, name: vim.siguiente!.title })).toBeVisible();
   await app.abrir(desafio);
-  await expect(page.getByText(/no quedó a medias/)).toBeVisible();
+  await expect(page.getByText(/No hay un desafío a medias de este nivel/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Jugar el nivel' })).toHaveAttribute('href', `#nivel-vim--${vim.nivel.id}`);
 });

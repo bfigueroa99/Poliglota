@@ -58,9 +58,13 @@ export function Home() {
   // Una prueba cuyo mundo ya no está, o ya se terminó (en otra pestaña o en otro dispositivo), no tiene qué saltar.
   const staleTest =
     !!saved && kindOf(saved) === 'placement' && !!savedTrack && !placementOpen(saved, savedTrack, (levelId) => isCompleted(progress, savedTrack.id, levelId));
+  // Un desafío cuyo nivel ya no está en la pista no se puede seguir. Se borra: como no lo pisa una práctica, si no,
+  // ocuparía el lugar hasta vencer.
+  const staleChallenge =
+    !!saved && kindOf(saved) === 'challenge' && !!savedTrack && !savedTrack.worlds.some((w) => w.levels.some((l) => l.id === saved.levelId));
   useEffect(() => {
-    if (saved && staleTest) clearSavedPlay(saved.id);
-  }, [saved, staleTest]);
+    if (saved && (staleTest || staleChallenge)) clearSavedPlay(saved.id);
+  }, [saved, staleTest, staleChallenge]);
   const offered =
     saved && !welcome
       ? kindOf(saved) === 'level'
@@ -68,7 +72,7 @@ export function Home() {
         : kindOf(saved) === 'legendary'
           ? !!savedTrack && canGoLegendary(progress, savedTrack.id, saved.levelId ?? '')
         : kindOf(saved) === 'challenge'
-          ? !!savedTrack && savedTrack.worlds.some((w) => w.levels.some((l) => l.id === saved.levelId))
+          ? !!savedTrack && !staleChallenge
         : kindOf(saved) === 'placement'
           ? !!savedTrack && !staleTest
         : kindOf(saved) === 'practice'
