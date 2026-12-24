@@ -9,11 +9,13 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 /** La raíz del repo (la carpeta de arriba de `frontend`) y, si node_modules es un enlace que sale de ella, su destino. */
 export function fsAllow(frontendDir: string): string[] {
-  const root = resolve(frontendDir, '..');
+  // La ruta real, porque Vite compara contra rutas resueltas: un repo bajo un enlace (en macOS, /var → /private/var)
+  // no calzaría con la raíz tal como se escribió.
+  const root = realpathSync(resolve(frontendDir, '..'));
   const modules = join(frontendDir, 'node_modules');
   if (!existsSync(modules)) return [root];
   const real = realpathSync(modules);
-  const rel = relative(realpathSync(root), real);
+  const rel = relative(root, real);
   const outside = rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel);
   return outside ? [root, real] : [root];
 }

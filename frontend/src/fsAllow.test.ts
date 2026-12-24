@@ -24,12 +24,27 @@ describe('fsAllow', () => {
     const frontend = tree();
     const real = join(dir, 'principal', 'frontend', 'node_modules');
     mkdirSync(real, { recursive: true });
-    symlinkSync(real, join(frontend, 'node_modules'));
+    symlinkSync(real, join(frontend, 'node_modules'), 'junction');
     const allowed = fsAllow(frontend);
     expect(allowed).toEqual([resolve(frontend, '..'), real]);
     // El resto del checkout principal (sus fuentes, su .git) sigue negado.
     expect(allowed).not.toContain(join(dir, 'principal'));
     expect(allowed).not.toContain(join(dir, 'principal', 'frontend'));
+  });
+
+  it('con node_modules enlazado a una carpeta dentro del repo, la raíz ya basta', () => {
+    const frontend = tree();
+    const inside = join(frontend, '..', 'deps');
+    mkdirSync(inside);
+    symlinkSync(inside, join(frontend, 'node_modules'), 'junction');
+    expect(fsAllow(frontend)).toEqual([resolve(frontend, '..')]);
+  });
+
+  it('devuelve la raíz real aunque el checkout cuelgue de un enlace', () => {
+    const frontend = tree();
+    const alias = join(dir, 'alias');
+    symlinkSync(join(dir, 'worktree'), alias, 'junction');
+    expect(fsAllow(join(alias, 'frontend'))).toEqual([resolve(frontend, '..')]);
   });
 
   it('sin node_modules (antes de instalar) no falla', () => {
