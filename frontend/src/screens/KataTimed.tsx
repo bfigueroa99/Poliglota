@@ -126,7 +126,7 @@ export function KataTimed({ onRunning }: { onRunning: (running: boolean) => void
             XP: solo compites con tu propia marca.
           </p>
           <p className="muted small">
-            Rendirse en una {GIVE_UP_COST} y pasa a la siguiente. Si cambias de pestaña o cierras la página, la ronda se pierde.
+            Rendirse en una {GIVE_UP_COST} y pasa a la siguiente. Si sales de «Código» o cierras la página, la ronda se pierde.
           </p>
           <fieldset className="prg-langs">
             <legend>Lenguaje</legend>

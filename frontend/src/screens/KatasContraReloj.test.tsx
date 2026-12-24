@@ -3,7 +3,7 @@
 // soluciones, y la mejor marca de cada lenguaje guardada en el dispositivo. El tiempo es falso (`performance.now`). En
 // jsdom no hay workers: JavaScript corre en el mismo hilo con el mismo juez; la espera de Python se simula.
 
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dayOf } from '../core/game';
@@ -69,6 +69,19 @@ async function solve(user: User, card: HTMLElement, kata: KataDef, ms: number) {
 async function giveUp(user: User, card: HTMLElement) {
   await user.click(within(card).getByRole('button', { name: 'Rendirme en esta (suma 10 min)' }));
   await user.click(within(card).getByRole('button', { name: 'Sí, me rindo' }));
+}
+
+type Callbacks = Parameters<typeof runner.startRun>[4];
+
+/** Un corredor falso: guarda lo que espera cada corrida, para contestarle desde la prueba. */
+function fakeRunner() {
+  const calls: Callbacks[] = [];
+  const cancel = vi.fn();
+  vi.spyOn(runner, 'startRun').mockImplementation(((_g: unknown, _p: unknown, _l: unknown, _c: unknown, callbacks: Callbacks) => {
+    calls.push(callbacks);
+    return { cancel };
+  }) as unknown as typeof runner.startRun);
+  return { calls, cancel };
 }
 
 describe('la ronda de katas contra el reloj', () => {
@@ -142,24 +155,21 @@ describe('la ronda de katas contra el reloj', () => {
 
   it('el reloj espera mientras se carga Python, y la marca es la de Python', async () => {
     saveKataRecords({ javascript: 1000 });
-    // Un corredor falso: carga durante 20 s, empieza, y 1 s después pasan todas.
-    let on: Parameters<typeof runner.startRun>[4] | undefined;
-    vi.spyOn(runner, 'startRun').mockImplementation(((_g: unknown, _p: unknown, _l: unknown, _c: unknown, callbacks: typeof on) => {
-      on = callbacks;
-      return { cancel() {} };
-    }) as unknown as typeof runner.startRun);
-    const pass = () => act(() => on!.done({ cases: [{ ok: true, group: 'example', call: 'f()', expected: '1' }], output: [], missing: false } as never));
+    // Carga durante 20 s, empieza, y 1 s después pasan todas.
+    const { calls } = fakeRunner();
+    const on = () => calls.at(-1)!;
+    const pass = () => act(() => on().done({ cases: [{ ok: true, group: 'example', call: 'f()', expected: '1' }], output: [], missing: false } as never));
     const { user, card } = await openCode();
     await user.click(within(card).getByRole('radio', { name: 'Python' }));
     const katas = await begin(user, card);
     wait(10_000);
     await send(user, card);
-    act(() => on!.loading());
+    act(() => on().loading());
     expect(within(card).getByText(/el reloj espera/)).toBeInTheDocument();
     expect(within(card).getAllByRole('status').map((s) => s.textContent)).toContain('Cargando Python…');
     wait(20_000);
     expect(within(card).getByRole('timer')).toHaveTextContent('0:10');
-    act(() => on!.started!());
+    act(() => on().started!());
     wait(1000);
     pass();
     // Si la kata tiene prueba grande, queda esa corrida.
@@ -174,6 +184,48 @@ describe('la ronda de katas contra el reloj', () => {
     }
     expect(status(card)).toHaveTextContent('Primera marca en Python: 11,0 s.');
     expect(loadKataRecords()).toEqual({ javascript: 1000, python: 11_000 });
+  });
+
+  describe('si la carga de Python no llega a su fin, el reloj vuelve a correr', () => {
+    async function loading() {
+      const fake = fakeRunner();
+      const { user, card } = await openCode();
+      await user.click(within(card).getByRole('radio', { name: 'Python' }));
+      const katas = await begin(user, card);
+      await send(user, card);
+      act(() => fake.calls[0].loading());
+      wait(20_000);
+      expect(within(card).getByRole('timer')).toHaveTextContent('0:00');
+      return { ...fake, user, card, katas };
+    }
+
+    it('al detenerla: se anuncia y el foco pasa a «Enviar»', async () => {
+      const { user, card, cancel } = await loading();
+      await user.click(within(card).getByRole('button', { name: 'Detener' }));
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(within(card).getByRole('button', { name: 'Enviar' })).toHaveFocus();
+      expect(within(card).getAllByRole('status').map((s) => s.textContent)).toContain('Detuviste las pruebas.');
+      wait(5000);
+      await waitFor(() => expect(within(card).getByRole('timer')).toHaveTextContent('0:05'));
+    });
+
+    it('al fallar, con el foco en «Detener»', async () => {
+      const { card, calls } = await loading();
+      act(() => within(card).getByRole('button', { name: 'Detener' }).focus());
+      act(() => calls[0].failed('No se pudo cargar Python.', false));
+      expect(within(card).getByRole('button', { name: 'Enviar' })).toHaveFocus();
+      wait(3000);
+      await waitFor(() => expect(within(card).getByRole('timer')).toHaveTextContent('0:03'));
+    });
+
+    it('al rendirse mientras carga: se corta y la siguiente sigue desde el castigo', async () => {
+      const { user, card, cancel, katas } = await loading();
+      await giveUp(user, card);
+      await within(card).findByRole('heading', { level: 3, name: katas[1].title });
+      expect(cancel).toHaveBeenCalledTimes(1);
+      wait(2000);
+      await waitFor(() => expect(within(card).getByRole('timer')).toHaveTextContent('10:02'));
+    });
   });
 
   it('dejar la ronda no guarda nada', async () => {

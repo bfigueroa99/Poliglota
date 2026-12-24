@@ -48,7 +48,7 @@ export function judgeKata(kata: KataDef, lang: Lang, code: string, batch: 'examp
       code,
       {
         loading: on.loading,
-      started: on.started,
+        started: on.started,
         failed: (message, timedOut) => end(timedOut ? { kind: 'slow', label } : { kind: 'error', message }),
         done: (outcome) => {
           on.output(outcome.output);

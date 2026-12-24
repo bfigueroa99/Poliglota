@@ -35,6 +35,8 @@ export default function KataTurn({ kataId, lang, onHold, onPassed, onGiveUp, giv
   const giveUp = useRef<HTMLButtonElement>(null);
   const stay = useRef<HTMLButtonElement>(null);
   const asked = useRef(false);
+  const submit = useRef<HTMLButtonElement>(null);
+  const halt = useRef<HTMLButtonElement>(null);
 
   // Cada kata se lee desde su título. El reloj empieza cuando ya está a la vista.
   useEffect(() => {
@@ -53,6 +55,12 @@ export default function KataTurn({ kataId, lang, onHold, onPassed, onGiveUp, giv
 
   const say = (line: ConsoleLine) => setLines((ls) => [...ls, line]);
   const busy = phase !== 'idle';
+
+  /** «Detener» se va al terminar: si tenía el foco, pasa a «Enviar». */
+  const settle = () => {
+    if (halt.current && document.activeElement === halt.current) submit.current?.focus();
+    setPhase('idle');
+  };
 
   const start = (batch: 'examples' | 'submit') => {
     if (busy) return;
@@ -84,7 +92,7 @@ export default function KataTurn({ kataId, lang, onHold, onPassed, onGiveUp, giv
         say({ kind: judged.verdict.kind === 'passed' ? 'good' : 'bad', text });
         setReport(judged);
         setAnnounce(text);
-        setPhase('idle');
+        settle();
       },
     });
   };
@@ -94,7 +102,8 @@ export default function KataTurn({ kataId, lang, onHold, onPassed, onGiveUp, giv
     run.current = null;
     onHold(false);
     say({ kind: 'note', text: 'Detuviste las pruebas.' });
-    setPhase('idle');
+    setAnnounce('Detuviste las pruebas.');
+    settle();
   };
 
   return (
@@ -122,11 +131,11 @@ export default function KataTurn({ kataId, lang, onHold, onPassed, onGiveUp, giv
               <button className="btn ghost" type="button" aria-disabled={busy} onClick={() => start('examples')}>
                 Probar
               </button>
-              <button className="btn primary" type="button" aria-disabled={busy} onClick={() => start('submit')}>
+              <button ref={submit} className="btn primary" type="button" aria-disabled={busy} onClick={() => start('submit')}>
                 Enviar
               </button>
               {busy && (
-                <button className="btn ghost" type="button" onClick={stop}>
+                <button ref={halt} className="btn ghost" type="button" onClick={stop}>
                   Detener
                 </button>
               )}

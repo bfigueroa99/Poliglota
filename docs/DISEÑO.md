@@ -290,7 +290,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Qué katas*: las elige la fecha, las mismas para todos: dos fáciles y una media. El issue pedía tres fáciles, pero
     el banco tiene exactamente tres y saldrían siempre las mismas; con una media hay nueve rondas distintas.
   - *El reloj* corre desde la primera hasta pasar la tercera, sin pausas entre ellas, porque aquí no hay corrección que
-    leer. Se detiene mientras se baja la kata o se carga Python: eso no es tiempo de quien juega. Un lector de pantalla
+    leer. Se detiene mientras se baja la kata o se carga Python: eso no es tiempo de quien juega (se puede seguir
+    escribiendo mientras espera; es una marca contra uno mismo, no hay a quién hacerle trampa). Un lector de pantalla
     oye el tiempo solo al final.
   - *Rendirse* suma 10 minutos y pasa a la siguiente. Tiene que costar más que resolverla con calma; si no, la mejor
     marca sería la de rendirse. En las tres, no hay marca. Un envío que falla no suma nada: ya cuesta su tiempo.
