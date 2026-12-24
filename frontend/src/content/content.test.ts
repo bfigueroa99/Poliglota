@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { checkFix, checkInput } from '../core/answers';
 import { RENAMED_KEYS } from '../core/renamedKeys';
 import { exerciseKey } from '../core/review';
 import { SYNTAXES, type Demo, type Exercise, type Track, type TrapScene } from '../core/types';
@@ -57,6 +58,29 @@ describe('contenido', () => {
       ),
     );
     expect(missing).toEqual([]);
+  });
+
+  it('una respuesta que compila y da lo que se pide vale, aunque no sea la primera que se piensa', () => {
+    // Cada una se corrió en su lenguaje: imprime lo mismo que la respuesta de siempre.
+    const cases: [track: string, level: string, index: number, answers: string[]][] = [
+      ['go', 'hola-go', 10, ['float32']],
+      ['rust', 'mover-y-clonar', 3, ['to_string', 'to_owned']],
+      ['rust', 'funciones', 11, ['2.0_f64', '2f64']],
+      ['rust', 'hashmap', 12, ['*counts.entry(w).or_insert_with(|| 0) += 1;']],
+      ['rust', 'option', 12, ['None => "sin nota".into()']],
+      ['rust', 'panic-y-result', 12, ['let n: i32 = text.parse().ok().unwrap_or(0);']],
+      ['java', 'static-y-private', 10, ['private int puntos = 0;', 'private int puntos;']],
+      ['java', 'decidir-y-repetir', 10, ['for (int i = 0; i < tripulacion.length; i = i + 1) {']],
+      ['python', 'tuplas-y-sets', 9, ['set([])']],
+    ];
+    for (const [id, levelId, index, answers] of cases) {
+      const track = read(id);
+      const ex = track.worlds.flatMap((w) => w.levels).find((l) => l.id === levelId)!.exercises[index];
+      for (const answer of answers) {
+        const ok = ex.kind === 'fix' ? checkFix(ex, answer) : ex.kind === 'input' && checkInput(ex, answer, track.syntax);
+        expect([id, levelId, answer, ok]).toEqual([id, levelId, answer, true]);
+      }
+    }
   });
 
   it('el índice empaquetado coincide con las semillas', () => {

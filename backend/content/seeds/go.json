@@ -219,7 +219,8 @@
               "hint": "El nombre del tipo decimal se usa como si fuera una función.",
               "code": "func main() {\n    total := 7\n    mitad := ___(total) / 2.0\n    fmt.Println(mitad)\n}",
               "answers": [
-                "float64"
+                "float64",
+                "float32"
               ]
             },
             {
@@ -2133,7 +2134,7 @@
             },
             {
               "kind": "order",
-              "prompt": "Ordena para que siempre imprima `tarea lista` y después `fin`.",
+              "prompt": "Ordena para que siempre imprima `tarea lista` y después `fin`. La goroutine deja preparado su aviso de término antes de imprimir.",
               "explain": "`Add(1)` anota la tarea pendiente antes de lanzarla, y la goroutine avisa con `Done` al terminar. `Wait` hace que `main` espere ese aviso, y por eso `fin` sale siempre después de `tarea lista`.",
               "lines": [
                 "var wg sync.WaitGroup",

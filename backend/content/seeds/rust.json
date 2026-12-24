@@ -675,7 +675,11 @@
               "code": "fn average(a: f64, b: f64) -> f64 {\n    (a + b) / ___\n}",
               "answers": [
                 "2.0",
-                "2."
+                "2.",
+                "2.0_f64",
+                "2.0f64",
+                "2_f64",
+                "2f64"
               ]
             },
             {
@@ -2052,10 +2056,12 @@
             {
               "kind": "input",
               "prompt": "Completa para que `original` y `copy` sean dos `String` independientes.",
-              "explain": "`.clone()` copia el texto completo en un lugar nuevo del heap: cada variable es dueña de su propio `String`, y `original` sigue valiendo.",
+              "explain": "`.clone()` copia el texto completo en un lugar nuevo del heap: cada variable es dueña de su propio `String`, y `original` sigue valiendo. Con un `String`, `to_string()` y `to_owned()` hacen lo mismo.",
               "code": "fn main() {\n    let original = String::from(\"datos\");\n    let copy = original.___();\n    println!(\"{original} y {copy}\");\n}",
               "answers": [
-                "clone"
+                "clone",
+                "to_string",
+                "to_owned"
               ]
             },
             {
@@ -3911,7 +3917,10 @@
                 "None => \"sin nota\".to_owned(),",
                 "_ => \"sin nota\".to_string(),",
                 "_ => String::from(\"sin nota\")",
-                "None => \"sin nota\".to_string()"
+                "None => \"sin nota\".to_string()",
+                "None => \"sin nota\".into()",
+                "_ => \"sin nota\".into(),",
+                "None => \"sin nota\".to_owned()"
               ],
               "lineFeedback": {
                 "0": "`None` es un valor válido de `Option<u32>`.",
@@ -4484,7 +4493,9 @@
                 "let n = text.parse::<i32>().unwrap_or_default();",
                 "let n = text.parse().unwrap_or(0);",
                 "let n: i32 = text.parse().unwrap_or_else(|_| 0);",
-                "let n: i32 = match text.parse() { Ok(v) => v, Err(_) => 0 };"
+                "let n: i32 = match text.parse() { Ok(v) => v, Err(_) => 0 };",
+                "let n: i32 = text.parse().ok().unwrap_or(0);",
+                "let n: i32 = if let Ok(v) = text.parse() { v } else { 0 };"
               ],
               "lineFeedback": {
                 "0": "Que el texto no sea un número es el caso que hay que resolver, no el error.",
@@ -5840,7 +5851,8 @@
                 "counts.insert(w, counts.get(w).unwrap_or(&0) + 1);",
                 "counts.entry(w).and_modify(|c| *c += 1).or_insert(1);",
                 "counts.entry(w).and_modify(|v| *v += 1).or_insert(1);",
-                "counts.entry(w).and_modify(|x| *x += 1).or_insert(1);"
+                "counts.entry(w).and_modify(|x| *x += 1).or_insert(1);",
+                "*counts.entry(w).or_insert_with(|| 0) += 1;"
               ],
               "lineFeedback": {
                 "0": "El mapa empieza vacío y es `mut`: está bien.",
