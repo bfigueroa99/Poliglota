@@ -15,6 +15,7 @@ import { parseGoal } from './streakGoal';
 import { parseRepair } from './streakRepair';
 import type { WorkshopRecord } from './workshops';
 import { addKeyStats, capKeyStats, PRACTICE_MODES, type KeyStat, type KeyStats, type TypingRecords } from './typing';
+import { KATA_ROUND_LANGS, type KataRecords } from './kataRound';
 import type { VimRecord } from './vimRound';
 
 const KEY = 'poliglota:progreso:v1';
@@ -407,6 +408,44 @@ export function loadVimRecord(): VimRecord | null {
 export function saveVimRecord(record: VimRecord): void {
   try {
     localStorage.setItem(VIM_RECORD_KEY, JSON.stringify(record));
+  } catch {
+    // Sin almacenamiento: la marca se celebra igual, solo que no se recuerda.
+  }
+}
+
+// ── La mejor marca de la ronda de katas (Práctica, «Código») ──────────────────
+// Una por lenguaje, en este dispositivo.
+
+const KATA_RECORDS_KEY = 'poliglota:katas-reloj:v1';
+
+export function parseKataRecords(raw: string): KataRecords {
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return {};
+  }
+  if (!data || typeof data !== 'object') return {};
+  const saved = data as Record<string, unknown>;
+  const records: KataRecords = {};
+  for (const lang of KATA_ROUND_LANGS) {
+    const ms = saved[lang];
+    if (Number.isInteger(ms) && (ms as number) > 0) records[lang] = ms as number;
+  }
+  return records;
+}
+
+export function loadKataRecords(): KataRecords {
+  try {
+    return parseKataRecords(localStorage.getItem(KATA_RECORDS_KEY) ?? '');
+  } catch {
+    return {};
+  }
+}
+
+export function saveKataRecords(records: KataRecords): void {
+  try {
+    localStorage.setItem(KATA_RECORDS_KEY, JSON.stringify(records));
   } catch {
     // Sin almacenamiento: la marca se celebra igual, solo que no se recuerda.
   }
