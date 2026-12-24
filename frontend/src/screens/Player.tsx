@@ -717,12 +717,13 @@ export function Player({ spec }: { spec: PlaySpec }) {
       }
       const inExercise = !target || target === document.body || target.closest('.exercise');
       const numbered = ex.kind === 'choice' || ex.kind === 'trap' ? '.options .option' : ex.kind === 'bug' || ex.kind === 'fix' ? '.bug .bug-line' : null;
-      if (numbered && !turn.revealed && /^[1-9]$/.test(e.key) && inExercise && !target?.closest('input, textarea')) {
+      if (numbered && !turn.revealed && /^[1-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && inExercise && !target?.closest('input, textarea')) {
         const pos = Number(e.key) - 1;
         const btn = document.querySelectorAll<HTMLButtonElement>(numbered)[pos];
+        if (!btn) return;
         // Elegir la línea de un `fix` pasa el foco a su caja: que el número no se escriba ahí.
         e.preventDefault();
-        btn?.click();
+        btn.click();
       }
     };
     window.addEventListener('keydown', onKey);

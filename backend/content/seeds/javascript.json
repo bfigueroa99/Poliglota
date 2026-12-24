@@ -453,7 +453,13 @@
                 "for (let i = 0; i < names.length; ++i) {",
                 "for (let i = 0; i < names.length; i += 1) {",
                 "for (let i = 0; i !== names.length; i++) {",
-                "for (let i = 0; i < 2; i++) {"
+                "for (let i = 0; i < 2; i++) {",
+                "for (let i = 0; i != names.length; i++) {",
+                "for (let i = 0; i <= 1; i++) {",
+                "for (let i = 0; names.length > i; i++) {",
+                "for (var i = 0; i < names.length; i++) {",
+                "for (let i in names) {",
+                "for (const i in names) {"
               ],
               "lineFeedback": {
                 "0": "El array está bien: tiene justo los dos nombres.",
@@ -1170,7 +1176,15 @@
                 "let copy = { ...user };",
                 "const copy = Object.assign({}, user);",
                 "const copy = structuredClone(user);",
-                "const copy = { name: user.name };"
+                "const copy = { name: user.name };",
+                "let copy = { ...user }",
+                "var copy = { ...user };",
+                "const copy = Object.assign({}, user)",
+                "const copy = structuredClone(user)",
+                "const copy = JSON.parse(JSON.stringify(user));",
+                "const copy = JSON.parse(JSON.stringify(user))",
+                "const copy = { name: user.name }",
+                "const copy = { name: 'Ada' };"
               ],
               "lineFeedback": {
                 "0": "El original está bien.",

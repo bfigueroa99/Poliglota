@@ -462,7 +462,7 @@
             },
             {
               "kind": "fix",
-              "prompt": "Tiene que sumar los precios e imprimir `10`, pero imprime `5`. Arregla la línea con el error.",
+              "prompt": "Tiene que ir sumando cada precio en `total` dentro del bucle e imprimir `10`, pero imprime `5`. Arregla la línea con el error.",
               "explain": "`total = price` reemplaza lo que había en cada vuelta, así que al final queda solo el último precio. Para acumular hay que sumarle a lo que ya había: `total += price`, que es lo mismo que `total = total + price`.",
               "hint": "Sigue el valor de `total` en cada vuelta.",
               "code": [

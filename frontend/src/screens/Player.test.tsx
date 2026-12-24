@@ -2,7 +2,7 @@
 // El reproductor desde el lado del jugador: la lección, responder, equivocarse, quedarse sin vidas, salir y
 // terminar. Cada prueba usa las teclas y los botones como los usa alguien jugando.
 
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { BUNDLED_TRACKS } from '../content';
@@ -645,6 +645,9 @@ describe('arreglar el error (#311)', () => {
     const user = await start();
     expect(screen.getByText('Elige la línea con el error para escribirla corregida.')).toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
+    // Con Ctrl es del navegador (cambiar de pestaña): ni se cancela ni elige.
+    expect(fireEvent.keyDown(document.body, { key: '3', ctrlKey: true })).toBe(true);
+    expect(screen.queryByRole('textbox')).toBeNull();
     await user.keyboard('3');
     // La caja parte con la línea, sin su sangría, y sin el 3 que la eligió.
     expect(box(3)).toHaveFocus();
