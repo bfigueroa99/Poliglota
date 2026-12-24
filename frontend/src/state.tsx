@@ -9,6 +9,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { api, type User } from './api';
 import { adoptSaved, catchUpAchievements, mergeProgress, type Progress } from './core/game';
 import { loadLastAccount, loadProgress, progressFromStorageEvent, repairDates, saveLastAccount, saveProgress } from './core/storage';
+import { isDay } from './core/history';
 import type { Track, TrackSummary } from './core/types';
 import { BUNDLED_TRACKS, loadBundledTrack } from './content';
 import { toSummary } from './content/summary';
@@ -441,7 +442,8 @@ export type Route =
   | { name: 'placement'; trackId: string; worldIndex: number }
   | { name: 'daily' }
   /** El reto de código del día: la cuarta parte del reto, opcional y aparte de las otras tres. */
-  | { name: 'dailyCode' }
+  /** Con `day`, el de un día anterior (#313). */
+  | { name: 'dailyCode'; day?: string }
   | { name: 'ahead' }
   | { name: 'legendary'; trackId: string; levelId: string }
   /** El desafío que ofreció la ronda limpia de un nivel, a medias: el nivel pone este enlace al aceptarlo (#240). */
@@ -459,7 +461,7 @@ export type Route =
 
 // Las rutas son nombres simples (letras, dígitos y guiones), que también viajan en el enlace de un artefacto:
 // `#pista-rust`, `#nivel-rust--hola-mundo`, `#perfil`, `#ranking`, `#practica`, `#repaso`, `#practica-rust`,
-// `#prueba-rust--2`, `#reto`, `#reto-codigo`, `#repaso-adelantado`, `#repaso-rapido-rust--hola-mundo`, `#leyenda-rust--hola-mundo`, `#desafio-rust--hola-mundo`, `#guia-rust--2`,
+// `#prueba-rust--2`, `#reto`, `#reto-codigo`, `#reto-codigo-2026-12-20`, `#repaso-adelantado`, `#repaso-rapido-rust--hola-mundo`, `#leyenda-rust--hola-mundo`, `#desafio-rust--hola-mundo`, `#guia-rust--2`,
 // `#guia-rust--2--hola-mundo`, `#puzzles`,
 // `#puzzle-laberinto--primeros-pasos`, `#perfil-estilo`, `#perfil-tienda`, `#talleres`, `#taller-bitacora-de-a-bordo`,
 // `#certificacion-rust`, `#examen-rust`, `#certificado-rust`, `#verificar-<código>`, `#amigos-<código>`. Los ids no llevan `--` (lo revisan
@@ -494,6 +496,10 @@ export function parseRoute(hash: string): Route {
   if (h === 'repaso-adelantado') return { name: 'ahead' };
   if (h === 'reto') return { name: 'daily' };
   if (h === 'reto-codigo') return { name: 'dailyCode' };
+  if (h.startsWith('reto-codigo-')) {
+    const day = h.slice(12);
+    return isDay(day) ? { name: 'dailyCode', day } : { name: 'dailyCode' };
+  }
   if (h.startsWith('practica-') && h.length > 9) {
     // La de un mundo, desde su nodo en el mapa: `practica-vim--2`.
     const m = /^practica-(.+)--(\d+)$/.exec(h);
@@ -574,7 +580,7 @@ export function hrefFor(r: Route): string {
     case 'daily':
       return '#reto';
     case 'dailyCode':
-      return '#reto-codigo';
+      return r.day ? `#reto-codigo-${r.day}` : '#reto-codigo';
     case 'ahead':
       return '#repaso-adelantado';
     case 'puzzles':

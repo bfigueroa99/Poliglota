@@ -92,7 +92,8 @@ Detalles que importan al cliente:
   `streakRepair` (la racha cortada que se recupera jugando: `{day, count, lastDay, sessions}`, con `day` y `lastDay`
   fechas `"AAAA-MM-DD"`, `count` desde 1 y `sessions` de 0 a 3),
   `onboarded` (booleano), `challengeDay` (el último día en que se terminó el reto del día, `"AAAA-MM-DD"`), `codeDay` (el
-  último día en que se resolvió su reto de código, también `"AAAA-MM-DD"`), las
+  último día en que se resolvió su reto de código, también `"AAAA-MM-DD"`), `codeDays` (los días cuyo reto de código se
+  resolvió, ese día o después; hasta 440 fechas), las
   misiones y el desafío del mes (`quests`, `monthly`), `boosts` (0 a 30), el historial (`history`, `frozenDays`, `repairedDays`, `offStreakDays`; hasta 440 días cada uno),
   `puzzles` (los puzzles resueltos: `tipo/id` → `{stars 1..3, at}`, con `tipo` uno de `laberinto`, `regex`,
   `tuberias`, `fantasma`, `invernadero`, `fabrica`, `banco`, `transmisiones` o `misterio`, el id en kebab-case y `at` la fecha y

@@ -158,6 +158,9 @@ describe('rutas', () => {
     expect(parseRoute('#dojo')).toEqual({ name: 'dojo' });
     expect(hrefFor({ name: 'daily' })).toBe('#reto');
     expect(hrefFor({ name: 'dailyCode' })).toBe('#reto-codigo');
+    expect(hrefFor({ name: 'dailyCode', day: '2026-12-20' })).toBe('#reto-codigo-2026-12-20');
+    expect(parseRoute('#reto-codigo-2026-12-20')).toEqual({ name: 'dailyCode', day: '2026-12-20' });
+    expect(parseRoute('#reto-codigo-2026-02-30')).toEqual({ name: 'dailyCode' });
     expect(hrefFor({ name: 'ahead' })).toBe('#repaso-adelantado');
     expect(hrefFor({ name: 'workshops' })).toBe('#talleres');
     expect(hrefFor({ name: 'certification', trackId: 'go' })).toBe('#certificacion-go');

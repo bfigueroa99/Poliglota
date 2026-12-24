@@ -309,3 +309,48 @@
   margin: 24px auto 0;
   max-width: 640px;
 }
+
+/* «Días anteriores» del reto de código: separado del reto, con el triángulo que dice que se abre, y la lista angosta
+   para que el estado quede cerca de su reto. */
+.code-archive {
+  margin-top: 28px;
+}
+
+.code-archive summary {
+  display: list-item;
+  padding: 12px 0;
+}
+
+.code-archive-list {
+  max-width: 36rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.code-archive-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.code-archive-list li:last-child {
+  border-bottom: 0;
+}
+
+.code-archive-what {
+  display: flex;
+  flex: 1 1 11rem;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* El área para tocarlo pasa de los 24 px de la WCAG 2.2 también con la letra chica. */
+.code-archive-what a {
+  padding: 4px 0;
+}

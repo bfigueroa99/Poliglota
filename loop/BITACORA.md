@@ -2661,3 +2661,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #317
 - PR: #321
 - Siguiente: ISSUE #314: la línea de tiempo de lo completado en el perfil.
+
+## Loop 189 · ISSUE · 2026-12-24
+- Qué: «Días anteriores» en el reto de código: los de los últimos 30 días, cada uno con su enlace y su marca, sin XP ni racha.
+- Por qué: issue #313; quien no jugó un día no podía volver a ese reto.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 3920, backend: tests: 392`. e2e `retocodigo` en el build: uno de un día anterior queda marcado al recargar y la XP sigue en 0. Pruebas de la medianoche con la pantalla abierta, en los tres enlaces posibles. Puerta final: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`): nada que bloquee; encontró que pasada la medianoche «Ver el reto de hoy» seguía en el de ayer, que la fusión perdía el último día de un progreso viejo y que un enlace de otro año no lo decía. Los tres arreglados, con su prueba.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: accessibility (de turno): el área para tocar cada enlace de la lista pasa de los 24 px de la WCAG 2.2, y el estado va en texto y no solo en color.
+- Issues: #313
+- PR: #322
+- Siguiente: ISSUE #311: el ejercicio de arreglar el error.

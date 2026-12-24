@@ -113,6 +113,7 @@ TOP_LEVEL_OPTIONAL = (
     "onboarded",
     "challengeDay",
     "codeDay",
+    "codeDays",
     "quests",
     "monthly",
     "boosts",
@@ -347,6 +348,8 @@ def validate_progress(progress) -> list[str]:
         c.day(p["challengeDay"], "challengeDay")
     if "codeDay" in p:
         c.day(p["codeDay"], "codeDay")
+    if "codeDays" in p:
+        _check_days(c, p["codeDays"], "codeDays")
     if "quests" in p:
         _check_quests(c, p["quests"])
     if "monthly" in p:
