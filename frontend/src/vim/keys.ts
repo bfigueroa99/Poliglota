@@ -99,6 +99,48 @@ export function splitKeys(a: string[], b: string[]): { prefix: number; suffix: n
   return { prefix, suffix };
 }
 
+/** Las teclas sin un código propio en una terminal, con el nombre que les da Vim dentro de un registro (`<80>kb`). */
+const KEY_CODES: Record<string, string> = { BS: 'kb', Del: 'kD', Left: 'kl', Right: 'kr', Up: 'ku', Down: 'kd' };
+const KEY_MARK = '\x80';
+
+/**
+ * Las teclas de una macro como el texto que guarda su registro, igual que en Vim: Esc es `\x1b`, Enter es `\r` y
+ * Ctrl+w es `\x17`. Así `"ap` pega la macro, y lo pegado y corregido se puede volver a copiar y correr.
+ */
+export function keysToText(keys: string[]): string {
+  return keys
+    .map((key) => {
+      if (isCharKey(key)) return key;
+      if (key === 'Esc') return '\x1b';
+      if (key === 'CR') return '\r';
+      if (key === 'Tab') return '\t';
+      if (key in KEY_CODES) return KEY_MARK + KEY_CODES[key];
+      return String.fromCharCode(key.toUpperCase().charCodeAt(2) & 0x1f);
+    })
+    .join('');
+}
+
+/** Lo inverso de `keysToText`: las teclas que `@` lee de un registro. «<Esc>» escrito son cinco letras, no Esc. */
+export function textToKeys(text: string): string[] {
+  const keys: string[] = [];
+  const chars = Array.from(text);
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    if (ch === KEY_MARK) {
+      const code = (chars[i + 1] ?? '') + (chars[i + 2] ?? '');
+      const named = Object.keys(KEY_CODES).find((k) => KEY_CODES[k] === code);
+      if (named) {
+        keys.push(named);
+        i += 2;
+        continue;
+      }
+    }
+    if (ch === '\t') keys.push('Tab');
+    else keys.push(ch < ' ' ? ctrlKey(String.fromCharCode(ch.charCodeAt(0) | 0x40)) : ch);
+  }
+  return keys;
+}
+
 /** Cuántas teclas tiene una secuencia en notación de Vim. */
 export function keyCount(notation: string): number {
   return parseKeys(notation).length;
