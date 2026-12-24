@@ -31,6 +31,22 @@ export const PUZZLE_CATALOG: Readonly<Record<PuzzleKindId, readonly PuzzleDef[]>
   misterio: CASE_LIST,
 };
 
+/**
+ * El nombre de cada tipo, como lo muestra la sección (el `name` de su ./<tipo>/index.ts, que carga React): lo usa la línea
+ * de tiempo del perfil (core/timeline.ts). Una prueba (core/puzzles.test.ts) exige que sean los mismos.
+ */
+export const PUZZLE_KIND_NAMES: Readonly<Record<PuzzleKindId, string>> = {
+  laberinto: 'Laberinto Vim',
+  regex: 'Crucigrama de regex',
+  tuberias: 'Tuberías de Bash',
+  fantasma: 'Carrera contra el fantasma',
+  invernadero: 'Invernadero',
+  fabrica: 'Fábrica',
+  banco: 'Banco de pruebas',
+  transmisiones: 'Transmisiones',
+  misterio: 'Misterio SQL',
+};
+
 export function isPuzzleKindId(id: string): id is PuzzleKindId {
   return (PUZZLE_KIND_IDS as readonly string[]).includes(id);
 }

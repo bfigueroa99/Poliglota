@@ -2673,3 +2673,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #313
 - PR: #322
 - Siguiente: ISSUE #311: el ejercicio de arreglar el error.
+
+## Loop 188 · ISSUE · 2026-12-24
+- Qué: «Lo que terminaste», la línea de tiempo del perfil: mundos terminados (el día de su último nivel jugado), jefes vencidos, talleres y labs, puzzles (con su tipo) y certificaciones, de lo más nuevo a lo más viejo, en un `<ol>` con `<time>`, de a 20 con «Ver más». Sale de una función pura, `core/timeline.ts`, y no agrega campos al progreso.
+- Por qué: issue #314; el perfil no decía qué se terminó ni cuándo (`docs/replica/freecodecamp/features.csv`, `could`).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 391, frontend: tests: 3913`. `core/timeline.test.ts` falló sin el módulo; incluye un nivel saltado con la prueba y jugado después, que termina el mundo el día de `playedAt`. Con dos mutaciones, la prueba del huso (America/Santiago, 02:00 UTC) y la del orden por clave fallaron (`Tests 2 failed | 14 passed`), y volvieron a verde al restaurar. La nueva `e2e/estatico/lineadetiempo.e2e.ts` mira a 320 px con letra muy grande: sin desborde, «Ver más» con teclado y de 44 px, foco en lo nuevo y axe; a 195 px, nada sale de la card. Capturas en Chromium a 320, 1280 y 195 px. Tras integrar `origin/dev` (Loops 187 y 189): puerta `verificar: VERDE (126 s)` y la e2e completa `133 passed (3.1m)`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`): no bloqueó nada. Pidió seis cosas menores, todas hechas: una prueba del huso y un orden estable por clave, las dos con su prueba que falla sin el cambio; «N en total» en el título; «Ver más» que se parte con zoom; los textos de features.csv y recon.md; y el tipo del puzzle (`PUZZLE_KIND_NAMES` en `puzzles/catalog.ts`, atado por prueba al `name` de cada tipo).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: make-interfaces-feel-better (de turno): cifras de ancho fijo en las fechas, `text-wrap: pretty`, botón de 44 px y sin `transition: all`; test-driven-development; accessibility-review.
+- Issues: #314
+- PR: #323
+- Siguiente: QA: a 195 px (320 px con zoom) y letra muy grande, «Tu semana» del perfil desborda la página (la página mide 296 px, lo vio la e2e de la línea de tiempo).
