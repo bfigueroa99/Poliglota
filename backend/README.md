@@ -60,7 +60,7 @@ de la cookie `csrftoken` (la cookie se lee desde JavaScript).
 | `GET /api/certificates/<código>/` | Público, sin sesión: `{"certificate": {"code", "name", "track", "trackName", "issuedAt"}}`, o 404 `{"error": "No hay un certificado con ese código."}`. El código son 10 caracteres de `23456789ABCDEFGHJKMNPQRSTUVWXYZ` (sin los que se confunden al copiarlos). Solo eso: ni el usuario ni el progreso. |
 | `GET /api/friends/` | La racha con amigos de quien tiene la sesión: `{"friends": [{"id", "username", "days"}], "requests": [{"id", "username"}], "sent": [{"id", "on"}], "invite": {"code", "expiresAt"} \| null, "blocked": [{"id", "username"}], "limit", "sharing"}` (ver «Racha con amigos»). |
 | `POST /api/friends/invite/` · `DELETE /api/friends/invite/` | Crea un código nuevo (201; el anterior deja de servir) o lo anula (200). 409 `{"error": "…"}` con 5 rachas compartidas o 5 solicitudes sin responder. |
-| `POST /api/friends/redeem/` `{"code"}` | Usa el código de otra persona: le deja una solicitud. 404 `{"error": "Ese código no sirve: …"}`, siempre igual, si está mal escrito, usado, vencido o de alguien con quien hay un bloqueo; 409 si es propio, si ya comparten o si no queda lugar; 429 pasados 10 intentos en 10 minutos. Quien repite el código que ya usó recibe 200 mientras su solicitud (o la amistad) siga ahí: si la respuesta se perdió en el camino, volver a enviar no es un error. |
+| `POST /api/friends/redeem/` `{"code"}` | Usa el código de otra persona: le deja una solicitud. 404 `{"error": "Ese código no sirve: …"}`, siempre igual, si está mal escrito, usado, vencido o de alguien con quien hay un bloqueo; 409 si es propio, si ya comparten o si no queda lugar; 429 pasados 10 intentos en 10 minutos. Quien repite el código que ya usó recibe 200 mientras la solicitud que dejó (o la amistad) siga ahí: si la respuesta se perdió en el camino, volver a enviar no es un error. Un código usado cuando ya había una solicitud entre los dos no deja otra, y repetirlo da el 404. |
 | `POST /api/friends/<id>/accept/` · `POST /api/friends/<id>/block/` · `DELETE /api/friends/<id>/` | Aceptar una solicitud (solo quien creó el código; repetirlo no cambia nada); cortar y bloquear; dejar de compartir, rechazar o retirar. 404 `{"error": "Eso ya no está. …"}` con un id ajeno o que no existe. |
 | `DELETE /api/friends/blocks/<id>/` | Desbloquear a alguien. |
 | `POST /api/friends/opt-out/` · `DELETE /api/friends/opt-out/` | «No quiero compartir mi racha» (termina sus amistades, sus solicitudes y su código; `sharing` pasa a `false`) o volver a compartirla. Las dos se pueden repetir. Mientras no comparte, crear o usar un código da 409. |
@@ -190,11 +190,10 @@ Detalles que importan al cliente:
   acepten. `days` son los días seguidos en que los dos mantuvieron su racha, desde que aceptaron y **hasta ayer** (el día del
   servidor, `DJANGO_TIME_ZONE`): se calculan al mirar con `streak` y `freezes` de los dos progresos (`friends/streak.py`),
   así que no hay un contador que corregir cuando alguien sube tarde. La racha del otro se mira una sola vez por día y queda
-  en `DailyStreak`: mirar la lista a cada rato no dice a qué hora juega. Los ids son UUID que no se
-  adivinan: el de una solicitud sale del código y de la clave del servidor, para reconocer al que la repite, y los demás,
-  al azar. Una cuenta desactivada desaparece de las listas; borrarla
-  borra lo suyo. Con `DJANGO_FRIEND_STREAK=0` todas sus rutas responden 404 `{"error": "Este servidor no tiene la racha con
-  amigos."}`, antes de mirar la sesión (también sin ella), y la app no la muestra. Un método que la ruta no acepta sigue
+  en `DailyStreak`: mirar la lista a cada rato no dice a qué hora juega. Los ids son UUID que no se adivinan: el de una
+  solicitud sale del código y de la clave del servidor, para reconocer a quien lo repite, y los demás, al azar. Una cuenta
+  desactivada desaparece de las listas; borrarla borra lo suyo. Con `DJANGO_FRIEND_STREAK=0` todas sus rutas responden 404
+  `{"error": "Este servidor no tiene la racha con amigos."}`, antes de mirar la sesión (también sin ella), y la app no la muestra. Un método que la ruta no acepta sigue
   dando 405. Lo guardado queda, y lo que vence mientras tanto lo borra igual `clear_expired_invites`. Cada cuenta puede
   decir «No quiero compartir mi racha» (`opt-out/`, `FriendOptOut`): se borran todas sus amistades y solicitudes, también
   las vencidas, su código y la racha que los demás veían de ella hoy, sin avisarle a nadie; los bloqueos quedan. Para los

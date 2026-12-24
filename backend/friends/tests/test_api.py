@@ -87,6 +87,14 @@ class InvitationTests(FriendsTestCase):
         self.beto.delete(f"{request}/")
         self.assertEqual(self.beto.post("redeem/", {"code": code}).json()["error"], service.BAD_CODE)
 
+    def test_a_code_that_left_no_request_is_not_remembered(self):
+        """Ya había una solicitud entre los dos: el segundo código se gasta sin dejar otra, y repetirlo es usar uno gastado."""
+        ask(self.ana, self.beto)
+        code = self.ana.code()
+        self.assertEqual(self.beto.post("redeem/", {"code": code}).status_code, 200)
+        self.assertEqual(self.beto.post("redeem/", {"code": code}).status_code, 404)
+        self.assertEqual(len(self.beto.friends()["sent"]), 1)
+
     def test_the_request_that_filled_the_list_can_be_sent_again(self):
         for i in range(service.MAX_FRIENDS - 1):
             befriend(self.beto, Player(f"amigo{i}"))

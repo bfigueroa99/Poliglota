@@ -202,7 +202,8 @@ def _request_id(code: str) -> uuid.UUID:
 
 def redeem(user, typed: str) -> None:
     """`user` usa el código que alguien le dio: queda la solicitud, que esa persona tiene que aceptar. Repetirlo
-    deja lo mismo: si la respuesta se perdió en el camino, quien vuelve a mandar su código ya usado no recibe un error."""
+    deja lo mismo: si la respuesta se perdió en el camino, quien vuelve a mandar su código ya usado no recibe un error
+    (salvo que ya hubiera otra solicitud entre los dos: ese código no dejó ninguna que lo recuerde)."""
     code = "".join(typed.split()).replace("-", "").upper()
     if not is_code(code):
         raise Refused(BAD_CODE, 404)

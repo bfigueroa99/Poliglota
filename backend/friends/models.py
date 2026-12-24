@@ -2,8 +2,8 @@
 racha de cada uno como la ven los demás durante un día.
 
 La racha compartida no se guarda: se calcula al mirarla con la que cada progreso ya tiene (friends/streak.py). Los ids que
-salen por la API no se adivinan (`public_id`): con uno correlativo, cualquiera sabría
-cuántas amistades hay y podría ir probando los de otros.
+salen por la API no se adivinan (`public_id`): con uno correlativo, cualquiera sabría cuántas amistades
+hay y podría ir probando los de otros.
 """
 
 import uuid
