@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { buildSearchIndex } from './src/content/search';
+import { fsAllow } from './src/fsAllow';
 import { toSummary } from './src/content/summary';
 import { trackPages } from './src/prerender/plugin';
 import { publicOrigin } from './src/publicOrigin';
@@ -175,7 +176,8 @@ export default defineConfig({
     },
   },
   server: {
-    fs: { allow: ['..'] },
+    // La raíz del repo y, si node_modules es un enlace (el modo paralelo del loop), su destino real: src/fsAllow.ts.
+    fs: { allow: fsAllow(fileURLToPath(new URL('.', import.meta.url))) },
     // Sin `changeOrigin` (el atajo `'/api': BACKEND` lo enciende): Django tiene que ver el mismo Host que el navegador,
     // o rechaza por CSRF todo POST (registro, login, guardar el progreso). nginx hace lo mismo con `Host $http_host`.
     proxy: {
