@@ -241,6 +241,31 @@ describe('Ctrl+o escribiendo (#199)', () => {
   });
 });
 
+describe('la línea de comandos (#207)', () => {
+  it('flecha arriba trae el comando anterior, se corrige en medio y Ctrl+p no abre la impresión', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<VimEditor start={'uno\nuno'} />);
+    const editor = screen.getByRole('textbox', { name: /Editor Vim/ });
+    await user.click(editor);
+    await user.keyboard(':s/uno/dos{Enter}j:{ArrowUp}{ArrowLeft}{ArrowLeft}');
+    expect(container.querySelector('.vim-cmdline')?.textContent).toBe(':s/uno/dos');
+    expect(container.querySelector('.cmd-under')?.textContent).toBe('o');
+    expect(await screen.findByText(/Comando: :s\/uno\/dos, cursor en «o»/)).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+    await user.keyboard('i{Enter}');
+    expect(container.querySelectorAll('.vim-text')[1]?.textContent).toBe('dios');
+    const press = () => {
+      const e = new KeyboardEvent('keydown', { key: 'p', ctrlKey: true, bubbles: true, cancelable: true });
+      editor.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    // En normal, Ctrl+p es del navegador.
+    expect(press()).toBe(false);
+    await user.keyboard(':');
+    expect(press()).toBe(true);
+  });
+});
+
 describe('volver por los saltos (#207)', () => {
   it('Ctrl+o vuelve a donde estaba antes del salto, Ctrl+i adelanta y Tab sigue saliendo del editor', async () => {
     const user = userEvent.setup();

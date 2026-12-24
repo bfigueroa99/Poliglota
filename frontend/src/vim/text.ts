@@ -176,8 +176,9 @@ export function wordEndBackward(lines: string[], pos: Pos, big: boolean): Pos | 
  * Lo que buscan `*` y `#`, como `find_ident_at_pos` de Vim: la palabra bajo el cursor o la primera que le sigue en la
  * línea; si no queda ninguna, la cadena que no es palabra (puntuación) bajo el cursor o después. Un emoji cuenta como
  * palabra (su clase es mayor que 2). Devuelve el inicio, el fin (excluido) y si es palabra; null si no hay nada (#207).
+ * Con `word` en false, todo lo que hay entre dos blancos (`<C-r><C-a>` en la línea de comandos).
  */
-export function identUnderCursor(line: string, col: number): { start: number; end: number; keyword: boolean } | null {
+export function identUnderCursor(line: string, col: number, word = true): { start: number; end: number; keyword: boolean } | null {
   // Los caracteres como los ve Vim: un emoji entero, con sus marcas combinantes pegadas.
   const cells: { start: number; cls: number }[] = [];
   for (let c = 0; c < line.length; c += widthAt(line, c)) {
@@ -187,14 +188,14 @@ export function identUnderCursor(line: string, col: number): { start: number; en
   const end = (k: number) => (k + 1 < cells.length ? cells[k + 1].start : line.length);
   const from = cells.findIndex((_, k) => end(k) > col);
   if (from < 0) return null;
-  for (const keyword of [true, false]) {
+  for (const keyword of word ? [true, false] : [false]) {
     let j = from;
     // 1. Hasta el principio de una palabra (o, en la segunda vuelta, de algo que no sea blanco).
     while (j < cells.length && (cells[j].cls === 0 || (keyword && cells[j].cls === 1))) j++;
     if (j === cells.length) continue;
     // 2. Atrás, hasta el principio de esa palabra o cadena.
     const cls = cells[j].cls;
-    while (j > 0 && cells[j - 1].cls === cls) j--;
+    while (j > 0 && (word ? cells[j - 1].cls === cls : cells[j - 1].cls !== 0)) j--;
     // 3. Adelante, hasta su fin: la palabra, mientras siga su clase; la cadena, hasta un blanco.
     let k = j;
     while (k + 1 < cells.length && (keyword ? cells[k + 1].cls === cls : cells[k + 1].cls !== 0)) k++;

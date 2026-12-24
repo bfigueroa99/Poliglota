@@ -3644,6 +3644,11 @@ a.path-link:hover {
   border-top: 1px solid var(--vim-rule);
 }
 
+.cmd-under {
+  background: var(--vim-cur);
+  color: var(--vim-cur-ink);
+}
+
 .cmd-cursor {
   display: inline-block;
   width: 0.6ch;
