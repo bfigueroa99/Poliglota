@@ -2881,3 +2881,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #338
 - Siguiente: VIM: el `@` de un registro por líneas termina cada línea en Enter, como Vim (`"ayy@a`)
+
+## Loop 207 · ISSUE · 2026-12-24
+- Qué: `@` con un registro escrito con `y` o `d` corre su texto como `do_execreg` de Vim: cada salto de línea es un `<NL>` (`<C-j>`), y un registro por líneas termina cada línea en uno, también la última (`"ayy@a` corre la línea y baja). `<C-j>` baja como `j` en normal, visual y con un operador (`d<C-j>`), y es Enter en insertar, en reemplazar y en la línea de `:` o de búsqueda. El texto del registro se tipea carácter por carácter (un emoji, una tecla): «<C-j>» escrito en la línea son cinco letras, no una tecla.
+- Por qué: el parte dio ISSUE (#207); toma el «Siguiente» del Loop 206. Turno de la rotación (relevo de la cuenta principal), sesión 2 de 5.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4530`.
+  - `loop.py vim --casos` (Vim 9.1): 24 casos a mano, `dev` 21 diferencias y la rama 0; 200 al azar (líneas de comandos × `"ayy@a`, `"a2yy@a`, `vj"ay@a`, `@@`, `u`…) con `--set ai`: `dev` 149 diferencias y la rama 8, todas de antes (`.` sin cambio previo no corta la macro, la columna tras Esc con sangría automática, `pendiente` del arnés).
+  - `npx vitest run src/vim/engine.test.ts -t "C-j"`: con el `engine.ts` de `dev`, `2 failed | 2049 skipped`; con el cambio, `Tests  2064 passed (2064)` en `src/vim/`.
+  - Puerta: `verificar: VERDE (162 s)` y, tras la revisión, `verificar: VERDE (204 s)`, las dos `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio, unos 90 casos contra Vim 9.1). Sin bloqueos. Arreglado: el texto del registro se leía como notación (`<C-j>` escrito en la línea se volvía tecla), lo que también quita el caso de `:<C-r>` con el salto. Quedan, de `dev`: `i<C-v><C-j>` parte la línea (Vim inserta NUL), `r<CR>` no parte la línea, `@.` no hace nada, `.` sin cambio previo no corta la macro.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: error-handling (de turno): nada que cambiar en el diff; dejó anotado que `.` sin cambio previo calla en vez de fallar. security-review y migration-safety saltadas. `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: #207
+- PR: #339
+- Siguiente: VIM: `.` sin un cambio antes falla y corta la macro, y `r<CR>` parte la línea, como Vim
