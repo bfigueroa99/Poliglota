@@ -1400,8 +1400,6 @@
                 "int puntos;",
                 "public int puntos = 0;",
                 "protected int puntos = 0;",
-                "private int puntos = 0;",
-                "private int puntos;",
                 "public int puntos;",
                 "protected int puntos;"
               ],
