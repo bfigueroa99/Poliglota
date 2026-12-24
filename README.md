@@ -136,7 +136,8 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
 - **Ajustes de lectura**: en los ajustes del perfil, el **tamaño del texto** (normal, grande o muy grande) agranda la
   letra de toda la app sin el zoom del navegador (también la del editor Vim, el teclado en pantalla y el texto de
   mecanografía, que a 360 px siguen sin desbordarse), y **reducir movimiento** (según el sistema, sí o no) deja quietas
-  las animaciones y transiciones aunque el sistema no lo pida, o las deja moverse aunque lo pida. Viajan con el
+  las animaciones y transiciones aunque el sistema no lo pida, o las deja moverse aunque lo pida. **Alto contraste** (según el sistema, sí o no)
+  oscurece o aclara los textos y los bordes hasta 7:1 y 3:1, en claro y en oscuro. Viajan con el
   progreso: con una cuenta, valen en todos tus dispositivos.
   - **Tema**: uno solo, Atlas, en claro y en oscuro: una barra de navegación a la izquierda y una portada violeta con
     un fondo de caracteres de código que respira alrededor de Peuco (con

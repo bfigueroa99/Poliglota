@@ -78,22 +78,22 @@ export interface RevisionAxe {
  * pantalla) más el contraste. Se inyecta evaluándolo, como lo haría la consola: la CSP de la app no deja cargar un
  * script en línea, y así no hay que apagarla para la prueba.
  */
-export async function revisarConAxe(page: Page): Promise<RevisionAxe> {
+export async function revisarConAxe(page: Page, { alto = false } = {}): Promise<RevisionAxe> {
   if (!(await page.evaluate(() => 'axe' in window))) await page.evaluate(AXE);
-  return page.evaluate(async () => {
+  return page.evaluate(async (alto) => {
     // La pantalla en reposo: las animaciones y transiciones que están corriendo (la entrada de cada pantalla, el
     // parpadeo del cursor) se llevan a su final. axe mide el color con su opacidad, y a mitad de un fundido un texto
     // se ve más claro de lo que queda. Todas terminan solas; si alguna no terminara, se deja como está.
     for (const a of document.getAnimations()) if (Number.isFinite(a.effect?.getComputedTiming().endTime)) a.finish();
     type Nodo = { target: unknown[]; any: { data?: { messageKey?: string } | null }[] };
     type Resultado = { id: string; help: string; nodes: Nodo[] };
-    const axe = (window as unknown as { axe: { run: (c: Document) => Promise<{ violations: Resultado[]; incomplete: Resultado[] }> } }).axe;
-    const { violations, incomplete } = await axe.run(document);
+    const axe = (window as unknown as { axe: { run: (c: Document, o: object) => Promise<{ violations: Resultado[]; incomplete: Resultado[] }> } }).axe;
+    const { violations, incomplete } = await axe.run(document, alto ? { rules: { 'color-contrast-enhanced': { enabled: true } } } : {});
     return {
       faltas: violations.map((v) => `${v.id} (${v.help}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
       contrasteSinDecidir: incomplete
         .filter((r) => r.id === 'color-contrast')
         .flatMap((r) => r.nodes.map((n) => ({ target: n.target.join(' '), motivo: n.any[0]?.data?.messageKey ?? '' }))),
     };
-  });
+  }, alto);
 }

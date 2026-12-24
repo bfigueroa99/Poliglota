@@ -4,7 +4,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ACHIEVEMENTS, currentStreak, dayOf, emptyProgress, playerLevel, setStreakGoal, trackStats, type Progress } from '../core/game';
-import { chooseReading, readingOf, type MotionChoice, type TextSize } from '../core/reading';
+import { chooseReading, readingOf, type ContrastChoice, type MotionChoice, type TextSize } from '../core/reading';
 import { goalChoices } from '../core/streakGoal';
 import { MONTHLY_TARGET, monthName, monthOf } from '../core/quests';
 import { parseProgress } from '../core/storage';
@@ -273,6 +273,20 @@ export function Profile({ friendCode }: { friendCode?: string }) {
             <option value="auto">Según el sistema</option>
             <option value="reduce">Sí</option>
             <option value="full">No</option>
+          </select>
+        </label>
+        <label className="setting">
+          <span>Alto contraste</span>
+          <select
+            value={reading.contrast}
+            onChange={(e) => {
+              const contrast = e.target.value as ContrastChoice;
+              setProgress((p) => ({ ...p, reading: chooseReading(p.reading, { contrast }, new Date()) }));
+            }}
+          >
+            <option value="auto">Según el sistema</option>
+            <option value="more">Sí</option>
+            <option value="normal">No</option>
           </select>
         </label>
         <KeyboardLayoutPicker />

@@ -31,6 +31,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   delete root.dataset.motion;
   delete root.dataset.textSize;
+  delete root.dataset.contrast;
 });
 
 describe('los ajustes de lectura en la página', () => {
@@ -66,6 +67,27 @@ describe('los ajustes de lectura en la página', () => {
     sys.change(true);
     expect(root.dataset.motion).toBe('reduce');
     expect(motionReduced()).toBe(true);
+  });
+
+  it('el alto contraste va en data-contrast: el ajuste manda, y «según el sistema» lo sigue si cambia', () => {
+    let more = false;
+    const listeners: (() => void)[] = [];
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      get matches() {
+        return query === '(prefers-contrast: more)' && more;
+      },
+      addEventListener: (_: string, f: () => void) => query.includes('contrast') && listeners.push(f),
+      removeEventListener() {},
+    }));
+    applyReading({ size: 'normal', motion: 'auto', contrast: 'more', at: AT });
+    expect(root.dataset.contrast).toBe('more');
+    applyReading({ size: 'normal', motion: 'auto', at: AT });
+    expect(root.dataset.contrast).toBe('normal');
+    more = true;
+    listeners.at(-1)!();
+    expect(root.dataset.contrast).toBe('more');
+    applyReading({ size: 'normal', motion: 'auto', contrast: 'normal', at: AT });
+    expect(root.dataset.contrast).toBe('normal');
   });
 
   it('sin ajuste puesto en la página (una pantalla suelta en una prueba), pregunta al sistema', () => {
