@@ -64,8 +64,8 @@ const TARGETS: Record<QuestMetric, [number, number, number]> = {
   xp: [30, 60, 100],
   levels: [1, 2, 3],
   perfect: [1, 1, 2],
-  // La difícil cabe en una sesión de práctica entera (SESSION_SIZE, rounds.ts): con 12 había que jugar un jefe, porque
-  // una ronda trae a lo más 10 ejercicios, y quien todavía no llegaba a uno no podía cumplir las tres del día.
+  // La difícil cabe en una sesión de práctica entera (SESSION_SIZE, rounds.ts): con 12 había que jugar un jefe o un
+  // examen (una ronda trae a lo más 10 ejercicios), y quien todavía no llegaba a ellos no podía cumplir las tres del día.
   combo: [5, 8, 10],
   right: [8, 15, 25],
   time: [300, 600, 900],
