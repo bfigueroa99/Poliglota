@@ -2,7 +2,7 @@
 // lo que el progreso ya guarda (sin campos nuevos): los niveles con su fecha, los talleres con `doneAt`, los puzzles
 // resueltos y los certificados. Niveles sueltos no entran, para que la lista no se llene: solo mundos y jefes.
 
-import { PUZZLE_CATALOG } from '../puzzles/catalog';
+import { PUZZLE_CATALOG, PUZZLE_KIND_NAMES } from '../puzzles/catalog';
 import type { PuzzleKindId } from '../puzzles/types';
 import { WORKSHOP_LIST } from '../workshops/list';
 import type { WorkshopKind } from '../workshops/types';
@@ -16,6 +16,7 @@ interface TimelineTrack {
 
 type TimelineWorkshop = { id: string; kind: WorkshopKind; title: string };
 type TimelinePuzzles = Partial<Record<PuzzleKindId | string, readonly { id: string; title: string }[]>>;
+type TimelinePuzzleNames = Partial<Record<PuzzleKindId | string, string>>;
 
 interface Base {
   /** Única en la lista: la clave de React. */
@@ -28,7 +29,7 @@ interface Base {
 export type TimelineEntry =
   | (Base & { kind: 'world' | 'boss' | 'certificate'; trackName: string })
   | (Base & { kind: 'workshop'; workshopKind: WorkshopKind })
-  | (Base & { kind: 'puzzle' });
+  | (Base & { kind: 'puzzle'; puzzleKind: string });
 
 /** En el mismo instante (el jefe que cierra un mundo, la certificación que se reclama al terminar), lo más grande primero. */
 const RANK: Record<TimelineEntry['kind'], number> = { certificate: 0, world: 1, boss: 2, workshop: 3, puzzle: 4 };
@@ -46,6 +47,7 @@ export function timeline(
   tracks: readonly TimelineTrack[],
   workshops: readonly TimelineWorkshop[] = WORKSHOP_LIST,
   puzzles: TimelinePuzzles = PUZZLE_CATALOG,
+  puzzleNames: TimelinePuzzleNames = PUZZLE_KIND_NAMES,
 ): TimelineEntry[] {
   const out: TimelineEntry[] = [];
   for (const t of tracks) {
@@ -69,12 +71,16 @@ export function timeline(
   }
   for (const [key, r] of Object.entries(p.puzzles ?? {})) {
     const slash = key.indexOf('/');
-    const def = puzzles[key.slice(0, slash)]?.find((x) => x.id === key.slice(slash + 1));
-    if (def) out.push({ kind: 'puzzle', key: `puzzle:${key}`, at: r.at, title: def.title });
+    const kind = key.slice(0, slash);
+    const def = puzzles[kind]?.find((x) => x.id === key.slice(slash + 1));
+    const name = puzzleNames[kind];
+    if (def && name) out.push({ kind: 'puzzle', key: `puzzle:${key}`, at: r.at, title: def.title, puzzleKind: name });
   }
   return out
     .filter((e) => !Number.isNaN(Date.parse(e.at)))
-    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || RANK[a.kind] - RANK[b.kind]);
+    // Con la misma fecha y el mismo tipo, por la clave: el orden no depende de cómo se guardó el progreso (un dispositivo
+    // y otro pueden traer los puzzles en otro orden).
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || RANK[a.kind] - RANK[b.kind] || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 }
 
 /** Lo que se terminó, en una frase: «Terminaste el mundo «Primeros pasos» de Vim». */
@@ -89,6 +95,6 @@ export function timelineText(e: TimelineEntry): string {
     case 'workshop':
       return `Terminaste el ${e.workshopKind} «${e.title}»`;
     case 'puzzle':
-      return `Resolviste el puzzle «${e.title}»`;
+      return `Resolviste «${e.title}» en ${e.puzzleKind}`;
   }
 }

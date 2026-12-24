@@ -26,7 +26,7 @@ export function Timeline() {
   return (
     <section className="timeline" aria-label="Lo que terminaste">
       <h2 className="section-title">
-        Lo que terminaste <span className="muted small">{entries.length}</span>
+        Lo que terminaste <span className="muted small">{entries.length} en total</span>
       </h2>
       <div className="card">
         {entries.length === 0 ? (

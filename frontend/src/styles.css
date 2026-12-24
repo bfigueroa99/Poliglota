@@ -7049,9 +7049,12 @@ h2[tabindex='-1']:focus,
   overflow-wrap: anywhere;
 }
 
+/* Con zoom o letra muy grande, «Ver más (quedan N)» se parte en dos líneas en vez de salirse de la card. */
 .timeline-more {
   margin-top: 10px;
   min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
 }
 
 .badge-list {

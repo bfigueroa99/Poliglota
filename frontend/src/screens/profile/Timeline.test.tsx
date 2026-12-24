@@ -4,7 +4,7 @@
 
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { levelKey } from '../../core/game';
 import { ALL_PUZZLE_KEYS } from '../../puzzles/catalog';
 import { axeViolations, renderWithGame, seedProgress } from '../../test/utils';
@@ -18,6 +18,7 @@ describe('«Lo que terminaste»', () => {
   it('sin nada terminado, dice qué va a aparecer', async () => {
     seedProgress({ xp: 10 });
     renderWithGame(<Profile />);
+    expect(within(region()).getByRole('heading', { level: 2 })).toHaveTextContent('Lo que terminaste 0 en total');
     expect(within(region()).queryByRole('list')).not.toBeInTheDocument();
     expect(within(region()).getByText(/Aquí aparece, con su fecha, cada mundo/)).toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
@@ -52,6 +53,26 @@ describe('«Lo que terminaste»', () => {
     expect(region()).not.toHaveTextContent('Ana');
     expect(within(region()).queryByRole('button', { name: /Ver más/ })).not.toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
+  });
+
+  describe('la fecha es el día local, no el de UTC', () => {
+    // En Chile (UTC-3), el 5 de marzo a las 02:00 UTC todavía es el 4 de marzo: leer el día del texto ISO lo corría un día.
+    const tz = process.env.TZ;
+    beforeAll(() => {
+      process.env.TZ = 'America/Santiago';
+    });
+    afterAll(() => {
+      if (tz === undefined) delete process.env.TZ;
+      else process.env.TZ = tz;
+    });
+
+    it('un certificado reclamado a las 23:00 de Santiago sale ese día', () => {
+      seedProgress({ xp: 10, certificates: { vim: { at: '2026-03-05T02:00:00Z', name: 'Ana Pérez' } } });
+      renderWithGame(<Profile />);
+      const time = within(region()).getByRole('listitem').querySelector('time');
+      expect(time).toHaveAttribute('dateTime', '2026-03-04');
+      expect(time).toHaveTextContent('4 de marzo de 2026');
+    });
   });
 
   it('va de a 20: «Ver más» muestra el resto, lleva el foco a lo nuevo y desaparece cuando no queda nada', async () => {

@@ -1,5 +1,5 @@
 // «Lo que terminaste» (issue #314) en el navegador, que es donde se mide el ancho: a 320 px y con la letra «muy grande»,
-// la línea de tiempo del perfil no se desborda, «Ver más» se usa con el teclado y la página pasa axe.
+// la línea de tiempo del perfil no se desborda (tampoco a 195 px, que es 320 px con zoom), «Ver más» se usa con el teclado y la página pasa axe.
 
 import { emptyProgress, levelKey, type Progress } from '../../src/core/game';
 import { ALL_PUZZLE_KEYS } from '../../src/puzzles/catalog';
@@ -44,6 +44,19 @@ test('a 320 px con letra muy grande, la línea de tiempo cabe, se abre con «Ver
   await sinScrollHorizontal(page, 'perfil con la línea de tiempo y letra muy grande');
 
   const mas = linea.getByRole('button', { name: 'Ver más (quedan 6)' });
+  // A 195 px de CSS (320 px con zoom al 160 %) y con la letra muy grande, «Ver más» se parte y no se sale de la card.
+  await page.setViewportSize({ width: 195, height: 720 });
+  await mas.scrollIntoViewIfNeeded();
+  const card = linea.locator('.card');
+  const [caja, boton] = [await card.boundingBox(), await mas.boundingBox()];
+  expect(boton && caja && boton.x >= caja.x && boton.x + boton.width <= caja.x + caja.width, 'el botón dentro de la card a 195 px').toBe(true);
+  // Solo la línea de tiempo: a 195 px, «Tu semana» del perfil sí se sale (otra pantalla, anotada aparte).
+  const fuera = await card.evaluate((c) => {
+    const borde = c.getBoundingClientRect().right;
+    return [...c.querySelectorAll('*')].filter((el) => el.getBoundingClientRect().right > borde + 0.5).map((el) => el.outerHTML.slice(0, 80));
+  });
+  expect(fuera, 'nada de la línea de tiempo se sale de su card a 195 px').toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
   // Con su alto táctil, también con la letra grande.
   expect((await mas.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   await mas.focus();
