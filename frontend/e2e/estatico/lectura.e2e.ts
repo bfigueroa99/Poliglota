@@ -479,7 +479,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByRole('heading', { level: 1, name: 'Aprende a programar jugando' })).toBeVisible();
     await revisar('inicio');
 
+    // El nombre de un nivel bloqueado, que axe no mide (`aria-disabled`), se lee entero, sin apagar.
     const rust = nivel('rust');
+    await app.abrir(`#pista-${rust.pista.id}`);
+    await expect(page.locator('.path-link.locked .node-label').first()).toHaveCSS('opacity', '1');
+    await revisar('mapa');
+
     await app.abrir(`#nivel-rust--${rust.nivel.id}`);
     await expect(page.getByRole('heading', { level: 1, name: rust.nivel.title })).toBeVisible();
     await revisar('lección');

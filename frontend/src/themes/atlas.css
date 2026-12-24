@@ -245,7 +245,7 @@
   --tok-str: #b3f2be;
   --tok-num: #ffd7a6;
   --tok-com: #c0cbd6;
-  /* El editor Vim y el teclado son oscuros en los dos modos. */
+  /* El editor Vim es oscuro en los dos modos. */
   --screen: #05080f;
   --screen-line: #7f93a5;
   --vim-bg: #05080f;
@@ -336,6 +336,16 @@
   --tok-str: #125228;
   --tok-num: #6f3500;
   --tok-com: #3f4d58;
+}
+
+/* Lo bloqueado va más apagado en lo normal; aquí, su nombre se lee entero: el nodo punteado y el candado ya lo dicen. */
+:root[data-skin='atlas'][data-contrast='more'] .path-link.locked .node-label {
+  opacity: 1;
+}
+
+/* El borde de cada tecla en pantalla, con 3:1: el tono del dedo, hacia la tinta en vez de hacia el fondo. */
+:root[data-skin='atlas'][data-contrast='more'] .kb-key {
+  border-color: color-mix(in srgb, var(--tone) 40%, var(--text));
 }
 
 /* La opción elegida, por el grosor del borde y la tecla rellena, no solo por el color (acierto y error llevan ✓ y ✗). */
