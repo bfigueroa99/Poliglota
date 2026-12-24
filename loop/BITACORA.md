@@ -2987,3 +2987,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #345
 - Siguiente: VIM: lo que va dentro de `[]` como en Vim (`[[:alpha:]]`, `[\/]`), y el desplazamiento de una búsqueda (`/patrón/e`, `/patrón/+1`)
+
+## Loop 214 · CONTENIDO · 2026-12-24
+- Qué: valen respuestas correctas que la app marcaba como error en Go (`float32`), Rust (`to_string`, `to_owned`, `2f64`, `or_insert_with(|| 0)`, `"…".into()`, `.ok().unwrap_or(0)`, `if let Ok(v)`), Java (campo `public` o `protected`, `i = i + 1`) y Python (`set([])`). El `order` de goroutines de Go, que tenía dos órdenes buenos, dice cuál pide y por qué; su clave del repaso pasa a la nueva en `renamedKeys.ts`.
+- Por qué: el parte dio CONTENIDO con #207 tomado por la otra corrida. Marcar como error una respuesta que compila y hace lo pedido enseña algo falso.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`.
+  - El código de unos 900 ejercicios con salida, corrido: calzan python 230/245, javascript 146/155, typescript 158/174, go 162/206, rust 203/224, bash 51/87 y c 68/93. Lo que no calza se miró: es el formato de la opción, archivos u objetos que el ejercicio supone o límites del arnés; ninguna respuesta equivocada.
+  - Cada `order` con dos líneas vecinas cambiadas: solo el de goroutines daba otro orden de verdad bueno.
+  - `npx vitest run src/content src/core`: `658 passed`; con las semillas de `dev`, 2 pruebas fallan. Tras la revisión, `src/content`: `120 passed`.
+  - Puerta: `PUERTA VERDE · sello guardado` (la primera quedó sin sello porque se editó mientras corría).
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio). Un bloqueo, arreglado con su prueba: `private` en Java se aceptaba porque se había probado con una clase local, y desde otra clase no compila. Menores: la explicación de goroutines, arreglada; `2F64` pasa porque la comparación no mira mayúsculas, y queda así.
+- Modelos: principal Opus 5.6; revisión Opus.
+- Skills: iteracion; de turno, error-handling (sus casos de `Result` llevaron a mirar los `fix` de errores: `.ok().unwrap_or(0)` también vale).
+- Issues: sin pedidos
+- PR: #346
