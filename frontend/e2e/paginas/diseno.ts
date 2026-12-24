@@ -85,6 +85,11 @@ export async function revisarConAxe(page: Page, { alto = false } = {}): Promise<
     // parpadeo del cursor) se llevan a su final. axe mide el color con su opacidad, y a mitad de un fundido un texto
     // se ve más claro de lo que queda. Todas terminan solas; si alguna no terminara, se deja como está.
     for (const a of document.getAnimations()) if (Number.isFinite(a.effect?.getComputedTiming().endTime)) a.finish();
+    // Y lo que la página mide de sí misma, asentado: si un bloque no cabe, la app le da `tabindex` desde un
+    // ResizeObserver o un efecto de React (ui/Code.tsx, el pie de Player.tsx), y eso llega en el cuadro siguiente al que
+    // lo mostró. Sin esperar dos cuadros, axe veía a veces la región que se desplaza sin su parada al tabular
+    // (scrollable-region-focusable en `pre > code` o en `#resultado`, arreglar.e2e.ts, 3 de 24 vueltas).
+    await new Promise((listo) => requestAnimationFrame(() => requestAnimationFrame(listo)));
     type Nodo = { target: unknown[]; any: { data?: { messageKey?: string } | null }[] };
     type Resultado = { id: string; help: string; nodes: Nodo[] };
     const axe = (window as unknown as { axe: { run: (c: Document, o: object) => Promise<{ violations: Resultado[]; incomplete: Resultado[] }> } }).axe;
