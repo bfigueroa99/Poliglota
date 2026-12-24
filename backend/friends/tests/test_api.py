@@ -73,6 +73,39 @@ class InvitationTests(FriendsTestCase):
         self.assertIsNone(self.ana.friends()["invite"])
         self.assertEqual(Player("cami").post("redeem/", {"code": code}).status_code, 404)
 
+    def test_sending_the_same_code_again_is_not_an_error(self):
+        """La respuesta se perdió en el camino y Beto aprieta «Enviar» otra vez: su solicitud ya está."""
+        code = self.ana.code()
+        first = self.beto.post("redeem/", {"code": code})
+        again = self.beto.post("redeem/", {"code": code})
+        self.assertEqual((again.status_code, again.json()), (200, first.json()))
+        self.assertEqual(Friendship.objects.count(), 1)
+        # Aceptada, también; y si Ana la rechazó o Beto la retiró, su código usado ya no sirve.
+        request = self.ana.friends()["requests"][0]["id"]
+        self.ana.post(f"{request}/accept/")
+        self.assertEqual(self.beto.post("redeem/", {"code": code}).status_code, 200)
+        self.beto.delete(f"{request}/")
+        self.assertEqual(self.beto.post("redeem/", {"code": code}).json()["error"], service.BAD_CODE)
+
+    def test_the_request_that_filled_the_list_can_be_sent_again(self):
+        for i in range(service.MAX_FRIENDS - 1):
+            befriend(self.beto, Player(f"amigo{i}"))
+        code = self.ana.code()
+        self.assertEqual(self.beto.post("redeem/", {"code": code}).status_code, 200)
+        self.assertEqual(self.beto.post("redeem/", {"code": code}).status_code, 200)
+
+    def test_accepting_twice_is_the_same(self):
+        ask(self.ana, self.beto)
+        request = self.ana.friends()["requests"][0]["id"]
+        self.ana.post(f"{request}/accept/")
+        since = timezone.localdate() - timedelta(days=3)
+        Friendship.objects.update(accepted_on=since)
+        again = self.ana.post(f"{request}/accept/")
+        self.assertEqual((again.status_code, [f["id"] for f in again.json()["friends"]]), (200, [request]))
+        self.assertEqual(Friendship.objects.get().accepted_on, since)
+        # Beto no la puede «aceptar» por mucho que ya sea su amistad.
+        self.assertEqual(self.beto.post(f"{request}/accept/").status_code, 404)
+
     def test_a_code_is_read_as_people_type_it(self):
         code = self.ana.code()
         typed = f" {code[:5].lower()}-{code[5:].lower()} "
