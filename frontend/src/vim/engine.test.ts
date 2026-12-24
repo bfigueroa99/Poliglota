@@ -4850,6 +4850,14 @@ describe('direcciones con patrón en `:`, y `@:`', () => {
     ['/dos<CR>:/ana/<CR>nx', [4, 0], 'uno na\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 4]],
     [':s/a/X/<CR>:/dos/<CR>&', [5, 1], 'uno ana\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [1, 2]],
     [':/dos/s/o/O/<CR>j&', [0, 4], 'uno ana\n  dOs\ntres ana\ncuatro b/c\n  cinco dos\nfin', [2, 2]],
+    // `@:` guarda la línea aunque un comando suyo falle; sin línea antes, falla y corta lo que sigue.
+    [':d|nada|d<CR>j@:', [0, 0], '  dos\ncuatro b/c\n  cinco dos\nfin', [1, 0]],
+    [':d<CR>:nada|d<CR>j@:', [0, 0], '  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [1, 2]],
+    [':d<CR>:/nada/d|d<CR>j@:', [0, 0], '  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [1, 2]],
+    [':norm @:x<CR>', [0, 0], TEXT, [0, 0]],
+    ['qaj@:xq@a', [0, 0], 'uno ana\n dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [2, 0]],
+    // Una línea de `:` que corre desde una macro no reemplaza a `@:`.
+    ['qa:d<CR>q:s/a/X/<CR>@aj@:', [0, 0], 'tres ana\ncuXtro b/c\n  cinco dos\nfin', [1, 0]],
   ];
   it.each(cases)('%s desde %j', (keys, at, text, cursor) => {
     const v = run(TEXT, keys, at);
@@ -4857,6 +4865,8 @@ describe('direcciones con patrón en `:`, y `@:`', () => {
   });
 });
 
+// Frontera a propósito: en Vim 9.1 este caso no termina (`loop.py vim` lo corta a los 20 s); el motor corta la
+// recursión para que el juego no se cuelgue.
 it('`@:` de una línea que se llama a sí misma termina', () => {
   const v = run('hola\nb a', ':norm @:@:<CR>@:', [0, 0]);
   expect([v.text, v.mode]).toEqual(['hola\nb a', 'normal']);

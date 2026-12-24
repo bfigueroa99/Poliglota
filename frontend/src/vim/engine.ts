@@ -563,9 +563,8 @@ export class Vim {
   private inGlobal = false;
   /** Un comando de `:` dio un error: un `:g` se corta ahí, como en Vim (`emsg` con `global_busy`). */
   private exFailed = false;
+  /** Lo que repite `@:`: la última línea de `:` que escribió el jugador, aunque haya fallado a mitad. */
   private lastCmdline: string[] | undefined;
-  /** Si la línea de `:` se cortó en un comando que falló, con otros por correr. */
-  private exLeft = false;
   /** Si el comando de `:` solo hizo sonar la campana: corta la macro, pero no lo que sigue al `|`. */
   private beeped = false;
   /** Desde dónde se anota lo que cambia la línea de `:` que corre: su comienzo, o su último `:u` o `:red`. */
@@ -2374,6 +2373,8 @@ export class Vim {
   private playMacro(reg: string | null, n: number): void {
     if (!reg) return;
     const keys = reg === ':' ? this.lastCmdline : this.macros[reg] ?? (this.registers[reg] ? parseKeys(this.registers[reg].text) : undefined);
+    // `@:` sin una línea de `:` antes es un error (E30): corta la macro o el `:normal` que lo trae.
+    if (reg === ':' && !keys) return this.fail();
     if (!keys || this.depth > 20) return;
     this.lastMacro = reg;
     const start = this.undoStack.length + this.undoShifted;
@@ -3987,11 +3988,10 @@ export class Vim {
         this.cmdline = '';
         // Una búsqueda desde el modo visual vuelve a él, con la selección hasta lo encontrado.
         this.mode = this.cmdlineReturn;
-        this.exLeft = false;
         this.runCmdline(line);
-        // Lo que repite `@:`: la última línea de `:` que se escribió (no una de adentro de otra ni de una macro) y que
-        // no se cortó antes de su último comando.
-        if (line.length > 1 && line[0] === ':' && this.depth === 0 && this.grouping === 0 && !this.exLeft) this.lastCmdline = [...line, 'CR'];
+        // Lo que repite `@:`: la última línea de `:` que se escribió (no una de adentro de otra ni de una macro), aunque
+        // un comando suyo haya fallado, como Vim.
+        if (line.length > 1 && line[0] === ':' && this.depth === 0 && this.grouping === 0) this.lastCmdline = [...line, 'CR'];
         return;
       }
       case 'Tab':
@@ -4126,7 +4126,6 @@ export class Vim {
       this.beeped = false;
       rest = next;
     }
-    this.exLeft = rest !== null;
     this.failed ||= outer || beeped;
   }
 
