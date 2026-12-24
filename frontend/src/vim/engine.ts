@@ -561,6 +561,11 @@ export class Vim {
   private newEdit = true;
   /** Dentro de un `:g`: el salto se anotó una vez, antes de sus comandos. */
   private inGlobal = false;
+  /**
+   * La línea desde la que se cuentan las direcciones de `:` después de un `;` que cayó antes de la primera (`:-9;+2`):
+   * Vim deja ahí el cursor mientras lee el rango, y lo devuelve a la primera línea al terminar.
+   */
+  private exRow: number | null = null;
   /** Un `:s` cambió algo dentro del `:g` que corre: al terminar, el cursor va al primer no blanco (`global_need_beginline`). */
   private globalBeginline = false;
   /** Un comando de `:` dio un error: un `:g` se corta ahí, como en Vim (`emsg` con `global_busy`). */
@@ -4073,13 +4078,16 @@ export class Vim {
 
   private parseAddress(s: string, i: number): [number | null, number] {
     let row: number | null = null;
+    const base = this.exRow ?? this.row;
+    // Como `get_address`, salta los espacios de delante: `:2, 4d` y `:1;  +1d`.
+    while (s[i] === ' ' || s[i] === '\t') i++;
     const ch = s[i];
     if (ch !== undefined && /[0-9]/.test(ch)) {
       let num = '';
       while (i < s.length && /[0-9]/.test(s[i])) num += s[i++];
       row = Number(num) - 1;
     } else if (ch === '.') {
-      row = this.row;
+      row = base;
       i++;
     } else if (ch === '$') {
       row = this.last;
@@ -4102,9 +4110,12 @@ export class Vim {
         const pattern = splitDelimited(s.slice(i + 1, end), ch, 1)[0] || this.lastSearch?.pattern;
         i = Math.min(s.length, end + 1);
         if (pattern) this.lastSearch = { pattern, forward: ch === '/' };
-        // Con una dirección de antes en la línea 0 o más arriba, busca desde el cursor (`/dos/-9/ana/`).
-        const start = row !== null && row >= 0 ? Math.min(row, this.last) : this.row;
-        const found = pattern ? this.searchFrom(pattern, ch === '/', 1, [start, ch === '/' ? Infinity : 0]) : null;
+        // Con una dirección de antes en la línea 0 o más arriba, busca desde el cursor (`/dos/-9/ana/`). Después de un
+        // `;` que cayó antes de la primera línea, el cursor está ahí: `/` empieza en la primera y `?` da la vuelta.
+        const start = row !== null && row >= 0 ? Math.min(row, this.last) : base;
+        const from: Pos =
+          start < 0 ? (ch === '/' ? [this.last, Infinity] : [0, 0]) : [start, ch === '/' ? Infinity : 0];
+        const found = pattern ? this.searchFrom(pattern, ch === '/', 1, from) : null;
         if (!found) return [NaN, i];
         row = found[0];
         // Lo que va pegado al patrón es el desplazamiento de la búsqueda (`do_search` de Vim): queda dentro del archivo
@@ -4128,7 +4139,7 @@ export class Vim {
         i = s[j] === '+' || s[j] === '-' ? j + 1 : j;
         let num = '';
         while (i < s.length && /[0-9]/.test(s[i])) num += s[i++];
-        row = (row ?? this.row) + sign * (num ? Number(num) : 1);
+        row = (row ?? base) + sign * (num ? Number(num) : 1);
       }
     } while ((s[i] === '/' || s[i] === '?') && row !== Infinity);
     return [row, i];
@@ -4166,14 +4177,20 @@ export class Vim {
       [r1, i] = this.parseAddress(s, 0);
       // Con más de dos direcciones, valen las dos últimas.
       while (s[i] === ',' || s[i] === ';') {
-        const prev: number = r2 ?? r1 ?? this.row;
+        const prev: number = r2 ?? r1 ?? this.exRow ?? this.row;
         if (Number.isNaN(prev) || prev === Infinity) break;
-        // Con `;`, la que sigue se cuenta desde esta.
-        if (s[i] === ';' && prev >= 0 && prev <= this.last) this.setCursor([prev, this.col]);
+        // Con `;`, la que sigue se cuenta desde esta, y el cursor va ahí aunque después algo falle (`:2;-9`). Una
+        // después de la última lo deja en la última; una antes de la primera, en la primera, pero lo que sigue se
+        // cuenta desde la que se pidió (`:-9;+2` falla con E16).
+        if (s[i] === ';') {
+          this.exRow = prev < 0 ? prev : null;
+          this.setCursor([Math.min(this.last, Math.max(0, prev)), this.col]);
+        }
         r1 = prev;
         [r2, i] = this.parseAddress(s, i + 1);
-        r2 ??= this.row;
+        r2 ??= this.exRow ?? this.row;
       }
+      this.exRow = null;
     }
     // El patrón de una dirección no está: `searchFrom` ya avisó.
     if (Number.isNaN(r1) || Number.isNaN(r2)) {
@@ -4198,8 +4215,16 @@ export class Vim {
     const rest = restRaw.trimEnd();
 
     // Solo un rango: va a la segunda dirección, aunque el rango esté al revés (`:5,2`, como en Vim, sin preguntar).
+    // Una después de la última vale por la última y la línea 0 por la 1, pero una antes de la 0 falla con E16 sin
+    // mover el cursor (`:-9`); la primera dirección no se mira (`:-9,2` va a la 2).
     if (rest === '') {
       if (hasRange) {
+        if ((r2 ?? this.row) < -1) {
+          this.message = 'Rango inválido: esa línea no existe';
+          this.exFailed = true;
+          this.fail();
+          return;
+        }
         const row = clamp(r2 ?? this.row);
         this.setCursor([row, this.fnb(row)]);
       }
