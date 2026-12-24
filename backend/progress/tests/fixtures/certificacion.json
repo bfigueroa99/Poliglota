@@ -23,6 +23,7 @@
   ],
   "worlds": {
     "bash/texto-y-procesos": null,
+    "c/bits-enums-y-archivos": null,
     "javascript/colecciones-y-sintaxis-moderna": null,
     "sql/consultas-de-verdad": null,
     "typescript/tipos-que-calculan": null
