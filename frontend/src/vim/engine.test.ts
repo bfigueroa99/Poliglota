@@ -4394,6 +4394,31 @@ describe('macros', () => {
     for (const [text, keys, out] of cases) expect([keys, run(text, keys).text]).toEqual([keys, out]);
   });
 
+  it('una búsqueda lleva desplazamiento, `n` lo repite y `;` encadena otra (#207)', () => {
+    // Lo esperado salió de `loop.py vim` (Vim 9.1).
+    const text = 'foo(bar, baz)\n  x foo\n\nbar foo baz';
+    const cases: [string, Pos, string, string, Pos][] = [
+      ['al final de lo encontrado', [0, 0], '/ba./e<CR>', text, [0, 6]],
+      ['`n` también', [0, 0], '/ba./e<CR>n', text, [0, 11]],
+      ['e+1', [0, 0], '/bar/e+1<CR>x', 'foo(bar baz)\n  x foo\n\nbar foo baz', [0, 7]],
+      ['s-1 no se queda pegada', [0, 0], '/ba./s-1<CR>nn', text, [2, 0]],
+      ['una línea más abajo', [0, 4], '/foo/+1<CR>', text, [2, 0]],
+      ['hacia atrás', [3, 9], '?foo?e<CR>', text, [3, 6]],
+      ['con un operador, `e` incluye la letra', [0, 0], 'd/bar/e<CR>', ', baz)\n  x foo\n\nbar foo baz', [0, 0]],
+      ['y las líneas van enteras', [0, 4], 'd/foo/+0<CR>', '\nbar foo baz', [0, 0]],
+      ['sin patrón, el de antes', [0, 0], '/ba.<CR>//e<CR>', text, [0, 6]],
+      ['`//` quita el desplazamiento', [0, 0], '/ba./e<CR>//<CR>', text, [0, 9]],
+      ['encadenada', [0, 0], '/x/;/foo/e<CR>', text, [1, 6]],
+      ['con `/` escapada', [0, 0], '/a[/]\\|az/e<CR>', text, [0, 11]],
+    ];
+    for (const [name, cursor, keys, out, at] of cases) {
+      const v = run(text, keys, cursor);
+      expect([name, v.text, v.cursor]).toEqual([name, out, at]);
+    }
+    // `.` la repite entera.
+    expect(run('foo bar baz bar!', 'd/bar/e<CR>.').text).toBe('!');
+  });
+
   it('<C-m> es Enter y <C-h> es Backspace en todos los modos, y <C-i> es Tab al insertar (#207)', () => {
     // Lo esperado salió de `loop.py vim … --set ai --set et --set sw=4 --set ts=4 --set backspace=indent,eol,start`.
     const cases: [string, string, string, Pos][] = [
