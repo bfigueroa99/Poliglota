@@ -4411,6 +4411,11 @@ describe('macros', () => {
       ['uno dos', 'q0xq@0', 'o dos', [0, 0]],
       ['uno dos', 'q1xq@1', 'o dos', [0, 0]],
       ['uno dos', 'qaxq@A', 'o dos', [0, 0]],
+      ['uno dos', 'qaxq"Ap', 'nxo dos', [0, 1]],
+      // `""` es el registro de lo último que se copió: si se graba en él, `p` pega la macro.
+      ['uno dos\ntres', '"ayyqajqp', 'uno dos\ntjres', [1, 1]],
+      // Con `<C-r>a`, el primer comando que falla corta el resto.
+      ['uno dos', 'qaix<Esc>fzxqA<C-r>a<Esc>', 'uno dosix', [0, 8]],
     ];
     for (const [text, keys, out, cursor] of cases) {
       const v = run(text, keys);
@@ -4418,9 +4423,21 @@ describe('macros', () => {
     }
   });
 
+  it('un registro que se trae a sí mismo con <C-r> se corta en vez de colgar la página (#207)', () => {
+    // Vim no termina nunca aquí.
+    const v = run('uno', 'qaA<C-r>a<Esc>q@a');
+    expect(v.text.length).toBeLessThan(100);
+    v.type('<Esc>uix<Esc>');
+    expect(v.mode).toBe('normal');
+  });
+
   it('una tecla que no completa ningún comando corta la macro, como en Vim (#207)', () => {
     // «dqx»: `dq` no es nada, y la `x` que sigue ya no corre.
     expect(run('dqx dos', '"ay3l@a').text).toBe('dqx dos');
+    // Cancelar con Esc o Ctrl+c no es un error: la macro sigue.
+    for (const cancel of ['d<Esc>', 'd<C-c>', '"<Esc>', 'f<Esc>', '2d<Esc>', 'di<Esc>']) {
+      expect([cancel, run('uno\ndos', `qa${cancel}xq@a`).text]).toEqual([cancel, 'o\ndos']);
+    }
   });
 
   it('una macro se detiene cuando falla un movimiento (así 999@a termina al final del archivo)', () => {

@@ -500,6 +500,8 @@ export class Vim {
   private opStart: Pos | null = null;
   private macroRec: { reg: string; keys: string[] } | null = null;
   private lastMacro: string | null = null;
+  /** Cuántos `<C-r>` de insertar están abiertos, uno dentro de otro. */
+  private regDepth = 0;
   private depth = 0;
   /** Cuántas llamadas a `process` están corriendo: una tecla de una macro o de `:normal` corre dentro de otra. */
   private processDepth = 0;
@@ -713,6 +715,11 @@ export class Vim {
       this.message = '';
       return;
     }
+    // Cancelar un comando a medias (`d<Esc>`) no es un error: la macro sigue.
+    if (this.pending.length > 0 && (key === 'Esc' || key === 'C-c')) {
+      this.pending = [];
+      return;
+    }
     this.pending.push(key);
     if (this.pending.length > 40) {
       this.pending = [];
@@ -721,6 +728,7 @@ export class Vim {
     const p = parseNormal(this.pending);
     if (p === 'incomplete') return;
     this.pending = [];
+    // Como en Vim, una tecla que no completa ningún comando corta la macro.
     if (p === 'invalid') return this.fail();
     this.execNormal(p);
   }
@@ -1999,11 +2007,11 @@ export class Vim {
       }
       case 'p':
       case 'P':
-        this.put(p.reg ?? '"', n, a === 'P');
+        this.put(regName(p.reg), n, a === 'P');
         return;
       case 'gp':
       case 'gP':
-        this.put(p.reg ?? '"', n, a === 'gP', undefined, true);
+        this.put(regName(p.reg), n, a === 'gP', undefined, true);
         return;
       case 'J':
       case 'gJ': {
@@ -2394,12 +2402,15 @@ export class Vim {
 
   /**
    * Guarda una grabación en su registro, como `stuff_reg` de Vim: es el mismo registro de `y` y `p`, así que `"ap` pega
-   * la macro. Con mayúscula (`qA`) sigue la última línea de lo que había, sin salto. No toca `""`; `q"` graba en `"0`.
+   * la macro. Con mayúscula (`qA`) sigue la última línea de lo que había, sin salto. `q"` graba en `"0`. `""` cambia solo
+   * si lo último que se copió o borró está en ese registro.
    */
   private recordRegister(name: string, text: string): void {
     const reg = name === '"' ? '0' : name.toLowerCase();
     const prev = /[A-Z]/.test(name) ? this.registers[reg] : undefined;
+    const unnamed = this.registers[reg] !== undefined && this.registers['"'] === this.registers[reg];
     this.registers[reg] = { text: (prev?.text ?? '') + text, linewise: prev?.linewise ?? false };
+    if (unnamed) this.registers['"'] = this.registers[reg];
   }
 
   /**
@@ -2408,7 +2419,7 @@ export class Vim {
    * en uno, también la última: `"ayy@a` corre la línea y baja.
    */
   private registerKeys(reg: string): string[] | undefined {
-    const val = this.registers[/^[A-Z]$/.test(reg) ? reg.toLowerCase() : reg];
+    const val = this.registers[regName(reg)];
     return val && textToKeys(val.linewise ? val.text + '\n' : val.text);
   }
 
@@ -3010,13 +3021,20 @@ export class Vim {
     let text: string | undefined;
     if (name === '/') text = this.lastSearch?.pattern;
     else if ([...name].length === 1) {
-      const reg = this.registers[/^[A-Z]$/.test(name) ? name.toLowerCase() : name];
+      const reg = this.registers[regName(name)];
       if (reg) text = reg.linewise ? reg.text + '\n' : reg.text;
     }
-    for (const key of textToKeys(text ?? '')) {
-      // El Esc de una macro termina de insertar, y lo que sigue son comandos, como en Vim.
-      if (this.inserting) this.insertKey(key);
-      else this.dispatch(key);
+    // Un registro que se trae a sí mismo no termina nunca en Vim: se corta.
+    if (this.regDepth > 20) return;
+    this.regDepth++;
+    try {
+      // El Esc de una macro termina de insertar, y lo que sigue son comandos: el primero que falla corta el resto.
+      for (const key of textToKeys(text ?? '')) {
+        this.process(key);
+        if (this.failed) break;
+      }
+    } finally {
+      this.regDepth--;
     }
   }
 
@@ -3773,7 +3791,7 @@ export class Vim {
    */
   private blockPut(k: 'p' | 'P', reg: string | null, n: number, after = false): void {
     // El registro se lee antes de borrar: con `p`, el borrado lo reemplaza.
-    const name = reg ?? '"';
+    const name = regName(reg);
     const val = this.registers[name];
     const { top, bottom, left } = this.blockRect();
     const lines = [...this.lines];
@@ -3908,7 +3926,7 @@ export class Vim {
     } else if (theOp === 'p') {
       // Como `nv_put` de Vim: el registro se lee antes de borrar, y lo borrado va al registro sin nombre (con `P`, a
       // ninguno). Un registro vacío igual borra la selección.
-      const name = reg ?? '"';
+      const name = regName(reg);
       // `"_` se pone como un texto vacío (con `V`, una línea vacía), sin error, como en Vim.
       const val: Register | undefined = name === '_' ? { text: '', linewise: false } : this.registers[name];
       const range: OpRange = linewise
@@ -5093,6 +5111,12 @@ function splitBar(line: string): [string, string | null] {
     command += line[i];
   }
   return [command, null];
+}
+
+/** El registro que se lee: sin nombre es `""`, y con mayúscula, el de la minúscula (`"Ap` pega `a`). */
+function regName(reg: string | null): string {
+  if (!reg) return '"';
+  return /^[A-Z]$/.test(reg) ? reg.toLowerCase() : reg;
 }
 
 /** Dónde termina un patrón que empieza en `from`: en su próximo `delim` sin barra invertida, o al final. */
