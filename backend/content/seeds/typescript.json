@@ -433,6 +433,29 @@
                 "const label: 'asc' | 'desc' = first;",
                 "console.log(label);"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "La función tiene que aceptar también números: `len(1234567)` tiene que dar `7`, pero no compila. Arregla la línea con el error.",
+              "explain": "El parámetro solo acepta `string`. Con la unión `string | number` valen los dos, y `String(value)` los convierte a texto.",
+              "hint": "¿Qué tipos tiene que aceptar `value`?",
+              "code": [
+                "function len(value: string): number {",
+                "  return String(value).length;",
+                "}",
+                "console.log(len(1234567));"
+              ],
+              "answer": 0,
+              "answers": [
+                "function len(value: string | number): number {",
+                "function len(value: number | string): number {",
+                "function len(value: string | number) {",
+                "function len(value: number | string) {"
+              ],
+              "lineFeedback": {
+                "1": "`String(value)` acepta cualquier valor: esa línea ya está lista para los dos tipos.",
+                "3": "Llamarla con un número es justo lo que tiene que poder hacerse."
+              }
             }
           ]
         },
@@ -834,6 +857,31 @@
                 "letters.push('b');",
                 "console.log(letters.join('+'));"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "`first` tiene que servir para arreglos de cualquier tipo, pero `s.toLowerCase` no compila porque `s` es `unknown`. Arregla la línea con el error.",
+              "explain": "Con `unknown` se pierde el tipo de los elementos. Un parámetro de tipo lo conserva: `first<T>(items: T[]): T` devuelve un `string` cuando recibe un `string[]`.",
+              "hint": "Hace falta un nombre para el tipo de los elementos, que aparezca en el parámetro y en lo que devuelve.",
+              "code": [
+                "function first(items: unknown[]): unknown {",
+                "  return items[0];",
+                "}",
+                "const s = first(['A', 'B']);",
+                "console.log(s.toLowerCase());"
+              ],
+              "answer": 0,
+              "answers": [
+                "function first<T>(items: T[]): T {",
+                "function first<T>(items: T[]) {",
+                "function first<T>(items: Array<T>): T {",
+                "function first<T>(items: readonly T[]): T {"
+              ],
+              "lineFeedback": {
+                "1": "Devuelve el primero, que es lo que se busca.",
+                "3": "La llamada está bien: TypeScript deduce el tipo a partir del arreglo.",
+                "4": "Usar un método de `string` es correcto: lo que falta es que el tipo llegue hasta aquí."
+              }
             }
           ]
         },
@@ -1811,6 +1859,66 @@
               }
             },
             {
+              "kind": "fix",
+              "prompt": "`find` puede no encontrar nada. Tiene que imprimir `sin nombre`, pero no compila. Arregla la línea con el error.",
+              "explain": "`find` devuelve `string | undefined`, y no se le puede pedir `length` a `undefined`. Con `found ?? 'sin nombre'` hay un texto en los dos casos.",
+              "hint": "¿Qué tipo tiene `found` si ningún nombre calza?",
+              "code": [
+                "const names = ['Ana', 'Beto'];",
+                "const found = names.find((n) => n.startsWith('Z'));",
+                "const label: string = found;",
+                "console.log(label);"
+              ],
+              "answer": 2,
+              "answers": [
+                "const label: string = found ?? 'sin nombre';",
+                "let label: string = found ?? 'sin nombre';",
+                "const label: string = found ?? \"sin nombre\";",
+                "let label: string = found ?? \"sin nombre\";",
+                "const label: string = found ?? 'sin nombre'",
+                "let label: string = found ?? 'sin nombre'",
+                "const label: string = found ?? \"sin nombre\"",
+                "let label: string = found ?? \"sin nombre\"",
+                "const label: string = found || 'sin nombre';",
+                "let label: string = found || 'sin nombre';",
+                "const label: string = found || \"sin nombre\";",
+                "let label: string = found || \"sin nombre\";",
+                "const label: string = found || 'sin nombre'",
+                "let label: string = found || 'sin nombre'",
+                "const label: string = found || \"sin nombre\"",
+                "let label: string = found || \"sin nombre\"",
+                "const label = found ?? 'sin nombre';",
+                "let label = found ?? 'sin nombre';",
+                "const label = found ?? \"sin nombre\";",
+                "let label = found ?? \"sin nombre\";",
+                "const label = found ?? 'sin nombre'",
+                "let label = found ?? 'sin nombre'",
+                "const label = found ?? \"sin nombre\"",
+                "let label = found ?? \"sin nombre\"",
+                "const label: string = found ? found : 'sin nombre';",
+                "let label: string = found ? found : 'sin nombre';",
+                "const label: string = found ? found : \"sin nombre\";",
+                "let label: string = found ? found : \"sin nombre\";",
+                "const label: string = found ? found : 'sin nombre'",
+                "let label: string = found ? found : 'sin nombre'",
+                "const label: string = found ? found : \"sin nombre\"",
+                "let label: string = found ? found : \"sin nombre\"",
+                "const label: string = found === undefined ? 'sin nombre' : found;",
+                "let label: string = found === undefined ? 'sin nombre' : found;",
+                "const label: string = found === undefined ? \"sin nombre\" : found;",
+                "let label: string = found === undefined ? \"sin nombre\" : found;",
+                "const label: string = found === undefined ? 'sin nombre' : found",
+                "let label: string = found === undefined ? 'sin nombre' : found",
+                "const label: string = found === undefined ? \"sin nombre\" : found",
+                "let label: string = found === undefined ? \"sin nombre\" : found"
+              ],
+              "lineFeedback": {
+                "0": "El arreglo está bien.",
+                "1": "La búsqueda está bien: que no encuentre nada es un caso normal.",
+                "3": "Imprime el texto, que ya tiene que venir resuelto."
+              }
+            },
+            {
               "kind": "trap",
               "prompt": "El sensor manda la temperatura como texto dentro de un JSON. El reactor tiene que quedar en 100 °C: ¿qué va en el hueco?",
               "explain": "`JSON.parse` devuelve `any`, y `any` acepta cualquier anotación sin revisar: `temp` dice `number`, pero vale `'80'`. Los tipos desaparecen al compilar, así que para cambiar el valor hay que convertirlo: `Number(temp)`. Mejor aún: recibe el JSON como `unknown` y compruébalo antes de usarlo.",
@@ -2255,6 +2363,72 @@
               "answer": 4,
               "lineFeedback": {
                 "5": "`satisfies` es lo que revisa, pero `tsc` marca el error donde está: en la clave `test`, que no es un `Env`."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`send` solo acepta `'GET'` o `'POST'`, y la llamada no compila. Arregla la línea con el error.",
+              "explain": "En un objeto común, `method` es `string`: podría cambiar. Con `as const`, su tipo es el literal `'GET'`, que sí es uno de los que acepta `send`.",
+              "hint": "¿Qué tipo le da TypeScript a `req.method`?",
+              "code": [
+                "function send(method: 'GET' | 'POST') { console.log(method); }",
+                "const req = { method: 'GET', url: '/' };",
+                "send(req.method);"
+              ],
+              "answer": 1,
+              "answers": [
+                "const req = { method: 'GET', url: '/' } as const;",
+                "let req = { method: 'GET', url: '/' } as const;",
+                "const req = { method: \"GET\", url: \"/\" } as const;",
+                "let req = { method: \"GET\", url: \"/\" } as const;",
+                "const req = { method: 'GET', url: '/' } as const",
+                "let req = { method: 'GET', url: '/' } as const",
+                "const req = { method: \"GET\", url: \"/\" } as const",
+                "let req = { method: \"GET\", url: \"/\" } as const",
+                "const req = { method: 'GET' as const, url: '/' };",
+                "let req = { method: 'GET' as const, url: '/' };",
+                "const req = { method: \"GET\" as const, url: \"/\" };",
+                "let req = { method: \"GET\" as const, url: \"/\" };",
+                "const req = { method: 'GET' as const, url: '/' }",
+                "let req = { method: 'GET' as const, url: '/' }",
+                "const req = { method: \"GET\" as const, url: \"/\" }",
+                "let req = { method: \"GET\" as const, url: \"/\" }",
+                "const req = <const>{ method: 'GET', url: '/' };",
+                "let req = <const>{ method: 'GET', url: '/' };",
+                "const req = <const>{ method: \"GET\", url: \"/\" };",
+                "let req = <const>{ method: \"GET\", url: \"/\" };",
+                "const req = <const>{ method: 'GET', url: '/' }",
+                "let req = <const>{ method: 'GET', url: '/' }",
+                "const req = <const>{ method: \"GET\", url: \"/\" }",
+                "let req = <const>{ method: \"GET\", url: \"/\" }",
+                "const req: { method: 'GET' | 'POST'; url: string } = { method: 'GET', url: '/' };",
+                "let req: { method: 'GET' | 'POST'; url: string } = { method: 'GET', url: '/' };",
+                "const req: { method: \"GET\" | \"POST\"; url: string } = { method: \"GET\", url: \"/\" };",
+                "let req: { method: \"GET\" | \"POST\"; url: string } = { method: \"GET\", url: \"/\" };",
+                "const req: { method: 'GET' | 'POST'; url: string } = { method: 'GET', url: '/' }",
+                "let req: { method: 'GET' | 'POST'; url: string } = { method: 'GET', url: '/' }",
+                "const req: { method: \"GET\" | \"POST\"; url: string } = { method: \"GET\", url: \"/\" }",
+                "let req: { method: \"GET\" | \"POST\"; url: string } = { method: \"GET\", url: \"/\" }",
+                "const req = { method: 'GET' as 'GET', url: '/' };",
+                "let req = { method: 'GET' as 'GET', url: '/' };",
+                "const req = { method: \"GET\" as \"GET\", url: \"/\" };",
+                "let req = { method: \"GET\" as \"GET\", url: \"/\" };",
+                "const req = { method: 'GET' as 'GET', url: '/' }",
+                "let req = { method: 'GET' as 'GET', url: '/' }",
+                "const req = { method: \"GET\" as \"GET\", url: \"/\" }",
+                "let req = { method: \"GET\" as \"GET\", url: \"/\" }",
+                "const req: { method: 'GET'; url: string } = { method: 'GET', url: '/' };",
+                "let req: { method: 'GET'; url: string } = { method: 'GET', url: '/' };",
+                "const req: { method: \"GET\"; url: string } = { method: \"GET\", url: \"/\" };",
+                "let req: { method: \"GET\"; url: string } = { method: \"GET\", url: \"/\" };",
+                "const req: { method: 'GET'; url: string } = { method: 'GET', url: '/' }",
+                "let req: { method: 'GET'; url: string } = { method: 'GET', url: '/' }",
+                "const req: { method: \"GET\"; url: string } = { method: \"GET\", url: \"/\" }",
+                "let req: { method: \"GET\"; url: string } = { method: \"GET\", url: \"/\" }"
+              ],
+              "lineFeedback": {
+                "0": "La unión de literales está bien: es la que impide mandar cualquier texto.",
+                "2": "Pasar `req.method` es lo que se quiere: el problema es el tipo con que quedó."
               }
             },
             {

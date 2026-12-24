@@ -1601,6 +1601,30 @@
                 "  .then((n) => double(n))",
                 "  .then((n) => console.log(n));"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Las tres consultas ya salieron. `users` tiene que ser el arreglo con sus resultados, así que tiene que imprimir `3`, pero imprime `undefined`. Arregla la línea con el error.",
+              "explain": "`Promise.all` devuelve una promesa, y una promesa no tiene `length`. Con `await` se espera el arreglo con los tres resultados.",
+              "hint": "¿Qué devuelve `Promise.all` antes de que terminen todas?",
+              "code": [
+                "const load = async (id) => ({ id });",
+                "const pending = [1, 2, 3].map(load);",
+                "const users = Promise.all(pending);",
+                "console.log(users.length);"
+              ],
+              "answer": 2,
+              "answers": [
+                "const users = await Promise.all(pending);",
+                "let users = await Promise.all(pending);",
+                "const users = await Promise.all(pending)",
+                "let users = await Promise.all(pending)"
+              ],
+              "lineFeedback": {
+                "0": "Una función `async` siempre devuelve una promesa: es lo que `Promise.all` espera.",
+                "1": "`map` arranca las tres y junta sus promesas: está bien.",
+                "3": "`length` es lo que hay que leer, pero de un arreglo."
+              }
             }
           ]
         },
@@ -2531,6 +2555,40 @@
               "lineFeedback": {
                 "0": "Un `Map` se puede crear con un array de pares `[clave, valor]`: esta línea está bien.",
                 "1": "`set` agrega la entrada: después de esta línea hay 2."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "El volumen guardado es `0`: tiene que imprimir `0`, pero imprime `50`. Arregla la línea con el error.",
+              "explain": "`||` usa el valor por defecto con cualquier valor falsy, y `0` lo es. `??` lo usa solo si lo de la izquierda es `null` o `undefined`.",
+              "hint": "¿`0` es truthy o falsy?",
+              "code": [
+                "const settings = new Map([['volume', 0]]);",
+                "const volume = settings.get('volume') || 50;",
+                "console.log(volume);"
+              ],
+              "answer": 1,
+              "answers": [
+                "const volume = settings.get('volume') ?? 50;",
+                "let volume = settings.get('volume') ?? 50;",
+                "const volume = settings.get(\"volume\") ?? 50;",
+                "let volume = settings.get(\"volume\") ?? 50;",
+                "const volume = settings.get('volume') ?? 50",
+                "let volume = settings.get('volume') ?? 50",
+                "const volume = settings.get(\"volume\") ?? 50",
+                "let volume = settings.get(\"volume\") ?? 50",
+                "const volume = settings.has('volume') ? settings.get('volume') : 50;",
+                "let volume = settings.has('volume') ? settings.get('volume') : 50;",
+                "const volume = settings.has(\"volume\") ? settings.get(\"volume\") : 50;",
+                "let volume = settings.has(\"volume\") ? settings.get(\"volume\") : 50;",
+                "const volume = settings.has('volume') ? settings.get('volume') : 50",
+                "let volume = settings.has('volume') ? settings.get('volume') : 50",
+                "const volume = settings.has(\"volume\") ? settings.get(\"volume\") : 50",
+                "let volume = settings.has(\"volume\") ? settings.get(\"volume\") : 50"
+              ],
+              "lineFeedback": {
+                "0": "El `Map` está bien: guarda `0` en `volume`.",
+                "2": "Imprime la variable; el valor ya venía mal."
               }
             },
             {
