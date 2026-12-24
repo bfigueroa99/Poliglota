@@ -5,12 +5,12 @@
 
 import { show } from '../puzzles/codigo/errors';
 import { describeJsError, fakeConsole, outputCollector, strip, type OutLine, type RunOptions } from '../puzzles/codigo/run';
-import type { CallResult, Inspect, Seen, StepRun, WorkshopLang, WValue } from './types';
+import type { CallResult, Inspect, Seen, StepRun, ProgramLang, WValue } from './types';
 
 /** Hasta dónde se mira dentro de una lista o un objeto: más hondo, no es un dato de un taller. */
 const MAX_DEPTH = 20;
 
-export async function runStep(lang: WorkshopLang, code: string, inspect: Inspect = {}, options: RunOptions = {}): Promise<StepRun> {
+export async function runStep(lang: ProgramLang, code: string, inspect: Inspect = {}, options: RunOptions = {}): Promise<StepRun> {
   const { output, write } = outputCollector();
   try {
     if (lang === 'python') return await runPython(code, inspect, write, output, options);

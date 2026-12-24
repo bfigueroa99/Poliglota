@@ -17,7 +17,9 @@
     { "id": "calculadora-de-combustible", "track": "python", "steps": 9 },
     { "id": "turnos-de-guardia", "track": "python", "steps": 1 },
     { "id": "lecturas-de-sensores", "track": "python", "steps": 9, "since": null },
-    { "id": "registro-de-averias", "track": "python", "steps": 1, "since": null }
+    { "id": "registro-de-averias", "track": "python", "steps": 1, "since": null },
+    { "id": "la-bodega-en-tablas", "track": "sql", "steps": 10, "since": null },
+    { "id": "horas-de-vuelo", "track": "sql", "steps": 1, "since": null }
   ],
   "worlds": {
     "bash/texto-y-procesos": null,

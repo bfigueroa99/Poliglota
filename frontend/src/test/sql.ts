@@ -7,6 +7,8 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import initSqlJs, { type SqlJsStatic } from 'sql.js';
+import { runSqlStep } from '../workshops/sql';
+import type { Inspect } from '../workshops/types';
 import { runQuery, type QueryOutcome } from '../puzzles/misterio/engine';
 
 const require = createRequire(import.meta.url);
@@ -21,5 +23,6 @@ export function loadSql(): Promise<SqlJsStatic> {
 
 export const clientHere = {
   QUERY_LIMIT_MS: 6000,
+  runSqlWorkshop: (code: string, inspect: Inspect) => ({ run: loadSql().then((SQL) => runSqlStep(SQL, code, inspect)), cancel() {} }),
   runSql: async (setup: string, query: string): Promise<QueryOutcome> => runQuery(await loadSql(), setup, query),
 };

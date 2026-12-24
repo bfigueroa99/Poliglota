@@ -2,6 +2,7 @@
 // tablas sin condición puede no acabar nunca. El worker se reutiliza entre consultas, para no volver a cargar SQLite;
 // solo se arma otro después de cortarlo. Las pruebas de pantalla (jsdom, sin workers) reemplazan este módulo.
 
+import type { Inspect, StepRun } from '../../workshops/types';
 import type { QueryOutcome } from './engine';
 import type { SqlReply, SqlRequest } from './sql.worker';
 
@@ -13,18 +14,37 @@ export const LOAD_LIMIT_MS = 20_000;
 let worker: Worker | null = null;
 let nextId = 1;
 
-export function runSql(setup: string, query: string): Promise<QueryOutcome> {
+type Failed = Extract<QueryOutcome, { ok: false }>;
+
+export async function runSql(setup: string, query: string): Promise<QueryOutcome> {
+  const reply = await ask({ setup, query }).reply;
+  return 'kind' in reply ? (reply.kind === 'done' ? reply.outcome : { ok: true, result: null }) : reply;
+}
+
+/** Corre el programa de un taller de SQL sobre una base vacía. Lo que no se pudo correr llega como un `StepRun` con su error. */
+export function runSqlWorkshop(code: string, inspect: Inspect): { run: Promise<StepRun>; cancel(): void } {
+  const { reply, cancel } = ask({ setup: '', query: code, inspect });
+  const failed = (error: string): StepRun => ({ output: [], error, vars: {}, calls: [] });
+  return { cancel, run: reply.then((r) => (!('kind' in r) ? failed(r.error) : r.kind === 'step' ? r.run : failed(r.outcome.ok ? '' : r.outcome.error))) };
+}
+
+/** Le manda un pedido al worker. `cancel` lo corta (y al worker con él): su respuesta no llega nunca. */
+function ask(request: Omit<SqlRequest, 'id'>): { reply: Promise<Exclude<SqlReply, { kind: 'ready' }> | Failed>; cancel(): void } {
   if (typeof Worker === 'undefined') {
-    return Promise.resolve({ ok: false, local: true, error: 'Este navegador no puede correr SQLite aquí: no tiene Web Workers.' });
+    return { reply: Promise.resolve({ ok: false, local: true, error: 'Este navegador no puede correr SQLite aquí: no tiene Web Workers.' }), cancel() {} };
   }
   worker ??= new Worker(new URL('./sql.worker.ts', import.meta.url), { type: 'module' });
   const w = worker;
   const id = nextId++;
-  return new Promise((resolve) => {
-    const finish = (outcome: QueryOutcome) => {
+  let cancel = () => {};
+  const reply = new Promise<Exclude<SqlReply, { kind: 'ready' }> | Failed>((resolve) => {
+    const settle = () => {
       window.clearTimeout(timer);
       w.removeEventListener('message', onMessage);
       w.removeEventListener('error', onError);
+    };
+    const finish = (outcome: Exclude<SqlReply, { kind: 'ready' }> | Failed) => {
+      settle();
       resolve(outcome);
     };
     const kill = () => {
@@ -34,7 +54,7 @@ export function runSql(setup: string, query: string): Promise<QueryOutcome> {
     const onMessage = (e: MessageEvent<SqlReply>) => {
       const m = e.data;
       if (m.id !== id) return;
-      if (m.kind === 'done') return finish(m.outcome);
+      if (m.kind !== 'ready') return finish(m);
       // SQLite cargó: desde aquí corre el tope de la consulta.
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
@@ -57,6 +77,11 @@ export function runSql(setup: string, query: string): Promise<QueryOutcome> {
     }, LOAD_LIMIT_MS);
     w.addEventListener('message', onMessage);
     w.addEventListener('error', onError);
-    w.postMessage({ id, setup, query } satisfies SqlRequest);
+    cancel = () => {
+      settle();
+      kill();
+    };
+    w.postMessage({ id, ...request } satisfies SqlRequest);
   });
+  return { reply, cancel: () => cancel() };
 }

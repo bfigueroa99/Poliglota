@@ -939,6 +939,11 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     puestos después del programa. El compilador con sus bibliotecas pesa 1,1 MB comprimido: lo baja solo el worker, la
     primera vez que se comprueba uno de estos talleres, y el service worker lo guarda entonces y no al instalar
     (`onDemand`). El Banco de pruebas y los juegos siguen sin revisar tipos.
+  - *SQL en el worker de SQLite* (#310, `workshops/sql.ts`): el programa es un archivo que arma la base desde cero y termina
+    en una consulta, que cambia de paso en paso; así no hay que contarle al jugador un estado que no ve. Las pruebas
+    corren sus propias consultas sobre la base como quedó (`probes`, también intentos de guardar algo que las reglas de
+    la tabla tienen que rechazar) y vuelven a correr la última consulta del jugador con otros datos (`again`): una
+    respuesta escrita a mano no pasa. El orden de las filas cuenta solo si el paso lo pide.
 - **Una certificación que el servidor respalda**: el navegador decide cuándo se reclama, pero el código para
   comprobarla lo emite Django mirando el progreso guardado y el contenido de la pista. El examen se rinde en la app,
   sin vigilancia y con un compromiso de honestidad: Políglota no vigila a nadie, así que el certificado dice qué
@@ -1015,8 +1020,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 - Ejercicios de las pistas que ejecuten código de verdad: el Banco de pruebas, las Transmisiones y los Talleres ya
   corren JavaScript, TypeScript y Python con pruebas; faltaría llevarlo a los niveles. SQL ya corre
   de verdad (sql.js) en el Misterio SQL de Puzzles; los ejercicios de la pista SQL todavía no.
-- Del recon de freeCodeCamp (`docs/replica/freecodecamp/parity.md`): más talleres (Go, Rust, SQL), que piden correr
-  esos lenguajes en el navegador.
+- Del recon de freeCodeCamp (`docs/replica/freecodecamp/parity.md`): más talleres (Go y Rust), que piden correr esos
+  lenguajes en el navegador.
 - Del recon de los sitios de práctica (`docs/replica/retos/parity.md`): diseños para replicar en HTML y CSS.
 - Más ejercicios `fix` (arreglar el error escribiendo la línea corregida, #311 y #312): hay uno por mundo en Python,
   JavaScript, TypeScript, Go y Rust; faltan C, SQL, Bash, React y las pistas de computación.
