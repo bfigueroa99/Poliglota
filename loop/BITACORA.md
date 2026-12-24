@@ -2637,3 +2637,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: ninguno
 - PR: #319
 - Siguiente: ISSUE #317: alto contraste en los ajustes de lectura.
+
+## Loop 185 · ISSUE · 2026-12-24
+- Qué: el editor de Vim suma `g?` (rot13) como operador: `g??`, `g?g?`, con cuenta, movimientos y objetos de texto, en visual y en el bloque, con `.` y `u`. La ñ y las vocales con tilde quedan como están, como en Vim. `docs/CONTENIDO.md` lo lista.
+- Por qué: era una de las diferencias con Vim que quedaban en #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 391, frontend: tests: 3857`. 53 casos sacados de Vim 9.1 con `loop.py vim --casos` en `engine.test.ts`: sin el cambio fallan todos. En 1500 casos al azar contra Vim, las 73 diferencias de `g?` son las mismas que da `g~` en los mismos casos (anteriores, anotadas en #207). Puerta tras integrar `origin/dev`: `verificar: VERDE (115 s)`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`): nada que bloquee; la refactorización con `changeCase` da lo mismo que `dev` en 1200 casos de `g~ gu gU ~`. Pidió dos menores: una fila (`<C-v>jlg?u`) que pasaba sin el cambio y nombrar `g?` en el comentario de `emptyDelete`. Hechas. Encontró tres diferencias anteriores, que quedan en #207.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: test-driven-development (fija: la tabla se vio fallar antes); security-review (de turno): su punto de las operaciones caras con datos del usuario llevó a mirar que la cuenta de `g?` siga topada por `MAX_COUNT`, y lo está.
+- Issues: Refs #207 (sigue abierto)
+- PR: #320
+- Siguiente: de #207, un operador de bloque que no cambia nada no deja su paso de deshacer (`op_tilde` guarda siempre).
