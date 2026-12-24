@@ -3002,3 +3002,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: iteracion; de turno, error-handling (sus casos de `Result` llevaron a mirar los `fix` de errores: `.ok().unwrap_or(0)` también vale).
 - Issues: sin pedidos
 - PR: #346
+
+## Loop 215 · ISSUE · 2026-12-24
+- Qué: las búsquedas llevan desplazamiento, como `do_search` de Vim: `/x/e` (al final de lo encontrado), `s±N` y `b±N` (desde el principio), `/x/+N` (líneas), con `n`, `N`, operadores (`e` incluye la letra; un desplazamiento de líneas toma líneas enteras), visual, macros y `.`. `//` lo quita, `/<CR>` lo conserva, `:s` y `:g` no lo tocan y `:/x/+1` lo deja. `/x/;/y/` encadena. `docs/CONTENIDO.md` lo cuenta con ejemplos.
+- Por qué: #207. `/x/e` buscaba el texto «x/e», y `d/x/e` es la manera directa de borrar hasta el final de algo.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`.
+  - `loop.py vim --casos` (Vim 9.1), 1500 al azar con desplazamientos: `dev` da 641 iguales; la rama, 1407 en la primera vuelta. De los 1097 con patrones que encuentran algo, 1090 iguales. Los demás: `e` sobre un encuentro vacío (`^`, `$`, `x*`), una cuenta con operador delante de `?x?+1`, y `n` después de una cadena de dos direcciones.
+  - 1200 casos al azar de teclas comunes: 1197 iguales, los mismos 3 distintos que `dev`.
+  - `npx vitest run src/vim`: `2076 passed`; con el `engine.ts` de `dev`, la prueba nueva falla.
+  - Puerta, tras la revisión: `PUERTA VERDE · sello guardado`, con un rojo de carga: `src/screens/profile/DeleteAccount.test.tsx` pasa aislado.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio, unos 2700 casos contra Vim 9.1). Nada bloqueó. Tres arreglados con su prueba: `n` se quedaba pegado cuando el desplazamiento topa con el borde del texto, `d/x/;y` borraba en vez de fallar, y `:/x/+1` no dejaba el desplazamiento para `n`; también que `//e` sin búsqueda anterior no cortaba la macro. Queda anotado: en visual, `s+1` después de la última letra del texto.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, plain-language (la guía de contenido dice qué hace cada desplazamiento con un ejemplo, en vez de solo nombrarlo)
+- Issues: #207
+- PR: #347
+- Siguiente: de #207, `[[:alpha:]]` y lo que va dentro de `[]`, y `:s///c`
