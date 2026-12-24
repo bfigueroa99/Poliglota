@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { dailyChallenge, dailyTrackIds, isDailyCodeDone, isDailyDone, type DailyChallenge } from '../core/daily';
 import { abilityIn, isHard } from '../core/ability';
 import { dayOf } from '../core/game';
-import { catalogItems, difficultiesOf, pickPractice, QUICK_SIZE } from '../core/rounds';
+import { catalogItems, difficultiesOf, pickPractice, QUICK_SIZE, SESSION_SIZE } from '../core/rounds';
 import { clearSavedPlay, loadSavedPlay, reviewStillDue, type SavedKind, type SavedPlay } from '../core/resume';
 import { AHEAD_SIZE, dueExercises, exerciseKey, upcomingExercises, type DueExercise } from '../core/review';
 import { loadDailyShare } from '../core/storage';
@@ -18,8 +18,6 @@ import { DailyCodeInvite, Player, type SessionItem } from './Player';
 
 /** La regla de repasar por adelantado, dicha igual en el repaso vacío y en Práctica. */
 export const AHEAD_RULE = 'Si aciertas, el ejercicio vuelve en su fecha de siempre; si fallas, vuelve mañana.';
-
-const SESSION_SIZE = 10;
 
 function Loading({ text }: { text: string }) {
   return (

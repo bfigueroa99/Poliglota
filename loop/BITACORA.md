@@ -2926,3 +2926,17 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #341
 - Siguiente: VIM: `\u \U \l \L \e \E` en el reemplazo de `:s`, como Vim
+
+## Loop 210 · JUEGO · 2026-12-24
+- Qué: la misión difícil de aciertos seguidos pide 10 y no 12, lo que cabe en una sesión de práctica entera. `SESSION_SIZE` pasa de `Sessions.tsx` a `core/rounds.ts`, y la prueba compara la meta con ese tamaño.
+- Por qué: el parte dio JUEGO con #207 tomado por la otra corrida. Una ronda normal trae 9 o 10 ejercicios: con 12 había que jugar un jefe o un examen, y quien todavía no llega a uno no podía cumplir las tres misiones del día.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`.
+  - Recorrido de los 365 días de 2027: 43 pedían la difícil.
+  - `npx vitest run src/core/quests.test.ts`: con 12, la prueba nueva falla (2027-01-03); con 10, `31 passed`.
+  - Puerta: la primera, `PUERTA VERDE` con un rojo de carga, `src/puzzles/fabrica/Fabrica.test.tsx`, que pasó aislado (corría otra puerta a la vez); tras la revisión y traer `dev`, `verificar: VERDE (206 s)`, `PUERTA VERDE · sello guardado`, sin repetidos.
+- Rinde: producto
+- Revisión: subagente (ojos frescos). Sin bloqueos. Arreglado: el comentario de la meta también nombra el examen. Quedan dichos: una misión ya guardada con 12 sigue así ese día, y 17 de los 155 jefes tampoco llegan a 12.
+- Modelos: contexto, puerta y cierre: comando; JUEGO: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus)
+- Skills: cazar-bugs (de turno): su clase «bordes» llevó a comparar cada meta con lo que cabe en una ronda. motion-foundations saltada (ya usada en el Loop 209).
+- Issues: sin pedidos
+- PR: #342
