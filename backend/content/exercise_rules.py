@@ -15,6 +15,7 @@ FIELDS: dict[str, tuple[str, ...]] = {
     "input": ("code", "answers", "placeholder", "caseSensitive"),
     "order": ("lines",),
     "bug": ("code", "answer", "lineFeedback"),
+    "fix": ("code", "answer", "answers", "lineFeedback"),
     "vim": ("start", "cursor", "target", "targetCursor", "par", "solution", "allowed"),
     "typing": ("text", "targetWpm", "minAccuracy"),
     "trap": ("scene", "code", "options", "answer", "outputs", "feedback"),
@@ -26,12 +27,13 @@ DROP_WHEN_EMPTY: dict[str, set[str]] = {
     "choice": {"code", "feedback"},
     "input": {"code", "placeholder", "caseSensitive"},
     "bug": {"lineFeedback"},
+    "fix": {"lineFeedback"},
     "trap": {"feedback"},
 }
 
 # Comentarios por respuesta incorrecta: {"índice": "texto"}, que la app muestra cuando el jugador elige esa opción
-# (choice) o esa línea (bug). La respuesta correcta no lleva: para ella está `explain`.
-FEEDBACK_FIELDS = {"choice": "feedback", "bug": "lineFeedback", "trap": "feedback"}
+# (choice) o esa línea (bug y fix). La respuesta correcta no lleva: para ella está `explain`.
+FEEDBACK_FIELDS = {"choice": "feedback", "bug": "lineFeedback", "fix": "lineFeedback", "trap": "feedback"}
 # Un índice escrito como lo escribe JavaScript (`String(n)`): sin ceros a la izquierda, signos ni espacios.
 INDEX_KEY = re.compile(r"0|[1-9][0-9]*")
 
@@ -178,6 +180,35 @@ def _check_bug(data: dict, errors: list[str]) -> None:
     _check_feedback(data, "lineFeedback", "línea", count, data["answer"] if has_answer else None, errors)
 
 
+def same_line(a: str, b: str) -> bool:
+    """Si dos líneas valen lo mismo al corregir: solo cambian los espacios (`normalizeAnswer` en src/core/answers.ts)."""
+
+    def clean(text: str) -> str:
+        text = " ".join(unicodedata.normalize("NFC", text).split())
+        text = re.sub("[‘’]", "'", re.sub("[“”]", '"', text))
+        return re.sub(r"\s*([^\w\s])\s*", r"\1", text)
+
+    return clean(a) == clean(b)
+
+
+def _check_fix(data: dict, errors: list[str]) -> None:
+    _check_bug(data, errors)
+    if not _require(data, "answers", is_str_list, "una lista de textos", errors):
+        return
+    answers = data["answers"]
+    if not answers or any(not answer.strip() for answer in answers):
+        errors.append("Faltan correcciones aceptadas (y ninguna puede estar en blanco).")
+    if any("\n" in answer for answer in answers):
+        errors.append("Cada corrección es una sola línea.")
+    code, answer = data.get("code"), data.get("answer")
+    if not is_str_list(code) or not is_int(answer) or not 0 <= answer < len(code):
+        return
+    if not code[answer].strip():
+        errors.append("La línea con el error no puede estar en blanco.")
+    elif any(same_line(code[answer], fixed) for fixed in answers):
+        errors.append("La línea con el error ya vale como corregida: solo cambian los espacios.")
+
+
 def _check_feedback(
     data: dict, key: str, noun: str, count: int | None, answer: int | None, errors: list[str]
 ) -> None:
@@ -273,6 +304,7 @@ CHECKS = {
     "input": _check_input,
     "order": _check_order,
     "bug": _check_bug,
+    "fix": _check_fix,
     "vim": _check_vim,
     "typing": _check_typing,
     "trap": _check_trap,

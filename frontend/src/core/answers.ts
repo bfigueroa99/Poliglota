@@ -1,6 +1,6 @@
 // Corrección de respuestas escritas y utilidades para barajar.
 
-import type { InputExercise, SyntaxId } from './types';
+import type { FixExercise, InputExercise, SyntaxId } from './types';
 
 /**
  * Normaliza una respuesta escrita: sin espacios a los lados, uno solo entre palabras y ninguno junto a los
@@ -34,6 +34,12 @@ export function checkInput(ex: InputExercise, value: string, syntax?: SyntaxId):
   if (syntax !== 'plain' || ex.code || ex.caseSensitive || answers.some((a) => a.includes('.')) || !v.endsWith('.')) return false;
   const bare = v.slice(0, -1);
   return /^[\p{L}\p{N}]+( [\p{L}\p{N}]+)*$/u.test(bare) && answers.includes(bare);
+}
+
+/** La línea corregida de un `fix`: como una respuesta escrita, pero en código las mayúsculas siempre importan. */
+export function checkFix(ex: FixExercise, value: string): boolean {
+  const v = normalizeAnswer(value, true);
+  return ex.answers.some((a) => normalizeAnswer(a, true) === v);
 }
 
 /** Un generador pseudoaleatorio con semilla, para que el orden barajado no cambie entre renders. */

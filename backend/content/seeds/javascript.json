@@ -436,6 +436,32 @@
               ]
             },
             {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `Ana` y `Beto`, pero al final imprime también `undefined`. Arregla la línea con el error.",
+              "explain": "Los índices van de `0` a `names.length - 1`. Con `<=`, el bucle da una vuelta más y lee `names[2]`, que no existe: `undefined`. La condición es `i < names.length`.",
+              "hint": "El array tiene dos elementos. ¿Cuál es el índice del último?",
+              "code": [
+                "const names = ['Ana', 'Beto'];",
+                "for (let i = 0; i <= names.length; i++) {",
+                "  console.log(names[i]);",
+                "}"
+              ],
+              "answer": 1,
+              "answers": [
+                "for (let i = 0; i < names.length; i++) {",
+                "for (let i = 0; i <= names.length - 1; i++) {",
+                "for (let i = 0; i < names.length; ++i) {",
+                "for (let i = 0; i < names.length; i += 1) {",
+                "for (let i = 0; i !== names.length; i++) {",
+                "for (let i = 0; i < 2; i++) {"
+              ],
+              "lineFeedback": {
+                "0": "El array está bien: tiene justo los dos nombres.",
+                "2": "`names[i]` lee bien; lo que falla es que `i` llega demasiado lejos.",
+                "3": "Solo cierra el bucle."
+              }
+            },
+            {
               "kind": "trap",
               "prompt": "El panel pide extender el puente **de inmediato** (`espera: 0`), y esperar 5 segundos solo si no hay dato. Peuco sale enseguida: ¿qué operador va en el hueco?",
               "explain": "`??` da el valor por defecto solo si lo de la izquierda es `null` o `undefined`. Un `0` es un dato válido, así que `config.espera ?? 5` es `0`. Con `||`, el `0` (falsy) se reemplaza por el 5.",
@@ -1125,6 +1151,32 @@
                 "const ids = big.map((o) => o.id);",
                 "console.log(ids.join(', '));"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Cambiar la copia no debe cambiar el original: tiene que imprimir `Ada`, pero imprime `Alan`. Arregla la línea con el error.",
+              "explain": "`const copy = user` no copia nada: los dos nombres apuntan al mismo objeto. El spread crea uno nuevo con las mismas propiedades: `{ ...user }`.",
+              "hint": "¿Cuántos objetos hay en memoria?",
+              "code": [
+                "const user = { name: 'Ada' };",
+                "const copy = user;",
+                "copy.name = 'Alan';",
+                "console.log(user.name);"
+              ],
+              "answer": 1,
+              "answers": [
+                "const copy = { ...user };",
+                "const copy = { ...user }",
+                "let copy = { ...user };",
+                "const copy = Object.assign({}, user);",
+                "const copy = structuredClone(user);",
+                "const copy = { name: user.name };"
+              ],
+              "lineFeedback": {
+                "0": "El original está bien.",
+                "2": "Cambiar la copia es lo que se quiere hacer. El problema es que `copy` todavía no es una copia.",
+                "3": "Lee el original, que es lo que se busca. Lo que falla es que cambió."
+              }
             }
           ]
         },

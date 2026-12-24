@@ -985,7 +985,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   (Go, Rust, SQL), que piden correr esos lenguajes en el navegador.
 - Del recon de los sitios de práctica (`docs/replica/retos/parity.md`): una ronda contra el reloj en solitario, con
   katas del banco, y diseños para replicar en HTML y CSS.
-- Ejercicios de arreglar el error escribiendo la línea corregida, no solo encontrándola.
+- Más ejercicios `fix` (arreglar el error escribiendo la línea corregida, #311): por ahora hay en pocas pistas.
 - Más retroalimentación por opción equivocada en el contenido (el formato ya existe: `feedback`).
 - Más pistas (Java, C++, Haskell, Kotlin…) y más mundos en las que tienen tres.
 - La vista 3D: medir el recorrido en GPUs de verdad (integradas y de teléfono) con `capturar.mjs` de la skill
