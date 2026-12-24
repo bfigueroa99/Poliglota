@@ -4196,8 +4196,9 @@ export class Vim {
     // busca desde ahí (`/ana/+/dos/`). Cada patrón queda como la última búsqueda.
     do {
       for (let ch = s[i]; (ch === '/' || ch === '?') && row !== Infinity; ch = s[i]) {
-        const end = skipPattern(s, i + 1, ch);
-        const pattern = splitDelimited(s.slice(i + 1, end), ch, 1)[0] || this.lastSearch?.pattern;
+        // En una dirección, Vim no mira los `[]`: `:/[/]/d` corta en la segunda `/` (`skip_range`).
+        const end = skipEscaped(s, i + 1, ch);
+        const pattern = rawPattern(s.slice(i + 1, end), ch) || this.lastSearch?.pattern;
         i = Math.min(s.length, end + 1);
         if (pattern) this.lastSearch = { pattern, forward: ch === '/' };
         // Con una dirección de antes en la línea 0 o más arriba, busca desde el cursor (`/dos/-9/ana/`). Después de un
@@ -4401,9 +4402,9 @@ export class Vim {
     // son teclas (`:g/x/norm I- ` inserta "- "). Los demás comandos los vuelven a recortar al pasar por `ex`.
     const glob = EX_GLOBAL.exec(restRaw);
     if (glob) {
-      const [pattern, command] = splitDelimited(glob[3], glob[2], 2);
+      const { pattern, next } = readPattern(glob[3], 0, glob[2]);
       const all = !hasRange;
-      const cmd = (command ?? '').replace(/^\s+/, '');
+      const cmd = glob[3].slice(next).replace(/^\s+/, '');
       try {
         this.global(pattern, cmd, glob[1] !== 'g', all ? 0 : from, all ? this.last : to);
       } finally {
@@ -4695,9 +4696,9 @@ export class Vim {
   }
 
   private substitute(delim: string, spec: string, range: [number, number]): void {
-    const [pattern, replacement, flags] = splitDelimited(spec, delim, 3);
-    const pat = pattern || this.lastSearch?.pattern || '';
-    this.runSubstitute(pat, replacement ?? '', flags ?? '', range);
+    const { pattern, next } = readPattern(spec, 0, delim);
+    const end = skipEscaped(spec, next, delim);
+    this.runSubstitute(pattern || this.lastSearch?.pattern || '', spec.slice(next, end), spec.slice(end + 1), range);
   }
 
   /** `:s` con el patrón y el reemplazo ya resueltos: las opciones (`&` primero conserva las de antes) y la cuenta. */
@@ -4734,6 +4735,8 @@ export class Vim {
     const compiled = compilePattern(fl.includes('i') ? `\\c${pat}` : fl.includes('I') ? `\\C${pat}` : pat, true);
     if (!compiled) {
       this.message = `Patrón inválido: ${pat}`;
+      this.exFailed = true;
+      this.fail();
       return;
     }
     if (!again) this.lastSearch = { pattern: pat, forward: this.lastSearch?.forward ?? true };
@@ -4798,7 +4801,12 @@ export class Vim {
     const pat = pattern || this.lastSearch?.pattern;
     if (!pat) return;
     const compiled = compilePattern(pat, false);
-    if (!compiled) return;
+    if (!compiled) {
+      this.message = `Patrón inválido: ${pat}`;
+      this.exFailed = true;
+      this.fail();
+      return;
+    }
     // Queda como la última búsqueda y como el patrón de la última sustitución (`RE_BOTH` de Vim): lo toman `n`, un `//`
     // de adentro y `&`.
     this.lastSearch = { pattern: pat, forward: this.lastSearch?.forward ?? true };
@@ -5098,11 +5106,8 @@ function splitBar(line: string): [string, string | null] {
   let i = start;
   const sub = /^s(?:ubstitute)?([^\w\s&|])/.exec(rest);
   if (sub) {
-    i += sub[0].length;
-    for (let left = 2; i < line.length && left > 0; i++) {
-      if (line[i] === '\\') i++;
-      else if (line[i] === sub[1]) left--;
-    }
+    i = readPattern(line, i + sub[0].length, sub[1]).next;
+    i = Math.min(line.length, skipEscaped(line, i, sub[1]) + 1);
   }
   let command = line.slice(0, i);
   for (; i < line.length; i++) {
@@ -5119,31 +5124,49 @@ function regName(reg: string | null): string {
   return /^[A-Z]$/.test(reg) ? reg.toLowerCase() : reg;
 }
 
-/** Dónde termina un patrón que empieza en `from`: en su próximo `delim` sin barra invertida, o al final. */
+/**
+ * Dónde termina un patrón que empieza en `from`, como `skip_regexp` de Vim: en su próximo `delim`, o al final. No cuentan
+ * el que va después de una barra invertida (`\\` es una barra, y ahí sí termina) ni el que está dentro de `[]`.
+ */
 function skipPattern(s: string, from: number, delim: string): number {
   let i = from;
-  while (i < s.length && s[i] !== delim) i += s[i] === '\\' ? 2 : 1;
+  while (i < s.length && s[i] !== delim) {
+    if (s[i] === '\\') i += 2;
+    else if (s[i] === '[') i = skipCollection(s, i + 1);
+    else i += 1;
+  }
   return Math.min(i, s.length);
 }
 
-/** Parte `a/b/c` por un delimitador sin escapar (`\/` es un `/` literal). */
-function splitDelimited(s: string, delim: string, max: number): string[] {
-  const out: string[] = [];
-  let cur = '';
-  for (let i = 0; i < s.length; i++) {
-    const ch = s[i];
-    if (ch === '\\' && s[i + 1] === delim) {
-      cur += delim;
-      i++;
-      continue;
-    }
-    if (ch === delim && out.length < max - 1) {
-      out.push(cur);
-      cur = '';
-      continue;
-    }
-    cur += ch;
+/** Dónde sigue el patrón después de un `[…]` que empieza en `from`. Un `]` al principio es un carácter más. */
+function skipCollection(s: string, from: number): number {
+  let i = s[from] === '^' ? from + 1 : from;
+  if (s[i] === ']') i += 1;
+  while (i < s.length && s[i] !== ']') {
+    const named = /^\[:[a-z]+:\]/.exec(s.slice(i, i + 13));
+    if (named) i += named[0].length;
+    else i += s[i] === '\\' && /[\]^\-\\nrtebdoxuU]/.test(s[i + 1] ?? '') ? 2 : 1;
   }
-  out.push(cur);
-  return out;
+  return i + 1;
+}
+
+/** El patrón que empieza en `from` y dónde sigue la línea después de su delimitador (el final si no lo tiene). */
+function readPattern(s: string, from: number, delim: string): { pattern: string; next: number } {
+  const end = skipPattern(s, from, delim);
+  return { pattern: rawPattern(s.slice(from, end), delim), next: Math.min(s.length, end + 1) };
+}
+
+/**
+ * Un patrón queda como se escribió, con sus barras: `\/` ya es una `/`. Solo `\?` entre `?` pierde la suya, como en Vim,
+ * porque sería un operador; dentro de `[]` la conserva.
+ */
+function rawPattern(raw: string, delim: string): string {
+  return delim === '?' ? raw.replace(/\[(?:\\.|[^\]\\])+\]|\\[^]/g, (part) => (part === '\\?' ? '?' : part)) : raw;
+}
+
+/** El próximo `delim` sin barra invertida desde `from`, o el final: en un reemplazo, `[` es una letra más. */
+function skipEscaped(s: string, from: number, delim: string): number {
+  let i = from;
+  while (i < s.length && s[i] !== delim) i += s[i] === '\\' ? 2 : 1;
+  return Math.min(i, s.length);
 }
