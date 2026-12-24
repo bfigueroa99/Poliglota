@@ -3,7 +3,7 @@
 // con `userEvent`. Cada archivo que las usa empieza con `// @vitest-environment jsdom`.
 
 import '@testing-library/jest-dom/vitest';
-import { render } from '@testing-library/react';
+import { configure, render } from '@testing-library/react';
 import axe from 'axe-core';
 import { StrictMode, type ReactElement } from 'react';
 import { afterEach, beforeEach, vi } from 'vitest';
@@ -12,6 +12,12 @@ import type { FriendsList } from '../api';
 import { emptyProgress, type Progress } from '../core/game';
 import { GameProvider } from '../state';
 import { parseKeys } from '../vim/keys';
+
+// Con la máquina cargada, las pruebas de pantalla tardan varias veces más: con los topes de siempre (5 s por prueba, 1 s
+// por espera) caían pruebas buenas, y una que se pasa sigue corriendo y estorba a la siguiente. La subida del progreso
+// sola espera 800 ms. Los topes solo cuentan cuando algo falla: una prueba que pasa no tarda más.
+vi.setConfig({ testTimeout: 30_000 });
+configure({ asyncUtilTimeout: 6_000 });
 
 // jsdom no tiene diseño ni desplazamiento: estas llamadas no hacen nada (en el navegador, mueven la vista).
 window.scrollTo = () => {};

@@ -2613,3 +2613,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: test-driven-development (fija: las pruebas se vieron fallar antes); accessibility-review (fija: axe, foco y 320 px); testing-strategy (reserva de turno: repartió las pruebas en lo guardado, la ruta, la pantalla y una e2e); teach, saltada con su motivo en el commit.
 - Issues: Refs #240 (de lo pedido solo queda la decisión de Reiniciar en el modo legendario, que es del dueño)
 - PR: #305
+
+## Loop 184 · META · 2026-12-24
+- Qué: las pruebas de pantalla llevan topes de tiempo más altos, en un solo lugar, y la de borrar la cuenta ya no depende de cuándo sale la subida inicial.
+- Por qué: caían a ratos con la máquina ocupada y la puerta tenía que repetirlas aisladas; en el Loop 183 la línea base cayó por `DeleteAccount.test.tsx`.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 3849, backend: tests: 391`. Con 12 procesos ocupando 4 núcleos, 155 pruebas de pantalla: 4 fallidas antes, 0 después. Queda: una pantalla que se ponga hasta 6 s más lenta ya no da rojo. Puerta: `verificar: VERDE`.
+- Rinde: loop
+- Revisión: subagente (`revisor-loop`): cuatro archivos conservaban esperas propias más cortas. Quitadas.
+- Modelos: contexto, puerta y cierre: comando; META: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: ninguna de turno (security-review saltada: el cambio es de tiempos en pruebas).
+- Issues: ninguno
+- PR: #306
+- Siguiente: QA: un enlace con un `%` de más deja la página en blanco.

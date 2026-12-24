@@ -48,7 +48,7 @@ describe('el buscador de lecciones (#239)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(window.location.hash).toMatch(/^#guia-[a-z0-9-]+--\d+--[a-z0-9-]+$/);
     // La guía del mundo, con el foco en el título de la lección de ese nivel.
-    const heading = await screen.findByRole('heading', { level: 2, name: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }, { timeout: 4000 });
+    const heading = await screen.findByRole('heading', { level: 2, name: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) });
     await waitFor(() => expect(heading).toHaveFocus());
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
   }, 15_000);
