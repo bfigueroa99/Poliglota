@@ -2851,3 +2851,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #336
 - Siguiente: VIM: `:-9` falla con E16 sin mover el cursor, y `:2, 4d` acepta el espacio después de la coma, como Vim
+
+## Loop 205 · ISSUE · 2026-12-24
+- Qué: `:-9` (un rango solo cuya segunda dirección cae antes de la línea 0) falla con E16 sin mover el cursor, como Vim (`:2,-9` también; `:-9,2` va a la 2). Las direcciones saltan los espacios de delante, como `get_address`: `:2, 4d`, `:2 , 4d`, `:1;  +1d`. `;` deja el cursor en su dirección, dentro del archivo, aunque después algo falle (`:2;-9`), y si cayó antes de la primera línea lo que sigue se cuenta desde ahí (`:-9;+2` falla, `:-9;+12` va a la última, un patrón empieza en la primera).
+- Por qué: el parte dio ISSUE (#207); toma el «Siguiente» del Loop 204.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4468`.
+  - `loop.py vim --casos` (Vim 9.1) contra el motor, 700 casos de direcciones al azar: `dev` 150 diferencias, la rama 30, todas de límites sabidos (`>` con tabs en el Vim crudo, el aviso de un rango al revés fuera de `:g`, una tecla que se come un aviso).
+  - `npx vitest run src/vim/engine.test.ts`: 30 casos nuevos, `Tests  2015 passed (2015)`; con el `engine.ts` de `dev` fallan 20 (lo midió el revisor).
+  - Puerta: `verificar: VERDE (164 s)`, `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio, 28 casos de la prueba y 60 propios contra Vim 9.1: 58 iguales, 2 del arnés). Sin hallazgos.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: idempotency-and-side-effects (de turno): que el estado nuevo de `;` no quede para la línea de `:` siguiente ni al repetir con `@:`, con dos casos; testing-strategy y auth-and-authorization saltadas. `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: #207
+- PR: #337
+- Siguiente: VIM: fuera de `:g`, un rango al revés pregunta si se da vuelta (la tecla siguiente es la respuesta), como Vim

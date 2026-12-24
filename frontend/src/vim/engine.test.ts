@@ -4896,6 +4896,40 @@ describe('direcciones con patrón en `:`, y `@:`', () => {
     // Dentro de `:g`, `:s` deja el cursor en la columna 0, y con la bandera `n` también cuenta para el primer no blanco.
     [':g/dos/s/o//n|norm $<CR>', [0, 0], TEXT, [4, 2]],
     [':g/dos/s/o/O/|norm x<CR>', [0, 0], 'uno ana\n dOs\ntres ana\ncuatro b/c\n cincO dos\nfin', [4, 1]],
+    // Un rango solo que cae antes de la línea 0 falla con E16 sin mover el cursor; la línea 0 vale por la 1 y una
+    // después de la última, por la última. Solo cuenta la segunda dirección (#207).
+    [':-9<CR>x', [3, 1], 'uno ana\n  dos\ntres ana\ncatro b/c\n  cinco dos\nfin', [3, 1]],
+    [':-5<CR>x', [3, 1], 'uno ana\n  dos\ntres ana\ncatro b/c\n  cinco dos\nfin', [3, 1]],
+    [':.-5<CR>', [3, 1], TEXT, [3, 1]],
+    [':-9<CR>u', [3, 1], TEXT, [3, 1]],
+    [':-4<CR>', [3, 1], TEXT, [0, 0]],
+    [':2,-9<CR>', [4, 2], TEXT, [4, 2]],
+    [':-9,2<CR>', [4, 2], TEXT, [1, 2]],
+    [':/dos/-9<CR>', [3, 0], TEXT, [0, 0]],
+    // Antes y después de la coma o del punto y coma se aceptan espacios, como en `get_address`.
+    [':2, 4d<CR>', [0, 0], 'uno ana\n  cinco dos\nfin', [1, 2]],
+    [':2 , 4d<CR>', [0, 0], 'uno ana\n  cinco dos\nfin', [1, 2]],
+    [':1;  +1d<CR>', [3, 0], 'tres ana\ncuatro b/c\n  cinco dos\nfin', [0, 0]],
+    [':2,  /cinco/d<CR>', [0, 0], 'uno ana\nfin', [1, 0]],
+    [':2,  3<CR>', [5, 0], TEXT, [2, 0]],
+    // `;` deja el cursor en su dirección, dentro del archivo, aunque después algo falle; si cayó antes de la primera
+    // línea, lo que sigue se cuenta desde ahí (`check_cursor` lo devuelve a la primera al terminar).
+    [':-9;+2<CR>', [3, 0], TEXT, [0, 0]],
+    [':-9;+12<CR>', [3, 0], TEXT, [5, 0]],
+    [':-9;<CR>', [3, 4], TEXT, [0, 4]],
+    [':-9;9d<CR>', [3, 4], TEXT, [0, 4]],
+    [':-9;-9<CR>', [3, 4], TEXT, [0, 4]],
+    [':2;-9<CR>', [3, 4], TEXT, [1, 4]],
+    [':9;-9<CR>', [3, 4], TEXT, [5, 2]],
+    [':9;-2<CR>', [1, 0], TEXT, [3, 0]],
+    [':9;.<CR>', [1, 4], TEXT, [5, 0]],
+    [':-1;+1d<CR>', [0, 0], '  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 2]],
+    [':-9;/dos/<CR>', [3, 0], TEXT, [1, 2]],
+    [':-9;?ana?<CR>', [3, 4], TEXT, [2, 0]],
+    [':9;?ana?<CR>', [1, 0], TEXT, [2, 0]],
+    // Esa línea de antes de la primera no queda para la línea de `:` que sigue, ni al repetirla con `@:`.
+    [':-9;<CR>G:.-1<CR>', [3, 4], TEXT, [4, 2]],
+    [':-9;+2<CR>j@:x', [3, 4], 'uno na\n  dos\ntres ana\ncuatro b/c\n  cinco dos\nfin', [0, 4]],
   ];
   it.each(cases)('%s desde %j', (keys, at, text, cursor) => {
     const v = run(TEXT, keys, at);
