@@ -2911,3 +2911,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #340
 - Siguiente: VIM: `<C-m>` es Enter (en insertar, en `:` y en `r<C-m>`), como Vim
+
+## Loop 209 · ISSUE · 2026-12-24
+- Qué: Ctrl+m vale por Enter y Ctrl+h por Backspace en todos los modos (`r<C-m>` parte la línea, `:2<C-m>` corre el comando), y `<C-i>` es Tab al insertar y al reemplazar. `<C-j>`, que el motor ya entendía, llega desde el teclado (`VimEditor`). Con Ctrl+Shift, `h`, `i`, `j`, `m` y `o` quedan para el navegador.
+- Por qué: el parte dio ISSUE (#207); toma el «Siguiente» del Loop 208. Sesión con dos iteraciones en paralelo.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`.
+  - `loop.py vim --casos` (Vim 9.1): 111 casos; `dev` da 14 iguales y la rama 103. Los 8 que quedan son de antes: el Tab inserta siempre 4 espacios y no hasta la parada siguiente. Otros 1200 al azar de teclas comunes: 1197 iguales, los 3 distintos de antes (`>` en líneas con tabulador).
+  - `npx vitest run src/vim`: con las fuentes de `dev`, las 2 pruebas nuevas fallan; con el cambio, `2069 passed`.
+  - Puerta: `verificar: VERDE (336 s)`, `PUERTA VERDE · sello guardado` (con otra puerta a la vez).
+- Rinde: producto
+- Revisión: subagente (ojos frescos, casos contra Vim 9.1). Sin bloqueos. Dos menores de redacción quedan para la próxima iteración de Vim: el título de la prueba dice «en todos los modos» y `<C-i>` es solo al insertar; `CONTENIDO.md` no dice que Ctrl+i tecleado sigue siendo del navegador. Quedan, de `dev`: `r<C-h>`, `lr<C-i>`, `:s/b/x<C-i>/`, `/b<C-i>c`, `:normal A<C-i>` y `g<C-h>`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus)
+- Skills: motion-foundations (de turno): nada que cambiar, no se agregó ningún efecto. postgres-patterns saltada (el cambio no toca la base).
+- Issues: #207
+- PR: #341
+- Siguiente: VIM: `\u \U \l \L \e \E` en el reemplazo de `:s`, como Vim
