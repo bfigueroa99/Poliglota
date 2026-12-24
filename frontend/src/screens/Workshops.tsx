@@ -11,7 +11,7 @@ import { applyWorkshopStep, dayOf, type AppliedResult } from '../core/game';
 import { currentStep, isWorkshopDone, stepsDone } from '../core/workshops';
 import { workshopComments, type Comment } from '../puzzles/banco/analyzer';
 import { CodePane, ConsolePane, store, type ConsoleLine } from '../puzzles/codigo/Programa';
-import { CODE_TIMEOUT_MESSAGE, startRun, type RunHandle } from '../puzzles/codigo/runner-client';
+import type { RunHandle } from '../puzzles/codigo/runner-client';
 import { hrefFor, useGame } from '../state';
 import { ProgressBar, TrackBadge } from '../ui/common';
 import { useFocusTitleOnMount } from '../ui/focus';
@@ -21,22 +21,24 @@ import { MascotSays, useMascotLine } from '../ui/Mascot';
 import { plural } from '../ui/plural';
 import { allPassed, gradeStep, type TestResult } from '../workshops/grade';
 import { findWorkshop, stepStart, WORKSHOPS } from '../workshops/index';
+import { startStep } from '../workshops/start';
 import type { WorkshopDef, WorkshopKind, WorkshopLang } from '../workshops/types';
 import { DayChips, NewAchievements, NewMedals, XpGain } from './Player';
 import '../workshops/workshops.css';
 
-export const LANG_NAMES: Record<WorkshopLang, string> = { javascript: 'JavaScript', typescript: 'TypeScript', python: 'Python' };
+export const LANG_NAMES: Record<WorkshopLang, string> = { javascript: 'JavaScript', typescript: 'TypeScript', python: 'Python', sql: 'SQL' };
 export const KIND_NAMES: Record<WorkshopKind, string> = { taller: 'Taller', lab: 'Lab' };
-const LANG_ORDER: WorkshopLang[] = ['javascript', 'typescript', 'python'];
-/** Lo que se baja la primera vez que se comprueba, y cómo se dice. JavaScript no baja nada. */
+const LANG_ORDER: WorkshopLang[] = ['javascript', 'typescript', 'python', 'sql'];
+/** Lo que se baja la primera vez que se comprueba, y cómo se dice. JavaScript no baja nada, y SQLite pesa poco. */
 const LOADING: Record<WorkshopLang, { short: string; long: string }> = {
   javascript: { short: '', long: '' },
   typescript: { short: 'Cargando el revisor de tipos…', long: 'Cargando el revisor de tipos de TypeScript (1 MB la primera vez; después queda en tu navegador)…' },
+  sql: { short: '', long: '' },
   python: { short: 'Cargando Python…', long: 'Cargando Python (unos 12 MB la primera vez; después queda en tu navegador)…' },
 };
 
 /** Lo que se dice de cada lenguaje bajo el editor. */
-const LANG_NOTES: Record<WorkshopLang, string> = { javascript: '', typescript: 'Los tipos se revisan antes de correr.', python: '' };
+const LANG_NOTES: Record<WorkshopLang, string> = { javascript: '', typescript: 'Los tipos se revisan antes de correr.', python: '', sql: 'Cada vez se parte de una base vacía.' };
 
 /** El borrador de un paso: lo que el jugador escribió, en este navegador. */
 const draftKey = (id: string, step: number) => `poliglota.taller.${id}.${step}`;
@@ -268,10 +270,9 @@ function Workshop({ w }: { w: WorkshopDef }) {
     setLines([]);
     setAnnounce('');
     const submitted = code;
-    run.current = startRun(
-      'taller',
-      w.id,
-      w.lang,
+    run.current = startStep(
+      w,
+      step,
       submitted,
       {
         loading: () => {
@@ -307,7 +308,6 @@ function Workshop({ w }: { w: WorkshopDef }) {
           setAnnounce(message);
         },
       },
-      { data: JSON.stringify(step.inspect ?? {}), timeoutMessage: CODE_TIMEOUT_MESSAGE },
     );
   };
 
@@ -401,7 +401,8 @@ function Workshop({ w }: { w: WorkshopDef }) {
 
         <section className="ws-work" aria-label="Tu código" aria-busy={busy}>
           <CodePane
-            mode={w.lang}
+            // SQL solo cambia la sangría del editor, que es la de JavaScript: dos espacios.
+            mode={w.lang === 'sql' ? 'javascript' : w.lang}
             code={code}
             phase={phase}
             onChange={changeCode}

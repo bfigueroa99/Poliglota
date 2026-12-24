@@ -1,7 +1,8 @@
 // Califica un paso con lo que hizo el programa (StepRun), y las ayudas con que el contenido escribe sus pruebas sin
 // repetir cómo se lee una variable, una llamada o la salida.
 
-import type { CallResult, Seen, StepRun, WorkshopLang, WorkshopStep, WValue } from './types';
+import type { Cell, QueryResult } from '../puzzles/misterio/engine';
+import type { CallResult, Seen, StepRun, ProgramLang, WorkshopStep, WValue } from './types';
 
 export interface TestResult {
   text: string;
@@ -79,6 +80,41 @@ export const rejected = (run: StepRun, i: number) => run.error === null && run.t
 export const exactly = (name: string, type: string) =>
   `type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false; const same: Same<typeof ${name}, ${type}> = true;`;
 
+// ── SQL ──────────────────────────────────────────────────────────────────────
+
+/** Lo que devolvió la última consulta del programa. */
+export const lastResult = (run: StepRun): QueryResult | undefined => run.sql?.results.at(-1);
+
+/** Lo que dio la consulta número `i` del paso (`inspect.probes`), o undefined si dio un error. */
+export function probe(run: StepRun, i: number): QueryResult | undefined {
+  const p = run.sql?.probes[i];
+  return p?.ok ? (p.result ?? undefined) : undefined;
+}
+
+/** Si la consulta número `i` del paso dio un error, como debe: la base no dejó guardar algo. */
+export const refused = (run: StepRun, i: number) => run.sql?.probes[i]?.ok === false;
+
+const sameRow = (a: readonly Cell[], b: readonly Cell[]) => a.length === b.length && a.every((c, i) => (typeof c === 'number' && typeof b[i] === 'number' ? Math.abs(c - b[i]) < 1e-9 : c === b[i]));
+
+/** Si un resultado trae estas filas y ninguna otra. `ordered`: además, en este orden (solo si el paso pide un orden). */
+export function rowsAre(r: QueryResult | null | undefined, rows: readonly (readonly Cell[])[], ordered = false): boolean {
+  if (!r || r.total !== rows.length) return false;
+  if (ordered) return rows.every((row, i) => sameRow(r.rows[i], row));
+  const left = [...r.rows];
+  return rows.every((row) => {
+    const at = left.findIndex((x) => sameRow(x, row));
+    if (at >= 0) left.splice(at, 1);
+    return at >= 0;
+  });
+}
+
+/** Los nombres de las columnas de un resultado, en orden (SQL no distingue mayúsculas en ellos). */
+export const columnsAre = (r: QueryResult | null | undefined, names: readonly string[]) =>
+  !!r && r.columns.length === names.length && r.columns.every((c, i) => c.toLowerCase() === names[i].toLowerCase());
+
+/** El código de SQL sin comentarios ni textos, en mayúsculas y con un solo espacio entre palabras. */
+export const sqlOnly = (code: string) => code.replace(/'(?:[^']|'')*'|--.*$|\/\*[\s\S]*?\*\//gm, (m) => (m.startsWith("'") ? "''" : ' ')).replace(/\s+/g, ' ').toUpperCase();
+
 /** Dos valores iguales: las listas y los objetos, por contenido (el orden de las claves no importa). */
 export function same(a: WValue | undefined, b: WValue): boolean {
   if (a === undefined) return false;
@@ -101,7 +137,7 @@ export const near = (a: WValue | undefined, b: number, tolerance = 1e-9) => type
  * texto o de un comentario no cuenta. Para JavaScript y Python (los dos usan `#` o `//` y las mismas comillas, salvo
  * las triples de Python, que también se quitan).
  */
-export function codeOnly(code: string, lang: WorkshopLang): string {
+export function codeOnly(code: string, lang: ProgramLang): string {
   const strings = /"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`/g;
   const comments = lang === 'python' ? /#.*$/gm : /\/\/.*$|\/\*[\s\S]*?\*\//gm;
   // Primero los textos (un `#` dentro de un texto no es un comentario), dejando las comillas para no pegar palabras.

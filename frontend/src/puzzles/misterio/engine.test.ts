@@ -45,7 +45,7 @@ describe('runQuery', () => {
 
   it('no deja ATTACH, DETACH ni VACUUM: escribirían archivos que la consulta siguiente vería en el worker', () => {
     const attach = runQuery(SQL, SETUP, "ATTACH 'nota.db' AS n; CREATE TABLE n.t (x); INSERT INTO n.t VALUES (1);");
-    expect(attach).toEqual({ ok: false, local: true, error: 'ATTACH no se puede usar en el Misterio: cada consulta trabaja solo con la base del caso.' });
+    expect(attach).toEqual({ ok: false, local: true, error: 'ATTACH no se puede usar aquí: cada corrida trabaja solo con su propia base.' });
     expect(runQuery(SQL, SETUP, 'SELECT * FROM n.t')).toEqual({ ok: false, error: 'no such table: n.t' });
     for (const q of ["SELECT 1; /* hola */ -- y esto\n  vacuum INTO 'copia.db'", 'VACUUM', "detach n", "  Attach DATABASE ':memory:' AS m"]) {
       const out = runQuery(SQL, SETUP, q);

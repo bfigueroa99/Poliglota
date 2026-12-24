@@ -2758,6 +2758,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - PR: #329
 - Siguiente: ISSUE #310: un taller y un lab de SQL.
 
+## Loop 197 · ISSUE · 2026-12-24
+- Qué: Talleres suma SQL (#310): el taller «La bodega en tablas» (10 pasos) y el lab «Horas de vuelo», sobre SQLite de verdad, en el worker del Misterio SQL. La certificación de SQL pide los dos, sin quitársela a quien ya la tiene.
+- Por qué: SQL era la pista con más ejercicios sin un proyecto donde escribir un archivo entero que corra.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 4185, backend: tests: 393. Cada paso falla con su código de partida y pasa con su solución; una tabla sin clave primaria no pasa; pantalla con axe; e2e `talleres` y `misterio`: 19 en verde. Puerta VERDE.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), nada bloqueaba; cuatro de cinco hallazgos arreglados con su prueba (clave primaria sin comprobar, el aviso de `PRAGMA foreign_keys`, `ON CONFLICT ROLLBACK`, SQLite que no carga mostrado como error del jugador). Queda que el paso del `UPDATE` mira el texto y acepta uno que no cambia nada si además se corrige el `INSERT`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: query-discipline (de turno): las consultas del taller nombran sus columnas y ninguna usa `SELECT *`; indexar la clave foránea no se agregó, porque con cuatro filas no se vería.
+- Issues: #310
+- PR: #330
+- Siguiente: ISSUE #308: la pista de Java.
+
 ## Loop 195 · ISSUE · 2026-12-24
 - Qué: C suma un cuarto mundo, «Bits, enums y archivos» (`bits-enums-y-archivos`): bits y máscaras, enum y switch, archivos con `fopen`/`fgets`/`fprintf`/`fclose`, y su jefe. Son 45 ejercicios con `feedback` y `lineFeedback` completos y 3 trampas (`&` por `&&`, un `case` sin `break` y el `NULL` de `fopen`). Lleva su `WORLD_SINCE` sin fecha en los tres archivos, y el README trae los totales recontados (153 mundos, 597 niveles, 6773 ejercicios, 78 trampas). Las pruebas de «todos los niveles» de `Certification.test.tsx` pasan de C a Go, que no tiene talleres ni mundos sin fecha.
 - Por qué: issue #307.

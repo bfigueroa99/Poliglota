@@ -119,7 +119,7 @@ describe('un caso del Misterio SQL', () => {
     await write(user, "ATTACH 'x.db' AS x");
     await user.click(run());
     const error = await screen.findByRole('region', { name: 'Error de SQL' });
-    expect(error).toHaveTextContent('ATTACH no se puede usar en el Misterio');
+    expect(error).toHaveTextContent('ATTACH no se puede usar aquí');
     expect(error).not.toHaveTextContent('SQLite dice');
   });
 

@@ -25,7 +25,7 @@ idiomas y el botón de LinkedIn.
 | F01 Taller | se puede saltar a cualquier paso | se avanza en orden; los pasos aprobados se pueden repasar | se queda: un paso supone el anterior |
 | F01 Taller | sin puntos por paso | 5 XP por paso nuevo y un premio al terminar; sostiene la racha | se queda: es el juego de Políglota |
 | F02 Lab | quince pruebas numeradas, todas «esperando» | igual, con ✓ ✗ · y la pista de la primera que falla | se queda |
-| F03 Certificación | cinco proyectos por certificación, y un examen en una aplicación aparte | los talleres y labs de la pista (en JavaScript, TypeScript y Python) y un examen en la app, con un compromiso de honestidad | se queda: Políglota no vigila a nadie |
+| F03 Certificación | cinco proyectos por certificación, y un examen en una aplicación aparte | los talleres y labs de la pista (en JavaScript, TypeScript, Python y SQL) y un examen en la app, con un compromiso de honestidad | se queda: Políglota no vigila a nadie |
 | F03 Certificación | el examen se vuelve a rendir después de una espera | otro intento al día siguiente | se queda |
 | F04 Comprobar | el certificado vive en el perfil público, con el nombre de usuario en la dirección | un código propio por certificado; la página muestra el nombre elegido, la pista y la fecha | se queda: el perfil de Políglota no es público |
 

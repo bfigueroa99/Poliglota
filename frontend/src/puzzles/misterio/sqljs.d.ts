@@ -14,7 +14,8 @@ declare module 'sql.js' {
 
   export interface Database {
     run(sql: string): Database;
-    iterateStatements(sql: string): IterableIterator<Statement>;
+    /** `getRemainingSQL`: lo que falta por correr; si preparar una sentencia falla, empieza en ella. */
+    iterateStatements(sql: string): IterableIterator<Statement> & { getRemainingSQL(): string };
     close(): void;
   }
 

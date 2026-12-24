@@ -110,6 +110,28 @@ export const WORKSHOP_LIST: readonly WorkshopSummary[] = [
     steps: 1,
     since: null,
   },
+  {
+    id: 'la-bodega-en-tablas',
+    kind: 'taller',
+    lang: 'sql',
+    trackId: 'sql',
+    title: 'La bodega en tablas',
+    tagline: 'Una base de datos para la bodega: crear las tablas, llenarlas y preguntar qué queda.',
+    topics: ['CREATE TABLE', 'INSERT', 'WHERE', 'UPDATE', 'JOIN', 'GROUP BY'],
+    steps: 10,
+    since: null,
+  },
+  {
+    id: 'horas-de-vuelo',
+    kind: 'lab',
+    lang: 'sql',
+    trackId: 'sql',
+    title: 'Horas de vuelo',
+    tagline: 'Dos tablas y una consulta que dice cuánto ha volado cada piloto, también quien no ha volado. Sin guía.',
+    topics: ['CREATE TABLE', 'INSERT', 'LEFT JOIN', 'GROUP BY', 'COALESCE'],
+    steps: 1,
+    since: null,
+  },
 ];
 
 /** Los talleres y labs de una pista: los proyectos que pide su certificación (core/certificates.ts). */
