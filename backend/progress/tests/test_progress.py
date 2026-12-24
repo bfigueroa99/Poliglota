@@ -667,8 +667,15 @@ class ReadingTests(TestCase):
                 with self.subTest(size=size, motion=motion):
                     self.assertEqual(validate_progress(sample_progress(reading=self.reading(size=size, motion=motion))), [])
 
+    def test_contraste_opcional(self):
+        for contrast in ("auto", "more", "normal"):
+            with self.subTest(contrast=contrast):
+                self.assertEqual(validate_progress(sample_progress(reading=self.reading(contrast=contrast))), [])
+
     def test_ajustes_mal_formados(self):
         cases = [
+            (self.reading(contrast="alto"), "«reading.contrast» tiene que ser uno de: auto, more, normal."),
+            (self.reading(contrast=None), "«reading.contrast» tiene que ser uno de"),
             ({"size": "large", "motion": "auto"}, "Falta el campo «reading.at»."),
             (self.reading(extra=1), "Campo desconocido: «reading.extra»."),
             (self.reading(size="enorme"), "«reading.size» tiene que ser uno de: normal, large, xlarge."),

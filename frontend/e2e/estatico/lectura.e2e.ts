@@ -452,3 +452,62 @@ for (const ancho of [320, 390]) {
     });
   });
 }
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`alto contraste en ${colorScheme}: los textos llegan a 7:1 en el inicio, el perfil, un nivel y el editor Vim`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await sembrar(page);
+    const app = new App(page);
+    const jugador = new Nivel(page);
+    const perfil = new Perfil(page);
+    await perfil.abrir();
+    const contraste = () => page.evaluate(() => document.documentElement.dataset.contrast);
+    expect(await contraste()).toBe('normal');
+    // «Según el sistema» lo sigue, también con la app abierta; el ajuste manda sobre él.
+    await page.emulateMedia({ colorScheme, contrast: 'more' });
+    await expect.poll(contraste).toBe('more');
+    await page.emulateMedia({ colorScheme, contrast: 'no-preference' });
+    await expect.poll(contraste).toBe('normal');
+    await page.getByRole('combobox', { name: 'Alto contraste' }).selectOption({ label: 'Sí' });
+    await expect.poll(contraste).toBe('more');
+    const revisar = async (pantalla: string) => {
+      expect((await revisarConAxe(page, { alto: true })).faltas, pantalla).toEqual([]);
+      await sinScrollHorizontal(page, pantalla);
+    };
+    await revisar('perfil');
+    await new Inicio(page).abrir();
+    await expect(page.getByRole('heading', { level: 1, name: 'Aprende a programar jugando' })).toBeVisible();
+    await revisar('inicio');
+
+    const rust = nivel('rust');
+    await app.abrir(`#nivel-rust--${rust.nivel.id}`);
+    await expect(page.getByRole('heading', { level: 1, name: rust.nivel.title })).toBeVisible();
+    await revisar('lección');
+    await jugador.empezar(rust.nivel.title);
+    for (const ej of (await jugador.ronda(rust)).slice(0, 3)) {
+      await expect(jugador.consigna).toBeVisible();
+      await revisar(`ejercicio ${ej.kind}`);
+      await jugador.responder(ej);
+      await revisar(`corrección de ${ej.kind}`);
+      await jugador.continuar.click();
+    }
+
+    const vim = nivel('vim');
+    await app.abrir(`#nivel-vim--${vim.nivel.id}`);
+    await jugador.empezar(vim.nivel.title);
+    for (const ej of vim.nivel.exercises) {
+      if (ej.kind === 'vim') {
+        await expect(jugador.editorVim).toBeFocused();
+        await revisar('reto de Vim');
+        break;
+      }
+      await jugador.responder(ej);
+      await jugador.continuar.click();
+    }
+
+    const meca = nivel('mecanografia');
+    await app.abrir(`#nivel-mecanografia--${meca.nivel.id}`);
+    await jugador.empezar(meca.nivel.title);
+    await revisar('mecanografía');
+  });
+}

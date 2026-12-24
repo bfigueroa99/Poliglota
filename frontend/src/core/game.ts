@@ -139,7 +139,7 @@ export interface Progress {
   certificates?: Record<string, CertificateRecord>;
   /** La habilidad en cada pista (core/ability.ts): con ella se eligen los ejercicios a la medida. Clave: el id de la pista. */
   ability?: Record<string, Ability>;
-  /** Los ajustes de lectura (reading.ts): tamaño del texto y reducir movimiento. Solo aparece al cambiar uno. */
+  /** Los ajustes de lectura (reading.ts): tamaño del texto, reducir movimiento y contraste. Solo aparece al cambiar uno. */
   reading?: Reading;
   /** La distribución del teclado de la mecanografía (keyboardLayout.ts). Solo aparece al elegir una. */
   keyboard?: KeyboardChoice;

@@ -75,6 +75,7 @@ afterEach(() => {
   // Los ajustes de lectura que la app puso en <html> (ui/reading.ts): la prueba siguiente parte sin ellos.
   delete document.documentElement.dataset.motion;
   delete document.documentElement.dataset.textSize;
+  delete document.documentElement.dataset.contrast;
 });
 
 /** Deja un progreso guardado, como el de alguien que ya jugó (por omisión: ya pasó la bienvenida). */

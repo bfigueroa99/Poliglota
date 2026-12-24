@@ -145,6 +145,19 @@ describe('los ajustes de lectura (#237)', () => {
     expect(savedProgress().reading).toMatchObject({ size: 'normal', motion: 'full' });
   });
 
+  it('el alto contraste se elige en Ajustes, se guarda y se pone en la página', async () => {
+    seedProgress({ xp: 300 });
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    const contrast = screen.getByRole('combobox', { name: 'Alto contraste' });
+    expect(contrast).toHaveValue('auto');
+    expect(document.documentElement.dataset.contrast).toBe('normal');
+    await user.selectOptions(contrast, 'Sí');
+    expect(document.documentElement.dataset.contrast).toBe('more');
+    expect(savedProgress().reading).toMatchObject({ size: 'normal', contrast: 'more' });
+    expect(await axeViolations()).toEqual([]);
+  });
+
   it('lo guardado se pone en la página al abrir la app, antes de entrar a Ajustes', () => {
     seedProgress({ reading: { size: 'large', motion: 'reduce', at: '2026-12-23T12:00:00.000Z' } });
     renderApp('');
