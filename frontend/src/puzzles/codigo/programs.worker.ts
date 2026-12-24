@@ -2,7 +2,7 @@
 // puzzle, el lenguaje y el código; contesta con lo que pasó (games.ts). La página lo termina si tarda demasiado (un
 // bucle que no llama al juego), y entonces arma otro.
 //
-// Sucrase (TypeScript) y Pyodide (Python) se cargan la primera vez que hacen falta, y Python queda cargado para las
+// Sucrase (TypeScript), el revisor de tipos de los talleres y Pyodide (Python) se cargan la primera vez que hacen falta, y Python queda cargado para las
 // corridas siguientes, de cualquier juego: tarda unos segundos en despertar.
 
 import { pythonLoadError } from './errors';
@@ -44,20 +44,36 @@ async function stripTypes(code: string): Promise<string> {
   return transform(code, { transforms: ['typescript'], disableESTransforms: true }).code;
 }
 
+let checker: Promise<typeof import('../../workshops/type-checker')> | null = null;
+
+function loadChecker(id: number) {
+  if (!checker) {
+    post({ id, kind: 'loading' });
+    checker = import('../../workshops/type-checker').then((m) => {
+      m.warmUp();
+      return m;
+    });
+    checker.catch(() => {
+      checker = null;
+    });
+  }
+  return checker;
+}
+
 self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
   const { id, game, puzzleId, lang, code, pyodideBase, data } = e.data;
   try {
     // Lo lento de la primera vez (cargar Python o Sucrase) no cuenta para el tope de tiempo del programa.
     if (lang === 'python') await loadPython(pyodideBase, id);
-    if (lang === 'typescript') await import('sucrase');
+    if (lang === 'typescript') await Promise.all([import('sucrase'), game === 'taller' && loadChecker(id)]);
     post({ id, kind: 'started' });
-    const running = runGame(game, puzzleId, lang, code, { loadPython: () => loadPython(pyodideBase, id), stripTypes }, data);
+    const running = runGame(game, puzzleId, lang, code, { loadPython: () => loadPython(pyodideBase, id), stripTypes, checkTypes: async (source, snippets) => (await loadChecker(id)).checkTypes(source, snippets) }, data);
     if (!running) {
       post({ id, kind: 'failed', message: `No hay un puzzle «${puzzleId}».` });
       return;
     }
     post({ id, kind: 'done', outcome: await running });
   } catch (err) {
-    post({ id, kind: 'failed', message: lang === 'python' ? pythonLoadError(err, navigator.onLine) : err instanceof Error ? err.message : String(err) });
+    post({ id, kind: 'failed', message: lang === 'python' ? pythonLoadError(err, navigator.onLine) : lang === 'typescript' && !navigator.onLine ? 'Para revisar los tipos hace falta bajar TypeScript la primera vez, y no hay conexión.' : err instanceof Error ? err.message : String(err) });
   }
 };

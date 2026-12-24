@@ -4,7 +4,7 @@
 // corren aquí: son funciones del contenido y se evalúan en la página con lo que esto devuelve (grade.ts).
 
 import { show } from '../puzzles/codigo/errors';
-import { describeJsError, fakeConsole, outputCollector, type OutLine, type RunOptions } from '../puzzles/codigo/run';
+import { describeJsError, fakeConsole, outputCollector, strip, type OutLine, type RunOptions } from '../puzzles/codigo/run';
 import type { CallResult, Inspect, Seen, StepRun, WorkshopLang, WValue } from './types';
 
 /** Hasta dónde se mira dentro de una lista o un objeto: más hondo, no es un dato de un taller. */
@@ -13,10 +13,23 @@ const MAX_DEPTH = 20;
 export async function runStep(lang: WorkshopLang, code: string, inspect: Inspect = {}, options: RunOptions = {}): Promise<StepRun> {
   const { output, write } = outputCollector();
   try {
-    return lang === 'python' ? await runPython(code, inspect, write, output, options) : runJavaScript(code, inspect, write, output);
+    if (lang === 'python') return await runPython(code, inspect, write, output, options);
+    if (lang === 'typescript') return await runTypeScript(code, inspect, write, output, options);
+    return runJavaScript(code, inspect, write, output);
   } catch (e) {
     return { output, error: e instanceof Error ? e.message : show(e), vars: {}, calls: [] };
   }
+}
+
+/** Cuántos errores de tipos se muestran de una vez: el primero suele traer a los demás. */
+const MAX_TYPE_ERRORS = 3;
+
+/** Revisa los tipos y, si calzan, corre el programa sin ellos. Con un error de tipos no corre, como `tsc --noEmitOnError`. */
+async function runTypeScript(code: string, inspect: Inspect, write: (kind: OutLine['kind'], text: string) => void, output: OutLine[], options: RunOptions): Promise<StepRun> {
+  if (!options.checkTypes) throw new Error('El revisor de tipos no está disponible aquí');
+  const { errors, snippets } = await options.checkTypes(code, inspect.types);
+  if (errors.length > 0) return { output, error: errors.slice(0, MAX_TYPE_ERRORS).join('\n'), vars: {}, calls: [], types: snippets };
+  return { ...runJavaScript(await strip(code, options), inspect, write, output), types: snippets };
 }
 
 /** El nombre de lo que no es un valor de JSON, para decirlo en una prueba: «undefined», «NaN», «un Map»… */

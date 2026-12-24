@@ -281,7 +281,8 @@ class IssueTests(TestCase):
             self.save(levels=levels, workshops=done, exams={"python": passed_exam(passedAt="2026-12-10T00:00:00.000Z")}, certificates=claim)
             res = self.issue("python")
             self.assertEqual(res.status_code, 409, res.content)
-            self.assertIn(f"Faltan {len(dated)} taller(es) o lab(s).", res.json()["errors"])
+            new = [wid for wid in dated if WORKSHOPS[wid][0] == "python"]
+            self.assertIn(f"Faltan {len(new)} taller(es) o lab(s).", res.json()["errors"])
 
     def test_what_is_not_published_yet_is_asked_of_nobody(self):
         """Lo que está solo en dev lleva `None` (lo fecha `loop.py fechar` al promover): no se le pide a nadie, apruebe

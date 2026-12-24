@@ -24,6 +24,8 @@ WORKSHOPS = {
     "ficha-de-tripulante": ("javascript", 1),
     "inventario-de-la-bodega": ("javascript", 10),
     "raciones-del-viaje": ("javascript", 1),
+    "manifiesto-de-carga": ("typescript", 10),
+    "control-de-acoplamiento": ("typescript", 1),
     "calculadora-de-combustible": ("python", 9),
     "turnos-de-guardia": ("python", 1),
     "lecturas-de-sensores": ("python", 9),
@@ -34,6 +36,8 @@ WORKSHOPS = {
 # explicaba. `None` mientras está solo en dev: no se le pide a nadie hasta que `loop.py fechar`, al promover, le pone la
 # fecha de la promoción (#254); así el error, si lo hay, es no pedir. Es `since` en src/workshops/list.ts y en el fixture.
 WORKSHOP_SINCE: dict[str, datetime | None] = {
+    "manifiesto-de-carga": None,
+    "control-de-acoplamiento": None,
     "lecturas-de-sensores": None,
     "registro-de-averias": None,
 }

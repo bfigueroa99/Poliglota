@@ -12,6 +12,8 @@
     { "id": "ficha-de-tripulante", "track": "javascript", "steps": 1 },
     { "id": "inventario-de-la-bodega", "track": "javascript", "steps": 10 },
     { "id": "raciones-del-viaje", "track": "javascript", "steps": 1 },
+    { "id": "manifiesto-de-carga", "track": "typescript", "steps": 10, "since": null },
+    { "id": "control-de-acoplamiento", "track": "typescript", "steps": 1, "since": null },
     { "id": "calculadora-de-combustible", "track": "python", "steps": 9 },
     { "id": "turnos-de-guardia", "track": "python", "steps": 1 },
     { "id": "lecturas-de-sensores", "track": "python", "steps": 9, "since": null },

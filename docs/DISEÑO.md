@@ -590,10 +590,10 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     emulada, el kit dibuja en un canvas 2D a 12 cuadros por segundo. El titular es un `span` propio, para que React no
     escriba encima de lo que el kit está descifrando. Con movimiento reducido el kit deja una imagen quieta. La CSP no
     cambia (el campo corre en el hilo de la página, sin workers de `blob:`).
-- **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): ocho juegos que usan
-  lo aprendido en las pistas de otra forma, ocho puzzles cada uno (doce las Transmisiones): el Laberinto Vim, el
-  Crucigrama de regex, las Tuberías de Bash, la Carrera contra el fantasma, el Invernadero, la Fábrica, el Banco de
-  pruebas y las Transmisiones (más abajo).
+- **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): diez juegos que usan
+  lo aprendido en las pistas de otra forma, ocho puzzles cada uno (doce las Transmisiones y tres el Misterio
+  SQL): el Laberinto Vim, el Crucigrama de regex, las Tuberías de Bash, las Ramas de Git, la Carrera contra el fantasma,
+  el Invernadero, la Fábrica, el Banco de pruebas, las Transmisiones y el Misterio SQL.
   - *Un contrato para todos* (`puzzles/types.ts`): cada tipo trae sus puzzles (id, título, dificultad de 1 a 3) y un
     componente que juega uno y avisa con `onSolved({ stars, detail })`. La sección los muestra todos igual: el
     índice, el «Cómo se juega» (el `howTo` del tipo, plegable; abierto la primera vez que se juega ese tipo, y una sola
@@ -614,7 +614,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Racha*: la sostiene resolver un puzzle por primera vez o mejorar sus estrellas, porque eso es aprender; repetirlo
     no, como repetir un nivel dominado.
   - *Logros*: «Primer puzzle», «Todo terreno» (uno de cada tipo; el pedido decía «Puzzlero», que no es neutro en
-    género) y «Mente maestra» (todos con 3 estrellas: 68 desde el Banco de pruebas y las Transmisiones).
+    género) y «Mente maestra» (todos con 3 estrellas; el número sale del catálogo, y quien ya lo tiene no lo pierde cuando llega un juego nuevo).
   - *En el progreso*: `puzzles`, con clave `tipo/id` y valor `{ stars, at }` (las mejores estrellas y la fecha de la
     primera vez). La fusión entre dispositivos se queda con las mejores estrellas y la fecha más vieja; el servidor
     la valida estricta (tipos conocidos, ids en kebab-case, hasta 500 entradas) y `parseProgress` descarta solo las
@@ -784,6 +784,18 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Lo que no se llevó*: mentoría humana, foros, soluciones de otras personas, rating y rondas en vivo (comunidad y
     presión: no-metas), etiquetas por empresa y certificaciones. La ronda contra el reloj en solitario llegó después
     (#316, abajo); quedan abiertos los diseños para replicar en HTML y CSS (`docs/replica/retos/parity.md`).
+- **Ramas de Git** (#315, como Learn Git Branching; `puzzles/ramas/`): escribir comandos hasta que el grafo de commits
+  quede como el objetivo.
+  - *Sin Git de verdad*: `repo.ts` es un modelo puro con `commit`, `branch`, `switch`, `checkout`, `merge` y `rebase`.
+    `git.json` guarda 51 secuencias corridas con Git (11 a mano y 40 al azar; `generate-git.mjs` las rehace), y las
+    pruebas exigen el mismo grafo y que falle lo mismo. No hay archivos, así que nunca hay conflictos. Un rebase sobre una
+    historia con merges se rechaza y lo dice: Git elige un orden que aquí sería una sorpresa.
+  - *Cuándo está resuelto*: los dos grafos se comparan por su forma (`compare`). No importan los ids nuevos, el orden en
+    que se crearon ni lo que quedó sin rama; sí las ramas, `HEAD` y que una copia de un rebase sea copia de lo mismo.
+  - *El dibujo* es el de `git log --graph`: un commit por fila, así las etiquetas nunca se pisan y cabe en un teléfono.
+    Las filas son una lista con una frase por commit para el lector de pantalla, y el SVG solo pone las líneas.
+  - *Estrellas* por comandos, contra la solución que se enseña. Un comando que falla no cuenta y «Deshacer» descuenta:
+    probar es la forma de aprender esto. En dos retos hay un truco que baja del par, y vale.
 - **Trampas** (`kind: "trap"`; `exercises/TrapView.tsx` y `exercises/TrapScene.tsx`), a pedido: el dueño mostró
   los videos de 99bugs.dev, donde un personaje cae en una trampa por un error sutil del código, y pidió puzzles así
   dentro de las lecciones. Se tomó el formato (código con un error clásico y su consecuencia a la vista) y no sus
@@ -920,6 +932,13 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   (`workshops/run.ts`); las pruebas, funciones del contenido, corren en la página con eso. Así el worker no carga el
   contenido, y una prueba de Vitest exige que cada paso falle con su código de partida y pase con su solución. Solo
   los pasos de sintaxis («usa una plantilla») miran el código, y sin comentarios ni textos (`codeOnly`).
+  - *TypeScript con el compilador de verdad* (#309, `workshops/type-checker.ts`): Sucrase solo quita los tipos, y sin
+    revisarlos quien aprende no vería nunca un error de tipos. Primero se revisa y, si algo no calza, el programa no
+    corre: se dicen hasta tres errores, con su línea y los mensajes en español del propio compilador. Las pruebas miran
+    los tipos y no cómo se escribieron: cada paso trae fragmentos (`Inspect.types`) que tienen que calzar, o dar error,
+    puestos después del programa. El compilador con sus bibliotecas pesa 1,1 MB comprimido: lo baja solo el worker, la
+    primera vez que se comprueba uno de estos talleres, y el service worker lo guarda entonces y no al instalar
+    (`onDemand`). El Banco de pruebas y los juegos siguen sin revisar tipos.
 - **Una certificación que el servidor respalda**: el navegador decide cuándo se reclama, pero el código para
   comprobarla lo emite Django mirando el progreso guardado y el contenido de la pista. El examen se rinde en la app,
   sin vigilancia y con un compromiso de honestidad: Políglota no vigila a nadie, así que el certificado dice qué

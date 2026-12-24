@@ -2733,3 +2733,27 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207 (sigue abierto)
 - PR: #327
 - Siguiente: de #207, `n`/`N` con una coincidencia de ancho cero en el salto de línea (`/$`, `?$`), como el `searchit` de Vim.
+
+## Loop 194 · ISSUE · 2026-12-24
+- Qué: «Ramas de Git», un puzzle de ocho retos que se resuelve escribiendo comandos hasta que el grafo de commits quede como el objetivo.
+- Por qué: issue #315.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 3964, backend: tests: 393`. 300 secuencias (56 guardadas en la prueba) dan el mismo grafo que Git 2.43 (`generate-git.mjs`); e2e `ramas` (3 passed, a 320 px, con axe). Puerta final: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), no bloqueó; 4 hallazgos y 7 menores, todos arreglados (`checkout HEAD` soltaba HEAD, `-m"…"` pegado se rechazaba, `-c` y `-b` no tomaban la palabra que sigue, `-` sin explicación), con 5 secuencias nuevas contra Git. Se deja a propósito que dé igual el orden de los padres de un merge.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no; revisión: subagente (opus) · high
+- Skills: accessibility-engineering (de turno, reserva: auth-and-authorization no calza): su revisión visual con colores forzados encontró que el grafo podía quedar del color del fondo.
+- Issues: #315
+- PR: #328
+- Siguiente: ISSUE #309: un taller y un lab de TypeScript.
+
+## Loop 196 · ISSUE · 2026-12-24
+- Qué: Talleres suma TypeScript, con un taller de 10 pasos («Manifiesto de carga») y un lab («Control de acoplamiento»), revisados con el compilador de verdad.
+- Por qué: issue #309.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4159`. Cada paso falla con su partida y pasa con su solución; pantalla con axe; e2e `talleres` (8 passed). Puerta final: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), no bloqueó; 5 hallazgos. Arreglados con su prueba: `// @ts-nocheck` y los campos `any` hacían pasar pasos mal tipados, un fragmento calzaba con el programa roto, y el revisor guardado se perdía a las dos actualizaciones. Se deja que `readonly Cargo[]` no valga por `Cargo[]`: el paso pide ese tipo.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no; revisión: subagente (opus) · high
+- Skills: plain-language (de turno): tres textos del taller, más cortos.
+- Issues: #309
+- PR: #329
+- Siguiente: ISSUE #310: un taller y un lab de SQL.

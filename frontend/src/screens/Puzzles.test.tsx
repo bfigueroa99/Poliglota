@@ -65,10 +65,10 @@ describe('el índice', () => {
     renderApp('#puzzles');
     // La sección se carga aparte (React.lazy): la primera vez llega un momento después.
     expect(await screen.findByRole('heading', { level: 1, name: 'Puzzles' })).toBeInTheDocument();
-    expect(screen.getByText(/de 71 puzzles resueltos/)).toHaveTextContent('2 de 71 puzzles resueltos · 5 de 213 estrellas');
+    expect(screen.getByText(/de 79 puzzles resueltos/)).toHaveTextContent('2 de 79 puzzles resueltos · 5 de 237 estrellas');
     expect(await axeViolations()).toEqual([]);
 
-    const names = ['Laberinto Vim', 'Crucigrama de regex', 'Tuberías de Bash', 'Carrera contra el fantasma', 'Invernadero', 'Fábrica', 'Banco de pruebas'];
+    const names = ['Laberinto Vim', 'Crucigrama de regex', 'Tuberías de Bash', 'Ramas de Git', 'Carrera contra el fantasma', 'Invernadero', 'Fábrica', 'Banco de pruebas'];
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([...names, 'Transmisiones', 'Misterio SQL']);
     for (const name of names) {
       const section = kindSection(name);
@@ -298,6 +298,11 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     await solved(30);
     expect(savedProgress().puzzles?.[`misterio/${mystery.id}`]).toMatchObject({ stars: 3 });
 
+    // Ramas de Git: los dos comandos de la solución.
+    await open('Ramas de Git', 'Una rama para probar');
+    await user.type(screen.getByRole('textbox', { name: 'Tu comando' }), 'git switch -c radar{Enter}git commit{Enter}');
+    await solved(30);
+
     // Fantasma: el texto sin errores, mucho antes que el rival de la primera vez. Con eso, uno de cada tipo.
     const ghost = GHOST_PUZZLES[0];
     await open('Carrera contra el fantasma', ghost.title);
@@ -306,16 +311,16 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     await solved(30, 'Todo terreno');
 
     const saved = savedProgress();
-    expect(saved.xp).toBe(270);
+    expect(saved.xp).toBe(300);
     expect(Object.keys(saved.puzzles ?? {}).sort()).toEqual(
-      ['fantasma/haiku-del-bug', KEY, `regex/${cross.id}`, 'tuberias/paginas-perdidas', `invernadero/${row.id}`, `fabrica/${cinta.id}`, `banco/${kata.id}`, `transmisiones/${day.id}`, `misterio/${mystery.id}`].sort(),
+      ['fantasma/haiku-del-bug', KEY, `regex/${cross.id}`, 'tuberias/paginas-perdidas', 'ramas/primera-rama', `invernadero/${row.id}`, `fabrica/${cinta.id}`, `banco/${kata.id}`, `transmisiones/${day.id}`, `misterio/${mystery.id}`].sort(),
     );
     expect(Object.values(saved.puzzles ?? {}).every((r) => r.stars === 3 && !Number.isNaN(Date.parse(r.at)))).toBe(true);
     expect(saved.achievements).toHaveProperty('todo-terreno');
-    // Resolver algo nuevo sostiene la racha; las misiones vieron nueve aciertos.
+    // Resolver algo nuevo sostiene la racha; las misiones vieron diez aciertos.
     expect(saved.streak.count).toBe(1);
-    expect(saved.quests?.counts.right).toBe(9);
-    expect(screen.getByText(/de 71 puzzles resueltos/)).toHaveTextContent('9 de 71 puzzles resueltos · 27 de 213 estrellas');
+    expect(saved.quests?.counts.right).toBe(10);
+    expect(screen.getByText(/de 79 puzzles resueltos/)).toHaveTextContent('10 de 79 puzzles resueltos · 30 de 237 estrellas');
   });
 });
 

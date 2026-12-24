@@ -10,6 +10,7 @@ import { GHOST_PUZZLES } from '../../src/puzzles/fantasma/puzzles';
 import { INVERNADERO } from '../../src/puzzles/invernadero/puzzles';
 import { LABERINTOS } from '../../src/puzzles/laberinto/data';
 import { CASES } from '../../src/puzzles/misterio/cases';
+import { PUZZLES as RAMAS } from '../../src/puzzles/ramas/puzzles';
 import { REGEX_PUZZLES } from '../../src/puzzles/regex/puzzles';
 import { TRANSMISIONES } from '../../src/puzzles/transmisiones/days';
 import { PUZZLES as TUBERIAS } from '../../src/puzzles/tuberias/puzzles';
@@ -23,6 +24,7 @@ const PRIMEROS = [
   { tipo: 'Laberinto Vim', clave: `laberinto/${LABERINTOS[0].id}`, titulo: LABERINTOS[0].title, xp: puzzleValue(LABERINTOS[0].difficulty, 3), resolver: (s: Puzzles) => s.laberinto(LABERINTOS[0]) },
   { tipo: 'Crucigrama de regex', clave: `regex/${REGEX_PUZZLES[0].id}`, titulo: REGEX_PUZZLES[0].title, xp: puzzleValue(REGEX_PUZZLES[0].difficulty, 3), resolver: (s: Puzzles) => s.crucigrama(REGEX_PUZZLES[0]) },
   { tipo: 'Tuberías de Bash', clave: `tuberias/${TUBERIAS[0].id}`, titulo: TUBERIAS[0].title, xp: puzzleValue(TUBERIAS[0].difficulty, 3), resolver: (s: Puzzles) => s.tuberia(TUBERIAS[0]) },
+  { tipo: 'Ramas de Git', clave: `ramas/${RAMAS[0].id}`, titulo: RAMAS[0].title, xp: puzzleValue(RAMAS[0].difficulty, 3), resolver: (s: Puzzles) => s.ramas(RAMAS[0].solution) },
   { tipo: 'Invernadero', clave: `invernadero/${INVERNADERO[0].id}`, titulo: INVERNADERO[0].title, xp: puzzleValue(INVERNADERO[0].difficulty, 3), resolver: (s: Puzzles) => s.invernadero(INVERNADERO[0]) },
   { tipo: 'Fábrica', clave: `fabrica/${FABRICA[0].id}`, titulo: FABRICA[0].title, xp: puzzleValue(FABRICA[0].difficulty, 3), resolver: (s: Puzzles) => s.fabrica(FABRICA[0]) },
   { tipo: 'Banco de pruebas', clave: `banco/${KATAS[0].id}`, titulo: KATAS[0].title, xp: puzzleValue(KATAS[0].difficulty, 3), resolver: (s: Puzzles) => s.banco(KATAS[0].solutions[0].javascript) },
@@ -68,7 +70,7 @@ test('el primer puzzle de cada tipo se resuelve con el teclado de verdad y guard
   const misiones = progreso?.quests?.done.length ?? 0;
   expect(progreso?.xp).toBe(PRIMEROS.reduce((n, p) => n + p.xp, 0) + misiones * QUEST_XP);
   expect(Object.keys(progreso?.achievements ?? {})).toEqual(expect.arrayContaining(['primer-puzzle', 'todo-terreno']));
-  await expect(page.getByText(/de 71 puzzles resueltos/)).toContainText('9 de 71 puzzles resueltos');
+  await expect(page.getByText(/de 79 puzzles resueltos/)).toContainText('10 de 79 puzzles resueltos');
 });
 
 for (const ancho of [360, 390]) {

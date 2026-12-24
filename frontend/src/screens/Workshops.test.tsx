@@ -12,6 +12,7 @@ import { axeViolations, renderApp, savedProgress, seedProgress } from '../test/u
 import { findWorkshop } from '../workshops/index';
 
 const BITACORA = findWorkshop('bitacora-de-a-bordo')!;
+const MANIFIESTO = findWorkshop('manifiesto-de-carga')!;
 const FICHA = findWorkshop('ficha-de-tripulante')!;
 
 const editor = () => screen.getByRole('textbox', { name: /Tu código/ });
@@ -35,6 +36,7 @@ describe('el índice de los talleres', () => {
     expect(within(js).getByRole('link', { name: /Taller Bitácora de a bordo .*Paso 4 de 8/ })).toHaveAttribute('href', '#taller-bitacora-de-a-bordo');
     expect(within(js).getByRole('link', { name: /Lab Ficha de tripulante .*Sin empezar/ })).toBeInTheDocument();
     expect(within(js).getByRole('link', { name: 'certificación de JavaScript' })).toHaveAttribute('href', '#certificacion-javascript');
+    expect(within(screen.getByRole('region', { name: 'TypeScript' })).getByRole('link', { name: /Lab Control de acoplamiento/ })).toHaveAttribute('href', '#taller-control-de-acoplamiento');
     expect(screen.getByRole('region', { name: 'Python' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Talleres' })).toHaveAttribute('aria-current', 'page');
     expect(await axeViolations()).toEqual([]);
@@ -77,6 +79,27 @@ describe('un paso de un taller', () => {
     expect(editor()).toHaveValue(BITACORA.steps[0].solution);
     expect(tests()[0]).toHaveTextContent('Esperando:');
   });
+
+  it('en TypeScript, un error de tipos se lee en español en la consola y en el aviso; corregido, pasa', async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    renderApp('#taller-manifiesto-de-carga');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Manifiesto de carga' })).toBeInTheDocument();
+    expect(editor()).toHaveAccessibleName('Tu código · TypeScript');
+    expect(editor()).toHaveAccessibleDescription(/Los tipos se revisan antes de correr\.$/);
+    await replaceCode(user, MANIFIESTO.steps[0].solution.replace('= 40', '= "40"'));
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    const why = "Línea 3: error de tipos: El tipo 'string' no se puede asignar al tipo 'number'.";
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Consola' })).toHaveTextContent(why), { timeout: 20_000 });
+    expect(screen.getByRole('status')).toHaveTextContent(`Los tipos no calzan: ${why}`);
+    expect(savedProgress().workshops).toBeUndefined();
+    expect(await axeViolations()).toEqual([]);
+
+    await replaceCode(user, MANIFIESTO.steps[0].solution);
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    expect(await screen.findByRole('button', { name: 'Seguir al paso 2' }, { timeout: 10_000 })).toBeInTheDocument();
+    expect(savedProgress().workshops?.['manifiesto-de-carga']?.steps).toBe(1);
+  }, 30_000);
 
   it('al pasar, comenta el estilo del código sin bloquear; con el código limpio no dice nada', async () => {
     seedProgress();

@@ -12,10 +12,13 @@ import { BRIDGES } from '../puzzles/codigo/build-bridge';
 import { pyodideDir } from '../puzzles/codigo/pyodide-files';
 import type { OfflineConfig } from './worker';
 
+/** El compilador de TypeScript con sus mensajes (workshops/type-checker.ts): pesa y solo lo usan sus talleres. */
+const onDemand = (file: string) => /^assets\/type-checker-[\w-]+\.js$/.test(file);
+
 /** De los archivos del build, los que se guardan al instalar. Una lista de lo que sí: lo que se agregue al build no entra solo. */
 export function offlineFiles(built: readonly string[]): string[] {
   const wanted = (file: string) =>
-    (file.startsWith('assets/') && !file.startsWith(pyodideDir()) && !file.endsWith('.map')) ||
+    (file.startsWith('assets/') && !file.startsWith(pyodideDir()) && !onDemand(file) && !file.endsWith('.map')) ||
     file.startsWith('icons/') ||
     file === 'manifest.webmanifest' ||
     Object.hasOwn(BRIDGES, file);
@@ -57,7 +60,7 @@ export async function writeWorker(dir: string): Promise<string[]> {
   const chunk = result.output.find((o) => o.type === 'chunk');
   if (!chunk || chunk.type !== 'chunk') throw new Error('No se pudo armar sw.js');
   const version = versionOf(chunk.code, files.map((file) => [file, read(dir, file)] as const));
-  const config: OfflineConfig = { version, files, python: pyodideDir() };
+  const config: OfflineConfig = { version, files, python: pyodideDir(), onDemand: built.filter(onDemand).sort() };
   writeFileSync(join(dir, 'sw.js'), `// El service worker de Políglota (frontend/src/pwa/). Lo arma el build: no se edita a mano.\nconst OFFLINE_CONFIG = ${JSON.stringify(config)};\n${chunk.code}`);
   return files;
 }

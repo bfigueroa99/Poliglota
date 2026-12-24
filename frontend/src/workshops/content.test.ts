@@ -43,8 +43,8 @@ describe('el contenido de los talleres', () => {
     }
   });
 
-  it('los nombres que mira un paso de JavaScript no son de la página ni del worker', () => {
-    for (const w of WORKSHOPS.filter((x) => x.lang === 'javascript')) {
+  it('los nombres que mira un paso de JavaScript o TypeScript no son de la página ni del worker', () => {
+    for (const w of WORKSHOPS.filter((x) => x.lang !== 'python')) {
       for (const s of w.steps) {
         for (const n of [...(s.inspect?.vars ?? []), ...(s.inspect?.calls ?? []).map((c) => c.fn)]) {
           // `name`, `status` o `length` existen en `self`: un programa que no los declare los vería igual.

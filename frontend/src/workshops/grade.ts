@@ -1,7 +1,7 @@
 // Califica un paso con lo que hizo el programa (StepRun), y las ayudas con que el contenido escribe sus pruebas sin
 // repetir cómo se lee una variable, una llamada o la salida.
 
-import type { CallResult, Seen, StepRun, WorkshopStep, WValue } from './types';
+import type { CallResult, Seen, StepRun, WorkshopLang, WorkshopStep, WValue } from './types';
 
 export interface TestResult {
   text: string;
@@ -64,6 +64,21 @@ export function callPrinted(run: StepRun, i: number): string[] {
   return c?.ok ? c.printed.map((l) => l.trimEnd()) : [];
 }
 
+/** Si el fragmento número `i` del paso (`inspect.types`) calza con los tipos de un programa sin errores propios. */
+export const typed = (run: StepRun, i: number) => run.error === null && run.types?.[i] === true;
+
+/**
+ * Si el fragmento número `i` da un error de tipos, como debe. Un programa con errores propios no cuenta: ahí todo falla.
+ */
+export const rejected = (run: StepRun, i: number) => run.error === null && run.types?.[i] === false;
+
+/**
+ * Un fragmento que calza solo si `name` tiene exactamente ese tipo: ni más ancho, ni más angosto, ni `any`. Para una variable de tipo
+ * unión no sirve: TypeScript la angosta al valor que se le puso (`const d: Dock = "sur"` es `"sur"`).
+ */
+export const exactly = (name: string, type: string) =>
+  `type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false; const same: Same<typeof ${name}, ${type}> = true;`;
+
 /** Dos valores iguales: las listas y los objetos, por contenido (el orden de las claves no importa). */
 export function same(a: WValue | undefined, b: WValue): boolean {
   if (a === undefined) return false;
@@ -86,9 +101,9 @@ export const near = (a: WValue | undefined, b: number, tolerance = 1e-9) => type
  * texto o de un comentario no cuenta. Para JavaScript y Python (los dos usan `#` o `//` y las mismas comillas, salvo
  * las triples de Python, que también se quitan).
  */
-export function codeOnly(code: string, lang: 'javascript' | 'python'): string {
+export function codeOnly(code: string, lang: WorkshopLang): string {
   const strings = /"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`/g;
   const comments = lang === 'python' ? /#.*$/gm : /\/\/.*$|\/\*[\s\S]*?\*\//gm;
   // Primero los textos (un `#` dentro de un texto no es un comentario), dejando las comillas para no pegar palabras.
-  return code.replace(strings, (m) => (lang === 'javascript' && m.startsWith('`') ? m : '""')).replace(comments, '');
+  return code.replace(strings, (m) => (lang !== 'python' && m.startsWith('`') ? m : '""')).replace(comments, '');
 }
