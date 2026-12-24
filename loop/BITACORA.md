@@ -2721,3 +2721,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #316
 - PR: #326
 - Siguiente: ISSUE #315: Ramas de Git, un puzzle con comandos.
+
+## Loop 191 · ISSUE · 2026-12-24
+- Qué: el editor de Vim suma `gn` y `gN` (copia de `current_search` de Vim, `frontend/src/vim/gn.ts`). En normal seleccionan la coincidencia, en visual agrandan la selección y con un operador la toman entera (`cgn` + `.` cambia una por una). Esc en visual deja como columna deseada la del cursor (`nv_esc`). `docs/CONTENIDO.md` los lista.
+- Por qué: issue #207, de la lista que le sumó la tercera pasada de Falcon. Elegí entre los 8 pedidos libres con ICE; #311 lo tenía la otra corrida.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 392, frontend: tests: 3945`. En `engine.test.ts`, 76 filas sacadas de Vim 9.1 con `loop.py vim --casos`: sin el cambio fallan 72 y, sobre el primer commit, las 10 de la revisión. Al azar contra Vim: 1500 casos con patrones normales dan 7 diferencias, todas de un `d` que queda a medio escribir en Vim, con texto y cursor iguales. 800 con patrones de ancho cero dan 3, anteriores a este cambio (`n`/`N` y `d` en visual, en #207). 500 de visual con Esc y `j`/`k` dan 3 diferencias, contra 106 de `dev`, sin regresiones. `99999gN` con `/.` en 2000 líneas: 51 ms. Puerta tras la revisión: `PUERTA VERDE · sello guardado (con 1 archivos repetidos aislados por carga)`; fue un rojo de carga, `src/screens/Workshops.test.tsx` pasó aislado. Puerta tras integrar `origin/dev`: `verificar: VERDE (122 s)`. `npx playwright test --trace off` completa, con flock: `137 passed (3.2m)`. En Chromium a 390 px, en «Vim libre», `/len<CR>gggn` muestra VISUAL sobre «len» y `cgnLENG<Esc>..` las cambia.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`): nada bloqueante. Pidió dos arreglos, ya hechos con sus filas: `gn<Esc>j` no seguía la columna (Esc no ponía la columna deseada, y `v$<Esc>j` fallaba igual en `dev`), y `dvgn`/`dVgn` cambiaban la coincidencia. Menores, también hechos: `gN` costaba O(cuenta × coincidencias) (4 s), y `G$dgn2.` no repetía porque un `dgn` sin nada que borrar no quedaba para `.`. Lo de antes que encontró va a #207.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: test-driven-development (fija: las filas se vieron fallar antes); product-lens (de turno, modo 4 ICE): elegir #207 entre los 8 pedidos; saltadas idempotency-and-side-effects y performance-optimization (no calzan con el motor de Vim).
+- Issues: Refs #207 (sigue abierto)
+- PR: #327
+- Siguiente: de #207, `n`/`N` con una coincidencia de ancho cero en el salto de línea (`/$`, `?$`), como el `searchit` de Vim.
