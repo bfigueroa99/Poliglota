@@ -17,6 +17,7 @@ Políglota no pide la edad, así que puede haber menores jugando: ante la duda, 
   si los hubiera dejado, y su código viejo dice lo mismo que uno mal escrito.
 """
 
+import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
@@ -25,6 +26,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.db.models.fields.json import KeyTransform
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 
 from progress.certification import is_code, new_code
 from progress.models import Progress
@@ -192,8 +194,16 @@ def cancel_invite(user) -> None:
     FriendInvite.objects.filter(user=user).delete()
 
 
+def _request_id(code: str) -> uuid.UUID:
+    """El id de la solicitud que deja un código: siempre el mismo, para reconocer al que la repite, y tan imposible de
+    adivinar como uno al azar (lleva la clave del servidor)."""
+    return uuid.UUID(bytes=salted_hmac("friends.request", code, algorithm="sha256").digest()[:16], version=4)
+
+
 def redeem(user, typed: str) -> None:
-    """`user` usa el código que alguien le dio: queda la solicitud, que esa persona tiene que aceptar."""
+    """`user` usa el código que alguien le dio: queda la solicitud, que esa persona tiene que aceptar. Repetirlo
+    deja lo mismo: si la respuesta se perdió en el camino, quien vuelve a mandar su código ya usado no recibe un error
+    (salvo que ya hubiera otra solicitud entre los dos: ese código no dejó ninguna que lo recuerde)."""
     code = "".join(typed.split()).replace("-", "").upper()
     if not is_code(code):
         raise Refused(BAD_CODE, 404)
@@ -204,6 +214,9 @@ def redeem(user, typed: str) -> None:
         _lock(user.pk, owner)
         if _opted_out(user.pk):
             raise Refused(OPTED_OUT)
+        # La misma persona con el código que ya usó. Va antes del tope: esa solicitud puede ser la que lo llenó.
+        if _mine(user).filter(guest=user, public_id=_request_id(code)).exists():
+            return
         # Lo que ocupa lugar a quien pide: sus amistades y lo que ya pidió. Va antes de mirar el código: así la
         # respuesta depende solo de él.
         if _mine(user).filter(Q(accepted_on__isnull=False) | Q(guest=user)).count() >= MAX_FRIENDS:
@@ -225,7 +238,7 @@ def redeem(user, typed: str) -> None:
         if current is None:
             # Una solicitud vencida entre los dos ocuparía el lugar de la pareja.
             both.delete()
-            Friendship.objects.create(inviter_id=owner, guest=user)
+            Friendship.objects.create(public_id=_request_id(code), inviter_id=owner, guest=user)
         invite.delete()
 
 
@@ -237,12 +250,15 @@ def _find(rows, public_id) -> Friendship:
 
 
 def accept(user, public_id) -> None:
-    """La segunda aceptación: solo quien creó el código, y solo una solicitud vigente."""
-    waiting = _mine(user).filter(inviter=user, accepted_on__isnull=True)
+    """La segunda aceptación: solo quien creó el código, y solo una solicitud vigente. Aceptar otra vez la que ya
+    aceptó no cambia nada, ni el día desde el que cuentan."""
+    received = _mine(user).filter(inviter=user)
     with transaction.atomic():
-        row = _find(waiting, public_id)
+        row = _find(received, public_id)
         _lock(user.pk, row.guest_id)
-        row = _find(waiting, public_id)  # Mientras esperaba, quien la mandó pudo retirarla.
+        row = _find(received, public_id)  # Mientras esperaba, quien la mandó pudo retirarla.
+        if row.accepted_on:
+            return
         # Bloquear y dejar de compartir borran la solicitud, así que aquí no debería quedar ninguna: esto es por si acaso.
         if _blocked(user.pk, row.guest_id) or _opted_out(user.pk) or _opted_out(row.guest_id):
             raise Refused(NOT_FOUND, 404)
@@ -251,7 +267,7 @@ def accept(user, public_id) -> None:
         if _friends_count(row.guest) >= MAX_FRIENDS:
             raise Refused(CANNOT_ACCEPT)
         # Retirarla no espera el candado: si alcanzó a borrarla, aquí no hay nada que aceptar.
-        if not waiting.filter(pk=row.pk).update(accepted_on=timezone.localdate()):
+        if not received.filter(pk=row.pk).update(accepted_on=timezone.localdate()):
             raise Refused(NOT_FOUND, 404)
 
 
