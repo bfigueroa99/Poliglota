@@ -1024,7 +1024,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   lenguajes en el navegador.
 - Del recon de los sitios de práctica (`docs/replica/retos/parity.md`): diseños para replicar en HTML y CSS.
 - Más ejercicios `fix` (arreglar el error escribiendo la línea corregida, #311 y #312): hay uno por mundo en Python,
-  JavaScript, TypeScript, Go y Rust; faltan C, SQL, Bash, React y las pistas de computación.
+  JavaScript, TypeScript, Go y Rust, y en cada nivel de Java; faltan C, SQL, Bash, React y las pistas de computación.
 - Más retroalimentación por opción equivocada en el contenido (el formato ya existe: `feedback`).
 - Más pistas (C++, Haskell, Kotlin…) y más mundos en las que tienen tres.
 - La vista 3D: medir el recorrido en GPUs de verdad (integradas y de teléfono) con `capturar.mjs` de la skill

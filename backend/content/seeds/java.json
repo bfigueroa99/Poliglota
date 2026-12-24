@@ -234,7 +234,9 @@
                 "double promedio = ((double) a + b) / 2;",
                 "double promedio = ((double) (a + b)) / 2;",
                 "double promedio = (double)(a + b) / 2.0;",
-                "var promedio = (a + b) / 2.0;"
+                "var promedio = (a + b) / 2.0;",
+                "double promedio = (a + b) / 2f;",
+                "double promedio = (a + b) / 2.0f;"
               ],
               "lineFeedback": {
                 "0": "Los datos son enteros y está bien: lo que hay que mirar es la división.",
@@ -1332,7 +1334,7 @@
             },
             {
               "kind": "order",
-              "prompt": "Ordena la clase que cuenta cuántos boletos se han vendido.",
+              "prompt": "Ordena la clase: el contador, el constructor que lo sube y el método que lo devuelve.",
               "explain": "El contador es `static`, uno solo para todos. El constructor lo sube y un método `static` lo cuenta sin necesitar un boleto.",
               "lines": [
                 "class Boleto {",
@@ -1395,7 +1397,6 @@
               "answers": [
                 "int puntos = 0;",
                 "int puntos;",
-                "private int puntos = 0;",
                 "public int puntos = 0;",
                 "protected int puntos = 0;"
               ],
@@ -1431,7 +1432,7 @@
         {
           "id": "listas-y-null",
           "title": "ArrayList, equals y null",
-          "lesson": "### Una lista que crece\n\nUn arreglo tiene largo fijo. `ArrayList` crece sola, y viene en `java.util`:\n\n```java\nimport java.util.ArrayList;\n\nArrayList<String> pilotos = new ArrayList<>();\npilotos.add(\"Ana\");\npilotos.add(\"Beto\");\npilotos.get(0);        // \"Ana\"\npilotos.size();        // 2\npilotos.contains(\"Ana\");  // true\n```\n\nEntre `<>` va el tipo de lo que guarda, y tiene que ser una clase: para enteros es `Integer`, no `int`.\n\n### `null` es «no hay objeto»\n\nUna variable de objeto puede valer `null`. Pedirle algo a `null` lanza `NullPointerException`, el error más famoso de Java. Se pregunta antes: `if (p != null)`.\n\n### `==` contra `equals`, otra vez\n\nCon cualquier objeto, `==` pregunta si son el mismo. Y `equals`, en una clase tuya, hace **lo mismo que `==`** hasta que le digas qué es ser iguales:\n\n```java\nclass Punto {\n    int x;\n    Punto(int x) { this.x = x; }\n\n    @Override\n    public boolean equals(Object o) {\n        return o instanceof Punto p && p.x == x;\n    }\n\n    @Override\n    public int hashCode() { return x; }\n}\n```\n\n> Si escribes `equals`, escribe también `hashCode`: dos objetos iguales tienen que dar el mismo, o un `HashMap` no los encuentra.",
+          "lesson": "### Una lista que crece\n\nUn arreglo tiene largo fijo. `ArrayList` crece sola, y viene en `java.util`:\n\n```java\nimport java.util.ArrayList;\n\nArrayList<String> pilotos = new ArrayList<>();\npilotos.add(\"Ana\");\npilotos.add(\"Beto\");\npilotos.get(0);        // \"Ana\"\npilotos.size();        // 2\npilotos.contains(\"Ana\");  // true\n```\n\nEntre `<>` va el tipo de lo que guarda, y tiene que ser una clase: para enteros es `Integer`, no `int`.\n\n### `null` es «no hay objeto»\n\nUna variable de objeto puede valer `null`. Pedirle algo a `null` lanza `NullPointerException`, el error más famoso de Java. Se pregunta antes: `if (p != null)`. También sale de buscar: `get` de un `HashMap` (guarda pares de clave y valor) devuelve `null` si la clave no está.\n\n### `==` contra `equals`, otra vez\n\nCon cualquier objeto, `==` pregunta si son el mismo. Y `equals`, en una clase tuya, hace **lo mismo que `==`** hasta que le digas qué es ser iguales:\n\n```java\nclass Punto {\n    int x;\n    Punto(int x) { this.x = x; }\n\n    @Override\n    public boolean equals(Object o) {\n        return o instanceof Punto p && p.x == x;\n    }\n\n    @Override\n    public int hashCode() { return x; }\n}\n```\n\n> Si escribes `equals`, escribe también `hashCode`: dos objetos iguales tienen que dar el mismo, o un `HashMap` no los encuentra.",
           "demo": {
             "kind": "code",
             "code": "ArrayList<String> cola = new ArrayList<>();\ncola.add(\"Ana\");\ncola.add(\"Beto\");\ncola.remove(0);\nSystem.out.println(cola.get(0));\nString jefe = null;\nSystem.out.println(jefe.length());",
@@ -1815,7 +1816,7 @@
             },
             {
               "kind": "order",
-              "prompt": "Ordena la clase que guarda puntajes y dice el mejor.",
+              "prompt": "Ordena la clase: la lista, el método que anota un puntaje y el que dice el mejor.",
               "explain": "La lista se crea con la clase. `anotar` agrega, y `mejor` parte en 0 y se queda con el más grande.",
               "lines": [
                 "class Tabla {",
