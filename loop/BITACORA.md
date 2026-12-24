@@ -2940,3 +2940,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: cazar-bugs (de turno): su clase «bordes» llevó a comparar cada meta con lo que cabe en una ronda. motion-foundations saltada (ya usada en el Loop 209).
 - Issues: sin pedidos
 - PR: #342
+
+## Loop 211 · ISSUE · 2026-12-24
+- Qué: `\u`, `\l`, `\U`, `\L` y `\e` (o `\E`) en el reemplazo de `:s`, como `vim_regsub_both`: los dos primeros cambian el carácter que sigue y mandan sobre `\U` y `\L`, que valen hasta `\e`; cada coincidencia parte de cero. Antes la letra se escribía tal cual («uuno»). También, los dos menores de redacción que dejó la revisión del Loop 209.
+- Por qué: el parte dio ISSUE (#207); toma el «Siguiente» del Loop 209.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`.
+  - `loop.py vim --casos` (Vim 9.1): 424 casos (24 a mano y 400 al azar de patrones × reemplazos × `g`): `dev` 120 iguales, la rama 424. Tres más tras la revisión, iguales.
+  - `npx vitest run src/vim`: `2070 passed`; con el `pattern.ts` de `dev`, la prueba nueva falla.
+  - Puerta, tras la revisión y traer `dev`: `PUERTA VERDE · sello guardado` con un rojo de carga, `src/screens/profile/DeleteAccount.test.tsx`, que pasó aislado (corría la revisión de otra rama a la vez).
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio, 940 casos contra Vim 9.1). Sin bloqueos. Arreglado: la frase de Ctrl+i, un comentario y tres casos más en la prueba. Quedan: `\\` justo antes del delimitador rompe `:s` (de `dev`), `İ` con `\L`, y `\=`, `\v`, `\%V` y `\n` en el patrón, que el motor no tiene.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: product-lens (de turno, desde la reserva): ¿para quién es?; quedó nombrado en `CONTENIDO.md` y no se agregó un nivel. auth-and-authorization saltada (no toca cuentas).
+- Issues: #207
+- PR: #343
+- Siguiente: VIM: `:s/a\\/b/` termina el patrón después de la barra escapada, como Vim
