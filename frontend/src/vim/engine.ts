@@ -351,7 +351,8 @@ export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
   if (ARG_ACTIONS.has(k)) {
     if (i + 1 >= keys.length) return 'incomplete';
     const a = keys[i + 1];
-    if (!isCharKey(a) && !(k === 'z' || k === 'Z')) return 'invalid';
+    // `r<CR>` y `r<C-j>` parten la línea (`nv_replace`); los demás nombres no son un carácter que poner.
+    if (!isCharKey(a) && !(k === 'z' || k === 'Z') && !(k === 'r' && (a === 'CR' || a === 'C-j'))) return 'invalid';
     return { reg, count, body, action: k, arg: a };
   }
   const m = parseMotion(keys, i);
@@ -2064,6 +2065,10 @@ export class Vim {
           this.fail();
           return;
         }
+        if (ch === 'CR' || ch === 'C-j') {
+          this.replaceWithBreak(end);
+          return;
+        }
         this.lines[this.row] = line.slice(0, this.col) + ch.repeat(n) + line.slice(end);
         this.setCursor([this.row, this.col + (n - 1) * ch.length]);
         this.noteChange([this.row, this.col - (n - 1) * ch.length], this.cursor, this.cursor);
@@ -2309,7 +2314,8 @@ export class Vim {
 
   private repeatChange(count: number | null): void {
     const lc = this.restartEdit && this.changeBeforeCtrlO !== undefined ? this.changeBeforeCtrlO : this.lastChange;
-    if (!lc) return;
+    // Sin un cambio que repetir, `start_redo` falla y `nv_dot` pita: corta la macro, como cualquier otro error.
+    if (!lc) return this.fail();
     if (lc.visual) {
       this.repeatVisual(lc, lc.visual);
       return;
@@ -2672,6 +2678,23 @@ export class Vim {
     this.col = indent.length;
     this.noteEdit([again ? at - 1 : at, 0]);
     this.autoIndented = indent.length > 0;
+  }
+
+  /**
+   * `r<CR>`: los caracteres hasta `end` se cambian por un solo salto de línea, como Enter en insertar (con la sangría
+   * de la línea, que se borra si no queda nada después), y el cursor termina como al salir con Esc. Así lo hace
+   * `nv_replace`: borra los caracteres y escribe el Enter con `invoke_edit`, en un solo paso de deshacer.
+   */
+  private replaceWithBreak(end: number): void {
+    const line = this.lines[this.row];
+    const before = line.slice(0, this.col);
+    const after = line.slice(end).replace(/^\s+/, '');
+    const indent = after ? indentOf(before) : '';
+    this.lines[this.row] = before;
+    this.splice(this.row + 1, 0, indent + after);
+    this.noteChange([this.row, before.length], [this.row + 1, 0]);
+    this.setCursor([this.row + 1, Math.max(0, indent.length - 1)]);
+    this.emptyDelete = 'undo';
   }
 
   /** Borra la sangría automática de la línea del cursor si no se escribió nada en ella (ver `autoIndented`). */

@@ -4458,6 +4458,66 @@ describe('macros', () => {
   });
 });
 
+describe('r<CR> parte la línea y `.` sin un cambio antes falla (#207)', () => {
+  // Lo esperado sale de `loop.py vim … --set ai` (Vim 9.1): el motor sangra siempre, como `autoindent`.
+  it('r<CR> y r<C-j> cambian los caracteres por un solo salto de línea, con la sangría de la línea', () => {
+    const cases: [string, string, string, Pos][] = [
+      ['abcd', 'lr<CR>', 'a\ncd', [1, 0]],
+      ['abcd', 'lr<C-j>', 'a\ncd', [1, 0]],
+      ['ab cd', '2lr<CR>', 'ab\ncd', [1, 0]],
+      ['ab  cd', '2lr<CR>', 'ab\ncd', [1, 0]],
+      ['ab cd', '2l2r<CR>', 'ab\nd', [1, 0]],
+      ['abcd', 'l9r<CR>', 'abcd', [0, 1]],
+      ['abcd', '$r<CR>', 'abc\n', [1, 0]],
+      ['x', 'r<CR>', '\n', [1, 0]],
+      ['  abcd', '3lr<CR>', '  a\n  cd', [1, 1]],
+      ['  ab  cd', '5lr<CR>', '  ab \n  cd', [1, 1]],
+      ['  abcd', '2lr<CR>', '  \n  bcd', [1, 1]],
+      ['  ', 'lr<CR>', ' \n', [1, 0]],
+      ['a😀b', 'lr<CR>', 'a\nb', [1, 0]],
+      ['😀😀b', '2r<CR>', '\nb', [1, 0]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, text, v.text, v.mode, v.cursor]).toEqual([keys, text, out, 'normal', cursor]);
+    }
+  });
+
+  it('r<CR> se deshace de una vez, se repite con `.` y queda en una macro', () => {
+    const cases: [string, string, string, Pos][] = [
+      ['abcd', 'lr<CR>u', 'abcd', [0, 1]],
+      ['abcd', 'lr<CR>uu', 'abcd', [0, 1]],
+      ['abcd', 'lr<CR>u<C-r>', 'a\ncd', [0, 0]],
+      ['abcd', 'ix<C-o>r<CR>y<Esc>', 'x\nybcd', [1, 0]],
+      ['  abcd', '2lr<CR>ix<Esc>', '  \n x bcd', [1, 1]],
+      ['abcd', 'lr<CR>.', 'a\n\nd', [2, 0]],
+      ['ab\ncd', 'lr<CR>k.', '\n\n\ncd', [1, 0]],
+      ['abcd', 'lr<CR>3.', 'a\ncd', [1, 0]],
+      ['abcd', 'lr<CR>`[', 'a\ncd', [0, 0]],
+      ['abcd', 'lr<CR>`]', 'a\ncd', [1, 0]],
+      ['ab\ncd\nef', 'lr<CR>jjdd', 'a\n\ncd', [2, 0]],
+      ['abcd', 'qalr<CR>q@a', 'a\nc\n', [2, 0]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, text, v.text, v.mode, v.cursor]).toEqual([keys, text, out, 'normal', cursor]);
+    }
+  });
+
+  it('`.` sin un cambio antes falla: corta la macro, pero lo tecleado sigue', () => {
+    const cases: [string, string, string, Pos][] = [
+      ['.x\nabc', '"ay$j@a', '.x\nabc', [1, 0]],
+      ['ab\ncd', '.x', 'b\ncd', [0, 0]],
+      ['ab\ncd', '3.x', 'b\ncd', [0, 0]],
+      ['ab\ncd', 'qa.jxq@a', 'ab\n', [1, 0]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, text, v.text, v.mode, v.cursor]).toEqual([keys, text, out, 'normal', cursor]);
+    }
+  });
+});
+
 describe('robustez', () => {
   it('ninguna secuencia de teclas lo rompe y el cursor queda dentro del texto', () => {
     const alphabet = [
