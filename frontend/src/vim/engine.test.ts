@@ -4300,6 +4300,53 @@ describe('macros', () => {
     expect(v.recording).toBeNull();
   });
 
+  it('@ con un registro copiado o borrado: cada salto de línea es un <C-j>, y uno por líneas termina en uno (#207)', () => {
+    // Lo esperado sale de `loop.py vim` (Vim 9.1). `<NL>` baja como `j` en normal y es Enter en insertar y en `:`.
+    const cases: [string, string, string, string, Pos][] = [
+      ['abc\ndef\nghi', '"ayy@a', 'abc\nbc\ndef\nghi', 'insert', [1, 0]],
+      ['ihola\nx\ny', '"ayyj@a', 'ihola\nhola\nx\ny', 'insert', [2, 0]],
+      ['dd\nb\nc\nd', '"ayy@a', 'b\nc\nd', 'normal', [1, 0]],
+      ['x\nab\ncd', '"ayy@a', '\nab\ncd', 'normal', [1, 0]],
+      ['x\nab\ncd', '"ayy2@a', '\nb\ncd', 'normal', [2, 0]],
+      ['x\nab\ncd', '"ayy@a@@', '\nb\ncd', 'normal', [2, 0]],
+      ['x\nab', '"ayyj@a', 'x\nb', 'normal', [1, 0]],
+      [':2d\nb\nc\nd', '"ayy@a', ':2d\nc\nd', 'normal', [1, 0]],
+      ['/c\nb\nc\nd', '"ayy@a', '/c\nb\nc\nd', 'normal', [0, 1]],
+      ['j\nb\nc', '"ayy@a', 'j\nb\nc', 'normal', [2, 0]],
+      ['d\nb\nc\nd', '"ayy@a', 'c\nd', 'normal', [0, 0]],
+      ['x\nab\ncd\nef', '"a2yy@a', '\nab\nb\ncd\nef', 'insert', [2, 0]],
+      ['x\nab\ncd', '"ayyqbq"Ayy@a', '\nb\ncd', 'normal', [2, 0]],
+      ['ab\ncd\nef', '"ayy"Ayl@a', 'ab\na\nb\ncd\nef', 'insert', [2, 0]],
+      ['lv\nab\ncd\nef', '"ayy@ad', 'l\ncd\nef', 'normal', [0, 0]],
+      ['Rz\nab\ncd', '"ayy@a', 'z\nz\nab\ncd', 'replace', [1, 0]],
+      ['A!\nab\ncd', '"ayy@a<Esc>u', 'A!\nab\ncd', 'normal', [0, 1]],
+      ['x\nab\ncd', '"ayy3@au', 'x\nab\ncd', 'normal', [0, 0]],
+      // Por caracteres, el salto de línea va solo entre las líneas: `vj"ay` toma «x\na».
+      ['x\nab\ncd', 'vj"ay@a', '\nab\ncd', 'insert', [1, 1]],
+      ['0x\nab\ncd', 'vj"ay@a', 'x\nab\ncd', 'insert', [1, 1]],
+      // El texto no es notación: «<C-j>» escrito en la línea se tipea letra por letra; un emoji es una tecla.
+      ['ia<C-j>b\ncd', '"ayy@a', 'a<C-j>b\nia<C-j>b\ncd', 'insert', [1, 0]],
+      ['a😀b\ncd', '"ayy@a', 'a😀b\n😀b\ncd', 'insert', [1, 0]],
+    ];
+    for (const [text, keys, out, mode, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, text, v.text, v.mode, v.cursor]).toEqual([keys, text, out, mode, cursor]);
+    }
+  });
+
+  it('<C-j> baja como j en normal y con un operador, y es Enter en insertar y en la línea de `:`', () => {
+    const cases: [string, string, string, string, Pos][] = [
+      ['abc\ncd\nef', 'l<C-j>', 'abc\ncd\nef', 'normal', [1, 1]],
+      ['abc\ncd\nef', 'd<C-j>', 'ef', 'normal', [0, 0]],
+      ['ab\ncd', 'i<C-j><Esc>', '\nab\ncd', 'normal', [1, 0]],
+      ['abc\ncd\nef', ':2<C-j>', 'abc\ncd\nef', 'normal', [1, 0]],
+    ];
+    for (const [text, keys, out, mode, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.mode, v.cursor]).toEqual([keys, out, mode, cursor]);
+    }
+  });
+
   it('una macro se detiene cuando falla un movimiento (así 999@a termina al final del archivo)', () => {
     expect(run('a\nb', 'qaA.<Esc>jq5@a').text).toBe('a.\nb.');
     expect(run('ax1\nax2\ny', 'qa0fxxjq9@a').text).toBe('a1\na2\ny');

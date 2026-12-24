@@ -229,10 +229,10 @@ interface VisualChange {
 
 const SIMPLE_MOTIONS = new Set([
   'h', 'j', 'k', 'l', 'w', 'W', 'b', 'B', 'e', 'E', '0', '^', '$', 'G', '%', '(', ')', '{', '}', ';', ',', 'n', 'N',
-  'Left', 'Right', 'Up', 'Down', 'BS', ' ', '_', '-', '+', 'CR', '*', '#', '|', 'H', 'M', 'L',
+  'Left', 'Right', 'Up', 'Down', 'BS', ' ', '_', '-', '+', 'CR', 'C-j', '*', '#', '|', 'H', 'M', 'L',
 ]);
 /** Los que bajan o suben sin cambiar la columna deseada. */
-const VERTICAL = new Set(['j', 'k', 'Up', 'Down', 'gj', 'gk', 'gUp', 'gDown']);
+const VERTICAL = new Set(['j', 'k', 'Up', 'Down', 'C-j', 'gj', 'gk', 'gUp', 'gDown']);
 const ARG_MOTIONS = new Set(['f', 'F', 't', 'T', '`', "'"]);
 const OPERATORS = new Set(['d', 'c', 'y', '>', '<', '=']);
 const SIMPLE_ACTIONS = new Set([
@@ -1082,11 +1082,12 @@ export class Vim {
         return this.forwardAcrossLines(n, forOp);
       case 'j':
       case 'Down':
+      case 'C-j':
       case '+':
       case 'CR': {
         if (r >= this.last) return null;
         const nr = Math.min(this.last, r + n);
-        const col = motion === 'j' || motion === 'Down' ? this.colFor(nr) : this.fnb(nr);
+        const col = motion === 'j' || motion === 'Down' || motion === 'C-j' ? this.colFor(nr) : this.fnb(nr);
         return { pos: [nr, col], type: 'linewise' };
       }
       case 'k':
@@ -2388,9 +2389,22 @@ export class Vim {
     this.depth--;
   }
 
+  /**
+   * Las teclas que `@` lee de un registro escrito con `y` o `d`. Como `do_execreg` de Vim, cada salto de línea es un
+   * `<NL>` (`<C-j>`: baja como `j` en normal y es Enter en insertar y en la línea de comandos), y un registro por
+   * líneas termina cada línea en uno, también la última: `"ayy@a` corre la línea y baja. El texto no se lee como
+   * notación: `<C-j>` escrito en una línea son cinco teclas.
+   */
+  private registerKeys(reg: string): string[] | undefined {
+    const val = this.registers[reg];
+    if (!val) return undefined;
+    // Cada carácter es una tecla tal cual (un emoji, una): «<Esc>» escrito en el texto son cinco letras, no Esc.
+    return Array.from(val.linewise ? val.text + '\n' : val.text, (k) => (k === '\n' ? 'C-j' : k));
+  }
+
   private playMacro(reg: string | null, n: number): void {
     if (!reg) return;
-    const keys = reg === ':' ? this.lastCmdline : this.macros[reg] ?? (this.registers[reg] ? parseKeys(this.registers[reg].text) : undefined);
+    const keys = reg === ':' ? this.lastCmdline : this.macros[reg] ?? this.registerKeys(reg);
     // `@:` sin una línea de `:` antes es un error (E30): corta la macro o el `:normal` que lo trae.
     if (reg === ':' && !keys) return this.fail();
     if (!keys || this.depth > 20) return;
@@ -2675,6 +2689,8 @@ export class Vim {
   }
 
   private insertKey(key: string): void {
+    // `<C-j>` (el salto de línea de un registro que corre `@`) parte la línea como Enter, también en reemplazar.
+    if (key === 'C-j' && this.insertRegPending === 'none') key = 'CR';
     // Una flecha a los lados que no se mueve tampoco la cambia, y `<C-o>` la lleva a su comando.
     if (!KEEP_WANT.has(key)) this.insertWant = null;
     if (this.insertRegPending !== 'none') {
@@ -3984,7 +4000,8 @@ export class Vim {
   // ── Línea de comandos ───────────────────────────────────────────────────────
 
   private cmdlineKey(key: string): void {
-    switch (key) {
+    // `<C-j>` corre la línea como Enter: así termina un `:` o una búsqueda que `@` lee de un registro.
+    switch (key === 'C-j' ? 'CR' : key) {
       case 'Esc':
       case 'C-c':
         this.cmdline = '';
