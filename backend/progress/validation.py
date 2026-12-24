@@ -41,10 +41,10 @@ MAX_MONTHS = 600
 MAX_BOOSTS = 30
 MAX_COUNT = 1_000_000
 COUNTS = ("review", "bugs")
-# Los puzzles (src/puzzles/catalog.ts): `tipo/id`, de estos tipos. Hay 69; el tope deja lugar para muchos más sin
+# Los puzzles (src/puzzles/catalog.ts): `tipo/id`, de estos tipos. Hay 79; el tope deja lugar para muchos más sin
 # que el progreso crezca sin fin. Un tipo nuevo en la app va aquí también, o el progreso de quien lo juegue se rechaza
 # entero.
-PUZZLE_KINDS = ("laberinto", "regex", "tuberias", "fantasma", "invernadero", "fabrica", "banco", "transmisiones", "misterio")
+PUZZLE_KINDS = ("laberinto", "regex", "tuberias", "ramas", "fantasma", "invernadero", "fabrica", "banco", "transmisiones", "misterio")
 PUZZLE_KEY = re.compile(rf"(?:{'|'.join(PUZZLE_KINDS)})/{KEBAB}")
 MAX_PUZZLES = 500
 MAX_PUZZLE_KEY = 100

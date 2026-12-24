@@ -9,23 +9,25 @@ import { GHOST_PUZZLES } from './fantasma/puzzles';
 import { INVERNADERO } from './invernadero/puzzles';
 import { LABERINTOS } from './laberinto/data';
 import { CASE_LIST } from './misterio/list';
+import { RAMAS_LIST } from './ramas/list';
 import { REGEX_PUZZLES } from './regex/puzzles';
 import { DAY_LIST } from './transmisiones/list';
 import { PUZZLES as TUBERIAS } from './tuberias/puzzles';
 import type { PuzzleDef, PuzzleKindId } from './types';
 
 /** Los tipos, en el orden en que los muestra la sección. Son parte de la clave del progreso: no se renombran. */
-export const PUZZLE_KIND_IDS: readonly PuzzleKindId[] = ['laberinto', 'regex', 'tuberias', 'fantasma', 'invernadero', 'fabrica', 'banco', 'transmisiones', 'misterio'];
+export const PUZZLE_KIND_IDS: readonly PuzzleKindId[] = ['laberinto', 'regex', 'tuberias', 'ramas', 'fantasma', 'invernadero', 'fabrica', 'banco', 'transmisiones', 'misterio'];
 
 /** Los puzzles de cada tipo, de fácil a difícil. */
 export const PUZZLE_CATALOG: Readonly<Record<PuzzleKindId, readonly PuzzleDef[]>> = {
   laberinto: LABERINTOS,
   regex: REGEX_PUZZLES,
   tuberias: TUBERIAS,
+  ramas: RAMAS_LIST,
   fantasma: GHOST_PUZZLES,
   invernadero: INVERNADERO,
   fabrica: FABRICA,
-  // Del Banco, las Transmisiones y el Misterio SQL, solo lo que se lista (list.ts): su contenido es pesado y llega con la sección.
+  // De las Ramas, el Banco, las Transmisiones y el Misterio SQL, solo lo que se lista (list.ts): su contenido es pesado y llega con la sección.
   banco: KATA_LIST,
   transmisiones: DAY_LIST,
   misterio: CASE_LIST,
@@ -39,6 +41,7 @@ export const PUZZLE_KIND_NAMES: Readonly<Record<PuzzleKindId, string>> = {
   laberinto: 'Laberinto Vim',
   regex: 'Crucigrama de regex',
   tuberias: 'Tuberías de Bash',
+  ramas: 'Ramas de Git',
   fantasma: 'Carrera contra el fantasma',
   invernadero: 'Invernadero',
   fabrica: 'Fábrica',

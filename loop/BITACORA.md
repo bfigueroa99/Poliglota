@@ -2733,3 +2733,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207 (sigue abierto)
 - PR: #327
 - Siguiente: de #207, `n`/`N` con una coincidencia de ancho cero en el salto de línea (`/$`, `?$`), como el `searchit` de Vim.
+
+## Loop 194 · ISSUE · 2026-12-24
+- Qué: «Ramas de Git», un puzzle de ocho retos que se resuelve escribiendo comandos hasta que el grafo de commits quede como el objetivo.
+- Por qué: issue #315.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 3964, backend: tests: 393`. 300 secuencias (56 guardadas en la prueba) dan el mismo grafo que Git 2.43 (`generate-git.mjs`); e2e `ramas` (3 passed, a 320 px, con axe). Puerta final: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), no bloqueó; 4 hallazgos y 7 menores, todos arreglados (`checkout HEAD` soltaba HEAD, `-m"…"` pegado se rechazaba, `-c` y `-b` no tomaban la palabra que sigue, `-` sin explicación), con 5 secuencias nuevas contra Git. Se deja a propósito que dé igual el orden de los padres de un merge.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no; revisión: subagente (opus) · high
+- Skills: accessibility-engineering (de turno, reserva: auth-and-authorization no calza): su revisión visual con colores forzados encontró que el grafo podía quedar del color del fondo.
+- Issues: #315
+- PR: #328
+- Siguiente: ISSUE #309: un taller y un lab de TypeScript.
