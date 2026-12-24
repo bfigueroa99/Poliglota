@@ -2767,5 +2767,5 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (puerta roja por la certificación de C); revisión: subagente (opus) · high
 - Skills: design-critique (de turno): la guía del mundo a 390 px, que dejó los comentarios fuera de la caja; auth-and-authorization saltada (contenido, sin cuentas ni claves).
 - Issues: #307
-- PR: #330
+- PR: #331
 - Siguiente: META: el modo paralelo (LOOP.md §3) enlaza `node_modules`, y así la prueba de TypeScript de `Workshops.test.tsx` sale roja (`Denied ID`): `loop/entorno.sh` o `server.fs.allow` (archivo de la puerta) tienen que dejar leer la ruta real. CONTENIDO: C, los punteros a función con `qsort`, que quedaron fuera de #307 para no meter dos ideas en un nivel. El mundo nuevo tiene menos ejercicios `input` que los mundos 1 a 3. Unos 200 `lineFeedback` del repo usan «el problema es…» y dejan encontrar la línea mala por descarte.
