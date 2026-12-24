@@ -120,6 +120,13 @@ const MAX_REPLACEMENT = 10_000;
 /** Los movimientos que, con `c`, `d` o `y`, no cancelan el operador cuando no pueden moverse (`motionRange`). */
 const EMPTY_OK = new Set(['h', 'Left', 'BS', 'l', 'Right', ' ', 'w', 'W']);
 
+/** El desplazamiento de una búsqueda: `by` líneas, o caracteres desde el principio o el final de lo encontrado. */
+interface SearchOffset {
+  line: boolean;
+  end: boolean;
+  by: number;
+}
+
 interface MotionResult {
   pos: Pos;
   type: MotionType;
@@ -466,7 +473,11 @@ export class Vim {
   private recordingChange: Change | null = null;
   private lastChange: Change | null = null;
   private lastFind: { cmd: string; ch: string } | null = null;
-  private lastSearch: { pattern: string; forward: boolean } | null = null;
+  private lastSearch: { pattern: string; forward: boolean; offset?: SearchOffset } | null = null;
+  /** Lo que sigue al `;` de una búsqueda (`/uno/;/dos/`), mientras corre. */
+  private searchTail: string | null = null;
+  /** Si la última búsqueda dio la vuelta al texto. */
+  private searchWrapped = false;
   private visualAnchor: Pos = [0, 0];
   /** El bloque que repite `.`: manda sobre el ancla y el cursor, que una línea corta no deja poner en su columna. */
   private repeatRect: BlockRect | null = null;
@@ -1303,17 +1314,16 @@ export class Vim {
       case '/':
       case '?': {
         if (arg === undefined) return null;
-        const p = this.searchFrom(arg, motion === '/', n);
-        if (p) this.setJump();
-        return p ? { pos: p, type: 'exclusive' } : null;
+        return this.repeatSearch(motion === '/', n);
       }
       case 'n':
       case 'N': {
         if (!this.lastSearch) return null;
-        const forward = motion === 'n' ? this.lastSearch.forward : !this.lastSearch.forward;
-        const p = this.searchFrom(this.lastSearch.pattern, forward, n);
-        if (p) this.setJump();
-        return p ? { pos: p, type: 'exclusive' } : null;
+        const ahead = motion === 'n' ? this.lastSearch.forward : !this.lastSearch.forward;
+        this.searchWrapped = false;
+        const to = this.repeatSearch(ahead, n);
+        // Con un desplazamiento que topa con el borde del texto se quedaría en el lugar: `nv_next` busca una más allá.
+        return to && !this.searchWrapped && cmpPos(to.pos, this.cursor) === 0 ? this.repeatSearch(ahead, n + 1) : to;
       }
       case '*':
       case '#':
@@ -1408,8 +1418,13 @@ export class Vim {
     return sel;
   }
 
-  private searchFrom(pattern: string, forward: boolean, n: number, from: Pos = this.cursor): Pos | null {
-    const matches = this.allMatches(pattern);
+  private searchFrom(
+    pattern: string,
+    forward: boolean,
+    n: number,
+    from: Pos = this.cursor,
+    matches = this.allMatches(pattern),
+  ): Pos | null {
     if (matches.length === 0) {
       this.message = `Patrón no encontrado: ${pattern}`;
       this.fail();
@@ -1417,10 +1432,101 @@ export class Vim {
     }
     let p = from;
     for (let i = 0; i < n; i++) {
-      if (forward) p = matches.find((m) => cmpPos(m, p) > 0) ?? matches[0];
-      else p = [...matches].reverse().find((m) => cmpPos(m, p) < 0) ?? matches[matches.length - 1];
+      const next = forward ? matches.find((m) => cmpPos(m, p) > 0) : [...matches].reverse().find((m) => cmpPos(m, p) < 0);
+      if (!next) this.searchWrapped = true;
+      p = next ?? matches[forward ? 0 : matches.length - 1];
     }
     return p;
+  }
+
+  /**
+   * Lee lo que se escribió después de `/` o `?`: el patrón (vacío, el de la última búsqueda) y su desplazamiento, como
+   * `do_search` de Vim. Sin escribir nada (`/<CR>`) queda también el desplazamiento de antes; `//<CR>` lo quita. Dice si
+   * hay algo que buscar.
+   */
+  private readSearch(kind: string, body: string): boolean {
+    const forward = kind === '/';
+    this.searchTail = null;
+    if (body === '') {
+      if (this.lastSearch) this.lastSearch = { ...this.lastSearch, forward };
+      return this.lastSearch !== null;
+    }
+    const read = readPattern(body, 0, kind);
+    const pattern = read.pattern || this.lastSearch?.pattern;
+    if (!pattern) return false;
+    const [, where, sign, digits, tail] = /^([esb]?)([+-]?)(\d*)(.*)$/.exec(body.slice(read.next))!;
+    const by = (sign === '-' ? -1 : 1) * (digits ? Number(digits) : sign ? 1 : 0);
+    this.lastSearch = { pattern, forward, offset: { line: !where && (sign !== '' || digits !== ''), end: where === 'e', by } };
+    if (tail[0] === ';') this.searchTail = tail.slice(1);
+    return true;
+  }
+
+  /** Corre la última búsqueda con su desplazamiento, y las que la siguen después de un `;`. Falla si no encuentra. */
+  private repeatSearch(forward: boolean, n: number): MotionResult | null {
+    let to = this.searchWithOffset(this.cursor, forward, n);
+    while (to && this.searchTail !== null) {
+      const tail: string = this.searchTail;
+      if (!/^[/?]/.test(tail)) {
+        this.message = 'Después de `;` va otra búsqueda, con / o ?';
+        this.fail();
+        to = null;
+        break;
+      }
+      this.readSearch(tail[0], tail.slice(1));
+      // `n` sigue en la dirección de la primera.
+      this.lastSearch!.forward = forward;
+      to = this.searchWithOffset(to.pos, tail[0] === '/', n);
+    }
+    this.searchTail = null;
+    if (to) this.setJump();
+    return to;
+  }
+
+  /**
+   * Una búsqueda con su desplazamiento: `e` cuenta desde el final de lo encontrado (e incluye esa letra en un operador),
+   * `s` o `b` desde el principio, y un número solo son líneas, que un operador toma enteras.
+   */
+  private searchWithOffset(from: Pos, forward: boolean, n: number): MotionResult | null {
+    const { pattern, offset } = this.lastSearch!;
+    if (!offset) {
+      const pos = this.searchFrom(pattern, forward, n, from);
+      return pos && { pos, type: 'exclusive' };
+    }
+    const { line, end, by } = offset;
+    const matches = matchSpans(this.lines, pattern).map((m): Pos => {
+      if (!end) return [m.r, m.s];
+      if (m.e > m.s) return [m.r, m.e - widthBefore(this.lines[m.r], m.e)];
+      return this.charsAway([m.r, m.s], -1).pos;
+    });
+    let start = from;
+    // Vim descuenta el desplazamiento antes de buscar, para que `n` no se quede en la misma coincidencia.
+    if (!line && by !== 0) {
+      const back = this.charsAway(from, -by);
+      start = back.whole ? back.pos : by > 0 ? [-1, 0] : [this.lines.length, 0];
+    }
+    const found = this.searchFrom(pattern, forward, n, start, matches);
+    if (!found) return null;
+    if (line) return { pos: [Math.min(this.last, Math.max(0, found[0] + by)), 0], type: 'linewise' };
+    return { pos: this.charsAway(found, by).pos, type: end ? 'inclusive' : 'exclusive' };
+  }
+
+  /** `n` caracteres más allá (o más acá), pasando de una línea a otra, y si alcanzó el texto (`incl` y `decl` de Vim). */
+  private charsAway(from: Pos, n: number): { pos: Pos; whole: boolean } {
+    let [r, c] = from;
+    for (let i = Math.abs(n); i > 0; i--) {
+      const line = this.lines[r];
+      if (n > 0) {
+        if (c + widthAt(line, c) < line.length) c += widthAt(line, c);
+        else if (r < this.last) [r, c] = [r + 1, 0];
+        else return { pos: [r, c], whole: false };
+      } else if (c > 0) c -= widthBefore(line, c);
+      else if (r > 0) {
+        r -= 1;
+        const prev = this.lines[r];
+        c = Math.max(0, prev.length - (prev ? widthBefore(prev, prev.length) : 0));
+      } else return { pos: [r, c], whole: false };
+    }
+    return { pos: [r, c], whole: true };
   }
 
   // ── Operadores ──────────────────────────────────────────────────────────────
@@ -4094,21 +4200,18 @@ export class Vim {
     if (kind === '/' || kind === '?') {
       const op = this.searchOp;
       this.searchOp = null;
-      const pattern = body || this.lastSearch?.pattern;
-      if (!pattern) {
-        if (op) this.fail();
+      if (!this.readSearch(kind, body)) {
+        this.message = 'No hay una búsqueda anterior';
+        this.fail();
         return;
       }
-      this.lastSearch = { pattern, forward: kind === '/' };
       // Con un operador esperando, la búsqueda es su movimiento; `.` repite las mismas teclas, con el patrón.
       if (op) {
-        this.execNormal({ ...op, arg: pattern, body: [...op.body, ...body, 'CR'] });
+        this.execNormal({ ...op, arg: body, body: [...op.body, ...body, 'CR'] });
         return;
       }
-      const pos = this.searchFrom(pattern, kind === '/', this.searchCount);
-      if (!pos) return;
-      this.setJump();
-      this.setCursor(pos);
+      const found = this.repeatSearch(kind === '/', this.searchCount);
+      if (found) this.setCursor(found.pos);
       return;
     }
     this.runEx(() => this.ex(body));
@@ -4216,7 +4319,9 @@ export class Vim {
           if (s[i] === '+' || s[i] === '-') i++;
           let num = '';
           while (i < s.length && /[0-9]/.test(s[i])) num += s[i++];
-          row = Math.min(this.last, Math.max(0, row + sign * (num ? Number(num) : 1)));
+          const by = sign * (num ? Number(num) : 1);
+          row = Math.min(this.last, Math.max(0, row + by));
+          this.lastSearch = { ...this.lastSearch!, offset: { line: true, end: false, by } };
         }
       }
       for (;;) {
@@ -4739,7 +4844,7 @@ export class Vim {
       this.fail();
       return;
     }
-    if (!again) this.lastSearch = { pattern: pat, forward: this.lastSearch?.forward ?? true };
+    if (!again) this.lastSearch = { ...this.lastSearch, pattern: pat, forward: this.lastSearch?.forward ?? true };
     const parts = compileReplacement(this.lastReplacement);
     // Dos `g` se anulan: `:s/a/b/g` y después `:&&g` cambia solo la primera de cada línea.
     const global = (fl.match(/g/g)?.length ?? 0) % 2 === 1;
@@ -4809,7 +4914,7 @@ export class Vim {
     }
     // Queda como la última búsqueda y como el patrón de la última sustitución (`RE_BOTH` de Vim): lo toman `n`, un `//`
     // de adentro y `&`.
-    this.lastSearch = { pattern: pat, forward: this.lastSearch?.forward ?? true };
+    this.lastSearch = { ...this.lastSearch, pattern: pat, forward: this.lastSearch?.forward ?? true };
     if (this.lastSub) this.lastSub = { ...this.lastSub, pattern: pat };
     const rows: number[] = [];
     for (let r = from; r <= to; r++) if (compiled.regex.test(this.lines[r]) !== invert) rows.push(r);
