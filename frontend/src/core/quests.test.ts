@@ -18,6 +18,7 @@ import {
   sessionSeconds,
   type QuestState,
 } from './quests';
+import { SESSION_SIZE } from './rounds';
 import { parseProgress } from './storage';
 import type { Track } from './types';
 
@@ -81,6 +82,21 @@ describe('misiones del día', () => {
       const day = `2026-02-${String(d).padStart(2, '0')}`;
       expect(generateQuests(day, false).map((q) => q.metric)).not.toContain('practice');
     }
+  });
+
+  it('la de aciertos seguidos se puede cumplir cualquier día con una práctica sin errores', () => {
+    const results = Array.from({ length: SESSION_SIZE }, (_, i) => ({ key: `t/a/${String(i).padStart(8, '0')}`, correct: true, trackId: 't' }));
+    const seen = new Set<number>();
+    for (let i = 0; i < 365; i++) {
+      const day = addDays('2027-01-01', i);
+      const combo = generateQuests(day, true).find((q) => q.metric === 'combo');
+      if (!combo) continue;
+      seen.add(combo.target);
+      const p: Progress = { ...emptyProgress(), quests: { day, list: [combo], counts: {}, done: [] } };
+      const res = applySession(p, results, 'practice', [track], at(day), false, { combo: SESSION_SIZE });
+      expect([day, combo.target, res.questsCompleted]).toEqual([day, combo.target, [combo]]);
+    }
+    expect(seen.size).toBe(3);
   });
 
   it('las de hoy se guardan; las de ayer se reemplazan', () => {
