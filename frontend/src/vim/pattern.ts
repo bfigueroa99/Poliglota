@@ -145,9 +145,16 @@ export function escapeVimLiteral(s: string): string {
   return s.replace(/[\\.*[\]^$~/]/g, '\\$&');
 }
 
-type ReplPart = { kind: 'text'; text: string } | { kind: 'group'; n: number } | { kind: 'newline' };
+type ReplPart =
+  | { kind: 'text'; text: string }
+  | { kind: 'group'; n: number }
+  | { kind: 'newline' }
+  | { kind: 'case'; how: 'u' | 'l' | 'U' | 'L' | 'end' };
 
-/** Compila el reemplazo de `:s`: `\1`…`\9` y `&` son lo que encontró el patrón, `\r` es un salto de línea. */
+/**
+ * Compila el reemplazo de `:s`: `\1`…`\9` y `&` son lo que encontró el patrón, `\r` es un salto de línea, `\u` y `\l`
+ * cambian la letra que sigue, y `\U` y `\L`, todo hasta `\e` o `\E`.
+ */
 export function compileReplacement(rep: string): ReplPart[] {
   const parts: ReplPart[] = [];
   let text = '';
@@ -167,6 +174,9 @@ export function compileReplacement(rep: string): ReplPart[] {
         parts.push({ kind: 'newline' });
       } else if (next === 't') {
         text += '\t';
+      } else if (/[ulULeE]/.test(next)) {
+        flush();
+        parts.push({ kind: 'case', how: next === 'e' || next === 'E' ? 'end' : (next as 'u' | 'l' | 'U' | 'L') });
       } else {
         text += next;
       }
@@ -181,8 +191,34 @@ export function compileReplacement(rep: string): ReplPart[] {
   return parts;
 }
 
+/** El texto que reemplaza a una coincidencia, con las mayúsculas y minúsculas de `vim_regsub_both` de Vim. */
 export function expandReplacement(parts: ReplPart[], match: string[]): string {
-  return parts
-    .map((p) => (p.kind === 'text' ? p.text : p.kind === 'newline' ? '\n' : (match[p.n] ?? '')))
-    .join('');
+  let one: 'u' | 'l' | null = null; // para el carácter que sigue, y manda sobre `all`
+  let all: 'u' | 'l' | null = null; // hasta `\e`
+  let out = '';
+  for (const p of parts) {
+    if (p.kind === 'case') {
+      if (p.how === 'end') one = all = null;
+      else if (p.how === 'u' || p.how === 'l') one = p.how;
+      else all = p.how === 'U' ? 'u' : 'l';
+      continue;
+    }
+    const text = p.kind === 'text' ? p.text : p.kind === 'newline' ? '\n' : (match[p.n] ?? '');
+    if (!one && !all) {
+      out += text;
+      continue;
+    }
+    for (const ch of text) {
+      out += withCase(ch, one ?? all);
+      one = null;
+    }
+  }
+  return out;
+}
+
+/** Un carácter en mayúscula o en minúscula. El que cambia de largo queda como está: `ß`, igual que en Vim. */
+function withCase(ch: string, how: 'u' | 'l' | null): string {
+  if (!how) return ch;
+  const changed = how === 'u' ? ch.toUpperCase() : ch.toLowerCase();
+  return [...changed].length === 1 ? changed : ch;
 }
