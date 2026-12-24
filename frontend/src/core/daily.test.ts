@@ -293,12 +293,13 @@ describe('reto del día: el reto de código', () => {
     expect(isDailyCodeDone({ ...emptyProgress(), codeDay: '2026-11-30' }, '2026-11-30')).toBe(true);
   });
 
-  // Fija qué tocó con el banco de 31: si la cuenta cambia, quien ya resolvió un día vería marcado otro reto.
+  // Fija qué tocó. Si falla porque el banco creció, no basta con cambiar los ids: el reto de cada día pasado sería
+  // otro, y quien ya resolvió uno lo vería marcado. Hay que decidir qué hacer con eso.
   it('«Días anteriores» son los 30 días antes de hoy, con el reto que tocó cada uno', () => {
     const days = codeArchiveDays('2026-12-23');
     expect(days).toHaveLength(CODE_ARCHIVE_DAYS);
     expect([days[0], days[29]]).toEqual(['2026-12-22', '2026-11-23']);
-    const id = (day: string) => DAILY_CODE[dailyCodeIndex(day, 31)].id;
+    const id = (day: string) => DAILY_CODE[dailyCodeIndex(day, DAILY_CODE.length)].id;
     expect(['2026-12-22', '2026-12-01', '2026-11-23'].map(id)).toEqual(['reloj', 'factorial', 'promedio-entero']);
     expect(new Set(days.map(id)).size).toBe(30);
   });

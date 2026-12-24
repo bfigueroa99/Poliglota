@@ -12,7 +12,7 @@ import { loadDailyShare, saveDailyShare } from '../core/storage';
 import { CodePane, ConsolePane, LangPicker, store, type ConsoleLine } from '../puzzles/codigo/Programa';
 import { CODE_TIMEOUT_MESSAGE, startRun, type RunHandle } from '../puzzles/codigo/runner-client';
 import { hrefFor, useGame } from '../state';
-import { useFocusTitleOnMount } from '../ui/focus';
+import { focusScreenTitle, useFocusTitleOnMount } from '../ui/focus';
 import { Glyph } from '../ui/Icons';
 import { Markdown } from '../ui/Markdown';
 import { callText, DAILY_CODE, dailyCodeInspect, dailyCodeStart, gradeDailyCode, literal, type DailyCodeChallenge, type DailyCodeResult } from '../workshops/daily';
@@ -41,7 +41,10 @@ const challengeOf = (day: string) => DAILY_CODE[dailyCodeIndex(day, DAILY_CODE.l
 
 export function DailyCode({ day }: { day?: string }) {
   useFocusTitleOnMount();
-  const [today, setToday] = useState(() => dayOf(new Date()));
+  // Qué día es se vuelve a mirar al cambiar de enlace: pasada la medianoche, «El reto de hoy» tiene que ser el nuevo.
+  const [opened, setOpened] = useState(() => ({ day, today: dayOf(new Date()) }));
+  if (opened.day !== day) setOpened({ day, today: dayOf(new Date()) });
+  const { today } = opened;
   const archived = day !== undefined && codeArchiveDays(today).includes(day);
   const shownDay = archived ? day : today;
   const challenge = challengeOf(shownDay);
@@ -53,7 +56,12 @@ export function DailyCode({ day }: { day?: string }) {
       today={today}
       c={challenge}
       missing={day !== undefined && !archived && day !== today ? day : undefined}
-      onNewDay={() => setToday(dayOf(new Date()))}
+      onNewDay={() => {
+        // Con la fecha en el enlace, primero se sale de ella. Sin ella la dirección no cambia: el foco se lleva a mano.
+        window.location.hash = hrefFor({ name: 'dailyCode' });
+        setOpened({ day, today: dayOf(new Date()) });
+        requestAnimationFrame(focusScreenTitle);
+      }}
     />
   );
 }
@@ -176,7 +184,7 @@ function Challenge({ day, today, c, missing, onNewDay }: ChallengeProps) {
     const isStale = !archived && dayOf(new Date()) !== day;
     setStale(isStale);
     if (archived || isStale) {
-      setProgress(markCodeDay(now, day));
+      setProgress((p) => markCodeDay(p, day));
       setGained(null);
     } else if (!isDailyCodeDone(now, day)) {
       const r = applyDailyCode(now, tracks, new Date(), { seconds: (Date.now() - startedAt.current) / 1000 });
@@ -291,7 +299,7 @@ function Challenge({ day, today, c, missing, onNewDay }: ChallengeProps) {
             <h1>Reto de código</h1>
             {missing && (
               <p>
-                El reto del {dayText(missing)} no está en «Días anteriores», que llega a los últimos {CODE_ARCHIVE_DAYS} días. Este es el
+                El reto del {dayText(missing, today)} no está en «Días anteriores», que llega a los últimos {CODE_ARCHIVE_DAYS} días. Este es el
                 de hoy.
               </p>
             )}

@@ -933,6 +933,7 @@ describe('reto de código del día', () => {
     // El último día, guardado antes de que hubiera lista, no se pierde.
     expect(markCodeDay({ ...emptyProgress(), codeDay: '2026-11-29' }, '2026-11-20').codeDays).toEqual(['2026-11-20', '2026-11-29']);
     expect(mergeProgress(marked, markCodeDay(emptyProgress(), '2026-11-25')).codeDays).toEqual(['2026-11-20', '2026-11-25', '2026-11-30']);
+    expect(mergeProgress({ ...emptyProgress(), codeDay: '2026-11-29' }, p).codeDays).toEqual(['2026-11-29', '2026-11-30']);
     expect(parseProgress(JSON.stringify({ version: 1, xp: 0, codeDays: ['2026-11-20', '2026-02-30', 3] }))?.codeDays).toEqual(['2026-11-20']);
     expect(parseProgress(JSON.stringify({ version: 1, xp: 0, codeDays: 'ayer' }))).not.toHaveProperty('codeDays');
   });

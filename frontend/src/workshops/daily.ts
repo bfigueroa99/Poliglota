@@ -31,6 +31,7 @@ const t = (expected: WValue, ...args: WValue[]): DailyCodeTest => ({ args, expec
 // El orden importa: `dailyCodeIndex` (core/daily.ts) toma el reto de cada día por su lugar y el largo del banco. Un reto
 // nuevo cambia cuál toca cada día desde que se publica (hoy puede tocar otro que ayer en otro dispositivo con la app
 // vieja); el borrador guardado lleva el id del reto, así que no se cruza. Se agregan al final.
+// También cambia el de cada día de «Días anteriores», y `codeDays` marca días, no retos (lo avisa daily.test.ts).
 
 export const DAILY_CODE: readonly DailyCodeChallenge[] = [
   {

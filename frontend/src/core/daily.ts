@@ -131,9 +131,10 @@ export function isDailyCodeDone(p: Progress, today: string): boolean {
 /** Cuántos días atrás llega «Días anteriores» (#313). */
 export const CODE_ARCHIVE_DAYS = 30;
 
-/** Un día (`AAAA-MM-DD`) como se dice: «20 de diciembre». */
-export function dayText(day: string): string {
-  return new Date(`${day}T00:00:00Z`).toLocaleDateString('es', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+/** Un día (`AAAA-MM-DD`) como se dice: «20 de diciembre», con su año si no es el de `today`. */
+export function dayText(day: string, today = day): string {
+  const year = day.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric';
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString('es', { day: 'numeric', month: 'long', year, timeZone: 'UTC' });
 }
 
 /** Los días del archivo del reto de código, de ayer hacia atrás. */

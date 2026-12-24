@@ -1364,7 +1364,10 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     // Del reto del día, el día más reciente: si se hizo hoy en cualquiera de los dos, hoy ya está hecho.
     ...(a.challengeDay || b.challengeDay ? { challengeDay: (a.challengeDay ?? '') > (b.challengeDay ?? '') ? a.challengeDay : b.challengeDay } : {}),
     ...(a.codeDay || b.codeDay ? { codeDay: (a.codeDay ?? '') > (b.codeDay ?? '') ? a.codeDay : b.codeDay } : {}),
-    ...(a.codeDays || b.codeDays ? { codeDays: mergeFrozenDays(a.codeDays, b.codeDays) } : {}),
+    // Con el último día de cada uno: uno guardado antes de que hubiera lista lo trae solo ahí.
+    ...(a.codeDays || b.codeDays || (a.codeDay && b.codeDay && a.codeDay !== b.codeDay)
+      ? { codeDays: mergeFrozenDays([...(a.codeDays ?? []), a.codeDay ?? ''], [...(b.codeDays ?? []), b.codeDay ?? '']) }
+      : {}),
     ...(a.quests || b.quests ? { quests: mergeQuests(a.quests, b.quests) } : {}),
     ...(a.monthly || b.monthly ? { monthly: mergeMonthly(a.monthly, b.monthly) } : {}),
     // Las partidas con XP doble: las del que tiene más. Si una se gastó sin conexión, puede volver una vez; es

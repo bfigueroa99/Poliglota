@@ -112,6 +112,7 @@ describe('el reto de código del día', () => {
     await user.click(screen.getByRole('button', { name: 'Ver el reto de hoy' }));
     const next = DAILY_CODE[dailyCodeIndex(addDays(DAY, 1), DAILY_CODE.length)];
     expect(await screen.findByRole('heading', { level: 2, name: next.title })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Reto de código' })).toHaveFocus());
     expect(editor()).toHaveValue(dailyCodeStart(next, 'javascript'));
   });
 
@@ -216,11 +217,31 @@ describe('el reto de código del día', () => {
     expect(await screen.findByRole('heading', { level: 2, name: C.title })).toBeInTheDocument();
   });
 
-  it.each(['2026-11-22', '2027-01-05'])('un enlace a un día que no está (%s) lo dice y muestra el de hoy', async (day) => {
+  it.each(['2026-12-22', DAY])('pasada la medianoche en el enlace de un día (%s), «Ver el reto de hoy» lleva al nuevo', async (day) => {
+    today(DAY, 23, 59);
+    seedProgress();
+    const user = userEvent.setup();
+    renderApp(`#reto-codigo-${day}`);
+    const c = DAILY_CODE[dailyCodeIndex(day, DAILY_CODE.length)];
+    await screen.findByRole('heading', { level: 2, name: c.title });
+    vi.setSystemTime(new Date(2026, 11, 24, 0, 1));
+    await replaceCode(user, c.solutions.javascript);
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    await screen.findByRole('heading', { level: 2, name: '¡Pasan las cinco pruebas!' });
+    expect(savedProgress()).toMatchObject({ xp: 0, codeDays: [day] });
+    await user.click(screen.getByText('Ver el reto de hoy'));
+    const next = DAILY_CODE[dailyCodeIndex(addDays(DAY, 1), DAILY_CODE.length)];
+    expect(await screen.findByRole('heading', { level: 2, name: next.title })).toBeInTheDocument();
+    expect(window.location.hash).toBe('#reto-codigo');
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Reto de código' })).toHaveFocus());
+  });
+
+  it.each(['2025-12-23', '2026-11-22', '2027-01-05'])('un enlace a un día que no está (%s) lo dice y muestra el de hoy', async (day) => {
     today(DAY);
     seedProgress();
     renderApp(`#reto-codigo-${day}`);
     expect(await screen.findByRole('heading', { level: 2, name: C.title })).toBeInTheDocument();
-    expect(screen.getByText(/no está en «Días anteriores»/)).toBeInTheDocument();
+    expect(screen.getByText(/no está en «Días anteriores»/)).toHaveTextContent(day.startsWith('2026') ? 'del 22 de noviembre no' : `de ${day.slice(0, 4)} no`);
+    expect(document.title).toBe('Reto de código · Políglota');
   });
 });

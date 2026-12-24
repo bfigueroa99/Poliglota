@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type MouseEvent } from 'react';
 import { coinBalance } from './core/coins';
-import { currentStreak, dailyXp, playerLevel } from './core/game';
-import { dayText } from './core/daily';
+import { currentStreak, dailyXp, dayOf, playerLevel } from './core/game';
+import { codeArchiveDays, dayText } from './core/daily';
 import { boostsLeft } from './core/quests';
 import { Dojo } from './screens/Dojo';
 import { Guide } from './screens/Guide';
@@ -72,7 +72,7 @@ function screenTitle(route: Route, tracks: TrackSummary[]): string {
     return puzzle ? `${puzzle.title} · Puzzles` : generic;
   }
   if (route.name === 'workshop') return `${workshopTitle(route.workshopId) ?? generic} · Talleres`;
-  if (route.name === 'dailyCode' && route.day) return `${generic} del ${dayText(route.day)}`;
+  if (route.name === 'dailyCode' && route.day && codeArchiveDays(dayOf(new Date())).includes(route.day)) return `${generic} del ${dayText(route.day)}`;
   if (!('trackId' in route)) return generic;
   const track = tracks.find((t) => t.id === route.trackId);
   if (!track) return generic;
