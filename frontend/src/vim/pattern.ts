@@ -216,7 +216,7 @@ export function expandReplacement(parts: ReplPart[], match: string[]): string {
   return out;
 }
 
-/** Un carácter en mayúscula o en minúscula. El que cambia de largo (`ß` → `SS`) queda como está, igual que en Vim. */
+/** Un carácter en mayúscula o en minúscula. El que cambia de largo queda como está: `ß`, igual que en Vim. */
 function withCase(ch: string, how: 'u' | 'l' | null): string {
   if (!how) return ch;
   const changed = how === 'u' ? ch.toUpperCase() : ch.toLowerCase();

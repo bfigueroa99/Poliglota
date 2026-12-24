@@ -4363,6 +4363,9 @@ describe('macros', () => {
       // Cada coincidencia parte de cero.
       ['a b', ':s/\\w/&\\U/g<CR>', 'a b'],
       ['uno\ndos', ':s/\\w\\+/\\u&/<CR>j&', 'Uno\nDos'],
+      ['uno dos', ':s/uno/\\u&/<CR>:s/dos/\\U~/<CR>', 'Uno DOS'],
+      ['uno dos', ':s/uno /\\u\\r/<CR>', '\ndos'],
+      ['uno', ':s/uno/\\u\\e&/<CR>', 'uno'],
     ];
     for (const [text, keys, out] of cases) expect([keys, run(text, keys).text]).toEqual([keys, out]);
   });
