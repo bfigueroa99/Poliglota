@@ -2896,3 +2896,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #339
 - Siguiente: VIM: `.` sin un cambio antes falla y corta la macro, y `r<CR>` parte la línea, como Vim
+
+## Loop 208 · ISSUE · 2026-12-24
+- Qué: `r<CR>` y `r<C-j>` cambian los caracteres por un solo salto de línea, como `nv_replace` de Vim: con la sangría de la línea (que el motor pone siempre, como `autoindent`), sin ella si no queda nada después, en un solo paso de deshacer, con `.` y en macros; `` `] `` y la marca `^` de `gi` quedan después de la sangría. Antes el parser rechazaba `r<CR>` y no hacía nada. `.` sin un cambio que repetir falla, como `start_redo`: corta la macro (`"ay$j@a` con «.x» ya no borra), pero lo tecleado después sigue.
+- Por qué: el parte dio ISSUE (#207); toma el «Siguiente» del Loop 207. Turno de la rotación (relevo de la cuenta principal), sesión 5 de 5.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4532`.
+  - `loop.py vim … --set ai` (Vim 9.1): 30 casos a mano antes del cambio y 11 más después (rehacer, `<C-o>`, `ggr<CR>`, `J`, `:s`, marcas); todos iguales salvo `v…r<CR>`, de antes (abajo).
+  - `npx vitest run src/vim/engine.test.ts -t "r<CR> parte"`: con el `engine.ts` de `dev`, los 3 `it` nuevos fallan; con el cambio, `Tests  2067 passed (2067)` en `src/vim/`.
+  - Puerta: `verificar: VERDE (169 s)` y, tras la revisión, `verificar: VERDE (170 s)`, las dos `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio, unos 100 casos contra Vim 9.1). Sin bloqueos. Arreglado: la marca `^` (`gi`, `` `^ ``) y `` `] `` tras `r<CR>` con sangría. Quedan: con sangría y un solo carácter ASCII después del corte, Vim deja el cursor en la sangría y el motor una columna antes (rareza de la salida de `edit()`); `r<C-m>` e `i<C-m>` no parten la línea (el motor no lee `C-m` como Enter); `v…r<CR>` en visual no hace nada (Vim pone `\r` literales). Todo de antes o fuera de este cambio.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: performance-optimization (de turno): nada que cambiar, el cambio es O(largo de la línea) por tecla y la skill pide no optimizar sin medida. plain-language y design-critique saltadas. `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: #207
+- PR: #340
+- Siguiente: VIM: `<C-m>` es Enter (en insertar, en `:` y en `r<C-m>`), como Vim
