@@ -4385,6 +4385,8 @@ describe('macros', () => {
       // Con otro delimitador, la barra queda: `\+` sigue siendo «uno o más».
       ['aab', ':s+a\\+b+x+<CR>', 'x'],
       ['a?b', ':s?a\\?b?x?<CR>', 'x'],
+      // Un patrón que no compila es un error: lo que sigue al `|` no corre.
+      ['ab\ncd', ':s/\\+a/y/|2d<CR>', 'ab\ncd'],
       ['a b', ':s&a&\\&&<CR>', '& b'],
       // Una dirección sí corta en la `/` de adentro de `[]`: es un error y no toca nada.
       ['a/b\nc', ':/[/]b/d<CR>', 'a/b\nc'],

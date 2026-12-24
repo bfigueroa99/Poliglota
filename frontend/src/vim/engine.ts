@@ -4709,6 +4709,8 @@ export class Vim {
     const compiled = compilePattern(fl.includes('i') ? `\\c${pat}` : fl.includes('I') ? `\\C${pat}` : pat, true);
     if (!compiled) {
       this.message = `Patrón inválido: ${pat}`;
+      this.exFailed = true;
+      this.fail();
       return;
     }
     if (!again) this.lastSearch = { pattern: pat, forward: this.lastSearch?.forward ?? true };
@@ -4773,7 +4775,12 @@ export class Vim {
     const pat = pattern || this.lastSearch?.pattern;
     if (!pat) return;
     const compiled = compilePattern(pat, false);
-    if (!compiled) return;
+    if (!compiled) {
+      this.message = `Patrón inválido: ${pat}`;
+      this.exFailed = true;
+      this.fail();
+      return;
+    }
     // Queda como la última búsqueda y como el patrón de la última sustitución (`RE_BOTH` de Vim): lo toman `n`, un `//`
     // de adentro y `&`.
     this.lastSearch = { pattern: pat, forward: this.lastSearch?.forward ?? true };
@@ -5104,7 +5111,7 @@ function skipCollection(s: string, from: number): number {
   let i = s[from] === '^' ? from + 1 : from;
   if (s[i] === ']') i += 1;
   while (i < s.length && s[i] !== ']') {
-    const named = /^\[:[a-z]+:\]/.exec(s.slice(i, i + 12));
+    const named = /^\[:[a-z]+:\]/.exec(s.slice(i, i + 13));
     if (named) i += named[0].length;
     else i += s[i] === '\\' && /[\]^\-\\nrtebdoxuU]/.test(s[i + 1] ?? '') ? 2 : 1;
   }
@@ -5119,10 +5126,10 @@ function readPattern(s: string, from: number, delim: string): { pattern: string;
 
 /**
  * Un patrón queda como se escribió, con sus barras: `\/` ya es una `/`. Solo `\?` entre `?` pierde la suya, como en Vim,
- * porque sería un operador.
+ * porque sería un operador; dentro de `[]` la conserva.
  */
 function rawPattern(raw: string, delim: string): string {
-  return delim === '?' ? raw.replace(/\\([^])/g, (pair, ch) => (ch === '?' ? ch : pair)) : raw;
+  return delim === '?' ? raw.replace(/\[(?:\\.|[^\]\\])+\]|\\[^]/g, (part) => (part === '\\?' ? '?' : part)) : raw;
 }
 
 /** El próximo `delim` sin barra invertida desde `from`, o el final: en un reemplazo, `[` es una letra más. */
