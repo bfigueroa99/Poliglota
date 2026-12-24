@@ -10,7 +10,11 @@ export function startStep(w: WorkshopDef, step: WorkshopStep, code: string, on: 
   if (w.lang !== 'sql') return startRun('taller', w.id, w.lang, code, on, { data: JSON.stringify(inspect), timeoutMessage: CODE_TIMEOUT_MESSAGE });
   let cancelled = false;
   const { run, cancel } = runSqlWorkshop(code, inspect);
-  void run.then((r) => !cancelled && on.done(r));
+  void run.then((r) => {
+    if (cancelled) return;
+    if ('ok' in r) on.failed(r.error, r.timedOut);
+    else on.done(r);
+  });
   return {
     cancel() {
       if (cancelled) return;

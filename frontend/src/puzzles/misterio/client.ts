@@ -21,11 +21,12 @@ export async function runSql(setup: string, query: string): Promise<QueryOutcome
   return 'kind' in reply ? (reply.kind === 'done' ? reply.outcome : { ok: true, result: null }) : reply;
 }
 
-/** Corre el programa de un taller de SQL sobre una base vacía. Lo que no se pudo correr llega como un `StepRun` con su error. */
-export function runSqlWorkshop(code: string, inspect: Inspect): { run: Promise<StepRun>; cancel(): void } {
+/** Corre el programa de un taller de SQL sobre una base vacía. Lo que no llegó a correr (SQLite no cargó, se cayó o se cortó) llega aparte. */
+export function runSqlWorkshop(code: string, inspect: Inspect): { run: Promise<StepRun | Failed>; cancel(): void } {
   const { reply, cancel } = ask({ setup: '', query: code, inspect });
-  const failed = (error: string): StepRun => ({ output: [], error, vars: {}, calls: [] });
-  return { cancel, run: reply.then((r) => (!('kind' in r) ? failed(r.error) : r.kind === 'step' ? r.run : failed(r.outcome.ok ? '' : r.outcome.error))) };
+  // A un pedido con `inspect`, el worker contesta `step`, o `done` con un error si SQLite no pudo cargar.
+  const other = (o: QueryOutcome): Failed => (o.ok ? { ok: false, local: true, error: 'SQLite contestó algo que no se le pidió.' } : o);
+  return { cancel, run: reply.then((r) => (!('kind' in r) ? r : r.kind === 'step' ? r.run : other(r.outcome))) };
 }
 
 /** Le manda un pedido al worker. `cancel` lo corta (y al worker con él): su respuesta no llega nunca. */

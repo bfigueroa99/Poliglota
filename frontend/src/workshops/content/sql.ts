@@ -232,6 +232,9 @@ ORDER BY toneladas DESC;
         ');',
         '```',
         '',
+        'SQLite revisa las claves foráneas solo si se lo piden con `PRAGMA foreign_keys = ON;`. Aquí ya está pedido; en tu ' +
+          'computador, esa línea va al principio.',
+        '',
         'Antes de la consulta, crea la tabla `retiros` con `id` (clave primaria), `carga_id` (entero, obligatoria, que apunta a ' +
           '`cargas`) y `toneladas` (`REAL`, obligatoria). Después guarda estos cuatro retiros:',
         '',
@@ -249,6 +252,7 @@ ORDER BY toneladas DESC;
           hint: 'Crea la tabla primero y copia después el `INSERT` de las instrucciones.',
           check: (run) => rowsAre(probe(run, 0), [[1, 1, 3], [2, 1, 4], [3, 4, 8], [4, 2, 1]]),
         },
+        { text: '`id` es la clave primaria de `retiros`.', hint: '`id INTEGER PRIMARY KEY`.', check: (run) => probe(run, 1) !== undefined && refused(run, 5) },
         {
           text: 'No se puede anotar un retiro de una carga que no existe.',
           hint: 'La columna es `carga_id INTEGER NOT NULL REFERENCES cargas (id)`.',
@@ -264,6 +268,7 @@ ORDER BY toneladas DESC;
           'INSERT INTO retiros (id, carga_id, toneladas) VALUES (90, 77, 1);',
           'INSERT INTO retiros (id, carga_id, toneladas) VALUES (90, NULL, 1);',
           'INSERT INTO retiros (id, carga_id, toneladas) VALUES (90, 3, NULL);',
+          'INSERT INTO retiros (id, carga_id, toneladas) VALUES (90, 3, 1), (90, 3, 2);',
         ],
       },
     },
@@ -435,6 +440,7 @@ const vuelos: WorkshopDef = {
           hint: 'Cada vuelo dice de quién es con `piloto_id`: 1 es Ada y 2 es Bruno.',
           check: (run) => rowsAre(probe(run, 2), [[1, 'Marte', 40], [2, 'Luna', 6], [1, 'Luna', 5], [2, 'Marte', 38]]),
         },
+        { text: 'Dos vuelos no pueden tener el mismo `id`.', hint: '`id INTEGER PRIMARY KEY`.', check: (run) => probe(run, 3) !== undefined && refused(run, 8) },
         { text: 'Un vuelo de un piloto que no existe no se guarda.', hint: '`piloto_id INTEGER NOT NULL REFERENCES pilotos (id)`.', check: (run) => probe(run, 3) !== undefined && refused(run, 4) },
         { text: 'A un vuelo no le puede faltar el piloto, el destino ni las horas.', hint: 'Las tres columnas llevan `NOT NULL`.', check: (run) => probe(run, 3) !== undefined && [5, 6, 7].every((i) => refused(run, i)) },
         { text: 'La consulta trae `nombre`, `vuelos` y `horas`.', hint: 'Ponles nombre con `AS`.', check: (run) => columnsAre(lastResult(run), ['nombre', 'vuelos', 'horas']) },
@@ -460,6 +466,7 @@ const vuelos: WorkshopDef = {
           "INSERT INTO vuelos (id, piloto_id, destino, horas) VALUES (90, NULL, 'Venus', 9);",
           'INSERT INTO vuelos (id, piloto_id, destino, horas) VALUES (90, 3, NULL, 9);',
           "INSERT INTO vuelos (id, piloto_id, destino, horas) VALUES (90, 3, 'Venus', NULL);",
+          "INSERT INTO vuelos (id, piloto_id, destino, horas) VALUES (90, 3, 'Venus', 9), (90, 3, 'Luna', 2);",
         ],
         again: "INSERT INTO pilotos (id, nombre) VALUES (90, 'Dino'); INSERT INTO vuelos (id, piloto_id, destino, horas) VALUES (90, 3, 'Venus', 60), (91, 2, 'Luna', 2);",
       },

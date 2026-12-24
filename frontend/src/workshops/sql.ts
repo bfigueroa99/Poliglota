@@ -53,7 +53,13 @@ export function runSqlStep(SQL: SqlJsStatic, code: string, inspect: Inspect = {}
         const r = runStatements(db, sql);
         return r.error ? { ok: false, error: r.error.message } : { ok: true, result: r.results.at(-1)?.result ?? null };
       } finally {
-        db.run('ROLLBACK TO prueba; RELEASE prueba;');
+        // Una regla con `ON CONFLICT ROLLBACK` deshace la transacción entera, y el savepoint se va con ella: la base ya
+        // quedó como estaba.
+        try {
+          db.run('ROLLBACK TO prueba; RELEASE prueba;');
+        } catch {
+          /* no queda nada que deshacer */
+        }
       }
     };
     const last = run.results.at(-1)?.sql;

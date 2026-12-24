@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { loadSql } from '../test/sql';
-import { columnsAre, lastResult, printed, probe, refused, rowsAre, sqlOnly } from './grade';
+import { SQL_WORKSHOPS } from './content/sql';
+import { columnsAre, gradeStep, lastResult, printed, probe, refused, rowsAre, sqlOnly } from './grade';
 import { resultLines, runSqlStep } from './sql';
 
 const SQL = await loadSql();
@@ -50,6 +51,25 @@ describe('el corredor de SQL', () => {
     const run = runSqlStep(SQL, `${TABLA}CREATE TABLE u (t_id INTEGER REFERENCES t (id));`, { probes: ['INSERT INTO u VALUES (9);'] });
     expect(refused(run, 0)).toBe(true);
     expect(runSqlStep(SQL, "ATTACH 'x.db' AS x;").error).toBe('Línea 1: ATTACH no se puede usar aquí: cada corrida trabaja solo con su propia base.');
+  });
+
+  it('una regla que deshace la transacción entera cuenta como un rechazo, y las consultas siguientes corren', () => {
+    const run = runSqlStep(SQL, 'CREATE TABLE t (nombre TEXT NOT NULL ON CONFLICT ROLLBACK);', { probes: ['INSERT INTO t VALUES (NULL);', "INSERT INTO t VALUES ('a'); SELECT COUNT(*) FROM t;"] });
+    expect(run.error).toBeNull();
+    expect(refused(run, 0)).toBe(true);
+    expect(rowsAre(probe(run, 1), [[1]])).toBe(true);
+  });
+
+  it.each([
+    ['bodega', 'retiros'],
+    ['horas', 'vuelos'],
+  ])('en «%s», una tabla `%s` sin clave primaria no pasa', (id, table) => {
+    const step = SQL_WORKSHOPS.find((w) => w.id.includes(id))!.steps.find((s) => s.solution.includes(`TABLE ${table}`))!;
+    const at = step.solution.indexOf(`TABLE ${table}`);
+    const weak = step.solution.slice(0, at) + step.solution.slice(at).replace('id INTEGER PRIMARY KEY', 'id INTEGER');
+    expect(weak).not.toBe(step.solution);
+    const failed = (code: string) => gradeStep(step, runSqlStep(SQL, code, step.inspect), code).filter((r) => !r.passed).length;
+    expect([failed(step.solution), failed(weak)]).toEqual([0, 1]);
   });
 
   it('con una transacción abierta también se puede mirar', () => {
