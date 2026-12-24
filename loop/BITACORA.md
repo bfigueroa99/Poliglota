@@ -2793,3 +2793,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #308
 - PR: #332
 - Siguiente: JUEGO: el código se dibuja sin ligaduras en toda la app.
+
+## Loop 200 · ISSUE · 2026-12-24
+- Qué: el editor entiende varios comandos en una línea de `:` separados con `|`, y suma `:left`, `:center`, `:right`, `:undo` y `:redo`. En `:g`, un `:s` sin coincidencia ya no corta.
+- Por qué: issue #207: `:s/a/b/|w` es de lo más escrito en Vim y aquí daba error.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 4215, backend: tests: 393. Los casos de la tabla salen de Vim 9.1; sin el cambio fallan 90. Tras la revisión, 399 casos más con `:normal u`, `:g` y tabuladores: quedan 8 distintos, todos por `<C-r><CR>` escrito en la línea de comandos. Puerta VERDE.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), nada bloqueaba; cinco hallazgos, los cinco arreglados con su prueba donde cabía (`:d|norm u`, dos casos que no probaban `@:`, tabulador en `:center` y `:right`, `:und`, un comentario suelto).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: ux-copy (de turno): leída; sirve para los mensajes de error, y el cambio no agrega ninguno.
+- Issues: #207
+- PR: #333
+- Siguiente: ISSUE #207: direcciones con patrón (`:/a/,/b/d`). Falta `@:`.
