@@ -4409,6 +4409,13 @@ describe('macros', () => {
       ['sin patrón, el de antes', [0, 0], '/ba.<CR>//e<CR>', text, [0, 6]],
       ['`//` quita el desplazamiento', [0, 0], '/ba./e<CR>//<CR>', text, [0, 9]],
       ['encadenada', [0, 0], '/x/;/foo/e<CR>', text, [1, 6]],
+      ['`n` después de una cadena repite la segunda', [0, 0], '/x/;/foo/e<CR>n', text, [3, 6]],
+      ['un `;` sin otra búsqueda es un error', [0, 0], 'd/bar/;x<CR>', text, [0, 0]],
+      ['`n` no se queda en el borde del texto', [0, 0], '/baz/e+1<CR>nn', text, [0, 12]],
+      ['en visual', [0, 0], 'v/bar/e<CR>d', ', baz)\n  x foo\n\nbar foo baz', [0, 0]],
+      ['en una macro', [0, 0], 'qa/foo/e<CR>xq@a', 'fo(bar, baz)\n  x fo\n\nbar foo baz', [1, 5]],
+      ['`:s` lo conserva', [0, 0], '/ba./e<CR>:s/foo/uno/<CR>n', 'uno(bar, baz)\n  x foo\n\nbar foo baz', [1, 6]],
+      ['y una dirección de `:` lo deja', [0, 0], ':/foo/+1<CR>gg3ln', text, [2, 0]],
       ['con `/` escapada', [0, 0], '/a[/]\\|az/e<CR>', text, [0, 11]],
     ];
     for (const [name, cursor, keys, out, at] of cases) {

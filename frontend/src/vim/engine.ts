@@ -475,7 +475,9 @@ export class Vim {
   private lastFind: { cmd: string; ch: string } | null = null;
   private lastSearch: { pattern: string; forward: boolean; offset?: SearchOffset } | null = null;
   /** Lo que sigue al `;` de una búsqueda (`/uno/;/dos/`), mientras corre. */
-  private searchTail = '';
+  private searchTail: string | null = null;
+  /** Si la última búsqueda dio la vuelta al texto. */
+  private searchWrapped = false;
   private visualAnchor: Pos = [0, 0];
   /** El bloque que repite `.`: manda sobre el ancla y el cursor, que una línea corta no deja poner en su columna. */
   private repeatRect: BlockRect | null = null;
@@ -1317,7 +1319,11 @@ export class Vim {
       case 'n':
       case 'N': {
         if (!this.lastSearch) return null;
-        return this.repeatSearch(motion === 'n' ? this.lastSearch.forward : !this.lastSearch.forward, n);
+        const ahead = motion === 'n' ? this.lastSearch.forward : !this.lastSearch.forward;
+        this.searchWrapped = false;
+        const to = this.repeatSearch(ahead, n);
+        // Con un desplazamiento que topa con el borde del texto se quedaría en el lugar: `nv_next` busca una más allá.
+        return to && !this.searchWrapped && cmpPos(to.pos, this.cursor) === 0 ? this.repeatSearch(ahead, n + 1) : to;
       }
       case '*':
       case '#':
@@ -1426,8 +1432,9 @@ export class Vim {
     }
     let p = from;
     for (let i = 0; i < n; i++) {
-      if (forward) p = matches.find((m) => cmpPos(m, p) > 0) ?? matches[0];
-      else p = [...matches].reverse().find((m) => cmpPos(m, p) < 0) ?? matches[matches.length - 1];
+      const next = forward ? matches.find((m) => cmpPos(m, p) > 0) : [...matches].reverse().find((m) => cmpPos(m, p) < 0);
+      if (!next) this.searchWrapped = true;
+      p = next ?? matches[forward ? 0 : matches.length - 1];
     }
     return p;
   }
@@ -1439,7 +1446,7 @@ export class Vim {
    */
   private readSearch(kind: string, body: string): boolean {
     const forward = kind === '/';
-    this.searchTail = '';
+    this.searchTail = null;
     if (body === '') {
       if (this.lastSearch) this.lastSearch = { ...this.lastSearch, forward };
       return this.lastSearch !== null;
@@ -1450,21 +1457,27 @@ export class Vim {
     const [, where, sign, digits, tail] = /^([esb]?)([+-]?)(\d*)(.*)$/.exec(body.slice(read.next))!;
     const by = (sign === '-' ? -1 : 1) * (digits ? Number(digits) : sign ? 1 : 0);
     this.lastSearch = { pattern, forward, offset: { line: !where && (sign !== '' || digits !== ''), end: where === 'e', by } };
-    if (/^;[/?]/.test(tail)) this.searchTail = tail.slice(1);
+    if (tail[0] === ';') this.searchTail = tail.slice(1);
     return true;
   }
 
   /** Corre la última búsqueda con su desplazamiento, y las que la siguen después de un `;`. Falla si no encuentra. */
   private repeatSearch(forward: boolean, n: number): MotionResult | null {
     let to = this.searchWithOffset(this.cursor, forward, n);
-    while (to && this.searchTail) {
-      const tail = this.searchTail;
-      if (!this.readSearch(tail[0], tail.slice(1))) break;
+    while (to && this.searchTail !== null) {
+      const tail: string = this.searchTail;
+      if (!/^[/?]/.test(tail)) {
+        this.message = 'Después de `;` va otra búsqueda, con / o ?';
+        this.fail();
+        to = null;
+        break;
+      }
+      this.readSearch(tail[0], tail.slice(1));
       // `n` sigue en la dirección de la primera.
       this.lastSearch!.forward = forward;
       to = this.searchWithOffset(to.pos, tail[0] === '/', n);
     }
-    this.searchTail = '';
+    this.searchTail = null;
     if (to) this.setJump();
     return to;
   }
@@ -4188,7 +4201,8 @@ export class Vim {
       const op = this.searchOp;
       this.searchOp = null;
       if (!this.readSearch(kind, body)) {
-        if (op) this.fail();
+        this.message = 'No hay una búsqueda anterior';
+        this.fail();
         return;
       }
       // Con un operador esperando, la búsqueda es su movimiento; `.` repite las mismas teclas, con el patrón.
@@ -4305,7 +4319,9 @@ export class Vim {
           if (s[i] === '+' || s[i] === '-') i++;
           let num = '';
           while (i < s.length && /[0-9]/.test(s[i])) num += s[i++];
-          row = Math.min(this.last, Math.max(0, row + sign * (num ? Number(num) : 1)));
+          const by = sign * (num ? Number(num) : 1);
+          row = Math.min(this.last, Math.max(0, row + by));
+          this.lastSearch = { ...this.lastSearch!, offset: { line: true, end: false, by } };
         }
       }
       for (;;) {
