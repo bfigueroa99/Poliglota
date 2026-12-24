@@ -124,10 +124,10 @@ describe('una partida a medias', () => {
     expect(loadSavedPlay()).toBeNull();
   });
 
-  it('en el desafío y en el examen no se guarda nada', async () => {
+  it('en el desafío sin el nivel que lo ofreció y en el examen no se guarda nada', async () => {
     seedProgress();
     const user = userEvent.setup();
-    // El desafío es una práctica sin enlace propio por donde retomarla (la práctica sí se guarda: ReanudarPractica.test.tsx).
+    // Sin `challengeOf` no hay enlace por donde retomarlo (con él sí se guarda: ReanudarDesafio.test.tsx).
     renderWithGame(<Player spec={spec({ mode: 'practice', challenge: true, hearts: null, lesson: undefined, level: undefined, practice: { trackId: 'vim' } })} />);
     await user.click(button('4'));
     await user.keyboard('{Enter}');

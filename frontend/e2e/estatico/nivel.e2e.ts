@@ -120,3 +120,47 @@ test('recargar a mitad del nivel sigue en el mismo ejercicio, con la vida perdid
   await inicio.abrir();
   await expect(page.getByRole('link', { name: /Seguir la partida/ })).toHaveCount(0);
 });
+
+test('el desafío de una ronda limpia tiene su enlace: recargar lo sigue y el inicio lo ofrece (#240)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(
+    ({ clave, progreso }) => {
+      if (localStorage.getItem(clave) === null) localStorage.setItem(clave, JSON.stringify(progreso));
+    },
+    { clave: CLAVE_PROGRESO, progreso: { ...emptyProgress(), onboarded: true } },
+  );
+  const app = new App(page);
+  await app.abrir(`#nivel-vim--${vim.nivel.id}`);
+  const jugador = new Nivel(page);
+  await jugador.empezar(vim.nivel.title);
+  await jugador.jugar(vim);
+  await page.getByRole('button', { name: 'Aceptar el desafío' }).click();
+
+  // La barra pasa al enlace del desafío; recargar sigue en el mismo ejercicio, sin volver al nivel.
+  const desafio = `#desafio-vim--${vim.nivel.id}`;
+  await expect(page).toHaveURL(new RegExp(`${desafio}$`));
+  await expect(page.getByText('Ejercicio difícil')).toBeVisible();
+  const consigna = await jugador.consigna.textContent();
+  await page.reload();
+  await expect(page.getByText('Ejercicio difícil')).toBeVisible();
+  await expect(jugador.consigna).toHaveText(consigna ?? '');
+  await expect(page.getByRole('button', { name: 'Ir a los ejercicios' })).toHaveCount(0);
+
+  // Desde el inicio: «Seguir la partida» lleva a ese enlace, sin desbordar a 390 px.
+  const inicio = new Inicio(page);
+  await inicio.abrir();
+  const seguir = page.getByRole('link', { name: `Seguir la partida de «Desafío: ${vim.nivel.title}»` });
+  await expect(seguir).toHaveAttribute('href', desafio);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await seguir.click();
+  await expect(page.getByRole('heading', { level: 1, name: `Desafío: ${vim.nivel.title}` })).toBeVisible();
+  await expect(jugador.consigna).toHaveText(consigna ?? '');
+
+  // Salir con el botón lo deja: el enlace ya no arma otro.
+  await page.getByRole('button', { name: 'Salir de la práctica' }).click();
+  // Sale al nivel siguiente. Se espera a verlo: dos cambios del hash seguidos los lee la app de una vez, en el último.
+  await expect(page.getByRole('heading', { level: 1, name: vim.siguiente!.title })).toBeVisible();
+  await app.abrir(desafio);
+  await expect(page.getByText(/no quedó a medias/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Jugar el nivel' })).toHaveAttribute('href', `#nivel-vim--${vim.nivel.id}`);
+});

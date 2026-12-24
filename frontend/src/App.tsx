@@ -5,7 +5,7 @@ import { boostsLeft } from './core/quests';
 import { Dojo } from './screens/Dojo';
 import { Guide } from './screens/Guide';
 import { Home } from './screens/Home';
-import { LevelPlayer } from './screens/LevelPlayer';
+import { ChallengeResume, LevelPlayer } from './screens/LevelPlayer';
 import { Profile } from './screens/Profile';
 import { Ranking } from './screens/Ranking';
 import { CertificateView, Certification, ExamSession, VerifyCertificate } from './screens/Certification';
@@ -49,6 +49,7 @@ const TITLES: Record<string, string> = {
   dailyCode: 'Reto de código',
   ahead: 'Repaso por adelantado',
   legendary: 'Legendario',
+  challenge: 'Desafío',
   guide: 'Guía',
   puzzles: 'Puzzles',
   puzzle: 'Puzzle',
@@ -87,6 +88,10 @@ function screenTitle(route: Route, tracks: TrackSummary[]): string {
     const level = track.worlds.flatMap((w) => w.levels).find((l) => l.id === route.levelId);
     return level ? `Legendario: ${level.title} · ${track.name}` : track.name;
   }
+  if (route.name === 'challenge') {
+    const level = track.worlds.flatMap((w) => w.levels).find((l) => l.id === route.levelId);
+    return level ? `Desafío: ${level.title} · ${track.name}` : track.name;
+  }
   if (route.name === 'guide') {
     const world = track.worlds[route.worldIndex];
     return world ? `Guía de ${world.title} · ${track.name}` : track.name;
@@ -101,7 +106,7 @@ export function App() {
   const route = useRoute();
   const { tracks } = useGame();
   const device = useDevice();
-  const playing = ['level', 'legendary', 'review', 'practice', 'quick', 'placement', 'daily', 'dailyCode', 'ahead', 'puzzle', 'workshop', 'exam'].includes(route.name);
+  const playing = ['level', 'legendary', 'challenge', 'review', 'practice', 'quick', 'placement', 'daily', 'dailyCode', 'ahead', 'puzzle', 'workshop', 'exam'].includes(route.name);
 
   // El título de la pestaña nombra la pantalla. Va aparte del foco: cuando llega el índice de pistas del servidor
   // el título se actualiza, pero el foco no debe volver a saltar al encabezado.
@@ -128,6 +133,7 @@ export function App() {
       {route.name === 'track' && <TrackMap trackId={route.trackId} />}
       {route.name === 'level' && <LevelPlayer trackId={route.trackId} levelId={route.levelId} />}
       {route.name === 'legendary' && <LevelPlayer key="leyenda" trackId={route.trackId} levelId={route.levelId} legendary />}
+      {route.name === 'challenge' && <ChallengeResume key={`desafio--${route.trackId}--${route.levelId}`} trackId={route.trackId} levelId={route.levelId} />}
       {route.name === 'guide' && <Guide trackId={route.trackId} worldIndex={route.worldIndex} levelId={route.levelId} />}
       {route.name === 'profile' && <Profile friendCode={route.friendCode} />}
       {route.name === 'ranking' && <Ranking />}

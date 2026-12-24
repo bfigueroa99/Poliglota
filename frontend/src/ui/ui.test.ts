@@ -146,11 +146,14 @@ describe('rutas', () => {
       { name: 'certificate', trackId: 'rust' },
       { name: 'verify', code: 'ABCDEFGHJK' },
       { name: 'quick', trackId: 'rust', levelId: 'hola-mundo' },
+      { name: 'challenge', trackId: 'rust', levelId: 'hola-mundo' },
     ] as const;
     for (const r of routes) expect(parseRoute(hrefFor(r))).toEqual(r);
     expect(parseRoute('#algo-raro')).toEqual({ name: 'home' });
     expect(parseRoute('#nivel-vim--')).toEqual({ name: 'home' });
     for (const hash of ['#repaso-rapido-', '#repaso-rapido-rust', '#repaso-rapido-rust--', '#repaso-rapido---uno']) expect(parseRoute(hash)).toEqual({ name: 'home' });
+    for (const hash of ['#desafio-', '#desafio-rust', '#desafio-rust--', '#desafio---uno']) expect(parseRoute(hash)).toEqual({ name: 'home' });
+    expect(hrefFor({ name: 'challenge', trackId: 'rust', levelId: 'hola-mundo' })).toBe('#desafio-rust--hola-mundo');
     expect(hrefFor({ name: 'level', trackId: 'rust', levelId: 'hola-mundo' })).toBe('#nivel-rust--hola-mundo');
     expect(parseRoute('#dojo')).toEqual({ name: 'dojo' });
     expect(hrefFor({ name: 'daily' })).toBe('#reto');

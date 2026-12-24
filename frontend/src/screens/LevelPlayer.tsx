@@ -1,15 +1,47 @@
 // Un nivel: arma la ronda que toca (core/rounds.ts: Aprender, Practicar o Dominar, con su repaso a la medida) y se la
 // pasa al reproductor. Al cerrar una ronda limpia, el desafío de difíciles se juega aquí mismo. Con `legendary`, la
-// misma partida en modo legendario: sin lección ni ayudas, en otro orden y sin margen de error.
+// misma partida en modo legendario: sin lección ni ayudas, en otro orden y sin margen de error. El desafío a medias se
+// retoma por su propio enlace (ChallengeResume, #240).
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { abilityIn, isHard } from '../core/ability';
 import { allLevels, canGoLegendary, dayOf, isCompleted, isUnlocked, LEGENDARY_HEARTS, levelKey, masteryOf, roundFor } from '../core/game';
-import { kindOf, loadSavedPlay } from '../core/resume';
+import { clearSavedPlay, kindOf, loadSavedPlay, type SavedPlay } from '../core/resume';
 import { buildRound, catalogItems, pickChallenge, roundSeed, type RoundItem } from '../core/rounds';
+import type { Level, Track } from '../core/types';
 import { hrefFor, useFullTrack, useGame, useTrack } from '../state';
 import { Mascot } from '../ui/Mascot';
 import { Player, type PlaySpec, type SessionItem } from './Player';
+
+/**
+ * El desafío que ofreció la ronda limpia de `levels[index]`, con sus ejercicios (los que eligió pickChallenge o los de
+ * la partida guardada). Se juega sin vidas, como una práctica, y al cerrar lleva al nivel siguiente.
+ */
+function challengeSpecFor(track: Track, levels: Level[], index: number, picked: RoundItem[], resume?: SavedPlay): PlaySpec {
+  const level = levels[index];
+  const next = levels[index + 1];
+  return {
+    mode: 'practice',
+    challenge: true,
+    challengeOf: { trackId: track.id, levelId: level.id },
+    title: `Desafío: ${level.title}`,
+    color: track.color,
+    items: picked.map((it) => ({
+      exercise: it.exercise,
+      key: it.key,
+      trackId: track.id,
+      levelId: it.levelId,
+      syntax: track.syntax,
+      difficulty: it.difficulty,
+      hard: true,
+      ...(it.levelId !== level.id ? { from: it.levelTitle } : {}),
+    })),
+    hearts: null,
+    backHref: next ? hrefFor({ name: 'level', trackId: track.id, levelId: next.id }) : hrefFor({ name: 'track', trackId: track.id }),
+    backLabel: next ? 'Siguiente nivel' : 'Volver al mapa',
+    ...(resume ? { resume } : {}),
+  };
+}
 
 function shuffle<T>(list: T[]): T[] {
   const out = [...list];
@@ -113,7 +145,16 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
         setChallenge(null);
         setAttempt((a) => a + 1);
       },
-      ...(canChallenge ? { onChallenge: () => setChallenge(attempt) } : {}),
+      ...(canChallenge
+        ? {
+            onChallenge: () => {
+              setChallenge(attempt);
+              // La barra pasa al enlace del desafío, sin cambiar de pantalla (replaceState no avisa a useRoute): así,
+              // recargar lo sigue (ChallengeResume) en vez de abrir el nivel otra vez, y «Atrás» no vuelve a la ronda.
+              window.history.replaceState(window.history.state, '', hrefFor({ name: 'challenge', trackId: track.id, levelId: level.id }));
+            },
+          }
+        : {}),
     };
   }, [track, level, levels, index, legendary, attempt, saved]);
 
@@ -121,26 +162,7 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
     if (challenge === null || !spec || !track || !level) return null;
     const p = latest.current;
     const picked = pickChallenge(track, level.id, p, spec.items.map((it) => it.key), `${track.id}/${level.id}/${challenge}`);
-    const next = levels[index + 1];
-    return {
-      mode: 'practice',
-      challenge: true,
-      title: `Desafío: ${level.title}`,
-      color: track.color,
-      items: picked.map((it) => ({
-        exercise: it.exercise,
-        key: it.key,
-        trackId: track.id,
-        levelId: it.levelId,
-        syntax: track.syntax,
-        difficulty: it.difficulty,
-        hard: true,
-        ...(it.levelId !== level.id ? { from: it.levelTitle } : {}),
-      })),
-      hearts: null,
-      backHref: next ? hrefFor({ name: 'level', trackId: track.id, levelId: next.id }) : hrefFor({ name: 'track', trackId: track.id }),
-      backLabel: next ? 'Siguiente nivel' : 'Volver al mapa',
-    };
+    return challengeSpecFor(track, levels, index, picked);
   }, [challenge, spec, track, level, levels, index]);
 
   if (summary && track === undefined) {
@@ -191,4 +213,57 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
   }
   // La clave reinicia la partida al cambiar de nivel o de intento (la ronda siguiente).
   return <Player key={`${legendary ? 'leyenda:' : ''}${trackId}/${levelId}#${attempt}`} spec={spec} />;
+}
+
+/**
+ * El enlace del desafío (`#desafio-<pista>--<nivel>`): sigue el desafío de ese nivel que quedó a medias (#240). Sin uno,
+ * no arma otro, porque el desafío se gana con una ronda limpia: dice que no quedó a medias y lleva al nivel. Si su nivel
+ * o uno de sus ejercicios ya no está en la pista, lo guardado se olvida.
+ */
+export function ChallengeResume({ trackId, levelId }: { trackId: string; levelId: string }) {
+  const summary = useTrack(trackId);
+  const track = useFullTrack(summary ? trackId : null);
+  const [saved] = useState(() => {
+    const play = loadSavedPlay();
+    return play && kindOf(play) === 'challenge' && play.trackId === trackId && play.levelId === levelId ? play : null;
+  });
+  const levels = useMemo(() => (track ? allLevels(track) : []), [track]);
+  const index = levels.findIndex((l) => l.id === levelId);
+  const spec = useMemo<PlaySpec | null>(() => {
+    if (!track || !saved || index < 0) return null;
+    const byKey = catalogItems(track);
+    const items = saved.items.map((it) => byKey.get(it.key));
+    return items.every((it): it is RoundItem => !!it) ? challengeSpecFor(track, levels, index, items, saved) : null;
+  }, [track, saved, levels, index]);
+  const stale = !!track && !!saved && !spec;
+  useEffect(() => {
+    if (stale && saved) clearSavedPlay(saved.id);
+  }, [stale, saved]);
+
+  if (summary && track === undefined) {
+    return (
+      <main className="page narrow">
+        <div className="loading-note">
+          <Mascot mood="pensando" size={64} />
+          <p className="muted" role="status">Cargando el desafío…</p>
+        </div>
+      </main>
+    );
+  }
+  if (spec) return <Player key={`desafio:${saved?.id}`} spec={spec} />;
+  const level = index >= 0 ? levels[index] : undefined;
+  return (
+    <main className="page narrow">
+      <h1>{level ? `Desafío: ${level.title}` : 'Desafío'}</h1>
+      <p>Este desafío no quedó a medias: se ofrece al cerrar una ronda sin errores del nivel.</p>
+      <div className="hero-actions">
+        {level ? (
+          <a className="btn primary" href={hrefFor({ name: 'level', trackId, levelId })}>Jugar el nivel</a>
+        ) : null}
+        <a className="btn ghost" href={summary ? hrefFor({ name: 'track', trackId }) : hrefFor({ name: 'home' })}>
+          {summary ? 'Volver al mapa' : 'Volver al inicio'}
+        </a>
+      </div>
+    </main>
+  );
 }

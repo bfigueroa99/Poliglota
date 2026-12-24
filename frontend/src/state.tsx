@@ -444,6 +444,8 @@ export type Route =
   | { name: 'dailyCode' }
   | { name: 'ahead' }
   | { name: 'legendary'; trackId: string; levelId: string }
+  /** El desafío que ofreció la ronda limpia de un nivel, a medias: el nivel pone este enlace al aceptarlo (#240). */
+  | { name: 'challenge'; trackId: string; levelId: string }
   /** La guía de un mundo; con `levelId`, abierta en la lección de ese nivel (un resultado del buscador). */
   | { name: 'guide'; trackId: string; worldIndex: number; levelId?: string }
   | { name: 'puzzles' }
@@ -457,7 +459,7 @@ export type Route =
 
 // Las rutas son nombres simples (letras, dígitos y guiones), que también viajan en el enlace de un artefacto:
 // `#pista-rust`, `#nivel-rust--hola-mundo`, `#perfil`, `#ranking`, `#practica`, `#repaso`, `#practica-rust`,
-// `#prueba-rust--2`, `#reto`, `#reto-codigo`, `#repaso-adelantado`, `#repaso-rapido-rust--hola-mundo`, `#leyenda-rust--hola-mundo`, `#guia-rust--2`,
+// `#prueba-rust--2`, `#reto`, `#reto-codigo`, `#repaso-adelantado`, `#repaso-rapido-rust--hola-mundo`, `#leyenda-rust--hola-mundo`, `#desafio-rust--hola-mundo`, `#guia-rust--2`,
 // `#guia-rust--2--hola-mundo`, `#puzzles`,
 // `#puzzle-laberinto--primeros-pasos`, `#perfil-estilo`, `#perfil-tienda`, `#talleres`, `#taller-bitacora-de-a-bordo`,
 // `#certificacion-rust`, `#examen-rust`, `#certificado-rust`, `#verificar-<código>`, `#amigos-<código>`. Los ids no llevan `--` (lo revisan
@@ -504,6 +506,11 @@ export function parseRoute(hash: string): Route {
     const sep = rest.indexOf('--');
     if (sep > 0 && sep + 2 < rest.length) return { name: 'legendary', trackId: rest.slice(0, sep), levelId: rest.slice(sep + 2) };
   }
+  if (h.startsWith('desafio-')) {
+    const rest = h.slice(8);
+    const sep = rest.indexOf('--');
+    if (sep > 0 && sep + 2 < rest.length) return { name: 'challenge', trackId: rest.slice(0, sep), levelId: rest.slice(sep + 2) };
+  }
   if (h === 'puzzles') return { name: 'puzzles' };
   if (h.startsWith('puzzle-')) {
     const rest = h.slice(7);
@@ -547,6 +554,8 @@ export function hrefFor(r: Route): string {
       return `#repaso-rapido-${r.trackId}--${r.levelId}`;
     case 'legendary':
       return `#leyenda-${r.trackId}--${r.levelId}`;
+    case 'challenge':
+      return `#desafio-${r.trackId}--${r.levelId}`;
     case 'guide':
       return r.levelId ? `#guia-${r.trackId}--${r.worldIndex}--${r.levelId}` : `#guia-${r.trackId}--${r.worldIndex}`;
     case 'ranking':
