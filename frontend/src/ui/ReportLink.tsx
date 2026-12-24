@@ -29,7 +29,7 @@ export interface ReportTarget {
 
 /** El código que el jugador ve junto a la consigna, si lo hay: el de la pregunta, el de la trampa o las líneas del error. */
 export function exerciseCode(ex: Exercise): string | undefined {
-  if (ex.kind === 'bug') return ex.code.join('\n');
+  if (ex.kind === 'bug' || ex.kind === 'fix') return ex.code.join('\n');
   if (ex.kind === 'choice' || ex.kind === 'input' || ex.kind === 'trap') return ex.code;
   return undefined;
 }
@@ -43,6 +43,7 @@ export function chosenAnswerText(ex: Exercise, v: AnswerValue | null): string | 
   if (ex.kind === 'input' && v.kind === 'input' && v.text.trim() !== '') return v.text;
   if (ex.kind === 'order' && v.kind === 'order' && v.picked.length > 0) return v.picked.map((i) => ex.lines[i]).join('\n');
   if (ex.kind === 'bug' && v.kind === 'bug' && v.line !== null) return `Línea ${v.line + 1}: ${ex.code[v.line].trim()}`;
+  if (ex.kind === 'fix' && v.kind === 'fix' && v.line !== null) return `Línea ${v.line + 1}: ${v.text.trim()}`;
   return undefined;
 }
 

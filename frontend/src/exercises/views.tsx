@@ -1,9 +1,9 @@
-// Los ejercicios que se responden con "Comprobar": elegir, escribir, ordenar y encontrar el error.
+// Los ejercicios que se responden con "Comprobar": elegir, escribir, ordenar, encontrar el error y arreglarlo.
 // Cada vista es controlada: el valor vive en el reproductor del nivel, que también decide si está bien.
 
-import { useMemo } from 'react';
-import { checkInput, shuffledIndices } from '../core/answers';
-import type { BugExercise, ChoiceExercise, Exercise, InputExercise, OrderExercise, SyntaxId } from '../core/types';
+import { useLayoutEffect, useMemo, useRef } from 'react';
+import { checkFix, checkInput, normalizeAnswer, shuffledIndices } from '../core/answers';
+import type { BugExercise, ChoiceExercise, Exercise, FixExercise, InputExercise, OrderExercise, SyntaxId } from '../core/types';
 import { CodeBlock, Highlighted } from '../ui/Code';
 import { Inline } from '../ui/Markdown';
 import { lineName } from './lineName';
@@ -12,7 +12,8 @@ export type AnswerValue =
   | { kind: 'choice'; index: number | null }
   | { kind: 'input'; text: string }
   | { kind: 'order'; picked: number[] }
-  | { kind: 'bug'; line: number | null };
+  | { kind: 'bug'; line: number | null }
+  | { kind: 'fix'; line: number | null; text: string };
 
 export function emptyAnswer(ex: Exercise): AnswerValue | null {
   switch (ex.kind) {
@@ -26,6 +27,8 @@ export function emptyAnswer(ex: Exercise): AnswerValue | null {
       return { kind: 'order', picked: [] };
     case 'bug':
       return { kind: 'bug', line: null };
+    case 'fix':
+      return { kind: 'fix', line: null, text: '' };
     default:
       return null;
   }
@@ -43,6 +46,9 @@ export function isAnswered(ex: Exercise, v: AnswerValue | null): boolean {
       return ex.kind === 'order' && v.picked.length === ex.lines.length;
     case 'bug':
       return v.line !== null;
+    case 'fix':
+      // Con la línea elegida y ya cambiada: tal como venía no es una respuesta.
+      return ex.kind === 'fix' && v.line !== null && v.text.trim() !== '' && normalizeAnswer(v.text, true) !== normalizeAnswer(ex.code[v.line], true);
   }
 }
 
@@ -52,6 +58,7 @@ export function grade(ex: Exercise, v: AnswerValue | null, syntax?: SyntaxId): b
   if (ex.kind === 'input' && v.kind === 'input') return checkInput(ex, v.text, syntax);
   if (ex.kind === 'order' && v.kind === 'order') return v.picked.every((idx, i) => idx === i) && v.picked.length === ex.lines.length;
   if (ex.kind === 'bug' && v.kind === 'bug') return v.line === ex.answer;
+  if (ex.kind === 'fix' && v.kind === 'fix') return v.line === ex.answer && checkFix(ex, v.text);
   return false;
 }
 
@@ -62,6 +69,7 @@ export function correctAnswerText(ex: Exercise): string {
     case 'trap':
       return ex.options[ex.answer];
     case 'input':
+    case 'fix':
       return ex.answers[0];
     case 'order':
       return ex.lines.join('\n');
@@ -245,11 +253,22 @@ export function OrderView({ ex, value, onChange, revealed, syntax, seed }: ViewP
   );
 }
 
-export function BugView({ ex, value, onChange, revealed, syntax, onSubmit }: ViewProps<BugExercise, Extract<AnswerValue, { kind: 'bug' }>>) {
+interface CodeLinesProps {
+  ex: BugExercise | FixExercise;
+  line: number | null;
+  onPick: (line: number) => void;
+  /** Enter sobre la línea ya elegida. */
+  onEnter?: () => void;
+  revealed: boolean;
+  syntax: SyntaxId;
+}
+
+/** El código de un ejercicio de encontrar el error: cada línea es un botón. */
+function CodeLines({ ex, line: picked, onPick, onEnter, revealed, syntax }: CodeLinesProps) {
   return (
     <div className="bug" role="group" aria-labelledby="consigna">
       {ex.code.map((line, i) => {
-        const selected = value.line === i;
+        const selected = picked === i;
         const state = revealed ? (i === ex.answer ? 'right' : selected ? 'wrong' : '') : selected ? 'selected' : '';
         return (
           <button
@@ -258,11 +277,11 @@ export function BugView({ ex, value, onChange, revealed, syntax, onSubmit }: Vie
             aria-pressed={selected}
             className={`bug-line ${state}`}
             disabled={revealed}
-            onClick={() => onChange({ kind: 'bug', line: i })}
+            onClick={() => onPick(i)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && selected) {
                 e.preventDefault();
-                onSubmit?.();
+                onEnter?.();
               }
             }}
           >
@@ -272,6 +291,59 @@ export function BugView({ ex, value, onChange, revealed, syntax, onSubmit }: Vie
           </button>
         );
       })}
+    </div>
+  );
+}
+
+export function BugView({ ex, value, onChange, revealed, syntax, onSubmit }: ViewProps<BugExercise, Extract<AnswerValue, { kind: 'bug' }>>) {
+  return <CodeLines ex={ex} line={value.line} onPick={(line) => onChange({ kind: 'bug', line })} onEnter={onSubmit} revealed={revealed} syntax={syntax} />;
+}
+
+/** Arreglar el error: se elige la línea y se escribe corregida en la caja, que parte con lo que dice. */
+export function FixView({ ex, value, onChange, revealed, correct, syntax, onSubmit }: ViewProps<FixExercise, Extract<AnswerValue, { kind: 'fix' }>>) {
+  const box = useRef<HTMLInputElement>(null);
+  const { line } = value;
+  // Al elegir una línea se sigue escribiendo: el foco pasa a la caja, con el cursor al final de lo que dice.
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (line === null || !el || el.disabled) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, [line]);
+  const pick = (i: number) => {
+    if (i === line) box.current?.focus();
+    // La sangría no se escribe: la línea la conserva.
+    else onChange({ kind: 'fix', line: i, text: ex.code[i].trim() });
+  };
+  return (
+    <div className="fix">
+      <CodeLines ex={ex} line={line} onPick={pick} onEnter={() => box.current?.focus()} revealed={revealed} syntax={syntax} />
+      {line === null ? (
+        <p className="muted small">Elige la línea con el error para escribirla corregida.</p>
+      ) : (
+        <label className="fix-line">
+          <span>Línea {line + 1}, corregida</span>
+          <input
+            ref={box}
+            className={`answer-input ${revealed ? (correct ? 'right' : 'wrong') : ''}`}
+            type="text"
+            value={value.text}
+            autoCapitalize="off"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            disabled={revealed}
+            onChange={(e) => onChange({ kind: 'fix', line, text: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                e.stopPropagation();
+                onSubmit?.();
+              }
+            }}
+          />
+        </label>
+      )}
     </div>
   );
 }

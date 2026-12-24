@@ -37,14 +37,14 @@ describe('contenido', () => {
     expect({ missing, alive }).toEqual({ missing: [], alive: [] });
   });
 
-  it('cada opción equivocada dice por qué lo es, y cada `bug` explica al menos una línea sana', () => {
+  it('cada opción equivocada dice por qué lo es, y cada `bug` o `fix` explica al menos una línea sana', () => {
     // El formato lo deja opcional (un borrador del admin puede no traerlo), pero lo publicado ya lo trae entero.
     const missing = order.flatMap((id) =>
       read(id).worlds.flatMap((w) =>
         w.levels.flatMap((l) =>
           l.exercises.flatMap((ex, i) => {
             const at = `${id}/${l.id} ejercicio ${i + 1}`;
-            if (ex.kind === 'bug') {
+            if (ex.kind === 'bug' || ex.kind === 'fix') {
               const lines = Object.keys(ex.lineFeedback ?? {});
               if (!lines.length) return [`${at}: lineFeedback`];
               // Un texto en una línea en blanco es un índice corrido: nadie elige esa línea.
@@ -88,6 +88,17 @@ describe('validador: trampas', () => {
     worlds: [{ id: 'm', title: 'M', description: 'd', levels: [{ id: 'n', title: 'N', lesson: 'x'.repeat(50), demo: DEMO, exercises }] }],
   });
   const choice = { kind: 'choice' as const, prompt: 'p', explain: 'e', options: ['a', 'b'], answer: 0 };
+
+  it('un `fix` sin corrección, con la línea en blanco o que ya vale se rechaza', async () => {
+    const { validateExercise } = await import('./validate');
+    const fix = { kind: 'fix' as const, prompt: 'Arregla la línea.', explain: 'Compara.', code: ['let a = 1;', '', 'if (a = 1) {}'], answer: 2, answers: ['if (a === 1) {}'] };
+    expect(validateExercise(fix)).toEqual([]);
+    expect(validateExercise({ ...fix, answers: [] })).toEqual(['faltan correcciones aceptadas']);
+    expect(validateExercise({ ...fix, answers: ['if (a) {\n}'] })).toEqual(['cada corrección es una sola línea']);
+    expect(validateExercise({ ...fix, answers: [...fix.answers, 'if(a=1){}'] })).toEqual([expect.stringContaining('ya vale como corregida')]);
+    expect(validateExercise({ ...fix, answer: 1 })).toEqual(['la línea con el error no puede estar en blanco']);
+    expect(validateExercise({ ...fix, answer: 3 })).toEqual(['la línea 3 no existe']);
+  });
 
   it('pide una escena que existe, un solo hueco y una salida por opción', async () => {
     const { validateExercise } = await import('./validate');

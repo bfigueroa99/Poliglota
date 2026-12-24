@@ -1,5 +1,6 @@
 // Práctica: el reto del día, el repaso (y repasar por adelantado), la práctica libre de cada pista, Vim libre (con la
-// ronda contra el reloj, VimTimed.tsx), mecanografía libre (con las teclas débiles) y código.
+// ronda contra el reloj, VimTimed.tsx), mecanografía libre (con las teclas débiles) y código (con la ronda de katas,
+// KataTimed.tsx).
 
 import { useId, useMemo, useState } from 'react';
 import { allLevels, dayOf, isUnlocked, trackStats } from '../core/game';
@@ -36,6 +37,7 @@ import { play } from '../ui/sound';
 import { VimEditor } from '../vim/VimEditor';
 import { DailyCard } from './DailyCard';
 import { AHEAD_RULE } from './Sessions';
+import { KataTimed } from './KataTimed';
 import { VimTimed } from './VimTimed';
 
 /** Desde cuántos caracteres un texto de la pista cuenta como largo para «al azar», por tipo de texto. */
@@ -113,11 +115,7 @@ export function Dojo() {
         {tab === 'pistas' && <TracksPanel />}
         {tab === 'vim' && <VimPanel />}
         {tab === 'mecanografia' && <TypingPanel />}
-        {tab === 'codigo' && (
-          <div className="card practice-card">
-            <CodeLab />
-          </div>
-        )}
+        {tab === 'codigo' && <CodePanel />}
       </section>
     </main>
   );
@@ -194,6 +192,19 @@ function TracksPanel() {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+function CodePanel() {
+  // Durante la ronda, la zona de código se esconde sin desmontarse: lo escrito sigue ahí al volver.
+  const [racing, setRacing] = useState(false);
+  return (
+    <div className="dojo-main">
+      <div className="card practice-card" hidden={racing}>
+        <CodeLab />
+      </div>
+      <KataTimed onRunning={setRacing} />
     </div>
   );
 }

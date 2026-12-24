@@ -90,6 +90,14 @@ export class Nivel {
         await this.comprobar();
         break;
       }
+      case 'fix': {
+        const n = (bien ? ej.answer : (ej.answer + 1) % ej.code.length) + 1;
+        await this.page.getByRole('main').getByRole('group').getByRole('button', { name: new RegExp(`^Línea ${n}(?!\\d)`) }).click();
+        const caja = this.page.getByRole('textbox', { name: `Línea ${n}, corregida` });
+        await caja.fill(bien ? ej.answers[0] : 'no es la corrección');
+        await caja.press('Enter');
+        break;
+      }
       case 'vim': {
         if (!bien) throw new Error('Un reto de Vim no se responde mal: se resuelve o no');
         await expect(this.editorVim).toBeFocused();

@@ -38,6 +38,9 @@ export interface ConsoleLine {
   text: string;
 }
 
+/** Lo que dice la consola mientras Python se carga. */
+export const LOADING_PYTHON = 'Cargando Python (unos 12 MB la primera vez; después queda en tu navegador)…';
+
 const STARTER_SYNTAX: Record<StarterId, SyntaxId> = {
   python: 'python',
   javascript: 'javascript',
@@ -189,7 +192,7 @@ export function useProgramGame<G extends GameId>(game: G, puzzleId: string, star
     run.current = startRun(game, puzzleId, lang, code, {
       loading: () => {
         setPhase('loading');
-        say({ kind: 'note', text: 'Cargando Python (unos 12 MB la primera vez; después queda en tu navegador)…' });
+        say({ kind: 'note', text: LOADING_PYTHON });
       },
       done: (outcome) => {
         run.current = null;

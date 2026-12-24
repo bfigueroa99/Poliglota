@@ -235,7 +235,17 @@ que es el nombre de cada lenguaje o herramienta) y se ve si el jugador la pide; 
 - **`bug`**: `code` es una lista de líneas y `answer` el índice (desde 0) de la que tiene el error. Opcional
   **`lineFeedback`**, como `feedback` pero por línea. En lo que se publica no faltan: una prueba pide `feedback` en cada
   opción equivocada de `choice` y `trap`, y `lineFeedback` en
-  cada `bug`, al menos en una línea y nunca en una en blanco.
+  cada `bug` y `fix`, al menos en una línea y nunca en una en blanco.
+- **`fix`**: arreglar el error. `code` y `answer`, como en `bug`, y `answers` las líneas corregidas que se aceptan. El
+  jugador elige la línea y la escribe bien, en una caja que parte con lo que la línea dice. Se compara como `input` (los
+  espacios no importan), pero las mayúsculas sí. También lleva `lineFeedback`. Reglas para escribirlos:
+  - La consigna dice qué tiene que hacer el código y qué hace ahora («Tiene que imprimir `11`, pero lanza
+    `TypeError`»): sin eso, una corrección razonable puede no ser la esperada.
+  - Se arregla cambiando **una sola línea**, y una sola: si también vale cambiar otra, el ejercicio está mal elegido. No
+    sirve para lo que se arregla agregando o borrando una línea, ni para un error de sangría (no se escribe).
+  - `answers` lleva **todas** las formas razonables, con la más común primero (es la que se muestra al fallar): `total +=
+    p`, `total = total + p`. Cada una se corre antes de publicarla, y el código con el error también.
+  - Va después de un `bug` de la misma idea y en un nivel donde el error ya se enseñó: pide encontrar y escribir.
 - **`trap`**: una trampa. Peuco está en peligro y el código con que va a salir tiene un hueco. `scene` es la escena
   (`puente`, `laser`, `esclusa`, `reactor`, `compactadora` o `teletransporte`), `code` el código con **un solo**
   `___`, `options` lo que puede ir en el hueco (fragmentos de una línea), `answer` la que salva a Peuco y `outputs` lo
@@ -290,7 +300,7 @@ Cada nivel se juega en hasta tres rondas (`frontend/src/core/rounds.ts`), y eso 
   siempre al final de la semilla y de la ronda.
 - Lo que pasa de esos es el **banco**: los de la misma idea que Aprender no muestra. **Practicar** saca primero de
   ahí y completa con los de Aprender; **Dominar** se queda con los más difíciles de todos (por su tipo: `choice` es el
-  más fácil, después `trap`, `order`, `bug`, `typing`, e `input` y `vim` los más difíciles), y entre iguales prefiere
+  más fácil, después `trap`, `order`, `bug`, `typing`, `input` y `vim`, y `fix` el más difícil), y entre iguales prefiere
   los que Aprender no mostró. Por eso un banco rinde más con ejercicios de producir: con 12 en total, Practicar trae
   al menos 4 que no se vieron. Los ejercicios nuevos de un nivel ya publicado van después de los que tenía (y antes
   de la trampa); la clave del repaso es el contenido del ejercicio, no su lugar, así que sumar no mueve nada.

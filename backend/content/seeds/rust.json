@@ -677,6 +677,29 @@
                 "2.0",
                 "2."
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que devolver el doble e imprimir `10`, pero no compila. Arregla la línea con el error.",
+              "explain": "La función devuelve un `i32`, pero la firma no lo dice: sin `->`, Rust entiende que no devuelve nada. Falta `-> i32`.",
+              "hint": "¿Dónde dice qué tipo devuelve una función?",
+              "code": [
+                "fn double(n: i32) {",
+                "    n * 2",
+                "}",
+                "",
+                "fn main() {",
+                "    println!(\"{}\", double(5));",
+                "}"
+              ],
+              "answer": 0,
+              "answers": [
+                "fn double(n: i32) -> i32 {"
+              ],
+              "lineFeedback": {
+                "1": "Sin punto y coma, esa expresión es lo que se devuelve: está bien.",
+                "5": "Imprime lo que devuelve `double`."
+              }
             }
           ]
         },
@@ -1331,6 +1354,31 @@
                 "    println!(\"{first}\");",
                 "}"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `1 2 3`, pero imprime `1 2`. Arregla la línea con el error.",
+              "explain": "`1..3` no incluye el final: da 1 y 2. `1..=3` sí lo incluye.",
+              "hint": "¿El rango `1..3` llega hasta el 3?",
+              "code": [
+                "let mut parts = Vec::new();",
+                "for n in 1..3 {",
+                "    parts.push(n.to_string());",
+                "}",
+                "println!(\"{}\", parts.join(\" \"));"
+              ],
+              "answer": 1,
+              "answers": [
+                "for n in 1..=3 {",
+                "for n in 1..4 {",
+                "for n in [1, 2, 3] {",
+                "for n in (1..=3) {"
+              ],
+              "lineFeedback": {
+                "0": "El vector empieza vacío y es `mut`: está bien.",
+                "2": "Guarda cada número como texto; lo que falta es una vuelta.",
+                "4": "Une lo que haya con un espacio."
+              }
             },
             {
               "kind": "trap",
@@ -2480,6 +2528,32 @@
                 "1": "No llega a ejecutarse: el compilador rechaza el programa antes.",
                 "2": "Compilaría con 11 si el `*a += 1` estuviera antes de `let b = &v;`. Así, los dos préstamos están vivos a la vez.",
                 "3": "`v` ya es `mut`, y leer a través de `&` nunca lo exige: el problema es el choque entre `a` y `b`."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `Hola!`, pero no compila. Arregla la línea con el error.",
+              "explain": "`add_mark` cambia el texto, así que necesita un préstamo mutable: `&mut String`. Con `&String` solo se puede leer.",
+              "hint": "¿`&String` deja modificar?",
+              "code": [
+                "fn add_mark(s: &String) {",
+                "    s.push('!');",
+                "}",
+                "",
+                "fn main() {",
+                "    let mut text = String::from(\"Hola\");",
+                "    add_mark(&mut text);",
+                "    println!(\"{text}\");",
+                "}"
+              ],
+              "answer": 0,
+              "answers": [
+                "fn add_mark(s: &mut String) {"
+              ],
+              "lineFeedback": {
+                "1": "`push` agrega un carácter: es lo que se quiere hacer.",
+                "5": "La variable es `mut`: está bien.",
+                "6": "Presta el texto como mutable, que es lo que la función necesita."
               }
             }
           ]
@@ -3812,6 +3886,38 @@
               "answers": [
                 "2 30 0"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "No hay nota. Tiene que imprimir `sin nota`, pero no compila. Arregla la línea con el error.",
+              "explain": "Un `match` tiene que cubrir todos los casos, y falta `None`. El segundo brazo repite `Some`: ahí va `None`.",
+              "hint": "¿Qué dos formas tiene un `Option`?",
+              "code": [
+                "let grade: Option<u32> = None;",
+                "let text = match grade {",
+                "    Some(n) => format!(\"nota {n}\"),",
+                "    Some(_) => String::from(\"sin nota\"),",
+                "};",
+                "println!(\"{text}\");"
+              ],
+              "answer": 3,
+              "answers": [
+                "None => String::from(\"sin nota\"),",
+                "_ => String::from(\"sin nota\"),",
+                "None => \"sin nota\".to_string(),",
+                "None => String::from(\"sin nota\")",
+                "None => \"sin nota\".into(),",
+                "None => format!(\"sin nota\"),",
+                "None => \"sin nota\".to_owned(),",
+                "_ => \"sin nota\".to_string(),",
+                "_ => String::from(\"sin nota\")",
+                "None => \"sin nota\".to_string()"
+              ],
+              "lineFeedback": {
+                "0": "`None` es un valor válido de `Option<u32>`.",
+                "2": "El caso con nota está bien.",
+                "5": "Imprime el texto que dio el `match`."
+              }
             }
           ]
         },
@@ -4357,6 +4463,32 @@
                 "1": "`parse::<i32>` no redondea ni corta: `\"3.5\"` no es un entero, da `Err` y se usa el valor de reserva, 0.",
                 "2": "`parse::<f64>` conserva el 3.5, y `parse::<i32>` falla con ese texto.",
                 "3": "`parse::<i32>` no acepta decimales: da `Err`, y `unwrap_or(0)` entrega 0."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Si el texto no es un número, tiene que usar `0`. Pero el programa termina con un `panic`. Arregla la línea con el error.",
+              "explain": "`unwrap` entra en pánico si el `Result` es un `Err`. `unwrap_or(0)` da `0` en ese caso y sigue.",
+              "hint": "¿Qué hace `unwrap` con un `Err`?",
+              "code": [
+                "let text = \"abc\";",
+                "let n: i32 = text.parse().unwrap();",
+                "println!(\"{n}\");"
+              ],
+              "answer": 1,
+              "answers": [
+                "let n: i32 = text.parse().unwrap_or(0);",
+                "let n = text.parse::<i32>().unwrap_or(0);",
+                "let n: i32 = text.parse().unwrap_or_default();",
+                "let n: i32 = text.parse::<i32>().unwrap_or(0);",
+                "let n = text.parse::<i32>().unwrap_or_default();",
+                "let n = text.parse().unwrap_or(0);",
+                "let n: i32 = text.parse().unwrap_or_else(|_| 0);",
+                "let n: i32 = match text.parse() { Ok(v) => v, Err(_) => 0 };"
+              ],
+              "lineFeedback": {
+                "0": "Que el texto no sea un número es el caso que hay que resolver, no el error.",
+                "2": "Imprime el número, si es que llega hasta aquí."
               }
             }
           ]
@@ -5687,6 +5819,34 @@
                 "    println!(\"{:?}\", stock.get(\"té\"));",
                 "}"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que contar las veces que aparece `\"a\"` e imprimir `2`, pero imprime `1`. Arregla la línea con el error.",
+              "explain": "`insert(w, 1)` reemplaza lo que hubiera por `1`. `entry(w).or_insert(0)` da el contador que ya existe (o uno nuevo en 0), y `*… += 1` le suma.",
+              "hint": "¿Qué hace `insert` si la clave ya está?",
+              "code": [
+                "let mut counts = HashMap::new();",
+                "for w in [\"a\", \"b\", \"a\"] {",
+                "    counts.insert(w, 1);",
+                "}",
+                "println!(\"{}\", counts[\"a\"]);"
+              ],
+              "answer": 2,
+              "answers": [
+                "*counts.entry(w).or_insert(0) += 1;",
+                "counts.entry(w).and_modify(|n| *n += 1).or_insert(1);",
+                "*counts.entry(w).or_insert(0) += 1",
+                "counts.insert(w, counts.get(w).unwrap_or(&0) + 1);",
+                "counts.entry(w).and_modify(|c| *c += 1).or_insert(1);",
+                "counts.entry(w).and_modify(|v| *v += 1).or_insert(1);",
+                "counts.entry(w).and_modify(|x| *x += 1).or_insert(1);"
+              ],
+              "lineFeedback": {
+                "0": "El mapa empieza vacío y es `mut`: está bien.",
+                "1": "Recorre las tres palabras, y `\"a\"` aparece dos veces.",
+                "4": "Lee el contador de `\"a\"`: lo que falla es lo que se guardó."
+              }
             }
           ]
         },
@@ -6450,6 +6610,32 @@
               "answers": [
                 "4 patas / 2 patas"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `¡guau!`, pero no compila. Arregla la línea con el error.",
+              "explain": "Definir un método `speak` en `Dog` no hace que `Dog` cumpla el trait. Hay que implementarlo: `impl Speak for Dog`.",
+              "hint": "¿Cómo se dice que un tipo cumple un trait?",
+              "code": [
+                "trait Speak {",
+                "    fn speak(&self) -> String;",
+                "}",
+                "struct Dog;",
+                "impl Dog {",
+                "    fn speak(&self) -> String { String::from(\"¡guau!\") }",
+                "}",
+                "fn talk(s: impl Speak) { println!(\"{}\", s.speak()); }",
+                "fn main() { talk(Dog); }"
+              ],
+              "answer": 4,
+              "answers": [
+                "impl Speak for Dog {"
+              ],
+              "lineFeedback": {
+                "1": "El trait solo declara el método, sin cuerpo: está bien.",
+                "5": "El método calza con el del trait.",
+                "7": "`talk` acepta cualquier tipo que cumpla `Speak`: es lo que se quiere."
+              }
             }
           ]
         },

@@ -56,6 +56,18 @@ export interface BugExercise extends ExerciseBase {
   lineFeedback?: Record<string, string>;
 }
 
+/** Arreglar el error: encontrar la línea y escribirla corregida (#311). */
+export interface FixExercise extends ExerciseBase {
+  kind: 'fix';
+  code: string[];
+  /** Índice de la línea con el error. */
+  answer: number;
+  /** Las correcciones aceptadas de esa línea. Se comparan como un `input` (`checkFix`), pero las mayúsculas importan. */
+  answers: string[];
+  /** Como en `bug`. */
+  lineFeedback?: Record<string, string>;
+}
+
 /** Un reto en el editor Vim de la app: dejar el texto como `target`, el cursor en `targetCursor`, o ambos. */
 export interface VimExercise extends ExerciseBase {
   kind: 'vim';
@@ -122,7 +134,7 @@ export interface TrapExercise extends ExerciseBase {
   feedback?: Record<string, string>;
 }
 
-export type Exercise = ChoiceExercise | InputExercise | OrderExercise | BugExercise | VimExercise | TypingExercise | TrapExercise;
+export type Exercise = ChoiceExercise | InputExercise | OrderExercise | BugExercise | FixExercise | VimExercise | TypingExercise | TrapExercise;
 
 export interface Level {
   /** Único dentro de la pista. Es parte de la clave del progreso guardado: no se renombra. */

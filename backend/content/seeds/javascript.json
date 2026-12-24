@@ -436,6 +436,39 @@
               ]
             },
             {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `Ana` y `Beto`, pero al final imprime también `undefined`. Arregla la línea con el error.",
+              "explain": "Los índices van de `0` a `names.length - 1`. Con `<=`, el bucle da una vuelta más y lee `names[2]`, que no existe: `undefined`. La condición es `i < names.length`.",
+              "hint": "El array tiene dos elementos. ¿Cuál es el índice del último?",
+              "code": [
+                "const names = ['Ana', 'Beto'];",
+                "for (let i = 0; i <= names.length; i++) {",
+                "  console.log(names[i]);",
+                "}"
+              ],
+              "answer": 1,
+              "answers": [
+                "for (let i = 0; i < names.length; i++) {",
+                "for (let i = 0; i <= names.length - 1; i++) {",
+                "for (let i = 0; i < names.length; ++i) {",
+                "for (let i = 0; i < names.length; i += 1) {",
+                "for (let i = 0; i !== names.length; i++) {",
+                "for (let i = 0; i < 2; i++) {",
+                "for (let i = 0; i != names.length; i++) {",
+                "for (let i = 0; i <= 1; i++) {",
+                "for (let i = 0; names.length > i; i++) {",
+                "for (var i = 0; i < names.length; i++) {",
+                "for (let i in names) {",
+                "for (const i in names) {",
+                "for (let i = 0; i < names.length; i = i + 1) {"
+              ],
+              "lineFeedback": {
+                "0": "El array está bien: tiene justo los dos nombres.",
+                "2": "`names[i]` lee bien; lo que falla es que `i` llega demasiado lejos.",
+                "3": "Solo cierra el bucle."
+              }
+            },
+            {
               "kind": "trap",
               "prompt": "El panel pide extender el puente **de inmediato** (`espera: 0`), y esperar 5 segundos solo si no hay dato. Peuco sale enseguida: ¿qué operador va en el hueco?",
               "explain": "`??` da el valor por defecto solo si lo de la izquierda es `null` o `undefined`. Un `0` es un dato válido, así que `config.espera ?? 5` es `0`. Con `||`, el `0` (falsy) se reemplaza por el 5.",
@@ -1125,6 +1158,42 @@
                 "const ids = big.map((o) => o.id);",
                 "console.log(ids.join(', '));"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Cambiar la copia no debe cambiar el original: tiene que imprimir `Ada`, pero imprime `Alan`. Arregla la línea con el error.",
+              "explain": "`const copy = user` no copia nada: los dos nombres apuntan al mismo objeto. El spread crea uno nuevo con las mismas propiedades: `{ ...user }`.",
+              "hint": "¿Cuántos objetos hay en memoria?",
+              "code": [
+                "const user = { name: 'Ada' };",
+                "const copy = user;",
+                "copy.name = 'Alan';",
+                "console.log(user.name);"
+              ],
+              "answer": 1,
+              "answers": [
+                "const copy = { ...user };",
+                "const copy = { ...user }",
+                "let copy = { ...user };",
+                "const copy = Object.assign({}, user);",
+                "const copy = structuredClone(user);",
+                "const copy = { name: user.name };",
+                "let copy = { ...user }",
+                "var copy = { ...user };",
+                "const copy = Object.assign({}, user)",
+                "const copy = structuredClone(user)",
+                "const copy = JSON.parse(JSON.stringify(user));",
+                "const copy = JSON.parse(JSON.stringify(user))",
+                "const copy = { name: user.name }",
+                "const copy = { name: 'Ada' };",
+                "let copy = Object.assign({}, user);",
+                "let copy = structuredClone(user);"
+              ],
+              "lineFeedback": {
+                "0": "El original está bien.",
+                "2": "Cambiar la copia es lo que se quiere hacer. El problema es que `copy` todavía no es una copia.",
+                "3": "Lee el original, que es lo que se busca. Lo que falla es que cambió."
+              }
             }
           ]
         },
@@ -1535,6 +1604,30 @@
                 "  .then((n) => double(n))",
                 "  .then((n) => console.log(n));"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Las tres consultas ya salieron. `users` tiene que ser el arreglo con sus resultados, así que tiene que imprimir `3`, pero imprime `undefined`. Arregla la línea con el error.",
+              "explain": "`Promise.all` devuelve una promesa, y una promesa no tiene `length`. Con `await` se espera el arreglo con los tres resultados.",
+              "hint": "¿Qué devuelve `Promise.all` antes de que terminen todas?",
+              "code": [
+                "const load = async (id) => ({ id });",
+                "const pending = [1, 2, 3].map(load);",
+                "const users = Promise.all(pending);",
+                "console.log(users.length);"
+              ],
+              "answer": 2,
+              "answers": [
+                "const users = await Promise.all(pending);",
+                "let users = await Promise.all(pending);",
+                "const users = await Promise.all(pending)",
+                "let users = await Promise.all(pending)"
+              ],
+              "lineFeedback": {
+                "0": "Una función `async` siempre devuelve una promesa: es lo que `Promise.all` espera.",
+                "1": "`map` arranca las tres y junta sus promesas: está bien.",
+                "3": "`length` es lo que hay que leer, pero de un arreglo."
+              }
             }
           ]
         },
@@ -2465,6 +2558,40 @@
               "lineFeedback": {
                 "0": "Un `Map` se puede crear con un array de pares `[clave, valor]`: esta línea está bien.",
                 "1": "`set` agrega la entrada: después de esta línea hay 2."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "El volumen guardado es `0`: tiene que imprimir `0`, pero imprime `50`, que es solo para cuando no hay ninguno guardado. Arregla la línea con el error.",
+              "explain": "`||` usa el valor por defecto con cualquier valor falsy, y `0` lo es. `??` lo usa solo si lo de la izquierda es `null` o `undefined`.",
+              "hint": "¿`0` es truthy o falsy?",
+              "code": [
+                "const settings = new Map([['volume', 0]]);",
+                "const volume = settings.get('volume') || 50;",
+                "console.log(volume);"
+              ],
+              "answer": 1,
+              "answers": [
+                "const volume = settings.get('volume') ?? 50;",
+                "let volume = settings.get('volume') ?? 50;",
+                "const volume = settings.get(\"volume\") ?? 50;",
+                "let volume = settings.get(\"volume\") ?? 50;",
+                "const volume = settings.get('volume') ?? 50",
+                "let volume = settings.get('volume') ?? 50",
+                "const volume = settings.get(\"volume\") ?? 50",
+                "let volume = settings.get(\"volume\") ?? 50",
+                "const volume = settings.has('volume') ? settings.get('volume') : 50;",
+                "let volume = settings.has('volume') ? settings.get('volume') : 50;",
+                "const volume = settings.has(\"volume\") ? settings.get(\"volume\") : 50;",
+                "let volume = settings.has(\"volume\") ? settings.get(\"volume\") : 50;",
+                "const volume = settings.has('volume') ? settings.get('volume') : 50",
+                "let volume = settings.has('volume') ? settings.get('volume') : 50",
+                "const volume = settings.has(\"volume\") ? settings.get(\"volume\") : 50",
+                "let volume = settings.has(\"volume\") ? settings.get(\"volume\") : 50"
+              ],
+              "lineFeedback": {
+                "0": "El `Map` está bien: guarda `0` en `volume`.",
+                "2": "Imprime la variable; el valor ya venía mal."
               }
             },
             {

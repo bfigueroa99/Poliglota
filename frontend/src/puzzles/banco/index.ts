@@ -2,7 +2,8 @@
 // TypeScript o Python.
 
 import type { PuzzleKind } from '../types';
-import { Banco, BIG_LIMIT_MS } from './Banco';
+import { Banco } from './Banco';
+import { BIG_LIMIT_MS } from './judging';
 import { KATAS } from './katas';
 import type { KataDef } from './types';
 

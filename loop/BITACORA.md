@@ -2685,3 +2685,39 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #314
 - PR: #323
 - Siguiente: QA: a 195 px (320 px con zoom) y letra muy grande, «Tu semana» del perfil desborda la página (la página mide 296 px, lo vio la e2e de la línea de tiempo).
+
+## Loop 190 · ISSUE · 2026-12-24
+- Qué: ejercicio nuevo «Arregla el error» (`fix`): elegir la línea y escribirla corregida, con cuatro en Python y JavaScript.
+- Por qué: issue #311; señalar un error no prueba que se sepa arreglar.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 3929, backend: tests: 392`. Las 33 correcciones aceptadas se corrieron con Python y Node y dan lo que pide la consigna; el código con el error, no. e2e `arreglar` en el build, a 320 px y con axe. Puerta final: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`): nada que bloquee; encontró correcciones buenas que se marcaban como error, una consigna que admitía arreglar otra línea y Ctrl+número interceptado. Los tres arreglados. Queda: una app vieja abierta frente a un servidor con un tipo nuevo se queda sin ejercicio que contestar (ya pasaba con `trap`).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: product-lens (de turno, reserva): su pregunta «cómo sabes que funciona» separó lo que mide cada ejercicio, y de ahí sale que acertar la línea y fallar la corrección tenga su propia respuesta. Saltada idempotency-and-side-effects: el cambio no escribe en ningún lado.
+- Issues: #311
+- PR: #324
+- Siguiente: ISSUE #312: `fix` en cada mundo de cinco lenguajes.
+
+## Loop 192 · ISSUE · 2026-12-24
+- Qué: 25 ejercicios «Arregla el error»: uno en cada mundo de Python, JavaScript, TypeScript, Go y Rust (con los cuatro de #311, 29).
+- Por qué: issue #312; el ejercicio existía, pero casi ningún nivel lo tenía.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 3949, backend: tests: 393`. Un script corre cada fragmento con el error (falla o da otra cosa) y con cada corrección aceptada (da lo que pide la consigna): Python y Node, `tsc --strict`, `go run`, `rustc`. Dos variantes de JavaScript con `let` e `i = i + 1` se leyeron, no se corrieron. Puerta final: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`): cuatro ejercicios se podían arreglar en otra línea, la explicación del mutex de Go era falsa y faltaban formas buenas (`satisfies`, `defer mu.Unlock()`, `isinstance`). Todo arreglado.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no; revisión: subagente (opus) · high
+- Skills: performance-optimization (de turno): medir antes de decidir. Cada pista crece entre 0,5 y 1,7 KB comprimidos y se baja sola: no hay nada que optimizar.
+- Issues: #312
+- PR: #325
+- Siguiente: ISSUE #316: una ronda de katas contra el reloj.
+
+## Loop 193 · ISSUE · 2026-12-24
+- Qué: una ronda de tres katas contra el reloj en Práctica, «Código», en JavaScript o Python, con la mejor marca de cada lenguaje en el dispositivo.
+- Por qué: issue #316. Son dos fáciles y una media, no tres fáciles: el banco solo tiene tres fáciles y saldrían siempre las mismas.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, frontend: tests: 3949, backend: tests: 393`. Pruebas de pantalla (la ronda entera, rendirse, la carga de Python que se detiene, falla o se corta), e2e `rondakatas` (2 passed) y capturas. Puerta final: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`): «Detener» perdía el foco y no se anunciaba, faltaban pruebas del reloj en las salidas anormales, y un texto ambiguo. Todo arreglado; escribir con el reloj detenido queda dicho en DISEÑO.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no; revisión: subagente (opus) · high
+- Skills: cazar-bugs (de turno): por clase de error, sobre el reloj y lo guardado; las salidas anormales de una corrida son donde faltaban pruebas.
+- Issues: #316
+- PR: #326
+- Siguiente: ISSUE #315: Ramas de Git, un puzzle con comandos.

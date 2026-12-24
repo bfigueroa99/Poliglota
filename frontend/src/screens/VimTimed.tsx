@@ -2,7 +2,7 @@
 // mientras se resuelven. Sin vidas, sin tope de tiempo, sin XP ni racha: se compite con la marca propia, que queda en
 // este dispositivo. Las reglas (qué retos salen y cuándo hay marca), en core/vimRound.ts.
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { loadVimRecord, saveVimRecord } from '../core/storage';
 import type { VimExercise } from '../core/types';
 import { bestRecord, formatTime, pickRound, playedVimExercises, recordRound, ROUND_SIZE, type ChallengeRun, type RoundOutcome, type VimRecord } from '../core/vimRound';
@@ -11,9 +11,7 @@ import { hrefFor, useFullTrack, useGame } from '../state';
 import { Inline } from '../ui/Markdown';
 import { plural } from '../ui/plural';
 import { play } from '../ui/sound';
-
-/** Cada cuánto se mira el reloj mientras corre: muestra segundos enteros, así que basta para que no se salte ninguno. */
-const TICK_MS = 250;
+import { RoundClock } from './RoundClock';
 
 interface Round {
   /** Otra ronda monta los retos de nuevo aunque se repitan. */
@@ -157,8 +155,8 @@ export function VimTimed({ onRunning }: { onRunning: (running: boolean) => void 
       )}
 
       {round && phase !== 'done' && (
-        <div className="vim-timed-bar">
-          <Clock spent={spent} since={phase === 'playing' ? round.startedAt : null} />
+        <div className="timed-bar">
+          <RoundClock spent={spent} since={phase === 'playing' ? round.startedAt : null} />
           <span className="muted small">{record ? `Tu marca: ${formatTime(record.ms)}` : 'Sin marca todavía'}</span>
         </div>
       )}
@@ -167,7 +165,7 @@ export function VimTimed({ onRunning }: { onRunning: (running: boolean) => void 
 
       {/* Una sola región para toda la ronda: un lector de pantalla anuncia lo que cambia en una que ya estaba. El reloj
           queda fuera: leería cada segundo. */}
-      <p role="status" aria-label="La ronda" className={outcome?.kind === 'beaten' || outcome?.kind === 'first' ? 'vim-timed-status record-new' : 'vim-timed-status'}>
+      <p role="status" aria-label="La ronda" className={outcome?.kind === 'beaten' || outcome?.kind === 'first' ? 'timed-status record-new' : 'timed-status'}>
         {phase === 'playing' && `Reto ${index + 1} de ${ROUND_SIZE}`}
         {phase === 'solved' && last && `Reto ${index + 1} de ${ROUND_SIZE}, resuelto en ${formatTime(last.ms)}`}
         {outcome && outcomeLine(outcome)}
@@ -200,38 +198,22 @@ export function VimTimed({ onRunning }: { onRunning: (running: boolean) => void 
 
       {round && phase === 'done' && (
         <>
-          <ol className="vim-timed-runs" aria-label="Los cinco retos">
+          <ol className="timed-runs" aria-label="Los cinco retos">
             {round.runs.map((r, i) => (
               <li key={i}>
-                <span className="vim-timed-prompt"><Inline text={round.challenges[i].prompt} /></span>
+                <span className="timed-prompt"><Inline text={round.challenges[i].prompt} /></span>
                 <span className="muted small">
                   {formatTime(r.ms)} · {plural(r.keys, 'tecla')} (par {r.par}){r.sawSolution && ' · con la solución a la vista'}
                 </span>
               </li>
             ))}
           </ol>
-          <div className="vim-timed-actions">
+          <div className="timed-actions">
             <button className="btn primary" type="button" onClick={start}>Otra ronda</button>
             <button className="btn ghost" type="button" onClick={leave}>Volver a Vim libre</button>
           </div>
         </>
       )}
     </section>
-  );
-}
-
-/** El cronómetro: lo de los retos resueltos más, si uno está en curso, lo que lleva. En segundos enteros. */
-function Clock({ spent, since }: { spent: number; since: number | null }) {
-  const [, tick] = useState(0);
-  useEffect(() => {
-    if (since === null) return;
-    const id = window.setInterval(() => tick((n) => n + 1), TICK_MS);
-    return () => window.clearInterval(id);
-  }, [since]);
-  const seconds = Math.floor((spent + (since === null ? 0 : Math.max(0, performance.now() - since))) / 1000);
-  return (
-    <span className="vim-timed-clock" role="timer" aria-label="Tiempo de la ronda">
-      {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
-    </span>
   );
 }

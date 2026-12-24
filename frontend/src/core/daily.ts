@@ -11,7 +11,7 @@ import { typingVerdict } from './typing';
 export const DAILY_VIM_TRACK = 'vim';
 export const DAILY_TYPING_TRACK = 'mecanografia';
 /** Lo que puede tocar de la pista del día: Vim y mecanografía ya tienen su parte. */
-const TRACK_KINDS: ReadonlySet<Exercise['kind']> = new Set(['choice', 'input', 'order', 'bug', 'trap']);
+const TRACK_KINDS: ReadonlySet<Exercise['kind']> = new Set(['choice', 'input', 'order', 'bug', 'fix', 'trap']);
 
 /** Una parte del reto: el ejercicio, su clave del repaso y lo que la pantalla necesita para mostrarlo. */
 export interface DailyPart<E extends Exercise = Exercise> extends DueExercise {
@@ -49,7 +49,7 @@ export function dailyTrackIds(day: string, trackIds: readonly string[]): string[
  * Un índice de 0 a n − 1 para esta semilla. FNV-1a reparte mal sus bits bajos (días seguidos daban índices
  * parecidos con `% n`), así que el hash pasa por la mezcla final de MurmurHash3.
  */
-function pick(seed: string, n: number): number {
+export function pick(seed: string, n: number): number {
   let h = fnv1a(seed);
   h ^= h >>> 16;
   h = Math.imul(h, 0x85ebca6b);

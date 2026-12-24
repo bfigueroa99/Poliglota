@@ -2865,6 +2865,27 @@ a.path-link:hover {
   height: 10px;
 }
 
+/* En un teléfono angosto, con la seguidilla (×5) y las vidas a la vez no cabía todo: el último corazón quedaba afuera. */
+@media (max-width: 23em) {
+  .play-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .play-bar .progress {
+    flex: 1 1 2.5rem;
+  }
+
+  .play-bar .hearts {
+    gap: 1px;
+  }
+
+  .play-bar .heart {
+    width: 18px;
+    height: 18px;
+  }
+}
+
 .combo {
   font-family: var(--mono);
   font-weight: 700;
@@ -3167,8 +3188,11 @@ a.path-link:hover {
   transition-timing-function: var(--ease-out);
 }
 
+/* Una línea que no cabe pasa al renglón de abajo: el recuadro no se desplaza y el final quedaba cortado. */
 .bug-line code {
-  white-space: pre;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   font: inherit;
 }
 
@@ -3190,6 +3214,16 @@ a.path-link:hover {
 .bug-line.wrong {
   background: var(--bad-soft);
   border-left-color: var(--bad);
+}
+
+.fix-line {
+  display: block;
+  margin-top: 14px;
+  font-weight: 600;
+}
+
+.fix-line .answer-input {
+  margin-top: 6px;
 }
 
 .bug-num {
@@ -3932,49 +3966,54 @@ a.path-link:hover {
 
 .dojo-editor,
 .dojo-random,
-.vim-timed {
+.vim-timed,
+.kata-timed {
   min-width: 0;
 }
 
-/* La ronda contra el reloj (VimTimed.tsx). */
-.vim-timed-bar {
+/* Las rondas contra el reloj (VimTimed.tsx, KataTimed.tsx). */
+.kata-timed .prg-langs {
+  margin-bottom: 10px;
+}
+
+.timed-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 14px;
 }
 
-.vim-timed-clock {
+.timed-clock {
   font: 700 var(--text-xl) var(--mono);
   font-variant-numeric: tabular-nums;
 }
 
-.vim-timed-status {
+.timed-status {
   margin: 4px 0 10px;
   color: var(--muted);
 }
 
-.vim-timed-status:empty {
+.timed-status:empty {
   margin: 0;
 }
 
-.vim-timed-status.record-new {
+.timed-status.record-new {
   color: var(--text);
   font-weight: 700;
 }
 
-.vim-timed-runs {
+.timed-runs {
   display: grid;
   gap: 10px;
   margin: 0 0 16px;
   padding-left: 1.4em;
 }
 
-.vim-timed-runs li > span {
+.timed-runs li > span {
   display: block;
 }
 
-.vim-timed-actions {
+.timed-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
