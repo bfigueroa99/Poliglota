@@ -4324,6 +4324,9 @@ describe('macros', () => {
       // Por caracteres, el salto de línea va solo entre las líneas: `vj"ay` toma «x\na».
       ['x\nab\ncd', 'vj"ay@a', '\nab\ncd', 'insert', [1, 1]],
       ['0x\nab\ncd', 'vj"ay@a', 'x\nab\ncd', 'insert', [1, 1]],
+      // El texto no es notación: «<C-j>» escrito en la línea se tipea letra por letra; un emoji es una tecla.
+      ['ia<C-j>b\ncd', '"ayy@a', 'a<C-j>b\nia<C-j>b\ncd', 'insert', [1, 0]],
+      ['a😀b\ncd', '"ayy@a', 'a😀b\n😀b\ncd', 'insert', [1, 0]],
     ];
     for (const [text, keys, out, mode, cursor] of cases) {
       const v = run(text, keys);

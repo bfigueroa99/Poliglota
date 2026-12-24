@@ -2392,12 +2392,14 @@ export class Vim {
   /**
    * Las teclas que `@` lee de un registro escrito con `y` o `d`. Como `do_execreg` de Vim, cada salto de línea es un
    * `<NL>` (`<C-j>`: baja como `j` en normal y es Enter en insertar y en la línea de comandos), y un registro por
-   * líneas termina cada línea en uno, también la última: `"ayy@a` corre la línea y baja.
+   * líneas termina cada línea en uno, también la última: `"ayy@a` corre la línea y baja. El texto no se lee como
+   * notación: `<C-j>` escrito en una línea son cinco teclas.
    */
   private registerKeys(reg: string): string[] | undefined {
     const val = this.registers[reg];
     if (!val) return undefined;
-    return parseKeys(val.linewise ? val.text + '\n' : val.text).map((k) => (k === '\n' ? 'C-j' : k));
+    // Cada carácter es una tecla tal cual (un emoji, una): «<Esc>» escrito en el texto son cinco letras, no Esc.
+    return Array.from(val.linewise ? val.text + '\n' : val.text, (k) => (k === '\n' ? 'C-j' : k));
   }
 
   private playMacro(reg: string | null, n: number): void {
