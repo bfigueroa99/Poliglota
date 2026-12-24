@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { nodeRunOptions as options } from '../test/python';
+import { TYPESCRIPT_WORKSHOPS } from './content/typescript';
 import { callPrinted, codeOnly, exactly, gradeStep, isFunction, logged, printed, rejected, returned, same, typed, valueOf } from './grade';
 import { runStep } from './run';
 
@@ -102,6 +103,31 @@ describe('el corredor en TypeScript', () => {
     const run = await runStep('typescript', 'const n: number = "x";', { types: ['const s: string = 1;'] }, options);
     expect(run.types).toEqual([false]);
     expect(rejected(run, 0)).toBe(false);
+  });
+
+  it('apagar el revisor con `// @ts-nocheck` no hace pasar cualquier tipo: lo dice y nada calza', async () => {
+    const run = await runStep('typescript', '// @ts-nocheck\nconst n: number = "x";', { vars: ['n'], types: [exactly('n', 'number')] }, options);
+    expect(run.error).toContain('error de tipos: «// @ts-nocheck» apaga la revisión');
+    expect(typed(run, 0)).toBe(false);
+  });
+
+  it('con un error propio en otra línea, un fragmento que calza tampoco cuenta', async () => {
+    const run = await runStep('typescript', 'const ok: number = 1;\nconst n: number = "x";', { types: [exactly('ok', 'number')] }, options);
+    expect(run.types).toEqual([true]);
+    expect(typed(run, 0)).toBe(false);
+  });
+
+  it.each([
+    ['manifiesto-de-carga', 2, 'item: string;\n  tons: number;', 'item: any;\n  tons: any;', '`item` solo admite'],
+    ['manifiesto-de-carga', 8, '"acepta"; tons: number', '"acepta"; tons: any', '`tons` es un número'],
+    ['control-de-acoplamiento', 0, 'name: string;\n  tons: number;', 'name: any;\n  tons: any;', '`name` y `captain`'],
+  ])('un `any` en los campos no pasa: %s, paso %i', async (id, i, from, to, text) => {
+    const step = TYPESCRIPT_WORKSHOPS.find((w) => w.id === id)!.steps[i];
+    const code = step.solution.replace(from, to);
+    expect(code).not.toBe(step.solution);
+    const failed = gradeStep(step, await runStep('typescript', code, step.inspect, options), code).filter((r) => !r.passed);
+    expect(failed).toHaveLength(1);
+    expect(failed[0].text).toContain(text);
   });
 
   it('no conoce la página: `document` no existe, y un nombre como `name` es del programa', async () => {

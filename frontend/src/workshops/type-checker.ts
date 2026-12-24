@@ -71,6 +71,9 @@ const explain = (kind: string, line: number, d: ts.Diagnostic) => {
   return `Línea ${line}: ${kind}: ${text}`;
 };
 
+/** Una línea que siempre da error: si no lo da, el programa apagó el revisor. */
+const WITNESS = '{ const witness: number = ""; }';
+
 /**
  * Revisa los tipos del programa y, además, de los fragmentos que pide el paso (`Inspect.types`): cada uno va después del
  * programa, en su propio bloque y en una sola línea, así todo se revisa de una vez y un error se sabe de quién es.
@@ -85,10 +88,14 @@ export function checkTypes(code: string, snippets: readonly string[] = []): Type
   }
   // El `;` cierra una última línea sin punto y coma, que si no seguiría en el bloque.
   const own = code.split('\n').length;
-  const whole = [code, ';', ...snippets.map((s) => `{ ${s.replace(/\s*\n\s*/g, ' ')} }`)].join('\n');
+  const whole = [code, ';', ...snippets.map((s) => `{ ${s.replace(/\s*\n\s*/g, ' ')} }`), WITNESS].join('\n');
   const program = ts.createProgram([PROGRAM, CONSOLE], OPTIONS, hostOf(whole));
   const file = program.getSourceFile(PROGRAM)!;
   const found = [...program.getSyntacticDiagnostics(file), ...program.getSemanticDiagnostics(file)].map((d) => ({ d, line: lineOf(whole, d.start) }));
+  // Con `// @ts-nocheck` al comienzo el compilador calla entero, y cualquier tipo pasaría por bueno.
+  if (!found.some((f) => f.line === own + 2 + snippets.length)) {
+    return { errors: ['Línea 1: error de tipos: «// @ts-nocheck» apaga la revisión de tipos. Bórralo para comprobar el paso.'], snippets: snippets.map(() => false) };
+  }
   return {
     errors: found.filter((f) => f.line <= own).map((f) => explain('error de tipos', f.line, f.d)),
     snippets: snippets.map((_, i) => !found.some((f) => f.line === own + 2 + i)),

@@ -83,6 +83,11 @@ export function serveOffline(sw: WorkerScope, { caches, fetch }: { caches: Cache
         await cache.put(url, res);
       }),
     );
+    // Lo que ya se usó y sigue igual pasa a la versión nueva; si no, se perdería al borrarse la anterior.
+    for (const file of config.onDemand) {
+      const kept = await caches.match(href(file), ANY);
+      if (kept) await cache.put(href(file), kept).catch(() => {});
+    }
   }
 
   sw.addEventListener('install', (e) => {

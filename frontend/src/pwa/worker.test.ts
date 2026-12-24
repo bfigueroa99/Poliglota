@@ -233,6 +233,18 @@ describe('una versión nueva', () => {
     expect((await b.ask('assets/app-1.js'))?.status).toBe(404);
   });
 
+  it('el revisor de tipos que ya se usó sigue guardado después de dos versiones', async () => {
+    const b = await installed();
+    b.site = { ...site1, '/assets/type-checker-1.js': 'revisor' };
+    await b.read('assets/type-checker-1.js');
+    b.site = site2;
+    await b.deploy(v2);
+    b.site = { ...site2, '/assets/app-3.js': 'app 3' };
+    await b.deploy({ ...v2, version: 'v3', files: ['./', 'manifest.webmanifest', 'assets/app-3.js', 'assets/rust-1.js'] });
+    b.site = null;
+    expect(await b.read('assets/type-checker-1.js')).toBe('revisor');
+  });
+
   it('si algo no se pudo bajar, no se instala y sigue la anterior completa', async () => {
     const b = await installed();
     b.site = { ...site2, '/assets/app-2.js': { status: 503 } };

@@ -41,6 +41,13 @@ const LANG_NOTES: Record<WorkshopLang, string> = { javascript: '', typescript: '
 /** El borrador de un paso: lo que el jugador escribió, en este navegador. */
 const draftKey = (id: string, step: number) => `poliglota.taller.${id}.${step}`;
 
+/** Cómo se anuncia un error: en TypeScript, uno de tipos o de sintaxis sale antes de que el programa corra. */
+function errorTitle(lang: WorkshopLang, error: string): string {
+  if (lang === 'typescript' && error.includes('error de tipos')) return 'Los tipos no calzan';
+  if (lang === 'typescript' && error.includes('error de sintaxis')) return 'Tu código no llegó a correr';
+  return 'Tu código lanzó un error';
+}
+
 /** El estado de un taller en palabras, para el índice y el enlace. */
 function statusText(w: Pick<WorkshopDef, 'id' | 'kind'> & { steps: number }, done: number): string {
   if (done >= w.steps) return 'Terminado';
@@ -288,7 +295,7 @@ function Workshop({ w }: { w: WorkshopDef }) {
           setChecked({ results, passed: false, code: submitted });
           setAnnounce(
             outcome.error
-              ? `${w.lang === 'typescript' && outcome.error.includes('error de tipos') ? 'Los tipos no calzan' : 'Tu código lanzó un error'}: ${outcome.error}`
+              ? `${errorTitle(w.lang, outcome.error)}: ${outcome.error}`
               : `${failed === 1 ? 'Falta una prueba' : `Faltan ${failed} pruebas`}. Revisa la pista de la primera.`,
           );
         },

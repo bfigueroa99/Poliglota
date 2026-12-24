@@ -64,8 +64,8 @@ export function callPrinted(run: StepRun, i: number): string[] {
   return c?.ok ? c.printed.map((l) => l.trimEnd()) : [];
 }
 
-/** Si el fragmento número `i` del paso (`inspect.types`) calza con los tipos del programa. */
-export const typed = (run: StepRun, i: number) => run.types?.[i] === true;
+/** Si el fragmento número `i` del paso (`inspect.types`) calza con los tipos de un programa sin errores propios. */
+export const typed = (run: StepRun, i: number) => run.error === null && run.types?.[i] === true;
 
 /**
  * Si el fragmento número `i` da un error de tipos, como debe. Un programa con errores propios no cuenta: ahí todo falla.
