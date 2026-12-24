@@ -7,6 +7,8 @@
 // 2026-12-03: las consignas que suponían la lección a la vista («con la función de la lección…»), reescritas para
 // que se entiendan solas, porque los ejercicios ahora vuelven sin la lección (repaso, rondas y desafío).
 //
+// 2026-12-24: el `order` de goroutines de Go, que tenía dos órdenes buenos (`defer` y `Println` se podían cambiar).
+//
 // 2026-12-04: la pista de Kubernetes, ampliada y comprobada en un clúster de verdad. Los ejercicios de la primera versión
 // que usaban el puerto 8080, el namespace `taller` o dos opciones, reescritos con el ejemplo de la pista (`recetas` en
 // el 8000, en `default`).
@@ -126,4 +128,5 @@ export const RENAMED_KEYS: Readonly<Record<string, string>> = {
   'kubernetes/k8s-jefe-estabiliza-recetas/ddc99cb1': 'kubernetes/k8s-jefe-estabiliza-recetas/d966a9ca',
   'kubernetes/k8s-jefe-estabiliza-recetas/a269d728': 'kubernetes/k8s-jefe-estabiliza-recetas/6124f3cf',
   'kubernetes/k8s-jefe-estabiliza-recetas/3925172f': 'kubernetes/k8s-jefe-estabiliza-recetas/b1e37dbe',
+  'go/goroutines-y-canales/2e381f65': 'go/goroutines-y-canales/9657146e',
 };
