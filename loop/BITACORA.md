@@ -2805,3 +2805,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #333
 - Siguiente: ISSUE #207: direcciones con patrón (`:/a/,/b/d`). Falta `@:`.
+
+## Loop 202 · TERMINAR · 2026-12-24
+- Qué: rescate de `loop/199`, una iteración de REPARAR cuya corrida (2026-12-24, reclamo de las 03:17Z) se cortó después de empujar el cambio, sin PR. En el modo paralelo (LOOP.md §3) el worktree enlaza `frontend/node_modules`, y Vite negaba lo que se importa con `?raw` desde su destino real (`server.fs.allow: ['..']`): ahora `fsAllow` (`frontend/src/fsAllow.ts`) suma ese destino, y nada más del checkout principal. Las e2e esperan dos cuadros antes de axe, para que llegue el `tabindex` que la app pone a lo que desborda. En el rescate, por la revisión, `fsAllow` devuelve la raíz real y hay dos casos más (enlace dentro del repo, checkout bajo un enlace). Anoté `loop/199 8364d12 RECUPERADO` en `loop/VEREDICTOS.md`.
+- Por qué: el parte dio TERMINAR (`loop/199` [REPARAR] y `loop/201` [issue #207] varadas); tomé la primera. El turno de la rotación fue un relevo de otra cuenta.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4343`.
+  - En un worktree desde `dev` con `node_modules` enlazado, `npx vitest run src/screens/Workshops.test.tsx` → `Test Files  1 failed (1)`, `Denied ID …/node_modules/typescript/lib/lib.decorators.d.ts?raw`; con el rescate → `Tests  10 passed (10)`.
+  - `npx vitest run src/fsAllow.test.ts` → `Tests  5 passed (5)`; con el `fsAllow.ts` anterior → `1 failed | 4 passed (5)` (el checkout bajo un enlace).
+  - Puerta: `verificar: VERDE (217 s)` y, tras la revisión, `verificar: VERDE (184 s)`, las dos `PUERTA VERDE · sello guardado` (aviso de Frontera por `vite.config.ts`, con su línea en `e33f487`).
+- Rinde: evidencia
+- Revisión: subagente (`revisor-loop`, worktree propio enlazado). Sin bloqueos; confirmó que `/@fs` sirve el `node_modules` principal y da 403 a sus fuentes, su `.git` y `/etc/passwd`. Arreglado en el rescate: la raíz real y los casos que faltaban. Queda: la espera de dos cuadros es una heurística (40 de 40 vueltas); esperar la condición sería determinista.
+- Modelos: contexto, puerta y cierre: comando; TERMINAR/REPARAR: la sesión (opus) · high, al primer intento no (dos casos tras la revisión); revisión: subagente (opus) · high
+- Skills: accessibility (skill de turno de skillsf99: la espera antes de axe no salta reglas; nada que cambiar); `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: sin pedidos
+- PR: #334
+- Siguiente: que las e2e esperen la condición (ningún bloque desbordado sin `tabindex`, con tope) en vez de dos cuadros
