@@ -568,6 +568,12 @@ export class Vim {
   private exRow: number | null = null;
   /** Un `:s` cambió algo dentro del `:g` que corre: al terminar, el cursor va al primer no blanco (`global_need_beginline`). */
   private globalBeginline = false;
+  /**
+   * Un rango al revés fuera de `:g` espera su respuesta, como `ask_yesno` de Vim: la tecla siguiente, también la de una
+   * macro, dice si se da vuelta. Guarda el comando ya leído (sus direcciones no se vuelven a buscar) y lo que seguía al
+   * `|`.
+   */
+  private askSwap: { s: string; i: number; r1: number; r2: number; rest?: string | null } | null = null;
   /** Un comando de `:` dio un error: un `:g` se corta ahí, como en Vim (`emsg` con `global_busy`). */
   private exFailed = false;
   /** Lo que repite `@:`: la última línea de `:` que escribió el jugador, aunque haya fallado a mitad. */
@@ -631,7 +637,8 @@ export class Vim {
     this.typed.push(key);
     this.budget = 20000;
     this.failed = false;
-    if (this.macroRec && !(this.mode === 'normal' && this.pending.length === 0 && key === 'q')) {
+    // Con la pregunta de un rango al revés, la `q` es una respuesta que no vale: se graba y la grabación sigue, como en Vim.
+    if (this.macroRec && !(this.mode === 'normal' && this.pending.length === 0 && key === 'q' && !this.askSwap)) {
       this.macroRec.keys.push(key);
     }
     this.process(key);
@@ -649,7 +656,8 @@ export class Vim {
     if (--this.budget < 0) return;
     this.processDepth++;
     try {
-      this.dispatch(key);
+      if (this.askSwap) this.answerSwap(key);
+      else this.dispatch(key);
       this.jumpChecked();
       this.afterCtrlO();
     } finally {
@@ -664,7 +672,8 @@ export class Vim {
    */
   private afterCtrlO(): void {
     const r = this.restartEdit;
-    if (!r || this.processDepth !== r.depth) return;
+    // Mientras espera la respuesta de un rango al revés, el comando de `:` no terminó (`i<C-o>:4,2d<CR>y`).
+    if (!r || this.processDepth !== r.depth || this.askSwap) return;
     if (!r.armed) {
       r.armed = true;
       return;
@@ -4030,6 +4039,15 @@ export class Vim {
       this.setCursor(pos);
       return;
     }
+    this.runEx(() => this.ex(body));
+  }
+
+  /**
+   * Corre lo de una línea de `:` como un solo paso de deshacer. La respuesta a un rango al revés corre aparte, con
+   * su propio paso, como en Vim, donde la tecla que responde corta el deshacer (`:1d|3,1d<CR>yu` solo deshace lo
+   * segundo).
+   */
+  private runEx(run: () => void): void {
     const before = this.snapshot();
     const depth = this.undoStack.length;
     const outerStart = this.exStart;
@@ -4042,7 +4060,7 @@ export class Vim {
     if (this.depth === 0 && this.grouping === 0) this.syncAt = this.undoStack.length + this.undoShifted;
     this.grouping++;
     try {
-      this.ex(body);
+      run();
     } finally {
       this.grouping--;
       if (this.depth === 0 && this.grouping === 0) this.syncAt = outerSync;
@@ -4145,19 +4163,34 @@ export class Vim {
     return [row, i];
   }
 
-  /** Una línea de `:`: sus comandos, separados por `|`, hasta el primero que falla. */
-  private ex(input: string): void {
+  /**
+   * Una línea de `:`: sus comandos, separados por `|`, hasta el primero que falla o hasta un rango al revés, que
+   * pregunta y se guarda lo que sigue. `first` es un comando ya leído que va antes (el que se dio vuelta).
+   */
+  private ex(input: string | null, first?: () => void): void {
     const outer = this.failed;
     this.failed = false;
     this.exFailed = false;
     let beeped = false;
     let rest: string | null = input;
-    while (rest !== null && !this.failed && !this.exFailed) {
-      const [command, next]: [string, string | null] = splitBar(rest);
-      this.exCommand(command);
+    let step = first;
+    while ((step || rest !== null) && !this.failed && !this.exFailed) {
+      let next = rest;
+      if (step) {
+        step();
+        step = undefined;
+      } else {
+        let command: string;
+        [command, next] = splitBar(rest!);
+        this.exCommand(command);
+      }
       if (this.beeped) this.failed = false;
       beeped ||= this.beeped;
       this.beeped = false;
+      if (this.askSwap && this.askSwap.rest === undefined) {
+        this.askSwap.rest = next;
+        break;
+      }
       rest = next;
     }
     this.failed ||= outer || beeped;
@@ -4204,6 +4237,21 @@ export class Vim {
       this.fail();
       return;
     }
+    this.exRange(s, i, r1, r2);
+  }
+
+  /** La respuesta a la pregunta de un rango al revés: `y` lo da vuelta y sigue con la línea; `n`, Esc y Ctrl-c, no. */
+  private answerSwap(key: string): void {
+    const ask = this.askSwap!;
+    // Cualquier otra tecla se come y se vuelve a preguntar.
+    if (key !== 'y' && key !== 'n' && key !== 'Esc' && key !== 'C-c') return;
+    this.askSwap = null;
+    this.message = '';
+    if (key === 'y') this.runEx(() => this.ex(ask.rest ?? null, () => this.exRange(ask.s, ask.i, ask.r2, ask.r1)));
+  }
+
+  /** Un comando de `:` con su rango ya leído: `s` es el comando entero e `i`, dónde termina el rango. */
+  private exRange(s: string, i: number, r1: number | null, r2: number | null): void {
     const hasRange = r1 !== null;
     if (r2 === null) r2 = r1;
     const clamp = (r: number) => Math.min(this.last, Math.max(0, r));
@@ -4230,13 +4278,20 @@ export class Vim {
       }
       return;
     }
-    // Un rango al revés dentro de `:g` es un error que corta el `:g`, como en Vim (`:g/dos/;/ana/d`): afuera, Vim pregunta
-    // si lo da vuelta, y el motor lo da vuelta sin preguntar.
-    if (this.inGlobal && r1 !== null && r2 !== null && r1 > r2) {
-      this.message = 'Rango al revés: pon primero la línea de más arriba';
-      this.exFailed = true;
-      this.fail();
-      return;
+    // Un rango al revés dentro de `:g` es un error que corta el `:g`, como en Vim (`:g/dos/;/ana/d`). Afuera, si el
+    // comando existe, pregunta si lo da vuelta antes de mirar si las líneas existen (`:9,2d` da E16 después del `y`).
+    if (r1 !== null && r2 !== null && r1 > r2) {
+      if (this.inGlobal) {
+        this.message = 'Rango al revés: pon primero la línea de más arriba';
+        this.exFailed = true;
+        this.fail();
+        return;
+      }
+      if (takesRange(rest, restRaw)) {
+        this.askSwap = { s, i, r1, r2 };
+        this.message = 'Rango al revés: ¿lo doy vuelta? (y/n)';
+        return;
+      }
     }
     // Una línea que no existe no se recorta si después viene un comando: `:1,9d` en tres líneas falla con E16, como
     // en Vim, y `2:` en la última línea (`:.,.+1`) también. La línea 0 vale por la 1 (`:0d`, `:.-1d` en la primera).
@@ -4252,14 +4307,14 @@ export class Vim {
       return;
     }
     if (/^noh(lsearch)?$/.test(rest)) return;
-    const sub = /^s(?:ubstitute)?([^\w\s])(.*)$/.exec(rest);
+    const sub = EX_SUB.exec(rest);
     if (sub) {
       const range: [number, number] = [from, to];
       this.substitute(sub[1], sub[2], range);
       return;
     }
     // `:s` y `:&` solos, con otras opciones o con una cuenta, repiten la última sustitución.
-    const again = /^(?:s(?:ubstitute)?(?=$|\s|g|\d|i$)|&)\s*(&?[a-zA-Z#]*\s*\d*)$/.exec(rest);
+    const again = EX_AGAIN.exec(rest);
     if (again) {
       if (!this.lastSub) {
         this.message = 'Todavía no hay una sustitución que repetir';
@@ -4272,7 +4327,7 @@ export class Vim {
     }
     // `:g` lee `restRaw` y al comando solo le quita los espacios del principio: si es un `:normal`, los del final
     // son teclas (`:g/x/norm I- ` inserta "- "). Los demás comandos los vuelven a recortar al pasar por `ex`.
-    const glob = /^(g!|g|v)(?:lobal)?([^\w\s])(.*)$/.exec(restRaw);
+    const glob = EX_GLOBAL.exec(restRaw);
     if (glob) {
       const [pattern, command] = splitDelimited(glob[3], glob[2], 2);
       const all = !hasRange;
@@ -4293,7 +4348,7 @@ export class Vim {
     // `:<` y `:>`, repetidos para correr más de una vez (`:>>`) y con una cuenta de líneas desde la última del rango
     // (`:> 3`). Como `ex_operators` de Vim, guardan el deshacer antes de mirar si algo cambia, con el cursor en el
     // primer no blanco de la primera línea (#201), y dejan el cursor en el de la última.
-    const shift = /^([<>])\s*(\1*)\s*(\d*)$/.exec(rest);
+    const shift = EX_SHIFT.exec(rest);
     if (shift) {
       let [top, bottom] = [from, to];
       if (shift[3] !== '') {
@@ -4317,12 +4372,12 @@ export class Vim {
       this.exHistory(rest.startsWith('u'));
       return;
     }
-    const align = /^(le|lef|left|ri|rig|righ|right|ce|cen|cent|cente|center)(?![a-z])\s*(-?\d*)/.exec(rest);
+    const align = EX_ALIGN.exec(rest);
     if (align) {
       this.align(align[1].slice(0, 2) as 'le' | 'ri' | 'ce', Math.max(0, Number(align[2])), from, to);
       return;
     }
-    const norm = /^norm(?:al)?!?\s(.*)$/.exec(restRaw);
+    const norm = EX_NORMAL.exec(restRaw);
     if (norm) {
       const keys = parseKeys(norm[1]);
       // Lo que cambió antes en la misma línea se anota ya, para que un `u` de adentro lo encuentre (`:d|norm u`).
@@ -4357,8 +4412,12 @@ export class Vim {
           this.mode = 'normal';
           this.cmdline = '';
         }
-        // Lo que quedó a medias se descarta, también un operador que esperaba su búsqueda (`:normal d/x`) y un `<C-o>`
-        // que esperaba su comando.
+        // Lo que quedó a medias se descarta, también un operador que esperaba su búsqueda (`:normal d/x`), un `<C-o>`
+        // que esperaba su comando y la pregunta de un rango al revés, que sin teclas se responde que no.
+        if (this.askSwap) {
+          this.askSwap = null;
+          this.message = '';
+        }
         this.pending = [];
         this.searchOp = null;
         this.restartEdit = null;
@@ -4374,7 +4433,7 @@ export class Vim {
       this.exFailed = false;
       return;
     }
-    const sort = /^sort?(?:(!)\s*|\s+|$)([a-z]*)$/.exec(rest);
+    const sort = EX_SORT.exec(rest);
     if (sort && /^[iun]*$/.test(sort[2])) {
       const top = hasRange ? from : 0;
       const bottom = hasRange ? to : this.last;
@@ -4822,6 +4881,30 @@ function sortLines(lines: string[], opts: string, reverse: boolean): string[] {
 
 function byteLen(s: string): number {
   return new TextEncoder().encode(s).length;
+}
+
+// Los comandos de `:` que llevan rango, como los reconoce `exRange`.
+const EX_SUB = /^s(?:ubstitute)?([^\w\s])(.*)$/;
+const EX_AGAIN = /^(?:s(?:ubstitute)?(?=$|\s|g|\d|i$)|&)\s*(&?[a-zA-Z#]*\s*\d*)$/;
+const EX_GLOBAL = /^(g!|g|v)(?:lobal)?([^\w\s])(.*)$/;
+const EX_SHIFT = /^([<>])\s*(\1*)\s*(\d*)$/;
+const EX_ALIGN = /^(le|lef|left|ri|rig|righ|right|ce|cen|cent|cente|center)(?![a-z])\s*(-?\d*)/;
+const EX_NORMAL = /^norm(?:al)?!?\s(.*)$/;
+const EX_SORT = /^sort?(?:(!)\s*|\s+|$)([a-z]*)$/;
+
+/**
+ * Si el comando lleva rango, y entonces un rango al revés pregunta: Vim no pregunta por un comando que no existe
+ * (`:4,2foo` da E492).
+ */
+function takesRange(rest: string, restRaw: string): boolean {
+  const sort = EX_SORT.exec(rest);
+  return (
+    [EX_SUB, EX_AGAIN, EX_SHIFT, EX_ALIGN].some((re) => re.test(rest)) ||
+    EX_GLOBAL.test(restRaw) ||
+    EX_NORMAL.test(restRaw) ||
+    parseLineCommand(rest) !== null ||
+    (sort !== null && /^[iun]*$/.test(sort[2]))
+  );
 }
 
 function parseLineCommand(text: string): LineCommand | null {
