@@ -49,24 +49,30 @@ export function Home() {
   const groundDrawing = useHeroGround(welcome ? 'welcome' : 'back', { hero: heroRef, copy: copyRef, title: titleRef });
   const heading = fresh ? 'Aprende a programar jugando' : '¡Sigamos!';
   // Una partida que quedó a medias (la pestaña se recargó o se cerró): va primero (#240). La de un nivel, si su pista
-  // sigue; la legendaria, si además el nivel sigue con sus 3 estrellas; la de una prueba, si su mundo sigue y todavía
-  // no está terminado; la de una práctica, si su pista (y su mundo o su nivel) sigue; la del repaso o del reto, si es de
-  // hoy (y el reto no se terminó en otra parte); la de repasar por adelantado, si es de hoy y no hay repaso de hoy, que
-  // va primero.
+  // sigue; la legendaria, si además el nivel sigue con sus 3 estrellas; la de un desafío, si su nivel sigue en la pista;
+  // la de una prueba, si su mundo sigue y todavía no está terminado; la de una práctica, si su pista (y su mundo o su
+  // nivel) sigue; la del repaso o del reto, si es de hoy (y el reto no se terminó en otra parte); la de repasar por
+  // adelantado, si es de hoy y no hay repaso de hoy, que va primero.
   const [saved, setSaved] = useState<SavedPlay | null>(() => loadSavedPlay());
   const savedTrack = saved && saved.trackId !== undefined ? tracks.find((t) => t.id === saved.trackId) : undefined;
   // Una prueba cuyo mundo ya no está, o ya se terminó (en otra pestaña o en otro dispositivo), no tiene qué saltar.
   const staleTest =
     !!saved && kindOf(saved) === 'placement' && !!savedTrack && !placementOpen(saved, savedTrack, (levelId) => isCompleted(progress, savedTrack.id, levelId));
+  // Un desafío cuyo nivel ya no está en la pista no se puede seguir. Se borra: como no lo pisa una práctica, si no,
+  // ocuparía el lugar hasta vencer.
+  const staleChallenge =
+    !!saved && kindOf(saved) === 'challenge' && !!savedTrack && !savedTrack.worlds.some((w) => w.levels.some((l) => l.id === saved.levelId));
   useEffect(() => {
-    if (saved && staleTest) clearSavedPlay(saved.id);
-  }, [saved, staleTest]);
+    if (saved && (staleTest || staleChallenge)) clearSavedPlay(saved.id);
+  }, [saved, staleTest, staleChallenge]);
   const offered =
     saved && !welcome
       ? kindOf(saved) === 'level'
         ? !!savedTrack
         : kindOf(saved) === 'legendary'
           ? !!savedTrack && canGoLegendary(progress, savedTrack.id, saved.levelId ?? '')
+        : kindOf(saved) === 'challenge'
+          ? !!savedTrack && !staleChallenge
         : kindOf(saved) === 'placement'
           ? !!savedTrack && !staleTest
         : kindOf(saved) === 'practice'
@@ -200,7 +206,7 @@ export function Home() {
 }
 
 /**
- * La partida que quedó a medias: en qué nivel, práctica o prueba (o si es el repaso o el reto del día) y cuánto llevaba. «Seguir la
+ * La partida que quedó a medias: en qué nivel, desafío, práctica o prueba (o si es el repaso o el reto del día) y cuánto llevaba. «Seguir la
  * partida» vuelve al mismo ejercicio, con las mismas vidas y el mismo combo; «Descartar» la olvida (el nivel queda como
  * estaba antes de empezarla, y el repaso y el reto, por hacer).
  */
@@ -220,6 +226,8 @@ function SavedPlayCard({ play, track, onDiscard }: { play: SavedPlay; track?: Tr
         ? hrefFor({ name: 'daily' })
         : kind === 'legendary'
           ? hrefFor({ name: 'legendary', trackId: play.trackId ?? '', levelId: play.levelId ?? '' })
+        : kind === 'challenge'
+          ? hrefFor({ name: 'challenge', trackId: play.trackId ?? '', levelId: play.levelId ?? '' })
         : kind === 'placement'
           ? hrefFor({ name: 'placement', trackId: play.trackId ?? '', worldIndex: play.worldIndex ?? 0 })
           : hrefFor({ name: 'level', trackId: play.trackId ?? '', levelId: play.levelId ?? '' });

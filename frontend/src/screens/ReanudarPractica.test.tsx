@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 // La práctica (de una pista, de un mundo o el repaso rápido de un nivel) y repasar por adelantado a medias también
 // sobreviven a recargar la página (#240): al volver, el mismo ejercicio, con la misma lista y los mismos errores; el
-// inicio las ofrece con su enlace. El desafío todavía no se guarda (Reanudar.test.tsx): no tiene enlace propio por
-// donde retomarlo.
+// inicio las ofrece con su enlace. El desafío, con el suyo: ReanudarDesafio.test.tsx.
 // «Recargar» aquí es desmontar la app y montarla otra vez sobre el mismo localStorage.
 
 import { act, cleanup, screen } from '@testing-library/react';

@@ -2602,3 +2602,14 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207 (sigue abierto)
 - PR: #304
 - Siguiente: META: la prueba de borrar la cuenta que falla a ratos en la puerta.
+
+## Loop 182 · ISSUE · 2026-12-24
+- Qué: el desafío de una ronda limpia se guarda a medias, con su enlace `#desafio-<pista>--<nivel>`. Al aceptarlo, la barra pasa a ese enlace sin cambiar de pantalla (solo si quedó guardado) y la pestaña dice «Desafío: …». Recargar sigue en el mismo ejercicio, y el inicio lo ofrece con «Seguir la partida». Se guarda desde que se acepta. Una práctica no lo pisa, y él no pisa la partida a medias de otro nivel. Sin uno a medias, el enlace no arma otro y lleva al nivel. Si su nivel o un ejercicio ya no está, se olvida, también desde el inicio.
+- Por qué: el «Siguiente» del Loop 179, de #240: era lo último que faltaba guardar a medias. Antes no tenía enlace por donde retomarlo.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 391, frontend: tests: 3696`. Sin el cambio fallaban 7 de 38 en `core/resume.test.ts`, `ui/ui.test.ts` y `screens/ReanudarDesafio.test.tsx` (nueva, con axe). La prueba que pide borrar en el inicio un desafío cuyo nivel ya no está falló sin ese arreglo. La e2e nueva de `nivel.e2e.ts` (ronda limpia, aceptar, recargar, seguir desde el inicio, salir) pasó 5 de 5 con `--repeat-each 5`. Puerta tras la revisión: `verificar: VERDE (113 s)`. E2e completa con candado: `129 passed (3.1m)`. Lo miré en Chromium a 320, 390 y 1280 px.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`). Nada bloqueante; las trampas no funcionaron (abrir el enlace a mano, dos pestañas, recargar). Pidió tres menores: un desafío con su nivel borrado quedaba ocupando el lugar hasta 24 h, el enlace se ponía aunque no se guardara (y decía «no quedó a medias») y la pestaña seguía con el nombre del nivel. Arreglados, con su prueba.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: test-driven-development (fija: las pruebas se vieron fallar antes); accessibility-review (fija: axe, foco y 320 px); testing-strategy (reserva de turno: repartió las pruebas en lo guardado, la ruta, la pantalla y una e2e); teach, saltada con su motivo en el commit.
+- Issues: Refs #240 (de lo pedido solo queda la decisión de Reiniciar en el modo legendario, que es del dueño)
+- PR: #305
