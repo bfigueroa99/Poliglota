@@ -4,13 +4,14 @@ Hecho con `replica-diff` (`python3 skills/replica-diff/parity.py docs/replica/fr
 skillsf99). Solo la paridad de **funciones**: no se comparó el diseño contra capturas, porque Políglota tiene su propia
 marca y no tiene que parecerse a freeCodeCamp.
 
-**Veredicto: listo para usar.** Las 14 funciones imprescindibles están hechas y el puntaje es 95,9 (el umbral es 80).
+**Veredicto: listo para usar.** Las 14 funciones imprescindibles están hechas y el puntaje es 97,3 (el umbral es 80).
 Lo que falta es opcional:
 
 - **Un reto de código del día** (`should`, a medias): el reto del día de Políglota tiene Vim, mecanografía y un
   ejercicio, pero no una función que escribir. Con el corredor de los talleres se puede sumar una cuarta parte: una
   función corta con cinco pruebas, en JavaScript o Python. Es lo que conviene hacer después.
-- **El archivo del reto del día** y **una línea de tiempo** de lo completado en el perfil (`could`).
+- **El archivo del reto del día** (`could`). La línea de tiempo de lo completado ya está en el perfil, «Lo que
+  terminaste» (#314).
 
 Lo dejado fuera a propósito está en `features.csv` con su motivo (`skip`): el perfil público, los talleres de HTML y CSS
 dibujados en la página, el examen vigilado en una aplicación aparte, los videos y el foro, las donaciones, los cursos de

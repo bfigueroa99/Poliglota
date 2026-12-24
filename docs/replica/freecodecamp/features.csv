@@ -26,7 +26,7 @@ Archivo del reto del día por mes,reto,could,yes,no,
 Racha actual y más larga,perfil,should,yes,yes,el perfil de Políglota ya las tiene
 Mapa de actividad,perfil,should,yes,yes,el calendario de la racha y la semana del perfil
 Puntos totales,perfil,should,yes,yes,la XP y el rango
-Línea de tiempo de lo completado,perfil,could,yes,no,
+Línea de tiempo de lo completado,perfil,could,yes,yes,"«Lo que terminaste» en el perfil: mundos, jefes, talleres, puzzles y certificados (#314)"
 Perfil público,perfil,could,yes,skip,el perfil de Políglota es de cada uno
 Teoría en lecciones cortas,curriculo,must,yes,yes,las lecciones de cada nivel
 Repaso del módulo,curriculo,should,yes,yes,la guía de cada mundo

@@ -1,4 +1,5 @@
 // El perfil: nivel, estadísticas, «Tu año en Políglota», la semana y el calendario de la racha, la racha con amigos, insignias del mes, logros, certificaciones,
+// «Lo que terminaste» (la línea de tiempo),
 // avance por pista, la vitrina («Tu estilo»: temas, mascotas y la tienda), el estante de medallas y los ajustes (meta diaria,
 // modo, tamaño del texto, reducir movimiento, sonido, exportar, importar y reiniciar).
 
@@ -22,6 +23,7 @@ import { DeleteAccount } from './profile/DeleteAccount';
 import { Friends } from './profile/Friends';
 import { MedalShelf } from './profile/MedalShelf';
 import { Showcase } from './profile/Showcase';
+import { Timeline } from './profile/Timeline';
 import { YearCard } from './profile/YearCard';
 
 /** Las certificaciones ganadas, con el enlace a cada certificado. Sin ninguna, dónde se ganan. */
@@ -188,6 +190,8 @@ export function Profile({ friendCode }: { friendCode?: string }) {
       </div>
 
       <Certificates />
+
+      <Timeline />
       </div>
 
       <div className="profile-side">
