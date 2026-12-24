@@ -233,3 +233,22 @@ describe('la partida guardada de repasar por adelantado', () => {
     expect(parseSavedPlay(raw(ahead({ worldIndex: 0 })), NOW)).toBeNull();
   });
 });
+
+describe('la partida guardada del desafío de una ronda limpia', () => {
+  const challenge = (patch: Partial<SavedPlay> = {}): SavedPlay =>
+    play({ kind: 'challenge', title: 'Desafío: Moverse', hearts: 0, items: [{ key: 'vim/moverse/a', hard: true }, { key: 'vim/otro/c', hard: true, review: true }], queue: [1, 0], turn: { index: 1, attempt: 1, hint: false, gaveUp: false }, costly: [0], seen: [0], solvedSet: [0], ...patch });
+
+  it('se lee tal como se guardó, con la pista y el nivel que lo ofreció, y no se confunde con la del nivel', () => {
+    expect(parseSavedPlay(raw(challenge()), NOW)).toEqual(challenge());
+    expect(kindOf(challenge())).toBe('challenge');
+  });
+
+  it('lleva su pista y su nivel, y nada más', () => {
+    expect(parseSavedPlay(raw({ ...challenge(), levelId: undefined }), NOW)).toBeNull();
+    expect(parseSavedPlay(raw({ ...challenge(), trackId: undefined }), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(challenge({ levelId: '../x' })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(challenge({ worldIndex: 0 })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(challenge({ day: '2026-12-23' })), NOW)).toBeNull();
+    expect(parseSavedPlay(raw(challenge({ helped: [] })), NOW)).toBeNull();
+  });
+});

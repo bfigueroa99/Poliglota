@@ -906,8 +906,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   sin vigilancia y con un compromiso de honestidad: Políglota no vigila a nadie, así que el certificado dice qué
   respaldaba el progreso, no que alguien lo controló. Ver `docs/replica/freecodecamp/architecture.md`.
 - **Una partida a medias** (issue #240; `frontend/src/core/resume.ts`): el teléfono descarta pestañas en segundo plano,
-  y antes recargar perdía el nivel entero. La partida de un nivel (también en modo legendario), del repaso del día, de
-  repasar por adelantado, del reto del día, de la práctica o de la prueba para saltar un mundo se guarda en el dispositivo en cada paso (los ejercicios por su
+  y antes recargar perdía el nivel entero. La partida de un nivel (también en modo legendario), del desafío de una
+  ronda limpia, del repaso del día, de repasar por adelantado, del reto del día, de la práctica o de la prueba para saltar un mundo se guarda en el dispositivo en cada paso (los ejercicios por su
   clave, la cola, el ejercicio en curso y los contadores) y, al recargar, sigue en el mismo ejercicio sin la lección; el
   inicio la ofrece con «Seguir la partida» y «Descartar». Hay un solo lugar (empezar otra la reemplaza), vence a las
   24 h y se borra al terminar, al quedarse sin vidas o al salir con el botón. No es parte de `Progress`: no viaja al
@@ -961,8 +961,12 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     con una de esas guardada, se juegan sin guardarse. Otra práctica, el repaso o el reto, sí los reemplazan.
   - *Repasar por adelantado* es de su día, como el repaso: al día siguiente ya no se sigue ni se ofrece. Tampoco
     mientras haya repaso de hoy (la fusión con el servidor pudo traerlo), que va primero; el inicio lleva a él.
-  - *Todavía no*: el desafío empieza de cero al recargar. Se abre desde el cierre de una ronda limpia y no tiene
-    enlace propio por donde retomarlo (lo que falta de #240).
+  - *El desafío* tiene su enlace, `#desafio-<pista>--<nivel>`: al aceptarlo, el nivel lo pone en la barra sin cambiar de
+    pantalla (si quedó guardado), así que recargar lo sigue y «Atrás» no vuelve a la ronda. Se guarda desde que se acepta, sin esperar la
+    primera respuesta, porque se gana con una ronda limpia y no se vuelve a ofrecer. Por lo mismo, una práctica no lo
+    pisa, y él tampoco pisa la partida a medias de otro nivel. El enlace no arma un desafío nuevo: sin uno a medias de
+    ese nivel, dice que no hay uno a medias y lleva al nivel. Si su nivel o uno de sus ejercicios ya no está, se olvida
+    (también desde el inicio, que si no lo dejaría ocupando el lugar).
 
 ## Lo que queda abierto
 

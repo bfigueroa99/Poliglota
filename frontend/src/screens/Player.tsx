@@ -125,20 +125,24 @@ export interface PlaySpec {
   onChallenge?: () => void;
   /** La sesión es ese desafío: se cierra como una práctica, con su propio título. */
   challenge?: boolean;
+  /** El nivel que ofreció el desafío. Con él, el desafío se guarda a medias (core/resume.ts) y se retoma por su enlace,
+   * `#desafio-<pista>--<nivel>`. */
+  challengeOf?: { trackId: string; levelId: string };
   /** El id del nivel siguiente: para saber, al cerrar, si quedó abierto. */
   nextLevelId?: string;
   /** El reto del día que se juega: con él se califica cada parte al terminar. */
   daily?: DailyChallenge;
   /** El examen de una certificación: de qué pista y cuántas preguntas tienen que salir bien. */
   exam?: { trackId: string; trackName: string; pass: number };
-  /** Una partida guardada a medias (core/resume.ts), de un nivel (legendario o no), del repaso del día, de repasar por
-   * adelantado, del reto del día, de la práctica o de la prueba para saltar un mundo: se sigue desde ahí, sin la
+  /** Una partida guardada a medias (core/resume.ts), de un nivel (legendario o no), del desafío, del repaso del día, de
+   * repasar por adelantado, del reto del día, de la práctica o de la prueba para saltar un mundo: se sigue desde ahí, sin la
    * lección. `items` tiene que ser el de la partida guardada. */
   resume?: SavedPlay;
 }
 
-/** Las partidas a medias que una práctica o un repaso por adelantado no reemplazan (#240). */
-const STICKY = new Set<SavedKind>(['level', 'legendary', 'placement']);
+/** Las partidas a medias que una práctica, un repaso por adelantado o un desafío no reemplazan (#240). El desafío
+ * también es de esas: se gana con una ronda limpia y no se vuelve a ofrecer. */
+const STICKY = new Set<SavedKind>(['level', 'legendary', 'challenge', 'placement']);
 
 /** `elsewhere`: la misma partida, retomada en otra pestaña, ya se cerró allá (core/resume.ts): aquí no se cuenta. */
 type Phase = 'lesson' | 'play' | 'done' | 'failed' | 'elsewhere';
@@ -194,9 +198,9 @@ export function Player({ spec }: { spec: PlaySpec }) {
   const legendary = spec.mode === 'legendary';
   // En el examen no hay ayudas y cada pregunta se responde una vez: la equivocada no vuelve al final.
   const exam = spec.mode === 'exam';
-  // Se guardan a medias un nivel (también en modo legendario), el repaso del día, repasar por adelantado, el reto del
-  // día, la práctica y la prueba para saltar un mundo (#240). El desafío todavía no: no tiene enlace propio por donde
-  // retomarlo. El examen no se reanuda: ver «Una partida a medias» en docs/DISEÑO.md.
+  // Se guardan a medias un nivel (también en modo legendario), el desafío de una ronda limpia, el repaso del día,
+  // repasar por adelantado, el reto del día, la práctica y la prueba para saltar un mundo (#240). El examen no se
+  // reanuda: ver «Una partida a medias» en docs/DISEÑO.md.
   const saveKind: SavedKind | null =
     spec.mode === 'level' && spec.level
       ? 'level'
@@ -208,6 +212,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
           ? 'ahead'
         : spec.mode === 'daily' && spec.daily
           ? 'daily'
+          : spec.mode === 'practice' && spec.challenge && spec.challengeOf
+            ? 'challenge'
           : spec.mode === 'practice' && spec.practice && !spec.challenge
             ? 'practice'
           : spec.mode === 'placement' && spec.placement
@@ -577,12 +583,14 @@ export function Player({ spec }: { spec: PlaySpec }) {
     if (phase !== 'play') return;
     // El repaso, el reto, la práctica y la prueba no tienen lección: abrirlos no es jugarlos. Hasta la primera respuesta (o la
     // ayuda), no ocupan el único lugar, que puede tener la partida a medias de un nivel. El legendario, como el nivel,
-    // ya empezó al dejar atrás sus reglas.
+    // ya empezó al dejar atrás sus reglas, y el desafío, al aceptarlo: se gana con una ronda limpia y recargar antes de
+    // contestar no tiene que perderlo.
     // Empezar un texto de mecanografía ya es jugarlo: sus errores cuentan.
-    if (saveKind !== 'level' && saveKind !== 'legendary' && !ownsSaved.current && !turn.revealed && !turn.hint && !turn.gaveUp && !turn.typingSoFar) return;
+    if (saveKind !== 'level' && saveKind !== 'legendary' && saveKind !== 'challenge' && !ownsSaved.current && !turn.revealed && !turn.hint && !turn.gaveUp && !turn.typingSoFar) return;
     // La práctica y repasar por adelantado se juegan cuando sea y empezarlas de nuevo no cuesta nada: no pisan la
-    // partida a medias de un nivel, de un legendario o de una prueba, que sí costaría perder. Se juegan sin guardarse.
-    if ((saveKind === 'practice' || saveKind === 'ahead') && !ownsSaved.current) {
+    // partida a medias de un nivel, de un legendario, de un desafío o de una prueba, que sí costaría perder. Se juegan
+    // sin guardarse. El desafío tampoco pisa las otras (la de otro nivel, a medias en otra pestaña): no cuesta vidas.
+    if ((saveKind === 'practice' || saveKind === 'ahead' || saveKind === 'challenge') && !ownsSaved.current) {
       const other = loadSavedPlay();
       if (other && other.id !== playId.current && STICKY.has(kindOf(other))) return;
     }
@@ -607,6 +615,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
       savedAt: Date.now(),
       ...((saveKind === 'level' || saveKind === 'legendary') && spec.level
         ? { ...(saveKind === 'legendary' ? { kind: 'legendary' as const } : {}), trackId: spec.level.trackId, levelId: spec.level.levelId }
+        : saveKind === 'challenge' && spec.challengeOf
+          ? { kind: 'challenge' as const, trackId: spec.challengeOf.trackId, levelId: spec.challengeOf.levelId }
         : saveKind === 'placement' && spec.placement
           ? { kind: 'placement' as const, trackId: spec.placement.track.id, worldIndex: spec.placement.worldIndex }
           : saveKind === 'practice' && spec.practice
@@ -644,7 +654,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
           }
         : {}),
     });
-  }, [saveKind, spec.level, spec.placement, spec.practice, spec.title, phase, queue, turn, outOfHearts, items, hearts, solved, mistakes, overPar, underPar, belowGoal, combo, maxCombo, forget]);
+  }, [saveKind, spec.level, spec.challengeOf, spec.placement, spec.practice, spec.title, phase, queue, turn, outOfHearts, items, hearts, solved, mistakes, overPar, underPar, belowGoal, combo, maxCombo, forget]);
 
   // Retomada con el último ejercicio ya corregido: solo faltaba cerrar la partida.
   const finishOnResume = useRef(resumed?.queue.length === 0);
