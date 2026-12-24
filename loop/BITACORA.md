@@ -2590,3 +2590,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207 (sigue abierto)
 - PR: #303
 - Siguiente: de #207, las marcas `[`, `]` y `.` con `g;` y `g,`.
+
+## Loop 183 · ISSUE · 2026-12-24
+- Qué: el editor de Vim suma las marcas `.`, `[` y `]`, también en rangos de `:`, y `g;` y `g,` por la lista de cambios. La chuleta del Dojo suma `g;` y `g,`.
+- Por qué: es como se vuelve a lo último editado o pegado. Issue #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 391, frontend: tests: 3749`. 98 casos sacados de Vim 9.1 y unos 6000 al azar. Queda: tras deshacer con líneas iguales repetidas, `.` puede caer en otra fila, y `3J` en la última línea no anota el cambio. Puerta: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`): `p` en visual dejaba las marcas en lo borrado, y `<<` sin sangría no contaba como cambio. Arreglados, con sus pruebas.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: testing-strategy (de turno): su orden de cubrir primero los bordes y los errores llevó a probar los límites de la lista de cambios (vacía, primera y última) y no solo las marcas.
+- Issues: #207 (sigue abierto)
+- PR: #304
+- Siguiente: META: la prueba de borrar la cuenta que falla a ratos en la puerta.
