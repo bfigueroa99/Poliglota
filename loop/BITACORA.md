@@ -3018,3 +3018,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #347
 - Siguiente: de #207, `[[:alpha:]]` y lo que va dentro de `[]`, y `:s///c`
+
+## Loop 216 · BACKEND · 2026-12-24
+- Qué: en la racha con amigos, repetir un pedido cuya respuesta se perdió ya no da un error falso. Enviar otra vez el código usado contesta 200 con la lista al día (antes, «Ese código no sirve» con la solicitud ya hecha, o «ya compartes con 5» si era la quinta), y aceptar otra vez lo aceptado no falla ni mueve el día desde el que cuentan. El id de la solicitud sale del código con la clave del servidor, sin guardar el código ni migrar.
+- Por qué: el parte dio BACKEND (más deuda, 119) con #207 tomado por la otra corrida. No tomé su «Siguiente» (404 y 400 en JSON): hay un parche sin publicar de otra corrida.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`.
+  - `manage.py test friends` en PostgreSQL 16 local: `Ran 92 tests … OK`, con dos envíos del mismo código a la vez. En SQLite, tras la revisión, `OK (skipped=11)`.
+  - Con el `service.py` de `dev`, las pruebas nuevas fallan.
+  - Puerta: la primera, roja por una prueba saltada más en SQLite (14 → 15), que quedó explicada con `Frontera:`. Después, `PUERTA VERDE · sello guardado`, con un rojo de carga: `src/vim/engine.test.ts` pasa aislado.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio, con PostgreSQL). Nada bloqueó. Un código usado cuando ya había una solicitud entre los dos no deja otra, y repetirlo sigue dando 404: quedó escrito y con su prueba, porque cambiar el id de la fila rompería el botón que la otra persona tiene en pantalla. Queda: repetir un bloqueo también da 404 (la lista que se recarga sí lo muestra).
+- Modelos: contexto, puerta y cierre: comando; BACKEND: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion; de turno, idempotency-and-side-effects (su pregunta «¿qué pasa si esto corre dos veces?», hecha a cada POST, encontró estos dos)
+- Issues: sin pedidos
+- PR: #348
+- Siguiente: que repetir un bloqueo (`POST /api/friends/<id>/block/`) tampoco diga que lo quitó la otra persona
