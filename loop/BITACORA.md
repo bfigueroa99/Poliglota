@@ -3033,3 +3033,20 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #348
 - Siguiente: que repetir un bloqueo (`POST /api/friends/<id>/block/`) tampoco diga que lo quitó la otra persona
+
+## Loop 217 · ISSUE · 2026-12-24
+- Qué: la línea de comandos (`:`, `/` y `?`) tiene historial y se corrige en medio, como en Vim. ↑ y ↓ traen lo escrito antes que empieza igual, y `<C-p>` y `<C-n>`, todo; las búsquedas van aparte, con el patrón de `*`, `:s` y `:g`. ← →, `<C-b>` y `<C-e>` mueven el cursor, `<C-w>` y `<C-u>` borran hacia atrás desde él, y `<C-r>` pega un registro, `/`, `:`, la palabra (`<C-w>`), hasta los blancos (`<C-a>`) o la línea (`<C-l>`). `:s/,/, ` conserva el espacio del final, que se perdía. El cursor se ve en su lugar y el lector de pantalla dice sobre qué letra está.
+- Por qué: #207. Corregir un `:s` mal escrito obligaba a borrarlo desde el final o a escribirlo de nuevo.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`.
+  - `loop.py vim --casos` (Vim 9.1): cinco tandas de 1000 casos al azar, entre 965 y 987 iguales en cada una; `dev` da 628 en la que se midió. Los que quedan son avisos de Vim que esperan una tecla, comandos que el motor no tiene (`:a`), y `@:` después de una línea dejada con Esc.
+  - 1200 casos al azar de teclas comunes: 1197 iguales, los mismos 3 distintos que `dev`.
+  - `npx vitest run src/vim`: `2078 passed`.
+  - Puerta, tras la revisión: `PUERTA VERDE · sello guardado`.
+  - Corrige la entrada del Loop 216: su rojo de carga fue `src/screens/profile/DeleteAccount.test.tsx`, no `src/vim/engine.test.ts`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio, unos 500 casos contra Vim 9.1, y Chromium para los estilos). Un bloqueo, arreglado: una fila de la prueba nueva esperaba algo que Vim no hace (el `/` del registro pegado cierra el reemplazo). También arreglado: el cursor no se veía sobre algunos espacios, `:g` y una búsqueda a medias dentro de `:normal` no quedaban en el historial, y `<C-r>` a la espera no se veía ni se oía. Queda: una letra con marca combinante se parte.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, security-review (su lista de entradas sin tope: `<C-r>:` repetido duplicaba la línea sin fin, y ahora para en 10.000 letras)
+- Issues: #207
+- PR: #349
+- Siguiente: de #207, `[[:alpha:]]` y lo que va dentro de `[]`, y `:s///c`
