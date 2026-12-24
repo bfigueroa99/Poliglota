@@ -563,6 +563,10 @@ export class Vim {
   private inGlobal = false;
   /** Un comando de `:` dio un error: un `:g` se corta ahí, como en Vim (`emsg` con `global_busy`). */
   private exFailed = false;
+  /** Si el comando de `:` solo hizo sonar la campana: corta la macro, pero no lo que sigue al `|`. */
+  private beeped = false;
+  /** Desde dónde se anota lo que cambia la línea de `:` que corre: su comienzo, o su último `:u` o `:red`. */
+  private exStart: { before: Snapshot; depth: number; moved: boolean } = { before: { lines: [''], cursor: [0, 0], marks: {} }, depth: 0, moved: false };
 
   constructor(text: string, cursor: Pos = [0, 0]) {
     this.lines = text.split('\n');
@@ -961,6 +965,11 @@ export class Vim {
 
   private fail(): void {
     this.failed = true;
+  }
+
+  private beep(): void {
+    this.beeped = true;
+    this.fail();
   }
 
   private moveBy(motion: string, arg: string | undefined, count: number | null): void {
@@ -4009,6 +4018,8 @@ export class Vim {
     }
     const before = this.snapshot();
     const depth = this.undoStack.length;
+    const outerStart = this.exStart;
+    this.exStart = { before, depth, moved: false };
     const outerExUndoAt = this.exUndoAt;
     this.exUndoAt = null;
     const outerCut = this.macroCut;
@@ -4026,10 +4037,17 @@ export class Vim {
     this.macroCut = cut ?? outerCut;
     const exUndoAt = this.exUndoAt;
     this.exUndoAt = outerExUndoAt;
+    const start = this.exStart;
+    this.exStart = outerStart;
     // `:normal u` deshace de verdad, como en Vim: no se anota como un cambio, y lo que cambia después es un paso aparte.
     if (cut !== null) {
       const at = Math.max(0, cut - this.undoShifted);
       if (this.undoStack.length > at + 1) this.undoStack.splice(at + 1);
+      // Lo que cambió después de un `:u` de la misma línea (`:u|d`).
+      if (start.moved && !sameLines(start.before.lines, this.lines)) {
+        this.undoStack.splice(at);
+        this.pushUndo({ ...start.before, cursor: exUndoAt ?? start.before.cursor });
+      }
       return;
     }
     // `:normal` y `:g` corren varios comandos, y cada uno anota su cambio: el comando entero se deshace de una vez. Un
@@ -4075,7 +4093,25 @@ export class Vim {
     return [row, i];
   }
 
+  /** Una línea de `:`: sus comandos, separados por `|`, hasta el primero que falla. */
   private ex(input: string): void {
+    const outer = this.failed;
+    this.failed = false;
+    this.exFailed = false;
+    let beeped = false;
+    let rest: string | null = input;
+    while (rest !== null && !this.failed && !this.exFailed) {
+      const [command, next]: [string, string | null] = splitBar(rest);
+      this.exCommand(command);
+      if (this.beeped) this.failed = false;
+      beeped ||= this.beeped;
+      this.beeped = false;
+      rest = next;
+    }
+    this.failed ||= outer || beeped;
+  }
+
+  private exCommand(input: string): void {
     const s = input.replace(/^\s+/, '');
     if (s.trim() === '') return;
     let i = 0;
@@ -4185,9 +4221,27 @@ export class Vim {
       this.setCursor([bottom, this.fnb(bottom)]);
       return;
     }
+    // Como `:normal u`: lo de antes en la misma línea es un cambio, y lo de después, otro.
+    if (!hasRange && /^(u|un|und|undo|redo?)$/.test(rest)) {
+      this.exHistory(rest.startsWith('u'));
+      return;
+    }
+    const align = /^(le|lef|left|ri|rig|righ|right|ce|cen|cent|cente|center)(?![a-z])\s*(-?\d*)/.exec(rest);
+    if (align) {
+      this.align(align[1].slice(0, 2) as 'le' | 'ri' | 'ce', Math.max(0, Number(align[2])), from, to);
+      return;
+    }
     const norm = /^norm(?:al)?!?\s(.*)$/.exec(restRaw);
     if (norm) {
       const keys = parseKeys(norm[1]);
+      // Lo que cambió antes en la misma línea se anota ya, para que un `u` de adentro lo encuentre (`:d|norm u`).
+      const { before, depth } = this.exStart;
+      if (this.undoStack.length === depth && (this.exUndoAt || !sameLines(before.lines, this.lines))) {
+        this.pushUndo({ ...before, cursor: this.exUndoAt ?? before.cursor });
+        this.exUndoAt = null;
+      }
+      const cutBefore = this.macroCut;
+      this.macroCut = null;
       // Como `ex_normal` de Vim (`save_current_state`): un `<C-o>` de afuera espera a que termine, y uno de adentro no
       // pasa de su línea.
       const outerRestart = this.restartEdit;
@@ -4220,6 +4274,11 @@ export class Vim {
       }
       this.restartEdit = outerRestart;
       this.failed = false;
+      // Tras un `u` de adentro, lo que sigue en un `:g` (`:g/a/d|norm u`) se cuenta desde ahí.
+      if (this.macroCut !== null) {
+        const at = Math.max(0, this.macroCut - this.undoShifted);
+        this.exStart = { before: this.undoStack[at] ?? this.snapshot(), depth: at, moved: true };
+      } else this.macroCut = cutBefore;
       // Un `:` de adentro que falla no corta el `:g` de afuera.
       this.exFailed = false;
       return;
@@ -4239,6 +4298,45 @@ export class Vim {
     this.message = `No es un comando del editor: ${rest}`;
     this.exFailed = true;
     this.fail();
+  }
+
+  /** `:left`, `:right` y `:center` (`ex_align` de Vim): la sangría de cada línea, para `arg` columnas de margen o de ancho. */
+  private align(kind: 'le' | 'ri' | 'ce', arg: number, from: number, to: number): void {
+    const width = arg || 80;
+    this.exUndoAt ??= this.undoCursor(from, to - from + 1);
+    for (let r = from; r <= to; r++) {
+      const text = this.lines[r].replace(/^[ \t]+/, '');
+      if (kind !== 'le' && text === '') continue;
+      // Como `linelen` de Vim, el largo se mide con la sangría que había: un tabulador en medio ocupa según dónde cae.
+      const line = this.lines[r].trimEnd();
+      const free = width - screenAt(line, line.length) + screenAt(line, line.length - text.trimEnd().length);
+      let indent = kind === 'le' ? arg : Math.max(0, kind === 'ri' ? free : Math.floor(free / 2));
+      // Y en `:right`, al moverlo puede ocupar otra cosa: la sangría se ajusta hasta que calce.
+      if (kind === 'ri' && text.includes('\t')) {
+        const ends = (n: number) => screenAt(' '.repeat(n) + text.trimEnd(), n + text.trimEnd().length);
+        while (indent > 0 && ends(indent) > width) indent--;
+        while (indent > 0 && ends(indent + 1) <= width) indent++;
+      }
+      this.lines[r] = ' '.repeat(indent) + text;
+    }
+    this.noteEdit([from, 0]);
+    this.setCursor([this.row, this.fnb()]);
+  }
+
+  /** `:undo` y `:redo`. Lo que cambió antes en la misma línea (`:d|u`) todavía no es un paso: se anota primero. */
+  private exHistory(back: boolean): void {
+    const { before, depth } = this.exStart;
+    if (this.exUndoAt || !sameLines(before.lines, this.lines)) {
+      this.undoStack.splice(depth);
+      this.pushUndo({ ...before, cursor: this.exUndoAt ?? before.cursor });
+      this.exUndoAt = null;
+    }
+    this.failed = false;
+    if (back) this.undo();
+    else this.redo();
+    // Sin nada que deshacer o rehacer, avisa y no falla: lo que sigue al `|` corre.
+    if (this.failed) this.beep();
+    this.exStart = { before: this.snapshot(), depth: this.undoStack.length, moved: true };
   }
 
   /**
@@ -4287,7 +4385,7 @@ export class Vim {
         this.setCursor([from, this.col]);
         if (from === to) {
           if (given >= 2) return;
-          if (from === this.last) return this.fail();
+          if (from === this.last) return this.beep();
           to++;
         }
         this.exUndoAt ??= this.cursor;
@@ -4460,7 +4558,8 @@ export class Vim {
       changedRow = r;
     }
     if (total === 0) {
-      if (fl.includes('e')) return;
+      // Dentro de un `:g`, una línea sin el patrón no corta lo que sigue al `|` (`global_busy` de Vim).
+      if (fl.includes('e') || this.inGlobal) return;
       this.message = `Patrón no encontrado: ${pat}`;
       this.fail();
       return;
@@ -4723,6 +4822,32 @@ function changeCase(kind: string, s: string): string {
   if (kind === 'U') return s.toUpperCase();
   if (kind === '?') return rot13(s);
   return [...s].map(toggleCase).join('');
+}
+
+/**
+ * Parte una línea de `:` en su primer comando y lo que sigue al `|`. `:g` y `:normal` se quedan con todo; en `:s`, el del
+ * patrón o el reemplazo es una letra más, y en los otros `\\|` es una barra.
+ */
+function splitBar(line: string): [string, string | null] {
+  const start = /^(?:'.|[\s%.$+\-,\d])*/.exec(line)![0].length;
+  const rest = line.slice(start);
+  if (/^(?:(?:g!?|v)(?:lobal)?!?[^\w\s]|norm(?:al)?!?\s)/.test(rest)) return [line, null];
+  let i = start;
+  const sub = /^s(?:ubstitute)?([^\w\s&|])/.exec(rest);
+  if (sub) {
+    i += sub[0].length;
+    for (let left = 2; i < line.length && left > 0; i++) {
+      if (line[i] === '\\') i++;
+      else if (line[i] === sub[1]) left--;
+    }
+  }
+  let command = line.slice(0, i);
+  for (; i < line.length; i++) {
+    if (line[i] === '|' && line[i - 1] !== '\\') return [command, line.slice(i + 1)];
+    if (line[i] === '|') command = command.slice(0, -1);
+    command += line[i];
+  }
+  return [command, null];
 }
 
 /** Parte `a/b/c` por un delimitador sin escapar (`\/` es un `/` literal). */
