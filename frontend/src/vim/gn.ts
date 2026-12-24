@@ -28,8 +28,6 @@ export function matchSpans(lines: string[], pattern: string): Span[] {
   return out;
 }
 
-const bytes = (s: string) => new TextEncoder().encode(s).length;
-
 /** Lo que encontró `searchit`: `pos` es donde queda el cursor de la búsqueda y `end`, el otro extremo. */
 interface Found {
   pos: Pos;
@@ -41,23 +39,66 @@ function cmp(a: Pos, b: Pos): number {
 }
 
 /**
+ * Las coincidencias con un índice por fila y el byte de cada columna (Vim compara en bytes), calculado una vez por fila:
+ * así `99999gN` en un buffer largo no recorre todas las coincidencias en cada paso.
+ */
+class Index {
+  private readonly bytesOf = new Map<number, number[]>();
+
+  constructor(
+    readonly lines: string[],
+    readonly spans: Span[],
+  ) {}
+
+  /** El primer índice de `spans` con fila `>= r`. */
+  firstFrom(r: number): number {
+    let lo = 0;
+    let hi = this.spans.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (this.spans[mid].r < r) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+
+  /** El byte donde empieza la columna `c` (en UTF-16) de la fila `r`. */
+  byteAt(r: number, c: number): number {
+    let table = this.bytesOf.get(r);
+    if (!table) {
+      const line = this.lines[r];
+      table = new Array<number>(line.length + 1);
+      let b = 0;
+      for (let i = 0; i <= line.length; i++) {
+        table[i] = b;
+        const code = line.charCodeAt(i);
+        // Un par sustituto son 4 bytes entre sus dos mitades; lo demás, 1 a 3.
+        b += code < 0x80 ? 1 : code < 0x800 ? 2 : code >= 0xd800 && code < 0xdc00 ? 4 : code >= 0xdc00 && code < 0xe000 ? 0 : 3;
+      }
+      this.bytesOf.set(r, table);
+    }
+    return table[c];
+  }
+}
+
+/**
  * Hacia adelante, como `searchit` sin `SEARCH_START`: la primera coincidencia que empieza después del carácter de
  * `from`. Una que empieza en el salto de línea (`$`) cuenta un carácter antes, porque ahí no puede quedar el cursor: si
  * no, `/$` no saldría de su línea. `[0, -1]` es «antes del principio del buffer» (`CLEAR_POS`), que acepta todo.
  */
-function forward(lines: string[], spans: Span[], from: Pos, n: number, wrap: boolean): Found | null {
+function forward(ix: Index, from: Pos, n: number, wrap: boolean): Found | null {
+  const { lines, spans } = ix;
   let at = from;
   let hit: Span | undefined;
-  const after = (m: Span) => {
-    const [r, c] = at;
-    if (c < 0) return m.r >= r;
-    if (m.r !== r) return m.r > r;
-    const line = lines[r];
-    const width = c < line.length ? widthAt(line, c) : 1;
-    return m.s - (m.s === line.length ? 1 : 0) >= c + width;
-  };
   for (let i = 0; i < n; i++) {
-    hit = spans.find(after) ?? (wrap ? spans[0] : undefined);
+    const [r, c] = at;
+    let k = ix.firstFrom(r);
+    if (c >= 0) {
+      const line = lines[r];
+      const width = c < line.length ? widthAt(line, c) : 1;
+      while (k < spans.length && spans[k].r === r && spans[k].s - (spans[k].s === line.length ? 1 : 0) < c + width) k++;
+    }
+    hit = spans[k] ?? (wrap ? spans[0] : undefined);
     if (!hit) return null;
     at = [hit.r, hit.s];
   }
@@ -68,22 +109,22 @@ function forward(lines: string[], spans: Span[], from: Pos, n: number, wrap: boo
  * Hacia atrás, como `searchit`: la última coincidencia que empieza antes de `from` o, con `byEnd` (`SEARCH_END`), cuyo
  * último byte no pasa de `from`; ahí la búsqueda queda en su último carácter. Desde la columna 0 no mira esa fila.
  */
-function backward(lines: string[], spans: Span[], from: Pos, n: number, wrap: boolean, byEnd: boolean): Found | null {
+function backward(ix: Index, from: Pos, n: number, wrap: boolean, byEnd: boolean): Found | null {
+  const { lines, spans } = ix;
   let at = from;
   let found: Found | null = null;
   for (let i = 0; i < n; i++) {
     const [r, c] = at;
-    const colBytes = bytes(lines[r].slice(0, c));
-    let hit: Span | undefined;
-    for (const m of spans) {
-      if (m.r > r) break;
-      if (m.r === r) {
-        if (c === 0) break;
-        const ok = byEnd ? bytes(lines[r].slice(0, m.e)) - 1 < colBytes : m.s < c;
-        if (!ok) continue;
-      }
-      hit = m;
+    const first = ix.firstFrom(r);
+    let k = first - 1;
+    if (c > 0) {
+      const colBytes = ix.byteAt(r, c);
+      // En una fila, las coincidencias van en orden y sin solaparse: la última que sirve es la de más a la derecha.
+      let j = ix.firstFrom(r + 1) - 1;
+      while (j >= first && !(byEnd ? ix.byteAt(r, spans[j].e) - 1 < colBytes : spans[j].s < c)) j--;
+      if (j >= first) k = j;
     }
+    let hit: Span | undefined = spans[k];
     if (!hit && wrap) hit = spans[spans.length - 1];
     if (!hit) return null;
     const last: Pos = [hit.r, hit.e > hit.s ? charStart(lines[hit.r], hit.e - 1) : hit.s];
@@ -109,6 +150,7 @@ export function currentSearch(
   // ` a` no encuentra la vacía del final.
   spans = spans.filter((m, i) => m.s < lines[m.r].length || i === 0 || spans[i - 1].r !== m.r);
   if (spans.length === 0) return null;
+  const ix = new Index(lines, spans);
   const visual = anchor !== null;
   // Hacia adelante desde el principio de la selección, la primera búsqueda hacia atrás se salta: si no, no se movería.
   const skipBack = isForward && visual && cmp(cursor, anchor) < 0;
@@ -126,9 +168,7 @@ export function currentSearch(
     // y `9999gn` no recorre el buffer miles de veces.
     const count = i === 1 ? ((n - 1) % spans.length) + 1 : 1;
     const wrap = i === 1;
-    const res = dirForward
-      ? forward(lines, spans, pos, count, wrap)
-      : backward(lines, spans, pos, count, wrap, byEnd);
+    const res = dirForward ? forward(ix, pos, count, wrap) : backward(ix, pos, count, wrap, byEnd);
     if (i === 1 && !res) return null;
     if (i === 0 && !res) {
       // Sin nada antes, la segunda busca desde el principio (o el final) del buffer.

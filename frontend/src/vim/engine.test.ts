@@ -4520,7 +4520,8 @@ describe('gn y gN, comparados con Vim 9.1 (#207)', () => {
   // Cada fila salió de `loop.py vim`: texto, teclas, cursor de partida, texto final, cursor y modo. `gn` selecciona la
   // próxima coincidencia de la última búsqueda (la que tiene el cursor encima, si la hay) y `gN` la anterior; con una
   // selección, la agrandan hasta ella. Con un operador la toman entera, y `.` repite con la siguiente: `cgn` y `.` es
-  // «buscar y cambiar una por una». La `o` del final muestra dónde quedó el ancla.
+  // «buscar y cambiar una por una». La `o` del final muestra dónde quedó el ancla. Esc deja como columna deseada la
+  // del cursor (`nv_esc`), y una `v` o una `V` forzada no cambia la coincidencia.
   const cases: [string, string, Pos, string, Pos, string][] = [
     ['foo bar foo\nbaz foo qux', '/foo<CR>gn', [0, 0], 'foo bar foo\nbaz foo qux', [0, 10], 'visual'],
     ['foo bar foo\nbaz foo qux', '/foo<CR>gno', [0, 0], 'foo bar foo\nbaz foo qux', [0, 8], 'visual'],
@@ -4584,6 +4585,20 @@ describe('gn y gN, comparados con Vim 9.1 (#207)', () => {
     ['foo bar foo\nbaz foo qux', '/foo<CR>gg07gn', [0, 0], 'foo bar foo\nbaz foo qux', [0, 2], 'visual'],
     ['foo bar foo\nbaz foo qux', '/foo<CR>gg07gN', [0, 0], 'foo bar foo\nbaz foo qux', [0, 0], 'visual'],
     ['foo bar foo\nbaz foo qux', '/foo<CR>gg0d8gn', [0, 0], 'foo bar \nbaz foo qux', [0, 7], 'normal'],
+    ['é aa abab aa xa\nñé abab é 😀 ä', '/x\\|😀<CR>gg0egn<Esc>j', [0, 0], 'é aa abab aa xa\nñé abab é 😀 ä', [1, 13], 'normal'],
+    ['é aa abab aa xa\nñé abab é 😀 ä', '/x\\|😀<CR>gg0egN<Esc>j', [0, 0], 'é aa abab aa xa\nñé abab é 😀 ä', [1, 10], 'normal'],
+    ['é aa abab aa xa\nñé abab é 😀 ä', '/x<CR>gg0lvgn<Esc>j', [0, 0], 'é aa abab aa xa\nñé abab é 😀 ä', [1, 13], 'normal'],
+    ['é aa abab aa xa\nñé abab é 😀 ä', '/x\\|😀<CR>gg0egn<C-c>j', [0, 0], 'é aa abab aa xa\nñé abab é 😀 ä', [1, 13], 'normal'],
+    ['é aa abab aa xa\nñé abab é 😀 ä', '/x\\|😀<CR>gg0egnj', [0, 0], 'é aa abab aa xa\nñé abab é 😀 ä', [1, 3], 'visual'],
+    ['é aa abab aa xa\nñé abab é 😀 ä', '/x\\|😀<CR>gg0egnvj', [0, 0], 'é aa abab aa xa\nñé abab é 😀 ä', [1, 3], 'normal'],
+    ['é aa abab aa xa\nñé abab é 😀 ä', '/x\\|😀<CR>gg0egnyj', [0, 0], 'é aa abab aa xa\nñé abab é 😀 ä', [1, 13], 'normal'],
+    ['abc\nabcdefgh\nab', 'v$<Esc>j', [0, 0], 'abc\nabcdefgh\nab', [1, 2], 'normal'],
+    ['abc\nabcdefgh\nab', 'lvll<Esc>j', [0, 0], 'abc\nabcdefgh\nab', [1, 2], 'normal'],
+    ['x1 x2 x3\nx4 x5', '/x\\d<CR>gg0dvgn', [0, 0], ' x2 x3\nx4 x5', [0, 0], 'normal'],
+    ['x1 x2 x3\nx4 x5', '/x\\d<CR>gg0dVgn', [0, 0], ' x2 x3\nx4 x5', [0, 0], 'normal'],
+    ['x1 x2 x3\nx4 x5', '/x\\d<CR>gg0cvgnZ<Esc>', [0, 0], 'Z x2 x3\nx4 x5', [0, 0], 'normal'],
+    ['x1 x2 x3\nx4 x5', '/x\\d<CR>gg0dVgN', [0, 0], ' x2 x3\nx4 x5', [0, 0], 'normal'],
+    ['\nab ä a ba\naa a ä\n', '/x\\=<CR>G$dgn2.', [0, 0], 'ab ä a ba\naa a ä\n', [0, 0], 'normal'],
     ['ab\ncd\nab', '/$<CR>gg0gn', [0, 0], 'ab\ncd\nab', [0, 2], 'visual'],
     ['ab\ncd\nab', '/$<CR>gg0gnd', [0, 0], 'abcd\nab', [0, 2], 'normal'],
     ['ab\ncd\nab', '/^<CR>gg0lgn', [0, 0], 'ab\ncd\nab', [1, 0], 'visual'],

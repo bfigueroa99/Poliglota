@@ -146,6 +146,8 @@ interface OpRange {
   close?: Pos;
   /** Llevaba `v` o `V` antes del movimiento: `d` no pasa a borrar líneas enteras por su cuenta. */
   forced?: boolean;
+  /** Es la coincidencia de `gn` o `gN`: aunque no haya nada que borrar, `.` la repite, como en Vim. */
+  match?: boolean;
   /** El movimiento es uno de los que Vim borra siempre a `"1`, aunque no salga de la línea (`REG_ONE_MOTIONS`). */
   regOne?: boolean;
 }
@@ -1418,7 +1420,8 @@ export class Vim {
       this.fail();
       return;
     }
-    if (p.force) range = { ...this.forced(range, p.force, p.double === true, /["'`]/.test(p.textObj?.ch ?? '')), forced: true };
+    // La coincidencia de `gn` es una selección visual: una `v` o una `V` forzada no la cambia, como en Vim.
+    if (p.force && !range.visual) range = { ...this.forced(range, p.force, p.double === true, /["'`]/.test(p.textObj?.ch ?? '')), forced: true };
     // Como `oap->start` de Vim: lo primero entre el cursor y donde lo deja el movimiento. Los dobles (`dd`, `>>`…)
     // lo dejan en el primer carácter no blanco de su última línea.
     const after: Pos = p.double ? [range.end[0], this.fnb(range.end[0])] : range.end;
@@ -1471,7 +1474,7 @@ export class Vim {
       // Como en Vim, la coincidencia queda como la última selección: `gv` la vuelve a tomar.
       this.lastVisual = { start: sel.anchor, end: sel.cursor, mode: 'visual', want: this.want };
       const [a, b] = this.ordered(sel.anchor, sel.cursor);
-      return { start: a, end: b, type: 'inclusive', exact: true, visual: true };
+      return { start: a, end: b, type: 'inclusive', exact: true, visual: true, match: true };
     }
     const big = motion === 'W';
     // `cw` sobre una palabra cambia hasta el final de la palabra, sin el blanco que sigue (como `ce`).
@@ -1746,7 +1749,7 @@ export class Vim {
         return true;
       case 'd':
         if (!empty) this.store(reg, text, linewise, 'delete', undefined, range.regOne);
-        else if (!range.visual) this.emptyDelete = range.type === 'exclusive' ? 'undo' : 'redo';
+        else if (!range.visual || range.match) this.emptyDelete = range.type === 'exclusive' ? 'undo' : 'redo';
         if (linewise) this.deleteLines(r1, r2);
         else {
           this.adjustVisualJoin(start, endEx[0]);
@@ -3072,6 +3075,8 @@ export class Vim {
     if (k === 'Esc' || k === 'C-c') {
       done();
       this.exitVisual();
+      // Como `nv_esc` de Vim (`w_set_curswant`): la columna deseada pasa a ser la del cursor, también tras `$` o `gn`.
+      this.want = this.screenCol();
       return;
     }
     if (k === 'v' || k === 'V' || k === 'C-v') {
