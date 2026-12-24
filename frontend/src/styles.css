@@ -3639,6 +3639,7 @@ a.path-link:hover {
 }
 
 .vim-cmdline {
+  white-space: pre-wrap;
   padding: 4px 10px;
   font: 0.95rem var(--mono);
   border-top: 1px solid var(--vim-rule);

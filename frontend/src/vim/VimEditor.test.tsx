@@ -259,6 +259,11 @@ describe('la línea de comandos (#207)', () => {
       editor.dispatchEvent(e);
       return e.defaultPrevented;
     };
+    // Mientras espera el registro se ve `"` en el cursor, como en Vim, y se oye.
+    await user.keyboard(':a{Control>}r{/Control}');
+    expect(container.querySelector('.vim-cmdline')?.textContent).toBe(':a"');
+    expect(await screen.findByText(/Falta el nombre del registro/)).toBeInTheDocument();
+    await user.keyboard('{Escape}{Escape}');
     // En normal, Ctrl+p es del navegador.
     expect(press()).toBe(false);
     await user.keyboard(':');

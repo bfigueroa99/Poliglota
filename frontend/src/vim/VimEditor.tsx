@@ -118,7 +118,7 @@ export function VimEditor(props: VimEditorProps) {
   // o la columna y el carácter bajo el cursor.
   const [announce, setAnnounce] = useState('');
   const annTimer = useRef<number | undefined>(undefined);
-  const prev = useRef({ mode: MODE_LABEL.normal, row: -1, col: -1, text: '' });
+  const prev = useRef({ mode: MODE_LABEL.normal, row: -1, col: -1, text: '', cmdline: '' });
   const descId = useId();
   // Las marcas por fila: una línea sin marcas recibe `undefined` y no se vuelve a dibujar por ellas.
   const marksByRow = useMemo(() => {
@@ -166,12 +166,13 @@ export function VimEditor(props: VimEditorProps) {
       if (label !== p.mode) parts.push(`Modo ${label}`);
       if (vim.mode === 'cmdline') {
         const under = vim.cmdline.slice(vim.cmdlineAt);
-        parts.push(`Comando: ${showControl(vim.cmdline)}${under ? `, cursor en ${charName([...under][0])}` : ''}`);
+        const at = under ? `, cursor en ${charName([...under][0])}` : vim.cmdline === p.cmdline ? ', cursor al final' : '';
+        parts.push(vim.cmdlineRegPending ? 'Falta el nombre del registro' : `Comando: ${showControl(vim.cmdline)}${at}`);
       }
       else if (r !== p.row || (vim.text !== p.text && !typing(vim.mode))) parts.push(`Línea ${r + 1}: ${showControl(line) || 'vacía'}`);
       else if (c !== p.col && !typing(vim.mode)) parts.push(`Columna ${c + 1}: ${charName(line[c])}`);
       if (vim.message) parts.push(vim.message);
-      prev.current = { mode: label, row: r, col: c, text: vim.text };
+      prev.current = { mode: label, row: r, col: c, text: vim.text, cmdline: vim.cmdline };
       if (parts.length) setAnnounce(parts.join('. '));
     }, 150);
   }, []);
@@ -297,13 +298,14 @@ export function VimEditor(props: VimEditorProps) {
       {vim.mode === 'cmdline' ? (
         <div className="vim-cmdline">
           {showControl(vim.cmdline.slice(0, vim.cmdlineAt))}
+          {vim.cmdlineRegPending && <span className="cmd-under">"</span>}
           {vim.cmdlineAt < vim.cmdline.length ? (
             <>
               <span className="cmd-under">{showControl([...vim.cmdline.slice(vim.cmdlineAt)][0])}</span>
               {showControl([...vim.cmdline.slice(vim.cmdlineAt)].slice(1).join(''))}
             </>
           ) : (
-            <span className="cmd-cursor" />
+            !vim.cmdlineRegPending && <span className="cmd-cursor" />
           )}
         </div>
       ) : null}

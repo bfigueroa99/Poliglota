@@ -397,7 +397,6 @@ function sameLines(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((l, i) => l === b[i]);
 }
 
-
 /** Cuántas líneas recuerda cada historial de la línea de comandos ('history' de Vim). */
 const HISTORY_MAX = 50;
 /** Hasta dónde crece la línea de comandos: de ahí en adelante no entra más. */
@@ -412,7 +411,7 @@ function wordBefore(s: string): number {
   return p;
 }
 
-/** Una búsqueda del historial (`?a/b`, o el patrón de un `:s`) escrita con otro signo (`/a\/b`), como `getcmdline` de Vim. */
+/** Una búsqueda del historial (`?a/b`, o el patrón de `*` o de un `:s`) escrita con otro signo (`/a\/b`), como `getcmdline` de Vim. */
 function withDelimiter(entry: string, kind: string): string {
   const [old, body] = [entry[0], entry.slice(1)];
   if (old === kind) return body;
@@ -530,7 +529,8 @@ export class Vim {
   /** En qué línea del historial se está (el largo, en ninguna) y lo que había escrito antes de recorrerlo. */
   private historyAt = 0;
   private historyFrom: string | null = null;
-  private cmdlineRegPending = false;
+  /** Si `<C-r>` espera el nombre de su registro en la línea de comandos (Vim muestra `"` en el cursor). */
+  cmdlineRegPending = false;
   /** El operador que espera el patrón de su búsqueda (`d/patrón<CR>`), mientras se escribe en la línea de comandos. */
   private searchOp: Parsed | null = null;
   /** La cuenta de una búsqueda sin operador (`2/x<CR>` va a la segunda), mientras se escribe el patrón. */
@@ -1367,7 +1367,7 @@ export class Vim {
         const forward = motion.endsWith('*');
         const pattern = `${whole ? '\\<' : ''}${escapeVimLiteral(L[r].slice(ident.start, ident.end))}${whole ? '\\>' : ''}`;
         this.lastSearch = { pattern, forward };
-        this.remember((forward ? '/' : '?') + pattern);
+        this.remember('\0' + pattern);
         this.setJump();
         const p = this.searchFrom(pattern, forward, n, [r, ident.start]);
         return p ? { pos: p, type: 'exclusive' } : null;
@@ -4729,6 +4729,8 @@ export class Vim {
         const mode = this.mode as Mode;
         if (mode === 'insert' || mode === 'replace') this.finishInsert();
         else if (mode !== 'normal') {
+          // Una búsqueda a medias queda en el historial, como la que se deja con Esc.
+          if (this.cmdline) this.remember(this.cmdline);
           this.cmdlineReturn = 'normal';
           this.closeCmdline();
         }
@@ -5061,6 +5063,7 @@ export class Vim {
     // Queda como la última búsqueda y como el patrón de la última sustitución (`RE_BOTH` de Vim): lo toman `n`, un `//`
     // de adentro y `&`.
     this.lastSearch = { ...this.lastSearch, pattern: pat, forward: this.lastSearch?.forward ?? true };
+    if (pattern !== '') this.remember('\0' + pattern);
     if (this.lastSub) this.lastSub = { ...this.lastSub, pattern: pat };
     const rows: number[] = [];
     for (let r = from; r <= to; r++) if (compiled.regex.test(this.lines[r]) !== invert) rows.push(r);

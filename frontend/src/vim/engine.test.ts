@@ -4445,7 +4445,7 @@ describe('macros', () => {
       ['la palabra bajo el cursor', [0, 8], ':%s/<C-r><C-w>/1/<CR>', 'foo.bar 1\n1-dos foo\nbar a/b', [1, 0]],
       ['y todo hasta los blancos', [1, 5], ':s/<C-r><C-a>/1/<CR>', 'foo.bar uno\n1 foo\nbar a/b', [1, 0]],
       ['un registro', [0, 0], 'yiwj:s/dos/<C-r>"/<CR>', 'foo.bar uno\nuno-foo foo\nbar a/b', [1, 0]],
-      ['una línea entera parte la línea', [2, 0], 'yyk:s/dos/<C-r>"/<CR>', 'foo.bar uno\nuno-bar a/b\n foo\nbar a/b', [2, 0]],
+      ['una línea entera parte la línea', [2, 0], 'yyk:s#dos#<C-r>"#<CR>', 'foo.bar uno\nuno-bar a/b\n foo\nbar a/b', [2, 1]],
       ['la última búsqueda', [0, 0], '/dos<CR>:s/<C-r>//2/<CR>', 'foo.bar uno\nuno-2 foo\nbar a/b', [1, 0]],
       ['el espacio del final cuenta', [2, 0], ':s/a\\/b/a, <CR>', 'foo.bar uno\nuno-dos foo\nbar a, ', [2, 0]],
     ];
