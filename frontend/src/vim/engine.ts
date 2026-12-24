@@ -523,8 +523,9 @@ export class Vim {
    * El último comando fue un `d` sobre nada: cuenta como cambio para `.`. `'undo'` si además deja un paso de deshacer
    * vacío (un movimiento exclusivo: `x` en una línea vacía, `dh` en la columna 0); `'redo'` si no (uno inclusivo sobre
    * una línea vacía, como `D` o `de`: `op_delete` sale antes de `u_save`). También `'undo'` tras un `<`, `>`, `gu`,
-   * `gU` o `g~` (`op_shift` y `op_tilde` guardan el deshacer antes de mirar si algo cambia) y tras un `3J` en la última
-   * línea (`nv_join` recorta la cuenta a una línea y `do_join` guarda igual): el `u` siguiente deshace ese paso vacío.
+   * `gU`, `g~` o `g?` (`op_shift` y `op_tilde` guardan el deshacer antes de mirar si algo cambia) y tras un `3J` en la
+   * última línea (`nv_join` recorta la cuenta a una línea y `do_join` guarda igual): el `u` siguiente deshace ese paso
+   * vacío.
    */
   private emptyDelete: 'undo' | 'redo' | null = null;
   /**

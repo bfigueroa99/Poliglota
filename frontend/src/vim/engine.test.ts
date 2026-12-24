@@ -4485,7 +4485,7 @@ describe('g? (rot13), comparado con Vim 9.1 (#207)', () => {
     ['Hello World abc\nZebra xyz 123 ÁÉ', 'Vkg?', [1, 3], 'Uryyb Jbeyq nop\nMroen klm 123 ÁÉ', [0, 3], 'normal'],
     ['Hello World abc\nZebra xyz 123 ÁÉ', 'vkg?', [1, 3], 'Helyb Jbeyq nop\nMroea xyz 123 ÁÉ', [0, 3], 'normal'],
     ['Hello World abc\nZebra xyz 123 ÁÉ', '<C-v>j$g?', [0, 4], 'Hellb Jbeyq nop\nZebrn klm 123 ÁÉ', [0, 4], 'normal'],
-    ['Hello World abc\nZebra xyz 123 ÁÉ', '<C-v>jlg?u', [0, 1], 'Hello World abc\nZebra xyz 123 ÁÉ', [0, 1], 'normal'],
+    ['Hello World abc\nZebra xyz 123 ÁÉ', '<C-v>jlg?u<C-r>', [0, 1], 'Hrylo World abc\nZrora xyz 123 ÁÉ', [0, 1], 'normal'],
     ['Hello World abc\nZebra xyz 123 ÁÉ', '<C-v>jlg?w.', [0, 1], 'Hrylo Jbrld abc\nZrora klz 123 ÁÉ', [0, 6], 'normal'],
     ['Hello World abc\nZebra xyz 123 ÁÉ', 'g?wg?w', [0, 0], 'Hello World abc\nZebra xyz 123 ÁÉ', [0, 0], 'normal'],
     ['Hello World abc\nZebra xyz 123 ÁÉ', 'g?wgv', [0, 0], 'Uryyb World abc\nZebra xyz 123 ÁÉ', [0, 0], 'normal'],
