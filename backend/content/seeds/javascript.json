@@ -459,7 +459,8 @@
                 "for (let i = 0; names.length > i; i++) {",
                 "for (var i = 0; i < names.length; i++) {",
                 "for (let i in names) {",
-                "for (const i in names) {"
+                "for (const i in names) {",
+                "for (let i = 0; i < names.length; i = i + 1) {"
               ],
               "lineFeedback": {
                 "0": "El array está bien: tiene justo los dos nombres.",
@@ -1184,7 +1185,9 @@
                 "const copy = JSON.parse(JSON.stringify(user));",
                 "const copy = JSON.parse(JSON.stringify(user))",
                 "const copy = { name: user.name }",
-                "const copy = { name: 'Ada' };"
+                "const copy = { name: 'Ada' };",
+                "let copy = Object.assign({}, user);",
+                "let copy = structuredClone(user);"
               ],
               "lineFeedback": {
                 "0": "El original está bien.",
@@ -2559,7 +2562,7 @@
             },
             {
               "kind": "fix",
-              "prompt": "El volumen guardado es `0`: tiene que imprimir `0`, pero imprime `50`. Arregla la línea con el error.",
+              "prompt": "El volumen guardado es `0`: tiene que imprimir `0`, pero imprime `50`, que es solo para cuando no hay ninguno guardado. Arregla la línea con el error.",
               "explain": "`||` usa el valor por defecto con cualquier valor falsy, y `0` lo es. `??` lo usa solo si lo de la izquierda es `null` o `undefined`.",
               "hint": "¿`0` es truthy o falsy?",
               "code": [

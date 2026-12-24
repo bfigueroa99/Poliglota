@@ -2072,7 +2072,8 @@
                 "evens = list(n for n in range(6) if n % 2 == 0)",
                 "evens = [0, 2, 4]",
                 "evens = list(range(0, 6, 2))",
-                "evens = range(0, 6, 2)"
+                "evens = range(0, 6, 2)",
+                "evens = tuple(n for n in range(6) if n % 2 == 0)"
               ],
               "lineFeedback": {
                 "1": "La primera sale bien, pero gasta el generador.",
@@ -3699,7 +3700,8 @@
                 "return (self.x, self.y) == (other.x, other.y)",
                 "return other.x == self.x and other.y == self.y",
                 "return self.__dict__ == other.__dict__",
-                "return vars(self) == vars(other)"
+                "return vars(self) == vars(other)",
+                "return isinstance(other, Point) and self.x == other.x and self.y == other.y"
               ],
               "lineFeedback": {
                 "1": "El constructor está bien: guarda las dos coordenadas.",
@@ -5344,7 +5346,7 @@
             },
             {
               "kind": "fix",
-              "prompt": "Tiene que imprimir el diccionario como texto JSON, con comillas dobles, pero lo imprime con comillas simples. Arregla la línea con el error.",
+              "prompt": "`text` tiene que guardar el diccionario como texto JSON, con comillas dobles, pero queda con comillas simples. Arregla la línea con el error.",
               "explain": "`str(user)` da el texto de Python, con comillas simples, que no es JSON válido. `json.dumps(user)` lo convierte a JSON.",
               "hint": "¿Qué función de `json` devuelve un texto?",
               "code": [

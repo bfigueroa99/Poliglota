@@ -4563,7 +4563,7 @@
             },
             {
               "kind": "fix",
-              "prompt": "Tiene que sumar los dos números e imprimir `42`, pero no compila. Arregla la línea con el error.",
+              "prompt": "Tiene que sumar los dos números e imprimir `42`, sin perder el error de la conversión, pero no compila. Arregla la línea con el error.",
               "explain": "`strconv.Atoi` devuelve dos valores: el número y el error. Hay que recibir los dos: `n, err := strconv.Atoi(\"40\")`.",
               "hint": "¿Cuántos valores devuelve `strconv.Atoi`?",
               "code": [
@@ -5811,7 +5811,7 @@
             {
               "kind": "fix",
               "prompt": "Tiene que imprimir `100`, pero el programa se queda pegado y termina con `all goroutines are asleep - deadlock!`. Arregla la línea con el error.",
-              "explain": "El candado se toma y nunca se suelta: la segunda gorutina espera para siempre. Después de sumar va `mu.Unlock()`.",
+              "explain": "El segundo `mu.Lock()` pide un candado que esa misma gorutina ya tiene: espera para siempre, y las demás también. Después de sumar va `mu.Unlock()`.",
               "hint": "Cada `Lock` necesita su par.",
               "code": [
                 "var mu sync.Mutex",
@@ -5831,7 +5831,8 @@
               ],
               "answer": 9,
               "answers": [
-                "mu.Unlock()"
+                "mu.Unlock()",
+                "defer mu.Unlock()"
               ],
               "lineFeedback": {
                 "4": "`Add` va antes de lanzar la gorutina: está bien.",

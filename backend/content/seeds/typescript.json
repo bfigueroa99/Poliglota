@@ -436,7 +436,7 @@
             },
             {
               "kind": "fix",
-              "prompt": "La función tiene que aceptar también números: `len(1234567)` tiene que dar `7`, pero no compila. Arregla la línea con el error.",
+              "prompt": "La función tiene que aceptar textos o números, y nada más: `len(1234567)` tiene que dar `7`, pero no compila. Arregla la línea con el error.",
               "explain": "El parámetro solo acepta `string`. Con la unión `string | number` valen los dos, y `String(value)` los convierte a texto.",
               "hint": "¿Qué tipos tiene que aceptar `value`?",
               "code": [
@@ -860,7 +860,7 @@
             },
             {
               "kind": "fix",
-              "prompt": "`first` tiene que servir para arreglos de cualquier tipo, pero `s.toLowerCase` no compila porque `s` es `unknown`. Arregla la línea con el error.",
+              "prompt": "`first` tiene que devolver el mismo tipo de los elementos, con un parámetro de tipo `T` y sin `any`. `s.toLowerCase` no compila porque `s` es `unknown`. Arregla la línea con el error.",
               "explain": "Con `unknown` se pierde el tipo de los elementos. Un parámetro de tipo lo conserva: `first<T>(items: T[]): T` devuelve un `string` cuando recibe un `string[]`.",
               "hint": "Hace falta un nombre para el tipo de los elementos, que aparezca en el parámetro y en lo que devuelve.",
               "code": [
@@ -1860,8 +1860,8 @@
             },
             {
               "kind": "fix",
-              "prompt": "`find` puede no encontrar nada. Tiene que imprimir `sin nombre`, pero no compila. Arregla la línea con el error.",
-              "explain": "`find` devuelve `string | undefined`, y no se le puede pedir `length` a `undefined`. Con `found ?? 'sin nombre'` hay un texto en los dos casos.",
+              "prompt": "`found` puede ser `undefined`, y está bien que lo sea. `label` tiene que ser ese nombre o, si no hay, el texto `sin nombre`, pero no compila. Arregla la línea con el error.",
+              "explain": "`find` devuelve `string | undefined`, y eso no cabe en un `string`: si no encuentra nada, no hay texto. Con `found ?? 'sin nombre'` hay uno en los dos casos.",
               "hint": "¿Qué tipo tiene `found` si ningún nombre calza?",
               "code": [
                 "const names = ['Ana', 'Beto'];",
@@ -2367,7 +2367,7 @@
             },
             {
               "kind": "fix",
-              "prompt": "`send` solo acepta `'GET'` o `'POST'`, y la llamada no compila. Arregla la línea con el error.",
+              "prompt": "`send` solo acepta `'GET'` o `'POST'`. `req` tiene que guardar un `method` que le sirva, para que la llamada compile tal como está. Arregla la línea con el error.",
               "explain": "En un objeto común, `method` es `string`: podría cambiar. Con `as const`, su tipo es el literal `'GET'`, que sí es uno de los que acepta `send`.",
               "hint": "¿Qué tipo le da TypeScript a `req.method`?",
               "code": [
@@ -2424,7 +2424,31 @@
                 "const req: { method: 'GET'; url: string } = { method: 'GET', url: '/' }",
                 "let req: { method: 'GET'; url: string } = { method: 'GET', url: '/' }",
                 "const req: { method: \"GET\"; url: string } = { method: \"GET\", url: \"/\" }",
-                "let req: { method: \"GET\"; url: string } = { method: \"GET\", url: \"/\" }"
+                "let req: { method: \"GET\"; url: string } = { method: \"GET\", url: \"/\" }",
+                "const req = { method: 'GET', url: '/' } satisfies { method: 'GET' | 'POST'; url: string };",
+                "const req = { method: 'GET', url: '/' } satisfies { method: 'GET' | 'POST'; url: string }",
+                "const req = { method: \"GET\", url: \"/\" } satisfies { method: \"GET\" | \"POST\"; url: string };",
+                "const req = { method: \"GET\", url: \"/\" } satisfies { method: \"GET\" | \"POST\"; url: string }",
+                "let req = { method: 'GET', url: '/' } satisfies { method: 'GET' | 'POST'; url: string };",
+                "let req = { method: 'GET', url: '/' } satisfies { method: 'GET' | 'POST'; url: string }",
+                "let req = { method: \"GET\", url: \"/\" } satisfies { method: \"GET\" | \"POST\"; url: string };",
+                "let req = { method: \"GET\", url: \"/\" } satisfies { method: \"GET\" | \"POST\"; url: string }",
+                "const req = { method: 'GET', url: '/' } as const satisfies { method: 'GET' | 'POST'; url: string };",
+                "const req = { method: 'GET', url: '/' } as const satisfies { method: 'GET' | 'POST'; url: string }",
+                "const req = { method: \"GET\", url: \"/\" } as const satisfies { method: \"GET\" | \"POST\"; url: string };",
+                "const req = { method: \"GET\", url: \"/\" } as const satisfies { method: \"GET\" | \"POST\"; url: string }",
+                "let req = { method: 'GET', url: '/' } as const satisfies { method: 'GET' | 'POST'; url: string };",
+                "let req = { method: 'GET', url: '/' } as const satisfies { method: 'GET' | 'POST'; url: string }",
+                "let req = { method: \"GET\", url: \"/\" } as const satisfies { method: \"GET\" | \"POST\"; url: string };",
+                "let req = { method: \"GET\", url: \"/\" } as const satisfies { method: \"GET\" | \"POST\"; url: string }",
+                "const req = { method: 'GET' as 'GET' | 'POST', url: '/' };",
+                "const req = { method: 'GET' as 'GET' | 'POST', url: '/' }",
+                "const req = { method: \"GET\" as \"GET\" | \"POST\", url: \"/\" };",
+                "const req = { method: \"GET\" as \"GET\" | \"POST\", url: \"/\" }",
+                "let req = { method: 'GET' as 'GET' | 'POST', url: '/' };",
+                "let req = { method: 'GET' as 'GET' | 'POST', url: '/' }",
+                "let req = { method: \"GET\" as \"GET\" | \"POST\", url: \"/\" };",
+                "let req = { method: \"GET\" as \"GET\" | \"POST\", url: \"/\" }"
               ],
               "lineFeedback": {
                 "0": "La unión de literales está bien: es la que impide mandar cualquier texto.",

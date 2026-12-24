@@ -3907,7 +3907,11 @@
                 "None => \"sin nota\".to_string(),",
                 "None => String::from(\"sin nota\")",
                 "None => \"sin nota\".into(),",
-                "None => format!(\"sin nota\"),"
+                "None => format!(\"sin nota\"),",
+                "None => \"sin nota\".to_owned(),",
+                "_ => \"sin nota\".to_string(),",
+                "_ => String::from(\"sin nota\")",
+                "None => \"sin nota\".to_string()"
               ],
               "lineFeedback": {
                 "0": "`None` es un valor válido de `Option<u32>`.",
@@ -4478,7 +4482,9 @@
                 "let n: i32 = text.parse().unwrap_or_default();",
                 "let n: i32 = text.parse::<i32>().unwrap_or(0);",
                 "let n = text.parse::<i32>().unwrap_or_default();",
-                "let n = text.parse().unwrap_or(0);"
+                "let n = text.parse().unwrap_or(0);",
+                "let n: i32 = text.parse().unwrap_or_else(|_| 0);",
+                "let n: i32 = match text.parse() { Ok(v) => v, Err(_) => 0 };"
               ],
               "lineFeedback": {
                 "0": "Que el texto no sea un número es el caso que hay que resolver, no el error.",
@@ -5831,7 +5837,10 @@
                 "*counts.entry(w).or_insert(0) += 1;",
                 "counts.entry(w).and_modify(|n| *n += 1).or_insert(1);",
                 "*counts.entry(w).or_insert(0) += 1",
-                "counts.insert(w, counts.get(w).unwrap_or(&0) + 1);"
+                "counts.insert(w, counts.get(w).unwrap_or(&0) + 1);",
+                "counts.entry(w).and_modify(|c| *c += 1).or_insert(1);",
+                "counts.entry(w).and_modify(|v| *v += 1).or_insert(1);",
+                "counts.entry(w).and_modify(|x| *x += 1).or_insert(1);"
               ],
               "lineFeedback": {
                 "0": "El mapa empieza vacío y es `mut`: está bien.",
