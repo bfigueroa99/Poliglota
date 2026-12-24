@@ -2757,3 +2757,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #309
 - PR: #329
 - Siguiente: ISSUE #310: un taller y un lab de SQL.
+
+## Loop 195 · ISSUE · 2026-12-24
+- Qué: C suma un cuarto mundo, «Bits, enums y archivos» (`bits-enums-y-archivos`): bits y máscaras, enum y switch, archivos con `fopen`/`fgets`/`fprintf`/`fclose`, y su jefe. Son 45 ejercicios con `feedback` y `lineFeedback` completos y 3 trampas (`&` por `&&`, un `case` sin `break` y el `NULL` de `fopen`). Lleva su `WORLD_SINCE` sin fecha en los tres archivos, y el README trae los totales recontados (153 mundos, 597 niveles, 6773 ejercicios, 78 trampas). Las pruebas de «todos los niveles» de `Certification.test.tsx` pasan de C a Go, que no tiene talleres ni mundos sin fecha.
+- Por qué: issue #307.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4045`. Cada salida, aviso y caída se comprobó con gcc 13.3 y clang 18 (`-Wall -Wextra -std=c17`, a -O0 y -O2, con `-fsanitize=address,undefined` y `-fno-sanitize-recover=undefined` para lo indefinido). La primera puerta salió `ROJO (frontend: tests, backend: tests)`: las pruebas de la certificación usaban C, y las `vars` de las animaciones no venían en el orden de PostgreSQL. Arreglado. Guía del mundo mirada en Chromium a 390 px: los comentarios cortados se movieron. E2e completa con flock: `137 passed (3.2m)`. Puerta final, tras integrar `origin/dev`: `verificar: VERDE`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`): 3 arreglos y 4 menores, todos confirmados y hechos. `-fsanitize=undefined` avisa y sigue, no detiene (corregido también en la lección `comportamiento-indefinido`). Once `lineFeedback` dejaban encontrar la línea mala por descarte. «Un enum es un int» no es exacto: con gcc y clang la variable es unsigned. Los menores: el feedback del 4 en XXL, un código en línea que desbordaba a 320 px y dos comentarios largos.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (puerta roja por la certificación de C); revisión: subagente (opus) · high
+- Skills: design-critique (de turno): la guía del mundo a 390 px, que dejó los comentarios fuera de la caja; auth-and-authorization saltada (contenido, sin cuentas ni claves).
+- Issues: #307
+- PR: #330
+- Siguiente: CONTENIDO: C, los punteros a función con `qsort`, que quedaron fuera de #307 para no meter dos ideas en un nivel. El mundo nuevo tiene menos ejercicios `input` que los mundos 1 a 3. Unos 200 `lineFeedback` del repo usan «el problema es…» y dejan encontrar la línea mala por descarte.
