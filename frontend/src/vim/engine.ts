@@ -111,6 +111,8 @@ interface Snapshot {
    * líneas, y `<C-r>` vuelve al cursor guardado si cae entre ellas.
    */
   from?: number;
+  /** Si el buffer era el vacío de Vim (`UH_EMPTYBUF`): deshacer o rehacer hasta aquí lo vuelve a dejar así. */
+  empty?: boolean;
 }
 
 /** Un paso de rehacer: el texto que vuelve y el paso de deshacer de donde salió, con el cursor de antes del cambio. */
@@ -624,6 +626,15 @@ export class Vim {
    * vacío.
    */
   private emptyDelete: 'undo' | 'redo' | 'step' | null = null;
+  /**
+   * El buffer quedó sin líneas (`ML_EMPTY` de Vim): se borraron todas y la que se ve, vacía, no es de nadie. Ahí
+   * `op_delete` sale antes de todo: `d`, `x`, `X`, `D`, `c` o `:d` no tocan registros ni dejan paso de deshacer, y `.`
+   * los repite igual. Se apaga cuando algo cambia el texto (`ml_replace`, `ml_append`); deshacer y rehacer devuelven el
+   * que guardó cada paso. Vale solo mientras el buffer es una línea vacía (`bufEmpty()`).
+   */
+  private emptyBuf = false;
+  /** `emptyBuf` al empezar la tecla en curso: el de antes del cambio, para un paso de deshacer armado a mano. */
+  private emptyAtKey = false;
   /** Un `c` en un registro que solo se lee (`":cw`) entró a insertar sin borrar: si es dentro de `.`, ahí se queda. */
   private refusedInsert = false;
   /**
@@ -751,6 +762,9 @@ export class Vim {
   private process(key: string): void {
     // Una macro que se llama a sí misma con conteo crece sin fin: se corta en vez de colgar la página.
     if (--this.budget < 0) return;
+    if (this.emptyBuf && !this.bufEmpty()) this.emptyBuf = false;
+    const outerEmpty = this.emptyAtKey;
+    this.emptyAtKey = this.emptyBuf;
     this.processDepth++;
     try {
       if (this.question) this.answer(key);
@@ -759,7 +773,18 @@ export class Vim {
       this.afterCtrlO();
     } finally {
       this.processDepth--;
+      this.emptyAtKey = outerEmpty;
     }
+  }
+
+  /** El buffer es el vacío de Vim (`ML_EMPTY`): se borraron todas sus líneas y nada lo cambió después. */
+  private bufEmpty(): boolean {
+    return this.emptyBuf && this.oneBlankLine();
+  }
+
+  /** El buffer es una sola línea vacía (`BUFEMPTY()` de Vim), sea o no el vacío de `ML_EMPTY`. */
+  private oneBlankLine(): boolean {
+    return this.lines.length === 1 && this.lines[0] === '';
   }
 
   /**
@@ -871,7 +896,7 @@ export class Vim {
     }
     // Un `d` sobre nada no cambia el texto, pero Vim lo cuenta igual: `.` lo repite (`prep_redo`) y deja un paso de
     // deshacer vacío (`u_save_cursor` en `op_delete`), así que el `u` siguiente no deshace lo de antes.
-    if (!sameLines(before.lines, this.lines) || this.emptyDelete === 'undo' || this.emptyDelete === 'step') {
+    if (!sameLines(before.lines, this.lines) || before.empty !== this.bufEmpty() || this.emptyDelete === 'undo' || this.emptyDelete === 'step') {
       // Un cambio que dejó la línea igual (`guu` en minúsculas) también la guarda; un `p` que no pegó nada no guarda
       // ninguna (`u_save` de cero líneas), y `U` sigue con la de antes.
       if (sameLines(before.lines, this.lines) && this.emptyDelete !== 'step') this.keepLine(before.cursor[0], this.lines[before.cursor[0]], before.cursor);
@@ -2032,6 +2057,12 @@ export class Vim {
         else this.setCursor(start);
         return true;
       case 'd':
+        if (this.bufEmpty()) {
+          this.opSpan = null;
+          this.emptyDelete = 'redo';
+          this.setCursor([0, 0]);
+          return true;
+        }
         if (!empty) this.store(reg, text, linewise, 'delete', undefined, range.regOne);
         else if (!range.visual || range.match) this.emptyDelete = range.type === 'exclusive' ? 'undo' : 'redo';
         if (linewise) this.deleteLines(r1, r2);
@@ -2044,7 +2075,7 @@ export class Vim {
       case 'c': {
         // De la columna 0 a la columna 0 de más abajo, `op_yank` guarda líneas enteras aunque el cambio sea por caracteres.
         const lines = !linewise && range.exact === true && type === 'exclusive' && endEx[0] > start[0] && start[1] === 0 && endEx[1] === 0;
-        if (!empty) this.store(reg, lines ? text.slice(0, -1) : text, linewise || lines, 'delete', undefined, range.regOne);
+        if (!empty && !this.bufEmpty()) this.store(reg, lines ? text.slice(0, -1) : text, linewise || lines, 'delete', undefined, range.regOne);
         if (linewise) {
           const indent = indentOf(this.lines[r1]);
           // Vim baja a la segunda línea para borrar las que sobran: ahí deja el cursor `u`.
@@ -2139,7 +2170,10 @@ export class Vim {
     this.unkept = true;
     this.adjustVisual(r1, r2, null, -(r2 - r1 + 1));
     this.splice(r1, r2 - r1 + 1);
-    if (this.lines.length === 0) this.lines = [''];
+    if (this.lines.length === 0) {
+      this.lines = [''];
+      this.emptyBuf = true;
+    }
     const r = Math.min(r1, this.last);
     this.setCursor([r, this.fnb(r)]);
   }
@@ -2465,6 +2499,8 @@ export class Vim {
       this.fail();
       return;
     }
+    // En un buffer de una sola línea vacía, `do_put` guarda esa línea (`u_save(0, 2)`): `U` la deja vacía otra vez.
+    if (this.oneBlankLine()) this.keepLine(0, '', this.cursor);
     if (val.block) {
       this.putBlock(val, n, before);
       if (after) this.setCursor([this.putSpan![1][0], this.putSpan![1][1] + 1]);
@@ -2742,7 +2778,7 @@ export class Vim {
   // ── Deshacer ────────────────────────────────────────────────────────────────
 
   private snapshot(): Snapshot {
-    return { lines: [...this.lines], cursor: this.cursor, marks: this.marks };
+    return { lines: [...this.lines], cursor: this.cursor, marks: this.marks, empty: this.bufEmpty() };
   }
 
   /**
@@ -2791,6 +2827,7 @@ export class Vim {
     if (s.visual === undefined) s.visual = this.visualBeforeChange !== undefined ? this.visualBeforeChange : this.lastVisual;
     this.visualBeforeChange = undefined;
     this.newEdit = true;
+    s.empty ??= this.emptyAtKey;
     this.undoStack.push(s);
     if (this.undoStack.length > 500) {
       this.undoStack.shift();
@@ -2802,6 +2839,7 @@ export class Vim {
   private restore(s: Snapshot): void {
     const before = this.lines;
     this.lines = [...s.lines];
+    this.emptyBuf = s.empty === true;
     this.restoreMarks(before, s.marks);
     this.setCursor(s.cursor);
   }
@@ -2849,10 +2887,11 @@ export class Vim {
     }
     this.setJump();
     // El paso vuelve a la pila de deshacer tal cual: un `u` después deja el cursor donde lo dejaba el primero.
-    this.undoStack.push({ ...s.undone, lines: [...this.lines], marks: this.marks, visual: s.visual ? this.lastVisual : null });
+    this.undoStack.push({ ...s.undone, lines: [...this.lines], marks: this.marks, visual: s.visual ? this.lastVisual : null, empty: this.bufEmpty() });
     if (s.visual) this.lastVisual = s.visual;
     const before = this.lines;
     this.lines = [...s.lines];
+    this.emptyBuf = s.empty === true;
     this.restoreMarks(before, s.marks);
     this.setCursor(this.redoCursor(before, s.undone.cursor, s.undone.from));
     this.markMacroCut();
@@ -4154,7 +4193,9 @@ export class Vim {
       if (r === top && op !== 'y') at += op === 'd' || op === 'c' ? cut.before : 0;
       this.lines[r] = line.slice(0, from) + next + line.slice(to);
     }
-    if (op !== 'r' && op !== '~' && op !== 'u' && op !== 'U' && op !== '?') {
+    // En el buffer vacío, borrar o cambiar no guarda nada (`op_delete` sale antes), como por caracteres.
+    const nothing = (op === 'd' || op === 'c') && this.bufEmpty();
+    if (op !== 'r' && op !== '~' && op !== 'u' && op !== 'U' && op !== '?' && !nothing) {
       this.store(reg, pieces.join('\n'), false, op === 'y' ? 'yank' : 'delete', { width });
     }
     this.blockAt = at;
@@ -4666,6 +4707,8 @@ export class Vim {
       if (!linewise && sel.start[0] === sel.end[0]) this.keepLine(sel.start[0], this.lines[sel.start[0]], sel.start);
       this.applyOperator('d', range, keep ? '_' : null);
       this.putSpan = null;
+      // Si el borrado dejó una sola línea vacía, `do_put` la guarda para `U` (`u_save(0, 2)`), como al pegar en normal.
+      if (val && this.oneBlankLine()) this.keepLine(0, '', this.cursor);
       if (!val) {
         this.message = `El registro ${name} está vacío`;
         this.fail();
@@ -4696,9 +4739,13 @@ export class Vim {
         const line = this.lines[r];
         const added: string[] = [];
         for (let i = 0; i < n; i++) added.push(...val.text.split('\n'));
-        this.splice(r, 1, line.slice(0, c), ...added, line.slice(c));
+        // En el buffer vacío, la mitad de abajo no queda: `ml_append` reemplaza la línea que no es de nadie.
+        const tail = this.bufEmpty() ? [] : [line.slice(c)];
+        this.splice(r, 1, line.slice(0, c), ...added, ...tail);
         this.putSpan = [[r + 1, 0], [r + added.length, Math.max(0, added[added.length - 1].length - 1)]];
-        this.setCursor(after ? [r + 1 + added.length, 0] : [r + 1, this.fnb(r + 1)]);
+        // Sin línea que siga, `gp` queda en el último carácter de lo puesto.
+        const next = r + 1 + added.length;
+        this.setCursor(after ? (next > this.last ? [this.last, Math.max(0, this.lineLen(this.last) - 1)] : [next, 0]) : [r + 1, this.fnb(r + 1)]);
       } else if (val.text !== '' || val.linewise) {
         const atEnd = !linewise && this.col < sel.start[1];
         this.put(name, n, linewise ? sel.start[0] <= this.last && this.row >= sel.start[0] : !atEnd, val, after);
@@ -4734,11 +4781,11 @@ export class Vim {
     if (this.inserting) {
       this.pendingUndo = before;
       this.recordingChange = repeat;
-    } else if (!sameLines(before.lines, this.lines) || this.emptyDelete === 'undo' || theOp === 'p') {
+    } else if (!sameLines(before.lines, this.lines) || (before.empty ?? this.emptyAtKey) !== this.bufEmpty() || this.emptyDelete === 'undo' || theOp === 'p') {
       // `p` en visual es un paso de deshacer aunque deje el texto igual (pone lo mismo que borró), como en Vim.
       this.pushUndo(before);
       if (repeat) this.lastChange = repeat;
-    }
+    } else if (this.emptyDelete === 'redo' && repeat) this.lastChange = repeat;
   }
 
   /**
@@ -5564,6 +5611,8 @@ export class Vim {
     }
     switch (cmd.name) {
       case 'd':
+        // En el buffer vacío, `op_delete` sale antes de todo: ni registro ni paso de deshacer.
+        if (this.bufEmpty()) return;
         this.exUndoAt ??= [from, this.fnb(from)];
         this.setJump();
         this.store(reg, this.lines.slice(from, to + 1).join('\n'), true, 'delete');
