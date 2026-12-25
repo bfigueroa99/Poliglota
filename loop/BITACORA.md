@@ -3182,3 +3182,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: iteracion; de turno, design-critique (qué tecla es de quién en cada modo: Ctrl+d, e, t e y siguen siendo del navegador en normal); saltadas, product-lens (usada en el 211) y postgres-patterns (no toca la base)
 - Issues: #207
 - PR: #358
+
+## Loop 227 · VIM · 2026-12-25
+- Qué: `U` (devuelve la última línea que cambió), marcas con mayúscula, y `":` y `"/` para poner el último comando y la última búsqueda. `u` tras `X` deja el cursor donde Vim.
+- Por qué: `U` está en la primera hora de `vimtutor` y aquí no hacía nada; `":p` ponía otra cosa sin avisar.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`.
+  - Al azar contra Vim 9.1, tres tandas de 1000: 999, 997 y 998 iguales. Los casos de iteraciones anteriores, sin cambios.
+  - 86 casos en `engine.test.ts` con lo que dejó Vim; sin el cambio, la mayoría falla (los demás comprueban que no pase nada).
+  - Puerta, tras la revisión: `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con 2867 casos. Arreglado: `U` pisaba otra línea después de `:t`, `r<CR>`, `O`, `2o` o `cj`; devolvía cambios de varias líneas; en visual `":d` borraba; `":>>` fallaba; una marca con mayúscula se perdía con su línea. Queda: `":cc` y `":s` no entran a insertar, y `:g/a/>>` seguido de `U` no hace nada.
+- Modelos: contexto, puerta y cierre: comando; VIM: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, plain-language (los avisos dicen qué pasa y qué hacer: «solo se lee: ponlo con p»)
+- Issues: #207
+- PR: #359
+- Siguiente: `".`, `:delm` y `<C-v>` al insertar

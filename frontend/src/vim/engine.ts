@@ -249,9 +249,11 @@ const VERTICAL = new Set(['j', 'k', 'Up', 'Down', 'C-j', 'gj', 'gk', 'gUp', 'gDo
 const ARG_MOTIONS = new Set(['f', 'F', 't', 'T', '`', "'"]);
 const OPERATORS = new Set(['d', 'c', 'y', '>', '<', '=']);
 const SIMPLE_ACTIONS = new Set([
-  'x', 'X', 'D', 'C', 's', 'S', 'Y', 'p', 'P', 'J', 'u', 'C-r', '.', '~', 'i', 'a', 'I', 'A', 'o', 'O', 'R',
+  'x', 'X', 'D', 'C', 's', 'S', 'Y', 'p', 'P', 'J', 'u', 'U', 'C-r', '.', '~', 'i', 'a', 'I', 'A', 'o', 'O', 'R',
   'v', 'V', 'C-v', '/', '?', ':', 'C-a', 'C-x', 'Esc', 'C-c', '&', 'C-o', 'C-i', 'Tab',
 ]);
+/** Los que borran o copian a un registro. */
+const WRITES_REGISTER = new Set(['d', 'c', 'y', 'x', 'X', 'D', 'C', 's', 'S', 'Y']);
 const ARG_ACTIONS = new Set(['r', 'q', '@', 'm', 'z', 'Z']);
 /** `=` todavía no sangra: toma su movimiento, para que no se escriba nada sin querer, y lo dice. */
 const REINDENT_PENDING = 'Aquí «=» todavía no ordena la sangría. Usa > y < para moverla.';
@@ -302,7 +304,7 @@ export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
   if (keys[i] === '"') {
     if (i + 1 >= keys.length) return 'incomplete';
     reg = keys[i + 1];
-    if (!/^[a-zA-Z0-9"_-]$/.test(reg)) return 'invalid';
+    if (!/^[a-zA-Z0-9"_:/-]$/.test(reg)) return 'invalid';
     i += 2;
   }
   const [c2, j] = parseCount(keys, i);
@@ -462,6 +464,10 @@ export class Vim {
   /** La columna que buscan ↑ y ↓ mientras se escribe, desde la primera hasta que llega otra tecla. */
   private insertWant: number | null = null;
   private undoStack: Snapshot[] = [];
+  /** La última línea que cambió, como estaba antes, y dónde estaba el cursor: lo que devuelve `U`. */
+  private kept: { row: number; text: string; col: number } | null = null;
+  /** El cambio que se anota no guarda su línea para `U`: viene de `:s`, o borró líneas (como en Vim). */
+  private unkept = false;
   // Cuántos pasos sacó el tope de 500 por el fondo de la pila: con él, una altura de la pila sigue siendo la misma
   // aunque la pila se corra.
   private undoShifted = 0;
@@ -802,13 +808,16 @@ export class Vim {
 
   private execNormal(p: Parsed): void {
     let before = this.snapshot();
-    const selfManaged = p.action === 'u' || p.action === 'C-r' || p.action === '.' || p.action === '@' || p.action === '&' || p.action === 'g&';
+    const selfManaged = p.action === 'u' || p.action === 'U' || p.action === 'C-r' || p.action === '.' || p.action === '@' || p.action === '&' || p.action === 'g&';
 
     this.opStart = null;
     this.emptyDelete = null;
+    this.unkept = false;
     // `0` y `^` (`nv_beginline` de Vim) olvidan que el cursor estaba al final antes de un `<C-o>`: en una línea de un
     // carácter, `A<C-o>0` vuelve a escribir antes de él.
     if (this.restartEdit && (p.motion === '0' || p.motion === '^' || p.motion === 'Home')) this.restartEdit.eol = false;
+    // `":` y `"/` solo se leen: borrar o copiar en ellos no hace nada, y falla.
+    if (WRITES_REGISTER.has(p.op ?? p.action ?? '') && this.refusesWrite(p.reg)) return;
     if (p.op) this.execOperator(p);
     else if (p.action) this.execAction(p);
     else if (p.motion) this.moveBy(p.motion, p.arg, p.count);
@@ -828,6 +837,8 @@ export class Vim {
     // Un `d` sobre nada no cambia el texto, pero Vim lo cuenta igual: `.` lo repite (`prep_redo`) y deja un paso de
     // deshacer vacío (`u_save_cursor` en `op_delete`), así que el `u` siguiente no deshace lo de antes.
     if (!sameLines(before.lines, this.lines) || this.emptyDelete === 'undo') {
+      // Un cambio que dejó la línea igual (`guu` en minúsculas) también la guarda.
+      if (sameLines(before.lines, this.lines)) this.keepLine(before.cursor[0], this.lines[before.cursor[0]], before.cursor);
       this.pushUndo(before);
       if (repeatable) this.lastChange = redoOf(p);
     } else if (this.emptyDelete === 'redo' && repeatable) this.lastChange = redoOf(p);
@@ -934,6 +945,8 @@ export class Vim {
     for (const [name, p] of Object.entries(this.marks)) {
       const q = to(p);
       if (q) moved[name] = q;
+      // Una marca con mayúscula no se borra con su línea: queda en la que ocupa su lugar (también en Vim).
+      else if (/[A-Z]/.test(name)) moved[name] = [Math.min(at, this.last), p[1]];
     }
     this.marks = moved;
     this.edits = this.edits.map((p) => to(p) ?? [at, p[1]]);
@@ -985,7 +998,9 @@ export class Vim {
     while (end > top && end + grown > top && before[end - 1] === after[end - 1 + grown]) end--;
     const span: [Pos, Pos] = [[Math.min(top, after.length - 1), 0], [Math.min(after.length - 1, Math.max(top, end + grown - 1)), 0]];
     if (grown !== 0) this.moveMarks(([r, c]) => (r < top ? [r, c] : r < end ? null : [r + grown, c]), top);
-    this.marks = { ...this.marks, ...saved };
+    // Las de mayúscula siguen a su línea, pero deshacer no las devuelve a donde estaban.
+    const lower = Object.entries(saved ?? {}).filter(([name]) => !/[A-Z]/.test(name));
+    this.marks = { ...this.marks, ...Object.fromEntries(lower) };
     this.noteChange(...span);
   }
 
@@ -1947,6 +1962,11 @@ export class Vim {
     const empty = !linewise && cmpPos(start, endEx) === 0;
     this.opSpan = linewise ? [[r1, 0], [r2, Infinity]] : [start, type === 'inclusive' ? end : /[~uU?]$/.test(op) && endEx[1] > start[1] ? [endEx[0], endEx[1] - 1] : endEx];
     if (empty && 'dc'.includes(op)) this.opSpan = null;
+    // `U` devuelve solo cambios de una línea, aunque de varias haya cambiado una sola.
+    if ((linewise ? r1 !== r2 : start[0] !== endEx[0]) && op !== 'y') {
+      this.unkept = true;
+      if (linewise && op === 'c') this.kept = null;
+    }
 
     switch (op) {
       case 'y':
@@ -2057,6 +2077,9 @@ export class Vim {
   }
 
   private deleteLines(r1: number, r2: number): void {
+    // Después de borrar líneas, `U` ya no tiene qué devolver.
+    this.kept = null;
+    this.unkept = true;
     this.adjustVisual(r1, r2, null, -(r2 - r1 + 1));
     this.splice(r1, r2 - r1 + 1);
     if (this.lines.length === 0) this.lines = [''];
@@ -2127,6 +2150,8 @@ export class Vim {
         return;
       case 'X':
         this.applyMotionOp('d', 'h', n, p.reg);
+        // Deshacer lo deja donde empezaba lo borrado, y `U` también.
+        this.opStart = this.cursor;
         return;
       case 'D':
         this.applyMotionOp('d', '$', n, p.reg);
@@ -2208,6 +2233,9 @@ export class Vim {
         for (let i = 0; i < times; i++) this.undo();
         return;
       }
+      case 'U':
+        this.undoLine();
+        return;
       case 'C-r':
         for (let i = 0; i < n; i++) this.redo();
         return;
@@ -2319,6 +2347,8 @@ export class Vim {
         return;
       case 'C-a':
       case 'C-x':
+        // Guarda la línea para `U` aunque no tenga un número.
+        this.keepLine(this.row, this.lines[this.row], this.cursor);
         this.increment(a === 'C-a' ? n : -n);
         return;
       case 'q':
@@ -2331,7 +2361,7 @@ export class Vim {
         this.playMacro(p.arg === '@' ? this.lastMacro : p.arg!, n);
         return;
       case 'm':
-        if (/^[a-z]$/.test(p.arg!)) this.marks = { ...this.marks, [p.arg!]: this.cursor };
+        if (/^[a-z]$/i.test(p.arg!)) this.marks = { ...this.marks, [p.arg!]: this.cursor };
         else if (p.arg === "'" || p.arg === '`') {
           // Lo pidió el jugador: queda aunque el cursor no se mueva después.
           this.setJump();
@@ -2356,7 +2386,7 @@ export class Vim {
    * `val`, si se da, es lo que se pone en vez de lo que el registro tiene ahora (`p` en un bloque lo lee antes de borrar).
    * Con `after` (`gp` y `gP`), el cursor queda después de lo puesto.
    */
-  private put(reg: string, n: number, before: boolean, val: Register | undefined = this.registers[reg], after = false): void {
+  private put(reg: string, n: number, before: boolean, val: Register | undefined = this.readRegister(reg), after = false): void {
     this.putSpan = null;
     this.runPut(reg, n, before, val, after);
     if (this.putSpan) this.noteChange(...(this.putSpan as [Pos, Pos]));
@@ -2636,7 +2666,48 @@ export class Vim {
     return { lines: [...this.lines], cursor: this.cursor, marks: this.marks };
   }
 
+  /**
+   * Guarda la fila `row` como estaba, para `U`: la última línea que cambió, antes de los cambios seguidos que se le
+   * hicieron (`u_saveline` de Vim). Si es la misma de antes, queda lo que ya se había guardado.
+   */
+  private keepLine(row: number, text: string, cursor: Pos): void {
+    if (this.kept?.row === row) return;
+    this.kept = { row, text, col: cursor[0] === row ? cursor[1] : 0 };
+  }
+
+  /** `keepLine` para un cambio ya hecho: solo cuenta el que tocó una línea. */
+  private keepChanged({ lines, cursor }: Snapshot): void {
+    if (lines.length !== this.lines.length) return;
+    let row = -1;
+    for (let r = 0; r < lines.length; r++) {
+      if (lines[r] === this.lines[r]) continue;
+      if (row >= 0) return;
+      row = r;
+    }
+    if (row >= 0) this.keepLine(row, lines[row], cursor);
+  }
+
+  /** `U` (`u_undoline`): la última línea que cambió vuelve a como estaba; otro `U` lo deshace. Es un cambio más. */
+  private undoLine(): void {
+    const k = this.kept;
+    if (!k || k.row > this.last) {
+      this.message = 'No hay una línea que devolver a como estaba';
+      this.fail();
+      return;
+    }
+    const before = this.snapshot();
+    const now = this.lines[k.row];
+    this.lines[k.row] = k.text;
+    this.kept = { row: k.row, text: now, col: this.row === k.row ? this.col : k.col };
+    this.setCursor([k.row, Math.min(k.col, Math.max(0, k.text.length - 1))]);
+    this.noteEdit([k.row, 0]);
+    // Deshacerlo desde lejos lleva a la línea; desde una fila de al lado, a donde estaba el cursor (`u_undoredo`).
+    this.pushUndo(Math.abs(before.cursor[0] - k.row) <= 1 ? before : { ...before, cursor: [k.row, indentOf(now).length] });
+  }
+
   private pushUndo(s: Snapshot): void {
+    if (this.unkept) this.unkept = false;
+    else this.keepChanged(s);
     // Como `u_savecommon` de Vim, el paso guarda la última selección de antes del cambio (antes de que la corriera).
     if (s.visual === undefined) s.visual = this.visualBeforeChange !== undefined ? this.visualBeforeChange : this.lastVisual;
     this.visualBeforeChange = undefined;
@@ -2821,6 +2892,7 @@ export class Vim {
    * Vim compara solo las columnas, aunque el cursor esté en otra línea.
    */
   private stopArrow(): void {
+    const first = !this.insEdited || this.arrowUsed;
     if (this.arrowUsed) {
       // Una flecha corta el deshacer en dos (`start_arrow` cierra el paso, `stop_arrow` abre otro con `u_save`): lo de
       // antes de la flecha se deshace por su lado y lo de después empieza su propio paso, con el cursor aquí.
@@ -2845,6 +2917,11 @@ export class Vim {
       if (this.insStart[1] > this.insStop[1] && this.insEdited) this.insStopFixed = true;
       this.arrowUsed = false;
     }
+    if (first) {
+      // El `c` que abrió la inserción ya guardó su línea para `U`.
+      if (this.pendingUndo) this.keepChanged(this.pendingUndo);
+      this.keepLine(this.row, this.lines[this.row], this.cursor);
+    }
     // Deshacer una inserción deja el cursor donde se cambió el texto por primera vez (`A`, `a` o `I` ya lo movieron, y
     // las flechas también), salvo que el comando ya hubiera cambiado algo antes (`cw`, `o`): ahí manda eso.
     if (!this.insEdited && this.pendingUndo && sameLines(this.pendingUndo.lines, this.lines)) {
@@ -2857,6 +2934,7 @@ export class Vim {
     // Al repetir `o` con un conteo, la línea abierta antes queda atrás: se le borra la sangría si quedó sin nada. La
     // línea nueva copia la sangría de antes de borrarla, como Vim.
     const indent = indentOf(this.lines[this.row]);
+    this.kept = null;
     this.dropAutoIndent();
     const at = below ? this.row + 1 : this.row;
     this.adjustVisual(at, Infinity, 1, 0);
@@ -2879,6 +2957,7 @@ export class Vim {
     const after = line.slice(end).replace(/^\s+/, '');
     const indent = after ? indentOf(before) : '';
     this.lines[this.row] = before;
+    this.kept = null;
     this.splice(this.row + 1, 0, indent + after);
     this.noteChange([this.row, before.length], [this.row + 1, indent.length]);
     // Como al salir de `edit()`: la marca `^` (la de `gi`) queda después de la sangría de la línea nueva.
@@ -2959,6 +3038,7 @@ export class Vim {
     switch (key) {
       case 'CR': {
         this.stopArrow();
+        this.kept = null;
         const before = line.slice(0, this.col);
         const after = line.slice(this.col);
         const indent = indentOf(before) + ' '.repeat(this.heldIndent);
@@ -3281,6 +3361,21 @@ export class Vim {
     if (this.row === this.insStop[0] && this.col < this.insStop[1]) this.insStop = [this.row, this.col];
   }
 
+  /** Si el registro es de los que solo se leen: avisa y falla. */
+  private refusesWrite(reg: string | null): boolean {
+    if (reg !== ':' && reg !== '/') return false;
+    this.message = `El registro ${reg} solo se lee: ponlo con p`;
+    this.fail();
+    return true;
+  }
+
+  /** Lo que tiene un registro. `:` es el último comando y `/`, la última búsqueda: solo se leen. */
+  private readRegister(name: string): Register | undefined {
+    if (name !== ':' && name !== '/') return this.registers[name];
+    const text = name === '/' ? this.lastSearch?.pattern : this.lastCmdline?.slice(1, -1).join('');
+    return text ? { text, linewise: false } : undefined;
+  }
+
   /**
    * `<C-r>{registro}`: escribe lo que tiene el registro como si se tipeara, con la sangría automática en cada salto de
    * línea. Un registro de líneas termina en salto de línea. Una mayúscula lee la minúscula, `/` es la última búsqueda, y
@@ -3288,9 +3383,8 @@ export class Vim {
    */
   private insertRegister(name: string): void {
     let text: string | undefined;
-    if (name === '/') text = this.lastSearch?.pattern;
-    else if ([...name].length === 1) {
-      const reg = this.registers[regName(name)];
+    if ([...name].length === 1) {
+      const reg = this.readRegister(regName(name));
       if (reg) text = reg.linewise ? reg.text + '\n' : reg.text;
     }
     // Un registro que se trae a sí mismo no termina nunca en Vim: se corta.
@@ -3771,6 +3865,13 @@ export class Vim {
    * primera línea: al salir, `finishBlockInsert` copia lo escrito en las demás.
    */
   private blockOperator(op: string, reg: string | null, opts: { ch?: string; toEol?: boolean; undoAt?: Pos } = {}): void {
+    if (WRITES_REGISTER.has(op) && this.refusesWrite(reg)) {
+      const { top, left } = this.blockRect();
+      this.exitVisual();
+      this.setCursor([top, this.colOrPast(top, left)]);
+      return;
+    }
+    if (op !== 'y') this.unkept = this.blockRect().top !== this.blockRect().bottom;
     const rect = this.blockRect();
     const { top, bottom, left } = rect;
     const right = opts.toEol ? Infinity : rect.right;
@@ -4016,6 +4117,8 @@ export class Vim {
       if (grown <= 0) return;
     }
     const text = line.slice(at, at + grown);
+    // Un bloque de dos líneas guarda la de abajo para `U` antes de copiarle lo escrito.
+    if (bottom === top + 1 && bottom <= this.last) this.keepLine(bottom, this.lines[bottom], [top, 0]);
     // Si Supr unió líneas y el bloque ahora pasa del final del texto, Vim no copia en ninguna (pero sí mueve el cursor).
     const last = bottom > this.last ? top : bottom;
     for (let r = top + 1; r <= last; r++) {
@@ -4068,7 +4171,7 @@ export class Vim {
   private blockPut(k: 'p' | 'P', reg: string | null, n: number, after = false): void {
     // El registro se lee antes de borrar: con `p`, el borrado lo reemplaza.
     const name = regName(reg);
-    const val = this.registers[name];
+    const val = this.readRegister(name);
     const { top, bottom, left } = this.blockRect();
     const lines = [...this.lines];
     const lastStep = this.undoStack[this.undoStack.length - 1];
@@ -4177,6 +4280,12 @@ export class Vim {
   }
 
   private visualOperator(op: string, reg: string | null, undoAt?: Pos, shift?: number, n = 1): void {
+    if (WRITES_REGISTER.has(op) && this.refusesWrite(reg)) {
+      const { start } = this.selection!;
+      this.exitVisual();
+      this.setCursor(start);
+      return;
+    }
     const sel = this.selection!;
     const before = this.visualSnapshot(sel, undoAt);
     this.emptyDelete = null;
@@ -4204,10 +4313,11 @@ export class Vim {
       // ninguno). Un registro vacío igual borra la selección.
       const name = regName(reg);
       // `"_` se pone como un texto vacío (con `V`, una línea vacía), sin error, como en Vim.
-      const val: Register | undefined = name === '_' ? { text: '', linewise: false } : this.registers[name];
+      const val: Register | undefined = name === '_' ? { text: '', linewise: false } : this.readRegister(name);
       const range: OpRange = linewise
         ? { start: [sel.start[0], 0], end: [sel.end[0], 0], type: 'linewise' }
         : { start: sel.start, end: sel.end, type: 'inclusive', exact: true, visual: true };
+      if (!linewise && sel.start[0] === sel.end[0]) this.keepLine(sel.start[0], this.lines[sel.start[0]], sel.start);
       this.applyOperator('d', range, keep ? '_' : null);
       this.putSpan = null;
       if (!val) {
@@ -5022,7 +5132,7 @@ export class Vim {
         return;
       case 'pu': {
         if (arg.length > 1) return bad(`Sobra algo al final del comando: ${arg}`);
-        const val = this.registers[arg.toLowerCase() || '"'];
+        const val = this.readRegister(arg.toLowerCase() || '"');
         this.setCursor([to, this.col]);
         if (!val) return bad(`El registro ${arg || '"'} está vacío`);
         const added = val.text.split('\n');
@@ -5045,6 +5155,7 @@ export class Vim {
           this.exUndoAt ??= this.undoCursor(row + 1, 0);
           this.adjustVisual(row + 1, Infinity, copied.length, 0);
           this.splice(row + 1, 0, ...copied);
+          this.kept = null;
           this.setCursor([row + copied.length, this.fnb(row + copied.length)]);
           this.noteChange([row + 1, 0], [row + copied.length, 0]);
           return;
@@ -5070,6 +5181,7 @@ export class Vim {
     const n = to - from + 1;
     const down = at > to;
     const by = down ? at - 1 - to : at - from;
+    this.kept = null;
     if (by !== 0) {
       // Hacia arriba, deshacer pasa por las líneas donde quedaban las viejas, corridas por las nuevas.
       const nearOld = this.row >= from + n - 1 && this.row <= from + 2 * n;
@@ -5238,6 +5350,7 @@ export class Vim {
       this.fail();
       return;
     }
+    this.unkept = true;
     // Dentro de un `:g` queda en la columna 0, y el primer no blanco llega al terminar el `:g` (`global_busy` de Vim).
     this.setCursor([changedRow, this.inGlobal ? 0 : this.fnb(changedRow)]);
     this.noteChange([from, 0], [to, 0], [firstRow, 0]);
