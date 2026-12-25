@@ -3115,6 +3115,7 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`.
   - `goalTimes.test.ts` (8) y las dos expectativas de `game.test.ts` y `storage.test.ts` que aceptaban perder la meta diaria. Backend, `progress`: 148 en verde.
   - Puerta, tras la revisión: `PUERTA VERDE · sello guardado`.
+  - rojo de carga: `src/core/goalTimes.test.ts` pasa aislado. Cayó en la primera puerta porque lo de la revisión se escribió mientras corría; en la segunda, con el árbol quieto, no cayó.
 - Rinde: producto
 - Revisión: subagente (`revisor-loop`, 3000 tríos al azar de la fusión). Sin bloqueos. Arreglado: volver a elegir una meta ya cumplida en otro dispositivo la daba por cumplida, `docs/DISEÑO.md` contaba la regla vieja, y la bienvenida no tenía prueba. Límite: una elección hecha en una app sin actualizar no lleva fecha y puede perder contra una anterior que sí.
 - Modelos: contexto, puerta y cierre: comando; JUEGO: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
