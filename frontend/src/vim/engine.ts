@@ -3402,6 +3402,9 @@ export class Vim {
       this.fail();
       return;
     }
+    // Tras `<C-o>`, el Esc de lo que se vuelve a escribir no corta la vuelta a insertar: en Vim son teclas metidas,
+    // como las de una macro.
+    const restart = this.restartEdit;
     this.regDepth++;
     try {
       const all = [before ? 'i' : 'a', ...Array.from({ length: n }, () => keys).flat(), 'Esc'];
@@ -3412,6 +3415,10 @@ export class Vim {
       }
     } finally {
       this.regDepth--;
+    }
+    if (restart && !this.restartEdit && this.mode === 'normal' && !this.failed) {
+      this.restartEdit = restart;
+      this.restartInsert();
     }
   }
 

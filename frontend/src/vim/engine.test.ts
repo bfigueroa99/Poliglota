@@ -5917,6 +5917,26 @@ describe('El registro `.` y `:delmarks` (#207)', () => {
     expect([v.text, v.cursor]).toEqual([after, cursor]);
   });
 
+  it.each<[string, string, string, Pos]>([
+    ['uno', 'ixy<Esc>Aab<C-o>".p', 'xyunoabab', [0,9]],
+    ['uno dos', 'ixy<Esc>Aab<C-o>".pcd<Esc>', 'xyuno dosababcd', [0,14]],
+    ['uno dos', 'ixy<Esc>Aab<C-o>".Pcd<Esc>', 'xyuno dosaacdbb', [0,12]],
+    ['uno dos', 'ixy<Esc>0iab<C-o>".pcd<Esc>', 'abxacdbyuno dos', [0,5]],
+    ['uno dos', 'ixy<Esc>0iab<C-o>2".Pcd<Esc>u', 'abababxyuno dos', [0,5]],
+    ['uno dos', 'ixy<Esc>Aab<C-o>".pcd<Esc>".p', 'xyuno dosababcdcd', [0,16]],
+    ['uno dos', 'ixy<Esc>Aab<C-o>".pcd<Esc>.', 'xyuno dosababccdd', [0,15]],
+    ['abc', 'ia<C-o>".p<Esc>', 'aaabc', [0,1]],
+    ['abc', 'ia<Esc>a<C-o>".pb<Esc>', 'ababc', [0,1]],
+    ['abc', 'ia<C-o>".pb<Esc>".p', 'aabbabc', [0,3]],
+  ])('`".p` tras `<C-o>` vuelve a insertar: %j con %s', (text, keys, after, cursor) => {
+    const v = run(text, keys);
+    expect([v.text, v.cursor]).toEqual([after, cursor]);
+  });
+
+  it('`<C-o>".p` deja escribiendo', () => {
+    expect(run('uno', 'ixy<Esc>Aab<C-o>".p').mode).toBe('insert');
+  });
+
   it('lo que no se puede hacer se dice', () => {
     expect(run('abc', '".p').message).toBe('Todavía no escribiste nada que poner');
     expect(run('abc', 'ixy<Esc>".x').message).toBe('El registro . solo se lee: ponlo con p');
