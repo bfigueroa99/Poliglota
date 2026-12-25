@@ -5691,6 +5691,61 @@ describe('`U`, las marcas con mayúscula y los registros `":` y `"/`, comparados
     expect([v.text, v.cursor]).toEqual([text, cursor]);
   });
 
+  it.each<[string, string, string, Pos]>([
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'x:t.<CR>U', 'no dos\nno dos\n  tres cuatro\nabc\nfin a', [1, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'x:t0<CR>U', 'no dos\nno dos\n  tres cuatro\nabc\nfin a', [0, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'x:t$<CR>U', 'no dos\n  tres cuatro\nabc\nfin a\nno dos', [4, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'x:t.<CR>Uu', 'no dos\n  tres cuatro\nabc\nfin a', [0, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'xr<CR>U', '\no dos\n  tres cuatro\nabc\nfin a', [1, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'wxr<CR>U', 'uno \ns\n  tres cuatro\nabc\nfin a', [1, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'wxr<CR>uU', 'uno os\n  tres cuatro\nabc\nfin a', [0, 4]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'xOq<Esc>U', '\nno dos\n  tres cuatro\nabc\nfin a', [0, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'xOa<Esc>uU', '\n  tres cuatro\nabc\nfin a', [0, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'jxkoa<Esc>uU', 'uno dos\n\nabc\nfin a', [1, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', '2oq<Esc>U', 'uno dos\nq\nq\n  tres cuatro\nabc\nfin a', [2, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', '3oq<Esc>U', 'uno dos\nq\nq\nq\n  tres cuatro\nabc\nfin a', [3, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'xcjq<Esc>U', '\nabc\nfin a', [0, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'xVjcq<Esc>U', '\nabc\nfin a', [0, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'xcipq<Esc>U', '', [0, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'xyyjvpU', 'no dos\n  tres cuatro\nno dos\n tres cuatro\nabc\nfin a', [1, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'jww<C-v>jxU', 'uno dos\n  tuatro\nabc\nfin a', [1, 3]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', '<C-v>j~U', 'Uno dos\n  tres cuatro\nabc\nfin a', [0, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', '<C-v>jrzU', 'zno dos\nz tres cuatro\nabc\nfin a', [0, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'j$<C-v>jdU', 'uno dos\n  t\nabc\nfin a', [1, 2]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'vjUU', 'UNO DOS\n  tres cuatro\nabc\nfin a', [0, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'w<C-v>jIz<Esc>U', 'uno zdos\n  tres cuatro\nabc\nfin a', [1, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'x<C-v>jIz<Esc>U', 'zno dos\n  tres cuatro\nabc\nfin a', [1, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', '<C-v>jAzz<Esc>U', 'uzzno dos\n  tres cuatro\nabc\nfin a', [1, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'w<C-v>jjIz<Esc>U', 'uno dos\n  tzres cuatro\nabcz\nfin a', [0, 3]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'v":d', 'uno dos\n  tres cuatro\nabc\nfin a', [0, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'v":x', 'uno dos\n  tres cuatro\nabc\nfin a', [0, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', '<C-v>j":d', 'uno dos\n  tres cuatro\nabc\nfin a', [0, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', '/abc<CR>V"/d', 'uno dos\n  tres cuatro\nabc\nfin a', [2, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', ':2<CR>":>>', 'uno dos\n      tres cuatro\nabc\nfin a', [1, 6]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', '":g~~', 'UNO DOS\n  tres cuatro\nabc\nfin a', [0, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', '":gUU', 'UNO DOS\n  tres cuatro\nabc\nfin a', [0, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'jmAdjgg`Aiq<Esc>', 'uno dos\nqfin a', [1, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'jmA:2,3d<CR>gg`Aiq<Esc>', 'uno dos\nqfin a', [1, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'jmAddu`Aiq<Esc>', 'uno dos\n  tres cuatro\nqabc\nfin a', [2, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'GmAdd`Aiq<Esc>', 'uno dos\n  tres cuatro\nqabc', [2, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'xjjUu', 'no dos\n  tres cuatro\nabc\nfin a', [0, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'jxGUu', 'uno dos\n tres cuatro\nabc\nfin a', [1, 1]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'wxU`[iq<Esc>', 'uno qdos\n  tres cuatro\nabc\nfin a', [0, 4]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'wxU`]iq<Esc>', 'uno qdos\n  tres cuatro\nabc\nfin a', [0, 4]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'mAxu`Ax', 'no dos\n  tres cuatro\nabc\nfin a', [0, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'vlcz<Esc>U', 'uno dos\n  tres cuatro\nabc\nfin a', [0, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', '<C-v>jcz<Esc>U', 'no dos\nz tres cuatro\nabc\nfin a', [0, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'xpU', 'uno dos\n  tres cuatro\nabc\nfin a', [0, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'vyjvpU', 'uno dos\n  tres cuatro\nabc\nfin a', [1, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'VUU', 'uno dos\n  tres cuatro\nabc\nfin a', [0, 0]],
+    ['uno dos\n  tres cuatro\nabc\nfin a', 'v":yx', 'no dos\n  tres cuatro\nabc\nfin a', [0, 0]],
+    ['x\n\ny', '>jU', '    x\n\ny', [0, 4]],
+    ['x\n\ny', 'vj>U', '    x\n\ny', [0, 4]],
+  ])('cuando el cambio abre, une o borra líneas: %j con %s', (text, keys, after, cursor) => {
+    const v = run(text, keys, [0, 0]);
+    expect([v.text, v.cursor]).toEqual([after, cursor]);
+  });
+
   it('lo que no se puede hacer se dice', () => {
     expect(run(TEXT, 'U').message).toBe('No hay una línea que devolver a como estaba');
     expect(run(TEXT, '":yy').message).toBe('El registro : solo se lee: ponlo con p');
