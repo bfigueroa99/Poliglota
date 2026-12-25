@@ -3168,3 +3168,17 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #357
 - Siguiente: que `:s///c` pregunte por un patrón que pasa de línea
+
+## Loop 226 · VIM · 2026-12-25
+- Qué: teclas de insertar `<C-t>`, `<C-d>` (con `0` y `^`), `<C-y>`, `<C-e>` y `<C-a>`. El editor las toma solo al escribir.
+- Por qué: el editor las ignoraba, y corregir la sangría sin salir de insertar es de uso diario.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`.
+  - Al azar contra Vim 9.1: de 572 a 1155 de 1200 iguales; lo que queda es del comparador (`` `. ``, Backspace con `sts=4`) y de marcas tras flechas, que ya diferían.
+  - 68 casos en `engine.test.ts` con lo que dejó Vim y una prueba en `VimEditor.test.tsx`; sin el cambio, fallan.
+  - Puerta, tras la revisión: `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con 3030 casos. Arreglado: la sangría de `^<C-d>` pasaba a la inserción siguiente; un bloque visual copiaba la sangría de `<C-t>` a las otras líneas; `<C-a>` tras `<C-o>` y tras `r`; `<C-a><C-a>` en una macro crecía sin tope; un error de antes en `c` de bloque. Queda `A` de bloque con `<C-t>` justo tras la sangría, donde Vim copia de más.
+- Modelos: contexto, puerta y cierre: comando; VIM: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, design-critique (qué tecla es de quién en cada modo: Ctrl+d, e, t e y siguen siendo del navegador en normal); saltadas, product-lens (usada en el 211) y postgres-patterns (no toca la base)
+- Issues: #207
+- PR: #358

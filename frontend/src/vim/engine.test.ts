@@ -5529,6 +5529,111 @@ describe('un patrón que pasa de línea (`\\n`, `\\_s`), comparado con Vim 9.1 (
   });
 });
 
+describe('las teclas de insertar `<C-t> <C-d> <C-y> <C-e> <C-a>`, comparadas con Vim 9.1 (#207)', () => {
+  const TEXT = 'uno dos\n  tres cuatro\n\n      cinco';
+  it.each<[string, string, Pos]>([
+    ['i<C-t><Esc>', '    uno dos\n  tres cuatro\n\n      cinco', [0, 4]],
+    ['A<C-t>x<Esc>', '    uno dosx\n  tres cuatro\n\n      cinco', [0, 11]],
+    ['ji<C-t><Esc>x', 'uno dos\n   tres cuatro\n\n      cinco', [1, 2]],
+    ['jA<C-t><C-t><C-d>!<Esc>', 'uno dos\n    tres cuatro!\n\n      cinco', [1, 15]],
+    ['GA<C-d><Esc>', 'uno dos\n  tres cuatro\n\n    cinco', [3, 8]],
+    ['GA<C-d><C-d><C-d><Esc>', 'uno dos\n  tres cuatro\n\ncinco', [3, 4]],
+    ['jo<C-t>x<CR>y<Esc>', 'uno dos\n  tres cuatro\n    x\n    y\n\n      cinco', [3, 4]],
+    ['o<C-t><Esc>', 'uno dos\n\n  tres cuatro\n\n      cinco', [1, 0]],
+    ['A<CR><C-t><CR>x<Esc>', 'uno dos\n\n    x\n  tres cuatro\n\n      cinco', [2, 4]],
+    ['GA<CR>0<C-d>x<CR>y<Esc>', 'uno dos\n  tres cuatro\n\n      cinco\nx\ny', [5, 0]],
+    ['GA<CR>^<C-d>x<CR>y<Esc>', 'uno dos\n  tres cuatro\n\n      cinco\nx\n      y', [5, 6]],
+    ['GI<C-d><Esc>j', 'uno dos\n  tres cuatro\n\n    cinco', [3, 3]],
+    ['A<C-t><Esc>j.', '    uno dos\n    tres cuatro\n\n      cinco', [1, 14]],
+    ['A<C-t><Esc>u', TEXT, [0, 6]],
+    ['2A<C-t>x<Esc>', '        uno dosxx\n  tres cuatro\n\n      cinco', [0, 16]],
+    ['GR<C-d>ab<BS><BS><Esc>', 'uno dos\n  tres cuatro\n\n    cinco', [3, 3]],
+    ['jRab<C-t><BS><BS><Esc>', 'uno dos\n     tres cuatro\n\n      cinco', [1, 3]],
+  ])('sangría: %s', (keys, text, cursor) => {
+    const v = run(TEXT, keys, [0, 1]);
+    expect([v.text, v.cursor]).toEqual([text, cursor]);
+  });
+
+  it.each<[string, string, Pos]>([
+    ['jA<C-y><Esc>', TEXT, [1, 12]],
+    ['j0i<C-y><C-y><C-y><Esc>', 'uno dos\nuno  tres cuatro\n\n      cinco', [1, 2]],
+    ['i<C-e><C-e><C-e><C-e><Esc>', 'u treno dos\n  tres cuatro\n\n      cinco', [0, 4]],
+    ['A<C-e><C-e><Esc>j.', 'uno doscu\n  tres cuatrocu\n\n      cinco', [1, 14]],
+    ['i<C-y>x<Esc>', 'uxno dos\n  tres cuatro\n\n      cinco', [0, 1]],
+    ['GA<C-e>x<Esc>', 'uno dos\n  tres cuatro\n\n      cincox', [3, 11]],
+    ['jo<C-y><C-y><C-y><Esc>', 'uno dos\n  tres cuatro\n  tre\n\n      cinco', [2, 4]],
+    ['2i<C-e><Esc>', 'u  no dos\n  tres cuatro\n\n      cinco', [0, 2]],
+    ['R<C-e><C-e><C-e><BS><Esc>', 'u t dos\n  tres cuatro\n\n      cinco', [0, 2]],
+  ])('la línea de al lado: %s', (keys, text, cursor) => {
+    const v = run(TEXT, keys, [0, 1]);
+    expect([v.text, v.cursor]).toEqual([text, cursor]);
+  });
+
+  it.each<[string, string, Pos]>([
+    ['Ahola<Esc>jA<C-a><Esc>', 'uno doshola\n  tres cuatrohola\n\n      cinco', [1, 16]],
+    ['oab<CR>c<Esc>GA<C-a><Esc>', 'uno dos\nab\nc\n  tres cuatro\n\n      cincoab\n      c', [6, 6]],
+    ['i<C-a>x<Esc>', 'uxno dos\n  tres cuatro\n\n      cinco', [0, 1]],
+    ['ia<Esc>A<C-a><C-a><Esc>j.', 'uano dosaa\n  tres cuatroaa\n\n      cinco', [1, 14]],
+    ['A<C-t>x<Esc>jA<C-a><Esc>', '    uno dosx\n    tres cuatrox\n\n      cinco', [1, 15]],
+    ['iab<Left><C-a><Esc>', 'uaabbno dos\n  tres cuatro\n\n      cinco', [0, 3]],
+    ['cwhola<Esc>jcw<C-a>!<Esc>', 'uhola dos\n  trhola! cuatro\n\n      cinco', [1, 8]],
+    ['ihola<Esc>jR<C-a><Esc>', 'uholano dos\n  trholauatro\n\n      cinco', [1, 7]],
+  ])('lo último escrito: %s', (keys, text, cursor) => {
+    const v = run(TEXT, keys, [0, 1]);
+    expect([v.text, v.cursor]).toEqual([text, cursor]);
+  });
+
+  it.each<[string, string, Pos, string, Pos]>([
+    ['    a\n    b\n    c\n    d', 'I^<C-d><Esc>A<CR>w<Esc>', [1, 4], '    a\nb\nw\n    c\n    d', [2, 0]],
+    ['    a\n    b\n    c\n    d', 'I^<C-d><Esc>jA<CR>w<Esc>', [1, 4], '    a\nb\n    c\n    w\n    d', [3, 4]],
+    ['    a\n    b\n    c\n    d', 'A^<C-d><Esc>uGA<CR>w<Esc>', [1, 4], '    a\n    b\n    c\n    d\n    w', [4, 4]],
+    ['    a\n    b\n    c\n    d', 'A^<C-d><Esc>jox<CR>y<Esc>', [1, 4], '    a\nb\n    c\n    x\n    y\n    d', [4, 4]],
+    ['    a\n    b\n    c\n    d', 'A^<C-d><C-o>l<CR>w<Esc>', [1, 4], '    a\nb\nw\n    c\n    d', [2, 0]],
+    ['    a\n    b\n    c\n    d', 'A^<C-d><Down><CR>w<Esc>', [1, 4], '    a\nb\n \n wc\n    d', [3, 1]],
+    ['    a\n    b\n    c\n    d', 'A^<C-d><C-t><CR>w<Esc>', [1, 4], '    a\n    b\n    w\n    c\n    d', [2, 4]],
+    ['    a\n    b\n    c\n    d', '<C-v>j$A<C-t>x<Esc>', [1, 4], '    a\n        bx\n    cx\n    d', [1, 4]],
+    ['    a\n    b\n    c\n    d', '<C-v>jI<C-t>x<Esc>', [1, 4], '    a\n        xb\n        xc\n    d', [1, 0]],
+    ['    a\n    b\n    c\n    d', '<C-v>jc<C-t>x<Esc>', [1, 4], '    a\n        x\n        x\n    d', [1, 8]],
+    ['uno dos\n  tres cuatro\n\n      cinco', '<C-v>jI<C-t>x<Esc>', [0, 2], '    unxo dos\n  xtres cuatro\n\n      cinco', [0, 2]],
+    ['uno dos\n  tres cuatro\n\n      cinco', '<C-v>jA<C-t><Esc>', [0, 2], '    uno dos\n  tres cuatro\n\n      cinco', [0, 6]],
+    ['uno dos\n  tres cuatro\n\n      cinco', '<C-v>jA<C-t>x<Esc>', [0, 2], '    unox dos\n  txres cuatro\n\n      cinco', [0, 2]],
+    ['uno dos\n  tres cuatro\n\n      cinco', '<C-v>jc<C-t>x<Esc>', [0, 2], '    unx dos\n  xres cuatro\n\n      cinco', [0, 6]],
+    ['uno dos\n  tres cuatro\n\n      cinco', '<C-v>jI<C-d>x<Esc>', [0, 2], 'unxo dos\n  xtres cuatro\n\n      cinco', [0, 2]],
+    ['uno dos\n  tres cuatro\n\n      cinco', '<C-v>jc<C-t><Esc>', [0, 2], '    un dos\n  res cuatro\n\n      cinco', [0, 5]],
+    ['uno dos\n  tres cuatro\n\n      cinco', 'jcc<C-w><C-t><Esc>', [0, 2], 'uno dos\n    \n\n      cinco', [1, 3]],
+    ['uno dos\n  tres cuatro\n\n      cinco', 'jo<C-u><C-t><Esc>', [0, 2], 'uno dos\n  tres cuatro\n    \n\n      cinco', [2, 3]],
+    ['uno dos\n  tres cuatro\n\n      cinco', 'jcc<C-u><C-t><Esc>', [0, 2], 'uno dos\n    \n\n      cinco', [1, 3]],
+    ['uno dos\n  tres cuatro\n\n      cinco', 'jo<C-u><C-t><CR>x<Esc>', [0, 2], 'uno dos\n  tres cuatro\n    \n    x\n\n      cinco', [3, 4]],
+    ['uno dos\n  tres cuatro\n\n      cinco', 'o<C-t><C-u><C-t><Esc>', [0, 2], 'uno dos\n    \n  tres cuatro\n\n      cinco', [1, 3]],
+    ['uno dos\n  tres cuatro\n\n      cinco', 'iab<Left>c<C-a><Esc>', [0, 2], 'unacabbo dos\n  tres cuatro\n\n      cinco', [0, 5]],
+    ['uno dos\n  tres cuatro\n\n      cinco', 'jA<C-t>ab<C-u><Esc>', [0, 2], 'uno dos\n    tres cuatro\n\n      cinco', [1, 14]],
+    ['uno dos\n  tres cuatro\n\n      cinco', 'i<C-t>ab<C-w><C-w><Esc>', [0, 2], '    o dos\n  tres cuatro\n\n      cinco', [0, 3]],
+    ['uno dos\n  tres cuatro\n\n      cinco', 'jjj<C-v>jI<C-t>x<Esc>', [0, 2], 'uno dos\n  tres cuatro\n\n    x    cinco', [3, 0]],
+    ['    b', 'Aab<Esc>i<C-o>l<C-a><Esc>', [0, 4], '    bab', [0, 5]],
+    ['    b', 'Aab<Esc>i<C-o>x<C-a><Esc>', [0, 4], '    ba', [0, 5]],
+    ['    b', 'Aab<Esc>iz<C-o>l<Esc>A<C-a><Esc>', [0, 4], '    bazbz', [0, 8]],
+    ['    b', 'Aab<Esc>iz<C-o>ly<C-a><Esc>', [0, 4], '    bazyzb', [0, 8]],
+    ['    b', 'Aab<Esc>i<C-o>ly<C-a><Esc>', [0, 4], '    bayb', [0, 6]],
+    ['    b', 'Aab<Esc>rxA<C-a><Esc>', [0, 4], '    baxx', [0, 7]],
+    ['    b', 'Aab<Esc>2rxA<C-a><Esc>', [0, 4], '    babab', [0, 8]],
+    ['a😀b c\n  😀😀 z\n     q', '<C-v>jc<C-t>x<Esc>', [1, 4], 'a😀b c\n    😀x z\n    x', [1, 6]],
+    ['ab\ncd', 'j<C-v>c<C-u><C-u><Esc>', [0, 1], 'ab', [0, 1]],
+  ])('no pasa a otra inserción ni a las líneas de un bloque: %j con %s', (text, keys, from, after, cursor) => {
+    const v = run(text, keys, from);
+    expect([v.text, v.cursor]).toEqual([after, cursor]);
+  });
+
+  it('`<C-a><C-a>` en una macro no crece sin tope', () => {
+    const v = run('a', 'ix<Esc>qaA<C-a><C-a><Esc>q40@a');
+    expect(v.text.length).toBeLessThan(100_000);
+    expect(v.message).toBe('Lo último que escribiste es demasiado largo para repetirlo aquí');
+  });
+
+  it('`<C-a>` sin nada escrito antes lo dice', () => {
+    expect(run(TEXT, 'i<C-a>').message).toBe('Todavía no hay nada escrito antes para repetir');
+  });
+});
+
 describe('`U`, las marcas con mayúscula y los registros `":` y `"/`, comparados con Vim 9.1 (#207)', () => {
   const TEXT = 'uno dos\n  tres cuatro\n\n      cinco';
   it.each<[string, string, Pos]>([
