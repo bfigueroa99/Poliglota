@@ -11,6 +11,7 @@ import { capLearned, capReview, renameLearnedKeys, renameReviewKeys } from './re
 import { clampBoosts } from './quests';
 import { parseKeyboard } from './keyboardLayout';
 import { parseReading } from './reading';
+import { parseGoalTimes } from './goalTimes';
 import { parseGoal } from './streakGoal';
 import { parseRepair } from './streakRepair';
 import type { WorkshopRecord } from './workshops';
@@ -129,6 +130,12 @@ export function parseProgress(raw: string): Progress | null {
       const goal = parseGoal(progress.streakGoal);
       if (goal) progress.streakGoal = goal;
       else delete progress.streakGoal;
+    }
+    // Cuándo se eligieron las metas: sin una fecha que valga, se fusionan como antes de anotarla.
+    if ('goalsAt' in progress) {
+      const goalsAt = parseGoalTimes(progress.goalsAt);
+      if (goalsAt) progress.goalsAt = goalsAt;
+      else delete progress.goalsAt;
     }
     // Y la oferta de recuperar la racha: si no se lee, se pierde a lo más la de hoy.
     if ('streakRepair' in progress) {

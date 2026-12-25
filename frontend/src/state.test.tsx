@@ -107,7 +107,7 @@ describe('sincronizar con el servidor', () => {
 
     await user.selectOptions(screen.getByLabelText('Meta diaria'), '100');
     await waitFor(() => expect(uploaded?.xp).toBe(500));
-    expect(savedProgress()).toMatchObject({ xp: 500, dailyGoal: 100 });
+    expect(savedProgress()).toMatchObject({ xp: 500, dailyGoal: 100, goalsAt: { daily: expect.any(String) } });
     expect(screen.getByText('guardado en el servidor')).toBeInTheDocument();
   });
 });

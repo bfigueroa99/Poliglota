@@ -75,6 +75,7 @@ export function fullProgress(): Required<Progress> {
     certificates: { vim: { at: '2026-12-17T10:10:00.000Z', name: 'Ana Pérez' } },
     ability: { vim: { rating: 0.8, answers: 40 }, rust: { rating: -0.2, answers: 5 } },
     reading: { size: 'xlarge', motion: 'reduce', contrast: 'more', at: '2026-12-21T10:00:00.000Z' },
+    goalsAt: { daily: '2026-12-20T10:00:00.000Z', streak: '2026-12-20T10:01:00.000Z' },
     keyboard: { layout: 'es', at: '2026-12-22T10:00:00.000Z' },
   };
 }

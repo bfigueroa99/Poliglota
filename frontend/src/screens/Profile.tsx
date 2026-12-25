@@ -4,7 +4,7 @@
 // modo, tamaño del texto, reducir movimiento, sonido, exportar, importar y reiniciar).
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ACHIEVEMENTS, currentStreak, dayOf, emptyProgress, playerLevel, setStreakGoal, trackStats, type Progress } from '../core/game';
+import { ACHIEVEMENTS, currentStreak, dayOf, emptyProgress, playerLevel, setDailyGoal, setStreakGoal, trackStats, type Progress } from '../core/game';
 import { chooseReading, readingOf, type ContrastChoice, type MotionChoice, type TextSize } from '../core/reading';
 import { goalChoices } from '../core/streakGoal';
 import { MONTHLY_TARGET, monthName, monthOf } from '../core/quests';
@@ -222,7 +222,7 @@ export function Profile({ friendCode }: { friendCode?: string }) {
           <span>Meta diaria</span>
           <select
             value={progress.dailyGoal}
-            onChange={(e) => setProgress((p) => ({ ...p, dailyGoal: Number(e.target.value) }))}
+            onChange={(e) => setProgress((p) => setDailyGoal(p, Number(e.target.value), new Date()))}
           >
             {/* Los mismos nombres que en la bienvenida (Home.tsx). */}
             <option value={20}>Relajada · 20 XP</option>

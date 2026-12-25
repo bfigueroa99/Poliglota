@@ -727,6 +727,29 @@ class KeyboardTests(TestCase):
                 self.assertTrue(any(e.startswith(expected) for e in errors), errors)
 
 
+class GoalTimesTests(TestCase):
+    """Cuándo se eligieron las metas (`goalsAt`, src/core/goalTimes.ts): cada fecha es opcional."""
+
+    NOW = "2026-12-25T12:00:00.000Z"
+
+    def test_validas(self):
+        for goals_at in ({}, {"daily": self.NOW}, {"streak": self.NOW}, {"daily": self.NOW, "streak": self.NOW}):
+            with self.subTest(goals_at=goals_at):
+                self.assertEqual(validate_progress(sample_progress(goalsAt=goals_at)), [])
+
+    def test_mal_formadas(self):
+        cases = [
+            ([], "«goalsAt» tiene que ser un objeto."),
+            ({"weekly": self.NOW}, "Campo desconocido: «goalsAt.weekly»."),
+            ({"daily": "ayer"}, "«goalsAt.daily» tiene que ser una fecha y hora ISO"),
+            ({"streak": None}, "«goalsAt.streak» tiene que ser una fecha y hora ISO"),
+        ]
+        for goals_at, expected in cases:
+            with self.subTest(goals_at=goals_at):
+                errors = validate_progress(sample_progress(goalsAt=goals_at))
+                self.assertTrue(any(e.startswith(expected) for e in errors), errors)
+
+
 class LookAndPurchasesTests(TestCase):
     NOW = "2026-12-01T12:00:00.000Z"
 
