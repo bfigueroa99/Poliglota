@@ -1778,7 +1778,7 @@ html:has(.topbar) {
 }
 
 /* El título baja del ícono cuando su palabra más larga no cabe al lado: con la letra muy grande, «Mecanografía» o
-   «Arquitectura» se salían de un teléfono de 320 px. */
+   «Arquitectura» se salían de un teléfono de 320 px. Ahí, con la letra normal, también baja en los nombres más largos. */
 .track-head > div {
   flex: 1 1 min-content;
   min-width: 0;
@@ -1977,6 +1977,11 @@ a.path-link:hover {
     flex-basis: 100%;
   }
 
+  /* Sin `balance`, que partía palabras que caben enteras. */
+  h1 {
+    text-wrap: wrap;
+  }
+
   h1,
   .world-actions .guide-link,
   .node-title,
@@ -2000,7 +2005,7 @@ a.path-link:hover {
   }
 
   /* Con `balance`, una palabra que cabe entera también se partía para emparejar las líneas. */
-  :root[data-text-size] .track-head h1 {
+  :root[data-text-size] h1 {
     text-wrap: wrap;
   }
 }

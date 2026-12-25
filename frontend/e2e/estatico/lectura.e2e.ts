@@ -129,7 +129,7 @@ test('a 360 px con letra muy grande, nada se desborda: el inicio, un ejercicio, 
 test.describe('en el teléfono más angosto (320 px)', () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
-  test('con letra muy grande, el nombre de cada pista y el título de su primer nivel caben enteros', async ({ page }) => {
+  test('con letra muy grande, el nombre de cada pista y el título de su primer nivel no ensanchan la página', async ({ page }) => {
     await sembrar(page, { size: 'xlarge' });
     const app = new App(page);
     for (const id of ordenDePistas()) {
@@ -143,11 +143,33 @@ test.describe('en el teléfono más angosto (320 px)', () => {
     }
   });
 
-  test('un nombre de nivel que no cabe se parte con guion, y no deja una letra sola', async ({ page }) => {
+  test('un nombre de nivel que no cabe se parte con guion, y ningún renglón queda con una letra sola', async ({ page }) => {
     await sembrar(page, { size: 'xlarge' });
     await new App(page).abrir('#pista-arquitectura');
-    const guiones = await page.locator('.node-title', { hasText: 'Binario y hexadecimal' }).evaluate((el) => getComputedStyle(el).hyphens);
-    expect(guiones).toBe('auto');
+    const titulo = page.locator('.node-title', { hasText: 'Binario y hexadecimal' });
+    await expect(titulo).toBeVisible();
+    // Las letras de cada renglón, medidas una por una.
+    const renglones = await titulo.evaluate((el) => {
+      const texto = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode() as Text;
+      const porAltura = new Map<number, number>();
+      for (let i = 0; i < texto.length; i++) {
+        const r = document.createRange();
+        r.setStart(texto, i);
+        r.setEnd(texto, i + 1);
+        const top = Math.round(r.getBoundingClientRect().top);
+        porAltura.set(top, (porAltura.get(top) ?? 0) + 1);
+      }
+      return [...porAltura.values()];
+    });
+    expect(renglones.length).toBeGreaterThan(2);
+    expect(Math.min(...renglones)).toBeGreaterThanOrEqual(3);
+  });
+
+  test('con la letra normal, un código largo en una guía no ensancha la página', async ({ page }) => {
+    await sembrar(page);
+    await new App(page).abrir('#guia-desarrollo-web--3');
+    await expect(page.locator('.inline-code').first()).toBeVisible();
+    await sinScrollHorizontal(page, 'guía de Desarrollo web');
   });
 });
 
