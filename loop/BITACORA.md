@@ -3151,3 +3151,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: iteracion; de turno, ux-copy (qué pasó, por qué y cómo se arregla: la explicación dice qué hace la mayúscula); saltada, motion-foundations (no hay animación)
 - Issues: sin pedidos
 - PR: #356
+
+## Loop 225 · VIM · 2026-12-25
+- Qué: los patrones pasan de una línea a la siguiente (`\n`, `\_s`, `\_.`, `\_[]`, `[\n]`) en `/`, `?`, `d/…`, `gn`, `:s` y `:g`. Busca en las líneas unidas (`vim/multiline.ts`). `:s/\n//` une como `gJ`.
+- Por qué: `:%s/\n/, /` es de lo más buscado de Vim y el editor lo rechazaba.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`.
+  - Al azar contra Vim 9.1: `:s` 1000 de 1000, búsquedas 998 de 1000, `gn` 679 de 679. Los casos de iteraciones anteriores, sin cambios.
+  - 50 casos en `engine.test.ts`, con lo que dejó Vim; sin el cambio, fallan. 5000 líneas, en menos de 2 s.
+  - Puerta, tras la revisión: `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con 2650 casos. Arreglado: `:s` tomaba por principio de línea lo que acababa de unir; sin `g` seguía buscando; `gN` lanzaba un error con `\_s*`; `/\n\zs` se quedaba en la línea del cursor; `[\n]` buscaba la letra n. Quedan, por raros: `\u&` con el salto adelante, las marcas si el reemplazo agrega líneas y `gN` con dos saltos al final. `/\_.*zzz` sin coincidencias tarda 5,7 s con 3000 líneas.
+- Modelos: contexto, puerta y cierre: comando; VIM: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, error-handling (fallar a la vista: `:s` con `c` dice que no pregunta, en vez de reemplazar sin preguntar); saltada, auth-and-authorization (no hay permisos)
+- Issues: #207
+- PR: #357
+- Siguiente: que `:s///c` pregunte por un patrón que pasa de línea
