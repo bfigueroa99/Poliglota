@@ -6861,3 +6861,98 @@ describe('un cambio visual en un registro que solo se lee, como en Vim 9.1 (#207
     expect([v.text, v.mode, v.cursor]).toEqual([after, mode, cursor]);
   });
 });
+
+describe('el buffer vacío de Vim (`ML_EMPTY`), como en Vim 9.1 (#207)', () => {
+  // Cuando se borran todas las líneas, la línea vacía que queda no es de nadie: `op_delete` sale antes de todo, así que
+  // `x`, `dd`, `D`, `c`, `vd`, `<C-v>d` o `:d` no tocan registros ni dejan paso de deshacer (el `u` siguiente deshace el
+  // borrado de antes), y `.` los repite igual. Lo que no cambia el texto (`i<Esc>`, `>>`, `guu`, `J`) lo deja así;
+  // escribir lo apaga, y deshacer o rehacer devuelven el estado de cada paso (`UH_EMPTYBUF`). Pegar en un buffer de una
+  // sola línea vacía la guarda para `U` (`u_save(0, 2)` de `do_put`). Lo esperado sale de `loop.py vim`.
+  it.each<[string, string, string, string, Pos]>([
+    ['hola', 'ddxu', 'hola', 'normal', [0, 0]],
+    ['hola', 'ddXu', 'hola', 'normal', [0, 0]],
+    ['hola', 'dd2xu', 'hola', 'normal', [0, 0]],
+    ['hola', 'dddlu', 'hola', 'normal', [0, 0]],
+    ['hola', 'dddhu', 'hola', 'normal', [0, 0]],
+    ['hola', 'ddd0u', 'hola', 'normal', [0, 0]],
+    ['hola', 'ddd$u', 'hola', 'normal', [0, 0]],
+    ['hola', 'dddwu', 'hola', 'normal', [0, 0]],
+    ['hola', 'ddDu', 'hola', 'normal', [0, 0]],
+    ['hola', 'ddx.u', 'hola', 'normal', [0, 0]],
+    ['hola', 'ddd0.u', 'hola', 'normal', [0, 0]],
+    ['hola', 'dd.u', 'hola', 'normal', [0, 0]],
+    ['hola', 'dd"add"ap', '', 'normal', [0, 0]],
+    ['hola', 'ddvyddp', '', 'normal', [0, 0]],
+    ['hola', 'ddvdu', 'hola', 'normal', [0, 0]],
+    ['hola', 'ddVdu', 'hola', 'normal', [0, 0]],
+    ['hola', 'dd<C-v>du', 'hola', 'normal', [0, 0]],
+    ['hola', 'dd:d<CR>u', 'hola', 'normal', [0, 0]],
+    ['hola', 'dd:d<CR>p', '\nhola', 'normal', [1, 0]],
+    ['hola', 'ddcwZ<Esc>"1p', 'Z\nhola', 'normal', [1, 0]],
+    ['hola', 'ddccZ<Esc>p', 'Z\nhola', 'normal', [1, 0]],
+    ['hola', 'ddSZ<Esc>p', 'Z\nhola', 'normal', [1, 0]],
+    ['hola', 'ddCZ<Esc>p', 'Z\nhola', 'normal', [1, 0]],
+    ['hola', 'ddsZ<Esc>p', 'Z\nhola', 'normal', [1, 0]],
+    ['hola', 'ddvcZ<Esc>p', 'Z\nhola', 'normal', [1, 0]],
+    ['hola', 'ddVcZ<Esc>p', 'Z\nhola', 'normal', [1, 0]],
+    ['hola', 'ddDp', '\nhola', 'normal', [1, 0]],
+    ['hola', 'ddcwZ<Esc>u', '', 'normal', [0, 0]],
+    ['hola', 'ddcwZ<Esc>uu', 'hola', 'normal', [0, 0]],
+    ['hola', 'ddcwZ<Esc>uddp', '\nhola', 'normal', [1, 0]],
+    ['hola', 'ddiab<Esc>uddu', 'hola', 'normal', [0, 0]],
+    ['hola', 'ddiab<Esc>u<C-r>uddp', '\nhola', 'normal', [1, 0]],
+    ['hola', 'ddu<C-r>ddp', '\nhola', 'normal', [1, 0]],
+    ['hola', 'ddpuddu', 'hola', 'normal', [0, 0]],
+    ['hola', 'ddo<Esc>uddp', '\nhola', 'normal', [1, 0]],
+    ['hola', 'ddi<Esc>ddp', '\nhola', 'normal', [1, 0]],
+    ['hola', 'ddcw<Esc>ddp', '\nhola', 'normal', [1, 0]],
+    ['hola', 'dd>>ddp', '\nhola', 'normal', [1, 0]],
+    ['hola', 'ddguuddp', '\nhola', 'normal', [1, 0]],
+    ['hola', 'ddJddp', '\nhola', 'normal', [1, 0]],
+    ['hola', 'ddix<BS><Esc>ddp', '\n', 'normal', [1, 0]],
+    ['hola', 'xxxxddu', '', 'normal', [0, 0]],
+    ['hola\nx', 'ddddddu', 'x', 'normal', [0, 0]],
+    ['hola\nx', 'dddduu<C-r><C-r>ddu', 'x', 'normal', [0, 0]],
+    ['ab cd', '"_dd<C-v>ddwu', 'ab cd', 'normal', [0, 0]],
+    ['x', 'Vd<C-v>d""p', '\nx', 'normal', [1, 0]],
+    // `vp` con un registro por líneas parte la línea, pero en el buffer vacío la mitad de abajo no queda.
+    ['hola', 'ddvp', '\nhola', 'normal', [1, 0]],
+    ['hola', 'ddvP', '\nhola', 'normal', [1, 0]],
+    ['hola', 'ddvgp', '\nhola', 'normal', [1, 3]],
+    ['hola', 'ddvgP', '\nhola', 'normal', [1, 3]],
+    ['hola', 'ddv2gp', '\nhola\nhola', 'normal', [2, 3]],
+    ['hola', 'ddvpu', '', 'normal', [0, 0]],
+    ['hola', 'ddvpu<C-r>', '\nhola', 'normal', [0, 0]],
+    ['hola', 'yyxxxxv"0p', '\nhola\n', 'normal', [1, 0]],
+    // `:g/…/d` que borra todas las líneas también lo deja vacío, y en el buffer vacío no borra nada.
+    ['hola\nx', ':g/./d<CR>ddu', 'hola\nx', 'normal', [0, 0]],
+    ['hola\nx', ':g/./d<CR>Vdu', 'hola\nx', 'normal', [0, 0]],
+    ['hola\nx', ':g/./d<CR>dd.u', 'hola\nx', 'normal', [0, 0]],
+    ['hola\nx', ':g/./d<CR>u<C-r>ddu', 'hola\nx', 'normal', [0, 0]],
+    ['ab cd\nef gh\nij', ':v/zzz/d<CR>ddu', 'ab cd\nef gh\nij', 'normal', [0, 0]],
+    ['hola', 'dd:g/^/d<CR>p', '\nhola', 'normal', [1, 0]],
+    ['hola', 'dd:g/^/d<CR>u', 'hola', 'normal', [0, 0]],
+    // Un `dd` sobre una línea en blanco que no es el buffer vacío borra la línea y `U` la olvida, como en Vim.
+    ['hola', 'cc<Esc>dd:s/^/Z/<CR>U', 'Z', 'normal', [0, 0]],
+    ['hola', 'cc<Esc>dd:s/^/Z/<CR>Uu', '', 'normal', [0, 0]],
+    // Pegar en una sola línea vacía la guarda para `U`, aunque no sea el buffer vacío (`BUFEMPTY()`).
+    ['ab', 'yyddpU', '\nab', 'normal', [0, 0]],
+    ['ab', 'yyddPU', '\n', 'normal', [0, 0]],
+    ['ab', 'yyddPUU', 'ab\n', 'normal', [0, 0]],
+    ['ab', 'yydd2pU', '\nab\nab', 'normal', [0, 0]],
+    ['ab', 'yyddPxU', '\n', 'normal', [0, 0]],
+    ['ab', 'ylVpU', '', 'normal', [0, 0]],
+    ['ab', 'yyVpU', '', 'normal', [0, 0]],
+    ['ab\ncd', 'yjddddPxU', '\n', 'normal', [0, 0]],
+  ])('%j + %s', (text, keys, after, mode, cursor) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, mode, cursor]);
+  });
+
+  it('el borrado en el buffer vacío no toca ningún registro', () => {
+    const v = run('hola', 'dd"axdd');
+    expect(v.registers['a']).toBeUndefined();
+    expect(v.registers['"']).toEqual({ text: 'hola', linewise: true });
+    expect(v.registers['2']).toBeUndefined();
+  });
+});
