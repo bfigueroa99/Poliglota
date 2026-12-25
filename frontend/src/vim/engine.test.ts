@@ -6461,3 +6461,69 @@ describe('Dos registros seguidos (#207)', () => {
     expect(run('ab', 'yl9999"a9999"0p').text).toBe(run('ab', 'yl9999"0p').text);
   });
 });
+
+// Lo esperado sale de `loop.py vim` (Vim 9.1) con cada caso. Además, 2000 secuencias al azar con una cuenta antes de `v`,
+// `V` o `<C-v>`, después de operadores visuales de todo tipo, dieron lo mismo que Vim, salvo las que ya se apartaban sin
+// la cuenta (#207).
+describe('Una cuenta antes de v, V o <C-v> (#207)', () => {
+  const T = 'abcdef\nghijkl\nmnopqr\nstuvwx\nyz1234';
+  it.each<[string, string, string, Pos, string]>([
+    [T, '3V', T, [2, 0], 'visual-line'],
+    [T, '2v', T, [0, 1], 'visual'],
+    [T, '3<C-v>', T, [0, 2], 'visual-block'],
+    [T, '3Vd', 'stuvwx\nyz1234', [0, 0], 'normal'],
+    [T, '2vd', 'cdef\nghijkl\nmnopqr\nstuvwx\nyz1234', [0, 0], 'normal'],
+    [T, '3<C-v>jd', 'def\njkl\nmnopqr\nstuvwx\nyz1234', [0, 0], 'normal'],
+    [T, '$3vd', 'abcdeghijkl\nmnopqr\nstuvwx\nyz1234', [0, 5], 'normal'],
+    [T, '9v', T, [0, 6], 'visual'],
+    [T, '10V', T, [4, 0], 'visual-line'],
+    [T, 'G3Vd', 'abcdef\nghijkl\nmnopqr\nstuvwx', [3, 0], 'normal'],
+    ['\nab', '3vd', 'ab', [0, 0], 'normal'],
+    ['ab😀cd\nxy', '3vd', 'cd\nxy', [0, 0], 'normal'],
+    [T, '1vd', 'bcdef\nghijkl\nmnopqr\nstuvwx\nyz1234', [0, 0], 'normal'],
+    [T, 'vlld2v', 'def\nghijkl\nmnopqr\nstuvwx\nyz1234', [0, 3], 'visual'],
+    [T, 'vjd2v', 'hijkl\nmnopqr\nstuvwx\nyz1234', [3, 0], 'visual'],
+    [T, 'Vjd2V', 'mnopqr\nstuvwx\nyz1234', [2, 0], 'visual-line'],
+    [T, 'vlly1v', T, [0, 2], 'visual'],
+    [T, 'vjly2v', T, [3, 1], 'visual'],
+    [T, 'vjlyj2v', T, [4, 1], 'visual'],
+    [T, 'Vjd3v', 'mnopqr\nstuvwx\nyz1234', [2, 0], 'visual-line'],
+    [T, 'Vjd3<C-v>', 'mnopqr\nstuvwx\nyz1234', [2, 0], 'visual-line'],
+    [T, 'l<C-v>jld3v', 'adef\ngjkl\nmnopqr\nstuvwx\nyz1234', [4, 6], 'visual-block'],
+    [T, 'l<C-v>jld2<C-v>', 'adef\ngjkl\nmnopqr\nstuvwx\nyz1234', [3, 4], 'visual-block'],
+    [T, 'l<C-v>jld2V', 'adef\ngjkl\nmnopqr\nstuvwx\nyz1234', [3, 4], 'visual-block'],
+    [T, 'v$d03v', 'ghijkl\nmnopqr\nstuvwx\nyz1234', [0, 6], 'visual'],
+    [T, 'V$yj2V', T, [2, 6], 'visual-line'],
+    [T, 'l<C-v>j$y2v', T, [3, 6], 'visual-block'],
+    [T, 'vlJ2v', 'abcdef ghijkl\nmnopqr\nstuvwx\nyz1234', [0, 9], 'visual'],
+    [T, 'vlrx2v', 'xxcdef\nghijkl\nmnopqr\nstuvwx\nyz1234', [0, 3], 'visual'],
+    [T, 'vl:<CR>02v', T, [0, 3], 'visual'],
+    [T, 'vl<Esc>2v', T, [0, 2], 'visual'],
+    [T, 'vlp2v', 'cdef\nghijkl\nmnopqr\nstuvwx\nyz1234', [0, 3], 'visual'],
+    [T, 'vlIx<Esc>2v', 'xabcdef\nghijkl\nmnopqr\nstuvwx\nyz1234', [1, 0], 'visual-line'],
+    [T, 'vjlAx<Esc>2v', 'abcdef\nghxijkl\nmnopqr\nstuvwx\nyz1234', [4, 2], 'visual-line'],
+    [T, 'l<C-v>jlIx<Esc>2v', 'axbcdef\ngxhijkl\nmnopqr\nstuvwx\nyz1234', [3, 4], 'visual-block'],
+    [T, 'vjlg?2v', 'nopqrs\ntuijkl\nmnopqr\nstuvwx\nyz1234', [3, 1], 'visual'],
+    [T, 'vl\'_y2v', T, [0, 3], 'visual'],
+    [T, 'vly3v2v', T, [0, 5], 'normal'],
+    [T, 'vlyV2v', T, [0, 0], 'visual'],
+    [T, 'vlld.3v', '\nghijkl\nmnopqr\nstuvwx\nyz1234', [0, 0], 'visual'],
+    [T, 'wl<C-v>jIx<Esc>j4vJ3V', 'abcdef\ngxhijkl\nmxnopqr stuvwx yz1234', [2, 21], 'visual-block'],
+    ['a\tbc\nx', 'vly2v', 'a\tbc\nx', [0, 4], 'visual'],
+    ['😀ab\nxy', 'vly2v', '😀ab\nxy', [0, 4], 'visual'],
+    ['\t\tab\ncd', 'llvly02v', '\t\tab\ncd', [0, 1], 'visual'],
+    ['xyz\n\tabcdefghijkl\nq\tr', 'vyj2v', 'xyz\n\tabcdefghijkl\nq\tr', [1, 0], 'visual'],
+    ['xyz\n\tabcdefghijkl\nq\tr', 'vyjl02v', 'xyz\n\tabcdefghijkl\nq\tr', [1, 1], 'visual'],
+    ['abcd\nefgh\nijkl\nñandú pez', 'l<C-v>jyll3v', 'abcd\nefgh\nijkl\nñandú pez', [3, 5], 'visual-block'],
+    ['a\txbc\n😀ab\nxy\n\nñandú pez', '0vlAx<Esc>ll12<C-v>', 'a\txxbc\n😀ab\nxy\n\nñandú pez', [4, 3], 'visual-line'],
+    ['😀b\nxy\nzzzzzzzz', 'l<C-v>jy3v', '😀b\nxy\nzzzzzzzz', [2, 4], 'visual-block'],
+  ])('%j + %s', (text, keys, after, cursor, mode) => {
+    const v = run(text, keys);
+    expect([v.text, v.cursor, v.mode]).toEqual([after, cursor, mode]);
+  });
+
+  it('repetir con `.` no cambia lo que toma la cuenta', () => {
+    // `vlld` toma tres letras; `.` repite el borrado, y `2v` sigue tomando seis.
+    expect(run('abcdefghijkl', 'vlld.2v').cursor).toEqual([0, 5]);
+  });
+});
