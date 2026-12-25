@@ -27,6 +27,16 @@ describe('las metas de dos dispositivos: vale la última que se eligió', () => 
     for (const p of both(reached, setStreakGoal(phone, 14, at(5)))) expect(p.streakGoal).toEqual({ days: 14 });
   });
 
+  it('volver a elegir la misma meta no la da por cumplida con lo de antes', () => {
+    const on = (day: number) => new Date(2026, 11, day, 12);
+    const old: Progress = { ...setStreakGoal(emptyProgress(), 7, on(1)), streakGoal: { days: 7, reached: '2026-12-08' } };
+    const again = setStreakGoal(old, 7, on(20));
+    for (const p of both(old, again)) expect(p.streakGoal).toEqual({ days: 7 });
+    // Cumplida en el otro después de elegirla aquí, sí.
+    const later: Progress = { ...old, streakGoal: { days: 7, reached: '2026-12-21' } };
+    for (const p of both(later, again)) expect(p.streakGoal).toEqual({ days: 7, reached: '2026-12-21' });
+  });
+
   it('la meta diaria elegida llega a un navegador nuevo, y la última elección gana', () => {
     const phone = setDailyGoal(emptyProgress(), 100, at(0));
     for (const p of both(emptyProgress(), phone)) expect(p.dailyGoal).toBe(100);

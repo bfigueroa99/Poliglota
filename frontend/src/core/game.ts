@@ -299,13 +299,16 @@ function mergeDailyGoal(a: Progress, b: Progress): number {
 
 /**
  * La meta de racha de dos dispositivos: la última que se eligió, también si fue quitarla. Si es la misma, queda cumplida
- * aunque se cumpliera en el otro. Sin fechas, la de `mergeGoals`.
+ * aunque se cumpliera en el otro, salvo que eso fuera antes de volver a elegirla. Sin fechas, la de `mergeGoals`.
  */
 function mergeStreakGoal(a: Progress, b: Progress): StreakGoal | undefined {
   const from = newerGoal(a.goalsAt, b.goalsAt, 'streak');
   if (!from) return mergeGoals(a.streakGoal, b.streakGoal);
   const [last, other] = from === 'a' ? [a.streakGoal, b.streakGoal] : [b.streakGoal, a.streakGoal];
-  return last && other?.days === last.days ? mergeGoals(last, other) : last;
+  if (!last || !other?.reached || other.days !== last.days) return last;
+  const [chosen, before] = from === 'a' ? [a.goalsAt?.streak, b.goalsAt?.streak] : [b.goalsAt?.streak, a.goalsAt?.streak];
+  const counts = chosen === before || other.reached >= dayOf(new Date(chosen!));
+  return counts ? mergeGoals(last, other) : last;
 }
 
 export function dailyXp(p: Progress, now: Date): number {

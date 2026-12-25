@@ -47,6 +47,9 @@ describe('la primera vez', () => {
     await user.click(await screen.findByRole('button', { name: /^Python/ }));
     expect(screen.getByRole('group', { name: 'Meta diaria' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Empezar desde cero' })).toBeInTheDocument();
+    // Lo elegido lleva su fecha: así vale en los demás dispositivos de la cuenta.
+    await user.click(screen.getByRole('button', { name: /100 XP/ }));
+    expect(savedProgress()).toMatchObject({ dailyGoal: 100, goalsAt: { daily: expect.any(String) } });
   });
   it('la bienvenida dice, a la vista, que es gratis, sin anuncios, sin esperar y que el progreso es tuyo (issue #164)', async () => {
     localStorage.clear();

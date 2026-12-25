@@ -136,7 +136,9 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   con el progreso (`streakGoal`). La cumple la partida que lleva la racha hasta ella y que cuenta para la racha; el
   cierre lo celebra y el inicio ofrece las siguientes. No se apuesta nada (el desafío de racha de Duolingo se apuesta en
   gemas) ni da premios: es un compromiso. Si la racha se corta, la meta sigue en pie y se junta de nuevo. Entre dos
-  dispositivos queda la más larga.
+  dispositivos vale la última que se eligió, también si fue quitarla; la meta diaria sigue la misma regla. Cuándo se
+  eligió cada una va aparte (`goalsAt`, `core/goalTimes.ts`), porque de una meta quitada no queda dónde anotarlo. Entre
+  dos metas de racha sin fecha queda la más larga.
 - **Recuperar una racha perdida** (`core/streakRepair.ts`): Duolingo la vende en gemas o con Super, y en junio de 2026
   la regaló por tres lecciones seguidas. Aquí siempre es así: si se corta una racha de 3 días o más y faltaron 3 días o
   menos, el día de la vuelta (y solo ese) 3 partidas que cuenten para la racha la recuperan, como si un protector
