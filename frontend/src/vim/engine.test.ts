@@ -6956,3 +6956,36 @@ describe('el buffer vacío de Vim (`ML_EMPTY`), como en Vim 9.1 (#207)', () => {
     expect(v.registers['2']).toBeUndefined();
   });
 });
+
+describe('`<C-a>` y `<C-x>` sin número dejan un paso de deshacer, comparados con Vim 9.1 (#207)', () => {
+  // En normal, `op_addsub` llama a `u_save_cursor` y `prep_redo_cmd` antes de buscar el número: sin uno no cambia
+  // nada, pero el `u` siguiente deshace ese paso vacío (y no lo de antes), y `.` lo repite. Lo esperado sale de
+  // `loop.py vim`.
+  it.each<[string, string, string, Pos]>([
+    ['ab\n\ncd', 'xj<C-a>u', 'b\n\ncd', [1, 0]],
+    ['ab\n\ncd', 'xj<C-a>uu', 'ab\n\ncd', [0, 0]],
+    ['ab\n\ncd', 'xj<C-a>u<C-r>', 'b\n\ncd', [1, 0]],
+    ['ab\n\ncd', 'xjj<C-a>u', 'b\n\ncd', [2, 0]],
+    ['ab\n\ncd', 'xj<C-x>u', 'b\n\ncd', [1, 0]],
+    ['ab\n\ncd', 'xj5<C-a>u', 'b\n\ncd', [1, 0]],
+    ['ab\n\ncdef', 'xjjll<C-a>u', 'b\n\ncdef', [2, 2]],
+    ['ab\n\ncdef', 'xjjll<C-a>u<C-r>u', 'b\n\ncdef', [2, 2]],
+    ['ab\nzz', 'xj<C-a><C-a>uu', 'b\nzz', [1, 0]],
+    ['ab\nzz', 'xjqq<C-a>q@qu', 'b\nzz', [1, 0]],
+    ['ab\nzz', 'xj<C-a>ix<Esc>uu', 'b\nzz', [1, 0]],
+    ['ab\nzz', 'xji<C-o><C-a><Esc>u', 'b\nzz', [1, 0]],
+    // `.` repite el `3<C-a>` que no encontró número, no el `<C-a>` de antes.
+    ['1\nab', '<C-a>j3<C-a>k.', '5\nab', [0, 0]],
+    // En el buffer vacío también: `u` deshace el paso vacío y el buffer sigue vacío.
+    ['a\nb', 'dd<C-a>u', 'b', [0, 0]],
+    ['a', 'dd<C-a>u', '', [0, 0]],
+    // En visual, igual (el motor ya lo hacía).
+    ['ab\nzz', 'xjv<C-a>u', 'b\nzz', [1, 0]],
+    ['ab\nzz', 'xjvg<C-a>u', 'b\nzz', [1, 0]],
+    // Con número, como siempre.
+    ['ab\nz9', 'xj<C-a>u', 'b\nz9', [1, 0]],
+  ])('%j + %s', (text, keys, after, cursor) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', cursor]);
+  });
+});
