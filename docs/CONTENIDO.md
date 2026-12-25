@@ -225,7 +225,8 @@ que es el nombre de cada lenguaje o herramienta) y se ve si el jugador la pide; 
 - **`input`**: el jugador escribe. `answers` es la lista de respuestas aceptadas. Al comparar no importan las
   mayúsculas (salvo `caseSensitive: true`, que hace falta en Vim: `G` no es `g`) ni los espacios alrededor de
   símbolos (`x=5` vale por `x = 5`). En una pista de terminal (`syntax: "bash"`), las opciones de una letra (`-l`, `+x`)
-  sí se comparan con sus mayúsculas: `ls -A` va aparte de `ls -a`, si vale. En una pista de prosa (`syntax: "plain"`), en una respuesta de solo palabras
+  sí se comparan con sus mayúsculas: `ls -A` va aparte de `ls -a`, si vale. Lo que no es una opción (`%h`, que no es `%H`)
+  sigue necesitando `caseSensitive`. En una pista de prosa (`syntax: "plain"`), en una respuesta de solo palabras
   (letras, números y espacios), sin `code` ni `caseSensitive` y sin punto en ninguna respuesta, tampoco el punto final
   que pone el teclado del teléfono con el doble espacio (`negarte.` vale por `negarte`). Por eso, en una pista de prosa,
   una tecla u orden de Vim lleva `caseSensitive: true` (`dd.` borra dos líneas); `validateTrack` lo exige cuando la

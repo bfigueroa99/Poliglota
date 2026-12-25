@@ -18,11 +18,11 @@ export function normalizeAnswer(s: string, caseSensitive = false): string {
 }
 
 /**
- * Las opciones de una letra de un comando (`-la`, `+x`, `u+x`), como se escribieron: en la terminal, con otra caja son
+ * Las opciones de una letra de un comando (`-la`, `+x`, `u=rwx`), como se escribieron: en la terminal, con otra caja son
  * otra opción. `chmod +X` no deja ejecutar, `grep -V` dice la versión y `kubectl get pods -L` no filtra.
  */
 function shellOptions(s: string): string {
-  return (s.match(/(?<!\S)(?:-|[ugoa]*\+)[a-z]+/gi) ?? []).join(' ');
+  return (s.match(/(?<!\S)(?:-|[ugoa]*[+=])[a-z]+/gi) ?? []).join(' ');
 }
 
 /**

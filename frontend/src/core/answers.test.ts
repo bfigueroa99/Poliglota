@@ -29,7 +29,7 @@ describe('respuestas escritas', () => {
 
   it('en la terminal, una opción de una letra con otra caja es otra opción', () => {
     const bash = (answers: string[], value: string) => checkInput({ kind: 'input', prompt: 'Completa', explain: 'Opción.', answers }, value, 'bash');
-    for (const [answer, wrong] of [['+x', '+X'], ['u+x', 'u+X'], ['-v', '-V'], ['-d --name web1', '-D --name web1'], ['kubectl get pods -l app=recetas', 'kubectl get pods -L app=recetas'], ['git switch -c buscar', 'git switch -C buscar']]) {
+    for (const [answer, wrong] of [['+x', '+X'], ['u+x', 'u+X'], ['u=rwx', 'u=rwX'], ['-v', '-V'], ['-d --name web1', '-D --name web1'], ['kubectl get pods -l app=recetas', 'kubectl get pods -L app=recetas'], ['git switch -c buscar', 'git switch -C buscar']]) {
       expect(bash([answer], answer)).toBe(true);
       expect(bash([answer], wrong)).toBe(false);
     }

@@ -943,7 +943,8 @@
                 "git log --pretty=format:\"%h %s\"",
                 "git log --pretty=format:'%h %s'"
               ],
-              "placeholder": "Escribe el comando"
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
             },
             {
               "kind": "input",
@@ -1887,7 +1888,7 @@
             {
               "kind": "input",
               "prompt": "Escribe el comando que crea la rama `buscar` y te cambia a ella, en un solo paso.",
-              "explain": "`git switch -c buscar` (de *create*) crea la rama en el commit donde estás y mueve `HEAD` a ella: responde `Switched to a new branch 'buscar'`. Es lo mismo que `git branch buscar` seguido de `git switch buscar`. La forma antigua, `git checkout -b buscar`, también vale.",
+              "explain": "`git switch -c buscar` (de *create*) crea la rama en el commit donde estás y mueve `HEAD` a ella: responde `Switched to a new branch 'buscar'`. Es lo mismo que `git branch buscar` seguido de `git switch buscar`. La forma antigua, `git checkout -b buscar`, también vale. Con mayúscula, `-C` y `-B` pisan una rama que ya se llame así.",
               "hint": "Es `git switch` con una opción de una letra.",
               "answers": [
                 "git switch -c buscar",
