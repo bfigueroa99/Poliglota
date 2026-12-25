@@ -3122,3 +3122,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: iteracion; de turno, migration-safety (su regla de sumar sin renombrar: un campo opcional al lado, que una app vieja lee sin perder la meta)
 - Issues: sin pedidos
 - PR: #354
+
+## Loop 223 · ISSUE · 2026-12-25
+- Qué: una búsqueda que cae después de la última letra (`/$`) vuelve a ella, salvo en Visual y tras `<C-o>`: `d/$`, `c/$` e `y/$` dejan la última. Con el desplazamiento `e`, algo sin letras (`$`, `^`, `x*`) termina donde empieza y se cuenta como en `searchit`. Un `e` en cualquiera de varias búsquedas con `;` incluye la última letra para el operador, uno que pasa el final del texto queda después de la última letra, y `n` con un desplazamiento de líneas no se salta una coincidencia.
+- Por qué: #207, y el «Siguiente» del Loop 221.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`.
+  - `loop.py vim --casos` (Vim 9.1): 3000 casos al azar con patrones sin letras, 3000 iguales. 1197 de 1200 teclas comunes, 1097 de 1097 búsquedas (en `dev`, 1090) y 424 de 424 reemplazos.
+  - 38 pruebas nuevas en `engine.test.ts`; con el motor de `dev` fallan 21 de las 32 primeras.
+  - Puerta, tras la revisión: `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, unos 20.000 casos contra Vim 9.1). Sin bloqueos. Arreglado: el desplazamiento que pasa el final del texto (empeoraba una cadena de dos búsquedas) y tres condiciones sin prueba. Límites, que ya estaban: `d<C-v>/…` y `gn` con coincidencias vacías.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, testing-strategy (mirar qué no cubrían las pruebas: casos al azar solo de patrones sin letras, que sacaron los otros errores)
+- Issues: #207
+- PR: #355
+- Siguiente: de #207, `\n` en los patrones (`/a\nb`, `:%s/\n/, /`)
