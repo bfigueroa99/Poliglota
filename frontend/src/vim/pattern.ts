@@ -482,7 +482,7 @@ export function escapeVimLiteral(s: string): string {
   return s.replace(/[\\.*[\]^$~/]/g, '\\$&');
 }
 
-type ReplPart =
+export type ReplPart =
   | { kind: 'text'; text: string }
   | { kind: 'group'; n: number }
   | { kind: 'newline' }

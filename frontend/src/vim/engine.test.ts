@@ -5286,3 +5286,71 @@ it('`@:` de una línea que se llama a sí misma termina', () => {
   const v = run('hola\nb a', ':norm @:@:<CR>@:', [0, 0]);
   expect([v.text, v.mode]).toEqual(['hola\nb a', 'normal']);
 });
+
+describe('`:s///c` pregunta en cada coincidencia, comparado con Vim 9.1 (#207)', () => {
+  const TEXT = 'foo bar foo\nxx foo\n  foo foo\nend';
+  it.each<[string, string, Pos]>([
+    [':%s/foo/ab/gc<CR>yyyyy', 'ab bar ab\nxx ab\n  ab ab\nend', [2, 0]],
+    [':%s/foo/ab/gc<CR>ynynn', 'ab bar foo\nxx ab\n  foo foo\nend', [2, 6]],
+    [':%s/foo/ab/gc<CR>nyyyy', 'foo bar ab\nxx ab\n  ab ab\nend', [2, 0]],
+    [':%s/foo/ab/c<CR>yyn', 'ab bar foo\nxx ab\n  foo foo\nend', [2, 2]],
+    [':%s/foo/ab/c<CR>nnn', TEXT, [2, 2]],
+    [':%s/foo/ab/gc<CR>nq', TEXT, [0, 8]],
+    [':%s/foo/ab/gc<CR>y<Esc>', 'ab bar foo\nxx foo\n  foo foo\nend', [0, 7]],
+    [':%s/foo/ab/gc<CR>nyyq<C-c>', 'foo bar ab\nxx ab\n  foo foo\nend', [2, 2]],
+    [':%s/foo/ab/gc<CR>yl', 'ab bar ab\nxx foo\n  foo foo\nend', [0, 0]],
+    [':%s/foo/ab/gc<CR>na', 'foo bar ab\nxx ab\n  ab ab\nend', [2, 2]],
+    [':%s/foo/ab/gc<CR>zN yq', 'ab bar foo\nxx foo\n  foo foo\nend', [0, 7]],
+    [':%s/foo/a\\rb/gc<CR>yynny', 'a\nb bar a\nb\nxx foo\n  foo a\nb\nend', [5, 0]],
+    [':%s/foo/a\\rb/gc<CR>yq', 'a\nb bar foo\nxx foo\n  foo foo\nend', [1, 6]],
+    [':%s/$/!/gc<CR>nyq', 'foo bar foo\nxx foo!\n  foo foo\nend', [2, 8]],
+    [':s/foo/ab/cc<CR>', 'foo bar foo\nxx ab\n  foo foo\nend', [1, 0]],
+    [':%s/zz/ab/c<CR>x', 'foo bar foo\nxx oo\n  foo foo\nend', [1, 3]],
+  ])('responder: %s', (keys, text, cursor) => {
+    const v = run(TEXT, keys, [1, 3]);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+
+  it.each<[string, string, Pos]>([
+    [':%s/foo/ab/c|d<CR>yyy', 'ab bar foo\nxx ab\nend', [2, 0]],
+    [':%s/foo/ab/c|d<CR>q', 'xx foo\n  foo foo\nend', [0, 0]],
+    [':%s/foo/ab/c|d<CR>yq', 'ab bar foo\n  foo foo\nend', [1, 2]],
+    [':%s/foo/ab/gc<CR>n<Esc>j', TEXT, [1, 3]],
+    [':%s/foo/ab/gc<CR>nyyq``', 'foo bar ab\nxx ab\n  foo foo\nend', [1, 3]],
+    [':%s/foo/ab/gc<CR>nyyq`]', 'foo bar ab\nxx ab\n  foo foo\nend', [3, 0]],
+    [':%s/foo/ab/gc<CR>yyq`.', 'ab bar ab\nxx foo\n  foo foo\nend', [0, 0]],
+  ])('lo que sigue al `|`, la columna y las marcas: %s', (keys, text, cursor) => {
+    const v = run(TEXT, keys, [1, 3]);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+
+  it.each<[string, string, Pos]>([
+    [':%s/foo/ab/gc<CR>yyyqu', 'ab bar ab\nxx foo\n  foo foo\nend', [1, 0]],
+    [':%s/foo/ab/gc<CR>yyyquu', TEXT, [0, 0]],
+    [':%s/foo/ab/gc<CR>yyau', 'ab bar ab\nxx foo\n  foo foo\nend', [1, 0]],
+    [':%s/foo/ab/gc<CR>yyyquu<C-r>', 'ab bar ab\nxx foo\n  foo foo\nend', [0, 0]],
+    [':%s/foo/ab/gc|d<CR>yyyqu', 'ab bar ab\nxx ab\n  foo foo\nend', [2, 2]],
+    [':d|%s/foo/ab/gc<CR>nqu', TEXT, [1, 0]],
+    [':s/foo/ab/c<CR>yj&', 'foo bar foo\nxx ab\n  ab foo\nend', [2, 2]],
+    [':s/foo/ab/c<CR>y:s/x/Z/&<CR>y', 'foo bar foo\nZx ab\n  foo foo\nend', [1, 0]],
+    ['qa:s/foo/ab/c<CR>yj0q@a', 'foo bar foo\nxx ab\n  ab foo\nend', [3, 0]],
+    ['qa:s/foo/ab/c<CR><C-c>xq2G@a', 'foo bar foo\nxx oo\n  foo foo\nend', [1, 0]],
+    ['qa:%s/foo/ab/gc<CR>nqq2G@a', TEXT, [0, 8]],
+  ])('deshacer, repetir y macros: %s', (keys, text, cursor) => {
+    const v = run(TEXT, keys, [1, 3]);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+
+  it('mientras pregunta, el cursor está en la coincidencia, se ve lo que ya cambió y dice qué tecla hace qué', () => {
+    const v = run(TEXT, ':%s/foo/a&/gc<CR>');
+    expect(v.message).toBe('¿Cambio «foo» por «afoo»? y: sí · n: no · a: todas · l: esta y termino · q: termino');
+    v.type('y');
+    expect([v.text.split('\n')[0], v.cursor]).toEqual(['afoo bar foo', [0, 9]]);
+    v.type('q');
+    expect(v.message).toBe('');
+  });
+
+  it('dentro de `:g` no pregunta: cambia todo', () => {
+    expect(run(TEXT, ':g/xx/s/foo/ab/c<CR>').text).toBe('foo bar foo\nxx ab\n  foo foo\nend');
+  });
+});
