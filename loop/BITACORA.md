@@ -3212,3 +3212,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #360
 - Siguiente: con la letra del navegador al 200 % a 320 px, `#nivel-etica-y-profesion--marcos-eticos` (397 px), `#pista-computacion-grafica` (386) y `#pista-seguridad` (359)
+
+## Loop 229 · ISSUE · 2026-12-25
+- Qué: el registro `.` (lo último que se escribió): `".p`, `".P`, `".gp` y `".gP` lo vuelven a escribir con su cuenta, también tras `<C-o>`; `<C-r>.` lo pone al insertar y en la línea de comandos, y `@.` lo corre. Borrar o copiar en él falla. `:delm` borra marcas sueltas, rangos (`a-d`, `A-Z`) y `^ . [ ] < >`, y `:delm!` las de minúscula con la lista de cambios.
+- Por qué: #207, y el «Siguiente» del Loop 227. `".p` decía que el registro estaba vacío y `:delm` no era un comando.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 4917`.
+  - `loop.py vim --casos` (Vim 9.1): 400 casos al azar de marcas, `".p`, `<C-r>.` y `:delm`, con `--set ai`: 372 iguales; los 28 distintos miran `` `. `` o `g;` tras insertar, que ya diferían en `dev` (`axy<Esc>0`.`: Vim [0,1], el editor [0,2]).
+  - 164 casos nuevos en `engine.test.ts` con lo que dejó Vim; con el motor de `dev` fallan 98 de los 153 primeros, y los 10 de `<C-o>` fallan sin su arreglo.
+  - En la primera puerta, rojo de carga: `src/screens/profile/DeleteAccount.test.tsx` pasa aislado.
+  - Puerta, tras la revisión: `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con unos 170 casos contra Vim 9.1. Arreglado: `<C-o>".p` salía de insertar. Quedan: `:put .` y `".p` sobre una selección (dicen que no se puede), `A<C-o>".P` sin nada escrito no retrocede el cursor como Vim, el cursor de `:s` cuando `<C-r>.` trae un Enter, y `".dd` (como `":dd`) no lleva el cursor a la columna 0.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, cazar-bugs (sus clases de entrada, bordes y lotes que se cortan a mitad, dieron los casos de `:delm` con un error a mitad y de `".p` con una cuenta enorme); saltadas, performance-optimization (nada que pese) y security-review (no toca cuentas ni lo que se dibuja)
+- Issues: #207
+- PR: #361
+- Siguiente: `:put .` y `".p` sobre una selección, y `<C-v>` al insertar
