@@ -27,6 +27,20 @@ describe('respuestas escritas', () => {
     expect(checkInput(input, 'callar.', 'plain')).toBe(false);
   });
 
+  it('en la terminal, una opción de una letra con otra caja es otra opción', () => {
+    const bash = (answers: string[], value: string) => checkInput({ kind: 'input', prompt: 'Completa', explain: 'Opción.', answers }, value, 'bash');
+    for (const [answer, wrong] of [['+x', '+X'], ['u+x', 'u+X'], ['u=rwx', 'u=rwX'], ['-v', '-V'], ['-d --name web1', '-D --name web1'], ['kubectl get pods -l app=recetas', 'kubectl get pods -L app=recetas'], ['git switch -c buscar', 'git switch -C buscar']]) {
+      expect(bash([answer], answer)).toBe(true);
+      expect(bash([answer], wrong)).toBe(false);
+    }
+    // Lo demás sigue sin mirar mayúsculas ni espacios de más, y cada variante vale con las suyas.
+    expect(bash(['git commit -m "Corrige el puerto"'], 'Git commit  -m "corrige el puerto"')).toBe(true);
+    expect(bash(['cp -r fotos respaldo', 'cp -R fotos respaldo'], 'cp -R fotos respaldo')).toBe(true);
+    expect(bash(['ls -a'], 'ls-a')).toBe(false);
+    // Fuera de la terminal no es una opción.
+    expect(checkInput({ kind: 'input', prompt: 'Completa', explain: 'Resta.', answers: ['-x'] }, '-X', 'sql')).toBe(true);
+  });
+
   it('no ignora el punto final en el código, en una orden ni cuando alguna respuesta lleva punto', () => {
     // En un hueco de código, `5.` es otro valor que `5` (un float en Rust).
     const code = { kind: 'input', prompt: 'Completa', explain: 'Cinco.', code: 'let x = ___;', answers: ['5'] } as const;

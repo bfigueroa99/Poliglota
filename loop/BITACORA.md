@@ -3137,3 +3137,17 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #355
 - Siguiente: de #207, `\n` en los patrones (`/a\nb`, `:%s/\n/, /`)
+
+## Loop 224 · CONTENIDO · 2026-12-25
+- Qué: en las pistas de terminal, las opciones de una letra (`-v`, `+x`, `u=rwx`) se comparan con sus mayúsculas (`shellOptions` en `core/answers.ts`). Bash (9 ejercicios) y Git (7) aceptan más respuestas que hacen lo mismo, y cinco explicaciones dicen qué hace la otra caja.
+- Por qué: la corrección no miraba mayúsculas, y `chmod +X`, `grep -V`, `docker run -D` o `kubectl get pods -L` se daban por buenas. En Bash ningún ejercicio llevaba `caseSensitive`. Al revés, `ls -lA` o `cp -a` se marcaban como error.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`.
+  - Cada respuesta nueva, corrida en un directorio o un repo recién hecho y comparada con la primera: misma salida y mismos archivos, ramas y registro.
+  - `answers.test.ts` tiene la regla con 7 pares; sin el cambio, falla. `src/content`: en verde.
+  - Puerta, tras la revisión: `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Sin bloqueos. Arreglado: dos respuestas nuevas abrían el mismo hueco (`%H` por `%h`, `u=rwX` por `u=rwx`), y la explicación de `git switch -c` no decía por qué `-C` no vale. Límite: una opción larga con mayúsculas (`--STAGED`) sigue pasando.
+- Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, ux-copy (qué pasó, por qué y cómo se arregla: la explicación dice qué hace la mayúscula); saltada, motion-foundations (no hay animación)
+- Issues: sin pedidos
+- PR: #356

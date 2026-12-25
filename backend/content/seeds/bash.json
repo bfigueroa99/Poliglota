@@ -170,14 +170,19 @@
             {
               "kind": "input",
               "prompt": "Escribe el comando que lista lo que hay en la carpeta actual, incluidos los archivos ocultos.",
-              "explain": "`ls -a` (*all*) muestra también los archivos y carpetas cuyo nombre empieza con un punto. Sin esa opción, `ls` los esconde.",
+              "explain": "`ls -a` (*all*) muestra también los archivos y carpetas cuyo nombre empieza con un punto. Sin esa opción, `ls` los esconde. `ls -A` hace lo mismo sin `.` ni `..`.",
               "hint": "Es `ls` con una opción de una sola letra.",
               "answers": [
                 "ls -a",
                 "ls -la",
                 "ls -al",
                 "ls --all",
-                "ls -a ."
+                "ls -a .",
+                "ls -A",
+                "ls -lA",
+                "ls -Al",
+                "ls --almost-all",
+                "ls . -a"
               ],
               "placeholder": "Escribe el comando"
             },
@@ -283,7 +288,14 @@
                 "head -n 3 lista.txt",
                 "head -3 lista.txt",
                 "head -n3 lista.txt",
-                "head --lines=3 lista.txt"
+                "head --lines=3 lista.txt",
+                "head --lines 3 lista.txt",
+                "head lista.txt -n 3",
+                "head -n 3 < lista.txt",
+                "cat lista.txt | head -n 3",
+                "cat lista.txt | head -3",
+                "sed -n '1,3p' lista.txt",
+                "sed -n 1,3p lista.txt"
               ],
               "placeholder": "Escribe el comando"
             },
@@ -329,7 +341,9 @@
               "code": "tail ___ servidor.log",
               "answers": [
                 "-f",
-                "--follow"
+                "--follow",
+                "-F",
+                "--follow=name"
               ]
             },
             {
@@ -391,14 +405,21 @@
             {
               "kind": "input",
               "prompt": "Escribe el comando que copia la carpeta `fotos`, con todo lo que tiene adentro, a una carpeta nueva llamada `respaldo`.",
-              "explain": "`cp` por sí solo no copia carpetas; con `-r` (*recursive*) copia la carpeta y todo su contenido. El orden es origen primero y destino después.",
+              "explain": "`cp` por sí solo no copia carpetas; con `-r` (*recursive*) copia la carpeta y todo su contenido. El orden es origen primero y destino después. `cp -a` copia igual y además conserva fechas y permisos.",
               "hint": "`cp` necesita una opción para copiar carpetas.",
               "answers": [
                 "cp -r fotos respaldo",
                 "cp -R fotos respaldo",
                 "cp -r fotos respaldo/",
                 "cp -R fotos respaldo/",
-                "cp --recursive fotos respaldo"
+                "cp --recursive fotos respaldo",
+                "cp -a fotos respaldo",
+                "cp -a fotos respaldo/",
+                "cp --archive fotos respaldo",
+                "cp -r fotos/ respaldo",
+                "cp -R fotos/ respaldo",
+                "cp -r fotos/ respaldo/",
+                "cp -R fotos/ respaldo/"
               ],
               "placeholder": "Escribe el comando"
             },
@@ -500,7 +521,12 @@
                 "tail -n 20 error.log",
                 "tail -20 error.log",
                 "tail -n20 error.log",
-                "tail --lines=20 error.log"
+                "tail --lines=20 error.log",
+                "tail --lines 20 error.log",
+                "tail error.log -n 20",
+                "tail -n 20 < error.log",
+                "cat error.log | tail -n 20",
+                "cat error.log | tail -20"
               ],
               "placeholder": "Escribe el comando"
             },
@@ -672,7 +698,8 @@
               "explain": "`2>` redirige el canal 2, la salida de errores. Los archivos encontrados siguen saliendo por la pantalla, y los «Permiso denegado» van a `errores.txt`.",
               "code": "find / -name \"*.conf\" ___ errores.txt",
               "answers": [
-                "2>"
+                "2>",
+                "2>>"
               ]
             },
             {
@@ -964,10 +991,11 @@
             {
               "kind": "input",
               "prompt": "Completa para ver solo las líneas que **no** contienen `debug`.",
-              "explain": "`-v` invierte la búsqueda: muestra las líneas que no contienen el patrón. Sirve para quitar el ruido de un registro.",
+              "explain": "`-v` invierte la búsqueda: muestra las líneas que no contienen el patrón. Sirve para quitar el ruido de un registro. Con mayúscula, `-V` solo dice la versión de `grep`.",
               "code": "grep ___ debug app.log",
               "answers": [
-                "-v"
+                "-v",
+                "--invert-match"
               ]
             },
             {
@@ -1429,7 +1457,7 @@
             {
               "kind": "input",
               "prompt": "Completa para poder ejecutar el script con `./respaldo.sh`.",
-              "explain": "`+x` agrega el permiso de ejecución. Sin él, `./respaldo.sh` responde `Permission denied`, aunque el archivo tenga shebang. En números, `755` significa lectura, escritura y ejecución para ti, y lectura y ejecución para los demás.",
+              "explain": "`+x` agrega el permiso de ejecución. Sin él, `./respaldo.sh` responde `Permission denied`, aunque el archivo tenga shebang. En números, `755` significa lectura, escritura y ejecución para ti, y lectura y ejecución para los demás. Va en minúscula: `+X` solo da ejecución a las carpetas y a lo que ya la tenía.",
               "code": "chmod ___ respaldo.sh",
               "answers": [
                 "+x",
@@ -1438,7 +1466,16 @@
                 "755",
                 "744",
                 "700",
-                "775"
+                "775",
+                "ug+x",
+                "+rx",
+                "a+rx",
+                "u+rwx",
+                "u=rwx",
+                "0755",
+                "711",
+                "777",
+                "500"
               ]
             },
             {
@@ -1886,7 +1923,8 @@
               "code": "if [[ ___ \"$config\" ]]; then\n    echo \"uso $config\"\nfi",
               "answers": [
                 "-f",
-                "-e"
+                "-e",
+                "-a"
               ]
             },
             {
