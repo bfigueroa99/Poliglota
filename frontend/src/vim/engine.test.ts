@@ -6552,3 +6552,92 @@ describe('Una cuenta antes de v, V o <C-v> (#207)', () => {
     expect([v.text, v.cursor, v.mode]).toEqual([after, cursor, mode]);
   });
 });
+
+// Lo esperado sale de `loop.py vim` (Vim 9.1) con cada caso, salvo los mensajes, que son del editor.
+describe('Registros que solo se leen al borrar y cambiar, y un `p` que no pega (#207)', () => {
+  const T = 'uno dos tres\ncuatro cinco\nseis';
+  const I = '  uno dos\n  tres';
+  it.each<[string, string, string, string, Pos]>([
+    [T, '":cwXX<Esc>', 'XXuno dos tres\ncuatro cinco\nseis', 'normal', [0, 1]],
+    [T, '"/cwXX<Esc>', 'XXuno dos tres\ncuatro cinco\nseis', 'normal', [0, 1]],
+    [T, '".cwXX<Esc>', 'XXuno dos tres\ncuatro cinco\nseis', 'normal', [0, 1]],
+    [T, '"%cwXX<Esc>', 'XXuno dos tres\ncuatro cinco\nseis', 'normal', [0, 1]],
+    [T, '/dos<CR>":cbZ<Esc>', 'Zuno dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, '/dos<CR>":cjZ<Esc>', 'uno Zdos tres\ncuatro cinco\nseis', 'normal', [0, 4]],
+    [T, '/dos<CR>":3cwZ<Esc>', 'uno Zdos tres\ncuatro cinco\nseis', 'normal', [0, 4]],
+    [T, '/dos<CR>":cc7<Esc>', '7uno dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, '/dos<CR>":S7<Esc>', '7uno dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, '$":C9<Esc>', 'uno dos tre9s\ncuatro cinco\nseis', 'normal', [0, 11]],
+    [T, '$":s9<Esc>', 'uno dos tre9s\ncuatro cinco\nseis', 'normal', [0, 11]],
+    [T, 'o<Esc>":cw9<Esc>', 'uno dos tres\n9\ncuatro cinco\nseis', 'normal', [1, 0]],
+    [T, 'o<Esc>":C9<Esc>', 'uno dos tres\n9\ncuatro cinco\nseis', 'normal', [1, 0]],
+    [T, 'o<Esc>":s9<Esc>', 'uno dos tres\n9\ncuatro cinco\nseis', 'normal', [1, 0]],
+    [T, '"_":cwQ<Esc>', 'Quno dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, '"a":cwQ<Esc>', 'Quno dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, ':s/o/O/<CR>":cwYY<Esc>u', 'unO dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, '/dos<CR>":db', 'uno dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, '/dos<CR>":X', 'uno dos tres\ncuatro cinco\nseis', 'normal', [0, 3]],
+    [T, '/dos<CR>":dd', 'uno dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, '/dos<CR>":dj', 'uno dos tres\ncuatro cinco\nseis', 'normal', [0, 4]],
+    [T, '/dos<CR>":yb', 'uno dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, '/dos<CR>":yy', 'uno dos tres\ncuatro cinco\nseis', 'normal', [0, 4]],
+    [T, '/dos<CR>":Y', 'uno dos tres\ncuatro cinco\nseis', 'normal', [0, 4]],
+    [T, '$":X', 'uno dos tres\ncuatro cinco\nseis', 'normal', [0, 10]],
+    [T, '"%dw', 'uno dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, '"%x', 'uno dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, '"%dd', 'uno dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, '"%D', 'uno dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, ':s/o/O/<CR>"%dwu', 'uno dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, 'iHOLA<Esc>":dw.', 'HOLAuno dos tres\ncuatro cinco\nseis', 'normal', [0, 3]],
+    [T, 'x":dw.', 'no dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, '/dos<CR>":cwZ<Esc>w.', 'uno Zdos tres\ncuatro cinco\nseis', 'insert', [0, 9]],
+    [T, '/dos<CR>":cwZ<Esc>w.<Esc>', 'uno Zdos tres\ncuatro cinco\nseis', 'normal', [0, 8]],
+    [T, 'qa":cwXX<Esc>Wq@a', 'XXuno dos tres\ncuatro cinco\nseis', 'insert', [0, 6]],
+    [T, ':norm ":cwZ<CR>.', 'uno dos tres\ncuatro cinco\nseis', 'insert', [0, 0]],
+    [T, 'dddd"ap.', 'seis', 'normal', [0, 0]],
+    [T, 'dddd"ap..', 'seis', 'normal', [0, 0]],
+    [T, 'dd"zp.', 'cuatro cinco\nseis', 'normal', [0, 0]],
+    [T, 'dd"Ap.', 'cuatro cinco\nseis', 'normal', [0, 0]],
+    [T, 'dd"ap2.', 'cuatro cinco\nseis', 'normal', [0, 0]],
+    [T, 'dd"ap"ayy.', 'cuatro cinco\ncuatro cinco\nseis', 'normal', [1, 0]],
+    [T, 'x"apu', 'no dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, 'x"ap.uu', 'no dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, 'x"Apu', 'no dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, 'x"agPu', 'no dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, 'x":pu', 'uno dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, 'x":p.', 'no dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, 'x"%pu', 'uno dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, 'x"%p.', 'no dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, 'dd"%P.', 'cuatro cinco\nseis', 'normal', [0, 0]],
+    [T, 'xj"apkU', 'uno dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, 'gP"1JU', 'uno dos tres cuatro cinco\nseis', 'normal', [0, 12]],
+    [T, 'yiw"%p', 'uno dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, 'yiw"#p', 'uno dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, 'yiw"#P', 'uno dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, 'x"#dw$p', 'dos tresno \ncuatro cinco\nseis', 'normal', [0, 10]],
+    [T, 'x"#dw"#p', 'dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, 'x"#dw"1p', 'dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [T, 'x"#yw"0p', 'nno o dos tres\ncuatro cinco\nseis', 'normal', [0, 3]],
+    [T, '"#dd', 'cuatro cinco\nseis', 'normal', [0, 0]],
+    [T, '"#x.', 'o dos tres\ncuatro cinco\nseis', 'normal', [0, 0]],
+    [I, 'w":cc9<Esc>', '  9uno dos\n  tres', 'normal', [0, 2]],
+    [I, 'w":dd', '  uno dos\n  tres', 'normal', [0, 2]],
+    [I, 'w":S9<Esc>', '  9uno dos\n  tres', 'normal', [0, 2]],
+  ])('%s con %s', (text, keys, after, mode, cursor) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, mode, cursor]);
+  });
+
+  it('`c` en un registro que solo se lee avisa, pero escribe', () => {
+    const v = run('uno dos', '":cw');
+    expect(v.message).toBe('El registro : solo se lee: ponlo con p');
+    expect(v.mode).toBe('insert');
+    expect(run('uno dos', '"%cwZ<Esc>').text).toBe('Zuno dos');
+  });
+
+  it('`%` y `#` son registros: `"%p` no pega nada y `"#dw` guarda en `"0`', () => {
+    expect(parseNormal(['"', '%', 'p'])).toMatchObject({ reg: '%', action: 'p' });
+    expect(parseNormal(['"', '#', 'd', 'w'])).toMatchObject({ reg: '#', op: 'd' });
+    expect(run('uno dos', 'yiw"%p').message).toBe('El registro % está vacío');
+  });
+});

@@ -312,7 +312,7 @@ export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
   while (keys[i] === '"') {
     if (i + 1 >= keys.length) return 'incomplete';
     reg = keys[i + 1];
-    if (!/^[a-zA-Z0-9"_:/.-]$/.test(reg)) return 'invalid';
+    if (!/^[a-zA-Z0-9"_:/.%#-]$/.test(reg)) return 'invalid';
     const [c2, j] = parseCount(keys, i + 2);
     if (c2 !== null) count = Math.min(MAX_COUNT, (count ?? 1) * c2);
     i = j;
@@ -621,7 +621,9 @@ export class Vim {
    * última línea (`nv_join` recorta la cuenta a una línea y `do_join` guarda igual): el `u` siguiente deshace ese paso
    * vacío.
    */
-  private emptyDelete: 'undo' | 'redo' | null = null;
+  private emptyDelete: 'undo' | 'redo' | 'step' | null = null;
+  /** Un `c` en un registro que solo se lee (`":cw`) entró a insertar sin borrar: si es dentro de `.`, ahí se queda. */
+  private refusedInsert = false;
   /**
    * La inserción en curso la empezó un `c`: al salir deja su paso de deshacer aunque no haya cambiado nada (`cl<Esc>`
    * en una línea vacía), como Vim, donde `op_change` guarda el deshacer antes de entrar a insertar.
@@ -835,12 +837,11 @@ export class Vim {
 
     this.opStart = null;
     this.emptyDelete = null;
+    this.refusedInsert = false;
     this.unkept = false;
     // `0` y `^` (`nv_beginline` de Vim) olvidan que el cursor estaba al final antes de un `<C-o>`: en una línea de un
     // carácter, `A<C-o>0` vuelve a escribir antes de él.
     if (this.restartEdit && (p.motion === '0' || p.motion === '^' || p.motion === 'Home')) this.restartEdit.eol = false;
-    // `":` y `"/` solo se leen: borrar o copiar en ellos no hace nada, y falla.
-    if (WRITES_REGISTER.has(p.op ?? p.action ?? '') && this.refusesWrite(p.reg)) return;
     if (p.op) this.execOperator(p);
     else if (p.action) this.execAction(p);
     else if (p.motion) this.moveBy(p.motion, p.arg, p.count);
@@ -859,9 +860,10 @@ export class Vim {
     }
     // Un `d` sobre nada no cambia el texto, pero Vim lo cuenta igual: `.` lo repite (`prep_redo`) y deja un paso de
     // deshacer vacío (`u_save_cursor` en `op_delete`), así que el `u` siguiente no deshace lo de antes.
-    if (!sameLines(before.lines, this.lines) || this.emptyDelete === 'undo') {
-      // Un cambio que dejó la línea igual (`guu` en minúsculas) también la guarda.
-      if (sameLines(before.lines, this.lines)) this.keepLine(before.cursor[0], this.lines[before.cursor[0]], before.cursor);
+    if (!sameLines(before.lines, this.lines) || this.emptyDelete === 'undo' || this.emptyDelete === 'step') {
+      // Un cambio que dejó la línea igual (`guu` en minúsculas) también la guarda; un `p` que no pegó nada no guarda
+      // ninguna (`u_save` de cero líneas), y `U` sigue con la de antes.
+      if (sameLines(before.lines, this.lines) && this.emptyDelete !== 'step') this.keepLine(before.cursor[0], this.lines[before.cursor[0]], before.cursor);
       this.pushUndo(before);
       if (repeatable) this.lastChange = redoOf(p);
     } else if (this.emptyDelete === 'redo' && repeatable) this.lastChange = redoOf(p);
@@ -1691,6 +1693,9 @@ export class Vim {
     const from: Pos = p.double ? this.cursor : range.start;
     const opStart = cmpPos(from, after) <= 0 ? from : after;
     this.opStart = opStart;
+    if (WRITES_REGISTER.has(op) && readOnlyReg(p.reg)) {
+      return this.refuseOperator(op, p.reg, op === 'y' && (p.double || p.motion === '_') ? this.cursor : opStart);
+    }
     if (p.motion && REG_ONE_MOTIONS.has(p.motion)) range.regOne = true;
     this.applyOperator(op, range, p.reg);
     // `y` y los de mayúsculas dejan el cursor donde empezó el rango: `y'a` y `ygg`, donde llegó el movimiento si es
@@ -2142,6 +2147,8 @@ export class Vim {
     regOne = false,
   ): void {
     if (reg === '_') return;
+    // `"#dw` y `"#yw` guardan en `"0`, como `get_yank_register` de Vim con un nombre que no es de ningún registro.
+    if (reg === '#') reg = '0';
     const fresh: Register = block ? { text, linewise, block } : { text, linewise };
     let value = fresh;
     if (reg && /^[A-Z]$/.test(reg)) {
@@ -2199,11 +2206,11 @@ export class Vim {
         return;
       case 'C':
         // Con cuenta, `C` es `c$` hasta otra línea aunque esta esté vacía: `2C` en la última línea falla, como en Vim.
-        if (this.lineLen() === 0 && n === 1) this.startInsert('c', 1, this.cursor);
+        if (this.lineLen() === 0 && n === 1) this.emptyChange(p.reg);
         else this.applyMotionOp('c', '$', n, p.reg);
         return;
       case 's':
-        if (this.lineLen() === 0) this.startInsert('c', 1, this.cursor);
+        if (this.lineLen() === 0) this.emptyChange(p.reg);
         else this.applyMotionOp('c', 'l', n, p.reg);
         return;
       case 'S': {
@@ -2213,6 +2220,7 @@ export class Vim {
         const end = range.end[0];
         const after: Pos = [end, this.fnb(end)];
         this.opStart = cmpPos(this.cursor, after) <= 0 ? this.cursor : after;
+        if (readOnlyReg(p.reg)) return this.refuseOperator('c', p.reg, this.opStart);
         this.applyOperator('c', { ...range, start: this.cursor }, p.reg);
         return;
       }
@@ -2239,16 +2247,21 @@ export class Vim {
       case 'Y': {
         const range = this.countLines(n);
         if (!range) return this.fail();
+        if (readOnlyReg(p.reg)) return this.refuseOperator('y', p.reg, this.cursor);
         this.applyOperator('y', { ...range, start: this.cursor }, p.reg);
         return;
       }
       case 'p':
       case 'P':
         this.put(regName(p.reg), n, a === 'P');
+        // Un `p` que no pega nada (`"ap` con `"a` vacío) es igual lo que repite `.`: Vim anota el comando
+        // (`prep_redo_cmd`) antes de mirar el registro, así que `dd"ap.` no vuelve a borrar.
+        this.afterFailedPut(p.reg);
         return;
       case 'gp':
       case 'gP':
         this.put(regName(p.reg), n, a === 'gP', undefined, true);
+        this.afterFailedPut(p.reg);
         return;
       case 'J':
       case 'gJ': {
@@ -2418,7 +2431,8 @@ export class Vim {
 
   private applyMotionOp(op: string, motion: string, count: number, reg: string | null): void {
     const range = this.motionRange(op, motion, undefined, count);
-    if (range) this.applyOperator(op, range, reg);
+    if (range && readOnlyReg(reg)) this.refuseOperator(op, reg, cmpPos(range.start, range.end) <= 0 ? range.start : range.end);
+    else if (range) this.applyOperator(op, range, reg);
     else this.fail();
   }
 
@@ -2565,6 +2579,7 @@ export class Vim {
       this.repeatVisual(lc, lc.visual);
       return;
     }
+    let refused = false;
     const n = count ?? lc.count;
     // Como `start_redo` de Vim: `.` después de `"1p` usa `"2p`, y así hasta `"9` (`"1pu.u.` recorre lo borrado).
     if (lc.reg && /^[1-8]$/.test(lc.reg)) lc.reg = String(Number(lc.reg) + 1);
@@ -2573,9 +2588,12 @@ export class Vim {
     this.depth++;
     for (const k of keys) {
       this.process(k);
+      refused ||= this.refusedInsert;
       if (this.failed) break;
     }
-    if (this.inserting) this.process('Esc');
+    // Un `":cw` que se repite pita al borrar y Vim vacía lo que quedaba por repetir (`beep_flush`), también el `<Esc>`:
+    // entra a insertar y ahí se queda.
+    if (this.inserting && !(refused && this.failed)) this.process('Esc');
     this.depth--;
   }
 
@@ -3443,10 +3461,40 @@ export class Vim {
 
   /** Si el registro es de los que solo se leen: avisa y falla. */
   private refusesWrite(reg: string | null): boolean {
-    if (reg !== ':' && reg !== '/' && reg !== '.') return false;
+    if (!readOnlyReg(reg)) return false;
     this.message = `El registro ${reg} solo se lee: ponlo con p`;
     this.fail();
     return true;
+  }
+
+  /**
+   * Un operador del modo normal en un registro que solo se lee (`":dw`, `"/cw`, `".yy`), como `do_pending_operator` de
+   * Vim: el movimiento ya corrió y el cursor queda donde empieza lo que tomó (`":db` vuelve al principio de la palabra),
+   * pero `op_delete` y `op_yank` fallan sin tocar el texto. `c` igual entra a insertar ahí (`op_change` sigue después de
+   * `op_delete`), y `d`, como un borrado de nada, queda como lo que repite `.`, sin paso de deshacer.
+   */
+  private refuseOperator(op: string, reg: string | null, at: Pos): void {
+    this.refusesWrite(reg);
+    this.setCursor(at);
+    if (op === 'c') {
+      this.startInsert('c', 1, at);
+      this.refusedInsert = true;
+    } else if (op === 'd') this.emptyDelete = 'redo';
+  }
+
+  /**
+   * Un `p` que no pegó nada es igual lo que repite `.`: Vim anota el comando (`prep_redo_cmd`) antes de mirar el registro,
+   * así que `dd"ap.` no vuelve a borrar. Con un registro común vacío, `do_put` además deja un paso de deshacer vacío
+   * (`x"apu` no deshace la `x`); `:`, `/`, `%` y `#` salen antes (`get_spec_reg`), sin él.
+   */
+  private afterFailedPut(reg: string | null): void {
+    if (this.failed) this.emptyDelete = reg !== null && ':/%#'.includes(reg) ? 'redo' : 'step';
+  }
+
+  /** `C` o `s` en una línea vacía: no hay nada que borrar, y se escribe. En un registro que solo se lee, falla igual. */
+  private emptyChange(reg: string | null): void {
+    if (readOnlyReg(reg)) this.refuseOperator('c', reg, this.cursor);
+    else this.startInsert('c', 1, this.cursor);
   }
 
   /**
@@ -3454,6 +3502,8 @@ export class Vim {
    * teclas, como Vim: Backspace es un carácter más): solo se leen.
    */
   private readRegister(name: string): Register | undefined {
+    // `%` y `#` son el nombre del archivo y el del anterior: aquí no hay archivo, y en Vim sin nombre no pegan nada.
+    if (name === '%' || name === '#') return undefined;
     if (name !== ':' && name !== '/' && name !== '.') return this.registers[name];
     const text =
       name === '/' ? this.lastSearch?.pattern : name === '.' ? keysToText(this.lastInserted) : this.lastCmdline?.slice(1, -1).join('');
@@ -6123,6 +6173,11 @@ function splitBar(line: string): [string, string | null] {
     command += line[i];
   }
   return [command, null];
+}
+
+/** Los registros que solo se leen, como `valid_yank_reg` de Vim al escribir: `:`, `/`, `.` y `%`. */
+function readOnlyReg(reg: string | null): boolean {
+  return reg === ':' || reg === '/' || reg === '.' || reg === '%';
 }
 
 /** El registro que se lee: sin nombre es `""`, y con mayúscula, el de la minúscula (`"Ap` pega `a`). */
