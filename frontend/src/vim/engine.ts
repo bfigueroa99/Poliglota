@@ -2605,21 +2605,124 @@ export class Vim {
     this.noteChange([this.row, first], [this.row, this.lineLen()], [this.row + 1, 0]);
   }
 
-  /** `<C-a>` y `<C-x>` en normal: suma `delta` al número en o después del cursor. Dice si encontró uno. */
+  /**
+   * `<C-a>` y `<C-x>` en normal, como `do_addsub` de Vim con su `nrformats` de siempre (`bin,octal,hex`): suma `delta`
+   * al número en o después del cursor y dice si encontró uno. `0x1f` y `0b101` se leen en su base aunque el cursor esté
+   * en medio, un número que empieza en `0` con solo dígitos del 0 al 7 es octal (`007` pasa a `010`), y los ceros de
+   * adelante se conservan para que el número no cambie de largo (`0x0f` pasa a `0x10`). Las cuentas son de 64 bits sin
+   * signo, como en Vim: `0x0` con `<C-x>` da `0xffffffffffffffff`, y un decimal que se pasa da la vuelta con su signo.
+   */
   private increment(delta: number): boolean {
     const line = this.lines[this.row];
-    const re = /-?\d+/g;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(line)) !== null) {
-      if (m.index + m[0].length > this.col) {
-        const value = String(Number(m[0]) + delta);
-        this.lines[this.row] = line.slice(0, m.index) + value + line.slice(m.index + m[0].length);
-        this.setCursor([this.row, m.index + value.length - 1]);
-        this.noteChange([this.row, m.index], [this.row, m.index + value.length - 1], [this.row, 0]);
-        return true;
+    const isDigit = (i: number) => i >= 0 && i < line.length && line[i] >= '0' && line[i] <= '9';
+    const isBin = (i: number) => line[i] === '0' || line[i] === '1';
+    const isHex = (i: number) => i >= 0 && i < line.length && /[0-9a-f]/i.test(line[i]);
+    const hexAt = (c: number) => c > 0 && (line[c] === 'x' || line[c] === 'X') && line[c - 1] === '0' && isHex(c + 1);
+    const binAt = (c: number) => c > 0 && (line[c] === 'b' || line[c] === 'B') && line[c - 1] === '0' && isBin(c + 1);
+    // Primero, si el cursor está en un hexadecimal o un binario, después de su `0x`: hacia atrás por sus dígitos.
+    let col = this.col;
+    while (col > 0 && isBin(col)) col--;
+    while (col > 0 && isHex(col)) col--;
+    // `0b1` también son dígitos hexadecimales: si no quedó en un `0x`, vuelve a buscar solo por dígitos decimales.
+    if (!hexAt(col)) {
+      col = this.col;
+      while (col > 0 && isDigit(col)) col--;
+    }
+    if (hexAt(col) || binAt(col)) col--;
+    else {
+      // Si no, el primer dígito desde el cursor, y hacia atrás hasta el principio del número.
+      col = this.col;
+      while (col < line.length && !isDigit(col)) col++;
+      while (col > 0 && isDigit(col - 1)) col--;
+    }
+    if (!isDigit(col)) return false;
+    const firstDigit = line[col];
+    let negative = col > 0 && line[col - 1] === '-';
+    if (negative) col--;
+    const num = this.readNumber(line, negative ? col + 1 : col);
+    let { length } = num;
+    const { pre } = num;
+    if (negative) length++;
+    // El `-` de un hexadecimal, un binario o un octal no es parte del número: se queda como está.
+    if (pre && negative) {
+      col++;
+      length--;
+      negative = false;
+    }
+    const MAX = (1n << 64n) - 1n;
+    const old = num.value;
+    let n = old;
+    const subtract = (delta < 0) !== negative;
+    const step = BigInt(Math.abs(delta));
+    if (!num.overflow) n = (subtract ? n - step : n + step) & MAX;
+    // Un decimal que da la vuelta cambia de signo, como en Vim.
+    if (!pre) {
+      if (subtract ? n > old : n < old) {
+        n = subtract ? (1n + (n ^ MAX)) & MAX : n ^ MAX;
+        negative = !negative;
+      }
+      if (n === 0n) negative = false;
+    }
+    const text = line.slice(col, col + length);
+    // Las letras del número dicen si el hexadecimal se escribe en mayúsculas: manda la última (`0XAb` pasa a `0Xac`).
+    let upper = false;
+    for (const ch of text) if (/[a-z]/i.test(ch)) upper = ch !== ch.toLowerCase();
+    let width = text.startsWith('-') ? length - 1 : length;
+    let head = negative ? '-' : '';
+    if (pre) {
+      head += '0';
+      width--;
+    }
+    if (pre === 'x' || pre === 'X' || pre === 'b' || pre === 'B') {
+      head += pre;
+      width--;
+    }
+    const base = pre === 'x' || pre === 'X' ? 16 : pre === 'b' || pre === 'B' ? 2 : pre === '0' ? 8 : 10;
+    let digits = n.toString(base);
+    if (upper) digits = digits.toUpperCase();
+    // Los ceros de adelante se conservan, salvo en un decimal, que con ellos parecería octal.
+    if (firstDigit === '0' && pre !== '') digits = digits.padStart(width, '0');
+    const value = head + digits;
+    this.lines[this.row] = line.slice(0, col) + value + line.slice(col + length);
+    this.setCursor([this.row, col + value.length - 1]);
+    this.noteChange([this.row, col], [this.row, col + value.length - 1], [this.row, 0]);
+    return true;
+  }
+
+  /**
+   * Lee un número sin signo desde `at`, como `vim_str2nr` con `bin,octal,hex`: `pre` es `x`/`X`, `b`/`B`, `0` (octal) o
+   * nada (decimal). Si no cabe en 64 bits, queda en el máximo y `overflow` lo dice.
+   */
+  private readNumber(line: string, at: number): { pre: string; length: number; value: bigint; overflow: boolean } {
+    const MAX = (1n << 64n) - 1n;
+    let pre = '';
+    let re = /^\d+/;
+    let skip = 0;
+    if (line[at] === '0') {
+      const p = line[at + 1] ?? '';
+      if ((p === 'x' || p === 'X') && /[0-9a-f]/i.test(line[at + 2] ?? '')) {
+        pre = p;
+        re = /^[0-9a-f]+/i;
+        skip = 2;
+      } else if ((p === 'b' || p === 'B') && /[01]/.test(line[at + 2] ?? '')) {
+        pre = p;
+        re = /^[01]+/;
+        skip = 2;
+      } else {
+        // `0`, `08` y `0129` no son octales: hace falta otro dígito y que ninguno pase de 7.
+        const run = /^\d+/.exec(line.slice(at))![0];
+        if (run.length > 1 && /^[0-7]+$/.test(run)) {
+          pre = '0';
+          re = /^[0-7]+/;
+          skip = 1;
+        }
       }
     }
-    return false;
+    const digits = re.exec(line.slice(at + skip))![0];
+    const radix = pre === 'x' || pre === 'X' ? '0x' : pre === 'b' || pre === 'B' ? '0b' : pre === '0' ? '0o' : '';
+    const value = BigInt(radix + digits);
+    const overflow = value > MAX;
+    return { pre, length: skip + digits.length, value: overflow ? MAX : value, overflow };
   }
 
   /**

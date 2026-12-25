@@ -3350,3 +3350,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #369
 - Siguiente: `<C-a>` y `<C-x>` en visual (el motor se queda en visual sin sumar) y con hexadecimales (`0x1f`); `g-`, `g+` y `:undo N`; `<C-a>` escrito en la línea de `:normal`; y lo que dejó el Loop 236: `:normal dd` con `U` y el cursor de un `X`, `D`, `Y` o `V…d` visual rechazado
+
+## Loop 238 · ISSUE · 2026-12-25
+- Qué: `<C-a>` y `<C-x>` en normal con hexadecimales, binarios y octales, como `do_addsub` de Vim con su `nrformats` de siempre (`bin,octal,hex`). `0x1f` y `0b101` se leen en su base aunque el cursor esté en medio, `007` es octal (pasa a `010`) y `08` o `0009` siguen decimales. Los ceros de adelante se conservan (`0x0f` → `0x10`, `0100` → `0077`). La última letra decide las mayúsculas (`0XAb` → `0Xac`, `0xAB` → `0xAC`). El `-` delante de un hexadecimal no es su signo. Las cuentas son de 64 bits sin signo: `0x0` con `<C-x>` da `0xffffffffffffffff`, y un decimal que se pasa da la vuelta con su signo. Antes el motor sumaba solo decimales: `0x1f` + `<C-a>` daba `0x2f`.
+- Por qué: #207, y el «Siguiente» del Loop 237 (`<C-a>` y `<C-x>` con hexadecimales, `0x1f`). `<C-a>` en visual, `g-`, `g+`, `:undo N` y `<C-a>` en la línea de `:normal` quedan para otra iteración.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 5967`.
+  - `loop.py vim --casos` (Vim 9.1, `-Nu NONE`): 1500 casos al azar con prefijos, signos, letras y cuentas mezclados, más `.` y `u`. Con el motor de `dev`, 336 distintos de Vim; con la rama, 0.
+  - 47 casos nuevos en `engine.test.ts` con lo que dejó Vim. Con el `engine.ts` de `dev` fallan 36; con la rama pasan los 47.
+  - Puerta: `verificar: VERDE (145 s)` con `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con 323 casos borde escritos a mano (prefijos raros, signos, octales límite, desbordes de 64 bits, multibyte delante, el cursor en cada columna, macros, `u`, `U`, `.`), 3000 al azar y 42 de marcas `` `[ `` `` `] `` y `g;`: 0 diferencias con Vim 9.1. Sin hallazgos. Anotó dos cosas menores: `MAX` se define dos veces, y la cuenta tope de 9999 ya era distinta de Vim antes de este cambio.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, error-handling (nada que cambiar: sin `catch` ni fallas silenciosas); saltadas, idempotency-and-side-effects (no toca progreso ni datos guardados) y click-path-audit (sin pantallas)
+- Issues: #207
+- PR: #370
+- Siguiente: `<C-a>` y `<C-x>` en visual (el motor se queda en visual sin sumar), con `g<C-a>`; `g-`, `g+` y `:undo N`; `<C-a>` escrito en la línea de `:normal`; y lo que dejó el Loop 236: `:normal dd` con `U` y el cursor de un `X`, `D`, `Y` o `V…d` visual rechazado
