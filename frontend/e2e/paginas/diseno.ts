@@ -57,6 +57,49 @@ export async function chicos(page: Page, minimo: number): Promise<string[]> {
   }, minimo);
 }
 
+/**
+ * Los controles que otro control tapa en parte: tocarlos cerca del borde aprieta el de al lado. Con el centro de cada uno
+ * en la pantalla, mira nueve puntos de su caja. Lo fijo (el pie, la barra) no cuenta: la página se desplaza por debajo.
+ */
+export async function pisados(page: Page): Promise<string[]> {
+  return page.locator('main').evaluate((main) => {
+    const CONTROL = 'button, a[href], input, select, textarea, summary';
+    const nombre = (el: Element) => (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 40);
+    const arriba = window.scrollY;
+    const fuera: string[] = [];
+    for (const el of main.querySelectorAll<HTMLElement>(CONTROL)) {
+      if (el.getBoundingClientRect().width === 0 || el.closest('.feedback')) continue;
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const caja = el.getBoundingClientRect();
+      const otro = [0.1, 0.5, 0.9]
+        .flatMap((x) => [0.1, 0.5, 0.9].map((y) => document.elementFromPoint(caja.left + caja.width * x, caja.top + caja.height * y)))
+        .map((encima) => encima?.closest(CONTROL))
+        .find((encima) => encima && encima !== el && !encima.closest('.feedback, .topbar, .topnav') && !el.contains(encima) && !encima.contains(el));
+      if (otro) fuera.push(`«${nombre(otro)}» tapa parte de «${nombre(el)}»`);
+    }
+    window.scrollTo({ top: arriba, behavior: 'instant' });
+    return fuera;
+  });
+}
+
+/** Los controles que, al recibir el foco, quedan debajo de una barra o de un pie fijos (WCAG 2.4.11). */
+export async function tapadosConFoco(page: Page): Promise<string[]> {
+  return page.locator('main').evaluate((main) => {
+    const fuera: string[] = [];
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    for (const el of main.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, summary, [tabindex="0"]')) {
+      if (el.getBoundingClientRect().width === 0) continue;
+      el.focus();
+      if (document.activeElement !== el) continue; // deshabilitado
+      const caja = el.getBoundingClientRect();
+      const encima = document.elementFromPoint(caja.left + caja.width / 2, caja.top + caja.height / 2);
+      const fijo = encima?.closest('.feedback, .topbar, .topnav');
+      if (!encima || (fijo && !fijo.contains(el))) fuera.push((el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 40));
+    }
+    return fuera;
+  });
+}
+
 /** axe-core, el de node_modules: nada se trae de afuera. */
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 
