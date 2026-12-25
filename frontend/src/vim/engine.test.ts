@@ -6924,6 +6924,17 @@ describe('el buffer vacío de Vim (`ML_EMPTY`), como en Vim 9.1 (#207)', () => {
     ['hola', 'ddvpu', '', 'normal', [0, 0]],
     ['hola', 'ddvpu<C-r>', '\nhola', 'normal', [0, 0]],
     ['hola', 'yyxxxxv"0p', '\nhola\n', 'normal', [1, 0]],
+    // `:g/…/d` que borra todas las líneas también lo deja vacío, y en el buffer vacío no borra nada.
+    ['hola\nx', ':g/./d<CR>ddu', 'hola\nx', 'normal', [0, 0]],
+    ['hola\nx', ':g/./d<CR>Vdu', 'hola\nx', 'normal', [0, 0]],
+    ['hola\nx', ':g/./d<CR>dd.u', 'hola\nx', 'normal', [0, 0]],
+    ['hola\nx', ':g/./d<CR>u<C-r>ddu', 'hola\nx', 'normal', [0, 0]],
+    ['ab cd\nef gh\nij', ':v/zzz/d<CR>ddu', 'ab cd\nef gh\nij', 'normal', [0, 0]],
+    ['hola', 'dd:g/^/d<CR>p', '\nhola', 'normal', [1, 0]],
+    ['hola', 'dd:g/^/d<CR>u', 'hola', 'normal', [0, 0]],
+    // Un `dd` sobre una línea en blanco que no es el buffer vacío borra la línea y `U` la olvida, como en Vim.
+    ['hola', 'cc<Esc>dd:s/^/Z/<CR>U', 'Z', 'normal', [0, 0]],
+    ['hola', 'cc<Esc>dd:s/^/Z/<CR>Uu', '', 'normal', [0, 0]],
     // Pegar en una sola línea vacía la guarda para `U`, aunque no sea el buffer vacío (`BUFEMPTY()`).
     ['ab', 'yyddpU', '\nab', 'normal', [0, 0]],
     ['ab', 'yyddPU', '\n', 'normal', [0, 0]],

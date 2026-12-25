@@ -899,7 +899,8 @@ export class Vim {
     if (!sameLines(before.lines, this.lines) || before.empty !== this.bufEmpty() || this.emptyDelete === 'undo' || this.emptyDelete === 'step') {
       // Un cambio que dejó la línea igual (`guu` en minúsculas) también la guarda; un `p` que no pegó nada no guarda
       // ninguna (`u_save` de cero líneas), y `U` sigue con la de antes.
-      if (sameLines(before.lines, this.lines) && this.emptyDelete !== 'step') this.keepLine(before.cursor[0], this.lines[before.cursor[0]], before.cursor);
+      // Un `dd` que solo vació el buffer ya olvidó la línea (`deleteLines`): no se guarda otra vez.
+      if (sameLines(before.lines, this.lines) && before.empty === this.bufEmpty() && this.emptyDelete !== 'step') this.keepLine(before.cursor[0], this.lines[before.cursor[0]], before.cursor);
       this.pushUndo(before);
       if (repeatable) this.lastChange = redoOf(p);
     } else if (this.emptyDelete === 'redo' && repeatable) this.lastChange = redoOf(p);
@@ -6003,10 +6004,15 @@ export class Vim {
     if (/^d(elete)?$/.test(command.trimEnd())) {
       // Como un `:d` por cada línea, de arriba hacia abajo: cada una corre los registros numerados y queda en `"1` la
       // última (`:g/o/d` deja la última borrada en `""` y en `"1`, y la anterior en `"2`).
+      // En el buffer vacío cada `:d` sale antes de todo: ni registro ni paso de deshacer.
+      if (this.bufEmpty()) return;
       this.exUndoAt ??= [rows[0], this.fnb(rows[0])];
       for (const r of rows) this.store(null, this.lines[r], true, 'delete');
       for (const r of [...rows].reverse()) this.splice(r, 1);
-      if (this.lines.length === 0) this.lines = [''];
+      if (this.lines.length === 0) {
+        this.lines = [''];
+        this.emptyBuf = true;
+      }
       // El cursor queda donde lo deja el último `:d`: en la línea que ocupó el lugar de la última borrada.
       const at = rows[rows.length - 1] - (rows.length - 1);
       this.noteChange([at, 0], [at, 0]);
