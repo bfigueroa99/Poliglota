@@ -65,6 +65,9 @@ interface VisualMarks {
   end: Pos;
   mode: 'visual' | 'visual-line' | 'visual-block';
   want: number;
+  /** `:delm <` y `:delm >` borran una punta de la selección (`vi_start` y `vi_end` de Vim): `gv` ya no la vuelve a hacer. */
+  noStart?: boolean;
+  noEnd?: boolean;
 }
 
 /** Un bloque visual: filas y columnas de la pantalla, incluidas. `right` es `Infinity` cuando llega al final de cada línea (`$`). */
@@ -119,6 +122,8 @@ type MotionType = 'exclusive' | 'inclusive' | 'linewise';
 const MAX_JUMPS = 100;
 /** Cuántas teclas repite `<C-a>`: dos seguidas en una macro doblan lo escrito cada vez. */
 const MAX_AGAIN = 10_000;
+// Las teclas que ponen un registro en normal.
+const PUTS = new Set(['p', 'P', 'gp', 'gP']);
 
 /** Lo más largo que puede quedar un reemplazo de `:s` con sus `~`. */
 const MAX_REPLACEMENT = 10_000;
@@ -304,7 +309,7 @@ export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
   if (keys[i] === '"') {
     if (i + 1 >= keys.length) return 'incomplete';
     reg = keys[i + 1];
-    if (!/^[a-zA-Z0-9"_:/-]$/.test(reg)) return 'invalid';
+    if (!/^[a-zA-Z0-9"_:/.-]$/.test(reg)) return 'invalid';
     i += 2;
   }
   const [c2, j] = parseCount(keys, i);
@@ -628,7 +633,8 @@ export class Vim {
   private jumpAt = 1;
   /** Dónde fue el último cambio (la marca `.`) y dónde empieza y termina lo último cambiado, puesto o copiado (`[` y `]`). */
   private lastEdit: Pos | null = null;
-  private span: [Pos, Pos] | null = null;
+  /** `[` y `]`. `:delm` puede borrar una sola. */
+  private span: [Pos | null, Pos | null] | null = null;
   /** La lista de cambios, para `g;` y `g,`: uno por paso de deshacer que caiga en otra línea, y en cuál se está parado. */
   private edits: Pos[] = [];
   private editAt = 0;
@@ -809,6 +815,11 @@ export class Vim {
   private execNormal(p: Parsed): void {
     let before = this.snapshot();
     const selfManaged = p.action === 'u' || p.action === 'U' || p.action === 'C-r' || p.action === '.' || p.action === '@' || p.action === '&' || p.action === 'g&';
+    // `".p` vuelve a escribir lo último que se escribió, como `stuff_inserted` de Vim: sus teclas se anotan solas.
+    if (PUTS.has(p.action ?? '') && regName(p.reg) === '.') {
+      this.putInserted(p.action === 'P' || p.action === 'gP', p.count ?? 1, p.action!.startsWith('g'));
+      return;
+    }
 
     this.opStart = null;
     this.emptyDelete = null;
@@ -927,6 +938,15 @@ export class Vim {
     if (name === '.') return this.lastEdit;
     if (name === '[' || name === ']') return this.span && this.span[name === '[' ? 0 : 1];
     const v = this.lastVisual;
+    if ((name === '<' || name === '>') && v && (v.noStart || v.noEnd)) {
+      // Como `getmark` de Vim: sin una de las puntas, las dos marcas son la que queda.
+      const start = v.noStart ? null : v.start;
+      const end = v.noEnd ? null : v.end;
+      const p = start ?? end;
+      if (!p) return null;
+      if (v.mode !== 'visual-line') return p;
+      return name === '<' ? [p[0], 0] : [p[0], Infinity];
+    }
     if ((name === '<' || name === '>') && v) {
       const [first, last] = this.ordered(v.start, v.end);
       if (v.mode !== 'visual-line') return name === '<' ? first : last;
@@ -952,8 +972,9 @@ export class Vim {
     this.edits = this.edits.map((p) => to(p) ?? [at, p[1]]);
     this.lastEdit = this.lastEdit && to(this.lastEdit);
     if (this.span) {
-      const [a, b] = [to(this.span[0]), to(this.span[1])];
-      this.span = a && b ? [a, b] : null;
+      const [a, b] = this.span.map((p) => p && to(p));
+      // Una punta que ya no estaba (`:delm [`) sigue sin estar; si la línea de la otra se borró, se pierden las dos.
+      this.span = (a || !this.span[0]) && (b || !this.span[1]) ? [a, b] : null;
     }
     this.jump = this.jump && to(this.jump);
     this.insertMark = this.insertMark && to(this.insertMark);
@@ -2625,7 +2646,8 @@ export class Vim {
 
   private playMacro(reg: string | null, n: number): void {
     if (!reg) return;
-    const keys = reg === ':' ? this.lastCmdline : this.registerKeys(reg);
+    // `@.` corre lo último que se escribió como comandos, como Vim.
+    const keys = reg === ':' ? this.lastCmdline : reg === '.' ? (this.lastInserted.length ? this.lastInserted : undefined) : this.registerKeys(reg);
     // `@:` sin una línea de `:` antes es un error (E30): corta la macro o el `:normal` que lo trae.
     if (reg === ':' && !keys) return this.fail();
     if (!keys || this.depth > 20) return;
@@ -3361,18 +3383,61 @@ export class Vim {
     if (this.row === this.insStop[0] && this.col < this.insStop[1]) this.insStop = [this.row, this.col];
   }
 
+  /**
+   * `".p` y sus parientes, como `do_put` de Vim con el registro `.`: no pone un texto, sino que entra a insertar (`a`, o
+   * `i` con `P`), vuelve a escribir lo último que se escribió, tecla por tecla y tantas veces como diga la cuenta, y sale.
+   * Así `u` lo deshace de una vez, `.` lo repite y lo escrito pasa a ser lo último. Con `gp`, el cursor queda después.
+   */
+  private putInserted(before: boolean, n: number, after: boolean): void {
+    const keys = this.lastInserted;
+    if (keys.length === 0) {
+      this.message = 'Todavía no escribiste nada que poner';
+      this.fail();
+      return;
+    }
+    // Lo escrito puede traer otro `".p` (con `<C-o>`): se corta, como un registro que se trae a sí mismo.
+    if (this.regDepth > 20) return this.fail();
+    if (keys.length * n > MAX_AGAIN) {
+      this.message = 'Lo último que escribiste es demasiado largo para repetirlo aquí';
+      this.fail();
+      return;
+    }
+    // Tras `<C-o>`, el Esc de lo que se vuelve a escribir no corta la vuelta a insertar: en Vim son teclas metidas,
+    // como las de una macro.
+    const restart = this.restartEdit;
+    this.regDepth++;
+    try {
+      const all = [before ? 'i' : 'a', ...Array.from({ length: n }, () => keys).flat(), 'Esc'];
+      if (after && this.lineLen(this.row) > 0) all.push('l');
+      for (const key of all) {
+        this.process(key);
+        if (this.failed) break;
+      }
+    } finally {
+      this.regDepth--;
+    }
+    if (restart && !this.restartEdit && this.mode === 'normal' && !this.failed) {
+      this.restartEdit = restart;
+      this.restartInsert();
+    }
+  }
+
   /** Si el registro es de los que solo se leen: avisa y falla. */
   private refusesWrite(reg: string | null): boolean {
-    if (reg !== ':' && reg !== '/') return false;
+    if (reg !== ':' && reg !== '/' && reg !== '.') return false;
     this.message = `El registro ${reg} solo se lee: ponlo con p`;
     this.fail();
     return true;
   }
 
-  /** Lo que tiene un registro. `:` es el último comando y `/`, la última búsqueda: solo se leen. */
+  /**
+   * Lo que tiene un registro. `:` es el último comando, `/` la última búsqueda y `.` lo último que se escribió (con sus
+   * teclas, como Vim: Backspace es un carácter más): solo se leen.
+   */
   private readRegister(name: string): Register | undefined {
-    if (name !== ':' && name !== '/') return this.registers[name];
-    const text = name === '/' ? this.lastSearch?.pattern : this.lastCmdline?.slice(1, -1).join('');
+    if (name !== ':' && name !== '/' && name !== '.') return this.registers[name];
+    const text =
+      name === '/' ? this.lastSearch?.pattern : name === '.' ? keysToText(this.lastInserted) : this.lastCmdline?.slice(1, -1).join('');
     return text ? { text, linewise: false } : undefined;
   }
 
@@ -3382,6 +3447,11 @@ export class Vim {
    * un registro vacío o desconocido no escribe nada (la tecla se consume igual).
    */
   private insertRegister(name: string): void {
+    // `<C-r>.` vuelve a escribir lo último tecla por tecla, como `<C-a>` (`insert_reg` de Vim llama a `stuff_inserted`).
+    if (name === '.') {
+      this.insertAgain();
+      return;
+    }
     let text: string | undefined;
     if ([...name].length === 1) {
       const reg = this.readRegister(regName(name));
@@ -3473,7 +3543,7 @@ export class Vim {
   private reselectVisual(): void {
     const v = this.lastVisual;
     // Si la selección empezaba en una línea que ya no existe (se borraron las de abajo), Vim falla.
-    if (!v || v.start[0] > this.last) {
+    if (!v || v.start[0] > this.last || v.noStart || v.noEnd) {
       this.fail();
       return;
     }
@@ -4280,7 +4350,13 @@ export class Vim {
   }
 
   private visualOperator(op: string, reg: string | null, undoAt?: Pos, shift?: number, n = 1): void {
-    if (WRITES_REGISTER.has(op) && this.refusesWrite(reg)) {
+    // `".p` sobre una selección todavía no: Vim la borra y después escribe lo último como una inserción aparte.
+    const insertedPut = PUTS.has(op) && regName(reg) === '.';
+    if (insertedPut) {
+      this.message = 'Sobre una selección no se pone lo último que escribiste: sal con Esc y usa ".p';
+      this.fail();
+    }
+    if (insertedPut || (WRITES_REGISTER.has(op) && this.refusesWrite(reg))) {
       const { start } = this.selection!;
       this.exitVisual();
       this.setCursor(start);
@@ -4544,9 +4620,9 @@ export class Vim {
   }
 
   /**
-   * Lo que trae `<C-r>` a la línea de comandos: un registro (con sus saltos de línea como `^M`), `/` y `:` (la última
-   * búsqueda y el último comando), y lo que hay bajo el cursor del texto: `<C-w>` la palabra, `<C-a>` hasta los blancos
-   * y `<C-l>` la línea.
+   * Lo que trae `<C-r>` a la línea de comandos: un registro (con sus saltos de línea como `^M`), `/`, `:` y `.` (la
+   * última búsqueda, el último comando y lo último escrito), y lo que hay bajo el cursor del texto: `<C-w>` la palabra,
+   * `<C-a>` hasta los blancos y `<C-l>` la línea.
    */
   private cmdlineRegister(name: string): string {
     const line = this.lines[this.row];
@@ -4557,6 +4633,8 @@ export class Vim {
     }
     if (name === '/') return this.lastSearch?.pattern ?? '';
     if (name === ':') return this.lastCmdline?.slice(1, -1).join('') ?? '';
+    // `.` es lo último que se escribió, con sus teclas como texto: un Enter entra como `\r`.
+    if (name === '.') return this.readRegister('.')?.text ?? '';
     const reg = isCharKey(name) ? this.registers[regName(name)] : undefined;
     return reg ? (reg.linewise ? reg.text + '\n' : reg.text).replaceAll('\n', '\r') : '';
   }
@@ -4688,8 +4766,9 @@ export class Vim {
     } else if (ch === "'" && i + 1 < s.length) {
       const m = s[i + 1];
       const vis = this.lastVisual;
-      if (m === '<' && vis) row = Math.min(vis.start[0], vis.end[0]);
-      else if (m === '>' && vis) row = Math.max(vis.start[0], vis.end[0]);
+      // Sin una de sus puntas (`:delm <`), las dos son la que queda: `markPos` lo resuelve.
+      if (m === '<' && vis && !vis.noStart && !vis.noEnd) row = Math.min(vis.start[0], vis.end[0]);
+      else if (m === '>' && vis && !vis.noStart && !vis.noEnd) row = Math.max(vis.start[0], vis.end[0]);
       else row = this.markPos(m)?.[0] ?? Infinity;
       i += 2;
     }
@@ -4833,6 +4912,55 @@ export class Vim {
     if (this.question === question) question.show?.();
   }
 
+  /**
+   * `:delmarks`, como `ex_delmarks` de Vim: letras sueltas, rangos (`a-d`, `A-Z`, `0-9`) y las marcas `^ . [ ] < > "`,
+   * con o sin espacios. Lo que no se entiende corta ahí, con lo de antes ya borrado. `:delm!` borra las de minúscula, `^`,
+   * `.`, `[`, `]` y la lista de cambios (`g;`), pero no las de mayúscula ni `<` y `>`.
+   */
+  private deleteMarks(bang: boolean, arg: string): void {
+    const gone = new Set<string>();
+    const bad = (msg: string) => {
+      this.marks = Object.fromEntries(Object.entries(this.marks).filter(([name]) => !gone.has(name)));
+      this.message = msg;
+      this.exFailed = true;
+      this.fail();
+    };
+    if (bang) {
+      if (arg !== '') return bad('Con ! no van marcas: :delm! las borra todas');
+      this.marks = Object.fromEntries(Object.entries(this.marks).filter(([name]) => !/^[a-z]$/.test(name)));
+      this.insertMark = null;
+      this.lastEdit = null;
+      this.span = null;
+      this.edits = [];
+      this.editAt = 0;
+      return;
+    }
+    if (arg === '') return bad('Falta qué marcas borrar: :delm a');
+    const kind = (c: string | undefined) => (c === undefined ? null : /[a-z]/.test(c) ? 'a' : /[A-Z]/.test(c) ? 'A' : /[0-9]/.test(c) ? '0' : null);
+    for (let i = 0; i < arg.length; i++) {
+      const c = arg[i];
+      const k = kind(c);
+      if (k) {
+        let to = c;
+        if (arg[i + 1] === '-') {
+          to = arg[i + 2];
+          if (kind(to) !== k || to < c) return bad(`Esas marcas no se entienden: ${arg.slice(i)}`);
+          i += 2;
+        }
+        for (let code = c.charCodeAt(0); code <= to.charCodeAt(0); code++) gone.add(String.fromCharCode(code));
+      } else if (c === '^') this.insertMark = null;
+      else if (c === '.') this.lastEdit = null;
+      else if (c === '[' || c === ']') {
+        if (this.span) this.span = c === '[' ? [null, this.span[1]] : [this.span[0], null];
+      } else if (c === '<' || c === '>') {
+        if (this.lastVisual) this.lastVisual = { ...this.lastVisual, [c === '<' ? 'noStart' : 'noEnd']: true };
+      }
+      // `"` es dónde estaba el cursor al salir del archivo: aquí no hay archivo, y no hace nada.
+      else if (c !== ' ' && c !== '"') return bad(`Esas marcas no se entienden: ${arg.slice(i)}`);
+    }
+    this.marks = Object.fromEntries(Object.entries(this.marks).filter(([name]) => !gone.has(name)));
+  }
+
   /** Un comando de `:` con su rango ya leído: `s` es el comando entero e `i`, dónde termina el rango. */
   private exRange(s: string, i: number, r1: number | null, r2: number | null): void {
     const hasRange = r1 !== null;
@@ -4891,6 +5019,17 @@ export class Vim {
       return;
     }
     if (/^noh(lsearch)?$/.test(rest)) return;
+    const delm = EX_DELMARKS.exec(rest);
+    if (delm) {
+      if (hasRange) {
+        this.message = ':delmarks no lleva rango';
+        this.exFailed = true;
+        this.fail();
+        return;
+      }
+      this.deleteMarks(delm[1] === '!', delm[2]);
+      return;
+    }
     const sub = EX_SUB.exec(restRaw);
     if (sub) {
       const range: [number, number] = [from, to];
@@ -5132,6 +5271,7 @@ export class Vim {
         return;
       case 'pu': {
         if (arg.length > 1) return bad(`Sobra algo al final del comando: ${arg}`);
+        if (arg === '.') return bad('Con :put no se pone lo último que escribiste: usa ".p');
         const val = this.readRegister(arg.toLowerCase() || '"');
         this.setCursor([to, this.col]);
         if (!val) return bad(`El registro ${arg || '"'} está vacío`);
@@ -5633,6 +5773,8 @@ const EX_SHIFT = /^([<>])\s*(\1*)\s*(\d*)$/;
 const EX_ALIGN = /^(le|lef|left|ri|rig|righ|right|ce|cen|cent|cente|center)(?![a-z])\s*(-?\d*)/;
 const EX_NORMAL = /^norm(?:al)?!?\s(.*)$/s;
 const EX_SORT = /^sort?(?:(!)\s*|\s+|$)([a-z]*)$/;
+// `:delm`, `:delma`, …, `:delmarks`, con `!` o con las marcas (`:delm"` vale: el nombre termina en la primera no letra).
+const EX_DELMARKS = /^delm(?:a(?:r(?:ks?)?)?)?(?![a-zA-Z])(!?)\s*(.*)$/;
 
 /**
  * Si el comando lleva rango, y entonces un rango al revés pregunta: Vim no pregunta por un comando que no existe
