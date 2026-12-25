@@ -5438,3 +5438,62 @@ describe('buscar algo sin letras (`$`, `^`, `x*`), comparado con Vim 9.1 (#207)'
     expect([v.text, v.cursor]).toEqual([text, cursor]);
   });
 });
+
+describe('las teclas de insertar `<C-t> <C-d> <C-y> <C-e> <C-a>`, comparadas con Vim 9.1 (#207)', () => {
+  const TEXT = 'uno dos\n  tres cuatro\n\n      cinco';
+  it.each<[string, string, Pos]>([
+    ['i<C-t><Esc>', '    uno dos\n  tres cuatro\n\n      cinco', [0, 4]],
+    ['A<C-t>x<Esc>', '    uno dosx\n  tres cuatro\n\n      cinco', [0, 11]],
+    ['ji<C-t><Esc>x', 'uno dos\n   tres cuatro\n\n      cinco', [1, 2]],
+    ['jA<C-t><C-t><C-d>!<Esc>', 'uno dos\n    tres cuatro!\n\n      cinco', [1, 15]],
+    ['GA<C-d><Esc>', 'uno dos\n  tres cuatro\n\n    cinco', [3, 8]],
+    ['GA<C-d><C-d><C-d><Esc>', 'uno dos\n  tres cuatro\n\ncinco', [3, 4]],
+    ['jo<C-t>x<CR>y<Esc>', 'uno dos\n  tres cuatro\n    x\n    y\n\n      cinco', [3, 4]],
+    ['o<C-t><Esc>', 'uno dos\n\n  tres cuatro\n\n      cinco', [1, 0]],
+    ['A<CR><C-t><CR>x<Esc>', 'uno dos\n\n    x\n  tres cuatro\n\n      cinco', [2, 4]],
+    ['GA<CR>0<C-d>x<CR>y<Esc>', 'uno dos\n  tres cuatro\n\n      cinco\nx\ny', [5, 0]],
+    ['GA<CR>^<C-d>x<CR>y<Esc>', 'uno dos\n  tres cuatro\n\n      cinco\nx\n      y', [5, 6]],
+    ['GI<C-d><Esc>j', 'uno dos\n  tres cuatro\n\n    cinco', [3, 3]],
+    ['A<C-t><Esc>j.', '    uno dos\n    tres cuatro\n\n      cinco', [1, 14]],
+    ['A<C-t><Esc>u', TEXT, [0, 6]],
+    ['2A<C-t>x<Esc>', '        uno dosxx\n  tres cuatro\n\n      cinco', [0, 16]],
+    ['GR<C-d>ab<BS><BS><Esc>', 'uno dos\n  tres cuatro\n\n    cinco', [3, 3]],
+    ['jRab<C-t><BS><BS><Esc>', 'uno dos\n     tres cuatro\n\n      cinco', [1, 3]],
+  ])('sangría: %s', (keys, text, cursor) => {
+    const v = run(TEXT, keys, [0, 1]);
+    expect([v.text, v.cursor]).toEqual([text, cursor]);
+  });
+
+  it.each<[string, string, Pos]>([
+    ['jA<C-y><Esc>', TEXT, [1, 12]],
+    ['j0i<C-y><C-y><C-y><Esc>', 'uno dos\nuno  tres cuatro\n\n      cinco', [1, 2]],
+    ['i<C-e><C-e><C-e><C-e><Esc>', 'u treno dos\n  tres cuatro\n\n      cinco', [0, 4]],
+    ['A<C-e><C-e><Esc>j.', 'uno doscu\n  tres cuatrocu\n\n      cinco', [1, 14]],
+    ['i<C-y>x<Esc>', 'uxno dos\n  tres cuatro\n\n      cinco', [0, 1]],
+    ['GA<C-e>x<Esc>', 'uno dos\n  tres cuatro\n\n      cincox', [3, 11]],
+    ['jo<C-y><C-y><C-y><Esc>', 'uno dos\n  tres cuatro\n  tre\n\n      cinco', [2, 4]],
+    ['2i<C-e><Esc>', 'u  no dos\n  tres cuatro\n\n      cinco', [0, 2]],
+    ['R<C-e><C-e><C-e><BS><Esc>', 'u t dos\n  tres cuatro\n\n      cinco', [0, 2]],
+  ])('la línea de al lado: %s', (keys, text, cursor) => {
+    const v = run(TEXT, keys, [0, 1]);
+    expect([v.text, v.cursor]).toEqual([text, cursor]);
+  });
+
+  it.each<[string, string, Pos]>([
+    ['Ahola<Esc>jA<C-a><Esc>', 'uno doshola\n  tres cuatrohola\n\n      cinco', [1, 16]],
+    ['oab<CR>c<Esc>GA<C-a><Esc>', 'uno dos\nab\nc\n  tres cuatro\n\n      cincoab\n      c', [6, 6]],
+    ['i<C-a>x<Esc>', 'uxno dos\n  tres cuatro\n\n      cinco', [0, 1]],
+    ['ia<Esc>A<C-a><C-a><Esc>j.', 'uano dosaa\n  tres cuatroaa\n\n      cinco', [1, 14]],
+    ['A<C-t>x<Esc>jA<C-a><Esc>', '    uno dosx\n    tres cuatrox\n\n      cinco', [1, 15]],
+    ['iab<Left><C-a><Esc>', 'uaabbno dos\n  tres cuatro\n\n      cinco', [0, 3]],
+    ['cwhola<Esc>jcw<C-a>!<Esc>', 'uhola dos\n  trhola! cuatro\n\n      cinco', [1, 8]],
+    ['ihola<Esc>jR<C-a><Esc>', 'uholano dos\n  trholauatro\n\n      cinco', [1, 7]],
+  ])('lo último escrito: %s', (keys, text, cursor) => {
+    const v = run(TEXT, keys, [0, 1]);
+    expect([v.text, v.cursor]).toEqual([text, cursor]);
+  });
+
+  it('`<C-a>` sin nada escrito antes lo dice', () => {
+    expect(run(TEXT, 'i<C-a>').message).toBe('Todavía no hay nada escrito antes para repetir');
+  });
+});
