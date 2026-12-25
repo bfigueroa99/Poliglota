@@ -328,7 +328,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [phase]);
+    // Con cada ejercicio se observa de nuevo: `next` borra el alto, y si el pie nuevo mide lo mismo nadie más avisaría.
+  }, [phase, turn.attempt]);
 
   /** Anota cómo le fue a un ejercicio: limpio a la primera, o con costo (va al repaso). */
   const noteResult = useCallback((index: number, clean: boolean, ok: boolean) => {
@@ -568,6 +569,9 @@ export function Player({ spec }: { spec: PlaySpec }) {
       finish();
       return;
     }
+    // El campo del ejercicio que sigue toma el foco antes de que se mida su pie: con el alto de la corrección, la página
+    // se desplazaría para destapar algo que no está tapado, y la consigna quedaría fuera de la pantalla.
+    document.documentElement.style.setProperty('--footer-h', '0px');
     attempts.current += 1;
     setQueue(rest);
     setTurn(newTurn(items, rest[0], attempts.current));
