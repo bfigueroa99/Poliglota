@@ -3228,3 +3228,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #361
 - Siguiente: `:put .` y `".p` sobre una selección, y `<C-v>` al insertar
+
+## Loop 230 · ISSUE · 2026-12-25
+- Qué: `".p`, `".P`, `".gp` y `".gP` sobre una selección (`v`, `V` y bloque) la borran y vuelven a escribir lo último que se escribió, como Vim: con `i`, o con `a` si el cursor quedó antes de lo borrado. Un `u` deshace las dos cosas y `.` repite lo escrito. `:put .` y `:put! .` escriben lo último en la columna del cursor cuando termina la línea de comandos (`:put .|s/a/b/` cambia primero; `:g/./put .` escribe todo al final y se deshace de una vez; dentro de `:norm`, al terminar cada comando).
+- Por qué: #207, y el «Siguiente» del Loop 229. Los dos decían que no se podía, y en Vim es la manera de reemplazar lo seleccionado por lo que se acaba de escribir.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 5081`.
+  - `loop.py vim --casos` (Vim 9.1), al azar: 500 casos de selecciones, `".p` y `:put .` con `u`, `.`, `<C-r>` y `""p` después, 496 iguales; tras la revisión, otros 500 con `o`, `gv`, marcas, `:norm`, ñ y emojis, 493 iguales. Lo distinto es la sangría automática del motor con `<CR>`, `u` en visual sobre un bloque sin cambios, `gv` y `'>` tras `V` + `".p`, y `gvd` tras un bloque con `o`.
+  - 451 casos nuevos en `engine.test.ts` con lo que dejó Vim; con el motor de `dev` fallan 406 (los 45 que pasan comprueban que no pase nada), y los 24 de la revisión fallan sin su arreglo.
+  - Puerta, tras la revisión: `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con unos 1100 casos contra Vim 9.1. Arreglado: `:put .` dentro de `:norm @a` escribía al final de todo; `'>` y `gv` tras `".p` con el cursor al principio de la selección (`o`, `vh`, `vk`); `:2put .` tomaba la columna en caracteres y Vim en bytes (con una ñ antes, otra letra). Queda, de antes: dos registros seguidos (`"a".p`, `"_".p`) no funcionan.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, click-path-audit (seguir en orden borrar, escribir y rehacer el paso de deshacer mostró que `'<` y `'>` quedaban en lo escrito); saltadas, idempotency-and-side-effects (no toca el progreso) y product-lens (el trabajo lo daba el issue)
+- Issues: #207
+- PR: #362
+- Siguiente: dos registros seguidos (`"a".p`, `"_"ap`), como Vim, que se queda con el último
