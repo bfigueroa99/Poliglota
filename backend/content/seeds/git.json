@@ -935,7 +935,13 @@
               "answers": [
                 "git log --oneline",
                 "git log --pretty=oneline --abbrev-commit",
-                "git log --abbrev-commit --pretty=oneline"
+                "git log --abbrev-commit --pretty=oneline",
+                "git log --format=oneline --abbrev-commit",
+                "git log --abbrev-commit --format=oneline",
+                "git log --format=\"%h %s\"",
+                "git log --format='%h %s'",
+                "git log --pretty=format:\"%h %s\"",
+                "git log --pretty=format:'%h %s'"
               ],
               "placeholder": "Escribe el comando"
             },
@@ -962,7 +968,11 @@
                 "git show HEAD~1",
                 "git show HEAD~",
                 "git show HEAD^",
-                "git show HEAD^1"
+                "git show HEAD^1",
+                "git show @~1",
+                "git show @~",
+                "git show @^",
+                "git show -p HEAD~1"
               ],
               "placeholder": "Escribe el comando",
               "caseSensitive": true
@@ -3367,7 +3377,10 @@
                 "git reset HEAD README.md",
                 "git reset README.md",
                 "git reset -- README.md",
-                "git reset HEAD -- README.md"
+                "git reset HEAD -- README.md",
+                "git restore README.md --staged",
+                "git restore README.md -S",
+                "git restore -S -- README.md"
               ],
               "placeholder": "Escribe el comando",
               "caseSensitive": true
@@ -3753,7 +3766,11 @@
                 "git reset --soft HEAD^",
                 "git reset HEAD~1 --soft",
                 "git reset HEAD~ --soft",
-                "git reset HEAD^ --soft"
+                "git reset HEAD^ --soft",
+                "git reset --soft HEAD^1",
+                "git reset --soft @~1",
+                "git reset --soft @~",
+                "git reset --soft @^"
               ],
               "placeholder": "Escribe el comando",
               "caseSensitive": true
@@ -3771,7 +3788,12 @@
                 "git reset --mixed HEAD^",
                 "git reset HEAD~1 --mixed",
                 "git reset HEAD~ --mixed",
-                "git reset HEAD^ --mixed"
+                "git reset HEAD^ --mixed",
+                "git reset HEAD^1",
+                "git reset @~1",
+                "git reset @~",
+                "git reset @^",
+                "git reset --mixed HEAD^1"
               ],
               "placeholder": "Escribe el comando",
               "caseSensitive": true
@@ -4352,7 +4374,8 @@
               "explain": "`git stash pop` aplica `stash@{0}`, lo último guardado, y lo borra de `git stash list`. Si al aplicarlo hay un conflicto, no lo borra: avisa `The stash entry is kept in case you need it again`.",
               "answers": [
                 "git stash pop",
-                "git stash pop stash@{0}"
+                "git stash pop stash@{0}",
+                "git stash pop 0"
               ],
               "placeholder": "Escribe el comando"
             },
@@ -4663,7 +4686,8 @@
               "answers": [
                 "git revert HEAD",
                 "git revert --no-edit HEAD",
-                "git revert HEAD --no-edit"
+                "git revert HEAD --no-edit",
+                "git revert @"
               ],
               "placeholder": "Escribe el comando",
               "caseSensitive": true

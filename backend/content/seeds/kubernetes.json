@@ -1348,7 +1348,7 @@
             {
               "kind": "input",
               "prompt": "Escribe el comando que lista los Pods con la etiqueta `app=recetas`.",
-              "explain": "`kubectl get pods -l app=recetas` deja solo los Pods con esa etiqueta. La forma larga es `--selector app=recetas`.",
+              "explain": "`kubectl get pods -l app=recetas` deja solo los Pods con esa etiqueta. La forma larga es `--selector app=recetas`. Con mayúscula, `-L` no filtra: agrega una columna.",
               "hint": "La opción de las etiquetas es `-l`, de *label*.",
               "answers": [
                 "kubectl get pods -l app=recetas",

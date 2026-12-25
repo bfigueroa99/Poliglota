@@ -18,6 +18,14 @@ export function normalizeAnswer(s: string, caseSensitive = false): string {
 }
 
 /**
+ * Las opciones de una letra de un comando (`-la`, `+x`, `u+x`), como se escribieron: en la terminal, con otra caja son
+ * otra opción. `chmod +X` no deja ejecutar, `grep -V` dice la versión y `kubectl get pods -L` no filtra.
+ */
+function shellOptions(s: string): string {
+  return (s.match(/(?<!\S)(?:-|[ugoa]*\+)[a-z]+/gi) ?? []).join(' ');
+}
+
+/**
  * Corrige una respuesta escrita. `syntax` es la de la pista: solo en las de prosa (`plain`) el punto final que pone el
  * teclado del teléfono no cuenta; en las demás, una respuesta sin símbolos puede ser una orden (`git merge buscar`)
  * o un número de código (`255`, y `255.` es un float en Rust), y ahí el punto cambia lo que se escribió.
@@ -25,7 +33,8 @@ export function normalizeAnswer(s: string, caseSensitive = false): string {
 export function checkInput(ex: InputExercise, value: string, syntax?: SyntaxId): boolean {
   const v = normalizeAnswer(value, ex.caseSensitive);
   if (v === '') return false;
-  const answers = ex.answers.map((a) => normalizeAnswer(a, ex.caseSensitive));
+  const options = syntax === 'bash' ? shellOptions(value) : null;
+  const answers = ex.answers.filter((a) => options === null || shellOptions(a) === options).map((a) => normalizeAnswer(a, ex.caseSensitive));
   if (answers.includes(v)) return true;
   // El doble espacio del teclado del teléfono (iOS, Gboard) escribe «. »: «negarte» llega como «negarte.». Ese
   // punto final no cuenta en una pista de prosa, en una respuesta hecha solo de palabras. Sí cuenta en las demás
