@@ -3590,19 +3590,23 @@ export class Vim {
     }
     const want = r.mode === 'visual' && r.lines > 1 ? r.cols : from + r.cols * count - 1;
     this.setCursor([this.row, colAtScreen(this.lines[this.row], want)], true);
-    this.want = want;
+    // En un bloque, la columna deseada queda en la calculada; por caracteres, sale de donde cayó el cursor
+    // (`w_set_curswant`): tras `vly5v` al final de una línea corta, `j` no salta a la columna 5.
+    this.want = r.mode === 'visual-block' ? want : this.screenCol();
   }
 
   /**
    * Anota lo que toma un operador en visual, para que una cuenta antes de `v` lo vuelva a tomar (`startVisual`). No al
-   * repetirlo con `.`, como en Vim. `I` y `A` fuera de un bloque cuentan como por líneas.
+   * repetirlo con `.`, como en Vim. `I` y `A` fuera de un bloque cuentan como por líneas, igual que `D`, `X`, `Y`, `C`,
+   * `S` y `R` por caracteres, y `S` y `R` en un bloque (Vim los pasa a `V`); `D` y `C` en un bloque llegan hasta el final
+   * de cada línea (`toEol`), como tras `$`.
    */
-  private noteResel(mode: Mode = this.mode): void {
+  private noteResel(mode: Mode = this.mode, toEol = false): void {
     if (this.repeatingVisual || this.repeatRect) return;
     if (this.mode !== 'visual' && this.mode !== 'visual-line' && this.mode !== 'visual-block') return;
     if (this.mode === 'visual-block') {
       const { top, bottom, left, right } = this.blockRect();
-      this.resel = { mode, lines: bottom - top + 1, cols: right === Infinity ? Infinity : right - left + 1 };
+      this.resel = { mode, lines: bottom - top + 1, cols: right === Infinity || toEol ? Infinity : right - left + 1 };
       return;
     }
     // Lo mismo que `.` repite (`visualChange`), salvo tras `$`, que también vale por líneas (`V$y` y luego `2V`).
@@ -4020,7 +4024,7 @@ export class Vim {
    * primera línea: al salir, `finishBlockInsert` copia lo escrito en las demás.
    */
   private blockOperator(op: string, reg: string | null, opts: { ch?: string; toEol?: boolean; undoAt?: Pos } = {}): void {
-    this.noteResel();
+    this.noteResel(this.mode, opts.toEol);
     if (WRITES_REGISTER.has(op) && this.refusesWrite(reg)) {
       const { top, left } = this.blockRect();
       this.exitVisual();
@@ -4109,10 +4113,11 @@ export class Vim {
       this.setCursor([bottom, this.colOrPast(bottom, left)]);
     }
     this.mode = mode;
-    // Para `3v`, lo tomado fue el bloque, no la selección por líneas que lo reemplaza.
+    // Para `3v`, lo que `J` tomó fue el bloque, no la selección por caracteres que lo reemplaza; `S` y `R` sí pasan a
+    // ser por líneas, como en Vim.
     const resel = this.resel;
     this.visualOperator(op, reg, undoAt);
-    this.resel = resel;
+    if (mode === 'visual') this.resel = resel;
     this.keepVisual = null;
     // `.` vuelve a unir como un bloque: desde la columna del cursor.
     if (mode === 'visual' && this.lastChange?.visual && this.lastChange !== change) this.lastChange.visual.block = true;
@@ -4501,7 +4506,7 @@ export class Vim {
   }
 
   private visualOperator(op: string, reg: string | null, undoAt?: Pos, shift?: number, n = 1): void {
-    this.noteResel();
+    this.noteResel(op === 'D' || op === 'Y' || op === 'C' ? 'visual-line' : this.mode);
     if (PUTS.has(op) && regName(reg) === '.') return this.visualPutInserted(op, n, undoAt);
     if (WRITES_REGISTER.has(op) && this.refusesWrite(reg)) {
       const { start } = this.selection!;

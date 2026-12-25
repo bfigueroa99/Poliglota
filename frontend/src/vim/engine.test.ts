@@ -6522,8 +6522,33 @@ describe('Una cuenta antes de v, V o <C-v> (#207)', () => {
     expect([v.text, v.cursor, v.mode]).toEqual([after, cursor, mode]);
   });
 
-  it('repetir con `.` no cambia lo que toma la cuenta', () => {
-    // `vlld` toma tres letras; `.` repite el borrado, y `2v` sigue tomando seis.
-    expect(run('abcdefghijkl', 'vlld.2v').cursor).toEqual([0, 5]);
+  // De la revisión: `D`, `X`, `Y`, `C`, `S` y `R` por caracteres (y `S` y `R` en un bloque) cuentan como por líneas;
+  // `D` y `C` en un bloque, hasta el final de cada línea; la columna deseada sale de donde cayó el cursor, y `.` no
+  // cambia lo que toma la cuenta (`G.` borra otro tamaño, y `1V` sigue tomando el del primer `d`).
+  it.each<[string, string, string, Pos, string]>([
+    [T, 'lvljDgg2v', 'mnopqr\nstuvwx\nyz1234', [2, 0], 'visual-line'],
+    [T, 'lvljXgg2V', 'mnopqr\nstuvwx\nyz1234', [2, 0], 'visual-line'],
+    [T, 'lvljYgg2<C-v>', T, [3, 0], 'visual-line'],
+    [T, 'lvljCzz<Esc>gg2v', 'zz\nmnopqr\nstuvwx\nyz1234', [3, 0], 'visual-line'],
+    [T, 'lvljSzz<Esc>gg2v', 'zz\nmnopqr\nstuvwx\nyz1234', [3, 0], 'visual-line'],
+    [T, 'lvljRzz<Esc>gg2v', 'zz\nmnopqr\nstuvwx\nyz1234', [3, 0], 'visual-line'],
+    [T, 'l<C-v>ljDgg2v', 'a\ng\nmnopqr\nstuvwx\nyz1234', [3, 6], 'visual-block'],
+    [T, 'l<C-v>ljCzz<Esc>gg2v', 'azz\ngzz\nmnopqr\nstuvwx\nyz1234', [3, 6], 'visual-block'],
+    [T, 'l<C-v>ljSzz<Esc>gg2v', 'zz\nmnopqr\nstuvwx\nyz1234', [3, 0], 'visual-line'],
+    [T, 'l<C-v>ljRzz<Esc>gg2v', 'zz\nmnopqr\nstuvwx\nyz1234', [3, 0], 'visual-line'],
+    [T, 'l<C-v>ljJgg2v', 'abcdef ghijkl\nmnopqr\nstuvwx\nyz1234', [3, 3], 'visual-block'],
+    ['a\tbc\n😀ab\nxy\n\nñandú pez', 'v$beD5<C-v>jd', '', [0, 0], 'normal'],
+    ['ab\nabcdefgh', 'vly5vj', 'ab\nabcdefgh', [1, 2], 'visual'],
+    ['a😀b\nabcdefgh', 'vly2vj', 'a😀b\nabcdefgh', [1, 4], 'visual'],
+    ['xyz\n\tab\nabcdefghijk', 'vlyj2vj', 'xyz\n\tab\nabcdefghijk', [2, 0], 'visual'],
+    ['abcdefgh\nabcdefgh\nab\nab\nabcdefgh', 'vjllllyjj1vj', 'abcdefgh\nabcdefgh\nab\nab\nabcdefgh', [4, 2], 'visual'],
+    ['ab\nabcdefgh', 'vly5vjd', 'defgh', [0, 0], 'normal'],
+    ['abcdefgh\nabcdefgh\nab\nab\nabcdefgh', 'vjllllyjj1vjd', 'abcdefgh\nabcdefgh\ndefgh', [2, 0], 'normal'],
+    ['abcdef\nghijkl\nmnopqr\nstuvwx\nyz1234\nzzzzzz\nyyyyyy', 'VjjdG.gg1V', 'stuvwx\nyz1234\nzzzzzz', [2, 0], 'visual-line'],
+    ['abcdef\nghijkl\nmnopqr\nstuvwx\nyz1234\nzzzzzz\nyyyyyy', 'vjjdG.gg1v', 'nopqr\nstuvwx\nyz1234\nzzzzzz\nyyyyy', [2, 0], 'visual'],
+    ['abcdef\nghijkl\nmnopqr\nstuvwx\nyz1234\nzzzzzz\nyyyyyy', '<C-v>jjldG.gg1<C-v>', 'cdef\nijkl\nopqr\nstuvwx\nyz1234\nzzzzzz\nyyyy', [2, 1], 'visual-block'],
+  ])('%j + %s, como en Vim', (text, keys, after, cursor, mode) => {
+    const v = run(text, keys);
+    expect([v.text, v.cursor, v.mode]).toEqual([after, cursor, mode]);
   });
 });
