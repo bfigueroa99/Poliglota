@@ -3259,3 +3259,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #363
 - Siguiente: una cuenta antes de `v`, `V` o `<C-v>` (`3V`, `2v`) que en Vim toma varias líneas o letras, y `":cw`, que Vim deja cambiar
+
+## Loop 232 · ISSUE · 2026-12-25
+- Qué: una cuenta antes de `v`, `V` o `<C-v>`, como en Vim. Sin un operador visual antes, `3v` y `3<C-v>` toman tres letras (hasta el salto de línea) y `3V` tres líneas; si no hay nada que tomar, falla y la selección queda. Después de un operador en visual (`vlld`, `Vjy`, un bloque, `:`, `J`, `r`, `I`…), `3v` vuelve a tomar tres veces lo mismo desde el cursor y en el modo de entonces, sea cual sea la tecla: las líneas por la cuenta y, en una línea o en un bloque, el ancho por la cuenta; tras `$`, hasta el final. `D`, `X`, `Y`, `C`, `S` y `R` lo dejan por líneas, y `.` no lo cambia.
+- Por qué: #207, y el «Siguiente» del Loop 231. La cuenta se perdía: `3V` tomaba una línea y `2v` una letra, y `vlld` seguido de `3v` no volvía a tomar nueve.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 5559`.
+  - `loop.py vim --casos` (Vim 9.1): 2000 secuencias al azar con operadores visuales, una cuenta antes de `v`, `V` o `<C-v>` y algo después, en textos con tabs, emojis y ñ. Con el cambio, todas iguales salvo las que ya se apartaban sin la cuenta: `>` (el motor corre con 4 espacios y Vim con un tab), `q` en visual, el cursor tras un `:'<,'>` vacío y `G$vd.` con una ñ en la línea.
+  - 70 casos nuevos en `engine.test.ts` con lo que dejó Vim: con el motor de `dev` fallan 44 de los 49 primeros; los 21 de la revisión fallan 17 con el primer commit de la rama.
+  - Puerta, tras la revisión: `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con unas 4500 secuencias al azar contra Vim 9.1 y el motor de `dev`. Arreglado: `D`, `X`, `Y`, `C`, `S` y `R` quedaban en el modo de la selección y no por líneas (y `D`/`C` en un bloque, con ancho fijo); después de `Nv` la columna deseada quedaba en la calculada y `j` saltaba de más; la prueba de `.` pasaba sin su guarda. Quedan, de antes: un operador de bloque que no cambia nada no deja paso de deshacer, y `gv` tras `c` sobre un emoji.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, tech-debt (juntó en `byteColIn` la columna en bytes que ya repetía `:put .`, y el ancho de la selección en `visualChange`); saltada, migration-safety (no toca migraciones ni el progreso)
+- Issues: #207
+- PR: #364
+- Siguiente: `":cw`, que Vim deja cambiar, y `dddd"ap.`, que en Vim no hace nada
