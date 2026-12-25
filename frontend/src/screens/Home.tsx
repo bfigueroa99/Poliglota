@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { groupByArea } from '../content/areas';
 import { pathStages } from '../content/path';
-import { canGoLegendary, currentStreak, dailyXp, dayOf, isCompleted, nextLevel, playerLevel, puzzleStats, trackStats } from '../core/game';
+import { canGoLegendary, currentStreak, dailyXp, dayOf, isCompleted, nextLevel, playerLevel, puzzleStats, setDailyGoal, trackStats } from '../core/game';
 import { isDailyDone } from '../core/daily';
 import { clearSavedPlay, kindOf, loadSavedPlay, reviewStillDue, touchesSavedPlay, type SavedPlay } from '../core/resume';
 import type { LevelSummary, TrackSummary } from '../core/types';
@@ -526,7 +526,7 @@ function Welcome() {
                 type="button"
                 className={progress.dailyGoal === g ? 'tab active' : 'tab'}
                 aria-pressed={progress.dailyGoal === g}
-                onClick={() => setProgress((p) => ({ ...p, dailyGoal: g }))}
+                onClick={() => setProgress((p) => setDailyGoal(p, g, new Date()))}
               >
                 {/* «Normal · 50 XP»: en el celular el nombre y la XP van en dos líneas (styles.css, .goal-tabs). */}
                 <span>{name}</span> <span className="goal-sep">·</span> <span className="goal-xp">{g} XP</span>

@@ -416,7 +416,7 @@ describe('fusionar progreso entre dispositivos', () => {
   it('con un progreso vacío no cambia nada', () => {
     const p = applyOutcome(emptyProgress(), outcome(), [track], day('2026-11-30')).progress;
     expect(mergeProgress(p, emptyProgress())).toEqual(p);
-    expect(mergeProgress(emptyProgress(), p)).toEqual({ ...p, dailyGoal: emptyProgress().dailyGoal });
+    expect(mergeProgress(emptyProgress(), p)).toEqual(p);
   });
 
   it('se queda con lo mejor de cada lado', () => {

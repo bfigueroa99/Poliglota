@@ -1,6 +1,6 @@
 """Revisa que un progreso tenga exactamente la forma de `Progress` en `src/core/game.ts` (version 1), con sus campos
-opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), la meta de racha (`streakGoal`), la
-racha cortada que se está recuperando (`streakRepair`), `onboarded`, el día del último reto del día terminado
+opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), la meta de racha (`streakGoal`), cuándo se
+eligieron la meta diaria y la de racha (`goalsAt`), la racha cortada que se está recuperando (`streakRepair`), `onboarded`, el día del último reto del día terminado
 (`challengeDay`) y del último reto de código resuelto (`codeDay`), las misiones del día (`quests`), el desafío de cada mes (`monthly`), las partidas con XP doble
 (`boosts`), los aciertos del repaso y los errores encontrados que cuentan sus logros (`counts`), el historial
 (`history`, `frozenDays`, `repairedDays` y `offStreakDays`), los puzzles resueltos (`puzzles`), `skipped`, `legendary` y el dominio de
@@ -109,6 +109,7 @@ TOP_LEVEL_OPTIONAL = (
     "learned",
     "freezes",
     "streakGoal",
+    "goalsAt",
     "streakRepair",
     "onboarded",
     "challengeDay",
@@ -136,6 +137,8 @@ TOP_LEVEL_OPTIONAL = (
 STREAK_GOALS = (7, 14, 30, 50, 100, 365)
 STREAK_GOAL = ("days",)
 STREAK_GOAL_OPTIONAL = ("reached",)
+# Cuándo se eligieron la meta diaria y la de racha, o se quitó esta (src/core/goalTimes.ts): cada fecha es opcional.
+GOAL_TIMES = ("daily", "streak")
 # La racha cortada que se recupera jugando (src/core/streakRepair.ts): el día de la vuelta, los días de la racha, su
 # último día y las partidas de ese día que ya sumaron (con REPAIR_SESSIONS se recupera y deja de guardarse).
 STREAK_REPAIR = ("day", "count", "lastDay", "sessions")
@@ -336,6 +339,9 @@ def validate_progress(progress) -> list[str]:
             c.error("«streakGoal.days» tiene que ser 7, 14, 30, 50, 100 o 365.")
         if "reached" in p["streakGoal"]:
             c.day(p["streakGoal"]["reached"], "streakGoal.reached")
+    if "goalsAt" in p and c.obj(p["goalsAt"], (), "goalsAt", GOAL_TIMES):
+        for goal, at in p["goalsAt"].items():
+            _instant(c, at, f"goalsAt.{goal}")
     if "streakRepair" in p and c.obj(p["streakRepair"], STREAK_REPAIR, "streakRepair"):
         repair = p["streakRepair"]
         c.day(repair["day"], "streakRepair.day")
