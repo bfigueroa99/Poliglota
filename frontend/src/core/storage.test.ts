@@ -252,9 +252,8 @@ describe('el progreso de ida y vuelta, con todos sus campos (issue #166)', () =>
     const full = fullProgress();
     expect(mergeProgress(full, emptyProgress())).toEqual(full);
     expect(mergeProgress(full, fullProgress())).toEqual(full);
-    // Desde el otro lado (un navegador nuevo que entra a la cuenta), lo de la cuenta llega entero; la meta diaria es
-    // la del navegador, que es la que se ve en esa pantalla.
-    expect(mergeProgress(emptyProgress(), full)).toEqual({ ...full, dailyGoal: emptyProgress().dailyGoal });
+    // Desde el otro lado (un navegador nuevo que entra a la cuenta), lo de la cuenta llega entero.
+    expect(mergeProgress(emptyProgress(), full)).toEqual(full);
   });
 });
 

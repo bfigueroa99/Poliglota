@@ -41,6 +41,7 @@ import { coinsEarned, type ShopItemId } from './coins';
 import type { Look } from './cosmetics';
 import { EXAM_PASS_XP, mergeCertificates, mergeExams, passMark, type CertificateRecord, type ExamRecord } from './exams';
 import type { TrackLike } from './types';
+import { mergeGoalTimes, newerGoal, type GoalTimes } from './goalTimes';
 import { newerKeyboard, type KeyboardChoice } from './keyboardLayout';
 import { newerReading, type Reading } from './reading';
 import { chooseGoal, mergeGoals, reachGoal, type StreakGoal } from './streakGoal';
@@ -97,6 +98,8 @@ export interface Progress {
   freezes?: number;
   /** La meta de racha que se eligió (streakGoal.ts): cuántos días seguidos y, si se cumplió, cuándo. */
   streakGoal?: StreakGoal;
+  /** Cuándo se eligieron la meta diaria y la de racha (goalTimes.ts). Solo aparece al elegir una. */
+  goalsAt?: GoalTimes;
   /** La racha cortada que se está recuperando hoy, jugando (streakRepair.ts). Se guarda con la primera partida del día. */
   streakRepair?: StreakRepair;
   /** Ya vio la bienvenida. */
@@ -277,10 +280,32 @@ export function advanceStreak(p: Progress, today: string): { streak: Progress['s
 export function setStreakGoal(p: Progress, days: number | null, now: Date): Progress {
   const goal = chooseGoal(p.streakGoal, days, currentStreak(p, now));
   if (goal === p.streakGoal) return p;
-  const next = { ...p };
+  const next = { ...p, goalsAt: { ...p.goalsAt, streak: now.toISOString() } };
   if (goal) next.streakGoal = goal;
   else delete next.streakGoal;
   return next;
+}
+
+/** Pone la meta diaria (XP al día) y anota cuándo, para que valga en los demás dispositivos. */
+export function setDailyGoal(p: Progress, xp: number, now: Date): Progress {
+  return { ...p, dailyGoal: xp, goalsAt: { ...p.goalsAt, daily: now.toISOString() } };
+}
+
+/** La meta diaria de dos dispositivos: la última que se eligió. Sin fechas (de antes de anotarlas), una elegida le gana a la de entrada. */
+function mergeDailyGoal(a: Progress, b: Progress): number {
+  const from = newerGoal(a.goalsAt, b.goalsAt, 'daily') ?? (a.dailyGoal === emptyProgress().dailyGoal ? 'b' : 'a');
+  return (from === 'a' ? a : b).dailyGoal;
+}
+
+/**
+ * La meta de racha de dos dispositivos: la última que se eligió, también si fue quitarla. Si es la misma, queda cumplida
+ * aunque se cumpliera en el otro. Sin fechas, la de `mergeGoals`.
+ */
+function mergeStreakGoal(a: Progress, b: Progress): StreakGoal | undefined {
+  const from = newerGoal(a.goalsAt, b.goalsAt, 'streak');
+  if (!from) return mergeGoals(a.streakGoal, b.streakGoal);
+  const [last, other] = from === 'a' ? [a.streakGoal, b.streakGoal] : [b.streakGoal, a.streakGoal];
+  return last && other?.days === last.days ? mergeGoals(last, other) : last;
 }
 
 export function dailyXp(p: Progress, now: Date): number {
@@ -1322,6 +1347,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
   const streakSrc = later(a.streak.lastDay, b.streak.lastDay) ? a : b;
   const other = streakSrc === a ? b : a;
   const sameDay = a.streak.lastDay === b.streak.lastDay;
+  const streakGoal = mergeStreakGoal(a, b);
   const latest = (p: Progress) => Object.values(p.levels).reduce((m, l) => (l.lastAt > m ? l.lastAt : m), '');
   return {
     version: 1,
@@ -1338,7 +1364,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
         : a.daily.day > b.daily.day
           ? a.daily
           : b.daily,
-    dailyGoal: a.dailyGoal,
+    dailyGoal: mergeDailyGoal(a, b),
     achievements,
     stats: {
       perfectLevels: Math.max(a.stats.perfectLevels, b.stats.perfectLevels),
@@ -1356,7 +1382,8 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.freezes !== undefined || b.freezes !== undefined
       ? { freezes: sameDay ? Math.max(a.freezes ?? 0, b.freezes ?? 0) : (streakSrc.freezes ?? 0) }
       : {}),
-    ...(a.streakGoal || b.streakGoal ? { streakGoal: mergeGoals(a.streakGoal, b.streakGoal) } : {}),
+    ...(streakGoal ? { streakGoal } : {}),
+    ...(a.goalsAt || b.goalsAt ? { goalsAt: mergeGoalTimes(a.goalsAt, b.goalsAt) } : {}),
     // La oferta de recuperar la racha se mira con la racha fusionada (repairOffer): si otro dispositivo ya la
     // recuperó, no se ofrece de nuevo.
     ...(a.streakRepair || b.streakRepair ? { streakRepair: mergeRepairs(a.streakRepair, b.streakRepair) } : {}),

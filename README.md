@@ -74,7 +74,8 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   contar como si no la hubieras cortado. Se gana jugando; nunca se compra.
 - **Meta de racha**: en el inicio te pones una meta de 7, 14 o 30 días con un toque (en el perfil, también 50, 100 o
   365, o ninguna) y ves cuánto llevas. Al cumplirla se celebra y se ofrecen las siguientes. Si la racha se corta, la
-  meta sigue: se vuelve a juntar.
+  meta sigue: se vuelve a juntar. Con una cuenta, esta meta y la diaria valen en todos tus dispositivos: manda la última
+  que elegiste (o que quitaste).
 - **Racha con amigos**: con una cuenta, en el perfil, compartes la racha con hasta 5 personas que conozcas. Creas un código
   de un solo uso y se lo das, escrito o como enlace (abrirlo deja el código puesto; enviar la solicitud es un botón); cuando lo usa, ves quién es y decides si aceptas. Cada uno ve del otro solo su nombre de
   usuario y los días seguidos que llevan los dos, hasta ayer. Se puede dejar o bloquear cuando quieras, y no hay avisos. Con

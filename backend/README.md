@@ -89,6 +89,8 @@ Detalles que importan al cliente:
   eso, fusionar con la copia vieja de otro dispositivo no lo devuelve al repaso). La app guarda menos de cada uno
   (2.000, `MAX_REVIEW_ITEMS` en `frontend/src/core/review.ts`): con 5.000 de los dos, el progreso no cabe en 512 KB, `freezes` (0 a 2),
   `streakGoal` (la meta de racha: `{days}` con 7, 14, 30, 50, 100 o 365, y `reached`, `"AAAA-MM-DD"`, si se cumplió),
+  `goalsAt` (`{daily?, streak?}`: la fecha y hora ISO en que se eligió la meta diaria y en que se eligió o se quitó la de
+  racha, hasta 40 caracteres; al fusionar dos dispositivos, la app se queda con lo más nuevo),
   `streakRepair` (la racha cortada que se recupera jugando: `{day, count, lastDay, sessions}`, con `day` y `lastDay`
   fechas `"AAAA-MM-DD"`, `count` desde 1 y `sessions` de 0 a 3),
   `onboarded` (booleano), `challengeDay` (el último día en que se terminó el reto del día, `"AAAA-MM-DD"`), `codeDay` (el
