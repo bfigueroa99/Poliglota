@@ -183,6 +183,10 @@ export function compileReplacement(rep: string): ReplPart[] {
       } else {
         text += next;
       }
+    } else if (ch === '\r') {
+      // Un `^M` sin barra, como el que trae `<C-r>` al pegar una línea entera, también parte la línea.
+      flush();
+      parts.push({ kind: 'newline' });
     } else if (ch === '&') {
       flush();
       parts.push({ kind: 'group', n: 0 });

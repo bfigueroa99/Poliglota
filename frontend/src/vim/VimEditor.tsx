@@ -55,6 +55,9 @@ export interface VimEditorProps {
 /** Las teclas con Ctrl que el editor entiende; las demás (Ctrl+L, Ctrl+F…) se dejan al navegador. */
 const SUPPORTED_CTRL = new Set(['C-r', 'C-a', 'C-x', 'C-w', 'C-u', 'C-c', 'C-v', 'C-o', 'C-i', 'C-j']);
 
+/** Las que solo son de Vim en la línea de comandos: el principio, el final y la línea anterior del historial. */
+const CMDLINE_CTRL = new Set(['C-b', 'C-e', 'C-p']);
+
 /** Escribiendo texto (insertar o reemplazar): ahí Tab es de Vim y cada tecla cambia la línea. */
 const typing = (mode: Mode) => mode === 'insert' || mode === 'replace';
 
@@ -115,7 +118,7 @@ export function VimEditor(props: VimEditorProps) {
   // o la columna y el carácter bajo el cursor.
   const [announce, setAnnounce] = useState('');
   const annTimer = useRef<number | undefined>(undefined);
-  const prev = useRef({ mode: MODE_LABEL.normal, row: -1, col: -1, text: '' });
+  const prev = useRef({ mode: MODE_LABEL.normal, row: -1, col: -1, text: '', cmdline: '' });
   const descId = useId();
   // Las marcas por fila: una línea sin marcas recibe `undefined` y no se vuelve a dibujar por ellas.
   const marksByRow = useMemo(() => {
@@ -161,11 +164,15 @@ export function VimEditor(props: VimEditorProps) {
       const parts: string[] = [];
       const label = modeSpoken(vim);
       if (label !== p.mode) parts.push(`Modo ${label}`);
-      if (vim.mode === 'cmdline') parts.push(`Comando: ${vim.cmdline}`);
+      if (vim.mode === 'cmdline') {
+        const under = vim.cmdline.slice(vim.cmdlineAt);
+        const at = under ? `, cursor en ${charName([...under][0])}` : vim.cmdline === p.cmdline ? ', cursor al final' : '';
+        parts.push(vim.cmdlineRegPending ? 'Falta el nombre del registro' : `Comando: ${showControl(vim.cmdline)}${at}`);
+      }
       else if (r !== p.row || (vim.text !== p.text && !typing(vim.mode))) parts.push(`Línea ${r + 1}: ${showControl(line) || 'vacía'}`);
       else if (c !== p.col && !typing(vim.mode)) parts.push(`Columna ${c + 1}: ${charName(line[c])}`);
       if (vim.message) parts.push(vim.message);
-      prev.current = { mode: label, row: r, col: c, text: vim.text };
+      prev.current = { mode: label, row: r, col: c, text: vim.text, cmdline: vim.cmdline };
       if (parts.length) setAnnounce(parts.join('. '));
     }, 150);
   }, []);
@@ -206,14 +213,14 @@ export function VimEditor(props: VimEditorProps) {
     // Fuera de los modos insertar y reemplazar, Tab no es de Vim: se deja pasar para poder salir del editor con el teclado.
     // Para volver a adelantar en los saltos está Ctrl+i, que en un Vim de verdad es la misma tecla.
     if (key === 'Tab' && !typing(vimRef.current.mode)) return;
-    if (key.startsWith('C-') && !SUPPORTED_CTRL.has(key)) return;
+    if (key.startsWith('C-') && !SUPPORTED_CTRL.has(key) && !(vimRef.current.mode === 'cmdline' && CMDLINE_CTRL.has(key))) return;
     // Ctrl+v escribiendo texto o un comando sigue siendo pegar: el bloque visual se abre desde normal o visual.
     if (key === 'C-v' && (typing(vimRef.current.mode) || vimRef.current.mode === 'cmdline')) return;
     // Ctrl+o es de Vim escribiendo (un comando de normal y se vuelve a escribir) y en normal o visual (vuelve por los
     // saltos); en la línea de comandos, del navegador. Ctrl+i, solo en normal o visual.
     if (key === 'C-o' && vimRef.current.mode === 'cmdline') return;
     // Con Shift son del navegador (los marcadores, el historial y las herramientas de desarrollo).
-    if (e.ctrlKey && e.shiftKey && /^[hijmo]$/i.test(e.key)) return;
+    if (e.ctrlKey && e.shiftKey && /^[behijmop]$/i.test(e.key)) return;
     if (key === 'C-i' && (typing(vimRef.current.mode) || vimRef.current.mode === 'cmdline')) return;
     e.preventDefault();
     feedKey(key);
@@ -290,8 +297,16 @@ export function VimEditor(props: VimEditorProps) {
       <div className="sr-only" aria-live="polite" aria-atomic="true">{announce}</div>
       {vim.mode === 'cmdline' ? (
         <div className="vim-cmdline">
-          {vim.cmdline}
-          <span className="cmd-cursor" />
+          {showControl(vim.cmdline.slice(0, vim.cmdlineAt))}
+          {vim.cmdlineRegPending && <span className="cmd-under">"</span>}
+          {vim.cmdlineAt < vim.cmdline.length ? (
+            <>
+              <span className="cmd-under">{showControl([...vim.cmdline.slice(vim.cmdlineAt)][0])}</span>
+              {showControl([...vim.cmdline.slice(vim.cmdlineAt)].slice(1).join(''))}
+            </>
+          ) : (
+            !vim.cmdlineRegPending && <span className="cmd-cursor" />
+          )}
         </div>
       ) : null}
       <div className={steady ? 'vim-status steady' : 'vim-status'}>

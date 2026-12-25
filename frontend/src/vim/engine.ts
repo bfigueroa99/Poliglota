@@ -397,6 +397,27 @@ function sameLines(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((l, i) => l === b[i]);
 }
 
+/** Cuántas líneas recuerda cada historial de la línea de comandos ('history' de Vim). */
+const HISTORY_MAX = 50;
+/** Hasta dónde crece la línea de comandos: de ahí en adelante no entra más. */
+const MAX_CMDLINE = 10_000;
+
+/** Dónde empieza lo que borra `<C-w>` al final de `s`: los blancos y la palabra (o los signos) de antes. */
+function wordBefore(s: string): number {
+  let p = s.length;
+  while (p > 0 && /\s/.test(s[p - 1])) p -= 1;
+  const cls = p > 0 ? charClass(charAt(s, p - widthBefore(s, p)) ?? '', false) : 0;
+  while (p > 0 && !/\s/.test(s[p - 1]) && charClass(charAt(s, p - widthBefore(s, p)) ?? '', false) === cls) p -= widthBefore(s, p);
+  return p;
+}
+
+/** Una búsqueda del historial (`?a/b`, o el patrón de `*` o de un `:s`) escrita con otro signo (`/a\/b`), como `getcmdline` de Vim. */
+function withDelimiter(entry: string, kind: string): string {
+  const [old, body] = [entry[0], entry.slice(1)];
+  if (old === kind) return body;
+  return body.replace(/[/?]/g, (ch, i: number) => (body[i - 1] === '\\' ? ch : ch === old ? kind : ch === kind ? `\\${ch}` : ch));
+}
+
 export class Vim {
   lines: string[];
   row = 0;
@@ -404,6 +425,8 @@ export class Vim {
   mode: Mode = 'normal';
   /** Lo que se está escribiendo en la línea de comandos, con su prefijo (`:`, `/` o `?`). */
   cmdline = '';
+  /** Dónde se escribe en `cmdline`: el índice del carácter bajo su cursor (1 es justo después del `:`). */
+  cmdlineAt = 1;
   /** Un aviso para mostrar abajo, como hace Vim ("Patrón no encontrado", "grabando @a"…). */
   message = '';
   /** Teclas que recibió `feed` (las que tipeó la persona). */
@@ -501,6 +524,13 @@ export class Vim {
   /** De dónde a dónde fue el operador que corre, para las marcas `[` y `]`. */
   private opSpan: [Pos, Pos] | null = null;
   private cmdlineReturn: Mode = 'normal';
+  /** Lo escrito antes en `:` y en `/` o `?` (sin y con su signo), del más viejo al más nuevo, para `<Up>` y `<C-p>`. */
+  private history: { ex: string[]; search: string[] } = { ex: [], search: [] };
+  /** En qué línea del historial se está (el largo, en ninguna) y lo que había escrito antes de recorrerlo. */
+  private historyAt = 0;
+  private historyFrom: string | null = null;
+  /** Si `<C-r>` espera el nombre de su registro en la línea de comandos (Vim muestra `"` en el cursor). */
+  cmdlineRegPending = false;
   /** El operador que espera el patrón de su búsqueda (`d/patrón<CR>`), mientras se escribe en la línea de comandos. */
   private searchOp: Parsed | null = null;
   /** La cuenta de una búsqueda sin operador (`2/x<CR>` va a la segunda), mientras se escribe el patrón. */
@@ -1337,6 +1367,7 @@ export class Vim {
         const forward = motion.endsWith('*');
         const pattern = `${whole ? '\\<' : ''}${escapeVimLiteral(L[r].slice(ident.start, ident.end))}${whole ? '\\>' : ''}`;
         this.lastSearch = { pattern, forward };
+        this.remember('\0' + pattern);
         this.setJump();
         const p = this.searchFrom(pattern, forward, n, [r, ident.start]);
         return p ? { pos: p, type: 'exclusive' } : null;
@@ -1454,7 +1485,7 @@ export class Vim {
     const read = readPattern(body, 0, kind);
     const pattern = read.pattern || this.lastSearch?.pattern;
     if (!pattern) return false;
-    const [, where, sign, digits, tail] = /^([esb]?)([+-]?)(\d*)(.*)$/.exec(body.slice(read.next))!;
+    const [, where, sign, digits, tail] = /^([esb]?)([+-]?)(\d*)(.*)$/s.exec(body.slice(read.next))!;
     const by = (sign === '-' ? -1 : 1) * (digits ? Number(digits) : sign ? 1 : 0);
     this.lastSearch = { pattern, forward, offset: { line: !where && (sign !== '' || digits !== ''), end: where === 'e', by } };
     if (tail[0] === ';') this.searchTail = tail.slice(1);
@@ -1534,9 +1565,7 @@ export class Vim {
   private execOperator(p: Parsed): void {
     if ((p.motion === '/' || p.motion === '?') && p.arg === undefined) {
       this.searchOp = p;
-      this.cmdlineReturn = 'normal';
-      this.cmdline = p.motion;
-      this.mode = 'cmdline';
+      this.openCmdline(p.motion, 'normal');
       return;
     }
     const op = p.op!;
@@ -2246,12 +2275,9 @@ export class Vim {
       case '/':
       case '?':
       case ':':
-        this.cmdlineReturn = 'normal';
         this.searchCount = n;
-        this.cmdline = a;
         // Una cuenta antes de `:` es un rango de líneas desde el cursor, como en Vim: `3:` abre `:.,.+2`, y `1:`, `:.`.
-        if (a === ':' && p.count !== null) this.cmdline = p.count === 1 ? ':.' : `:.,.+${p.count - 1}`;
-        this.mode = 'cmdline';
+        this.openCmdline(a !== ':' || p.count === null ? a : p.count === 1 ? ':.' : `:.,.+${p.count - 1}`, 'normal');
         return;
       case 'C-a':
       case 'C-x':
@@ -3443,9 +3469,7 @@ export class Vim {
     if (k === '/' || k === '?') {
       done();
       this.searchCount = count ?? 1;
-      this.cmdlineReturn = this.mode;
-      this.cmdline = k;
-      this.mode = 'cmdline';
+      this.openCmdline(k, this.mode);
       return;
     }
     if (k === '=') {
@@ -3472,9 +3496,7 @@ export class Vim {
         const { start, linewise } = this.selection!;
         this.exitVisual();
         this.setCursor(linewise ? [start[0], 0] : start);
-        this.cmdline = ":'<,'>";
-        this.cmdlineReturn = 'normal';
-        this.mode = 'cmdline';
+        this.openCmdline(":'<,'>", 'normal');
         return;
       }
       // En visual, la cuenta solo cuenta para `>` y `<` (cuántas veces correr las líneas) y para `p` y `P` (cuántas copias).
@@ -4158,40 +4180,160 @@ export class Vim {
 
   // ── Línea de comandos ───────────────────────────────────────────────────────
 
+  /** Abre la línea de comandos con `text` ya escrito (su primer carácter es `:`, `/` o `?`); al cerrarla vuelve a `back`. */
+  private openCmdline(text: string, back: Mode): void {
+    this.cmdlineReturn = back;
+    this.setCmdline(text);
+    this.cmdlineRegPending = false;
+    this.historyFrom = null;
+    this.historyAt = this.historyOf(text).length;
+    this.mode = 'cmdline';
+  }
+
+  private setCmdline(text: string, at = text.length): void {
+    this.cmdline = text;
+    this.cmdlineAt = at;
+  }
+
   private cmdlineKey(key: string): void {
+    if (this.cmdlineRegPending) {
+      // `<C-r><C-r>x` y `<C-r><C-o>x` hacen lo mismo que `<C-r>x`: aquí lo que se trae siempre entra como texto.
+      if (key === 'C-r' || key === 'C-o') return;
+      this.cmdlineRegPending = false;
+      this.writeCmdline(this.cmdlineRegister(key));
+      return;
+    }
+    const line = this.cmdline;
+    const at = this.cmdlineAt;
+    if (key === 'Up' || key === 'Down' || key === 'C-p' || key === 'C-n') {
+      this.recall(key === 'Up' || key === 'C-p', key === 'Up' || key === 'Down');
+      return;
+    }
+    this.historyFrom = null;
     // `<C-j>` corre la línea como Enter: así termina un `:` o una búsqueda que `@` lee de un registro.
     switch (key === 'C-j' ? 'CR' : key) {
       case 'Esc':
       case 'C-c':
-        this.cmdline = '';
+        // Vim también guarda en el historial una línea que se deja sin correr.
+        this.remember(line);
+        this.closeCmdline();
         this.searchOp = null;
-        this.mode = this.cmdlineReturn;
         return;
       case 'BS':
-        if (this.cmdline.length <= 1) {
-          this.cmdline = '';
+      case 'Del':
+        if (line.length <= 1) {
+          this.closeCmdline();
           this.searchOp = null;
-          this.mode = this.cmdlineReturn;
-        } else this.cmdline = this.cmdline.slice(0, -1);
+        } else if (key === 'Del' && at < line.length) this.setCmdline(line.slice(0, at) + line.slice(at + widthAt(line, at)), at);
+        else if (at > 1) {
+          const from = at - widthBefore(line, at);
+          this.setCmdline(line.slice(0, from) + line.slice(at), from);
+        }
         return;
+      case 'C-w': {
+        const from = 1 + wordBefore(line.slice(1, at));
+        this.setCmdline(line.slice(0, from) + line.slice(at), from);
+        return;
+      }
       case 'C-u':
-        this.cmdline = this.cmdline[0];
+        this.setCmdline(line[0] + line.slice(at), 1);
+        return;
+      case 'Left':
+        if (at > 1) this.cmdlineAt -= widthBefore(line, at);
+        return;
+      case 'Right':
+        if (at < line.length) this.cmdlineAt += widthAt(line, at);
+        return;
+      case 'C-b':
+        this.cmdlineAt = 1;
+        return;
+      case 'C-e':
+        this.cmdlineAt = line.length;
+        return;
+      case 'C-r':
+        this.cmdlineRegPending = true;
         return;
       case 'CR': {
-        const line = this.cmdline;
-        this.cmdline = '';
+        this.remember(line);
         // Una búsqueda desde el modo visual vuelve a él, con la selección hasta lo encontrado.
-        this.mode = this.cmdlineReturn;
+        this.closeCmdline();
         this.runCmdline(line);
         // Lo que repite `@:`: la última línea de `:` que se escribió (no una de adentro de otra ni de una macro), aunque
         // un comando suyo haya fallado, como Vim.
-        if (line.length > 1 && line[0] === ':' && this.depth === 0 && this.grouping === 0) this.lastCmdline = [...line, 'CR'];
+        if (line.length > 1 && line[0] === ':' && this.typedCmdline) this.lastCmdline = [...line, 'CR'];
         return;
       }
       case 'Tab':
         return;
     }
-    if ([...key].length === 1) this.cmdline += key;
+    if (isCharKey(key)) this.writeCmdline(key);
+  }
+
+  private closeCmdline(): void {
+    this.cmdline = '';
+    this.mode = this.cmdlineReturn;
+  }
+
+  /** Si la línea de `:` la escribió el jugador, y no una macro ni otro comando. */
+  private get typedCmdline(): boolean {
+    return this.depth === 0 && this.grouping === 0;
+  }
+
+  private writeCmdline(text: string): void {
+    // `<C-r>:` trae la línea anterior entera: repetido, la duplica en cada vuelta.
+    if (this.cmdline.length + text.length > MAX_CMDLINE) return;
+    this.setCmdline(this.cmdline.slice(0, this.cmdlineAt) + text + this.cmdline.slice(this.cmdlineAt), this.cmdlineAt + text.length);
+  }
+
+  /**
+   * Lo que trae `<C-r>` a la línea de comandos: un registro (con sus saltos de línea como `^M`), `/` y `:` (la última
+   * búsqueda y el último comando), y lo que hay bajo el cursor del texto: `<C-w>` la palabra, `<C-a>` hasta los blancos
+   * y `<C-l>` la línea.
+   */
+  private cmdlineRegister(name: string): string {
+    const line = this.lines[this.row];
+    if (name === 'C-l') return line;
+    if (name === 'C-w' || name === 'C-a') {
+      const ident = identUnderCursor(line, this.col, name === 'C-w');
+      return ident ? line.slice(ident.start, ident.end) : '';
+    }
+    if (name === '/') return this.lastSearch?.pattern ?? '';
+    if (name === ':') return this.lastCmdline?.slice(1, -1).join('') ?? '';
+    const reg = isCharKey(name) ? this.registers[regName(name)] : undefined;
+    return reg ? (reg.linewise ? reg.text + '\n' : reg.text).replaceAll('\n', '\r') : '';
+  }
+
+  private historyOf(line: string): string[] {
+    return line[0] === ':' ? this.history.ex : this.history.search;
+  }
+
+  /** Anota una línea en su historial. La que ya estaba pasa a ser la más nueva. */
+  private remember(line: string): void {
+    if (line.length <= 1 || (line[0] === ':' && !this.typedCmdline)) return;
+    const entry = line[0] === ':' ? line.slice(1) : line;
+    const list = this.historyOf(line);
+    const old = list.indexOf(entry);
+    if (old >= 0) list.splice(old, 1);
+    list.push(entry);
+    if (list.length > HISTORY_MAX) list.shift();
+  }
+
+  /**
+   * `<Up>` y `<C-p>` traen la línea anterior del historial, y `<Down>` y `<C-n>` vuelven hacia la que se escribía. Las
+   * flechas pasan solo por las que empiezan con lo que había antes del cursor.
+   */
+  private recall(back: boolean, samePrefix: boolean): void {
+    const kind = this.cmdline[0];
+    const list = this.historyOf(this.cmdline);
+    this.historyFrom ??= this.cmdline.slice(1, this.cmdlineAt);
+    const text = (i: number) => (kind === ':' ? list[i] : withDelimiter(list[i], kind));
+    for (let i = this.historyAt + (back ? -1 : 1); i >= 0 && i <= list.length; i += back ? -1 : 1) {
+      const plain: string = i === list.length ? this.historyFrom : kind === ':' ? list[i] : list[i].slice(1);
+      if (samePrefix && !plain.startsWith(this.historyFrom)) continue;
+      this.historyAt = i;
+      this.setCmdline(kind + (i === list.length ? plain : text(i)));
+      return;
+    }
   }
 
   private runCmdline(line: string): void {
@@ -4436,7 +4578,7 @@ export class Vim {
     let from = clamp(r1 ?? this.row);
     let to = clamp(r2 ?? this.row);
     if (from > to) [from, to] = [to, from];
-    // `:normal` conserva los espacios del final; los demás comandos no los miran.
+    // `:normal`, `:s` y `:g` conservan los espacios del final (`:s/,/, ` los pone); los demás comandos no los miran.
     const restRaw = s.slice(i).replace(/^\s+/, '');
     const rest = restRaw.trimEnd();
 
@@ -4485,7 +4627,7 @@ export class Vim {
       return;
     }
     if (/^noh(lsearch)?$/.test(rest)) return;
-    const sub = EX_SUB.exec(rest);
+    const sub = EX_SUB.exec(restRaw);
     if (sub) {
       const range: [number, number] = [from, to];
       this.substitute(sub[1], sub[2], range);
@@ -4587,8 +4729,10 @@ export class Vim {
         const mode = this.mode as Mode;
         if (mode === 'insert' || mode === 'replace') this.finishInsert();
         else if (mode !== 'normal') {
-          this.mode = 'normal';
-          this.cmdline = '';
+          // Una búsqueda a medias queda en el historial, como la que se deja con Esc.
+          if (this.cmdline) this.remember(this.cmdline);
+          this.cmdlineReturn = 'normal';
+          this.closeCmdline();
         }
         // Lo que quedó a medias se descarta, también un operador que esperaba su búsqueda (`:normal d/x`), un `<C-o>`
         // que esperaba su comando y la pregunta de un rango al revés, que sin teclas se responde que no.
@@ -4844,7 +4988,11 @@ export class Vim {
       this.fail();
       return;
     }
-    if (!again) this.lastSearch = { ...this.lastSearch, pattern: pat, forward: this.lastSearch?.forward ?? true };
+    if (!again) {
+      this.lastSearch = { ...this.lastSearch, pattern: pat, forward: this.lastSearch?.forward ?? true };
+      // Un patrón escrito en `:s` también queda en el historial de búsquedas, sin un signo suyo.
+      if (pattern !== '') this.remember('\0' + pattern);
+    }
     const parts = compileReplacement(this.lastReplacement);
     // Dos `g` se anulan: `:s/a/b/g` y después `:&&g` cambia solo la primera de cada línea.
     const global = (fl.match(/g/g)?.length ?? 0) % 2 === 1;
@@ -4915,6 +5063,7 @@ export class Vim {
     // Queda como la última búsqueda y como el patrón de la última sustitución (`RE_BOTH` de Vim): lo toman `n`, un `//`
     // de adentro y `&`.
     this.lastSearch = { ...this.lastSearch, pattern: pat, forward: this.lastSearch?.forward ?? true };
+    if (pattern !== '') this.remember('\0' + pattern);
     if (this.lastSub) this.lastSub = { ...this.lastSub, pattern: pat };
     const rows: number[] = [];
     for (let r = from; r <= to; r++) if (compiled.regex.test(this.lines[r]) !== invert) rows.push(r);
@@ -5068,13 +5217,13 @@ function byteLen(s: string): number {
   return new TextEncoder().encode(s).length;
 }
 
-// Los comandos de `:` que llevan rango, como los reconoce `exRange`.
-const EX_SUB = /^s(?:ubstitute)?([^\w\s])(.*)$/;
+// Los comandos de `:` que llevan rango, como los reconoce `exRange`. Un registro pegado con `<C-r>` puede traer `\r`.
+const EX_SUB = /^s(?:ubstitute)?([^\w\s])(.*)$/s;
 const EX_AGAIN = /^(?:s(?:ubstitute)?(?=$|\s|g|\d|i$)|&)\s*(&?[a-zA-Z#]*\s*\d*)$/;
-const EX_GLOBAL = /^(g!|g|v)(?:lobal)?([^\w\s])(.*)$/;
+const EX_GLOBAL = /^(g!|g|v)(?:lobal)?([^\w\s])(.*)$/s;
 const EX_SHIFT = /^([<>])\s*(\1*)\s*(\d*)$/;
 const EX_ALIGN = /^(le|lef|left|ri|rig|righ|right|ce|cen|cent|cente|center)(?![a-z])\s*(-?\d*)/;
-const EX_NORMAL = /^norm(?:al)?!?\s(.*)$/;
+const EX_NORMAL = /^norm(?:al)?!?\s(.*)$/s;
 const EX_SORT = /^sort?(?:(!)\s*|\s+|$)([a-z]*)$/;
 
 /**
@@ -5084,7 +5233,8 @@ const EX_SORT = /^sort?(?:(!)\s*|\s+|$)([a-z]*)$/;
 function takesRange(rest: string, restRaw: string): boolean {
   const sort = EX_SORT.exec(rest);
   return (
-    [EX_SUB, EX_AGAIN, EX_SHIFT, EX_ALIGN].some((re) => re.test(rest)) ||
+    [EX_AGAIN, EX_SHIFT, EX_ALIGN].some((re) => re.test(rest)) ||
+    EX_SUB.test(restRaw) ||
     EX_GLOBAL.test(restRaw) ||
     EX_NORMAL.test(restRaw) ||
     parseLineCommand(rest) !== null ||

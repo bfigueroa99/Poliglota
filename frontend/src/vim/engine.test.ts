@@ -4426,6 +4426,38 @@ describe('macros', () => {
     expect(run('foo bar baz bar!', 'd/bar/e<CR>.').text).toBe('!');
   });
 
+  it('la línea de comandos se corrige, trae lo escrito antes y pega registros (#207)', () => {
+    // Lo esperado salió de `loop.py vim` (Vim 9.1).
+    const text = 'foo.bar uno\nuno-dos foo\nbar a/b';
+    const cases: [string, Pos, string, string, Pos][] = [
+      ['↑ repite el último', [0, 0], ':s/o/0<CR>:<Up><CR>', 'f00.bar uno\nuno-dos foo\nbar a/b', [0, 0]],
+      ['↑ busca lo que empieza igual', [0, 0], ':s/o/0<CR>:2<CR>:s<Up><CR>', 'f0o.bar uno\nun0-dos foo\nbar a/b', [1, 0]],
+      ['<C-p> no mira cómo empieza', [0, 0], ':s/o/0<CR>:2<CR>:s<C-p><CR>x', 'f0o.bar uno\nno-dos foo\nbar a/b', [1, 0]],
+      ['↓ vuelve a lo que se escribía', [0, 0], ':2<CR>:3<Up><C-p><Down><CR>x', 'foo.bar uno\nuno-dos foo\nar a/b', [2, 0]],
+      ['lo que se dejó con Esc también', [0, 0], ':s/foo/x<Esc>:<Up><CR>', 'x.bar uno\nuno-dos foo\nbar a/b', [0, 0]],
+      ['las búsquedas van aparte', [0, 0], '/dos<CR>:1<CR>/<Up><CR>x', 'foo.bar uno\nuno-os foo\nbar a/b', [1, 4]],
+      ['con el otro signo', [0, 0], '?a/b<CR>gg/<Up><CR>x', 'foo.bar uno\nuno-dos foo\nbar /b', [2, 4]],
+      ['`*` y `:s` dejan su patrón', [0, 8], '*:s/dos/2<CR>gg/<Up><Up><CR>x', 'foo.bar no\nuno-2 foo\nbar a/b', [0, 8]],
+      ['corregir en medio', [0, 0], ':s/fo/x<Left><Left>o<C-e>y<CR>', 'xy.bar uno\nuno-dos foo\nbar a/b', [0, 0]],
+      ['al principio', [0, 0], ':s/o/0<C-b>2<CR>', 'foo.bar uno\nun0-dos foo\nbar a/b', [1, 0]],
+      ['<C-w> y <C-u>', [0, 0], ':s/foo/uno dos<C-w>x<Esc>:zz<C-u><Up><CR>', 'uno x.bar uno\nuno-dos foo\nbar a/b', [0, 0]],
+      ['Supr al final borra hacia atrás', [0, 0], ':s/foo/xy<Del><CR>', 'x.bar uno\nuno-dos foo\nbar a/b', [0, 0]],
+      ['la palabra bajo el cursor', [0, 8], ':%s/<C-r><C-w>/1/<CR>', 'foo.bar 1\n1-dos foo\nbar a/b', [1, 0]],
+      ['y todo hasta los blancos', [1, 5], ':s/<C-r><C-a>/1/<CR>', 'foo.bar uno\n1 foo\nbar a/b', [1, 0]],
+      ['un registro', [0, 0], 'yiwj:s/dos/<C-r>"/<CR>', 'foo.bar uno\nuno-foo foo\nbar a/b', [1, 0]],
+      ['una línea entera parte la línea', [2, 0], 'yyk:s#dos#<C-r>"#<CR>', 'foo.bar uno\nuno-bar a/b\n foo\nbar a/b', [2, 1]],
+      ['la última búsqueda', [0, 0], '/dos<CR>:s/<C-r>//2/<CR>', 'foo.bar uno\nuno-2 foo\nbar a/b', [1, 0]],
+      ['el espacio del final cuenta', [2, 0], ':s/a\\/b/a, <CR>', 'foo.bar uno\nuno-dos foo\nbar a, ', [2, 0]],
+    ];
+    for (const [name, cursor, keys, out, at] of cases) {
+      const v = run(text, keys, cursor);
+      expect([name, v.text, v.cursor]).toEqual([name, out, at]);
+    }
+    // Pegar lo mismo una y otra vez no la hace crecer sin fin.
+    const v = run('x'.repeat(4000), 'yy:<C-r>"<C-r>"<C-r>"<C-r>"');
+    expect(v.cmdline.length).toBeLessThanOrEqual(10_000);
+  });
+
   it('<C-m> es Enter y <C-h> es Backspace en todos los modos, y <C-i> es Tab al insertar (#207)', () => {
     // Lo esperado salió de `loop.py vim … --set ai --set et --set sw=4 --set ts=4 --set backspace=indent,eol,start`.
     const cases: [string, string, string, Pos][] = [
