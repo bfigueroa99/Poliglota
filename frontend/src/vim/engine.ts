@@ -95,6 +95,8 @@ interface BlockInsert {
   longest: number;
   /** La sangría de su primera línea antes de escribir: lo que crezca con `<C-t>` no es texto que copiar. */
   indent: number;
+  /** Un `c` en un registro que solo se lee (`<C-v>j":c`): no borró nada, y deshacer no devuelve lo copiado. */
+  refused?: boolean;
 }
 
 interface Snapshot {
@@ -2653,8 +2655,8 @@ export class Vim {
       else this.blockOperator(v.op, reg, { ch: v.ch, undoAt: [row, col] });
       this.repeatRect = null;
       this.repeatingVisual = outer;
-      // `I` y `A` dejan en insertar: lo escrito vuelve a entrar, y Esc lo copia a las demás líneas.
-      if (this.inserting) this.replayInsert(lc.keys);
+      // `I` y `A` dejan en insertar: lo escrito vuelve a entrar, y Esc lo copia a las demás líneas. Un `c` que pitó, no.
+      if (this.inserting && !this.refusedInsert) this.replayInsert(lc.keys);
       this.depth--;
       return;
     }
@@ -2669,8 +2671,8 @@ export class Vim {
     if (v.op === 'r') this.visualReplace(v.ch!, [row, col]);
     else this.visualOperator(v.op, reg, [row, col], v.shift);
     this.repeatingVisual = outer;
-    // `c` deja en insertar.
-    if (this.inserting) {
+    // `c` deja en insertar. Uno que pitó (`viw":c`) no vuelve a escribir: Vim vacía lo que quedaba (`beep_flush`).
+    if (this.inserting && !this.refusedInsert) {
       this.replayInsert(lc.keys);
     }
     this.depth--;
@@ -4099,8 +4101,15 @@ export class Vim {
    */
   private blockOperator(op: string, reg: string | null, opts: { ch?: string; toEol?: boolean; undoAt?: Pos } = {}): void {
     this.noteResel(this.mode, opts.toEol);
+    if (op === 'c' && readOnlyReg(reg)) return this.refuseBlockChange(reg, opts.toEol === true, opts.undoAt);
     if (WRITES_REGISTER.has(op) && this.refusesWrite(reg)) {
-      const { top, left } = this.blockRect();
+      const rect = this.blockRect();
+      const { top, left } = rect;
+      // Como por caracteres (`visualOperator`): un borrado que pitó es lo que repite `.`.
+      if (op === 'd') {
+        const eol = opts.toEol === true || rect.right === Infinity;
+        this.lastChange = { reg, count: null, keys: [], visual: { op, linewise: false, lines: rect.bottom - top + 1, cols: eol ? 0 : rect.right - left + 1, block: true, ...(eol ? { eol } : {}) } };
+      }
       this.exitVisual();
       this.setCursor([top, this.colOrPast(top, left)]);
       return;
@@ -4170,6 +4179,35 @@ export class Vim {
     if (!sameLines(before.lines, this.lines)) this.pushUndo(before);
     // Aunque no haya cambiado nada (un bloque sobre líneas vacías), `.` lo repite, como en Vim.
     this.lastChange = { reg: op === 'r' ? null : reg, count: null, keys: [], visual };
+  }
+
+  /**
+   * `c`, `s` o `C` en un bloque con un registro que solo se lee (`<C-v>j":c`), como `op_change` de Vim: `op_delete` falla
+   * sin borrar nada, pero el cambio sigue y entra a insertar en la columna izquierda del primer renglón; al salir, lo
+   * escrito va a las demás líneas, como en un cambio de bloque. Como en Vim, ese copiado no deja paso de deshacer (el
+   * `u_save` lo hacía el borrado que falló): `u` quita lo escrito solo en la primera línea. `.` lo repite desde el cursor.
+   */
+  private refuseBlockChange(reg: string | null, toEol: boolean, undoAt?: Pos): void {
+    this.noteResel(this.mode, toEol);
+    this.refusesWrite(reg);
+    // `C` cambia hasta el final de cada línea: `gv` vuelve a tomar hasta ahí, aunque esta vez no se haya borrado nada.
+    if (toEol) this.want = Infinity;
+    const rect = this.blockRect();
+    const { top, bottom, left } = rect;
+    const right = toEol ? Infinity : rect.right;
+    const at = blockSlice(this.lines[top], left, right).from;
+    this.emptyDelete = null;
+    this.rememberVisual();
+    this.mode = 'normal';
+    let longest = 0;
+    for (let r = top; r <= bottom; r++) longest = Math.max(longest, screenAt(this.lines[r], this.lines[r].length));
+    const eol = right === Infinity;
+    const visual: VisualChange = { op: 'c', linewise: false, lines: bottom - top + 1, cols: eol ? 0 : right - left + 1, block: true, ...(eol ? { eol } : {}) };
+    const before: Snapshot = { lines: [...this.lines], cursor: undoAt ?? [top, at], from: top, visual: this.lastVisual };
+    this.refuseOperator('c', reg, [top, at]);
+    this.blockIns = { kind: 'c', rect: { top, bottom, left, right }, from: at, col: at, pre: this.lineLen(top) - at, longest, indent: indentOf(this.lines[top]).length, refused: true };
+    this.pendingUndo = before;
+    this.recordingChange = { reg, count: null, keys: [], visual };
   }
 
   /**
@@ -4399,6 +4437,8 @@ export class Vim {
       const l = this.lines[r];
       const { from, short } = blockSlice(l, left, right);
       if (!short) this.lines[r] = l.slice(0, from) + text + l.slice(from);
+      // Sin el borrado que falló, nada guardó estas líneas para deshacer: `u` las deja como quedaron.
+      if (b.refused && this.pendingUndo) this.pendingUndo.lines[r] = this.lines[r];
     }
     if (bottom > top) this.noteEdit([top + 1, 0]);
   }
@@ -4582,10 +4622,14 @@ export class Vim {
   private visualOperator(op: string, reg: string | null, undoAt?: Pos, shift?: number, n = 1): void {
     this.noteResel(op === 'D' || op === 'Y' || op === 'C' ? 'visual-line' : this.mode);
     if (PUTS.has(op) && regName(reg) === '.') return this.visualPutInserted(op, n, undoAt);
+    if ((op === 'c' || op === 'C') && readOnlyReg(reg)) return this.refuseVisualChange(op, reg, undoAt);
     if (WRITES_REGISTER.has(op) && this.refusesWrite(reg)) {
-      const { start } = this.selection!;
+      const sel = this.selection!;
+      // Un borrado que pitó (`viw":d`) es igual lo que repite `.`, como `":dw` (`refuseOperator`): Vim lo anota antes de
+      // que `op_delete` mire el registro. Copiar no es un cambio.
+      if (op !== 'y' && op !== 'Y') this.lastChange = { reg, count: null, keys: [], visual: this.visualChange(op, sel) };
       this.exitVisual();
-      this.setCursor(start);
+      this.setCursor(sel.start);
       return;
     }
     const sel = this.selection!;
@@ -4695,6 +4739,26 @@ export class Vim {
       this.pushUndo(before);
       if (repeat) this.lastChange = repeat;
     }
+  }
+
+  /**
+   * `c` (o `s`, `C`, `S`, `R`) sobre una selección con un registro que solo se lee (`viw":c`), como en Vim: el borrado
+   * falla sin tocar el texto, pero el cambio sigue y entra a insertar donde empieza la selección, o al principio de su
+   * primera línea si es por líneas (`V`, `C`, `S`, `R`; donde está el cursor si quedó arriba del ancla). Como `":cw` (`refuseOperator`), `.` vuelve a entrar a insertar
+   * donde está el cursor, sin lo escrito.
+   */
+  private refuseVisualChange(op: 'c' | 'C', reg: string | null, undoAt?: Pos): void {
+    const sel = this.selection!;
+    const change = this.visualChange(op, sel);
+    // Por líneas, en la columna 0, salvo que el cursor quede en una línea de arriba del ancla: ahí entra donde está
+    // (`jllVk":c`), como el cursor de deshacer de `visualSnapshot`. Repetido por `.`, donde está el cursor (`Vj":c`, `w.`).
+    const byLines = sel.linewise || op === 'C';
+    const at: Pos = undoAt ?? (!byLines ? sel.start : this.row < this.visualAnchor[0] ? this.cursor : [sel.start[0], 0]);
+    this.exitVisual();
+    const before: Snapshot = { lines: [...this.lines], cursor: undoAt ?? at, marks: this.marks, visual: this.lastVisual };
+    this.refuseOperator('c', reg, at);
+    this.pendingUndo = before;
+    this.recordingChange = { reg, count: null, keys: [], visual: change };
   }
 
   /**

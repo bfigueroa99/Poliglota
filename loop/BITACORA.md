@@ -3306,3 +3306,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #366
 - Siguiente: un `c` visual en un registro que solo se lee (`viw":c`, `viw"%c`), que en Vim entra a insertar, y `X` en una línea vacía, que en Vim queda como lo que repite `.`
+
+## Loop 235 · ISSUE · 2026-12-25
+- Qué: un cambio visual en un registro que solo se lee (`viw":c`, `V"%c`, `<C-v>j".c`, y `s`, `C`, `S`, `R`) entra a insertar sin borrar, como en Vim (`op_change` sigue después del `op_delete` que falla): donde empieza la selección; por líneas, en la columna 0, o en el cursor si quedó arriba del ancla; en un bloque, en su columna, y Esc copia lo escrito en las demás líneas sin paso de deshacer para lo copiado, como Vim. `.` vuelve a entrar a insertar en el cursor, sin lo escrito, como `":cw`. Un `d`, `x` o `D` visual rechazado (`viw":d`) es lo que repite `.`, como `":dw`.
+- Por qué: #207, y el «Siguiente» del Loop 234 (un `c` visual en un registro que solo se lee, y `X` en una línea vacía). Antes, el motor salía de visual sin hacer nada. Lo de `X` resultó ser otra cosa: en Vim, un buffer al que se le borraron todas las líneas queda vacío (`ML_EMPTY`) y ahí `op_delete` sale antes de tocar registros o deshacer (`"_ddxu` deshace el `dd`; `dd.pp` pega la línea). Es un cambio aparte: va en «Siguiente».
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 5811`.
+  - `loop.py vim --casos` (Vim 9.1): 2500 secuencias al azar con selecciones, registros, operadores, `.`, `u`, `<C-r>` y `gv` en tres textos. Con el motor de `dev`, 1232 distintas; con la rama, 558, y ninguna que coincidía queda distinta (lo que queda es `>>`, la sangría automática tras `<CR>`, `gi` y otros que ya eran distintos). 376 fijas: 7 distintas, todas de antes (`>`, `":p` en visual, que Vim deja en visual, `<CR>` con sangría y `J` visual que falla). 120 de bordes (línea vacía, bloque con líneas cortas, emojis, tab, `$`, macros, `:norm .`): 0 distintas.
+  - 66 casos nuevos en `engine.test.ts` con lo que dejó Vim: con el `engine.ts` de `dev` fallan 51 de los 52 primeros (el otro es el control de `":y`, que no es un cambio); los 14 de la revisión fallan 9 con el primer commit (5 son controles); con la rama, `Tests  3308 passed (3308)`.
+  - Puerta: `verificar: VERDE (183 s)` y, tras la revisión, `verificar: VERDE (206 s)`, las dos con `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con 4000 casos contra Vim 9.1 y el motor de `dev`: 0 regresiones, 639 arreglados. Arreglado: por líneas con el cursor arriba del ancla Vim entra en el cursor, no en la columna 0, y `gv` tras un `C` de bloque rechazado no tomaba hasta el final. Queda: si antes hubo otro cambio, deshacerlo borra lo que el bloque copió (Vim deshace por líneas y lo deja), y un `X`, `D`, `Y` o `V…d` visual rechazado deja el cursor en el principio de la selección y no en la columna 0 (de antes).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, cazar-bugs (sus bordes sobre el diff, 120 casos contra Vim: nada que cambiar); saltadas, testing-strategy y product-lens (reservas, no hicieron falta)
+- Issues: #207
+- PR: #367
+- Siguiente: un buffer al que se le borraron todas las líneas (`ML_EMPTY`): ahí `d`, `x` o `X` no tocan registros ni dejan paso de deshacer (`"_ddxu`, `dd.pp`); y el cursor de un `X`, `D`, `Y` o `V…d` visual rechazado, que Vim lleva a la columna 0
