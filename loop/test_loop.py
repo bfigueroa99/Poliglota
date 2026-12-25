@@ -1277,6 +1277,49 @@ class PuertaCierreTest(RepoVivo):
         self.assertEqual(r, 1)
         self.assertIn("app.txt", salida)
 
+    def test_cierre_pide_anotar_el_rojo_de_carga_de_cada_puerta(self):
+        # El Loop 216 nombró otro archivo y el 217 lo olvidó: `salud` cuenta lo que dice la entrada.
+        def cerrar(nota):
+            texto = (self.clon / "loop/BITACORA.md").read_text().split("## Loop 5")[0]
+            entrada = ENTRADA.format(n=5, modo="JUEGO", rinde="ruta", dia=2, rev="propia")
+            entrada = re.sub(r"(- Verificación: [^\n]*)", lambda m: m.group(1) + "\n  - " + nota, entrada)
+            (self.clon / "loop/BITACORA.md").write_text(texto + entrada)
+            git(self.clon, "commit", "-qam", "Bitácora")
+            git(self.clon, "push", "-q", "origin", "loop/5")
+            return callar(L.cierre, 5, self.clon)
+
+        self.assertEqual(self.puerta(True)[0], 0)
+        self.reclamar_y_cambiar()
+        repetir, _ = self.repetir_con(self.PASA)
+        # Con el árbol sucio la puerta no sella, pero lo que vio también se anota.
+        (self.clon / "app.txt").write_text("a medias\n")
+        r, salida = callar(L.puerta, False, self.clon, correr=lambda: (self.ROJA_POR_CARGA, 1), repetir=repetir,
+                           carga=self.QUIETA)
+        self.assertEqual(r, 1, salida)
+        self.assertIn("rojo de carga", salida)
+        self.assertEqual(L.cargados(L.dir_estado(self.clon), "loop/5"), ["src/App.test.tsx", "src/state.test.tsx"])
+        # Otra puerta de la misma rama, tras la revisión y ya sin rojos: los de antes siguen por anotar.
+        (self.clon / "app.txt").write_text("v3\n")
+        git(self.clon, "commit", "-qam", "Lo de la revisión")
+        r, salida = self.puerta(False)
+        self.assertEqual(r, 0, salida)
+        r, salida = cerrar("Puerta: verde, con un rojo de carga: `src/App.test.tsx` pasa aislado")
+        self.assertEqual(r, 1)
+        self.assertIn("«rojo de carga: `src/state.test.tsx` pasa aislado»", salida)
+        r, salida = cerrar("Sin rojos en la base\n  - Dos rojos de carga: `src/App.test.tsx` y `src/state.test.tsx` pasan aislados")
+        self.assertEqual(r, 0, salida)
+        # Los de otra rama no cuentan para la iteración siguiente.
+        git(self.clon, "push", "-q", "origin", "loop/5:dev")
+        self.assertEqual(callar(L.traer_dev, self.clon)[0].returncode, 0)
+        self.assertEqual(self.puerta(True)[0], 0)
+        self.assertEqual(callar(L.reclamar, self.clon, time.time(), sid="s")[0], 0)
+        (self.clon / "app.txt").write_text("v4\n")
+        git(self.clon, "commit", "-qam", "Otro cambio")
+        r, salida = self.puerta(False)
+        self.assertEqual(r, 0, salida)
+        self.assertNotIn("rojo de carga", salida)
+        self.assertEqual(L.cargados(L.dir_estado(self.clon), "loop/6"), [])
+
     def test_cierre_frena_una_rama_que_solo_trae_la_bitacora(self):
         # Loop 158: el script que aplicaba el cambio falló y se fusionó solo la entrada, con «Rinde: producto».
         def cerrar(rinde):

@@ -146,18 +146,24 @@ CABECERA = re.compile(r"^## Loop (\d+) · ([A-ZÁÉÍÓÚ]+) · (\d{4}-\d{2}-\d{
 
 
 def leer_bitacora(texto: str) -> list[Entrada]:
+    """Las entradas y sus campos. Un campo sigue en sus subpuntos (`  - …`), que se suman separados por «; »."""
     entradas: list[Entrada] = []
+    campo = ""
     for linea in texto.splitlines():
         m = CABECERA.match(linea)
         if m:
             entradas.append(Entrada(int(m.group(1)), m.group(2), m.group(3)))
+            campo = ""
             continue
         if linea.startswith("## "):  # otra sección (Lecciones): ya no es de la entrada
             entradas.append(Entrada(-1, "", ""))
             continue
         c = re.match(r"^- ([^:]+): (.*)$", linea)
         if entradas and c and entradas[-1].n >= 0:
-            entradas[-1].campos[c.group(1).strip()] = c.group(2).strip()
+            campo = c.group(1).strip()
+            entradas[-1].campos[campo] = c.group(2).strip()
+        elif entradas and campo and entradas[-1].n >= 0 and re.match(r"^\s+- ", linea):
+            entradas[-1].campos[campo] += "; " + linea.strip()[2:]
     return [e for e in entradas if e.n >= 0]
 
 
@@ -719,6 +725,19 @@ def sucio(cwd: Path = RAIZ) -> str:
     return git("status", "--porcelain", "--untracked-files=normal", cwd=cwd)
 
 
+def cargados(estado: Path, rama: str) -> list[str]:
+    """Los rojos de carga que vieron las puertas de una rama, también las que no llegaron a sellar."""
+    archivo = estado / "carga.json"
+    guardado = json.loads(archivo.read_text()) if archivo.exists() else {}
+    return guardado.get("archivos", []) if guardado.get("rama") == rama else []
+
+
+def guardar_cargados(estado: Path, rama: str, archivos: list[str]) -> None:
+    antes = cargados(estado, rama)
+    (estado / "carga.json").write_text(json.dumps(
+        {"rama": rama, "archivos": antes + [a for a in archivos if a not in antes]}))
+
+
 def puerta(base: bool, raiz: Path = RAIZ, correr=None, repetir=None, carga=None, dormir=None) -> int:
     faltas = faltas_entorno(raiz)
     if faltas:
@@ -777,6 +796,8 @@ def puerta(base: bool, raiz: Path = RAIZ, correr=None, repetir=None, carga=None,
             (estado / "repetidos.log").write_text("\n".join(salidas))
             if not pendientes:
                 repetidos = archivos
+                if not base:
+                    guardar_cargados(estado, git("branch", "--show-current", cwd=raiz), archivos)
                 rojos_ahora = [r for r in rojos_ahora if r != REPETIBLE]
                 verde = not rojos_ahora
                 print(f"  rojo de carga: los {len(archivos)} pasan aislados ({', '.join(archivos[:4])}"
@@ -841,8 +862,7 @@ def puerta(base: bool, raiz: Path = RAIZ, correr=None, repetir=None, carga=None,
         return 1
     selloj.write_text(json.dumps({"arbol": arbol(raiz), "head": ref("HEAD", cwd=raiz), "dev": dev,
                                   "repetidos": repetidos}))
-    print("PUERTA VERDE · sello guardado" + (f" (con {len(repetidos)} archivos repetidos aislados por carga)"
-                                              if repetidos else ""))
+    print("PUERTA VERDE · sello guardado" + (f" (rojo de carga: {', '.join(repetidos)})" if repetidos else ""))
     return 0
 
 
@@ -871,6 +891,12 @@ def cierre(n: int, raiz: Path = RAIZ, solo_formato: bool = False) -> int:
                 faltas.append("cambió algo después del sello además del registro: " + ", ".join(otros[:5]))
             if not ancestro(sello.get("head", ""), "HEAD", raiz):
                 faltas.append("el sello es de otra rama (su HEAD no está en esta historia)")
+        # Anotar el rojo de carga era de memoria: el Loop 216 nombró otro archivo y el 217 lo olvidó (Loop 220).
+        anotados = anotados_por_carga(entradas[-1]) if entradas else set()
+        sin_anotar = [a for a in cargados(dir_estado(raiz), f"loop/{n}") if a not in anotados]
+        if entradas and sin_anotar:
+            faltas.append("la Verificación no nombra el rojo de carga que repitió la puerta: añade, en una frase aparte, "
+                          "«rojo de carga: " + ", ".join(f"`{a}`" for a in sin_anotar) + " pasa aislado»")
         cabeza = ref("HEAD", cwd=raiz)
         dev = ref(f"origin/{INTEGRACION}", cwd=raiz)
         ya = ancestro(cabeza, dev, raiz)
@@ -1000,6 +1026,17 @@ SIN_ROJO = re.compile(r"\b(?:sin|no hubo|ningún|no es|no fue|ni)\s+(?:un\s+)?ro
 ARCHIVO_DE_PRUEBA = re.compile(r"`(?:frontend/)?(src/[^`\s]+\.test\.tsx?)`")
 
 
+def anotados_por_carga(e: Entrada) -> set[str]:
+    """Los archivos que la Verificación de una entrada nombra en una frase con «rojo de carga»."""
+    archivos: set[str] = set()
+    for frase in FRASE.split(e.campos.get("Verificación", "")):
+        # «Corrige la entrada del Loop 216: su rojo de carga fue…» habla de otra.
+        otra = any(int(k) != e.n for k in re.findall(r"\bdel Loop (\d+)", frase, re.I))
+        if ROJO_DE_CARGA.search(frase) and not SIN_ROJO.search(frase) and not otra:
+            archivos.update(ARCHIVO_DE_PRUEBA.findall(frase))
+    return archivos
+
+
 def rojos_de_carga(entradas: list[Entrada]) -> list[tuple[str, int, int]]:
     """Los archivos que la Verificación anota como «rojo de carga» en más de una entrada: (archivo, entradas, último
     Loop), del más visto al menos.
@@ -1010,11 +1047,7 @@ def rojos_de_carga(entradas: list[Entrada]) -> list[tuple[str, int, int]]:
     vistos: dict[str, int] = {}
     ultima: dict[str, int] = {}
     for e in entradas:
-        archivos = set()
-        for frase in FRASE.split(e.campos.get("Verificación", "")):
-            if ROJO_DE_CARGA.search(frase) and not SIN_ROJO.search(frase):
-                archivos.update(ARCHIVO_DE_PRUEBA.findall(frase))
-        for a in archivos:
+        for a in anotados_por_carga(e):
             vistos[a] = vistos.get(a, 0) + 1
             ultima[a] = e.n
     return sorted(((a, k, ultima[a]) for a, k in vistos.items() if k > 1), key=lambda x: (-x[1], x[0]))
