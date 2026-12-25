@@ -5751,3 +5751,191 @@ describe('`U`, las marcas con mayúscula y los registros `":` y `"/`, comparados
     expect(run(TEXT, '":yy').message).toBe('El registro : solo se lee: ponlo con p');
   });
 });
+
+// Lo esperado sale de `loop.py vim` (Vim 9.1) con cada caso, salvo los mensajes, que son del editor.
+describe('El registro `.` y `:delmarks` (#207)', () => {
+  it.each<[string, string, string, Pos]>([
+    ['abc', 'ixy<Esc>".p', 'xyxyabc', [0,3]],
+    ['abc', 'ixy<Esc>".P', 'xxyyabc', [0,2]],
+    ['abc', 'ixy<Esc>o<C-r>.<Esc>', 'xyabc\nxy', [1,1]],
+    ['abc', 'ix<BS>y<Esc>".p', 'yyabc', [0,1]],
+    ['abc', 'ixy<Left>z<Esc>".p', 'xzzyabc', [0,2]],
+    ['abc', 'ia<CR>b<Esc>".p', 'a\nba\nbabc', [2,0]],
+    ['abc', 'ia b<C-w>c<Esc>".p', 'a ca cabc', [0,5]],
+    ['abc', '3ia<Esc>".p', 'aaaaabc', [0,3]],
+    ['abc', 'oxy<Esc>".p', 'abc\nxyxy', [1,3]],
+    ['abc def', 'cwzz<Esc>w".p', 'zz dzzef', [0,5]],
+    ['abc', '".p', 'abc', [0,0]],
+    ['abc', 'ixy<Esc>".yy', 'xyabc', [0,1]],
+    ['abc', 'ixy<Esc>".x', 'xyabc', [0,1]],
+    ['abc', 'ixy<Esc>2".p', 'xyxyxyabc', [0,5]],
+    ['abc', 'ixy<Esc>:<C-r>.<Esc>', 'xyabc', [0,1]],
+    ['abc', 'ixy<Esc>a<C-r>.<C-r>.<Esc>', 'xyxyxyabc', [0,5]],
+    ['abc', 'ia<C-o>x<Esc>".p', 'aabc', [0,1]],
+    ['abc', 'ixy<C-r>a<Esc>".p', 'xyxyabc', [0,3]],
+    ['abc', 'yliq<C-r>"<Esc>".p', 'qaqaabc', [0,3]],
+    ['abc', 'ixy<Esc>".pu', 'xyabc', [0,2]],
+    ['abc', 'ixy<Esc>".p.', 'xyxyxyabc', [0,5]],
+    ['abc\ndef', 'majmb:delm a<CR>`a', 'abc\ndef', [1,0]],
+    ['abc\ndef', 'majmb:delm a<CR>`b', 'abc\ndef', [1,0]],
+    ['abc\ndef', 'majmb:delmarks ab<CR>`b', 'abc\ndef', [1,0]],
+    ['abc\ndef', 'majmb:delm a-z<CR>`b', 'abc\ndef', [1,0]],
+    ['abc\ndef', 'majmb:delm!<CR>`b', 'abc\ndef', [1,0]],
+    ['abc\ndef', 'majmA:delm!<CR>`A', 'abc\ndef', [1,0]],
+    ['abc\ndef', 'majmA:delm A<CR>`A', 'abc\ndef', [1,0]],
+    ['abc\ndef', 'majmb:delm<CR>`a', 'abc\ndef', [0,0]],
+    ['abc\ndef', 'majmb:delm a b<CR>`b', 'abc\ndef', [1,0]],
+    ['abc\ndef', 'majmb:delm 1<CR>`a', 'abc\ndef', [0,0]],
+    ['abc\ndef', 'majmb:delm a<CR>\'a', 'abc\ndef', [1,0]],
+    ['abc', 'ixy<Esc>".gp', 'xyxyabc', [0,4]],
+    ['abc', 'ixy<Esc>".gP', 'xxyyabc', [0,3]],
+    ['abc', 'ixy<Esc>$".gp', 'xyabcxy', [0,6]],
+    ['', 'ixy<Esc>dd".gp', 'xy', [0,1]],
+    ['', 'ixy<Esc>dd".p', 'xy', [0,1]],
+    ['', 'ixy<Esc>dd".P', 'xy', [0,1]],
+    ['abc', 'Rxy<Esc>".p', 'xyxyc', [0,3]],
+    ['abc def', 'sq<Esc>".p', 'qqbc def', [0,1]],
+    ['abc def', 'Aq<Esc>0".p', 'aqbc defq', [0,1]],
+    ['abc def', 'ccq<Esc>".p', 'qq', [0,1]],
+    ['abc\ndef', '<C-v>jIq<Esc>".p', 'qqabc\nqdef', [0,1]],
+    ['abc', 'ixy<Esc>".pu<C-r>', 'xyxyabc', [0,2]],
+    ['abc', 'ixy<Esc>".puu', 'abc', [0,0]],
+    ['abc', 'ixy<Esc>2".p.', 'xyxyxyxyxyabc', [0,9]],
+    ['abc', 'ixy<Esc>".p3.', 'xyxyxyxyxyabc', [0,9]],
+    ['abc', 'ixy<Esc>".pu.', 'xyaxybc', [0,4]],
+    ['abc', 'ixy<Esc>".p".p', 'xyxyxyabc', [0,5]],
+    ['abc', 'ixy<Esc>a<C-r>.<Esc>', 'xyxyabc', [0,3]],
+    ['abc', 'ixy<Esc>a<C-r><C-r>.<Esc>', 'xyxyabc', [0,3]],
+    ['abc', 'ixy<Esc>a<C-r>.<C-r>.<Esc>u', 'xyabc', [0,2]],
+    ['abc', 'a<C-r>.<Esc>', 'abc', [0,0]],
+    ['abc', 'ix<Esc>ay<Left>z<C-r>.<Esc>', 'xzyyabc', [0,2]],
+    ['abc', 'ixy<Esc>a<C-r>.<Esc>".p', 'xyxyxyabc', [0,5]],
+    ['abc', 'il<Esc>@.', 'labc', [0,1]],
+    ['abc def', 'ixw<Esc>0@.', 'wabc def', [0,5]],
+    ['abc', '@.', 'abc', [0,0]],
+    ['abc', 'qaixy<Esc>".pq@a', 'xyxxyxyyabc', [0,6]],
+    ['abc', 'ixy<Esc>:norm ".p<CR>', 'xyxyabc', [0,3]],
+    ['abc', 'ixy<Esc>".yl', 'xyabc', [0,1]],
+    ['abc', 'ixy<Esc>".D', 'xyabc', [0,1]],
+    ['abc', 'ixy<Esc>".Y', 'xyabc', [0,1]],
+    ['abc', 'ixy<Esc>q.q', 'xyabc', [0,1]],
+    ['abc', 'ia<Esc>a<C-o>".pb<Esc>', 'ababc', [0,1]],
+    ['abc', 'ixy<Esc>/b<CR>i<C-r>/<Esc>".p', 'xyabbbc', [0,4]],
+    ['abc', 'ixy<Esc>".pgi!<Esc>', 'xyxy!abc', [0,4]],
+    ['abc', 'ixy<Esc>".p`[', 'xyxyabc', [0,2]],
+    ['abc', 'ixy<Esc>".p`]', 'xyxyabc', [0,4]],
+    ['abc', 'ixy<Esc>".p`^', 'xyxyabc', [0,4]],
+    ['abc\nd', 'ixy<Esc>j".p', 'xyabc\ndxy', [1,2]],
+    ['ab', 'i😀<Esc>".p', '😀😀ab', [0,2]],
+    ['ab', 'i😀<Esc>".P', '😀😀ab', [0,0]],
+    ['abc', 'i<Esc>".p', 'abc', [0,0]],
+    ['abc', 'ixy<Esc>i<Esc>".p', 'xyabc', [0,0]],
+    ['abc', 'ixy<Esc>"..p', 'xxyyabc', [0,2]],
+    ['abc xy', 'ixy<Esc>/<C-r>.<CR>', 'xyabc xy', [0,6]],
+    ['abc xy', 'ixy<Esc>:s/<C-r>./Q/<CR>', 'Qabc xy', [0,0]],
+    ['abc xy', 'ixy<Esc>:s/b/<C-r>./<CR>', 'xyaxyc xy', [0,0]],
+  ])('`.` es lo último que se escribió: %j con %s', (text, keys, after, cursor) => {
+    const v = run(text, keys);
+    expect([v.text, v.cursor]).toEqual([after, cursor]);
+  });
+
+  it.each<[string, string, string, Pos]>([
+    ['abc\ndef\nghi', 'majmbG:delm a<CR>`a', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'majmbG:delm a<CR>`b', 'abc\ndef\nghi', [1,0]],
+    ['abc\ndef\nghi', 'majmbG:delm a<CR>\'b', 'abc\ndef\nghi', [1,0]],
+    ['abc\ndef\nghi', 'majmbG:delmarks ab<CR>`b', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'majmbG:delm a-z<CR>`b', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'majmbG:delm a-c<CR>`b', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'majmbG:delm c-z<CR>`b', 'abc\ndef\nghi', [1,0]],
+    ['abc\ndef\nghi', 'majmbG:delm!<CR>`b', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'majmAG:delm!<CR>`A', 'abc\ndef\nghi', [1,0]],
+    ['abc\ndef\nghi', 'majmAG:delm A<CR>`A', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'majmAG:delm a-zA-Z<CR>`A', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'majmbG:delm<CR>`a', 'abc\ndef\nghi', [0,0]],
+    ['abc\ndef\nghi', 'majmbG:delm a b<CR>`b', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'majmbG:delm 1<CR>`a', 'abc\ndef\nghi', [0,0]],
+    ['abc\ndef\nghi', 'majmbG:delm ! a<CR>`a', 'abc\ndef\nghi', [0,0]],
+    ['abc\ndef\nghi', 'majmbG:delm! a<CR>`a', 'abc\ndef\nghi', [0,0]],
+    ['abc\ndef\nghi', 'majmbG:delm a<CR>d`a', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'majmbG:delm a<CR>xu`a', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'maxjmbG:delm a<CR>u`a', 'abc\ndef\nghi', [0,0]],
+    ['abc\ndef\nghi', 'majmbG:delm z-a<CR>`b', 'abc\ndef\nghi', [1,0]],
+    ['abc\ndef\nghi', 'majmbG:delm a-Z<CR>`b', 'abc\ndef\nghi', [1,0]],
+    ['abc\ndef\nghi', 'majmbG:delm b?<CR>`b', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'jvjo<Esc>G:delm <<CR>`<', 'abc\ndef\nghi', [1,0]],
+    ['abc\ndef\nghi', 'jvjo<Esc>G:delm <<CR>`>', 'abc\ndef\nghi', [1,0]],
+    ['abc\ndef\nghi', 'jxG:delm .<CR>`.', 'abc\nef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'jxG:delm [<CR>`[', 'abc\nef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'jiq<Esc>G:delm ^<CR>`^', 'abc\nqdef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'jiq<Esc>G:delm ^<CR>gi', 'abc\nqdef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'jGgg:delm \'<CR>``', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'jGgg:delm `<CR>``', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'majmb:delm a|d`b<CR>', 'abc\ndef\nghi', [1,0]],
+    ['abc\ndef\nghi', 'majmb:2delm a<CR>`a', 'abc\ndef\nghi', [0,0]],
+    ['abc\ndef\nghi', 'jmaG:g/abc/delm a<CR>`a', 'abc\ndef\nghi', [0,0]],
+    ['abc\ndef\nghi', 'majmbG:delm a<CR>:\'a<CR>', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'majmbG:delm a<CR>:\'b<CR>', 'abc\ndef\nghi', [1,0]],
+    ['abc\ndef\nghi', 'majmbG:delm<CR>x', 'abc\ndef\nhi', [2,0]],
+    ['abc\ndef\nghi', 'majmbG:delma<CR>`a', 'abc\ndef\nghi', [0,0]],
+    ['abc\ndef\nghi', 'majmbG:delm"<CR>`a', 'abc\ndef\nghi', [0,0]],
+    ['abc\ndef\nghi', 'jxG:delm!<CR>`.', 'abc\nef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'jxG:delm!<CR>`[', 'abc\nef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'jxG:delm!<CR>`]', 'abc\nef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'jxG:delm!<CR>g;', 'abc\nef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'jxG:delm .<CR>g;', 'abc\nef\nghi', [1,0]],
+    ['abc\ndef\nghi', 'jiq<Esc>G:delm!<CR>gi', 'abc\nqdef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'jvj<Esc>gg:delm!<CR>`<', 'abc\ndef\nghi', [1,0]],
+    ['abc\ndef\nghi', 'jvj<Esc>gg:delm!<CR>gv<Esc>', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'jvj<Esc>gg:delm <<CR>gv<Esc>', 'abc\ndef\nghi', [0,0]],
+    ['abc\ndef\nghi', 'jvj<Esc>gg:delm ><CR>`<', 'abc\ndef\nghi', [1,0]],
+    ['abc\ndef\nghi', 'jvj<Esc>gg:delm ><CR>`>', 'abc\ndef\nghi', [1,0]],
+    ['abc\ndef\nghi', 'jlvj<Esc>gg:delm <<CR>`<', 'abc\ndef\nghi', [2,1]],
+    ['abc\ndef\nghi', 'jlVj<Esc>gg:delm <<CR>`<', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'jlVj<Esc>gg:delm <<CR>`>', 'abc\ndef\nghi', [2,2]],
+    ['abc\ndef\nghi', 'jlVj<Esc>gg:delm <><CR>`>', 'abc\ndef\nghi', [0,0]],
+    ['abc\ndef\nghi', 'jvj<Esc>gg:delm <<CR>:\'<,\'>d<CR>', 'abc\ndef', [1,0]],
+    ['abc\ndef\nghi', 'jvj<Esc>gg:delm <<CR>vjgv<Esc>', 'abc\ndef\nghi', [1,0]],
+    ['abc\ndef\nghi', 'jxG:delm [<CR>`]', 'abc\nef\nghi', [1,0]],
+    ['abc\ndef\nghi', 'jxG:delm ]<CR>`[', 'abc\nef\nghi', [1,0]],
+    ['abc\ndef\nghi', 'majmbG:delm a<CR>:\'a,\'bd<CR>', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'majmbG:delm a<CR>y\'a', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'majmbG:delm a<CR>ma`a', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'majmbG:delm a<CR>:\'a<CR>x', 'abc\ndef\nhi', [2,0]],
+    ['abc\ndef\nghi', 'majmbGx:delm a b<CR>u`a', 'abc\ndef\nghi', [0,0]],
+    ['abc\ndef\nghi', 'majmbG:delm a-<CR>`b', 'abc\ndef\nghi', [1,0]],
+    ['abc\ndef\nghi', 'majmbG:delm a-b-c<CR>`b', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'majmbG:delm  a  b <CR>`b', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'majmbG:delm a-bz<CR>`b', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'majmbG:delm 0-9<CR>`b', 'abc\ndef\nghi', [1,0]],
+    ['abc\ndef\nghi', 'majmbG:delm 0-a<CR>`b', 'abc\ndef\nghi', [1,0]],
+    ['abc\ndef\nghi', 'majmbG:delmar a<CR>`a', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'majmbG:delmarks! <CR>`a', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'majmbG:delm a<CR>:norm `ax<CR>', 'abc\ndef\nghi', [2,0]],
+    ['abc\ndef\nghi', 'maqqgg:delm a<CR>`ax<Esc>qjma@q', 'bc\ndef\nghi', [0,0]],
+  ])('`:delmarks`: %j con %s', (text, keys, after, cursor) => {
+    const v = run(text, keys);
+    expect([v.text, v.cursor]).toEqual([after, cursor]);
+  });
+
+  it('lo que no se puede hacer se dice', () => {
+    expect(run('abc', '".p').message).toBe('Todavía no escribiste nada que poner');
+    expect(run('abc', 'ixy<Esc>".x').message).toBe('El registro . solo se lee: ponlo con p');
+    expect(run('abc', 'ixy<Esc>:put .<CR>').message).toBe('Con :put no se pone lo último que escribiste: usa ".p');
+    const visual = run('abc', 'ixy<Esc>vl".p');
+    expect([visual.text, visual.mode, visual.message]).toEqual([
+      'xyabc',
+      'normal',
+      'Sobre una selección no se pone lo último que escribiste: sal con Esc y usa ".p',
+    ]);
+    expect(run('abc', ':delm<CR>').message).toBe('Falta qué marcas borrar: :delm a');
+    expect(run('abc', ':delm! a<CR>').message).toBe('Con ! no van marcas: :delm! las borra todas');
+    expect(run('abc', ':delm z-a<CR>').message).toBe('Esas marcas no se entienden: z-a');
+    expect(run('abc\ndef', ':2delm a<CR>').message).toBe(':delmarks no lleva rango');
+  });
+
+  it('`".p` con una cuenta enorme no se cuelga', () => {
+    const v = run('abc', 'ixyz<Esc>9999".p');
+    expect(v.text).toBe('xyzabc');
+    expect(v.message).toBe('Lo último que escribiste es demasiado largo para repetirlo aquí');
+  });
+});
