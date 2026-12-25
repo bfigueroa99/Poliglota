@@ -3065,3 +3065,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: iteracion; de turno, accessibility (su punto de foco visible, 2.4.11, y el del tamaño del toque llevaron a los dos fallos)
 - Issues: sin pedidos
 - PR: #350
+
+## Loop 219 · ISSUE · 2026-12-25
+- Qué: los patrones de `/`, `?`, `:s`, `:g` y `gn` se traducen con un analizador propio, como los lee Vim: `\v \m \M \V`, `\c \C`, `\{n,m}` y `\{-}`, `\1` dentro del patrón, `\zs \ze`, `\& \@= \@! \@<= \@<!`, `\%( \%[ \%d \%x \%u`, todas las clases de una letra y `[]` con `[[:alpha:]]`. Con `\c`, `\u` y `[[:upper:]]` siguen siendo mayúsculas. `n` sale del final de la línea con `/$`, y `.*` va de línea en línea.
+- Por qué: #207. Eran lo que más se usa después de lo básico (`:%s/\v(\w+) (\w+)/\2 \1/`), y daban error o encontraban otra cosa.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`.
+  - `loop.py vim --casos` (Vim 9.1): de 1500 patrones al azar, `dev` acertaba 811; con el cambio, 2474 de 2500 en la última tanda. Quedan `\_s` cruzando líneas, `\V\[`, y repeticiones sobre `\zs` o `\ze`.
+  - 1197 de 1200 casos de teclas comunes, 1090 de 1097 de búsquedas con desplazamiento y 424 de 424 de reemplazos: igual que `dev`.
+  - `npx vitest run src/vim src/content`: `2268 passed`.
+  - Puerta, tras la revisión: `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio, unos 16.000 casos contra Vim 9.1). Un bloqueo, arreglado y con prueba: `\zs…\ze` dentro de `\@<=` repetía la búsqueda sin fin. También arreglado: `\%^` no avisaba, y `\y` y `\0` daban error. Límites que quedan: sin distinguir mayúsculas y con `\1`, `\u` toma las dos; un grupo repetido pierde lo que guardó en vueltas anteriores; y un patrón con repeticiones anidadas (`\(\w\+\s\?\)*$`) puede tardar segundos en una línea larga, como antes.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, make-interfaces-feel-better (nada que cambiar: trata de bordes, sombras y animaciones, y aquí no cambia ninguna pantalla)
+- Issues: #207
+- PR: #351
+- Siguiente: de #207, `d/$` deja la última letra en Vim y aquí la borra; y `:s///c`
