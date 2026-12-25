@@ -128,7 +128,16 @@ describe('los patrones de `/`, `:s` y `:g`, comparados con Vim 9.1 (#207)', () =
 });
 
 describe('compilePattern', () => {
-  it('lo inválido da null, y también `\\n`, que todavía no se busca (#207)', () => {
-    for (const bad of ['\\(a', 'a\\)', '\\1', 'a\\{x}', '\\v+', 'a\\nb', '\\%^a']) expect(compilePattern(bad), bad).toBeNull();
+  it('lo inválido da null', () => {
+    for (const bad of ['\\(a', 'a\\)', '\\1', 'a\\{x}', '\\v+', '\\%^a']) expect(compilePattern(bad), bad).toBeNull();
+  });
+
+  it('dice si puede pasar de línea, y ahí `^`, `$` y lo negado no cruzan solos (#207)', () => {
+    const find = (pattern: string, text: string) => compilePattern(pattern)!.regex.exec(text)?.[0];
+    expect(['a$', '\\s', 'a\\nb', '\\_s', '\\_[ab]'].map((p) => compilePattern(p)!.joined)).toEqual([false, false, true, true, true]);
+    expect(find('[^a]\\+\\n', 'ab\ncd\n')).toBe('b\n');
+    expect(find('\\D\\+\\n^c', 'ab\ncd\n')).toBe('ab\nc');
+    expect(find('b$\\n', 'ab\ncd\n')).toBe('b\n');
+    expect(find('b\\_s\\+c', 'ab \n c')).toBe('b \n c');
   });
 });

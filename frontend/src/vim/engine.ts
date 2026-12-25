@@ -7,7 +7,8 @@ import type { Pos } from '../core/types';
 import { isCharKey, keysToText, parseKeys, textToKeys } from './keys';
 import { afterSentence, sentenceMotion, sentenceObject } from './sentences';
 import { tagBlock } from './tags';
-import { currentSearch, matchSpans } from './gn';
+import { currentSearch, lastOf, matchSpans } from './gn';
+import { countJoined, joinedRows, substituteJoined } from './multiline';
 import { compilePattern, compileReplacement, type ReplPart, escapeVimLiteral, expandReplacement, nextIndex } from './pattern';
 import {
   blockSlice,
@@ -1469,7 +1470,7 @@ export class Vim {
    * La coincidencia número `n` desde `from`, dando la vuelta al buffer. Con `ends` (el desplazamiento `e`), cuenta dónde
    * está la última letra de cada una (`searchit` de Vim con `SEARCH_END`), que para una vacía es la anterior a ella.
    */
-  private searchFrom(pattern: string, forward: boolean, n: number, from: Pos = this.cursor, ends?: Pos[]): Pos | null {
+  private searchFrom(pattern: string, forward: boolean, n: number, from: Pos = this.cursor, ends?: { key: Pos; pos: Pos }[]): Pos | null {
     const matches = this.allMatches(pattern);
     if (matches.length === 0) {
       this.message = `Patrón no encontrado: ${pattern}`;
@@ -1481,11 +1482,11 @@ export class Vim {
     let p = from;
     for (let i = 0; i < n; i++) {
       // Hacia atrás, desde la columna 0 no mira esa línea.
-      const at = forward ? (ends && i === 0 ? ends : starts) : (ends ?? matches);
-      const next = forward ? at.findIndex((m) => cmpPos(m, p) > 0) : at.findLastIndex((m) => cmpPos(m, p) < 0 && (p[1] > 0 || m[0] < p[0]));
+      const at = ends && (!forward || i === 0) ? ends.map(({ key }) => key) : forward ? starts : matches;
+      const next = forward ? at.findIndex((m, j) => cmpPos(m, p) > 0 && matches[j][0] >= p[0]) : at.findLastIndex((m, j) => cmpPos(m, p) < 0 && (p[1] > 0 || matches[j][0] < p[0]));
       if (next < 0) this.searchWrapped = true;
       const k = next >= 0 ? next : forward ? 0 : matches.length - 1;
-      p = ends && ends[k][1] >= matches[k][1] ? ends[k] : matches[k];
+      p = ends ? ends[k].pos : matches[k];
     }
     return p;
   }
@@ -1552,7 +1553,10 @@ export class Vim {
       return pos && { pos, type: 'exclusive' };
     }
     const { line, end, by } = offset;
-    const ends = matchSpans(this.lines, pattern).map((m): Pos => [m.r, m.e > 0 ? m.e - widthBefore(this.lines[m.r], m.e) : -1]);
+    const ends = matchSpans(this.lines, pattern).map((m) => {
+      const key: Pos = [m.er, m.e > 0 ? m.e - widthBefore(this.lines[m.er], m.e) : -1];
+      return { key, pos: lastOf(this.lines, m) };
+    });
     let start = from;
     // Vim descuenta el desplazamiento antes de buscar, para que `n` no se quede en la misma coincidencia.
     if (!line && by !== 0) {
@@ -5009,6 +5013,17 @@ export class Vim {
       this.fail();
       return;
     }
+    // Vim no reemplaza con `:s/\\n//`: une las líneas del rango con la que sigue, como `gJ`.
+    if (pat === '\\n' && replacement === '' && !opt[1] && !opt[3] && /^[glp#]?$/.test(opt[2]) && !again) {
+      this.lastSearch = { ...this.lastSearch, pattern: pat, forward: this.lastSearch?.forward ?? true };
+      this.remember('\0' + pat);
+      this.setCursor([from, this.col]);
+      const count = to - from + (to < this.last ? 2 : 1);
+      if (count === 1) return;
+      this.exUndoAt ??= this.cursor;
+      this.join(count, true);
+      return;
+    }
     const compiled = compilePattern(pat, true, fl.includes('i'));
     if (!compiled) {
       this.message = `Patrón inválido: ${pat}`;
@@ -5024,22 +5039,29 @@ export class Vim {
     const parts = compileReplacement(this.lastReplacement);
     // Dos `g` se anulan: `:s/a/b/g` y después `:&&g` cambia solo la primera de cada línea.
     const global = (fl.match(/g/g)?.length ?? 0) % 2 === 1;
+    const asks = (fl.match(/c/g)?.length ?? 0) % 2 === 1 && !this.inGlobal;
     if (fl.includes('n')) {
-      let [hits, rows] = [0, 0];
-      for (let r = from; r <= to; r++) {
-        const n = substituteSpans(this.lines[r], compiled.regex, global).length;
-        hits += n;
-        if (n > 0) rows++;
-      }
+      const counts = compiled.joined
+        ? countJoined(this.lines, compiled.regex, [from, to], global)
+        : this.lines.slice(from, to + 1).map((line) => substituteSpans(line, compiled.regex, global).length).filter((n) => n > 0);
+      const [hits, rows] = [counts.reduce((a, b) => a + b, 0), counts.length];
       this.message = hits > 0 ? `${hits} ${hits === 1 ? 'coincidencia' : 'coincidencias'} en ${rows} ${rows === 1 ? 'línea' : 'líneas'}` : `Patrón no encontrado: ${pat}`;
       if (hits > 0) {
         this.setCursor([this.row, this.fnb()]);
         if (this.inGlobal) this.globalBeginline = true;
+        // Contar también mueve `'[` y `']`, sin ser un cambio.
+        this.span = [[from, 0], [to, 0]];
       } else if (!fl.includes('e')) this.fail();
       return;
     }
     // Dos `c` se anulan. Dentro de un `:g` no pregunta: cambia todo.
-    if ((fl.match(/c/g)?.length ?? 0) % 2 === 1 && !this.inGlobal) {
+    if (asks) {
+      if (compiled.joined) {
+        this.message = 'Aquí `:s` con `c` no pregunta por un patrón que pasa de línea';
+        this.exFailed = true;
+        this.fail();
+        return;
+      }
       if (this.askSubstitute(compiled.regex, parts, global, from, to) || fl.includes('e')) return;
       this.message = `Patrón no encontrado: ${pat}`;
       this.fail();
@@ -5048,7 +5070,25 @@ export class Vim {
     let changedRow = -1;
     let firstRow = -1;
     let total = 0;
-    for (let r = from; r <= to; r++) {
+    if (compiled.joined) {
+      const { lines } = this;
+      let moved = 0;
+      for (const part of substituteJoined([...lines], compiled.regex, [from, to], global, (m) => expandReplacement(parts, m))) {
+        const row = part.from + moved;
+        const newLines = part.text.split('\n');
+        this.exUndoAt ??= [row, 0];
+        if (total === 0) {
+          this.setJump();
+          firstRow = row;
+        }
+        total += part.count;
+        this.splice(row, part.to - part.from + 1, ...newLines);
+        moved += newLines.length - (part.to - part.from + 1);
+        changedRow = row + newLines.length - 1;
+      }
+      to = Math.max(0, to + moved);
+    }
+    for (let r = compiled.joined ? to + 1 : from; r <= to; r++) {
       const line = this.lines[r];
       let out = '';
       let lastIdx = 0;
@@ -5201,7 +5241,8 @@ export class Vim {
     if (pattern !== '') this.remember('\0' + pattern);
     if (this.lastSub) this.lastSub = { ...this.lastSub, pattern: pat };
     const rows: number[] = [];
-    for (let r = from; r <= to; r++) if (compiled.regex.test(this.lines[r]) !== invert) rows.push(r);
+    const joined = compiled.joined ? joinedRows(this.lines, compilePattern(pat)!.regex) : null;
+    for (let r = from; r <= to; r++) if ((joined ? joined.has(r) : compiled.regex.test(this.lines[r])) !== invert) rows.push(r);
     if (rows.length === 0) {
       this.message = `Patrón no encontrado: ${pat}`;
       this.fail();

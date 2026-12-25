@@ -5438,3 +5438,73 @@ describe('buscar algo sin letras (`$`, `^`, `x*`), comparado con Vim 9.1 (#207)'
     expect([v.text, v.cursor]).toEqual([text, cursor]);
   });
 });
+
+describe('un patrón que pasa de línea (`\\n`, `\\_s`), comparado con Vim 9.1 (#207)', () => {
+  const TEXT = 'foo\nbar foo\nbar,\n  uno';
+  it.each<[string, string, Pos]>([
+    ['/foo\\nbar<CR>x', 'foo\nbar oo\nbar,\n  uno', [1, 4]],
+    ['/\\n<CR>x', 'fo\nbar foo\nbar,\n  uno', [0, 1]],
+    ['/o\\zs\\n<CR>nx', 'foo\nbar fo\nbar,\n  uno', [1, 5]],
+    ['/foo\\nbar/e<CR>x', 'foo\nba foo\nbar,\n  uno', [1, 2]],
+    ['d/foo\\nbar/e<CR>', 'f foo\nbar,\n  uno', [0, 1]],
+    ['/,\\_s*u<CR>x', 'foo\nbar foo\nbar\n  uno', [2, 2]],
+    ['/bar\\_.\\{-}uno/e<CR>x', 'foo\nbar foo\nbar,\n  un', [3, 3]],
+    ['/r,\\n  uno<CR>cgnX<Esc>', 'foo\nbar foo\nbaX', [2, 2]],
+    ['G?o\\nb<CR>x', 'foo\nbar fo\nbar,\n  uno', [1, 5]],
+    ['/[^o]\\n<CR>x', 'foo\nbar foo\nbar\n  uno', [2, 2]],
+    ['G?\\nbar?e<CR>x', 'foo\nbar foo\nba,\n  uno', [2, 2]],
+    ['/^bar\\n<CR>x', 'fo\nbar foo\nbar,\n  uno', [0, 1]],
+    ['/bar$\\n<CR>x', 'fo\nbar foo\nbar,\n  uno', [0, 1]],
+    ['/\\n\\zsbar<CR>nx', 'foo\nbar foo\nar,\n  uno', [2, 0]],
+  ])('buscar: %s', (keys, text, cursor) => {
+    const v = run(TEXT, keys, [0, 1]);
+    expect([v.text, v.cursor]).toEqual([text, cursor]);
+  });
+
+  it.each<[string, string, Pos]>([
+    [':%s/\\n/, /<CR>', 'foo, bar foo, bar,,   uno, ', [0, 0]],
+    [':%s/,\\n */;/<CR>', 'foo\nbar foo\nbar;uno', [2, 0]],
+    [':s/\\n/ /<CR>', 'foo bar foo\nbar,\n  uno', [0, 0]],
+    [':1,2s/\\n/-/g<CR>', 'foo-bar foo-bar,\n  uno', [0, 0]],
+    [':%s/foo\\nbar/X/<CR>', 'X X,\n  uno', [0, 0]],
+    [':%s/\\(o\\)\\n\\(b\\)/\\2\\r\\1/<CR>', 'fob\noar fob\noar,\n  uno', [2, 0]],
+    [':%s/o\\n/[&]/<CR>', 'fo[o\n]bar fo[o\n]bar,\n  un[o\n]', [4, 0]],
+    [':%s/\\n\\zs./[&]/<CR>', 'foo\n[b]ar foo\n[b]ar,\n[ ] uno', [3, 0]],
+    [':%s/x*\\n/;/g<CR>', 'foo;bar foo;bar,;  uno;', [0, 0]],
+    [':%s/\\n/-/|s/bar/Z/<CR>', 'foo-Z foo-bar,-  uno-', [0, 0]],
+    [':%s/\\n/-/<CR>u', TEXT, [0, 0]],
+    [':s/\\n/-/<CR>j&', 'foo-bar foo\nbar,-  uno', [1, 0]],
+    [':%s/\\_s\\+/ /g<CR>', 'foo bar foo bar, uno ', [0, 0]],
+    [':%s/o\\n/x/n<CR>`]x', 'foo\nbar foo\nbar,\n uno', [3, 0]],
+  ])('reemplazar: %s', (keys, text, cursor) => {
+    const v = run(TEXT, keys, [0, 1]);
+    expect([v.text, v.cursor]).toEqual([text, cursor]);
+  });
+
+  it.each<[string, string, Pos]>([
+    [':%s/\\n//<CR>', 'foobar foobar,  uno', [0, 14]],
+    [':s/\\n//<CR>x', 'fooar foo\nbar,\n  uno', [0, 3]],
+    [':%s/\\n//<CR>u', TEXT, [0, 1]],
+    [':s/\\n//<CR>&', 'foobar foobar,\n  uno', [0, 0]],
+    [':$s/\\n//<CR>x', 'foo\nbar foo\nbar,\n uno', [3, 1]],
+    [':g/foo\\nbar/d<CR>', 'bar,\n  uno', [0, 0]],
+    [':v/foo\\nbar/d<CR>', 'foo\nbar foo', [1, 0]],
+    [':g/foo/s/\\n/;/<CR>', 'foo;bar foo\nbar,\n  uno', [0, 0]],
+  ])('unir y marcar: %s', (keys, text, cursor) => {
+    const v = run(TEXT, keys, [0, 1]);
+    expect([v.text, v.cursor]).toEqual([text, cursor]);
+  });
+
+  it('`c` no pregunta por un patrón así, y no cambia nada', () => {
+    const v = run(TEXT, ':%s/\\n/-/c<CR>');
+    expect([v.text, v.message]).toEqual([TEXT, 'Aquí `:s` con `c` no pregunta por un patrón que pasa de línea']);
+  });
+
+  it('no se demora con un buffer largo', () => {
+    const many = Array.from({ length: 5000 }, (_, i) => `foo ${i}`).join('\n');
+    const start = performance.now();
+    expect(run(many, ':%s/\\n/,/<CR>').text.split(',')).toHaveLength(5001);
+    expect(run(many, '/9\\nfoo<CR>n').cursor).toEqual([19, 5]);
+    expect(performance.now() - start).toBeLessThan(2000);
+  });
+});

@@ -1,13 +1,15 @@
 // `gn` y `gN`: seleccionan la próxima coincidencia de la última búsqueda, como `current_search` del `search.c` de Vim.
 
 import type { Pos } from '../core/types';
+import { joinedSpans } from './multiline';
 import { compilePattern, nextIndex } from './pattern';
 import { charStart, stepChar, widthAt } from './text';
 
-/** Una coincidencia en la fila `r`, de la columna `s` a la `e` (sin incluirla), en unidades UTF-16. */
+/** Una coincidencia desde la fila `r` y la columna `s` hasta la fila `er` y la columna `e` (sin incluirla), en unidades UTF-16. */
 export interface Span {
   r: number;
   s: number;
+  er: number;
   e: number;
 }
 
@@ -15,13 +17,14 @@ export interface Span {
 export function matchSpans(lines: string[], pattern: string): Span[] {
   const compiled = compilePattern(pattern);
   if (!compiled) return [];
+  if (compiled.joined) return joinedSpans(lines, compiled.regex);
   const out: Span[] = [];
   lines.forEach((line, r) => {
     const re = compiled.regex;
     re.lastIndex = 0;
     let m: RegExpExecArray | null;
     while ((m = re.exec(line)) !== null) {
-      out.push({ r, s: m.index, e: m.index + m[0].length });
+      out.push({ r, s: m.index, er: r, e: m.index + m[0].length });
       if (m[0].length === 0) re.lastIndex = nextIndex(line, re.lastIndex);
       // Lo que queda al final de la línea después de otra coincidencia no cuenta (`searchit`): `/.*` va de línea en línea.
       if (re.lastIndex >= line.length) break;
@@ -104,7 +107,7 @@ function forward(ix: Index, from: Pos, n: number, wrap: boolean): Found | null {
     if (!hit) return null;
     at = [hit.r, hit.s];
   }
-  return { pos: [hit!.r, hit!.s], end: [hit!.r, hit!.e] };
+  return { pos: [hit!.r, hit!.s], end: [hit!.er, hit!.e] };
 }
 
 /**
@@ -117,23 +120,24 @@ function backward(ix: Index, from: Pos, n: number, wrap: boolean, byEnd: boolean
   let found: Found | null = null;
   for (let i = 0; i < n; i++) {
     const [r, c] = at;
-    const first = ix.firstFrom(r);
-    let k = first - 1;
-    if (c > 0) {
-      const colBytes = ix.byteAt(r, c);
-      // En una fila, las coincidencias van en orden y sin solaparse: la última que sirve es la de más a la derecha.
-      let j = ix.firstFrom(r + 1) - 1;
-      while (j >= first && !(byEnd ? ix.byteAt(r, spans[j].e) - 1 < colBytes : spans[j].s < c)) j--;
-      if (j >= first) k = j;
-    }
+    // Las coincidencias van en orden: la última que sirve es la de más a la derecha.
+    let k = ix.firstFrom(c > 0 ? r + 1 : r) - 1;
+    const before = ({ r: sr, s, er, e }: Span) => (byEnd ? er < r || (er === r && ix.byteAt(r, e) - 1 < ix.byteAt(r, c)) : sr < r || s < c);
+    while (k >= 0 && !before(spans[k])) k--;
     let hit: Span | undefined = spans[k];
     if (!hit && wrap) hit = spans[spans.length - 1];
     if (!hit) return null;
-    const last: Pos = [hit.r, hit.e > hit.s ? charStart(lines[hit.r], hit.e - 1) : hit.s];
-    found = byEnd ? { pos: last, end: [hit.r, hit.s] } : { pos: [hit.r, hit.s], end: [hit.r, hit.e] };
+    const start: Pos = [hit.r, hit.s];
+    found = byEnd ? { pos: lastOf(lines, hit), end: start } : { pos: start, end: [hit.er, hit.e] };
     at = found.pos;
   }
   return found;
+}
+
+/** La última letra de una coincidencia: el final de la línea de antes si termina al principio de una, y ella misma si está vacía. */
+export function lastOf(lines: string[], { r, s, er, e }: Span): Pos {
+  if (er === r && e <= s) return [r, s];
+  return e > 0 ? [er, charStart(lines[er], e - 1)] : [er - 1, lines[er - 1].length];
 }
 
 /**
@@ -150,7 +154,7 @@ export function currentSearch(
 ): { anchor: Pos; cursor: Pos } | null {
   // `searchit` no prueba una coincidencia que empieza en el salto de línea si antes hubo otra en esa línea: `a*` sobre
   // ` a` no encuentra la vacía del final.
-  spans = spans.filter((m, i) => m.s < lines[m.r].length || i === 0 || spans[i - 1].r !== m.r);
+  spans = spans.filter((m, i) => m.er > m.r || m.s < lines[m.r].length || i === 0 || spans[i - 1].r !== m.r);
   if (spans.length === 0) return null;
   const ix = new Index(lines, spans);
   const visual = anchor !== null;
@@ -158,7 +162,7 @@ export function currentSearch(
   const skipBack = isForward && visual && cmp(cursor, anchor) < 0;
   let pos: Pos = visual ? stepChar(lines, cursor, isForward) : cursor;
   // Vim mira si el patrón tiene ancho cero en la primera coincidencia del buffer.
-  const zeroWidth = spans[0].e === spans[0].s;
+  const zeroWidth = spans[0].er === spans[0].r && spans[0].e === spans[0].s;
   let found: Found | null = null;
   // El truco de Vim: primero una búsqueda en el otro sentido y después la de verdad, para que una coincidencia que ya
   // tiene al cursor encima cuente.
