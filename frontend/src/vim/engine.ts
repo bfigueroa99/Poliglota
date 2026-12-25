@@ -1367,8 +1367,9 @@ export class Vim {
         const ahead = motion === 'n' ? this.lastSearch.forward : !this.lastSearch.forward;
         this.searchWrapped = false;
         const to = this.repeatSearch(ahead, n);
-        // Con un desplazamiento que topa con el borde del texto se quedaría en el lugar: `nv_next` busca una más allá.
-        return to && !this.searchWrapped && cmpPos(to.pos, this.cursor) === 0 ? this.repeatSearch(ahead, n + 1) : to;
+        // Con un desplazamiento que topa con el borde del texto se quedaría en el lugar: `nv_next` busca una más allá,
+        // salvo con uno de líneas.
+        return to && to.type !== 'linewise' && !this.searchWrapped && cmpPos(to.pos, this.cursor) === 0 ? this.repeatSearch(ahead, n + 1) : to;
       }
       case '*':
       case '#':
@@ -1464,25 +1465,27 @@ export class Vim {
     return sel;
   }
 
-  private searchFrom(
-    pattern: string,
-    forward: boolean,
-    n: number,
-    from: Pos = this.cursor,
-    matches = this.allMatches(pattern),
-  ): Pos | null {
+  /**
+   * La coincidencia número `n` desde `from`, dando la vuelta al buffer. Con `ends` (el desplazamiento `e`), cuenta dónde
+   * está la última letra de cada una (`searchit` de Vim con `SEARCH_END`), que para una vacía es la anterior a ella.
+   */
+  private searchFrom(pattern: string, forward: boolean, n: number, from: Pos = this.cursor, ends?: Pos[]): Pos | null {
+    const matches = this.allMatches(pattern);
     if (matches.length === 0) {
       this.message = `Patrón no encontrado: ${pattern}`;
       this.fail();
       return null;
     }
+    // Lo que se encuentra después de la última letra (`/$`) cuenta como en ella, donde queda el cursor: si no, `n` no saldría de ahí.
+    const starts = matches.map(([r, c]): Pos => (c > 0 && c === this.lines[r].length ? [r, c - widthBefore(this.lines[r], c)] : [r, c]));
     let p = from;
     for (let i = 0; i < n; i++) {
-      // Lo que se encuentra después de la última letra (`/$`) cuenta como en ella, donde queda el cursor: si no, `n` no saldría de ahí.
-      const at = (m: Pos): Pos => (m[1] > 0 && m[1] === this.lines[m[0]].length ? [m[0], m[1] - widthBefore(this.lines[m[0]], m[1])] : m);
-      const next = forward ? matches.find((m) => cmpPos(at(m), p) > 0) : [...matches].reverse().find((m) => cmpPos(m, p) < 0);
-      if (!next) this.searchWrapped = true;
-      p = next ?? matches[forward ? 0 : matches.length - 1];
+      // Hacia atrás, desde la columna 0 no mira esa línea.
+      const at = forward ? (ends && i === 0 ? ends : starts) : (ends ?? matches);
+      const next = forward ? at.findIndex((m) => cmpPos(m, p) > 0) : at.findLastIndex((m) => cmpPos(m, p) < 0 && (p[1] > 0 || m[0] < p[0]));
+      if (next < 0) this.searchWrapped = true;
+      const k = next >= 0 ? next : forward ? 0 : matches.length - 1;
+      p = ends && ends[k][1] >= matches[k][1] ? ends[k] : matches[k];
     }
     return p;
   }
@@ -1512,6 +1515,7 @@ export class Vim {
   /** Corre la última búsqueda con su desplazamiento, y las que la siguen después de un `;`. Falla si no encuentra. */
   private repeatSearch(forward: boolean, n: number): MotionResult | null {
     let to = this.searchWithOffset(this.cursor, forward, n);
+    let inclusive = to?.type === 'inclusive';
     while (to && this.searchTail !== null) {
       const tail: string = this.searchTail;
       if (!/^[/?]/.test(tail)) {
@@ -1524,10 +1528,17 @@ export class Vim {
       // `n` sigue en la dirección de la primera.
       this.lastSearch!.forward = forward;
       to = this.searchWithOffset(to.pos, tail[0] === '/', n);
+      // Un `e` en cualquiera de ellas incluye la última letra para el operador.
+      inclusive ||= to?.type === 'inclusive';
     }
     this.searchTail = null;
-    if (to) this.setJump();
-    return to;
+    if (!to) return null;
+    this.setJump();
+    if (inclusive && to.type === 'exclusive') to = { ...to, type: 'inclusive' };
+    // Después de la última letra (`/$`) solo se queda en Visual, que ahí toma el salto de línea, o tras `<C-o>`: `d/$` deja la última.
+    const [r, c] = to.pos;
+    const line = this.lines[r];
+    return c > 0 && c >= line.length && !this.restartEdit && !this.mode.startsWith('visual') ? { ...to, pos: [r, line.length - widthBefore(line, line.length)] } : to;
   }
 
   /**
@@ -1541,18 +1552,14 @@ export class Vim {
       return pos && { pos, type: 'exclusive' };
     }
     const { line, end, by } = offset;
-    const matches = matchSpans(this.lines, pattern).map((m): Pos => {
-      if (!end) return [m.r, m.s];
-      if (m.e > m.s) return [m.r, m.e - widthBefore(this.lines[m.r], m.e)];
-      return this.charsAway([m.r, m.s], -1).pos;
-    });
+    const ends = matchSpans(this.lines, pattern).map((m): Pos => [m.r, m.e > 0 ? m.e - widthBefore(this.lines[m.r], m.e) : -1]);
     let start = from;
     // Vim descuenta el desplazamiento antes de buscar, para que `n` no se quede en la misma coincidencia.
     if (!line && by !== 0) {
       const back = this.charsAway(from, -by);
       start = back.whole ? back.pos : by > 0 ? [-1, 0] : [this.lines.length, 0];
     }
-    const found = this.searchFrom(pattern, forward, n, start, matches);
+    const found = this.searchFrom(pattern, forward, n, start, end ? ends : undefined);
     if (!found) return null;
     if (line) return { pos: [Math.min(this.last, Math.max(0, found[0] + by)), 0], type: 'linewise' };
     return { pos: this.charsAway(found, by).pos, type: end ? 'inclusive' : 'exclusive' };

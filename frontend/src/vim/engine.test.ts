@@ -5367,3 +5367,62 @@ describe('`:s///c` pregunta en cada coincidencia, comparado con Vim 9.1 (#207)',
     expect(run(TEXT, ':g/xx/s/foo/ab/c<CR>').text).toBe('foo bar foo\nxx ab\n  foo foo\nend');
   });
 });
+
+describe('buscar algo sin letras (`$`, `^`, `x*`), comparado con Vim 9.1 (#207)', () => {
+  const TEXT = 'uno dos\ntres\n\ncuatro';
+  it.each<[string, string, Pos]>([
+    ['d/$<CR>', 's\ntres\n\ncuatro', [0, 0]],
+    ['c/$<CR>X<Esc>', 'Xs\ntres\n\ncuatro', [0, 0]],
+    ['y/$<CR>P', 'uno douno dos\ntres\n\ncuatro', [0, 5]],
+    ['gU/$<CR>', 'UNO DOs\ntres\n\ncuatro', [0, 0]],
+    ['d2/$<CR>', 's\n\ncuatro', [0, 0]],
+    ['d/s$<CR>', 's\ntres\n\ncuatro', [0, 0]],
+    ['d/$/e<CR>', '\ntres\n\ncuatro', [0, 0]],
+    ['d/$/e-1<CR>', '\ntres\n\ncuatro', [0, 0]],
+    ['d/$/s-1<CR>', 's\ntres\n\ncuatro', [0, 0]],
+    ['/$<CR>dn', 'uno dos\n\ncuatro', [0, 6]],
+    ['/$<CR>dn.', 'uno do\n\ncuatro', [0, 5]],
+    ['v/$<CR>d', 'tres\n\ncuatro', [0, 0]],
+    ['v/$/e-1<CR>d', '\ntres\n\ncuatro', [0, 0]],
+    ['A<C-o>/$<CR>Z<Esc>', 'uno dos\ntresZ\n\ncuatro', [1, 4]],
+  ])('un operador deja la última letra: %s', (keys, text, cursor) => {
+    const v = run(TEXT, keys, [0, 0]);
+    expect([v.text, v.cursor]).toEqual([text, cursor]);
+  });
+
+  it.each<[string, string, Pos]>([
+    ['/x*/e<CR>x', 'un dos\ntres\n\ncuatro', [0, 2]],
+    ['d/x*/e<CR>', ' dos\ntres\n\ncuatro', [0, 0]],
+    ['/x*/e-1<CR>dn', 'unos\ntres\n\ncuatro', [0, 2]],
+    ['/^/e<CR>x', 'uno dos\nres\n\ncuatro', [1, 0]],
+    ['d/^/e<CR>', 'res\n\ncuatro', [0, 0]],
+    ['/^/e-1<CR>x', 'uno do\ntres\n\ncuatro', [0, 5]],
+    ['/^$/e<CR>x', TEXT, [2, 0]],
+    ['/^$/e+1<CR>x', 'uno dos\ntres\n\nuatro', [3, 0]],
+  ])('lo que no tiene letras termina donde empieza: %s', (keys, text, cursor) => {
+    const v = run(TEXT, keys, [0, 0]);
+    expect([v.text, v.cursor]).toEqual([text, cursor]);
+  });
+
+  it.each<[string, string, Pos]>([
+    ['d/^/e;/$<CR>', '\ncuatro', [0, 0]],
+    ['d/$/e;/$<CR>', '\ncuatro', [0, 0]],
+    ['/$/+1<CR>nx', TEXT, [2, 0]],
+    ['/$/+1<CR>nnx', 'uno dos\ntres\n\nuatro', [3, 0]],
+    ['2G/a*$/+1<CR>nx', 'uno dos\ntres\n\nuatro', [3, 0]],
+  ])('el `e` de una búsqueda encadenada, y `n` con un desplazamiento de líneas: %s', (keys, text, cursor) => {
+    const v = run(TEXT, keys, [0, 0]);
+    expect([v.text, v.cursor]).toEqual([text, cursor]);
+  });
+
+  it.each<[string, string, Pos]>([
+    ['d?$<CR>', 'uno dos\ntres\natro', [2, 0]],
+    ['v?x*?e<CR>d', 'uno dos\ntres\n\ncutro', [3, 2]],
+    ['2?$<CR>x', 'uno dos\ntre\n\ncuatro', [1, 2]],
+    ['?^?;?$?e<CR>x', TEXT, [2, 0]],
+    ['?.*?+1<CR>nx', 'uno dos\ntres\n\nuatro', [3, 0]],
+  ])('hacia atrás: %s', (keys, text, cursor) => {
+    const v = run(TEXT, keys, [3, 2]);
+    expect([v.text, v.cursor]).toEqual([text, cursor]);
+  });
+});
