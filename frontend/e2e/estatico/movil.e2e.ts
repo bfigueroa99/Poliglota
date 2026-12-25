@@ -105,11 +105,29 @@ test('el editor Vim y la mecanografía dentro de un nivel', async ({ page }) => 
 });
 
 test('con Tab, el pie fijo de un ejercicio no tapa lo que tiene el foco', async ({ page }) => {
+  // Ese día el reto es largo y tiene ayuda: el pie alcanza a taparle los botones.
+  await page.clock.setFixedTime(new Date('2026-12-25T12:00:00-03:00'));
   await page.setViewportSize({ width: ANCHO, height: 640 });
   const app = new App(page);
   await app.abrir('#reto');
   await expect(page.getByRole('link', { name: /^Reportar un error en este ejercicio/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^¿Necesitas ayuda\?/ })).toBeVisible();
+  expect(await pisados(page)).toEqual([]);
   expect(await tapadosConFoco(page)).toEqual([]);
+});
+
+test('en una pantalla baja, el ejercicio que sigue a una corrección se abre con su consigna a la vista', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 553 });
+  const app = new App(page);
+  const jugador = new Nivel(page);
+  const rust = nivel('rust');
+  await app.abrir(`#nivel-rust--${rust.nivel.id}`);
+  await jugador.empezar(rust.nivel.title);
+  for (const [i, ej] of (await jugador.ronda(rust)).slice(0, 5).entries()) {
+    await expect(jugador.consigna, `ejercicio ${i + 1} (${ej.kind})`).toBeInViewport({ ratio: 1 });
+    await jugador.responder(ej);
+    await jugador.continuar.click();
+  }
 });
 
 test('perfil, ranking y cada pestaña de la Práctica', async ({ page }) => {
