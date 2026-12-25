@@ -3233,6 +3233,11 @@ a.path-link:hover {
   flex: none;
 }
 
+/* El pie fijo de un ejercicio tampoco tapa lo que recibe el foco (WCAG 2.4.11): Player.tsx mide su alto. */
+html:has(.feedback) {
+  scroll-padding-bottom: calc(var(--footer-h, 140px) + 12px);
+}
+
 .feedback {
   position: fixed;
   left: 0;
@@ -3902,6 +3907,12 @@ a.path-link:hover {
   outline-offset: -4px;
   border-radius: 2px;
   vertical-align: -4px;
+}
+
+/* El área que se toca de un `.link-btn` sobresale 6 px de su letra: sin este espacio, la de «¿Necesitas ayuda?» tapaba el
+   borde de abajo de «Reiniciar» y «Ver solución» en un reto de Vim, y el de la caja de la respuesta. */
+.exercise > * + .link-btn {
+  margin-top: 14px;
 }
 
 .vim-actions {
