@@ -7,7 +7,8 @@ import type { Pos } from '../core/types';
 import { isCharKey, keysToText, parseKeys, textToKeys } from './keys';
 import { afterSentence, sentenceMotion, sentenceObject } from './sentences';
 import { tagBlock } from './tags';
-import { currentSearch, matchSpans } from './gn';
+import { currentSearch, lastOf, matchSpans } from './gn';
+import { countJoined, joinedRows, substituteJoined } from './multiline';
 import { compilePattern, compileReplacement, type ReplPart, escapeVimLiteral, expandReplacement, nextIndex } from './pattern';
 import {
   blockSlice,
@@ -89,6 +90,8 @@ interface BlockInsert {
   pre: number;
   /** El largo de la línea más larga del bloque antes de escribir: tras `$`, su borde derecho. */
   longest: number;
+  /** La sangría de su primera línea antes de escribir: lo que crezca con `<C-t>` no es texto que copiar. */
+  indent: number;
 }
 
 interface Snapshot {
@@ -114,6 +117,8 @@ type MotionType = 'exclusive' | 'inclusive' | 'linewise';
 
 /** Cuántos saltos recuerda la lista, como Vim. */
 const MAX_JUMPS = 100;
+/** Cuántas teclas repite `<C-a>`: dos seguidas en una macro doblan lo escrito cada vez. */
+const MAX_AGAIN = 10_000;
 
 /** Lo más largo que puede quedar un reemplazo de `:s` con sus `~`. */
 const MAX_REPLACEMENT = 10_000;
@@ -1453,10 +1458,6 @@ export class Vim {
     return passedText && this.lines[i] === '' && i !== r ? i : null;
   }
 
-  private allMatches(pattern: string): Pos[] {
-    return matchSpans(this.lines, pattern).map(({ r, s }): Pos => [r, s]);
-  }
-
   /**
    * `gn` y `gN`: la próxima coincidencia de la última búsqueda, seleccionada (`current_search` de Vim). Con una
    * selección, la agranda; sin coincidencias, o sin búsqueda, falla y no mueve nada.
@@ -1475,8 +1476,9 @@ export class Vim {
    * La coincidencia número `n` desde `from`, dando la vuelta al buffer. Con `ends` (el desplazamiento `e`), cuenta dónde
    * está la última letra de cada una (`searchit` de Vim con `SEARCH_END`), que para una vacía es la anterior a ella.
    */
-  private searchFrom(pattern: string, forward: boolean, n: number, from: Pos = this.cursor, ends?: Pos[]): Pos | null {
-    const matches = this.allMatches(pattern);
+  private searchFrom(pattern: string, forward: boolean, n: number, from: Pos = this.cursor, ends?: { key: Pos; pos: Pos }[]): Pos | null {
+    const spans = matchSpans(this.lines, pattern);
+    const matches = spans.map(({ r, s }): Pos => [r, s]);
     if (matches.length === 0) {
       this.message = `Patrón no encontrado: ${pattern}`;
       this.fail();
@@ -1487,11 +1489,11 @@ export class Vim {
     let p = from;
     for (let i = 0; i < n; i++) {
       // Hacia atrás, desde la columna 0 no mira esa línea.
-      const at = forward ? (ends && i === 0 ? ends : starts) : (ends ?? matches);
-      const next = forward ? at.findIndex((m) => cmpPos(m, p) > 0) : at.findLastIndex((m) => cmpPos(m, p) < 0 && (p[1] > 0 || m[0] < p[0]));
+      const at = ends && (!forward || i === 0) ? ends.map(({ key }) => key) : forward ? starts : matches;
+      const next = forward ? at.findIndex((m, j) => cmpPos(m, p) > 0 && spans[j].raw >= p[0]) : at.findLastIndex((m, j) => cmpPos(m, p) < 0 && (p[1] > 0 || spans[j].raw < p[0]));
       if (next < 0) this.searchWrapped = true;
       const k = next >= 0 ? next : forward ? 0 : matches.length - 1;
-      p = ends && ends[k][1] >= matches[k][1] ? ends[k] : matches[k];
+      p = ends ? ends[k].pos : matches[k];
     }
     return p;
   }
@@ -1558,7 +1560,10 @@ export class Vim {
       return pos && { pos, type: 'exclusive' };
     }
     const { line, end, by } = offset;
-    const ends = matchSpans(this.lines, pattern).map((m): Pos => [m.r, m.e > 0 ? m.e - widthBefore(this.lines[m.r], m.e) : -1]);
+    const ends = matchSpans(this.lines, pattern).map((m) => {
+      const key: Pos = [m.er, m.e > 0 ? m.e - widthBefore(this.lines[m.er], m.e) : -1];
+      return { key, pos: lastOf(this.lines, m) };
+    });
     let start = from;
     // Vim descuenta el desplazamiento antes de buscar, para que `n` no se quede en la misma coincidencia.
     if (!line && by !== 0) {
@@ -2241,6 +2246,8 @@ export class Vim {
           return;
         }
         this.lines[this.row] = line.slice(0, this.col) + ch.repeat(n) + line.slice(end);
+        // Para `<C-a>`, lo reemplazado es lo último escrito (`set_last_insert`).
+        this.lastInserted = [ch];
         this.setCursor([this.row, this.col + (n - 1) * ch.length]);
         this.noteChange([this.row, this.col - (n - 1) * ch.length], this.cursor, this.cursor);
         // Como `nv_replace`: el paso de deshacer queda aunque el carácter sea el mismo (`r1` sobre un 1).
@@ -2805,6 +2812,7 @@ export class Vim {
     this.insertWant = null;
     this.insertRegPending = 'none';
     this.overwritten = [];
+    this.heldIndent = 0;
   }
 
   /**
@@ -2825,12 +2833,13 @@ export class Vim {
       // Lo que repite `.` también empieza de nuevo (`ResetRedobuff` y «1i» en `stop_arrow`): una inserción sin cuenta
       // con lo que se escriba desde aquí, empezando por la tecla que llegó (ya anotada en la sesión).
       if (this.insertSession && !this.replayingInsert) {
-        this.lastInserted = this.insertSession.keys.slice(0, -1);
+        if (!this.restartedInsert) this.lastInserted = this.insertSession.keys.slice(0, -1);
         this.insertSession = { kind: 'i', count: 1, keys: this.insertSession.keys.slice(-1) };
         if (this.recordingChange || this.restartedInsert) this.recordingChange = { reg: null, count: null, keys: ['i'] };
         this.restartedInsert = false;
       }
       this.insStart = this.cursor;
+      this.heldIndent = 0;
       // En modo reemplazar, lo pisado antes de la flecha ya no se devuelve: Backspace ahí solo mueve el cursor.
       this.overwritten = [];
       if (this.insStart[1] > this.insStop[1] && this.insEdited) this.insStopFixed = true;
@@ -2971,6 +2980,7 @@ export class Vim {
       case 'BS':
         if (this.col > 0) {
           this.stopArrow();
+          this.autoIndented = false;
           // Un emoji se borra entero: sus dos mitades son un solo carácter.
           const w = widthBefore(line, this.col);
           this.lines[this.row] = line.slice(0, this.col - w) + line.slice(this.col);
@@ -3041,6 +3051,11 @@ export class Vim {
     // Tras una flecha, la última inserción es lo escrito antes de ella.
     const keys = this.arrowUsed && this.insertSession && !this.restartedInsert ? this.insertSession.keys : this.lastInserted;
     if (keys.length === 0) this.message = 'Todavía no hay nada escrito antes para repetir';
+    if (keys.length > MAX_AGAIN) {
+      this.message = 'Lo último que escribiste es demasiado largo para repetirlo aquí';
+      this.fail();
+      return;
+    }
     for (const k of [...keys]) this.insertKey(k);
     this.insLast = '';
   }
@@ -3074,7 +3089,7 @@ export class Vim {
     const line = this.lines[this.row];
     const old = indentOf(line);
     const width = screenAt(old, old.length);
-    if (clear && prev === '^') this.heldIndent = width;
+    this.heldIndent = clear && prev === '^' ? width : 0;
     const size = SHIFT.length;
     const next = clear ? 0 : key === 'C-t' ? (Math.floor(width / size) + 1) * size : Math.max(0, (Math.ceil(width / size) - 1) * size);
     const text = line.slice(old.length);
@@ -3131,6 +3146,7 @@ export class Vim {
    */
   private deleteBack(wholeLine: boolean): void {
     this.stopArrow();
+    this.autoIndented = false;
     const p = this.backStop(wholeLine);
     const line = this.lines[this.row];
     this.lines[this.row] = line.slice(0, p) + line.slice(this.col);
@@ -3294,7 +3310,8 @@ export class Vim {
   private finishInsert(ctrlO = false): void {
     const s = this.insertSession;
     this.insertRegPending = 'none';
-    if (s && !this.replayingInsert && (!ctrlO || s.keys.length > 0)) this.lastInserted = s.keys;
+    // Al volver de `<C-o>` sin escribir nada, lo último sigue siendo lo de antes.
+    if (s && !this.replayingInsert && (!this.restartedInsert || s.keys.length > 0)) this.lastInserted = s.keys;
     this.insLast = '';
     // Con una flecha recién usada (sin escribir nada después) la cuenta no se repite, como en Vim (`ins_esc`), y con
     // `<C-o>` tampoco (`count = 0`).
@@ -3810,7 +3827,7 @@ export class Vim {
       if (at > end && from <= end && from < before.lines[top].length) at = end;
       // Como `I` en la columna del bloque: el borrado y lo escrito son un solo paso de deshacer, y `.` repite los dos.
       this.startInsert('c', 1, [top, at]);
-      this.blockIns = { kind: 'c', rect: { top, bottom, left, right }, from: at, col: at, pre: this.lineLen(top) - at, longest };
+      this.blockIns = { kind: 'c', rect: { top, bottom, left, right }, from: at, col: at, pre: this.lineLen(top) - at, longest, indent: indentOf(this.lines[top]).length };
       this.pendingUndo = before;
       this.recordingChange = { reg, count: null, keys: [], visual };
       return;
@@ -3916,7 +3933,7 @@ export class Vim {
     this.startInsert('i', count, [top, col]);
     let longest = 0;
     for (let r = top; r <= bottom; r++) longest = Math.max(longest, screenAt(this.lines[r], this.lineLen(r)));
-    this.blockIns = { kind, rect, from: cut.from, col, pre: this.lineLen(top) - col, longest };
+    this.blockIns = { kind, rect, from: cut.from, col, pre: this.lineLen(top) - col, longest, indent: indentOf(this.lines[top]).length };
     this.pendingUndo = before;
     this.recordingChange = { reg: null, count: null, keys: [], visual: change };
   }
@@ -3954,7 +3971,8 @@ export class Vim {
     if (!b || this.row !== b.rect.top) return;
     const { top, bottom, left, right } = b.rect;
     const eol = right === Infinity;
-    const line = this.lines[top];
+    const shift = this.blockIndentGrowth(b);
+    const line = this.lines[top].slice(shift);
     let grown = line.length - (b.col + b.pre);
     if (grown <= 0) return;
     // Una flecha después de lo último escrito cerró el paso de deshacer (`start_arrow`): copiar a las demás líneas es
@@ -3964,7 +3982,7 @@ export class Vim {
       this.pendingUndo = { lines: [...this.lines], cursor: this.cursor, from: top };
       this.changeUndo = true;
     }
-    const started = this.insStart[0] !== top ? b.col : this.insStopFixed ? this.insStop[1] : this.insStart[1];
+    const started = this.insStart[0] !== top ? b.col : (this.insStopFixed ? this.insStop[1] : this.insStart[1]) - shift;
     let at = b.col;
     let cursor = b.from;
     let kind = b.kind;
@@ -4015,6 +4033,12 @@ export class Vim {
     this.setCursor([top, cursor]);
   }
 
+  /** Cuánto creció con `<C-t>` la sangría de la primera línea del bloque, si se escribía después de ella. */
+  private blockIndentGrowth(b: BlockInsert): number {
+    const now = indentOf(this.lines[b.rect.top] ?? '').length;
+    return this.insStart[1] > b.indent && now > b.indent ? now - b.indent : 0;
+  }
+
   /**
    * Al salir del `c` de un bloque, como `op_change` de Vim: si la primera línea creció, lo que creció desde la columna del
    * bloque va a las demás líneas, salvo a las que no llegan a esa columna. Vim no mira dónde quedó el cursor (con `<Down>`
@@ -4022,9 +4046,10 @@ export class Vim {
    */
   private finishBlockChange(b: BlockInsert): void {
     const { top, bottom, left, right } = b.rect;
-    const first = this.lines[top];
+    const first = (this.lines[top] ?? '').slice(this.blockIndentGrowth(b));
     const grown = first.length - (b.col + b.pre);
-    if (grown <= 0) return;
+    // Si `0<C-d>` corrió la línea, la columna del bloque puede caer en medio de un emoji: no hay texto que copiar.
+    if (grown <= 0 || charStart(first, b.col) !== b.col) return;
     const text = first.slice(b.col, b.col + grown);
     for (let r = top + 1; r <= Math.min(bottom, this.last); r++) {
       const l = this.lines[r];
@@ -5107,6 +5132,17 @@ export class Vim {
       this.fail();
       return;
     }
+    // Vim no reemplaza con `:s/\\n//`: une las líneas del rango con la que sigue, como `gJ`.
+    if (pat === '\\n' && replacement === '' && !opt[1] && !opt[3] && /^[glp#]?$/.test(opt[2]) && !again) {
+      this.lastSearch = { ...this.lastSearch, pattern: pat, forward: this.lastSearch?.forward ?? true };
+      this.remember('\0' + pat);
+      this.setCursor([from, this.col]);
+      const count = to - from + (to < this.last ? 2 : 1);
+      if (count === 1) return;
+      this.exUndoAt ??= this.cursor;
+      this.join(count, true);
+      return;
+    }
     const compiled = compilePattern(pat, true, fl.includes('i'));
     if (!compiled) {
       this.message = `Patrón inválido: ${pat}`;
@@ -5122,22 +5158,29 @@ export class Vim {
     const parts = compileReplacement(this.lastReplacement);
     // Dos `g` se anulan: `:s/a/b/g` y después `:&&g` cambia solo la primera de cada línea.
     const global = (fl.match(/g/g)?.length ?? 0) % 2 === 1;
+    const asks = (fl.match(/c/g)?.length ?? 0) % 2 === 1 && !this.inGlobal;
     if (fl.includes('n')) {
-      let [hits, rows] = [0, 0];
-      for (let r = from; r <= to; r++) {
-        const n = substituteSpans(this.lines[r], compiled.regex, global).length;
-        hits += n;
-        if (n > 0) rows++;
-      }
+      const counts = compiled.joined
+        ? countJoined(this.lines, compiled.regex, [from, to], global)
+        : this.lines.slice(from, to + 1).map((line) => substituteSpans(line, compiled.regex, global).length).filter((n) => n > 0);
+      const [hits, rows] = [counts.reduce((a, b) => a + b, 0), counts.length];
       this.message = hits > 0 ? `${hits} ${hits === 1 ? 'coincidencia' : 'coincidencias'} en ${rows} ${rows === 1 ? 'línea' : 'líneas'}` : `Patrón no encontrado: ${pat}`;
       if (hits > 0) {
         this.setCursor([this.row, this.fnb()]);
         if (this.inGlobal) this.globalBeginline = true;
+        // Contar también mueve `'[` y `']`, sin ser un cambio.
+        this.span = [[from, 0], [to, 0]];
       } else if (!fl.includes('e')) this.fail();
       return;
     }
     // Dos `c` se anulan. Dentro de un `:g` no pregunta: cambia todo.
-    if ((fl.match(/c/g)?.length ?? 0) % 2 === 1 && !this.inGlobal) {
+    if (asks) {
+      if (compiled.joined) {
+        this.message = 'Aquí `:s` con `c` no pregunta por un patrón que pasa de línea';
+        this.exFailed = true;
+        this.fail();
+        return;
+      }
       if (this.askSubstitute(compiled.regex, parts, global, from, to) || fl.includes('e')) return;
       this.message = `Patrón no encontrado: ${pat}`;
       this.fail();
@@ -5146,7 +5189,25 @@ export class Vim {
     let changedRow = -1;
     let firstRow = -1;
     let total = 0;
-    for (let r = from; r <= to; r++) {
+    if (compiled.joined) {
+      const { lines } = this;
+      let moved = 0;
+      for (const part of substituteJoined([...lines], compiled.regex, [from, to], global, (m) => expandReplacement(parts, m))) {
+        const row = part.from + moved;
+        const newLines = part.text.split('\n');
+        this.exUndoAt ??= [row, 0];
+        if (total === 0) {
+          this.setJump();
+          firstRow = row;
+        }
+        total += part.count;
+        this.splice(row, part.to - part.from + 1, ...newLines);
+        moved += newLines.length - (part.to - part.from + 1);
+        changedRow = row + newLines.length - 1;
+      }
+      to = Math.max(0, to + moved);
+    }
+    for (let r = compiled.joined ? to + 1 : from; r <= to; r++) {
       const line = this.lines[r];
       let out = '';
       let lastIdx = 0;
@@ -5299,7 +5360,8 @@ export class Vim {
     if (pattern !== '') this.remember('\0' + pattern);
     if (this.lastSub) this.lastSub = { ...this.lastSub, pattern: pat };
     const rows: number[] = [];
-    for (let r = from; r <= to; r++) if (compiled.regex.test(this.lines[r]) !== invert) rows.push(r);
+    const joined = compiled.joined ? joinedRows(this.lines, compilePattern(pat)!.regex) : null;
+    for (let r = from; r <= to; r++) if ((joined ? joined.has(r) : compiled.regex.test(this.lines[r])) !== invert) rows.push(r);
     if (rows.length === 0) {
       this.message = `Patrón no encontrado: ${pat}`;
       this.fail();

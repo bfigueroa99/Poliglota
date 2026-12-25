@@ -1,7 +1,7 @@
 // Patrones de búsqueda y sustitución. Vim usa su propio dialecto de expresiones regulares: en el modo "magic", el de
 // siempre, `(`, `|`, `+` y `{` son literales y sus versiones con barra (`\(`, `\|`, …) son los operadores; después de
 // `\v` es al revés, y después de `\V` casi todo es literal. Se traduce a una RegExp de JavaScript, siguiendo el `regexp.c`
-// de Vim. Una coincidencia no pasa de una línea a otra: `\n` no se traduce.
+// de Vim. Con `\n` o `\_s` una coincidencia puede pasar de una línea a otra: ese patrón se busca en las líneas unidas (`multiline.ts`).
 
 import { WORD_CLASS, WORD_END, WORD_START } from './text';
 
@@ -9,6 +9,8 @@ export interface CompiledPattern {
   regex: RegExp;
   /** El patrón ya en sintaxis de JavaScript, para tests y mensajes. */
   source: string;
+  /** Si puede pasar de una línea a otra. */
+  joined: boolean;
 }
 
 /**
@@ -18,13 +20,14 @@ export interface CompiledPattern {
  */
 export function compilePattern(pattern: string, global = true, ignoreCase = false): CompiledPattern | null {
   try {
-    let read = new Translator(pattern, false).run();
+    let read = new Translator(pattern, false, false).run();
     const fold = read.icase ?? ignoreCase;
-    if (fold) read = new Translator(pattern, true).run();
+    const { joined } = read;
+    if (fold || joined) read = new Translator(pattern, fold, joined).run();
     // Con `i`, `\u` y `[[:upper:]]` encontrarían minúsculas, y en Vim no: cada letra se traduce como `[aA]`. Un `\1` sí la usa, y ahí
     // esas clases toman las dos.
     const flags = (global ? 'g' : '') + (fold && read.backrefs ? 'i' : '') + 'u';
-    return { regex: new VimRegExp(read.src, flags, read.marks), source: read.src };
+    return { regex: new VimRegExp(read.src, flags, read.marks), source: read.src, joined };
   } catch {
     return null;
   }
@@ -75,8 +78,13 @@ class VimRegExp extends RegExp {
     const groups = [...m].filter((_, n) => !this.marks.some((mark) => mark.group === n));
     groups[0] = line.slice(from, to);
     if (this.global) this.lastIndex = to;
-    return Object.assign(groups, { index: from, input: line }) as RegExpExecArray;
+    return Object.assign(groups, { index: from, input: line, raw: m.index }) as unknown as RegExpExecArray;
   }
+}
+
+/** Dónde empieza lo que mira el patrón, que con `\zs` es antes de lo encontrado. */
+export function rawStart(m: RegExpExecArray): number {
+  return (m as RegExpExecArray & { raw?: number }).raw ?? m.index;
 }
 
 /**
@@ -159,19 +167,22 @@ class Translator {
   private readonly marks: Mark[] = [];
 
   private backrefs = false;
+  private joined = false;
 
   constructor(
     pattern: string,
     /** Si no distingue mayúsculas: cada letra se traduce con las dos. */
     private readonly fold: boolean,
+    /** Si se busca en las líneas unidas: `^`, `$` y un `[^a]` no pasan de una a otra. */
+    private readonly lines: boolean,
   ) {
     this.chars = [...pattern];
   }
 
-  run(): { src: string; icase: boolean | null; marks: Mark[]; backrefs: boolean } {
+  run(): { src: string; icase: boolean | null; marks: Mark[]; backrefs: boolean; joined: boolean } {
     const src = this.alternatives();
     if (this.i < this.chars.length) throw new InvalidPattern();
-    return { src, icase: this.icase, marks: this.marks, backrefs: this.backrefs };
+    return { src, icase: this.icase, marks: this.marks, backrefs: this.backrefs, joined: this.joined };
   }
 
   /** El signo que sigue, sin tomarlo, después de aplicar los `\c`, `\v` y otros que no encuentran nada. */
@@ -211,6 +222,7 @@ class Translator {
   private branch(): string {
     const parts: string[] = [];
     let start = true;
+    let afterBreak = false;
     let atomMarks = this.marks.length;
     for (let t = this.peek(); t && !(t.op && (t.ch === '|' || t.ch === ')')); t = this.peek()) {
       this.i += t.length;
@@ -221,26 +233,35 @@ class Translator {
         start = true;
         continue;
       }
-      // `^` es el principio de la línea solo al empezar, y `*` después de él o al empezar es un asterisco.
-      const caret: boolean = t.ch === '^' && t.op && (start || this.magic === 'v');
+      // `^` es el principio de la línea solo al empezar o después de `\n`, y `*` después de él o al empezar es un asterisco.
+      const caret: boolean = t.ch === '^' && t.op && (start || afterBreak || this.magic === 'v');
       if (caret) {
-        parts.push('^');
+        parts.push(this.lineStart());
         if (start && this.isOp('*')) {
           this.i += this.peek()!.length;
           parts.push('\\*');
         }
-        start = false;
+        start = afterBreak = false;
         continue;
       }
       if (!(t.op && '*+=?{@'.includes(t.ch))) atomMarks = this.marks.length;
       this.atomMarks = atomMarks;
       const dollar = t.ch === '$' && t.op && (this.magic === 'v' || t.length === 2 || this.atEnd());
-      if (dollar) parts.push('$');
+      if (dollar) parts.push(this.lineEnd());
       else if (t.op && !(t.ch === '^' || t.ch === '$' || (t.ch === '*' && start))) this.operator(t, parts);
       else parts.push(this.char(t.ch));
       start = false;
+      afterBreak = t.op && t.ch === 'n';
     }
     return parts.join('');
+  }
+
+  private lineStart(): string {
+    return this.lines ? '(?<![^\\n])' : '^';
+  }
+
+  private lineEnd(): string {
+    return this.lines ? '(?![^\\n])' : '$';
   }
 
   /** Si después de un `$` termina la alternativa. */
@@ -374,21 +395,29 @@ class Translator {
       this.marks.push({ group: ++this.groups, end: kind === 'e' });
       return '()';
     }
-    // `\_s` y `\_[…]` además pasan de línea: aquí, lo de siempre.
+    if (ch === 'n') {
+      this.joined = true;
+      return '\\n';
+    }
+    // `\_s`, `\_.` y `\_[…]` toman además el salto de línea.
     if (ch === '_') {
       const kind = this.chars[this.i++];
-      if (kind === '^' || kind === '$') return kind;
-      if (kind === '.') return '[^\\n]';
-      if (kind === '[') return this.collection() ?? '\\[';
-      if (kind !== undefined && this.isClass(kind)) return this.letter(kind);
+      if (kind === '^') return this.lineStart();
+      if (kind === '$') return this.lineEnd();
+      const one = kind === '.' ? '[^\\n]' : kind === '[' ? this.collection() : kind !== undefined && this.isClass(kind) ? this.letter(kind) : undefined;
+      if (one === null) return '\\[';
+      if (one !== undefined) {
+        this.joined = true;
+        return `(?:${one}|\\n)`;
+      }
       throw new InvalidPattern();
     }
     if (ch in CONTROL_CHAR) return literal(CONTROL_CHAR[ch]);
     if (ch in NAME_CLASS) return `[${NAME_CLASS[ch]}]`;
     const lower = ch.toLowerCase();
-    if (lower in LETTER_CLASS) return `[${ch === lower ? '' : '^'}${LETTER_CLASS[lower]}]`;
+    if (lower in LETTER_CLASS) return `[${ch === lower ? '' : this.not()}${LETTER_CLASS[lower]}]`;
     if (lower in NAME_CLASS) return `(?![0-9])[${NAME_CLASS[lower]}]`;
-    // Una letra que no significa nada (`\y`) es ella misma. `\n` y `\Z` sí significan algo, que no se traduce.
+    // Una letra que no significa nada (`\y`) es ella misma. `\Z` sí significa algo, que no se traduce.
     if (/^[gjqyGJNQRTY0]$/.test(ch)) return this.char(ch);
     throw new InvalidPattern();
   }
@@ -425,6 +454,16 @@ class Translator {
         prev = null;
         continue;
       }
+      // Un `\n` toma también el salto de línea; en un `[^…]` no cambia nada.
+      if (ch === '\\' && chars[this.i + 1] === 'n') {
+        this.i += 2;
+        if (!negated) {
+          this.joined = true;
+          out += '\\n';
+        }
+        prev = null;
+        continue;
+      }
       const name = ch === '[' ? /^\[:([a-z]+):\]/.exec(chars.slice(this.i, this.i + 14).join('')) : null;
       if (name && name[1] in NAMED_CLASS) {
         this.i += name[0].length;
@@ -437,7 +476,12 @@ class Translator {
       if (this.fold) folded += foldRange(prev, prev);
     }
     this.i++;
-    return `[${negated ? '^' : ''}${out}${folded}]`;
+    return `[${negated ? this.not() : ''}${out}${folded}]`;
+  }
+
+  /** Lo que niega una clase, que nunca toma el salto de línea. */
+  private not(): string {
+    return this.lines ? '^\\n' : '^';
   }
 
   private char(ch: string): string {
