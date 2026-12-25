@@ -831,7 +831,16 @@ export class Vim {
     const selfManaged = p.action === 'u' || p.action === 'U' || p.action === 'C-r' || p.action === '.' || p.action === '@' || p.action === '&' || p.action === 'g&';
     // `".p` vuelve a escribir lo último que se escribió, como `stuff_inserted` de Vim: sus teclas se anotan solas.
     if (PUTS.has(p.action ?? '') && regName(p.reg) === '.') {
-      this.putInserted(p.action === 'P' || p.action === 'gP', p.count ?? 1, p.action!.startsWith('g'));
+      const empty = this.lastInserted.length === 0;
+      const after = p.action!.startsWith('g');
+      this.putInserted(p.action === 'P' || p.action === 'gP', p.count ?? 1, after);
+      // Sin nada escrito todavía, falla, pero Vim ya lo anotó (`prep_redo_cmd`, antes de `do_put`): `x".p.` no vuelve
+      // a borrar, y el `.` falla igual. No deja paso de deshacer: `do_put` sale antes de su `u_save`. La `l` de `gp`
+      // llega igual, después del error: mueve aunque corte la macro (`:norm ".gpx` mueve y no borra).
+      if (empty) {
+        this.lastChange = redoOf(p);
+        if (after && this.lineLen(this.row) > 0) this.moveBy('l', undefined, null);
+      }
       return;
     }
 
@@ -2294,7 +2303,7 @@ export class Vim {
         for (let i = 0; i < n; i++) this.redo();
         return;
       case '.':
-        this.repeatChange(p.count);
+        this.repeatChange(p.count, p.reg);
         return;
       case '~': {
         // Como `n_swapchar` de Vim: en una línea vacía falla; si no, guarda el deshacer antes de mirar si algo cambia
@@ -2571,19 +2580,27 @@ export class Vim {
     }
   }
 
-  private repeatChange(count: number | null): void {
+  /**
+   * `.`, como `nv_dot` y `start_redo` de Vim. `typed` es el registro escrito antes del `.` (`"a.`): `nv_dot` lo deja
+   * puesto (`NV_KEEPREG`), así que vale si lo repetido no trae uno, y queda en lo que repite el `.` siguiente.
+   */
+  private repeatChange(count: number | null, typed: string | null = null): void {
     const lc = this.restartEdit && this.changeBeforeCtrlO !== undefined ? this.changeBeforeCtrlO : this.lastChange;
     // Sin un cambio que repetir, `start_redo` falla y `nv_dot` pita: corta la macro, como cualquier otro error.
     if (!lc) return this.fail();
+    // Como `start_redo` de Vim: `.` después de `"1p` usa `"2p`, y así hasta `"9` (`"1pu.u.` recorre lo borrado). También
+    // al repetir un operador visual (`viw"1d.` borra a `"2`).
+    if (lc.reg && /^[1-8]$/.test(lc.reg)) lc.reg = String(Number(lc.reg) + 1);
     if (lc.visual) {
-      this.repeatVisual(lc, lc.visual);
+      this.repeatVisual(lc, lc.visual, typed);
       return;
     }
     let refused = false;
-    const n = count ?? lc.count;
-    // Como `start_redo` de Vim: `.` después de `"1p` usa `"2p`, y así hasta `"9` (`"1pu.u.` recorre lo borrado).
-    if (lc.reg && /^[1-8]$/.test(lc.reg)) lc.reg = String(Number(lc.reg) + 1);
-    const keys = [...(lc.reg ? ['"', lc.reg] : []), ...(n !== null ? String(n).split('') : []), ...lc.keys];
+    // Con un registro escrito, Vim guarda la cuenta del `.` (`opcount`) mientras el registro sigue puesto, y la vuelve a
+    // multiplicar por la que mete `start_redo`: `"a3.` sobre `dw` borra nueve palabras, y `.` después repite `"a9dw`.
+    const n = typed !== null && count !== null ? Math.min(MAX_COUNT, count * count) : count ?? lc.count;
+    const reg = lc.reg ?? typed;
+    const keys = [...(reg ? ['"', reg] : []), ...(n !== null ? String(n).split('') : []), ...lc.keys];
     if (this.depth > 20) return;
     this.depth++;
     for (const k of keys) {
@@ -2606,7 +2623,8 @@ export class Vim {
   }
 
   /** Repite un operador visual: arma la misma cantidad de texto desde el cursor. Como en Vim, ignora la cuenta. */
-  private repeatVisual(lc: Change, v: VisualChange): void {
+  private repeatVisual(lc: Change, v: VisualChange, typed: string | null = null): void {
+    const reg = lc.reg ?? typed;
     if (this.depth > 20) return;
     this.depth++;
     const [row, col] = this.cursor;
@@ -2630,9 +2648,9 @@ export class Vim {
       this.repeatRect = { top: row, bottom: endRow, left, right: eol ? Infinity : left + v.cols - 1 };
       this.mode = 'visual-block';
       if (v.op === 'I' || v.op === 'A') this.blockInsert(v.op, v.count ?? 1, [row, col]);
-      else if (v.op === 'J' || v.op === 'gJ') this.blockByLines(v.op, 'visual', lc.reg, [row, col]);
+      else if (v.op === 'J' || v.op === 'gJ') this.blockByLines(v.op, 'visual', reg, [row, col]);
       else if (v.op === '>' || v.op === '<') this.blockShift(v.op, v.shift ?? 1, [row, col]);
-      else this.blockOperator(v.op, lc.reg, { ch: v.ch, undoAt: [row, col] });
+      else this.blockOperator(v.op, reg, { ch: v.ch, undoAt: [row, col] });
       this.repeatRect = null;
       this.repeatingVisual = outer;
       // `I` y `A` dejan en insertar: lo escrito vuelve a entrar, y Esc lo copia a las demás líneas.
@@ -2649,7 +2667,7 @@ export class Vim {
       this.setCursor([endRow, this.lineLen(endRow)], true);
     }
     if (v.op === 'r') this.visualReplace(v.ch!, [row, col]);
-    else this.visualOperator(v.op, lc.reg, [row, col], v.shift);
+    else this.visualOperator(v.op, reg, [row, col], v.shift);
     this.repeatingVisual = outer;
     // `c` deja en insertar.
     if (this.inserting) {

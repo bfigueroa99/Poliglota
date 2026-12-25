@@ -3291,3 +3291,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #365
 - Siguiente: un registro antes de `.` (`"a.`, `"A2.`), que Vim usa cuando lo repetido no trae uno, y `".p` sin nada escrito, que en Vim es lo que repite `.`
+
+## Loop 234 · ISSUE · 2026-12-25
+- Qué: un registro escrito antes de `.` se usa si lo repetido no trae uno, como en Vim (`nv_dot` lo deja puesto): `dw"a.` borra a `"a`, y el `.` siguiente repite `"adw`. Si lo repetido trae su registro, manda ese (`"bdw"a.` sigue en `"b`). Con un registro, la cuenta del `.` se multiplica por sí misma, como en Vim (`opcount`): `"a3.` sobre `dw` borra nueve palabras. Vale también para un operador visual repetido (`viwd"a.`), que ahora además avanza el registro numerado (`viw"1d.` borra a `"2`). `".p` antes de escribir nada falla, pero es lo que repite `.`: `x".p.` ya no vuelve a borrar, y `".gp` mueve igual con su `l`.
+- Por qué: #207, y el «Siguiente» del Loop 233 (un registro antes de `.`, como `"a.` o `"A2.`, y `".p` sin nada escrito). El motor ignoraba el registro de antes del `.`, y `x".p.` repetía la `x`.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 5728` (con un rojo de carga que pasó aislado: src/screens/Workshops.test.tsx).
+  - `loop.py vim --casos` (Vim 9.1): 1500 secuencias al azar con registros, cuentas y `.` en tres textos, más 40 fijas. Con el motor de `dev`, 334 de 1540 distintas; con la rama, 165, de ellas 162 por `>>` (el motor corre con 4 espacios y Vim con un tab), 1 que Vim deja esperando una tecla y 2 de `X` en una línea vacía, que ya eran distintas.
+  - 83 casos nuevos en `engine.test.ts` con lo que dejó Vim (texto, modo y cursor): con el `engine.ts` de `dev` fallan 50 de los 76 primeros; los 7 de la revisión fallan con el primer commit de la rama; con la rama, `Tests  3242 passed (3242)`.
+  - Puerta: `verificar: VERDE (137 s)` y, tras la revisión, `verificar: VERDE (140 s)`, las dos con `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con unos 6000 casos contra Vim 9.1 y el motor de `dev`: ninguno que antes coincidía queda distinto. Arreglado: repetir un operador visual no avanzaba el registro numerado (`viwd"1..` dejaba todo en `"1`). Queda, de antes: un `c` visual en un registro que solo se lee (`viw":c`) no entra a insertar.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, security-review (reserva: la cuenta que ahora se eleva al cuadrado queda bajo `MAX_COUNT`, nada que cambiar); saltadas, query-discipline (el motor no hace consultas a una base de datos) y make-interfaces-feel-better (no toca ninguna pantalla)
+- Issues: #207
+- PR: #366
+- Siguiente: un `c` visual en un registro que solo se lee (`viw":c`, `viw"%c`), que en Vim entra a insertar, y `X` en una línea vacía, que en Vim queda como lo que repite `.`
