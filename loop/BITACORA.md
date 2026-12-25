@@ -3321,3 +3321,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #367
 - Siguiente: un buffer al que se le borraron todas las líneas (`ML_EMPTY`): ahí `d`, `x` o `X` no tocan registros ni dejan paso de deshacer (`"_ddxu`, `dd.pp`); y el cursor de un `X`, `D`, `Y` o `V…d` visual rechazado, que Vim lleva a la columna 0
+
+## Loop 236 · ISSUE · 2026-12-25
+- Qué: el buffer vacío de Vim (`ML_EMPTY`): cuando se borran todas las líneas (`dd`, `dG`, `Vd`, `:d`, `:g/…/d`), la línea vacía que queda no es de nadie y `op_delete` sale antes de todo. `x`, `X`, `dd`, `D`, `dw`, `c`, `s`, `S`, `C`, `vd`, `<C-v>d` y `:d` no guardan en ningún registro ni dejan paso de deshacer (`ddxu` deshace el `dd`; `dd"add"ap` no pega nada), y `.` los repite igual. Lo que no cambia el texto (`i<Esc>`, `cw<Esc>`, `>>`, `guu`, `J`) lo deja así; escribir lo apaga, y `u` y `<C-r>` devuelven el estado de cada paso (`UH_EMPTYBUF`). `vp` con un registro por líneas no deja la mitad de abajo (`ddvp` da dos líneas, no tres), y pegar en una sola línea vacía la guarda para `U` (`u_save(0, 2)` de `do_put`: `yyddPU` la deja vacía otra vez). Un `dd` sobre la última línea ya vacía, sin ser el buffer vacío, sí deja su paso (`xxxxddu`).
+- Por qué: #207, y el «Siguiente» del Loop 235 (un buffer al que se le borraron todas las líneas: ahí `d`, `x` o `X` no tocan registros ni dejan paso de deshacer). Antes, `"_ddxu` no deshacía el `dd` y `dd.pp` pegaba una línea vacía. Lo del cursor de un `X`, `D`, `Y` o `V…d` visual rechazado queda para otra iteración.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 5877`.
+  - `loop.py vim --casos` (Vim 9.1): 2604 secuencias que vacían el buffer y siguen con borrados, registros, `.`, `u`, `<C-r>`, `U` y visual. Con el motor de `dev`, 57 distintas; con la rama, 0. Otras 3000 al azar en siete textos (tabs no, sangría, emojis, ñ): `dev` 151 distintas, la rama 94, ninguna nueva (lo que queda es `>>` con 4 espacios contra un tab, `cc` que conserva la sangría y `J`).
+  - 74 casos nuevos en `engine.test.ts` con lo que dejó Vim, más uno de registros: con el `engine.ts` de `dev` fallan 36 de los 55 primeros; los 9 de la revisión fallan con el primer commit de la rama; con la rama, `Tests  3380 passed (3380)`.
+  - Puerta: `verificar: VERDE (153 s)` y, tras la revisión, `verificar: VERDE (196 s)`, las dos con `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con unos 4100 casos contra Vim 9.1 y el motor de `dev`. Arreglado: `:g/./d` que borraba todo no dejaba el buffer vacío, y el `dd` siguiente dejaba un paso que rompía `u`; en el buffer vacío `:g/^/d` guardaba en los registros; un `dd` sobre una línea en blanco común volvía a guardarla para `U`. Con sus casos, otra vez: 0 regresiones salvo 2 de `dd:normal dd<CR>ddU`, que viene de antes (`:normal dd` guarda para `U` la línea que borró, también en `dev`) y ahora se ve.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, typescript-patterns (juntó en `oneBlankLine` la condición de una sola línea vacía, que se repetía tres veces); saltada, design-critique (el motor de Vim no tiene pantalla)
+- Issues: #207
+- PR: #368
+- Siguiente: `:normal dd`, que guarda para `U` la línea que borró y Vim no; `<C-a>` en una línea vacía, que en Vim deja un paso de deshacer; y el cursor de un `X`, `D`, `Y` o `V…d` visual rechazado, que Vim lleva a la columna 0
