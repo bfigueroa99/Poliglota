@@ -2446,9 +2446,10 @@ export class Vim {
         return;
       case 'C-a':
       case 'C-x':
-        // Guarda la línea para `U` aunque no tenga un número.
+        // Guarda la línea para `U` aunque no tenga un número. Sin número tampoco cambia nada, pero Vim ya llamó a
+        // `u_save_cursor` y a `prep_redo_cmd` (`op_addsub`): deja un paso de deshacer vacío y `.` lo repite.
         this.keepLine(this.row, this.lines[this.row], this.cursor);
-        this.increment(a === 'C-a' ? n : -n);
+        if (!this.increment(a === 'C-a' ? n : -n)) this.emptyDelete = 'step';
         return;
       case 'q':
         if (/^[a-z0-9"]$/i.test(p.arg!)) {
@@ -2604,7 +2605,8 @@ export class Vim {
     this.noteChange([this.row, first], [this.row, this.lineLen()], [this.row + 1, 0]);
   }
 
-  private increment(delta: number): void {
+  /** `<C-a>` y `<C-x>` en normal: suma `delta` al número en o después del cursor. Dice si encontró uno. */
+  private increment(delta: number): boolean {
     const line = this.lines[this.row];
     const re = /-?\d+/g;
     let m: RegExpExecArray | null;
@@ -2614,9 +2616,10 @@ export class Vim {
         this.lines[this.row] = line.slice(0, m.index) + value + line.slice(m.index + m[0].length);
         this.setCursor([this.row, m.index + value.length - 1]);
         this.noteChange([this.row, m.index], [this.row, m.index + value.length - 1], [this.row, 0]);
-        return;
+        return true;
       }
     }
+    return false;
   }
 
   /**
