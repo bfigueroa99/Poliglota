@@ -551,6 +551,12 @@ export class Vim {
   /** Dónde empezaba, en su primera línea, el último bloque que tomó un operador (`setCursor` no pasa del final). */
   private blockAt = 0;
   private lastVisual: VisualMarks | null = null;
+  /**
+   * Cuánto tomó el último operador en visual, como `resel_VIsual_*` de Vim: una cuenta antes de `v`, `V` o `<C-v>`
+   * (`3v`) vuelve a tomar eso desde el cursor, multiplicado. En una línea, `cols` es el ancho en la pantalla; en
+   * varias, la columna final de la última; en un bloque, su ancho; `Infinity` tras `$`.
+   */
+  private resel: { mode: Mode; lines: number; cols: number } | null = null;
   /** La fila donde deshacer deja el cursor tras un `c` de varias líneas enteras (`2cc`, `Vjc`). */
   private changeBelow: number | null = null;
   /** La selección que guardó un bloque que pasa a trabajar por líneas (`J`, `S`): `gv` vuelve a ella. */
@@ -1064,6 +1070,14 @@ export class Vim {
     // Nunca entre las dos mitades de un emoji (las columnas van en UTF-16): Vim deja el cursor en su principio, también
     // cuando `$`, `j` o lo pegado lo dejarían en la segunda mitad (#207).
     this.col = charStart(this.lines[this.row], Math.min(Math.max(0, this.col), max));
+  }
+
+  /**
+   * La columna del cursor llevada a la fila `r`, como la lleva Vim: en bytes, no en caracteres (con una ñ antes, cae en
+   * otra letra).
+   */
+  private byteColIn(r: number): number {
+    return colAtByte(this.lines[r] ?? '', byteLen(this.lines[this.row].slice(0, this.col)));
   }
 
   private setCursor([r, c]: Pos, keepWant = false): void {
@@ -2362,8 +2376,7 @@ export class Vim {
       case 'v':
       case 'V':
       case 'C-v':
-        this.mode = a === 'v' ? 'visual' : a === 'V' ? 'visual-line' : 'visual-block';
-        this.visualAnchor = this.cursor;
+        this.startVisual(a === 'v' ? 'visual' : a === 'V' ? 'visual-line' : 'visual-block', p.count);
         return;
       case '/':
       case '?':
@@ -3534,6 +3547,73 @@ export class Vim {
     this.clampCursor(false);
   }
 
+  /**
+   * Entra a visual, como `nv_visual` de Vim. Con una cuenta y un operador visual antes (`vlld` y luego `3v`), toma la
+   * misma cantidad desde el cursor, multiplicada, y en el modo de entonces, sea cual sea la tecla: las mismas líneas
+   * por la cuenta y, en una línea o en un bloque, el mismo ancho por la cuenta. Sin un operador antes, `3v` y `3<C-v>`
+   * toman tres caracteres (como `2l`, hasta el salto de línea) y `3V` tres líneas (como `2j`); si no se puede mover
+   * nada, falla, pero la selección queda.
+   */
+  private startVisual(target: Mode, count: number | null): void {
+    const r = this.resel;
+    this.visualAnchor = this.cursor;
+    if (count === null || !r) {
+      this.mode = target;
+      if (count === null || count < 2) return;
+      const res = this.evalMotion(target === 'visual-line' ? 'j' : 'l', undefined, count - 1, false);
+      if (!res) {
+        this.fail();
+        return;
+      }
+      this.setCursor(res.pos, target === 'visual-line');
+      return;
+    }
+    this.mode = r.mode;
+    // La columna de partida es la del cursor en la línea donde estaba. Sobre un tab, Vim usa la que ya tenía calculada
+    // en normal, la última, si la columna deseada salió de ahí (tras `l`, `0` o `w`); si el cursor llegó con `j` o `k`,
+    // la calcula ya en visual, y es la primera.
+    const here = this.lines[this.row];
+    const last = screenAt(here, this.col, true);
+    const from = here[this.col] === '\t' && this.want === last ? last : screenAt(here, this.col);
+    if (r.mode !== 'visual' || r.lines > 1) {
+      const row = Math.min(this.last, this.row + r.lines * count - 1);
+      this.setCursor([row, this.byteColIn(row)], true);
+    }
+    if (r.cols === Infinity) {
+      this.want = Infinity;
+      this.setCursor([this.row, this.lineLen()], true);
+      return;
+    }
+    if (r.mode === 'visual-line') {
+      this.want = this.screenCol();
+      return;
+    }
+    const want = r.mode === 'visual' && r.lines > 1 ? r.cols : from + r.cols * count - 1;
+    this.setCursor([this.row, colAtScreen(this.lines[this.row], want)], true);
+    // En un bloque, la columna deseada queda en la calculada; por caracteres, sale de donde cayó el cursor
+    // (`w_set_curswant`): tras `vly5v` al final de una línea corta, `j` no salta a la columna 5.
+    this.want = r.mode === 'visual-block' ? want : this.screenCol();
+  }
+
+  /**
+   * Anota lo que toma un operador en visual, para que una cuenta antes de `v` lo vuelva a tomar (`startVisual`). No al
+   * repetirlo con `.`, como en Vim. `I` y `A` fuera de un bloque cuentan como por líneas, igual que `D`, `X`, `Y`, `C`,
+   * `S` y `R` por caracteres, y `S` y `R` en un bloque (Vim los pasa a `V`); `D` y `C` en un bloque llegan hasta el final
+   * de cada línea (`toEol`), como tras `$`.
+   */
+  private noteResel(mode: Mode = this.mode, toEol = false): void {
+    if (this.repeatingVisual || this.repeatRect) return;
+    if (this.mode !== 'visual' && this.mode !== 'visual-line' && this.mode !== 'visual-block') return;
+    if (this.mode === 'visual-block') {
+      const { top, bottom, left, right } = this.blockRect();
+      this.resel = { mode, lines: bottom - top + 1, cols: right === Infinity || toEol ? Infinity : right - left + 1 };
+      return;
+    }
+    // Lo mismo que `.` repite (`visualChange`), salvo tras `$`, que también vale por líneas (`V$y` y luego `2V`).
+    const { lines, cols } = this.visualChange('', this.selection!);
+    this.resel = { mode, lines, cols: this.want === Infinity ? Infinity : cols };
+  }
+
   /** Guarda la selección que termina (al salir o antes de un operador), como `b_visual` de Vim. */
   private rememberVisual(): void {
     if (this.repeatingVisual || this.keepVisual) return;
@@ -3785,6 +3865,7 @@ export class Vim {
     }
     if (k === '=') {
       done();
+      this.noteResel();
       this.exitVisual();
       this.message = REINDENT_PENDING;
       this.fail();
@@ -3803,7 +3884,8 @@ export class Vim {
       done();
       const op = ops[k];
       if (op === ':') {
-        // El cursor vuelve al principio de la selección, como con un operador.
+        // El cursor vuelve al principio de la selección, como con un operador (también para `3v`).
+        this.noteResel();
         const { start, linewise } = this.selection!;
         this.exitVisual();
         this.setCursor(linewise ? [start[0], 0] : start);
@@ -3942,6 +4024,7 @@ export class Vim {
    * primera línea: al salir, `finishBlockInsert` copia lo escrito en las demás.
    */
   private blockOperator(op: string, reg: string | null, opts: { ch?: string; toEol?: boolean; undoAt?: Pos } = {}): void {
+    this.noteResel(this.mode, opts.toEol);
     if (WRITES_REGISTER.has(op) && this.refusesWrite(reg)) {
       const { top, left } = this.blockRect();
       this.exitVisual();
@@ -4020,6 +4103,7 @@ export class Vim {
    * una de `mode`, y `gv` vuelve al bloque.
    */
   private blockByLines(op: string, mode: 'visual' | 'visual-line', reg: string | null, undoAt?: Pos): void {
+    this.noteResel();
     const { top, bottom, left } = this.blockRect();
     this.rememberVisual();
     this.keepVisual = this.lastVisual;
@@ -4029,7 +4113,11 @@ export class Vim {
       this.setCursor([bottom, this.colOrPast(bottom, left)]);
     }
     this.mode = mode;
+    // Para `3v`, lo que `J` tomó fue el bloque, no la selección por caracteres que lo reemplaza; `S` y `R` sí pasan a
+    // ser por líneas, como en Vim.
+    const resel = this.resel;
     this.visualOperator(op, reg, undoAt);
+    if (mode === 'visual') this.resel = resel;
     this.keepVisual = null;
     // `.` vuelve a unir como un bloque: desde la columna del cursor.
     if (mode === 'visual' && this.lastChange?.visual && this.lastChange !== change) this.lastChange.visual.block = true;
@@ -4041,6 +4129,7 @@ export class Vim {
    * en espacios.
    */
   private blockShift(op: '>' | '<', times: number, undoAt?: Pos): void {
+    this.noteResel();
     const { top, bottom, left, right } = this.blockRect();
     const at = this.colOrPast(top, left);
     const before: Snapshot = { lines: [...this.lines], cursor: undoAt ?? [top, at], from: top };
@@ -4081,6 +4170,7 @@ export class Vim {
    * la línea). Al salir, `finishBlockInsert` copia lo escrito en las demás líneas. `undoAt` es donde se apretó el `.`.
    */
   private blockInsert(kind: 'I' | 'A', count: number, undoAt?: Pos): void {
+    this.noteResel();
     const rect = this.blockRect();
     const { top, bottom, left, right } = rect;
     const eol = right === Infinity;
@@ -4327,6 +4417,7 @@ export class Vim {
    * antes del último carácter de su línea.
    */
   private lineInsert(kind: 'I' | 'A', count: number): void {
+    this.noteResel('visual-line');
     const { start, end } = this.selection!;
     const above = this.row < end[0];
     const col = this.col;
@@ -4415,6 +4506,7 @@ export class Vim {
   }
 
   private visualOperator(op: string, reg: string | null, undoAt?: Pos, shift?: number, n = 1): void {
+    this.noteResel(op === 'D' || op === 'Y' || op === 'C' ? 'visual-line' : this.mode);
     if (PUTS.has(op) && regName(reg) === '.') return this.visualPutInserted(op, n, undoAt);
     if (WRITES_REGISTER.has(op) && this.refusesWrite(reg)) {
       const { start } = this.selection!;
@@ -4550,6 +4642,7 @@ export class Vim {
   }
 
   private visualReplace(ch: string, undoAt?: Pos): void {
+    this.noteResel();
     const sel = this.selection!;
     const before = this.visualSnapshot(sel, undoAt);
     const change = this.visualChange('r', sel);
@@ -5364,9 +5457,8 @@ export class Vim {
         // `:put .` es `".p` (o `".P` con `!` o en la línea 0), como `do_put` de Vim: lo escrito se mete detrás de la
         // línea de comandos, y se escribe en la columna del cursor cuando ella termina (`:put .|s/x/y/` cambia primero).
         if (arg === '.') {
-          // Vim conserva la columna en bytes, no en caracteres: con una ñ antes, cae en otra letra.
           const row = range.zero ? 0 : to;
-          this.setCursor([row, colAtByte(this.lines[row] ?? '', byteLen(this.lines[this.row].slice(0, this.col)))]);
+          this.setCursor([row, this.byteColIn(row)]);
           if (this.lastInserted.length === 0) return bad('Todavía no escribiste nada que poner');
           this.stuffedPuts.push(cmd.bang || range.zero);
           return;
