@@ -128,7 +128,7 @@ entra: necesita un navegador; lo corre QA.
   rondas con lo que siga rojo; cada ronda espera antes (2 min como mucho) a que la carga baje de los núcleos.
   Si pasan, es un **rojo de carga** (el tope de 5 s de una prueba de pantalla con la máquina llena), la puerta
   queda verde, su última línea nombra los archivos y la Verificación de la bitácora los anota: `cierre` falla
-  si falta alguno, también los de una puerta anterior de la misma rama. Si fallan solos con la máquina
+  si falta alguno, también los de una puerta anterior de la misma rama, haya sellado o no. Si fallan solos con la máquina
   quieta, es un rojo de verdad. Si siguen rojos y la máquina no bajó, sale 3, **no evaluada por carga**: no
   es REPARAR, no sella ni guarda la línea base, y se repite más tarde (L-1: una base cargada salió roja tres
   veces; el 2026-12-21, con carga 14 en 4 núcleos, una ronda sin esperar dio «rojo de verdad» en `dev` sano).
