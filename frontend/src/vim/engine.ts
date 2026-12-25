@@ -2980,7 +2980,6 @@ export class Vim {
       case 'BS':
         if (this.col > 0) {
           this.stopArrow();
-          this.autoIndented = false;
           // Un emoji se borra entero: sus dos mitades son un solo carácter.
           const w = widthBefore(line, this.col);
           this.lines[this.row] = line.slice(0, this.col - w) + line.slice(this.col);
@@ -3146,7 +3145,6 @@ export class Vim {
    */
   private deleteBack(wholeLine: boolean): void {
     this.stopArrow();
-    this.autoIndented = false;
     const p = this.backStop(wholeLine);
     const line = this.lines[this.row];
     this.lines[this.row] = line.slice(0, p) + line.slice(this.col);
@@ -3278,6 +3276,8 @@ export class Vim {
 
   /** Si se borró antes del tope de `<C-u>` y `<C-w>`, el tope baja al cursor (Vim, al final de `ins_bs`). */
   private lowerInsStop(): void {
+    // Borrada la sangría automática (o casi), lo que venga ya no lo es.
+    if (this.col <= 1) this.autoIndented = false;
     if (this.row === this.insStop[0] && this.col < this.insStop[1]) this.insStop = [this.row, this.col];
   }
 
