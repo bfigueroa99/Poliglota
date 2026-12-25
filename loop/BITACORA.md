@@ -3336,3 +3336,17 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #368
 - Siguiente: `:normal dd`, que guarda para `U` la línea que borró y Vim no; `<C-a>` en una línea vacía, que en Vim deja un paso de deshacer; y el cursor de un `X`, `D`, `Y` o `V…d` visual rechazado, que Vim lleva a la columna 0
+## Loop 237 · ISSUE · 2026-12-25
+- Qué: `<C-a>` y `<C-x>` en normal sobre una línea sin número. En Vim, `op_addsub` llama a `u_save_cursor` y a `prep_redo_cmd` antes de buscar el número: aunque no cambie nada, deja un paso de deshacer vacío (el `u` siguiente lo deshace y deja el cursor donde estaba, en vez de deshacer lo de antes) y `.` repite ese `<C-a>` con su cuenta. Antes, `xj<C-a>u` deshacía el `x` y `<C-a>j3<C-a>k.` sumaba 1 en vez de 3. También vale en macros, con `<C-o>` y en el buffer vacío.
+- Por qué: #207, y el «Siguiente» del Loop 236 (`<C-a>` en una línea vacía, que en Vim deja un paso de deshacer). Lo de `:normal dd` y `U`, y el cursor de un `X`, `D`, `Y` o `V…d` visual rechazado, queda para otra iteración.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 5949`.
+  - `loop.py vim --casos` (Vim 9.1): 1500 secuencias al azar con `<C-a>`, `<C-x>`, cuentas, `u`, `<C-r>`, `.`, `U`, macros y visual en cuatro textos (emojis, ñ, hexadecimales): con el motor de `dev`, 308 distintas; con la rama, 273, ninguna nueva. Lo que queda es `<C-a>` en visual (el motor no lo tiene y se queda en visual) y los hexadecimales (`0x1f`).
+  - 18 casos nuevos en `engine.test.ts` con lo que dejó Vim: con el `engine.ts` de `dev` fallan 14; con la rama, pasan los 18.
+  - Puerta: `verificar: VERDE (188 s)` con `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con 505 casos contra Vim 9.1 y el motor de `dev` (macros, `:norm`, `:g/./norm @q`, `<C-o><C-a>`, `U`, registros, buffer vacío, `.` con cuenta): 0 regresiones, 218 arreglos; los 27 que fallan igual en las dos vienen de `g-`/`:undo 0`, que el motor no tiene, y de `<C-a>` escrito en la línea de `:norm`. Sin hallazgos.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, saltadas teach (el cambio es del motor de Vim, no de una lección), accessibility (el motor no tiene pantalla) y auth-and-authorization (no toca cuentas ni claves)
+- Issues: #207
+- PR: #369
+- Siguiente: `<C-a>` y `<C-x>` en visual (el motor se queda en visual sin sumar) y con hexadecimales (`0x1f`); `g-`, `g+` y `:undo N`; `<C-a>` escrito en la línea de `:normal`; y lo que dejó el Loop 236: `:normal dd` con `U` y el cursor de un `X`, `D`, `Y` o `V…d` visual rechazado
