@@ -2,7 +2,7 @@
 // El editor en pantalla y sus marcas de casillas (`marks`), que usa el Laberinto Vim para dibujar paredes y monedas.
 // Son opcionales: sin ellas, el buffer se dibuja igual que antes, y con ellas el texto y el cursor no cambian.
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { axeViolations } from '../test/utils';
@@ -300,6 +300,24 @@ describe('volver por los saltos (#207)', () => {
 });
 
 describe('Ctrl con una letra que en Vim es otra tecla (#207)', () => {
+  it('escribiendo, Ctrl+d y Ctrl+e son de Vim; en normal, y con Shift, del navegador', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<VimEditor start={'    uno\ndos'} cursor={[0, 4]} locked={false} />);
+    const editor = screen.getByRole('textbox');
+    await user.click(editor);
+    const send = (key: string, shiftKey = false) => {
+      const e = new KeyboardEvent('keydown', { key, ctrlKey: true, shiftKey, bubbles: true, cancelable: true });
+      act(() => void editor.dispatchEvent(e));
+      return e.defaultPrevented;
+    };
+    for (const key of ['d', 'e', 't', 'y']) expect(send(key)).toBe(false);
+    await user.keyboard('i');
+    for (const key of ['D', 'E', 'T', 'Y']) expect(send(key, true)).toBe(false);
+    expect(send('d')).toBe(true);
+    expect(send('e')).toBe(true);
+    expect([...container.querySelectorAll('.vim-text')].map((l) => l.textContent?.trim())).toEqual(['duno', 'dos']);
+  });
+
   it('Ctrl+m y Ctrl+j parten la línea, Ctrl+h borra hacia atrás, y con Shift son del navegador', async () => {
     const user = userEvent.setup();
     const { container } = render(<VimEditor start="hola" />);

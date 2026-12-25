@@ -90,6 +90,8 @@ interface BlockInsert {
   pre: number;
   /** El largo de la línea más larga del bloque antes de escribir: tras `$`, su borde derecho. */
   longest: number;
+  /** La sangría de su primera línea antes de escribir: lo que crezca con `<C-t>` no es texto que copiar. */
+  indent: number;
 }
 
 interface Snapshot {
@@ -115,6 +117,8 @@ type MotionType = 'exclusive' | 'inclusive' | 'linewise';
 
 /** Cuántos saltos recuerda la lista, como Vim. */
 const MAX_JUMPS = 100;
+/** Cuántas teclas repite `<C-a>`: dos seguidas en una macro doblan lo escrito cada vez. */
+const MAX_AGAIN = 10_000;
 
 /** Lo más largo que puede quedar un reemplazo de `:s` con sus `~`. */
 const MAX_REPLACEMENT = 10_000;
@@ -500,6 +504,12 @@ export class Vim {
   private insStart: Pos = [0, 0];
   private insStop: Pos = [0, 0];
   private insStopFixed = false;
+  /** Las teclas de la última inserción, que `<C-a>` vuelve a escribir. */
+  private lastInserted: string[] = [];
+  /** La tecla anterior al escribir: `<C-d>` mira si fue `0` o `^`. */
+  private insLast = '';
+  /** La sangría que `^<C-d>` quitó, y que vuelve en la línea siguiente. */
+  private heldIndent = 0;
   private arrowUsed = false;
   private insEdited = false;
   /**
@@ -1965,7 +1975,7 @@ export class Vim {
           if (r2 > r1) this.adjustVisual(r1 + 1, r2, null, r1 - r2);
           this.splice(r1, r2 - r1 + 1, indent);
           this.startInsert('c', 1, [r1, indent.length]);
-          this.autoIndented = indent.length > 0;
+          this.autoIndented = true;
         } else {
           this.adjustVisualJoin(start, endEx[0]);
           this.deleteRange(start, endEx);
@@ -2236,6 +2246,8 @@ export class Vim {
           return;
         }
         this.lines[this.row] = line.slice(0, this.col) + ch.repeat(n) + line.slice(end);
+        // Para `<C-a>`, lo reemplazado es lo último escrito (`set_last_insert`).
+        this.lastInserted = [ch];
         this.setCursor([this.row, this.col + (n - 1) * ch.length]);
         this.noteChange([this.row, this.col - (n - 1) * ch.length], this.cursor, this.cursor);
         // Como `nv_replace`: el paso de deshacer queda aunque el carácter sea el mismo (`r1` sobre un 1).
@@ -2800,6 +2812,7 @@ export class Vim {
     this.insertWant = null;
     this.insertRegPending = 'none';
     this.overwritten = [];
+    this.heldIndent = 0;
   }
 
   /**
@@ -2820,11 +2833,13 @@ export class Vim {
       // Lo que repite `.` también empieza de nuevo (`ResetRedobuff` y «1i» en `stop_arrow`): una inserción sin cuenta
       // con lo que se escriba desde aquí, empezando por la tecla que llegó (ya anotada en la sesión).
       if (this.insertSession && !this.replayingInsert) {
+        if (!this.restartedInsert) this.lastInserted = this.insertSession.keys.slice(0, -1);
         this.insertSession = { kind: 'i', count: 1, keys: this.insertSession.keys.slice(-1) };
         if (this.recordingChange || this.restartedInsert) this.recordingChange = { reg: null, count: null, keys: ['i'] };
         this.restartedInsert = false;
       }
       this.insStart = this.cursor;
+      this.heldIndent = 0;
       // En modo reemplazar, lo pisado antes de la flecha ya no se devuelve: Backspace ahí solo mueve el cursor.
       this.overwritten = [];
       if (this.insStart[1] > this.insStop[1] && this.insEdited) this.insStopFixed = true;
@@ -2850,7 +2865,7 @@ export class Vim {
     this.row = at;
     this.col = indent.length;
     this.noteEdit([again ? at - 1 : at, 0]);
-    this.autoIndented = indent.length > 0;
+    this.autoIndented = true;
   }
 
   /**
@@ -2919,9 +2934,26 @@ export class Vim {
       this.ctrlO();
       return;
     }
+    if (key === 'C-a') {
+      this.insertAgain();
+      return;
+    }
+    let prev = this.insLast;
+    this.insLast = key;
+    if (key === 'C-e' || key === 'C-y') {
+      const ch = this.charBeside(key === 'C-y' ? this.row - 1 : this.row + 1);
+      if (ch === null) return;
+      // Desde aquí es ese carácter, como si se hubiera tipeado: es lo que repiten `.` y la cuenta.
+      key = ch;
+      prev = this.insLast = '';
+    }
     if (!this.insStopFixed) this.insStop = this.insStart;
     // Las flechas no entran en lo que repiten `.` ni la cuenta (Vim no las anota en el redo).
     if (this.insertSession && !this.replayingInsert && !INSERT_ARROWS.has(key)) this.insertSession.keys.push(key);
+    if (key === 'C-t' || key === 'C-d') {
+      this.insertShift(key, prev);
+      return;
+    }
     if (this.mode === 'replace' && this.replaceKey(key)) return;
     const line = this.lines[this.row];
     switch (key) {
@@ -2929,14 +2961,15 @@ export class Vim {
         this.stopArrow();
         const before = line.slice(0, this.col);
         const after = line.slice(this.col);
-        const indent = indentOf(before);
+        const indent = indentOf(before) + ' '.repeat(this.heldIndent);
+        this.heldIndent = 0;
         this.lines[this.row] = before;
         this.dropAutoIndent();
         this.splice(this.row + 1, 0, indent + after.replace(/^\s+/, ''));
         this.row += 1;
         this.col = indent.length;
         this.noteEdit([this.row - 1, before.length]);
-        this.autoIndented = indent.length > 0;
+        this.autoIndented = true;
         // En modo reemplazar, Enter no pisa nada: Backspace borra la sangría que puso y después une las líneas.
         if (this.mode === 'replace') {
           this.overwritten.push({ row: this.row, col: 0, len: 0, orig: /^\s*/.exec(after)![0], nl: true });
@@ -3009,6 +3042,82 @@ export class Vim {
     if ([...key].length === 1) {
       this.stopArrow();
       this.insertText(key);
+    }
+  }
+
+  /** `<C-a>`: vuelve a escribir lo de la última inserción, tecla por tecla (`stuff_inserted` de Vim). */
+  private insertAgain(): void {
+    // Tras una flecha, la última inserción es lo escrito antes de ella.
+    const keys = this.arrowUsed && this.insertSession && !this.restartedInsert ? this.insertSession.keys : this.lastInserted;
+    if (keys.length === 0) this.message = 'Todavía no hay nada escrito antes para repetir';
+    if (keys.length > MAX_AGAIN) {
+      this.message = 'Lo último que escribiste es demasiado largo para repetirlo aquí';
+      this.fail();
+      return;
+    }
+    for (const k of [...keys]) this.insertKey(k);
+    this.insLast = '';
+  }
+
+  /** El carácter de otra línea en la columna de pantalla del cursor, que copian `<C-y>` (arriba) y `<C-e>` (abajo). */
+  private charBeside(row: number): string | null {
+    if (row < 0 || row > this.last) return null;
+    const line = this.lines[row];
+    const want = this.screenCol();
+    const col = colAtScreen(line, want);
+    return col < line.length ? charAt(line, col) ?? null : null;
+  }
+
+  /**
+   * `<C-t>` y `<C-d>`: la sangría de la línea sube o baja al múltiplo siguiente, y el cursor sigue sobre el mismo texto
+   * (`change_indent` de Vim). `0<C-d>` la quita entera y `^<C-d>` también, pero la devuelve en la línea siguiente; el
+   * `0` o el `^` no quedan escritos.
+   */
+  private insertShift(key: string, prev: string): void {
+    this.stopArrow();
+    this.insTyped = true;
+    const clear = key === 'C-d' && (prev === '0' || prev === '^') && this.col > 0;
+    if (clear) {
+      if (this.mode === 'replace') this.restoreBack();
+      else {
+        const line = this.lines[this.row];
+        this.col -= 1;
+        this.lines[this.row] = line.slice(0, this.col) + line.slice(this.col + 1);
+      }
+    }
+    const line = this.lines[this.row];
+    const old = indentOf(line);
+    const width = screenAt(old, old.length);
+    this.heldIndent = clear && prev === '^' ? width : 0;
+    const size = SHIFT.length;
+    const next = clear ? 0 : key === 'C-t' ? (Math.floor(width / size) + 1) * size : Math.max(0, (Math.ceil(width / size) - 1) * size);
+    const text = line.slice(old.length);
+    this.lines[this.row] = ' '.repeat(next) + text;
+    const inIndent = this.col < old.length;
+    const from = this.col;
+    const col = inIndent ? Math.max(0, next - (width - screenAt(line, this.col))) : this.col + next - old.length;
+    this.col = col;
+    if (this.mode === 'replace') this.shiftOverwritten(from, col, from <= old.length);
+    // Lo que Vim corre de `Insstart` depende de si el cursor estaba después de la sangría.
+    const less = from > old.length ? old.length - next : Infinity;
+    if (this.row === this.insStart[0] && this.insStart[1] !== 0) {
+      this.insStart = [this.row, this.insStart[1] <= less ? 0 : this.insStart[1] - less];
+    }
+    if (text !== '') this.autoIndented = false;
+    this.noteEdit([this.row, 0]);
+  }
+
+  /** Lo pisado en modo reemplazar, cuando la sangría de la línea cambió y el cursor pasó de `from` a `to`. */
+  private shiftOverwritten(from: number, to: number, inIndent: boolean): void {
+    if (!inIndent) {
+      for (const o of this.overwritten) if (o.row === this.row && !o.nl) o.col += to - from;
+      return;
+    }
+    for (let c = from; c < to; c++) this.overwritten.push({ row: this.row, col: c, len: 1, orig: '' });
+    while (this.overwritten.length > 0) {
+      const top = this.overwritten.at(-1)!;
+      if (top.nl || top.row !== this.row || top.col < to) break;
+      this.overwritten.pop();
     }
   }
 
@@ -3167,6 +3276,8 @@ export class Vim {
 
   /** Si se borró antes del tope de `<C-u>` y `<C-w>`, el tope baja al cursor (Vim, al final de `ins_bs`). */
   private lowerInsStop(): void {
+    // Borrada la sangría automática (o casi), lo que venga ya no lo es.
+    if (this.col <= 1) this.autoIndented = false;
     if (this.row === this.insStop[0] && this.col < this.insStop[1]) this.insStop = [this.row, this.col];
   }
 
@@ -3199,6 +3310,9 @@ export class Vim {
   private finishInsert(ctrlO = false): void {
     const s = this.insertSession;
     this.insertRegPending = 'none';
+    // Al volver de `<C-o>` sin escribir nada, lo último sigue siendo lo de antes.
+    if (s && !this.replayingInsert && (!this.restartedInsert || s.keys.length > 0)) this.lastInserted = s.keys;
+    this.insLast = '';
     // Con una flecha recién usada (sin escribir nada después) la cuenta no se repite, como en Vim (`ins_esc`), y con
     // `<C-o>` tampoco (`count = 0`).
     if (s && s.count > 1 && !this.replayingInsert && !this.arrowUsed && !ctrlO) {
@@ -3713,7 +3827,7 @@ export class Vim {
       if (at > end && from <= end && from < before.lines[top].length) at = end;
       // Como `I` en la columna del bloque: el borrado y lo escrito son un solo paso de deshacer, y `.` repite los dos.
       this.startInsert('c', 1, [top, at]);
-      this.blockIns = { kind: 'c', rect: { top, bottom, left, right }, from: at, col: at, pre: this.lineLen(top) - at, longest };
+      this.blockIns = { kind: 'c', rect: { top, bottom, left, right }, from: at, col: at, pre: this.lineLen(top) - at, longest, indent: indentOf(this.lines[top]).length };
       this.pendingUndo = before;
       this.recordingChange = { reg, count: null, keys: [], visual };
       return;
@@ -3819,7 +3933,7 @@ export class Vim {
     this.startInsert('i', count, [top, col]);
     let longest = 0;
     for (let r = top; r <= bottom; r++) longest = Math.max(longest, screenAt(this.lines[r], this.lineLen(r)));
-    this.blockIns = { kind, rect, from: cut.from, col, pre: this.lineLen(top) - col, longest };
+    this.blockIns = { kind, rect, from: cut.from, col, pre: this.lineLen(top) - col, longest, indent: indentOf(this.lines[top]).length };
     this.pendingUndo = before;
     this.recordingChange = { reg: null, count: null, keys: [], visual: change };
   }
@@ -3857,7 +3971,8 @@ export class Vim {
     if (!b || this.row !== b.rect.top) return;
     const { top, bottom, left, right } = b.rect;
     const eol = right === Infinity;
-    const line = this.lines[top];
+    const shift = this.blockIndentGrowth(b);
+    const line = this.lines[top].slice(shift);
     let grown = line.length - (b.col + b.pre);
     if (grown <= 0) return;
     // Una flecha después de lo último escrito cerró el paso de deshacer (`start_arrow`): copiar a las demás líneas es
@@ -3867,7 +3982,7 @@ export class Vim {
       this.pendingUndo = { lines: [...this.lines], cursor: this.cursor, from: top };
       this.changeUndo = true;
     }
-    const started = this.insStart[0] !== top ? b.col : this.insStopFixed ? this.insStop[1] : this.insStart[1];
+    const started = this.insStart[0] !== top ? b.col : (this.insStopFixed ? this.insStop[1] : this.insStart[1]) - shift;
     let at = b.col;
     let cursor = b.from;
     let kind = b.kind;
@@ -3918,6 +4033,12 @@ export class Vim {
     this.setCursor([top, cursor]);
   }
 
+  /** Cuánto creció con `<C-t>` la sangría de la primera línea del bloque, si se escribía después de ella. */
+  private blockIndentGrowth(b: BlockInsert): number {
+    const now = indentOf(this.lines[b.rect.top] ?? '').length;
+    return this.insStart[1] > b.indent && now > b.indent ? now - b.indent : 0;
+  }
+
   /**
    * Al salir del `c` de un bloque, como `op_change` de Vim: si la primera línea creció, lo que creció desde la columna del
    * bloque va a las demás líneas, salvo a las que no llegan a esa columna. Vim no mira dónde quedó el cursor (con `<Down>`
@@ -3925,9 +4046,10 @@ export class Vim {
    */
   private finishBlockChange(b: BlockInsert): void {
     const { top, bottom, left, right } = b.rect;
-    const first = this.lines[top];
+    const first = (this.lines[top] ?? '').slice(this.blockIndentGrowth(b));
     const grown = first.length - (b.col + b.pre);
-    if (grown <= 0) return;
+    // Si `0<C-d>` corrió la línea, la columna del bloque puede caer en medio de un emoji: no hay texto que copiar.
+    if (grown <= 0 || charStart(first, b.col) !== b.col) return;
     const text = first.slice(b.col, b.col + grown);
     for (let r = top + 1; r <= Math.min(bottom, this.last); r++) {
       const l = this.lines[r];

@@ -58,6 +58,16 @@ const SUPPORTED_CTRL = new Set(['C-r', 'C-a', 'C-x', 'C-w', 'C-u', 'C-c', 'C-v',
 /** Las que solo son de Vim en la línea de comandos: el principio, el final y la línea anterior del historial. */
 const CMDLINE_CTRL = new Set(['C-b', 'C-e', 'C-p']);
 
+/**
+ * Las que solo son de Vim escribiendo: la sangría y copiar de la línea de al lado. Ctrl+t no llega nunca desde una
+ * pestaña (el navegador abre otra), pero sí con la app instalada.
+ */
+const TYPING_CTRL = new Set(['C-t', 'C-d', 'C-e', 'C-y']);
+
+/** Si una tecla con Ctrl es de Vim en este modo. */
+const takesCtrl = (key: string, mode: Mode) =>
+  SUPPORTED_CTRL.has(key) || (mode === 'cmdline' && CMDLINE_CTRL.has(key)) || (typing(mode) && TYPING_CTRL.has(key));
+
 /** Escribiendo texto (insertar o reemplazar): ahí Tab es de Vim y cada tecla cambia la línea. */
 const typing = (mode: Mode) => mode === 'insert' || mode === 'replace';
 
@@ -213,14 +223,14 @@ export function VimEditor(props: VimEditorProps) {
     // Fuera de los modos insertar y reemplazar, Tab no es de Vim: se deja pasar para poder salir del editor con el teclado.
     // Para volver a adelantar en los saltos está Ctrl+i, que en un Vim de verdad es la misma tecla.
     if (key === 'Tab' && !typing(vimRef.current.mode)) return;
-    if (key.startsWith('C-') && !SUPPORTED_CTRL.has(key) && !(vimRef.current.mode === 'cmdline' && CMDLINE_CTRL.has(key))) return;
+    if (key.startsWith('C-') && !takesCtrl(key, vimRef.current.mode)) return;
     // Ctrl+v escribiendo texto o un comando sigue siendo pegar: el bloque visual se abre desde normal o visual.
     if (key === 'C-v' && (typing(vimRef.current.mode) || vimRef.current.mode === 'cmdline')) return;
     // Ctrl+o es de Vim escribiendo (un comando de normal y se vuelve a escribir) y en normal o visual (vuelve por los
     // saltos); en la línea de comandos, del navegador. Ctrl+i, solo en normal o visual.
     if (key === 'C-o' && vimRef.current.mode === 'cmdline') return;
     // Con Shift son del navegador (los marcadores, el historial y las herramientas de desarrollo).
-    if (e.ctrlKey && e.shiftKey && /^[behijmop]$/i.test(e.key)) return;
+    if (e.ctrlKey && e.shiftKey && /^[bdehijmopty]$/i.test(e.key)) return;
     if (key === 'C-i' && (typing(vimRef.current.mode) || vimRef.current.mode === 'cmdline')) return;
     e.preventDefault();
     feedKey(key);
