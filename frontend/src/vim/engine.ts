@@ -469,6 +469,8 @@ export class Vim {
   /** La columna que buscan ↑ y ↓ mientras se escribe, desde la primera hasta que llega otra tecla. */
   private insertWant: number | null = null;
   private undoStack: Snapshot[] = [];
+  /** Los `:put .` de la línea de comandos que corre: cada uno, si escribe antes del cursor. */
+  private stuffedPuts: boolean[] = [];
   /** La última línea que cambió, como estaba antes, y dónde estaba el cursor: lo que devuelve `U`. */
   private kept: { row: number; text: string; col: number } | null = null;
   /** El cambio que se anota no guarda su línea para `U`: viene de `:s`, o borró líneas (como en Vim). */
@@ -4241,6 +4243,7 @@ export class Vim {
   private blockPut(k: 'p' | 'P', reg: string | null, n: number, after = false): void {
     // El registro se lee antes de borrar: con `p`, el borrado lo reemplaza.
     const name = regName(reg);
+    if (name === '.') return this.blockPutInserted(k, n, after);
     const val = this.readRegister(name);
     const { top, bottom, left } = this.blockRect();
     const lines = [...this.lines];
@@ -4349,14 +4352,64 @@ export class Vim {
     this.recordingChange = { reg: null, count: null, keys: [], visual };
   }
 
-  private visualOperator(op: string, reg: string | null, undoAt?: Pos, shift?: number, n = 1): void {
-    // `".p` sobre una selección todavía no: Vim la borra y después escribe lo último como una inserción aparte.
-    const insertedPut = PUTS.has(op) && regName(reg) === '.';
-    if (insertedPut) {
-      this.message = 'Sobre una selección no se pone lo último que escribiste: sal con Esc y usa ".p';
-      this.fail();
+  /** `".p` sobre un bloque: como sobre una selección (`visualPutInserted`), con el bloque borrado como `d`. */
+  private blockPutInserted(k: 'p' | 'P', n: number, after: boolean): void {
+    const { top, left } = this.blockRect();
+    const depth = this.undoStack.length;
+    const lines = [...this.lines];
+    const anchor = this.visualAnchor;
+    this.blockOperator('d', k === 'P' && !after ? '_' : null);
+    const deleted = this.undoStack[depth];
+    const undo = deleted ?? { lines, cursor: [top, left], marks: this.marks };
+    this.putInsertedOnce(!(this.row === top && this.col < left), n, after, depth, undo, 'visual-block', anchor);
+  }
+
+  /** Lo escrito tras borrar una selección, con el borrado y lo escrito en un solo paso de deshacer desde `before`. */
+  private putInsertedOnce(before: boolean, n: number, after: boolean, depth: number, undo: Snapshot, mode: Mode, anchor: Pos): void {
+    // Como `do_put` de Vim con el registro `.`: `'<` y `'>` quedan los dos donde dejó el cursor el borrado.
+    this.putSpan = null;
+    this.selectPut();
+    const empty = this.lastInserted.length === 0;
+    const step = after && this.lineLen(this.row) > 0;
+    this.putInserted(before, n, after);
+    // Sin nada escrito, el borrado queda y la selección sigue, con su ancla de antes y el cursor donde quedó: en Vim, el
+    // error descarta la tecla de visual que iba a cerrarla, pero no la `l` de `gp`, que llega después.
+    if (empty) {
+      this.mode = mode;
+      this.visualAnchor = [Math.min(anchor[0], this.last), anchor[1]];
+      if (step) this.moveBy('l', undefined, null);
     }
-    if (insertedPut || (WRITES_REGISTER.has(op) && this.refusesWrite(reg))) {
+    // Como en Vim, donde lo escrito llega sin cortar el deshacer.
+    this.undoStack.splice(depth);
+    this.pushUndo(undo);
+  }
+
+  /**
+   * `".p` sobre una selección, como `nv_put` y `do_put` de Vim: borra la selección (al registro sin nombre; con `P`, a
+   * ninguno) y después vuelve a escribir lo último que se escribió, con `i`, o con `a` si el cursor quedó antes de donde
+   * empezaba lo borrado (al final de la línea, o de lo que queda con `V`). Un `u` deshace las dos cosas, y `.` repite lo
+   * escrito, no el borrado.
+   */
+  private visualPutInserted(op: string, n: number, undoAt?: Pos): void {
+    const sel = this.selection!;
+    const before = this.visualSnapshot(sel, undoAt);
+    const linewise = sel.linewise;
+    const anchor = this.visualAnchor;
+    this.emptyDelete = null;
+    this.exitVisual();
+    before.visual = this.lastVisual;
+    const range: OpRange = linewise
+      ? { start: [sel.start[0], 0], end: [sel.end[0], 0], type: 'linewise' }
+      : { start: sel.start, end: sel.end, type: 'inclusive', exact: true, visual: true };
+    if (!linewise && sel.start[0] === sel.end[0]) this.keepLine(sel.start[0], this.lines[sel.start[0]], sel.start);
+    this.applyOperator('d', range, op === 'P' ? '_' : null);
+    const forward = linewise ? this.row < sel.start[0] : this.col < sel.start[1];
+    this.putInsertedOnce(!forward, n, op.startsWith('g'), this.undoStack.length, before, linewise ? 'visual-line' : 'visual', anchor);
+  }
+
+  private visualOperator(op: string, reg: string | null, undoAt?: Pos, shift?: number, n = 1): void {
+    if (PUTS.has(op) && regName(reg) === '.') return this.visualPutInserted(op, n, undoAt);
+    if (WRITES_REGISTER.has(op) && this.refusesWrite(reg)) {
       const { start } = this.selection!;
       this.exitVisual();
       this.setCursor(start);
@@ -4692,7 +4745,24 @@ export class Vim {
       if (found) this.setCursor(found.pos);
       return;
     }
+    const depth = this.undoStack.length;
     this.runEx(() => this.ex(body));
+    this.runStuffedPuts(depth);
+  }
+
+  /** Lo que dejaron `:put .` de una línea de comandos ya corrida, en orden y donde esté el cursor, como en Vim. */
+  private runStuffedPuts(depth: number): void {
+    if (this.grouping > 0) return;
+    const puts = this.stuffedPuts;
+    this.stuffedPuts = [];
+    // Un error en la línea descarta lo que esperaba, como el `flush_buffers` de Vim: `:put .|x` no escribe.
+    if (puts.length === 0 || this.mode !== 'normal' || this.failed) return;
+    for (const before of puts) {
+      this.putInserted(before, 1, false);
+      if (this.failed) break;
+    }
+    // Lo escrito llega sin cortar el deshacer: la línea de comandos y todo lo que dejó se deshacen de una vez.
+    if (this.undoStack.length > depth + 1) this.undoStack.splice(depth + 1);
   }
 
   /**
@@ -5271,7 +5341,14 @@ export class Vim {
         return;
       case 'pu': {
         if (arg.length > 1) return bad(`Sobra algo al final del comando: ${arg}`);
-        if (arg === '.') return bad('Con :put no se pone lo último que escribiste: usa ".p');
+        // `:put .` es `".p` (o `".P` con `!` o en la línea 0), como `do_put` de Vim: lo escrito se mete detrás de la
+        // línea de comandos, y se escribe en la columna del cursor cuando ella termina (`:put .|s/x/y/` cambia primero).
+        if (arg === '.') {
+          this.setCursor([range.zero ? 0 : to, this.col]);
+          if (this.lastInserted.length === 0) return bad('Todavía no escribiste nada que poner');
+          this.stuffedPuts.push(cmd.bang || range.zero);
+          return;
+        }
         const val = this.readRegister(arg.toLowerCase() || '"');
         this.setCursor([to, this.col]);
         if (!val) return bad(`El registro ${arg || '"'} está vacío`);
