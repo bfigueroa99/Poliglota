@@ -3108,3 +3108,16 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #353
 - Siguiente: de #207, `d/$` deja la última letra en Vim y aquí la borra; y un ejercicio que se resuelva con `:s///c`
+
+## Loop 222 · JUEGO · 2026-12-25
+- Qué: la meta diaria y la de racha siguen la última elección entre dispositivos, también si fue quitar la de racha. `goalsAt` (campo opcional del progreso, validado en el servidor) anota cuándo se eligió cada una (`core/goalTimes.ts`). Sin fechas, una diaria elegida le gana a la de entrada y de dos de racha queda la más larga.
+- Por qué: la fusión tomaba la meta diaria del dispositivo de aquí, así que un navegador nuevo subía sus 50 XP encima de los 100 de la cuenta; y de las de racha, la más larga, así que quitarla o acortarla se deshacía al fusionar.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`.
+  - `goalTimes.test.ts` (8) y las dos expectativas de `game.test.ts` y `storage.test.ts` que aceptaban perder la meta diaria. Backend, `progress`: 148 en verde.
+  - Puerta, tras la revisión: `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, 3000 tríos al azar de la fusión). Sin bloqueos. Arreglado: volver a elegir una meta ya cumplida en otro dispositivo la daba por cumplida, `docs/DISEÑO.md` contaba la regla vieja, y la bienvenida no tenía prueba. Límite: una elección hecha en una app sin actualizar no lleva fecha y puede perder contra una anterior que sí.
+- Modelos: contexto, puerta y cierre: comando; JUEGO: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, migration-safety (su regla de sumar sin renombrar: un campo opcional al lado, que una app vieja lee sin perder la meta)
+- Issues: sin pedidos
+- PR: #354
