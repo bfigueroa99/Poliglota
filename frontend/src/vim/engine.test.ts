@@ -6786,6 +6786,8 @@ describe('un cambio visual en un registro que solo se lee, como en Vim 9.1 (#207
   const A = 'foo bar baz';
   const B = '  foo bar\n  baz qux\nend';
   const C = 'foo bar baz qux';
+  const D = 'one two\nthree four five\nsix';
+  const E = '  foo bar\n  baz qux';
   it.each<[string, string, string, string, Pos]>([
     [A, 'viw":cX<Esc>l', 'Xfoo bar baz', 'normal', [0, 1]],
     [A, 'viw"%cX<Esc>l', 'Xfoo bar baz', 'normal', [0, 1]],
@@ -6839,6 +6841,21 @@ describe('un cambio visual en un registro que solo se lee, como en Vim 9.1 (#207
     [C, 'xviw":dw.u', 'foo bar baz qux', 'normal', [0, 0]],
     [C, 'xviw"%dw.', 'oo bar baz qux', 'normal', [0, 3]],
     [C, 'xviw":yw.', 'oo ar baz qux', 'normal', [0, 3]],
+    // Por líneas con el cursor arriba del ancla, entra donde está el cursor; `gv` tras un `C` de bloque, hasta el final.
+    [E, 'jllVk":cX<Esc>', '  Xfoo bar\n  baz qux', 'normal', [0, 2]],
+    [E, 'jllvk":SX<Esc>', '  Xfoo bar\n  baz qux', 'normal', [0, 2]],
+    [E, 'jllvk":CX<Esc>', '  Xfoo bar\n  baz qux', 'normal', [0, 2]],
+    [E, 'jllvk":RX<Esc>', '  Xfoo bar\n  baz qux', 'normal', [0, 2]],
+    [E, 'jlll<C-v>k":SX<Esc>', '  fXoo bar\n  baz qux', 'normal', [0, 3]],
+    [E, 'll<C-v>jo":RX<Esc>jjll.K<Esc>', '  Xfoo bar\n  baKz qux', 'normal', [1, 4]],
+    [E, 'jllVk":cX<Esc>u', '  foo bar\n  baz qux', 'normal', [0, 2]],
+    [E, 'llVj":cX<Esc>', 'X  foo bar\n  baz qux', 'normal', [0, 0]],
+    [E, 'llvj":SX<Esc>', 'X  foo bar\n  baz qux', 'normal', [0, 0]],
+    [E, 'jllVk":cX<Esc>j.Z<Esc>', '  Xfoo bar\n  Zbaz qux', 'normal', [1, 2]],
+    [D, 'wj<C-v>jl"%CX<Esc>gvd', 'one two\nthr\nsix', 'normal', [1, 2]],
+    [D, 'wj<C-v>jl"aCX<Esc>gvd', 'one two\nthr\nsix', 'normal', [1, 2]],
+    [D, 'wj<C-v>j$"%cX<Esc>gvd', 'one two\nthr\nsix', 'normal', [1, 2]],
+    [D, 'wj<C-v>jl"%CX<Esc>w.Z<Esc>', 'one two\nthrXee Zfour five\nsixX', 'normal', [1, 7]],
   ])('%j + %s', (text, keys, after, mode, cursor) => {
     const v = run(text, keys);
     expect([v.text, v.mode, v.cursor]).toEqual([after, mode, cursor]);

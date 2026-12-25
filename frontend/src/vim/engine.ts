@@ -4190,6 +4190,8 @@ export class Vim {
   private refuseBlockChange(reg: string | null, toEol: boolean, undoAt?: Pos): void {
     this.noteResel(this.mode, toEol);
     this.refusesWrite(reg);
+    // `C` cambia hasta el final de cada línea: `gv` vuelve a tomar hasta ahí, aunque esta vez no se haya borrado nada.
+    if (toEol) this.want = Infinity;
     const rect = this.blockRect();
     const { top, bottom, left } = rect;
     const right = toEol ? Infinity : rect.right;
@@ -4742,14 +4744,16 @@ export class Vim {
   /**
    * `c` (o `s`, `C`, `S`, `R`) sobre una selección con un registro que solo se lee (`viw":c`), como en Vim: el borrado
    * falla sin tocar el texto, pero el cambio sigue y entra a insertar donde empieza la selección, o al principio de su
-   * primera línea si es por líneas (`V`, `C`, `S`, `R`). Como `":cw` (`refuseOperator`), `.` vuelve a entrar a insertar
+   * primera línea si es por líneas (`V`, `C`, `S`, `R`; donde está el cursor si quedó arriba del ancla). Como `":cw` (`refuseOperator`), `.` vuelve a entrar a insertar
    * donde está el cursor, sin lo escrito.
    */
   private refuseVisualChange(op: 'c' | 'C', reg: string | null, undoAt?: Pos): void {
     const sel = this.selection!;
     const change = this.visualChange(op, sel);
-    // Repetido por `.`, entra donde está el cursor, también por líneas (`Vj":c` y luego `w.`).
-    const at: Pos = undoAt ?? (sel.linewise || op === 'C' ? [sel.start[0], 0] : sel.start);
+    // Por líneas, en la columna 0, salvo que el cursor quede en una línea de arriba del ancla: ahí entra donde está
+    // (`jllVk":c`), como el cursor de deshacer de `visualSnapshot`. Repetido por `.`, donde está el cursor (`Vj":c`, `w.`).
+    const byLines = sel.linewise || op === 'C';
+    const at: Pos = undoAt ?? (!byLines ? sel.start : this.row < this.visualAnchor[0] ? this.cursor : [sel.start[0], 0]);
     this.exitVisual();
     const before: Snapshot = { lines: [...this.lines], cursor: undoAt ?? at, marks: this.marks, visual: this.lastVisual };
     this.refuseOperator('c', reg, at);
