@@ -3274,3 +3274,20 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #364
 - Siguiente: `":cw`, que Vim deja cambiar, y `dddd"ap.`, que en Vim no hace nada
+
+## Loop 233 · ISSUE · 2026-12-25
+- Qué: un operador del modo normal en un registro que solo se lee (`:`, `/`, `.` y ahora `%`) hace lo que Vim: el cursor va adonde empieza lo que tomó (`":db`, `":X`, `":dd`), no borra ni copia, y `c` igual entra a insertar ahí (`":cw`, `":cc`, `":S`, `":C`, `":s`, también en una línea vacía). `":dw` es lo que repite `.`, sin paso de deshacer, y un `":cw` repetido se queda escribiendo. Un `p`, `P`, `gp` o `gP` que no pega (`"ap` con `"a` vacío) también es lo que repite `.`, así que `dddd"ap.` ya no vuelve a borrar; con un registro común deja un paso de deshacer vacío que no cambia la línea de `U`. `"%` y `"#` son registros: no pegan nada y `"#dw` guarda en `"0`.
+- Por qué: #207, y el «Siguiente» del Loop 232 (`":cw`, que Vim deja cambiar, y `dddd"ap.`, que en Vim no hace nada). `":cw` no hacía nada, `"%dw` borraba con `%` como movimiento y `.` repetía el cambio de antes del `p` fallido.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 5629`.
+  - `loop.py vim --casos` (Vim 9.1): 2198 casos con los cinco registros (`:`, `/`, `.`, `%`, `#`), cinco comienzos y 29 órdenes, más 23 de `p` fallido con `.`. Con el motor de `dev`, 706 distintos; con el cambio, 75, todos `>>` (el motor corre con 4 espacios y Vim con un tab).
+  - 3000 secuencias al azar con registros, operadores, `.`, `u`, `U`, `@a` y visual: `dev` 615 distintas, la rama 336. Solo 2 son nuevas, y las dos vienen de diferencias de antes que ahora quedan a la vista: un registro antes de `.` (`"A2.`) que el motor no usa, y `cc`, que conserva la sangría y Vim sin `ai` no.
+  - 65 casos nuevos en `engine.test.ts` con lo que dejó Vim (texto, modo y cursor), más el mensaje y `parseNormal` con `"%` y `"#`: con el `engine.ts` de `dev`, `55 failed | 3072 passed (3127)`; con la rama, `3127 passed`.
+  - 32 casos más, de la revisión: con el primer commit de la rama fallan 24; con la rama, `3159 passed (3159)`.
+  - Puerta: `verificar: VERDE (165 s)` y, tras la revisión, `verificar: VERDE (162 s)`, las dos con `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con unos 37000 casos contra Vim 9.1 y el motor de `dev`. Arreglado: un `c` en un registro que solo se lee dejaba un paso de deshacer aunque no se escribiera nada (`x":cw<Esc>u` no deshacía la `x`); un rango vacío (`":X` en la columna 0, `":x` en una línea vacía) no dejaba su paso vacío; `"_p` no era lo que repite `.`. Quedan, de antes: `".p` sin nada escrito todavía no es lo que repite `.`, y un `w` que falla al final del buffer no corta la macro.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, plain-language (el comentario del issue y el cuerpo del PR, con lo que cambia primero y una idea por oración); saltada, motion-foundations (el motor de Vim no tiene animaciones)
+- Issues: #207
+- PR: #365
+- Siguiente: un registro antes de `.` (`"a.`, `"A2.`), que Vim usa cuando lo repetido no trae uno, y `".p` sin nada escrito, que en Vim es lo que repite `.`
