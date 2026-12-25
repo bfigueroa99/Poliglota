@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test';
 import { emptyProgress, type Progress } from '../../src/core/game';
 import type { Reading } from '../../src/core/reading';
 import type { SavedPlay } from '../../src/core/resume';
-import { nivel, ordenDePistas } from '../fixtures/contenido';
+import { nivel, ordenDePistas, pista } from '../fixtures/contenido';
 import { expect, test } from '../fixtures/prueba';
 import { App, CLAVE_PROGRESO } from '../paginas/App';
 import { revisarConAxe, sinScrollHorizontal } from '../paginas/diseno';
@@ -22,6 +22,11 @@ test.use({ viewport: { width: ANCHO, height: 780 }, deviceScaleFactor: 2, isMobi
 
 const AT = '2026-12-23T12:00:00.000Z';
 const AHORA = new Date(AT);
+
+const primerNivel = (id: string) => {
+  const { id: nivelId, title: titulo } = pista(id).worlds[0].levels[0];
+  return { nivelId, titulo };
+};
 
 /** Un jugador que ya pasó la bienvenida, con esos ajustes de lectura guardados (solo la primera vez: al recargar manda lo guardado). */
 async function sembrar(page: Page, reading?: Partial<Omit<Reading, 'at'>>): Promise<void> {
@@ -119,6 +124,53 @@ test('a 360 px con letra muy grande, nada se desborda: el inicio, un ejercicio, 
     await jugador.responder(ej);
     await jugador.continuar.click();
   }
+});
+
+test.describe('en el teléfono más angosto (320 px)', () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+
+  test('con letra muy grande, el nombre de cada pista y el título de su primer nivel no ensanchan la página', async ({ page }) => {
+    await sembrar(page, { size: 'xlarge' });
+    const app = new App(page);
+    for (const id of ordenDePistas()) {
+      await app.abrir(`#pista-${id}`);
+      await expect(page.getByRole('heading', { level: 1, name: pista(id).name, exact: true })).toBeVisible();
+      await sinScrollHorizontal(page, `mapa de ${id}`);
+      const { titulo, nivelId } = primerNivel(id);
+      await app.abrir(`#nivel-${id}--${nivelId}`);
+      await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
+      await sinScrollHorizontal(page, `lección de ${id}`);
+    }
+  });
+
+  test('un nombre de nivel que no cabe se parte con guion, y ningún renglón queda con una letra sola', async ({ page }) => {
+    await sembrar(page, { size: 'xlarge' });
+    await new App(page).abrir('#pista-arquitectura');
+    const titulo = page.locator('.node-title', { hasText: 'Binario y hexadecimal' });
+    await expect(titulo).toBeVisible();
+    // Las letras de cada renglón, medidas una por una.
+    const renglones = await titulo.evaluate((el) => {
+      const texto = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode() as Text;
+      const porAltura = new Map<number, number>();
+      for (let i = 0; i < texto.length; i++) {
+        const r = document.createRange();
+        r.setStart(texto, i);
+        r.setEnd(texto, i + 1);
+        const top = Math.round(r.getBoundingClientRect().top);
+        porAltura.set(top, (porAltura.get(top) ?? 0) + 1);
+      }
+      return [...porAltura.values()];
+    });
+    expect(renglones.length).toBeGreaterThan(2);
+    expect(Math.min(...renglones)).toBeGreaterThanOrEqual(3);
+  });
+
+  test('con la letra normal, un código largo en una guía no ensancha la página', async ({ page }) => {
+    await sembrar(page);
+    await new App(page).abrir('#guia-desarrollo-web--3');
+    await expect(page.locator('.inline-code').first()).toBeVisible();
+    await sinScrollHorizontal(page, 'guía de Desarrollo web');
+  });
 });
 
 /** La animación de los ojos de Peuco en el inicio (`.mascot-eyes`, styles.css): `none` si la página está quieta. */

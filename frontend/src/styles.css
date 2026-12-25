@@ -116,6 +116,8 @@ h3 {
 /* El título de la pantalla. */
 h1 {
   font-size: clamp(1.6rem, 3.6vw, 2.2rem);
+  /* De respaldo: una palabra más ancha que la pantalla se parte antes de salirse de ella. */
+  overflow-wrap: break-word;
 }
 
 h2 {
@@ -1772,6 +1774,14 @@ html:has(.topbar) {
   align-items: center;
   gap: 16px;
   margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+/* El título baja del ícono cuando su palabra más larga no cabe al lado: con la letra muy grande, «Mecanografía» o
+   «Arquitectura» se salían de un teléfono de 320 px. Ahí, con la letra normal, también baja en los nombres más largos. */
+.track-head > div {
+  flex: 1 1 min-content;
+  min-width: 0;
 }
 
 .track-head h1 {
@@ -1963,11 +1973,40 @@ a.path-link:hover {
 }
 
 @media (max-width: 16em) {
+  .track-head > div {
+    flex-basis: 100%;
+  }
+
+  /* Sin `balance`, que partía palabras que caben enteras. */
+  h1 {
+    text-wrap: wrap;
+  }
+
+  h1,
   .world-actions .guide-link,
   .node-title,
   .profile-card h1 {
     hyphens: auto;
     hyphenate-limit-chars: 6 3 3;
+  }
+}
+
+/* Lo mismo con la letra grande de Ajustes, que no cambia los `em` de una media query: «hexadecimal» dejaba su última
+   letra sola en otro renglón. */
+@media (max-width: 400px) {
+  :root[data-text-size] :is(h1, .node-title, .world-actions .guide-link) {
+    hyphens: auto;
+    hyphenate-limit-chars: 8 3 3;
+  }
+
+  /* El ícono de la pista arriba y no al lado: así su nombre tiene todo el ancho y casi nunca se parte. */
+  :root[data-text-size] .track-head > div {
+    flex-basis: 100%;
+  }
+
+  /* Con `balance`, una palabra que cabe entera también se partía para emparejar las líneas. */
+  :root[data-text-size] h1 {
+    text-wrap: wrap;
   }
 }
 
@@ -2055,6 +2094,7 @@ a.path-link:hover {
 }
 
 .inline-code {
+  overflow-wrap: anywhere;
   font-family: var(--mono);
   font-size: 0.88em;
   padding: 0.1em 0.35em;

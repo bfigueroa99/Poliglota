@@ -3197,3 +3197,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #359
 - Siguiente: `".`, `:delm` y `<C-v>` al insertar
+
+## Loop 228 · QA · 2026-12-25
+- Qué: con la letra «Muy grande» en un teléfono de 320 px, el nombre de cada pista cabe en la pantalla, y lo que no cabe se parte con guion.
+- Por qué: el nombre de 9 de las 34 pistas ensanchaba la página (375 px «Arquitectura de computadores», 360 px «Mecanografía») y había que moverla de lado, justo a quien agranda la letra (WCAG 1.4.10). La prueba que había miraba 360 px y tres niveles.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`.
+  - Recorrido propio en Chromium a 320 px: 107 vistas (mapa, primera lección y guía de las 34 pistas, y cinco pantallas más), con «Muy grande» y también con el espaciado de WCAG 1.4.12. Antes, 9 mapas se salían, y con el espaciado, también varias lecciones; ahora ninguna.
+  - `npx playwright test lectura --project=estatico`: `17 passed`, y junto con `movil`, `22 passed` antes de la revisión. Las tres pruebas nuevas, con el CSS de `dev`: `3 failed`, «la página mide 360 px de ancho en una pantalla de 320 px».
+  - Puerta, tras la revisión: `PUERTA VERDE · sello guardado`.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`). Nada que bloquee. Arreglado: algunos títulos se partían con guion aunque la palabra cabía (por `text-wrap: balance`), y las pruebas prometían más de lo que medían. Con la letra normal cambian dos cosas a 320 px: el ícono baja en 7 mapas de nombre largo, y cinco guías con un código largo ya no ensanchan la página (402 px la de Desarrollo web). Queda: tres pantallas que aún se desplazan de lado con la letra del navegador al 200 %, sin comparar con lo de antes.
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · high, al primer intento no (el guion solo dejaba el ícono al lado y partía de más: lo vi en la captura); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, accessibility-engineering (su revisión a mano, con reflujo a 320 px y texto espaciado, encontró lo que axe no ve)
+- Issues: sin pedidos
+- PR: #360
+- Siguiente: con la letra del navegador al 200 % a 320 px, `#nivel-etica-y-profesion--marcos-eticos` (397 px), `#pista-computacion-grafica` (386) y `#pista-seguridad` (359)
