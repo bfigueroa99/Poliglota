@@ -471,6 +471,8 @@ export class Vim {
   private undoStack: Snapshot[] = [];
   /** Los `:put .` de la línea de comandos que corre: cada uno, si escribe antes del cursor. */
   private stuffedPuts: boolean[] = [];
+  /** Cuántos `:g` corren (un `:normal` de adentro vuelve a 0): lo que deja `:put .` espera a que terminen. */
+  private globalDepth = 0;
   /** La última línea que cambió, como estaba antes, y dónde estaba el cursor: lo que devuelve `U`. */
   private kept: { row: number; text: string; col: number } | null = null;
   /** El cambio que se anota no guarda su línea para `U`: viene de `:s`, o borró líneas (como en Vim). */
@@ -4366,9 +4368,11 @@ export class Vim {
 
   /** Lo escrito tras borrar una selección, con el borrado y lo escrito en un solo paso de deshacer desde `before`. */
   private putInsertedOnce(before: boolean, n: number, after: boolean, depth: number, undo: Snapshot, mode: Mode, anchor: Pos): void {
-    // Como `do_put` de Vim con el registro `.`: `'<` y `'>` quedan los dos donde dejó el cursor el borrado.
+    // Como `do_put` de Vim con el registro `.`: la tecla de visual que mete delante cierra la selección desde su ancla
+    // (aunque esa línea ya no exista: `gv` falla) hasta donde dejó el cursor el borrado, y eso queda en `'<`, `'>` y `gv`.
     this.putSpan = null;
     this.selectPut();
+    if (this.lastVisual && mode !== 'visual-line') this.lastVisual = { ...this.lastVisual, start: anchor, end: this.cursor };
     const empty = this.lastInserted.length === 0;
     const step = after && this.lineLen(this.row) > 0;
     this.putInserted(before, n, after);
@@ -4752,7 +4756,8 @@ export class Vim {
 
   /** Lo que dejaron `:put .` de una línea de comandos ya corrida, en orden y donde esté el cursor, como en Vim. */
   private runStuffedPuts(depth: number): void {
-    if (this.grouping > 0) return;
+    // Un `:g` escribe todo al final, donde quede el cursor; un `:normal`, al terminar cada comando.
+    if (this.globalDepth > 0) return;
     const puts = this.stuffedPuts;
     this.stuffedPuts = [];
     // Un error en la línea descarta lo que esperaba, como el `flush_buffers` de Vim: `:put .|x` no escribe.
@@ -5126,7 +5131,12 @@ export class Vim {
       const all = !hasRange;
       const cmd = glob[3].slice(next).replace(/^\s+/, '');
       try {
-        this.global(pattern, cmd, glob[1] !== 'g', all ? 0 : from, all ? this.last : to);
+        this.globalDepth++;
+        try {
+          this.global(pattern, cmd, glob[1] !== 'g', all ? 0 : from, all ? this.last : to);
+        } finally {
+          this.globalDepth--;
+        }
       } finally {
         this.inGlobal = false;
       }
@@ -5194,9 +5204,16 @@ export class Vim {
         this.mode = 'normal';
         this.pending = [];
         this.failed = false;
-        for (const k of keys) {
-          this.process(k);
-          if (this.failed) break;
+        // Como `exec_normal` de Vim, lo que deja un `:put .` de adentro se escribe ahí mismo, también dentro de un `:g`.
+        const outerGlobal = this.globalDepth;
+        this.globalDepth = 0;
+        try {
+          for (const k of keys) {
+            this.process(k);
+            if (this.failed) break;
+          }
+        } finally {
+          this.globalDepth = outerGlobal;
         }
         // `process` puede haber cambiado el modo: TypeScript no lo sabe.
         const mode = this.mode as Mode;
@@ -5344,7 +5361,9 @@ export class Vim {
         // `:put .` es `".p` (o `".P` con `!` o en la línea 0), como `do_put` de Vim: lo escrito se mete detrás de la
         // línea de comandos, y se escribe en la columna del cursor cuando ella termina (`:put .|s/x/y/` cambia primero).
         if (arg === '.') {
-          this.setCursor([range.zero ? 0 : to, this.col]);
+          // Vim conserva la columna en bytes, no en caracteres: con una ñ antes, cae en otra letra.
+          const row = range.zero ? 0 : to;
+          this.setCursor([row, colAtByte(this.lines[row] ?? '', byteLen(this.lines[this.row].slice(0, this.col)))]);
           if (this.lastInserted.length === 0) return bad('Todavía no escribiste nada que poner');
           this.stuffedPuts.push(cmd.bang || range.zero);
           return;
@@ -5840,6 +5859,17 @@ function sortLines(lines: string[], opts: string, reverse: boolean): string[] {
 
 function byteLen(s: string): number {
   return new TextEncoder().encode(s).length;
+}
+
+/** La columna (en UTF-16) del carácter donde cae el byte `bytes` de la línea, como `mb_adjust_cursor` de Vim. */
+function colAtByte(line: string, bytes: number): number {
+  let col = 0;
+  for (const ch of line) {
+    bytes -= byteLen(ch);
+    if (bytes < 0) return col;
+    col += ch.length;
+  }
+  return col;
 }
 
 // Los comandos de `:` que llevan rango, como los reconoce `exRange`. Un registro pegado con `<C-r>` puede traer `\r`.
