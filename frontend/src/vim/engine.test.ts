@@ -6628,6 +6628,46 @@ describe('Registros que solo se leen al borrar y cambiar, y un `p` que no pega (
     expect([v.text, v.mode, v.cursor]).toEqual([after, mode, cursor]);
   });
 
+  // De la revisión: un `c` que no escribe nada no deja paso de deshacer, un rango vacío sí, y `"_p` también es lo que
+  // repite `.`.
+  it.each<[string, string, string, string, Pos]>([
+    ['foo bar', 'x":cw<Esc>u', 'foo bar', 'normal', [0, 0]],
+    ['foo bar', 'x":C<Esc>u', 'foo bar', 'normal', [0, 0]],
+    ['foo bar', 'x":s<Esc>u', 'foo bar', 'normal', [0, 0]],
+    ['foo bar', 'x":cl<Esc>u', 'foo bar', 'normal', [0, 0]],
+    ['foo bar', 'x":ch<Esc>u', 'oo bar', 'normal', [0, 0]],
+    ['foo bar', 'ix<Esc>":cw<Esc>u', 'foo bar', 'normal', [0, 0]],
+    ['foo bar', 'x":clZ<Esc>.<Esc>u', 'oo bar', 'normal', [0, 0]],
+    ['foo bar', 'x:normal ":cwZ<CR>u', 'foo bar', 'normal', [0, 0]],
+    ['foo bar', 'x:normal "%S<CR>u', 'foo bar', 'normal', [0, 0]],
+    ['foo bar', 'x":Xu', 'oo bar', 'normal', [0, 0]],
+    ['foo bar', 'x"%Xu', 'oo bar', 'normal', [0, 0]],
+    ['foo bar', 'x":dhu', 'oo bar', 'normal', [0, 0]],
+    ['foo bar', 'x":d0u', 'oo bar', 'normal', [0, 0]],
+    ['foo bar', 'x":d^u', 'oo bar', 'normal', [0, 0]],
+    ['foo bar', 'x":X.u', 'oo bar', 'normal', [0, 0]],
+    ['foo bar', 'x":c0<Esc>u', 'oo bar', 'normal', [0, 0]],
+    ['foo bar', 'x":c0Z<Esc>u', 'oo bar', 'normal', [0, 0]],
+    ['foo bar', 'x":cwZ<Esc>u', 'oo bar', 'normal', [0, 0]],
+    ['foo bar', 'x":cwZ<Esc>uu', 'foo bar', 'normal', [0, 0]],
+    ['uno dos\ntres', 'x":S<Esc>u', 'uno dos\ntres', 'normal', [0, 0]],
+    ['uno dos\ntres', 'x":cc<Esc>u', 'uno dos\ntres', 'normal', [0, 0]],
+    ['uno dos\ntres', 'x":ciw<Esc>u', 'uno dos\ntres', 'normal', [0, 0]],
+    ['foo\n\nbar', 'xj":xu', 'oo\n\nbar', 'normal', [1, 0]],
+    ['foo\n\nbar', 'xj":dlu', 'oo\n\nbar', 'normal', [1, 0]],
+    ['foo\n\nbar', 'xj":x.u', 'oo\n\nbar', 'normal', [1, 0]],
+    ['uno dos\ntres\ncuatro', 'x"_p.', 'no dos\ntres\ncuatro', 'normal', [0, 0]],
+    ['uno dos\ntres\ncuatro', 'x"_pu', 'no dos\ntres\ncuatro', 'normal', [0, 0]],
+    ['uno dos\ntres\ncuatro', 'ihey<Esc>"_P.', 'heyuno dos\ntres\ncuatro', 'normal', [0, 2]],
+    ['uno dos\ntres\ncuatro', 'x"_gp.', 'no dos\ntres\ncuatro', 'normal', [0, 0]],
+    ['uno dos\ntres\ncuatro', 'x"_Pu.', 'no dos\ntres\ncuatro', 'normal', [0, 0]],
+    ['uno dos\ntres\ncuatro', 'yy"_pU', 'uno dos\ntres\ncuatro', 'normal', [0, 0]],
+    ['uno dos\ntres\ncuatro', 'x"_3p.u', 'no dos\ntres\ncuatro', 'normal', [0, 0]],
+  ])('deshacer y repetir: %j con %s', (text, keys, after, mode, cursor) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, mode, cursor]);
+  });
+
   it('`c` en un registro que solo se lee avisa, pero escribe', () => {
     const v = run('uno dos', '":cw');
     expect(v.message).toBe('El registro : solo se lee: ponlo con p');

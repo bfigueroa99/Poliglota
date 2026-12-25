@@ -1693,7 +1693,7 @@ export class Vim {
     const from: Pos = p.double ? this.cursor : range.start;
     const opStart = cmpPos(from, after) <= 0 ? from : after;
     this.opStart = opStart;
-    if (WRITES_REGISTER.has(op) && readOnlyReg(p.reg)) {
+    if (WRITES_REGISTER.has(op) && readOnlyReg(p.reg) && !emptyRange(range)) {
       return this.refuseOperator(op, p.reg, op === 'y' && (p.double || p.motion === '_') ? this.cursor : opStart);
     }
     if (p.motion && REG_ONE_MOTIONS.has(p.motion)) range.regOne = true;
@@ -2431,7 +2431,7 @@ export class Vim {
 
   private applyMotionOp(op: string, motion: string, count: number, reg: string | null): void {
     const range = this.motionRange(op, motion, undefined, count);
-    if (range && readOnlyReg(reg)) this.refuseOperator(op, reg, cmpPos(range.start, range.end) <= 0 ? range.start : range.end);
+    if (range && readOnlyReg(reg) && !emptyRange(range)) this.refuseOperator(op, reg, cmpPos(range.start, range.end) <= 0 ? range.start : range.end);
     else if (range) this.applyOperator(op, range, reg);
     else this.fail();
   }
@@ -3471,13 +3471,17 @@ export class Vim {
    * Un operador del modo normal en un registro que solo se lee (`":dw`, `"/cw`, `".yy`), como `do_pending_operator` de
    * Vim: el movimiento ya corrió y el cursor queda donde empieza lo que tomó (`":db` vuelve al principio de la palabra),
    * pero `op_delete` y `op_yank` fallan sin tocar el texto. `c` igual entra a insertar ahí (`op_change` sigue después de
-   * `op_delete`), y `d`, como un borrado de nada, queda como lo que repite `.`, sin paso de deshacer.
+   * `op_delete`), y `d`, como un borrado de nada, queda como lo que repite `.`, sin paso de deshacer. Un rango vacío
+   * (`":X` en la columna 0, `":x` en una línea vacía) no llega aquí: `op_delete` lo mira antes que el registro y deja su
+   * paso de deshacer vacío, como con cualquier registro.
    */
   private refuseOperator(op: string, reg: string | null, at: Pos): void {
     this.refusesWrite(reg);
     this.setCursor(at);
     if (op === 'c') {
       this.startInsert('c', 1, at);
+      // No borró nada: si tampoco se escribe nada, no queda paso de deshacer (`op_delete` sale antes de su `u_save`).
+      this.changeUndo = false;
       this.refusedInsert = true;
     } else if (op === 'd') this.emptyDelete = 'redo';
   }
@@ -3489,6 +3493,8 @@ export class Vim {
    */
   private afterFailedPut(reg: string | null): void {
     if (this.failed) this.emptyDelete = reg !== null && ':/%#'.includes(reg) ? 'redo' : 'step';
+    // `"_p` no pega nada sin fallar, pero también pasa por `prep_redo_cmd` y por el `u_save` vacío de `do_put`.
+    else if (reg === '_') this.emptyDelete = 'step';
   }
 
   /** `C` o `s` en una línea vacía: no hay nada que borrar, y se escribe. En un registro que solo se lee, falla igual. */
@@ -6173,6 +6179,11 @@ function splitBar(line: string): [string, string | null] {
     command += line[i];
   }
   return [command, null];
+}
+
+/** Un rango por caracteres que no toma nada (`dh` en la columna 0, `x` en una línea vacía): `oap->empty` de Vim. */
+function emptyRange(range: OpRange): boolean {
+  return range.type === 'exclusive' && cmpPos(range.start, range.end) === 0;
 }
 
 /** Los registros que solo se leen, como `valid_yank_reg` de Vim al escribir: `:`, `/`, `.` y `%`. */
