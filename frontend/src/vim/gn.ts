@@ -11,6 +11,8 @@ export interface Span {
   s: number;
   er: number;
   e: number;
+  /** La fila en que empezó lo que mira el patrón, que con `\n\zs` es una de más arriba. */
+  raw: number;
 }
 
 /** Las coincidencias de un patrón, en orden y sin solaparse en una línea, como las recorre Vim (`cpoptions` con `c`). */
@@ -24,7 +26,7 @@ export function matchSpans(lines: string[], pattern: string): Span[] {
     re.lastIndex = 0;
     let m: RegExpExecArray | null;
     while ((m = re.exec(line)) !== null) {
-      out.push({ r, s: m.index, er: r, e: m.index + m[0].length });
+      out.push({ r, s: m.index, er: r, e: m.index + m[0].length, raw: r });
       if (m[0].length === 0) re.lastIndex = nextIndex(line, re.lastIndex);
       // Lo que queda al final de la línea después de otra coincidencia no cuenta (`searchit`): `/.*` va de línea en línea.
       if (re.lastIndex >= line.length) break;
@@ -103,6 +105,7 @@ function forward(ix: Index, from: Pos, n: number, wrap: boolean): Found | null {
       const width = c < line.length ? widthAt(line, c) : 1;
       while (k < spans.length && spans[k].r === r && spans[k].s - (spans[k].s === line.length ? 1 : 0) < c + width) k++;
     }
+    while (k < spans.length && spans[k].raw < r) k++;
     hit = spans[k] ?? (wrap ? spans[0] : undefined);
     if (!hit) return null;
     at = [hit.r, hit.s];
@@ -194,5 +197,7 @@ export function currentSearch(
     else if (endPos[1] > 0) cur = [endPos[0], charStart(lines[endPos[0]], endPos[1] - 1)];
     else cur = [endPos[0] - 1, lines[endPos[0] - 1].length];
   } else if (visual && cmp(cur, newAnchor) < 0 && isForward) cur = start;
+  // Una que toma el salto de la última línea termina después de él.
+  if (cur[0] >= lines.length) cur = [lines.length - 1, lines[lines.length - 1].length];
   return { anchor: newAnchor, cursor: cur };
 }

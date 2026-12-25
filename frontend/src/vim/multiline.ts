@@ -31,6 +31,21 @@ export class JoinedText {
     return [lo, i - this.starts[lo]];
   }
 
+  /**
+   * Como `match`, después de que `:s` unió la línea `row` a lo que ya reemplazó (`before`): lo que mira hacia atrás (`^`, `\<`, `\@<=`) ve eso, y no
+   * el principio de una línea. `joint` es dónde se unieron.
+   */
+  matchAfter(re: RegExp, row: number, col: number, before: string, joint: number): { m: RegExpExecArray; row: number } | null {
+    if (before === '' || !re.source.includes('(?<')) return this.match(re, row, col);
+    const shift = joint - before.length;
+    re.lastIndex = this.starts[row] + col - shift;
+    const m = re.exec(before + this.text.slice(joint));
+    if (!m) return null;
+    const at = this.pos(rawStart(m) + shift)[0];
+    m.index += shift;
+    return at < this.lines.length ? { m, row: at } : null;
+  }
+
   /** La primera coincidencia desde ahí, con la fila en que empieza lo que mira el patrón (antes de un `\zs`). */
   match(re: RegExp, row: number, col = 0): { m: RegExpExecArray; row: number } | null {
     re.lastIndex = this.starts[row] + col;
@@ -60,7 +75,7 @@ export function joinedSpans(lines: string[], re: RegExp): Span[] {
       const [er, e] = all.pos(m.index + m[0].length);
       const [sr, s] = all.pos(m.index);
       // Lo que empieza después de la última línea (`\n\zs`) queda en su última letra.
-      out.push(sr > last ? { r: last, s: Math.max(0, lines[last].length - 1), er: last, e: Math.max(0, lines[last].length - 1) } : { r: sr, s, er, e });
+      out.push(sr > last ? { r: last, s: Math.max(0, lines[last].length - 1), er: last, e: Math.max(0, lines[last].length - 1), raw: r } : { r: sr, s, er, e, raw: r });
       if (er !== r) break;
       col = m[0].length === 0 ? nextIndex(lines[r], e) : e;
       if (col >= lines[r].length) break;
@@ -113,6 +128,9 @@ export function substituteJoined(lines: string[], re: RegExp, range: [number, nu
     let row = r;
     let col = 0;
     let every = global;
+    /** Lo ya reemplazado de la línea a la que se unió la última, y dónde se unieron. */
+    let before = '';
+    let joint = 0;
     const close = () => {
       if (!part) return;
       if (part.to < lines.length) part.text += all.text.slice(copied, all.starts[part.to + 1] - 1);
@@ -121,7 +139,7 @@ export function substituteJoined(lines: string[], re: RegExp, range: [number, nu
       part = null;
     };
     for (;;) {
-      const found = all.match(re, row, col);
+      const found = all.matchAfter(re, row, col, before, joint);
       if (!found || found.row > row) {
         // Sin nada más en esta línea; la primera búsqueda ya dice en qué línea sigue.
         if (!part) r = found ? found.row - 1 : to;
@@ -130,7 +148,7 @@ export function substituteJoined(lines: string[], re: RegExp, range: [number, nu
       const start = found.m.index;
       const end = start + found.m[0].length;
       if (start === end && end === prev) {
-        if (col >= lines[row].length) break;
+        if (!every || col >= lines[row].length) break;
         col = nextIndex(lines[row], col);
         continue;
       }
@@ -138,7 +156,10 @@ export function substituteJoined(lines: string[], re: RegExp, range: [number, nu
       if (sr >= lines.length || (!part && sr < next)) break;
       ahead = sr - found.row;
       // Con `\zs` lo encontrado puede empezar en una línea de más abajo: la de antes queda como está.
-      if (part && sr > (part as Replaced).to) close();
+      if (part && sr > (part as Replaced).to) {
+        close();
+        before = '';
+      }
       if (!part) {
         part = { from: sr, to: sr, text: '', count: 0 };
         copied = all.starts[sr];
@@ -151,7 +172,11 @@ export function substituteJoined(lines: string[], re: RegExp, range: [number, nu
       const crossed = er > sr;
       p.to = row = er;
       col = ec;
-      if (crossed && er > to) every = false;
+      if (crossed) {
+        before = p.text.slice(p.text.lastIndexOf('\n') + 1);
+        joint = end;
+        if (er > to) every = false;
+      }
       if (er > to || er >= lines.length || !(every || crossed)) break;
     }
     if (part) {

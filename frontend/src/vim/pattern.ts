@@ -454,6 +454,16 @@ class Translator {
         prev = null;
         continue;
       }
+      // Un `\n` toma también el salto de línea; en un `[^…]` no cambia nada.
+      if (ch === '\\' && chars[this.i + 1] === 'n') {
+        this.i += 2;
+        if (!negated) {
+          this.joined = true;
+          out += '\\n';
+        }
+        prev = null;
+        continue;
+      }
       const name = ch === '[' ? /^\[:([a-z]+):\]/.exec(chars.slice(this.i, this.i + 14).join('')) : null;
       if (name && name[1] in NAMED_CLASS) {
         this.i += name[0].length;

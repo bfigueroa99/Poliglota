@@ -5497,6 +5497,24 @@ describe('un patrón que pasa de línea (`\\n`, `\\_s`), comparado con Vim 9.1 (
     expect([v.text, v.cursor]).toEqual([text, cursor]);
   });
 
+  it.each<[string, string, Pos, string, Pos]>([
+    ['- a\n- b\n- c', ':%s/^- \\(.*\\)\\n/\\1, /<CR>', [0, 0], 'a, - b\nc, ', [1, 0]],
+    ['a\nab\nabc\nd', ':%s/^a.*\\n/X/<CR>', [0, 0], 'Xab\nXd', [1, 0]],
+    ['a\n\n\nb', ':%s/^\\n/X/<CR>', [0, 0], 'a\nX\nb', [1, 0]],
+    ['foo\nbar\nbaz', ':%s/\\n\\|^b/-/g<CR>', [0, 0], 'foo-bar-baz-', [0, 0]],
+    ['a\nb\nc', ':%s/a*\\n*/X/<CR>', [0, 0], 'Xb\nXc', [1, 0]],
+    ['ab\n\ncd e', ':%s/\\_w*/X/<CR>', [0, 0], 'X e', [0, 0]],
+    ['foo\nbar foo\nbar,\n  uno', ':%s/[\\n]/,/<CR>', [0, 0], 'foo,bar foo,bar,,  uno,', [0, 0]],
+    ['foo\nbar foo\nbar,\n  uno', ':%s/[^\\n]\\+/X/<CR>', [0, 0], 'X\nX\nX\nX', [3, 0]],
+    ['a b', '?\\_s*<CR>dgN', [0, 0], 'a ', [0, 1]],
+    [' a\n', '/\\_w*<CR>dgN', [0, 0], ' ', [0, 0]],
+    ['foo\n    bar\nbaz\nzz', '/\\n\\s*\\zs\\S<CR>x', [1, 0], 'foo\n    bar\naz\nzz', [2, 0]],
+    ['foo\n    bar\n    baz\n    zz', 'j0d/\\n\\s*\\zs\\S<CR>', [0, 0], 'foo\nbaz\n    zz', [1, 0]],
+  ])('en los bordes: %j con %s', (text, keys, from, after, cursor) => {
+    const v = run(text, keys, from);
+    expect([v.text, v.cursor]).toEqual([after, cursor]);
+  });
+
   it('`c` no pregunta por un patrón así, y no cambia nada', () => {
     const v = run(TEXT, ':%s/\\n/-/c<CR>');
     expect([v.text, v.message]).toEqual([TEXT, 'Aquí `:s` con `c` no pregunta por un patrón que pasa de línea']);

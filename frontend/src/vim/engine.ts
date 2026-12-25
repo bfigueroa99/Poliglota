@@ -1448,10 +1448,6 @@ export class Vim {
     return passedText && this.lines[i] === '' && i !== r ? i : null;
   }
 
-  private allMatches(pattern: string): Pos[] {
-    return matchSpans(this.lines, pattern).map(({ r, s }): Pos => [r, s]);
-  }
-
   /**
    * `gn` y `gN`: la próxima coincidencia de la última búsqueda, seleccionada (`current_search` de Vim). Con una
    * selección, la agranda; sin coincidencias, o sin búsqueda, falla y no mueve nada.
@@ -1471,7 +1467,8 @@ export class Vim {
    * está la última letra de cada una (`searchit` de Vim con `SEARCH_END`), que para una vacía es la anterior a ella.
    */
   private searchFrom(pattern: string, forward: boolean, n: number, from: Pos = this.cursor, ends?: { key: Pos; pos: Pos }[]): Pos | null {
-    const matches = this.allMatches(pattern);
+    const spans = matchSpans(this.lines, pattern);
+    const matches = spans.map(({ r, s }): Pos => [r, s]);
     if (matches.length === 0) {
       this.message = `Patrón no encontrado: ${pattern}`;
       this.fail();
@@ -1483,7 +1480,7 @@ export class Vim {
     for (let i = 0; i < n; i++) {
       // Hacia atrás, desde la columna 0 no mira esa línea.
       const at = ends && (!forward || i === 0) ? ends.map(({ key }) => key) : forward ? starts : matches;
-      const next = forward ? at.findIndex((m, j) => cmpPos(m, p) > 0 && matches[j][0] >= p[0]) : at.findLastIndex((m, j) => cmpPos(m, p) < 0 && (p[1] > 0 || matches[j][0] < p[0]));
+      const next = forward ? at.findIndex((m, j) => cmpPos(m, p) > 0 && spans[j].raw >= p[0]) : at.findLastIndex((m, j) => cmpPos(m, p) < 0 && (p[1] > 0 || spans[j].raw < p[0]));
       if (next < 0) this.searchWrapped = true;
       const k = next >= 0 ? next : forward ? 0 : matches.length - 1;
       p = ends ? ends[k].pos : matches[k];
