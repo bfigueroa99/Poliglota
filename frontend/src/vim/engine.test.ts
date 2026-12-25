@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Pos } from '../core/types';
+import type { Pos, VimExercise } from '../core/types';
 import { Vim, parseNormal } from './engine';
+import { keyAllowed, vimGoalReached } from './goal';
 import { formatKeys, keyCount, parseKeys, splitKeys } from './keys';
 import { compilePattern } from './pattern';
 
@@ -5327,6 +5328,8 @@ describe('`:s///c` pregunta en cada coincidencia, comparado con Vim 9.1 (#207)',
   it.each<[string, string, Pos]>([
     [':%s/foo/ab/gc<CR>yyyqu', 'ab bar ab\nxx foo\n  foo foo\nend', [1, 0]],
     [':%s/foo/ab/gc<CR>yyyquu', TEXT, [0, 0]],
+    [':%s/foo/ab/gc<CR>yqu', TEXT, [0, 7]],
+    [':%s/foo/ab/gc<CR>ynyyqu', 'ab bar foo\nxx ab\n  foo foo\nend', [2, 5]],
     [':%s/foo/ab/gc<CR>yyau', 'ab bar ab\nxx foo\n  foo foo\nend', [1, 0]],
     [':%s/foo/ab/gc<CR>yyyquu<C-r>', 'ab bar ab\nxx foo\n  foo foo\nend', [0, 0]],
     [':%s/foo/ab/gc|d<CR>yyyqu', 'ab bar ab\nxx ab\n  foo foo\nend', [2, 2]],
@@ -5343,11 +5346,21 @@ describe('`:s///c` pregunta en cada coincidencia, comparado con Vim 9.1 (#207)',
 
   it('mientras pregunta, el cursor está en la coincidencia, se ve lo que ya cambió y dice qué tecla hace qué', () => {
     const v = run(TEXT, ':%s/foo/a&/gc<CR>');
-    expect(v.message).toBe('¿Cambio «foo» por «afoo»? y: sí · n: no · a: todas · l: esta y termino · q: termino');
+    expect(v.message).toBe('¿Cambio «foo» por «afoo»? y: sí · n: no · a: todas · l: esta y fin · q: fin');
     v.type('y');
     expect([v.text.split('\n')[0], v.cursor]).toEqual(['afoo bar foo', [0, 9]]);
     v.type('q');
     expect(v.message).toBe('');
+    expect(run(TEXT, ':%s/foo/a\rb/c<CR>').message).toContain('por «a^Jb»');
+  });
+
+  it('con la pregunta abierta un reto no se da por resuelto, y las teclas que la responden valen', () => {
+    const ex = { kind: 'vim', target: 'ab bar foo\nxx foo\n  foo foo\nend', allowed: [':'] } as unknown as VimExercise;
+    const v = run(TEXT, ':1s/foo/ab/gc<CR>y');
+    expect(v.text).toBe(ex.target);
+    expect([v.asking, vimGoalReached(v, ex), keyAllowed(v, ex, 'n')]).toEqual([true, false, true]);
+    v.type('n');
+    expect([v.asking, vimGoalReached(v, ex), keyAllowed(v, ex, 'n')]).toEqual([false, true, false]);
   });
 
   it('dentro de `:g` no pregunta: cambia todo', () => {

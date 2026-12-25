@@ -37,6 +37,7 @@ import {
   wordForward,
   wordObjectCount,
   wordObjectVisual,
+  showControl,
 } from './text';
 
 export type Mode = 'normal' | 'insert' | 'replace' | 'visual' | 'visual-line' | 'visual-block' | 'cmdline';
@@ -662,6 +663,11 @@ export class Vim {
   /** Las teclas de un comando a medio escribir (lo que Vim muestra con 'showcmd'). */
   get pendingKeys(): string[] {
     return [...this.pending];
+  }
+
+  /** Si `:` preguntó algo y espera la respuesta: el comando no terminó, y el texto puede mostrar un cambio a medias. */
+  get asking(): boolean {
+    return this.question !== null;
   }
 
   get recording(): string | null {
@@ -5107,9 +5113,10 @@ export class Vim {
       if (firstRow < 0) firstRow = row;
       changedRow = row;
     };
-    const leaveLine = (): void => {
+    /** Deja la línea y anota lo que cambió: al deshacer, el cursor vuelve a la última pregunta que no la cambió. */
+    const leaveLine = (col: number): void => {
       if (changedRow === row) {
-        this.exUndoAt ??= [row, 0];
+        this.exUndoAt ??= [row, col];
         const lines = (out + this.lines[row].slice(rest)).split('\n');
         this.splice(row, 1, ...lines);
         row += lines.length - 1;
@@ -5128,7 +5135,8 @@ export class Vim {
       }
       this.setCursor(at);
       const now = expandReplacement(parts, [...m].map((x) => x ?? ''));
-      this.message = `¿Cambio «${m[0]}» por «${now}»? y: sí · n: no · a: todas · l: esta y termino · q: termino`;
+      const short = (text: string) => showControl(text.length > 24 ? `${[...text].slice(0, 23).join('')}…` : text);
+      this.message = `¿Cambio «${short(m[0])}» por «${short(now)}»? y: sí · n: no · a: todas · l: esta y fin · q: fin`;
     };
 
     if (!seek()) return false;
@@ -5149,11 +5157,11 @@ export class Vim {
         if (!stop && k < spans.length) {
           return 'otra';
         }
-        leaveLine();
+        leaveLine('yal'.includes(key) ? 0 : at[1]);
         while (!stop && seek()) {
           if (key !== 'a') return 'otra';
           while (k < spans.length) take();
-          leaveLine();
+          leaveLine(0);
         }
         return () => {
           if (changedRow >= 0) this.noteChange([from, 0], [to, 0], [firstRow, 0]);
