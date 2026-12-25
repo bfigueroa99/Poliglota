@@ -23,6 +23,8 @@ export function matchSpans(lines: string[], pattern: string): Span[] {
     while ((m = re.exec(line)) !== null) {
       out.push({ r, s: m.index, e: m.index + m[0].length });
       if (m[0].length === 0) re.lastIndex = nextIndex(line, re.lastIndex);
+      // Lo que queda al final de la línea después de otra coincidencia no cuenta (`searchit`): `/.*` va de línea en línea.
+      if (re.lastIndex >= line.length) break;
     }
   });
   return out;
