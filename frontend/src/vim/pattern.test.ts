@@ -81,6 +81,11 @@ describe('los patrones de `/`, `:s` y `:g`, comparados con Vim 9.1 (#207)', () =
     [':%s/foo\\zsbar\\|foo.\\zs/X/<CR>', CODE, 'foo(Xbar) foo.bar\naab abab a+b\nx[1] = y^2', [0, 0]],
     [':%s/foo\\ze(/X/<CR>', CODE, 'X(bar) foo.bar\naab abab a+b\nx[1] = y^2', [0, 0]],
     [':%s/a\\zsb\\zea/X/g<CR>', CODE, 'foo(bar) foo.bar\naab aXab a+b\nx[1] = y^2', [1, 0]],
+    [':%s/\\v(\\zsb\\ze)@<=a/X/g<CR>', CODE, 'foo(bXr) foo.bXr\naab abXb a+b\nx[1] = y^2', [1, 0]],
+    [':%s/\\v(a\\ze)@<=b/X/g<CR>', CODE, 'foo(bar) foo.bar\naaX aXaX a+b\nx[1] = y^2', [1, 0]],
+    [':%s/\\va(\\zsb)@=/X/g<CR>', CODE, 'foo(bar) foo.bar\naXb XbXb a+b\nx[1] = y^2', [1, 0]],
+    [':%s/\\va(b\\ze)@=/X/g<CR>', CODE, 'foo(bar) foo.bar\naX XX a+b\nx[1] = y^2', [1, 0]],
+    ['/\\(\\zsa\\ze\\)\\@<=b<CR>x', CODE, 'foo(bar) foo.bar\naa abab a+b\nx[1] = y^2', [1, 2]],
     [':%s/\\(foo\\)\\@<=./X/g<CR>', CODE, 'fooXbar) fooXbar\naab abab a+b\nx[1] = y^2', [0, 0]],
     [':%s/\\(foo\\)\\@<!b/X/g<CR>', CODE, 'foo(Xar) foo.Xar\naaX aXaX a+X\nx[1] = y^2', [1, 0]],
     [':%s/foo\\(\\.\\)\\@=/X/<CR>', CODE, 'foo(bar) X.bar\naab abab a+b\nx[1] = y^2', [0, 0]],
@@ -103,6 +108,7 @@ describe('los patrones de `/`, `:s` y `:g`, comparados con Vim 9.1 (#207)', () =
     [':%s/\\1/X/<CR>', CODE, CODE, [0, 0]],
     [':%s/a**/X/<CR>', CODE, CODE, [0, 0]],
     [':%s/\\v+/X/<CR>', CODE, CODE, [0, 0]],
+    [':%s/fo\\y\\|\\(bar\\)/X/<CR>', CODE, 'foo(X) foo.bar\naab abab a+b\nx[1] = y^2', [0, 0]],
   ])('una referencia a un grupo y lo que no vale: %s', (keys, text, expected, cursor) => {
     const v = new Vim(text, [0, 0]);
     v.type(keys);
@@ -123,6 +129,6 @@ describe('los patrones de `/`, `:s` y `:g`, comparados con Vim 9.1 (#207)', () =
 
 describe('compilePattern', () => {
   it('lo inválido da null, y también `\\n`, que todavía no se busca (#207)', () => {
-    for (const bad of ['\\(a', 'a\\)', '\\1', 'a\\{x}', '\\v+', 'a\\nb']) expect(compilePattern(bad), bad).toBeNull();
+    for (const bad of ['\\(a', 'a\\)', '\\1', 'a\\{x}', '\\v+', 'a\\nb', '\\%^a']) expect(compilePattern(bad), bad).toBeNull();
   });
 });

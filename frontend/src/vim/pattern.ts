@@ -21,7 +21,8 @@ export function compilePattern(pattern: string, global = true, ignoreCase = fals
     let read = new Translator(pattern, false).run();
     const fold = read.icase ?? ignoreCase;
     if (fold) read = new Translator(pattern, true).run();
-    // Con `i`, `\u` y `[[:upper:]]` encontrarían minúsculas, y en Vim no: cada letra se traduce como `[aA]`. Un `\1` sí la usa.
+    // Con `i`, `\u` y `[[:upper:]]` encontrarían minúsculas, y en Vim no: cada letra se traduce como `[aA]`. Un `\1` sí la usa, y ahí
+    // esas clases toman las dos.
     const flags = (global ? 'g' : '') + (fold && read.backrefs ? 'i' : '') + 'u';
     return { regex: new VimRegExp(read.src, flags, read.marks), source: read.src };
   } catch {
@@ -37,6 +38,8 @@ function isLowSurrogate(line: string, i: number): boolean {
 interface Mark {
   group: number;
   end: boolean;
+  /** Dentro de `\@<=` o `\@=` Vim no la toma en cuenta: solo ocupa su grupo. */
+  ignored?: boolean;
 }
 
 /**
@@ -61,7 +64,8 @@ class VimRegExp extends RegExp {
     }
     if (!m || this.marks.length === 0) return m;
     let [from, to] = [m.index, m.index + m[0].length];
-    for (const { group, end } of this.marks) {
+    for (const { group, end, ignored } of this.marks) {
+      if (ignored) continue;
       const at = m.indices![group]?.[0];
       if (at === undefined) continue;
       if (end) to = at;
@@ -148,6 +152,8 @@ class Translator {
   private magic: Magic = 'm';
   private icase: boolean | null = null;
   private groups = 0;
+  /** Cuántas marcas había antes de lo último: las que siguen son suyas. */
+  private atomMarks = 0;
   /** Cada grupo del patrón (`\1` es el primero) y su número en la RegExp, que además cuenta los de `\zs` y `\ze`. */
   private readonly numbers: number[] = [];
   private readonly marks: Mark[] = [];
@@ -205,6 +211,7 @@ class Translator {
   private branch(): string {
     const parts: string[] = [];
     let start = true;
+    let atomMarks = this.marks.length;
     for (let t = this.peek(); t && !(t.op && (t.ch === '|' || t.ch === ')')); t = this.peek()) {
       this.i += t.length;
       if (t.op && t.ch === '&') {
@@ -225,6 +232,8 @@ class Translator {
         start = false;
         continue;
       }
+      if (!(t.op && '*+=?{@'.includes(t.ch))) atomMarks = this.marks.length;
+      this.atomMarks = atomMarks;
       const dollar = t.ch === '$' && t.op && (this.magic === 'v' || t.length === 2 || this.atEnd());
       if (dollar) parts.push('$');
       else if (t.op && !(t.ch === '^' || t.ch === '$' || (t.ch === '*' && start))) this.operator(t, parts);
@@ -315,6 +324,8 @@ class Translator {
     const atom = parts.pop();
     if (!m || atom === undefined) throw new InvalidPattern();
     this.i += m[0].length;
+    // Lo que mira atrás no mueve el principio ni el final de lo encontrado; lo que mira adelante, solo el final (`\ze`).
+    for (const mark of this.marks.slice(this.atomMarks)) if (m[1] || !mark.end) mark.ignored = true;
     parts.push(`(?${m[1]}${m[2]}${atom})`);
   }
 
@@ -322,7 +333,6 @@ class Translator {
   private percent(): string {
     const ch = this.chars[this.i++];
     if (ch === '(') return `(?:${this.group()})`;
-    if (ch === '^') return '(?!)';
     if (ch === '[') {
       const optional: string[] = [];
       for (let t = this.peek(); !(t && !t.op && t.ch === ']'); t = this.peek()) {
@@ -378,6 +388,8 @@ class Translator {
     const lower = ch.toLowerCase();
     if (lower in LETTER_CLASS) return `[${ch === lower ? '' : '^'}${LETTER_CLASS[lower]}]`;
     if (lower in NAME_CLASS) return `(?![0-9])[${NAME_CLASS[lower]}]`;
+    // Una letra que no significa nada (`\y`) es ella misma. `\n` y `\Z` sí significan algo, que no se traduce.
+    if (/^[gjqyGJNQRTY0]$/.test(ch)) return this.char(ch);
     throw new InvalidPattern();
   }
 
