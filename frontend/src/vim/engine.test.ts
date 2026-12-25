@@ -6414,3 +6414,48 @@ describe('El registro `.` y `:delmarks` (#207)', () => {
     expect(v.message).toBe('Lo último que escribiste es demasiado largo para repetirlo aquí');
   });
 });
+
+// Lo esperado sale de `loop.py vim` (Vim 9.1) con cada caso. Además, 400 secuencias al azar con dos y tres registros
+// seguidos dieron lo mismo que Vim, salvo las que ya se apartaban con un solo registro (#207).
+describe('Dos registros seguidos (#207)', () => {
+  it.each<[string, string, Pos]>([
+    ['iZ<Esc>"a".p', 'ZZuno dos\ntres', [0, 1]],
+    ['yiw"_"0p', 'uunono dos\ntres', [0, 3]],
+    ['"x"ayiw"ap', 'uunono dos\ntres', [0, 3]],
+    ['"ayiw"_"ayy"ap', 'uno dos\nuno dos\ntres', [1, 0]],
+    ['yiw2"a3"0p', 'uunounounounounounono dos\ntres', [0, 18]],
+    ['yiw2"a"03p', 'uunounounounounounono dos\ntres', [0, 18]],
+    ['yiw"a2"03"0p', 'uunounounounounounono dos\ntres', [0, 18]],
+    ['yiw2"a3"02p', 'uunounounounounounounounounounounounono dos\ntres', [0, 36]],
+    ['"byy"a"bp', 'uno dos\nuno dos\ntres', [1, 0]],
+    ['"ayiw"b"_dd"ap', 'tunores', [0, 3]],
+    ['"a""yiw""p', 'uunono dos\ntres', [0, 3]],
+    ['"ayiw"A"ayl"ap', 'uuno dos\ntres', [0, 1]],
+    ['"ayiw"b"Ayl"ap', 'uunouno dos\ntres', [0, 4]],
+    ['yiwwia<Esc>"_"ap', 'uno ados\ntres', [0, 4]],
+    ['"ayiw"a"_dw"ap', 'dunoos\ntres', [0, 3]],
+    ['ixy<Esc>"a"bdd"bp', 'tres\nxyuno dos', [1, 0]],
+    ['yy"a"_2"0p', 'uno dos\nuno dos\nuno dos\ntres', [1, 0]],
+    ['"a"<Esc>x', 'no dos\ntres', [0, 0]],
+    ['"a"bx"bP', 'uno dos\ntres', [0, 0]],
+    // Un registro que no existe corta toda la cadena, y la tecla siguiente es un comando nuevo.
+    ['"a"!x', 'no dos\ntres', [0, 0]],
+    // En visual, igual: manda el último registro.
+    ['yiwv"a"0p', 'unono dos\ntres', [0, 2]],
+    ['yiwv"_"bd"bp', 'nuo dos\ntres', [0, 1]],
+    ['yiwv2"a3"0y"ap', 'uno dos\ntres', [0, 0]],
+  ])('%s', (keys, after, cursor) => {
+    const v = run('uno dos\ntres', keys);
+    expect([v.text, v.cursor, v.mode]).toEqual([after, cursor, 'normal']);
+  });
+
+  it('el segundo registro a medias espera su letra', () => {
+    expect(run('uno', '"a"').pendingKeys).toEqual(['"', 'a', '"']);
+    expect(parseNormal(['"', 'a', '"', 'b', 'p'])).toMatchObject({ reg: 'b', count: null });
+    expect(parseNormal(['2', '"', 'a', '3', '"', 'b', '4', 'p'])).toMatchObject({ reg: 'b', count: 24 });
+  });
+
+  it('las cuentas multiplicadas no pasan del tope', () => {
+    expect(run('ab', 'yl9999"a9999"0p').text).toBe(run('ab', 'yl9999"0p').text);
+  });
+});
