@@ -6444,6 +6444,8 @@ describe('Dos registros seguidos (#207)', () => {
     ['yiwv"a"0p', 'unono dos\ntres', [0, 2]],
     ['yiwv"_"bd"bp', 'nuo dos\ntres', [0, 1]],
     ['yiwv2"a3"0y"ap', 'uno dos\ntres', [0, 0]],
+    ['yiwv2"a3"0p', 'unounounounounounono dos\ntres', [0, 17]],
+    ['yiwv3"_2"0p', 'unounounounounounono dos\ntres', [0, 17]],
   ])('%s', (keys, after, cursor) => {
     const v = run('uno dos\ntres', keys);
     expect([v.text, v.cursor, v.mode]).toEqual([after, cursor, 'normal']);
