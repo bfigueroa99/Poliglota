@@ -2,7 +2,7 @@
 // El editor en pantalla y sus marcas de casillas (`marks`), que usa el Laberinto Vim para dibujar paredes y monedas.
 // Son opcionales: sin ellas, el buffer se dibuja igual que antes, y con ellas el texto y el cursor no cambian.
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { axeViolations } from '../test/utils';
@@ -355,5 +355,29 @@ describe('el modo reemplazar en pantalla', () => {
     expect(screen.getByText('NORMAL')).toBeInTheDocument();
     await user.keyboard('{Tab}');
     expect(editor).not.toHaveFocus();
+  });
+});
+
+describe('`:s///c` en pantalla (#207)', () => {
+  it('la barra pregunta en cada coincidencia, el lector de pantalla lo oye y las teclas responden', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<VimEditor start="uno dos uno" />);
+    const editor = screen.getByRole('textbox', { name: /Editor Vim/ });
+    editor.focus();
+    await user.keyboard(':s/uno/tres/gc{Enter}');
+    const ask = '¿Cambio «uno» por «tres»? y: sí · n: no · a: todas · l: esta y fin · q: fin';
+    expect(container.querySelector('.vim-msg')).toHaveTextContent(ask);
+    expect(await axeViolations(container)).toEqual([]);
+    await user.keyboard('n');
+    expect(container.querySelector('.vim-msg')).toHaveTextContent(ask);
+    expect(runs(container)).toEqual([
+      ['ch', 'uno dos '],
+      ['ch cur', 'u'],
+      ['ch', 'no'],
+    ]);
+    await waitFor(() => expect(container.querySelector('[aria-live="polite"].sr-only')).toHaveTextContent(ask));
+    await user.keyboard('y');
+    expect(container.querySelector('.vim-text')).toHaveTextContent('uno dos tres');
+    expect(container.querySelector('.vim-msg')).not.toHaveTextContent('¿Cambio');
   });
 });

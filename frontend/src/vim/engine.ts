@@ -8,7 +8,7 @@ import { isCharKey, keysToText, parseKeys, textToKeys } from './keys';
 import { afterSentence, sentenceMotion, sentenceObject } from './sentences';
 import { tagBlock } from './tags';
 import { currentSearch, matchSpans } from './gn';
-import { compilePattern, compileReplacement, escapeVimLiteral, expandReplacement, nextIndex } from './pattern';
+import { compilePattern, compileReplacement, type ReplPart, escapeVimLiteral, expandReplacement, nextIndex } from './pattern';
 import {
   blockSlice,
   bracketPair,
@@ -37,6 +37,7 @@ import {
   wordForward,
   wordObjectCount,
   wordObjectVisual,
+  showControl,
 } from './text';
 
 export type Mode = 'normal' | 'insert' | 'replace' | 'visual' | 'visual-line' | 'visual-block' | 'cmdline';
@@ -418,6 +419,19 @@ function withDelimiter(entry: string, kind: string): string {
   return body.replace(/[/?]/g, (ch, i: number) => (body[i - 1] === '\\' ? ch : ch === old ? kind : ch === kind ? `\\${ch}` : ch));
 }
 
+/** Una pregunta de `:` a medio responder. */
+interface Question {
+  /** Las teclas que la responden. */
+  keys: string[];
+  /** Lo que hace una respuesta: vuelve a preguntar (`'otra'`), termina con un paso y lo que seguía al `|`, o corta (null). */
+  answer: (key: string) => 'otra' | (() => void) | null;
+  /** Muestra la pregunta, y la quita antes de cada respuesta: lo que solo se muestra no queda en un paso de deshacer. */
+  show?: () => void;
+  unshow?: () => void;
+  /** Lo que seguía al `|`. */
+  rest?: string | null;
+}
+
 export class Vim {
   lines: string[];
   row = 0;
@@ -611,12 +625,8 @@ export class Vim {
   private exRow: number | null = null;
   /** Un `:s` cambió algo dentro del `:g` que corre: al terminar, el cursor va al primer no blanco (`global_need_beginline`). */
   private globalBeginline = false;
-  /**
-   * Un rango al revés fuera de `:g` espera su respuesta, como `ask_yesno` de Vim: la tecla siguiente, también la de una
-   * macro, dice si se da vuelta. Guarda el comando ya leído (sus direcciones no se vuelven a buscar) y lo que seguía al
-   * `|`.
-   */
-  private askSwap: { s: string; i: number; r1: number; r2: number; rest?: string | null } | null = null;
+  /** Lo que `:` preguntó (un rango al revés, `:s///c`): la tecla siguiente, también la de una macro, es la respuesta. */
+  private question: Question | null = null;
   /** Un comando de `:` dio un error: un `:g` se corta ahí, como en Vim (`emsg` con `global_busy`). */
   private exFailed = false;
   /** Lo que repite `@:`: la última línea de `:` que escribió el jugador, aunque haya fallado a mitad. */
@@ -655,6 +665,11 @@ export class Vim {
     return [...this.pending];
   }
 
+  /** Si `:` preguntó algo y espera la respuesta: el comando no terminó, y el texto puede mostrar un cambio a medias. */
+  get asking(): boolean {
+    return this.question !== null;
+  }
+
   get recording(): string | null {
     return this.macroRec?.reg ?? null;
   }
@@ -680,8 +695,8 @@ export class Vim {
     this.typed.push(key);
     this.budget = 20000;
     this.failed = false;
-    // Con la pregunta de un rango al revés, la `q` es una respuesta que no vale: se graba y la grabación sigue, como en Vim.
-    if (this.macroRec && !(this.mode === 'normal' && this.pending.length === 0 && key === 'q' && !this.askSwap)) {
+    // Con una pregunta de `:`, la `q` es una respuesta: se graba y la grabación sigue, como en Vim.
+    if (this.macroRec && !(this.mode === 'normal' && this.pending.length === 0 && key === 'q' && !this.question)) {
       this.macroRec.keys.push(key);
     }
     this.process(key);
@@ -699,7 +714,7 @@ export class Vim {
     if (--this.budget < 0) return;
     this.processDepth++;
     try {
-      if (this.askSwap) this.answerSwap(key);
+      if (this.question) this.answer(key);
       else this.dispatch(key);
       this.jumpChecked();
       this.afterCtrlO();
@@ -715,8 +730,8 @@ export class Vim {
    */
   private afterCtrlO(): void {
     const r = this.restartEdit;
-    // Mientras espera la respuesta de un rango al revés, el comando de `:` no terminó (`i<C-o>:4,2d<CR>y`).
-    if (!r || this.processDepth !== r.depth || this.askSwap) return;
+    // Mientras espera una respuesta, el comando de `:` no terminó (`i<C-o>:4,2d<CR>y`).
+    if (!r || this.processDepth !== r.depth || this.question) return;
     if (!r.armed) {
       r.armed = true;
       return;
@@ -4486,8 +4501,8 @@ export class Vim {
   }
 
   /**
-   * Una línea de `:`: sus comandos, separados por `|`, hasta el primero que falla o hasta un rango al revés, que
-   * pregunta y se guarda lo que sigue. `first` es un comando ya leído que va antes (el que se dio vuelta).
+   * Una línea de `:`: sus comandos, separados por `|`, hasta el primero que falla o hasta uno que pregunta,
+   * que se guarda lo que sigue. `first` es un comando ya leído que va antes (el rango que se dio vuelta).
    */
   private ex(input: string | null, first?: () => void): void {
     const outer = this.failed;
@@ -4509,8 +4524,8 @@ export class Vim {
       if (this.beeped) this.failed = false;
       beeped ||= this.beeped;
       this.beeped = false;
-      if (this.askSwap && this.askSwap.rest === undefined) {
-        this.askSwap.rest = next;
+      if (this.question && this.question.rest === undefined) {
+        this.question.rest = next;
         break;
       }
       rest = next;
@@ -4562,14 +4577,19 @@ export class Vim {
     this.exRange(s, i, r1, r2);
   }
 
-  /** La respuesta a la pregunta de un rango al revés: `y` lo da vuelta y sigue con la línea; `n`, Esc y Ctrl-c, no. */
-  private answerSwap(key: string): void {
-    const ask = this.askSwap!;
-    // Cualquier otra tecla se come y se vuelve a preguntar.
-    if (key !== 'y' && key !== 'n' && key !== 'Esc' && key !== 'C-c') return;
-    this.askSwap = null;
-    this.message = '';
-    if (key === 'y') this.runEx(() => this.ex(ask.rest ?? null, () => this.exRange(ask.s, ask.i, ask.r2, ask.r1)));
+  /** La respuesta a lo que preguntó `:`. Una tecla que no vale se come y la pregunta sigue. */
+  private answer(key: string): void {
+    const question = this.question!;
+    if (!question.keys.includes(key)) return;
+    question.unshow?.();
+    this.runEx(() => {
+      const then = question.answer(key);
+      if (then === 'otra') return;
+      this.question = null;
+      this.message = '';
+      if (then) this.ex(question.rest ?? null, then);
+    });
+    if (this.question === question) question.show?.();
   }
 
   /** Un comando de `:` con su rango ya leído: `s` es el comando entero e `i`, dónde termina el rango. */
@@ -4610,7 +4630,8 @@ export class Vim {
         return;
       }
       if (takesRange(rest, restRaw)) {
-        this.askSwap = { s, i, r1, r2 };
+        // El comando ya se leyó: sus direcciones no se vuelven a buscar. Con `n`, tampoco corre lo que sigue al `|`.
+        this.question = { keys: ['y', 'n', 'Esc', 'C-c'], answer: (key) => (key === 'y' ? () => this.exRange(s, i, r2, r1) : null) };
         this.message = 'Rango al revés: ¿lo doy vuelta? (y/n)';
         return;
       }
@@ -4737,11 +4758,8 @@ export class Vim {
           this.closeCmdline();
         }
         // Lo que quedó a medias se descarta, también un operador que esperaba su búsqueda (`:normal d/x`), un `<C-o>`
-        // que esperaba su comando y la pregunta de un rango al revés, que sin teclas se responde que no.
-        if (this.askSwap) {
-          this.askSwap = null;
-          this.message = '';
-        }
+        // que esperaba su comando y una pregunta, que sin teclas se responde con Esc.
+        if (this.question) this.answer('Esc');
         this.pending = [];
         this.searchOp = null;
         this.restartEdit = null;
@@ -5012,6 +5030,13 @@ export class Vim {
       } else if (!fl.includes('e')) this.fail();
       return;
     }
+    // Dos `c` se anulan. Dentro de un `:g` no pregunta: cambia todo.
+    if ((fl.match(/c/g)?.length ?? 0) % 2 === 1 && !this.inGlobal) {
+      if (this.askSubstitute(compiled.regex, parts, global, from, to) || fl.includes('e')) return;
+      this.message = `Patrón no encontrado: ${pat}`;
+      this.fail();
+      return;
+    }
     let changedRow = -1;
     let firstRow = -1;
     let total = 0;
@@ -5050,6 +5075,106 @@ export class Vim {
     this.setCursor([changedRow, this.inGlobal ? 0 : this.fnb(changedRow)]);
     this.noteChange([from, 0], [to, 0], [firstRow, 0]);
     if (this.inGlobal) this.globalBeginline = true;
+  }
+
+  /**
+   * `:s///c`: pregunta en cada coincidencia, con el cursor en ella (`y` la cambia, `n` no, `a` esta y todas las que
+   * quedan, `l` esta y termina; `q`, Esc y Ctrl-c terminan). Devuelve si había alguna. Lo que cambia entre dos teclas es
+   * un paso de deshacer, como en Vim, y una línea cambia entera al dejarla: hasta entonces solo se ve lo que lleva.
+   */
+  private askSubstitute(re: RegExp, parts: ReplPart[], global: boolean, from: number, last: number): boolean {
+    let to = last;
+    let row = from;
+    let spans: RegExpExecArray[] = [];
+    let k = 0;
+    /** La línea hasta lo último que se cambió, ya cambiada, y desde dónde sigue la original. */
+    let out = '';
+    let rest = 0;
+    let firstRow = -1;
+    let changedRow = -1;
+    /** El buffer de verdad mientras se muestra una línea a medio cambiar. */
+    let real: string[] | null = null;
+    let at: Pos = this.cursor;
+    /** La columna que buscan `j` y `k`: ir a una coincidencia no la cambia. */
+    const { want } = this;
+
+    const seek = (): boolean => {
+      for (; row <= to; row++) {
+        spans = substituteSpans(this.lines[row], re, global);
+        if (spans.length > 0) break;
+      }
+      [k, out, rest] = [0, '', 0];
+      return row <= to;
+    };
+    const take = (): void => {
+      const m = spans[k++];
+      out += this.lines[row].slice(rest, m.index) + expandReplacement(parts, [...m].map((x) => x ?? ''));
+      rest = m.index + m[0].length;
+      if (firstRow < 0) firstRow = row;
+      changedRow = row;
+    };
+    /** Deja la línea y anota lo que cambió: al deshacer, el cursor vuelve a la última pregunta que no la cambió. */
+    const leaveLine = (col: number): void => {
+      if (changedRow === row) {
+        this.exUndoAt ??= [row, col];
+        const lines = (out + this.lines[row].slice(rest)).split('\n');
+        this.splice(row, 1, ...lines);
+        row += lines.length - 1;
+        to += lines.length - 1;
+        changedRow = row;
+      }
+      row++;
+    };
+    const show = (): void => {
+      const m = spans[k];
+      const before = (out + this.lines[row].slice(rest, m.index)).split('\n');
+      at = [row + before.length - 1, before[before.length - 1].length];
+      if (changedRow === row) {
+        real = this.lines;
+        this.lines = [...real.slice(0, row), ...(out + real[row].slice(rest)).split('\n'), ...real.slice(row + 1)];
+      }
+      this.setCursor(at);
+      const now = expandReplacement(parts, [...m].map((x) => x ?? ''));
+      const short = (text: string) => showControl(text.length > 24 ? `${[...text].slice(0, 23).join('')}…` : text);
+      this.message = `¿Cambio «${short(m[0])}» por «${short(now)}»? y: sí · n: no · a: todas · l: esta y fin · q: fin`;
+    };
+
+    if (!seek()) return false;
+    this.setJump();
+    show();
+    this.question = {
+      keys: ['y', 'n', 'a', 'l', 'q', 'Esc', 'C-c'],
+      show,
+      unshow: () => {
+        this.lines = real ?? this.lines;
+        real = null;
+      },
+      answer: (key) => {
+        const stop = !'yna'.includes(key);
+        if (key === 'n') k++;
+        else if (key === 'y' || key === 'a' || key === 'l') take();
+        while (key === 'a' && k < spans.length) take();
+        if (!stop && k < spans.length) {
+          return 'otra';
+        }
+        leaveLine('yal'.includes(key) ? 0 : at[1]);
+        while (!stop && seek()) {
+          if (key !== 'a') return 'otra';
+          while (k < spans.length) take();
+          leaveLine(0);
+        }
+        return () => {
+          if (changedRow >= 0) this.noteChange([from, 0], [to, 0], [firstRow, 0]);
+          if (key === 'a') this.setCursor([changedRow, this.fnb(changedRow)]);
+          else if (key === 'y' || key === 'l') this.setCursor([changedRow, 0]);
+          else {
+            this.setCursor(at);
+            this.want = want;
+          }
+        };
+      },
+    };
+    return true;
   }
 
   private global(pattern: string, command: string, invert: boolean, from: number, to: number): void {
