@@ -222,6 +222,7 @@ class Translator {
   private branch(): string {
     const parts: string[] = [];
     let start = true;
+    let afterBreak = false;
     let atomMarks = this.marks.length;
     for (let t = this.peek(); t && !(t.op && (t.ch === '|' || t.ch === ')')); t = this.peek()) {
       this.i += t.length;
@@ -232,15 +233,15 @@ class Translator {
         start = true;
         continue;
       }
-      // `^` es el principio de la línea solo al empezar, y `*` después de él o al empezar es un asterisco.
-      const caret: boolean = t.ch === '^' && t.op && (start || this.magic === 'v');
+      // `^` es el principio de la línea solo al empezar o después de `\n`, y `*` después de él o al empezar es un asterisco.
+      const caret: boolean = t.ch === '^' && t.op && (start || afterBreak || this.magic === 'v');
       if (caret) {
         parts.push(this.lineStart());
         if (start && this.isOp('*')) {
           this.i += this.peek()!.length;
           parts.push('\\*');
         }
-        start = false;
+        start = afterBreak = false;
         continue;
       }
       if (!(t.op && '*+=?{@'.includes(t.ch))) atomMarks = this.marks.length;
@@ -250,6 +251,7 @@ class Translator {
       else if (t.op && !(t.ch === '^' || t.ch === '$' || (t.ch === '*' && start))) this.operator(t, parts);
       else parts.push(this.char(t.ch));
       start = false;
+      afterBreak = t.op && t.ch === 'n';
     }
     return parts.join('');
   }

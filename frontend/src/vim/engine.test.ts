@@ -5456,6 +5456,8 @@ describe('un patrón que pasa de línea (`\\n`, `\\_s`), comparado con Vim 9.1 (
     ['/^bar\\n<CR>x', 'fo\nbar foo\nbar,\n  uno', [0, 1]],
     ['/bar$\\n<CR>x', 'fo\nbar foo\nbar,\n  uno', [0, 1]],
     ['/\\n\\zsbar<CR>nx', 'foo\nbar foo\nar,\n  uno', [2, 0]],
+    ['/\\n^bar,<CR>x', 'foo\nbar fo\nbar,\n  uno', [1, 5]],
+    ['/o\\n^\\n<CR>x', 'fo\nbar foo\nbar,\n  uno', [0, 1]],
   ])('buscar: %s', (keys, text, cursor) => {
     const v = run(TEXT, keys, [0, 1]);
     expect([v.text, v.cursor]).toEqual([text, cursor]);
