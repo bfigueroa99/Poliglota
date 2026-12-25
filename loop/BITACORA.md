@@ -3050,3 +3050,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #349
 - Siguiente: de #207, `[[:alpha:]]` y lo que va dentro de `[]`, y `:s///c`
+
+## Loop 218 · QA · 2026-12-25
+- Qué: en el teléfono, un ejercicio ya no tapa sus propios controles. Con Tab, el pie fijo tapaba entero «Reportar un error en este ejercicio» y, en un reto largo, «Reiniciar» y «Ver solución»; ahora la página deja ese espacio al desplazarse. Y el área que se toca de «¿Necesitas ayuda?» cubría el borde de abajo del control de encima: ahora hay un margen.
+- Por qué: tocar cerca del borde de «Reiniciar» abría la ayuda y mandaba el ejercicio al repaso, y quien usa el teclado no veía dónde estaba (WCAG 2.4.11).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`.
+  - `npx playwright test movil objetivos lectura nivel --project=estatico`: `25 passed`. Con el CSS de antes, `2 failed`: «¿Necesitas ayuda?» tapa parte de «Tu respuesta», y el foco tapado en cuatro controles.
+  - Tras la revisión, `npx playwright test movil --project=estatico`: `6 passed`; la prueba de la pantalla baja falla (`ejercicio 4 (input)`) sin el arreglo de `Player.tsx`.
+  - Puerta, tras la revisión: `PUERTA VERDE · sello guardado`.
+  - Del Loop 217 faltó anotar su rojo de carga: `src/vim/engine.test.ts`, verde al repetirlo aislado.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio, Chromium). Un bloqueo, arreglado: tras una corrección, el campo del ejercicio siguiente se enfocaba con el alto del pie anterior, y en 375×553 la consigna quedaba fuera de la pantalla. También arreglado: la prueba con Tab dependía del reto del día, y ahora cubre la ayuda de un reto de Vim.
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, accessibility (su punto de foco visible, 2.4.11, y el del tamaño del toque llevaron a los dos fallos)
+- Issues: sin pedidos
+- PR: #350
