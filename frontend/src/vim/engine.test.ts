@@ -6778,3 +6778,69 @@ describe('Un registro antes de `.` y `".p` sin nada escrito (#207)', () => {
     expect([v.text, v.mode, v.cursor]).toEqual([after, mode, cursor]);
   });
 });
+
+describe('un cambio visual en un registro que solo se lee, como en Vim 9.1 (#207)', () => {
+  // `":`, `"%`, `".` y `"/` solo se leen: el borrado falla sin tocar el texto, pero `c` igual entra a insertar donde
+  // empieza la selección (por líneas, al principio de la primera; en un bloque, en su columna, y Esc copia lo escrito).
+  // Un `d` visual que pita igual queda como lo que repite `.`. Lo esperado sale de `loop.py vim`.
+  const A = 'foo bar baz';
+  const B = '  foo bar\n  baz qux\nend';
+  const C = 'foo bar baz qux';
+  it.each<[string, string, string, string, Pos]>([
+    [A, 'viw":cX<Esc>l', 'Xfoo bar baz', 'normal', [0, 1]],
+    [A, 'viw"%cX<Esc>l', 'Xfoo bar baz', 'normal', [0, 1]],
+    [A, 'viw".cX<Esc>l', 'Xfoo bar baz', 'normal', [0, 1]],
+    [A, 'viw"/cX<Esc>l', 'Xfoo bar baz', 'normal', [0, 1]],
+    [A, 'viw":c', 'foo bar baz', 'insert', [0, 0]],
+    [A, 'wviw":cXY<Esc>l', 'foo XYbar baz', 'normal', [0, 6]],
+    [A, 'wvh":cX<Esc>l', 'fooX bar baz', 'normal', [0, 4]],
+    [A, 'wviwo":cX<Esc>l', 'foo Xbar baz', 'normal', [0, 5]],
+    [A, 'wvj":cX<Esc>l', 'foo Xbar baz', 'normal', [0, 5]],
+    [A, 'wviw":sX<Esc>l', 'foo Xbar baz', 'normal', [0, 5]],
+    [A, 'wviw2":cX<Esc>l', 'foo Xbar baz', 'normal', [0, 5]],
+    [A, 'wviw":c<Esc>u', 'foo bar baz', 'normal', [0, 3]],
+    [A, 'wviw":cX<Esc>u', 'foo bar baz', 'normal', [0, 4]],
+    [A, 'wviw":cX<Esc>uu', 'foo bar baz', 'normal', [0, 4]],
+    [A, 'wviw":cX<Esc>u<C-r>', 'foo Xbar baz', 'normal', [0, 4]],
+    [A, 'wviw":cX<Esc>gvd', 'foo r baz', 'normal', [0, 4]],
+    [A, 'wviw":cX<Esc>w.l', 'foo Xbar lbaz', 'insert', [0, 10]],
+    [A, 'wviw":cX<Esc>w.Y<Esc>', 'foo Xbar Ybaz', 'normal', [0, 9]],
+    [A, 'wviw":cX<Esc>".p', 'foo XXbar baz', 'normal', [0, 5]],
+    [A, 'wviw":cX<Esc>`[', 'foo Xbar baz', 'normal', [0, 4]],
+    [A, 'wviw":cX<Esc>`]', 'foo Xbar baz', 'normal', [0, 5]],
+    [A, 'wviw":cX<Esc>gi', 'foo Xbar baz', 'insert', [0, 5]],
+    [B, 'wVj":cX<Esc>l', 'X  foo bar\n  baz qux\nend', 'normal', [0, 1]],
+    [B, 'wviw":CX<Esc>l', 'X  foo bar\n  baz qux\nend', 'normal', [0, 1]],
+    [B, 'wviw":SX<Esc>l', 'X  foo bar\n  baz qux\nend', 'normal', [0, 1]],
+    [B, 'wviw":RX<Esc>l', 'X  foo bar\n  baz qux\nend', 'normal', [0, 1]],
+    [B, 'wVj":c<Esc>w.w', '  wfoo bar\n  baz qux\nend', 'insert', [0, 3]],
+    [B, 'wviw":SXY<Esc>w.k', 'XY  kfoo bar\n  baz qux\nend', 'insert', [0, 5]],
+    [B, 'Vj":cX<Esc>j.Z<Esc>', 'X  foo bar\nZ  baz qux\nend', 'normal', [1, 0]],
+    [B, 'w<C-v>j":cX<Esc>l', '  Xfoo bar\n  Xbaz qux\nend', 'normal', [0, 3]],
+    [B, 'w<C-v>jl":sX<Esc>l', '  Xfoo bar\n  Xbaz qux\nend', 'normal', [0, 3]],
+    [B, 'w<C-v>j$":cX<Esc>l', '  Xfoo bar\n  Xbaz qux\nend', 'normal', [0, 3]],
+    [B, 'w<C-v>j":CX<Esc>l', '  Xfoo bar\n  Xbaz qux\nend', 'normal', [0, 3]],
+    [B, 'w<C-v>j":SX<Esc>l', 'X  foo bar\n  baz qux\nend', 'normal', [0, 1]],
+    [B, 'w<C-v>j":RX<Esc>l', 'X  foo bar\n  baz qux\nend', 'normal', [0, 1]],
+    [B, 'w<C-v>j":cX<Esc>u', '  foo bar\n  Xbaz qux\nend', 'normal', [0, 2]],
+    [B, 'w<C-v>j":cX<Esc>uu', '  foo bar\n  Xbaz qux\nend', 'normal', [0, 2]],
+    [B, 'w<C-v>j":cX<Esc>u<C-r>', '  Xfoo bar\n  Xbaz qux\nend', 'normal', [0, 2]],
+    [B, 'w<C-v>j":c<Esc>u', '  foo bar\n  baz qux\nend', 'normal', [0, 1]],
+    [B, 'w<C-v>j":cX<Esc>gvd', '  foo bar\n  baz qux\nend', 'normal', [0, 2]],
+    [B, 'w<C-v>j":cX<Left>Y<Esc>', '  YXfoo bar\n  YXbaz qux\nend', 'normal', [0, 2]],
+    [B, 'w<C-v>j":cXY<Esc>j0.Z<Esc>', '  XYfoo bar\nZ  XYbaz qux\nZend', 'normal', [1, 0]],
+    [B, 'w<C-v>j":cX<Esc>w.l', '  Xfoo lbar\n  Xbaz qux\nend', 'insert', [0, 8]],
+    [C, 'xviw":dw.', 'oo bar baz qux', 'normal', [0, 3]],
+    [C, 'xviw":xw.', 'oo bar baz qux', 'normal', [0, 3]],
+    [C, 'xviw":Dw.', 'oo bar baz qux', 'normal', [0, 3]],
+    [C, 'xV":dw.', 'oo bar baz qux', 'normal', [0, 3]],
+    [C, 'x<C-v>l":dw.', 'oo bar baz qux', 'normal', [0, 3]],
+    [C, 'x<C-v>l":Dw.', 'oo bar baz qux', 'normal', [0, 3]],
+    [C, 'xviw":dw.u', 'foo bar baz qux', 'normal', [0, 0]],
+    [C, 'xviw"%dw.', 'oo bar baz qux', 'normal', [0, 3]],
+    [C, 'xviw":yw.', 'oo ar baz qux', 'normal', [0, 3]],
+  ])('%j + %s', (text, keys, after, mode, cursor) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, mode, cursor]);
+  });
+});
