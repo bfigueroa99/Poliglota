@@ -3081,3 +3081,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #351
 - Siguiente: de #207, `d/$` deja la última letra en Vim y aquí la borra; y `:s///c`
+
+## Loop 220 · META · 2026-12-25
+- Qué: la puerta nombra en su última línea las pruebas que solo cayeron por la carga, y `cierre` no deja cerrar si la Verificación no las anota, también las de una puerta anterior de la misma rama.
+- Por qué: anotarlas era de memoria, y falló dos veces seguidas: el Loop 216 nombró otro archivo y el 217 lo olvidó. `loop.py salud` cuenta lo que dice la bitácora para decir qué prueba conviene acelerar.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`. `python3 -m unittest loop.test_loop`: `Ran 191 tests … OK`; la prueba nueva da `FAILED (failures=1)` con el `loop.py` de `dev`. Puerta, tras la revisión: `PUERTA VERDE · sello guardado`.
+- Rinde: loop
+- Revisión: subagente (`revisor-loop`, worktree propio, con casos sobre un repo de prueba). Un bloqueo, arreglado: `leer_bitacora` no leía los subpuntos, y `cierre` pedía anotar lo ya anotado ahí. También arreglado: se perdía el rojo de una puerta que no selló, y `cierre` podía cobrar el de otra iteración. Queda: la puerta reusada no repite los nombres, pero `cierre` los pide igual.
+- Modelos: contexto, puerta y cierre: comando; META: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, cazar-bugs (sus entradas de persistencia dieron dos casos: el sello reescrito por una segunda puerta y el que queda de la iteración anterior)
+- Issues: sin pedidos
+- PR: #352
+- Siguiente: META: `reclamar` y `contexto` tardan uno o dos minutos con más de 200 ramas `loop/N`
