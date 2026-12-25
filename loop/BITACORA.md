@@ -3158,6 +3158,8 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`.
   - Al azar contra Vim 9.1: `:s` 1000 de 1000, búsquedas 998 de 1000, `gn` 679 de 679. Los casos de iteraciones anteriores, sin cambios.
   - 50 casos en `engine.test.ts`, con lo que dejó Vim; sin el cambio, fallan. 5000 líneas, en menos de 2 s.
+  - En la primera puerta, antes de la revisión, rojo de carga: `src/vim/engine.test.ts`, `src/vim/pattern.test.ts` pasa aislado.
+  - Esa corrida no fue carga de la máquina: la sesión editaba esos módulos mientras corría. La puerta final no repitió ninguno.
   - Puerta, tras la revisión: `PUERTA VERDE · sello guardado`.
 - Rinde: producto
 - Revisión: subagente (`revisor-loop`), con 2650 casos. Arreglado: `:s` tomaba por principio de línea lo que acababa de unir; sin `g` seguía buscando; `gN` lanzaba un error con `\_s*`; `/\n\zs` se quedaba en la línea del cursor; `[\n]` buscaba la letra n. Quedan, por raros: `\u&` con el salto adelante, las marcas si el reemplazo agrega líneas y `gN` con dos saltos al final. `/\_.*zzz` sin coincidencias tarda 5,7 s con 3000 líneas.
