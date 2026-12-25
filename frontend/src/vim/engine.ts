@@ -2588,6 +2588,9 @@ export class Vim {
     const lc = this.restartEdit && this.changeBeforeCtrlO !== undefined ? this.changeBeforeCtrlO : this.lastChange;
     // Sin un cambio que repetir, `start_redo` falla y `nv_dot` pita: corta la macro, como cualquier otro error.
     if (!lc) return this.fail();
+    // Como `start_redo` de Vim: `.` después de `"1p` usa `"2p`, y así hasta `"9` (`"1pu.u.` recorre lo borrado). También
+    // al repetir un operador visual (`viw"1d.` borra a `"2`).
+    if (lc.reg && /^[1-8]$/.test(lc.reg)) lc.reg = String(Number(lc.reg) + 1);
     if (lc.visual) {
       this.repeatVisual(lc, lc.visual, typed);
       return;
@@ -2596,8 +2599,6 @@ export class Vim {
     // Con un registro escrito, Vim guarda la cuenta del `.` (`opcount`) mientras el registro sigue puesto, y la vuelve a
     // multiplicar por la que mete `start_redo`: `"a3.` sobre `dw` borra nueve palabras, y `.` después repite `"a9dw`.
     const n = typed !== null && count !== null ? Math.min(MAX_COUNT, count * count) : count ?? lc.count;
-    // Como `start_redo` de Vim: `.` después de `"1p` usa `"2p`, y así hasta `"9` (`"1pu.u.` recorre lo borrado).
-    if (lc.reg && /^[1-8]$/.test(lc.reg)) lc.reg = String(Number(lc.reg) + 1);
     const reg = lc.reg ?? typed;
     const keys = [...(reg ? ['"', reg] : []), ...(n !== null ? String(n).split('') : []), ...lc.keys];
     if (this.depth > 20) return;

@@ -6766,6 +6766,13 @@ describe('Un registro antes de `.` y `".p` sin nada escrito (#207)', () => {
     [F, '$x".gp.', 'foo bar baz qu', 'normal', [0, 13]],
     [F, 'qqx".gpxq', 'o bar baz qux', 'normal', [0, 1]],
     [F, 'x:norm ".gpx<CR>', 'oo bar baz qux', 'normal', [0, 1]],
+    [T, 'viw"1d.."2P', ' dores cuatro cinco seis', 'normal', [0, 2]],
+    [T, 'viwd"1.."2P', 's tres cuatro cinco seis', 'normal', [0, 2]],
+    [T, 'viwd"1.."1P', ' dores cuatro cinco seis', 'normal', [0, 2]],
+    [L, 'Vd"1.."2P', 'dos\ncuatro\ncinco', 'normal', [0, 0]],
+    [L, 'V"1d."2p', 'tres\nuno\ncuatro\ncinco', 'normal', [1, 0]],
+    [L, '<C-v>j"1d.."2P', 'n\no\ntres\ncuatro\ncinco', 'normal', [0, 0]],
+    [T, 'viw"8d.."9P', 's tres cuatro cinco seis', 'normal', [0, 2]],
   ])('%j + %s, como en Vim', (text, keys, after, mode, cursor) => {
     const v = run(text, keys);
     expect([v.text, v.mode, v.cursor]).toEqual([after, mode, cursor]);
