@@ -3093,3 +3093,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #352
 - Siguiente: META: `reclamar` y `contexto` tardan uno o dos minutos con más de 200 ramas `loop/N`
+
+## Loop 221 · ISSUE · 2026-12-25
+- Qué: `:s///c` pregunta en cada coincidencia, con el cursor en ella y lo cambiado a la vista: `y`, `n`, `a` (las que quedan), `l` (esta y fin), y `q`, Esc o Ctrl-c (fin). Lo que sigue al `|`, el deshacer por pasos, las macros, `&`, `g&` y las marcas quedan como en Vim. La pregunta de un rango al revés usa el mismo camino, y con una abierta un reto no se da por resuelto. La lección de `:s` nombra la `c`.
+- Por qué: #207. La `c` se aceptaba y se cambiaba todo sin preguntar: quien la practicaba aprendía otra cosa.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 190, backend: tests: 393, frontend: tests: 4535`.
+  - `loop.py vim --casos` (Vim 9.1): 1500 casos al azar de `:s///c` con respuestas al azar, 1481 iguales. 1197 de 1200 teclas comunes, 1090 de 1097 búsquedas y 424 de 424 reemplazos, igual que `dev`.
+  - `npx vitest run src/vim src/content`: 2308 pruebas en verde.
+  - Puerta, tras la revisión: `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio, unos 1500 casos contra Vim 9.1). Sin bloqueos. Arreglado: un reto se daba por resuelto con la pregunta abierta, la lección se contradecía con el deshacer, `u` dejaba el cursor en la columna 0, y faltaba la prueba en pantalla. Límites: dentro de `:g` no pregunta, `@:` con Esc sigue con lo del `|`, y `<C-o>@a` con una macro que deja la pregunta abierta vuelve a insertar.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, teach (su regla de una sola cosa por lección: la pregunta dice qué hace cada tecla, y la lección suma solo `y` y `n`)
+- Issues: #207
+- PR: #353
+- Siguiente: de #207, `d/$` deja la última letra en Vim y aquí la borra; y un ejercicio que se resuelva con `:s///c`
