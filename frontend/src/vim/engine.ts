@@ -1463,7 +1463,9 @@ export class Vim {
     }
     let p = from;
     for (let i = 0; i < n; i++) {
-      const next = forward ? matches.find((m) => cmpPos(m, p) > 0) : [...matches].reverse().find((m) => cmpPos(m, p) < 0);
+      // Lo que se encuentra después de la última letra (`/$`) cuenta como en ella, donde queda el cursor: si no, `n` no saldría de ahí.
+      const at = (m: Pos): Pos => (m[1] > 0 && m[1] === this.lines[m[0]].length ? [m[0], m[1] - widthBefore(this.lines[m[0]], m[1])] : m);
+      const next = forward ? matches.find((m) => cmpPos(at(m), p) > 0) : [...matches].reverse().find((m) => cmpPos(m, p) < 0);
       if (!next) this.searchWrapped = true;
       p = next ?? matches[forward ? 0 : matches.length - 1];
     }
@@ -4981,7 +4983,7 @@ export class Vim {
       this.fail();
       return;
     }
-    const compiled = compilePattern(fl.includes('i') ? `\\c${pat}` : fl.includes('I') ? `\\C${pat}` : pat, true);
+    const compiled = compilePattern(pat, true, fl.includes('i'));
     if (!compiled) {
       this.message = `Patrón inválido: ${pat}`;
       this.exFailed = true;
