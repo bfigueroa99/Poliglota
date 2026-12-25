@@ -1573,7 +1573,8 @@ export class Vim {
       if (n > 0) {
         if (c + widthAt(line, c) < line.length) c += widthAt(line, c);
         else if (r < this.last) [r, c] = [r + 1, 0];
-        else return { pos: [r, c], whole: false };
+        // Al final del texto queda después de la última letra: ahí parte lo que siga a un `;`.
+        else return { pos: [r, line.length], whole: false };
       } else if (c > 0) c -= widthBefore(line, c);
       else if (r > 0) {
         r -= 1;

@@ -5399,6 +5399,8 @@ describe('buscar algo sin letras (`$`, `^`, `x*`), comparado con Vim 9.1 (#207)'
     ['/^/e-1<CR>x', 'uno do\ntres\n\ncuatro', [0, 5]],
     ['/^$/e<CR>x', TEXT, [2, 0]],
     ['/^$/e+1<CR>x', 'uno dos\ntres\n\nuatro', [3, 0]],
+    ['d?^?e<CR>', 'uatro', [0, 0]],
+    ['2/x*/e<CR>x', 'unodos\ntres\n\ncuatro', [0, 3]],
   ])('lo que no tiene letras termina donde empieza: %s', (keys, text, cursor) => {
     const v = run(TEXT, keys, [0, 0]);
     expect([v.text, v.cursor]).toEqual([text, cursor]);
@@ -5410,7 +5412,17 @@ describe('buscar algo sin letras (`$`, `^`, `x*`), comparado con Vim 9.1 (#207)'
     ['/$/+1<CR>nx', TEXT, [2, 0]],
     ['/$/+1<CR>nnx', 'uno dos\ntres\n\nuatro', [3, 0]],
     ['2G/a*$/+1<CR>nx', 'uno dos\ntres\n\nuatro', [3, 0]],
+    ['d/o/;/^/e;/$<CR>', '\ncuatro', [0, 0]],
   ])('el `e` de una búsqueda encadenada, y `n` con un desplazamiento de líneas: %s', (keys, text, cursor) => {
+    const v = run(TEXT, keys, [0, 0]);
+    expect([v.text, v.cursor]).toEqual([text, cursor]);
+  });
+
+  it.each<[string, string, Pos]>([
+    ['d/tro/e+1;?.<CR>', '', [0, 0]],
+    ['/tro/e+1;?.<CR>x', 'uno dos\ntres\n\ncuatr', [3, 4]],
+    ['A<C-o>/tro/e+1<CR>Z<Esc>', 'uno dos\ntres\n\ncuatroZ', [3, 6]],
+  ])('un desplazamiento que pasa el final del texto queda después de la última letra: %s', (keys, text, cursor) => {
     const v = run(TEXT, keys, [0, 0]);
     expect([v.text, v.cursor]).toEqual([text, cursor]);
   });
