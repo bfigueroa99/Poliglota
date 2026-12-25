@@ -3243,3 +3243,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #362
 - Siguiente: dos registros seguidos (`"a".p`, `"_"ap`), como Vim, que se queda con el último
+
+## Loop 231 · ISSUE · 2026-12-25
+- Qué: dos o más registros seguidos (`"a".p`, `"_"ap`, `"x"ayiw`), en normal y en visual, como Vim: manda el último registro y las cuentas se multiplican todas (`2"a3"0p` pega seis veces), con el mismo tope de 9999. Un registro que no existe en medio (`"a"!x`) corta la cadena, y `"a"<Esc>` la cancela.
+- Por qué: #207, y el «Siguiente» del Loop 230. El segundo `"` caía como un comando inválido y la letra que venía después entraba a insertar: `"_"ap` escribía `p` en el texto.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 5532`.
+  - `loop.py vim --casos` (Vim 9.1): 400 secuencias al azar con dos y tres registros, cuentas en medio y `p`, `P`, `gp`, `y`, `d`, `c`, `~`, `.`, `u` y visual. Con el motor de `dev`, 292 distintas; con el cambio, 84, y las 84 dan lo mismo en el motor con un solo registro (el último, con la cuenta multiplicada): son diferencias de antes, como la cuenta antes de `v`/`V` (`3V`), `>>` con tabulador y `":cw`/`"/cw`, que Vim deja cambiar.
+  - 27 pruebas nuevas en `engine.test.ts` (25 casos con lo que dejó Vim, más `parseNormal` y el tope); con el motor de `dev` fallan 18 y pasan 9, que dan el mismo texto por casualidad (`yiw"_"0p`) o protegen de regresiones (`"a"<Esc>x`, `"a"!x`).
+  - En la puerta, rojo de carga: `src/screens/profile/DeleteAccount.test.tsx` pasa aislado.
+  - Puerta, tras la revisión: `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con unos 40 casos contra Vim 9.1 (`.`, macros, `:normal`, `<C-o>`, operador pendiente, `gv`, bloque). Nada que bloquee. Arreglado: ningún caso visual con dos registros y cuenta fallaba sin el cambio; van `yiwv2"a3"0p` y `yiwv3"_2"0p`. Quedan, de antes y con un solo registro: `dddd"ap.` repite `dd` (en Vim no hace nada), `V"=p` pega en vez de abrir la expresión y `v"%p` sale de visual.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (la revisión pidió un caso visual con cuentas); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, error-handling (revisar la cadena con un registro inválido o a medias dio el caso `"a"!x`); saltadas, auth-and-authorization (es el editor Vim, sin cuentas ni claves) y accessibility (no toca ninguna pantalla)
+- Issues: #207
+- PR: #363
+- Siguiente: una cuenta antes de `v`, `V` o `<C-v>` (`3V`, `2v`) que en Vim toma varias líneas o letras, y `":cw`, que Vim deja cambiar

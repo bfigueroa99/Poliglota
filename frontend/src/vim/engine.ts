@@ -306,15 +306,17 @@ function parseMotion(keys: string[], i: number): MotionParse {
 export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
   let [c1, i] = parseCount(keys, 0);
   let reg: string | null = null;
-  if (keys[i] === '"') {
+  // Como `nv_regname` de Vim, que vuelve a leer cuenta y registro: en `"a".p` o `2"a3"bp` manda el último registro
+  // y las cuentas se multiplican todas (`2"a3"0p` pega seis veces).
+  let count: number | null = c1;
+  while (keys[i] === '"') {
     if (i + 1 >= keys.length) return 'incomplete';
     reg = keys[i + 1];
     if (!/^[a-zA-Z0-9"_:/.-]$/.test(reg)) return 'invalid';
-    i += 2;
+    const [c2, j] = parseCount(keys, i + 2);
+    if (c2 !== null) count = Math.min(MAX_COUNT, (count ?? 1) * c2);
+    i = j;
   }
-  const [c2, j] = parseCount(keys, i);
-  i = j;
-  const count = c1 === null && c2 === null ? null : Math.min(MAX_COUNT, (c1 ?? 1) * (c2 ?? 1));
   if (i >= keys.length) return 'incomplete';
   const body = keys.slice(i);
   const k = keys[i];
@@ -3596,11 +3598,12 @@ export class Vim {
     const keys = this.pending;
     let [count, i] = parseCount(keys, 0);
     let reg: string | null = null;
-    if (keys[i] === '"') {
+    // La cuenta también puede ir después del registro (`"a3>`), y si hay varias se multiplican; con dos registros
+    // seguidos (`"_"bd`) manda el último, como en normal.
+    while (keys[i] === '"') {
       if (i + 1 >= keys.length) return;
       reg = keys[i + 1];
       i += 2;
-      // La cuenta también puede ir después del registro (`"a3>`), y si hay dos se multiplican, como en normal.
       const [c2, j] = parseCount(keys, i);
       if (c2 !== null) count = Math.min(MAX_COUNT, (count ?? 1) * c2);
       i = j;
