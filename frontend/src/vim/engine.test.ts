@@ -7557,3 +7557,51 @@ describe('`"_y` y `r<Esc>` en visual', () => {
     expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
   });
 });
+
+// Lo esperado sale de `loop.py vim` (Vim 9.1), caso por caso (#207).
+describe('`r` con una tecla especial en visual', () => {
+  // Una flecha, `<BS>` o `<Del>` cancelan el `r` y la selección sigue, como con `<Esc>`: `nv_replace` de Vim llama a
+  // `clearopbeep` sin salir del visual cuando la tecla no es un carácter. La tecla siguiente hace lo suyo sobre la misma
+  // selección.
+  it.each<[string, string, string, Pos, string]>([
+    ['abc def ghi\u000axyz uvw rst', 'vlr<Up>', 'abc def ghi\u000axyz uvw rst', [0, 1], 'visual'],
+    ['abc def ghi\u000axyz uvw rst', 'vlr<Up>d', 'c def ghi\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'vlr<BS>d', 'c def ghi\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'vlr<Down>x', 'c def ghi\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'vlr<Left>d', 'c def ghi\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'vlr<Right>d', 'c def ghi\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'vlr<Del>d', 'c def ghi\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'Vr<Up>d', 'xyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'vjr<BS>x', 'yz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', '<C-v>jr<Up>d', 'bc def ghi\u000ayz uvw rst', [0, 0], 'normal'],
+    // El pitido corta la macro: la selección sigue y lo que quedaba de la macro no corre (con `<Esc>`, sí).
+    ['abc def ghi\u000aXYZ UVW RST\u000amno pqr', 'qavlr<Up>dqj0@a', 'c def ghi\u000aXYZ UVW RST\u000amno pqr', [1, 1], 'visual'],
+    ['abc def ghi\u000aXYZ UVW RST\u000amno pqr', 'qavlr<BS>xqj0@a', 'c def ghi\u000aXYZ UVW RST\u000amno pqr', [1, 1], 'visual'],
+    ['abc def ghi\u000aXYZ UVW RST\u000amno pqr', 'qavlr<Del>xqj0@a', 'c def ghi\u000aXYZ UVW RST\u000amno pqr', [1, 1], 'visual'],
+    ['abc def ghi\u000aXYZ UVW RST\u000amno pqr', 'qa<C-v>jr<Up>dqj@a', 'bc def ghi\u000aYZ UVW RST\u000amno pqr', [2, 0], 'visual-block'],
+    ['abc def ghi\u000aXYZ UVW RST\u000amno pqr', 'qavlr<Esc>xqj0@a', 'c def ghi\u000aZ UVW RST\u000amno pqr', [1, 0], 'normal'],
+  ])('%j + %s', (text, keys, after, end, mode) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
+  });
+
+  // `<Tab>` y `<CR>` sí son caracteres: por caracteres y por líneas, cada uno de la selección pasa a ser un tab o un
+  // `\r`, sin partir la línea (en visual, `nv_replace` no trata `<CR>` aparte; eso es solo del `r` en normal).
+  it.each<[string, string, string, Pos, string]>([
+    ['abc def ghi\u000axyz uvw rst', 'vlr<Tab>', '\u0009\u0009c def ghi\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'vlr<CR>', '\u000d\u000dc def ghi\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'vlr<C-i>', '\u0009\u0009c def ghi\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'vlr<C-m>', '\u000d\u000dc def ghi\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'Vr<Tab>', '\u0009'.repeat(11) + '\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'vjr<CR>', '\u000d'.repeat(11) + '\u000a\u000dyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', '3vr<CR>', '\u000d\u000d\u000d def ghi\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'vlr<Tab>u', 'abc def ghi\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'vlr<Tab>gv', '\u0009\u0009c def ghi\u000axyz uvw rst', [0, 1], 'visual'],
+    // En un bloque, `<Tab>` también: un tab por línea del bloque.
+    ['abc def ghi\u000axyz uvw rst', '<C-v>jr<Tab>', '\u0009bc def ghi\u000a\u0009yz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', '<C-v>jr<C-i>', '\u0009bc def ghi\u000a\u0009yz uvw rst', [0, 0], 'normal'],
+  ])('%j + %s', (text, keys, after, end, mode) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
+  });
+});

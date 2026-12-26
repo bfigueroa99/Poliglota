@@ -557,6 +557,19 @@ function literalKeys(ch: string, raw: boolean): string[] {
   return ['C-v', ...String(ch.codePointAt(0)).padStart(3, '0')];
 }
 
+/** Las teclas que cancelan un `r` en visual y dejan la selección, como `<Esc>`: no son un carácter (#207). */
+const KEEP_ON_REPLACE = new Set(['BS', 'Del', 'Left', 'Right', 'Up', 'Down']);
+
+/**
+ * El carácter que pone `r` en visual con una tecla: ella misma si es un carácter, un tab con `<Tab>` o `<C-i>` y, si
+ * `cr`, un `\r` con `<CR>` (por caracteres y por líneas no parte la línea, como `nv_replace` de Vim en visual).
+ */
+function replaceChar(key: string, cr: boolean): string {
+  if (key === 'Tab' || key === 'C-i') return '\t';
+  if (cr && key === 'CR') return '\r';
+  return key;
+}
+
 export class Vim {
   lines: string[];
   row = 0;
@@ -4488,15 +4501,17 @@ export class Vim {
       if (rest < 2) return;
       // `r<Esc>` cancela el `r` y deja la selección, como `normal_cmd` de Vim (`ca.nchar == ESC`: `clearop` sin salir del
       // visual).
-      if (keys[i + 1] === 'Esc') {
+      // Una flecha, `<BS>` o `<Del>` también, pero pitan (`nv_replace`, `clearopbeep`): el pitido corta la macro.
+      if (keys[i + 1] === 'Esc' || KEEP_ON_REPLACE.has(keys[i + 1])) {
         done();
+        if (keys[i + 1] !== 'Esc') this.beep();
         return;
       }
       const lit = this.visualLiteral(keys, i);
       if (lit === 'incomplete') return;
       done();
       if (lit === 'invalid') return;
-      this.visualReplace(lit?.ch ?? keys[i + 1]);
+      this.visualReplace(lit?.ch ?? replaceChar(keys[i + 1], true));
       if (lit && lit.next < keys.length) this.ungot.push(...keys.slice(lit.next));
       return;
     }
@@ -4620,8 +4635,10 @@ export class Vim {
       this.pending = [];
       if (lit === 'invalid') return true;
       // `r<Esc>` no reemplaza: la selección sigue, como en Vim.
-      const ch = lit?.ch ?? keys[1];
+      // `<Tab>` pone un tab por columna; `<CR>` en un bloque parte las líneas en Vim, y aquí todavía no reemplaza.
+      const ch = lit?.ch ?? replaceChar(keys[1], false);
       if (isCharKey(ch)) this.blockOperator('r', null, { ch });
+      else if (!lit && KEEP_ON_REPLACE.has(ch)) this.beep();
       if (lit && lit.next < keys.length) this.ungot.push(...keys.slice(lit.next));
       return true;
     }
