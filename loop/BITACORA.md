@@ -3522,3 +3522,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #380
 - Siguiente: la `q` en normal dentro de `@`, que en Vim no graba ni espera un registro (`qcxq` en `@b`); un objeto de texto inválido en visual (`viZ`, `ab` sin paréntesis) que en Vim falla y corta la macro; un `j` que no baja en bloque dentro de una macro; `:normal` que termina en visual, que en Vim deja la selección; `"bq` en normal, que en Vim cierra la grabación; `r` con un Ctrl en visual (`vlr<C-a>`, `vlr<C-h>`); `vlr<C-j>` y `<C-v>jr<CR>`; la columna del cursor tras `gv` después de reemplazar con un carácter ancho; un error dentro de `:g/…/norm` que corta el `:g`; `g-`, `g+` y `:undo N`; y lo del Loop 236
+
+## Loop 249 · ISSUE · 2026-12-26
+- Qué: la `q` en normal mientras corre un registro (`@`) no graba, no cierra y no espera un registro, como `reg_executing` de Vim (`qcxq` en `@b` deja a la `c` como comando; grabando por fuera, la `q` de adentro no cierra). Grabando, una `q` con cuenta o registro delante (`2q`, `"bq`, `"_q`, `"qq`) cierra la grabación y el prefijo queda en el registro (`qax"bq` guarda `x"b`), como `normal_cmd_needs_more_chars` y `nv_record`. `@:` ya no cuenta como registro en curso: un `:normal` corrido con `@:` graba y cierra con `q`, en normal y en visual.
+- Por qué: #207, y el «Siguiente» del Loop 248 (la `q` en normal dentro de `@`, `qcxq` en `@b`; `"bq` en normal, que en Vim cierra la grabación). Lo demás de ese «Siguiente» queda para otra iteración.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 6455`.
+  - `loop.py vim --casos` (Vim 9.1): 8 casos dirigidos y 10 de borde; 200 casos al azar (un registro `b` con `q`, `x`, `l`, `w`, `2`, `d` corrido con `@b`, y grabaciones con `qa`, `"bq`, `2q`, `"b2q`, `@a`, `@@`, `u`): con el motor de `dev`, 36 distintos; con el arreglo, ninguno. De los de borde queda distinto `qaxgqx@a` (el motor no tiene `gq`), que ya era distinto en `dev`.
+  - 19 casos nuevos en `engine.test.ts` con lo que dejó Vim; con el `engine.ts` de `dev` fallan 12 de las 13 primeras pruebas.
+  - Puerta: `verificar: VERDE (163 s)` con `PUERTA VERDE · sello guardado`; tras el arreglo de la revisión, `verificar: VERDE (169 s)`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con casos propios contra Vim 9.1 (prefijos, `@` anidados, `:normal`, `<C-o>` en insertar, `.` y `u`). Un hallazgo arreglado: `@:` subía el contador de registros en curso y la `q` de un `:normal` corrido con `@:` dejaba de grabar (`:norm qcxq<CR>@:`), y el mismo arreglo dejó como Vim la `q` en visual con `@:`. Quedan distintos de Vim, de antes: `<C-o>q` sin prefijo guarda el `<C-o>` en el registro; `gq` grabando; los bytes especiales de `r<C-v>65` en el registro.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (la revisión encontró `@:`); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, cazar-bugs (bordes de la `q` contra Vim: `"_q`, `"qq`, `dq`, `gq`, `:normal "bq`, `2q` dentro de `@`); saltada, product-lens (un borde del editor, sin decisión de producto)
+- Issues: #207
+- PR: #381
+- Siguiente: `<C-o>q` sin prefijo, que en Vim no deja el `<C-o>` en el registro (`qaix<C-o>qy<Esc>"ap`); `gq` como operador; un objeto de texto inválido en visual (`viZ`) que en Vim falla y corta la macro; un `j` que no baja en bloque dentro de una macro; `:normal` que termina en visual, que en Vim deja la selección; `r` con un Ctrl en visual (`vlr<C-a>`); `vlr<C-j>` y `<C-v>jr<CR>`; la columna tras `gv` después de reemplazar con un carácter ancho; un error dentro de `:g/…/norm` que corta el `:g`; `g-`, `g+` y `:undo N`
