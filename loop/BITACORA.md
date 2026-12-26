@@ -3413,3 +3413,20 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #373
 - Siguiente: `<C-v><C-h>` (que el motor lee como Backspace) y `<C-l>`, `<C-z>` y `<C-\>` al insertar, que Vim escribe; `<C-q>` en normal, que en Vim abre el visual por bloque; `^V` en el reemplazo de `:s` (`<C-r>.` de un `ia<C-v>x41`); un error dentro de `:g/…/norm` que corta el `:g`; el cursor tras `:s` con un salto literal en el reemplazo; `g-`, `g+` y `:undo N`; y lo del Loop 236 (`:normal dd` con `U` y el cursor de un `X`, `D`, `Y` o `V…d` visual rechazado)
+
+## Loop 242 · ISSUE · 2026-12-26
+- Qué: `<C-q>` en normal y en visual es `<C-v>`, como en Vim (`nv_cmds` los manda los dos a `nv_visual`). En normal abre el visual por bloque, con cuenta, registro, `gv`, `.`, macros y `<C-o>`. En visual cambia a bloque, o sale si ya lo era. En una macro se guarda tal cual (`^Q`). `parseNormal` lo lee como `<C-v>` y `visualKey` lo trata igual. Antes el motor lo ignoraba: `<C-q>jlx` borraba una letra. `docs/CONTENIDO.md` dice que vale en las soluciones y en `:normal`, porque el editor de la app deja Ctrl+q al navegador.
+- Por qué: #207, y el «Siguiente» del Loop 241 (`<C-q>` en normal, que en Vim abre el visual por bloque). Lo demás de ese «Siguiente» queda para otra iteración.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 6214`.
+  - `loop.py vim --casos` (Vim 9.1): 600 casos al azar con `<C-q>` en normal, en visual, tras operadores y en macros. Con el motor de `dev` había 306 distintos de Vim; con la rama quedan 140, y los 140 son iguales a los que da el mismo caso con `<C-v>`: el operador forzado por bloque (`d<C-v>j`, 98) y `:let` en las macros.
+  - 23 bordes de `<C-q>` como argumento (`r`, `f`, `m`, `"`, `g`, `z`, `@`, `q`, cuentas, `<C-o>`). Con `dev` había 13 distintos y con la rama quedan 2, `r<C-q>x` y `2d<C-q>jx`, que también lo son con `<C-v>`.
+  - 22 casos nuevos en `engine.test.ts`, con lo que dejó Vim. Con el `engine.ts` de `dev` fallan los 22.
+  - Mutaciones: sin el arreglo en `visualKey` fallan 3; sin el arreglo en `parseNormal`, 17.
+  - Puerta: `verificar: VERDE (164 s)` con `PUERTA VERDE · sello guardado`; tras el arreglo de la revisión, `verificar: VERDE (152 s)`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con los 22 casos y otros 35 propios contra Vim 9.1, todos iguales, y sin regresiones en insertar, reemplazar, la línea de comandos ni `:normal`. Arreglé dos hallazgos: los casos `l<C-q>v` y ``<C-q>jl<C-c>`>`` pasaban también sin el cambio, y la doc no decía que `VimEditor` no toma Ctrl+q. Quedan tres menores para después: `<C-w><C-q>` abre el bloque, porque el motor no tiene `<C-w>` (le pasaba igual a `<C-w><C-v>`); `r<C-v>` no lee un carácter literal; y `d<C-v>j` no fuerza el bloque.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (la revisión encontró dos casos que no probaban el cambio); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, cazar-bugs, de reserva (23 bordes de `<C-q>` como argumento de otros comandos); saltada, design-critique (el cambio es del motor y no toca ninguna pantalla)
+- Issues: #207
+- PR: #374
+- Siguiente: el operador forzado por bloque (`d<C-v>j`, `y<C-q>jP`, `g~<C-v>e`), que es lo que más difiere de Vim con `<C-v>`; `r<C-v>` con un carácter literal (`r<C-v>065`); `<C-v><C-h>`, que el motor lee como Backspace, y `<C-l>`, `<C-z>` y `<C-\>` al insertar, que Vim escribe; un error dentro de `:g/…/norm` que corta el `:g`; el cursor tras `:s` con un salto literal en el reemplazo; `g-`, `g+` y `:undo N`; y lo del Loop 236
