@@ -668,6 +668,8 @@ export class Vim {
   /** La tecla que se procesa salió de `ungot`. */
   private fromUngot = false;
   private recordingChange: Change | null = null;
+  /** Cuántos registros (`@`) se están ejecutando, uno dentro de otro: `:normal` no cuenta. */
+  private executingReg = 0;
   private lastChange: Change | null = null;
   private lastFind: { cmd: string; ch: string } | null = null;
   private lastSearch: { pattern: string; forward: boolean; offset?: SearchOffset } | null = null;
@@ -967,16 +969,20 @@ export class Vim {
     }
   }
 
+  /** Cierra la grabación de la macro y la guarda en su registro. Con `dropQ`, la última `q` grabada no es de la macro. */
+  private stopRecording(dropQ: boolean): void {
+    const { reg, keys } = this.macroRec!;
+    this.recordRegister(reg, keysToText(dropQ && keys.at(-1) === 'q' ? keys.slice(0, -1) : keys));
+    this.macroRec = null;
+    this.message = '';
+  }
+
   private normalKey(key: string): void {
     if (this.pending.length === 0) this.message = '';
     if (this.macroRec && this.pending.length === 0 && key === 'q') {
-      const { reg } = this.macroRec;
       // Una `q` devuelta (la que cortó la cuenta de `qar<C-v>65q`) ya se grabó al teclearla con el `r` a medias: no es
       // de la macro, como el `last_recorded_len` que quita `get_recorded` de Vim.
-      const keys = this.fromUngot && this.macroRec.keys.at(-1) === 'q' ? this.macroRec.keys.slice(0, -1) : this.macroRec.keys;
-      this.recordRegister(reg, keysToText(keys));
-      this.macroRec = null;
-      this.message = '';
+      this.stopRecording(this.fromUngot);
       return;
     }
     // Cancelar un comando a medias (`d<Esc>`) no es un error: la macro sigue. Tras `r<C-v>`, Esc y Ctrl+c son el
@@ -3206,6 +3212,7 @@ export class Vim {
     const outerSync = this.syncAt;
     if (this.depth === 0 && this.grouping === 0) this.syncAt = start;
     this.depth++;
+    this.executingReg++;
     const outerCut = this.macroCut;
     this.macroCut = null;
     // Como en Vim, el primer comando que falla corta la macro: así `999@a` se detiene al final del archivo.
@@ -3216,6 +3223,7 @@ export class Vim {
       }
     }
     this.depth--;
+    this.executingReg--;
     if (this.depth === 0 && this.grouping === 0) this.syncAt = outerSync;
     const cut = this.macroCut;
     // Un corte de la macro de adentro también corta la de afuera (`@b` con `u` dentro de `@a`).
@@ -4372,6 +4380,38 @@ export class Vim {
     if (k === 'C-a' || k === 'C-x' || (k === 'g' && (keys[i + 1] === 'C-a' || keys[i + 1] === 'C-x'))) {
       done();
       this.visualAddSub(k === 'g' ? 'g' + keys[i + 1] : k, count ?? 1);
+      return;
+    }
+    // `q` en visual es la de normal (`nv_record` de Vim): cierra la grabación y la selección sigue (`qqvq@q` graba `v`),
+    // o abre una con el registro siguiente y graba lo que se haga con la selección (`vqad`).
+    if (k === 'q') {
+      // Mientras corre un registro (`@`, no `:normal`), Vim no graba ni cierra (`reg_executing`), y la `q` no espera
+      // el registro: `vqcd` dentro de `@b` no abre nada y la `c` sigue siendo un comando.
+      if (this.executingReg > 0) {
+        done();
+        return;
+      }
+      if (this.macroRec) {
+        done();
+        // Fuera de normal, `feed` ya grabó esta `q`: no es de la macro.
+        this.stopRecording(true);
+        return;
+      }
+      if (rest < 2) return;
+      done();
+      const arg = keys[i + 1];
+      if (/^[a-z0-9"]$/i.test(arg)) {
+        this.macroRec = { reg: arg, keys: [] };
+        this.message = `grabando @${arg}`;
+      }
+      return;
+    }
+    // `@` también (`nv_at`): las teclas del registro llegan a la selección, con la cuenta (`vl@q`, `vl2@q`, `vl@@`).
+    if (k === '@') {
+      if (rest < 2) return;
+      done();
+      const arg = keys[i + 1];
+      this.playMacro(arg === '@' ? this.lastMacro : arg, count ?? 1);
       return;
     }
     if (this.mode === 'visual-block' && this.blockKey(keys.slice(i), reg, count)) return;
