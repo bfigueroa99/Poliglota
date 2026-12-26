@@ -7454,4 +7454,11 @@ describe('`r<C-v>` y `r<C-q>` con un carácter literal, comparados con Vim 9.1 (
     const v = run(text, keys);
     expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
   });
+
+  it('la `q` que corta la cuenta y cierra la grabación no queda en la macro', () => {
+    // En Vim, `get_recorded` quita la `q` que detuvo la grabación. Aquí no se compara con `loop.py vim`: al grabar
+    // alrededor de `r<C-v>`, Vim mete una tecla de espera (`<80><fd>a`) en el registro.
+    const v = run('abcd\u000aefgh', 'qbr<C-v>65qG:put b<CR>');
+    expect(v.text).toBe('Abcd\u000aefgh\u000ar\u001665');
+  });
 });

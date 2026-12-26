@@ -652,6 +652,8 @@ export class Vim {
   private insertRegPending: 'none' | 'reg' | 'literal' = 'none';
   /** Teclas que un comando leyó de más y devolvió, como `vungetc` de Vim: la que cortó la cuenta de `r<C-v>65l`. */
   private ungot: string[] = [];
+  /** La tecla que se procesa salió de `ungot`. */
+  private fromUngot = false;
   private recordingChange: Change | null = null;
   private lastChange: Change | null = null;
   private lastFind: { cmd: string; ch: string } | null = null;
@@ -893,7 +895,14 @@ export class Vim {
       this.emptyAtKey = outerEmpty;
     }
     const back = this.ungot.splice(0);
-    for (const k of back) this.process(k);
+    for (const k of back) {
+      this.fromUngot = true;
+      try {
+        this.process(k);
+      } finally {
+        this.fromUngot = false;
+      }
+    }
   }
 
   /** El buffer es el vacío de Vim (`ML_EMPTY`): se borraron todas sus líneas y nada lo cambió después. */
@@ -948,7 +957,10 @@ export class Vim {
   private normalKey(key: string): void {
     if (this.pending.length === 0) this.message = '';
     if (this.macroRec && this.pending.length === 0 && key === 'q') {
-      const { reg, keys } = this.macroRec;
+      const { reg } = this.macroRec;
+      // Una `q` devuelta (la que cortó la cuenta de `qar<C-v>65q`) ya se grabó al teclearla con el `r` a medias: no es
+      // de la macro, como el `last_recorded_len` que quita `get_recorded` de Vim.
+      const keys = this.fromUngot && this.macroRec.keys.at(-1) === 'q' ? this.macroRec.keys.slice(0, -1) : this.macroRec.keys;
       this.recordRegister(reg, keysToText(keys));
       this.macroRec = null;
       this.message = '';
