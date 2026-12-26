@@ -376,6 +376,8 @@ export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
     return { ...base, motion: m.motion, arg: m.arg };
   }
 
+  // En normal, `<C-q>` es `<C-v>` (`nv_cmds` de Vim los manda los dos a `nv_visual`): abre el visual por bloque.
+  if (k === 'C-q') return { reg, count, body, action: 'C-v' };
   if (SIMPLE_ACTIONS.has(k)) return { reg, count, body, action: k };
   if (ARG_ACTIONS.has(k)) {
     if (i + 1 >= keys.length) return 'incomplete';
@@ -4199,7 +4201,8 @@ export class Vim {
       this.want = this.screenCol();
       return;
     }
-    if (k === 'v' || k === 'V' || k === 'C-v') {
+    // `<C-q>` es `<C-v>` también en visual: cambia a bloque, o sale si ya lo era.
+    if (k === 'v' || k === 'V' || k === 'C-v' || k === 'C-q') {
       done();
       const target: Mode = k === 'v' ? 'visual' : k === 'V' ? 'visual-line' : 'visual-block';
       if (this.mode === target) this.exitVisual();
