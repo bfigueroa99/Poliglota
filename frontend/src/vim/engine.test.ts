@@ -7574,6 +7574,12 @@ describe('`r` con una tecla especial en visual', () => {
     ['abc def ghi\u000axyz uvw rst', 'Vr<Up>d', 'xyz uvw rst', [0, 0], 'normal'],
     ['abc def ghi\u000axyz uvw rst', 'vjr<BS>x', 'yz uvw rst', [0, 0], 'normal'],
     ['abc def ghi\u000axyz uvw rst', '<C-v>jr<Up>d', 'bc def ghi\u000ayz uvw rst', [0, 0], 'normal'],
+    // El pitido corta la macro: la selección sigue y lo que quedaba de la macro no corre (con `<Esc>`, sí).
+    ['abc def ghi\u000aXYZ UVW RST\u000amno pqr', 'qavlr<Up>dqj0@a', 'c def ghi\u000aXYZ UVW RST\u000amno pqr', [1, 1], 'visual'],
+    ['abc def ghi\u000aXYZ UVW RST\u000amno pqr', 'qavlr<BS>xqj0@a', 'c def ghi\u000aXYZ UVW RST\u000amno pqr', [1, 1], 'visual'],
+    ['abc def ghi\u000aXYZ UVW RST\u000amno pqr', 'qavlr<Del>xqj0@a', 'c def ghi\u000aXYZ UVW RST\u000amno pqr', [1, 1], 'visual'],
+    ['abc def ghi\u000aXYZ UVW RST\u000amno pqr', 'qa<C-v>jr<Up>dqj@a', 'bc def ghi\u000aYZ UVW RST\u000amno pqr', [2, 0], 'visual-block'],
+    ['abc def ghi\u000aXYZ UVW RST\u000amno pqr', 'qavlr<Esc>xqj0@a', 'c def ghi\u000aZ UVW RST\u000amno pqr', [1, 0], 'normal'],
   ])('%j + %s', (text, keys, after, end, mode) => {
     const v = run(text, keys);
     expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);

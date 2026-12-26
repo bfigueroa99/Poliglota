@@ -4501,9 +4501,10 @@ export class Vim {
       if (rest < 2) return;
       // `r<Esc>` cancela el `r` y deja la selección, como `normal_cmd` de Vim (`ca.nchar == ESC`: `clearop` sin salir del
       // visual).
-      // Una flecha, `<BS>` o `<Del>` hacen lo mismo: no son un carácter (`nv_replace`, `clearopbeep`).
+      // Una flecha, `<BS>` o `<Del>` también, pero pitan (`nv_replace`, `clearopbeep`): el pitido corta la macro.
       if (keys[i + 1] === 'Esc' || KEEP_ON_REPLACE.has(keys[i + 1])) {
         done();
+        if (keys[i + 1] !== 'Esc') this.beep();
         return;
       }
       const lit = this.visualLiteral(keys, i);
@@ -4637,6 +4638,7 @@ export class Vim {
       // `<Tab>` pone un tab por columna; `<CR>` en un bloque parte las líneas en Vim, y aquí todavía no reemplaza.
       const ch = lit?.ch ?? replaceChar(keys[1], false);
       if (isCharKey(ch)) this.blockOperator('r', null, { ch });
+      else if (!lit && KEEP_ON_REPLACE.has(ch)) this.beep();
       if (lit && lit.next < keys.length) this.ungot.push(...keys.slice(lit.next));
       return true;
     }
