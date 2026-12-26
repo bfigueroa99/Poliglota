@@ -4484,8 +4484,12 @@ export class Vim {
     }
     if (k === 'r') {
       if (rest < 2) return;
+      const lit = this.visualLiteral(keys, i);
+      if (lit === 'incomplete') return;
       done();
-      this.visualReplace(keys[i + 1]);
+      if (lit === 'invalid') return;
+      this.visualReplace(lit?.ch ?? keys[i + 1]);
+      if (lit && lit.next < keys.length) this.ungot.push(...keys.slice(lit.next));
       return;
     }
     if (k === '/' || k === '?') {
@@ -4603,9 +4607,14 @@ export class Vim {
     }
     if (k === 'r') {
       if (keys.length < 2) return true;
+      const lit = this.visualLiteral(keys, 0);
+      if (lit === 'incomplete') return true;
       this.pending = [];
+      if (lit === 'invalid') return true;
       // `r<Esc>` no reemplaza: la selección sigue, como en Vim.
-      if (isCharKey(keys[1])) this.blockOperator('r', null, { ch: keys[1] });
+      const ch = lit?.ch ?? keys[1];
+      if (isCharKey(ch)) this.blockOperator('r', null, { ch });
+      if (lit && lit.next < keys.length) this.ungot.push(...keys.slice(lit.next));
       return true;
     }
     if (k === 'J' || (k === 'g' && keys[1] === 'J')) {
@@ -4697,7 +4706,10 @@ export class Vim {
       if (op === 'd' || op === 'c') next = before + after;
       else if (op === 'r') {
         const cells = Math.min(right, screenAt(line, line.length) - 1) - left + 1;
-        const wide = screenAt(opts.ch!, opts.ch!.length);
+        // Como `op_replace` de Vim, que solo mira si `mb_char2cells` pasa de 1: un carácter de control (`^[`, `^M`, un
+        // tab o el NUL de `r<C-v>000`) ocupa una columna del bloque, aunque en la línea se vea más ancho, y uno que se ve
+        // como `<85>` cuenta dos, como un emoji.
+        const wide = opts.ch! < ' ' || opts.ch! === '\x7f' ? 1 : screenAt(opts.ch!, opts.ch!.length) > 1 ? 2 : 1;
         // Uno de dos columnas entra la mitad de las veces; un espacio completa lo que sobra si la línea pasa del bloque.
         const rest = right !== Infinity && screenAt(line, line.length) > right ? cells % wide : 0;
         next = before + opts.ch!.repeat(Math.floor(cells / wide)) + ' '.repeat(rest) + after;
@@ -5340,6 +5352,17 @@ export class Vim {
     const cols = lines === 1 ? end - screenAt(this.lines[sel.start[0]], sel.start[1]) + 1 : end;
     const eol = !sel.linewise && this.want === Infinity;
     return { op, linewise: sel.linewise, lines, cols, ...(eol ? { eol } : {}) };
+  }
+
+  /**
+   * El carácter de un `r<C-v>` o `r<C-q>` en visual, con `keys[at]` en el `r` (`literalArg`): `vlr<C-v>065` pone una `A`
+   * en cada carácter de la selección, como en Vim. null si el `r` no lleva `<C-v>`. Una tecla sin código
+   * (`vlr<C-v><Left>`) es `invalid`: no reemplaza y la selección sigue, como con `r<Esc>`. La tecla que cortó la cuenta
+   * (`vlr<C-v>65l`) hace lo suyo después, ya en normal.
+   */
+  private visualLiteral(keys: string[], at: number): { ch: string; next: number } | 'incomplete' | 'invalid' | null {
+    if (keys[at + 1] !== 'C-v' && keys[at + 1] !== 'C-q') return null;
+    return literalArg(keys, at + 2);
   }
 
   private visualReplace(ch: string, undoAt?: Pos): void {

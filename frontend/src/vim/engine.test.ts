@@ -7455,6 +7455,50 @@ describe('`r<C-v>` y `r<C-q>` con un carácter literal, comparados con Vim 9.1 (
     expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
   });
 
+  // En visual, `r<C-v>` pone el mismo carácter en toda la selección (`nv_replace` con `VIsual_active`). Una tecla sin
+  // código (`<Left>`) no es un carácter, y la selección sigue, como con `r<Esc>`.
+  it.each<[string, string, string, Pos, string]>([
+    ['abcd\u000aefgh', 'vlr<C-v>065', 'AAcd\u000aefgh', [0, 0], 'normal'],
+    ['abcd\u000aefgh', 'vlr<C-v>x41', 'AAcd\u000aefgh', [0, 0], 'normal'],
+    ['abcd\u000aefgh', 'vlr<C-v>65l', 'AAcd\u000aefgh', [0, 1], 'normal'],
+    ['abcd\u000aefgh', 'vlr<C-v>65jl', 'AAcd\u000aefgh', [1, 1], 'normal'],
+    ['abcd\u000aefgh', 'vlr<C-v><Esc>', '\u001b\u001bcd\u000aefgh', [0, 0], 'normal'],
+    ['abcd\u000aefgh', 'vlr<C-v><CR>', '\u000d\u000dcd\u000aefgh', [0, 0], 'normal'],
+    ['abcd\u000aefgh', 'vlr<C-v>010', '\u0000\u0000cd\u000aefgh', [0, 0], 'normal'],
+    ['abcd\u000aefgh', 'vlr<C-q>066', 'BBcd\u000aefgh', [0, 0], 'normal'],
+    ['abcd\u000aefgh', 'Vr<C-v>u00e9', 'éééé\u000aefgh', [0, 0], 'normal'],
+    ['abcd\u000aefgh', 'vlr<C-v>065j.', 'AAcd\u000aAAgh', [1, 0], 'normal'],
+    ['abcd\u000aefgh', '<C-v>jlr<C-v>065', 'AAcd\u000aAAgh', [0, 0], 'normal'],
+    ['ab😀d\u000aefgh', 'vlr<C-v>6<Esc>', '\u0006\u0006😀d\u000aefgh', [0, 0], 'normal'],
+    ['ab😀d\u000aefgh', 'vlr<C-v>6<Esc>x', '\u0006😀d\u000aefgh', [0, 0], 'normal'],
+    ['ab😀d\u000aefgh', '<C-v>jlr<C-v>65l', 'AA😀d\u000aAAgh', [0, 1], 'normal'],
+    ['ab😀d\u000aefgh', '<C-v>jlr<C-v>x41j.', 'AA😀d\u000aAAgh', [1, 0], 'normal'],
+    ['ab😀d\u000aefgh', 'vlr<C-v>065u', 'ab😀d\u000aefgh', [0, 0], 'normal'],
+    ['ab😀d\u000aefgh', 'vjr<C-v>u00e9', 'éééé\u000aéfgh', [0, 0], 'normal'],
+    ['ab😀d\u000aefgh', 'vlr<C-v>😀', '😀😀😀d\u000aefgh', [0, 0], 'normal'],
+    ['ab😀d\u000aefgh', 'vlr<C-v><C-v>', '\u0016\u0016😀d\u000aefgh', [0, 0], 'normal'],
+    ['ab😀d\u000aefgh', 'vlr<C-v>65gv', 'AA😀d\u000aefgh', [0, 1], 'visual'],
+    ['ab😀d\u000aefgh', 'Vr<C-v>U0001F600', '😀😀😀😀\u000aefgh', [0, 0], 'normal'],
+    ['ab😀d\u000aefgh', 'vlr<C-v><Left>', 'ab😀d\u000aefgh', [0, 1], 'visual'],
+    ['ab😀d\u000aefgh', 'vlr<C-v><Left>x', '😀d\u000aefgh', [0, 0], 'normal'],
+    ['ab😀d\u000aefgh', '<C-v>jlr<C-v><Left>x', '😀d\u000agh', [0, 0], 'normal'],
+    // En un bloque, un carácter de control ocupa una columna, como en `mb_char2cells` de Vim, aunque se vea `^C`.
+    ['abcd\u000aefgh', '<C-v>j$r<C-q><C-c>x', '\u0003\u0003\u0003\u000a\u0003\u0003\u0003\u0003', [0, 0], 'normal'],
+    ['ab😀d\u000aefgh', '<C-v>jr<C-v>000', '\u0000b😀d\u000a\u0000fgh', [0, 0], 'normal'],
+    ['ab😀d\u000aefgh', '<C-v>jr<C-v><CR>', '\u000db😀d\u000a\u000dfgh', [0, 0], 'normal'],
+    ['ab😀d\u000aefgh', '<C-v>j$r<C-v>x4l', '\u0004\u0004\u0004\u0004\u0004\u000a\u0004\u0004\u0004\u0004', [0, 1], 'normal'],
+    ['é ñandú café\u000aabc😀def ghi\u000aplain', '<C-v>2lr<C-v><Tab>', '\u0009\u0009\u0009andú café\u000aabc😀def ghi\u000aplain', [0, 0], 'normal'],
+    ['one two three\u000a  four\u000afive', '<C-v>jlr<C-q><Tab>x', '\u0009e two three\u000a\u0009\u0009four\u000afive', [0, 0], 'normal'],
+    // Uno que se ve como `<85>` cuenta dos columnas, como un emoji (`loop.py vim` parte la línea en U+0085: lo esperado
+    // sale de los bytes que dejó Vim).
+    ['abcdefgh\u000aefghijkl', '<C-v>jlllr<C-v>u0085', '\u0085\u0085efgh\u000a\u0085\u0085ijkl', [0, 0], 'normal'],
+    ['abcdefgh\u000aefghijkl', '<C-v>jllr<C-v>u0085', '\u0085 defgh\u000a\u0085 hijkl', [0, 0], 'normal'],
+    ['one two three\u000a  four\u000afive', '<C-v>j$r<C-v>6<Esc>', '\u0006'.repeat(13) + '\u000a' + '\u0006'.repeat(6) + '\u000afive', [0, 0], 'normal'],
+  ])('en visual: %j + %s', (text, keys, after, end, mode) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
+  });
+
   it('la `q` que corta la cuenta y cierra la grabación no queda en la macro', () => {
     // En Vim, `get_recorded` quita la `q` que detuvo la grabación. Aquí no se compara con `loop.py vim`: al grabar
     // alrededor de `r<C-v>`, Vim mete una tecla de espera (`<80><fd>a`) en el registro.
