@@ -3537,3 +3537,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #381
 - Siguiente: `<C-o>q` sin prefijo, que en Vim no deja el `<C-o>` en el registro (`qaix<C-o>qy<Esc>"ap`); `gq` como operador; un objeto de texto inválido en visual (`viZ`) que en Vim falla y corta la macro; un `j` que no baja en bloque dentro de una macro; `:normal` que termina en visual, que en Vim deja la selección; `r` con un Ctrl en visual (`vlr<C-a>`); `vlr<C-j>` y `<C-v>jr<CR>`; la columna tras `gv` después de reemplazar con un carácter ancho; un error dentro de `:g/…/norm` que corta el `:g`; `g-`, `g+` y `:undo N`
+
+## Loop 250 · ISSUE · 2026-12-26
+- Qué: `<C-o>q` cierra la grabación sin guardar el `<C-o>` en el registro, como `get_recorded` de Vim 9.1 (con `restart_edit` y un Ctrl-O al final): `qaix<C-o>q` guarda `ix`, y `ix<C-o>qay<C-o>q` guarda `y`. Con un prefijo (`<C-o>2q`, `<C-o>"bq`) o con otra tecla antes de la `q` (`<C-o>vq`), el `<C-o>` queda, como en Vim. Antes el motor guardaba el `<C-o>`, y `@a` lo volvía a teclear.
+- Por qué: #207, y el «Siguiente» del Loop 249 (`<C-o>q` sin prefijo, que en Vim no deja el `<C-o>` en el registro, `qaix<C-o>qy<Esc>"ap`). Lo demás de ese «Siguiente» queda para otra iteración.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 6474`.
+  - `loop.py vim` (Vim 9.1): 12 casos dirigidos (insertar, reemplazar, `A`, prefijos, `<C-o>v`, grabación abierta con `<C-o>qa`); lo que dejó Vim va en la prueba. `loop.py vim --casos` con 200 casos al azar (grabaciones con `i`, `a`, `A`, `R`, `I`, `<C-o>`, `q`, `2q`, `"bq`, `"ap`, `@a`, `u`, `.`): con el motor de `dev`, 17 distintos; con el arreglo, ninguno.
+  - 12 casos nuevos en `engine.test.ts`; con el `engine.ts` de `dev` fallan 8 (los 4 que pasan cuidan que el `<C-o>` quede cuando no es lo último antes de la `q`).
+  - Puerta: `verificar: VERDE (123 s)` con `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con unos 55 casos propios contra Vim 9.1 (reemplazo, `.`, visual con `<C-o>v`, prefijos, `:normal`, `@b` corriendo, `qA`, grabaciones encadenadas). Sin hallazgos que arreglar; uno menor: el comentario de `stopRecording` nombra solo `<C-o>q`, y la regla también vale con `<C-o>v<C-o>q` (el código ya hace lo de Vim). Quedan distintos de Vim, de antes: grabar en el registro sin nombre (`q"ix<Esc>qp`); `gR` no existe en el motor.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, saltadas auth-and-authorization (un borde del editor, sin cuentas ni claves), postgres-patterns (no toca datos) y ux-copy (no cambia textos de pantalla)
+- Issues: #207
+- PR: #382
+- Siguiente: grabar en el registro sin nombre (`q"ix<Esc>qp`, que en Vim guarda y pega); `gq` como operador; un objeto de texto inválido en visual (`viZ`) que en Vim falla y corta la macro; un `j` que no baja en bloque dentro de una macro; `:normal` que termina en visual, que en Vim deja la selección; `r` con un Ctrl en visual (`vlr<C-a>`); `vlr<C-j>` y `<C-v>jr<CR>`; la columna tras `gv` después de reemplazar con un carácter ancho; un error dentro de `:g/…/norm` que corta el `:g`; `g-`, `g+` y `:undo N`
