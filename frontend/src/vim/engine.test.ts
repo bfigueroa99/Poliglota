@@ -7293,3 +7293,35 @@ describe('`<C-v>` y `<C-q>` al insertar y al reemplazar, comparados con Vim 9.1 
     expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
   });
 });
+
+describe('`<C-q>` en normal y en visual es `<C-v>`, comparado con Vim 9.1 (#207)', () => {
+  // En Vim, `<C-q>` abre el visual por bloque como `<C-v>` (`nv_visual`), y en visual cambia a bloque o sale de él. En
+  // una macro se guarda tal cual (`^Q`). Lo esperado sale de `loop.py vim`.
+  it.each<[string, string, string, Pos, string]>([
+    ['abc\u000adef\u000aghi', '<C-q>jlx', 'c\u000af\u000aghi', [0, 0], 'normal'],
+    ['abc\u000adef\u000aghi', '<C-q>jl', 'abc\u000adef\u000aghi', [1, 1], 'visual-block'],
+    ['abc\u000adef\u000aghi', 'v<C-q>jlx', 'c\u000af\u000aghi', [0, 0], 'normal'],
+    ['abc\u000adef\u000aghi', 'V<C-q>', 'abc\u000adef\u000aghi', [0, 0], 'visual-block'],
+    ['abc\u000adef\u000aghi', 'lv<C-q><C-q>', 'abc\u000adef\u000aghi', [0, 1], 'normal'],
+    ['abc\u000adef\u000aghi', 'l<C-q>jvd', 'af\u000aghi', [0, 1], 'normal'],
+    ['abc\u000adef\u000aghi', 'l<C-q>jdj.', 'ac\u000ad\u000agi', [1, 0], 'normal'],
+    ['abc\u000adef\u000aghi', '<C-q>jI#<Esc>', '#abc\u000a#def\u000aghi', [0, 0], 'normal'],
+    ['abc\u000adef\u000aghi', 'l<C-q>j$A#<Esc>', 'abc#\u000adef#\u000aghi', [0, 1], 'normal'],
+    ['abc\u000adef\u000aghi', '<C-q>jlr#u', 'abc\u000adef\u000aghi', [0, 0], 'normal'],
+    ['abc\u000adef\u000aghi', '<C-q>jl<Esc>gvd', 'c\u000af\u000aghi', [0, 0], 'normal'],
+    ['abc\u000adef\u000aghi', 'l<C-q>jy$p', 'abcb\u000adefe\u000aghi', [0, 3], 'normal'],
+    ['abc\u000adef\u000aghi', '<C-q>jl<C-c>`<', 'abc\u000adef\u000aghi', [0, 0], 'normal'],
+    ['abc\u000adef\u000aghi', '2<C-q>', 'abc\u000adef\u000aghi', [0, 1], 'visual-block'],
+    ['abc\u000adef\u000aghi', '"a<C-q>jd"ap', 'bc\u000aef\u000aghi', [0, 0], 'normal'],
+    ['abc\u000adef\u000aghi', 'qa<C-q>jxq"ap', 'b\u0011jxc\u000aef\u000aghi', [0, 3], 'normal'],
+    ['abc\u000adef\u000aghi', 'qa<C-q>jxqj@a', 'bc\u000af\u000ahi', [1, 0], 'normal'],
+    ['abc\u000adef\u000aghi', ':norm <C-v><C-q>jx<CR>', 'bc\u000aef\u000aghi', [0, 0], 'normal'],
+    ['a😀b\u000acd😀e\u000afgh', 'l<C-q>jd', 'ab\u000ac e\u000afgh', [0, 1], 'normal'],
+    ['uno dos\u000atres cuatro', 'w<C-q>jec#<Esc>', 'uno #\u000atres#', [0, 4], 'normal'],
+    ['uno dos\u000atres cuatro', '<C-q>joU', 'Uno dos\u000aTres cuatro', [0, 0], 'normal'],
+    ['12 34\u000a56 78', '<C-q>jl<C-a>', '13 34\u000a57 78', [0, 0], 'normal'],
+  ])('%j + %s', (text, keys, after, end, mode) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
+  });
+});
