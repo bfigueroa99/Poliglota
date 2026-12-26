@@ -189,8 +189,11 @@ interface Parsed {
   opCount?: number | null;
   double?: boolean;
   textObj?: { around: boolean; ch: string };
-  /** `dv` y `dV` (`o_v` y `o_V`): el movimiento toma caracteres o líneas enteras, aunque por su cuenta sea lo otro. */
-  force?: 'v' | 'V';
+  /**
+   * `dv`, `dV` y `d<C-v>` (`o_v`, `o_V` y `o_CTRL-V`): el movimiento toma caracteres, líneas enteras o un bloque, aunque
+   * por su cuenta sea otra cosa. `<C-q>` también fuerza el bloque.
+   */
+  force?: 'v' | 'V' | 'C-v';
   motion?: string;
   arg?: string;
   action?: string;
@@ -346,11 +349,12 @@ export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
     const [c3, i2] = parseCount(keys, i);
     i = i2;
     if (i >= keys.length) return 'incomplete';
-    let force: 'v' | 'V' | undefined;
+    let force: 'v' | 'V' | 'C-v' | undefined;
     let opCount = c3;
-    // `dvj`, `dV2w`: la cuenta puede ir también después de la `v`, y con varias manda la última.
-    for (let v = keys[i]; v === 'v' || v === 'V'; v = keys[i]) {
-      force = v;
+    // `dvj`, `dV2w`, `d<C-v>j`: la cuenta puede ir también después de la `v`, y con varias manda la última. Como en Vim
+    // (`nv_visual`), `<C-q>` fuerza el bloque igual que `<C-v>`.
+    for (let v = keys[i]; v === 'v' || v === 'V' || v === 'C-v' || v === 'C-q'; v = keys[i]) {
+      force = v === 'C-q' ? 'C-v' : v;
       const [c4, i3] = parseCount(keys, i + 1);
       if (c4 !== null) opCount = Math.min(MAX_COUNT, (opCount ?? 1) * c4);
       i = i3;
@@ -395,13 +399,20 @@ export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
  * Lo que `.` repite de un comando. La cuenta del operador va junto a la otra (`d2w` se guarda como `2dw`, igual que
  * en Vim): así `3.` la reemplaza entera, en vez de multiplicarla.
  */
+const FORCE_KEYS = new Set(['v', 'V', 'C-v', 'C-q']);
+
+/** El operador del bloque visual que hace lo mismo que uno forzado por bloque (`g~<C-v>j` es `~` sobre el bloque). */
+const BLOCK_OPS: Record<string, string> = { 'g~': '~', gu: 'u', gU: 'U', 'g?': '?' };
+
 function redoOf(p: Parsed): Change {
   // `gi` repite como `i`, desde el cursor: no vuelve a la marca.
   if (p.action === 'gi') return { reg: p.reg, count: p.count, keys: ['i'] };
   if (!p.op || p.opCount == null) return { reg: p.reg, count: p.count, keys: [...p.body] };
   let j = p.op.length;
   const keys = p.body.slice(0, j);
-  for (; j < p.body.length && (isDigit(p.body[j]) || (p.force && 'vV'.includes(p.body[j]))); j++) {
+  // Una cifra es de la cuenta si no es un `0` que la empieza: en `dv0` y `d<C-v>0`, el `0` es el movimiento.
+  const counts = (k: string, prev: string) => isDigit(k) && (k !== '0' || isDigit(prev));
+  for (; j < p.body.length && (counts(p.body[j], p.body[j - 1]) || (p.force && FORCE_KEYS.has(p.body[j]))); j++) {
     if (!isDigit(p.body[j])) keys.push(p.body[j]);
   }
   keys.push(...p.body.slice(j));
@@ -536,6 +547,8 @@ export class Vim {
   /** La columna que buscan ↑ y ↓ mientras se escribe, desde la primera hasta que llega otra tecla. */
   private insertWant: number | null = null;
   private undoStack: Snapshot[] = [];
+  /** Lo hizo `forcedBlock`: el bloque ya guardó su paso de deshacer, y `changed` dice si dejó algo que `.` repite. */
+  private forcedBlockDone: { changed: boolean } | null = null;
   /** Los `:put .` de la línea de comandos que corre: cada uno, si escribe antes del cursor. */
   private stuffedPuts: boolean[] = [];
   /** Cuántos `:g` corren (un `:normal` de adentro vuelve a 0): lo que deja `:put .` espera a que terminen. */
@@ -950,6 +963,16 @@ export class Vim {
     else if (p.motion) this.moveBy(p.motion, p.arg, p.count);
 
     if (selfManaged) return;
+    // Un operador forzado por bloque (`d<C-v>j`) ya dejó su paso de deshacer, como el bloque visual; `.` repite el
+    // operador con su movimiento, como en Vim (`prep_redo`), no el mismo bloque.
+    const forced = this.forcedBlockDone;
+    if (forced) {
+      this.forcedBlockDone = null;
+      this.opStart = null;
+      if (this.inserting) this.recordingChange = redoOf(p);
+      else if (forced.changed && p.op !== 'y') this.lastChange = redoOf(p);
+      return;
+    }
     // Deshacer un operador deja el cursor donde empezaba lo que tomó (`db` o `d?x` lo dejan antes de donde estaba).
     if (this.opStart) before = { ...before, cursor: this.opStart };
     if (this.changeBelow !== null) before = { ...before, cursor: [this.changeBelow, before.cursor[1]] };
@@ -1789,8 +1812,16 @@ export class Vim {
       this.fail();
       return;
     }
+    // Un movimiento que no se movió (`d<C-v>0` en la columna 0) no borra nada, como sin `<C-v>`: Vim (`oap->empty`) no
+    // lo vuelve bloque para `d` ni para `c`, que entra a insertar sin borrar.
+    const empty = range.type === 'exclusive' && cmpPos(range.start, range.end) === 0 && !p.double && !p.textObj;
+    if (p.force === 'C-v' && !range.visual) {
+      if (!(empty && (op === 'd' || op === 'c'))) return this.forcedBlock(p, op, range);
+      // Aunque no borre nada, el bloque de un carácter queda como la última selección, para `gv`.
+      if (!this.repeatingVisual && !this.keepVisual) this.lastVisual = { start: this.cursor, end: this.cursor, mode: 'visual-block', want: this.want };
+    }
     // La coincidencia de `gn` es una selección visual: una `v` o una `V` forzada no la cambia, como en Vim.
-    if (p.force && !range.visual) range = { ...this.forced(range, p.force, p.double === true, /["'`]/.test(p.textObj?.ch ?? '')), forced: true };
+    if (p.force && p.force !== 'C-v' && !range.visual) range = { ...this.forced(range, p.force, p.double === true, /["'`]/.test(p.textObj?.ch ?? '')), forced: true };
     // Como `oap->start` de Vim: lo primero entre el cursor y donde lo deja el movimiento. Los dobles (`dd`, `>>`…)
     // lo dejan en el primer carácter no blanco de su última línea.
     const after: Pos = p.double ? [range.end[0], this.fnb(range.end[0])] : range.end;
@@ -1807,6 +1838,45 @@ export class Vim {
     if (op === 'y' && !p.double && p.motion !== '_') this.setCursor(opStart);
     else if (op === 'y' && p.force === 'v') this.setCursor(from);
     if (op === 'gu' || op === 'gU' || op === 'g~' || op === 'g?') this.setCursor(opStart);
+  }
+
+  /**
+   * Un operador con `<C-v>` (o `<C-q>`) antes del movimiento (`o_CTRL-V`), como `do_pending_operator` de Vim: el
+   * movimiento se hace y el operador toma el bloque visual que va de donde estaba el cursor (el principio del objeto,
+   * con un objeto de texto) a donde quedó, incluido. Así `d<C-v>j` borra una columna de dos líneas. Tras `$`, el bloque
+   * llega al final de cada línea. Como el bloque visual, cambia `gv`, `'<` y `'>`; pero `.` repite el operador con el
+   * movimiento desde el cursor, no el mismo bloque.
+   */
+  private forcedBlock(p: Parsed, op: string, range: OpRange): void {
+    let anchor: Pos = this.cursor;
+    let target: Pos = range.end;
+    let keepWant = p.motion !== undefined && VERTICAL.has(p.motion);
+    if (p.double || p.motion === '_') {
+      // `nv_lineop` (`dd`, `d_`): baja las líneas de la cuenta; `y` conserva la columna deseada, los demás van al primer
+      // no blanco.
+      const row = range.end[0];
+      target = op === 'y' ? [row, this.byteColIn(row)] : [row, this.fnb(row)];
+      keepWant = op === 'y';
+    } else if (p.textObj) {
+      anchor = range.start;
+      // `a"` y `2i"` dejan el cursor en lo que sigue, salvo al final de la línea (`current_quote` los hace exclusivos).
+      const [r, c] = range.end;
+      if (/["'`]/.test(p.textObj.ch) && range.type !== 'exclusive' && c + 1 < this.lineLen(r)) target = [r, c + 1];
+    }
+    // Un movimiento que termina pasado el final (`}` en la última línea, `yW` en la última palabra) deja el cursor sobre
+    // el último carácter, que el bloque toma.
+    const len = this.lineLen(target[0]);
+    if (len > 0 && target[1] >= len) target = [target[0], charStart(this.lines[target[0]], len - 1)];
+    this.mode = 'visual-block';
+    this.visualAnchor = anchor;
+    this.row = target[0];
+    this.col = target[1];
+    if (!keepWant) this.want = p.motion === '$' ? Infinity : this.screenCol();
+    const prev = this.lastChange;
+    if (op === '>' || op === '<') this.blockShift(op, 1);
+    else this.blockOperator(BLOCK_OPS[op] ?? op, p.reg);
+    // El bloque ya dejó su paso de deshacer; `execNormal` solo cambia lo que repite `.`.
+    this.forcedBlockDone = { changed: this.lastChange !== prev };
   }
 
   /** El rango de un movimiento con `v` o `V` antes (`o_v`, `o_V`). */
