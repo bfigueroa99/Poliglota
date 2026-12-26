@@ -4706,9 +4706,10 @@ export class Vim {
       if (op === 'd' || op === 'c') next = before + after;
       else if (op === 'r') {
         const cells = Math.min(right, screenAt(line, line.length) - 1) - left + 1;
-        // Como `mb_char2cells` de Vim, un carácter de control (`^[`, `^M`, un tab o el NUL de `r<C-v>065`) ocupa una
-        // columna del bloque, aunque en la línea se vea más ancho.
-        const wide = opts.ch! < ' ' || opts.ch! === '\x7f' ? 1 : screenAt(opts.ch!, opts.ch!.length);
+        // Como `op_replace` de Vim, que solo mira si `mb_char2cells` pasa de 1: un carácter de control (`^[`, `^M`, un
+        // tab o el NUL de `r<C-v>000`) ocupa una columna del bloque, aunque en la línea se vea más ancho, y uno que se ve
+        // como `<85>` cuenta dos, como un emoji.
+        const wide = opts.ch! < ' ' || opts.ch! === '\x7f' ? 1 : screenAt(opts.ch!, opts.ch!.length) > 1 ? 2 : 1;
         // Uno de dos columnas entra la mitad de las veces; un espacio completa lo que sobra si la línea pasa del bloque.
         const rest = right !== Infinity && screenAt(line, line.length) > right ? cells % wide : 0;
         next = before + opts.ch!.repeat(Math.floor(cells / wide)) + ' '.repeat(rest) + after;

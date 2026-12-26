@@ -7489,6 +7489,10 @@ describe('`r<C-v>` y `r<C-q>` con un carácter literal, comparados con Vim 9.1 (
     ['ab😀d\u000aefgh', '<C-v>j$r<C-v>x4l', '\u0004\u0004\u0004\u0004\u0004\u000a\u0004\u0004\u0004\u0004', [0, 1], 'normal'],
     ['é ñandú café\u000aabc😀def ghi\u000aplain', '<C-v>2lr<C-v><Tab>', '\u0009\u0009\u0009andú café\u000aabc😀def ghi\u000aplain', [0, 0], 'normal'],
     ['one two three\u000a  four\u000afive', '<C-v>jlr<C-q><Tab>x', '\u0009e two three\u000a\u0009\u0009four\u000afive', [0, 0], 'normal'],
+    // Uno que se ve como `<85>` cuenta dos columnas, como un emoji (`loop.py vim` parte la línea en U+0085: lo esperado
+    // sale de los bytes que dejó Vim).
+    ['abcdefgh\u000aefghijkl', '<C-v>jlllr<C-v>u0085', '\u0085\u0085efgh\u000a\u0085\u0085ijkl', [0, 0], 'normal'],
+    ['abcdefgh\u000aefghijkl', '<C-v>jllr<C-v>u0085', '\u0085 defgh\u000a\u0085 hijkl', [0, 0], 'normal'],
     ['one two three\u000a  four\u000afive', '<C-v>j$r<C-v>6<Esc>', '\u0006'.repeat(13) + '\u000a' + '\u0006'.repeat(6) + '\u000afive', [0, 0], 'normal'],
   ])('en visual: %j + %s', (text, keys, after, end, mode) => {
     const v = run(text, keys);
