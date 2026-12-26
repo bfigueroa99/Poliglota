@@ -7707,3 +7707,36 @@ describe('`q` en normal mientras corre un registro o con un prefijo', () => {
     expect(run('qcxq abcdef', '"byiww@b').recording).toBeNull();
   });
 });
+
+// Lo esperado sale de `loop.py vim` (Vim 9.1), caso por caso (#207).
+describe('`<C-o>q` cierra la grabación sin guardar el `<C-o>`', () => {
+  // Cerrada desde insertar con `<C-o>q`, Vim quita del registro el `<C-o>` además de la `q` (`get_recorded`, con
+  // `restart_edit`). Con un prefijo (`<C-o>2q`, `<C-o>"bq`), lo último antes de la `q` es el prefijo, y el `<C-o>` queda.
+  it.each<[string, string, string, Pos, string]>([
+    ['abc def', 'qaix<C-o>qy<Esc>"ap', 'xyixabc def', [0, 3], 'normal'],
+    ['abc def', 'qaix<C-o>qy<Esc>@a', 'xxyabc def', [0, 2], 'insert'],
+    ['abc def', 'qaix<C-o>2qy<Esc>"ap', 'xyix\u000f2abc def', [0, 5], 'normal'],
+    ['abc def', 'qaix<C-o>"bqy<Esc>"ap', 'xyix\u000f"babc def', [0, 6], 'normal'],
+    ['abc def', 'qaRx<C-o>qy<Esc>"ap', 'xyRxc def', [0, 3], 'normal'],
+    ['abc def', 'qai<C-o>qy<Esc>"ap', 'yiabc def', [0, 1], 'normal'],
+    // Una grabación abierta con `<C-o>qa` también se cierra con `<C-o>q`, y el registro guarda solo lo de en medio.
+    ['abc def', 'ix<C-o>qay<C-o>qz<Esc>"ap', 'xyzyabc def', [0, 3], 'normal'],
+    ['abc def', 'qaAx<C-o>q<Esc>0@a', 'abc defxx', [0, 9], 'insert'],
+    // Lo último antes de la `q` es la `v`: el `<C-o>` de antes queda.
+    ['abc def', 'qaix<C-o>vqy<Esc>"ap', 'xix\u000fvabc def', [0, 4], 'normal'],
+    ['abc def', 'qaix<C-o>q<C-o>"ap', 'xaixbc def', [0, 4], 'insert'],
+    // Sin grabación, `<C-o>q` espera el registro, y lo que sigue se graba.
+    ['abc def', 'qaix<Esc>i<C-o>q"ap', '"apxabc def', [0, 3], 'insert'],
+  ])('%j + %s', (text, keys, after, end, mode) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
+  });
+
+  it('el registro guarda lo grabado sin el `<C-o>` del cierre', () => {
+    expect(run('abc def', 'qaix<C-o>q').registers.a.text).toBe('ix');
+    expect(run('abc def', 'ix<C-o>qay<C-o>q').registers.a.text).toBe('y');
+    expect(run('abc def', 'qaix<C-o>2q').registers.a.text).toBe('ix\u000f2');
+    // Lo que queda de la macro (`y`) espera su movimiento, como en Vim.
+    expect(run('abc def', 'ix<C-o>qay<C-o>qz<Esc>0@a').pendingKeys).toEqual(['y']);
+  });
+});

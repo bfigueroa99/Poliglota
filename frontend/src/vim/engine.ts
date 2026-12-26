@@ -971,8 +971,13 @@ export class Vim {
 
   /** Cierra la grabación de la macro y la guarda en su registro. Con `dropQ`, la última `q` grabada no es de la macro. */
   private stopRecording(dropQ: boolean): void {
-    const { reg, keys } = this.macroRec!;
-    this.recordRegister(reg, keysToText(dropQ && keys.at(-1) === 'q' ? keys.slice(0, -1) : keys));
+    const { reg } = this.macroRec!;
+    let { keys } = this.macroRec!;
+    if (dropQ && keys.at(-1) === 'q') keys = keys.slice(0, -1);
+    // Cerrada desde insertar con `<C-o>q`, el `<C-o>` tampoco es de la macro, como en `get_recorded` de Vim (con
+    // `restart_edit` y un Ctrl-O al final). Con un prefijo (`<C-o>2q`), lo último es el prefijo y el `<C-o>` queda.
+    if (this.restartEdit && keys.at(-1) === 'C-o') keys = keys.slice(0, -1);
+    this.recordRegister(reg, keysToText(keys));
     this.macroRec = null;
     this.message = '';
   }
