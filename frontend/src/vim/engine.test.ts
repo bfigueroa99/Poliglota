@@ -7605,3 +7605,46 @@ describe('`r` con una tecla especial en visual', () => {
     expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
   });
 });
+
+// Lo esperado sale de `loop.py vim` (Vim 9.1), caso por caso (#207).
+describe('`q` y `@` en visual', () => {
+  // `q` en visual es la de normal (`nv_record`): cierra la grabación y la selección sigue, o abre una con el registro
+  // siguiente. `@` también (`nv_at`): las teclas del registro llegan a la selección.
+  it.each<[string, string, string, Pos, string]>([
+    ['abc def\u000aghi jkl', 'qqvq@q', 'abc def\u000aghi jkl', [0, 0], 'normal'],
+    ['abc def\u000aghi jkl', 'qavlq<Esc>0@a', 'abc def\u000aghi jkl', [0, 1], 'visual'],
+    ['abc def\u000aghi jkl', 'qavlqd', 'c def\u000aghi jkl', [0, 0], 'normal'],
+    ['abc def\u000aghi jkl', 'qavlq<Esc>j0@ad', 'abc def\u000ai jkl', [1, 0], 'normal'],
+    ['abc def\u000aghi jkl', 'qaVq<Esc>j@ad', 'abc def', [0, 0], 'normal'],
+    ['abc def\u000aghi jkl', 'qa<C-v>jlq<Esc>gg0@ad', 'c def\u000ai jkl', [0, 0], 'normal'],
+    ['abc def\u000aghi jkl', 'qawvlq<Esc>0@ax', 'abc f\u000aghi jkl', [0, 4], 'normal'],
+    ['abc def\u000aghi jkl', 'qawvlqx0@a', 'abc f\u000aghi jkl', [0, 5], 'visual'],
+    // Abrir la grabación con la selección puesta.
+    ['abc def\u000aghi jkl', 'vqad', 'bc def\u000aghi jkl', [0, 0], 'normal'],
+    // `@` en visual, con cuenta, con `@@` y con un registro vacío (falla, y la selección sigue).
+    ['abc def\u000aghi jkl', 'qqxqvl@q', ' def\u000aghi jkl', [0, 0], 'normal'],
+    ['abc def\u000aghi jkl', 'qqwqvl@q', 'abc def\u000aghi jkl', [1, 0], 'visual'],
+    ['abc def\u000aghi jkl', 'qqwqvl@qd', 'abc hi jkl', [0, 4], 'normal'],
+    ['abc def\u000aghi jkl', 'qqwqvl2@qd', 'abc kl', [0, 4], 'normal'],
+    ['abc def\u000aghi jkl', 'qqwq@qvl@@d', 'abc def\u000akl', [1, 0], 'normal'],
+    ['abc def\u000aghi jkl', 'qq<Esc>qvl@q', 'abc def\u000aghi jkl', [0, 1], 'normal'],
+    ['abc def\u000aghi jkl', 'vl@ad', 'c def\u000aghi jkl', [0, 0], 'normal'],
+    ['abc def\u000aghi jkl', 'qqwqVj@q', 'abc def\u000aghi jkl', [1, 7], 'visual-line'],
+    ['abc def\u000aghi jkl', 'qqwq<C-v>j@qd', 'abc \u000aghi ', [0, 3], 'normal'],
+  ])('%j + %s', (text, keys, after, end, mode) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
+  });
+
+  it('la `q` que cierra en visual no queda en el registro, y la grabación termina', () => {
+    const v = run('abc def', 'qavlq');
+    expect(v.recording).toBeNull();
+    expect(v.registers.a.text).toBe('vl');
+    const w = run('abc def', 'vqbwq');
+    expect(w.recording).toBeNull();
+    expect(w.registers.b.text).toBe('w');
+    // Sin registro todavía, la `q` espera la tecla siguiente.
+    expect(run('abc def', 'vq').recording).toBeNull();
+    expect(run('abc def', 'vqc').recording).toBe('c');
+  });
+});
