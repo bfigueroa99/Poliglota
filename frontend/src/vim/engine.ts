@@ -213,6 +213,11 @@ interface InsertSession {
   kind: string;
   count: number;
   keys: string[];
+  /**
+   * Un carácter de `<C-v>` que `.` corre como tecla: el primero tras una flecha, cuyo `<C-v>` Vim pierde del redo (no de
+   * lo que repiten `<C-a>` y `".`). En qué lugar de `keys` está y qué tecla es.
+   */
+  raw?: { at: number; key: string };
 }
 
 interface Change {
@@ -453,6 +458,51 @@ interface Question {
   rest?: string | null;
 }
 
+/**
+ * Lo que se lleva leído del carácter que sigue a `<C-v>` o `<C-q>` (`get_literal` de Vim): una cuenta en decimal, o en
+ * hexadecimal tras `x` o `u`, o en octal tras `o`, con cuántas cifras lleva.
+ */
+type Literal = { hex: boolean; octal: boolean; unicode: '' | 'u' | 'U'; code: number; digits: number };
+
+function newLiteral(): Literal {
+  return { hex: false, octal: false, unicode: '', code: 0, digits: 0 };
+}
+
+/**
+ * Una tecla tras `<C-v>`, como `get_literal` de Vim: hasta tres cifras en decimal (con tope 255), dos en hexadecimal
+ * tras `x`, tres en octal tras `o`, y cuatro u ocho tras `u` o `U` (Unicode). Sin cifras, la tecla entra tal cual: Esc
+ * como `^[`, Enter como `^M`, y las que no tienen código, como `<Left>`, con su nombre. Devuelve null mientras espera
+ * más cifras; si no, el texto (`\0` es el carácter 0; uno fuera de Unicode no escribe nada) y si la tecla cortó la
+ * cuenta, que entonces hace lo suyo después.
+ */
+function literalStep(s: Literal, key: string): { text: string; cut: boolean } | null {
+  const ch = isCharKey(key) ? key : '';
+  let cut = false;
+  // Como en Vim, la letra que cambia la base vale en cualquier momento: `<C-v>1x4` es 0x14.
+  const base = s.hex || s.unicode ? 16 : s.octal ? 8 : 10;
+  if (ch === 'x' || ch === 'X') s.hex = true;
+  else if (ch === 'o' || ch === 'O') s.octal = true;
+  else if (ch === 'u' || ch === 'U') s.unicode = ch;
+  else {
+    const digit = /^[0-9a-f]$/i.test(ch) ? parseInt(ch, 16) : 99;
+    if (digit >= base) cut = true;
+    else {
+      s.code = s.code * base + digit;
+      s.digits += 1;
+    }
+  }
+  if (!cut) {
+    if (s.code > 255 && !s.unicode) s.code = 255;
+    const most = s.hex ? 2 : s.unicode === 'u' ? 4 : s.unicode === 'U' ? 8 : 3;
+    if (s.digits < most) return null;
+  }
+  // Sin cifras, Vim escribe la tecla que cortó, aunque antes viniera una `x`, una `o` o una `u`.
+  if (s.digits === 0) {
+    return { text: isCharKey(key) || !/^(BS|Del|Left|Right|Up|Down)$/.test(key) ? keysToText([key]) : `<${key}>`, cut: false };
+  }
+  return { text: s.code > 0x10ffff ? '' : s.code === 0 ? '\0' : String.fromCodePoint(s.code), cut };
+}
+
 export class Vim {
   lines: string[];
   row = 0;
@@ -588,12 +638,10 @@ export class Vim {
   private historyFrom: string | null = null;
   /** Si `<C-r>` espera el nombre de su registro en la línea de comandos (Vim muestra `"` en el cursor). */
   cmdlineRegPending = false;
-  /**
-   * Tras `<C-v>` o `<C-q>` en la línea de comandos, lo que se lleva leído del carácter que viene (`get_literal` de Vim):
-   * una cuenta en decimal, o en hexadecimal tras `x` o `u`, o en octal tras `o`, con cuántas cifras lleva.
-   */
-  private cmdlineLiteral: { hex: boolean; octal: boolean; unicode: '' | 'u' | 'U'; code: number; digits: number } | null =
-    null;
+  /** Tras `<C-v>` o `<C-q>` en la línea de comandos, lo que se lleva leído del carácter que viene (`Literal`). */
+  private cmdlineLiteral: Literal | null = null;
+  /** Lo mismo al insertar o reemplazar: `ia<C-v>x41` escribe `A` (`ins_ctrl_v` de Vim). */
+  private insertLiteral: Literal | null = null;
   /** El operador que espera el patrón de su búsqueda (`d/patrón<CR>`), mientras se escribe en la línea de comandos. */
   private searchOp: Parsed | null = null;
   /** La cuenta de una búsqueda sin operador (`2/x<CR>` va a la segunda), mientras se escribe el patrón. */
@@ -3261,6 +3309,7 @@ export class Vim {
     this.insEdited = false;
     this.insertWant = null;
     this.insertRegPending = 'none';
+    this.insertLiteral = null;
     this.overwritten = [];
     this.heldIndent = 0;
   }
@@ -3363,6 +3412,10 @@ export class Vim {
   }
 
   private insertKey(key: string): void {
+    if (this.insertLiteral) {
+      this.insertLiteralKey(key);
+      return;
+    }
     // `<C-j>` (el salto de línea de un registro que corre `@`) parte la línea como Enter, también en reemplazar.
     if (key === 'C-j' && this.insertRegPending === 'none') key = 'CR';
     // `<C-i>` es Tab. En normal las dos ya hacen lo mismo.
@@ -3397,6 +3450,11 @@ export class Vim {
     }
     if (key === 'C-a') {
       this.insertAgain();
+      return;
+    }
+    // `<C-v>` y `<C-q>` no se guardan: se guarda el carácter que escriben, y eso repiten `.`, la cuenta y `<C-a>`.
+    if (key === 'C-v' || key === 'C-q') {
+      this.insertLiteral = newLiteral();
       return;
     }
     let prev = this.insLast;
@@ -3505,6 +3563,42 @@ export class Vim {
       this.stopArrow();
       this.insertText(key);
     }
+  }
+
+  /**
+   * La tecla que sigue a `<C-v>` al insertar o reemplazar (`literalStep`): lo que escribe entra carácter por carácter,
+   * como si se tecleara, sin que Esc, Enter, Tab ni las teclas de Ctrl hagan lo suyo (`ia<C-v><Esc>` escribe `^[`). El
+   * carácter 0 es un NUL (`^@`), también tras `<C-v><C-j>`, que entonces no parte la línea. La tecla que corta una
+   * cuenta hace lo suyo después (`ia<C-v>1<Esc>` sale a normal).
+   */
+  private insertLiteralKey(key: string): void {
+    const got = literalStep(this.insertLiteral!, key);
+    if (!got) return;
+    this.insertLiteral = null;
+    const text = got.text === '\n' ? '\0' : got.text;
+    const chars = [...text];
+    if (this.mode === 'replace' && chars.length > 1) {
+      // El nombre de una tecla (`<Left>`) pisa un solo carácter, como Tab; lo que repite `.` son sus letras, que pisan
+      // una cada una (`R<C-v><Up>b<Esc>.`).
+      this.insLast = '';
+      if (!this.insStopFixed) this.insStop = this.insStart;
+      if (this.insertSession && !this.replayingInsert) this.insertSession.keys.push(...chars);
+      this.stopReplace();
+      this.overwrite(text);
+    } else {
+      // Tras una flecha, Vim empieza otro redo al escribir (`stop_arrow`) y pierde el `<C-v>` que ya había anotado: `.`
+      // corre el carácter como tecla (`a<Left><C-v><Esc>b<Esc>.` sale de insertar en el Esc).
+      const raw = this.arrowUsed;
+      chars.forEach((ch, i) => {
+        this.insertKey(ch);
+        // `stopArrow` ya cambió la sesión: la tecla quedó en la nueva.
+        const s = this.insertSession;
+        if (i === 0 && raw && s && !this.replayingInsert && ch < ' ' && ch !== '\0') {
+          s.raw = { at: s.keys.length - 1, key: textToKeys(ch)[0] };
+        }
+      });
+    }
+    if (got.cut) this.insertKey(key);
   }
 
   /** `<C-a>`: vuelve a escribir lo de la última inserción, tecla por tecla (`stuff_inserted` de Vim). */
@@ -3879,6 +3973,7 @@ export class Vim {
   private finishInsert(ctrlO = false): void {
     const s = this.insertSession;
     this.insertRegPending = 'none';
+    this.insertLiteral = null;
     // Al volver de `<C-o>` sin escribir nada, lo último sigue siendo lo de antes.
     if (s && !this.replayingInsert && (!this.restartedInsert || s.keys.length > 0)) {
       this.lastInserted = s.keys;
@@ -3908,7 +4003,8 @@ export class Vim {
     this.want = this.screenCol();
     this.finishBlockInsert();
     if (this.recordingChange && s) {
-      this.lastChange = { ...this.recordingChange, keys: [...this.recordingChange.keys, ...s.keys, 'Esc'] };
+      const keys = s.raw ? s.keys.with(s.raw.at, s.raw.key) : s.keys;
+      this.lastChange = { ...this.recordingChange, keys: [...this.recordingChange.keys, ...keys, 'Esc'] };
     }
     this.recordingChange = null;
     this.restartedInsert = false;
@@ -5212,7 +5308,7 @@ export class Vim {
         return;
       case 'C-v':
       case 'C-q':
-        this.cmdlineLiteral = { hex: false, octal: false, unicode: '', code: 0, digits: 0 };
+        this.cmdlineLiteral = newLiteral();
         return;
       // Las teclas de Ctrl que la línea de comandos no usa se escriben tal cual, como en Vim: `:norm <C-a>` suma.
       // `<C-a>`, `<C-d>` y `<C-l>` completan en Vim mientras se escribe el nombre del comando (`:s<C-d>`): el motor no
@@ -5249,43 +5345,14 @@ export class Vim {
     if (isCharKey(key)) this.writeCmdline(key);
   }
 
-  /**
-   * La tecla que sigue a `<C-v>` en la línea de comandos, como `get_literal` de Vim: hasta tres cifras en decimal (con
-   * tope 255), dos en hexadecimal tras `x`, tres en octal tras `o`, y cuatro u ocho tras `u` o `U` (Unicode). Sin
-   * cifras, la tecla entra tal cual: Esc como `^[`, Enter como `^M`, y las que no tienen código, como `<Left>`, con su
-   * nombre. La tecla que corta una cuenta no se pierde: después del carácter, hace lo suyo.
-   */
+  /** La tecla que sigue a `<C-v>` en la línea de comandos (`literalStep`). */
   private literalKey(key: string): void {
-    const s = this.cmdlineLiteral!;
-    const ch = isCharKey(key) ? key : '';
-    let cut = false;
-    // Como en Vim, la letra que cambia la base vale en cualquier momento: `<C-v>1x4` es 0x14.
-    const base = s.hex || s.unicode ? 16 : s.octal ? 8 : 10;
-    if (ch === 'x' || ch === 'X') s.hex = true;
-    else if (ch === 'o' || ch === 'O') s.octal = true;
-    else if (ch === 'u' || ch === 'U') s.unicode = ch;
-    else {
-      const digit = /^[0-9a-f]$/i.test(ch) ? parseInt(ch, 16) : 99;
-      if (digit >= base) cut = true;
-      else {
-        s.code = s.code * base + digit;
-        s.digits += 1;
-      }
-    }
-    if (!cut) {
-      if (s.code > 255 && !s.unicode) s.code = 255;
-      const most = s.hex ? 2 : s.unicode === 'u' ? 4 : s.unicode === 'U' ? 8 : 3;
-      if (s.digits < most) return;
-    }
+    const got = literalStep(this.cmdlineLiteral!, key);
+    if (!got) return;
     this.cmdlineLiteral = null;
-    if (s.digits === 0) {
-      // Vim escribe la tecla que cortó, aunque antes viniera una `x`, una `o` o una `u` sin cifras.
-      this.writeCmdline(isCharKey(key) || !/^(BS|Del|Left|Right|Up|Down)$/.test(key) ? keysToText([key]) : `<${key}>`);
-      return;
-    }
-    // El carácter 0 queda como un salto de línea, como en Vim; uno fuera de Unicode no se escribe.
-    if (s.code <= 0x10ffff) this.writeCmdline(s.code === 0 ? '\n' : String.fromCodePoint(s.code));
-    if (cut) this.cmdlineKey(key);
+    // El carácter 0 queda como un salto de línea, como en Vim.
+    this.writeCmdline(got.text === '\0' ? '\n' : got.text);
+    if (got.cut) this.cmdlineKey(key);
   }
 
   private closeCmdline(): void {
