@@ -213,11 +213,6 @@ interface InsertSession {
   kind: string;
   count: number;
   keys: string[];
-  /**
-   * Un carácter de `<C-v>` que `.` corre como tecla: el primero tras una flecha, cuyo `<C-v>` Vim pierde del redo (no de
-   * lo que repiten `<C-a>` y `".`). En qué lugar de `keys` está y qué tecla es.
-   */
-  raw?: { at: number; key: string };
 }
 
 interface Change {
@@ -501,6 +496,17 @@ function literalStep(s: Literal, key: string): { text: string; cut: boolean } | 
     return { text: isCharKey(key) || !/^(BS|Del|Left|Right|Up|Down)$/.test(key) ? keysToText([key]) : `<${key}>`, cut: false };
   }
   return { text: s.code > 0x10ffff ? '' : s.code === 0 ? '\0' : String.fromCodePoint(s.code), cut };
+}
+
+/**
+ * Cómo se anota para repetirlo un carácter escrito con `<C-v>`: `<C-v>` y el carácter, o su código en decimal si es una
+ * cifra (`<C-v>048`, como `AppendToRedobuffLit` de Vim), para que al repetirlo no empiece otra cuenta. Con `raw`, la tecla sola (tras una flecha; ver `insertLiteralKey`), salvo el carácter 0.
+ */
+function literalKeys(ch: string, raw: boolean): string[] {
+  if (raw && ch !== '\0') return ch < ' ' ? textToKeys(ch) : [ch];
+  // Las letras que cambian la base no: Vim tampoco, y al repetir `ia<C-v>x78b` la `x` empieza una cuenta (`^K`).
+  if (!/^[0-9]$/.test(ch) && ch !== '\0') return ['C-v', ch];
+  return ['C-v', ...String(ch.codePointAt(0)).padStart(3, '0')];
 }
 
 export class Vim {
@@ -3586,17 +3592,19 @@ export class Vim {
       this.stopReplace();
       this.overwrite(text);
     } else {
-      // Tras una flecha, Vim empieza otro redo al escribir (`stop_arrow`) y pierde el `<C-v>` que ya había anotado: `.`
-      // corre el carácter como tecla (`a<Left><C-v><Esc>b<Esc>.` sale de insertar en el Esc).
-      const raw = this.arrowUsed;
-      chars.forEach((ch, i) => {
+      // Lo que repiten `.`, la cuenta, `<C-a>` y `".` es `<C-v>` con el carácter, como en Vim (`a^VA`): así un `0` o un
+      // `^` escritos así no se toman por `0<C-d>` ni `^<C-d>`. Tras una flecha, Vim empieza otro redo al escribir
+      // (`stop_arrow`) y pierde el `<C-v>` que ya había anotado: el primer carácter queda como tecla, y al repetirlo hace
+      // lo suyo (`a<Left><C-v><Esc>b<Esc>.` sale de insertar en el Esc).
+      let raw = this.arrowUsed;
+      for (const ch of chars) {
         this.insertKey(ch);
-        // `stopArrow` ya cambió la sesión: la tecla quedó en la nueva.
+        this.insLast = '';
+        // `stopArrow` pudo cambiar la sesión: el carácter quedó al final de la nueva.
         const s = this.insertSession;
-        if (i === 0 && raw && s && !this.replayingInsert && ch < ' ' && ch !== '\0') {
-          s.raw = { at: s.keys.length - 1, key: textToKeys(ch)[0] };
-        }
-      });
+        if (s && !this.replayingInsert) s.keys.splice(-1, 1, ...literalKeys(ch, raw));
+        raw = false;
+      }
     }
     if (got.cut) this.insertKey(key);
   }
@@ -3618,7 +3626,12 @@ export class Vim {
       this.fail();
       return;
     }
-    for (const k of [...keys]) this.insertKey(k);
+    // Una tecla que sale de insertar (un Esc que se escribió con `<C-v>` tras una flecha) deja el resto para normal, como
+    // en Vim, que lo mete en la entrada.
+    for (const k of [...keys]) {
+      if (this.mode === 'insert' || this.mode === 'replace') this.insertKey(k);
+      else this.process(k);
+    }
     this.insLast = '';
   }
 
@@ -4003,8 +4016,7 @@ export class Vim {
     this.want = this.screenCol();
     this.finishBlockInsert();
     if (this.recordingChange && s) {
-      const keys = s.raw ? s.keys.with(s.raw.at, s.raw.key) : s.keys;
-      this.lastChange = { ...this.recordingChange, keys: [...this.recordingChange.keys, ...keys, 'Esc'] };
+      this.lastChange = { ...this.recordingChange, keys: [...this.recordingChange.keys, ...s.keys, 'Esc'] };
     }
     this.recordingChange = null;
     this.restartedInsert = false;

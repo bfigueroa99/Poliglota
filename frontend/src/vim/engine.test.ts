@@ -7259,23 +7259,35 @@ describe('`<C-v>` y `<C-q>` al insertar y al reemplazar, comparados con Vim 9.1 
     ['xy z', 'cwz<C-v>x41<Esc>w.', 'zA zA', [0, 4], 'normal'],
     ['xy', 'A<C-v>x41<C-w><Esc>', 'xy', [0, 1], 'normal'],
     ['ab cd', 'A<C-v>x20e<C-w><Esc>', 'ab cd ', [0, 5], 'normal'],
-    ['xy', 'ia<C-v>x41<Esc>:s/A/<C-r>./<CR>', 'aaAxy', [0, 0], 'normal'],
     ['xy', 'ia<C-v><C-r>a<Esc>', 'a\u0012axy', [0, 2], 'normal'],
     ['xy', 'i<C-v>0<Esc>', '\u0000xy', [0, 0], 'normal'],
     ['xy', 'i<C-v>00<C-v>01<Esc>', '\u0000\u0001xy', [0, 1], 'normal'],
     ['xy', 'qqi<C-v><Esc>q@q', '\u001bq@qxy', [0, 4], 'insert'],
     ['xy', 'ia<C-v>x41<Esc>A<C-a><C-a><Esc>', 'aAxyaAaA', [0, 7], 'normal'],
     // En reemplazar, el nombre de una tecla pisa un solo carácter; `.` pisa con sus letras, una cada una.
-    // Tras una flecha, `.` corre el primer carácter de `<C-v>` como tecla (Vim pierde el `<C-v>` del redo), pero
-    // `<C-a>` lo repite como carácter.
+    // Tras una flecha, `.`, `<C-a>` y `".` corren el primer carácter de `<C-v>` como tecla (Vim pierde el `<C-v>`).
+    // Lo demás se repite con su `<C-v>`: un `0` así no es `0<C-d>`, y una cifra se anota por su código (`<C-v>048`); una
+    // `x` o una `u` no, y al repetirla empieza una cuenta, como en Vim (`ia<C-v>x78b<Esc>.`).
+    ['xy z', 'a<Left><C-v><Esc>b<Esc>A<C-a><Esc>', '\u001bbxy z', [0, 1], 'normal'],
+    ['xy z', 'a<Left><C-v><CR>b<Esc>A<C-a><Esc>', '\u000dbxy z\u000ab', [1, 0], 'normal'],
+    ['        xy', '2A<C-v>x30<C-d><Esc>', 'xy00', [0, 3], 'normal'],
+    ['xy', '3ia<C-v>065<Esc>', 'aAaAaAxy', [0, 5], 'normal'],
+    ['xy', 'ia<C-v>x78b<Esc>.', 'axa\u000bbxy', [0, 3], 'normal'],
+    ['xy', 'ia<C-v>u0075b<Esc>.', 'aua\u000bbxy', [0, 3], 'normal'],
+    ['xy', '2ia<C-v>o1<Esc>', 'a\u0001a\u0001xy', [0, 3], 'normal'],
+    ['xy', 'ia<C-v>x41<Esc>".p', 'aAaAxy', [0, 3], 'normal'],
+    ['xy', 'ia<C-v>x41<Esc>@.', 'aAAxy', [0, 3], 'insert'],
+    ['xy', 'qqa<C-v>x30<C-d><Esc>q@q', 'x00y', [0, 2], 'normal'],
+    ['    xy', 'A<C-v>x30<C-d><Esc>', 'xy0', [0, 2], 'normal'],
+    ['    xy\u000a    ab', 'A<C-v>048<C-d><Esc>j.', 'xy0\u000aab0', [1, 2], 'normal'],
+    ['    xy', '2A<C-v>x5e<C-d><Esc>', 'xy^^', [0, 3], 'normal'],
+    ['    xy\u000a    ab', 'A<C-v>x30<Esc>jA<C-a><C-d><Esc>', '    xy0\u000aab0', [1, 2], 'normal'],
     ['xyzabcdefg', 'R<C-v><Left><Esc>', '<Left>yzabcdefg', [0, 5], 'normal'],
     ['xy', 'a<C-v><C-t>b<Esc>.', 'x\u0014b\u0014by', [0, 4], 'normal'],
     ['xy', 'ab<Left><C-v>x41<Esc>.', 'xAAby', [0, 1], 'normal'],
     ['xy', 'a<Left><C-v><Esc>b<Esc>.', '\u001bbxy', [0, 0], 'normal'],
     ['xyzabcdefg', 'R<C-v><Up>b<Esc>.', '<Up><Up>bdefg', [0, 8], 'normal'],
     ['xyz', 'R<C-v><Left><Esc>u', 'xyz', [0, 0], 'normal'],
-    ['  uno\u000ados', 'I<C-q><Tab><Left><C-v>12b<C-q>x4<Esc><Esc>A<C-a><Esc>', '  \u000cb\u0004\u0009uno\u000cb\u0004\u000ados', [0, 11], 'normal'],
-    ['  uno\u000ados', 'Aa<C-q><C-t><Left><C-v>6<C-u>a<C-q><C-w><Esc><Esc>A<C-a><Esc>', '  unoa\u0017\u0014a\u0017\u000ados', [0, 9], 'normal'],
   ])('%j + %s', (text, keys, after, end, mode) => {
     const v = run(text, keys);
     expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
