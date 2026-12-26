@@ -2180,8 +2180,10 @@ export class Vim {
     const done = this.runOperator(op, range, reg);
     if (this.opSpan) {
       const [from, to] = this.opSpan as [Pos, Pos];
-      if (op === 'y') this.span = [from, to];
-      else if (op === 'd' || op === 'c') this.noteChange(from, from, range.type !== 'linewise' && from[0] !== to[0] ? [from[0] + 1, 0] : from);
+      // `"_y` no mueve `'[` ni `']`: `op_yank` de Vim sale antes, con el agujero negro no hay nada que copiar.
+      if (op === 'y') {
+        if (regName(reg) !== '_') this.span = [from, to];
+      } else if (op === 'd' || op === 'c') this.noteChange(from, from, range.type !== 'linewise' && from[0] !== to[0] ? [from[0] + 1, 0] : from);
       else if (op !== '<' && sameLines(same, this.lines)) this.span = [from, to];
       else this.noteChange(from, to, from[0] !== to[0] ? [from[0], 0] : from);
     }
@@ -4484,6 +4486,12 @@ export class Vim {
     }
     if (k === 'r') {
       if (rest < 2) return;
+      // `r<Esc>` cancela el `r` y deja la selección, como `normal_cmd` de Vim (`ca.nchar == ESC`: `clearop` sin salir del
+      // visual).
+      if (keys[i + 1] === 'Esc') {
+        done();
+        return;
+      }
       const lit = this.visualLiteral(keys, i);
       if (lit === 'incomplete') return;
       done();
@@ -4728,7 +4736,7 @@ export class Vim {
     }
     this.blockAt = at;
     this.setCursor([top, at]);
-    this.noteBlock(op, { top, bottom, left, right }, at);
+    if (op !== 'y' || regName(reg) !== '_') this.noteBlock(op, { top, bottom, left, right }, at);
     if (op === 'y') return;
     const eol = right === Infinity;
     const visual: VisualChange = { op, linewise: false, lines: bottom - top + 1, cols: eol ? 0 : span, block: true, ...(eol ? { eol } : {}), ...(op === 'r' ? { ch: opts.ch } : {}) };

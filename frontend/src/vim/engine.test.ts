@@ -7506,3 +7506,49 @@ describe('`r<C-v>` y `r<C-q>` con un carácter literal, comparados con Vim 9.1 (
     expect(v.text).toBe('Abcd\u000aefgh\u000ar\u001665');
   });
 });
+
+// Lo esperado sale de `loop.py vim` (Vim 9.1), caso por caso (#207).
+describe('`"_y` y `r<Esc>` en visual', () => {
+  // `"_y` no copia nada y no mueve `'[` ni `']`: `op_yank` de Vim sale antes de anotarlos con el agujero negro. Sin una
+  // copia antes, `` `] `` falla y el cursor no se mueve.
+  it.each<[string, string, string, Pos, string]>([
+    ['abc def ghi\u000axyz uvw rst', 'jyw"_yiwk`]', 'abc def ghi\u000axyz uvw rst', [1, 4], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'jyw"_ylk`]', 'abc def ghi\u000axyz uvw rst', [1, 4], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'jywv"_yk`]', 'abc def ghi\u000axyz uvw rst', [1, 4], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'jyw<C-v>l"_yk`]', 'abc def ghi\u000axyz uvw rst', [1, 4], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'jywV"_yk`]', 'abc def ghi\u000axyz uvw rst', [1, 4], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'w"_yiw0`]', 'abc def ghi\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'w"_yiw0`[', 'abc def ghi\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'jyw"_2yyk`]', 'abc def ghi\u000axyz uvw rst', [1, 4], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'jyw"_yyk\']', 'abc def ghi\u000axyz uvw rst', [1, 0], 'normal'],
+    ['ab😀d efg\u000ahij 😀k lm\u000anop', 'jyw"_yek`]', 'ab😀d efg\u000ahij 😀k lm\u000anop', [1, 4], 'normal'],
+    ['ab😀d efg\u000ahij 😀k lm\u000anop', 'w"_y$`]', 'ab😀d efg\u000ahij 😀k lm\u000anop', [0, 2], 'normal'],
+    ['ab😀d efg\u000ahij 😀k lm\u000anop', 'yl<C-v>jl"_yG`]', 'ab😀d efg\u000ahij 😀k lm\u000anop', [0, 1], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'jyw"_yw`]x', 'abc def ghi\u000axyz vw rst', [1, 4], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', '"ayw"_"byww`[', 'abc def ghi\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'jyw"_"ayeggv`]', 'abc def ghi\u000axyz uvw rst', [1, 2], 'visual'],
+  ])('%j + %s', (text, keys, after, end, mode) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
+  });
+
+  // `r<Esc>` cancela el `r` y la selección sigue, como `normal_cmd` de Vim (`clearop` sin salir del visual), también por
+  // caracteres y por líneas; la tecla siguiente hace lo suyo sobre la misma selección.
+  it.each<[string, string, string, Pos, string]>([
+    ['abc def ghi\u000axyz uvw rst', 'vlr<Esc>', 'abc def ghi\u000axyz uvw rst', [0, 1], 'visual'],
+    ['abc def ghi\u000axyz uvw rst', 'vlr<Esc>d', 'c def ghi\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'vjr<Esc>x', 'yz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'Vr<Esc>d', 'xyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', '3vr<Esc>d', ' def ghi\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', '<C-v>jr<Esc>d', 'bc def ghi\u000ayz uvw rst', [0, 0], 'normal'],
+    ['ab😀d efg\u000ahij 😀k lm\u000anop', 'llvlr<Esc>d', 'ab efg\u000ahij 😀k lm\u000anop', [0, 2], 'normal'],
+    ['ab😀d efg\u000ahij 😀k lm\u000anop', 'vjr<Esc>gvd', 'ij 😀k lm\u000anop', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'vlr<Esc>rx', 'xxc def ghi\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'vlr<Esc>r<Esc>~', 'ABc def ghi\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'vlr<Esc>u', 'abc def ghi\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'vlr<Esc><Esc>l', 'abc def ghi\u000axyz uvw rst', [0, 2], 'normal'],
+  ])('%j + %s', (text, keys, after, end, mode) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
+  });
+});
