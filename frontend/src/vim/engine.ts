@@ -1844,7 +1844,7 @@ export class Vim {
    * Un operador con `<C-v>` (o `<C-q>`) antes del movimiento (`o_CTRL-V`), como `do_pending_operator` de Vim: el
    * movimiento se hace y el operador toma el bloque visual que va de donde estaba el cursor (el principio del objeto,
    * con un objeto de texto) a donde quedó, incluido. Así `d<C-v>j` borra una columna de dos líneas. Tras `$`, el bloque
-   * llega al final de cada línea. Como el bloque visual, cambia `gv`, `'<` y `'>`; pero `.` repite el operador con el
+   * llega al final de cada línea, y tras `g_` también (Vim deja la columna deseada en `MAXCOL`). Como el bloque visual, cambia `gv`, `'<` y `'>`; pero `.` repite el operador con el
    * movimiento desde el cursor, no el mismo bloque.
    */
   private forcedBlock(p: Parsed, op: string, range: OpRange): void {
@@ -1852,10 +1852,10 @@ export class Vim {
     let target: Pos = range.end;
     let keepWant = p.motion !== undefined && VERTICAL.has(p.motion);
     if (p.double || p.motion === '_') {
-      // `nv_lineop` (`dd`, `d_`): baja las líneas de la cuenta; `y` conserva la columna deseada, los demás van al primer
-      // no blanco.
+      // `nv_lineop` (`dd`, `d_`): baja las líneas de la cuenta; `y` llega a la columna deseada de la pantalla
+      // (`coladvance`), los demás van al primer no blanco.
       const row = range.end[0];
-      target = op === 'y' ? [row, this.byteColIn(row)] : [row, this.fnb(row)];
+      target = op === 'y' ? [row, colAtScreen(this.lines[row], this.want)] : [row, this.fnb(row)];
       keepWant = op === 'y';
     } else if (p.textObj) {
       anchor = range.start;
@@ -1871,7 +1871,7 @@ export class Vim {
     this.visualAnchor = anchor;
     this.row = target[0];
     this.col = target[1];
-    if (!keepWant) this.want = p.motion === '$' ? Infinity : this.screenCol();
+    if (!keepWant) this.want = p.motion === '$' || p.motion === 'g_' ? Infinity : this.screenCol();
     const prev = this.lastChange;
     if (op === '>' || op === '<') this.blockShift(op, 1);
     else this.blockOperator(BLOCK_OPS[op] ?? op, p.reg);

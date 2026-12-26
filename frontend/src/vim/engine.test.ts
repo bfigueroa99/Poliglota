@@ -7397,6 +7397,14 @@ describe('el operador forzado por bloque (`d<C-v>j`, `y<C-q>jP`), comparado con 
     ['ab\u000aabcdef\u000axyz', 'd<C-v>2$', [0, 1], 'a\u000aa\u000axyz', [0, 0], 'normal'],
     ['abc def\u000aab cd\u000axyz', 'c<C-v>eX<Esc>j0.', [0, 0], 'X def\u000aX cd\u000axyz', [1, 0], 'normal'],
     ['abc def\u000aab cd\u000axyz', 'c<C-v>eX<Esc>j0.u', [0, 0], 'X def\u000aab cd\u000axyz', [1, 0], 'normal'],
+    ['abc def   \u000axy\u000alonger line here  ', 'd<C-v>g_', [0, 0], '\u000axy\u000alonger line here  ', [0, 0], 'normal'],
+    ['abc def   \u000axy\u000alonger line here  ', 'y<C-v>g_P', [0, 4], 'abc def   def   \u000axy\u000alonger line here  ', [0, 4], 'normal'],
+    ['abc def   \u000axy\u000alonger line here  ', 'c<C-v>g_X<Esc>', [0, 4], 'abc X\u000axy\u000alonger line here  ', [0, 4], 'normal'],
+    ['short\u000aa much longer line\u000amid len line', 'd2<C-v>g_', [1, 10], 'short\u000aa much lon\u000amid len li', [1, 9], 'normal'],
+    ['é ñandú café\u000aabc😀def ghi\u000a日本語 text\u000aplain words', 'lly<C-v>2_P', [0, 0], 'é ññandú café\u000aabcc😀def ghi\u000a日本語 text\u000aplain words', [0, 2], 'normal'],
+    ['é ñandú café\u000aabc😀def ghi\u000a日本語 text\u000aplain words', 'y<C-v>2_gv<Esc>', [0, 2], 'é ñandú café\u000aabc😀def ghi\u000a日本語 text\u000aplain words', [1, 2], 'normal'],
+    ['é ñandú café\u000aabc😀def ghi\u000a日本語 text\u000aplain words', 'y<C-v>2_P', [1, 10], 'é ñandú café\u000aabc😀def ghhi\u000a日本語 textt\u000aplain words', [1, 10], 'normal'],
+    ['é ñandú café\u000aabc😀def ghi\u000a日本語 text\u000aplain words', 'y<C-v>2yP', [1, 10], 'é ñandú café\u000aabc😀def ghhi\u000a日本語 textt\u000aplain words', [1, 10], 'normal'],
   ])('%j + %s desde %j', (text, keys, start, after, end, mode) => {
     const v = run(text, keys, start);
     expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
