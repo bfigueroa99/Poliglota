@@ -5215,11 +5215,16 @@ export class Vim {
         this.cmdlineLiteral = { hex: false, octal: false, unicode: '', code: 0, digits: 0 };
         return;
       // Las teclas de Ctrl que la línea de comandos no usa se escriben tal cual, como en Vim: `:norm <C-a>` suma.
+      // `<C-a>`, `<C-d>` y `<C-l>` completan en Vim mientras se escribe el nombre del comando (`:s<C-d>`): el motor no
+      // completa, y ahí no escriben nada.
       case 'C-a':
       case 'C-d':
+      case 'C-l':
+        if (line[0] === ':' && /^:[\s\d,.;$%'<>+\-*]*[a-z]*$/i.test(line.slice(0, at))) return;
+        this.writeCmdline(keysToText([key]));
+        return;
       case 'C-f':
       case 'C-g':
-      case 'C-l':
       case 'C-o':
       case 'C-s':
       case 'C-t':

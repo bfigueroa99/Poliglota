@@ -7160,6 +7160,13 @@ describe('`<C-v>` y las teclas de Ctrl en la línea de comandos, y `:normal` con
     ['xy', 'rz:norm ia<C-v><C-a>b<CR>', 'azbzy', [0, 2], 'normal'],
     ['x 41 y', ':norm <C-v>x18<CR>@:', 'x 39 y', [0, 3], 'normal'],
     ['x 41 y', ':norm <C-v><C-a><CR>u<C-r>', 'x 42 y', [0, 0], 'normal'],
+    // Mientras se escribe el nombre del comando, `<C-a>`, `<C-d>` y `<C-l>` completan en Vim y no escriben nada.
+    ['x 41 y', ':s<C-d>/1/Z/<CR>', 'x 4Z y', [0, 0], 'normal'],
+    ['x 41 y', ':s<C-l>/1/Z/<CR>', 'x 4Z y', [0, 0], 'normal'],
+    ['x 41 y', ':<C-d>s/1/Z/<CR>', 'x 4Z y', [0, 0], 'normal'],
+    ['x 41 y', ':norm<C-d> A!<CR>', 'x 41 y!', [0, 6], 'normal'],
+    ['x 41 y', ':norm<C-a> A!<CR>', 'x 41 y!', [0, 6], 'normal'],
+    ['b\na', ':%sort<C-d><CR>', 'a\nb', [0, 0], 'normal'],
   ])('%j + %s', (text, keys, after, end, mode) => {
     const v = run(text, keys);
     expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
