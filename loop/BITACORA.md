@@ -3381,3 +3381,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #371
 - Siguiente: `g-`, `g+` y `:undo N`; `<C-a>` escrito en la línea de `:normal`; lo que dejó el Loop 236 (`:normal dd` con `U` y el cursor de un `X`, `D`, `Y` o `V…d` visual rechazado); y, con cualquier operador visual, `v$` seguido de `.` (Vim desborda `curswant` y vuelve a la columna 0) e `ip`/`iw` dentro de un bloque
+
+## Loop 240 · ISSUE · 2026-12-26
+- Qué: `<C-v>` y `<C-q>` en la línea de comandos escriben la tecla siguiente tal cual o un carácter por su código, como `get_literal` de Vim: hasta tres cifras decimales con tope 255 (`<C-v>065`, `<C-v>999` da `ÿ`), `x` con dos hexadecimales, `o` con tres octales, `u` y `U` con cuatro u ocho (`<C-v>u00e9`, `<C-v>U0001F600`). La tecla que corta la cuenta hace lo suyo después (`<C-v>65B`), sin cifras entra tal cual (Esc como `^[`, `<Left>` con su nombre). `<C-a>`, `<C-x>`, `<C-t>` y las demás teclas de Ctrl que la línea no usa se escriben solas, salvo `<C-a>`, `<C-d>` y `<C-l>` mientras se escribe el nombre del comando, donde Vim completa. `:normal` corre lo escrito como teclas (`textToKeys`): `:norm <C-v><C-a>` suma y `<Esc>` escrito son cinco letras. Un `<C-a>` o `<C-x>` sin número pita, avisa y corta una macro o un `:normal` (`:norm <C-v><C-a>x` no borra), y `<C-a>` al insertar antes de la primera inserción es un error (E29) que también los corta.
+- Por qué: #207, y el «Siguiente» del Loop 239 (`<C-a>` escrito en la línea de `:normal`). Antes el motor ignoraba `<C-v>` y `<C-a>` en la línea de comandos: `:norm <C-v><C-a>` no hacía nada.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 6054`.
+  - `loop.py vim --casos` (Vim 9.1, `-Nu NONE`): 800 casos al azar con `:norm`, `:%norm`, `:g/./norm` y `:s` con códigos y teclas de Ctrl, más `u`, `.`, `<C-r>` y `@:`. Con el motor de `dev`, 450 distintos de Vim; con la rama, 16, todos ya distintos en `dev` (el `<C-v>` al insertar, el Enter que quita la sangría y un error dentro de `:g` que no lo corta). Otra tanda de 1500: `dev` 819, rama 15, 0 que coincidían y dejaron de coincidir.
+  - 61 casos nuevos en `engine.test.ts` con lo que dejó Vim, y una prueba del aviso. Con el `engine.ts` de `dev` fallan 43 de los 55 primeros.
+  - Mutaciones: sin el pitido, sin E29, con `parseKeys` en `:normal`, sin el tope de 255, sin volver a procesar la tecla que corta y sin `<C-a>` suelto, falla al menos una prueba cada vez (3, 1, 19, 1, 3 y 2).
+  - Puerta: `verificar: VERDE (147 s)` con `PUERTA VERDE · sello guardado`; tras el arreglo de la revisión, `verificar: VERDE (148 s)`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con 106 casos contra Vim 9.1 y el motor de `dev`. Dos hallazgos, arreglados: `<C-d>` y `<C-l>` escribían un `^D` mientras se escribe el nombre del comando, donde Vim completa (`:s<C-d>/1/Z/`); y `docs/CONTENIDO.md` prometía `<C-v>` en la línea de comandos, que en el navegador pega. Menores, para después: el cursor tras `:s` con un salto literal en el reemplazo, el `^` de un `<C-v>` pendiente en pantalla, y un registro con flechas pegado con `<C-r>` en `:normal`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, ux-copy (el aviso de `<C-a>` sin número dice qué pasó y dónde buscó); saltadas, security-review (no toca cuentas ni lo que escribe la persona en el servidor) y postgres-patterns (sin datos guardados)
+- Issues: #207
+- PR: #372
+- Siguiente: `<C-v>` al insertar (tal cual y por su código, `ia<C-v>x41`); un error dentro de `:g/…/norm` (E29, `"zp` vacío) que corta el `:g`; el cursor tras `:s` con un salto literal en el reemplazo; `g-`, `g+` y `:undo N`; y lo que dejó el Loop 236 (`:normal dd` con `U` y el cursor de un `X`, `D`, `Y` o `V…d` visual rechazado)
