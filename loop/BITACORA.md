@@ -3365,3 +3365,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #370
 - Siguiente: `<C-a>` y `<C-x>` en visual (el motor se queda en visual sin sumar), con `g<C-a>`; `g-`, `g+` y `:undo N`; `<C-a>` escrito en la línea de `:normal`; y lo que dejó el Loop 236: `:normal dd` con `U` y el cursor de un `X`, `D`, `Y` o `V…d` visual rechazado
+
+## Loop 239 · ISSUE · 2026-12-26
+- Qué: `<C-a>` y `<C-x>` en visual, por caracteres, por líneas y en bloque, con `g<C-a>` y `g<C-x>`, como `op_addsub` de Vim con una selección. Antes el motor se quedaba en visual sin sumar. En cada línea suma el primer número dentro de lo seleccionado; con `g`, cada línea que cambia suma una vez más (`VGg<C-a>` sobre `1`, `2`, `3` da `2`, `4`, `6`). Un `-` cuenta solo si está adentro (`lv<C-a>` sobre `-5` da `-6`), y el número se lee hasta el borde (`12345` con `23` elegido da `12445`), salvo tras `$`. El cursor vuelve al principio de la selección (por líneas, a la columna 0), es un solo paso de deshacer aunque no cambie nada, `.` repite con la misma cuenta y `U` guarda la línea solo si la selección es de una (tras `v$`, que llega al salto de línea, ya no).
+- Por qué: #207, y el «Siguiente» del Loop 238 (`<C-a>` y `<C-x>` en visual, con `g<C-a>`). `g-`, `g+`, `:undo N`, `<C-a>` en la línea de `:normal` y lo del Loop 236 quedan para otra iteración.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 6014`.
+  - `loop.py vim --casos` (Vim 9.1, `-Nu NONE`): 1500 casos al azar (selecciones en los tres modos, cuentas, signos, prefijos, y después `.`, `u`, `<C-r>`, `U`, `gv`, `` `[ `` y `` `] ``). Con el motor de `dev`, 1104 distintos de Vim; con la rama, 0. Otras siete tandas de 1500 con otras semillas y más prefijos: 0. Quedan fuera dos diferencias que ya había con cualquier operador visual: `v$` seguido de `.` (Vim desborda `curswant` y vuelve a la columna 0) e `ip`/`iw` dentro de un bloque.
+  - 40 casos nuevos en `engine.test.ts` con lo que dejó Vim. Con el `engine.ts` de `dev` fallan 35; con la rama pasan los 40.
+  - Mutaciones: sin el `-` de adentro, sin la suma de `g`, sin el borde del número, sin el `U` de una línea, sin la primera línea de `<C-r>` y sin el salto de línea de `v$`, falla al menos una prueba cada vez (4, 5, 4, 1, 1 y 1).
+  - Puerta: `verificar: VERDE (163 s)` con `PUERTA VERDE · sello guardado`; tras el arreglo de la revisión, `verificar: VERDE (162 s)`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con 213 casos a mano (los tres modos, `o`/`O`, `$`, bordes que cortan un número, signos, prefijos, desbordes, tabs, emojis y ñ en el borde del bloque, `.`, `gv`, `u`, `<C-r>`, `U`, marcas, registros y macros) y 2400 al azar: 0 diferencias que vengan de este cambio. Un hallazgo menor, arreglado: `docs/CONTENIDO.md` no nombraba `<C-a>` ni `<C-x>` en visual ni en bloque. Anotó diferencias que ya había con cualquier operador: `` `[ `` tras `u`, `.` de una selección que empieza en un tab, y el tope de cuenta de 9999.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, plain-language (el comentario del issue y esta entrada: primero qué cambia, con un ejemplo por regla); saltadas, performance-optimization (el cambio no toca tamaños ni carga) y accessibility-engineering (el motor no tiene pantalla)
+- Issues: #207
+- PR: #371
+- Siguiente: `g-`, `g+` y `:undo N`; `<C-a>` escrito en la línea de `:normal`; lo que dejó el Loop 236 (`:normal dd` con `U` y el cursor de un `X`, `D`, `Y` o `V…d` visual rechazado); y, con cualquier operador visual, `v$` seguido de `.` (Vim desborda `curswant` y vuelve a la columna 0) e `ip`/`iw` dentro de un bloque
