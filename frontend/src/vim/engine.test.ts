@@ -7410,3 +7410,55 @@ describe('el operador forzado por bloque (`d<C-v>j`, `y<C-q>jP`), comparado con 
     expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
   });
 });
+
+describe('`r<C-v>` y `r<C-q>` con un carácter literal, comparados con Vim 9.1 (#207)', () => {
+  // `nv_replace` lee el carácter con `get_literal`, como al insertar: un código en decimal, hexadecimal, octal o
+  // Unicode, o la tecla tal cual (Esc, Enter y Tab no hacen lo suyo). La tecla que corta la cuenta hace lo suyo después
+  // (`r<C-v>65l` mueve). Lo esperado sale de `loop.py vim`; Vim guarda el carácter 0 como `\n` dentro de la línea y el
+  // motor como `\u0000`.
+  it.each<[string, string, string, Pos]>([
+    ['abcd\u000aefgh', 'r<C-v>065', 'Abcd\u000aefgh', [0, 0]],
+    ['abcd\u000aefgh', 'r<C-v>65l', 'Abcd\u000aefgh', [0, 1]],
+    ['abcd\u000aefgh', 'r<C-v>x41', 'Abcd\u000aefgh', [0, 0]],
+    ['abcd\u000aefgh', 'r<C-v>x4l', '\u0004bcd\u000aefgh', [0, 1]],
+    ['abcd\u000aefgh', 'r<C-v>xgl', 'gbcd\u000aefgh', [0, 1]],
+    ['abcd\u000aefgh', 'r<C-v>o101l.', 'AAcd\u000aefgh', [0, 1]],
+    ['abcd\u000aefgh', 'r<C-v>u00e9', 'ébcd\u000aefgh', [0, 0]],
+    ['abcd\u000aefgh', 'r<C-v>U0001F600', '😀bcd\u000aefgh', [0, 0]],
+    ['abcd\u000aefgh', 'r<C-v>u1F600', 'ὠbcd\u000aefgh', [0, 0]],
+    ['abcd\u000aefgh', 'r<C-v>999', 'ÿbcd\u000aefgh', [0, 0]],
+    ['abcd\u000aefgh', 'r<C-v>😀', '😀bcd\u000aefgh', [0, 0]],
+    ['abcd\u000aefgh', 'r<C-v><Esc>', '\u001bbcd\u000aefgh', [0, 0]],
+    ['abcd\u000aefgh', 'r<C-v><CR>', '\u000dbcd\u000aefgh', [0, 0]],
+    ['abcd\u000aefgh', 'r<C-v><Tab>', '\u0009bcd\u000aefgh', [0, 0]],
+    ['abcd\u000aefgh', 'r<C-v><C-v>', '\u0016bcd\u000aefgh', [0, 0]],
+    ['abcd\u000aefgh', 'r<C-v>6<Esc>', '\u0006bcd\u000aefgh', [0, 0]],
+    ['abcd\u000aefgh', 'r<C-v>000', '\u0000bcd\u000aefgh', [0, 0]],
+    ['abcd\u000aefgh', 'r<C-v>010', '\u0000bcd\u000aefgh', [0, 0]],
+    ['abcd\u000aefgh', 'r<C-v><C-j>', '\u0000bcd\u000aefgh', [0, 0]],
+    ['abcd\u000aefgh', 'r<C-v><Left>', 'abcd\u000aefgh', [0, 0]],
+    ['abcd\u000aefgh', 'r<C-q>066', 'Bbcd\u000aefgh', [0, 0]],
+    ['abcd\u000aefgh', '3r<C-v>065', 'AAAd\u000aefgh', [0, 2]],
+    ['abcd\u000aefgh', '2r<C-v>u00e9', 'éécd\u000aefgh', [0, 1]],
+    ['abcd\u000aefgh', 'r<C-v>065l.', 'AAcd\u000aefgh', [0, 1]],
+    ['abcd\u000aefgh', 'r<C-v>x41l.', 'AAcd\u000aefgh', [0, 1]],
+    ['abcd\u000aefgh', 'r<C-v><Esc>l.', '\u001b\u001bcd\u000aefgh', [0, 1]],
+    ['abcd\u000aefgh', 'r<C-v>065u', 'abcd\u000aefgh', [0, 0]],
+    ['abcd\u000aefgh', ':norm r<C-v><C-v>065<CR>', 'Abcd\u000aefgh', [0, 0]],
+    ['one two three\u000a  four', 'r<C-v>65lj.', 'Ane two three\u000a Afour', [1, 1]],
+    ['one two three\u000a  four', '3r<C-v>x4lw.', '\u0004\u0004\u0004 \u0004\u0004\u0004 three\u000a  four', [0, 6]],
+    ['one two three\u000a  four', 'i<C-o>r<C-v>65l<Esc>', 'lAne two three\u000a  four', [0, 0]],
+    ['one two three\u000a  four', 'A<C-o>r<C-v>12wx<Esc>', 'one two thre\u000cwx\u000a  four', [0, 14]],
+    ['one two three\u000a  four', 'i<C-o>r<C-v>6<Esc>u', 'one two three\u000a  four', [0, 0]],
+  ])('%j + %s', (text, keys, after, end) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
+  });
+
+  it('la `q` que corta la cuenta y cierra la grabación no queda en la macro', () => {
+    // En Vim, `get_recorded` quita la `q` que detuvo la grabación. Aquí no se compara con `loop.py vim`: al grabar
+    // alrededor de `r<C-v>`, Vim mete una tecla de espera (`<80><fd>a`) en el registro.
+    const v = run('abcd\u000aefgh', 'qbr<C-v>65qG:put b<CR>');
+    expect(v.text).toBe('Abcd\u000aefgh\u000ar\u001665');
+  });
+});

@@ -197,6 +197,8 @@ interface Parsed {
   motion?: string;
   arg?: string;
   action?: string;
+  /** Lo que sobró después del comando y va como teclas aparte: la que cortó la cuenta de `r<C-v>65l`. */
+  rest?: string[];
 }
 
 /**
@@ -386,6 +388,15 @@ export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
   if (ARG_ACTIONS.has(k)) {
     if (i + 1 >= keys.length) return 'incomplete';
     const a = keys[i + 1];
+    if (k === 'r' && (a === 'C-v' || a === 'C-q')) {
+      const lit = literalArg(keys, i + 2);
+      if (lit === 'incomplete' || lit === 'invalid') return lit;
+      // Lo que repite `.` es el carácter, como `prep_redo` de Vim, no las teclas: `r<C-v>65` no está completo sin la
+      // tecla que cortó la cuenta. Se anota entero por su código (`r<C-v>U00000041`). Esa tecla (`r<C-v>65l`) no es del
+      // `r`: hace lo suyo después.
+      const code = lit.ch.codePointAt(0)!.toString(16).padStart(8, '0');
+      return { reg, count, body: ['r', a, 'U', ...code], action: k, arg: lit.ch, ...(lit.next < keys.length ? { rest: keys.slice(lit.next) } : {}) };
+    }
     // `r<CR>` y `r<C-j>` parten la línea (`nv_replace`); los demás nombres no son un carácter que poner.
     if (!isCharKey(a) && !(k === 'z' || k === 'Z') && !(k === 'r' && (a === 'CR' || a === 'C-j'))) return 'invalid';
     return { reg, count, body, action: k, arg: a };
@@ -512,6 +523,30 @@ function literalStep(s: Literal, key: string): { text: string; cut: boolean } | 
 }
 
 /**
+ * El carácter de `r<C-v>` o `r<C-q>` desde `keys[from]` (`nv_replace` de Vim, con `get_literal`): `r<C-v>065` y
+ * `r<C-v>x41` ponen una `A`, `r<C-v><Esc>` un `^[` y `r<C-v><CR>` un `^M` que no parte la línea. El carácter 0 y el
+ * salto de línea (`r<C-v><C-j>`, `r<C-v>010`) son un NUL, como al insertar. Una tecla sin código (`<Left>`) o un número
+ * fuera de Unicode no son un carácter que poner. `next` es donde termina lo del `r`: la tecla que cortó la cuenta queda
+ * fuera.
+ */
+function literalArg(keys: string[], from: number): { ch: string; next: number } | 'incomplete' | 'invalid' {
+  const lit = newLiteral();
+  for (let j = from; j < keys.length; j++) {
+    const got = literalStep(lit, keys[j]);
+    if (!got) continue;
+    const ch = got.text === '\n' ? '\0' : got.text;
+    if ([...ch].length !== 1) return 'invalid';
+    return { ch, next: got.cut ? j : j + 1 };
+  }
+  return 'incomplete';
+}
+
+/** Un `r` cuyo carácter se escribió con `<C-v>` o `<C-q>` (`r<C-v>065`). */
+function literalReplace(p: Parsed | 'incomplete' | 'invalid'): boolean {
+  return typeof p === 'object' && p.action === 'r' && (p.body[1] === 'C-v' || p.body[1] === 'C-q');
+}
+
+/**
  * Cómo se anota para repetirlo un carácter escrito con `<C-v>`: `<C-v>` y el carácter, o su código en decimal si es una
  * cifra (`<C-v>048`, como `AppendToRedobuffLit` de Vim), para que al repetirlo no empiece otra cuenta. Con `raw`, la tecla sola (tras una flecha; ver `insertLiteralKey`), salvo el carácter 0.
  */
@@ -615,6 +650,10 @@ export class Vim {
    * de control fuera del salto de línea y el Tab, que se escriben igual.
    */
   private insertRegPending: 'none' | 'reg' | 'literal' = 'none';
+  /** Teclas que un comando leyó de más y devolvió, como `vungetc` de Vim: la que cortó la cuenta de `r<C-v>65l`. */
+  private ungot: string[] = [];
+  /** La tecla que se procesa salió de `ungot`. */
+  private fromUngot = false;
   private recordingChange: Change | null = null;
   private lastChange: Change | null = null;
   private lastFind: { cmd: string; ch: string } | null = null;
@@ -855,6 +894,15 @@ export class Vim {
       this.processDepth--;
       this.emptyAtKey = outerEmpty;
     }
+    const back = this.ungot.splice(0);
+    for (const k of back) {
+      this.fromUngot = true;
+      try {
+        this.process(k);
+      } finally {
+        this.fromUngot = false;
+      }
+    }
   }
 
   /** El buffer es el vacío de Vim (`ML_EMPTY`): se borraron todas sus líneas y nada lo cambió después. */
@@ -909,14 +957,18 @@ export class Vim {
   private normalKey(key: string): void {
     if (this.pending.length === 0) this.message = '';
     if (this.macroRec && this.pending.length === 0 && key === 'q') {
-      const { reg, keys } = this.macroRec;
+      const { reg } = this.macroRec;
+      // Una `q` devuelta (la que cortó la cuenta de `qar<C-v>65q`) ya se grabó al teclearla con el `r` a medias: no es
+      // de la macro, como el `last_recorded_len` que quita `get_recorded` de Vim.
+      const keys = this.fromUngot && this.macroRec.keys.at(-1) === 'q' ? this.macroRec.keys.slice(0, -1) : this.macroRec.keys;
       this.recordRegister(reg, keysToText(keys));
       this.macroRec = null;
       this.message = '';
       return;
     }
-    // Cancelar un comando a medias (`d<Esc>`) no es un error: la macro sigue.
-    if (this.pending.length > 0 && (key === 'Esc' || key === 'C-c')) {
+    // Cancelar un comando a medias (`d<Esc>`) no es un error: la macro sigue. Tras `r<C-v>`, Esc y Ctrl+c son el
+    // carácter que se pone (`r<C-v><Esc>` deja un `^[`) o cortan su cuenta (`r<C-v>6<Esc>`).
+    if (this.pending.length > 0 && (key === 'Esc' || key === 'C-c') && !literalReplace(parseNormal([...this.pending, key]))) {
       this.pending = [];
       return;
     }
@@ -931,6 +983,9 @@ export class Vim {
     // Como en Vim, una tecla que no completa ningún comando corta la macro.
     if (p === 'invalid') return this.fail();
     this.execNormal(p);
+    // Vim la devuelve a lo que falta por leer (`vungetc`): llega como otra tecla, también después de que un `<C-o>`
+    // vuelva a insertar (`i<C-o>r<C-v>65l` escribe la `l`).
+    if (p.rest) this.ungot.push(...p.rest);
   }
 
   private execNormal(p: Parsed): void {
