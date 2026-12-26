@@ -7099,3 +7099,75 @@ describe('`<C-a>` y `<C-x>` en visual, comparados con Vim 9.1 (#207)', () => {
     expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
   });
 });
+
+describe('`<C-v>` y las teclas de Ctrl en la línea de comandos, y `:normal` con ellas, comparados con Vim 9.1 (#207)', () => {
+  // `<C-v>` escribe la tecla siguiente tal cual o un carácter por su código (`get_literal`), y `:normal` corre lo
+  // escrito como teclas: `^A` es Ctrl+a. Un `<C-a>` sin número pita y corta lo que sigue en una macro o un `:normal`, y
+  // un `<C-a>` al insertar antes de la primera inserción es un error (E29). Lo esperado sale de `loop.py vim`.
+  it.each<[string, string, string, Pos, string]>([
+    ['x 41 y', ':norm <C-v><C-a><CR>', 'x 42 y', [0, 3], 'normal'],
+    ['x 41 y', ':norm <C-a><CR>', 'x 42 y', [0, 3], 'normal'],
+    ['x 41 y', ':norm 3<C-v><C-a><CR>', 'x 44 y', [0, 3], 'normal'],
+    ['x 41 y', ':norm <C-x>x<CR>', 'x 4 y', [0, 3], 'normal'],
+    ['x 41 y', ':norm <C-q><C-a><CR>u', 'x 41 y', [0, 0], 'normal'],
+    ['a1\nb2\nc3', ':%norm <C-v><C-a><CR>', 'a2\nb3\nc4', [2, 1], 'normal'],
+    ['a1\nb2\nc3', ':g/./norm 2<C-x><CR>', 'a-1\nb0\nc1', [2, 1], 'normal'],
+    ['x 41 y', ':norm <C-v>001<CR>', 'x 42 y', [0, 3], 'normal'],
+    ['x 41 y', ':norm <C-v>x18<CR>', 'x 40 y', [0, 3], 'normal'],
+    ['x 41 y', ':norm <C-v>u0001<CR>', 'x 42 y', [0, 3], 'normal'],
+    ['x 41 y', ':norm A<C-v><Esc>x<CR>', 'x 41 ', [0, 4], 'normal'],
+    ['x 41 y', ':norm A!<C-v>027x<CR>', 'x 41 y', [0, 5], 'normal'],
+    ['x 41 y', ':norm A<C-v><C-m>z<CR>', 'x 41 y\nz', [1, 0], 'normal'],
+    ['x 41 y', ':norm A<lt>Esc>x<CR>', 'x 41 y<Esc>x', [0, 11], 'normal'],
+    ['x 41 y', ':s/1/A<C-v>065/<CR>', 'x 4AA y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-v>65B/<CR>', 'x 4AAB y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-v>6B/<CR>', 'x 4A\u0006B y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-v>x41B/<CR>', 'x 4AAB y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-v>X4aB/<CR>', 'x 4AJB y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-v>xgB/<CR>', 'x 4AgB y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-v>u00e9B/<CR>', 'x 4AéB y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-v>U0001F600B/<CR>', 'x 4A😀B y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-v>o101B/<CR>', 'x 4AAB y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-v>O18B/<CR>', 'x 4A\u00018B y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-v>999/<CR>', 'x 4Aÿ y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-v>1x4/<CR>', 'x 4A\u0014 y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-v>u/<CR>', 'x 4A y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-v><Esc>/<CR>', 'x 4A\u001b y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-v><Tab>/<CR>', 'x 4A\t y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-v><Left>/<CR>', 'x 4A<Left> y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-v><BS>/<CR>', 'x 4A<BS> y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-v><Del>/<CR>', 'x 4A<Del> y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-v>😀B/<CR>', 'x 4A😀B y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-v>/B/<CR>', 'x 41 y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-q>aB/<CR>', 'x 4AaB y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-v><C-v>B/<CR>', 'x 4A\u0016B y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-a>B/<CR>', 'x 4A\u0001B y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-x><C-t><C-d>B/<CR>', 'x 4A\u0018\u0014\u0004B y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-o><C-g><C-l><C-s><C-y><C-z><C-f>B/<CR>', 'x 4A\u000f\u0007\f\u0013\u0019\u001a\u0006B y', [0, 0], 'normal'],
+    ['x 41 y', ':s/1/A<C-v><Left>B<Left><Left><C-v>x43/<CR>', 'x 41 y', [0, 0], 'normal'],
+    ['uno dos', ':norm <C-v><C-a>x<CR>', 'uno dos', [0, 0], 'normal'],
+    ['uno dos', 'qq<C-a>xq', 'no dos', [0, 0], 'normal'],
+    ['uno 1\ndos', 'qq<C-a>jq@q', 'uno 2\ndos', [1, 2], 'normal'],
+    ['uno 1\ndos\n3', 'qq<C-a>jq@qx', 'uno 2\ndo\n3', [1, 1], 'normal'],
+    ['a\nb', ':%norm <C-v><C-a>x<CR>', 'a\nb', [1, 0], 'normal'],
+    ['uno dos', '<C-a>x', 'no dos', [0, 0], 'normal'],
+    ['uno dos', '<C-a>x.u', 'no dos', [0, 0], 'normal'],
+    ['xy', ':norm ia<C-v><C-a>b<CR>', 'axy', [0, 0], 'normal'],
+    ['xy', 'ia<C-a>b<Esc>', 'abxy', [0, 1], 'normal'],
+    ['xy', 'i<Esc>:norm ia<C-v><C-a>b<CR>', 'abxy', [0, 1], 'normal'],
+    ['xy', 'ib<Esc>:norm ac<C-v><C-a>d<CR>', 'bcbdxy', [0, 3], 'normal'],
+    ['xy', 'qqia<C-a>b<Esc>q', 'abxy', [0, 1], 'normal'],
+    ['xy', 'rz:norm ia<C-v><C-a>b<CR>', 'azbzy', [0, 2], 'normal'],
+    ['x 41 y', ':norm <C-v>x18<CR>@:', 'x 39 y', [0, 3], 'normal'],
+    ['x 41 y', ':norm <C-v><C-a><CR>u<C-r>', 'x 42 y', [0, 0], 'normal'],
+  ])('%j + %s', (text, keys, after, end, mode) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
+  });
+
+  it('`<C-a>` sin un número dice por qué no sumó', () => {
+    expect(run('uno dos', 'w<C-a>').message).toBe('Ctrl+a no encontró un número desde el cursor hasta el final de la línea');
+    expect(run('1 uno', 'w<C-x>').message).toBe('Ctrl+x no encontró un número desde el cursor hasta el final de la línea');
+    expect(run('uno 1', '<C-a>').message).toBe('');
+  });
+});
