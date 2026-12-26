@@ -245,9 +245,12 @@ interface VisualChange {
    * con `$`, hasta el final de cada línea, como en Vim.
    */
   block?: boolean;
-  /** Con `I` y `A` de bloque, la cuenta (`3I#`): `.` escribe lo mismo esas veces. */
+  /** Con `I` y `A` de bloque, la cuenta (`3I#`): `.` escribe lo mismo esas veces. Con `<C-a>` y `<C-x>`, cuánto suman. */
   count?: number;
 }
+
+/** `<C-a>` y `<C-x>` en visual, como los anota `visualAddSub` para que `.` los repita. */
+const ADD_SUB = new Set(['C-a', 'C-x', 'gC-a', 'gC-x']);
 
 const SIMPLE_MOTIONS = new Set([
   'h', 'j', 'k', 'l', 'w', 'W', 'b', 'B', 'e', 'E', '0', '^', '$', 'G', '%', '(', ')', '{', '}', ';', ',', 'n', 'N',
@@ -2690,6 +2693,141 @@ export class Vim {
   }
 
   /**
+   * `<C-a>` y `<C-x>` en visual (`op` es `C-a`, `C-x`, `gC-a` o `gC-x`), como `op_addsub` de Vim con una selección: en
+   * cada línea busca el primer número dentro de lo seleccionado y le suma `amount`; con `g`, la línea siguiente que
+   * cambie suma `amount` más, y así (`g<C-a>` numera). Un `-` cuenta solo si está dentro de la selección. Por
+   * caracteres o en un bloque, el número se lee solo hasta el borde de lo seleccionado (`12345` con `23` elegido da
+   * `12445`), salvo tras `$`. El cursor vuelve al principio de la selección (por líneas, a la columna 0), todo es un
+   * solo paso de deshacer y `.` lo repite sobre la misma cantidad de texto con la misma cuenta.
+   */
+  private visualAddSub(op: string, amount: number, undoAt?: Pos): void {
+    const sel = this.selection!;
+    const eol = this.want === Infinity;
+    const regions: { row: number; col: number; length: number }[] = [];
+    let cursor: Pos;
+    let change: VisualChange;
+    let before: Snapshot;
+    if (this.mode === 'visual-block') {
+      const { top, bottom, left, right } = this.blockRect();
+      let longest = 0;
+      for (let r = top; r <= bottom; r++) longest = Math.max(longest, screenAt(this.lines[r], this.lines[r].length));
+      for (let r = top; r <= bottom; r++) {
+        const [from, to] = blockSlice(this.lines[r], left, right === Infinity ? longest : right).inner;
+        regions.push({ row: r, col: from, length: to - from });
+      }
+      cursor = [top, this.colOrPast(top, left)];
+      change = { op, linewise: false, lines: bottom - top + 1, cols: right === Infinity ? 0 : right - left + 1, block: true, ...(right === Infinity ? { eol: true } : {}) };
+      before = { lines: [...this.lines], cursor: undoAt ?? cursor, marks: this.marks };
+    } else {
+      const [start, end] = [sel.start, sel.end];
+      for (let r = start[0]; r <= end[0]; r++) {
+        const len = this.lines[r].length;
+        const col = sel.linewise || r !== start[0] ? 0 : start[1];
+        const last = sel.linewise || r !== end[0] ? len - 1 : Math.min(end[1], len - 1);
+        regions.push({ row: r, col, length: last - col + 1 });
+      }
+      cursor = sel.linewise ? [start[0], 0] : start;
+      change = this.visualChange(op, sel);
+      before = this.visualSnapshot(sel, undoAt);
+    }
+    change.count = amount;
+    // `u_save` guarda desde la primera línea de la selección: `<C-r>` vuelve ahí aunque esa no haya cambiado.
+    before.from = sel.start[0];
+    // Por caracteres, un final sobre el salto de línea (tras `$` o en una línea vacía) suma la línea siguiente a lo que
+    // guarda `u_save`, como en Vim, salvo en la última: la selección ya no es de una línea, para `U`.
+    const toNext = !sel.linewise && !sel.block && sel.end[1] >= this.lineLen(sel.end[0]) && sel.end[0] < this.last;
+    const oneLine = sel.start[0] === sel.end[0] && !toNext;
+    this.noteResel();
+    this.emptyDelete = null;
+    const linewise = sel.linewise;
+    this.exitVisual();
+    before.visual = this.lastVisual;
+    const sign = op.endsWith('C-a') ? 1 : -1;
+    let step = amount;
+    let first: Pos | null = null;
+    let last: Pos | null = null;
+    for (const { row, col, length } of regions) {
+      const done = this.addSubIn(row, col, length, linewise ? 0 : eol ? Infinity : -1, sign * step);
+      if (!done) continue;
+      first ??= done[0];
+      last = done[1];
+      if (op.startsWith('g')) step += amount;
+    }
+    this.setCursor(cursor);
+    this.clampCursor(false);
+    if (first && last) this.noteChange(first, last, [sel.start[0], 0]);
+    // Como `u_save` de Vim sobre las líneas de la selección, antes de buscar números: deja un paso de deshacer aunque no
+    // haya cambiado nada, y `U` guarda la línea solo si la selección es de una.
+    if (oneLine) this.keepLine(sel.start[0], before.lines[sel.start[0]], before.cursor);
+    this.unkept = true;
+    this.pushUndo(before);
+    // Aunque no haya cambiado nada, `.` lo repite, como en Vim.
+    this.lastChange = { reg: null, count: null, keys: [], visual: change };
+  }
+
+  /**
+   * Una línea de `visualAddSub`, como `do_addsub` de Vim con una selección: el primer dígito desde `col` sin pasar de
+   * `length` caracteres; el `-` de antes cuenta si está adentro, salvo en un hexadecimal, un binario o un octal. `maxlen`
+   * es cuánto del número se lee: lo que queda de `length` (`-1`), hasta el final de la línea (`Infinity`, tras `$`) o
+   * sin límite (`0`, por líneas). Devuelve dónde quedó el número nuevo, o `null` si no había uno.
+   */
+  private addSubIn(row: number, col: number, length: number, maxlen: number, delta: number): [Pos, Pos] | null {
+    const line = this.lines[row];
+    if (line === '' || col >= line.length) return null;
+    const startCol = col;
+    const isDigit = (i: number) => i >= 0 && i < line.length && line[i] >= '0' && line[i] <= '9';
+    while (col < line.length && length > 0 && !isDigit(col)) {
+      const w = widthAt(line, col);
+      col += w;
+      length -= w;
+    }
+    if (length <= 0 || !isDigit(col)) return null;
+    const minus = col > startCol && line[col - 1] === '-';
+    const end = maxlen === 0 ? line.length : maxlen === Infinity ? line.length : col + length;
+    const num = this.readNumber(line.slice(0, end), col);
+    const { pre, length: len } = num;
+    // El `-` de un hexadecimal, un binario o un octal no es parte del número: queda como está.
+    let negative = minus && !pre;
+    const MAX = (1n << 64n) - 1n;
+    const old = num.value;
+    let n = old;
+    const subtract = (delta < 0) !== negative;
+    const step = BigInt(Math.abs(delta));
+    if (!num.overflow) n = (subtract ? n - step : n + step) & MAX;
+    if (!pre) {
+      if (subtract ? n > old : n < old) {
+        n = subtract ? (1n + (n ^ MAX)) & MAX : n ^ MAX;
+        negative = !negative;
+      }
+      if (n === 0n) negative = false;
+    }
+    const text = line.slice(col, col + len);
+    let upper = false;
+    for (const ch of text) if (/[a-z]/i.test(ch)) upper = ch !== ch.toLowerCase();
+    let width = len;
+    let head = '';
+    // El signo que ya estaba se queda en su lugar, o se va si el número dejó de ser negativo; uno nuevo se agrega.
+    let from = col;
+    if (minus && !pre && !negative) from--;
+    else if (!minus && negative) head = '-';
+    if (pre) {
+      head += '0';
+      width--;
+    }
+    if (pre === 'x' || pre === 'X' || pre === 'b' || pre === 'B') {
+      head += pre;
+      width--;
+    }
+    const base = pre === 'x' || pre === 'X' ? 16 : pre === 'b' || pre === 'B' ? 2 : pre === '0' ? 8 : 10;
+    let digits = n.toString(base);
+    if (upper) digits = digits.toUpperCase();
+    if (text[0] === '0' && pre !== '') digits = digits.padStart(width, '0');
+    const value = head + digits;
+    this.lines[row] = line.slice(0, from) + value + line.slice(col + len);
+    return [[row, from], [row, Math.max(from, from + value.length - 1)]];
+  }
+
+  /**
    * Lee un número sin signo desde `at`, como `vim_str2nr` con `bin,octal,hex`: `pre` es `x`/`X`, `b`/`B`, `0` (octal) o
    * nada (decimal). Si no cabe en 64 bits, queda en el máximo y `overflow` lo dice.
    */
@@ -2795,6 +2933,7 @@ export class Vim {
       if (v.op === 'I' || v.op === 'A') this.blockInsert(v.op, v.count ?? 1, [row, col]);
       else if (v.op === 'J' || v.op === 'gJ') this.blockByLines(v.op, 'visual', reg, [row, col]);
       else if (v.op === '>' || v.op === '<') this.blockShift(v.op, v.shift ?? 1, [row, col]);
+      else if (ADD_SUB.has(v.op)) this.visualAddSub(v.op, v.count ?? 1, [row, col]);
       else this.blockOperator(v.op, reg, { ch: v.ch, undoAt: [row, col] });
       this.repeatRect = null;
       this.repeatingVisual = outer;
@@ -2812,6 +2951,7 @@ export class Vim {
       this.setCursor([endRow, this.lineLen(endRow)], true);
     }
     if (v.op === 'r') this.visualReplace(v.ch!, [row, col]);
+    else if (ADD_SUB.has(v.op)) this.visualAddSub(v.op, v.count ?? 1, [row, col]);
     else this.visualOperator(v.op, reg, [row, col], v.shift);
     this.repeatingVisual = outer;
     // `c` deja en insertar. Uno que pitó (`viw":c`) no vuelve a escribir: Vim vacía lo que quedaba (`beep_flush`).
@@ -3948,6 +4088,12 @@ export class Vim {
     if (k === 'O') {
       done();
       this.swapBlockCorners();
+      return;
+    }
+    // `<C-a>` y `<C-x>` (y con `g`, de a más) suman en cada línea de la selección, en cualquiera de los tres modos.
+    if (k === 'C-a' || k === 'C-x' || (k === 'g' && (keys[i + 1] === 'C-a' || keys[i + 1] === 'C-x'))) {
+      done();
+      this.visualAddSub(k === 'g' ? 'g' + keys[i + 1] : k, count ?? 1);
       return;
     }
     if (this.mode === 'visual-block' && this.blockKey(keys.slice(i), reg, count)) return;
