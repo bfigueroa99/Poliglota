@@ -277,7 +277,7 @@ que es el nombre de cada lenguaje o herramienta) y se ve si el jugador la pide; 
 El editor de la app es un Vim propio (`frontend/src/vim/engine.ts`, con tests en `engine.test.ts`): modos normal,
 insertar, reemplazar (`R`, con conteo y `.`; Retroceso devuelve lo pisado), visual (`v`, `V`, con cuenta para `>` y `<`:
 `V3>`; `I` y `A` escriben al principio de la primera línea y después del cursor; `gv` vuelve a la última selección, y `p` en visual deja lo borrado en el registro sin nombre; `<C-a>` y `<C-x>` suman en cada línea, y `g<C-a>` y `g<C-x>`, una vez más en cada una), bloque visual
-(`<C-v>`, o `<C-q>`, que el navegador puede tomar para cerrarse: un reto no puede exigirlo; con `o O d x X D y Y r ~ u U g? <C-a> <C-x> g<C-a> g<C-x>`, `I A` para escribir en cada línea, `c s C` para cambiar el bloque,
+(`<C-v>`, o `<C-q>` en las soluciones y en `:normal`: el editor de la app deja Ctrl+q al navegador, que puede cerrarse, así que un reto no puede exigirlo; con `o O d x X D y Y r ~ u U g? <C-a> <C-x> g<C-a> g<C-x>`, `I A` para escribir en cada línea, `c s C` para cambiar el bloque,
 `p P gp gP` sobre él y `p`/`P` de un bloque, `> <` desde su columna, `J gJ S R` con las líneas enteras y objetos de texto) y línea de comandos;
 `h j k l <BS> <Space> w b e W B E ge 0 ^ $ g_ gg G gj gk g0 g^ g$ gM go H M L f F t T ; , % 50% 4| ( ) { } n N * # g* g#`; operadores `d c y > < g~ gu gU g?` (`g?` es rot13: corre 13 lugares las letras de la a a la z, y deja la ñ y las vocales con tilde) con movimientos (también `dv` y `dV`), conteos y objetos de texto (`iw aw iW aW i" a" i' a' i( a( ib
 i[ i{ iB i< ip ap is as it at`…, también con cuenta: `d2aw`, `c2i(`, `y3ip`); `x X D C s S Y p P gp gP J gJ gi gI r ~ u <C-r> . <C-a> <C-x>` (`=` todavía no: avisa);
