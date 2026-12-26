@@ -7656,3 +7656,54 @@ describe('`q` y `@` en visual', () => {
     expect(r.registers.a.text).toBe('@b');
   });
 });
+
+// Lo esperado sale de `loop.py vim` (Vim 9.1), caso por caso (#207).
+describe('`q` en normal mientras corre un registro o con un prefijo', () => {
+  // Mientras corre un registro (`@`), la `q` no graba, no cierra y no espera un registro (`reg_executing` de Vim): la
+  // tecla siguiente es un comando. Con un registro o una cuenta delante (`"bq`, `2q`), la `q` cierra la grabación, y
+  // ese prefijo queda en el registro (`normal_cmd_needs_more_chars` y `nv_record`).
+  it.each<[string, string, string, Pos, string]>([
+    ['qxx abcdef', '"byiww@b', 'qxx cdef', [0, 4], 'normal'],
+    // `cx` no es un comando: falla y corta lo que queda de la macro.
+    ['qcxq abcdef', '"byiww@b', 'qcxq abcdef', [0, 5], 'normal'],
+    ['qax abcdef', '"byiww@bxq@a', 'qax axxq@abcdef', [0, 10], 'insert'],
+    // Grabando por fuera, la `q` de adentro no cierra la grabación.
+    ['qx abcdef', '"byiwwqa@bxq0@a', ' cdef', [0, 0], 'normal'],
+    ['abcdef', 'qax"bqx@a', 'def', [0, 0], 'normal'],
+    ['abcdef', 'qax2qx@a', 'def', [0, 0], 'normal'],
+    ['abcdef', 'qax"b2qx@a', 'def', [0, 0], 'normal'],
+    ['abcdef', 'qax"bqq', 'bcdef', [0, 0], 'normal'],
+    // `"q` nombra el registro `q`, y la `q` siguiente cierra; `"_` también es un prefijo.
+    ['abc def\u000aghi', 'qax"qqx', 'c def\u000aghi', [0, 0], 'normal'],
+    ['abc def\u000aghi', 'qax"_qx@a', ' def\u000aghi', [0, 0], 'normal'],
+    // Mientras corre un registro, la `q` con prefijo tampoco hace nada.
+    ['2qx abc def', '"byiww@b', '2qx bc def', [0, 4], 'normal'],
+    ['qqx abc def', '"byiwwqa@bq@a', 'qqx c def', [0, 4], 'normal'],
+    // `@:` corre una línea de `:`: un `:normal` adentro sí graba y cierra, en normal y en visual.
+    ['abcdef', ':norm qcxq<CR>@:', 'cdef', [0, 0], 'normal'],
+    ['abcdef', ':norm qcxq<CR>2@:', 'def', [0, 0], 'normal'],
+    ['abcdef', ':norm qcyq<CR>@:"cp', 'a@:bcdef', [0, 2], 'normal'],
+    ['abcdef', 'qb:norm x<CR>q:norm qcxq<CR>@b@:', 'ef', [0, 0], 'normal'],
+    ['abcdef', ':norm vqcdq<CR>@:"cp', 'cdef', [0, 0], 'normal'],
+    // Con un registro de teclas que trae el `:normal`, la `q` no hace nada.
+    [':norm qcxq\u000aabcdef', '"byyj@b', ':norm qcxq\u000aabcdef', [1, 0], 'normal'],
+  ])('%j + %s', (text, keys, after, end, mode) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
+  });
+
+  it('la `q` con prefijo cierra la grabación y el prefijo queda en el registro', () => {
+    const v = run('abcdef', 'qax"bq');
+    expect(v.recording).toBeNull();
+    expect(v.registers.a.text).toBe('x"b');
+    expect(run('abcdef', 'qax2q').registers.a.text).toBe('x2');
+    // Lo que queda de la macro (`"b`) espera la tecla siguiente, como en Vim.
+    expect(run('abcdef', 'qax"bqx@a').pendingKeys).toEqual(['"', 'b']);
+    // Ya sin grabación, la `q` siguiente espera su registro.
+    expect(run('abcdef', 'qax"bqq').pendingKeys).toEqual(['q']);
+    const r = run('qx abcdef', '"byiwwqa@bxq');
+    expect(r.recording).toBeNull();
+    expect(r.registers.a.text).toBe('@bx');
+    expect(run('qcxq abcdef', '"byiww@b').recording).toBeNull();
+  });
+});

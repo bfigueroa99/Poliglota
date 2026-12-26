@@ -977,12 +977,27 @@ export class Vim {
     this.message = '';
   }
 
+  /** Lo que espera en normal es solo una cuenta o un registro (`2`, `"b`, `2"b3`), sin un comando empezado. */
+  private onlyPrefix(): boolean {
+    if (this.pending.length === 0) return true;
+    const p = parseNormal([...this.pending, 'x']);
+    return p !== 'incomplete' && p !== 'invalid' && p.body.length === 1;
+  }
+
   private normalKey(key: string): void {
     if (this.pending.length === 0) this.message = '';
-    if (this.macroRec && this.pending.length === 0 && key === 'q') {
-      // Una `q` devuelta (la que cortó la cuenta de `qar<C-v>65q`) ya se grabó al teclearla con el `r` a medias: no es
-      // de la macro, como el `last_recorded_len` que quita `get_recorded` de Vim.
-      this.stopRecording(this.fromUngot);
+    // La `q` que no espera un registro (`normal_cmd_needs_more_chars` de Vim): grabando o mientras corre un registro, y
+    // sin un operador delante, aunque traiga una cuenta o un registro (`2q`, `"bq`).
+    if (key === 'q' && (this.macroRec || this.executingReg > 0) && this.onlyPrefix()) {
+      const prefixed = this.pending.length > 0;
+      this.pending = [];
+      // Mientras corre un registro (`@`, no `:normal`), Vim no graba ni cierra (`reg_executing`): `qcxq` en `@b` no
+      // abre nada y la `c` es un comando.
+      if (this.executingReg > 0) return;
+      // Con un prefijo, `feed` ya grabó esta `q`, y el prefijo queda en el registro (`qax"bq` guarda `x"b`). Una `q`
+      // devuelta (la que cortó la cuenta de `qar<C-v>65q`) también se grabó al teclearla con el `r` a medias: no es de
+      // la macro, como el `last_recorded_len` que quita `get_recorded` de Vim.
+      this.stopRecording(this.fromUngot || prefixed);
       return;
     }
     // Cancelar un comando a medias (`d<Esc>`) no es un error: la macro sigue. Tras `r<C-v>`, Esc y Ctrl+c son el
@@ -3212,7 +3227,10 @@ export class Vim {
     const outerSync = this.syncAt;
     if (this.depth === 0 && this.grouping === 0) this.syncAt = start;
     this.depth++;
-    this.executingReg++;
+    // `@:` corre una línea de `:`, no teclas de un registro: un `:normal` adentro sí graba y cierra con `q`, como en Vim
+    // (`:norm qcxq<CR>@:`).
+    const keyReg = reg !== ':';
+    if (keyReg) this.executingReg++;
     const outerCut = this.macroCut;
     this.macroCut = null;
     // Como en Vim, el primer comando que falla corta la macro: así `999@a` se detiene al final del archivo.
@@ -3223,7 +3241,7 @@ export class Vim {
       }
     }
     this.depth--;
-    this.executingReg--;
+    if (keyReg) this.executingReg--;
     if (this.depth === 0 && this.grouping === 0) this.syncAt = outerSync;
     const cut = this.macroCut;
     // Un corte de la macro de adentro también corta la de afuera (`@b` con `u` dentro de `@a`).
