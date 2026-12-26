@@ -7047,3 +7047,55 @@ describe('`<C-a>` y `<C-x>` con hexadecimales, binarios y octales, comparados co
     expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
   });
 });
+
+describe('`<C-a>` y `<C-x>` en visual, comparados con Vim 9.1 (#207)', () => {
+  // Como `op_addsub` con una selección: en cada línea, el primer número dentro de lo seleccionado; con `g`, cada línea
+  // que cambia suma una vez más. Un `-` cuenta solo si está adentro, y el número se lee hasta el borde (salvo tras `$`).
+  // El cursor vuelve al principio, es un paso de deshacer aunque no cambie nada y `.` repite con la misma cuenta. Lo
+  // esperado sale de `loop.py vim` (`vim -Nu NONE`).
+  it.each<[string, string, Pos, string, string, Pos]>([
+    ["a 1 b 2", "v$<C-a>", [0, 0], "a 2 b 2", "normal", [0, 0]],
+    ["1\n2\n3", "VG<C-a>", [0, 0], "2\n3\n4", "normal", [0, 0]],
+    ["1\n2\n3", "VG3<C-x>", [0, 0], "-2\n-1\n0", "normal", [0, 0]],
+    ["1\n2\n3", "VGg<C-a>", [0, 0], "2\n4\n6", "normal", [0, 0]],
+    ["1\n2\n3", "VG2g<C-a>", [0, 0], "3\n6\n9", "normal", [0, 0]],
+    ["0\nx\n0", "VGg<C-a>", [0, 0], "1\nx\n2", "normal", [0, 0]],
+    ["1\n2", "VGg<C-a>.", [0, 0], "3\n6", "normal", [0, 0]],
+    ["1\n2\n3", "jVj<C-a>k.", [0, 0], "2\n4\n4", "normal", [0, 0]],
+    ["a1\nb2\nc3", "l<C-v>jj<C-a>", [0, 0], "a2\nb3\nc4", "normal", [0, 1]],
+    ["a1\nb2\nc3", "<C-v>jj<C-a>", [0, 0], "a1\nb2\nc3", "normal", [0, 0]],
+    ["a99\nb99", "l<C-v>j<C-a>", [0, 0], "a109\nb109", "normal", [0, 1]],
+    ["a 1 2\nb 1\nc 4", "<C-v>j$g<C-a>j.", [0, 0], "a 2 2\nb 4\nc 6", "normal", [1, 0]],
+    ["12345", "lvl<C-a>", [0, 0], "12445", "normal", [0, 1]],
+    ["12345", "lv$<C-a>", [0, 0], "12346", "normal", [0, 1]],
+    ["x 0x0f y", "wvl<C-a>", [0, 0], "x 1x0f y", "normal", [0, 2]],
+    ["x 0x0f y", "wv2l<C-a>", [0, 0], "x 0x1f y", "normal", [0, 2]],
+    ["x 0x0f y", "wv3l<C-a>", [0, 0], "x 0x10 y", "normal", [0, 2]],
+    ["a -1 b", "V<C-a>", [0, 0], "a 0 b", "normal", [0, 0]],
+    ["a -1 b", "V2<C-a>", [0, 0], "a 1 b", "normal", [0, 0]],
+    ["a 1 b", "V2<C-x>", [0, 0], "a -1 b", "normal", [0, 0]],
+    ["-5", "lv<C-a>", [0, 0], "-6", "normal", [0, 1]],
+    ["x-1", "v$5<C-a>", [0, 0], "x4", "normal", [0, 0]],
+    ["-0x10", "V<C-x>", [0, 0], "-0x0f", "normal", [0, 0]],
+    ["a -007 b", "V<C-a>", [0, 0], "a -010 b", "normal", [0, 0]],
+    ["a 99", "vl<C-a>", [0, 0], "a 99", "normal", [0, 0]],
+    ["x 12 y", "$V<C-a>", [0, 0], "x 13 y", "normal", [0, 0]],
+    ["😀1 2", "v<C-a>", [0, 0], "😀1 2", "normal", [0, 0]],
+    ["😀1 2", "vl<C-a>", [0, 0], "😀2 2", "normal", [0, 0]],
+    ["x 12 y\nz 3", "lvj<C-a>u", [0, 0], "x 12 y\nz 3", "normal", [0, 1]],
+    ["x 12 y", "lvl<C-a>U", [0, 0], "x 12 y", "normal", [0, 1]],
+    ["x 1 2 3 4\n5", "4lv$<C-a>U", [0, 0], "x 1 3 3 4\n5", "normal", [0, 4]],
+    ["ab", "xV<C-a>u", [0, 0], "b", "normal", [0, 0]],
+    ["ab", "xV<C-a>uu", [0, 0], "ab", "normal", [0, 0]],
+    ["zz\n\n-542-1-5\n-1", "Veew3g<C-a>u<C-r>", [0, 0], "zz\n\n-539-1-5\n-1", "normal", [0, 0]],
+    ["b 99\n\nzz\n1", "Velk<C-a>u", [3, 0], "b 99\n\nzz\n1", "normal", [2, 1]],
+    ["1 1\n2\n3", "Vjj<C-a>`[", [0, 0], "2 1\n3\n4", "normal", [0, 0]],
+    ["1\n2\n3", "Vjj<C-a>`]", [0, 0], "2\n3\n4", "normal", [2, 0]],
+    ["a 1", "vl<C-a>gv", [0, 0], "a 1", "visual", [0, 1]],
+    ["1", "v2<C-a>3.", [0, 0], "5", "normal", [0, 0]],
+    ["1\n2\n3", "qaVj<C-a>q@a", [0, 0], "3\n4\n3", "normal", [0, 0]],
+  ])('%j + %s desde %j', (text, keys, cursor, after, mode, end) => {
+    const v = run(text, keys, cursor);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
+  });
+});
