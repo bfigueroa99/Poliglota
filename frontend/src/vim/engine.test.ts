@@ -7631,6 +7631,10 @@ describe('`q` y `@` en visual', () => {
     ['abc def\u000aghi jkl', 'vl@ad', 'c def\u000aghi jkl', [0, 0], 'normal'],
     ['abc def\u000aghi jkl', 'qqwqVj@q', 'abc def\u000aghi jkl', [1, 7], 'visual-line'],
     ['abc def\u000aghi jkl', 'qqwq<C-v>j@qd', 'abc \u000aghi ', [0, 3], 'normal'],
+    // Mientras corre un registro, la `q` no graba, no cierra y no espera un registro (`reg_executing` de Vim).
+    ['vqcd\u000aabc def', '"by$j0@b', 'vqcd\u000adbc def', [1, 1], 'insert'],
+    ['vlq\u000aabc def', '"by$j0qa@bqd', 'vlq\u000ac def', [1, 0], 'normal'],
+    ['vlq\u000aabc def', '"by$j0qa@bq@a', 'vlq\u000aabc def', [1, 2], 'normal'],
   ])('%j + %s', (text, keys, after, end, mode) => {
     const v = run(text, keys);
     expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
@@ -7646,5 +7650,9 @@ describe('`q` y `@` en visual', () => {
     // Sin registro todavía, la `q` espera la tecla siguiente.
     expect(run('abc def', 'vq').recording).toBeNull();
     expect(run('abc def', 'vqc').recording).toBe('c');
+    expect(run('vqcd\u000aabc def', '"by$j0@b').recording).toBeNull();
+    const r = run('vlq\u000aabc def', '"by$j0qa@bq');
+    expect(r.recording).toBeNull();
+    expect(r.registers.a.text).toBe('@b');
   });
 });

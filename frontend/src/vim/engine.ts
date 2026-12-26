@@ -668,6 +668,8 @@ export class Vim {
   /** La tecla que se procesa salió de `ungot`. */
   private fromUngot = false;
   private recordingChange: Change | null = null;
+  /** Cuántos registros (`@`) se están ejecutando, uno dentro de otro: `:normal` no cuenta. */
+  private executingReg = 0;
   private lastChange: Change | null = null;
   private lastFind: { cmd: string; ch: string } | null = null;
   private lastSearch: { pattern: string; forward: boolean; offset?: SearchOffset } | null = null;
@@ -3210,6 +3212,7 @@ export class Vim {
     const outerSync = this.syncAt;
     if (this.depth === 0 && this.grouping === 0) this.syncAt = start;
     this.depth++;
+    this.executingReg++;
     const outerCut = this.macroCut;
     this.macroCut = null;
     // Como en Vim, el primer comando que falla corta la macro: así `999@a` se detiene al final del archivo.
@@ -3220,6 +3223,7 @@ export class Vim {
       }
     }
     this.depth--;
+    this.executingReg--;
     if (this.depth === 0 && this.grouping === 0) this.syncAt = outerSync;
     const cut = this.macroCut;
     // Un corte de la macro de adentro también corta la de afuera (`@b` con `u` dentro de `@a`).
@@ -4381,6 +4385,12 @@ export class Vim {
     // `q` en visual es la de normal (`nv_record` de Vim): cierra la grabación y la selección sigue (`qqvq@q` graba `v`),
     // o abre una con el registro siguiente y graba lo que se haga con la selección (`vqad`).
     if (k === 'q') {
+      // Mientras corre un registro (`@`, no `:normal`), Vim no graba ni cierra (`reg_executing`), y la `q` no espera
+      // el registro: `vqcd` dentro de `@b` no abre nada y la `c` sigue siendo un comando.
+      if (this.executingReg > 0) {
+        done();
+        return;
+      }
       if (this.macroRec) {
         done();
         // Fuera de normal, `feed` ya grabó esta `q`: no es de la macro.
