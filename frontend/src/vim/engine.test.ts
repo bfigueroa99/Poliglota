@@ -7527,6 +7527,11 @@ describe('`"_y` y `r<Esc>` en visual', () => {
     ['abc def ghi\u000axyz uvw rst', 'jyw"_yw`]x', 'abc def ghi\u000axyz vw rst', [1, 4], 'normal'],
     ['abc def ghi\u000axyz uvw rst', '"ayw"_"byww`[', 'abc def ghi\u000axyz uvw rst', [0, 0], 'normal'],
     ['abc def ghi\u000axyz uvw rst', 'jyw"_"ayeggv`]', 'abc def ghi\u000axyz uvw rst', [1, 2], 'visual'],
+    // `:y _` tampoco: `:yank` pasa por el mismo `op_yank`. Con otro registro, sí.
+    ['abc def ghi\u000axyz uvw rst', 'jyw:y _<CR>k`]', 'abc def ghi\u000axyz uvw rst', [1, 4], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'jyw:1,2y _<CR>`]', 'abc def ghi\u000axyz uvw rst', [1, 4], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'w:y _<CR>0`]', 'abc def ghi\u000axyz uvw rst', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst', 'jyw:y a<CR>k`]', 'abc def ghi\u000axyz uvw rst', [1, 10], 'normal'],
   ])('%j + %s', (text, keys, after, end, mode) => {
     const v = run(text, keys);
     expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);

@@ -6207,7 +6207,8 @@ export class Vim {
         return;
       case 'y':
         this.store(reg, this.lines.slice(from, to + 1).join('\n'), true, 'yank');
-        this.span = [[from, 0], [to, Infinity]];
+        // `:y _`, como `"_y`, no mueve `'[` ni `']`: `:yank` también pasa por `op_yank`.
+        if (regName(reg) !== '_') this.span = [[from, 0], [to, Infinity]];
         return;
       case 'j': {
         this.setCursor([from, this.col]);
