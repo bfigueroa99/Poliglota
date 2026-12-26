@@ -3227,7 +3227,10 @@ export class Vim {
     const outerSync = this.syncAt;
     if (this.depth === 0 && this.grouping === 0) this.syncAt = start;
     this.depth++;
-    this.executingReg++;
+    // `@:` corre una línea de `:`, no teclas de un registro: un `:normal` adentro sí graba y cierra con `q`, como en Vim
+    // (`:norm qcxq<CR>@:`).
+    const keyReg = reg !== ':';
+    if (keyReg) this.executingReg++;
     const outerCut = this.macroCut;
     this.macroCut = null;
     // Como en Vim, el primer comando que falla corta la macro: así `999@a` se detiene al final del archivo.
@@ -3238,7 +3241,7 @@ export class Vim {
       }
     }
     this.depth--;
-    this.executingReg--;
+    if (keyReg) this.executingReg--;
     if (this.depth === 0 && this.grouping === 0) this.syncAt = outerSync;
     const cut = this.macroCut;
     // Un corte de la macro de adentro también corta la de afuera (`@b` con `u` dentro de `@a`).

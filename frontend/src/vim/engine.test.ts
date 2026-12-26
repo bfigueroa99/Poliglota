@@ -7679,6 +7679,14 @@ describe('`q` en normal mientras corre un registro o con un prefijo', () => {
     // Mientras corre un registro, la `q` con prefijo tampoco hace nada.
     ['2qx abc def', '"byiww@b', '2qx bc def', [0, 4], 'normal'],
     ['qqx abc def', '"byiwwqa@bq@a', 'qqx c def', [0, 4], 'normal'],
+    // `@:` corre una línea de `:`: un `:normal` adentro sí graba y cierra, en normal y en visual.
+    ['abcdef', ':norm qcxq<CR>@:', 'cdef', [0, 0], 'normal'],
+    ['abcdef', ':norm qcxq<CR>2@:', 'def', [0, 0], 'normal'],
+    ['abcdef', ':norm qcyq<CR>@:"cp', 'a@:bcdef', [0, 2], 'normal'],
+    ['abcdef', 'qb:norm x<CR>q:norm qcxq<CR>@b@:', 'ef', [0, 0], 'normal'],
+    ['abcdef', ':norm vqcdq<CR>@:"cp', 'cdef', [0, 0], 'normal'],
+    // Con un registro de teclas que trae el `:normal`, la `q` no hace nada.
+    [':norm qcxq\u000aabcdef', '"byyj@b', ':norm qcxq\u000aabcdef', [1, 0], 'normal'],
   ])('%j + %s', (text, keys, after, end, mode) => {
     const v = run(text, keys);
     expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
