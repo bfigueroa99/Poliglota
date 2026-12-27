@@ -7793,3 +7793,32 @@ describe('un error en visual corta la macro', () => {
     expect([v.text, v.mode, v.cursor]).toEqual(['a ) b\u000ac () d', 'visual', [1, 2]]);
   });
 });
+
+// Lo esperado sale de `loop.py vim` (Vim 9.1), caso por caso (#207).
+describe('`w` y `W` desde el final del texto fallan', () => {
+  // `fwd_word` falla si una de sus vueltas empieza en el último carácter del texto (o en la última línea vacía), y sin
+  // operador `nv_wordcmd` llama a `clearopbeep`: el pitido corta lo que quedaba de la macro, en normal y en visual. El
+  // cursor queda donde llegó, y una vuelta anterior que sí avanzó vale (`3W` desde la primera palabra llega al final y
+  // falla). Fuera de una macro no cambia nada; con un operador (`dw`) no falla.
+  it.each<[string, string, Pos, string, string, Pos]>([
+    ['abc def', 'qqwxqu@q', [0, 4], 'abc def', 'normal', [0, 6]],
+    ['abc def', 'qqWxq@q', [0, 4], 'abc de', 'normal', [0, 5]],
+    ['abc def', 'qq3Wxq@q', [0, 1], 'abc de', 'normal', [0, 5]],
+    // `2w` que se sale del texto en la primera vuelta no falla: la segunda no llega a correr.
+    ['abc def', 'qq2wiX<Esc>q@q', [0, 1], 'abc deXXf', 'normal', [0, 7]],
+    ['abc def\u000axyz', 'qqwxqu@q', [0, 5], 'abc def\u000axy', 'normal', [1, 1]],
+    ['abc\u000a', 'qqwiX<Esc>qu@q', [0, 0], 'abc\u000a', 'normal', [1, 0]],
+    ['abc def', 'qqvwdq@q', [0, 4], 'abc ', 'visual', [0, 4]],
+    ['abc def', 'qq<C-v>wxqu@q', [0, 4], 'abc ', 'normal', [0, 3]],
+    ['abc def', 'qqVWxqu@q', [0, 4], '', 'normal', [0, 0]],
+    ['abc def', ':normal wx<CR>', [0, 6], 'abc def', 'normal', [0, 6]],
+    // Controles: con un operador no falla, desde antes del final avanza, y fuera de una macro la `x` sigue.
+    ['abc def', 'qqdwxq@q', [0, 4], 'a', 'normal', [0, 0]],
+    ['abc def', 'qqwxq@q', [0, 1], 'abc e', 'normal', [0, 4]],
+    ['abc def', 'wx', [0, 6], 'abc de', 'normal', [0, 5]],
+    ['abc def', 'vwd', [0, 6], 'abc de', 'normal', [0, 5]],
+  ])('%j + %s desde %j', (text, keys, start, after, mode, end) => {
+    const v = run(text, keys, start);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
+  });
+});

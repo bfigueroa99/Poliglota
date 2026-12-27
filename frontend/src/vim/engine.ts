@@ -1452,10 +1452,20 @@ export class Vim {
       }
       case 'w':
       case 'W': {
+        // Como `fwd_word` de Vim: una vuelta que empieza en el último carácter del texto (o en la última línea vacía)
+        // falla, y sin operador el pitido corta la macro; el cursor queda donde llegó. Una vuelta que se sale del texto
+        // a mitad de camino termina bien y no deja correr las que faltan: `3W` desde la penúltima palabra no falla.
+        const last = L[this.last];
         let p: Pos = [r, c];
-        for (let i = 0; i < n; i++) p = wordForward(L, p, motion === 'W');
+        let ranOff = false;
+        for (let i = 0; i < n; i++) {
+          if (i > 0 && p[0] === this.last && last !== '' && p[1] >= last.length) break;
+          ranOff = p[0] === this.last && p[1] + widthAt(last, p[1]) >= last.length;
+          p = wordForward(L, p, motion === 'W');
+          if (ranOff) break;
+        }
         if (cmpPos(p, [r, c]) === 0) return null;
-        return { pos: p, type: 'exclusive' };
+        return { pos: p, type: 'exclusive', fail: ranOff && !forOp };
       }
       case 'b':
       case 'B': {
