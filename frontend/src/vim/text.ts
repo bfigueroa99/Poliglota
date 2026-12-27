@@ -49,13 +49,28 @@ export function charAt(line: string, col: number): string | undefined {
   return line.slice(start, start + widthAt(line, start));
 }
 
+/**
+ * La columna justo después del carácter de `col` y de las marcas combinantes que lo siguen (el FE0F de ❤️), como
+ * `utfc_ptr2len` de Vim.
+ */
+export function afterCluster(line: string, col: number): number {
+  let c = col + widthAt(line, col);
+  while (c < line.length && MARK.test(charAt(line, c) ?? '')) c += widthAt(line, c);
+  return c;
+}
+
 /** La clase (ver `charClass`) del carácter que ocupa la columna `col` de la línea. */
 export function classAtCol(line: string, col: number, big: boolean): number {
   // Una marca combinante (U+FE0F de ❤️, U+20E3 de 1️⃣, un acento suelto) va pegada al carácter de antes, como en Vim:
   // toma su clase, y `dw` sobre ❤️ no deja el FE0F suelto.
+  return charClass(charAt(line, clusterStart(line, col)), big);
+}
+
+/** La columna del carácter al que va pegada la marca combinante de `col` (o `col`, si no es una marca). */
+export function clusterStart(line: string, col: number): number {
   let c = col;
   while (c > 0 && MARK.test(charAt(line, c) ?? '')) c = charStart(line, c - 1);
-  return charClass(charAt(line, c), big);
+  return c;
 }
 
 function classAt(lines: string[], [r, c]: Pos, big: boolean): number {
