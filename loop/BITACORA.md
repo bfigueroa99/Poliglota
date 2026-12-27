@@ -3552,3 +3552,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #382
 - Siguiente: grabar en el registro sin nombre (`q"ix<Esc>qp`, que en Vim guarda y pega); `gq` como operador; un objeto de texto inválido en visual (`viZ`) que en Vim falla y corta la macro; un `j` que no baja en bloque dentro de una macro; `:normal` que termina en visual, que en Vim deja la selección; `r` con un Ctrl en visual (`vlr<C-a>`); `vlr<C-j>` y `<C-v>jr<CR>`; la columna tras `gv` después de reemplazar con un carácter ancho; un error dentro de `:g/…/norm` que corta el `:g`; `g-`, `g+` y `:undo N`
+
+## Loop 251 · ISSUE · 2026-12-27
+- Qué: grabar con `q"` cuando todavía no se copió ni se borró nada deja la macro en `""`, como en Vim 9.1: con `y_previous` vacío, Vim lee `""` de `"0`, así que `q"ix<Esc>qp` la pega y `q"ix<Esc>q@"` la corre. Lo mismo vale para `q0xqp`. Antes el motor no pegaba ni corría nada. Si antes se borró o se copió algo, `""` sigue siendo eso (`xq"iy<Esc>qp` pega la `u`).
+- Por qué: #207, y el «Siguiente» del Loop 250 (grabar en el registro sin nombre, `q"ix<Esc>qp`). Lo demás de ese «Siguiente» queda para otra iteración.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 6486`.
+  - `loop.py vim` (Vim 9.1, `--set ai --set et --set sw=4 --set backspace=indent,eol,start`): 9 casos dirigidos; lo que dejó Vim va en la prueba. `loop.py vim --casos` con 200 casos al azar que empiezan grabando (`q"`, `q0`, `qa`, `"_xq"`, `ylq"`) y después pegan o corren (`p`, `P`, `@"`, `""p`, `"0p`, `.`, `@@`, `u`): con el motor de `dev`, 36 distintos; con el arreglo, ninguno. Otros 300 al azar más generales: 0 distintos antes y después.
+  - 7 casos nuevos en `engine.test.ts`; con el `engine.ts` de `dev` fallan 4 (los 3 que pasan cuidan que `""` siga siendo lo borrado).
+  - Puerta: `verificar: VERDE (150 s)` con `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con 69 secuencias propias contra Vim 9.1 (`"_`, borrados que fallan, grabar en otros registros, `u`, órdenes de `:`, `<C-r>"`, visual, `<C-o>q`). No encontró nada; confirmó que la prueba falla con el `engine.ts` de `dev`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, typescript-patterns (nada que cambiar); saltadas motion-foundations (sin animación ni pantallas) y plain-language (sin textos para el jugador)
+- Issues: #207
+- PR: #383
+- Siguiente: `gq` como operador; un objeto de texto inválido en visual (`viZ`) que en Vim falla y corta la macro; un `j` que no baja en bloque dentro de una macro; `:normal` que termina en visual, que en Vim deja la selección; `r` con un Ctrl en visual (`vlr<C-a>`); `vlr<C-j>` y `<C-v>jr<CR>`; la columna tras `gv` después de reemplazar con un carácter ancho; un error dentro de `:g/…/norm` que corta el `:g`; `g-`, `g+` y `:undo N`
