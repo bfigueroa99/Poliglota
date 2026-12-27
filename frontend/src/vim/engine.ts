@@ -4200,7 +4200,9 @@ export class Vim {
       for (let i = 1; i < s.count; i++) {
         // `start_redo_ins` de Vim repite `o` y `O` metiendo un salto de línea donde quedó el cursor, como un Enter, y no
         // abriendo una línea abajo: tras `<Del>` el Enter parte la línea unida (`2o<Del><Esc>` sobre `    ab\n    cd`).
-        // Las filas de abajo de la última selección bajan una, como con `openLine` (`mark_adjust` de `open_line`).
+        // Las filas de abajo de la última selección bajan una, como con `openLine` (`mark_adjust` de `open_line`). Se hace
+        // aquí porque el `case 'CR'` de `insertKey` todavía no las corre (tampoco un Enter escrito): si se arregla allí,
+        // esta línea sobra, o la selección bajaría dos filas.
         if (s.kind === 'o' || s.kind === 'O') {
           this.adjustVisual(this.row + 1, Infinity, 1, 0);
           this.insertKey('CR');
