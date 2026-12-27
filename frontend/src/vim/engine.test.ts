@@ -7825,3 +7825,45 @@ describe('`w` y `W` desde el final del texto fallan', () => {
     expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
   });
 });
+
+// Lo esperado sale de `loop.py vim` (Vim 9.1), caso por caso (#207).
+describe('una marca combinante va con el carácter de antes', () => {
+  // Como `utfc_ptr2len` y `mb_head_off` de Vim: el FE0F de ❤️, el U+20E3 de 1️⃣ y un acento suelto (é escrita como e +
+  // U+0301) no son un carácter aparte. El cursor nunca queda sobre ellos (`$` en `abc ❤️` queda sobre el ❤), `l`, `h`,
+  // `e` y `b` los cruzan con su carácter, y `x`, `s`, `D`, `P`, `r` y `v…d` no los dejan sueltos. En insertar, `<Right>`
+  // y `<Del>` también.
+  const H = '\u2764\ufe0f';
+  const E = 'e\u0301';
+  const K = '1\ufe0f\u20e3';
+  it.each<[string, string, string, string, Pos]>([
+    [`abc ${H}`, '$', `abc ${H}`, 'normal', [0, 4]],
+    [`abc ${H}`, '$x', 'abc ', 'normal', [0, 3]],
+    [`abc ${H}`, '$hx', `abc${H}`, 'normal', [0, 3]],
+    [`abc ${H}`, '$D', 'abc ', 'normal', [0, 3]],
+    [`${H}${H} x`, 'l', `${H}${H} x`, 'normal', [0, 2]],
+    [`${H}${H} x`, 'x', `${H} x`, 'normal', [0, 0]],
+    [`${H}${H} x`, '2x', ' x', 'normal', [0, 0]],
+    [`${E}xy`, 'x', 'xy', 'normal', [0, 0]],
+    [`${E}xy`, 'l', `${E}xy`, 'normal', [0, 2]],
+    [`${K}2`, 'l', `${K}2`, 'normal', [0, 3]],
+    [`abc ${H}`, 'A<Esc>', `abc ${H}`, 'normal', [0, 4]],
+    [`abc ${H}`, '$yl0P', `${H}abc ${H}`, 'normal', [0, 0]],
+    [`abc ${H}`, '$vd', 'abc ', 'normal', [0, 3]],
+    [`abc ${H}`, '$r-', 'abc -', 'normal', [0, 4]],
+    [`ab ${E}`, '$s<Esc>', 'ab ', 'normal', [0, 2]],
+    [`${H} ${H}`, 'e', `${H} ${H}`, 'normal', [0, 3]],
+    [`${H} ${H}`, '$b', `${H} ${H}`, 'normal', [0, 0]],
+    [`a${H}b`, 've', `a${H}b`, 'visual', [0, 1]],
+    // `r` cuenta caracteres: en visual pone uno por cada uno, y con una cuenta mayor que lo que queda falla.
+    [`${K}2 ${K}`, 'v$r-', '----', 'normal', [0, 0]],
+    [H, '2r-', H, 'normal', [0, 0]],
+    [`${E}x`, 'i<Right>Z<Esc>', `${E}Zx`, 'normal', [0, 2]],
+    [`${E}x`, 'i<Del><Esc>', 'x', 'normal', [0, 0]],
+    // Controles: sin marcas no cambia nada.
+    ['abc', '$x', 'ab', 'normal', [0, 1]],
+    ['abc', 'lx', 'ac', 'normal', [0, 1]],
+  ])('%j + %s', (text, keys, after, mode, end) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
+  });
+});
