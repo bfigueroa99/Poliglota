@@ -3700,10 +3700,11 @@ export class Vim {
       case 'BS':
         if (this.col > 0) {
           this.stopArrow();
-          // Un emoji se borra entero: sus dos mitades son un solo carácter.
-          const w = widthBefore(line, this.col);
-          this.lines[this.row] = line.slice(0, this.col - w) + line.slice(this.col);
-          this.col -= w;
+          // Un carácter se borra entero: las dos mitades de un emoji y las marcas que lleva (el FE0F de ❤️, un acento
+          // suelto), como `ins_bs` de Vim sin `delcombine`.
+          const from = charsBefore(line, this.col, 1);
+          this.lines[this.row] = line.slice(0, from) + line.slice(this.col);
+          this.col = from;
           this.noteEdit(this.cursor);
           this.lowerInsStop();
         } else this.joinBack();
@@ -3733,7 +3734,7 @@ export class Vim {
       case 'Left':
         if (this.col > 0) {
           this.insertWant = null;
-          this.col -= widthBefore(line, this.col);
+          this.col = charsBefore(line, this.col, 1);
           this.autoIndented = false;
           this.arrowUsed = true;
         }
@@ -3931,15 +3932,17 @@ export class Vim {
     let p = this.col;
     let cls: number | null = null;
     do {
-      // Un carácter entero por paso: un emoji se borra con sus dos mitades y es una palabra aparte (#207).
-      const ch = charAt(line, p - 1) ?? '';
+      // Un carácter entero por paso: un emoji se borra con sus dos mitades y es una palabra aparte, y una marca
+      // combinante va con el carácter de antes y toma su clase (#207).
+      const start = charsBefore(line, p, 1);
+      const ch = charAt(line, start) ?? '';
       if (!wholeLine) {
         const space = /\s/.test(ch);
         if (cls === null) {
           if (!space) cls = charClass(ch, false);
         } else if (space || charClass(ch, false) !== cls) break;
       }
-      p -= widthBefore(line, p);
+      p = start;
     } while (p > mincol && !(this.row === this.insStop[0] && p === this.insStop[1]));
     return p;
   }
@@ -4008,8 +4011,8 @@ export class Vim {
       return;
     }
     this.noteEdit(this.cursor);
-    const cp = line.codePointAt(this.col);
-    const orig = cp === undefined ? '' : String.fromCodePoint(cp);
+    // Pisa el carácter con sus marcas combinantes (el FE0F de ❤️, un acento suelto), como Vim: no las deja sueltas.
+    const orig = this.col < line.length ? line.slice(this.col, afterCluster(line, this.col)) : '';
     this.lines[this.row] = line.slice(0, this.col) + s + line.slice(this.col + orig.length);
     this.overwritten.push({ row: this.row, col: this.col, len: s.length, orig });
     this.col += s.length;
@@ -4041,7 +4044,7 @@ export class Vim {
       this.col = top.col;
       return;
     }
-    this.col -= widthBefore(line, this.col);
+    this.col = charsBefore(line, this.col, 1);
   }
 
   /** Si se borró antes del tope de `<C-u>` y `<C-w>`, el tope baja al cursor (Vim, al final de `ins_bs`). */

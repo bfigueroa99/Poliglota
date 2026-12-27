@@ -3613,3 +3613,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #386
 - Siguiente: buscar una marca suelta (`/` + U+FE0F) parte dentro del carácter y `n` no avanza; un cursor inicial puesto sobre una marca; `R` y `<BS>` que dejan suelta la marca del carácter que reemplazan o borran; `<C-v>ld` y `<C-v>jrZ` con la marca en el borde izquierdo; una tecla que no existe en visual, que en Vim pita y corta la macro; `gq` como operador; `:normal` que termina en visual; `r` con un Ctrl en visual (`vlr<C-a>`); un error dentro de `:g/…/norm` que corta el `:g`; `g-`, `g+` y `:undo N`
+
+## Loop 255 · ISSUE · 2026-12-27
+- Qué: al escribir, una marca combinante (el FE0F de ❤️, el U+20E3 de 1️⃣, un acento suelto como e + U+0301) también va con su carácter. En modo reemplazar, una letra pisa el carácter entero con sus marcas (`$Rz` sobre `abc ❤️` deja `abc z`, no `abc z` + FE0F) y Backspace lo devuelve entero; al insertar, Backspace, `<C-h>`, `<C-w>` y `<Left>` retroceden un carácter con sus marcas, como `ins_bs` de Vim sin `delcombine`, y `<C-w>` le da a la marca la clase de su carácter (`A<C-w>` sobre `éxy` con la é compuesta borra la palabra entera).
+- Por qué: #207, y el «Siguiente» del Loop 254 (`R` y `<BS>` que dejan suelta la marca del carácter que reemplazan o borran). Lo demás de ese «Siguiente» queda para otra iteración.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 6555`.
+  - `loop.py vim --casos` (Vim 9.1, `--set backspace=indent,eol,start`, la opción que imita el motor). 243 dirigidos con marcas (`R`, `<BS>`, `<C-w>`, `<C-u>`, `<Left>`, `.`, `u` sobre 9 textos): con el motor de `dev`, 98 + 53 distintos; con el arreglo, 0. Sus 101 controles sin marcas: 0 y 0. 3000 al azar (emojis, marcas, insertar y reemplazar con flechas, Enter, Supr y `.`): `dev` 340, el arreglo 106; los 2 que el arreglo no hace como Vim y `dev` sí también fallan sin marcas (`<Del>` y Enter en reemplazar), y la marca suelta los tapaba.
+  - 27 casos nuevos en `engine.test.ts`; con el `engine.ts` de `dev` fallan 24 (los 3 que pasan son controles sin marcas).
+  - Puerta: `verificar: VERDE (136 s)` con `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con 80 bordes propios contra Vim 9.1 (varias marcas seguidas, marca tras Tab o al principio, Tab y Enter en reemplazar, `.`, `u`, `3R` tras `R`): la rama 3 distintos, `dev` 38; los 3 ya estaban. Sin hallazgos que arreglar.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, cazar-bugs (entradas de borde sobre las cinco funciones tocadas: la tanda al azar; lo que encontró va al «Siguiente»); saltada accessibility-engineering (un borde del editor, sin pantallas)
+- Issues: #207
+- PR: #387
+- Siguiente: `<Del>` y Enter en reemplazar que no hacen lo de Vim aun sin marcas (`R<C-h><Del><CR>Qz<Del>` sobre `é eQba`); una marca sin carácter base (al principio de la línea) que Vim pone en la clase de palabra y el motor en la de puntuación (`A<C-w>` sobre U+0301 U+0301 `abc`); Tab a media línea en reemplazar con `sts=4`; y lo que quedaba del Loop 254: buscar una marca suelta (`/` + U+FE0F), un cursor inicial sobre una marca, `<C-v>ld` y `<C-v>jrZ` con la marca en el borde izquierdo, una tecla que no existe en visual, `gq` como operador, `:normal` que termina en visual, `vlr<C-a>`, un error dentro de `:g/…/norm`, `g-`, `g+` y `:undo N`
