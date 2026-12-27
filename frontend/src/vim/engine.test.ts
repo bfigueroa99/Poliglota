@@ -7749,3 +7749,47 @@ describe('`<C-o>q` cierra la grabación sin guardar el `<C-o>`', () => {
     expect(run('abc def', 'ix<C-o>qay<C-o>qz<Esc>0@a').pendingKeys).toEqual(['y']);
   });
 });
+
+// Lo esperado sale de `loop.py vim` (Vim 9.1), caso por caso (#207).
+describe('un error en visual corta la macro', () => {
+  // Un objeto de texto que no existe (`iZ`, `a;`) o que no encuentra nada (`i(` sin paréntesis), y un movimiento que no
+  // puede moverse (`j` en la última línea, `l` al final), pitan sin salir del visual: `nv_object` y los movimientos llaman
+  // a `clearopbeep`. Fuera de una macro, la tecla siguiente hace lo suyo sobre la misma selección; dentro, el pitido corta
+  // lo que quedaba de la macro y la selección sigue. Un `<Esc>` después de `i` solo cancela y la macro sigue; `<C-c>` la
+  // corta.
+  it.each<[string, string, string, Pos, string]>([
+    ['abc def ghi\u000axyz uvw rst\u000amno pqr', 'viZd', 'bc def ghi\u000axyz uvw rst\u000amno pqr', [0, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst\u000amno pqr', 'lviZd', 'ac def ghi\u000axyz uvw rst\u000amno pqr', [0, 1], 'normal'],
+    ['abc def ghi\u000axyz uvw rst\u000amno pqr', 'qqlviZd<Esc>xq@q', 'a def ghi\u000axyz uvw rst\u000amno pqr', [0, 2], 'visual'],
+    ['abc def ghi\u000axyz uvw rst\u000amno pqr', 'qqviZd<Esc>xqj0@q', 'c def ghi\u000axyz uvw rst\u000amno pqr', [1, 0], 'visual'],
+    ['abc def ghi\u000axyz uvw rst\u000amno pqr', 'qqvaZxqj0@q', 'bc def ghi\u000axyz uvw rst\u000amno pqr', [1, 0], 'visual'],
+    ['abc def ghi\u000axyz uvw rst\u000amno pqr', 'qqvi;d<Esc>qj0@q', 'bc def ghi\u000axyz uvw rst\u000amno pqr', [1, 0], 'visual'],
+    ['abc def ghi\u000axyz uvw rst\u000amno pqr', 'qqVaZdqj@q', 'xyz uvw rst\u000amno pqr', [1, 0], 'visual-line'],
+    ['abc def ghi\u000axyz uvw rst\u000amno pqr', 'qq<C-v>jiZdqj0@q', 'bc def ghi\u000ayz uvw rst\u000amno pqr', [2, 0], 'visual-block'],
+    ['abc def ghi\u000axyz uvw rst\u000amno pqr', 'qqvi<C-c>xqj0@q', 'bc def ghi\u000axyz uvw rst\u000amno pqr', [1, 0], 'visual'],
+    ['abc def ghi\u000axyz uvw rst\u000amno pqr', 'qqvi<Esc>xqj0@q', 'bc def ghi\u000ayz uvw rst\u000amno pqr', [1, 0], 'normal'],
+    ['abc def ghi\u000axyz uvw rst\u000amno pqr', 'qqvi(d<Esc>xqj0@q', 'c def ghi\u000axyz uvw rst\u000amno pqr', [1, 0], 'visual'],
+    ['a (b c) "d e" [f]\u000axyz {u v} <w>', 'qqVa}xq@q', 'a (b c) "d e" [f]\u000axyz  <w>', [1, 4], 'visual-line'],
+    ['a (b c) "d e" [f]\u000axyz {u v} <w>', 'qqlvatd<Esc>xqj0@q', 'ab c) "d e" [f]\u000axyz {u v} <w>', [1, 1], 'visual'],
+    ['abc def ghi\u000axyz uvw rst\u000amno pqr', 'qq$vi"d<Esc>xqj0@q', 'abc def g\u000axyz uvw rst\u000amno pqr', [1, 10], 'visual'],
+    ['abc def\u000axyz uvw', 'qqvjxq@q', 'yz uvw', [0, 0], 'visual'],
+    ['abc def\u000axyz uvw', 'qqVjxq@q', '', [0, 0], 'visual-line'],
+    ['abc def\u000axyz uvw', 'qqvkxq@q', 'bc def\u000axyz uvw', [0, 0], 'visual'],
+    ['abc def\u000axyz uvw', 'qqv$lxqu@q', 'abc def\u000axyz uvw', [0, 7], 'visual'],
+    ['abc def\u000axyz uvw', 'qqvhxq@q', 'bc def\u000axyz uvw', [0, 0], 'visual'],
+    ['abc def\u000axyz uvw', 'qqvwwwwxqu@q', '', [0, 0], 'normal'],
+    ['abc', 'qq<C-v>gjuq2@q', 'abc', [0, 0], 'visual-block'],
+    ['abc def\u000axyz uvw', 'qqvfzxq@q', 'bc def\u000axyz uvw', [0, 0], 'visual'],
+  ])('%j + %s', (text, keys, after, end, mode) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
+  });
+
+  // Un `iw` con más cuenta que palabras y un `i(` sobre un par vacío también fallan, con el cursor de partida.
+  it('`v9iw` y `vi(` sobre `()` que fallan cortan la macro', () => {
+    let v = run('abc def\u000axyz uvw', 'qqv9iwxqu@q', [1, 0]);
+    expect([v.text, v.mode, v.cursor]).toEqual(['abc def\u000axyz uvw', 'visual', [1, 7]]);
+    v = run('a () b\u000ac () d', 'qqf(vi(xqj0@q');
+    expect([v.text, v.mode, v.cursor]).toEqual(['a ) b\u000ac () d', 'visual', [1, 2]]);
+  });
+});

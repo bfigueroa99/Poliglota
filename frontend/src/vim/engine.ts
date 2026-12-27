@@ -4456,6 +4456,7 @@ export class Vim {
         if (!sel.failed && !block) this.mode = 'visual';
         this.visualAnchor = sel.anchor;
         this.setCursor(sel.cursor);
+        if (sel.failed) this.fail();
         return;
       }
       // Con varias filas elegidas, un párrafo solo corre el cursor: la selección sigue en su modo.
@@ -4484,6 +4485,7 @@ export class Vim {
         const tag = tagBlock(this.lines, this.visualAnchor, this.cursor, k === 'a', count ?? 1);
         if (!tag) {
           this.want = this.screenCol();
+          this.fail();
           return;
         }
         this.mode = 'visual';
@@ -4496,15 +4498,18 @@ export class Vim {
       const obj = this.textObject(k === 'a', keys[i + 1], count ?? 1);
       // Un objeto que falla deja la selección como estaba, pero la columna deseada pasa a ser la del cursor, como en
       // Vim (después de `$`, `j` ya no va al final).
+      // También pita (`clearopbeep` en `nv_object`), y el pitido corta la macro; un `<Esc>` solo cancela.
       if (!obj) {
         this.col = col;
         this.want = this.screenCol();
+        if (ch !== 'Esc') this.fail();
         return;
       }
       // `i(` sobre un par vacío no tiene nada que seleccionar: Vim falla y deja la selección como estaba.
       if (bracketPair(keys[i + 1]) && obj.type === 'exclusive' && cmpPos(obj.end, obj.start) <= 0) {
         this.col = col;
         this.want = this.screenCol();
+        this.fail();
         return;
       }
       // Lo de adentro que llega hasta el salto de línea de su última línea: Vim lo selecciona por caracteres con el
@@ -4638,6 +4643,8 @@ export class Vim {
       // En visual, `$` deja el cursor sobre el salto de línea (y `j` y `k` lo siguen, por la columna deseada).
       if (this.byChars && m.motion === '$') this.col = this.lineLen();
     }
+    // Un movimiento que falla pita (`clearopbeep`) y la selección sigue, como en normal: el pitido corta la macro.
+    if (!res || res.fail) this.fail();
   }
 
   /**
