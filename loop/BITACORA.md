@@ -3589,7 +3589,7 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 6509`.
   - `loop.py vim --casos` (Vim 9.1), tres tandas. 6240 dirigidos (`w`/`W`/`2w`/`3W` en normal, `v`, `V` y `<C-v>`, en macros, con `u`, operadores y `:normal`): con el motor de `dev`, 1313 distintos; con el arreglo, 0. 1200 al azar (emojis, varias líneas, `@@`, `2@q`, `:normal`): `dev` 182, el arreglo 28, todos `:normal` que termina en visual (ya estaban). 500 con marcas combinantes: `dev` 308, el arreglo 201, todos ya distintos en `dev` (el cursor sobre la marca, `x` que la deja suelta). Ningún caso empeora.
   - 15 casos nuevos en `engine.test.ts`; con el `engine.ts` y el `text.ts` de `dev` fallan 8 (los 7 que pasan son controles: con operador, desde antes del final, fuera de una macro).
-  - Puerta: `PUERTA VERDE · sello guardado (rojo de carga: src/screens/Workshops.test.tsx)`; ese archivo pasó aislado (1 worker).
+  - Puerta: `PUERTA VERDE · sello guardado (rojo de carga: src/screens/Workshops.test.tsx)`. Rojo de carga: `src/screens/Workshops.test.tsx` pasa aislado.
 - Rinde: producto
 - Revisión: subagente (`revisor-loop`), con 1474 casos propios contra Vim 9.1 (cuentas hasta `10W`, `@@`, `2@q`, `:normal @q`, visual tras `$`, `cw`/`dw`/`yw`/`gUw` con `.`, última línea vacía, emojis). Encontró dos cosas, arregladas: el último carácter no contaba sus marcas combinantes (`:normal wx` sobre el ❤ de ❤️ borraba el FE0F) y 4 pruebas que `dev` ya cumplía, cambiadas por casos que distinguen.
 - Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
