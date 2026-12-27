@@ -11,12 +11,14 @@ import { currentSearch, lastOf, matchSpans } from './gn';
 import { countJoined, joinedRows, substituteJoined } from './multiline';
 import { compilePattern, compileReplacement, type ReplPart, escapeVimLiteral, expandReplacement, nextIndex } from './pattern';
 import {
+  afterCluster,
   blockSlice,
   bracketPair,
   charAt,
   charClass,
   charStart,
   classAtCol,
+  clusterStart,
   charsAfter,
   charsBefore,
   colAtScreen,
@@ -1452,10 +1454,25 @@ export class Vim {
       }
       case 'w':
       case 'W': {
+        // Como `fwd_word` de Vim: una vuelta que empieza en el último carácter del texto (con las marcas que lo siguen,
+        // como el FE0F de ❤️) o en la última línea vacía falla, y sin operador el pitido corta la macro; el cursor queda
+        // donde llegó. Una vuelta que se sale del texto a mitad de camino termina bien y no deja correr las que faltan:
+        // `3W` desde la penúltima palabra no falla.
+        const last = L[this.last];
         let p: Pos = [r, c];
-        for (let i = 0; i < n; i++) p = wordForward(L, p, motion === 'W');
+        let ranOff = false;
+        for (let i = 0; i < n; i++) {
+          if (i > 0 && p[0] === this.last && last !== '' && p[1] >= last.length) break;
+          ranOff = p[0] === this.last && afterCluster(last, p[1]) >= last.length;
+          // Fuera de visual, el cursor vuelve al principio del último carácter (no a su FE0F), como `adjust_cursor`.
+          if (ranOff) {
+            p = forOp || this.byChars ? wordForward(L, p, motion === 'W') : [p[0], clusterStart(last, p[1])];
+            break;
+          }
+          p = wordForward(L, p, motion === 'W');
+        }
         if (cmpPos(p, [r, c]) === 0) return null;
-        return { pos: p, type: 'exclusive' };
+        return { pos: p, type: 'exclusive', fail: ranOff && !forOp };
       }
       case 'b':
       case 'B': {

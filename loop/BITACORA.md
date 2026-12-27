@@ -3582,3 +3582,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #384
 - Siguiente: `w`, `W` y `<C-v>w` sobre el último carácter del texto, que en Vim fallan (`fwd_word`) y cortan la macro, en normal y en visual; una tecla que no existe en visual, que en Vim pita y corta la macro; `gq` como operador; `:normal` que termina en visual, que en Vim deja la selección; `r` con un Ctrl en visual (`vlr<C-a>`); `vlr<C-j>` y `<C-v>jr<CR>`; la columna tras `gv` después de reemplazar con un carácter ancho; un error dentro de `:g/…/norm` que corta el `:g`; `g-`, `g+` y `:undo N`
+
+## Loop 253 · ISSUE · 2026-12-27
+- Qué: `w` y `W` que empiezan en el último carácter del texto (o en la última línea vacía) fallan como en Vim 9.1 (`fwd_word`): sin operador pitan y cortan lo que quedaba de la macro, en normal y en visual (`qqwxq@q` desde la última palabra ya no borra una letra de más). Una vuelta que se sale del texto a mitad de camino termina bien y no corre las que faltan (`2w` desde la penúltima palabra no falla). El último carácter incluye sus marcas combinantes (el FE0F de ❤️), como `utfc_ptr2len`, y fuera de visual el cursor vuelve a su principio. Con un operador no cambia nada.
+- Por qué: #207, y el «Siguiente» del Loop 252 (`w`, `W` y `<C-v>w` sobre el último carácter del texto, que en Vim fallan y cortan la macro, en normal y en visual). Lo demás de ese «Siguiente» queda para otra iteración.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 6509`.
+  - `loop.py vim --casos` (Vim 9.1), tres tandas. 6240 dirigidos (`w`/`W`/`2w`/`3W` en normal, `v`, `V` y `<C-v>`, en macros, con `u`, operadores y `:normal`): con el motor de `dev`, 1313 distintos; con el arreglo, 0. 1200 al azar (emojis, varias líneas, `@@`, `2@q`, `:normal`): `dev` 182, el arreglo 28, todos `:normal` que termina en visual (ya estaban). 500 con marcas combinantes: `dev` 308, el arreglo 201, todos ya distintos en `dev` (el cursor sobre la marca, `x` que la deja suelta). Ningún caso empeora.
+  - 15 casos nuevos en `engine.test.ts`; con el `engine.ts` y el `text.ts` de `dev` fallan 8 (los 7 que pasan son controles: con operador, desde antes del final, fuera de una macro).
+  - Puerta: `PUERTA VERDE · sello guardado (rojo de carga: src/screens/Workshops.test.tsx)`. Rojo de carga: `src/screens/Workshops.test.tsx` pasa aislado.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con 1474 casos propios contra Vim 9.1 (cuentas hasta `10W`, `@@`, `2@q`, `:normal @q`, visual tras `$`, `cw`/`dw`/`yw`/`gUw` con `.`, última línea vacía, emojis). Encontró dos cosas, arregladas: el último carácter no contaba sus marcas combinantes (`:normal wx` sobre el ❤ de ❤️ borraba el FE0F) y 4 pruebas que `dev` ya cumplía, cambiadas por casos que distinguen.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, teach (mirar si un reto enseña `w` al final del texto y su `solution` depende del cambio: la puerta corre todas; nada que cambiar); saltadas migration-safety (no toca el progreso) y accessibility (sin pantallas)
+- Issues: #207
+- PR: #385
+- Siguiente: el cursor que queda sobre una marca combinante (`$` en `abc ❤️`) y `x` que la deja suelta; una tecla que no existe en visual, que en Vim pita y corta la macro; `gq` como operador; `:normal` que termina en visual, que en Vim deja la selección; `r` con un Ctrl en visual (`vlr<C-a>`); `vlr<C-j>` y `<C-v>jr<CR>`; la columna tras `gv` después de reemplazar con un carácter ancho; un error dentro de `:g/…/norm` que corta el `:g`; `g-`, `g+` y `:undo N`
