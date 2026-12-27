@@ -7967,3 +7967,33 @@ describe('salir tras un Enter con sangría automática, comparado con Vim 9.1 (#
     expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
   });
 });
+
+describe('Backspace en reemplazar tras un Enter con sangría, comparado con Vim 9.1 (#207)', () => {
+  // Vim apaga `did_ai` al final de `ins_bs` solo si el cursor quedó en la columna 0 o 1, también en reemplazar: con una
+  // sangría de 3 o más, un Backspace deja viva la sangría automática y Esc sale como tras el Enter (`stop_insert`), y
+  // otro Enter la borra si la línea quedó en blanco. Comparado con `ai`, `backspace=indent,eol,start` y sin `et`.
+  it.each<[string, string, string, Pos]>([
+    ['   ab', '$R<CR><BS><Esc>', '   a\n  b', [1, 2]],
+    ['    ab', '$R<CR><BS><Esc>', '    a\n   b', [1, 3]],
+    ['    ab', '$R<CR><BS><BS><Esc>', '    a\n  b', [1, 2]],
+    ['   abc', '$R<CR><BS><Esc>', '   ab\n  c', [1, 2]],
+    ['    ab', '$R<CR><BS><C-c>', '    a\n   b', [1, 3]],
+    ['   ab', '$R<CR><BS><Esc>gi<Esc>', '   a\n  b', [1, 2]],
+    ['     ab', '$R<CR><BS><Esc>.', '     a\n    \n   b', [2, 3]],
+    ['    ab', '$R<CR><CR><BS><Esc>', '    a\n\n   b', [2, 3]],
+    // Otro Enter borra la sangría que quedó sola en la línea.
+    ['   ab', '$R<CR><BS><CR><Esc>', '   a\n\n  b', [2, 2]],
+    ['   ab', 'lll2R<CR><BS><Esc>', '   \n\n ab', [2, 0]],
+    // Controles: el cursor llega a la columna 1, algo escrito, una flecha, é, `<C-w>` e insertar, que ya coincidían.
+    ['  ab', '$R<CR><BS><Esc>', '  a\n b', [1, 0]],
+    ['   ab', '$R<CR><BS><BS><Esc>', '   a\n b', [1, 0]],
+    ['   ab', '$R<CR>x<BS><BS><Esc>', '   a\n  b', [1, 1]],
+    ['   ab', '$R<CR><BS><Left><Esc>', '   a\n  b', [1, 0]],
+    ['   a\u00e9', '$R<CR><BS><Esc>', '   a\n  \u00e9', [1, 1]],
+    ['    ab', '$R<CR><C-w><Esc>', '    a\nb', [1, 0]],
+    ['   ab', '$i<CR><BS><Esc>', '   a\n  b', [1, 2]],
+  ])('%j + %s', (text, keys, after, end) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
+  });
+});
