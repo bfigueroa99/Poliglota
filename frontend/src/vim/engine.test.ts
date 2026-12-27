@@ -8050,3 +8050,30 @@ describe('la cuenta de `o` y `O` repite con un Enter donde quedó el cursor, com
     expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
   });
 });
+
+describe('lo escrito tras `o` u `O` empieza en la columna 0, comparado con Vim 9.1 (#207)', () => {
+  // `edit()` de Vim, con `startln`, deja `Insstart` en la columna 0 de la línea abierta, no después de la sangría: ahí
+  // vuelve `` `[ `` al salir, y ahí paran `<C-w>` y `<C-u>`, que un segundo toque borra la sangría entera. Comparado con
+  // `ai`, `et`, `sw=4` y `backspace=indent,eol,start`.
+  it.each<[string, string, string, Pos]>([
+    ['  ab\n  cd', 'oxy<Esc>`[', '  ab\n  xy\n  cd', [1, 0]],
+    ['    ab\ncd\n  ef', 'Oxy<Esc>`[', '    xy\n    ab\ncd\n  ef', [0, 0]],
+    ['  ab\n  cd', 'oxy<Esc>j.`[', '  ab\n  xy\n  cd\n  xy', [3, 0]],
+    ['  ab\n  cd', 'o  z<Esc>`[x', '  ab\n   z\n  cd', [1, 0]],
+    ['  ab\n  cd', 'o  z<C-w><C-w><Esc>', '  ab\n\n  cd', [1, 0]],
+    ['  ab\n  cd', 'O  z<C-u><C-u><Esc>', '\n  ab\n  cd', [0, 0]],
+    ['  ab\n  cd', 'o  z<Left><C-w><Esc>', '  ab\nz\n  cd', [1, 0]],
+    ['    abc\n x', '2o  z<C-u><C-u><Esc>', '    abc\n\n\n x', [2, 0]],
+    ['  ab\n  cd', 'o  z<C-w><C-w><Esc>.', '  ab\n\n\n  cd', [2, 0]],
+    // Controles: sin sangría, un Enter de `A` (no empieza la línea), una flecha (empieza de nuevo en el cursor), un solo
+    // `<C-w>` (para donde empezó lo escrito) y `` `] ``.
+    ['ab\ncd', 'oxy<Esc>`[', 'ab\nxy\ncd', [1, 0]],
+    ['  ab\n  cd', 'A<CR>xy<Esc>`[', '  ab\n  xy\n  cd', [0, 3]],
+    ['  ab\n  cd', 'ox<Left>y<Esc>`[', '  ab\n  yx\n  cd', [1, 2]],
+    ['  ab\n  cd', 'o  z<C-w><Esc>', '  ab\n    \n  cd', [1, 3]],
+    ['  ab\n  cd', 'oxy<Esc>`]', '  ab\n  xy\n  cd', [1, 3]],
+  ])('%j + %s', (text, keys, after, end) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
+  });
+});
