@@ -4208,7 +4208,7 @@ export class Vim {
     if (!ctrlO && this.autoIndented && !this.arrowUsed) {
       const line = this.lines[this.row];
       const ch = line[this.col];
-      if (this.col === line.length - 1 && ch < '\x80' && !/\s/.test(ch)) this.col += 1;
+      if (this.col === line.length - 1 && ch < '\x80' && ch !== ' ' && ch !== '\t') this.col += 1;
     }
     this.dropAutoIndent();
     this.insertMark = this.cursor;

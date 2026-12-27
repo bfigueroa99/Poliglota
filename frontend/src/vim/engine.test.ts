@@ -7931,6 +7931,7 @@ describe('salir tras un Enter con sangría automática, comparado con Vim 9.1 (#
   // `stop_insert` de Vim: si lo último fue un Enter que sangró la línea y el cursor quedó sobre su último carácter, de
   // un solo byte, lo pasa al final antes de que Esc retroceda, y el cursor queda sobre ese carácter. Con un carácter de
   // más bytes (é, un emoji) no llega al final y retrocede como siempre; tras una flecha o al escribir algo, tampoco.
+  // Comparado con `ai` y sin `et`: los casos con tab copian la sangría tal cual, como el motor.
   it.each<[string, string, string, Pos]>([
     // Reemplazar.
     ['  ab', '$R<CR><Esc>', '  a\n  b', [1, 2]],
