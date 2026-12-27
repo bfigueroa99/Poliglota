@@ -3580,5 +3580,5 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
 - Skills: iteracion, test-driven-development; de turno, error-handling (nunca tragarse un error en silencio: es el arreglo, y dejó a la lista la tecla inexistente en visual); saltadas make-interfaces-feel-better (sin pantallas) y security-review (un borde del editor, sin cuentas ni claves)
 - Issues: #207
-- PR: #PENDIENTE
+- PR: #384
 - Siguiente: `w`, `W` y `<C-v>w` sobre el último carácter del texto, que en Vim fallan (`fwd_word`) y cortan la macro, en normal y en visual; una tecla que no existe en visual, que en Vim pita y corta la macro; `gq` como operador; `:normal` que termina en visual, que en Vim deja la selección; `r` con un Ctrl en visual (`vlr<C-a>`); `vlr<C-j>` y `<C-v>jr<CR>`; la columna tras `gv` después de reemplazar con un carácter ancho; un error dentro de `:g/…/norm` que corta el `:g`; `g-`, `g+` y `:undo N`
