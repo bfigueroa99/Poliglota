@@ -4220,6 +4220,8 @@ export class Vim {
       if (this.col === line.length - 1 && ch < '\x80' && ch !== ' ' && ch !== '\t') this.col += 1;
     }
     this.dropAutoIndent();
+    // `dropAutoIndent` vacía la línea sin mover `col` (lo corrige `clampCursor`): el borrado se ve en el texto. Hace las
+    // veces del `temp == curwin->w_cursor.col` de `ins_esc`.
     const moved = this.col !== colBefore || (colBefore > 0 && this.lines[this.row] !== lineBefore);
     const keepWant = !ctrlO && moved;
     this.insertMark = this.cursor;
