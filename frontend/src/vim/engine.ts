@@ -639,7 +639,8 @@ export class Vim {
    * La línea del cursor tiene la sangría que puso `autoindent` (al abrir una línea, con Enter o con `cc`) y todavía no
    * se escribió nada en ella. Como en Vim (`:h autoindent`), esa sangría se borra al salir con Esc o Enter o al irse a
    * otra línea. La dejan escribir algo (aunque después se borre), Supr (aunque no borre nada), mover el cursor dentro
-   * de la línea y un Backspace que une líneas; un Backspace dentro de la línea, no.
+   * de la línea, un Backspace que une líneas y uno que deja el cursor en la columna 0 o 1 (en insertar y en reemplazar,
+   * como `ins_bs`); un Backspace más allá, no.
    */
   private autoIndented = false;
   /**
@@ -4022,9 +4023,11 @@ export class Vim {
 
   /** Un Backspace en modo reemplazar: devuelve lo último pisado justo antes del cursor, o solo retrocede. */
   private restoreBack(): void {
-    this.autoIndented = false;
+    // Dentro de la línea, la sangría automática sigue contando hasta la columna 1 (`lowerInsStop`), como en insertar:
+    // Vim apaga `did_ai` al final de `ins_bs` solo si el cursor quedó ahí (#207).
     const top = this.overwritten.at(-1);
     if (this.col === 0) {
+      this.autoIndented = false;
       if (top?.nl && top.row === this.row) {
         // Al unir vuelve también el espacio del principio que Enter le quitó a la línea partida.
         this.overwritten.pop();
