@@ -4503,6 +4503,15 @@ describe('macros', () => {
       ['uno dos', 'qaxq"Ap', 'nxo dos', [0, 1]],
       // `""` es el registro de lo último que se copió: si se graba en él, `p` pega la macro.
       ['uno dos\ntres', '"ayyqajqp', 'uno dos\ntjres', [1, 1]],
+      // Sin nada copiado ni borrado antes, `""` lee `"0` (`y_previous` vacío en Vim): `q"` graba ahí y `p` o `@"` la usan.
+      ['uno dos\ntres', 'q"ix<Esc>qp', 'xix\x1buno dos\ntres', [0, 3]],
+      ['uno dos\ntres', 'q"ix<Esc>q@"', 'xxuno dos\ntres', [0, 0]],
+      ['uno dos\ntres', 'q"Ax<Esc>qo<Esc>p', 'uno dosx\nAx\x1b\ntres', [1, 2]],
+      ['uno dos\ntres', '"_xq"iy<Esc>qp', 'yiy\x1bno dos\ntres', [0, 3]],
+      // Con algo borrado antes, `""` sigue siendo eso.
+      ['uno dos\ntres', 'xq"iy<Esc>qp', 'yuno dos\ntres', [0, 1]],
+      ['uno dos\ntres', 'ddq"ix<Esc>qp', 'xtres\nuno dos', [1, 0]],
+      ['uno dos\ntres', 'q"ix<Esc>qqaxq@"', 'no dos\ntres', [0, 0]],
       // Con `<C-r>a`, el primer comando que falla corta el resto.
       ['uno dos', 'qaix<Esc>fzxqA<C-r>a<Esc>', 'uno dosix', [0, 8]],
     ];
