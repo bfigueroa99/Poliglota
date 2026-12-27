@@ -7866,4 +7866,18 @@ describe('una marca combinante va con el carácter de antes', () => {
     const v = run(text, keys);
     expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
   });
+
+  // Y no ocupa columna en la pantalla: `j`, `|` y el borde de un bloque no caen sobre ella.
+  it.each<[string, string, Pos, string, Pos]>([
+    [`abcdef\u000ax${H} b`, 'j', [0, 2], `abcdef\u000ax${H} b`, [1, 3]],
+    [`${H}${H} x`, '2|', [0, 0], `${H}${H} x`, [0, 2]],
+    [`${E}xy`, '2|', [0, 0], `${E}xy`, [0, 2]],
+    [`abcdef\u000ax${H} b`, '<C-v>jd', [0, 2], `abdef\u000ax${H}b`, [0, 2]],
+    [`x${H} b\u000aabcd`, '<C-v>Ay<Esc>', [0, 1], `x${H}y b\u000aabcd`, [0, 1]],
+    [`x${H} b\u000aabcd`, '<C-v>jAy<Esc>', [0, 1], `x${H}y b\u000aabycd`, [0, 1]],
+    [`x${H} b\u000aabcd`, '<C-v>jcy<Esc>', [0, 1], 'xy b\u000aaycd', [0, 1]],
+  ])('%j + %s desde %j', (text, keys, start, after, end) => {
+    const v = run(text, keys, start);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
+  });
 });

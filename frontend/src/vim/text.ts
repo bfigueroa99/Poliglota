@@ -809,7 +809,7 @@ export function blockSlice(line: string, left: number, right: number): BlockSlic
   if (before > 0) {
     // El primer carácter empieza antes del bloque: adentro solo está el resto.
     lead = Math.min(seen + cells - 1, right) - left + 1;
-    start = from + widthAt(line, from);
+    start = afterCluster(line, from);
   }
   let end = start;
   let last = from;
@@ -817,7 +817,7 @@ export function blockSlice(line: string, left: number, right: number): BlockSlic
     last = c;
     cells = cellsAt(line, c, seen);
     seen += cells;
-    c += widthAt(line, c);
+    c = afterCluster(line, c);
     if (seen - 1 <= right) end = Math.max(start, c);
   }
   const after = Math.max(0, seen - 1 - right);
@@ -865,6 +865,9 @@ export function showControl(text: string): string {
 export function cellsAt(line: string, col: number, screen: number): number {
   if (line[col] === '\t') return 8 - (screen % 8);
   if (CONTROL.test(line[col] ?? '')) return showControl(line[col]).length;
+  // Una marca combinante no ocupa columna: se dibuja sobre el carácter de antes (`j` y el borde de un bloque no caen en
+  // el FE0F de ❤️, #207).
+  if (col > 0 && MARK.test(line[col])) return 0;
   return line[col] >= '\u1100' && WIDE.test(line.slice(col, col + 2)) ? 2 : 1;
 }
 
