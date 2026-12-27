@@ -3200,12 +3200,14 @@ export class Vim {
   /**
    * Guarda una grabación en su registro, como `stuff_reg` de Vim: es el mismo registro de `y` y `p`, así que `"ap` pega
    * la macro. Con mayúscula (`qA`) sigue la última línea de lo que había, sin salto. `q"` graba en `"0`. `""` cambia solo
-   * si lo último que se copió o borró está en ese registro.
+   * si lo último que se copió o borró está en ese registro, o si nada se copió ni borró todavía: entonces Vim lee `""` de
+   * `"0` (`y_previous` vacío), y `q"ix<Esc>qp` pega la macro.
    */
   private recordRegister(name: string, text: string): void {
     const reg = name === '"' ? '0' : name.toLowerCase();
     const prev = /[A-Z]/.test(name) ? this.registers[reg] : undefined;
-    const unnamed = this.registers[reg] !== undefined && this.registers['"'] === this.registers[reg];
+    const fresh = this.registers['"'] === undefined;
+    const unnamed = fresh ? reg === '0' : this.registers[reg] !== undefined && this.registers['"'] === this.registers[reg];
     this.registers[reg] = { text: (prev?.text ?? '') + text, linewise: prev?.linewise ?? false };
     if (unnamed) this.registers['"'] = this.registers[reg];
   }
