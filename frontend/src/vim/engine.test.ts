@@ -7881,3 +7881,48 @@ describe('una marca combinante va con el carácter de antes', () => {
     expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
   });
 });
+
+// Lo esperado sale de `loop.py vim --set backspace=indent,eol,start` (Vim 9.1), caso por caso (#207).
+describe('al escribir, una marca combinante también va con su carácter', () => {
+  // En modo reemplazar, una letra pisa el carácter entero con sus marcas, y Backspace lo devuelve entero. Al insertar,
+  // Backspace, `<C-w>` y `<Left>` retroceden un carácter con sus marcas, como `ins_bs` de Vim sin `delcombine`: no
+  // dejan suelto el FE0F de ❤️ ni el acento de una é escrita como e + U+0301.
+  const H = '\u2764\ufe0f';
+  const E = 'e\u0301';
+  const K = '1\ufe0f\u20e3';
+  it.each<[string, string, string, Pos]>([
+    // Reemplazar.
+    [`abc ${H}`, '$Rz<Esc>', 'abc z', [0, 4]],
+    [`${H}${H} x`, 'Rzz<Esc>', 'zz x', [0, 1]],
+    [`${H}${H} x`, 'Rzzz<Esc>', 'zzzx', [0, 2]],
+    [`${E}xy`, 'Rz<Esc>', 'zxy', [0, 0]],
+    [`${K}2`, 'Rzz<Esc>', 'zz', [0, 1]],
+    [`${H}${H} x`, '2Rz<Esc>', 'zz x', [0, 1]],
+    [`${H}${H} x`, 'Rz<Esc>.', `z${H} x`, [0, 0]],
+    [`${H}${H} x`, 'Rzz<BS><Esc>', `z${H} x`, [0, 0]],
+    [`${E}xy`, 'Rzzzzz<BS><BS><BS><Esc>', 'zzy', [0, 1]],
+    [`${H}a${H}b`, 'R<BS><BS>z<Esc>', `za${H}b`, [0, 0]],
+    [`a${E}b`, '$R<BS><Esc>', `a${E}b`, [0, 0]],
+    [`x${H}y`, '$R<Left>z<Esc>', 'xzy', [0, 1]],
+    [`a${E}b`, 'lRzz<Left><BS>y<Esc>', 'ayz', [0, 1]],
+    // Insertar.
+    [`abc ${H}`, 'A<BS><Esc>', 'abc ', [0, 3]],
+    [`abc ${H}`, 'A<C-h><Esc>', 'abc ', [0, 3]],
+    [`${K}2`, 'A<BS><BS><Esc>', '', [0, 0]],
+    [`x${H}y`, '$i<BS><Esc>', 'xy', [0, 0]],
+    [`ab${E}`, 'AZ<BS><BS><Esc>', 'ab', [0, 1]],
+    [`${E}xy`, 'A<C-w><Esc>', '', [0, 0]],
+    [`${E}${E} ${E}`, 'A<C-w><C-w><Esc>', '', [0, 0]],
+    [`abc ${H}`, 'A<C-w><Esc>', 'abc ', [0, 3]],
+    [`abc ${H}`, 'A<Left>Z<Esc>', `abc Z${H}`, [0, 4]],
+    [`${K}2`, '$i<Left>Z<Esc>', `Z${K}2`, [0, 0]],
+    [`ab${E}`, 'A<Left><BS><Esc>', `a${E}`, [0, 0]],
+    // Controles: sin marcas no cambia nada.
+    ['abcd', '$Rz<Esc>', 'abcz', [0, 3]],
+    ['abcd', 'A<BS><Esc>', 'abc', [0, 2]],
+    ['ab cd', 'A<C-w><Esc>', 'ab ', [0, 2]],
+  ])('%j + %s', (text, keys, after, end) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
+  });
+});
