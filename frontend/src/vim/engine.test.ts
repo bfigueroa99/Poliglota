@@ -8110,3 +8110,31 @@ describe('un Enter y los borrados que unen líneas al insertar corren la última
     expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
   });
 });
+
+describe('r<CR> en normal corre la última selección como un Enter, comparado con Vim 9.1 (#207)', () => {
+  // `nv_replace` borra los caracteres y mete un Enter por `edit()`, que parte la línea con `open_line`: las filas de
+  // abajo de la partida bajan una, también las de `gv` (`mark_adjust`). Lo que estaba en la fila partida se queda en
+  // ella. Comparado con `ai`, `et`, `sw=4` y `backspace=indent,eol,start`.
+  it.each<[string, string, string, Pos]>([
+    ['a\nb\nc\nd\ne', 'jjvj<Esc>ggr<CR>gv<Esc>', '\n\nb\nc\nd\ne', [4, 0]],
+    ['a\nb\nc\nd\ne', 'jjvj<Esc>ggr<CR>gvo<Esc>', '\n\nb\nc\nd\ne', [3, 0]],
+    ['a\nb\nc\nd\ne', "jjVj<Esc>ggr<CR>:'<,'>d<CR>", '\n\nb\ne', [3, 0]],
+    ['abcd\nefgh\nij\nkl', 'jjvj<Esc>ggl2r<CR>gv<Esc>', 'a\nd\nefgh\nij\nkl', [4, 0]],
+    ['abcd\nefgh\nij\nkl', 'jlvj<Esc>k2lr<CR>gv<Esc>', 'abcd\nefg\n\nij\nkl', [3, 1]],
+    ['é b\ncd\n😀x\nyz\nw', 'jlvl<Esc>gg3r<CR>gv<Esc>', '\n\ncd\n😀x\nyz\nw', [2, 1]],
+    ['a\nb\nc\nd\ne', "jjvj<Esc>ggr<CR>.'>", '\n\nb\nc\nd\ne', [4, 0]],
+    ['  ab cd\n  ef\n  gh\nij', "jjvj<Esc>ggqar<CR>q@a'<", '  \n \n b cd\n  ef\n  gh\nij', [4, 2]],
+    ['a\nb\nc\nd\ne', 'j<C-v>jl<Esc>ggr<CR>u<C-r>gvd', '\n\n\n\nd\ne', [2, 0]],
+    // Controles: `r<C-j>` con la selección en la fila partida, deshacer, la selección antes del cursor en la misma fila
+    // (también donde la línea queda corta), una cuenta que no alcanza y la selección arriba de lo partido.
+    ['abcd\nefgh\nij\nkl', 'jlvj<Esc>kr<C-j>gvo<Esc>', 'abcd\ne\ngh\nij\nkl', [1, 0]],
+    ['a\nb\nc\nd\ne', 'jjvj<Esc>ggr<CR>ugv<Esc>', 'a\nb\nc\nd\ne', [3, 0]],
+    ['abcd\nefgh\nij\nkl', 'jlvl<Esc>lr<CR>gv<Esc>', 'abcd\nefg\n\nij\nkl', [1, 2]],
+    ['abcd\nefgh\nij\nkl', 'lvl<Esc>02lr<CR>gv<Esc>', 'ab\nd\nefgh\nij\nkl', [0, 1]],
+    ['abcd\nefgh\nij\nkl', 'jjvj<Esc>gg9r<CR>gv<Esc>', 'abcd\nefgh\nij\nkl', [3, 0]],
+    ['a\nb\nc\nd\ne', 'vj<Esc>Gr<CR>gv<Esc>', 'a\nb\nc\nd\n\n', [1, 0]],
+  ])('%j + %s', (text, keys, after, end) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
+  });
+});

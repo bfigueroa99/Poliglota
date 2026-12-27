@@ -3591,6 +3591,9 @@ export class Vim {
     const indent = after ? indentOf(before) : '';
     this.lines[this.row] = before;
     this.kept = null;
+    // `nv_replace` mete el Enter por `edit()`: como en `openLine`, las filas de abajo de la última selección bajan una
+    // (`mark_adjust` de `open_line`) y lo que estaba en la fila partida se queda en ella.
+    this.adjustVisual(this.row + 1, Infinity, 1, 0);
     this.splice(this.row + 1, 0, indent + after);
     this.noteChange([this.row, before.length], [this.row + 1, indent.length]);
     // Como al salir de `edit()`: la marca `^` (la de `gi`) queda después de la sangría de la línea nueva, o al final si
