@@ -8024,3 +8024,29 @@ describe('la columna deseada tras borrar con Esc una sangría automática que qu
     expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
   });
 });
+
+describe('la cuenta de `o` y `O` repite con un Enter donde quedó el cursor, comparada con Vim 9.1 (#207)', () => {
+  // `start_redo_ins` de Vim no abre otra línea abajo para repetir `o` u `O`: mete un salto de línea donde quedó el cursor
+  // y vuelve a escribir lo mismo. Tras `<Del>`, que une la línea siguiente, el Enter parte la línea unida. Comparado con
+  // `ai`, `et`, `sw=4` y `backspace=indent,eol,start`.
+  it.each<[string, string, string, Pos]>([
+    ['    ab\n    cd\n  efghij', '2o<CR><Del><Esc>', '    ab\n\n    \n\n    d\n  efghij', [4, 3]],
+    ['    ab\n    cd\n  efghij', '2o<Del><Esc>', '    ab\n    \n    d\n  efghij', [2, 3]],
+    ['    ab\n    cd', '3o<Del><Esc>', '    ab\n    \n    \n    ', [3, 3]],
+    ['    ab\n    cd', '2O<Del><Esc>', '    \n    b\n    cd', [1, 3]],
+    ['ab\ncd', '2oz<Del><Esc>', 'ab\nz\nzd', [2, 0]],
+    ['    ab\n    cd', '2o<CR><Del>x<Esc>', '    ab\n\n    x\n\n    xd', [4, 4]],
+    ['    ab\n    cd', '2o<Del><Esc>.', '    ab\n    \n    d\n    \n    ', [4, 3]],
+    ['    ab\n    cd', '2o<Del><Esc>gi!<Esc>', '    ab\n    \n    !d', [2, 4]],
+    // Controles: deshacer, la última selección, algo escrito, `O` con Enter, nada escrito y `o` sin cuenta.
+    ['    ab\n    cd', '2o<Del><Esc>u', '    ab\n    cd', [0, 0]],
+    ['foo bar\n  baz qux\n', 'vj<Esc>gg2Ox<Esc>gv<Esc>', 'x\nx\nfoo bar\n  baz qux\n', [3, 0]],
+    ['    ab\n    cd', '2ox<Esc>', '    ab\n    x\n    x\n    cd', [2, 4]],
+    ['    ab\n    cd', '2Ox<CR>y<Esc>', '    x\n    y\n    x\n    y\n    ab\n    cd', [3, 4]],
+    ['    ab\n    cd', '2o<Esc>', '    ab\n\n\n    cd', [2, 0]],
+    ['    ab\n    cd', 'o<Del><Esc>', '    ab\n        cd', [1, 3]],
+  ])('%j + %s', (text, keys, after, end) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
+  });
+});

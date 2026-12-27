@@ -3562,9 +3562,7 @@ export class Vim {
     this.insEdited = true;
   }
 
-  private openLine(below: boolean, again = false): void {
-    // Al repetir `o` con un conteo, la línea abierta antes queda atrás: se le borra la sangría si quedó sin nada. La
-    // línea nueva copia la sangría de antes de borrarla, como Vim.
+  private openLine(below: boolean): void {
     const indent = indentOf(this.lines[this.row]);
     this.kept = null;
     this.dropAutoIndent();
@@ -3574,7 +3572,7 @@ export class Vim {
     this.mode = 'insert';
     this.row = at;
     this.col = indent.length;
-    this.noteEdit([again ? at - 1 : at, 0]);
+    this.noteEdit([at, 0]);
     this.autoIndented = true;
   }
 
@@ -4200,7 +4198,15 @@ export class Vim {
     if (s && s.count > 1 && !this.replayingInsert && !this.arrowUsed && !ctrlO) {
       this.replayingInsert = true;
       for (let i = 1; i < s.count; i++) {
-        if (s.kind === 'o' || s.kind === 'O') this.openLine(true, true);
+        // `start_redo_ins` de Vim repite `o` y `O` metiendo un salto de línea donde quedó el cursor, como un Enter, y no
+        // abriendo una línea abajo: tras `<Del>` el Enter parte la línea unida (`2o<Del><Esc>` sobre `    ab\n    cd`).
+        // Las filas de abajo de la última selección bajan una, como con `openLine` (`mark_adjust` de `open_line`). Se hace
+        // aquí porque el `case 'CR'` de `insertKey` todavía no las corre (tampoco un Enter escrito): si se arregla allí,
+        // esta línea sobra, o la selección bajaría dos filas.
+        if (s.kind === 'o' || s.kind === 'O') {
+          this.adjustVisual(this.row + 1, Infinity, 1, 0);
+          this.insertKey('CR');
+        }
         for (const k of s.keys) this.insertKey(k);
       }
       this.replayingInsert = false;
