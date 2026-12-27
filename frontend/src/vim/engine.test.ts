@@ -7926,3 +7926,43 @@ describe('al escribir, una marca combinante también va con su carácter', () =>
     expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
   });
 });
+
+describe('salir tras un Enter con sangría automática, comparado con Vim 9.1 (#207)', () => {
+  // `stop_insert` de Vim: si lo último fue un Enter que sangró la línea y el cursor quedó sobre su último carácter, de
+  // un solo byte, lo pasa al final antes de que Esc retroceda, y el cursor queda sobre ese carácter. Con un carácter de
+  // más bytes (é, un emoji) no llega al final y retrocede como siempre; tras una flecha o al escribir algo, tampoco.
+  it.each<[string, string, string, Pos]>([
+    // Reemplazar.
+    ['  ab', '$R<CR><Esc>', '  a\n  b', [1, 2]],
+    ['\tq', '$R<CR><Esc>', '\t\n\tq', [1, 1]],
+    ['  ab', '$Rq<Left><CR><Esc>', '  a\n  q', [1, 2]],
+    ['  ab', '$2R<CR><Esc>', '  a\n\n  b', [2, 2]],
+    ['  ab\n  cd\nef', 'lRQ<Del><CR><Esc>', ' Q\n b\n  cd\nef', [1, 1]],
+    ['xy z\n\tq', 'jlRQ<Left><CR><Down><Down><Esc>', 'xy z\n\t\n\tQ', [2, 1]],
+    // Insertar.
+    ['  ab', '$i<CR><Esc>', '  a\n  b', [1, 2]],
+    ['  a b', '$i<CR><C-c>', '  a \n  b', [1, 2]],
+    ['  ab', '$3i<CR><Esc>', '  a\n\n\n  b', [3, 2]],
+    ['  ab', '$i<CR><BS><CR><Esc>', '  a\n \n b', [2, 1]],
+    // `.` y `i` siguen desde ahí.
+    ['  ab', '$i<CR><Esc>.', '  a\n  \n  b', [2, 2]],
+    [' ab\ncd', '$R<CR><Esc>.', ' a\n \n b\ncd', [2, 1]],
+    ['  ab', '$i<CR><Esc>i<Esc>', '  a\n  b', [1, 1]],
+    // `r<CR>` sale igual (`nv_replace` escribe el Enter con `edit()`), y `gi` vuelve al final.
+    ['  ab', '$hr<CR>', '  \n  b', [1, 2]],
+    ['  abc', '$hr<CR>.', '  a\n  \n', [2, 0]],
+    ['  abc', '$hr<CR>gi<Esc>', '  a\n  c', [1, 2]],
+    ['  a😀', '$hr<CR>', '  \n  😀', [1, 1]],
+    ['  abc', '$hhr<CR>', '  \n  bc', [1, 1]],
+    // Controles: el último carácter de más de un byte, otro después, una flecha o algo escrito.
+    ['  a\u00e9', '$i<CR><Esc>', '  a\n  \u00e9', [1, 1]],
+    ['  a😀', '$i<CR><Esc>', '  a\n  😀', [1, 1]],
+    ['  abc', '$hR<CR><Esc>', '  a\n  bc', [1, 1]],
+    ['  abc', '$hi<CR><Esc>', '  a\n  bc', [1, 1]],
+    ['  ab', '$i<CR><Left><Right><Esc>', '  a\n  b', [1, 1]],
+    ['  ab', '$i<CR>x<BS><Esc>', '  a\n  b', [1, 1]],
+  ])('%j + %s', (text, keys, after, end) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
+  });
+});

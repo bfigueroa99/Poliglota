@@ -3591,9 +3591,11 @@ export class Vim {
     this.kept = null;
     this.splice(this.row + 1, 0, indent + after);
     this.noteChange([this.row, before.length], [this.row + 1, indent.length]);
-    // Como al salir de `edit()`: la marca `^` (la de `gi`) queda después de la sangría de la línea nueva.
-    this.insertMark = [this.row + 1, indent.length];
-    this.setCursor([this.row + 1, Math.max(0, indent.length - 1)]);
+    // Como al salir de `edit()`: la marca `^` (la de `gi`) queda después de la sangría de la línea nueva, o al final si
+    // lo que sigue es un solo carácter de un byte (`stop_insert`, como en `finishInsert`), y el cursor uno antes.
+    const mark = indent && after.length === 1 && after < '\x80' ? indent.length + 1 : indent.length;
+    this.insertMark = [this.row + 1, mark];
+    this.setCursor([this.row + 1, Math.max(0, mark - 1)]);
     this.emptyDelete = 'undo';
   }
 
@@ -4199,6 +4201,14 @@ export class Vim {
         for (const k of s.keys) this.insertKey(k);
       }
       this.replayingInsert = false;
+    }
+    // `stop_insert` de Vim: tras un Enter que sangró la línea (sin flechas ni nada escrito después), lleva el cursor al
+    // final si está sobre el último carácter. Lo mira por bytes (`tpos.col++`), así que solo pasa con un carácter de un
+    // byte: con é o un emoji no llega al final. Esc retrocede después, y el cursor queda sobre ese carácter (#207).
+    if (!ctrlO && this.autoIndented && !this.arrowUsed) {
+      const line = this.lines[this.row];
+      const ch = line[this.col];
+      if (this.col === line.length - 1 && ch < '\x80' && !/\s/.test(ch)) this.col += 1;
     }
     this.dropAutoIndent();
     this.insertMark = this.cursor;
