@@ -2669,6 +2669,9 @@ export class Vim {
         this.openLine(a === 'o');
         this.insertSession = { kind: a, count: n, keys: [] };
         this.beginInsert();
+        // `edit()` de Vim con `startln`: lo escrito tras `o` u `O` empieza en la columna 0, no después de la sangría
+        // (`Insstart.col = 0`). Así `` `[ `` vuelve a la columna 0 al salir (#207).
+        this.insStart = this.insStop = [this.row, 0];
         return;
       case 'gv':
         this.reselectVisual();
