@@ -8077,3 +8077,36 @@ describe('lo escrito tras `o` u `O` empieza en la columna 0, comparado con Vim 9
     expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
   });
 });
+
+describe('un Enter y los borrados que unen líneas al insertar corren la última selección, comparado con Vim 9.1 (#207)', () => {
+  // Enter parte la línea con `open_line`: las filas de abajo bajan una, también las de `gv` (`mark_adjust`). Backspace,
+  // `<C-w>` y `<C-u>` en la columna 0 y `<Del>` al final unen dos líneas con `do_join`: lo de la fila de abajo sube a la
+  // de arriba, corrido tanto como ella medía. Comparado con `ai`, `et`, `sw=4` y `backspace=indent,eol,start`.
+  it.each<[string, string, string, Pos]>([
+    ['a\nb\nc\nd\ne', 'jvj<Esc>ggoa<CR>b<Esc>gv<Esc>', 'a\na\nb\nb\nc\nd\ne', [4, 0]],
+    ['a\nb\nc\nd\ne', 'jvj<Esc>ggA<CR><Esc>gv<Esc>', 'a\n\nb\nc\nd\ne', [3, 0]],
+    ['a\nb\nc\nd\ne', "jvj<Esc>ggA<CR><Esc>'<", 'a\n\nb\nc\nd\ne', [2, 0]],
+    ['a\nb\nc\nd\ne', "jjVj<Esc>ggA<CR><CR><Esc>:'<,'>d<CR>", 'a\n\n\nb\ne', [4, 0]],
+    ['  ab\n  cd\n  ef', 'jvj<Esc>ggRx<CR><Esc>gv<Esc>', '  x\n  b\n  cd\n  ef', [3, 0]],
+    ['a\nb\nc\nd\ne', 'jjvj<Esc>gg$Rx<CR><BS><Esc>gv<Esc>', 'x\nb\nc\nd\ne', [3, 0]],
+    ['a\nb\nc\nd\ne', 'jjvj<Esc>ggRx<CR><BS><BS><Esc>gv<Esc>', 'a\nb\nc\nd\ne', [3, 0]],
+    ['a\nb\nc\nd\ne', 'jjjvj<Esc>gg3A<CR><Esc>gv<Esc>', 'a\n\n\n\nb\nc\nd\ne', [7, 0]],
+    ['a\nb\nc\nd\ne', 'jjjvj<Esc>ggA<CR><Esc>.gv<Esc>', 'a\n\n\nb\nc\nd\ne', [6, 0]],
+    ['abcd\nefgh\nij', 'jlvl<Esc>ggA<Del><Esc>gv<Esc>', 'abcdefgh\nij', [0, 6]],
+    ['abcd\nefgh\nij', 'jlvl<Esc>ggA<Del><Esc>gvo<Esc>', 'abcdefgh\nij', [0, 5]],
+    ['a\nb\nc\nd\ne', 'jjvj<Esc>ggjI<BS><Esc>gv<Esc>', 'ab\nc\nd\ne', [2, 0]],
+    ['a\nb\nc\nd\ne', 'jjvj<Esc>ggjI<C-u><Esc>gvo<Esc>', 'ab\nc\nd\ne', [1, 0]],
+    ['a\nb\nc\nd\ne', 'jjvj<Esc>ggjI<C-w><Esc>`>', 'ab\nc\nd\ne', [2, 0]],
+    // Controles: deshacer, la selección arriba de lo abierto (con la cuenta de `o`), la fila partida (no se corre), la
+    // fila que recibe la unión (tampoco), Enter y Backspace que se anulan, y un Enter abajo de todo.
+    ['a\nb\nc\nd\ne', 'jvj<Esc>ggA<CR><Esc>ugv<Esc>', 'a\nb\nc\nd\ne', [2, 0]],
+    ['a\nb\nc\nd\ne', 'vj<Esc>2o<CR><Esc>gv<Esc>', 'a\nb\n\n\n\n\nc\nd\ne', [1, 0]],
+    ['abcd\nefgh\nij', 'lvl<Esc>0a<CR><Esc>gv<Esc>', 'a\nbcd\nefgh\nij', [0, 0]],
+    ['abcd\nefgh\nij', 'jlvl<Esc>jI<BS><Esc>gv<Esc>', 'abcd\nefghij', [1, 2]],
+    ['a\nb\nc\nd\ne', 'jjjvj<Esc>ggA<CR><BS><Esc>gv<Esc>', 'a\nb\nc\nd\ne', [4, 0]],
+    ['a\nb\nc\nd\ne', 'jvj<Esc>Gox<CR><Esc>gv<Esc>', 'a\nb\nc\nd\ne\nx\n', [2, 0]],
+  ])('%j + %s', (text, keys, after, end) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
+  });
+});

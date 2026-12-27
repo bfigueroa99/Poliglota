@@ -3689,6 +3689,9 @@ export class Vim {
         this.heldIndent = 0;
         this.lines[this.row] = before;
         this.dropAutoIndent();
+        // Las filas de abajo de la última selección bajan una (`mark_adjust` de `open_line` en Vim). Lo que estaba en la
+        // fila partida se queda en ella, también lo que quedaba después del cursor.
+        this.adjustVisual(this.row + 1, Infinity, 1, 0);
         this.splice(this.row + 1, 0, indent + after.replace(/^\s+/, ''));
         this.row += 1;
         this.col = indent.length;
@@ -3722,6 +3725,7 @@ export class Vim {
         } else if (this.row < this.last) {
           this.lines[this.row] = line + this.lines[this.row + 1];
           this.joinMarks(this.row, line.length);
+          this.joinVisual(this.row, line.length, 0, 0);
           this.splice(this.row + 1, 1);
           this.noteEdit([this.row + 1, 0]);
         }
@@ -3907,6 +3911,8 @@ export class Vim {
     this.autoIndented = false;
     this.lines[this.row - 1] += line;
     this.joinMarks(this.row - 1, prevLen);
+    // La última selección sigue a la línea unida, como con `J` (`do_join` de Vim).
+    this.joinVisual(this.row - 1, prevLen, 0, 0);
     this.splice(this.row, 1);
     this.row -= 1;
     this.col = prevLen;
@@ -4203,13 +4209,8 @@ export class Vim {
       for (let i = 1; i < s.count; i++) {
         // `start_redo_ins` de Vim repite `o` y `O` metiendo un salto de línea donde quedó el cursor, como un Enter, y no
         // abriendo una línea abajo: tras `<Del>` el Enter parte la línea unida (`2o<Del><Esc>` sobre `    ab\n    cd`).
-        // Las filas de abajo de la última selección bajan una, como con `openLine` (`mark_adjust` de `open_line`). Se hace
-        // aquí porque el `case 'CR'` de `insertKey` todavía no las corre (tampoco un Enter escrito): si se arregla allí,
-        // esta línea sobra, o la selección bajaría dos filas.
-        if (s.kind === 'o' || s.kind === 'O') {
-          this.adjustVisual(this.row + 1, Infinity, 1, 0);
-          this.insertKey('CR');
-        }
+        // El Enter corre la última selección como `openLine`.
+        if (s.kind === 'o' || s.kind === 'O') this.insertKey('CR');
         for (const k of s.keys) this.insertKey(k);
       }
       this.replayingInsert = false;
