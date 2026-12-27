@@ -7997,3 +7997,30 @@ describe('Backspace en reemplazar tras un Enter con sangría, comparado con Vim 
     expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
   });
 });
+
+describe('la columna deseada tras borrar con Esc una sangría automática que quedó sola, comparada con Vim 9.1 (#207)', () => {
+  // `ins_esc` de Vim: si `stop_insert` movió el cursor al borrar la sangría, no vuelve a tomar la columna deseada, y `j`
+  // o `k` van a la columna en que estaba el cursor antes de Esc, no a la 0. Comparado con `ai`, `et`, `sw=4` y
+  // `backspace=indent,eol,start`.
+  it.each<[string, string, string, Pos]>([
+    ['    ab\n    cd', '$Rz<CR><Esc>j', '    az\n\n    cd', [2, 4]],
+    ['    ab\n    cd', '$az<CR><BS><Esc>j', '    abz\n\n    cd', [2, 3]],
+    ['    ab\n    cd', 'A<CR><Esc>k', '    ab\n\n    cd', [0, 4]],
+    ['    ab\n    cdef', 'o<Esc>j', '    ab\n\n    cdef', [2, 4]],
+    ['  ab\n      cd', 'O<Esc>j', '\n  ab\n      cd', [1, 2]],
+    ['    ab\n    cd', 'A<CR><CR><Esc>j', '    ab\n\n\n    cd', [3, 4]],
+    ['    ab\n    cd', 'A<CR><C-c>j', '    ab\n\n    cd', [2, 4]],
+    ['      ab\n  c\n      de', 'cc<Esc>jj', '\n  c\n      de', [2, 6]],
+    ['    ab\n    cd\n    ef', '2o<Esc>jj', '    ab\n\n\n    cd\n    ef', [4, 4]],
+    ['     ab\n         cd', 'A<CR><C-t><Esc>j', '     ab\n\n         cd', [2, 8]],
+    // Controles: algo escrito, una flecha, `<C-o>`, una sangría con texto y un Backspace que llega a la columna 0.
+    ['    ab\n    cd', 'A<CR>x<Esc>j', '    ab\n    x\n    cd', [2, 4]],
+    ['    ab\n    cd', 'A<CR><Left><Esc>j', '    ab\n    \n    cd', [2, 2]],
+    ['    ab\n    cd', 'A<CR><C-o>j<Esc>', '    ab\n\n    cd', [2, 3]],
+    ['    ab\n  cdef', '$i<CR><Esc>j', '    a\n    b\n  cdef', [2, 4]],
+    ['  ab\n  cd', 'A<CR><BS><BS><Esc>j', '  ab\n\n  cd', [2, 0]],
+  ])('%j + %s', (text, keys, after, end) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
+  });
+});

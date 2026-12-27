@@ -4208,12 +4208,20 @@ export class Vim {
     // `stop_insert` de Vim: tras un Enter que sangró la línea (sin flechas ni nada escrito después), lleva el cursor al
     // final si está sobre el último carácter. Lo mira por bytes (`tpos.col++`), así que solo pasa con un carácter de un
     // byte: con é o un emoji no llega al final. Esc retrocede después, y el cursor queda sobre ese carácter (#207).
+    // `ins_esc` de Vim: si `stop_insert` movió el cursor (borró la sangría automática que quedó sola, o lo llevó al
+    // final), la columna deseada queda la de antes de Esc, la que tomó `update_curswant` en la última vuelta: tras
+    // `A<CR><Esc>` sobre una línea con 4 de sangría, `j` vuelve a la columna 4 y no a la 0 (#207).
+    const colBefore = this.col;
+    const lineBefore = this.lines[this.row];
+    const wantBefore = this.screenCol();
     if (!ctrlO && this.autoIndented && !this.arrowUsed) {
       const line = this.lines[this.row];
       const ch = line[this.col];
       if (this.col === line.length - 1 && ch < '\x80' && ch !== ' ' && ch !== '\t') this.col += 1;
     }
     this.dropAutoIndent();
+    const moved = this.col !== colBefore || (colBefore > 0 && this.lines[this.row] !== lineBefore);
+    const keepWant = !ctrlO && moved;
     this.insertMark = this.cursor;
     this.span = [this.insStart, this.cursor];
     this.mode = 'normal';
@@ -4223,7 +4231,7 @@ export class Vim {
     // `<C-o>j` desde el final de una línea vuelve a escribir al final de la de abajo (`curswant` de Vim).
     if (this.col > 0 && (!ctrlO || this.col >= this.lineLen())) this.col -= widthBefore(this.lines[this.row], this.col);
     this.clampCursor(false);
-    this.want = this.screenCol();
+    this.want = keepWant ? wantBefore : this.screenCol();
     this.finishBlockInsert();
     if (this.recordingChange && s) {
       this.lastChange = { ...this.recordingChange, keys: [...this.recordingChange.keys, ...s.keys, 'Esc'] };
