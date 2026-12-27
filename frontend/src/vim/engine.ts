@@ -19,6 +19,7 @@ import {
   charStart,
   classAtCol,
   clusterStart,
+  charCount,
   charsAfter,
   charsBefore,
   colAtScreen,
@@ -1294,7 +1295,8 @@ export class Vim {
     const max = insert || this.byChars || this.restartEdit ? this.lineLen() : Math.max(0, this.lineLen() - 1);
     // Nunca entre las dos mitades de un emoji (las columnas van en UTF-16): Vim deja el cursor en su principio, también
     // cuando `$`, `j` o lo pegado lo dejarían en la segunda mitad (#207).
-    this.col = charStart(this.lines[this.row], Math.min(Math.max(0, this.col), max));
+    // Tampoco sobre una marca combinante: va con el carácter de antes (`$` en `abc ❤️` queda sobre el ❤).
+    this.col = clusterStart(this.lines[this.row], charStart(this.lines[this.row], Math.min(Math.max(0, this.col), max)));
   }
 
   /**
@@ -1396,7 +1398,7 @@ export class Vim {
     let inclusive = false;
     for (let i = 0; i < n; i++) {
       const line = this.lines[r];
-      const next = c + widthAt(line, c);
+      const next = afterCluster(line, c);
       if (this.byChars ? c < line.length : next < line.length) c = next;
       else if (r === this.last) {
         if (forOp && line !== '') inclusive = true;
@@ -1426,7 +1428,7 @@ export class Vim {
         return { pos: [r, charsBefore(L[r], c, n)], type: 'exclusive' };
       case 'l':
       case 'Right': {
-        const max = forOp || this.byChars ? this.lineLen() : charStart(L[r], Math.max(0, this.lineLen() - 1));
+        const max = forOp || this.byChars ? this.lineLen() : clusterStart(L[r], charStart(L[r], Math.max(0, this.lineLen() - 1)));
         if (c >= max) return null;
         return { pos: [r, Math.min(max, charsAfter(L[r], c, n))], type: 'exclusive' };
       }
@@ -1878,7 +1880,7 @@ export class Vim {
     for (let i = Math.abs(n); i > 0; i--) {
       const line = this.lines[r];
       if (n > 0) {
-        if (c + widthAt(line, c) < line.length) c += widthAt(line, c);
+        if (afterCluster(line, c) < line.length) c = afterCluster(line, c);
         else if (r < this.last) [r, c] = [r + 1, 0];
         // Al final del texto queda después de la última letra: ahí parte lo que siga a un `;`.
         else return { pos: [r, line.length], whole: false };
@@ -2257,7 +2259,7 @@ export class Vim {
       if (cmpPos(end, start) < 0) [start, end] = [end, start];
       if (type === 'inclusive') {
         // Hasta después del carácter entero: un emoji al final del rango no se parte (`d$`, `de`, `v…d`).
-        endEx = [end[0], Math.min(this.lineLen(end[0]), end[1] + widthAt(this.lines[end[0]], end[1]))];
+        endEx = [end[0], Math.min(this.lineLen(end[0]), afterCluster(this.lines[end[0]], end[1]))];
         // Una selección visual que termina en el salto de línea (después de `$`, o en una línea vacía) lo incluye,
         // salvo en la última línea, que no tiene salto que tomar.
         if (range.visual && end[1] >= this.lineLen(end[0]) && end[0] < this.last) endEx = [end[0] + 1, 0];
@@ -2615,7 +2617,7 @@ export class Vim {
         const ch = p.arg!;
         const line = this.lines[this.row];
         const end = charsAfter(line, this.col, n);
-        if ([...line.slice(this.col, end)].length < n) {
+        if (charCount(line.slice(this.col, end)) < n) {
           this.fail();
           return;
         }
@@ -2641,7 +2643,7 @@ export class Vim {
         return;
       case 'a': {
         // Después del carácter entero: con un emoji, después de sus dos mitades.
-        const after = this.col + widthAt(this.lines[this.row], this.col);
+        const after = afterCluster(this.lines[this.row], this.col);
         this.startInsert('a', n, [this.row, Math.min(after, this.lineLen())]);
         return;
       }
@@ -2779,7 +2781,7 @@ export class Vim {
     const line = this.lines[this.row];
     // `p` pone después del carácter del cursor entero, y el cursor queda al principio del último carácter pegado: un
     // emoji no se parte en ninguno de los dos lados (#207).
-    const at = before ? this.col : Math.min(this.col + widthAt(line, this.col), line.length);
+    const at = before ? this.col : Math.min(afterCluster(line, this.col), line.length);
     const parts = text.split('\n');
     const tail = parts[parts.length - 1];
     const lastChar = Math.max(0, tail.length - widthBefore(tail, tail.length));
@@ -3481,7 +3483,7 @@ export class Vim {
     this.restartEdit = null;
     const line = this.lines[this.row];
     let col = this.col;
-    if (((r.eol && this.row === r.row) || this.want > this.screenCol()) && col < line.length && col + widthAt(line, col) === line.length) {
+    if (((r.eol && this.row === r.row) || this.want > this.screenCol()) && col < line.length && afterCluster(line, col) === line.length) {
       col = line.length;
     }
     this.mode = r.kind === 'R' ? 'replace' : 'insert';
@@ -3710,7 +3712,7 @@ export class Vim {
         this.stopArrow();
         this.autoIndented = false;
         if (this.col < line.length) {
-          this.lines[this.row] = line.slice(0, this.col) + line.slice(this.col + widthAt(line, this.col));
+          this.lines[this.row] = line.slice(0, this.col) + line.slice(afterCluster(line, this.col));
           this.noteEdit(this.cursor);
         } else if (this.row < this.last) {
           this.lines[this.row] = line + this.lines[this.row + 1];
@@ -3739,7 +3741,7 @@ export class Vim {
       case 'Right':
         if (this.col < line.length) {
           this.insertWant = null;
-          this.col += widthAt(line, this.col);
+          this.col = afterCluster(line, this.col);
           this.autoIndented = false;
           this.arrowUsed = true;
         }
@@ -5234,7 +5236,7 @@ export class Vim {
   private appendCol(row: number, col: number, step: boolean): number {
     const line = this.lines[row];
     const c = charStart(line, Math.min(col, Math.max(0, line.length - 1)));
-    return step && line !== '' ? c + widthAt(line, c) : c;
+    return step && line !== '' ? afterCluster(line, c) : c;
   }
 
   private startLineInsert(at: Pos, count: number, visual: VisualChange): void {
@@ -5490,9 +5492,9 @@ export class Vim {
     for (let r = sel.start[0]; r <= sel.end[0]; r++) {
       const line = this.lines[r];
       const from = sel.linewise || r > sel.start[0] ? 0 : sel.start[1];
-      const to = sel.linewise || r < sel.end[0] ? line.length : Math.min(line.length, sel.end[1] + widthAt(line, sel.end[1]));
+      const to = sel.linewise || r < sel.end[0] ? line.length : Math.min(line.length, afterCluster(line, sel.end[1]));
       // Un carácter de `ch` por carácter de la selección: un emoji, de los dos lados, cuenta uno (#207).
-      this.lines[r] = line.slice(0, from) + ch.repeat([...line.slice(from, Math.max(from, to))].length) + line.slice(to);
+      this.lines[r] = line.slice(0, from) + ch.repeat(charCount(line.slice(from, Math.max(from, to)))) + line.slice(to);
     }
     this.setCursor(sel.linewise ? [sel.start[0], 0] : sel.start);
     if (sel.linewise) this.noteChange([sel.start[0], 0], [sel.end[0], Infinity]);

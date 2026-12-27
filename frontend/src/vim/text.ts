@@ -66,6 +66,13 @@ export function classAtCol(line: string, col: number, big: boolean): number {
   return charClass(charAt(line, clusterStart(line, col)), big);
 }
 
+/** Cuántos caracteres hay en `text` como los cuenta Vim: un emoji es uno, y una marca combinante va con el de antes. */
+export function charCount(text: string): number {
+  let n = 0;
+  for (let c = 0; c < text.length; c = afterCluster(text, c)) n++;
+  return n;
+}
+
 /** La columna del carácter al que va pegada la marca combinante de `col` (o `col`, si no es una marca). */
 export function clusterStart(line: string, col: number): number {
   let c = col;
@@ -77,16 +84,16 @@ function classAt(lines: string[], [r, c]: Pos, big: boolean): number {
   return classAtCol(lines[r], c, big);
 }
 
-/** Avanza un carácter (un emoji entero), cruzando líneas. Devuelve null al final del buffer. */
+/** Avanza un carácter (un emoji entero, con sus marcas combinantes), cruzando líneas. Devuelve null al final del buffer. */
 function next(lines: string[], [r, c]: Pos): Pos | null {
-  if (c < lines[r].length) return [r, c + widthAt(lines[r], c)];
+  if (c < lines[r].length) return [r, afterCluster(lines[r], c)];
   if (r + 1 < lines.length) return [r + 1, 0];
   return null;
 }
 
-/** Retrocede un carácter (un emoji entero), cruzando líneas. Devuelve null al principio del buffer. */
+/** Retrocede un carácter (un emoji entero, con sus marcas combinantes), cruzando líneas. Devuelve null al principio del buffer. */
 function prev(lines: string[], [r, c]: Pos): Pos | null {
-  if (c > 0) return [r, c - widthBefore(lines[r], c)];
+  if (c > 0) return [r, clusterStart(lines[r], c - widthBefore(lines[r], c))];
   if (r > 0) return [r - 1, lines[r - 1].length];
   return null;
 }
@@ -128,7 +135,7 @@ export function wordForward(lines: string[], pos: Pos, big: boolean): Pos {
 export function wordEnd(lines: string[], pos: Pos, big: boolean, stayIfAtEnd = false): Pos {
   let p: Pos = pos;
   if (stayIfAtEnd && classAt(lines, p, big) !== 0) {
-    const after: Pos = [p[0], p[1] + widthAt(lines[p[0]], p[1])];
+    const after: Pos = [p[0], afterCluster(lines[p[0]], p[1])];
     if (classAt(lines, after, big) !== classAt(lines, p, big)) return p;
   }
   const first = next(lines, p);
@@ -143,7 +150,7 @@ export function wordEnd(lines: string[], pos: Pos, big: boolean, stayIfAtEnd = f
   }
   const cls = classAt(lines, p, big);
   for (;;) {
-    const n = p[1] + widthAt(lines[p[0]], p[1]);
+    const n = afterCluster(lines[p[0]], p[1]);
     if (n >= lines[p[0]].length || classAt(lines, [p[0], n], big) !== cls) break;
     p = [p[0], n];
   }
@@ -230,10 +237,10 @@ interface Cursor {
 
 const clsOf = (L: string[], p: Cursor, big: boolean) => classAtCol(L[p.r], p.c, big);
 
-/** `inc()` de Vim: 0 si avanzó en la línea, 2 si quedó en su fin, 1 si pasó a la siguiente y -1 al final del buffer. */
+/** `inc()` de Vim (un carácter con sus marcas combinantes): 0 si avanzó en la línea, 2 si quedó en su fin, 1 si pasó a la siguiente y -1 al final del buffer. */
 function inc(L: string[], p: Cursor): number {
   if (p.c < L[p.r].length) {
-    p.c += widthAt(L[p.r], p.c);
+    p.c = afterCluster(L[p.r], p.c);
     return p.c < L[p.r].length ? 0 : 2;
   }
   if (p.r + 1 < L.length) {
@@ -253,7 +260,7 @@ function incl(L: string[], p: Cursor): number {
 
 function dec(L: string[], p: Cursor): number {
   if (p.c > 0) {
-    p.c -= widthBefore(L[p.r], p.c);
+    p.c = clusterStart(L[p.r], p.c - widthBefore(L[p.r], p.c));
     return 0;
   }
   if (p.r > 0) {
@@ -280,7 +287,7 @@ export function stepChar(lines: string[], [r, c]: Pos, forward: boolean): Pos {
 
 function oneLeft(L: string[], p: Cursor): boolean {
   if (p.c === 0) return false;
-  p.c -= widthBefore(L[p.r], p.c);
+  p.c = clusterStart(L[p.r], p.c - widthBefore(L[p.r], p.c));
   return true;
 }
 
@@ -288,9 +295,9 @@ function oneLeft(L: string[], p: Cursor): boolean {
 function backInLine(L: string[], p: Cursor, big: boolean): void {
   const start = clsOf(L, p, big);
   while (p.c > 0) {
-    p.c -= widthBefore(L[p.r], p.c);
+    p.c = clusterStart(L[p.r], p.c - widthBefore(L[p.r], p.c));
     if (clsOf(L, p, big) !== start) {
-      p.c += widthAt(L[p.r], p.c);
+      p.c = afterCluster(L[p.r], p.c);
       return;
     }
   }
@@ -802,7 +809,7 @@ export function blockSlice(line: string, left: number, right: number): BlockSlic
   if (before > 0) {
     // El primer carácter empieza antes del bloque: adentro solo está el resto.
     lead = Math.min(seen + cells - 1, right) - left + 1;
-    start = from + widthAt(line, from);
+    start = afterCluster(line, from);
   }
   let end = start;
   let last = from;
@@ -810,7 +817,7 @@ export function blockSlice(line: string, left: number, right: number): BlockSlic
     last = c;
     cells = cellsAt(line, c, seen);
     seen += cells;
-    c += widthAt(line, c);
+    c = afterCluster(line, c);
     if (seen - 1 <= right) end = Math.max(start, c);
   }
   const after = Math.max(0, seen - 1 - right);
@@ -858,6 +865,9 @@ export function showControl(text: string): string {
 export function cellsAt(line: string, col: number, screen: number): number {
   if (line[col] === '\t') return 8 - (screen % 8);
   if (CONTROL.test(line[col] ?? '')) return showControl(line[col]).length;
+  // Una marca combinante no ocupa columna: se dibuja sobre el carácter de antes (`j` y el borde de un bloque no caen en
+  // el FE0F de ❤️, #207).
+  if (col > 0 && MARK.test(line[col])) return 0;
   return line[col] >= '\u1100' && WIDE.test(line.slice(col, col + 2)) ? 2 : 1;
 }
 
@@ -866,16 +876,20 @@ export function charStart(line: string, col: number): number {
   return col > 0 && col < line.length && widthAt(line, col - 1) === 2 ? col - 1 : col;
 }
 
-/** La columna `n` caracteres después de `col`, sin pasar del final de la línea (un emoji es un carácter, no dos). */
+/**
+ * La columna `n` caracteres después de `col`, sin pasar del final de la línea. Un emoji es un carácter, no dos, y las
+ * marcas combinantes van con el carácter de antes (el FE0F de ❤️, un acento suelto), como `utfc_ptr2len` de Vim: `l`
+ * no se detiene sobre ellas y `x` no las deja sueltas (#207).
+ */
 export function charsAfter(line: string, col: number, n: number): number {
   let c = col;
-  for (let i = 0; i < n && c < line.length; i++) c += widthAt(line, c);
+  for (let i = 0; i < n && c < line.length; i++) c = afterCluster(line, c);
   return Math.min(c, line.length);
 }
 
-/** La columna `n` caracteres antes de `col`, sin pasar de la columna 0. */
+/** La columna `n` caracteres antes de `col`, sin pasar de la columna 0 (con sus marcas, como `charsAfter`). */
 export function charsBefore(line: string, col: number, n: number): number {
   let c = col;
-  for (let i = 0; i < n && c > 0; i++) c -= widthBefore(line, c);
+  for (let i = 0; i < n && c > 0; i++) c = clusterStart(line, c - widthBefore(line, c));
   return Math.max(0, c);
 }

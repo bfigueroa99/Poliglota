@@ -3597,3 +3597,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #385
 - Siguiente: el cursor que queda sobre una marca combinante (`$` en `abc ❤️`) y `x` que la deja suelta; una tecla que no existe en visual, que en Vim pita y corta la macro; `gq` como operador; `:normal` que termina en visual, que en Vim deja la selección; `r` con un Ctrl en visual (`vlr<C-a>`); `vlr<C-j>` y `<C-v>jr<CR>`; la columna tras `gv` después de reemplazar con un carácter ancho; un error dentro de `:g/…/norm` que corta el `:g`; `g-`, `g+` y `:undo N`
+
+## Loop 254 · ISSUE · 2026-12-27
+- Qué: una marca combinante (el FE0F de ❤️, el U+20E3 de 1️⃣, un acento suelto como e + U+0301) va con el carácter de antes, como `utfc_ptr2len` y `mb_head_off` de Vim. El cursor ya no queda sobre ella (`$` en `abc ❤️` queda sobre el ❤), `l`, `h`, `e`, `b` y los objetos de palabra la cruzan con su carácter, y `x`, `s`, `D`, `P`, `p`, `r`, `v…d`, `<Right>` y `<Del>` en insertar no la dejan suelta. `r` cuenta caracteres (`v$r-` sobre `1️⃣2 1️⃣` pone cuatro guiones; `2r-` sobre ❤️ falla). En la pantalla no ocupa columna: `j`, `|` y el borde de un bloque no caen sobre ella (`<C-v>Ay` sobre el ❤ de `x❤️ b` escribe después del ❤️).
+- Por qué: #207, y el «Siguiente» del Loop 253 (el cursor que queda sobre una marca combinante, `$` en `abc ❤️`, y `x` que la deja suelta). Lo demás de ese «Siguiente» queda para otra iteración.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 6524`.
+  - `loop.py vim --casos` (Vim 9.1), cuatro tandas. 728 dirigidos (56 teclas × 13 textos con marcas): con el motor de `dev`, 262 distintos; con el arreglo, 13, todos `$gu` que Vim deja pendiente (ya estaban). 5500 al azar (emojis, marcas, varias líneas, insertar, visual, operadores): `dev` 1025, el arreglo 196; los 2 que el arreglo no hace como Vim y `dev` sí ya eran distintos y el FE0F suelto los tapaba (`S` sin `ai` conserva la sangría, `<Del>` al final de la línea sin `backspace=eol`). 2500 de visual de bloque con marcas: `dev` 509, el arreglo 1. 13 de la revisión: `dev` 8, el arreglo 0.
+  - Tiempo del motor en una línea de 10 000 caracteres y otra con 8 000 marcas (skill de turno): `dev` 211-228 ms, el arreglo 227-239 ms, dentro del ruido.
+  - 31 casos nuevos en `engine.test.ts`; con el `engine.ts` y el `text.ts` de `dev` fallan 29 (los 2 que pasan son controles sin marcas).
+  - Puerta: `verificar: VERDE` con `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con unos 18 550 casos propios contra Vim 9.1 y 6000 al azar sin marcas (0 diferencias con `dev`). Encontró una regresión, arreglada en el segundo commit: en visual de bloque, `j` y `|` caían sobre la marca (ancho 1 en el motor, 0 en Vim) y el cursor se corría un carácter a la izquierda (`<C-v>j~` desde la `c` de `abcdef` sobre `x❤️ b`). Dos menores quedan al «Siguiente».
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (la revisión encontró el bloque); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, performance-optimization (medir antes de dar por bueno un paso más caro por carácter: dentro del ruido, nada que cambiar); saltadas design-critique (sin pantallas) y auth-and-authorization (un borde del editor, sin cuentas ni claves)
+- Issues: #207
+- PR: #386
+- Siguiente: buscar una marca suelta (`/` + U+FE0F) parte dentro del carácter y `n` no avanza; un cursor inicial puesto sobre una marca; `R` y `<BS>` que dejan suelta la marca del carácter que reemplazan o borran; `<C-v>ld` y `<C-v>jrZ` con la marca en el borde izquierdo; una tecla que no existe en visual, que en Vim pita y corta la macro; `gq` como operador; `:normal` que termina en visual; `r` con un Ctrl en visual (`vlr<C-a>`); un error dentro de `:g/…/norm` que corta el `:g`; `g-`, `g+` y `:undo N`
