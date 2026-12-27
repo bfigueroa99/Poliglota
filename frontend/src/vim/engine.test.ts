@@ -7784,4 +7784,12 @@ describe('un error en visual corta la macro', () => {
     const v = run(text, keys);
     expect([v.text, v.mode, v.cursor]).toEqual([after, mode, end]);
   });
+
+  // Un `iw` con más cuenta que palabras y un `i(` sobre un par vacío también fallan, con el cursor de partida.
+  it('`v9iw` y `vi(` sobre `()` que fallan cortan la macro', () => {
+    let v = run('abc def\u000axyz uvw', 'qqv9iwxqu@q', [1, 0]);
+    expect([v.text, v.mode, v.cursor]).toEqual(['abc def\u000axyz uvw', 'visual', [1, 7]]);
+    v = run('a () b\u000ac () d', 'qqf(vi(xqj0@q');
+    expect([v.text, v.mode, v.cursor]).toEqual(['a ) b\u000ac () d', 'visual', [1, 2]]);
+  });
 });

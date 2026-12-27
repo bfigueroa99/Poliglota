@@ -3567,3 +3567,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #383
 - Siguiente: `gq` como operador; un objeto de texto inválido en visual (`viZ`) que en Vim falla y corta la macro; un `j` que no baja en bloque dentro de una macro; `:normal` que termina en visual, que en Vim deja la selección; `r` con un Ctrl en visual (`vlr<C-a>`); `vlr<C-j>` y `<C-v>jr<CR>`; la columna tras `gv` después de reemplazar con un carácter ancho; un error dentro de `:g/…/norm` que corta el `:g`; `g-`, `g+` y `:undo N`
+
+## Loop 252 · ISSUE · 2026-12-27
+- Qué: un objeto de texto o un movimiento que falla en visual corta la macro, como en Vim 9.1 (`nv_object` y los movimientos llaman a `clearopbeep`): `iZ`, `a;`, un `i(` sin paréntesis o sobre `()`, `it` sin etiqueta, `v9iw` sin tantas palabras, `j` en la última línea, `l` al final, `fz` sin la letra. La selección sigue y lo que quedaba de la macro no corre. Antes la macro seguía y borraba de más (`qqlviZd<Esc>xq@q`). Un `<Esc>` después de `i` solo cancela y la macro sigue; `<C-c>` la corta. Fuera de una macro no cambia nada.
+- Por qué: #207, y el «Siguiente» del Loop 251 (un objeto de texto inválido en visual, `viZ`, que en Vim falla y corta la macro; con él, un `j` que no baja en bloque dentro de una macro). Lo demás de ese «Siguiente» queda para otra iteración.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 6486`.
+  - `loop.py vim --casos` (Vim 9.1): 1980 casos de objetos en visual (23 objetos × `i`/`a` × 5 cursores × 3 textos, sueltos y en macros): con el motor de `dev`, 928 distintos; con el arreglo, 0. Otros 900 al azar de movimientos y objetos en visual con `--set ai --set et --set sw=4 --set backspace=indent,eol,start`, sueltos y en macros con `@q`, `2@q` y `@@`: `dev` 338 distintos, el arreglo 22, de los que 21 ya estaban y 1 es `w` al final del texto, que en el motor no falla (anterior al cambio, va al «Siguiente»).
+  - 23 casos nuevos en `engine.test.ts`; con el `engine.ts` de `dev` fallan 18 de los 22 de la tabla (los 4 que pasan son de control) y el de `v9iw` falla al quitar su línea.
+  - Puerta: `verificar: VERDE` con `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con 3428 casos propios contra Vim 9.1 (unos 120 movimientos y objetos en v, V y bloque, sueltos, en macros y en `:normal`) y 56 dirigidos (cuentas, `<Esc>`/`<C-c>` tras `i`, `gn`, `*`, `@:`, `.`): 0 regresiones, 410 casos arreglados. Encontró dos `fail()` sin prueba (`v9iw` y `vi(` sobre `()`), ya cubiertos, y `w` al final del texto, anterior al cambio.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, error-handling (nunca tragarse un error en silencio: es el arreglo, y dejó a la lista la tecla inexistente en visual); saltadas make-interfaces-feel-better (sin pantallas) y security-review (un borde del editor, sin cuentas ni claves)
+- Issues: #207
+- PR: #PENDIENTE
+- Siguiente: `w`, `W` y `<C-v>w` sobre el último carácter del texto, que en Vim fallan (`fwd_word`) y cortan la macro, en normal y en visual; una tecla que no existe en visual, que en Vim pita y corta la macro; `gq` como operador; `:normal` que termina en visual, que en Vim deja la selección; `r` con un Ctrl en visual (`vlr<C-a>`); `vlr<C-j>` y `<C-v>jr<CR>`; la columna tras `gv` después de reemplazar con un carácter ancho; un error dentro de `:g/…/norm` que corta el `:g`; `g-`, `g+` y `:undo N`
