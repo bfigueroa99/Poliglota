@@ -4285,3 +4285,45 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #410 (queda abierto para la última tanda)
 - PR: #433
 - Siguiente: ISSUE #410, la última tanda: Desarrollo web y Computación gráfica (JavaScript) e Ingeniería de software (TypeScript). Menor: el `fix` de `kubernetes` no se pudo correr en un clúster; si alguna corrida tiene `kind` o similar, vale comprobarlo.
+
+## Loop 291 · ISSUE · 2026-12-28
+- Qué: la quinta y última tanda de #410. Son 12 ejercicios `fix`, uno por mundo:
+  - Desarrollo web: `diseno-adaptable` (la base de mobile first en tres columnas), `dom-y-eventos` (`matches` en vez de `closest` con un ícono dentro del botón), `apis-rest` (`res.status === 500` en vez de `!res.ok`) y `offline-y-pwa` (primero la red con `then` en vez de `catch`).
+  - Computación gráfica: `peso-de-una-imagen` (`i += 3` en un `ImageData`), `transformaciones-2d` (escalar alrededor de `c` sin sumarlo de vuelta), `triangulos-y-profundidad` (el z-buffer limpio en 0) e `interpolacion` (`t` sin tope en 1).
+  - Ingeniería de software (TypeScript): `cascada-scrum-kanban` (el límite WIP con `<=`), `patrones-de-diseno` (el observador que reemplaza la lista), `tdd-y-cobertura` (`toBeGreaterThan(0)`) y `revision-y-refactorizacion` (`||` en vez de `&&`).
+
+  Cada uno va al final de un nivel que ya tiene un `bug` de la misma idea y cuya lección enseña el error, sin `since`, con uno o dos `lineFeedback` en líneas sanas. README con los totales recontados (7117 ejercicios y 3391 en computación) y la línea de `fix` de `docs/DISEÑO.md`, que ya no tiene pistas pendientes.
+- Por qué: #410, el «Siguiente» del Loop 290 (la última tanda). Con ella quedan 15 pistas de computación con un `fix` por mundo.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 403, frontend: tests: 7024.
+  - Los scripts de `v291/` en el scratchpad de la sesión corrieron la versión con el error y cada respuesta aceptada, con otros datos además de los del ejercicio:
+    - node 22: `fetch` contra un servidor HTTP de verdad (200, 201, 302, 403, 404 y 500), `invert` con 1 a 10 píxeles, `scaleAround` con 4 casos, el z-buffer con dos triángulos en los dos órdenes y `balloon` con 6 tiempos. 53 casos, `FALLAS: 0`.
+    - TypeScript: `tsc --strict` del frontend y después node; la prueba de TDD, con vitest contra una implementación buena y otra con el error. 33 casos, `FALLAS: 0`.
+    - Chromium 1243 con Playwright, en el puerto 5401: columnas del CSS a 360, 899, 900 y 1200 px; clics reales en el ícono, la palabra y fuera del botón; un service worker real con la red arriba y con el servidor apagado. 59 casos, `FALLAS: 0`.
+    - Un vitest temporal comprobó que el `checkFix` real acepta las 114 respuestas y rechaza cada línea mala.
+  - Las versiones con el error dieron:
+    - el `404` y el `403` devueltos como pedido;
+    - con 3 píxeles opacos, todo el alfa en 0;
+    - `{ x: 4, y: 8 }`;
+    - todo el cuadro del color del cielo;
+    - a los 3000 ms de 2000, `x` 400 y 55 px;
+    - `true` con 3 de 3;
+    - solo `puntos`;
+    - la prueba verde con el error;
+    - `true` con 15 años;
+    - tres columnas a 360 px;
+    - el ícono no borra;
+    - el SW con red devuelve lo instalado, y lo no guardado falla.
+  - `loop.py puerta` salió VERDE (130 s) y, tras la revisión, VERDE (131 s). `dev` no avanzó: no hubo que integrar. No se corrió la e2e: no cambió ninguna pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin bloqueos: las 12 líneas malas y las respuestas se comprobaron. Se arregló:
+  1. En `dom-y-eventos`, la matriz completa de comillas, con y sin `;`, con `=== null` y con `{ return; }`.
+  2. En `tdd-y-cobertura`, la función pasa a ser `montoDescuento`: el `bug` del nivel usa `calcularDescuento` como tasa.
+  3. Más respuestas: `Number.MAX_VALUE`, `let` con `Math.min(…, 1)` y `edad >= EDAD_MINIMA && !bloqueado`.
+  4. `lineFeedback` en otra línea candidata de cuatro ejercicios.
+  5. Tres arreglos de redacción.
+
+  Todo se volvió a correr.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: ninguna fija de CONTENIDO (manda `docs/CONTENIDO.md`). motion-foundations, la de turno, sirvió de lente en `interpolacion`: la animación termina en su estado final y no lo pasa. Sus reglas de `motion/react` no aplican a una semilla.
+- Issues: Refs #410 (se cierra a mano al fusionar: es la última tanda)
+- PR: #434
