@@ -38,7 +38,7 @@ MAPS = ("vars", "set", "move")
 
 SYNTAXES = (
     "vim", "rust", "rattle", "antt", "python", "javascript", "typescript", "go", "c", "cpp", "sql", "bash", "java",
-    "dockerfile", "yaml", "plain",
+    "kotlin", "dockerfile", "yaml", "plain",
 )
 SHAPES = ("box", "round", "cell", "tag", "note")
 MIN_STEPS, MAX_STEPS, MAX_SAY = 2, 10, 180
