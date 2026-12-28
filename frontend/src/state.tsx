@@ -12,6 +12,7 @@ import { loadLastAccount, loadProgress, progressFromStorageEvent, repairDates, s
 import { isDay } from './core/history';
 import type { Track, TrackSummary } from './core/types';
 import { BUNDLED_TRACKS, loadBundledTrack } from './content';
+import { knownContent } from './content/known';
 import { toSummary } from './content/summary';
 import { loading } from './pwa/loading';
 import { applyReading } from './ui/reading';
@@ -49,7 +50,7 @@ export function loadTrack(id: string): Promise<Track | null> {
     p = (async () => {
       if (await probeOrTimeout()) {
         const res = await api.track(id);
-        if (res.ok) return res.data.track;
+        if (res.ok) return knownContent(res.data.track);
       }
       const bundled = loadBundledTrack(id);
       return bundled ? await loading(bundled) : null;

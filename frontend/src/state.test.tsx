@@ -397,6 +397,26 @@ describe('al volver la conexión, sin cerrar la app (#169)', () => {
     expect(network.unhandled).toEqual([]);
   }, 15_000);
 
+  it('con la app más vieja que el servidor, un ejercicio de un tipo que no conoce se salta y el nivel se juega', async () => {
+    seedProgress();
+    const c = (await loadBundledTrack('c'))!;
+    const known = c.worlds[0].levels[0].exercises.find((ex) => ex.kind === 'choice')!;
+    const nuevo = { ...c.worlds[0].levels[0], id: 'con-un-tipo-nuevo', title: 'Con un tipo nuevo', exercises: [{ kind: 'holograma', prompt: 'Del futuro', explain: '' }, { ...known, prompt: 'De los de siempre' }] };
+    const editada = { ...c, worlds: [{ ...c.worlds[0], levels: [nuevo] }] };
+    network.routes = {
+      'GET auth/me/': () => ({ status: 200, json: { user: null } }),
+      'GET csrf/': () => ({ status: 204 }),
+      'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [editada] } }),
+      'GET tracks/c/': () => ({ status: 200, json: { track: editada } }),
+    };
+    renderApp('#nivel-c--con-un-tipo-nuevo');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Ir a los ejercicios' }));
+    expect(await screen.findByText('De los de siempre')).toBeInTheDocument();
+    expect(screen.queryByText('Del futuro')).toBeNull();
+    expect(screen.getByRole('button', { name: /Comprobar/ })).toBeInTheDocument();
+  }, 15_000);
+
   /** Una respuesta que llega cuando la prueba quiera. */
   function held() {
     type Answer = { status: number; json: unknown };
