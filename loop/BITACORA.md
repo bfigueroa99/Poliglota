@@ -3788,3 +3788,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: ninguno
 - PR: #398
 - Siguiente: BACKEND: un 404 y un 400 de `/api/` en JSON, para que la app no diga «sin conexión» con el servidor funcionando.
+
+## Loop 268 · BACKEND · 2026-12-28
+- Qué: en `/api/`, una ruta que no existe (404) y una petición que Django rechaza antes de la vista (400) contestan en JSON, sin el detalle. Y en el cliente, una cookie `csrftoken` con un `%` suelto ya no corta la petición.
+- Por qué: respondían una página HTML, y la app la leía como «sin conexión» con el servidor funcionando. Pasa cuando la app y el servidor no son de la misma versión.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 191, frontend: tests: 6809, backend: tests: 400. Sin el cambio caen 3 pruebas del backend y 1 del cliente. Una petición con la cookie rota contesta 403 en JSON, corrida contra Django con la comprobación de CSRF puesta. Puerta VERDE.
+- Rinde: borde
+- Revisión: subagente (`revisor-loop`), nada bloqueaba; dos menores. Arreglado: el nombre de una prueba prometía más de lo que mira. Queda: el ranking y la sincronización del perfil no muestran el motivo del servidor, sino su aviso genérico.
+- Modelos: contexto, puerta y cierre: comando; BACKEND: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: auth-and-authorization (reserva): se comprobó que la cookie rota falla cerrada; postgres-patterns (de turno) saltada: el cambio no toca la base de datos.
+- Issues: ninguno
+- PR: #399
+- Siguiente: QA: una app más vieja que el servidor salta los ejercicios que no conoce. Y que el ranking y la sincronización muestren el motivo que da el servidor.
