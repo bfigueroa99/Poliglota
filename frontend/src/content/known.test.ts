@@ -33,12 +33,11 @@ describe('una pista de un servidor más nuevo que la app', () => {
     expect(console.warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('rust: se saltan los ejercicios de tipo holograma'));
   });
 
-  it('un nivel y un mundo sin nada que se pueda jugar no quedan vacíos: no están', async () => {
+  it('un nivel sin nada que se pueda jugar queda en su lugar: el mapa y la pista cuentan los mismos mundos y niveles', async () => {
     const track: Track = structuredClone((await loadBundledTrack('rust'))!);
-    track.worlds[0].levels[0].exercises = [future];
     for (const l of track.worlds[1].levels) l.exercises = [future];
     const known = knownContent(track);
-    expect(known.worlds).toHaveLength(track.worlds.length - 1);
-    expect(known.worlds[0].levels).toHaveLength(track.worlds[0].levels.length - 1);
+    expect(known.worlds.map((w) => w.levels.map((l) => l.id))).toEqual(track.worlds.map((w) => w.levels.map((l) => l.id)));
+    expect(known.worlds[1].levels.every((l) => l.exercises.length === 0)).toBe(true);
   });
 });
