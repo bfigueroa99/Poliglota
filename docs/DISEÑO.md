@@ -129,7 +129,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   Al acertar en la caja 5 sale del repaso, y queda anotado con el día (`learned`, 60 días): sin eso, fusionar con la
   copia vieja de otro dispositivo lo devolvía para hoy, porque nada lo distinguía de un ejercicio que el otro
   dispositivo tenía y este no. Un error del mismo día o posterior sí lo devuelve.
-  El repaso guarda hasta 2.000 ejercicios (y lo aprendido, otros tantos): crecía con cada nivel hasta que el servidor
+  El repaso guarda hasta 1.900 ejercicios (y lo aprendido, otros tantos): crecía con cada nivel hasta que el servidor
   rechazaba el progreso entero, por el número de entradas o por el tamaño del guardado. Lleno, sale primero lo casi
   aprendido (la caja más alta) y, a igual caja, lo que lleva más tiempo sin repasarse; con un orden fijo, para que
   dos dispositivos suelten lo mismo. `budget.test.ts` revisa que el progreso más grande quepa en un guardado.
