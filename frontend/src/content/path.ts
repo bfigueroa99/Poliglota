@@ -51,8 +51,8 @@ export const PATH: readonly PathStage[] = [
   {
     id: 'maquina',
     title: 'La máquina por dentro',
-    why: 'C y la memoria, el procesador y el sistema operativo; después Rust, que hace lo mismo sin miedo.',
-    tracks: ['c', 'arquitectura', 'sistemas-operativos', 'rust'],
+    why: 'C y la memoria, y C++, que la cuida con clases; el procesador y el sistema operativo; después Rust, que hace lo mismo sin miedo.',
+    tracks: ['c', 'cpp', 'arquitectura', 'sistemas-operativos', 'rust'],
   },
   {
     id: 'red',

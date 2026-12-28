@@ -4224,3 +4224,36 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Siguiente: ISSUE #408 o #410. Sobre #412 queda:
   - pedir `navigator.storage.persist()` al guardar Python, para que el navegador no lo borre por falta de espacio (hoy solo se pide en la app instalada);
   - el avance cuenta bytes sin comprimir, y con un servidor que mande otra cosa se topa por archivo.
+## Loop 289 · ISSUE · 2026-12-28
+- Qué: una pista de C++ (`cpp`) con sus dos primeros mundos (#408).
+  - «De C a C++» trae `string-y-cout`, `vector` y `referencias-y-auto`, más su jefe. «Clases y recursos» trae `clases`, `constructores-y-raii` y `unique-ptr`, más su jefe.
+  - En total, 8 niveles y 86 ejercicios: un `fix` en cada nivel y 5 trampas.
+  - La trampa que pide el issue es borrar de un vector avanzando con `++i`. Las otras: un parámetro por valor, un literal más un número, un objeto sin nombre o `Apagon a()`, y `std::move` cuando se quería una copia.
+  - La app suma el resaltado `cpp` en `Code.tsx`: alias `c++` y `cxx`, preprocesador, `1'000` como número y una plantilla que se llama como llamada.
+  - También: `SYNTAXES` en los dos lados, `Track.Syntax` con la migración `0011_resaltado_cpp`, el logo `siCplusplus`, y `order.json` y `path.ts` con C++ después de C.
+  - README con 35 pistas, 159 mundos, 621 niveles y 7097 ejercicios (92 de ellos, trampas); `docs/DISEÑO.md` al día.
+- Por qué: es el issue #408 del dueño. El parte listaba #410 primero, pero el anterior (Loop 288) fue de pantallas y el encargo pedía alternar; es el «Siguiente» del Loop 288.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 403, frontend: tests: 7020.
+  - La puerta salió VERDE (149 s) y, después de la revisión, VERDE (133 s).
+  - `verify.py` (en el scratchpad) compiló y corrió 159 programas con 0 diferencias: cada salida, cada «no compila», cada comportamiento indefinido o fuga, cada respuesta aceptada y cada opción de las trampas.
+    - g++ 13.3 con `-std=c++20 -Wall -Wextra -fsanitize=address,undefined`.
+    - clang++ 18.1 con `-std=c++20 -Wall -Wextra`, sin sanitizers: en esta máquina faltan `libclang_rt.asan`. Lo indefinido y las fugas los midió solo g++.
+  - Las advertencias que mencionan los textos se vieron: `-Wstring-plus-int` solo en clang; `-Wvexing-parse` y la referencia a un local, en los dos.
+  - La prueba nueva del resaltado falló sin el cambio, y también su segunda parte (separador y plantilla).
+  - La e2e completa con flock pasó: 152 de 152 antes y después de la revisión.
+  - Lo miré a 390 px en Chromium, con vite preview en el puerto 5491: la pista y una guía resaltada.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin bloqueos; volvió a compilar 157 programas y todo coincidió. Lo que se arregló:
+  1. Faltaba `std::erase_if` en la lección de `vector`.
+  2. No se decía que la pista usa C++20 (tampoco para `auto` en un parámetro).
+  3. «`std::move` pasa el dueño» pasó a «`auto b = std::move(a)` le pasa el dueño a `b`».
+  4. Dos frases del jefe 2, y su `order` no decía qué es `Nave`.
+  5. Se resaltaba `1'000` como carácter y `make_unique<Nave>(3)` no salía como llamada.
+  6. Faltaban dos respuestas que compilan: `const auto a = ...` y `auto hangar(std::move(nave));`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: test-driven-development (el resaltado de `cpp`). product-lens, la de turno, sirvió de lente: que cada lección enseñe lo que miden sus ejercicios. Por eso se sumaron el `const char*` de `auto`, `to_string` y el recorrido hacia atrás antes de usarlos. query-discipline saltada: el cambio no tiene consultas.
+- Issues: Refs #408 (se cierra al fusionar)
+- PR: #432
+- Siguiente: ISSUE #410. Sobre C++ queda:
+  - en el resaltado de `cpp`, los sufijos de los números (`10u`, `1.5f`, `2'000ul`), que vienen de C;
+  - los mundos siguientes (plantillas, la STL a fondo y concurrencia).

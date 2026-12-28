@@ -77,6 +77,36 @@ describe('resaltado', () => {
     ]);
   });
 
+  it('C++: el preprocesador, sus palabras clave y los tipos de la biblioteca estándar', () => {
+    expect(classes('#include <vector>\nclass Nave {\npublic:\n    ~Nave() {}\n    auto& v = std::vector<int>{};\n};', 'cpp')).toEqual([
+      ['#include <vector>', 'meta'],
+      ['class', 'kw'],
+      ['Nave', 'type'],
+      ['public', 'kw'],
+      ['Nave', 'fn'],
+      ['auto', 'kw'],
+      ['std', 'type'],
+      ['vector', 'type'],
+      ['int', 'type'],
+    ]);
+    // El separador de dígitos de C++14 no abre un texto, y una plantilla que se llama es una llamada.
+    expect(classes("int n = 1'000; char c = 'x';", 'cpp')).toEqual([
+      ['int', 'type'],
+      ["1'000", 'num'],
+      ['char', 'type'],
+      ["'x'", 'str'],
+    ]);
+    expect(classes('auto p = std::make_unique<Nave>(3);', 'cpp')).toEqual([
+      ['auto', 'kw'],
+      ['std', 'type'],
+      ['make_unique', 'fn'],
+      ['Nave', 'type'],
+      ['3', 'num'],
+    ]);
+    // El bloque de una lección puede decir `c++`.
+    expect(classes('nullptr', 'c++' as never)).toEqual([['nullptr', 'kw']]);
+  });
+
   it('Dockerfile: las instrucciones en mayúscula, las variables y los comentarios', () => {
     expect(classes('FROM python:3.13-slim AS base\nENV PORT=8000\n# corre\nCMD ["python", "app.py", "$PORT"]', 'dockerfile')).toEqual([
       ['FROM', 'kw'],
