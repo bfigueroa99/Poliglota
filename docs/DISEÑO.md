@@ -1051,8 +1051,9 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   software. Las pistas de prosa (Ética y profesión, IHC y Teoría de la computación) no los llevan: no tienen código
   que corregir. Lo abierto es sumar más de uno por mundo.
 - Más retroalimentación por opción equivocada en el contenido (el formato ya existe: `feedback`).
-- Más pistas (Haskell…), más mundos en las que tienen tres, los siguientes de C++ (la concurrencia, y
-  la STL más allá de `map`, `sort`, `count_if` y `find_if`: `std::set`, los rangos de C++20) y los de Kotlin, que tiene
-  dos (De Java a Kotlin, y Clases y colecciones): interfaces y `sealed class`, mapas y conjuntos, `let` y `apply`.
+- Más pistas (Haskell…), más mundos en las que tienen tres, los de Java después del cuarto (#436: hilos y concurrencia;
+  en streams, `flatMap`, `reduce` y los `Collectors` más allá de `groupingBy`), los siguientes de C++ (la concurrencia,
+  y la STL más allá de `map`, `sort`, `count_if` y `find_if`: `std::set`, los rangos de C++20) y los de Kotlin, que
+  tiene dos (De Java a Kotlin, y Clases y colecciones): interfaces y `sealed class`, mapas y conjuntos, `let` y `apply`.
 - La vista 3D: medir el recorrido en GPUs de verdad (integradas y de teléfono) con `capturar.mjs` de la skill
   `mundo-procedural`, y pensar si las Tuberías de Bash o las Transmisiones tienen un mundo que mostrar.
