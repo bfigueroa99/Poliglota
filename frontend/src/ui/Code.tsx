@@ -15,12 +15,30 @@ interface LangSpec {
 
 const words = (s: string) => new Set(s.split(/\s+/).filter(Boolean));
 
+const RUST_KEYWORDS = 'as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while';
+const RUST_TYPES = 'i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize f32 f64 bool char str String Vec Option Some None Result Ok Err Box HashMap';
+
 const LANGS: Partial<Record<SyntaxId, LangSpec>> = {
   rust: {
-    keywords: words('as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while'),
-    types: words('i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize f32 f64 bool char str String Vec Option Some None Result Ok Err Box HashMap'),
+    keywords: words(RUST_KEYWORDS),
+    types: words(RUST_TYPES),
     line: ['//'],
     block: ['/*', '*/'],
+    quotes: ['"'],
+  },
+  // Rattle es Rust con contratos: suma las palabras de sus cláusulas.
+  rattle: {
+    keywords: words(`${RUST_KEYWORDS} requires ensures ghost total_if panics_only_if elim`),
+    types: words(RUST_TYPES),
+    line: ['//'],
+    block: ['/*', '*/'],
+    quotes: ['"'],
+  },
+  // AnTT, el lenguaje de las specs y las pruebas de Rattle.
+  antt: {
+    keywords: words('from use mod pub where let in data record elim abbrev unfoldable unfolding ruleset instance infixr infixl infix axiom as'),
+    types: words('Type List Bool Option'),
+    line: ['--'],
     quotes: ['"'],
   },
   python: {
@@ -130,6 +148,7 @@ type Token = { t: string; c?: string };
 export function tokenize(code: string, syntax: SyntaxId): Token[] {
   const lang = resolveSyntax(syntax);
   const spec = LANGS[lang];
+  const rusty = syntax === 'rust' || syntax === 'rattle';
   const out: Token[] = [];
   let i = 0;
   const push = (t: string, c?: string) => out.push({ t, c });
@@ -169,7 +188,7 @@ export function tokenize(code: string, syntax: SyntaxId): Token[] {
       i = stop;
       continue;
     }
-    if (syntax === 'rust' && code[i] === "'") {
+    if (rusty && code[i] === "'") {
       const ch = /^'(\\.|[^'\\])'/.exec(rest);
       if (ch) {
         push(ch[0], 'str');
@@ -229,6 +248,12 @@ export function tokenize(code: string, syntax: SyntaxId): Token[] {
         continue;
       }
     }
+    // Los naturales y los enteros de los contratos de Rattle.
+    if ((lang === 'rattle' || lang === 'antt') && (code[i] === 'ℕ' || code[i] === 'ℤ')) {
+      push(code[i], 'type');
+      i++;
+      continue;
+    }
     const word = /^[A-Za-z_]\w*/.exec(rest);
     if (word) {
       const w = word[0];
@@ -238,7 +263,7 @@ export function tokenize(code: string, syntax: SyntaxId): Token[] {
       if (spec.keywords.has(key)) c = 'kw';
       else if (spec.types.has(key)) c = 'type';
       // En C++, una plantilla que se llama (`std::make_unique<Nave>(3)`) también es una llamada.
-      else if (after === '(' || (syntax === 'rust' && after === '!') || (lang === 'cpp' && /^<[\w:,\s*&<>]*>\(/.test(code.slice(i + w.length)))) c = 'fn';
+      else if (after === '(' || (rusty && after === '!') || (lang === 'cpp' && /^<[\w:,\s*&<>]*>\(/.test(code.slice(i + w.length)))) c = 'fn';
       else if (/^[A-Z]/.test(w) && syntax !== 'sql') c = 'type';
       push(w, c);
       i += w.length;

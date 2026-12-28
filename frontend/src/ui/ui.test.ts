@@ -77,6 +77,35 @@ describe('resaltado', () => {
     ]);
   });
 
+  it('Rattle: lo de Rust, con las palabras de los contratos', () => {
+    expect(classes("fn mitad<'a>(n: u8) -> u8\n    requires { n < 9 }\n    ghost v: { ℕ },\n{ println!(\"x\") } // fin", 'rattle')).toEqual([
+      ['fn', 'kw'],
+      ["'a", 'type'],
+      ['u8', 'type'],
+      ['u8', 'type'],
+      ['requires', 'kw'],
+      ['9', 'num'],
+      ['ghost', 'kw'],
+      ['ℕ', 'type'],
+      ['println', 'fn'],
+      ['"x"', 'str'],
+      ['// fin', 'com'],
+    ]);
+    // En Rust, `requires` es un nombre cualquiera.
+    expect(classes('requires', 'rust')).toEqual([]);
+  });
+
+  it('AnTT: sus palabras clave, los naturales y los comentarios con --', () => {
+    expect(classes('abbrev pub suma : List ℕ → ℕ -- la suma', 'antt')).toEqual([
+      ['abbrev', 'kw'],
+      ['pub', 'kw'],
+      ['List', 'type'],
+      ['ℕ', 'type'],
+      ['ℕ', 'type'],
+      ['-- la suma', 'com'],
+    ]);
+  });
+
   it('C++: el preprocesador, sus palabras clave y los tipos de la biblioteca estándar', () => {
     expect(classes('#include <vector>\nclass Nave {\npublic:\n    ~Nave() {}\n    auto& v = std::vector<int>{};\n};', 'cpp')).toEqual([
       ['#include <vector>', 'meta'],
