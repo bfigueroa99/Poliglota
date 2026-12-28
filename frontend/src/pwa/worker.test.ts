@@ -3,12 +3,13 @@
 // (service-worker.ts); la e2e `estatico/sinconexion.e2e.ts` lo prueba en Chromium con el build de verdad.
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { NETWORK_WAIT_MS, serveOffline, type OfflineConfig, type PythonReply, type WorkerScope } from './worker';
+import { NETWORK_WAIT_MS, PROGRESS_EVERY_MS, serveOffline, type OfflineConfig, type PythonReply, type WorkerScope } from './worker';
 
 const SCOPE = 'https://poliglota.example/';
 const PYTHON = 'assets/pyodide-1.0.0/';
 
-type Site = Record<string, string | { status: number; body?: string; redirected?: boolean }>;
+/** Lo que contesta el servidor por ruta: un texto, un estado (con redirección o no) o un cuerpo que llega en trozos. */
+type Site = Record<string, string | { status: number; body?: string; redirected?: boolean } | { chunks: string[]; gap: number }>;
 
 /** Un `CacheStorage` en memoria, con lo que usa el worker. `keys()` va en orden de creación, como en el navegador. */
 class MemoryCaches {
@@ -56,6 +57,22 @@ class Browser {
     const found = this.site[url.replace(this.scope, '/')];
     if (found === undefined) return new Response('no está', { status: 404 });
     if (typeof found === 'string') return new Response(found);
+    if ('chunks' in found) {
+      // Una red lenta: cada trozo llega `gap` ms después del anterior.
+      const { chunks, gap } = found;
+      const bytes = new TextEncoder();
+      return new Response(
+        new ReadableStream({
+          async start(controller) {
+            for (const chunk of chunks) {
+              await new Promise((r) => setTimeout(r, gap));
+              controller.enqueue(bytes.encode(chunk));
+            }
+            controller.close();
+          },
+        }),
+      );
+    }
     return Object.defineProperty(new Response(found.body ?? '', { status: found.status }), 'redirected', { value: found.redirected ?? false });
   };
 
@@ -174,6 +191,14 @@ describe('sin red', () => {
     expect(await b.read('assets/type-checker-1.js')).toBe('revisor');
   });
 
+  it('no guarda como Python la página a la que redirige un proxy', async () => {
+    const b = await installed();
+    b.site = { [`/${PYTHON}pyodide.asm.wasm`]: { status: 200, body: 'Entra con tu cuenta', redirected: true } };
+    expect(await b.read(`${PYTHON}pyodide.asm.wasm`)).toBe('Entra con tu cuenta');
+    b.site = null;
+    await expect(b.ask(`${PYTHON}pyodide.asm.wasm`)).rejects.toThrow('Failed to fetch');
+  });
+
   it('no guarda una respuesta fallida de Python', async () => {
     const b = await installed();
     b.site = { [`/${PYTHON}pyodide.asm.wasm`]: { status: 502 } };
@@ -203,6 +228,18 @@ describe('Python guardado a pedido, desde el perfil (#412)', () => {
     expect(await b.read(`${PYTHON}pyodide.asm.wasm`)).toBe('wasm');
     expect(await b.read(`${PYTHON}python_stdlib.zip`)).toBe('stdlib');
     expect(await b.read(`${PYTHON}pyodide-lock.json`)).toBe('lock');
+  });
+
+  it('con una red lenta, avisa el avance también mientras baja un archivo, no solo al terminarlo', async () => {
+    const b = await installed();
+    // El wasm (9 de 13 bytes aquí, casi tres cuartos como el de verdad) llega en tres trozos espaciados.
+    b.site = { ...site1, ...PYTHON_SITE, [`/${PYTHON}pyodide.asm.wasm`]: { chunks: ['wasm', 'wasm', 'w'], gap: PROGRESS_EVERY_MS + 50 } };
+    const replies = await b.python('save');
+    const during = replies.filter((r) => r.type === 'progress' && r.done > 0 && r.done < 9);
+    expect(during.length).toBeGreaterThan(0);
+    expect(replies.at(-1)).toEqual(saved());
+    b.site = null;
+    expect(await b.read(`${PYTHON}pyodide.asm.wasm`)).toBe('wasmwasmw');
   });
 
   it('lo que ya quedó al usar Python no se vuelve a bajar', async () => {

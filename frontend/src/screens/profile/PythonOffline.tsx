@@ -5,6 +5,10 @@
 import { useState } from 'react';
 import { askPython, useDevice } from '../../pwa/device';
 
+/** Lo que puede pasar con lo guardado, aunque se haya guardado bien. */
+export const PYTHON_STORAGE_NOTE =
+  'El navegador puede borrarlo si le falta espacio. En iPhone y iPad, lo guardado en Safari no queda en la app instalada: guárdalo desde la que uses.';
+
 /** Bytes en megabytes, con un decimal: lo que pesa Python y lo que lleva bajado. */
 const mb = (bytes: number) => (bytes / 1_000_000).toLocaleString('es-CL', { maximumFractionDigits: 1 });
 
@@ -18,7 +22,7 @@ export function PythonOffline() {
     state === 'saving'
       ? `Guardando Python: ${mb(done)} de ${mb(total)} MB.`
       : state === 'saved'
-        ? 'Python está guardado en este dispositivo: los puzzles y los talleres en Python funcionan sin conexión.'
+        ? 'Python está guardado en este dispositivo: funciona sin conexión en los puzzles y en los talleres.'
         : state === 'failed'
           ? 'No se pudo guardar Python entero: revisa la conexión y el espacio libre, y vuelve a intentarlo. Lo que alcanzó a bajar queda guardado.'
           : removed
@@ -46,6 +50,8 @@ export function PythonOffline() {
           </button>
         </span>
       </div>
+      {/* Lo que el botón no puede prometer: depende del navegador. */}
+      <p className="muted small">{PYTHON_STORAGE_NOTE}</p>
       {state === 'saving' && <progress className="python-progress" value={done} max={total} aria-label="Avance al guardar Python" />}
       {/* La región está siempre, vacía si no hay nada que decir: una que nace con su texto casi nunca se anuncia. */}
       <p className="muted small" role="status">{status}</p>

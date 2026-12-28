@@ -29,12 +29,14 @@ export interface PythonOffline {
   total: number;
 }
 
-let device: Device = {
+const initial = (): Device => ({
   offline: typeof navigator !== 'undefined' && !navigator.onLine,
   saved: false,
   outdated: false,
   python: { state: 'unknown', done: 0, total: 0 },
-};
+});
+
+let device: Device = initial();
 const listeners = new Set<() => void>();
 
 function update(patch: Partial<Device>): void {
@@ -85,6 +87,17 @@ let ready: { active: Pick<ServiceWorker, 'postMessage'> | null } | null = null;
  */
 export const PYTHON_STALL_MS = 120_000;
 
+/** Los pedidos a Python que esperan respuesta: cada uno, con cómo cerrar su puerto y su plazo. */
+const pending = new Set<() => void>();
+
+/** Para las pruebas: vuelve al estado de una página recién abierta, sin worker ni pedidos pendientes. */
+export function resetDevice(): void {
+  for (const close of [...pending]) close();
+  ready = null;
+  device = initial();
+  for (const tell of listeners) tell();
+}
+
 /** Le pide al worker el estado de Python, que lo guarde entero o que lo quite. Sin worker, no hace nada. */
 export function askPython(action: PythonRequest['action']): void {
   const worker = ready?.active;
@@ -92,20 +105,30 @@ export function askPython(action: PythonRequest['action']): void {
   if (action === 'save') update({ python: { ...device.python, state: 'saving', done: 0 } });
   const channel = new MessageChannel();
   let stall: ReturnType<typeof setTimeout> | undefined;
-  const finish = (python: PythonOffline) => {
+  const close = () => {
     clearTimeout(stall);
     channel.port1.close();
+    pending.delete(close);
+  };
+  pending.add(close);
+  const finish = (python: PythonOffline) => {
+    close();
     update({ python });
   };
+  // El plazo cuenta desde el último aviso: el worker avisa también mientras baja cada archivo.
   const wait = () => {
     clearTimeout(stall);
-    stall = setTimeout(() => finish({ ...device.python, state: action === 'status' ? device.python.state : 'failed', done: 0 }), PYTHON_STALL_MS);
+    stall = setTimeout(() => finish({ ...device.python, state: action === 'save' ? 'failed' : device.python.state, done: 0 }), PYTHON_STALL_MS);
   };
   channel.port1.onmessage = ({ data: reply }: MessageEvent<PythonReply>) => {
     if (reply.type === 'progress') {
       update({ python: { state: 'saving', done: reply.done, total: reply.total } });
       wait();
-    } else finish({ state: reply.type === 'failed' ? 'failed' : reply.state, done: 0, total: reply.total });
+      return;
+    }
+    // Un guardado que termina sin Python guardado (otra pestaña lo quitó mientras bajaba, por ejemplo) no se guardó.
+    const failed = reply.type === 'failed' || (action === 'save' && reply.state !== 'saved');
+    finish({ state: failed ? 'failed' : reply.state, done: 0, total: reply.total });
   };
   wait();
   const request: PythonRequest = { type: 'poliglota:python', action };

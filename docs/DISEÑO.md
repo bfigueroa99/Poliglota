@@ -71,6 +71,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     o entero cuando el jugador lo pide en los ajustes del perfil (issue #412), con el avance y la opción de quitarlo.
     Nunca sin que se pida: son 13,5 MB que quizá no use. Va al mismo caché que el de usarlo, con la versión de Pyodide en el
     nombre: una versión que cambie de Pyodide borra el anterior al tomar el control, y no quedan dos copias.
+    El navegador igual puede borrarlo si le falta espacio, y en iPhone y iPad lo guardado en Safari no llega a la app
+    instalada: la pantalla lo dice. Pedir almacenamiento persistente para esto queda pendiente.
     El build se corta si alguna pista de `order.json` no quedara en la lista.
     El nombre del caché sale de los archivos y del código del worker: ninguna versión se instala sobre la que está en uso.
   - *La página, primero de la red*: con conexión se ve siempre lo último que se publicó, aunque el worker a cargo sea el
@@ -649,7 +651,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     reloj): una corrida es su lista de acciones.
   - *Tres caminos, ningún servidor que corra código*: JavaScript y TypeScript (Sucrase quita los tipos; no se
     revisan) corren en un worker, como la zona de código; Python corre en el mismo worker con Pyodide, que la app
-    publica en `assets/pyodide-<versión>/` (unos 13 MB que se bajan solo al elegir Python o al guardarlo desde el
+    publica en `assets/pyodide-<versión>/` (13,5 MB que se bajan solo al elegir Python o al guardarlo desde el
     perfil, sin CDN: la CSP y la privacidad lo piden). Cualquier otro lenguaje corre en el computador del jugador con
     el puente (`invernadero.mjs`, armado con el mismo simulador y los mismos puzzles por `build-bridge.ts`), que al
     terminar imprime un **código de repetición** (`replay.ts`). El puzzle vuelve a correr esas acciones en su

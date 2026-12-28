@@ -306,6 +306,8 @@ export function Profile({ friendCode }: { friendCode?: string }) {
             }}
           />
         </label>
+        {/* Antes de «Tus datos»: la nota de lo que no se cobra (FreeNote) va pegada a esos botones, al final. */}
+        <PythonOffline />
         <div className="setting">
           <span>Tus datos <span className="muted small">{user ? '(en este navegador y en tu cuenta)' : '(se guardan solo en este navegador)'}</span></span>
           <span className="setting-actions">
@@ -384,7 +386,6 @@ export function Profile({ friendCode }: { friendCode?: string }) {
           permiten). En iPhone y iPad, la app instalada guarda su progreso aparte del de Safari: para tenerlo en las dos,
           entra a tu cuenta en ambas, o expórtalo en una e impórtalo en la otra.
         </p>
-        <PythonOffline />
         {/* Lo que Políglota no cobra (issue #164), bajo «Tus datos» y su Exportar; después de la confirmación y del aviso,
             para que esos queden pegados al botón que los abrió. */}
         <FreeNote />

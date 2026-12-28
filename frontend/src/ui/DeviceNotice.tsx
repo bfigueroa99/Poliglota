@@ -25,7 +25,7 @@ export function DeviceNotice({ device: { offline, saved, outdated, python } }: {
               <summary>Qué funciona y qué no</summary>
               <ul>
                 {/* Python, si quedó guardado entero (desde el perfil o de tanto usarlo), funciona como lo demás (#412). */}
-                <li><strong>Funciona:</strong> las lecciones, la práctica, el reto del día, los puzzles, los talleres{python.state === 'saved' ? ' (también con Python)' : ''} y los exámenes.</li>
+                <li><strong>Funciona:</strong> las lecciones, la práctica, el reto del día, los puzzles, los talleres y los exámenes{python.state === 'saved' ? '; también Python, en los puzzles y en los talleres' : ''}.</li>
                 {python.state !== 'saved' && (
                   <li><strong>Solo si ya lo usaste con conexión, o lo guardaste en Perfil › Ajustes:</strong> Python, en los puzzles y en los talleres.</li>
                 )}

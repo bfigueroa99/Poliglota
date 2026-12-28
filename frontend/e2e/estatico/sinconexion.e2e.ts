@@ -154,7 +154,7 @@ test('Python guardado desde el perfil antes de cortar la red: corre sin haberlo 
   await cortar(page, sitio);
   await page.reload();
   await page.getByText('Qué funciona y qué no').click();
-  await expect(page.getByText(/^Funciona:/).locator('xpath=..')).toContainText('(también con Python)');
+  await expect(page.getByText(/^Funciona:/).locator('xpath=..')).toContainText('también Python, en los puzzles y en los talleres');
   await page.goto(`/#puzzle-invernadero--${fila.id}`);
   await page.reload();
   await new Puzzles(page).invernadero(fila, 'Python', programa);

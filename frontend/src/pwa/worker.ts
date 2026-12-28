@@ -75,6 +75,9 @@ export interface WorkerScope {
   addEventListener(type: 'message', listener: (e: MessageLike) => void): void;
 }
 
+/** Cada cuánto, a lo más, se avisa el avance mientras baja un archivo de Python. */
+export const PROGRESS_EVERY_MS = 250;
+
 /** Cuánto se espera a la red para abrir la app antes de usar lo guardado. */
 export const NETWORK_WAIT_MS = 4000;
 
@@ -166,7 +169,8 @@ export function serveOffline(sw: WorkerScope, { caches, fetch }: { caches: Cache
     const hit = await caches.match(e.request.url, ANY);
     if (hit) return hit;
     const res = await fetch(e.request);
-    if (res.ok) {
+    // Una redirección es otra cosa (la entrada de un proxy, por ejemplo): se entrega, pero no se guarda como si fuera esto.
+    if (res.ok && !res.redirected) {
       const copy = res.clone();
       // Sin espacio para guardarlo, funciona igual: la próxima vez se baja de nuevo.
       e.waitUntil(caches.open(name).then((cache) => cache.put(e.request.url, copy)).catch(() => {}));
@@ -194,12 +198,28 @@ export function serveOffline(sw: WorkerScope, { caches, fetch }: { caches: Cache
     // Uno por uno: el avance dice algo, y un dispositivo lento no baja 13,5 MB a la vez.
     for (const file of pythonFiles) {
       const url = href(file);
+      const size = config.pythonFiles[file];
       if (!(await cache.match(url, ANY))) {
         const res = await fetch(url);
         if (!res.ok || res.redirected) throw new Error(`No se pudo bajar ${file} (${res.status})`);
-        await cache.put(url, res);
+        // El avance también dentro de un archivo: pyodide.asm.wasm es casi tres cuartos del total, y con una red lenta
+        // pasarían minutos sin un aviso (la página da por perdido el guardado si no oye nada en PYTHON_STALL_MS).
+        const reading = res.clone().body?.getReader();
+        const count = async () => {
+          if (!reading) return;
+          let read = 0;
+          let last = Date.now();
+          for (let chunk = await reading.read(); !chunk.done; chunk = await reading.read()) {
+            read += chunk.value.byteLength;
+            if (Date.now() - last < PROGRESS_EVERY_MS) continue;
+            last = Date.now();
+            // Lo que se lee viene sin comprimir, como lo midió el build: el tope es por si el servidor manda otra cosa.
+            tell({ type: 'progress', done: done + Math.min(read, size), total: pythonTotal });
+          }
+        };
+        await Promise.all([cache.put(url, res), count()]);
       }
-      done += config.pythonFiles[file];
+      done += size;
       tell({ type: 'progress', done, total: pythonTotal });
     }
   }

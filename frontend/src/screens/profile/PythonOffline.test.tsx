@@ -6,10 +6,11 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { askPython, PYTHON_STALL_MS, startOffline, useDevice } from '../../pwa/device';
+import { askPython, PYTHON_STALL_MS, resetDevice, startOffline, useDevice } from '../../pwa/device';
 import type { PythonReply, PythonRequest } from '../../pwa/worker';
 import { axeViolations, renderApp, renderWithGame, seedProgress } from '../../test/utils';
 import { DeviceNotice } from '../../ui/DeviceNotice';
+import { PYTHON_STORAGE_NOTE } from './PythonOffline';
 
 const TOTAL = 13_530_536;
 
@@ -24,8 +25,9 @@ class FakeWorker {
   async reply(...replies: PythonReply[]) {
     const port = this.port!;
     for (const r of replies) port.postMessage(r);
-    // Los mensajes de un MessageChannel llegan en otra tarea.
-    await act(() => new Promise((r) => setTimeout(r, 20)));
+    // Los mensajes de un MessageChannel llegan en otra tarea. Con `setImmediate`, que las pruebas no falsean: así se
+    // puede contestar también con el reloj falso.
+    for (let i = 0; i < 5; i++) await act(() => new Promise((r) => setImmediate(r)));
   }
 }
 
@@ -46,10 +48,11 @@ const saveButton = () => screen.getByRole('button', { name: 'Guardar Python para
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  // Cada prueba parte como una página recién abierta: sin worker, sin puertos abiertos ni plazos corriendo.
+  resetDevice();
 });
 
 describe('Python sin conexión, en los ajustes del perfil', () => {
-  // Va primero: el estado del dispositivo es uno por página, y después de esta prueba ya hay worker.
   it('sin service worker (http, un navegador viejo) no aparece: no habría dónde guardarlo', () => {
     seedProgress();
     renderApp('#perfil');
@@ -64,6 +67,11 @@ describe('Python sin conexión, en los ajustes del perfil', () => {
     renderApp('#perfil');
     await worker.reply({ type: 'state', state: 'missing', total: TOTAL });
     expect(screen.getByText('(ocupa 13,5 MB)')).toBeInTheDocument();
+    // Lo que no depende de la app: que el navegador lo conserve, y que en iPhone Safari y la app instalada no lo compartan.
+    expect(screen.getByText(PYTHON_STORAGE_NOTE)).toBeInTheDocument();
+    // Antes de «Tus datos»: la nota de lo que no se cobra sigue pegada a sus botones.
+    const exportar = screen.getByRole('button', { name: 'Exportar' });
+    expect(saveButton().compareDocumentPosition(exportar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Nada se baja solo: hasta que se toca, el worker solo contestó si estaba guardado.
     expect(worker.asked).toEqual(['status']);
 
@@ -81,7 +89,7 @@ describe('Python sin conexión, en los ajustes del perfil', () => {
 
     await worker.reply({ type: 'progress', done: TOTAL, total: TOTAL }, { type: 'state', state: 'saved', total: TOTAL });
     expect(screen.queryByRole('progressbar', { name: 'Avance al guardar Python' })).not.toBeInTheDocument();
-    expect(screen.getByText(/^Python está guardado en este dispositivo/)).toHaveTextContent('los puzzles y los talleres en Python funcionan sin conexión');
+    expect(screen.getByText(/^Python está guardado en este dispositivo/)).toHaveTextContent('funciona sin conexión en los puzzles y en los talleres');
     expect(button).toHaveAccessibleName('Quitar Python del dispositivo');
     expect(button).toHaveFocus();
     expect(await axeViolations()).toEqual([]);
@@ -106,6 +114,36 @@ describe('Python sin conexión, en los ajustes del perfil', () => {
     expect(await axeViolations()).toEqual([]);
     await user.click(saveButton());
     expect(worker.asked).toEqual(['status', 'save', 'save']);
+    await worker.reply({ type: 'state', state: 'saved', total: TOTAL });
+    expect(screen.getByText(/^Python está guardado/)).toBeInTheDocument();
+  });
+
+  it('un guardado que termina sin Python guardado (otra pestaña lo quitó a la vez) no queda mudo: dice que no se pudo', async () => {
+    seedProgress();
+    const worker = await withWorker();
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    await worker.reply({ type: 'state', state: 'missing', total: TOTAL });
+    await user.click(saveButton());
+    await worker.reply({ type: 'progress', done: TOTAL, total: TOTAL }, { type: 'state', state: 'missing', total: TOTAL });
+    expect(screen.getByText(/^No se pudo guardar Python entero/)).toHaveAttribute('role', 'status');
+    expect(saveButton()).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('el plazo cuenta desde el último aviso: una descarga lenta que sigue avisando no se da por perdida', async () => {
+    seedProgress();
+    const worker = await withWorker();
+    renderApp('#perfil');
+    await worker.reply({ type: 'state', state: 'missing', total: TOTAL });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    act(() => saveButton().click());
+    // Tres avisos, cada uno a 3/4 del plazo del anterior: en total pasa más que el plazo, y sigue guardando.
+    for (const done of [1_000_000, 2_000_000, 3_000_000]) {
+      act(() => void vi.advanceTimersByTime((PYTHON_STALL_MS * 3) / 4));
+      await worker.reply({ type: 'progress', done, total: TOTAL });
+    }
+    expect(screen.getByText('Guardando Python: 3 de 13,5 MB.')).toBeInTheDocument();
+    await worker.reply({ type: 'state', state: 'saved', total: TOTAL });
   });
 
   it(`si el worker deja de contestar a medio guardar, a los ${PYTHON_STALL_MS / 60_000} minutos dice que no se pudo`, async () => {
@@ -138,7 +176,7 @@ describe('el aviso sin conexión', () => {
     // Guardado después (desde el perfil, o de tanto usarlo): la próxima vez que la página pregunta, ya está.
     act(() => askPython('status'));
     await worker.reply({ type: 'state', state: 'saved', total: TOTAL });
-    expect(screen.getByText(/^Funciona:/).closest('li')).toHaveTextContent('los talleres (también con Python) y los exámenes');
+    expect(screen.getByText(/^Funciona:/).closest('li')).toHaveTextContent('los talleres y los exámenes; también Python, en los puzzles y en los talleres.');
     expect(screen.queryByText(/^Solo si ya lo usaste/)).not.toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
   });
