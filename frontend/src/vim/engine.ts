@@ -6036,7 +6036,9 @@ export class Vim {
     this.undoStack.splice(depth);
     if (this.mode !== 'normal') return;
     // Como en Vim, el cursor que guarda el paso es el del primer cambio de adentro (`:2norm Ax` lo deja al final de la 2).
-    // Y la primera línea que guardó ese cambio (`:normal 3J` en líneas vacías): `<C-r>` vuelve ahí.
+    // Y la primera línea que guardó ese cambio (`:normal 3J` en líneas vacías): `<C-r>` vuelve ahí. Vim mira todas las
+    // entradas del bloque y se queda con la de más arriba; tomar la del primero es una aproximación (`:normal GxggJ`
+    // sobre «a».. «e» sigue distinto).
     const at = first?.cursor ?? exUndoAt;
     const step: Snapshot = at ? { ...before, cursor: at } : before;
     if (first?.from !== undefined) step.from = first.from;
