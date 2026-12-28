@@ -1,5 +1,5 @@
 {
-  "_": "Lo publicado en master 4c0e554 (release del 2026-12-22): los mundos y niveles de cada pista y los talleres. Un mundo, un nivel o un taller que no esté aquí lleva su `since` (#254). Lo rehace `loop.py fechar` al promover.",
+  "_": "Lo publicado al promover dev el 2026-12-28: los mundos y niveles de cada pista y los talleres. Un mundo, un nivel o un taller que no esté aquí lleva su `since` (#254). Lo rehace `loop.py fechar` al promover.",
   "tracks": {
     "vim": {
       "primeros-pasos": ["modos", "hjkl", "insertar-y-corregir", "jefe-primeros-pasos"],
@@ -27,6 +27,11 @@
       "colecciones": ["vec", "hashmap", "iteradores", "jefe-colecciones"],
       "traits-y-genericos": ["traits", "genericos", "lifetimes", "jefe-traits-y-genericos"]
     },
+    "rattle": {
+      "primeros-contratos": ["que-es-rattle", "requires-y-ensures", "operadores-con-prueba", "jefe-primeros-contratos"],
+      "contratos-que-dicen-mas": ["total-y-panicos", "old-y-new", "lineales-y-drop", "invariantes-y-modelos", "jefe-contratos-que-dicen-mas"],
+      "pruebas": ["specs-en-antt", "metas-y-tacticas", "bucles", "que-queda-garantizado", "jefe-pruebas"]
+    },
     "python": {
       "fundamentos": ["variables-y-tipos", "colecciones-y-bucles", "jefe-fundamentos"],
       "funciones-y-colecciones": ["funciones", "slicing-y-comprensiones", "jefe-funciones"],
@@ -39,12 +44,14 @@
     "javascript": {
       "fundamentos": ["variables-y-tipos", "coercion-y-control", "jefe-fundamentos"],
       "funciones-y-objetos": ["funciones-y-closures", "objetos-y-arrays", "jefe-funciones"],
-      "asincronia-y-mas": ["promesas-y-async", "clases-modulos-y-errores", "jefe-asincronia"]
+      "asincronia-y-mas": ["promesas-y-async", "clases-modulos-y-errores", "jefe-asincronia"],
+      "colecciones-y-sintaxis-moderna": ["desestructuracion-y-spread", "map-set-y-encadenamiento-opcional", "iteradores-y-generadores", "jefe-colecciones"]
     },
     "typescript": {
       "tipos-basicos": ["anotaciones-e-inferencia", "uniones-y-literales", "jefe-tipos-basicos"],
       "modelando": ["interfaces-y-genericos", "narrowing", "jefe-modelando"],
-      "avanzado": ["utility-types", "null-unknown-never", "jefe-avanzado"]
+      "avanzado": ["utility-types", "null-unknown-never", "jefe-avanzado"],
+      "tipos-que-calculan": ["as-const-y-satisfies", "tipos-mapeados", "condicionales-e-infer", "jefe-tipos-que-calculan"]
     },
     "react": {
       "componentes": ["jsx", "props", "listas-y-condiciones", "jefe-componentes"],
@@ -65,17 +72,29 @@
     "c": {
       "fundamentos": ["printf-y-tipos", "decidir-y-repetir", "jefe-fundamentos"],
       "memoria": ["arreglos-y-strings", "punteros-y-malloc", "jefe-memoria"],
-      "mas-alla": ["structs-y-headers", "comportamiento-indefinido", "jefe-mas-alla"]
+      "mas-alla": ["structs-y-headers", "comportamiento-indefinido", "jefe-mas-alla"],
+      "bits-enums-y-archivos": ["bits-y-mascaras", "enum-y-switch", "archivos", "jefe-bits-enums-y-archivos"]
+    },
+    "cpp": {
+      "de-c-a-cpp": ["string-y-cout", "vector", "referencias-y-auto", "jefe-de-c-a-cpp"],
+      "clases-y-recursos": ["clases", "constructores-y-raii", "unique-ptr", "jefe-clases-y-recursos"]
+    },
+    "java": {
+      "fundamentos": ["main-y-tipos", "decidir-y-repetir", "strings", "jefe-fundamentos"],
+      "clases-y-objetos": ["clases-y-constructores", "static-y-private", "listas-y-null", "jefe-clases-y-objetos"],
+      "errores-interfaces-y-colecciones": ["excepciones", "interfaces", "mapas-y-enums", "jefe-errores-interfaces-y-colecciones"]
     },
     "sql": {
       "consultas": ["select-y-where", "ordenar-y-resumir", "funciones-de-resumen", "jefe-consultas"],
       "combinar": ["agrupar", "join-y-subconsultas", "jefe-combinar"],
-      "modificar-y-disenar": ["modificar-datos", "disenar-tablas", "jefe-modificar-y-disenar"]
+      "modificar-y-disenar": ["modificar-datos", "disenar-tablas", "jefe-modificar-y-disenar"],
+      "consultas-de-verdad": ["null-y-coalesce", "case-y-agregados-condicionales", "with-y-ventanas", "jefe-consultas-de-verdad"]
     },
     "bash": {
       "la-terminal": ["moverse", "archivos", "jefe-terminal"],
       "tuberias": ["redirecciones", "pipes-y-filtros", "jefe-tuberias"],
-      "scripts": ["primer-script", "condiciones-y-bucles", "jefe-scripts"]
+      "scripts": ["primer-script", "condiciones-y-bucles", "jefe-scripts"],
+      "texto-y-procesos": ["comillas-y-expansion", "sed-y-awk", "codigos-de-salida", "jefe-texto-y-procesos"]
     },
     "git": {
       "primeros-commits": ["repositorio-y-commit", "estado-y-diferencias", "la-historia", "ignorar-archivos", "jefe-primeros-commits"],
@@ -89,7 +108,8 @@
       "ia-para-programar": ["asistentes-de-codigo", "dar-contexto", "agentes-en-la-terminal", "jefe-programar"],
       "agentes-y-herramientas": ["el-bucle-del-agente", "herramientas-y-mcp", "planes-y-subagentes", "jefe-agentes"],
       "construir-con-la-api": ["primera-llamada", "herramientas-en-codigo", "costos-y-evaluaciones", "jefe-api"],
-      "riesgos-y-buen-uso": ["privacidad-y-datos", "inyeccion-de-prompts", "sesgos-y-criterio", "jefe-riesgos"]
+      "riesgos-y-buen-uso": ["privacidad-y-datos", "inyeccion-de-prompts", "sesgos-y-criterio", "jefe-riesgos"],
+      "buscar-en-tus-documentos": ["embeddings", "buscar-por-parecido", "rag", "jefe-rag"]
     },
     "docker": {
       "imagenes-y-contenedores": ["imagen-y-contenedor", "ciclo-de-vida", "imagenes-y-etiquetas", "jefe-imagenes-y-contenedores"],
@@ -216,5 +236,5 @@
       "tecnologia-y-sociedad": ["sesgo-algoritmico", "accesibilidad", "impacto-y-responsabilidad", "jefe-sociedad"]
     }
   },
-  "workshops": ["bitacora-de-a-bordo", "ficha-de-tripulante", "inventario-de-la-bodega", "raciones-del-viaje", "calculadora-de-combustible", "turnos-de-guardia"]
+  "workshops": ["bitacora-de-a-bordo", "ficha-de-tripulante", "inventario-de-la-bodega", "raciones-del-viaje", "manifiesto-de-carga", "control-de-acoplamiento", "calculadora-de-combustible", "turnos-de-guardia", "lecturas-de-sensores", "registro-de-averias", "la-bodega-en-tablas", "horas-de-vuelo"]
 }

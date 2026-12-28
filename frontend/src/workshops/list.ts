@@ -55,7 +55,7 @@ export const WORKSHOP_LIST: readonly WorkshopSummary[] = [
     tagline: 'La lista de lo que sube a la nave, con tipos que no dejan anotar mal una carga.',
     topics: ['anotaciones', 'interface', 'opcionales', 'uniones', 'narrowing'],
     steps: 10,
-    since: null,
+    since: '2026-12-29T00:00:00.000Z',
   },
   {
     id: 'control-de-acoplamiento',
@@ -66,7 +66,7 @@ export const WORKSHOP_LIST: readonly WorkshopSummary[] = [
     tagline: 'Qué nave entra por qué muelle, con tipos que no dejan pasar una orden mal hecha. Sin guía.',
     topics: ['interface', 'opcionales', 'uniones', 'narrowing', 'Record'],
     steps: 1,
-    since: null,
+    since: '2026-12-29T00:00:00.000Z',
   },
   {
     id: 'calculadora-de-combustible',
@@ -97,7 +97,7 @@ export const WORKSHOP_LIST: readonly WorkshopSummary[] = [
     tagline: 'Leer lo que mandan los sensores de la nave, sin caerse con una línea rota, y avisar cuando algo pasa del límite.',
     topics: ['diccionarios', 'funciones', 'split', 'try y except', 'raise'],
     steps: 9,
-    since: null,
+    since: '2026-12-29T00:00:00.000Z',
   },
   {
     id: 'registro-de-averias',
@@ -108,7 +108,7 @@ export const WORKSHOP_LIST: readonly WorkshopSummary[] = [
     tagline: 'Leer los reportes de averías, dejar fuera los que llegan rotos y decir qué hay que arreglar primero. Sin guía.',
     topics: ['funciones', 'diccionarios', 'try y except', 'raise', 'sorted'],
     steps: 1,
-    since: null,
+    since: '2026-12-29T00:00:00.000Z',
   },
   {
     id: 'la-bodega-en-tablas',
@@ -119,7 +119,7 @@ export const WORKSHOP_LIST: readonly WorkshopSummary[] = [
     tagline: 'Una base de datos para la bodega: crear las tablas, llenarlas y preguntar qué queda.',
     topics: ['CREATE TABLE', 'INSERT', 'WHERE', 'UPDATE', 'JOIN', 'GROUP BY'],
     steps: 10,
-    since: null,
+    since: '2026-12-29T00:00:00.000Z',
   },
   {
     id: 'horas-de-vuelo',
@@ -130,7 +130,7 @@ export const WORKSHOP_LIST: readonly WorkshopSummary[] = [
     tagline: 'Dos tablas y una consulta que dice cuánto ha volado cada piloto, también quien no ha volado. Sin guía.',
     topics: ['CREATE TABLE', 'INSERT', 'LEFT JOIN', 'GROUP BY', 'COALESCE'],
     steps: 1,
-    since: null,
+    since: '2026-12-29T00:00:00.000Z',
   },
 ];
 
