@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dayOf, type Progress } from '../core/game';
 import { AUTOMATAS } from '../puzzles/automatas/puzzles';
+import { COMPUERTAS } from '../puzzles/compuertas/puzzles';
 import { GHOST_PUZZLES } from '../puzzles/fantasma/puzzles';
 import { FABRICA } from '../puzzles/fabrica/puzzles';
 import { INVERNADERO } from '../puzzles/invernadero/puzzles';
@@ -18,6 +19,7 @@ import { KATAS } from '../puzzles/banco/katas';
 import { TRANSMISIONES } from '../puzzles/transmisiones/days';
 import { deviceSeed, inputFor } from '../puzzles/transmisiones/rules';
 import { fillAutomaton } from '../test/automatas';
+import { fillCircuit } from '../test/compuertas';
 import { axeViolations, renderApp, savedProgress, seedProgress, typed, vimTyped } from '../test/utils';
 
 // El Misterio SQL corre SQLite en un worker; jsdom no tiene workers, así que corre en el mismo hilo.
@@ -67,6 +69,18 @@ describe('la lección que enlaza a su puzzle', () => {
     expect(await axeViolations()).toEqual([]);
   });
 
+  it('«Compuertas y álgebra booleana» lleva al primer puzzle de Compuertas; pasa axe', async () => {
+    // Es el primero del segundo mundo: se abre con el jefe del primero dominado.
+    const at = '2026-12-20T10:00:00.000Z';
+    seed({ levels: { 'arquitectura/jefe-datos': { stars: 3, completions: 2, firstAt: at, lastAt: at, mastery: 2 } } });
+    renderApp('#nivel-arquitectura--compuertas');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Compuertas y álgebra booleana' })).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Compuertas' });
+    expect(link).toHaveAttribute('href', `#puzzle-compuertas--${COMPUERTAS[0].id}`);
+    expect(link.closest('p')).toHaveTextContent('Para practicar lo mismo de otra forma, prueba el puzzle Compuertas.');
+    expect(await axeViolations()).toEqual([]);
+  });
+
   it('un nivel sin puzzle no muestra el enlace', async () => {
     seed();
     renderApp('#nivel-vim--modos');
@@ -86,11 +100,11 @@ describe('el índice', () => {
     renderApp('#puzzles');
     // La sección se carga aparte (React.lazy): la primera vez llega un momento después.
     expect(await screen.findByRole('heading', { level: 1, name: 'Puzzles' })).toBeInTheDocument();
-    expect(screen.getByText(/de 87 puzzles resueltos/)).toHaveTextContent('2 de 87 puzzles resueltos · 5 de 261 estrellas');
+    expect(screen.getByText(/de 95 puzzles resueltos/)).toHaveTextContent('2 de 95 puzzles resueltos · 5 de 285 estrellas');
     expect(await axeViolations()).toEqual([]);
 
     const names = ['Laberinto Vim', 'Crucigrama de regex', 'Tuberías de Bash', 'Ramas de Git', 'Carrera contra el fantasma', 'Invernadero', 'Fábrica', 'Banco de pruebas'];
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([...names, 'Transmisiones', 'Misterio SQL', 'Autómatas']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([...names, 'Transmisiones', 'Misterio SQL', 'Autómatas', 'Compuertas']);
     for (const name of names) {
       const section = kindSection(name);
       // Juego libre: los ocho puzzles de cada tipo son enlaces, sin candados.
@@ -327,6 +341,14 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     await solved(30);
     expect(savedProgress().puzzles?.[`automatas/${automaton.id}`]).toMatchObject({ stars: 3 });
 
+    // Compuertas: la solución guardada, cableada con las listas, y Probar.
+    const circuit = COMPUERTAS[0];
+    await open('Compuertas', circuit.title);
+    await fillCircuit(user, circuit, circuit.solution);
+    await user.click(screen.getByRole('button', { name: 'Probar' }));
+    await solved(30);
+    expect(savedProgress().puzzles?.[`compuertas/${circuit.id}`]).toMatchObject({ stars: 3 });
+
     // Ramas de Git: los dos comandos de la solución.
     await open('Ramas de Git', 'Una rama para probar');
     await user.type(screen.getByRole('textbox', { name: 'Tu comando' }), 'git switch -c radar{Enter}git commit{Enter}');
@@ -340,16 +362,16 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     await solved(30, 'Todo terreno');
 
     const saved = savedProgress();
-    expect(saved.xp).toBe(330);
+    expect(saved.xp).toBe(360);
     expect(Object.keys(saved.puzzles ?? {}).sort()).toEqual(
-      ['fantasma/haiku-del-bug', KEY, `regex/${cross.id}`, 'tuberias/paginas-perdidas', 'ramas/primera-rama', `invernadero/${row.id}`, `fabrica/${cinta.id}`, `banco/${kata.id}`, `transmisiones/${day.id}`, `misterio/${mystery.id}`, `automatas/${automaton.id}`].sort(),
+      ['fantasma/haiku-del-bug', KEY, `regex/${cross.id}`, 'tuberias/paginas-perdidas', 'ramas/primera-rama', `invernadero/${row.id}`, `fabrica/${cinta.id}`, `banco/${kata.id}`, `transmisiones/${day.id}`, `misterio/${mystery.id}`, `automatas/${automaton.id}`, `compuertas/${circuit.id}`].sort(),
     );
     expect(Object.values(saved.puzzles ?? {}).every((r) => r.stars === 3 && !Number.isNaN(Date.parse(r.at)))).toBe(true);
     expect(saved.achievements).toHaveProperty('todo-terreno');
-    // Resolver algo nuevo sostiene la racha; las misiones vieron once aciertos.
+    // Resolver algo nuevo sostiene la racha; las misiones vieron doce aciertos.
     expect(saved.streak.count).toBe(1);
-    expect(saved.quests?.counts.right).toBe(11);
-    expect(screen.getByText(/de 87 puzzles resueltos/)).toHaveTextContent('11 de 87 puzzles resueltos · 33 de 261 estrellas');
+    expect(saved.quests?.counts.right).toBe(12);
+    expect(screen.getByText(/de 95 puzzles resueltos/)).toHaveTextContent('12 de 95 puzzles resueltos · 36 de 285 estrellas');
   });
 });
 
@@ -357,11 +379,11 @@ describe('el último puzzle de la sección', () => {
   it('al resolverlo no ofrece «Siguiente puzzle»: «Volver a Puzzles» pasa a ser el botón principal', async () => {
     seed();
     const user = userEvent.setup();
-    const last = AUTOMATAS[AUTOMATAS.length - 1];
-    renderApp(`#puzzle-automatas--${last.id}`);
+    const last = COMPUERTAS[COMPUERTAS.length - 1];
+    renderApp(`#puzzle-compuertas--${last.id}`);
     await screen.findByRole('heading', { level: 2, name: last.title });
-    await fillAutomaton(user, last.solution);
-    await user.click(screen.getByRole('button', { name: 'Enviar' }));
+    await fillCircuit(user, last, last.solution);
+    await user.click(screen.getByRole('button', { name: 'Probar' }));
     const box = aviso();
     expect(box).toHaveAccessibleName('¡Puzzle resuelto!');
     expect(within(box).queryByRole('link', { name: 'Siguiente puzzle' })).not.toBeInTheDocument();

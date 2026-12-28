@@ -3,6 +3,8 @@
 
 import { expect, type Page } from '@playwright/test';
 import type { Dfa } from '../../src/puzzles/automatas/dfa';
+import { PARTS, type Circuit } from '../../src/puzzles/compuertas/circuit';
+import { sourceText } from '../../src/test/compuertas';
 import type { LaberintoDef } from '../../src/puzzles/laberinto/logic';
 import type { RegexPuzzle } from '../../src/puzzles/regex/logic';
 import type { GhostPuzzle } from '../../src/puzzles/fantasma/puzzles';
@@ -167,6 +169,39 @@ export class Puzzles {
       }
     }
     await this.page.getByRole('button', { name: 'Enviar' }).focus();
+    await teclado.press('Enter');
+  }
+
+  /**
+   * Compuertas, con el teclado de verdad: en cada lista, flechas hasta la opción (se cuenta desde la elegida) y, para
+   * cada pieza, Tab hasta «Agregar» y Enter. Al final, Enter en «Probar». Las piezas se agregan en el orden de sus ids.
+   */
+  async circuito(puzzle: { inputs: readonly string[]; outputs: readonly string[] }, circuit: Circuit): Promise<void> {
+    const teclado = this.page.keyboard;
+    const elegir = async (nombre: string, texto: string) => {
+      const lista = this.page.getByRole('combobox', { name: nombre, exact: true });
+      await lista.focus();
+      const opciones = await lista.locator('option').allTextContents();
+      const destino = opciones.indexOf(texto);
+      expect(destino, `${nombre}: «${texto}» en ${opciones.join(' | ')}`).toBeGreaterThanOrEqual(0);
+      const actual = await lista.evaluate((el) => (el as HTMLSelectElement).selectedIndex);
+      for (let k = actual; k < destino; k++) await teclado.press('ArrowDown');
+      for (let k = actual; k > destino; k--) await teclado.press('ArrowUp');
+      await expect(lista.locator('option:checked')).toHaveText(texto);
+    };
+    const gates = [...circuit.gates].sort((a, b) => a.id - b.id);
+    for (const g of gates) {
+      await elegir('Pieza', PARTS[g.part].name);
+      await teclado.press('Tab');
+      await expect(this.page.getByRole('button', { name: 'Agregar', exact: true })).toBeFocused();
+      await teclado.press('Enter');
+      await expect(this.page.getByRole('group', { name: `P${g.id} · ${PARTS[g.part].name}` })).toBeVisible();
+    }
+    for (const g of gates) {
+      for (const [k, entrada] of PARTS[g.part].inputs.entries()) await elegir(`P${g.id}, entrada ${entrada}`, sourceText(circuit, puzzle.inputs, g.inputs[k]));
+    }
+    for (const [k, salida] of puzzle.outputs.entries()) await elegir(`${salida} sale de`, sourceText(circuit, puzzle.inputs, circuit.outputs[k]));
+    await this.page.getByRole('button', { name: 'Probar' }).focus();
     await teclado.press('Enter');
   }
 
