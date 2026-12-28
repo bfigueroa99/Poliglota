@@ -3445,14 +3445,14 @@
             },
             {
               "kind": "fix",
-              "prompt": "La regla es 10 % de descuento desde 50 000. `calcularDescuento(60000)` tiene un error y devuelve `600` en vez de `6000`, pero esta prueba sigue en verde. Arregla la línea con el error.",
+              "prompt": "La regla es 10 % de descuento desde 50 000, y `montoDescuento` devuelve cuántos pesos se descuentan. `montoDescuento(60000)` tiene un error y devuelve `600` en vez de `6000`, pero esta prueba sigue en verde. Arregla la línea con el error.",
               "explain": "`toBeGreaterThan(0)` pasa con `600`, con `6000` y con cualquier número positivo: ejecuta el código, pero no comprueba la regla. El 10 % de 60 000 es 6000, y con `toBe(6000)` la prueba se pone en rojo con el error.",
               "hint": "¿Cuánto es el 10 % de 60 000?",
               "code": [
                 "import { expect, test } from \"vitest\";",
-                "import { calcularDescuento } from \"./descuento\";",
+                "import { montoDescuento } from \"./descuento\";",
                 "test(\"10 % de descuento desde 50 000\", () => {",
-                "  const descuento = calcularDescuento(60000);",
+                "  const descuento = montoDescuento(60000);",
                 "  expect(descuento).toBeGreaterThan(0);",
                 "});"
               ],
@@ -4422,10 +4422,12 @@
                 "return esMayor && !bloqueado;",
                 "return esMayor && !bloqueado",
                 "return !bloqueado && esMayor;",
-                "return !bloqueado && esMayor"
+                "return !bloqueado && esMayor",
+                "return edad >= EDAD_MINIMA && !bloqueado;",
+                "return edad >= EDAD_MINIMA && !bloqueado"
               ],
               "lineFeedback": {
-                "1": "Darle nombre al 18 es justo la refactorización que se quería.",
+                "2": "La firma no cambió: recibe la edad y si está bloqueado, como antes.",
                 "3": "`edad >= EDAD_MINIMA` es lo mismo que `edad >= 18`: ese paso no cambió nada."
               }
             }

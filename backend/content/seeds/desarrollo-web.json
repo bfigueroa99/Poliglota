@@ -1024,7 +1024,7 @@
             {
               "kind": "fix",
               "prompt": "En el escritorio la galería sale en tres columnas, como se quería, pero en el celular también salen tres, angostas. Arregla la línea con el error.",
-              "explain": "Con mobile first, el estilo sin media query es el del celular, y ahí va una sola columna: `grid-template-columns: 1fr`. La media query con `min-width: 900px` ya pone las tres columnas en las pantallas anchas.",
+              "explain": "Con mobile first, el estilo sin media query es el del celular, y ahí va una sola columna: `grid-template-columns: 1fr`. El media query con `min-width: 900px` ya pone las tres columnas en las pantallas anchas.",
               "hint": "En un celular de 360px no se cumple `min-width: 900px`. ¿Qué regla queda?",
               "code": [
                 "/* Mobile first: una columna en el celular; tres desde 900px */",
@@ -1671,17 +1671,56 @@
               "answer": 2,
               "answers": [
                 "if (!event.target.closest('button.borrar')) return;",
-                "if (!event.target.closest(\"button.borrar\")) return;",
-                "if (!event.target.closest(`button.borrar`)) return;",
-                "if (!event.target.closest('.borrar')) return;",
-                "if (!event.target.closest(\".borrar\")) return;",
-                "if (!event.target.closest(`.borrar`)) return;",
                 "if (!event.target.closest('button.borrar')) return",
+                "if (!event.target.closest('button.borrar')) { return; }",
+                "if (!event.target.closest('button.borrar')) { return }",
+                "if (event.target.closest('button.borrar') === null) return;",
+                "if (event.target.closest('button.borrar') === null) return",
+                "if (event.target.closest('button.borrar') === null) { return; }",
+                "if (event.target.closest('button.borrar') === null) { return }",
+                "if (!event.target.closest(\"button.borrar\")) return;",
+                "if (!event.target.closest(\"button.borrar\")) return",
+                "if (!event.target.closest(\"button.borrar\")) { return; }",
+                "if (!event.target.closest(\"button.borrar\")) { return }",
+                "if (event.target.closest(\"button.borrar\") === null) return;",
+                "if (event.target.closest(\"button.borrar\") === null) return",
+                "if (event.target.closest(\"button.borrar\") === null) { return; }",
+                "if (event.target.closest(\"button.borrar\") === null) { return }",
+                "if (!event.target.closest(`button.borrar`)) return;",
+                "if (!event.target.closest(`button.borrar`)) return",
+                "if (!event.target.closest(`button.borrar`)) { return; }",
+                "if (!event.target.closest(`button.borrar`)) { return }",
+                "if (event.target.closest(`button.borrar`) === null) return;",
+                "if (event.target.closest(`button.borrar`) === null) return",
+                "if (event.target.closest(`button.borrar`) === null) { return; }",
+                "if (event.target.closest(`button.borrar`) === null) { return }",
+                "if (!event.target.closest('.borrar')) return;",
                 "if (!event.target.closest('.borrar')) return",
-                "if (event.target.closest('button.borrar') === null) return;"
+                "if (!event.target.closest('.borrar')) { return; }",
+                "if (!event.target.closest('.borrar')) { return }",
+                "if (event.target.closest('.borrar') === null) return;",
+                "if (event.target.closest('.borrar') === null) return",
+                "if (event.target.closest('.borrar') === null) { return; }",
+                "if (event.target.closest('.borrar') === null) { return }",
+                "if (!event.target.closest(\".borrar\")) return;",
+                "if (!event.target.closest(\".borrar\")) return",
+                "if (!event.target.closest(\".borrar\")) { return; }",
+                "if (!event.target.closest(\".borrar\")) { return }",
+                "if (event.target.closest(\".borrar\") === null) return;",
+                "if (event.target.closest(\".borrar\") === null) return",
+                "if (event.target.closest(\".borrar\") === null) { return; }",
+                "if (event.target.closest(\".borrar\") === null) { return }",
+                "if (!event.target.closest(`.borrar`)) return;",
+                "if (!event.target.closest(`.borrar`)) return",
+                "if (!event.target.closest(`.borrar`)) { return; }",
+                "if (!event.target.closest(`.borrar`)) { return }",
+                "if (event.target.closest(`.borrar`) === null) return;",
+                "if (event.target.closest(`.borrar`) === null) return",
+                "if (event.target.closest(`.borrar`) === null) { return; }",
+                "if (event.target.closest(`.borrar`) === null) { return }"
               ],
               "lineFeedback": {
-                "0": "`'#tareas'` busca el elemento con ese `id`: la lista se encuentra bien.",
+                "1": "Un solo listener en la lista atiende los clics de todas las tareas: es la delegación, y está bien.",
                 "3": "`closest('li')` sube desde el ícono, o desde el botón, hasta su `<li>`: esta línea ya sirve para los dos."
               }
             }
@@ -4384,6 +4423,7 @@
                 "fetch(event.request).catch(() => caches.match(event.request)),"
               ],
               "lineFeedback": {
+                "1": "El evento `fetch` es el que intercepta cada petición: es el que corresponde.",
                 "2": "`event.respondWith` es lo que permite responder en lugar del navegador: está bien."
               }
             }

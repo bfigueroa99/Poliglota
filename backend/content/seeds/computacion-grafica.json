@@ -703,7 +703,7 @@
             },
             {
               "kind": "fix",
-              "prompt": "`invert` tiene que invertir el color de cada píxel de un `ImageData` sin tocar su alfa. Con una imagen opaca, los colores salen invertidos, pero la imagen entera queda transparente. Arregla la línea con el error.",
+              "prompt": "`invert` tiene que invertir el color de cada píxel de un `ImageData` sin tocar su alfa. Con una imagen opaca, en `data` los colores salen invertidos, pero la imagen entera queda transparente. Arregla la línea con el error.",
               "explain": "`getImageData` guarda 4 bytes por píxel: R, G, B y A. Con `i += 3`, las vueltas avanzan de a tres bytes y, entre todas, invierten cada byte, también los alfas: el 255 de una imagen opaca queda en 0. Con `i += 4`, cada vuelta parte en el rojo de un píxel e invierte sus tres colores, y el alfa (`i + 3`) no se toca.",
               "hint": "¿Cuántos bytes ocupa cada píxel en `data`?",
               "code": [
@@ -2012,7 +2012,7 @@
               "explain": "Escalar multiplica respecto del origen. Por eso primero se lleva `c` al origen (`q = p - c`), se escala, y después hay que devolverlo sumando `c`. Sin esa suma, (2, 4) · 2 queda en (4, 8); con ella, en (6, 10).",
               "hint": "Se llevó `c` al origen y se escaló. ¿Qué paso falta?",
               "code": [
-                "// c queda fijo; lo demás se aleja o se acerca de c",
+                "// c queda fijo; lo demás se aleja de c o se acerca a él",
                 "function scaleAround(p, c, s) {",
                 "  const q = { x: p.x - c.x, y: p.y - c.y };",
                 "  return { x: q.x * s, y: q.y * s };",
@@ -2030,6 +2030,7 @@
                 "return { x: s * q.x + c.x, y: s * q.y + c.y }"
               ],
               "lineFeedback": {
+                "1": "La función recibe el punto, el centro y la escala: la firma está bien.",
                 "2": "Restar `c` lleva el centro al origen: es el primer paso, y está bien."
               }
             }
@@ -2952,7 +2953,9 @@
                 "zbuf.fill(Infinity);",
                 "zbuf.fill(Infinity)",
                 "zbuf.fill(Number.POSITIVE_INFINITY);",
-                "zbuf.fill(Number.POSITIVE_INFINITY)"
+                "zbuf.fill(Number.POSITIVE_INFINITY)",
+                "zbuf.fill(Number.MAX_VALUE);",
+                "zbuf.fill(Number.MAX_VALUE)"
               ],
               "lineFeedback": {
                 "0": "Un `Float32Array` guarda una profundidad por píxel: el tamaño está bien.",
@@ -4183,6 +4186,8 @@
                 "const t = Math.min(elapsed / duration, 1)",
                 "let t = Math.min(1, elapsed / duration);",
                 "let t = Math.min(1, elapsed / duration)",
+                "let t = Math.min(elapsed / duration, 1);",
+                "let t = Math.min(elapsed / duration, 1)",
                 "const t = Math.max(0, Math.min(1, elapsed / duration));",
                 "const t = Math.max(0, Math.min(1, elapsed / duration))",
                 "const t = Math.min(1, Math.max(0, elapsed / duration));",
