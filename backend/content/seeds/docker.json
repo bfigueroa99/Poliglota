@@ -661,6 +661,34 @@
               }
             },
             {
+              "kind": "match",
+              "prompt": "Une cada comando con lo que hace con el contenedor `web1`.",
+              "explain": "`docker ps -a` suma los detenidos a la lista. `docker logs` muestra lo que imprimió el proceso, y `docker exec -it … sh` entra en uno que ya corre. `docker stop` pide terminar y, si a los 10 segundos sigue vivo, lo mata. `docker rm` borra el contenedor con su capa escribible, pero se niega si está corriendo.",
+              "hint": "Solo uno de estos se niega si el contenedor está corriendo.",
+              "pairs": [
+                [
+                  "`docker ps -a`",
+                  "lista todos, también los detenidos, con su estado"
+                ],
+                [
+                  "`docker logs web1`",
+                  "muestra lo que imprimió el proceso de adentro"
+                ],
+                [
+                  "`docker exec -it web1 sh`",
+                  "te deja escribir comandos dentro, mientras corre"
+                ],
+                [
+                  "`docker stop web1`",
+                  "pide terminar y, si a los 10 segundos sigue, lo mata"
+                ],
+                [
+                  "`docker rm web1`",
+                  "se lleva su capa escribible; falla si está corriendo"
+                ]
+              ]
+            },
+            {
               "kind": "trap",
               "prompt": "La orden de enfriar el reactor se guarda dentro del contenedor `boveda`, que después se detiene y se vuelve a arrancar. ¿Qué va en el hueco?",
               "explain": "`-d` deja el contenedor en segundo plano y el script sigue. `stop` y `start` conservan la capa escribible, así que la orden sigue ahí. Con `--rm`, el contenedor se borra apenas se detiene; y sin `-d`, el script se queda esperando a `sleep 3600` y, cuando sigue, `--rm` ya borró el contenedor.",
@@ -1508,6 +1536,34 @@
                 "CMD [\"python\", \"app.py\"]",
                 "CMD [\"python3\", \"app.py\"]",
                 "CMD [\"/usr/local/bin/python\", \"app.py\"]"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada línea del Dockerfile de `recetas` con lo que hace.",
+              "explain": "`FROM` va primero y elige de qué imagen partes. `WORKDIR` fija la carpeta desde donde parten las rutas relativas. `COPY` pasa archivos del contexto de build a la imagen. `RUN` corre al construir y lo que deja queda en la imagen; `CMD`, en cambio, no corre en el build: es lo que se lanza al arrancar cada contenedor.",
+              "hint": "Una de estas líneas no hace nada durante el build.",
+              "pairs": [
+                [
+                  "`FROM python:3.13-slim`",
+                  "elige la imagen base; va antes que todo"
+                ],
+                [
+                  "`WORKDIR /app`",
+                  "fija desde dónde parten las rutas relativas"
+                ],
+                [
+                  "`COPY . .`",
+                  "pasa archivos del contexto de build a la imagen"
+                ],
+                [
+                  "`RUN pip install -r requirements.txt`",
+                  "deja las dependencias en la imagen al construirla"
+                ],
+                [
+                  "`CMD [\"python\", \"app.py\"]`",
+                  "dice qué se lanza al arrancar cada contenedor"
+                ]
               ]
             }
           ]
@@ -3165,6 +3221,26 @@
               }
             },
             {
+              "kind": "match",
+              "prompt": "Une cada opción de `docker run` con lo que monta en el contenedor.",
+              "explain": "Con un nombre a la izquierda de los dos puntos, `-v` monta un volumen que administra Docker y que sobrevive a `docker rm`. Con una ruta del host, como `\"$PWD\"`, monta esa carpeta tal cual: lo que editas afuera se ve adentro. `:ro` al final la deja de solo lectura para el contenedor.",
+              "hint": "Fíjate en lo que va antes de los primeros dos puntos y en lo que va al final.",
+              "pairs": [
+                [
+                  "`-v datos:/data`",
+                  "un almacén que administra Docker, fuera de todo contenedor"
+                ],
+                [
+                  "`-v \"$PWD\":/app`",
+                  "tu carpeta actual, en la que el contenedor puede escribir"
+                ],
+                [
+                  "`-v \"$PWD\":/app:ro`",
+                  "tu carpeta actual, sin que el contenedor pueda escribir"
+                ]
+              ]
+            },
+            {
               "kind": "trap",
               "prompt": "Peuco guarda su destino en un contenedor y salta con otro, que lo lee del volumen `coordenadas`. ¿Qué va en el hueco para que el destino llegue al segundo contenedor?",
               "explain": "`--rm` borra cada contenedor al terminar, con su capa. Solo llega lo que se escribió en el volumen `coordenadas`, montado en la misma ruta y con permiso de escritura: `-v coordenadas:/data`.",
@@ -4641,6 +4717,34 @@
                 "docker compose run --rm web python3 --version"
               ],
               "placeholder": "Escribe el comando"
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada comando de Compose con lo que hace.",
+              "explain": "`up -d --build` rehace la imagen antes de recrear lo que cambió; sin `--build`, sigue el código viejo. `logs -f` se queda esperando líneas nuevas. `exec` entra en el contenedor que ya corre y `run --rm` crea otro aparte, sin publicar los puertos, que se borra al terminar. `down -v` borra también los volúmenes: los datos de la base se pierden.",
+              "hint": "Dos de estos abren algo dentro de un servicio: uno usa el contenedor que ya corre y el otro crea uno aparte.",
+              "pairs": [
+                [
+                  "`docker compose up -d --build`",
+                  "rehace la imagen y recrea los contenedores que cambiaron"
+                ],
+                [
+                  "`docker compose logs -f web`",
+                  "muestra lo que imprime y espera líneas nuevas"
+                ],
+                [
+                  "`docker compose exec web sh`",
+                  "abre una terminal en el contenedor que ya corre"
+                ],
+                [
+                  "`docker compose run --rm web python --version`",
+                  "crea otro aparte, sin publicar puertos, y lo borra al final"
+                ],
+                [
+                  "`docker compose down -v`",
+                  "borra contenedores y red, y también los datos de la base"
+                ]
+              ]
             },
             {
               "kind": "trap",
