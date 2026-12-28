@@ -2457,7 +2457,7 @@
             {
               "kind": "bug",
               "prompt": "¿Qué línea no compila?",
-              "explain": "Una referencia `&` es solo de lectura: `push` necesita modificar el texto, y a través de `&String` no se puede (E0596, *cannot borrow `*s` as mutable, as it is behind a `&` reference*). Hay que recibir `&mut String` y llamar con `&mut word`.",
+              "explain": "Una referencia `&` es solo de lectura: `push` necesita modificar el texto, y a través de `&String` no se puede (E0596: «cannot borrow `*s` as mutable, as it is behind a `&` reference»). Hay que recibir `&mut String` y llamar con `&mut word`.",
               "hint": "¿Qué permite hacer una referencia `&` sin `mut`?",
               "code": [
                 "fn add_mark(s: &String) {",
@@ -6846,7 +6846,7 @@
             {
               "kind": "bug",
               "prompt": "¿Qué línea marca el compilador?",
-              "explain": "`*x` intenta sacar el valor de detrás de una referencia, y un `T` cualquiera no se puede copiar: error E0507, *cannot move out of `*x`*. Con el límite `T: Display + Copy` la copia es válida.",
+              "explain": "`*x` intenta sacar el valor de detrás de una referencia, y un `T` cualquiera no se puede copiar: error E0507, «cannot move out of `*x` which is behind a shared reference». Con el límite `T: Display + Copy` la copia es válida.",
               "hint": "Mira qué necesita un valor para poder sacarse de una referencia sin quitárselo a su dueño.",
               "code": [
                 "use std::fmt::Display;",

@@ -2579,11 +2579,11 @@
             {
               "kind": "choice",
               "prompt": "¿Cuál de estos lenguajes es libre de contexto pero **no** regular?",
-              "explain": "Un autómata de pila apila dos X por cada a y saca una por cada b. No es regular porque hay que contar sin límite. Las otras opciones son regular (a*b*, cantidad par de a) o ni siquiera libre de contexto (aⁿbⁿcⁿ).",
+              "explain": "Un autómata de pila apila dos X por cada a y saca una por cada b. No es regular porque hay que contar sin límite. Las otras opciones son regular (`a*b*`, cantidad par de a) o ni siquiera libre de contexto (aⁿbⁿcⁿ).",
               "options": [
-                "aⁿb²ⁿ (el doble de b que de a, las a primero)",
+                "aⁿb²ⁿ (el doble de b que de a)",
                 "aⁿbⁿcⁿ",
-                "a*b*",
+                "`a*b*`",
                 "Cadenas con una cantidad par de a"
               ],
               "answer": 0,

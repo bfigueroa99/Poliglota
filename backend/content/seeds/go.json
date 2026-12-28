@@ -465,7 +465,7 @@
             {
               "kind": "input",
               "prompt": "¿Qué imprime? Escribe solo el número.",
-              "explain": "El `for` vacío repite sin parar hasta el `break`. `i` sube de 1 en 1 mientras `i*i` no pase de 50: 7*7 es 49 y sigue; con `i` en 8, 8*8 es 64, el `if` se cumple y el `break` sale. Imprime 8, no 7.",
+              "explain": "El `for` vacío repite sin parar hasta el `break`. `i` sube de 1 en 1 mientras `i*i` no pase de 50: `7*7` es 49 y sigue; con `i` en 8, `8*8` es 64, el `if` se cumple y el `break` sale. Imprime 8, no 7.",
               "hint": "El `break` ocurre cuando `i` ya valió demasiado: pregúntate con qué valor de `i` se cumple la condición.",
               "code": "i := 1\nfor {\n    if i*i > 50 {\n        break\n    }\n    i++\n}\nfmt.Println(i)",
               "answers": [

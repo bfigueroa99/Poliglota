@@ -4673,3 +4673,28 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #461
 - Siguiente: CONTENIDO: en `teoria-de-la-computacion.json`, nivel `pila-y-chomsky`, la opción `a*b*` (y su `explain`) pasa por la cursiva de `ui/Markdown.tsx` y se dibuja «ab»: va entre comillas invertidas. En `bash.json`, `comillas-y-expansion`, «hola mundo» y «hola    mundo» tienen el mismo nombre accesible: un lector de pantalla oye dos opciones iguales. Después, QA: un buscador determinista para la e2e del examen.
+## Loop 306 · QA · 2026-12-28
+- Qué: `Inline` (`ui/Markdown.tsx`) leía como cursiva o negrita el `*` de código escrito sin comillas invertidas, y el jugador veía otra cosa. Se arreglaron seis textos:
+  - Teoría de la computación, `pila-y-chomsky/11`: la opción y el `explain` con `a*b*`, que se dibujaba «ab».
+  - Go, `decidir-y-repetir/11`: «7*7 es 49 … 8*8 es 64» se veía «77 … 88».
+  - Rust, `prestamos/8` y `genericos/9`: los mensajes de rustc se cortaban en el `*` de `*s` y de `*x`. Ahora van entre «» y completos, como los da `rustc`.
+  - Compiladores, `analisis-sintactico/0`: «2 ** 9» abría una negrita que cerraba dentro del código siguiente.
+  - En Bash, `comillas-y-expansion/9`, «hola mundo» y «hola    mundo» tenían el mismo nombre accesible. Ahora las cuatro opciones dicen qué son: «con un solo espacio», «con los cuatro espacios», etc.
+  - En teoría de la computación, la correcta ya no es la más larga: se quitó «las a primero».
+  - Prueba nueva, `frontend/src/ui/Markdown.content.test.tsx`. Pasa por el `Inline` real cada texto de las semillas que la app dibuja con él: consigna, explicación, ayuda, feedback, lineFeedback, opciones (con la regla de `OptionText` sobre las resaltadas), pares, lección y demo. Falla si un énfasis queda pegado a una letra, un número o un paréntesis, si empieza o termina con espacio o si se traga una comilla invertida, y también si dos opciones de un ejercicio suenan igual.
+- Por qué: el «Siguiente» del Loop 305. El parte daba ISSUE solo por el paraguas #207, y la sesión que lanzó esta corrida en paralelo pidió variar, como en el Loop 305.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7138`.
+  - Un script pasó por la regex de `Inline` los 7570 énfasis de todas las semillas y los filtró por contexto pegado. Quedaron los 5 de la primera tanda; el revisor sumó el de compiladores, y el segundo sondeo ya no da ninguno en un texto que se dibuje.
+  - Sin el arreglo, la prueba falla en rust, go, teoria-de-la-computacion y bash, y con la regla nueva también en compiladores. Con el arreglo: `Tests  76 passed (76)`.
+  - Con la herramienta real: `go run` imprime 8; `rustc` da «cannot borrow `*s` as mutable, as it is behind a `&` reference» (E0596) y «cannot move out of `*x` which is behind a shared reference» (E0507); en `bash`, `echo $saludo` da «hola mundo».
+  - Puerta: `verificar: VERDE (143 s)` y, tras la revisión, `verificar: VERDE (138 s)` con `PUERTA VERDE · sello guardado`. La e2e completa con flock, sobre el primer commit: `157 passed (3.6m)`; la revisión no tocó ningún componente. `dev` no avanzó.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`), sin bloqueos. Encontró dos cosas, ya arregladas:
+  - La regla dejaba pasar `2 ** 9` en compiladores; se sumó la regla del espacio o la comilla invertida dentro del énfasis.
+  - La trampa de Bash era la única opción descrita, y eso la delataba.
+  - Menores: no pasar por `Inline` las opciones resaltadas, y aclarar que la prueba no cubre puzzles, talleres ni código del día. `a*b*` queda como la única opción en código de su ejercicio: no delata la correcta.
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, plain-language: los mensajes de rustc se citan enteros, no se reescriben. Saltada: ux-copy (el cambio no trae texto de interfaz).
+- Issues: sin pedidos
+- PR: #462
+- Siguiente: QA: la misma prueba de énfasis para el contenido que vive en el frontend (puzzles, talleres y código del día), que esta no cubre. Después, un buscador determinista para la e2e del examen.
