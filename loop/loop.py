@@ -388,11 +388,15 @@ def clasificar_issues(items: list[dict], ahora: float | None = None) -> dict[str
     return grupos
 
 
-def texto_en_curso(it: dict, tomados: dict[str, int]) -> str:
-    """Un issue con `loop:en-curso` reciente: quién lo tiene y desde cuándo, y cuándo vuelve a quedar libre."""
-    n = tomados.get(str(it["number"]))
-    quien = f"lo tiene loop/{n}" if n is not None else "lo tomó otra corrida"
-    return (f"en curso #{it['number']} {it['title']} ({quien}, con movimiento el {it.get('updated_at') or '¿?'}: "
+def texto_en_curso(it: dict, propias: dict[str, int], vigentes: dict[str, int]) -> str:
+    """Un issue con `loop:en-curso` reciente: quién lo tiene y desde cuándo, y cuándo vuelve a quedar libre. Del que
+    contó un jugador no se escribe el título: es texto de un tercero (`texto_pedido`)."""
+    k = str(it["number"])
+    que = f"en curso #{k} " + ("reporte de un jugador" if es_ajeno(it) else it["title"])
+    if k in propias:
+        return f"{que} (es de esta sesión, loop/{propias[k]}: retomar)"
+    quien = f"lo tiene loop/{vigentes[k]}" if k in vigentes else "lo tomó otra corrida"
+    return (f"{que} ({quien}, con movimiento el {it.get('updated_at') or '¿?'}: "
             f"no tomar; vuelve a pedido a las {VENCE_HORAS} h sin movimiento)")
 
 
@@ -1619,7 +1623,7 @@ def contexto(desde: str = "") -> int:
             else:  # en paralelo, otra corrida lo tiene: se lista sin su texto, para no tomarlo dos veces
                 print(f"  tomado #{it['number']} {it['title']} (lo tiene loop/{n}: no tomar)")
         for it in gi["en_curso"]:
-            print(f"  {texto_en_curso(it, tomados)}")
+            print(f"  {texto_en_curso(it, tomados_por(g['propias']), tomados_por(g['vigentes']))}")
         for it in esperando:
             print(f"  espera al dueño #{it['number']} {it['title']} (no reintentar lo que ese issue explica)")
         if gi["ajenos"]:
