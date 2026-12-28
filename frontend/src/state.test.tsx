@@ -3,7 +3,7 @@
 
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadBundledTrack } from './content';
 import { dayOf, emptyProgress, type Progress } from './core/game';
 import { exerciseKey } from './core/review';
@@ -464,4 +464,50 @@ describe('al volver la conexión, sin cerrar la app (#169)', () => {
     await act(() => new Promise((r) => setTimeout(r, 1000)));
     expect(uploads.map((up) => up.xp)).toEqual(uploads.map(() => 500));
   }, 20_000);
+});
+
+describe('con la app más vieja que el servidor', () => {
+  /** Una pista del servidor con un nivel de esos ejercicios. Cada prueba usa otra: la app guarda la pista en memoria. */
+  async function conNivel(id: string, ejercicios: (deSiempre: object) => object[]) {
+    seedProgress();
+    const t = (await loadBundledTrack(id))!;
+    const known = t.worlds[0].levels[0].exercises.find((ex) => ex.kind === 'choice')!;
+    const nuevo = { ...t.worlds[0].levels[0], id: 'tipo-nuevo', title: 'Con un tipo nuevo', boss: false, exercises: ejercicios({ ...known, prompt: 'De los de siempre' }) };
+    const track = { ...t, worlds: [{ ...t.worlds[0], levels: [nuevo] }] };
+    network.routes = {
+      'GET auth/me/': () => ({ status: 200, json: { user: null } }),
+      'GET csrf/': () => ({ status: 204 }),
+      'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [track] } }),
+      [`GET tracks/${id}/`]: () => ({ status: 200, json: { track } }),
+    };
+  }
+  const delFuturo = { kind: 'holograma', prompt: 'Del futuro', explain: '' };
+
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('un ejercicio de un tipo que no conoce se salta y el nivel se juega', async () => {
+    await conNivel('go', (deSiempre) => [delFuturo, deSiempre]);
+    renderApp('#nivel-go--tipo-nuevo');
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Ir a los ejercicios' }));
+    expect(await screen.findByText('De los de siempre')).toBeInTheDocument();
+    expect(screen.queryByText('Del futuro')).toBeNull();
+    expect(screen.getByRole('button', { name: /Comprobar/ })).toBeInTheDocument();
+  }, 15_000);
+
+  it('un nivel solo con tipos que no conoce pide recargar, también en la prueba para saltar su mundo', async () => {
+    await conNivel('rust', () => [delFuturo]);
+    renderApp('#nivel-rust--tipo-nuevo');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Con un tipo nuevo' })).toBeInTheDocument();
+    expect(screen.getByText(/necesita una versión más nueva/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Recargar' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Volver al mapa' })).toHaveAttribute('href', '#pista-rust');
+    act(() => void (window.location.hash = '#prueba-rust--0'));
+    expect(await screen.findByRole('heading', { level: 1, name: /^Prueba para saltar/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Recargar' })).toBeInTheDocument();
+  }, 15_000);
 });
