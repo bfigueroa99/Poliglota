@@ -1095,6 +1095,28 @@
                 "Rama D: [6, 4]",
                 "Rama B: [5, 9]"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "`minimax([[3, 5], [2, 9], [6, 4]], True)`, con MAX en la raíz, tiene que dar 4, pero da 5. Arregla la línea con el error.",
+              "explain": "En su turno, MAX se queda con el **mayor** valor y MIN, con el menor. La última línea los tiene cambiados: cada MIN toma su hoja más alta (5, 9 y 6) y la raíz, la más baja de esas, 5. Con `max(values) if is_max else min(values)`, los MIN valen 3, 2 y 4, y MAX elige 4.",
+              "hint": "Cuando `is_max` es verdadero, ¿qué hijo le conviene a MAX?",
+              "code": [
+                "def minimax(node, is_max):",
+                "    if isinstance(node, int):",
+                "        return node",
+                "    values = [minimax(child, not is_max) for child in node]",
+                "    return min(values) if is_max else max(values)"
+              ],
+              "answer": 4,
+              "answers": [
+                "return max(values) if is_max else min(values)",
+                "return min(values) if not is_max else max(values)"
+              ],
+              "lineFeedback": {
+                "1": "Está bien: una hoja ya tiene su valor.",
+                "3": "`not is_max` está bien: en el nivel de abajo juega el otro."
+              }
             }
           ]
         },
@@ -2366,6 +2388,38 @@
                 "w -= lr * grad_w",
                 "print(np.mean(((w * x + b) - y) ** 2))"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Los datos siguen `y = 2x + 1`, así que el programa tiene que imprimir `2.0 1.0`, pero imprime `1.67 1.67`. Arregla la línea con el error.",
+              "explain": "La derivada del MSE respecto de `w` lleva el `x` de cada ejemplo, porque en la predicción `w` multiplica a `x`: `2 · mean(error · x)`. Sin él, `w` y `b` reciben el mismo empujón en cada paso y quedan siempre iguales, así que el modelo solo puede probar rectas con `w = b`. Con `grad_w = 2 * np.mean(error * x)` llega a `w = 2` y `b = 1`.",
+              "hint": "En `ŷ = w · x + b`, ¿qué multiplica a `w`?",
+              "code": [
+                "import numpy as np",
+                "",
+                "x = np.array([1.0, 2.0, 3.0])",
+                "y = np.array([3.0, 5.0, 7.0])",
+                "w, b, lr = 0.0, 0.0, 0.1",
+                "for epoch in range(1000):",
+                "    error = (w * x + b) - y",
+                "    grad_w = 2 * np.mean(error)",
+                "    grad_b = 2 * np.mean(error)",
+                "    w -= lr * grad_w",
+                "    b -= lr * grad_b",
+                "print(round(w, 2), round(b, 2))"
+              ],
+              "answer": 7,
+              "answers": [
+                "grad_w = 2 * np.mean(error * x)",
+                "grad_w = 2 * np.mean(x * error)",
+                "grad_w = np.mean(2 * error * x)",
+                "grad_w = 2 * (error * x).mean()",
+                "grad_w = 2 * np.dot(error, x) / len(x)"
+              ],
+              "lineFeedback": {
+                "6": "La predicción menos el valor real está bien: es el error de cada ejemplo.",
+                "9": "Restar está bien: el paso va en contra del gradiente."
+              }
             }
           ]
         },
@@ -3293,6 +3347,31 @@
                 "Calcular la precisión y la exhaustividad con esos conteos",
                 "Calcular F1 = 2 · P · E / (P + E)"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "De los 4 positivos reales, el modelo encontró 2, así que el programa tiene que imprimir `0.67 0.5`, pero imprime `0.67 0.67`. Arregla la línea con el error.",
+              "explain": "La exhaustividad responde «de los positivos reales, cuántos encontró», y los reales que se escaparon son los **falsos negativos**: `VP / (VP + FN)` = 2 / 4 = 0,5. Con `fp` en el denominador, la línea calcula otra vez la precisión, que mira las alarmas falsas: 2 / 3.",
+              "hint": "¿Qué conteo suma los positivos reales que el modelo no marcó?",
+              "code": [
+                "y_true = [1, 1, 1, 0, 0, 1]",
+                "y_pred = [1, 0, 1, 1, 0, 0]",
+                "tp = sum(1 for t, p in zip(y_true, y_pred) if t == 1 and p == 1)",
+                "fp = sum(1 for t, p in zip(y_true, y_pred) if t == 0 and p == 1)",
+                "fn = sum(1 for t, p in zip(y_true, y_pred) if t == 1 and p == 0)",
+                "precision = tp / (tp + fp)",
+                "recall = tp / (tp + fp)",
+                "print(round(precision, 2), round(recall, 2))"
+              ],
+              "answer": 6,
+              "answers": [
+                "recall = tp / (tp + fn)",
+                "recall = tp / (fn + tp)"
+              ],
+              "lineFeedback": {
+                "3": "Está bien: un falso positivo es un 0 real que el modelo marcó como 1.",
+                "5": "La precisión está bien: de lo que marcó, cuánto lo era."
+              }
             }
           ]
         },
@@ -4253,6 +4332,37 @@
               "lineFeedback": {
                 "2": "El escalón (1 si z > 0, 0 si no) es correcto.",
                 "4": "Esos pesos y ese sesgo son los de la compuerta AND: el problema está en la función."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que aprender la compuerta OR e imprimir `[0, 1, 1, 1]`, pero imprime `[0, 0, 0, 0]`. Arregla la línea con el error.",
+              "explain": "La regla del perceptrón usa `y − ŷ`: si debía dar 1 y dio 0, el error es +1 y los pesos suben hasta encenderlo. Con `ŷ − y` el signo se invierte y cada corrección empuja hacia el lado equivocado: los pesos bajan y la neurona no se enciende nunca. Con `error = y - perceptron(x, w, b)` aprende OR.",
+              "hint": "Si la neurona dio 0 y debía dar 1, ¿los pesos tienen que subir o bajar?",
+              "code": [
+                "def perceptron(x, w, b):",
+                "    z = w[0] * x[0] + w[1] * x[1] + b",
+                "    return 1 if z > 0 else 0",
+                "",
+                "datos = [((0, 0), 0), ((0, 1), 1), ((1, 0), 1), ((1, 1), 1)]",
+                "w, b, lr = [0.0, 0.0], 0.0, 0.1",
+                "for epoch in range(20):",
+                "    for x, y in datos:",
+                "        error = perceptron(x, w, b) - y",
+                "        w[0] += lr * error * x[0]",
+                "        w[1] += lr * error * x[1]",
+                "        b += lr * error",
+                "print([perceptron(x, w, b) for x, _ in datos])"
+              ],
+              "answer": 8,
+              "answers": [
+                "error = y - perceptron(x, w, b)",
+                "error = -(perceptron(x, w, b) - y)"
+              ],
+              "lineFeedback": {
+                "1": "La suma ponderada más el sesgo está bien.",
+                "9": "Multiplicar por la entrada está bien: si `x[0]` es 0, ese peso no influyó y no cambia.",
+                "11": "Mover el sesgo con el error está bien: es la regla del perceptrón."
               }
             }
           ]

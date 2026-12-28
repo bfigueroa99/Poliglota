@@ -862,6 +862,30 @@
                 "2": "La condición está bien.",
                 "3": "Devolver `True` al encontrar un cero es correcto."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`todos_aprobados` tiene que decir si **todas** las notas son 4 o más: con `[5, 6]` tiene que dar `True` y con `[2, 3]`, `False`, pero da lo contrario. Arregla la línea con el error.",
+              "explain": "Para refutar un «para todo» basta un contraejemplo: una nota bajo 4. El `if` busca lo contrario, una nota que **sí** aprobó, y con la primera devuelve `False`. La condición tiene que ser la negación de «aprobó», `n < 4`, porque `¬∀n (n ≥ 4) ≡ ∃n (n < 4)`. Con la lista vacía da `True`: no hay contraejemplo.",
+              "hint": "¿Qué nota basta para decir que **no** todas aprobaron?",
+              "code": [
+                "def todos_aprobados(notas):",
+                "    for n in notas:",
+                "        if n >= 4:",
+                "            return False",
+                "    return True"
+              ],
+              "answer": 2,
+              "answers": [
+                "if n < 4:",
+                "if not n >= 4:",
+                "if 4 > n:",
+                "if not (n >= 4):"
+              ],
+              "lineFeedback": {
+                "1": "Recorrer todas las notas está bien: el contraejemplo puede estar en cualquier lugar.",
+                "4": "Devolver `True` al final está bien: si el ciclo termina sin contraejemplo, todas cumplen."
+              }
             }
           ]
         },
@@ -1815,6 +1839,33 @@
                 "2": "Muchas relaciones entre personas no cumplen las tres propiedades.",
                 "3": "Sí suele ser simétrica; el fallo está en otra propiedad."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`es_inyectiva(lambda x: x * x, [-2, 2])` tiene que dar `False`, porque −2 y 2 tienen la misma imagen (4), pero da `True`. Arregla la línea con el error.",
+              "explain": "Inyectiva quiere decir que dos entradas distintas nunca comparten imagen, así que lo que hay que recordar son las **imágenes** ya vistas. La línea guarda la entrada `x` en vez de la imagen `y`: con −2 guarda −2, y cuando 2 da 4 otra vez, el 4 no está en `vistas`. Con `vistas.add(y)`, el segundo 4 se reconoce y la función devuelve `False`.",
+              "hint": "¿Qué tienen que compartir dos elementos para que la función no sea inyectiva: la entrada o la imagen?",
+              "code": [
+                "def es_inyectiva(f, dominio):",
+                "    vistas = set()",
+                "    for x in dominio:",
+                "        y = f(x)",
+                "        if y in vistas:",
+                "            return False",
+                "        vistas.add(x)",
+                "    return True"
+              ],
+              "answer": 6,
+              "answers": [
+                "vistas.add(y)",
+                "vistas.add(f(x))",
+                "vistas |= {y}"
+              ],
+              "lineFeedback": {
+                "1": "Empezar con un conjunto vacío está bien: todavía no se vio ninguna imagen.",
+                "3": "Calcular la imagen de cada `x` está bien.",
+                "7": "Devolver `True` al final está bien: si ninguna imagen se repitió, es inyectiva."
+              }
             }
           ]
         },
@@ -2749,6 +2800,30 @@
                 "468,000",
                 "468 000"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "`podios(8, 3)` tiene que contar los podios de 3 entre 8 corredores (336), pero da 512. Arregla la línea con el error.",
+              "explain": "Un corredor no puede estar dos veces en el podio, así que cada puesto tiene una opción menos que el anterior: 8 · 7 · 6 = 336. Multiplicar siempre por `n` cuenta como si se pudiera repetir, 8 · 8 · 8 = 512, que es la cuenta de un PIN. Con `total *= n - i`, las vueltas multiplican por 8, 7 y 6.",
+              "hint": "Si el ganador ya subió al primer puesto, ¿cuántos quedan para el segundo?",
+              "code": [
+                "def podios(n, k):",
+                "    total = 1",
+                "    for i in range(k):",
+                "        total *= n",
+                "    return total"
+              ],
+              "answer": 3,
+              "answers": [
+                "total *= n - i",
+                "total *= (n - i)",
+                "total = total * (n - i)",
+                "total = (n - i) * total"
+              ],
+              "lineFeedback": {
+                "1": "Empezar en 1 está bien: es el neutro de la multiplicación.",
+                "2": "`range(k)` está bien: hay k puestos, uno por vuelta."
+              }
             }
           ]
         },
@@ -4418,6 +4493,26 @@
                 "Prueba 5 y 7: los restos son 1 y 3",
                 "Ningún divisor hasta 10: 101 es primo"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "`mcd(84, 36)` tiene que dar 12, pero da 18. Arregla la línea con el error.",
+              "explain": "Euclides cambia el par `(a, b)` por `(b, a % b)`: el divisor y el **resto** de la división. `a // b` es el cociente, que no tiene por qué dividir a nadie: de (84, 36) pasa a (36, 2) en vez de (36, 12). Con `%`, el par sigue a (36, 12) y a (12, 0), y el mcd es 12.",
+              "hint": "En `84 = 2 · 36 + 12`, ¿cuál de los dos números, el 2 o el 12, sigue en el algoritmo?",
+              "code": [
+                "def mcd(a, b):",
+                "    while b != 0:",
+                "        a, b = b, a // b",
+                "    return a"
+              ],
+              "answer": 2,
+              "answers": [
+                "a, b = b, a % b"
+              ],
+              "lineFeedback": {
+                "1": "Seguir mientras `b` no sea 0 está bien: el algoritmo termina cuando el resto da 0.",
+                "3": "Devolver `a` está bien: cuando el resto da 0, el último divisor quedó en `a`."
+              }
             }
           ]
         },
