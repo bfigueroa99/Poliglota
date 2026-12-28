@@ -8138,3 +8138,33 @@ describe('r<CR> en normal corre la última selección como un Enter, comparado c
     expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
   });
 });
+
+describe('la columna deseada tras `r<CR>` sin nada después, comparada con Vim 9.1 (#207)', () => {
+  // `nv_replace` mete el Enter por `edit()`: la línea nueva toma la sangría de `autoindent`, que se borra al salir si no
+  // queda nada después, y el cursor pasa a la columna 0. Como tras `A<CR><Esc>` (`ins_esc`), la columna deseada queda
+  // donde terminaba esa sangría: `j` y `k` vuelven ahí. Comparado con `ai`, `et`, `sw=4` y `backspace=indent,eol,start`.
+  it.each<[string, string, string, Pos]>([
+    ['    abc def\nxxxxxxxxxx', '$r<CR>k', '    abc de\n\nxxxxxxxxxx', [0, 4]],
+    ['    abc def\nxxxxxxxxxx', '$r<CR>j', '    abc de\n\nxxxxxxxxxx', [2, 4]],
+    ['    abc def\nxxxxxxxxxx', '$r<C-j>k', '    abc de\n\nxxxxxxxxxx', [0, 4]],
+    ['    abc def\nxxxxxxxxxx', '$h2r<CR>k', '    abc d\n\nxxxxxxxxxx', [0, 4]],
+    ['    abc def\nxxxxxxxxxx', '$r<CR>.k', '    abc de\n\nxxxxxxxxxx', [0, 4]],
+    ['    abc def\nxxxxxxxxxx', '$r<CR><Up>', '    abc de\n\nxxxxxxxxxx', [0, 4]],
+    ['    abc def\nxxxxxxxxxx', '$r<CR>gj', '    abc de\n\nxxxxxxxxxx', [2, 4]],
+    ['    abc def\nxxxxxxxxxx', '$r<CR>lk', '    abc de\n\nxxxxxxxxxx', [0, 4]],
+    // La línea de arriba queda solo con la sangría: `k` cae en su último espacio.
+    ['    a\n', '^r<CR>k', '    \n\n', [0, 3]],
+    ['  ab\nxxxxxxxx', '$h2r<CR><Down>', '  \n\nxxxxxxxx', [2, 2]],
+    // Los espacios que siguen tampoco cuentan como algo después; la columna es la de la pantalla (un emoji ocupa dos).
+    ['  abc   \nxxxxxxxx', '$2hr<C-j>k', '  abc\n\nxxxxxxxx', [0, 2]],
+    ['      é😀 x\nxxxxxxxxxxxx', '$r<CR>j', '      é😀 \n\nxxxxxxxxxxxx', [2, 6]],
+    // Controles: algo después, sin sangría, una línea partida con texto a los dos lados y deshacer.
+    ['    abc def\nxxxxxxxxxx', '$hr<CR>k', '    abc d\n    f\nxxxxxxxxxx', [0, 4]],
+    ['abc def\nxxxxxxxxxx', '$r<CR>j', 'abc de\n\nxxxxxxxxxx', [2, 0]],
+    ['    abc def\nxxxxxxxxxx', 'wr<CR>k', '    \n    bc def\nxxxxxxxxxx', [0, 3]],
+    ['    abc def\nxxxxxxxxxx', '$r<CR>uk', '    abc def\nxxxxxxxxxx', [0, 10]],
+  ])('%j + %s', (text, keys, after, end) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
+  });
+});

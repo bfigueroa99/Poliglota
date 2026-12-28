@@ -3601,6 +3601,10 @@ export class Vim {
     const mark = indent && after.length === 1 && after < '\x80' ? indent.length + 1 : indent.length;
     this.insertMark = [this.row + 1, mark];
     this.setCursor([this.row + 1, Math.max(0, mark - 1)]);
+    // Sin nada después, la sangría que puso `autoindent` se borra al salir y el cursor pasa a la columna 0, pero la
+    // columna deseada queda donde terminaba esa sangría, como tras `A<CR><Esc>` (`ins_esc`, ver `finishInsert`):
+    // `$r<CR>k` sobre `    abc def` vuelve a la columna 4 (#207).
+    if (!after) this.want = screenAt(before, indentOf(before).length);
     this.emptyDelete = 'undo';
   }
 
