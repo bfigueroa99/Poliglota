@@ -14,9 +14,9 @@ y una fábrica que armas con código, en el lenguaje que quieras), talleres para
 labs, una certificación por pista con examen y certificado verificable, temas, una mascota con accesorios para personalizarla,
 medallas por pista, monedas con una tienda, cuentas y un ranking semanal.
 
-Contenido: 36 pistas, 162 mundos, 635 niveles y 7241 ejercicios (95 de ellos, trampas), con más de 9500 explicaciones
+Contenido: 36 pistas, 162 mundos, 635 niveles y 7259 ejercicios (95 de ellos, trampas), con más de 9500 explicaciones
 para las respuestas equivocadas típicas. El inicio agrupa las pistas en tres secciones: herramientas, lenguajes y
-ciencias de la computación (18 pistas, 296 niveles y 3391 ejercicios).
+ciencias de la computación (18 pistas, 296 niveles y 3404 ejercicios).
 
 ## Cómo se juega
 
@@ -25,7 +25,8 @@ ciencias de la computación (18 pistas, 296 niveles y 3391 ejercicios).
   sus variables, una terminal, una consulta filtrando su tabla, o piezas y mensajes que viajan (una red, un árbol, un
   autómata). Se reproduce sola, se pausa y se recorre paso a paso.
 - **Ejercicios**: elegir la respuesta, completar el código, predecir la salida, ordenar líneas, emparejar cada término
-  con su pareja (por ahora, en el primer mundo de Git), encontrar la línea con el error, **retos en un editor Vim de verdad** dentro de la app (con el par de teclas, como en el golf; resuelto
+  con su pareja (en el primer mundo de Git y en un nivel de cada mundo de Ética y profesión, IHC y Teoría de la
+  computación), encontrar la línea con el error, **retos en un editor Vim de verdad** dentro de la app (con el par de teclas, como en el golf; resuelto
   sobre el par sin ver la solución, tus teclas se muestran junto a una solución y se marca dónde se separan) y
   **mecanografía** con un teclado en pantalla que muestra qué dedo usar, en la distribución de Latinoamérica o la de
   España (se elige junto al teclado o en los ajustes del perfil, y viaja con el progreso; las lecciones nombran las

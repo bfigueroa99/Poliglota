@@ -1094,6 +1094,30 @@
                 "2": "Es cierta: cualquier cantidad de letras, cada una a o b.",
                 "3": "Es cierta: dos a y luego una b."
               }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada expresión regular con las cadenas sobre `{a, b}` que describe.",
+              "explain": "`(a|b)*b` deja cualquier cosa delante y obliga a terminar en b; `b(a|b)*` obliga a empezar con b. `a*b*` pone todas las a antes que todas las b, así que nunca aparece `ba`. `(aa)*` repite el par `aa`: ε, aa, aaaa…",
+              "hint": "Fíjate dónde queda lo fijo: antes o después de la estrella.",
+              "pairs": [
+                [
+                  "`(a|b)*b`",
+                  "las que terminan en b"
+                ],
+                [
+                  "`b(a|b)*`",
+                  "las que empiezan con b"
+                ],
+                [
+                  "`a*b*`",
+                  "las que no tienen ninguna a después de una b"
+                ],
+                [
+                  "`(aa)*`",
+                  "las que no tienen b y tienen una cantidad par de a"
+                ]
+              ]
             }
           ]
         },
@@ -2568,6 +2592,30 @@
                 "2": "Es regular: un autómata finito con dos estados la reconoce, sin pila.",
                 "3": "Es regular: dos estados (par e impar) bastan."
               }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada clase de la jerarquía de Chomsky con la máquina que la reconoce.",
+              "explain": "El autómata finito no tiene más memoria que sus estados: alcanza para los regulares. La pila sin límite le da la memoria para los libres de contexto, como aⁿbⁿ. El autómata linealmente acotado es una máquina de Turing que solo usa las celdas de la entrada, y la máquina de Turing, sin ese límite, reconoce los recursivamente enumerables.",
+              "hint": "Cada clase contiene a la de abajo: la más grande necesita la máquina más poderosa.",
+              "pairs": [
+                [
+                  "regulares",
+                  "autómata finito"
+                ],
+                [
+                  "libres de contexto",
+                  "autómata de pila"
+                ],
+                [
+                  "sensibles al contexto",
+                  "autómata linealmente acotado"
+                ],
+                [
+                  "recursivamente enumerables",
+                  "máquina de Turing"
+                ]
+              ]
             }
           ]
         },
@@ -3871,6 +3919,26 @@
                 "0": "Es la firma de la función: no hace nada que se pueda colgar.",
                 "2": "Buscar un texto dentro de una cadena ya calculada siempre termina."
               }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada pregunta sobre un programa `p` cualquiera con lo que se sabe de ella.",
+              "explain": "Imprimir algo es una propiedad de lo que el programa hace, y no es trivial (unos programas imprimen y otros no): por el teorema de Rice, ningún algoritmo la decide para todos. Con un tope de pasos basta ejecutar hasta ahí y mirar. Contar líneas mira el texto del programa, no lo que hace.",
+              "hint": "Rice habla de lo que un programa hace, no de cómo está escrito.",
+              "pairs": [
+                [
+                  "«¿`p` imprime algo alguna vez?»",
+                  "indecidible: es una propiedad no trivial de lo que hace"
+                ],
+                [
+                  "«¿`p` termina en menos de un millón de pasos?»",
+                  "decidible: se ejecuta hasta ese tope y se mira"
+                ],
+                [
+                  "«¿el código de `p` tiene más de 100 líneas?»",
+                  "decidible: depende de cómo está escrito"
+                ]
+              ]
             }
           ]
         },
@@ -5268,6 +5336,30 @@
                 "1": "Es verdad: 2-SAT está en P.",
                 "3": "Es una buena estrategia: los solucionadores de SAT resuelven muchos casos grandes en la práctica."
               }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada forma de enfrentar un problema NP-completo con lo que entrega.",
+              "explain": "Con una entrada chica, probar todo es viable: 2²⁰ subconjuntos se revisan en una fracción de segundo. Un caso especial, como 2-SAT, puede estar en P. La aproximación de las cámaras nunca usa más del doble de cámaras que la mejor solución: esa es su garantía. «Ve siempre al cliente más cercano» suele andar bien, pero no promete nada.",
+              "hint": "La diferencia entre las dos últimas es si prometen algo.",
+              "pairs": [
+                [
+                  "casos pequeños",
+                  "una solución exacta que prueba todo, viable solo con pocos elementos"
+                ],
+                [
+                  "casos especiales",
+                  "una solución exacta y rápida, solo para una versión más fácil"
+                ],
+                [
+                  "aproximación",
+                  "una solución quizás peor que la óptima, pero con garantía"
+                ],
+                [
+                  "heurística",
+                  "una solución buena en la práctica, sin garantía"
+                ]
+              ]
             }
           ]
         },
@@ -6353,6 +6445,30 @@
                 "1": "H|1⟩ = (|0⟩ − |1⟩)/√2, así que el signo menos del segundo término es correcto.",
                 "3": "Las probabilidades son los cuadrados de las amplitudes: 1/2 para 00 y 1/2 para 11, aunque una amplitud sea negativa."
               }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada compuerta cuántica con lo que le hace al estado.",
+              "explain": "`X` es el NOT de un qubit. `H` crea una superposición pareja, y aplicada dos veces se deshace: las dos contribuciones a |1⟩ llegan con signos opuestos y se cancelan. `CNOT` actúa sobre dos qubits: invierte el objetivo solo cuando el control es 1, así que |10⟩ pasa a |11⟩.",
+              "hint": "Solo una actúa sobre dos qubits a la vez.",
+              "pairs": [
+                [
+                  "`X`",
+                  "cambia |0⟩ por |1⟩ y |1⟩ por |0⟩"
+                ],
+                [
+                  "`H`",
+                  "lleva |0⟩ a (|0⟩ + |1⟩)/√2"
+                ],
+                [
+                  "`H` y después `H`",
+                  "devuelve el estado con que empezó"
+                ],
+                [
+                  "`CNOT`",
+                  "invierte el objetivo solo si el control vale 1"
+                ]
+              ]
             }
           ]
         },

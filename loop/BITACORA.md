@@ -4479,3 +4479,23 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #441
 - PR: #453
 - Siguiente: ISSUE: una tanda secuencial de Compuertas (flip-flop, registro), si el dueño acepta las tarjetas en vez de la cuadrícula.
+
+## Loop 298 · ISSUE · 2026-12-28
+- Qué: primera tanda de #440. 13 ejercicios `match` (emparejar), uno por mundo, al final del nivel cuya lección enseña cada par (nunca en el jefe):
+  - Ética y profesión: `marcos-eticos`, `anonimizar`, `patentes-marcas-ia`, `sesgo-algoritmico`.
+  - IHC: `heuristicas-nielsen`, `memoria-hick-fitts`, `wcag-y-pour`, `investigar-con-usuarios`.
+  - Teoría de la computación: `expresiones-regulares`, `pila-y-chomsky`, `detencion-y-rice`, `problemas-dificiles`, `compuertas-y-entrelazamiento`.
+  - README recontado: decía 7241 ejercicios y había 7246 (el Loop del #439 no sumó sus cinco); ahora 7259, y 3404 en ciencias de la computación. `docs/DISEÑO.md` dice qué falta.
+- Por qué: #440, pedido del dueño (turno ISSUE, el primero del parte).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7133`.
+  - Regex con `python3 -I` y `re.fullmatch` contra todas las cadenas sobre {a, b} de hasta 8 letras: cada una calza con una sola descripción. X, H, H·H y CNOT con sus matrices.
+  - Un script confirmó que ninguna derecha repite una palabra (de más de 3 letras) de su izquierda.
+  - `npx vitest run src/content/content.test.ts` → `Tests 52 passed (52)`.
+  - Puerta: `verificar: VERDE (146 s)` y, tras la revisión, `verificar: VERDE (156 s)`, las dos con `PUERTA VERDE · sello guardado`. `dev` no avanzó. Sin e2e: no cambia ninguna pantalla (el revisor midió 320 px sin desborde).
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Las 13 matrices tienen una sola solución, las regex y las compuertas están bien, sin desborde a 320 px y los conteos coinciden. Tres menores de texto, arreglados: la derecha de «casos pequeños» era un sinónimo de su izquierda; las consignas de `memoria-hick-fitts` y de las compuertas no se entendían solas en el repaso; «en él» pasó a «en esa persona».
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, plain-language (frases cortas y una idea por derecha, todas de la misma forma); saltada typescript-patterns (sin TypeScript en el cambio).
+- Issues: Refs #440
+- PR: #454
+- Siguiente: ISSUE: segunda tanda de #440 (Git, los mundos que faltan, Docker y Kubernetes). Para probar un `match` en la ronda 2 hace falta un nivel con `mastery: 1`.

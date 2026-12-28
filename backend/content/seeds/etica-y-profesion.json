@@ -312,6 +312,26 @@
                 "0": "Es correcta: el consecuencialismo mira a todos los afectados, incluidos los repartidores.",
                 "4": "Es correcta: los tres marcos apuntan a lo mismo en este caso."
               }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada marco ético con la pregunta que se hace ante una decisión.",
+              "explain": "El consecuencialismo mira el resultado: pesa los daños y los beneficios de todos los afectados. La deontología mira los deberes y los derechos, aunque el resultado convenga. La ética de la virtud pregunta qué haría una buena profesional. Los dos primeros se confunden: uno mira lo que pasa después; el otro, lo que se debe antes de ver el resultado.",
+              "hint": "Uno mira el resultado, otro los derechos y otro a quien decide.",
+              "pairs": [
+                [
+                  "consecuencialismo",
+                  "¿qué daños y beneficios trae, y para quién?"
+                ],
+                [
+                  "deontología",
+                  "¿qué derechos o reglas están en juego, convenga o no?"
+                ],
+                [
+                  "ética de la virtud",
+                  "¿qué haría una profesional honesta, prudente y competente?"
+                ]
+              ]
             }
           ]
         },
@@ -2201,6 +2221,30 @@
                 "Si k es muy bajo, agrupar más o quitar las filas únicas",
                 "Publicar la tabla"
               ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada forma de preparar los datos de un paciente con lo que logra.",
+              "explain": "Seudonimizar deja una tabla para volver a la persona: los datos siguen siendo personales. Anonimizar no tiene vuelta atrás, y por eso es tan difícil. Generalizar la edad en rangos hace que cada combinación se repita más, y sube k. El hash de un RUT sin un secreto se recalcula para cada RUT posible, así que no oculta a nadie.",
+              "hint": "Solo una de estas no deja ninguna forma de volver a la persona.",
+              "pairs": [
+                [
+                  "seudonimizar",
+                  "cambia el RUT por un código, y una tabla guardada aparte permite volver"
+                ],
+                [
+                  "anonimizar",
+                  "hace, sin vuelta atrás, que ya no se pueda identificar a nadie"
+                ],
+                [
+                  "generalizar la edad",
+                  "cambia `34` por `30-39`: sube k, a costa de detalle"
+                ],
+                [
+                  "guardar `sha256(rut)` sin un secreto",
+                  "parece oculto, pero se revierte probando cada valor posible"
+                ]
+              ]
             }
           ]
         },
@@ -3448,6 +3492,30 @@
                 "2": "Una patente hay que pedirla y se obtiene publicando la invención; no se obtiene sola por filtrarse.",
                 "3": "El derecho de autor puede proteger el texto, pero ya no hay nada en reserva: lo que valía era que no se conociera."
               }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada protección con lo que protege.",
+              "explain": "La patente protege una invención, hay que pedirla y dura en general 20 años. La marca protege el nombre o el logo: por eso un fork a veces tiene que cambiar de nombre. El secreto comercial no se registra y se pierde si se hace público. El derecho de autor protege el código concreto, no la idea, y nace solo, sin registro.",
+              "hint": "Una de estas no se registra y se pierde si se hace pública.",
+              "pairs": [
+                [
+                  "patente",
+                  "una invención nueva, por un tiempo limitado, si se pide y se obtiene"
+                ],
+                [
+                  "marca",
+                  "el nombre o el logo que distingue un producto"
+                ],
+                [
+                  "secreto comercial",
+                  "información que vale mientras no se haga pública"
+                ],
+                [
+                  "derecho de autor",
+                  "el código concreto que alguien escribió, desde que lo escribe"
+                ]
+              ]
             }
           ]
         },
@@ -4002,6 +4070,30 @@
                 "2": "Es una alerta, no una sentencia: puede haber una explicación legítima, y por eso se investiga.",
                 "3": "Justo para eso se usan tasas y no cantidades: se pueden comparar grupos de distinto tamaño."
               }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada fuente de sesgo con el modelo que la sufre.",
+              "explain": "Datos históricos: el modelo imita decisiones pasadas y hereda sus injusticias. Representación: un grupo aparece poco en los datos y el modelo se equivoca más con él. Variable proxy: quitar el atributo no basta si otra columna lo delata. Etiqueta engañosa: el modelo aprende lo que mide la etiqueta (el gasto), no lo que se quería medir (la necesidad).",
+              "hint": "La etiqueta es lo que el modelo aprende a predecir.",
+              "pairs": [
+                [
+                  "datos históricos",
+                  "copia diez años de decisiones de contratación, con sus injusticias"
+                ],
+                [
+                  "representación",
+                  "vio pocas caras de piel oscura y se equivoca más con ellas"
+                ],
+                [
+                  "variable proxy",
+                  "no recibe el origen de nadie, pero lo deduce de la comuna"
+                ],
+                [
+                  "etiqueta engañosa",
+                  "mide cuánta atención necesita alguien por cuánto se gastó en esa persona"
+                ]
+              ]
             }
           ]
         },
