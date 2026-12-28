@@ -4633,3 +4633,27 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #436
 - PR: #459
 - Siguiente: ISSUE #207. Sobre Java quedan hilos y concurrencia, y en streams `flatMap`, `reduce` y más `Collectors`.
+
+## Loop 304 · ISSUE · 2026-12-28
+- Qué: `<C-r>` vuelve a la primera línea que guardó el cambio (`u_save` de Vim) también en `dd`, `o`, `O`, `p`, `P`, `:d`, `:t`, un Enter y `:m` hacia arriba, no solo en `J`. `joinFrom` pasa a `savedFrom`: lo anota `splice` (y `:m` su destino) con la fila más alta y cuántas líneas quedan ahí. El paso guarda eso como `from` y `fromSize` (el `newsize` de la entrada de Vim). `redoCursor` vuelve al cursor guardado si cae en `[from-1, from+fromSize]`, aunque esas líneas sean iguales a las de al lado. `feed` olvida lo anotado si ningún paso lo tomó. Antes, `jddu<C-r>` sobre «\n\n\n» daba [2,0] y Vim da [1,0].
+  - Frontera: una línea de `:` con varios comandos (`|`) se queda como en `dev`, con `plainFrom`: solo la línea de un `J` o la cima de un bloque. Vim lleva una entrada por cada `u_save`.
+- Por qué: #207, el «Siguiente» del Loop 292 (llevar el `from` de `u_save` a `dd`, `o`, `p`, `:d` y `:m`).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7137`.
+  - Los tres casos del «Siguiente», con `loop.py vim`:
+    - `jddu<C-r>`: [1,0];
+    - `:3,4j|u<CR>:6m0<CR>u<C-r>`: [0,0];
+    - `o<Esc>ku<C-r>` sobre «\n\n\n\n»: [0,0]. La entrada del Loop 292 decía [4,0], pero con ese texto Vim da [0,0].
+  - Test nuevo en `engine.test.ts` con 28 casos de `loop.py vim --casos`. Sin el cambio fallan 24: el primero es `jddu<C-r>`, que daba [2,0]. `npx vitest run src/vim/`: pasan 4463.
+  - Comparado al azar con Vim en 9 baterías (13 050 casos: tres de esta corrida y seis del revisor, entre ellas cadenas con `|`): de 2590 casos distintos en `dev` quedan 1544, y ninguno empeora.
+  - Puerta: `verificar: VERDE (133 s)` con `PUERTA VERDE · sello guardado`; tras la revisión, `verificar: VERDE (142 s)`. `dev` no avanzó. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Con 5500 casos de su propio generador, los comandos solos no empeoraban. Encontró una regresión en las líneas de `:` con `|`: juntar en un rango lo que guardó cada comando, con `:>` y `:<`, que guardan sin `splice`, daba otra fila. En 800 cadenas al azar mejoraban 76 y empeoraban 17. Tres casos:
+  - `2G:5t5|2d<CR>3Gu<C-r>`: Vim [1,0];
+  - `4G:>|2d<CR>6Gu<C-r>`: Vim [2,0];
+  - `3G:4m0|5t$<CR>u3G<C-r>`: Vim [0,0].
+  - Se arregló volviendo a lo de `dev` en esas líneas, y los tres casos entraron a la prueba. Menor: `j:m0<CR>ku<C-r>` ya pasaba en `dev`; se sacó, y el conteo es 24, no 25.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, error-handling: su regla de no tragarse un error en silencio llevó a que `feed` olvide a propósito, y con comentario, lo anotado que ningún paso tomó. Saltada: security-review (el cambio es del motor, sin cuentas ni código de la persona).
+- Issues: Refs #207
+- PR: #460
+- Siguiente: VIM (#207): guardar en el paso el `uh_cursor` de Vim aparte del cursor que deja `u` (`exUndoAt`). Con eso se arreglan `:m` hacia abajo y `:t` con el cursor lejos: `G:1,2m4<CR>ggu<C-r>` sobre `x` ×5 da [4,0] en Vim y [0,0] en el motor. Después, una entrada por cada `u_save` para las líneas de `:` con `|`.

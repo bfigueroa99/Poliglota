@@ -1111,6 +1111,51 @@ describe('borrar, cambiar y copiar', () => {
     }
   });
 
+  it('rehacer un dd, o, p, :d, :t o :m sobre líneas iguales vuelve a la primera que guardó, como u_undoredo (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. Cada cambio guarda desde su primera línea (`u_save`): la que borra `dd` o `:d`,
+    // la que agrega `o`, `O`, `p`, `P`, `:t` o un Enter, y la de destino de `:m` hacia arriba. Si esas líneas son iguales a
+    // las de al lado, buscar la primera distinta caía más abajo, y `<C-r>` no volvía al cursor de antes del cambio.
+    const cases: [string, string, string, Pos][] = [
+      ['\n\n\n', 'jddu<C-r>', '\n\n', [1, 0]],
+      ['\n\n\n', 'kddGu<C-r>', '\n\n', [0, 0]],
+      ['\nb\n\n\n\n', '2j2ddu<C-r>', '\nb\n\n', [2, 0]],
+      ['\n\n', ':d<CR>u<C-r>', '\n', [0, 0]],
+      ['\n\n\n', 'k:d<CR>Gu<C-r>', '\n\n', [0, 0]],
+      ['\n\n\n\n', 'o<Esc>ku<C-r>', '\n\n\n\n\n', [0, 0]],
+      ['\n\n\n', 'jo<Esc>2ku<C-r>', '\n\n\n\n', [1, 0]],
+      ['\n\n\n\n', 'O<Esc>wu<C-r>', '\n\n\n\n\n', [0, 0]],
+      ['\n\n\n\na', 'jjO<Esc>ku<C-r>', '\n\n\n\n\na', [2, 0]],
+      ['a\n\n', 'A<CR><Esc>2ku<C-r>', 'a\n\n\n', [0, 0]],
+      ['b\n  x\na\nb', 'yjPu<C-r>', 'b\n  x\nb\n  x\na\nb', [0, 0]],
+      ['  x\na', 'yjP$u<C-r>', '  x\na\n  x\na', [0, 0]],
+      ['\n\n', 'jyjpggu<C-r>', '\n\n\n\n', [1, 0]],
+      ['\n', 'yy3pGu<C-r>', '\n\n\n\n', [0, 0]],
+      ['a\na\na', 'yyPjju<C-r>', 'a\na\na\na', [0, 0]],
+      ['\n\n\n\n', 'yypjjuu<C-r><C-r>', '\n\n\n\n\n', [0, 0]],
+      ['\n\n\n\n', 'jjddo<Esc>ku<C-r>', '\n\n\n\n', [2, 0]],
+      ['\n\nb\n\na', ':t0<CR>2ku<C-r>', '\n\n\nb\n\na', [0, 0]],
+      ['\na\n\n\nab cd', '2j:t.<CR>Gugg<C-r>', '\na\n\n\n\nab cd', [2, 0]],
+      // `:m` hacia arriba guarda primero el destino, con las líneas que entran: `<C-r>` vuelve al cursor si cae ahí.
+      ['\n\n\n\n\n', ':3,4j|u<CR>:6m0<CR>u<C-r>', '\n\n\n\n\n', [0, 0]],
+      ['\n\n\n\n\n', 'G:m0<CR>Gu<C-r>', '\n\n\n\n\n', [0, 0]],
+      // Dentro de `:normal` y de una macro, igual.
+      ['b\na\n\n\na', ':2,3normal o<CR>ju<C-r>', 'b\na\n\n\n\n\na', [1, 0]],
+      ['b\na\n\na\n', 'k:normal dd<CR>yjP2kuj<C-r>', 'a\n\na\n\na\n', [0, 0]],
+      ['\n\n\n\n', 'jqqddq@qGu<C-r>', '\n\n', [1, 0]],
+      // Lo que ya coincidía: `:m` hacia abajo con líneas distintas.
+      ['a\nb\nc', ':1m$<CR>u<C-r>', 'b\nc\na', [0, 0]],
+      // Frontera: una línea de `:` con varios comandos (`|`) no junta lo guardado por cada uno, como hace Vim con una
+      // entrada por `u_save`; queda como antes.
+      ['b\n\nb\n\nb\n', '2G:5t5|2d<CR>3Gu<C-r>', 'b\nb\n\nb\nb\n', [1, 0]],
+      ['b\n\n\n', '4G:>|2d<CR>6Gu<C-r>', 'b\n\n', [2, 0]],
+      ['a\nx\na\n\n', '3G:4m0|5t$<CR>u3G<C-r>', '\na\nx\na\n\n', [0, 0]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([JSON.stringify(text), keys, v.text, v.cursor, v.mode]).toEqual([JSON.stringify(text), keys, out, cursor, 'normal']);
+    }
+  });
+
   it('Ctrl-a y Ctrl-x suman y restan', () => {
     expect(run('x = 41;', '<C-a>').text).toBe('x = 42;');
     expect(run('x = 41;', '10<C-x>').text).toBe('x = 31;');
