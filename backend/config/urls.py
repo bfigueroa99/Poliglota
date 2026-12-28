@@ -11,6 +11,9 @@ admin.site.index_title = "Contenido y jugadores"
 
 # Un 500 en /api/ responde JSON: el cliente lee cualquier otra cosa como «no hay servidor» (config/views.py).
 handler500 = "config.views.server_error"
+# Lo mismo con una ruta que no existe y con una petición que Django rechaza antes de llegar a una vista.
+handler404 = "config.views.not_found"
+handler400 = "config.views.bad_request"
 
 urlpatterns = [
     path("admin/", admin.site.urls),

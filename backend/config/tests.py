@@ -237,6 +237,35 @@ class ServerErrorTests(TestCase):
         self.assertTrue(response["Content-Type"].startswith("text/html"))
 
 
+class RejectedBeforeTheViewTests(TestCase):
+    """Lo que Django contesta sin llegar a una vista: en la API, también en JSON."""
+
+    def test_unknown_api_path_answers_json(self):
+        for path in ("/api/no-existe/", "/api/tracks/vim/nada/"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 404)
+                self.assertEqual(response["Content-Type"], "application/json")
+                self.assertIn("última versión", response.json()["error"])
+
+    def test_unknown_path_elsewhere_keeps_the_django_page(self):
+        response = self.client.get("/nada/")
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(response["Content-Type"].startswith("text/html"))
+
+    @override_settings(ALLOWED_HOSTS=["poliglota.example"])
+    def test_foreign_host_answers_json_without_the_reason(self):
+        with self.assertLogs("django.security.DisallowedHost", "ERROR"):
+            response = self.client.get("/api/tracks/", HTTP_HOST="otro.example")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response["Content-Type"], "application/json")
+        self.assertNotIn("otro.example", response.content.decode())
+        with self.assertLogs("django.security.DisallowedHost", "ERROR"):
+            page = self.client.get("/admin/login/", HTTP_HOST="otro.example")
+        self.assertEqual(page.status_code, 400)
+        self.assertTrue(page["Content-Type"].startswith("text/html"))
+
+
 class SupabasePasswordTests(SimpleTestCase):
     """backend/supabase/clave.py: el verificador que se pega en Supabase en vez de la contraseña."""
 

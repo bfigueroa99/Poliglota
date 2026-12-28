@@ -282,11 +282,6 @@
   margin: 0;
 }
 
-/* Los comentarios distinguen `==` de `===`: con las ligaduras de JetBrains Mono se dibujaban como un solo signo. */
-.ws-comments code {
-  font-variant-ligatures: none;
-}
-
 .ws-comments ul {
   display: grid;
   gap: 8px;
