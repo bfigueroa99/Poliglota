@@ -2488,7 +2488,7 @@
             },
             {
               "kind": "fix",
-              "prompt": "Todas las comas de `datos.csv` tienen que quedar como `;`, pero solo cambia la primera de cada línea. Arregla la línea.",
+              "prompt": "Tiene que mostrar `datos.csv` con `;` en vez de cada coma, pero solo cambia la primera de cada línea. Arregla la línea.",
               "explain": "Sin `g`, `s` cambia la primera coincidencia de cada línea. Con `g` (de *global*) las cambia todas.",
               "code": [
                 "cat datos.csv",

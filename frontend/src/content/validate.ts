@@ -2,7 +2,7 @@
 // que su propia solución de referencia resuelve dentro del par. Lo usan los tests: un error aquí es un nivel roto.
 
 import { checkFix } from '../core/answers';
-import { SYNTAXES, TRAP_SCENES, type Exercise, type InputExercise, type Track } from '../core/types';
+import { SYNTAXES, TRAP_SCENES, type Exercise, type InputExercise, type SyntaxId, type Track } from '../core/types';
 import { Vim } from '../vim/engine';
 import { keyAllowed, vimGoalReached } from '../vim/goal';
 import { keyCount, parseKeys } from '../vim/keys';
@@ -34,7 +34,7 @@ export function validateTrack(track: Track): string[] {
       if (level.exercises.length < 3) err(where, 'un nivel necesita al menos 3 ejercicios');
       for (const m of validateDemo(level.demo)) err(`${where}/animación`, m);
       level.exercises.forEach((ex, i) => {
-        for (const m of validateExercise(ex)) err(`${where}#${i + 1}`, m);
+        for (const m of validateExercise(ex, track.syntax)) err(`${where}#${i + 1}`, m);
         if (track.syntax === 'plain' && isVimKeysQuestion(ex) && !ex.caseSensitive)
           err(`${where}#${i + 1}`, 'una pregunta de Vim con teclas por respuesta lleva caseSensitive: en Vim, DD y dd. son otra cosa');
       });
@@ -47,7 +47,7 @@ export function validateTrack(track: Track): string[] {
   return errors;
 }
 
-export function validateExercise(ex: Exercise): string[] {
+export function validateExercise(ex: Exercise, syntax?: SyntaxId): string[] {
   const errors: string[] = [];
   if (!ex.prompt.trim()) errors.push('falta la consigna');
   if (!ex.explain.trim()) errors.push('falta la explicación');
@@ -77,7 +77,7 @@ export function validateExercise(ex: Exercise): string[] {
         if (ex.answers.some((a) => a.includes('\n'))) errors.push('cada corrección es una sola línea');
         const line = ex.code[ex.answer];
         if (line !== undefined && !line.trim()) errors.push('la línea con el error no puede estar en blanco');
-        if (line?.trim() && checkFix(ex, line)) errors.push('la línea con el error ya vale como corregida: solo cambian los espacios');
+        if (line?.trim() && checkFix(ex, line, syntax)) errors.push('la línea con el error ya vale como corregida: solo cambian los espacios');
       }
       break;
     case 'trap': {

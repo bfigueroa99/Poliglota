@@ -637,11 +637,7 @@
                 "ORDER BY edad DESC",
                 "ORDER BY alumnos.edad DESC",
                 "ORDER BY -edad",
-                "ORDER BY 2 DESC",
-                "order by edad desc",
-                "order by alumnos.edad desc",
-                "order by -edad",
-                "order by 2 desc"
+                "ORDER BY 2 DESC"
               ],
               "lineFeedback": {
                 "0": "Las columnas están bien.",
@@ -1903,10 +1899,7 @@
               "answers": [
                 "WHERE i.curso_id IS NULL;",
                 "WHERE i.alumno_id IS NULL;",
-                "WHERE i.curso_id ISNULL;",
-                "where i.curso_id is null;",
-                "where i.alumno_id is null;",
-                "where i.curso_id isnull;"
+                "WHERE i.curso_id ISNULL;"
               ],
               "lineFeedback": {
                 "1": "Se buscan cursos, así que se parte de `cursos`.",
@@ -2588,11 +2581,7 @@
                 "UPDATE alumnos SET edad = edad + 1 WHERE id = 1;",
                 "UPDATE alumnos SET edad = edad + 1 WHERE nombre = 'Ana';",
                 "UPDATE alumnos SET edad = edad + 1 WHERE alumnos.id = 1;",
-                "UPDATE alumnos SET edad = edad + 1 WHERE 1 = id;",
-                "UPDATE alumnos SET edad = edad + 1 where id = 1;",
-                "UPDATE alumnos SET edad = edad + 1 where nombre = 'Ana';",
-                "UPDATE alumnos SET edad = edad + 1 where alumnos.id = 1;",
-                "UPDATE alumnos SET edad = edad + 1 where 1 = id;"
+                "UPDATE alumnos SET edad = edad + 1 WHERE 1 = id;"
               ],
               "lineFeedback": {
                 "1": "Muestra a todos para revisar: no cambia nada."
@@ -3855,12 +3844,10 @@
                 "SUM(CASE WHEN nota >= 6 THEN 1 ELSE 0 END) AS aprobados",
                 "COUNT(CASE WHEN nota >= 6 THEN 1 END) AS aprobados",
                 "COUNT(CASE WHEN nota >= 6 THEN 1 ELSE NULL END) AS aprobados",
+                "COUNT(CASE WHEN nota >= 6 THEN nota END) AS aprobados",
+                "COUNT(CASE WHEN nota >= 6 THEN 0 END) AS aprobados",
                 "COUNT(*) FILTER (WHERE nota >= 6) AS aprobados",
-                "COUNT(nota) FILTER (WHERE nota >= 6) AS aprobados",
-                "sum(CASE WHEN nota >= 6 THEN 1 ELSE 0 END) AS aprobados",
-                "COUNT(CASE WHEN nota >= 6 THEN 1 ELSE null END) AS aprobados",
-                "COUNT(*) filter (where nota >= 6) AS aprobados",
-                "COUNT(nota) filter (where nota >= 6) AS aprobados"
+                "COUNT(nota) FILTER (WHERE nota >= 6) AS aprobados"
               ],
               "lineFeedback": {
                 "2": "Las notas están en esa tabla.",

@@ -45,10 +45,17 @@ export function checkInput(ex: InputExercise, value: string, syntax?: SyntaxId):
   return /^[\p{L}\p{N}]+( [\p{L}\p{N}]+)*$/u.test(bare) && answers.includes(bare);
 }
 
-/** La línea corregida de un `fix`: como una respuesta escrita, pero en código las mayúsculas siempre importan. */
-export function checkFix(ex: FixExercise, value: string): boolean {
-  const v = normalizeAnswer(value, true);
-  return ex.answers.some((a) => normalizeAnswer(a, true) === v);
+/**
+ * La línea corregida de un `fix`: como una respuesta escrita, pero en código las mayúsculas importan. En SQL solo importan
+ * dentro de un texto: `order by edad desc` es lo mismo que `ORDER BY edad DESC`, y `'ana'` no es `'Ana'`.
+ */
+export function checkFix(ex: FixExercise, value: string, syntax?: SyntaxId): boolean {
+  const normal = (s: string) => {
+    const line = normalizeAnswer(s, true);
+    return syntax === 'sql' ? line.replace(/'[^']*'|[^']+/g, (part) => (part.startsWith("'") ? part : part.toLowerCase())) : line;
+  };
+  const v = normal(value);
+  return ex.answers.some((a) => normal(a) === v);
 }
 
 /** Un generador pseudoaleatorio con semilla, para que el orden barajado no cambie entre renders. */
