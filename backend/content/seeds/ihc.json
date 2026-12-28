@@ -993,6 +993,34 @@
                 "Vuelve a tocar «Pagar»",
                 "Se cobra dos veces"
               ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada heurística de Nielsen con el diseño que la cumple.",
+              "explain": "La barra con «3 de 8» muestra qué está pasando. «Calle» y «Número» son palabras de la persona, no de la base de datos. «Deshacer» es una salida clara después de actuar. El calendario evita el error antes de que ocurra, en vez de explicarlo después. Las búsquedas recientes se reconocen: no hay que recordarlas.",
+              "hint": "Una evita el error; otra deja volver atrás después de actuar.",
+              "pairs": [
+                [
+                  "Visibilidad del estado del sistema",
+                  "«Subiendo fotos: 3 de 8», con una barra que avanza"
+                ],
+                [
+                  "Relación entre el sistema y el mundo real",
+                  "los campos dicen «Calle» y «Número», no «dir_1» y «dir_2»"
+                ],
+                [
+                  "Control y libertad del usuario",
+                  "un botón «Deshacer» justo después de archivar un correo"
+                ],
+                [
+                  "Prevención de errores",
+                  "el calendario no deja elegir una fecha que ya pasó"
+                ],
+                [
+                  "Reconocer antes que recordar",
+                  "las búsquedas recientes aparecen bajo la caja de búsqueda"
+                ]
+              ]
             }
           ]
         },
@@ -1516,6 +1544,30 @@
                 "0": "Está bien: 240 / 30 = 8, más 1 da 9, y log2(9) ≈ 3,17.",
                 "2": "Está bien: 240 / 120 = 2, más 1 da 3, y log2(3) ≈ 1,58."
               }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada idea con lo que dice.",
+              "explain": "La memoria de trabajo guarda poco (se suele hablar de 4 a 7 elementos) y por poco tiempo; la carga cognitiva es lo que la interfaz le pone encima sin ayudar a la tarea. La ley de Hick trata de decidir entre opciones, y la de Fitts, de alcanzar un objetivo con el dedo o el puntero.",
+              "hint": "Una de las leyes trata de elegir; la otra, de apuntar.",
+              "pairs": [
+                [
+                  "memoria de trabajo",
+                  "sostiene unos pocos datos y los pierde en segundos si te distraes"
+                ],
+                [
+                  "carga cognitiva",
+                  "lo que la pantalla te obliga a recordar sin que aporte a tu tarea"
+                ],
+                [
+                  "ley de Hick",
+                  "con más opciones, decidir tarda más, según el logaritmo de cuántas hay"
+                ],
+                [
+                  "ley de Fitts",
+                  "un objetivo más grande y más cercano se alcanza más rápido"
+                ]
+              ]
             }
           ]
         },
@@ -2667,6 +2719,30 @@
                 "3": "Correcto: una ayuda pensada para un caso extremo sirve a muchos más.",
                 "4": "Correcto: que las tecnologías de apoyo entiendan los controles es lo que pide robusto."
               }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada principio de POUR con un criterio que lo cumple.",
+              "explain": "Perceptible: la información llega por algún sentido, como el texto alternativo para quien no ve la imagen. Operable: se puede usar con distintos medios, como el teclado. Comprensible: se entiende y explica sus errores. Robusto: funciona con los lectores de pantalla porque cada control dice qué es y en qué estado está.",
+              "hint": "Uno de los principios piensa en las tecnologías de apoyo, como el lector de pantalla.",
+              "pairs": [
+                [
+                  "Perceptible",
+                  "cada imagen que informa tiene un texto alternativo"
+                ],
+                [
+                  "Operable",
+                  "todo se puede usar solo con el teclado"
+                ],
+                [
+                  "Comprensible",
+                  "un error del formulario dice qué pasó y cómo arreglarlo"
+                ],
+                [
+                  "Robusto",
+                  "cada control declara qué es y en qué estado está"
+                ]
+              ]
             }
           ]
         },
@@ -3893,6 +3969,30 @@
                 "2": "Está respaldada por seis de siete entrevistas.",
                 "3": "Una cita textual es un dato de la investigación: bien."
               }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada herramienta de investigación con lo que es.",
+              "explain": "La entrevista sirve si preguntas por lo que pasó, no por lo que la gente cree que hará. La persona es ficticia, pero sale de datos reales: inventada sin datos, refleja los prejuicios del equipo. El mapa de recorrido sigue las etapas de un objetivo y marca los puntos de dolor. Una pregunta abierta deja hablar sin inducir la respuesta.",
+              "hint": "Una de estas es inventada, pero sale de datos reales.",
+              "pairs": [
+                [
+                  "entrevista",
+                  "una conversación sobre hechos pasados, no sobre el futuro"
+                ],
+                [
+                  "persona",
+                  "un arquetipo ficticio armado con datos reales de la investigación"
+                ],
+                [
+                  "mapa de recorrido",
+                  "las etapas de un objetivo, con lo que alguien hace, piensa y siente"
+                ],
+                [
+                  "pregunta abierta",
+                  "parte con «¿cómo…?» o «cuéntame…» y no sugiere la respuesta"
+                ]
+              ]
             }
           ]
         },
