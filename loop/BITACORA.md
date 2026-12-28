@@ -4080,3 +4080,39 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #410 (queda abierto para las tandas siguientes)
 - PR: #426
 - Siguiente: ISSUE #410, la última tanda: Redes y Nube y DevOps (Bash), Desarrollo web y Computación gráfica (JavaScript) e Ingeniería de software (TypeScript). Menor de la revisión: varios `fix` de esta tanda repiten los números del `bug` de su nivel (caches, temporizadores, flotantes, desnormalizar, ensamblador, relaciones) y rinden poco como reto.
+
+## Loop 285 · ISSUE · 2026-12-28
+- Qué: un tercer mundo de Java, «Errores, interfaces y colecciones» (`errores-interfaces-y-colecciones`), al final de `java.json`. Trae tres niveles y su jefe:
+  - `excepciones`: `try`, `catch`, `finally`, `throw` y `throws`, comprobadas o no.
+  - `interfaces`: interfaces y `@Override`.
+  - `mapas-y-enums`: `HashMap`, `enum` y el `for` mejorado.
+  - `jefe-errores-interfaces-y-colecciones`.
+
+  Son 45 ejercicios, con `feedback` en cada opción equivocada, `lineFeedback` en cada `bug` y `fix`, y un `fix` por nivel. Tiene tres trampas:
+  - un `catch` del tipo equivocado (compactadora);
+  - `equals(Base)`, que no reemplaza a `equals(Object)` (teletransporte);
+  - borrar dentro del `for` mejorado, que da `ConcurrentModificationException`; con `int t`, `remove` borra por posición (reactor).
+
+  El README pasa a 156 mundos, 609 niveles, 6965 ejercicios y 87 trampas. No lleva `since`: Java no está publicada (no aparece en `publicado.json`).
+- Por qué: issue #407 del dueño. Java tenía 2 mundos y 8 niveles, y le faltaban `try`, `interface` y `enum`. El turno ISSUE dejaba elegir, y #410 ya había tomado tres de las últimas cuatro iteraciones.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 403, frontend: tests: 6976.
+  - Se armó un programa por caso (`gen.py`, en el scratchpad de la sesión) y se compiló y corrió con `javac`/`java` 21.0.13. Se comprobó así cada salida, cada error de compilación (con la línea que marca `javac`), las tres opciones de cada trampa (por ejemplo, `salto a la base` / `destino desconocido` ×2 y `reactor frío` / `ConcurrentModificationException` / `IndexOutOfBoundsException: Index 90 out of bounds for length 3`) y cada respuesta aceptada de los `fix`. Todas imprimieron lo esperado: `14\nno es un número: siete`, `2` y `[7, 5]`. `int n` da `[7, 1]` y por eso no se acepta.
+  - En la trampa de `equals` va `instanceof` sin patrón: con patrón, la opción `equals(Base o)` no compila en Java 17.
+  - El backend rechazó al principio la semilla porque exportaba `vars` con las claves cortas primero; se reordenaron y quedó idéntica (`manage.py test content`: OK).
+  - `medir.py`, de plain-language, encontró una frase de 28 palabras y se partió. Después: INFLESZ 78, «bastante fácil».
+  - `loop.py puerta`: VERDE (144 s) y, tras la revisión, VERDE (127 s). `dev` no avanzó.
+  - Sin e2e: no cambia ninguna pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin bloqueos. Volvió a correr con java 21 las 26 salidas, los 7 errores de compilación, las 3 trampas y las 20 respuestas. Lo que se arregló:
+  1. Se quitó el `since: null` de Java, que vino de una instrucción equivocada. La pista no está publicada, y con él `fechar` eximiría a quien apruebe Java el día de la promoción.
+  2. `ConcurrentModificationException` pasa a ser «casi siempre». Comprobado: borrar el penúltimo da `ab [a, c]`, sin excepción.
+  3. `finally` corre siempre, salvo con `System.exit`.
+  4. Lo público en una interfaz es el método sin cuerpo (ahora también hay `default`, `static` y `private`), y `@Override` es opcional.
+  5. La demo del jefe ya no muestra un `HashMap` con claves `enum` en un orden fijo.
+  6. El `fix` acepta `IllegalArgumentException | ArithmeticException` en los dos órdenes.
+  7. `mapas-y-enums` empieza con un `choice`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: ninguna fija de CONTENIDO (manda `docs/CONTENIDO.md`). plain-language, la de turno, midió las lecciones con `medir.py` y se partió la única frase de más de 25 palabras.
+- Issues: Refs #407 (se cierra al fusionar)
+- PR: #427
+- Siguiente: ISSUE #409 (IA, embeddings y RAG) o #414 (una tarea por enlace). #410 sigue con su última tanda.
