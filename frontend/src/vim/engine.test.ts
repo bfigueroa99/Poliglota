@@ -8228,3 +8228,72 @@ describe('las órdenes que fallan reponen la columna deseada, comparadas con Vim
     expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
   });
 });
+
+describe('`<Del>` en normal y en visual, comparado con Vim 9.1 (#207)', () => {
+  // `nv_abbrev` lo vuelve `x`: en normal, con la cuenta pero sin el registro (`"a<Del>` borra al registro sin nombre);
+  // en visual, con su registro. Mientras se escribe una cuenta, borra su última cifra (el bucle de `normal_cmd`).
+  it.each<[string, string, string, Pos]>([
+    ['abcd\nxyz', '<Del>', 'bcd\nxyz', [0, 0]],
+    ['abcd\nxyz', '$<Del>', 'abc\nxyz', [0, 2]],
+    ['abcd\nxyz', '$<Del>j', 'abc\nxyz', [1, 2]],
+    ['abcd\nxyz', '$<Del>.', 'ab\nxyz', [0, 1]],
+    ['abcd\nxyz', 'l<Del>u', 'abcd\nxyz', [0, 1]],
+    ['abcd\nxyz', 'l<Del>P', 'abcd\nxyz', [0, 1]],
+    ['abcd\nxyz', 'qa<Del>q@a', 'cd\nxyz', [0, 0]],
+    ['😀b', '<Del>', 'b', [0, 0]],
+    ['', '<Del>', '', [0, 0]],
+    ['abcdefgh ijk lmn opq\nxyz', '<Del>4.', 'fgh ijk lmn opq\nxyz', [0, 0]],
+    ['abcdefgh ijk lmn opq\nxyz', '0<Del>', 'bcdefgh ijk lmn opq\nxyz', [0, 0]],
+    // El registro no cuenta: lo borrado va al registro sin nombre, y `"a` queda vacío.
+    ['abcd\nxyz', '"a<Del>"ap', 'bcd\nxyz', [0, 0]],
+    ['abcd\nxyz', '"a<Del>p', 'bacd\nxyz', [0, 1]],
+    ['abcd\nxyz', '"_<Del>p', 'bacd\nxyz', [0, 1]],
+    ['abcd\nxyz', 'xl"_<Del>p', 'bdc\nxyz', [0, 2]],
+    ['abcdefgh ijk lmn opq\nxyz', '3"a<Del>"ap', 'defgh ijk lmn opq\nxyz', [0, 0]],
+    ['abcdefgh ijk lmn opq\nxyz', '3"a<Del>p', 'dabcefgh ijk lmn opq\nxyz', [0, 3]],
+    ['abcdefgh ijk lmn opq\nxyz', '"a<Del>."ap', 'cdefgh ijk lmn opq\nxyz', [0, 0]],
+    // Con una cuenta a medias, borra su última cifra.
+    ['abcd\nxyz', 'l3<Del>', 'abcd\nxyz', [0, 1]],
+    ['abcd\nxyz', 'l23<Del>x', 'ad\nxyz', [0, 1]],
+    ['abcd\nxyz', '3<Del><Del>', 'bcd\nxyz', [0, 0]],
+    ['abcdefgh ijk lmn opq\nxyz', '10<Del>x', 'bcdefgh ijk lmn opq\nxyz', [0, 0]],
+    ['abcdefgh ijk lmn opq\nxyz', 'x3<Del>.', 'cdefgh ijk lmn opq\nxyz', [0, 0]],
+    ['abcdefgh ijk lmn opq\nxyz', '$2<Del>', 'abcdefgh ijk lmn opq\nxyz', [0, 19]],
+    ['abcdefgh ijk lmn opq\nxyz', '3x2<Del>', 'defgh ijk lmn opq\nxyz', [0, 0]],
+    ['abcdefgh ijk lmn opq\nxyz', 'd3<Del>w', 'ijk lmn opq\nxyz', [0, 0]],
+    ['abcdefgh ijk lmn opq\nxyz', 'd23<Del>w', 'lmn opq\nxyz', [0, 0]],
+    ['abcdefgh ijk lmn opq\nxyz', '"a3<Del>x"ap', 'bacdefgh ijk lmn opq\nxyz', [0, 1]],
+    ['abcdefgh ijk lmn opq\nxyz', '3"a2<Del>x', 'defgh ijk lmn opq\nxyz', [0, 0]],
+    ['abcdefgh ijk lmn opq\nxyz', '2"a3<Del>x', 'cdefgh ijk lmn opq\nxyz', [0, 0]],
+    ['abcdefgh ijk lmn opq\nxyz', '"a3<Del><Del>"ap', 'bcdefgh ijk lmn opq\nxyz', [0, 0]],
+    // Bordes: un registro que es una cifra (`"3`) no es una cuenta, y desde insertar con `<C-o>` vale igual.
+    ['abcd\nxyz', '"3<Del>p', 'bacd\nxyz', [0, 1]],
+    ['abcd\nxyz', '"3<Del>"3p', 'bcd\nxyz', [0, 0]],
+    ['abcd\nxyz', 'i<C-o><Del><Esc>', 'bcd\nxyz', [0, 0]],
+    ['abcd\nxyz', 'i<C-o>2<Del><Del>zz<Esc>', 'zzbcd\nxyz', [0, 1]],
+    ['abcd\nxyz', 'dv2<Del>l', 'cd\nxyz', [0, 0]],
+    // Con un operador esperando su movimiento, lo cancela (controles: ya era así).
+    ['abcd\nxyz', 'd<Del>', 'abcd\nxyz', [0, 0]],
+    ['abcd\nxyz', 'd<Del>x', 'bcd\nxyz', [0, 0]],
+    ['abcd\nxyz', 'y<Del>', 'abcd\nxyz', [0, 0]],
+    // En visual: borra lo seleccionado, con su registro.
+    ['abcdefgh ijk lmn opq\nxyz\nmno', 'vl<Del>p', 'cabdefgh ijk lmn opq\nxyz\nmno', [0, 2]],
+    ['abcdefgh ijk lmn opq\nxyz\nmno', 'vl"a<Del>"ap', 'cabdefgh ijk lmn opq\nxyz\nmno', [0, 2]],
+    ['abcdefgh ijk lmn opq\nxyz\nmno', 'vl"_<Del>p', 'cdefgh ijk lmn opq\nxyz\nmno', [0, 0]],
+    ['abcdefgh ijk lmn opq\nxyz\nmno', 'vl<Del>.', 'efgh ijk lmn opq\nxyz\nmno', [0, 0]],
+    ['abcdefgh ijk lmn opq\nxyz\nmno', 'vl<Del>u', 'abcdefgh ijk lmn opq\nxyz\nmno', [0, 0]],
+    ['abcdefgh ijk lmn opq\nxyz\nmno', 'Vj<Del>', 'mno', [0, 0]],
+    ['abcdefgh ijk lmn opq\nxyz\nmno', '<C-v>jl<Del>', 'cdefgh ijk lmn opq\nz\nmno', [0, 0]],
+    ['abcdefgh ijk lmn opq\nxyz\nmno', 'v$<Del>', 'xyz\nmno', [0, 0]],
+    ['abcdefgh ijk lmn opq\nxyz\nmno', 'vj<Del>', 'yz\nmno', [0, 0]],
+    ['abcdefgh ijk lmn opq\nxyz', 'vl23<Del>x', 'cdefgh ijk lmn opq\nxyz', [0, 0]],
+  ])('%j + %s', (text, keys, after, end) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
+  });
+
+  it('una cuenta a medias en visual pierde su cifra y la selección sigue', () => {
+    const v = run('abcdefgh ijk lmn opq\nxyz', 'vl3<Del>');
+    expect([v.text, v.mode, v.cursor]).toEqual(['abcdefgh ijk lmn opq\nxyz', 'visual', [0, 1]]);
+  });
+});
