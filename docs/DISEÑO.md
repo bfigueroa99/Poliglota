@@ -129,10 +129,13 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   Al acertar en la caja 5 sale del repaso, y queda anotado con el día (`learned`, 60 días): sin eso, fusionar con la
   copia vieja de otro dispositivo lo devolvía para hoy, porque nada lo distinguía de un ejercicio que el otro
   dispositivo tenía y este no. Un error del mismo día o posterior sí lo devuelve.
-  El repaso guarda hasta 2.000 ejercicios (y lo aprendido, otros tantos): crecía con cada nivel hasta que el servidor
+  El repaso guarda hasta 1.900 ejercicios (y lo aprendido, otros tantos): crecía con cada nivel hasta que el servidor
   rechazaba el progreso entero, por el número de entradas o por el tamaño del guardado. Lleno, sale primero lo casi
   aprendido (la caja más alta) y, a igual caja, lo que lleva más tiempo sin repasarse; con un orden fijo, para que
   dos dispositivos suelten lo mismo. `budget.test.ts` revisa que el progreso más grande quepa en un guardado.
+  Era 2.000 hasta el cuarto mundo de Java (#436, Loop 303), que dejó ese progreso 226 bytes sobre los 512 KB. Con
+  1.900 quedan unos 14 KB de holgura, unos 60 niveles: la próxima vez conviene subir `MAX_BODY_BYTES` (el backend
+  primero) en vez de seguir bajando el repaso.
 - **La racha pide aprender**: avanza con un nivel nuevo, mejores estrellas, un repaso o práctica de 5
   ejercicios, o el reto del día; repetir lo dominado no la sostiene y da poca XP. Los protectores de racha se ganan
   (uno cada 7 días, hasta 2), nunca se compran.
@@ -1051,8 +1054,9 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   software. Las pistas de prosa (Ética y profesión, IHC y Teoría de la computación) no los llevan: no tienen código
   que corregir. Lo abierto es sumar más de uno por mundo.
 - Más retroalimentación por opción equivocada en el contenido (el formato ya existe: `feedback`).
-- Más pistas (Haskell…), más mundos en las que tienen tres, los siguientes de C++ (la concurrencia, y
-  la STL más allá de `map`, `sort`, `count_if` y `find_if`: `std::set`, los rangos de C++20) y los de Kotlin, que tiene
-  dos (De Java a Kotlin, y Clases y colecciones): interfaces y `sealed class`, mapas y conjuntos, `let` y `apply`.
+- Más pistas (Haskell…), más mundos en las que tienen tres, los de Java después del cuarto (#436: hilos y concurrencia;
+  en streams, `flatMap`, `reduce` y los `Collectors` más allá de `groupingBy`), los siguientes de C++ (la concurrencia,
+  y la STL más allá de `map`, `sort`, `count_if` y `find_if`: `std::set`, los rangos de C++20) y los de Kotlin, que
+  tiene dos (De Java a Kotlin, y Clases y colecciones): interfaces y `sealed class`, mapas y conjuntos, `let` y `apply`.
 - La vista 3D: medir el recorrido en GPUs de verdad (integradas y de teléfono) con `capturar.mjs` de la skill
   `mundo-procedural`, y pensar si las Tuberías de Bash o las Transmisiones tienen un mundo que mostrar.

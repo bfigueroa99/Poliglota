@@ -4606,3 +4606,30 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #437
 - PR: #458
 - Siguiente: ISSUE #436 (Java, cuarto mundo). Sobre Git quedan `git describe` con etiquetas anotadas y `cherry-pick` en el puzzle Ramas de Git.
+
+## Loop 303 · ISSUE · 2026-12-28
+- Qué: Java suma un cuarto mundo, «Lambdas, streams y Optional» (`lambdas-streams-y-optional`), con tres niveles y su jefe:
+  - `lambdas`: `Function` y `Predicate`, cuerpos con llaves, referencias a métodos, `removeIf`, `forEach` y variables efectivamente finales;
+  - `streams`: `filter`, `map`, `sorted`, `toList()` (Java 16+, inmodificable), `count`, `groupingBy`, la terminal que hace correr la cadena y el stream que se recorre una vez;
+  - `record-y-optional`: `record` y `Optional` (`findFirst`, `max`, `orElse`, `map`, `ifPresent`, `ofNullable`, y `get()` y `of(null)` que lanzan);
+  - `jefe-lambdas-streams-y-optional`.
+  - Son 45 ejercicios con `feedback` y `lineFeedback` completos, un `fix` por nivel y dos trampas: el stream usado dos veces y `Optional.get()` sobre un vacío.
+  - Java ya está en `master` (`publicado.json`): `since` sin fecha en `certification.ts`, `certification.py`, el fixture y la lista de `certification.test.ts`. README recontado con `totales.py`: 167 mundos, 655 niveles, 7497 ejercicios y 107 trampas.
+  - `MAX_REVIEW_ITEMS` (y `MAX_LEARNED`) baja de 2000 a 1900, en un commit aparte: con el mundo, `budget.test.ts` daba 524514 bytes de 524288; con 1900, 510114. `docs/DISEÑO.md` anota que la próxima vez conviene subir `MAX_BODY_BYTES`.
+- Por qué: #436, pedido del dueño (turno ISSUE, el primero del parte sin `necesita-humano`); el «Siguiente» del Loop 302.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7137`.
+  - `j4/build.py` (scratchpad) corre cada programa con javac y java 21 en un solo proceso (`Runner.java`): 2530 comprobaciones y, tras la revisión, 2563, con 0 fallas. Cubre cada salida, cada respuesta aceptada, cada «no compila» con su línea (y, tras la revisión, que javac marque una sola), cada excepción con su línea, cada opción de las trampas, las lecciones y las animaciones, el número que pide cada `fix`, y las 720, 720, 120 y 720 permutaciones de los cuatro `order`: en cada uno corre una sola.
+  - `build.py` revisa la forma: la correcta nunca es la más larga ni empata, lecciones de 80 a 250 palabras, animaciones de 48 caracteres o menos por línea, `lineFeedback` que no delata por descarte y sin «dice», «pregunta», «ve», «sabe», «decide» ni «responde».
+  - `npx vitest run src/content/ src/core/` → `Tests 717 passed (717)`; `manage.py test content progress` → OK.
+  - En la primera puerta, rojo de carga: `src/screens/profile/DeleteAccount.test.tsx` pasa aislado.
+  - Puerta: `PUERTA VERDE · sello guardado (rojo de carga: src/screens/profile/DeleteAccount.test.tsx)`, que pasó aislado y ya salía así en `dev` (Loops 183 y 216); tras la revisión, `verificar: VERDE (137 s)` y `PUERTA VERDE · sello guardado`. `dev` no avanzó. Sin e2e: no cambia ninguna pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Aceptó el tope de 1900 (el servidor acepta 5000 y la app recorta al cargar y al fusionar). Lo que encontró, arreglado:
+  1. El `fix` de streams pedía imprimir 9 y daba 12: ahora suma «luna» y «marte»; `build.py` compara el número del enunciado con la salida arreglada.
+  2. El `bug` «¿Qué línea no compila?» de streams tenía dos líneas marcadas por javac: las de después ya no dependen del tipo, y `build.py` exige una sola.
+  3. Menores: «variables locales de afuera» en el jefe; la animación de streams cuenta que cada número pasa por `filter` y `map` antes que el siguiente; `esPar` acepta `n -> (n % 2 == 0)` y el cuerpo con `return`; la holgura del tope en `docs/DISEÑO.md`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, teach: la lección da el conocimiento y el ejercicio lo recupera (la lambda de dos líneas del ejercicio dejó de ser la de la lección; la correcta cambia de lugar y no se adivina por el largo). Saltadas: motion-foundations y design-critique (no hay pantallas).
+- Issues: Refs #436
+- PR: #459
+- Siguiente: ISSUE #207. Sobre Java quedan hilos y concurrencia, y en streams `flatMap`, `reduce` y más `Collectors`.

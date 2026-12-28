@@ -124,7 +124,7 @@ describe('lo aprendido', () => {
     const learned: Record<string, string> = { 'v/a/ffffffff': '2026-12-07' };
     for (let i = 0; i < MAX_LEARNED; i++) learned[`t/a/${i.toString(16).padStart(8, '0')}`] = '2026-12-01';
     const pruned = pruneLearned(learned, '2026-12-07');
-    expect(MAX_LEARNED).toBe(2000);
+    expect(MAX_LEARNED).toBe(1900);
     expect(Object.keys(pruned)).toHaveLength(MAX_LEARNED);
     expect(pruned['v/a/ffffffff']).toBe('2026-12-07');
   });
@@ -142,7 +142,7 @@ describe('el tope del repaso', () => {
   it('lleno, un error nuevo entra y sale lo casi aprendido (la caja más alta)', () => {
     const before = full();
     const after = markMissed(before, 'v/a/ffffffff', '2026-12-07');
-    expect(MAX_REVIEW_ITEMS).toBe(2000);
+    expect(MAX_REVIEW_ITEMS).toBe(1900);
     expect(Object.keys(after)).toHaveLength(MAX_REVIEW_ITEMS);
     expect(after['v/a/ffffffff']).toEqual({ box: 1, due: '2026-12-08', misses: 1 });
     const gone = Object.keys(before).filter((k) => !(k in after));

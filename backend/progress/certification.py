@@ -54,6 +54,7 @@ WORLD_SINCE: dict[str, datetime | None] = {
     "cpp/plantillas-y-la-stl": None,
     "git/investigar-la-historia": None,
     "ia/buscar-en-tus-documentos": datetime(2026, 12, 29, tzinfo=UTC),
+    "java/lambdas-streams-y-optional": None,
     "javascript/colecciones-y-sintaxis-moderna": datetime(2026, 12, 29, tzinfo=UTC),
     "sql/consultas-de-verdad": datetime(2026, 12, 29, tzinfo=UTC),
     "typescript/tipos-que-calculan": datetime(2026, 12, 29, tzinfo=UTC),
