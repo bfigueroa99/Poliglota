@@ -192,10 +192,11 @@ describe('un mundo o un nivel que llegó después de la certificación (`since`,
     exams: when ? { bash: at(when) } : {},
   });
 
-  it('los mundos de los Loops 132 a 135 y el de C del 195 llevan su `since`, sin fecha hasta que se promuevan, y cada uno existe', () => {
+  it('los mundos de los Loops 132 a 135, el de C del 195 y el de IA del 287 llevan su `since`, sin fecha hasta que se promuevan, y cada uno existe', () => {
     expect(WORLD_SINCE).toEqual({
       'bash/texto-y-procesos': null,
       'c/bits-enums-y-archivos': null,
+      'ia/buscar-en-tus-documentos': null,
       'javascript/colecciones-y-sintaxis-moderna': null,
       'sql/consultas-de-verdad': null,
       'typescript/tipos-que-calculan': null,

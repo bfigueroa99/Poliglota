@@ -51,6 +51,7 @@ WORKSHOP_SINCE: dict[str, datetime | None] = {
 WORLD_SINCE: dict[str, datetime | None] = {
     "bash/texto-y-procesos": None,
     "c/bits-enums-y-archivos": None,
+    "ia/buscar-en-tus-documentos": None,
     "javascript/colecciones-y-sintaxis-moderna": None,
     "sql/consultas-de-verdad": None,
     "typescript/tipos-que-calculan": None,
