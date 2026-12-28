@@ -185,10 +185,10 @@
               "prompt": "Te piden guardar la ubicación de los repartidores las 24 horas, también fuera de turno, «por si sirve». ¿Qué propuesta respetan los tres marcos?",
               "explain": "Durante el turno, la ubicación tiene un fin claro (asignar pedidos) y el repartidor lo sabe. Fuera de turno no hay fin, el riesgo de una filtración sigue ahí y nadie lo aceptó: falla en consecuencias, en deberes y en lo que haría un profesional prudente.",
               "options": [
-                "Guardar la ubicación solo durante el turno, y decírselo a los repartidores",
+                "Guardarla solo durante el turno, y decírselo a los repartidores",
                 "Guardarla las 24 horas, pero cifrada",
                 "Guardarla las 24 horas y decidir más adelante para qué sirve",
-                "No guardar nunca la ubicación, ni siquiera para asignar pedidos"
+                "No guardar nunca la ubicación, ni siquiera para asignar los pedidos"
               ],
               "answer": 0,
               "feedback": {
@@ -247,7 +247,7 @@
               "prompt": "Dudas si una decisión es ética. ¿Qué prueba rápida sirve para revisarla?",
               "explain": "La prueba rápida es imaginar que explicas la decisión, con todos los detalles, a las personas afectadas: si te sentirías incómodo, es una señal de que algo no está bien.",
               "options": [
-                "Imaginar que se la explicas con todos los detalles a las personas afectadas",
+                "Imaginar que se la explicas, completa, a quienes afecta",
                 "Revisar si la competencia hace lo mismo",
                 "Esperar a que alguien se queje y entonces corregir",
                 "Contar cuánta gente se beneficia sin mirar a quién se perjudica"
@@ -512,7 +512,7 @@
               "prompt": "Tu equipo guarda las contraseñas de los usuarios en texto plano porque así «es más fácil dar soporte». ¿Qué responde mejor el código?",
               "explain": "El código pide diseñar sistemas robustos y usablemente seguros (2.9). Las contraseñas se guardan con una función de hash lenta y con sal, como bcrypt o Argon2: el soporte no necesita verlas, y un atacante que roba la base no las puede leer.",
               "options": [
-                "Hay que diseñar sistemas seguros: se guardan con un hash lento y con sal",
+                "Hay que guardarlas con un hash lento y con sal",
                 "Está bien si la base de datos está detrás de un firewall",
                 "Está bien si los usuarios aceptaron los términos de uso",
                 "Es un tema de la empresa, no del programador"
@@ -747,7 +747,7 @@
               "prompt": "¿Cuál de estos diseños es un patrón oscuro?",
               "explain": "Hacer sentir culpable o tonto a quien rechaza una oferta (*confirmshaming*) es un patrón oscuro: busca que el usuario cambie de opinión por vergüenza, no por información.",
               "options": [
-                "El botón para rechazar una oferta dice «No, prefiero seguir pagando de más»",
+                "El botón para rechazar dice «No, prefiero seguir pagando de más»",
                 "Un aviso que pide confirmar antes de borrar una cuenta",
                 "Un botón para cancelar la suscripción en la configuración de la cuenta",
                 "Un resumen del pedido antes de pagar"
@@ -813,7 +813,7 @@
               "prompt": "Tu jefa decide lanzar el lunes con el endpoint de pedidos sin arreglar. ¿Qué haces primero?",
               "explain": "Lo mejor según el código es hacer visible el riesgo a quien decide, por escrito y con una alternativa realista (desactivar esa ruta, un arreglo mínimo, retrasar solo esa parte). Así cumples con evitar daño y con ser honesto, y das la oportunidad de corregir.",
               "options": [
-                "Le escribes explicando el riesgo, a quién afecta y una alternativa para lanzar sin exponer los pedidos",
+                "Le escribes el riesgo, a quién afecta y una alternativa",
                 "Lanzas como te piden: la responsabilidad es de ella",
                 "Publicas la falla en redes sociales para presionar a la empresa",
                 "Arreglas el problema en secreto el domingo, sin avisarle a nadie"
@@ -830,7 +830,7 @@
               "prompt": "¿En cuál de estos casos lo correcto es negarte, aunque te lo ordenen?",
               "explain": "Grabar a personas sin que lo sepan viola su privacidad y, muy probablemente, la ley: es un daño serio a terceros. Ahí el código respalda negarse. Los otros casos se discuten, pero no son dilemas éticos, y confundirlos te resta credibilidad para cuando sí importa.",
               "options": [
-                "Te piden que la app grabe el micrófono de los usuarios sin avisarles, «para mejorar los anuncios»",
+                "Te piden que la app grabe el micrófono sin avisarle a la gente",
                 "Te piden usar un framework que no te gusta",
                 "Te piden construir una funcionalidad que, según tú, poca gente va a usar",
                 "Te piden reescribir un módulo que ya habías terminado"
@@ -1048,8 +1048,8 @@
               "prompt": "Un servicio de reserva de horas médicas quiere vender a aseguradoras la lista de pacientes que pidieron hora con un psiquiatra. El argumento: «los usuarios aceptaron los términos y con esa plata bajamos los precios». ¿Qué responde mejor el código de la ACM?",
               "explain": "Respetar la privacidad (1.6) pide usar los datos solo para fines legítimos y esperables. Por consecuencias, el daño a los pacientes es grave (un seguro más caro o negado, estigma); por deberes, se rompe la confianza con que entregaron un dato de salud.",
               "options": [
-                "No: son datos de salud, se usarían para algo que nadie esperaba y pueden dañar a los pacientes",
-                "Sí: si aceptaron los términos, no hay problema ético",
+                "No: son datos de salud y pueden dañar a los pacientes",
+                "Sí: si aceptaron los términos, ya no queda ningún problema ético",
                 "Sí, si el área legal aprueba la venta",
                 "Depende solo de cuánto paguen las aseguradoras"
               ],
@@ -1096,7 +1096,7 @@
               "prompt": "Te asignan optimizar las consultas geográficas de un sistema de despacho de ambulancias. Nunca has trabajado con índices espaciales y el plazo es corto. ¿Qué haces?",
               "explain": "El código pide ser honesto sobre tus límites y trabajar en tu área de competencia, o conseguirla. En un sistema de emergencias un error cuesta caro: decirlo a tiempo permite sumar a alguien con experiencia.",
               "options": [
-                "Le dices a tu jefe qué no dominas y propones una revisión experta o tiempo para aprender",
+                "Dices qué no dominas y pides una revisión experta",
                 "Lo haces sin decir nada: buscar en internet es suficiente",
                 "Rechazas la tarea sin dar explicaciones",
                 "Aceptas y, si algo falla, explicas después que no sabías"
@@ -1168,7 +1168,7 @@
               "explain": "El código pide evaluar a fondo los riesgos de un sistema y, cuando los intereses chocan, dar más atención a los menos aventajados. Lo profesional es mostrar el problema con evidencia y una salida.",
               "hint": "¿Quién paga el costo de ese 8 %?",
               "options": [
-                "Reportar el efecto con datos y proponer cambiar el objetivo del modelo",
+                "Mostrar el efecto con datos y proponer otro objetivo",
                 "Nada: el modelo hace lo que se le pidió",
                 "Desactivarlo en producción tú mismo, sin avisar",
                 "Guardarte el hallazgo hasta tener una solución perfecta"
@@ -1733,10 +1733,10 @@
               "prompt": "¿Qué hizo la Ley 21.719 en Chile?",
               "explain": "La Ley 21.719, de 2024, modificó a fondo la Ley 19.628, puso al día sus principios y derechos, y creó la Agencia de Protección de Datos Personales.",
               "options": [
-                "Actualizó la ley de protección de datos personales y creó una agencia que la fiscaliza",
+                "Actualizó la ley de datos que había y creó una agencia",
                 "Prohibió que las empresas guarden datos personales",
                 "Copió el GDPR europeo, tal cual, como ley chilena",
-                "Creó la primera ley de datos personales del país"
+                "Creó la primera ley de datos personales que ha tenido el país"
               ],
               "answer": 0,
               "feedback": {
@@ -2052,10 +2052,10 @@
               "explain": "Es el ataque de homogeneidad: la k-anonimidad no basta si todo un grupo comparte el dato sensible. Por eso existen exigencias extra, como que cada grupo tenga varios valores distintos de ese dato (la *l*-diversidad).",
               "code": "comuna        edad    diagnóstico\nProvidencia   50-59   depresión\nProvidencia   50-59   depresión\nProvidencia   50-59   depresión\nLa Florida    50-59   asma\nLa Florida    50-59   gripe\nLa Florida    50-59   diabetes",
               "options": [
-                "Su diagnóstico: las tres filas de su grupo dicen lo mismo",
+                "Su diagnóstico: es el mismo en las tres filas",
                 "Nada: la tabla es 3-anónima",
                 "Solo que tiene entre 50 y 59 años",
-                "Nada, porque la tabla no tiene nombres"
+                "Nada, porque la tabla no tiene los nombres de los pacientes"
               ],
               "answer": 0,
               "feedback": {
@@ -2114,7 +2114,7 @@
               "prompt": "¿Qué diferencia a anonimizar de seudonimizar?",
               "explain": "Anonimizar es irreversible: ya no se puede identificar a nadie, ni con información adicional. Seudonimizar solo oculta el identificador, y con la tabla o con otros datos se vuelve a la persona.",
               "options": [
-                "Anonimizar es irreversible; seudonimizar se puede revertir con información aparte",
+                "Anonimizar no tiene vuelta atrás; seudonimizar sí",
                 "Anonimizar es reversible con una clave; seudonimizar no",
                 "Son lo mismo con distinto nombre",
                 "Anonimizar es cifrar los datos; seudonimizar es borrarlos"
@@ -2397,8 +2397,8 @@
               "prompt": "La app de delivery quiere pasarle a su equipo de datos el historial de pedidos con el RUT reemplazado por `sha256(rut)`. ¿Qué es lo más preciso?",
               "explain": "Un hash con una clave secreta (un HMAC) o un identificador aleatorio, con la tabla de vuelta bien guardada, son mejores seudónimos. Aun así, el resultado sigue siendo dato personal.",
               "options": [
-                "Es una seudonimización débil: probando todos los RUT posibles se recupera cada uno",
-                "Es una anonimización: un hash no se puede revertir",
+                "Es una seudonimización: probando los RUT, uno a uno, se revierte",
+                "Es una anonimización: un hash no se puede revertir de ninguna forma",
                 "Es cifrado: solo quien tenga la clave puede leerlo",
                 "Es minimización: ya no hay RUT en la tabla"
               ],
@@ -2454,8 +2454,8 @@
               "prompt": "Un cliente pide que una tienda en línea borre su cuenta. ¿Qué respuesta es la correcta?",
               "explain": "La supresión tiene excepciones legítimas, como las obligaciones tributarias, pero lo que no tiene una razón para quedarse se elimina. Y se le informa a la persona qué se borró, qué no y por qué.",
               "options": [
-                "Borrar sus datos, salvo lo que la ley obligue a conservar (como las boletas), e informarle",
-                "Desactivar la cuenta y guardar todo por si vuelve",
+                "Borrar sus datos, salvo los que la ley obligue a guardar",
+                "Desactivar la cuenta y guardar todos sus datos, por si algún día vuelve",
                 "Negarse: los datos son de la empresa",
                 "Borrar solo su nombre y dejar el resto"
               ],
@@ -2661,8 +2661,8 @@
               "prompt": "Una pyme chilena le encarga a Tomás, un freelancer, un sistema de inventario. El contrato no dice nada sobre los derechos del software. Según la ley chilena, ¿quién queda como titular?",
               "explain": "En Chile, el software hecho por encargo se entiende cedido a quien lo encargó, salvo un acuerdo escrito en contrario. Si Tomás quiere reutilizar partes en otros proyectos, tiene que acordarlo por escrito antes.",
               "options": [
-                "La pyme, porque los derechos se entienden cedidos a quien encargó el software",
-                "Tomás, porque no es empleado de la pyme",
+                "La pyme: se entienden cedidos a quien lo encargó",
+                "Tomás, porque es quien lo escribió y no es empleado de la pyme",
                 "Los dos, por partes iguales",
                 "Nadie, hasta que alguien lo registre"
               ],
@@ -2678,7 +2678,7 @@
               "prompt": "Copias una función de 20 líneas de una respuesta de Stack Overflow. ¿Qué es lo mínimo que pide su licencia?",
               "explain": "La atribución es la parte que nadie discute: el enlace y el autor en un comentario. La condición de «compartir igual» es más delicada en un producto cerrado, y muchas empresas tienen reglas propias para el código copiado de internet: conviene conocerlas.",
               "options": [
-                "Atribuir: por ejemplo, un comentario con el enlace a la respuesta y su autor",
+                "Atribuir: un comentario con el enlace y su autor",
                 "Nada: lo que está en Stack Overflow es de dominio público",
                 "Pagarle una regalía al autor",
                 "Publicar tu proyecto completo en Stack Overflow"
@@ -3007,8 +3007,8 @@
               "prompt": "Una empresa modifica un programa GPL-3.0 y lo corre solo en sus servidores, para ofrecer un servicio web. No le entrega el programa a nadie. ¿Tiene que publicar sus cambios?",
               "explain": "Ofrecer un servicio por la red no es distribuir el programa, así que la GPL no obliga a nada aquí. La AGPL nació para cubrir este caso: con ella, quien ofrece un programa modificado por la red tiene que ofrecerles su código a esos usuarios.",
               "options": [
-                "No: la GPL se activa al distribuir, y aquí no se distribuye",
-                "Sí: cualquier uso de código GPL obliga a publicar",
+                "No: la GPL se activa solo al distribuir el programa",
+                "Sí: cualquier uso de código GPL obliga a publicar los cambios",
                 "Sí, pero solo si cobra por el servicio",
                 "No, porque la GPL no permite modificar el código"
               ],
@@ -3288,7 +3288,7 @@
               "prompt": "Haces un fork de un navegador de código abierto y quieres publicarlo con el mismo nombre y el mismo logo. ¿Qué tienes que revisar?",
               "explain": "Pasa de verdad: LibreOffice nació como fork de OpenOffice.org con otro nombre, porque la marca original tenía otro dueño. El código era libre; la marca, no.",
               "options": [
-                "La política de marca del proyecto: la licencia del código no siempre permite usar el nombre ni el logo",
+                "La política de marca: la licencia no siempre cubre el nombre",
                 "Nada: si la licencia es libre, puedes usar todo, incluido el nombre",
                 "Solo que el código compile",
                 "Que tu fork tenga una patente propia"
@@ -3337,9 +3337,9 @@
               "prompt": "Un asistente de IA te sugiere 40 líneas idénticas a una función de un proyecto GPL, con sus comentarios y todo. Tu producto es cerrado. ¿Qué haces?",
               "explain": "El estatus legal de lo que genera una IA sigue en discusión, pero una copia literal de código GPL es una copia de código GPL. Lo prudente es tratarla como código de terceros: revisar su origen y su licencia, o no usarla.",
               "options": [
-                "No la usas tal cual: escribes tu propia versión o buscas una librería con licencia compatible",
+                "Escribes tu versión o buscas otra de licencia compatible",
                 "La usas: lo que genera una IA no tiene licencia",
-                "La usas si les cambias el nombre a las variables",
+                "La usas, pero antes les cambias el nombre a todas las variables",
                 "La usas, porque la herramienta es de pago"
               ],
               "answer": 0,
@@ -3606,8 +3606,8 @@
               "prompt": "Tu empresa ofrece una plataforma web y quiere modificar una librería AGPL-3.0 para usarla en sus servidores. ¿Qué implica?",
               "explain": "La AGPL cubre el caso del servicio web: quien ofrece por la red una versión modificada tiene que ofrecerles su código fuente a esos usuarios. Por eso muchas empresas revisan con especial cuidado sus dependencias AGPL.",
               "options": [
-                "Debe ofrecer el código de su versión modificada a los usuarios que la usan por la red",
-                "Nada, porque el software no se distribuye",
+                "Ofrecer su código modificado a quienes la usan por la red",
+                "Nada, porque el software corre en sus servidores y no se distribuye",
                 "Debe pagarle una licencia comercial a la FSF",
                 "No puede usarla con fines comerciales"
               ],
@@ -3682,7 +3682,7 @@
               "prompt": "¿Qué se puede afirmar hoy sobre el código generado con IA?",
               "explain": "Tribunales y oficinas de distintos países siguen discutiendo quién es autor de lo que genera una IA y qué se puede proteger. Mientras tanto, lo prudente no cambia: revisar lo generado y cuidar las licencias de lo que reproduce.",
               "options": [
-                "Quién es su autor y si se puede proteger sigue en discusión, así que se trata con cuidado",
+                "Quién es su autor sigue en discusión",
                 "Siempre es de dominio público, en todos los países",
                 "Siempre es del dueño de la herramienta de IA",
                 "Siempre es tuyo, aunque copie código ajeno"
@@ -3824,7 +3824,7 @@
               "prompt": "¿Por qué la herramienta de Amazon terminó castigando a las mujeres, si nadie la programó para eso?",
               "explain": "Es sesgo de **datos históricos**: el modelo aprende a imitar decisiones pasadas y, si esas decisiones favorecían a un grupo, lo aprende como si fuera mérito.",
               "options": [
-                "Aprendió de diez años de currículums, en su mayoría de hombres, y copió ese patrón",
+                "Aprendió de currículums en su mayoría de hombres",
                 "Un programador le agregó a propósito una regla contra las mujeres",
                 "Los modelos de aprendizaje automático siempre discriminan por género",
                 "Las mujeres enviaron currículums peores"
@@ -3873,7 +3873,7 @@
               "prompt": "Para no discriminar, un equipo quita la columna «género» de los datos de un modelo de contratación. ¿Por qué puede no bastar?",
               "explain": "Son variables **proxy**: van de la mano con el atributo que se quitó. Por eso no basta con «no mirar» el género: hay que medir los resultados por grupo y, para eso, a veces hace falta justamente conocer el grupo.",
               "options": [
-                "Otras variables, como ciertas palabras o el colegio, pueden delatar el género",
+                "Otras variables, como el colegio, pueden delatarlo",
                 "Porque la ley obliga a incluir el género en todo modelo",
                 "Sí basta: sin esa columna, el modelo no puede discriminar por género",
                 "Porque quitar columnas siempre empeora la precisión"
@@ -3917,8 +3917,8 @@
               "prompt": "Un hospital entrena un modelo para detectar qué pacientes necesitan más atención médica y usa como etiqueta «cuánto dinero se gastó en cada paciente». ¿Qué problema tiene?",
               "explain": "Es una etiqueta engañosa: el gasto no mide la necesidad, sino el acceso. Un grupo que históricamente accede menos a la atención gasta menos, y el modelo concluye que necesita menos.",
               "options": [
-                "Mide el gasto en lugar de la necesidad, y hereda las diferencias de acceso a la atención",
-                "Ninguno: el dinero gastado mide bien la gravedad",
+                "Mide el gasto y no la necesidad de cada paciente",
+                "Ninguno: el dinero gastado mide bien la gravedad de cada paciente",
                 "El modelo es demasiado preciso",
                 "Tiene demasiadas variables"
               ],
@@ -4143,7 +4143,7 @@
               "prompt": "¿Qué es la brecha digital?",
               "explain": "La brecha tiene varias capas: tener acceso, tener un equipo adecuado y tener las habilidades. Un diseño liviano, simple y que funciona en equipos antiguos la achica; uno que exige lo último, la agranda.",
               "options": [
-                "Las diferencias en acceso, equipos y habilidades para usar la tecnología",
+                "La diferencia en acceso, equipos y habilidades digitales",
                 "La diferencia de velocidad entre la fibra óptica y el 4G",
                 "El tiempo que tarda una app en cargar",
                 "Solo la falta de conexión a internet en zonas rurales"
@@ -4188,10 +4188,10 @@
               "prompt": "Un formulario avisa: «Los campos con errores aparecen en rojo». ¿Por qué es un problema?",
               "explain": "El color nunca debe ser la única señal: se suma un ícono y un texto («Falta el correo») asociado al campo, que el lector de pantalla también anuncia. El daltonismo afecta a cerca del 8 % de los hombres en muchas poblaciones.",
               "options": [
-                "Quien no distingue el rojo, o usa un lector de pantalla, no sabe qué campo falla",
+                "Quien no distingue el rojo no sabe qué campo falla",
                 "El rojo es un color agresivo para el usuario",
                 "Los formularios no deberían mostrar errores",
-                "No es un problema si el rojo tiene buen contraste"
+                "No es un problema si el rojo tiene buen contraste con el fondo"
               ],
               "answer": 0,
               "feedback": {
@@ -4543,7 +4543,7 @@
               "prompt": "¿Cómo puede el software contribuir a la basura electrónica?",
               "explain": "Un celular que ya no recibe actualizaciones de seguridad, o donde las apps nuevas no corren, termina reemplazado aunque su hardware funcione. Según el informe mundial sobre basura electrónica de 2024, en 2022 se generaron unos 62 millones de toneladas, y menos de una cuarta parte se recicló de forma documentada.",
               "options": [
-                "Exigiendo cada vez más recursos, o dejando sin actualizaciones a equipos que aún funcionan",
+                "Dejando sin actualizaciones a equipos que aún sirven",
                 "No contribuye: la basura electrónica es solo hardware",
                 "Ocupando espacio en los discos de los centros de datos",
                 "Generando demasiados archivos temporales"
@@ -4576,7 +4576,7 @@
               "prompt": "Tras el Therac-25, cada parte podía culpar a otra: los programadores, el fabricante, los operadores, los hospitales. ¿Qué lección deja para un equipo de software?",
               "explain": "Los sistemas complejos fallan por cadenas de decisiones. Responder por tu parte (revisar, avisar, documentar) y que alguien mire el sistema completo es lo que evita que el riesgo se pierda entre las grietas.",
               "options": [
-                "Cada uno responde por su parte, y alguien tiene que hacerse cargo del sistema completo",
+                "Cada uno responde por su parte y alguien, por el conjunto",
                 "Si la culpa es de muchos, no es de nadie",
                 "La responsabilidad es solo de quien escribió la línea con el error",
                 "La responsabilidad es solo de quien operó la máquina"
@@ -4658,7 +4658,7 @@
               "prompt": "Una app que pocos usan sigue funcionando bien en celulares de hace cinco años, pero el equipo quiere pedir un celular de última generación para usarla. ¿Qué decisión reduce más la basura electrónica?",
               "explain": "Una app que sigue corriendo en equipos de varios años les alarga la vida útil y evita reemplazos innecesarios. Pedir lo último, sin necesidad, empuja a botar aparatos que funcionan.",
               "options": [
-                "Mantener la compatibilidad con equipos de varios años y sus actualizaciones de seguridad",
+                "Mantener la compatibilidad con equipos de varios años",
                 "Exigir el último modelo para aprovechar sus funciones",
                 "Dejar de actualizar la app para que nadie la cambie",
                 "Pedirle a la gente que recicle su celular antes de instalarla"
@@ -4675,7 +4675,7 @@
               "prompt": "Eres parte de un equipo que hace el software de una bomba de infusión médica. Tu módulo pasa todas sus pruebas, pero notas que, si otro módulo fallara, nada detendría una dosis excesiva. ¿Qué haces?",
               "explain": "Cada uno responde por su parte, y alguien tiene que hacerse cargo del sistema completo. Notar un riesgo y no avisar es lo que dejó que un riesgo se perdiera entre las grietas en el Therac-25: se documenta, se avisa y se propone una protección.",
               "options": [
-                "Avisarlo por escrito al equipo y proponer una protección que frene la dosis",
+                "Avisarlo por escrito y proponer una protección",
                 "Nada: ese otro módulo no es tuyo y le toca a su equipo",
                 "Esperar a ver si falla en producción",
                 "Quitar tu módulo del sistema"
@@ -4794,7 +4794,7 @@
               "prompt": "Un modelo de crédito no usa el género ni el origen, pero sí la comuna de residencia, y aprueba mucho menos a las personas de ciertas comunas. ¿Qué está pasando?",
               "explain": "Negar créditos por barrio repite un patrón conocido: en EE. UU. se llamó *redlining*, cuando se marcaban barrios enteros como riesgosos. Se revisa midiendo los resultados por grupo y cuestionando cada variable.",
               "options": [
-                "La comuna funciona como proxy del nivel socioeconómico o del origen, y arrastra desigualdades pasadas",
+                "La comuna hace de proxy del nivel socioeconómico",
                 "Nada: si no usa el género ni el origen, no puede haber sesgo",
                 "El modelo tiene un error de programación",
                 "Si en esas comunas se paga peor, el modelo es justo por definición"
@@ -4871,9 +4871,9 @@
               "prompt": "Un servicio público lanza un trámite que solo funciona en una app de 300 MB para teléfonos recientes. ¿Qué cambio reduce más la brecha digital?",
               "explain": "La brecha tiene varias capas: equipo, conexión y habilidades. Un canal web liviano y accesible cubre a quien tiene un equipo antiguo o usa lector de pantalla, y la atención presencial o telefónica, a quien no usa internet.",
               "options": [
-                "Ofrecer también una web liviana y accesible, más atención presencial o telefónica",
+                "Sumar una web liviana y atención presencial",
                 "Rediseñar la app para que se vea más moderna",
-                "Publicar un video que explique cómo instalarla",
+                "Publicar un video que explique paso a paso cómo instalarla",
                 "Pedir a los usuarios que cambien de teléfono"
               ],
               "answer": 0,
@@ -4916,7 +4916,7 @@
               "prompt": "Tu equipo quiere quitar una validación manual del sistema que paga los sueldos, porque «el software ya la hace». ¿Qué lección del Therac-25 aplica?",
               "explain": "En el Therac-25 se quitaron protecciones de hardware confiando en el software. Una capa de protección se retira solo cuando se entiende qué cubría y se comprueba que otra la reemplaza.",
               "options": [
-                "No retirar una protección sin analizar qué riesgo cubría y qué la reemplaza",
+                "No quitar una protección sin saber qué riesgo cubría",
                 "El software nunca falla si tiene tests",
                 "Las validaciones manuales siempre son mejores que el software",
                 "Si algo falla, la culpa será de quien aprobó el cambio"
