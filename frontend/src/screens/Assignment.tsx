@@ -28,15 +28,13 @@ function itemState(item: AssignmentItem): string {
 export function Assignment({ assignment }: { assignment: Task }) {
   const { progress, tracks } = useGame();
   const s = assignmentStatus(progress, tracks, assignment);
-  const heading = assignment.title || 'Tarea';
   const nextItem = s.items.find((i) => i.ref === s.next);
   const blockedItem = s.items.find((i) => i.ref === s.blocked);
 
   if (assignment.levels.length === 0) {
     return (
       <main className="page narrow assignment">
-        <p className="eyebrow">Tarea</p>
-        <h1>{heading}</h1>
+        <h1>Tarea compartida</h1>
         <p>Esta tarea no trae niveles: puede que el enlace llegara cortado. Pide que te lo manden otra vez.</p>
         <a className="btn" href={hrefFor({ name: 'home' })}>Ir al inicio</a>
       </main>
@@ -45,10 +43,19 @@ export function Assignment({ assignment }: { assignment: Task }) {
 
   return (
     <main className="page narrow assignment">
-      <p className="eyebrow">Tarea</p>
-      <h1>{heading}</h1>
+      <h1>Tarea compartida</h1>
+      {/* El título lo escribió quien mandó el enlace, no la app: va como cita y dice de quién es, para que un «tu cuenta
+          fue suspendida» no hable con la voz de Políglota. */}
+      {assignment.title && (
+        <figure className="assignment-title">
+          <blockquote>
+            <p>{assignment.title}</p>
+          </blockquote>
+          <figcaption className="muted small">Título escrito por quien te mandó el enlace.</figcaption>
+        </figure>
+      )}
       <p className="muted">
-        {s.done} de {plural(s.total, 'nivel', 'niveles')} jugados · {s.stars} de {s.total * 3} ★
+        {s.done} de {s.total} {s.total === 1 ? 'nivel jugado' : 'niveles jugados'} · {s.stars} de {plural(s.total * 3, 'estrella')}
       </p>
       {s.finished ? (
         <div className="assignment-done">
@@ -146,14 +153,18 @@ function BuilderForm({ trackId, worldTitle, levels }: { trackId: string; worldTi
           </label>
         ))}
       </fieldset>
-      {chosen.length === 0 ? (
-        <p className="muted small" role="status">Marca al menos un nivel para armar el enlace.</p>
-      ) : (
+      {/* La región está siempre: un lector de pantalla anuncia el cambio de su texto, no una región que aparece. */}
+      <p className="muted small assignment-note" role="status">
+        {chosen.length === 0 ? 'Marca al menos un nivel para armar el enlace.' : ''}
+      </p>
+      {chosen.length > 0 && (
         <>
           {/* Con la clave del enlace, «Copiado» vuelve a «Copiar el enlace» al cambiar el título o los niveles: lo copiado
               ya no es el enlace que se ve. */}
           <ShareBox key={link} text={link} label="Copiar el enlace" copiedNote="Enlace copiado al portapapeles." />
-          <a href={hash}>Ver la tarea como la verá quien la reciba</a>
+          <a className="assignment-preview" href={hash}>
+            Ver la tarea como la verá quien la reciba
+          </a>
         </>
       )}
     </>

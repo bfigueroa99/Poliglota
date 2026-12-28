@@ -61,7 +61,7 @@ const TITLES: Record<string, string> = {
   exam: 'Examen',
   certificate: 'Certificado',
   verify: 'Verificar un certificado',
-  assignment: 'Tarea',
+  assignment: 'Tarea compartida',
 };
 
 const workshopTitle = (id: string) => WORKSHOP_LIST.find((w) => w.id === id)?.title;
@@ -73,7 +73,7 @@ function screenTitle(route: Route, tracks: TrackSummary[]): string {
     const puzzle = isPuzzleKindId(route.kind) ? PUZZLE_CATALOG[route.kind].find((p) => p.id === route.puzzleId) : undefined;
     return puzzle ? `${puzzle.title} · Puzzles` : generic;
   }
-  if (route.name === 'assignment') return route.assignment.title ? `Tarea «${route.assignment.title}»` : generic;
+  // El título de una tarea lo escribió quien mandó el enlace: no va en la pestaña, con la voz de la app (#414).
   if (route.name === 'workshop') return `${workshopTitle(route.workshopId) ?? generic} · Talleres`;
   if (route.name === 'dailyCode' && route.day && codeArchiveDays(dayOf(new Date())).includes(route.day)) return `${generic} del ${dayText(route.day)}`;
   if (!('trackId' in route)) return generic;

@@ -27,13 +27,23 @@ const ID = '[a-z0-9]+(?:-[a-z0-9]+)*';
 const REF = new RegExp(`^(${ID})/(${ID})$`);
 
 // Lo que no se ve o da vuelta el texto: los de control (saltos de línea incluidos) y las marcas de dirección, que harían
-// que el título se lea al revés o se mezcle con lo que sigue.
-const INVISIBLE = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+// que el título se lea al revés o se mezcle con lo que sigue. Valen por un espacio.
+const CONTROL = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+// Los de ancho cero (espacio, no-unión, unión de palabras, BOM) y el guion blando: escondidos dentro de una palabra, la
+// hacen parecer otra. Se quitan sin dejar espacio. El de unión (U+200D) se queda: va dentro de los emoji compuestos
+// (👩‍💻), y suelto no esconde nada que estos no escondan.
+const ZERO_WIDTH = /[\u00ad\u200b\u200c\u2060\ufeff]/g;
+
+/** Los caracteres como los ve una persona: una bandera o un emoji compuesto cuentan uno y no se parten al cortar. */
+function graphemes(text: string): string[] {
+  if (typeof Intl.Segmenter === 'function') return [...new Intl.Segmenter('es', { granularity: 'grapheme' }).segment(text)].map((s) => s.segment);
+  return [...text];
+}
 
 /** El título como se muestra: sin caracteres invisibles, con los espacios juntos y cortado en ASSIGNMENT_TITLE_MAX. */
 export function cleanTitle(raw: string): string {
-  const text = raw.replace(INVISIBLE, ' ').replace(/\s+/g, ' ').trim();
-  const chars = [...text];
+  const text = raw.replace(ZERO_WIDTH, '').replace(CONTROL, ' ').replace(/\s+/g, ' ').trim();
+  const chars = graphemes(text);
   if (chars.length <= ASSIGNMENT_TITLE_MAX) return text;
   return `${chars.slice(0, ASSIGNMENT_TITLE_MAX - 1).join('').trimEnd()}…`;
 }

@@ -174,9 +174,11 @@ const RUTAS: { nombre: string; abrir: (page: Page) => Promise<void> }[] = [
   {
     nombre: 'tarea por enlace',
     abrir: async (page) => {
-      // Un nivel jugado, uno abierto, uno bloqueado, el jefe y uno que ya no está (#414).
+      // La siembra (paginas/temas.ts) deja jugados `modos` y `hjkl`: dos jugados con sus estrellas, uno abierto, el jefe
+      // bloqueado y uno que ya no está (#414).
       await new App(page).abrir('#tarea-vim/modos,vim/hjkl,vim/insertar-y-corregir,vim/jefe-primeros-pasos,vim/ya-no-esta--Primeros%20pasos%20para%20el%20lunes');
-      await expect(page.getByRole('heading', { level: 1, name: 'Primeros pasos para el lunes' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: 'Tarea compartida' })).toBeVisible();
+      await expect(page.getByText('Primeros pasos para el lunes')).toBeVisible();
       await expect(page.getByText('Nivel que ya no está')).toBeVisible();
     },
   },
@@ -184,7 +186,7 @@ const RUTAS: { nombre: string; abrir: (page: Page) => Promise<void> }[] = [
     nombre: 'guía con «Armar una tarea» abierta',
     abrir: async (page) => {
       await new App(page).abrir('#guia-vim--0');
-      await page.getByText('Armar una tarea con estos niveles').click();
+      await page.getByRole('group').filter({ hasText: 'Armar una tarea con estos niveles' }).locator('summary').click();
       await expect(page.getByRole('button', { name: 'Copiar el enlace' })).toBeVisible();
     },
   },

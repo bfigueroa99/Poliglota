@@ -8971,6 +8971,38 @@ rect.ts-dim {
 
 /* ── Tarea por enlace (#414, screens/Assignment.tsx) ───────────────────────── */
 
+.assignment-title {
+  margin: 4px 0 12px;
+}
+
+.assignment-title blockquote {
+  margin: 0;
+  padding: 4px 0 4px 14px;
+  border-left: 4px solid var(--border);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.assignment-title blockquote p {
+  margin: 0;
+}
+
+.assignment-title figcaption {
+  margin-top: 4px;
+}
+
+.assignment-note:empty {
+  margin: 0;
+}
+
+/* 44 px de alto para tocarlo con el dedo. */
+.assignment-preview {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 .assignment-subtitle {
   margin-top: 24px;
 }

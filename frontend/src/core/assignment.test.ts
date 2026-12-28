@@ -84,6 +84,16 @@ describe('el título', () => {
     expect(cleanTitle('  Bucles\n\t para\u202E el\u0000 lunes  ')).toBe('Bucles para el lunes');
   });
 
+  it('pierde los de ancho cero y el guion blando, sin dejar espacio, y se queda con la unión de los emoji compuestos', () => {
+    expect(cleanTitle('ev\u200bil\u200c.co\u2060m\ufeff le\u00adtras')).toBe('evil.com letras');
+    expect(cleanTitle('👩\u200d💻')).toBe('👩\u200d💻');
+  });
+
+  it('al cortar no parte una bandera ni un emoji compuesto', () => {
+    const t = cleanTitle(`${'a'.repeat(ASSIGNMENT_TITLE_MAX - 2)}🇨🇱👩\u200d💻zzz`);
+    expect(t).toBe(`${'a'.repeat(ASSIGNMENT_TITLE_MAX - 2)}🇨🇱…`);
+  });
+
   it('se queda con los emojis y los acentos', () => {
     expect(cleanTitle('Ñandú 🐍')).toBe('Ñandú 🐍');
   });
