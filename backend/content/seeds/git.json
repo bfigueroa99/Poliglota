@@ -2086,6 +2086,34 @@
               }
             },
             {
+              "kind": "match",
+              "prompt": "Une cada comando con lo que hace con las ramas.",
+              "explain": "`git branch` solo lista, y `git branch buscar` crea sin cambiarte. `git switch buscar` te cambia a una que ya existe, y `git switch -c buscar` hace las dos cosas: crea y cambia. `git branch -D buscar` borra aunque haya commits que no están en la rama donde estás; `-d` se negaría.",
+              "hint": "Uno de los que crean te deja donde estabas; el otro te lleva a la nueva.",
+              "pairs": [
+                [
+                  "`git branch`",
+                  "lista las locales y marca con `*` la actual"
+                ],
+                [
+                  "`git branch buscar`",
+                  "crea una nueva donde estás, sin moverte"
+                ],
+                [
+                  "`git switch buscar`",
+                  "pone `HEAD` en otra que ya existe"
+                ],
+                [
+                  "`git switch -c buscar`",
+                  "crea una nueva y te lleva a ella"
+                ],
+                [
+                  "`git branch -D buscar`",
+                  "la elimina, aunque tenga commits sin fusionar"
+                ]
+              ]
+            },
+            {
               "kind": "trap",
               "prompt": "El commit de la búsqueda tiene que llegar a la rama `buscar`, la plataforma de destino, y `main` no se toca. Peuco está en `main` y `buscar` todavía no existe. ¿Qué va en el hueco?",
               "explain": "`git switch -c buscar` crea la rama y mueve `HEAD` a ella, así que el commit avanza `buscar` y `main` se queda en `875439a`. `git branch buscar` crea la rama pero te deja en `main`; `git switch buscar` y `git checkout buscar` fallan porque la rama no existe. En los tres casos, el commit cae en `main`.",
@@ -3960,6 +3988,30 @@
               }
             },
             {
+              "kind": "match",
+              "prompt": "Une cada comando con lo que pasa con el último commit.",
+              "explain": "Los tres `reset` sacan el último commit de la historia; el modo dice dónde quedan sus cambios: preparados con `--soft`, sin preparar con el modo por omisión y en ninguna parte con `--hard`. `--amend --no-edit` no saca nada: lo reemplaza por uno nuevo, con otro hash, que suma lo preparado y conserva el mensaje.",
+              "hint": "Fíjate en el modo de cada `reset`: `--soft`, ninguno o `--hard`.",
+              "pairs": [
+                [
+                  "`git commit --amend --no-edit`",
+                  "lo reemplaza por uno que suma lo preparado, con igual mensaje"
+                ],
+                [
+                  "`git reset --soft HEAD~1`",
+                  "lo saca de la historia y deja sus cambios preparados"
+                ],
+                [
+                  "`git reset HEAD~1`",
+                  "lo saca de la historia y deja sus cambios sin preparar"
+                ],
+                [
+                  "`git reset --hard HEAD~1`",
+                  "lo saca de la historia y tira sus cambios de los archivos"
+                ]
+              ]
+            },
+            {
               "kind": "trap",
               "prompt": "Peuco guardó el arreglo del reactor en dos commits a medias y quiere dejarlo en uno solo, «Enfría el reactor», con los mismos cambios. El reactor se enfría cuando ese commit existe. ¿Qué va en el hueco?",
               "explain": "`git reset --soft HEAD~2` lleva `main` dos commits atrás y deja todos sus cambios preparados: el `commit` siguiente los guarda juntos en uno solo. Es la forma de juntar commits que todavía no compartiste.",
@@ -5483,6 +5535,34 @@
                 "0": "`git switch -c` crea la rama y te deja en ella: funciona.",
                 "2": "El commit queda en `favoritos` sin problemas; lo que falla es subirlo."
               }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada comando con lo que hace entre tu repositorio y el remoto.",
+              "explain": "`git fetch` solo mueve `origin/main`: tu `main` y tus archivos quedan igual. `git pull` es `fetch` más `merge`, y con `--rebase` pone tus commits sin subir encima de lo traído. `git push -u` sube la rama la primera vez y la deja siguiendo a la del remoto. `--force-with-lease` reemplaza la del remoto, pero se niega (`stale info`) si alguien subió algo que no has traído.",
+              "hint": "Solo uno de los que traen deja tu rama como estaba.",
+              "pairs": [
+                [
+                  "`git fetch`",
+                  "baja lo nuevo y mueve `origin/main`, sin tocar tu `main`"
+                ],
+                [
+                  "`git pull`",
+                  "baja lo nuevo y lo fusiona con la rama en que estás"
+                ],
+                [
+                  "`git pull --rebase`",
+                  "baja lo nuevo y pone encima tus commits que aún no mandas"
+                ],
+                [
+                  "`git push -u origin buscar`",
+                  "manda tu rama por primera vez y la deja siguiendo a la de allá"
+                ],
+                [
+                  "`git push --force-with-lease`",
+                  "reemplaza la de allá, salvo que haya commits ajenos sin traer"
+                ]
+              ]
             },
             {
               "kind": "trap",

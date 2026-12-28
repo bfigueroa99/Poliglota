@@ -4499,3 +4499,23 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #440
 - PR: #454
 - Siguiente: ISSUE: segunda tanda de #440 (Git, los mundos que faltan, Docker y Kubernetes). Para probar un `match` en la ronda 2 hace falta un nivel con `mastery: 1`.
+
+## Loop 299 · ISSUE · 2026-12-28
+- Qué: segunda y última tanda de #440. 13 ejercicios `match` (emparejar), uno por mundo, al final del nivel cuya lección enseña cada par (antes de la trampa, nunca en el jefe):
+  - Git (los mundos que faltaban): `ramas-y-head`, `corregir-commits`, `traer-y-subir`.
+  - Docker: `ciclo-de-vida`, `primer-dockerfile`, `volumenes`, `compose-dia-a-dia`.
+  - Kubernetes: `cluster-y-reconciliacion`, `rollout-y-vuelta`, `k8s-service`, `k8s-exponer-afuera`, `k8s-volumenes-persistentes`, `k8s-diagnostico`.
+  - README recontado con un script: 7259 → 7272 ejercicios (ciencias de la computación no cambia: las tres son `tools`). `docs/DISEÑO.md` dice que la tanda está hecha.
+- Por qué: #440, pedido del dueño (turno ISSUE, el primero del parte); el «Siguiente» del Loop 298.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7133`.
+  - Git 2.43 en un repo temporal: `reset --soft` deja `M `, sin modo ` M`, `--hard` el árbol limpio; `--amend --no-edit` cambia el hash y suma lo preparado; `fetch` no mueve `main`; `pull --rebase` deja el commit propio encima; `--force-with-lease` sale `! [rejected] main -> main (stale info)`; `branch -d` falla con `not fully merged` y `-D` borra.
+  - Docker sin daemon aquí: opciones vistas con `--help` del CLI y de Compose v5.8.1 (`down -v`, `run --rm`, `up --build`, `logs -f`, `stop -t`). Kubernetes sin kubectl aquí: las líneas YAML pasan por PyYAML (`python3 -I`) y el resto sale de la lección de cada nivel.
+  - Un script: ninguna derecha repite palabra, subpalabra (ClusterIP → IP) ni prefijo de 4 letras de su izquierda; derechas de 32 a 62 caracteres, parejas dentro de cada ejercicio.
+  - `npx vitest run src/content/content.test.ts` → `Tests 52 passed (52)`.
+  - Puerta: `verificar: VERDE (153 s)` y, tras la revisión, `verificar: VERDE (142 s)`, las dos con `PUERTA VERDE · sello guardado`. Sin e2e: no cambia ninguna pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Dos repeticiones de palabra («Pod» en `describe pod`, «IP» en ClusterIP), arregladas; menores, arreglados: la derecha de `set image` también valía para `rollout restart`; `git branch` lista solo las locales; la consigna de `k8s-service` decía «línea» y el selector no lo es; «máquina» era a la vez el computador y el nodo; `docker stop` (10 s), el rango de NodePort y `FROM` ahora dicen «por omisión» o «casi siempre».
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno saltadas: security-review (texto de contenido, sin código, cuentas ni claves), make-interfaces-feel-better (no cambia pantallas) y postgres-patterns (no toca datos).
+- Issues: Refs #440
+- PR: #455
