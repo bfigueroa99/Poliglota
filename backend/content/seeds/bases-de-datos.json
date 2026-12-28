@@ -292,6 +292,29 @@
               "lineFeedback": {
                 "1": "Bien: la clave foránea a `socios` es la que une el préstamo con su socio."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Esta tabla tiene que impedir que un alumno se inscriba dos veces en el mismo curso, pero no deja que un alumno tome dos cursos distintos. Arregla la línea con el error.",
+              "explain": "Con `PRIMARY KEY (alumno_id)`, cada alumno aparece una sola vez en toda la tabla. Lo que no se repite es el par: un alumno en un curso. La clave tiene que ser `(alumno_id, curso_id)`.",
+              "hint": "¿Qué combinación es la que no se puede repetir?",
+              "code": [
+                "CREATE TABLE inscripciones (",
+                "  alumno_id integer NOT NULL REFERENCES alumnos (id),",
+                "  curso_id  integer NOT NULL REFERENCES cursos (id),",
+                "  PRIMARY KEY (alumno_id)",
+                ");"
+              ],
+              "answer": 3,
+              "answers": [
+                "PRIMARY KEY (alumno_id, curso_id)",
+                "PRIMARY KEY (curso_id, alumno_id)",
+                "UNIQUE (alumno_id, curso_id)",
+                "UNIQUE (curso_id, alumno_id)"
+              ],
+              "lineFeedback": {
+                "1": "La clave foránea hacia `alumnos` está bien: cada inscripción es de un alumno que existe."
+              }
             }
           ]
         },
@@ -2300,6 +2323,26 @@
                 "Añadir la copia, como una columna derivada o una vista materializada",
                 "Dejar escrito quién la mantiene y cuándo"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Quita el «me gusta» del usuario 7 en la publicación 42 y tiene que mantener al día el contador desnormalizado `posts.num_likes`. Si tenía 5, tiene que quedar en 4, pero queda en 0. Arregla la línea con el error.",
+              "explain": "La copia tiene que seguir al dato: se borró un «me gusta», así que el contador baja en uno, `num_likes - 1`. Ponerlo en 0 borra la cuenta de todos los demás.",
+              "hint": "Se quitó un solo «me gusta». ¿Cuánto tiene que bajar el contador?",
+              "code": [
+                "BEGIN;",
+                "DELETE FROM likes WHERE post_id = 42 AND usuario_id = 7;",
+                "UPDATE posts SET num_likes = 0 WHERE id = 42;",
+                "COMMIT;"
+              ],
+              "answer": 2,
+              "answers": [
+                "UPDATE posts SET num_likes = num_likes - 1 WHERE id = 42;",
+                "UPDATE posts SET num_likes = (SELECT count(*) FROM likes WHERE post_id = 42) WHERE id = 42;"
+              ],
+              "lineFeedback": {
+                "1": "Borrar la fila de `likes` es lo que se pide: el usuario 7 deja de marcar la publicación 42."
+              }
             }
           ]
         },
@@ -3636,6 +3679,29 @@
                 "Seq Scan on pedidos: recorre cada pedido y busca su cliente en el hash",
                 "Hash Join: entrega las parejas pedido-cliente que coinciden"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Quieres ver cuánto tarda subir todos los precios **sin cambiar ninguno**. El plan sale con sus tiempos, pero los precios quedan al doble. Arregla la línea con el error.",
+              "explain": "`EXPLAIN ANALYZE` ejecuta el `UPDATE` de verdad. Dentro de una transacción, `ROLLBACK` deshace lo que hizo, y te quedas con los tiempos medidos.",
+              "hint": "¿Cómo termina una transacción cuyos cambios no quieres guardar?",
+              "code": [
+                "BEGIN;",
+                "EXPLAIN ANALYZE",
+                "UPDATE productos SET precio = precio * 2;",
+                "COMMIT;"
+              ],
+              "answer": 3,
+              "answers": [
+                "ROLLBACK;",
+                "ROLLBACK",
+                "ABORT;",
+                "ROLLBACK WORK;",
+                "ROLLBACK TRANSACTION;"
+              ],
+              "lineFeedback": {
+                "1": "`EXPLAIN` solo no ejecuta nada, pero tampoco mide: para tener los tiempos reales hace falta `ANALYZE`."
+              }
             }
           ]
         },
@@ -4281,6 +4347,29 @@
                 "La aplicación ejecuta ROLLBACK",
                 "Los dos saldos vuelven a su valor original"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que descontar una unidad del inventario y registrar la venta, como una sola operación. No da ningún error, pero al terminar ni bajó el stock ni quedó la venta. Arregla la línea con el error.",
+              "explain": "`ROLLBACK` deshace la transacción entera: el `UPDATE` y el `INSERT` se pierden juntos. Para que queden los dos, la transacción termina con `COMMIT`.",
+              "hint": "¿Con qué se confirma una transacción?",
+              "code": [
+                "BEGIN;",
+                "UPDATE inventario SET stock = stock - 1 WHERE producto_id = 5;",
+                "INSERT INTO ventas (producto_id, cantidad) VALUES (5, 1);",
+                "ROLLBACK;"
+              ],
+              "answer": 3,
+              "answers": [
+                "COMMIT;",
+                "COMMIT",
+                "END;",
+                "COMMIT WORK;",
+                "COMMIT TRANSACTION;"
+              ],
+              "lineFeedback": {
+                "0": "`BEGIN` abre la transacción: desde aquí, las dos sentencias van juntas."
+              }
             }
           ]
         },

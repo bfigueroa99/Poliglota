@@ -1230,6 +1230,29 @@
               "lineFeedback": {
                 "1": "Bien: esa condición descarta lo que no es una minúscula."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`valor_digito('7')` tiene que devolver el número `7`, pero devuelve `55`. Arregla la línea con el error.",
+              "explain": "Un `char` guarda el código ASCII del carácter: `'7'` es 55, no 7. Los dígitos van seguidos desde `'0'`, que es 48, así que restarlo da el valor: 55 − 48 = 7.",
+              "hint": "En ASCII, los dígitos van seguidos desde el `'0'`.",
+              "code": [
+                "int valor_digito(char c) {",
+                "    if (c < '0' || c > '9') {",
+                "        return -1;",
+                "    }",
+                "    return c;",
+                "}"
+              ],
+              "answer": 4,
+              "answers": [
+                "return c - '0';",
+                "return c - 48;",
+                "return c - 0x30;"
+              ],
+              "lineFeedback": {
+                "1": "Esta condición deja pasar solo los caracteres del `'0'` al `'9'`: lo de afuera no es un dígito."
+              }
             }
           ]
         },
@@ -2423,6 +2446,29 @@
                 "3": "La suma de cada bit está bien: es el XOR de A, B y el acarreo de entrada.",
                 "4": "El acarreo está bien: es la fórmula del sumador completo."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Esta función simula un medio sumador, pero con `a = 1` y `b = 0` deja el acarreo `*c` en 1. Arregla la línea con el error.",
+              "explain": "Sumar dos bits lleva acarreo solo con 1 + 1 = 10: eso es `A AND B`, en C `a & b`. Con `|`, 1 + 0 también daría acarreo.",
+              "hint": "¿En qué caso la suma de dos bits se lleva uno?",
+              "code": [
+                "void medio_sumador(int a, int b, int *s, int *c) {",
+                "    *s = a ^ b;",
+                "    *c = a | b;",
+                "}"
+              ],
+              "answer": 2,
+              "answers": [
+                "*c = a & b;",
+                "*c = b & a;",
+                "*c = a && b;",
+                "*c = b && a;",
+                "*c = a * b;"
+              ],
+              "lineFeedback": {
+                "1": "La suma de dos bits es `a ^ b`: 1 + 0 da 1, y 1 + 1 da 0 (y se lleva uno)."
+              }
             }
           ]
         },
@@ -3613,6 +3659,25 @@
               "lineFeedback": {
                 "0": "Bien: v[1] está 4 bytes después del inicio.",
                 "3": "Bien: v[0] está en la dirección de x10, sin desplazamiento."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Con la base de `v` en `x10` (`int` de 4 bytes), tiene que guardar en `v[2]` la suma de `v[0]` y `v[1]`. Con `v = {10, 20, 0}` debería quedar `{10, 20, 30}`, pero queda `{10, 30, 0}`. Arregla la línea con el error.",
+              "explain": "El desplazamiento de `lw` y `sw` se cuenta en bytes. Cada `int` ocupa 4, así que `v[2]` está en `8(x10)`; `4(x10)` es `v[1]`, y la suma lo pisa.",
+              "hint": "Si cada `int` ocupa 4 bytes, ¿a cuántos bytes del comienzo está `v[2]`?",
+              "code": [
+                "lw   x5, 0(x10)",
+                "lw   x6, 4(x10)",
+                "add  x7, x5, x6",
+                "sw   x7, 4(x10)"
+              ],
+              "answer": 3,
+              "answers": [
+                "sw   x7, 8(x10)"
+              ],
+              "lineFeedback": {
+                "1": "`v[1]` está 4 bytes después del comienzo: `4(x10)` lo lee bien."
               }
             }
           ]
@@ -5097,6 +5162,36 @@
               "answer": 4,
               "lineFeedback": {
                 "3": "Bien: lo que no es índice ni desplazamiento es etiqueta."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "En una caché de mapeo directo de 16 entradas, con líneas de 64 bytes, `entrada(0x840)` tiene que dar la entrada donde va esa dirección, `1`, pero da `33`. Arregla la línea con el error.",
+              "explain": "`dir / 64` es el número de línea de memoria: 33. Pero la caché tiene solo 16 entradas, y el índice son los 4 bits que siguen al desplazamiento: el resto de dividir por 16. 33 % 16 = 1.",
+              "hint": "Hay 16 entradas: el número de línea tiene que caer entre 0 y 15.",
+              "code": [
+                "#define LINEA    64",
+                "#define ENTRADAS 16",
+                "",
+                "unsigned entrada(unsigned dir) {",
+                "    return dir / LINEA;",
+                "}"
+              ],
+              "answer": 4,
+              "answers": [
+                "return dir / LINEA % ENTRADAS;",
+                "return (dir / LINEA) % ENTRADAS;",
+                "return (dir / LINEA) & (ENTRADAS - 1);",
+                "return (dir >> 6) % ENTRADAS;",
+                "return (dir >> 6) & (ENTRADAS - 1);",
+                "return dir / 64 % 16;",
+                "return (dir / 64) % 16;",
+                "return (dir >> 6) & 15;",
+                "return (dir >> 6) & 0xF;",
+                "return (dir >> 6) % 16;"
+              ],
+              "lineFeedback": {
+                "0": "Con líneas de 64 bytes, el desplazamiento son los 6 bits de abajo: `LINEA` está bien."
               }
             }
           ]

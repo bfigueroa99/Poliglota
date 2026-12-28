@@ -444,6 +444,31 @@
                 "2": "Activar la pull-up está bien: sin ella, el pin flotaría con el botón suelto.",
                 "4": "Encender con `|=` y la máscara del pin 1 está bien: el problema es cuándo se ejecuta."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que apagar solo el LED del pin 5 y dejar encendido el del pin 6, pero apaga el del 6 y deja el del 5 encendido. Arregla la línea con el error.",
+              "explain": "`&` con `(1 << 5)` conserva solo el bit 5 y pone en 0 todos los demás: por eso se apaga el 6 y el 5 sigue igual. Para poner en 0 solo el bit 5, la máscara va invertida: `~(1 << 5)` tiene todos los bits en 1 menos el 5.",
+              "hint": "Para poner un bit en 0 sin tocar los demás, ¿cómo va la máscara?",
+              "code": [
+                "GPIO_DIR |= (1 << 5) | (1 << 6);   // pines 5 y 6 como salida",
+                "GPIO_OUT |= (1 << 5) | (1 << 6);   // enciende los dos LED",
+                "delay_ms(1000);",
+                "GPIO_OUT &= (1 << 5);"
+              ],
+              "answer": 3,
+              "answers": [
+                "GPIO_OUT &= ~(1 << 5);",
+                "GPIO_OUT = GPIO_OUT & ~(1 << 5);",
+                "GPIO_OUT &= ~(1u << 5);",
+                "GPIO_OUT &= ~0x20;",
+                "GPIO_OUT &= ~32;",
+                "GPIO_OUT &= 0xDF;",
+                "GPIO_OUT ^= (1 << 5);"
+              ],
+              "lineFeedback": {
+                "0": "Con `|=` se ponen en 1 los bits 5 y 6 sin tocar los demás: los dos pines quedan como salida."
+              }
             }
           ]
         },
@@ -1660,6 +1685,28 @@
                 "2": "Con prescaler 8 siguen siendo 200 000 ticks: no caben en 16 bits.",
                 "3": "Cabe, pero no es el más pequeño: 64 ya alcanza y da ticks más finos (4 µs en vez de 16 µs)."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "El temporizador cuenta de 0 a `TIMER_TOP`, vuelve a 0 y ahí interrumpe (una vuelta son `TIMER_TOP + 1` ticks). Tiene que interrumpir cada 1 ms, pero el reloj que lleva `millis` se atrasa unos 3,6 segundos por hora. Arregla la línea con el error.",
+              "explain": "El 0 también es un tick: con `TIMER_TOP = 1000`, cada vuelta dura 1001 µs, y `millis` pierde 1 ms de cada 1001, unos 3,6 s por hora. Para que una vuelta sean 1000 ticks de 1 µs, el contador va de 0 a 999.",
+              "hint": "Si el contador va de 0 a `TIMER_TOP`, ¿cuántos ticks dura una vuelta?",
+              "code": [
+                "// Reloj de 8 MHz; queremos una interrupción cada 1 ms",
+                "TIMER_PRESCALER = 8;       // 8 MHz / 8 = 1 MHz: un tick cada 1 µs",
+                "TIMER_TOP = 1000;",
+                "TIMER_CTRL |= TIMER_IRQ_ENABLE | TIMER_START;",
+                "",
+                "void TIMER_IRQHandler(void) { millis++; }"
+              ],
+              "answer": 2,
+              "answers": [
+                "TIMER_TOP = 999;",
+                "TIMER_TOP = 1000 - 1;"
+              ],
+              "lineFeedback": {
+                "1": "8 MHz / 8 = 1 MHz: un tick cada 1 µs, así que 1 ms son 1000 ticks. El prescaler está bien."
+              }
             }
           ]
         },
@@ -2626,6 +2673,29 @@
               "lineFeedback": {
                 "3": "La cabecera de la ISR es normal; lo que va dentro es lo que importa.",
                 "4": "Guardar el byte que acaba de llegar es justo el trabajo de la ISR."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "La función calcula cuántos microsegundos tarda en salir un mensaje por UART, en 8N1. `tiempo_us(12, 9600)` tiene que dar `12500` (12,5 ms), pero da `10000`. Arregla la línea con el error.",
+              "explain": "En 8N1, cada byte viaja con un bit de inicio y uno de parada: 10 bits en el cable, no 8. Con 12 bytes son 120 bits, y 120 / 9600 s son 12 500 µs.",
+              "hint": "¿Cuántos bits ocupa cada byte en el cable, contando el de inicio y el de parada?",
+              "code": [
+                "// Microsegundos que tarda en salir un mensaje, en 8N1",
+                "uint32_t tiempo_us(uint32_t bytes, uint32_t baudios) {",
+                "    return bytes * 8 * 1000000 / baudios;",
+                "}"
+              ],
+              "answer": 2,
+              "answers": [
+                "return bytes * 10 * 1000000 / baudios;",
+                "return 10 * bytes * 1000000 / baudios;",
+                "return bytes * (1 + 8 + 1) * 1000000 / baudios;",
+                "return bytes * (8 + 2) * 1000000 / baudios;",
+                "return bytes * 10000000 / baudios;"
+              ],
+              "lineFeedback": {
+                "1": "La firma está bien: recibe cuántos bytes y a cuántos baudios, y devuelve microsegundos."
               }
             }
           ]
@@ -4137,6 +4207,29 @@
               "lineFeedback": {
                 "1": "Es correcto: 10 mA × 0,02 = 0,2 mA.",
                 "5": "Dividir la capacidad entre la corriente media es la fórmula correcta; el error viene de antes."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Con una pila de 2400 mAh tiene que imprimir `9415 horas`, pero imprime `612 horas`. Arregla la línea con el error.",
+              "explain": "La duración es la capacidad dividida por la corriente media: mAh / mA da horas. Multiplicar da mAh × mA, que no es un tiempo. La media es 0,2549 mA, y 2400 / 0,2549 ≈ 9415 horas.",
+              "hint": "mAh entre mA da horas. ¿Qué operación hace falta?",
+              "code": [
+                "float activo  = 15.0f * 1 / 60;     // 15 mA durante 1 s de cada 60",
+                "float dormido = 0.005f * 59 / 60;   // 5 µA los otros 59 s",
+                "float media   = activo + dormido;   // mA",
+                "float horas   = 2400 * media;",
+                "printf(\"%.0f horas\\n\", horas);"
+              ],
+              "answer": 3,
+              "answers": [
+                "float horas = 2400 / media;",
+                "float horas = 2400.0f / media;",
+                "float horas = 2400.0 / media;",
+                "float horas = 2400 / (activo + dormido);"
+              ],
+              "lineFeedback": {
+                "1": "5 µA son 0,005 mA, y duerme 59 de cada 60 segundos: este aporte está bien."
               }
             }
           ]
