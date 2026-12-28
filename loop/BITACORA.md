@@ -3866,3 +3866,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: ninguno
 - PR: #404
 - Siguiente: CONTENIDO: en IA, la opción correcta deja de ser casi siempre la más larga.
+
+## Loop 274 · CONTENIDO · 2026-12-28
+- Qué: en la pista de IA se reescribieron 68 preguntas para que la opción correcta no se note por el largo: era la más larga en el 83 % y queda en el 29 %. Una prueba pone un tope de 45 % por pista, con la lista de las 11 que todavía lo pasan, y la regla está en `docs/CONTENIDO.md`. El repaso guardado sigue a cada pregunta (`renamedKeys.ts`).
+- Por qué: se podía acertar sin leer.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 403, frontend: tests: 6903. La prueba del tope falla con el contenido anterior. Puerta VERDE.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin bloqueos; comparó las 68 y sus claves. Arreglado: cuatro respuestas vagas, una explicación que hablaba de la opción vieja y el tope de cuatro pistas, que tenía un punto de holgura. Queda: un empate de largo no cuenta como «la más larga» (no delata a ninguna) y la prueba no mira los `trap`.
+- Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: cazar-bugs (reserva): comparó cada opción acortada con su explicación, y dos perdían un consejo; query-discipline (de turno) saltada: no cambia ninguna consulta.
+- Issues: ninguno
+- PR: #406
+- Siguiente: CONTENIDO: en Ingeniería de software y Seguridad, la correcta deja de ser la más larga.
