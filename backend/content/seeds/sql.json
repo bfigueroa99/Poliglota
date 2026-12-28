@@ -620,6 +620,29 @@
               "answers": [
                 "Bruno"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Quieres a los 3 alumnos **mayores**, del mayor al menor, pero salen los 3 menores. Arregla la línea.",
+              "explain": "`ORDER BY` va de menor a mayor si no le dices otra cosa. `DESC` lo da vuelta, y `LIMIT 3` se queda con los primeros de ese orden.",
+              "hint": "Por omisión, el orden es de menor a mayor.",
+              "code": [
+                "SELECT nombre, edad",
+                "FROM alumnos",
+                "ORDER BY edad",
+                "LIMIT 3;"
+              ],
+              "answer": 2,
+              "answers": [
+                "ORDER BY edad DESC",
+                "ORDER BY alumnos.edad DESC",
+                "ORDER BY -edad",
+                "ORDER BY 2 DESC"
+              ],
+              "lineFeedback": {
+                "0": "Las columnas están bien.",
+                "3": "`LIMIT 3` se queda con los tres primeros: está bien. Lo que falla es quiénes van primero."
+              }
             }
           ]
         },
@@ -1861,6 +1884,27 @@
                 "4",
                 "cuatro"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Quieres los cursos **sin** inscripciones, pero no sale ninguno. Arregla la línea.",
+              "explain": "`= NULL` nunca es verdadero, ni siquiera con un `NULL`. Se pregunta con `IS NULL`.",
+              "code": [
+                "SELECT c.nombre",
+                "FROM cursos c",
+                "LEFT JOIN inscripciones i ON i.curso_id = c.id",
+                "WHERE i.curso_id = NULL;"
+              ],
+              "answer": 3,
+              "answers": [
+                "WHERE i.curso_id IS NULL;",
+                "WHERE i.alumno_id IS NULL;",
+                "WHERE i.curso_id ISNULL;"
+              ],
+              "lineFeedback": {
+                "1": "Se buscan cursos, así que se parte de `cursos`.",
+                "2": "El `LEFT JOIN` deja los cursos sin inscripciones, con `NULL` en las columnas de `i`: justo lo que hace falta."
+              }
             }
           ]
         },
@@ -2522,6 +2566,26 @@
               "answers": [
                 "51"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Solo Ana (id 1) está de cumpleaños, pero la edad sube para todos. Arregla la línea.",
+              "explain": "Un `UPDATE` sin `WHERE` cambia todas las filas. `WHERE id = 1` deja solo la de Ana; el `id` es más seguro que el nombre, que se puede repetir.",
+              "hint": "¿Qué filas cambia un `UPDATE` que no dice cuáles?",
+              "code": [
+                "UPDATE alumnos SET edad = edad + 1;",
+                "SELECT nombre, edad FROM alumnos;"
+              ],
+              "answer": 0,
+              "answers": [
+                "UPDATE alumnos SET edad = edad + 1 WHERE id = 1;",
+                "UPDATE alumnos SET edad = edad + 1 WHERE nombre = 'Ana';",
+                "UPDATE alumnos SET edad = edad + 1 WHERE alumnos.id = 1;",
+                "UPDATE alumnos SET edad = edad + 1 WHERE 1 = id;"
+              ],
+              "lineFeedback": {
+                "1": "Muestra a todos para revisar: no cambia nada."
+              }
             },
             {
               "kind": "trap",
@@ -3763,6 +3827,32 @@
                 "GROUP BY curso_id",
                 "ORDER BY aprobados DESC;"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Quieres cuántas notas de 6 o más tiene cada curso, pero sale el total de inscripciones. Arregla la línea.",
+              "explain": "`COUNT` cuenta todo lo que no es `NULL`, y un 0 no lo es. Sin el `ELSE`, las demás quedan en `NULL` y no se cuentan. O con `SUM`, que suma los unos.",
+              "hint": "¿Un 0 es `NULL`?",
+              "code": [
+                "SELECT curso_id,",
+                "  COUNT(CASE WHEN nota >= 6 THEN 1 ELSE 0 END) AS aprobados",
+                "FROM inscripciones",
+                "GROUP BY curso_id;"
+              ],
+              "answer": 1,
+              "answers": [
+                "SUM(CASE WHEN nota >= 6 THEN 1 ELSE 0 END) AS aprobados",
+                "COUNT(CASE WHEN nota >= 6 THEN 1 END) AS aprobados",
+                "COUNT(CASE WHEN nota >= 6 THEN 1 ELSE NULL END) AS aprobados",
+                "COUNT(CASE WHEN nota >= 6 THEN nota END) AS aprobados",
+                "COUNT(CASE WHEN nota >= 6 THEN 0 END) AS aprobados",
+                "COUNT(*) FILTER (WHERE nota >= 6) AS aprobados",
+                "COUNT(nota) FILTER (WHERE nota >= 6) AS aprobados"
+              ],
+              "lineFeedback": {
+                "2": "Las notas están en esa tabla.",
+                "3": "Un grupo por curso es lo que se pide."
+              }
             },
             {
               "kind": "trap",

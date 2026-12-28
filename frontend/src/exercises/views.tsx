@@ -58,7 +58,7 @@ export function grade(ex: Exercise, v: AnswerValue | null, syntax?: SyntaxId): b
   if (ex.kind === 'input' && v.kind === 'input') return checkInput(ex, v.text, syntax);
   if (ex.kind === 'order' && v.kind === 'order') return v.picked.every((idx, i) => idx === i) && v.picked.length === ex.lines.length;
   if (ex.kind === 'bug' && v.kind === 'bug') return v.line === ex.answer;
-  if (ex.kind === 'fix' && v.kind === 'fix') return v.line === ex.answer && checkFix(ex, v.text);
+  if (ex.kind === 'fix' && v.kind === 'fix') return v.line === ex.answer && checkFix(ex, v.text, syntax);
   return false;
 }
 

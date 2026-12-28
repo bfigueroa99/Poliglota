@@ -761,6 +761,32 @@
               "caseSensitive": true
             },
             {
+              "kind": "fix",
+              "prompt": "React avisa: «Each child in a list should have a unique \"key\" prop». Arregla la línea usando el `id` de cada tripulante.",
+              "explain": "La `key` le dice a React qué elemento es cuál cuando la lista cambia. Va en lo que devuelve `map`, y el `id` sirve porque no se repite ni cambia.",
+              "code": [
+                "function Crew({ crew }) {",
+                "  return (",
+                "    <ul>",
+                "      {crew.map((c) => <li>{c.name}</li>)}",
+                "    </ul>",
+                "  );",
+                "}"
+              ],
+              "answer": 3,
+              "answers": [
+                "{crew.map((c) => <li key={c.id}>{c.name}</li>)}",
+                "{crew.map((c) => (<li key={c.id}>{c.name}</li>))}",
+                "{crew.map((c) => { return <li key={c.id}>{c.name}</li>; })}",
+                "{crew.map(({ id, name }) => <li key={id}>{name}</li>)}",
+                "{crew.map(c => <li key={c.id}>{c.name}</li>)}"
+              ],
+              "lineFeedback": {
+                "0": "Recibe la lista por props: está bien.",
+                "2": "`<ul>` es uno solo: la `key` va en cada elemento de la lista."
+              }
+            },
+            {
               "kind": "trap",
               "prompt": "Los láseres solo se apagan si el panel de alarmas **no dibuja nada**. Hoy no hay ninguna (`count = 0`). ¿Qué va en el hueco para que el panel quede vacío?",
               "explain": "`count && <b>…</b>` devuelve `count` si es falsy, y `0` es falsy pero React sí dibuja un `0`: solo ignora `false`, `null` y `undefined`. Compara con un booleano: `count > 0 && …` da `false` y el panel queda vacío. Con `||` o con `!= null` el `<b>` se dibuja con un cero.",
@@ -1304,6 +1330,36 @@
               "answer": 2,
               "lineFeedback": {
                 "4": "`onChange` está bien puesto: el manejador sí se llama en cada tecla."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Borra al dibujar el botón, antes de que nadie haga clic. Tiene que borrar **al hacer clic**. Arregla la línea.",
+              "explain": "`onClick={borrar(id)}` llama a la función en cada render y le pasa a `onClick` lo que devuelva. Con una flecha, la llamada espera al clic.",
+              "hint": "`onClick` espera una función, no el resultado de llamarla.",
+              "code": [
+                "function Fila({ id, borrar }) {",
+                "  return (",
+                "    <button onClick={borrar(id)}>",
+                "      Borrar",
+                "    </button>",
+                "  );",
+                "}"
+              ],
+              "answer": 2,
+              "answers": [
+                "<button onClick={() => borrar(id)}>",
+                "<button onClick={() => { borrar(id); }}>",
+                "<button onClick={() => { borrar(id) }}>",
+                "<button onClick={(e) => borrar(id)}>",
+                "<button onClick={e => borrar(id)}>",
+                "<button onClick={function () { borrar(id); }}>",
+                "<button onClick={borrar.bind(null, id)}>",
+                "<button onClick={() => void borrar(id)}>"
+              ],
+              "lineFeedback": {
+                "0": "Recibir la función por props está bien.",
+                "3": "Es el texto del botón."
               }
             }
           ]
@@ -2285,6 +2341,34 @@
                 "get"
               ],
               "caseSensitive": true
+            },
+            {
+              "kind": "fix",
+              "prompt": "Al escribir el planeta, la nave se borra del estado. Arregla la línea.",
+              "explain": "`setViaje` reemplaza el objeto entero. Con `...viaje` primero se copian los campos que ya estaban, y después se cambia uno.",
+              "code": [
+                "const [viaje, setViaje] = useState({ nave: 'Cóndor', planeta: '' });",
+                "",
+                "function cambiarPlaneta(e) {",
+                "  setViaje({ planeta: e.target.value });",
+                "}"
+              ],
+              "answer": 3,
+              "answers": [
+                "setViaje({ ...viaje, planeta: e.target.value });",
+                "setViaje((v) => ({ ...v, planeta: e.target.value }));",
+                "setViaje(v => ({ ...v, planeta: e.target.value }));",
+                "setViaje((viaje) => ({ ...viaje, planeta: e.target.value }));",
+                "setViaje((prev) => ({ ...prev, planeta: e.target.value }));",
+                "setViaje(prev => ({ ...prev, planeta: e.target.value }));",
+                "setViaje(viaje => ({ ...viaje, planeta: e.target.value }));",
+                "setViaje({ nave: viaje.nave, planeta: e.target.value });",
+                "setViaje({ planeta: e.target.value, nave: viaje.nave });"
+              ],
+              "lineFeedback": {
+                "0": "El estado parte con los dos campos: está bien.",
+                "2": "Recibe el evento del campo: está bien."
+              }
             },
             {
               "kind": "trap",
@@ -3454,6 +3538,29 @@
               "answer": 2,
               "lineFeedback": {
                 "1": "Esa línea solo calcula un texto en el render, y está bien."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "El título de la pestaña muestra el combustible del principio y no cambia más. Arregla la línea.",
+              "explain": "Con `[]`, el efecto corre solo la primera vez. En la lista va todo lo que el efecto lee: `[fuel]` lo repite cuando `fuel` cambia.",
+              "hint": "¿De qué depende el efecto?",
+              "code": [
+                "function Panel({ fuel }) {",
+                "  useEffect(() => {",
+                "    document.title = `Combustible: ${fuel}`;",
+                "  }, []);",
+                "  return <p>{fuel}</p>;",
+                "}"
+              ],
+              "answer": 3,
+              "answers": [
+                "}, [fuel]);",
+                "});"
+              ],
+              "lineFeedback": {
+                "2": "Escribe bien el título; el problema es que no vuelve a correr.",
+                "4": "El párrafo sí se actualiza: `fuel` llega bien."
               }
             },
             {
@@ -5213,6 +5320,30 @@
                 "  return <Row onSave={save} />;",
                 "}"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "`mayores` se queda con el primer cálculo aunque cambie `crew`. Arregla la línea.",
+              "explain": "`useMemo` repite el cálculo solo si cambia algo de su lista. Con `[]` no lo repite nunca; el cálculo lee `crew`, así que va ahí.",
+              "hint": "La lista nombra lo que el cálculo lee.",
+              "code": [
+                "function Resumen({ crew }) {",
+                "  const mayores = useMemo(",
+                "    () => crew.filter((c) => c.edad >= 18).length,",
+                "    []",
+                "  );",
+                "  return <p>{mayores} mayores de edad</p>;",
+                "}"
+              ],
+              "answer": 3,
+              "answers": [
+                "[crew]",
+                "[crew],"
+              ],
+              "lineFeedback": {
+                "2": "El cálculo está bien: cuenta los que tienen 18 o más.",
+                "5": "Muestra lo que `useMemo` guardó."
+              }
             },
             {
               "kind": "trap",

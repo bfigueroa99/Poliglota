@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { checkInput, normalizeAnswer } from './answers';
+import { checkFix, checkInput, normalizeAnswer } from './answers';
 
 describe('respuestas escritas', () => {
   it('acepta la misma respuesta en Unicode compuesto o descompuesto', () => {
     const ex = { kind: 'input', prompt: 'Escribe café', explain: 'Café.', answers: ['café'] } as const;
     expect(checkInput({ ...ex, answers: [...ex.answers] }, 'cafe\u0301')).toBe(true);
     expect(normalizeAnswer('a\u0301 b')).toBe('á b');
+  });
+
+  it('en SQL, la línea corregida vale con las palabras en mayúsculas o en minúsculas, y un texto no', () => {
+    const ex = { kind: 'fix', prompt: 'Arregla la línea', explain: 'Ana.', code: ['SELECT *', 'WHERE nombre = NULL'], answer: 1, answers: ["WHERE nombre = 'Ana' AND edad IS NULL"] } as const;
+    const fix = { ...ex, code: [...ex.code], answers: [...ex.answers] };
+    for (const line of ["where nombre = 'Ana' and edad is null", "WHERE nombre='Ana' AND edad is NULL", "Where Nombre = 'Ana' and Edad Is Null"]) {
+      expect(checkFix(fix, line, 'sql')).toBe(true);
+      expect(checkFix(fix, line, 'python')).toBe(false);
+    }
+    expect(checkFix(fix, "WHERE nombre = 'ana' AND edad IS NULL", 'sql')).toBe(false);
   });
 
   it('no borra acentos ni ignora mayúsculas cuando son parte de la respuesta', () => {

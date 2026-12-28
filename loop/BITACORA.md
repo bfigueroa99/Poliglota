@@ -3854,3 +3854,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #403
 - Siguiente: otros `\s` que no son los de Vim: `g_` sobre `ab\f`, `J` con `\u00a0b`, Enter con `ai` que pierde un espacio duro, y la línea en blanco de `ip` y `ap`. Las marcas `` `[ `` y `` `] `` después de `u` (`` d{u`[ ``, `` dhu`[ ``, `` d}u`] ``). `{` y `}` no paran en `\f` ni en las macros de 'paragraphs'. `['`, `]'`, `]m` y `]M`. `3>>` sobre un tab con `et`. `3J` con una línea vacía. Y lo que queda del «Siguiente» del Loop 267.
+
+## Loop 272 · CONTENIDO · 2026-12-28
+- Qué: 16 ejercicios «Arregla el error» nuevos, uno por mundo, en C, SQL, Bash y React. En SQL, la línea corregida vale con las palabras en mayúsculas o en minúsculas; lo que va entre comillas se compara tal cual.
+- Por qué: los tenían Python, JavaScript, TypeScript, Go, Rust y Java, y estas cuatro pistas no.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 403, frontend: tests: 6849. Cada programa falla como dice su consigna y cada respuesta lo arregla, corridos con gcc, bash y sqlite. Puerta VERDE.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), un bloqueo: en SQL se rechazaba `ORDER BY edad desc`. Arreglado en la corrección, con su prueba. También: la consigna de `sed` pedía cambiar el archivo y las respuestas solo lo muestran; y faltaban dos formas de contar con `CASE`. Queda: varios repiten la idea del `bug` del mismo nivel, y dos de SQL no tienen uno antes.
+- Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento no; revisión: subagente (opus) · high
+- Skills: plain-language (reserva): textos medidos, sin frases de más de 25 palabras; accessibility (de turno) saltada: la pantalla del ejercicio no cambia.
+- Issues: ninguno
+- PR: #404
+- Siguiente: CONTENIDO: en IA, la opción correcta deja de ser casi siempre la más larga.
