@@ -22,7 +22,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const working = { offline: false, saved: true, outdated: false };
+const working = { offline: false, saved: true, outdated: false, python: { state: 'unknown', done: 0, total: 0 } } as const;
 const notice = () => screen.queryByText(/^Estás sin conexión/);
 
 describe('sin conexión', () => {
@@ -44,7 +44,7 @@ describe('sin conexión', () => {
   });
 
   it('si la app no alcanzó a guardarse, no promete que todo funciona', () => {
-    renderWithGame(<DeviceNotice device={{ offline: true, saved: false, outdated: false }} />);
+    renderWithGame(<DeviceNotice device={{ ...working, offline: true, saved: false }} />);
     expect(notice()).toHaveTextContent('Estás sin conexión y la app no alcanzó a guardarse entera en este dispositivo.');
     expect(screen.getByText(/Lo que ya abriste funciona; lo demás puede no cargar/)).toBeInTheDocument();
     expect(screen.queryByText('Qué funciona y qué no')).not.toBeInTheDocument();

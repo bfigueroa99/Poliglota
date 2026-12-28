@@ -245,7 +245,8 @@ donde iba: el mismo ejercicio, con las mismas vidas y los mismos errores, y el i
 descartarla. Se guarda solo en ese dispositivo y vence a las 24 h; el repaso y el reto, al cambiar el día.
 
 También se **instala** desde el navegador y se juega **sin conexión**: al abrirla la primera vez queda guardada entera
-en el dispositivo (unos 3 MB comprimidos, con todas las pistas; Python, 13 MB, solo si se usa). Sin red, un aviso dice
+en el dispositivo (unos 3 MB comprimidos, con todas las pistas). Python (13,5 MB) se guarda al usarlo, o antes de
+quedarte sin red con «Guardar Python para usarlo sin conexión», en los ajustes del perfil. Sin red, un aviso dice
 qué funciona y qué tiene que esperar, y con cuenta lo jugado se sube cuando vuelve la conexión. Hace falta `https` (o
 `localhost`): es lo que piden los navegadores.
 

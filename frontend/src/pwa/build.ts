@@ -3,7 +3,7 @@
 // publica una versión nueva. No entra al paquete del navegador.
 
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'rolldown';
@@ -60,7 +60,9 @@ export async function writeWorker(dir: string): Promise<string[]> {
   const chunk = result.output.find((o) => o.type === 'chunk');
   if (!chunk || chunk.type !== 'chunk') throw new Error('No se pudo armar sw.js');
   const version = versionOf(chunk.code, files.map((file) => [file, read(dir, file)] as const));
-  const config: OfflineConfig = { version, files, python: pyodideDir(), onDemand: built.filter(onDemand).sort() };
+  // Python con lo que pesa cada archivo: el perfil ofrece guardarlo entero y dice cuánto ocupa y cuánto lleva.
+  const pythonFiles = Object.fromEntries(built.filter((file) => file.startsWith(pyodideDir())).sort().map((file) => [file, statSync(join(dir, file)).size]));
+  const config: OfflineConfig = { version, files, python: pyodideDir(), pythonFiles, onDemand: built.filter(onDemand).sort() };
   writeFileSync(join(dir, 'sw.js'), `// El service worker de Políglota (frontend/src/pwa/). Lo arma el build: no se edita a mano.\nconst OFFLINE_CONFIG = ${JSON.stringify(config)};\n${chunk.code}`);
   return files;
 }

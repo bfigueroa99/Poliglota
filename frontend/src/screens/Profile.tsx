@@ -1,7 +1,7 @@
 // El perfil: nivel, estadísticas, «Tu año en Políglota», la semana y el calendario de la racha, la racha con amigos, insignias del mes, logros, certificaciones,
 // «Lo que terminaste» (la línea de tiempo),
 // avance por pista, la vitrina («Tu estilo»: temas, mascotas y la tienda), el estante de medallas y los ajustes (meta diaria,
-// modo, tamaño del texto, reducir movimiento, sonido, exportar, importar y reiniciar).
+// modo, tamaño del texto, reducir movimiento, sonido, exportar, importar y reiniciar, y Python sin conexión).
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ACHIEVEMENTS, currentStreak, dayOf, emptyProgress, playerLevel, setDailyGoal, setStreakGoal, trackStats, type Progress } from '../core/game';
@@ -22,6 +22,7 @@ import { setSoundEnabled, soundEnabled } from '../ui/sound';
 import { DeleteAccount } from './profile/DeleteAccount';
 import { Friends } from './profile/Friends';
 import { MedalShelf } from './profile/MedalShelf';
+import { PythonOffline } from './profile/PythonOffline';
 import { Showcase } from './profile/Showcase';
 import { Timeline } from './profile/Timeline';
 import { YearCard } from './profile/YearCard';
@@ -383,6 +384,7 @@ export function Profile({ friendCode }: { friendCode?: string }) {
           permiten). En iPhone y iPad, la app instalada guarda su progreso aparte del de Safari: para tenerlo en las dos,
           entra a tu cuenta en ambas, o expórtalo en una e impórtalo en la otra.
         </p>
+        <PythonOffline />
         {/* Lo que Políglota no cobra (issue #164), bajo «Tus datos» y su Exportar; después de la confirmación y del aviso,
             para que esos queden pegados al botón que los abrió. */}
         <FreeNote />

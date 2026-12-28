@@ -55,12 +55,17 @@ describe('sw.js', () => {
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-  const config = () => JSON.parse(/^const OFFLINE_CONFIG = (.+);$/m.exec(readFileSync(join(dir, 'sw.js'), 'utf8'))![1]) as { version: string; files: string[]; python: string; onDemand: string[] };
+  const config = () => JSON.parse(/^const OFFLINE_CONFIG = (.+);$/m.exec(readFileSync(join(dir, 'sw.js'), 'utf8'))![1]) as { version: string; files: string[]; python: string; pythonFiles: Record<string, number>; onDemand: string[] };
 
   it('lleva la lista de archivos y la carpeta de Python, y es un programa que se puede leer entero', async () => {
     await writeWorker(dir);
     expect(config().files).toEqual(offlineFiles(BUILT));
     expect(config().python).toBe('assets/pyodide-314.0.8/');
+    // Cada archivo de Python con sus bytes: el perfil dice cuánto ocupa guardarlo.
+    expect(config().pythonFiles).toEqual({
+      'assets/pyodide-314.0.8/pyodide.asm.wasm': 'contenido de assets/pyodide-314.0.8/pyodide.asm.wasm'.length,
+      'assets/pyodide-314.0.8/pyodide.esm.js': 'contenido de assets/pyodide-314.0.8/pyodide.esm.js'.length,
+    });
     expect(config().onDemand).toEqual(['assets/type-checker-E5.js']);
     const code = readFileSync(join(dir, 'sw.js'), 'utf8');
     // Un worker clásico: sin import ni export, así lo entiende cualquier navegador con service workers.

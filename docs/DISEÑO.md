@@ -65,9 +65,12 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 - **Contenido como datos validados**: `validateTrack` revisa ids, respuestas y retos; los tests fallan si un nivel
   está roto.
 - **Instalable y sin conexión** (issue #169; `frontend/src/pwa/`): un manifest y un service worker propio, sin Workbox:
-  son menos de 200 líneas que se leen enteras, y lo delicado (que nadie quede pegado en una versión vieja) queda a la vista.
+  son unas 240 líneas que se leen enteras, y lo delicado (que nadie quede pegado en una versión vieja) queda a la vista.
   - *Todo o nada*: el build arma `sw.js` con la lista de sus archivos, y el navegador guarda la versión completa (la
-    app y todas las pistas) o no guarda nada. Python queda fuera (13 MB): se guarda la primera vez que alguien lo usa.
+    app y todas las pistas) o no guarda nada. Python queda fuera (13,5 MB): se guarda la primera vez que alguien lo usa,
+    o entero cuando el jugador lo pide en los ajustes del perfil (issue #412), con el avance y la opción de quitarlo.
+    Nunca sin que se pida: son 13,5 MB que quizá no use. Va al mismo caché que el de usarlo, con la versión de Pyodide en el
+    nombre: una versión que cambie de Pyodide borra el anterior al tomar el control, y no quedan dos copias.
     El build se corta si alguna pista de `order.json` no quedara en la lista.
     El nombre del caché sale de los archivos y del código del worker: ninguna versión se instala sobre la que está en uso.
   - *La página, primero de la red*: con conexión se ve siempre lo último que se publicó, aunque el worker a cargo sea el
@@ -646,10 +649,11 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     reloj): una corrida es su lista de acciones.
   - *Tres caminos, ningún servidor que corra código*: JavaScript y TypeScript (Sucrase quita los tipos; no se
     revisan) corren en un worker, como la zona de código; Python corre en el mismo worker con Pyodide, que la app
-    publica en `assets/pyodide-<versión>/` (unos 13 MB que se bajan solo al elegir Python, sin CDN: la CSP y la
-    privacidad lo piden). Cualquier otro lenguaje corre en el computador del jugador con el puente (`invernadero.mjs`,
-    armado con el mismo simulador y los mismos puzzles por `build-bridge.ts`), que al terminar imprime un **código de
-    repetición** (`replay.ts`). El puzzle vuelve a correr esas acciones en su simulador: no tiene que creerle a nadie.
+    publica en `assets/pyodide-<versión>/` (unos 13 MB que se bajan solo al elegir Python o al guardarlo desde el
+    perfil, sin CDN: la CSP y la privacidad lo piden). Cualquier otro lenguaje corre en el computador del jugador con
+    el puente (`invernadero.mjs`, armado con el mismo simulador y los mismos puzzles por `build-bridge.ts`), que al
+    terminar imprime un **código de repetición** (`replay.ts`). El puzzle vuelve a correr esas acciones en su
+    simulador: no tiene que creerle a nadie.
     Un servidor que corriera código de cualquiera se descartó: es lo más riesgoso que se le podía agregar al backend,
     que solo guarda progreso.
   - *Los iniciadores* (`starters.ts`): Python, JavaScript, TypeScript, Rust, Go, C, Bash y Ruby, cada uno con la

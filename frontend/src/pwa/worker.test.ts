@@ -3,7 +3,7 @@
 // (service-worker.ts); la e2e `estatico/sinconexion.e2e.ts` lo prueba en Chromium con el build de verdad.
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { NETWORK_WAIT_MS, serveOffline, type OfflineConfig, type WorkerScope } from './worker';
+import { NETWORK_WAIT_MS, serveOffline, type OfflineConfig, type PythonReply, type WorkerScope } from './worker';
 
 const SCOPE = 'https://poliglota.example/';
 const PYTHON = 'assets/pyodide-1.0.0/';
@@ -93,6 +93,23 @@ class Browser {
     return res;
   }
 
+  /** Un mensaje de una página al worker, con su puerto; devuelve todo lo que el worker contestó por él. */
+  async tell(data: unknown, withPort = true): Promise<PythonReply[]> {
+    const replies: PythonReply[] = [];
+    const pending: Promise<unknown>[] = [];
+    this.listeners.message({
+      data,
+      ports: withPort ? [{ postMessage: (r: PythonReply) => void replies.push(r) }] : [],
+      waitUntil: (p: Promise<unknown>) => void pending.push(p),
+    } as never);
+    await Promise.all(pending);
+    return replies;
+  }
+
+  python(action: string): Promise<PythonReply[]> {
+    return this.tell({ type: 'poliglota:python', action });
+  }
+
   async read(path: string, init: Parameters<Browser['ask']>[1] = {}): Promise<string | null> {
     const res = await this.ask(path, init);
     return res && res.type !== 'error' ? res.text() : null;
@@ -105,9 +122,12 @@ async function run(listener: (e: never) => void): Promise<void> {
   await Promise.all(pending);
 }
 
-const v1: OfflineConfig = { version: 'v1', files: ['./', 'manifest.webmanifest', 'assets/app-1.js', 'assets/rust-1.js'], python: PYTHON, onDemand: ['assets/type-checker-1.js'] };
+// Python, con lo que pesa cada archivo (el build lo mide).
+const PYTHON_FILES = { [`${PYTHON}pyodide.asm.wasm`]: 9, [`${PYTHON}python_stdlib.zip`]: 3, [`${PYTHON}pyodide-lock.json`]: 1 };
+const PYTHON_SITE: Site = { [`/${PYTHON}pyodide.asm.wasm`]: 'wasm', [`/${PYTHON}python_stdlib.zip`]: 'stdlib', [`/${PYTHON}pyodide-lock.json`]: 'lock' };
+const v1: OfflineConfig = { version: 'v1', files: ['./', 'manifest.webmanifest', 'assets/app-1.js', 'assets/rust-1.js'], python: PYTHON, pythonFiles: PYTHON_FILES, onDemand: ['assets/type-checker-1.js'] };
 const site1: Site = { '/': 'página 1', '/manifest.webmanifest': 'manifest 1', '/assets/app-1.js': 'app 1', '/assets/rust-1.js': 'rust' };
-const v2: OfflineConfig = { version: 'v2', files: ['./', 'manifest.webmanifest', 'assets/app-2.js', 'assets/rust-1.js'], python: PYTHON, onDemand: ['assets/type-checker-1.js'] };
+const v2: OfflineConfig = { version: 'v2', files: ['./', 'manifest.webmanifest', 'assets/app-2.js', 'assets/rust-1.js'], python: PYTHON, pythonFiles: PYTHON_FILES, onDemand: ['assets/type-checker-1.js'] };
 const site2: Site = { '/': 'página 2', '/manifest.webmanifest': 'manifest 2', '/assets/app-2.js': 'app 2', '/assets/rust-1.js': 'rust' };
 
 const NAVIGATE = { mode: 'navigate' };
@@ -160,6 +180,95 @@ describe('sin red', () => {
     expect((await b.ask(`${PYTHON}pyodide.asm.wasm`))?.status).toBe(502);
     b.site = null;
     await expect(b.ask(`${PYTHON}pyodide.asm.wasm`)).rejects.toThrow();
+  });
+});
+
+describe('Python guardado a pedido, desde el perfil (#412)', () => {
+  const saved = (total = 13): PythonReply => ({ type: 'state', state: 'saved', total });
+  const missing = (total = 13): PythonReply => ({ type: 'state', state: 'missing', total });
+
+  it('baja la carpeta entera, dice cuánto lleva, y después corre sin red', async () => {
+    const b = await installed();
+    b.site = { ...site1, ...PYTHON_SITE };
+    expect(await b.python('status')).toEqual([missing()]);
+    expect(await b.python('save')).toEqual([
+      { type: 'progress', done: 0, total: 13 },
+      { type: 'progress', done: 9, total: 13 },
+      { type: 'progress', done: 12, total: 13 },
+      { type: 'progress', done: 13, total: 13 },
+      saved(),
+    ]);
+    b.site = null;
+    expect(await b.python('status')).toEqual([saved()]);
+    expect(await b.read(`${PYTHON}pyodide.asm.wasm`)).toBe('wasm');
+    expect(await b.read(`${PYTHON}python_stdlib.zip`)).toBe('stdlib');
+    expect(await b.read(`${PYTHON}pyodide-lock.json`)).toBe('lock');
+  });
+
+  it('lo que ya quedó al usar Python no se vuelve a bajar', async () => {
+    const b = await installed();
+    b.site = { ...site1, ...PYTHON_SITE };
+    await b.read(`${PYTHON}pyodide.asm.wasm`);
+    b.requests = [];
+    expect((await b.python('save')).at(-1)).toEqual(saved());
+    expect(b.requests.sort()).toEqual([`/${PYTHON}pyodide-lock.json`, `/${PYTHON}python_stdlib.zip`]);
+  });
+
+  it('sin red, o si un archivo falla o lo redirige un proxy, dice que no se pudo y no lo da por guardado', async () => {
+    for (const site of [null, { ...site1, ...PYTHON_SITE, [`/${PYTHON}python_stdlib.zip`]: { status: 503 } }, { ...site1, ...PYTHON_SITE, [`/${PYTHON}pyodide-lock.json`]: { status: 200, body: 'Entra con tu cuenta', redirected: true } }]) {
+      const b = await installed();
+      b.site = site;
+      expect((await b.python('save')).at(-1)).toEqual({ type: 'failed', total: 13 });
+      expect(await b.python('status')).toEqual([missing()]);
+    }
+  });
+
+  it('si se cortó a medias, al reintentar baja solo lo que faltaba', async () => {
+    const b = await installed();
+    b.site = { ...site1, ...PYTHON_SITE, [`/${PYTHON}python_stdlib.zip`]: { status: 503 } };
+    await b.python('save');
+    b.site = { ...site1, ...PYTHON_SITE };
+    b.requests = [];
+    expect((await b.python('save')).at(-1)).toEqual(saved());
+    expect(b.requests.sort()).toEqual([`/${PYTHON}pyodide-lock.json`, `/${PYTHON}python_stdlib.zip`]);
+  });
+
+  it('quitarlo libera el espacio: sin red ya no corre', async () => {
+    const b = await installed();
+    b.site = { ...site1, ...PYTHON_SITE };
+    await b.python('save');
+    expect(await b.python('remove')).toEqual([missing()]);
+    expect([...b.caches.all.keys()].filter((k) => k.includes('pyodide'))).toEqual([]);
+    b.site = null;
+    await expect(b.ask(`${PYTHON}pyodide.asm.wasm`)).rejects.toThrow('Failed to fetch');
+  });
+
+  it('una versión nueva con el mismo Python lo conserva; con otro, borra el viejo y no queda una segunda copia', async () => {
+    const b = await installed();
+    b.site = { ...site1, ...PYTHON_SITE };
+    await b.python('save');
+    b.site = site2;
+    await b.deploy(v2);
+    expect(await b.python('status')).toEqual([saved()]);
+
+    const NEW = 'assets/pyodide-2.0.0/';
+    b.site = { ...site2, '/assets/app-3.js': 'app 3', [`/${NEW}pyodide.asm.wasm`]: 'wasm 2' };
+    await b.deploy({ ...v2, version: 'v3', files: ['./', 'manifest.webmanifest', 'assets/app-3.js', 'assets/rust-1.js'], python: NEW, pythonFiles: { [`${NEW}pyodide.asm.wasm`]: 10 } });
+    expect([...b.caches.all.keys()].filter((k) => k.includes('pyodide'))).toEqual([]);
+    expect(await b.python('status')).toEqual([missing(10)]);
+    expect((await b.python('save')).at(-1)).toEqual(saved(10));
+    expect([...b.caches.all.keys()].filter((k) => k.includes('pyodide'))).toEqual([expect.stringContaining(NEW)]);
+  });
+
+  it('un mensaje que no es este pedido, o sin puerto para contestar, no hace nada', async () => {
+    const b = await installed();
+    b.site = { ...site1, ...PYTHON_SITE };
+    for (const data of [null, 'save', { type: 'poliglota:python' }, { type: 'poliglota:python', action: 'fetch', url: 'https://otro.example/x' }, { type: 'otra', action: 'save' }]) {
+      expect(await b.tell(data), JSON.stringify(data)).toEqual([]);
+    }
+    expect(await b.tell({ type: 'poliglota:python', action: 'save' }, false)).toEqual([]);
+    expect(b.requests).toEqual([]);
+    expect([...b.caches.all.keys()].filter((k) => k.includes('pyodide'))).toEqual([]);
   });
 });
 
