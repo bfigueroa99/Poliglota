@@ -4305,6 +4305,27 @@ describe('línea de comandos', () => {
     }
   });
 
+  it(':normal con rango sigue en la última línea cuando las de abajo ya no existen (#207)', () => {
+    // Lo esperado sale de `loop.py vim`: `ex_normal` de Vim no corrige el rango cuando las teclas borran o unen
+    // líneas, y una fila que ya no existe se recorta a la última, que corre las teclas otra vez desde su columna 0.
+    const L = 'a b\nc d\ne f\ng h';
+    const cases: [string, string, Pos][] = [
+      [':%normal J<CR>', 'a b c d\ne f g h', [1, 0]],
+      [':%normal 2J<CR>', 'a b c d\ne f g h', [1, 0]],
+      [':%normal Jlx<CR>', 'a b  d\ne f  h', [1, 0]],
+      [':%normal $J<CR>', 'a b c d\ne f g h', [1, 6]],
+      [':%normal xJ<CR>', ' b c d\n g h', [1, 0]],
+      [':%normal dd<CR>', '', [0, 0]],
+      [':1,3normal dj<CR>', 'e f\ng h', [1, 0]],
+      [':%normal 3J<CR>', 'a b c d e f\ng h', [1, 0]],
+      [':%normal ddu<CR>', L, [3, 0]],
+    ];
+    for (const [keys, text, cursor] of cases) {
+      const v = run(L, keys);
+      expect([keys, v.text, v.cursor]).toEqual([keys, text, cursor]);
+    }
+  });
+
   it(':sort, :d y :w', () => {
     expect(run('c\na\nb', ':sort<CR>').text).toBe('a\nb\nc');
     expect(run('a\nb\nc', ':2d<CR>').text).toBe('a\nc');
