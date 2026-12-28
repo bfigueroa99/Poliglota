@@ -1034,7 +1034,9 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 - Más ejercicios `fix` (arreglar el error escribiendo la línea corregida, #311, #312 y #410): hay uno por mundo en Python,
   JavaScript, TypeScript, Go, Rust, C, SQL, Bash y React, en cada nivel de Java y de C++, y en Algoritmos, Matemáticas, Aprendizaje
   automático, Seguridad, Compiladores, Sistemas operativos, Sistemas distribuidos, Sistemas embebidos, Arquitectura,
-  Bases de datos, Redes y Nube y DevOps; faltan Desarrollo web, Computación gráfica e Ingeniería de software.
+  Bases de datos, Redes, Nube y DevOps, Desarrollo web, Computación gráfica e Ingeniería de software. Las pistas de
+  prosa (Ética y profesión, IHC y Teoría de la computación) no los llevan: no tienen código que corregir. Lo abierto
+  es sumar más de uno por mundo.
 - Más retroalimentación por opción equivocada en el contenido (el formato ya existe: `feedback`).
 - Más pistas (Haskell, Kotlin…), más mundos en las que tienen tres y los siguientes de C++ (plantillas, la STL a fondo y
   concurrencia).
