@@ -380,6 +380,30 @@
               }
             },
             {
+              "kind": "match",
+              "prompt": "Une cada comando con lo que hace.",
+              "explain": "`git init` crea `.git`, donde Git guarda todo. `git config --global user.name` dice qué nombre va como autor en tus commits. `git add` copia el archivo, tal como está en ese momento, al área de preparación, y `git commit -m` guarda lo preparado como un commit nuevo.",
+              "hint": "Un cambio pasa primero por el área de preparación y después entra en un commit.",
+              "pairs": [
+                [
+                  "`git init`",
+                  "empieza un repositorio en la carpeta donde estás"
+                ],
+                [
+                  "`git add app.py`",
+                  "copia el archivo, tal como está ahora, al área de preparación"
+                ],
+                [
+                  "`git commit -m \"…\"`",
+                  "guarda lo preparado como una versión nueva, con su mensaje"
+                ],
+                [
+                  "`git config --global user.name \"Ana\"`",
+                  "dice qué nombre va como autor en tus commits"
+                ]
+              ]
+            },
+            {
               "kind": "trap",
               "prompt": "La escotilla se abre si el último commit guarda `app.py` con `escotilla = \"abierta\"`. ¿Qué va en el hueco?",
               "explain": "`git add` copia el archivo tal como está en ese momento, y `git commit` guarda esa copia. El cambio a «abierta» llegó después del primer `git add`: hay que prepararlo otra vez, y antes del commit.",
@@ -626,6 +650,34 @@
                 "1": "`git add app.py` prepara el cambio: está bien.",
                 "3": "El commit funciona: guarda lo preparado. Lo que falló fue la revisión."
               }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada comando con lo que hace.",
+              "explain": "`git status` dice en qué grupo está cada archivo, sin mostrar líneas. `git diff` muestra las líneas que cambiaste y no preparaste, y `git diff --staged`, las que ya preparaste. `git add .` prepara todo, también lo nuevo; `git commit -a` prepara y guarda en un paso, pero solo lo que Git ya sigue.",
+              "hint": "Dos de estos muestran líneas: uno lo que falta preparar, el otro lo que ya está preparado.",
+              "pairs": [
+                [
+                  "`git status`",
+                  "separa los archivos en sin seguir, sin preparar y preparados"
+                ],
+                [
+                  "`git diff`",
+                  "muestra las líneas cambiadas que todavía no preparas"
+                ],
+                [
+                  "`git diff --staged`",
+                  "muestra las líneas preparadas, que van a entrar en el commit"
+                ],
+                [
+                  "`git add .`",
+                  "prepara todo lo de la carpeta, también los archivos nuevos"
+                ],
+                [
+                  "`git commit -a -m \"…\"`",
+                  "prepara y guarda en un paso, solo lo que Git ya sigue"
+                ]
+              ]
             },
             {
               "kind": "trap",
@@ -1017,6 +1069,30 @@
                 "278ce8f (padre: 509d7b0)",
                 "509d7b0 (sin padre)"
               ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada comando con lo que muestra.",
+              "explain": "`git log --oneline` deja una línea por commit, con el hash corto. `-n 1` se queda con el más nuevo, y `-- app.py`, con los que cambiaron ese archivo. `git show` muestra un commit con su cambio línea por línea.",
+              "hint": "Solo uno de estos no es `git log`: es el que muestra el cambio de un commit.",
+              "pairs": [
+                [
+                  "`git log --oneline`",
+                  "una línea por commit, con el hash corto"
+                ],
+                [
+                  "`git log -n 1`",
+                  "solo el commit más nuevo"
+                ],
+                [
+                  "`git log -- app.py`",
+                  "solo los commits que cambiaron ese archivo"
+                ],
+                [
+                  "`git show 278ce8f`",
+                  "ese commit, con su cambio línea por línea"
+                ]
+              ]
             }
           ]
         },
@@ -1219,6 +1295,34 @@
                 "0": "Una línea que empieza con `#` es un comentario: está bien.",
                 "1": "`__pycache__/` ignora las carpetas `__pycache__`: está bien."
               }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada línea de `.gitignore` con lo que hace.",
+              "explain": "`*.log` ignora lo que termina en `.log` en cualquier carpeta. La `/` del final de `__pycache__/` la limita a carpetas, y la del principio de `/build`, a la raíz. `!` vuelve a incluir lo que una regla anterior ignoró, y `#` empieza un comentario.",
+              "hint": "Fíjate dónde va la `/`: al final o al principio.",
+              "pairs": [
+                [
+                  "`*.log`",
+                  "ignora los archivos con esa extensión, en cualquier carpeta"
+                ],
+                [
+                  "`__pycache__/`",
+                  "ignora las carpetas con ese nombre, no un archivo"
+                ],
+                [
+                  "`/build`",
+                  "ignora solo el de la raíz, no el de una subcarpeta"
+                ],
+                [
+                  "`!instalacion.log`",
+                  "vuelve a incluir lo que una regla anterior ignoró"
+                ],
+                [
+                  "`# Secretos`",
+                  "es un comentario: no ignora nada"
+                ]
+              ]
             },
             {
               "kind": "trap",
@@ -1573,6 +1677,34 @@
                 "1": "`>` crea `.gitignore` con la primera regla: está bien.",
                 "3": "`git add .` salta lo ignorado; el problema es que `.env` no estaba ignorado."
               }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada comando con lo que hace.",
+              "explain": "`git status` dice en qué grupo está cada archivo, y `git diff --staged` muestra línea por línea lo preparado. `git show HEAD~1` muestra el padre del último commit. `git rm --cached .env` deja de seguir `.env` sin borrarlo, y `git check-ignore -v` dice qué regla de `.gitignore` ignora un archivo.",
+              "hint": "`HEAD~1` es el padre de `HEAD`.",
+              "pairs": [
+                [
+                  "`git status`",
+                  "dice qué está sin seguir, sin preparar o preparado"
+                ],
+                [
+                  "`git diff --staged`",
+                  "muestra, línea por línea, lo que va a entrar en el commit"
+                ],
+                [
+                  "`git show HEAD~1`",
+                  "muestra el commit anterior al último"
+                ],
+                [
+                  "`git rm --cached .env`",
+                  "deja de seguir un archivo sin borrarlo de tu carpeta"
+                ],
+                [
+                  "`git check-ignore -v servidor.log`",
+                  "dice qué regla deja fuera ese archivo"
+                ]
+              ]
             }
           ]
         }

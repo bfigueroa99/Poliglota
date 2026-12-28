@@ -1031,6 +1031,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 - Del recon de freeCodeCamp (`docs/replica/freecodecamp/parity.md`): más talleres (Go y Rust), que piden correr esos
   lenguajes en el navegador.
 - Del recon de los sitios de práctica (`docs/replica/retos/parity.md`): diseños para replicar en HTML y CSS.
+- Más ejercicios `match` (emparejar, #439): por ahora, uno por nivel en el primer mundo de Git; llevarlos a las pistas de
+  prosa y de herramientas es #440.
 - Más ejercicios `fix` (arreglar el error escribiendo la línea corregida, #311, #312 y #410): hay uno por mundo en Python,
   JavaScript, TypeScript, Go, Rust, C, SQL, Bash y React, en cada nivel de Java y de C++, y en Algoritmos, Matemáticas, Aprendizaje
   automático, Seguridad, Compiladores, Sistemas operativos, Sistemas distribuidos, Sistemas embebidos, Arquitectura,

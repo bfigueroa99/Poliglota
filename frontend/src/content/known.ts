@@ -5,7 +5,7 @@
 import { DEMO_KINDS, type Exercise, type Track } from '../core/types';
 
 // Un registro y no una lista: si se agrega un tipo y falta aquí, no compila.
-const KNOWN: Record<Exercise['kind'], true> = { choice: true, input: true, order: true, bug: true, fix: true, vim: true, typing: true, trap: true };
+const KNOWN: Record<Exercise['kind'], true> = { choice: true, input: true, order: true, bug: true, fix: true, match: true, vim: true, typing: true, trap: true };
 
 /**
  * La pista sin los ejercicios ni las animaciones que esta versión no conoce. Un nivel que se queda sin ninguno sigue en

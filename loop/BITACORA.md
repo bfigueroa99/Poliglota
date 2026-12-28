@@ -4353,3 +4353,34 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
   - `jddu<C-r>` sobre «\n\n\n»: Vim [1,0], motor [2,0];
   - `:3,4j|u<CR>:6m0<CR>u<C-r>`: Vim [0,0], motor [5,0];
   - `o<Esc>ku<C-r>` sobre cinco líneas vacías: Vim [4,0], motor [6,0].
+
+## Loop 293 · ISSUE · 2026-12-28
+- Qué: un tipo de ejercicio nuevo, `match` (emparejar). Lleva de 3 a 5 pares, que la app baraja en dos listas (lado a lado; en un teléfono, una debajo de la otra). Se toca un texto y después su pareja, en cualquier orden, y tocar uno ya unido lo suelta. Se juega con Tab, flechas y Enter o Espacio (lo mismo que tocar), y se comprueba con «Comprobar». Un aviso de estado dice cada unión. Cubre:
+  - el tipo, `MatchView`, `Player.tsx`, `known.ts`, el repaso, el reto del día, la dificultad (−0.7, entre `choice` y `order`) y «Reportar un error»;
+  - la validación en `validate.ts` y en `exercise_rules.py`, con `models.py` y la migración `0012_emparejar`: rechaza menos de 3 o más de 5 pares, textos vacíos, saltos de línea y un texto repetido en su lista;
+  - un `match` por nivel en el primer mundo de Git (5), y `docs/CONTENIDO.md`, el README y `DISEÑO.md`.
+  Decisiones provisionales, pendientes del OK de Benjamin:
+  1. Un par cruzado cuesta una vida en total, no una por par: se comprueba el ejercicio entero, como `order`, y vuelve sin las uniones. El issue lo describía par por par.
+  2. Las dos listas se llaman «Primera lista» y «Segunda lista»: en un teléfono no son columnas.
+  4. `match` no lleva `feedback`: `explain` repasa los pares que más se confunden.
+- Por qué: #439, pedido del dueño (quinta pasada de Falcon). Desbloquea #440.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 403, frontend: tests: 7025`.
+  - Pruebas nuevas, cada una vista fallar sin su cambio:
+    - la validación de `match` en `content.test.ts` y en `test_rules.py`;
+    - `MatchView.test.tsx`, que juega un `match` entero con teclas de verdad (con un error y con aciertos) y pasa axe;
+    - la distribución de las listas con las semillas del reproductor;
+    - el aviso de estado.
+  - `e2e/estatico/emparejar.e2e.ts`, a 320 px: el jefe de Git trae su `match`, sin desborde y con axe en el navegador.
+  - Cada afirmación de las semillas, corrida en git: `check-ignore -v` con `*.log`, `/build`, `__pycache__/`, `!` y `#`; `commit -a` sin el archivo nuevo; `diff` contra `diff --staged`; `rm --cached`; `log -- archivo`.
+  - Puerta: `verificar: VERDE (161 s)`, `verificar: VERDE (153 s)` y, tras la revisión, `verificar: VERDE (149 s)`, cada una con `PUERTA VERDE · sello guardado`.
+  - e2e completa con flock: `153 passed (3.7m)` antes de la revisión y `153 passed (3.7m)` después. `dev` no avanzó: no hubo que integrar.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Un bloqueo, arreglado: `matchColumns` barajaba las dos listas con `seed` y `seed + 1`, y con las semillas del reproductor la pareja quedaba a la misma altura el 42 % (4 pares) y el 48 % (5) de las veces; con 3, un patrón salía en 51 de 60 turnos. Ahora cada lista usa su semilla mezclada (splitmix32) y se rebaraja si coinciden; una prueba mide la distribución. También se arregló:
+  - en 4 de los 5 `match`, una derecha repetía el nombre de su izquierda (`app.py`, `.log`, `build`, `.env`, `servidor.log`): reescritas;
+  - Enter con todo unido comprobaba: ahora hace lo mismo que tocar;
+  - el aviso de estado, los saltos de línea y `pairs` que no es lista, y el 13 de CONTENIDO.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development, accessibility-review; de turno, tech-debt. Sirvió para mirar el diff: `Player.tsx` repite listas de tipos en unos 6 lugares (el foco, las teclas numeradas, la respuesta correcta…), y sumar un tipo obliga a tocarlos todos. Queda como pendiente: una tabla por tipo.
+- Issues: Refs #439
+- PR: #446
+- Siguiente: JUEGO: `shuffledIndices` de `choice` y `trap` recibe las mismas semillas chicas y seguidas (`index*7919 + attempt*104729 + 1`) con xorshift sin mezclar. Medir si el lugar de la correcta se repite de un turno al siguiente y, si se repite, mezclar la semilla como `matchColumns`. Baraja solo la vista: no toca el progreso.
