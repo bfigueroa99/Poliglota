@@ -4446,3 +4446,36 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #442
 - PR: #452
 - Siguiente: ISSUE: el diagrama de 4 estados o más junta etiquetas donde hay flechas en los dos sentidos; repartirlas mejor (`layout.ts`) con una prueba de que no se tocan.
+
+## Loop 297 · ISSUE · 2026-12-28
+- Qué: un tipo de puzzle nuevo, `compuertas` (`frontend/src/puzzles/compuertas/`), con 8 puzzles. Va de NOT con una NAND a AND, OR, XOR, multiplexor, medio sumador, sumador completo y sumador de 2 bits, y lo armado en cada uno queda como pieza en los siguientes.
+  - Simulador puro (`circuit.ts`): ordena las piezas por su cableado y evalúa solo las que llegan a una salida.
+    - Errores con código, que el componente traduce: `output-open`, `input-open`, y `cycle` con sus piezas en orden.
+    - Compara fila por fila con la tabla pedida.
+  - «Probar» corre la tabla entera y marca con texto cada fila que falla. No cuesta nada: las estrellas son por piezas, como en Tuberías.
+  - El tipo entra en catálogo, nombres, `KIND_LOOK`, validación del backend, `LEVEL_PUZZLES` (`arquitectura/compuertas`) y la e2e.
+  - La lección ya no da «`A NAND A` es `NOT A`», que era la respuesta del primer puzzle.
+  - README (95 puzzles, decía 87; doce juegos), `backend/README.md` y `docs/DISEÑO.md` actualizados.
+  - Decisión provisional, para el dueño: sin la cuadrícula ni el «mover» del issue. Hay tarjetas por pieza con una lista por entrada, para el teclado y el lector. El diagrama SVG es ayuda visual: no baja del 92 % de su tamaño y se desplaza en su caja.
+- Por qué: #441, pedido del dueño (turno ISSUE, el primero del parte).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7106`.
+  - Pruebas nuevas:
+    - `circuit.test.ts`. Sin la detección de ciclos falla con `Maximum call stack size exceeded`.
+    - `puzzles.test.ts`: búsqueda exhaustiva con par − 1 piezas, sin ningún circuito. Los pares son 1, 2, 3, 3, 3, 2, 3, 2. Prueba también las soluciones que nombran las explicaciones.
+    - `Compuertas.test.tsx`, con axe y `user.keyboard`. El aviso repetido falla sin `key={tries}`.
+    - `Puzzles.test.tsx`: enlace de la lección, uno de cada tipo y el último de la sección.
+    - En el backend, `test_progress` con `compuertas/…` falla sin el cambio en `validation.py`.
+  - `compuertas.e2e.ts` (320 y 390 px) arma el sumador de 2 bits con flechas y Enter. Mide las cajas sin desplazamiento lateral y los 12 controles de 44 px. Capturas a 320 px en Chromium.
+  - Puerta: `verificar: VERDE (142 s)`; después de la revisión, `verificar: VERDE (137 s)`. Las dos con `PUERTA VERDE · sello guardado`. `dev` no avanzó.
+  - e2e completa con flock: `157 passed (3.7m)` y, después de la revisión, `157 passed (3.6m)`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Confirmó los pares con una búsqueda propia en Python, las explicaciones, los ciclos y la pantalla a 320 px en claro y en oscuro. Lo que encontró, arreglado:
+  - El aviso de ciclo («cada una depende de la otra») solo valía con dos piezas. Ahora sigue el orden del ciclo, con una prueba de tres piezas.
+  - Nada probaba que el aviso repetido se volviera a montar.
+  - El diagrama achicaba el texto en circuitos largos.
+  - «Solo con NAND» en la explicación de XOR.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development, accessibility-review; de turno, error-handling. Por ella: los errores del circuito son valores con código (resultado tipado, sin excepciones) y el mensaje para el jugador se arma aparte, en el componente.
+- Issues: Refs #441
+- PR: #453
+- Siguiente: ISSUE: una tanda secuencial de Compuertas (flip-flop, registro), si el dueño acepta las tarjetas en vez de la cuadrícula.
