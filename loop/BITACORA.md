@@ -3949,3 +3949,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207 (sigue abierto; faltan `gm`, `=` de verdad, `gq`, `:retab`, `gR`, `gr` y `:let @a`)
 - PR: #420
 - Siguiente: QA: con la letra del navegador al 200 %, ninguna vista de una pista se desplaza de lado.
+
+## Loop 280 · QA · 2026-12-28
+- Qué: con la letra del navegador al 200 % y a 320 px, ningún mapa, guía ni lección de una pista se desplaza de lado. Una palabra que no cabe se parte con guion; un código, sin él; una tabla se desplaza en su caja. En el mapa, «¡Aquí!» baja a otro renglón y el nombre del nivel se lee entero.
+- Por qué: 105 de 794 vistas se desplazaban de lado, porque la palabra más larga mandaba sobre el ancho de la página.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 403, frontend: tests: 6952. Las 794 vistas medidas en el navegador antes y después. Tres pruebas nuevas en `lectura.e2e.ts`, que fallan sin el cambio; el archivo entero pasa. Puerta VERDE.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin bloqueos. Arreglado: el nombre de un jefe bajaba debajo de su nodo, que es más ancho; la prueba ahora mira todas las filas. Queda, de antes: con esa letra, los puzzles Crucigrama de regex, Ramas de Git y Transmisiones se desplazan de lado, y un nivel terminado con sus dos atajos al lado deja 110 px para su nombre.
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · medium, al primer intento no; revisión: subagente (opus) · high
+- Skills: ux-copy (reserva): mirar los botones con la letra al 200 % mostró «modo-s» en el mapa; error-handling (de turno) saltada: aquí cambian estilos.
+- Issues: ninguno
+- PR: #422
+- Siguiente: QA: los tres puzzles que se desplazan de lado con la letra del navegador al 200 %.

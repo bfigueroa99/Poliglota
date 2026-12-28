@@ -1981,6 +1981,42 @@ a.path-link:hover {
     flex-basis: 100%;
   }
 
+  /* La palabra más larga de un párrafo, de una guía o de un botón mandaba sobre el ancho de la página: «Confidencialidad»
+     o `targetPort: 8000` no bajan de su medida, y a 320 px la pantalla se desplazaba de lado. `anywhere` (y no
+     `break-word`) porque es el que también achica la columna que los contiene. */
+  main {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    hyphenate-limit-chars: 6 3 3;
+  }
+
+  /* Un guion que el código no tiene sería un error de quien lo copia. */
+  main :is(pre, code, kbd, .vim, .vim-target, .typing-text, .code-block, .codelab-editor) {
+    hyphens: manual;
+  }
+
+  /* Una tabla se desplaza dentro de su caja (`.demo-tablewrap`): sus celdas no parten «id» ni «Quito». */
+  main table {
+    overflow-wrap: normal;
+    hyphens: manual;
+  }
+
+  main .nowrap {
+    white-space: normal;
+  }
+
+  /* «¡Aquí!» baja a otro renglón, debajo del nombre: al lado, el nombre del nivel tenía 96 px y «modos» dejaba su «s»
+     sola. En rejilla, y no con un margen, porque el nodo de un jefe es más ancho. */
+  .path-link {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .path-link .start-tag {
+    grid-column: 2;
+    justify-self: start;
+  }
+
   /* Sin `balance`, que partía palabras que caben enteras. */
   h1 {
     text-wrap: wrap;
