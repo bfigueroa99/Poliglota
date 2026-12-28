@@ -4657,3 +4657,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #460
 - Siguiente: VIM (#207): guardar en el paso el `uh_cursor` de Vim aparte del cursor que deja `u` (`exUndoAt`). Con eso se arreglan `:m` hacia abajo y `:t` con el cursor lejos: `G:1,2m4<CR>ggu<C-r>` sobre `x` ×5 da [4,0] en Vim y [0,0] en el motor. Después, una entrada por cada `u_save` para las líneas de `:` con `|`.
+
+## Loop 305 · QA · 2026-12-28
+- Qué: `e2e/django/examen.e2e.ts:91` ya no falla al azar. Corrige lo que decía el «Siguiente» del Loop 283: no era una carrera de lectura. El ejercicio de `enum-y-switch` en `c.json` tiene la opción `"uno "` (lo que imprime `printf("uno ")`), que termina en espacio. El textContent del botón también lo trae, pero la prueba lo recortaba con `b.trim()` y lo comparaba contra la opción cruda. Así nunca reconocía ese ejercicio, y fallaba cada vez que el examen lo sacaba: 5 de los 45 del último mundo de C, cerca de 1 vez de cada 9. Ahora `plano()` junta los espacios y quita los de los bordes en los dos lados; el comentario avisa que en `bash.json` confundiría «hola mundo» con «hola    mundo».
+- Por qué: el «Siguiente» del Loop 283 (QA: la e2e del examen falla 1 de cada 5 en `dev`). El parte daba ISSUE solo por el paraguas #207 (Vim), que ya tomaron los Loops 292 y 304; la sesión que lanzó esta corrida en paralelo pidió variar, y esta e2e fallaba en cada revisión con la e2e completa.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7138`, con un rojo de carga en `src/screens/Workshops.test.tsx`, que pasó aislado.
+  - Sonda temporal (sin commitear) en `estatico`: 38 exámenes de C seguidos con el buscador de `dev` reconocen 145 de 147 ejercicios, y sus 3 fallas son todas «¿Qué imprime?» con el `switch` de «uno »; con el arreglo, 38 exámenes y 0 fallas.
+  - Determinista: una copia de la e2e con `Math.random` fijo en 0,2 hace que el examen traiga ese ejercicio. La de `dev` falló 3 de 3 («No encuentro el ejercicio de la consigna «¿Qué imprime?»»); la de la rama pasó 3 de 3.
+  - La e2e real con flock, en tandas de 10 (el backend limita a 10 cuentas por hora): `dev` falló 1 de 10 y después 1 de 20, siempre en la línea 91; la rama pasó 30 de 30.
+  - Puerta: `verificar: VERDE (129 s)` con `PUERTA VERDE · sello guardado` y, tras la revisión, `verificar: VERDE (129 s)`. La e2e completa con flock: `157 passed (3.5m)`. `dev` no avanzó.
+- Rinde: evidencia
+- Revisión: subagente (`revisor-loop`), sin bloqueos; con semilla fija, `dev` falló 2 de 2 y la rama pasó 2 de 2. Menor, arreglado: el comentario decía que el botón se veía sin el espacio, y el que lo quitaba era el `trim()` de la prueba; se sumó la advertencia sobre `bash.json`. Encontró dos cosas que ya estaban en `dev` y van al «Siguiente».
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, testing-strategy (reserva): la prueba de punta a punta depende del azar del contenido y nada prueba su buscador de forma determinista, un pendiente. Saltada: query-discipline (no hay consultas a la base).
+- Issues: sin pedidos
+- PR: #461
+- Siguiente: CONTENIDO: en `teoria-de-la-computacion.json`, nivel `pila-y-chomsky`, la opción `a*b*` (y su `explain`) pasa por la cursiva de `ui/Markdown.tsx` y se dibuja «ab»: va entre comillas invertidas. En `bash.json`, `comillas-y-expansion`, «hola mundo» y «hola    mundo» tienen el mismo nombre accesible: un lector de pantalla oye dos opciones iguales. Después, QA: un buscador determinista para la e2e del examen.
