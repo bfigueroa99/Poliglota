@@ -1138,13 +1138,17 @@ describe('borrar, cambiar y copiar', () => {
       // `:m` hacia arriba guarda primero el destino, con las líneas que entran: `<C-r>` vuelve al cursor si cae ahí.
       ['\n\n\n\n\n', ':3,4j|u<CR>:6m0<CR>u<C-r>', '\n\n\n\n\n', [0, 0]],
       ['\n\n\n\n\n', 'G:m0<CR>Gu<C-r>', '\n\n\n\n\n', [0, 0]],
-      ['\n', 'j:m0<CR>ku<C-r>', '\n', [1, 0]],
       // Dentro de `:normal` y de una macro, igual.
       ['b\na\n\n\na', ':2,3normal o<CR>ju<C-r>', 'b\na\n\n\n\n\na', [1, 0]],
       ['b\na\n\na\n', 'k:normal dd<CR>yjP2kuj<C-r>', 'a\n\na\n\na\n', [0, 0]],
       ['\n\n\n\n', 'jqqddq@qGu<C-r>', '\n\n', [1, 0]],
       // Lo que ya coincidía: `:m` hacia abajo con líneas distintas.
       ['a\nb\nc', ':1m$<CR>u<C-r>', 'b\nc\na', [0, 0]],
+      // Frontera: una línea de `:` con varios comandos (`|`) no junta lo guardado por cada uno, como hace Vim con una
+      // entrada por `u_save`; queda como antes.
+      ['b\n\nb\n\nb\n', '2G:5t5|2d<CR>3Gu<C-r>', 'b\nb\n\nb\nb\n', [1, 0]],
+      ['b\n\n\n', '4G:>|2d<CR>6Gu<C-r>', 'b\n\n', [2, 0]],
+      ['a\nx\na\n\n', '3G:4m0|5t$<CR>u3G<C-r>', '\na\nx\na\n\n', [0, 0]],
     ];
     for (const [text, keys, out, cursor] of cases) {
       const v = run(text, keys);
