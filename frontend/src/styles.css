@@ -3138,6 +3138,58 @@ a.path-link:hover {
   white-space: pre-wrap;
 }
 
+/* Emparejar (#439): dos columnas de botones lado a lado. En un teléfono, una debajo de la otra: lado a lado, un comando
+   como `git check-ignore -v servidor.log` quedaba en 70 px y se partía letra por letra. */
+.match-help {
+  margin: 0 0 8px;
+}
+
+.match-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .match-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+.match-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.match-item {
+  gap: 8px;
+  padding: 10px;
+}
+
+.match-item .option-text {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* Unido: el número de su pareja, con el borde del acento. Elegido (aria-pressed) se marca además con la sombra. */
+.match-item.linked {
+  border-color: var(--accent);
+}
+
+.match-item.linked .match-tag,
+.match-item.selected .match-tag {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.match-answer {
+  margin: 4px 0 8px;
+  padding-left: 1.2em;
+  font-weight: 400;
+}
+
 /* Respuestas en prosa: que la última línea no quede con una palabra. La longhand respeta el pre-wrap. */
 .option-text:not(.is-code) {
   text-wrap-style: pretty;

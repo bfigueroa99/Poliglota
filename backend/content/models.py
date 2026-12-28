@@ -220,6 +220,7 @@ class ExerciseKind(models.TextChoices):
     ORDER = "order", "Ordenar líneas"
     BUG = "bug", "Encontrar el error"
     FIX = "fix", "Arreglar el error"
+    MATCH = "match", "Emparejar"
     VIM = "vim", "Reto de Vim"
     TYPING = "typing", "Mecanografía"
     TRAP = "trap", "Trampa (salva a Peuco)"
@@ -234,6 +235,7 @@ DATA_HELP = (
     "bug: code (lista de líneas), answer (índice desde 0), lineFeedback? (un comentario por línea sin el error: "
     '{"0": "…"}). '
     "fix: code (lista de líneas), answer (la línea con el error), answers (sus correcciones aceptadas), lineFeedback?. "
+    "match: pairs (de 3 a 5 pares [izquierda, derecha], en el orden correcto; la app baraja cada columna). "
     "vim: start, cursor? [fila, columna], target?, targetCursor?, par, solution, allowed?. "
     "typing: text, targetWpm, minAccuracy?. "
     "trap: scene (puente, laser, esclusa, reactor, compactadora o teletransporte), code (con un solo hueco ___), "

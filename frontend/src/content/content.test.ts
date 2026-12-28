@@ -152,6 +152,25 @@ describe('validador: trampas', () => {
     expect(validateExercise({ ...fix, answer: 3 })).toEqual(['la línea 3 no existe']);
   });
 
+  it('un `match` lleva de 3 a 5 pares, sin textos vacíos ni repetidos en su columna', async () => {
+    const { validateExercise } = await import('./validate');
+    const match = {
+      kind: 'match' as const,
+      prompt: 'Une cada comando con lo que hace.',
+      explain: 'Cada uno.',
+      pairs: [['git add', 'prepara'], ['git commit', 'guarda'], ['git status', 'muestra']] as [string, string][],
+    };
+    expect(validateExercise(match)).toEqual([]);
+    const pairs = (...extra: [string, string][]) => ({ ...match, pairs: [...match.pairs, ...extra] });
+    expect(validateExercise(pairs(['git log', 'lista'], ['git diff', 'compara']))).toEqual([]);
+    expect(validateExercise({ ...match, pairs: match.pairs.slice(0, 2) })).toEqual(['emparejar lleva de 3 a 5 pares']);
+    expect(validateExercise(pairs(['a', '1'], ['b', '2'], ['c', '3']))).toEqual(['emparejar lleva de 3 a 5 pares']);
+    expect(validateExercise(pairs(['git add', 'sube']))).toEqual(['«git add» se repite en la columna izquierda: dos pares serían intercambiables']);
+    expect(validateExercise(pairs(['git push', ' guarda ']))).toEqual(['«guarda» se repite en la columna derecha: dos pares serían intercambiables']);
+    expect(validateExercise(pairs(['git push', '  ']))).toEqual(['cada par lleva dos textos, ninguno vacío']);
+    expect(validateExercise(pairs(['git push'] as unknown as [string, string]))).toEqual(['cada par lleva dos textos, ninguno vacío']);
+  });
+
   it('pide una escena que existe, un solo hueco y una salida por opción', async () => {
     const { validateExercise } = await import('./validate');
     expect(validateExercise(trap)).toEqual([]);

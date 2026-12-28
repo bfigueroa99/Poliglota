@@ -47,6 +47,7 @@ import {
   FixView,
   ChoiceView,
   InputView,
+  MatchView,
   OrderView,
   correctAnswerText,
   emptyAnswer,
@@ -176,6 +177,7 @@ const KIND_LABEL: Record<Exercise['kind'], string> = {
   order: 'Ordena las líneas',
   bug: 'Encuentra el error',
   fix: 'Arregla el error',
+  match: 'Empareja',
   vim: 'Reto de Vim',
   typing: 'Mecanografía',
   trap: 'Salva a Peuco',
@@ -308,7 +310,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
   // mecanografía y los ejercicios de escribir se enfocan solos. Todos en el commit que muestra el ejercicio, no en un
   // useEffect: el cuadro con que App enfoca el título (ui/focus.ts) puede llegar antes de los efectos pasivos.
   useLayoutEffect(() => {
-    if (phase === 'play' && (ex.kind === 'choice' || ex.kind === 'order' || ex.kind === 'bug' || ex.kind === 'fix' || ex.kind === 'trap')) {
+    if (phase === 'play' && (ex.kind === 'choice' || ex.kind === 'order' || ex.kind === 'bug' || ex.kind === 'fix' || ex.kind === 'match' || ex.kind === 'trap')) {
       promptRef.current?.focus({ preventScroll: true });
     }
   }, [phase, turn.index, turn.attempt, ex.kind]);
@@ -1136,7 +1138,15 @@ export function Player({ spec }: { spec: PlaySpec }) {
               {!turn.correct && ex.kind !== 'vim' && ex.kind !== 'typing' && (
                 <div className={ex.kind === 'choice' || ex.kind === 'bug' || ex.kind === 'trap' ? 'correct-answer sr-only' : 'correct-answer'}>
                   <span>Respuesta correcta:</span>
-                  {ex.kind === 'order' || ex.kind === 'input' || ex.kind === 'fix' ? (
+                  {ex.kind === 'match' ? (
+                    <ul className="match-answer">
+                      {ex.pairs.map(([a, b]) => (
+                        <li key={a}>
+                          <Inline text={a} /> <span aria-hidden="true">→</span><span className="sr-only">:</span> <Inline text={b} />
+                        </li>
+                      ))}
+                    </ul>
+                  ) : ex.kind === 'order' || ex.kind === 'input' || ex.kind === 'fix' ? (
                     <CodeBlock code={correctAnswerText(ex)} syntax={ex.kind === 'input' && !ex.code ? 'plain' : item.syntax} />
                   ) : (
                     <>
@@ -1222,6 +1232,8 @@ function ExerciseBody({ ex, turn, syntax, setValue, onSubmit, onVimSolved, onTyp
       return v?.kind === 'bug' ? <BugView ex={ex} value={v} onChange={setValue} {...common} /> : null;
     case 'fix':
       return v?.kind === 'fix' ? <FixView ex={ex} value={v} onChange={setValue} {...common} /> : null;
+    case 'match':
+      return v?.kind === 'match' ? <MatchView ex={ex} value={v} onChange={setValue} {...common} /> : null;
     case 'trap':
       return v?.kind === 'choice' ? <TrapView ex={ex} value={v} onChange={setValue} {...common} /> : null;
     case 'typing':
@@ -1264,6 +1276,7 @@ const WRONG: Partial<Record<Exercise['kind'], string[]>> = {
   bug: ['Casi: el error está en otra línea', 'Todavía no: el error está en otra parte'],
   fix: ['Casi: el error está en otra línea', 'Todavía no: el error está en otra parte'],
   order: ['Casi: el orden no es ese', 'Alguna línea va en otro lugar'],
+  match: ['Casi: algún par no va así', 'Todavía no: hay parejas cruzadas'],
   input: ['Casi: no es eso', 'Esa no es la respuesta: mira por qué'],
 };
 /** En un `fix`, la línea era esa y falló lo escrito. */

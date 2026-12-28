@@ -23,6 +23,7 @@ class ExerciseCleanValidTests(SimpleTestCase):
             "order": {"lines": ["uno", "dos", "tres"]},
             "bug": {"code": ["x = 1", "y = x +"], "answer": 1},
             "fix": {"code": ["x = 1", "y = x +"], "answer": 1, "answers": ["y = x"], "lineFeedback": {"0": "Esa vale."}},
+            "match": {"pairs": [["`git add`", "prepara"], ["`git commit`", "guarda"], ["`git status`", "muestra"]]},
             "vim": {"start": "hola mundo", "cursor": [0, 0], "target": "chao mundo", "par": 8, "solution": "ciwchao<Esc>"},
             "typing": {"text": "asdf ñlkj\n¡hola, qué tal!", "targetWpm": 30, "minAccuracy": 0.95},
             "trap": {
@@ -116,6 +117,25 @@ class ExerciseCleanInvalidTests(SimpleTestCase):
         ]:
             with self.subTest(expected=expected):
                 self.assertInvalid("fix", {**fix, **changes}, expected)
+
+    def test_match_needs_three_to_five_distinct_pairs(self):
+        match = {"pairs": [["a", "uno"], ["b", "dos"], ["c", "tres"]]}
+        self.assertEqual(clean("match", match).data, match)
+        for pairs, expected in [
+            (None, "Falta «pairs»"),
+            ("a=uno", "«pairs» tiene que ser una lista de pares"),
+            ([["a", "uno"], ["b"], ["c", "tres"]], "«pairs» tiene que ser una lista de pares"),
+            ([["a", "uno"], ["b", 2], ["c", "tres"]], "«pairs» tiene que ser una lista de pares"),
+            ([["a", "uno"], ["b", "dos"]], "Emparejar lleva de 3 a 5 pares"),
+            ([[str(i), str(i)] for i in range(6)], "Emparejar lleva de 3 a 5 pares"),
+            ([["a", "uno"], ["b", " "], ["c", "tres"]], "ninguno vacío"),
+            ([["a", "uno"], ["a ", "dos"], ["c", "tres"]], "«a» se repite en la columna izquierda"),
+            ([["a", "uno"], ["b", "uno"], ["c", "tres"]], "«uno» se repite en la columna derecha"),
+            ([["a", "uno"], ["a", "uno"], ["c", "tres"]], "se repite en la columna izquierda"),
+        ]:
+            with self.subTest(expected=expected):
+                data = {} if pairs is None else {"pairs": pairs}
+                self.assertInvalid("match", data, expected)
 
     def test_vim(self):
         base = {"start": "hola", "target": "chao", "par": 8, "solution": "ciwchao<Esc>"}

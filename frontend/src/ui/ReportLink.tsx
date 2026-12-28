@@ -44,6 +44,10 @@ export function chosenAnswerText(ex: Exercise, v: AnswerValue | null): string | 
   if (ex.kind === 'order' && v.kind === 'order' && v.picked.length > 0) return v.picked.map((i) => ex.lines[i]).join('\n');
   if (ex.kind === 'bug' && v.kind === 'bug' && v.line !== null) return `Línea ${v.line + 1}: ${ex.code[v.line].trim()}`;
   if (ex.kind === 'fix' && v.kind === 'fix' && v.line !== null) return `Línea ${v.line + 1}: ${v.text.trim()}`;
+  if (ex.kind === 'match' && v.kind === 'match') {
+    const made = v.links.flatMap((r, i) => (r === null ? [] : [`${ex.pairs[i][0]} → ${ex.pairs[r][1]}`]));
+    return made.length > 0 ? made.join('\n') : undefined;
+  }
   return undefined;
 }
 

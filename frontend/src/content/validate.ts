@@ -80,6 +80,23 @@ export function validateExercise(ex: Exercise, syntax?: SyntaxId): string[] {
         if (line?.trim() && checkFix(ex, line, syntax)) errors.push('la línea con el error ya vale como corregida: solo cambian los espacios');
       }
       break;
+    case 'match': {
+      if (ex.pairs.length < 3 || ex.pairs.length > 5) errors.push('emparejar lleva de 3 a 5 pares');
+      if (ex.pairs.some((p) => !Array.isArray(p) || p.length !== 2 || p.some((t) => typeof t !== 'string' || !t.trim()))) {
+        errors.push('cada par lleva dos textos, ninguno vacío');
+        break;
+      }
+      // Dos textos iguales en una columna (contando los espacios de los lados) harían intercambiables sus parejas.
+      for (const [side, name] of [[0, 'izquierda'], [1, 'derecha']] as const) {
+        const seen = new Set<string>();
+        for (const pair of ex.pairs) {
+          const text = pair[side].trim();
+          if (seen.has(text)) errors.push(`«${text}» se repite en la columna ${name}: dos pares serían intercambiables`);
+          seen.add(text);
+        }
+      }
+      break;
+    }
     case 'trap': {
       if (!(TRAP_SCENES as readonly string[]).includes(ex.scene)) errors.push(`la escena «${ex.scene}» no existe (valen: ${TRAP_SCENES.join(', ')})`);
       const slots = ex.code.match(/_{3,}/g)?.length ?? 0;
