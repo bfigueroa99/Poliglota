@@ -15,10 +15,12 @@ const C = pista('c');
 const EJERCICIOS = C.worlds.flatMap((w) => w.levels.flatMap((l) => l.exercises));
 
 /**
- * Un texto con los espacios como los deja el nombre de un botón: juntos y sin los de los bordes. Una opción puede terminar
- * en espacio («uno », lo que imprime `printf("uno ")` en enum-y-switch), y el botón se ve sin él: comparar el texto
- * crudo no encontraba ese ejercicio, y la prueba fallaba cada vez que el examen lo sacaba (5 de los 45 del último
- * mundo, cerca de 1 vez de cada 9).
+ * Un texto con los espacios juntos y sin los de los bordes, de los dos lados de la comparación. Una opción puede terminar
+ * en espacio («uno », lo que imprime `printf("uno ")` en enum-y-switch). El textContent del botón también lo trae, pero
+ * la prueba lo recortaba con `trim()` y comparaba contra la opción cruda: nunca encontraba ese ejercicio, y fallaba cada
+ * vez que el examen lo sacaba (5 de los 45 del último mundo, cerca de 1 vez de cada 9).
+ * Sirve aquí porque ninguna opción de C se distingue solo por sus espacios; en bash.json, «hola mundo» y «hola    mundo»
+ * quedarían iguales.
  */
 const plano = (texto: string) => texto.replace(/\s+/g, ' ').trim();
 
