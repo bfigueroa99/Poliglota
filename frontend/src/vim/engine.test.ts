@@ -4316,6 +4316,7 @@ describe('línea de comandos', () => {
       [':%normal $J<CR>', 'a b c d\ne f g h', [1, 6]],
       [':%normal xJ<CR>', ' b c d\n g h', [1, 0]],
       [':%normal dd<CR>', '', [0, 0]],
+      // Los tres que siguen ya daban como Vim antes del arreglo: son guardas.
       [':1,3normal dj<CR>', 'e f\ng h', [1, 0]],
       [':%normal 3J<CR>', 'a b c d e f\ng h', [1, 0]],
       [':%normal ddu<CR>', L, [3, 0]],
