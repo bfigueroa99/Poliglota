@@ -18,6 +18,7 @@ import {
   sessionSeconds,
   type QuestState,
 } from './quests';
+import { SESSION_SIZE } from './rounds';
 import { parseProgress } from './storage';
 import type { Track } from './types';
 
@@ -81,6 +82,21 @@ describe('misiones del día', () => {
       const day = `2026-02-${String(d).padStart(2, '0')}`;
       expect(generateQuests(day, false).map((q) => q.metric)).not.toContain('practice');
     }
+  });
+
+  it('la de aciertos seguidos se puede cumplir cualquier día con una práctica sin errores', () => {
+    const results = Array.from({ length: SESSION_SIZE }, (_, i) => ({ key: `t/a/${String(i).padStart(8, '0')}`, correct: true, trackId: 't' }));
+    const seen = new Set<number>();
+    for (let i = 0; i < 365; i++) {
+      const day = addDays('2027-01-01', i);
+      const combo = generateQuests(day, true).find((q) => q.metric === 'combo');
+      if (!combo) continue;
+      seen.add(combo.target);
+      const p: Progress = { ...emptyProgress(), quests: { day, list: [combo], counts: {}, done: [] } };
+      const res = applySession(p, results, 'practice', [track], at(day), false, { combo: SESSION_SIZE });
+      expect([day, combo.target, res.questsCompleted]).toEqual([day, combo.target, [combo]]);
+    }
+    expect(seen.size).toBe(3);
   });
 
   it('las de hoy se guardan; las de ayer se reemplazan', () => {
@@ -229,15 +245,15 @@ describe('hitos de racha', () => {
 });
 
 describe('historial', () => {
-  it('guarda la XP de cada día y olvida lo de hace más de un año', () => {
-    let h = addToHistory(undefined, '2025-11-01', 50);
+  it('guarda la XP de cada día y olvida lo de hace más de HISTORY_DAYS días', () => {
+    let h = addToHistory(undefined, '2025-10-01', 50);
     h = addToHistory(h, '2026-11-30', 20);
     h = addToHistory(h, '2026-11-30', 5);
     expect(h).toEqual({ '2026-11-30': 25 });
-    expect(HISTORY_DAYS).toBe(365);
+    expect(HISTORY_DAYS).toBe(400);
   });
 
-  it('al fusionar dos dispositivos de épocas distintas, queda un solo año (el servidor no acepta más de 400 días)', () => {
+  it('al fusionar dos dispositivos de épocas distintas, queda un solo historial (el servidor no acepta más de 440 días)', () => {
     const year = (end: string) => Object.fromEntries(Array.from({ length: HISTORY_DAYS }, (_, i) => [addDays(end, -i), 1]));
     const merged = mergeHistory(year('2025-12-31'), year('2026-11-30'));
     expect(Object.keys(merged)).toHaveLength(HISTORY_DAYS);

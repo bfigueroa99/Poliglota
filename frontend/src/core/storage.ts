@@ -6,18 +6,22 @@ import { parseAbility } from './ability';
 import { ACCESSORIES, DEFAULT_LOOK, isMascotId, isThemeId } from './cosmetics';
 import { cleanName, type CertificateRecord, type ExamRecord } from './exams';
 import { emptyProgress, type Progress, type PuzzleRecord } from './game';
-import { isDay } from './history';
+import { isDay, isInstant } from './history';
 import { capLearned, capReview, renameLearnedKeys, renameReviewKeys } from './review';
 import { clampBoosts } from './quests';
+import { parseKeyboard } from './keyboardLayout';
+import { parseReading } from './reading';
+import { parseGoalTimes } from './goalTimes';
 import { parseGoal } from './streakGoal';
 import { parseRepair } from './streakRepair';
 import type { WorkshopRecord } from './workshops';
-import { addKeyStats, capKeyStats, type KeyStat, type KeyStats } from './typing';
+import { addKeyStats, capKeyStats, PRACTICE_MODES, type KeyStat, type KeyStats, type TypingRecords } from './typing';
+import { KATA_ROUND_LANGS, type KataRecords } from './kataRound';
+import type { VimRecord } from './vimRound';
 
 const KEY = 'poliglota:progreso:v1';
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** Una fecha ISO con hora, como la escribe `toISOString()`: lo mismo que pide el backend (progress/validation.py). */
-const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
 /** La clave de un puzzle: `tipo/id`, con el id en kebab-case. */
 const PUZZLE_KEY = /^([a-z]+)\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** El id de un taller o de una pista: kebab-case. */
@@ -98,6 +102,12 @@ export function parseProgress(raw: string): Progress | null {
     // Un día del reto que no es una fecha haría que el servidor rechazara todo el progreso: mejor olvidarlo (a lo
     // más, el reto de hoy se puede volver a jugar).
     if ('challengeDay' in progress && !(typeof progress.challengeDay === 'string' && DAY.test(progress.challengeDay))) delete progress.challengeDay;
+    if ('codeDay' in progress && !(typeof progress.codeDay === 'string' && DAY.test(progress.codeDay))) delete progress.codeDay;
+    if ('codeDays' in progress) {
+      const days: unknown = progress.codeDays;
+      if (Array.isArray(days)) progress.codeDays = days.filter(isDay);
+      else delete progress.codeDays;
+    }
     // Lo mismo con los puzzles: lo que no tiene la forma que pide el servidor se descarta entrada por entrada, para
     // no perder el resto.
     if ('puzzles' in progress) {
@@ -121,6 +131,12 @@ export function parseProgress(raw: string): Progress | null {
       if (goal) progress.streakGoal = goal;
       else delete progress.streakGoal;
     }
+    // Cuándo se eligieron las metas: sin una fecha que valga, se fusionan como antes de anotarla.
+    if ('goalsAt' in progress) {
+      const goalsAt = parseGoalTimes(progress.goalsAt);
+      if (goalsAt) progress.goalsAt = goalsAt;
+      else delete progress.goalsAt;
+    }
     // Y la oferta de recuperar la racha: si no se lee, se pierde a lo más la de hoy.
     if ('streakRepair' in progress) {
       const repair = parseRepair(progress.streakRepair);
@@ -137,6 +153,18 @@ export function parseProgress(raw: string): Progress | null {
     if (progress.look && !isMascotId(progress.look.mascot)) progress.look = { ...progress.look, mascot: DEFAULT_LOOK.mascot };
     // Lo mismo con un tema de antes de quedar solo Atlas.
     if (progress.look && !isThemeId(progress.look.theme)) progress.look = { ...progress.look, theme: DEFAULT_LOOK.theme };
+    // Los ajustes de lectura: unos que el servidor rechazaría se leen como los de entrada (se pueden volver a elegir).
+    if ('reading' in progress) {
+      const reading = parseReading(progress.reading);
+      if (reading) progress.reading = reading;
+      else delete progress.reading;
+    }
+    // Y la distribución del teclado.
+    if ('keyboard' in progress) {
+      const keyboard = parseKeyboard(progress.keyboard);
+      if (keyboard) progress.keyboard = keyboard;
+      else delete progress.keyboard;
+    }
     // Y con los talleres, los exámenes y los certificados.
     for (const [field, parse] of [
       ['workshops', parseWorkshops],
@@ -179,6 +207,16 @@ export function repairDates(p: Progress): Progress {
         const firstAt = ok(l.firstAt) ? l.firstAt : ok(l.lastAt) ? l.lastAt : LONG_AGO;
         const lastAt = ok(l.lastAt) ? l.lastAt : firstAt;
         return [key, { ...l, firstAt, lastAt }];
+      }),
+    );
+  }
+  // Un `playedAt` que no es fecha lo rechazaría el servidor: se olvida, y el nivel cuenta desde `firstAt`.
+  if (out.levels && Object.values(out.levels).some((l) => l && typeof l === 'object' && 'playedAt' in l && !ok(l.playedAt))) {
+    out.levels = Object.fromEntries(
+      Object.entries(out.levels).map(([key, l]) => {
+        if (!l || typeof l !== 'object' || !('playedAt' in l) || ok(l.playedAt)) return [key, l];
+        const { playedAt: _, ...rest } = l;
+        return [key, rest];
       }),
     );
   }
@@ -252,17 +290,6 @@ function parseCertificates(data: unknown): Record<string, CertificateRecord> | u
   });
 }
 
-/**
- * Una fecha y hora ISO que existe en el calendario. `Date.parse` sola no alcanza: acepta el 30 de febrero (lo pasa al
- * 2 de marzo) y las 24:00, que el servidor rechaza.
- */
-function isInstant(at: string): boolean {
-  if (!ISO_TIME.test(at)) return false;
-  const [y, mo, d, h, mi, s] = at.split(/[-T:.Z+]/).slice(0, 6).map(Number);
-  const date = new Date(Date.UTC(y, mo - 1, d));
-  return date.getUTCMonth() === mo - 1 && date.getUTCDate() === d && h < 24 && mi < 60 && s < 60;
-}
-
 // ── Estadísticas de teclas (mecanografía) ─────────────────────────────────────
 // Por dispositivo y aparte del progreso: dependen del teclado de cada uno y no viajan al servidor, así que no tocan
 // el contrato con el backend.
@@ -311,6 +338,124 @@ export function parseKeyStats(raw: string): KeyStats {
     if (count(hits) && count(misses) && count(ms) && count(timed)) out[key] = { hits, misses, ms, timed } satisfies KeyStat;
   }
   return capKeyStats(out);
+}
+
+// ── Marcas personales de la mecanografía libre ────────────────────────────────
+// Como las teclas: por dispositivo y aparte del progreso (dependen del teclado de cada uno), así que no tocan el
+// contrato con el backend.
+
+const RECORDS_KEY = 'poliglota:marcas:v1';
+/** Más que el récord mundial (unos 300 PPM sostenidos): una cifra así en lo guardado es basura, no una marca. */
+export const MAX_RECORD_WPM = 300;
+
+/** Lee las marcas guardadas. Tolerante: un tipo de texto que no conoce o una cifra imposible se descartan. */
+export function parseTypingRecords(raw: string): TypingRecords {
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return {};
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+  const out: TypingRecords = {};
+  for (const mode of PRACTICE_MODES) {
+    const v = (data as Record<string, unknown>)[mode];
+    if (!v || typeof v !== 'object') continue;
+    const { wpm, accuracy } = v as Record<string, unknown>;
+    if (count(wpm) && Number.isInteger(wpm) && wpm > 0 && wpm <= MAX_RECORD_WPM && count(accuracy) && accuracy <= 1) out[mode] = { wpm, accuracy };
+  }
+  return out;
+}
+
+export function loadTypingRecords(): TypingRecords {
+  try {
+    const raw = localStorage.getItem(RECORDS_KEY);
+    return raw ? parseTypingRecords(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveTypingRecords(records: TypingRecords): void {
+  try {
+    localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+  } catch {
+    // Sin almacenamiento: la marca se celebra igual, solo que no se recuerda.
+  }
+}
+
+// ── La marca de la ronda contra el reloj de Vim ───────────────────────────────
+// Por dispositivo y aparte del progreso, como las de mecanografía: no viaja al servidor.
+
+const VIM_RECORD_KEY = 'poliglota:vim-reloj:v1';
+
+/** Lee la marca guardada; lo que no sea un tiempo y unas teclas de verdad se lee como ninguna. */
+export function parseVimRecord(raw: string): VimRecord | null {
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!data || typeof data !== 'object') return null;
+  const { ms, keys } = data as Record<string, unknown>;
+  const positive = (n: unknown): n is number => Number.isInteger(n) && (n as number) > 0;
+  return positive(ms) && positive(keys) ? { ms, keys } : null;
+}
+
+export function loadVimRecord(): VimRecord | null {
+  try {
+    const raw = localStorage.getItem(VIM_RECORD_KEY);
+    return raw ? parseVimRecord(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveVimRecord(record: VimRecord): void {
+  try {
+    localStorage.setItem(VIM_RECORD_KEY, JSON.stringify(record));
+  } catch {
+    // Sin almacenamiento: la marca se celebra igual, solo que no se recuerda.
+  }
+}
+
+// ── La mejor marca de la ronda de katas (Práctica, «Código») ──────────────────
+// Una por lenguaje, en este dispositivo.
+
+const KATA_RECORDS_KEY = 'poliglota:katas-reloj:v1';
+
+export function parseKataRecords(raw: string): KataRecords {
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return {};
+  }
+  if (!data || typeof data !== 'object') return {};
+  const saved = data as Record<string, unknown>;
+  const records: KataRecords = {};
+  for (const lang of KATA_ROUND_LANGS) {
+    const ms = saved[lang];
+    if (Number.isInteger(ms) && (ms as number) > 0) records[lang] = ms as number;
+  }
+  return records;
+}
+
+export function loadKataRecords(): KataRecords {
+  try {
+    return parseKataRecords(localStorage.getItem(KATA_RECORDS_KEY) ?? '');
+  } catch {
+    return {};
+  }
+}
+
+export function saveKataRecords(records: KataRecords): void {
+  try {
+    localStorage.setItem(KATA_RECORDS_KEY, JSON.stringify(records));
+  } catch {
+    // Sin almacenamiento: la marca se celebra igual, solo que no se recuerda.
+  }
 }
 
 // ── El texto para compartir del reto del día ──────────────────────────────────

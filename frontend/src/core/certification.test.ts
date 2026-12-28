@@ -5,8 +5,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { WORKSHOP_LIST } from '../workshops/list';
-import { certificationStatus, examItems } from './certification';
+import { WORKSHOP_LIST, workshopsRequired } from '../workshops/list';
+import { withoutDates } from '../test/since';
+import { BUNDLED_TRACKS } from '../content';
+import { certificationStatus, examByWorld, examItems, examWorlds, LEVEL_SINCE, levelsRequired, WORLD_SINCE, worldsRequired } from './certification';
 import { cleanName, EXAM_MAX_TYPING, EXAM_PASS, EXAM_PASS_XP, EXAM_SIZE, mergeCertificates, mergeExams, NAME_MAX, NAME_MIN, passMark } from './exams';
 import { applyCertificate, applyExam, applyWorkshopStep, emptyProgress, mergeProgress, PRACTICE_XP, type Progress } from './game';
 import { parseProgress } from './storage';
@@ -148,6 +150,133 @@ describe('la certificación de una pista', () => {
   });
 });
 
+const DATED = '2026-12-10T00:00:00.000Z';
+const BEFORE = '2026-12-09T23:59:59.000Z';
+const at = (passedAt: string) => ({ best: 19, total: 20, lastDay: passedAt.slice(0, 10), passedAt });
+
+describe('un proyecto que llegó después de la certificación (`since`)', () => {
+  const py = { ...track('python', 1, 3), id: 'python' };
+  const old = WORKSHOP_LIST.filter((w) => w.trackId === 'python' && w.since === undefined);
+  const added = WORKSHOP_LIST.filter((w) => w.trackId === 'python' && w.since !== undefined);
+  // Como quedan al promover, con `loop.py fechar`.
+  const dated = WORKSHOP_LIST.map((w) => (w.since !== undefined ? { ...w, since: DATED } : w));
+  const oldDone = Object.fromEntries(old.map((w) => [w.id, { steps: w.steps, at: ISO, doneAt: ISO }]));
+  const passedAt = (when: string): Progress => ({ ...withLevels(py), workshops: oldDone, exams: { python: at(when) } });
+
+  it('Python tiene proyectos nuevos con `since`: los que esta prueba mira', () => {
+    expect(added.map((w) => w.id)).toEqual(['lecturas-de-sensores', 'registro-de-averias']);
+  });
+
+  it('con fecha: a quien aprobó el examen antes no se le piden; a quien aprueba después, sí', () => {
+    expect(workshopsRequired('python', BEFORE, dated).map((w) => w.id)).toEqual(old.map((w) => w.id));
+    expect(workshopsRequired('python', DATED, dated).map((w) => w.id)).toEqual([...old, ...added].map((w) => w.id));
+    expect(workshopsRequired('python', undefined, dated)).toHaveLength(old.length + added.length);
+  });
+
+  it('sin fecha todavía (`null`, solo en dev): no se le piden a nadie, apruebe cuando apruebe', () => {
+    withoutDates(() => {
+      for (const when of [BEFORE, '2027-06-01T00:00:00.000Z']) {
+        expect(certificationStatus(passedAt(when), py, '2027-06-02')).toMatchObject({ canClaim: true, workshops: { total: old.length, pending: [] } });
+      }
+      expect(certificationStatus({ ...withLevels(py), workshops: oldDone }, py, '2026-12-25')).toMatchObject({ ready: true, workshops: { total: old.length } });
+    });
+  });
+});
+
+describe('un mundo o un nivel que llegó después de la certificación (`since`, #254)', () => {
+  const bash = BUNDLED_TRACKS.find((t) => t.id === 'bash')!;
+  const added = bash.worlds.find((w) => w.id === 'texto-y-procesos')!;
+  const before = bash.worlds.filter((w) => w !== added).flatMap((w) => w.levels);
+  const all = bash.worlds.flatMap((w) => w.levels);
+  const dated = { worlds: { ...WORLD_SINCE, 'bash/texto-y-procesos': DATED }, levels: LEVEL_SINCE };
+  const progress = (when: string | null, levels = before): Progress => ({
+    ...emptyProgress(),
+    levels: Object.fromEntries(levels.map((l) => [`bash/${l.id}`, { stars: 3, completions: 1, firstAt: ISO, lastAt: ISO }])),
+    exams: when ? { bash: at(when) } : {},
+  });
+
+  it('los mundos de los Loops 132 a 135, el de C del 195 y el de IA del 287 llevan su `since`, sin fecha o con la medianoche UTC que les pone `fechar`, y cada uno existe', () => {
+    expect(Object.keys(WORLD_SINCE)).toEqual([
+      'bash/texto-y-procesos',
+      'c/bits-enums-y-archivos',
+      'ia/buscar-en-tus-documentos',
+      'javascript/colecciones-y-sintaxis-moderna',
+      'sql/consultas-de-verdad',
+      'typescript/tipos-que-calculan',
+    ]);
+    for (const [key, since] of Object.entries(WORLD_SINCE)) if (since !== null) expect(since, key).toMatch(/^\d{4}-\d{2}-\d{2}T00:00:00\.000Z$/);
+    for (const key of Object.keys(WORLD_SINCE)) {
+      const [trackId, worldId] = key.split('/');
+      expect(BUNDLED_TRACKS.find((t) => t.id === trackId)?.worlds.some((w) => w.id === worldId), key).toBe(true);
+    }
+    for (const key of Object.keys(LEVEL_SINCE)) {
+      const [trackId, levelId] = key.split('/');
+      expect(BUNDLED_TRACKS.find((t) => t.id === trackId)?.worlds.some((w) => w.levels.some((l) => l.id === levelId)), key).toBe(true);
+    }
+  });
+
+  it('con fecha: a quien aprobó antes no se le piden sus niveles; a quien aprueba después, sí', () => {
+    expect(levelsRequired(bash, BEFORE, dated)).toEqual(before);
+    expect(levelsRequired(bash, DATED, dated)).toEqual(all);
+    expect(levelsRequired(bash, undefined, dated)).toEqual(all);
+    expect(worldsRequired(bash, BEFORE, dated).map((w) => w.id)).not.toContain('texto-y-procesos');
+  });
+
+  it('sin fecha todavía (`null`): no se piden a nadie; quien aprobó reclama con los de antes', () => {
+    withoutDates(() => {
+      for (const when of [BEFORE, '2027-06-01T00:00:00.000Z']) {
+        expect(certificationStatus(progress(when), bash, '2027-06-02')).toMatchObject({ canClaim: true, levels: { done: before.length, total: before.length } });
+      }
+      expect(certificationStatus(progress(null), bash, '2026-12-25')).toMatchObject({ ready: true, levels: { total: before.length } });
+    });
+  });
+
+  it('con un nivel pedido sin terminar no reclama: ve lo que falta en vez de un 409 del servidor', () => {
+    const missing = withLevels(RUST, { ...emptyProgress(), exams: { rust: at(BEFORE) } });
+    delete missing.levels['rust/m2-n1'];
+    expect(certificationStatus(missing, RUST, '2026-12-25')).toMatchObject({ passed: true, canClaim: false, levels: { done: 5, total: 6 } });
+    expect(certificationStatus(withLevels(RUST, missing), RUST, '2026-12-25').canClaim).toBe(true);
+  });
+
+  it('un nivel suelto con su fecha, igual que un mundo', () => {
+    const since = { worlds: {}, levels: { 'rust/m1-n1': DATED } };
+    const ids = (passedAt?: string) => levelsRequired(RUST, passedAt, since).map((l) => l.id);
+    expect(ids(BEFORE)).not.toContain('m1-n1');
+    expect(ids(BEFORE)).toHaveLength(5);
+    expect(ids(DATED)).toContain('m1-n1');
+    expect(ids()).toHaveLength(6);
+    expect(levelsRequired(RUST, DATED, { worlds: {}, levels: { 'rust/m1-n1': null } })).toHaveLength(5);
+  });
+
+  it('lo que ya está publicado (publicado.json, master) se pide siempre: un mundo, un nivel o un taller nuevo trae su `since`', () => {
+    const published = JSON.parse(readFileSync(join(process.cwd(), '..', 'backend', 'progress', 'tests', 'fixtures', 'publicado.json'), 'utf8')) as {
+      tracks: Record<string, Record<string, string[]>>;
+      workshops: string[];
+    };
+    const unmarked: string[] = [];
+    for (const t of BUNDLED_TRACKS) {
+      const was = published.tracks[t.id];
+      if (!was) continue; // Una pista nueva: nadie aprobó todavía su examen.
+      for (const w of t.worlds) {
+        if (`${t.id}/${w.id}` in WORLD_SINCE) continue;
+        for (const l of w.levels) if (!(was[w.id] ?? []).includes(l.id) && !(`${t.id}/${l.id}` in LEVEL_SINCE)) unmarked.push(`${t.id}/${w.id}/${l.id}`);
+      }
+    }
+    for (const w of WORKSHOP_LIST) if (published.tracks[w.trackId] && !published.workshops.includes(w.id) && w.since === undefined) unmarked.push(`taller ${w.id}`);
+    expect(unmarked, 'sin `since` (docs/CONTENIDO.md, «La forma de una pista»)').toEqual([]);
+    // Y lo que sigue sin fecha no estaba publicado: si no, se dejaría de pedir algo que ya se pedía.
+    for (const [key, since] of Object.entries(WORLD_SINCE)) {
+      const [trackId, worldId] = key.split('/');
+      if (since === null) expect(published.tracks[trackId]?.[worldId], key).toBeUndefined();
+    }
+    for (const [key, since] of Object.entries(LEVEL_SINCE)) {
+      const [trackId, levelId] = key.split('/');
+      if (since === null) expect(Object.values(published.tracks[trackId] ?? {}).flat(), key).not.toContain(levelId);
+    }
+    for (const w of WORKSHOP_LIST) if (w.since === null) expect(published.workshops, w.id).not.toContain(w.id);
+  });
+});
+
 describe('el examen', () => {
   it('tiene 20 preguntas de todos los mundos, por turnos, y se aprueba con 18', () => {
     const items = examItems(RUST, () => 0.42);
@@ -165,6 +294,34 @@ describe('el examen', () => {
     const items = examItems(mixed);
     expect(items).toHaveLength(EXAM_SIZE);
     expect(items.filter((i) => i.exercise.kind === 'typing').length).toBeLessThanOrEqual(EXAM_MAX_TYPING);
+  });
+
+  it('al terminar, cada mundo con sus aciertos, del más flojo al mejor (#413)', () => {
+    const worlds = examWorlds(RUST);
+    expect(worlds).toEqual([0, 1, 2].map((w) => ({ title: `Mundo ${w}`, levelIds: [`m${w}-n0`, `m${w}-n1`] })));
+    // Mundo 0: 2 de 3; mundo 1: 1 de 1; mundo 2: 0 de 2. Un mundo sin preguntas no sale (aquí no hay uno así).
+    const items = ['m0-n0', 'm2-n1', 'm0-n1', 'm1-n0', 'm2-n0', 'm0-n0'].map((levelId) => ({ levelId }));
+    const scores = examByWorld(worlds, items, new Set([0, 2, 3]));
+    expect(scores).toEqual([
+      { worldIndex: 2, title: 'Mundo 2', right: 0, total: 2 },
+      { worldIndex: 0, title: 'Mundo 0', right: 2, total: 3 },
+      { worldIndex: 1, title: 'Mundo 1', right: 1, total: 1 },
+    ]);
+    // El desglose suma el total del examen.
+    expect(scores.reduce((n, s) => n + s.total, 0)).toBe(items.length);
+    expect(scores.reduce((n, s) => n + s.right, 0)).toBe(3);
+  });
+
+  it('en el desglose, a igual proporción va primero el que más falló, y después el orden de la pista', () => {
+    const worlds = examWorlds(track('cuatro', 4, 2));
+    // Mundo 0: 1 de 2; mundo 1: 2 de 4 (misma proporción, más errores); mundo 2: sin preguntas; mundo 3: 1 de 2.
+    const levels = ['m0-n0', 'm0-n1', 'm1-n0', 'm1-n0', 'm1-n1', 'm1-n1', 'm3-n0', 'm3-n1'];
+    const scores = examByWorld(worlds, levels.map((levelId) => ({ levelId })), new Set([0, 2, 3, 6]));
+    expect(scores.map((s) => [s.worldIndex, s.right, s.total])).toEqual([
+      [1, 2, 4],
+      [0, 1, 2],
+      [3, 1, 2],
+    ]);
   });
 
   it('aprobar da la XP de cada acierto y un premio la primera vez; lo que salió mal va al repaso', () => {
@@ -202,9 +359,37 @@ describe('el certificado', () => {
     expect(cleanName('x'.repeat(61))).toBeNull();
     expect(cleanName('x'.repeat(60))).toHaveLength(60);
   });
+
+  it('el largo se cuenta en caracteres, como el servidor (len de Python), no en unidades de UTF-16', () => {
+    // «𠮷» (U+20BB7) o un emoji son un carácter y dos unidades: con `length`, uno solo pasaba como nombre de 2, el
+    // servidor lo rechazaba y cada guardado del progreso fallaba desde entonces.
+    expect(cleanName('𠮷')).toBeNull();
+    expect(cleanName('🙂')).toBeNull();
+    expect(cleanName('𠮷田')).toBe('𠮷田');
+    expect(cleanName('🙂'.repeat(60))).toBe('🙂'.repeat(60));
+    expect(cleanName('🙂'.repeat(61))).toBeNull();
+  });
+
+  it('sin sustitutos sueltos de UTF-16, que el servidor no puede guardar', () => {
+    expect(cleanName('Ada\ud800 Lovelace')).toBe('Ada Lovelace');
+    expect(cleanName('Ada\udfff')).toBe('Ada');
+    expect(cleanName('\ud800\ud800')).toBeNull();
+    // Un par completo sí es un carácter, y se queda.
+    expect(cleanName('Ada 🙂')).toBe('Ada 🙂');
+  });
 });
 
 describe('entre dispositivos y al leer un progreso guardado', () => {
+  it('aprobado en la mañana en un dispositivo y reprobado en la tarde en otro sin conexión: al juntarlos sigue aprobado (#119)', () => {
+    const start = withLevels(RUST);
+    const phone = applyExam(start, 'rust', results(EXAM_PASS), TRACKS, new Date('2026-12-01T09:00:00')).progress;
+    const computer = applyExam(start, 'rust', results(EXAM_PASS - 5), TRACKS, new Date('2026-12-01T18:00:00')).progress;
+    for (const merged of [mergeProgress(phone, computer), mergeProgress(computer, phone)]) {
+      expect(merged.exams?.rust?.passedAt).toBe(phone.exams?.rust?.passedAt);
+      expect(merged.exams?.rust?.best).toBe(EXAM_PASS);
+    }
+  });
+
   it('los exámenes y certificados se juntan sin perder lo ganado en ninguno', () => {
     expect(
       mergeExams(
@@ -243,12 +428,19 @@ describe('lo mismo que el servidor (progress/tests/fixtures/certificacion.json)'
   const fixture = JSON.parse(readFileSync(join(process.cwd(), '..', 'backend', 'progress', 'tests', 'fixtures', 'certificacion.json'), 'utf8')) as {
     exam: { size: number; pass: number };
     name: { min: number; max: number };
-    workshops: { id: string; track: string; steps: number }[];
+    workshops: { id: string; track: string; steps: number; since?: string | null }[];
+    worlds: Record<string, string | null>;
+    levels: Record<string, string | null>;
   };
 
   it('el examen, el nombre y los talleres que pide cada pista', () => {
     expect(fixture.exam).toEqual({ size: EXAM_SIZE, pass: EXAM_PASS });
     expect(fixture.name).toEqual({ min: NAME_MIN, max: NAME_MAX });
-    expect(fixture.workshops).toEqual(WORKSHOP_LIST.map((w) => ({ id: w.id, track: w.trackId, steps: w.steps })));
+    expect(fixture.workshops).toEqual(WORKSHOP_LIST.map((w) => ({ id: w.id, track: w.trackId, steps: w.steps, ...(w.since !== undefined ? { since: w.since } : {}) })));
+  });
+
+  it('desde cuándo pide la certificación cada mundo o nivel que llegó después', () => {
+    expect(fixture.worlds).toEqual(WORLD_SINCE);
+    expect(fixture.levels).toEqual(LEVEL_SINCE);
   });
 });

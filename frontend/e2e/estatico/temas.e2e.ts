@@ -172,6 +172,25 @@ const RUTAS: { nombre: string; abrir: (page: Page) => Promise<void> }[] = [
     },
   },
   {
+    nombre: 'tarea por enlace',
+    abrir: async (page) => {
+      // La siembra (paginas/temas.ts) deja jugados `modos` y `hjkl`: dos jugados con sus estrellas, uno abierto, el jefe
+      // bloqueado y uno que ya no está (#414).
+      await new App(page).abrir('#tarea-vim/modos,vim/hjkl,vim/insertar-y-corregir,vim/jefe-primeros-pasos,vim/ya-no-esta--Primeros%20pasos%20para%20el%20lunes');
+      await expect(page.getByRole('heading', { level: 1, name: 'Tarea compartida' })).toBeVisible();
+      await expect(page.getByText('Primeros pasos para el lunes')).toBeVisible();
+      await expect(page.getByText('Nivel que ya no está')).toBeVisible();
+    },
+  },
+  {
+    nombre: 'guía con «Armar una tarea» abierta',
+    abrir: async (page) => {
+      await new App(page).abrir('#guia-vim--0');
+      await page.getByRole('group').filter({ hasText: 'Armar una tarea con estos niveles' }).locator('summary').click();
+      await expect(page.getByRole('button', { name: 'Copiar el enlace' })).toBeVisible();
+    },
+  },
+  {
     nombre: 'perfil',
     abrir: async (page) => {
       const perfil = new Perfil(page);
@@ -324,9 +343,10 @@ test.describe('en un computador', () => {
       .poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.includes('Inter') && f.status === 'loaded')))
       .toBe(true);
     await page.evaluate(() => document.fonts.ready);
-    // La meta diaria, la meta de racha y el modo: los tres tienen que volver a dibujarse.
+    // La meta diaria, la meta de racha, el modo, el tamaño del texto, reducir movimiento, alto contraste y el teclado: los siete tienen
+    // que volver a dibujarse.
     const selects = await page.locator('select').all();
-    expect(selects).toHaveLength(3);
+    expect(selects).toHaveLength(7);
     for (const select of selects) {
       const visto = await select.screenshot();
       // Un cálculo de diseño a la fuerza: así se ve el <select> dibujado con las letras que ya están.

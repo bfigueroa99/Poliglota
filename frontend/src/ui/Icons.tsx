@@ -18,7 +18,7 @@ export type GlyphName =
   | 'crab' | 'target' | 'gift' | 'gem' | 'lock' | 'book' | 'link' | 'clock' | 'loop' | 'keyboard' | 'sparkle' | 'database'
   | 'puzzle' | 'compass' | 'bulb' | 'maze' | 'regex' | 'pipe' | 'ghost' | 'coin' | 'sprout' | 'factory' | 'flask'
   | 'antenna' | 'sigma' | 'bars' | 'automaton' | 'chip' | 'layers' | 'wifi' | 'table' | 'braces' | 'branch' | 'shield'
-  | 'servers' | 'browser' | 'cloud' | 'pulse' | 'cube' | 'neural' | 'cursor' | 'scales';
+  | 'servers' | 'browser' | 'cloud' | 'pulse' | 'cube' | 'neural' | 'cursor' | 'scales' | 'search' | 'rattle';
 
 const P = (d: string) => <path d={d} />;
 
@@ -139,6 +139,8 @@ const GLYPHS: Record<GlyphName, ReactNode> = {
   // ── Las pistas de ciencias de la computación ──
   // Una sigma: la suma, las matemáticas.
   sigma: P('M17.5 5V3.5h-11l6 8.5-6 8.5h11V19'),
+  // Un sonajero, que es lo que quiere decir «rattle».
+  rattle: <>{P('M9.5 3.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12z')}{P('M3.6 8.5h11.8M3.6 10.75h11.8')}{P('M13.75 13.75l3.5 3.5')}{P('M18.75 16.5a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5z')}</>,
   // Barras ya ordenadas, de menor a mayor: los algoritmos.
   bars: <>{P('M5 20V16M9.67 20v-6.5M14.33 20v-10M19 20V5')}{P('M3.5 20.5h17')}</>,
   // Dos estados con sus transiciones, el segundo de aceptación (círculo doble): un autómata.
@@ -173,6 +175,8 @@ const GLYPHS: Record<GlyphName, ReactNode> = {
   cursor: P('M6.5 3.5v14.5l4-3.6 2.6 5.9 2.6-1.2-2.6-5.7H18.5z'),
   // Una balanza: la ética y la profesión.
   scales: <>{P('M12 4v16M8 20.5h8M5 7.5h14')}{P('M5 7.5l-2.5 6a2.5 2.5 0 0 0 5 0zM19 7.5l-2.5 6a2.5 2.5 0 0 0 5 0z')}<circle cx="12" cy="4" r="1.2" fill="currentColor" stroke="none" /></>,
+  // Una lupa: el buscador de lecciones.
+  search: <>{P('M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z')}{P('M15.5 15.5l5 5')}</>,
 };
 
 /** Un ícono de línea. Decorativo: lleva aria-hidden y el texto de al lado dice lo que es. */

@@ -33,8 +33,8 @@ export const PATH: readonly PathStage[] = [
   {
     id: 'programar',
     title: 'Programar',
-    why: 'Python para aprender a pensar como programador; JavaScript y TypeScript, el lenguaje de la web; y Git, para guardar cada versión de tu trabajo y compartirlo.',
-    tracks: ['python', 'javascript', 'typescript', 'git'],
+    why: 'Python para aprender a pensar como programador; JavaScript y TypeScript, el lenguaje de la web; Java, el de los primeros ramos de informática; y Git, para guardar cada versión de tu trabajo y compartirlo.',
+    tracks: ['python', 'javascript', 'typescript', 'java', 'git'],
   },
   {
     id: 'fundamentos',
@@ -51,8 +51,8 @@ export const PATH: readonly PathStage[] = [
   {
     id: 'maquina',
     title: 'La máquina por dentro',
-    why: 'C y la memoria, el procesador y el sistema operativo; después Rust, que hace lo mismo sin miedo.',
-    tracks: ['c', 'arquitectura', 'sistemas-operativos', 'rust'],
+    why: 'C y la memoria, y C++, que la cuida con clases; el procesador y el sistema operativo; después Rust, que hace lo mismo sin miedo, y Rattle, que además lo demuestra.',
+    tracks: ['c', 'cpp', 'arquitectura', 'sistemas-operativos', 'rust', 'rattle'],
   },
   {
     id: 'red',

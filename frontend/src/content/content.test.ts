@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { checkFix, checkInput } from '../core/answers';
 import { RENAMED_KEYS } from '../core/renamedKeys';
 import { exerciseKey } from '../core/review';
 import { SYNTAXES, type Demo, type Exercise, type Track, type TrapScene } from '../core/types';
@@ -37,6 +38,79 @@ describe('contenido', () => {
     expect({ missing, alive }).toEqual({ missing: [], alive: [] });
   });
 
+  it('la opción correcta no se adivina por ser la más larga', () => {
+    // Con cuatro opciones, el azar la deja más larga en una de cada cuatro. Las que pasan del tope general son deuda:
+    // su número solo baja, y al arreglar una pista se quita de la lista.
+    const TOPE = 45;
+    const DEUDA: Record<string, number> = {
+      git: 46,
+      'teoria-de-la-computacion': 50,
+      'desarrollo-web': 52,
+      'sistemas-embebidos': 53,
+      'sistemas-distribuidos': 55,
+      'sistemas-operativos': 55,
+      'nube-y-devops': 58,
+    };
+    const over = order.flatMap((id) => {
+      const choices = read(id).worlds.flatMap((w) => w.levels.flatMap((l) => l.exercises.filter((ex) => ex.kind === 'choice')));
+      const longest = choices.filter((ex) => ex.options.every((o, i) => i === ex.answer || o.length < ex.options[ex.answer].length));
+      const percent = Math.round((100 * longest.length) / Math.max(choices.length, 1));
+      if (id in DEUDA && percent <= TOPE) return [`${id}: ${percent} %, ya se quita de DEUDA`];
+      return percent > (DEUDA[id] ?? TOPE) ? [`${id}: ${percent} % de ${choices.length}`] : [];
+    });
+    expect(over).toEqual([]);
+  });
+
+  it('cada opción equivocada dice por qué lo es, y cada `bug` o `fix` explica al menos una línea sana', () => {
+    // El formato lo deja opcional (un borrador del admin puede no traerlo), pero lo publicado ya lo trae entero.
+    const missing = order.flatMap((id) =>
+      read(id).worlds.flatMap((w) =>
+        w.levels.flatMap((l) =>
+          l.exercises.flatMap((ex, i) => {
+            const at = `${id}/${l.id} ejercicio ${i + 1}`;
+            if (ex.kind === 'bug' || ex.kind === 'fix') {
+              const lines = Object.keys(ex.lineFeedback ?? {});
+              if (!lines.length) return [`${at}: lineFeedback`];
+              // Un texto en una línea en blanco es un índice corrido: nadie elige esa línea.
+              return lines.filter((n) => !ex.code[Number(n)]?.trim()).map((n) => `${at}: lineFeedback en blanco (${n})`);
+            }
+            if (ex.kind !== 'choice' && ex.kind !== 'trap') return [];
+            return ex.options.flatMap((_, o) => (o === ex.answer || ex.feedback?.[o] ? [] : [`${at}: feedback de la opción ${o + 1}`]));
+          }),
+        ),
+      ),
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it('una respuesta que compila y da lo que se pide vale, aunque no sea la primera que se piensa', () => {
+    // Cada una se corrió en su lenguaje: imprime lo mismo que la respuesta de siempre.
+    const cases: [track: string, level: string, index: number, answers: string[]][] = [
+      ['go', 'hola-go', 10, ['float32']],
+      ['rust', 'mover-y-clonar', 3, ['to_string', 'to_owned']],
+      ['rust', 'funciones', 11, ['2.0_f64', '2f64']],
+      ['rust', 'hashmap', 12, ['*counts.entry(w).or_insert_with(|| 0) += 1;']],
+      ['rust', 'option', 12, ['None => "sin nota".into()']],
+      ['rust', 'panic-y-result', 12, ['let n: i32 = text.parse().ok().unwrap_or(0);']],
+      ['java', 'static-y-private', 10, ['public int puntos;', 'protected int puntos;']],
+      ['java', 'decidir-y-repetir', 10, ['for (int i = 0; i < tripulacion.length; i = i + 1) {']],
+      ['python', 'tuplas-y-sets', 9, ['set([])']],
+    ];
+    for (const [id, levelId, index, answers] of cases) {
+      const track = read(id);
+      const ex = track.worlds.flatMap((w) => w.levels).find((l) => l.id === levelId)!.exercises[index];
+      for (const answer of answers) {
+        const ok = ex.kind === 'fix' ? checkFix(ex, answer, track.syntax) : ex.kind === 'input' && checkInput(ex, answer, track.syntax);
+        expect([id, levelId, answer, ok]).toEqual([id, levelId, answer, true]);
+      }
+    }
+  });
+
+  it('en Java, un campo `private` que se lee desde fuera de su clase no vale: no compila', () => {
+    const ex = read('java').worlds.flatMap((w) => w.levels).find((l) => l.id === 'static-y-private')!.exercises[10];
+    expect(ex.kind === 'fix' && checkFix(ex, 'private int puntos = 0;')).toBe(false);
+  });
+
   it('el índice empaquetado coincide con las semillas', () => {
     expect(BUNDLED_TRACKS).toEqual(order.map((id) => toSummary(read(id))));
   });
@@ -66,6 +140,38 @@ describe('validador: trampas', () => {
     worlds: [{ id: 'm', title: 'M', description: 'd', levels: [{ id: 'n', title: 'N', lesson: 'x'.repeat(50), demo: DEMO, exercises }] }],
   });
   const choice = { kind: 'choice' as const, prompt: 'p', explain: 'e', options: ['a', 'b'], answer: 0 };
+
+  it('un `fix` sin corrección, con la línea en blanco o que ya vale se rechaza', async () => {
+    const { validateExercise } = await import('./validate');
+    const fix = { kind: 'fix' as const, prompt: 'Arregla la línea.', explain: 'Compara.', code: ['let a = 1;', '', 'if (a = 1) {}'], answer: 2, answers: ['if (a === 1) {}'] };
+    expect(validateExercise(fix)).toEqual([]);
+    expect(validateExercise({ ...fix, answers: [] })).toEqual(['faltan correcciones aceptadas']);
+    expect(validateExercise({ ...fix, answers: ['if (a) {\n}'] })).toEqual(['cada corrección es una sola línea']);
+    expect(validateExercise({ ...fix, answers: [...fix.answers, 'if(a=1){}'] })).toEqual([expect.stringContaining('ya vale como corregida')]);
+    expect(validateExercise({ ...fix, answer: 1 })).toEqual(['la línea con el error no puede estar en blanco']);
+    expect(validateExercise({ ...fix, answer: 3 })).toEqual(['la línea 3 no existe']);
+  });
+
+  it('un `match` lleva de 3 a 5 pares, sin textos vacíos ni repetidos en su columna', async () => {
+    const { validateExercise } = await import('./validate');
+    const match = {
+      kind: 'match' as const,
+      prompt: 'Une cada comando con lo que hace.',
+      explain: 'Cada uno.',
+      pairs: [['git add', 'prepara'], ['git commit', 'guarda'], ['git status', 'muestra']] as [string, string][],
+    };
+    expect(validateExercise(match)).toEqual([]);
+    const pairs = (...extra: [string, string][]) => ({ ...match, pairs: [...match.pairs, ...extra] });
+    expect(validateExercise(pairs(['git log', 'lista'], ['git diff', 'compara']))).toEqual([]);
+    expect(validateExercise({ ...match, pairs: match.pairs.slice(0, 2) })).toEqual(['emparejar lleva de 3 a 5 pares']);
+    expect(validateExercise(pairs(['a', '1'], ['b', '2'], ['c', '3']))).toEqual(['emparejar lleva de 3 a 5 pares']);
+    expect(validateExercise(pairs(['git add', 'sube']))).toEqual(['«git add» se repite en la columna izquierda: dos pares serían intercambiables']);
+    expect(validateExercise(pairs(['git push', ' guarda ']))).toEqual(['«guarda» se repite en la columna derecha: dos pares serían intercambiables']);
+    expect(validateExercise(pairs(['git push', '  ']))).toEqual(['cada par lleva dos textos, ninguno vacío']);
+    expect(validateExercise(pairs(['git push'] as unknown as [string, string]))).toEqual(['cada par lleva dos textos, ninguno vacío']);
+    expect(validateExercise(pairs(['git push', 'sube\nlos commits']))).toEqual(['cada texto de un par va en una sola línea']);
+    expect(validateExercise({ ...match, pairs: 'git add=prepara' as unknown as [string, string][] })).toEqual(['«pairs» tiene que ser una lista de pares']);
+  });
 
   it('pide una escena que existe, un solo hueco y una salida por opción', async () => {
     const { validateExercise } = await import('./validate');

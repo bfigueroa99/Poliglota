@@ -49,9 +49,44 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 - **Estrellas**: 3 − errores − retos de Vim sobre el par − textos de mecanografía bajo la meta (mínimo 1). Repetir un nivel ya dominado da la mitad de XP la
   primera vez del día y nada después, salvo que se mejoren las estrellas.
 - **Racha** por días del calendario local; **meta diaria** de XP configurable.
-- **Navegación por hash** con nombres simples (`#pista-rust`, `#nivel-rust--hola-mundo`): el build funciona abierto desde cualquier carpeta o servidor estático, y los enlaces a una pista o a un nivel se pueden compartir.
+- **Navegación por hash** con nombres simples (`#pista-rust`, `#nivel-rust--hola-mundo`): el build funciona abierto desde cualquier carpeta o servidor estático, y los enlaces a una pista o a un nivel se pueden compartir. La tarea (`#tarea-python/hola,python/bucles--Bucles`, #414) es la única que lleva una lista y un título libre: el título va al final, después del primer `--` (los ids no lo llevan), y `core/assignment.ts` lo limpia y lo corta.
+- **Una página estática por pista, para los buscadores** (issue #168; `frontend/src/prerender/`): con la navegación por
+  hash, un buscador ve una sola dirección. El build escribe `pistas/<id>.html` desde las semillas (nombre, lema, mundos y
+  niveles, y el enlace a `#pista-<id>`), la lista `pistas.html`, `robots.txt` y `sitemap.xml`. La app y sus direcciones no
+  cambian.
+  - *Páginas aparte, no la app prerenderizada*: dibujar las pantallas de la app en el build y luego activarlas obligaba a
+    cambiar las rutas de hash por rutas de verdad, con reglas en el servidor, y rompía que el build funcione desde
+    cualquier carpeta.
+  - *Archivos planos con enlaces relativos*: `pistas/rust.html` sirve igual en nginx, en un hosting estático o en una
+    subcarpeta, sin configurar nada. Con el estilo en la misma página pesan unos 9 kB y no corren ningún programa.
+  - *Sin dominio no hay sitemap*: las direcciones completas salen solo de `POLIGLOTA_PUBLIC_ORIGIN`. Un sitemap con un
+    dominio inventado es peor que ninguno.
+  - *Sin fechas* (`lastmod`): el build no sabe cuándo cambió cada pista.
 - **Contenido como datos validados**: `validateTrack` revisa ids, respuestas y retos; los tests fallan si un nivel
   está roto.
+- **Instalable y sin conexión** (issue #169; `frontend/src/pwa/`): un manifest y un service worker propio, sin Workbox:
+  son unas 240 líneas que se leen enteras, y lo delicado (que nadie quede pegado en una versión vieja) queda a la vista.
+  - *Todo o nada*: el build arma `sw.js` con la lista de sus archivos, y el navegador guarda la versión completa (la
+    app y todas las pistas) o no guarda nada. Python queda fuera (13,5 MB): se guarda la primera vez que alguien lo usa,
+    o entero cuando el jugador lo pide en los ajustes del perfil (issue #412), con el avance y la opción de quitarlo.
+    Nunca sin que se pida: son 13,5 MB que quizá no use. Va al mismo caché que el de usarlo, con la versión de Pyodide en el
+    nombre: una versión que cambie de Pyodide borra el anterior al tomar el control, y no quedan dos copias.
+    El navegador igual puede borrarlo si le falta espacio, y en iPhone y iPad lo guardado en Safari no llega a la app
+    instalada: la pantalla lo dice. Pedir almacenamiento persistente para esto queda pendiente.
+    El build se corta si alguna pista de `order.json` no quedara en la lista.
+    El nombre del caché sale de los archivos y del código del worker: ninguna versión se instala sobre la que está en uso.
+  - *La página, primero de la red*: con conexión se ve siempre lo último que se publicó, aunque el worker a cargo sea el
+    de una versión anterior o el nuevo no se haya podido instalar. Lo guardado se usa sin red, si el servidor falla o si
+    no contesta en 4 segundos. Lo más común en otras apps, servir primero lo guardado, deja al jugador una versión
+    atrás en cada visita.
+  - *Sin recargar sola*: la versión nueva toma el control al instalarse y la página abierta sigue con la suya (su caché
+    se borra recién con la siguiente). Un aviso ofrece «Actualizar», nunca en plena partida.
+  - *Nada del servidor en el caché*: el worker solo contesta por los archivos de la app. La API, el admin y las cuentas
+    siguen de largo, así que en un computador compartido no queda nada de nadie, salvo el progreso de siempre.
+  - *Al volver la red*, la app abierta vuelve a preguntar por la sesión y fusiona con lo que tenga el servidor antes de
+    subir lo jugado: otro dispositivo pudo avanzar entretanto. Si el servidor todavía no contesta (el wifi conecta antes
+    de tener internet), insiste con esperas cada vez más largas durante unos dos minutos. El índice y las pistas del
+    servidor llegan juntos, y una respuesta pedida antes de entrar o salir de una cuenta no vale para la siguiente.
 - **Camino recomendado** (en el inicio; `content/path.ts` y `screens/RoadmapCard.tsx`): un orden para hacer las 30
   pistas, en 9 etapas, de las herramientas a la IA y el oficio. Cada pista va después de lo que supone, y eso se ve
   en sus ejemplos: Matemáticas, Algoritmos y Aprendizaje automático están escritos en Python; Sistemas operativos y
@@ -106,7 +141,9 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   con el progreso (`streakGoal`). La cumple la partida que lleva la racha hasta ella y que cuenta para la racha; el
   cierre lo celebra y el inicio ofrece las siguientes. No se apuesta nada (el desafío de racha de Duolingo se apuesta en
   gemas) ni da premios: es un compromiso. Si la racha se corta, la meta sigue en pie y se junta de nuevo. Entre dos
-  dispositivos queda la más larga.
+  dispositivos vale la última que se eligió, también si fue quitarla; la meta diaria sigue la misma regla. Cuándo se
+  eligió cada una va aparte (`goalsAt`, `core/goalTimes.ts`), porque de una meta quitada no queda dónde anotarlo. Entre
+  dos metas de racha sin fecha queda la más larga.
 - **Recuperar una racha perdida** (`core/streakRepair.ts`): Duolingo la vende en gemas o con Super, y en junio de 2026
   la regaló por tres lecciones seguidas. Aquí siempre es así: si se corta una racha de 3 días o más y faltaron 3 días o
   menos, el día de la vuelta (y solo ese) 3 partidas que cuenten para la racha la recuperan, como si un protector
@@ -114,6 +151,22 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   de la racha); con la primera partida se guarda la oferta (`streakRepair`) y cada cierre dice cuántas faltan. Los
   días recuperados quedan en `repairedDays` y el calendario los marca aparte de los del protector. Solo una ausencia
   corta: la racha mide un hábito, y una deuda que se paga cuando sea dejaría de medirlo.
+- **Racha con amigos** (issue #181; diseño completo en
+  `docs/superpowers/specs/2026-12-22-racha-con-amigos-design.md`): dos cuentas comparten los días seguidos en que las dos
+  mantuvieron su racha, desde que aceptaron. Lo aprobó Benjamin el 2026-12-22.
+  - *Lo más reservado*: la app no pide la edad y puede haber menores. No hay búsqueda, sugerencias ni mensajes: se invita
+    con un código de un solo uso que se da fuera de la app, aceptan los dos, y quien usa un código no sabe de quién es
+    hasta que lo aceptan. El enlace (`#amigos-<código>`) solo llena el campo: abrirlo no muestra el nombre de nadie ni pide
+    nada, y el código, que va después del `#`, no llega a los registros de ningún servidor. Cada uno ve del otro su nombre de usuario y la racha compartida hasta ayer, nada más. Lo que se
+    ve del otro no cambia durante el día: así, mirar seguido no dice a qué hora juega (provisional: decide Benjamin).
+  - *Sin contador guardado*: es lo que las dos rachas tienen en común, calculado al mirarla (`backend/friends/streak.py`).
+    Un contador se descuadraría con lo jugado sin conexión y con la fusión de dispositivos.
+  - *Sin presión*: solo se ve en el perfil, sin avisos. Dejarla o bloquear no le avisa a nadie, y la racha propia no cambia.
+    «No quiero compartir mi racha» deja la cuenta fuera del todo: termina sus rachas compartidas, sus solicitudes y su
+    código, y nadie le puede pedir nada hasta que vuelva a querer (sin traer nada de antes). Para los demás es igual que si
+    los hubiera dejado. Provisional: borra en vez de esconder, porque es la cuenta la que pidió quedar fuera.
+    Los 7, 30 y 100 días se festejan en la fila de esa persona mientras la racha compartida vaya de N a N+6 días, para que
+    nadie tenga que entrar justo ese día (`core/friendStreak.ts`). Si la racha se corta y vuelve a empezar, se festeja otra vez.
 - **Reto del día** (como el reto diario de freeCodeCamp y VimGolf; `core/daily.ts`): un reto de Vim, un texto de
   mecanografía y un ejercicio de la pista del día, sin servidor. La fecha y un hash (el FNV-1a de las claves del
   repaso, con la mezcla final de MurmurHash3 porque sus bits bajos se repetían en días seguidos) eligen entre lo que
@@ -135,6 +188,19 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     primera lección) y en Práctica. Se juega sin vidas y sin lección; el resultado dice con palabras cómo salió cada parte y
     cuánta XP dio. El texto para compartir queda guardado en el dispositivo para volver a copiarlo ese día: el
     progreso solo guarda el día, para no agrandar el contrato con el servidor por un detalle que no se sincroniza.
+  - *El reto de código* (#235; `workshops/daily.ts`, `screens/DailyCode.tsx`, `#reto-codigo`): una cuarta parte,
+    opcional y aparte de las otras tres, para quien hacía el reto diario de código de freeCodeCamp. Una función corta
+    con cinco pruebas que son datos (argumentos y lo que devuelve), así que el mismo reto sirve en JavaScript y en
+    Python; corre sobre el corredor de los talleres, en su worker. El banco es propio (31 retos, cada uno con su
+    solución en los dos lenguajes, que las pruebas corren). Lo elige solo la fecha, sin mirar el progreso: el mismo
+    para todos, y recorre el banco en orden, así que no se repite hasta pasar por todos. Pasar las cinco da 10 XP la
+    primera vez del día (`codeDay`) y cuenta como jugar hoy, como un paso de un taller; no hay nada que fallar (se
+    intenta hasta que pasa), así que no entra al repaso, no va con las otras tres (que no lo esperan) y en el texto
+    para compartir solo suma «Código ✓».
+  - *Días anteriores* (#313; `#reto-codigo-AAAA-MM-DD`): los retos de código de los últimos 30 días, como el archivo de
+    freeCodeCamp. Cuál tocó sale de la misma cuenta que el de hoy, y se juega igual. No da XP, racha ni misiones: un
+    mes entero se puede hacer en una tarde. Solo queda marcado (`codeDays`), también el que pasó recién cumplida la
+    medianoche. El de un día que ya no está abre el de hoy y lo dice.
 - **Rondas y dominio** (como los niveles de varias lecciones de Duolingo; recon en `docs/replica/dominio/`, diseño en
   `docs/superpowers/specs/2026-12-02-dominio-design.md`): Benjamin vio que todos avanzaban muy rápido, y era así: un
   nivel se abría al terminar una vez el anterior, y como el error vuelve al final de la cola, todos terminan, con 1
@@ -174,6 +240,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Una racha devuelve una vida* (como la Energía, que en 2025 reemplazó los corazones de Duolingo porque castigaban
     cada error): en un nivel, 5 aciertos seguidos devuelven una vida perdida. No en el legendario ni en las pruebas,
     que miden justamente los errores. Las vidas siguen siendo por nivel: nada de energía diaria ni de pagar por jugar.
+    Un acierto que no es limpio (con ayuda, sobre el par, bajo la meta) también suma: lo eligió Benjamin (#158). Eso ya
+    cuesta la ronda limpia, y los dos últimos una estrella; la vida premia seguir, no hacerlo perfecto.
 - **Dificultad a la medida** (como la v1 de Birdbrain, `core/ability.ts`): una habilidad por pista que se corrige con
   cada respuesta al primer intento (Elo: θ ← θ + K·(acierto − p), con K que baja con las respuestas) y una dificultad
   por ejercicio, estimada con sus rasgos (tipo: reconocer es más fácil que producir; lugar en la pista; jefe). Con las
@@ -211,6 +279,60 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Dónde*: por dispositivo, en su propia clave de `localStorage` y fuera del progreso, porque depende del teclado
     de cada uno y así no toca el contrato con el backend. Cada vez que se vuelve a escribir una tecla, lo guardado de
     esa tecla pesa 0,9 (lo viejo pesa menos) y ninguna guarda más de 200 muestras.
+- **Marcas personales de la mecanografía libre** (issue #178, como las de Monkeytype por modo): una marca por tipo
+  de texto (palabras, código, tus textos y teclas débiles), porque el código se escribe más lento que la prosa y no
+  se compara con ella. El código son los textos del mundo «para programadores»; las palabras, los de los demás. La
+  marca es el PPM más alto, y a igual PPM, la precisión más alta, con las cifras redondeadas como se muestran. Solo
+  cuenta con 95 % de precisión o más (premia escribir bien rápido, no rápido a secas) y en textos de 20 caracteres o
+  más. Al terminar, una frase dice si es la primera marca, si la superaste (con la anterior), cuánto hiciste si no, o
+  por qué no contó, en una región que el lector de pantalla anuncia. Se guarda como las teclas débiles: por
+  dispositivo, fuera del progreso (`core/typing.ts`, `recordAttempt`), y al leerla se descarta una cifra de más de
+  300 PPM. «Tus textos» es una sola marca para cualquier texto pegado, como pide el issue: un texto fácil da una marca
+  alta, y es la del propio jugador.
+- **Katas contra el reloj** (issue #316, como las rondas de Codeforces y AtCoder pero a solas; `core/kataRound.ts`,
+  `screens/KataTimed.tsx` y `KataTurn.tsx`): en Práctica, «Código», tres katas del Banco de pruebas en JavaScript o en
+  Python.
+  - *Contra uno mismo*: como la de Vim, sin tope de tiempo, ranking, XP ni racha, y sin tocar el progreso. La marca es
+    una por lenguaje y queda en el dispositivo.
+  - *Qué katas*: las elige la fecha, las mismas para todos: dos fáciles y una media. El issue pedía tres fáciles, pero
+    el banco tiene exactamente tres y saldrían siempre las mismas; con una media hay nueve rondas distintas.
+  - *El reloj* corre desde la primera hasta pasar la tercera, sin pausas entre ellas, porque aquí no hay corrección que
+    leer. Se detiene mientras se baja la kata o se carga Python: eso no es tiempo de quien juega (se puede seguir
+    escribiendo mientras espera; es una marca contra uno mismo, no hay a quién hacerle trampa). Un lector de pantalla
+    oye el tiempo solo al final.
+  - *Rendirse* suma 10 minutos y pasa a la siguiente. Tiene que costar más que resolverla con calma; si no, la mejor
+    marca sería la de rendirse. En las tres, no hay marca. Un envío que falla no suma nada: ya cuesta su tiempo.
+  - *Aparte del Banco*: cada kata empieza en blanco, aunque tenga un borrador, y pasarla aquí no la da por resuelta. Las
+    dos pantallas juzgan con el mismo código (`banco/judging.ts`).
+- **Vim contra el reloj** (issue #176, como los desafíos de Vim Adventures y VimMaster; `core/vimRound.ts` y
+  `screens/VimTimed.tsx`): en Práctica, «Vim libre», una ronda de 5 retos de los niveles ya jugados con un cronómetro. Lo
+  aprobó Benjamin el 2026-12-22.
+  - *Contra uno mismo*: el reloj cuenta hacia arriba y no hay tope de tiempo, vidas, ranking, XP ni racha: nada se pierde
+    por ir lento, y apurarse solo sirve para mejorar la marca propia. El progreso no cambia, así que tampoco el contrato
+    con el backend.
+  - *Qué retos*: uno al azar de cada quinto de los disponibles ordenados por su par, de corto a largo (`pickRound`). Con
+    5 al azar de todos, una ronda de retos cortos dejaría una marca inalcanzable. Al jugar niveles más avanzados los
+    retos se alargan, así que una marca vieja puede costar más: la marca es una sola y no se reinicia.
+  - *El reloj corre solo mientras se resuelve*: se detiene en cada corrección y sigue con «Siguiente reto». Así leer la
+    solución, que es lo que enseña, no cuesta tiempo, y las teclas de más no caen en el reto siguiente.
+  - *La marca*: gana el menor tiempo, en la décima que se muestra, y a igual tiempo la de menos teclas. Pedir una
+    solución deja seguir, pero esa ronda no cuenta. Se guarda por dispositivo (`poliglota:vim-reloj:v1`), como las de
+    mecanografía, porque depende del teclado.
+  - *Accesible*: se juega entera con el teclado (el foco va del editor al botón que sigue y al resultado); una región
+    anuncia el reto y su tiempo, y el reloj, que cambia cada segundo, no se anuncia solo. Sin tope, no hay tiempo que
+    ajustar (WCAG 2.2.1).
+- **El resultado de un texto, tecla por tecla** (issue #177, como el mapa de calor y la consistencia de Monkeytype):
+  al terminar un texto de mecanografía (en un nivel, en la práctica libre o en la carrera contra el fantasma, debajo del
+  resultado y su «Revancha»), el teclado de la pantalla deja de marcar la tecla que sigue y muestra cómo le fue a cada
+  una en ese texto: con errores (borde grueso y una cruz), lenta (borde rayado y rayas: su tiempo medio es 1,5 veces el
+  de las teclas del texto o más), bien (relleno liso) o sin escribir (sin relleno, borde de puntos). Debajo, una lista
+  dice lo mismo en texto, contando teclas y no caracteres (a, A y á son una), y el teclado dibujado es decoración; la
+  región viva del ejercicio anuncia un resumen (`heatSummary`). A diferencia de las teclas débiles, mira un solo texto,
+  no pide un mínimo de muestras (`keyHeatmap`) e incluye el espacio y el salto de línea, que se guardan aparte
+  (`TypingState.spaces`) para no entrar a las débiles. La *consistencia* es 1 menos la variación relativa (desviación
+  sobre media) del tiempo entre aciertos, sin bajar de 0, con al menos 10 tiempos (`typingConsistency`): la fórmula más
+  simple de explicar. Cuenta también los espacios, que marcan el ritmo, y como usa los tiempos de cada tecla y no la
+  velocidad de cada segundo (Monkeytype), una sola pausa larga la baja mucho.
 - **Mecánicas de hábito de Duolingo, sin lo que presiona** (recon y paridad en `docs/replica/`, con las skills
   `replica-*` de skillsf99): tres **misiones del día** (siempre una de XP; la semilla es el día, así que todos los
   dispositivos ven las mismas), un **desafío del mes** (30 misiones dan la insignia del mes), un **modo legendario**
@@ -475,10 +597,10 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     emulada, el kit dibuja en un canvas 2D a 12 cuadros por segundo. El titular es un `span` propio, para que React no
     escriba encima de lo que el kit está descifrando. Con movimiento reducido el kit deja una imagen quieta. La CSP no
     cambia (el campo corre en el hilo de la página, sin workers de `blob:`).
-- **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): ocho juegos que usan
-  lo aprendido en las pistas de otra forma, ocho puzzles cada uno (doce las Transmisiones): el Laberinto Vim, el
-  Crucigrama de regex, las Tuberías de Bash, la Carrera contra el fantasma, el Invernadero, la Fábrica, el Banco de
-  pruebas y las Transmisiones (más abajo).
+- **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): diez juegos que usan
+  lo aprendido en las pistas de otra forma, ocho puzzles cada uno (doce las Transmisiones y tres el Misterio
+  SQL): el Laberinto Vim, el Crucigrama de regex, las Tuberías de Bash, las Ramas de Git, la Carrera contra el fantasma,
+  el Invernadero, la Fábrica, el Banco de pruebas, las Transmisiones y el Misterio SQL.
   - *Un contrato para todos* (`puzzles/types.ts`): cada tipo trae sus puzzles (id, título, dificultad de 1 a 3) y un
     componente que juega uno y avisa con `onSolved({ stars, detail })`. La sección los muestra todos igual: el
     índice, el «Cómo se juega» (el `howTo` del tipo, plegable; abierto la primera vez que se juega ese tipo, y una sola
@@ -499,7 +621,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Racha*: la sostiene resolver un puzzle por primera vez o mejorar sus estrellas, porque eso es aprender; repetirlo
     no, como repetir un nivel dominado.
   - *Logros*: «Primer puzzle», «Todo terreno» (uno de cada tipo; el pedido decía «Puzzlero», que no es neutro en
-    género) y «Mente maestra» (todos con 3 estrellas: 68 desde el Banco de pruebas y las Transmisiones).
+    género) y «Mente maestra» (todos con 3 estrellas; el número sale del catálogo, y quien ya lo tiene no lo pierde cuando llega un juego nuevo).
   - *En el progreso*: `puzzles`, con clave `tipo/id` y valor `{ stars, at }` (las mejores estrellas y la fecha de la
     primera vez). La fusión entre dispositivos se queda con las mejores estrellas y la fecha más vieja; el servidor
     la valida estricta (tipos conocidos, ids en kebab-case, hasta 500 entradas) y `parseProgress` descarta solo las
@@ -529,10 +651,11 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     reloj): una corrida es su lista de acciones.
   - *Tres caminos, ningún servidor que corra código*: JavaScript y TypeScript (Sucrase quita los tipos; no se
     revisan) corren en un worker, como la zona de código; Python corre en el mismo worker con Pyodide, que la app
-    publica en `assets/pyodide-<versión>/` (unos 13 MB que se bajan solo al elegir Python, sin CDN: la CSP y la
-    privacidad lo piden). Cualquier otro lenguaje corre en el computador del jugador con el puente (`invernadero.mjs`,
-    armado con el mismo simulador y los mismos puzzles por `build-bridge.ts`), que al terminar imprime un **código de
-    repetición** (`replay.ts`). El puzzle vuelve a correr esas acciones en su simulador: no tiene que creerle a nadie.
+    publica en `assets/pyodide-<versión>/` (13,5 MB que se bajan solo al elegir Python o al guardarlo desde el
+    perfil, sin CDN: la CSP y la privacidad lo piden). Cualquier otro lenguaje corre en el computador del jugador con
+    el puente (`invernadero.mjs`, armado con el mismo simulador y los mismos puzzles por `build-bridge.ts`), que al
+    terminar imprime un **código de repetición** (`replay.ts`). El puzzle vuelve a correr esas acciones en su
+    simulador: no tiene que creerle a nadie.
     Un servidor que corriera código de cualquiera se descartó: es lo más riesgoso que se le podía agregar al backend,
     que solo guarda progreso.
   - *Los iniciadores* (`starters.ts`): Python, JavaScript, TypeScript, Rust, Go, C, Bash y Ruby, cada uno con la
@@ -641,10 +764,14 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     etiqueta (**Clara**, **Ingeniosa**, **Eficiente**, como los votos de «buenas prácticas» e «ingeniosa»), su idea y
     su complejidad. Se pueden ver antes, avisando que dejan una estrella (los sitios hacen perder lo que se ganaría).
   - *Comentarios del banco* (`banco/analyzer.ts`): al aceptar, unas reglas chicas sugieren mejoras de estilo (`var`,
-    `==`, `sort()` sin función, `range(len())` que solo lee esa lista, `== None`, `[]` por defecto…), como el
-    analizador de los sitios por lenguaje. No quitan estrellas. Son pocas y seguras: una regla que se equivoca enseña
-    algo falso, por eso `range(len())` no se comenta si el índice sirve para otra cosa. Las soluciones de referencia
-    no pueden disparar ninguna (una prueba lo exige).
+    `==`, `sort()` sin función, un `for` con índice o `range(len())` que solo leen esa lista, `== None`, `[]` por
+    defecto…), como el analizador de los sitios por lenguaje. No quitan estrellas. Son pocas y seguras: una regla que se
+    equivoca enseña algo falso, por eso `range(len())` y el `for` con índice no se comentan si el índice sirve para otra
+    cosa (también dentro de una plantilla o una f-string, cuyo `${…}` o `{…}` se lee como código), si se escribe en la
+    lista o, en JavaScript, si el `for` no lleva llaves o declara el índice con `var`. Las soluciones de referencia no
+    pueden disparar ninguna (una prueba lo exige). Los Talleres usan las mismas reglas al pasar un paso
+    (`workshopComments`), menos las de `print` y `console.log` (ahí imprimir es lo que se pide) y con dos como mucho; ni
+    la partida ni la solución de un paso pueden disparar ninguna.
   - *Políglota también aquí*: resolver la misma kata en otro lenguaje es otra vuelta (no da XP de nuevo si no mejora)
     y la kata recuerda en qué lenguajes la resolviste, en el dispositivo, como las teclas débiles.
   - *Las Transmisiones*: un acertijo por día del 1 al 12 de diciembre (el formato del calendario de diciembre, que
@@ -663,8 +790,20 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     reloj. Antes de su día la casilla dice cuándo llega y no es un enlace; «Recomendado» y «Siguiente puzzle» se saltan
     lo que no llegó.
   - *Lo que no se llevó*: mentoría humana, foros, soluciones de otras personas, rating y rondas en vivo (comunidad y
-    presión: no-metas), etiquetas por empresa y certificaciones. Quedan abiertos la ronda contra el reloj en solitario
-    y los diseños para replicar en HTML y CSS (`docs/replica/retos/parity.md`).
+    presión: no-metas), etiquetas por empresa y certificaciones. La ronda contra el reloj en solitario llegó después
+    (#316, abajo); quedan abiertos los diseños para replicar en HTML y CSS (`docs/replica/retos/parity.md`).
+- **Ramas de Git** (#315, como Learn Git Branching; `puzzles/ramas/`): escribir comandos hasta que el grafo de commits
+  quede como el objetivo.
+  - *Sin Git de verdad*: `repo.ts` es un modelo puro con `commit`, `branch`, `switch`, `checkout`, `merge` y `rebase`.
+    `git.json` guarda 51 secuencias corridas con Git (11 a mano y 40 al azar; `generate-git.mjs` las rehace), y las
+    pruebas exigen el mismo grafo y que falle lo mismo. No hay archivos, así que nunca hay conflictos. Un rebase sobre una
+    historia con merges se rechaza y lo dice: Git elige un orden que aquí sería una sorpresa.
+  - *Cuándo está resuelto*: los dos grafos se comparan por su forma (`compare`). No importan los ids nuevos, el orden en
+    que se crearon ni lo que quedó sin rama; sí las ramas, `HEAD` y que una copia de un rebase sea copia de lo mismo.
+  - *El dibujo* es el de `git log --graph`: un commit por fila, así las etiquetas nunca se pisan y cabe en un teléfono.
+    Las filas son una lista con una frase por commit para el lector de pantalla, y el SVG solo pone las líneas.
+  - *Estrellas* por comandos, contra la solución que se enseña. Un comando que falla no cuenta y «Deshacer» descuenta:
+    probar es la forma de aprender esto. En dos retos hay un truco que baja del par, y vale.
 - **Trampas** (`kind: "trap"`; `exercises/TrapView.tsx` y `exercises/TrapScene.tsx`), a pedido: el dueño mostró
   los videos de 99bugs.dev, donde un personaje cae en una trampa por un error sutil del código, y pidió puzzles así
   dentro de las lecciones. Se tomó el formato (código con un error clásico y su consecuencia a la vista) y no sus
@@ -801,26 +940,107 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   (`workshops/run.ts`); las pruebas, funciones del contenido, corren en la página con eso. Así el worker no carga el
   contenido, y una prueba de Vitest exige que cada paso falle con su código de partida y pase con su solución. Solo
   los pasos de sintaxis («usa una plantilla») miran el código, y sin comentarios ni textos (`codeOnly`).
+  - *TypeScript con el compilador de verdad* (#309, `workshops/type-checker.ts`): Sucrase solo quita los tipos, y sin
+    revisarlos quien aprende no vería nunca un error de tipos. Primero se revisa y, si algo no calza, el programa no
+    corre: se dicen hasta tres errores, con su línea y los mensajes en español del propio compilador. Las pruebas miran
+    los tipos y no cómo se escribieron: cada paso trae fragmentos (`Inspect.types`) que tienen que calzar, o dar error,
+    puestos después del programa. El compilador con sus bibliotecas pesa 1,1 MB comprimido: lo baja solo el worker, la
+    primera vez que se comprueba uno de estos talleres, y el service worker lo guarda entonces y no al instalar
+    (`onDemand`). El Banco de pruebas y los juegos siguen sin revisar tipos.
+  - *SQL en el worker de SQLite* (#310, `workshops/sql.ts`): el programa es un archivo que arma la base desde cero y termina
+    en una consulta, que cambia de paso en paso; así no hay que contarle al jugador un estado que no ve. Las pruebas
+    corren sus propias consultas sobre la base como quedó (`probes`, también intentos de guardar algo que las reglas de
+    la tabla tienen que rechazar) y vuelven a correr la última consulta del jugador con otros datos (`again`): una
+    respuesta escrita a mano no pasa. El orden de las filas cuenta solo si el paso lo pide.
 - **Una certificación que el servidor respalda**: el navegador decide cuándo se reclama, pero el código para
   comprobarla lo emite Django mirando el progreso guardado y el contenido de la pista. El examen se rinde en la app,
   sin vigilancia y con un compromiso de honestidad: Políglota no vigila a nadie, así que el certificado dice qué
   respaldaba el progreso, no que alguien lo controló. Ver `docs/replica/freecodecamp/architecture.md`.
+- **Una partida a medias** (issue #240; `frontend/src/core/resume.ts`): el teléfono descarta pestañas en segundo plano,
+  y antes recargar perdía el nivel entero. La partida de un nivel (también en modo legendario), del desafío de una
+  ronda limpia, del repaso del día, de repasar por adelantado, del reto del día, de la práctica o de la prueba para saltar un mundo se guarda en el dispositivo en cada paso (los ejercicios por su
+  clave, la cola, el ejercicio en curso y los contadores) y, al recargar, sigue en el mismo ejercicio sin la lección; el
+  inicio la ofrece con «Seguir la partida» y «Descartar». Hay un solo lugar (empezar otra la reemplaza), vence a las
+  24 h y se borra al terminar, al quedarse sin vidas o al salir con el botón. No es parte de `Progress`: no viaja al
+  backend.
+  - *El repaso y el reto son de su día*: la partida guarda el día de su lista. Al día siguiente ya no se ofrece ni se
+    sigue (la lista de hoy es otra) y el repaso empieza de nuevo. La del reto se sigue solo si el reto de hoy trae las
+    mismas partes, y guarda también lo que lo califica al cerrar (las teclas de Vim, los números del texto y dónde se
+    pidió ayuda). Si el reto ya se hizo en otra pestaña o en otro dispositivo, lo que quedó a medias se olvida; el
+    repaso, también, si sus ejercicios ya no vencen hoy (seguirlo daría XP otra vez y movería sus cajas de nuevo).
+  - *Abrir no es jugar*: el repaso, el reto y la prueba no tienen lección, así que no ocupan el lugar hasta la primera
+    respuesta (o la ayuda). Abrirlos para mirar no borra la partida a medias de un nivel.
+  - *La prueba para saltar un mundo* guarda su pista y su mundo, y sigue con las vidas y los errores que llevaba:
+    recargar no es otra vuelta con dos vidas. Si el jefe cambió (otros ejercicios), empieza de nuevo y lo guardado se
+    olvida; también si el mundo ya no está o ya se terminó (en otra pestaña o en otro dispositivo), y el inicio no la
+    ofrece. Descartarla desde el inicio sí la empieza de cero, como salir con el botón: la prueba se puede repetir
+    cuando se quiera y fallarla no cambia el progreso.
+  - *El modo legendario* guarda su pista y su nivel, aparte de la partida normal del mismo nivel: cada una la retoma
+    solo su enlace, y el inicio la ofrece como «Modo legendario: …» mientras el nivel siga con sus 3 estrellas. Como el
+    nivel, ocupa el lugar al dejar atrás sus reglas, y retomada sigue en el orden que traía. El primer error la cierra
+    (como una terminada) y la borra: otra pestaña que la retomó no puede ganarla después. En un texto de mecanografía,
+    el «primer error» es el que ya no deja llegar a la precisión de la meta ni escribiendo el resto sin errores (el
+    largo del texto sobre el largo más los errores): ahí el intento termina enseguida, sin esperar al último carácter.
+    Recargar a mitad de un texto tampoco esquiva quedar bajo la meta: el texto sigue con sus errores y su tiempo
+    (abajo).
+  - *Recargar no da ventaja*: un ejercicio ya corregido se guarda como si se hubiera pulsado «Continuar» (el error
+    sigue en la cola y la vida, perdida), y la ayuda o la solución ya vistas siguen contando. Un texto de mecanografía
+    empezado sigue en la misma letra, con sus teclas y sus errores; antes volvía a cero, y recargar antes de terminarlo
+    esquivaba quedar bajo la meta. Su reloj sigue con el tiempo que llevaba más la pausa desde la última tecla hasta
+    retomarlo (hasta 5 minutos, para que una partida retomada horas después no quede con unas PPM ridículas): sin esa
+    pausa, recargar era una pausa gratis que subía las PPM. Si el texto cambió entre medio (otra huella), empieza de
+    nuevo. En el repaso, el reto y
+    la prueba, la primera tecla de un texto ya ocupa el lugar, como una respuesta. Un reto de Vim, en cambio, empieza
+    de nuevo: «Reiniciar» ya lo hace sin costo (las teclas vuelven a cero y el par se mide en el intento que llega a la
+    meta), así que recargar no da nada que el botón no dé. En el legendario, eso quiere decir que pasarse del par
+    nunca llega a costar la vida: si «Reiniciar» debe costar ahí es una pregunta abierta para el dueño (en #240). Tampoco
+    se guarda el tiempo desde el último paso guardado.
+  - *Se cuenta una sola vez*: cada partida tiene un id, el mismo en las pestañas que la retoman. La que la cierra deja
+    una marca (`poliglota:partidas-cerradas:v1`, 24 h); otra pestaña con esa partida, al terminarla, dice que ya se
+    terminó en otra pestaña y no suma nada, ni la vuelve a guardar.
+  - *No en la bienvenida*: quien todavía no la pasa (entró a un nivel por su enlace) no ve la tarjeta en el inicio,
+    porque el héroe de la bienvenida tiene otro estilo y otra medida; el nivel la retoma igual por su enlace.
+  - *El examen de una certificación no se reanuda*: cada pregunta se responde una vez y recargar no tiene que servir
+    para mirar algo entre medio. Salir a medias ya no cuenta como intento, así que recargar es empezar otra vuelta.
+  - *La práctica* guarda su lugar: la pista y, si es la de un mundo o el repaso rápido de un nivel, ese mundo o ese
+    nivel. Cada una la retoma solo su enlace (la de un mundo no se sigue desde la de la pista entera), y el inicio la
+    ofrece con ese enlace mientras su pista, su mundo o su nivel sigan. Retomada, la primera ronda trae los ejercicios
+    que tenía; «Otra ronda» arma otra, como siempre. Como el repaso, no ocupa el lugar hasta la primera respuesta. Si su
+    mundo o su nivel ya no está, o uno de sus ejercicios cambió, empieza de nuevo y lo guardado se olvida.
+  - *La práctica no pisa lo que cuesta perder*: la práctica y repasar por adelantado se juegan cuando sea y empezarlas
+    de nuevo no cuesta nada, así que no reemplazan la partida a medias de un nivel, de un legendario ni de una prueba:
+    con una de esas guardada, se juegan sin guardarse. Otra práctica, el repaso o el reto, sí los reemplazan.
+  - *Repasar por adelantado* es de su día, como el repaso: al día siguiente ya no se sigue ni se ofrece. Tampoco
+    mientras haya repaso de hoy (la fusión con el servidor pudo traerlo), que va primero; el inicio lleva a él.
+  - *El desafío* tiene su enlace, `#desafio-<pista>--<nivel>`: al aceptarlo, el nivel lo pone en la barra sin cambiar de
+    pantalla (si quedó guardado), así que recargar lo sigue y «Atrás» no vuelve a la ronda. Se guarda desde que se acepta, sin esperar la
+    primera respuesta, porque se gana con una ronda limpia y no se vuelve a ofrecer. Por lo mismo, una práctica no lo
+    pisa, y él tampoco pisa la partida a medias de otro nivel. El enlace no arma un desafío nuevo: sin uno a medias de
+    ese nivel, dice que no hay uno a medias y lleva al nivel. Si su nivel o uno de sus ejercicios ya no está, se olvida
+    (también desde el inicio, que si no lo dejaría ocupando el lugar).
 
 ## Lo que queda abierto
 
 - Las **ligas** del original (divisiones semanales con ascensos y descensos): están en las no-metas, así que no se
-  hicieron. Si se quieren, el ranking semanal ya suma la XP por semana y es la base. Tampoco hay amigos ni desafíos
-  contra reloj (`docs/replica/parity.md`).
+  hicieron. Si se quieren, el ranking semanal ya suma la XP por semana y es la base
+  (`docs/replica/parity.md`).
 
 - Ejercicios de las pistas que ejecuten código de verdad: el Banco de pruebas, las Transmisiones y los Talleres ya
-  corren JavaScript, TypeScript y Python con pruebas; faltaría llevarlo a los niveles (y SQL con sql.js).
-- Del recon de freeCodeCamp (`docs/replica/freecodecamp/parity.md`): un reto de código en el reto del día (una función
-  con cinco pruebas, sobre el corredor de los talleres), su archivo por mes, una línea de tiempo en el perfil y más
-  talleres (Go, Rust, SQL), que piden correr esos lenguajes en el navegador.
-- Del recon de los sitios de práctica (`docs/replica/retos/parity.md`): una ronda contra el reloj en solitario, con
-  katas del banco, y diseños para replicar en HTML y CSS.
-- Ejercicios de arreglar el error escribiendo la línea corregida, no solo encontrándola.
+  corren JavaScript, TypeScript y Python con pruebas; faltaría llevarlo a los niveles. SQL ya corre
+  de verdad (sql.js) en el Misterio SQL de Puzzles; los ejercicios de la pista SQL todavía no.
+- Del recon de freeCodeCamp (`docs/replica/freecodecamp/parity.md`): más talleres (Go y Rust), que piden correr esos
+  lenguajes en el navegador.
+- Del recon de los sitios de práctica (`docs/replica/retos/parity.md`): diseños para replicar en HTML y CSS.
+- Más ejercicios `match` (emparejar, #439): por ahora, uno por nivel en el primer mundo de Git; llevarlos a las pistas de
+  prosa y de herramientas es #440.
+- Más ejercicios `fix` (arreglar el error escribiendo la línea corregida, #311, #312 y #410): hay uno por mundo en Python,
+  JavaScript, TypeScript, Go, Rust, C, SQL, Bash y React, en cada nivel de Java y de C++, y en Algoritmos, Matemáticas, Aprendizaje
+  automático, Seguridad, Compiladores, Sistemas operativos, Sistemas distribuidos, Sistemas embebidos, Arquitectura,
+  Bases de datos, Redes, Nube y DevOps, Desarrollo web, Computación gráfica e Ingeniería de software. Las pistas de
+  prosa (Ética y profesión, IHC y Teoría de la computación) no los llevan: no tienen código que corregir. Lo abierto
+  es sumar más de uno por mundo.
 - Más retroalimentación por opción equivocada en el contenido (el formato ya existe: `feedback`).
-- Más pistas (Java, C++, Haskell, Kotlin…) y más mundos en las que tienen tres.
+- Más pistas (Haskell, Kotlin…), más mundos en las que tienen tres y los siguientes de C++ (plantillas, la STL a fondo y
+  concurrencia).
 - La vista 3D: medir el recorrido en GPUs de verdad (integradas y de teléfono) con `capturar.mjs` de la skill
   `mundo-procedural`, y pensar si las Tuberías de Bash o las Transmisiones tienen un mundo que mostrar.

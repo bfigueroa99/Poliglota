@@ -2,14 +2,15 @@
 // El reproductor desde el lado del jugador: la lección, responder, equivocarse, quedarse sin vidas, salir y
 // terminar. Cada prueba usa las teclas y los botones como los usa alguien jugando.
 
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { BUNDLED_TRACKS } from '../content';
-import type { BugExercise, ChoiceExercise, InputExercise } from '../core/types';
+import type { BugExercise, FixExercise, ChoiceExercise, InputExercise } from '../core/types';
 import { dayOf, type AppliedResult } from '../core/game';
 import { axeViolations, renderWithGame, savedProgress, seedProgress } from '../test/utils';
 import { MASCOT_DEFS } from '../ui/mascots';
+import { reportUrl } from '../ui/ReportLink';
 import { Player, XpGain, wrongTitle, type PlaySpec } from './Player';
 
 const suma: ChoiceExercise = {
@@ -233,6 +234,29 @@ describe('el reproductor de un nivel', () => {
     expect(screen.getByText('Cuenta con los dedos.')).toBeInTheDocument();
   });
 
+  it('sin vidas se reintenta enseguida, sin espera, y lo fallado queda en el repaso', async () => {
+    // #165: las vidas son por nivel y no cortan el estudio. Ni temporizador ni botón bloqueado: si algún cambio
+    // agrega una espera, esta prueba falla.
+    const user = await startLevel({ hearts: 1 });
+    await user.click(option('3'));
+    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Ver resultado' }));
+
+    expect(screen.getByRole('heading', { name: 'Te quedaste sin vidas' })).toBeInTheDocument();
+    expect(screen.getByText(/Sin espera: vuelve a intentarlo ahora/)).toBeInTheDocument();
+    expect(screen.getByText(/lo que fallaste queda en tu repaso/)).toBeInTheDocument();
+    expect(savedProgress().review).toEqual({ 'vim/prueba/0': expect.objectContaining({ box: 1 }) });
+    expect(savedProgress().xp).toBe(0);
+    expect(await axeViolations()).toEqual([]);
+
+    const again = screen.getByRole('button', { name: 'Seguir con lo que falta' });
+    expect(again).toBeEnabled();
+    expect(again).not.toHaveAttribute('aria-disabled', 'true');
+    await user.click(again);
+    expect(screen.getByRole('heading', { level: 2, name: suma.prompt })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '1 de 1 vidas' })).toBeInTheDocument();
+  });
+
   it('sin vidas, «Seguir con lo que falta» conserva lo resuelto', async () => {
     const user = await startLevel({ hearts: 1 });
     await user.click(option('4'));
@@ -252,6 +276,69 @@ describe('el reproductor de un nivel', () => {
     expect(screen.getByRole('heading', { level: 2, name: guardar.prompt })).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Avance' })).toHaveAttribute('aria-valuetext', '1 de 2 ejercicios');
     expect(screen.getByRole('img', { name: '1 de 1 vidas' })).toBeInTheDocument();
+  });
+});
+
+describe('reportar un error (issue #170)', () => {
+  /** Los parámetros del issue nuevo al que lleva un enlace. */
+  const issueOf = (link: HTMLElement) => {
+    const url = new URL(link.getAttribute('href')!);
+    return { base: `${url.origin}${url.pathname}`, title: url.searchParams.get('title')!, body: url.searchParams.get('body')! };
+  };
+
+  it('cada ejercicio lleva a un issue prellenado con la pista, el nivel, su id y la respuesta elegida', async () => {
+    const vim = BUNDLED_TRACKS.find((t) => t.id === 'vim')!;
+    const real = vim.worlds[0].levels[0];
+    const base = spec();
+    // Un ejercicio de repaso es de otro nivel: el issue nombra el nivel del ejercicio, no el de la partida.
+    const items = base.items.map((it) => ({ ...it, levelId: real.id, key: `vim/${real.id}/abc123` }));
+    seedProgress();
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={{ ...base, items }} />);
+    await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
+
+    const link = () => screen.getByRole('link', { name: /Reportar un error en este ejercicio/ });
+    expect(link()).toHaveAttribute('target', '_blank');
+    expect(link()).toHaveAttribute('rel', 'noopener noreferrer');
+    let issue = issueOf(link());
+    expect(issue.base).toBe('https://github.com/bfigueroa99/Poliglota/issues/new');
+    // Los espacios van como %20: un `+` suelto en la dirección se leería como espacio o como `+` según quién la lea.
+    expect(link().getAttribute('href')).not.toContain('+');
+    expect(issue.title).toBe(`Error en un ejercicio de «${real.title}» (Vim)`);
+    expect(issue.body).toContain('**Pista:** Vim (`vim`)');
+    expect(issue.body).toContain(`**Nivel:** ${real.title} (\`${real.id}\`)`);
+    expect(issue.body).toContain(`**Ejercicio:** \`vim/${real.id}/abc123\``);
+    expect(issue.body).toContain(suma.prompt);
+    expect(issue.body).toContain('(ninguna todavía)');
+
+    // La respuesta elegida entra al enlace, antes y después de comprobar.
+    await user.click(option('3'));
+    expect(issueOf(link()).body).toContain('**Respuesta elegida:**\n```\n3\n```');
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    issue = issueOf(link());
+    expect(issue.body).toContain('**Respuesta elegida:**\n```\n3\n```');
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('la lección y su cajón llevan a un issue de la lección, sin ejercicio', async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec()} />);
+    const fromLesson = issueOf(screen.getByRole('link', { name: /Reportar un error en la lección/ }));
+    expect(fromLesson.title).toBe('Error en la lección de «Nivel de prueba» (Vim)');
+    expect(fromLesson.body).toContain('**Nivel:** Nivel de prueba (`prueba`)');
+    expect(fromLesson.body).not.toContain('**Ejercicio:**');
+    expect(await axeViolations()).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
+    await user.click(screen.getByRole('button', { name: 'Lección' }));
+    const drawer = screen.getByRole('dialog', { name: 'Lección' });
+    expect(issueOf(within(drawer).getByRole('link', { name: /Reportar un error en la lección/ }))).toEqual(fromLesson);
+  });
+
+  it('un texto con comillas invertidas no rompe el bloque de código del issue', () => {
+    const url = reportUrl({ trackId: 'go', levelId: 'l1', exercise: { key: 'go/l1/x', prompt: 'Usa ```go dentro', answer: 'a' } });
+    expect(new URL(url).searchParams.get('body')).toContain('````\nUsa ```go dentro\n````');
   });
 });
 
@@ -534,9 +621,79 @@ describe('el cierre: la medalla nueva, las monedas y lo que se abre', () => {
   });
 });
 
+describe('arreglar el error (#311)', () => {
+  const fix: FixExercise = {
+    kind: 'fix',
+    prompt: 'Tiene que sumar los precios. Arregla la línea con el error.',
+    code: ['total = 0', 'for p in [2, 3]:', '    total = p', 'print(total)'],
+    answer: 2,
+    answers: ['total += p', 'total = total + p'],
+    explain: 'Para acumular hay que sumarle a lo que ya había.',
+    lineFeedback: { '0': 'Empezar en 0 está bien.' },
+  };
+  const box = (n: number) => screen.getByRole('textbox', { name: `Línea ${n}, corregida` });
+
+  async function start() {
+    seedProgress();
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec({ items: [fix, suma].map((exercise, i) => ({ exercise, key: `vim/prueba/${i}`, trackId: 'vim', levelId: 'prueba', syntax: 'plain' as const })) })} />);
+    await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
+    return user;
+  }
+
+  it('solo con el teclado: el número elige la línea, se corrige en la caja y Enter comprueba', async () => {
+    const user = await start();
+    expect(screen.getByText('Elige la línea con el error para escribirla corregida.')).toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+    // Con Ctrl es del navegador (cambiar de pestaña): ni se cancela ni elige.
+    expect(fireEvent.keyDown(document.body, { key: '3', ctrlKey: true })).toBe(true);
+    expect(screen.queryByRole('textbox')).toBeNull();
+    await user.keyboard('3');
+    // La caja parte con la línea, sin su sangría, y sin el 3 que la eligió.
+    expect(box(3)).toHaveFocus();
+    expect(box(3)).toHaveValue('total = p');
+    // Tal como venía no hay nada que comprobar.
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Comprobar' })).toBeDisabled();
+    await user.clear(box(3));
+    await user.keyboard('total+=p');
+    expect(await axeViolations()).toEqual([]);
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Continuar' })).toHaveAccessibleDescription(/Para acumular/);
+    expect(screen.queryByText('Respuesta correcta:')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await user.click(option('4'));
+    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(savedProgress().counts).toEqual({ review: 0, bugs: 1 });
+  });
+
+  it('en otra línea: dice que no es esa, por qué está bien y cómo quedaba la corregida', async () => {
+    const user = await start();
+    await user.click(screen.getByRole('button', { name: /^Línea\s*1/ }));
+    await user.type(box(1), '0');
+    await user.keyboard('{Enter}');
+    const description = expect(screen.getByRole('button', { name: 'Continuar' }));
+    description.toHaveAccessibleDescription(/^Casi: el error está en otra línea/);
+    description.toHaveAccessibleDescription(/total \+= p.*Empezar en 0 está bien\..*Para acumular/s);
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('en la línea que era, con mal la corrección (las mayúsculas importan)', async () => {
+    const user = await start();
+    await user.click(screen.getByRole('button', { name: /^Línea\s*1/ }));
+    // Cambiar de línea cambia la caja.
+    await user.click(screen.getByRole('button', { name: /^Línea\s*3/ }));
+    expect(box(3)).toHaveValue('total = p');
+    await user.clear(box(3));
+    await user.type(box(3), 'Total += p{Enter}');
+    expect(screen.getByRole('button', { name: 'Continuar' })).toHaveAccessibleDescription(/^Casi: la línea es esa, la corrección no/);
+  });
+});
+
 describe('el título de un error', () => {
   // Vim y mecanografía no llegan aquí: solo terminan mal al rendirse («Viste la solución»).
-  const kinds = ['choice', 'trap', 'bug', 'order', 'input'] as const;
+  const kinds = ['choice', 'trap', 'bug', 'fix', 'order', 'input'] as const;
 
   it('nunca es un «Esa no» seco y cambia de un intento al siguiente', () => {
     for (const kind of kinds) {
@@ -549,6 +706,8 @@ describe('el título de un error', () => {
   it('dice qué falló según el ejercicio', () => {
     expect(wrongTitle('choice', 0)).toBe('Casi: esa no es');
     expect(wrongTitle('bug', 0)).toBe('Casi: el error está en otra línea');
+    expect(wrongTitle('fix', 0)).toBe('Casi: el error está en otra línea');
+    expect(wrongTitle('fix', 0, true)).toBe('Casi: la línea es esa, la corrección no');
     expect(wrongTitle('order', 0)).toBe('Casi: el orden no es ese');
     expect(wrongTitle('input', 0)).toBe('Casi: no es eso');
   });

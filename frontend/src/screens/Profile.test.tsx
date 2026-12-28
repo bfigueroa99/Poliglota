@@ -5,9 +5,26 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { emptyProgress } from '../core/game';
-import { axeViolations, network, renderApp, savedProgress, seedProgress } from '../test/utils';
+import { fullProgress } from '../test/fullProgress';
+import { axeViolations, FRIENDS_ROUTE, network, renderApp, savedProgress, seedProgress } from '../test/utils';
+import { FREE_NOTE } from '../ui/common';
 
 describe('los datos del perfil', () => {
+  it('bajo «Tus datos» dice que es gratis, sin anuncios, sin esperar y que el progreso se exporta (issue #164)', async () => {
+    seedProgress({ xp: 300 });
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    const note = screen.getByRole('note');
+    expect(note).toHaveTextContent(FREE_NOTE);
+    const exportar = screen.getByRole('button', { name: 'Exportar' });
+    expect(exportar.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // La confirmación de borrar queda pegada a su botón: la nota va después, no entre los dos.
+    await user.click(screen.getByRole('button', { name: 'Borrar progreso' }));
+    const confirm = screen.getByRole('alertdialog', { name: 'Borrar progreso' });
+    expect(confirm.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(await axeViolations()).toEqual([]);
+  });
+
   it('borrar pregunta antes; «No, conservarlo» no borra y devuelve el foco al botón', async () => {
     seedProgress({ xp: 300 });
     const user = userEvent.setup();
@@ -63,6 +80,35 @@ describe('los datos del perfil', () => {
     expect(savedProgress().achievements).toHaveProperty('xp-1000');
   });
 
+  it('lo exportado, borrado e importado de nuevo vuelve igual, campo por campo (issue #166)', async () => {
+    const full = fullProgress();
+    seedProgress(full);
+    // El archivo que baja «Exportar»: el Blob que el enlace de descarga apunta.
+    let exported: Blob | null = null;
+    vi.stubGlobal('URL', Object.assign(Object.create(URL), {
+      createObjectURL: (blob: Blob) => {
+        exported = blob;
+        return 'blob:progreso';
+      },
+      revokeObjectURL: () => {},
+    }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    await user.click(screen.getByRole('button', { name: 'Exportar' }));
+    expect(exported).not.toBeNull();
+    const text = await exported!.text();
+    click.mockRestore();
+
+    await user.click(screen.getByRole('button', { name: 'Borrar progreso' }));
+    await user.click(screen.getByRole('button', { name: 'Sí, borrar todo' }));
+    expect(savedProgress().xp).toBe(0);
+
+    await user.upload(document.querySelector<HTMLInputElement>('input[type=file]')!, new File([text], 'progreso.json', { type: 'application/json' }));
+    await user.click(await screen.findByRole('button', { name: 'Sí, reemplazar' }));
+    expect(savedProgress()).toEqual(full);
+  });
+
   it('un archivo que no es un progreso se rechaza sin preguntar', async () => {
     seedProgress({ xp: 10 });
     const user = userEvent.setup();
@@ -74,10 +120,57 @@ describe('los datos del perfil', () => {
   });
 });
 
+describe('los ajustes de lectura (#237)', () => {
+  it('el tamaño del texto y reducir movimiento se eligen en Ajustes, se guardan y se ponen en la página', async () => {
+    seedProgress({ xp: 300 });
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    const size = screen.getByRole('combobox', { name: 'Tamaño del texto' });
+    const motion = screen.getByRole('combobox', { name: 'Reducir movimiento' });
+    expect(size).toHaveValue('normal');
+    expect(motion).toHaveValue('auto');
+    expect(within(motion).getByRole('option', { name: 'Según el sistema' })).toBeInTheDocument();
+
+    await user.selectOptions(size, 'Muy grande');
+    expect(document.documentElement.dataset.textSize).toBe('xlarge');
+    await user.selectOptions(motion, 'Sí');
+    expect(document.documentElement.dataset.motion).toBe('reduce');
+    expect(savedProgress().reading).toMatchObject({ size: 'xlarge', motion: 'reduce' });
+    expect(await axeViolations()).toEqual([]);
+
+    await user.selectOptions(motion, 'No');
+    expect(document.documentElement.dataset.motion).toBe('full');
+    await user.selectOptions(size, 'Normal');
+    expect(document.documentElement.dataset.textSize).toBeUndefined();
+    expect(savedProgress().reading).toMatchObject({ size: 'normal', motion: 'full' });
+  });
+
+  it('el alto contraste se elige en Ajustes, se guarda y se pone en la página', async () => {
+    seedProgress({ xp: 300 });
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    const contrast = screen.getByRole('combobox', { name: 'Alto contraste' });
+    expect(contrast).toHaveValue('auto');
+    expect(document.documentElement.dataset.contrast).toBe('normal');
+    await user.selectOptions(contrast, 'Sí');
+    expect(document.documentElement.dataset.contrast).toBe('more');
+    expect(savedProgress().reading).toMatchObject({ size: 'normal', contrast: 'more' });
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('lo guardado se pone en la página al abrir la app, antes de entrar a Ajustes', () => {
+    seedProgress({ reading: { size: 'large', motion: 'reduce', at: '2026-12-23T12:00:00.000Z' } });
+    renderApp('');
+    expect(document.documentElement.dataset.textSize).toBe('large');
+    expect(document.documentElement.dataset.motion).toBe('reduce');
+  });
+});
+
 describe('la tarjeta de la cuenta', () => {
   const routes = (status: number, json: unknown) => ({
     'GET auth/me/': () => ({ status: 200, json: { user: null } }),
     'GET csrf/': () => ({ status: 204 }),
+    ...FRIENDS_ROUTE,
     'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
     'POST auth/register/': () => ({ status, json }),
     'POST auth/login/': () => ({ status, json }),

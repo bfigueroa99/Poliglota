@@ -5,7 +5,9 @@
 // Lo que cambia entre modos está en `PlaySpec`; las reglas, en src/core.
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { dailyShareText, gradeDaily, type DailyChallenge, type DailyOutcome } from '../core/daily';
+import { turnSeed } from '../core/answers';
+import { examByWorld, type ExamWorld, type ExamWorldScore } from '../core/certification';
+import { dailyShareText, gradeDaily, isDailyCodeDone, type DailyChallenge, type DailyOutcome } from '../core/daily';
 import { MASCOTS } from '../core/cosmetics';
 import {
   applyDaily,
@@ -15,31 +17,38 @@ import {
   applyPlacement,
   applySession,
   DAILY_XP,
+  dayOf,
+  fileMissed,
   isCleanRound,
   isCompleted,
   levelKey,
   MASTERY_MAX,
   MASTERY_TO_UNLOCK,
   masteryOf,
+  mergeProgress,
   PLACEMENT_MAX_MISTAKES,
   playerLevel,
   type AppliedResult,
+  type Progress,
 } from '../core/game';
 import { pickRecallCards } from '../core/recall';
 import { CHALLENGE_SIZE, ROUND_NAMES } from '../core/rounds';
 import type { MedalGrade } from '../core/medals';
 import { BOOST_SESSIONS, boostsLeft, monthName, questText, sessionSeconds } from '../core/quests';
+import { clearSavedPlay, closePlay, kindOf, loadSavedPlay, newPlayId, saveSavedPlay, type SavedKind, type SavedPlay } from '../core/resume';
 import { recordKeyStats, saveDailyShare } from '../core/storage';
 import type { Demo, Exercise, SyntaxId, TrackLike } from '../core/types';
-import { DEFAULT_MIN_ACCURACY, typingVerdict, type KeyStats, type TypingStats } from '../core/typing';
+import { afterPause, canReachAccuracy, DEFAULT_MIN_ACCURACY, draftStats, textId, typingVerdict, type KeyStats, type TypingDraft, type TypingStats } from '../core/typing';
 import { RecallCards } from '../exercises/RecallCards';
 import { TrapView, trapReport } from '../exercises/TrapView';
 import { TypingChallenge } from '../exercises/TypingChallenge';
 import { VimChallenge, vimVerdict, type VimSolved } from '../exercises/VimChallenge';
 import {
   BugView,
+  FixView,
   ChoiceView,
   InputView,
+  MatchView,
   OrderView,
   correctAnswerText,
   emptyAnswer,
@@ -52,9 +61,12 @@ import { CodeBlock } from '../ui/Code';
 import { Bolt, Confetti, Flame, Hearts, MasteryMeter, ProgressBar, Stars, TrackBadge } from '../ui/common';
 import { LessonDemo } from '../ui/demo/LessonDemo';
 import { AchievementIcon, Glyph, Medal } from '../ui/Icons';
+import { ListenButton } from '../ui/Listen';
 import { Inline, Markdown } from '../ui/Markdown';
 import { Mascot, MascotSays, useMascotLine, type MascotMood } from '../ui/Mascot';
 import { plural } from '../ui/plural';
+import { motionReduced } from '../ui/reading';
+import { ReportLink, chosenAnswerText, exerciseCode, type ReportTarget } from '../ui/ReportLink';
 import { ShareBox } from '../ui/Share';
 import { play } from '../ui/sound';
 import { medalCheer, TrackMedal } from '../ui/TrackMedal';
@@ -104,6 +116,9 @@ export interface PlaySpec {
   intro?: { trackName: string; glyph: string };
   level?: { trackId: string; levelId: string; boss: boolean };
   placement?: { track: TrackLike; worldIndex: number; worldTitle: string };
+  /** Dónde se practica: la pista y, si es la de un mundo o el repaso rápido de un nivel, ese mundo o ese nivel. Con él,
+   * la práctica se guarda a medias (core/resume.ts) y se retoma por su enlace. */
+  practice?: { trackId: string; worldIndex?: number; levelId?: string };
   nextHref?: string;
   /** Para "Otra ronda" en la práctica: arma una sesión nueva. */
   onAgain?: () => void;
@@ -115,15 +130,28 @@ export interface PlaySpec {
   onChallenge?: () => void;
   /** La sesión es ese desafío: se cierra como una práctica, con su propio título. */
   challenge?: boolean;
+  /** El nivel que ofreció el desafío. Con él, el desafío se guarda a medias (core/resume.ts) y se retoma por su enlace,
+   * `#desafio-<pista>--<nivel>`. */
+  challengeOf?: { trackId: string; levelId: string };
   /** El id del nivel siguiente: para saber, al cerrar, si quedó abierto. */
   nextLevelId?: string;
   /** El reto del día que se juega: con él se califica cada parte al terminar. */
   daily?: DailyChallenge;
-  /** El examen de una certificación: de qué pista y cuántas preguntas tienen que salir bien. */
-  exam?: { trackId: string; trackName: string; pass: number };
+  /** El examen de una certificación: de qué pista, cuántas preguntas tienen que salir bien y los mundos de la pista
+   * (`examWorlds`), para decir al final cómo le fue a cada uno. */
+  exam?: { trackId: string; trackName: string; pass: number; worlds: ExamWorld[] };
+  /** Una partida guardada a medias (core/resume.ts), de un nivel (legendario o no), del desafío, del repaso del día, de
+   * repasar por adelantado, del reto del día, de la práctica o de la prueba para saltar un mundo: se sigue desde ahí, sin la
+   * lección. `items` tiene que ser el de la partida guardada. */
+  resume?: SavedPlay;
 }
 
-type Phase = 'lesson' | 'play' | 'done' | 'failed';
+/** Las partidas a medias que una práctica, un repaso por adelantado o un desafío no reemplazan (#240). El desafío
+ * también es de esas: se gana con una ronda limpia y no se vuelve a ofrecer. */
+const STICKY = new Set<SavedKind>(['level', 'legendary', 'challenge', 'placement']);
+
+/** `elsewhere`: la misma partida, retomada en otra pestaña, ya se cerró allá (core/resume.ts): aquí no se cuenta. */
+type Phase = 'lesson' | 'play' | 'done' | 'failed' | 'elsewhere';
 
 interface Turn {
   index: number;
@@ -137,6 +165,8 @@ interface Turn {
   vimKeys: number | null;
   /** Mecanografía: los números con que se terminó. */
   typing: TypingStats | null;
+  /** Mecanografía: lo que va del texto, mientras no se termina (se guarda con la partida). */
+  typingSoFar?: TypingDraft;
 }
 
 /** Aciertos seguidos que devuelven una vida en un nivel. */
@@ -147,6 +177,8 @@ const KIND_LABEL: Record<Exercise['kind'], string> = {
   input: 'Escribe la respuesta',
   order: 'Ordena las líneas',
   bug: 'Encuentra el error',
+  fix: 'Arregla el error',
+  match: 'Empareja',
   vim: 'Reto de Vim',
   typing: 'Mecanografía',
   trap: 'Salva a Peuco',
@@ -165,7 +197,7 @@ const LEAVE: Record<PlaySpec['mode'], { label: string; what: string }> = {
 };
 
 export function Player({ spec }: { spec: PlaySpec }) {
-  const { progress, setProgress, tracks } = useGame();
+  const { progress, setProgress, tracks, user, fetchServerProgress } = useGame();
   const items = spec.items;
   const maxHearts = spec.hearts ?? 0;
   const withHearts = spec.hearts !== null;
@@ -174,44 +206,103 @@ export function Player({ spec }: { spec: PlaySpec }) {
   const legendary = spec.mode === 'legendary';
   // En el examen no hay ayudas y cada pregunta se responde una vez: la equivocada no vuelve al final.
   const exam = spec.mode === 'exam';
-  const [phase, setPhase] = useState<Phase>(spec.lesson || spec.intro ? 'lesson' : 'play');
-  const [queue, setQueue] = useState<number[]>(() => items.map((_, i) => i));
-  const [turn, setTurn] = useState<Turn>(() => newTurn(items, 0, 0));
-  const [hearts, setHearts] = useState(maxHearts);
-  const [solved, setSolved] = useState(0);
-  const [mistakes, setMistakes] = useState(0);
-  const [overPar, setOverPar] = useState(0);
-  const [underPar, setUnderPar] = useState(0);
+  // Se guardan a medias un nivel (también en modo legendario), el desafío de una ronda limpia, el repaso del día,
+  // repasar por adelantado, el reto del día, la práctica y la prueba para saltar un mundo (#240). El examen no se
+  // reanuda: ver «Una partida a medias» en docs/DISEÑO.md.
+  const saveKind: SavedKind | null =
+    spec.mode === 'level' && spec.level
+      ? 'level'
+      : spec.mode === 'legendary' && spec.level
+        ? 'legendary'
+        : spec.mode === 'review'
+        ? 'review'
+        : spec.mode === 'ahead'
+          ? 'ahead'
+        : spec.mode === 'daily' && spec.daily
+          ? 'daily'
+          : spec.mode === 'practice' && spec.challenge && spec.challengeOf
+            ? 'challenge'
+          : spec.mode === 'practice' && spec.practice && !spec.challenge
+            ? 'practice'
+          : spec.mode === 'placement' && spec.placement
+            ? 'placement'
+            : null;
+  const saves = saveKind !== null;
+  const resumed = saveKind && spec.resume && kindOf(spec.resume) === saveKind ? spec.resume : undefined;
+  // El día del repaso o del reto: el de la lista que se juega, aunque se cierre pasada la medianoche.
+  const playDay = useRef(resumed?.day ?? spec.daily?.day ?? dayOf(new Date()));
+  // La partida tiene un id: la misma en cada pestaña que la retoma, para cerrarla (y contarla) una sola vez.
+  const playId = useRef(resumed?.id ?? newPlayId());
+  const [phase, setPhase] = useState<Phase>(resumed ? 'play' : spec.lesson || spec.intro ? 'lesson' : 'play');
+  const [queue, setQueue] = useState<number[]>(() => resumed?.queue ?? items.map((_, i) => i));
+  const [turn, setTurn] = useState<Turn>(() => {
+    if (!resumed) return newTurn(items, 0, 0);
+    const { index, attempt, hint, gaveUp, typing } = resumed.turn;
+    // Lo que iba del texto, si sigue siendo ese texto y le falta algo (el contenido pudo cambiar entre medio). La pausa
+    // desde la última tecla guardada hasta ahora cuenta, como si no se hubiera recargado: si no, recargar subía las PPM.
+    const ex = items[index].exercise;
+    const typingSoFar =
+      typing && ex.kind === 'typing' && typing.text === textId(ex.text) && typing.pos < ex.text.length ? afterPause(typing, Date.now() - resumed.savedAt) : undefined;
+    return { ...newTurn(items, index, attempt), hint, gaveUp, ...(typingSoFar ? { typingSoFar } : {}) };
+  });
+  const [hearts, setHearts] = useState(resumed?.hearts ?? maxHearts);
+  const [solved, setSolved] = useState(resumed?.solved ?? 0);
+  const [mistakes, setMistakes] = useState(resumed?.mistakes ?? 0);
+  const [overPar, setOverPar] = useState(resumed?.overPar ?? 0);
+  const [underPar, setUnderPar] = useState(resumed?.underPar ?? 0);
   // De los de `overPar`, cuántos son textos de mecanografía que no llegaron a la meta: el resultado los nombra
   // aparte de los retos de Vim sobre el par.
-  const [belowGoal, setBelowGoal] = useState(0);
-  const [combo, setCombo] = useState(0);
-  /** Aciertos seguidos para devolver una vida (no es el combo: ese también lo corta pedir ayuda). */
-  const streak = useRef(0);
+  const [belowGoal, setBelowGoal] = useState(resumed?.belowGoal ?? 0);
+  const [combo, setCombo] = useState(resumed?.combo ?? 0);
+  /** Aciertos seguidos para devolver una vida. También suman uno con ayuda, sobre el par o bajo la meta (#158). */
+  const streak = useRef(resumed?.streak ?? 0);
   /** En qué racha se devolvió la última vida: el aviso dura hasta la respuesta siguiente. */
   const [heartBack, setHeartBack] = useState<number | null>(null);
-  const [maxCombo, setMaxCombo] = useState(0);
+  const [maxCombo, setMaxCombo] = useState(resumed?.maxCombo ?? 0);
   const [result, setResult] = useState<(AppliedResult & { passed?: boolean; counted?: boolean }) | null>(null);
   const [showLesson, setShowLesson] = useState(false);
   // Cuándo empezó a jugar (para la misión de tiempo y el resultado) y cuánto duró, en segundos.
-  const startedAt = useRef<number | null>(null);
+  // Una partida retomada sigue con el tiempo que llevaba: el que pasó con la pestaña cerrada no cuenta.
+  const startedAt = useRef<number | null>(resumed ? Date.now() - resumed.elapsedMs : null);
   const [elapsed, setElapsed] = useState(0);
-  const attempts = useRef(0);
+  const attempts = useRef(resumed?.attempts ?? 0);
   // Para el repaso: qué ejercicios costaron algo, cuáles salieron bien a la primera y cuáles ya se resolvieron.
-  const costly = useRef(new Set<number>());
-  const firstTryOk = useRef(new Set<number>());
-  const seen = useRef(new Set<number>());
-  const solvedSet = useRef(new Set<number>());
+  const costly = useRef(new Set<number>(resumed?.costly));
+  const firstTryOk = useRef(new Set<number>(resumed?.firstTry));
+  const seen = useRef(new Set<number>(resumed?.seen));
+  const solvedSet = useRef(new Set<number>(resumed?.solvedSet));
   // Para el reto del día: con cuántas teclas salió cada reto de Vim (null si se vio la solución) y los números de
   // cada texto.
-  const vimKeysAt = useRef(new Map<number, number | null>());
-  const typingAt = useRef(new Map<number, TypingStats>());
+  const vimKeysAt = useRef(new Map<number, number | null>(resumed?.vimKeys));
+  const typingAt = useRef(new Map<number, TypingStats>(resumed?.typing));
   // En qué ejercicios se pidió ayuda: en el reto del día, esa parte no sale bien y vuelve al repaso, como en un nivel.
-  const helped = useRef(new Set<number>());
+  const helped = useRef(new Set<number>(resumed?.helped));
   const [dailyOutcome, setDailyOutcome] = useState<DailyOutcome | null>(null);
+  // Con cuenta, el examen espera al servidor antes de cerrarse (#119): mientras, no se cierra dos veces.
+  const [closing, setClosing] = useState(false);
+  const closingRef = useRef(false);
+  // Lo de ahora, para cerrar cuando contesta el servidor: en esa espera otra pestaña pudo guardar algo (evento
+  // `storage` de state.tsx) que el progreso del momento en que se terminó el examen no tiene.
+  const progressNow = useRef(progress);
+  progressNow.current = progress;
+  // Si el jugador se fue mientras se esperaba, el examen se anota igual (se respondió entero), pero sin sonido.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const item = items[turn.index];
   const ex = item.exercise;
+  // Para «Reportar un error»: los nombres que se leen, no solo los ids (un ejercicio de repaso es de otro nivel).
+  const itemTrack = tracks.find((t) => t.id === item.trackId);
+  const itemLevelTitle = itemTrack?.worlds.flatMap((w) => w.levels).find((l) => l.id === item.levelId)?.title;
+  const lessonReport: ReportTarget | null =
+    spec.level && spec.lesson
+      ? { trackId: spec.level.trackId, trackName: spec.lesson.trackName, levelId: spec.level.levelId, levelTitle: spec.title }
+      : null;
   const promptRef = useRef<HTMLHeadingElement>(null);
   const footerRef = useRef<HTMLElement>(null);
   const outOfHearts = withHearts && hearts <= 0;
@@ -220,7 +311,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
   // mecanografía y los ejercicios de escribir se enfocan solos. Todos en el commit que muestra el ejercicio, no en un
   // useEffect: el cuadro con que App enfoca el título (ui/focus.ts) puede llegar antes de los efectos pasivos.
   useLayoutEffect(() => {
-    if (phase === 'play' && (ex.kind === 'choice' || ex.kind === 'order' || ex.kind === 'bug' || ex.kind === 'trap')) {
+    if (phase === 'play' && (ex.kind === 'choice' || ex.kind === 'order' || ex.kind === 'bug' || ex.kind === 'fix' || ex.kind === 'match' || ex.kind === 'trap')) {
       promptRef.current?.focus({ preventScroll: true });
     }
   }, [phase, turn.index, turn.attempt, ex.kind]);
@@ -234,10 +325,17 @@ export function Player({ spec }: { spec: PlaySpec }) {
   useEffect(() => {
     const el = footerRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--footer-h', `${el.offsetHeight}px`));
+    const ro = new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--footer-h', `${el.offsetHeight}px`);
+      // En una pantalla chica la corrección larga se desplaza dentro del pie: ahí recibe el foco, para leerla con las flechas.
+      const text = el.querySelector<HTMLElement>('.feedback-text');
+      if (text && text.scrollHeight > text.clientHeight + 1) text.tabIndex = 0;
+      else text?.removeAttribute('tabindex');
+    });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [phase]);
+    // Con cada ejercicio se observa de nuevo: `next` borra el alto, y si el pie nuevo mide lo mismo nadie más avisaría.
+  }, [phase, turn.attempt]);
 
   /** Anota cómo le fue a un ejercicio: limpio a la primera, o con costo (va al repaso). */
   const noteResult = useCallback((index: number, clean: boolean, ok: boolean) => {
@@ -327,6 +425,23 @@ export function Player({ spec }: { spec: PlaySpec }) {
     [ex, turn.index, turn.hint, noteResult, gainCombo, legendary, loseHeart],
   );
 
+  // Lo que va de un texto se guarda con la partida: recargar a medias no lo empieza de nuevo con los errores en cero.
+  // En el legendario, el texto que ya no puede llegar a la precisión de la meta termina el intento enseguida, como el
+  // primer error de otro ejercicio: así se cierra la partida, y otra pestaña que la retomó no la gana después.
+  const onTypingProgress = useCallback(
+    (draft: TypingDraft) => {
+      if (legendary && ex.kind === 'typing' && !turn.revealed && !canReachAccuracy(draft, ex)) {
+        play('bad');
+        noteResult(turn.index, false, false);
+        setTurn((t) => (t.revealed ? t : { ...t, typingSoFar: undefined, revealed: true, correct: false, typing: draftStats(draft) }));
+        loseHeart();
+        return;
+      }
+      setTurn((t) => (t.revealed ? t : { ...t, typingSoFar: draft }));
+    },
+    [legendary, ex, turn.revealed, turn.index, noteResult, loseHeart],
+  );
+
   // Ver la solución cuesta una vida (si hay vidas). Si era la última, el ejercicio se da por perdido, pero la
   // solución se muestra igual en el pie antes de pasar al resultado.
   const onGiveUp = useCallback(() => {
@@ -338,6 +453,12 @@ export function Player({ spec }: { spec: PlaySpec }) {
   }, [loseHeart, hearts, turn.index, withHearts]);
 
   const finish = useCallback(() => {
+    if (closingRef.current) return;
+    // Otra pestaña con esta misma partida ya la cerró: contarla aquí daría XP y dominio sin jugar.
+    if (saves && !closePlay(playId.current)) {
+      setPhase('elsewhere');
+      return;
+    }
     const now = new Date();
     const started = startedAt.current ?? now.getTime();
     const seconds = sessionSeconds(started, now.getTime(), total);
@@ -346,8 +467,14 @@ export function Player({ spec }: { spec: PlaySpec }) {
     const keyOf = (i: number) => items[i].key;
     // Lo que salió limpio a la primera, con la dificultad de cada ejercicio: corrige la habilidad de la pista.
     const answers = items.flatMap((it, i) => (it.difficulty === undefined ? [] : [{ trackId: it.trackId, difficulty: it.difficulty, correct: firstTry.includes(i) }]));
-    // «Encuentra el error» acertado sin ayuda: lo que cuenta el logro «Cazabichos».
-    const bugs = firstTry.filter((i) => items[i].exercise.kind === 'bug').length;
+    // El error encontrado (o arreglado) sin ayuda: lo que cuenta el logro «Cazabichos».
+    const bugs = firstTry.filter((i) => ['bug', 'fix'].includes(items[i].exercise.kind)).length;
+    const show = (r: AppliedResult & { passed?: boolean; counted?: boolean }) => {
+      setProgress(r.progress);
+      setResult(r);
+      setPhase('done');
+      if (mounted.current) play('win');
+    };
     let r: AppliedResult & { passed?: boolean; counted?: boolean };
     if ((spec.mode === 'level' || spec.mode === 'legendary') && spec.level) {
       r = (spec.mode === 'legendary' ? applyLegendary : applyOutcome)(
@@ -386,6 +513,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
       if (helped.current.has(typingIndex)) outcome.typingHelp = true;
       const trackAt = at(c.track?.key);
       if (trackAt >= 0) outcome.trackCorrect = firstTry.includes(trackAt);
+      // El reto de código va aparte: si ya se resolvió hoy, el texto para compartir suma su línea.
+      if (isDailyCodeDone(progress, c.day)) outcome.code = true;
       const first = progress.challengeDay !== c.day;
       r = applyDaily(progress, gradeDaily(c, outcome), tracks, now, { combo: maxCombo, seconds });
       // El detalle no va al progreso: queda en este dispositivo para volver a copiarlo hoy.
@@ -394,7 +523,24 @@ export function Player({ spec }: { spec: PlaySpec }) {
     } else if (spec.mode === 'exam' && spec.exam) {
       // Sale bien lo que salió limpio a la primera: Vim dentro del par y sin ver la solución, la mecanografía en la meta.
       const results = items.map((it, i) => ({ key: it.key, correct: firstTry.includes(i) }));
-      r = applyExam(progress, spec.exam.trackId, results, tracks, now, { combo: maxCombo, seconds, bugs });
+      const trackId = spec.exam.trackId;
+      const close = (base: Progress) => show(applyExam(base, trackId, results, tracks, now, { combo: maxCombo, seconds, bugs }));
+      // Con cuenta, se cierra sobre lo que el servidor guarda ahora: si otro dispositivo reprobó hoy y este no se
+      // enteró, este intento no cuenta (#119). Sin red o sin respuesta a tiempo, con lo de aquí: un aprobado de otro
+      // dispositivo igual se conserva al fusionar (mergeExams se queda con el primer `passedAt`). Sin cuenta, al tiro.
+      if (!user) {
+        close(progress);
+        return;
+      }
+      closingRef.current = true;
+      setClosing(true);
+      void fetchServerProgress().then((saved) => {
+        closingRef.current = false;
+        setClosing(false);
+        const base = progressNow.current;
+        close(saved ? mergeProgress(base, saved) : base);
+      });
+      return;
     } else if (spec.mode === 'placement' && spec.placement) {
       // Los que costaron (un error, pedir ayuda, ver la solución) van al repaso para mañana, como en un nivel.
       r = applyPlacement(progress, spec.placement.track, spec.placement.worldIndex, mistakes, items.map((it) => it.key), tracks, now, [...costly.current].map(keyOf), seconds);
@@ -404,18 +550,23 @@ export function Player({ spec }: { spec: PlaySpec }) {
       const due = spec.mode === 'review';
       r = applySession(progress, results, due ? 'review' : 'practice', tracks, now, due, { combo: maxCombo, seconds, bugs });
     }
-    setProgress(r.progress);
-    setResult(r);
-    setPhase('done');
-    play('win');
-  }, [progress, spec, items, total, mistakes, overPar, underPar, maxCombo, tracks, setProgress]);
+    show(r);
+  }, [progress, spec, items, total, mistakes, overPar, underPar, maxCombo, tracks, setProgress, user, fetchServerProgress, saves]);
 
   const next = useCallback(() => {
     if (!turn.revealed) return;
     if (outOfHearts) {
       // En la prueba de saltar mundos, quedarse sin vidas es no pasarla: se muestra el resultado igual.
       if (spec.mode === 'placement') finish();
-      else setPhase('failed');
+      else {
+        // Lo fallado va al repaso aunque el jugador se vaya sin terminar el nivel (#165). En el legendario no: ahí
+        // el nivel ya está dominado y el intento termina con el primer error o el primer reto sobre el par.
+        if (spec.mode === 'level') {
+          const missed = [...costly.current].map((i) => items[i].key);
+          setProgress((p) => fileMissed(p, missed, new Date()));
+        }
+        setPhase('failed');
+      }
       return;
     }
     const rest = queue.slice(1);
@@ -424,10 +575,112 @@ export function Player({ spec }: { spec: PlaySpec }) {
       finish();
       return;
     }
+    // El campo del ejercicio que sigue toma el foco antes de que se mida su pie: con el alto de la corrección, la página
+    // se desplazaría para destapar algo que no está tapado, y la consigna quedaría fuera de la pantalla.
+    document.documentElement.style.setProperty('--footer-h', '0px');
     attempts.current += 1;
     setQueue(rest);
     setTurn(newTurn(items, rest[0], attempts.current));
-  }, [turn, outOfHearts, queue, items, finish, spec.mode, exam]);
+  }, [turn, outOfHearts, queue, items, finish, spec.mode, exam, setProgress]);
+
+  // La partida de un nivel se guarda en cada paso (core/resume.ts), para seguirla si la página se recarga. Un ejercicio
+  // ya corregido se guarda como si se hubiera pulsado «Continuar»: recargar no da otra oportunidad con el mismo. Sin
+  // vidas no se guarda nada: ese intento ya terminó. Se borra al terminar, al quedarse sin vidas y al salir con el
+  // botón; solo la borra la partida que la guardó o la retomó (otro nivel abierto sin jugar no la toca).
+  const ownsSaved = useRef(!!resumed);
+  const forget = useCallback(() => {
+    if (ownsSaved.current) clearSavedPlay(playId.current);
+    ownsSaved.current = false;
+  }, []);
+  useEffect(() => {
+    if (!saveKind) return;
+    if (phase === 'done' || phase === 'failed' || phase === 'elsewhere') {
+      forget();
+      return;
+    }
+    if (phase !== 'play') return;
+    // El repaso, el reto, la práctica y la prueba no tienen lección: abrirlos no es jugarlos. Hasta la primera respuesta (o la
+    // ayuda), no ocupan el único lugar, que puede tener la partida a medias de un nivel. El legendario, como el nivel,
+    // ya empezó al dejar atrás sus reglas, y el desafío, al aceptarlo: se gana con una ronda limpia y recargar antes de
+    // contestar no tiene que perderlo.
+    // Empezar un texto de mecanografía ya es jugarlo: sus errores cuentan.
+    if (saveKind !== 'level' && saveKind !== 'legendary' && saveKind !== 'challenge' && !ownsSaved.current && !turn.revealed && !turn.hint && !turn.gaveUp && !turn.typingSoFar) return;
+    // La práctica y repasar por adelantado se juegan cuando sea y empezarlas de nuevo no cuesta nada: no pisan la
+    // partida a medias de un nivel, de un legendario, de un desafío o de una prueba, que sí costaría perder. Se juegan
+    // sin guardarse. El desafío tampoco pisa las otras (la de otro nivel, a medias en otra pestaña): no cuesta vidas.
+    if ((saveKind === 'practice' || saveKind === 'ahead' || saveKind === 'challenge') && !ownsSaved.current) {
+      const other = loadSavedPlay();
+      if (other && other.id !== playId.current && STICKY.has(kindOf(other))) return;
+    }
+    let rest = queue;
+    let at: SavedPlay['turn'] = { index: turn.index, attempt: turn.attempt, hint: turn.hint, gaveUp: turn.gaveUp, ...(turn.typingSoFar ? { typing: turn.typingSoFar } : {}) };
+    if (turn.revealed) {
+      if (outOfHearts) {
+        // El legendario sin vidas ya terminó: se cierra, y otra pestaña que lo retomó no lo puede ganar después del
+        // error. El nivel no: «Seguir con lo que falta» sigue esta misma partida. La prueba se cierra en `finish`.
+        if (saveKind === 'legendary') closePlay(playId.current);
+        forget();
+        return;
+      }
+      rest = queue.slice(1);
+      if (!turn.correct) rest.push(turn.index);
+      if (rest.length > 0) at = { index: rest[0], attempt: attempts.current + 1, hint: false, gaveUp: false };
+    }
+    ownsSaved.current = true;
+    saveSavedPlay({
+      version: 1,
+      id: playId.current,
+      savedAt: Date.now(),
+      ...((saveKind === 'level' || saveKind === 'legendary') && spec.level
+        ? { ...(saveKind === 'legendary' ? { kind: 'legendary' as const } : {}), trackId: spec.level.trackId, levelId: spec.level.levelId }
+        : saveKind === 'challenge' && spec.challengeOf
+          ? { kind: 'challenge' as const, trackId: spec.challengeOf.trackId, levelId: spec.challengeOf.levelId }
+        : saveKind === 'placement' && spec.placement
+          ? { kind: 'placement' as const, trackId: spec.placement.track.id, worldIndex: spec.placement.worldIndex }
+          : saveKind === 'practice' && spec.practice
+            ? {
+                kind: 'practice' as const,
+                trackId: spec.practice.trackId,
+                ...(spec.practice.worldIndex !== undefined ? { worldIndex: spec.practice.worldIndex } : {}),
+                ...(spec.practice.levelId !== undefined ? { levelId: spec.practice.levelId } : {}),
+              }
+            : { kind: saveKind as 'review' | 'ahead' | 'daily', day: playDay.current }),
+      title: spec.title,
+      items: items.map((it) => ({ key: it.key, ...(it.hard ? { hard: true } : {}), ...(it.from ? { review: true } : {}) })),
+      queue: rest,
+      turn: at,
+      hearts,
+      solved,
+      mistakes,
+      overPar,
+      underPar,
+      belowGoal,
+      combo,
+      maxCombo,
+      streak: streak.current,
+      attempts: turn.revealed && rest.length > 0 ? attempts.current + 1 : attempts.current,
+      elapsedMs: Math.max(0, Date.now() - (startedAt.current ?? Date.now())),
+      costly: [...costly.current],
+      firstTry: [...firstTryOk.current],
+      seen: [...seen.current],
+      solvedSet: [...solvedSet.current],
+      ...(saveKind === 'daily'
+        ? {
+            vimKeys: [...vimKeysAt.current],
+            typing: [...typingAt.current].map(([i, t]) => [i, { wpm: t.wpm, accuracy: t.accuracy, elapsedMs: t.elapsedMs }] as [number, TypingStats]),
+            helped: [...helped.current],
+          }
+        : {}),
+    });
+  }, [saveKind, spec.level, spec.challengeOf, spec.placement, spec.practice, spec.title, phase, queue, turn, outOfHearts, items, hearts, solved, mistakes, overPar, underPar, belowGoal, combo, maxCombo, forget]);
+
+  // Retomada con el último ejercicio ya corregido: solo faltaba cerrar la partida.
+  const finishOnResume = useRef(resumed?.queue.length === 0);
+  useEffect(() => {
+    if (!finishOnResume.current) return;
+    finishOnResume.current = false;
+    finish();
+  }, [finish]);
 
   // Cada fase empieza arriba: si no, una lección larga abre con el título fuera de la pantalla.
   const startButton = useRef<HTMLButtonElement>(null);
@@ -446,7 +699,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
   const closeLesson = useCallback(() => setShowLesson(false), []);
 
   // Atajos: Enter comprueba o sigue cuando el foco no está en un control (los botones hacen lo suyo con Enter);
-  // Esc cierra la pregunta de salir o la lección; 1-9 eligen opción (o línea, en «Encuentra el error»: el número que
+  // Esc cierra la pregunta de salir o la lección; 1-9 eligen opción (o línea, en los de encontrar o arreglar el error: el número que
   // se ve a su lado) mientras el foco está en el ejercicio. En el editor Vim y en la mecanografía, todas las teclas
   // son del ejercicio hasta resolverlo.
   const live = useRef({ check, next, turn, ex, phase, askLeave, closeAskLeave, showLesson, closeLesson });
@@ -473,11 +726,14 @@ export function Player({ spec }: { spec: PlaySpec }) {
         return;
       }
       const inExercise = !target || target === document.body || target.closest('.exercise');
-      const numbered = ex.kind === 'choice' || ex.kind === 'trap' ? '.options .option' : ex.kind === 'bug' ? '.bug .bug-line' : null;
-      if (numbered && !turn.revealed && /^[1-9]$/.test(e.key) && inExercise && !target?.closest('input, textarea')) {
+      const numbered = ex.kind === 'choice' || ex.kind === 'trap' ? '.options .option' : ex.kind === 'bug' || ex.kind === 'fix' ? '.bug .bug-line' : null;
+      if (numbered && !turn.revealed && /^[1-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && inExercise && !target?.closest('input, textarea')) {
         const pos = Number(e.key) - 1;
         const btn = document.querySelectorAll<HTMLButtonElement>(numbered)[pos];
-        btn?.click();
+        if (!btn) return;
+        // Elegir la línea de un `fix` pasa el foco a su caja: que el número no se escriba ahí.
+        e.preventDefault();
+        btn.click();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -493,6 +749,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
     const pending = items.map((_, i) => i).filter((i) => !solvedSet.current.has(i));
     const order = onlyPending && pending.length > 0 ? pending : items.map((_, i) => i);
     if (!onlyPending) {
+      // Desde cero es otra partida.
+      playId.current = newPlayId();
       startedAt.current = null;
       costly.current = new Set();
       firstTryOk.current = new Set();
@@ -521,13 +779,30 @@ export function Player({ spec }: { spec: PlaySpec }) {
     setPhase(then);
   };
 
+  // Salir con el botón es dejar la partida: no se ofrece seguirla después.
+  const leaveNow = () => {
+    forget();
+    window.location.hash = spec.backHref;
+  };
   const leave = () => {
     if (phase === 'play' && solved > 0) setAskLeave(true);
-    else window.location.hash = spec.backHref;
+    else leaveNow();
   };
 
   // Lo que dice la mascota si el intento termina antes: en el legendario, al primer error; si no, sin vidas.
   const failedLine = useMascotLine(legendary ? 'legendarioFallido' : 'sinVidas', `${spec.title}|${solved}|${legendary ? total : mistakes}`);
+
+  if (phase === 'elsewhere') {
+    return (
+      <main className="page narrow">
+        <h1>{spec.title}</h1>
+        <p role="status">Esta partida ya se terminó en otra pestaña: lo que jugaste se contó allá, una sola vez.</p>
+        <div className="hero-actions">
+          <a className="btn primary" href={spec.backHref}>{spec.backLabel}</a>
+        </div>
+      </main>
+    );
+  }
 
   if (phase === 'lesson' && spec.intro) {
     return (
@@ -607,6 +882,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
           {spec.round && <> · Ronda 1 de {MASTERY_MAX}</>}
         </p>
         <h1>{spec.title}</h1>
+        <ListenButton source={spec.lesson.markdown} />
         <article className="card lesson">
           {spec.lesson.demo && <LessonDemo demo={spec.lesson.demo} syntax={spec.lesson.syntax} />}
           <Markdown source={spec.lesson.markdown} syntax={spec.lesson.syntax} />
@@ -622,6 +898,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
             {spec.level?.boss ? 'Enfrentar al jefe' : 'Ir a los ejercicios'}
           </button>
         </div>
+        {lessonReport && <p className="report-line"><ReportLink target={lessonReport} label="Reportar un error en la lección" /></p>}
       </main>
     );
   }
@@ -664,6 +941,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
           <p className="muted">
             Resolviste {solved} de {total}. Sigue con {pending === 1 ? 'el que falta' : `los ${pending} que faltan`}, con todas tus vidas.
           </p>
+          {/* Las vidas son por nivel y no cortan el estudio (#165): ni temporizador ni vidas que se compran. */}
+          <p>Sin espera: vuelve a intentarlo ahora. Y lo que fallaste queda en tu repaso para mañana.</p>
           <div className="result-actions">
             <button className="btn primary big" type="button" autoFocus onClick={() => restart(true)}>
               Seguir con lo que falta
@@ -686,14 +965,27 @@ export function Player({ spec }: { spec: PlaySpec }) {
       return <DailyResults spec={spec} daily={spec.daily} result={result} outcome={dailyOutcome} />;
     }
     if (spec.mode === 'exam' && spec.exam) {
-      const right = [...firstTryOk.current].filter((i) => !costly.current.has(i)).length;
-      return <ExamResults spec={spec} exam={spec.exam} result={result} right={right} total={total} seconds={elapsed} />;
+      const rightSet = new Set([...firstTryOk.current].filter((i) => !costly.current.has(i)));
+      const byWorld = examByWorld(spec.exam.worlds, items, rightSet);
+      return <ExamResults spec={spec} exam={spec.exam} result={result} right={rightSet.size} total={total} seconds={elapsed} byWorld={byWorld} />;
     }
     const firstTryRight = [...firstTryOk.current].filter((i) => !costly.current.has(i)).length;
     return <SessionResults spec={spec} result={result} firstTryRight={firstTryRight} total={total} passed={result.passed} seconds={elapsed} onAgain={spec.onAgain} />;
   }
 
   const answered = isAnswered(ex, turn.value);
+  const continueButton = (
+    <button
+      className={`btn big ${turn.correct ? 'success' : 'danger'}`}
+      type="button"
+      autoFocus
+      aria-describedby="resultado"
+      aria-disabled={closing || undefined}
+      onClick={next}
+    >
+      {outOfHearts ? 'Ver resultado' : 'Continuar'}
+    </button>
+  );
   const leaveLabel = LEAVE[spec.mode].label;
   // La mascota acompaña la consigna y reacciona: contenta al llegar, pensando con una respuesta elegida, celebra el
   // acierto y se sorprende con el error. No va en el examen (es una prueba seria, sin compañía) ni en la trampa, donde
@@ -743,7 +1035,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
           <span id="confirmar-salida">¿{leaveLabel}? Perderás lo que llevas de esta {LEAVE[spec.mode].what}.</span>
           <span className="confirm-actions">
             <button className="btn ghost" type="button" autoFocus onClick={closeAskLeave}>Seguir jugando</button>
-            <button className="btn danger" type="button" onClick={() => (window.location.hash = spec.backHref)}>Salir</button>
+            <button className="btn danger" type="button" onClick={leaveNow}>Salir</button>
           </span>
         </div>
       )}
@@ -756,6 +1048,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
             </div>
             {spec.lesson.demo && <LessonDemo demo={spec.lesson.demo} syntax={spec.lesson.syntax} />}
             <Markdown source={spec.lesson.markdown} syntax={spec.lesson.syntax} />
+            {lessonReport && <p className="report-line"><ReportLink target={lessonReport} label="Reportar un error en la lección" /></p>}
           </div>
         </div>
       )}
@@ -776,12 +1069,14 @@ export function Player({ spec }: { spec: PlaySpec }) {
         </div>
         <ExerciseBody
           ex={ex}
+          itemKey={item.key}
           turn={turn}
           syntax={item.syntax}
           setValue={(v) => setTurn((t) => ({ ...t, value: v }))}
           onSubmit={check}
           onVimSolved={onVimSolved}
           onTypingSolved={onTypingSolved}
+          onTypingProgress={onTypingProgress}
           onGiveUp={legendary ? undefined : onGiveUp}
           giveUpCost={withHearts ? '−1 vida' : undefined}
         />
@@ -802,6 +1097,18 @@ export function Player({ spec }: { spec: PlaySpec }) {
             </button>
           )
         )}
+        <p className="report-line">
+          <ReportLink
+            label="Reportar un error en este ejercicio"
+            target={{
+              trackId: item.trackId,
+              trackName: itemTrack?.name,
+              levelId: item.levelId,
+              levelTitle: itemLevelTitle,
+              exercise: { key: item.key, prompt: ex.prompt, code: exerciseCode(ex), answer: chosenAnswerText(ex, turn.value) },
+            }}
+          />
+        </p>
       </section>
 
       <footer ref={footerRef} className={`feedback ${turn.revealed ? (turn.correct ? 'is-right' : 'is-wrong') : ''}`}>
@@ -823,15 +1130,25 @@ export function Player({ spec }: { spec: PlaySpec }) {
                       : pick(RIGHT, turn.attempt)
                   : turn.gaveUp
                     ? 'Viste la solución'
-                    : wrongTitle(ex.kind, turn.attempt)}
+                    : turn.typing !== null
+                      ? typingText(turn.typing, ex)
+                      : wrongTitle(ex.kind, turn.attempt, ex.kind === 'fix' && turn.value?.kind === 'fix' && turn.value.line === ex.answer)}
               </strong>
               {/* En Vim, la solución ya está arriba, dibujada en teclas: la notación cruda (`iw<Esc>`) sobraría. Al
                   elegir una opción o una línea, la correcta ya queda marcada en su lugar con ✓: aquí se repetiría, así
                   que solo la oye el lector de pantalla (este pie es la descripción del botón para seguir). */}
-              {!turn.correct && ex.kind !== 'vim' && (
+              {!turn.correct && ex.kind !== 'vim' && ex.kind !== 'typing' && (
                 <div className={ex.kind === 'choice' || ex.kind === 'bug' || ex.kind === 'trap' ? 'correct-answer sr-only' : 'correct-answer'}>
                   <span>Respuesta correcta:</span>
-                  {ex.kind === 'order' || ex.kind === 'input' ? (
+                  {ex.kind === 'match' ? (
+                    <ul className="match-answer">
+                      {ex.pairs.map(([a, b]) => (
+                        <li key={a}>
+                          <Inline text={a} /> <span aria-hidden="true">→</span><span className="sr-only">:</span> <Inline text={b} />
+                        </li>
+                      ))}
+                    </ul>
+                  ) : ex.kind === 'order' || ex.kind === 'input' || ex.kind === 'fix' ? (
                     <CodeBlock code={correctAnswerText(ex)} syntax={ex.kind === 'input' && !ex.code ? 'plain' : item.syntax} />
                   ) : (
                     <>
@@ -852,9 +1169,19 @@ export function Player({ spec }: { spec: PlaySpec }) {
               )}
               <p className="explain"><Inline text={ex.explain} /></p>
             </div>
-            <button className={`btn big ${turn.correct ? 'success' : 'danger'}`} type="button" autoFocus aria-describedby="resultado" onClick={next}>
-              {outOfHearts ? 'Ver resultado' : 'Continuar'}
-            </button>
+            {exam ? (
+              // Como «Entrando…» en el perfil: el botón conserva su nombre, en espera (aria-disabled, sin soltar el foco),
+              // y un aviso de estado que se lee en la página dice qué pasa. Siempre está, vacío mientras no espera: un
+              // lector anuncia lo que cambia en una región que ya existía.
+              <div className="feedback-action">
+                {continueButton}
+                <p className="muted small exam-status" role="status">
+                  {closing ? 'Cerrando el examen…' : ''}
+                </p>
+              </div>
+            ) : (
+              continueButton
+            )}
           </div>
         ) : ex.kind === 'typing' ? (
           <div className="feedback-inner">
@@ -864,7 +1191,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
           </div>
         ) : ex.kind !== 'vim' ? (
           <div className="feedback-inner">
-            <span className="muted small kbd-hint-only">{answered ? 'Enter para comprobar' : ''}</span>
+            <span className="muted small kbd-hint-only">{answered && ex.kind !== 'match' ? 'Enter para comprobar' : ''}</span>
             <button className="btn primary big" type="button" disabled={!answered} onClick={check}>
               Comprobar
             </button>
@@ -881,18 +1208,21 @@ export function Player({ spec }: { spec: PlaySpec }) {
   );
 }
 
-function ExerciseBody({ ex, turn, syntax, setValue, onSubmit, onVimSolved, onTypingSolved, onGiveUp, giveUpCost }: {
+function ExerciseBody({ ex, itemKey, turn, syntax, setValue, onSubmit, onVimSolved, onTypingSolved, onTypingProgress, onGiveUp, giveUpCost }: {
   ex: Exercise;
+  /** La clave del ejercicio (`SessionItem.key`): con ella, dos niveles no barajan sus opciones igual. */
+  itemKey: string;
   turn: Turn;
   syntax: SyntaxId;
   setValue: (v: AnswerValue) => void;
   onSubmit: () => void;
   onVimSolved: (r: VimSolved) => void;
   onTypingSolved: (s: TypingStats, keys: KeyStats) => void;
+  onTypingProgress: (draft: TypingDraft) => void;
   onGiveUp?: () => void;
   giveUpCost?: string;
 }) {
-  const seed = turn.index * 7919 + turn.attempt * 104729 + 1;
+  const seed = turnSeed(turn.index, turn.attempt, itemKey);
   const common = { revealed: turn.revealed, correct: turn.correct, syntax, seed, onSubmit };
   const v = turn.value;
   switch (ex.kind) {
@@ -904,10 +1234,14 @@ function ExerciseBody({ ex, turn, syntax, setValue, onSubmit, onVimSolved, onTyp
       return v?.kind === 'order' ? <OrderView ex={ex} value={v} onChange={setValue} {...common} /> : null;
     case 'bug':
       return v?.kind === 'bug' ? <BugView ex={ex} value={v} onChange={setValue} {...common} /> : null;
+    case 'fix':
+      return v?.kind === 'fix' ? <FixView ex={ex} value={v} onChange={setValue} {...common} /> : null;
+    case 'match':
+      return v?.kind === 'match' ? <MatchView ex={ex} value={v} onChange={setValue} {...common} /> : null;
     case 'trap':
       return v?.kind === 'choice' ? <TrapView ex={ex} value={v} onChange={setValue} {...common} /> : null;
     case 'typing':
-      return <TypingChallenge ex={ex} locked={turn.revealed} onSolved={onTypingSolved} />;
+      return <TypingChallenge ex={ex} locked={turn.revealed} onSolved={onTypingSolved} initial={turn.typingSoFar} onProgress={onTypingProgress} />;
     case 'vim':
       return <VimChallenge ex={ex} locked={turn.revealed} onSolved={onVimSolved} onGiveUp={onGiveUp} giveUpCost={giveUpCost} showSolution={turn.gaveUp || turn.revealed} />;
   }
@@ -931,6 +1265,7 @@ function newTurn(items: SessionItem[], index: number, attempt: number): Turn {
 function chosenFeedback(ex: Exercise, v: AnswerValue | null): string | undefined {
   if ((ex.kind === 'choice' || ex.kind === 'trap') && v?.kind === 'choice' && v.index !== null) return ex.feedback?.[String(v.index)];
   if (ex.kind === 'bug' && v?.kind === 'bug' && v.line !== null) return ex.lineFeedback?.[String(v.line)];
+  if (ex.kind === 'fix' && v?.kind === 'fix' && v.line !== null) return ex.lineFeedback?.[String(v.line)];
   return undefined;
 }
 
@@ -943,14 +1278,18 @@ const WRONG: Partial<Record<Exercise['kind'], string[]>> = {
   trap: ['Casi: esa no es', 'Esa no era: mira por qué', 'Todavía no: aquí va la clave'],
   // No afirma nada de la línea elegida: en «¿qué línea falla primero?» puede fallar también, pero después.
   bug: ['Casi: el error está en otra línea', 'Todavía no: el error está en otra parte'],
+  fix: ['Casi: el error está en otra línea', 'Todavía no: el error está en otra parte'],
   order: ['Casi: el orden no es ese', 'Alguna línea va en otro lugar'],
+  match: ['Casi: algún par no va así', 'Todavía no: hay parejas cruzadas'],
   input: ['Casi: no es eso', 'Esa no es la respuesta: mira por qué'],
 };
+/** En un `fix`, la línea era esa y falló lo escrito. */
+const WRONG_FIX = ['Casi: la línea es esa, la corrección no', 'Todavía no: es esa línea, corregida de otra forma'];
 const WRONG_OTHER = ['Casi: todavía no', 'Todavía no: mira por qué'];
 
 /** El título del pie cuando la respuesta no es la correcta; `n` lo varía de un intento al siguiente. */
-export function wrongTitle(kind: Exercise['kind'], n: number): string {
-  return pick(WRONG[kind] ?? WRONG_OTHER, n);
+export function wrongTitle(kind: Exercise['kind'], n: number, lineFound = false): string {
+  return pick(lineFound ? WRONG_FIX : WRONG[kind] ?? WRONG_OTHER, n);
 }
 
 function typingText(st: TypingStats, ex: Exercise): string {
@@ -1013,7 +1352,7 @@ function Results({ spec, result, stats, onRetry }: {
     : result.stars === 3
       ? `Tres estrellas: ${clean}.`
       : `Perdiste ${plural(3 - result.stars, 'estrella')} por ${lost}.`;
-  const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const reduced = motionReduced();
   const round = legendary ? undefined : spec.round;
   const eyebrow = legendary
     ? 'Modo legendario'
@@ -1335,24 +1674,28 @@ function SessionResults({ spec, result, firstTryRight, total, passed, seconds, o
 
 /**
  * El cierre del examen de una certificación: la nota, si aprobó y qué sigue (reclamar o volver otro día). Un intento
- * que no contó (`counted: false` en `applyExam`: ya lo había reprobado hoy, por ejemplo en otra pestaña) lo dice,
+ * que no contó (`counted: false` en `applyExam`: ya lo había reprobado hoy, en otra pestaña u otro dispositivo) lo dice,
  * con la nota pero sin aprobar.
  */
-function ExamResults({ spec, exam, result, right, total, seconds }: {
+function ExamResults({ spec, exam, result, right, total, seconds, byWorld }: {
   spec: PlaySpec;
   exam: NonNullable<PlaySpec['exam']>;
   result: AppliedResult & { counted?: boolean };
   right: number;
   total: number;
   seconds: number;
+  byWorld: ExamWorldScore[];
 }) {
   const counted = result.counted !== false;
   const passed = counted && right >= exam.pass;
   const line = useMascotLine(passed ? 'celebra' : 'pruebaFallida', `examen|${exam.trackId}|${result.progress.xp}`);
   const wrong = total - right;
+  // Sin aprobar (también un intento que no contó: igual sirve saber qué repasar), el mundo más flojo (el primero del
+  // desglose) lleva a su práctica, la del final del mundo en el mapa.
+  const weakest = !passed && byWorld[0] && byWorld[0].right < byWorld[0].total ? byWorld[0] : null;
   const title = !counted ? 'Este intento no cuenta' : passed ? '¡Aprobaste el examen!' : 'Esta vez no alcanzó';
   const text = !counted
-    ? 'Ya rendiste este examen hoy (quizás en otra pestaña): mañana puedes volver a rendirlo.'
+    ? 'Ya rendiste este examen hoy (quizás en otra pestaña o en otro dispositivo): mañana puedes volver a rendirlo.'
     : passed
       ? `Ya puedes reclamar tu certificado de ${exam.trackName}.`
       : `Te faltaron ${plural(exam.pass - right, 'pregunta')} para aprobar. Lo que costó vuelve mañana al repaso, y mañana puedes volver a rendirlo.`;
@@ -1370,6 +1713,23 @@ function ExamResults({ spec, exam, result, right, total, seconds }: {
           <span><strong>{formatDuration(seconds)}</strong> de tiempo</span>
         </div>
         {passed && wrong > 0 && <p className="muted small">{plural(wrong, 'pregunta')} que no salió {wrong === 1 ? 'vuelve' : 'vuelven'} mañana al repaso.</p>}
+        {/* Cuántas salieron bien en cada mundo, sin las respuestas: el examen se vuelve a rendir (#413). */}
+        {byWorld.length > 1 && (
+          <ul className="daily-parts exam-worlds" aria-label="Cómo te fue en cada mundo">
+            {byWorld.map((w) => (
+              <li key={w.worldIndex}>
+                <span>
+                  <strong>{w.title}</strong>: {w.right} de {w.total}
+                </span>
+                {w === weakest && (
+                  <a className="btn ghost" href={hrefFor({ name: 'practice', trackId: exam.trackId, worldIndex: w.worldIndex })}>
+                    Practicar {w.title}
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
         <XpGain result={result} />
         <DayChips result={result} />
         <NewMedals result={result} />
@@ -1431,11 +1791,22 @@ function DailyResults({ spec, daily, result, outcome }: { spec: PlaySpec; daily:
         <NewMedals result={result} />
         <NewAchievements result={result} />
         <ShareBox text={dailyShareText(daily, outcome)} />
+        {!outcome.code && <DailyCodeInvite />}
         <div className="result-actions">
           <a className="btn primary big" href={spec.backHref}>{spec.backLabel}</a>
           <a className="btn ghost" href={hrefFor({ name: 'dojo' })}>Ir a Práctica</a>
         </div>
       </div>
     </main>
+  );
+}
+
+/** La invitación a la cuarta parte del reto, que es opcional: el reto de código, en JavaScript o en Python. */
+export function DailyCodeInvite() {
+  return (
+    <p className="daily-code-invite">
+      ¿Te quedan ganas? <a href={hrefFor({ name: 'dailyCode' })}>Resuelve el reto de código</a>: una función con cinco
+      pruebas, en JavaScript o en Python. Es opcional y da {DAILY_XP} XP más.
+    </p>
   );
 }

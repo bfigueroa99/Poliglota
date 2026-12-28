@@ -8,35 +8,24 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useGame } from '../../state';
 import { CodeBlock } from '../../ui/Code';
 import { Inline, Markdown } from '../../ui/Markdown';
-import { CodePane, ConsolePane, LangPicker, store, type ConsoleLine, type Mode } from '../codigo/Programa';
+import { CodePane, ConsolePane, LangPicker, LOADING_PYTHON, store, type ConsoleLine, type Mode } from '../codigo/Programa';
 import type { Lang } from '../codigo/run';
-import { startRun, type RunHandle } from '../codigo/runner-client';
+import type { RunHandle } from '../codigo/runner-client';
 import type { PuzzleProps } from '../types';
 import { analyze, type Comment } from './analyzer';
-import { expectedFor, type Batch, type CaseReport, type JudgeOutcome } from './judge';
+import { expectedFor, type Batch, type CaseReport } from './judge';
+import { BIG_LIMIT_MS, judgeKata, type Judged } from './judging';
 import { kataResult, LANG_NAMES, LANGS, OUTCOME_NAMES, rememberLang, rememberSubmission, solvedLangs, submissionsOf, type Attempt, type Submission } from './rules';
 import { starterFor } from './starters';
 import type { KataDef } from './types';
 import { showCall, showValue } from './values';
-import { countsAsFailed, verdictOf, verdictText, type Verdict } from './verdict';
+import { countsAsFailed, verdictText } from './verdict';
 import './banco.css';
-
-/** El tope de la prueba grande, sin contar lo que tarda en cargar Python. Una solución rápida tarda décimas. */
-export const BIG_LIMIT_MS = 4000;
 
 const LANG_MODES = LANGS.map((id) => ({ id: id as Mode, name: LANG_NAMES[id] }));
 const LANG_KEY = 'poliglota.banco.lang';
 const draftKey = (kataId: string, lang: Lang) => `poliglota.banco.${kataId}.${lang}`;
 const isLang = (v: string | null): v is Lang => (LANGS as readonly string[]).includes(v ?? '');
-
-/** Lo que muestra el panel de resultados después de una tanda. */
-interface Report {
-  batch: Batch;
-  verdict: Verdict;
-  cases: CaseReport[];
-  /** Si esta tanda resolvió la kata. */
-  solved: boolean;
-}
 
 export function Banco(props: PuzzleProps<KataDef>) {
   // Otra kata empieza de cero: el editor, la consola y los resultados.
@@ -44,7 +33,6 @@ export function Banco(props: PuzzleProps<KataDef>) {
 }
 
 function Kata({ puzzle: kata, onSolved }: PuzzleProps<KataDef>) {
-  const ids = useId();
   // Resuelta en otra visita (en cualquier dispositivo): las soluciones quedan abiertas, sin la advertencia.
   const { progress } = useGame();
   const [solvedBefore] = useState(() => Boolean(progress.puzzles?.[`banco/${kata.id}`]));
@@ -56,7 +44,7 @@ function Kata({ puzzle: kata, onSolved }: PuzzleProps<KataDef>) {
   const [phase, setPhase] = useState<'idle' | 'loading' | 'running'>('idle');
   const [running, setRunning] = useState<Batch | null>(null);
   const [lines, setLines] = useState<ConsoleLine[]>([]);
-  const [report, setReport] = useState<Report | null>(null);
+  const [report, setReport] = useState<Judged | null>(null);
   const [announce, setAnnounce] = useState('');
   const [solvedIn, setSolvedIn] = useState<Lang[]>(() => solvedLangs(kata.id));
   const [solvedHere, setSolvedHere] = useState(false);
@@ -96,7 +84,7 @@ function Kata({ puzzle: kata, onSolved }: PuzzleProps<KataDef>) {
   const say = (line: ConsoleLine) => setLines((ls) => [...ls, line]);
 
   /** Cierra una tanda: el panel, la consola, lo que se anuncia y, si cuenta, un envío fallido más. */
-  const conclude = (batch: Batch, verdict: Verdict, cases: CaseReport[], solved: boolean) => {
+  const conclude = ({ batch, verdict, cases, solved }: Judged) => {
     const name = lang === 'python' ? kata.pyFn : kata.fn;
     const text = solved ? '¡Aceptada! Pasó todas las pruebas.' : verdictText(verdict, batch, name);
     if (countsAsFailed(batch, verdict)) attempt.current = { ...attempt.current, failed: attempt.current.failed + 1 };
@@ -114,18 +102,16 @@ function Kata({ puzzle: kata, onSolved }: PuzzleProps<KataDef>) {
     run.current = null;
   };
 
-  const accept = (cases: CaseReport[], total: number) => {
-    const result = kataResult(attempt.current);
-    onSolved(result);
+  const accept = () => {
+    onSolved(kataResult(attempt.current));
     // La próxima vuelta (otro lenguaje, otra forma) empieza sin envíos fallidos; las soluciones vistas siguen vistas.
     attempt.current = { failed: 0, revealed: attempt.current.revealed };
     setSolvedIn(rememberLang(kata.id, lang));
     setSolvedHere(true);
     setComments(analyze(code, lang));
-    conclude('submit', { kind: 'passed', passed: total, total }, cases, true);
   };
 
-  const start = (batch: Batch) => {
+  const start = (batch: 'examples' | 'submit') => {
     if (phase !== 'idle') return;
     run.current?.cancel();
     setLines([]);
@@ -133,60 +119,18 @@ function Kata({ puzzle: kata, onSolved }: PuzzleProps<KataDef>) {
     setAnnounce('');
     setPhase('running');
     setRunning(batch);
-    const onLoading = () => {
-      setPhase('loading');
-      say({ kind: 'note', text: 'Cargando Python (unos 12 MB la primera vez; después queda en tu navegador)…' });
-    };
-    // Con las pruebas chicas, pasar el tope es casi siempre un bucle que no termina: se explica como error y no cuenta.
-    const onFailed = (message: string) => conclude(batch, { kind: 'error', message }, [], false);
-    const showOutput = (outcome: JudgeOutcome) => {
-      setLines((ls) => [...ls.filter((l) => l.kind !== 'note'), ...outcome.output]);
-    };
-    run.current = startRun(
-      'banco',
-      kata.id,
-      lang,
-      code,
-      {
-        loading: onLoading,
-        failed: onFailed,
-        done: (outcome) => {
-          showOutput(outcome);
-          const verdict = verdictOf(outcome);
-          if (batch === 'submit' && verdict.kind === 'passed' && kata.big) {
-            // Las chicas pasaron: falta la grande, en una corrida aparte con su propio tope.
-            say({ kind: 'note', text: `Pasaron las ${verdict.total} pruebas. Corre la prueba grande: ${kata.big.label}…` });
-            const smallCases = outcome.cases;
-            run.current = startRun(
-              'banco',
-              kata.id,
-              lang,
-              code,
-              {
-                loading: onLoading,
-                failed: (message, timedOut) =>
-                  timedOut ? conclude('big', { kind: 'slow', label: kata.big!.label }, smallCases, false) : conclude('big', { kind: 'error', message }, smallCases, false),
-                done: (big) => {
-                  showOutput(big);
-                  const v = verdictOf(big);
-                  if (v.kind === 'passed') accept([...smallCases, ...big.cases], smallCases.length + big.cases.length);
-                  else conclude('big', v.kind === 'wrong' ? { ...v, passed: smallCases.length, total: smallCases.length + 1 } : v, [...smallCases, ...big.cases], false);
-                },
-              },
-              {
-                data: 'big',
-                limitMs: BIG_LIMIT_MS,
-                timeoutMessage: `La prueba grande (${kata.big.label}) no terminó en ${BIG_LIMIT_MS / 1000} segundos.`,
-              },
-            );
-            return;
-          }
-          if (batch === 'submit' && verdict.kind === 'passed') accept(outcome.cases, verdict.total);
-          else conclude(batch, verdict, outcome.cases, false);
-        },
+    run.current = judgeKata(kata, lang, code, batch, {
+      loading: () => {
+        setPhase('loading');
+        say({ kind: 'note', text: LOADING_PYTHON });
       },
-      { data: batch },
-    );
+      output: (lines) => setLines((ls) => [...ls.filter((l) => l.kind !== 'note'), ...lines]),
+      note: say,
+      done: (judged) => {
+        if (judged.solved) accept();
+        conclude(judged);
+      },
+    });
   };
 
   const stop = () => {
@@ -211,40 +155,7 @@ function Kata({ puzzle: kata, onSolved }: PuzzleProps<KataDef>) {
     <div className="prg banco">
       {/* Dos columnas en pantallas anchas (banco.css): lo que se lee a un lado, lo que se escribe al otro. */}
       <div className="banco-side">
-      <div className="banco-brief">
-        <Markdown source={kata.story} syntax={lang === 'python' ? 'python' : 'javascript'} />
-        <ul className="banco-tags" aria-label="Temas">
-          {kata.tags.map((t) => (
-            <li key={t} className="pill">
-              {t}
-            </li>
-          ))}
-        </ul>
-        <section aria-labelledby={`${ids}-limits`}>
-          <h3 className="pane-title" id={`${ids}-limits`}>
-            Restricciones
-          </h3>
-          <ul className="banco-limits">
-            {kata.constraints.map((c) => (
-              <li key={c}>
-                <Inline text={c} />
-              </li>
-            ))}
-            {kata.big && (
-              <li>
-                Hay una prueba grande ({kata.big.label}) con un tope de {BIG_LIMIT_MS / 1000} segundos.
-              </li>
-            )}
-          </ul>
-        </section>
-        <Examples kata={kata} lang={lang} />
-        <details className="banco-hint">
-          <summary>Una pista</summary>
-          <p>
-            <Inline text={kata.hint} />
-          </p>
-        </details>
-      </div>
+      <KataBrief kata={kata} lang={lang} />
 
       {solvedIn.length > 0 && (
         <p className="banco-langs small">
@@ -304,6 +215,47 @@ function Kata({ puzzle: kata, onSolved }: PuzzleProps<KataDef>) {
   );
 }
 
+/** El enunciado, los temas, las restricciones, los ejemplos y la pista. */
+export function KataBrief({ kata, lang }: { kata: KataDef; lang: Lang }) {
+  const ids = useId();
+  return (
+    <div className="banco-brief">
+      <Markdown source={kata.story} syntax={lang === 'python' ? 'python' : 'javascript'} />
+      <ul className="banco-tags" aria-label="Temas">
+        {kata.tags.map((t) => (
+          <li key={t} className="pill">
+            {t}
+          </li>
+        ))}
+      </ul>
+      <section aria-labelledby={`${ids}-limits`}>
+        <h3 className="pane-title" id={`${ids}-limits`}>
+          Restricciones
+        </h3>
+        <ul className="banco-limits">
+          {kata.constraints.map((c) => (
+            <li key={c}>
+              <Inline text={c} />
+            </li>
+          ))}
+          {kata.big && (
+            <li>
+              Hay una prueba grande ({kata.big.label}) con un tope de {BIG_LIMIT_MS / 1000} segundos.
+            </li>
+          )}
+        </ul>
+      </section>
+      <Examples kata={kata} lang={lang} />
+      <details className="banco-hint">
+        <summary>Una pista</summary>
+        <p>
+          <Inline text={kata.hint} />
+        </p>
+      </details>
+    </div>
+  );
+}
+
 /** Los ejemplos del enunciado: la llamada y lo que tiene que devolver. */
 function Examples({ kata, lang }: { kata: KataDef; lang: Lang }) {
   const ids = useId();
@@ -358,7 +310,7 @@ function History({ history }: { history: Submission[] }) {
 const GROUP_NAMES: Record<CaseReport['group'], string> = { example: 'Ejemplo', hidden: 'Prueba oculta', big: 'Prueba grande' };
 
 /** El resultado de la última tanda: el veredicto, cada ejemplo con su ✓ o ✗ y el caso que falló, con todo su detalle. */
-function Results({ report, fnName }: { report: Report; fnName: string }) {
+export function Results({ report, fnName }: { report: Judged; fnName: string }) {
   const ids = useId();
   const { verdict, cases, batch, solved } = report;
   const examples = cases.filter((c) => c.group === 'example');

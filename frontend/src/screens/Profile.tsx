@@ -1,21 +1,31 @@
-// El perfil: nivel, estadísticas, la semana y el calendario de la racha, insignias del mes, logros, certificaciones,
+// El perfil: nivel, estadísticas, «Tu año en Políglota», la semana y el calendario de la racha, la racha con amigos, insignias del mes, logros, certificaciones,
+// «Lo que terminaste» (la línea de tiempo),
 // avance por pista, la vitrina («Tu estilo»: temas, mascotas y la tienda), el estante de medallas y los ajustes (meta diaria,
-// modo, sonido, exportar, importar y reiniciar).
+// modo, tamaño del texto, reducir movimiento, sonido, exportar, importar y reiniciar, y Python sin conexión).
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { ACHIEVEMENTS, currentStreak, dayOf, emptyProgress, playerLevel, setStreakGoal, trackStats, type Progress } from '../core/game';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { ACHIEVEMENTS, currentStreak, dayOf, emptyProgress, playerLevel, setDailyGoal, setStreakGoal, trackStats, type Progress } from '../core/game';
+import { chooseReading, readingOf, type ContrastChoice, type MotionChoice, type TextSize } from '../core/reading';
 import { goalChoices } from '../core/streakGoal';
 import { MONTHLY_TARGET, monthName, monthOf } from '../core/quests';
 import { parseProgress } from '../core/storage';
+import { seasonYear, yearSummary } from '../core/year';
+import { useDevice } from '../pwa/device';
 import { hrefFor, useGame, type SyncState } from '../state';
+import { KeyboardLayoutPicker } from '../ui/KeyboardLayoutPicker';
 import { applyColorMode, loadColorMode, saveColorMode, type ColorMode } from '../themes';
-import { Flame, ProgressBar, TrackBadge } from '../ui/common';
+import { Flame, FreeNote, ProgressBar, TrackBadge } from '../ui/common';
 import { StreakCalendar, WeekChart } from '../ui/History';
 import { AchievementIcon, Glyph } from '../ui/Icons';
 import { plural } from '../ui/plural';
 import { setSoundEnabled, soundEnabled } from '../ui/sound';
+import { DeleteAccount } from './profile/DeleteAccount';
+import { Friends } from './profile/Friends';
 import { MedalShelf } from './profile/MedalShelf';
+import { PythonOffline } from './profile/PythonOffline';
 import { Showcase } from './profile/Showcase';
+import { Timeline } from './profile/Timeline';
+import { YearCard } from './profile/YearCard';
 
 /** Las certificaciones ganadas, con el enlace a cada certificado. Sin ninguna, dónde se ganan. */
 function Certificates() {
@@ -44,10 +54,11 @@ function Certificates() {
   );
 }
 
-export function Profile() {
+export function Profile({ friendCode }: { friendCode?: string }) {
   const { progress, setProgress, tracks, user } = useGame();
   const [sound, setSound] = useState(soundEnabled);
   const [mode, setMode] = useState<ColorMode>(loadColorMode);
+  const reading = readingOf(progress.reading);
   const [note, setNote] = useState('');
   // Confirmaciones en la página (en algunos visores `window.confirm` no aparece): lo que espera un "sí".
   const [pending, setPending] = useState<{ kind: 'import'; data: Progress } | { kind: 'reset' } | null>(null);
@@ -67,6 +78,14 @@ export function Profile() {
   const month = monthOf(dayOf(new Date()));
   const badges = Object.entries(progress.monthly ?? {}).filter(([, m]) => m.badge).map(([k]) => k).sort().reverse();
   const thisMonth = progress.monthly?.[month]?.quests ?? 0;
+  // «Tu año»: sola en diciembre y enero; el resto del año, desde el calendario. Sin días jugados ese año, no aparece.
+  const season = seasonYear(dayOf(new Date()));
+  const summary = useMemo(() => yearSummary(progress, tracks, season.year), [progress, tracks, season.year]);
+  const [yearOpen, setYearOpen] = useState(false);
+  const yearTitle = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (yearOpen) yearTitle.current?.focus();
+  }, [yearOpen]);
 
   const exportData = () => {
     const blob = new Blob([JSON.stringify(progress, null, 2)], { type: 'application/json' });
@@ -125,10 +144,17 @@ export function Profile() {
         <div className="card stat-card"><strong>{legendary}</strong><span className="muted small">Niveles legendarios</span></div>
       </div>
 
+      {summary && (season.season || yearOpen) && <YearCard ref={yearTitle} summary={summary} partial={!season.season} />}
+
       <div className="history-grid">
         <WeekChart progress={progress} />
-        <StreakCalendar progress={progress} />
+        <StreakCalendar
+          progress={progress}
+          openYear={summary && !season.season && !yearOpen ? { label: `Ver tu ${season.year} en Políglota`, onOpen: () => setYearOpen(true) } : undefined}
+        />
       </div>
+
+      <Friends invitedWith={friendCode} />
 
       <h2 className="section-title">Insignias del mes <span className="muted small">{badges.length}</span></h2>
       <div className="card badges">
@@ -165,6 +191,8 @@ export function Profile() {
       </div>
 
       <Certificates />
+
+      <Timeline />
       </div>
 
       <div className="profile-side">
@@ -195,7 +223,7 @@ export function Profile() {
           <span>Meta diaria</span>
           <select
             value={progress.dailyGoal}
-            onChange={(e) => setProgress((p) => ({ ...p, dailyGoal: Number(e.target.value) }))}
+            onChange={(e) => setProgress((p) => setDailyGoal(p, Number(e.target.value), new Date()))}
           >
             {/* Los mismos nombres que en la bienvenida (Home.tsx). */}
             <option value={20}>Relajada · 20 XP</option>
@@ -222,6 +250,51 @@ export function Profile() {
             <option value="dark">Oscuro</option>
           </select>
         </label>
+        {/* Los de lectura viajan con el progreso (core/reading.ts): quien necesita letra grande la quiere en todos sus
+            dispositivos. */}
+        <label className="setting">
+          <span>Tamaño del texto</span>
+          <select
+            value={reading.size}
+            onChange={(e) => {
+              const size = e.target.value as TextSize;
+              setProgress((p) => ({ ...p, reading: chooseReading(p.reading, { size }, new Date()) }));
+            }}
+          >
+            <option value="normal">Normal</option>
+            <option value="large">Grande</option>
+            <option value="xlarge">Muy grande</option>
+          </select>
+        </label>
+        <label className="setting">
+          <span>Reducir movimiento</span>
+          <select
+            value={reading.motion}
+            onChange={(e) => {
+              const motion = e.target.value as MotionChoice;
+              setProgress((p) => ({ ...p, reading: chooseReading(p.reading, { motion }, new Date()) }));
+            }}
+          >
+            <option value="auto">Según el sistema</option>
+            <option value="reduce">Sí</option>
+            <option value="full">No</option>
+          </select>
+        </label>
+        <label className="setting">
+          <span>Alto contraste</span>
+          <select
+            value={reading.contrast}
+            onChange={(e) => {
+              const contrast = e.target.value as ContrastChoice;
+              setProgress((p) => ({ ...p, reading: chooseReading(p.reading, { contrast }, new Date()) }));
+            }}
+          >
+            <option value="auto">Según el sistema</option>
+            <option value="more">Sí</option>
+            <option value="normal">No</option>
+          </select>
+        </label>
+        <KeyboardLayoutPicker />
         <label className="setting">
           <span>Sonidos</span>
           <input
@@ -233,6 +306,8 @@ export function Profile() {
             }}
           />
         </label>
+        {/* Antes de «Tus datos»: la nota de lo que no se cobra (FreeNote) va pegada a esos botones, al final. */}
+        <PythonOffline />
         <div className="setting">
           <span>Tus datos <span className="muted small">{user ? '(en este navegador y en tu cuenta)' : '(se guardan solo en este navegador)'}</span></span>
           <span className="setting-actions">
@@ -306,6 +381,14 @@ export function Profile() {
           </div>
         )}
         {note && <p className="muted small" role="status">{note}</p>}
+        <p className="muted small">
+          Políglota se juega también sin conexión, y se puede instalar desde el menú del navegador (en los que lo
+          permiten). En iPhone y iPad, la app instalada guarda su progreso aparte del de Safari: para tenerlo en las dos,
+          entra a tu cuenta en ambas, o expórtalo en una e impórtalo en la otra.
+        </p>
+        {/* Lo que Políglota no cobra (issue #164), bajo «Tus datos» y su Exportar; después de la confirmación y del aviso,
+            para que esos queden pegados al botón que los abrió. */}
+        <FreeNote />
       </div>
       </div>
       </div>
@@ -324,11 +407,13 @@ const SYNC_LABEL: Record<SyncState, string> = {
 /** La cuenta: entrar, crearla o cerrar sesión. Sin servidor, explica que el progreso vive en el navegador. */
 function AccountCard() {
   const { online, checking, user, lastAccount, sync, login, register, logout } = useGame();
+  const { offline } = useDevice();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
-  // Lo que espera al servidor: el aviso de estado dice cuál («Entrando…», «Creando la cuenta…» o «Cerrando sesión…»).
-  const [busy, setBusy] = useState<'login' | 'register' | 'logout' | null>(null);
+  // Lo que espera al servidor: el aviso de estado dice cuál («Entrando…», «Creando la cuenta…», «Cerrando sesión…» o
+  // «Borrando la cuenta…»).
+  const [busy, setBusy] = useState<'login' | 'register' | 'logout' | 'delete' | null>(null);
   // Al entrar o crear la cuenta desde aquí, el formulario se desmonta: el foco pasa a la línea de la sesión iniciada,
   // que el lector lee, en vez de caer al <body>. Una sesión que ya estaba al abrir el perfil no se lleva el foco.
   const [entered, setEntered] = useState(false);
@@ -342,17 +427,23 @@ function AccountCard() {
   }, [entered, user]);
   // Al cerrar sesión, «Cerrar sesión» se desmonta: el foco pasa al título de la tarjeta, en vez de caer al <body>, y el
   // Tab siguiente llega a «Usuario». El aviso de estado dice que la sesión se cerró.
-  const [left, setLeft] = useState(false);
+  // Lo mismo al borrar la cuenta: `left` dice qué aviso va.
+  const [left, setLeft] = useState<'' | 'Sesión cerrada.' | 'Cuenta borrada.'>('');
   // El aviso se escribe en el render siguiente al que monta el formulario: una región que nace con su texto casi
   // nunca se anuncia, una que ya estaba vacía y cambia, sí.
-  const [closedNote, setClosedNote] = useState(false);
+  const [closedNote, setClosedNote] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!left || user) return;
-    setLeft(false);
-    setClosedNote(true);
     const active = document.activeElement;
     if (!active || active === document.body) heading.current?.focus();
+    // En otra tarea, y no aquí: si algo más del perfil cambia a la vez (la racha con amigos se va con la sesión), React
+    // corre este efecto y el render siguiente en el mismo commit, y la región nacería con su texto.
+    const id = window.setTimeout(() => {
+      setLeft('');
+      setClosedNote(left);
+    });
+    return () => window.clearTimeout(id);
   }, [left, user]);
 
   if (checking) {
@@ -371,8 +462,9 @@ function AccountCard() {
         <p className="muted">Tu progreso vive en este navegador. Para no perderlo, expórtalo en Ajustes.</p>
         {lastAccount && (
           <p className="muted">
-            Sin conexión con el servidor: se suma a la cuenta de <strong>{lastAccount}</strong> la próxima vez que abras la
-            app con conexión (o al volver a entrar, si la sesión venció).
+            Sin conexión con el servidor: se suma a la cuenta de <strong>{lastAccount}</strong>{' '}
+            {offline ? 'cuando vuelva la conexión' : 'la próxima vez que abras la app con conexión'} (o al volver a entrar, si
+            la sesión venció).
           </p>
         )}
       </section>
@@ -405,22 +497,28 @@ function AccountCard() {
             const errs = await logout();
             setBusy(null);
             if (errs) setErrors(errs);
-            else setLeft(true);
+            else setLeft('Sesión cerrada.');
           }}
         >
           Cerrar sesión
         </button>
         {/* Siempre en la tarjeta, vacío mientras no espera, como el del formulario: el lector anuncia el cambio. */}
         <p className="muted small account-status" role="status">
-          {busy === 'logout' ? 'Cerrando sesión…' : ''}
+          {busy === 'logout' ? 'Cerrando sesión…' : busy === 'delete' ? 'Borrando la cuenta…' : ''}
         </p>
+        <DeleteAccount
+          username={user.username}
+          busy={busy !== null}
+          onBusy={(b) => setBusy(b ? 'delete' : null)}
+          onDeleted={() => setLeft('Cuenta borrada.')}
+        />
       </section>
     );
   }
 
   const submit = async (kind: 'login' | 'register') => {
     if (busy) return;
-    setClosedNote(false);
+    setClosedNote('');
     // Sin el aviso de antes: si el servidor repite el mismo error, el aviso vuelve a aparecer y el lector lo lee.
     setErrors([]);
     setBusy(kind);
@@ -477,7 +575,7 @@ function AccountCard() {
         </div>
         {/* Siempre en la página, vacío mientras no espera: un lector anuncia lo que cambia en una región que ya existía. */}
         <p className="muted small account-status" role="status">
-          {busy === 'login' ? 'Entrando…' : busy === 'register' ? 'Creando la cuenta…' : closedNote ? 'Sesión cerrada.' : ''}
+          {busy === 'login' ? 'Entrando…' : busy === 'register' ? 'Creando la cuenta…' : closedNote}
         </p>
       </form>
     </section>

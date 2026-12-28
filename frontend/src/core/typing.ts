@@ -35,12 +35,22 @@ export interface TypingState {
   lastAt: number | null;
   /** Lo de este texto, por tecla (ver `addKeyStats` para acumularlo). */
   keys: KeyStats;
+  /**
+   * Lo mismo para los espacios y los saltos de línea de este texto. Va aparte porque no entra a las teclas débiles
+   * (se pulsan con el pulgar o el meñique y no se practican con palabras), pero el resultado del texto sí los muestra.
+   */
+  spaces: KeyStats;
+  /**
+   * El tiempo de cada acierto cronometrado de este texto, en ms y con el tope de `MAX_KEY_MS`, en orden. Cuenta
+   * también los espacios y los saltos de línea, que no tienen estadística de tecla pero sí marcan el ritmo.
+   */
+  intervals: number[];
 }
 
 export const DEFAULT_MIN_ACCURACY = 0.95;
 
 export function startTyping(): TypingState {
-  return { pos: 0, keystrokes: 0, errors: 0, lastError: false, startedAt: null, finishedAt: null, lastAt: null, keys: {} };
+  return { pos: 0, keystrokes: 0, errors: 0, lastError: false, startedAt: null, finishedAt: null, lastAt: null, keys: {}, spaces: {}, intervals: [] };
 }
 
 /**
@@ -55,7 +65,11 @@ export function typeKey(state: TypingState, text: string, ch: string, now: numbe
   const pos = ok ? state.pos + 1 : state.pos;
   // Se cronometra un acierto que sigue a otro: el que corrige un error mide la corrección, no la velocidad.
   const timed = state.lastAt !== null && !state.lastError;
-  const keys = /\s/.test(expected) ? state.keys : { ...state.keys, [expected]: countKey(state.keys[expected], ok, timed, now - (state.lastAt ?? now)) };
+  const elapsed = now - (state.lastAt ?? now);
+  const space = /\s/.test(expected);
+  const keys = space ? state.keys : { ...state.keys, [expected]: countKey(state.keys[expected], ok, timed, elapsed) };
+  const spaces = space ? { ...state.spaces, [expected]: countKey(state.spaces[expected], ok, timed, elapsed) } : state.spaces;
+  const intervals = ok && timed ? [...state.intervals, clampMs(elapsed)] : state.intervals;
   return {
     pos,
     keystrokes: state.keystrokes + 1,
@@ -65,14 +79,125 @@ export function typeKey(state: TypingState, text: string, ch: string, now: numbe
     finishedAt: pos === text.length ? now : null,
     lastAt: now,
     keys,
+    spaces,
+    intervals,
   };
 }
+
+/**
+ * Lo que va de un texto a medias, para seguirlo igual si la página se recarga (#240): sin eso, recargar antes de
+ * terminar lo empezaba con los errores y el reloj en cero, y quedar bajo la meta se esquivaba. Sin las horas de
+ * `performance.now`, que una recarga reinicia: el tiempo va como lo que se llevaba de la primera tecla a la última.
+ */
+export interface TypingDraft {
+  /** Qué texto era (`textId`): si el contenido cambió entre medio, lo guardado no se sigue. */
+  text: string;
+  pos: number;
+  keystrokes: number;
+  errors: number;
+  elapsedMs: number;
+  keys: KeyStats;
+  spaces: KeyStats;
+  intervals: number[];
+}
+
+/** Una huella corta del texto (FNV-1a de 32 bits, en base 36): basta para notar que el texto ya no es el mismo. */
+export function textId(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `${text.length.toString(36)}-${h.toString(36)}`;
+}
+
+/** Lo que va del texto, o null si todavía no se tipea nada o ya se terminó. El tiempo, en ms enteros: `performance.now`
+ * trae decimales. */
+export function typingDraft(state: TypingState, text: string): TypingDraft | null {
+  if (state.startedAt === null || state.lastAt === null || state.finishedAt !== null) return null;
+  const { pos, keystrokes, errors, keys, spaces, intervals } = state;
+  return { text: textId(text), pos, keystrokes, errors, elapsedMs: Math.max(0, Math.round(state.lastAt - state.startedAt)), keys, spaces, intervals };
+}
+
+/** Lo más que suma al reloj de un texto la pausa de una recarga: una partida retomada horas después no queda con unas
+ * PPM ridículas, y una pausa así ya deja el texto muy lejos de cualquier meta. */
+export const MAX_RELOAD_PAUSE_MS = 5 * 60 * 1000;
+
+/**
+ * Lo que va del texto, con la pausa desde que se guardó (la última tecla) hasta que se retoma. Sin ella, recargar era
+ * una pausa gratis: el reloj seguía desde la última tecla y las PPM subían.
+ */
+export function afterPause(draft: TypingDraft, pausedMs: number): TypingDraft {
+  const pause = Math.min(MAX_RELOAD_PAUSE_MS, Math.max(0, Math.round(pausedMs)));
+  return { ...draft, elapsedMs: draft.elapsedMs + pause };
+}
+
+/** Los números de lo que va del texto, como si se hubiera parado en la última tecla. */
+export function draftStats(draft: TypingDraft): TypingStats {
+  return typingStats(resumeTyping(draft, 0), 0);
+}
+
+/**
+ * Si el texto todavía puede llegar a la precisión de la meta: cada error ya cuenta, y en el mejor caso lo que falta
+ * sale sin errores (la precisión, entonces, es el largo del texto sobre el largo más los errores).
+ */
+export function canReachAccuracy(draft: Pick<TypingDraft, 'errors'>, ex: Pick<TypingExercise, 'text' | 'minAccuracy'>): boolean {
+  const n = ex.text.length;
+  return n / (n + draft.errors) >= (ex.minAccuracy ?? DEFAULT_MIN_ACCURACY);
+}
+
+/**
+ * Sigue un texto a medias con el reloj de ahora. La tecla siguiente no se cronometra (como la que corrige un error):
+ * mide la vuelta, no la velocidad. La pausa hasta ella sí corre, como cualquier pausa.
+ */
+export function resumeTyping(draft: TypingDraft, now: number): TypingState {
+  const { pos, keystrokes, errors, keys, spaces, intervals } = draft;
+  return { pos, keystrokes, errors, keys, spaces, intervals, lastError: false, startedAt: now - draft.elapsedMs, finishedAt: null, lastAt: null };
+}
+
+const MAX_DRAFT_KEYS = 400;
+
+/** Lee lo que va de un texto guardado; null si no lo es o si no cuadra consigo mismo. */
+export function parseTypingDraft(v: unknown): TypingDraft | null {
+  if (!v || typeof v !== 'object') return null;
+  const d = v as Record<string, unknown>;
+  const count = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= 1e9;
+  if (typeof d.text !== 'string' || !/^[a-z0-9]{1,8}-[a-z0-9]{1,7}$/.test(d.text)) return null;
+  if (!count(d.pos) || !count(d.keystrokes) || !count(d.errors) || !count(d.elapsedMs)) return null;
+  // Cada tecla avanza un carácter o es un error.
+  if (d.keystrokes === 0 || d.errors > d.keystrokes || d.pos !== d.keystrokes - d.errors) return null;
+  const ms = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0;
+  const stats = (x: unknown): KeyStats | null => {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+    const entries = Object.entries(x as Record<string, unknown>);
+    if (entries.length > MAX_DRAFT_KEYS) return null;
+    const out: KeyStats = {};
+    for (const [k, s] of entries) {
+      // Una clave es un carácter esperado del texto (una unidad de UTF-16, como `text[pos]`).
+      if (k.length !== 1 || !s || typeof s !== 'object') return null;
+      const { hits, misses, ms: t, timed } = s as Record<string, unknown>;
+      if (!ms(hits) || !ms(misses) || !ms(t) || !ms(timed)) return null;
+      out[k] = { hits, misses, ms: t, timed };
+    }
+    return out;
+  };
+  const keys = stats(d.keys);
+  const spaces = stats(d.spaces);
+  if (!keys || !spaces) return null;
+  // Cada tecla quedó anotada una vez, como acierto o como error, en el carácter que tocaba.
+  const all = [...Object.values(keys), ...Object.values(spaces)];
+  if (all.reduce((n, k) => n + k.hits, 0) !== d.pos || all.reduce((n, k) => n + k.misses, 0) !== d.errors) return null;
+  if (!Array.isArray(d.intervals) || d.intervals.length > d.pos || !d.intervals.every((x) => ms(x) && x <= MAX_KEY_MS)) return null;
+  return { text: d.text, pos: d.pos, keystrokes: d.keystrokes, errors: d.errors, elapsedMs: d.elapsedMs, keys, spaces, intervals: [...(d.intervals as number[])] };
+}
+
+const clampMs = (ms: number) => Math.min(MAX_KEY_MS, Math.max(0, ms));
 
 function countKey(prev: KeyStat | undefined, ok: boolean, timed: boolean, elapsed: number): KeyStat {
   const s = prev ?? { hits: 0, misses: 0, ms: 0, timed: 0 };
   if (!ok) return { ...s, misses: s.misses + 1 };
   if (!timed) return { ...s, hits: s.hits + 1 };
-  return { hits: s.hits + 1, misses: s.misses, ms: s.ms + Math.min(MAX_KEY_MS, Math.max(0, elapsed)), timed: s.timed + 1 };
+  return { hits: s.hits + 1, misses: s.misses, ms: s.ms + clampMs(elapsed), timed: s.timed + 1 };
 }
 
 export interface TypingStats {
@@ -239,4 +364,144 @@ export function weakKeyText(keys: readonly string[], texts: readonly string[], s
     length += added;
   }
   return words.join(' ');
+}
+
+// ── Marcas personales de la práctica libre ────────────────────────────────────
+
+/**
+ * Los tipos de texto de la mecanografía libre, cada uno con su marca: no se compara la prosa con el código, que se
+ * escribe más lento.
+ */
+export const PRACTICE_MODES = ['palabras', 'codigo', 'propio', 'debiles'] as const;
+export type PracticeMode = (typeof PRACTICE_MODES)[number];
+
+export const PRACTICE_MODE_LABELS: Record<PracticeMode, string> = {
+  palabras: 'Palabras',
+  codigo: 'Código',
+  propio: 'Tus textos',
+  debiles: 'Teclas débiles',
+};
+
+/** El mundo de la pista de mecanografía cuyos textos son código. */
+export const CODE_WORLD = 'para-programadores';
+
+/** La mejor carrera de un tipo de texto: PPM entero y precisión de 0 a 1 (dos decimales). */
+export interface TypingRecord {
+  wpm: number;
+  accuracy: number;
+}
+
+export type TypingRecords = Partial<Record<PracticeMode, TypingRecord>>;
+
+/** Una marca premia escribir bien rápido, no rápido a secas: con menos precisión que esto, no cuenta. */
+export const RECORD_MIN_ACCURACY = DEFAULT_MIN_ACCURACY;
+/** Con menos caracteres, un texto se escribe de un tirón y la cifra no dice nada del ritmo. */
+export const RECORD_MIN_CHARS = 20;
+
+export type RecordOutcome =
+  /** La primera marca de ese tipo de texto. */
+  | { kind: 'first'; record: TypingRecord }
+  /** Mejor que la anterior: más PPM, o los mismos con más precisión. */
+  | { kind: 'beaten'; record: TypingRecord; previous: TypingRecord }
+  /** Contaba, pero no la superó. */
+  | { kind: 'kept'; record: TypingRecord; attempt: TypingRecord }
+  /** No cuenta para la marca: le faltó precisión, o el texto es muy corto. */
+  | { kind: 'inaccurate'; attempt: TypingRecord }
+  | { kind: 'short' };
+
+/**
+ * Compara una carrera terminada con la marca de su tipo de texto. Devuelve las marcas con la nueva (si la hubo) y
+ * qué pasó, para decirlo. Las cifras se comparan como se muestran (PPM entero, precisión en %): una marca nueva se ve
+ * mayor que la anterior.
+ */
+export function recordAttempt(
+  records: TypingRecords,
+  mode: PracticeMode,
+  stats: Pick<TypingStats, 'wpm' | 'accuracy'>,
+  textLength: number,
+): { records: TypingRecords; outcome: RecordOutcome } {
+  if (textLength < RECORD_MIN_CHARS || stats.wpm <= 0) return { records, outcome: { kind: 'short' } };
+  const attempt: TypingRecord = { wpm: Math.round(stats.wpm), accuracy: Math.round(stats.accuracy * 100) / 100 };
+  if (attempt.accuracy < RECORD_MIN_ACCURACY) return { records, outcome: { kind: 'inaccurate', attempt } };
+  const previous = records[mode];
+  if (!previous) return { records: { ...records, [mode]: attempt }, outcome: { kind: 'first', record: attempt } };
+  const better = attempt.wpm > previous.wpm || (attempt.wpm === previous.wpm && attempt.accuracy > previous.accuracy);
+  if (!better) return { records, outcome: { kind: 'kept', record: previous, attempt } };
+  return { records: { ...records, [mode]: attempt }, outcome: { kind: 'beaten', record: attempt, previous } };
+}
+
+// ── El resultado de un texto: mapa de calor y consistencia (issue #177) ───────
+
+/** Tiempos que necesita la consistencia: con menos, una sola tecla lenta la mueve demasiado. */
+export const MIN_CONSISTENCY_SAMPLES = 10;
+
+/**
+ * Qué tan parejo fue el ritmo de un texto, de 0 a 1: 1 menos la variación relativa (desviación estándar sobre la
+ * media) del tiempo entre aciertos, sin bajar de 0. Con todas las teclas al mismo ritmo da 1; si la desviación es
+ * la mitad de la media, 0,5. Es la idea de la consistencia de Monkeytype, con la fórmula más simple de explicar.
+ * null si hay menos de `MIN_CONSISTENCY_SAMPLES` tiempos o todos son 0.
+ */
+export function typingConsistency(intervals: readonly number[]): number | null {
+  if (intervals.length < MIN_CONSISTENCY_SAMPLES) return null;
+  const mean = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+  if (mean <= 0) return null;
+  const variance = intervals.reduce((a, b) => a + (b - mean) ** 2, 0) / intervals.length;
+  return Math.max(0, 1 - Math.sqrt(variance) / mean);
+}
+
+/** En un texto, una tecla es lenta si su tiempo medio es esto veces el de todas las teclas del texto. */
+export const SLOW_FACTOR = 1.5;
+
+export type KeyHeatLevel = 'miss' | 'slow' | 'ok';
+
+export interface KeyHeat {
+  key: string;
+  /** `miss` si se falló alguna vez; si no, `slow` si fue lenta; si no, `ok`. */
+  level: KeyHeatLevel;
+  misses: number;
+  /** Tiempo medio de sus aciertos cronometrados, en ms; null si no tuvo ninguno. */
+  meanMs: number | null;
+}
+
+/**
+ * Cada tecla de un texto con cómo le fue: primero las que se fallaron (más errores primero), después las lentas
+ * (la más lenta primero) y al final las demás, en orden alfabético. Recibe también los espacios y saltos de línea
+ * (`TypingState.spaces`), que sí se fallan. A diferencia de `weakKeys`, mira un solo texto
+ * y no pide un mínimo de muestras: dice qué pasó en este, no cuál es la tendencia.
+ */
+export function keyHeatmap(keys: KeyStats): KeyHeat[] {
+  const entries = Object.entries(keys);
+  let ms = 0;
+  let timed = 0;
+  for (const [, s] of entries) {
+    ms += s.ms;
+    timed += s.timed;
+  }
+  const avgMs = timed > 0 ? ms / timed : 0;
+  const rank: Record<KeyHeatLevel, number> = { miss: 0, slow: 1, ok: 2 };
+  return entries
+    .map(([key, s]): KeyHeat => {
+      const meanMs = s.timed > 0 ? s.ms / s.timed : null;
+      const slow = meanMs !== null && avgMs > 0 && meanMs >= SLOW_FACTOR * avgMs;
+      return { key, level: s.misses > 0 ? 'miss' : slow ? 'slow' : 'ok', misses: s.misses, meanMs };
+    })
+    .sort(
+      (a, b) =>
+        rank[a.level] - rank[b.level] ||
+        (a.level === 'miss' ? b.misses - a.misses : 0) ||
+        (a.level === 'slow' ? (b.meanMs ?? 0) - (a.meanMs ?? 0) : 0) ||
+        a.key.localeCompare(b.key, 'es'),
+    );
+}
+
+/**
+ * Lo principal del resultado de un texto en una frase, para anunciarlo a un lector de pantalla al terminar (la figura
+ * aparece con el campo ya bloqueado): «Consistencia 17 %. 1 tecla con errores.». La usan el nivel, la práctica libre y
+ * la carrera contra el fantasma.
+ */
+export function heatSummary(state: Pick<TypingState, 'keys' | 'spaces' | 'intervals'>): string {
+  const consistency = typingConsistency(state.intervals);
+  const misses = keyHeatmap({ ...state.keys, ...state.spaces }).filter((h) => h.level === 'miss').length;
+  const keys = misses === 0 ? 'Sin teclas con errores' : `${misses} ${misses === 1 ? 'tecla' : 'teclas'} con errores`;
+  return `Consistencia ${consistency === null ? 'sin medir' : `${Math.round(consistency * 100)} %`}. ${keys}.`;
 }

@@ -107,6 +107,15 @@ export class Puzzles {
     await this.page.getByRole('button', { name: 'Enviar' }).click();
   }
 
+  /** Las Ramas de Git: los comandos, uno por uno. */
+  async ramas(comandos: readonly string[]): Promise<void> {
+    const campo = this.page.getByRole('textbox', { name: 'Tu comando' });
+    for (const c of comandos) {
+      await campo.fill(c);
+      await campo.press('Enter');
+    }
+  }
+
   /** Una Transmisión: las respuestas de cada parte escritas a mano, como las traería alguien de su computador. */
   async transmision(respuestas: readonly string[]): Promise<void> {
     for (const [i, r] of respuestas.entries()) {
@@ -114,6 +123,21 @@ export class Puzzles {
       await campo.fill(r);
       await campo.press('Enter');
     }
+  }
+
+  /** Un caso del Misterio SQL: la consulta que lo resuelve, su fila a la vista y la acusación. */
+  async misterio(caso: { solution: string; answer: string }): Promise<void> {
+    // Se espera el resultado de esta consulta, no el de una anterior que siga a la vista: por el contador.
+    const contador = this.page.getByText(/^Ctrl\+Enter también la corre\./);
+    const antes = Number(/Llevas (\d+)/.exec((await contador.textContent()) ?? '')?.[1] ?? 0);
+    await this.page.getByRole('textbox', { name: 'Tu consulta (SQL)' }).fill(caso.solution);
+    await this.page.getByRole('button', { name: 'Ejecutar' }).click();
+    // SQLite se carga la primera vez (unos 700 kB del mismo servidor).
+    await expect(contador).toContainText(`Llevas ${antes + 1} consulta`, { timeout: 15_000 });
+    await expect(this.page.getByRole('cell', { name: caso.answer, exact: true }).first()).toBeVisible();
+    const campo = this.page.getByRole('textbox', { name: '¿Quién fue? Escribe su nombre completo' });
+    await campo.fill(caso.answer);
+    await campo.press('Enter');
   }
 
   /** La entrada de este dispositivo en una Transmisión, como se ve desplegada. */

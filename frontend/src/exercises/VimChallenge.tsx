@@ -3,11 +3,11 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { VimExercise } from '../core/types';
-import { KeySequence } from '../ui/common';
+import { Keycap, KeySequence, keyLabel } from '../ui/common';
 import { plural } from '../ui/plural';
 import type { Vim } from '../vim/engine';
 import { keyAllowed, vimGoalReached } from '../vim/goal';
-import { parseKeys } from '../vim/keys';
+import { parseKeys, splitKeys } from '../vim/keys';
 import { VimEditor } from '../vim/VimEditor';
 
 export interface VimSolved {
@@ -23,6 +23,8 @@ interface Props {
   /** Lo que cuesta ver la solución, para decirlo en el botón (sin vidas, no cuesta nada). */
   giveUpCost?: string;
   showSolution: boolean;
+  /** La barra del editor no cambia de alto con el foco (ver `steadyHint` en VimEditor). */
+  steadyHint?: boolean;
 }
 
 /** El veredicto de un reto resuelto, contra su par: lo dicen el nivel y la práctica libre con las mismas palabras. */
@@ -33,11 +35,15 @@ export function vimVerdict(keys: number, ex: VimExercise, gaveUp: boolean): stri
   return `Resuelto en ${plural(keys, 'tecla')}; el par es ${ex.par}: ¿ves un camino más corto?`;
 }
 
-export function VimChallenge({ ex, locked, onSolved, onGiveUp, giveUpCost, showSolution }: Props) {
+export function VimChallenge({ ex, locked, onSolved, onGiveUp, giveUpCost, showSolution, steadyHint }: Props) {
   const [reset, setReset] = useState(0);
   const [flash, setFlash] = useState(0);
   const [current, setCurrent] = useState(ex.start);
   const solvedRef = useRef(false);
+  // Las teclas con que se resolvió, y si la solución ya estaba a la vista: solo sin verla vale compararlas.
+  const [run, setRun] = useState<{ keys: string[]; sawSolution: boolean } | null>(null);
+  const showSolutionRef = useRef(showSolution);
+  showSolutionRef.current = showSolution;
 
   const accept = useCallback((v: Vim, key: string) => keyAllowed(v, ex, key), [ex]);
   const onKey = useCallback(
@@ -45,6 +51,7 @@ export function VimChallenge({ ex, locked, onSolved, onGiveUp, giveUpCost, showS
       setCurrent(v.text);
       if (!solvedRef.current && vimGoalReached(v, ex)) {
         solvedRef.current = true;
+        setRun({ keys: [...v.typed], sawSolution: showSolutionRef.current });
         onSolved({ keys: v.keyCount });
       }
     },
@@ -88,6 +95,7 @@ export function VimChallenge({ ex, locked, onSolved, onGiveUp, giveUpCost, showS
             description={description}
             onReject={() => setFlash((n) => n + 1)}
             touchKeys={ex.allowed ? [...ex.allowed, 'Esc'] : undefined}
+            steadyHint={steadyHint}
           />
         </div>
         {targetLines && (
@@ -131,11 +139,58 @@ export function VimChallenge({ ex, locked, onSolved, onGiveUp, giveUpCost, showS
           )}
         </div>
       )}
-      {showSolution && (
+      {showSolution && run && !run.sawSolution && run.keys.length > ex.par ? (
+        <KeyComparison mine={run.keys} solution={solutionKeys} />
+      ) : showSolution && (
         <div className="solution-box">
           <span>Una solución:</span> <KeySequence keys={solutionKeys} />
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Resuelto sobre el par: tus teclas sobre las de una solución, con lo que difiere marcado en las dos filas y una
+ * frase que dice dónde se separan (la marca no depende solo del color, y el lector de pantalla oye la frase).
+ */
+function KeyComparison({ mine, solution }: { mine: string[]; solution: string[] }) {
+  const { prefix, suffix } = splitKeys(mine, solution);
+  const mineSplit = mine.slice(prefix, mine.length - suffix);
+  const solutionSplit = solution.slice(prefix, solution.length - suffix);
+  // Con los mismos nombres que las teclas dibujadas y separadas por espacios: en notación de Vim un espacio sería un
+  // hueco invisible entre las comillas, y un lector de pantalla leería «<Esc>» como «menor que Esc mayor que».
+  const say = (keys: string[]) => keys.map(keyLabel).join(' ');
+  const where = `Se separan en la tecla ${prefix + 1}: `;
+  const summary = solutionSplit.length
+    ? `${where}donde tú usaste «${say(mineSplit)}» (${plural(mineSplit.length, 'tecla')}), la solución usa «${say(solutionSplit)}» (${plural(solutionSplit.length, 'tecla')}).`
+    : `${where}la solución es lo mismo sin «${say(mineSplit)}» (${plural(mineSplit.length, 'tecla')} de más).`;
+  return (
+    <div className="solution-box key-compare" role="group" aria-label="Tus teclas junto a una solución">
+      <div className="key-compare-row">
+        <span className="key-compare-label">Tus teclas ({mine.length})</span>
+        <SplitSequence keys={mine} prefix={prefix} suffix={suffix} />
+      </div>
+      <div className="key-compare-row">
+        <span className="key-compare-label">Una solución ({solution.length})</span>
+        <SplitSequence keys={solution} prefix={prefix} suffix={suffix} />
+      </div>
+      <p className="key-compare-note">{summary}</p>
+    </div>
+  );
+}
+
+function SplitSequence({ keys, prefix, suffix }: { keys: string[]; prefix: number; suffix: number }) {
+  const middle = keys.slice(prefix, keys.length - suffix);
+  return (
+    <span className="key-seq">
+      {keys.slice(0, prefix).map((k, i) => <Keycap key={`a${i}`} k={k} />)}
+      {middle.length > 0 && (
+        <span className="key-split">
+          {middle.map((k, i) => <Keycap key={`b${i}`} k={k} />)}
+        </span>
+      )}
+      {keys.slice(keys.length - suffix).map((k, i) => <Keycap key={`c${i}`} k={k} />)}
+    </span>
   );
 }

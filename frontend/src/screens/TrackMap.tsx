@@ -27,6 +27,7 @@ import { Inline } from '../ui/Markdown';
 import { plural } from '../ui/plural';
 import { hrefFor, useGame, useTrack } from '../state';
 import { MasteryMeter, ProgressBar, Stars, TrackBadge } from '../ui/common';
+import { motionReduced } from '../ui/reading';
 
 // Un zigzag suave: cada nodo se corre a un lado según su posición en la pista. El trazo del mapa une cada nodo con el
 // anterior del mismo mundo, así que la fila también sabe dónde quedó ese.
@@ -86,6 +87,9 @@ export function TrackMap({ trackId }: { trackId: string }) {
                 <a className="guide-link" href={hrefFor({ name: 'guide', trackId: track.id, worldIndex: wi })}>
                   <Glyph name="book" size={16} />
                   Guía de «{world.title}»: todas sus lecciones
+                </a>
+                <a className="placement-link" href={hrefFor({ name: 'reference', trackId: track.id, worldIndex: wi })}>
+                  Hoja de referencia de «{world.title}»
                 </a>
                 {!worldDone && (
                   <a className="placement-link" href={hrefFor({ name: 'placement', trackId: track.id, worldIndex: wi })}>
@@ -259,7 +263,7 @@ function useScrollToCurrent(trackId: string, ready: boolean) {
       if (!item || typeof item.scrollIntoView !== 'function') return;
       const r = item.getBoundingClientRect();
       if (r.top >= 0 && r.bottom <= window.innerHeight) return;
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const reduced = motionReduced();
       item.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
     });
     return () => window.cancelAnimationFrame(id);

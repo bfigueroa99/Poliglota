@@ -1307,7 +1307,7 @@
         {
           "id": "sustituir-y-contar",
           "title": "s, S y los conteos",
-          "lesson": "### Borrar y escribir de una vez\n\n- [[s]] borra el carácter bajo el cursor y entra a insertar. Es [[x]] seguido de [[i]], en una tecla.\n- [[S]] vacía la línea entera, conserva la sangría y entra a insertar. Ideal para reescribir una línea desde cero.\n\nSi [[r]] cambia un carácter por **otro carácter**, [[s]] lo cambia por **lo que quieras escribir**: `5` por `10`, por ejemplo.\n\n### Conteos\n\nCasi todo en Vim acepta un número delante. Con las inserciones, el número repite lo que escribes:\n\n```\n20i-<Esc>     escribe veinte guiones\n3s            borra tres caracteres y entra a insertar\n3o- [ ]<Esc>  abre tres líneas con \"- [ ]\"\n```\n\nEl texto repetido aparece cuando sales con [[Esc]]: hasta entonces ves una sola copia.\n\n> Si tienes que escribir algo repetido, cuenta antes de teclear. Diez teclas pueden convertirse en cuatro.",
+          "lesson": "### Borrar y escribir de una vez\n\n- [[s]] borra el carácter bajo el cursor y entra a insertar. Es [[x]] seguido de [[i]], en una tecla.\n- [[S]] vacía la línea entera, conserva la sangría y entra a insertar. Ideal para reescribir una línea desde cero.\n\nSi [[r]] cambia un carácter por **otro carácter**, [[s]] lo cambia por **lo que quieras escribir**: `5` por `10`, por ejemplo.\n\n### Conteos\n\nCasi todo en Vim acepta un número delante. Con las inserciones, el número repite lo que escribes:\n\n```\n20i-<Esc>     escribe veinte guiones\n3s            borra tres caracteres y entra a insertar\n3o- [ ]<Esc>  abre tres líneas con \"- [ ]\"\n```\n\nEl texto repetido aparece cuando sales con [[Esc]]: hasta entonces ves una sola copia.\n\n### Reemplazar de corrido\n\n[[R]] entra al modo **reemplazar** (abajo dice `REEMPLAZAR`): cada letra que escribes pisa la que está debajo, y pasado el final de la línea sigue agregando. Es como [[r]], pero para muchos caracteres seguidos, y sin contarlos antes como pide [[s]].\n\n- [[BS]] (retroceso) **devuelve** la letra que pisaste, en vez de borrar.\n- [[Esc]] vuelve al modo normal.\n- Con un conteo, `3Rx-` y [[Esc]] escriben `x-` tres veces, pisando seis letras.\n\n> Si tienes que escribir algo repetido, cuenta antes de teclear. Diez teclas pueden convertirse en cuatro.",
           "demo": {
             "kind": "vim",
             "start": "Compras\n\ncafé: 5 euros\npendiente",
@@ -1504,6 +1504,68 @@
               "target": "Progreso: ##########",
               "par": 5,
               "solution": "10A#<Esc>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace [[R]] (mayúscula) en modo normal?",
+              "explain": "[[R]] entra al modo reemplazar: cada letra que escribes pisa la que está debajo, hasta que sales con [[Esc]]. Es [[r]] para muchos caracteres seguidos.",
+              "options": [
+                "Entra al modo reemplazar: cada letra pisa la de debajo",
+                "Cambia un solo carácter y vuelve al modo normal",
+                "Vacía la línea entera y entra a insertar",
+                "Rehace el último cambio que deshiciste"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es [[r]], en minúscula: un carácter y de vuelta al modo normal. [[R]] sigue pisando hasta [[Esc]].",
+                "2": "Ese es [[S]]: borra la línea y escribe desde cero. [[R]] no borra nada antes: pisa letra por letra.",
+                "3": "Rehacer es [[C-r]] (Ctrl+r). [[R]] solo, sin Ctrl, entra al modo reemplazar."
+              }
+            },
+            {
+              "kind": "vim",
+              "prompt": "Cambia la hora `09:30` por `18:45` pisando las letras con [[R]].",
+              "explain": "[[R]] y `18:45` pisan los cinco caracteres de la hora, y [[Esc]] vuelve al modo normal. Con [[s]] habrías tenido que contar antes: `5s`.",
+              "hint": "La R mayúscula escribe encima de lo que hay, letra por letra.",
+              "start": "hora: 09:30",
+              "cursor": [
+                0,
+                6
+              ],
+              "target": "hora: 18:45",
+              "par": 7,
+              "solution": "R18:45<Esc>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Sobre `abc`, con el cursor en la `a`, pulsas [[R]], escribes `xyz` y luego [[BS]] una vez. ¿Qué texto queda?",
+              "explain": "En el modo reemplazar, [[BS]] devuelve la letra que pisaste: la `z` vuelve a ser `c`. Queda `xyc`.",
+              "options": [
+                "xyc",
+                "xy",
+                "xyz",
+                "abc"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Así sería en modo insertar, donde [[BS]] borra. En el modo reemplazar devuelve la letra que había debajo.",
+                "2": "[[BS]] sí hace algo: retrocede una letra y devuelve la que pisaste.",
+                "3": "Un [[BS]] devuelve solo la última letra pisada; la `x` y la `y` se quedan."
+              }
+            },
+            {
+              "kind": "vim",
+              "prompt": "Pisa los seis primeros puntos con `x-x-x-`, usando [[R]] con un conteo.",
+              "explain": "`3R`, `x-` y [[Esc]]: el conteo repite lo escrito y cada copia sigue pisando. Cinco teclas en lugar de ocho.",
+              "hint": "Un número delante de R repite lo que escribes, y lo repetido también pisa.",
+              "start": "fila: ..........",
+              "cursor": [
+                0,
+                6
+              ],
+              "target": "fila: x-x-x-....",
+              "par": 5,
+              "solution": "3Rx-<Esc>"
             }
           ]
         },
@@ -5563,7 +5625,7 @@
         {
           "id": "visual-lineas",
           "title": "V: líneas enteras",
-          "lesson": "### Selecciona por líneas\n\n[[V]] (mayúscula) selecciona líneas completas, sin importar la columna del cursor. [[j]] y [[k]] suman líneas a la selección, y también sirven [[}]], [[G]] o una búsqueda.\n\nCon las líneas seleccionadas:\n\n- [[d]] las borra, [[y]] las copia y [[c]] las reemplaza por lo que escribas.\n- [[>]] les agrega una sangría y [[<]] se la quita.\n- [[J]] las une en una sola línea, separadas por espacios.\n- [[:]] abre la línea de comandos con el rango de la selección. Lo usarás en el último mundo.\n\n```python\ndef f():\nprint(1)      # V j > en estas dos líneas...\nprint(2)      # ...las deja con cuatro espacios de sangría\n```\n\nEn modo normal, [[>]][[>]] sangra una línea y [[<]][[<]] le quita la sangría. Con [[V]] lo haces con muchas a la vez, y ves cuáles antes de actuar.\n\n> [[J]] también existe en modo normal: une la línea actual con la siguiente. [[3]][[J]] une tres.",
+          "lesson": "### Selecciona por líneas\n\n[[V]] (mayúscula) selecciona líneas completas, sin importar la columna del cursor. [[j]], [[k]], [[}]], [[G]] o una búsqueda suman más. Con las líneas seleccionadas:\n\n- [[d]] las borra, [[y]] las copia y [[c]] las reemplaza por lo que escribas.\n- [[>]] les agrega una sangría y [[<]] se la quita.\n- [[J]] las une en una sola línea, separadas por espacios.\n- [[:]] abre la línea de comandos con su rango. Lo usarás en el último mundo.\n\n```python\ndef f():\nprint(1)      # V j > en estas dos líneas...\nprint(2)      # ...las deja con cuatro espacios de sangría\n```\n\nEn modo normal, [[>]][[>]] y [[<]][[<]] hacen lo mismo con una sola línea.\n\n### Columnas: [[C-v]]\n\n[[C-v]] selecciona un **bloque**: un rectángulo de columnas. [[j]] y [[k]] le suman líneas, [[l]] o [[w]] lo ensanchan y [[$]] lo estira hasta el final de cada línea, aunque tengan largos distintos.\n\n- [[I]] escribe **antes** del bloque, [[A]] **después** y [[c]] en su lugar: escribes en la primera línea y, al apretar [[Esc]], aparece en todas.\n- [[d]], [[y]], [[r]] y [[p]] borran, copian, reemplazan o pegan solo en esas columnas.\n\n```\n<C-v>jjI# <Esc>     comenta tres líneas\n<C-v>jj$A;<Esc>     agrega «;» al final de tres líneas\n<C-v>Geclet<Esc>    cambia «var» por «let» en una columna\n```\n\n> [[J]] también existe en modo normal: [[3]][[J]] une tres líneas.",
           "demo": {
             "kind": "vim",
             "start": "def f():\nprint(1)\nprint(2)\nEste texto quedó\npartido en dos.",
@@ -5760,6 +5822,48 @@
               "target": "tres\ncuatro\nuno\ndos",
               "par": 5,
               "solution": "VjdGp"
+            },
+            {
+              "kind": "vim",
+              "prompt": "Comenta las tres líneas con el bloque visual ([[C-v]]): agrega `# ` al comienzo de cada una, de una sola vez.",
+              "explain": "[[C-v]] empieza un bloque y [[j]][[j]] lo estira por la primera columna de las tres líneas. [[I]] escribe antes del bloque: `# ` queda en la primera línea y, al apretar [[Esc]], aparece en las tres.",
+              "hint": "Marca la primera columna de las tres líneas y escribe antes de ella.",
+              "start": "x = 1\ny = 2\nz = 3",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "# x = 1\n# y = 2\n# z = 3",
+              "par": 7,
+              "solution": "<C-v>jjI# <Esc>"
+            },
+            {
+              "kind": "vim",
+              "prompt": "Con el bloque visual ([[C-v]]), agrega `;` al final de las tres líneas, aunque tengan largos distintos.",
+              "explain": "[[C-v]] empieza un bloque, [[G]] lo estira hasta la última línea y [[$]], hasta el final de cada una, sea cual sea su largo. [[A]] escribe después del bloque: el `;` de la primera línea aparece en todas al apretar [[Esc]]. Sin el bloque, [[A]][[;]][[Esc]] y después [[j]][[.]] dos veces cuesta una tecla más.",
+              "hint": "Un bloque que llega hasta la última línea y, con [[$]], hasta el final de cada una.",
+              "start": "let a = 1\nlet total = 20\nlet b = 3",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "let a = 1;\nlet total = 20;\nlet b = 3;",
+              "par": 6,
+              "solution": "<C-v>G$A;<Esc>"
+            },
+            {
+              "kind": "vim",
+              "prompt": "Cambia `var` por `let` en las tres líneas con un solo cambio de bloque ([[C-v]]).",
+              "explain": "[[C-v]] empieza un bloque, [[G]] lo baja hasta la última línea y [[e]] lo ensancha hasta el final de `var`. [[c]] borra esas columnas en las tres líneas; escribes `let` en la primera y, al apretar [[Esc]], aparece en todas. Con [[c]][[w]] en cada línea y [[.]] para repetir cuesta más teclas.",
+              "hint": "Un bloque que tape las tres palabras `var`, cambiado de una vez.",
+              "start": "var a = 1\nvar b = 2\nvar c = 3",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "let a = 1\nlet b = 2\nlet c = 3",
+              "par": 8,
+              "solution": "<C-v>Geclet<Esc>"
             }
           ]
         },
@@ -6133,7 +6237,7 @@
         {
           "id": "registros-y-marcas",
           "title": "Registros y marcas",
-          "lesson": "### Muchos portapapeles\n\nTodo lo que copias o borras va a un **registro**. Hasta ahora usaste el que no tiene nombre, pero hay muchos más. Se eligen con [[\"]] y una letra, **antes** del comando:\n\n- [[\"]][[a]][[y]][[y]] copia la línea en el registro `a` y [[\"]][[a]][[p]] la pega. Hay uno por cada letra.\n- [[\"]][[A]], en mayúscula, **agrega** al registro `a` en lugar de reemplazarlo.\n- [[\"]][[0]] guarda siempre lo último que **copiaste**, aunque después hayas borrado otras cosas.\n- [[\"]][[_]] es el agujero negro: lo que borras ahí desaparece sin pisar lo que tenías copiado.\n\n### Marcas: puntos de regreso\n\n[[m]][[a]] deja una marca llamada `a` donde está el cursor. Después, [[`]][[a]] te devuelve a esa posición exacta y [[']][[a]] al comienzo de esa línea. Las marcas también son sustantivos: [[y]][[']][[a]] copia desde la línea de la marca hasta la actual.\n\n> El problema clásico: copias algo, borras una línea para hacerle lugar y al pegar aparece la línea borrada. La solución es [[\"]][[0]][[p]], o borrar con [[\"]][[_]].",
+          "lesson": "### Muchos portapapeles\n\nTodo lo que copias o borras va a un **registro**. Hasta ahora usaste el que no tiene nombre, pero hay muchos más. Se eligen con [[\"]] y una letra, **antes** del comando:\n\n- [[\"]][[a]][[y]][[y]] copia la línea en el registro `a` y [[\"]][[a]][[p]] la pega. Hay uno por cada letra.\n- [[\"]][[A]], en mayúscula, **agrega** al registro `a` en lugar de reemplazarlo.\n- [[\"]][[0]] guarda siempre lo último que **copiaste**, aunque después hayas borrado otras cosas.\n- [[\"]][[_]] es el agujero negro: lo que borras ahí desaparece sin pisar lo que tenías copiado.\n- [[\"]][[1]] guarda lo último que borraste por líneas, y cada borrado así corre los anteriores a [[\"]][[2]], [[\"]][[3]]… hasta [[\"]][[9]]. Lo que borras dentro de una línea va a [[\"]][[-]].\n\n### Marcas: puntos de regreso\n\n[[m]][[a]] deja una marca llamada `a` donde está el cursor. Después, [[`]][[a]] te devuelve a esa posición exacta y [[']][[a]] al comienzo de esa línea. Las marcas también son sustantivos: [[y]][[']][[a]] copia desde la línea de la marca hasta la actual.\n\n> El problema clásico: copias algo, borras una línea para hacerle lugar y al pegar aparece la línea borrada. La solución es [[\"]][[0]][[p]], o borrar con [[\"]][[_]].",
           "demo": {
             "kind": "vim",
             "start": "importante\nbasura\nhueco",
@@ -6271,6 +6375,23 @@
                 "1": "Lo último que borraste queda en el registro sin nombre, no en el `0`.",
                 "2": "El `0` no es un registro vacío: guarda texto de verdad, lo último que copiaste.",
                 "3": "La última búsqueda tiene su propio registro; el `0` guarda texto copiado."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Borraste una línea con [[d]][[d]] y después una palabra con [[d]][[w]]. ¿Cómo pegas la línea?",
+              "explain": "Lo borrado por líneas va a [[\"]][[1]], y la palabra, que no sale de su línea, va a [[\"]][[-]] sin tocarlo. El registro sin nombre tiene lo último, la palabra: por eso hace falta [[\"]][[1]][[p]].",
+              "options": [
+                "[[\"]][[1]][[p]]",
+                "[[p]]",
+                "[[\"]][[0]][[p]]",
+                "[[\"]][[-]][[p]]"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "[[p]] pega el registro sin nombre, que tiene lo último que borraste: la palabra.",
+                "2": "[[\"]][[0]] guarda lo último que copiaste con [[y]], no lo que borraste.",
+                "3": "[[\"]][[-]] guarda lo borrado dentro de una línea: aquí, la palabra."
               }
             },
             {
@@ -6549,7 +6670,7 @@
         {
           "id": "linea-de-comandos",
           "title": "Sustituir con :s",
-          "lesson": "### Sustituir\n\n`:s/viejo/nuevo/` cambia la **primera** aparición de `viejo` en la línea del cursor. Al final van las banderas: con `g` (de *global*) cambia todas las de la línea.\n\n### Rangos\n\nDelante de la `s` va un rango, que dice en qué líneas trabajar:\n\n- `%` es todo el archivo.\n- `2,4` va de la línea 2 a la 4.\n- Con líneas seleccionadas con [[V]], [[:]] escribe solo el rango `'<,'>`: la selección.\n\n```\n:s/a/b/       la primera a de la línea\n:s/a/b/g      todas las a de la línea\n:%s/a/b/g     todas las a del archivo\n:2,4s/a/b/g   todas las a de las líneas 2 a 4\n```\n\n### Anclas\n\nEl patrón es una expresión regular: `^` es el comienzo de la línea y `$`, el final. No son caracteres, son lugares: `:%s/^/# /` comenta todas las líneas.\n\n> Si el patrón no aparece, Vim te avisa y no cambia nada. Y la sustitución entera se deshace con un solo [[u]].",
+          "lesson": "### Sustituir\n\n`:s/viejo/nuevo/` cambia la **primera** aparición de `viejo` en la línea del cursor. Al final van las banderas: con `g` (de *global*) cambia todas las de la línea. Con `c` (de *confirmar*) Vim pregunta en cada una: `y` la cambia y `n` la deja como está.\n\n### Rangos\n\nDelante de la `s` va un rango, que dice en qué líneas trabajar:\n\n- `%` es todo el archivo.\n- `2,4` va de la línea 2 a la 4.\n- Con líneas seleccionadas con [[V]], [[:]] escribe solo el rango `'<,'>`: la selección.\n\n```\n:s/a/b/       la primera a de la línea\n:s/a/b/g      todas las a de la línea\n:%s/a/b/g     todas las a del archivo\n:2,4s/a/b/g   todas las a de las líneas 2 a 4\n```\n\n### Anclas\n\nEl patrón es una expresión regular: `^` es el comienzo de la línea y `$`, el final. No son caracteres, son lugares: `:%s/^/# /` comenta todas las líneas.\n\n> Si el patrón no aparece, Vim te avisa y no cambia nada. Y la sustitución entera se deshace con un solo [[u]]; con `c`, [[u]] deshace lo que cambió cada respuesta.",
           "demo": {
             "kind": "vim",
             "start": "a = 0, 0\nb = 0, 0\nc = 0, 0",

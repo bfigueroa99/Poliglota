@@ -5,7 +5,7 @@
 // Cada pista del contenido tiene que estar en una de las dos listas (TrackLogo.test.tsx; ver «Sumar una pista» en
 // docs/CONTENIDO.md). El `glyph` de texto queda para una pista que esta versión de la app no conoce.
 
-import { siC, siDocker, siGit, siGnubash, siGo, siJavascript, siKubernetes, siPython, siReact, siRust, siTypescript, siVim } from 'simple-icons';
+import { siC, siCplusplus, siDocker, siGit, siGnubash, siGo, siJavascript, siKubernetes, siOpenjdk, siPython, siReact, siRust, siTypescript, siVim } from 'simple-icons';
 import type { GlyphName } from './Icons';
 
 const LOGOS: Record<string, string> = {
@@ -17,6 +17,8 @@ const LOGOS: Record<string, string> = {
   react: siReact.path,
   go: siGo.path,
   c: siC.path,
+  cpp: siCplusplus.path,
+  java: siOpenjdk.path,
   bash: siGnubash.path,
   git: siGit.path,
   docker: siDocker.path,
@@ -27,6 +29,7 @@ const OWN_GLYPHS: Record<string, GlyphName> = {
   mecanografia: 'keyboard',
   ia: 'sparkle',
   sql: 'database',
+  rattle: 'rattle',
   // Las áreas de las ciencias de la computación, cada una con su ícono.
   matematicas: 'sigma',
   algoritmos: 'bars',

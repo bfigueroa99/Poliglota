@@ -19,7 +19,7 @@ import type {
   VimDemo,
 } from '../../core/types';
 import { Vim, type Mode } from '../../vim/engine';
-import { parseKeys } from '../../vim/keys';
+import { isCharKey, parseKeys } from '../../vim/keys';
 
 /** Cuánto se sostiene el resultado de un paso: lo que toma leer su frase, entre 2 y 5,5 segundos. */
 export function holdFor(say: string): number {
@@ -34,7 +34,7 @@ export interface VimScene {
   lines: string[];
   cursor: Pos;
   mode: Mode;
-  selection: { start: Pos; end: Pos; linewise: boolean } | null;
+  selection: Vim['selection'];
   cmdline: string;
   pending: string;
   message: string;
@@ -129,7 +129,7 @@ export function stepBounds(frames: Frame[]): { start: number; end: number }[] {
 
 // ── Vim ─────────────────────────────────────────────────────────────────────
 
-const INSERT_LIKE = new Set<Mode>(['insert', 'cmdline']);
+const INSERT_LIKE = new Set<Mode>(['insert', 'replace', 'cmdline']);
 
 function vimFrames(demo: VimDemo): Frame[] {
   const v = new Vim(demo.start, demo.cursor ?? [0, 0]);
@@ -153,7 +153,8 @@ function vimFrames(demo: VimDemo): Frame[] {
     keys.forEach((key) => {
       // Lo que se escribe en modo insertar (o en la línea de comandos) va junto, como un texto: es escribir, no
       // una orden por tecla. Va más rápido, como se escribe de verdad.
-      const typing = INSERT_LIKE.has(v.mode) && key.length === 1;
+      // Un emoji es una tecla de texto (`isCharKey`), aunque ocupe dos unidades UTF-16.
+      const typing = INSERT_LIKE.has(v.mode) && isCharKey(key);
       const last = strip[strip.length - 1];
       if (typing && last?.text) last.label += key;
       else strip.push({ label: typing ? key : keyLabel(key), text: typing });

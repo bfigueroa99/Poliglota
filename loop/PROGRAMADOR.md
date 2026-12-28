@@ -12,7 +12,7 @@ nombre de la tarea ni su cadencia. El loop no crea, cambia ni borra su tarea: ME
 | Otra corrida con la anterior sin cerrar | A las 6 h (`VIVA_H` de `turnos.py`): la rotación da por perdida la corrida que no cerró y el proyecto vuelve a la cola. Si cambia `VIVA_H`, cambia esta fila |
 | Vencimiento del reclamo | `VENCE_HORAS` en `loop/loop.py`: vence antes de que la rotación abra otra corrida sobre una que no cerró, así la siguiente la retoma (TERMINAR) o la cuenta muerta; `loop.py check` lo compara con la fila de arriba |
 | Primera iteración | Hecha a mano: Loop 1, el 2026-12-07 |
-| Carga | La puerta usa 2 workers de Vitest (`VERIFICAR_HILOS=2`, el valor que pone `loop.py puerta`) para un contenedor de 4 CPU. Lo que tarda la puerta verde lo mide `loop.py salud`; si otros agentes cargan la máquina, `loop.py puerta` separa el rojo de carga (`LOOP.md`, «Bajo carga ajena») |
+| Carga | La puerta usa 2 workers de Vitest (`VERIFICAR_HILOS=2`, el valor que pone `loop.py puerta`) para un contenedor de 4 CPU, y a la vez los demás pasos de a uno; con la carga sobre el 70 % de los núcleos, todo de a uno (`VERIFICAR_CARRILES`). Lo que tarda la puerta verde lo mide `loop.py salud`; si otros agentes cargan la máquina, `loop.py puerta` separa el rojo de carga (`LOOP.md`, «Bajo carga ajena») |
 | Subagentes | Cada turno es una sesión propia: tiene la herramienta Agent para la revisión. Si alguien corre la iteración como subagente, no la tiene: la revisión es `propia` y `loop.py salud` la cuenta |
 
 Si cambia el programador (otra rotación, otra cuenta, una tarea propia), se cambia esta ficha y, si la fila

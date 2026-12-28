@@ -15,12 +15,30 @@ interface LangSpec {
 
 const words = (s: string) => new Set(s.split(/\s+/).filter(Boolean));
 
+const RUST_KEYWORDS = 'as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while';
+const RUST_TYPES = 'i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize f32 f64 bool char str String Vec Option Some None Result Ok Err Box HashMap';
+
 const LANGS: Partial<Record<SyntaxId, LangSpec>> = {
   rust: {
-    keywords: words('as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while'),
-    types: words('i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize f32 f64 bool char str String Vec Option Some None Result Ok Err Box HashMap'),
+    keywords: words(RUST_KEYWORDS),
+    types: words(RUST_TYPES),
     line: ['//'],
     block: ['/*', '*/'],
+    quotes: ['"'],
+  },
+  // Rattle es Rust con contratos: suma las palabras de sus cláusulas.
+  rattle: {
+    keywords: words(`${RUST_KEYWORDS} requires ensures ghost total_if panics_only_if elim`),
+    types: words(RUST_TYPES),
+    line: ['//'],
+    block: ['/*', '*/'],
+    quotes: ['"'],
+  },
+  // AnTT, el lenguaje de las specs y las pruebas de Rattle.
+  antt: {
+    keywords: words('from use mod pub where let in data record elim abbrev unfoldable unfolding ruleset instance infixr infixl infix axiom as'),
+    types: words('Type List Bool Option'),
+    line: ['--'],
     quotes: ['"'],
   },
   python: {
@@ -53,6 +71,14 @@ const LANGS: Partial<Record<SyntaxId, LangSpec>> = {
   c: {
     keywords: words('break case const continue default do else enum extern for goto if inline return sizeof static struct switch typedef union volatile while NULL'),
     types: words('int char float double long short unsigned signed void size_t bool FILE printf malloc free'),
+    line: ['//'],
+    block: ['/*', '*/'],
+    quotes: ['"', "'"],
+  },
+  // C++ suma a C las clases, las plantillas y lo de la biblioteca estándar que se nombra con `std::`.
+  cpp: {
+    keywords: words('alignas alignof auto break case catch class concept const consteval constexpr constinit const_cast continue decltype default delete do dynamic_cast else enum explicit export extern false final for friend goto if inline mutable namespace new noexcept nullptr operator override private protected public reinterpret_cast requires return sizeof static static_assert static_cast struct switch template this throw true try typedef typename union using virtual volatile while'),
+    types: words('int char float double long short unsigned signed void bool size_t std string vector array map unordered_map unique_ptr shared_ptr optional pair cout cin cerr endl'),
     line: ['//'],
     block: ['/*', '*/'],
     quotes: ['"', "'"],
@@ -109,6 +135,8 @@ const ALIASES: Record<string, SyntaxId> = {
   yml: 'yaml',
   docker: 'dockerfile',
   golang: 'go',
+  'c++': 'cpp',
+  cxx: 'cpp',
 };
 
 export function resolveSyntax(lang: string): SyntaxId {
@@ -120,6 +148,7 @@ type Token = { t: string; c?: string };
 export function tokenize(code: string, syntax: SyntaxId): Token[] {
   const lang = resolveSyntax(syntax);
   const spec = LANGS[lang];
+  const rusty = syntax === 'rust' || syntax === 'rattle';
   const out: Token[] = [];
   let i = 0;
   const push = (t: string, c?: string) => out.push({ t, c });
@@ -144,7 +173,7 @@ export function tokenize(code: string, syntax: SyntaxId): Token[] {
       continue;
     }
     const lc = spec.line.find((p) => rest.startsWith(p));
-    // En C, `#include` es del preprocesador; en Bash, `$#` no es un comentario.
+    // En C y C++, `#include` es del preprocesador; en Bash, `$#` no es un comentario.
     if (lc && !(DOLLAR_VARS.has(lang) && i > 0 && code[i - 1] === '$')) {
       const end = code.indexOf('\n', i);
       const stop = end < 0 ? code.length : end;
@@ -152,14 +181,14 @@ export function tokenize(code: string, syntax: SyntaxId): Token[] {
       i = stop;
       continue;
     }
-    if (syntax === 'c' && code[i] === '#' && (i === 0 || code[i - 1] === '\n')) {
+    if ((lang === 'c' || lang === 'cpp') && code[i] === '#' && (i === 0 || code[i - 1] === '\n')) {
       const end = code.indexOf('\n', i);
       const stop = end < 0 ? code.length : end;
       push(code.slice(i, stop), 'meta');
       i = stop;
       continue;
     }
-    if (syntax === 'rust' && code[i] === "'") {
+    if (rusty && code[i] === "'") {
       const ch = /^'(\\.|[^'\\])'/.exec(rest);
       if (ch) {
         push(ch[0], 'str');
@@ -192,7 +221,8 @@ export function tokenize(code: string, syntax: SyntaxId): Token[] {
         continue;
       }
     }
-    const num = /^(0x[0-9a-fA-F_]+|\d[\d_]*(\.\d+)?([eE][+-]?\d+)?)/.exec(rest);
+    // En C++, `1'000` es un número con separador de dígitos, no el comienzo de un carácter.
+    const num = (lang === 'cpp' ? /^(0x[0-9a-fA-F']+|\d(?:'?\d)*(\.\d+)?([eE][+-]?\d+)?)/ : /^(0x[0-9a-fA-F_]+|\d[\d_]*(\.\d+)?([eE][+-]?\d+)?)/).exec(rest);
     if (num && (i === 0 || !/\w/.test(code[i - 1]))) {
       push(num[0], 'num');
       i += num[0].length;
@@ -218,6 +248,12 @@ export function tokenize(code: string, syntax: SyntaxId): Token[] {
         continue;
       }
     }
+    // Los naturales y los enteros de los contratos de Rattle.
+    if ((lang === 'rattle' || lang === 'antt') && (code[i] === 'ℕ' || code[i] === 'ℤ')) {
+      push(code[i], 'type');
+      i++;
+      continue;
+    }
     const word = /^[A-Za-z_]\w*/.exec(rest);
     if (word) {
       const w = word[0];
@@ -226,7 +262,8 @@ export function tokenize(code: string, syntax: SyntaxId): Token[] {
       let c: string | undefined;
       if (spec.keywords.has(key)) c = 'kw';
       else if (spec.types.has(key)) c = 'type';
-      else if (after === '(' || (syntax === 'rust' && after === '!')) c = 'fn';
+      // En C++, una plantilla que se llama (`std::make_unique<Nave>(3)`) también es una llamada.
+      else if (after === '(' || (rusty && after === '!') || (lang === 'cpp' && /^<[\w:,\s*&<>]*>\(/.test(code.slice(i + w.length)))) c = 'fn';
       else if (/^[A-Z]/.test(w) && syntax !== 'sql') c = 'type';
       push(w, c);
       i += w.length;

@@ -1,0 +1,8 @@
+{"texto": "foo.bar uno\nuno-dos foo\nbar a/b", "teclas": ":g/dos/><CR>gg/foo<CR>/<Up><Up><CR>x", "cursor": [0, 0]}
+{"texto": "foo.bar uno\nuno-dos foo\nbar a/b", "teclas": ":normal /uno<CR>/<Up><CR>x", "cursor": [0, 0]}
+{"texto": "foo.bar uno\nuno-dos foo\nbar a/b", "teclas": ":g/uno/normal /o<CR>/<Up><CR>x", "cursor": [0, 0]}
+{"texto": "foo.bar uno\nuno-dos foo\nbar a/b", "teclas": "8l*/foo<CR>:%s/\\<uno\\>/x/n<CR>/<Up><Up><Up><CR>x", "cursor": [0, 0]}
+{"texto": "foo.bar uno\nuno-dos foo\nbar a/b", "teclas": "8l*/foo<CR>/<Up><Up><CR>x", "cursor": [0, 0]}
+{"texto": "foo.bar uno\nuno-dos foo\nbar a/b", "teclas": "8l*/foo<CR>?<Up><Up><CR>x", "cursor": [0, 0]}
+{"texto": "foo.bar uno\nuno-dos foo\nbar a/b", "teclas": ":g/zz/d<CR>/foo<CR>/<Up><Up><CR>x", "cursor": [0, 0]}
+{"texto": "foo.bar uno\nuno-dos foo\nbar a/b", "teclas": ":g//d<CR>/foo<CR>/<Up><Up><CR>x", "cursor": [0, 0]}

@@ -7,9 +7,12 @@
 // corredor (run.ts), en el worker de los programas, y lo devuelve como datos: `StepRun`.
 
 import type { OutLine } from '../puzzles/codigo/run';
+import type { QueryOutcome, QueryResult } from '../puzzles/misterio/engine';
 
-/** Los lenguajes de los talleres: los dos que corren en el navegador sin quitar tipos. */
-export type WorkshopLang = 'javascript' | 'python';
+/** Los que corre el worker de los programas (run.ts). TypeScript, además, con su revisor (type-checker.ts). */
+export type ProgramLang = 'javascript' | 'typescript' | 'python';
+/** Los lenguajes de los talleres: SQL corre aparte, en el worker de SQLite (sql.ts). */
+export type WorkshopLang = ProgramLang | 'sql';
 
 /** Lo que puede valer una variable para las pruebas: lo que viaja por JSON entre JavaScript y Python. */
 export type WValue = number | string | boolean | null | WValue[] | { [key: string]: WValue };
@@ -31,6 +34,34 @@ export interface Inspect {
   vars?: string[];
   /** Las funciones que se llaman con estos argumentos (una copia cada vez), en este orden. */
   calls?: { fn: string; args: WValue[] }[];
+  /**
+   * Solo TypeScript: fragmentos que se revisan después del programa, cada uno en su bloque (`typed` en grade.ts lee si el
+   * número `i` calza con los tipos del jugador). Así una prueba mira qué deja pasar un tipo y no cómo se escribió.
+   */
+  types?: string[];
+  /** Solo SQL: consultas que se corren después del programa, cada una sobre la base tal como quedó (`probe` en grade.ts). */
+  probes?: string[];
+  /**
+   * Solo SQL: sentencias que cambian los datos antes de volver a correr la última consulta del jugador. Así se ve si la
+   * consulta contesta lo que se pide o si trae la respuesta escrita.
+   */
+  again?: string;
+}
+
+/** Lo que hizo un programa de SQL, para las pruebas. */
+export interface SqlRun {
+  /** Lo que devolvió cada consulta del programa, en orden. */
+  results: QueryResult[];
+  /** Lo que dio cada `Inspect.probes`. */
+  probes: QueryOutcome[];
+  /** Lo que da la última consulta con los datos de `Inspect.again`; null si no hay consulta o falla. */
+  again: QueryResult | null;
+}
+
+/** Lo que contesta el revisor de tipos: los errores del programa, ya explicados, y qué fragmentos no dan error. */
+export interface TypeCheck {
+  errors: string[];
+  snippets: boolean[];
 }
 
 /** Lo que hizo el programa del jugador: lo que imprimió, el error que lo cortó, sus variables y sus llamadas. */
@@ -40,6 +71,10 @@ export interface StepRun {
   error: string | null;
   vars: Record<string, Seen>;
   calls: CallResult[];
+  /** Solo TypeScript: por cada fragmento de `Inspect.types`, si calza con los tipos del programa. */
+  types?: boolean[];
+  /** Solo SQL. */
+  sql?: SqlRun;
 }
 
 export interface WorkshopTest {
@@ -94,4 +129,10 @@ export interface WorkshopSummary {
   tagline: string;
   topics: string[];
   steps: number;
+  /**
+   * Desde cuándo (fecha y hora ISO) lo pide la certificación, si llegó después de ella: quien aprobó el examen antes no
+   * lo necesita (`workshopsRequired`). `null` mientras no se publica: no se le pide a nadie hasta que `loop.py fechar`
+   * le pone la fecha de la promoción. Es `WORKSHOP_SINCE` en el servidor (progress/certification.py).
+   */
+  since?: string | null;
 }

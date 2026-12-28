@@ -3,7 +3,8 @@
 import json
 import threading
 import time
-from datetime import timedelta
+from datetime import date, timedelta
+from pathlib import Path
 from unittest import mock, skipUnless
 
 from django.contrib.auth import get_user_model
@@ -114,6 +115,8 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
             freezes=2,
             onboarded=True,
             challengeDay="2026-11-29",
+            codeDay="2026-11-29",
+            codeDays=["2026-11-20", "2026-11-29"],
             quests={
                 "day": "2026-11-29",
                 "list": [{"metric": "xp", "target": 60}, {"metric": "combo", "target": 8}, {"metric": "time", "target": 300}],
@@ -133,6 +136,8 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
                 "fabrica/linea-de-montaje": {"stars": 1, "at": "2026-12-01T02:00:00.000Z"},
                 "banco/senal-mas-fuerte": {"stars": 3, "at": "2026-12-01T03:00:00.000Z"},
                 "transmisiones/baterias": {"stars": 2, "at": "2026-12-01T05:00:00.000Z"},
+                "ramas/primera-rama": {"stars": 2, "at": "2026-12-24T15:00:00.000Z"},
+                "misterio/tanque-vacio": {"stars": 3, "at": "2026-12-23T15:00:00.000Z"},
             },
         )
         progress["levels"]["vim/modos"]["skipped"] = True
@@ -181,6 +186,11 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
             ({"challengeDay": "2026-02-30"}, "«challengeDay» tiene que ser una fecha AAAA-MM-DD."),
             ({"challengeDay": None}, "«challengeDay» tiene que ser una fecha AAAA-MM-DD."),
             ({"challengeDay": 20261130}, "«challengeDay» tiene que ser una fecha AAAA-MM-DD."),
+            ({"codeDay": "2026-02-30"}, "«codeDay» tiene que ser una fecha AAAA-MM-DD."),
+            ({"codeDay": None}, "«codeDay» tiene que ser una fecha AAAA-MM-DD."),
+            ({"codeDays": "2026-11-20"}, "«codeDays» tiene que ser una lista de fechas."),
+            ({"codeDays": ["2026-11-31"]}, "«codeDays.0» tiene que ser una fecha AAAA-MM-DD."),
+            ({"codeDays": ["2026-11-20"] * 441}, "«codeDays» tiene 441 fechas y el máximo es 440."),
         ]:
             with self.subTest(expected=expected):
                 response = self.api.put(URL, {"progress": sample_progress(**changes)})
@@ -223,9 +233,9 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
                 self.assertIn(expected, " | ".join(response.json()["errors"]))
         cache.clear()
         # Más de un año de días: el navegador guarda solo el último (src/core/history.ts).
-        too_long = {f"20{y:02d}-01-{d:02d}": 1 for y in range(10, 25) for d in range(1, 29)}
+        too_long = {f"20{y:02d}-01-{d:02d}": 1 for y in range(10, 27) for d in range(1, 29)}
         response = self.api.put(URL, {"progress": sample_progress(history=too_long)})
-        self.assertIn("«history» tiene 420 días y el máximo es 400.", response.json()["errors"])
+        self.assertIn("«history» tiene 476 días y el máximo es 440.", response.json()["errors"])
         self.assertFalse(Progress.objects.exists())
 
     def test_counts_se_valida(self):
@@ -587,6 +597,26 @@ class MasteryAndAbilityTests(FreshCountersMixin, TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.api.get(URL).json()["progress"], progress)
 
+    def test_historial_de_un_bisiesto_entero_al_31_de_enero(self):
+        # HISTORY_DAYS (src/core/history.ts): del 1 de enero de 2024 al 31 de enero de 2025, 397 días, para «Tu año».
+        start = date(2024, 1, 1)
+        days = [(start + timedelta(days=i)).isoformat() for i in range(397)]
+        self.assertEqual(days[-1], "2025-01-31")
+        progress = sample_progress(history={d: 10 for d in days}, frozenDays=days)
+        self.assertEqual(validate_progress(progress), [])
+
+    def test_jugado_desde_valido_y_mal_formado(self):
+        progress = sample_progress()
+        progress["levels"]["vim/modos"]["playedAt"] = "2026-11-30T14:05:00.000Z"
+        self.assertEqual(validate_progress(progress), [])
+        for value in (None, 1, "ayer", "2026-02-30T10:00:00Z", []):
+            with self.subTest(value=value):
+                progress["levels"]["vim/modos"]["playedAt"] = value
+                self.assertIn(
+                    "«levels.vim/modos.playedAt» tiene que ser una fecha y hora ISO, como 2026-11-30T14:05:00.000Z.",
+                    validate_progress(progress),
+                )
+
     def test_apertura_mal_formada(self):
         for value in (None, 1, True, []):
             with self.subTest(value=value):
@@ -626,6 +656,98 @@ class MasteryAndAbilityTests(FreshCountersMixin, TestCase):
         self.assertIn("«ability.vim.rating» tiene que ser un número entre -4 y 4.", validate_progress(json.loads(raw)))
         raw = raw.replace("NaN", "Infinity")
         self.assertIn("«ability.vim.rating» tiene que ser un número entre -4 y 4.", validate_progress(json.loads(raw)))
+
+
+class ReadingTests(TestCase):
+    """Los ajustes de lectura (#237): tamaño del texto y reducir movimiento, con cuándo se eligieron."""
+
+    NOW = "2026-12-23T12:00:00.000Z"
+
+    def reading(self, **changes):
+        return {"size": "normal", "motion": "auto", "at": self.NOW, **changes}
+
+    def test_ajustes_validos(self):
+        for size in ("normal", "large", "xlarge"):
+            for motion in ("auto", "reduce", "full"):
+                with self.subTest(size=size, motion=motion):
+                    self.assertEqual(validate_progress(sample_progress(reading=self.reading(size=size, motion=motion))), [])
+
+    def test_contraste_opcional(self):
+        for contrast in ("auto", "more", "normal"):
+            with self.subTest(contrast=contrast):
+                self.assertEqual(validate_progress(sample_progress(reading=self.reading(contrast=contrast))), [])
+
+    def test_ajustes_mal_formados(self):
+        cases = [
+            (self.reading(contrast="alto"), "«reading.contrast» tiene que ser uno de: auto, more, normal."),
+            (self.reading(contrast=None), "«reading.contrast» tiene que ser uno de"),
+            ({"size": "large", "motion": "auto"}, "Falta el campo «reading.at»."),
+            (self.reading(extra=1), "Campo desconocido: «reading.extra»."),
+            (self.reading(size="enorme"), "«reading.size» tiene que ser uno de: normal, large, xlarge."),
+            (self.reading(size=2), "«reading.size» tiene que ser uno de"),
+            (self.reading(motion="si"), "«reading.motion» tiene que ser uno de: auto, reduce, full."),
+            (self.reading(motion=True), "«reading.motion» tiene que ser uno de"),
+            (self.reading(motion=[]), "«reading.motion» tiene que ser uno de"),
+            (self.reading(at="ayer"), "«reading.at» tiene que ser una fecha y hora ISO"),
+            (self.reading(at=self.NOW + "0" * 100), "«reading.at» tiene que ser una fecha y hora ISO de hasta 40 caracteres."),
+            ("large", "«reading» tiene que ser un objeto."),
+        ]
+        for reading, expected in cases:
+            with self.subTest(reading=reading):
+                errors = validate_progress(sample_progress(reading=reading))
+                self.assertTrue(any(e.startswith(expected) for e in errors), errors)
+
+
+class KeyboardTests(TestCase):
+    """La distribución del teclado de la mecanografía (#238), con cuándo se eligió."""
+
+    NOW = "2026-12-23T12:00:00.000Z"
+
+    def keyboard(self, **changes):
+        return {"layout": "es", "at": self.NOW, **changes}
+
+    def test_distribuciones_validas(self):
+        for layout in ("latam", "es"):
+            with self.subTest(layout=layout):
+                self.assertEqual(validate_progress(sample_progress(keyboard=self.keyboard(layout=layout))), [])
+
+    def test_distribucion_mal_formada(self):
+        cases = [
+            ({"layout": "es"}, "Falta el campo «keyboard.at»."),
+            (self.keyboard(extra=1), "Campo desconocido: «keyboard.extra»."),
+            (self.keyboard(layout="us"), "«keyboard.layout» tiene que ser uno de: latam, es."),
+            (self.keyboard(layout=1), "«keyboard.layout» tiene que ser uno de"),
+            (self.keyboard(layout=["es"]), "«keyboard.layout» tiene que ser uno de"),
+            (self.keyboard(at="ayer"), "«keyboard.at» tiene que ser una fecha y hora ISO"),
+            ("es", "«keyboard» tiene que ser un objeto."),
+        ]
+        for keyboard, expected in cases:
+            with self.subTest(keyboard=keyboard):
+                errors = validate_progress(sample_progress(keyboard=keyboard))
+                self.assertTrue(any(e.startswith(expected) for e in errors), errors)
+
+
+class GoalTimesTests(TestCase):
+    """Cuándo se eligieron las metas (`goalsAt`, src/core/goalTimes.ts): cada fecha es opcional."""
+
+    NOW = "2026-12-25T12:00:00.000Z"
+
+    def test_validas(self):
+        for goals_at in ({}, {"daily": self.NOW}, {"streak": self.NOW}, {"daily": self.NOW, "streak": self.NOW}):
+            with self.subTest(goals_at=goals_at):
+                self.assertEqual(validate_progress(sample_progress(goalsAt=goals_at)), [])
+
+    def test_mal_formadas(self):
+        cases = [
+            ([], "«goalsAt» tiene que ser un objeto."),
+            ({"weekly": self.NOW}, "Campo desconocido: «goalsAt.weekly»."),
+            ({"daily": "ayer"}, "«goalsAt.daily» tiene que ser una fecha y hora ISO"),
+            ({"streak": None}, "«goalsAt.streak» tiene que ser una fecha y hora ISO"),
+        ]
+        for goals_at, expected in cases:
+            with self.subTest(goals_at=goals_at):
+                errors = validate_progress(sample_progress(goalsAt=goals_at))
+                self.assertTrue(any(e.startswith(expected) for e in errors), errors)
 
 
 class LookAndPurchasesTests(TestCase):
@@ -847,3 +969,51 @@ class OffStreakDaysTests(FreshCountersMixin, TestCase):
         ):
             with self.subTest(days=days):
                 self.assertIn(expected, " | ".join(validate_progress(sample_progress(offStreakDays=days))))
+
+
+FULL_PROGRESS = Path(__file__).parent / "fixtures" / "progreso-completo.json"
+
+
+class FullProgressTests(FreshCountersMixin, TestCase):
+    """El progreso con todos sus campos que usan las pruebas de ida y vuelta del frontend (issue #166).
+
+    El frontend comprueba que este archivo sea su `fullProgress()`, tipado con todos los campos de `Progress`: un campo
+    nuevo del progreso llega aquí, y si la validación no lo conoce, esta prueba falla.
+    """
+
+    def test_validates_and_comes_back_the_same(self):
+        progress = json.loads(FULL_PROGRESS.read_text(encoding="utf-8"))
+        self.assertEqual(validate_progress(progress), [])
+        api = ApiClient(User.objects.create_user("ana", password="x"))
+        response = api.put(URL, {"progress": progress})
+        self.assertEqual(response.status_code, 200, response.content)
+        # Lo único que cambia es la economía: sin contenido en esta base no hay monedas ganadas, así que la compra se
+        # quita y el accesorio vuelve a ninguno (`save_progress`), como con cualquiera que no la alcanza.
+        expected = {k: v for k, v in progress.items() if k != "purchases"}
+        expected["look"] = {**progress["look"], "accessory": None}
+        self.assertEqual(api.get(URL).json()["progress"], expected)
+
+
+class SaveWhileTheAccountIsDeletedTests(FreshCountersMixin, TransactionTestCase):
+    """Un guardado en vuelo cuando la cuenta se borra desde otra pestaña (#181): el pedido ya leyó la sesión, pero al
+    guardar el usuario ya no está. En una transacción de verdad (TransactionTestCase), porque la llave foránea se revisa
+    al confirmar: en PostgreSQL es DEFERRABLE. Tiene que ser un 401, como sin sesión, y no un 500."""
+
+    def test_a_save_after_the_account_was_deleted_is_a_401(self):
+        def deleted_first(user, data):
+            User.objects.filter(pk=user.pk).delete()
+            return save_progress(user, data)
+
+        for with_row in (False, True):
+            with self.subTest(with_row=with_row):
+                user = User.objects.create_user(f"ana{int(with_row)}", password="x")
+                api = ApiClient(user)
+                if with_row:
+                    self.assertEqual(api.put(URL, {"progress": sample_progress(xp=10)}).status_code, 200)
+                with mock.patch("progress.views.save_progress", deleted_first):
+                    response = api.put(URL, {"progress": sample_progress(xp=60)})
+                self.assertEqual(response.status_code, 401)
+                self.assertEqual(response.json(), {"error": "Inicia sesión para guardar tu progreso."})
+                self.assertFalse(User.objects.filter(pk=user.pk).exists())
+                self.assertFalse(Progress.objects.filter(user_id=user.pk).exists())
+                self.assertFalse(XpEvent.objects.filter(user_id=user.pk).exists())

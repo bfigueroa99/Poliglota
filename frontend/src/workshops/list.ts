@@ -47,6 +47,28 @@ export const WORKSHOP_LIST: readonly WorkshopSummary[] = [
     steps: 1,
   },
   {
+    id: 'manifiesto-de-carga',
+    kind: 'taller',
+    lang: 'typescript',
+    trackId: 'typescript',
+    title: 'Manifiesto de carga',
+    tagline: 'La lista de lo que sube a la nave, con tipos que no dejan anotar mal una carga.',
+    topics: ['anotaciones', 'interface', 'opcionales', 'uniones', 'narrowing'],
+    steps: 10,
+    since: '2026-12-29T00:00:00.000Z',
+  },
+  {
+    id: 'control-de-acoplamiento',
+    kind: 'lab',
+    lang: 'typescript',
+    trackId: 'typescript',
+    title: 'Control de acoplamiento',
+    tagline: 'Qué nave entra por qué muelle, con tipos que no dejan pasar una orden mal hecha. Sin guía.',
+    topics: ['interface', 'opcionales', 'uniones', 'narrowing', 'Record'],
+    steps: 1,
+    since: '2026-12-29T00:00:00.000Z',
+  },
+  {
     id: 'calculadora-de-combustible',
     kind: 'taller',
     lang: 'python',
@@ -66,9 +88,73 @@ export const WORKSHOP_LIST: readonly WorkshopSummary[] = [
     topics: ['funciones', 'listas', 'diccionarios', 'sorted', 'f-strings'],
     steps: 1,
   },
+  {
+    id: 'lecturas-de-sensores',
+    kind: 'taller',
+    lang: 'python',
+    trackId: 'python',
+    title: 'Lecturas de sensores',
+    tagline: 'Leer lo que mandan los sensores de la nave, sin caerse con una línea rota, y avisar cuando algo pasa del límite.',
+    topics: ['diccionarios', 'funciones', 'split', 'try y except', 'raise'],
+    steps: 9,
+    since: '2026-12-29T00:00:00.000Z',
+  },
+  {
+    id: 'registro-de-averias',
+    kind: 'lab',
+    lang: 'python',
+    trackId: 'python',
+    title: 'Registro de averías',
+    tagline: 'Leer los reportes de averías, dejar fuera los que llegan rotos y decir qué hay que arreglar primero. Sin guía.',
+    topics: ['funciones', 'diccionarios', 'try y except', 'raise', 'sorted'],
+    steps: 1,
+    since: '2026-12-29T00:00:00.000Z',
+  },
+  {
+    id: 'la-bodega-en-tablas',
+    kind: 'taller',
+    lang: 'sql',
+    trackId: 'sql',
+    title: 'La bodega en tablas',
+    tagline: 'Una base de datos para la bodega: crear las tablas, llenarlas y preguntar qué queda.',
+    topics: ['CREATE TABLE', 'INSERT', 'WHERE', 'UPDATE', 'JOIN', 'GROUP BY'],
+    steps: 10,
+    since: '2026-12-29T00:00:00.000Z',
+  },
+  {
+    id: 'horas-de-vuelo',
+    kind: 'lab',
+    lang: 'sql',
+    trackId: 'sql',
+    title: 'Horas de vuelo',
+    tagline: 'Dos tablas y una consulta que dice cuánto ha volado cada piloto, también quien no ha volado. Sin guía.',
+    topics: ['CREATE TABLE', 'INSERT', 'LEFT JOIN', 'GROUP BY', 'COALESCE'],
+    steps: 1,
+    since: '2026-12-29T00:00:00.000Z',
+  },
 ];
 
 /** Los talleres y labs de una pista: los proyectos que pide su certificación (core/certificates.ts). */
 export function workshopsOf(trackId: string): readonly WorkshopSummary[] {
   return WORKSHOP_LIST.filter((w) => w.trackId === trackId);
+}
+
+/**
+ * Si la certificación no le pide algo que llegó a una pista que ya certificaba, según su `since`: `null` (está en `dev`,
+ * todavía sin publicar) no se le pide a nadie; una fecha, a nadie que haya aprobado el examen antes (`passed`, en ms;
+ * `NaN` si todavía no aprueba). Sin `since` es de antes y se pide siempre. Al promover, `loop.py fechar` cambia los
+ * `null` por la fecha de la promoción (#254): así el error, si lo hay, es no pedir, nunca un 409 del servidor.
+ */
+export function notRequired(since: string | null | undefined, passed: number): boolean {
+  return since === null || (since !== undefined && passed < Date.parse(since));
+}
+
+/**
+ * Los proyectos que la certificación le pide a quien aprobó el examen en `passedAt`: sin los que llegaron después
+ * (`since`, ver `notRequired`). Sin `passedAt` (todavía no aprueba), todos los publicados. Igual que `workshops_of` en el
+ * servidor: si no, quien aprobó antes y aún no tenía su código recibía un 409 al pedirlo.
+ */
+export function workshopsRequired(trackId: string, passedAt?: string, list: readonly WorkshopSummary[] = WORKSHOP_LIST): readonly WorkshopSummary[] {
+  const passed = passedAt ? Date.parse(passedAt) : NaN;
+  return list.filter((w) => w.trackId === trackId && !notRequired(w.since, passed));
 }

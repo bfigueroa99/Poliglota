@@ -15,6 +15,8 @@ FIELDS: dict[str, tuple[str, ...]] = {
     "input": ("code", "answers", "placeholder", "caseSensitive"),
     "order": ("lines",),
     "bug": ("code", "answer", "lineFeedback"),
+    "fix": ("code", "answer", "answers", "lineFeedback"),
+    "match": ("pairs",),
     "vim": ("start", "cursor", "target", "targetCursor", "par", "solution", "allowed"),
     "typing": ("text", "targetWpm", "minAccuracy"),
     "trap": ("scene", "code", "options", "answer", "outputs", "feedback"),
@@ -26,19 +28,20 @@ DROP_WHEN_EMPTY: dict[str, set[str]] = {
     "choice": {"code", "feedback"},
     "input": {"code", "placeholder", "caseSensitive"},
     "bug": {"lineFeedback"},
+    "fix": {"lineFeedback"},
     "trap": {"feedback"},
 }
 
 # Comentarios por respuesta incorrecta: {"índice": "texto"}, que la app muestra cuando el jugador elige esa opción
-# (choice) o esa línea (bug). La respuesta correcta no lleva: para ella está `explain`.
-FEEDBACK_FIELDS = {"choice": "feedback", "bug": "lineFeedback", "trap": "feedback"}
+# (choice) o esa línea (bug y fix). La respuesta correcta no lleva: para ella está `explain`.
+FEEDBACK_FIELDS = {"choice": "feedback", "bug": "lineFeedback", "fix": "lineFeedback", "trap": "feedback"}
 # Un índice escrito como lo escribe JavaScript (`String(n)`): sin ceros a la izquierda, signos ni espacios.
 INDEX_KEY = re.compile(r"0|[1-9][0-9]*")
 
 # Un orden único para mostrar `data` en el admin sin saber el tipo; respeta el orden de cada tipo de FIELDS.
 DISPLAY_ORDER = (
     "scene", "code", "options", "answers", "placeholder", "caseSensitive", "lines", "answer", "outputs", "feedback",
-    "lineFeedback",
+    "lineFeedback", "pairs",
     "start", "cursor", "target", "targetCursor", "par", "solution", "allowed",
     "text", "targetWpm", "minAccuracy",
 )  # fmt: skip
@@ -64,6 +67,10 @@ def is_number(value) -> bool:
 
 def is_str_list(value) -> bool:
     return isinstance(value, list) and all(isinstance(item, str) for item in value)
+
+
+def is_pair_list(value) -> bool:
+    return isinstance(value, list) and all(isinstance(pair, list) and len(pair) == 2 and is_str_list(pair) for pair in value)
 
 
 def is_pos(value) -> bool:
@@ -165,6 +172,27 @@ def _check_order(data: dict, errors: list[str]) -> None:
             errors.append("Hay líneas repetidas: el orden sería ambiguo.")
 
 
+def _check_match(data: dict, errors: list[str]) -> None:
+    if not _require(data, "pairs", is_pair_list, "una lista de pares [izquierda, derecha]", errors):
+        return
+    pairs = data["pairs"]
+    if not 3 <= len(pairs) <= 5:
+        errors.append("Emparejar lleva de 3 a 5 pares.")
+    if any(not text.strip() for pair in pairs for text in pair):
+        errors.append("Cada par lleva dos textos, ninguno vacío.")
+        return
+    if any("\n" in text for pair in pairs for text in pair):
+        errors.append("Cada texto de un par va en una sola línea.")
+    # Dos textos iguales en una columna harían intercambiables sus parejas (como en validate.ts).
+    for side, name in ((0, "izquierda"), (1, "derecha")):
+        seen: set[str] = set()
+        for pair in pairs:
+            text = pair[side].strip()
+            if text in seen:
+                errors.append(f"«{text}» se repite en la columna {name}: dos pares serían intercambiables.")
+            seen.add(text)
+
+
 def _check_bug(data: dict, errors: list[str]) -> None:
     has_code = _require(data, "code", is_str_list, "una lista de líneas", errors)
     has_answer = _require(data, "answer", is_int, "un entero", errors)
@@ -176,6 +204,35 @@ def _check_bug(data: dict, errors: list[str]) -> None:
             errors.append(f"La línea {data['answer']} no existe (van de 0 a {len(code) - 1}).")
     count = len(data["code"]) if has_code else None
     _check_feedback(data, "lineFeedback", "línea", count, data["answer"] if has_answer else None, errors)
+
+
+def same_line(a: str, b: str) -> bool:
+    """Si dos líneas valen lo mismo al corregir: solo cambian los espacios (`normalizeAnswer` en src/core/answers.ts)."""
+
+    def clean(text: str) -> str:
+        text = " ".join(unicodedata.normalize("NFC", text).split())
+        text = re.sub("[‘’]", "'", re.sub("[“”]", '"', text))
+        return re.sub(r"\s*([^\w\s])\s*", r"\1", text)
+
+    return clean(a) == clean(b)
+
+
+def _check_fix(data: dict, errors: list[str]) -> None:
+    _check_bug(data, errors)
+    if not _require(data, "answers", is_str_list, "una lista de textos", errors):
+        return
+    answers = data["answers"]
+    if not answers or any(not answer.strip() for answer in answers):
+        errors.append("Faltan correcciones aceptadas (y ninguna puede estar en blanco).")
+    if any("\n" in answer for answer in answers):
+        errors.append("Cada corrección es una sola línea.")
+    code, answer = data.get("code"), data.get("answer")
+    if not is_str_list(code) or not is_int(answer) or not 0 <= answer < len(code):
+        return
+    if not code[answer].strip():
+        errors.append("La línea con el error no puede estar en blanco.")
+    elif any(same_line(code[answer], fixed) for fixed in answers):
+        errors.append("La línea con el error ya vale como corregida: solo cambian los espacios.")
 
 
 def _check_feedback(
@@ -273,6 +330,8 @@ CHECKS = {
     "input": _check_input,
     "order": _check_order,
     "bug": _check_bug,
+    "fix": _check_fix,
+    "match": _check_match,
     "vim": _check_vim,
     "typing": _check_typing,
     "trap": _check_trap,

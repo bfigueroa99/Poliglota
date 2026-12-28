@@ -19,11 +19,15 @@ const KEY_LABELS: Record<string, string> = {
   down: '↓',
 };
 
+/** El nombre que se muestra de una tecla: `Esc`, `C-r` → «Ctrl+r», ` ` → «Espacio» o el mismo carácter. */
+export function keyLabel(k: string): string {
+  const ctrl = /^(?:C|Ctrl)-(.)$/i.exec(k);
+  return ctrl ? `Ctrl+${ctrl[1]}` : (KEY_LABELS[k.toLowerCase()] ?? k);
+}
+
 /** Una tecla dibujada. Acepta `Esc`, `C-r` (Ctrl+r) o un carácter. */
 export function Keycap({ k }: { k: string }) {
-  const ctrl = /^(?:C|Ctrl)-(.)$/i.exec(k);
-  const label = ctrl ? `Ctrl+${ctrl[1]}` : (KEY_LABELS[k.toLowerCase()] ?? k);
-  return <kbd className="keycap">{label}</kbd>;
+  return <kbd className="keycap">{keyLabel(k)}</kbd>;
 }
 
 /** Una secuencia de teclas internas (`['d', 'w', 'Esc']`) como teclas dibujadas. */
@@ -217,5 +221,39 @@ export function Confetti() {
         return <span key={i} style={style} />;
       })}
     </div>
+  );
+}
+
+/**
+ * Lo que Políglota no cobra, dicho donde se decide quedarse (issue #164): en la bienvenida y en el perfil, junto a
+ * exportar. La queja que más se repite contra las apps del rubro es el cobro, y aquí no hay ninguno; sin nombres ni
+ * cifras de otras apps. Las vidas no se recargan con el tiempo: sin vidas, el nivel sigue al tiro (Player.tsx).
+ */
+export const FREE_NOTE =
+  'Gratis, sin suscripción y sin anuncios. Sin esperar a que vuelvan las vidas: si se te acaban, sigues de inmediato. ' +
+  'Tu progreso es tuyo y lo exportas cuando quieras; el contenido es CC BY-SA 4.0.';
+
+/**
+ * La misma nota en corto, para la bienvenida (issue #187): va junto a «Empezar», en la columna de la pista sugerida, y
+ * así no alarga el héroe; con el texto largo, el héroe pasaba la mitad de la pantalla a 1280×720 y las pistas quedaban
+ * bajo el pliegue (e2e/estatico/portada.e2e.ts). Dice lo mismo que la larga, punto por punto.
+ */
+const FREE_NOTE_LICENSE = 'CC BY-SA 4.0';
+const FREE_NOTE_SHORT_LEAD = 'Gratis, sin suscripción ni anuncios, y sin esperar vidas. Tu progreso se exporta y el contenido es ';
+export const FREE_NOTE_SHORT = `${FREE_NOTE_SHORT_LEAD}${FREE_NOTE_LICENSE}.`;
+
+export function FreeNote({ short = false }: { short?: boolean }) {
+  return (
+    <p className="muted small free-note" role="note">
+      {short ? (
+        <>
+          {/* La licencia en un solo trozo: en la columna angosta, el navegador cortaba tras el guion de «BY-SA». */}
+          {FREE_NOTE_SHORT_LEAD}
+          <span className="nowrap">{FREE_NOTE_LICENSE}</span>.
+        </>
+      ) : (
+        FREE_NOTE
+      )}
+    </p>
   );
 }

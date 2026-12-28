@@ -19,4 +19,4 @@ export const loadPython = () => {
   return python;
 };
 
-export const nodeRunOptions: RunOptions = { stripTypes, loadPython };
+export const nodeRunOptions: RunOptions = { stripTypes, loadPython, checkTypes: async (code, snippets) => (await import('../workshops/type-checker')).checkTypes(code, snippets) };

@@ -1066,6 +1066,32 @@
                 "6": "El selector `app: blog` coincide con la etiqueta de los pods: está bien.",
                 "8": "`port: 80` es el puerto en que el Service recibe: puede ser el que quieras."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Los pods con la etiqueta `app: tienda` escuchan en el puerto 8000. Este Service tiene que recibir en el 80 y pasarles el tráfico, pero ninguna petición llega a la app. Arregla la línea con el error.",
+              "explain": "`port` es donde recibe el Service, y `targetPort`, el puerto del pod adonde reenvía. La app escucha en el 8000, así que `targetPort` va en 8000; con 80 manda el tráfico a un puerto donde no escucha nadie.",
+              "hint": "¿En qué puerto escuchan los pods?",
+              "code": [
+                "apiVersion: v1",
+                "kind: Service",
+                "metadata:",
+                "  name: tienda",
+                "spec:",
+                "  selector:",
+                "    app: tienda",
+                "  ports:",
+                "    - port: 80",
+                "      targetPort: 80"
+              ],
+              "answer": 9,
+              "answers": [
+                "targetPort: 8000"
+              ],
+              "lineFeedback": {
+                "6": "El selector coincide con la etiqueta de los pods: el Service sí los encuentra.",
+                "8": "`port` es donde el Service recibe las peticiones: el 80 está bien."
+              }
             }
           ]
         },
@@ -1504,7 +1530,13 @@
                 "-/+ cambia el recurso en el lugar, sin borrarlo.",
                 "La última línea resume cuántos recursos agrega, cambia y destruye."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es cierto: el `+` marca lo que se va a crear.",
+                "1": "Es cierto: un `-` sin `+` al lado marca lo que se va a destruir.",
+                "2": "Es cierto: `~` cambia el recurso sin borrarlo.",
+                "4": "Es cierto: el plan termina con ese resumen, y conviene leerlo antes de aplicar."
+              }
             },
             {
               "kind": "bug",
@@ -1565,7 +1597,12 @@
                 "- aws_instance.web[1]   (se destruye)",
                 "Plan: 2 to add, 1 to change, 1 to destroy."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "`~` es un cambio en el lugar, y la nota dice cuál. La línea está bien.",
+                "1": "`+` es un recurso nuevo. La línea está bien.",
+                "2": "`-` es un recurso que se destruye. La línea está bien."
+              }
             },
             {
               "kind": "choice",
@@ -1810,7 +1847,13 @@
                 "staging:    desplegar reg.ejemplo.com/tienda:$COMMIT",
                 "produccion: docker build -t reg.ejemplo.com/tienda:prod . && desplegar reg.ejemplo.com/tienda:prod"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "Probar primero es lo correcto: si los tests fallan, no se construye nada.",
+                "1": "La imagen se construye y se etiqueta con el commit: así se sabe de qué código salió.",
+                "2": "Publica la misma imagen que se acaba de construir.",
+                "3": "Staging despliega la imagen etiquetada con el commit, sin construir otra. Así tiene que ser."
+              }
             },
             {
               "kind": "input",
@@ -1924,6 +1967,34 @@
               "lineFeedback": {
                 "0": "Una versión exacta de la imagen base es lo que se recomienda: el build parte siempre del mismo sistema.",
                 "2": "Copiar el lockfile antes de instalar es correcto: así `npm ci` instala las versiones fijadas."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Este pipeline tiene que llevar a producción la misma imagen que construyó, subió y desplegó en staging, pero producción recibe otra. Arregla la línea con el error. (`desplegar` es un script del equipo y `COMMIT`, el hash del commit, lo pone la CI.)",
+              "explain": "Lo que se construyó y se desplegó en staging es `$imagen`, etiquetada con el commit. `:latest` es otra etiqueta, que este script nunca sube: apunta a la imagen que alguien subió antes con ese nombre, o a ninguna. Producción recibe la misma de staging. (Una etiqueta se puede volver a subir con otra imagen; solo el digest, `@sha256:…`, es inmutable.)",
+              "hint": "¿Qué imagen recibió staging?",
+              "code": [
+                "#!/usr/bin/env bash",
+                "set -euo pipefail",
+                "imagen=\"reg.ejemplo.com/tienda:$COMMIT\"",
+                "npm ci",
+                "npm test",
+                "docker build -t \"$imagen\" .",
+                "docker push \"$imagen\"",
+                "desplegar staging \"$imagen\"",
+                "desplegar produccion reg.ejemplo.com/tienda:latest"
+              ],
+              "answer": 8,
+              "answers": [
+                "desplegar produccion \"$imagen\"",
+                "desplegar produccion \"${imagen}\"",
+                "desplegar produccion \"reg.ejemplo.com/tienda:$COMMIT\"",
+                "desplegar produccion \"reg.ejemplo.com/tienda:${COMMIT}\"",
+                "desplegar produccion reg.ejemplo.com/tienda:\"$COMMIT\""
+              ],
+              "lineFeedback": {
+                "2": "La etiqueta lleva el hash del commit: nombra justo lo que se construye en esta corrida."
               }
             }
           ]
@@ -2137,7 +2208,13 @@
                 "Miramos los errores y la latencia durante 15 minutos.",
                 "Si algo falla, volvemos a la imagen de la v1."
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Probar antes en staging es una buena práctica. No rompe nada.",
+                "1": "El rolling update cambia los pods de a uno, sin cortar el servicio. Eso sí: por un rato conviven las dos versiones.",
+                "3": "Mirar errores y latencia después de desplegar es lo que permite reaccionar a tiempo.",
+                "4": "Volver a la imagen anterior es la forma normal de hacer rollback. Piensa qué encontraría la v1 al volver."
+              }
             },
             {
               "kind": "choice",
@@ -2233,7 +2310,13 @@
                 "Si hay errores, hacemos un despliegue nuevo para apagar la función.",
                 "Cuando todos la tienen, el flag se retira del código."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es justo la idea: el código ya está en producción, pero nadie ve la función todavía.",
+                "1": "Probar primero con el equipo limita el daño si algo sale mal.",
+                "2": "Abrir de a poco permite ver problemas antes de que lleguen a todos.",
+                "4": "Retirar los flags viejos es buena higiene: si se acumulan, el código se vuelve difícil de seguir."
+              }
             }
           ]
         },
@@ -2371,7 +2454,14 @@
                 "Si algo urge, se cambia a mano en la consola y el código se actualiza cuando haya tiempo.",
                 "La imagen probada en staging es la misma que llega a producción."
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "Que cada push se pruebe solo es la base de la integración continua.",
+                "1": "Construir una vez y etiquetar con el commit deja saber qué se desplegó.",
+                "2": "Revisar el plan antes de aplicar evita sorpresas.",
+                "3": "Que lo aplique el pipeline, y no una persona, deja el mismo camino para todos los cambios.",
+                "5": "Lo que se probó es lo que llega a producción: así tiene que ser."
+              }
             },
             {
               "kind": "input",
@@ -2442,7 +2532,13 @@
                 "Cambiamos el balanceador: 100 % al verde.",
                 "Apagamos y borramos el azul enseguida, para no pagar el doble."
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "Es la situación de partida: todo el tráfico va a la versión que ya funciona.",
+                "1": "Preparar la v2 sin tráfico permite equivocarse sin que nadie lo note.",
+                "2": "Probar el verde antes del cambio es parte del plan.",
+                "3": "El cambio de golpe es propio de blue-green, y se puede deshacer igual de rápido."
+              }
             },
             {
               "kind": "input",
@@ -2795,7 +2891,13 @@
                 "La saturación mide cuántas peticiones por segundo llegan al servicio.",
                 "El p99 es el tiempo bajo el cual queda el 99 % de las peticiones."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es cierto: un log cuenta un evento, con su hora y sus detalles.",
+                "1": "Es cierto: guardar un número cada tantos segundos ocupa mucho menos que guardar cada evento.",
+                "2": "Es cierto: una traza muestra por dónde pasó una petición y cuánto tardó en cada parte.",
+                "4": "Es cierto: solo el 1 % de las peticiones tarda más que el p99."
+              }
             }
           ]
         },
@@ -3084,6 +3186,42 @@
               "answer": 4,
               "lineFeedback": {
                 "2": "La cuenta está bien: 43 200 × 0,001 = 43,2 minutos."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Este mes hubo dos caídas, de 20 y 30 minutos. Con un SLO de 99,9 %, el script tiene que decir que se acabó el presupuesto, pero dice que hay margen. Arregla la línea con el error.",
+              "explain": "El presupuesto se gasta con la suma de las caídas: 20 + 30 = 50 minutos (3000 s), más que los 43,2 minutos (2592 s) que deja el 99,9 %. `gastado=$c` se queda solo con la última caída; hay que ir sumando.",
+              "hint": "¿Qué gasta el presupuesto: cada caída por separado, o todas juntas?",
+              "code": [
+                "# SLO de 99,9 % en un mes de 30 días; los tiempos van en segundos",
+                "slo_por_mil=999",
+                "mes=$(( 30 * 24 * 60 * 60 ))",
+                "presupuesto=$(( mes * (1000 - slo_por_mil) / 1000 ))",
+                "caidas=(1200 1800)       # 20 y 30 minutos",
+                "gastado=0",
+                "for c in \"${caidas[@]}\"; do",
+                "  gastado=$c",
+                "done",
+                "if (( gastado > presupuesto )); then",
+                "  echo \"Sin presupuesto: se frenan los cambios riesgosos\"",
+                "else",
+                "  echo \"Hay margen: quedan $(( presupuesto - gastado )) s\"",
+                "fi"
+              ],
+              "answer": 7,
+              "answers": [
+                "gastado=$(( gastado + c ))",
+                "gastado=$(( c + gastado ))",
+                "gastado=$(( $gastado + $c ))",
+                "gastado=$(( gastado + $c ))",
+                "gastado=$(( $c + $gastado ))",
+                "(( gastado += $c ))",
+                "(( gastado += c ))",
+                "(( gastado = gastado + c ))"
+              ],
+              "lineFeedback": {
+                "3": "100 % − 99,9 % = 0,1 %, una milésima del mes: 2 592 000 s / 1000 = 2592 s, 43,2 minutos. Esta cuenta está bien."
               }
             }
           ]
@@ -3627,7 +3765,13 @@
                 "Presupuesto de error: 0,1 %, unos 43 minutos al mes.",
                 "SLA con clientes: 99,99 %, con devolución de dinero si no se cumple."
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "Un buen SLI: mide lo que nota el usuario, con un límite claro para contar una petición como buena.",
+                "1": "Medir cerca del usuario cuenta también las fallas que la aplicación no alcanza a ver.",
+                "2": "Una meta y la ventana en que se mide: el SLO está completo.",
+                "3": "La cuenta está bien: el 0,1 % de 30 días son unos 43 minutos."
+              }
             },
             {
               "kind": "choice",
@@ -4302,6 +4446,39 @@
               "lineFeedback": {
                 "5": "Guardar con un TTL es correcto: la copia vence sola a los 5 minutos."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`precio 7` y `precio 42` tienen que mostrar el precio de cada producto, pero los dos muestran el del 7. Arregla la línea con el error. (`consultar_precio` va a la base de datos.)",
+              "explain": "Todos los productos usan la misma clave, así que el primero que se consulta queda guardado como `precio` y los demás encuentran esa copia. La clave tiene que llevar el id del producto, como `precio:$1`: así cada uno tiene la suya.",
+              "hint": "¿En qué se distingue la clave del producto 7 de la del 42?",
+              "code": [
+                "# Caché en memoria: cada precio se consulta a la base una sola vez",
+                "declare -A cache",
+                "precio() {",
+                "  local clave=\"precio\"",
+                "  if [[ -z \"${cache[$clave]}\" ]]; then",
+                "    cache[$clave]=$(consultar_precio \"$1\")   # fallo: va a la base",
+                "  fi",
+                "  echo \"${cache[$clave]}\"",
+                "}",
+                "precio 7",
+                "precio 42"
+              ],
+              "answer": 3,
+              "answers": [
+                "local clave=\"precio:$1\"",
+                "local clave=\"precio:${1}\"",
+                "local clave=\"precio_$1\"",
+                "local clave=\"precio-$1\"",
+                "local clave=\"precio$1\"",
+                "local clave=\"producto:$1\"",
+                "local clave=\"$1\""
+              ],
+              "lineFeedback": {
+                "1": "`declare -A` crea un arreglo asociativo: sus claves son textos, como en un diccionario.",
+                "4": "`-z` pregunta si no hay nada guardado con esa clave: eso es un fallo de caché."
+              }
             }
           ]
         },
@@ -4867,7 +5044,13 @@
                 "Las sesiones en Redis, fuera de las réplicas.",
                 "Respaldos diarios, guardados en el mismo disco que la base de datos."
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "0": "Repartir las réplicas deja la API en pie aunque se caiga una zona.",
+                "1": "El balanceador deja de mandar peticiones a la réplica que no responde. Correcto.",
+                "2": "La réplica en otra zona puede tomar el lugar de la principal si falla.",
+                "3": "Con las sesiones afuera, cualquier réplica puede atender a cualquier usuario."
+              }
             },
             {
               "kind": "choice",

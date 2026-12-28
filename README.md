@@ -1,7 +1,7 @@
 # Políglota
 
-Una app para aprender **Vim**, **mecanografía**, **IA y agentes**, **Git**, **Docker**, **Kubernetes**, lenguajes de programación (**Rust**,
-**Python**, **JavaScript**, **TypeScript**, **Go**, **C**, **SQL** y **Bash**), **React** y las áreas de la ingeniería en
+Una app para aprender **Vim**, **mecanografía**, **IA y agentes**, **Git**, **Docker**, **Kubernetes**, lenguajes de programación (**Rust**, **Rattle**,
+**Python**, **JavaScript**, **TypeScript**, **Go**, **C**, **C++**, **Java**, **SQL** y **Bash**), **React** y las áreas de la ingeniería en
 **ciencias de la computación** (matemáticas, algoritmos, teoría de la computación, arquitectura de computadores,
 sistemas operativos, redes, bases de datos, lenguajes y compiladores, ingeniería de software, seguridad, sistemas
 distribuidos, desarrollo web, nube y DevOps, sistemas embebidos, computación gráfica, aprendizaje automático,
@@ -14,9 +14,9 @@ y una fábrica que armas con código, en el lenguaje que quieras), talleres para
 labs, una certificación por pista con examen y certificado verificable, temas, una mascota con accesorios para personalizarla,
 medallas por pista, monedas con una tienda, cuentas y un ranking semanal.
 
-Contenido: 33 pistas, 148 mundos, 577 niveles y 6507 ejercicios (64 de ellos, trampas), con más de 8700 explicaciones
+Contenido: 36 pistas, 162 mundos, 635 niveles y 7241 ejercicios (95 de ellos, trampas), con más de 9500 explicaciones
 para las respuestas equivocadas típicas. El inicio agrupa las pistas en tres secciones: herramientas, lenguajes y
-ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
+ciencias de la computación (18 pistas, 296 niveles y 3391 ejercicios).
 
 ## Cómo se juega
 
@@ -24,9 +24,12 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   muestra en movimiento: el editor Vim tecleando, el teclado marcando el dedo, el código corriendo línea a línea con
   sus variables, una terminal, una consulta filtrando su tabla, o piezas y mensajes que viajan (una red, un árbol, un
   autómata). Se reproduce sola, se pausa y se recorre paso a paso.
-- **Ejercicios**: elegir la respuesta, completar el código, predecir la salida, ordenar líneas, encontrar la línea
-  con el error, **retos en un editor Vim de verdad** dentro de la app (con el par de teclas, como en el golf) y
-  **mecanografía** con un teclado en pantalla que muestra qué dedo usar.
+- **Ejercicios**: elegir la respuesta, completar el código, predecir la salida, ordenar líneas, emparejar cada término
+  con su pareja (por ahora, en el primer mundo de Git), encontrar la línea con el error, **retos en un editor Vim de verdad** dentro de la app (con el par de teclas, como en el golf; resuelto
+  sobre el par sin ver la solución, tus teclas se muestran junto a una solución y se marca dónde se separan) y
+  **mecanografía** con un teclado en pantalla que muestra qué dedo usar, en la distribución de Latinoamérica o la de
+  España (se elige junto al teclado o en los ajustes del perfil, y viaja con el progreso; las lecciones nombran las
+  teclas del latinoamericano).
 - **Trampas**: algunos niveles de los lenguajes cierran con una. Peuco, la mascota, está frente a un peligro (un
   abismo, láseres, una esclusa, un reactor, una compactadora o un teletransportador) y el código con que va a salir
   tiene un hueco. Eliges qué va en el hueco y Peuco lo corre: con un error clásico del lenguaje (`.sort()` que
@@ -39,14 +42,16 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   equivoca juega otra, con lo que le costó, antes de seguir. El mapa muestra el dominio de cada nivel con tres marcas.
   Lo jugado antes de que hubiera rondas sigue abierto. Una ronda limpia ofrece un **desafío** de 3 ejercicios difíciles,
   el cierre de cada ronda ofrece **tarjetas de recuerdo** (sus preguntas sin opciones, como Duolingo desde octubre de
-  2026) y en un nivel 5 aciertos seguidos devuelven una vida.
+  2026) y en un nivel 5 aciertos seguidos devuelven una vida. Para esa cuenta sirve cualquier acierto, también uno con
+  ayuda, sobre el par o bajo la meta; un error o ver la solución la empiezan de nuevo.
 - **Dificultad a tu medida**: cada pista lleva tu habilidad (un rating tipo Elo, como el primer Birdbrain de
   Duolingo) que se corrige con cada respuesta, y cada ejercicio una dificultad estimada (por su tipo, su lugar en la
   pista y si es de un jefe). Desde el cuarto nivel, cada ronda trae ejercicios de **repaso** de niveles ya jugados (1,
   2 o 3 según la ronda, nunca al principio ni al final), elegidos para que tengas cerca de un 70 % de probabilidad de
   acertarlos; la práctica libre elige igual. El **jefe** de cada mundo es su repaso: en cada ronda trae, además de lo
   suyo, uno de cada nivel del mundo. Un ejercicio que te va a costar dice «Ejercicio difícil».
-- **Vidas**: 3 por nivel (4 en los jefes). Un error cuesta una vida y el ejercicio vuelve al final de la cola.
+- **Vidas**: 3 por nivel (4 en los jefes). Un error cuesta una vida y el ejercicio vuelve al final de la cola. Sin
+  vidas se reintenta enseguida, sin espera ni nada que comprar, y lo fallado entra al repaso para mañana.
 - **Estrellas**: 3 sin errores; cada error, cada reto de Vim sobre el par o cada texto de mecanografía bajo la meta
   quita una.
 - **Repaso**: lo que costó (un error, pedir ayuda, ver la solución) vuelve al día siguiente, y después con
@@ -55,7 +60,10 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   turnan), el mismo para todos y sin servidor. Sale de los mundos que ya abriste, da 10 XP por parte que sale bien
   sin pedir ayuda (una vez al día; lo que costó vuelve al repaso) y se puede copiar el resultado para compartirlo:
   «Reto del día 30/11 · Vim: 7 teclas (par 9) · Mecanografía: 41 PPM, 98 % · Rust ✓». Si un día no lo juegas, no
-  pierdes nada.
+  pierdes nada. La cuarta parte es opcional, aparte (`#reto-codigo`): un **reto de código**, una función corta con
+  cinco pruebas, en JavaScript o en Python, elegida por fecha de un banco propio de 31 y corrida en el navegador,
+  como los talleres. Pasar las cinco da 10 XP una vez al día y suma «Código ✓» al texto para compartir.
+  «Días anteriores» guarda los de los últimos 30 días, para jugarlos sin XP ni racha.
 - **Racha**: avanza con algo nuevo (un nivel, mejores estrellas, un repaso o una práctica de 5 ejercicios, o el reto
   del día). Cada 7 días seguidos se gana un protector, que cubre un día sin jugar. El perfil muestra la XP de la
   semana y el calendario de la racha, con los días que cubrió un protector y los que recuperaste jugando. Un día que
@@ -66,25 +74,56 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   contar como si no la hubieras cortado. Se gana jugando; nunca se compra.
 - **Meta de racha**: en el inicio te pones una meta de 7, 14 o 30 días con un toque (en el perfil, también 50, 100 o
   365, o ninguna) y ves cuánto llevas. Al cumplirla se celebra y se ofrecen las siguientes. Si la racha se corta, la
-  meta sigue: se vuelve a juntar.
+  meta sigue: se vuelve a juntar. Con una cuenta, esta meta y la diaria valen en todos tus dispositivos: manda la última
+  que elegiste (o que quitaste).
+- **Racha con amigos**: con una cuenta, en el perfil, compartes la racha con hasta 5 personas que conozcas. Creas un código
+  de un solo uso y se lo das, escrito o como enlace (abrirlo deja el código puesto; enviar la solicitud es un botón); cuando lo usa, ves quién es y decides si aceptas. Cada uno ve del otro solo su nombre de
+  usuario y los días seguidos que llevan los dos, hasta ayer. Se puede dejar o bloquear cuando quieras, y no hay avisos. Con
+  «No quiero compartir mi racha» sales del todo: se termina lo que compartías y nadie puede pedirte nada hasta que vuelvas.
+- **Tarea por enlace**: en la guía de cada mundo, «Armar una tarea con estos niveles» deja marcar sus niveles, ponerle
+  un título y copiar un enlace (`#tarea-…`). Quien lo abre ve cada nivel con su estado en su propio progreso (sin
+  jugar, bloqueado, jugado con sus estrellas), un botón para jugar el que sigue y, al terminarla, un resumen para
+  copiar sin su nombre («Tarea «Bucles»: 5 de 5, 13 estrellas»). Todo va en el enlace: no se guarda en ningún servidor
+  y quien la armó no ve el avance de nadie. Lleva hasta 20 niveles; un nivel que ya no existe se muestra como «Nivel que
+  ya no está». El título lo escribe quien manda el enlace: se muestra como cita, con esa aclaración, bajo un
+  encabezado fijo «Tarea compartida», como texto y cortado en 60 caracteres.
+- **Tu año en Políglota**: en diciembre y enero, el perfil muestra la tarjeta «Tu 2026 en Políglota»: días que
+  jugaste, XP del año, el mes con más XP, la racha más larga del año, los niveles nuevos, las pistas que terminaste y lo
+  más alto (una certificación de ese año o, si no hay, la medalla que subió de grado ese año). Un nivel saltado con la
+  prueba cuenta como nuevo el año en que lo jugaste. El resto del año se abre desde el calendario de la racha, con lo
+  que va. Se copia como texto para compartir, sin tu nombre. Se arma con el historial, que guarda 400 días (el 31 de
+  enero todavía tiene entero el año anterior): sin días jugados ese año, no aparece.
+- **Lo que terminaste**: la línea de tiempo del perfil, de lo más nuevo a lo más viejo y con su fecha: cada mundo
+  terminado (el día de su último nivel; un nivel saltado con la prueba lo termina el día en que lo jugaste), cada jefe
+  vencido, los talleres y labs terminados, los puzzles resueltos y las certificaciones. Niveles sueltos no, para que no
+  se llene. Se arma con lo que el progreso ya guarda y se ve de a 20, con «Ver más».
 - **Misiones del día**: tres metas chicas que cambian cada día (ganar XP, terminar niveles, acertar seguidos…). Cada
   una da 10 XP; las tres, **XP doble en tus 3 próximas partidas**, sin reloj (se guardan hasta 30 partidas con XP doble). Con 30 misiones en un mes se gana la
   insignia de ese mes.
 - **Modo legendario**: un nivel con 3 estrellas se puede jugar de memoria, sin lección ni ayudas, en otro orden y sin
   errores (en Vim, dentro del par). Superarlo lo marca en el mapa y da XP extra la primera vez.
-- **Guía**: cada mundo tiene una guía con todas sus lecciones, para releerlas sin jugar.
+- **Guía**: cada mundo tiene una guía con todas sus lecciones, para releerlas sin jugar. Su **hoja de referencia**
+  (`#referencia-<pista>--<mundo>`, desde la guía o el mapa) deja por nivel solo el código, las viñetas con un comando o
+  una tecla y los consejos de la lección, para consultarla rápido; «Imprimir» la saca en blanco y negro, a dos columnas
+  (un nivel con código ancho, a todo el ancho) y sin la barra ni los botones.
+- **Buscar en las lecciones**: la lupa de la barra de arriba (o `/`) busca en todas las lecciones, sin importar tildes
+  ni mayúsculas, y encuentra los comandos tal cual (`ciw`, `:s`). Cada resultado abre la guía de su mundo en ese nivel.
+  El índice se arma al compilar y se baja recién al abrir el buscador.
 - **Práctica en el camino**: al final de cada mundo del mapa, después del jefe, su práctica: lo que ya jugaste en ese
   mundo, a tu medida y sin vidas. Se abre en cuanto juegas uno de sus niveles.
 - **Repaso rápido**: cada nivel terminado tiene en el mapa, junto a su nodo, un repaso de 5 de sus ejercicios, a tu
   medida y sin vidas (lo justo para sumar a la racha). Repetir el nivel entero sigue estando ahí.
 - **Práctica**: el reto del día, el repaso del día (y, si está vacío, repasar por adelantado los 10 que vencen antes:
   acertar no cambia su fecha y fallar los trae mañana), práctica libre de cada pista (sin vidas, a tu medida), un editor Vim libre
-  con guía rápida y retos al azar, mecanografía libre (con tus propios textos y con tus teclas débiles: las que más
-  errores y lentitud te dan, con palabras para practicarlas) y una zona de código donde JavaScript corre de verdad.
-- **Puzzles** (`#puzzles`): ocho juegos para usar lo aprendido de otra forma, con ocho puzzles cada uno (doce las
-  Transmisiones), de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
+  con guía rápida, retos al azar y una ronda contra el reloj (5 retos de lo ya jugado, sin vidas ni ranking, con tu
+  mejor marca en el dispositivo), mecanografía libre (con tus propios textos y con tus teclas débiles: las que más
+  errores y lentitud te dan, con palabras para practicarlas, y con tu marca personal por tipo de texto), una zona de código donde JavaScript corre de verdad y
+  una ronda de tres katas contra el reloj, en JavaScript o Python, también solo contra tu propia marca.
+- **Puzzles** (`#puzzles`): diez juegos para usar lo aprendido de otra forma, con ocho puzzles cada uno (doce las
+  Transmisiones y tres el Misterio SQL), de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
   regex** (llenar una cuadrícula para que cada fila y columna calce con su expresión regular), las **Tuberías de
-  Bash** (encadenar `grep`, `sort`, `cut`, `uniq` y compañía hasta que la salida calce), la **Carrera contra el
+  Bash** (encadenar `grep`, `sort`, `cut`, `uniq` y compañía hasta que la salida calce), las **Ramas de Git** (escribir `git switch`, `merge` o
+  `rebase` hasta que el grafo de commits quede como el objetivo), la **Carrera contra el
   fantasma** (escribir un texto antes que el fantasma, que después es tu mejor carrera), el **Invernadero**
   (programar al bot de la bahía de cultivo para que siembre, riegue y coseche gastando poca batería) y la **Fábrica**
   (escribir el programa que arma la fábrica de la nave, con cintas, hornos y mezcladoras, para cumplir un pedido
@@ -97,7 +136,12 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   solo pasa un algoritmo rápido; al resolverla se abren otras soluciones con su idea y su complejidad, y comentarios
   sobre el estilo. Las **Transmisiones** son un acertijo por día del 1 al 12 de diciembre, en dos partes y con una
   entrada propia de cada dispositivo: se resuelve en el navegador o en cualquier lenguaje, y se entrega solo la
-  respuesta (ver [`docs/replica/retos/`](docs/replica/retos/), con el recon de los sitios de práctica). Es
+  respuesta (ver [`docs/replica/retos/`](docs/replica/retos/), con el recon de los sitios de práctica). El
+  **Misterio SQL** son casos por resolver con consultas sobre una base SQLite de verdad (sql.js, en un worker y
+  servido por la misma app, sin red): se escriben consultas, se ven sus filas y se acusa a alguien por su nombre; la
+  respuesta solo sale uniendo tablas (dos en el primer caso, tres en el segundo y cinco en el tercero, que pide
+  además contar con `GROUP BY` y buscar lo que falta con `NOT EXISTS` o `NOT IN`), consultar no cuesta nada y cada acusación
+  equivocada quita una estrella. Es
   juego libre: todos están abiertos (las Transmisiones, desde su día), sin vidas, y cada tipo recomienda el siguiente
   sin resolver. El Laberinto, el Invernadero, la Fábrica y la Carrera contra el fantasma se ven en **3D** si el
   navegador tiene WebGPU (con botones para la cámara y «Ver en 2D» para volver al tablero de siempre). Un puzzle vale según
@@ -107,6 +151,24 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
 - **Personalizar**: en el perfil, la vitrina «Tu estilo» (`#perfil-estilo`) deja elegir qué lleva puesto Peuco, con
   un toque. El modo claro, oscuro o automático está aparte, en los ajustes del mismo perfil, y siempre es libre. Lo que no tienes sale con candado, el reto que lo abre y cuánto te falta. Al ganar algo, el aviso de
   fin de partida lo dice y trae un enlace «Probarlo» a la vitrina.
+- **Ajustes de lectura**: en los ajustes del perfil, el **tamaño del texto** (normal, grande o muy grande) agranda la
+  letra de toda la app sin el zoom del navegador (también la del editor Vim, el teclado en pantalla y el texto de
+  mecanografía, que a 360 px siguen sin desbordarse), y **reducir movimiento** (según el sistema, sí o no) deja quietas
+  las animaciones y transiciones aunque el sistema no lo pida, o las deja moverse aunque lo pida. **Alto contraste** (según el sistema, sí o no)
+  oscurece o aclara los textos y los bordes hasta 7:1 y 3:1, en claro y en oscuro. Viajan con el
+  progreso: con una cuenta, valen en todos tus dispositivos.
+  - **Escuchar**: la lección de cada nivel y la de cada nivel en la guía del mundo traen un botón «Escuchar» que la
+    lee en voz alta, sin los bloques de código (dice «Ejemplo de código») y con las teclas por su nombre («a a
+    Escape», «punto y coma»), y «Detener» la calla; también se calla al pasar a los ejercicios o al salir de la
+    pantalla. Al cambiar de pestaña sigue leyendo, como cualquier audio (hasta que se detiene, se sale o se cierra
+    la pestaña). Nunca suena sola, y el lector de pantalla anuncia cuando empieza y cuando se detiene. Usa solo las
+    voces en español que el navegador marca como del dispositivo (`localService`): la del idioma del sistema y, si no
+    hay, en este orden: es-CL, es-419, es-US, es-MX, las demás de América y es-ES. Esa marca la pone el navegador:
+    en Chrome para Android todas las voces dicen ser del dispositivo, y el motor de voz del sistema podría usar la
+    red (no comprobado). El botón no aparece si el navegador no tiene `speechSynthesis` o ninguna voz así: por
+    ejemplo, en Linux sin voces instaladas, en Windows sin el paquete de voz en español, o cuando las únicas voces en
+    español son de servidor, como las de Google en Chrome de escritorio. Con un lector de pantalla encendido, las dos voces pueden pisarse:
+    conviene pausar el lector mientras escuchas.
   - **Tema**: uno solo, Atlas, en claro y en oscuro: una barra de navegación a la izquierda y una portada violeta con
     un fondo de caracteres de código que respira alrededor de Peuco (con
     [asciify-engine](https://github.com/ayangabryl/asciify-engine)). Hasta diciembre de 2026 hubo cuatro más (Cristal,
@@ -129,25 +191,34 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
     calculan con tu progreso, así que quien ya jugó tiene monedas desde el primer día. En la tienda, los accesorios
     cuestan de 40 a 120 monedas; comprar pide confirmación, lo comprado se pone al tiro y queda para
     siempre. No hay dinero real.
-- **Talleres** (`#talleres`): armar un programa de verdad, paso a paso, en JavaScript o en Python. Cada paso trae sus
-  instrucciones (una idea, con un ejemplo), el código del paso anterior ya resuelto y sus **pruebas**, que miran lo
-  que hace el programa: lo que imprime, lo que valen sus variables y lo que devuelven sus funciones. «Comprobar» (o
+- **Talleres** (`#talleres`): armar un programa de verdad, paso a paso, en JavaScript, TypeScript, Python o SQL. Cada paso trae sus
+  instrucciones (una idea, con un ejemplo), el código del paso anterior ya resuelto y sus **pruebas**, que miran lo que
+  hace el programa: lo que imprime, lo que valen sus variables y lo que devuelven sus funciones. «Comprobar» (o
   Ctrl+Enter) corre el código en el navegador y marca cada prueba con ✓ o ✗, con la pista de la primera que falla y la
-  consola con lo que imprimió; al pasar, «Seguir al paso n» (o Ctrl+Enter otra vez). Después de cada taller viene su
-  **lab**: un programa parecido, sin guía, solo con las historias de usuario y todas sus pruebas. Hay dos talleres y
-  dos labs de JavaScript (la bitácora de a bordo, la ficha de un tripulante, el inventario de la bodega, las raciones
-  del viaje) y un taller y un lab de Python (la calculadora de combustible, los turnos de guardia). Cada paso nuevo da
-  5 XP y sostiene la racha; terminar un taller da 20 más, y un lab, 40. Lo escrito en cada paso queda como borrador en
-  el navegador, y el avance viaja con la cuenta. La idea viene de los currículos que enseñan construyendo proyectos
-  (ver [`docs/replica/freecodecamp/`](docs/replica/freecodecamp/)); los talleres y sus pruebas son propios.
+  consola con lo que imprimió; al pasar, «Seguir al paso n» (o Ctrl+Enter otra vez) y, si hay algo que mejorar en el
+  estilo, uno o dos comentarios que no bloquean («Para escribirlo mejor»: `var`, `==`, un `for` con índice que solo lee
+  la lista y podría ser `for…of`, `range(len())`, `== None`…, las reglas de los comentarios del banco). Después de cada
+  taller viene su **lab**: un programa parecido, sin guía, solo con las historias de usuario y todas sus pruebas. Hay
+  dos talleres y dos labs de JavaScript (la bitácora de a bordo, la ficha de un tripulante, el inventario de la bodega,
+  las raciones del viaje), un taller y un lab de TypeScript (el manifiesto de carga y el control de acoplamiento, donde
+  se revisan los tipos antes de correr y un error de tipos se lee en español) y dos talleres y dos labs de Python (la calculadora de combustible, los turnos de guardia,
+  las lecturas de los sensores, con `try`, `except` y `raise`, y el registro de averías) y un taller y un lab de SQL (la bodega en
+  tablas y las horas de vuelo, sobre SQLite de verdad). Cada paso nuevo da 5 XP y sostiene la racha; terminar un taller da 20 más, y un lab, 40. Lo escrito en cada paso queda como
+  borrador en el navegador, y el avance viaja con la cuenta. La idea viene de los currículos que enseñan construyendo
+  proyectos (ver [`docs/replica/freecodecamp/`](docs/replica/freecodecamp/)); los talleres y sus pruebas son propios.
 - **Certificación**: cada pista tiene la suya (`#certificacion-<pista>`; el mapa de la pista dice qué falta). Pide
-  terminar todos sus niveles (los saltados con la prueba de un mundo cuentan) y, en JavaScript y Python, sus talleres
-  y labs; después, aprobar el **examen**: 20 preguntas de todos los mundos, sin vidas ni ayudas, cada una se responde
-  una vez y se aprueba con 18. Si no alcanza, se vuelve a rendir al día siguiente, y lo que costó va al repaso. Aprobado,
-  se reclama el **certificado** con el nombre que quieras y un compromiso de honestidad; se puede imprimir o guardar
-  como PDF. Con una cuenta, el servidor lo emite (solo si el progreso guardado lo respalda) con un **código y un
-  enlace** (`#verificar-<código>`) con que cualquiera comprueba el nombre, la pista y la fecha. El perfil lista las
-  certificaciones ganadas.
+  terminar todos sus niveles (los saltados con la prueba de un mundo cuentan) y, en JavaScript, TypeScript, Python y SQL, sus talleres
+  y labs (un mundo, un nivel o un taller que llegó después de que aprobaste el examen no se te pide); después, aprobar el **examen**: 20 preguntas de todos los mundos, sin vidas ni ayudas, cada una se responde
+  una vez y se aprueba con 18. Al final dice cuántas salieron bien en cada mundo, del más flojo al mejor (sin las
+  respuestas) y, si no se aprobó (también si el intento no contó por ser el segundo del día), lleva a la práctica
+  del mundo más flojo. Se vuelve a rendir al día siguiente, y lo que costó va al repaso (con
+  cuenta, también en otro dispositivo: antes de cerrar el examen se trae el progreso del servidor; sin red o sin
+  cuenta, cuenta lo de ese dispositivo). Aprobado, se reclama el **certificado** con el nombre que quieras y un
+  compromiso de honestidad; se puede imprimir o guardar como PDF. Con una cuenta, el servidor lo emite (solo si el
+  progreso guardado lo respalda) con un **código y un enlace** (`#verificar-<código>`) con que cualquiera comprueba el
+  nombre, la pista y la fecha; con ese enlace, **Agregar a LinkedIn** abre el formulario de LinkedIn para sumar la
+  certificación al perfil, con el emisor, la fecha y el código ya llenos (es un enlace: Políglota no le manda nada).
+  El perfil lista las certificaciones ganadas.
 - **Saltar lo que ya sabes**: en el mapa, cada mundo tiene una prueba para saltarlo (su jefe, con dos vidas); con
   un error como máximo, ese mundo y los anteriores quedan como sabidos.
 - **Camino recomendado**: en el inicio, un orden para hacer todas las pistas, en 9 etapas (de las herramientas a la
@@ -164,8 +235,24 @@ compose.yaml             todo junto: PostgreSQL, Django y nginx sirviendo la app
 compose.supabase.yaml    lo mismo, con la base en Supabase en vez del PostgreSQL local
 ```
 
+El build publica además una **página estática por pista** (`pistas/<id>.html`, con sus mundos y niveles, y la lista en
+`pistas.html`): es lo que puede leer un buscador, o quien tiene JavaScript apagado, porque la app vive entera en una
+sola dirección (`#pista-rust` no cuenta como otra). Con el dominio público definido (`POLIGLOTA_PUBLIC_ORIGIN`, ver
+[`backend/README.md`](backend/README.md)) escribe también `sitemap.xml` y las direcciones completas; sin él, no.
+
 La app funciona también sola, sin backend: entonces usa el contenido empaquetado y guarda el progreso solo en el
 navegador (se puede exportar desde el perfil).
+
+Un nivel, el repaso del día o el reto del día que se recarga a medias (o que el teléfono cerró en segundo plano) sigue
+donde iba: el mismo ejercicio, con las mismas vidas y los mismos errores, y el inicio ofrece «Seguir la partida» o
+descartarla. Se guarda solo en ese dispositivo y vence a las 24 h; el repaso y el reto, al cambiar el día.
+
+También se **instala** desde el navegador y se juega **sin conexión**: al abrirla la primera vez queda guardada entera
+en el dispositivo (unos 3 MB comprimidos, con todas las pistas). Python (13,5 MB) se guarda al usarlo, o antes, con
+«Guardar Python para usarlo sin conexión» en los ajustes del perfil; el navegador puede borrarlo si le falta espacio,
+y en iPhone y iPad lo guardado en Safari no queda en la app instalada. Sin red, un aviso dice
+qué funciona y qué tiene que esperar, y con cuenta lo jugado se sube cuando vuelve la conexión. Hace falta `https` (o
+`localhost`): es lo que piden los navegadores.
 
 ## Correrla con Docker
 
@@ -233,7 +320,8 @@ cuenta con un servidor simulado) y pasan [axe](https://github.com/dequelabs/axe-
 
 Lo que jsdom no ve se prueba en Chromium con [Playwright](https://playwright.dev) (`frontend/e2e/`): el build de
 producción con la CSP de nginx, el teclado de verdad en el editor Vim y en la mecanografía, el Web Worker de la zona
-de código, el diseño a 390 px, el tema en claro y en oscuro (axe con el contraste y el diseño a 360 px) y las
+de código, el diseño a 390 px, el tema en claro y en oscuro (axe con el contraste y el diseño a 360 px), los ajustes
+de lectura (la letra muy grande a 360 px y reducir movimiento contra lo que pide el sistema) y las
 cuentas, el progreso y el ranking contra Django. No entran a la puerta, porque necesitan un navegador y el backend:
 
 ```bash
@@ -244,6 +332,8 @@ Tarda alrededor de un minuto. Levanta sus servidores y los apaga al terminar (pu
 
 - **`estatico`**: `vite preview` del build (en `frontend/e2e/dist`) sin backend, con las cabeceras de
   `frontend/nginx.conf`. La app tiene que funcionar sola.
+  `sinconexion.e2e.ts` levanta aparte un servidor con una copia del build, para apagarlo de verdad y publicar otra
+  versión de la app; es la única que deja correr el service worker (en las demás está bloqueado).
 - **`django`**: el mismo build con `/api` derivado a un Django con `runserver`, sobre una base SQLite nueva en una
   carpeta temporal (`migrate` e `import_content` en cada corrida; nunca toca `backend/db.sqlite3`). Necesita
   `backend/.venv`.
@@ -276,6 +366,12 @@ Las semillas de `backend/content/seeds/` son la fuente. Se editan en el admin de
 ## Ramas
 
 `dev` es la rama de integración; `master` es el release y solo recibe `dev` cuando se promueve.
+
+**Al promover** `dev` a `master`, antes del merge: `python3 loop/loop.py fechar AAAA-MM-DD`, con el día de la
+promoción, y commit del resultado en `dev` (por PR, con la puerta). Les pone fecha (la medianoche UTC del día
+siguiente) a los mundos, niveles y talleres nuevos de pistas que ya certificaban, que en `dev` van sin fecha y no se le
+piden a nadie, y rehace `backend/progress/tests/fixtures/publicado.json`. `python3 loop/loop.py fechar --revisar` lista
+lo que sigue sin fecha y sale con 1 si queda algo. Ver «La forma de una pista» en [`docs/CONTENIDO.md`](docs/CONTENIDO.md).
 
 ## Licencia
 

@@ -45,8 +45,16 @@ export function passMark(total: number): number {
  */
 export function cleanName(raw: string): string | null {
   // eslint-disable-next-line no-control-regex
-  const name = raw.replace(/[\u0000-\u001f\u007f-\u009f]/g, '').replace(/\s+/g, ' ').trim();
-  return name.length >= NAME_MIN && name.length <= NAME_MAX ? name : null;
+  // Sin sustitutos sueltos de UTF-16 (con `u`, el rango atrapa solo los que no forman par): el servidor no los puede
+  // guardar (UNSTORABLE en progress/validation.py) y rechazaría el progreso entero.
+  const name = raw
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, '')
+    .replace(/[\ud800-\udfff]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  // En caracteres, como `len` en el servidor: `length` cuenta un emoji o «𠮷» como dos.
+  const chars = [...name].length;
+  return chars >= NAME_MIN && chars <= NAME_MAX ? name : null;
 }
 
 /** Junta los exámenes de dos dispositivos: la mejor nota, el último día rendido y la primera vez aprobado. */

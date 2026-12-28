@@ -1,13 +1,17 @@
 // El historial: la XP de cada día y los días que cubrió un protector de racha o que se recuperaron jugando. Con eso
-// el perfil dibuja la XP de la semana y el calendario de la racha. Se guarda solo el último año, para que el
-// progreso no crezca sin fin.
+// el perfil dibuja la XP de la semana, el calendario de la racha y «Tu año en Políglota» (core/year.ts). Se guarda solo
+// un poco más de un año, para que el progreso no crezca sin fin.
 
 import { addDays } from './review';
 
-/** Días que se guardan del historial (hoy incluido). */
-export const HISTORY_DAYS = 365;
+/**
+ * Días que se guardan del historial (hoy incluido). Un año no alcanzaba: en enero, «Tu año en Políglota» perdía los
+ * primeros días de enero del año que terminó. Del 1 de enero de un bisiesto al 31 de enero siguiente hay 397 días;
+ * con 400 sobra. El servidor acepta hasta MAX_HISTORY (progress/validation.py), con margen.
+ */
+export const HISTORY_DAYS = 400;
 
-/** Suma XP al día de hoy y olvida lo de hace más de un año. */
+/** Suma XP al día de hoy y olvida lo de hace más de HISTORY_DAYS días. */
 export function addToHistory(history: Record<string, number> | undefined, today: string, xp: number): Record<string, number> {
   const out: Record<string, number> = {};
   const oldest = addDays(today, -(HISTORY_DAYS - 1));
@@ -23,6 +27,19 @@ export function gapDays(lastDay: string, today: string): string[] {
   return out;
 }
 
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
+
+/**
+ * Una fecha y hora ISO que existe en el calendario. `Date.parse` sola no alcanza: acepta el 30 de febrero (lo pasa al
+ * 2 de marzo) y las 24:00, que el servidor rechaza.
+ */
+export function isInstant(at: string): boolean {
+  if (!ISO_TIME.test(at)) return false;
+  const [y, mo, d, h, mi, s] = at.split(/[-T:.Z+]/).slice(0, 6).map(Number);
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  return date.getUTCMonth() === mo - 1 && date.getUTCDate() === d && h < 24 && mi < 60 && s < 60;
+}
+
 /** Una fecha `AAAA-MM-DD` que existe: el servidor rechaza un 31 de noviembre. */
 export function isDay(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -30,7 +47,7 @@ export function isDay(value: unknown): value is string {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
 }
 
-/** Suma días cubiertos (por un protector, o recuperados jugando), sin repetir y solo del último año. */
+/** Suma días cubiertos (por un protector, o recuperados jugando), sin repetir y solo de los últimos HISTORY_DAYS días. */
 export function addFrozenDays(frozen: string[] | undefined, days: string[], today: string): string[] {
   const oldest = addDays(today, -(HISTORY_DAYS - 1));
   return [...new Set([...(frozen ?? []), ...days])].filter((d) => d >= oldest).sort();

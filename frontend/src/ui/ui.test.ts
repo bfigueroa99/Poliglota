@@ -77,6 +77,65 @@ describe('resaltado', () => {
     ]);
   });
 
+  it('Rattle: lo de Rust, con las palabras de los contratos', () => {
+    expect(classes("fn mitad<'a>(n: u8) -> u8\n    requires { n < 9 }\n    ghost v: { ℕ },\n{ println!(\"x\") } // fin", 'rattle')).toEqual([
+      ['fn', 'kw'],
+      ["'a", 'type'],
+      ['u8', 'type'],
+      ['u8', 'type'],
+      ['requires', 'kw'],
+      ['9', 'num'],
+      ['ghost', 'kw'],
+      ['ℕ', 'type'],
+      ['println', 'fn'],
+      ['"x"', 'str'],
+      ['// fin', 'com'],
+    ]);
+    // En Rust, `requires` es un nombre cualquiera.
+    expect(classes('requires', 'rust')).toEqual([]);
+  });
+
+  it('AnTT: sus palabras clave, los naturales y los comentarios con --', () => {
+    expect(classes('abbrev pub suma : List ℕ → ℕ -- la suma', 'antt')).toEqual([
+      ['abbrev', 'kw'],
+      ['pub', 'kw'],
+      ['List', 'type'],
+      ['ℕ', 'type'],
+      ['ℕ', 'type'],
+      ['-- la suma', 'com'],
+    ]);
+  });
+
+  it('C++: el preprocesador, sus palabras clave y los tipos de la biblioteca estándar', () => {
+    expect(classes('#include <vector>\nclass Nave {\npublic:\n    ~Nave() {}\n    auto& v = std::vector<int>{};\n};', 'cpp')).toEqual([
+      ['#include <vector>', 'meta'],
+      ['class', 'kw'],
+      ['Nave', 'type'],
+      ['public', 'kw'],
+      ['Nave', 'fn'],
+      ['auto', 'kw'],
+      ['std', 'type'],
+      ['vector', 'type'],
+      ['int', 'type'],
+    ]);
+    // El separador de dígitos de C++14 no abre un texto, y una plantilla que se llama es una llamada.
+    expect(classes("int n = 1'000; char c = 'x';", 'cpp')).toEqual([
+      ['int', 'type'],
+      ["1'000", 'num'],
+      ['char', 'type'],
+      ["'x'", 'str'],
+    ]);
+    expect(classes('auto p = std::make_unique<Nave>(3);', 'cpp')).toEqual([
+      ['auto', 'kw'],
+      ['std', 'type'],
+      ['make_unique', 'fn'],
+      ['Nave', 'type'],
+      ['3', 'num'],
+    ]);
+    // El bloque de una lección puede decir `c++`.
+    expect(classes('nullptr', 'c++' as never)).toEqual([['nullptr', 'kw']]);
+  });
+
   it('Dockerfile: las instrucciones en mayúscula, las variables y los comentarios', () => {
     expect(classes('FROM python:3.13-slim AS base\nENV PORT=8000\n# corre\nCMD ["python", "app.py", "$PORT"]', 'dockerfile')).toEqual([
       ['FROM', 'kw'],
@@ -134,6 +193,7 @@ describe('rutas', () => {
       { name: 'practice', trackId: 'teoria-de-la-computacion', worldIndex: 3 },
       { name: 'placement', trackId: 'vim', worldIndex: 2 },
       { name: 'daily' },
+      { name: 'dailyCode' },
       { name: 'ahead' },
       { name: 'puzzles' },
       { name: 'puzzle', kind: 'laberinto', puzzleId: 'primeros-pasos' },
@@ -145,14 +205,21 @@ describe('rutas', () => {
       { name: 'certificate', trackId: 'rust' },
       { name: 'verify', code: 'ABCDEFGHJK' },
       { name: 'quick', trackId: 'rust', levelId: 'hola-mundo' },
+      { name: 'challenge', trackId: 'rust', levelId: 'hola-mundo' },
     ] as const;
     for (const r of routes) expect(parseRoute(hrefFor(r))).toEqual(r);
     expect(parseRoute('#algo-raro')).toEqual({ name: 'home' });
     expect(parseRoute('#nivel-vim--')).toEqual({ name: 'home' });
     for (const hash of ['#repaso-rapido-', '#repaso-rapido-rust', '#repaso-rapido-rust--', '#repaso-rapido---uno']) expect(parseRoute(hash)).toEqual({ name: 'home' });
+    for (const hash of ['#desafio-', '#desafio-rust', '#desafio-rust--', '#desafio---uno']) expect(parseRoute(hash)).toEqual({ name: 'home' });
+    expect(hrefFor({ name: 'challenge', trackId: 'rust', levelId: 'hola-mundo' })).toBe('#desafio-rust--hola-mundo');
     expect(hrefFor({ name: 'level', trackId: 'rust', levelId: 'hola-mundo' })).toBe('#nivel-rust--hola-mundo');
     expect(parseRoute('#dojo')).toEqual({ name: 'dojo' });
     expect(hrefFor({ name: 'daily' })).toBe('#reto');
+    expect(hrefFor({ name: 'dailyCode' })).toBe('#reto-codigo');
+    expect(hrefFor({ name: 'dailyCode', day: '2026-12-20' })).toBe('#reto-codigo-2026-12-20');
+    expect(parseRoute('#reto-codigo-2026-12-20')).toEqual({ name: 'dailyCode', day: '2026-12-20' });
+    expect(parseRoute('#reto-codigo-2026-02-30')).toEqual({ name: 'dailyCode' });
     expect(hrefFor({ name: 'ahead' })).toBe('#repaso-adelantado');
     expect(hrefFor({ name: 'workshops' })).toBe('#talleres');
     expect(hrefFor({ name: 'certification', trackId: 'go' })).toBe('#certificacion-go');
@@ -166,6 +233,33 @@ describe('rutas', () => {
     expect(parseRoute('#perfil-estilo')).toEqual({ name: 'profile', section: 'estilo' });
     expect(parseRoute('#perfil-tienda')).toEqual({ name: 'profile', section: 'tienda' });
     expect(parseRoute('#perfil-ajustes')).toEqual({ name: 'home' });
+  });
+
+  it('un `%` suelto en el enlace no deja la app sin ruta: lo demás se lee igual', () => {
+    expect(parseRoute('#%')).toEqual({ name: 'home' });
+    expect(parseRoute('#pista-rust%')).toEqual({ name: 'track', trackId: 'rust%' });
+    expect(parseRoute('#amigos-ABCDE23456%')).toEqual({ name: 'profile', friendCode: 'ABCDE23456' });
+    expect(parseRoute('#verificar-%F0%9F')).toEqual({ name: 'verify', code: '%F0%9F' });
+    expect(parseRoute('#verificar-%41%C3%A1%')).toEqual({ name: 'verify', code: 'Aá%' });
+  });
+
+  it('el enlace de una invitación: `#amigos-<código>`, como lo haya dejado quien lo pasó; uno roto abre el perfil', () => {
+    const route = { name: 'profile', friendCode: 'ABCDE23456' };
+    expect(hrefFor({ name: 'profile', friendCode: 'ABCDE23456' })).toBe('#amigos-ABCDE23456');
+    for (const hash of ['#amigos-ABCDE23456', '#amigos-abcde-23456', '#amigos-ABCDE%2023456', '#amigos-ABCDE23456.']) expect(parseRoute(hash)).toEqual(route);
+    // Corto, largo, con letras que ningún código lleva (I, L, O, 0, 1) o con otra cosa.
+    for (const hash of ['#amigos-', '#amigos-ABCDE2345', '#amigos-ABCDE234567', '#amigos-ABCDE2345O', '#amigos-ILOVE23456', '#amigos-<b>hola</b>']) {
+      expect(parseRoute(hash)).toEqual({ name: 'profile' });
+    }
+  });
+
+  it('la guía de un mundo, y abierta en un nivel (un resultado del buscador): `#guia-vim--1--objetos-palabra`', () => {
+    expect(hrefFor({ name: 'guide', trackId: 'vim', worldIndex: 1 })).toBe('#guia-vim--1');
+    expect(hrefFor({ name: 'guide', trackId: 'vim', worldIndex: 1, levelId: 'objetos-palabra' })).toBe('#guia-vim--1--objetos-palabra');
+    expect(parseRoute('#guia-vim--1')).toEqual({ name: 'guide', trackId: 'vim', worldIndex: 1 });
+    expect(parseRoute('#guia-teoria-de-la-computacion--3--jefe-final')).toEqual({ name: 'guide', trackId: 'teoria-de-la-computacion', worldIndex: 3, levelId: 'jefe-final' });
+    // Sin número de mundo no es una guía.
+    for (const hash of ['#guia-', '#guia-vim', '#guia-vim--', '#guia-vim--x--modos']) expect(parseRoute(hash)).toEqual({ name: 'home' });
   });
 
   it('los puzzles: el índice y uno por tipo e id, separados por `--`', () => {

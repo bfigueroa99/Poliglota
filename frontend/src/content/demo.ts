@@ -16,6 +16,7 @@ import {
   type TypingDemo,
   type VimDemo,
 } from '../core/types';
+import { KEYBOARD_LAYOUTS, LAYOUT_NAME, type KeyboardLayout } from '../core/keyboardLayout';
 import { planFor } from '../ui/Keyboard';
 import { Vim } from '../vim/engine';
 import { parseKeys } from '../vim/keys';
@@ -112,8 +113,17 @@ function checkTyping(demo: TypingDemo, at: At) {
   demo.steps.forEach((step, i) => {
     const text = typeof step.text === 'string' ? step.text : '';
     if (text.length === 0 || text.length > L.typingPerStep) at(i, `el texto tiene que tener entre 1 y ${L.typingPerStep} caracteres`);
-    const missing = [...new Set([...text].filter((ch) => planFor(ch).finger === null))];
-    if (missing.length) at(i, `no se puede tipear en el teclado de la pantalla: ${missing.map((ch) => JSON.stringify(ch)).join(', ')}`);
+    // En las dos distribuciones del teclado de la pantalla (#238): la animación dibuja la que eligió el jugador. Lo que
+    // falta en una sola lo dice con su nombre.
+    const chars = [...new Set(text)];
+    const missingIn = (layout: KeyboardLayout) => chars.filter((ch) => planFor(ch, layout).finger === null);
+    const inAll = chars.filter((ch) => KEYBOARD_LAYOUTS.every((l) => missingIn(l).includes(ch)));
+    const list = (xs: string[]) => xs.map((ch) => JSON.stringify(ch)).join(', ');
+    if (inAll.length) at(i, `no se puede tipear en el teclado de la pantalla: ${list(inAll)}`);
+    for (const layout of KEYBOARD_LAYOUTS) {
+      const only = missingIn(layout).filter((ch) => !inAll.includes(ch));
+      if (only.length) at(i, `no se puede tipear en el teclado de la pantalla (${LAYOUT_NAME[layout]}): ${list(only)}`);
+    }
   });
 }
 

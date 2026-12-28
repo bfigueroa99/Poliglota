@@ -43,9 +43,17 @@ describe('validateDemo', () => {
 
   it('typing: cada carácter tiene que estar en el teclado de la pantalla', () => {
     expect(validateDemo({ kind: 'typing', steps: [{ text: 'fff jjj', say: 'Índices.' }, { text: 'ñandú', say: 'Con tilde.' }] })).toEqual([]);
-    expect(validateDemo({ kind: 'typing', steps: [{ text: 'a\tb', say: 'Tab.' }, { text: '€', say: 'Euro.' }] })).toEqual([
+    expect(validateDemo({ kind: 'typing', steps: [{ text: 'a\tb', say: 'Tab.' }, { text: '¥', say: 'Yen.' }] })).toEqual([
       'paso 1: no se puede tipear en el teclado de la pantalla: "\\t"',
-      'paso 2: no se puede tipear en el teclado de la pantalla: "€"',
+      'paso 2: no se puede tipear en el teclado de la pantalla: "¥"',
+    ]);
+  });
+
+  it('typing: en las dos distribuciones del teclado (#238), y la que falta en una sola se nombra', () => {
+    // La ç y el € solo están en el de España; el ° solo en el latinoamericano.
+    expect(validateDemo({ kind: 'typing', steps: [{ text: 'ça €', say: 'Francés.' }, { text: '20°', say: 'Grados.' }] })).toEqual([
+      'paso 1: no se puede tipear en el teclado de la pantalla (Latinoamérica): "ç", "€"',
+      'paso 2: no se puede tipear en el teclado de la pantalla (España): "°"',
     ]);
   });
 

@@ -317,7 +317,13 @@
                 "Recorrer un arreglo propio con un for: hace falta una syscall en cada vuelta.",
                 "Mandar bytes por la red: hace falta una syscall."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es cierto: es una cuenta que la CPU hace en modo usuario.",
+                "1": "Es cierto: el disco lo maneja el kernel, y hay que pedírselo.",
+                "2": "Es cierto: el teclado es un dispositivo, y lo atiende el kernel.",
+                "4": "Es cierto: la tarjeta de red la maneja el kernel."
+              }
             }
           ]
         },
@@ -643,6 +649,29 @@
               "answer": 2,
               "lineFeedback": {
                 "6": "Esperar al hijo con su PID es correcto."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "El hijo termina con `exit(3)`: tiene que imprimir `el hijo salió con 3`, pero imprime `el hijo salió con 768`. Arregla la línea con el error.",
+              "explain": "`waitpid` guarda en `status` más que el código de salida: también cómo terminó el hijo. En Linux, el código va en los bits 8 a 15, y 3 × 256 = 768. `WEXITSTATUS(status)` saca justo el código.",
+              "hint": "Hay una macro que saca el código de salida del `status` que llenó `waitpid`.",
+              "code": [
+                "pid_t pid = fork();",
+                "if (pid == 0) {",
+                "    exit(3);",
+                "}",
+                "int status;",
+                "waitpid(pid, &status, 0);",
+                "printf(\"el hijo salió con %d\\n\", status);"
+              ],
+              "answer": 6,
+              "answers": [
+                "printf(\"el hijo salió con %d\\n\", WEXITSTATUS(status));"
+              ],
+              "lineFeedback": {
+                "1": "Está bien: `fork` le devuelve 0 al hijo, y es el hijo el que sale con 3.",
+                "5": "Esperar al hijo con su PID y pasarle `&status` para que lo llene es correcto."
               }
             }
           ]
@@ -1005,7 +1034,13 @@
                 "Un archivo abierto por un hilo puede usarlo otro hilo.",
                 "El heap, lo pedido con malloc, es uno solo para todo el proceso."
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es cierto: están en la memoria del proceso, que los hilos comparten.",
+                "1": "Es cierto: cada hilo va por su propia cadena de llamadas, y necesita dónde guardarla.",
+                "3": "Es cierto: los archivos abiertos son del proceso, no de un hilo.",
+                "4": "Es cierto: lo que un hilo pide con `malloc` lo puede usar otro si tiene el puntero."
+              }
             }
           ]
         },
@@ -2035,6 +2070,30 @@
               "lineFeedback": {
                 "2": "Comprobar el saldo dentro del candado es lo correcto; el problema es cómo se sale cuando no alcanza.",
                 "4": "La resta dentro de la sección crítica está bien."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "En Linux, la primera llamada a `depositar` nunca vuelve: el programa se queda colgado. Tiene que sumar el monto y soltar el candado. Arregla la línea con el error.",
+              "explain": "Al final, el hilo vuelve a pedir el candado que ya tiene. Un mutex común de Linux (el de glibc) no se da cuenta de que es el mismo hilo y espera a que alguien lo suelte, cosa que nunca pasa; según POSIX, volver a tomarlo es indefinido. Al salir de la sección crítica va `pthread_mutex_unlock(&m)`.",
+              "hint": "Después de la sección crítica, ¿qué se hace con el candado?",
+              "code": [
+                "pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;",
+                "int saldo = 100;",
+                "",
+                "void depositar(int monto) {",
+                "    pthread_mutex_lock(&m);",
+                "    saldo = saldo + monto;",
+                "    pthread_mutex_lock(&m);",
+                "}"
+              ],
+              "answer": 6,
+              "answers": [
+                "pthread_mutex_unlock(&m);"
+              ],
+              "lineFeedback": {
+                "0": "`PTHREAD_MUTEX_INITIALIZER` deja el mutex listo para usar, sin tomar.",
+                "4": "Tomar el candado antes de tocar `saldo` es correcto: ahí empieza la sección crítica."
               }
             }
           ]
@@ -3518,6 +3577,32 @@
                 "2": "Es correcto: la TLB guarda la traducción que acaba de calcular.",
                 "3": "Es correcto: mientras el programa siga en la misma página, usa la misma traducción."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Con páginas de 4096 bytes, tiene que imprimir `página 5, desplazamiento 2849`, pero imprime `página 5, desplazamiento 5`. Arregla la línea con el error.",
+              "explain": "El desplazamiento es lo que sobra dentro de la página: el resto de dividir por 4096, no el cociente (ese es el número de página). `dir % 4096`, o `dir & 0xFFF`, que se queda con los 12 bits bajos.",
+              "hint": "La división entera da la página. ¿Qué operación da lo que sobra?",
+              "code": [
+                "unsigned dir = 0x5B21;",
+                "unsigned pagina = dir / 4096;",
+                "unsigned desplazamiento = dir / 4096;",
+                "printf(\"página %u, desplazamiento %u\\n\", pagina, desplazamiento);"
+              ],
+              "answer": 2,
+              "answers": [
+                "unsigned desplazamiento = dir % 4096;",
+                "unsigned desplazamiento = dir & 0xFFF;",
+                "unsigned desplazamiento = dir & 0xfff;",
+                "unsigned desplazamiento = dir & 4095;",
+                "unsigned desplazamiento = dir - pagina * 4096;",
+                "unsigned desplazamiento = dir % 0x1000;",
+                "unsigned desplazamiento = dir & (4096 - 1);"
+              ],
+              "lineFeedback": {
+                "0": "0x5B21 es 23329 en decimal: el dato está bien.",
+                "1": "La división entera por 4096 da el número de página, 5. Está bien."
+              }
             }
           ]
         },
@@ -4277,7 +4362,7 @@
         {
           "id": "inodos-y-permisos",
           "title": "Inodos, enlaces y permisos",
-          "lesson": "En un sistema de archivos tipo Unix (como ext4), cada archivo es un **inodo**: una ficha con el tamaño, el dueño, los permisos, las fechas, cuántos nombres tiene y dónde están sus bloques en el disco. El inodo **no guarda el nombre**. Los nombres viven en los **directorios**, que son listas de pares «nombre → número de inodo».\n\n### Enlaces\n\n- `ln notas.txt copia.txt` crea un **enlace duro**: otro nombre para el mismo inodo. No hay copia: es el mismo archivo con dos nombres.\n- `ln -s notas.txt atajo.txt` crea un **enlace simbólico**: un archivo aparte cuyo contenido es una ruta.\n\n```bash\n$ ls -li\n762729 lrwxrwxrwx 1 ana ana 9 dic  1 11:24 atajo.txt -> notas.txt\n762710 -rw-r--r-- 2 ana ana 5 dic  1 11:24 copia.txt\n762710 -rw-r--r-- 2 ana ana 5 dic  1 11:24 notas.txt\n```\n\nLa primera columna es el inodo, y el número que sigue a los permisos cuenta los enlaces duros. `rm` borra un nombre: los datos se liberan cuando no queda ninguno (y ningún proceso tiene el archivo abierto).\n\n### Permisos\n\n`rw-r--r--` son tres grupos de `rwx`: dueño, grupo y otros. Cada letra es un bit (r = 4, w = 2, x = 1), así que `rw-r--r--` es **644**. En un directorio, `r` deja listar los nombres, `w` crear y borrar nombres, y `x` entrar o pasar a través de él.",
+          "lesson": "En un sistema de archivos tipo Unix (como ext4), cada archivo es un **inodo**: una ficha con el tamaño, el dueño, los permisos, las fechas, cuántos nombres tiene y dónde están sus bloques en el disco. El inodo **no guarda el nombre**. Los nombres viven en los **directorios**, que son listas de pares «nombre → número de inodo».\n\n### Enlaces\n\n- `ln notas.txt copia.txt` crea un **enlace duro**: otro nombre para el mismo inodo. No hay copia: es el mismo archivo con dos nombres.\n- `ln -s notas.txt atajo.txt` crea un **enlace simbólico**: un archivo aparte cuyo contenido es una ruta.\n\n```bash\n$ ls -li\n762729 lrwxrwxrwx 1 ana ana 9 dic  1 11:24 atajo.txt -> notas.txt\n762710 -rw-r--r-- 2 ana ana 5 dic  1 11:24 copia.txt\n762710 -rw-r--r-- 2 ana ana 5 dic  1 11:24 notas.txt\n```\n\nLa primera columna es el inodo, y el número que sigue a los permisos cuenta los enlaces duros. `rm` borra un nombre: los datos se liberan cuando no queda ninguno (y ningún proceso tiene el archivo abierto).\n\n### Permisos\n\n`rw-r--r--` son tres grupos de `rwx`: dueño, grupo y otros. Cada letra es un bit (r = 4, w = 2, x = 1), así que `rw-r--r--` es **644**. En C, ese número se escribe en octal, con un `0` delante: `chmod(\"notas.txt\", 0644)`; sin el 0, `644` es decimal y da otros permisos. Si `ls -l` muestra una `T` al final, es el bit *sticky*, que se encendió sin querer. En un directorio, `r` deja listar los nombres, `w` crear y borrar nombres, y `x` entrar o pasar a través de él.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -4606,6 +4691,38 @@
               "lineFeedback": {
                 "1": "Es correcto: el primer 6 es rw-.",
                 "4": "Es correcto: 755 es rwxr-xr-x, con x para los tres."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que dejar `notas.csv` como `-rw-r-----`, pero `ls -l` muestra `--w------T`. Arregla la línea con el error.",
+              "explain": "En C, un número que empieza con `0` está en octal; sin el 0, `640` es decimal, que en octal es 1200: solo escritura para el dueño, más el bit *sticky* (la `T`). Los permisos se escriben `0640`, o con las constantes de `sys/stat.h`.",
+              "hint": "`rw-r-----` es 640 en octal. ¿Cómo se escribe un número octal en C?",
+              "code": [
+                "#include <stdio.h>",
+                "#include <sys/stat.h>",
+                "",
+                "int main(void) {",
+                "    if (chmod(\"notas.csv\", 640) != 0) {",
+                "        perror(\"chmod\");",
+                "        return 1;",
+                "    }",
+                "    return 0;",
+                "}"
+              ],
+              "answer": 4,
+              "answers": [
+                "if (chmod(\"notas.csv\", 0640) != 0) {",
+                "if (chmod(\"notas.csv\", S_IRUSR | S_IWUSR | S_IRGRP) != 0) {",
+                "if (chmod(\"notas.csv\", S_IRUSR | S_IRGRP | S_IWUSR) != 0) {",
+                "if (chmod(\"notas.csv\", S_IWUSR | S_IRUSR | S_IRGRP) != 0) {",
+                "if (chmod(\"notas.csv\", S_IWUSR | S_IRGRP | S_IRUSR) != 0) {",
+                "if (chmod(\"notas.csv\", S_IRGRP | S_IRUSR | S_IWUSR) != 0) {",
+                "if (chmod(\"notas.csv\", S_IRGRP | S_IWUSR | S_IRUSR) != 0) {"
+              ],
+              "lineFeedback": {
+                "1": "`sys/stat.h` es la cabecera que declara `chmod`: está bien.",
+                "5": "Avisar con `perror` si `chmod` devuelve un error está bien."
               }
             }
           ]

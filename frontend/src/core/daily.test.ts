@@ -1,14 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DAILY_CODE_LINE,
   dailyChallenge,
+  CODE_ARCHIVE_DAYS,
+  codeArchiveDays,
+  dailyCodeIndex,
+  isCodeDaySolved,
   dailyShareText,
   dailyTrackId,
   dailyTrackIds,
   gradeDaily,
+  isDailyCodeDone,
   isDailyDone,
+  withCodeLine,
   type DailyChallenge,
 } from './daily';
 import { addDays, applyLegendary, applyOutcome, applyPlacement, emptyProgress, type Progress } from './game';
+import { DAILY_CODE } from '../workshops/daily';
 import type { Exercise, Track, TypingExercise, VimExercise } from './types';
 
 // Pistas de juguete: tres mundos de dos niveles. El id de cada nivel dice su mundo (`vim-m2-n1`, mundo 2).
@@ -255,5 +263,57 @@ describe('reto del día y misiones', () => {
     expect(counts.time).toBe(95);
     expect(counts.combo).toBe(2);
     expect(counts.xp).toBe(20);
+  });
+});
+
+describe('reto del día: el reto de código', () => {
+  it('sale de la fecha, no del progreso: es el mismo para todos y en dos dispositivos', () => {
+    // Nada del progreso entra en la elección: solo el día y el tamaño del banco.
+    expect(dailyCodeIndex('2026-12-23', 31)).toBe(dailyCodeIndex('2026-12-23', 31));
+    expect(dailyCodeIndex('1970-01-01', 31)).toBe(0);
+    expect(dailyCodeIndex('1970-01-02', 31)).toBe(1);
+    expect(dailyCodeIndex('1969-12-31', 31)).toBe(30);
+    expect(dailyCodeIndex('2026-12-23', 0)).toBe(-1);
+  });
+
+  it('recorre el banco entero antes de repetir uno, y nunca repite dos días seguidos', () => {
+    let day = '2026-12-23';
+    const seen: number[] = [];
+    for (let i = 0; i < 31; i++) {
+      seen.push(dailyCodeIndex(day, 31));
+      day = addDays(day, 1);
+    }
+    expect(new Set(seen).size).toBe(31);
+    expect(dailyCodeIndex(day, 31)).toBe(seen[0]);
+  });
+
+  it('sabe si hoy ya se resolvió', () => {
+    expect(isDailyCodeDone(emptyProgress(), '2026-11-30')).toBe(false);
+    expect(isDailyCodeDone({ ...emptyProgress(), codeDay: '2026-11-29' }, '2026-11-30')).toBe(false);
+    expect(isDailyCodeDone({ ...emptyProgress(), codeDay: '2026-11-30' }, '2026-11-30')).toBe(true);
+  });
+
+  // Fija qué tocó. Si falla porque el banco creció, no basta con cambiar los ids: el reto de cada día pasado sería
+  // otro, y quien ya resolvió uno lo vería marcado. Hay que decidir qué hacer con eso.
+  it('«Días anteriores» son los 30 días antes de hoy, con el reto que tocó cada uno', () => {
+    const days = codeArchiveDays('2026-12-23');
+    expect(days).toHaveLength(CODE_ARCHIVE_DAYS);
+    expect([days[0], days[29]]).toEqual(['2026-12-22', '2026-11-23']);
+    const id = (day: string) => DAILY_CODE[dailyCodeIndex(day, DAILY_CODE.length)].id;
+    expect(['2026-12-22', '2026-12-01', '2026-11-23'].map(id)).toEqual(['reloj', 'factorial', 'promedio-entero']);
+    expect(new Set(days.map(id)).size).toBe(30);
+  });
+
+  it('un día está resuelto si se hizo entonces o después', () => {
+    const p = { ...emptyProgress(), codeDay: '2026-12-22', codeDays: ['2026-12-10'] };
+    expect(['2026-12-22', '2026-12-10', '2026-12-11'].map((d) => isCodeDaySolved(p, d))).toEqual([true, true, false]);
+  });
+
+  it('suma «Código ✓» al texto para compartir, una sola vez', () => {
+    const c: DailyChallenge = { day: '2026-11-30', vim: null, typing: null, track: null };
+    expect(DAILY_CODE_LINE).toBe('Código ✓');
+    expect(dailyShareText(c, { code: true })).toBe('Reto del día 30/11 · Código ✓');
+    expect(withCodeLine('Reto del día 30/11 · Rust ✓')).toBe('Reto del día 30/11 · Rust ✓ · Código ✓');
+    expect(withCodeLine(withCodeLine('Reto del día 30/11 · Rust ✓'))).toBe('Reto del día 30/11 · Rust ✓ · Código ✓');
   });
 });

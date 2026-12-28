@@ -3,14 +3,21 @@
 // con `userEvent`. Cada archivo que las usa empieza con `// @vitest-environment jsdom`.
 
 import '@testing-library/jest-dom/vitest';
-import { render } from '@testing-library/react';
+import { configure, render } from '@testing-library/react';
 import axe from 'axe-core';
 import { StrictMode, type ReactElement } from 'react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { App } from '../App';
+import type { FriendsList } from '../api';
 import { emptyProgress, type Progress } from '../core/game';
 import { GameProvider } from '../state';
 import { parseKeys } from '../vim/keys';
+
+// Con la máquina cargada, las pruebas de pantalla tardan varias veces más: con los topes de siempre (5 s por prueba, 1 s
+// por espera) caían pruebas buenas, y una que se pasa sigue corriendo y estorba a la siguiente. La subida del progreso
+// sola espera 800 ms. Los topes solo cuentan cuando algo falla: una prueba que pasa no tarda más.
+vi.setConfig({ testTimeout: 30_000 });
+configure({ asyncUtilTimeout: 6_000 });
 
 // jsdom no tiene diseño ni desplazamiento: estas llamadas no hacen nada (en el navegador, mueven la vista).
 window.scrollTo = () => {};
@@ -18,8 +25,8 @@ Element.prototype.scrollIntoView = () => {};
 
 const PROGRESS_KEY = 'poliglota:progreso:v1';
 
-/** Una ruta del servidor falso: devuelve el estado y el cuerpo JSON (o nada, para un 204). */
-type Route = (body: unknown) => { status: number; json?: unknown };
+/** Una ruta del servidor falso: devuelve el estado y el cuerpo JSON (o nada, para un 204), al tiro o con una promesa. */
+type Route = (body: unknown) => { status: number; json?: unknown } | Promise<{ status: number; json?: unknown }>;
 
 /**
  * La red de las pruebas. Por omisión no hay servidor (la app funciona sola, como abierta desde archivos
@@ -30,6 +37,12 @@ export const network = {
   routes: null as Record<string, Route> | null,
   unhandled: [] as string[],
   calls: [] as { method: string; path: string; body: unknown }[],
+};
+
+/** La racha con amigos de quien no comparte con nadie: el perfil la pide al abrirse con una cuenta. */
+export const EMPTY_FRIENDS: FriendsList = { friends: [], requests: [], sent: [], invite: null, blocked: [], limit: 5, sharing: true };
+export const FRIENDS_ROUTE: Record<string, Route> = {
+  'GET friends/': () => ({ status: 200, json: EMPTY_FRIENDS }),
 };
 
 beforeEach(() => {
@@ -50,7 +63,8 @@ beforeEach(() => {
       network.unhandled.push(`${method} ${path}`);
       return new Response('{}', { status: 500, headers: { 'Content-Type': 'application/json' } });
     }
-    const { status, json } = route(body);
+    // Una ruta puede tardar (devolver una promesa): así se prueba lo que la app hace mientras espera al servidor.
+    const { status, json } = await route(body);
     if (status === 204) return new Response(null, { status });
     return new Response(JSON.stringify(json ?? {}), { status, headers: { 'Content-Type': 'application/json' } });
   });
@@ -58,6 +72,10 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  // Los ajustes de lectura que la app puso en <html> (ui/reading.ts): la prueba siguiente parte sin ellos.
+  delete document.documentElement.dataset.motion;
+  delete document.documentElement.dataset.textSize;
+  delete document.documentElement.dataset.contrast;
 });
 
 /** Deja un progreso guardado, como el de alguien que ya jugó (por omisión: ya pasó la bienvenida). */

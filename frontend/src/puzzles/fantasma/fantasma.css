@@ -343,15 +343,13 @@
 }
 
 /* Sin movimiento: el fantasma salta de letra en letra y los carriles cambian sin deslizarse. */
-@media (prefers-reduced-motion: reduce) {
-  .fg-ch.ghost::after,
-  .fg-tag-ghost,
-  .fg-ch.you.err {
-    animation: none;
-  }
+:where([data-motion='reduce']) .fg-ch.ghost::after,
+:where([data-motion='reduce']) .fg-tag-ghost,
+:where([data-motion='reduce']) .fg-ch.you.err {
+  animation: none;
+}
 
-  .fg-lane-bar span,
-  .fg-track {
-    transition: none;
-  }
+:where([data-motion='reduce']) .fg-lane-bar span,
+:where([data-motion='reduce']) .fg-track {
+  transition: none;
 }

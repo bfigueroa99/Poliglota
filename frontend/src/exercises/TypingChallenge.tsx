@@ -3,8 +3,9 @@
 
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { TypingExercise } from '../core/types';
-import { DEFAULT_MIN_ACCURACY, startTyping, typeKey, typingStats, type KeyStats, type TypingState, type TypingStats } from '../core/typing';
-import { Keyboard } from '../ui/Keyboard';
+import { DEFAULT_MIN_ACCURACY, heatSummary, keyHeatmap, resumeTyping, startTyping, typeKey, typingConsistency, typingDraft, typingStats, type KeyStats, type TypingDraft, type TypingState, type TypingStats } from '../core/typing';
+import { Keyboard, KeyHeatmap } from '../ui/Keyboard';
+import { KeyboardLayoutPicker } from '../ui/KeyboardLayoutPicker';
 
 interface Props {
   ex: TypingExercise;
@@ -13,12 +14,16 @@ interface Props {
   onSolved: (stats: TypingStats, keys: KeyStats) => void;
   /** Teclas débiles para marcar en el teclado de la pantalla. */
   weak?: readonly string[];
+  /** Lo que iba del texto antes de recargar la página (#240): se sigue desde ahí, con sus errores y su tiempo. */
+  initial?: TypingDraft;
+  /** Tras cada tecla que no lo termina, lo que va del texto, para guardarlo. */
+  onProgress?: (draft: TypingDraft) => void;
 }
 
 const fmtPct = (x: number) => `${Math.round(x * 100)} %`;
 
-export function TypingChallenge({ ex, locked, onSolved, weak }: Props) {
-  const [state, setState] = useState<TypingState>(startTyping);
+export function TypingChallenge({ ex, locked, onSolved, weak, initial, onProgress }: Props) {
+  const [state, setState] = useState<TypingState>(() => (initial ? resumeTyping(initial, performance.now()) : startTyping()));
   const [now, setNow] = useState(() => performance.now());
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -32,6 +37,18 @@ export function TypingChallenge({ ex, locked, onSolved, weak }: Props) {
   useLayoutEffect(() => {
     inputRef.current?.focus({ preventScroll: true });
   }, []);
+
+  // Lo que va del texto, tras cada tecla. En un efecto: avisar al reproductor no es parte del nuevo estado. De layout y no
+  // pasivo: con uno pasivo, el guardado de la partida llegaba una tarea después de pintar la tecla, y recargar justo
+  // entonces perdía la última (la e2e de #240 fallaba 1 de cada 20).
+  const onProgressRef = useRef(onProgress);
+  onProgressRef.current = onProgress;
+  const resumedAt = useRef(initial ? state : null);
+  useLayoutEffect(() => {
+    if (state === resumedAt.current) return;
+    const draft = typingDraft(state, ex.text);
+    if (draft) onProgressRef.current?.(draft);
+  }, [state, ex.text]);
 
   // El reloj corre solo mientras se tipea, para que la cifra de PPM se mueva en vivo.
   useEffect(() => {
@@ -51,8 +68,12 @@ export function TypingChallenge({ ex, locked, onSolved, weak }: Props) {
           const stats = typingStats(next, t);
           // Fuera del setState: avisar al reproductor es un efecto, no parte del nuevo estado.
           queueMicrotask(() => onSolved(stats, next.keys));
+          // El resultado aparece donde estaba el teclado, con el campo ya bloqueado: se resume en la región viva.
+          setSay(`Terminado. ${heatSummary(next)}`);
         }
-        if (next.lastError && next.errors > s.errors) {
+        if (next.finishedAt !== null) {
+          // Ya dicho arriba.
+        } else if (next.lastError && next.errors > s.errors) {
           const want = ex.text[next.pos];
           setSay(`Error: la tecla es ${want === ' ' ? 'espacio' : want === '\n' ? 'Enter' : `«${want}»`}`);
         } else if (next.pos > s.pos && (ch === ' ' || ch === '\n') && next.pos < ex.text.length) {
@@ -91,6 +112,7 @@ export function TypingChallenge({ ex, locked, onSolved, weak }: Props) {
   const minAcc = ex.minAccuracy ?? DEFAULT_MIN_ACCURACY;
   const chars = [...ex.text];
   const next = state.pos < chars.length ? chars[state.pos] : undefined;
+  const finished = state.finishedAt !== null;
 
   return (
     <div className={`typing ${focused ? 'is-focused' : ''} ${locked ? 'is-locked' : ''}`}>
@@ -105,7 +127,7 @@ export function TypingChallenge({ ex, locked, onSolved, weak }: Props) {
           ref={inputRef}
           className="typing-input"
           aria-label="Escribe el texto"
-          aria-describedby={`${textId} ${hintId}`}
+          aria-describedby={finished ? textId : `${textId} ${hintId}`}
           autoCapitalize="off"
           autoComplete="off"
           autoCorrect="off"
@@ -124,10 +146,21 @@ export function TypingChallenge({ ex, locked, onSolved, weak }: Props) {
       <div className="typing-progress" aria-hidden>
         <span style={{ transform: `scaleX(${state.pos / chars.length})` }} />
       </div>
-      <Keyboard next={next} hintId={hintId} weak={weak} />
+      {/* Al terminar, el teclado deja de decir qué tecla sigue y muestra cómo le fue a cada una en este texto. */}
+      {finished ? (
+        <KeyHeatmap heat={keyHeatmap({ ...state.keys, ...state.spaces })} consistency={typingConsistency(state.intervals)} />
+      ) : (
+        <Keyboard next={next} hintId={hintId} weak={weak} />
+      )}
+      {/* La distribución, junto al teclado que cambia: al elegir, el foco vuelve al texto, para seguir escribiendo. */}
+      {!locked && !finished && (
+        <div className="kb-layout">
+          <KeyboardLayoutPicker className="kb-layout-pick" onChosen={() => inputRef.current?.focus({ preventScroll: true })} />
+        </div>
+      )}
       <p className="typing-coarse-note">
-        En el teléfono, el teclado dibujado se oculta para dejar espacio al tuyo. La mecanografía se aprende mejor con un teclado
-        físico.
+        En el teléfono, el teclado dibujado se oculta mientras escribes, para dejar espacio al tuyo, y vuelve al terminar con
+        tu resultado. La mecanografía se aprende mejor con un teclado físico.
       </p>
     </div>
   );

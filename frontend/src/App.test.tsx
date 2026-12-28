@@ -11,7 +11,7 @@ import type { MedalGrade } from './core/medals';
 import { BUNDLED_TRACKS } from './content';
 import { groupByArea } from './content/areas';
 import { PATH } from './content/path';
-import { axeViolations, network, renderApp, savedProgress, seedProgress } from './test/utils';
+import { axeViolations, FRIENDS_ROUTE, network, renderApp, savedProgress, seedProgress } from './test/utils';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -171,6 +171,11 @@ describe('el camino recomendado del inicio', () => {
 });
 
 describe('las pantallas', () => {
+  it('un enlace con un `%` de más abre la app igual, y no una página en blanco', async () => {
+    renderApp('#%');
+    expect(await screen.findByRole('main')).toHaveTextContent('Lee una lección corta');
+  });
+
   it('el inicio muestra las pistas agrupadas por área, y después la práctica y los puzzles', async () => {
     seedProgress();
     renderApp();
@@ -371,6 +376,7 @@ describe('con servidor', () => {
     network.routes = {
       'GET auth/me/': () => ({ status: 200, json: { user: null } }),
       'GET csrf/': () => ({ status: 204 }),
+      ...FRIENDS_ROUTE,
       'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
       'POST auth/login/': (body) => {
         const { username, password } = body as { username: string; password: string };
@@ -398,7 +404,7 @@ describe('con servidor', () => {
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
     expect(await screen.findByText(/Sesión iniciada como/)).toHaveTextContent('Sesión iniciada como ana');
-    await waitFor(() => expect(screen.getByText('guardado en el servidor')).toBeInTheDocument(), { timeout: 3000 });
+    await waitFor(() => expect(screen.getByText('guardado en el servidor')).toBeInTheDocument());
     expect(backend.uploaded()?.xp).toBeGreaterThanOrEqual(500);
     expect(savedProgress().xp).toBeGreaterThanOrEqual(500);
     expect(network.unhandled).toEqual([]);

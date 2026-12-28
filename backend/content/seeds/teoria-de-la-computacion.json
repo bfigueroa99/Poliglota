@@ -4083,7 +4083,14 @@
                 "    else:",
                 "        return"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Recibe un programa `p`. Es lo que la demostración necesita.",
+                "2": "Si le dicen que termina, se queda pegada: hace lo contrario, como corresponde.",
+                "3": "Es el cuerpo del bucle infinito. Está bien que no haga nada.",
+                "4": "El otro caso: le dijeron que no termina.",
+                "5": "Si le dicen que no termina, termina: hace lo contrario, como corresponde."
+              }
             },
             {
               "kind": "choice",
@@ -4152,7 +4159,12 @@
                 "3. Por el teorema de Rice, ningún algoritmo la decide para todos los programas.",
                 "4. Por lo tanto, para el programa print('hola') tampoco se puede saber."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Está bien: habla de lo que el programa hace, no de cómo está escrito.",
+                "1": "Está bien: que unos la cumplan y otros no es lo que pide el teorema.",
+                "2": "Está bien: es lo que dice el teorema, y con sus palabras justas: «para todos los programas»."
+              }
             }
           ]
         }

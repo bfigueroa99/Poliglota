@@ -207,6 +207,157 @@
   color-scheme: light;
 }
 
+/* Alto contraste (#317): `data-contrast` lo resuelve ui/reading.ts con el ajuste del perfil o con lo que pide el sistema.
+   Los textos llegan a 7:1 sobre todos los fondos y los bordes de los controles a 3:1 (lo mide themes/contrast.test.ts).
+   Los tres bloques de claro y oscuro definen lo mismo: uno que falte dejaría el color del otro modo. */
+:root[data-skin='atlas'][data-contrast='more'] {
+  --bg: #05060f;
+  --surface: #0d0f1e;
+  --surface-2: #171930;
+  --border: #7d81ac;
+  --border-strong: #aeb2da;
+  --text: #ffffff;
+  --muted: #d9dbf0;
+  --accent: #cbbfff;
+  --accent-fill: #cbbfff;
+  --accent-ink: #14093a;
+  --accent-text: #dcd4ff;
+  --accent-soft: #251a45;
+  --special: #ffd98a;
+  --special-ink: #1f1403;
+  --special-text: #ffe3a8;
+  --special-soft: #33230f;
+  --good: #7be8a9;
+  --good-ink: #04140b;
+  --good-text: #8ff0b8;
+  --good-soft: #0a2417;
+  --bad: #ffa49b;
+  --bad-ink: #2a0705;
+  --bad-text: #ffb8b0;
+  --bad-soft: #331114;
+  --gold: #ffdc85;
+  --gold-text: #ffdc85;
+  --fire: #ffb088;
+  --fire-text: #ffb899;
+  --code-bg: #0b0c1a;
+  --tok-kw: #ffb9d8;
+  --tok-type: #92efe3;
+  --tok-str: #b3f2be;
+  --tok-num: #ffd7a6;
+  --tok-com: #c0cbd6;
+  /* El editor Vim es oscuro en los dos modos. */
+  --screen: #05080f;
+  --screen-line: #7f93a5;
+  --vim-bg: #05080f;
+  --vim-fg: #ffffff;
+  --vim-muted: #c3d0db;
+  --vim-line: #1a2836;
+  --vim-sel: #1d4f8a;
+  --vim-bar: #000000;
+  --vim-bar-fg: #e4edf4;
+  --vim-rule: #6f8598;
+  --vim-edge: #9db2c3;
+  --vim-key: #0c141c;
+  --vim-key-edge: #8ea5b8;
+  --vim-key-down: #2b4459;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-skin='atlas'][data-contrast='more']:not([data-theme='dark']) {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #eeedf9;
+    --border: #6b6991;
+    --border-strong: #43416a;
+    --text: #0a0a24;
+    --muted: #33355a;
+    --accent: #3a22a6;
+    --accent-fill: #3a22a6;
+    --accent-ink: #ffffff;
+    --accent-text: #321c96;
+    --accent-soft: #ebe5ff;
+    --special: #6d3503;
+    --special-ink: #ffffff;
+    --special-text: #5c2b02;
+    --special-soft: #ffedce;
+    --good: #0a4f27;
+    --good-ink: #ffffff;
+    --good-text: #084a24;
+    --good-soft: #dcf3e6;
+    --bad: #8a1a12;
+    --bad-ink: #ffffff;
+    --bad-text: #86180f;
+    --bad-soft: #fde5e2;
+    --gold: #8a6000;
+    --gold-text: #583b00;
+    --fire: #a93f05;
+    --fire-text: #752702;
+    --code-bg: #f4f3fc;
+    --tok-kw: #7d1c53;
+    --tok-type: #07505a;
+    --tok-str: #125228;
+    --tok-num: #6f3500;
+    --tok-com: #3f4d58;
+  }
+}
+
+:root[data-skin='atlas'][data-contrast='more'][data-theme='light'] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #eeedf9;
+  --border: #6b6991;
+  --border-strong: #43416a;
+  --text: #0a0a24;
+  --muted: #33355a;
+  --accent: #3a22a6;
+  --accent-fill: #3a22a6;
+  --accent-ink: #ffffff;
+  --accent-text: #321c96;
+  --accent-soft: #ebe5ff;
+  --special: #6d3503;
+  --special-ink: #ffffff;
+  --special-text: #5c2b02;
+  --special-soft: #ffedce;
+  --good: #0a4f27;
+  --good-ink: #ffffff;
+  --good-text: #084a24;
+  --good-soft: #dcf3e6;
+  --bad: #8a1a12;
+  --bad-ink: #ffffff;
+  --bad-text: #86180f;
+  --bad-soft: #fde5e2;
+  --gold: #8a6000;
+  --gold-text: #583b00;
+  --fire: #a93f05;
+  --fire-text: #752702;
+  --code-bg: #f4f3fc;
+  --tok-kw: #7d1c53;
+  --tok-type: #07505a;
+  --tok-str: #125228;
+  --tok-num: #6f3500;
+  --tok-com: #3f4d58;
+}
+
+/* Lo bloqueado va más apagado en lo normal; aquí, su nombre se lee entero: el nodo punteado y el candado ya lo dicen. */
+:root[data-skin='atlas'][data-contrast='more'] .path-link.locked .node-label {
+  opacity: 1;
+}
+
+/* El borde de cada tecla en pantalla, con 3:1: el tono del dedo, hacia la tinta en vez de hacia el fondo. */
+:root[data-skin='atlas'][data-contrast='more'] .kb-key {
+  border-color: color-mix(in srgb, var(--tone) 40%, var(--text));
+}
+
+/* La opción elegida, por el grosor del borde y la tecla rellena, no solo por el color (acierto y error llevan ✓ y ✗). */
+:root[data-skin='atlas'][data-contrast='more'] .option.selected {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
+:root[data-skin='atlas'][data-contrast='more'] .option.selected .option-key {
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+}
+
 :root[data-skin='atlas'] .hero-welcome {
   --mascot-stroke: var(--hero-text);
 }

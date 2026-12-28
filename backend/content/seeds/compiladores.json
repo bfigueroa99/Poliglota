@@ -702,6 +702,38 @@
                 "6": "Esa regla está bien: `Mitad` devuelve la mitad del precio. El problema es que nadie la llama.",
                 "8": "Recorrer una lista con objetos de clases distintas es justo lo que permite el polimorfismo."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`Express().costo(5)` tiene que dar 3500 (la base de 3000 de `Express` más 100 por km), pero da 1500. Arregla la línea con el error.",
+              "explain": "`Envio.base(self)` nombra el método de la clase `Envio`, así que siempre usa la base de 1000, aunque el objeto sea un `Express`. Con `self.base()`, el método se busca en la clase del objeto mientras el programa corre (el despacho dinámico): para un `Express` encuentra el suyo, que da 3000.",
+              "hint": "¿Cómo se pide un método para que se elija según la clase del objeto?",
+              "code": [
+                "class Envio:",
+                "    def costo(self, km):",
+                "        return Envio.base(self) + 100 * km",
+                "",
+                "    def base(self):",
+                "        return 1000",
+                "",
+                "class Express(Envio):",
+                "    def base(self):",
+                "        return 3000",
+                "",
+                "print(Express().costo(5))"
+              ],
+              "answer": 2,
+              "answers": [
+                "return self.base() + 100 * km",
+                "return 100 * km + self.base()",
+                "return self.base() + km * 100",
+                "return km * 100 + self.base()"
+              ],
+              "lineFeedback": {
+                "5": "La base de 1000 está bien: es la de un envío normal.",
+                "7": "La herencia está bien: un `Express` es un `Envio` con otra base.",
+                "9": "Está bien: `Express` redefine `base` con su propio valor."
+              }
             }
           ]
         },
@@ -1470,6 +1502,32 @@
                 "0": "Esa `total` global existe y vale 0; el problema es que dentro de `sumar` no se ve.",
                 "4": "`return total` no tiene el error: para llegar ahí ya habría fallado la línea anterior.",
                 "6": "La llamada es correcta: pasa un 2 a `x`."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "El programa tiene que imprimir `2`, pero ni siquiera arranca: `SyntaxError: no binding for nonlocal 'visitas' found`. Arregla la línea con el error.",
+              "explain": "`nonlocal` busca la variable en una función que rodea a esta, y `registrar` no está dentro de ninguna: `visitas` es del módulo. Para cambiar una variable global hace falta `global visitas`. Python lo revisa al compilar, por eso el error sale antes de que corra la primera línea.",
+              "hint": "¿Dónde vive `visitas`: en una función de afuera o en el módulo?",
+              "code": [
+                "visitas = 0",
+                "",
+                "def registrar():",
+                "    nonlocal visitas",
+                "    visitas += 1",
+                "    return visitas",
+                "",
+                "registrar()",
+                "print(registrar())"
+              ],
+              "answer": 3,
+              "answers": [
+                "global visitas"
+              ],
+              "lineFeedback": {
+                "0": "Está bien: `visitas` se crea en el módulo, con 0.",
+                "4": "Sumar 1 en cada llamada está bien: es lo que cuenta las visitas.",
+                "8": "Está bien: la segunda llamada devuelve 2."
               }
             }
           ]
@@ -2310,6 +2368,36 @@
                 "2": "`\\d+` repite dígitos: un número como `42` sale entero. El problema no está aquí.",
                 "7": "Unir las reglas con `|` es lo habitual, y `?P<tipo>` etiqueta cada una: la unión está bien.",
                 "9": "Imprimir el tipo y el texto es solo mostrar lo que encontró: el error ya vino de las reglas."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Este lexer tiene que partir `pi = 3.14` en `NAME pi`, `OP =` y `NUMBER 3.14`, pero da `NAME pi`, `OP =`, `NUMBER 3` y `NUMBER 14`. Arregla la línea con el error.",
+              "explain": "El `|` de una expresión regular prueba sus opciones en orden y se queda con la primera que encaja, no con la más larga. `\\d+` ya encaja con `3`, así que `\\d+\\.\\d+` no llega a probarse; el `.` no encaja con ninguna regla y `finditer` se lo salta sin avisar. Para que gane el más largo, la opción larga va primero (`\\d+\\.\\d+|\\d+`) o la parte decimal se vuelve opcional (`\\d+(\\.\\d+)?`).",
+              "hint": "Cuando dos opciones de `|` encajan, ¿con cuál se queda `re`?",
+              "code": [
+                "import re",
+                "REGLAS = [",
+                "    (\"NUMBER\", r\"\\d+|\\d+\\.\\d+\"),",
+                "    (\"NAME\",   r\"[A-Za-z_]\\w*\"),",
+                "    (\"OP\",     r\"==|[=+*]\"),",
+                "    (\"SKIP\",   r\"\\s+\"),",
+                "]",
+                "patron = \"|\".join(f\"(?P<{tipo}>{rx})\" for tipo, rx in REGLAS)",
+                "for m in re.finditer(patron, \"pi = 3.14\"):",
+                "    if m.lastgroup != \"SKIP\":",
+                "        print(m.lastgroup, m.group())"
+              ],
+              "answer": 2,
+              "answers": [
+                "(\"NUMBER\", r\"\\d+\\.\\d+|\\d+\"),",
+                "(\"NUMBER\", r\"\\d+(\\.\\d+)?\"),",
+                "(\"NUMBER\", r\"\\d+(?:\\.\\d+)?\"),"
+              ],
+              "lineFeedback": {
+                "3": "Está bien: un nombre empieza con letra o `_` y sigue con letras, dígitos o `_`.",
+                "7": "Está bien: junta las reglas en un solo patrón, con el nombre de cada tipo.",
+                "9": "Está bien: los espacios separan tokens, pero el parser no los recibe."
               }
             }
           ]
@@ -4029,6 +4117,38 @@
               "lineFeedback": {
                 "2": "Una hoja se convierte en `PUSH` de su valor: es lo correcto.",
                 "3": "Desarmar el nodo en operador e hijos es lo habitual: el error está en cómo se juntan."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`ejecutar` recibe el bytecode de `10 - 4` y tiene que dar 6, pero da -6. Arregla la línea con el error.",
+              "explain": "El primer `pop` saca el **tope**, lo último que se empujó: el 4, el operando derecho. Por eso queda en `der`, y el 10 en `izq`. La resta tiene que ser `izq - der`, el de abajo menos el del tope: 10 − 4 = 6. La suma no lo nota porque da lo mismo en cualquier orden.",
+              "hint": "En `10 - 4`, ¿cuál de los dos números quedó en el tope de la pila?",
+              "code": [
+                "def ejecutar(codigo):",
+                "    pila = []",
+                "    for op, arg in codigo:",
+                "        if op == \"PUSH\":",
+                "            pila.append(arg)",
+                "        else:",
+                "            der = pila.pop()",
+                "            izq = pila.pop()",
+                "            if op == \"SUB\":",
+                "                pila.append(der - izq)",
+                "            else:",
+                "                pila.append(izq + der)",
+                "    return pila.pop()",
+                "",
+                "print(ejecutar([(\"PUSH\", 10), (\"PUSH\", 4), (\"SUB\", None)]))"
+              ],
+              "answer": 9,
+              "answers": [
+                "pila.append(izq - der)"
+              ],
+              "lineFeedback": {
+                "4": "Está bien: `PUSH` deja su valor en el tope.",
+                "6": "Está bien: el tope es lo último que se empujó, el operando derecho.",
+                "12": "Está bien: al final, el resultado es lo único que queda en la pila."
               }
             }
           ]

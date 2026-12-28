@@ -90,6 +90,25 @@ export class Nivel {
         await this.comprobar();
         break;
       }
+      case 'fix': {
+        const n = (bien ? ej.answer : (ej.answer + 1) % ej.code.length) + 1;
+        await this.page.getByRole('main').getByRole('group').getByRole('button', { name: new RegExp(`^Línea ${n}(?!\\d)`) }).click();
+        const caja = this.page.getByRole('textbox', { name: `Línea ${n}, corregida` });
+        await caja.fill(bien ? ej.answers[0] : 'no es la corrección');
+        await caja.press('Enter');
+        break;
+      }
+      case 'match': {
+        // Cada izquierda con su pareja; mal, cada una con la del par siguiente: todas cruzadas.
+        const n = ej.pairs.length;
+        const columna = (lado: string) => this.page.getByRole('group', { name: lado === 'izquierda' ? 'Primera lista' : 'Segunda lista' });
+        for (let i = 0; i < n; i++) {
+          await columna('izquierda').getByRole('button', { name: visible(ej.pairs[i][0]), exact: true }).click();
+          await columna('derecha').getByRole('button', { name: visible(ej.pairs[bien ? i : (i + 1) % n][1]), exact: true }).click();
+        }
+        await this.comprobar();
+        break;
+      }
       case 'vim': {
         if (!bien) throw new Error('Un reto de Vim no se responde mal: se resuelve o no');
         await expect(this.editorVim).toBeFocused();

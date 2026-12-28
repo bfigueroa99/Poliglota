@@ -1,7 +1,8 @@
 // Revisa que el contenido de una pista sea jugable: ids únicos, respuestas que existen y retos de Vim
 // que su propia solución de referencia resuelve dentro del par. Lo usan los tests: un error aquí es un nivel roto.
 
-import { SYNTAXES, TRAP_SCENES, type Exercise, type InputExercise, type Track } from '../core/types';
+import { checkFix } from '../core/answers';
+import { SYNTAXES, TRAP_SCENES, type Exercise, type InputExercise, type SyntaxId, type Track } from '../core/types';
 import { Vim } from '../vim/engine';
 import { keyAllowed, vimGoalReached } from '../vim/goal';
 import { keyCount, parseKeys } from '../vim/keys';
@@ -33,7 +34,7 @@ export function validateTrack(track: Track): string[] {
       if (level.exercises.length < 3) err(where, 'un nivel necesita al menos 3 ejercicios');
       for (const m of validateDemo(level.demo)) err(`${where}/animación`, m);
       level.exercises.forEach((ex, i) => {
-        for (const m of validateExercise(ex)) err(`${where}#${i + 1}`, m);
+        for (const m of validateExercise(ex, track.syntax)) err(`${where}#${i + 1}`, m);
         if (track.syntax === 'plain' && isVimKeysQuestion(ex) && !ex.caseSensitive)
           err(`${where}#${i + 1}`, 'una pregunta de Vim con teclas por respuesta lleva caseSensitive: en Vim, DD y dd. son otra cosa');
       });
@@ -46,7 +47,7 @@ export function validateTrack(track: Track): string[] {
   return errors;
 }
 
-export function validateExercise(ex: Exercise): string[] {
+export function validateExercise(ex: Exercise, syntax?: SyntaxId): string[] {
   const errors: string[] = [];
   if (!ex.prompt.trim()) errors.push('falta la consigna');
   if (!ex.explain.trim()) errors.push('falta la explicación');
@@ -66,11 +67,42 @@ export function validateExercise(ex: Exercise): string[] {
       if (new Set(ex.lines).size !== ex.lines.length) errors.push('líneas repetidas: el orden sería ambiguo');
       break;
     case 'bug':
+    case 'fix':
       if (ex.code.length < 2) errors.push('el código necesita al menos 2 líneas');
       if (!Number.isInteger(ex.answer) || ex.answer < 0 || ex.answer >= ex.code.length)
         errors.push(`la línea ${ex.answer} no existe`);
       errors.push(...checkFeedback(ex.lineFeedback, ex.code.length, ex.answer, 'lineFeedback'));
+      if (ex.kind === 'fix') {
+        if (ex.answers.length === 0 || ex.answers.some((a) => !a.trim())) errors.push('faltan correcciones aceptadas');
+        if (ex.answers.some((a) => a.includes('\n'))) errors.push('cada corrección es una sola línea');
+        const line = ex.code[ex.answer];
+        if (line !== undefined && !line.trim()) errors.push('la línea con el error no puede estar en blanco');
+        if (line?.trim() && checkFix(ex, line, syntax)) errors.push('la línea con el error ya vale como corregida: solo cambian los espacios');
+      }
       break;
+    case 'match': {
+      // Lo que manda el servidor no lo revisó TypeScript: sin lista, no hay nada más que mirar.
+      if (!Array.isArray(ex.pairs)) {
+        errors.push('«pairs» tiene que ser una lista de pares');
+        break;
+      }
+      if (ex.pairs.length < 3 || ex.pairs.length > 5) errors.push('emparejar lleva de 3 a 5 pares');
+      if (ex.pairs.some((p) => !Array.isArray(p) || p.length !== 2 || p.some((t) => typeof t !== 'string' || !t.trim()))) {
+        errors.push('cada par lleva dos textos, ninguno vacío');
+        break;
+      }
+      if (ex.pairs.some((p) => p.some((t) => t.includes('\n')))) errors.push('cada texto de un par va en una sola línea');
+      // Dos textos iguales en una columna (contando los espacios de los lados) harían intercambiables sus parejas.
+      for (const [side, name] of [[0, 'izquierda'], [1, 'derecha']] as const) {
+        const seen = new Set<string>();
+        for (const pair of ex.pairs) {
+          const text = pair[side].trim();
+          if (seen.has(text)) errors.push(`«${text}» se repite en la columna ${name}: dos pares serían intercambiables`);
+          seen.add(text);
+        }
+      }
+      break;
+    }
     case 'trap': {
       if (!(TRAP_SCENES as readonly string[]).includes(ex.scene)) errors.push(`la escena «${ex.scene}» no existe (valen: ${TRAP_SCENES.join(', ')})`);
       const slots = ex.code.match(/_{3,}/g)?.length ?? 0;

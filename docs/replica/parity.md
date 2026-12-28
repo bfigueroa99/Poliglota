@@ -4,8 +4,8 @@ Hecho con `replica-diff` (`python3 skills/replica-diff/parity.py docs/replica/fe
 paridad de **funciones**: no se comparó el diseño contra capturas del original, porque Políglota tiene su propia marca
 y su aspecto no tiene que parecerse.
 
-**Veredicto: lista para usar.** Las 13 funciones imprescindibles están hechas, el puntaje es 92,6 (el umbral es 80), y
-no hay fallas abiertas (`test-plan.md`). Lo que falta es social (ligas, amigos) y los desafíos contra reloj; lo demás se
+**Veredicto: lista para usar.** Las 13 funciones imprescindibles están hechas, el puntaje es 93,4 (el umbral es 80), y
+no hay fallas abiertas (`test-plan.md`). Lo que falta es social (ligas, amigos) y los desafíos contra reloj fuera de Vim; lo demás se
 dejó fuera a propósito (`fixes.md` y las no-metas de `docs/DISEÑO.md`). Además arregla cinco quejas documentadas sobre el original
 (`fixes.md`).
 
@@ -22,13 +22,13 @@ como no-meta. El ranking semanal ya suma la XP de cada semana, que sería su bas
 | F06 Desafío del mes | un número de misiones que cambia cada mes (un junio pidió 50) | siempre 30 | se queda |
 | F07 Semana de liga | divisiones con ascensos y descensos | ranking semanal y total | decisión pendiente |
 
-### Puntaje: 92.6 / 100
+### Puntaje: 93.4 / 100
 
-features 92.6  (30 counted, must-haves 13 of 13 done)
+features 93.4  (30 counted, must-haves 13 of 13 done)
 
 ### By area, weakest first
 - social                        20.0  (3 features)
-- práctica                      83.3  (3 features)
+- práctica                      91.7  (3 features)
 - camino                       100.0  (5 features)
 - lección                      100.0  (4 features)
 - XP                           100.0  (1 features)
@@ -43,8 +43,8 @@ features 92.6  (30 counted, must-haves 13 of 13 done)
 ### Missing, in build order
 - [should] social: Ligas con ascensos y descensos, no  (DISEÑO.md las deja fuera (no-metas); queda a decisión de Benjamin)
 - [should] social: Ranking semanal, partial  (semanal y total; sin ligas por divisiones)
-- [could] práctica: Desafíos contra reloj, no
 - [could] social: Amigos: seguir y rachas y misiones con amigos, no  (necesita relaciones entre cuentas en el backend)
+- [could] práctica: Desafíos contra reloj, partial  (solo de Vim (core/vimRound.ts): contra la marca propia y sin tope de tiempo)
 
 ### Left out on purpose (not scored)
 - Gemas y tienda: no-meta de DISEÑO.md: nada se compra; los premios se ganan jugando

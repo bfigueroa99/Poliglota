@@ -11,11 +11,15 @@ import { GHOST_PUZZLES } from '../puzzles/fantasma/puzzles';
 import { FABRICA } from '../puzzles/fabrica/puzzles';
 import { INVERNADERO } from '../puzzles/invernadero/puzzles';
 import { LABERINTOS } from '../puzzles/laberinto/data';
+import { CASES } from '../puzzles/misterio/cases';
 import { REGEX_PUZZLES } from '../puzzles/regex/puzzles';
 import { KATAS } from '../puzzles/banco/katas';
 import { TRANSMISIONES } from '../puzzles/transmisiones/days';
 import { deviceSeed, inputFor } from '../puzzles/transmisiones/rules';
 import { axeViolations, renderApp, savedProgress, seedProgress, typed, vimTyped } from '../test/utils';
+
+// El Misterio SQL corre SQLite en un worker; jsdom no tiene workers, así que corre en el mismo hilo.
+vi.mock('../puzzles/misterio/client', async () => (await import('../test/sql')).clientHere);
 
 /** Sin misiones hoy: así la XP guardada es solo la de los puzzles (las misiones tienen sus pruebas en core/). */
 function seed(patch: Partial<Progress> = {}): Progress {
@@ -61,11 +65,11 @@ describe('el índice', () => {
     renderApp('#puzzles');
     // La sección se carga aparte (React.lazy): la primera vez llega un momento después.
     expect(await screen.findByRole('heading', { level: 1, name: 'Puzzles' })).toBeInTheDocument();
-    expect(screen.getByText(/de 68 puzzles resueltos/)).toHaveTextContent('2 de 68 puzzles resueltos · 5 de 204 estrellas');
+    expect(screen.getByText(/de 79 puzzles resueltos/)).toHaveTextContent('2 de 79 puzzles resueltos · 5 de 237 estrellas');
     expect(await axeViolations()).toEqual([]);
 
-    const names = ['Laberinto Vim', 'Crucigrama de regex', 'Tuberías de Bash', 'Carrera contra el fantasma', 'Invernadero', 'Fábrica', 'Banco de pruebas'];
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([...names, 'Transmisiones']);
+    const names = ['Laberinto Vim', 'Crucigrama de regex', 'Tuberías de Bash', 'Ramas de Git', 'Carrera contra el fantasma', 'Invernadero', 'Fábrica', 'Banco de pruebas'];
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([...names, 'Transmisiones', 'Misterio SQL']);
     for (const name of names) {
       const section = kindSection(name);
       // Juego libre: los ocho puzzles de cada tipo son enlaces, sin candados.
@@ -189,7 +193,7 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
       expect(await screen.findByRole('heading', { level: 2, name: title })).toBeInTheDocument();
     }
     /** El aviso de resuelto: estrellas, XP y el camino de vuelta. */
-    async function solved(xp: number, achievement?: string, hasNext = true) {
+    async function solved(xp: number, achievement?: string) {
       const box = aviso();
       expect(box).toHaveAccessibleName('¡Puzzle resuelto!');
       expect(within(box).getByRole('img', { name: '3 de 3 estrellas' })).toBeInTheDocument();
@@ -197,9 +201,8 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
       // Junto a la XP, las monedas: una por estrella.
       expect(within(box).getByText('+3 monedas')).toBeInTheDocument();
       if (achievement) expect(within(box).getByText(achievement)).toBeInTheDocument();
-      // Después de la Transmisión de hoy no hay siguiente: la de mañana todavía no llega.
-      if (hasNext) expect(within(box).getByRole('link', { name: 'Siguiente puzzle' })).toBeInTheDocument();
-      else expect(within(box).queryByRole('link', { name: 'Siguiente puzzle' })).not.toBeInTheDocument();
+      // Ninguno de estos es el último de la sección: siempre hay un siguiente (el último lo prueba core/puzzles.test.ts).
+      expect(within(box).getByRole('link', { name: 'Siguiente puzzle' })).toBeInTheDocument();
       expect(await axeViolations()).toEqual([]);
       await user.click(within(box).getByRole('link', { name: 'Volver a Puzzles' }));
       expect(await screen.findByRole('heading', { level: 1, name: 'Puzzles' })).toBeInTheDocument();
@@ -277,8 +280,28 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     const input = inputFor(day, deviceSeed());
     await user.type(screen.getByRole('textbox', { name: 'Respuesta de la parte 1' }), `${day.solve1(input)}{Enter}`);
     await user.type(screen.getByRole('textbox', { name: 'Respuesta de la parte 2' }), `${day.solve2(input)}{Enter}`);
-    await solved(30, undefined, false);
+    // El siguiente se salta las Transmisiones que no llegan: es el primer caso del Misterio SQL.
+    await solved(30);
     expect(savedProgress().puzzles?.[`transmisiones/${day.id}`]).toMatchObject({ stars: 3 });
+
+    // Misterio SQL: la consulta que lo resuelve y, con su fila a la vista, la acusación a la primera.
+    const mystery = CASES[0];
+    await open('Misterio SQL', mystery.title);
+    const query = screen.getByRole('textbox', { name: 'Tu consulta (SQL)' });
+    await user.clear(query);
+    await user.click(query);
+    await user.paste(mystery.solution);
+    await user.click(screen.getByRole('button', { name: 'Ejecutar' }));
+    expect(await screen.findByRole('cell', { name: mystery.answer })).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: '¿Quién fue? Escribe su nombre completo' }), `${mystery.answer}{Enter}`);
+    // Es el primero de los tres casos: le sigue «La muestra perdida».
+    await solved(30);
+    expect(savedProgress().puzzles?.[`misterio/${mystery.id}`]).toMatchObject({ stars: 3 });
+
+    // Ramas de Git: los dos comandos de la solución.
+    await open('Ramas de Git', 'Una rama para probar');
+    await user.type(screen.getByRole('textbox', { name: 'Tu comando' }), 'git switch -c radar{Enter}git commit{Enter}');
+    await solved(30);
 
     // Fantasma: el texto sin errores, mucho antes que el rival de la primera vez. Con eso, uno de cada tipo.
     const ghost = GHOST_PUZZLES[0];
@@ -288,16 +311,37 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     await solved(30, 'Todo terreno');
 
     const saved = savedProgress();
-    expect(saved.xp).toBe(240);
+    expect(saved.xp).toBe(300);
     expect(Object.keys(saved.puzzles ?? {}).sort()).toEqual(
-      ['fantasma/haiku-del-bug', KEY, `regex/${cross.id}`, 'tuberias/paginas-perdidas', `invernadero/${row.id}`, `fabrica/${cinta.id}`, `banco/${kata.id}`, `transmisiones/${day.id}`].sort(),
+      ['fantasma/haiku-del-bug', KEY, `regex/${cross.id}`, 'tuberias/paginas-perdidas', 'ramas/primera-rama', `invernadero/${row.id}`, `fabrica/${cinta.id}`, `banco/${kata.id}`, `transmisiones/${day.id}`, `misterio/${mystery.id}`].sort(),
     );
     expect(Object.values(saved.puzzles ?? {}).every((r) => r.stars === 3 && !Number.isNaN(Date.parse(r.at)))).toBe(true);
     expect(saved.achievements).toHaveProperty('todo-terreno');
-    // Resolver algo nuevo sostiene la racha; las misiones vieron ocho aciertos.
+    // Resolver algo nuevo sostiene la racha; las misiones vieron diez aciertos.
     expect(saved.streak.count).toBe(1);
-    expect(saved.quests?.counts.right).toBe(8);
-    expect(screen.getByText(/de 68 puzzles resueltos/)).toHaveTextContent('8 de 68 puzzles resueltos · 24 de 204 estrellas');
+    expect(saved.quests?.counts.right).toBe(10);
+    expect(screen.getByText(/de 79 puzzles resueltos/)).toHaveTextContent('10 de 79 puzzles resueltos · 30 de 237 estrellas');
+  });
+});
+
+describe('el último puzzle de la sección', () => {
+  it('al resolverlo no ofrece «Siguiente puzzle»: «Volver a Puzzles» pasa a ser el botón principal', async () => {
+    seed();
+    const user = userEvent.setup();
+    const last = CASES[CASES.length - 1];
+    renderApp(`#puzzle-misterio--${last.id}`);
+    const query = await screen.findByRole('textbox', { name: 'Tu consulta (SQL)' });
+    await user.clear(query);
+    await user.click(query);
+    await user.paste(last.solution);
+    await user.click(screen.getByRole('button', { name: 'Ejecutar' }));
+    expect(await screen.findByRole('cell', { name: last.answer })).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: '¿Quién fue? Escribe su nombre completo' }), `${last.answer}{Enter}`);
+    const box = aviso();
+    expect(box).toHaveAccessibleName('¡Puzzle resuelto!');
+    expect(within(box).queryByRole('link', { name: 'Siguiente puzzle' })).not.toBeInTheDocument();
+    expect(within(box).getByRole('link', { name: 'Volver a Puzzles' })).toHaveClass('btn', 'primary');
+    expect(await axeViolations()).toEqual([]);
   });
 });
 

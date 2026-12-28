@@ -1,33 +1,42 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type MouseEvent } from 'react';
 import { coinBalance } from './core/coins';
-import { currentStreak, dailyXp, playerLevel } from './core/game';
+import { currentStreak, dailyXp, dayOf, playerLevel } from './core/game';
+import { codeArchiveDays, dayText } from './core/daily';
 import { boostsLeft } from './core/quests';
+import { Assignment } from './screens/Assignment';
 import { Dojo } from './screens/Dojo';
 import { Guide } from './screens/Guide';
 import { Home } from './screens/Home';
-import { LevelPlayer } from './screens/LevelPlayer';
+import { ChallengeResume, LevelPlayer } from './screens/LevelPlayer';
 import { Profile } from './screens/Profile';
 import { Ranking } from './screens/Ranking';
+import { Reference } from './screens/Reference';
 import { CertificateView, Certification, ExamSession, VerifyCertificate } from './screens/Certification';
 import { AheadSession, DailySession, PlacementSession, PracticeSession, ReviewSession } from './screens/Sessions';
 import { TrackMap } from './screens/TrackMap';
 import type { TrackSummary } from './core/types';
 import { isPuzzleKindId, PUZZLE_CATALOG } from './puzzles/catalog';
 import { WORKSHOP_LIST } from './workshops/list';
+import { useDevice } from './pwa/device';
+import { loading } from './pwa/loading';
 import { hrefFor, useGame, useRoute, type Route } from './state';
 import { Bolt, Flame } from './ui/common';
-import { focusMainContent, focusScreenTitle, focusSection } from './ui/focus';
+import { DeviceNotice } from './ui/DeviceNotice';
+import { FRIENDS_SECTION, focusMainContent, focusScreenTitle, focusSection, guideLevelSection } from './ui/focus';
+import { LessonSearch } from './ui/LessonSearch';
 import { Glyph, type GlyphName } from './ui/Icons';
+import { LoadBoundary } from './ui/LoadBoundary';
 import { Mascot } from './ui/Mascot';
 
 // La sección Puzzles se baja al entrar: sus tipos (el simulador de Bash, el crucigrama, el laberinto, la carrera, el
 // invernadero) con sus estilos sumaban un 20 % al JavaScript inicial, y no todos los juegan. Con el índice y la
 // pantalla de un puzzle en el mismo pedazo, pasar de uno a otro no vuelve a cargar nada.
-const Puzzles = lazy(() => import('./screens/Puzzles').then((m) => ({ default: m.Puzzles })));
-const PuzzlePlay = lazy(() => import('./screens/PuzzlePlay').then((m) => ({ default: m.PuzzlePlay })));
+const Puzzles = lazy(() => loading(import('./screens/Puzzles')).then((m) => ({ default: m.Puzzles })));
+const PuzzlePlay = lazy(() => loading(import('./screens/PuzzlePlay')).then((m) => ({ default: m.PuzzlePlay })));
 // Los talleres también: su contenido, el editor y el corredor de pruebas llegan al entrar a la sección.
-const Workshops = lazy(() => import('./screens/Workshops').then((m) => ({ default: m.Workshops })));
-const WorkshopPlay = lazy(() => import('./screens/Workshops').then((m) => ({ default: m.WorkshopPlay })));
+const Workshops = lazy(() => loading(import('./screens/Workshops')).then((m) => ({ default: m.Workshops })));
+const WorkshopPlay = lazy(() => loading(import('./screens/Workshops')).then((m) => ({ default: m.WorkshopPlay })));
+const DailyCode = lazy(() => loading(import('./screens/DailyCode')).then((m) => ({ default: m.DailyCode })));
 
 const TITLES: Record<string, string> = {
   home: 'Inicio',
@@ -40,9 +49,12 @@ const TITLES: Record<string, string> = {
   practice: 'Práctica',
   placement: 'Prueba',
   daily: 'Reto del día',
+  dailyCode: 'Reto de código',
   ahead: 'Repaso por adelantado',
   legendary: 'Legendario',
+  challenge: 'Desafío',
   guide: 'Guía',
+  reference: 'Hoja de referencia',
   puzzles: 'Puzzles',
   puzzle: 'Puzzle',
   workshops: 'Talleres',
@@ -51,6 +63,7 @@ const TITLES: Record<string, string> = {
   exam: 'Examen',
   certificate: 'Certificado',
   verify: 'Verificar un certificado',
+  assignment: 'Tarea compartida',
 };
 
 const workshopTitle = (id: string) => WORKSHOP_LIST.find((w) => w.id === id)?.title;
@@ -62,7 +75,9 @@ function screenTitle(route: Route, tracks: TrackSummary[]): string {
     const puzzle = isPuzzleKindId(route.kind) ? PUZZLE_CATALOG[route.kind].find((p) => p.id === route.puzzleId) : undefined;
     return puzzle ? `${puzzle.title} · Puzzles` : generic;
   }
+  // El título de una tarea lo escribió quien mandó el enlace: no va en la pestaña, con la voz de la app (#414).
   if (route.name === 'workshop') return `${workshopTitle(route.workshopId) ?? generic} · Talleres`;
+  if (route.name === 'dailyCode' && route.day && codeArchiveDays(dayOf(new Date())).includes(route.day)) return `${generic} del ${dayText(route.day)}`;
   if (!('trackId' in route)) return generic;
   const track = tracks.find((t) => t.id === route.trackId);
   if (!track) return generic;
@@ -80,9 +95,17 @@ function screenTitle(route: Route, tracks: TrackSummary[]): string {
     const level = track.worlds.flatMap((w) => w.levels).find((l) => l.id === route.levelId);
     return level ? `Legendario: ${level.title} · ${track.name}` : track.name;
   }
+  if (route.name === 'challenge') {
+    const level = track.worlds.flatMap((w) => w.levels).find((l) => l.id === route.levelId);
+    return level ? `Desafío: ${level.title} · ${track.name}` : track.name;
+  }
   if (route.name === 'guide') {
     const world = track.worlds[route.worldIndex];
     return world ? `Guía de ${world.title} · ${track.name}` : track.name;
+  }
+  if (route.name === 'reference') {
+    const world = track.worlds[route.worldIndex];
+    return world ? `Hoja de referencia de ${world.title} · ${track.name}` : track.name;
   }
   if (route.name === 'certification') return `Certificación de ${track.name}`;
   if (route.name === 'exam') return `Examen de ${track.name}`;
@@ -93,7 +116,8 @@ function screenTitle(route: Route, tracks: TrackSummary[]): string {
 export function App() {
   const route = useRoute();
   const { tracks } = useGame();
-  const playing = ['level', 'legendary', 'review', 'practice', 'quick', 'placement', 'daily', 'ahead', 'puzzle', 'workshop', 'exam'].includes(route.name);
+  const device = useDevice();
+  const playing = ['level', 'legendary', 'challenge', 'review', 'practice', 'quick', 'placement', 'daily', 'dailyCode', 'ahead', 'puzzle', 'workshop', 'exam'].includes(route.name);
 
   // El título de la pestaña nombra la pantalla. Va aparte del foco: cuando llega el índice de pistas del servidor
   // el título se actualiza, pero el foco no debe volver a saltar al encabezado.
@@ -102,22 +126,28 @@ export function App() {
   }, [route, tracks]);
 
   // Al cambiar de pantalla, el foco va a su encabezado (ui/focus.ts), salvo en el inicio; si la ruta pide una sección
-  // (`#perfil-estilo`, `#perfil-tienda`), al título de esa sección, con la sección arriba de la pantalla.
+  // (`#perfil-estilo`, `#perfil-tienda`, la guía abierta en un nivel), al título de esa sección, con la sección arriba de
+  // la pantalla.
   useEffect(() => {
     if (route.name === 'home') return;
-    const section = route.name === 'profile' ? route.section : undefined;
+    const section =
+      route.name === 'profile' ? (route.friendCode ? FRIENDS_SECTION : route.section) : route.name === 'guide' && route.levelId ? guideLevelSection(route.levelId) : undefined;
     const id = window.requestAnimationFrame(() => (section ? focusSection(section) : focusScreenTitle()));
     return () => window.cancelAnimationFrame(id);
   }, [route]);
   return (
     <>
       {!playing && <TopBar active={route.name} here={hrefFor(route)} />}
+      {!playing && <DeviceNotice device={device} />}
+      <LoadBoundary route={hrefFor(route)}>
       {route.name === 'home' && <Home />}
       {route.name === 'track' && <TrackMap trackId={route.trackId} />}
       {route.name === 'level' && <LevelPlayer trackId={route.trackId} levelId={route.levelId} />}
       {route.name === 'legendary' && <LevelPlayer key="leyenda" trackId={route.trackId} levelId={route.levelId} legendary />}
-      {route.name === 'guide' && <Guide trackId={route.trackId} worldIndex={route.worldIndex} />}
-      {route.name === 'profile' && <Profile />}
+      {route.name === 'challenge' && <ChallengeResume key={`desafio--${route.trackId}--${route.levelId}`} trackId={route.trackId} levelId={route.levelId} />}
+      {route.name === 'guide' && <Guide trackId={route.trackId} worldIndex={route.worldIndex} levelId={route.levelId} />}
+      {route.name === 'reference' && <Reference trackId={route.trackId} worldIndex={route.worldIndex} />}
+      {route.name === 'profile' && <Profile friendCode={route.friendCode} />}
       {route.name === 'ranking' && <Ranking />}
       {route.name === 'dojo' && <Dojo />}
       {route.name === 'review' && <ReviewSession />}
@@ -136,10 +166,17 @@ export function App() {
           {route.name === 'workshops' ? <Workshops /> : <WorkshopPlay workshopId={route.workshopId} />}
         </Suspense>
       )}
+      {route.name === 'dailyCode' && (
+        <Suspense fallback={<LoadingSection text="Cargando el reto de código…" />}>
+          <DailyCode day={route.day} />
+        </Suspense>
+      )}
       {route.name === 'certification' && <Certification trackId={route.trackId} />}
       {route.name === 'exam' && <ExamSession trackId={route.trackId} />}
       {route.name === 'certificate' && <CertificateView trackId={route.trackId} />}
       {route.name === 'verify' && <VerifyCertificate code={route.code} />}
+      {route.name === 'assignment' && <Assignment assignment={route.assignment} />}
+      </LoadBoundary>
     </>
   );
 }
@@ -226,6 +263,7 @@ function TopBar({ active, here }: { active: string; here: string }) {
         <span className="brand-mark" aria-hidden>{'{ }'}</span>
         Políglota
       </a>
+      <LessonSearch />
       <nav className="topnav" aria-label="Principal">
         {NAVIGATION.map(({ route, label, icon }) => (
           <a key={route} className={active === route ? 'active' : ''} aria-current={active === route ? 'page' : undefined} href={hrefFor({ name: route })}>

@@ -22,6 +22,8 @@ class ExerciseCleanValidTests(SimpleTestCase):
             "input": {"answers": ["i"], "caseSensitive": True},
             "order": {"lines": ["uno", "dos", "tres"]},
             "bug": {"code": ["x = 1", "y = x +"], "answer": 1},
+            "fix": {"code": ["x = 1", "y = x +"], "answer": 1, "answers": ["y = x"], "lineFeedback": {"0": "Esa vale."}},
+            "match": {"pairs": [["`git add`", "prepara"], ["`git commit`", "guarda"], ["`git status`", "muestra"]]},
             "vim": {"start": "hola mundo", "cursor": [0, 0], "target": "chao mundo", "par": 8, "solution": "ciwchao<Esc>"},
             "typing": {"text": "asdf ñlkj\n¡hola, qué tal!", "targetWpm": 30, "minAccuracy": 0.95},
             "trap": {
@@ -99,6 +101,42 @@ class ExerciseCleanInvalidTests(SimpleTestCase):
         self.assertInvalid("bug", {"code": ["solo una"], "answer": 0}, "al menos 2 líneas")
         self.assertInvalid("bug", {"code": ["a", "b"], "answer": 5}, "La línea 5 no existe")
         self.assertInvalid("bug", {"code": "a\nb", "answer": 0}, "«code» tiene que ser una lista de líneas")
+
+    def test_fix_needs_a_line_and_real_corrections(self):
+        fix = {"code": ["let a = 1", "", "if (a = 1) {}"], "answer": 2, "answers": ["if (a === 1) {}"]}
+        self.assertEqual(clean("fix", fix).data, fix)
+        for changes, expected in [
+            ({"answers": None}, "Falta «answers»"),
+            ({"answers": []}, "Faltan correcciones aceptadas"),
+            ({"answers": [" "]}, "Faltan correcciones aceptadas"),
+            ({"answers": ["if (a) {\n}"]}, "una sola línea"),
+            ({"answers": ["if(a=1){}"]}, "ya vale como corregida"),
+            ({"answer": 1}, "no puede estar en blanco"),
+            ({"answer": 9}, "La línea 9 no existe"),
+            ({"lineFeedback": {"2": "Ahí."}}, "es la respuesta correcta"),
+        ]:
+            with self.subTest(expected=expected):
+                self.assertInvalid("fix", {**fix, **changes}, expected)
+
+    def test_match_needs_three_to_five_distinct_pairs(self):
+        match = {"pairs": [["a", "uno"], ["b", "dos"], ["c", "tres"]]}
+        self.assertEqual(clean("match", match).data, match)
+        for pairs, expected in [
+            (None, "Falta «pairs»"),
+            ("a=uno", "«pairs» tiene que ser una lista de pares"),
+            ([["a", "uno"], ["b"], ["c", "tres"]], "«pairs» tiene que ser una lista de pares"),
+            ([["a", "uno"], ["b", 2], ["c", "tres"]], "«pairs» tiene que ser una lista de pares"),
+            ([["a", "uno"], ["b", "dos"]], "Emparejar lleva de 3 a 5 pares"),
+            ([[str(i), str(i)] for i in range(6)], "Emparejar lleva de 3 a 5 pares"),
+            ([["a", "uno"], ["b", " "], ["c", "tres"]], "ninguno vacío"),
+            ([["a", "uno"], ["b", "dos\ny tres"], ["c", "tres"]], "va en una sola línea"),
+            ([["a", "uno"], ["a ", "dos"], ["c", "tres"]], "«a» se repite en la columna izquierda"),
+            ([["a", "uno"], ["b", "uno"], ["c", "tres"]], "«uno» se repite en la columna derecha"),
+            ([["a", "uno"], ["a", "uno"], ["c", "tres"]], "se repite en la columna izquierda"),
+        ]:
+            with self.subTest(expected=expected):
+                data = {} if pairs is None else {"pairs": pairs}
+                self.assertInvalid("match", data, expected)
 
     def test_vim(self):
         base = {"start": "hola", "target": "chao", "par": 8, "solution": "ciwchao<Esc>"}

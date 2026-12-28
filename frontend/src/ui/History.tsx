@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { dayOf, type Progress } from '../core/game';
-import { lastWeek, monthCalendar, type CalendarState } from '../core/history';
+import { HISTORY_DAYS, lastWeek, monthCalendar, type CalendarState } from '../core/history';
 import { monthName, monthOf } from '../core/quests';
 import { addDays } from '../core/review';
 
@@ -59,14 +59,15 @@ const STATE_TEXT: Record<CalendarState, string> = {
 };
 
 /** El calendario de la racha: los días jugados, los que cubrió un protector o se recuperaron jugando y los perdidos, mes a mes. */
-export function StreakCalendar({ progress }: { progress: Progress }) {
+/** `openYear`: fuera de diciembre y enero, el botón que abre «Tu año en Políglota» (screens/profile/YearCard.tsx). */
+export function StreakCalendar({ progress, openYear }: { progress: Progress; openYear?: { label: string; onOpen: () => void } }) {
   const today = dayOf(new Date());
   const [month, setMonth] = useState(monthOf(today));
   const weeks = monthCalendar(progress.history, progress.frozenDays, month, today, progress.repairedDays, progress.offStreakDays);
   const prevMonth = monthOf(addDays(`${month}-01`, -1));
   const nextMonth = monthOf(addDays(`${month}-01`, 32));
-  // Hasta un año atrás, que es lo que guarda el historial.
-  const oldest = monthOf(addDays(today, -364));
+  // Hasta donde llega el historial (HISTORY_DAYS).
+  const oldest = monthOf(addDays(today, -(HISTORY_DAYS - 1)));
   const played = weeks.flat().filter((c) => c?.state === 'played').length;
   return (
     <section className="card calendar-card" aria-labelledby="calendario">
@@ -119,6 +120,11 @@ export function StreakCalendar({ progress }: { progress: Progress }) {
         {weeks.flat().some((c) => c?.state === 'offstreak') && <span><span className="dot cal-offstreak" aria-hidden="true" /> Jugaste sin sumar a la racha</span>}
         <span><span className="dot cal-missed" aria-hidden="true" /> Sin jugar</span>
       </p>
+      {openYear && (
+        <button type="button" className="btn ghost small-btn year-open" onClick={openYear.onOpen}>
+          {openYear.label}
+        </button>
+      )}
     </section>
   );
 }

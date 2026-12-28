@@ -1,23 +1,24 @@
 // Las sesiones que no son un nivel: el repaso del día, repasar por adelantado, la práctica libre de una pista, la
 // prueba para saltar un mundo y el reto del día. Cada una arma su lista de ejercicios y se la pasa al reproductor.
+// Todas siguen la partida que quedó a medias (core/resume.ts, #240).
 
 import { useEffect, useMemo, useState } from 'react';
-import { dailyChallenge, dailyTrackIds, isDailyDone, type DailyChallenge } from '../core/daily';
+import { dailyChallenge, dailyTrackIds, isDailyCodeDone, isDailyDone, type DailyChallenge } from '../core/daily';
 import { abilityIn, isHard } from '../core/ability';
 import { dayOf } from '../core/game';
-import { difficultiesOf, pickPractice, QUICK_SIZE } from '../core/rounds';
+import { catalogItems, difficultiesOf, pickPractice, QUICK_SIZE, SESSION_SIZE } from '../core/rounds';
+import { clearSavedPlay, loadSavedPlay, reviewStillDue, type SavedKind, type SavedPlay } from '../core/resume';
 import { AHEAD_SIZE, dueExercises, exerciseKey, upcomingExercises, type DueExercise } from '../core/review';
 import { loadDailyShare } from '../core/storage';
 import type { SyntaxId, Track } from '../core/types';
 import { hrefFor, useFullTrack, useFullTracks, useGame, useTrack } from '../state';
 import { Mascot, MascotSays, useMascotLine, type MascotMood } from '../ui/Mascot';
+import { NewerApp } from '../ui/NewerApp';
 import { ShareBox } from '../ui/Share';
-import { Player, type SessionItem } from './Player';
+import { DailyCodeInvite, Player, type SessionItem } from './Player';
 
 /** La regla de repasar por adelantado, dicha igual en el repaso vacío y en Práctica. */
 export const AHEAD_RULE = 'Si aciertas, el ejercicio vuelve en su fecha de siempre; si fallas, vuelve mañana.';
-
-const SESSION_SIZE = 10;
 
 function Loading({ text }: { text: string }) {
   return (
@@ -58,22 +59,53 @@ function Nothing({ title, text, action, note, mood = 'pensando', line }: {
   );
 }
 
+/** La partida a medias de hoy de esa sesión (core/resume.ts, #240), si la hay; la de otro día ya no es la que toca. */
+function savedSession(kind: SavedKind, today: string): SavedPlay | null {
+  const play = loadSavedPlay();
+  return play && play.kind === kind && play.day === today ? play : null;
+}
+
+/**
+ * Los ejercicios de una partida guardada, por su clave, con el resaltado de su pista y su dificultad (y la marca de
+ * «Ejercicio difícil» que traía); null si alguno ya no está (la pista cambió): entonces se empieza de nuevo.
+ */
+function savedItems(play: SavedPlay, tracks: Track[]): SessionItem[] | null {
+  const byKey = new Map(tracks.flatMap((t) => [...catalogItems(t)].map(([key, it]) => [key, { it, track: t }] as const)));
+  const items = play.items.map(({ key, hard }): SessionItem | null => {
+    const found = byKey.get(key);
+    return found
+      ? { exercise: found.it.exercise, key, trackId: found.track.id, levelId: found.it.levelId, syntax: found.track.syntax, difficulty: found.it.difficulty, ...(hard ? { hard } : {}) }
+      : null;
+  });
+  return items.every((it): it is SessionItem => it !== null) ? items : null;
+}
+
 /** El repaso del día: lo que toca hoy, de todas las pistas, lo más atrasado primero. */
 export function ReviewSession() {
   const { progress } = useGame();
   const today = dayOf(new Date());
   const emptyLine = useMascotLine('repasoVacio', today);
-  // Solo se cargan las pistas que tienen algo para hoy. Hasta que empieza el repaso, la lista sigue al progreso:
-  // la fusión con el servidor, al abrir la app, puede traer lo que tocaba en otro dispositivo.
-  const trackIds = [...new Set(Object.entries(progress.review ?? {}).filter(([, it]) => it.due <= today).map(([k]) => k.split('/')[0]))].sort();
+  // Un repaso de hoy que quedó a medias (la pestaña se recargó o se cerró) sigue donde iba, con su lista.
+  const [saved] = useState(() => savedSession('review', today));
+  // Solo se cargan las pistas que tienen algo para hoy (y las del repaso a medias). Hasta que empieza el repaso, la
+  // lista sigue al progreso: la fusión con el servidor, al abrir la app, puede traer lo que tocaba en otro dispositivo.
+  const dueTracks = Object.entries(progress.review ?? {}).filter(([, it]) => it.due <= today).map(([k]) => k.split('/')[0]);
+  const trackIds = [...new Set([...dueTracks, ...(saved?.items.map((it) => it.key.split('/')[0]) ?? [])])].sort();
   const tracks = useFullTracks(trackIds);
   const live = useMemo(() => (tracks ? dueExercises(progress.review, tracks, today).slice(0, SESSION_SIZE).map(toItem(tracks)) : null), [tracks, progress.review, today]);
-  // Al empezar, la lista se fija: mientras se repasa, el progreso cambia y la sesión no debe moverse.
-  const [session, setSession] = useState<SessionItem[] | null>(null);
+  // Ya repasado en otro dispositivo (sus ejercicios ya no vencen hoy), lo que quedó a medias no se sigue: se olvida.
+  const due = !!saved && reviewStillDue(saved, progress.review, today);
+  const [session, setSession] = useState<{ items: SessionItem[]; resume?: SavedPlay } | null>(null);
   useEffect(() => {
-    if (!session && live && live.length > 0) setSession(live);
-  }, [session, live]);
-  const items = session ?? live;
+    if (!session && saved && !due) clearSavedPlay(saved.id);
+  }, [session, saved, due]);
+  const resumed = useMemo(() => (tracks && saved && due ? savedItems(saved, tracks) : null), [tracks, saved, due]);
+  // Al empezar, la lista se fija: mientras se repasa, el progreso cambia y la sesión no debe moverse.
+  const current = session ?? (resumed && saved && due ? { items: resumed, resume: saved } : live ? { items: live } : null);
+  useEffect(() => {
+    if (!session && current && current.items.length > 0) setSession(current);
+  }, [session, current]);
+  const items = current?.items ?? null;
 
   if (!items) return <Loading text="Preparando el repaso…" />;
   if (items.length === 0) {
@@ -100,6 +132,7 @@ export function ReviewSession() {
         hearts: null,
         backHref: hrefFor({ name: 'dojo' }),
         backLabel: 'Volver a Práctica',
+        ...(current?.resume ? { resume: current.resume } : {}),
       }}
     />
   );
@@ -125,14 +158,25 @@ export function AheadSession() {
   const emptyLine = useMascotLine('repasoVacio', `adelanto|${today}`);
   const review = progress.review ?? {};
   const dueToday = Object.values(review).some((it) => it.due <= today);
-  const trackIds = [...new Set(Object.entries(review).filter(([, it]) => it.due > today).map(([k]) => k.split('/')[0]))].sort();
+  // Lo de hoy que quedó a medias sigue donde iba, con su lista (#240). Como al empezar, solo si ya no queda repaso de
+  // hoy: si la fusión con el servidor trajo algo que vence hoy, ese va primero.
+  const [saved] = useState(() => savedSession('ahead', today));
+  const trackIds = [
+    ...new Set([...Object.entries(review).filter(([, it]) => it.due > today).map(([k]) => k.split('/')[0]), ...(saved?.items.map((it) => it.key.split('/')[0]) ?? [])]),
+  ].sort();
   const tracks = useFullTracks(trackIds);
   const live = useMemo(() => (tracks ? upcomingExercises(progress.review, tracks, today, AHEAD_SIZE).map(toItem(tracks)) : null), [tracks, progress.review, today]);
-  // Como en el repaso, la lista se fija al empezar: lo que se falla mientras se juega no debe moverla.
-  const [session, setSession] = useState<SessionItem[] | null>(null);
+  const resumed = useMemo(() => (tracks && saved ? savedItems(saved, tracks) : null), [tracks, saved]);
+  // Uno de sus ejercicios ya no está (el contenido cambió): lo que quedó a medias no se puede seguir, se olvida.
   useEffect(() => {
-    if (!session && !dueToday && live && live.length > 0) setSession(live);
-  }, [session, dueToday, live]);
+    if (tracks && saved && !resumed) clearSavedPlay(saved.id);
+  }, [tracks, saved, resumed]);
+  // Como en el repaso, la lista se fija al empezar: lo que se falla mientras se juega no debe moverla.
+  const [session, setSession] = useState<{ items: SessionItem[]; resume?: SavedPlay } | null>(null);
+  const current = session ?? (dueToday ? null : resumed && saved ? { items: resumed, resume: saved } : live ? { items: live } : null);
+  useEffect(() => {
+    if (!session && current && current.items.length > 0) setSession(current);
+  }, [session, current]);
 
   if (!session && dueToday) {
     return (
@@ -143,7 +187,7 @@ export function AheadSession() {
       />
     );
   }
-  const items = session ?? live;
+  const items = current?.items ?? null;
   if (!items) return <Loading text="Preparando el repaso…" />;
   if (items.length === 0) {
     return (
@@ -166,6 +210,7 @@ export function AheadSession() {
         hearts: null,
         backHref: hrefFor({ name: 'dojo' }),
         backLabel: 'Volver a Práctica',
+        ...(current?.resume ? { resume: current.resume } : {}),
       }}
     />
   );
@@ -174,6 +219,11 @@ export function AheadSession() {
 /** Las partes del reto del día como ejercicios de la sesión: Vim, el texto y la pista, en ese orden. */
 function dailyItems(c: DailyChallenge): SessionItem[] {
   return [c.vim, c.typing, c.track].flatMap((p) => (p ? [{ exercise: p.exercise, key: p.key, trackId: p.trackId, levelId: p.levelId, syntax: p.syntax }] : []));
+}
+
+/** Si la partida guardada trae justo esos ejercicios, en ese orden. */
+function sameKeys(items: SessionItem[], play: SavedPlay): boolean {
+  return items.length === play.items.length && items.every((it, i) => it.key === play.items[i].key);
 }
 
 /** El reto del día: carga sus tres pistas, lo arma y lo fija al empezar. Si hoy ya se hizo, lo dice. */
@@ -189,12 +239,20 @@ export function DailySession() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tracks, progress.levels, today, ids],
   );
-  // Al empezar, el reto se fija: al terminarlo, el progreso dice que hoy ya se hizo y la sesión no debe cambiar.
-  const [session, setSession] = useState<DailyChallenge | null>(null);
+  // El reto de hoy que quedó a medias sigue donde iba, si es el mismo reto (las mismas partes, en el mismo orden).
+  const [saved] = useState(() => savedSession('daily', today));
+  const resume = live && saved && sameKeys(dailyItems(live), saved) ? saved : undefined;
+  // Ya hecho (en otra pestaña o en otro dispositivo), lo que quedó a medias no se puede seguir: se olvida.
   useEffect(() => {
-    if (!session && !done && live && dailyItems(live).length > 0) setSession(live);
-  }, [session, done, live]);
-  const challenge = session ?? (done ? null : live);
+    if (done && saved) clearSavedPlay(saved.id);
+  }, [done, saved]);
+  // Al empezar, el reto se fija: al terminarlo, el progreso dice que hoy ya se hizo y la sesión no debe cambiar.
+  const [session, setSession] = useState<{ challenge: DailyChallenge; resume?: SavedPlay } | null>(null);
+  const current = session ?? (done || !live ? null : { challenge: live, ...(resume ? { resume } : {}) });
+  useEffect(() => {
+    if (!session && current && dailyItems(current.challenge).length > 0) setSession(current);
+  }, [session, current]);
+  const challenge = current?.challenge ?? null;
   const items = useMemo(() => (challenge ? dailyItems(challenge) : null), [challenge]);
 
   if (!challenge && done) return <DailyDone today={today} />;
@@ -212,6 +270,7 @@ export function DailySession() {
         backHref: hrefFor({ name: 'home' }),
         backLabel: 'Volver al inicio',
         daily: challenge,
+        ...(current?.resume ? { resume: current.resume } : {}),
       }}
     />
   );
@@ -219,6 +278,7 @@ export function DailySession() {
 
 /** El reto de hoy ya se hizo: el resultado guardado en este dispositivo, si está, para volver a copiarlo. */
 function DailyDone({ today }: { today: string }) {
+  const { progress } = useGame();
   const share = loadDailyShare(today);
   return (
     <main className="page narrow center-page">
@@ -227,6 +287,7 @@ function DailyDone({ today }: { today: string }) {
         <h1>Ya hiciste el reto de hoy</h1>
         <p className="muted">Mañana hay otro. Mientras, puedes repasar o practicar lo que quieras.</p>
         {share && <ShareBox text={share} />}
+        {!isDailyCodeDone(progress, today) && <DailyCodeInvite />}
         <div className="result-actions">
           <a className="btn primary big" href={hrefFor({ name: 'home' })}>Volver al inicio</a>
           <a className="btn ghost" href={hrefFor({ name: 'dojo' })}>Ir a Práctica</a>
@@ -241,7 +302,7 @@ function DailyDone({ today }: { today: string }) {
  * quedan en el borde de lo que sabes, con lo que vence en el repaso primero: core/rounds.ts, pickPractice). Con
  * `worldIndex`, la de un mundo: la que abre su nodo en el mapa (la «práctica en el camino» de Duolingo), solo con lo
  * jugado en ese mundo. Con `levelId`, el repaso rápido de un nivel terminado: QUICK_SIZE ejercicios de ese nivel. Las
- * dos vuelven al mapa.
+ * dos vuelven al mapa. La que quedó a medias (en ese mismo lugar) sigue donde iba, con su lista (#240).
  */
 export function PracticeSession({ trackId, worldIndex, levelId }: { trackId: string; worldIndex?: number; levelId?: string }) {
   const { progress } = useGame();
@@ -251,8 +312,19 @@ export function PracticeSession({ trackId, worldIndex, levelId }: { trackId: str
   const level = levelId === undefined ? undefined : track?.worlds.flatMap((w) => w.levels).find((l) => l.id === levelId);
   const missing = (worldIndex !== undefined && !world) || (levelId !== undefined && !level);
   const [round, setRound] = useState(0);
+  const [saved] = useState(() => {
+    const play = loadSavedPlay();
+    return play && play.kind === 'practice' && play.trackId === trackId && play.worldIndex === worldIndex && play.levelId === levelId ? play : null;
+  });
+  // La primera ronda de la visita retoma la guardada, si sus ejercicios siguen en la pista; «Otra ronda» arma otra.
+  const resumed = useMemo(() => (track && !missing && saved && round === 0 ? savedItems(saved, [track]) : null), [track, missing, saved, round]);
+  // Su mundo o su nivel ya no está, o uno de sus ejercicios cambió: lo que quedó a medias no se puede seguir, se olvida.
+  useEffect(() => {
+    if (track && saved && round === 0 && !resumed) clearSavedPlay(saved.id);
+  }, [track, saved, round, resumed]);
   const items = useMemo(() => {
     if (!track || missing) return null;
+    if (resumed) return resumed;
     const today = dayOf(new Date());
     const rating = abilityIn(progress.ability, track.id).rating;
     // La semilla cambia con cada ronda y con lo respondido: otra ronda trae otra mezcla.
@@ -272,7 +344,7 @@ export function PracticeSession({ trackId, worldIndex, levelId }: { trackId: str
     );
     // Una ronda nueva arma otra; cambiar el progreso durante la ronda no.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [track, world, level, round]);
+  }, [track, world, level, round, resumed]);
 
   if (summary && track === undefined) return <Loading text="Preparando la práctica…" />;
   if (summary && track && missing) {
@@ -323,6 +395,8 @@ export function PracticeSession({ trackId, worldIndex, levelId }: { trackId: str
         backHref: world || level ? map : hrefFor({ name: 'dojo' }),
         backLabel: world || level ? 'Volver al mapa' : 'Volver a Práctica',
         onAgain: () => setRound((r) => r + 1),
+        practice: { trackId: track.id, ...(worldIndex !== undefined ? { worldIndex } : {}), ...(levelId !== undefined ? { levelId } : {}) },
+        ...(resumed && saved ? { resume: saved } : {}),
       }}
     />
   );
@@ -338,6 +412,17 @@ export function PlacementSession({ trackId, worldIndex }: { trackId: string; wor
     () => (track && boss ? boss.exercises.map((exercise) => ({ exercise, key: exerciseKey(track.id, boss.id, exercise), trackId: track.id, levelId: boss.id, syntax: track.syntax })) : null),
     [track, boss],
   );
+  // La prueba de este mundo que quedó a medias sigue donde iba, con sus vidas y sus errores (#240): recargar no da otra
+  // vuelta. Si el jefe cambió (otros ejercicios), empieza de nuevo.
+  const [saved] = useState(() => {
+    const play = loadSavedPlay();
+    return play && play.kind === 'placement' && play.trackId === trackId && play.worldIndex === worldIndex ? play : null;
+  });
+  const resume = items && saved && sameKeys(items, saved) ? saved : undefined;
+  // El jefe cambió: lo que quedó a medias ya no se puede seguir, se olvida.
+  useEffect(() => {
+    if (items && saved && !sameKeys(items, saved)) clearSavedPlay(saved.id);
+  }, [items, saved]);
 
   if (summary && track === undefined) return <Loading text="Preparando la prueba…" />;
   if (!summary || !track || !world || !items) {
@@ -349,6 +434,7 @@ export function PlacementSession({ trackId, worldIndex }: { trackId: string; wor
       />
     );
   }
+  if (items.length === 0) return <NewerApp title={`Prueba para saltar «${world.title}»`} trackId={trackId} />;
   return (
     <Player
       key={`prueba-${trackId}-${worldIndex}`}
@@ -361,6 +447,7 @@ export function PlacementSession({ trackId, worldIndex }: { trackId: string; wor
         backHref: hrefFor({ name: 'track', trackId }),
         backLabel: 'Volver al mapa',
         placement: { track: summary, worldIndex, worldTitle: world.title },
+        ...(resume ? { resume } : {}),
       }}
     />
   );

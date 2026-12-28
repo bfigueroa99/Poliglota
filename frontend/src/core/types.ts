@@ -56,6 +56,28 @@ export interface BugExercise extends ExerciseBase {
   lineFeedback?: Record<string, string>;
 }
 
+/** Arreglar el error: encontrar la línea y escribirla corregida (#311). */
+export interface FixExercise extends ExerciseBase {
+  kind: 'fix';
+  code: string[];
+  /** Índice de la línea con el error. */
+  answer: number;
+  /** Las correcciones aceptadas de esa línea. Se comparan como un `input` (`checkFix`), pero las mayúsculas importan. */
+  answers: string[];
+  /** Como en `bug`. */
+  lineFeedback?: Record<string, string>;
+}
+
+/**
+ * Emparejar: unir cada texto de la izquierda con su pareja de la derecha (#439). `pairs` va en el orden correcto; la
+ * app baraja cada columna por su lado. Se responde con todos los pares unidos y se corrige entero, como `order`.
+ */
+export interface MatchExercise extends ExerciseBase {
+  kind: 'match';
+  /** De 3 a 5 pares [izquierda, derecha]. Ningún texto se repite en su columna: dos pares serían intercambiables. */
+  pairs: [string, string][];
+}
+
 /** Un reto en el editor Vim de la app: dejar el texto como `target`, el cursor en `targetCursor`, o ambos. */
 export interface VimExercise extends ExerciseBase {
   kind: 'vim';
@@ -122,7 +144,7 @@ export interface TrapExercise extends ExerciseBase {
   feedback?: Record<string, string>;
 }
 
-export type Exercise = ChoiceExercise | InputExercise | OrderExercise | BugExercise | VimExercise | TypingExercise | TrapExercise;
+export type Exercise = ChoiceExercise | InputExercise | OrderExercise | BugExercise | FixExercise | MatchExercise | VimExercise | TypingExercise | TrapExercise;
 
 export interface Level {
   /** Único dentro de la pista. Es parte de la clave del progreso guardado: no se renombra. */
@@ -174,7 +196,7 @@ export type TrackArea = 'tools' | 'languages' | 'computing';
  * SYNTAXES de backend/content/demo_rules.py y en Track.Syntax (backend/content/models.py, con su migración): una prueba
  * de cada lado revisa que las listas coincidan.
  */
-export const SYNTAXES = ['vim', 'rust', 'python', 'javascript', 'typescript', 'go', 'c', 'sql', 'bash', 'java', 'dockerfile', 'yaml', 'plain'] as const;
+export const SYNTAXES = ['vim', 'rust', 'rattle', 'antt', 'python', 'javascript', 'typescript', 'go', 'c', 'cpp', 'sql', 'bash', 'java', 'dockerfile', 'yaml', 'plain'] as const;
 export type SyntaxId = (typeof SYNTAXES)[number];
 
 // ── Animaciones de las lecciones ─────────────────────────────────────────────

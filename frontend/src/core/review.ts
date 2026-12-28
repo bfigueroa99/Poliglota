@@ -87,7 +87,10 @@ function fingerprint(ex: Exercise): string {
     case 'order':
       return [ex.prompt, ...ex.lines].join('\n');
     case 'bug':
+    case 'fix':
       return [ex.prompt, ...ex.code].join('\n');
+    case 'match':
+      return [ex.prompt, ...ex.pairs.flat()].join('\n');
     case 'vim':
       return [ex.prompt, ex.start].join('\n');
     case 'typing':

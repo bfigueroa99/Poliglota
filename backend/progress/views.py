@@ -1,5 +1,6 @@
 """La API del progreso, del ranking y de los certificados."""
 
+from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.exceptions import RequestDataTooBig
 from django.db import IntegrityError, transaction
@@ -73,7 +74,14 @@ def progress(request):
         return JsonResponse({"errors": errors}, status=400)
     # Las compras nuevas (saldo y precio de hoy) y lo puesto que no se tiene se revisan al guardar, con la fila
     # bloqueada (progress/store.py): lo que no vale se limpia, sin rechazar el resto, y la respuesta trae lo guardado.
-    row = save_progress(request.user, body["progress"])
+    try:
+        row = save_progress(request.user, body["progress"])
+    except IntegrityError:
+        # La cuenta se borró (#181, desde otra pestaña u otro dispositivo) después de que este pedido leyó la sesión: la
+        # llave foránea falla al guardar o al confirmar. Es lo mismo que llegar sin sesión, no un error del servidor.
+        if get_user_model().objects.filter(pk=request.user.pk).exists():
+            raise
+        return JsonResponse({"error": LOGIN_REQUIRED}, status=401)
     return JsonResponse(_payload(row))
 
 

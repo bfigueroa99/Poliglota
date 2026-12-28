@@ -516,14 +516,12 @@
   font: 700 var(--text-code) / 1.4 var(--mono);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .tub-step:not(.tub-source) {
-    animation: tub-in var(--dur-enter) var(--ease-out);
-  }
+:where([data-motion='full']) .tub-step:not(.tub-source) {
+  animation: tub-in var(--dur-enter) var(--ease-out);
+}
 
-  .tub-status.is-match {
-    animation: tub-in var(--dur-emph) var(--ease-spring);
-  }
+:where([data-motion='full']) .tub-status.is-match {
+  animation: tub-in var(--dur-emph) var(--ease-spring);
 }
 
 @keyframes tub-in {

@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { validateExercise } from '../../content/validate';
+import { KEYBOARD_LAYOUTS } from '../../core/keyboardLayout';
 import { planFor } from '../../ui/Keyboard';
 import { fantasma } from './index';
 import { GHOST_PUZZLES } from './puzzles';
@@ -28,9 +29,11 @@ describe('los textos de la carrera contra el fantasma', () => {
     expect(validateExercise({ kind: 'typing', prompt: p.title, explain: 'Carrera contra el fantasma.', text: p.text, targetWpm: p.rivalWpm })).toEqual([]);
   });
 
-  it.each(GHOST_PUZZLES.map((p) => [p.id, p] as const))('«%s» se puede escribir en el teclado latinoamericano de la pantalla', (_, p) => {
-    const missing = [...new Set(p.text)].filter((ch) => planFor(ch).finger === null);
-    expect(missing).toEqual([]);
+  it.each(GHOST_PUZZLES.map((p) => [p.id, p] as const))('«%s» se puede escribir en los dos teclados de la pantalla (Latinoamérica y España)', (_, p) => {
+    for (const layout of KEYBOARD_LAYOUTS) {
+      const missing = [...new Set(p.text)].filter((ch) => planFor(ch, layout).finger === null);
+      expect(missing, layout).toEqual([]);
+    }
     // Las teclas muertas sueltas (^, `, ~, ´, ¨) piden una segunda tecla según el sistema: mejor no.
     expect(p.text).not.toMatch(/[\^`~´¨]/);
   });

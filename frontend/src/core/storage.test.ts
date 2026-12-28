@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { emptyProgress, type Progress } from './game';
-import { loadDailyShare, loadKeyStats, loadSeen, parseKeyStats, parseProgress, recordKeyStats, repairDates, saveDailyShare, saveKeyStats, saveSeen } from './storage';
+import { fullProgress } from '../test/fullProgress';
+import { emptyProgress, mergeProgress, type Progress } from './game';
+import { loadDailyShare, loadKeyStats, loadSeen, loadTypingRecords, parseKeyStats, parseProgress, parseTypingRecords, recordKeyStats, repairDates, saveDailyShare, saveKeyStats, saveSeen, saveTypingRecords } from './storage';
 import { RENAMED_KEYS } from './renamedKeys';
 import { KEY_DECAY, MAX_STORED_KEYS } from './typing';
 
@@ -66,6 +69,38 @@ describe('sumar lo de un texto a lo guardado', () => {
     expect(next.a).toEqual({ hits: 10 * KEY_DECAY + 1, misses: 1, ms: 1000 * KEY_DECAY + 100, timed: 10 * KEY_DECAY + 1 });
     expect(next.b).toEqual(a);
     expect(loadKeyStats()).toEqual(next);
+  });
+});
+
+describe('las marcas de la mecanografía libre (issue #178)', () => {
+  it('lee lo guardado y descarta lo que no entiende, sin fallar', () => {
+    const ok = { palabras: { wpm: 42, accuracy: 0.97 }, codigo: { wpm: 20, accuracy: 1 } };
+    expect(parseTypingRecords(JSON.stringify(ok))).toEqual(ok);
+    for (const raw of ['no es json', '[1, 2]', 'null', '"a"', '']) expect(parseTypingRecords(raw)).toEqual({});
+    const mixed = {
+      palabras: { wpm: 42, accuracy: 0.97 },
+      otro: { wpm: 42, accuracy: 0.97 }, // no es un tipo de texto
+      codigo: { wpm: 42.5, accuracy: 0.97 }, // los PPM se guardan enteros
+      propio: { wpm: 42, accuracy: 1.5 },
+      debiles: { wpm: 0, accuracy: 1 },
+    };
+    // Una marca imposible no se lee: quedaría imbatible.
+    expect(parseTypingRecords(JSON.stringify({ palabras: { wpm: 1e9, accuracy: 1 }, codigo: { wpm: 300, accuracy: 1 }, propio: { wpm: 301, accuracy: 1 } }))).toEqual({ codigo: { wpm: 300, accuracy: 1 } });
+    expect(parseTypingRecords(JSON.stringify(mixed))).toEqual({ palabras: { wpm: 42, accuracy: 0.97 } });
+  });
+
+  it('se guardan en su propia clave, aparte del progreso, y sin almacenamiento no falla', () => {
+    const store = memoryStorage();
+    expect(loadTypingRecords()).toEqual({});
+    saveTypingRecords({ propio: { wpm: 30, accuracy: 0.98 } });
+    expect([...store.keys()]).toEqual(['poliglota:marcas:v1']);
+    expect(loadTypingRecords()).toEqual({ propio: { wpm: 30, accuracy: 0.98 } });
+    const fail = () => {
+      throw new Error('bloqueado');
+    };
+    vi.stubGlobal('localStorage', { getItem: fail, setItem: fail });
+    expect(loadTypingRecords()).toEqual({});
+    expect(() => saveTypingRecords({})).not.toThrow();
   });
 });
 
@@ -185,9 +220,83 @@ describe('las fechas que la fusión compara como texto', () => {
     expect([fixed.streak, fixed.daily, fixed.achievements, fixed.levels]).toEqual([p.streak, p.daily, p.achievements, p.levels]);
   });
 
+  it('un playedAt que no es fecha se olvida (el nivel cuenta desde firstAt); uno bueno queda', () => {
+    const good = { stars: 1, completions: 1, firstAt: '2026-11-28T09:00:00.000Z', lastAt: '2026-12-01T09:00:00.000Z', playedAt: '2026-12-01T09:00:00.000Z' };
+    const p = { ...emptyProgress(), levels: { 'vim/modos': { ...good, playedAt: 'ayer' }, 'vim/hjkl': good } };
+    const fixed = repairDates(p);
+    expect(fixed.levels['vim/modos']).toEqual({ stars: 1, completions: 1, firstAt: good.firstAt, lastAt: good.lastAt });
+    expect(fixed.levels['vim/hjkl']).toEqual(good);
+  });
+
   it('lo que la app escribe queda igual, también sin racha ni XP del día', () => {
     const p = { ...emptyProgress(), streak: { count: 1, best: 1, lastDay: '2026-12-22' }, daily: { day: '2026-12-22', xp: 10 } };
     expect(repairDates(p)).toEqual(p);
     expect(repairDates(emptyProgress())).toEqual(emptyProgress());
+  });
+});
+
+describe('el progreso de ida y vuelta, con todos sus campos (issue #166)', () => {
+  // `fullProgress` va tipado con todos los campos: uno nuevo del progreso entra en estas pruebas sin tocarlas.
+  it('es el mismo que el servidor acepta en sus pruebas (backend/progress/tests/fixtures/progreso-completo.json)', () => {
+    // Así un campo nuevo que llega aquí también tiene que pasar la validación del servidor (test_progress.py).
+    const shared = JSON.parse(readFileSync(resolve(__dirname, '../../../backend/progress/tests/fixtures/progreso-completo.json'), 'utf8'));
+    expect(shared).toEqual(fullProgress());
+  });
+
+  it('exportado como lo escribe el perfil y vuelto a leer, es el mismo campo por campo', () => {
+    const full = fullProgress();
+    expect(parseProgress(JSON.stringify(full, null, 2))).toEqual(full);
+  });
+
+  it('fusionado con una cuenta sin nada, o consigo mismo, no pierde ni cambia nada', () => {
+    const full = fullProgress();
+    expect(mergeProgress(full, emptyProgress())).toEqual(full);
+    expect(mergeProgress(full, fullProgress())).toEqual(full);
+    // Desde el otro lado (un navegador nuevo que entra a la cuenta), lo de la cuenta llega entero.
+    expect(mergeProgress(emptyProgress(), full)).toEqual(full);
+  });
+});
+
+describe('los ajustes de lectura de un progreso leído (#237)', () => {
+  const AT = '2026-12-23T12:00:00.000Z';
+  const read = (reading: unknown) => parseProgress(JSON.stringify({ ...emptyProgress(), reading }));
+
+  it('unos que el servidor aceptaría se leen tal cual', () => {
+    expect(read({ size: 'xlarge', motion: 'reduce', at: AT })?.reading).toEqual({ size: 'xlarge', motion: 'reduce', at: AT });
+  });
+
+  it('unos que el servidor rechazaría se olvidan, sin perder el resto del progreso', () => {
+    for (const bad of [{ size: 'enorme', motion: 'auto', at: AT }, { size: 'large', motion: 'auto', at: '2026-02-30T12:00:00.000Z' }, 'large']) {
+      const p = read(bad);
+      expect(p, JSON.stringify(bad)).not.toBeNull();
+      expect(p && 'reading' in p, JSON.stringify(bad)).toBe(false);
+    }
+  });
+
+  it('al fusionar dos dispositivos queda la elección más nueva, y la de uno solo si el otro no tiene', () => {
+    const viejo = { size: 'large', motion: 'auto', at: '2026-12-20T10:00:00.000Z' } as const;
+    const nuevo = { size: 'normal', motion: 'reduce', at: '2026-12-21T10:00:00.000Z' } as const;
+    const con = (reading?: Progress['reading']): Progress => ({ ...emptyProgress(), ...(reading ? { reading } : {}) });
+    expect(mergeProgress(con(viejo), con(nuevo)).reading).toEqual(nuevo);
+    expect(mergeProgress(con(nuevo), con(viejo)).reading).toEqual(nuevo);
+    expect(mergeProgress(con(), con(viejo)).reading).toEqual(viejo);
+    expect('reading' in mergeProgress(con(), con())).toBe(false);
+  });
+});
+
+describe('la distribución del teclado de un progreso leído (#238)', () => {
+  const AT = '2026-12-23T12:00:00.000Z';
+  const read = (keyboard: unknown) => parseProgress(JSON.stringify({ ...emptyProgress(), keyboard }));
+
+  it('una que el servidor aceptaría se lee tal cual', () => {
+    expect(read({ layout: 'es', at: AT })?.keyboard).toEqual({ layout: 'es', at: AT });
+  });
+
+  it('una que el servidor rechazaría se olvida, sin perder el resto del progreso', () => {
+    for (const bad of [{ layout: 'us', at: AT }, { layout: 'es', at: '2026-02-30T12:00:00.000Z' }, 'es']) {
+      const p = read(bad);
+      expect(p, JSON.stringify(bad)).not.toBeNull();
+      expect(p && 'keyboard' in p, JSON.stringify(bad)).toBe(false);
+    }
   });
 });

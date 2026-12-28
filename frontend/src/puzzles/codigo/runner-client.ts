@@ -11,10 +11,14 @@ import type { Lang } from './run';
 
 /** El tope para el programa, sin contar lo que tarda en cargar Python. */
 export const RUN_LIMIT_MS = 8000;
+/** Lo que se dice si el código de un taller o del reto de código pasa el tope: el aviso de siempre habla de un juego. */
+export const CODE_TIMEOUT_MESSAGE = `Tu código siguió corriendo después de ${RUN_LIMIT_MS / 1000} segundos sin terminar. ¿Hay un bucle que nunca se corta?`;
 
 export interface RunCallbacks<O> {
-  /** Python se está cargando: tarda unos segundos la primera vez. */
+  /** Python, o el revisor de tipos de los talleres, se está cargando: tarda unos segundos la primera vez. */
   loading(): void;
+  /** Ya cargó lo que hacía falta y el programa empieza a correr. */
+  started?(): void;
   done(outcome: O): void;
   /** `timedOut`: el programa pasó el tope de tiempo y se cortó (un bucle sin fin, o un algoritmo lento). */
   failed(message: string, timedOut?: boolean): void;
@@ -62,6 +66,7 @@ export function startRun<G extends GameId>(game: G, puzzleId: string, lang: Lang
     if (m.id !== id || over) return;
     if (m.kind === 'loading') on.loading();
     if (m.kind === 'started') {
+      on.started?.();
       // Un bucle que no llama al juego no termina nunca: se corta y se arma otro worker.
       timer = window.setTimeout(() => {
         finish();
@@ -106,7 +111,9 @@ function runHere<G extends GameId>(game: G, puzzleId: string, lang: Lang, code: 
     return { cancel() {} };
   }
   const stripTypes = async (source: string) => (await import('sucrase')).transform(source, { transforms: ['typescript'], disableESTransforms: true }).code;
-  const running = runGame(game, puzzleId, lang, code, { stripTypes }, data);
+  // Solo en las pruebas: en el build sería otra copia del compilador, además de la del worker.
+  const checkTypes = import.meta.env.MODE === 'test' ? async (source: string, snippets?: readonly string[]) => (await import('../../workshops/type-checker')).checkTypes(source, snippets) : undefined;
+  const running = runGame(game, puzzleId, lang, code, { stripTypes, checkTypes }, data);
   if (!running) {
     on.failed(`No hay un puzzle «${puzzleId}».`);
     return { cancel() {} };

@@ -5,13 +5,18 @@
 
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { dayOf } from '../core/game';
 import { WORKSHOP_STEP_XP, WORKSHOP_DONE_XP } from '../core/workshops';
 import { axeViolations, renderApp, savedProgress, seedProgress } from '../test/utils';
 import { findWorkshop } from '../workshops/index';
 
+// En jsdom no hay workers: SQLite corre en el mismo hilo.
+vi.mock('../puzzles/misterio/client', async () => (await import('../test/sql')).clientHere);
+
 const BITACORA = findWorkshop('bitacora-de-a-bordo')!;
+const BODEGA = findWorkshop('la-bodega-en-tablas')!;
+const MANIFIESTO = findWorkshop('manifiesto-de-carga')!;
 const FICHA = findWorkshop('ficha-de-tripulante')!;
 
 const editor = () => screen.getByRole('textbox', { name: /Tu código/ });
@@ -35,7 +40,9 @@ describe('el índice de los talleres', () => {
     expect(within(js).getByRole('link', { name: /Taller Bitácora de a bordo .*Paso 4 de 8/ })).toHaveAttribute('href', '#taller-bitacora-de-a-bordo');
     expect(within(js).getByRole('link', { name: /Lab Ficha de tripulante .*Sin empezar/ })).toBeInTheDocument();
     expect(within(js).getByRole('link', { name: 'certificación de JavaScript' })).toHaveAttribute('href', '#certificacion-javascript');
+    expect(within(screen.getByRole('region', { name: 'TypeScript' })).getByRole('link', { name: /Lab Control de acoplamiento/ })).toHaveAttribute('href', '#taller-control-de-acoplamiento');
     expect(screen.getByRole('region', { name: 'Python' })).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'SQL' })).getByRole('link', { name: 'certificación de SQL' })).toHaveAttribute('href', '#certificacion-sql');
     expect(screen.getByRole('link', { name: 'Talleres' })).toHaveAttribute('aria-current', 'page');
     expect(await axeViolations()).toEqual([]);
   });
@@ -76,6 +83,76 @@ describe('un paso de un taller', () => {
     // El código de partida del paso 2 es la solución del paso 1.
     expect(editor()).toHaveValue(BITACORA.steps[0].solution);
     expect(tests()[0]).toHaveTextContent('Esperando:');
+  });
+
+  it('en TypeScript, un error de tipos se lee en español en la consola y en el aviso; corregido, pasa', async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    renderApp('#taller-manifiesto-de-carga');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Manifiesto de carga' })).toBeInTheDocument();
+    expect(editor()).toHaveAccessibleName('Tu código · TypeScript');
+    expect(editor()).toHaveAccessibleDescription(/Los tipos se revisan antes de correr\.$/);
+    await replaceCode(user, MANIFIESTO.steps[0].solution.replace('= 40', '= "40"'));
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    const why = "Línea 3: error de tipos: El tipo 'string' no se puede asignar al tipo 'number'.";
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Consola' })).toHaveTextContent(why), { timeout: 20_000 });
+    expect(screen.getByRole('status')).toHaveTextContent(`Los tipos no calzan: ${why}`);
+    expect(savedProgress().workshops).toBeUndefined();
+    expect(await axeViolations()).toEqual([]);
+
+    await replaceCode(user, MANIFIESTO.steps[0].solution);
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    expect(await screen.findByRole('button', { name: 'Seguir al paso 2' }, { timeout: 10_000 })).toBeInTheDocument();
+    expect(savedProgress().workshops?.['manifiesto-de-carga']?.steps).toBe(1);
+  }, 30_000);
+
+  it('en SQL, un error se lee con su línea y en español; corregido, pasa, y una consulta muestra sus filas', async () => {
+    seedProgress({ workshops: { 'la-bodega-en-tablas': { steps: 2, at: '2026-12-01T10:00:00.000Z' } } });
+    const user = userEvent.setup();
+    renderApp('#taller-la-bodega-en-tablas');
+    expect(await screen.findByRole('heading', { level: 1, name: 'La bodega en tablas' })).toBeInTheDocument();
+    expect(editor()).toHaveAccessibleName('Tu código · SQL');
+    await replaceCode(user, `${BODEGA.steps[1].solution}\nSELECT nombre, toneladas FROM carga;`);
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    const why = 'Línea 14: No existe la tabla «carga». Mira los nombres en tus CREATE TABLE. SQLite dice: no such table: carga';
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Consola' })).toHaveTextContent(why));
+    expect(screen.getByRole('status')).toHaveTextContent(`Tu código lanzó un error: ${why}`);
+    expect(await axeViolations()).toEqual([]);
+
+    await replaceCode(user, BODEGA.steps[2].solution);
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    expect(await screen.findByRole('button', { name: 'Seguir al paso 4' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Consola' })).toHaveTextContent('nombre | toneladas');
+    expect(savedProgress().workshops?.['la-bodega-en-tablas']?.steps).toBe(3);
+  });
+
+  it('al pasar, comenta el estilo del código sin bloquear; con el código limpio no dice nada', async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    renderApp('#taller-bitacora-de-a-bordo');
+    await screen.findByRole('heading', { level: 1, name: 'Bitácora de a bordo' });
+    await replaceCode(user, `${BITACORA.steps[0].solution}var shipName = "Aurora";\nif (shipName == "Aurora") shipName = "Aurora";\n`);
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    expect(await screen.findByRole('button', { name: 'Seguir al paso 2' })).toBeInTheDocument();
+    // Pasa igual, con su XP: los comentarios no bloquean nada.
+    expect(savedProgress().workshops?.['bitacora-de-a-bordo']?.steps).toBe(1);
+    // El foco va a «Seguir»: el aviso dice que hay comentarios más abajo.
+    expect(screen.getByRole('status')).toHaveTextContent('¡Pasa! Tu código cumple el paso. Hay 2 ideas para escribirlo mejor, más abajo.');
+    const comments = screen.getByRole('region', { name: 'Para escribirlo mejor' });
+    const items = within(comments).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent('Sugerencia Usa let o const en vez de var');
+    expect(items[1]).toHaveTextContent('Sugerencia Compara con === y !==');
+    // El console.log del paso es lo que se pide: no se comenta.
+    expect(comments).not.toHaveTextContent('console.log');
+    expect(await axeViolations()).toEqual([]);
+
+    await user.keyboard('{Enter}');
+    await replaceCode(user, BITACORA.steps[1].solution);
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    expect(await screen.findByRole('button', { name: 'Seguir al paso 3' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Para escribirlo mejor' })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/^¡Pasa! Tu código cumple el paso\.$/);
   });
 
   it('Ctrl+Enter, con el paso ya aprobado y el código sin cambios, sigue al siguiente', async () => {
@@ -137,6 +214,11 @@ describe('un lab', () => {
     renderApp('#taller-ficha-de-tripulante');
     expect(await screen.findByRole('heading', { level: 1, name: 'Ficha de tripulante' })).toBeInTheDocument();
     expect(screen.queryByText(/Paso 1 de/)).not.toBeInTheDocument();
+    // La columna de las historias se desplaza sola en escritorio: se llega con el teclado (scrollable-region-focusable).
+    const brief = screen.getByRole('region', { name: 'El lab' });
+    expect(brief).toHaveAttribute('tabindex', '0');
+    await user.tab();
+    expect(brief).toHaveFocus();
     expect(tests()).toHaveLength(FICHA.steps[0].tests.length);
     await replaceCode(user, FICHA.steps[0].solution);
     await user.click(screen.getByRole('button', { name: 'Comprobar' }));

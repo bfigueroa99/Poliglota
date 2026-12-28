@@ -41,6 +41,9 @@ import { coinsEarned, type ShopItemId } from './coins';
 import type { Look } from './cosmetics';
 import { EXAM_PASS_XP, mergeCertificates, mergeExams, passMark, type CertificateRecord, type ExamRecord } from './exams';
 import type { TrackLike } from './types';
+import { mergeGoalTimes, newerGoal, type GoalTimes } from './goalTimes';
+import { newerKeyboard, type KeyboardChoice } from './keyboardLayout';
+import { newerReading, type Reading } from './reading';
 import { chooseGoal, mergeGoals, reachGoal, type StreakGoal } from './streakGoal';
 import { mergeRepairs, REPAIR_SESSIONS, repairOffer, stepRepair, type StreakRepair } from './streakRepair';
 import { mergeWorkshops, WORKSHOP_STEP_WEIGHT, workshopStepXp, type WorkshopRecord } from './workshops';
@@ -67,6 +70,12 @@ export interface LevelRecord {
    * antes de que existiera, en lo saltado con la prueba (lo dice `firstAt`) y en lo que todavía no abre nada.
    */
   unlockedAt?: string;
+  /**
+   * Cuándo se jugó de verdad la primera vez, si no fue cuando llegó: solo en un nivel saltado con la prueba y jugado
+   * después (`firstAt` sigue siendo el del salto, que usa el reto del día). Sin esto, «Tu año» (core/year.ts) no lo
+   * contaba como nuevo el año en que se jugó. En lo demás falta: lo jugado sin saltar se jugó en `firstAt`.
+   */
+  playedAt?: string;
 }
 
 export interface Progress {
@@ -89,12 +98,18 @@ export interface Progress {
   freezes?: number;
   /** La meta de racha que se eligió (streakGoal.ts): cuántos días seguidos y, si se cumplió, cuándo. */
   streakGoal?: StreakGoal;
+  /** Cuándo se eligieron la meta diaria y la de racha (goalTimes.ts). Solo aparece al elegir una. */
+  goalsAt?: GoalTimes;
   /** La racha cortada que se está recuperando hoy, jugando (streakRepair.ts). Se guarda con la primera partida del día. */
   streakRepair?: StreakRepair;
   /** Ya vio la bienvenida. */
   onboarded?: boolean;
   /** El último día (`AAAA-MM-DD`) en que se terminó el reto del día: así se sabe si hoy ya se hizo. */
   challengeDay?: string;
+  /** El último día en que se resolvió el reto de código del reto del día (opcional, aparte de las otras tres partes). */
+  codeDay?: string;
+  /** Los días cuyo reto de código se resolvió, el mismo día o después desde «Días anteriores» (#313). */
+  codeDays?: string[];
   /** Las misiones del día (ver quests.ts). */
   quests?: QuestState;
   /** El desafío de cada mes. Clave: `AAAA-MM`. */
@@ -129,6 +144,10 @@ export interface Progress {
   certificates?: Record<string, CertificateRecord>;
   /** La habilidad en cada pista (core/ability.ts): con ella se eligen los ejercicios a la medida. Clave: el id de la pista. */
   ability?: Record<string, Ability>;
+  /** Los ajustes de lectura (reading.ts): tamaño del texto, reducir movimiento y contraste. Solo aparece al cambiar uno. */
+  reading?: Reading;
+  /** La distribución del teclado de la mecanografía (keyboardLayout.ts). Solo aparece al elegir una. */
+  keyboard?: KeyboardChoice;
 }
 
 /** Un puzzle resuelto: sus mejores estrellas y cuándo se resolvió la primera vez (fecha ISO). */
@@ -261,10 +280,35 @@ export function advanceStreak(p: Progress, today: string): { streak: Progress['s
 export function setStreakGoal(p: Progress, days: number | null, now: Date): Progress {
   const goal = chooseGoal(p.streakGoal, days, currentStreak(p, now));
   if (goal === p.streakGoal) return p;
-  const next = { ...p };
+  const next = { ...p, goalsAt: { ...p.goalsAt, streak: now.toISOString() } };
   if (goal) next.streakGoal = goal;
   else delete next.streakGoal;
   return next;
+}
+
+/** Pone la meta diaria (XP al día) y anota cuándo, para que valga en los demás dispositivos. */
+export function setDailyGoal(p: Progress, xp: number, now: Date): Progress {
+  return { ...p, dailyGoal: xp, goalsAt: { ...p.goalsAt, daily: now.toISOString() } };
+}
+
+/** La meta diaria de dos dispositivos: la última que se eligió. Sin fechas (de antes de anotarlas), una elegida le gana a la de entrada. */
+function mergeDailyGoal(a: Progress, b: Progress): number {
+  const from = newerGoal(a.goalsAt, b.goalsAt, 'daily') ?? (a.dailyGoal === emptyProgress().dailyGoal ? 'b' : 'a');
+  return (from === 'a' ? a : b).dailyGoal;
+}
+
+/**
+ * La meta de racha de dos dispositivos: la última que se eligió, también si fue quitarla. Si es la misma, queda cumplida
+ * aunque se cumpliera en el otro, salvo que eso fuera antes de volver a elegirla. Sin fechas, la de `mergeGoals`.
+ */
+function mergeStreakGoal(a: Progress, b: Progress): StreakGoal | undefined {
+  const from = newerGoal(a.goalsAt, b.goalsAt, 'streak');
+  if (!from) return mergeGoals(a.streakGoal, b.streakGoal);
+  const [last, other] = from === 'a' ? [a.streakGoal, b.streakGoal] : [b.streakGoal, a.streakGoal];
+  if (!last || !other?.reached || other.days !== last.days) return last;
+  const [chosen, before] = from === 'a' ? [a.goalsAt?.streak, b.goalsAt?.streak] : [b.goalsAt?.streak, a.goalsAt?.streak];
+  const counts = chosen === before || other.reached >= dayOf(new Date(chosen!));
+  return counts ? mergeGoals(last, other) : last;
 }
 
 export function dailyXp(p: Progress, now: Date): number {
@@ -826,6 +870,9 @@ export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: TrackLike[
     mastery,
   };
   if (played?.legendary) record.legendary = true;
+  // Un saltado que se juega ahora: la primera vez de verdad es hoy, aunque `firstAt` sea la del salto.
+  if (played?.playedAt) record.playedAt = played.playedAt;
+  else if (before?.skipped) record.playedAt = iso;
   const unlockedAt = opensAt(before, mastery, iso);
   if (unlockedAt) record.unlockedAt = unlockedAt;
   const next: Progress = {
@@ -841,6 +888,20 @@ export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: TrackLike[
     review,
   };
   return finish(prev, withAnswers(addCounts(next, { bugs: o.bugs }), o.answers), xp, improved, tracks, now, { stars, improved }, levelActivity(o, stars, xp));
+}
+
+/**
+ * Quedarse sin vidas en un nivel (#165): no da XP ni sostiene la racha (el nivel no se terminó), pero lo fallado
+ * entra al repaso para mañana, como al terminarlo. «Seguir con lo que falta» conserva lo costado, así que cada vez
+ * que se vuelve a quedar sin vidas y al terminar el nivel (`applyOutcome`) se marca otra vez todo: la caja y el día
+ * quedan iguales y solo sube `misses`, que nada usa para decidir (`mergeReview` toma el mayor).
+ */
+export function fileMissed(prev: Progress, keys: readonly string[], now: Date): Progress {
+  if (keys.length === 0) return prev;
+  const today = dayOf(now);
+  let review = prev.review ?? {};
+  for (const k of keys) review = markMissed(review, k, today);
+  return { ...prev, review };
 }
 
 /** Corrige la habilidad con las respuestas de la partida. Sin respuestas, el progreso queda igual (sin crear el campo). */
@@ -988,6 +1049,30 @@ export function applyDaily(
   return finish(prev, next, right * DAILY_XP, true, tracks, now, { stars: 0, improved: false }, activity);
 }
 
+/**
+ * Cierra el reto de código del día, la cuarta parte del reto, que es opcional: da `DAILY_XP` la primera vez que pasa
+ * sus cinco pruebas en el día y nada las demás. Se juega aparte de las otras tres (no las cierra ni las necesita) y
+ * cuenta como jugar hoy, como un paso de un taller. No hacerlo no quita nada: no hay nada que fallar, se intenta hasta
+ * que pasa.
+ */
+export function applyDailyCode(prev: Progress, tracks: TrackLike[], now: Date, extra: { seconds?: number } = {}): AppliedResult {
+  const today = dayOf(now);
+  if (prev.codeDay === today) return finish(prev, prev, 0, false, tracks, now, { stars: 0, improved: false });
+  const next: Progress = { ...markCodeDay(prev, today), codeDay: today };
+  // Para las misiones, lo de un paso de un taller: un acierto y su tiempo, con un tope de diez minutos.
+  const activity = { ...NO_ACTIVITY, right: 1, seconds: Math.max(0, Math.min(Math.round(extra.seconds ?? 0), 600)) };
+  return finish(prev, next, DAILY_XP, true, tracks, now, { stars: 0, improved: true }, activity);
+}
+
+/**
+ * Marca como resuelto el reto de código de un día. Es todo lo que hace uno de un día anterior (#313): sin XP, racha,
+ * misiones ni historial, porque se puede jugar un mes entero en una tarde.
+ */
+export function markCodeDay(p: Progress, day: string): Progress {
+  // El último día suelto viene de antes de que se guardara la lista.
+  return { ...p, codeDays: mergeFrozenDays(p.codeDays, p.codeDay ? [p.codeDay, day] : [day]) };
+}
+
 // ── Puzzles ───────────────────────────────────────────────────────────────────
 
 /** Un puzzle resuelto en la sección Puzzles (puzzles/types.ts, `PuzzleResult`), con lo que la sección sabe de él. */
@@ -1105,8 +1190,9 @@ export function applyWorkshopStep(prev: Progress, o: WorkshopStepOutcome, tracks
  * Reprobado, el próximo intento es mañana (`retryTomorrow` en certification.ts): un intento que termina el mismo día
  * del reprobado (empezado antes en otra pestaña, que se entera por el evento `storage` de state.tsx) no cuenta y no
  * cambia nada (`counted: false`). Si no, bastaba con abrir el examen dos veces para rendirlo dos veces el mismo día.
- * Otro dispositivo no se entera a mitad del examen (el progreso del servidor se trae al entrar a la cuenta): eso no
- * lo cubre.
+ * Entre dispositivos, con cuenta, quien cierra el examen (screens/Player.tsx) trae antes el progreso del servidor y
+ * lo junta con el de aquí (#119): un reprobado de hoy en otro dispositivo llega como `before`. Sin red o sin cuenta
+ * no hay cómo saberlo.
  */
 export function applyExam(
   prev: Progress,
@@ -1216,6 +1302,11 @@ export { addDays };
  * nivel quedan las mejores estrellas, se suman los logros, y los contadores toman el mayor. La XP no se suma
  * (los dos pueden contar la misma historia): queda la mayor.
  */
+/** Cuándo se jugó de verdad la primera vez un nivel jugado (no saltado): `playedAt` o, si falta, `firstAt`. */
+export function firstPlayed(r: LevelRecord): string {
+  return r.playedAt ?? r.firstAt;
+}
+
 export function mergeProgress(a: Progress, b: Progress): Progress {
   const learned = mergeLearned(renameLearnedKeys(a.learned ?? {}), renameLearnedKeys(b.learned ?? {}));
   const levels: Record<string, LevelRecord> = { ...b.levels };
@@ -1233,6 +1324,9 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     };
     // Si en un dispositivo se jugó de verdad, ya no está "saltado".
     if (ra.skipped && rb.skipped) merged.skipped = true;
+    // La primera vez que se jugó de verdad, la más vieja de las dos; si es la misma que `firstAt`, no hace falta.
+    const playedAt = [ra, rb].filter((r) => !r.skipped).map(firstPlayed).sort()[0];
+    if (playedAt !== undefined && playedAt !== merged.firstAt) merged.playedAt = playedAt;
     if (ra.legendary || rb.legendary) merged.legendary = true;
     // El dominio, el mayor. Uno de antes de las rondas cuenta como lo que vale (masteryOf): ya tenía abierto el
     // siguiente, y la fusión no lo vuelve a cerrar.
@@ -1256,6 +1350,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
   const streakSrc = later(a.streak.lastDay, b.streak.lastDay) ? a : b;
   const other = streakSrc === a ? b : a;
   const sameDay = a.streak.lastDay === b.streak.lastDay;
+  const streakGoal = mergeStreakGoal(a, b);
   const latest = (p: Progress) => Object.values(p.levels).reduce((m, l) => (l.lastAt > m ? l.lastAt : m), '');
   return {
     version: 1,
@@ -1272,7 +1367,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
         : a.daily.day > b.daily.day
           ? a.daily
           : b.daily,
-    dailyGoal: a.dailyGoal,
+    dailyGoal: mergeDailyGoal(a, b),
     achievements,
     stats: {
       perfectLevels: Math.max(a.stats.perfectLevels, b.stats.perfectLevels),
@@ -1290,13 +1385,19 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.freezes !== undefined || b.freezes !== undefined
       ? { freezes: sameDay ? Math.max(a.freezes ?? 0, b.freezes ?? 0) : (streakSrc.freezes ?? 0) }
       : {}),
-    ...(a.streakGoal || b.streakGoal ? { streakGoal: mergeGoals(a.streakGoal, b.streakGoal) } : {}),
+    ...(streakGoal ? { streakGoal } : {}),
+    ...(a.goalsAt || b.goalsAt ? { goalsAt: mergeGoalTimes(a.goalsAt, b.goalsAt) } : {}),
     // La oferta de recuperar la racha se mira con la racha fusionada (repairOffer): si otro dispositivo ya la
     // recuperó, no se ofrece de nuevo.
     ...(a.streakRepair || b.streakRepair ? { streakRepair: mergeRepairs(a.streakRepair, b.streakRepair) } : {}),
     ...(a.onboarded || b.onboarded ? { onboarded: true } : {}),
     // Del reto del día, el día más reciente: si se hizo hoy en cualquiera de los dos, hoy ya está hecho.
     ...(a.challengeDay || b.challengeDay ? { challengeDay: (a.challengeDay ?? '') > (b.challengeDay ?? '') ? a.challengeDay : b.challengeDay } : {}),
+    ...(a.codeDay || b.codeDay ? { codeDay: (a.codeDay ?? '') > (b.codeDay ?? '') ? a.codeDay : b.codeDay } : {}),
+    // Con el último día de cada uno: uno guardado antes de que hubiera lista lo trae solo ahí.
+    ...(a.codeDays || b.codeDays || (a.codeDay && b.codeDay && a.codeDay !== b.codeDay)
+      ? { codeDays: mergeFrozenDays([...(a.codeDays ?? []), a.codeDay ?? ''], [...(b.codeDays ?? []), b.codeDay ?? '']) }
+      : {}),
     ...(a.quests || b.quests ? { quests: mergeQuests(a.quests, b.quests) } : {}),
     ...(a.monthly || b.monthly ? { monthly: mergeMonthly(a.monthly, b.monthly) } : {}),
     // Las partidas con XP doble: las del que tiene más. Si una se gastó sin conexión, puede volver una vez; es
@@ -1315,6 +1416,9 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.exams || b.exams ? { exams: mergeExams(a.exams, b.exams) } : {}),
     ...(a.certificates || b.certificates ? { certificates: mergeCertificates(a.certificates, b.certificates) } : {}),
     ...(a.ability || b.ability ? { ability: mergeAbility(a.ability, b.ability) } : {}),
+    // Los ajustes de lectura, como el look: la elección más nueva.
+    ...(a.reading || b.reading ? { reading: newerReading(a.reading, b.reading) } : {}),
+    ...(a.keyboard || b.keyboard ? { keyboard: newerKeyboard(a.keyboard, b.keyboard) } : {}),
   };
 }
 

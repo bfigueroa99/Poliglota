@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { BUNDLED_TRACKS } from '../content';
 import type { LevelRecord } from '../core/game';
 import { roundLength } from '../core/rounds';
-import type { ChoiceExercise, InputExercise } from '../core/types';
+import type { ChoiceExercise, Exercise, InputExercise, TypingExercise, VimExercise } from '../core/types';
 import { axeViolations, renderApp, renderWithGame, savedProgress, seedProgress } from '../test/utils';
 import { Player, STREAK_FOR_HEART, type PlaySpec } from './Player';
 
@@ -151,6 +151,67 @@ describe('la racha que devuelve una vida', () => {
     expect(screen.getByRole('img', { name: '3 de 3 vidas' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(`+1 vida por ${STREAK_FOR_HEART} seguidas`);
     expect(await axeViolations()).toEqual([]);
+  });
+
+  // La regla que eligió Benjamin en #158 (opción A): un acierto que no es limpio también suma. Cada caso juega un error,
+  // ese acierto y cuatro más: con cinco seguidos vuelve la vida; si el del medio no sumara (o cortara), no volvería.
+  const conAyuda: ChoiceExercise = { ...suma, hint: 'Cuenta con los dedos.' };
+  const borrarDos: VimExercise = { kind: 'vim', prompt: 'Borra «dos»', explain: '`wdw` la borra.', start: 'uno dos tres', target: 'uno tres', par: 3, solution: 'wdw' };
+  const filaBase: TypingExercise = { kind: 'typing', prompt: 'Escribe la fila base', explain: 'Los índices, en la f y la j.', text: 'asdf ñ', targetWpm: 1 };
+  type User = ReturnType<typeof userEvent.setup>;
+
+  /** Falla el primero, resuelve `exercise` con `solve` y acierta cuatro sumas: las vidas que quedan. */
+  async function livesAfter(exercise: Exercise, solve: (user: User) => Promise<void>): Promise<string> {
+    seedProgress();
+    const user = userEvent.setup();
+    const items = [suma, exercise, suma, suma, suma, suma].map((e, i) => ({ exercise: e, key: `vim/prueba/${i}`, trackId: 'vim', levelId: 'prueba', syntax: 'plain' as const }));
+    renderWithGame(<Player spec={spec({ items })} />);
+    await user.click(screen.getByRole('button', { name: 'Ir a los ejercicios' }));
+    await user.click(screen.getByRole('button', { name: '3' }));
+    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await solve(user);
+    for (let k = 1; k < STREAK_FOR_HEART; k++) {
+      await user.click(screen.getByRole('button', { name: 'Continuar' }));
+      await user.click(screen.getByRole('button', { name: '4' }));
+      await user.keyboard('{Enter}');
+    }
+    return screen.getByRole('img', { name: / de 3 vidas$/ }).getAttribute('aria-label') ?? '';
+  }
+
+  it('un acierto con ayuda suma a la seguidilla', async () => {
+    const lives = await livesAfter(conAyuda, async (user) => {
+      await user.click(screen.getByRole('button', { name: /^¿Necesitas ayuda\?/ }));
+      await user.click(screen.getByRole('button', { name: '4' }));
+      await user.keyboard('{Enter}');
+    });
+    expect(lives).toBe('3 de 3 vidas');
+  });
+
+  it('un reto de Vim sobre el par suma a la seguidilla', async () => {
+    const lives = await livesAfter(borrarDos, async (user) => {
+      await user.keyboard('lllldw');
+      expect(screen.getByText(/^Resuelto en 6 teclas; el par es 3/)).toBeInTheDocument();
+    });
+    expect(lives).toBe('3 de 3 vidas');
+  });
+
+  it('un texto de mecanografía bajo la meta suma a la seguidilla', async () => {
+    const lives = await livesAfter(filaBase, async (user) => {
+      await user.keyboard('asdxf ñ');
+      expect(screen.getByText(/te faltó velocidad para la meta$/)).toBeInTheDocument();
+    });
+    expect(lives).toBe('3 de 3 vidas');
+  });
+
+  it('ver la solución de un reto de Vim cuesta una vida y la cuenta empieza de nuevo', async () => {
+    const lives = await livesAfter(borrarDos, async (user) => {
+      await user.click(screen.getByRole('button', { name: 'Ver solución (−1 vida)' }));
+      await user.click(screen.getByRole('textbox', { name: /Editor Vim/ }));
+      await user.keyboard('wdw');
+      expect(screen.getByText(/^Resuelto tras ver la solución/)).toBeInTheDocument();
+    });
+    expect(lives).toBe('1 de 3 vidas');
   });
 });
 

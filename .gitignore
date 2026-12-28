@@ -1,4 +1,6 @@
 node_modules/
+# Un worktree del loop en paralelo enlaza las del checkout principal (LOOP.md §3): el enlace no es carpeta.
+/frontend/node_modules
 dist/
 coverage/
 *.log
@@ -8,6 +10,7 @@ test-results/
 playwright-report/
 .env
 backend/.venv/
+/backend/.venv
 __pycache__/
 *.pyc
 backend/db.sqlite3

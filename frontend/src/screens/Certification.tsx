@@ -9,9 +9,9 @@
 
 import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { api, type IssuedCertificate } from '../api';
-import { certificationStatus, examItems, examPassMark } from '../core/certification';
+import { certificationStatus, examItems, examPassMark, examWorlds, levelsRequired, worldsRequired } from '../core/certification';
 import { cleanName, EXAM_PASS, EXAM_SIZE, NAME_MAX } from '../core/exams';
-import { applyCertificate, dayOf, type AppliedResult } from '../core/game';
+import { allLevels, applyCertificate, dayOf, isCompleted, type AppliedResult } from '../core/game';
 import type { TrackSummary } from '../core/types';
 import { hrefFor, useFullTrack, useGame, useTrack } from '../state';
 import { TrackBadge } from '../ui/common';
@@ -19,7 +19,7 @@ import { Glyph } from '../ui/Icons';
 import { Mascot, MascotSays, useMascotLine } from '../ui/Mascot';
 import { plural } from '../ui/plural';
 import { ShareBox } from '../ui/Share';
-import { WORKSHOP_LIST } from '../workshops/list';
+import { WORKSHOP_LIST, workshopsRequired } from '../workshops/list';
 import { NewAchievements, Player, type SessionItem } from './Player';
 
 /** La fecha larga de un certificado: «1 de diciembre de 2026». */
@@ -31,6 +31,26 @@ export function longDate(iso: string): string {
 export function verifyUrl(code: string): string {
   const { origin, pathname } = window.location;
   return `${origin}${pathname}${hrefFor({ name: 'verify', code })}`;
+}
+
+/**
+ * El formulario público de LinkedIn para agregar una certificación al perfil, ya lleno (#179). Es un enlace y nada más:
+ * Políglota no usa la API de LinkedIn ni le manda datos. Lleva solo lo que la página de comprobación ya muestra a
+ * cualquiera (la pista, el emisor, la fecha y el código); el nombre de la persona no hace falta, porque el perfil es suyo.
+ * El mes y el año son los de la fecha que muestra el certificado, en la hora de quien lo mira.
+ */
+export function linkedInAddUrl(cert: IssuedCertificate, url: string): string {
+  const issued = new Date(cert.issuedAt);
+  const params = new URLSearchParams({
+    startTask: 'CERTIFICATION_NAME',
+    name: `Certificación de ${cert.trackName}`,
+    organizationName: 'Políglota',
+    issueYear: String(issued.getFullYear()),
+    issueMonth: String(issued.getMonth() + 1),
+    certUrl: url,
+    certId: cert.code,
+  });
+  return `https://www.linkedin.com/profile/add?${params.toString()}`;
 }
 
 function NotFound({ title, text, action }: { title: string; text: string; action: { href: string; label: string } }) {
@@ -68,6 +88,11 @@ function Requirements({ track }: { track: TrackSummary }) {
   const projects = WORKSHOP_LIST.filter((w) => w.trackId === track.id);
   const [claimed, setClaimed] = useState<AppliedResult | null>(null);
   const levelsOk = status.levels.done === status.levels.total;
+  // Menos niveles que los de la pista: un mundo que llegó después de que aprobó, o que todavía no se publica (#254).
+  const fewer = status.levels.total < allLevels(track).length;
+  const pendingWorlds = worldsRequired(track, status.exam?.passedAt)
+    .map((w) => ({ world: w, left: w.levels.filter((l) => !isCompleted(progress, track.id, l.id)) }))
+    .filter((it) => it.left.length > 0);
   const projectsOk = status.workshops.pending.length === 0;
 
   return (
@@ -86,15 +111,26 @@ function Requirements({ track }: { track: TrackSummary }) {
       </p>
 
       <ol className="cert-steps" aria-label="Lo que pide la certificación">
-        <Requirement done={levelsOk} title="Todos los niveles" id={`${ids}-levels`}>
+        <Requirement done={levelsOk} title={fewer ? 'Los niveles que pide' : 'Todos los niveles'} id={`${ids}-levels`}>
           <p>
-            {status.levels.done} de {plural(status.levels.total, 'nivel', 'niveles')} terminados. Los que saltaste con la prueba de un mundo cuentan: el examen
-            comprueba lo que sabes.
+            {status.levels.done} de {plural(status.levels.total, 'nivel', 'niveles')} terminados
+            {fewer ? (status.passed ? ': los que pedía la pista cuando aprobaste el examen' : ': los mundos que acaban de llegar todavía no se piden') : ''}. Los
+            que saltaste con la prueba de un mundo cuentan: el examen comprueba lo que sabes.
           </p>
           {!levelsOk && (
-            <a className="btn ghost small-btn" href={hrefFor({ name: 'track', trackId: track.id })}>
-              Ir al mapa de {track.name}
-            </a>
+            <>
+              <ul className="cert-pending">
+                {pendingWorlds.map(({ world, left }) => (
+                  <li key={world.id}>
+                    <a href={hrefFor({ name: 'level', trackId: track.id, levelId: left[0].id })}>Mundo: {world.title}</a> ({plural(left.length, 'nivel', 'niveles')}{' '}
+                    por terminar)
+                  </li>
+                ))}
+              </ul>
+              <a className="btn ghost small-btn" href={hrefFor({ name: 'track', trackId: track.id })}>
+                Ir al mapa de {track.name}
+              </a>
+            </>
           )}
         </Requirement>
 
@@ -155,7 +191,7 @@ function Requirements({ track }: { track: TrackSummary }) {
           ) : status.canClaim ? (
             <ClaimForm track={track} onClaimed={setClaimed} />
           ) : (
-            <p className="muted">Se reclama al aprobar el examen.</p>
+            <p className="muted">{status.passed ? 'Se reclama cuando termines lo de arriba.' : 'Se reclama al aprobar el examen.'}</p>
           )}
         </Requirement>
       </ol>
@@ -220,7 +256,8 @@ function ClaimForm({ track, onClaimed }: { track: TrackSummary; onClaimed: (r: A
           id={`${ids}-name`}
           type="text"
           value={name}
-          maxLength={NAME_MAX + 20}
+          // `maxLength` cuenta unidades de UTF-16 (un emoji son dos): que quepan los 60 caracteres de cualquier nombre.
+          maxLength={NAME_MAX * 2 + 20}
           autoComplete="name"
           onChange={(e) => setName(e.target.value)}
           aria-invalid={error !== null && !cleanName(name)}
@@ -297,7 +334,7 @@ export function ExamSession({ trackId }: { trackId: string }) {
         hearts: null,
         backHref: back.href,
         backLabel: back.label,
-        exam: { trackId, trackName: track.name, pass: examPassMark(items) },
+        exam: { trackId, trackName: track.name, pass: examPassMark(items), worlds: examWorlds(track) },
       }}
     />
   );
@@ -337,7 +374,8 @@ export function CertificateView({ trackId }: { trackId: string }) {
   const cert = progress.certificates?.[trackId];
   const { issued, waiting, failed } = useIssued(trackId);
   const exam = progress.exams?.[trackId];
-  const projects = useMemo(() => WORKSHOP_LIST.filter((w) => w.trackId === trackId), [trackId]);
+  // Los proyectos que le pidió a esta persona: sin los que llegaron después de que aprobó el examen.
+  const projects = useMemo(() => workshopsRequired(trackId, exam?.passedAt), [trackId, exam?.passedAt]);
   const titleId = useId();
   const line = useMascotLine('celebra', `certificado|${trackId}`);
   if (!track) return <NotFound title="No encontré esa pista" text="Elige una pista desde el inicio." action={{ href: hrefFor({ name: 'home' }), label: 'Volver al inicio' }} />;
@@ -350,7 +388,9 @@ export function CertificateView({ trackId }: { trackId: string }) {
       />
     );
   }
-  const levels = track.worlds.reduce((n, w) => n + w.levels.length, 0);
+  // Lo mismo con los niveles: sin los mundos que llegaron después de que aprobó el examen (o que no se publican aún).
+  const levels = levelsRequired(track, exam?.passedAt).length;
+  const fewer = levels < track.worlds.reduce((n, w) => n + w.levels.length, 0);
   const url = issued ? verifyUrl(issued.code) : null;
   return (
     <main className="page narrow cert-page">
@@ -366,7 +406,7 @@ export function CertificateView({ trackId }: { trackId: string }) {
         <p className="certificate-line">Se certifica que</p>
         <p className="certificate-name">{cert.name}</p>
         <p className="certificate-line">
-          terminó los {plural(levels, 'nivel', 'niveles')} de la pista {track.name}
+          terminó los {plural(levels, 'nivel', 'niveles')} {fewer ? 'que pedía' : 'de'} la pista {track.name}
           {projects.length > 0 ? ` y sus ${plural(projects.length, 'proyecto')}` : ''}
           {exam ? `, y aprobó su examen con ${exam.best} de ${exam.total}` : ''}.
         </p>
@@ -391,12 +431,22 @@ export function CertificateView({ trackId }: { trackId: string }) {
             Volver a la certificación
           </a>
         </div>
-        {url ? (
-          <ShareBox
-            text={`Gané la certificación de ${track.name} en Políglota. Compruébala aquí: ${url}`}
-            label="Copiar el enlace"
-            copiedNote="El texto con el enlace quedó copiado."
-          />
+        {issued && url ? (
+          <>
+            <ShareBox
+              text={`Gané la certificación de ${track.name} en Políglota. Compruébala aquí: ${url}`}
+              label="Copiar el enlace"
+              copiedNote="El texto con el enlace quedó copiado."
+            />
+            <p className="cert-linkedin">
+              <a className="btn ghost" href={linkedInAddUrl(issued, url)} target="_blank" rel="noopener noreferrer">
+                Agregar a LinkedIn
+                <span aria-hidden="true"> ↗</span>
+                <span className="sr-only"> (abre LinkedIn en otra pestaña)</span>
+              </a>
+              <span className="muted small">Se abre el formulario de LinkedIn con la certificación, el emisor, la fecha y el enlace ya llenos.</span>
+            </p>
+          </>
         ) : !user ? (
           <p className="muted small">
             Para que otra persona pueda comprobarlo, entra a tu cuenta desde el <a href={hrefFor({ name: 'profile' })}>perfil</a>: el certificado recibe

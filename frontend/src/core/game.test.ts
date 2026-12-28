@@ -5,6 +5,7 @@ import {
   ACHIEVEMENTS,
   advanceStreak,
   applyDaily,
+  applyDailyCode,
   applyLegendary,
   applyOutcome,
   applyPlacement,
@@ -14,10 +15,12 @@ import {
   currentStreak,
   DAILY_XP,
   emptyProgress,
+  fileMissed,
   isUnlocked,
   levelKey,
   isCleanRound,
   masteryGain,
+  markCodeDay,
   masteryOf,
   MASTERY_MAX,
   MASTERY_TO_UNLOCK,
@@ -413,7 +416,7 @@ describe('fusionar progreso entre dispositivos', () => {
   it('con un progreso vacío no cambia nada', () => {
     const p = applyOutcome(emptyProgress(), outcome(), [track], day('2026-11-30')).progress;
     expect(mergeProgress(p, emptyProgress())).toEqual(p);
-    expect(mergeProgress(emptyProgress(), p)).toEqual({ ...p, dailyGoal: emptyProgress().dailyGoal });
+    expect(mergeProgress(emptyProgress(), p)).toEqual(p);
   });
 
   it('se queda con lo mejor de cada lado', () => {
@@ -611,6 +614,20 @@ describe('repaso espaciado', () => {
       't/a/aaaaaaaa': { box: 1, due: '2026-11-29', misses: 1 },
       't/a/bbbbbbbb': { box: 2, due: '2026-12-01', misses: 0 },
     });
+  });
+
+  it('quedarse sin vidas guarda lo fallado en el repaso para mañana, sin XP, racha ni nivel', () => {
+    const p = { ...emptyProgress(), xp: 40, review: { 't/b/cccccccc': { box: 3, due: '2026-12-05', misses: 0 } } };
+    const after = fileMissed(p, ['t/a/aaaaaaaa', 't/b/cccccccc'], day('2026-11-28'));
+    expect(after.review).toEqual({
+      't/a/aaaaaaaa': { box: 1, due: '2026-11-29', misses: 1 },
+      't/b/cccccccc': { box: 1, due: '2026-11-29', misses: 1 },
+    });
+    expect(after.xp).toBe(40);
+    expect(after.levels).toEqual({});
+    expect(after.streak).toEqual(p.streak);
+    // Sin nada fallado, el progreso es el mismo objeto: no se guarda nada.
+    expect(fileMissed(p, [], day('2026-11-28'))).toBe(p);
   });
 
   it('acertar sube de caja con intervalos crecientes y, tras la 5, sale del repaso', () => {
@@ -818,6 +835,25 @@ describe('prueba para saltar mundos', () => {
     expect(r.progress.levels['t/a'].skipped).toBeUndefined();
     expect(r.xp).toBeGreaterThan(50);
   });
+
+  it('un saltado que se juega guarda cuándo se jugó la primera vez (playedAt), y la fusión deja la más vieja', () => {
+    const skipped = applyPlacement(emptyProgress(), track, 0, 0, [], [track], day('2025-06-10')).progress;
+    const firstAt = skipped.levels['t/a'].firstAt;
+    const played = applyOutcome(skipped, outcome({ levelId: 'a' }), [track], day('2026-03-01')).progress;
+    // `firstAt` sigue siendo el del salto (el reto del día lo usa); `playedAt` es la partida.
+    expect(played.levels['t/a'].firstAt).toBe(firstAt);
+    expect(played.levels['t/a'].playedAt).toBe(day('2026-03-01').toISOString());
+    // Jugarlo otra vez no lo mueve.
+    const again = applyOutcome(played, outcome({ levelId: 'a' }), [track], day('2026-04-01')).progress;
+    expect(again.levels['t/a'].playedAt).toBe(day('2026-03-01').toISOString());
+    // Un nivel jugado sin saltar no lo necesita: se jugó en `firstAt`.
+    expect(applyOutcome(emptyProgress(), outcome({ levelId: 'a' }), [track], day('2026-03-01')).progress.levels['t/a'].playedAt).toBeUndefined();
+    // Dos dispositivos: queda la primera vez de verdad, de cualquiera de los dos; con uno saltado, la del otro.
+    const later = applyOutcome(skipped, outcome({ levelId: 'a' }), [track], day('2026-05-01')).progress;
+    expect(mergeProgress(later, played).levels['t/a'].playedAt).toBe(day('2026-03-01').toISOString());
+    expect(mergeProgress(skipped, later).levels['t/a'].playedAt).toBe(day('2026-05-01').toISOString());
+    expect(mergeProgress(skipped, skipped).levels['t/a'].playedAt).toBeUndefined();
+  });
 });
 
 describe('reto del día', () => {
@@ -872,6 +908,62 @@ describe('reto del día', () => {
     expect(r.xp).toBe(0);
     expect(r.streakExtended).toBe(false);
     expect(r.progress).not.toHaveProperty('challengeDay');
+  });
+});
+
+describe('reto de código del día', () => {
+  it('da lo de una parte del reto la primera vez del día, y nada las demás', () => {
+    const r = applyDailyCode(emptyProgress(), [track], day('2026-11-30'), { seconds: 90 });
+    expect(r.xp).toBe(DAILY_XP);
+    expect(r.progress.xp).toBe(DAILY_XP);
+    expect(r.progress.codeDay).toBe('2026-11-30');
+    expect(r.progress.quests?.counts.right).toBe(1);
+    expect(r.progress.quests?.counts.time).toBe(90);
+    const again = applyDailyCode(r.progress, [track], day('2026-11-30'));
+    expect(again.xp).toBe(0);
+    expect(again.progress).toEqual(r.progress);
+    expect(applyDailyCode(r.progress, [track], day('2026-12-01')).xp).toBe(DAILY_XP);
+  });
+
+  it('uno de un día anterior solo queda marcado: ni XP, ni racha, ni misiones (#313)', () => {
+    const p = applyDailyCode(emptyProgress(), [track], day('2026-11-30')).progress;
+    const marked = markCodeDay(p, '2026-11-20');
+    expect(marked).toEqual({ ...p, codeDays: ['2026-11-20', '2026-11-30'] });
+    expect(markCodeDay(marked, '2026-11-20')).toEqual(marked);
+    // El último día, guardado antes de que hubiera lista, no se pierde.
+    expect(markCodeDay({ ...emptyProgress(), codeDay: '2026-11-29' }, '2026-11-20').codeDays).toEqual(['2026-11-20', '2026-11-29']);
+    expect(mergeProgress(marked, markCodeDay(emptyProgress(), '2026-11-25')).codeDays).toEqual(['2026-11-20', '2026-11-25', '2026-11-30']);
+    expect(mergeProgress({ ...emptyProgress(), codeDay: '2026-11-29' }, p).codeDays).toEqual(['2026-11-29', '2026-11-30']);
+    expect(parseProgress(JSON.stringify({ version: 1, xp: 0, codeDays: ['2026-11-20', '2026-02-30', 3] }))?.codeDays).toEqual(['2026-11-20']);
+    expect(parseProgress(JSON.stringify({ version: 1, xp: 0, codeDays: 'ayer' }))).not.toHaveProperty('codeDays');
+  });
+
+  it('va aparte de las otras tres partes: no las cierra, y cerrarlas no lo cierra', () => {
+    const code = applyDailyCode(emptyProgress(), [track], day('2026-11-30')).progress;
+    expect(code).not.toHaveProperty('challengeDay');
+    const both = applyDaily(code, [{ key: 't/a/00000000', trackId: 't', ok: true, underPar: false }], [track], day('2026-11-30'));
+    expect(both.xp).toBe(DAILY_XP);
+    expect(both.progress).toMatchObject({ challengeDay: '2026-11-30', codeDay: '2026-11-30' });
+    const daily = applyDaily(emptyProgress(), [{ key: 't/a/00000000', trackId: 't', ok: true, underPar: false }], [track], day('2026-11-30')).progress;
+    expect(applyDailyCode(daily, [track], day('2026-11-30')).xp).toBe(DAILY_XP);
+  });
+
+  it('cuenta como jugar hoy, y no hacerlo no corta nada', () => {
+    const p = applyDaily(emptyProgress(), [{ key: 't/a/00000000', trackId: 't', ok: true, underPar: false }], [track], day('2026-11-29')).progress;
+    const r = applyDailyCode(p, [track], day('2026-11-30'));
+    expect(r.streakExtended).toBe(true);
+    expect(r.progress.streak).toMatchObject({ count: 2, lastDay: '2026-11-30' });
+  });
+
+  it('se fusiona quedándose con el día más nuevo, y se lee solo si es una fecha', () => {
+    const a = { ...emptyProgress(), codeDay: '2026-11-29' };
+    const b = { ...emptyProgress(), codeDay: '2026-11-30' };
+    expect(mergeProgress(a, b).codeDay).toBe('2026-11-30');
+    expect(mergeProgress(b, a).codeDay).toBe('2026-11-30');
+    expect(mergeProgress(a, emptyProgress()).codeDay).toBe('2026-11-29');
+    expect(mergeProgress(emptyProgress(), emptyProgress())).not.toHaveProperty('codeDay');
+    expect(parseProgress(JSON.stringify({ version: 1, xp: 0, codeDay: '2026-11-30' }))?.codeDay).toBe('2026-11-30');
+    expect(parseProgress(JSON.stringify({ version: 1, xp: 0, codeDay: '30/11/2026' }))).not.toHaveProperty('codeDay');
   });
 });
 

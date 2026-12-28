@@ -1,12 +1,14 @@
 """Revisa que un progreso tenga exactamente la forma de `Progress` en `src/core/game.ts` (version 1), con sus campos
-opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), la meta de racha (`streakGoal`), la
-racha cortada que se está recuperando (`streakRepair`), `onboarded`, el día del último reto del día terminado
-(`challengeDay`), las misiones del día (`quests`), el desafío de cada mes (`monthly`), las partidas con XP doble
+opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), la meta de racha (`streakGoal`), cuándo se
+eligieron la meta diaria y la de racha (`goalsAt`), la racha cortada que se está recuperando (`streakRepair`), `onboarded`, el día del último reto del día terminado
+(`challengeDay`) y del último reto de código resuelto (`codeDay`), las misiones del día (`quests`), el desafío de cada mes (`monthly`), las partidas con XP doble
 (`boosts`), los aciertos del repaso y los errores encontrados que cuentan sus logros (`counts`), el historial
 (`history`, `frozenDays`, `repairedDays` y `offStreakDays`), los puzzles resueltos (`puzzles`), `skipped`, `legendary` y el dominio de
 las rondas (`mastery`, y `unlockedAt`, cuándo abrió el siguiente) en cada nivel, lo que lleva puesto (`look`: tema, mascota, medalla y cuándo se eligió), las
 compras de la tienda (`purchases`), los talleres empezados (`workshops`), el examen de cada certificación (`exams`), los
-certificados reclamados (`certificates`) y la habilidad en cada pista (`ability`).
+certificados reclamados (`certificates`), la habilidad en cada pista (`ability`) y los ajustes de lectura (`reading`:
+tamaño del texto, reducir movimiento, contraste y cuándo se eligieron) y la distribución del teclado de la mecanografía
+(`keyboard`: Latinoamérica o España, y cuándo se eligió).
 
 Es estricta a propósito: lo que se guarda aquí vuelve a todos los dispositivos del jugador, así que un campo de más o
 un tipo cambiado se rechaza con un mensaje que diga dónde, en vez de propagarse.
@@ -29,8 +31,9 @@ MONTH = re.compile(r"[0-9]{4}-(?:0[1-9]|1[0-2])")
 QUEST_METRICS = ("xp", "levels", "perfect", "combo", "right", "time", "practice")
 MAX_QUESTS = 3
 MAX_QUEST_COUNT = 1_000_000
-# Un año de historial (HISTORY_DAYS en src/core/history.ts) más un margen por las zonas horarias y la fusión.
-MAX_HISTORY = 400
+# El historial (HISTORY_DAYS en src/core/history.ts, 400 días: el 31 de enero todavía tiene entero el año anterior,
+# aunque sea bisiesto, para «Tu año en Políglota») más un margen por las zonas horarias y la fusión.
+MAX_HISTORY = 440
 # Un mes tiene a lo más 31 días de tres misiones.
 MAX_MONTH_QUESTS = 93
 MAX_MONTHS = 600
@@ -38,10 +41,10 @@ MAX_MONTHS = 600
 MAX_BOOSTS = 30
 MAX_COUNT = 1_000_000
 COUNTS = ("review", "bugs")
-# Los puzzles (src/puzzles/catalog.ts): `tipo/id`, de estos tipos. Hay 68; el tope deja lugar para muchos más sin
+# Los puzzles (src/puzzles/catalog.ts): `tipo/id`, de estos tipos. Hay 79; el tope deja lugar para muchos más sin
 # que el progreso crezca sin fin. Un tipo nuevo en la app va aquí también, o el progreso de quien lo juegue se rechaza
 # entero.
-PUZZLE_KINDS = ("laberinto", "regex", "tuberias", "fantasma", "invernadero", "fabrica", "banco", "transmisiones")
+PUZZLE_KINDS = ("laberinto", "regex", "tuberias", "ramas", "fantasma", "invernadero", "fabrica", "banco", "transmisiones", "misterio")
 PUZZLE_KEY = re.compile(rf"(?:{'|'.join(PUZZLE_KINDS)})/{KEBAB}")
 MAX_PUZZLES = 500
 MAX_PUZZLE_KEY = 100
@@ -106,9 +109,12 @@ TOP_LEVEL_OPTIONAL = (
     "learned",
     "freezes",
     "streakGoal",
+    "goalsAt",
     "streakRepair",
     "onboarded",
     "challengeDay",
+    "codeDay",
+    "codeDays",
     "quests",
     "monthly",
     "boosts",
@@ -124,17 +130,21 @@ TOP_LEVEL_OPTIONAL = (
     "exams",
     "certificates",
     "ability",
+    "reading",
+    "keyboard",
 )
 # La meta de racha (src/core/streakGoal.ts): una de estas, y el día en que se cumplió.
 STREAK_GOALS = (7, 14, 30, 50, 100, 365)
 STREAK_GOAL = ("days",)
 STREAK_GOAL_OPTIONAL = ("reached",)
+# Cuándo se eligieron la meta diaria y la de racha, o se quitó esta (src/core/goalTimes.ts): cada fecha es opcional.
+GOAL_TIMES = ("daily", "streak")
 # La racha cortada que se recupera jugando (src/core/streakRepair.ts): el día de la vuelta, los días de la racha, su
 # último día y las partidas de ese día que ya sumaron (con REPAIR_SESSIONS se recupera y deja de guardarse).
 STREAK_REPAIR = ("day", "count", "lastDay", "sessions")
 REPAIR_SESSIONS = 3
 LEVEL_RECORD = ("stars", "completions", "firstAt", "lastAt")
-LEVEL_RECORD_OPTIONAL = ("skipped", "legendary", "mastery", "unlockedAt")
+LEVEL_RECORD_OPTIONAL = ("skipped", "legendary", "mastery", "unlockedAt", "playedAt")
 LEVEL_FLAGS = ("skipped", "legendary")
 QUESTS = ("day", "list", "counts", "done")
 QUEST = ("metric", "target")
@@ -152,6 +162,18 @@ PURCHASE = ("at", "price")
 STREAK = ("count", "best", "lastDay")
 DAILY = ("day", "xp")
 STATS = ("perfectLevels", "underPar", "correct", "bosses")
+# Los ajustes de lectura (src/core/reading.ts): el tamaño del texto, reducir movimiento («auto» es según el sistema) y
+# cuándo se eligieron (al fusionar dos dispositivos gana lo más nuevo).
+READING = ("size", "motion", "at")
+# El contraste llegó después (#317): lo guardado antes no lo trae.
+READING_OPTIONAL = ("contrast",)
+TEXT_SIZES = ("normal", "large", "xlarge")
+MOTION_CHOICES = ("auto", "reduce", "full")
+CONTRAST_CHOICES = ("auto", "more", "normal")
+# La distribución del teclado de la mecanografía (src/core/keyboardLayout.ts): Latinoamérica o España, y cuándo se
+# eligió (al fusionar dos dispositivos gana lo más nuevo).
+KEYBOARD = ("layout", "at")
+KEYBOARD_LAYOUTS = ("latam", "es")
 
 
 def format_int(n: int) -> str:
@@ -277,6 +299,9 @@ def validate_progress(progress) -> list[str]:
                         c.integer(record["mastery"], f"{path}.mastery", 1, MASTERY_MAX)
                     if "unlockedAt" in record:
                         c.text(record["unlockedAt"], f"{path}.unlockedAt")
+                    # Cuándo se jugó de verdad la primera vez (no saltado con la prueba): lo cuenta «Tu año» (core/year.ts).
+                    if "playedAt" in record:
+                        c.instant(record["playedAt"], f"{path}.playedAt")
     if "streak" in p and c.obj(p["streak"], STREAK, "streak"):
         c.integer(p["streak"]["count"], "streak.count")
         c.integer(p["streak"]["best"], "streak.best")
@@ -314,6 +339,9 @@ def validate_progress(progress) -> list[str]:
             c.error("«streakGoal.days» tiene que ser 7, 14, 30, 50, 100 o 365.")
         if "reached" in p["streakGoal"]:
             c.day(p["streakGoal"]["reached"], "streakGoal.reached")
+    if "goalsAt" in p and c.obj(p["goalsAt"], (), "goalsAt", GOAL_TIMES):
+        for goal, at in p["goalsAt"].items():
+            _instant(c, at, f"goalsAt.{goal}")
     if "streakRepair" in p and c.obj(p["streakRepair"], STREAK_REPAIR, "streakRepair"):
         repair = p["streakRepair"]
         c.day(repair["day"], "streakRepair.day")
@@ -324,6 +352,10 @@ def validate_progress(progress) -> list[str]:
         c.boolean(p["onboarded"], "onboarded")
     if "challengeDay" in p:
         c.day(p["challengeDay"], "challengeDay")
+    if "codeDay" in p:
+        c.day(p["codeDay"], "codeDay")
+    if "codeDays" in p:
+        _check_days(c, p["codeDays"], "codeDays")
     if "quests" in p:
         _check_quests(c, p["quests"])
     if "monthly" in p:
@@ -355,11 +387,36 @@ def validate_progress(progress) -> list[str]:
         _check_certificates(c, p["certificates"], p.get("exams"))
     if "ability" in p:
         _check_ability(c, p["ability"])
+    if "reading" in p:
+        _check_reading(c, p["reading"])
+    if "keyboard" in p:
+        _check_keyboard(c, p["keyboard"])
 
     if len(c.errors) > MAX_ERRORS:
         hidden = len(c.errors) - MAX_ERRORS
         return c.errors[:MAX_ERRORS] + [f"…y {hidden} problema(s) más."]
     return c.errors
+
+
+def _check_reading(c: _Checker, reading) -> None:
+    """Los ajustes de lectura: {size, motion, contrast, at}, con valores conocidos."""
+    if not c.obj(reading, READING, "reading", READING_OPTIONAL):
+        return
+    for field, allowed in (("size", TEXT_SIZES), ("motion", MOTION_CHOICES), ("contrast", CONTRAST_CHOICES)):
+        if field not in reading:
+            continue
+        if not isinstance(reading[field], str) or reading[field] not in allowed:
+            c.error(f"«reading.{field}» tiene que ser uno de: {', '.join(allowed)}.")
+    _instant(c, reading["at"], "reading.at")
+
+
+def _check_keyboard(c: _Checker, keyboard) -> None:
+    """La distribución del teclado: {layout, at}, con una distribución conocida."""
+    if not c.obj(keyboard, KEYBOARD, "keyboard"):
+        return
+    if not isinstance(keyboard["layout"], str) or keyboard["layout"] not in KEYBOARD_LAYOUTS:
+        c.error(f"«keyboard.layout» tiene que ser uno de: {', '.join(KEYBOARD_LAYOUTS)}.")
+    _instant(c, keyboard["at"], "keyboard.at")
 
 
 def _check_ability(c: _Checker, ability) -> None:

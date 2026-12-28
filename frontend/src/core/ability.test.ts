@@ -19,6 +19,8 @@ const input: Exercise = { kind: 'input', prompt: 'Escribe', explain: '.', answer
 
 describe('la dificultad de un ejercicio', () => {
   it('reconocer es más fácil que producir: elegir < ordenar < encontrar el error < escribir', () => {
+    expect(KIND_DIFFICULTY.choice).toBeLessThan(KIND_DIFFICULTY.match);
+    expect(KIND_DIFFICULTY.match).toBeLessThan(KIND_DIFFICULTY.order);
     expect(KIND_DIFFICULTY.choice).toBeLessThan(KIND_DIFFICULTY.order);
     expect(KIND_DIFFICULTY.order).toBeLessThan(KIND_DIFFICULTY.bug);
     expect(KIND_DIFFICULTY.bug).toBeLessThan(KIND_DIFFICULTY.input);

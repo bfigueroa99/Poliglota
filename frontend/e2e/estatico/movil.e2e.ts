@@ -5,7 +5,7 @@ import { emptyProgress, type Progress } from '../../src/core/game';
 import { nivel } from '../fixtures/contenido';
 import { expect, test } from '../fixtures/prueba';
 import { App, CLAVE_PROGRESO } from '../paginas/App';
-import { revisarConAxe, sinScrollHorizontal } from '../paginas/diseno';
+import { pisados, revisarConAxe, sinScrollHorizontal, tapadosConFoco } from '../paginas/diseno';
 import { Inicio } from '../paginas/Inicio';
 import { Nivel } from '../paginas/Nivel';
 import { Practica, type Pestana } from '../paginas/Practica';
@@ -30,6 +30,7 @@ test('la primera vez y un nivel entero de Rust (lección, código, cada tipo de 
   for (const [i, ej] of (await jugador.ronda(rust)).entries()) {
     await expect(jugador.consigna).toBeVisible();
     await sinScrollHorizontal(page, `ejercicio ${i + 1} (${ej.kind})`);
+    expect(await pisados(page), `ejercicio ${i + 1} (${ej.kind})`).toEqual([]);
     await jugador.responder(ej);
     await sinScrollHorizontal(page, `corrección del ejercicio ${i + 1} (${ej.kind})`);
     await jugador.continuar.click();
@@ -77,6 +78,7 @@ test('el editor Vim y la mecanografía dentro de un nivel', async ({ page }) => 
     if (ej.kind === 'vim') {
       await expect(jugador.editorVim).toBeFocused();
       await sinScrollHorizontal(page, 'reto de Vim');
+      expect(await pisados(page), 'reto de Vim').toEqual([]);
       await jugador.responder(ej);
       await sinScrollHorizontal(page, 'reto de Vim resuelto, con la solución');
       break;
@@ -92,10 +94,37 @@ test('el editor Vim y la mecanografía dentro de un nivel', async ({ page }) => 
     if (ej.kind === 'typing') {
       await expect(jugador.cajaMecanografia).toBeFocused();
       await sinScrollHorizontal(page, 'mecanografía');
+      expect(await pisados(page), 'mecanografía').toEqual([]);
       await jugador.responder(ej);
       await sinScrollHorizontal(page, 'mecanografía terminada');
       break;
     }
+    await jugador.responder(ej);
+    await jugador.continuar.click();
+  }
+});
+
+test('con Tab, el pie fijo de un ejercicio no tapa lo que tiene el foco', async ({ page }) => {
+  // Ese día el reto es largo y tiene ayuda: el pie alcanza a taparle los botones.
+  await page.clock.setFixedTime(new Date('2026-12-25T12:00:00-03:00'));
+  await page.setViewportSize({ width: ANCHO, height: 640 });
+  const app = new App(page);
+  await app.abrir('#reto');
+  await expect(page.getByRole('link', { name: /^Reportar un error en este ejercicio/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^¿Necesitas ayuda\?/ })).toBeVisible();
+  expect(await pisados(page)).toEqual([]);
+  expect(await tapadosConFoco(page)).toEqual([]);
+});
+
+test('en una pantalla baja, el ejercicio que sigue a una corrección se abre con su consigna a la vista', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 553 });
+  const app = new App(page);
+  const jugador = new Nivel(page);
+  const rust = nivel('rust');
+  await app.abrir(`#nivel-rust--${rust.nivel.id}`);
+  await jugador.empezar(rust.nivel.title);
+  for (const [i, ej] of (await jugador.ronda(rust)).slice(0, 5).entries()) {
+    await expect(jugador.consigna, `ejercicio ${i + 1} (${ej.kind})`).toBeInViewport({ ratio: 1 });
     await jugador.responder(ej);
     await jugador.continuar.click();
   }

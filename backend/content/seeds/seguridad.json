@@ -220,7 +220,13 @@
                 "Un empleado lee los datos de pago sin necesitarlo -> disponibilidad",
                 "Se altera el precio de un pedido en tránsito -> integridad"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Está bien clasificada: las direcciones las vio quien no debía, y eso es confidencialidad.",
+                "1": "Está bien clasificada: alguien cambió un dato que no le correspondía, y eso es integridad.",
+                "2": "Está bien clasificada: el servicio no responde cuando se lo necesita, y eso es disponibilidad.",
+                "4": "Está bien clasificada: el precio cambió en el camino, y eso es integridad."
+              }
             },
             {
               "kind": "choice",
@@ -297,7 +303,7 @@
               "prompt": "¿Por qué el modelo de amenazas de una panadería de barrio no es el mismo que el de un banco?",
               "explain": "El modelo parte de los activos y de los atacantes, que cambian de un sistema a otro: un banco guarda dinero y enfrenta bandas organizadas; una panadería, pedidos y una cuenta, y enfrenta riesgos más modestos. Por eso la seguridad perfecta no existe y se elige dónde gastar el esfuerzo.",
               "options": [
-                "Porque sus activos son distintos y también quién los querría atacar y con qué recursos",
+                "Porque cambian los activos y quién los atacaría",
                 "Porque la panadería no necesita ninguna defensa",
                 "Porque la tríada CID solo se aplica a los bancos",
                 "Porque el banco no tiene superficie de ataque"
@@ -615,7 +621,7 @@
               "prompt": "Una app móvil de la tienda necesita consultar el clima de una API externa. ¿Qué clave de API sigue el mínimo privilegio?",
               "explain": "La clave se acota a lo que la tarea necesita (leer el clima) y tiene fecha de vencimiento. Así, si se filtra, el daño es pequeño y deja de servir pronto.",
               "options": [
-                "Una clave de solo lectura para el servicio del clima, que vence en 90 días",
+                "Una de solo lectura para el clima, que vence en 90 días",
                 "Una clave con todos los permisos de la cuenta, que no vence",
                 "Una clave de administrador, por si luego se agregan funciones",
                 "La misma clave que usa el servidor de pagos"
@@ -682,7 +688,7 @@
               "prompt": "Una persona de soporte necesita ver los datos de un cliente durante dos horas para resolver un caso. ¿Qué opción respeta mejor el mínimo privilegio?",
               "explain": "Se limita todo lo que se puede: el alcance (un cliente), la acción (solo leer) y el tiempo (dos horas). El registro permite saber luego quién vio qué.",
               "options": [
-                "Un acceso de lectura solo a ese cliente, que vence a las dos horas y deja registro",
+                "Un acceso de lectura a ese cliente, que vence a las dos horas",
                 "Darle el rol de administrador mientras dure el caso",
                 "Pasarle la contraseña de otra cuenta que ya tiene el acceso",
                 "Un acceso de lectura a todos los clientes, sin vencimiento, para casos futuros"
@@ -692,6 +698,34 @@
                 "1": "El administrador puede mucho más que mirar: ver un cliente no requiere cambiar ni borrar nada.",
                 "2": "Compartir una contraseña es peor: no queda claro quién hizo qué y esa cuenta tiene más permisos de los necesarios.",
                 "3": "Los casos futuros se atienden cuando lleguen: dejar un acceso amplio permanente amplía el daño si esa cuenta se compromete."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`puede(\"visita\", \"editar_stock\")` tiene que dar `False`, porque `visita` no es un rol de la tienda, pero da `True`. Arregla la línea con el error.",
+              "explain": "Un rol que la tabla no conoce no tiene ningún permiso: por omisión, se niega. La línea hace lo contrario y le concede todo a cualquier nombre que no esté, así que un rol mal escrito o inventado puede hacer cualquier cosa en la tienda. Con `return False`, lo desconocido queda afuera.",
+              "hint": "¿Qué permisos tendría que tener un rol que nadie definió?",
+              "code": [
+                "PERMISOS = {",
+                "    \"cajero\": {\"ver_productos\", \"crear_venta\"},",
+                "    \"bodeguero\": {\"ver_productos\", \"editar_stock\"},",
+                "}",
+                "",
+                "def puede(rol, accion):",
+                "    if rol not in PERMISOS:",
+                "        return True",
+                "    return accion in PERMISOS[rol]",
+                "",
+                "print(puede(\"visita\", \"editar_stock\"))"
+              ],
+              "answer": 7,
+              "answers": [
+                "return False"
+              ],
+              "lineFeedback": {
+                "1": "Está bien: el cajero solo necesita ver productos y vender.",
+                "2": "Está bien: el bodeguero solo necesita ver productos y editar el stock.",
+                "8": "Está bien: un rol conocido puede justo lo que dice su conjunto."
               }
             }
           ]
@@ -989,10 +1023,10 @@
               "prompt": "Una usuaria cambia su contraseña porque sospecha que alguien la sabe. ¿Qué debería hacer el servidor con las sesiones que ya estaban abiertas en su cuenta?",
               "explain": "Una sesión vale lo que una contraseña, y cambiar la contraseña no la apaga por sí solo. Invalidar todas las sesiones abiertas corta a quien ya estaba dentro; después la usuaria vuelve a iniciar con la clave nueva.",
               "options": [
-                "Invalidarlas todas, para que quien tenga un token viejo deje de entrar",
+                "Invalidarlas todas, también la de quien tenga un token viejo",
                 "Dejarlas: un token vale hasta que venza",
                 "Invalidar solo la sesión desde la que cambió la contraseña",
-                "Pedirle a la usuaria que borre las cookies de sus dispositivos"
+                "Pedirle a la usuaria que borre las cookies de todos sus dispositivos"
               ],
               "answer": 0,
               "feedback": {
@@ -1721,7 +1755,7 @@
               "prompt": "Para mandar un video de 2 GB a Beto, Ana cifra el video con AES y cifra solo la clave AES con la clave pública de Beto. ¿Por qué no cifra todo el video con la clave pública?",
               "explain": "Es el esquema híbrido: lo asimétrico resuelve cómo compartir una clave sin verse antes, y lo simétrico hace el trabajo pesado con rapidez. No es que la pública sea débil, sino lenta e incómoda para datos grandes.",
               "options": [
-                "La criptografía asimétrica es mucho más lenta que la simétrica y se reserva para acordar o proteger claves",
+                "La criptografía asimétrica es mucho más lenta que la simétrica",
                 "La clave pública de Beto solo puede cifrar mensajes de menos de 1 KB, pero AES no tiene ningún límite",
                 "Cifrar con la clave pública deja el video legible para cualquiera",
                 "AES es más seguro que cualquier algoritmo asimétrico porque su clave es privada"
@@ -1881,7 +1915,7 @@
               "prompt": "¿Para cuál de estas tareas sí sirve bien SHA-256?",
               "explain": "Para verificar integridad, que SHA-256 sea rápido es una ventaja, y su resistencia a colisiones impide fabricar otro archivo con el mismo hash. Ojo: si el atacante también puede cambiar el hash publicado, hace falta una firma, que viene en el siguiente nivel.",
               "options": [
-                "Comprobar que un archivo descargado no cambió, comparando su hash con el publicado",
+                "Comprobar que un archivo descargado no cambió",
                 "Guardar las contraseñas de los usuarios",
                 "Cifrar un mensaje para leerlo después",
                 "Ocultar números de tarjeta que luego hay que mostrar"
@@ -1980,6 +2014,33 @@
                 "10000 segundos",
                 "10 000 segundos"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Ana y Beto eligieron la misma contraseña. Sus hashes tienen que quedar distintos y el programa tiene que imprimir `False`, pero imprime `True`. Arregla la línea con el error.",
+              "explain": "La sal tiene que ser **aleatoria y distinta para cada usuario**: así dos contraseñas iguales dan hashes distintos, y quien roba la base tiene que atacar cada uno por separado. Una sal fija para todo el sitio les da el mismo hash a quienes repiten contraseña. `os.urandom(16)` da 16 bytes al azar, que se devuelven para guardarlos junto al hash: la sal no es secreta.",
+              "hint": "¿Qué tiene que cambiar entre un usuario y otro? El módulo `os` ya importado da bytes al azar.",
+              "code": [
+                "import hashlib, os",
+                "",
+                "def guardar_clave(clave: str):",
+                "    sal = b\"sal-del-sitio\"",
+                "    h = hashlib.scrypt(clave.encode(), salt=sal, n=2**14, r=8, p=1)",
+                "    return sal, h.hex()",
+                "",
+                "_, ana = guardar_clave(\"verano2024\")",
+                "_, beto = guardar_clave(\"verano2024\")",
+                "print(ana == beto)"
+              ],
+              "answer": 3,
+              "answers": [
+                "sal = os.urandom(16)",
+                "sal = os.urandom(32)"
+              ],
+              "lineFeedback": {
+                "4": "scrypt está bien: es una función lenta y ajustable, hecha para contraseñas.",
+                "5": "Devolver la sal junto al hash está bien: hace falta para verificar, y no es secreta."
+              }
             }
           ]
         },
@@ -2169,8 +2230,8 @@
               "prompt": "Entras a un sitio y el navegador avisa que el certificado no es de confianza: es autofirmado. ¿Qué significa?",
               "explain": "Un certificado autofirmado se firma a sí mismo: dice «soy mibanco.example» sin que nadie de confianza lo confirme. Cualquiera puede fabricar uno igual, así que el navegador no puede distinguirlo de un impostor.",
               "options": [
-                "Que ninguna autoridad de confianza respalda que esa clave pública sea del sitio",
-                "Que la conexión no está cifrada",
+                "Que ninguna autoridad respalda esa clave",
+                "Que la conexión con el sitio no está cifrada",
                 "Que el sitio tiene un virus",
                 "Que el certificado ya venció"
               ],
@@ -2192,7 +2253,13 @@
                 "4. Cada equipo descarga los dos.",
                 "5. Verifica la firma con la clave pública del fabricante, que ya trae instalada."
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Este paso está bien: primero se compila, y lo que se firma es el archivo que se va a publicar.",
+                "2": "Este paso está bien: la firma no es secreta. Viaja con el archivo, y sin ella el equipo no tendría qué verificar.",
+                "3": "Este paso está bien: el equipo necesita el archivo y la firma. Si alguien los cambia en el camino, la verificación lo nota.",
+                "4": "Este paso está bien: se verifica con la clave pública que el equipo ya trae, no con una que venga en la descarga, que un atacante podría cambiar."
+              }
             },
             {
               "kind": "choice",
@@ -2274,7 +2341,7 @@
               "prompt": "Descargas un programa, su firma y la clave pública «del fabricante», todo desde la misma página, que no usa un canal confiable. ¿Por qué verificar la firma no basta?",
               "explain": "La firma demuestra que lo firmó quien tiene la clave privada de esa clave pública, pero no que esa clave sea del fabricante. Esa unión la da un certificado de una CA o una clave que ya traías por un canal confiable.",
               "options": [
-                "Quien controle la página pudo cambiar también la clave pública, y la firma verificaría igual",
+                "Quien controle la página pudo cambiar también la clave",
                 "Las firmas solo funcionan con claves públicas descargadas dos veces",
                 "La firma solo comprueba que el archivo no está vacío",
                 "Para verificar hace falta la clave privada, que nadie te dio"
@@ -2531,7 +2598,13 @@
                 "Los respaldos se cifran con AES en modo ECB, que oculta los patrones.",
                 "Las actualizaciones se firman con la clave privada del equipo."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es cierto, y es lo correcto: Argon2 es lento a propósito, y con una sal por usuario dos contraseñas iguales dan hashes distintos.",
+                "1": "Es cierto, y está bien: la sal no es secreta. Se guarda junto al hash para volver a calcularlo cuando la persona inicia sesión.",
+                "2": "Es cierto, y es lo correcto: AES-GCM cifra y además detecta si alguien tocó el archivo, y exige un nonce que no se repita con la misma clave.",
+                "4": "Es cierto, y es lo correcto: se firma con la privada, que solo tiene el equipo, y cualquiera verifica con la pública."
+              }
             },
             {
               "kind": "choice",
@@ -2669,7 +2742,7 @@
               "prompt": "Una tienda deja ordenar por la columna que elija el usuario y, con `sqlite3`, escribe `ORDER BY ?` pasando el nombre de la columna como parámetro. ¿Qué pasa?",
               "explain": "Un parámetro es un valor: `ORDER BY 'precio'` ordena por un texto que es igual en todas las filas. Para nombres de columnas se usa una lista de permitidos: `if orden not in {\"nombre\", \"precio\"}: orden = \"nombre\"`, y recién entonces se arma el SQL.",
               "options": [
-                "Ordena por un texto constante, así que en la práctica no ordena",
+                "Ordena por un texto constante: no ordena",
                 "Ordena por la columna elegida, igual que si la escribiera",
                 "Lanza un error porque falta un parámetro",
                 "Ordena bien, pero más lento"
@@ -2716,7 +2789,7 @@
               "explain": "La consulta queda `... WHERE usuario = 'admin' --' AND clave = '...'`: todo lo que sigue a `--` es comentario, así que solo se comprueba el usuario. Con parámetros (`WHERE usuario = ? AND clave = ?`) el texto completo se buscaría como nombre de usuario y no habría ninguna fila.",
               "code": "sql = f\"SELECT usuario FROM usuarios WHERE usuario = '{u}' AND clave = '{c}'\"\ncur.execute(sql)\nif cur.fetchone():\n    iniciar_sesion()",
               "options": [
-                "Entra como `admin` sin conocer la clave: el `--` comenta la comprobación de la clave",
+                "Entra como `admin` sin conocer la clave",
                 "Falla el ingreso: la clave no coincide",
                 "Lanza un error de sintaxis por la comilla de más",
                 "Entra, pero solo con los permisos de un invitado"
@@ -2784,7 +2857,7 @@
               "prompt": "Un compañero propone evitar la inyección cambiando cada `'` del texto del usuario por `''` antes de pegarlo en el SQL. ¿Por qué es mejor usar consultas parametrizadas?",
               "explain": "Escapar a mano depende de cada motor, de la codificación y de no olvidar ningún lugar; un solo descuido reabre el problema. Con parámetros, la base recibe la consulta y los datos por separado y nunca interpreta los datos como SQL.",
               "options": [
-                "Porque separan los datos del SQL desde el origen, sin depender de acordarse de todos los casos al escapar",
+                "Porque separan los datos del SQL desde el origen",
                 "Porque `''` no existe en ningún motor de bases de datos",
                 "Porque las parametrizadas validan que el texto tenga forma de correo",
                 "No lo es: escapar comillas es igual de confiable"
@@ -2794,6 +2867,38 @@
                 "1": "`''` es la forma estándar de escribir una comilla dentro de un texto en SQL. El problema no es que no exista, sino que escapar a mano es frágil.",
                 "2": "Un parámetro no valida ninguna forma: solo garantiza que el dato se trate como dato.",
                 "3": "No lo es: escapar depende del motor y del contexto y se olvida con facilidad, y no sirve donde no hay comillas, como en un número pegado sin validar."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`buscar(\"1A' OR '1'='1\")` tiene que dar `[]`, porque no hay un curso con ese nombre, pero devuelve a todos los alumnos. Arregla la línea con el error.",
+              "explain": "El curso se pega dentro del SQL, así que su comilla cierra el texto y `OR '1'='1'` pasa a ser parte de la consulta: la condición queda siempre verdadera. Con una consulta parametrizada, `?` es un hueco y el dato viaja aparte: la base busca un curso que se llame, letra por letra, `1A' OR '1'='1`, y no encuentra ninguno.",
+              "hint": "¿Cómo se le pasa un dato a `execute` sin que forme parte del texto SQL?",
+              "code": [
+                "import sqlite3",
+                "",
+                "con = sqlite3.connect(\":memory:\")",
+                "con.execute(\"CREATE TABLE alumnos (nombre TEXT, curso TEXT)\")",
+                "con.execute(\"INSERT INTO alumnos VALUES ('Ana', '1A'), ('Beto', '2B')\")",
+                "",
+                "def buscar(curso):",
+                "    cur = con.execute(\"SELECT nombre FROM alumnos WHERE curso = '\" + curso + \"'\")",
+                "    return cur.fetchall()",
+                "",
+                "print(buscar(\"1A' OR '1'='1\"))"
+              ],
+              "answer": 7,
+              "answers": [
+                "cur = con.execute(\"SELECT nombre FROM alumnos WHERE curso = ?\", (curso,))",
+                "cur = con.execute(\"SELECT nombre FROM alumnos WHERE curso = ?\", [curso])",
+                "cur = con.execute('SELECT nombre FROM alumnos WHERE curso = ?', (curso,))",
+                "cur = con.execute('SELECT nombre FROM alumnos WHERE curso = ?', [curso])",
+                "cur = con.execute(\"SELECT nombre FROM alumnos WHERE curso = :curso\", {\"curso\": curso})",
+                "cur = con.execute(\"SELECT nombre FROM alumnos WHERE curso = :curso\", {'curso': curso})"
+              ],
+              "lineFeedback": {
+                "4": "Está bien: los valores de prueba están escritos en el código, no vienen del usuario.",
+                "8": "Está bien: `fetchall` solo lee las filas que devolvió la consulta."
               }
             }
           ]
@@ -3004,15 +3109,24 @@
                 "  }",
                 "}"
               ],
-              "answer": 6
+              "answer": 6,
+              "lineFeedback": {
+                "0": "Declarar la función como `async` está bien: así puede esperar con `await` a `fetch` y a `res.json()`.",
+                "1": "`fetch` trae los comentarios desde la API de la tienda. Pedirlos no ejecuta nada.",
+                "2": "`res.json()` solo convierte la respuesta en objetos. No ejecuta nada de lo que traiga el texto.",
+                "3": "`querySelector` busca la lista con un selector fijo, escrito en el programa.",
+                "4": "`for…of` recorre los comentarios uno por uno. El bucle no lee el texto de ninguno.",
+                "5": "`createElement` crea un elemento `li` nuevo y vacío.",
+                "7": "`appendChild` solo cuelga el `li` en la lista; no lee ni interpreta su contenido."
+              }
             },
             {
               "kind": "choice",
               "prompt": "Un comentario con un script queda guardado en un foro y se ejecuta en el navegador de cada persona que abre la página. ¿Qué puede hacer ese script?",
               "explain": "El navegador no distingue el script inyectado de los del sitio: lo ejecuta con el origen del foro. Puede leer lo que la persona ve, enviar formularios con su sesión y mandar datos afuera. Cuando queda guardado y le llega a cada visitante, se llama XSS **almacenado**.",
               "options": [
-                "Leer la página y hacer peticiones al foro como si fuera la persona que la abrió",
-                "Nada importante: corre en el servidor del atacante",
+                "Hacer peticiones al foro como la persona que lo abrió",
+                "Nada importante, porque corre en el servidor del atacante",
                 "Solo mostrar una ventana emergente molesta",
                 "Leer cualquier archivo del disco del visitante"
               ],
@@ -3133,8 +3247,8 @@
               "prompt": "Una tienda vacía el carrito con `GET /carrito/vaciar` y usa cookies `SameSite=Lax`. Alguien pone en otra página un enlace a esa URL y una persona con sesión abierta lo pulsa. ¿Qué ocurre?",
               "explain": "`Lax` permite la cookie en navegaciones de nivel superior con `GET`, como pulsar un enlace. Por eso las acciones que cambian datos van con `POST` (más token anti-CSRF) y nunca con `GET`.",
               "options": [
-                "El carrito se vacía: `Lax` envía la cookie cuando se llega por un enlace, y un `GET` no debería cambiar datos",
-                "Nada: `Lax` impide enviar la cookie desde cualquier otro sitio",
+                "El carrito se vacía: `Lax` envía la cookie al seguir un enlace",
+                "Nada: `Lax` impide enviar la cookie desde cualquier otro sitio web",
                 "El navegador pide confirmación antes de enviar la cookie",
                 "El carrito se vacía solo si la cookie no tiene `Secure`"
               ],
@@ -3325,7 +3439,7 @@
               "prompt": "Una app muestra el botón «Editar» solo a los administradores, pero la ruta `POST /api/productos/7` no revisa el rol. ¿Qué pasa?",
               "explain": "La interfaz corre en el cliente, y el cliente lo controla el usuario. Cada ruta que cambia datos revisa el permiso en el servidor; ocultar el botón es comodidad, no seguridad.",
               "options": [
-                "Cualquier usuario con sesión puede editar enviando la petición directamente",
+                "Cualquiera con sesión puede editar con la petición directa",
                 "Nadie puede editar sin ver el botón",
                 "El navegador bloquea la petición porque el botón no está en la página",
                 "Solo puede pasar si el usuario tiene el código fuente del servidor"
@@ -3447,7 +3561,7 @@
               "prompt": "Para evitar el IDOR, un equipo cambia los ids de pedidos de 1042, 1043... por UUID aleatorios como `7f3c...`, pero deja la ruta sin revisar de quién es cada pedido. ¿El problema quedó resuelto?",
               "explain": "Un id difícil de adivinar reduce un riesgo, pero no es autorización. Los ids se filtran: aparecen en URLs compartidas, historiales y registros. La defensa real es comprobar en el servidor, en cada petición, que el objeto sea del usuario de la sesión.",
               "options": [
-                "No: quien consiga un UUID ajeno (por un enlace, un log o un correo) lo puede pedir, porque nadie comprueba el dueño",
+                "No: quien consiga un UUID ajeno todavía lo puede pedir",
                 "Sí: un UUID no se puede adivinar, así que nadie ve pedidos ajenos",
                 "Sí, mientras los UUID tengan más de 8 caracteres",
                 "No: los UUID son siempre más fáciles de adivinar que un número"
@@ -3645,7 +3759,7 @@
               "prompt": "En la auditoría de una tienda aparecen estos cuatro fallos. ¿Cuál es un CSRF?",
               "explain": "En el CSRF, el código malicioso nunca entra al sitio: corre en otra página y solo usa el navegador de la víctima, que adjunta la cookie. Por eso las defensas son el token y `SameSite`, no escapar la salida.",
               "options": [
-                "Una página ajena hace que el navegador del cliente envíe POST /cambiar-correo con su cookie",
+                "Una página ajena que cambia tu correo con tu propia cookie",
                 "Un comentario con un script que se ejecuta para cada visitante",
                 "Una API que entrega el pedido 1042 a cualquiera que lo pida",
                 "Una vista previa de enlaces que descarga URLs internas desde el servidor"
@@ -3701,7 +3815,7 @@
               "prompt": "Una vista previa de enlaces rechaza las URL que contienen «localhost» o «127.0.0.1». ¿Por qué no basta?",
               "explain": "Un filtro de texto sobre la URL es una lista de prohibidos, y esas listas siempre olvidan algo: un dominio que apunta a 127.0.0.1, otra forma de escribir la IP o una redirección. Lo sólido es una lista de permitidos y revisar la IP ya resuelta.",
               "options": [
-                "Hay muchas otras formas de llegar a direcciones internas: otros nombres, IP privadas, redirecciones",
+                "Hay otras formas de llegar a lo interno",
                 "Porque en Linux localhost no existe",
                 "Porque el filtro debería permitir solo localhost",
                 "Sí basta: son las únicas direcciones internas"
@@ -3736,7 +3850,7 @@
               "prompt": "¿Qué hace la cabecera `Content-Security-Policy: script-src 'self'`?",
               "explain": "Con `script-src 'self'` no se ejecuta un `<script>` escrito dentro del HTML, ni un manejador como `onerror`, ni un script de otro dominio. Es una segunda capa: si se escapa bien, el XSS no llega a existir; si algo se escapó mal, CSP lo frena.",
               "options": [
-                "Solo deja ejecutar scripts que vengan del mismo origen del sitio, y bloquea los escritos dentro del HTML",
+                "Solo deja ejecutar scripts del propio sitio",
                 "Escapa automáticamente todo el HTML de la página",
                 "Impide que las cookies viajen a otros sitios",
                 "Obliga al navegador a usar HTTPS"
@@ -4032,7 +4146,7 @@
               "explain": "Es un use-after-free: `p` sigue apuntando a un espacio que ya no es suyo. Si el programa lo reutiliza para otro objeto, leer o escribir por `p` afecta a ese objeto. Una costumbre que ayuda: `p = NULL;` justo después de `free`.",
               "code": "char *p = malloc(16);\nstrcpy(p, \"hola\");\nfree(p);\nprintf(\"%s\\n\", p);",
               "options": [
-                "Comportamiento indefinido: lee memoria ya liberada, que puede ser de otro objeto",
+                "Comportamiento indefinido: lee memoria ya liberada",
                 "Imprime siempre «hola»",
                 "El compilador lo rechaza",
                 "Imprime una cadena vacía, porque free borra el contenido"
@@ -4215,7 +4329,7 @@
               "explain": "`~=` es la «versión compatible»: `~=2.32.0` equivale a `>=2.32.0, ==2.32.*`. Deja entrar las correcciones, pero cada una entra sola, sin que nadie la revise: para saber exactamente qué se instala, hace falta un archivo de bloqueo.",
               "hint": "Fíjate en cuántos números van después de `~=`: solo puede subir el último.",
               "options": [
-                "Desde la 2.32.0 hasta antes de la 2.33 (por ejemplo, la 2.32.9)",
+                "Desde la 2.32.0 hasta antes de la 2.33",
                 "Solo la 2.32.0",
                 "Cualquiera desde la 2.32.0, también la 3.0",
                 "Desde la 2.32.0 hasta antes de la 3.0 (por ejemplo, la 2.40)"
@@ -4249,7 +4363,12 @@
                 "reqeusts==2.32.3",
                 "pillow==11.0.0"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "`django` es el framework web de la app, fijado a una versión exacta.",
+                "1": "`psycopg` es el conector con que Django habla con PostgreSQL (su versión 3), fijado a una versión exacta.",
+                "3": "`pillow` es la biblioteca de imágenes que Django necesita para los campos de imagen, fijada a una versión exacta."
+              }
             },
             {
               "kind": "input",
@@ -4321,7 +4440,7 @@
               "prompt": "Un archivo de bloqueo incluye el hash de cada paquete. ¿Qué te da eso que no te da solo la versión fija?",
               "explain": "La versión es una etiqueta; el hash es la huella del contenido. Si alguien reemplaza el archivo de esa versión por otro, el hash no coincide y la instalación se detiene. Las vulnerabilidades las revisa `pip-audit`, y el nombre lo revisas tú.",
               "options": [
-                "pip rechaza un paquete cuyo contenido no coincide con el hash, aunque lleve la misma versión",
+                "pip rechaza un paquete alterado con la misma versión",
                 "Avisa automáticamente de las vulnerabilidades conocidas",
                 "Evita que instales por error un paquete con el nombre mal escrito",
                 "Actualiza solo las dependencias cuando sale una versión corregida"
@@ -4545,7 +4664,7 @@
               "prompt": "Una investigadora encuentra una falla en tu app y te escribe en privado. ¿Qué es lo esperable en una divulgación responsable?",
               "explain": "Es un acuerdo: quien encuentra la falla avisa en privado y espera un plazo razonable (90 días es un plazo común), y tú respondes, corriges y, muchas veces, le das el crédito. Al final se publica, para que todos aprendan.",
               "options": [
-                "Que te dé un plazo para corregirla antes de publicarla, y que tú respondas y corrijas",
+                "Que te dé un plazo para corregirla antes de publicarla",
                 "Que la publique ese mismo día en redes sociales",
                 "Que no la publique nunca, aunque pasen años sin corrección",
                 "Que la demuestre descargando los datos reales de tus clientes"
@@ -4562,7 +4681,7 @@
               "prompt": "Una configuración con errores se publicó sin revisión y tumbó el sitio. ¿Qué conclusión del postmortem sirve más?",
               "explain": "Un postmortem sin culpables pregunta por qué el sistema permitió el error, no quién lo cometió. La mejor acción es concreta y cambia el sistema: que una configuración rota no se pueda publicar.",
               "options": [
-                "Agregar una validación automática de la configuración antes de cada publicación",
+                "Agregar una validación automática antes de publicar",
                 "Pedro se equivocó: que tenga más cuidado la próxima vez",
                 "Fue un caso aislado: no hace falta cambiar nada",
                 "Pedirle a todos que revisen dos veces a mano antes de publicar"
@@ -4650,7 +4769,7 @@
               "prompt": "¿Para qué sirve publicar un archivo `/.well-known/security.txt` en tu sitio?",
               "explain": "Es un archivo de texto con un contacto (por ejemplo, un correo) y, si quieres, la política de divulgación. Facilita que una persona que encuentra una falla te la reporte a ti, en privado, en lugar de publicarla.",
               "options": [
-                "Para que quien encuentre una falla sepa a quién escribirle y cómo avisarte en privado",
+                "Para que quien encuentre una falla sepa avisarte",
                 "Para que el navegador bloquee ataques contra tu sitio",
                 "Para guardar las contraseñas de los administradores",
                 "Para cifrar el tráfico entre el sitio y sus visitantes"
@@ -4660,6 +4779,36 @@
                 "1": "El archivo solo informa, no ejecuta nada ni bloquea nada.",
                 "2": "Es un archivo público: jamás debe llevar contraseñas ni secretos.",
                 "3": "El cifrado del tráfico lo da HTTPS con un certificado, no este archivo."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "El registro tiene que mostrar `WARNING clave corta usuario=ana ip=10.0.0.7`, pero muestra también `clave=gato123`. Arregla la línea con el error.",
+              "explain": "Una contraseña nunca va a los registros, tampoco una rechazada: los registros se copian, se guardan por meses y los lee más gente que la base de datos, y una clave rechazada suele parecerse a la que la persona terminará usando. Para investigar basta saber quién, desde dónde y qué pasó: el usuario, la IP y el aviso. Los datos van aparte, con `%s`, como en la lección: `logging` arma el texto solo si la línea se va a registrar.",
+              "hint": "¿Qué dato de esa línea sirve para investigar y cuál es un secreto?",
+              "code": [
+                "import logging",
+                "logging.basicConfig(format=\"%(levelname)s %(message)s\", level=logging.INFO)",
+                "log = logging.getLogger(\"cuentas\")",
+                "",
+                "def cambiar_clave(usuario, clave_nueva, ip):",
+                "    if len(clave_nueva) < 12:",
+                "        log.warning(\"clave corta usuario=%s clave=%s ip=%s\", usuario, clave_nueva, ip)",
+                "        return False",
+                "    log.info(\"clave cambiada usuario=%s ip=%s\", usuario, ip)",
+                "    return True",
+                "",
+                "cambiar_clave(\"ana\", \"gato123\", \"10.0.0.7\")"
+              ],
+              "answer": 6,
+              "answers": [
+                "log.warning(\"clave corta usuario=%s ip=%s\", usuario, ip)",
+                "log.warning('clave corta usuario=%s ip=%s', usuario, ip)"
+              ],
+              "lineFeedback": {
+                "1": "Configurar el formato está bien: cada línea dice su nivel y su mensaje.",
+                "5": "Rechazar una clave corta está bien: es la regla de la cuenta.",
+                "8": "Registrar los cambios que sí se hicieron está bien: sin registros no hay investigación."
               }
             }
           ]
@@ -4812,7 +4961,7 @@
               "prompt": "Un servicio en C se cae de vez en cuando con el mensaje `*** stack smashing detected ***`. ¿Qué significa?",
               "explain": "Es el canario haciendo su trabajo: el desbordamiento ocurrió, pero el programa se detuvo antes de usar una dirección de retorno pisada. El mensaje es una pista: hay un desbordamiento de búfer que corregir.",
               "options": [
-                "Un canario detectó que se escribió más allá de un búfer en la pila, y el programa abortó",
+                "Se escribió más allá de un búfer en la pila",
                 "Se acabó la memoria del sistema",
                 "ASLR movió la pila mientras el programa corría",
                 "El antivirus encontró un virus en el programa"
@@ -4921,7 +5070,7 @@
               "prompt": "Un equipo reescribe en Rust el módulo en C que procesa las imágenes que suben los usuarios. ¿Qué gana en seguridad?",
               "explain": "Rust revisa los límites de los arreglos al ejecutar (un acceso fuera de rango detiene el programa en vez de pisar memoria) y su compilador no deja usar memoria liberada. Para un código que lee datos de desconocidos, eso elimina la clase de fallas más explotada.",
               "options": [
-                "Fuera de los bloques unsafe, los desbordamientos y los use-after-free dejan de ser posibles",
+                "Fuera de `unsafe`, el código no usa memoria ajena",
                 "Ya no necesita validar lo que suben los usuarios",
                 "Ya no puede tener ninguna vulnerabilidad",
                 "Nada: solo gana velocidad"

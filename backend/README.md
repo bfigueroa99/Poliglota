@@ -1,11 +1,12 @@
 # Backend de Políglota
 
-Un servidor Django que le suma a la app tres cosas:
+Un servidor Django que le suma a la app cuatro cosas:
 
 - **Cuentas** con sesión de Django (cookie, sin tokens) y el **progreso guardado en el servidor**, para jugar en
   varios dispositivos. El servidor guarda el `Progress` que manda el navegador tal cual, después de validarlo; juntar
   lo de dos dispositivos es trabajo del cliente.
 - Un **ranking** de XP: el de la semana (desde el lunes a las 00:00 en `DJANGO_TIME_ZONE`) y el de siempre.
+- La **racha con amigos**: dos cuentas que se aceptan ven los días seguidos que llevan las dos (`friends/`).
 - El **contenido** (pistas, mundos, niveles y ejercicios) en la base de datos, editable desde el admin de Django.
 
 El editor Vim y la corrección de los ejercicios siguen en el navegador. Django 6.1, gunicorn, WhiteNoise para los
@@ -36,8 +37,8 @@ Los tests no necesitan variables de entorno ni red:
 ```
 
 Con `POSTGRES_HOST` (y los demás `POSTGRES_*`) apuntando a un PostgreSQL, los tests corren sobre él y suman los que
-SQLite no puede probar: dos guardados del mismo jugador a la vez, con hilos y conexiones de verdad, y el candado de
-`migrate_locked`. El usuario tiene que poder crear la base `test_<POSTGRES_DB>`.
+SQLite no puede probar: dos guardados del mismo jugador a la vez y dos cambios de la racha con amigos a la vez, con hilos y
+conexiones de verdad, y el candado de `migrate_locked`. El usuario tiene que poder crear la base `test_<POSTGRES_DB>`.
 
 ## La API
 
@@ -51,11 +52,18 @@ de la cookie `csrftoken` (la cookie se lee desde JavaScript).
 | `POST /api/auth/register/` `{"username", "password"}` | 201 `{"user": {…}}` y la sesión iniciada; 400 `{"errors": {"username": […], "password": […]}}` con los validadores de Django, en español (el nombre, de hasta 150 caracteres: letras (también con tilde o ñ), números y `@ . + - _`; la contraseña, de hasta 256, y que no se parezca al nombre; esos cuatro mensajes son propios, en el tú de la app); 429 `{"errors": {"__all__": ["Demasiados registros desde esta conexión. Prueba más tarde."]}}` pasadas 10 cuentas en una hora desde la misma IP. |
 | `POST /api/auth/login/` `{"username", "password"}` | 200 `{"user": {…}}` (el nombre no distingue mayúsculas, como en el registro: «Ana» entra a la cuenta «ana», y la respuesta trae el nombre guardado); 400 `{"errors": {"__all__": ["Usuario o contraseña incorrectos."]}}`; 429 `{"errors": {"__all__": ["Demasiados intentos. Espera 10 minutos."]}}` tras 8 fallos con ese nombre en 10 minutos. |
 | `POST /api/auth/logout/` | 200 `{"user": null}`. |
+| `POST /api/auth/delete/` `{"password"}` | Borra la cuenta de la sesión y todo lo suyo, y cierra la sesión: 200 `{"user": null}` (ver «Borrar la cuenta»). 400 `{"errors": {"password": ["La contraseña no es correcta."]}}` si falta o no es la de la cuenta; 401 `{"error": "Inicia sesión para borrar tu cuenta."}` sin sesión; 409 `{"error": "Una cuenta del admin se borra desde el admin."}` si la cuenta es del staff; 429 como el login, con el mismo contador. |
 | `GET /api/progress/` | `{"progress": <Progress o null>, "updated_at": <ISO o null>}`; 401 `{"error": "Inicia sesión para guardar tu progreso."}` sin sesión. |
 | `PUT /api/progress/` `{"progress": <Progress>}` | 200 con la misma forma que el GET, con la XP que quedó guardada (recortada si pasaba los topes: ver «Límites»); 400 `{"errors": ["…"]}` si no es un `Progress` válido o si trae una compra nueva que no alcanza (ver «Progreso»); 413 si el cuerpo pasa de 512 KB; 429 `{"error": "Demasiados guardados seguidos. Espera unos segundos."}` y `Retry-After` pasados 20 guardados en 10 s del mismo jugador; 401 sin sesión. |
 | `GET /api/leaderboard/?period=week\|all` | `{"period", "entries": [{"rank", "username", "xp", "medal"}], "me": {"rank", "xp", "medal"} \| null}`. Los 20 primeros; `week` por omisión. `medal` es la medalla que el jugador destaca, `{"track", "grade"}` (`grade`: `bronce`, `plata`, `oro` o `epica`), o `null`. |
-| `POST /api/certificates/` `{"track"}` | Emite el certificado de esa pista, o devuelve el que ya tiene: 201 (nuevo) o 200 `{"certificate": {"code", "name", "track", "trackName", "issuedAt"}}`. Solo si el progreso **guardado** lo respalda: el reclamo en `certificates`, el examen aprobado en `exams` (con `passedAt` y una mejor nota que aprueba: el 90 % de `total`, redondeado hacia arriba) y todos los niveles de la pista (los saltados cuentan); en JavaScript y Python, además, sus talleres y labs con todos los pasos (`progress/certification.py`). Si no, 409 `{"errors": ["…"]}` con lo que falta. 401 sin sesión, 404 `{"error": "No hay una pista con ese id."}`, 429 pasados 30 pedidos por minuto del mismo jugador. |
+| `POST /api/certificates/` `{"track"}` | Emite el certificado de esa pista, o devuelve el que ya tiene: 201 (nuevo) o 200 `{"certificate": {"code", "name", "track", "trackName", "issuedAt"}}`. Solo si el progreso **guardado** lo respalda: el reclamo en `certificates`, el examen aprobado en `exams` (con `passedAt` y una mejor nota que aprueba: el 90 % de `total`, redondeado hacia arriba) y todos los niveles de la pista (los saltados cuentan); en JavaScript, TypeScript, SQL y Python, además, sus talleres y labs con todos los pasos (`progress/certification.py`). Si no, 409 `{"errors": ["…"]}` con lo que falta. 401 sin sesión, 404 `{"error": "No hay una pista con ese id."}`, 429 pasados 30 pedidos por minuto del mismo jugador. |
 | `GET /api/certificates/<código>/` | Público, sin sesión: `{"certificate": {"code", "name", "track", "trackName", "issuedAt"}}`, o 404 `{"error": "No hay un certificado con ese código."}`. El código son 10 caracteres de `23456789ABCDEFGHJKMNPQRSTUVWXYZ` (sin los que se confunden al copiarlos). Solo eso: ni el usuario ni el progreso. |
+| `GET /api/friends/` | La racha con amigos de quien tiene la sesión: `{"friends": [{"id", "username", "days"}], "requests": [{"id", "username"}], "sent": [{"id", "on"}], "invite": {"code", "expiresAt"} \| null, "blocked": [{"id", "username"}], "limit", "sharing"}` (ver «Racha con amigos»). |
+| `POST /api/friends/invite/` · `DELETE /api/friends/invite/` | Crea un código nuevo (201; el anterior deja de servir) o lo anula (200). 409 `{"error": "…"}` con 5 rachas compartidas o 5 solicitudes sin responder. |
+| `POST /api/friends/redeem/` `{"code"}` | Usa el código de otra persona: le deja una solicitud. 404 `{"error": "Ese código no sirve: …"}`, siempre igual, si está mal escrito, usado, vencido o de alguien con quien hay un bloqueo; 409 si es propio, si ya comparten o si no queda lugar; 429 pasados 10 intentos en 10 minutos. Quien repite el código que ya usó recibe 200 mientras la solicitud que dejó (o la amistad) siga ahí: si la respuesta se perdió en el camino, volver a enviar no es un error. Un código usado cuando ya había una solicitud entre los dos no deja otra, y repetirlo da el 404. |
+| `POST /api/friends/<id>/accept/` · `POST /api/friends/<id>/block/` · `DELETE /api/friends/<id>/` | Aceptar una solicitud (solo quien creó el código; repetirlo no cambia nada); cortar y bloquear; dejar de compartir, rechazar o retirar. 404 `{"error": "Eso ya no está. …"}` con un id ajeno o que no existe. |
+| `DELETE /api/friends/blocks/<id>/` | Desbloquear a alguien. |
+| `POST /api/friends/opt-out/` · `DELETE /api/friends/opt-out/` | «No quiero compartir mi racha» (termina sus amistades, sus solicitudes y su código; `sharing` pasa a `false`) o volver a compartirla. Las dos se pueden repetir. Mientras no comparte, crear o usar un código da 409. |
 | `GET /api/tracks/` | `{"tracks": [Track, …]}` en el orden de la app, con `ETag` (y 304 con `If-None-Match`). |
 | `GET /api/tracks/?summary=1` | `{"tracks": […]}`: las mismas pistas con sus datos y mundos, pero cada nivel es solo `{id, title, boss?, exerciseCount}` (sin lección ni ejercicios). Mismo orden; su propia `ETag` y 304. |
 | `GET /api/tracks/<id>/` | `{"track": Track}`: una pista completa, igual que en la lista, con su `ETag` y 304; 404 `{"error": "No existe esa pista."}`. |
@@ -65,6 +73,11 @@ Detalles que importan al cliente:
 
 - **CSRF**: pedir `/api/csrf/` antes del primer `POST`. Iniciar sesión o registrarse **cambia el token**: leer la
   cookie justo antes de cada petición, no guardarlo. Un fallo de CSRF responde 403 `{"error": "…"}`.
+- **Error del servidor**: un error sin atrapar en `/api/` responde 500 `{"error": "…"}`, sin el detalle (queda en el
+  log, `config.views.server_error`). El cliente lo distingue así de «no hay servidor», que es una respuesta que no es
+  JSON (un servidor estático, o un 502 del proxy). También van en JSON el 404 de una ruta de `/api/` que no existe (la
+  app y el servidor no son de la misma versión) y el 400 de lo que Django rechaza antes de llegar a una vista. Con
+  `DJANGO_DEBUG=1`, Django responde en su lugar su página técnica en HTML.
 - **Progreso**: la validación sigue `Progress` de `src/core/game.ts` (version 1) y es estricta también adentro: un
   campo desconocido en cualquier objeto se rechaza, y ningún texto (valor ni clave) puede traer el carácter nulo ni un
   sustituto suelto de UTF-16, que PostgreSQL no guarda en un `jsonb` (con SQLite pasaban, y en producción daban 500).
@@ -77,15 +90,20 @@ Detalles que importan al cliente:
   eso, fusionar con la copia vieja de otro dispositivo no lo devuelve al repaso). La app guarda menos de cada uno
   (2.000, `MAX_REVIEW_ITEMS` en `frontend/src/core/review.ts`): con 5.000 de los dos, el progreso no cabe en 512 KB, `freezes` (0 a 2),
   `streakGoal` (la meta de racha: `{days}` con 7, 14, 30, 50, 100 o 365, y `reached`, `"AAAA-MM-DD"`, si se cumplió),
+  `goalsAt` (`{daily?, streak?}`: la fecha y hora ISO en que se eligió la meta diaria y en que se eligió o se quitó la de
+  racha, hasta 40 caracteres; al fusionar dos dispositivos, la app se queda con lo más nuevo),
   `streakRepair` (la racha cortada que se recupera jugando: `{day, count, lastDay, sessions}`, con `day` y `lastDay`
   fechas `"AAAA-MM-DD"`, `count` desde 1 y `sessions` de 0 a 3),
-  `onboarded` (booleano), `challengeDay` (el último día en que se terminó el reto del día, `"AAAA-MM-DD"`), las
-  misiones y el desafío del mes (`quests`, `monthly`), `boosts` (0 a 30), el historial (`history`, `frozenDays`, `repairedDays`, `offStreakDays`),
+  `onboarded` (booleano), `challengeDay` (el último día en que se terminó el reto del día, `"AAAA-MM-DD"`), `codeDay` (el
+  último día en que se resolvió su reto de código, también `"AAAA-MM-DD"`), `codeDays` (los días cuyo reto de código se
+  resolvió, ese día o después; hasta 440 fechas), las
+  misiones y el desafío del mes (`quests`, `monthly`), `boosts` (0 a 30), el historial (`history`, `frozenDays`, `repairedDays`, `offStreakDays`; hasta 440 días cada uno),
   `puzzles` (los puzzles resueltos: `tipo/id` → `{stars 1..3, at}`, con `tipo` uno de `laberinto`, `regex`,
-  `tuberias`, `fantasma`, `invernadero`, `fabrica`, `banco` o `transmisiones`, el id en kebab-case y `at` la fecha y
+  `tuberias`, `fantasma`, `invernadero`, `fabrica`, `banco`, `transmisiones` o `misterio`, el id en kebab-case y `at` la fecha y
   hora ISO de la primera vez que se resolvió, como `"2026-11-30T14:05:00.000Z"`; hasta 500), `skipped` y
   `legendary` (booleanos), `mastery` (el dominio de las rondas, entero de 1 a 3) y `unlockedAt` (la fecha y hora ISO en
-  que ese dominio abrió el nivel siguiente; la usa el reto del día) en cada nivel, y `ability` (la
+  que ese dominio abrió el nivel siguiente; la usa el reto del día) y `playedAt` (la fecha y hora ISO en que un nivel
+  saltado con la prueba se jugó la primera vez; la usa «Tu año») en cada nivel, y `ability` (la
   habilidad en cada pista: id de pista en kebab-case → `{rating, answers}`, con `rating` un número entre -4 y 4 y
   `answers` un entero de 0 a 1.000.000; hasta 200 pistas). Cada vez que la XP guardada sube, se anota la diferencia: con eso se arma el
   ranking semanal. La XP tiene topes de subida (ver «Límites»): un guardado que los pasa responde 200 y se guarda
@@ -113,6 +131,12 @@ Detalles que importan al cliente:
     costó). Los artículos son los accesorios `lentes` (40), `bufanda` (50), `gorro` (60) y `corona` (120). También se
     acepta `holograma`, el tema que se vendía hasta diciembre de 2026: su compra guardada queda, pero no cuenta como
     gastada (quien lo compró recupera sus monedas) y no se puede volver a comprar. Otra clave se rechaza.
+  - `reading`: los ajustes de lectura, `{size, motion, contrast, at}`: `size` es `normal`, `large` o `xlarge` (el tamaño
+    del texto), `motion` es `auto` (según el sistema), `reduce` o `full` (reducir movimiento: sí o no), `contrast`,
+    opcional, es `auto` (según el sistema), `more` (alto contraste) o `normal`, y `at` la fecha y hora ISO en que se
+    eligieron (hasta 40 caracteres): al fusionar dos dispositivos, la app se queda con lo más nuevo.
+  - `keyboard`: la distribución del teclado de la mecanografía, `{layout, at}`: `layout` es `latam` (Latinoamérica) o
+    `es` (España) y `at` la fecha y hora ISO en que se eligió (hasta 40 caracteres); al fusionar, gana lo más nuevo.
 
   Con los talleres y la certificación, tres más, también opcionales (las claves son ids en kebab-case de hasta 100
   caracteres, y cada campo admite hasta 200 entradas):
@@ -145,12 +169,39 @@ Detalles que importan al cliente:
   lo ganado baja de lo gastado, lo comprado sigue siendo del jugador. Los precios y lo que abre cada tema y mascota
   están escritos en los dos lados; `progress/tests/fixtures/catalogo.json`, que corren las pruebas de los dos, los
   ata.
+- **Borrar la cuenta** (#181, «Borrar mi cuenta» en el perfil): pide la contraseña, porque una sesión abierta en un
+  computador compartido no alcanza para borrar lo de otro. Los fallos suman en el contador del login de ese nombre: 8 en
+  10 minutos bloquean las dos rutas, así que quien bloquea el login de un nombre (adivinando su contraseña) también le
+  impide borrar esa cuenta durante esos 10 minutos. Se borran el usuario y lo que cuelga de él (el progreso, las subidas de XP del
+  ranking, los certificados, cuyos códigos pasan a dar 404, y todo lo de la racha con amigos: para los demás es como si
+  los hubiera dejado). La sesión del pedido se borra; las de otros dispositivos quedan sin usuario y Django las trata
+  como anónimas, pero sus filas siguen en `django_session` hasta que corre `clearsessions`. Un guardado del progreso
+  que estaba en vuelo al borrarla responde 401, como sin sesión. El nombre queda libre. Las listas del ranking en caché
+  se vacían al tiro, pero la caché es de cada proceso: con varios workers, los demás pueden mostrar el nombre hasta
+  30 s. Lo jugado en el navegador la app lo borra también, salvo que se desmarque la casilla; si queda, la próxima
+  cuenta que entre en ese navegador se lo lleva (decisión provisional, #181).
 - **Ranking**: a igual XP gana quien llegó primero (en `all`, quien alcanzó esa XP antes; en `week`, el de la
   última subida más temprana). Quien tiene 0 XP en el periodo no aparece; `me` solo viene con sesión y XP mayor que 0.
   Para sacar a alguien del ranking, se desactiva su usuario en el admin. La lista de cada periodo puede tener hasta
   30 s de atraso (se guarda en caché); `me` se calcula siempre en el momento. `medal` es la que el jugador destaca
   (`look.medal`) con el grado que respaldan sus niveles guardados: se calcula al guardar el progreso, y si no la
   respaldan (o no destaca ninguna) va `null`. La app no muestra una medalla de una pista o un grado que no conoce.
+- **Racha con amigos** (`friends/`; el diseño y lo que se quiere evitar, en
+  `docs/superpowers/specs/2026-12-22-racha-con-amigos-design.md`): todo pide sesión (401 sin ella) y cada cambio contesta la
+  lista entera al día. Las reglas están en `friends/service.py`, y toda consulta parte de las amistades propias. `requests`
+  son quienes usaron el código propio y esperan respuesta; `sent`, las solicitudes propias, **sin nombre** hasta que las
+  acepten. `days` son los días seguidos en que los dos mantuvieron su racha, desde que aceptaron y **hasta ayer** (el día del
+  servidor, `DJANGO_TIME_ZONE`): se calculan al mirar con `streak` y `freezes` de los dos progresos (`friends/streak.py`),
+  así que no hay un contador que corregir cuando alguien sube tarde. La racha del otro se mira una sola vez por día y queda
+  en `DailyStreak`: mirar la lista a cada rato no dice a qué hora juega. Los ids son UUID que no se adivinan: el de una
+  solicitud sale del código y de la clave del servidor, para reconocer a quien lo repite, y los demás, al azar. Una cuenta
+  desactivada desaparece de las listas; borrarla borra lo suyo. Con `DJANGO_FRIEND_STREAK=0` todas sus rutas responden 404
+  `{"error": "Este servidor no tiene la racha con amigos."}`, antes de mirar la sesión (también sin ella), y la app no la muestra. Un método que la ruta no acepta sigue
+  dando 405. Lo guardado queda, y lo que vence mientras tanto lo borra igual `clear_expired_invites`. Cada cuenta puede
+  decir «No quiero compartir mi racha» (`opt-out/`, `FriendOptOut`): se borran todas sus amistades y solicitudes, también
+  las vencidas, su código y la racha que los demás veían de ella hoy, sin avisarle a nadie; los bloqueos quedan. Para los
+  demás es igual que si los hubiera dejado, y su código viejo responde lo mismo que uno mal escrito. Mientras siga así no
+  puede crear ni usar códigos (409), y volver a compartir no devuelve nada de antes.
 - **Contenido**: cada pista tiene exactamente la forma de `Track` en `src/core/types.ts`, con las claves en el orden
   del tipo. Los opcionales vacíos no se mandan (`hint`, `code`, `placeholder`, `caseSensitive` falso,
   `minAccuracy`, `feedback`, `lineFeedback`) y `boss` solo va cuando es `true`. La lista completa pesa cientos de KB:
@@ -216,6 +267,7 @@ no cambia la versión: se ve recién con el cambio siguiente, o después de rein
 | `DJANGO_SECURE_COOKIES` | Cookies de sesión y CSRF solo por HTTPS, y HSTS de un año. Apagarlo (`0`) para probar sin HTTPS fuera de `localhost`. | Encendido sin `DEBUG`. |
 | `DJANGO_BEHIND_HTTPS_PROXY` | `1` detrás de un proxy que termina el HTTPS: Django cree en su `X-Forwarded-Proto: https`. Solo si ese proxy pisa siempre la cabecera. | Apagado. |
 | `DJANGO_TIME_ZONE` | Zona horaria (la semana del ranking empieza el lunes a las 00:00 en ella). | `America/Santiago` |
+| `DJANGO_FRIEND_STREAK` | `0` apaga la racha con amigos (una instalación escolar, por ejemplo): sus rutas responden 404 y la app no la muestra. Lo guardado no se borra; al encenderla vuelve como estaba. | Encendida. |
 | `DJANGO_TRUST_X_REAL_IP` | `1` para contar los límites de registro por la IP de `X-Real-IP`, que el nginx de este repo pisa con la de la conexión. Solo si al backend no se llega sin pasar por ese nginx (en `compose.yaml` está en `1` y el backend no tiene puerto publicado). | Apagado. |
 | `POSTGRES_HOST` | Si está, se usa PostgreSQL; si no, SQLite en `backend/db.sqlite3`. | — |
 | `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | La conexión a PostgreSQL. | `5432`, `poliglota`, `poliglota`, vacía. |
@@ -258,7 +310,18 @@ lo cambia): está pensado para correrlo en local o detrás de un proxy en el mis
    DJANGO_CSRF_TRUSTED_ORIGINS=https://poliglota.example
    DJANGO_SECURE_COOKIES=1        # cookies solo por https y HSTS de un año
    DJANGO_BEHIND_HTTPS_PROXY=1    # Django cree en el X-Forwarded-Proto del proxy
+   POLIGLOTA_PUBLIC_ORIGIN=https://poliglota.example   # al construir la app: og:image completa y sitemap.xml
    ```
+
+   `POLIGLOTA_PUBLIC_ORIGIN` no es del backend: la toma el build de la app (`compose.yaml` la pasa como `args` del
+   frontend, así que se aplica con `docker compose up -d --build frontend`). Con ella, la imagen de un enlace
+   compartido (`og:image`, `twitter:image` de `frontend/index.html`) va con la dirección completa, que piden X,
+   LinkedIn y Facebook; sin ella, con ruta relativa. Solo esquema y dominio: otra cosa corta el build.
+
+   También hace falta para que un buscador encuentre las páginas de las pistas: con ella el build escribe
+   `sitemap.xml`, lo anuncia en `robots.txt` y pone en cada página su dirección canónica. Sin ella, las páginas
+   están igual, pero sin sitemap: el build no inventa un dominio. Una vez publicada, la dirección
+   `https://<dominio>/sitemap.xml` se da de alta en Google Search Console y en Bing Webmaster Tools.
 
    HSTS no se deshace con un cambio de configuración: durante un año el navegador no vuelve a entrar por http a ese
    dominio. Encender `DJANGO_SECURE_COOKIES` cuando el HTTPS ya funciona. Una variable nueva en `.env` llega al
@@ -379,6 +442,42 @@ migró, el código viejo puede no entender la base: antes de cambiar el código,
 restaurar el respaldo del paso 1 (se pierde lo guardado después). Una migración que borra o renombra columnas va en
 dos versiones: primero el código que ya no las usa, después la migración.
 
+**La app instalada y el caché.** La app deja una copia en cada dispositivo (`sw.js`, el service worker de
+`frontend/src/pwa/`), y no hay que hacer nada para que se actualice: con conexión, abrirla o recargarla trae siempre lo
+publicado, y la copia se renueva sola por detrás. A quien la tenga abierta le aparece «Hay una versión nueva» con un
+botón, a lo más una hora después de que vuelva a mirarla. Lo que importa si se pone otro servidor o un CDN delante:
+
+- `sw.js`, `manifest.webmanifest` y la página van sin caché largo (`no-cache`, como en `frontend/nginx.conf`); solo
+  `/assets/` se guarda para siempre.
+- Al volver a una versión anterior a esta función, `sw.js` deja de existir: con conexión todos ven la versión publicada;
+  sin conexión, quien ya la tenía abre la última que guardó. Para borrar también esa copia hay que publicar, una vez, un
+  `sw.js` que se retire solo:
+
+  ```js
+  self.addEventListener('install', () => self.skipWaiting());
+  self.addEventListener('activate', (e) => e.waitUntil((async () => {
+    for (const name of await caches.keys()) if (name.startsWith('poliglota ')) await caches.delete(name);
+    await self.registration.unregister();
+  })()));
+  ```
+
+  El progreso no se toca: no vive en ese caché.
+
+**Volver a una versión sin la racha con amigos.** Las migraciones de `friends` solo crean tablas propias, y `migrate friends
+zero` las quita (con las rachas compartidas y los bloqueos) sin tocar cuentas ni progreso. Tiene que correrlo el código nuevo: el
+anterior no conoce `friends` y responde «No installed app with label 'friends'». Y va con el backend detenido, porque en los
+dos órdenes hay un rato en que borrar una cuenta en el admin da error: con el código nuevo y sin las tablas, falla siempre;
+con el código anterior y las tablas puestas, falla si la cuenta tiene filas ahí.
+
+```bash
+docker compose stop backend
+docker compose run --rm -e POLIGLOTA_MIGRATE_ON_START=0 backend python manage.py migrate friends zero
+git checkout <versión anterior> && docker compose up -d --build
+```
+
+A una versión que tiene la racha pero no «No quiero compartir mi racha» (anterior al Loop 172), igual, con `migrate friends
+0001_initial` en vez de `zero`: quita solo `FriendOptOut`, y las cuentas que no compartían vuelven a poder hacerlo.
+
 **Varias réplicas del backend** (`docker compose up -d --scale backend=3`; nginx reparte entre ellas): el
 entrypoint migra con `migrate_locked`, así que migra una y las demás esperan el candado. Quien prefiera migrar a mano
 antes de levantarlas pone `POLIGLOTA_MIGRATE_ON_START=0` en `.env` y, en cada actualización:
@@ -416,7 +515,9 @@ manage.py import_content`.
   backend`: los errores de Django con su traza, y gunicorn. Docker guarda hasta 5 archivos de 10 MB por servicio.
 - Nadie avisa de un error 500: queda solo en el log del backend.
 - `docker compose exec backend python manage.py clearsessions` una vez por semana (en `cron`): borra de la base las
-  sesiones vencidas, que si no se acumulan.
+  sesiones vencidas, que si no se acumulan. Lo mismo con `clear_expired_invites`: los códigos (7 días) y las solicitudes
+  (14 días) de la racha con amigos que vencieron. Ya no se ven ni sirven, pero dicen quién quiso compartir con quién.
+  También borra las rachas del día (`DailyStreak`) de días pasados.
 
 ### Límites
 
@@ -434,7 +535,12 @@ manage.py import_content`.
   después del último cambio: jugando no se acerca).
 - **Certificados**: 30 `POST /api/certificates/` por minuto por jugador (la pantalla del certificado pide uno cuando
   el progreso guardado ya tiene el reclamo, y no vuelve a pedirlo).
-- Los cuatro contadores viven en la memoria de cada proceso (`CACHES` en `config/settings.py`): con N workers de
+- **Racha con amigos** (`friends/service.py`): 10 códigos usados cada 10 minutos por jugador, buenos o malos, y 30 de los
+  demás cambios por minuto; pasado eso, 429 con `Retry-After`. Además, 5 rachas compartidas y 5 solicitudes sin responder por
+  persona; un código vence a los 7 días y una solicitud a los 14. Un código de alguien que te bloqueó hace las mismas
+  consultas que uno que no existe, para que la demora no los distinga; lo que queda es esperar el candado si esa persona está
+  cambiando algo en ese instante.
+- Estos contadores viven en la memoria de cada proceso (`CACHES` en `config/settings.py`): con N workers de
   gunicorn el límite real es N veces el de arriba, y se pierden al reiniciar.
 - **nginx**, por IP: el login y el registro de la API y el login del admin, 10 por minuto entre los tres (con una
   ráfaga de 5); el resto de la API, el admin y sus archivos, 10 por segundo (ráfaga de 30). Pasado eso responde 429;

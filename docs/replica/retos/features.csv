@@ -26,7 +26,7 @@ Probar el programa con el ejemplo,calendario,should,no,yes,
 Acertijos matemáticos sin entrada,calendario,could,yes,partial,los días de la órbita y de la escalera son de matemática; todos tienen entrada
 Sin tabla global,calendario,should,yes,yes,
 Respuesta equivocada con espera,calendario,could,yes,skip,aquí cuesta una estrella
-Ronda cronometrada con penalización,ronda,could,yes,no,"Codeforces, AtCoder: queda abierta (DISEÑO.md)"
+Ronda cronometrada con penalización,ronda,could,yes,yes,"Codeforces, AtCoder: a solas, con katas del banco (#316)"
 Rating entre personas,ronda,could,yes,skip,no-meta de DISEÑO.md: nada que presione
 Mentoría humana,comunidad,should,yes,skip,pide una comunidad y moderación
 Foros y soluciones de otras personas con votos,comunidad,should,yes,skip,pide una comunidad y moderación
