@@ -8427,6 +8427,11 @@ describe('[[, ]], [] y ][: la sección anterior o siguiente, como Vim 9.1 (#207)
     ['a\n\u00a0 e', 'j^', [0, 0], 'a\n\u00a0 e', [1, 0]],
     ['a\n\f e', '+', [0, 0], 'a\n\f e', [1, 0]],
     ['\f e\nb', 'ddP', [0, 0], '\f e\nb', [0, 0]],
+    // La regla de `:h exclusive-linewise` tampoco: Vim mira si antes del inicio hay solo espacios y tabs (`inindent`).
+    ['\u00a0 ab\n{\nc', 'd]]', [0, 1], '\u00a0\n{\nc', [0, 0]],
+    ['\u00a0 ab\n\nc', 'd}', [0, 1], '\u00a0\n\nc', [0, 0]],
+    ['\f ab\n{\nc', 'd]]', [0, 1], '\f\n{\nc', [0, 0]],
+    ['\u3000ab\n{\nc', 'd]]', [0, 1], '\u3000\n{\nc', [0, 0]],
   ])('%j + %s', (text, keys, cursor, after, end) => {
     const v = run(text, keys, cursor);
     expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);

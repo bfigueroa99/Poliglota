@@ -2405,7 +2405,8 @@ export class Vim {
         // empezaba en el primer carácter no blanco, pasa a ser por líneas (así `d}` borra el párrafo entero).
         if (!range.exact && endEx[1] === 0 && endEx[0] > start[0]) {
           endEx = [endEx[0] - 1, this.lineLen(endEx[0] - 1)];
-          const firstText = /\S/.exec(this.lines[start[0]])?.index ?? this.lineLen(start[0]);
+          // Solo espacios y tabs antes del inicio (`inindent` de Vim): un espacio duro o un salto de página son texto.
+          const firstText = /[^ \t]/.exec(this.lines[start[0]])?.index ?? this.lineLen(start[0]);
           if (start[1] <= firstText) {
             linewise = true;
             r1 = start[0];
