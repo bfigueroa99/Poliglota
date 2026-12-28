@@ -1248,7 +1248,8 @@
               "answers": [
                 "return c - '0';",
                 "return c - 48;",
-                "return c - 0x30;"
+                "return c - 0x30;",
+                "return (c - '0');"
               ],
               "lineFeedback": {
                 "1": "Esta condición deja pasar solo los caracteres del `'0'` al `'9'`: lo de afuera no es un dígito."
@@ -2464,7 +2465,8 @@
                 "*c = b & a;",
                 "*c = a && b;",
                 "*c = b && a;",
-                "*c = a * b;"
+                "*c = a * b;",
+                "*c = (a & b);"
               ],
               "lineFeedback": {
                 "1": "La suma de dos bits es `a ^ b`: 1 + 0 da 1, y 1 + 1 da 0 (y se lleva uno)."
@@ -3674,7 +3676,10 @@
               ],
               "answer": 3,
               "answers": [
-                "sw   x7, 8(x10)"
+                "sw   x7, 8(x10)",
+                "sw   x7, 8(a0)",
+                "sw   t2, 8(a0)",
+                "sw   t2, 8(x10)"
               ],
               "lineFeedback": {
                 "1": "`v[1]` está 4 bytes después del comienzo: `4(x10)` lo lee bien."
@@ -5168,7 +5173,7 @@
               "kind": "fix",
               "prompt": "En una caché de mapeo directo de 16 entradas, con líneas de 64 bytes, `entrada(0x840)` tiene que dar la entrada donde va esa dirección, `1`, pero da `33`. Arregla la línea con el error.",
               "explain": "`dir / 64` es el número de línea de memoria: 33. Pero la caché tiene solo 16 entradas, y el índice son los 4 bits que siguen al desplazamiento: el resto de dividir por 16. 33 % 16 = 1.",
-              "hint": "Hay 16 entradas: el número de línea tiene que caer entre 0 y 15.",
+              "hint": "Hay 16 entradas: la entrada tiene que caer entre 0 y 15.",
               "code": [
                 "#define LINEA    64",
                 "#define ENTRADAS 16",
@@ -5188,7 +5193,14 @@
                 "return (dir / 64) % 16;",
                 "return (dir >> 6) & 15;",
                 "return (dir >> 6) & 0xF;",
-                "return (dir >> 6) % 16;"
+                "return (dir >> 6) % 16;",
+                "return (dir / LINEA) & 15;",
+                "return (dir / LINEA) % 16;",
+                "return dir / LINEA % 16;",
+                "return dir / LINEA & (ENTRADAS - 1);",
+                "return (dir / 64) & 15;",
+                "return (dir / 64) % ENTRADAS;",
+                "return dir >> 6 & 15;"
               ],
               "lineFeedback": {
                 "0": "Con líneas de 64 bytes, el desplazamiento son los 6 bits de abajo: `LINEA` está bien."

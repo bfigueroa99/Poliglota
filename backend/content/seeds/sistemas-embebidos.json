@@ -464,7 +464,14 @@
                 "GPIO_OUT &= ~0x20;",
                 "GPIO_OUT &= ~32;",
                 "GPIO_OUT &= 0xDF;",
-                "GPIO_OUT ^= (1 << 5);"
+                "GPIO_OUT &= 0xdf;",
+                "GPIO_OUT &= ~0x20u;",
+                "GPIO_OUT &= ~0x20U;",
+                "GPIO_OUT &= ~(1U << 5);",
+                "GPIO_OUT &= ~(1UL << 5);",
+                "GPIO_OUT &= ~(1ul << 5);",
+                "GPIO_OUT = GPIO_OUT & ~(1u << 5);",
+                "GPIO_OUT = GPIO_OUT & ~(1U << 5);"
               ],
               "lineFeedback": {
                 "0": "Con `|=` se ponen en 1 los bits 5 y 6 sin tocar los demás: los dos pines quedan como salida."
@@ -1702,7 +1709,9 @@
               "answer": 2,
               "answers": [
                 "TIMER_TOP = 999;",
-                "TIMER_TOP = 1000 - 1;"
+                "TIMER_TOP = 1000 - 1;",
+                "TIMER_TOP = 999u;",
+                "TIMER_TOP = 999U;"
               ],
               "lineFeedback": {
                 "1": "8 MHz / 8 = 1 MHz: un tick cada 1 µs, así que 1 ms son 1000 ticks. El prescaler está bien."
@@ -2692,7 +2701,11 @@
                 "return 10 * bytes * 1000000 / baudios;",
                 "return bytes * (1 + 8 + 1) * 1000000 / baudios;",
                 "return bytes * (8 + 2) * 1000000 / baudios;",
-                "return bytes * 10000000 / baudios;"
+                "return bytes * 10000000 / baudios;",
+                "return (bytes * 10 * 1000000) / baudios;",
+                "return bytes * 10 * 1000000UL / baudios;",
+                "return bytes * 10 * 1000000u / baudios;",
+                "return bytes * 10u * 1000000 / baudios;"
               ],
               "lineFeedback": {
                 "1": "La firma está bien: recibe cuántos bytes y a cuántos baudios, y devuelve microsegundos."
@@ -4226,6 +4239,8 @@
                 "float horas = 2400 / media;",
                 "float horas = 2400.0f / media;",
                 "float horas = 2400.0 / media;",
+                "float horas = 2400.f / media;",
+                "float horas = (float)2400 / media;",
                 "float horas = 2400 / (activo + dormido);"
               ],
               "lineFeedback": {

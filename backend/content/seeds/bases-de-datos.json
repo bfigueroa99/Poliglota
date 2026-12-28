@@ -308,9 +308,7 @@
               "answer": 3,
               "answers": [
                 "PRIMARY KEY (alumno_id, curso_id)",
-                "PRIMARY KEY (curso_id, alumno_id)",
-                "UNIQUE (alumno_id, curso_id)",
-                "UNIQUE (curso_id, alumno_id)"
+                "PRIMARY KEY (curso_id, alumno_id)"
               ],
               "lineFeedback": {
                 "1": "La clave foránea hacia `alumnos` está bien: cada inscripción es de un alumno que existe."
@@ -2326,7 +2324,7 @@
             },
             {
               "kind": "fix",
-              "prompt": "Quita el «me gusta» del usuario 7 en la publicación 42 y tiene que mantener al día el contador desnormalizado `posts.num_likes`. Si tenía 5, tiene que quedar en 4, pero queda en 0. Arregla la línea con el error.",
+              "prompt": "Tiene que quitar el «me gusta» del usuario 7 en la publicación 42 y mantener al día el contador desnormalizado `posts.num_likes`. Si tenía 5, tiene que quedar en 4, pero queda en 0. Arregla la línea con el error.",
               "explain": "La copia tiene que seguir al dato: se borró un «me gusta», así que el contador baja en uno, `num_likes - 1`. Ponerlo en 0 borra la cuenta de todos los demás.",
               "hint": "Se quitó un solo «me gusta». ¿Cuánto tiene que bajar el contador?",
               "code": [
@@ -3682,25 +3680,23 @@
             },
             {
               "kind": "fix",
-              "prompt": "Quieres ver cuánto tarda subir todos los precios **sin cambiar ninguno**. El plan sale con sus tiempos, pero los precios quedan al doble. Arregla la línea con el error.",
-              "explain": "`EXPLAIN ANALYZE` ejecuta el `UPDATE` de verdad. Dentro de una transacción, `ROLLBACK` deshace lo que hizo, y te quedas con los tiempos medidos.",
-              "hint": "¿Cómo termina una transacción cuyos cambios no quieres guardar?",
+              "prompt": "Quieres comparar las filas que estimó el optimizador con las que salieron de verdad, y cuánto tardó cada paso. Pero el plan solo trae `cost` y `rows` estimados, sin `actual time`. Arregla la línea con el error.",
+              "explain": "`EXPLAIN` muestra el plan elegido sin ejecutarlo: solo estimaciones. `EXPLAIN ANALYZE` ejecuta la consulta y agrega a cada paso las filas y los tiempos reales (`actual time`, `rows`), para compararlos con lo estimado.",
+              "hint": "Para tener tiempos reales, la consulta tiene que ejecutarse.",
               "code": [
-                "BEGIN;",
-                "EXPLAIN ANALYZE",
-                "UPDATE productos SET precio = precio * 2;",
-                "COMMIT;"
+                "EXPLAIN",
+                "SELECT c.nombre, count(*)",
+                "FROM clientes c JOIN pedidos p ON p.cliente_id = c.id",
+                "GROUP BY c.nombre;"
               ],
-              "answer": 3,
+              "answer": 0,
               "answers": [
-                "ROLLBACK;",
-                "ROLLBACK",
-                "ABORT;",
-                "ROLLBACK WORK;",
-                "ROLLBACK TRANSACTION;"
+                "EXPLAIN ANALYZE",
+                "EXPLAIN (ANALYZE)",
+                "EXPLAIN (ANALYZE TRUE)"
               ],
               "lineFeedback": {
-                "1": "`EXPLAIN` solo no ejecuta nada, pero tampoco mide: para tener los tiempos reales hace falta `ANALYZE`."
+                "2": "El join está bien: cada pedido se junta con su cliente por `p.cliente_id = c.id`."
               }
             }
           ]
@@ -4362,10 +4358,11 @@
               "answer": 3,
               "answers": [
                 "COMMIT;",
-                "COMMIT",
                 "END;",
                 "COMMIT WORK;",
-                "COMMIT TRANSACTION;"
+                "COMMIT TRANSACTION;",
+                "END WORK;",
+                "END TRANSACTION;"
               ],
               "lineFeedback": {
                 "0": "`BEGIN` abre la transacción: desde aquí, las dos sentencias van juntas."
