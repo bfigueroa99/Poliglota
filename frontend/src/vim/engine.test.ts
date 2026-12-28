@@ -8192,9 +8192,22 @@ describe('las órdenes que fallan reponen la columna deseada, comparadas con Vim
     ['abc\nxxxxxxxxx', '$`mj', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
     ['abc\nxxxxxxxxx', "$y'mj", [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
     ['abc\nxxxxxxxxx', '$Uj', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    // Las búsquedas que no encuentran, también con operador o en una macro, y las oraciones y párrafos con cuenta de más.
+    ['abc\nxxxxxxxxx', '$/zz<CR>j', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['abc\nxxxxxxxxx', '$?zz<CR>j', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['abc\nxxxxxxxxx', '$d/zz<CR>j', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['abc\nxxxxxxxxx', 'qq$/zz<CR>q@qj', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['abc\nxxxxxxxxx', '$9{j', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['abc\nxxxxxxxxx', '$d9{j', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['abc\nxxxxxxxxx', '$9(j', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['abc\nxxxxxxxxx', '$y9(j', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['xxxxxxxxx\nabc def', '$9}k', [1, 0], 'xxxxxxxxx\nabc def', [0, 6]],
+    ['xxxxxxxxx\nabc def', '$9)k', [1, 0], 'xxxxxxxxx\nabc def', [0, 6]],
     // En visual, `$` deja el cursor sobre el salto de línea: esa es la columna que queda.
     ['abc\nxxxxxxxxx', 'v$nj<Esc>', [0, 0], 'abc\nxxxxxxxxx', [1, 3]],
     ['abc\nxxxxxxxxx', "v$'mj<Esc>", [0, 0], 'abc\nxxxxxxxxx', [1, 3]],
+    ['abc\nxxxxxxxxx', 'v$/zz<CR>j<Esc>', [0, 0], 'abc\nxxxxxxxxx', [1, 3]],
+    ['abc\nxxxxxxxxx', '$v9{j<Esc>', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
     // Controles: los que ya seguían a Vim.
     ['abc\nxxxxxxxxx', '$lj', [0, 0], 'abc\nxxxxxxxxx', [1, 8]],
     ['abc\nxxxxxxxxx', '$fzj', [0, 0], 'abc\nxxxxxxxxx', [1, 8]],

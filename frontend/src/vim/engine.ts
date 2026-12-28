@@ -139,10 +139,10 @@ const MAX_REPLACEMENT = 10_000;
 const EMPTY_OK = new Set(['h', 'Left', 'BS', 'l', 'Right', ' ', 'w', 'W']);
 /**
  * Los movimientos que piden `w_set_curswant` antes de intentar (`nv_wordcmd`, `nv_bck_word`, `normal_search`,
- * `nv_gomark` en Vim 9.1): aunque fallen, la columna deseada pasa a ser la del cursor. `h`, `l`, `f` y los verticales no
+ * `nv_brace`, `nv_findpar` y `nv_gomark` en Vim 9.1): aunque fallen, la columna deseada pasa a ser la del cursor. `h`, `l`, `f` y los verticales no
  * están: si fallan, Vim deja la columna como estaba (#207).
  */
-const WANT_ON_FAIL = new Set(['w', 'W', 'e', 'E', 'b', 'B', 'ge', 'gE', 'n', 'N', "'", '`']);
+const WANT_ON_FAIL = new Set(['w', 'W', 'e', 'E', 'b', 'B', 'ge', 'gE', 'n', 'N', '/', '?', '(', ')', '{', '}', "'", '`']);
 
 /** El desplazamiento de una búsqueda: `by` líneas, o caracteres desde el principio o el final de lo encontrado. */
 interface SearchOffset {
@@ -5773,6 +5773,8 @@ export class Vim {
       }
       const found = this.repeatSearch(kind === '/', this.searchCount);
       if (found) this.setCursor(found.pos);
+      // Como `normal_search`, la que no encuentra también deja la columna deseada en la del cursor (#207).
+      else this.want = this.screenCol();
       return;
     }
     const depth = this.undoStack.length;
