@@ -21,18 +21,92 @@ const SPOKEN_KEYS: Record<string, string> = {
   down: 'flecha abajo',
 };
 
-/** Una tecla dicha: los dibujos («⌫», «←») no se leen bien en voz alta. */
+// Las teclas que son un signo: dichas tal cual, la voz las calla o las lee como puntuación («f,» sonaba «f»).
+const SPOKEN_SIGNS: Record<string, string> = {
+  '.': 'punto',
+  ',': 'coma',
+  ';': 'punto y coma',
+  ':': 'dos puntos',
+  '"': 'comillas',
+  "'": 'apóstrofo',
+  '`': 'acento grave',
+  '´': 'acento agudo',
+  '^': 'acento circunflejo',
+  '~': 'virgulilla',
+  $: 'dólar',
+  '@': 'arroba',
+  '#': 'numeral',
+  '%': 'por ciento',
+  '*': 'asterisco',
+  '+': 'más',
+  '-': 'guion',
+  _: 'guion bajo',
+  '=': 'igual',
+  '/': 'barra',
+  '\\': 'barra invertida',
+  '|': 'barra vertical',
+  '&': 'et',
+  '(': 'abre paréntesis',
+  ')': 'cierra paréntesis',
+  '{': 'abre llave',
+  '}': 'cierra llave',
+  '[': 'abre corchete',
+  ']': 'cierra corchete',
+  '<': 'menor que',
+  '>': 'mayor que',
+  '?': 'signo de interrogación',
+  '¿': 'abre interrogación',
+  '!': 'signo de exclamación',
+  '¡': 'abre exclamación',
+};
+
+/**
+ * Una tecla dicha: los dibujos («⌫», «←») y los signos no se leen bien en voz alta. Las letras van tal cual: en Vim
+ * «A» no es «a», pero en mecanografía [[F]] es la tecla F, y aquí no se sabe de qué pista es la lección.
+ */
 function spokenKey(k: string): string {
   const ctrl = /^(?:C|Ctrl)-(.)$/i.exec(k);
-  return ctrl ? `Control ${ctrl[1]}` : (SPOKEN_KEYS[k.toLowerCase()] ?? k);
+  if (ctrl) return `Control ${ctrl[1]}`;
+  const named = SPOKEN_KEYS[k.toLowerCase()] ?? SPOKEN_SIGNS[k];
+  return named ?? k;
 }
 
-/** Un párrafo sin sus marcas: `código`, **negrita**, *cursiva* y [[teclas]] quedan como texto. */
+/**
+ * Un párrafo sin sus marcas: `código`, **negrita**, *cursiva* y [[teclas]] quedan como texto. Cada tecla va entre
+ * espacios («[[a]][[a]][[Esc]]» es «a a Escape», no «aaEscape»), y si el texto ya dice su nombre entre paréntesis
+ * («[[BS]] (retroceso)»), no se repite.
+ */
+const KEY_EDGE = '\u0001';
+
 function spokenInline(text: string): string {
-  return text
-    .replace(/`([^`]+)`|\*\*(.+?)\*\*|\*([^*\s][^*]*?)\*|\[\[(.+?)\]\]/g, (_m, code, bold, em, key) =>
-      code !== undefined ? code : bold !== undefined ? spokenInline(bold) : em !== undefined ? spokenInline(em) : spokenKey(key),
-    )
+  const out: string[] = [];
+  const re = /`([^`]+)`|\*\*(.+?)\*\*|\*([^*\s][^*]*?)\*|\[\[(.+?)\]\]/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    out.push(text.slice(last, m.index));
+    last = m.index + m[0].length;
+    if (m[1] !== undefined) out.push(m[1]);
+    else if (m[2] !== undefined) out.push(spokenInline(m[2]));
+    else if (m[3] !== undefined) out.push(spokenInline(m[3]));
+    else {
+      const name = spokenKey(m[4]);
+      out.push(`${KEY_EDGE}${name}${KEY_EDGE}`);
+      const again = /^\s*\(([^)]*)\)/.exec(text.slice(last));
+      if (again && again[1].trim().toLowerCase() === name.toLowerCase()) {
+        last += again[0].length;
+        re.lastIndex = last;
+      }
+    }
+  }
+  out.push(text.slice(last));
+  // El borde de una tecla es un espacio, salvo junto a un espacio, al comienzo o al final, antes de la puntuación
+  // que cierra o después de la que abre. Solo el de las teclas: el código en línea queda como está («x := 5»).
+  return out
+    .join('')
+    .replace(new RegExp(`${KEY_EDGE}(?=[\\s,.;:!?)»…]|$)`, 'g'), '')
+    .replace(new RegExp(`(^|[\\s«(¿¡])${KEY_EDGE}`, 'g'), '$1')
+    .replaceAll(KEY_EDGE, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -95,6 +169,14 @@ export function ListenButton({ source, title }: { source: string; title?: string
   const voice = useSpanishVoice();
   const id = useRef(Symbol('lección')).current;
   const [speaking, setSpeaking] = useState(false);
+  // Lo que anuncia el lector de pantalla al cambiar: el nombre del botón cambia, pero eso solo se oye al volver a él.
+  const [news, setNews] = useState('');
+  const spoke = useRef(false);
+  useEffect(() => {
+    if (!speaking && !spoke.current) return;
+    spoke.current = true;
+    setNews(speaking ? 'Leyendo la lección en voz alta.' : 'Lectura detenida.');
+  }, [speaking]);
 
   useEffect(() => {
     const sync = () => setSpeaking(speaker?.owner === id);
@@ -148,13 +230,18 @@ export function ListenButton({ source, title }: { source: string; title?: string
 
   const label = speaking ? 'Detener' : 'Escuchar';
   return (
-    <button
-      type="button"
-      className="btn ghost listen-btn"
-      onClick={listen}
-      aria-label={title ? `${label} «${title}»` : `${label} la lección`}
-    >
-      <span aria-hidden="true">{speaking ? '■' : '▶'}</span> {label}
-    </button>
+    <>
+      <button
+        type="button"
+        className="btn ghost listen-btn"
+        onClick={listen}
+        aria-label={title ? `${label} «${title}»` : `${label} la lección`}
+      >
+        <span aria-hidden="true">{speaking ? '■' : '▶'}</span> {label}
+      </button>
+      <span className="sr-only" role="status">
+        {news}
+      </span>
+    </>
   );
 }

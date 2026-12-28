@@ -148,12 +148,17 @@ ciencias de la computación (18 pistas, 296 niveles y 3359 ejercicios).
   oscurece o aclara los textos y los bordes hasta 7:1 y 3:1, en claro y en oscuro. Viajan con el
   progreso: con una cuenta, valen en todos tus dispositivos.
   - **Escuchar**: la lección de cada nivel y la de cada nivel en la guía del mundo traen un botón «Escuchar» que la
-    lee en voz alta, sin los bloques de código (dice «Ejemplo de código»), y «Detener» la calla; también se calla al
-    pasar a los ejercicios o al salir. Usa una voz en español del propio dispositivo (la del idioma del sistema y, si
-    no hay, en este orden: es-CL, es-419, es-US, es-MX, las demás de América y es-ES): nunca una de servidor ni
-    nada que mande el texto afuera, y nunca suena sola. Si el navegador no tiene `speechSynthesis` o ninguna voz así,
-    el botón no aparece; qué voces hay depende del sistema (Chrome de escritorio trae las suyas de Google, que son
-    de servidor y no se usan).
+    lee en voz alta, sin los bloques de código (dice «Ejemplo de código») y con las teclas por su nombre («a a
+    Escape», «punto y coma»), y «Detener» la calla; también se calla al pasar a los ejercicios o al salir de la
+    pantalla. Al cambiar de pestaña sigue leyendo, como cualquier audio (hasta que se detiene, se sale o se cierra
+    la pestaña). Nunca suena sola, y el lector de pantalla anuncia cuando empieza y cuando se detiene. Usa solo las
+    voces en español que el navegador marca como del dispositivo (`localService`): la del idioma del sistema y, si no
+    hay, en este orden: es-CL, es-419, es-US, es-MX, las demás de América y es-ES. Esa marca la pone el navegador:
+    en Chrome para Android todas las voces dicen ser del dispositivo, y el motor de voz del sistema podría usar la
+    red (no comprobado). El botón no aparece si el navegador no tiene `speechSynthesis` o ninguna voz así: por
+    ejemplo, en Linux sin voces instaladas, en Windows sin el paquete de voz en español, o cuando las únicas voces en
+    español son de servidor, como las de Google en Chrome de escritorio. Con un lector de pantalla encendido, las dos voces pueden pisarse:
+    conviene pausar el lector mientras escuchas.
   - **Tema**: uno solo, Atlas, en claro y en oscuro: una barra de navegación a la izquierda y una portada violeta con
     un fondo de caracteres de código que respira alrededor de Peuco (con
     [asciify-engine](https://github.com/ayangabryl/asciify-engine)). Hasta diciembre de 2026 hubo cuatro más (Cristal,

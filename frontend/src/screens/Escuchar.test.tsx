@@ -124,13 +124,24 @@ afterEach(() => {
 describe('lo que se dice de una lección', () => {
   it('lee el texto sin marcas, dice las teclas y cambia el código por «Ejemplo de código»', () => {
     expect(lessonSpeechParts(LESSON)).toEqual([
-      'Con dw borras una palabra.',
+      'Con d w borras una palabra.',
       'Ejemplo de código.',
       'Uno: x borra',
       'Dos',
       'Consejo: Primero mueve el cursor.',
     ]);
     expect(lessonSpeechParts('Sal con [[Esc]], [[C-r]] rehace y [[bs]] borra.')).toEqual(['Sal con Escape, Control r rehace y retroceso borra.']);
+  });
+
+  it('separa las teclas pegadas, nombra los signos y no repite el nombre que el texto ya dice', () => {
+    expect(lessonSpeechParts('Escribe [[a]][[a]][[Esc]] y listo.')).toEqual(['Escribe a a Escape y listo.']);
+    expect(lessonSpeechParts('Repite con [[.]].')).toEqual(['Repite con punto.']);
+    expect(lessonSpeechParts('Vuelve con [[f]][[,]], o sigue con [[;]].')).toEqual(['Vuelve con f coma, o sigue con punto y coma.']);
+    expect(lessonSpeechParts('Borra con [[BS]] (retroceso).')).toEqual(['Borra con retroceso.']);
+    expect(lessonSpeechParts('[[d]][[$]] y [[\"]][[a]][[y]], después [[A]].')).toEqual(['d dólar y comillas a y, después A.']);
+    expect(lessonSpeechParts('«[[~]]» o ([[`]])')).toEqual(['«virgulilla» o (acento grave)']);
+    // Lo de las teclas no toca el código en línea, que se lee como está escrito.
+    expect(lessonSpeechParts('El `.` del final y `x := 5`, sin `!important`.')).toEqual(['El . del final y x := 5, sin !important.']);
   });
 });
 
@@ -168,6 +179,7 @@ describe('«Escuchar» en la lección', () => {
 
     await user.click(screen.getByRole('button', { name: 'Escuchar la lección' }));
     expect(synth.spoken.map((u) => u.text)).toEqual(lessonSpeechParts(LESSON));
+    expect(screen.getByRole('status')).toHaveTextContent('Leyendo la lección en voz alta.');
     expect(synth.spoken.every((u) => u.voice === chile && u.lang === 'es-CL')).toBe(true);
     expect(await axeViolations()).toEqual([]);
 
@@ -175,6 +187,7 @@ describe('«Escuchar» en la lección', () => {
     await user.click(screen.getByRole('button', { name: 'Detener la lección' }));
     expect(synth.cancels).toBe(cancels + 1);
     expect(screen.getByRole('button', { name: 'Escuchar la lección' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Lectura detenida.');
     expect(await axeViolations()).toEqual([]);
   });
 
