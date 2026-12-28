@@ -699,6 +699,34 @@
                 "2": "Compartir una contraseña es peor: no queda claro quién hizo qué y esa cuenta tiene más permisos de los necesarios.",
                 "3": "Los casos futuros se atienden cuando lleguen: dejar un acceso amplio permanente amplía el daño si esa cuenta se compromete."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`puede(\"visita\", \"editar_stock\")` tiene que dar `False`, porque `visita` no es un rol de la tienda, pero da `True`. Arregla la línea con el error.",
+              "explain": "Un rol que la tabla no conoce no tiene ningún permiso: por omisión, se niega. La línea hace lo contrario y le concede todo a cualquier nombre que no esté, así que un rol mal escrito o inventado puede hacer cualquier cosa en la tienda. Con `return False`, lo desconocido queda afuera.",
+              "hint": "¿Qué permisos tendría que tener un rol que nadie definió?",
+              "code": [
+                "PERMISOS = {",
+                "    \"cajero\": {\"ver_productos\", \"crear_venta\"},",
+                "    \"bodeguero\": {\"ver_productos\", \"editar_stock\"},",
+                "}",
+                "",
+                "def puede(rol, accion):",
+                "    if rol not in PERMISOS:",
+                "        return True",
+                "    return accion in PERMISOS[rol]",
+                "",
+                "print(puede(\"visita\", \"editar_stock\"))"
+              ],
+              "answer": 7,
+              "answers": [
+                "return False"
+              ],
+              "lineFeedback": {
+                "1": "Está bien: el cajero solo necesita ver productos y vender.",
+                "2": "Está bien: el bodeguero solo necesita ver productos y editar el stock.",
+                "8": "Está bien: un rol conocido puede justo lo que dice su conjunto."
+              }
             }
           ]
         },
@@ -1986,6 +2014,33 @@
                 "10000 segundos",
                 "10 000 segundos"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Ana y Beto eligieron la misma contraseña. Sus hashes tienen que quedar distintos y el programa tiene que imprimir `False`, pero imprime `True`. Arregla la línea con el error.",
+              "explain": "La sal tiene que ser **aleatoria y distinta para cada usuario**: así dos contraseñas iguales dan hashes distintos, y quien roba la base tiene que atacar cada uno por separado. Una sal fija para todo el sitio les da el mismo hash a quienes repiten contraseña. `os.urandom(16)` da 16 bytes al azar, que se devuelven para guardarlos junto al hash: la sal no es secreta.",
+              "hint": "¿Qué tiene que cambiar entre un usuario y otro? El módulo `os` ya importado da bytes al azar.",
+              "code": [
+                "import hashlib, os",
+                "",
+                "def guardar_clave(clave: str):",
+                "    sal = b\"sal-del-sitio\"",
+                "    h = hashlib.scrypt(clave.encode(), salt=sal, n=2**14, r=8, p=1)",
+                "    return sal, h.hex()",
+                "",
+                "_, ana = guardar_clave(\"verano2024\")",
+                "_, beto = guardar_clave(\"verano2024\")",
+                "print(ana == beto)"
+              ],
+              "answer": 3,
+              "answers": [
+                "sal = os.urandom(16)",
+                "sal = os.urandom(32)"
+              ],
+              "lineFeedback": {
+                "4": "scrypt está bien: es una función lenta y ajustable, hecha para contraseñas.",
+                "5": "Devolver la sal junto al hash está bien: hace falta para verificar, y no es secreta."
+              }
             }
           ]
         },
@@ -2812,6 +2867,38 @@
                 "1": "`''` es la forma estándar de escribir una comilla dentro de un texto en SQL. El problema no es que no exista, sino que escapar a mano es frágil.",
                 "2": "Un parámetro no valida ninguna forma: solo garantiza que el dato se trate como dato.",
                 "3": "No lo es: escapar depende del motor y del contexto y se olvida con facilidad, y no sirve donde no hay comillas, como en un número pegado sin validar."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`buscar(\"1A' OR '1'='1\")` tiene que dar `[]`, porque no hay un curso con ese nombre, pero devuelve a todos los alumnos. Arregla la línea con el error.",
+              "explain": "El curso se pega dentro del SQL, así que su comilla cierra el texto y `OR '1'='1'` pasa a ser parte de la consulta: la condición queda siempre verdadera. Con una consulta parametrizada, `?` es un hueco y el dato viaja aparte: la base busca un curso que se llame, letra por letra, `1A' OR '1'='1`, y no encuentra ninguno.",
+              "hint": "¿Cómo se le pasa un dato a `execute` sin que forme parte del texto SQL?",
+              "code": [
+                "import sqlite3",
+                "",
+                "con = sqlite3.connect(\":memory:\")",
+                "con.execute(\"CREATE TABLE alumnos (nombre TEXT, curso TEXT)\")",
+                "con.execute(\"INSERT INTO alumnos VALUES ('Ana', '1A'), ('Beto', '2B')\")",
+                "",
+                "def buscar(curso):",
+                "    cur = con.execute(\"SELECT nombre FROM alumnos WHERE curso = '\" + curso + \"'\")",
+                "    return cur.fetchall()",
+                "",
+                "print(buscar(\"1A' OR '1'='1\"))"
+              ],
+              "answer": 7,
+              "answers": [
+                "cur = con.execute(\"SELECT nombre FROM alumnos WHERE curso = ?\", (curso,))",
+                "cur = con.execute(\"SELECT nombre FROM alumnos WHERE curso = ?\", [curso])",
+                "cur = con.execute('SELECT nombre FROM alumnos WHERE curso = ?', (curso,))",
+                "cur = con.execute('SELECT nombre FROM alumnos WHERE curso = ?', [curso])",
+                "cur = con.execute(\"SELECT nombre FROM alumnos WHERE curso = :curso\", {\"curso\": curso})",
+                "cur = con.execute(\"SELECT nombre FROM alumnos WHERE curso = :curso\", {'curso': curso})"
+              ],
+              "lineFeedback": {
+                "4": "Está bien: los valores de prueba están escritos en el código, no vienen del usuario.",
+                "8": "Está bien: `fetchall` solo lee las filas que devolvió la consulta."
               }
             }
           ]
@@ -4692,6 +4779,36 @@
                 "1": "El archivo solo informa, no ejecuta nada ni bloquea nada.",
                 "2": "Es un archivo público: jamás debe llevar contraseñas ni secretos.",
                 "3": "El cifrado del tráfico lo da HTTPS con un certificado, no este archivo."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "El registro tiene que mostrar `WARNING clave corta usuario=ana ip=10.0.0.7`, pero muestra también `clave=gato123`. Arregla la línea con el error.",
+              "explain": "Una contraseña nunca va a los registros, tampoco una rechazada: los registros se copian, se guardan por meses y los lee más gente que la base de datos, y una clave rechazada suele parecerse a la que la persona terminará usando. Para investigar basta saber quién, desde dónde y qué pasó: el usuario, la IP y el aviso. Los datos van aparte, con `%s`, como en la lección: `logging` arma el texto solo si la línea se va a registrar.",
+              "hint": "¿Qué dato de esa línea sirve para investigar y cuál es un secreto?",
+              "code": [
+                "import logging",
+                "logging.basicConfig(format=\"%(levelname)s %(message)s\", level=logging.INFO)",
+                "log = logging.getLogger(\"cuentas\")",
+                "",
+                "def cambiar_clave(usuario, clave_nueva, ip):",
+                "    if len(clave_nueva) < 12:",
+                "        log.warning(\"clave corta usuario=%s clave=%s ip=%s\", usuario, clave_nueva, ip)",
+                "        return False",
+                "    log.info(\"clave cambiada usuario=%s ip=%s\", usuario, ip)",
+                "    return True",
+                "",
+                "cambiar_clave(\"ana\", \"gato123\", \"10.0.0.7\")"
+              ],
+              "answer": 6,
+              "answers": [
+                "log.warning(\"clave corta usuario=%s ip=%s\", usuario, ip)",
+                "log.warning('clave corta usuario=%s ip=%s', usuario, ip)"
+              ],
+              "lineFeedback": {
+                "1": "Configurar el formato está bien: cada línea dice su nivel y su mensaje.",
+                "5": "Rechazar una clave corta está bien: es la regla de la cuenta.",
+                "8": "Registrar los cambios que sí se hicieron está bien: sin registros no hay investigación."
               }
             }
           ]
