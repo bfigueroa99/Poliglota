@@ -22,7 +22,7 @@ describe('armar una tarea en la guía de un mundo', () => {
     await screen.findByRole('heading', { level: 1, name: vim.worlds[0].title });
     await user.click(screen.getByText('Armar una tarea con estos niveles'));
     // Por omisión van todos los niveles del mundo, con su título.
-    const title = screen.getByRole('textbox', { name: 'Título de la tarea' });
+    const title = await screen.findByRole('textbox', { name: 'Título de la tarea' });
     expect(title).toHaveValue(vim.worlds[0].title);
     await user.clear(title);
     await user.type(title, 'Para el lunes');
@@ -48,7 +48,7 @@ describe('armar una tarea en la guía de un mundo', () => {
     renderApp('#guia-vim--0');
     await screen.findByRole('heading', { level: 1, name: vim.worlds[0].title });
     await user.click(screen.getByText('Armar una tarea con estos niveles'));
-    for (const l of vim.worlds[0].levels) await user.click(screen.getByRole('checkbox', { name: l.title }));
+    for (const l of vim.worlds[0].levels) await user.click(await screen.findByRole('checkbox', { name: l.title }));
     expect(screen.getByRole('status')).toHaveTextContent('Marca al menos un nivel para armar el enlace.');
     expect(screen.queryByRole('button', { name: 'Copiar el enlace' })).not.toBeInTheDocument();
   });

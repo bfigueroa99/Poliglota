@@ -99,9 +99,20 @@ export function Assignment({ assignment }: { assignment: Task }) {
 
 /**
  * «Armar una tarea» en la guía de un mundo: se marcan sus niveles, se le pone un título y se copia el enlace. Cerrado
- * hasta que se abre: a quien solo lee la guía no le estorba.
+ * hasta que se abre, y cerrado no dibuja nada adentro: a quien solo lee la guía no le estorba, y los nombres de los
+ * niveles no se repiten para un lector de pantalla ni para el buscador de la página.
  */
-export function AssignmentBuilder({ trackId, worldTitle, levels }: { trackId: string; worldTitle: string; levels: { id: string; title: string }[] }) {
+export function AssignmentBuilder(props: { trackId: string; worldTitle: string; levels: { id: string; title: string }[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="assignment-builder card" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>Armar una tarea con estos niveles</summary>
+      {open && <BuilderForm {...props} />}
+    </details>
+  );
+}
+
+function BuilderForm({ trackId, worldTitle, levels }: { trackId: string; worldTitle: string; levels: { id: string; title: string }[] }) {
   const [title, setTitle] = useState(worldTitle);
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set(levels.map((l) => l.id)));
   const titleId = useId();
@@ -117,8 +128,7 @@ export function AssignmentBuilder({ trackId, worldTitle, levels }: { trackId: st
       return next;
     });
   return (
-    <details className="assignment-builder card">
-      <summary>Armar una tarea con estos niveles</summary>
+    <>
       <p className="muted small">
         Para mandarle a alguien los niveles que tiene que jugar: quien abre el enlace ve cuáles le faltan, con su propio progreso. No se guarda nada en ningún
         servidor.
@@ -146,6 +156,6 @@ export function AssignmentBuilder({ trackId, worldTitle, levels }: { trackId: st
           <a href={hash}>Ver la tarea como la verá quien la reciba</a>
         </>
       )}
-    </details>
+    </>
   );
 }
