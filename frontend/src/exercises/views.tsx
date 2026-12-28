@@ -2,7 +2,7 @@
 // Cada vista es controlada: el valor vive en el reproductor del nivel, que también decide si está bien.
 
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { checkFix, checkInput, normalizeAnswer, shuffledIndices } from '../core/answers';
+import { checkFix, checkInput, mixSeed, normalizeAnswer, optionOrder, shuffledIndices } from '../core/answers';
 import type { BugExercise, ChoiceExercise, Exercise, FixExercise, InputExercise, MatchExercise, OrderExercise, SyntaxId } from '../core/types';
 import { CodeBlock, Highlighted } from '../ui/Code';
 import { Inline } from '../ui/Markdown';
@@ -114,7 +114,7 @@ export function Verdict({ state }: { state: string }) {
 export function ChoiceView({ ex, value, onChange, revealed, syntax, seed, onSubmit }: ViewProps<ChoiceExercise, Extract<AnswerValue, { kind: 'choice' }>>) {
   // Las opciones se muestran barajadas (con semilla: no cambian entre renders), para que la correcta no
   // quede siempre en el mismo lugar.
-  const order = useMemo(() => shuffledIndices(ex.options.length, seed), [ex, seed]);
+  const order = useMemo(() => optionOrder(ex.options.length, seed), [ex, seed]);
   const look = useMemo(() => optionsLook(ex), [ex]);
   return (
     <div className="choice">
@@ -368,14 +368,6 @@ export function matchColumns(n: number, seed: number): { left: number[]; right: 
   for (let salt = 3; salt < 40 && right.every((r, i) => r === left[i]); salt++) right = shuffledIndices(n, mixSeed(seed, salt));
   if (right.every((r, i) => r === left[i])) right = [...right.slice(1), right[0]];
   return { left, right };
-}
-
-/** Una semilla nueva a partir de otra y de una sal (el final de splitmix32): dos sales dan dos secuencias sin relación. */
-function mixSeed(seed: number, salt: number): number {
-  let z = (seed + Math.imul(salt, 0x9e3779b9)) | 0;
-  z = Math.imul(z ^ (z >>> 16), 0x85ebca6b);
-  z = Math.imul(z ^ (z >>> 13), 0xc2b2ae35);
-  return (z ^ (z >>> 16)) >>> 0;
 }
 
 type Side = 'left' | 'right';
