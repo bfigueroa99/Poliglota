@@ -8500,3 +8500,62 @@ describe('[[, ]], [] y ][: la sección anterior o siguiente, como Vim 9.1 (#207)
     expect(parseNormal([']', '['])).toMatchObject({ motion: '][' });
   });
 });
+
+describe('`]p`, `[p`, `]P` y `[P`: pegar con la sangría de la línea del cursor, como Vim 9.1 (#207)', () => {
+  // Sacados de Vim 9.1 con `loop.py vim --casos` y `set et sw=4`.
+  const TEXT = 'foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin';
+  const cases: [string, Pos, string, Pos][] = [
+    ['yyj]p', [0, 4], 'foo(a, (b) c) {\n  uno dos\n  foo(a, (b) c) {\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [2, 2]],
+    ['yyj[p', [0, 4], 'foo(a, (b) c) {\n  foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [1, 2]],
+    ['yyj]P', [0, 4], 'foo(a, (b) c) {\n  foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [1, 2]],
+    ['yyj[P', [0, 4], 'foo(a, (b) c) {\n  foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [1, 2]],
+    ['ddj]p', [1, 2], 'foo(a, (b) c) {\n    if (x) { uno(uno); }\n}\nuno dos\nuno, dos; unouno\nfin', [3, 0]],
+    ['yykk]p', [2, 5], 'foo(a, (b) c) {\nif (x) { uno(uno); }\n  uno dos\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [1, 0]],
+    ['yj3j]p', [1, 0], 'foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nuno dos\n  if (x) { uno(uno); }\nfin', [5, 0]],
+    ['yjk]p', [1, 0], 'foo(a, (b) c) {\nuno dos\n  if (x) { uno(uno); }\n  uno dos\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [1, 0]],
+    ['yj2]p', [1, 3], 'foo(a, (b) c) {\n  uno dos\n  uno dos\n    if (x) { uno(uno); }\n  uno dos\n    if (x) { uno(uno); }\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [2, 2]],
+    ['yjj]p.', [0, 0], 'foo(a, (b) c) {\n  uno dos\n  foo(a, (b) c) {\n  foo(a, (b) c) {\n    uno dos\n    uno dos\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [3, 2]],
+    ['yjj]pu', [0, 0], 'foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [1, 0]],
+    ['ywj]p', [1, 2], 'foo(a, (b) c) {\n  uno dos\n   uno  if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [2, 6]],
+    ['ywj[p', [1, 2], 'foo(a, (b) c) {\n  uno dos\n  uno   if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [2, 5]],
+    ['vjyG]p', [1, 4], 'foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfo dos\niin', [5, 1]],
+    ['"ayyj"a]p', [2, 6], 'foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); }\n}\nif (x) { uno(uno); }\nuno, dos; unouno\nfin', [4, 0]],
+    ['"_]px', [1, 2], 'foo(a, (b) c) {\n  no dos\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [1, 2]],
+    // Sobre una selección, y con un registro vacío.
+    ['dd"a]p.', [1, 2], 'foo(a, (b) c) {\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [1, 4]],
+    ['dd":]p.', [1, 2], 'foo(a, (b) c) {\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [1, 4]],
+    ['dd"_]p.', [1, 2], 'foo(a, (b) c) {\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [1, 4]],
+    ['dd"/]p.', [1, 2], 'foo(a, (b) c) {\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [1, 4]],
+    ['dd"a[p.', [1, 2], 'foo(a, (b) c) {\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [1, 4]],
+    ['dd":[p.', [1, 2], 'foo(a, (b) c) {\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [1, 4]],
+    ['yyVj[Pgvd', [4, 2], 'foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); }\n}', [3, 0]],
+    ['VjyVG[p`]x', [5, 1], 'foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfi', [5, 1]],
+    ['yy<C-v>j$[p`[x', [4, 9], 'foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); }\n}\nuno\nno, dos; unouno\nfin', [5, 0]],
+    ['yiwjggVG[p', [3, 0], '}', [0, 0]],
+    ['yiwgg<C-v>jl[P`]x', [3, 0], 'o(a, (b) c) {\n}uno dos\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [0, 0]],
+    ['iab<Esc>yygg<C-v>j$[p', [1, 6], 'uno abdos\n\n\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [0, 0]],
+    ['ddjve[Pgvd', [3, 0], 'foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); }\nuno, dos; unouno\n\n\n', [5, 0]],
+    ['v$yjVj]px', [3, 0], 'foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); }\n}\n\n', [4, 0]],
+    ['vjyjV[p`]x', [5, 1], 'foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\n', [5, 0]],
+    ['iab<Esc>yykVj]P.', [3, 0], 'foo(a, (b) c) {\n  uno dos\nfin', [2, 0]],
+    ['yiw$v[p`]x', [2, 7], 'foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); \n}\nuno, dos; unouno\nfin', [2, 22]],
+    ['iab<Esc>yyGv"_]p', [4, 0], 'foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); }\n}\nabuno, dos; unouno\nin', [5, 0]],
+    ['dd$v$"_]pj', [5, 2], 'foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); }\n}\nuno, dos; unoun', [4, 14]],
+    ['yjv"_]pgvd', [0, 7], 'foo(a, ) c) {\n  uno dos\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [0, 7]],
+    ['dd<C-v>j$]p.', [1, 4], 'foo(a, (b) c) {\n \n}\n \nu\nfin', [3, 0]],
+    ['vjhyw<C-v>j[P$j', [4, 2], 'foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); }\n}\nunoo, dos; unouno\nfi dos; unouno\nfin', [5, 13]],
+    ['v$y$vG$"_]p.', [2, 4], 'foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno);', [2, 21]],
+    ['<C-v>jlyk<C-v>jl"_]p`[x', [4, 3], 'foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); }\n\ndos; unouno\nfin', [3, 0]],
+    ['iab<Esc>yyG]PP', [1, 0], 'foo(a, (b) c) {\nab  uno dos\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nab  uno dos\nab  uno dos\nfin', [5, 0]],
+    ['yjw]p.', [3, 0], 'foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\n}\n}\nuno, dos; unouno\nuno, dos; unouno\nfin', [6, 0]],
+    ['yyk[p.', [2, 23], 'foo(a, (b) c) {\n  if (x) { uno(uno); }\n  if (x) { uno(uno); }\n  uno dos\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [1, 2]],
+    ['"ayyw[Px', [1, 6], 'foo(a, (b) c) {\n  uno dos\n    no dos\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfin', [2, 4]],
+    ['ddk[P', [5, 0], 'foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); }\nfin\n}\nuno, dos; unouno', [3, 0]],
+    ['yiw$]p$j', [5, 2], 'foo(a, (b) c) {\n  uno dos\n    if (x) { uno(uno); }\n}\nuno, dos; unouno\nfinfin', [5, 5]],
+  ];
+
+  it.each(cases)('%s desde %j', (keys, at, text, cursor) => {
+    const v = run(TEXT, keys, at);
+    expect([v.text, v.cursor, v.mode]).toEqual([text, cursor, 'normal']);
+  });
+});

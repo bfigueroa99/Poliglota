@@ -3938,6 +3938,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - PR: #419
 - Siguiente: VIM: `]p` y `[p`, pegar con la sangría del cursor.
 
+## Loop 279 · VIM · 2026-12-28
+- Qué: el editor suma `]p`, `[p`, `]P` y `[P`, que pegan lo copiado con la sangría de la línea del cursor: en normal, con cuenta, con `.` y sobre una selección.
+- Por qué: los pide el #207, y quien viene de Vim los usa para mover código entre bloques.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 403, frontend: tests: 6906. 46 casos fijos sacados de Vim 9.1 y unos 3.400 al azar. Puerta VERDE.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin hallazgos en el cambio: unos 110 casos propios contra Vim 9.1. Queda, de antes: `U` tras pegar por caracteres en varias líneas no deshace la línea partida (también con `p`). Y diferencias menores: `` `[ `` tras un registro vacío o tras `dd`, un registro vacío sobre una selección, `v$` en una última línea vacía y copias por caracteres con cuenta.
+- Modelos: contexto, puerta y cierre: comando; VIM: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: code-simplification (reserva): tres llamadas repetían la misma condición y ahora la lleva la función; product-lens (de turno) saltada: la tarea ya estaba elegida.
+- Issues: #207 (sigue abierto; faltan `gm`, `=` de verdad, `gq`, `:retab`, `gR`, `gr` y `:let @a`)
+- PR: #420
+- Siguiente: QA: con la letra del navegador al 200 %, ninguna vista de una pista se desplaza de lado.
+
 ## Loop 277 · ISSUE · 2026-12-28
 - Qué: al terminar el examen de una certificación, una lista dice cuántas preguntas salieron bien en cada mundo, del más flojo al mejor y sin mostrar las respuestas. Si no se aprobó (también si el intento no cuenta), el mundo más flojo trae «Practicar <mundo>», la práctica del final de ese mundo (`examWorlds` y `examByWorld` en `core/certification.ts`, y `ExamResults` en `Player.tsx`).
 - Por qué: #413. Quien reprobaba veía solo «n de 20» y no sabía qué repasar.
