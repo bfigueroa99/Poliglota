@@ -1,0 +1,2889 @@
+{
+  "id": "rattle",
+  "name": "Rattle",
+  "glyph": "Ra",
+  "color": "#c2603f",
+  "tagline": "Como Rust, pero con pruebas: contratos que se demuestran antes de que el programa exista.",
+  "syntax": "rattle",
+  "area": "languages",
+  "worlds": [
+    {
+      "id": "primeros-contratos",
+      "title": "Primeros contratos",
+      "description": "Qué es Rattle, cómo se lee un contrato y por qué una suma o un índice piden una prueba.",
+      "levels": [
+        {
+          "id": "que-es-rattle",
+          "title": "Qué es Rattle",
+          "lesson": "**Rattle** es un lenguaje de Anthropic, publicado en 2026 como vista previa de investigación. Se parece mucho a Rust: cada valor tiene un dueño, se presta con `&` y `&mut`, y hay structs, enums, `match` y traits.\n\nLa diferencia está en lo que pasa cuando los tipos no alcanzan para saber que algo es seguro. Rust lo revisa mientras el programa corre, o lo deja en tus manos con `unsafe`. Rattle te pide una **prueba**, y sin ella el programa no se construye.\n\n```rattle\n#[total]\npub fn recargar(nivel: u8, extra: u8) -> u8\n    requires { nivel + extra < 256 }\n    ensures { result ≡ nivel + extra }\n{\n    nivel + extra\n}\n```\n\nLo que va entre la firma y el cuerpo es el **contrato**. Se escribe en **AnTT**, un asistente de pruebas parecido a Agda o Lean, y nunca se ejecuta.\n\n- `src/`: el código y sus contratos, en archivos `.rt`.\n- `specs/`: las definiciones que usan los contratos.\n- `proofs/`: las pruebas, que revisa AnTT.\n\n> Hoy solo funciona en Linux x86-64 y compilarlo desde cero toma de cuatro a seis horas. Aquí no hace falta instalar nada: vas a aprender a leer y escribir contratos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "rt",
+                "label": "código y contrato (.rt)",
+                "x": 0,
+                "y": 0,
+                "w": 2
+              },
+              {
+                "id": "comp",
+                "label": "compilador",
+                "x": 0,
+                "y": 1.5,
+                "w": 2
+              },
+              {
+                "id": "metas",
+                "label": "metas: lo que falta probar",
+                "x": 0,
+                "y": 3,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "pr",
+                "label": "tus pruebas",
+                "x": 2.5,
+                "y": 3,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "antt",
+                "label": "AnTT",
+                "x": 2.5,
+                "y": 1.5,
+                "shape": "round",
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "exe",
+                "label": "ejecutable verificado",
+                "x": 1,
+                "y": 4.5,
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "rt"
+                ],
+                "say": "Escribes la función y su contrato en un archivo `.rt`."
+              },
+              {
+                "on": [
+                  "comp"
+                ],
+                "send": [
+                  {
+                    "from": "rt",
+                    "to": "comp"
+                  }
+                ],
+                "say": "El compilador resuelve lo de rutina, como los préstamos."
+              },
+              {
+                "show": [
+                  "metas"
+                ],
+                "on": [
+                  "metas"
+                ],
+                "say": "Lo que no puede saber solo queda como una lista de **metas**."
+              },
+              {
+                "show": [
+                  "pr"
+                ],
+                "on": [
+                  "pr"
+                ],
+                "say": "Tú, o una táctica, respondes cada meta con una prueba."
+              },
+              {
+                "show": [
+                  "antt"
+                ],
+                "on": [
+                  "antt"
+                ],
+                "send": [
+                  {
+                    "from": "pr",
+                    "to": "antt"
+                  }
+                ],
+                "say": "AnTT revisa cada prueba. Si una falla, no hay ejecutable."
+              },
+              {
+                "show": [
+                  "exe"
+                ],
+                "good": [
+                  "exe"
+                ],
+                "say": "Con todas aceptadas, sale el ejecutable verificado."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "En Rattle, los tipos no alcanzan para saber que una operación es segura. ¿Qué te pide el lenguaje?",
+              "explain": "Donde los tipos no alcanzan, Rattle pide una prueba y la revisa al construir el programa.",
+              "options": [
+                "Una prueba",
+                "Un bloque `try`",
+                "Un test que pase",
+                "Un comentario `SAFETY`"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No hay `try` que valga: se demuestra antes de construir el programa.",
+                "2": "Un test mira algunos casos. Una prueba los cubre todos.",
+                "3": "Esa es la costumbre de Rust con `unsafe`. Un comentario no lo revisa nadie."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿En qué lenguaje se escriben los contratos y las pruebas de Rattle?",
+              "explain": "Los contratos y las pruebas van en AnTT, un asistente de pruebas parecido a Agda y a Lean.",
+              "options": [
+                "AnTT",
+                "Lean",
+                "Rust",
+                "Python"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Se parecen, pero Rattle trae su propio asistente de pruebas.",
+                "2": "Rust es a lo que se parece el código, no los contratos.",
+                "3": "Python no es un asistente de pruebas."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué extensión lleva un archivo de Rattle con contratos?",
+              "explain": "El código con contratos va en archivos `.rt`. También se aceptan archivos `.rs`, pero ahí no se pueden escribir contratos.",
+              "answers": [
+                ".rt",
+                "rt",
+                "*.rt"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Construyes un programa de Rattle y una de sus pruebas no pasa. ¿Qué ocurre?",
+              "explain": "El build falla hasta que AnTT acepta cada prueba (salvo que apagues las pruebas a propósito).",
+              "options": [
+                "El build falla",
+                "Sale un aviso y se construye igual",
+                "Se agrega una revisión al correr",
+                "Esa función se deja fuera del programa"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No es un aviso: sin todas las pruebas no hay ejecutable verificado.",
+                "2": "Rattle no cambia una prueba que falta por una revisión en ejecución.",
+                "3": "Nada se quita en silencio: el build se detiene."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿En qué carpeta van las definiciones que usan los contratos?",
+              "explain": "`specs/` guarda el vocabulario de los contratos, por ejemplo una función `suma` sobre listas.",
+              "options": [
+                "specs/",
+                "src/",
+                "proofs/",
+                "target/"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En `src/` va el código, con los contratos puestos sobre cada función.",
+                "2": "En `proofs/` van las pruebas. Los contratos no pueden depender de ellas.",
+                "3": "`target/` es de Cargo, y Rattle se construye con Bazel."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el camino de una función verificada.",
+              "explain": "Del código y su contrato salen las metas; las pruebas las responden; AnTT las revisa; y recién entonces hay ejecutable.",
+              "lines": [
+                "Escribes la función y su contrato en src/",
+                "El compilador muestra las metas que quedan",
+                "Respondes esas metas en proofs/",
+                "AnTT acepta cada prueba",
+                "Se escribe el ejecutable verificado"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Pones `proved = False` para iterar más rápido, sin pruebas. ¿Qué te garantiza ese build?",
+              "explain": "Sin pruebas no hay garantías, ni siquiera en código seguro: Rattle no agrega revisiones para compensar. Sirve para iterar, no para publicar.",
+              "options": [
+                "Nada",
+                "Lo mismo que Rust: memoria segura",
+                "Que no hay desbordes",
+                "Todo, salvo los `ensures`"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Tampoco eso: nadie probó ni revisa los índices, así que hasta el código seguro puede corromper la memoria.",
+                "2": "Los desbordes se descartan con pruebas, y las apagaste.",
+                "3": "Sin pruebas no queda ninguna garantía, ni la de la memoria."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: la parte `requires` y `ensures` de una función se llama su ___.",
+              "explain": "El contrato dice qué supone la función y qué promete. No se ejecuta nunca.",
+              "answers": [
+                "contrato",
+                "el contrato",
+                "contract"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "requires-y-ensures",
+          "title": "requires y ensures",
+          "lesson": "Un contrato tiene dos lados:\n\n- `requires { P }`: lo que la función **supone**. Lo demuestra quien la llama.\n- `ensures { Q }`: lo que la función **promete** si termina. Lo demuestra ella.\n\n```rattle\n#[total]\npub fn gastar(nivel: u8, costo: u8) -> u8\n    requires { costo ≤ nivel }\n    ensures { result ≡ nivel - costo }\n{\n    nivel - costo\n}\n```\n\n`result` es el valor que se devuelve. Las cláusulas ven valores matemáticos: un `u8` es un número natural, sin tope de 255. Por eso `nivel + extra < 256` es una pregunta con sentido y no se desborda.\n\nLos símbolos que más vas a ver:\n\n- `≡` es «es igual a» y `≤`, «menor o igual».\n- `×` es «y»; `⊎` es «o»; `→` es «implica».\n- `*` es multiplicar: `×` no.\n\nNada revisa un `requires` mientras el programa corre. No hace falta: cada llamada verificada ya lo demostró. Si alguien escribe `gastar(3, 10)`, el build falla.\n\n> Deja espacios alrededor de los operadores. En AnTT, `a+b` pegado es un solo nombre.",
+          "demo": {
+            "kind": "code",
+            "code": "fn gastar(nivel: u8, costo: u8) -> u8\n    requires { costo ≤ nivel }\n    ensures { result ≡ nivel - costo }\n{\n    nivel - costo\n}\n\nlet queda = gastar(90, 30);\nlet falla = gastar(3, 10);",
+            "steps": [
+              {
+                "line": 8,
+                "hi": "gastar(90, 30)",
+                "say": "Alguien llama a `gastar`. Antes de construir, hay que probar su `requires`."
+              },
+              {
+                "line": 2,
+                "hi": "costo ≤ nivel",
+                "vars": {
+                  "costo": "30",
+                  "nivel": "90"
+                },
+                "say": "`30 ≤ 90` se cumple: la llamada vale."
+              },
+              {
+                "line": 3,
+                "hi": "result ≡ nivel - costo",
+                "vars": {
+                  "queda": "60"
+                },
+                "say": "A cambio, quien llama sabe que `result` es 60, sin leer el cuerpo."
+              },
+              {
+                "line": 9,
+                "hi": "gastar(3, 10)",
+                "vars": {
+                  "costo": "10",
+                  "nivel": "3"
+                },
+                "say": "Otra llamada, con 3 y 10."
+              },
+              {
+                "line": 2,
+                "hi": "costo ≤ nivel",
+                "err": "meta sin probar: 10 ≤ 3",
+                "say": "`10 ≤ 3` es falso: el build falla y el programa no llega a existir."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Quién tiene que demostrar el `requires` de una función?",
+              "explain": "`requires` es una condición de entrada: la función la da por cierta y cada llamada verificada la demuestra.",
+              "options": [
+                "Quien la llama",
+                "La función misma",
+                "El sistema operativo",
+                "Nadie: es documentación"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La función lo supone. Lo que ella demuestra es su `ensures`.",
+                "2": "Es una prueba al construir: el sistema operativo no participa.",
+                "3": "No es un comentario: sin esa prueba, el build falla."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la cláusula que promete el resultado.",
+              "explain": "`ensures` dice qué vale cuando la función termina.",
+              "code": "pub fn recargar(nivel: u8, extra: u8) -> u8\n    requires { nivel + extra < 256 }\n    ___ { result ≡ nivel + extra }\n{\n    nivel + extra\n}",
+              "answers": [
+                "ensures"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con el nombre del valor que devuelve la función.",
+              "explain": "En un `ensures`, `result` es siempre el valor devuelto.",
+              "code": "pub fn mitad(n: u8) -> u8\n    ensures { ___ ≡ n / 2 }\n{\n    n / 2\n}",
+              "answers": [
+                "result"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "El programa ya verificado llama a `gastar(nivel, costo)`. ¿Qué revisa el `requires` en ese momento?",
+              "explain": "Los contratos no se ejecutan. La condición se demostró al construir, para todas las llamadas, así que no cuesta nada.",
+              "options": [
+                "Nada",
+                "Compara y entra en pánico si falla",
+                "Compara y devuelve un error",
+                "Compara solo en modo debug"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso haría un `assert!`. Un contrato no se ejecuta.",
+                "2": "La función devuelve un `u8`: no hay ningún error que devolver.",
+                "3": "Eso es un `debug_assert!` de Rust. El contrato no corre en ningún modo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "`recargar` pide `nivel + extra < 256`. ¿Cuál es el mayor `extra` que vale en `recargar(200, extra)`?",
+              "explain": "`200 + 55 = 255`, que es menor que 256. Con 56 ya no se cumple y la llamada no se puede probar.",
+              "answers": [
+                "55"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué promete `ensures { (result ≤ 100) × (result ≤ tope) }`?",
+              "explain": "Entre condiciones, `×` es «y»: valen las dos a la vez.",
+              "options": [
+                "Que `result` no pasa de 100 ni de `tope`",
+                "Que `result` no pasa de 100 multiplicado por `tope`",
+                "Que `result` no pasa del mayor entre 100 y `tope`",
+                "Que `result` es un par con los dos números"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`×` no multiplica: para eso está `*`.",
+                "2": "Eso sería «o», que se escribe `⊎`. `×` pide las dos cosas.",
+                "3": "`result` es el valor devuelto. Aquí `×` une dos condiciones."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la función `mitad` con su contrato.",
+              "explain": "Los atributos van arriba, después la firma, las cláusulas y el cuerpo.",
+              "lines": [
+                "#[total]",
+                "pub fn mitad(n: u8) -> u8",
+                "    ensures { result ≡ n / 2 }",
+                "{",
+                "    n / 2",
+                "}"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`gastar` tiene que devolver lo que queda después de gastar. ¿Qué línea hace imposible la prueba?",
+              "explain": "El cuerpo resta y el `ensures` promete una suma. Con 90 y 30 devuelve 60, no 120: esa meta es falsa y ninguna prueba la cierra.",
+              "code": [
+                "#[total]",
+                "pub fn gastar(nivel: u8, costo: u8) -> u8",
+                "    requires { costo ≤ nivel }",
+                "    ensures { result ≡ nivel + costo }",
+                "{",
+                "    nivel - costo",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Está bien: sin esto, la resta podría bajar de 0.",
+                "5": "Restar es justo lo que se pide."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que valer para toda rebaja que no pase del precio, y también si son iguales. Con este contrato el build falla, porque la resta puede bajar de 0. Arregla la línea.",
+              "explain": "La condición estaba al revés: lo que tiene que caber es la rebaja en el precio, `rebaja ≤ precio`.",
+              "hint": "Prueba con un precio de 10 y una rebaja de 30: ¿lo deja pasar?",
+              "code": [
+                "#[total]",
+                "pub fn descontar(precio: u8, rebaja: u8) -> u8",
+                "    requires { precio ≤ rebaja }",
+                "    ensures { result ≡ precio - rebaja }",
+                "{",
+                "    precio - rebaja",
+                "}"
+              ],
+              "answer": 2,
+              "answers": [
+                "requires { rebaja ≤ precio }",
+                "requires { precio ≥ rebaja }",
+                "requires { rebaja < precio + 1 }",
+                "requires { precio + 1 > rebaja }"
+              ],
+              "lineFeedback": {
+                "3": "El resultado prometido es el que se pide.",
+                "5": "La resta está bien si la rebaja cabe en el precio."
+              }
+            }
+          ]
+        },
+        {
+          "id": "operadores-con-prueba",
+          "title": "Operadores que piden prueba",
+          "lesson": "En Rust, `v[i]` revisa el índice al correr y `a + b` entra en pánico en modo debug si se desborda. Rattle **no revisa nada de eso** en ejecución: cada operador deja una meta.\n\n- `a + b`, `a - b`, `a * b`: el resultado cabe en el tipo.\n- `a / b`, `a % b`: `b` no es cero.\n- `a[i]`: `i` está dentro del arreglo.\n- `n as u8`: el número cabe.\n\nAsí, el programa verificado no paga ni una comparación de más.\n\nSi lo que quieres es otro comportamiento, dilo con un método:\n\n```rattle\n250u8.wrapping_add(10)    // 4: da la vuelta en 256\n250u8.saturating_add(10)  // 255: se queda en el tope\n250u8.checked_add(10)     // None: avisa que no cabe\n```\n\n### El dialecto Rust\n\nEn un archivo `.rs`, o en un módulo con `#![dialect(Rust)]`, un desborde o un índice malo **entran en pánico**, y un `as` recorta el número. Sirve para empezar: muchas veces el código queda probado como seguro sin escribir ni un contrato. Pero solo eso: puede entrar en pánico, no terminar o dar un resultado equivocado.\n\n> «Seguro» y «correcto» no son lo mismo. Lo segundo lo dice un `ensures`.",
+          "demo": {
+            "kind": "code",
+            "code": "let a: u8 = 250;\nlet b = a.wrapping_add(10);\nlet c = a.saturating_add(10);\nlet d = a.checked_add(10);\nlet e = a + 10;",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "a": "250"
+                },
+                "say": "Un `u8` llega hasta 255, y `a` está cerca del tope."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "b": "4"
+                },
+                "say": "`wrapping_add` da la vuelta: 260 - 256 es 4."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "c": "255"
+                },
+                "say": "`saturating_add` se queda en el tope, 255."
+              },
+              {
+                "line": 4,
+                "vars": {
+                  "d": "None"
+                },
+                "say": "`checked_add` responde `None`: no cabe."
+              },
+              {
+                "line": 5,
+                "hi": "a + 10",
+                "err": "meta sin probar: 250 + 10 < 256",
+                "say": "Con `+` hay que probar que cabe. Es falso, así que esta línea detiene el build."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Escribes `notas[i]` en Rattle. ¿Qué tienes que probar?",
+              "explain": "Indexar deja una meta: el índice es menor que el largo. A cambio, en ejecución no hay revisión.",
+              "options": [
+                "Que `i` está dentro de `notas`",
+                "Que `notas[i]` no es cero",
+                "Que `notas` está ordenada de menor a mayor",
+                "Nada: si está fuera, entra en pánico al correr"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El valor no importa: importa que esa posición exista.",
+                "2": "Leer una posición no pide orden.",
+                "3": "Eso pasa en el dialecto Rust. En Rattle normal, el índice no se revisa al correr."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un programa verificado, ¿qué revisión hace `a + b` al correr?",
+              "explain": "Ya se probó que cabe, así que la suma es solo una suma.",
+              "options": [
+                "Ninguna",
+                "Entra en pánico si se desborda",
+                "Se queda en el máximo del tipo",
+                "Devuelve un `Option`"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso hacen Rust en modo debug y el dialecto Rust de Rattle.",
+                "2": "Para eso hay que pedir `saturating_add`.",
+                "3": "Eso lo hace `checked_add`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuánto da?",
+              "explain": "260 no cabe en un `u8`: `wrapping_add` da la vuelta y queda 260 - 256 = 4.",
+              "code": "250u8.wrapping_add(10)",
+              "answers": [
+                "4"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuánto da?",
+              "explain": "`saturating_add` se queda en el valor más grande del tipo.",
+              "code": "250u8.saturating_add(10)",
+              "answers": [
+                "255"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hay que probar para escribir `total / n` con dos `u32`?",
+              "explain": "Dividir por cero no tiene resultado. Con enteros sin signo, eso es lo único que hay que descartar.",
+              "options": [
+                "Que `n` no es cero",
+                "Que `total` es múltiplo de `n`",
+                "Que `n` es menor que `total`",
+                "Que `total` no es cero"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La división entera descarta el resto: no tiene que ser exacta.",
+                "2": "Si `n` es mayor, da 0, y es un resultado válido.",
+                "3": "`0 / n` da 0 sin problema. El que no puede ser cero es el divisor."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un contador que después de 255 vuelve a 0. Completa el método.",
+              "explain": "`wrapping_add` da la vuelta y no deja ninguna meta sobre el desborde.",
+              "code": "fn siguiente(n: u8) -> u8 {\n    n.___(1)\n}",
+              "answers": [
+                "wrapping_add"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un archivo `.rs` de un proyecto de Rattle, `v[9]` se ejecuta con un `v` de 3 elementos. ¿Qué pasa?",
+              "explain": "Los archivos `.rs` usan el dialecto Rust: un índice malo y un desborde entran en pánico.",
+              "options": [
+                "Entra en pánico",
+                "El build no lo acepta",
+                "Lee memoria ajena",
+                "Devuelve 0"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En el dialecto Rust el índice se revisa al correr, así que no queda como meta.",
+                "2": "El dialecto sigue siendo seguro: revisa antes de leer.",
+                "3": "Ningún lenguaje de la familia inventa un valor ahí."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "El build no acepta esta función. ¿Qué línea deja una meta que no se puede probar?",
+              "explain": "`a + b` se hace en `u8`: con 200 y 200 da 400, que no cabe. Falta un `requires` que lo descarte, o sumar en un tipo más grande.",
+              "hint": "Prueba con a = 200 y b = 200.",
+              "code": [
+                "#[total]",
+                "pub fn promedio(a: u8, b: u8) -> u8",
+                "    ensures { result ≡ (a + b) / 2 }",
+                "{",
+                "    (a + b) / 2",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "En una cláusula los números son matemáticos: ahí 400 no es problema."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que devolver la primera nota, pero el build falla: con una sola nota, el índice queda fuera. Arregla la línea.",
+              "explain": "Los índices parten en 0. Con `0 < length notas.now` se puede probar que el 0 está dentro, pero no que lo esté el 1.",
+              "code": [
+                "#[total]",
+                "pub fn primera(notas: &[u8]) -> u8",
+                "    requires { 0 < length notas.now }",
+                "{",
+                "    notas[1]",
+                "}"
+              ],
+              "answer": 4,
+              "answers": [
+                "notas[0]",
+                "return notas[0];",
+                "return notas[0]"
+              ],
+              "lineFeedback": {
+                "2": "El contrato pide una lista con al menos una nota: alcanza para leer la primera."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "La bomba enfría el reactor y necesita una potencia de 250 o más. ¿Qué método deja a Peuco a salvo?",
+              "explain": "Ninguna de las tres deja una meta, así que el build no te avisa: hay que elegir bien. `saturating_add` se queda en el tope, 255.",
+              "scene": "reactor",
+              "code": "let bomba: u8 = 250;\nlet nueva = bomba.___(10);\nreactor.enfriar(nueva);",
+              "options": [
+                "saturating_add",
+                "wrapping_add",
+                "wrapping_sub"
+              ],
+              "answer": 0,
+              "outputs": [
+                "nueva = 255 → la bomba queda al máximo",
+                "nueva = 4 → dio la vuelta en 256 y la bomba casi se apaga",
+                "nueva = 240 → bajó de 250"
+              ],
+              "feedback": {
+                "1": "260 no cabe en un `u8`: da la vuelta y queda en 4.",
+                "2": "Resta en vez de sumar: 250 - 10 es 240."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-primeros-contratos",
+          "title": "Jefe: primeros contratos",
+          "lesson": "Todo lo del mundo, junto:\n\n- Donde los tipos no alcanzan, Rattle pide una **prueba**. Si falta una, el build falla.\n- `requires` lo demuestra quien llama; `ensures`, la función. Ninguno se ejecuta.\n- En una cláusula los números son matemáticos y `×` es «y».\n- `+`, `-`, `[i]`, `/` y `as` dejan metas: en ejecución no se revisa nada.\n- `wrapping_add`, `saturating_add` y `checked_add` dicen qué hacer si no cabe.\n- En el dialecto Rust (`.rs`), un desborde entra en pánico y `as` recorta.\n\n```rattle\n#[total]\npub fn puntaje(base: u8, bonos: u8) -> u8\n    requires { base + bonos * 10 < 256 }\n    ensures { result ≡ base + bonos * 10 }\n{\n    base + bonos * 10\n}\n```",
+          "demo": {
+            "kind": "code",
+            "code": "fn puntaje(base: u8, bonos: u8) -> u8\n    requires { base + bonos * 10 < 256 }\n    ensures { result ≡ base + bonos * 10 }\n{\n    base + bonos * 10\n}\n\nlet p = puntaje(50, 7);",
+            "steps": [
+              {
+                "line": 5,
+                "hi": "bonos * 10",
+                "say": "El cuerpo multiplica y suma en `u8`: dos metas de «cabe»."
+              },
+              {
+                "line": 2,
+                "say": "El `requires` las responde: si el total no llega a 256, la multiplicación tampoco."
+              },
+              {
+                "line": 3,
+                "say": "El `ensures` dice lo mismo que hace el cuerpo: probado."
+              },
+              {
+                "line": 8,
+                "vars": {
+                  "p": "120"
+                },
+                "say": "Quien llama prueba `50 + 7 * 10 < 256` y sabe que `p` es 120."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una función tiene `requires { 0 < n }`. ¿Qué puede hacer en su cuerpo sin probar nada más sobre `n`?",
+              "explain": "`0 < n` descarta la división por cero, y nada más.",
+              "options": [
+                "Dividir por `n`",
+                "Sumarle 1",
+                "Usarlo como índice",
+                "Multiplicarlo por 2"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`n` puede ser el máximo del tipo: `n + 1` podría no caber.",
+                "2": "Que no sea cero no dice que esté dentro del arreglo.",
+                "3": "Con un `n` grande, `n * 2` no cabe."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "`puntaje` pide `base + bonos * 10 < 256`. Con `base` en 50, ¿cuál es el mayor `bonos` que vale?",
+              "explain": "`50 + 20 * 10 = 250`, que es menor que 256. Con 21 da 260.",
+              "answers": [
+                "20"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime en el dialecto Rust, donde `as` recorta?",
+              "explain": "300 no cabe en un `u8`: `as` deja 300 - 256 = 44. En Rattle normal, `n as u8` pide probar que `n` cabe.",
+              "code": "let n: u32 = 300;\nprintln!(\"{}\", n as u8);",
+              "answers": [
+                "44"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué cláusula falta para que se pueda probar?",
+              "explain": "La función supone que el índice está dentro y quien llama lo demuestra.",
+              "code": "#[total]\npub fn nota(notas: &[u8], i: usize) -> u8\n{\n    notas[i]\n}",
+              "options": [
+                "requires { i < length notas.now }",
+                "requires { i ≤ length notas.now }",
+                "ensures { i < length notas.now }",
+                "requires { 0 < length notas.now }"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si `i` es igual al largo, ya está fuera: el último índice es el largo menos 1.",
+                "2": "Un `ensures` es una promesa al terminar. El índice se usa antes: hay que suponerlo.",
+                "3": "Que haya notas no dice que la posición `i` exista."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`recargar` se queda en 100 como máximo. ¿Qué línea deja una meta que no se puede probar?",
+              "explain": "`nivel` está acotado, pero `extra` no: 100 + 200 no cabe en un `u8`. Con `nivel.saturating_add(extra)` se prueba sin pedir más.",
+              "code": [
+                "#[total]",
+                "pub fn recargar(nivel: u8, extra: u8) -> u8",
+                "    requires { nivel ≤ 100 }",
+                "    ensures { result ≤ 100 }",
+                "{",
+                "    let nuevo = nivel + extra;",
+                "    if nuevo > 100 { 100 } else { nuevo }",
+                "}"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "2": "Está bien, aunque no alcanza: no dice nada de `extra`.",
+                "6": "El `if` cumple el `ensures`: ninguna rama pasa de 100."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la función con su contrato: primero lo que supone, después lo que promete.",
+              "explain": "Con `n < 255`, `n + 1` cabe en un `u8`, y el resultado es justo lo que se promete.",
+              "lines": [
+                "#[total]",
+                "pub fn siguiente(n: u8) -> u8",
+                "    requires { n < 255 }",
+                "    ensures { result ≡ n + 1 }",
+                "{",
+                "    n + 1",
+                "}"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que devolver el doble, pero el build falla: con `n` en 200, el doble no cabe en un `u8`. Arregla la línea para aceptar todos los `n` que sí caben.",
+              "explain": "`127 * 2 = 254` cabe y `128 * 2 = 256` ya no. Todo `u8` es menor que 256, así que el contrato original no pedía nada.",
+              "code": [
+                "#[total]",
+                "pub fn doble(n: u8) -> u8",
+                "    requires { n < 256 }",
+                "    ensures { result ≡ n * 2 }",
+                "{",
+                "    n * 2",
+                "}"
+              ],
+              "answer": 2,
+              "answers": [
+                "requires { n < 128 }",
+                "requires { n * 2 < 256 }",
+                "requires { 2 * n < 256 }",
+                "requires { n + n < 256 }",
+                "requires { n ≤ 127 }",
+                "requires { n * 2 ≤ 255 }",
+                "requires { 128 > n }"
+              ],
+              "lineFeedback": {
+                "3": "Lo prometido está bien: es el doble.",
+                "5": "La cuenta está bien, si el número cabe."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un proyecto entero en el dialecto Rust pasa el build sin un solo contrato. ¿Qué quedó probado?",
+              "explain": "Sin contratos se prueba que es seguro. Que termine, que no entre en pánico y que dé lo correcto hay que pedirlo.",
+              "options": [
+                "Que la memoria está segura",
+                "Que nunca entra en pánico",
+                "Que siempre termina",
+                "Que da el resultado correcto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En el dialecto, un desborde o un índice malo entran en pánico, y el build lo permite.",
+                "2": "Sin `#[total]`, puede correr para siempre.",
+                "3": "Nadie dijo cuál es el resultado correcto: para eso está `ensures`."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El puente necesita 200 tramos o más y `extender` recibe un `u8`. El código está en el dialecto Rust. ¿Qué va en el hueco?",
+              "explain": "En el dialecto Rust, `as` recorta sin avisar. En Rattle normal, `metros as u8` dejaría una meta falsa y el build te detendría.",
+              "scene": "puente",
+              "code": "let metros: u32 = 300;\npuente.extender(___);",
+              "options": [
+                "metros.min(255) as u8",
+                "metros as u8",
+                "(metros / 2) as u8"
+              ],
+              "answer": 0,
+              "outputs": [
+                "255 tramos → el puente llega",
+                "44 tramos → `as` recortó 300 a 44",
+                "150 tramos → caben, pero no alcanzan"
+              ],
+              "feedback": {
+                "1": "`as` no avisa: 300 - 256 es 44.",
+                "2": "150 sí cabe en un `u8`, pero el puente pide 200."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "contratos-que-dicen-mas",
+      "title": "Contratos que dicen más",
+      "description": "Terminar y no entrar en pánico, el antes y el después de un `&mut`, los tipos lineales, y los invariantes con su modelo.",
+      "levels": [
+        {
+          "id": "total-y-panicos",
+          "title": "Terminar y no entrar en pánico",
+          "lesson": "Una función sin marcas ni cláusulas ya promete algo: no corrompe la memoria y no hace entrada ni salida por su cuenta. Pero puede entrar en pánico o no terminar nunca. Para prometer más, se marca:\n\n- `#[never_panics]`: no entra en pánico.\n- `#[total]`: no entra en pánico **y termina**.\n- `#[unconfined]`: puede leer, escribir y salir del programa. La necesita quien usa `println!`.\n\n```rattle\n#[total]\nfn limitar(n: u8) -> u8 {\n    if n > 100 { 100 } else { n }\n}\n\n#[unconfined]\nfn main() {\n    println!(\"{}\", limitar(130));\n}\n```\n\nLeer un archivo puede esperar para siempre, así que una función `#[total]` no hace entrada ni salida. Con `#![total]` arriba del crate, todas lo son, y `#[partial]` saca a una de la regla.\n\n### Qué es un pánico aquí\n\nRattle no desarma la pila: un pánico **mata el proceso** y no corre ningún destructor. No hay `catch_unwind` que lo atrape.\n\n> Ni `#[total]` descarta todo: un programa verificado todavía puede quedarse sin pila o sin memoria, y ahí aborta.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "f",
+                "label": "fn sin marcas",
+                "x": 0,
+                "y": 0,
+                "w": 1.75
+              },
+              {
+                "id": "np",
+                "label": "#[never_panics]",
+                "x": 0,
+                "y": 1.5,
+                "w": 1.75
+              },
+              {
+                "id": "t",
+                "label": "#[total]",
+                "x": 0,
+                "y": 3,
+                "w": 1.75
+              },
+              {
+                "id": "p",
+                "label": "pánico",
+                "x": 2.5,
+                "y": 0.5,
+                "w": 1.5
+              },
+              {
+                "id": "l",
+                "label": "no terminar",
+                "x": 2.5,
+                "y": 2,
+                "w": 1.5
+              },
+              {
+                "id": "s",
+                "label": "quedarse sin pila",
+                "x": 2.5,
+                "y": 3.5,
+                "w": 1.5
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "f"
+                ],
+                "bad": [
+                  "p",
+                  "l",
+                  "s"
+                ],
+                "say": "Sin marcas, la función cuida la memoria, pero las tres cosas de la derecha pueden pasar."
+              },
+              {
+                "on": [
+                  "np"
+                ],
+                "good": [
+                  "p"
+                ],
+                "bad": [
+                  "l",
+                  "s"
+                ],
+                "say": "`#[never_panics]` descarta el pánico. Un bucle infinito todavía vale."
+              },
+              {
+                "on": [
+                  "t"
+                ],
+                "good": [
+                  "p",
+                  "l"
+                ],
+                "bad": [
+                  "s"
+                ],
+                "say": "`#[total]` descarta el pánico y promete que termina."
+              },
+              {
+                "on": [
+                  "s"
+                ],
+                "bad": [
+                  "s"
+                ],
+                "say": "Quedarse sin pila no lo descarta ninguna marca: ahí el programa aborta."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué promete `#[total]`?",
+              "explain": "`#[total]` son dos promesas: nunca entra en pánico y siempre termina.",
+              "options": [
+                "Que termina y no entra en pánico",
+                "Que devuelve el resultado correcto",
+                "Que se prueba para todas las entradas",
+                "Que no usa memoria del heap"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso lo dice un `ensures`. Una función total puede devolver cualquier cosa.",
+                "2": "Todo lo que Rattle prueba vale para todas las entradas, con marca o sin ella.",
+                "3": "Una función total puede pedir memoria."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una función no lleva marcas ni cláusulas. ¿Qué **no** puede hacer?",
+              "explain": "La memoria segura viene siempre incluida. Lo demás hay que pedirlo.",
+              "options": [
+                "Corromper la memoria",
+                "Entrar en pánico",
+                "Correr para siempre",
+                "Dar un resultado inesperado"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sí puede: para descartarlo está `#[never_panics]`.",
+                "2": "Sí puede: para descartarlo está `#[total]`.",
+                "3": "Sí puede: sin `ensures` no promete nada del resultado."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la marca que deja a `main` usar `println!`.",
+              "explain": "Imprimir es salida, y solo una función `#[unconfined]` puede hacer cualquier entrada o salida.",
+              "code": "#[___]\nfn main() {\n    println!(\"listo\");\n}",
+              "answers": [
+                "unconfined"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "El cuerpo de una función es solo `loop {}`. ¿Qué marca puede llevar?",
+              "explain": "No termina, pero tampoco entra en pánico. `#[never_panics]` solo promete lo segundo.",
+              "options": [
+                "#[never_panics]",
+                "#[total]",
+                "Las dos: #[never_panics] y #[total]",
+                "Ninguna de las dos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`#[total]` promete que termina, y `loop {}` no termina nunca.",
+                "2": "Con `#[total]` no pasa: no termina.",
+                "3": "No entra en pánico, así que `#[never_panics]` es verdad."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un programa de Rattle entra en pánico con un archivo abierto. ¿Qué pasa con los destructores?",
+              "explain": "Un pánico mata el proceso en el acto. Si algo tiene que quedar guardado, guárdalo antes.",
+              "options": [
+                "No corre ninguno",
+                "Corren todos, desde el último",
+                "Corre solo el del archivo",
+                "Corren si hay un `catch_unwind`"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso hace Rust al desarmar la pila. Rattle no la desarma.",
+                "2": "Un pánico mata el proceso ahí mismo, sin excepciones.",
+                "3": "En Rattle no hay cómo atrapar un pánico."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "El crate parte con `#![total]`, pero una función atiende pedidos sin parar. ¿Qué marca la saca de la regla?",
+              "explain": "`#[partial]` cancela el `#![total]` del crate para esa función.",
+              "answers": [
+                "#[partial]",
+                "partial",
+                "[partial]"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué puede cortar igual a una función `#[total]` ya verificada?",
+              "explain": "Ningún contrato descarta quedarse sin pila. Lo dice la propia documentación: por eso también hay que correr el programa.",
+              "options": [
+                "Quedarse sin pila",
+                "Un índice fuera de rango",
+                "Un `unwrap` sobre `None`",
+                "Un bucle sin fin"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es una meta: si pasó el build, no ocurre.",
+                "2": "Eso es un pánico, y `#[total]` los descarta.",
+                "3": "`#[total]` obliga a probar que cada bucle termina."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "El build no acepta esta función. ¿Qué línea contradice su marca?",
+              "explain": "Con `n` en 10 llega al `panic!`, y la marca promete que eso no pasa. Se arregla con `requires { n ≤ 9 }` o devolviendo otra cosa.",
+              "code": [
+                "#[never_panics]",
+                "fn tramo(n: u8) -> u8 {",
+                "    if n > 9 {",
+                "        panic!(\"muy largo\");",
+                "    }",
+                "    n",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "La marca es lo que se quiere prometer. Lo que la rompe está en el cuerpo.",
+                "2": "Comparar no entra en pánico."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Imprime el resultado, pero el build falla: con esa marca, `main` no puede hacer salida. Arregla la línea.",
+              "explain": "Una función total no hace entrada ni salida. `#[unconfined]` la permite, y a cambio ese `main` no puede prometer que termina.",
+              "code": [
+                "#[total]",
+                "fn main() {",
+                "    println!(\"puerta abierta\");",
+                "}"
+              ],
+              "answer": 0,
+              "answers": [
+                "#[unconfined]"
+              ],
+              "lineFeedback": {
+                "2": "Imprimir es lo que se pide."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "Los láseres se apagan cuando la cuenta llega a 0. Parte en 3 y baja de a 2. ¿Qué método deja pasar a Peuco?",
+              "explain": "`saturating_sub` se detiene en 0. Con `#[total]`, las otras dos ni pasarían el build: habría que probar que el bucle termina, y no termina.",
+              "scene": "laser",
+              "code": "let mut n: u8 = 3;\nwhile n != 0 {\n    n = n.___(2);\n}\nlaser.apagar();",
+              "options": [
+                "saturating_sub",
+                "wrapping_sub",
+                "wrapping_add"
+              ],
+              "answer": 0,
+              "outputs": [
+                "n = 3, 1, 0 → láseres apagados",
+                "n = 3, 1, 255, 253, … → da la vuelta y nunca es 0",
+                "n = 3, 5, 7, … 255, 1, … → nunca es 0"
+              ],
+              "feedback": {
+                "1": "1 menos 2 da la vuelta a 255. Desde un impar, restando 2, siempre queda impar.",
+                "2": "Sumar 2 a un impar da siempre un impar, también al dar la vuelta."
+              }
+            }
+          ]
+        },
+        {
+          "id": "old-y-new",
+          "title": "Antes y después: old y new",
+          "lesson": "Si una función cambia algo por referencia, su contrato tiene que hablar de dos momentos:\n\n- Con `&T`, `x.now` es el valor al que apunta.\n- Con `&mut T`, `x.old` es el valor **al llamar** y `x.new`, el valor **cuando termina el préstamo**.\n\n```rattle\n#[total]\npub fn subir(nivel: &mut u8)\n    requires { nivel.old < 255 }\n    ensures { nivel.new ≡ nivel.old + 1 }\n{\n    *nivel += 1;\n}\n```\n\n### Listas\n\nUn `Vec` o un slice se ve como una lista: `length` da su largo, `++` une dos listas y `[ valor ]` es una lista de un elemento. Así, el contrato de `push` cabe en una línea:\n\n```rattle\npub fn push(&mut self, value: T)\n    ensures { self.new ≡ self.old ++ [ value ] }\n```\n\nQuien llama a `push` no solo sabe que hay un elemento más. Sabe también que los de antes siguen ahí, en el mismo orden.\n\n> Un contrato vale por lo que dice, no por lo que quisiste decir. «El largo crece en uno» lo cumple también una función que borra todo y pone ceros.",
+          "demo": {
+            "kind": "code",
+            "code": "let mut cola = Vec::new();\ncola.push(3);\ncola.push(5);\n\npub fn push(&mut self, value: T)\n    ensures { self.new ≡ self.old ++ [ value ] }",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "cola": "[]"
+                },
+                "say": "`cola` parte vacía."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "value": "3",
+                  "self.old": "[]"
+                },
+                "say": "Al llamar a `push`, `self.old` es la lista de ese momento."
+              },
+              {
+                "line": 6,
+                "hi": "self.old ++ [ value ]",
+                "vars": {
+                  "cola": "[3]",
+                  "self.new": "[3]"
+                },
+                "say": "Al terminar, `self.new` es la de antes con el 3 al final."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "value": "5",
+                  "self.new": null,
+                  "self.old": "[3]"
+                },
+                "say": "En la segunda llamada, `self.old` ya es `[3]`."
+              },
+              {
+                "line": 6,
+                "vars": {
+                  "cola": "[3, 5]",
+                  "self.new": "[3, 5]"
+                },
+                "say": "El contrato dice todo: cuál entró, dónde, y que el 3 sigue ahí."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "`nivel` es un `&mut u8`. En una cláusula, ¿cómo se nombra su valor al momento de llamar?",
+              "explain": "Con `&mut`, el valor puede cambiar: `.old` es el de la llamada y `.new`, el del final.",
+              "options": [
+                "nivel.old",
+                "nivel.now",
+                "nivel.new",
+                "*nivel"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`.now` es de las referencias `&`, que no cambian lo que miran.",
+                "2": "Ese es el valor cuando termina el préstamo.",
+                "3": "Así se lee en el código. En una cláusula hay que decir de qué momento se habla."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: `bajar` deja el nivel en uno menos.",
+              "explain": "`nivel.new` es el valor cuando termina el préstamo, después de que la función lo cambió.",
+              "code": "pub fn bajar(nivel: &mut u8)\n    requires { 0 < nivel.old }\n    ensures { nivel.___ ≡ nivel.old - 1 }\n{\n    *nivel -= 1;\n}",
+              "answers": [
+                "new"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "`notas` es un `&[u8]`. Completa el contrato.",
+              "explain": "Con `&` nadie cambia el valor mientras dura el préstamo: hay un solo momento, `.now`.",
+              "code": "pub fn cuantas(notas: &[u8]) -> usize\n    ensures { result ≡ length notas.___ }\n{\n    notas.len()\n}",
+              "answers": [
+                "now"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "`cola.old` es la lista `[3, 5]` y se llama a `cola.push(8)`. ¿Cuál es `cola.new`?",
+              "explain": "`++` une dos listas: la de antes y `[ 8 ]`.",
+              "options": [
+                "[3, 5, 8]",
+                "[8, 3, 5]",
+                "[3, 5]",
+                "[8]"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es `self.old ++ [ value ]`: lo nuevo va después de lo que había.",
+                "2": "Eso es `.old`. `.new` es la lista después del `push`.",
+                "3": "`push` agrega: los de antes siguen ahí."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un `push` promete solo `length self.new ≡ length self.old + 1`. ¿Qué queda sin prometer?",
+              "explain": "Una función que borra todo y rellena con ceros también cumple ese contrato. Mejor decir cuál es la lista.",
+              "options": [
+                "Que los de antes siguen ahí",
+                "Que la lista crece",
+                "Que la lista no queda vacía",
+                "Que la memoria está segura"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sí lo dice: el largo sube en uno.",
+                "2": "Sí se sabe: un largo que sube en uno es al menos 1.",
+                "3": "Eso viene siempre incluido en una función verificada."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`vaciar` deja el nivel en 0. ¿Qué línea del contrato está mal?",
+              "explain": "Promete que el nivel **ya era** 0 al llamar, y eso no depende de la función. Lo que deja en 0 es `nivel.new`.",
+              "code": [
+                "#[total]",
+                "pub fn vaciar(nivel: &mut u8)",
+                "    ensures { nivel.old ≡ 0 }",
+                "{",
+                "    *nivel = 0;",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "4": "Esa línea hace lo que se pide."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena `cambiar`, que intercambia dos valores.",
+              "explain": "Hay que guardar el valor de `a` antes de pisarlo. El contrato lo dice sin contar el cómo: cada uno termina con el valor que tenía el otro.",
+              "lines": [
+                "#[total]",
+                "pub fn cambiar(a: &mut u8, b: &mut u8)",
+                "    ensures { (a.new ≡ b.old) × (b.new ≡ a.old) }",
+                "{",
+                "    let antes = *a;",
+                "    *a = *b;",
+                "    *b = antes;",
+                "}"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que dejar el doble del valor, pero el build falla: con 5 deja 7. Arregla la línea.",
+              "explain": "`+= 2` suma dos; el contrato pide multiplicar por dos. Como `n.old` es menor que 128, el doble cabe.",
+              "code": [
+                "#[total]",
+                "pub fn duplicar(n: &mut u8)",
+                "    requires { n.old < 128 }",
+                "    ensures { n.new ≡ n.old * 2 }",
+                "{",
+                "    *n += 2;",
+                "}"
+              ],
+              "answer": 5,
+              "answers": [
+                "*n *= 2;",
+                "*n = *n * 2;",
+                "*n += *n;",
+                "*n = *n + *n;",
+                "*n = 2 * *n;",
+                "*n *= 2",
+                "*n = *n * 2"
+              ],
+              "lineFeedback": {
+                "2": "Con 128 o más, el doble no cabría: esta condición hace falta.",
+                "3": "Promete el doble, que es lo que se pide."
+              }
+            }
+          ]
+        },
+        {
+          "id": "lineales-y-drop",
+          "title": "Tipos lineales y Drop",
+          "lesson": "En Rust, un valor que sale de su alcance se suelta solo. En Rattle eso **hay que pedirlo**. Hay tres clases de tipos:\n\n- **Lineal** (lo normal): hay que consumir el valor exactamente una vez. Dejarlo salir de alcance es un error.\n- `Drop`: puede salir de alcance, y ahí se suelta. Es lo de Rust.\n- `Copy`: puede salir de alcance y también duplicarse. No tiene destructor.\n\n```rattle\nstruct Boleto {\n    asiento: u8,\n}\n\nfn usar(boleto: Boleto) -> u8 {\n    let Boleto { asiento } = boleto;\n    asiento\n}\n```\n\n`Boleto` es lineal: `usar` lo consume con un patrón que nombra **todos** sus campos. Olvidar un boleto no compila, y es útil para lo que no se puede dejar a medias, como un permiso o una transacción.\n\nPara el trato de siempre, basta con derivarlo:\n\n```rattle\n#[derive(Drop)]\nstruct Pausa {\n    activa: bool,\n}\n```\n\nUn parámetro de tipo también es lineal: si el código genérico suelta un `T`, pide `T: Drop`.\n\n> Lineal no quiere decir «sin fugas»: un ciclo de `Rc` todavía puede guardar un valor para siempre.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "b",
+                "label": "Boleto (lineal)",
+                "x": 0,
+                "y": 0,
+                "w": 1.75
+              },
+              {
+                "id": "p",
+                "label": "Pausa: Drop",
+                "x": 0,
+                "y": 2,
+                "w": 1.75
+              },
+              {
+                "id": "u",
+                "label": "u8: Copy",
+                "x": 0,
+                "y": 4,
+                "w": 1.75
+              },
+              {
+                "id": "fin",
+                "label": "fin del alcance",
+                "x": 2.5,
+                "y": 2,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "e",
+                "label": "error: falta consumirlo",
+                "x": 2.25,
+                "y": 0,
+                "w": 1.75,
+                "hidden": true
+              },
+              {
+                "id": "s",
+                "label": "se suelta solo",
+                "x": 2.5,
+                "y": 4,
+                "w": 1.5,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "b",
+                  "p",
+                  "u"
+                ],
+                "say": "Tres valores en la misma función: un `Boleto` lineal, una `Pausa` con `Drop` y un `u8`."
+              },
+              {
+                "show": [
+                  "fin"
+                ],
+                "on": [
+                  "fin"
+                ],
+                "say": "La función termina y nadie los usó."
+              },
+              {
+                "show": [
+                  "s"
+                ],
+                "good": [
+                  "p",
+                  "u",
+                  "s"
+                ],
+                "say": "`Pausa` tiene `Drop` y `u8` es `Copy`: pueden salir de alcance."
+              },
+              {
+                "show": [
+                  "e"
+                ],
+                "bad": [
+                  "b",
+                  "e"
+                ],
+                "say": "El `Boleto` es lineal: el compilador se niega hasta que alguien lo consuma."
+              },
+              {
+                "set": {
+                  "b": "Boleto { asiento }"
+                },
+                "hide": [
+                  "e"
+                ],
+                "good": [
+                  "b"
+                ],
+                "say": "Un patrón con todos sus campos lo consume, y ahora sí compila."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Declaras un `struct` sin derivar nada. ¿Qué pasa si un valor suyo sale de alcance sin usarse?",
+              "explain": "Un tipo es lineal si no dices otra cosa: hay que consumirlo exactamente una vez.",
+              "options": [
+                "No compila",
+                "Se suelta solo",
+                "Se fuga sin aviso",
+                "Entra en pánico"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasa en Rust. En Rattle hace falta `#[derive(Drop)]`.",
+                "2": "El compilador lo ve y lo rechaza.",
+                "3": "Se sabe al compilar: el programa no llega a correr."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `Pausa` se suelte sola al salir de alcance, como en Rust.",
+              "explain": "Derivar `Drop` le da el comportamiento de siempre de Rust.",
+              "code": "#[derive(___)]\nstruct Pausa {\n    activa: bool,\n}",
+              "answers": [
+                "Drop"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cómo se consume un `Boleto` lineal?",
+              "explain": "`let Boleto { asiento } = boleto;` lo desarma: el boleto ya no existe y quedan sus partes. También sirve pasárselo a alguien que lo consuma.",
+              "options": [
+                "Con un patrón que nombra todos sus campos",
+                "Leyendo uno de sus campos con un punto",
+                "Prestándolo con `&` a otra función",
+                "Poniendo su variable en `_` al final de la función"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Leer `boleto.asiento` mira el valor, no lo consume entero.",
+                "2": "Un préstamo se devuelve: el boleto sigue siendo tuyo.",
+                "3": "Dejarlo de lado es justo lo que un tipo lineal no permite."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué tipos se pueden duplicar libremente y no tienen destructor? Los que implementan ___.",
+              "explain": "Un `Copy`, como un `u8`, se copia byte a byte. Por eso no puede tener destructor: correría una vez por copia.",
+              "answers": [
+                "Copy"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "No compila: `Viaje` no puede derivar `Drop`. ¿Qué línea lo impide?",
+              "explain": "Soltar un `Viaje` suelta sus campos, y `Boleto` es lineal: no se puede soltar. O `Boleto` también deriva `Drop`, o `Viaje` queda lineal.",
+              "code": [
+                "struct Boleto {",
+                "    asiento: u8,",
+                "}",
+                "",
+                "#[derive(Drop)]",
+                "struct Viaje {",
+                "    boleto: Boleto,",
+                "    minutos: u32,",
+                "}"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "4": "Pide que `Viaje` se pueda soltar. Lo que lo impide es uno de sus campos.",
+                "7": "Un `u32` es `Copy`: no estorba."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la función que consume el boleto y devuelve su asiento.",
+              "explain": "El patrón desarma el `Boleto` y deja `asiento`, que es un `u8` y se devuelve.",
+              "lines": [
+                "fn usar(boleto: Boleto) -> u8 {",
+                "    let Boleto { asiento } = boleto;",
+                "    asiento",
+                "}"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Devuelve `a` y descarta `b`, para cualquier tipo que se pueda soltar. No compila, porque `T` es lineal. Arregla la línea.",
+              "explain": "`b` sale de alcance, así que `T` tiene que poder soltarse: `T: Drop`.",
+              "hint": "¿Qué le pasa a `b` al terminar la función?",
+              "code": [
+                "fn elegir<T>(a: T, b: T) -> T {",
+                "    a",
+                "}"
+              ],
+              "answer": 0,
+              "answers": [
+                "fn elegir<T: Drop>(a: T, b: T) -> T {",
+                "fn elegir<T>(a: T, b: T) -> T where T: Drop {"
+              ],
+              "lineFeedback": {
+                "1": "Devolver `a` lo consume. El que queda sin consumir es `b`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué **no** garantiza que un tipo sea lineal?",
+              "explain": "Código seguro puede dejar un valor lineal en un ciclo de `Rc` o en un static, y ahí se queda.",
+              "options": [
+                "Que nunca se fugue",
+                "Que no se use dos veces",
+                "Que no salga de alcance olvidado",
+                "Que no se pueda duplicar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sí lo garantiza: se consume una sola vez.",
+                "2": "Sí lo garantiza: el compilador lo rechaza.",
+                "3": "Sí: para copiarlo tendría que ser `Copy`."
+              }
+            }
+          ]
+        },
+        {
+          "id": "invariantes-y-modelos",
+          "title": "Invariantes y modelos",
+          "lesson": "Los tipos también tienen contrato. Un **invariante** es algo que siempre se cumple, y se escribe como un campo `ghost`:\n\n```rattle\n#[derive(Drop)]\npub struct Bateria {\n    carga: u8,\n    ghost tope: { carga ≤ 100 },\n}\n```\n\nUn campo `ghost` solo existe en las pruebas: no ocupa lugar ni corre. El código que crea o cambia una `Bateria` demuestra `tope`; el que recibe una lo da por hecho.\n\nUn **modelo** dice cómo se ve el tipo en los contratos. Aquí, como un número:\n\n```rattle\nimpl Model for Bateria {\n    ghost Value = { ℕ };\n    ghost Bateria = { λ carga. carga };\n}\n\nimpl Bateria {\n    #[total]\n    pub fn cargar(&mut self, mas: u8)\n        requires { self.old + mas ≤ 100 }\n        ensures { self.new ≡ self.old + mas }\n    {\n        self.carga += mas;\n    }\n}\n```\n\n`λ carga. carga` es como la closure `|carga| carga`: toma los campos y devuelve el valor del modelo. Gracias a eso el contrato dice `self.new`, sin nombrar un campo privado.\n\n> Si mañana guardas la carga de otra forma, cambias el modelo, y los contratos y quien los usa siguen igual.",
+          "demo": {
+            "kind": "code",
+            "code": "pub struct Bateria {\n    carga: u8,\n    ghost tope: { carga ≤ 100 },\n}\n\nlet mut b = Bateria { carga: 0 };\nb.cargar(60);\nb.cargar(70);",
+            "steps": [
+              {
+                "line": 3,
+                "hi": "carga ≤ 100",
+                "say": "`tope` es el invariante: vale para toda `Bateria`, siempre."
+              },
+              {
+                "line": 6,
+                "vars": {
+                  "b": "0"
+                },
+                "say": "Al crearla hay que probarlo: `0 ≤ 100`. El modelo la muestra como el número 0."
+              },
+              {
+                "line": 7,
+                "vars": {
+                  "b": "60"
+                },
+                "say": "`cargar(60)` pide `0 + 60 ≤ 100`: se cumple."
+              },
+              {
+                "line": 8,
+                "err": "meta sin probar: 60 + 70 ≤ 100",
+                "say": "`cargar(70)` rompería el invariante: 130 pasa de 100, y el build falla."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuánto ocupa en memoria un campo `ghost`?",
+              "explain": "Lo `ghost` solo existe en las pruebas. El programa que corre no lo tiene.",
+              "options": [
+                "Nada",
+                "Un byte, para saber si se cumple",
+                "Lo mismo que el campo que menciona",
+                "Un puntero a la prueba"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No se guarda si se cumple: está demostrado.",
+                "2": "No copia el campo: solo habla de él en las pruebas.",
+                "3": "Las pruebas se revisan al construir y no llegan al ejecutable."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el invariante de `Termo`.",
+              "explain": "Un campo `ghost` declara el invariante del tipo.",
+              "code": "pub struct Termo {\n    grados: u8,\n    ___ limite: { grados ≤ 90 },\n}",
+              "answers": [
+                "ghost"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Quién tiene que demostrar el invariante de `Bateria`?",
+              "explain": "Se demuestra donde podría romperse, al crear y al cambiar, y se usa gratis en todo lo demás.",
+              "options": [
+                "El código que la crea o la cambia",
+                "El código que la recibe prestada con `&`",
+                "El destructor, justo antes de soltarla",
+                "Nadie: `ghost` es una nota para quien lee"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese lo puede dar por hecho: es la gracia del invariante.",
+                "2": "El invariante vale durante toda su vida, no solo al final.",
+                "3": "Es una obligación de verdad: si no se prueba, el build falla."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una función recibe un `&Bateria`. ¿Qué sabe sin revisar nada?",
+              "explain": "Quien tiene un valor del tipo puede usar su invariante.",
+              "options": [
+                "Que su carga no pasa de 100",
+                "Que su carga no es 0",
+                "Que nadie la ha cambiado",
+                "Su carga exacta"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El invariante no lo dice: una batería puede estar vacía.",
+                "2": "Pudo cambiar muchas veces. Lo que se mantiene es el invariante.",
+                "3": "Sabe un límite, no el valor."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Para qué sirve un `impl Model`?",
+              "explain": "Con el modelo, los contratos hablan del valor que importa, como un número o una lista, y no de los campos privados.",
+              "options": [
+                "Decir cómo ven el tipo los contratos",
+                "Guardar una copia del valor para los tests",
+                "Elegir cómo se ordenan los campos en memoria",
+                "Convertir el tipo en número al correr"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No guarda nada: solo existe en las pruebas.",
+                "2": "Eso es cosa del compilador y de `repr`.",
+                "3": "No genera código: un modelo no se ejecuta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un `Par { a: 3, b: 4 }` tiene este modelo. ¿Qué número ven los contratos?",
+              "explain": "La `λ` toma los campos en orden, `a` y `b`, y devuelve `a + b`: 3 + 4.",
+              "code": "impl Model for Par {\n    ghost Value = { ℕ };\n    ghost Par = { λ a b. a + b };\n}",
+              "answers": [
+                "7"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El invariante de `Bateria` es `carga ≤ 100`. ¿Qué línea de `cargar` lo deja romperse?",
+              "explain": "Con 60 y 90 da 150: cabe en un `u8`, pero pasa de 100. Hay que pedir `self.old + mas ≤ 100`.",
+              "code": [
+                "#[total]",
+                "pub fn cargar(&mut self, mas: u8)",
+                "    requires { self.old + mas < 256 }",
+                "    ensures { self.new ≡ self.old + mas }",
+                "{",
+                "    self.carga += mas;",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Dice bien lo que hace la función.",
+                "5": "Sumar es lo que se pide. Falta acotar cuánto."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena `gastar_todo`, que vacía la batería y devuelve lo que había.",
+              "explain": "Se guarda la carga antes de ponerla en 0. Con el modelo, `self.old` y `self.new` son números.",
+              "lines": [
+                "pub fn gastar_todo(&mut self) -> u8",
+                "    ensures { (self.new ≡ 0) × (result ≡ self.old) }",
+                "{",
+                "    let antes = self.carga;",
+                "    self.carga = 0;",
+                "    antes",
+                "}"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "`llena` tiene que crear una batería cargada al máximo que permite el invariante, pero el build falla. Arregla la línea.",
+              "explain": "255 es el máximo de un `u8`, pero el invariante `carga ≤ 100` manda. Con 100 se cumplen el invariante y el `ensures`.",
+              "code": [
+                "pub fn llena() -> Bateria",
+                "    ensures { result ≡ 100 }",
+                "{",
+                "    Bateria { carga: 255 }",
+                "}"
+              ],
+              "answer": 3,
+              "answers": [
+                "Bateria { carga: 100 }",
+                "return Bateria { carga: 100 };",
+                "Bateria { carga: 100u8 }"
+              ],
+              "lineFeedback": {
+                "1": "Promete el máximo que deja el invariante: está bien."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-contratos-que-dicen-mas",
+          "title": "Jefe: contratos que dicen más",
+          "lesson": "Todo lo del mundo, junto:\n\n- `#[never_panics]` descarta el pánico; `#[total]`, además, promete que termina; `#[unconfined]` deja imprimir.\n- `x.now` para `&`; `x.old` y `x.new` para `&mut`.\n- Un tipo es **lineal** hasta que deriva `Drop` o `Copy`.\n- Un campo `ghost` es el **invariante** del tipo; un `impl Model`, cómo lo ven los contratos.\n\n```rattle\n#[derive(Drop)]\npub struct Cupo {\n    libres: u8,\n    ghost maximo: { libres ≤ 20 },\n}\n\nimpl Model for Cupo {\n    ghost Value = { ℕ };\n    ghost Cupo = { λ libres. libres };\n}\n\nimpl Cupo {\n    #[total]\n    pub fn tomar(&mut self)\n        requires { 0 < self.old }\n        ensures { self.new ≡ self.old - 1 }\n    {\n        self.libres -= 1;\n    }\n}\n```",
+          "demo": {
+            "kind": "code",
+            "code": "pub fn tomar(&mut self)\n    requires { 0 < self.old }\n    ensures { self.new ≡ self.old - 1 }\n{\n    self.libres -= 1;\n}",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "self.old": "20"
+                },
+                "say": "`self` llega con 20 cupos: `self.old` es 20."
+              },
+              {
+                "line": 2,
+                "say": "`0 < 20` se cumple, así que la resta no baja de 0."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "self.new": "19"
+                },
+                "say": "La función cambia el campo: `self.new` es 19."
+              },
+              {
+                "line": 3,
+                "say": "`19 ≡ 20 - 1`: el `ensures` se cumple."
+              },
+              {
+                "line": 6,
+                "say": "Y `19 ≤ 20`: el invariante de `Cupo` sigue en pie."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué marca le falta a una función para prometer que siempre termina?",
+              "explain": "`#[total]` promete dos cosas: no entra en pánico y termina.",
+              "options": [
+                "#[total]",
+                "#[never_panics]",
+                "#[partial]",
+                "#[unconfined]"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Descarta el pánico, pero deja correr para siempre.",
+                "2": "Es al revés: saca a una función del `#![total]` del crate.",
+                "3": "Esa permite entrada y salida. No promete nada."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "`Cupo` está en 20 y se llama a `tomar` tres veces. ¿Cuánto es `self.old` en la tercera llamada?",
+              "explain": "`self.old` es el valor al llamar: 20 en la primera, 19 en la segunda y 18 en la tercera.",
+              "answers": [
+                "18"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué `tomar` no necesita probar nada nuevo sobre `libres ≤ 20`?",
+              "explain": "La meta del invariante sigue ahí, pero sale sola: si valía `libres ≤ 20`, uno menos también vale.",
+              "options": [
+                "Porque restar no sube el valor",
+                "Porque un método no tiene que cuidar el invariante",
+                "Porque el `requires` ya dice que es menor o igual a 20",
+                "Porque los campos `ghost` se revisan al soltar el valor"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Todo el que cambia el valor lo tiene que demostrar.",
+                "2": "El `requires` solo dice que queda al menos uno.",
+                "3": "No se revisan al correr: se demuestran al construir."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "El build falla. ¿Qué línea tiene el problema?",
+              "explain": "`Llave` es lineal y `abrir` la recibe por valor, pero no la consume. Recibe un `&Llave`, desarma la llave con un patrón, o deriva `Drop`.",
+              "code": [
+                "struct Llave {",
+                "    puerta: u8,",
+                "}",
+                "",
+                "#[total]",
+                "fn abrir(llave: Llave, clave: u8) -> bool {",
+                "    clave == 7",
+                "}"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "4": "Es total: no entra en pánico y termina.",
+                "6": "Comparar está bien. Mira qué pasa con los parámetros al terminar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el contrato de una función que recibe `cola: &mut Vec<u8>` y la deja vacía.",
+              "explain": "Lo que queda vacío es la lista al terminar el préstamo: `cola.new`.",
+              "code": "ensures { length cola.___ ≡ 0 }",
+              "answers": [
+                "new"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el método `devolver`, que libera un cupo.",
+              "explain": "Con `self.old < 20`, el nuevo valor es a lo más 20: se cumplen el invariante y el tipo.",
+              "lines": [
+                "#[total]",
+                "pub fn devolver(&mut self)",
+                "    requires { self.old < 20 }",
+                "    ensures { self.new ≡ self.old + 1 }",
+                "{",
+                "    self.libres += 1;",
+                "}"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un `ordenar(xs: &mut Vec<u32>)` promete solo que `xs.new` está ordenada. ¿Qué cuerpo tramposo lo cumple?",
+              "explain": "Una lista vacía está ordenada. Falta prometer que `xs.new` tiene los mismos elementos que `xs.old`.",
+              "options": [
+                "Uno que vacía la lista",
+                "Uno que no hace nada",
+                "Uno que la da vuelta",
+                "Uno que no termina, aunque sea `#[total]`"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si la lista llega desordenada, no hacer nada no cumple.",
+                "2": "Dar vuelta una lista desordenada no la ordena.",
+                "3": "`#[total]` obliga a terminar."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`agregar` tiene que sumar los puntos al total, pero el build falla: con 10 y 5, deja 5. Arregla la línea.",
+              "explain": "`=` pisa el valor y `+=` le suma. En una cláusula, `^` es potencia: `2 ^ 32` es el primer número que no cabe en un `u32`.",
+              "code": [
+                "#[total]",
+                "pub fn agregar(total: &mut u32, puntos: u8)",
+                "    requires { total.old + puntos < 2 ^ 32 }",
+                "    ensures { total.new ≡ total.old + puntos }",
+                "{",
+                "    *total = puntos as u32;",
+                "}"
+              ],
+              "answer": 5,
+              "answers": [
+                "*total += puntos as u32;",
+                "*total = *total + puntos as u32;",
+                "*total = puntos as u32 + *total;",
+                "*total += u32::from(puntos);",
+                "*total = *total + (puntos as u32);",
+                "*total += (puntos as u32);",
+                "*total = (puntos as u32) + *total;"
+              ],
+              "lineFeedback": {
+                "2": "Hace falta para que la suma quepa en un `u32`.",
+                "3": "Promete la suma, que es lo que se pide."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pruebas",
+      "title": "Pruebas",
+      "description": "Specs en AnTT, metas y tácticas, invariantes y medidas de bucles, y qué queda garantizado de verdad.",
+      "levels": [
+        {
+          "id": "specs-en-antt",
+          "title": "El vocabulario: specs en AnTT",
+          "lesson": "Un contrato no puede llamar a funciones de Rattle. Si necesitas hablar de «la suma de la lista», la defines en `specs/Lib.antt`, en AnTT:\n\n```antt\nfrom Prim.Native.Nat use ℕ, ◌+◌\nfrom std.List use List, [], ◌∷◌\n\nabbrev pub suma : List ℕ → ℕ\nsuma [] = 0\nsuma (x ∷ resto) = x + suma resto\n```\n\nPrimero los `use`: AnTT no trae nada por omisión, ni siquiera `ℕ` (los naturales) o `+`. Después el tipo: `suma` toma una lista de naturales y devuelve un natural. Y un caso por línea: la lista vacía, y un elemento `x` seguido del `resto`.\n\nEn el contrato se usa como `specs.suma`, y los argumentos van **sin paréntesis ni comas**:\n\n```rattle\nensures { result ≡ specs.suma notas.now }\n```\n\nDos cosas más:\n\n- `cond c a b` es el `if`: si `c` es verdadero vale `a`, y si no, `b`. `ltb x y` pregunta si `x` es menor que `y`.\n- `abbrev` deja que las pruebas vean la definición por dentro.\n\n> En los naturales de AnTT, `3 - 5` es 0 y dividir por 0 da 0. No es un error, así que un contrato puede decir menos de lo que crees.",
+          "demo": {
+            "kind": "code",
+            "syntax": "antt",
+            "code": "suma [] = 0\nsuma (x ∷ resto) = x + suma resto\n\nsuma [ 2, 3, 4 ]",
+            "steps": [
+              {
+                "line": 4,
+                "vars": {
+                  "lista": "[2, 3, 4]"
+                },
+                "say": "Se pide la suma de `[ 2, 3, 4 ]`."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "x": "2",
+                  "resto": "[3, 4]"
+                },
+                "say": "No está vacía: calza el segundo caso. Es 2 más la suma del resto."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "x": "3",
+                  "resto": "[4]"
+                },
+                "say": "Otra vez: 2 + 3 más la suma de `[ 4 ]`."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "x": "4",
+                  "resto": "[]"
+                },
+                "say": "Y otra: 2 + 3 + 4 más la suma de la lista vacía."
+              },
+              {
+                "line": 1,
+                "hi": "0",
+                "vars": {
+                  "x": null,
+                  "resto": null
+                },
+                "out": "9",
+                "say": "La lista vacía suma 0. El total es 9."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Cuánto vale `altas 5 [ 3, 8, 5, 9 ]`?",
+              "explain": "Cuenta los que son mayores que 5: el 8 y el 9. El 5 no cuenta, porque `ltb 5 5` es falso.",
+              "code": "altas _ [] = 0\naltas tope (x ∷ resto) =\n    cond (ltb tope x) 1 0 + altas tope resto",
+              "answers": [
+                "2"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cómo se escribe en una cláusula lo que en Rust sería `specs::mayor(x, y)`?",
+              "explain": "En AnTT los argumentos van separados por espacios, sin paréntesis ni comas.",
+              "options": [
+                "specs.mayor x y",
+                "specs.mayor(x, y)",
+                "specs::mayor x y",
+                "mayor[x, y]"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Así le pasarías un solo argumento: el par `(x, y)`.",
+                "2": "En AnTT se entra a un módulo con un punto.",
+                "3": "Los corchetes son para listas."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuánto vale?",
+              "explain": "`ltb 3 8` es verdadero, porque 3 es menor que 8: `cond` toma la primera opción.",
+              "code": "cond (ltb 3 8) 1 2",
+              "answers": [
+                "1"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "En los naturales de AnTT, ¿cuánto es `3 - 5`?",
+              "explain": "No hay naturales negativos: la resta se detiene en 0. Por eso `result ≡ a - b` promete 0 cuando `b` es mayor.",
+              "answers": [
+                "0",
+                "cero"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué logra `abbrev` delante de una definición?",
+              "explain": "Sin `abbrev`, una definición queda cerrada y una prueba no sabe qué hay detrás del nombre.",
+              "options": [
+                "Que las pruebas la vean por dentro",
+                "Que se pueda usar en otros archivos",
+                "Que se calcule más rápido al correr",
+                "Que se pueda escribir abreviada, por su inicial"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso lo hace `pub`.",
+                "2": "Las specs no corren nunca.",
+                "3": "El nombre se escribe entero. Lo que se abrevia es la definición."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`specs/Lib.antt` usa `ℕ` y no tiene ninguna línea `use`. ¿Qué pasa?",
+              "explain": "Un archivo de AnTT importa todo lo que usa, también `ℕ`, `≡` y `<`. Es el error más común al empezar.",
+              "options": [
+                "No encuentra `ℕ`",
+                "Nada: `ℕ` viene incluido",
+                "Lo busca solo en la biblioteca",
+                "Usa `u64` en su lugar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Viene incluido en las cláusulas, no en los archivos de `specs/`.",
+                "2": "A lo más sugiere la línea que falta: escribirla te toca a ti.",
+                "3": "AnTT no conoce los tipos de Rattle."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`altas` cuenta los números mayores que `tope`, pero siempre da uno de más. ¿Qué línea está mal?",
+              "explain": "Una lista vacía no tiene números mayores que nada: ese caso vale 0. Como toda lista termina en la vacía, el error se suma una vez siempre.",
+              "code": [
+                "abbrev pub altas : ℕ → List ℕ → ℕ",
+                "altas _ [] = 1",
+                "altas tope (x ∷ resto) = cond (ltb tope x) 1 0 + altas tope resto"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Toma un tope y una lista, y devuelve cuántos: está bien.",
+                "2": "Suma 1 si `x` pasa el tope, y sigue con el resto: está bien."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el caso de la lista vacía de `largo`, que cuenta los elementos.",
+              "explain": "Sin elementos, el largo es 0. El segundo caso suma 1 por cada uno.",
+              "code": "largo [] = ___\nlargo (_ ∷ resto) = 1 + largo resto",
+              "answers": [
+                "0"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "`menor` tiene que dar el más chico de los dos, pero `menor 7 4` da 7. Arregla la línea.",
+              "explain": "Si `x` es menor que `y`, la respuesta es `x`: va primero en `cond`. Como estaba, daba el mayor.",
+              "code": [
+                "abbrev pub menor : ℕ → ℕ → ℕ",
+                "menor x y = cond (ltb x y) y x"
+              ],
+              "answer": 1,
+              "answers": [
+                "menor x y = cond (ltb x y) x y",
+                "menor x y = cond (ltb y x) y x",
+                "menor x y = cond (leb x y) x y",
+                "menor x y = cond (leb y x) y x",
+                "menor x y = min x y",
+                "menor x y = min y x"
+              ],
+              "lineFeedback": {
+                "0": "Toma dos naturales y devuelve uno: está bien."
+              }
+            }
+          ]
+        },
+        {
+          "id": "metas-y-tacticas",
+          "title": "Metas y tácticas",
+          "lesson": "El compilador convierte cada función en una lista de **metas**: lo que falta probar. Lo de memoria y préstamos casi siempre lo resuelve solo. Lo tuyo va en `proofs/`.\n\nSe parte siempre igual, con una línea en `proofs/Lib.antt`:\n\n```antt\npub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic\n```\n\nUna **táctica** es un programa que busca pruebas. Con esa línea, prueba suerte con cada meta que no hayas respondido, y con aritmética simple suele bastar. Si alguna queda abierta, el build te la muestra con los hechos que puedes usar. En una prueba a medias, `?` marca lo que falta.\n\n### Ayudar a la táctica\n\n`prove!` agrega un hecho intermedio: es una meta más, y desde ahí las siguientes lo pueden usar.\n\n```rattle\nlet (izq, der) = (a / 2, b / 2);\nprove! { izq + der < 256 };\nizq + der\n```\n\nNo se ejecuta nunca ni es parte del contrato.\n\n### Cuando una meta no sale\n\nPregúntate si es **verdad** con los hechos que se muestran. Quien llama no ve el cuerpo de la función, solo su contrato: si falta un dato, muchas veces hay que reforzar un `ensures`.\n\n> Debilitar el contrato hasta que pase no arregla nada: solo prometes menos.",
+          "demo": {
+            "kind": "code",
+            "code": "fn medio(a: u8, b: u8) -> u8 {\n    let (izq, der) = (a / 2, b / 2);\n    prove! { izq + der < 256 };\n    izq + der\n}",
+            "steps": [
+              {
+                "line": 2,
+                "vars": {
+                  "der": "≤ 127",
+                  "izq": "≤ 127"
+                },
+                "say": "La mitad de un `u8` nunca pasa de 127."
+              },
+              {
+                "line": 3,
+                "hi": "izq + der < 256",
+                "say": "`prove!` deja una meta: a lo más 254, y cabe. La táctica la resuelve."
+              },
+              {
+                "line": 4,
+                "hi": "izq + der",
+                "say": "La suma pide probar que cabe. Ahora es un hecho conocido: lista."
+              },
+              {
+                "line": 5,
+                "say": "Al correr, `prove!` no existe: quedan dos divisiones y una suma."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué es una meta?",
+              "explain": "El compilador saca las metas de los operadores, los contratos y los invariantes. Cuando AnTT acepta una prueba de cada una, el build pasa.",
+              "options": [
+                "Algo que falta probar",
+                "Un test que hay que pasar",
+                "El resultado esperado de `main`",
+                "Una función sin escribir"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un test corre con algunos valores. Una meta se prueba para todos.",
+                "2": "Las metas salen de cada función, no solo de `main`.",
+                "3": "Eso sería un `todo!`. La meta es sobre código que ya está."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace `default_tactic`?",
+              "explain": "Es una red de seguridad: respondes a mano solo lo que ella no pueda.",
+              "options": [
+                "Intenta cada meta sin responder",
+                "Acepta las metas que no alcanza a probar",
+                "Escribe por ti los `ensures` que faltan",
+                "Revisa las metas mientras corre el programa"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una meta sin prueba detiene el build, siempre.",
+                "2": "El contrato es tuyo: ninguna táctica decide qué quieres prometer.",
+                "3": "Las pruebas se hacen al construir."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué símbolo escribes en una prueba para marcar una parte que falta?",
+              "explain": "Con `?`, el build te muestra qué se necesita ahí y qué hechos hay a mano.",
+              "answers": [
+                "?"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: un hecho intermedio que hay que probar y que las metas siguientes pueden usar.",
+              "explain": "`prove!` agrega la meta y después la deja como hecho conocido.",
+              "code": "let mitad = n / 2;\n___! { mitad < 128 };",
+              "answers": [
+                "prove"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuánto tarda `prove! { izq + der < 256 };` cuando el programa corre?",
+              "explain": "`prove!` es solo para la prueba. En el ejecutable no queda nada.",
+              "options": [
+                "Nada: no se ejecuta",
+                "Una suma y una comparación",
+                "Depende de si es modo debug",
+                "Lo que tarde AnTT en revisarlo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso costaría un `assert!`.",
+                "2": "Eso es `debug_assert!`. `prove!` no corre en ningún modo.",
+                "3": "AnTT trabaja al construir, no al correr."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`main` necesita saber que `dado()` devuelve a lo más 6. El cuerpo de `dado` lo cumple, pero la meta no sale. ¿Qué falta?",
+              "explain": "Quien llama solo ve el contrato. Si `dado` no promete su rango, para `main` puede devolver cualquier cosa.",
+              "options": [
+                "Un `ensures` en `dado`",
+                "Un `requires` en `main`",
+                "Un `requires` en `dado`",
+                "Un comentario en `dado`"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "A `main` no lo llama nadie que pueda demostrarlo.",
+                "2": "Eso le pediría algo a `main`. Lo que falta es que `dado` prometa.",
+                "3": "Las pruebas no leen comentarios."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "La táctica no puede con una de estas líneas, porque es falsa. ¿Cuál?",
+              "explain": "`n` llega a 255 y su mitad a 127: `mitad < 100` es falso para `n = 200`. Ninguna táctica prueba algo falso.",
+              "code": [
+                "fn repartir(n: u8) -> u8 {",
+                "    let mitad = n / 2;",
+                "    prove! { mitad < 100 };",
+                "    prove! { mitad < 128 };",
+                "    n - mitad",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Es verdad: 255 / 2 es 127.",
+                "4": "La mitad nunca pasa de `n`, así que la resta vale."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la función `medio`, con su hecho intermedio antes de usarlo.",
+              "explain": "El hecho habla de `izq` y `der`, así que va después de crearlos, y antes de la suma que lo necesita.",
+              "lines": [
+                "fn medio(a: u8, b: u8) -> u8 {",
+                "    let (izq, der) = (a / 2, b / 2);",
+                "    prove! { izq + der < 256 };",
+                "    izq + der",
+                "}"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "`main` promete devolver 4, pero la meta no sale: por el contrato de `elegido`, podría ser 5. Sin tocar los cuerpos, arregla la línea.",
+              "explain": "`⊎` es «o». El cuerpo devuelve siempre 4, así que `elegido` puede prometerlo, y con eso `main` cumple lo suyo.",
+              "hint": "`main` no ve el cuerpo de `elegido`. ¿Qué tendría que prometer?",
+              "code": [
+                "#[total]",
+                "fn elegido() -> u8",
+                "    ensures { result ≡ 4 ⊎ result ≡ 5 }",
+                "{",
+                "    4",
+                "}",
+                "",
+                "#[total]",
+                "fn main() -> u8",
+                "    ensures { result ≡ 4 }",
+                "{",
+                "    elegido()",
+                "}"
+              ],
+              "answer": 2,
+              "answers": [
+                "ensures { result ≡ 4 }",
+                "ensures { 4 ≡ result }"
+              ],
+              "lineFeedback": {
+                "4": "El cuerpo ya devuelve 4.",
+                "9": "Es lo que se quiere probar: aflojarlo sería prometer menos."
+              }
+            }
+          ]
+        },
+        {
+          "id": "bucles",
+          "title": "Bucles: invariantes y medidas",
+          "lesson": "Una prueba no puede dar las vueltas de un bucle una por una: no sabe cuántas son. Le das un **invariante**, algo que se cumple al empezar cada vuelta.\n\n```rattle\n#[total]\npub fn sumar(notas: &[u8]) -> u32\n    requires { specs.suma notas.now < 2 ^ 32 }\n    ensures { result ≡ specs.suma notas.now }\n{\n    let mut total = 0;\n    for &x in notas {\n        total += x as u32;\n    }\n    total\n}\n```\n\nVa en `proofs/Invariants.antt`. El bucle se llama como su variable, `loop-x`, y `now.x-iterator` es lo que falta por recorrer:\n\n```antt\nloop-x = λ now. now.total + suma now.x-iterator ≡ suma now.notas.now;\n```\n\n«Lo sumado más lo que falta es la suma de todo». Hay que probar que vale **al entrar** y que **cada vuelta lo mantiene**. Al salir no falta nada, así que `total` es la suma.\n\n### ¿Termina?\n\nEn una función `#[total]`, un `while` pide además una **medida**: un número natural que baja en cada vuelta.\n\n```antt\nloop-i-measure = λ now. length now.notas - now.i;\n```\n\n> Después del bucle, la prueba sabe solo lo que dice el invariante. Lo que no anotaste ahí, se olvida.",
+          "demo": {
+            "kind": "code",
+            "code": "let mut total = 0;\nfor &x in notas {\n    total += x as u32;\n}\ntotal",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "falta": "[5, 7, 2]",
+                  "total": "0"
+                },
+                "say": "Al entrar: `0` más lo que falta, 14, es la suma de todo. El invariante vale."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "falta": "[7, 2]",
+                  "total": "5"
+                },
+                "say": "Primera vuelta: el 5 pasó de lo que falta al total. 5 + 9 sigue siendo 14."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "falta": "[2]",
+                  "total": "12"
+                },
+                "say": "Segunda: 12 + 2. Sigue siendo 14."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "falta": "[]",
+                  "total": "14"
+                },
+                "say": "Tercera: 14 + 0."
+              },
+              {
+                "line": 5,
+                "say": "Al salir no falta nada: `total` es la suma de todo, justo lo que promete el `ensures`."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué es el invariante de un bucle?",
+              "explain": "Vale al entrar y cada vuelta lo mantiene: entonces vale también al salir.",
+              "options": [
+                "Algo que se cumple al empezar cada vuelta",
+                "Una variable que el bucle no puede cambiar en ninguna vuelta",
+                "La condición que hace terminar el bucle cuando es falsa",
+                "El número máximo de vueltas que puede dar el bucle"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las variables cambian. Lo que se mantiene es la relación entre ellas.",
+                "2": "Esa es la condición del `while`.",
+                "3": "Para saber que termina está la medida."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con `notas = [5, 7, 2]`, `sumar` ya dio dos vueltas. ¿Cuánto vale `total`?",
+              "explain": "Sumó 5 y 7. Falta el 2: `12 + 2` es la suma de todo, como dice el invariante.",
+              "answers": [
+                "12"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama en `Invariants.antt` el bucle `for &nota in notas`?",
+              "explain": "Un bucle toma el nombre de su variable: `for &nota in …` es `loop-nota`.",
+              "answers": [
+                "loop-nota"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos invariantes basta para probar que `sumar` devuelve la suma?",
+              "explain": "Vale al entrar (0 más todo), cada vuelta pasa un número de un lado al otro, y al salir no falta nada.",
+              "options": [
+                "`total` más lo que falta es la suma de todo",
+                "`total` es menor o igual que la suma de todo, en cada vuelta",
+                "`total` es igual a la suma de todo, desde la primera vuelta",
+                "`total` es igual a la suma de lo que falta por recorrer"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es verdad, pero al salir solo dice que `total` no se pasa.",
+                "2": "Es falso al entrar: `total` parte en 0.",
+                "3": "Al entrar, `total` es 0 y lo que falta es todo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Para qué sirve la medida de un `while`?",
+              "explain": "Un número natural no puede bajar para siempre. Si cada vuelta lo baja, el bucle se acaba.",
+              "options": [
+                "Para probar que termina",
+                "Para probar que el índice está dentro",
+                "Para medir cuánto tarda",
+                "Para limitar las vueltas al correr"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sale de la condición y del invariante.",
+                "2": "Rattle no promete nada sobre el tiempo.",
+                "3": "No corre: es parte de la prueba."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con `length notas - i` como medida y 8 notas, ¿cuánto vale la medida cuando `i` es 5?",
+              "explain": "Es 8 - 5 = 3. En la vuelta siguiente `i` es 6 y la medida baja a 2.",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "El invariante no menciona `maximo`, que se calculó dentro del bucle. ¿Qué sabe la prueba de `maximo` al salir?",
+              "explain": "Al salir quedan el invariante, la condición falsa y el rango del tipo. Lo que quieras usar después, anótalo en el invariante.",
+              "options": [
+                "Casi nada",
+                "Todo: ve las vueltas que dio el bucle",
+                "Que es el mayor de la lista",
+                "Que vale lo mismo que al entrar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No recorre las vueltas: solo tiene el invariante.",
+                "2": "Eso habría que ponerlo en el invariante.",
+                "3": "El bucle lo cambia, así que tampoco."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`i` recorre las notas con `while i < notas.len()`. ¿Qué línea no se puede probar en la última vuelta?",
+              "explain": "En la última vuelta `i` llega a ser igual al largo, y ahí `<` es falso. El invariante tiene que ser `now.i ≤ length now.notas.now`.",
+              "hint": "¿Cuánto vale `i` justo al salir del bucle?",
+              "code": [
+                "contar = record {",
+                "  loop-i = λ now. now.i < length now.notas.now;",
+                "  loop-i-measure = λ now. length now.notas - now.i;",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "Baja en uno por vuelta: sirve como medida."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena `sumar`, con un `while`.",
+              "explain": "Se suma la nota de la posición `i` y después se avanza. Al revés, la última lectura caería fuera.",
+              "lines": [
+                "let (mut total, mut i) = (0, 0);",
+                "while i < notas.len() {",
+                "    total += notas[i] as u32;",
+                "    i += 1;",
+                "}",
+                "total"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "La medida tiene que bajar en cada vuelta de `while i < notas.len()`, pero esta sube con `i`. Arregla la línea.",
+              "explain": "Lo que baja es lo que falta por recorrer: el largo menos `i`. En una medida, `now.notas` va sin `.now`.",
+              "hint": "¿Cuántas notas faltan cuando vas en la posición `i`?",
+              "code": [
+                "contar = record {",
+                "  loop-i = λ now. now.i ≤ length now.notas.now;",
+                "  loop-i-measure = λ now. now.i;",
+                "}"
+              ],
+              "answer": 2,
+              "answers": [
+                "loop-i-measure = λ now. length now.notas - now.i;",
+                "loop-i-measure = λ now. (length now.notas) - now.i;"
+              ],
+              "lineFeedback": {
+                "1": "Deja llegar a `i` hasta el largo, que es donde termina."
+              }
+            }
+          ]
+        },
+        {
+          "id": "que-queda-garantizado",
+          "title": "Qué queda garantizado",
+          "lesson": "Un build verificado dice mucho: toda ejecución respeta la memoria y cumple el contrato de `main`, para cualquier entrada. Pero lo dice **dando algo por cierto**. Conviene saber qué.\n\n### En qué se confía\n\n- **AnTT**, que revisa las pruebas.\n- **El frontend**, que traduce tu código a MIR, la forma interna del compilador. Las pruebas hablan del MIR.\n- **El modelo** de Linux y de x86, que se contrastó con los reales, pero no se demostró igual.\n- **El código en C**: si llamas a una función de otro lenguaje, su contrato se cree sin prueba, como un axioma.\n\n### Qué no se promete\n\nNada sobre el tiempo, la memoria que usa ni los canales laterales.\n\n### El contrato lo pones tú\n\nLas pruebas no hace falta leerlas: AnTT ya lo hizo. Lo que hay que leer son los **contratos y las specs**. Esto pasa el build:\n\n```rattle\npub fn ordenar(xs: &mut Vec<u32>)\n    ensures { specs.EstaOrdenada xs.new }\n{\n    *xs = Vec::new();\n}\n```\n\nUna lista vacía está ordenada. La prueba es correcta; el contrato es débil.\n\n> Rattle es una vista previa, sin auditoría de seguridad y con fallas conocidas. Sus autores piden no usarlo todavía en producción.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "src",
+                "label": "tu código (.rt)",
+                "x": 0,
+                "y": 0,
+                "w": 1.75
+              },
+              {
+                "id": "mir",
+                "label": "MIR",
+                "x": 0,
+                "y": 2,
+                "w": 1.75
+              },
+              {
+                "id": "exe",
+                "label": "ejecutable",
+                "x": 0,
+                "y": 4,
+                "w": 1.75
+              },
+              {
+                "id": "fe",
+                "label": "frontend: se confía",
+                "x": 2.25,
+                "y": 1,
+                "shape": "note",
+                "w": 1.75
+              },
+              {
+                "id": "be",
+                "label": "backend: demostrado",
+                "x": 2.25,
+                "y": 3,
+                "shape": "note",
+                "w": 1.75
+              },
+              {
+                "id": "con",
+                "label": "contratos y specs: los lees tú",
+                "x": 2,
+                "y": 4.5,
+                "shape": "note",
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "src",
+                "to": "mir",
+                "id": "e1"
+              },
+              {
+                "from": "mir",
+                "to": "exe",
+                "id": "e2"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "src",
+                  "mir",
+                  "exe"
+                ],
+                "say": "Tu código pasa a MIR, y el MIR a un ejecutable."
+              },
+              {
+                "on": [
+                  "mir"
+                ],
+                "say": "Las pruebas hablan del MIR, no del texto que escribiste."
+              },
+              {
+                "good": [
+                  "e2",
+                  "be",
+                  "exe"
+                ],
+                "say": "Del MIR al ejecutable hay un teorema: el backend conserva lo que hace el programa."
+              },
+              {
+                "bad": [
+                  "e1",
+                  "fe"
+                ],
+                "say": "Del código al MIR no: si el frontend traduce mal, se prueba otro programa."
+              },
+              {
+                "show": [
+                  "con"
+                ],
+                "on": [
+                  "con"
+                ],
+                "say": "Y qué se prueba lo dice el contrato. Leerlo te toca a ti."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Vas a usar una biblioteca verificada de otra persona. ¿Qué tienes que leer para saber qué promete?",
+              "explain": "Las pruebas dicen que el código cumple; los contratos y las specs, qué cumple. Eso solo lo puede juzgar una persona.",
+              "options": [
+                "Sus contratos y sus specs",
+                "Sus pruebas, de principio a fin",
+                "El cuerpo de cada una de sus funciones",
+                "Sus tests y la cobertura que alcanzan"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "AnTT ya las revisó: no hace falta leerlas.",
+                "2": "El cuerpo cumple el contrato: eso está probado. Lo que importa es qué dice.",
+                "3": "Los tests ayudan, pero lo prometido está en los contratos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un programa verificado llama a una función escrita en C. ¿Qué pasa con el contrato de esa función?",
+              "explain": "Entra como un axioma. Uno solo que sea falso anula todas las garantías, también la de memoria. El build los imprime para que los revises.",
+              "options": [
+                "Se cree sin prueba",
+                "AnTT lo demuestra leyendo el código en C",
+                "Se revisa en cada llamada",
+                "Se ignora"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "AnTT no ve el código en C.",
+                "2": "Rattle no agrega revisiones al correr.",
+                "3": "Se usa, y ahí está el riesgo: si es falso, cae todo lo demás."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Sobre qué hablan las pruebas de Rattle?",
+              "explain": "El MIR es la forma interna del compilador. Por eso el frontend, que lo produce, es parte de lo que se confía.",
+              "options": [
+                "Sobre el MIR",
+                "Sobre el texto del archivo `.rt`",
+                "Sobre el ensamblador",
+                "Sobre los tests"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "De ahí se traduce, y a esa traducción hay que creerle.",
+                "2": "Hasta ahí llega otro teorema, el del backend.",
+                "3": "Una prueba no depende de ejecutar nada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas cosas puede prometer un contrato de Rattle?",
+              "explain": "Los contratos hablan de valores y de lo que el programa hace, no de cuánto cuesta.",
+              "options": [
+                "Que el resultado es la suma",
+                "Que responde en menos de un milisegundo",
+                "Que no filtra la clave por el tiempo que tarda",
+                "Que usa a lo más un megabyte de memoria"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Rattle no dice nada del tiempo.",
+                "2": "Los canales laterales quedan fuera del modelo.",
+                "3": "Tampoco promete cuánta memoria usa."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`ordenar` pasa el build y borra tus datos. ¿Qué línea lo permite?",
+              "explain": "El contrato solo pide que quede ordenada, y la vacía lo está. Falta pedir que `xs.new` tenga los mismos elementos que `xs.old`.",
+              "code": [
+                "#[total]",
+                "pub fn ordenar(xs: &mut Vec<u32>)",
+                "    ensures { specs.EstaOrdenada xs.new }",
+                "{",
+                "    *xs = Vec::new();",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Termina y no entra en pánico: la marca es verdad.",
+                "4": "Es tramposa, pero cumple el contrato: por eso el build no la detiene."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un patrón de AnTT, un nombre que no es un constructor atrapa cualquier valor. `TOPE` es una constante. ¿Cuándo se cumple esta cláusula?",
+              "explain": "Es una trampa conocida, y el compilador no avisa. Para comparar con la constante se escribe `result ≡ Some types.TOPE`.",
+              "code": "ensures { elim result [ Some TOPE ↦ ⊤ | None ↦ ⊥ ] }",
+              "options": [
+                "Con cualquier `Some`",
+                "Solo si `result` es `Some` de la constante `TOPE`",
+                "Solo si `result` es `None`",
+                "Nunca: no se puede probar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En un patrón, `TOPE` es una variable nueva: calza con lo que haya.",
+                "2": "Ese caso vale `⊥`, que es falso.",
+                "3": "El caso `Some` vale `⊤`, que siempre es verdad."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para comparar de verdad con la constante `TOPE` de tu crate.",
+              "explain": "`types` tiene las definiciones que el compilador genera de tus tipos y constantes.",
+              "code": "ensures { result ≡ Some ___.TOPE }",
+              "answers": [
+                "types"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama un hecho que se acepta sin prueba?",
+              "explain": "Por omisión, una prueba no puede usar ninguno. Al verificar un programa, se imprime cada axioma que usa.",
+              "answers": [
+                "axioma",
+                "un axioma",
+                "axiom",
+                "axiomas"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-pruebas",
+          "title": "Jefe: pruebas",
+          "lesson": "Todo lo del mundo, junto:\n\n- Las **specs** son el vocabulario de los contratos: funciones de AnTT, sin paréntesis ni comas. `-` se detiene en 0.\n- El compilador deja **metas**; `default_tactic` las intenta y tú respondes el resto. `prove!` ayuda con un hecho intermedio.\n- Un bucle pide un **invariante**, y un `while` en una función total, también una **medida**.\n- Quien llama ve el contrato, no el cuerpo.\n- Una prueba correcta de un contrato débil no sirve: **lee los contratos**.\n\n```antt\nabbrev pub ceros : List ℕ → ℕ\nceros [] = 0\nceros (x ∷ resto) = cond (eqb x 0) 1 0 + ceros resto\n```\n\n`eqb x 0` pregunta si `x` es igual a 0. Con `ceros` se puede prometer, en un contrato, cuántos ceros tiene una lista.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "spec",
+                "label": "specs: qué significa",
+                "x": 0,
+                "y": 0,
+                "w": 2
+              },
+              {
+                "id": "cont",
+                "label": "contrato: qué se promete",
+                "x": 2,
+                "y": 0,
+                "w": 2
+              },
+              {
+                "id": "meta",
+                "label": "metas",
+                "x": 1,
+                "y": 1.5,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "inv",
+                "label": "invariante del bucle",
+                "x": 0,
+                "y": 3,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "tac",
+                "label": "táctica o prueba a mano",
+                "x": 2,
+                "y": 3,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "ok",
+                "label": "AnTT acepta",
+                "x": 1,
+                "y": 4.5,
+                "shape": "round",
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "spec"
+                ],
+                "say": "Primero las palabras: `ceros` dice qué es contar ceros."
+              },
+              {
+                "on": [
+                  "cont"
+                ],
+                "say": "Después la promesa: `result ≡ specs.ceros xs.now`."
+              },
+              {
+                "show": [
+                  "meta"
+                ],
+                "on": [
+                  "meta"
+                ],
+                "say": "El compilador saca las metas del contrato y del cuerpo."
+              },
+              {
+                "show": [
+                  "inv"
+                ],
+                "on": [
+                  "inv"
+                ],
+                "say": "Si hay un bucle, le das su invariante."
+              },
+              {
+                "show": [
+                  "tac"
+                ],
+                "on": [
+                  "tac"
+                ],
+                "say": "La táctica prueba lo simple, y tú el resto."
+              },
+              {
+                "show": [
+                  "ok"
+                ],
+                "good": [
+                  "ok"
+                ],
+                "say": "AnTT acepta. Queda una pregunta para ti: ¿el contrato dice lo que querías?"
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Cuánto vale `ceros [ 0, 4, 0, 7 ]`?",
+              "explain": "Suma 1 por cada `x` igual a 0: el primero y el tercero.",
+              "code": "ceros [] = 0\nceros (x ∷ resto) = cond (eqb x 0) 1 0 + ceros resto",
+              "answers": [
+                "2"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál es la promesa más útil para una función que cuenta los ceros de `xs`?",
+              "explain": "Decir exactamente cuál es el resultado no le deja lugar a una respuesta tramposa.",
+              "options": [
+                "result ≡ specs.ceros xs.now",
+                "result ≤ length xs.now",
+                "result ≡ length xs.now",
+                "specs.ceros xs.now ≡ 0"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es verdad, pero devolver siempre 0 también lo cumple.",
+                "2": "Cuenta todos los elementos, no los ceros.",
+                "3": "Dice que la lista no tiene ceros: no habla del resultado."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Cuenta los ceros con `for &x in xs`. ¿Qué línea del invariante es falsa al entrar al bucle?",
+              "explain": "Al entrar, `cuenta` es 0 y la lista puede tener ceros. Tiene que ser `now.cuenta + ceros now.x-iterator ≡ ceros now.xs.now`.",
+              "code": [
+                "contar_ceros = record {",
+                "  loop-x = λ now.",
+                "    (now.cuenta ≡ ceros now.xs.now)",
+                "    × (now.cuenta + length now.x-iterator ≤ length now.xs.now);",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Es verdad siempre: por cada elemento recorrido, la cuenta sube a lo más en 1. Sirve para probar que no se desborda."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un `while` parte con `i = 0` y suma 2 en cada vuelta mientras `i < 10`. Con `10 - i` como medida, ¿cuánto vale al empezar la tercera vuelta?",
+              "explain": "En la tercera vuelta `i` es 4: 10 - 4 = 6. Antes fue 10 y 8: baja siempre.",
+              "answers": [
+                "6"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "La meta `result < 50` queda abierta, y con los hechos que se muestran es falsa. ¿Qué haces?",
+              "explain": "Si falta un hecho, alguien lo tiene que prometer: el bucle en su invariante o la función llamada en su `ensures`. O el código tiene un error, y la prueba lo encontró.",
+              "options": [
+                "Reforzar un invariante o un `ensures`",
+                "Probar con una táctica más potente",
+                "Cambiar la meta a `result < 5000` y seguir adelante",
+                "Poner `proved = False` en la regla del crate"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ninguna táctica prueba algo que no se deduce de los hechos.",
+                "2": "Eso debilita la promesa para que pase.",
+                "3": "Eso apaga todas las garantías, no solo esta meta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En los naturales de AnTT, ¿cuánto vale `(2 - 5) + 5`?",
+              "explain": "`2 - 5` se detiene en 0, y 0 + 5 es 5. Restar y volver a sumar no siempre devuelve el número de partida.",
+              "answers": [
+                "5"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la función que cuenta los ceros.",
+              "explain": "La firma, la promesa y el cuerpo: la cuenta parte en 0, sube con cada cero y se devuelve al final.",
+              "lines": [
+                "pub fn contar_ceros(xs: &[u8]) -> usize",
+                "    ensures { result ≡ specs.ceros xs.now }",
+                "{",
+                "    let mut cuenta = 0;",
+                "    for &x in xs {",
+                "        if x == 0 {",
+                "            cuenta += 1;",
+                "        }",
+                "    }",
+                "    cuenta",
+                "}"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "`mayor_igual` tiene que valer 1 si `x` es mayor o igual que `y`, y 0 si no. Con 5 y 5 da 0. Arregla la línea.",
+              "explain": "`ltb` es «menor que», y con números iguales es falso. `leb` es «menor o igual»: `leb y x` vale también si son iguales.",
+              "hint": "`ltb` es «menor que»; `leb`, «menor o igual».",
+              "code": [
+                "abbrev pub mayor_igual : ℕ → ℕ → ℕ",
+                "mayor_igual x y = cond (ltb y x) 1 0"
+              ],
+              "answer": 1,
+              "answers": [
+                "mayor_igual x y = cond (leb y x) 1 0",
+                "mayor_igual x y = cond (ltb x y) 0 1"
+              ],
+              "lineFeedback": {
+                "0": "Toma dos naturales y devuelve uno: está bien."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Todo pasó el build y `main` promete `result ≡ 0`. ¿Qué sigue siendo tu trabajo?",
+              "explain": "Una prueba dice que el programa cumple su contrato. Si el contrato es el correcto lo decides tú.",
+              "options": [
+                "Decidir si eso es lo que querías",
+                "Revisar a mano las pruebas de AnTT",
+                "Probar todas las entradas posibles",
+                "Agregar `assert!` por si acaso"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "AnTT ya las revisó.",
+                "2": "La prueba ya vale para todas.",
+                "3": "El contrato ya está demostrado, sin costo al correr."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

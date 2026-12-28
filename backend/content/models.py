@@ -25,6 +25,8 @@ class Syntax(models.TextChoices):
 
     VIM = "vim", "Vim"
     RUST = "rust", "Rust"
+    RATTLE = "rattle", "Rattle"
+    ANTT = "antt", "AnTT"
     PYTHON = "python", "Python"
     JAVASCRIPT = "javascript", "JavaScript"
     TYPESCRIPT = "typescript", "TypeScript"
