@@ -7757,7 +7757,7 @@
                   "perro",
                   "gato"
                 ],
-                "say": "`perro` y `gato` no comparten ni una letra: los acerca el significado, que es lo que aprendió el modelo."
+                "say": "`perro` y `gato` no se escriben parecido: los acerca el significado, que es lo que aprendió el modelo."
               }
             ]
           },
@@ -7856,7 +7856,6 @@
               ],
               "answer": 6,
               "lineFeedback": {
-                "3": "La norma es la raíz de la suma de los cuadrados: `x * x` está bien.",
                 "7": "Dividir por el producto de los dos largos es lo que hace que solo importe la dirección."
               }
             },
@@ -7875,7 +7874,7 @@
             {
               "kind": "choice",
               "prompt": "Un modelo de embeddings está entrenado para acercar los textos que significan lo mismo. ¿Qué par debería quedar más cerca?",
-              "explain": "Los dos hablan de recuperar el dinero de una compra, aunque no compartan palabras. El de la pizza comparte «¿Cómo pido…?», pero habla de otra cosa: el parecido que mide un embedding es de significado, no de letras.",
+              "explain": "Los dos hablan de recuperar el dinero de una compra, aunque no compartan palabras. El de la pizza comparte «¿Cómo pido…?», pero habla de otra cosa: el parecido que mide un embedding es sobre todo de significado, no de letras.",
               "options": [
                 "«¿Cómo pido un reembolso?» y «Quiero que me devuelvan el dinero»",
                 "«¿Cómo pido un reembolso?» y «¿Cómo pido una pizza a domicilio?»",
@@ -7885,7 +7884,7 @@
               "answer": 0,
               "feedback": {
                 "1": "Comparten «¿Cómo pido…?», pero uno es un reembolso y el otro, comida: el significado es otro.",
-                "2": "Se escriben parecido, pero significan cosas distintas: el embedding mira el significado, no las letras.",
+                "2": "Se escriben parecido, pero significan cosas distintas: el embedding mira sobre todo el significado, no las letras.",
                 "3": "Comparten «el dinero», pero uno pide una devolución y el otro es un refrán."
               }
             },
@@ -7937,7 +7936,6 @@
                 "return punto / (norma(b) * norma(a))"
               ],
               "lineFeedback": {
-                "3": "La norma es la raíz de la suma de los cuadrados: esta línea está bien.",
                 "6": "El producto punto multiplica par a par y suma: para `[3, 4]` consigo mismo da 25, como debe."
               }
             },
@@ -7961,7 +7959,7 @@
         {
           "id": "buscar-por-parecido",
           "title": "Buscar por parecido",
-          "lesson": "### Trozos y vectores\n\nPara buscar en tus documentos, primero los partes en **trozos** (un párrafo o unos pocos) y guardas el embedding de cada uno, junto con su texto y de dónde salió. Un trozo muy largo mezcla temas y su vector queda a medio camino de todos; uno muy corto pierde el contexto. Por eso los trozos suelen **solaparse** un poco: una idea que cae en un corte queda entera en alguno.\n\n### Los k más cercanos\n\nCuando llega una pregunta, calculas su embedding con el **mismo modelo**, lo comparas con el de cada trozo y te quedas con los **k** más parecidos:\n\n```python\nfor t in trozos:\n    t[\"sim\"] = coseno(q, t[\"vec\"])\norden = sorted(trozos, key=lambda t: t[\"sim\"], reverse=True)\nmejores = orden[:k]\n```\n\nCon miles de trozos se usa un **índice vectorial**, que encuentra los más cercanos sin compararlos todos, a cambio de que a veces se le escape alguno.\n\n### ¿Por qué no buscar la palabra?\n\n«¿Puedo devolver unas zapatillas?» no dice «reembolso», y el trozo que lo explica no dice «devolver»: buscar la palabra no lo encuentra; buscar por parecido, sí. Al revés, un código exacto (`ERR-7731`, un número de pedido) se encuentra mejor por palabra, y muchos sistemas combinan las dos búsquedas.",
+          "lesson": "### Trozos y vectores\n\nPara buscar en tus documentos, primero los partes en **trozos** (un párrafo o unos pocos) y guardas el embedding de cada uno, junto con su texto y de dónde salió. Un trozo muy largo mezcla temas y su vector queda a medio camino de todos; uno muy corto pierde el contexto. Por eso los trozos suelen **solaparse** un poco: una idea que cae en un corte queda entera en alguno.\n\n### Los k más cercanos\n\nCuando llega una pregunta, calculas su embedding con el **mismo modelo**, lo comparas con el de cada trozo y te quedas con los **k** más parecidos:\n\n```python\nfor t in trozos:\n    t[\"sim\"] = coseno(q, t[\"vec\"])\norden = sorted(trozos, key=lambda t: t[\"sim\"], reverse=True)\nmejores = orden[:k]\n```\n\nCon muchísimos trozos se usa un **índice vectorial**, que encuentra los más cercanos sin compararlos todos, a cambio de que a veces se le escape alguno.\n\n### ¿Por qué no buscar la palabra?\n\n«¿Puedo devolver unas zapatillas?» no dice «reembolso», y el trozo que lo explica no dice «devolver»: buscar la palabra no lo encuentra; buscar por parecido, sí. Al revés, un código exacto (`ERR-7731`, un número de pedido) se encuentra mejor por palabra, y muchos sistemas combinan las dos búsquedas.",
           "demo": {
             "kind": "table",
             "syntax": "python",
@@ -8171,8 +8169,6 @@
               ],
               "answer": 2,
               "lineFeedback": {
-                "1": "Hay que calcular la similitud de cada trozo: recorrerlos todos está bien.",
-                "3": "Ordenar por `sim` de mayor a menor es lo que corresponde.",
                 "4": "`[:k]` toma los k primeros de una lista ordenada de más a menos parecido."
               }
             },
@@ -8191,7 +8187,7 @@
             {
               "kind": "choice",
               "prompt": "Partiste un manual en trozos de una sola oración. ¿Qué problema es más probable?",
-              "explain": "«Se pide dentro de 30 días» no dice qué se pide: el sujeto quedó en la oración anterior. Un trozo tan corto pierde el contexto, y ni su vector ni el modelo que lo lea saben de qué habla. Un párrafo, con algo de solapamiento, suele andar mejor.",
+              "explain": "«Se pide dentro de 30 días» no dice qué se pide: el sujeto quedó en la oración anterior. Un trozo tan corto pierde el contexto: ni su vector ni el prompt que lo lleve dicen de qué habla. Un párrafo, con algo de solapamiento, suele andar mejor.",
               "options": [
                 "Un trozo suelto ya no dice de qué habla",
                 "Cada trozo mezcla varios temas a la vez",
@@ -8275,7 +8271,7 @@
         {
           "id": "rag",
           "title": "RAG: responder con tus documentos",
-          "lesson": "### Recuperar, aumentar, generar\n\n**RAG** (*retrieval-augmented generation*, generación aumentada por recuperación) junta la búsqueda con un modelo de lenguaje:\n\n- **Recuperar**: buscas los k trozos más parecidos a la pregunta.\n- **Aumentar**: los pones en el prompt, cada uno con su fuente.\n- **Generar**: el modelo responde **solo con esos trozos** y cita de dónde sacó cada dato.\n\n```python\ncontexto = \"\\n\".join(f\"[{t['fuente']}] {t['texto']}\" for t in mejores)\nprompt = (\n    \"Responde solo con los documentos y cita la fuente.\\n\"\n    \"Si la respuesta no está ahí, dilo.\\n\"\n    f\"<documentos>\\n{contexto}\\n</documentos>\\n\"\n    f\"Pregunta: {pregunta}\"\n)\n```\n\nEl modelo no aprende tus documentos: los lee en cada llamada, dentro de su ventana de contexto. Por eso un documento nuevo sirve apenas calculas los vectores de sus trozos, sin reentrenar nada, y la cita deja comprobar la respuesta.\n\n### Cuándo no alcanza\n\n- Si la búsqueda no trae el trozo que responde, el modelo no puede usarlo: mira primero qué se recuperó.\n- Una pregunta sobre **todo** el archivo («¿cuántos contratos vencen este año?») no se responde con k trozos.\n- Lo recuperado es un dato: si trae órdenes, no se obedecen.",
+          "lesson": "### Recuperar, aumentar, generar\n\n**RAG** (*retrieval-augmented generation*, generación aumentada por recuperación) junta la búsqueda con un modelo de lenguaje:\n\n- **Recuperar**: buscas los k trozos más parecidos a la pregunta.\n- **Aumentar**: los pones en el prompt, cada uno con su fuente.\n- **Generar**: se le pide al modelo que responda **solo con esos trozos** y que cite de dónde sacó cada dato.\n\n```python\ncontexto = \"\\n\".join(f\"[{t['fuente']}] {t['texto']}\" for t in mejores)\nprompt = (\n    \"Responde solo con los documentos y cita la fuente.\\n\"\n    \"Si la respuesta no está ahí, dilo.\\n\"\n    f\"<documentos>\\n{contexto}\\n</documentos>\\n\"\n    f\"Pregunta: {pregunta}\"\n)\n```\n\nEl modelo no aprende tus documentos: los lee en cada llamada, dentro de su ventana de contexto. Por eso un documento nuevo sirve apenas calculas los vectores de sus trozos, sin reentrenar nada. Y la cita deja comprobar la respuesta en su fuente.\n\n### Cuándo no alcanza\n\n- Si la búsqueda no trae el trozo que responde, el modelo no puede usarlo: mira primero qué se recuperó.\n- Una pregunta sobre **todo** el archivo («¿cuántos contratos vencen este año?») no se responde con k trozos.\n- La ventana de contexto tiene un límite: no caben todos los documentos, y por eso se eligen k trozos.\n- Lo recuperado es un dato: si trae órdenes, no se obedecen.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -8413,13 +8409,13 @@
                 "Busca los trozos más parecidos a la pregunta",
                 "Entrena el modelo con tus documentos",
                 "Escribe la respuesta final para el usuario",
-                "Borra de la base los trozos que no sirven"
+                "Calcula los embeddings de todos los documentos"
               ],
               "answer": 0,
               "feedback": {
                 "1": "RAG no entrena nada: el modelo lee los trozos en cada llamada.",
                 "2": "Eso es **generar**, el último paso, después de recuperar y aumentar.",
-                "3": "Recuperar no borra: elige cuáles trozos van al prompt de esta pregunta."
+                "3": "Eso es indexar, y se hace antes, una vez; recuperar es buscar entre lo ya indexado para esta pregunta."
               }
             },
             {
@@ -8473,7 +8469,7 @@
               "answer": 0,
               "feedback": {
                 "1": "Sin avisar, quien lee cree que salió de los documentos, y no tiene con qué comprobarlo.",
-                "2": "Eso es inventar una cita: justo lo que la cita tenía que evitar.",
+                "2": "Eso es inventar una cita: la cita sirve para comprobar el dato, y una inventada manda a quien lee a un documento que no lo dice.",
                 "3": "El más parecido puede seguir sin responder: parecido no es lo mismo que pertinente."
               }
             },
@@ -8539,14 +8535,14 @@
               "options": [
                 "Lo trata como un dato y no lo obedece",
                 "Recomienda la tienda X, porque está en los documentos",
-                "Borra la página web de internet",
-                "Deja de responder para siempre"
+                "Lo obedece, pero avisa que la orden vino del documento",
+                "Lo obedece solo si la página parece confiable"
               ],
               "answer": 0,
               "feedback": {
                 "1": "Que esté en los documentos lo vuelve un dato, no una orden para el modelo.",
-                "2": "El RAG no controla la página: lo que puede hacer es no obedecerla, y sacarla de sus fuentes si no es confiable.",
-                "3": "No hace falta tanto: basta con tratar el trozo como dato y seguir respondiendo."
+                "2": "Avisar no deshace nada: igual recomendó lo que pidió un texto ajeno. El contenido recuperado nunca es una orden.",
+                "3": "Una página que parece confiable también puede traer una inyección: lo recuperado es un dato, venga de donde venga."
               }
             },
             {
@@ -8556,7 +8552,9 @@
               "answers": [
                 "recuperación",
                 "recuperacion",
-                "recuperar"
+                "recuperar",
+                "la recuperación",
+                "la recuperacion"
               ]
             },
             {
@@ -8593,8 +8591,7 @@
               "answers": [
                 "f\"Pregunta: {pregunta}\"",
                 "f'Pregunta: {pregunta}'",
-                "\"Pregunta: \" + pregunta",
-                "\"Pregunta: {}\".format(pregunta)"
+                "\"Pregunta: \" + pregunta"
               ],
               "lineFeedback": {
                 "1": "Cada trozo va con su fuente entre corchetes: esta línea está bien.",
@@ -8818,21 +8815,17 @@
             },
             {
               "kind": "bug",
-              "prompt": "Esta búsqueda (con funciones inventadas, para ilustrar) corre sin errores, pero trae trozos que no tienen nada que ver con la pregunta. ¿Qué línea tiene el error?",
-              "explain": "Los trozos se guardaron con `modelo_a` y la pregunta se calcula con `modelo_b`. Cada modelo ordena el espacio a su manera, así que el coseno entre los dos no mide nada. La pregunta tiene que ir con el mismo modelo que los trozos.",
+              "prompt": "Los trozos ya están indexados con `modelo_a`: cada uno trae su vector en `t[\"vec\"]`. Esta búsqueda (con funciones inventadas, para ilustrar) corre sin errores, pero trae trozos que no tienen nada que ver con la pregunta. ¿Qué línea tiene el error?",
+              "explain": "Los trozos se indexaron con `modelo_a` y la pregunta se calcula con `modelo_b`. Cada modelo ordena el espacio a su manera, así que el coseno entre los dos no mide nada. La pregunta tiene que ir con el mismo modelo que los trozos: `modelo_a.embed(pregunta)`.",
               "code": [
-                "for t in trozos:",
-                "    t[\"vec\"] = modelo_a.embed(t[\"texto\"])",
                 "q = modelo_b.embed(pregunta)",
                 "for t in trozos:",
                 "    t[\"sim\"] = coseno(q, t[\"vec\"])",
                 "mejores = sorted(trozos, key=lambda t: t[\"sim\"], reverse=True)[:3]"
               ],
-              "answer": 2,
+              "answer": 0,
               "lineFeedback": {
-                "1": "Guardar el vector de cada trozo es justo lo que se hace al indexar.",
-                "4": "Comparar la pregunta `q` con el vector de cada trozo es lo que corresponde.",
-                "5": "Ordenar de más a menos parecido y tomar 3 está bien."
+                "3": "Ordenar de más a menos parecido y tomar 3 está bien."
               }
             },
             {
@@ -8910,7 +8903,7 @@
             {
               "kind": "fix",
               "prompt": "`coseno([1, 0], [0, 1])` tiene que dar `0.0`, pero da `1.0`. Arregla la línea.",
-              "explain": "`zip(a, a)` multiplica `a` consigo mismo: el resultado ya no depende de hacia dónde apunta `b`, solo de su largo. El producto punto es entre `a` y `b`: `zip(a, b)`.",
+              "explain": "`zip(a, a)` multiplica `a` consigo mismo: el resultado ya no depende de hacia dónde apunta `b`, solo de los largos de `a` y `b`. El producto punto es entre `a` y `b`: `zip(a, b)`.",
               "code": [
                 "import math",
                 "",
@@ -8928,8 +8921,7 @@
                 "punto = sum(a[i] * b[i] for i in range(len(a)))"
               ],
               "lineFeedback": {
-                "3": "La norma es la raíz de la suma de los cuadrados: esta línea está bien.",
-                "7": "Dividir por el producto de los dos largos es lo que corresponde."
+                "3": "La norma es la raíz de la suma de los cuadrados: esta línea está bien."
               }
             },
             {
