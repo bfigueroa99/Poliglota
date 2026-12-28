@@ -680,7 +680,7 @@
                 ],
                 [
                   "`docker stop web1`",
-                  "pide terminar y, si a los 10 segundos sigue, lo mata"
+                  "pide terminar y, si sigue a los 10 s (por omisión), lo mata"
                 ],
                 [
                   "`docker rm web1`",
@@ -1546,7 +1546,7 @@
               "pairs": [
                 [
                   "`FROM python:3.13-slim`",
-                  "elige la imagen base; va antes que todo"
+                  "elige la imagen base; casi siempre va primero"
                 ],
                 [
                   "`WORKDIR /app`",

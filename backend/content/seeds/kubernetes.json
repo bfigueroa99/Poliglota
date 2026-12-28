@@ -2697,7 +2697,7 @@
               "pairs": [
                 [
                   "`kubectl set image deployment/recetas recetas=recetas:2.0`",
-                  "cambia la versión de la plantilla y abre una revisión"
+                  "pasa la app a otra versión y abre una revisión"
                 ],
                 [
                   "`kubectl rollout status deployment/recetas`",
@@ -3279,7 +3279,7 @@
             },
             {
               "kind": "match",
-              "prompt": "Une cada línea de `recetas-svc.yaml` con lo que dice.",
+              "prompt": "Une cada parte de `recetas-svc.yaml` con lo que dice.",
               "explain": "`kind: Service` pone un nombre y una IP fijos delante de Pods que van y vienen. El selector dice a qué Pods van los pedidos: los que llevan la etiqueta `app: recetas`. `port` es donde recibe el Service y `targetPort`, donde escucha la app en cada Pod; si no coinciden con la app, nadie responde.",
               "hint": "Uno de los números es el de afuera del Pod; el otro, el de adentro.",
               "pairs": [
@@ -4711,25 +4711,25 @@
             },
             {
               "kind": "match",
-              "prompt": "Une cada forma de exponer el Service `recetas` con cómo se llega a él.",
-              "explain": "ClusterIP, el tipo por omisión, solo existe dentro del clúster. `port-forward` abre un túnel desde tu máquina a uno solo de los Pods, mientras el comando corre. NodePort abre el mismo puerto, del 30000 al 32767, en cada nodo. LoadBalancer es un NodePort que además pide una IP externa; en kind nadie la entrega y queda `<pending>`.",
+              "prompt": "Une cada forma de exponer el Service `recetas` con cómo se llega a él desde tu computador.",
+              "explain": "ClusterIP, el tipo por omisión, solo existe dentro del clúster. `port-forward` abre un túnel desde tu computador a uno solo de los Pods, mientras el comando corre. NodePort abre el mismo puerto en cada nodo (por omisión, uno del 30000 al 32767). LoadBalancer es un NodePort que además pide una IP externa; en kind nadie la entrega y queda `<pending>`.",
               "hint": "Uno de estos no deja entrar desde tu máquina, y otro dura solo mientras corre.",
               "pairs": [
                 [
                   "`type: ClusterIP`",
-                  "su IP solo sirve adentro: tu máquina no la alcanza"
+                  "su dirección solo sirve adentro: tu computador no la alcanza"
                 ],
                 [
                   "`kubectl port-forward svc/recetas 8080:80`",
-                  "un túnel a un solo Pod, mientras corre el comando"
+                  "un túnel desde tu computador a un solo Pod, mientras corre"
                 ],
                 [
                   "`type: NodePort`",
-                  "el mismo número, del 30000 al 32767, en cada máquina"
+                  "un número del 30000 al 32767 (por omisión), en cada máquina"
                 ],
                 [
                   "`type: LoadBalancer`",
-                  "pide además una IP externa; en kind queda sin ella"
+                  "además pide una IP externa; en kind queda sin ella"
                 ]
               ]
             },
@@ -7766,7 +7766,7 @@
                 ],
                 [
                   "`kubectl describe pod recetas`",
-                  "el estado del contenedor y lo ocurrido con ese Pod"
+                  "el estado del contenedor y los avisos de solo ese"
                 ],
                 [
                   "`kubectl logs recetas`",
@@ -7778,7 +7778,7 @@
                 ],
                 [
                   "`kubectl get events`",
-                  "lo ocurrido en todo el namespace, de todos sus objetos"
+                  "los avisos de todo el namespace, de todos sus objetos"
                 ]
               ]
             },

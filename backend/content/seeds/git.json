@@ -2093,7 +2093,7 @@
               "pairs": [
                 [
                   "`git branch`",
-                  "lista todas y marca con `*` la actual"
+                  "lista las locales y marca con `*` la actual"
                 ],
                 [
                   "`git branch buscar`",
