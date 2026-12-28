@@ -4283,5 +4283,5 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
 - Skills: ninguna fija de CONTENIDO (manda `docs/CONTENIDO.md`). design-critique, la de turno, sirvió de lente de consistencia y usabilidad del ejercicio: cada consigna dice qué tiene que hacer y qué hace, y termina igual que las demás («Arregla la línea con el error.»).
 - Issues: Refs #410 (queda abierto para la última tanda)
-- PR: #PENDIENTE
+- PR: #433
 - Siguiente: ISSUE #410, la última tanda: Desarrollo web y Computación gráfica (JavaScript) e Ingeniería de software (TypeScript). Menor: el `fix` de `kubernetes` no se pudo correr en un clúster; si alguna corrida tiene `kind` o similar, vale comprobarlo.
