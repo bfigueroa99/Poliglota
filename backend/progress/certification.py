@@ -51,6 +51,7 @@ WORKSHOP_SINCE: dict[str, datetime | None] = {
 WORLD_SINCE: dict[str, datetime | None] = {
     "bash/texto-y-procesos": datetime(2026, 12, 29, tzinfo=UTC),
     "c/bits-enums-y-archivos": datetime(2026, 12, 29, tzinfo=UTC),
+    "cpp/plantillas-y-la-stl": None,
     "ia/buscar-en-tus-documentos": datetime(2026, 12, 29, tzinfo=UTC),
     "javascript/colecciones-y-sintaxis-moderna": datetime(2026, 12, 29, tzinfo=UTC),
     "sql/consultas-de-verdad": datetime(2026, 12, 29, tzinfo=UTC),

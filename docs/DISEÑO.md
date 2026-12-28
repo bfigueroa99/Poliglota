@@ -1043,7 +1043,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   prosa (Ética y profesión, IHC y Teoría de la computación) no los llevan: no tienen código que corregir. Lo abierto
   es sumar más de uno por mundo.
 - Más retroalimentación por opción equivocada en el contenido (el formato ya existe: `feedback`).
-- Más pistas (Haskell, Kotlin…), más mundos en las que tienen tres y los siguientes de C++ (plantillas, la STL a fondo y
-  concurrencia).
+- Más pistas (Haskell, Kotlin…), más mundos en las que tienen tres y los siguientes de C++ (la concurrencia, y
+  la STL más allá de `map`, `sort`, `count_if` y `find_if`: `std::set`, los rangos de C++20).
 - La vista 3D: medir el recorrido en GPUs de verdad (integradas y de teléfono) con `capturar.mjs` de la skill
   `mundo-procedural`, y pensar si las Tuberías de Bash o las Transmisiones tienen un mundo que mostrar.
