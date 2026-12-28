@@ -77,6 +77,22 @@ describe('resaltado', () => {
     ]);
   });
 
+  it('C++: el preprocesador, sus palabras clave y los tipos de la biblioteca estándar', () => {
+    expect(classes('#include <vector>\nclass Nave {\npublic:\n    ~Nave() {}\n    auto& v = std::vector<int>{};\n};', 'cpp')).toEqual([
+      ['#include <vector>', 'meta'],
+      ['class', 'kw'],
+      ['Nave', 'type'],
+      ['public', 'kw'],
+      ['Nave', 'fn'],
+      ['auto', 'kw'],
+      ['std', 'type'],
+      ['vector', 'type'],
+      ['int', 'type'],
+    ]);
+    // El bloque de una lección puede decir `c++`.
+    expect(classes('nullptr', 'c++' as never)).toEqual([['nullptr', 'kw']]);
+  });
+
   it('Dockerfile: las instrucciones en mayúscula, las variables y los comentarios', () => {
     expect(classes('FROM python:3.13-slim AS base\nENV PORT=8000\n# corre\nCMD ["python", "app.py", "$PORT"]', 'dockerfile')).toEqual([
       ['FROM', 'kw'],

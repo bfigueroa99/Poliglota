@@ -57,6 +57,14 @@ const LANGS: Partial<Record<SyntaxId, LangSpec>> = {
     block: ['/*', '*/'],
     quotes: ['"', "'"],
   },
+  // C++ suma a C las clases, las plantillas y lo de la biblioteca estándar que se nombra con `std::`.
+  cpp: {
+    keywords: words('alignas alignof auto break case catch class concept const consteval constexpr constinit const_cast continue decltype default delete do dynamic_cast else enum explicit export extern false final for friend goto if inline mutable namespace new noexcept nullptr operator override private protected public reinterpret_cast requires return sizeof static static_assert static_cast struct switch template this throw true try typedef typename union using virtual volatile while'),
+    types: words('int char float double long short unsigned signed void bool size_t std string vector array map unordered_map unique_ptr shared_ptr optional pair cout cin cerr endl'),
+    line: ['//'],
+    block: ['/*', '*/'],
+    quotes: ['"', "'"],
+  },
   java: {
     keywords: words('abstract break case catch class continue default do else enum extends final finally for if implements import instanceof interface new package private protected public return static super switch this throw throws try void while true false null var record'),
     types: words('int long double float boolean char byte short String Integer List Map System'),
@@ -109,6 +117,8 @@ const ALIASES: Record<string, SyntaxId> = {
   yml: 'yaml',
   docker: 'dockerfile',
   golang: 'go',
+  'c++': 'cpp',
+  cxx: 'cpp',
 };
 
 export function resolveSyntax(lang: string): SyntaxId {
@@ -144,7 +154,7 @@ export function tokenize(code: string, syntax: SyntaxId): Token[] {
       continue;
     }
     const lc = spec.line.find((p) => rest.startsWith(p));
-    // En C, `#include` es del preprocesador; en Bash, `$#` no es un comentario.
+    // En C y C++, `#include` es del preprocesador; en Bash, `$#` no es un comentario.
     if (lc && !(DOLLAR_VARS.has(lang) && i > 0 && code[i - 1] === '$')) {
       const end = code.indexOf('\n', i);
       const stop = end < 0 ? code.length : end;
@@ -152,7 +162,7 @@ export function tokenize(code: string, syntax: SyntaxId): Token[] {
       i = stop;
       continue;
     }
-    if (syntax === 'c' && code[i] === '#' && (i === 0 || code[i - 1] === '\n')) {
+    if ((lang === 'c' || lang === 'cpp') && code[i] === '#' && (i === 0 || code[i - 1] === '\n')) {
       const end = code.indexOf('\n', i);
       const stop = end < 0 ? code.length : end;
       push(code.slice(i, stop), 'meta');

@@ -1,0 +1,1837 @@
+{
+  "id": "cpp",
+  "name": "C++",
+  "glyph": "C+",
+  "color": "#00599c",
+  "tagline": "Lo de C con clases y recursos que se sueltan solos: el lenguaje de los juegos y los gráficos.",
+  "syntax": "cpp",
+  "area": "languages",
+  "worlds": [
+    {
+      "id": "de-c-a-cpp",
+      "title": "De C a C++",
+      "description": "std::string y std::cout, std::vector y cómo borrar sin saltarse nada, y las referencias y auto.",
+      "levels": [
+        {
+          "id": "string-y-cout",
+          "title": "string y cout",
+          "lesson": "### Hola, C++\n\n```cpp\n#include <iostream>\n#include <string>\n\nint main() {\n    std::string nombre = \"Ana\";\n    std::cout << \"Hola, \" << nombre << \"\\n\";\n}\n```\n\n`std::cout` es la salida, y `<<` le manda cada cosa en orden y sin espacios: `std::cout << 7 << 2` imprime `72`. `\"\\n\"` baja de línea. `std::` dice que el nombre viene de la biblioteca estándar. Si `main` llega al final sin `return`, es como si terminara con `return 0`.\n\n### std::string\n\nEl texto de C++ guarda su largo y crece solo, sin un `'\\0'` que cuidar a mano:\n\n```cpp\nstd::string s = \"pan\";\ns += \"es\";                    // \"panes\"\nstd::cout << s.size();        // 5\nstd::cout << (s == \"panes\");  // 1: compara las letras\nstd::cout << s[0];            // p\nstd::cout << s.substr(1, 3);  // ane: 3 letras desde la 1\n```\n\nLas posiciones parten en 0. `+` pega dos textos, y `std::to_string(7)` convierte un número en el texto `\"7\"`.\n\n> `\"a\" + \"b\"` no compila: los dos son literales de C, no `std::string`. Basta con que uno lo sea: `nombre + \"!\"`.",
+          "demo": {
+            "kind": "code",
+            "code": "std::string s = \"pan\";\ns += \"es\";\nstd::cout << s.size() << \"\\n\";\nstd::cout << (s == \"panes\") << \"\\n\";\nstd::cout << s.substr(1, 3) << \"\\n\";",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "s": "\"pan\""
+                },
+                "say": "`s` es un `std::string`: guarda `pan` y también su largo, 3."
+              },
+              {
+                "line": 2,
+                "hi": "s += \"es\"",
+                "vars": {
+                  "s": "\"panes\""
+                },
+                "say": "`+=` pega al final: el texto crece solo, sin pedir memoria a mano."
+              },
+              {
+                "line": 3,
+                "hi": "s.size()",
+                "out": "5",
+                "say": "`size()` cuenta las letras: 5."
+              },
+              {
+                "line": 4,
+                "hi": "s == \"panes\"",
+                "out": "1",
+                "say": "`==` compara letra por letra. Verdadero se imprime como `1`."
+              },
+              {
+                "line": 5,
+                "hi": "s.substr(1, 3)",
+                "out": "ane",
+                "say": "`substr(1, 3)` toma 3 letras desde la posición 1: `ane`."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Cada `<<` manda un valor a la salida, tal cual y sin espacios: primero 3 y después 4.",
+              "code": "std::cout << 3 << 4 << \"\\n\";",
+              "options": [
+                "34",
+                "7",
+                "3 4",
+                "No compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`<<` no suma: imprime cada valor, uno detrás del otro.",
+                "2": "`<<` no pone espacios: hay que mandarlos, con `<< \" \" <<`.",
+                "3": "Encadenar `<<` está permitido: así se imprime en C++."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`size()` cuenta las letras: h, o, l, a. El `'\\0'` con que C marcaba el final no se cuenta.",
+              "code": "std::string s = \"hola\";\nstd::cout << s.size();",
+              "options": [
+                "4",
+                "5",
+                "3",
+                "No compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es el tamaño del arreglo de C `\"hola\"`, que lleva su `'\\0'`. `size()` no lo cuenta.",
+                "2": "Son cuatro letras: h, o, l, a.",
+                "3": "`size()` es un método de `std::string`: compila. `length()` da lo mismo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`a` es un `std::string`, así que `+` pega: `sol` y `es` dan `soles`. `a` no cambia.",
+              "code": "std::string a = \"sol\";\nstd::string b = a + \"es\";\nstd::cout << b;",
+              "answers": [
+                "soles"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué compara `==` entre dos `std::string`?",
+              "explain": "`==` entre dos `std::string` compara letra por letra: es verdadero si tienen las mismas letras, en el mismo orden.",
+              "options": [
+                "Sus letras, una por una",
+                "Sus direcciones en memoria",
+                "Nada: no compila, hay que usar strcmp",
+                "Solo su largo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasa con dos `char*` de C. `std::string` compara el contenido.",
+                "2": "`strcmp` es para los textos de C. Con `std::string`, `==` funciona y compara las letras.",
+                "3": "`pan` y `paz` tienen el mismo largo y no son iguales: se comparan las letras."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para imprimir la primera letra de `nombre`.",
+              "explain": "Las posiciones parten en 0: `nombre[0]` es la `L`. `nombre.at(0)` y `nombre.front()` dan lo mismo.",
+              "hint": "¿En qué número parten las posiciones?",
+              "code": "std::string nombre = \"Luis\";\nstd::cout << ___;",
+              "answers": [
+                "nombre[0]",
+                "nombre.at(0)",
+                "nombre.front()",
+                "nombre.substr(0, 1)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`\"Hola\"` y `\", \"` son literales de C: sumarlos sería sumar dos punteros, y eso no existe. En la línea de `a` sí funciona, porque `saludo` ya es un `std::string` y desde ahí cada `+` pega.",
+              "code": [
+                "std::string saludo = \"Hola\";",
+                "std::string nombre = \"Eva\";",
+                "std::string a = saludo + \", \" + nombre;",
+                "std::string b = \"Hola\" + \", \";",
+                "std::cout << a << b;"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "`saludo` ya es un `std::string`: desde ahí, cada `+` pega a un `std::string`."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el programa que imprime `Edad: 20`.",
+              "explain": "Primero se incluye `<iostream>`, que trae `std::cout`. Después viene `main`, y adentro la variable se declara antes de imprimirla.",
+              "lines": [
+                "#include <iostream>",
+                "int main() {",
+                "    int edad = 20;",
+                "    std::cout << \"Edad: \" << edad << \"\\n\";",
+                "}"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`substr(1, 2)` toma 2 letras desde la posición 1. Las posiciones parten en 0: la 1 es la primera `a`.",
+              "code": "std::string s = \"casa\";\nstd::cout << s.substr(1, 2);",
+              "options": [
+                "as",
+                "asa",
+                "ca",
+                "cas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El segundo número es cuántas letras, no hasta dónde: aquí son 2.",
+                "2": "Las posiciones parten en 0: la 1 es la `a`, no la `c`.",
+                "3": "Esas serían 3 letras desde la 0. `substr(1, 2)` parte en la 1 y toma 2."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`a` y `b` son textos, no números: `+` los pega. Para sumar 10 y 5 harían falta dos `int`.",
+              "code": "std::string a = \"10\";\nstd::string b = \"5\";\nstd::cout << a + b;",
+              "answers": [
+                "105"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "`saludo` tiene que saludar a quien diga `nombre` (hoy, `¡Hola, Eva!`), pero no compila. Arregla la línea.",
+              "explain": "Dos literales seguidos, como `\"¡Hola, \" + \"Eva\"`, no se pueden sumar. Con `nombre`, que es un `std::string`, el primer `+` ya da un `std::string` y el resto pega. Y así saluda a quien diga `nombre`.",
+              "hint": "¿Cuál de las cosas que sumas es un `std::string`?",
+              "code": [
+                "#include <iostream>",
+                "#include <string>",
+                "",
+                "int main() {",
+                "    std::string nombre = \"Eva\";",
+                "    std::string saludo = \"¡Hola, \" + \"Eva\" + \"!\";",
+                "    std::cout << saludo << \"\\n\";",
+                "}"
+              ],
+              "answer": 5,
+              "answers": [
+                "std::string saludo = \"¡Hola, \" + nombre + \"!\";",
+                "auto saludo = \"¡Hola, \" + nombre + \"!\";",
+                "std::string saludo = \"¡Hola, \" + nombre + '!';",
+                "auto saludo = \"¡Hola, \" + nombre + '!';",
+                "const std::string saludo = \"¡Hola, \" + nombre + \"!\";",
+                "std::string saludo = std::string(\"¡Hola, \") + nombre + \"!\";",
+                "std::string saludo(\"¡Hola, \" + nombre + \"!\");",
+                "std::string saludo{\"¡Hola, \" + nombre + \"!\"};"
+              ],
+              "lineFeedback": {
+                "4": "`nombre` está bien: el error está en cómo se arma el saludo.",
+                "6": "Imprimir está bien: lo que no compila está antes."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "Los láseres se apagan con la orden `apagar 2`. ¿Qué va en el hueco?",
+              "explain": "Para pegar un número a un texto, primero se convierte en texto: `std::to_string(2)` es `\"2\"`. Un literal más un número no pega nada: corre el puntero. Y `char(2)` no es `'2'`: es el carácter de código 2.",
+              "scene": "laser",
+              "code": "int zona = 2;\nstd::string orden = ___;\nstd::cout << \"orden = \" << orden;",
+              "options": [
+                "\"apagar \" + std::to_string(zona)",
+                "\"apagar \" + zona",
+                "std::string(\"apagar \") + char(zona)"
+              ],
+              "answer": 0,
+              "outputs": [
+                "orden = apagar 2 → los láseres reconocen la orden",
+                "orden = agar  → \"apagar \" + 2 corrió el puntero dos letras",
+                "orden = apagar  más el carácter de código 2, que no se ve → no es la orden"
+              ],
+              "feedback": {
+                "1": "`\"apagar \"` es un literal de C, y `+ 2` corre su puntero dos letras: queda `agar `. clang lo advierte.",
+                "2": "`char(2)` es el carácter de código 2, que no se ve. El carácter `'2'` tiene el código 50."
+              }
+            }
+          ]
+        },
+        {
+          "id": "vector",
+          "title": "vector",
+          "lesson": "### Una lista que crece\n\n`std::vector` (de `<vector>`) es un arreglo que guarda su tamaño y crece solo. Entre `<>` va el tipo de lo que guarda:\n\n```cpp\nstd::vector<int> notas = {7, 9, 5};\nnotas.push_back(8);          // {7, 9, 5, 8}\nstd::cout << notas.size();   // 4\nstd::cout << notas[1];       // 9\n```\n\n`back()` lee el último, `pop_back()` lo quita y `empty()` dice si no queda nada. El `for` de rango toma cada elemento, en orden:\n\n```cpp\nint suma = 0;\nfor (int n : notas) {\n    suma += n;\n}\n```\n\nComo en C, `notas[10]` no revisa el índice: leer fuera del vector es comportamiento indefinido. `notas.at(10)` sí revisa, y lanza la excepción `std::out_of_range`.\n\n### Borrar\n\n`notas.erase(notas.begin() + i)` borra el de la posición `i`, y los que venían después se corren un lugar a la izquierda. Por eso, si borras mientras avanzas con `++i`, te saltas el que llegó a ocupar ese lugar. Recorre desde el final, `for (std::size_t i = notas.size(); i-- > 0;)`, o avanza solo cuando no borras.\n\n> `size()` es un `std::size_t`, sin signo: nunca es negativo, y con el vector vacío `notas.size() - 1` da un número enorme.",
+          "demo": {
+            "kind": "code",
+            "code": "std::vector<int> notas = {7, 9, 5};\nnotas.push_back(8);\nint suma = 0;\nfor (int n : notas) suma += n;\nstd::cout << notas.size() << \" \" << suma;",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "notas": "{7, 9, 5}"
+                },
+                "say": "Un vector de `int` con tres notas."
+              },
+              {
+                "line": 2,
+                "hi": "push_back(8)",
+                "vars": {
+                  "notas": "{7, 9, 5, 8}"
+                },
+                "say": "`push_back` agrega al final: ahora son cuatro."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "suma": "0"
+                },
+                "say": "La suma parte en 0."
+              },
+              {
+                "line": 4,
+                "hi": "int n : notas",
+                "vars": {
+                  "n": "7",
+                  "suma": "7"
+                },
+                "say": "El `for` de rango toma la primera nota."
+              },
+              {
+                "line": 4,
+                "vars": {
+                  "n": "9",
+                  "suma": "16"
+                },
+                "say": "Después la segunda: van 16."
+              },
+              {
+                "line": 4,
+                "vars": {
+                  "n": "5",
+                  "suma": "21"
+                },
+                "say": "La tercera."
+              },
+              {
+                "line": 4,
+                "vars": {
+                  "n": "8",
+                  "suma": "29"
+                },
+                "say": "Y la que se agregó con `push_back`: 29."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "n": null
+                },
+                "out": "4 29",
+                "say": "`n` ya no existe fuera del `for`. Son 4 notas y suman 29."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`push_back` agrega uno al final: eran 3 y ahora son 4. `size()` dice cuántos hay.",
+              "code": "std::vector<int> v = {4, 8, 15};\nv.push_back(16);\nstd::cout << v.size();",
+              "options": [
+                "4",
+                "3",
+                "16",
+                "No compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`push_back` agrega uno: el vector creció.",
+                "2": "`size()` cuenta cuántos hay, no dice el último valor.",
+                "3": "`push_back` es como se agrega al final de un `std::vector`: compila."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "Los índices parten en 0: `v[1]` es el segundo, el 6.",
+              "code": "std::vector<int> v = {3, 6, 9};\nstd::cout << v[1];",
+              "answers": [
+                "6"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el tipo de lo que guarda el vector, para que el programa imprima `Ana!`.",
+              "explain": "Con `std::string`, `nombres[0] + \"!\"` pega y da `Ana!`. Con `const char*` también se guardarían los nombres, pero sumarle `\"!\"` a un puntero no compila.",
+              "hint": "El tipo de texto de C++, no el de C.",
+              "code": "std::vector<___> nombres = {\"Ana\", \"Luis\"};\nstd::cout << nombres[0] + \"!\";",
+              "answers": [
+                "std::string"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "`v` tiene 3 elementos. ¿Qué pasa con `v.at(10)`?",
+              "explain": "`at` revisa el índice y, si no existe, lanza `std::out_of_range`. Es la diferencia con `v[10]`, que no revisa.",
+              "options": [
+                "Lanza std::out_of_range",
+                "Devuelve 0",
+                "Lee memoria fuera del vector, sin aviso",
+                "No compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ningún acceso inventa un valor: `at` revisa y avisa con una excepción.",
+                "2": "Eso puede pasar con `v[10]`, que no revisa: es comportamiento indefinido. `at` sí revisa.",
+                "3": "El índice se revisa al correr, no al compilar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "El `for` de rango toma 2, 4 y 6, y los va sumando: 12.",
+              "code": "std::vector<int> v = {2, 4, 6};\nint suma = 0;\nfor (int n : v) suma += n;\nstd::cout << suma;",
+              "answers": [
+                "12"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir el mayor, pero tiene comportamiento indefinido. ¿En qué línea está el error?",
+              "explain": "Con `<=`, la última vuelta tiene `i == 3`, y `v[3]` lee fuera del vector: los índices van de 0 a `size() - 1`. La condición tiene que ser `i < v.size()`.",
+              "code": [
+                "std::vector<int> v = {5, 1, 7};",
+                "int mayor = v[0];",
+                "for (std::size_t i = 0; i <= v.size(); i++) {",
+                "    if (v[i] > mayor) mayor = v[i];",
+                "}",
+                "std::cout << mayor;"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Partir del primero está bien: si no hay uno mayor, es él.",
+                "3": "Comparar y guardar el mayor está bien. El problema es hasta dónde llega `i`."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `9 2`.",
+              "explain": "El vector parte vacío; primero entra el 3 y después el 9, así que `back()` es el 9 y hay 2.",
+              "lines": [
+                "std::vector<int> v;",
+                "v.push_back(3);",
+                "v.push_back(9);",
+                "std::cout << v.back() << \" \" << v.size();"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`pop_back` quita el último, el 5: quedan `{7, 9}`. Son 2, y `back()` es ahora el 9.",
+              "code": "std::vector<int> v = {7, 9, 5};\nv.pop_back();\nstd::cout << v.size() << v.back();",
+              "options": [
+                "29",
+                "35",
+                "25",
+                "27"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`pop_back` quita uno: quedan 2.",
+                "2": "El 5 ya no está: `back()` lee el último que quedó, el 9.",
+                "3": "`back()` es el último, no el primero."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`erase` borra el de la posición 1, el 20, y los que venían después se corren a la izquierda: queda `{10, 30, 40}`, y `v[1]` es 30.",
+              "code": "std::vector<int> v = {10, 20, 30, 40};\nv.erase(v.begin() + 1);\nstd::cout << v[1];",
+              "answers": [
+                "30"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir la suma, `12`, pero lee fuera del vector: comportamiento indefinido. Arregla la línea.",
+              "explain": "Los índices van de 0 a `size() - 1`. Con `<=`, la última vuelta lee `v[3]`, que no existe. Con `<`, el bucle se detiene a tiempo.",
+              "hint": "¿Cuál es el último índice de un vector de 3?",
+              "code": [
+                "#include <iostream>",
+                "#include <vector>",
+                "",
+                "int main() {",
+                "    std::vector<int> v = {2, 4, 6};",
+                "    int suma = 0;",
+                "    for (std::size_t i = 0; i <= v.size(); i++) {",
+                "        suma += v[i];",
+                "    }",
+                "    std::cout << suma << \"\\n\";",
+                "}"
+              ],
+              "answer": 6,
+              "answers": [
+                "for (std::size_t i = 0; i < v.size(); i++) {",
+                "for (std::size_t i = 0; i < v.size(); ++i) {",
+                "for (std::size_t i = 0; i < v.size(); i += 1) {",
+                "for (std::size_t i = 0; i != v.size(); i++) {",
+                "for (std::size_t i = 0; i != v.size(); ++i) {",
+                "for (std::size_t i = 0; i != v.size(); i += 1) {",
+                "for (std::size_t i = 0; v.size() > i; i++) {",
+                "for (std::size_t i = 0; v.size() > i; ++i) {",
+                "for (std::size_t i = 0; v.size() > i; i += 1) {",
+                "for (size_t i = 0; i < v.size(); i++) {",
+                "for (size_t i = 0; i < v.size(); ++i) {",
+                "for (size_t i = 0; i < v.size(); i += 1) {",
+                "for (size_t i = 0; i != v.size(); i++) {",
+                "for (size_t i = 0; i != v.size(); ++i) {",
+                "for (size_t i = 0; i != v.size(); i += 1) {",
+                "for (size_t i = 0; v.size() > i; i++) {",
+                "for (size_t i = 0; v.size() > i; ++i) {",
+                "for (size_t i = 0; v.size() > i; i += 1) {"
+              ],
+              "lineFeedback": {
+                "5": "La suma parte en 0, como debe.",
+                "7": "Sumar cada elemento está bien: lo que falla es hasta dónde llega `i`."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "La escotilla se abre solo si en `cajas` no queda ninguna rota (negativa). ¿Qué va en el hueco?",
+              "explain": "Al borrar, los que venían después se corren un lugar a la izquierda. Recorriendo desde el final, lo que se corre ya se revisó. Hacia adelante con `++i`, el que llega al lugar borrado se salta.",
+              "scene": "compactadora",
+              "code": "std::vector<int> cajas = {-3, -1, 4};  // negativa: rota\nfor (___) {\n    if (cajas[i] < 0) cajas.erase(cajas.begin() + i);\n}\nstd::cout << cajas.size() << \" caja(s)\";",
+              "options": [
+                "std::size_t i = cajas.size(); i-- > 0;",
+                "std::size_t i = 0; i < cajas.size(); ++i",
+                "std::size_t i = cajas.size() - 1; i > 0; --i"
+              ],
+              "answer": 0,
+              "outputs": [
+                "1 caja(s): queda {4} → no queda ninguna rota",
+                "2 caja(s): queda {-1, 4} → al borrar la -3, la -1 pasó al lugar 0 y el ++i se la saltó",
+                "2 caja(s): queda {-3, 4} → el bucle termina antes de revisar el lugar 0"
+              ],
+              "feedback": {
+                "1": "Al borrar la -3, la -1 pasa al lugar 0, y el `++i` ya va en el 1: se la salta.",
+                "2": "`i > 0` termina antes de revisar el lugar 0, y ahí está la -3. Con `i >= 0` tampoco: un `std::size_t` nunca es negativo, así que esa condición siempre se cumple."
+              }
+            }
+          ]
+        },
+        {
+          "id": "referencias-y-auto",
+          "title": "Referencias y auto",
+          "lesson": "### Otro nombre\n\nUna referencia es otro nombre para una variable que ya existe. Se ata al declararla, y después no se puede atar a otra:\n\n```cpp\nint vidas = 3;\nint& r = vidas;   // r es vidas\nr = 5;\nstd::cout << vidas;   // 5\n```\n\n### Por valor o por referencia\n\nUn parámetro normal recibe una **copia**; uno con `&` recibe la variable de quien llama:\n\n```cpp\nvoid curar(int v)   { v += 1; }   // cambia la copia\nvoid curar2(int& v) { v += 1; }   // cambia la de quien llama\n```\n\nPara leer algo grande sin copiarlo, `const`: `void mostrar(const std::vector<int>& v)` no copia el vector y no deja cambiarlo.\n\n### auto\n\n`auto` deduce el tipo del valor: `auto n = 3;` es un `int` y `auto x = 2.5;`, un `double`. Pero `auto s = \"hola\";` es un `const char*` de C, no un `std::string`. En un `for` de rango, `auto` copia cada elemento y `auto&` lo toma de verdad:\n\n```cpp\nfor (auto& n : notas) n *= 2;   // duplica las notas\n```\n\n> Una referencia no puede durar más que lo que nombra. Si una función devuelve un `int&` a una variable local, esa variable muere al salir y la referencia queda colgando: leerla es comportamiento indefinido.",
+          "demo": {
+            "kind": "code",
+            "code": "int vidas = 3;\nint copia = vidas;\nint& r = vidas;\nr = 5;\nstd::cout << vidas << \" \" << copia;",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "vidas": "3"
+                },
+                "say": "`vidas` vale 3."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "copia": "3"
+                },
+                "say": "`copia` es otra variable: se lleva un 3 propio."
+              },
+              {
+                "line": 3,
+                "hi": "int& r",
+                "vars": {
+                  "r": "3"
+                },
+                "say": "`r` no es otra variable: es otro nombre para `vidas`."
+              },
+              {
+                "line": 4,
+                "hi": "r = 5",
+                "vars": {
+                  "r": "5",
+                  "vidas": "5"
+                },
+                "say": "Escribir en `r` es escribir en `vidas`. La copia no cambia."
+              },
+              {
+                "line": 5,
+                "out": "5 3",
+                "say": "`vidas` cambió a 5; `copia` sigue en 3."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`b` no es una copia: es otro nombre de `a`. Asignarle 7 a `b` es asignárselo a `a`.",
+              "code": "int a = 1;\nint& b = a;\nb = 7;\nstd::cout << a;",
+              "options": [
+                "7",
+                "1",
+                "No compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`b` no es una copia: es otro nombre de `a`.",
+                "2": "Declarar `int& b` atada a `a` es válido: así se escribe una referencia."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`sumar` recibe una copia de `x`: le suma 10 a la copia, y la `x` de `main` sigue en 5.",
+              "code": "void sumar(int v) { v += 10; }\n\nint main() {\n    int x = 5;\n    sumar(x);\n    std::cout << x;\n}",
+              "answers": [
+                "5"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `doblar` cambie la variable de quien la llama: tiene que imprimir `8`.",
+              "explain": "Con `int&`, `n` es otro nombre de la `x` de `main`, y doblarla la cambia. Con `int`, doblaría una copia.",
+              "hint": "Un parámetro normal recibe una copia.",
+              "code": "void doblar(___ n) { n *= 2; }\n\nint main() {\n    int x = 4;\n    doblar(x);\n    std::cout << x;\n}",
+              "answers": [
+                "int&",
+                "auto&"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Para qué sirve escribir el parámetro como `const std::vector<int>& v`?",
+              "explain": "El `&` evita la copia del vector entero, y el `const` impide que la función lo cambie. Es la forma de pasar algo grande solo para leerlo.",
+              "options": [
+                "Para leer el vector sin copiarlo",
+                "Para copiarlo y poder cambiar la copia",
+                "Para cambiar el vector de quien llama",
+                "Para que no pueda llegar vacío"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es pasarlo por valor, sin `&`. Con `&` no hay copia.",
+                "2": "El `const` lo impide: la función solo puede leerlo.",
+                "3": "`const` no dice nada del tamaño: puede llegar vacío."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`auto n` es una copia de cada elemento: se multiplica la copia y el vector queda igual. Con `auto& n` sí cambiaría.",
+              "code": "std::vector<int> v = {1, 2, 3};\nfor (auto n : v) n *= 10;\nstd::cout << v[0];",
+              "options": [
+                "1",
+                "10",
+                "No compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`auto n` es una copia: para cambiar el vector hace falta `auto& n`.",
+                "2": "Compila: `auto` deduce `int`, y cambiar una copia está permitido."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿De qué tipo es `x`?",
+              "explain": "`2.5` es un literal `double`, y `auto` toma el tipo del valor.",
+              "code": "auto x = 2.5;",
+              "answers": [
+                "double"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "Una referencia se ata al declararla: `int& s;` no dice a quién nombra, y eso no compila. Una línea después ya es tarde: `s = vidas` sería asignar, no atar.",
+              "code": [
+                "int vidas = 3;",
+                "int& r = vidas;",
+                "int& s;",
+                "s = vidas;",
+                "std::cout << r;"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Así se declara una referencia: con `&` y atada a una variable desde el principio."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la función que intercambia los valores de quien la llama.",
+              "explain": "Los parámetros son referencias, así que los cambios llegan a quien llama. Primero se guarda `a` en `tmp`, porque la línea siguiente la pisa.",
+              "lines": [
+                "void cambiar(int& a, int& b) {",
+                "    int tmp = a;",
+                "    a = b;",
+                "    b = tmp;",
+                "}"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`auto& n` toma cada elemento de verdad: el vector queda `{2, 3, 4}`, y `v[0] + v[2]` es 2 + 4.",
+              "code": "std::vector<int> v = {1, 2, 3};\nfor (auto& n : v) n += 1;\nstd::cout << v[0] + v[2];",
+              "answers": [
+                "6"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir `2`, pero imprime `1`. ¿Qué línea tiene el error?",
+              "explain": "`subir` recibe una copia de `n`: le suma 1 a la copia, que muere al salir. Con `int& nivel`, la suma llega a la `n` de `main`.",
+              "code": [
+                "void subir(int nivel) {",
+                "    nivel = nivel + 1;",
+                "}",
+                "",
+                "int main() {",
+                "    int n = 1;",
+                "    subir(n);",
+                "    std::cout << n;",
+                "}"
+              ],
+              "answer": 0,
+              "lineFeedback": {
+                "1": "Sumar 1 está bien: el problema es a quién se le suma."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que duplicar cada precio e imprimir `20 40`, pero imprime `10 20`. Arregla la línea.",
+              "explain": "`auto p` es una copia de cada precio: se duplica la copia y el vector no cambia. Con `auto& p`, `p` es cada elemento del vector.",
+              "hint": "¿`p` es el precio o una copia?",
+              "code": [
+                "#include <iostream>",
+                "#include <vector>",
+                "",
+                "int main() {",
+                "    std::vector<int> precios = {10, 20};",
+                "    for (auto p : precios) {",
+                "        p *= 2;",
+                "    }",
+                "    std::cout << precios[0] << \" \" << precios[1] << \"\\n\";",
+                "}"
+              ],
+              "answer": 5,
+              "answers": [
+                "for (auto& p : precios) {",
+                "for (int& p : precios) {",
+                "for (auto&& p : precios) {"
+              ],
+              "lineFeedback": {
+                "4": "Los precios de partida son esos.",
+                "6": "Duplicar está bien: lo que importa es qué se duplica."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El reactor se enfría si `nucleo` baja de 100. ¿Qué va en el hueco?",
+              "explain": "Un parámetro sin `&` recibe una copia: `enfriar` le restaría 50 a la copia y `nucleo` seguiría en 120. `auto` deduce `int`, sin `&`: también es una copia.",
+              "scene": "reactor",
+              "code": "void enfriar(___ temp) { temp -= 50; }\n\nint main() {\n    int nucleo = 120;\n    enfriar(nucleo);\n    std::cout << \"nucleo = \" << nucleo;\n}",
+              "options": [
+                "int&",
+                "int",
+                "auto"
+              ],
+              "answer": 0,
+              "outputs": [
+                "nucleo = 70 → baja de 100",
+                "nucleo = 120 → se enfrió una copia",
+                "nucleo = 120 → auto deduce int: también es una copia"
+              ],
+              "feedback": {
+                "1": "Sin `&`, `temp` es una copia: `nucleo` no cambia.",
+                "2": "`auto` deduce el tipo, `int`, pero no pone el `&`: sigue siendo una copia."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-de-c-a-cpp",
+          "title": "Jefe: De C a C++",
+          "lesson": "### Repaso del mundo\n\n- `std::cout << a << b` imprime en orden, sin espacios.\n- `std::string` guarda su largo (`size()`), compara con `==` y pega con `+`, si uno de los dos lados es un `std::string`.\n- `std::vector<T>` crece con `push_back`. `v[i]` no revisa el índice y `v.at(i)` sí. `erase` corre a la izquierda lo que viene después.\n- Una referencia es otro nombre: un parámetro `int&` cambia la variable de quien llama, y `const T&` la lee sin copiarla.\n- `auto` deduce el tipo, sin `&`: `auto&` para tomar el elemento y no una copia.\n\n```cpp\nstd::vector<std::string> v = {\"sol\", \"mar\"};\nfor (auto& s : v) s += \"es\";\nstd::cout << v[0] << \" \" << v.size();   // soles 2\n```\n\n> Una referencia no dura más que lo que nombra.",
+          "demo": {
+            "kind": "code",
+            "code": "std::vector<std::string> v = {\"sol\", \"mar\"};\nfor (auto& s : v) s += \"es\";\nv.push_back(\"pan\");\nstd::cout << v[0] << \" \" << v.size();",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "v": "{\"sol\", \"mar\"}"
+                },
+                "say": "Un vector de `std::string`."
+              },
+              {
+                "line": 2,
+                "hi": "auto& s",
+                "vars": {
+                  "v": "{\"soles\", \"mar\"}"
+                },
+                "say": "`auto&` toma cada texto de verdad: el primero pasa a `soles`."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "v": "{\"soles\", \"mares\"}"
+                },
+                "say": "Y el segundo, a `mares`. Con `auto` solo, se cambiarían copias."
+              },
+              {
+                "line": 3,
+                "hi": "push_back",
+                "vars": {
+                  "v": "{\"soles\", \"mares\", \"pan\"}"
+                },
+                "say": "`push_back` agrega al final."
+              },
+              {
+                "line": 4,
+                "out": "soles 3",
+                "say": "`<<` imprime en orden: el primero y cuántos hay."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`s += s` le pega una copia de sí mismo: `ab` pasa a `abab`, de 4 letras.",
+              "code": "std::string s = \"ab\";\ns += s;\nstd::cout << s.size();",
+              "answers": [
+                "4"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué tiene de malo esta función?",
+              "explain": "`m` es local: muere al salir de la función, y la referencia que se devuelve queda colgando. Leerla es comportamiento indefinido. Devolver `int`, una copia, lo arregla. g++ y clang lo advierten.",
+              "code": "int& mayor(int a, int b) {\n    int m = a > b ? a : b;\n    return m;\n}",
+              "options": [
+                "m deja de existir al salir",
+                "No compila: no se puede devolver int&",
+                "Nada: devuelve el mayor",
+                "Copia m antes de devolverlo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Devolver `int&` está permitido, por ejemplo a un elemento de un vector que sigue vivo. El problema es a qué.",
+                "2": "Devuelve una referencia a `m`, y `m` muere al salir: quien la lea lee algo que ya no existe.",
+                "3": "Con `int&` no hay copia: eso pasaría si devolviera `int`."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`v` es una referencia `const`: la función puede leerlo, pero no cambiarlo, y `push_back` lo cambia.",
+              "code": [
+                "void mostrar(const std::vector<int>& v) {",
+                "    std::cout << v.size() << \": \";",
+                "    for (int n : v) std::cout << n << \" \";",
+                "    v.push_back(0);",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Leer cada elemento de un vector `const` está permitido."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "Cada texto se pone **delante** de lo que llevaba `s`: `a`, después `ba` y al final `cba`.",
+              "code": "std::vector<std::string> v = {\"a\", \"b\", \"c\"};\nstd::string s;\nfor (const auto& x : v) s = x + s;\nstd::cout << s;",
+              "answers": [
+                "cba"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `Luisa`.",
+              "explain": "`back()` tiene que leer el último después de agregar a `Luis`; la referencia `ultimo` lo cambia dentro del vector, y recién ahí se imprime.",
+              "lines": [
+                "std::vector<std::string> nombres = {\"Ana\"};",
+                "nombres.push_back(\"Luis\");",
+                "std::string& ultimo = nombres.back();",
+                "ultimo += \"a\";",
+                "std::cout << nombres[1];"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`erase(v.begin())` quita el 1 y deja `{2, 3, 4}`; `pop_back` quita el 4. Quedan 2, y el primero es el 2.",
+              "code": "std::vector<int> v = {1, 2, 3, 4};\nv.erase(v.begin());\nv.pop_back();\nstd::cout << v.size() << v[0];",
+              "answers": [
+                "22"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿De qué tipo es `s` en `auto s = \"hola\";`?",
+              "explain": "Un literal entre comillas es un texto de C, y al guardarlo con `auto` queda como `const char*`. Para tener un `std::string`, hay que decirlo: `std::string s = \"hola\";`.",
+              "options": [
+                "const char*",
+                "std::string",
+                "char",
+                "std::vector<char>"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`auto` no convierte el literal: lo deja como el texto de C que es.",
+                "2": "Un `char` es una sola letra, entre comillas simples: `'h'`.",
+                "3": "Un literal no es un vector: es un texto de C."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir `1`, pero imprime `0`. ¿Qué línea tiene el error?",
+              "explain": "`agregar` recibe una copia del vector: el 7 entra en la copia, que muere al salir. Con `std::vector<int>& v`, entra en la `lista` de `main`.",
+              "code": [
+                "void agregar(std::vector<int> v, int x) {",
+                "    v.push_back(x);",
+                "}",
+                "",
+                "int main() {",
+                "    std::vector<int> lista;",
+                "    agregar(lista, 7);",
+                "    std::cout << lista.size();",
+                "}"
+              ],
+              "answer": 0,
+              "lineFeedback": {
+                "1": "`push_back` es como se agrega: el problema es a qué vector."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`gritar` tiene que agregarle `!` al texto de quien la llama: el programa tiene que imprimir `hola!`, pero imprime `hola`. Arregla la línea.",
+              "explain": "Sin `&`, `s` es una copia de `msg`: el `!` se pega a la copia y se pierde al salir. Con `std::string& s`, se pega a `msg`.",
+              "hint": "¿`s` es `msg` o una copia?",
+              "code": [
+                "#include <iostream>",
+                "#include <string>",
+                "",
+                "void gritar(std::string s) {",
+                "    s += \"!\";",
+                "}",
+                "",
+                "int main() {",
+                "    std::string msg = \"hola\";",
+                "    gritar(msg);",
+                "    std::cout << msg << \"\\n\";",
+                "}"
+              ],
+              "answer": 3,
+              "answers": [
+                "void gritar(std::string& s) {",
+                "void gritar(auto& s) {"
+              ],
+              "lineFeedback": {
+                "4": "Pegar el `!` está bien: falta que llegue a quien llama.",
+                "9": "Llamar a `gritar` con `msg` está bien."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clases-y-recursos",
+      "title": "Clases y recursos",
+      "description": "Clases con datos privados, constructores y destructores, RAII y std::unique_ptr: recursos que se sueltan solos.",
+      "levels": [
+        {
+          "id": "clases",
+          "title": "Clases",
+          "lesson": "### Datos y funciones juntos\n\n```cpp\nclass Cuenta {\npublic:\n    void depositar(int monto) { saldo += monto; }\n    int ver() const { return saldo; }\nprivate:\n    int saldo = 0;\n};\n```\n\nLo `public` es lo que la clase ofrece. Lo `private` solo lo tocan sus funciones: desde `main`, `c.saldo = 100;` no compila. Así, desde fuera, nadie deja el saldo en un valor imposible. La definición termina con `};`, punto y coma incluido.\n\nCada objeto tiene sus propios datos, y `Cuenta b = a;` copia los de `a`: después, cada una va por su lado.\n\n```cpp\nCuenta a, b;\na.depositar(50);\nstd::cout << a.ver() << \" \" << b.ver();   // 50 0\n```\n\n### const\n\nEl `const` después de `ver()` declara que esa función no cambia el objeto, y el compilador lo hace cumplir. Sobre un objeto `const`, o una referencia `const Cuenta&`, solo se pueden llamar las funciones marcadas así.\n\n### struct\n\n`struct` es lo mismo que `class`, salvo el acceso por omisión: si no dices nada, en un `struct` todo es `public` y en una `class`, `private`. Se usa para datos sueltos: `struct Punto { int x; int y; };`.",
+          "demo": {
+            "kind": "code",
+            "code": "Cuenta a, b;\na.depositar(50);\na.depositar(20);\nCuenta c = a;\nc.depositar(5);\nstd::cout << a.ver() << \" \" << b.ver();",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "a": "{saldo: 0}",
+                  "b": "{saldo: 0}"
+                },
+                "say": "Dos cuentas, cada una con su propio `saldo`."
+              },
+              {
+                "line": 2,
+                "hi": "a.depositar(50)",
+                "vars": {
+                  "a": "{saldo: 50}"
+                },
+                "say": "`depositar` cambia el saldo de `a`, y solo el de `a`."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "a": "{saldo: 70}"
+                },
+                "say": "Otro depósito: 70."
+              },
+              {
+                "line": 4,
+                "hi": "Cuenta c = a",
+                "vars": {
+                  "c": "{saldo: 70}"
+                },
+                "say": "`c` es una copia de `a`: parte con 70."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "c": "{saldo: 75}"
+                },
+                "say": "Desde ahí van por su lado: `a` sigue en 70."
+              },
+              {
+                "line": 6,
+                "out": "70 0",
+                "say": "`ver()` lee el saldo de cada una: 70 y 0."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Con la clase `Cuenta` (`depositar` suma al saldo y `ver` lo lee), ¿qué imprime?",
+              "explain": "Cada objeto tiene su propio `saldo`: los 30 van a `a` y los 5, a `b`.",
+              "code": "Cuenta a, b;\na.depositar(30);\nb.depositar(5);\nstd::cout << a.ver();",
+              "options": [
+                "30",
+                "35",
+                "5",
+                "0"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cada objeto tiene su propio `saldo`: lo de `b` no se suma a `a`.",
+                "2": "Ese es el saldo de `b`. `a.ver()` lee el de `a`.",
+                "3": "`depositar` sí cambió el saldo de `a`."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`saldo` es `private`: solo lo tocan las funciones de `Cuenta`. Desde `main` se cambia con lo que la clase ofrece, como `depositar`.",
+              "code": [
+                "class Cuenta {",
+                "public:",
+                "    void depositar(int monto) { saldo += monto; }",
+                "private:",
+                "    int saldo = 0;",
+                "};",
+                "",
+                "int main() {",
+                "    Cuenta c;",
+                "    c.depositar(20);",
+                "    c.saldo = 1000;",
+                "}"
+              ],
+              "answer": 10,
+              "lineFeedback": {
+                "9": "`depositar` es `public`: desde `main` se puede llamar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que solo las funciones de la clase puedan tocar `vidas`.",
+              "explain": "Lo que va después de `private:` solo lo tocan las funciones de la clase, como `herir`.",
+              "code": "class Jugador {\npublic:\n    void herir() { vidas -= 1; }\n___:\n    int vidas = 3;\n};",
+              "answers": [
+                "private"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "En un `struct` todo es `public`: `main` puede cambiar `p.x`. Queda `x = 4`, y 4 + 4 es 8.",
+              "code": "struct Punto {\n    int x;\n    int y;\n};\n\nint main() {\n    Punto p = {3, 4};\n    p.x += 1;\n    std::cout << p.x + p.y;\n}",
+              "answers": [
+                "8"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué cambia entre `struct` y `class`?",
+              "explain": "Solo el acceso por omisión: en un `struct`, lo que no dice nada es `public`; en una `class`, `private`. Por lo demás son iguales.",
+              "options": [
+                "El acceso por omisión",
+                "struct no admite funciones",
+                "class no admite datos public",
+                "struct no existe en C++"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En C++ un `struct` puede tener funciones, constructores y todo lo que tiene una `class`.",
+                "2": "Una `class` puede tener datos `public`: basta con escribirlos después de `public:`.",
+                "3": "`struct` existe en C++, y con más que en C: también admite funciones."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la clase: primero lo que ofrece y después lo privado.",
+              "explain": "La clase abre con su nombre, después va la sección `public:` con su función y luego la `private:` con el dato. Cierra con `};`.",
+              "lines": [
+                "class Lampara {",
+                "public:",
+                "    void prender() { encendida = true; }",
+                "private:",
+                "    bool encendida = false;",
+                "};"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué dice el `const` de `int ver() const`?",
+              "explain": "Que `ver` no cambia el objeto. Por eso se puede llamar sobre un objeto `const` o desde una referencia `const`.",
+              "options": [
+                "Que ver no cambia el objeto",
+                "Que devuelve siempre lo mismo",
+                "Que el int devuelto no se puede cambiar",
+                "Que ver se llama una sola vez"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Puede devolver otra cosa si el objeto cambió por otra vía: lo que asegura es que `ver` no lo cambia.",
+                "2": "Ese `const` iría antes, en el tipo que devuelve. Este, al final, habla del objeto.",
+                "3": "`const` no limita cuántas veces se llama."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`Caja b = a;` copia los datos de `a`: `b` parte con 10. Después `a.poner(5)` cambia solo `a`, que queda en 15. 15 + 10 es 25.",
+              "code": "class Caja {\npublic:\n    void poner(int n) { total += n; }\n    int ver() const { return total; }\nprivate:\n    int total = 10;\n};\n\nint main() {\n    Caja a;\n    Caja b = a;\n    a.poner(5);\n    std::cout << a.ver() + b.ver();\n}",
+              "answers": [
+                "25"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea hay que cambiar para que compile, sin quitar el `const` de `mostrar`?",
+              "explain": "`mostrar` recibe una `const Contador&`, y sobre algo `const` solo se llaman funciones `const`. `valor` no está marcada así: con `int valor() const`, compila.",
+              "code": [
+                "class Contador {",
+                "public:",
+                "    void sumar() { n++; }",
+                "    int valor() { return n; }",
+                "private:",
+                "    int n = 0;",
+                "};",
+                "",
+                "void mostrar(const Contador& c) {",
+                "    std::cout << c.valor();",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "`sumar` cambia `n`: no puede ser `const`, y `mostrar` no la llama.",
+                "9": "Aquí marca el error el compilador, pero `mostrar` está bien: solo lee. Lo que falta está en la función que llama."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`mostrar` tiene que imprimir el saldo, `50`, pero no compila. Arregla la línea sin quitar el `const` de `mostrar`.",
+              "explain": "`c` es una `const Cuenta&`: solo deja llamar funciones `const`. `ver` no cambia el objeto, así que basta con marcarla `const`.",
+              "hint": "¿Cómo se marca una función que se puede llamar sobre algo `const`?",
+              "code": [
+                "#include <iostream>",
+                "",
+                "class Cuenta {",
+                "public:",
+                "    void depositar(int monto) { saldo += monto; }",
+                "    int ver() { return saldo; }",
+                "private:",
+                "    int saldo = 0;",
+                "};",
+                "",
+                "void mostrar(const Cuenta& c) {",
+                "    std::cout << c.ver() << \"\\n\";",
+                "}",
+                "",
+                "int main() {",
+                "    Cuenta c;",
+                "    c.depositar(50);",
+                "    mostrar(c);",
+                "}"
+              ],
+              "answer": 5,
+              "answers": [
+                "int ver() const { return saldo; }",
+                "int ver() const { return this->saldo; }"
+              ],
+              "lineFeedback": {
+                "4": "`depositar` cambia el saldo: no puede ser `const`, y `mostrar` no la usa.",
+                "11": "Leer el saldo con `ver()` está bien: falta que `ver` lo permita."
+              }
+            }
+          ]
+        },
+        {
+          "id": "constructores-y-raii",
+          "title": "Constructores, destructores y RAII",
+          "lesson": "### Nacer y morir\n\nEl **constructor** se llama como la clase, no devuelve nada y corre al crear el objeto. El **destructor** lleva `~` y corre cuando el objeto muere:\n\n```cpp\nclass Archivo {\npublic:\n    Archivo(std::string n) : nombre(n) {\n        std::cout << \"abro \" << nombre << \"\\n\";\n    }\n    ~Archivo() {\n        std::cout << \"cierro \" << nombre << \"\\n\";\n    }\nprivate:\n    std::string nombre;\n};\n```\n\n`: nombre(n)` es la lista de inicialización: le da su valor al dato antes de entrar al cuerpo.\n\nUn objeto creado dentro de unas llaves muere al salir de ellas, también si sale por un `return` o por una excepción que se atrapa. Si son varios, mueren al revés de como nacieron:\n\n```cpp\n{\n    Archivo a(\"a.txt\");\n    Archivo b(\"b.txt\");\n}   // cierro b.txt, cierro a.txt\n```\n\n### RAII\n\nEl constructor toma el recurso (memoria, un archivo, un candado) y el destructor lo suelta: así, soltarlo no depende de acordarse. `std::string` y `std::vector` ya funcionan así. Un objeto creado con `new` no muere al salir de las llaves: su destructor corre recién con `delete`.\n\n> Dos que parecen crear un objeto y no: `Archivo(\"a.txt\");` crea uno sin nombre que muere en ese mismo `;`, y `Archivo a();` declara una función.",
+          "demo": {
+            "kind": "code",
+            "code": "{\n    Archivo a(\"a.txt\");\n    Archivo b(\"b.txt\");\n}\nstd::cout << \"fin\";",
+            "steps": [
+              {
+                "line": 2,
+                "vars": {
+                  "a": "\"a.txt\""
+                },
+                "out": "abro a.txt",
+                "say": "El constructor corre al crear `a`."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "b": "\"b.txt\""
+                },
+                "out": "abro b.txt",
+                "say": "Después nace `b`."
+              },
+              {
+                "line": 4,
+                "vars": {
+                  "b": null
+                },
+                "out": "cierro b.txt",
+                "say": "Al cerrar la llave mueren, al revés de como nacieron: primero `b`."
+              },
+              {
+                "line": 4,
+                "vars": {
+                  "a": null
+                },
+                "out": "cierro a.txt",
+                "say": "Y después `a`. Nadie escribió una llamada al destructor."
+              },
+              {
+                "line": 5,
+                "out": "fin",
+                "say": "Fuera de las llaves, los dos ya cerraron."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un objeto se crea dentro de unas llaves, sin `new`. ¿Cuándo corre su destructor?",
+              "explain": "Al salir de esas llaves, por donde sea que se salga: al final, por un `return` o por una excepción que se atrapa.",
+              "options": [
+                "Al salir de esas llaves",
+                "Cuando el programa termina",
+                "Cuando se llama a delete",
+                "Nunca, si no lo llamas tú"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Antes: muere al salir de las llaves donde se creó.",
+                "2": "`delete` es para lo creado con `new`. Este muere solo.",
+                "3": "Nadie lo llama a mano: corre solo al salir de las llaves."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`Eco e;` llama al constructor, que imprime `A`. Después se imprime `C`, y al terminar `main` muere `e` y su destructor imprime `B`.",
+              "code": "class Eco {\npublic:\n    Eco() { std::cout << \"A\"; }\n    ~Eco() { std::cout << \"B\"; }\n};\n\nint main() {\n    Eco e;\n    std::cout << \"C\";\n}",
+              "answers": [
+                "ACB"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "La clase `Archivo` imprime `abro N` al crearse y `cierro N` al morir. ¿Qué imprime este bloque, en orden?",
+              "explain": "Nacen `1` y `2`, en ese orden. Al cerrar la llave mueren al revés: primero `2`, después `1`.",
+              "code": "{\n    Archivo a(\"1\");\n    Archivo b(\"2\");\n}",
+              "options": [
+                "abro 1, abro 2, cierro 2, cierro 1",
+                "abro 1, abro 2, cierro 1, cierro 2",
+                "abro 1, cierro 1, abro 2, cierro 2",
+                "abro 1, abro 2"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Mueren al revés de como nacieron: el último en nacer es el primero en morir.",
+                "2": "`a` no muere al terminar su línea: vive hasta la llave que cierra.",
+                "3": "Al cerrar la llave corren los dos destructores, sin escribir nada más."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el nombre del destructor de `Luz`.",
+              "explain": "El destructor se llama como la clase, con `~` delante: `~Luz()`.",
+              "code": "class Luz {\npublic:\n    Luz() { std::cout << \"on \"; }\n    ___() { std::cout << \"off \"; }\n};",
+              "answers": [
+                "~Luz"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`: vidas(v)` le da a `vidas` el valor que llegó al constructor: 3.",
+              "code": "class Nave {\npublic:\n    Nave(int v) : vidas(v) {}\n    int vidas;\n};\n\nint main() {\n    Nave n(3);\n    std::cout << n.vidas;\n}",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "Un constructor no devuelve nada, ni siquiera `void`: se escribe solo con el nombre de la clase, `Punto(int a, int b)`.",
+              "code": [
+                "class Punto {",
+                "public:",
+                "    void Punto(int a, int b) : x(a), y(b) {}",
+                "    int x, y;",
+                "};"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Declarar dos `int` en una línea está permitido."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "`Eco` imprime `A` al nacer y `B` al morir. Ordena para que imprima `ABC`.",
+              "explain": "Las llaves de adentro hacen que `e` muera antes de imprimir `C`: nace (`A`), muere al cerrar esas llaves (`B`), y recién después se imprime `C`.",
+              "lines": [
+                "int main() {",
+                "    {",
+                "        Eco e;",
+                "    }",
+                "    std::cout << \"C\";",
+                "}"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué idea tiene RAII?",
+              "explain": "Atar un recurso a la vida de un objeto: el constructor lo toma y el destructor lo suelta. Como el destructor corre solo, el recurso se suelta siempre.",
+              "options": [
+                "Atar un recurso a la vida de un objeto",
+                "Liberar la memoria con delete al final de main",
+                "Una biblioteca para leer archivos",
+                "Pedir memoria con new en el constructor"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es lo que RAII evita: que soltar un recurso dependa de acordarse de escribirlo.",
+                "2": "Es una forma de escribir clases, no una biblioteca. `std::ifstream` la usa para los archivos.",
+                "3": "Pedir con `new` no basta: lo que importa es que el destructor lo suelte."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`e` nace al entrar a `f` (`A`), se imprime `1` y el `return` sale de la función: `e` muere ahí (`B`). El `2` nunca corre. Después, `main` imprime `3`.",
+              "code": "class Eco {\npublic:\n    Eco() { std::cout << \"A\"; }\n    ~Eco() { std::cout << \"B\"; }\n};\n\nvoid f() {\n    Eco e;\n    std::cout << \"1\";\n    return;\n    std::cout << \"2\";\n}\n\nint main() {\n    f();\n    std::cout << \"3\";\n}",
+              "answers": [
+                "A1B3"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Al terminar imprime `cierro log`, pero nunca `cierro datos`. ¿Qué línea tiene el error?",
+              "explain": "Lo creado con `new` no muere al salir de las llaves: su destructor corre recién con un `delete`, y nadie lo escribe. Creado como `a`, sin `new`, cerraría solo.",
+              "code": [
+                "int main() {",
+                "    Archivo a(\"log\");",
+                "    Archivo* b = new Archivo(\"datos\");",
+                "    std::cout << \"listo\\n\";",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`a` está en las llaves de `main`: muere al salir, y por eso se ve `cierro log`."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `abro datos`, `uso` y `cierro datos`, pero nunca cierra. Arregla la línea para que cierre solo, sin escribir `delete`.",
+              "explain": "Con `new`, el objeto vive hasta un `delete` que nadie escribe. Creado en las llaves de `main`, muere al salir de ellas y su destructor cierra el archivo.",
+              "hint": "¿Cuándo muere un objeto creado sin `new`?",
+              "code": [
+                "#include <iostream>",
+                "#include <string>",
+                "",
+                "class Archivo {",
+                "public:",
+                "    Archivo(std::string n) : nombre(n) { std::cout << \"abro \" << nombre << \"\\n\"; }",
+                "    ~Archivo() { std::cout << \"cierro \" << nombre << \"\\n\"; }",
+                "private:",
+                "    std::string nombre;",
+                "};",
+                "",
+                "int main() {",
+                "    Archivo* a = new Archivo(\"datos\");",
+                "    std::cout << \"uso\\n\";",
+                "}"
+              ],
+              "answer": 12,
+              "answers": [
+                "Archivo a(\"datos\");",
+                "Archivo a{\"datos\"};",
+                "Archivo a = Archivo(\"datos\");",
+                "auto a = Archivo(\"datos\");",
+                "Archivo a = {\"datos\"};",
+                "Archivo a(std::string(\"datos\"));"
+              ],
+              "lineFeedback": {
+                "6": "El destructor está bien: falta que alguien lo haga correr.",
+                "13": "Usar el archivo está bien."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "Mientras un `Apagon` vive, los láseres están apagados. ¿Qué va en el hueco para que Peuco cruce?",
+              "explain": "El `Apagon` tiene que vivir mientras Peuco cruza: con nombre, muere al cerrar la llave de `cruzar`. Sin nombre, muere en su mismo `;`. Y `Apagon a()` declara una función: no crea nada.",
+              "scene": "laser",
+              "code": "struct Apagon {\n    Apagon() { std::cout << \"láseres off\\n\"; }\n    ~Apagon() { std::cout << \"láseres on\\n\"; }\n};\n\nvoid cruzar() {\n    ___;\n    std::cout << \"Peuco cruza\\n\";\n}",
+              "options": [
+                "Apagon a",
+                "Apagon()",
+                "Apagon a()"
+              ],
+              "answer": 0,
+              "outputs": [
+                "láseres off, Peuco cruza, láseres on → cruzó con los láseres apagados",
+                "láseres off, láseres on, Peuco cruza → el Apagon sin nombre murió en su ;",
+                "Peuco cruza → Apagon a() declara una función y no crea ningún Apagon"
+              ],
+              "feedback": {
+                "1": "Un objeto sin nombre muere al terminar la línea: los láseres vuelven antes de que Peuco cruce.",
+                "2": "Con paréntesis vacíos, `Apagon a()` declara una función que devuelve un `Apagon`: no crea ninguno."
+              }
+            }
+          ]
+        },
+        {
+          "id": "unique-ptr",
+          "title": "unique_ptr",
+          "lesson": "### Memoria con dueño\n\n`new` pide memoria y `delete` la devuelve. Si un `return` o una excepción se salta el `delete`, esa memoria queda perdida. `std::unique_ptr` (de `<memory>`) le aplica RAII: es el único dueño del objeto, y lo borra en su destructor.\n\n```cpp\nstruct Nave {\n    Nave(int v) : vidas(v) {}\n    int vidas;\n};\n\nauto nave = std::make_unique<Nave>(3);   // una Nave con 3 vidas\nnave->vidas -= 1;                        // -> como en un puntero\nstd::cout << nave->vidas;                // 2\n```\n\n`std::make_unique<T>(...)` crea el objeto con esos argumentos: sin `new` ni `delete` escritos.\n\n### Un solo dueño\n\nNo se puede copiar: `auto otra = nave;` no compila, porque habría dos dueños y dos `delete`. Sí se puede **mover**:\n\n```cpp\nauto otra = std::move(nave);   // ahora el dueño es otra\n```\n\nDespués de moverlo, `nave` queda vacío (`nullptr`), y usar `nave->vidas` es comportamiento indefinido. `if (nave)` dice si tiene algo.\n\n> Para prestar el objeto sin ceder el dueño, pasa una referencia: `void curar(Nave& n)` y `curar(*nave)`.",
+          "demo": {
+            "kind": "code",
+            "code": "auto a = std::make_unique<int>(7);\n*a += 1;\nauto b = std::move(a);\nstd::cout << *b << \" \" << (a == nullptr);",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "std::make_unique<int>(7)",
+                "vars": {
+                  "a": "→ 7"
+                },
+                "say": "`make_unique` crea un `int` con 7, y `a` es su dueño."
+              },
+              {
+                "line": 2,
+                "hi": "*a += 1",
+                "vars": {
+                  "a": "→ 8"
+                },
+                "say": "`*a` es el `int` de adentro: pasa a 8."
+              },
+              {
+                "line": 3,
+                "hi": "std::move(a)",
+                "vars": {
+                  "a": "nullptr",
+                  "b": "→ 8"
+                },
+                "say": "`std::move` le pasa el dueño a `b`. `a` queda vacío."
+              },
+              {
+                "line": 4,
+                "out": "8 1",
+                "say": "`*b` es 8, y `a == nullptr` es verdadero: 1. Al salir, `b` borra el `int`."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace el destructor de un `std::unique_ptr`?",
+              "explain": "Borra el objeto del que es dueño. Por eso no hace falta escribir `delete`: el `unique_ptr` muere al salir de sus llaves y se lleva el objeto.",
+              "options": [
+                "Borra el objeto que apunta",
+                "Nada: hay que llamar a delete",
+                "Copia el objeto a otro lugar",
+                "Lo deja en nullptr y no borra"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa es la gracia del `unique_ptr`: el `delete` lo hace él.",
+                "2": "No copia nada: borra.",
+                "3": "Si no borrara, la memoria quedaría perdida, que es justo lo que evita."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`nave` es un `std::unique_ptr<Nave>`. ¿Qué pasa con `auto otra = nave;`?",
+              "explain": "No compila: copiarlo dejaría dos dueños, y los dos harían `delete` del mismo objeto. Para pasar el dueño, `std::move(nave)`.",
+              "options": [
+                "No compila",
+                "Las dos apuntan a la misma nave",
+                "Se copia la nave entera",
+                "nave queda vacío"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Dos dueños harían dos `delete` del mismo objeto: por eso no se permite.",
+                "2": "`unique_ptr` no copia el objeto que apunta. Si quieres otra nave, créala: `std::make_unique<Nave>(*nave)`.",
+                "3": "Eso pasa con `std::move(nave)`, no con una copia, que ni siquiera compila."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`*p` es el `int` de adentro: vale 5, y se reemplaza por 5 * 2.",
+              "code": "auto p = std::make_unique<int>(5);\n*p = *p * 2;\nstd::cout << *p;",
+              "answers": [
+                "10"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `b` pase a ser el dueño.",
+              "explain": "Un `unique_ptr` no se copia: se mueve, con `std::move(a)`. Después, `a` queda vacío.",
+              "code": "auto a = std::make_unique<int>(1);\nauto b = ___;",
+              "answers": [
+                "std::move(a)"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Después de `std::move`, `a` queda vacío: `a == nullptr` es verdadero, y se imprime 1. `*b` es el 4.",
+              "code": "auto a = std::make_unique<int>(4);\nauto b = std::move(a);\nstd::cout << (a == nullptr) << *b;",
+              "options": [
+                "14",
+                "04",
+                "No compila",
+                "Es comportamiento indefinido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Después de moverlo, `a` está vacío: `a == nullptr` da 1.",
+                "2": "Mover un `unique_ptr` compila. Copiarlo es lo que no.",
+                "3": "Se lee `*b`, que tiene el 4: está bien. Lo indefinido sería leer `*a`."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`Nave` tiene un campo `vidas`. ¿Qué línea tiene comportamiento indefinido?",
+              "explain": "Después de `std::move`, `nave` está vacío: `nave->vidas` lee a través de un puntero nulo. El dueño ahora es `otra`.",
+              "code": [
+                "auto nave = std::make_unique<Nave>(3);",
+                "auto otra = std::move(nave);",
+                "std::cout << otra->vidas;",
+                "std::cout << nave->vidas;"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "`otra` es el dueño ahora: leerla está bien."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `2`, sin usar un puntero vacío.",
+              "explain": "`a` nace con 3 y le pasa el dueño a `b`; el `-= 1` va por `b`, que es quien lo tiene, y al final se imprime.",
+              "lines": [
+                "auto a = std::make_unique<int>(3);",
+                "auto b = std::move(a);",
+                "*b -= 1;",
+                "std::cout << *b;"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para crear, sin `new`, una `Nave` con 5 vidas (su constructor recibe las vidas).",
+              "explain": "`std::make_unique<Nave>(5)` crea la `Nave` pasándole 5 al constructor, y devuelve su `unique_ptr`.",
+              "code": "auto nave = ___;",
+              "answers": [
+                "std::make_unique<Nave>(5)"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "`nave` es un `std::unique_ptr<Nave>`. ¿Cómo se la prestas a `void curar(Nave& n)` sin ceder el dueño?",
+              "explain": "`*nave` es la `Nave` de adentro, y `curar` la recibe por referencia: la usa sin quedarse con ella.",
+              "options": [
+                "curar(*nave)",
+                "curar(nave)",
+                "curar(std::move(nave))",
+                "curar(&nave)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`nave` es un `unique_ptr`, no una `Nave`: no compila.",
+                "2": "Eso no compila (`curar` recibe una `Nave&`), y además cedería el dueño.",
+                "3": "`&nave` es la dirección del `unique_ptr`: no compila."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`mostrar` recibe el `unique_ptr` por valor, y eso pide una copia que no existe. Hay que pasárselo con `std::move(nave)`, o que `mostrar` reciba una referencia.",
+              "code": [
+                "void mostrar(std::unique_ptr<Nave> n) {",
+                "    std::cout << n->vidas;",
+                "}",
+                "",
+                "int main() {",
+                "    auto nave = std::make_unique<Nave>(3);",
+                "    mostrar(nave);",
+                "}"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "0": "Recibir un `unique_ptr` por valor está permitido: así la función pasa a ser la dueña. El problema es cómo se llama."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`hangar` tiene que quedar como dueño de la nave e imprimir `3 1`, pero no compila. Arregla la línea.",
+              "explain": "Un `unique_ptr` no se copia. Con `std::move(nave)`, el dueño pasa a `hangar` y `nave` queda vacío: por eso `nave == nullptr` da 1.",
+              "hint": "Un `unique_ptr` no se copia: ¿cómo se pasa el dueño?",
+              "code": [
+                "#include <iostream>",
+                "#include <memory>",
+                "",
+                "struct Nave {",
+                "    Nave(int v) : vidas(v) {}",
+                "    int vidas;",
+                "};",
+                "",
+                "int main() {",
+                "    auto nave = std::make_unique<Nave>(3);",
+                "    std::unique_ptr<Nave> hangar = nave;",
+                "    std::cout << hangar->vidas << \" \" << (nave == nullptr) << \"\\n\";",
+                "}"
+              ],
+              "answer": 10,
+              "answers": [
+                "std::unique_ptr<Nave> hangar = std::move(nave);",
+                "auto hangar = std::move(nave);",
+                "std::unique_ptr<Nave> hangar(std::move(nave));",
+                "std::unique_ptr<Nave> hangar{std::move(nave)};"
+              ],
+              "lineFeedback": {
+                "9": "Crear la nave con `make_unique` está bien.",
+                "11": "Imprimir está bien: lo que no compila está antes."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El reactor se enfría si `refri` todavía tiene refrigerante. ¿Qué va en el hueco para guardar una reserva sin quitárselo?",
+              "explain": "`std::move` no copia: le pasa el dueño a `reserva` y deja `refri` vacío. Para tener otro con el mismo valor, se crea uno nuevo: `std::make_unique<int>(*refri)`.",
+              "scene": "reactor",
+              "code": "auto refri = std::make_unique<int>(50);  // litros\nauto reserva = ___;\nif (refri) std::cout << \"enfría con \" << *refri;\nelse std::cout << \"sin refrigerante\";",
+              "options": [
+                "std::make_unique<int>(*refri)",
+                "std::move(refri)"
+              ],
+              "answer": 0,
+              "outputs": [
+                "enfría con 50 → refri sigue siendo dueño de sus 50 litros",
+                "sin refrigerante → std::move le pasó el dueño a reserva y refri quedó vacío"
+              ],
+              "feedback": {
+                "1": "`std::move` no copia: pasa el dueño. `refri` queda en `nullptr` y el `if` da falso."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-clases-y-recursos",
+          "title": "Jefe: Clases y recursos",
+          "lesson": "### Repaso del mundo\n\n- Una clase junta datos y funciones. Lo `private` solo lo tocan sus funciones; en un `struct`, todo es `public` si no dices otra cosa.\n- Una función `const` no cambia el objeto, y es la única que se llama sobre algo `const`.\n- El constructor corre al nacer y el destructor (`~`) al morir: al salir de las llaves, al revés de como nacieron.\n- RAII: el constructor toma el recurso y el destructor lo suelta.\n- `std::unique_ptr` es el único dueño: `std::make_unique` lo crea, no se copia, se mueve con `std::move` y borra solo.\n\n```cpp\n{\n    auto log = std::make_unique<Archivo>(\"log\");   // abro log\n    auto otro = std::move(log);                    // log queda vacío\n}   // cierro log: una sola vez\n```",
+          "demo": {
+            "kind": "code",
+            "code": "{\n    auto log = std::make_unique<Archivo>(\"log\");\n    auto otro = std::move(log);\n    std::cout << (log == nullptr) << \"\\n\";\n}\nstd::cout << \"fin\";",
+            "steps": [
+              {
+                "line": 2,
+                "vars": {
+                  "log": "→ Archivo(\"log\")"
+                },
+                "out": "abro log",
+                "say": "`make_unique` crea el `Archivo`: su constructor abre."
+              },
+              {
+                "line": 3,
+                "hi": "std::move(log)",
+                "vars": {
+                  "log": "nullptr",
+                  "otro": "→ Archivo(\"log\")"
+                },
+                "say": "El dueño pasa a `otro`; `log` queda vacío. El archivo no se copia."
+              },
+              {
+                "line": 4,
+                "out": "1",
+                "say": "`log == nullptr` es verdadero."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "log": null,
+                  "otro": null
+                },
+                "out": "cierro log",
+                "say": "Al cerrar la llave, `otro` borra el archivo: cierra una sola vez."
+              },
+              {
+                "line": 6,
+                "out": "fin",
+                "say": "Ningún `delete` escrito, y nada quedó abierto."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`a` nace (`+`), `b` nace (`+`) y muere al cerrar su llave (`-`). Después se imprime `|`, y `a` muere al terminar `main` (`-`).",
+              "code": "struct Eco {\n    Eco() { std::cout << \"+\"; }\n    ~Eco() { std::cout << \"-\"; }\n};\n\nint main() {\n    Eco a;\n    {\n        Eco b;\n    }\n    std::cout << \"|\";\n}",
+              "answers": [
+                "++-|-"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "`Eco` imprime `+` al nacer y `-` al morir. ¿Qué imprime?",
+              "explain": "`make_unique` crea el `Eco` (`+`), se imprime `x`, y al cerrar la llave el `unique_ptr` muere y borra el `Eco` (`-`). Sin `delete` escrito.",
+              "code": "{\n    auto e = std::make_unique<Eco>();\n    std::cout << \"x\";\n}",
+              "options": [
+                "+x-",
+                "+x",
+                "x+-",
+                "+-x"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin `delete` escrito igual se borra: lo hace el `unique_ptr` en su destructor, al cerrar la llave.",
+                "2": "`make_unique` crea el objeto ahí mismo, antes de imprimir `x`.",
+                "3": "El `unique_ptr` vive hasta la llave que cierra: `x` se imprime antes."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`push_back(n)` copiaría el `unique_ptr`, y no se copia. Con `push_back(std::move(n))`, el vector pasa a ser el dueño.",
+              "code": [
+                "std::vector<std::unique_ptr<Nave>> flota;",
+                "auto n = std::make_unique<Nave>(3);",
+                "flota.push_back(n);",
+                "std::cout << flota.size();"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Un vector de `unique_ptr` está permitido: el vector es dueño de cada nave."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`b` parte con 2 cargas. Los dos primeros `usar` la bajan a 0, y el tercero no hace nada: `usar` solo resta si `carga > 0`.",
+              "code": "class Barra {\npublic:\n    Barra(int n) : carga(n) {}\n    void usar() { if (carga > 0) carga--; }\n    int ver() const { return carga; }\nprivate:\n    int carga;\n};\n\nint main() {\n    Barra b(2);\n    b.usar();\n    b.usar();\n    b.usar();\n    std::cout << b.ver();\n}",
+              "answers": [
+                "0"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `31`, sin usar un puntero vacío.",
+              "explain": "`a` nace con 5 vidas y le quita 2 mientras es dueño; después le pasa el dueño a `b`, que tiene 3, y `a` queda vacío: 1.",
+              "lines": [
+                "auto a = std::make_unique<Nave>(5);",
+                "a->vidas -= 2;",
+                "auto b = std::move(a);",
+                "std::cout << b->vidas << (a == nullptr);"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`sumar` recibe una copia: los 5 se pierden. `sumarRef` recibe el `Marcador` de `main`: sus 5 sí quedan.",
+              "code": "struct Marcador {\n    int puntos = 0;\n};\n\nvoid sumar(Marcador m) { m.puntos += 5; }\nvoid sumarRef(Marcador& m) { m.puntos += 5; }\n\nint main() {\n    Marcador a;\n    sumar(a);\n    sumarRef(a);\n    std::cout << a.puntos;\n}",
+              "answers": [
+                "5"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué un `std::unique_ptr` no se puede copiar?",
+              "explain": "Si se copiara, habría dos dueños, y cada uno haría `delete` del mismo objeto al morir. Para cambiar de dueño, se mueve.",
+              "options": [
+                "Habría dos delete del mismo objeto",
+                "Porque copiarlo sería lento",
+                "Sí se puede: copia el objeto apuntado",
+                "Porque es const"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Copiar un puntero es rápido: el problema es quién lo borra.",
+                "2": "No compila: copiar el objeto se pide aparte, con `std::make_unique<T>(*p)`.",
+                "3": "No es `const`: se puede mover, y `*p` se puede cambiar."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "En una `class`, lo que no dice nada es `private`: `x` e `y` no se tocan desde `main`. Con `struct`, o con `public:`, sí.",
+              "code": [
+                "class Punto {",
+                "    int x = 0;",
+                "    int y = 0;",
+                "};",
+                "",
+                "int main() {",
+                "    Punto p;",
+                "    p.x = 3;",
+                "}"
+              ],
+              "answer": 7,
+              "lineFeedback": {
+                "6": "Crear un `Punto` está bien: no le falta nada."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `abro log`, `escribo` y `cierro log`, pero nunca cierra. Arregla la línea sin escribir `delete`.",
+              "explain": "Con un `new` suelto, nadie borra el `Archivo`. Con `std::make_unique`, el `unique_ptr` es su dueño y lo borra al terminar `main`: el destructor cierra. Y `a->escribir()` sigue funcionando.",
+              "hint": "¿Quién puede ser el dueño del `Archivo` y borrarlo solo?",
+              "code": [
+                "#include <iostream>",
+                "#include <memory>",
+                "#include <string>",
+                "",
+                "class Archivo {",
+                "public:",
+                "    Archivo(std::string n) : nombre(n) { std::cout << \"abro \" << nombre << \"\\n\"; }",
+                "    ~Archivo() { std::cout << \"cierro \" << nombre << \"\\n\"; }",
+                "    void escribir() { std::cout << \"escribo\\n\"; }",
+                "private:",
+                "    std::string nombre;",
+                "};",
+                "",
+                "int main() {",
+                "    Archivo* a = new Archivo(\"log\");",
+                "    a->escribir();",
+                "}"
+              ],
+              "answer": 14,
+              "answers": [
+                "auto a = std::make_unique<Archivo>(\"log\");",
+                "std::unique_ptr<Archivo> a = std::make_unique<Archivo>(\"log\");",
+                "std::unique_ptr<Archivo> a(new Archivo(\"log\"));",
+                "std::unique_ptr<Archivo> a{new Archivo(\"log\")};"
+              ],
+              "lineFeedback": {
+                "7": "El destructor está bien: falta que alguien lo haga correr.",
+                "15": "`->` funciona igual con un `unique_ptr`."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

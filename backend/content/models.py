@@ -30,6 +30,7 @@ class Syntax(models.TextChoices):
     TYPESCRIPT = "typescript", "TypeScript"
     GO = "go", "Go"
     C = "c", "C"
+    CPP = "cpp", "C++"
     SQL = "sql", "SQL"
     BASH = "bash", "Bash"
     JAVA = "java", "Java"
