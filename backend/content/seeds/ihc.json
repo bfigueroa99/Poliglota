@@ -366,7 +366,7 @@
               "prompt": "Una app de reservas de hotel tiene un diseño precioso, pero casi nadie logra cambiar las fechas de una reserva. ¿Qué conclusión es correcta?",
               "explain": "Usable no es lo mismo que bonito: la usabilidad se mide por si las personas logran su objetivo sin perder tiempo y sin frustrarse. Una app puede lucir muy bien y tener mala eficacia.",
               "options": [
-                "Es bonita, pero tiene mala usabilidad porque falla la eficacia",
+                "Es bonita, pero poco usable: falla la eficacia",
                 "Es usable, porque lo bonito hace que la gente se esfuerce más",
                 "Es usable: si nadie se queja, no hay problema",
                 "No se puede decir nada sin saber cuánto costó el diseño"
@@ -538,8 +538,8 @@
               "prompt": "La puerta de vidrio de una tienda tiene una manija para tirar, pero solo se abre empujando. Le pegaron un cartel que dice «EMPUJE» y la gente sigue tirando. ¿Qué falla?",
               "explain": "La puerta sí permite empujarla: la affordance existe. Lo que falla es el significante: la manija dice «tira» con más fuerza que el cartel. El arreglo de fondo es cambiar la manija por una placa plana.",
               "options": [
-                "El significante: la manija indica la acción contraria",
-                "La affordance: la puerta no permite empujarla",
+                "El significante: la manija dice lo contrario",
+                "La affordance: la puerta no permite empujarla con la mano",
                 "Los clientes: no leen los carteles",
                 "El cartel: debería ser más grande"
               ],
@@ -555,10 +555,10 @@
               "prompt": "En la página de una tienda, ¿cuál de estos es un **significante**?",
               "explain": "El significante es la señal que se percibe: el subrayado y el color dicen «esto se puede tocar y te lleva a otro lado». Que se pueda tocar es la affordance; adónde lleva es su función.",
               "options": [
-                "El subrayado azul que indica que un texto es un enlace",
+                "El subrayado azul de un texto con enlace",
                 "Que el enlace se pueda tocar",
                 "La página a la que lleva el enlace",
-                "El código con que se programó el enlace"
+                "El código HTML con que se programó ese enlace"
               ],
               "answer": 0,
               "feedback": {
@@ -648,7 +648,7 @@
               "prompt": "En una app de noticias, la mayoría de las personas toca una foto que no es un botón y se queda esperando que pase algo. ¿Qué conclusión es la correcta?",
               "explain": "Cuando muchas personas se equivocan de la misma forma, el problema suele estar en el diseño: la foto manda una señal de que se puede tocar. Hay que cambiar la señal o hacer que responda.",
               "options": [
-                "El diseño manda una señal equivocada y hay que corregirlo",
+                "El diseño manda una señal equivocada: se corrige",
                 "Las personas deberían leer el manual de la app",
                 "Son usuarios distraídos y no hace falta cambiar nada",
                 "La foto es demasiado pequeña: basta con agrandarla"
@@ -1093,8 +1093,8 @@
               "prompt": "La pantalla de la máquina de recarga muestra «Cargar tarjeta» como texto gris, sin borde ni fondo, igual que los textos que no se pueden tocar. La mitad de las personas no lo encuentra. ¿Cuál es la causa?",
               "explain": "La opción existe y se puede tocar, pero nada lo indica: le falta un significante (forma de botón, fondo, borde). Por eso las personas no la encuentran, aunque esté a la vista.",
               "options": [
-                "Le falta un significante: nada indica que se puede tocar",
-                "Le falta la affordance: no se puede tocar",
+                "Le falta un significante: no parece tocable",
+                "Le falta la affordance: la pantalla no deja tocar ese texto",
                 "Es un problema de memorabilidad",
                 "Las personas no leen con atención"
               ],
@@ -1390,7 +1390,7 @@
               "prompt": "La app del banco pide la clave de 6 dígitos que llegó por SMS. Para verla hay que salir de la app, memorizarla y volver. ¿Qué arreglo baja más la carga cognitiva?",
               "explain": "Lo mejor es que la persona no tenga que recordar nada: que la app ofrezca el código para autocompletarlo o deje pegarlo. Lo que no hay que sostener en la memoria de trabajo no se puede olvidar ni escribir mal.",
               "options": [
-                "Ofrecer el código para autocompletar o pegar, sin tener que recordarlo",
+                "Ofrecer el código para autocompletarlo o pegarlo",
                 "Alargar el código a 10 dígitos para que sea más seguro",
                 "Pedir que lo anote en un papel antes de volver",
                 "Mostrar el código en rojo para que se recuerde mejor"
@@ -1453,7 +1453,7 @@
               "prompt": "En un computador de escritorio, la barra de menús de una aplicación está pegada al borde superior de la pantalla y se alcanza con rapidez aunque el puntero se pase de largo. ¿Qué dice la ley de Fitts de ese borde?",
               "explain": "El puntero se detiene en el borde de la pantalla, así que en la dirección del movimiento el objetivo es como si midiera mucho más de lo que se ve. Un `W` efectivamente enorme baja el índice `log2(D / W + 1)`.",
               "options": [
-                "Se comporta como un objetivo de ancho muy grande, y por eso su índice de dificultad es bajo",
+                "Se comporta como un objetivo de un ancho muy grande",
                 "Reduce la distancia D a cero para cualquier punto de la pantalla",
                 "Aumenta el número de opciones, y con eso el tiempo de decisión",
                 "Obliga a recordar dónde está, y eso carga la memoria de trabajo"
@@ -1663,7 +1663,7 @@
               "prompt": "En el mapa de la app del metro, las estaciones cerradas se marcan con un punto rojo y las abiertas con un punto verde, sin nada más. ¿Cuál es el mejor arreglo?",
               "explain": "Quien distingue mal el rojo del verde no ve ninguna diferencia, y una leyenda de colores no le sirve. Una forma distinta (una X) y un texto («Cerrada») llevan la información por otro canal además del color.",
               "options": [
-                "Marcar las cerradas también con una forma distinta, como una X, y el texto «Cerrada»",
+                "Darles a las cerradas otra forma, como una X",
                 "Usar un rojo más intenso para las cerradas",
                 "Cambiar el verde por azul y dejar el rojo",
                 "Agregar una leyenda que explique qué significa cada color"
@@ -1895,10 +1895,10 @@
               "prompt": "En el formulario de una tienda, alguien escribe un código postal de 6 dígitos y el país usa 7. ¿Qué mensaje es mejor?",
               "explain": "El buen mensaje dice qué pasó (faltan dígitos) y cómo seguir (revisarlo), con palabras de la persona. «Inválido», los nombres internos de los campos y el «¡Ups!» genérico la dejan adivinando.",
               "options": [
-                "El código postal tiene 7 dígitos y escribiste 6. Revisa que esté completo.",
+                "El código postal lleva 7 dígitos y escribiste 6.",
                 "Código postal inválido.",
                 "Error: el campo CP no cumple el formato.",
-                "¡Ups! Algo salió mal. Inténtalo de nuevo."
+                "¡Ups! Algo salió mal con tu dirección. Inténtalo de nuevo."
               ],
               "answer": 0,
               "feedback": {
@@ -1953,7 +1953,7 @@
               "prompt": "En la app de delivery, la gente quita productos del carrito muchas veces al día, y a veces uno por accidente. ¿Qué es mejor?",
               "explain": "Ante una acción frecuente, un diálogo de confirmación se acepta por costumbre, sin leerlo, y deja de proteger. Quitar al instante y ofrecer «Deshacer» unos segundos protege del desliz sin frenar a nadie.",
               "options": [
-                "Quitarlo al instante y mostrar «Producto quitado · Deshacer» por unos segundos",
+                "Quitarlo al instante y ofrecer «Deshacer» por unos segundos",
                 "Pedir confirmación cada vez: «¿Seguro que quieres quitar este producto?»",
                 "Esconder el botón de quitar en un menú de opciones",
                 "Mostrar un tutorial sobre cómo quitar productos"
@@ -2177,7 +2177,7 @@
               "prompt": "Una app de delivery pone «Confirmar pedido» como un botón chico arriba a la izquierda, mientras el pulgar de quien la usa está abajo. ¿Qué ley explica que cueste tocarlo y qué propone?",
               "explain": "Es Fitts: un objetivo chico y lejano tiene un índice de dificultad alto. Agrandarlo y bajarlo a la zona del pulgar baja `D / W`, y con eso el tiempo y los toques fallidos.",
               "options": [
-                "Fitts: agrandarlo y bajarlo al alcance del pulgar",
+                "Fitts: agrandarlo y acercarlo al pulgar",
                 "Hick: quitar opciones del menú",
                 "Proximidad: acercar su etiqueta",
                 "Memoria de trabajo: agrupar los datos del pedido"
@@ -2222,10 +2222,10 @@
               "prompt": "En la lista de productos de una tienda, el botón «Agregar» de cada producto queda más cerca de la foto del producto de abajo que de la suya. ¿Qué arreglo aplica mejor la Gestalt?",
               "explain": "Por proximidad, el botón se agrupa con lo que tiene más cerca. Meter foto, precio y botón en una misma tarjeta (región común) y dejar más espacio entre tarjetas que dentro de ellas hace que cada botón pertenezca a su producto.",
               "options": [
-                "Poner cada producto con su botón en una tarjeta con borde y separar más las tarjetas",
+                "Poner cada producto con su botón en una tarjeta",
                 "Pintar el botón «Agregar» de rojo",
                 "Poner más productos por fila",
-                "Usar una letra más grande en el botón"
+                "Usar una letra más grande y más gruesa en el botón «Agregar»"
               ],
               "answer": 0,
               "feedback": {
@@ -2239,7 +2239,7 @@
               "prompt": "El formulario de una tienda marca el correo en rojo con «Correo inválido» desde la primera letra que escribes. ¿Qué es mejor?",
               "explain": "Mientras escribes, el correo está incompleto, no mal escrito. Validar al salir del campo deja terminar en paz y avisa solo cuando de verdad hay algo que corregir.",
               "options": [
-                "Validar al salir del campo y avisar solo si sigue mal",
+                "Validar al salir del campo, no en cada letra",
                 "Dejar el aviso, pero en naranja",
                 "No validar nunca el correo",
                 "Validar todo junto al apretar «Comprar», al final"
@@ -2914,7 +2914,7 @@
               "prompt": "El título de una sección de la tienda mide 20 px, no va en negrita y tiene un contraste de 3,8:1 con su fondo. ¿Cumple el nivel AA?",
               "explain": "El texto grande empieza en 24 px, o en 18,7 px si va en negrita. Con 20 px normal es texto normal y pide 4,5:1, así que 3,8:1 no cumple. Subir el título a 24 px o ponerlo en negrita lo dejaría en el umbral de 3:1.",
               "options": [
-                "No: con 20 px normal es texto normal y pide 4,5:1",
+                "No: a ese tamaño pide 4,5:1",
                 "Sí: por ser un título le basta con 3:1",
                 "Sí: cualquier contraste sobre 3:1 cumple",
                 "No: los títulos piden 7:1"
@@ -3123,7 +3123,7 @@
               "prompt": "¿Qué diferencia hay entre accesibilidad y diseño inclusivo?",
               "explain": "La accesibilidad se puede comprobar contra una norma; el diseño inclusivo es cómo trabajas para llegar ahí y más allá: con personas diversas desde el principio. Se complementan: uno es el método y la otra, un resultado que se revisa.",
               "options": [
-                "La accesibilidad es un resultado revisable; el diseño inclusivo, una forma de trabajar que considera la diversidad desde el inicio",
+                "La accesibilidad es un resultado; el diseño inclusivo, una forma de trabajar",
                 "Son dos nombres para lo mismo",
                 "El diseño inclusivo solo se ocupa de personas con discapacidad permanente",
                 "La accesibilidad se hace al principio del proyecto y el diseño inclusivo al final"
@@ -3140,7 +3140,7 @@
               "prompt": "La app del metro agrega un modo de letra grande y alto contraste, pensado para personas con baja visión. ¿Qué es lo más probable?",
               "explain": "Es «resolver para uno, extender a muchos»: el modo pensado para la baja visión les sirve también a quien mira la pantalla al sol, a quien olvidó los lentes o a quien va cansado de noche.",
               "options": [
-                "Lo usan también personas al sol, sin sus lentes o cansadas",
+                "Lo usan también personas al sol o cansadas",
                 "Solo lo usan personas con baja visión",
                 "Empeora la app para todos los demás",
                 "No cambia nada: la letra grande no ayuda a nadie"
@@ -3189,7 +3189,7 @@
               "prompt": "El equipo de la app del banco va a probar un nuevo flujo de transferencias. ¿Qué grupo de participantes sigue mejor el diseño inclusivo?",
               "explain": "Aprender de la diversidad es incluir a quienes más chocan con el diseño: una persona con lector de pantalla, una persona mayor, alguien con mala conexión. Ellos encuentran los problemas que el grupo «típico» no ve.",
               "options": [
-                "Clientes variados, entre ellos alguien que usa lector de pantalla, una persona mayor y alguien con mala conexión",
+                "Clientes variados, también con lector de pantalla",
                 "Los diseñadores del equipo, que conocen bien la app",
                 "Veinte clientes de 25 a 35 años, el segmento más grande",
                 "Nadie: basta con revisar que cumple las WCAG"
@@ -3218,10 +3218,10 @@
               "prompt": "Una app de reservas envía el código para verificar la cuenta solo por SMS. Hay personas sin cobertura en ese momento, con el chip en otro teléfono o con el teléfono sin batería. ¿Qué cambio aplica mejor «ofrece más de un camino»?",
               "explain": "Dar otra vía, como el correo o una llamada con el código, evita que una sola condición deje a alguien fuera. Es la idea de ofrecer más de un camino hacia el mismo resultado.",
               "options": [
-                "Permitir recibir el código por correo o por llamada, a elección",
+                "Dejar elegir entre SMS, correo o llamada",
                 "Mandar el SMS tres veces seguidas",
                 "Alargar el código a 8 dígitos",
-                "Pedir que la persona llame al banco"
+                "Pedir que la persona llame al banco para verificarla"
               ],
               "answer": 0,
               "feedback": {
@@ -3411,7 +3411,7 @@
               "prompt": "La app del banco muestra el saldo en verde si es positivo y en rojo si es negativo, sin signo ni texto. ¿Qué principio rompe y cómo se arregla?",
               "explain": "La información (positivo o negativo) viaja solo por el color, así que no llega a quien no distingue rojo de verde. Es perceptible: agregar el signo menos o el texto «Saldo negativo» la hace llegar por otro canal.",
               "options": [
-                "Perceptible: agregar el signo menos o un texto como «Saldo negativo»",
+                "Perceptible: agregar un signo o un texto al saldo",
                 "Operable: permitir llegar al saldo con el teclado",
                 "Robusto: cambiar el verde por azul",
                 "Comprensible: explicar en la ayuda qué significan los colores"
@@ -3428,8 +3428,8 @@
               "prompt": "En la tienda, el botón del carrito es solo un ícono, y el lector de pantalla lo anuncia como «botón». ¿Qué le falta?",
               "explain": "Le falta un nombre accesible, como «Carrito, 3 productos». El lector anuncia nombre, rol y estado: con solo el rol, la persona no sabe qué hace ese botón.",
               "options": [
-                "Un nombre accesible, como «Carrito, 3 productos»",
-                "Más contraste entre el ícono y el fondo",
+                "Un nombre accesible, como «Carrito»",
+                "Más contraste entre el ícono del carrito y el fondo",
                 "Un tamaño más grande",
                 "Otro lugar en el orden del foco"
               ],
@@ -3518,7 +3518,7 @@
               "prompt": "Una clienta con el brazo enyesado por un mes usa la app de delivery con una mano. ¿Qué cambio la ayuda a ella y también a quien va cargando bolsas?",
               "explain": "Su limitación es temporal y la de quien carga bolsas, situacional, pero las dos se resuelven igual: acciones principales grandes y al alcance del pulgar, sin gestos de dos dedos. Resolver para una persona extiende a muchas.",
               "options": [
-                "Botones principales grandes, al alcance del pulgar, y nada que exija dos dedos",
+                "Botones grandes y al alcance del pulgar",
                 "Un manual de uso para personas con el brazo enyesado",
                 "Una versión aparte de la app para personas con discapacidad",
                 "Pedirle que espere a que le saquen el yeso"
@@ -3723,7 +3723,7 @@
               "prompt": "¿Cuál de estas preguntas es la mejor para una entrevista sobre cómo la gente paga sus cuentas?",
               "explain": "Pedir que cuente un hecho reciente y concreto trae lo que de verdad hizo, con sus trabas y sus atajos. Las otras sugieren la respuesta, piden predecir el futuro o se cierran en un sí o un no.",
               "options": [
-                "Cuéntame de la última vez que pagaste una cuenta desde el celular.",
+                "Cuéntame de la última vez que pagaste una cuenta.",
                 "¿No crees que la app debería tener un modo oscuro?",
                 "¿Usarías una función para dividir gastos con tus amigos?",
                 "¿Te gusta la app, sí o no?"
@@ -3757,7 +3757,7 @@
               "prompt": "¿Qué hace que una persona (el arquetipo) sea útil para el equipo?",
               "explain": "Una persona resume patrones que aparecieron en entrevistas y datos reales. La foto y el nombre la hacen memorable, pero si no hay investigación detrás, es ficción que confirma lo que el equipo ya creía.",
               "options": [
-                "Que esté armada con patrones de entrevistas y datos reales",
+                "Que salga de patrones vistos en datos reales",
                 "Que tenga una foto y un nombre creíbles",
                 "Que represente al cliente ideal que nos gustaría tener",
                 "Que la invente el equipo en una reunión creativa"
@@ -3795,7 +3795,7 @@
               "prompt": "En entrevistas, 9 de cada 10 clientes dicen que leerían un resumen mensual de sus gastos si el banco se lo enviara. ¿Qué conclusión es la más prudente?",
               "explain": "Es una predicción sobre su propia conducta, y lo que la gente dice que hará no siempre coincide con lo que hace. Un piloto pequeño, midiendo cuántos abren el resumen, responde la pregunta con hechos.",
               "options": [
-                "Es lo que dicen que harían: hay que comprobarlo con lo que hacen, por ejemplo con un piloto",
+                "Es lo que dicen: falta comprobar lo que hacen",
                 "Hay que lanzarlo ya: el 90 % lo quiere",
                 "Hay que descartarlo: las entrevistas no sirven para nada",
                 "Hay que preguntarle lo mismo a 100 personas más"
@@ -4122,7 +4122,7 @@
               "prompt": "Tienes presupuesto para 15 participantes. ¿Qué plan encuentra más problemas?",
               "explain": "Las primeras 5 personas encuentran la mayoría de los problemas grandes. Si los arreglas antes de la siguiente ronda, las 5 nuevas encuentran problemas nuevos (incluso los que tu arreglo creó), en vez de repetir los mismos 10 veces más.",
               "options": [
-                "Tres rondas de 5, arreglando lo encontrado entre una y otra",
+                "Tres rondas de 5, con arreglos entre medio",
                 "Una sola ronda de 15 personas",
                 "Una ronda de 5 y no usar el resto del presupuesto"
               ],
@@ -4365,7 +4365,7 @@
               "prompt": "La app del banco obtiene un SUS de 70. ¿Qué afirmación es correcta?",
               "explain": "SUS va de 0 a 100, pero no es un porcentaje de nada: es un puntaje que se compara con otros. Con 68 como promedio habitual, 70 queda apenas por encima: aceptable, con espacio para mejorar.",
               "options": [
-                "Está apenas por encima del promedio habitual, que ronda 68",
+                "Está cerca del promedio, que ronda 68",
                 "El 70 % de los usuarios quedó satisfecho",
                 "El 70 % de las tareas se completó con éxito",
                 "Es una nota pésima: SUS se aprueba desde 90"
@@ -4399,10 +4399,10 @@
               "prompt": "El equipo quiere saber **por qué** la gente abandona el formulario de la tienda en el paso de la dirección. ¿Qué método responde mejor?",
               "explain": "El porqué se ve observando: una prueba de usabilidad con personas que piensan en voz alta muestra dónde dudan y qué esperaban. Una A/B diría qué versión pierde menos gente, pero no la causa.",
               "options": [
-                "Una prueba de usabilidad en la que las personas piensan en voz alta",
+                "Ver a la gente usarlo y pensar en voz alta",
                 "Una prueba A/B con dos colores para el botón",
                 "Calcular el SUS del formulario",
-                "Medir solo el tiempo que tarda cada persona"
+                "Medir solo el tiempo que tarda cada persona en ese paso"
               ],
               "answer": 0,
               "feedback": {
@@ -4445,9 +4445,9 @@
               "prompt": "Un equipo muestra la versión A a todos sus usuarios en abril y la versión B a todos en mayo, y compara las compras. ¿Por qué no es una buena prueba A/B?",
               "explain": "En una A/B, las dos versiones corren al mismo tiempo y se asignan al azar. Así, lo único distinto entre los grupos es la versión. Entre abril y mayo cambian feriados, ofertas y hábitos, y la diferencia puede no venir de B.",
               "options": [
-                "Las versiones no corrieron al mismo tiempo ni se asignaron al azar",
+                "Las versiones no corrieron al mismo tiempo",
                 "Dos meses es demasiado poco tiempo",
-                "Hay que probar con una sola persona por versión",
+                "Hay que probar cada versión con una sola persona",
                 "Una A/B no sirve para medir compras"
               ],
               "answer": 0,
@@ -4677,7 +4677,7 @@
               "prompt": "En una prueba, la moderadora dice: «Muy bien, ahora toca el botón verde de abajo. ¿Cierto que es fácil?». ¿Qué problema tiene?",
               "explain": "Le indica el camino (ya no sabes si lo habría encontrado sola) y le sugiere la respuesta (por amabilidad, dirá que sí). En una prueba se da el objetivo, se observa y se devuelven las preguntas.",
               "options": [
-                "Le da el camino y le sugiere la respuesta: ya no sabes qué habría hecho sola",
+                "Le sugiere la respuesta: no sabes qué habría hecho sola",
                 "Ninguno: animar a la persona la pone cómoda",
                 "Solo que debió decir «botón verde» sin «de abajo»",
                 "Que debió preguntar al final de la sesión, no durante la tarea"
@@ -4745,7 +4745,7 @@
               "prompt": "Una tienda muestra la versión A del carrito en noviembre y la versión B en diciembre. B vende un 40 % más. ¿Qué concluyes?",
               "explain": "En diciembre la gente compra más por las fiestas, con cualquier carrito. Como A y B no se mostraron al mismo tiempo ni al azar, la diferencia puede ser el mes y no el diseño.",
               "options": [
-                "Nada seguro: el mes cambia las ventas; había que repartir A y B al azar en el mismo período",
+                "Nada seguro: el mes también cambia las ventas",
                 "B es mejor: vende un 40 % más",
                 "A es mejor: en diciembre se vende más con cualquier carrito",
                 "Basta con repetir B en enero para confirmar"
@@ -4762,7 +4762,7 @@
               "prompt": "¿Qué pregunta responde una prueba A/B y no una prueba de usabilidad con 5 personas?",
               "explain": "Una A/B compara cuál de dos versiones logra más de algo medible entre muchísimas visitas. Una prueba con 5 personas muestra cómo y por qué se atascan, pero no sirve para medir diferencias chicas.",
               "options": [
-                "Cuál de dos textos del botón logra más compras entre miles de visitas",
+                "Cuál de dos textos del botón logra más compras",
                 "Por qué la gente se confunde en el paso de pago",
                 "Qué piensa la gente al ver la pantalla por primera vez",
                 "Qué problemas graves tiene un prototipo en papel"
@@ -4779,10 +4779,10 @@
               "prompt": "En una prueba con un prototipo de alta fidelidad hecho muy temprano, los participantes solo comentan los colores y la letra. El equipo quería saber si el flujo tenía sentido. ¿Qué habría ayudado?",
               "explain": "Con aspecto de producto terminado, la gente opina sobre lo que ve: colores, letra, imágenes. Un prototipo de baja fidelidad lleva la conversación al flujo, que era la pregunta.",
               "options": [
-                "Un prototipo de baja fidelidad, que lleva la atención al flujo",
+                "Un prototipo de baja fidelidad del flujo",
                 "Un prototipo todavía más pulido",
                 "Más participantes en la misma prueba",
-                "Una encuesta sobre los colores"
+                "Una encuesta aparte sobre los colores y la letra"
               ],
               "answer": 0,
               "feedback": {
