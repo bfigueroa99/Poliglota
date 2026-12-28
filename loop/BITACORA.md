@@ -3839,3 +3839,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: ninguno
 - PR: #402
 - Siguiente: CONTENIDO: «Arregla el error» en C, SQL, Bash y React.
+
+## Loop 270 · ISSUE · 2026-12-28
+- Qué: `[[`, `]]`, `[]` y `][` llevan a la sección anterior o siguiente, como `findpar` de Vim 9.1 con `{` o `}`. Paran en la línea que empieza con `{` (o con `}`), con un salto de página o con una macro de nroff de 'sections' (`startPS` e `inmacro`). Con cuenta, fallan solo si falta más de un paso; en la última línea no fallan. Sin operador, también en visual, el cursor va al primer carácter que no es blanco. Con operador son exclusivos: si `]]` llega a la última línea incluye su último carácter, y `d]]` también para debajo de un `}`. Son un salto y ponen la columna deseada. `firstNonBlank` (`^`, `+`, `dd`…) y la regla de `:h exclusive-linewise` solo saltan espacios y tabs, como Vim; antes saltaban `\f`, `\v` y el espacio duro (`\S`). Antes `[[` no hacía nada.
+- Por qué: #207, y el «Siguiente» del Loop 267 (`[[`, `]]`, `[]` y `][`). Lo demás de ese «Siguiente» queda para otra iteración.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 403, frontend: tests: 6844`.
+  - 50 casos nuevos en `engine.test.ts`, todos de `loop.py vim` (Vim 9.1). Con el `engine.ts` y el `text.ts` de `dev`, `46 failed | 3 passed` (los 3 son controles: `4]]`, `4[[` y `:norm 9]]x`); los 4 de la revisión, `4 failed` sin su arreglo. El archivo entero, `4324 passed`.
+  - `loop.py vim --casos` (`ai et sw=4 backspace=indent,eol,start`) con el motor de `dev` y el de la rama en una prueba temporal de Vitest. Semilla 270, 900 casos (los cuatro × cuentas × `d c y gU dv dV v V <C-v>` × `.`, `u`, `p`, macros, `<C-o>`): `dev` da 243 distintos y la rama 0. Semilla 271, 900 que suman `^ _ + - dd cc >> J o I` con `\f`, `\v` y espacio duro: `dev` 102 y la rama 6, 96 arreglados y 0 empeoran (los 6 ya fallaban: `J` con `\v` o `\f`, `3J` con una línea vacía, `3>>` sobre un tab con `et` y `dv3dd.`).
+  - Puerta: `verificar: VERDE (119 s)` con `PUERTA VERDE · sello guardado`. Tras el arreglo de la revisión, `verificar: VERDE (117 s)` con `PUERTA VERDE · sello guardado`. Sin e2e: no cambia nada que se vea fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). 3796 casos contra Vim 9.1 con semillas propias, sin ninguna regresión real; las 306 `solution` dan lo mismo; `99999]]` en 50 000 líneas tarda de 2 a 11 ms. Un arreglo que ya quedó hecho: la regla de `exclusive-linewise` seguía con `/\S/` (`d]]` y `d}` después de un espacio duro, de `\f` o de `\u3000` borraban la línea entera). Los menores, que ya fallaban en `dev`, van al «Siguiente» y a #207.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, tech-debt (miró el diff: `{` y `}` podrían compartir `findpar` con `[[`); saltadas motion-foundations (sin pantallas) y error-handling (no toca red ni recargas); saltada accessibility (sin pantallas)
+- Issues: #207
+- PR: #403
+- Siguiente: otros `\s` que no son los de Vim: `g_` sobre `ab\f`, `J` con `\u00a0b`, Enter con `ai` que pierde un espacio duro, y la línea en blanco de `ip` y `ap`. Las marcas `` `[ `` y `` `] `` después de `u` (`` d{u`[ ``, `` dhu`[ ``, `` d}u`] ``). `{` y `}` no paran en `\f` ni en las macros de 'paragraphs'. `['`, `]'`, `]m` y `]M`. `3>>` sobre un tab con `et`. `3J` con una línea vacía. Y lo que queda del «Siguiente» del Loop 267.
