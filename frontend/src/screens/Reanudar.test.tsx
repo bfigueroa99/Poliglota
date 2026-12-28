@@ -284,6 +284,25 @@ describe('una partida legendaria a medias', () => {
     expect(loadSavedPlay()).toMatchObject({ kind: 'legendary', solved: 0, queue: [0, 1] });
   });
 
+  it('retomada, la pregunta muestra sus opciones en el mismo orden (#447)', async () => {
+    // El orden sale del lugar en la partida, del turno y de la clave del ejercicio: los tres se guardan.
+    const tras: ChoiceExercise = { kind: 'choice', prompt: '¿Qué va tras la a?', options: ['b', 'c', 'd', 'e', 'f'], answer: 0, explain: 'La b.' };
+    seedProgress();
+    const user = userEvent.setup();
+    const withChoice = { items: [suma, tras].map((exercise, i) => ({ exercise, key: `vim/prueba/orden-${i}`, trackId: 'vim', levelId: 'prueba', syntax: 'plain' as const })) };
+    renderWithGame(<Player spec={spec(withChoice)} />);
+    await user.click(button('Ir a los ejercicios'));
+    await user.click(button('4'));
+    await user.keyboard('{Enter}');
+    await user.click(button('Continuar'));
+    const options = () => within(screen.getByRole('main').querySelector('.options') as HTMLElement).getAllByRole('button').map((b) => b.textContent);
+    const before = options();
+    expect(before).toHaveLength(5);
+    reload(withChoice);
+    expect(screen.getByRole('heading', { level: 2, name: tras.prompt })).toBeInTheDocument();
+    expect(options()).toEqual(before);
+  });
+
   it('con dos pestañas, el error en una cierra el intento: la otra no lo gana después', async () => {
     seedProgress({ levels: mastered });
     const user = userEvent.setup();

@@ -1,5 +1,6 @@
 // Corrección de respuestas escritas y utilidades para barajar.
 
+import { fnv1a } from './review';
 import type { FixExercise, InputExercise, SyntaxId } from './types';
 
 /**
@@ -74,22 +75,30 @@ export function shuffledIndices(n: number, seed: number): number[] {
   const rand = seededRandom(seed);
   const idx = Array.from({ length: n }, (_, i) => i);
   for (let attempt = 0; attempt < 10; attempt++) {
-    for (let i = n - 1; i > 0; i--) {
-      const j = Math.floor(rand() * (i + 1));
-      [idx[i], idx[j]] = [idx[j], idx[i]];
-    }
+    shuffle(idx, rand);
     if (n < 2 || idx.some((v, i) => v !== i)) return idx;
   }
   // Diez intentos sin suerte: basta con rotar uno.
   return [...idx.slice(1), idx[0]];
 }
 
+/** Fisher-Yates en el lugar: cada orden con la misma probabilidad, si `rand` es uniforme. */
+function shuffle(idx: number[], rand: () => number): number[] {
+  for (let i = idx.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [idx[i], idx[j]] = [idx[j], idx[i]];
+  }
+  return idx;
+}
+
 /**
- * La semilla de un turno de la partida: el ejercicio (`index`) y el número de turno (`attempt`, que sube en cada
- * «Continuar» y en cada reintento). Es chica y seguida de un turno al siguiente: no se usa sin mezclar (`mixSeed`).
+ * La semilla de un turno de la partida: su lugar en la partida (`index`), el número de turno (`attempt`, que sube en
+ * cada «Continuar» y en cada reintento) y la clave del ejercicio (`key`, la de `SessionItem`). Sin la clave, una
+ * partida sin errores usaba las mismas semillas en cualquier nivel, y la primera pregunta tenía la correcta siempre
+ * abajo (#447). Las tres se guardan al dejar una partida a medias (`core/resume.ts`): retomada, se ve el mismo orden.
  */
-export function turnSeed(index: number, attempt: number): number {
-  return index * 7919 + attempt * 104729 + 1;
+export function turnSeed(index: number, attempt: number, key: string): number {
+  return mixSeed(index * 7919 + attempt * 104729 + 1, fnv1a(key));
 }
 
 /** Una semilla nueva a partir de otra y de una sal (el final de splitmix32): dos sales dan dos secuencias sin relación. */
@@ -108,11 +117,5 @@ export function mixSeed(seed: number, salt: number): number {
  * seguidos un tercio de las veces que tocaba (#447). Baraja solo la vista: la respuesta se guarda por su índice, no por su lugar.
  */
 export function optionOrder(n: number, seed: number): number[] {
-  const rand = seededRandom(mixSeed(seed, 0));
-  const idx = Array.from({ length: n }, (_, i) => i);
-  for (let i = n - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [idx[i], idx[j]] = [idx[j], idx[i]];
-  }
-  return idx;
+  return shuffle(Array.from({ length: n }, (_, i) => i), seededRandom(mixSeed(seed, 0)));
 }

@@ -1069,6 +1069,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
         </div>
         <ExerciseBody
           ex={ex}
+          itemKey={item.key}
           turn={turn}
           syntax={item.syntax}
           setValue={(v) => setTurn((t) => ({ ...t, value: v }))}
@@ -1207,8 +1208,10 @@ export function Player({ spec }: { spec: PlaySpec }) {
   );
 }
 
-function ExerciseBody({ ex, turn, syntax, setValue, onSubmit, onVimSolved, onTypingSolved, onTypingProgress, onGiveUp, giveUpCost }: {
+function ExerciseBody({ ex, itemKey, turn, syntax, setValue, onSubmit, onVimSolved, onTypingSolved, onTypingProgress, onGiveUp, giveUpCost }: {
   ex: Exercise;
+  /** La clave del ejercicio (`SessionItem.key`): con ella, dos niveles no barajan sus opciones igual. */
+  itemKey: string;
   turn: Turn;
   syntax: SyntaxId;
   setValue: (v: AnswerValue) => void;
@@ -1219,7 +1222,7 @@ function ExerciseBody({ ex, turn, syntax, setValue, onSubmit, onVimSolved, onTyp
   onGiveUp?: () => void;
   giveUpCost?: string;
 }) {
-  const seed = turnSeed(turn.index, turn.attempt);
+  const seed = turnSeed(turn.index, turn.attempt, itemKey);
   const common = { revealed: turn.revealed, correct: turn.correct, syntax, seed, onSubmit };
   const v = turn.value;
   switch (ex.kind) {
