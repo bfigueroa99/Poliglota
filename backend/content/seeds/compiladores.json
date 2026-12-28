@@ -2559,7 +2559,7 @@
             {
               "kind": "input",
               "prompt": "¿Cuánto vale `2 ** 3 ** 2` en Python?",
-              "explain": "Se agrupa `2 ** (3 ** 2)` = 2 ** 9 = 512. Si asociara a la izquierda daría `(2 ** 3) ** 2` = 64. Es la convención matemática: una torre de potencias se resuelve desde arriba.",
+              "explain": "Se agrupa `2 ** (3 ** 2)` = `2 ** 9` = 512. Si asociara a la izquierda daría `(2 ** 3) ** 2` = 64. Es la convención matemática: una torre de potencias se resuelve desde arriba.",
               "hint": "`**` asocia a la derecha: agrupa primero el par de la derecha.",
               "answers": [
                 "512"

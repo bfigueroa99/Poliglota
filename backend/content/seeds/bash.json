@@ -2251,10 +2251,10 @@
               "explain": "Sin comillas, Bash parte el valor en palabras y los espacios de sobra se pierden: `echo` recibe `hola` y `mundo`, y los une con un solo espacio. `echo \"$saludo\"` conservaría los cuatro.",
               "code": "saludo=\"hola    mundo\"\necho $saludo",
               "options": [
-                "hola mundo",
+                "hola mundo, con un solo espacio",
                 "hola    mundo, con los cuatro espacios",
-                "$saludo",
-                "hola"
+                "$saludo, sin reemplazar",
+                "hola, sin la segunda palabra"
               ],
               "answer": 0,
               "feedback": {
