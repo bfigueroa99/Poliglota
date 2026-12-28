@@ -568,3 +568,25 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await revisar('mecanografía');
   });
 }
+
+test('el código se dibuja como se escribe: ninguna pieza junta `!=` ni `=>` en un solo signo', async ({ page }) => {
+  await sembrar(page);
+  /** Las piezas con la letra de código, y las que la dibujan con ligaduras. */
+  const conLigaduras = () =>
+    page.locator('main').evaluate((main) => {
+      const piezas = [...main.querySelectorAll('*')].filter((e) => getComputedStyle(e).fontFamily.includes('JetBrains'));
+      return { piezas: piezas.length, mal: piezas.filter((e) => getComputedStyle(e).fontVariantLigatures !== 'none').map((e) => e.className || e.tagName) };
+    });
+  for (const [ruta, titulo] of [
+    ['guia-javascript--0', pista('javascript').worlds[0].title],
+    ['nivel-javascript--variables-y-tipos', ''],
+    ['taller-ficha-de-tripulante', ''],
+    ['practica', 'Práctica'],
+  ]) {
+    await page.goto(`/#${ruta}`);
+    await expect(page.getByRole('heading', { level: 1, name: titulo || undefined })).toBeVisible();
+    const { piezas, mal } = await conLigaduras();
+    expect(piezas, ruta).toBeGreaterThan(0);
+    expect(mal, ruta).toEqual([]);
+  }
+});
