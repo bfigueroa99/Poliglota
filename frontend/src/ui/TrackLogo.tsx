@@ -29,6 +29,7 @@ const OWN_GLYPHS: Record<string, GlyphName> = {
   mecanografia: 'keyboard',
   ia: 'sparkle',
   sql: 'database',
+  rattle: 'rattle',
   // Las áreas de las ciencias de la computación, cada una con su ícono.
   matematicas: 'sigma',
   algoritmos: 'bars',

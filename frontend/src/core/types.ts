@@ -196,7 +196,7 @@ export type TrackArea = 'tools' | 'languages' | 'computing';
  * SYNTAXES de backend/content/demo_rules.py y en Track.Syntax (backend/content/models.py, con su migración): una prueba
  * de cada lado revisa que las listas coincidan.
  */
-export const SYNTAXES = ['vim', 'rust', 'python', 'javascript', 'typescript', 'go', 'c', 'cpp', 'sql', 'bash', 'java', 'dockerfile', 'yaml', 'plain'] as const;
+export const SYNTAXES = ['vim', 'rust', 'rattle', 'antt', 'python', 'javascript', 'typescript', 'go', 'c', 'cpp', 'sql', 'bash', 'java', 'dockerfile', 'yaml', 'plain'] as const;
 export type SyntaxId = (typeof SYNTAXES)[number];
 
 // ── Animaciones de las lecciones ─────────────────────────────────────────────
