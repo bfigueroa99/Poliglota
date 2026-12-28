@@ -51,9 +51,7 @@ describe('contenido', () => {
       'sistemas-operativos': 55,
       'nube-y-devops': 58,
       'etica-y-profesion': 58,
-      seguridad: 58,
       ihc: 59,
-      'ingenieria-de-software': 64,
     };
     const over = order.flatMap((id) => {
       const choices = read(id).worlds.flatMap((w) => w.levels.flatMap((l) => l.exercises.filter((ex) => ex.kind === 'choice')));

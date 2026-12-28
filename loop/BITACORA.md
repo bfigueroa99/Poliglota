@@ -3913,3 +3913,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #417
 - Siguiente: el cursor al rehacer `3Ju<C-r>` y `VjjJu<C-r>` en un búfer de líneas vacías (el motor da [1,0], Vim [0,0]; también «a\n\n\n» con `3Ju<C-r>`).
+
+## Loop 276 · CONTENIDO · 2026-12-28
+- Qué: en Ingeniería de software y Seguridad se reescribieron 61 preguntas para que la opción correcta no se note por el largo. Era la más larga en el 64 % y el 58 %; queda en 14 de 77 y 16 de 72. Las dos pistas salen de la lista de excepciones de la prueba. El repaso guardado sigue a cada pregunta.
+- Por qué: se podía acertar sin leer.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 195, frontend: tests: 6905, backend: tests: 403. La prueba del tope falla con el contenido anterior. Puerta VERDE.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin bloqueos; comparó las 61 y sus claves. Arreglado: cinco opciones que al acortarse quedaron vagas o contradecían su explicación.
+- Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: plain-language (reserva): su lista de datos que no se pueden perder, sobre las 61; design-critique (de turno) saltada: no cambia ninguna pantalla.
+- Issues: ninguno
+- PR: #418
+- Siguiente: CONTENIDO: en Ética y en Interacción humano-computador, la correcta deja de ser la más larga.
