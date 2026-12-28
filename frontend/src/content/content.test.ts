@@ -43,7 +43,6 @@ describe('contenido', () => {
     // su número solo baja, y al arreglar una pista se quita de la lista.
     const TOPE = 45;
     const DEUDA: Record<string, number> = {
-      git: 46,
       'teoria-de-la-computacion': 50,
       'desarrollo-web': 52,
       'sistemas-embebidos': 53,

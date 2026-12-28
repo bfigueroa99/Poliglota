@@ -910,7 +910,15 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   no es un lenguaje. En el camino va al final de «Programar»: supone la terminal (el primer mundo de Bash) y leer un
   poco de Python, y queda antes de Ingeniería de software, cuyo nivel de Git en equipo pasa a ser un repaso. Cuatro
   mundos (primeros commits, ramas, deshacer y trabajo en equipo) con el ejemplo de Docker y Kubernetes: el repositorio
-  `recetas`, que Ana empieza en su computador y en el último mundo sube a GitHub, donde se le suma Bruno.
+  `recetas`, que Ana empieza en su computador y en el cuarto mundo sube a GitHub, donde se le suma Bruno.
+  - *Un quinto mundo, «Investigar la historia»* (#437, Loop 302): buscar en la historia (`git log -S`, `-G`, `--grep`,
+    `-p` y `git blame`), encontrar con `git bisect` el commit que rompió `test.py`, y traer un solo commit con
+    `git cherry-pick` (`-x`, rangos, conflictos y `-m` para una fusión). El mismo `recetas`, con una historia armada
+    con fechas fijas: un descuento que pasa de `0.1` a `10` es el error que busca `bisect`. Quedan fuera los hooks, los
+    submódulos, los worktrees, las etiquetas anotadas con `git describe` y `cherry-pick` en el puzzle Ramas de Git.
+    Cosas que no se adivinan y que el mundo cuenta así: `-S PUERTO` no lista el commit que cambió `8000` por `5000`
+    (la cuenta no cambia, `-G` sí lo lista); `git bisect run` termina en el último commit que probó, que puede ser
+    uno bueno, no en el primero malo; y `cherry-pick` conserva el autor y cambia quien hace el commit.
   - *Los comandos de hoy*: `git switch` y `git restore` primero. `git checkout` y `git reset HEAD <archivo>` se
     nombran una vez, como la forma antigua que sigue funcionando, y se aceptan en las respuestas donde hacen lo mismo.
   - *Mayúsculas donde Git las distingue*: las respuestas escritas no las miran, salvo en los ejercicios donde cambian
