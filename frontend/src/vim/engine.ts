@@ -302,6 +302,30 @@ function parseCount(keys: string[], i: number): [number | null, number] {
   return [s ? Math.min(MAX_COUNT, Number(s)) : null, i];
 }
 
+/** Si lo que espera es solo una cuenta o un registro (`2`, `"b`, `2"b3`), sin un comando empezado. */
+function onlyPrefix(keys: string[]): boolean {
+  if (keys.length === 0) return true;
+  const p = parseNormal([...keys, 'x']);
+  return p !== 'incomplete' && p !== 'invalid' && p.body.length === 1;
+}
+
+/**
+ * Si la última tecla es una cifra de la cuenta que se está escribiendo (`3`, `"a2`, `d23`, `dv4`), y no un registro
+ * (`"3`) ni el carácter de un comando: quitarla cambia la cuenta de lo que vendría después.
+ */
+function countTail(keys: string[]): boolean {
+  if (keys.length === 0 || !isDigit(keys[keys.length - 1])) return false;
+  // Se prueba con un `2` en lugar de todas las cifras del final: con seis o más, la cuenta entera y la que queda sin
+  // la última se recortan las dos a `MAX_COUNT` y no se distinguirían. No un `1`: tras un registro, las cuentas se
+  // multiplican (`3"a1` es 3, igual que `3"a`).
+  let j = keys.length;
+  while (j > 0 && isDigit(keys[j - 1])) j--;
+  const a = parseNormal([...keys.slice(0, j), '2', 'l']);
+  const b = parseNormal([...keys.slice(0, j), 'l']);
+  if (typeof a === 'string' || typeof b === 'string') return false;
+  return a.count !== b.count || a.opCount !== b.opCount;
+}
+
 type MotionParse = { motion: string; arg?: string; next: number } | 'incomplete' | 'invalid';
 
 function parseMotion(keys: string[], i: number): MotionParse {
@@ -954,7 +978,8 @@ export class Vim {
       return;
     }
     if (this.inserting) this.restartEdit = null;
-    else if (this.mode === 'normal' && this.pending.length === 0) this.restartInsert();
+    // Borrar la única cifra de la cuenta (`i<C-o>2<Del>`) deja el comando sin empezar, pero todavía esperándolo.
+    else if (this.mode === 'normal' && this.pending.length === 0 && !this.countErased) this.restartInsert();
   }
 
   private dispatch(key: string): void {
@@ -994,12 +1019,28 @@ export class Vim {
 
   /** Lo que espera en normal es solo una cuenta o un registro (`2`, `"b`, `2"b3`), sin un comando empezado. */
   private onlyPrefix(): boolean {
-    if (this.pending.length === 0) return true;
-    const p = parseNormal([...this.pending, 'x']);
-    return p !== 'incomplete' && p !== 'invalid' && p.body.length === 1;
+    return onlyPrefix(this.pending);
   }
 
-  private normalKey(key: string): void {
+  /** La última tecla de normal fue un `<Del>` que solo borró una cifra de la cuenta. */
+  private countErased = false;
+
+  private normalKey(typed: string): void {
+    let key = typed;
+    // `<Del>` borra la última cifra de la cuenta que se escribe (`23<Del>x` es `2x`, `d3<Del>w` es `dw`), como el bucle
+    // de la cuenta de `normal_cmd` en Vim 9.1. Si no, sin un comando empezado, es `x` (`nv_abbrev`), con la cuenta pero
+    // sin el registro: `"a<Del>` borra al registro sin nombre, y `.` lo repite igual.
+    this.countErased = false;
+    if (key === 'Del' && countTail(this.pending)) {
+      this.pending.pop();
+      this.countErased = true;
+      return;
+    }
+    if (key === 'Del' && this.onlyPrefix()) {
+      const p = parseNormal([...this.pending, 'x']) as Parsed;
+      this.pending = p.count === null ? [] : [...String(p.count)];
+      key = 'x';
+    }
     if (this.pending.length === 0) this.message = '';
     // La `q` que no espera un registro (`normal_cmd_needs_more_chars` de Vim): grabando o mientras corre un registro, y
     // sin un operador delante, aunque traiga una cuenta o un registro (`2q`, `"bq`).
@@ -4416,7 +4457,13 @@ export class Vim {
     this.lastVisual = { ...v, start: move(v.start), end: move(v.end) };
   }
 
-  private visualKey(key: string): void {
+  private visualKey(typed: string): void {
+    // En visual, `<Del>` también borra la última cifra de la cuenta; si no, es `x` (`v_visop`), con su registro.
+    if (typed === 'Del' && countTail(this.pending)) {
+      this.pending.pop();
+      return;
+    }
+    const key = typed === 'Del' && onlyPrefix(this.pending) ? 'x' : typed;
     this.pending.push(key);
     const keys = this.pending;
     let [count, i] = parseCount(keys, 0);
