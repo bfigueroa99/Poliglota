@@ -147,6 +147,13 @@ ciencias de la computación (18 pistas, 296 niveles y 3359 ejercicios).
   las animaciones y transiciones aunque el sistema no lo pida, o las deja moverse aunque lo pida. **Alto contraste** (según el sistema, sí o no)
   oscurece o aclara los textos y los bordes hasta 7:1 y 3:1, en claro y en oscuro. Viajan con el
   progreso: con una cuenta, valen en todos tus dispositivos.
+  - **Escuchar**: la lección de cada nivel y la de cada nivel en la guía del mundo traen un botón «Escuchar» que la
+    lee en voz alta, sin los bloques de código (dice «Ejemplo de código»), y «Detener» la calla; también se calla al
+    pasar a los ejercicios o al salir. Usa una voz en español del propio dispositivo (la del idioma del sistema y, si
+    no hay, en este orden: es-CL, es-419, es-US, es-MX, las demás de América y es-ES): nunca una de servidor ni
+    nada que mande el texto afuera, y nunca suena sola. Si el navegador no tiene `speechSynthesis` o ninguna voz así,
+    el botón no aparece; qué voces hay depende del sistema (Chrome de escritorio trae las suyas de Google, que son
+    de servidor y no se usan).
   - **Tema**: uno solo, Atlas, en claro y en oscuro: una barra de navegación a la izquierda y una portada violeta con
     un fondo de caracteres de código que respira alrededor de Peuco (con
     [asciify-engine](https://github.com/ayangabryl/asciify-engine)). Hasta diciembre de 2026 hubo cuatro más (Cristal,
