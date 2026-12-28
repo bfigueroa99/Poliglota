@@ -4384,3 +4384,24 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #439
 - PR: #446
 - Siguiente: JUEGO: `shuffledIndices` de `choice` y `trap` recibe las mismas semillas chicas y seguidas (`index*7919 + attempt*104729 + 1`) con xorshift sin mezclar. Medir si el lugar de la correcta se repite de un turno al siguiente y, si se repite, mezclar la semilla como `matchColumns`. Baraja solo la vista: no toca el progreso.
+
+## Loop 294 · ISSUE · 2026-12-28
+- Qué: las opciones de `choice` y `trap` se barajan con `optionOrder`, de forma uniforme (Fisher-Yates sin excluir el orden original). La semilla del turno, `turnSeed(index, attempt, key)` en `core/answers.ts`, mezcla la clave del ejercicio (fnv1a) con splitmix32 (`mixSeed`, que pasa aquí desde `views.tsx`). `shuffle(idx, rand)` es el Fisher-Yates común con `shuffledIndices`, que sigue sin dejar el orden original para `order`. La semilla nueva también llega a `order` y `match`: cambia su orden en pantalla, no lo que se guarda.
+- Por qué: #447, pedido del dueño; es el «Siguiente» del Loop 293. Medido con la fórmula del reproductor (20 turnos, 200 inicios de partida):
+  - 9 de cada 10 semillas ponen la correcta en el índice 0, y `shuffledIndices` nunca deja el orden original: con tres opciones salía arriba 0,198 de las veces; con dos (una trampa), nunca;
+  - con cuatro opciones, la correcta quedaba abajo dos turnos seguidos 88 de 1008 veces, cuando el azar da unas 252; en general se repetía 0,170 de las veces, frente a 0,25;
+  - (lo halló la revisión) sin la clave, el turno t de una partida sin errores usaba la misma semilla en cualquier nivel: la primera pregunta tenía la correcta siempre abajo.
+  Después: con tres opciones, 0,326/0,336/0,338; abajo dos turnos seguidos, 258 de 975; en el turno 0 de 1000 niveles con cuatro opciones, 267/253/262/218.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7030`.
+  - Pruebas nuevas en `core/answers.test.ts`, cada una vista fallar con el código de antes: el lugar de la correcta cerca de 1/n (fallaba con n=2); el mismo turno en 1000 partidas distintas (fallaba con n=2, turno 0); la repetición entre turnos y al reintentar (fallaba con n=2). Solo uniforme y sin mezclar, falla la de repetición con n=3.
+  - `Reanudar.test.tsx`: retomada, la pregunta muestra el mismo orden; con una semilla al azar, falla.
+  - El progreso no cambia: la partida guardada lleva el índice, el turno y la clave (`core/resume.ts`), y la respuesta se guarda por su índice.
+  - Puerta: `verificar: VERDE (153 s)`, `verificar: VERDE (164 s)` tras la revisión y `verificar: VERDE (163 s)` sobre `dev` integrado (avanzó con la pista de Rattle, #445), cada una con `PUERTA VERDE · sello guardado`.
+  - e2e completa con flock: `152 passed, 1 failed` antes de la revisión (`examen.e2e.ts`, la línea 91 conocida; el archivo solo, `--repeat-each 4`: `4 passed`); sobre el SHA integrado, `153 passed (3.6m)`.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`). Un hallazgo, arreglado: la semilla no llevaba nada del ejercicio y el lugar de la correcta era una secuencia fija por turno en cualquier nivel, examen o repaso (con n=4: 4,3,3,4,2,3,4,3); mi prueba lo escondía al promediar inicios desplazados. Ahora `turnSeed` lleva la clave del ejercicio, con prueba sin desplazamiento. Menores, hechos: `shuffle` común y el reintento del mismo ejercicio en la prueba de repetición.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, teach (reserva): «varía el lugar de la correcta; no des pistas por el orden». Se saltó auth-and-authorization: el cambio no toca cuentas. Pendiente que sembró: opciones de largo muy distinto delatan la correcta.
+- Issues: Refs #447
+- PR: #448
+- Siguiente: CONTENIDO: medir en los `choice` cuántas veces la correcta es la opción más larga (la skill `teach` pide opciones del mismo largo) y emparejar los largos en la pista que más lo delate.
