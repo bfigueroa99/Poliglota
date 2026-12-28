@@ -9,7 +9,7 @@ interacción humano-computador, y ética y profesión) jugando. Cada pista se di
 mundos; cada mundo, en niveles con una lección corta y sus ejercicios; y cada mundo termina con un **jefe** que
 mezcla todo lo del mundo. Hay XP, rangos, estrellas, vidas, combos, una racha diaria con protectores, una meta diaria,
 misiones del día, un desafío del mes, un modo legendario, logros, un reto del día, un repaso espaciado de lo que
-costó, práctica de tus teclas débiles en mecanografía, 68 puzzles de juego libre (entre ellos, un bot que programas
+costó, práctica de tus teclas débiles en mecanografía, 87 puzzles de juego libre (entre ellos, un bot que programas
 y una fábrica que armas con código, en el lenguaje que quieras), talleres para armar programas paso a paso con sus
 labs, una certificación por pista con examen y certificado verificable, temas, una mascota con accesorios para personalizarla,
 medallas por pista, monedas con una tienda, cuentas y un ranking semanal.
@@ -119,7 +119,7 @@ ciencias de la computación (18 pistas, 296 niveles y 3391 ejercicios).
   mejor marca en el dispositivo), mecanografía libre (con tus propios textos y con tus teclas débiles: las que más
   errores y lentitud te dan, con palabras para practicarlas, y con tu marca personal por tipo de texto), una zona de código donde JavaScript corre de verdad y
   una ronda de tres katas contra el reloj, en JavaScript o Python, también solo contra tu propia marca.
-- **Puzzles** (`#puzzles`): diez juegos para usar lo aprendido de otra forma, con ocho puzzles cada uno (doce las
+- **Puzzles** (`#puzzles`): once juegos para usar lo aprendido de otra forma, con ocho puzzles cada uno (doce las
   Transmisiones y tres el Misterio SQL), de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
   regex** (llenar una cuadrícula para que cada fila y columna calce con su expresión regular), las **Tuberías de
   Bash** (encadenar `grep`, `sort`, `cut`, `uniq` y compañía hasta que la salida calce), las **Ramas de Git** (escribir `git switch`, `merge` o
@@ -141,7 +141,11 @@ ciencias de la computación (18 pistas, 296 niveles y 3391 ejercicios).
   servido por la misma app, sin red): se escriben consultas, se ven sus filas y se acusa a alguien por su nombre; la
   respuesta solo sale uniendo tablas (dos en el primer caso, tres en el segundo y cinco en el tercero, que pide
   además contar con `GROUP BY` y buscar lo que falta con `NOT EXISTS` o `NOT IN`), consultar no cuesta nada y cada acusación
-  equivocada quita una estrella. Es
+  equivocada quita una estrella. **Autómatas** es armar un autómata finito determinista que acepte un lenguaje dicho en
+  palabras («terminan en `ab`», «múltiplos de 3 en binario»), con una tabla de transiciones que se usa con el teclado
+  y su diagrama al lado: «Probar» corre los ejemplos o una cadena paso a paso, «Enviar» lo compara con el de referencia
+  y, si no calza, da la cadena más corta en que difieren, y el par es el mínimo de estados (sin contar un estado
+  trampa). La lección «Autómatas finitos deterministas» de Teoría de la computación lleva a él. Es
   juego libre: todos están abiertos (las Transmisiones, desde su día), sin vidas, y cada tipo recomienda el siguiente
   sin resolver. El Laberinto, el Invernadero, la Fábrica y la Carrera contra el fantasma se ven en **3D** si el
   navegador tiene WebGPU (con botones para la cámara y «Ver en 2D» para volver al tablero de siempre). Un puzzle vale según

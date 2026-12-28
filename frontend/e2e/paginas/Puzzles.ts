@@ -2,6 +2,7 @@
 // de resuelto. Cada tipo se resuelve como lo haría alguien con el teclado, con la solución de sus propios datos.
 
 import { expect, type Page } from '@playwright/test';
+import type { Dfa } from '../../src/puzzles/automatas/dfa';
 import type { LaberintoDef } from '../../src/puzzles/laberinto/logic';
 import type { RegexPuzzle } from '../../src/puzzles/regex/logic';
 import type { GhostPuzzle } from '../../src/puzzles/fantasma/puzzles';
@@ -138,6 +139,20 @@ export class Puzzles {
     const campo = this.page.getByRole('textbox', { name: '¿Quién fue? Escribe su nombre completo' });
     await campo.fill(caso.answer);
     await campo.press('Enter');
+  }
+
+  /** Autómatas: la tabla de transiciones llena con el teclado (estados, inicial, los que aceptan y cada destino) y «Enviar». */
+  async automata(dfa: Dfa): Promise<void> {
+    for (let s = 1; s < dfa.accepting.length; s++) await this.page.getByRole('button', { name: 'Agregar un estado' }).click();
+    await this.page.getByRole('radio', { name: `q${dfa.start} es el inicial` }).check();
+    for (let s = 0; s < dfa.accepting.length; s++) {
+      if (dfa.accepting[s]) await this.page.getByRole('checkbox', { name: `q${s} acepta` }).press('Space');
+      for (const [i, c] of dfa.alphabet.entries()) {
+        const t = dfa.delta[s][i];
+        await this.page.getByRole('combobox', { name: `Desde q${s} con ${c}` }).selectOption({ label: t === null ? '— rechaza' : `q${t}` });
+      }
+    }
+    await this.page.getByRole('button', { name: 'Enviar' }).click();
   }
 
   /** La entrada de este dispositivo en una Transmisión, como se ve desplegada. */
