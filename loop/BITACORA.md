@@ -4157,3 +4157,33 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
   - el armador solo junta niveles de un mundo;
   - al terminar un nivel, el jugador vuelve al mapa y no a la tarea;
   - la guía se desborda a 320 px con la letra al 200 %, por el texto de la lección (no es de esta rama).
+## Loop 287 · ISSUE · 2026-12-28
+- Qué: la pista de IA suma un séptimo mundo, «Buscar en tus documentos» (`buscar-en-tus-documentos`, #409).
+  - Va al final de `ia.json`, así nadie pierde el acceso a un mundo que ya jugaba.
+  - Trae los niveles `embeddings` (vector y similitud del coseno), `buscar-por-parecido` (trozos, solapamiento, los k más cercanos, palabra frente a parecido) y `rag` (recuperar, aumentar, generar, citar y cuándo no alcanza), más `jefe-rag`.
+  - Son 46 ejercicios, con `feedback` y `lineFeedback`, en Python y sin llamadas a una API. La animación de tabla de `buscar-por-parecido` muestra la búsqueda de los trozos más cercanos.
+  - `WORLD_SINCE` lleva `ia/buscar-en-tus-documentos` sin fecha en `certification.ts`, `certification.py` y el fixture.
+  - El README trae los totales: 157 mundos, 613 niveles y 7011 ejercicios.
+- Por qué: es el issue #409 del dueño, el «Siguiente» del Loop 286.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 403, frontend: tests: 7004.
+  - Corrí con python3 cada salida, el código malo de cada `bug` y `fix`, y cada respuesta aceptada (`scratchpad/rag/verif.py`). Antes del commit, dos textos resultaron falsos y los corregí: la consigna de un `bug` (el redondeo cambia el orden) y el `explain` de un `fix`.
+  - Sin las entradas `since`, falla `certification.test.ts` («lo que ya está publicado…»), con los cuatro niveles de `ia/buscar-en-tus-documentos`.
+  - `test_seeds` falló primero por el orden de las claves de las animaciones; lo arreglé con `demo_rules.ordered`.
+  - La puerta salió VERDE (129 s) y, después de la revisión, VERDE (124 s).
+  - La e2e completa, bajo flock, pasó entera: 151 de 151.
+  - Miré las cuatro animaciones en Chromium a 390 px con `vite preview` en el puerto 5401.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin bloqueos. Lo que se arregló:
+  1. Un `.format` aceptado en el `fix` de `rag` se aplicaba al prompt entero: con un trozo con llaves, `KeyError`.
+  2. «perro» y «gato» sí comparten una letra.
+  3. El `bug` del jefe se podía arreglar también en la línea del índice; ahora la consigna fija qué está indexado.
+  4. Cinco `lineFeedback` delataban la línea mala por descarte.
+  5. Textos: «sobre todo el significado», «se le pide que responda solo…», el límite de la ventana de contexto, opciones de relleno en `rag` cambiadas por errores típicos, y «la recuperación» entre las respuestas aceptadas.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: ninguna fija, porque el cambio es contenido y `docs/CONTENIDO.md` es la regla. performance-optimization, la de turno: `ia.json` con gzip pasó de 82,9 KB a 95,8 KB. Se baja solo al abrir la pista y `budget.test` pasa.
+- Issues: Refs #409 (se cierra al fusionar)
+- PR: #429
+- Siguiente: CONTENIDO o ISSUE.
+  - El tablero de `embeddings` no está a escala; los puntos solo respetan el orden de los vectores.
+  - `ia.json` pasa a ser la semilla más pesada (95,8 KB con gzip) y no hay tope por semilla: si sigue creciendo, conviene medir la primera carga de la pista.
+  - Quedan pedidos #408, #410 y #412.
