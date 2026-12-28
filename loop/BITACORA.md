@@ -4327,3 +4327,29 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: ninguna fija de CONTENIDO (manda `docs/CONTENIDO.md`). motion-foundations, la de turno, sirvió de lente en `interpolacion`: la animación termina en su estado final y no lo pasa. Sus reglas de `motion/react` no aplican a una semilla.
 - Issues: Refs #410 (se cierra a mano al fusionar: es la última tanda)
 - PR: #434
+
+## Loop 292 · ISSUE · 2026-12-28
+- Qué: cuando se rehace un `J` que unió líneas vacías, el cursor vuelve a la línea del `J`, como `u_undoredo` de Vim 9.1. `join()` anota esa línea (el `u_save` de `do_join`) y `pushUndo` la guarda como `from` del paso. `runEx` conserva el `from` del primer cambio de adentro: Vim toma la entrada de más arriba, así que es una aproximación. Antes, `3Ju<C-r>` sobre cuatro líneas vacías daba [1,0] y Vim da [0,0]. Vale para `J`, `gJ`, `VJ`, `:j`, `:s/\n//`, `:g/^$/j`, `:normal`, macros e `i<C-o>3J`.
+- Por qué: #207, el «Siguiente» del Loop 275 (el cursor al rehacer `3Ju<C-r>` y `VjjJu<C-r>` en un búfer de líneas vacías).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 403, frontend: tests: 7024`.
+  - Test nuevo en `engine.test.ts` con 24 casos, todos sacados de `loop.py vim --casos`. Por ejemplo, `3Ju<C-r>` sobre «\n\n\n» da `{"texto": "\n", "cursor": [0, 0]}`. Sin el cambio falla: el motor daba [1,0].
+  - Comparado al azar con `loop.py vim`, sin ningún caso que empeore:
+    - 1500 casos: 35 distintos de Vim en `dev`, 19 en la rama.
+    - 76 de borde: 42 → 0.
+    - 800 de `:normal`: 145 → 131.
+  - `npx vitest run src/vim/`: pasan 4462.
+  - Puerta: `verificar: VERDE (142 s)` con `PUERTA VERDE · sello guardado`. Tras el comentario de la revisión, `verificar: VERDE (141 s)`. El repo no tiene linter: la puerta cubre los tipos con `tsc --noEmit`.
+  - Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Nada que bloquee: los 24 casos coinciden con Vim (en `dev` fallaban 21), 454 secuencias sin regresión y `joinFrom` no queda colgado. Menores, ya hechos:
+  - el comentario de `runEx` dice que tomar el primer cambio es una aproximación (`:normal GxggJ` sobre «a».. «e» sigue distinto);
+  - esta entrada nombra `:s/\n//`;
+  - el «Siguiente» generaliza el `from`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, cazar-bugs. Su tabla de clases (estado que queda colgado, lotes que se cortan) sirvió para atacar el diff con macros, `:g`, `:normal` e insertar. No sembró nada aparte.
+- Issues: Refs #207
+- PR: #444
+- Siguiente: VIM (#207): llevar el `from` de `u_save` a `dd`, `o`, `p`, `:d` y `:m`. Casos donde hoy difiere:
+  - `jddu<C-r>` sobre «\n\n\n»: Vim [1,0], motor [2,0];
+  - `:3,4j|u<CR>:6m0<CR>u<C-r>`: Vim [0,0], motor [5,0];
+  - `o<Esc>ku<C-r>` sobre cinco líneas vacías: Vim [4,0], motor [6,0].
