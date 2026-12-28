@@ -1038,6 +1038,41 @@ describe('borrar, cambiar y copiar', () => {
     expect(run('a\n\nc', 'J').text).toBe('a\nc');
   });
 
+  it('J mira el final del trozo anterior y solo cuenta como blanco el espacio y el tab, como do_join (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. Tras una línea vacía, el espacio se pone aunque la línea ya termine en uno:
+    // `do_join` mira el último carácter del trozo que acaba de unir, y uno vacío no tiene.
+    const cases: [string, string, string, Pos][] = [
+      ['a \n\nb', '3J', 'a  b', [0, 2]],
+      ['a\t\n\nb', '3J', 'a\t b', [0, 2]],
+      ['a \n  \nb', '3J', 'a  b', [0, 2]],
+      ['a \n\n\nb', '4J', 'a  b', [0, 2]],
+      [' \n\nb', '3J', '  b', [0, 1]],
+      ['a \n\nb\n\nc', '5J', 'a  b c', [0, 4]],
+      ['a \n\nb', 'VGJ', 'a  b', [0, 2]],
+      ['a \n\nb', ':%j<CR>', 'a  b', [0, 0]],
+      // Lo que no cambia: un `J` por vez, una primera línea vacía, un `)` y lo que queda vacío.
+      ['a \n\nb', 'JJ', 'a b', [0, 2]],
+      ['\n\nb', '3J', 'b', [0, 0]],
+      ['a \n\n)b', '3J', 'a )b', [0, 2]],
+      ['a \n\n', '3J', 'a ', [0, 1]],
+      // `\s` de Vim es solo espacio y tab: un espacio duro, uno ideográfico o un `\f` no se quitan ni evitan el espacio.
+      ['a\n\u00a0b', 'J', 'a \u00a0b', [0, 1]],
+      ['a\u00a0\nb', 'J', 'a\u00a0 b', [0, 2]],
+      ['a\n\u3000b', 'J', 'a \u3000b', [0, 1]],
+      ['a\n\fb', 'J', 'a \fb', [0, 1]],
+      ['a\f\nb', 'J', 'a\f b', [0, 2]],
+      ['a\u00a0\n\nb', '3J', 'a\u00a0 b', [0, 2]],
+      ['a\n \u00a0b', 'J', 'a \u00a0b', [0, 1]],
+      ['a\n\u00a0b', 'VjJ', 'a \u00a0b', [0, 1]],
+      ['a\n\u00a0b', ':j<CR>', 'a \u00a0b', [0, 0]],
+      ['a\n\u00a0b', 'gJ', 'a\u00a0b', [0, 1]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([JSON.stringify(text), keys, v.text, v.cursor, v.mode]).toEqual([JSON.stringify(text), keys, out, cursor, 'normal']);
+    }
+  });
+
   it('Ctrl-a y Ctrl-x suman y restan', () => {
     expect(run('x = 41;', '<C-a>').text).toBe('x = 42;');
     expect(run('x = 41;', '10<C-x>').text).toBe('x = 31;');
