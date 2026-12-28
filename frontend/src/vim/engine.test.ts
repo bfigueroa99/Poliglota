@@ -8301,3 +8301,60 @@ describe('`<Del>` en normal y en visual, comparado con Vim 9.1 (#207)', () => {
     expect([v.text, v.mode, v.cursor]).toEqual(['abcdefgh ijk lmn opq\nxyz', 'visual', [0, 1]]);
   });
 });
+
+describe('[(, [{, ]) y ]}: el paréntesis o la llave sin pareja, como Vim 9.1 (#207)', () => {
+  // Todos salen de `loop.py vim` (Vim 9.1 con `ai et sw=4`). Antes el motor no los tenía: `[` y `]` no hacían nada, y
+  // la tecla que seguía se tomaba sola (`(`, `{`, `)` y `}` movían por oraciones y párrafos).
+  it.each<[string, string, Pos, string, Pos]>([
+    // Uno, con cuenta, y la cuenta que se pasa: vale el último que encontró.
+    ['f(a, (b), c)', 'fb[(', [0, 0], 'f(a, (b), c)', [0, 5]],
+    ['f(a, (b), c)', 'fb2[(', [0, 0], 'f(a, (b), c)', [0, 1]],
+    ['a(b(c(d)e)f)g', 'fd9[(x', [0, 0], 'ab(c(d)e)f)g', [0, 1]],
+    ['a(b(c(d)e)f)g', 'fd9])x', [0, 0], 'a(b(c(d)e)fg', [0, 11]],
+    ['(a) (b)', 'fb[(', [0, 0], '(a) (b)', [0, 4]],
+    // Lo que está en el cursor no cuenta; sin ninguno, falla y no se mueve.
+    ['g { a(1);\n  b(2); }', '[{xj', [0, 2], 'g  a(1);\n  b(2); }', [1, 2]],
+    ['g { a(1);\n  b(2); }', '[{x', [0, 1], 'g{ a(1);\n  b(2); }', [0, 1]],
+    // Entre comillas no cuenta, ni escapado con `\`.
+    ['s("(", x)', 'fx[(', [0, 0], 's("(", x)', [0, 1]],
+    ['p(\\( q ) r)', 'fq[(', [0, 0], 'p(\\( q ) r)', [0, 1]],
+    ['p(\\( q ) r)', 'fq])', [0, 0], 'p(\\( q ) r)', [0, 7]],
+    // Pasa a otras líneas, y deja la columna deseada donde llega.
+    ['f(\n  abcdefgh)\nxxxxxxxxxxxxxx', '[(j', [1, 9], 'f(\n  abcdefgh)\nxxxxxxxxxxxxxx', [1, 1]],
+    ['f(\n  abcdefgh)\nxxxxxxxxxxxxxx', '])k', [1, 4], 'f(\n  abcdefgh)\nxxxxxxxxxxxxxx', [0, 1]],
+    // Con operador es exclusivo, y en la columna 0 pasa a ser por líneas (`:h exclusive-linewise`).
+    ['f(a, (b), c)', 'fbd[(.', [0, 0], 'fb), c)', [0, 1]],
+    ['f(a, (b), c)', 'fb[(d[(', [0, 0], 'f(b), c)', [0, 1]],
+    ['f(a, (b), c)', 'fb"ad])"1p', [0, 0], 'f(a, (), c)', [0, 6]],
+    ['f(a,\n  b)', 'jfbd[(', [0, 0], 'fb)', [0, 1]],
+    ['{\n  a\n}', 'jd[{', [0, 0], '  a\n}', [0, 2]],
+    ['{\n  a\n}', 'jd]}', [0, 0], '{\n}', [1, 0]],
+    ['x(\n  a\n)', 'jd])', [0, 0], 'x(\n)', [1, 0]],
+    ['{\n  a\n}', 'jc]}Z<Esc>', [0, 0], '{\n  Z\n}', [1, 2]],
+    ['a("x(" (b) ")" c)', 'dv[(', [0, 2], 'ax(" (b) ")" c)', [0, 1]],
+    // En visual mueve el cursor de la selección.
+    ['f(a,\n  b)', 'jfbv[(d', [0, 0], 'f)', [0, 1]],
+    ['a("x(" (b) ")" c)', '<C-v>[{d', [0, 1], 'a"x(" (b) ")" c)', [0, 1]],
+    ['f(x, \\\n  "(", y)', 'V[{d', [1, 5], 'f(x, \\', [0, 0]],
+    // En una macro, el que falla la corta; también desde `:normal` y con `<C-o>` en insertar.
+    ['a(b) c(d) e(f)', 'qq])xq3@q', [0, 2], 'a(b c(d) e(f)', [0, 3]],
+    ['a("x(" (b) ")" c)', ':norm [(x<CR>', [0, 8], 'a("x(" b) ")" c)', [0, 7]],
+    ['a("x(" (b) ")" c)', 'i<C-o>[(Y<Esc>', [0, 1], 'aY("x(" (b) ")" c)', [0, 1]],
+    // Controles (ya salían bien): es un salto y `` `` `` vuelve; sin ninguno que buscar, la tecla que sigue se toma igual.
+    ['g { a(1);\n  b(2); }', ']}``', [0, 6], 'g { a(1);\n  b(2); }', [0, 6]],
+    ['f(a, (b), c)', '[(', [0, 0], 'f(a, (b), c)', [0, 0]],
+    ['abc\n(x)', '[(x', [0, 0], 'bc\n(x)', [0, 0]],
+  ])('%j + %s', (text, keys, cursor, after, end) => {
+    const v = run(text, keys, cursor);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
+  });
+
+  it('`[` y `]` esperan la tecla siguiente, y otra que no es de las cuatro no hace nada', () => {
+    expect(parseNormal(['['])).toBe('incomplete');
+    expect(parseNormal(['d', ']'])).toBe('incomplete');
+    expect(parseNormal(['[', ')'])).toBe('invalid');
+    expect(parseNormal(['2', 'd', ']', '}'])).toMatchObject({ count: 2, op: 'd', motion: ']}' });
+    const v = run('a(b)', 'l[x');
+    expect([v.text, v.cursor]).toEqual(['a(b)', [0, 1]]);
+  });
+});

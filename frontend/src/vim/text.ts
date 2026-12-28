@@ -537,8 +537,21 @@ export function matchBracket(lines: string[], pos: Pos, escaped = isEscaped(line
   const ch = lines[pos[0]][pos[1]];
   const pair = PAIRS[ch];
   if (!pair || ch === 'b' || ch === 'B') return null;
-  const [open, close] = pair;
-  const backwards = ch === close;
+  return scanBracket(lines, pos, pair[0], pair[1], ch === pair[1], escaped);
+}
+
+/**
+ * El primer `open` (hacia atrás) o `close` (hacia adelante) sin pareja desde `pos`, sin mirar lo que hay en `pos`:
+ * `[(`, `[{`, `])` y `]}` de Vim, que llaman a `findmatchlimit` con el carácter que buscan. Cuenta y salta lo mismo
+ * que `%`, y salta los escapados (`\(`), como Vim cuando no parte de un paréntesis.
+ */
+export function unmatchedBracket(lines: string[], pos: Pos, open: string, close: string, backwards: boolean): Pos | null {
+  return scanBracket(lines, pos, open, close, backwards, false);
+}
+
+function scanBracket(lines: string[], pos: Pos, open: string, close: string, backwards: boolean, escaped: boolean): Pos | null {
+  // Lo que suma uno a la cuenta: el mismo carácter del que parte `%`; el que se busca vale cuando la cuenta es cero.
+  const ch = backwards ? close : open;
   let [r, c] = pos;
   let line = lines[r];
   let doQuotes = -1; // -1: la línea todavía no se contó; 1: número par de comillas; 0: impar

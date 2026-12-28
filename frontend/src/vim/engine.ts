@@ -32,6 +32,7 @@ import {
   onChar,
   quotePair,
   screenAt,
+  unmatchedBracket,
   putCells,
   widthAt,
   widthBefore,
@@ -342,6 +343,13 @@ function parseMotion(keys: string[], i: number): MotionParse {
     if (i + 1 >= keys.length) return 'incomplete';
     const a = keys[i + 1];
     if ('geE_*#jk0^$oMnN'.includes(a) || a === 'Down' || a === 'Up') return { motion: 'g' + a, next: i + 2 };
+    return 'invalid';
+  }
+  // `[(`, `[{`, `])` y `]}`: el paréntesis o la llave sin pareja que encierra al cursor (`nv_bracket_block` de Vim).
+  if (k === '[' || k === ']') {
+    if (i + 1 >= keys.length) return 'incomplete';
+    const a = keys[i + 1];
+    if (k === '[' ? a === '(' || a === '{' : a === ')' || a === '}') return { motion: k + a, next: i + 2 };
     return 'invalid';
   }
   return 'invalid';
@@ -1681,6 +1689,23 @@ export class Vim {
         if (!m) return null;
         this.setJump();
         return { pos: m, type: 'inclusive' };
+      }
+      // Como `nv_bracket_block` de Vim: cada paso busca desde donde dejó el anterior, y si se acaban antes de la cuenta
+      // vale el último que encontró. Solo falla si no hay ninguno. Es exclusivo: `d])` no borra el `)`.
+      case '[(':
+      case '[{':
+      case '])':
+      case ']}': {
+        const [open, close] = motion[1] === '(' || motion[1] === ')' ? ['(', ')'] : ['{', '}'];
+        let found: Pos | null = null;
+        for (let i = 0; i < n; i++) {
+          const q = unmatchedBracket(L, found ?? [r, c], open, close, motion[0] === '[');
+          if (!q) break;
+          found = q;
+        }
+        if (!found) return null;
+        this.setJump();
+        return { pos: found, type: 'exclusive' };
       }
       // Como `findpar` de Vim: si un paso llega al borde del archivo y todavía queda cuenta, el movimiento falla
       // (`4}` con tres párrafos no se mueve, y `d4}` no borra nada). Solo el último paso puede quedarse en el borde.
