@@ -913,6 +913,8 @@
                 "segundos=$(( (megabytes * 8) / mbps ))",
                 "segundos=$(( (8 * megabytes) / mbps ))",
                 "segundos=$(( $megabytes * 8 / $mbps ))",
+                "segundos=$(( 8 * $megabytes / $mbps ))",
+                "segundos=$(( ($megabytes * 8) / $mbps ))",
                 "(( segundos = megabytes * 8 / mbps ))"
               ],
               "lineFeedback": {
@@ -1697,7 +1699,7 @@
               "explain": "El broadcast es la última dirección del bloque. Un bloque de 64 que parte en la 64 termina en la 127: la primera más 63. `red + bloque` ya es la primera del bloque siguiente; hay que restarle 1.",
               "hint": "Si el bloque parte en `red` y tiene `bloque` direcciones, ¿cuál es la última?",
               "code": [
-                "# Red y broadcast de una IP, mirando solo su último número (de /24 a /32)",
+                "# Red y broadcast de una IP, mirando solo su último número (de /24 a /30)",
                 "ultimo=70         # la IP es 10.0.5.70",
                 "prefijo=26",
                 "bloque=$(( 2 ** (32 - prefijo) ))",
@@ -3341,6 +3343,7 @@
                 "ack=$(( seq + bytes ))",
                 "ack=$(( bytes + seq ))",
                 "ack=$(( $seq + $bytes ))",
+                "ack=$(( $bytes + $seq ))",
                 "(( ack = seq + bytes ))"
               ],
               "lineFeedback": {
@@ -4824,7 +4827,7 @@
                 "    3??) echo \"ve a otro lado\" ;;",
                 "    4??) echo \"error del servidor\" ;;",
                 "    5??) echo \"error del servidor\" ;;",
-                "    *)   echo \"no es un código de estado\" ;;",
+                "    *)   echo \"código desconocido\" ;;",
                 "  esac",
                 "}",
                 "clasificar 404"

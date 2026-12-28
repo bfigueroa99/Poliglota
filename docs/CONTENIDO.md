@@ -66,7 +66,8 @@ Level    id, title, lesson, demo, boss?, exercises    ← una lección corta, su
 - **Niveles**: una idea por nivel. 5 a 7 ejercicios (al menos 3), más una **trampa** al final si el tema tiene un
   error clásico que la merezca (ver `trap`). Empiezan fácil y suben. Después de esos puede ir un **banco**: más
   ejercicios de la misma idea, hasta 12 en total, para que cada ronda traiga otros (ver «Cómo se usan en las
-  rondas»).
+  rondas»). Un nivel con el banco lleno puede llegar a 13 cuando suma su `fix` (#311, #312 y #410): va al final,
+  después del `bug` de la misma idea.
 - **Un mundo o un nivel nuevo en una pista publicada** lleva su `since`, porque la certificación pide los niveles de
   la pista: `WORLD_SINCE` (`pista/mundo`) o `LEVEL_SINCE` (`pista/nivel`, para uno suelto en un mundo que ya estaba)
   en `frontend/src/core/certification.ts` y en `backend/progress/certification.py`, y `worlds` o `levels` en

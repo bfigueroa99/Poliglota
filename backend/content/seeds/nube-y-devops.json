@@ -1971,8 +1971,8 @@
             },
             {
               "kind": "fix",
-              "prompt": "Este pipeline tiene que llevar a producción la misma imagen que construyó, subió y probó en staging, pero producción recibe otra. Arregla la línea con el error. (`desplegar` es un script del equipo y `COMMIT`, el hash del commit, lo pone la CI.)",
-              "explain": "Lo que se construyó y se probó en staging es `$imagen`, etiquetada con el commit. `:latest` es otra etiqueta, que este script nunca sube: apunta a la imagen que alguien subió antes con ese nombre, o a ninguna. Producción recibe la misma de staging.",
+              "prompt": "Este pipeline tiene que llevar a producción la misma imagen que construyó, subió y desplegó en staging, pero producción recibe otra. Arregla la línea con el error. (`desplegar` es un script del equipo y `COMMIT`, el hash del commit, lo pone la CI.)",
+              "explain": "Lo que se construyó y se desplegó en staging es `$imagen`, etiquetada con el commit. `:latest` es otra etiqueta, que este script nunca sube: apunta a la imagen que alguien subió antes con ese nombre, o a ninguna. Producción recibe la misma de staging. (Una etiqueta se puede volver a subir con otra imagen; solo el digest, `@sha256:…`, es inmutable.)",
               "hint": "¿Qué imagen recibió staging?",
               "code": [
                 "#!/usr/bin/env bash",
@@ -3214,6 +3214,9 @@
                 "gastado=$(( gastado + c ))",
                 "gastado=$(( c + gastado ))",
                 "gastado=$(( $gastado + $c ))",
+                "gastado=$(( gastado + $c ))",
+                "gastado=$(( $c + $gastado ))",
+                "(( gastado += $c ))",
                 "(( gastado += c ))",
                 "(( gastado = gastado + c ))"
               ],
