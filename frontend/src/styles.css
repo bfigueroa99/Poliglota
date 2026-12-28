@@ -8956,3 +8956,10 @@ rect.ts-dim {
   gap: 6px;
   margin-top: 8px;
 }
+
+/* El desglose del examen por mundo (#413): la fila de «Practicar <mundo>» baja de línea en vez de desbordar a 320 px o
+   con letra grande. */
+.exam-worlds li {
+  flex-wrap: wrap;
+  align-items: center;
+}

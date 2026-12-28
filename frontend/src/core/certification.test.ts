@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { WORKSHOP_LIST, workshopsRequired } from '../workshops/list';
 import { BUNDLED_TRACKS } from '../content';
-import { certificationStatus, examItems, LEVEL_SINCE, levelsRequired, WORLD_SINCE, worldsRequired } from './certification';
+import { certificationStatus, examByWorld, examItems, examWorlds, LEVEL_SINCE, levelsRequired, WORLD_SINCE, worldsRequired } from './certification';
 import { cleanName, EXAM_MAX_TYPING, EXAM_PASS, EXAM_PASS_XP, EXAM_SIZE, mergeCertificates, mergeExams, NAME_MAX, NAME_MIN, passMark } from './exams';
 import { applyCertificate, applyExam, applyWorkshopStep, emptyProgress, mergeProgress, PRACTICE_XP, type Progress } from './game';
 import { parseProgress } from './storage';
@@ -287,6 +287,34 @@ describe('el examen', () => {
     const items = examItems(mixed);
     expect(items).toHaveLength(EXAM_SIZE);
     expect(items.filter((i) => i.exercise.kind === 'typing').length).toBeLessThanOrEqual(EXAM_MAX_TYPING);
+  });
+
+  it('al terminar, cada mundo con sus aciertos, del más flojo al mejor (#413)', () => {
+    const worlds = examWorlds(RUST);
+    expect(worlds).toEqual([0, 1, 2].map((w) => ({ title: `Mundo ${w}`, levelIds: [`m${w}-n0`, `m${w}-n1`] })));
+    // Mundo 0: 2 de 3; mundo 1: 1 de 1; mundo 2: 0 de 2. Un mundo sin preguntas no sale (aquí no hay uno así).
+    const items = ['m0-n0', 'm2-n1', 'm0-n1', 'm1-n0', 'm2-n0', 'm0-n0'].map((levelId) => ({ levelId }));
+    const scores = examByWorld(worlds, items, new Set([0, 2, 3]));
+    expect(scores).toEqual([
+      { worldIndex: 2, title: 'Mundo 2', right: 0, total: 2 },
+      { worldIndex: 0, title: 'Mundo 0', right: 2, total: 3 },
+      { worldIndex: 1, title: 'Mundo 1', right: 1, total: 1 },
+    ]);
+    // El desglose suma el total del examen.
+    expect(scores.reduce((n, s) => n + s.total, 0)).toBe(items.length);
+    expect(scores.reduce((n, s) => n + s.right, 0)).toBe(3);
+  });
+
+  it('en el desglose, a igual proporción va primero el que más falló, y después el orden de la pista', () => {
+    const worlds = examWorlds(track('cuatro', 4, 2));
+    // Mundo 0: 1 de 2; mundo 1: 2 de 4 (misma proporción, más errores); mundo 2: sin preguntas; mundo 3: 1 de 2.
+    const levels = ['m0-n0', 'm0-n1', 'm1-n0', 'm1-n0', 'm1-n1', 'm1-n1', 'm3-n0', 'm3-n1'];
+    const scores = examByWorld(worlds, levels.map((levelId) => ({ levelId })), new Set([0, 2, 3, 6]));
+    expect(scores.map((s) => [s.worldIndex, s.right, s.total])).toEqual([
+      [1, 2, 4],
+      [0, 1, 2],
+      [3, 1, 2],
+    ]);
   });
 
   it('aprobar da la XP de cada acierto y un premio la primera vez; lo que salió mal va al repaso', () => {

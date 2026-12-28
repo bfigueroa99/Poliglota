@@ -7,7 +7,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { BUNDLED_TRACKS } from '../content';
-import { LEVEL_SINCE, WORLD_SINCE } from '../core/certification';
+import { examWorlds, LEVEL_SINCE, WORLD_SINCE } from '../core/certification';
 import { EXAM_PASS, EXAM_SIZE } from '../core/exams';
 import { dayOf, type Progress } from '../core/game';
 import type { ChoiceExercise } from '../core/types';
@@ -98,7 +98,7 @@ describe('el examen', () => {
     hearts: null,
     backHref: '#certificacion-c',
     backLabel: 'Volver a la certificación',
-    exam: { trackId: 'c', trackName: 'C', pass },
+    exam: { trackId: 'c', trackName: 'C', pass, worlds: examWorlds(C) },
   });
 
   it('sin ayudas, la equivocada no vuelve y al final dice la nota; sin la nota, no aprueba', async () => {
@@ -158,6 +158,63 @@ describe('el examen', () => {
     expect(await axeViolations()).toEqual([]);
   });
 
+  // Dos preguntas de «Fundamentos» y dos de «Memoria», alternadas: el desglose las junta por mundo (#413).
+  const porMundo = (pass: number): PlaySpec => ({
+    ...spec(pass),
+    items: [1, 2, 3, 4].map((n) => {
+      const levelId = n % 2 ? 'printf-y-tipos' : 'arreglos-y-strings';
+      return { exercise: pregunta(n), key: `c/${levelId}/0000000${n}`, trackId: 'c', levelId, syntax: 'c' as const };
+    }),
+  });
+  const responder = async (user: ReturnType<typeof userEvent.setup>, answers: string[]) => {
+    for (const answer of answers) {
+      await user.click(screen.getByRole('button', { name: answer }));
+      await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+      await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    }
+  };
+
+  it('reprobado, dice cómo le fue a cada mundo, del más flojo al mejor, y lleva a practicar el más flojo', async () => {
+    seedProgress({ levels: allLevels() });
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={porMundo(4)} />);
+    // Fundamentos (1 + 1, 3 + 3) bien; Memoria (2 + 2 mal, 4 + 4 bien).
+    await responder(user, ['2', '5', '6', '8']);
+    expect(screen.getByRole('heading', { level: 1, name: 'Esta vez no alcanzó' })).toBeInTheDocument();
+    const list = screen.getByRole('list', { name: 'Cómo te fue en cada mundo' });
+    const rows = within(list).getAllByRole('listitem');
+    // Cada fila dice solo el mundo y la nota: ni las opciones ni la respuesta de sus preguntas (el examen se vuelve a
+    // rendir). La de «Memoria» trae además su enlace.
+    expect(rows.map((r) => r.textContent)).toEqual(['Memoria: 1 de 2Practicar Memoria', 'Fundamentos: 2 de 2']);
+    // El enlace es la práctica de ese mundo en el mapa (la del final de «Memoria», el segundo).
+    expect(within(rows[0]).getByRole('link', { name: 'Practicar Memoria' })).toHaveAttribute('href', '#practica-c--1');
+    expect(within(rows[1]).queryByRole('link')).not.toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('un intento que no cuenta (ya reprobado hoy) igual dice qué mundo practicar', async () => {
+    const failed = { c: { best: 1, total: 4, lastDay: dayOf(new Date()) } };
+    seedProgress({ levels: allLevels(), exams: failed });
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={porMundo(4)} />);
+    await responder(user, ['2', '5', '6', '8']);
+    expect(screen.getByRole('heading', { level: 1, name: 'Este intento no cuenta' })).toBeInTheDocument();
+    const list = screen.getByRole('list', { name: 'Cómo te fue en cada mundo' });
+    expect(within(list).getByRole('link', { name: 'Practicar Memoria' })).toHaveAttribute('href', '#practica-c--1');
+    expect(savedProgress().exams).toEqual(failed);
+  });
+
+  it('aprobado, el desglose sigue, pero sin enlace a practicar', async () => {
+    seedProgress({ levels: allLevels() });
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={porMundo(3)} />);
+    await responder(user, ['2', '5', '6', '8']);
+    expect(screen.getByRole('heading', { level: 1, name: '¡Aprobaste el examen!' })).toBeInTheDocument();
+    const list = screen.getByRole('list', { name: 'Cómo te fue en cada mundo' });
+    expect(within(list).getAllByRole('listitem').map((r) => r.textContent)).toEqual(['Memoria: 1 de 2', 'Fundamentos: 2 de 2']);
+    expect(within(list).queryByRole('link')).not.toBeInTheDocument();
+  });
+
   it('en la app, el examen de la pista tiene 20 preguntas; cerrado, lo dice', async () => {
     seedProgress({ levels: allLevels() });
     const open = renderApp('#examen-c');
@@ -188,7 +245,7 @@ describe('el examen con cuenta: antes de cerrarlo trae el progreso del servidor 
     hearts: null,
     backHref: '#certificacion-c',
     backLabel: 'Volver a la certificación',
-    exam: { trackId: 'c', trackName: 'C', pass: 2 },
+    exam: { trackId: 'c', trackName: 'C', pass: 2, worlds: examWorlds(C) },
   };
   /** El servidor de una cuenta, con el progreso que guarda (se puede cambiar a mitad del examen: otro dispositivo). */
   const account = (start: Progress) => {

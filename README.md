@@ -187,7 +187,9 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
 - **Certificación**: cada pista tiene la suya (`#certificacion-<pista>`; el mapa de la pista dice qué falta). Pide
   terminar todos sus niveles (los saltados con la prueba de un mundo cuentan) y, en JavaScript, TypeScript, Python y SQL, sus talleres
   y labs (un mundo, un nivel o un taller que llegó después de que aprobaste el examen no se te pide); después, aprobar el **examen**: 20 preguntas de todos los mundos, sin vidas ni ayudas, cada una se responde
-  una vez y se aprueba con 18. Si no alcanza, se vuelve a rendir al día siguiente, y lo que costó va al repaso (con
+  una vez y se aprueba con 18. Al final dice cuántas salieron bien en cada mundo, del más flojo al mejor (sin las
+  respuestas) y, si no se aprobó (también si el intento no contó por ser el segundo del día), lleva a la práctica
+  del mundo más flojo. Se vuelve a rendir al día siguiente, y lo que costó va al repaso (con
   cuenta, también en otro dispositivo: antes de cerrar el examen se trae el progreso del servidor; sin red o sin
   cuenta, cuenta lo de ese dispositivo). Aprobado, se reclama el **certificado** con el nombre que quieras y un
   compromiso de honestidad; se puede imprimir o guardar como PDF. Con una cuenta, el servidor lo emite (solo si el
