@@ -2893,7 +2893,8 @@
                 "cur = con.execute(\"SELECT nombre FROM alumnos WHERE curso = ?\", [curso])",
                 "cur = con.execute('SELECT nombre FROM alumnos WHERE curso = ?', (curso,))",
                 "cur = con.execute('SELECT nombre FROM alumnos WHERE curso = ?', [curso])",
-                "cur = con.execute(\"SELECT nombre FROM alumnos WHERE curso = :curso\", {\"curso\": curso})"
+                "cur = con.execute(\"SELECT nombre FROM alumnos WHERE curso = :curso\", {\"curso\": curso})",
+                "cur = con.execute(\"SELECT nombre FROM alumnos WHERE curso = :curso\", {'curso': curso})"
               ],
               "lineFeedback": {
                 "4": "Está bien: los valores de prueba están escritos en el código, no vienen del usuario.",
@@ -4783,7 +4784,7 @@
             {
               "kind": "fix",
               "prompt": "El registro tiene que mostrar `WARNING clave corta usuario=ana ip=10.0.0.7`, pero muestra también `clave=gato123`. Arregla la línea con el error.",
-              "explain": "Una contraseña nunca va a los registros, tampoco una rechazada: los registros se copian, se guardan por meses y los lee más gente que la base de datos, y una clave rechazada suele parecerse a la que la persona terminará usando. Para investigar basta saber quién, desde dónde y qué pasó: el usuario, la IP y el aviso.",
+              "explain": "Una contraseña nunca va a los registros, tampoco una rechazada: los registros se copian, se guardan por meses y los lee más gente que la base de datos, y una clave rechazada suele parecerse a la que la persona terminará usando. Para investigar basta saber quién, desde dónde y qué pasó: el usuario, la IP y el aviso. Los datos van aparte, con `%s`, como en la lección: `logging` arma el texto solo si la línea se va a registrar.",
               "hint": "¿Qué dato de esa línea sirve para investigar y cuál es un secreto?",
               "code": [
                 "import logging",
@@ -4802,8 +4803,7 @@
               "answer": 6,
               "answers": [
                 "log.warning(\"clave corta usuario=%s ip=%s\", usuario, ip)",
-                "log.warning('clave corta usuario=%s ip=%s', usuario, ip)",
-                "log.warning(f\"clave corta usuario={usuario} ip={ip}\")"
+                "log.warning('clave corta usuario=%s ip=%s', usuario, ip)"
               ],
               "lineFeedback": {
                 "1": "Configurar el formato está bien: cada línea dice su nivel y su mensaje.",

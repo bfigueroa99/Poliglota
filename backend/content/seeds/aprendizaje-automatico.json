@@ -2414,7 +2414,11 @@
                 "grad_w = 2 * np.mean(x * error)",
                 "grad_w = np.mean(2 * error * x)",
                 "grad_w = 2 * (error * x).mean()",
-                "grad_w = 2 * np.dot(error, x) / len(x)"
+                "grad_w = 2 * (x * error).mean()",
+                "grad_w = 2 * np.dot(error, x) / len(x)",
+                "grad_w = 2 * np.dot(x, error) / len(x)",
+                "grad_w = np.mean(error * x) * 2",
+                "grad_w = 2 * np.sum(error * x) / len(x)"
               ],
               "lineFeedback": {
                 "6": "La predicción menos el valor real está bien: es el error de cada ejemplo.",

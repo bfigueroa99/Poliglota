@@ -726,7 +726,8 @@
               "answers": [
                 "return self.base() + 100 * km",
                 "return 100 * km + self.base()",
-                "return self.base() + km * 100"
+                "return self.base() + km * 100",
+                "return km * 100 + self.base()"
               ],
               "lineFeedback": {
                 "5": "La base de 1000 está bien: es la de un envío normal.",

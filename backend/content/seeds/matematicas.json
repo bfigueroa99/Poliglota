@@ -4510,8 +4510,7 @@
                 "a, b = b, a % b"
               ],
               "lineFeedback": {
-                "1": "Seguir mientras `b` no sea 0 está bien: el algoritmo termina cuando el resto da 0.",
-                "3": "Devolver `a` está bien: cuando el resto da 0, el último divisor quedó en `a`."
+                "1": "Seguir mientras `b` no sea 0 está bien: el algoritmo termina cuando el resto da 0."
               }
             }
           ]
