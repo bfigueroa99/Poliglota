@@ -1273,7 +1273,7 @@
               ],
               "answer": 0,
               "feedback": {
-                "1": "Reentrenar es caro y lento: el modelo no cambia con cada conversación.",
+                "1": "Reentrenar es caro y lento: una app de chat no lo hace cada noche para cada persona.",
                 "2": "El modelo no guarda nada entre llamadas: lo que «recuerda» se lo vuelve a pasar la app.",
                 "3": "Los tokens son trozos de texto: no guardan nada de una conversación a otra."
               }
@@ -2517,7 +2517,7 @@
               "prompt": "Quieres que el modelo compare un contrato con un correo en el mismo prompt. ¿Cómo evitas que los confunda?",
               "explain": "Con etiquetas, cada documento tiene un nombre y límites claros, y la instrucción puede decir \"compara el plazo de <contrato> con lo que promete <correo>\" sin ambigüedad.",
               "options": [
-                "Pongo cada uno en su etiqueta y los nombro así",
+                "Pongo cada uno en una etiqueta con su nombre",
                 "Los pego seguidos, sin separación",
                 "Envío solo el correo y le cuento el contrato de memoria",
                 "Escribo el contrato en mayúsculas para distinguirlo"
@@ -3396,7 +3396,7 @@
               "options": [
                 "Que usa un modelo más grande que el de un chat",
                 "Que no necesita instrucciones ni contexto",
-                "Actúa: lee, ejecuta y edita en un bucle",
+                "Que actúa: lee, ejecuta y edita tu código",
                 "Que nunca se equivoca porque ejecuta el código"
               ],
               "answer": 2,
@@ -6592,7 +6592,7 @@
               "prompt": "El texto que quieres resumir trae el documento de identidad del cliente, su dirección y el motivo de su reclamo. Para el resumen solo necesitas el motivo. ¿Qué haces?",
               "explain": "Envías solo lo necesario: quitas o reemplazas el documento y la dirección por marcadores y mandas el motivo. Lo que no se envía no puede quedar guardado, filtrarse ni usarse donde no corresponde.",
               "options": [
-                "Pongo marcadores en los datos y envío el resto",
+                "Cambio los datos personales por marcadores",
                 "Envío todo: el asistente sabrá qué ignorar",
                 "Envío todo y le pido que olvide los datos personales",
                 "Pego solo el documento, para que sepa de quién se trata"
@@ -7588,7 +7588,7 @@
               "prompt": "Vas a publicar en el blog de tu empresa un artículo escrito en buena parte con IA. ¿Qué es buena práctica?",
               "explain": "Lo que publicas habla por ti y por tu empresa, lo haya escrito quien lo haya escrito. Revisar, verificar y declarar según la política protege a los lectores y la credibilidad de quien publica.",
               "options": [
-                "Revisarlo, verificar los datos y declarar la IA",
+                "Revisarlo, verificarlo y decir que se usó IA",
                 "Publicarlo sin leerlo, porque el modelo escribe bien",
                 "Quitarle todas las fuentes para que se lea más fluido",
                 "Firmarlo como si lo hubieras escrito todo tú, sin revisarlo"

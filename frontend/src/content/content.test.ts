@@ -43,15 +43,15 @@ describe('contenido', () => {
     // su número solo baja, y al arreglar una pista se quita de la lista.
     const TOPE = 45;
     const DEUDA: Record<string, number> = {
-      git: 47,
+      git: 46,
       'teoria-de-la-computacion': 50,
       'desarrollo-web': 52,
       'sistemas-embebidos': 53,
       'sistemas-distribuidos': 55,
-      'sistemas-operativos': 56,
+      'sistemas-operativos': 55,
       'nube-y-devops': 58,
-      'etica-y-profesion': 59,
-      seguridad: 59,
+      'etica-y-profesion': 58,
+      seguridad: 58,
       ihc: 59,
       'ingenieria-de-software': 64,
     };
@@ -59,6 +59,7 @@ describe('contenido', () => {
       const choices = read(id).worlds.flatMap((w) => w.levels.flatMap((l) => l.exercises.filter((ex) => ex.kind === 'choice')));
       const longest = choices.filter((ex) => ex.options.every((o, i) => i === ex.answer || o.length < ex.options[ex.answer].length));
       const percent = Math.round((100 * longest.length) / Math.max(choices.length, 1));
+      if (id in DEUDA && percent <= TOPE) return [`${id}: ${percent} %, ya se quita de DEUDA`];
       return percent > (DEUDA[id] ?? TOPE) ? [`${id}: ${percent} % de ${choices.length}`] : [];
     });
     expect(over).toEqual([]);
