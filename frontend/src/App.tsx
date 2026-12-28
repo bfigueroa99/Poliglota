@@ -3,6 +3,7 @@ import { coinBalance } from './core/coins';
 import { currentStreak, dailyXp, dayOf, playerLevel } from './core/game';
 import { codeArchiveDays, dayText } from './core/daily';
 import { boostsLeft } from './core/quests';
+import { Assignment } from './screens/Assignment';
 import { Dojo } from './screens/Dojo';
 import { Guide } from './screens/Guide';
 import { Home } from './screens/Home';
@@ -60,6 +61,7 @@ const TITLES: Record<string, string> = {
   exam: 'Examen',
   certificate: 'Certificado',
   verify: 'Verificar un certificado',
+  assignment: 'Tarea',
 };
 
 const workshopTitle = (id: string) => WORKSHOP_LIST.find((w) => w.id === id)?.title;
@@ -71,6 +73,7 @@ function screenTitle(route: Route, tracks: TrackSummary[]): string {
     const puzzle = isPuzzleKindId(route.kind) ? PUZZLE_CATALOG[route.kind].find((p) => p.id === route.puzzleId) : undefined;
     return puzzle ? `${puzzle.title} · Puzzles` : generic;
   }
+  if (route.name === 'assignment') return route.assignment.title ? `Tarea «${route.assignment.title}»` : generic;
   if (route.name === 'workshop') return `${workshopTitle(route.workshopId) ?? generic} · Talleres`;
   if (route.name === 'dailyCode' && route.day && codeArchiveDays(dayOf(new Date())).includes(route.day)) return `${generic} del ${dayText(route.day)}`;
   if (!('trackId' in route)) return generic;
@@ -165,6 +168,7 @@ export function App() {
       {route.name === 'exam' && <ExamSession trackId={route.trackId} />}
       {route.name === 'certificate' && <CertificateView trackId={route.trackId} />}
       {route.name === 'verify' && <VerifyCertificate code={route.code} />}
+      {route.name === 'assignment' && <Assignment assignment={route.assignment} />}
       </LoadBoundary>
     </>
   );

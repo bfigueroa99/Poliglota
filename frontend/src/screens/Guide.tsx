@@ -9,6 +9,7 @@ import { Inline, Markdown } from '../ui/Markdown';
 import { LessonDemo } from '../ui/demo/LessonDemo';
 import { ListenButton } from '../ui/Listen';
 import { Mascot } from '../ui/Mascot';
+import { AssignmentBuilder } from './Assignment';
 
 export function Guide({ trackId, worldIndex, levelId }: { trackId: string; worldIndex: number; levelId?: string }) {
   const { progress } = useGame();
@@ -79,6 +80,7 @@ export function Guide({ trackId, worldIndex, levelId }: { trackId: string; world
           </section>
         );
       })}
+      <AssignmentBuilder key={`${track.id}--${worldIndex}`} trackId={track.id} worldTitle={world.title} levels={world.levels} />
       <div className="hero-actions">
         <a className="btn primary" href={hrefFor({ name: 'track', trackId: track.id })}>Volver al mapa</a>
       </div>

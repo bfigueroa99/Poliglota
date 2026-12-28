@@ -10,6 +10,7 @@ import { api, type User } from './api';
 import { adoptSaved, catchUpAchievements, mergeProgress, type Progress } from './core/game';
 import { loadLastAccount, loadProgress, progressFromStorageEvent, repairDates, saveLastAccount, saveProgress } from './core/storage';
 import { isDay } from './core/history';
+import { assignmentHash, parseAssignment, type Assignment } from './core/assignment';
 import type { Track, TrackSummary } from './core/types';
 import { BUNDLED_TRACKS, loadBundledTrack } from './content';
 import { knownContent } from './content/known';
@@ -458,7 +459,9 @@ export type Route =
   | { name: 'certification'; trackId: string }
   | { name: 'exam'; trackId: string }
   | { name: 'certificate'; trackId: string }
-  | { name: 'verify'; code: string };
+  | { name: 'verify'; code: string }
+  /** Una tarea por enlace: un título y una lista de niveles (core/assignment.ts, #414). */
+  | { name: 'assignment'; assignment: Assignment };
 
 // Las rutas son nombres simples (letras, dígitos y guiones), que también viajan en el enlace de un artefacto:
 // `#pista-rust`, `#nivel-rust--hola-mundo`, `#perfil`, `#ranking`, `#practica`, `#repaso`, `#practica-rust`,
@@ -466,7 +469,8 @@ export type Route =
 // `#guia-rust--2--hola-mundo`, `#puzzles`,
 // `#puzzle-laberinto--primeros-pasos`, `#perfil-estilo`, `#perfil-tienda`, `#talleres`, `#taller-bitacora-de-a-bordo`,
 // `#certificacion-rust`, `#examen-rust`, `#certificado-rust`, `#verificar-<código>`, `#amigos-<código>`. Los ids no llevan `--` (lo revisan
-// el validador y las pruebas de los puzzles y de los talleres).
+// el validador y las pruebas de los puzzles y de los talleres). La excepción es la tarea, que lleva una lista y un título
+// libre: `#tarea-python/hola,python/bucles--Bucles%20para%20el%20lunes` (core/assignment.ts).
 
 /** Un código de invitación, con el alfabeto y el largo de `backend/progress/certification.py`. */
 const FRIEND_CODE = /^[2-9A-HJKMNP-Z]{10}$/;
@@ -541,6 +545,7 @@ export function parseRoute(hash: string): Route {
   if (h.startsWith('examen-') && h.length > 7) return { name: 'exam', trackId: h.slice(7) };
   if (h.startsWith('certificado-') && h.length > 12) return { name: 'certificate', trackId: h.slice(12) };
   if (h.startsWith('verificar-') && h.length > 10) return { name: 'verify', code: h.slice(10) };
+  if (h.startsWith('tarea-')) return { name: 'assignment', assignment: parseAssignment(h.slice(6)) };
   if (h === 'ranking') return { name: 'ranking' };
   if (h.startsWith('pista-') && h.length > 6) return { name: 'track', trackId: h.slice(6) };
   if (h.startsWith('nivel-')) {
@@ -600,6 +605,8 @@ export function hrefFor(r: Route): string {
       return `#certificado-${r.trackId}`;
     case 'verify':
       return `#verificar-${r.code}`;
+    case 'assignment':
+      return assignmentHash(r.assignment);
     default:
       return '#';
   }
