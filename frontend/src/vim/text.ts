@@ -740,8 +740,9 @@ export function quotePair(line: string, col: number, quote: string): [number, nu
   return null;
 }
 
+/** El primer carácter que no es espacio ni tab (`skipwhite` de Vim: un salto de página o un espacio duro sí cuentan). */
 export function firstNonBlank(line: string): number {
-  const m = /\S/.exec(line);
+  const m = /[^ \t]/.exec(line);
   return m ? m.index : Math.max(0, line.length - 1);
 }
 
