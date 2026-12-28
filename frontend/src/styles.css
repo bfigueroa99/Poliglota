@@ -2005,17 +2005,16 @@ a.path-link:hover {
     white-space: normal;
   }
 
-  /* «¡Aquí!» baja a otro renglón: al lado, el nombre del nivel tenía 96 px y «modos» dejaba su «s» sola. */
+  /* «¡Aquí!» baja a otro renglón, debajo del nombre: al lado, el nombre del nivel tenía 96 px y «modos» dejaba su «s»
+     sola. En rejilla, y no con un margen, porque el nodo de un jefe es más ancho. */
   .path-link {
-    flex-wrap: wrap;
-  }
-
-  .node-label {
-    flex: 1 1 calc(100% - 74px);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
   }
 
   .path-link .start-tag {
-    margin-left: 74px;
+    grid-column: 2;
+    justify-self: start;
   }
 
   /* Sin `balance`, que partía palabras que caben enteras. */

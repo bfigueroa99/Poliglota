@@ -622,6 +622,12 @@ test.describe('a 320 px con la letra del navegador al 200 %, las pistas', () => 
       r.selectNodeContents(el.firstChild!);
       return r.getClientRects().length;
     })).toBe(2);
+    // Y en todas las filas, también la de un jefe, que tiene el nodo más ancho, el nombre va al lado y no debajo.
+    const debajo = await page.locator('.path-link').evaluateAll((filas) => filas.filter((fila) => {
+      const nodo = fila.querySelector('.node')!.getBoundingClientRect();
+      return fila.querySelector('.node-label')!.getBoundingClientRect().left < nodo.right;
+    }).map((fila) => fila.textContent));
+    expect(debajo).toEqual([]);
   });
 
   test('una palabra se parte con guion; un código, sin él, y una tabla no parte sus palabras', async ({ page }) => {
