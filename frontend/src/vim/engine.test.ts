@@ -1180,6 +1180,9 @@ describe('borrar, cambiar y copiar', () => {
       ['a\nb\nc\nd\ne', '2j:3,4m1|2d<CR>$u<C-r>', 'a\nd\nb\ne', [2, 0]],
       // Y la primera línea que guardó, aunque el comando siguiente la deje igual a la de abajo.
       ['Q\na\nb\nc\nd\ne', '4G:3t0|s/./Q/<CR>ju<C-r>', 'Q\nQ\na\nb\nc\nd\ne', [0, 0]],
+      // Un paso que en neto no cambia líneas vuelve a la que guardó, no al cursor de antes.
+      ['a\nb\nc\nd\ne\nf', 'gg:t$|d<CR>u<C-r>', 'a\nb\nc\nd\ne\nf', [5, 0]],
+      ['a\nb\nc\nd\ne\nf', ':1t$|$d<CR>2u2<C-r>', 'a\nb\nc\nd\ne\nf', [5, 0]],
       // Los que llevan el cursor a su rango, como antes.
       ['\n\n\n\n\n', ':2,3j<CR>$uu<C-r>', '\n\n\n\n', [1, 0]],
       ['\n\n\n\n\n', 'gg:2,3d<CR>gguu<C-r>', '\n\n\n', [1, 0]],

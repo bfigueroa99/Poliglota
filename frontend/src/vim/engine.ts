@@ -3647,7 +3647,8 @@ export class Vim {
     const near = (top: number, n: number): boolean => at[0] >= top - 1 && at[0] <= top + n;
     // Lo guardado desde `from` cuenta con sus líneas aunque queden iguales: `o<Esc>ku<C-r>` sobre líneas vacías vuelve a la 0.
     const saved = from !== undefined && fromSize !== undefined && near(from, fromSize);
-    if (first < before.length || first < after.length) row = near(first, size) || saved ? at[0] : first;
+    // Un paso que en neto no cambia líneas pero guardó desde `from` (`gg:t$|d<CR>u<C-r>`) también decide por las líneas.
+    if (first < before.length || first < after.length || from !== undefined) row = near(first, size) || saved ? at[0] : first;
     if (row >= after.length) return [after.length - 1, firstNonBlank(after[after.length - 1])];
     return [row, at[0] === row ? at[1] : firstNonBlank(after[row])];
   }
@@ -6112,6 +6113,9 @@ export class Vim {
       // Con el cursor de antes de `:m` o `:t` (`at`), Vim va a la primera línea que cambió en cada entrada, aunque otro
       // comando la deje igual a la de al lado: `4G:3t0|s/./Q/<CR>u<C-r>` sobre «Q», «a».. «e» vuelve a la 0. Solo la cima.
       if (step.at && saved) step.from = Math.min(step.from ?? saved.top, saved.top);
+      // Frontera: Vim compara `uh_cursor` solo con la entrada más alta (`[top, top+newsize+1]`), y aquí se compara con el
+      // cambio entero: `5G:5t0|co4<CR>u<C-r>` sobre «ab cd», «ef», «», «gh», «ij kl», «m» da [4,0] y Vim [0,0]. Lo mismo
+      // con una macro con cuenta (`ggqa:1,3co3<CR>5GqG2@au<C-r>` sobre cinco líneas vacías: Vim [3,0]).
     } else if (first?.from !== undefined) {
       step.from = first.from;
       step.fromSize = first.fromSize;
