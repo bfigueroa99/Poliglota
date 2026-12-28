@@ -8358,3 +8358,88 @@ describe('[(, [{, ]) y ]}: el paréntesis o la llave sin pareja, como Vim 9.1 (#
     expect([v.text, v.cursor]).toEqual(['a(b)', [0, 1]]);
   });
 });
+
+describe('[[, ]], [] y ][: la sección anterior o siguiente, como Vim 9.1 (#207)', () => {
+  // Todos salen de `loop.py vim`. Antes el motor no los tenía: `[` y `]` esperaban otra tecla y no hacían nada.
+  const C = 'int a;\nvoid f()\n{\n  x();\n}\n\nvoid g()\n{\n  y();\n}\n  end';
+  it.each<[string, string, Pos, string, Pos]>([
+    // `]]` y `[[` van a la línea que empieza con `{`; `][` y `[]`, a la que empieza con `}`. Con cuenta, salta tantas.
+    [C, ']]', [0, 2], C, [2, 0]],
+    [C, '2]]', [0, 2], C, [7, 0]],
+    [C, '][', [0, 2], C, [4, 0]],
+    [C, '2][', [0, 2], C, [9, 0]],
+    [C, '[[', [10, 3], C, [7, 0]],
+    [C, '2[[', [10, 3], C, [2, 0]],
+    [C, '[]', [10, 3], C, [9, 0]],
+    // Sin otra, el último paso llega al borde (sin operador, al primer carácter que no es blanco); si falta más de uno,
+    // falla y no se mueve. En la última línea no falla.
+    [C, '3]]', [0, 2], C, [10, 2]],
+    [C, '4]]', [0, 2], C, [0, 2]],
+    [C, '3[]', [10, 3], C, [0, 0]],
+    [C, '4[[', [10, 3], C, [10, 3]],
+    [C, ']]', [10, 1], C, [10, 2]],
+    // También paran en una macro de nroff de 'sections' (`.SH`, `.H` sola, `.nh`, `.sh`…) y en un salto de página.
+    ['a\n  b\n.SH x\nc\n.H\nd\n.Hx\n\fe\nf', ']]', [0, 0], 'a\n  b\n.SH x\nc\n.H\nd\n.Hx\n\fe\nf', [2, 0]],
+    ['a\n  b\n.SH x\nc\n.H\nd\n.Hx\n\fe\nf', '2]]', [0, 0], 'a\n  b\n.SH x\nc\n.H\nd\n.Hx\n\fe\nf', [4, 0]],
+    ['a\n  b\n.SH x\nc\n.H\nd\n.Hx\n\fe\nf', '3]]', [0, 0], 'a\n  b\n.SH x\nc\n.H\nd\n.Hx\n\fe\nf', [7, 0]],
+    ['a\n.sh\n.PP\n.nh\n}x', '2][', [0, 0], 'a\n.sh\n.PP\n.nh\n}x', [3, 0]],
+    // Con operador es exclusivo y para en la columna 0; `d]]` (y solo él) también para debajo de un `}`.
+    [C, 'd]]', [0, 2], 'in\n{\n  x();\n}\n\nvoid g()\n{\n  y();\n}\n  end', [0, 1]],
+    [C, 'd2]]', [0, 2], 'in\n\nvoid g()\n{\n  y();\n}\n  end', [0, 1]],
+    [C, 'd]]', [3, 2], 'int a;\nvoid f()\n{\n\nvoid g()\n{\n  y();\n}\n  end', [3, 0]],
+    [C, 'd][', [0, 2], 'in\n}\n\nvoid g()\n{\n  y();\n}\n  end', [0, 1]],
+    [C, 'd2][', [0, 0], '}\n  end', [0, 0]],
+    [C, 'd][', [8, 4], 'int a;\nvoid f()\n{\n  x();\n}\n\nvoid g()\n{\n  y(\n}\n  end', [8, 3]],
+    [C, 'd[[', [8, 4], 'int a;\nvoid f()\n{\n  x();\n}\n\nvoid g()\n);\n}\n  end', [7, 0]],
+    [C, 'd[]', [8, 4], 'int a;\nvoid f()\n{\n  x();\n);\n}\n  end', [4, 0]],
+    [C, '3d]]', [0, 0], '{\n  y();\n}\n  end', [0, 0]],
+    // Si llega a la última línea, con operador incluye su último carácter.
+    [C, 'd]]', [8, 0], 'int a;\nvoid f()\n{\n  x();\n}\n\nvoid g()\n{', [7, 0]],
+    [C, 'd]]', [9, 0], 'int a;\nvoid f()\n{\n  x();\n}\n\nvoid g()\n{\n  y();', [8, 2]],
+    [C, 'd]]', [10, 1], 'int a;\nvoid f()\n{\n  x();\n}\n\nvoid g()\n{\n  y();\n}\n ', [10, 0]],
+    ['ab\n{', 'd]]', [0, 1], 'a', [0, 0]],
+    ['a\n{\nb\n}', 'd]]', [2, 0], 'a\n{\n}', [2, 0]],
+    ['a\n{\nb\n}', 'c]]X<Esc>', [2, 0], 'a\n{\nX\n}', [2, 0]],
+    [C, 'c]]Z<Esc>', [0, 2], 'inZ\n{\n  x();\n}\n\nvoid g()\n{\n  y();\n}\n  end', [0, 2]],
+    [C, 'y[[P', [3, 4], 'int a;\nvoid f()\n{\n  x({\n  x();\n}\n\nvoid g()\n{\n  y();\n}\n  end', [2, 0]],
+    [C, 'gU]]', [0, 0], 'INT A;\nVOID F()\n{\n  x();\n}\n\nvoid g()\n{\n  y();\n}\n  end', [0, 0]],
+    [C, 'dv]]', [1, 0], 'int a;\n\n  x();\n}\n\nvoid g()\n{\n  y();\n}\n  end', [1, 0]],
+    [C, 'dV][', [3, 0], 'int a;\nvoid f()\n{\n\nvoid g()\n{\n  y();\n}\n  end', [3, 0]],
+    // En visual mueve el cursor de la selección.
+    [C, 'v][d', [1, 2], 'int a;\nvo\n\nvoid g()\n{\n  y();\n}\n  end', [1, 1]],
+    [C, 'Vjd]]', [0, 0], '{\n  x();\n}\n\nvoid g()\n{\n  y();\n}\n  end', [5, 0]],
+    // Es un salto, y pone la columna deseada donde llega.
+    [C, ']]``', [3, 3], C, [3, 3]],
+    [C, "]]''", [3, 3], C, [3, 2]],
+    [C, '[[jj', [8, 4], C, [9, 0]],
+    // En una macro, con `:normal` y con `<C-o>` en insertar; el que falla corta lo que sigue.
+    [C, 'qq]]xq@q@q', [0, 2], 'int a;\nvoid f()\n\n  x();\n}\n\nvoid g()\n\n  y();\n}\n  nd', [10, 2]],
+    [C, ':norm 9]]x<CR>', [0, 2], C, [0, 2]],
+    [C, 'i<C-o>]]Y<Esc>', [3, 2], 'int a;\nvoid f()\n{\n  x();\n}\n\nvoid g()\nY{\n  y();\n}\n  end', [7, 0]],
+  ])('%j + %s', (text, keys, cursor, after, end) => {
+    const v = run(text, keys, cursor);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
+  });
+
+  // `^` tampoco saltaba un salto de página ni un espacio duro (`\S` de JavaScript); Vim solo salta espacios y tabs.
+  it.each<[string, string, Pos, string, Pos]>([
+    ['a\n\fe', 'j^', [0, 0], 'a\n\fe', [1, 0]],
+    ['a\n\u00a0 e', 'j^', [0, 0], 'a\n\u00a0 e', [1, 0]],
+    ['a\n\f e', '+', [0, 0], 'a\n\f e', [1, 0]],
+    ['\f e\nb', 'ddP', [0, 0], '\f e\nb', [0, 0]],
+    // La regla de `:h exclusive-linewise` tampoco: Vim mira si antes del inicio hay solo espacios y tabs (`inindent`).
+    ['\u00a0 ab\n{\nc', 'd]]', [0, 1], '\u00a0\n{\nc', [0, 0]],
+    ['\u00a0 ab\n\nc', 'd}', [0, 1], '\u00a0\n\nc', [0, 0]],
+    ['\f ab\n{\nc', 'd]]', [0, 1], '\f\n{\nc', [0, 0]],
+    ['\u3000ab\n{\nc', 'd]]', [0, 1], '\u3000\n{\nc', [0, 0]],
+  ])('%j + %s', (text, keys, cursor, after, end) => {
+    const v = run(text, keys, cursor);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
+  });
+
+  it('`[[`, `]]`, `[]` y `][` se leen como un movimiento', () => {
+    expect(parseNormal(['2', 'd', ']', ']'])).toMatchObject({ count: 2, op: 'd', motion: ']]' });
+    expect(parseNormal(['[', ']'])).toMatchObject({ motion: '[]' });
+    expect(parseNormal([']', '['])).toMatchObject({ motion: '][' });
+  });
+});

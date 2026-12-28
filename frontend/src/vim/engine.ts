@@ -290,6 +290,28 @@ const REPEATABLE = new Set([
   'gJ', 'gp', 'gP', 'gi', 'gI',
 ]);
 
+/** Las macros de nroff que abren una sección: el valor por omisión de 'sections' en Vim, de a dos letras. */
+const SECTIONS = 'SHNHH HUnhsh';
+
+/**
+ * Si la línea abre una sección para `[[` y compañía (`startPS` de Vim, con `para` en `{` o `}`): empieza con ese
+ * carácter, con un salto de página, con `}` si `both`, o con un punto y una macro de 'sections' (`inmacro`: un espacio
+ * de la opción vale por un espacio de la línea o por su final).
+ */
+function sectionStart(line: string, what: string, both: boolean): boolean {
+  const c = line[0];
+  if (c === what || c === '\f' || (both && c === '}')) return true;
+  if (c !== '.') return false;
+  const [s0 = '', s1 = ''] = line.slice(1, 3);
+  for (let i = 0; i < SECTIONS.length; i += 2) {
+    const [m0, m1 = ''] = SECTIONS.slice(i, i + 2);
+    const first = m0 === s0 || (m0 === ' ' && (s0 === '' || s0 === ' '));
+    const second = m1 === s1 || ((m1 === '' || m1 === ' ') && (s0 === '' || s1 === '' || s1 === ' '));
+    if (first && second) return true;
+  }
+  return false;
+}
+
 function isDigit(k: string | undefined): boolean {
   return k !== undefined && k.length === 1 && k >= '0' && k <= '9';
 }
@@ -346,10 +368,11 @@ function parseMotion(keys: string[], i: number): MotionParse {
     return 'invalid';
   }
   // `[(`, `[{`, `])` y `]}`: el paréntesis o la llave sin pareja que encierra al cursor (`nv_bracket_block` de Vim).
+  // `[[`, `]]`, `[]` y `][`: la sección anterior o la siguiente.
   if (k === '[' || k === ']') {
     if (i + 1 >= keys.length) return 'incomplete';
     const a = keys[i + 1];
-    if (k === '[' ? a === '(' || a === '{' : a === ')' || a === '}') return { motion: k + a, next: i + 2 };
+    if (a === '[' || a === ']' || (k === '[' ? a === '(' || a === '{' : a === ')' || a === '}')) return { motion: k + a, next: i + 2 };
     return 'invalid';
   }
   return 'invalid';
@@ -1707,6 +1730,44 @@ export class Vim {
         this.setJump();
         return { pos: found, type: 'exclusive' };
       }
+      // Como `findpar` de Vim con `{` o `}`: `]]` y `[[` van a la próxima línea que empieza con `{`, y `][` y `[]` a la que
+      // empieza con `}` (o con un salto de página o una macro de nroff de 'sections'). Si un paso llega al borde y todavía
+      // queda cuenta, falla; si no, el último se queda en el borde. Sin operador (también en visual) el cursor va al
+      // primer carácter que no es blanco; con uno es exclusivo y queda en la columna 0, salvo si `]]` llega a la
+      // última línea, donde incluye su último carácter. `d]]` también para debajo de un `}` («imitate strange
+      // Vi behaviour» en `nv_brackets`).
+      case '[[':
+      case ']]':
+      case '[]':
+      case '][': {
+        const forward = motion[0] === ']';
+        const what = motion[0] === motion[1] ? '{' : '}';
+        const both = forOp && forward && what === '{';
+        let row = r;
+        for (let left = n; left > 0; left--) {
+          for (let first = true; ; first = false) {
+            if (!first && sectionStart(L[row], what, both)) break;
+            const next = forward ? row + 1 : row - 1;
+            if (next < 0 || next > this.last) {
+              if (left > 1) return null;
+              break;
+            }
+            row = next;
+          }
+        }
+        this.setJump();
+        if (!forOp) return { pos: [row, this.fnb(row)], type: 'exclusive' };
+        // Debajo del `}`, que puede ser la última línea: Vim deja el cursor fuera del texto y lo vuelve a la columna 0
+        // de la última, sin incluirla.
+        if (both && L[row][0] === '}') {
+          if (row === this.last) return { pos: [row, 0], type: 'exclusive' };
+          row++;
+        }
+        if (row === this.last && what === '{' && forward && this.lineLen(row) > 0) {
+          return { pos: [row, charStart(L[row], this.lineLen(row) - 1)], type: 'inclusive' };
+        }
+        return { pos: [row, 0], type: 'exclusive' };
+      }
       // Como `findpar` de Vim: si un paso llega al borde del archivo y todavía queda cuenta, el movimiento falla
       // (`4}` con tres párrafos no se mueve, y `d4}` no borra nada). Solo el último paso puede quedarse en el borde.
       case '}': {
@@ -2344,7 +2405,8 @@ export class Vim {
         // empezaba en el primer carácter no blanco, pasa a ser por líneas (así `d}` borra el párrafo entero).
         if (!range.exact && endEx[1] === 0 && endEx[0] > start[0]) {
           endEx = [endEx[0] - 1, this.lineLen(endEx[0] - 1)];
-          const firstText = /\S/.exec(this.lines[start[0]])?.index ?? this.lineLen(start[0]);
+          // Solo espacios y tabs antes del inicio (`inindent` de Vim): un espacio duro o un salto de página son texto.
+          const firstText = /[^ \t]/.exec(this.lines[start[0]])?.index ?? this.lineLen(start[0]);
           if (start[1] <= firstText) {
             linewise = true;
             r1 = start[0];
