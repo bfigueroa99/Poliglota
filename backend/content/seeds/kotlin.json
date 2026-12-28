@@ -563,7 +563,8 @@
                 "s?.length ?: 0",
                 "if (s != null) s.length else 0",
                 "if (s == null) 0 else s.length",
-                "s.orEmpty().length"
+                "s.orEmpty().length",
+                "(s ?: \"\").length"
               ]
             },
             {
@@ -643,7 +644,8 @@
                 "val largo = if (apodo == null) 0 else apodo.length",
                 "val largo: Int = if (apodo == null) 0 else apodo.length",
                 "val largo = apodo.orEmpty().length",
-                "val largo: Int = apodo.orEmpty().length"
+                "val largo: Int = apodo.orEmpty().length",
+                "val largo = (apodo ?: \"\").length"
               ],
               "lineFeedback": {
                 "2": "Devolver `largo` está bien: el problema es cómo se calcula.",
@@ -1023,13 +1025,14 @@
             },
             {
               "kind": "order",
-              "prompt": "Ordena para que imprima `1 5`.",
-              "explain": "Primero la clase, después `p`. La copia con `y = 5` se desarma en `a` y `b`, en el orden del constructor, y recién entonces se imprimen.",
+              "prompt": "Con `data class Punto(val x: Int, val y: Int)`, ordena `main` para que imprima `1 5`.",
+              "explain": "Primero se crea `p`. La copia con `y = 5` se desarma en `a` y `b`, en el orden del constructor, y recién entonces se imprimen.",
               "lines": [
-                "data class Punto(val x: Int, val y: Int)",
-                "val p = Punto(1, 2)",
-                "val (a, b) = p.copy(y = 5)",
-                "println(\"$a $b\")"
+                "fun main() {",
+                "    val p = Punto(1, 2)",
+                "    val (a, b) = p.copy(y = 5)",
+                "    println(\"$a $b\")",
+                "}"
               ]
             },
             {
@@ -1334,7 +1337,8 @@
               "answer": 2,
               "answers": [
                 "println(rebajados)",
-                "println(precios.map { it * 9 / 10 })"
+                "println(precios.map { it * 9 / 10 })",
+                "println(precios.map { p -> p * 9 / 10 })"
               ],
               "lineFeedback": {
                 "1": "El descuento está bien calculado, y queda en `rebajados`.",
@@ -1368,7 +1372,7 @@
         {
           "id": "funciones-de-extension",
           "title": "Funciones de extensión",
-          "lesson": "### Métodos para una clase ajena\n\n```kotlin\nfun String.gritar(): String = uppercase() + \"!\"\nprintln(\"hola\".gritar())   // HOLA!\n```\n\nUna función de extensión se declara con el tipo que extiende delante del nombre (`String.`) y se llama con un punto, como un método. Dentro, `this` es el objeto sobre el que se llamó, el *receptor*, y se puede omitir: `uppercase()` es `this.uppercase()`.\n\nNo cambia la clase: por dentro es una función común que recibe el receptor como primer parámetro. Por eso solo llega a lo público de la clase. Y si la clase ya tiene un miembro con el mismo nombre y los mismos parámetros, se llama al miembro.\n\n```kotlin\nfun Int.esPar() = this % 2 == 0\nprintln(4.esPar())                    // true\nprintln(listOf(1, 2, 3).filter { it.esPar() })   // [2]\n```\n\nUna extensión también puede ser de un tipo que admite `null`: `fun String?.oVacio() = this ?: \"\"`. Dentro, `this` puede ser `null`, y se llama sin `?.`.\n\n> Muchas funciones de la biblioteca estándar, como `filter` y `map`, son extensiones.",
+          "lesson": "### Métodos para una clase ajena\n\n```kotlin\nfun String.gritar(): String = uppercase() + \"!\"\nprintln(\"hola\".gritar())   // HOLA!\n```\n\nUna función de extensión se declara con el tipo que extiende delante del nombre (`String.`) y se llama con un punto, como un método. Dentro, `this` es el objeto sobre el que se llamó, el *receptor*, y se puede omitir: `uppercase()` es `this.uppercase()`.\n\nNo cambia la clase: por dentro es una función común que recibe el receptor como primer parámetro. Por eso solo llega a lo que es visible desde fuera de la clase: no a lo `private` ni a lo `protected`. Y si la clase ya tiene un miembro con el mismo nombre y los mismos parámetros, se llama al miembro.\n\n```kotlin\nfun Int.esPar() = this % 2 == 0\nprintln(4.esPar())                    // true\nprintln(listOf(1, 2, 3).filter { it.esPar() })   // [2]\n```\n\nUna extensión también puede ser de un tipo que admite `null`: `fun String?.oVacio() = this ?: \"\"`. Dentro, `this` puede ser `null`, y se llama sin `?.`.\n\n> Muchas funciones de la biblioteca estándar, como `filter` y `map`, son extensiones.",
           "demo": {
             "kind": "code",
             "code": "fun String.gritar() = uppercase() + \"!\"\nfun Int.esPar() = this % 2 == 0\nprintln(\"hola\".gritar())\nprintln(7.esPar())\nval nums = listOf(1, 2, 3, 4)\nprintln(nums.filter { it.esPar() })",
@@ -1488,7 +1492,7 @@
             {
               "kind": "bug",
               "prompt": "¿Qué línea no compila?",
-              "explain": "`saldo` es `private` en `Cuenta`, y una extensión no está dentro de la clase: solo llega a lo público, como `dueno`.",
+              "explain": "`saldo` es `private` en `Cuenta`, y una extensión no está dentro de la clase: solo llega a lo que es visible desde fuera, como `dueno`, y no a lo `private`.",
               "code": [
                 "class Cuenta(private val saldo: Int, val dueno: String)",
                 "fun Cuenta.etiqueta() = \"Cuenta de $dueno\"",
@@ -1573,7 +1577,8 @@
               "answers": [
                 "println(nums.filter { it.esPar() })",
                 "println(nums.filter { n -> n.esPar() })",
-                "println(nums.filter { x -> x.esPar() })"
+                "println(nums.filter { x -> x.esPar() })",
+                "println(nums.filter(Int::esPar))"
               ],
               "lineFeedback": {
                 "0": "La extensión está bien: `this % 2 == 0` vale para el número receptor.",
@@ -1762,6 +1767,14 @@
                 "fun List<Persona>.adultas() = filter { it.edad > 17 }",
                 "fun List<Persona>.adultas() = filter { 18 <= it.edad }",
                 "fun List<Persona>.adultas() = filter { p -> p.edad >= 18 }",
+                "fun List<Persona>.adultas() = filter { p -> p.edad > 17 }",
+                "fun List<Persona>.adultas() = filter { p -> 18 <= p.edad }",
+                "fun List<Persona>.adultas() = filter { x -> x.edad >= 18 }",
+                "fun List<Persona>.adultas() = filter { x -> x.edad > 17 }",
+                "fun List<Persona>.adultas() = filter { x -> 18 <= x.edad }",
+                "fun List<Persona>.adultas() = filter { persona -> persona.edad >= 18 }",
+                "fun List<Persona>.adultas() = filter { persona -> persona.edad > 17 }",
+                "fun List<Persona>.adultas() = filter { persona -> 18 <= persona.edad }",
                 "fun List<Persona>.adultas(): List<Persona> = filter { it.edad >= 18 }"
               ],
               "lineFeedback": {

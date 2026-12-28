@@ -159,6 +159,21 @@ describe('resaltado', () => {
       ['"$n ${n + 1}"', 'str'],
       ['// fin', 'com'],
     ]);
+    // Una palabra clave antes de `{` sigue siendo palabra clave; `lazy {` es una llamada.
+    expect(classes('try { f() } catch (e: Exception) { } finally { g() }', 'kotlin')).toEqual([
+      ['try', 'kw'],
+      ['f', 'fn'],
+      ['catch', 'kw'],
+      ['Exception', 'type'],
+      ['finally', 'kw'],
+      ['g', 'fn'],
+    ]);
+    expect(classes('val x by lazy { 1 }', 'kotlin')).toEqual([
+      ['val', 'kw'],
+      ['by', 'kw'],
+      ['lazy', 'fn'],
+      ['1', 'num'],
+    ]);
     // El bloque de una lección puede decir `kt`.
     expect(classes('fun', 'kt' as never)).toEqual([['fun', 'kw']]);
   });

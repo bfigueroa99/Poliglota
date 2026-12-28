@@ -92,7 +92,7 @@ const LANGS: Partial<Record<SyntaxId, LangSpec>> = {
   },
   // Kotlin: las palabras clave de verdad y las «suaves» que se leen como tales (`data`, `when`, `it`, `val`…).
   kotlin: {
-    keywords: words('as break class continue do else false for fun if in interface is null object package return super this throw true try typealias val var when while data enum sealed open override private protected public internal abstract companion constructor init lateinit import by where vararg inline operator infix it'),
+    keywords: words('as break catch class const continue do else false finally for fun if in interface is null object package return super this throw true try typealias val var when while data enum sealed open override private protected public internal abstract companion constructor init lateinit import by where vararg inline operator infix suspend it'),
     types: words('Int Long Double Float Boolean Char Byte Short String Unit Any Nothing List MutableList Map MutableMap Set MutableSet Array Pair'),
     line: ['//'],
     block: ['/*', '*/'],
