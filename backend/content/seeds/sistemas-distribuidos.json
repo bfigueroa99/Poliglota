@@ -1135,8 +1135,8 @@
             },
             {
               "kind": "fix",
-              "prompt": "Muchas goroutines llaman a `Sumar` y el programa termina con «fatal error: all goroutines are asleep - deadlock!». Tiene que sumar 1 por llamada, de a una goroutine a la vez. Arregla la línea con el error.",
-              "explain": "El `defer` vuelve a tomar el candado al salir en vez de soltarlo: la primera llamada sale con el mutex tomado y las siguientes esperan para siempre. Lo que se difiere es `c.mu.Unlock()`.",
+              "prompt": "Muchas goroutines llaman a `Sumar` y el programa se queda colgado; como no queda nada más corriendo, el runtime avisa «fatal error: all goroutines are asleep - deadlock!». Tiene que sumar 1 por llamada, de a una goroutine a la vez. Arregla la línea con el error.",
+              "explain": "El `defer` pide el candado otra vez al salir; como ya lo tiene, la primera llamada se queda esperando ahí y nunca vuelve, y las demás tampoco entran. Lo que se difiere es `c.mu.Unlock()`, que lo suelta al salir.",
               "hint": "Al salir de `Sumar`, ¿qué tiene que pasarle al mutex?",
               "code": [
                 "type Contador struct {",
@@ -1156,6 +1156,7 @@
               ],
               "lineFeedback": {
                 "1": "El valor cero de un `sync.Mutex` es un candado abierto, listo para usar: así se declara.",
+                "6": "Tomar el candado al entrar a `Sumar` es correcto: ahí empieza la sección crítica.",
                 "8": "`c.n++` es la sección crítica: va mientras se tiene el candado."
               }
             }
