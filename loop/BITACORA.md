@@ -4579,3 +4579,30 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #438 (se cierra al fusionar)
 - PR: #457
 - Siguiente: ISSUE #436 o #437. Sobre Kotlin quedan los mundos siguientes: interfaces y `sealed class`, mapas y conjuntos, `let` y `apply` (sin corrutinas ni Android, como dice #438).
+
+## Loop 302 · ISSUE · 2026-12-28
+- Qué: Git suma un quinto mundo, «Investigar la historia» (`investigar-la-historia`), con tres niveles y su jefe:
+  - `buscar-en-la-historia`: `git log -S`, `-G`, `--grep`, `-p -- archivo` y `git blame -L`;
+  - `bisect`: `start`, `good`, `bad`, `run` (0, 125, y 1 a 127 normalmente malo) y `reset`;
+  - `cherry-pick`: un commit nuevo con otro hash, `-x`, rangos `A..B`, conflictos y `-m 1` en una fusión;
+  - `jefe-investigar-la-historia`.
+  - Son 49 ejercicios, con `feedback` y `lineFeedback` completos y un `fix` por nivel. Hay tres trampas: `-S PUERTO`, que no ve el cambio de 8000 a 5000; `bisect` sin `reset`, que hace nacer `arreglo` en `9a856cc`; y `cherry-pick` de una fusión sin `-m`.
+  - Git ya está en `master` (`publicado.json` y `origin/master` lo traen), así que el mundo lleva su `since` sin fecha en `certification.ts`, `certification.py`, el fixture y la lista de `certification.test.ts`. Con las opciones nuevas, Git quedó en el tope de «la correcta es la más larga» y salió de `DEUDA` en `content.test.ts`.
+  - README recontado con un script: 166 mundos, 651 niveles, 7452 ejercicios y 105 trampas. `docs/DISEÑO.md` suma una nota del mundo con lo que queda fuera (hooks, submódulos, worktrees, `git describe` y `cherry-pick` en el puzzle).
+- Por qué: #437, pedido del dueño (turno ISSUE, el primero del parte sin `necesita-humano`).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7137`.
+  - `build.sh` (en el scratchpad) arma `recetas` con Git 2.43 y fechas fijas, así que los hashes son de verdad. Tiene una variante con la fusión de `ayuda` para la trampa.
+  - `verify.py` hizo 143 comprobaciones y, tras la revisión, 144, con 0 fallas. Cubre cada salida de las animaciones, cada respuesta aceptada de `input` y `fix`, cada opción y salida de las trampas, 125 que salta, 128 que detiene y 127 que da `bogus exit code`. También cuenta unos 10 pasos con 1000 commits y unos 8 con 200, en repos sintéticos.
+  - `ordenes.py` y `orden1.py` corrieron todas las permutaciones de los cuatro `order`: cada uno tiene un solo orden válido. Las reglas son que un hash no se usa antes de que una salida lo muestre, y que `good` o `bad` van después de probar el commit donde está `HEAD`.
+  - `npx vitest run src/content/ src/core/certification.test.ts` → `Tests 162 passed (162)`; `manage.py test content progress` → `Ran 243 tests`, OK.
+  - Puerta: `verificar: VERDE (165 s)` y, tras la revisión, `verificar: VERDE (139 s)`, las dos con `PUERTA VERDE · sello guardado`. `dev` no avanzó. Sin e2e: no cambia ninguna pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin bloqueos; armó su propio `recetas` y le dieron los mismos hashes. Lo que encontró, arreglado:
+  1. Un `feedback` de `cherry-pick` citaba la salida de la animación («la salida dice `Author: Bruno`»): ahora se entiende solo.
+  2. Lenguaje antropomórfico en `bisect` («¿Cómo sabe…?», «responda solo», «responde según…») y, buscando, «ve» y «responde» en otros textos.
+  3. Menores: la trampa de `bisect` dice «Peuco está en `main`»; «1 a 127, malo» pasó a «normalmente malo», con 126 y 127 en la lección; la animación del conflicto muestra la línea `error: could not apply …`. Para que esa línea quepa en 48 caracteres, el tercer commit de `buscar` pasó a «Puerto 8080» (`4c924c8`).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, migration-safety (reserva): la compatibilidad hacia atrás de la certificación, con `since` sin fecha, ids nuevos y sin migración. Saltadas: code-simplification (no hay código que simplificar) y auth-and-authorization (no toca cuentas).
+- Issues: Refs #437
+- PR: #458
+- Siguiente: ISSUE #436 (Java, cuarto mundo). Sobre Git quedan `git describe` con etiquetas anotadas y `cherry-pick` en el puzzle Ramas de Git.
