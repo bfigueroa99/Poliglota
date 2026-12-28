@@ -58,6 +58,11 @@ export function Guide({ trackId, worldIndex, levelId }: { trackId: string; world
       <p className="eyebrow">Guía · Mundo {worldIndex + 1}</p>
       <h1>{world.title}</h1>
       <p className="muted"><Inline text={world.description} /></p>
+      <p>
+        <a className="guide-link" href={hrefFor({ name: 'reference', trackId: track.id, worldIndex })}>
+          Hoja de referencia: solo los comandos, el código y los consejos, para consultar o imprimir
+        </a>
+      </p>
       {world.levels.map((l) => {
         const done = isCompleted(progress, track.id, l.id);
         const open = isUnlocked(progress, track, l.id);
