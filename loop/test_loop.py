@@ -1945,6 +1945,14 @@ class FecharTest(unittest.TestCase):
             (self.raiz / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(L.RAIZ / rel, self.raiz / rel)
         shutil.copytree(L.RAIZ / L.SEMILLAS, self.raiz / L.SEMILLAS)
+        # La copia queda como `dev` antes de promover, con todo sin fecha: el repo de verdad ya las tiene puestas desde
+        # una promoción hasta que llega contenido nuevo.
+        for rel in L.FECHAS_ARCHIVOS:
+            ruta = self.raiz / rel
+            nada = "None" if ruta.suffix == ".py" else "null"
+            texto = re.sub(r"(?<=: )(?:['\"]\d{4}-\d\d-\d\dT00:00:00\.000Z['\"]|datetime\([^)]*tzinfo=UTC\))", nada,
+                           ruta.read_text(encoding="utf-8"))
+            ruta.write_text(texto, encoding="utf-8")
 
     def correr(self, *args):
         with redirect_stdout(io.StringIO()) as out:
