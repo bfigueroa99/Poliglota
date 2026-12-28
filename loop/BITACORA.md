@@ -4519,3 +4519,32 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: iteracion; de turno saltadas: security-review (texto de contenido, sin código, cuentas ni claves), make-interfaces-feel-better (no cambia pantallas) y postgres-patterns (no toca datos).
 - Issues: Refs #440
 - PR: #455
+
+## Loop 300 · ISSUE · 2026-12-28
+- Qué: C++ suma un tercer mundo, «Plantillas y la STL» (`plantillas-y-la-stl`), con tres niveles y su jefe:
+  - `plantillas`: el `T` deducido, `<double>` a mano y `Caja<T>`;
+  - `map-y-unordered-map`: `[]` crea al leer; `contains`, `find` y `at`; `unordered_map` no guarda orden;
+  - `algoritmos-y-lambdas`: `sort` con comparador, `count_if`, `find_if` y las capturas por copia y por referencia;
+  - `jefe-plantillas-y-la-stl`.
+  - Son 45 ejercicios, con `feedback` y `lineFeedback` completos y un `fix` por nivel. Hay tres trampas: un `T` `int` que divide enteros, `carga["sal"]` que agrega un tanque (y `at`, que lanza) y una captura por copia que se queda con el 60.
+  - C++ ya está en `master` (`publicado.json` la trae desde la promoción de hoy, #451), así que el mundo lleva su `since` sin fecha en `certification.ts`, `certification.py` y el fixture, y en la lista de `certification.test.ts`.
+  - README recontado con un script: 163 mundos, 639 niveles, 7317 ejercicios y 98 trampas. `docs/DISEÑO.md` deja abiertos la concurrencia, `std::set` y los rangos.
+- Por qué: #435, pedido del dueño (turno ISSUE, el primero del parte).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7133`.
+  - `verify3.py` (en el scratchpad) compiló y corrió 104 programas y, después de la revisión, 108, con 0 problemas. Usó g++ 13.3 con `-std=c++20 -Wall -Wextra -fsanitize=address,undefined` y clang++ 18.1 sin sanitizers; lo indefinido lo midió solo g++, con ASan.
+    - Cubre cada salida, cada «no compila», el `*it` sobre `v.end()`, cada respuesta aceptada, cada opción de las trampas, y las lecciones y las animaciones.
+    - Los `fix` se compilan sin preludio. Con libstdc++, `unordered_map` con a, b y c sale `cba` en los dos compiladores.
+  - g++ y clang++ marcan el error de `mayor(p, q)` en el `return` y apuntan a la llamada.
+  - `npx vitest run src/content/ src/core/certification.test.ts` → `Tests 160 passed (160)`; `manage.py test content progress` → `Ran 243 tests`, OK.
+  - Puerta: `verificar: VERDE (140 s)` y, tras la revisión, `verificar: VERDE (145 s)`, las dos con `PUERTA VERDE · sello guardado`. `dev` no avanzó. Sin e2e: no cambia ninguna pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin bloqueos; compiló por su cuenta 119 programas, sin diferencias. Lo que encontró, arreglado:
+  1. El feedback de «c, b, a» en `unordered_map` decía que ninguna regla da ese orden, y libstdc++ lo da: ahora dice que depende de la implementación.
+  2. En el `bug` de `mayor(p, q)`, los compiladores marcan el `return`: la consigna pregunta por la llamada, y esa línea lleva su `lineFeedback`.
+  3. Cuatro ejercicios usaban `mayor` o `Caja` «de la lección», y en el examen y el repaso salen sueltos: ahora traen la definición.
+  4. Menores: frases que hablaban de la máquina como persona; la correcta era la más larga en dos trampas; dos líneas de la animación pasaban de 48 caracteres; «tarda lo mismo» pasó a «los pasos no crecen»; dos `answers` más.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, product-lens: que cada lección enseñe lo que miden sus ejercicios sin regalarlos. Por eso cambiaron `mayor(3, 2.5)`, `<double>` y el comparador. Saltada: accessibility-engineering (no toca pantallas).
+- Issues: Refs #435
+- PR: #456
+- Siguiente: ISSUE #436 (Java: comprobar en `publicado.json`, porque también está en `master`). Sobre C++ queda un cuarto mundo de concurrencia.
