@@ -1834,6 +1834,961 @@
           ]
         }
       ]
+    },
+    {
+      "id": "plantillas-y-la-stl",
+      "title": "Plantillas y la STL",
+      "description": "Funciones y clases plantilla, std::map y std::unordered_map, y <algorithm> con lambdas y sus capturas.",
+      "levels": [
+        {
+          "id": "plantillas",
+          "title": "Plantillas",
+          "lesson": "### Una función para cada tipo\n\n```cpp\ntemplate <typename T>\nT mayor(T a, T b) {\n    return a > b ? a : b;\n}\n\nstd::cout << mayor(3, 8);          // 8\nstd::cout << mayor(2.5, 1.5);      // 2.5\n```\n\n`T` es un tipo que se sabe recién al llamarla. En cada llamada, el compilador lo **deduce** de los argumentos y escribe la función para ese tipo: `mayor<int>`, `mayor<double>`. Sirve con cualquier tipo que tenga `>`, como `std::string`.\n\nLos dos argumentos tienen que dar el mismo `T`: en `mayor(3, 2.5)` uno es `int` y el otro `double`, y no compila. Para elegirlo a mano, se escribe entre `< >`: `mayor<double>(3, 2.5)` convierte el 3 y da 3.\n\nEl `T` deducido vale para todo el cuerpo: si es `int`, también la cuenta es de enteros, y `/` descarta los decimales.\n\n### Clases plantilla\n\n```cpp\ntemplate <typename T>\nstruct Caja {\n    T valor;\n    T ver() const { return valor; }\n};\n\nCaja<int> a{7};\nCaja<std::string> b{\"té\"};\n```\n\nEn una clase plantilla, el tipo va entre `< >` al crearla. `std::vector<int>` es una de ellas: la misma plantilla sirve para un vector de `int` y uno de `std::string`.",
+          "demo": {
+            "kind": "code",
+            "code": "template <typename T>\nT mayor(T a, T b) {\n    return a > b ? a : b;\n}\nstd::cout << mayor(3, 8) << \"\\n\";\nstd::cout << mayor(2.5, 1.5);",
+            "steps": [
+              {
+                "line": 5,
+                "hi": "mayor(3, 8)",
+                "say": "3 y 8 son `int`: el compilador deduce `T = int` y escribe `mayor<int>`."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "a": "3",
+                  "b": "8"
+                },
+                "say": "`a > b` es falso: devuelve `b`."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "a": null,
+                  "b": null
+                },
+                "out": "8",
+                "say": "Se imprime 8."
+              },
+              {
+                "line": 6,
+                "hi": "mayor(2.5, 1.5)",
+                "say": "Ahora los dos son `double`: otra versión, `mayor<double>`."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "a": "2.5",
+                  "b": "1.5"
+                },
+                "say": "`2.5 > 1.5` es verdadero: devuelve `a`."
+              },
+              {
+                "line": 6,
+                "vars": {
+                  "a": null,
+                  "b": null
+                },
+                "out": "2.5",
+                "say": "Se imprime 2.5, con sus decimales."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "En `mayor(3, 8)`, ¿qué tipo es `T`?",
+              "explain": "El compilador deduce `T` de los argumentos: 3 y 8 son `int`, así que escribe `mayor<int>`.",
+              "options": [
+                "int",
+                "double",
+                "auto",
+                "long"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un número sin punto, como `3`, es `int`. `3.0` sería `double`.",
+                "2": "`auto` no es un tipo concreto: le pide al compilador que lo deduzca. Aquí lo deduce: `int`.",
+                "3": "Un número sin sufijo que cabe en un `int` es `int`. `3L` sería `long`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`mayor(4, 9)` deduce `int` y da 9. `mayor('a', 'c')` deduce `char`: `'c' > 'a'`, y se imprime la letra `c`.",
+              "code": "template <typename T>\nT mayor(T a, T b) {\n    return a > b ? a : b;\n}\n\nint main() {\n    std::cout << mayor(4, 9) << mayor('a', 'c');\n}",
+              "answers": [
+                "9c"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la primera línea para que `doble` sirva con cualquier tipo.",
+              "explain": "`template <typename T>` declara que `T` es un tipo que se deduce en cada llamada. `class` en vez de `typename` significa lo mismo.",
+              "code": "___\nT doble(T x) {\n    return x + x;\n}",
+              "answers": [
+                "template <typename T>",
+                "template <class T>"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "No compila: por el 2, `T` sería `int`, y por el 4.0, `double`. Con dos `T` distintos, la deducción falla. Con `mayor<double>(2, 4.0)` sí compila, e imprime 4.",
+              "code": "template <typename T>\nT mayor(T a, T b) {\n    return a > b ? a : b;\n}\n\nint main() {\n    std::cout << mayor(2, 4.0);\n}",
+              "options": [
+                "No compila",
+                "Imprime 4",
+                "Imprime 2",
+                "Imprime 4.0"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Para dar 4, `T` tendría que ser `double`, y eso se escribe a mano: con dos `T` distintos, la deducción falla.",
+                "2": "No llega a correr: con un `int` y un `double`, `T` no se puede deducir.",
+                "3": "No compila. Y aunque compilara, `std::cout` muestra el `double` 4.0 como `4`, sin el `.0`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que compile y compare los dos como `double`.",
+              "explain": "Con `mayor<double>`, `T` ya no se deduce: es `double`, y el 7 se convierte. Imprime `7.5`, que es el mayor.",
+              "code": "template <typename T>\nT mayor(T a, T b) {\n    return a > b ? a : b;\n}\n\nint main() {\n    std::cout << mayor___(7, 7.5);\n}",
+              "answers": [
+                "<double>"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "En `mayor(4, 0.5)`, el 4 es `int` y el 0.5 es `double`: `T` no se puede deducir. Con `mayor<double>(4, 0.5)`, o `mayor(4.0, 0.5)`, compila.",
+              "code": [
+                "template <typename T>",
+                "T mayor(T a, T b) {",
+                "    return a > b ? a : b;",
+                "}",
+                "",
+                "int main() {",
+                "    std::cout << mayor(2, 7);",
+                "    std::cout << mayor(1.5, 0.5);",
+                "    std::cout << mayor(4, 0.5);",
+                "}"
+              ],
+              "answer": 8,
+              "lineFeedback": {
+                "7": "Los dos son `double`: `T` es `double`, y compila."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `5`.",
+              "explain": "Primero la plantilla: `template` va justo antes de lo que define. Después, `main` crea una `Caja<int>` y lee su campo.",
+              "lines": [
+                "template <typename T>",
+                "struct Caja {",
+                "    T valor;",
+                "};",
+                "int main() {",
+                "    Caja<int> c{5};",
+                "    std::cout << c.valor;",
+                "}"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con esta `Caja`, ¿cuál de estas líneas crea una que guarda un texto?",
+              "explain": "En una clase plantilla, el tipo va entre `< >` pegado al nombre de la clase: `Caja<std::string>`. Después va el nombre de la variable y su valor.",
+              "code": "template <typename T>\nstruct Caja {\n    T valor;\n    T ver() const { return valor; }\n};",
+              "options": [
+                "Caja<std::string> c{\"hola\"};",
+                "Caja c<std::string>{\"hola\"};",
+                "Caja<\"hola\"> c;",
+                "template Caja<std::string> c;"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El tipo va pegado a la clase, no a la variable: `Caja<std::string> c`.",
+                "2": "Entre `< >` va un tipo, no un valor: `Caja<std::string>`.",
+                "3": "`template` se escribe al definir la plantilla, no al usarla."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`a` es una `Caja<int>`: `a.ver()` da 3, y por 2 es 6. `b` es una `Caja<std::string>` y da `ok`. Sin espacio entre los dos.",
+              "code": "template <typename T>\nstruct Caja {\n    T valor;\n    T ver() const { return valor; }\n};\n\nint main() {\n    Caja<int> a{3};\n    Caja<std::string> b{\"ok\"};\n    std::cout << a.ver() * 2 << b.ver();\n}",
+              "answers": [
+                "6ok"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿En qué línea está la llamada que no compila?",
+              "explain": "`mayor` usa `a > b`, y `Punto` no tiene `>`. El compilador marca el error dentro de `mayor`, en la línea del `return`, y cuenta desde qué llamada llegó: la de `mayor(p, q)`. Con dos `int`, como `p.x` y `q.x`, sí compila.",
+              "code": [
+                "template <typename T>",
+                "T mayor(T a, T b) {",
+                "    return a > b ? a : b;",
+                "}",
+                "",
+                "struct Punto { int x; int y; };",
+                "",
+                "int main() {",
+                "    Punto p{1, 2}, q{3, 4};",
+                "    std::cout << mayor(p.x, q.x);",
+                "    Punto r = mayor(p, q);",
+                "}"
+              ],
+              "answer": 10,
+              "lineFeedback": {
+                "2": "El compilador marca el error aquí, en `a > b`, pero esta línea no es una llamada: la causa es con qué tipo se llamó a `mayor`.",
+                "9": "`p.x` y `q.x` son `int`, y los `int` tienen `>`."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `2.5`, pero imprime `2`. Arregla la línea.",
+              "explain": "Con `mitad(5)`, `T` es `int`, y `x / 2` divide enteros: 2. Que `m` sea `double` no cambia eso: recibe un 2 ya cortado. Con `mitad(5.0)` o `mitad<double>(5)`, `T` es `double` y da 2.5.",
+              "hint": "¿Qué `T` deduce el compilador con un 5?",
+              "code": [
+                "#include <iostream>",
+                "",
+                "template <typename T>",
+                "T mitad(T x) {",
+                "    return x / 2;",
+                "}",
+                "",
+                "int main() {",
+                "    double m = mitad(5);",
+                "    std::cout << m << \"\\n\";",
+                "}"
+              ],
+              "answer": 8,
+              "answers": [
+                "double m = mitad(5.0);",
+                "double m = mitad<double>(5);",
+                "double m = mitad(5.);",
+                "auto m = mitad(5.0);",
+                "auto m = mitad<double>(5);",
+                "auto m = mitad(5.);",
+                "double m = mitad(double(5));",
+                "double m = mitad(static_cast<double>(5));",
+                "double m = mitad(5.0f);",
+                "double m = mitad<float>(5);"
+              ],
+              "lineFeedback": {
+                "4": "Con un `double`, `x / 2` da 2.5: depende del `T` con que se llama."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El puente se tiende con el promedio de las dos orillas, 3 y 4 metros, y tiene que medir 3.5. ¿Qué va en el hueco?",
+              "explain": "El `T` deducido manda en todo el cuerpo. Con 3 y 4, `T` es `int`, y `(3 + 4) / 2` divide enteros: 3. Con 3.0 y 4.0, `T` es `double` y da 3.5. Guardarlo en un `double` no recupera lo que la división ya cortó.",
+              "scene": "puente",
+              "code": "template <typename T>\nT promedio(T a, T b) { return (a + b) / 2; }\n\nint main() {\n    double largo = ___;\n    std::cout << \"puente de \" << largo << \" m\";\n}",
+              "options": [
+                "promedio(3.0, 4.0)",
+                "promedio(3, 4)",
+                "promedio<int>(3.0, 4.0)"
+              ],
+              "answer": 0,
+              "outputs": [
+                "puente de 3.5 m → T es double y (3.0 + 4.0) / 2 da 3.5",
+                "puente de 3 m → T es int: (3 + 4) / 2 divide enteros y da 3",
+                "puente de 3 m → <int> convierte los dos a int: (3 + 4) / 2 da 3"
+              ],
+              "feedback": {
+                "1": "Con 3 y 4, `T` es `int`: la división es entera y da 3. Que `largo` sea `double` no ayuda: recibe un 3.",
+                "2": "`<int>` elige `T` a mano: los 3.0 y 4.0 se convierten a `int` y la división vuelve a dar 3."
+              }
+            }
+          ]
+        },
+        {
+          "id": "map-y-unordered-map",
+          "title": "map y unordered_map",
+          "lesson": "### Un diccionario ordenado\n\n`std::map` (de `<map>`) guarda pares **clave → valor**, sin claves repetidas y ordenados por clave:\n\n```cpp\nstd::map<std::string, int> stock;\nstock[\"pan\"] = 4;\nstock[\"ajo\"] = 2;\nstock[\"pan\"] += 1;       // 5: pan ya estaba\n\nfor (const auto& [nombre, n] : stock)\n    std::cout << nombre << \" \" << n << \"\\n\";\n// ajo 2\n// pan 5\n```\n\n`[nombre, n]` separa cada par en su clave y su valor.\n\n### Leer sin crear\n\n`stock[\"sal\"]` **crea** `sal` con 0 si no estaba, aunque solo quisieras leer. Por eso `[]` no se puede usar en un `map` `const`. Para preguntar sin tocar:\n\n- `stock.contains(\"sal\")` (C++20) da `true` o `false`.\n- `stock.find(\"sal\")` da un iterador: si es `stock.end()`, no está; si no, `it->first` es la clave e `it->second`, el valor.\n- `stock.at(\"sal\")` da el valor, y si no está lanza `std::out_of_range`.\n\n### unordered_map\n\n`std::unordered_map` (de `<unordered_map>`) se usa igual, pero no guarda orden: al recorrerlo, las claves salen en un orden que no conviene suponer. A cambio, la cantidad de pasos de una búsqueda, en promedio, no crece con la cantidad de claves; en un `map`, crece con su logaritmo.",
+          "demo": {
+            "kind": "code",
+            "code": "std::map<std::string, int> stock;\nstock[\"pan\"] = 4;\nstock[\"ajo\"] = 2;\nstd::cout << stock[\"sal\"] << \"\\n\";\nstd::cout << stock.size();",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "stock": "{}"
+                },
+                "say": "Un `map` vacío: claves de texto, valores `int`."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "stock": "{pan: 4}"
+                },
+                "say": "`stock[\"pan\"] = 4` crea la clave `pan` con 4."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "stock": "{ajo: 2, pan: 4}"
+                },
+                "say": "`ajo` queda antes que `pan`: el `map` ordena por clave."
+              },
+              {
+                "line": 4,
+                "hi": "stock[\"sal\"]",
+                "vars": {
+                  "stock": "{ajo: 2, pan: 4, sal: 0}"
+                },
+                "out": "0",
+                "say": "Solo se quería leer `sal`, pero `[]` la crea con 0."
+              },
+              {
+                "line": 5,
+                "out": "3",
+                "say": "Ahora hay 3 claves, no 2."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Un `map` recorre sus claves en orden, no en el orden en que entraron: `a` antes que `b`.",
+              "code": "std::map<std::string, int> m;\nm[\"b\"] = 2;\nm[\"a\"] = 1;\nfor (const auto& [k, v] : m)\n    std::cout << k;",
+              "options": [
+                "ab",
+                "ba",
+                "12",
+                "21"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es el orden en que entraron. El `map` las ordena por clave.",
+                "2": "`k` es la clave, no el valor: se imprimen las letras.",
+                "3": "`k` es la clave: se imprimen `a` y `b`, en orden."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para preguntar si `ana` está, sin crearla.",
+              "explain": "`contains` (C++20) da `true` si la clave está, sin tocar el `map`. `count`, que da 1 o 0, también sirve.",
+              "code": "std::map<std::string, int> edad = {{\"ana\", 20}};\nif (edad.___(\"ana\"))\n    std::cout << \"está\";",
+              "answers": [
+                "contains",
+                "count"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`stock[\"sal\"]` crea `sal` con 0 para poder leerla: el `if` da verdadero y el `map` queda con 2 claves.",
+              "code": "std::map<std::string, int> stock = {{\"pan\", 4}};\nif (stock[\"sal\"] == 0)\n    std::cout << \"no hay \";\nstd::cout << stock.size();",
+              "options": [
+                "no hay 2",
+                "no hay 1",
+                "1",
+                "2"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Leer con `[]` creó `sal`: ya son 2 claves.",
+                "2": "`sal` no estaba, así que `[]` la creó con 0, y `0 == 0`: se imprime `no hay `.",
+                "3": "El `if` sí se cumple: `[]` crea `sal` con 0."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para buscar `sal` sin crearla: si no está, `it` queda en `stock.end()`.",
+              "explain": "`find` da un iterador al par si la clave está, y `end()` si no. No crea nada.",
+              "code": "auto it = stock.___(\"sal\");",
+              "answers": [
+                "find"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir `1`: solo `ana` tiene votos. Pero imprime `2`. ¿Qué línea tiene el error?",
+              "explain": "`votos[\"beto\"]` crea `beto` con 0 para leerla. Con `votos.contains(\"beto\")`, o con `find`, se pregunta sin crear.",
+              "code": [
+                "std::map<std::string, int> votos;",
+                "votos[\"ana\"] += 1;",
+                "if (votos[\"beto\"] > 0)",
+                "    std::cout << \"beto votó\\n\";",
+                "std::cout << votos.size();"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Aquí sí se quiere crear `ana`: `[]` la crea con 0 y `+= 1` la deja en 1."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `5`.",
+              "explain": "Primero el `map`, después la clave con 4, y recién entonces el `+= 1` sobre ese 4. `at` lee sin crear.",
+              "lines": [
+                "std::map<std::string, int> stock;",
+                "stock[\"pan\"] = 4;",
+                "stock[\"pan\"] += 1;",
+                "std::cout << stock.at(\"pan\");"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace `stock.at(\"sal\")` si `sal` no está?",
+              "explain": "`at` no crea la clave: si no está, lanza `std::out_of_range`. Sirve cuando que falte es un error.",
+              "options": [
+                "Lanza std::out_of_range",
+                "Crea sal con un 0, como []",
+                "Da 0 sin crear la clave",
+                "Devuelve stock.end()"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso hace `[]`. `at` nunca crea.",
+                "2": "`at` no inventa un valor: si falta la clave, lanza una excepción.",
+                "3": "El iterador `end()` lo da `find`. `at` da el valor, y si no hay, lanza."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`find(\"ajo\")` encuentra el par: `it->first` es `ajo` y `it->second`, 2.",
+              "code": "std::map<std::string, int> stock = {{\"pan\", 4}, {\"ajo\", 2}};\nauto it = stock.find(\"ajo\");\nif (it != stock.end())\n    std::cout << it->second;\nelse\n    std::cout << \"no\";",
+              "answers": [
+                "2"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Recorres un `std::unordered_map` con las claves `a`, `b` y `c`. ¿En qué orden salen?",
+              "explain": "Un `unordered_map` no guarda orden: el que sale depende de la implementación, de las claves y de cuánto creció. Con libstdc++ (g++), estas tres suelen salir c, b, a, pero nada lo garantiza. Si necesitas orden, usa `std::map`.",
+              "options": [
+                "No se puede suponer",
+                "a, b, c: por clave",
+                "c, b, a: al revés",
+                "En el orden en que entraron"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese orden lo garantiza `std::map`, no `unordered_map`.",
+                "2": "Con libstdc++ puede que salgan así, pero ninguna implementación lo promete: con otras claves, o al crecer, cambia.",
+                "3": "El orden de entrada no se guarda: no hay de dónde sacarlo."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`[]` puede crear la clave, así que no se puede usar en un `map` `const`. Con `m.at(\"x\")` compila: lee sin crear.",
+              "code": [
+                "int ver(const std::map<std::string, int>& m) {",
+                "    if (m.contains(\"x\"))",
+                "        return m[\"x\"];",
+                "    return 0;",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`contains` no cambia el `map`: se puede llamar sobre uno `const`."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`hay` tiene que decir si queda sal (más de 0). Tiene que imprimir `0 1`, pero imprime `0 2`. Arregla la línea.",
+              "explain": "`stock[\"sal\"]` crea `sal` con 0 para leerla, y el `map` pasa a tener 2 claves. Con `contains` antes, el `&&` corta si no está, y `at` lee sin crear.",
+              "hint": "¿Qué hace `[]` con una clave que no está?",
+              "code": [
+                "#include <iostream>",
+                "#include <map>",
+                "#include <string>",
+                "",
+                "int main() {",
+                "    std::map<std::string, int> stock = {{\"pan\", 4}};",
+                "    bool hay = stock[\"sal\"] > 0;",
+                "    std::cout << hay << \" \" << stock.size() << \"\\n\";",
+                "}"
+              ],
+              "answer": 6,
+              "answers": [
+                "bool hay = stock.contains(\"sal\") && stock.at(\"sal\") > 0;",
+                "bool hay = stock.contains(\"sal\") && stock[\"sal\"] > 0;",
+                "bool hay = stock.count(\"sal\") && stock.at(\"sal\") > 0;",
+                "bool hay = stock.count(\"sal\") > 0 && stock.at(\"sal\") > 0;",
+                "bool hay = stock.count(\"sal\") && stock[\"sal\"] > 0;",
+                "bool hay = stock.find(\"sal\") != stock.end() && stock.at(\"sal\") > 0;",
+                "bool hay = stock.find(\"sal\") != stock.end() && stock.find(\"sal\")->second > 0;",
+                "bool hay = stock.count(\"sal\") > 0 && stock[\"sal\"] > 0;",
+                "auto hay = stock.contains(\"sal\") && stock.at(\"sal\") > 0;",
+                "auto hay = stock.contains(\"sal\") && stock[\"sal\"] > 0;"
+              ],
+              "lineFeedback": {
+                "7": "Imprimir está bien: `size()` cuenta lo que hay en el `map` en ese momento."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "La esclusa queda cerrada si el registro cuenta los 2 tanques que hay. ¿Qué va en el hueco para preguntar por la sal?",
+              "explain": "`count` da 0 o 1 sin tocar el `map`. `carga[\"sal\"]` crea `sal` con 0 para leerla, y el registro cuenta 3. `at` no crea nada, pero si la clave falta lanza `std::out_of_range`, y sin un `catch` el programa termina.",
+              "scene": "esclusa",
+              "code": "std::map<std::string, int> carga = {{\"agua\", 3}, {\"aire\", 5}};\nif (___)\n    std::cout << \"hay sal\\n\";\nstd::cout << carga.size() << \" tanques\";",
+              "options": [
+                "carga.count(\"sal\")",
+                "carga[\"sal\"] > 0",
+                "carga.at(\"sal\") > 0"
+              ],
+              "answer": 0,
+              "outputs": [
+                "2 tanques → count no crea: siguen agua y aire",
+                "3 tanques → carga[\"sal\"] creó sal con 0 al leerla",
+                "terminate: std::out_of_range → at no crea, pero lanza si falta"
+              ],
+              "feedback": {
+                "1": "`[]` crea la clave que falta: `sal` entra con 0 y el registro cuenta 3 tanques.",
+                "2": "`at` no crea la clave, pero si falta lanza `std::out_of_range`, y aquí nadie la atrapa."
+              }
+            }
+          ]
+        },
+        {
+          "id": "algoritmos-y-lambdas",
+          "title": "algorithm y lambdas",
+          "lesson": "### Funciones sin nombre\n\nUna **lambda** es una función que se escribe donde se usa:\n\n```cpp\nauto par = [](int n) { return n % 2 == 0; };\nstd::cout << par(4);   // 1\n```\n\n`[]` es la captura, `(int n)` los parámetros y `{ }` el cuerpo.\n\n### <algorithm>\n\nLos algoritmos de `<algorithm>` recorren un rango, de `v.begin()` a `v.end()`, y muchos reciben una lambda:\n\n```cpp\nstd::vector<int> v = {5, 2, 8, 3};\nstd::sort(v.begin(), v.end());              // 2 3 5 8\nauto desc = [](int a, int b) { return a > b; };\nstd::sort(v.begin(), v.end(), desc);        // 8 5 3 2\nauto n = std::count_if(v.begin(), v.end(), par);   // 2\nauto it = std::find_if(v.begin(), v.end(), par);   // el 8\n```\n\nEl comparador de `sort` dice si `a` va antes que `b`, y tiene que ser estricto: `>` sí; `>=` es comportamiento indefinido. `find_if` da un iterador al primero que cumple, o `v.end()` si ninguno cumple.\n\n### Capturas\n\nPara usar una variable de afuera, la lambda la nombra entre `[ ]`:\n\n- `[limite]` o `[=]`: una **copia**, con el valor que tenía al crear la lambda. Sin `mutable`, no la puede cambiar.\n- `[&total]` o `[&]`: la variable misma, por **referencia**: lee sus cambios y la puede cambiar.\n\n> Usar una referencia a una variable que ya murió es comportamiento indefinido: una lambda con `[&]` no debe vivir más que lo que captura.",
+          "demo": {
+            "kind": "code",
+            "code": "std::vector<int> v = {5, 2, 8, 3};\nstd::sort(v.begin(), v.end());\nint lim = 4;\nauto ok = [lim](int n) { return n > lim; };\nauto n = std::count_if(v.begin(), v.end(), ok);\nstd::cout << n;",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "v": "{5, 2, 8, 3}"
+                },
+                "say": "Un vector desordenado."
+              },
+              {
+                "line": 2,
+                "hi": "std::sort(v.begin(), v.end())",
+                "vars": {
+                  "v": "{2, 3, 5, 8}"
+                },
+                "say": "`sort` lo ordena de menor a mayor, en el mismo vector."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "lim": "4"
+                },
+                "say": "`lim` vale 4."
+              },
+              {
+                "line": 4,
+                "hi": "[lim]",
+                "vars": {
+                  "ok": "lambda, lim = 4"
+                },
+                "say": "La lambda guarda su propia copia de `lim`: 4."
+              },
+              {
+                "line": 5,
+                "hi": "std::count_if",
+                "vars": {
+                  "n": "2"
+                },
+                "say": "`count_if` llama a `ok` con cada número: 5 y 8 pasan de 4."
+              },
+              {
+                "line": 6,
+                "out": "2",
+                "say": "Se imprime 2."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`doble` es una lambda: se llama como una función. `doble(4)` da 4 * 2.",
+              "code": "auto doble = [](int n) { return n * 2; };\nstd::cout << doble(4);",
+              "options": [
+                "8",
+                "4",
+                "16",
+                "No compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es el argumento. La lambda devuelve `n * 2`.",
+                "2": "Sería `4 * 4`. La lambda multiplica por 2.",
+                "3": "Una lambda guardada en `auto` se llama como cualquier función: compila."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "Sin comparador, `sort` ordena de menor a mayor: 1, 3, 4. Se imprimen pegados.",
+              "code": "std::vector<int> v = {4, 1, 3};\nstd::sort(v.begin(), v.end());\nfor (int n : v)\n    std::cout << n;",
+              "answers": [
+                "134"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el comparador para ordenar las palabras de la más corta a la más larga.",
+              "explain": "El comparador responde si `a` va antes que `b`: la más corta va primero, así que `a.size() < b.size()`. Queda `uva`, `kiwi`, `sandia`. Estricto: con `<=`, el comportamiento es indefinido.",
+              "code": "std::vector<std::string> v = {\"sandia\", \"kiwi\", \"uva\"};\nstd::sort(v.begin(), v.end(),\n    [](const std::string& a, const std::string& b) { return ___; });",
+              "answers": [
+                "a.size() < b.size()",
+                "b.size() > a.size()",
+                "a.length() < b.length()",
+                "b.length() > a.length()"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`count_if` cuenta para cuántos la lambda da `true`: 10, 7 y 12 pasan de 5.",
+              "code": "std::vector<int> v = {3, 10, 7, 12};\nstd::cout << std::count_if(v.begin(), v.end(),\n    [](int n) { return n > 5; });",
+              "options": [
+                "3",
+                "2",
+                "4",
+                "1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El 7 también pasa de 5.",
+                "2": "El 3 no pasa de 5.",
+                "3": "`count_if` cuenta todos los que cumplen, no solo el primero."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la lambda pueda usar `minimo`.",
+              "explain": "Una lambda solo tiene acceso a lo de afuera que captura. `[minimo]` (o `[=]`) guarda una copia; `[&minimo]` (o `[&]`) usa la variable misma. Para leerla, cualquiera sirve.",
+              "code": "int minimo = 18;\nauto adulto = ___(int edad) { return edad >= minimo; };\nstd::cout << adulto(20);",
+              "answers": [
+                "[minimo]",
+                "[=]",
+                "[&minimo]",
+                "[&]"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "La lambda usa `tope`, pero su captura está vacía: con `[]` no tiene acceso a nada de afuera. Con `[tope]` compila.",
+              "code": [
+                "std::vector<int> v = {4, 9, 2};",
+                "int tope = 5;",
+                "auto n = std::count_if(v.begin(), v.end(),",
+                "    [](int x) { return x > tope; });",
+                "std::cout << n;"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "`count_if` recibe el rango y, en la línea siguiente, la lambda."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `9`.",
+              "explain": "El vector va primero; `find_if` lo recorre y deja `it` en el primero que pasa de 8. Antes de leer `*it`, se revisa que no sea `v.end()`.",
+              "lines": [
+                "std::vector<int> v = {7, 4, 9};",
+                "auto it = std::find_if(v.begin(), v.end(), [](int n) { return n > 8; });",
+                "if (it != v.end())",
+                "    std::cout << *it;"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué devuelve `std::find_if(v.begin(), v.end(), ...)` si ningún elemento cumple?",
+              "explain": "Devuelve `v.end()`, la posición después del último. Por eso se compara con `v.end()` antes de leer `*it`.",
+              "options": [
+                "v.end()",
+                "nullptr",
+                "-1",
+                "v.begin()"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`find_if` da un iterador: si no encuentra, es `v.end()`, no `nullptr`.",
+                "2": "Eso devuelven otras búsquedas, de otros lenguajes. `find_if` da un iterador: `v.end()`.",
+                "3": "`v.begin()` es el primero, y ese sí existe. Si no encuentra, da `v.end()`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`[limite]` copió el 10 cuando se creó la lambda. Cambiar `limite` después no cambia la copia: `5 > 10` es falso, 0.",
+              "code": "int limite = 10;\nauto alto = [limite](int n) { return n > limite; };\nlimite = 0;\nstd::cout << alto(5);",
+              "options": [
+                "0",
+                "1",
+                "5",
+                "No compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso daría con `[&limite]`, que lee el 0. Con `[limite]`, la lambda tiene su copia con 10.",
+                "2": "La lambda devuelve un `bool`: se imprime 0 o 1.",
+                "3": "Cambiar `limite` afuera está permitido. Lo que no compilaría es cambiarlo dentro de la lambda."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea tiene comportamiento indefinido?",
+              "explain": "Ningún número pasa de 10: `it` queda en `v.end()`, que no es un elemento, y leer `*it` es comportamiento indefinido. Antes hay que revisar `if (it != v.end())`.",
+              "code": [
+                "std::vector<int> v = {3, 1, 4};",
+                "auto it = std::find_if(v.begin(), v.end(),",
+                "    [](int n) { return n > 10; });",
+                "std::cout << *it;"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Buscar está bien, aunque no encuentre nada: entonces `it` es `v.end()`."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `2` (los que pasan de 3), pero no compila. Arregla la línea.",
+              "explain": "`[mayores]` es una copia, y una lambda sin `mutable` no puede cambiar su copia: `mayores++` no compila. Con `[&mayores]` usa la variable de `main` y la cuenta queda ahí.",
+              "hint": "¿Qué captura deja cambiar la variable de afuera?",
+              "code": [
+                "#include <iostream>",
+                "#include <vector>",
+                "",
+                "int main() {",
+                "    std::vector<int> v = {4, 7, 1};",
+                "    int mayores = 0;",
+                "    auto contar = [mayores](int n) { if (n > 3) mayores++; };",
+                "    for (int n : v) contar(n);",
+                "    std::cout << mayores << \"\\n\";",
+                "}"
+              ],
+              "answer": 6,
+              "answers": [
+                "auto contar = [&mayores](int n) { if (n > 3) mayores++; };",
+                "auto contar = [&](int n) { if (n > 3) mayores++; };",
+                "auto contar = [&mayores](int n) { if (n > 3) ++mayores; };",
+                "auto contar = [&](int n) { if (n > 3) ++mayores; };",
+                "auto contar = [&mayores](int n) { if (n > 3) mayores += 1; };",
+                "auto contar = [&](int n) { if (n > 3) mayores += 1; };",
+                "auto contar = [&mayores](int n) { if (n > 3) mayores = mayores + 1; };",
+                "auto contar = [&](int n) { if (n > 3) mayores = mayores + 1; };"
+              ],
+              "lineFeedback": {
+                "7": "El `for` llama a `contar` con cada número: está bien."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "Los láseres se apagan si el escáner cuenta 2 cajas pesadas, de más de 30 kg. ¿Qué captura va en el hueco?",
+              "explain": "Una captura por copia guarda el valor de cuando se creó la lambda: el 60. Con `[&]`, la lambda lee el `limite` de afuera, que ya es 30 cuando `count_if` la llama: cuenta 40 y 55.",
+              "scene": "laser",
+              "code": "std::vector<int> cajas = {12, 40, 55, 8};\nint limite = 60;\nauto pesada = ___(int kg) { return kg > limite; };\nlimite = 30;\nstd::cout << std::count_if(cajas.begin(), cajas.end(), pesada) << \" pesadas\";",
+              "options": [
+                "[&]",
+                "[limite]",
+                "[=]"
+              ],
+              "answer": 0,
+              "outputs": [
+                "2 pesadas → [&] lee el 30: cuenta 40 y 55",
+                "0 pesadas → [limite] copió el 60: ninguna pasa",
+                "0 pesadas → [=] también copia: queda el 60"
+              ],
+              "feedback": {
+                "1": "`[limite]` copió el 60 al crear la lambda. El `limite = 30` de después no llega a la copia.",
+                "2": "`[=]` también captura por copia: la copia tiene el 60."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-plantillas-y-la-stl",
+          "title": "Jefe: Plantillas y la STL",
+          "lesson": "### Repaso del mundo\n\n- `template <typename T>` escribe una función o una clase para cualquier tipo. En una función, `T` se deduce de los argumentos, y todos tienen que dar el mismo; si no, se elige con `<tipo>`.\n- `std::map` guarda claves sin repetir y en orden. `[]` crea la clave si no está; `contains`, `find` y `at` no la crean.\n- `std::unordered_map` no guarda orden, y los pasos de una búsqueda, en promedio, no crecen con la cantidad de claves.\n- Una lambda captura por copia (`[x]`, `[=]`), con el valor de ese momento, o por referencia (`[&x]`, `[&]`).\n- `std::sort`, `std::count_if` y `std::find_if` reciben un rango y, muchas veces, una lambda. `find_if` da `end()` si no encuentra.\n\n```cpp\nstd::vector<int> v = {7, 2, 9};\nint tope = 5;\nauto n = std::count_if(v.begin(), v.end(),\n    [tope](int x) { return x > tope; });   // 2\n```",
+          "demo": {
+            "kind": "code",
+            "code": "std::map<std::string, int> m;\nm[\"sol\"] += 2;\nstd::cout << m.contains(\"mar\") << \"\\n\";\nstd::vector<int> v = {7, 2, 9};\nauto desc = [](int a, int b) { return a > b; };\nstd::sort(v.begin(), v.end(), desc);\nstd::cout << v[0];",
+            "steps": [
+              {
+                "line": 2,
+                "vars": {
+                  "m": "{sol: 2}"
+                },
+                "say": "`[]` crea `sol` con 0, y `+= 2` la deja en 2."
+              },
+              {
+                "line": 3,
+                "out": "0",
+                "say": "`contains(\"mar\")` da 0 sin crear la clave: no está."
+              },
+              {
+                "line": 5,
+                "hi": "[](int a, int b) { return a > b; }",
+                "vars": {
+                  "v": "{7, 2, 9}"
+                },
+                "say": "Una lambda sin capturas: dice si `a` va antes que `b`."
+              },
+              {
+                "line": 6,
+                "vars": {
+                  "v": "{9, 7, 2}"
+                },
+                "say": "Con ella, `sort` ordena de mayor a menor."
+              },
+              {
+                "line": 7,
+                "out": "9",
+                "say": "El primero es el mayor: 9."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`doble(4)` deduce `int` y da 8. `doble(std::string(\"ja\"))` deduce `std::string`, y `+` pega: `jaja`.",
+              "code": "template <typename T>\nT doble(T x) { return x + x; }\n\nint main() {\n    std::cout << doble(4) << doble(std::string(\"ja\"));\n}",
+              "answers": [
+                "8jaja"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`m[\"a\"]` crea `a` con 0 para leerla, y se imprime 0. Después entra `b`: 2 claves.",
+              "code": "std::map<std::string, int> m;\nstd::cout << m[\"a\"];\nm[\"b\"] = 1;\nstd::cout << m.size();",
+              "options": [
+                "02",
+                "01",
+                "12",
+                "No compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Leer `m[\"a\"]` también creó la clave `a`: son 2.",
+                "2": "`a` no estaba: `[]` la crea con 0, así que se imprime 0.",
+                "3": "Leer con `[]` compila en un `map` que no es `const`: crea la clave."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`m` es `const`, y `[]` puede crear una clave: no existe para un `map` `const`. Con `m.at(\"total\")` compila.",
+              "code": [
+                "void mostrar(const std::map<std::string, int>& m) {",
+                "    for (const auto& [k, v] : m)",
+                "        std::cout << k << v;",
+                "    std::cout << m[\"total\"];",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Recorrer un `map` `const` está bien: no lo cambia."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "La lambda ordena de mayor a menor: queda 9, 4, 3. `v[0]` es 9 y `v[2]`, 3.",
+              "code": "std::vector<int> v = {3, 9, 4};\nstd::sort(v.begin(), v.end(), [](int a, int b) { return a > b; });\nstd::cout << v[0] << v[2];",
+              "answers": [
+                "93"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `5`.",
+              "explain": "Primero se ordena: 3, 5, 8. Después `find_if` da el primero que pasa de 4, que es el 5, y se lee después de revisar que no sea `v.end()`. Si se buscara antes de ordenar, `it` quedaría en la primera casilla, y después del `sort` ahí hay un 3.",
+              "lines": [
+                "std::vector<int> v = {8, 3, 5};",
+                "std::sort(v.begin(), v.end());",
+                "auto it = std::find_if(v.begin(), v.end(), [](int n) { return n > 4; });",
+                "if (it != v.end()) std::cout << *it;"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`a` copió `base` cuando valía 1. `b` la captura por referencia y lee el 5.",
+              "code": "int base = 1;\nauto a = [base]() { return base; };\nauto b = [&base]() { return base; };\nbase = 5;\nstd::cout << a() << b();",
+              "answers": [
+                "15"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Necesitas recorrer las claves de menor a mayor. ¿Qué usas?",
+              "explain": "`std::map` mantiene las claves ordenadas, y recorrerlo las da en orden. `std::unordered_map` no promete ningún orden.",
+              "options": [
+                "std::map",
+                "std::unordered_map",
+                "Cualquiera de los dos",
+                "Ninguno: hay que ordenar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`unordered_map` busca rápido, pero no guarda orden: las claves salen en uno que no conviene suponer.",
+                "2": "Solo `std::map` garantiza el orden de las claves.",
+                "3": "No hace falta ordenar aparte: un `std::map` ya tiene sus claves en orden."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "En `suma(x, y)`, `x` es `int` e `y` es `double`: `T` no se puede deducir. Con `suma<double>(x, y)` compila.",
+              "code": [
+                "template <typename T>",
+                "T suma(T a, T b) { return a + b; }",
+                "",
+                "int main() {",
+                "    int x = 2;",
+                "    double y = 0.5;",
+                "    std::cout << suma(x, x);",
+                "    std::cout << suma(x, y);",
+                "}"
+              ],
+              "answer": 7,
+              "lineFeedback": {
+                "6": "Los dos son `int`: `T` es `int`, y compila."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `mar 1` y `sol 2`, pero termina con `std::out_of_range`. Arregla la línea.",
+              "explain": "`at` no crea la clave: con `sol` todavía ausente, lanza. Aquí sí conviene que se cree: `cuenta[p]` crea la palabra con 0 la primera vez, y `+= 1` la cuenta.",
+              "hint": "¿Qué forma de leer un `map` crea la clave si falta?",
+              "code": [
+                "#include <iostream>",
+                "#include <map>",
+                "#include <string>",
+                "",
+                "int main() {",
+                "    std::map<std::string, int> cuenta;",
+                "    for (std::string p : {\"sol\", \"mar\", \"sol\"})",
+                "        cuenta.at(p) += 1;",
+                "    for (const auto& [palabra, n] : cuenta)",
+                "        std::cout << palabra << \" \" << n << \"\\n\";",
+                "}"
+              ],
+              "answer": 7,
+              "answers": [
+                "cuenta[p] += 1;",
+                "cuenta[p]++;",
+                "++cuenta[p];",
+                "cuenta[p] = cuenta[p] + 1;"
+              ],
+              "lineFeedback": {
+                "8": "Recorrer el `map` está bien: sale en orden de clave, `mar` antes que `sol`."
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
