@@ -590,3 +590,52 @@ test('el código se dibuja como se escribe: ninguna pieza junta `!=` ni `=>` en 
     expect(mal, ruta).toEqual([]);
   }
 });
+
+// La palabra más larga de un párrafo mandaba sobre el ancho de la página: con la letra del navegador al 200 % y a 320 px,
+// 105 de las 794 vistas de mapas, guías y niveles se desplazaban de lado («Confidencialidad», `targetPort: 8000`). Aquí
+// van el mapa, la primera guía y el primer nivel de cada pista, y las que más se salían.
+test.describe('a 320 px con la letra del navegador al 200 %, las pistas', () => {
+  test.use({ viewport: { width: 320, height: 700 } });
+
+  test('ni los mapas, ni las guías ni las lecciones se desplazan de lado', async ({ page }) => {
+    test.setTimeout(120_000);
+    await letraDelNavegadorAl200(page);
+    await sembrar(page);
+    const app = new App(page);
+    const vistas = ordenDePistas().flatMap((id) => [`#pista-${id}`, `#guia-${id}--0`, `#nivel-${id}--${primerNivel(id).nivelId}`]);
+    for (const vista of [...vistas, '#guia-kubernetes--4', '#guia-ingenieria-de-software--2', '#guia-seguridad--3']) {
+      await app.abrir(vista);
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+      await sinScrollHorizontal(page, vista);
+    }
+  });
+
+  test('en el mapa, «¡Aquí!» baja a otro renglón y el nombre del nivel no se parte', async ({ page }) => {
+    await letraDelNavegadorAl200(page);
+    await sembrar(page);
+    await new App(page).abrir('#pista-vim');
+    const nombre = page.locator('.path-link .node-title', { hasText: 'dos modos' }).first();
+    await expect(nombre).toBeVisible();
+    // «Una tecla, dos modos» cabe en dos renglones; al lado de la etiqueta tomaba cinco y dejaba la «s» sola.
+    expect(await nombre.evaluate((el) => {
+      const r = document.createRange();
+      r.selectNodeContents(el.firstChild!);
+      return r.getClientRects().length;
+    })).toBe(2);
+  });
+
+  test('una palabra se parte con guion; un código, sin él, y una tabla no parte sus palabras', async ({ page }) => {
+    await letraDelNavegadorAl200(page);
+    await sembrar(page);
+    await new App(page).abrir('#guia-kubernetes--4');
+    const estilo = (selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).hyphens);
+    await expect(page.locator('main .inline-code').first()).toBeVisible();
+    expect(await estilo('main p')).toBe('auto');
+    expect(await estilo('main .inline-code')).toBe('manual');
+
+    await new App(page).abrir('#guia-sql--0');
+    const celda = page.locator('.demo-table th', { hasText: /^id$/ }).first();
+    await expect(celda).toBeVisible();
+    expect(await celda.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getClientRects().length; })).toBe(1);
+  });
+});
