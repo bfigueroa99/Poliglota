@@ -6376,12 +6376,12 @@
             },
             {
               "kind": "choice",
-              "prompt": "En la rama `buscar` de `recetas`, `git blame -L 1,1 --date=short app.py` muestra `e857a066 (Bruno 2026-11-12 1) PUERTO = 8080`. Ana escribió esa línea en el primer commit. ¿Qué dice blame?",
-              "explain": "`git blame` muestra, por línea, el último commit que la cambió: aquí, `e857a06`, de Bruno. Que Ana la haya escrito antes no aparece; para ver los cambios anteriores está `git log -p -- app.py`.",
+              "prompt": "En la rama `buscar` de `recetas`, `git blame -L 1,1 --date=short app.py` muestra `4c924c8a (Bruno 2026-11-12 1) PUERTO = 8080`. Ana escribió esa línea en el primer commit. ¿Qué dice blame?",
+              "explain": "`git blame` muestra, por línea, el último commit que la cambió: aquí, `4c924c8`, de Bruno. Que Ana la haya escrito antes no aparece; para ver los cambios anteriores está `git log -p -- app.py`.",
               "options": [
                 "Que Bruno fue el último en cambiarla",
                 "Que Bruno escribió la línea",
-                "Que e857a06 tiene un error",
+                "Que 4c924c8 tiene un error",
                 "Que Bruno cambió todas las líneas de app.py en ese commit"
               ],
               "answer": 0,
@@ -6503,7 +6503,7 @@
             {
               "kind": "trap",
               "prompt": "Los láseres se apagan si la primera línea que imprime el comando es el último commit que cambió la línea de `PUERTO` en `app.py`. ¿Qué va en el hueco?",
-              "explain": "`9a856cc` cambió `PUERTO = 8000` por `PUERTO = 5000`: la cuenta de `PUERTO` no cambió, así que `-S` no lo ve, y `-G` sí. `--grep` busca en los mensajes, y `-p -- app.py` lista todos los commits que tocaron `app.py`, empezando por `ad9fbf1`, que cambió otra línea.",
+              "explain": "`9a856cc` cambió `PUERTO = 8000` por `PUERTO = 5000`: la cuenta de `PUERTO` no cambió, así que `-S` no lo lista, y `-G` sí. `--grep` busca en los mensajes, y `-p -- app.py` lista todos los commits que tocaron `app.py`, empezando por `ad9fbf1`, que cambió otra línea.",
               "hint": "¿Cuántas veces aparece `PUERTO` antes y después de ese commit?",
               "scene": "laser",
               "code": "cd recetas\ngit log --oneline ___ | head -1",
@@ -6531,7 +6531,7 @@
         {
           "id": "bisect",
           "title": "El commit que lo rompió",
-          "lesson": "### Partir la historia por la mitad\n\nEn `v1.0`, `python3 test.py` pasaba; en `main`, falla. Desde `v1.0` hay 5 commits, y probarlos uno por uno es lento. `git bisect` prueba el del medio y descarta la mitad en cada paso:\n\n```bash\ngit bisect start\ngit bisect bad          # aquí, en main, falla\ngit bisect good v1.0    # aquí andaba\n```\n\nGit hace checkout de un commit del medio, con `HEAD` separado. Pruebas y respondes `git bisect good` o `git bisect bad`; Git salta a la mitad de lo que queda, hasta decir `… is the first bad commit`. `git bisect start` también recibe los dos de una vez: primero el malo, después el bueno.\n\n### Que pruebe un programa\n\n```bash\ngit bisect run python3 test.py\n```\n\nGit corre el comando en cada paso y usa su código de salida: 0 es bueno; 125, que ese commit no se puede probar y hay que saltarlo; cualquier otro de 1 a 127, malo.\n\n### Al terminar\n\nQuedas en el último commit que se probó, con `HEAD` separado, no en `main`. `git bisect reset` te devuelve a la rama donde empezaste.\n\n> `git bisect log` muestra lo que respondiste hasta ahora.",
+          "lesson": "### Partir la historia por la mitad\n\nEn `v1.0`, `python3 test.py` pasaba; en `main`, falla. Desde `v1.0` hay 5 commits, y probarlos uno por uno es lento. `git bisect` prueba el del medio y descarta la mitad en cada paso:\n\n```bash\ngit bisect start\ngit bisect bad          # aquí, en main, falla\ngit bisect good v1.0    # aquí andaba\n```\n\nGit hace checkout de un commit del medio, con `HEAD` separado. Pruebas y respondes `git bisect good` o `git bisect bad`; Git salta a la mitad de lo que queda, hasta decir `… is the first bad commit`. `git bisect start` también recibe los dos de una vez: primero el malo, después el bueno.\n\n### Que pruebe un programa\n\n```bash\ngit bisect run python3 test.py\n```\n\nGit corre el comando en cada paso y usa su código de salida: 0 es bueno; 125, que ese commit no se puede probar y hay que saltarlo; otro de 1 a 127, normalmente malo (126 y 127, «no se pudo ejecutar», pueden detener la búsqueda).\n\n### Al terminar\n\nQuedas en el último commit que se probó, con `HEAD` separado, no en `main`. `git bisect reset` te devuelve a la rama donde empezaste.\n\n> `git bisect log` muestra lo que respondiste hasta ahora.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -6720,8 +6720,8 @@
             },
             {
               "kind": "choice",
-              "prompt": "`git bisect run python3 test.py` corre la prueba en cada paso. ¿Cómo sabe si ese commit es bueno?",
-              "explain": "`git bisect run` usa el código de salida: 0 es bueno; 125, que no se puede probar; otro de 1 a 127, malo. Un `assert` que falla hace salir a Python con 1.",
+              "prompt": "`git bisect run python3 test.py` corre la prueba en cada paso. ¿Qué usa `git bisect run` para marcar un commit como bueno?",
+              "explain": "`git bisect run` usa el código de salida: 0 es bueno; 125, que no se puede probar; otro de 1 a 127, normalmente malo. Un `assert` que falla hace salir a Python con 1.",
               "options": [
                 "Por el código de salida: 0 es bueno",
                 "Por lo que imprime: si dice OK, es bueno",
@@ -6755,7 +6755,7 @@
             {
               "kind": "choice",
               "prompt": "Con `git bisect run`, en un commit tu prueba no se puede correr (falta un archivo). ¿Con qué código tiene que salir para que Git lo salte?",
-              "explain": "Con 125, `git bisect run` marca ese commit como imposible de probar: lo salta y sigue con otro. 0 lo marcaría bueno y otro de 1 a 127, malo; de 128 en adelante, Git detiene la búsqueda.",
+              "explain": "Con 125, `git bisect run` marca ese commit como imposible de probar: lo salta y sigue con otro. 0 lo marcaría bueno y otro de 1 a 127, normalmente malo; de 128 en adelante, Git detiene la búsqueda.",
               "options": [
                 "125",
                 "0",
@@ -6783,8 +6783,8 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa para que `git bisect` corra `python3 test.py` en cada paso y responda solo.",
-              "explain": "`git bisect run` corre el comando en cada commit que prueba y responde según su código de salida, hasta encontrar el primer commit malo.",
+              "prompt": "Completa para que `git bisect` corra `python3 test.py` en cada paso y marque cada commit sin que respondas tú.",
+              "explain": "`git bisect run` corre el comando en cada commit que prueba y marca cada commit según su código de salida, hasta encontrar el primer commit malo.",
               "code": "git bisect ___ python3 test.py",
               "answers": [
                 "run"
@@ -6851,7 +6851,7 @@
             },
             {
               "kind": "trap",
-              "prompt": "Peuco encontró el commit malo con `git bisect run`. La rama `arreglo` tiene que salir de la punta de `main`, `d8cda7b`, donde están todas las recetas; si sale de otro commit, el salto sale mal. ¿Qué va en el hueco?",
+              "prompt": "Peuco está en `main` y encontró el commit malo con `git bisect run`. La rama `arreglo` tiene que salir de la punta de `main`, `d8cda7b`, donde están todas las recetas; si sale de otro commit, el salto sale mal. ¿Qué va en el hueco?",
               "explain": "Al terminar, `bisect` deja `HEAD` separado en el último commit que probó, `9a856cc`. `git bisect reset` vuelve a `main`, y `arreglo` sale de `d8cda7b`. Las otras opciones solo muestran algo: `arreglo` sale de `9a856cc`.",
               "hint": "¿Dónde quedó `HEAD` cuando terminó `bisect run`?",
               "scene": "teletransporte",
@@ -6886,7 +6886,7 @@
             "steps": [
               {
                 "cmd": "git log --oneline -3 buscar",
-                "out": "e857a06 Usa el puerto 8080\n09c887b Corrige harina en el pan\n99b635d Agrega la búsqueda",
+                "out": "4c924c8 Puerto 8080\n09c887b Corrige harina en el pan\n99b635d Agrega la búsqueda",
                 "say": "En `buscar` está `09c887b`, el arreglo de `harina`: hace falta en `main` ya; la búsqueda, todavía no."
               },
               {
@@ -6900,9 +6900,9 @@
                 "say": "Mismo mensaje, otro hash: `dd6c168` tiene otro padre. `09c887b` sigue en `buscar`."
               },
               {
-                "cmd": "git cherry-pick e857a06",
-                "out": "Auto-merging app.py\nCONFLICT (content): Merge conflict in app.py",
-                "say": "`e857a06` cambia las primeras líneas de `app.py`, que en `main` también cambiaron: Git se detiene."
+                "cmd": "git cherry-pick 4c924c8",
+                "out": "Auto-merging app.py\nCONFLICT (content): Merge conflict in app.py\nerror: could not apply 4c924c8... Puerto 8080",
+                "say": "`4c924c8` cambia las primeras líneas de `app.py`, que en `main` también cambiaron: Git se detiene."
               },
               {
                 "cmd": "git cherry-pick --abort",
@@ -6940,7 +6940,7 @@
               ],
               "answer": 0,
               "feedback": {
-                "1": "El autor se conserva: la salida dice `Author: Bruno`. Lo que cambia es quién hizo el commit.",
+                "1": "`cherry-pick` conserva el autor del original; lo que cambia es quién hace el commit.",
                 "2": "El hash no es al azar: sale del contenido del commit. Los mismos datos dan el mismo hash.",
                 "3": "Solo con `-x`. Sin `-x` el mensaje es el mismo, y el hash cambia igual."
               }
@@ -6964,29 +6964,29 @@
             },
             {
               "kind": "choice",
-              "prompt": "En la rama `buscar` están, del más viejo al más nuevo, `99b635d`, `09c887b` y `e857a06`. ¿Qué commits trata de traer `git cherry-pick 99b635d..e857a06`?",
-              "explain": "Como en `git log`, `A..B` son los commits que llegan hasta `B` sin los que llegan hasta `A`: `A` queda fuera. Para incluirlo se escribe `99b635d^..e857a06`.",
+              "prompt": "En la rama `buscar` están, del más viejo al más nuevo, `99b635d`, `09c887b` y `4c924c8`. ¿Qué commits trata de traer `git cherry-pick 99b635d..4c924c8`?",
+              "explain": "Como en `git log`, `A..B` son los commits que llegan hasta `B` sin los que llegan hasta `A`: `A` queda fuera. Para incluirlo se escribe `99b635d^..4c924c8`.",
               "hint": "¿`A..B` incluye a `A`?",
               "options": [
-                "09c887b y e857a06",
+                "09c887b y 4c924c8",
                 "Los tres",
-                "Solo e857a06",
-                "Solo 99b635d y e857a06"
+                "Solo 4c924c8",
+                "Solo 99b635d y 4c924c8"
               ],
               "answer": 0,
               "feedback": {
                 "1": "`99b635d..` deja fuera a `99b635d`.",
-                "2": "El rango trae todo lo que hay después de `99b635d` hasta `e857a06`, incluido `09c887b`.",
+                "2": "El rango trae todo lo que hay después de `99b635d` hasta `4c924c8`, incluido `09c887b`.",
                 "3": "Un rango no es una lista de dos: incluye lo que hay en medio y deja fuera el primero."
               }
             },
             {
               "kind": "choice",
-              "prompt": "Estás en `main` de `recetas`. `git cherry-pick e857a06` se detiene con `CONFLICT (content): Merge conflict in app.py`. ¿Por qué?",
-              "explain": "`e857a06` cambia el puerto en las primeras líneas de `app.py`, y en `main` esas líneas también cambiaron (`5000`, `DESCUENTO = 10`). Las dos versiones chocan y Git marca el conflicto, como en una fusión.",
+              "prompt": "Estás en `main` de `recetas`. `git cherry-pick 4c924c8` se detiene con `CONFLICT (content): Merge conflict in app.py`. ¿Por qué?",
+              "explain": "`4c924c8` cambia el puerto en las primeras líneas de `app.py`, y en `main` esas líneas también cambiaron (`5000`, `DESCUENTO = 10`). Las dos versiones chocan y Git marca el conflicto, como en una fusión.",
               "options": [
                 "main también cambió esas líneas de app.py",
-                "e857a06 ya estaba en main",
+                "4c924c8 ya estaba en main",
                 "cherry-pick no trae commits de otro autor",
                 "Faltan antes 99b635d y 09c887b, los anteriores de buscar"
               ],
@@ -7046,11 +7046,11 @@
             },
             {
               "kind": "order",
-              "prompt": "Estás en la rama `buscar`. Ordena los pasos para traer a `main` el commit `e857a06`, que se detiene con un conflicto en `app.py`.",
+              "prompt": "Estás en la rama `buscar`. Ordena los pasos para traer a `main` el commit `4c924c8`, que se detiene con un conflicto en `app.py`.",
               "explain": "Primero `main`, donde va el commit. El conflicto aparece con el `cherry-pick`; se resuelve en el archivo, `git add` lo marca como resuelto y `--continue` hace el commit.",
               "lines": [
                 "git switch main",
-                "git cherry-pick e857a06",
+                "git cherry-pick 4c924c8",
                 "# resuelves el conflicto en app.py",
                 "git add app.py",
                 "git cherry-pick --continue"
@@ -7226,7 +7226,7 @@
             {
               "kind": "choice",
               "prompt": "`python3 test.py` pasaba hace 200 commits y hoy falla. ¿Qué comando encuentra el commit que la rompió sin que pruebes a mano?",
-              "explain": "Después de `git bisect start` con el commit malo y el bueno, `git bisect run` corre la prueba en cada paso y responde según su código de salida. Con 200 commits, son unos 8 pasos.",
+              "explain": "Después de `git bisect start` con el commit malo y el bueno, `git bisect run` corre la prueba en cada paso y marca cada commit según su código de salida. Con 200 commits, son unos 8 pasos.",
               "options": [
                 "git bisect run python3 test.py",
                 "git log -S test.py",
@@ -7293,7 +7293,7 @@
             },
             {
               "kind": "match",
-              "prompt": "Une cada comando con la pregunta que responde.",
+              "prompt": "Une cada comando con la pregunta que contesta su salida.",
               "explain": "`-S` y `--grep` se confunden: `-S` busca en el código y `--grep`, en los mensajes. `blame` da el último commit de cada línea; `bisect run`, el primero en que algo falla; y `cherry-pick` no busca: trae un cambio.",
               "pairs": [
                 [
