@@ -8168,3 +8168,63 @@ describe('la columna deseada tras `r<CR>` sin nada después, comparada con Vim 9
     expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
   });
 });
+
+describe('las órdenes que fallan reponen la columna deseada, comparadas con Vim 9.1 (#207)', () => {
+  // `nv_bck_word`, `nv_wordcmd`, `normal_search` (`n`, `N`), `nv_gomark` (`'`, `` ` ``) y `u_undoline` (`U`) piden
+  // `w_set_curswant` antes de intentar: aunque fallen, `j` y `k` buscan después la columna del cursor y no la de antes
+  // (tras `$`, el final de la línea). `h`, `l`, `f` y `u` ya se comportaban así; quedan como controles.
+  it.each<[string, string, Pos, string, Pos]>([
+    ['x\n        abc', '$bj', [0, 0], 'x\n        abc', [1, 0]],
+    ['x\n        abc', '$Bj', [0, 0], 'x\n        abc', [1, 0]],
+    ['x\n        abc', '$gej', [0, 0], 'x\n        abc', [1, 0]],
+    ['x\n        abc', '$3gEj', [0, 0], 'x\n        abc', [1, 0]],
+    ['x\n        abc', '$dbj', [0, 0], 'x\n        abc', [1, 0]],
+    ['xxxxxxxxx\nabc def', '$wk', [1, 0], 'xxxxxxxxx\nabc def', [0, 6]],
+    ['xxxxxxxxx\nabc def', '$9wk', [1, 0], 'xxxxxxxxx\nabc def', [0, 6]],
+    ['xxxxxxxxx\nabc def', '$ek', [1, 0], 'xxxxxxxxx\nabc def', [0, 6]],
+    ['xxxxxxxxx\nabc def', '$Wk', [1, 0], 'xxxxxxxxx\nabc def', [0, 6]],
+    ['xxxxxxxxx\nabc def', '$Ek', [1, 0], 'xxxxxxxxx\nabc def', [0, 6]],
+    ['abc\nxxxxxxxxx', '$nj', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['abc\nxxxxxxxxx', '$Nj', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['abc\nxxxxxxxxx', '/zz<CR>$nj', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['abc\nxxxxxxxxx', '$dnj', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['abc\nxxxxxxxxx', "$'mj", [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['abc\nxxxxxxxxx', '$`mj', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['abc\nxxxxxxxxx', "$y'mj", [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['abc\nxxxxxxxxx', '$Uj', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    // Las búsquedas que no encuentran, también con operador o en una macro, y las oraciones y párrafos con cuenta de más.
+    ['abc\nxxxxxxxxx', '$/zz<CR>j', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['abc\nxxxxxxxxx', '$?zz<CR>j', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['abc\nxxxxxxxxx', '$d/zz<CR>j', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['abc\nxxxxxxxxx', 'qq$/zz<CR>q@qj', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['abc\nxxxxxxxxx', '$9{j', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['abc\nxxxxxxxxx', '$d9{j', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['abc\nxxxxxxxxx', '$9(j', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['abc\nxxxxxxxxx', '$y9(j', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['xxxxxxxxx\nabc def', '$9}k', [1, 0], 'xxxxxxxxx\nabc def', [0, 6]],
+    ['xxxxxxxxx\nabc def', '$9)k', [1, 0], 'xxxxxxxxx\nabc def', [0, 6]],
+    // En visual, `$` deja el cursor sobre el salto de línea: esa es la columna que queda.
+    ['abc\nxxxxxxxxx', 'v$nj<Esc>', [0, 0], 'abc\nxxxxxxxxx', [1, 3]],
+    ['abc\nxxxxxxxxx', "v$'mj<Esc>", [0, 0], 'abc\nxxxxxxxxx', [1, 3]],
+    ['abc\nxxxxxxxxx', 'v$/zz<CR>j<Esc>', [0, 0], 'abc\nxxxxxxxxx', [1, 3]],
+    ['abc\nxxxxxxxxx', '$v9{j<Esc>', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    // Controles: los que ya seguían a Vim.
+    ['abc\nxxxxxxxxx', '$lj', [0, 0], 'abc\nxxxxxxxxx', [1, 8]],
+    ['abc\nxxxxxxxxx', '$fzj', [0, 0], 'abc\nxxxxxxxxx', [1, 8]],
+    ['abc\nxxxxxxxxx', '$uj', [0, 0], 'abc\nxxxxxxxxx', [1, 2]],
+    ['x\n        abc', 'v$bj<Esc>', [0, 0], 'x\n        abc', [1, 0]],
+  ])('%j + %s', (text, keys, start, after, end) => {
+    const v = run(text, keys, start);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
+  });
+
+  // `U` sin línea que devolver tras `r<CR>` o `A<CR><Esc>`: la columna deseada deja de ser la de la sangría borrada.
+  it.each<[string, string, string, Pos]>([
+    ['    abc def\nxxxxxxxxxx', '$r<CR>Uk', '    abc de\n\nxxxxxxxxxx', [0, 0]],
+    ['    abc def\nxxxxxxxxxx', '$r<CR>Uj', '    abc de\n\nxxxxxxxxxx', [2, 0]],
+    ['    abc def\nxxxxxxxxxx', 'A<CR><Esc>Uk', '    abc def\n\nxxxxxxxxxx', [0, 0]],
+  ])('%j + %s, con autoindent', (text, keys, after, end) => {
+    const v = run(text, keys);
+    expect([v.text, v.mode, v.cursor]).toEqual([after, 'normal', end]);
+  });
+});

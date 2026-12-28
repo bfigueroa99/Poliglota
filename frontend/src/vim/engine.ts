@@ -137,6 +137,12 @@ const MAX_REPLACEMENT = 10_000;
 
 /** Los movimientos que, con `c`, `d` o `y`, no cancelan el operador cuando no pueden moverse (`motionRange`). */
 const EMPTY_OK = new Set(['h', 'Left', 'BS', 'l', 'Right', ' ', 'w', 'W']);
+/**
+ * Los movimientos que piden `w_set_curswant` antes de intentar (`nv_wordcmd`, `nv_bck_word`, `normal_search`,
+ * `nv_brace`, `nv_findpar` y `nv_gomark` en Vim 9.1): aunque fallen, la columna deseada pasa a ser la del cursor. `h`, `l`, `f` y los verticales no
+ * están: si fallan, Vim deja la columna como estaba (#207).
+ */
+const WANT_ON_FAIL = new Set(['w', 'W', 'e', 'E', 'b', 'B', 'ge', 'gE', 'n', 'N', '/', '?', '(', ')', '{', '}', "'", '`']);
 
 /** El desplazamiento de una búsqueda: `by` líneas, o caracteres desde el principio o el final de lo encontrado. */
 interface SearchOffset {
@@ -1354,6 +1360,7 @@ export class Vim {
     if (!res) {
       // Vim deja la columna deseada en el final aunque `2$` falle en la última línea.
       if (motion === '$' || motion === 'g_') this.want = Infinity;
+      else if (WANT_ON_FAIL.has(motion)) this.want = this.screenCol();
       this.fail();
       return;
     }
@@ -2048,6 +2055,7 @@ export class Vim {
     if (!res && EMPTY_OK.has(motion)) return { start, end: start, type: 'exclusive' };
     // `d2$` y `d2g_` que fallan en la última línea dejan igual la columna deseada en el final.
     if (!res && (motion === '$' || motion === 'g_')) this.want = Infinity;
+    else if (!res && WANT_ON_FAIL.has(motion)) this.want = this.screenCol();
     if (!res) return null;
     // Un movimiento que se movió pero falló (`3ge` que llega a [0, 0] antes de tiempo) deja el cursor donde llegó y
     // cancela el operador, como `clearopbeep` en Vim.
@@ -3320,6 +3328,7 @@ export class Vim {
     const k = this.kept;
     if (!k || k.row > this.last) {
       this.message = 'No hay una línea que devolver a como estaba';
+      this.want = this.screenCol();
       this.fail();
       return;
     }
@@ -4693,9 +4702,9 @@ export class Vim {
     if (m === 'invalid') return;
     const res = this.evalMotion(m.motion, m.arg, count, false);
     if (!res && (m.motion === '$' || m.motion === 'g_')) this.want = Infinity;
-    // `w`, `W`, `e` y `E` que no encuentran otra palabra al final del texto dejan de seguir el final de la línea (tras
-    // `$`), como en Vim: el bloque vuelve a tener borde en la columna del cursor.
-    if (!res && ['w', 'W', 'e', 'E'].includes(m.motion) && this.want === Infinity) this.want = this.screenCol();
+    // `w`, `b`, `n` o `'m` que fallan dejan de seguir el final de la línea (tras `$`), como en Vim: el bloque vuelve a
+    // tener borde en la columna del cursor, y `j` y `k` la buscan.
+    else if (!res && WANT_ON_FAIL.has(m.motion)) this.want = this.screenCol();
     if (res) {
       const vertical = VERTICAL.has(m.motion);
       if (m.motion === '$') this.want = Infinity;
@@ -5764,6 +5773,8 @@ export class Vim {
       }
       const found = this.repeatSearch(kind === '/', this.searchCount);
       if (found) this.setCursor(found.pos);
+      // Como `normal_search`, la que no encuentra también deja la columna deseada en la del cursor (#207).
+      else this.want = this.screenCol();
       return;
     }
     const depth = this.undoStack.length;
