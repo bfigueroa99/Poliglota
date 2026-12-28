@@ -11,6 +11,7 @@ import { buildRound, catalogItems, pickChallenge, roundSeed, type RoundItem } fr
 import type { Level, Track } from '../core/types';
 import { hrefFor, useFullTrack, useGame, useTrack } from '../state';
 import { Mascot } from '../ui/Mascot';
+import { NewerApp } from '../ui/NewerApp';
 import { Player, type PlaySpec, type SessionItem } from './Player';
 
 /**
@@ -203,6 +204,7 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
       </main>
     );
   }
+  if (level.exercises.length === 0) return <NewerApp title={level.title} trackId={trackId} />;
   if (legendary && !canGoLegendary(progress, trackId, level.id)) {
     return (
       <main className="page narrow">

@@ -3815,3 +3815,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #400
 - Siguiente: `['`, `]'`, `]m`, `]M`, `[[`, `]]`, `[]` y `][`, que el motor no tiene; `` v%%y`] `` desde dentro de `/* } ) */` (`void g() { /* } ) */ k(); }` desde (1,12): Vim [1,12], el motor [1,14]; ya pasaba en `dev`); y lo que queda del «Siguiente» del Loop 265: `d123456<Del>w`, `i<C-o>3<Del><Esc>`, el visual recién entrado sobre un tab, `gm`, `g'm`, `` g`m ``, `==`, `gR<Esc>`, `!!<Esc>`, `vr<C-j>` en visual, `.` tras `v…r<CR>`, la marca `^` tras `r<CR>`, `:norm r<C-v><CR>`, la sangría con tab con `et`, `3J` con una línea vacía, `` `] `` tras `gvy`, `<C-g>u` y `:normal! gv` dentro de `<C-o>`
+
+## Loop 269 · QA · 2026-12-28
+- Qué: la app salta los ejercicios y las animaciones de un tipo que no conoce, y lo avisa en la consola. Un nivel que se queda sin ninguno sigue en su lugar y pide recargar, también en la prueba para saltar su mundo.
+- Por qué: con la app instalada o la pestaña abierta desde antes de un tipo nuevo, el ejercicio no dibujaba dónde responder y la partida quedaba trabada.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 191, frontend: tests: 6813, backend: tests: 403. La prueba de pantalla falla sin el cambio. Una puerta ROJA antes de esta: la prueba nueva usaba una pista que otra del mismo archivo ya había dejado en memoria; ahora usa una propia. Puerta VERDE.
+- Rinde: borde
+- Revisión: subagente (`revisor-loop`), un hallazgo de fondo: al sacar niveles vacíos, los mundos de la pista no calzaban con los del mapa y la prueba para saltar uno evaluaba otro. Arreglado: los niveles quedan. Queda: el mapa cuenta también los ejercicios que se saltan.
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · medium, al primer intento no; revisión: subagente (opus) · high
+- Skills: error-handling (reserva): lo que se salta queda avisado; make-interfaces-feel-better (de turno) saltada: el cambio no toca lo que se ve.
+- Issues: ninguno
+- PR: #401
+- Siguiente: META: que `turno` no proponga lo que otra corrida ya tiene en curso.

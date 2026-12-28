@@ -13,6 +13,7 @@ import { loadDailyShare } from '../core/storage';
 import type { SyntaxId, Track } from '../core/types';
 import { hrefFor, useFullTrack, useFullTracks, useGame, useTrack } from '../state';
 import { Mascot, MascotSays, useMascotLine, type MascotMood } from '../ui/Mascot';
+import { NewerApp } from '../ui/NewerApp';
 import { ShareBox } from '../ui/Share';
 import { DailyCodeInvite, Player, type SessionItem } from './Player';
 
@@ -433,6 +434,7 @@ export function PlacementSession({ trackId, worldIndex }: { trackId: string; wor
       />
     );
   }
+  if (items.length === 0) return <NewerApp title={`Prueba para saltar «${world.title}»`} trackId={trackId} />;
   return (
     <Player
       key={`prueba-${trackId}-${worldIndex}`}
