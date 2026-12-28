@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 describe('lo que contesta el servidor', () => {
-  it('un 404 en JSON es del servidor, y su motivo llega a la pantalla', async () => {
+  it('un 404 en JSON es del servidor, y trae su motivo', async () => {
     answer(404, '{"error":"El servidor no conoce esta dirección."}', 'application/json');
     expect(await api.friends()).toMatchObject({ ok: false, offline: false, status: 404, errors: ['El servidor no conoce esta dirección.'] });
   });
