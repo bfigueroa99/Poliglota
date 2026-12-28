@@ -3776,3 +3776,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: #207
 - PR: #397
 - Siguiente: `d123456<Del>w` (la cuenta del operador se recorta a 9999 antes de borrar la cifra) e `i<C-o>3<Del><Esc>` (Vim vuelve a insertar); y lo que queda del «Siguiente» del Loop 264: el visual recién entrado sobre un tab, `]]`, `[[`, `gm`, `g'm`, `` g`m ``, `]'`, `['`, `[(`, `[{`, `==`, `gR<Esc>`, `!!<Esc>`, `vr<C-j>` en visual, `.` tras `v…r<CR>`, la marca `^` tras `r<CR>`, `:norm r<C-v><CR>`, la sangría con tab con `et`, `3J` con una línea vacía, `` `] `` tras `gvy`, `<C-g>u` y `:normal! gv` dentro de `<C-o>`
+
+## Loop 266 · JUEGO · 2026-12-28
+- Qué: toda la app dibuja el código como se escribe. JetBrains Mono juntaba `!=`, `=>`, `==` o `<=` en un solo signo; ahora lo evita una regla en `styles.css`, que reemplaza las tres locales de los Talleres, el Banco y el editor de programas.
+- Por qué: quien aprende veía `≠` y no sabía qué teclas tocar. Era el «Siguiente» del Loop 198.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 6809. E2e nueva (una guía, un nivel, un taller y la práctica): pasa, y sin la regla cae con 128 piezas en la guía. Puerta VERDE.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), nada bloqueaba; dos menores, arreglados (el comentario no decía que la regla toca también el texto corriente; el mensaje de la prueba con piezas SVG).
+- Modelos: contexto, puerta y cierre: comando; JUEGO: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: plain-language (reserva): el texto del PR parte por lo que cambia; ux-copy (de turno) saltada: el cambio no toca textos.
+- Issues: ninguno
+- PR: #398
+- Siguiente: BACKEND: un 404 y un 400 de `/api/` en JSON, para que la app no diga «sin conexión» con el servidor funcionando.
