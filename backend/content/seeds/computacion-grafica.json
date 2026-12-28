@@ -700,6 +700,31 @@
               "lineFeedback": {
                 "3": "Multiplicar por 4 es correcto, porque cada píxel ocupa 4 bytes: el error está en cómo se cuentan los píxeles anteriores."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`invert` tiene que invertir el color de cada píxel de un `ImageData` sin tocar su alfa. Con una imagen opaca, en `data` los colores salen invertidos, pero la imagen entera queda transparente. Arregla la línea con el error.",
+              "explain": "`getImageData` guarda 4 bytes por píxel: R, G, B y A. Con `i += 3`, las vueltas avanzan de a tres bytes y, entre todas, invierten cada byte, también los alfas: el 255 de una imagen opaca queda en 0. Con `i += 4`, cada vuelta parte en el rojo de un píxel e invierte sus tres colores, y el alfa (`i + 3`) no se toca.",
+              "hint": "¿Cuántos bytes ocupa cada píxel en `data`?",
+              "code": [
+                "function invert(imageData) {",
+                "  const data = imageData.data;",
+                "  for (let i = 0; i < data.length; i += 3) {",
+                "    data[i] = 255 - data[i];",
+                "    data[i + 1] = 255 - data[i + 1];",
+                "    data[i + 2] = 255 - data[i + 2];",
+                "  }",
+                "}"
+              ],
+              "answer": 2,
+              "answers": [
+                "for (let i = 0; i < data.length; i += 4) {",
+                "for (let i = 0; i < data.length; i = i + 4) {"
+              ],
+              "lineFeedback": {
+                "1": "`imageData.data` es el arreglo con los bytes de todos los píxeles: está bien.",
+                "3": "`255 - data[i]` invierte un canal: la cuenta está bien."
+              }
             }
           ]
         },
@@ -1980,6 +2005,34 @@
                 "1": "Restar `c` es correcto: lleva el punto a un sistema con `c` en el origen, que es donde `rotate` gira.",
                 "2": "Girar el punto ya trasladado es el paso correcto; el problema está en cómo se devuelve a su lugar."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`scaleAround` tiene que escalar `p` por `s` dejando fijo el punto `c`: `scaleAround({ x: 4, y: 6 }, { x: 2, y: 2 }, 2)` tiene que dar `{ x: 6, y: 10 }`, pero da `{ x: 4, y: 8 }`. Arregla la línea con el error.",
+              "explain": "Escalar multiplica respecto del origen. Por eso primero se lleva `c` al origen (`q = p - c`), se escala, y después hay que devolverlo sumando `c`. Sin esa suma, (2, 4) · 2 queda en (4, 8); con ella, en (6, 10).",
+              "hint": "Se llevó `c` al origen y se escaló. ¿Qué paso falta?",
+              "code": [
+                "// c queda fijo; lo demás se aleja de c o se acerca a él",
+                "function scaleAround(p, c, s) {",
+                "  const q = { x: p.x - c.x, y: p.y - c.y };",
+                "  return { x: q.x * s, y: q.y * s };",
+                "}"
+              ],
+              "answer": 3,
+              "answers": [
+                "return { x: q.x * s + c.x, y: q.y * s + c.y };",
+                "return { x: q.x * s + c.x, y: q.y * s + c.y }",
+                "return { x: c.x + q.x * s, y: c.y + q.y * s };",
+                "return { x: c.x + q.x * s, y: c.y + q.y * s }",
+                "return { x: c.x + s * q.x, y: c.y + s * q.y };",
+                "return { x: c.x + s * q.x, y: c.y + s * q.y }",
+                "return { x: s * q.x + c.x, y: s * q.y + c.y };",
+                "return { x: s * q.x + c.x, y: s * q.y + c.y }"
+              ],
+              "lineFeedback": {
+                "1": "La función recibe el punto, el centro y la escala: la firma está bien.",
+                "2": "Restar `c` lleva el centro al origen: es el primer paso, y está bien."
+              }
             }
           ]
         },
@@ -2880,6 +2933,33 @@
                 "1": "Evaluar la función de borde de cada lado, `a → b`, `b → c` y `c → a`, es lo correcto.",
                 "2": "Evaluar la función de borde de cada lado es lo correcto; el problema está en cómo se combinan los tres valores.",
                 "3": "Cerrar el triángulo con el borde `c → a` es lo correcto."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "En este z-buffer, `z` es la distancia a la cámara, y `plot` pinta un fragmento solo si su `z` es menor que la guardada en `zbuf` para ese píxel. Después de `clear()` no se pinta ningún triángulo: la imagen queda del color del cielo. Arregla la línea con el error.",
+              "explain": "Con `zbuf` en 0, toda distancia positiva es mayor que la guardada, y ningún fragmento pasa la prueba. Al limpiar, cada píxel tiene que quedar con la profundidad más lejana posible, `Infinity`: así el primer fragmento que llega siempre se pinta, y después solo los más cercanos.",
+              "hint": "¿Qué valor tiene que tener un píxel vacío para que cualquier fragmento quede más cerca?",
+              "code": [
+                "const zbuf = new Float32Array(width * height);",
+                "const frame = new Uint32Array(width * height);",
+                "function clear() {",
+                "  zbuf.fill(0);",
+                "  frame.fill(SKY);",
+                "}"
+              ],
+              "answer": 3,
+              "answers": [
+                "zbuf.fill(Infinity);",
+                "zbuf.fill(Infinity)",
+                "zbuf.fill(Number.POSITIVE_INFINITY);",
+                "zbuf.fill(Number.POSITIVE_INFINITY)",
+                "zbuf.fill(Number.MAX_VALUE);",
+                "zbuf.fill(Number.MAX_VALUE)"
+              ],
+              "lineFeedback": {
+                "0": "Un `Float32Array` guarda una profundidad por píxel: el tamaño está bien.",
+                "4": "Pintar el fondo del color del cielo al limpiar está bien."
               }
             }
           ]
@@ -4081,6 +4161,41 @@
               "lineFeedback": {
                 "2": "Rojo: interpola entre los rojos de los dos colores, es correcto.",
                 "3": "Verde: interpola entre los verdes de los dos colores, es correcto."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "El globo tiene que ir de `start` a `end` y crecer de 10 a 40 px en `duration` milisegundos, y quedarse así. Pero cuando pasa `duration`, sigue avanzando y creciendo. Arregla la línea con el error.",
+              "explain": "`lerp` se queda entre `a` y `b` solo con `t` entre 0 y 1. Pasado `duration`, `elapsed / duration` supera 1 y el movimiento sigue de largo: con `t = 1.5`, el globo mide 55 px. `Math.min(1, …)` deja `t` en 1 al terminar.",
+              "hint": "¿Cuánto vale `t` cuando `elapsed` es el doble de `duration`?",
+              "code": [
+                "const lerp = (a, b, t) => a + (b - a) * t;",
+                "function balloon(start, end, elapsed, duration) {",
+                "  const t = elapsed / duration;",
+                "  return {",
+                "    x: lerp(start, end, t),",
+                "    size: lerp(10, 40, t),",
+                "  };",
+                "}"
+              ],
+              "answer": 2,
+              "answers": [
+                "const t = Math.min(1, elapsed / duration);",
+                "const t = Math.min(1, elapsed / duration)",
+                "const t = Math.min(elapsed / duration, 1);",
+                "const t = Math.min(elapsed / duration, 1)",
+                "let t = Math.min(1, elapsed / duration);",
+                "let t = Math.min(1, elapsed / duration)",
+                "let t = Math.min(elapsed / duration, 1);",
+                "let t = Math.min(elapsed / duration, 1)",
+                "const t = Math.max(0, Math.min(1, elapsed / duration));",
+                "const t = Math.max(0, Math.min(1, elapsed / duration))",
+                "const t = Math.min(1, Math.max(0, elapsed / duration));",
+                "const t = Math.min(1, Math.max(0, elapsed / duration))"
+              ],
+              "lineFeedback": {
+                "0": "Es el `lerp` de siempre: con `t` entre 0 y 1, da un valor entre `a` y `b`.",
+                "5": "Crecer de 10 a 40 con el mismo `t` que el avance está bien."
               }
             }
           ]

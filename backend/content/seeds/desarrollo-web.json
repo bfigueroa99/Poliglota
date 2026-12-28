@@ -1020,6 +1020,36 @@
                 "2": "`repeat(3, 1fr)` es justo lo que se quiere: lo que falta es que el contenedor sea un grid.",
                 "3": "`gap` separa los elementos tanto en flex como en grid: está bien."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "En el escritorio la galería sale en tres columnas, como se quería, pero en el celular también salen tres, angostas. Arregla la línea con el error.",
+              "explain": "Con mobile first, el estilo sin media query es el del celular, y ahí va una sola columna: `grid-template-columns: 1fr`. El media query con `min-width: 900px` ya pone las tres columnas en las pantallas anchas.",
+              "hint": "En un celular de 360px no se cumple `min-width: 900px`. ¿Qué regla queda?",
+              "code": [
+                "/* Mobile first: una columna en el celular; tres desde 900px */",
+                ".galeria {",
+                "  display: grid;",
+                "  grid-template-columns: repeat(3, 1fr);",
+                "  gap: 8px;",
+                "}",
+                "@media (min-width: 900px) {",
+                "  .galeria { grid-template-columns: repeat(3, 1fr); }",
+                "}"
+              ],
+              "answer": 3,
+              "answers": [
+                "grid-template-columns: 1fr;",
+                "grid-template-columns: 1fr",
+                "grid-template-columns: repeat(1, 1fr);",
+                "grid-template-columns: repeat(1, 1fr)",
+                "grid-template-columns: 100%;",
+                "grid-template-columns: 100%"
+              ],
+              "lineFeedback": {
+                "2": "`display: grid` es lo que permite repartir en columnas: está bien.",
+                "6": "`min-width: 900px` está bien: desde 900px se aplica lo de adentro, y por eso el escritorio ya sale en tres columnas."
+              }
             }
           ]
         },
@@ -1624,6 +1654,74 @@
                 "1": "El clic fue sobre el `span`, y `event.target` apunta a ese elemento, no a su padre.",
                 "2": "`closest` no mira solo el elemento: sube por los ancestros y encuentra el `button`.",
                 "3": "`event.target` es el elemento tocado, no el que tiene el listener."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "La lista es `<ul id=\"tareas\">`, y cada tarea, un `<li>` con `<button class=\"borrar\"><span class=\"icono\">×</span> Borrar</button>`. Al tocar la palabra «Borrar», la tarea se borra, pero al tocar el ícono `×` no pasa nada. Arregla la línea con el error.",
+              "explain": "Al tocar el ícono, `event.target` es el `<span>`, no el botón, y `matches` solo revisa ese elemento. `closest('button.borrar')` sube desde lo tocado, empezando por él mismo, y encuentra el botón también desde el ícono.",
+              "hint": "Cuando tocas el ícono, ¿qué elemento es `event.target`?",
+              "code": [
+                "const lista = document.querySelector('#tareas');",
+                "lista.addEventListener('click', (event) => {",
+                "  if (!event.target.matches('button.borrar')) return;",
+                "  event.target.closest('li').remove();",
+                "});"
+              ],
+              "answer": 2,
+              "answers": [
+                "if (!event.target.closest('button.borrar')) return;",
+                "if (!event.target.closest('button.borrar')) return",
+                "if (!event.target.closest('button.borrar')) { return; }",
+                "if (!event.target.closest('button.borrar')) { return }",
+                "if (event.target.closest('button.borrar') === null) return;",
+                "if (event.target.closest('button.borrar') === null) return",
+                "if (event.target.closest('button.borrar') === null) { return; }",
+                "if (event.target.closest('button.borrar') === null) { return }",
+                "if (!event.target.closest(\"button.borrar\")) return;",
+                "if (!event.target.closest(\"button.borrar\")) return",
+                "if (!event.target.closest(\"button.borrar\")) { return; }",
+                "if (!event.target.closest(\"button.borrar\")) { return }",
+                "if (event.target.closest(\"button.borrar\") === null) return;",
+                "if (event.target.closest(\"button.borrar\") === null) return",
+                "if (event.target.closest(\"button.borrar\") === null) { return; }",
+                "if (event.target.closest(\"button.borrar\") === null) { return }",
+                "if (!event.target.closest(`button.borrar`)) return;",
+                "if (!event.target.closest(`button.borrar`)) return",
+                "if (!event.target.closest(`button.borrar`)) { return; }",
+                "if (!event.target.closest(`button.borrar`)) { return }",
+                "if (event.target.closest(`button.borrar`) === null) return;",
+                "if (event.target.closest(`button.borrar`) === null) return",
+                "if (event.target.closest(`button.borrar`) === null) { return; }",
+                "if (event.target.closest(`button.borrar`) === null) { return }",
+                "if (!event.target.closest('.borrar')) return;",
+                "if (!event.target.closest('.borrar')) return",
+                "if (!event.target.closest('.borrar')) { return; }",
+                "if (!event.target.closest('.borrar')) { return }",
+                "if (event.target.closest('.borrar') === null) return;",
+                "if (event.target.closest('.borrar') === null) return",
+                "if (event.target.closest('.borrar') === null) { return; }",
+                "if (event.target.closest('.borrar') === null) { return }",
+                "if (!event.target.closest(\".borrar\")) return;",
+                "if (!event.target.closest(\".borrar\")) return",
+                "if (!event.target.closest(\".borrar\")) { return; }",
+                "if (!event.target.closest(\".borrar\")) { return }",
+                "if (event.target.closest(\".borrar\") === null) return;",
+                "if (event.target.closest(\".borrar\") === null) return",
+                "if (event.target.closest(\".borrar\") === null) { return; }",
+                "if (event.target.closest(\".borrar\") === null) { return }",
+                "if (!event.target.closest(`.borrar`)) return;",
+                "if (!event.target.closest(`.borrar`)) return",
+                "if (!event.target.closest(`.borrar`)) { return; }",
+                "if (!event.target.closest(`.borrar`)) { return }",
+                "if (event.target.closest(`.borrar`) === null) return;",
+                "if (event.target.closest(`.borrar`) === null) return",
+                "if (event.target.closest(`.borrar`) === null) { return; }",
+                "if (event.target.closest(`.borrar`) === null) { return }"
+              ],
+              "lineFeedback": {
+                "1": "Un solo listener en la lista atiende los clics de todas las tareas: es la delegación, y está bien.",
+                "3": "`closest('li')` sube desde el ícono, o desde el botón, hasta su `<li>`: esta línea ya sirve para los dos."
               }
             }
           ]
@@ -2813,6 +2911,33 @@
                 "1": "El `catch` solo se ejecuta si la promesa se rechaza, y con un `500` se cumple: el servidor sí respondió.",
                 "2": "`res.ok` es `true` solo con un código 2xx; con `500` vale `false`.",
                 "3": "Siempre llega a alguno de los dos `console.log`."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`cargarPedido` tiene que lanzar un error con cualquier respuesta que no sea 2xx. Con un pedido que no existe, el servidor responde `404` con `{\"error\": \"no existe\"}`, y la función lo devuelve como si fuera el pedido. Arregla la línea con el error.",
+              "explain": "Un `404` es una respuesta, así que `fetch` no rechaza la promesa, y la condición solo atrapa el `500`. `res.ok` es `true` solo con un código 2xx: `if (!res.ok)` lanza el error con el `404`, con el `500` y con cualquier otro.",
+              "hint": "¿Qué propiedad de la respuesta es `true` solo con un código 2xx?",
+              "code": [
+                "async function cargarPedido(id) {",
+                "  const res = await fetch(`/api/pedidos/${id}`);",
+                "  if (res.status === 500) throw new Error(`HTTP ${res.status}`);",
+                "  return await res.json();",
+                "}"
+              ],
+              "answer": 2,
+              "answers": [
+                "if (!res.ok) throw new Error(`HTTP ${res.status}`);",
+                "if (!res.ok) throw new Error(`HTTP ${res.status}`)",
+                "if (res.ok === false) throw new Error(`HTTP ${res.status}`);",
+                "if (res.ok === false) throw new Error(`HTTP ${res.status}`)",
+                "if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`);",
+                "if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`)",
+                "if (res.status < 200 || res.status > 299) throw new Error(`HTTP ${res.status}`);",
+                "if (res.status < 200 || res.status > 299) throw new Error(`HTTP ${res.status}`)"
+              ],
+              "lineFeedback": {
+                "3": "`await res.json()` lee el cuerpo: está bien, una vez revisado el código de estado."
               }
             }
           ]
@@ -4277,6 +4402,29 @@
                 "1": "La caché no se llena sola: hay que guardar los archivos (en `install` o al interceptar peticiones).",
                 "2": "Justo para eso sirve el service worker: responde desde la caché sin red.",
                 "3": "Los tres archivos guardados están disponibles, no solo `/`."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Este service worker tiene que ir primero a la red y usar lo guardado solo cuando la red falla. Pero con conexión muestra los precios que se guardaron al instalar, no los de hoy, y lo que no se guardó no carga. Arregla la línea con el error.",
+              "explain": "`then` corre cuando la red **sí** respondió, y aquí descarta esa respuesta para buscar en la caché. Sin conexión, `fetch` falla, `then` no corre y tampoco se usa la caché. `catch` corre justo cuando `fetch` falla: ahí va la caché, de respaldo.",
+              "hint": "¿Qué método de la promesa corre solo cuando `fetch` falla?",
+              "code": [
+                "// sw.js: primero la red; si falla, la caché",
+                "self.addEventListener('fetch', (event) => {",
+                "  event.respondWith(",
+                "    fetch(event.request).then(() => caches.match(event.request))",
+                "  );",
+                "});"
+              ],
+              "answer": 3,
+              "answers": [
+                "fetch(event.request).catch(() => caches.match(event.request))",
+                "fetch(event.request).catch(() => caches.match(event.request)),"
+              ],
+              "lineFeedback": {
+                "1": "El evento `fetch` es el que intercepta cada petición: es el que corresponde.",
+                "2": "`event.respondWith` es lo que permite responder en lugar del navegador: está bien."
               }
             }
           ]

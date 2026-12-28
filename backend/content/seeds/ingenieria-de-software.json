@@ -650,6 +650,31 @@
                 "2": "Es cierta: el límite sirve justo para eso, para que nadie empiece trabajo nuevo con la columna llena.",
                 "4": "Es cierta: con el mismo ritmo de salida, menos tarjetas en curso significan menos espera para cada una."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "En este tablero Kanban, «En curso» tiene un límite de 3. Con 3 tarjetas en curso, `puedeEmpezar` tiene que dar `false`, pero da `true`, y el equipo empieza una cuarta. Arregla la línea con el error.",
+              "explain": "El límite es cuántas tarjetas caben en total. Con `<=`, una columna con 3 de 3 todavía deja empezar otra y queda con 4. Con `<`, solo se empieza cuando hay espacio: con 2 de 3 sí, con 3 de 3 no.",
+              "hint": "Si la columna ya tiene 3 tarjetas y el límite es 3, ¿cabe otra?",
+              "code": [
+                "type Columna = { nombre: string; limite: number; tarjetas: string[] };",
+                "function puedeEmpezar(columna: Columna): boolean {",
+                "  return columna.tarjetas.length <= columna.limite;",
+                "}",
+                "const enCurso: Columna = { nombre: \"En curso\", limite: 3, tarjetas: [\"A\", \"B\", \"C\"] };",
+                "console.log(puedeEmpezar(enCurso)); // tiene que dar false"
+              ],
+              "answer": 2,
+              "answers": [
+                "return columna.tarjetas.length < columna.limite;",
+                "return columna.tarjetas.length < columna.limite",
+                "return columna.limite > columna.tarjetas.length;",
+                "return columna.limite > columna.tarjetas.length"
+              ],
+              "lineFeedback": {
+                "0": "El tipo trae lo que hace falta: el límite y las tarjetas.",
+                "4": "Tres tarjetas con límite 3: es justo el caso que tiene que dar `false`."
+              }
             }
           ]
         },
@@ -2281,6 +2306,36 @@
                 "2": "La velocidad no tiene que ver: lo que cambia es el motivo de usarlos, no su costo.",
                 "3": "Se parecen por fuera, pero resuelven problemas distintos: uno salva una incompatibilidad y el otro permite elegir entre alternativas."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Facturación, bodega y puntos se suscriben al pago con `alPagar`, pero al pagar solo reacciona la última que se suscribió. Arregla la línea con el error.",
+              "explain": "El observador guarda una lista de suscriptores, y `pagar` avisa a todos. `this.oyentes = [oyente]` reemplaza la lista entera en cada suscripción, así que solo queda el último. `push` lo agrega a los que ya estaban.",
+              "hint": "Después de tres llamadas a `alPagar`, ¿cuántos oyentes quedan en la lista?",
+              "code": [
+                "class Pedido {",
+                "  private oyentes: Array<(p: Pedido) => void> = [];",
+                "  alPagar(oyente: (p: Pedido) => void): void {",
+                "    this.oyentes = [oyente];",
+                "  }",
+                "  pagar(): void {",
+                "    this.oyentes.forEach((oyente) => oyente(this));",
+                "  }",
+                "}"
+              ],
+              "answer": 3,
+              "answers": [
+                "this.oyentes.push(oyente);",
+                "this.oyentes.push(oyente)",
+                "this.oyentes = [...this.oyentes, oyente];",
+                "this.oyentes = [...this.oyentes, oyente]",
+                "this.oyentes = this.oyentes.concat(oyente);",
+                "this.oyentes = this.oyentes.concat(oyente)"
+              ],
+              "lineFeedback": {
+                "1": "Empezar con la lista vacía está bien.",
+                "6": "`forEach` avisa a cada oyente de la lista: lo que falla es que en la lista queda uno solo."
+              }
             }
           ]
         },
@@ -3387,6 +3442,32 @@
                 "1": "Que pase a la primera no la hace sobrante: protege un comportamiento. Lo que hay que averiguar es si de verdad lo detecta.",
                 "3": "Subirla de nivel la haría más lenta, pero no responde a si detecta o no el error."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "La regla es 10 % de descuento desde 50 000, y `montoDescuento` devuelve cuántos pesos se descuentan. `montoDescuento(60000)` tiene un error y devuelve `600` en vez de `6000`, pero esta prueba sigue en verde. Arregla la línea con el error.",
+              "explain": "`toBeGreaterThan(0)` pasa con `600`, con `6000` y con cualquier número positivo: ejecuta el código, pero no comprueba la regla. El 10 % de 60 000 es 6000, y con `toBe(6000)` la prueba se pone en rojo con el error.",
+              "hint": "¿Cuánto es el 10 % de 60 000?",
+              "code": [
+                "import { expect, test } from \"vitest\";",
+                "import { montoDescuento } from \"./descuento\";",
+                "test(\"10 % de descuento desde 50 000\", () => {",
+                "  const descuento = montoDescuento(60000);",
+                "  expect(descuento).toBeGreaterThan(0);",
+                "});"
+              ],
+              "answer": 4,
+              "answers": [
+                "expect(descuento).toBe(6000);",
+                "expect(descuento).toBe(6000)",
+                "expect(descuento).toEqual(6000);",
+                "expect(descuento).toEqual(6000)",
+                "expect(descuento).toStrictEqual(6000);",
+                "expect(descuento).toStrictEqual(6000)"
+              ],
+              "lineFeedback": {
+                "3": "60 000 está sobre el límite: es un buen caso para probar el descuento."
+              }
             }
           ]
         },
@@ -4321,6 +4402,33 @@
                 "0": "La prueba describe lo que el código debe seguir haciendo: si falla tras un refactor, el que cambió es el código.",
                 "1": "Acumular pasos sobre un rojo dificulta saber cuál lo causó: con el rojo, se vuelve al último verde.",
                 "3": "Borrar la prueba elimina la red de seguridad justo cuando avisa de un cambio de comportamiento."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Se refactorizó `puedeComprar` para darle nombre a la edad mínima, sin cambiar lo que hace. Pero ahora `puedeComprar(15, false)` da `true`, y antes daba `false`. Arregla la línea con el error.",
+              "explain": "Refactorizar no cambia lo que hace el código, y aquí el `&&` pasó a ser `||`: con `||` basta con no estar bloqueado, aunque tenga 15 años. Con `&&` vuelve a pedir las dos cosas, como antes.",
+              "hint": "Compara el operador de la línea de antes con el de ahora.",
+              "code": [
+                "// Antes: return edad >= 18 && !bloqueado;",
+                "const EDAD_MINIMA = 18;",
+                "function puedeComprar(edad: number, bloqueado: boolean): boolean {",
+                "  const esMayor = edad >= EDAD_MINIMA;",
+                "  return esMayor || !bloqueado;",
+                "}"
+              ],
+              "answer": 4,
+              "answers": [
+                "return esMayor && !bloqueado;",
+                "return esMayor && !bloqueado",
+                "return !bloqueado && esMayor;",
+                "return !bloqueado && esMayor",
+                "return edad >= EDAD_MINIMA && !bloqueado;",
+                "return edad >= EDAD_MINIMA && !bloqueado"
+              ],
+              "lineFeedback": {
+                "2": "La firma no cambió: recibe la edad y si está bloqueado, como antes.",
+                "3": "`edad >= EDAD_MINIMA` es lo mismo que `edad >= 18`: ese paso no cambió nada."
               }
             }
           ]
