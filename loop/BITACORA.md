@@ -3800,3 +3800,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: ninguno
 - PR: #399
 - Siguiente: QA: una app más vieja que el servidor salta los ejercicios que no conoce. Y que el ranking y la sincronización muestren el motivo que da el servidor.
+
+## Loop 267 · ISSUE · 2026-12-28
+- Qué: `[(`, `[{`, `])` y `]}` llevan al paréntesis o a la llave sin pareja, como Vim 9.1 (`nv_bracket_block` con `findmatchlimit`). Con cuenta, cada paso busca desde el anterior, y si se acaban vale el último que encontró. Solo fallan si no hay ninguno. Son exclusivos (con la regla de `:h exclusive-linewise`) y un salto, y ponen la columna deseada. Saltan lo mismo que `%` (comillas dobles, `'('`, líneas que siguen con `\`) y los escapados (`\(`). Valen con operador, en visual, en macros, con `:normal` y con `<C-o>`. Antes `[` y `]` no hacían nada, y la tecla siguiente movía por oraciones o párrafos: `fb[(` sobre `f(a, (b), c)` deja ahora [0,5] como Vim.
+- Por qué: #207, y el «Siguiente» del Loop 264 (`[(`, `[{`). Lo elegí con ICE entre lo que quedaba de ese «Siguiente». Lo demás queda para otra iteración.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 400, frontend: tests: 6809`.
+  - `loop.py vim --casos` (Vim 9.1, `ai et sw=4 backspace=indent,eol,start`), con el motor de `dev` y el de la rama en una prueba temporal de Vitest. 566 casos: 12 textos (é, emoji, tabs, comillas, `\(`) × cuentas × `d c y gU > dv dV v V <C-v>` × `.`, `u`, `p`, más 27 bordes hechos a mano. `dev` da 446 distintos y la rama 0. Otros 1500 al azar (comillas impares, `\` al final, `''`, `<C-o>`, `qq…@q`, `:norm`, `i<C-o>`, `` `] ``, marcas, `"-`, `"0`): `dev` da 1059 y la rama 0. En total, 1505 arreglados y 0 empeoran.
+  - 30 casos nuevos en `engine.test.ts`, todos de `loop.py vim`, y una prueba del parser. Con el `engine.ts` y el `text.ts` de `dev`, `28 failed | 3 passed` (los 3 son controles: `]}`` `` ``, `[(` sin nada que buscar y `[(x`).
+  - Puerta: `verificar: VERDE (141 s)` con `PUERTA VERDE · sello guardado`. Tras la revisión e integrar `origin/dev`, `verificar: VERDE (121 s)` con `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). `%` da lo mismo que en `dev` en 760 casos, los cuatro coinciden con Vim en 1046 con semillas nuevas, `[x`/`]x` mejora en 160 sin empeorar ninguno y el parseo no se traga teclas en 114. Tarda de 20 a 40 ms con 50 000 líneas, y ninguna `solution` cambia. Sin bloqueos. Un menor, arreglado: el comentario de `unmatchedBracket` decía «no se fija en los escapados», y los salta. Lo que vio de antes va al «Siguiente».
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, product-lens (su modo 4, ICE, para elegir del «Siguiente»: `[(` y compañía salieron con más impacto y certeza por esfuerzo que `gm`, que depende del ancho de la pantalla, y que `==`); saltadas ux-copy y motion-foundations (sin pantallas); saltada accessibility (sin pantallas)
+- Issues: #207
+- PR: #400
+- Siguiente: `['`, `]'`, `]m`, `]M`, `[[`, `]]`, `[]` y `][`, que el motor no tiene; `` v%%y`] `` desde dentro de `/* } ) */` (`void g() { /* } ) */ k(); }` desde (1,12): Vim [1,12], el motor [1,14]; ya pasaba en `dev`); y lo que queda del «Siguiente» del Loop 265: `d123456<Del>w`, `i<C-o>3<Del><Esc>`, el visual recién entrado sobre un tab, `gm`, `g'm`, `` g`m ``, `==`, `gR<Esc>`, `!!<Esc>`, `vr<C-j>` en visual, `.` tras `v…r<CR>`, la marca `^` tras `r<CR>`, `:norm r<C-v><CR>`, la sangría con tab con `et`, `3J` con una línea vacía, `` `] `` tras `gvy`, `<C-g>u` y `:normal! gv` dentro de `<C-o>`
