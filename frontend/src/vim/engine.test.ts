@@ -8270,7 +8270,11 @@ describe('`<Del>` en normal y en visual, comparado con Vim 9.1 (#207)', () => {
     ['abcd\nxyz', '"3<Del>p', 'bacd\nxyz', [0, 1]],
     ['abcd\nxyz', '"3<Del>"3p', 'bcd\nxyz', [0, 0]],
     ['abcd\nxyz', 'i<C-o><Del><Esc>', 'bcd\nxyz', [0, 0]],
-    ['abcd\nxyz', 'i<C-o>2<Del><Del>zz<Esc>', 'zzbcd\nxyz', [0, 1]],
+    ['abcd\nxyz', 'i<C-o>2<Del>x<Esc>', 'bcd\nxyz', [0, 0]],
+    ['abcdefgh ijk lmn opq\nxyz', 'A<C-o>2<Del><Del>q<Esc>', 'abcdefgh ijk lmn opq\nxyz', [0, 19]],
+    // Con seis cifras o más, la cuenta se recorta a 9999, pero `<Del>` igual borra la última cifra.
+    ['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nxyz', 'l123456<Del><Esc>', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nxyz', [0, 1]],
+    ['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nxyz', 'v123456<Del><Esc>', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nxyz', [0, 0]],
     ['abcd\nxyz', 'dv2<Del>l', 'cd\nxyz', [0, 0]],
     // Con un operador esperando su movimiento, lo cancela (controles: ya era así).
     ['abcd\nxyz', 'd<Del>', 'abcd\nxyz', [0, 0]],

@@ -315,8 +315,13 @@ function onlyPrefix(keys: string[]): boolean {
  */
 function countTail(keys: string[]): boolean {
   if (keys.length === 0 || !isDigit(keys[keys.length - 1])) return false;
-  const a = parseNormal([...keys, 'l']);
-  const b = parseNormal([...keys.slice(0, -1), 'l']);
+  // Se prueba con un `2` en lugar de todas las cifras del final: con seis o más, la cuenta entera y la que queda sin
+  // la última se recortan las dos a `MAX_COUNT` y no se distinguirían. No un `1`: tras un registro, las cuentas se
+  // multiplican (`3"a1` es 3, igual que `3"a`).
+  let j = keys.length;
+  while (j > 0 && isDigit(keys[j - 1])) j--;
+  const a = parseNormal([...keys.slice(0, j), '2', 'l']);
+  const b = parseNormal([...keys.slice(0, j), 'l']);
   if (typeof a === 'string' || typeof b === 'string') return false;
   return a.count !== b.count || a.opCount !== b.opCount;
 }
@@ -973,7 +978,8 @@ export class Vim {
       return;
     }
     if (this.inserting) this.restartEdit = null;
-    else if (this.mode === 'normal' && this.pending.length === 0) this.restartInsert();
+    // Borrar la única cifra de la cuenta (`i<C-o>2<Del>`) deja el comando sin empezar, pero todavía esperándolo.
+    else if (this.mode === 'normal' && this.pending.length === 0 && !this.countErased) this.restartInsert();
   }
 
   private dispatch(key: string): void {
@@ -1016,13 +1022,18 @@ export class Vim {
     return onlyPrefix(this.pending);
   }
 
+  /** La última tecla de normal fue un `<Del>` que solo borró una cifra de la cuenta. */
+  private countErased = false;
+
   private normalKey(typed: string): void {
     let key = typed;
     // `<Del>` borra la última cifra de la cuenta que se escribe (`23<Del>x` es `2x`, `d3<Del>w` es `dw`), como el bucle
     // de la cuenta de `normal_cmd` en Vim 9.1. Si no, sin un comando empezado, es `x` (`nv_abbrev`), con la cuenta pero
     // sin el registro: `"a<Del>` borra al registro sin nombre, y `.` lo repite igual.
+    this.countErased = false;
     if (key === 'Del' && countTail(this.pending)) {
       this.pending.pop();
+      this.countErased = true;
       return;
     }
     if (key === 'Del' && this.onlyPrefix()) {
