@@ -1132,6 +1132,32 @@
                 "2": "Cerrar un canal ya cerrado produce un pánico, y las demás goroutines no podrían seguir enviando.",
                 "3": "El `for range` solo termina cuando el canal se cierra: si nadie lo cierra, main se queda esperando y el programa se bloquea."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Muchas goroutines llaman a `Sumar` y el programa termina con «fatal error: all goroutines are asleep - deadlock!». Tiene que sumar 1 por llamada, de a una goroutine a la vez. Arregla la línea con el error.",
+              "explain": "El `defer` vuelve a tomar el candado al salir en vez de soltarlo: la primera llamada sale con el mutex tomado y las siguientes esperan para siempre. Lo que se difiere es `c.mu.Unlock()`.",
+              "hint": "Al salir de `Sumar`, ¿qué tiene que pasarle al mutex?",
+              "code": [
+                "type Contador struct {",
+                "\tmu sync.Mutex",
+                "\tn  int",
+                "}",
+                "",
+                "func (c *Contador) Sumar() {",
+                "\tc.mu.Lock()",
+                "\tdefer c.mu.Lock()",
+                "\tc.n++",
+                "}"
+              ],
+              "answer": 7,
+              "answers": [
+                "defer c.mu.Unlock()"
+              ],
+              "lineFeedback": {
+                "1": "El valor cero de un `sync.Mutex` es un candado abierto, listo para usar: así se declara.",
+                "8": "`c.n++` es la sección crítica: va mientras se tiene el candado."
+              }
             }
           ]
         },
@@ -2391,6 +2417,34 @@
                 "1": "La causalidad exige marca estrictamente menor para la causa.",
                 "2": "Lo mismo en el otro sentido: la causa tiene una marca menor que el efecto.",
                 "3": "Lamport no mide tiempo real: dos eventos con la misma marca pudieron ocurrir con segundos de diferencia."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tras dos eventos locales (marcas 1 y 2), `Recibir(1)` devuelve 2: la recepción queda con la misma marca que el evento anterior. Tiene que devolver 3. Arregla la línea con el error.",
+              "explain": "Recibir también es un evento: el contador pasa a `max(propio, recibido) + 1`. Sin el `+ 1`, la recepción repite la marca del último evento. `max` es una función de Go desde la versión 1.21.",
+              "hint": "La regla de recibir tiene dos partes: tomar el mayor y algo más.",
+              "code": [
+                "type Lamport struct{ t int }",
+                "func (l *Lamport) Evento() int {",
+                "\tl.t++",
+                "\treturn l.t",
+                "}",
+                "func (l *Lamport) Recibir(marca int) int {",
+                "\tl.t = max(l.t, marca)",
+                "\treturn l.t",
+                "}"
+              ],
+              "answer": 6,
+              "answers": [
+                "l.t = max(l.t, marca) + 1",
+                "l.t = max(marca, l.t) + 1",
+                "l.t = 1 + max(l.t, marca)",
+                "l.t = 1 + max(marca, l.t)"
+              ],
+              "lineFeedback": {
+                "2": "Sumar 1 antes de cada evento local es la primera regla: está bien.",
+                "7": "Devolver la marca que quedó guardada es correcto."
               }
             }
           ]
@@ -3664,6 +3718,32 @@
                 "3",
                 "tres"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "En un anillo de hash consistente con las máquinas en 20, 55 y 80, `maquinaDe(anillo, 30)` da 55, bien, pero `maquinaDe(anillo, 55)` da 80: una clave que cae justo en una máquina tiene que ir a esa. Arregla la línea con el error.",
+              "explain": "Con `>`, la máquina que está justo en la posición de la clave se salta y la clave va a la siguiente. Con `m >= clave`, la clave 55 va a la máquina en 55, y la 30 sigue yendo a la primera que encuentra avanzando.",
+              "hint": "¿Qué comparación incluye a la máquina que está justo en la posición de la clave?",
+              "code": [
+                "// anillo: las posiciones de las máquinas, de menor a mayor",
+                "func maquinaDe(anillo []int, clave int) int {",
+                "\tfor _, m := range anillo {",
+                "\t\tif m > clave {",
+                "\t\t\treturn m",
+                "\t\t}",
+                "\t}",
+                "\treturn anillo[0] // pasó la última: vuelve al inicio",
+                "}"
+              ],
+              "answer": 3,
+              "answers": [
+                "if m >= clave {",
+                "if clave <= m {"
+              ],
+              "lineFeedback": {
+                "2": "Recorrer las máquinas de menor a mayor es avanzar por el anillo: está bien.",
+                "7": "Está bien: una clave más allá de la última máquina da la vuelta y va a la primera."
+              }
             }
           ]
         },
@@ -4298,6 +4378,31 @@
                 "1": "Si los dos eligieran, habría dos líderes: es el split brain que el quórum evita.",
                 "2": "El líder viejo no puede comprometer nada: necesita 4 máquinas y solo tiene 3.",
                 "3": "Los dos grupos son del mismo tamaño y ninguno se apaga: simplemente esperan."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`mayoria(4)` tiene que dar 3 y `mayoria(5)` también 3, pero dan 2. Arregla la línea con el error.",
+              "explain": "La mitad no basta: dos grupos de 2 en un clúster de 4 podrían decidir cosas distintas. La mayoría es más de la mitad, `n/2 + 1` con división entera: 3 para 4 y para 5.",
+              "hint": "Una mayoría es *más* de la mitad.",
+              "code": [
+                "func toleradas(n int) int {",
+                "\treturn (n - 1) / 2",
+                "}",
+                "",
+                "func mayoria(n int) int {",
+                "\treturn n / 2",
+                "}"
+              ],
+              "answer": 5,
+              "answers": [
+                "return n/2 + 1",
+                "return 1 + n/2",
+                "return (n + 2) / 2",
+                "return n - toleradas(n)"
+              ],
+              "lineFeedback": {
+                "1": "`(n - 1) / 2` es lo que tolera el clúster: 1 caída con 4 máquinas y 2 con 5. Está bien."
               }
             }
           ]
