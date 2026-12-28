@@ -7,6 +7,7 @@ import { TrackBadge } from '../ui/common';
 import { focusSection, guideLevelSection } from '../ui/focus';
 import { Inline, Markdown } from '../ui/Markdown';
 import { LessonDemo } from '../ui/demo/LessonDemo';
+import { ListenButton } from '../ui/Listen';
 import { Mascot } from '../ui/Mascot';
 
 export function Guide({ trackId, worldIndex, levelId }: { trackId: string; worldIndex: number; levelId?: string }) {
@@ -65,6 +66,7 @@ export function Guide({ trackId, worldIndex, levelId }: { trackId: string; world
               {l.title}
               {done && <span className="pill done">Terminado</span>}
             </h2>
+            <ListenButton source={l.lesson} title={l.title} />
             <article className="card lesson">
               {l.demo && <LessonDemo demo={l.demo} syntax={track.syntax} />}
               <Markdown source={l.lesson} syntax={track.syntax} />

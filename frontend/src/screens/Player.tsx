@@ -59,6 +59,7 @@ import { CodeBlock } from '../ui/Code';
 import { Bolt, Confetti, Flame, Hearts, MasteryMeter, ProgressBar, Stars, TrackBadge } from '../ui/common';
 import { LessonDemo } from '../ui/demo/LessonDemo';
 import { AchievementIcon, Glyph, Medal } from '../ui/Icons';
+import { ListenButton } from '../ui/Listen';
 import { Inline, Markdown } from '../ui/Markdown';
 import { Mascot, MascotSays, useMascotLine, type MascotMood } from '../ui/Mascot';
 import { plural } from '../ui/plural';
@@ -878,6 +879,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
           {spec.round && <> · Ronda 1 de {MASTERY_MAX}</>}
         </p>
         <h1>{spec.title}</h1>
+        <ListenButton source={spec.lesson.markdown} />
         <article className="card lesson">
           {spec.lesson.demo && <LessonDemo demo={spec.lesson.demo} syntax={spec.lesson.syntax} />}
           <Markdown source={spec.lesson.markdown} syntax={spec.lesson.syntax} />

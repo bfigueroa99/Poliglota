@@ -3997,3 +3997,39 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #410 (queda abierto para las tandas siguientes)
 - PR: #424
 - Siguiente: ISSUE #410, la tanda siguiente: Sistemas embebidos y Arquitectura (C) y Bases de datos (SQL). Menores de la revisión: en el perceptrón `lr = -0.1` también «arregla»; scrypt con `n=2**14` queda bajo lo que pide OWASP; `mcd-y-primos` no tiene un `bug` de Euclides antes de su `fix`.
+
+## Loop 283 · ISSUE · 2026-12-28
+- Qué: #411, «Escuchar» la lección. Se agrega un botón «Escuchar» / «Detener» en la lección del nivel (`screens/Player.tsx`) y otro por nivel en la guía del mundo (`screens/Guide.tsx`). La lectura la hace `ui/Listen.tsx`, que habla con `speechSynthesis` y lee un trozo por bloque. No lee el código: en su lugar dice «Ejemplo de código». Las teclas se dicen separadas y por su nombre. Un `role="status"` anuncia cuándo empieza y cuándo se detiene la lectura. La voz la elige `core/speech.ts` (`pickSpanishVoice`):
+  - Solo usa voces que el navegador marca como del dispositivo (`localService`).
+  - Prefiere la del idioma del sistema; si no hay, sigue el orden es-CL, es-419, es-US, es-MX, las demás de América y es-ES.
+  - La lectura se calla con «Detener», al tocar otro botón, al pasar a los ejercicios y al salir de la pantalla. Al cambiar de pestaña sigue sonando.
+  - Si `speak` falla, cancela toda la lectura.
+  - El README («Ajustes de lectura») explica en qué casos no aparece el botón, lo de Android y que la voz puede pisarse con un lector de pantalla.
+- Por qué: #411, pedido del dueño (cuarta pasada de Falcon). Elegí este issue y no otra tanda de #410 porque las dos iteraciones anteriores ya fueron de #410.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 403, frontend: tests: 6957.
+  - `src/core/speech.test.ts` (8) y `src/screens/Escuchar.test.tsx` (12): `Tests 19 passed (19)` en la última corrida conjunta. Usan un `speechSynthesis` simulado que, como Chrome, avisa después los errores de lo cancelado. Varias de esas pruebas pasan axe.
+  - Las pruebas se vieron fallar antes del arreglo:
+    - Sin el módulo, falla la carga.
+    - Sin el `cancel` al desmontar, fallan 2.
+    - Comprobando el dueño en vez de la lectura, falla la del aviso tardío.
+    - Con un `speak` que tira error, fallaba con «Unable to find … "Escuchar la lección"».
+    - Antes del arreglo de la revisión salía «aaEscape» y la región de estado no existía.
+  - Volcado de `lessonSpeechParts` sobre todas las semillas (5262 trozos): no quedan teclas pegadas ni nombres repetidos. Los signos sueltos que quedan vienen del código en línea.
+  - En Chromium, con `vite preview` en el puerto 5471, a 390 px y con voces simuladas: el botón mide 44 px, se activa con Enter y lee en es-CL. Sin simular, Chromium headless tiene `speechSynthesis` pero 0 voces, así que el botón no aparece.
+  - `loop.py puerta`: VERDE (124 s) y, tras la revisión, VERDE (129 s).
+  - E2E completa con flock: primero `150 passed` y 1 falla de `e2e/django/examen.e2e.ts` («No encuentro el ejercicio de la consigna «¿Qué imprime?»»). Aislada ×4, pasó 3 y falló 1; el revisor la vio fallar 1 de 5 en `dev`. Tras la revisión, `151 passed (3.4m)`.
+  - `dev` no avanzó, así que no hubo que integrar.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin bloqueos: que no quede sonando, el cambio entre botones, `pickSpanishVoice`, axe y 5 mutaciones salieron bien. Se arregló:
+  1. Las teclas pegadas («aaEscape», «f,,», «retroceso (retroceso)») y los signos sin nombre. Ahora cada tecla va entre espacios, se nombran los signos y no se repite el nombre que ya viene entre paréntesis; el código en línea queda intacto. Se descartó decir «mayúscula», porque en mecanografía [[F]] es la tecla F.
+  2. El README prometía de más: ahora dice que usa la marca del navegador y aclara lo de Android y los casos en que no aparece.
+  3. Se agregó el aviso `aria-live` y la línea sobre el lector de pantalla, y se decidió que al cambiar de pestaña la lectura sigue.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: test-driven-development (pruebas primero, vistas fallar); accessibility-review (botón de 44 px, nombre que contiene lo visible, teclado, axe, aviso al lector); cazar-bugs (de turno), sobre el diff: el `speak` que lanza error dejaba el botón en «Detener» sin sonido (arreglado, con su prueba), y el aviso tardío de lo cancelado (con su prueba).
+- Issues: Refs #411
+- PR: #425
+- Siguiente: QA: `e2e/django/examen.e2e.ts:91` falla 1 de cada 5 veces en `dev`; parece que lee la consigna antes de que el ejercicio siguiente termine de dibujarse. Menores de #411:
+  - Si las voces cambian durante la lectura, el botón desaparece mientras habla.
+  - El código en línea se lee tal cual («^», «:=»).
+  - Hay trozos de más de 500 caracteres (se podrían partir por oración).
+  - En Vim, «A» suena igual que «a».

@@ -6929,6 +6929,11 @@ h2[tabindex='-1']:focus,
   margin-top: 28px;
 }
 
+/* «Escuchar» la lección (ui/Listen.tsx): entre el título y la lección, sin tapar nada. */
+.listen-btn {
+  margin: 0 0 12px;
+}
+
 .guide-level h2 {
   display: flex;
   flex-wrap: wrap;
