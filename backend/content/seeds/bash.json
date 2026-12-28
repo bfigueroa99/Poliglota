@@ -2252,7 +2252,7 @@
               "code": "saludo=\"hola    mundo\"\necho $saludo",
               "options": [
                 "hola mundo",
-                "hola    mundo",
+                "hola    mundo, con los cuatro espacios",
                 "$saludo",
                 "hola"
               ],
