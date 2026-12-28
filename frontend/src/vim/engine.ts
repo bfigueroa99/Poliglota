@@ -691,6 +691,11 @@ export class Vim {
    * (como Vim antes de `u_save`): `:d` a la primera línea del rango, `:s` a la columna 0 de la primera que cambia.
    */
   private exUndoAt: Pos | null = null;
+  /**
+   * La primera línea que guardó un `J` (`u_save` de `do_join` desde ahí) para el próximo paso de deshacer: aunque quede
+   * igual (unir líneas vacías), `<C-r>` vuelve al cursor de antes del `J` si cae en ella, como `u_undoredo`.
+   */
+  private joinFrom: number | null = null;
   /** La última sustitución, para `&`, `g&` y `:s` sin patrón. */
   private lastSub: { pattern: string; replacement: string; flags: string } | null = null;
   /** El reemplazo de la última sustitución, ya sin sus `~`: lo que vale un `~` en la que sigue. */
@@ -3007,6 +3012,7 @@ export class Vim {
     // tras una línea vacía se pone aunque la línea ya termine en espacio (`3J` en «a ␣», «», «b» da «a␣␣b»). Y su
     // blanco es solo el espacio y el tab: un espacio duro o un `\f` ni se quitan ni evitan el espacio (#207).
     let end = this.lines[this.row].slice(-1);
+    this.joinFrom = Math.min(this.joinFrom ?? this.row, this.row);
     for (let i = 1; i < n && this.row < this.last; i++) {
       const cur = this.lines[this.row];
       const nxt = raw ? this.lines[this.row + 1] : this.lines[this.row + 1].replace(/^[ \t]+/, '');
@@ -3494,6 +3500,10 @@ export class Vim {
   private pushUndo(s: Snapshot): void {
     if (this.unkept) this.unkept = false;
     else this.keepChanged(s);
+    if (this.joinFrom !== null) {
+      s.from = Math.min(s.from ?? this.joinFrom, this.joinFrom);
+      this.joinFrom = null;
+    }
     // Como `u_savecommon` de Vim, el paso guarda la última selección de antes del cambio (antes de que la corriera).
     if (s.visual === undefined) s.visual = this.visualBeforeChange !== undefined ? this.visualBeforeChange : this.lastVisual;
     this.visualBeforeChange = undefined;
@@ -6026,10 +6036,15 @@ export class Vim {
     this.undoStack.splice(depth);
     if (this.mode !== 'normal') return;
     // Como en Vim, el cursor que guarda el paso es el del primer cambio de adentro (`:2norm Ax` lo deja al final de la 2).
+    // Y la primera línea que guardó ese cambio (`:normal 3J` en líneas vacías): `<C-r>` vuelve ahí. Vim mira todas las
+    // entradas del bloque y se queda con la de más arriba; tomar la del primero es una aproximación (`:normal GxggJ`
+    // sobre «a».. «e» sigue distinto).
     const at = first?.cursor ?? exUndoAt;
-    if (!sameLines(before.lines, this.lines)) this.pushUndo(at ? { ...before, cursor: at } : before);
+    const step: Snapshot = at ? { ...before, cursor: at } : before;
+    if (first?.from !== undefined) step.from = first.from;
+    if (!sameLines(before.lines, this.lines)) this.pushUndo(step);
     // Cambiar algo por lo mismo (`:s/a/a/`, `:sort` de lo que ya estaba en orden) también deja su paso.
-    else if (at) this.pushUndo({ ...before, cursor: at });
+    else if (at) this.pushUndo(step);
   }
 
   private parseAddress(s: string, i: number): [number | null, number] {

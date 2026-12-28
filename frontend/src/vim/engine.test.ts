@@ -1073,6 +1073,44 @@ describe('borrar, cambiar y copiar', () => {
     }
   });
 
+  it('rehacer un J que une líneas vacías vuelve a la línea donde se unió, como u_undoredo (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. `u_save` guarda desde la línea del `J`, así que `<C-r>` vuelve al cursor de
+    // antes del cambio aunque esa línea quede igual: antes el motor buscaba la primera línea distinta y caía más abajo.
+    const cases: [string, string, string, Pos][] = [
+      ['\n\n\n', '3Ju<C-r>', '\n', [0, 0]],
+      ['\n\n\n', 'VjjJu<C-r>', '\n', [0, 0]],
+      ['a\n\n\n', '3Ju<C-r>', 'a\n', [0, 0]],
+      ['a\n\n\n', 'VjjJu<C-r>', 'a\n', [0, 0]],
+      ['\n\n\n', 'Ju<C-r>', '\n\n', [0, 0]],
+      ['\n\n\n', 'gJgJu<C-r>', '\n', [0, 0]],
+      ['\n\n\n', ':1,3j<CR>u<C-r>', '\n', [0, 0]],
+      ['\n\n\n', 'Vjj:j<CR>u<C-r>', '\n', [0, 0]],
+      ['\n\n\n\n', 'j3Ju<C-r>', '\n\n', [1, 0]],
+      ['x\n\n\n\n', 'j3Ju<C-r>', 'x\n\n', [1, 0]],
+      ['\n\n\n\n\n', 'jj3Jggu<C-r>', '\n\n\n', [2, 0]],
+      // Dentro de `:normal`, de una macro o de insertar, igual.
+      ['\n\n\n', ':normal 3J<CR>u<C-r>', '\n', [0, 0]],
+      ['a\n\n\n\nb', ':%normal J<CR>u<C-r>', 'a\n\nb', [0, 0]],
+      ['\n\n\n\n\n', 'qqJq@qu<C-r>', '\n\n\n', [0, 0]],
+      ['\n\n\n', 'i<C-o>3J<Esc>u<C-r>', '\n', [0, 0]],
+      ['\n\n\n\n\n', ':g/^$/j<CR>u<C-r>', '\n\n', [0, 0]],
+      // La columna es la del cursor de antes del `J`, y moverse antes de `u` no cambia nada.
+      ['ab\n\n\n', '$3Ju<C-r>', 'ab\n', [0, 1]],
+      ['ab\n\n\n', '$3Juu<C-r>', 'ab\n', [0, 1]],
+      ['  a\n\n\n', 'l3Ju<C-r>', '  a\n', [0, 1]],
+      ['\n\n\n', '3Jjku<C-r>', '\n', [0, 0]],
+      ['\n\n\n', '3JGu<C-r>', '\n', [0, 0]],
+      // Lo que ya coincidía: la línea del `J` cambia, o el último `J` vacía el texto.
+      ['a\n\n\nb', '3Ju<C-r>', 'a\nb', [0, 0]],
+      ['\n\n\n', '3J.u<C-r>', '', [0, 0]],
+      ['\n\n\n', ':%s/\\n//<CR>u<C-r>', '', [0, 0]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([JSON.stringify(text), keys, v.text, v.cursor, v.mode]).toEqual([JSON.stringify(text), keys, out, cursor, 'normal']);
+    }
+  });
+
   it('Ctrl-a y Ctrl-x suman y restan', () => {
     expect(run('x = 41;', '<C-a>').text).toBe('x = 42;');
     expect(run('x = 41;', '10<C-x>').text).toBe('x = 31;');
