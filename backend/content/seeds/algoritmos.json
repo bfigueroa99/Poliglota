@@ -1073,6 +1073,34 @@
                 "9": "Descartar la derecha con `mid - 1` es correcto.",
                 "10": "Devolver -1 al agotar el rango está bien."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`binary_search([1, 3], 0)` tiene que devolver -1, pero no termina nunca. Arregla la línea con el error.",
+              "explain": "Con `hi = mid`, el `mid` que ya se revisó sigue dentro del rango: cuando quedan `lo` y `hi` en 0, `mid` vale 0 una y otra vez y el rango no se achica. Como `items[mid]` ya se descartó, el nuevo extremo es `mid - 1`, igual que `lo` avanza a `mid + 1`.",
+              "hint": "¿`items[mid]` puede ser todavía la respuesta cuando es mayor que `target`?",
+              "code": [
+                "def binary_search(items, target):",
+                "    lo, hi = 0, len(items) - 1",
+                "    while lo <= hi:",
+                "        mid = (lo + hi) // 2",
+                "        if items[mid] == target:",
+                "            return mid",
+                "        if items[mid] < target:",
+                "            lo = mid + 1",
+                "        else:",
+                "            hi = mid",
+                "    return -1"
+              ],
+              "answer": 9,
+              "answers": [
+                "hi = mid - 1"
+              ],
+              "lineFeedback": {
+                "2": "`<=` está bien: con un solo candidato (`lo == hi`) todavía hay que revisarlo.",
+                "3": "`//` redondea hacia abajo, y eso está bien: `mid` siempre cae entre `lo` y `hi`.",
+                "7": "Está bien: si `items[mid]` es menor, `mid` no es la respuesta y se busca a su derecha."
+              }
             }
           ]
         },
@@ -1710,6 +1738,32 @@
                 "499,500",
                 "499 500"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "`contar` tiene que dar 3 con la lista `7 → 3 → 9` y 0 con la lista vacía (`None`), pero da 2, y con la vacía lanza `AttributeError`. Arregla la línea con el error.",
+              "explain": "La condición mira si hay un nodo **después** del actual, así que el último no se cuenta, y con la lista vacía `nodo` es `None` y `None.siguiente` falla. Hay que seguir mientras el nodo actual exista: `while nodo is not None:`.",
+              "hint": "¿Qué tiene que existir para contar un nodo más: el actual o el siguiente?",
+              "code": [
+                "def contar(cabeza):",
+                "    n = 0",
+                "    nodo = cabeza",
+                "    while nodo.siguiente is not None:",
+                "        n += 1",
+                "        nodo = nodo.siguiente",
+                "    return n"
+              ],
+              "answer": 3,
+              "answers": [
+                "while nodo is not None:",
+                "while nodo:",
+                "while nodo != None:",
+                "while not nodo is None:"
+              ],
+              "lineFeedback": {
+                "1": "Empezar en 0 está bien: la lista vacía no tiene nodos.",
+                "5": "Avanzar al siguiente está bien: es como se recorre una lista enlazada."
+              }
             }
           ]
         },
@@ -3101,6 +3155,27 @@
                 "1": "El orden de las líneas no cambia cuántas llamadas esperan a la vez: sigue habiendo una por elemento.",
                 "2": "Un caso base extra corta un nivel antes, pero la profundidad sigue creciendo con el largo de la lista.",
                 "3": "Evita copiar la lista (y eso ayuda en memoria y tiempo), pero cada elemento sigue siendo una llamada apilada."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`power(2, 5)` tiene que devolver 32, pero termina en `RecursionError`. Arregla la línea con el error.",
+              "explain": "La llamada recursiva repite el mismo `exp`, así que nunca llega al caso base. Cada llamada tiene que acercarse a él: `base * power(base, exp - 1)`, porque 2⁵ = 2 · 2⁴.",
+              "hint": "¿Qué tiene que cambiar entre una llamada y la siguiente para llegar a `exp == 0`?",
+              "code": [
+                "def power(base, exp):",
+                "    if exp == 0:",
+                "        return 1",
+                "    return base * power(base, exp)"
+              ],
+              "answer": 3,
+              "answers": [
+                "return base * power(base, exp - 1)",
+                "return power(base, exp - 1) * base"
+              ],
+              "lineFeedback": {
+                "1": "El caso base está bien: cualquier número elevado a 0 da 1.",
+                "2": "Devolver 1 en el caso base está bien: es el neutro de la multiplicación."
               }
             }
           ]
@@ -4712,6 +4787,30 @@
                 "1": "Visitar los 15 pasaría en un árbol degenerado, que es una lista. En uno balanceado cada paso descarta medio subárbol.",
                 "2": "8 es la cantidad de hojas, no el largo de un camino. Una búsqueda solo recorre un camino de la raíz hacia abajo.",
                 "3": "3 es la altura contando aristas. Los nodos del camino son uno más: 4, contando la raíz."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "En el árbol de raíz 8, con hijos 3 y 10 y hojas 1, 6 y 14, `contains(root, 14)` tiene que dar `True`, pero da `False`. Arregla la línea con el error.",
+              "explain": "En un ABB, lo mayor que la clave del nodo está en el subárbol derecho. La última línea, la de las claves mayores, baja por la izquierda, así que nunca encuentra 10 ni 14. Tiene que ser `contains(node.right, key)`.",
+              "hint": "Si `key` es mayor que `node.key`, ¿en qué subárbol puede estar?",
+              "code": [
+                "def contains(node, key):",
+                "    if node is None:",
+                "        return False",
+                "    if key == node.key:",
+                "        return True",
+                "    if key < node.key:",
+                "        return contains(node.left, key)",
+                "    return contains(node.left, key)"
+              ],
+              "answer": 7,
+              "answers": [
+                "return contains(node.right, key)"
+              ],
+              "lineFeedback": {
+                "1": "Está bien: llegar a un lugar vacío quiere decir que la clave no está.",
+                "6": "Está bien: lo menor que la clave del nodo está a su izquierda."
               }
             }
           ]
@@ -6794,6 +6893,32 @@
                 "1": "Recorrer cada texto una vez no alcanza: hay que llenar una casilla por cada pareja (posición del primero, posición del segundo).",
                 "2": "Esa sería la cuenta sin memoización. Guardar cada subproblema evita repetirlos y baja el costo a polinomial.",
                 "3": "También depende del otro texto: la tabla tiene una columna por cada carácter de este."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`min_coins(6, [1, 3, 4])` tiene que devolver 2 (3 + 3), pero devuelve 0. Arregla la línea con el error.",
+              "explain": "`best[a - c]` es lo mínimo para lo que queda después de usar la moneda `c`, pero esa moneda también cuenta: falta el `+ 1`. Sin él, todo se copia de `best[0]`, que es 0. Con `best[a - c] + 1`, `best[6]` sale de `best[3] + 1 = 2`.",
+              "hint": "Al usar la moneda `c`, ¿cuántas monedas suma eso a la respuesta de `a - c`?",
+              "code": [
+                "def min_coins(amount, coins):",
+                "    best = [0] + [float(\"inf\")] * amount",
+                "    for a in range(1, amount + 1):",
+                "        for c in coins:",
+                "            if c <= a:",
+                "                best[a] = min(best[a], best[a - c])",
+                "    return best[amount]"
+              ],
+              "answer": 5,
+              "answers": [
+                "best[a] = min(best[a], best[a - c] + 1)",
+                "best[a] = min(best[a], 1 + best[a - c])",
+                "best[a] = min(best[a - c] + 1, best[a])",
+                "best[a] = min(1 + best[a - c], best[a])"
+              ],
+              "lineFeedback": {
+                "1": "La tabla está bien: 0 monedas para el monto 0, e infinito como «todavía no se sabe» para el resto.",
+                "4": "Está bien: una moneda más grande que el monto no se puede usar."
               }
             }
           ]
