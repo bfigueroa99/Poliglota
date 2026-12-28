@@ -55,7 +55,8 @@
 }
 
 /* El código se lee como se escribe. JetBrains Mono junta `==`, `!=`, `=>` o `<=` en un solo signo, y quien aprende no
-   sabría qué teclas son. Va aquí, y con !important, porque cada `font:` abreviado devuelve las ligaduras a lo normal. */
+   sabría qué teclas son. Va aquí, y con !important, porque cada `font:` abreviado devuelve las ligaduras a lo normal.
+   También las quita del texto corriente, donde casi no se notan. */
 *,
 *::before,
 *::after {

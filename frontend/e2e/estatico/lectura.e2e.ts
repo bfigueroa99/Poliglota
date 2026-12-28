@@ -575,7 +575,7 @@ test('el código se dibuja como se escribe: ninguna pieza junta `!=` ni `=>` en 
   const conLigaduras = () =>
     page.locator('main').evaluate((main) => {
       const piezas = [...main.querySelectorAll('*')].filter((e) => getComputedStyle(e).fontFamily.includes('JetBrains'));
-      return { piezas: piezas.length, mal: piezas.filter((e) => getComputedStyle(e).fontVariantLigatures !== 'none').map((e) => e.className || e.tagName) };
+      return { piezas: piezas.length, mal: piezas.filter((e) => getComputedStyle(e).fontVariantLigatures !== 'none').map((e) => e.getAttribute('class') || e.tagName) };
     });
   for (const [ruta, titulo] of [
     ['guia-javascript--0', pista('javascript').worlds[0].title],
