@@ -1671,7 +1671,8 @@ function ExamResults({ spec, exam, result, right, total, seconds, byWorld }: {
   const passed = counted && right >= exam.pass;
   const line = useMascotLine(passed ? 'celebra' : 'pruebaFallida', `examen|${exam.trackId}|${result.progress.xp}`);
   const wrong = total - right;
-  // Reprobado, el mundo más flojo (el primero del desglose) lleva a su práctica, la del final del mundo en el mapa.
+  // Sin aprobar (también un intento que no contó: igual sirve saber qué repasar), el mundo más flojo (el primero del
+  // desglose) lleva a su práctica, la del final del mundo en el mapa.
   const weakest = !passed && byWorld[0] && byWorld[0].right < byWorld[0].total ? byWorld[0] : null;
   const title = !counted ? 'Este intento no cuenta' : passed ? '¡Aprobaste el examen!' : 'Esta vez no alcanzó';
   const text = !counted

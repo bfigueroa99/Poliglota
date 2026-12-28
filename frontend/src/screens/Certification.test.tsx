@@ -183,13 +183,25 @@ describe('el examen', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Esta vez no alcanzó' })).toBeInTheDocument();
     const list = screen.getByRole('list', { name: 'Cómo te fue en cada mundo' });
     const rows = within(list).getAllByRole('listitem');
-    expect(rows.map((r) => r.textContent)).toEqual([expect.stringMatching(/^Memoria: 1 de 2/), 'Fundamentos: 2 de 2']);
+    // Cada fila dice solo el mundo y la nota: ni las opciones ni la respuesta de sus preguntas (el examen se vuelve a
+    // rendir). La de «Memoria» trae además su enlace.
+    expect(rows.map((r) => r.textContent)).toEqual(['Memoria: 1 de 2Practicar Memoria', 'Fundamentos: 2 de 2']);
     // El enlace es la práctica de ese mundo en el mapa (la del final de «Memoria», el segundo).
     expect(within(rows[0]).getByRole('link', { name: 'Practicar Memoria' })).toHaveAttribute('href', '#practica-c--1');
     expect(within(rows[1]).queryByRole('link')).not.toBeInTheDocument();
-    // Sin las respuestas: el examen se vuelve a rendir.
-    expect(screen.queryByText('4')).not.toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
+  });
+
+  it('un intento que no cuenta (ya reprobado hoy) igual dice qué mundo practicar', async () => {
+    const failed = { c: { best: 1, total: 4, lastDay: dayOf(new Date()) } };
+    seedProgress({ levels: allLevels(), exams: failed });
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={porMundo(4)} />);
+    await responder(user, ['2', '5', '6', '8']);
+    expect(screen.getByRole('heading', { level: 1, name: 'Este intento no cuenta' })).toBeInTheDocument();
+    const list = screen.getByRole('list', { name: 'Cómo te fue en cada mundo' });
+    expect(within(list).getByRole('link', { name: 'Practicar Memoria' })).toHaveAttribute('href', '#practica-c--1');
+    expect(savedProgress().exams).toEqual(failed);
   });
 
   it('aprobado, el desglose sigue, pero sin enlace a practicar', async () => {
