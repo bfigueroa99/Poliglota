@@ -370,9 +370,10 @@ type Side = 'left' | 'right';
 
 /**
  * Emparejar: se toca un texto de una lista y después su pareja en la otra (en cualquier orden). Tocar uno ya unido
- * lo suelta y lo deja elegido, para unirlo con otro. Las flechas recorren las listas (arriba y abajo en una, a los lados de una a la otra); Enter o Espacio eligen.
+ * lo suelta y lo deja elegido, para unirlo con otro; con todo unido, Enter comprueba (como sobre la opción ya elegida
+ * de una pregunta) y Espacio sigue soltando. Las flechas recorren las listas (arriba y abajo en una, a los lados de una a la otra); Enter o Espacio eligen.
  */
-export function MatchView({ ex, value, onChange, revealed, seed }: ViewProps<MatchExercise, Extract<AnswerValue, { kind: 'match' }>>) {
+export function MatchView({ ex, value, onChange, revealed, seed, onSubmit }: ViewProps<MatchExercise, Extract<AnswerValue, { kind: 'match' }>>) {
   const { left, right } = useMemo(() => matchColumns(ex.pairs.length, seed), [ex, seed]);
   const [picked, setPicked] = useState<{ side: Side; pair: number } | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -441,7 +442,12 @@ export function MatchView({ ex, value, onChange, revealed, seed }: ViewProps<Mat
             className={`option match-item ${state}`}
             disabled={revealed}
             onClick={() => press(side, pair)}
-            onKeyDown={(e) => move(e, side, row)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && links.every((r) => r !== null)) {
+                e.preventDefault();
+                onSubmit?.();
+              } else move(e, side, row);
+            }}
           >
             {leftPair !== null && (
               <span className="option-key match-tag" aria-hidden="true">{tag(leftPair)}</span>

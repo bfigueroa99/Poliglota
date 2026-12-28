@@ -109,7 +109,7 @@ describe('emparejar', () => {
     await user.keyboard('{Enter}');
     expect(await axeViolations()).toEqual([]);
 
-    await tabTo(user, 'Comprobar');
+    // Con todo unido, Enter sobre la lista comprueba: no suelta el último par.
     await user.keyboard('{Enter}');
     expect(screen.getByRole('img', { name: '2 de 3 vidas' })).toBeInTheDocument();
     const next = screen.getByRole('button', { name: 'Continuar' });
@@ -130,6 +130,14 @@ describe('emparejar', () => {
       await arrowTo(user, 'derecha', b);
       await user.keyboard('{Enter}');
     }
+    // Con todo unido, Espacio sigue soltando: el último par vuelve a quedar por unir, y se une otra vez.
+    const [lastLeft, lastRight] = parejas.pairs[parejas.pairs.length - 1];
+    await user.keyboard(' ');
+    expect(screen.getByRole('button', { name: 'Comprobar' })).toBeDisabled();
+    await arrowTo(user, 'izquierda', lastLeft);
+    await user.keyboard(' ');
+    expect(within(column('derecha')).getByRole('button', { name: new RegExp(`^${lastRight}, unido`) })).toBeInTheDocument();
+    // También se llega a «Comprobar» con Tab.
     await tabTo(user, 'Comprobar');
     await user.keyboard('{Enter}');
     expect(screen.getByRole('button', { name: 'Continuar' })).toHaveAccessibleDescription(/git add prepara/);
