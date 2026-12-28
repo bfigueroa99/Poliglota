@@ -1156,6 +1156,44 @@ describe('borrar, cambiar y copiar', () => {
     }
   });
 
+  it('rehacer un :m o un :t vuelve al cursor de antes del comando, no al que deja u (uh_cursor, #207)', () => {
+    // Lo esperado sale de `loop.py vim`. `:m` y `:t` guardan (`u_save`) sin mover el cursor, así que el `uh_cursor` del paso
+    // es el de antes de `:`. El paso guardaba en su lugar dónde lo deja `u` (`exUndoAt`), y `<C-r>` decidía con ese.
+    // `:d`, `:j`, `:s` y `:>` llevan antes el cursor a su rango: ahí los dos coinciden, y no cambian.
+    const cases: [string, string, string, Pos][] = [
+      ['x\nx\nx\nx\nx', 'G:1,2m4<CR>ggu<C-r>', 'x\nx\nx\nx\nx', [4, 0]],
+      ['a\nb\nc\nd\ne', '4G:1,2m4<CR>Guu<C-r>', 'c\nd\na\nb\ne', [3, 0]],
+      ['a\nb\nc\nd\ne', '4G:2m4<CR>ku<C-r>', 'a\nc\nd\nb\ne', [3, 0]],
+      ['\n\n\n\n\n', 'G:2,3m$<CR>u<C-r>', '\n\n\n\n\n', [5, 0]],
+      ['a\n\nb\n\nc\n', '3G:1m3<CR>wu<C-r>', '\nb\na\n\nc\n', [2, 0]],
+      ['  a\nb\n  c\nd\ne\nf', '2j:4m1<CR>uu<C-r>', '  a\nd\nb\n  c\ne\nf', [2, 0]],
+      ['a\n\nb\n\nc\n', 'w:2,3m0<CR>ju<C-r>', '\nb\na\n\nc\n', [1, 0]],
+      // `:t`, con la columna de antes si vuelve a su línea.
+      ['a\nb\nc\nd\ne', '3G:5t1<CR>3Gu<C-r>', 'a\ne\nb\nc\nd\ne', [2, 0]],
+      ['a\n\nb\n\nc\n', 'j:t0<CR>kuu<C-r>', '\na\n\nb\n\nc\n', [1, 0]],
+      ['ab cd\nef\n\ngh\nij kl\nm', 'G:2t4<CR>juu<C-r>', 'ab cd\nef\n\ngh\nef\nij kl\nm', [5, 0]],
+      ['  a\nb\n  c\nd\ne\nf', 'k:t$<CR>ggu<C-r>', '  a\nb\n  c\nd\ne\nf\n  a', [6, 2]],
+      ['  a\nb\n  c\nd\ne\nf', '4G:1,2t5<CR>Gu<C-r>', '  a\nb\n  c\nd\ne\n  a\nb\nf', [5, 2]],
+      // En una línea con `|`, el del primer comando.
+      ['a\n\nb\n\nc\n', ':1t$|m0<CR>u<C-r>', 'a\na\n\nb\n\nc\n', [0, 0]],
+      ['a\n\nb\n\nc\n', 'j:4m0|5t$<CR>wu<C-r>', '\na\n\nb\nc\n\nc', [1, 0]],
+      ['a\nb\nc\nd\ne', '2j:3,4m1|2d<CR>$u<C-r>', 'a\nd\nb\ne', [2, 0]],
+      // Y la primera línea que guardó, aunque el comando siguiente la deje igual a la de abajo.
+      ['Q\na\nb\nc\nd\ne', '4G:3t0|s/./Q/<CR>ju<C-r>', 'Q\nQ\na\nb\nc\nd\ne', [0, 0]],
+      // Un paso que en neto no cambia líneas vuelve a la que guardó, no al cursor de antes.
+      ['a\nb\nc\nd\ne\nf', 'gg:t$|d<CR>u<C-r>', 'a\nb\nc\nd\ne\nf', [5, 0]],
+      ['a\nb\nc\nd\ne\nf', ':1t$|$d<CR>2u2<C-r>', 'a\nb\nc\nd\ne\nf', [5, 0]],
+      // Los que llevan el cursor a su rango, como antes.
+      ['\n\n\n\n\n', ':2,3j<CR>$uu<C-r>', '\n\n\n\n', [1, 0]],
+      ['\n\n\n\n\n', 'gg:2,3d<CR>gguu<C-r>', '\n\n\n', [1, 0]],
+      ['  a\nb\n  c\nd\ne\nf', '3G:s/./Z/<CR>2ju<C-r>u<C-r>', '  a\nb\nZ c\nd\ne\nf', [2, 0]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([JSON.stringify(text), keys, v.text, v.cursor, v.mode]).toEqual([JSON.stringify(text), keys, out, cursor, 'normal']);
+    }
+  });
+
   it('Ctrl-a y Ctrl-x suman y restan', () => {
     expect(run('x = 41;', '<C-a>').text).toBe('x = 42;');
     expect(run('x = 41;', '10<C-x>').text).toBe('x = 31;');

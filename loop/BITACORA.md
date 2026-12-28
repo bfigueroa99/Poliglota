@@ -4698,3 +4698,24 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #462
 - Siguiente: QA: la misma prueba de énfasis para el contenido que vive en el frontend (puzzles, talleres y código del día), que esta no cubre. Después, un buscador determinista para la e2e del examen.
+
+## Loop 307 · ISSUE · 2026-12-28
+- Qué: `<C-r>` después de `:m` o `:t` vuelve al cursor de antes del comando, como Vim. `:m` y `:t` guardan (`u_save`) sin mover el cursor, así que el `uh_cursor` del paso es el de antes de `:`. El paso guardaba en su lugar dónde lo deja `u` (`exUndoAt`), y `<C-r>` decidía con ese: `G:1,2m4<CR>ggu<C-r>` sobre cinco «x» daba [0,0] y Vim da [4,0].
+  - Ahora el paso lleva ese cursor aparte (`Snapshot.at`, anotado por `noteExUndo`), solo en `:m` y `:t`. `:d`, `:j`, `:s` y `:>` llevan antes el cursor a su rango, y ahí los dos coinciden: ponerlo en todos rompía 102 casos de la primera batería.
+  - En una línea con `|`, el paso suma la cima de lo guardado si lleva `at` (`4G:3t0|s/./Q/<CR>u<C-r>`: Vim [0,0]).
+  - Un paso que en neto no cambia líneas vuelve a la línea que guardó (`gg:t$|d<CR>u<C-r>`: Vim [5,0]).
+- Por qué: el «Siguiente» del Loop 304 (VIM, #207). El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7214`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `G:1,2m4<CR>ggu<C-r>` → `"cursor": [4, 0]`).
+  - La prueba nueva («rehacer un :m o un :t vuelve al cursor de antes del comando», 21 casos) falla con el `engine.ts` de `dev` (`AssertionError` en el primer caso) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4464.
+  - Dos baterías al azar contra Vim: 1481 casos (`:m`, `:t`, `:d`, `:j`, `:s`, `:>`, `:g`, líneas con `|`) y 1483 (`:m` y `:t` dentro de `:normal`, `:g`, macros y `:u` en la misma línea). Las diferencias bajan de 369 a 240 (129 arregladas) y de 419 a 287 (132 arregladas), y ninguna es nueva.
+  - Puerta: `verificar: VERDE (176 s)` con `PUERTA VERDE · sello guardado`; tras la revisión, `verificar: VERDE (175 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con 10 500 casos de su propio generador: arreglados 101, 398 y 184, y nuevos 3, 85 y 7. Encontró dos causas:
+  - Un paso sin cambio neto de líneas iba al cursor de antes (`gg:t$|d<CR>u<C-r>`). Se arregló, y sus dos casos entraron a la prueba.
+  - Con varias entradas de `u_save` (más de un comando con `|`, o una macro con cuenta), el cursor de antes se compara con el cambio entero y no con la entrada más alta (`5G:5t0|co4<CR>u<C-r>`: Vim [0,0], rama [4,0]). Queda anotada como frontera en `runEx` y va al «Siguiente»: quitar `at` en esos pasos perdía 398 arreglados.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, cazar-bugs (reserva): probar el contrato del campo nuevo en macros, `:normal`, `:g` y líneas con `|` dio el caso de `:3t0|s`. Saltadas: auth-and-authorization (el cambio es del motor, sin cuentas ni claves) y accessibility (no toca pantallas).
+- Issues: Refs #207
+- PR: #463
+- Siguiente: VIM (#207): guardar el `newsize` de la entrada más alta del paso, para que `<C-r>` compare el `uh_cursor` solo con ella (`5G:5t0|co4<CR>u<C-r>` sobre «ab cd», «ef», «», «gh», «ij kl», «m»: Vim [0,0]; `ggqa:1,3co3<CR>5GqG2@au<C-r>` sobre cinco líneas vacías: Vim [3,0]). Después, las dos entradas de `u_save` de `do_move` (`G:1m3<CR>u<C-r>` sobre «a», «», «b», «», «c», «»: Vim [3,0]).
