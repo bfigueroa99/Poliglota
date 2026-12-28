@@ -3,7 +3,7 @@
 // la consola dice qué hizo el código. Se responde como una pregunta de opciones (el valor es un `choice`).
 
 import { useMemo } from 'react';
-import { shuffledIndices } from '../core/answers';
+import { optionOrder } from '../core/answers';
 import type { SyntaxId, TrapExercise } from '../core/types';
 import { SlotCodeBlock } from '../ui/Code';
 import { TRAP_OUTCOME, TRAP_SCENE_NAME, TrapStage, type TrapOutcome } from './TrapScene';
@@ -24,7 +24,7 @@ export function TrapView({ ex, value, onChange, revealed, syntax, seed, onSubmit
   seed: number;
   onSubmit?: () => void;
 }) {
-  const order = useMemo(() => shuffledIndices(ex.options.length, seed), [ex, seed]);
+  const order = useMemo(() => optionOrder(ex.options.length, seed), [ex, seed]);
   const chosen = value.index;
   const report = revealed && chosen !== null ? trapReport(ex, chosen) : null;
   const outcome: TrapOutcome = report ? (report.ok ? 'safe' : 'fail') : 'idle';

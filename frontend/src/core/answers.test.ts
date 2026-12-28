@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkFix, checkInput, normalizeAnswer } from './answers';
+import { checkFix, checkInput, normalizeAnswer, optionOrder, turnSeed } from './answers';
 
 describe('respuestas escritas', () => {
   it('acepta la misma respuesta en Unicode compuesto o descompuesto', () => {
@@ -69,5 +69,42 @@ describe('respuestas escritas', () => {
     expect(checkInput({ ...merge, answers: [...merge.answers] }, 'git merge buscar.')).toBe(false);
     const u8 = { kind: 'input', prompt: '¿El más grande en un u8?', explain: '255.', answers: ['255'] } as const;
     expect(checkInput({ ...u8, answers: [...u8.answers] }, '255.', 'rust')).toBe(false);
+  });
+});
+
+describe('el lugar de la correcta en una pregunta de opciones (#447)', () => {
+  // Una partida muestra el ejercicio t en el turno t + inicio (inicio: los turnos que ya pasaron, por errores o
+  // reintentos). Se miran 200 inicios de 20 turnos, con la semilla que arma el reproductor.
+  const sessions = Array.from({ length: 200 }, (_, start) => Array.from({ length: 20 }, (_, t) => turnSeed(t, t + start)));
+  const place = (n: number, answer: number, seed: number) => optionOrder(n, seed).indexOf(answer);
+
+  it('cae en cada lugar cerca de 1/n, sea cual sea su índice en la semilla', () => {
+    // El 92 % de los `choice` de las semillas tiene la correcta en el índice 0, y el único `trap` de dos opciones
+    // también: excluir el orden original la alejaba de ese lugar (con dos opciones, nunca arriba).
+    for (let n = 2; n <= 5; n++) {
+      for (let answer = 0; answer < n; answer++) {
+        const counts = Array<number>(n).fill(0);
+        for (const seed of sessions.flat()) counts[place(n, answer, seed)]++;
+        const worst = Math.max(...counts.map((c) => Math.abs(c / sessions.flat().length - 1 / n)));
+        expect([n, answer, worst < 0.03]).toEqual([n, answer, true]);
+      }
+    }
+  });
+
+  it('no se repite ni se evita de un turno al siguiente más que por azar', () => {
+    // Con las semillas sin mezclar, si la correcta estaba abajo, en el turno siguiente casi nunca volvía abajo.
+    for (let n = 2; n <= 5; n++) {
+      const same = Array<number>(n).fill(0);
+      const from = Array<number>(n).fill(0);
+      for (const seeds of sessions) {
+        for (let t = 1; t < seeds.length; t++) {
+          const before = place(n, 0, seeds[t - 1]);
+          from[before]++;
+          if (place(n, 0, seeds[t]) === before) same[before]++;
+        }
+      }
+      const rates = same.map((s, i) => s / from[i]);
+      expect([n, rates.every((r) => Math.abs(r - 1 / n) < 0.07)]).toEqual([n, true]);
+    }
   });
 });

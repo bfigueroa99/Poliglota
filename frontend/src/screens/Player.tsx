@@ -5,6 +5,7 @@
 // Lo que cambia entre modos está en `PlaySpec`; las reglas, en src/core.
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { turnSeed } from '../core/answers';
 import { examByWorld, type ExamWorld, type ExamWorldScore } from '../core/certification';
 import { dailyShareText, gradeDaily, isDailyCodeDone, type DailyChallenge, type DailyOutcome } from '../core/daily';
 import { MASCOTS } from '../core/cosmetics';
@@ -1218,7 +1219,7 @@ function ExerciseBody({ ex, turn, syntax, setValue, onSubmit, onVimSolved, onTyp
   onGiveUp?: () => void;
   giveUpCost?: string;
 }) {
-  const seed = turn.index * 7919 + turn.attempt * 104729 + 1;
+  const seed = turnSeed(turn.index, turn.attempt);
   const common = { revealed: turn.revealed, correct: turn.correct, syntax, seed, onSubmit };
   const v = turn.value;
   switch (ex.kind) {
