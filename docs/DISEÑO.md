@@ -1027,8 +1027,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 - Del recon de los sitios de práctica (`docs/replica/retos/parity.md`): diseños para replicar en HTML y CSS.
 - Más ejercicios `fix` (arreglar el error escribiendo la línea corregida, #311, #312 y #410): hay uno por mundo en Python,
   JavaScript, TypeScript, Go, Rust, C, SQL, Bash y React, en cada nivel de Java y en Algoritmos, Matemáticas, Aprendizaje
-  automático, Seguridad, Compiladores, Sistemas operativos y Sistemas distribuidos; faltan Sistemas embebidos,
-  Arquitectura, Bases de datos, Redes, Nube y DevOps, Desarrollo web, Computación gráfica e Ingeniería de software.
+  automático, Seguridad, Compiladores, Sistemas operativos, Sistemas distribuidos, Sistemas embebidos, Arquitectura y
+  Bases de datos; faltan Redes, Nube y DevOps, Desarrollo web, Computación gráfica e Ingeniería de software.
 - Más retroalimentación por opción equivocada en el contenido (el formato ya existe: `feedback`).
 - Más pistas (C++, Haskell, Kotlin…) y más mundos en las que tienen tres.
 - La vista 3D: medir el recorrido en GPUs de verdad (integradas y de teléfono) con `capturar.mjs` de la skill

@@ -4033,3 +4033,50 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
   - El código en línea se lee tal cual («^», «:=»).
   - Hay trozos de más de 500 caracteres (se podrían partir por oración).
   - En Vim, «A» suena igual que «a».
+
+## Loop 284 · ISSUE · 2026-12-28
+- Qué: la tercera tanda de #410. Son 12 ejercicios `fix`, uno por mundo:
+  - Sistemas embebidos (C): `gpio-y-registros`, `temporizadores`, `uart` y `energia`.
+  - Arquitectura: `flotantes-y-texto`, `circuitos-combinacionales` y `caches`, en C, y `ensamblador`, en RISC-V.
+  - Bases de datos (SQL): `relaciones-y-claves`, `desnormalizar`, `planes-de-consulta` y `acid`.
+
+  Cada uno va al final de un nivel que ya tiene un `bug` de la misma idea y cuya lección enseña el error, con un solo `lineFeedback`, puesto en una línea sana. Se actualizaron los totales del README (6920 ejercicios y 3371 en computación) y la línea de `fix` de `docs/DISEÑO.md`.
+- Por qué: #410, el «Siguiente» del Loop 282 (la tanda de Sistemas embebidos, Arquitectura y Bases de datos).
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 403, frontend: tests: 6976.
+  - Un script (`verificar.py`, en el scratchpad de la sesión) tomó cada ejercicio de la semilla y corrió la versión con el error y cada respuesta aceptada: el C con gcc y con clang (`-std=c17 -Wall -Wextra`), el RISC-V con clang `--target=riscv32 -march=rv32i` en el emulador unicorn 2.1.4 (instalado en un venv de mktemp) y el SQL en un PostgreSQL 16.16 local.
+  - Las versiones con el error dieron:
+
+    | Ejercicio | Salida con el error |
+    |---|---|
+    | GPIO | `pin5=1 pin6=0` |
+    | Temporizador | `millis=3596403` (3,6 s menos por hora) |
+    | UART | `10000` |
+    | Energía | `612 horas` |
+    | Dígito | `55` |
+    | Medio sumador | acarreo 1 con 1+0 |
+    | Ensamblador | `[10, 30, 0]` |
+    | Caché | `33` |
+    | Claves | (1,20) rechazada |
+    | Contador | `42:0` |
+    | Plan | sin `actual time` |
+    | ACID | `10 ventas=0` |
+
+  - Todas las respuestas aceptadas dieron lo esperado: 156 casos y `FALLAS: 0` en la última corrida. La caché se comparó contra `(dir >> 6) & 15` en un millón de direcciones.
+  - El test de contenido de las tres pistas pasó.
+  - `loop.py puerta` salió VERDE (123 s) y, tras la revisión, VERDE (121 s).
+  - `dev` no avanzó, así que no hubo que integrar.
+  - No se corrió la e2e porque no cambió ninguna pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin bloqueos: los 12 fallan como dicen sus consignas, sin UB. Se arregló:
+  1. El `fix` de `planes-de-consulta` repetía el `bug` 4, que trata de transacciones (`ROLLBACK`). Ahora es de planes: un `EXPLAIN` sin `ANALYZE` no trae tiempos reales.
+  2. En GPIO se quitó `^=`, porque invertir un bit no es apagarlo.
+  3. En claves se quitaron las `UNIQUE`, porque dejan la tabla sin clave primaria.
+  4. Se aceptan más formas correctas, que el corrector de C rechazaba por distinguir mayúsculas: `0xdf`, `1U`, `1UL`, `999u`, `2400.f`, `(float)2400`, `(c - '0')`, `(a & b)`, siete de la caché, tres de la UART, `a0`/`t2` en RISC-V, y `END WORK;` y `END TRANSACTION;` en ACID. Las de SQL van siempre con su `;`, como la línea original.
+  5. El hint de la caché y la consigna del contador quedaron más claros.
+
+  Todo se volvió a correr.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: ninguna fija de CONTENIDO (manda `docs/CONTENIDO.md`). Se usó accessibility (de turno) para revisar que cada `explain` y `lineFeedback` diga qué corregir (WCAG 3.3.3, sugerencias ante un error). auth-and-authorization y migration-safety se saltaron: no se tocan cuentas, permisos ni migraciones.
+- Issues: Refs #410 (queda abierto para las tandas siguientes)
+- PR: #426
+- Siguiente: ISSUE #410, la última tanda: Redes y Nube y DevOps (Bash), Desarrollo web y Computación gráfica (JavaScript) e Ingeniería de software (TypeScript). Menor de la revisión: varios `fix` de esta tanda repiten los números del `bug` de su nivel (caches, temporizadores, flotantes, desnormalizar, ensamblador, relaciones) y rinden poco como reto.
