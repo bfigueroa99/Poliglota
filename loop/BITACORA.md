@@ -3867,6 +3867,26 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - PR: #404
 - Siguiente: CONTENIDO: en IA, la opción correcta deja de ser casi siempre la más larga.
 
+## Loop 273 · ISSUE · 2026-12-28
+- Qué: `J`, `VJ` y `:j` deciden el espacio como `do_join` de Vim: con el último carácter del trozo recién unido, no con el de la línea entera. Así, `3J` sobre «a␣», «» y «b» da «a␣␣b», porque tras una línea vacía el espacio se pone aunque la línea ya termine en uno. Su blanco es solo el espacio y el tab. Un espacio duro, uno ideográfico o un `\f` ya no se quitan de la línea siguiente ni evitan el espacio.
+- Por qué: #207, y el «Siguiente» del Loop 270, en sus puntos «`J` con `\u00a0b`» y «`3J` con una línea vacía». Lo demás de ese «Siguiente» queda pendiente.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 403, frontend: tests: 6902`.
+  - 22 casos nuevos en `engine.test.ts`, todos de `loop.py vim`. Con el motor de `dev` fallan 17; los otros 5 son controles (`JJ`, `\n\nb`, `)`, final vacío, `gJ`).
+  - `loop.py vim --casos` contra el motor, con una prueba temporal de Vitest: 36 casos a mano y 250 al azar (semilla 7; `J`, `2J` a `5J`, `gJ`, `3gJ`, `VGJ`, `:%j`, `:%j!`, `jJ` y `3Ju`). Con `dev` salen 61 distintos y con la rama 0.
+  - Puerta: `verificar: VERDE (119 s)` con `PUERTA VERDE · sello guardado`, y lo mismo tras integrar `origin/dev`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Sin nada que arreglar: 2064 casos contra Vim, con 0 regresiones y 320 arreglados. Las 306 `solution` no cambian. `999J` en 50 000 líneas tarda 71 ms, y `:%j` baja de 3,8 a 1,6 s. Los menores ya fallaban en `dev` y van a #207:
+  - `joinspaces`, que Vim 9.1 sin vimrc trae encendido: el motor se porta como `nojs`, y es una frontera a decidir.
+  - El cursor de `:%normal J`.
+  - El cursor al rehacer `3J` en líneas vacías.
+  - `fo=tcqj`.
+  - `loop.py vim --set fo+=j`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development. De turno, teach, saltada: arma lecciones, y esto es el motor. Saltadas también click-path-audit y accessibility: sin pantallas.
+- Issues: #207
+- PR: #405
+- Siguiente: lo que queda del «Siguiente» del Loop 270, sin `J` con `\u00a0b` ni `3J` con una línea vacía. Además, los cursores de `:%normal J` y de `3Ju<C-r>` en líneas vacías.
+
 ## Loop 274 · CONTENIDO · 2026-12-28
 - Qué: en la pista de IA se reescribieron 68 preguntas para que la opción correcta no se note por el largo: era la más larga en el 83 % y queda en el 29 %. Una prueba pone un tope de 45 % por pista, con la lista de las 11 que todavía lo pasan, y la regla está en `docs/CONTENIDO.md`. El repaso guardado sigue a cada pregunta (`renamedKeys.ts`).
 - Por qué: se podía acertar sin leer.

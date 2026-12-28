@@ -2987,10 +2987,15 @@ export class Vim {
     }
     let col = this.col;
     const first = this.lineLen();
+    // Como `do_join`: el espacio depende del último carácter del trozo recién unido, no de la línea entera, así que
+    // tras una línea vacía se pone aunque la línea ya termine en espacio (`3J` en «a ␣», «», «b» da «a␣␣b»). Y su
+    // blanco es solo el espacio y el tab: un espacio duro o un `\f` ni se quitan ni evitan el espacio (#207).
+    let end = this.lines[this.row].slice(-1);
     for (let i = 1; i < n && this.row < this.last; i++) {
       const cur = this.lines[this.row];
-      const nxt = raw ? this.lines[this.row + 1] : this.lines[this.row + 1].replace(/^\s+/, '');
-      const sep = raw || cur === '' || nxt === '' || /\s$/.test(cur) || nxt.startsWith(')') ? '' : ' ';
+      const nxt = raw ? this.lines[this.row + 1] : this.lines[this.row + 1].replace(/^[ \t]+/, '');
+      const sep = raw || cur === '' || nxt === '' || end === ' ' || end === '\t' || nxt.startsWith(')') ? '' : ' ';
+      end = nxt.slice(-1);
       col = cur.length;
       this.lines[this.row] = cur + sep + nxt;
       const by = cur.length + sep.length;
