@@ -235,6 +235,33 @@
                 "    return 0;",
                 "}"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `precio: 2.5`, pero sale cualquier número. Arregla la línea.",
+              "explain": "`%d` espera un `int` y `precio` es un `double`: `printf` lee otra cosa y sale basura. Para un `double` va `%f`, y `%.1f` deja un decimal.",
+              "hint": "¿Qué especificador lleva un `double`, y cómo se le pide un solo decimal?",
+              "code": [
+                "#include <stdio.h>",
+                "",
+                "int main(void) {",
+                "    double precio = 2.5;",
+                "    printf(\"precio: %d\\n\", precio);",
+                "    return 0;",
+                "}"
+              ],
+              "answer": 4,
+              "answers": [
+                "printf(\"precio: %.1f\\n\", precio);",
+                "printf(\"precio: %g\\n\", precio);",
+                "printf(\"precio: %.1lf\\n\", precio);",
+                "printf(\"precio: %1.1f\\n\", precio);",
+                "printf(\"precio: %.2g\\n\", precio);"
+              ],
+              "lineFeedback": {
+                "3": "El precio tiene decimales: `double` es el tipo correcto.",
+                "5": "`return 0` dice que todo salió bien: no tiene que ver."
+              }
             }
           ]
         },
@@ -1021,6 +1048,38 @@
                 "s[n - 1] = '\\0';",
                 "printf(\"%c %s\\n\", ultima, s);"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "El jugador escribió la clave correcta, pero nunca imprime `adelante`. Arregla la línea.",
+              "explain": "`==` compara las direcciones de los dos arreglos, que son distintas aunque digan lo mismo. `strcmp` compara letra por letra y da 0 cuando son iguales.",
+              "hint": "`string.h` trae la función que compara textos.",
+              "code": [
+                "#include <stdio.h>",
+                "#include <string.h>",
+                "",
+                "int main(void) {",
+                "    char clave[] = \"luna\";",
+                "    char escrita[] = \"luna\";",
+                "    if (clave == escrita) {",
+                "        puts(\"adelante\");",
+                "    }",
+                "    return 0;",
+                "}"
+              ],
+              "answer": 6,
+              "answers": [
+                "if (strcmp(clave, escrita) == 0) {",
+                "if (strcmp(escrita, clave) == 0) {",
+                "if (!strcmp(clave, escrita)) {",
+                "if (!strcmp(escrita, clave)) {",
+                "if (0 == strcmp(clave, escrita)) {",
+                "if (strncmp(clave, escrita, sizeof clave) == 0) {"
+              ],
+              "lineFeedback": {
+                "5": "Es la clave correcta, como dice la consigna.",
+                "7": "El mensaje está bien: lo que falla es que nunca se llega a él."
+              }
             },
             {
               "kind": "trap",
@@ -1977,6 +2036,28 @@
                 "void mover(Punto *p, int dx, int dy);",
                 "#endif"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "`CUADRADO` tiene que servir con cualquier expresión: `CUADRADO(1 + 2)` debería dar 9, pero da 5. Arregla la macro.",
+              "explain": "La macro pega el texto: queda `(1 + 2 * 1 + 2)`, que es 5. Con cada `x` entre paréntesis y todo el resultado también, queda `((1 + 2) * (1 + 2))`.",
+              "hint": "Van paréntesis en cada `x`, y se quedan los de afuera.",
+              "code": [
+                "#include <stdio.h>",
+                "#define CUADRADO(x) (x * x)",
+                "",
+                "int main(void) {",
+                "    printf(\"%d\\n\", CUADRADO(1 + 2));",
+                "    return 0;",
+                "}"
+              ],
+              "answer": 1,
+              "answers": [
+                "#define CUADRADO(x) ((x) * (x))"
+              ],
+              "lineFeedback": {
+                "4": "Con `CUADRADO((1 + 2))` saldría 9, pero habría que acordarse en cada llamada: se arregla la macro."
+              }
             }
           ]
         },
