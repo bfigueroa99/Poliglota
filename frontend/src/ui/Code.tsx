@@ -90,6 +90,14 @@ const LANGS: Partial<Record<SyntaxId, LangSpec>> = {
     block: ['/*', '*/'],
     quotes: ['"', "'"],
   },
+  // Kotlin: las palabras clave de verdad y las «suaves» que se leen como tales (`data`, `when`, `it`, `val`…).
+  kotlin: {
+    keywords: words('as break catch class const continue do else false finally for fun if in interface is null object package return super this throw true try typealias val var when while data enum sealed open override private protected public internal abstract companion constructor init lateinit import by where vararg inline operator infix suspend it'),
+    types: words('Int Long Double Float Boolean Char Byte Short String Unit Any Nothing List MutableList Map MutableMap Set MutableSet Array Pair'),
+    line: ['//'],
+    block: ['/*', '*/'],
+    quotes: ['"', "'"],
+  },
   sql: {
     keywords: words('select from where and or not in is null as order by group having limit offset join inner left right outer on insert into values update set delete create table primary key foreign references unique default index drop alter add distinct count avg sum min max like between exists case when then else end begin commit rollback transaction asc desc union all'),
     types: words('integer int text varchar real numeric boolean date'),
@@ -137,6 +145,7 @@ const ALIASES: Record<string, SyntaxId> = {
   golang: 'go',
   'c++': 'cpp',
   cxx: 'cpp',
+  kt: 'kotlin',
 };
 
 export function resolveSyntax(lang: string): SyntaxId {
@@ -262,8 +271,9 @@ export function tokenize(code: string, syntax: SyntaxId): Token[] {
       let c: string | undefined;
       if (spec.keywords.has(key)) c = 'kw';
       else if (spec.types.has(key)) c = 'type';
-      // En C++, una plantilla que se llama (`std::make_unique<Nave>(3)`) también es una llamada.
-      else if (after === '(' || (rusty && after === '!') || (lang === 'cpp' && /^<[\w:,\s*&<>]*>\(/.test(code.slice(i + w.length)))) c = 'fn';
+      // En C++, una plantilla que se llama (`std::make_unique<Nave>(3)`) también es una llamada; en Kotlin, un nombre seguido
+      // de una lambda (`v.map { it * 2 }`), que va fuera de los paréntesis.
+      else if (after === '(' || (rusty && after === '!') || (lang === 'cpp' && /^<[\w:,\s*&<>]*>\(/.test(code.slice(i + w.length))) || (lang === 'kotlin' && /^[a-z]/.test(w) && /^\s*\{/.test(code.slice(i + w.length)))) c = 'fn';
       else if (/^[A-Z]/.test(w) && syntax !== 'sql') c = 'type';
       push(w, c);
       i += w.length;

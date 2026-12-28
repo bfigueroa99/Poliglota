@@ -4548,3 +4548,34 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #435
 - PR: #456
 - Siguiente: ISSUE #436 (Java: comprobar en `publicado.json`, porque también está en `master`). Sobre C++ queda un cuarto mundo de concurrencia.
+
+## Loop 301 · ISSUE · 2026-12-28
+- Qué: una pista nueva de Kotlin (`kotlin`) con sus dos primeros mundos (#438).
+  - «De Java a Kotlin» trae `val-y-var`, `fun-if-y-when` y `null-safety`, más su jefe. «Clases y colecciones» trae `data-class`, `listas-y-lambdas` y `funciones-de-extension`, más su jefe.
+  - En total, 8 niveles y 86 ejercicios, con un `fix` en cada nivel y 4 trampas: `$nombre.length` en una plantilla, `!!` sobre un `null` (el issue lo pide), `===` entre dos data class iguales (también lo pide) y un `filter` que no se guarda.
+  - La app suma el resaltado `kotlin` en `Code.tsx`: alias `kt`, y un nombre seguido de una lambda (`map {`) se marca como llamada.
+  - También: `SYNTAXES` de los dos lados, `Track.Syntax` con la migración `0014_resaltado_kotlin`, el logo `siKotlin`, y `order.json` y `path.ts` con Kotlin después de Java.
+  - La prueba del validador que usaba «kotlin» como resaltado desconocido ahora usa «haskell».
+  - README con 37 pistas, 165 mundos, 647 niveles y 7403 ejercicios (102 de ellos, trampas), recontados con `totales.py`; `docs/DISEÑO.md` al día. Es una pista nueva: no lleva `since`.
+- Por qué: #438, pedido del dueño; el turno ISSUE y el primero del parte sin `loop:necesita-humano`.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7133.
+  - kotlinc 2.1.0 (bajado al scratchpad), sobre la JVM 21. `build.py` arma la semilla y la comprueba: 220 comprobaciones y, después de la revisión, 232, con 0 fallas.
+    - Cubre cada salida, cada «no compila» con la línea que marca el compilador, cada `NullPointerException`, cada respuesta aceptada, cada opción de las trampas, el código de las lecciones y las animaciones, y la advertencia de la extensión tapada.
+    - Del `order` de `data-class` se compilaron las 6 permutaciones: solo una compila.
+  - `build.py` también revisa la forma: la correcta nunca es la más larga (ni empatada), lecciones de 80 a 250 palabras, líneas de animación de 48 caracteres o menos, sin «dice», «pregunta», «ve» ni «recuerda».
+  - La prueba nueva del resaltado falló sin el cambio de `Code.tsx`.
+  - Puerta: `verificar: VERDE (171 s)` y, tras la revisión, `verificar: VERDE (170 s)`, con `PUERTA VERDE · sello guardado`. `dev` no avanzó.
+  - La e2e completa con flock pasó 157 de 157, antes y después de la revisión.
+  - En Chromium (vite preview en el 5491), a 390 y 320 px: la pista, las dos guías resaltadas y la tarjeta del inicio con el logo. axe (wcag2a, 2aa y 21aa) sin violaciones; `scrollWidth` igual al ancho.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin bloqueos; compiló 160 programas propios y todo coincidió. Lo que se arregló:
+  1. «Una extensión solo llega a lo público» era falso (también lee lo `internal` del módulo): ahora dice «lo visible desde fuera: no lo private ni lo protected».
+  2. El `order` de `data-class` admitía la clase al final, en estilo script: ahora se ordena el cuerpo de `main`.
+  3. Cinco respuestas que compilan: `(s ?: "").length`, `(apodo ?: "").length`, `nums.filter(Int::esPar)`, `p -> p * 9 / 10` y otros nombres de parámetro en el `fix` del jefe 2.
+  4. El resaltado suma `catch`, `finally`, `const` y `suspend`, con su prueba.
+  5. El «por qué» de la etapa Programar encadenaba dos «y».
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, click-path-audit: el camino del jugador hasta la pista nueva, mirado en el navegador (inicio, pista, guías). Saltada: cazar-bugs (deja tests y hallazgos, no arreglos, y esto es contenido).
+- Issues: Refs #438 (se cierra al fusionar)
+- PR: #457
+- Siguiente: ISSUE #436 o #437. Sobre Kotlin quedan los mundos siguientes: interfaces y `sealed class`, mapas y conjuntos, `let` y `apply` (sin corrutinas ni Android, como dice #438).

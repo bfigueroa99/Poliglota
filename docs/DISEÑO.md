@@ -1037,13 +1037,14 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   el jefe. Las pistas de lenguajes no los llevan: ahí el `fix` y el `bug` cumplen mejor. Lo abierto es sumar más de uno
   por mundo.
 - Más ejercicios `fix` (arreglar el error escribiendo la línea corregida, #311, #312 y #410): hay uno por mundo en Python,
-  JavaScript, TypeScript, Go, Rust, C, SQL, Bash y React, en cada nivel de Java y de C++, y en Algoritmos, Matemáticas, Aprendizaje
-  automático, Seguridad, Compiladores, Sistemas operativos, Sistemas distribuidos, Sistemas embebidos, Arquitectura,
-  Bases de datos, Redes, Nube y DevOps, Desarrollo web, Computación gráfica e Ingeniería de software. Las pistas de
-  prosa (Ética y profesión, IHC y Teoría de la computación) no los llevan: no tienen código que corregir. Lo abierto
-  es sumar más de uno por mundo.
+  JavaScript, TypeScript, Go, Rust, C, SQL, Bash y React, en cada nivel de Java, de C++ y de Kotlin, y en Algoritmos,
+  Matemáticas, Aprendizaje automático, Seguridad, Compiladores, Sistemas operativos, Sistemas distribuidos, Sistemas
+  embebidos, Arquitectura, Bases de datos, Redes, Nube y DevOps, Desarrollo web, Computación gráfica e Ingeniería de
+  software. Las pistas de prosa (Ética y profesión, IHC y Teoría de la computación) no los llevan: no tienen código
+  que corregir. Lo abierto es sumar más de uno por mundo.
 - Más retroalimentación por opción equivocada en el contenido (el formato ya existe: `feedback`).
-- Más pistas (Haskell, Kotlin…), más mundos en las que tienen tres y los siguientes de C++ (la concurrencia, y
-  la STL más allá de `map`, `sort`, `count_if` y `find_if`: `std::set`, los rangos de C++20).
+- Más pistas (Haskell…), más mundos en las que tienen tres, los siguientes de C++ (la concurrencia, y
+  la STL más allá de `map`, `sort`, `count_if` y `find_if`: `std::set`, los rangos de C++20) y los de Kotlin, que tiene
+  dos (De Java a Kotlin, y Clases y colecciones): interfaces y `sealed class`, mapas y conjuntos, `let` y `apply`.
 - La vista 3D: medir el recorrido en GPUs de verdad (integradas y de teléfono) con `capturar.mjs` de la skill
   `mundo-procedural`, y pensar si las Tuberías de Bash o las Transmisiones tienen un mundo que mostrar.

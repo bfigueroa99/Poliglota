@@ -1,7 +1,7 @@
 # Políglota
 
 Una app para aprender **Vim**, **mecanografía**, **IA y agentes**, **Git**, **Docker**, **Kubernetes**, lenguajes de programación (**Rust**, **Rattle**,
-**Python**, **JavaScript**, **TypeScript**, **Go**, **C**, **C++**, **Java**, **SQL** y **Bash**), **React** y las áreas de la ingeniería en
+**Python**, **JavaScript**, **TypeScript**, **Go**, **C**, **C++**, **Java**, **Kotlin**, **SQL** y **Bash**), **React** y las áreas de la ingeniería en
 **ciencias de la computación** (matemáticas, algoritmos, teoría de la computación, arquitectura de computadores,
 sistemas operativos, redes, bases de datos, lenguajes y compiladores, ingeniería de software, seguridad, sistemas
 distribuidos, desarrollo web, nube y DevOps, sistemas embebidos, computación gráfica, aprendizaje automático,
@@ -14,7 +14,7 @@ y una fábrica que armas con código, en el lenguaje que quieras), talleres para
 labs, una certificación por pista con examen y certificado verificable, temas, una mascota con accesorios para personalizarla,
 medallas por pista, monedas con una tienda, cuentas y un ranking semanal.
 
-Contenido: 36 pistas, 163 mundos, 639 niveles y 7317 ejercicios (98 de ellos, trampas), con más de 9500 explicaciones
+Contenido: 37 pistas, 165 mundos, 647 niveles y 7403 ejercicios (102 de ellos, trampas), con más de 9500 explicaciones
 para las respuestas equivocadas típicas. El inicio agrupa las pistas en tres secciones: herramientas, lenguajes y
 ciencias de la computación (18 pistas, 296 niveles y 3404 ejercicios).
 
