@@ -9187,6 +9187,14 @@ rect.ts-dim {
   margin-bottom: 4px;
 }
 
+.reference-list {
+  padding-left: 1.3rem;
+}
+
+.reference-list li {
+  margin: 0.25rem 0;
+}
+
 /* En la guía, el enlace a la hoja va solo en su renglón, bajo la descripción del mundo. */
 .guide > p > .guide-link {
   margin: 0;
@@ -9233,6 +9241,12 @@ rect.ts-dim {
     padding-bottom: 12px;
   }
 
+  /* Un nivel con una línea de código que no cabe en media hoja (hasWideCode) va a todo el ancho: partida, la línea
+     perdía su sangría, y en Python o YAML la sangría es parte del código. */
+  .reference-level.is-wide {
+    column-span: all;
+  }
+
   .reference-sheet :is(.code-block, .tip, .inline-code, .keycap) {
     background: #fff !important;
     border-color: #000 !important;
@@ -9241,7 +9255,7 @@ rect.ts-dim {
 
   .reference-sheet .code-block {
     padding: 8px 10px;
-    font-size: 0.85em;
+    font-size: 0.8em;
   }
 
   .reference-sheet .code-block code {

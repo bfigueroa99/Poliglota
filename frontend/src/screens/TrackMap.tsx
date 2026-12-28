@@ -88,7 +88,7 @@ export function TrackMap({ trackId }: { trackId: string }) {
                   <Glyph name="book" size={16} />
                   Guía de «{world.title}»: todas sus lecciones
                 </a>
-                <a className="placement-link reference-link" href={hrefFor({ name: 'reference', trackId: track.id, worldIndex: wi })}>
+                <a className="placement-link" href={hrefFor({ name: 'reference', trackId: track.id, worldIndex: wi })}>
                   Hoja de referencia de «{world.title}»
                 </a>
                 {!worldDone && (

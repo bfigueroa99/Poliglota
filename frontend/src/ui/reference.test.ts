@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { hrefFor, parseRoute } from '../state';
-import { referenceSheet } from './reference';
+import { hasWideCode, referenceSheet, WIDE_CODE_LINE } from './reference';
 
 describe('la hoja de referencia de un mundo', () => {
   it('un nivel con dos bloques y un consejo da esos tres, en orden; uno sin código ni consejo da solo su título', () => {
@@ -26,6 +26,25 @@ describe('la hoja de referencia de un mundo', () => {
       },
       { id: 'postura', title: 'Postura', items: [] },
     ]);
+  });
+
+  it('de una lista, las viñetas que nombran una tecla o un código, en su lugar; las demás quedan en la guía', () => {
+    const [entry] = referenceSheet([
+      { id: 'hjkl', title: 'h j k l', lesson: 'Sin flechas.\n\n- [[h]] va a la izquierda\n- la mano no se mueve\n- `:42` salta a la línea 42\n\n> Vuelve a la fila central.' },
+    ]);
+    expect(entry.items).toEqual([
+      { kind: 'list', items: ['[[h]] va a la izquierda', '`:42` salta a la línea 42'] },
+      { kind: 'tip', text: 'Vuelve a la fila central.' },
+    ]);
+  });
+
+  it('un nivel con una línea de código que no cabe en media hoja va a todo el ancho', () => {
+    const [short, long] = referenceSheet([
+      { id: 'a', title: 'A', lesson: '```\n' + 'x'.repeat(WIDE_CODE_LINE) + '\n```' },
+      { id: 'b', title: 'B', lesson: '```\n' + 'x'.repeat(WIDE_CODE_LINE + 1) + '\n```' },
+    ]);
+    expect(hasWideCode(short)).toBe(false);
+    expect(hasWideCode(long)).toBe(true);
   });
 
   it('su dirección se puede compartir: `#referencia-python--2`', () => {

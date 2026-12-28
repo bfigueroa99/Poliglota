@@ -2,12 +2,13 @@
 // La hoja de referencia de un mundo (#443): se llega desde el mapa y desde la guía, muestra por nivel su título, su código
 // y sus consejos (sin la prosa de la lección), y «Imprimir» abre la impresión del navegador.
 
-import { screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BUNDLED_TRACKS, loadBundledTrack } from '../content';
 import { parseBlocks } from '../ui/Markdown';
 import { axeViolations, renderApp, seedProgress } from '../test/utils';
+import { ReferenceLevel } from './Reference';
 
 const python = BUNDLED_TRACKS.find((t) => t.id === 'python')!;
 const vim = BUNDLED_TRACKS.find((t) => t.id === 'vim')!;
@@ -42,12 +43,21 @@ describe('la hoja de referencia de un mundo', () => {
     expect(await axeViolations()).toEqual([]);
   });
 
-  it('en Vim, las teclas de un consejo se ven como teclas', async () => {
+  it('en Vim, los comandos de las listas y las teclas de un consejo se ven como teclas', async () => {
     seedProgress();
     renderApp('#referencia-vim--0');
     await screen.findByRole('heading', { level: 1, name: vim.worlds[0].title });
-    const first = screen.getAllByRole('region')[0];
+    const [first, hjkl] = screen.getAllByRole('region');
     expect(within(first).getByText('Esc').tagName).toBe('KBD');
+    // «h j k l» no trae un bloque de código: sus comandos están en una lista de la lección.
+    expect(hjkl.querySelectorAll('pre')).toHaveLength(0);
+    for (const key of ['h', 'j', 'k', 'l']) expect(within(hjkl).getAllByText(key, { selector: 'kbd' }).length).toBeGreaterThan(0);
+  });
+
+  it('un nivel sin código, comandos ni consejos lo dice en vez de quedar vacío', () => {
+    render(<ReferenceLevel entry={{ id: 'postura', title: 'Postura', items: [] }} syntax="plain" />);
+    const level = screen.getByRole('region', { name: 'Postura' });
+    expect(level).toHaveTextContent('Sin código ni consejos: este nivel se lee en la guía.');
   });
 
   it('se llega desde el mapa de la pista y desde la guía del mundo', async () => {

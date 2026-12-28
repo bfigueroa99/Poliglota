@@ -521,7 +521,7 @@ export function parseRoute(hash: string): Route {
     if (m) return m[3] ? { name: 'guide', trackId: m[1], worldIndex: Number(m[2]), levelId: m[3] } : { name: 'guide', trackId: m[1], worldIndex: Number(m[2]) };
   }
   if (h.startsWith('referencia-')) {
-    const m = /^referencia-(.+)--(\d+)$/.exec(h);
+    const m = /^referencia-(.+?)--(\d+)$/.exec(h);
     if (m) return { name: 'reference', trackId: m[1], worldIndex: Number(m[2]) };
   }
   if (h.startsWith('repaso-rapido-')) {

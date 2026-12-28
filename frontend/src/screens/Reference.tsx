@@ -7,7 +7,7 @@ import { CodeBlock } from '../ui/Code';
 import { TrackBadge } from '../ui/common';
 import { Inline } from '../ui/Markdown';
 import { Mascot } from '../ui/Mascot';
-import { referenceSheet } from '../ui/reference';
+import { hasWideCode, referenceSheet, type ReferenceEntry } from '../ui/reference';
 import type { SyntaxId } from '../core/types';
 
 export function Reference({ trackId, worldIndex }: { trackId: string; worldIndex: number }) {
@@ -47,7 +47,7 @@ export function Reference({ trackId, worldIndex }: { trackId: string; worldIndex
       </div>
       <p className="eyebrow">Hoja de referencia · {track.name} · Mundo {worldIndex + 1}</p>
       <h1>{world.title}</h1>
-      <p className="muted reference-intro">El código y los consejos de cada lección, para consultarlos rápido. Las explicaciones están en la guía.</p>
+      <p className="muted reference-intro">Los comandos, el código y los consejos de cada lección, para consultarlos rápido. Las explicaciones están en la guía.</p>
       <div className="hero-actions reference-actions">
         <button className="btn primary" type="button" onClick={() => window.print()}>
           Imprimir
@@ -55,22 +55,32 @@ export function Reference({ trackId, worldIndex }: { trackId: string; worldIndex
         <a className="btn ghost" href={guide}>Leer la guía del mundo</a>
       </div>
       <div className="reference-levels">
-        {referenceSheet(world.levels).map((entry) => (
-          <section key={entry.id} className="reference-level" aria-labelledby={`referencia-nivel-${entry.id}`}>
-            <h2 id={`referencia-nivel-${entry.id}`}>{entry.title}</h2>
-            {entry.items.map((item, i) =>
-              item.kind === 'code' ? (
-                <CodeBlock key={i} code={item.code} syntax={(item.lang || track.syntax) as SyntaxId} />
-              ) : (
-                <div key={i} className="tip">
-                  <span className="tip-label">Consejo</span>
-                  <p><Inline text={item.text} /></p>
-                </div>
-              ),
-            )}
-          </section>
-        ))}
+        {referenceSheet(world.levels).map((entry) => <ReferenceLevel key={entry.id} entry={entry} syntax={track.syntax} />)}
       </div>
     </main>
+  );
+}
+
+/** Un nivel de la hoja: su título y lo que se sacó de su lección; si no se sacó nada, lo dice (la idea está en la guía). */
+export function ReferenceLevel({ entry, syntax }: { entry: ReferenceEntry; syntax: SyntaxId }) {
+  return (
+    <section className={`reference-level${hasWideCode(entry) ? ' is-wide' : ''}`} aria-labelledby={`referencia-nivel-${entry.id}`}>
+      <h2 id={`referencia-nivel-${entry.id}`}>{entry.title}</h2>
+      {entry.items.length === 0 && <p className="muted">Sin código ni consejos: este nivel se lee en la guía.</p>}
+      {entry.items.map((item, i) =>
+        item.kind === 'code' ? (
+          <CodeBlock key={i} code={item.code} syntax={(item.lang || syntax) as SyntaxId} />
+        ) : item.kind === 'list' ? (
+          <ul key={i} className="reference-list">
+            {item.items.map((it, j) => <li key={j}><Inline text={it} /></li>)}
+          </ul>
+        ) : (
+          <div key={i} className="tip">
+            <span className="tip-label">Consejo</span>
+            <p><Inline text={item.text} /></p>
+          </div>
+        ),
+      )}
+    </section>
   );
 }
