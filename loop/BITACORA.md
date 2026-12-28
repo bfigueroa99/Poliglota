@@ -4405,3 +4405,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #447
 - PR: #448
 - Siguiente: CONTENIDO: medir en los `choice` cuántas veces la correcta es la opción más larga (la skill `teach` pide opciones del mismo largo) y emparejar los largos en la pista que más lo delate.
+
+## Loop 295 · ISSUE · 2026-12-28
+- Qué: la hoja de referencia de un mundo, `#referencia-<pista>--<mundo>` (`screens/Reference.tsx`). Por cada nivel muestra su título, sus bloques de código, las viñetas que nombran un código o una tecla y sus consejos `>`, sacados de la lección por `referenceSheet` (`ui/reference.ts`, función pura), sin la prosa ni la animación. Las teclas `[[…]]` se ven como teclas. «Imprimir» llama a `window.print`, y `@media print` deja la hoja sola: sin la barra, el riel de atlas, las migas ni los botones, en blanco y negro y a dos columnas; un nivel con una línea de código de más de 44 caracteres va a todo el ancho. Se llega desde la guía del mundo y desde su cabecera en el mapa. El README («Guía») lo cuenta.
+- Por qué: #443, pedido del dueño (turno ISSUE, el primero del parte). La guía muestra las lecciones enteras: sirve para releer, no para consultar rápido ni imprimir.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7039`.
+  - Pruebas nuevas, cada una vista fallar sin su cambio. En `ui/reference.test.ts`: dos bloques y un consejo dan esos tres en orden, un nivel sin código da solo su título, una lista se queda con las viñetas de teclas o código, el ancho del código, y la ruta en los dos sentidos con sus hashes malos. En `screens/Referencia.test.tsx`: Python mundo 1 con sus títulos, su código y sus consejos, sin la prosa, «Imprimir» y axe; Vim mundo 1 con h, j, k y l como `<kbd>`; el nivel vacío; el camino desde el mapa y desde la guía, y un mundo que no existe.
+  - Captura de la vista de impresión a 1280 px y PDF de Chromium (Python 1, Vim 1 y 2, Rust 4), y la pantalla a 390 px (la hoja, la guía y el mapa).
+  - Puerta: `verificar: VERDE (147 s)` y, tras la revisión, `verificar: VERDE (147 s)`, cada una con `PUERTA VERDE · sello guardado`.
+  - e2e completa con flock: `153 passed (3.6m)` antes de la revisión y `153 passed (3.6m)` después. `dev` no avanzó: no hubo que integrar.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Un hallazgo, arreglado: en Vim y mecanografía la hoja perdía justo los comandos, que están en listas (`- [[h]] va…`). En Vim, 13 de 34 niveles quedaban solo con consejos; en mecanografía, 19 de 20. Ahora entran las viñetas que nombran un código o una tecla, con prueba. Menores, hechos: al imprimir, el código partido perdía la sangría (ahora el nivel ancho va a todo el ancho y la letra es más chica); un nivel vacío lo dice; `(.+?)` en `#referencia-`; fuera la clase `reference-link`, que no tenía estilo.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, accessibility-review, test-driven-development; de turno, ux-copy (reserva): verbos al frente («Imprimir», «Leer la guía del mundo») y un estado vacío que dice dónde está la idea. Se saltó idempotency-and-side-effects: es una pantalla de solo lectura.
+- Issues: Refs #443
+- PR: #449
+- Siguiente: QA: la primera visita a la guía o a la hoja de referencia deja el foco en `<body>`, porque el `h1` todavía no existe cuando App mueve el foco: la pista completa llega después. Viene de antes. Probarlo con una prueba de pantalla y llevar el foco al título cuando la pista llega.
