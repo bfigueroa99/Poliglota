@@ -38,6 +38,33 @@ describe('contenido', () => {
     expect({ missing, alive }).toEqual({ missing: [], alive: [] });
   });
 
+  it('la opción correcta no se adivina por ser la más larga', () => {
+    // Con cuatro opciones, el azar la deja más larga en una de cada cuatro. Las que pasan del tope general son deuda:
+    // su número solo baja, y al arreglar una pista se quita de la lista.
+    const TOPE = 45;
+    const DEUDA: Record<string, number> = {
+      git: 46,
+      'teoria-de-la-computacion': 50,
+      'desarrollo-web': 52,
+      'sistemas-embebidos': 53,
+      'sistemas-distribuidos': 55,
+      'sistemas-operativos': 55,
+      'nube-y-devops': 58,
+      'etica-y-profesion': 58,
+      seguridad: 58,
+      ihc: 59,
+      'ingenieria-de-software': 64,
+    };
+    const over = order.flatMap((id) => {
+      const choices = read(id).worlds.flatMap((w) => w.levels.flatMap((l) => l.exercises.filter((ex) => ex.kind === 'choice')));
+      const longest = choices.filter((ex) => ex.options.every((o, i) => i === ex.answer || o.length < ex.options[ex.answer].length));
+      const percent = Math.round((100 * longest.length) / Math.max(choices.length, 1));
+      if (id in DEUDA && percent <= TOPE) return [`${id}: ${percent} %, ya se quita de DEUDA`];
+      return percent > (DEUDA[id] ?? TOPE) ? [`${id}: ${percent} % de ${choices.length}`] : [];
+    });
+    expect(over).toEqual([]);
+  });
+
   it('cada opción equivocada dice por qué lo es, y cada `bug` o `fix` explica al menos una línea sana', () => {
     // El formato lo deja opcional (un borrador del admin puede no traerlo), pero lo publicado ya lo trae entero.
     const missing = order.flatMap((id) =>

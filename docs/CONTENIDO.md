@@ -219,6 +219,8 @@ responder, así que enseña, no solo confirma). `hint` es opcional: en la app se
 que es el nombre de cada lenguaje o herramienta) y se ve si el jugador la pide; pedirla manda el ejercicio al repaso.
 
 - **`choice`**: `options` y `answer` (índice). Opcional `code`. Opciones creíbles: los errores típicos, no relleno.
+  La correcta no se tiene que notar por el largo: el detalle va en `explain`, y un error típico lleva también su
+  porqué. La prueba de contenido pone un tope por pista a cuántas veces la correcta es la más larga.
   Las opciones se muestran como texto plano (sin markdown). Opcional **`feedback`**: un objeto que a una opción
   equivocada (su índice, como texto: `"1"`) le asocia una explicación propia, que se muestra antes de `explain`
   cuando el jugador elige esa opción. Úsalo en los errores típicos: «Incluiste a Carla: `>` es estricto».
