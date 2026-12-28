@@ -16,6 +16,7 @@ FIELDS: dict[str, tuple[str, ...]] = {
     "order": ("lines",),
     "bug": ("code", "answer", "lineFeedback"),
     "fix": ("code", "answer", "answers", "lineFeedback"),
+    "match": ("pairs",),
     "vim": ("start", "cursor", "target", "targetCursor", "par", "solution", "allowed"),
     "typing": ("text", "targetWpm", "minAccuracy"),
     "trap": ("scene", "code", "options", "answer", "outputs", "feedback"),
@@ -40,7 +41,7 @@ INDEX_KEY = re.compile(r"0|[1-9][0-9]*")
 # Un orden único para mostrar `data` en el admin sin saber el tipo; respeta el orden de cada tipo de FIELDS.
 DISPLAY_ORDER = (
     "scene", "code", "options", "answers", "placeholder", "caseSensitive", "lines", "answer", "outputs", "feedback",
-    "lineFeedback",
+    "lineFeedback", "pairs",
     "start", "cursor", "target", "targetCursor", "par", "solution", "allowed",
     "text", "targetWpm", "minAccuracy",
 )  # fmt: skip
@@ -66,6 +67,10 @@ def is_number(value) -> bool:
 
 def is_str_list(value) -> bool:
     return isinstance(value, list) and all(isinstance(item, str) for item in value)
+
+
+def is_pair_list(value) -> bool:
+    return isinstance(value, list) and all(isinstance(pair, list) and len(pair) == 2 and is_str_list(pair) for pair in value)
 
 
 def is_pos(value) -> bool:
@@ -165,6 +170,27 @@ def _check_order(data: dict, errors: list[str]) -> None:
             errors.append("Ordenar necesita al menos 3 líneas.")
         if len(set(lines)) != len(lines):
             errors.append("Hay líneas repetidas: el orden sería ambiguo.")
+
+
+def _check_match(data: dict, errors: list[str]) -> None:
+    if not _require(data, "pairs", is_pair_list, "una lista de pares [izquierda, derecha]", errors):
+        return
+    pairs = data["pairs"]
+    if not 3 <= len(pairs) <= 5:
+        errors.append("Emparejar lleva de 3 a 5 pares.")
+    if any(not text.strip() for pair in pairs for text in pair):
+        errors.append("Cada par lleva dos textos, ninguno vacío.")
+        return
+    if any("\n" in text for pair in pairs for text in pair):
+        errors.append("Cada texto de un par va en una sola línea.")
+    # Dos textos iguales en una columna harían intercambiables sus parejas (como en validate.ts).
+    for side, name in ((0, "izquierda"), (1, "derecha")):
+        seen: set[str] = set()
+        for pair in pairs:
+            text = pair[side].strip()
+            if text in seen:
+                errors.append(f"«{text}» se repite en la columna {name}: dos pares serían intercambiables.")
+            seen.add(text)
 
 
 def _check_bug(data: dict, errors: list[str]) -> None:
@@ -305,6 +331,7 @@ CHECKS = {
     "order": _check_order,
     "bug": _check_bug,
     "fix": _check_fix,
+    "match": _check_match,
     "vim": _check_vim,
     "typing": _check_typing,
     "trap": _check_trap,

@@ -67,7 +67,8 @@ Level    id, title, lesson, demo, boss?, exercises    ← una lección corta, su
   error clásico que la merezca (ver `trap`). Empiezan fácil y suben. Después de esos puede ir un **banco**: más
   ejercicios de la misma idea, hasta 12 en total, para que cada ronda traiga otros (ver «Cómo se usan en las
   rondas»). Un nivel con el banco lleno puede llegar a 13 cuando suma su `fix` (#311, #312 y #410): va al final,
-  después del `bug` de la misma idea.
+  después del `bug` de la misma idea. También puede llegar a 13 por un `match` (#439), que va después de los que
+  había y antes de la trampa; un jefe, a 10.
 - **Un mundo o un nivel nuevo en una pista publicada** lleva su `since`, porque la certificación pide los niveles de
   la pista: `WORLD_SINCE` (`pista/mundo`) o `LEVEL_SINCE` (`pista/nivel`, para uno suelto en un mundo que ya estaba)
   en `frontend/src/core/certification.ts` y en `backend/progress/certification.py`, y `worlds` o `levels` en
@@ -251,6 +252,18 @@ que es el nombre de cada lenguaje o herramienta) y se ve si el jugador la pide; 
   - `answers` lleva **todas** las formas razonables, con la más común primero (es la que se muestra al fallar): `total +=
     p`, `total = total + p`. Cada una se corre antes de publicarla, y el código con el error también.
   - Va después de un `bug` de la misma idea y en un nivel donde el error ya se enseñó: pide encontrar y escribir.
+- **`match`**: emparejar. `pairs` lleva de 3 a 5 pares `[izquierda, derecha]` en el orden correcto; la app baraja cada
+  columna por su lado (nunca las dos en el mismo orden). El jugador toca un texto y después su pareja en la otra columna,
+  y comprueba con «Comprobar» y todos unidos (Enter y Espacio hacen lo mismo que tocar); un par cruzado es un error, como en cualquier ejercicio: cuesta una vida y el ejercicio
+  vuelve sin las uniones. Los dos textos admiten el mini-markdown de una línea (`código`). Reglas para escribirlos:
+  - Sirve para unir cosas de la misma clase con lo que hacen o lo que son: un comando con lo que hace, una regla con lo
+    que ignora, un concepto con su definición. En vez de tres o cuatro `choice` sueltos que preguntan lo mismo.
+  - Cada derecha vale para **una sola** izquierda: si «muestra lo que va a entrar en el commit» vale para `git status`
+    y para `git diff --staged`, se escribe de modo que solo una calce («muestra, línea por línea, …»). La validación
+    rechaza un texto repetido en su columna, pero no puede ver dos que digan lo mismo.
+  - La derecha no se adivina por el largo ni por una palabra que repite la izquierda: todas de la misma forma.
+  - Va en un nivel donde la lección ya enseñó cada par; no lleva `feedback` (el error es la unión entera, no una
+    opción), así que `explain` repasa los pares que más se confunden.
 - **`trap`**: una trampa. Peuco está en peligro y el código con que va a salir tiene un hueco. `scene` es la escena
   (`puente`, `laser`, `esclusa`, `reactor`, `compactadora` o `teletransporte`), `code` el código con **un solo**
   `___`, `options` lo que puede ir en el hueco (fragmentos de una línea), `answer` la que salva a Peuco y `outputs` lo
@@ -305,7 +318,7 @@ Cada nivel se juega en hasta tres rondas (`frontend/src/core/rounds.ts`), y eso 
   siempre al final de la semilla y de la ronda.
 - Lo que pasa de esos es el **banco**: los de la misma idea que Aprender no muestra. **Practicar** saca primero de
   ahí y completa con los de Aprender; **Dominar** se queda con los más difíciles de todos (por su tipo: `choice` es el
-  más fácil, después `trap`, `order`, `bug`, `typing`, `input` y `vim`, y `fix` el más difícil), y entre iguales prefiere
+  más fácil, después `match`, `trap`, `order`, `bug`, `typing`, `input` y `vim`, y `fix` el más difícil), y entre iguales prefiere
   los que Aprender no mostró. Por eso un banco rinde más con ejercicios de producir: con 12 en total, Practicar trae
   al menos 4 que no se vieron. Los ejercicios nuevos de un nivel ya publicado van después de los que tenía (y antes
   de la trampa); la clave del repaso es el contenido del ejercicio, no su lugar, así que sumar no mueve nada.
