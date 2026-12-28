@@ -10,6 +10,7 @@ import { Home } from './screens/Home';
 import { ChallengeResume, LevelPlayer } from './screens/LevelPlayer';
 import { Profile } from './screens/Profile';
 import { Ranking } from './screens/Ranking';
+import { Reference } from './screens/Reference';
 import { CertificateView, Certification, ExamSession, VerifyCertificate } from './screens/Certification';
 import { AheadSession, DailySession, PlacementSession, PracticeSession, ReviewSession } from './screens/Sessions';
 import { TrackMap } from './screens/TrackMap';
@@ -53,6 +54,7 @@ const TITLES: Record<string, string> = {
   legendary: 'Legendario',
   challenge: 'Desafío',
   guide: 'Guía',
+  reference: 'Hoja de referencia',
   puzzles: 'Puzzles',
   puzzle: 'Puzzle',
   workshops: 'Talleres',
@@ -101,6 +103,10 @@ function screenTitle(route: Route, tracks: TrackSummary[]): string {
     const world = track.worlds[route.worldIndex];
     return world ? `Guía de ${world.title} · ${track.name}` : track.name;
   }
+  if (route.name === 'reference') {
+    const world = track.worlds[route.worldIndex];
+    return world ? `Hoja de referencia de ${world.title} · ${track.name}` : track.name;
+  }
   if (route.name === 'certification') return `Certificación de ${track.name}`;
   if (route.name === 'exam') return `Examen de ${track.name}`;
   if (route.name === 'certificate') return `Certificado de ${track.name}`;
@@ -140,6 +146,7 @@ export function App() {
       {route.name === 'legendary' && <LevelPlayer key="leyenda" trackId={route.trackId} levelId={route.levelId} legendary />}
       {route.name === 'challenge' && <ChallengeResume key={`desafio--${route.trackId}--${route.levelId}`} trackId={route.trackId} levelId={route.levelId} />}
       {route.name === 'guide' && <Guide trackId={route.trackId} worldIndex={route.worldIndex} levelId={route.levelId} />}
+      {route.name === 'reference' && <Reference trackId={route.trackId} worldIndex={route.worldIndex} />}
       {route.name === 'profile' && <Profile friendCode={route.friendCode} />}
       {route.name === 'ranking' && <Ranking />}
       {route.name === 'dojo' && <Dojo />}

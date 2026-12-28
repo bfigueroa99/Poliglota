@@ -452,6 +452,8 @@ export type Route =
   | { name: 'challenge'; trackId: string; levelId: string }
   /** La guía de un mundo; con `levelId`, abierta en la lección de ese nivel (un resultado del buscador). */
   | { name: 'guide'; trackId: string; worldIndex: number; levelId?: string }
+  /** La hoja de referencia de un mundo: el código y los consejos de sus lecciones, para consultar o imprimir (#443). */
+  | { name: 'reference'; trackId: string; worldIndex: number }
   | { name: 'puzzles' }
   | { name: 'puzzle'; kind: string; puzzleId: string }
   | { name: 'workshops' }
@@ -466,7 +468,7 @@ export type Route =
 // Las rutas son nombres simples (letras, dígitos y guiones), que también viajan en el enlace de un artefacto:
 // `#pista-rust`, `#nivel-rust--hola-mundo`, `#perfil`, `#ranking`, `#practica`, `#repaso`, `#practica-rust`,
 // `#prueba-rust--2`, `#reto`, `#reto-codigo`, `#reto-codigo-2026-12-20`, `#repaso-adelantado`, `#repaso-rapido-rust--hola-mundo`, `#leyenda-rust--hola-mundo`, `#desafio-rust--hola-mundo`, `#guia-rust--2`,
-// `#guia-rust--2--hola-mundo`, `#puzzles`,
+// `#guia-rust--2--hola-mundo`, `#referencia-rust--2`, `#puzzles`,
 // `#puzzle-laberinto--primeros-pasos`, `#perfil-estilo`, `#perfil-tienda`, `#talleres`, `#taller-bitacora-de-a-bordo`,
 // `#certificacion-rust`, `#examen-rust`, `#certificado-rust`, `#verificar-<código>`, `#amigos-<código>`. Los ids no llevan `--` (lo revisan
 // el validador y las pruebas de los puzzles y de los talleres). La excepción es la tarea, que lleva una lista y un título
@@ -517,6 +519,10 @@ export function parseRoute(hash: string): Route {
   if (h.startsWith('guia-')) {
     const m = /^guia-(.+?)--(\d+)(?:--(.+))?$/.exec(h);
     if (m) return m[3] ? { name: 'guide', trackId: m[1], worldIndex: Number(m[2]), levelId: m[3] } : { name: 'guide', trackId: m[1], worldIndex: Number(m[2]) };
+  }
+  if (h.startsWith('referencia-')) {
+    const m = /^referencia-(.+)--(\d+)$/.exec(h);
+    if (m) return { name: 'reference', trackId: m[1], worldIndex: Number(m[2]) };
   }
   if (h.startsWith('repaso-rapido-')) {
     const rest = h.slice(14);
@@ -581,6 +587,8 @@ export function hrefFor(r: Route): string {
       return `#desafio-${r.trackId}--${r.levelId}`;
     case 'guide':
       return r.levelId ? `#guia-${r.trackId}--${r.worldIndex}--${r.levelId}` : `#guia-${r.trackId}--${r.worldIndex}`;
+    case 'reference':
+      return `#referencia-${r.trackId}--${r.worldIndex}`;
     case 'ranking':
       return '#ranking';
     case 'daily':

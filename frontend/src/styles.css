@@ -9176,3 +9176,76 @@ rect.ts-dim {
 .assignment-builder .share-text {
   overflow-wrap: anywhere;
 }
+
+/* ── Hoja de referencia de un mundo (#443, screens/Reference.tsx) ──────────── */
+
+.reference-level {
+  margin-top: 24px;
+}
+
+.reference-level h2 {
+  margin-bottom: 4px;
+}
+
+/* En la guía, el enlace a la hoja va solo en su renglón, bajo la descripción del mundo. */
+.guide > p > .guide-link {
+  margin: 0;
+}
+
+/* Al imprimir, la hoja sola, en blanco y negro y a dos columnas: sin la barra, los avisos ni los botones, con el código
+   en negro sobre blanco (el resaltado en colores se pierde en una impresora en grises) y cada nivel entero en su
+   columna. Una línea de código larga baja de renglón en vez de cortarse en el borde del papel. */
+@media print {
+  body:has(.reference-sheet) {
+    background: #fff;
+  }
+
+  /* El riel de la izquierda (redesign.css, a 1000 px o más) se va con la barra: su hueco también. */
+  #root:has(.reference-sheet) {
+    padding-inline-start: 0 !important;
+  }
+
+  body:has(.reference-sheet) :is(.topbar, .device-notice),
+  .reference-sheet :is(.crumbs, .reference-intro, .reference-actions) {
+    display: none !important;
+  }
+
+  .page.narrow.reference-sheet {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    color: #000;
+    background: #fff;
+  }
+
+  .reference-sheet :is(h1, h2, .eyebrow, .tip-label, .code-block, .code-block *, .inline-code, .keycap) {
+    color: #000 !important;
+  }
+
+  .reference-levels {
+    columns: 2;
+    column-gap: 24px;
+  }
+
+  .reference-level {
+    break-inside: avoid;
+    margin-top: 0;
+    padding-bottom: 12px;
+  }
+
+  .reference-sheet :is(.code-block, .tip, .inline-code, .keycap) {
+    background: #fff !important;
+    border-color: #000 !important;
+    box-shadow: none !important;
+  }
+
+  .reference-sheet .code-block {
+    padding: 8px 10px;
+    font-size: 0.85em;
+  }
+
+  .reference-sheet .code-block code {
+    white-space: pre-wrap;
+    overflow: visible;
+  }
+}
