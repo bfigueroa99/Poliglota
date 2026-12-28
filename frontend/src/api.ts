@@ -70,7 +70,13 @@ export interface FriendsList {
 
 function csrfToken(): string {
   const m = /(?:^|;\s*)csrftoken=([^;]+)/.exec(document.cookie);
-  return m ? decodeURIComponent(m[1]) : '';
+  if (!m) return '';
+  try {
+    return decodeURIComponent(m[1]);
+  } catch {
+    // Con un `%` suelto no se puede decodificar: va tal cual y decide el servidor. Si se lanzara, se leería como «sin red».
+    return m[1];
+  }
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<ApiResult<T>> {

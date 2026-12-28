@@ -23,6 +23,29 @@ def csrf_failure(request, reason=""):
     return csrf.csrf_failure(request, reason=reason)
 
 
+def not_found(request, exception):
+    """Una ruta de la API que no existe responde JSON; las demás, la página de siempre de Django.
+
+    Pasa cuando la app y el servidor no son de la misma versión. Con la página HTML, el cliente decía «sin conexión» con
+    el servidor funcionando.
+    """
+    if request.path.startswith("/api/"):
+        return JsonResponse(
+            {"error": "El servidor no conoce esta dirección. Recarga la página para tener la última versión."}, status=404
+        )
+    return defaults.page_not_found(request, exception)
+
+
+def bad_request(request, exception):
+    """Una petición que Django rechaza antes de la vista (demasiado grande, con un Host ajeno): JSON en la API.
+
+    No dice por qué: el detalle queda en el log (`django.security`).
+    """
+    if request.path.startswith("/api/"):
+        return JsonResponse({"error": "El servidor no aceptó esta petición."}, status=400)
+    return defaults.bad_request(request, exception)
+
+
 def server_error(request):
     """Un error sin atrapar en la API responde JSON; en el admin, la página de siempre de Django.
 
