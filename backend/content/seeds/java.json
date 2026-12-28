@@ -1896,7 +1896,7 @@
         {
           "id": "excepciones",
           "title": "Excepciones",
-          "lesson": "### Cuando algo sale mal\n\nEn Java, un error al correr es una **excepción**: un objeto que se lanza. Corta el método, y el que lo llamó, hasta que alguien lo atrapa. Si nadie lo hace, el programa termina y muestra su nombre.\n\n```java\ntry {\n    int n = Integer.parseInt(\"12kg\");\n    System.out.println(\"leído: \" + n);\n} catch (NumberFormatException e) {\n    System.out.println(\"no es un número\");\n} finally {\n    System.out.println(\"listo\");\n}\n```\n\n`parseInt` lanza, la línea de `leído` no corre y el `catch` se hace cargo. Un `catch` atrapa solo su tipo (y los que heredan de él): lo demás sigue de largo. `finally` corre siempre, con error o sin él.\n\n### Lanzar y avisar\n\n`throw new IllegalArgumentException(\"edad negativa\")` lanza una tuya. Algunas, como `IOException`, son **comprobadas**: el compilador exige atraparlas o avisarlas en la firma, con `throws IOException`. Las que vienen de `RuntimeException` (`NullPointerException`, `NumberFormatException`, `ArithmeticException`) no.\n\n> Un `catch (Exception e) {}` vacío se traga el error: el programa sigue con datos malos y nadie se entera.",
+          "lesson": "### Cuando algo sale mal\n\nEn Java, un error al correr es una **excepción**: un objeto que se lanza. Corta el método, y el que lo llamó, hasta que alguien lo atrapa. Si nadie lo hace, el programa termina y muestra su nombre.\n\n```java\ntry {\n    int n = Integer.parseInt(\"12kg\");\n    System.out.println(\"leído: \" + n);\n} catch (NumberFormatException e) {\n    System.out.println(\"no es un número\");\n} finally {\n    System.out.println(\"listo\");\n}\n```\n\n`parseInt` lanza, la línea de `leído` no corre y el `catch` se hace cargo. Un `catch` atrapa solo su tipo (y los que heredan de él): lo demás sigue de largo. `finally` corre siempre, con error o sin él (salvo que el programa termine con `System.exit`).\n\n### Lanzar y avisar\n\n`throw new IllegalArgumentException(\"edad negativa\")` lanza una tuya. Algunas, como `IOException`, son **comprobadas**: el compilador exige atraparlas o avisarlas en la firma, con `throws IOException`. Las que vienen de `RuntimeException` (`NullPointerException`, `NumberFormatException`, `ArithmeticException`) no.\n\n> Un `catch (Exception e) {}` vacío se traga el error: el programa sigue con datos malos y nadie se entera.",
           "demo": {
             "kind": "code",
             "code": "String[] datos = {\"12\", \"12kg\"};\nfor (String d : datos) {\n    try {\n        int n = Integer.parseInt(d);\n        System.out.println(\"leído: \" + n);\n    } catch (NumberFormatException e) {\n        System.out.println(\"no es un número\");\n    } finally {\n        System.out.println(\"listo\");\n    }\n}",
@@ -1969,7 +1969,7 @@
             {
               "kind": "input",
               "prompt": "¿Qué imprime?",
-              "explain": "Nada falla, así que el `catch` no corre; `finally` corre siempre. `print` no salta de línea: queda `13`.",
+              "explain": "Nada falla, así que el `catch` no corre; `finally` corre igual. `print` no salta de línea: queda `13`.",
               "code": "try {\n    System.out.print(\"1\");\n} catch (RuntimeException e) {\n    System.out.print(\"2\");\n} finally {\n    System.out.print(\"3\");\n}",
               "answers": [
                 "13"
@@ -2112,7 +2112,9 @@
                 "} catch (NumberFormatException e) {",
                 "} catch (IllegalArgumentException e) {",
                 "} catch (NumberFormatException | ArithmeticException e) {",
-                "} catch (ArithmeticException | NumberFormatException e) {"
+                "} catch (ArithmeticException | NumberFormatException e) {",
+                "} catch (IllegalArgumentException | ArithmeticException e) {",
+                "} catch (ArithmeticException | IllegalArgumentException e) {"
               ],
               "lineFeedback": {
                 "3": "Que `parseInt` lance con `\"siete\"` es lo esperado: falta quién la atrape.",
@@ -2146,7 +2148,7 @@
         {
           "id": "interfaces",
           "title": "Interfaces y @Override",
-          "lesson": "### Un contrato\n\nUna **interfaz** dice qué métodos tiene que tener una clase, sin decir cómo:\n\n```java\ninterface Forma {\n    double area();\n}\n\nclass Cuadrado implements Forma {\n    double lado;\n    Cuadrado(double lado) { this.lado = lado; }\n\n    @Override\n    public double area() { return lado * lado; }\n}\n```\n\n`implements Forma` es la promesa: si falta `area()`, no compila. Los métodos de una interfaz son públicos, así que la clase los escribe con `public`.\n\n### Un tipo para muchas clases\n\nUna variable `Forma` puede guardar un `Cuadrado` o un `Triangulo`, y cada uno responde con su método:\n\n```java\nList<Forma> formas = List.of(new Cuadrado(2), new Triangulo());\nfor (Forma f : formas) System.out.println(f.area());\n```\n\n`new Forma()` no compila: una interfaz no es una clase completa.\n\n### `@Override`\n\nLe pide al compilador que revise que de verdad reemplazas un método. Si te equivocas en el nombre o en los parámetros, avisa; sin ella, nace un método nuevo y el viejo sigue ahí.\n\n> `equals(Punto o)` no reemplaza a `equals(Object o)`: es otro método. `@Override` lo descubre.",
+          "lesson": "### Un contrato\n\nUna **interfaz** dice qué métodos tiene que tener una clase, sin decir cómo:\n\n```java\ninterface Forma {\n    double area();\n}\n\nclass Cuadrado implements Forma {\n    double lado;\n    Cuadrado(double lado) { this.lado = lado; }\n\n    @Override\n    public double area() { return lado * lado; }\n}\n```\n\n`implements Forma` es la promesa: si falta `area()`, no compila. Los métodos sin cuerpo de una interfaz (los abstractos, como `area()`) son públicos, así que la clase los escribe con `public`.\n\n### Un tipo para muchas clases\n\nUna variable `Forma` puede guardar un `Cuadrado` o un `Triangulo`, y cada uno responde con su método:\n\n```java\nList<Forma> formas = List.of(new Cuadrado(2), new Triangulo());\nfor (Forma f : formas) System.out.println(f.area());\n```\n\n`new Forma()` no compila: una interfaz no es una clase completa.\n\n### `@Override`\n\nEs opcional: sin ella, el método igual reemplaza al de la interfaz. Lo que hace es pedirle al compilador que lo revise: si te equivocas en el nombre o en los parámetros, avisa; sin ella, nace un método nuevo y el viejo sigue ahí.\n\n> `equals(Punto o)` no reemplaza a `equals(Object o)`: es otro método. `@Override` lo descubre.",
           "demo": {
             "kind": "code",
             "code": "interface Forma { double area(); }\n\nclass Cuadrado implements Forma {\n    double lado;\n    Cuadrado(double lado) { this.lado = lado; }\n    @Override\n    public double area() { return lado * lado; }\n}\n\nclass Triangulo implements Forma {\n    @Override\n    public double area() { return 3 * 4 / 2.0; }\n}\n\nList<Forma> formas = List.of(new Cuadrado(2), new Triangulo());\nfor (Forma f : formas)\n    System.out.println(f.area());",
@@ -2240,7 +2242,7 @@
             {
               "kind": "choice",
               "prompt": "¿Qué pasa al compilar esto?",
-              "explain": "`Forma` es solo un contrato, sin código: `new` necesita una clase completa, como `new Cuadrado(2)`. La variable sí puede ser de tipo `Forma`.",
+              "explain": "`Forma` es un contrato: su `area()` no tiene cuerpo, y `new` necesita una clase completa, como `new Cuadrado(2)`. La variable sí puede ser de tipo `Forma`.",
               "code": "interface Forma { double area(); }\n\nForma f = new Forma();",
               "options": [
                 "No compila",
@@ -2250,7 +2252,7 @@
               ],
               "answer": 0,
               "feedback": {
-                "1": "Una interfaz no tiene cómo calcular nada: solo promete.",
+                "1": "`area()` no tiene cuerpo en `Forma`: la interfaz solo promete que existirá.",
                 "2": "No llega a correr: el compilador la rechaza antes.",
                 "3": "`area()` no tiene cuerpo en `Forma`, y un `double` nunca vale `null`."
               }
@@ -2310,7 +2312,7 @@
             {
               "kind": "bug",
               "prompt": "¿Qué línea no compila?",
-              "explain": "Los métodos de una interfaz son `public`, y quien los cumple no puede dar menos acceso: sin `public`, el método queda solo para su paquete, y el compilador lo rechaza.",
+              "explain": "Un método sin cuerpo de una interfaz es `public`, y quien lo cumple no puede dar menos acceso: sin `public`, el método queda solo para su paquete, y el compilador lo rechaza.",
               "code": [
                 "interface Sensor { int leer(); }",
                 "",
@@ -2320,7 +2322,7 @@
               ],
               "answer": 3,
               "lineFeedback": {
-                "0": "En la interfaz no hace falta escribir `public`: lo es siempre.",
+                "0": "En la interfaz, un método sin cuerpo es público aunque no lo diga.",
                 "2": "La promesa está bien hecha."
               }
             },
@@ -2353,7 +2355,7 @@
                 "@Override public String sonar() { return \"uiu\"; }"
               ],
               "lineFeedback": {
-                "0": "La interfaz está bien: sus métodos son públicos sin decirlo.",
+                "0": "La interfaz está bien: un método sin cuerpo es público sin decirlo.",
                 "6": "Una variable `Alarma` puede guardar una `Sirena`: eso está bien."
               }
             },
@@ -2384,7 +2386,7 @@
         {
           "id": "mapas-y-enums",
           "title": "HashMap, enum y el for mejorado",
-          "lesson": "### Pares de clave y valor\n\nUn `HashMap` guarda cada valor bajo una clave y lo busca por ella, sin recorrer nada:\n\n```java\nHashMap<String, Integer> stock = new HashMap<>();\nstock.put(\"agua\", 12);\nstock.put(\"pan\", 4);\nstock.put(\"agua\", 10);           // pisa el 12\nstock.get(\"pan\");                // 4\nstock.get(\"sal\");                // null: no está\nstock.getOrDefault(\"sal\", 0);    // 0\nstock.containsKey(\"sal\");        // false\n```\n\nCada clave está una sola vez: otro `put` con la misma reemplaza el valor. El orden en que se recorre un `HashMap` no está garantizado.\n\n### Pocos valores posibles\n\n```java\nenum Estado { LISTO, EN_VUELO, AVERIADO }\n\nEstado e = Estado.EN_VUELO;\ne.name();          // \"EN_VUELO\"\nEstado.values();   // los tres, en orden\n```\n\nUn `enum` se compara con `==` sin miedo: cada valor existe una sola vez.\n\n### El `for` mejorado\n\n`for (String k : stock.keySet())` recorre las claves. Con `entrySet()` recorre los pares: `for (Map.Entry<String, Integer> par : stock.entrySet())`, con `par.getKey()` y `par.getValue()`.\n\n> No borres de una lista mientras la recorres con este `for`: lanza `ConcurrentModificationException`. Recorre una copia.",
+          "lesson": "### Pares de clave y valor\n\nUn `HashMap` guarda cada valor bajo una clave y lo busca por ella, sin recorrer nada:\n\n```java\nHashMap<String, Integer> stock = new HashMap<>();\nstock.put(\"agua\", 12);\nstock.put(\"pan\", 4);\nstock.put(\"agua\", 10);           // pisa el 12\nstock.get(\"pan\");                // 4\nstock.get(\"sal\");                // null: no está\nstock.getOrDefault(\"sal\", 0);    // 0\nstock.containsKey(\"sal\");        // false\n```\n\nCada clave está una sola vez: otro `put` con la misma reemplaza el valor. El orden en que se recorre un `HashMap` no está garantizado.\n\n### Pocos valores posibles\n\n```java\nenum Estado { LISTO, EN_VUELO, AVERIADO }\n\nEstado e = Estado.EN_VUELO;\ne.name();          // \"EN_VUELO\"\nEstado.values();   // los tres, en orden\n```\n\nUn `enum` se compara con `==` sin miedo: cada valor existe una sola vez.\n\n### El `for` mejorado\n\n`for (String k : stock.keySet())` recorre las claves. Con `entrySet()` recorre los pares: `for (Map.Entry<String, Integer> par : stock.entrySet())`, con `par.getKey()` y `par.getValue()`.\n\n> No borres de una lista mientras la recorres con este `for`: casi siempre lanza `ConcurrentModificationException`, y si no, se salta un elemento. Recorre una copia.",
           "demo": {
             "kind": "code",
             "code": "HashMap<String, Integer> stock = new HashMap<>();\nstock.put(\"agua\", 12);\nstock.put(\"pan\", 4);\nstock.put(\"agua\", 10);\nSystem.out.println(stock.get(\"pan\"));\nSystem.out.println(stock.getOrDefault(\"sal\", 0));\nSystem.out.println(stock.size());",
@@ -2438,15 +2440,6 @@
           },
           "exercises": [
             {
-              "kind": "input",
-              "prompt": "¿Qué imprime?",
-              "explain": "El segundo `put` con `Ana` pisa el 30: hay 2 claves, no 3. `31 + 2` es 33, porque los dos son números.",
-              "code": "HashMap<String, Integer> edad = new HashMap<>();\nedad.put(\"Ana\", 30);\nedad.put(\"Beto\", 25);\nedad.put(\"Ana\", 31);\nSystem.out.println(edad.get(\"Ana\") + edad.size());",
-              "answers": [
-                "33"
-              ]
-            },
-            {
               "kind": "choice",
               "prompt": "¿Qué imprime?",
               "explain": "`get` devuelve `null` cuando la clave no está. Para tener un valor por omisión está `getOrDefault`.",
@@ -2463,6 +2456,15 @@
                 "2": "Imprimir `null` no lanza nada: lanzaría si le pidieras algo, como `.intValue()`.",
                 "3": "Compila: la clave es un `String`, como dice el mapa."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "El segundo `put` con `Ana` pisa el 30: hay 2 claves, no 3. `31 + 2` es 33, porque los dos son números.",
+              "code": "HashMap<String, Integer> edad = new HashMap<>();\nedad.put(\"Ana\", 30);\nedad.put(\"Beto\", 25);\nedad.put(\"Ana\", 31);\nSystem.out.println(edad.get(\"Ana\") + edad.size());",
+              "answers": [
+                "33"
+              ]
             },
             {
               "kind": "input",
@@ -2607,7 +2609,7 @@
             {
               "kind": "trap",
               "prompt": "Peuco tiene que sacar del reactor los módulos de más de 80 grados. ¿Qué va en el hueco para que se enfríe?",
-              "explain": "El `for` mejorado no deja borrar de la lista que recorre. Recorriendo una copia, `remove` borra de la original sin molestar al `for`.",
+              "explain": "Borrar de la lista que recorre el `for` mejorado casi siempre lanza `ConcurrentModificationException` (y si no, se salta un elemento). Recorriendo una copia, `remove` borra de la original sin molestar al `for`.",
               "scene": "reactor",
               "code": "ArrayList<Integer> modulos = new ArrayList<>(List.of(90, 95, 40));\nfor (___) {\n    if (t > 80) modulos.remove(t);\n}\nif (modulos.equals(List.of(40))) System.out.println(\"reactor frío\");\nelse System.out.println(\"sigue caliente\");",
               "options": [
@@ -2631,7 +2633,7 @@
         {
           "id": "jefe-errores-interfaces-y-colecciones",
           "title": "Jefe: Errores, interfaces y colecciones",
-          "lesson": "### Repaso del mundo\n\n- `try` encierra lo que puede fallar; `catch` atrapa su tipo y los que heredan de él; `finally` corre siempre.\n- `throw` lanza; `throws`, en la firma, avisa. Las comprobadas, como `IOException`, se atrapan o se avisan.\n- Una `interface` promete métodos; `implements` la cumple, con métodos `public`.\n- `@Override` revisa que de verdad reemplazas: `equals` recibe `Object`.\n- En un `HashMap`, `put` pisa, `get` da `null` si la clave no está y `getOrDefault` da el valor que elijas.\n- Un `enum` se compara con `==`.\n- No borres de una lista que recorres con el `for` mejorado.\n\n```java\nenum Nivel { BAJO, ALTO }\n\nstatic Nivel nivel(String dato) {\n    int n = Integer.parseInt(dato);\n    if (n < 0) throw new IllegalArgumentException(\"negativo\");\n    return n > 50 ? Nivel.ALTO : Nivel.BAJO;\n}\n```\n\n> Un `catch` vacío no arregla el error: lo esconde para después.",
+          "lesson": "### Repaso del mundo\n\n- `try` encierra lo que puede fallar; `catch` atrapa su tipo y los que heredan de él; `finally` corre siempre (salvo con `System.exit`).\n- `throw` lanza; `throws`, en la firma, avisa. Las comprobadas, como `IOException`, se atrapan o se avisan.\n- Una `interface` promete métodos; `implements` la cumple, con métodos `public`.\n- `@Override` revisa que de verdad reemplazas: `equals` recibe `Object`.\n- En un `HashMap`, `put` pisa, `get` da `null` si la clave no está y `getOrDefault` da el valor que elijas.\n- Un `enum` se compara con `==`.\n- No borres de una lista que recorres con el `for` mejorado.\n\n```java\nenum Nivel { BAJO, ALTO }\n\nstatic Nivel nivel(String dato) {\n    int n = Integer.parseInt(dato);\n    if (n < 0) throw new IllegalArgumentException(\"negativo\");\n    return n > 50 ? Nivel.ALTO : Nivel.BAJO;\n}\n```\n\n> Un `catch` vacío no arregla el error: lo esconde para después.",
           "demo": {
             "kind": "code",
             "code": "enum Nivel { BAJO, ALTO }\n\nHashMap<Nivel, Integer> cuenta = new HashMap<>();\nfor (String d : List.of(\"20\", \"80\", \"x\", \"70\")) {\n    try {\n        int n = Integer.parseInt(d);\n        Nivel k = n > 50 ? Nivel.ALTO : Nivel.BAJO;\n        cuenta.put(k, cuenta.getOrDefault(k, 0) + 1);\n    } catch (NumberFormatException e) {\n        System.out.println(\"ignoro \" + d);\n    }\n}\nSystem.out.println(cuenta.get(Nivel.ALTO));",
@@ -2653,20 +2655,18 @@
                 "vars": {
                   "d": "\"20\"",
                   "k": "BAJO",
-                  "n": "20",
-                  "cuenta": "{BAJO=1}"
+                  "n": "20"
                 },
-                "say": "`20` es `BAJO`, y `getOrDefault` parte de 0 la primera vez."
+                "say": "`20` es `BAJO`, y `getOrDefault` parte de 0 la primera vez: `BAJO` queda en 1."
               },
               {
                 "line": 8,
                 "vars": {
                   "d": "\"80\"",
                   "k": "ALTO",
-                  "n": "80",
-                  "cuenta": "{BAJO=1, ALTO=1}"
+                  "n": "80"
                 },
-                "say": "`80` es `ALTO`: otra clave."
+                "say": "`80` es `ALTO`: otra clave, también en 1."
               },
               {
                 "line": 6,
@@ -2688,10 +2688,9 @@
                 "vars": {
                   "d": "\"70\"",
                   "k": "ALTO",
-                  "n": "70",
-                  "cuenta": "{BAJO=1, ALTO=2}"
+                  "n": "70"
                 },
-                "say": "`70` también es `ALTO`: el `put` pisa el 1 con un 2."
+                "say": "`70` también es `ALTO`: el `put` pisa su 1 con un 2."
               },
               {
                 "line": 13,
@@ -2705,7 +2704,7 @@
             {
               "kind": "input",
               "prompt": "¿Qué imprime?",
-              "explain": "El `catch` va a devolver -1, pero antes de salir corre `finally`, que imprime `*`. Recién entonces `println` recibe el -1: queda `*-1`.",
+              "explain": "El `catch` va a devolver -1, pero antes de salir corre `finally`, que imprime `*`. Solo entonces `println` recibe el -1: queda `*-1`.",
               "hint": "`finally` corre antes de que el método termine de devolver.",
               "code": "static int dividir(int a, int b) {\n    try {\n        return a / b;\n    } catch (ArithmeticException e) {\n        return -1;\n    } finally {\n        System.out.print(\"*\");\n    }\n}\n\nSystem.out.println(dividir(9, 0));",
               "answers": [
