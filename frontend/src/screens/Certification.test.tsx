@@ -12,6 +12,7 @@ import { EXAM_PASS, EXAM_SIZE } from '../core/exams';
 import { dayOf, type Progress } from '../core/game';
 import type { ChoiceExercise } from '../core/types';
 import { axeViolations, network, renderApp, renderWithGame, savedProgress, seedProgress } from '../test/utils';
+import { withoutDates } from '../test/since';
 import { SERVER_WAIT_MS } from '../state';
 import { Player, type PlaySpec } from './Player';
 
@@ -23,7 +24,7 @@ const allLevels = (): Progress['levels'] =>
   Object.fromEntries(C.worlds.flatMap((w) => w.levels).map((l) => [`c/${l.id}`, { stars: 3, completions: 1, firstAt: ISO, lastAt: ISO }]));
 const passedExam = { c: { best: 19, total: 20, lastDay: '2026-12-15', passedAt: ISO } };
 // Lo que pide «todos los niveles» se prueba en Go: una pista sin talleres y sin mundos que esperen su fecha
-// (`WORLD_SINCE`). C ya no sirve para eso: su cuarto mundo, sin fecha en `dev`, no se pide (#307).
+// (`WORLD_SINCE`). C ya no sirve para eso: su cuarto mundo lleva `since` y no siempre se pide (#307).
 const GO = BUNDLED_TRACKS.find((t) => t.id === 'go')!;
 const GO_LEVELS = GO.worlds.flatMap((w) => w.levels);
 const allGoLevels = (): Progress['levels'] =>
@@ -438,11 +439,13 @@ describe('los niveles que pide, cuando no son todos los de la pista (#254)', () 
   const levels = Object.fromEntries(old.map((l) => [`bash/${l.id}`, { stars: 3, completions: 1, firstAt: ISO, lastAt: ISO }]));
 
   it('un mundo que todavía no se publica no se pide: lo dice, sin llamarlos «todos»', () => {
-    seedProgress({ levels });
-    renderApp('#certificacion-bash');
-    const lv = step('Los niveles que pide');
-    expect(within(lv).getByText(new RegExp(`${old.length} de ${old.length} niveles terminados: los mundos que acaban de llegar todavía no se piden\\.`))).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Rendir el examen' })).toBeInTheDocument();
+    withoutDates(() => {
+      seedProgress({ levels });
+      renderApp('#certificacion-bash');
+      const lv = step('Los niveles que pide');
+      expect(within(lv).getByText(new RegExp(`${old.length} de ${old.length} niveles terminados: los mundos que acaban de llegar todavía no se piden\\.`))).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Rendir el examen' })).toBeInTheDocument();
+    });
   });
 
   it('quien aprobó reclama con los niveles que pedía entonces', () => {
@@ -509,13 +512,15 @@ describe('el certificado', () => {
   });
 
   it('cuenta los proyectos que le pidió: sin los que todavía no se publican (`since: null`), apruebe cuando apruebe', () => {
-    const PY = BUNDLED_TRACKS.find((t) => t.id === 'python')!;
-    const levels = Object.fromEntries(PY.worlds.flatMap((w) => w.levels).map((l) => [`python/${l.id}`, { stars: 3, completions: 1, firstAt: ISO, lastAt: ISO }]));
-    const levelCount = Object.keys(levels).length;
-    const late = '2027-06-01T12:00:00.000Z';
-    seedProgress({ levels, exams: { python: { best: 19, total: 20, lastDay: late.slice(0, 10), passedAt: late } }, certificates: { python: { at: late, name: 'Ada Lovelace' } } });
-    renderApp('#certificado-python');
-    expect(within(screen.getByRole('article', { name: 'Certificación de Python' })).getByText(new RegExp(`terminó los ${levelCount} niveles de la pista Python y sus 2 proyectos,`))).toBeInTheDocument();
+    withoutDates(() => {
+      const PY = BUNDLED_TRACKS.find((t) => t.id === 'python')!;
+      const levels = Object.fromEntries(PY.worlds.flatMap((w) => w.levels).map((l) => [`python/${l.id}`, { stars: 3, completions: 1, firstAt: ISO, lastAt: ISO }]));
+      const levelCount = Object.keys(levels).length;
+      const late = '2027-06-01T12:00:00.000Z';
+      seedProgress({ levels, exams: { python: { best: 19, total: 20, lastDay: late.slice(0, 10), passedAt: late } }, certificates: { python: { at: late, name: 'Ada Lovelace' } } });
+      renderApp('#certificado-python');
+      expect(within(screen.getByRole('article', { name: 'Certificación de Python' })).getByText(new RegExp(`terminó los ${levelCount} niveles de la pista Python y sus 2 proyectos,`))).toBeInTheDocument();
+    });
   });
 
   it('con menos niveles que los de la pista no dice «de la pista»: dice los que pedía (#254)', () => {

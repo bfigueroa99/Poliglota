@@ -36,12 +36,12 @@ export interface CertificationStatus {
  * fallar la puerta si un mundo o un nivel nuevo llega sin su entrada aquí.
  */
 export const WORLD_SINCE: Readonly<Record<string, string | null>> = {
-  'bash/texto-y-procesos': null,
-  'c/bits-enums-y-archivos': null,
-  'ia/buscar-en-tus-documentos': null,
-  'javascript/colecciones-y-sintaxis-moderna': null,
-  'sql/consultas-de-verdad': null,
-  'typescript/tipos-que-calculan': null,
+  'bash/texto-y-procesos': '2026-12-29T00:00:00.000Z',
+  'c/bits-enums-y-archivos': '2026-12-29T00:00:00.000Z',
+  'ia/buscar-en-tus-documentos': '2026-12-29T00:00:00.000Z',
+  'javascript/colecciones-y-sintaxis-moderna': '2026-12-29T00:00:00.000Z',
+  'sql/consultas-de-verdad': '2026-12-29T00:00:00.000Z',
+  'typescript/tipos-que-calculan': '2026-12-29T00:00:00.000Z',
 };
 export const LEVEL_SINCE: Readonly<Record<string, string | null>> = {};
 

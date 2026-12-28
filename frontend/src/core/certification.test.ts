@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { WORKSHOP_LIST, workshopsRequired } from '../workshops/list';
+import { withoutDates } from '../test/since';
 import { BUNDLED_TRACKS } from '../content';
 import { certificationStatus, examByWorld, examItems, examWorlds, LEVEL_SINCE, levelsRequired, WORLD_SINCE, worldsRequired } from './certification';
 import { cleanName, EXAM_MAX_TYPING, EXAM_PASS, EXAM_PASS_XP, EXAM_SIZE, mergeCertificates, mergeExams, NAME_MAX, NAME_MIN, passMark } from './exams';
@@ -158,7 +159,7 @@ describe('un proyecto que llegó después de la certificación (`since`)', () =>
   const old = WORKSHOP_LIST.filter((w) => w.trackId === 'python' && w.since === undefined);
   const added = WORKSHOP_LIST.filter((w) => w.trackId === 'python' && w.since !== undefined);
   // Como quedan al promover, con `loop.py fechar`.
-  const dated = WORKSHOP_LIST.map((w) => (w.since === null ? { ...w, since: DATED } : w));
+  const dated = WORKSHOP_LIST.map((w) => (w.since !== undefined ? { ...w, since: DATED } : w));
   const oldDone = Object.fromEntries(old.map((w) => [w.id, { steps: w.steps, at: ISO, doneAt: ISO }]));
   const passedAt = (when: string): Progress => ({ ...withLevels(py), workshops: oldDone, exams: { python: at(when) } });
 
@@ -173,10 +174,12 @@ describe('un proyecto que llegó después de la certificación (`since`)', () =>
   });
 
   it('sin fecha todavía (`null`, solo en dev): no se le piden a nadie, apruebe cuando apruebe', () => {
-    for (const when of [BEFORE, '2027-06-01T00:00:00.000Z']) {
-      expect(certificationStatus(passedAt(when), py, '2027-06-02')).toMatchObject({ canClaim: true, workshops: { total: old.length, pending: [] } });
-    }
-    expect(certificationStatus({ ...withLevels(py), workshops: oldDone }, py, '2026-12-25')).toMatchObject({ ready: true, workshops: { total: old.length } });
+    withoutDates(() => {
+      for (const when of [BEFORE, '2027-06-01T00:00:00.000Z']) {
+        expect(certificationStatus(passedAt(when), py, '2027-06-02')).toMatchObject({ canClaim: true, workshops: { total: old.length, pending: [] } });
+      }
+      expect(certificationStatus({ ...withLevels(py), workshops: oldDone }, py, '2026-12-25')).toMatchObject({ ready: true, workshops: { total: old.length } });
+    });
   });
 });
 
@@ -192,15 +195,16 @@ describe('un mundo o un nivel que llegó después de la certificación (`since`,
     exams: when ? { bash: at(when) } : {},
   });
 
-  it('los mundos de los Loops 132 a 135, el de C del 195 y el de IA del 287 llevan su `since`, sin fecha hasta que se promuevan, y cada uno existe', () => {
-    expect(WORLD_SINCE).toEqual({
-      'bash/texto-y-procesos': null,
-      'c/bits-enums-y-archivos': null,
-      'ia/buscar-en-tus-documentos': null,
-      'javascript/colecciones-y-sintaxis-moderna': null,
-      'sql/consultas-de-verdad': null,
-      'typescript/tipos-que-calculan': null,
-    });
+  it('los mundos de los Loops 132 a 135, el de C del 195 y el de IA del 287 llevan su `since`, sin fecha o con la medianoche UTC que les pone `fechar`, y cada uno existe', () => {
+    expect(Object.keys(WORLD_SINCE)).toEqual([
+      'bash/texto-y-procesos',
+      'c/bits-enums-y-archivos',
+      'ia/buscar-en-tus-documentos',
+      'javascript/colecciones-y-sintaxis-moderna',
+      'sql/consultas-de-verdad',
+      'typescript/tipos-que-calculan',
+    ]);
+    for (const [key, since] of Object.entries(WORLD_SINCE)) if (since !== null) expect(since, key).toMatch(/^\d{4}-\d{2}-\d{2}T00:00:00\.000Z$/);
     for (const key of Object.keys(WORLD_SINCE)) {
       const [trackId, worldId] = key.split('/');
       expect(BUNDLED_TRACKS.find((t) => t.id === trackId)?.worlds.some((w) => w.id === worldId), key).toBe(true);
@@ -219,10 +223,12 @@ describe('un mundo o un nivel que llegó después de la certificación (`since`,
   });
 
   it('sin fecha todavía (`null`): no se piden a nadie; quien aprobó reclama con los de antes', () => {
-    for (const when of [BEFORE, '2027-06-01T00:00:00.000Z']) {
-      expect(certificationStatus(progress(when), bash, '2027-06-02')).toMatchObject({ canClaim: true, levels: { done: before.length, total: before.length } });
-    }
-    expect(certificationStatus(progress(null), bash, '2026-12-25')).toMatchObject({ ready: true, levels: { total: before.length } });
+    withoutDates(() => {
+      for (const when of [BEFORE, '2027-06-01T00:00:00.000Z']) {
+        expect(certificationStatus(progress(when), bash, '2027-06-02')).toMatchObject({ canClaim: true, levels: { done: before.length, total: before.length } });
+      }
+      expect(certificationStatus(progress(null), bash, '2026-12-25')).toMatchObject({ ready: true, levels: { total: before.length } });
+    });
   });
 
   it('con un nivel pedido sin terminar no reclama: ve lo que falta en vez de un 409 del servidor', () => {

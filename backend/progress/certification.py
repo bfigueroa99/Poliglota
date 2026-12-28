@@ -38,23 +38,23 @@ WORKSHOPS = {
 # explicaba. `None` mientras está solo en dev: no se le pide a nadie hasta que `loop.py fechar`, al promover, le pone la
 # fecha de la promoción (#254); así el error, si lo hay, es no pedir. Es `since` en src/workshops/list.ts y en el fixture.
 WORKSHOP_SINCE: dict[str, datetime | None] = {
-    "manifiesto-de-carga": None,
-    "control-de-acoplamiento": None,
-    "lecturas-de-sensores": None,
-    "registro-de-averias": None,
-    "la-bodega-en-tablas": None,
-    "horas-de-vuelo": None,
+    "manifiesto-de-carga": datetime(2026, 12, 29, tzinfo=UTC),
+    "control-de-acoplamiento": datetime(2026, 12, 29, tzinfo=UTC),
+    "lecturas-de-sensores": datetime(2026, 12, 29, tzinfo=UTC),
+    "registro-de-averias": datetime(2026, 12, 29, tzinfo=UTC),
+    "la-bodega-en-tablas": datetime(2026, 12, 29, tzinfo=UTC),
+    "horas-de-vuelo": datetime(2026, 12, 29, tzinfo=UTC),
 }
 # Lo mismo para el contenido que llega a una pista que ya certifica: un mundo entero (`pista/mundo`) o un nivel suelto
 # (`pista/nivel`, la clave del progreso). Son WORLD_SINCE y LEVEL_SINCE en src/core/certification.ts y en el fixture;
 # progress/tests/fixtures/publicado.json (lo que ya está en master) hace fallar la puerta si algo nuevo llega sin fecha.
 WORLD_SINCE: dict[str, datetime | None] = {
-    "bash/texto-y-procesos": None,
-    "c/bits-enums-y-archivos": None,
-    "ia/buscar-en-tus-documentos": None,
-    "javascript/colecciones-y-sintaxis-moderna": None,
-    "sql/consultas-de-verdad": None,
-    "typescript/tipos-que-calculan": None,
+    "bash/texto-y-procesos": datetime(2026, 12, 29, tzinfo=UTC),
+    "c/bits-enums-y-archivos": datetime(2026, 12, 29, tzinfo=UTC),
+    "ia/buscar-en-tus-documentos": datetime(2026, 12, 29, tzinfo=UTC),
+    "javascript/colecciones-y-sintaxis-moderna": datetime(2026, 12, 29, tzinfo=UTC),
+    "sql/consultas-de-verdad": datetime(2026, 12, 29, tzinfo=UTC),
+    "typescript/tipos-que-calculan": datetime(2026, 12, 29, tzinfo=UTC),
 }
 LEVEL_SINCE: dict[str, datetime | None] = {}
 EXAM_SIZE = 20
