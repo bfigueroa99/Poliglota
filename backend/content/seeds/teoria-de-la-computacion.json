@@ -5345,7 +5345,7 @@
               "pairs": [
                 [
                   "casos pequeños",
-                  "una solución exacta, viable solo si la entrada es chica"
+                  "una solución exacta que prueba todo, viable solo con pocos elementos"
                 ],
                 [
                   "casos especiales",
@@ -6448,7 +6448,7 @@
             },
             {
               "kind": "match",
-              "prompt": "Une cada operación con lo que le hace al estado.",
+              "prompt": "Une cada compuerta cuántica con lo que le hace al estado.",
               "explain": "`X` es el NOT de un qubit. `H` crea una superposición pareja, y aplicada dos veces se deshace: las dos contribuciones a |1⟩ llegan con signos opuestos y se cancelan. `CNOT` actúa sobre dos qubits: invierte el objetivo solo cuando el control es 1, así que |10⟩ pasa a |11⟩.",
               "hint": "Solo una actúa sobre dos qubits a la vez.",
               "pairs": [

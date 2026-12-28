@@ -1547,7 +1547,7 @@
             },
             {
               "kind": "match",
-              "prompt": "Une cada idea con lo que dice.",
+              "prompt": "Une cada concepto de la mente con lo que describe.",
               "explain": "La memoria de trabajo guarda poco (se suele hablar de 4 a 7 elementos) y por poco tiempo; la carga cognitiva es lo que la interfaz le pone encima sin ayudar a la tarea. La ley de Hick trata de decidir entre opciones, y la de Fitts, de alcanzar un objetivo con el dedo o el puntero.",
               "hint": "Una de las leyes trata de elegir; la otra, de apuntar.",
               "pairs": [
