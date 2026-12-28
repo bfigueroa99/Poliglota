@@ -3047,7 +3047,40 @@
                 "(Integer t) -> t % 2 == 0",
                 "(Integer a) -> a % 2 == 0",
                 "(Integer num) -> num % 2 == 0",
-                "(Integer numero) -> numero % 2 == 0"
+                "(Integer numero) -> numero % 2 == 0",
+                "n -> (n % 2 == 0)",
+                "x -> (x % 2 == 0)",
+                "s -> (s % 2 == 0)",
+                "p -> (p % 2 == 0)",
+                "e -> (e % 2 == 0)",
+                "i -> (i % 2 == 0)",
+                "k -> (k % 2 == 0)",
+                "t -> (t % 2 == 0)",
+                "a -> (a % 2 == 0)",
+                "num -> (num % 2 == 0)",
+                "numero -> (numero % 2 == 0)",
+                "(n) -> (n % 2 == 0)",
+                "(x) -> (x % 2 == 0)",
+                "(s) -> (s % 2 == 0)",
+                "(p) -> (p % 2 == 0)",
+                "(e) -> (e % 2 == 0)",
+                "(i) -> (i % 2 == 0)",
+                "(k) -> (k % 2 == 0)",
+                "(t) -> (t % 2 == 0)",
+                "(a) -> (a % 2 == 0)",
+                "(num) -> (num % 2 == 0)",
+                "(numero) -> (numero % 2 == 0)",
+                "n -> { return n % 2 == 0; }",
+                "x -> { return x % 2 == 0; }",
+                "s -> { return s % 2 == 0; }",
+                "p -> { return p % 2 == 0; }",
+                "e -> { return e % 2 == 0; }",
+                "i -> { return i % 2 == 0; }",
+                "k -> { return k % 2 == 0; }",
+                "t -> { return t % 2 == 0; }",
+                "a -> { return a % 2 == 0; }",
+                "num -> { return num % 2 == 0; }",
+                "numero -> { return numero % 2 == 0; }"
               ]
             },
             {
@@ -3195,12 +3228,12 @@
               {
                 "line": 3,
                 "hi": "filter(x -> x > 3)",
-                "say": "Cada número pasa por `filter`: 4, 9 y 7 siguen; el 2 no cumple `x > 3`."
+                "say": "Uno por uno, cada número pasa por `filter` y, si sigue, por `map`, antes que el siguiente: el 4 sigue."
               },
               {
                 "line": 4,
                 "hi": "map(x -> x * 10)",
-                "say": "Los que siguen pasan por `map`, que los cambia por diez veces su valor: 40, 90 y 70."
+                "say": "`map` cambia el 4 por 40. Igual con los demás: el 9 da 90, el 2 no cumple `x > 3` y queda fuera, y el 7 da 70."
               },
               {
                 "line": 5,
@@ -3353,19 +3386,17 @@
             {
               "kind": "bug",
               "prompt": "¿Qué línea no compila?",
-              "explain": "`map(String::length)` cambia cada texto por un número, así que `toList()` da una `List<Integer>`, y no se puede guardar en una `List<String>`. javac marca esa línea, y también el `for`, que lee un `String` como `int`.",
+              "explain": "`map(String::length)` cambia cada texto por un número, así que `toList()` da una `List<Integer>`, y no se puede guardar en una `List<String>`. Con `List<Integer> largos`, compila e imprime 2 y `[3, 4]`.",
               "code": [
                 "List<String> v = List.of(\"sol\", \"luna\");",
                 "List<String> largos = v.stream().map(String::length).toList();",
-                "int total = 0;",
-                "for (int n : largos) total += n;",
-                "System.out.println(total);"
+                "System.out.println(largos.size());",
+                "System.out.println(largos);"
               ],
               "answer": 1,
               "lineFeedback": {
                 "0": "`List.of` con dos textos compila.",
-                "2": "Declarar un `int` con 0 compila.",
-                "3": "javac también marca esta, pero el error nace antes: se arregla sola cuando `largos` es de `Integer`."
+                "2": "`size()` existe en cualquier lista: compila."
               }
             },
             {
@@ -3374,11 +3405,11 @@
               "explain": "Después de `map(String::length)` hay números: `toList()` da una `List<Integer>`. Con ese tipo, el `for` también compila.",
               "hint": "¿Qué hay en el stream después de `map(String::length)`?",
               "code": [
-                "List<String> v = List.of(\"sol\", \"estrella\");",
+                "List<String> v = List.of(\"luna\", \"marte\");",
                 "List<String> largos = v.stream().map(String::length).toList();",
                 "int total = 0;",
                 "for (int n : largos) total += n;",
-                "System.out.println(total + 1);"
+                "System.out.println(total);"
               ],
               "answer": 1,
               "answers": [
@@ -3685,7 +3716,7 @@
         {
           "id": "jefe-lambdas-streams-y-optional",
           "title": "Jefe: Lambdas, streams y Optional",
-          "lesson": "### Todo junto\n\n```java\nrecord Pedido(String cliente, int total) {}\n\nvar pedidos = List.of(new Pedido(\"Ana\", 800), new Pedido(\"Beto\", 300));\n\nOptional<String> primero = pedidos.stream()\n    .filter(p -> p.total() > 500)\n    .map(Pedido::cliente)\n    .findFirst();\n```\n\n- Una lambda (`p -> p.total() > 500`) o una referencia a método (`Pedido::cliente`) es una función guardada en una interfaz funcional. Solo usa variables de afuera que no cambian.\n- `filter`, `map` y `sorted` son intermedias: no corren hasta que llega una terminal (`toList()`, `count()`, `findFirst()`, `forEach`, `collect`).\n- Un stream se recorre una sola vez.\n- `findFirst` y `max` devuelven un `Optional`: se abre con `orElse` o `map`, no con un `get()` a ciegas.",
+          "lesson": "### Todo junto\n\n```java\nrecord Pedido(String cliente, int total) {}\n\nvar pedidos = List.of(new Pedido(\"Ana\", 800), new Pedido(\"Beto\", 300));\n\nOptional<String> primero = pedidos.stream()\n    .filter(p -> p.total() > 500)\n    .map(Pedido::cliente)\n    .findFirst();\n```\n\n- Una lambda (`p -> p.total() > 500`) o una referencia a método (`Pedido::cliente`) es una función guardada en una interfaz funcional. Solo usa variables locales de afuera que no cambian.\n- `filter`, `map` y `sorted` son intermedias: no corren hasta que llega una terminal (`toList()`, `count()`, `findFirst()`, `forEach`, `collect`).\n- Un stream se recorre una sola vez.\n- `findFirst` y `max` devuelven un `Optional`: se abre con `orElse` o `map`, no con un `get()` a ciegas.",
           "demo": {
             "kind": "code",
             "code": "record Pedido(String cliente, int total) {}\nvar ps = List.of(new Pedido(\"Ana\", 800),\n    new Pedido(\"Beto\", 300));\nOptional<String> top = ps.stream()\n    .filter(p -> p.total() > 500)\n    .map(Pedido::cliente)\n    .findFirst();\nSystem.out.println(top.orElse(\"nadie\"));",
