@@ -133,7 +133,7 @@ describe('una partida a medias', () => {
     await user.keyboard('{Enter}');
     expect(loadSavedPlay()).toBeNull();
     cleanup();
-    renderWithGame(<Player spec={spec({ mode: 'exam', hearts: null, lesson: undefined, exam: { trackId: 'vim', trackName: 'Vim', pass: 2 } })} />);
+    renderWithGame(<Player spec={spec({ mode: 'exam', hearts: null, lesson: undefined, exam: { trackId: 'vim', trackName: 'Vim', pass: 2, worlds: [] } })} />);
     await user.click(button('4'));
     await user.keyboard('{Enter}');
     expect(loadSavedPlay()).toBeNull();

@@ -9,7 +9,7 @@
 
 import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { api, type IssuedCertificate } from '../api';
-import { certificationStatus, examItems, examPassMark, levelsRequired, worldsRequired } from '../core/certification';
+import { certificationStatus, examItems, examPassMark, examWorlds, levelsRequired, worldsRequired } from '../core/certification';
 import { cleanName, EXAM_PASS, EXAM_SIZE, NAME_MAX } from '../core/exams';
 import { allLevels, applyCertificate, dayOf, isCompleted, type AppliedResult } from '../core/game';
 import type { TrackSummary } from '../core/types';
@@ -334,7 +334,7 @@ export function ExamSession({ trackId }: { trackId: string }) {
         hearts: null,
         backHref: back.href,
         backLabel: back.label,
-        exam: { trackId, trackName: track.name, pass: examPassMark(items) },
+        exam: { trackId, trackName: track.name, pass: examPassMark(items), worlds: examWorlds(track) },
       }}
     />
   );

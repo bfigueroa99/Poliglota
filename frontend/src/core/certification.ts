@@ -140,6 +140,45 @@ export function examItems(track: Track, random: () => number = Math.random): Exa
   return shuffle(out, random);
 }
 
+/** Un mundo de la pista para el desglose del examen: su título y los niveles que le pertenecen. */
+export interface ExamWorld {
+  title: string;
+  levelIds: string[];
+}
+
+/** Cómo le fue a un mundo en el examen. `worldIndex` es su lugar en la pista (el de su práctica en el mapa). */
+export interface ExamWorldScore {
+  worldIndex: number;
+  title: string;
+  right: number;
+  total: number;
+}
+
+/** Los mundos de una pista, livianos, para que la pantalla del examen arme el desglose sin la pista entera. */
+export function examWorlds(track: { worlds: readonly { title: string; levels: readonly { id: string }[] }[] }): ExamWorld[] {
+  return track.worlds.map((w) => ({ title: w.title, levelIds: w.levels.map((l) => l.id) }));
+}
+
+/**
+ * El desglose del examen (#413): cada mundo con cuántas de sus preguntas salieron bien (`right` son los índices de
+ * `items`), del más flojo al mejor, para que quien reprueba sepa qué repasar. Va por proporción; a igual proporción,
+ * primero el que más preguntas perdió, y después el orden de la pista. Un mundo sin preguntas en el examen no sale.
+ */
+export function examByWorld(worlds: readonly ExamWorld[], items: readonly { levelId: string }[], right: ReadonlySet<number>): ExamWorldScore[] {
+  const worldOf = new Map<string, number>();
+  worlds.forEach((w, i) => w.levelIds.forEach((id) => worldOf.set(id, i)));
+  const scores = worlds.map((w, worldIndex) => ({ worldIndex, title: w.title, right: 0, total: 0 }));
+  items.forEach((it, i) => {
+    const w = worldOf.get(it.levelId);
+    if (w === undefined) return;
+    scores[w].total++;
+    if (right.has(i)) scores[w].right++;
+  });
+  return scores
+    .filter((s) => s.total > 0)
+    .sort((a, b) => a.right * b.total - b.right * a.total || b.total - b.right - (a.total - a.right) || a.worldIndex - b.worldIndex);
+}
+
 /** Lo que pide aprobar un examen de estas preguntas. */
 export const examPassMark = (items: readonly unknown[]) => passMark(items.length);
 

@@ -5,6 +5,7 @@
 // Lo que cambia entre modos está en `PlaySpec`; las reglas, en src/core.
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { examByWorld, type ExamWorld, type ExamWorldScore } from '../core/certification';
 import { dailyShareText, gradeDaily, isDailyCodeDone, type DailyChallenge, type DailyOutcome } from '../core/daily';
 import { MASCOTS } from '../core/cosmetics';
 import {
@@ -133,8 +134,9 @@ export interface PlaySpec {
   nextLevelId?: string;
   /** El reto del día que se juega: con él se califica cada parte al terminar. */
   daily?: DailyChallenge;
-  /** El examen de una certificación: de qué pista y cuántas preguntas tienen que salir bien. */
-  exam?: { trackId: string; trackName: string; pass: number };
+  /** El examen de una certificación: de qué pista, cuántas preguntas tienen que salir bien y los mundos de la pista
+   * (`examWorlds`), para decir al final cómo le fue a cada uno. */
+  exam?: { trackId: string; trackName: string; pass: number; worlds: ExamWorld[] };
   /** Una partida guardada a medias (core/resume.ts), de un nivel (legendario o no), del desafío, del repaso del día, de
    * repasar por adelantado, del reto del día, de la práctica o de la prueba para saltar un mundo: se sigue desde ahí, sin la
    * lección. `items` tiene que ser el de la partida guardada. */
@@ -958,8 +960,9 @@ export function Player({ spec }: { spec: PlaySpec }) {
       return <DailyResults spec={spec} daily={spec.daily} result={result} outcome={dailyOutcome} />;
     }
     if (spec.mode === 'exam' && spec.exam) {
-      const right = [...firstTryOk.current].filter((i) => !costly.current.has(i)).length;
-      return <ExamResults spec={spec} exam={spec.exam} result={result} right={right} total={total} seconds={elapsed} />;
+      const rightSet = new Set([...firstTryOk.current].filter((i) => !costly.current.has(i)));
+      const byWorld = examByWorld(spec.exam.worlds, items, rightSet);
+      return <ExamResults spec={spec} exam={spec.exam} result={result} right={rightSet.size} total={total} seconds={elapsed} byWorld={byWorld} />;
     }
     const firstTryRight = [...firstTryOk.current].filter((i) => !costly.current.has(i)).length;
     return <SessionResults spec={spec} result={result} firstTryRight={firstTryRight} total={total} passed={result.passed} seconds={elapsed} onAgain={spec.onAgain} />;
@@ -1655,18 +1658,21 @@ function SessionResults({ spec, result, firstTryRight, total, passed, seconds, o
  * que no contó (`counted: false` en `applyExam`: ya lo había reprobado hoy, en otra pestaña u otro dispositivo) lo dice,
  * con la nota pero sin aprobar.
  */
-function ExamResults({ spec, exam, result, right, total, seconds }: {
+function ExamResults({ spec, exam, result, right, total, seconds, byWorld }: {
   spec: PlaySpec;
   exam: NonNullable<PlaySpec['exam']>;
   result: AppliedResult & { counted?: boolean };
   right: number;
   total: number;
   seconds: number;
+  byWorld: ExamWorldScore[];
 }) {
   const counted = result.counted !== false;
   const passed = counted && right >= exam.pass;
   const line = useMascotLine(passed ? 'celebra' : 'pruebaFallida', `examen|${exam.trackId}|${result.progress.xp}`);
   const wrong = total - right;
+  // Reprobado, el mundo más flojo (el primero del desglose) lleva a su práctica, la del final del mundo en el mapa.
+  const weakest = !passed && byWorld[0] && byWorld[0].right < byWorld[0].total ? byWorld[0] : null;
   const title = !counted ? 'Este intento no cuenta' : passed ? '¡Aprobaste el examen!' : 'Esta vez no alcanzó';
   const text = !counted
     ? 'Ya rendiste este examen hoy (quizás en otra pestaña o en otro dispositivo): mañana puedes volver a rendirlo.'
@@ -1687,6 +1693,23 @@ function ExamResults({ spec, exam, result, right, total, seconds }: {
           <span><strong>{formatDuration(seconds)}</strong> de tiempo</span>
         </div>
         {passed && wrong > 0 && <p className="muted small">{plural(wrong, 'pregunta')} que no salió {wrong === 1 ? 'vuelve' : 'vuelven'} mañana al repaso.</p>}
+        {/* Cuántas salieron bien en cada mundo, sin las respuestas: el examen se vuelve a rendir (#413). */}
+        {byWorld.length > 1 && (
+          <ul className="daily-parts exam-worlds" aria-label="Cómo te fue en cada mundo">
+            {byWorld.map((w) => (
+              <li key={w.worldIndex}>
+                <span>
+                  <strong>{w.title}</strong>: {w.right} de {w.total}
+                </span>
+                {w === weakest && (
+                  <a className="btn ghost" href={hrefFor({ name: 'practice', trackId: exam.trackId, worldIndex: w.worldIndex })}>
+                    Practicar {w.title}
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
         <XpGain result={result} />
         <DayChips result={result} />
         <NewMedals result={result} />
