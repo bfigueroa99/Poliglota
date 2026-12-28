@@ -4353,7 +4353,7 @@
               "prompt": "Un archivo de bloqueo incluye el hash de cada paquete. ¿Qué te da eso que no te da solo la versión fija?",
               "explain": "La versión es una etiqueta; el hash es la huella del contenido. Si alguien reemplaza el archivo de esa versión por otro, el hash no coincide y la instalación se detiene. Las vulnerabilidades las revisa `pip-audit`, y el nombre lo revisas tú.",
               "options": [
-                "pip rechaza un paquete cuyo contenido no coincide",
+                "pip rechaza un paquete alterado con la misma versión",
                 "Avisa automáticamente de las vulnerabilidades conocidas",
                 "Evita que instales por error un paquete con el nombre mal escrito",
                 "Actualiza solo las dependencias cuando sale una versión corregida"
@@ -4953,7 +4953,7 @@
               "prompt": "Un equipo reescribe en Rust el módulo en C que procesa las imágenes que suben los usuarios. ¿Qué gana en seguridad?",
               "explain": "Rust revisa los límites de los arreglos al ejecutar (un acceso fuera de rango detiene el programa en vez de pisar memoria) y su compilador no deja usar memoria liberada. Para un código que lee datos de desconocidos, eso elimina la clase de fallas más explotada.",
               "options": [
-                "Fuera de `unsafe`, no pisa memoria ajena",
+                "Fuera de `unsafe`, el código no usa memoria ajena",
                 "Ya no necesita validar lo que suben los usuarios",
                 "Ya no puede tener ninguna vulnerabilidad",
                 "Nada: solo gana velocidad"

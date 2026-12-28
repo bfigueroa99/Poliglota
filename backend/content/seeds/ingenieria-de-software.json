@@ -158,7 +158,7 @@
               "prompt": "El cliente pidió «que la página de inicio sea rápida». ¿Qué versión de ese requisito se puede comprobar?",
               "explain": "Un requisito medible dice qué se mide (el tiempo de carga), cuánto (2 segundos), en cuántos casos (el 95 %) y en qué condiciones (4G). Con eso, una prueba puede decir si se cumple o no.",
               "options": [
-                "Carga en menos de 2 segundos en el 95 % de las visitas con 4G",
+                "La página de inicio carga en 2 s con 4G el 95 % de las veces",
                 "La página de inicio carga lo más rápido posible",
                 "La página de inicio es rápida para la mayoría de los usuarios",
                 "La página de inicio usa tecnología moderna para cargar rápido"
@@ -841,7 +841,7 @@
               "prompt": "¿Cuál de estas es una causa típica de subestimar una tarea?",
               "explain": "Es la falacia de la planificación: imaginamos el caso en que todo sale bien. Las otras tres opciones son formas de *mejorar* una estimación: partir, comparar con datos reales y juntar varias miradas.",
               "options": [
-                "Pensar solo en programar y olvidar las pruebas",
+                "Pensar solo en el camino feliz y olvidar las pruebas",
                 "Dividir la tarea en partes más pequeñas antes de estimar",
                 "Comparar la tarea con otras parecidas que ya se terminaron",
                 "Pedirle su estimación a cada persona del equipo"
@@ -2040,7 +2040,7 @@
               "prompt": "Un compañero crea una interfaz por cada clase del proyecto, y cada una tiene una sola implementación, que nunca se sustituye ni se simula en pruebas. Dice que así cumple «inversión de dependencias». ¿Qué le respondes?",
               "explain": "Los principios son guías para decidir, no reglas que aplicar a ciegas. Una interfaz con una sola implementación que nadie sustituye no aísla nada: añade un salto más para entender el código. Vale la pena donde hay un cambio probable o una frontera (base de datos, red, reloj).",
               "options": [
-                "Que una abstracción se justifica cuando hay un segundo uso",
+                "Que una abstracción pide un segundo uso o una frontera real",
                 "Que está perfecto: cuantas más interfaces, más SOLID es el código",
                 "Que debería usar clases abstractas en lugar de interfaces",
                 "Que debería borrar todas las interfaces, porque los principios no sirven"
