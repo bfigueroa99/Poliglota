@@ -1,7 +1,7 @@
 // El perfil: nivel, estadísticas, «Tu año en Políglota», la semana y el calendario de la racha, la racha con amigos, insignias del mes, logros, certificaciones,
 // «Lo que terminaste» (la línea de tiempo),
 // avance por pista, la vitrina («Tu estilo»: temas, mascotas y la tienda), el estante de medallas y los ajustes (meta diaria,
-// modo, tamaño del texto, reducir movimiento, sonido, exportar, importar y reiniciar).
+// modo, tamaño del texto, reducir movimiento, sonido, exportar, importar y reiniciar, y Python sin conexión).
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ACHIEVEMENTS, currentStreak, dayOf, emptyProgress, playerLevel, setDailyGoal, setStreakGoal, trackStats, type Progress } from '../core/game';
@@ -22,6 +22,7 @@ import { setSoundEnabled, soundEnabled } from '../ui/sound';
 import { DeleteAccount } from './profile/DeleteAccount';
 import { Friends } from './profile/Friends';
 import { MedalShelf } from './profile/MedalShelf';
+import { PythonOffline } from './profile/PythonOffline';
 import { Showcase } from './profile/Showcase';
 import { Timeline } from './profile/Timeline';
 import { YearCard } from './profile/YearCard';
@@ -305,6 +306,8 @@ export function Profile({ friendCode }: { friendCode?: string }) {
             }}
           />
         </label>
+        {/* Antes de «Tus datos»: la nota de lo que no se cobra (FreeNote) va pegada a esos botones, al final. */}
+        <PythonOffline />
         <div className="setting">
           <span>Tus datos <span className="muted small">{user ? '(en este navegador y en tu cuenta)' : '(se guardan solo en este navegador)'}</span></span>
           <span className="setting-actions">

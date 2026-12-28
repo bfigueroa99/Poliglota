@@ -138,6 +138,35 @@ test('Python sin red: si no se usó antes lo dice; después de usarlo una vez, c
   await expect(consola).toContainText('¡Meta cumplida!', { timeout: 90_000 });
 });
 
+test('Python guardado desde el perfil antes de cortar la red: corre sin haberlo usado nunca (#412)', async ({ page, sitio }) => {
+  test.setTimeout(180_000);
+  const fila = INVERNADERO[0];
+  const programa = 'for _ in range(5):\n    move("east")\n    harvest()\n';
+  await abrirYGuardar(page, '#perfil');
+  const boton = page.getByRole('button', { name: 'Guardar Python para usarlo sin conexión' });
+  await expect(page.getByText(/^\(ocupa \d+,\d MB\)$/)).toBeVisible();
+  await boton.click();
+  await expect(page.getByText(/^Python está guardado en este dispositivo/)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('button', { name: 'Quitar Python del dispositivo' })).toBeFocused();
+  // Nunca se abrió un puzzle con Python: lo que hay de él en el dispositivo es lo que guardó el botón.
+  expect(sitio.pedidos.filter((p) => p.includes('pyodide')).length).toBeGreaterThan(0);
+
+  await cortar(page, sitio);
+  await page.reload();
+  await page.getByText('Qué funciona y qué no').click();
+  await expect(page.getByText(/^Funciona:/).locator('xpath=..')).toContainText('también Python, en los puzzles y en los talleres');
+  await page.goto(`/#puzzle-invernadero--${fila.id}`);
+  await page.reload();
+  await new Puzzles(page).invernadero(fila, 'Python', programa);
+  await expect(page.getByRole('region', { name: 'Consola' })).toContainText('¡Meta cumplida!', { timeout: 90_000 });
+
+  // Quitarlo libera el espacio: sin red, Python vuelve a no estar.
+  await page.goto('/#perfil');
+  await page.getByRole('button', { name: 'Quitar Python del dispositivo' }).click();
+  await expect(page.getByText('Python se quitó de este dispositivo.')).toBeVisible();
+  expect(await page.evaluate(async () => (await caches.keys()).filter((k) => k.includes('pyodide')))).toEqual([]);
+});
+
 test('una versión nueva llega aunque el worker de la vieja siga a cargo, y sin red queda la nueva', async ({ page, sitio }) => {
   await abrirYGuardar(page, '#ranking');
   await expect(page.getByRole('heading', { level: 1, name: 'Ranking' })).toBeVisible();

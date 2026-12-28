@@ -7,8 +7,9 @@
 //   una anterior; si la red falla o no contesta a tiempo, la página guardada.
 // - Lo de `assets/` (con un hash en el nombre, no cambia nunca): lo guardado, y si no está, la red.
 // - Los demás archivos de la app (el manifest, los íconos, los puentes): la red, y sin ella lo guardado.
-// - Python (Pyodide, 13 MB) y lo demás que pesa y pocos usan (`onDemand`): no se guarda al instalar, sino la primera
-//   vez que alguien lo usa.
+// - Python (Pyodide, 13,5 MB) y lo demás que pesa y pocos usan (`onDemand`): no se guarda al instalar, sino la primera
+//   vez que alguien lo usa. Python, además, se guarda entero cuando el jugador lo pide desde su perfil (issue #412): la
+//   página le manda un `PythonRequest` y el worker contesta por el puerto que viene con él.
 //
 // Todo lo demás sigue de largo, como si no hubiera worker: la API (cuentas, progreso, ranking), el admin, lo que no es
 // GET. Por eso nada de una cuenta queda en el caché.
@@ -23,6 +24,8 @@ export interface OfflineConfig {
   files: readonly string[];
   /** La carpeta de Pyodide, con su versión en el nombre. */
   python: string;
+  /** Los archivos de esa carpeta, relativos a la de la app, con lo que pesa cada uno en bytes. */
+  pythonFiles: Readonly<Record<string, number>>;
   /** Archivos de `assets/` que no están en `files` y se guardan al usarlos: el revisor de tipos de los talleres. */
   onDemand: readonly string[];
 }
@@ -33,8 +36,28 @@ export interface VersionMessage {
   files: readonly string[];
 }
 
+/** Lo que una página le pide al worker sobre Python: si está guardado entero, guardarlo o quitarlo. */
+export interface PythonRequest {
+  type: 'poliglota:python';
+  action: 'status' | 'save' | 'remove';
+}
+
+/**
+ * Lo que el worker contesta por el puerto: el avance mientras guarda (en bytes de los archivos ya guardados) y, al
+ * final, cómo quedó. `failed` es que no se pudo guardar entero: sin red, o sin espacio en el dispositivo.
+ */
+export type PythonReply =
+  | { type: 'progress'; done: number; total: number }
+  | { type: 'state'; state: 'saved' | 'missing'; total: number }
+  | { type: 'failed'; total: number };
+
 interface LifeEvent {
   waitUntil(work: Promise<unknown>): void;
+}
+
+interface MessageLike extends LifeEvent {
+  data: unknown;
+  ports: readonly { postMessage(reply: PythonReply): void }[];
 }
 
 interface RequestEvent extends LifeEvent {
@@ -49,7 +72,11 @@ export interface WorkerScope {
   clients: { claim(): Promise<void>; matchAll(options: { type: 'window' }): Promise<readonly { postMessage(message: VersionMessage): void }[]> };
   addEventListener(type: 'install' | 'activate', listener: (e: LifeEvent) => void): void;
   addEventListener(type: 'fetch', listener: (e: RequestEvent) => void): void;
+  addEventListener(type: 'message', listener: (e: MessageLike) => void): void;
 }
+
+/** Cada cuánto, a lo más, se avisa el avance mientras baja un archivo de Python. */
+export const PROGRESS_EVERY_MS = 250;
 
 /** Cuánto se espera a la red para abrir la app antes de usar lo guardado. */
 export const NETWORK_WAIT_MS = 4000;
@@ -142,13 +169,82 @@ export function serveOffline(sw: WorkerScope, { caches, fetch }: { caches: Cache
     const hit = await caches.match(e.request.url, ANY);
     if (hit) return hit;
     const res = await fetch(e.request);
-    if (res.ok) {
+    // Una redirección es otra cosa (la entrada de un proxy, por ejemplo): se entrega, pero no se guarda como si fuera esto.
+    if (res.ok && !res.redirected) {
       const copy = res.clone();
       // Sin espacio para guardarlo, funciona igual: la próxima vez se baja de nuevo.
       e.waitUntil(caches.open(name).then((cache) => cache.put(e.request.url, copy)).catch(() => {}));
     }
     return res;
   }
+
+  // Python, cuando el jugador lo pide: siempre los archivos de esta versión y a su caché, el mismo que llena `keepOnUse`.
+  // Así no hay una copia aparte que pueda quedar vieja: una versión con otra carpeta de Pyodide trae otro caché, y
+  // `activate` borra el anterior.
+  const pythonFiles = Object.keys(config.pythonFiles);
+  const pythonTotal = Object.values(config.pythonFiles).reduce((a, b) => a + b, 0);
+
+  async function pythonSaved(): Promise<boolean> {
+    if (pythonFiles.length === 0 || !(await caches.has(pythonCache))) return false;
+    const cache = await caches.open(pythonCache);
+    for (const file of pythonFiles) if (!(await cache.match(href(file), ANY))) return false;
+    return true;
+  }
+
+  async function savePython(tell: (reply: PythonReply) => void): Promise<void> {
+    const cache = await caches.open(pythonCache);
+    let done = 0;
+    tell({ type: 'progress', done, total: pythonTotal });
+    // Uno por uno: el avance dice algo, y un dispositivo lento no baja 13,5 MB a la vez.
+    for (const file of pythonFiles) {
+      const url = href(file);
+      const size = config.pythonFiles[file];
+      if (!(await cache.match(url, ANY))) {
+        const res = await fetch(url);
+        if (!res.ok || res.redirected) throw new Error(`No se pudo bajar ${file} (${res.status})`);
+        // El avance también dentro de un archivo: pyodide.asm.wasm es casi tres cuartos del total, y con una red lenta
+        // pasarían minutos sin un aviso (la página da por perdido el guardado si no oye nada en PYTHON_STALL_MS).
+        const reading = res.clone().body?.getReader();
+        const count = async () => {
+          if (!reading) return;
+          let read = 0;
+          let last = Date.now();
+          for (let chunk = await reading.read(); !chunk.done; chunk = await reading.read()) {
+            read += chunk.value.byteLength;
+            if (Date.now() - last < PROGRESS_EVERY_MS) continue;
+            last = Date.now();
+            // Lo que se lee viene sin comprimir, como lo midió el build: el tope es por si el servidor manda otra cosa.
+            tell({ type: 'progress', done: done + Math.min(read, size), total: pythonTotal });
+          }
+        };
+        await Promise.all([cache.put(url, res), count()]);
+      }
+      done += size;
+      tell({ type: 'progress', done, total: pythonTotal });
+    }
+  }
+
+  async function answerPython(action: PythonRequest['action'], tell: (reply: PythonReply) => void): Promise<void> {
+    if (action === 'save') {
+      try {
+        await savePython(tell);
+      } catch {
+        // Lo que alcanzó a bajar queda: sirve igual, y la próxima vez se baja solo lo que falta.
+        tell({ type: 'failed', total: pythonTotal });
+        return;
+      }
+    } else if (action === 'remove') await caches.delete(pythonCache);
+    tell({ type: 'state', state: (await pythonSaved()) ? 'saved' : 'missing', total: pythonTotal });
+  }
+
+  sw.addEventListener('message', (e) => {
+    // Solo lo que se conoce: cualquier otro mensaje no hace nada. El worker baja siempre su propia lista, nunca una
+    // dirección que venga en el mensaje.
+    const request = e.data as Partial<PythonRequest> | null;
+    const port = e.ports[0];
+    if (request?.type !== 'poliglota:python' || !port || !['status', 'save', 'remove'].includes(request.action as string)) return;
+    e.waitUntil(answerPython(request.action as PythonRequest['action'], (reply) => port.postMessage(reply)));
+  });
 
   sw.addEventListener('fetch', (e) => {
     const { request } = e;

@@ -4187,3 +4187,40 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
   - El tablero de `embeddings` no está a escala; los puntos solo respetan el orden de los vectores.
   - `ia.json` pasa a ser la semilla más pesada (95,8 KB con gzip) y no hay tope por semilla: si sigue creciendo, conviene medir la primera carga de la pista.
   - Quedan pedidos #408, #410 y #412.
+## Loop 288 · ISSUE · 2026-12-28
+- Qué: Python se puede guardar en el dispositivo para usarlo sin conexión (#412).
+  - En Perfil › Ajustes, «Guardar Python para usarlo sin conexión» (`screens/profile/PythonOffline.tsx`):
+    - dice lo que ocupa (13,5 MB, medido por el build en `pythonFiles`);
+    - muestra el avance en MB y un aviso al terminar o al fallar;
+    - ya guardado, ofrece quitarlo;
+    - avisa que el navegador puede borrarlo y lo de Safari en iPhone y iPad.
+  - El service worker atiende `poliglota:python` (`status`, `save`, `remove`) por un puerto (`pwa/worker.ts`):
+    - baja su propia lista al mismo caché que ya llenaba `keepOnUse`, que lleva la versión de Pyodide en el nombre;
+    - avisa el avance también dentro de cada archivo;
+    - no guarda respuestas fallidas ni redirecciones, y ahora `keepOnUse` tampoco guarda redirecciones.
+  - `pwa/device.ts` (`askPython`) da el plazo por perdido a los 120 s sin ningún aviso.
+  - El aviso sin conexión pone Python en «Funciona» cuando está guardado entero.
+  - README y `docs/DISEÑO.md` al día; «menos de 200 líneas» del worker pasa a «unas 240».
+- Por qué: es el issue #412 del dueño, el primero que listaba el parte (el turno solo dice ISSUE).
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 403, frontend: tests: 7004.
+  - La puerta salió VERDE (160 s) y, después de la revisión, VERDE (141 s).
+  - Las pruebas nuevas de `worker.test.ts` y `PythonOffline.test.tsx` fallan con mutaciones: se quita el avance dentro del archivo, o el reinicio del plazo al recibir un aviso, o el «no se pudo» de un guardado que termina sin Python, o el `!res.redirected` de `keepOnUse`.
+  - La e2e `sinconexion.e2e.ts` en Chromium guarda Python desde el perfil, corta la red, corre Python sin haberlo usado antes («¡Meta cumplida!») y lo quita.
+  - La e2e completa con flock pasó: 142 + 10 antes de la revisión y 152 de 152 después.
+  - Lo miré a 390 px en Chromium, con `http.server` en el puerto 5402 sobre `e2e/dist`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin bloqueos; confirmó que la e2e falla si no se guarda nada. Lo que se arregló:
+  1. El plazo de 120 s daba por perdida una descarga lenta del wasm (el 71 %): ahora hay avance dentro del archivo y el plazo cuenta desde el último aviso.
+  2. Un guardado que terminaba sin Python guardado (por un `remove` cruzado) dejaba el aviso vacío.
+  3. `keepOnUse` guardaba redirecciones.
+  4. Faltaba decir que el navegador puede borrarlo y lo de Safari en iPhone y iPad.
+  5. Textos: Python parecía solo de los talleres, «unos 13 MB» y el README en segunda persona.
+  6. El ajuste separaba la nota de lo que no se cobra de «Tus datos».
+  7. Las pruebas de pantalla dejaban un `save` pendiente y el estado del módulo de una prueba a otra (`resetDevice`).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: test-driven-development (las pruebas del worker y de pantalla) y accessibility-review (axe, el foco que se queda en el mismo botón, la región de estado que existe siempre). security-review, la de turno, revisó cuatro cosas: la lista blanca de mensajes, que el worker nunca baje una URL que venga en el mensaje, que no se guarden redirecciones y que los errores no muestren detalles.
+- Issues: Refs #412 (se cierra al fusionar)
+- PR: #430
+- Siguiente: ISSUE #408 o #410. Sobre #412 queda:
+  - pedir `navigator.storage.persist()` al guardar Python, para que el navegador no lo borre por falta de espacio (hoy solo se pide en la app instalada);
+  - el avance cuenta bytes sin comprimir, y con un servidor que mande otra cosa se topa por archivo.

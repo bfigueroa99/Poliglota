@@ -4,7 +4,7 @@
 import type { Device } from '../pwa/device';
 import { useGame } from '../state';
 
-export function DeviceNotice({ device: { offline, saved, outdated } }: { device: Device }) {
+export function DeviceNotice({ device: { offline, saved, outdated, python } }: { device: Device }) {
   const { lastAccount } = useGame();
   // La región está siempre, vacía si no hay nada que decir: una que nace con su texto casi nunca se anuncia.
   return (
@@ -24,8 +24,11 @@ export function DeviceNotice({ device: { offline, saved, outdated } }: { device:
             <details>
               <summary>Qué funciona y qué no</summary>
               <ul>
-                <li><strong>Funciona:</strong> las lecciones, la práctica, el reto del día, los puzzles, los talleres y los exámenes.</li>
-                <li><strong>Solo si ya lo usaste con conexión:</strong> Python, en los puzzles y en los talleres.</li>
+                {/* Python, si quedó guardado entero (desde el perfil o de tanto usarlo), funciona como lo demás (#412). */}
+                <li><strong>Funciona:</strong> las lecciones, la práctica, el reto del día, los puzzles, los talleres y los exámenes{python.state === 'saved' ? '; también Python, en los puzzles y en los talleres' : ''}.</li>
+                {python.state !== 'saved' && (
+                  <li><strong>Solo si ya lo usaste con conexión, o lo guardaste en Perfil › Ajustes:</strong> Python, en los puzzles y en los talleres.</li>
+                )}
                 <li><strong>Espera a la conexión:</strong> el ranking, entrar a tu cuenta o crearla, el código para comprobar un certificado y reportar un error.</li>
               </ul>
             </details>

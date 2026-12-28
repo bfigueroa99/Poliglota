@@ -4365,6 +4365,23 @@ html:has(.feedback) {
   }
 }
 
+/* Python sin conexión (screens/profile/PythonOffline.tsx): la fila, la barra de avance y el aviso, como un solo ajuste.
+   El aviso vacío no deja hueco: la tarjeta separa sus ajustes con `gap`, y aquí todo va dentro de un mismo bloque. */
+.python-offline > p {
+  margin: 6px 0 0;
+}
+
+.python-offline > p:empty {
+  margin: 0;
+}
+
+.python-progress {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  accent-color: var(--accent);
+}
+
 /* ── Racha con amigos ───────────────────────────────────────────────────────── */
 
 /* screens/profile/Friends.tsx. Cada persona, en su fila: quién y su racha a la izquierda, los botones a la derecha; en el
