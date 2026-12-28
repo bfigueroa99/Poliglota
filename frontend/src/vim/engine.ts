@@ -6365,10 +6365,12 @@ export class Vim {
       this.restartEdit = null;
       const top = hasRange ? from : this.row;
       const bottom = hasRange ? to : this.row;
-      for (let r = top; r <= bottom && r <= this.last; r++) {
+      for (let r = top; r <= bottom; r++) {
         // Como `ex_normal` de Vim: con rango, cada línea empieza en su columna 0; sin rango, las teclas corren
         // desde donde está el cursor (`lx:norm lx` borra la tercera letra, no la segunda). `:g` siempre pasa el rango.
-        if (hasRange) this.setCursor([r, 0]);
+        // Vim no corrige el rango si las teclas borran o unen líneas: una fila que ya no existe se recorta a la
+        // última, que corre las teclas otra vez (`:%normal J` en cuatro líneas prueba `J` dos veces en la segunda).
+        if (hasRange) this.setCursor([Math.min(r, this.last), 0]);
         this.mode = 'normal';
         this.pending = [];
         this.failed = false;

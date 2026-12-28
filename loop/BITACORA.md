@@ -3898,3 +3898,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: ninguno
 - PR: #406
 - Siguiente: CONTENIDO: en Ingeniería de software y Seguridad, la correcta deja de ser la más larga.
+
+## Loop 275 · ISSUE · 2026-12-28
+- Qué: `:normal` con rango recorre el rango entero aunque las teclas borren o unan líneas, como `ex_normal` de Vim. Si una fila ya no existe, se recorta a la última, y las teclas corren otra vez ahí desde la columna 0. Antes el bucle se cortaba: `:%normal dd` en cuatro líneas dejaba dos, `:%normal xJ` borraba una letra menos, y `:%normal J` dejaba el cursor en [1,3] y no en [1,0].
+- Por qué: #207, y el «Siguiente» del Loop 273, en su punto «el cursor de `:%normal J`»: la causa también cambiaba el texto.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 403, frontend: tests: 6904`.
+  - 9 casos nuevos en `engine.test.ts`, todos de `loop.py vim` sobre «a b\nc d\ne f\ng h» (`:%normal J` da `{"texto": "a b c d\ne f g h", "cursor": [1, 0]}`; `:%normal dd` da `""`). Con el motor de `dev` fallan 6 y 3 son guardas.
+  - `npx vitest run src/vim/`: 4416 pasan.
+  - Puerta: `verificar: VERDE (118 s)` con `PUERTA VERDE · sello guardado`; tras integrar `origin/dev`, `verificar: VERDE (121 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Sin nada que arreglar: 157 casos contra Vim, la rama da 157 y `dev` 120; `yyp` no entra en un bucle sin fin; las `solution` con `:norm` no cambian. Menores: los 3 casos que ya pasaban se marcan como guardas (hecho). Va a #207, ya fallaba en `dev`: el tope `budget = 20000` corta `:normal` en silencio en búferes grandes (`:%normal yyp` en 10 000 líneas da 16 666, Vim 20 000).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, typescript-patterns: miró el diff (sin `any` ni casts).
+- Issues: Refs #207
+- PR: #417
+- Siguiente: el cursor al rehacer `3Ju<C-r>` y `VjjJu<C-r>` en un búfer de líneas vacías (el motor da [1,0], Vim [0,0]; también «a\n\n\n» con `3Ju<C-r>`).
