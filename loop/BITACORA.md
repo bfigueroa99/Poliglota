@@ -4621,6 +4621,7 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
   - `j4/build.py` (scratchpad) corre cada programa con javac y java 21 en un solo proceso (`Runner.java`): 2530 comprobaciones y, tras la revisión, 2563, con 0 fallas. Cubre cada salida, cada respuesta aceptada, cada «no compila» con su línea (y, tras la revisión, que javac marque una sola), cada excepción con su línea, cada opción de las trampas, las lecciones y las animaciones, el número que pide cada `fix`, y las 720, 720, 120 y 720 permutaciones de los cuatro `order`: en cada uno corre una sola.
   - `build.py` revisa la forma: la correcta nunca es la más larga ni empata, lecciones de 80 a 250 palabras, animaciones de 48 caracteres o menos por línea, `lineFeedback` que no delata por descarte y sin «dice», «pregunta», «ve», «sabe», «decide» ni «responde».
   - `npx vitest run src/content/ src/core/` → `Tests 717 passed (717)`; `manage.py test content progress` → OK.
+  - En la primera puerta, rojo de carga: `src/screens/profile/DeleteAccount.test.tsx` pasa aislado.
   - Puerta: `PUERTA VERDE · sello guardado (rojo de carga: src/screens/profile/DeleteAccount.test.tsx)`, que pasó aislado y ya salía así en `dev` (Loops 183 y 216); tras la revisión, `verificar: VERDE (137 s)` y `PUERTA VERDE · sello guardado`. `dev` no avanzó. Sin e2e: no cambia ninguna pantalla.
 - Rinde: producto
 - Revisión: subagente (`revisor-loop`). Aceptó el tope de 1900 (el servidor acepta 5000 y la app recorta al cargar y al fusionar). Lo que encontró, arreglado:
