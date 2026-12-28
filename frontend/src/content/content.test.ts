@@ -77,7 +77,7 @@ describe('contenido', () => {
       const track = read(id);
       const ex = track.worlds.flatMap((w) => w.levels).find((l) => l.id === levelId)!.exercises[index];
       for (const answer of answers) {
-        const ok = ex.kind === 'fix' ? checkFix(ex, answer) : ex.kind === 'input' && checkInput(ex, answer, track.syntax);
+        const ok = ex.kind === 'fix' ? checkFix(ex, answer, track.syntax) : ex.kind === 'input' && checkInput(ex, answer, track.syntax);
         expect([id, levelId, answer, ok]).toEqual([id, levelId, answer, true]);
       }
     }

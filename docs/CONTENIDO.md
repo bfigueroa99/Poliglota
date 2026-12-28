@@ -240,7 +240,7 @@ que es el nombre de cada lenguaje o herramienta) y se ve si el jugador la pide; 
   cada `bug` y `fix`, al menos en una línea y nunca en una en blanco.
 - **`fix`**: arreglar el error. `code` y `answer`, como en `bug`, y `answers` las líneas corregidas que se aceptan. El
   jugador elige la línea y la escribe bien, en una caja que parte con lo que la línea dice. Se compara como `input` (los
-  espacios no importan), pero las mayúsculas sí. También lleva `lineFeedback`. Reglas para escribirlos:
+  espacios no importan), pero las mayúsculas sí, salvo en SQL, donde solo importan dentro de un texto (`'Ana'`). También lleva `lineFeedback`. Reglas para escribirlos:
   - La consigna dice qué tiene que hacer el código y qué hace ahora («Tiene que imprimir `11`, pero lanza
     `TypeError`»): sin eso, una corrección razonable puede no ser la esperada.
   - Se arregla cambiando **una sola línea**, y una sola: si también vale cambiar otra, el ejercicio está mal elegido. No

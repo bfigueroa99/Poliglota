@@ -450,6 +450,34 @@
                 "mv acta.txt archivo/",
                 "cat archivo/acta.txt"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Quieres una copia de la carpeta `web`, con todo adentro, que se llame `copia`. `cp` se niega. Arregla la línea.",
+              "explain": "`cp` copia archivos; para una carpeta con lo que tiene adentro hace falta `-r` (recursivo).",
+              "hint": "Le falta la opción que copia carpetas.",
+              "code": [
+                "cp web copia",
+                "ls copia"
+              ],
+              "answer": 0,
+              "answers": [
+                "cp -r web copia",
+                "cp -R web copia",
+                "cp -a web copia",
+                "cp --recursive web copia",
+                "cp -r web/ copia",
+                "cp -r web copia/",
+                "cp -r web/ copia/",
+                "cp -R web/ copia",
+                "cp -a web/ copia",
+                "cp -rp web copia",
+                "cp web copia -r",
+                "cp -r ./web ./copia"
+              ],
+              "lineFeedback": {
+                "1": "Solo lista lo que quedó en `copia`: falla porque la carpeta no se creó."
+              }
             }
           ]
         },
@@ -817,6 +845,28 @@
               "answers": [
                 "2"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "`registro.txt` tiene que quedar con las dos líneas, pero solo queda `fin`. Arregla la línea.",
+              "explain": "`>` reemplaza todo lo que tenía el archivo; `>>` agrega al final.",
+              "code": [
+                "echo \"inicio\" > registro.txt",
+                "echo \"fin\" > registro.txt",
+                "cat registro.txt"
+              ],
+              "answer": 1,
+              "answers": [
+                "echo \"fin\" >> registro.txt",
+                "echo 'fin' >> registro.txt",
+                "echo fin >> registro.txt",
+                "echo \"fin\" | tee -a registro.txt > /dev/null",
+                "echo \"fin\" 1>> registro.txt"
+              ],
+              "lineFeedback": {
+                "0": "La primera línea parte el archivo de cero: así tiene que ser.",
+                "2": "`cat` muestra lo que quedó: ahí se ve el problema, pero no lo causa."
+              }
             },
             {
               "kind": "trap",
@@ -1569,6 +1619,35 @@
               "answers": [
                 "datos.txt tiene 3 líneas"
               ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que saludar a Ana, pero imprime `Hola, $nombre`. Arregla la línea.",
+              "explain": "Entre comillas simples todo es texto, también `$nombre`. Entre dobles, Bash lo reemplaza por su valor.",
+              "code": [
+                "nombre=\"Ana\"",
+                "echo 'Hola, $nombre'"
+              ],
+              "answer": 1,
+              "answers": [
+                "echo \"Hola, $nombre\"",
+                "echo \"Hola, ${nombre}\"",
+                "echo Hola, $nombre",
+                "echo Hola, \"$nombre\"",
+                "echo 'Hola, '\"$nombre\"",
+                "echo 'Hola, '$nombre",
+                "echo 'Hola,' $nombre",
+                "echo 'Hola,' \"$nombre\"",
+                "echo \"Hola, \"$nombre",
+                "echo \"Hola,\" $nombre",
+                "echo \"Hola, \"\"$nombre\"",
+                "echo Hola, ${nombre}",
+                "printf \"Hola, %s\\n\" \"$nombre\"",
+                "printf \"Hola, $nombre\\n\""
+              ],
+              "lineFeedback": {
+                "0": "La variable está bien escrita, sin espacios alrededor del `=`."
+              }
             },
             {
               "kind": "trap",
@@ -2405,6 +2484,32 @@
                 "1": "`NR > 1` deja afuera justo la línea 1, la de `x`.",
                 "2": "`NR` elige las líneas, pero se imprime la línea, no su número.",
                 "3": "Sin `{ }`, `awk` imprime las líneas que cumplen el patrón: el `print` va implícito."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que mostrar `datos.csv` con `;` en vez de cada coma, pero solo cambia la primera de cada línea. Arregla la línea.",
+              "explain": "Sin `g`, `s` cambia la primera coincidencia de cada línea. Con `g` (de *global*) las cambia todas.",
+              "code": [
+                "cat datos.csv",
+                "sed 's/,/;/' datos.csv"
+              ],
+              "answer": 1,
+              "answers": [
+                "sed 's/,/;/g' datos.csv",
+                "sed \"s/,/;/g\" datos.csv",
+                "sed -e 's/,/;/g' datos.csv",
+                "sed 's|,|;|g' datos.csv",
+                "sed 's/[,]/;/g' datos.csv",
+                "tr ',' ';' < datos.csv",
+                "tr , ';' < datos.csv",
+                "cat datos.csv | sed 's/,/;/g'",
+                "cat datos.csv | tr ',' ';'",
+                "sed -E 's/,/;/g' datos.csv",
+                "sed 'y/,/;/' datos.csv"
+              ],
+              "lineFeedback": {
+                "0": "Solo muestra el archivo como está."
               }
             },
             {
