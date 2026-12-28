@@ -4257,3 +4257,31 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Siguiente: ISSUE #410. Sobre C++ queda:
   - en el resaltado de `cpp`, los sufijos de los números (`10u`, `1.5f`, `2'000ul`), que vienen de C;
   - los mundos siguientes (plantillas, la STL a fondo y concurrencia).
+
+## Loop 290 · ISSUE · 2026-12-28
+- Qué: la cuarta tanda de #410. Son 8 ejercicios `fix`, uno por mundo:
+  - Redes (Bash): `medir-red` (bits y bytes), `subredes` (el broadcast es `red + bloque - 1`), `tcp` (el ACK es `seq + bytes`) y `http` (los 4xx son del cliente, en un `case`).
+  - Nube y DevOps: `kubernetes` (`targetPort: 80` en vez del 8000 de los pods, en YAML), y en Bash `pipelines` (producción desplegaba `:latest` en vez de la imagen del commit), `slo-y-presupuesto` (`gastado=$c` en vez de sumar las caídas) y `cache-y-cdn` (la clave de la caché sin el id del producto).
+
+  Cada uno va al final de un nivel que ya tiene un `bug` de la misma idea y cuya lección enseña el error, sin `since` (no es un nivel nuevo), con uno o dos `lineFeedback` en líneas sanas. README con los totales recontados (7105 ejercicios y 3379 en computación), la línea de `fix` de `docs/DISEÑO.md` y, en `docs/CONTENIDO.md`, que un nivel con el banco lleno puede llegar a 13 con su `fix`.
+- Por qué: #410, el «Siguiente» del Loop 284 (la tanda de Redes y Nube y DevOps), retomado por el «Siguiente» del Loop 289.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 403, frontend: tests: 7024.
+  - `verificar.py` (en el scratchpad de la sesión) corrió con bash 5.2.21 la versión con el error y cada respuesta aceptada, también con otros datos: en subredes, cada último número con /24 a /32 contra `ipaddress` de Python; en medir-red, 30 pares de tamaño y velocidad; en el SLO, 6 juegos de caídas; en la caché, un id con espacios y que la segunda consulta no vaya a la base; en el pipeline, con `docker`, `npm` y `desplegar` simulados y `set -euo pipefail`. Última corrida: 359 casos y `FALLAS: 0`.
+  - Las versiones con el error dieron: `Tarda unos 2 s`, `broadcast 10.0.5.128`, `ack=3200`, `error del servidor` con 404, `targetPort: 80`, `desplegar produccion [reg.ejemplo.com/tienda:latest]`, `Hay margen: quedan 792 s` y `precio-de-7` dos veces.
+  - shellcheck 0.12.0 (en un venv de mktemp): solo notas SC2004 en las respuestas con `$var` dentro de `$(( ))`; se sacaron las variantes con `let` (SC2219) y `4*)`, que clasifica mal un `4000`.
+  - El Service de Kubernetes solo se leyó con PyYAML 6.0.3: en la máquina no hay clúster ni daemon de Docker.
+  - El test de contenido pasó (126 de 126). `loop.py puerta` salió VERDE (137 s) y, tras la revisión, VERDE (131 s). `dev` no avanzó: no hubo que integrar. No se corrió la e2e: no cambió ninguna pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin bloqueos: salidas, shellcheck y conteos coincidieron. Se arregló:
+  1. En `http`, el `*)` decía «no es un código de estado» también para los 1xx; ahora dice «código desconocido».
+  2. En `subredes`, el comentario dice «de /24 a /30»: con /31 y /32 no hay broadcast (RFC 3021).
+  3. En `pipelines`, «desplegó en staging», y el `explain` dice que una etiqueta se puede volver a subir y solo el digest es inmutable.
+  4. Más variantes con `$var` en la aritmética de `medir-red`, `tcp` y el SLO.
+  5. La regla de los 13 ejercicios en `docs/CONTENIDO.md`.
+
+  Todo se volvió a correr.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: ninguna fija de CONTENIDO (manda `docs/CONTENIDO.md`). design-critique, la de turno, sirvió de lente de consistencia y usabilidad del ejercicio: cada consigna dice qué tiene que hacer y qué hace, y termina igual que las demás («Arregla la línea con el error.»).
+- Issues: Refs #410 (queda abierto para la última tanda)
+- PR: #433
+- Siguiente: ISSUE #410, la última tanda: Desarrollo web y Computación gráfica (JavaScript) e Ingeniería de software (TypeScript). Menor: el `fix` de `kubernetes` no se pudo correr en un clúster; si alguna corrida tiene `kind` o similar, vale comprobarlo.

@@ -1066,6 +1066,32 @@
                 "6": "El selector `app: blog` coincide con la etiqueta de los pods: está bien.",
                 "8": "`port: 80` es el puerto en que el Service recibe: puede ser el que quieras."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Los pods con la etiqueta `app: tienda` escuchan en el puerto 8000. Este Service tiene que recibir en el 80 y pasarles el tráfico, pero ninguna petición llega a la app. Arregla la línea con el error.",
+              "explain": "`port` es donde recibe el Service, y `targetPort`, el puerto del pod adonde reenvía. La app escucha en el 8000, así que `targetPort` va en 8000; con 80 manda el tráfico a un puerto donde no escucha nadie.",
+              "hint": "¿En qué puerto escuchan los pods?",
+              "code": [
+                "apiVersion: v1",
+                "kind: Service",
+                "metadata:",
+                "  name: tienda",
+                "spec:",
+                "  selector:",
+                "    app: tienda",
+                "  ports:",
+                "    - port: 80",
+                "      targetPort: 80"
+              ],
+              "answer": 9,
+              "answers": [
+                "targetPort: 8000"
+              ],
+              "lineFeedback": {
+                "6": "El selector coincide con la etiqueta de los pods: el Service sí los encuentra.",
+                "8": "`port` es donde el Service recibe las peticiones: el 80 está bien."
+              }
             }
           ]
         },
@@ -1941,6 +1967,34 @@
               "lineFeedback": {
                 "0": "Una versión exacta de la imagen base es lo que se recomienda: el build parte siempre del mismo sistema.",
                 "2": "Copiar el lockfile antes de instalar es correcto: así `npm ci` instala las versiones fijadas."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Este pipeline tiene que llevar a producción la misma imagen que construyó, subió y desplegó en staging, pero producción recibe otra. Arregla la línea con el error. (`desplegar` es un script del equipo y `COMMIT`, el hash del commit, lo pone la CI.)",
+              "explain": "Lo que se construyó y se desplegó en staging es `$imagen`, etiquetada con el commit. `:latest` es otra etiqueta, que este script nunca sube: apunta a la imagen que alguien subió antes con ese nombre, o a ninguna. Producción recibe la misma de staging. (Una etiqueta se puede volver a subir con otra imagen; solo el digest, `@sha256:…`, es inmutable.)",
+              "hint": "¿Qué imagen recibió staging?",
+              "code": [
+                "#!/usr/bin/env bash",
+                "set -euo pipefail",
+                "imagen=\"reg.ejemplo.com/tienda:$COMMIT\"",
+                "npm ci",
+                "npm test",
+                "docker build -t \"$imagen\" .",
+                "docker push \"$imagen\"",
+                "desplegar staging \"$imagen\"",
+                "desplegar produccion reg.ejemplo.com/tienda:latest"
+              ],
+              "answer": 8,
+              "answers": [
+                "desplegar produccion \"$imagen\"",
+                "desplegar produccion \"${imagen}\"",
+                "desplegar produccion \"reg.ejemplo.com/tienda:$COMMIT\"",
+                "desplegar produccion \"reg.ejemplo.com/tienda:${COMMIT}\"",
+                "desplegar produccion reg.ejemplo.com/tienda:\"$COMMIT\""
+              ],
+              "lineFeedback": {
+                "2": "La etiqueta lleva el hash del commit: nombra justo lo que se construye en esta corrida."
               }
             }
           ]
@@ -3132,6 +3186,42 @@
               "answer": 4,
               "lineFeedback": {
                 "2": "La cuenta está bien: 43 200 × 0,001 = 43,2 minutos."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Este mes hubo dos caídas, de 20 y 30 minutos. Con un SLO de 99,9 %, el script tiene que decir que se acabó el presupuesto, pero dice que hay margen. Arregla la línea con el error.",
+              "explain": "El presupuesto se gasta con la suma de las caídas: 20 + 30 = 50 minutos (3000 s), más que los 43,2 minutos (2592 s) que deja el 99,9 %. `gastado=$c` se queda solo con la última caída; hay que ir sumando.",
+              "hint": "¿Qué gasta el presupuesto: cada caída por separado, o todas juntas?",
+              "code": [
+                "# SLO de 99,9 % en un mes de 30 días; los tiempos van en segundos",
+                "slo_por_mil=999",
+                "mes=$(( 30 * 24 * 60 * 60 ))",
+                "presupuesto=$(( mes * (1000 - slo_por_mil) / 1000 ))",
+                "caidas=(1200 1800)       # 20 y 30 minutos",
+                "gastado=0",
+                "for c in \"${caidas[@]}\"; do",
+                "  gastado=$c",
+                "done",
+                "if (( gastado > presupuesto )); then",
+                "  echo \"Sin presupuesto: se frenan los cambios riesgosos\"",
+                "else",
+                "  echo \"Hay margen: quedan $(( presupuesto - gastado )) s\"",
+                "fi"
+              ],
+              "answer": 7,
+              "answers": [
+                "gastado=$(( gastado + c ))",
+                "gastado=$(( c + gastado ))",
+                "gastado=$(( $gastado + $c ))",
+                "gastado=$(( gastado + $c ))",
+                "gastado=$(( $c + $gastado ))",
+                "(( gastado += $c ))",
+                "(( gastado += c ))",
+                "(( gastado = gastado + c ))"
+              ],
+              "lineFeedback": {
+                "3": "100 % − 99,9 % = 0,1 %, una milésima del mes: 2 592 000 s / 1000 = 2592 s, 43,2 minutos. Esta cuenta está bien."
               }
             }
           ]
@@ -4355,6 +4445,39 @@
               "answer": 1,
               "lineFeedback": {
                 "5": "Guardar con un TTL es correcto: la copia vence sola a los 5 minutos."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`precio 7` y `precio 42` tienen que mostrar el precio de cada producto, pero los dos muestran el del 7. Arregla la línea con el error. (`consultar_precio` va a la base de datos.)",
+              "explain": "Todos los productos usan la misma clave, así que el primero que se consulta queda guardado como `precio` y los demás encuentran esa copia. La clave tiene que llevar el id del producto, como `precio:$1`: así cada uno tiene la suya.",
+              "hint": "¿En qué se distingue la clave del producto 7 de la del 42?",
+              "code": [
+                "# Caché en memoria: cada precio se consulta a la base una sola vez",
+                "declare -A cache",
+                "precio() {",
+                "  local clave=\"precio\"",
+                "  if [[ -z \"${cache[$clave]}\" ]]; then",
+                "    cache[$clave]=$(consultar_precio \"$1\")   # fallo: va a la base",
+                "  fi",
+                "  echo \"${cache[$clave]}\"",
+                "}",
+                "precio 7",
+                "precio 42"
+              ],
+              "answer": 3,
+              "answers": [
+                "local clave=\"precio:$1\"",
+                "local clave=\"precio:${1}\"",
+                "local clave=\"precio_$1\"",
+                "local clave=\"precio-$1\"",
+                "local clave=\"precio$1\"",
+                "local clave=\"producto:$1\"",
+                "local clave=\"$1\""
+              ],
+              "lineFeedback": {
+                "1": "`declare -A` crea un arreglo asociativo: sus claves son textos, como en un diccionario.",
+                "4": "`-z` pregunta si no hay nada guardado con esa clave: eso es un fallo de caché."
               }
             }
           ]
