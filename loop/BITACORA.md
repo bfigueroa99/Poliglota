@@ -3827,3 +3827,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: ninguno
 - PR: #401
 - Siguiente: META: que `turno` no proponga lo que otra corrida ya tiene en curso.
+
+## Loop 271 · META · 2026-12-28
+- Qué: `loop.py contexto` pone aparte los issues con `loop:en-curso` y dice qué rama los tiene, si es la propia y cuándo quedan libres. Uno con `loop:necesita-humano` ya no vuelve a ser pedido por un `en-curso` olvidado.
+- Por qué: salían entre «lo que espera al dueño», y el que retomaba no sabía que otra corrida los estaba haciendo.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 191, backend: tests: 403, frontend: tests: 6849. Las pruebas nuevas fallan sin el cambio, y una corre el parte entero sobre un clon. Puerta VERDE.
+- Rinde: loop
+- Revisión: subagente (`revisor-loop`), nada bloqueaba. Arreglado: al retomar la rama propia decía «no tomar»; ninguna prueba corría el parte; y el título del reporte de un jugador salía sin marca.
+- Modelos: contexto, puerta y cierre: comando; META: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: security-review (reserva): lo de gente ajena se sigue apartando; migration-safety (de turno) saltada: el cambio no toca la base de datos.
+- Issues: ninguno
+- PR: #402
+- Siguiente: CONTENIDO: «Arregla el error» en C, SQL, Bash y React.
