@@ -66,7 +66,7 @@ function Board({ puzzle, onSolved }: PuzzleProps<CompuertaDef>) {
       case 'cycle':
         return e.gates.length === 1
           ? `${gateName(e.gates[0])} toma su propia salida: eso es un ciclo, y aquí cada pieza solo depende de las de antes.`
-          : `${e.gates.map(gateName).join(', ')} forman un ciclo: cada una depende de la otra y ninguna se puede calcular primero.`;
+          : `${e.gates.map(gateName).join(', ')} forman un ciclo: cada una toma la salida de la que le sigue en la lista, y la última la de la primera, así que ninguna se puede calcular primero.`;
     }
   };
 
@@ -166,7 +166,11 @@ function Board({ puzzle, onSolved }: PuzzleProps<CompuertaDef>) {
 
       <section className="cmp-build" aria-labelledby={`${ids}-build`}>
         <h3 id={`${ids}-build`}>Tu circuito</h3>
-        <Diagram circuit={circuit} inputs={puzzle.inputs} outputs={puzzle.outputs} />
+        {/* Con muchas piezas en fila, el diagrama se desplaza de lado dentro de su caja en vez de achicar el texto. Es
+            una imagen (repite las tarjetas) y se puede enfocar para desplazarla con las flechas. */}
+        <div className="cmp-diagram-box" role="img" aria-label="Diagrama del circuito: lo mismo que las tarjetas de abajo" tabIndex={0}>
+          <Diagram circuit={circuit} inputs={puzzle.inputs} outputs={puzzle.outputs} />
+        </div>
         <div className="cmp-add">
           <label className="cmp-field">
             <span>Pieza</span>

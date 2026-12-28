@@ -85,9 +85,39 @@ describe('un puzzle de Compuertas', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'P2, entrada 1' }), 'P1 · NAND');
     await user.selectOptions(screen.getByRole('combobox', { name: 'P2, entrada 2' }), 'entrada b');
     await user.click(screen.getByRole('button', { name: 'Probar' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('P1, P2 forman un ciclo: cada una depende de la otra y ninguna se puede calcular primero.');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'P1, P2 forman un ciclo: cada una toma la salida de la que le sigue en la lista, y la última la de la primera, así que ninguna se puede calcular primero.',
+    );
     expect(onSolved).not.toHaveBeenCalled();
     expect(await axeViolations()).toEqual([]);
+  });
+
+  it('un ciclo de tres piezas se nombra en el orden en que se toman una a otra', async () => {
+    const { user } = setup();
+    await fillCircuit(user, byId('or'), {
+      // P1 toma de P3, P3 de P2 y P2 de P1.
+      gates: [
+        { id: 1, part: 'nand', inputs: [{ input: 0 }, { gate: 3, output: 0 }] },
+        { id: 2, part: 'not', inputs: [{ gate: 1, output: 0 }] },
+        { id: 3, part: 'not', inputs: [{ gate: 2, output: 0 }] },
+      ],
+      outputs: [{ gate: 1, output: 0 }],
+    });
+    await user.click(screen.getByRole('button', { name: 'Probar' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'P1, P3, P2 forman un ciclo: cada una toma la salida de la que le sigue en la lista, y la última la de la primera, así que ninguna se puede calcular primero.',
+    );
+  });
+
+  it('probar dos veces con el mismo error vuelve a montar el aviso, para que el lector lo lea otra vez', async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: 'Probar' }));
+    const first = screen.getByRole('alert');
+    await user.click(screen.getByRole('button', { name: 'Probar' }));
+    const second = screen.getByRole('alert');
+    expect(second).toHaveTextContent(first.textContent ?? '');
+    expect(second).not.toBe(first);
+    expect(first).not.toBeInTheDocument();
   });
 
   it('un circuito que da otra tabla: marca cada fila que falla, con texto, y dice la primera', async () => {

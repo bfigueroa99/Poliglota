@@ -98,7 +98,7 @@ const BASE: Base[] = [
       ],
       outputs: [g(3)],
     },
-    explain: '«Distintas» es «al menos una es 1» (OR) y «no las dos» (NAND) a la vez: un AND de las dos. Con NAND solas también sale, con cuatro.',
+    explain: '«Distintas» es «al menos una es 1» (OR) y «no las dos» (NAND) a la vez: un AND de las dos. Solo con NAND también sale, con cuatro.',
   },
   {
     id: 'multiplexor',

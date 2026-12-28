@@ -79,7 +79,8 @@ export function Diagram({ circuit, inputs, outputs }: { circuit: Circuit; inputs
   });
 
   return (
-    <svg className="cmp-diagram" viewBox={`0 0 ${width} ${height}`} aria-hidden="true" focusable="false">
+    // Nunca más angosto que el 92 % de su tamaño: así el texto de 12 unidades no baja de 11 px.
+    <svg className="cmp-diagram" viewBox={`0 0 ${width} ${height}`} style={{ minWidth: Math.ceil(width * 0.92) }} aria-hidden="true" focusable="false">
       {inputs.map((name, k) => (
         <g key={name} className="cmp-pin">
           <circle cx={inAt(k).x} cy={inAt(k).y} r={4} />
