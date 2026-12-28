@@ -1,7 +1,8 @@
-// Un puzzle de Autómatas en pantalla: el lenguaje pedido, la tabla de transiciones donde se arma el autómata (estados,
-// inicial, de aceptación y a dónde lleva cada símbolo), su diagrama como ayuda visual, «Probar» con los ejemplos o con
+// Un puzzle de Autómatas en pantalla: el lenguaje pedido, las tarjetas de los estados donde se arma el autómata (cuál es
+// el inicial, cuáles aceptan y a dónde lleva cada símbolo), su diagrama como ayuda visual, «Probar» con los ejemplos o con
 // una cadena propia, y «Enviar», que lo compara con el de referencia y, si no es equivalente, da la cadena más corta en
-// que difieren. Todo se hace con la tabla y el teclado; el diagrama repite lo mismo y queda fuera del lector.
+// que difieren. Todo se hace con las tarjetas de los estados, también solo con el teclado (Tab, flechas y espacio); el
+// diagrama repite lo mismo y queda fuera del lector.
 
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Inline, Markdown } from '../../ui/Markdown';
@@ -32,6 +33,8 @@ function Board({ puzzle, onSolved }: PuzzleProps<AutomataDef>) {
   const [failed, setFailed] = useState(0);
   const [solved, setSolved] = useState(false);
   const [announce, setAnnounce] = useState('');
+  // Cuántas veces se probaron los ejemplos: el aviso lo nombra, así un resultado igual al anterior se vuelve a anunciar.
+  const [runs, setRuns] = useState(0);
   // «Enviar» desaparece al resolverlo: el foco pasa al título de lo resuelto, en vez de quedar perdido en el <body>.
   const doneTitle = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -77,7 +80,8 @@ function Board({ puzzle, onSolved }: PuzzleProps<AutomataDef>) {
     const mine = puzzle.examples.map((w) => accepts(dfa, w));
     setExamples(mine);
     const ok = mine.filter((m, i) => m === accepts(puzzle.solution, puzzle.examples[i])).length;
-    setAnnounce(`${ok} de ${puzzle.examples.length} ejemplos dan lo que deben.`);
+    setRuns((r) => r + 1);
+    setAnnounce(`Prueba ${runs + 1}: ${ok} de ${puzzle.examples.length} ejemplos dan lo que deben.`);
   };
 
   const tryWord = (e: FormEvent) => {
@@ -124,56 +128,45 @@ function Board({ puzzle, onSolved }: PuzzleProps<AutomataDef>) {
       <section className="afd-build" aria-labelledby={`${ids}-build`}>
         <h3 id={`${ids}-build`}>Tu autómata</h3>
         <Diagram dfa={dfa} />
-        <div className="afd-table-wrap" tabIndex={0} role="region" aria-label="Tabla de transiciones">
-          <table className="afd-table">
-            <thead>
-              <tr>
-                <th scope="col">Estado</th>
-                <th scope="col">Inicial</th>
-                <th scope="col">Acepta</th>
-                {puzzle.alphabet.map((c) => (
-                  <th scope="col" key={c}>
-                    Con <code className="inline-code">{c}</code>
-                  </th>
+        {/* Una tarjeta por estado, y no una tabla: a 320 px una fila con el inicial, la aceptación y los dos destinos no
+            cabe con controles de 44 px. Cada tarjeta es un grupo con el nombre del estado. */}
+        <div className="afd-states">
+          {dfa.accepting.map((acc, s) => (
+            <fieldset className="afd-state" key={s}>
+              <legend>{stateName(s)}</legend>
+              <div className="afd-flags">
+                <label className="afd-check">
+                  <input type="radio" name={`${ids}-start`} checked={dfa.start === s} aria-label={`${stateName(s)} es el inicial`} onChange={() => setStart(s)} />
+                  Inicial
+                </label>
+                <label className="afd-check">
+                  <input type="checkbox" checked={acc} aria-label={`${stateName(s)} acepta`} onChange={(e) => setAccepting(s, e.target.checked)} />
+                  Acepta
+                </label>
+              </div>
+              <div className="afd-moves">
+                {puzzle.alphabet.map((c, i) => (
+                  <label className="afd-move" key={c}>
+                    <span>
+                      Con <code className="inline-code">{c}</code>
+                    </span>
+                    <select
+                      aria-label={`Desde ${stateName(s)} con ${c}`}
+                      value={dfa.delta[s][i] ?? ''}
+                      onChange={(e) => setTarget(s, i, e.target.value === '' ? null : Number(e.target.value))}
+                    >
+                      <option value="">— rechaza</option>
+                      {dfa.accepting.map((_, t) => (
+                        <option key={t} value={t}>
+                          {stateName(t)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
-              {dfa.accepting.map((acc, s) => (
-                <tr key={s}>
-                  <th scope="row">{stateName(s)}</th>
-                  <td>
-                    <input
-                      type="radio"
-                      name={`${ids}-start`}
-                      checked={dfa.start === s}
-                      aria-label={`${stateName(s)} es el inicial`}
-                      onChange={() => setStart(s)}
-                    />
-                  </td>
-                  <td>
-                    <input type="checkbox" checked={acc} aria-label={`${stateName(s)} acepta`} onChange={(e) => setAccepting(s, e.target.checked)} />
-                  </td>
-                  {puzzle.alphabet.map((c, i) => (
-                    <td key={c}>
-                      <select
-                        aria-label={`Desde ${stateName(s)} con ${c}`}
-                        value={dfa.delta[s][i] ?? ''}
-                        onChange={(e) => setTarget(s, i, e.target.value === '' ? null : Number(e.target.value))}
-                      >
-                        <option value="">— rechaza</option>
-                        {dfa.accepting.map((_, t) => (
-                          <option key={t} value={t}>
-                            {stateName(t)}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+              </div>
+            </fieldset>
+          ))}
         </div>
         <div className="afd-actions">
           <button className="btn" type="button" onClick={addState} disabled={n >= MAX_STATES}>
@@ -266,7 +259,8 @@ function Board({ puzzle, onSolved }: PuzzleProps<AutomataDef>) {
             Enviar
           </button>
           {problem && (
-            <p className="afd-problem" role="alert">
+            // Con la clave del envío: un aviso igual al anterior se monta de nuevo y el lector lo vuelve a leer.
+            <p className="afd-problem" role="alert" key={failed}>
               {problem}
             </p>
           )}

@@ -141,18 +141,33 @@ export class Puzzles {
     await campo.press('Enter');
   }
 
-  /** Autómatas: la tabla de transiciones llena con el teclado (estados, inicial, los que aceptan y cada destino) y «Enviar». */
+  /**
+   * Autómatas, solo con el teclado de verdad: Enter en «Agregar un estado», y desde el radio del inicial, Tab por cada
+   * tarjeta (el radio de las demás no es parada: es un solo grupo), Space en las que aceptan y flecha abajo en cada lista
+   * hasta su destino. Al final, Enter en «Enviar». Las referencias empiezan todas en q0.
+   */
   async automata(dfa: Dfa): Promise<void> {
-    for (let s = 1; s < dfa.accepting.length; s++) await this.page.getByRole('button', { name: 'Agregar un estado' }).click();
-    await this.page.getByRole('radio', { name: `q${dfa.start} es el inicial` }).check();
+    expect(dfa.start, 'el recorrido con Tab parte del inicial q0').toBe(0);
+    const teclado = this.page.keyboard;
+    await this.page.getByRole('button', { name: 'Agregar un estado' }).focus();
+    for (let s = 1; s < dfa.accepting.length; s++) await teclado.press('Enter');
+    await this.page.getByRole('radio', { name: 'q0 es el inicial' }).focus();
     for (let s = 0; s < dfa.accepting.length; s++) {
-      if (dfa.accepting[s]) await this.page.getByRole('checkbox', { name: `q${s} acepta` }).press('Space');
+      await teclado.press('Tab');
+      await expect(this.page.getByRole('checkbox', { name: `q${s} acepta` })).toBeFocused();
+      if (dfa.accepting[s]) await teclado.press('Space');
       for (const [i, c] of dfa.alphabet.entries()) {
+        await teclado.press('Tab');
+        const lista = this.page.getByRole('combobox', { name: `Desde q${s} con ${c}` });
+        await expect(lista).toBeFocused();
         const t = dfa.delta[s][i];
-        await this.page.getByRole('combobox', { name: `Desde q${s} con ${c}` }).selectOption({ label: t === null ? '— rechaza' : `q${t}` });
+        // La primera opción es «— rechaza»; después, q0, q1…
+        for (let k = 0; k < (t === null ? 0 : t + 1); k++) await teclado.press('ArrowDown');
+        await expect(lista.locator('option:checked')).toHaveText(t === null ? '— rechaza' : `q${t}`);
       }
     }
-    await this.page.getByRole('button', { name: 'Enviar' }).click();
+    await this.page.getByRole('button', { name: 'Enviar' }).focus();
+    await teclado.press('Enter');
   }
 
   /** La entrada de este dispositivo en una Transmisión, como se ve desplegada. */

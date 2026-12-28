@@ -1,6 +1,6 @@
 // Los ocho puzzles de Autómatas, de fácil a difícil: un lenguaje dicho en palabras, las cadenas de ejemplo de «Probar»
 // y un autómata de referencia, mínimo, contra el que se compara el del jugador. Una prueba (puzzles.test.ts) corre cada
-// referencia contra el lenguaje escrito como función, en todas las cadenas hasta largo 8.
+// referencia contra el lenguaje escrito como función, en todas las cadenas hasta largo 10.
 
 import type { PuzzleDef } from '../types';
 import type { Dfa } from './dfa';
@@ -53,14 +53,14 @@ export const AUTOMATAS: AutomataDef[] = [
     explain: '`q0` es «van pares» y `q1` es «van impares». Cada `a` cambia de uno a otro y cada `b` deja todo igual. No hace falta contar: basta la paridad.',
   },
   {
-    id: 'termina-en-ab',
-    title: 'Termina en ab',
+    id: 'contiene-ab',
+    title: 'Contiene ab',
     difficulty: 2,
     alphabet: AB,
-    statement: 'Acepta las cadenas de `a` y `b` que **terminan en `ab`**: `ab`, `aab` y `bab` sí; `ba` y `abb` no.',
-    examples: ['', 'ab', 'ba', 'aab', 'abb', 'bab'],
-    solution: { alphabet: AB, start: 0, accepting: [false, false, true], delta: [[1, 0], [1, 2], [1, 0]] },
-    explain: '`q0`: el final no se parece a `ab`. `q1`: lo último fue `a`. `q2`: lo último fue `ab`, y acepta. Ojo con `aab`: la segunda `a` deja en `q1`, no en `q0`, porque esa `a` puede ser el comienzo de `ab`.',
+    statement: 'Acepta las cadenas de `a` y `b` que **contienen `ab`** en algún lugar (una `a` seguida de una `b`): `ab`, `bab` y `aaba` sí; `ba`, `bbaa` y la cadena vacía no.',
+    examples: ['', 'ab', 'ba', 'aab', 'bba', 'abaa'],
+    solution: { alphabet: AB, start: 0, accepting: [false, false, true], delta: [[1, 0], [1, 2], [2, 2]] },
+    explain: '`q0`: todavía no hay una `a` que pueda empezar `ab`. `q1`: lo último fue `a`. `q2`: ya apareció `ab`, y acepta pase lo que pase después, porque lo que viene no lo borra. Ojo con `aab`: la segunda `a` deja en `q1`, porque esa `a` también puede ser el comienzo de `ab`.',
   },
   {
     id: 'sin-aa',

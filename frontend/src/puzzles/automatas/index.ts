@@ -14,8 +14,8 @@ export const automatas: PuzzleKind<AutomataDef> = {
   howTo: [
     'Cada puzzle pide un lenguaje: un conjunto de cadenas de `a` y `b` (o de `0` y `1`) dicho en palabras, como «terminan en `ab`». Arma un **autómata finito determinista** que acepte esas cadenas y ninguna otra.',
     '',
-    '- En la **tabla de transiciones**, cada fila es un estado (`q0`, `q1`…): marca cuál es el **inicial** y cuáles **aceptan**, y elige a qué estado lleva cada símbolo. «— rechaza» es no tener transición: la cadena se rechaza ahí.',
-    '- **Agregar un estado** suma una fila; **Quitar** saca la última. El diagrama de arriba muestra lo mismo que la tabla, con un círculo doble en los que aceptan.',
+    '- Cada **tarjeta** es un estado (`q0`, `q1`…): marca cuál es el **inicial** y cuáles **aceptan**, y elige a qué estado lleva cada símbolo. «— rechaza» es no tener transición: es ir a un **estado trampa** que no se dibuja, y la cadena se rechaza ahí.',
+    '- **Agregar un estado** suma una tarjeta; **Quitar** saca la última. El diagrama de arriba muestra lo mismo que las tarjetas, con un círculo doble en los que aceptan.',
     '- **Probar** corre los ejemplos, o una cadena tuya paso a paso, y no cuesta nada.',
     '- **Enviar** lo compara con todas las cadenas posibles. Si no calza, dice la cadena más corta en que difiere.',
     '',

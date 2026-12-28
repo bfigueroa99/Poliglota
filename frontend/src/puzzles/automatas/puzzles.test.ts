@@ -1,5 +1,5 @@
 // Los ocho puzzles de Autómatas: cada referencia acepta exactamente el lenguaje de su enunciado (escrito aquí como
-// función y probado en todas las cadenas hasta largo 8), es mínima, y los ejemplos del enunciado dicen la verdad.
+// función y probado en todas las cadenas hasta largo 10), es mínima, y los ejemplos del enunciado dicen la verdad.
 
 import { describe, expect, it } from 'vitest';
 import { automatas } from '.';
@@ -11,7 +11,7 @@ const LANGUAGE: Record<string, (w: string) => boolean> = {
   'termina-en-b': (w) => w.endsWith('b'),
   'empieza-con-a': (w) => w.startsWith('a'),
   'a-par': (w) => [...w].filter((c) => c === 'a').length % 2 === 0,
-  'termina-en-ab': (w) => w.endsWith('ab'),
+  'contiene-ab': (w) => w.includes('ab'),
   'sin-aa': (w) => !w.includes('aa'),
   'a-y-b-pares': (w) => [...w].filter((c) => c === 'a').length % 2 === 0 && [...w].filter((c) => c === 'b').length % 2 === 0,
   'penultimo-es-1': (w) => w.length >= 2 && w[w.length - 2] === '1',
@@ -23,7 +23,7 @@ const CLAIMS: Record<string, { yes: string[]; no: string[] }> = {
   'termina-en-b': { yes: ['b', 'ab', 'aab'], no: ['ba', ''] },
   'empieza-con-a': { yes: ['a', 'ab', 'abba'], no: ['ba', ''] },
   'a-par': { yes: ['', 'bb', 'aba'], no: ['a', 'ab'] },
-  'termina-en-ab': { yes: ['ab', 'aab', 'bab'], no: ['ba', 'abb'] },
+  'contiene-ab': { yes: ['ab', 'bab', 'aaba'], no: ['ba', 'bbaa', ''] },
   'sin-aa': { yes: ['aba', 'bab', ''], no: ['aa', 'baab'] },
   'a-y-b-pares': { yes: ['abab', 'bb', ''], no: ['ab', 'aab'] },
   'penultimo-es-1': { yes: ['10', '11', '0110'], no: ['01', '1', ''] },
@@ -61,7 +61,7 @@ describe('la lista', () => {
       'termina-en-b': 2,
       'empieza-con-a': 2,
       'a-par': 2,
-      'termina-en-ab': 3,
+      'contiene-ab': 3,
       'sin-aa': 2,
       'a-y-b-pares': 4,
       'penultimo-es-1': 4,
@@ -71,8 +71,8 @@ describe('la lista', () => {
 });
 
 describe.each(AUTOMATAS)('$id', (p) => {
-  it('la referencia acepta exactamente su lenguaje, en todas las cadenas hasta largo 8', () => {
-    for (const w of words(p.alphabet, 8)) expect(accepts(p.solution, w), `«${w}»`).toBe(LANGUAGE[p.id](w));
+  it('la referencia acepta exactamente su lenguaje, en todas las cadenas hasta largo 10', () => {
+    for (const w of words(p.alphabet, 10)) expect(accepts(p.solution, w), `«${w}»`).toBe(LANGUAGE[p.id](w));
   });
 
   it('la referencia es mínima: usa el par, sin estados de más', () => {

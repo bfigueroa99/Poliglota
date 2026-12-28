@@ -11,10 +11,10 @@ import { axeViolations, renderWithGame } from '../../test/utils';
 import { Automatas, MAX_STATES } from './Automatas';
 import { AUTOMATAS } from './puzzles';
 
-const termina = AUTOMATAS.find((p) => p.id === 'termina-en-ab')!;
+const contiene = AUTOMATAS.find((p) => p.id === 'contiene-ab')!;
 const empieza = AUTOMATAS.find((p) => p.id === 'empieza-con-a')!;
 
-function setup(puzzle = termina) {
+function setup(puzzle = contiene) {
   const onSolved = vi.fn();
   const user = userEvent.setup();
   renderWithGame(
@@ -25,12 +25,12 @@ function setup(puzzle = termina) {
   return { onSolved, user };
 }
 
-const rows = () => within(screen.getByRole('region', { name: 'Tabla de transiciones' })).getAllByRole('row').slice(1);
+const rows = () => within(screen.getByRole('region', { name: 'Tu autómata' })).getAllByRole('group');
 
 describe('un puzzle de Autómatas', () => {
-  it('muestra el lenguaje, el par y una tabla con un estado inicial sin transiciones; pasa axe', async () => {
+  it('muestra el lenguaje, el par y una tarjeta con un estado inicial sin transiciones; pasa axe', async () => {
     setup();
-    expect(screen.getByRole('region', { name: 'El lenguaje' })).toHaveTextContent('terminan en ab');
+    expect(screen.getByRole('region', { name: 'El lenguaje' })).toHaveTextContent('contienen ab');
     expect(screen.getByRole('region', { name: 'El lenguaje' })).toHaveTextContent('El par es de 3 estados');
     expect(rows()).toHaveLength(1);
     expect(screen.getByRole('radio', { name: 'q0 es el inicial' })).toBeChecked();
@@ -44,7 +44,8 @@ describe('un puzzle de Autómatas', () => {
     const { user } = setup();
     await user.click(screen.getByRole('button', { name: 'Agregar un estado' }));
     await user.click(screen.getByRole('button', { name: 'Agregar un estado' }));
-    expect(rows().map((r) => within(r).getByRole('rowheader').textContent)).toEqual(['q0', 'q1', 'q2']);
+    expect(rows().map((r) => r.querySelector('legend')?.textContent)).toEqual(['q0', 'q1', 'q2']);
+    expect(rows()[1]).toHaveAccessibleName('q1');
     await user.selectOptions(screen.getByRole('combobox', { name: 'Desde q0 con b' }), 'q2');
     await user.click(screen.getByRole('radio', { name: 'q2 es el inicial' }));
     await user.click(screen.getByRole('button', { name: 'Quitar q2' }));
@@ -59,7 +60,7 @@ describe('un puzzle de Autómatas', () => {
 
   it('probar los ejemplos dice cuáles dan lo que deben, en palabras; pasa axe', async () => {
     const { user } = setup();
-    // Solo q0, que acepta todo lo que lee con a y b: acierta en las que terminan en ab y falla en las demás.
+    // Solo q0, que acepta todo lo que lee con a y b: acierta en las que contienen ab y falla en las demás.
     await user.click(screen.getByRole('checkbox', { name: 'q0 acepta' }));
     await user.selectOptions(screen.getByRole('combobox', { name: 'Desde q0 con a' }), 'q0');
     await user.selectOptions(screen.getByRole('combobox', { name: 'Desde q0 con b' }), 'q0');
@@ -71,10 +72,13 @@ describe('un puzzle de Autómatas', () => {
       ['ab', 'acepta', 'aceptar', '✓ sí'],
       ['ba', 'acepta', 'rechazar', '✗ no'],
       ['aab', 'acepta', 'aceptar', '✓ sí'],
-      ['abb', 'acepta', 'rechazar', '✗ no'],
-      ['bab', 'acepta', 'aceptar', '✓ sí'],
+      ['bba', 'acepta', 'rechazar', '✗ no'],
+      ['abaa', 'acepta', 'aceptar', '✓ sí'],
     ]);
-    expect(screen.getByRole('status')).toHaveTextContent('3 de 6 ejemplos dan lo que deben.');
+    expect(screen.getByRole('status')).toHaveTextContent('Prueba 1: 3 de 6 ejemplos dan lo que deben.');
+    // Probar otra vez, con el mismo resultado, cambia el aviso: el lector lo vuelve a leer.
+    await user.click(screen.getByRole('button', { name: 'Probar los ejemplos' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Prueba 2: 3 de 6 ejemplos dan lo que deben.');
     expect(await axeViolations()).toEqual([]);
     // Cambiar la tabla borra las pruebas viejas.
     await user.click(screen.getByRole('checkbox', { name: 'q0 acepta' }));
@@ -105,7 +109,7 @@ describe('un puzzle de Autómatas', () => {
 
   it('enviar uno que no calza da la cadena más corta en que difiere y cuesta una estrella; el bueno lo resuelve', async () => {
     const { user, onSolved } = setup();
-    // «Termina en b» en vez de «termina en ab»: se separan en «b».
+    // «Termina en b» en vez de «contiene ab»: se separan en «b».
     await user.click(screen.getByRole('button', { name: 'Agregar un estado' }));
     await user.click(screen.getByRole('checkbox', { name: 'q1 acepta' }));
     for (const s of ['q0', 'q1']) {
@@ -117,10 +121,15 @@ describe('un puzzle de Autómatas', () => {
       'Todavía no: tu autómata acepta «b» y debería rechazarla. Es la cadena más corta en que difiere del pedido.',
     );
     expect(screen.getByText(/Llevas 1 envío fallido\./)).toBeInTheDocument();
+    // El mismo envío otra vez: el aviso se monta de nuevo (otro elemento), y el lector lo vuelve a leer.
+    const first = screen.getByRole('alert');
+    await user.click(screen.getByRole('button', { name: 'Enviar' }));
+    expect(screen.getByRole('alert')).not.toBe(first);
+    expect(screen.getByRole('alert')).toHaveTextContent('acepta «b» y debería rechazarla');
     expect(onSolved).not.toHaveBeenCalled();
     expect(await axeViolations()).toEqual([]);
 
-    // Ahora el de tres estados: q1 es «lo último fue a» y q2 «lo último fue ab».
+    // Ahora el de tres estados: q1 es «lo último fue a» y q2 «ya apareció ab».
     await user.click(screen.getByRole('checkbox', { name: 'q1 acepta' }));
     await user.click(screen.getByRole('button', { name: 'Agregar un estado' }));
     await user.click(screen.getByRole('checkbox', { name: 'q2 acepta' }));
@@ -129,10 +138,10 @@ describe('un puzzle de Autómatas', () => {
     await go('q0', 'b', 'q0');
     await go('q1', 'a', 'q1');
     await go('q1', 'b', 'q2');
-    await go('q2', 'a', 'q1');
-    await go('q2', 'b', 'q0');
+    await go('q2', 'a', 'q2');
+    await go('q2', 'b', 'q2');
     await user.click(screen.getByRole('button', { name: 'Enviar' }));
-    expect(onSolved).toHaveBeenCalledWith({ stars: 2, detail: '3 estados (par 3), 1 envío fallido' });
+    expect(onSolved).toHaveBeenCalledWith({ stars: 2, detail: '3 estados (par 3), 2 envíos fallidos' });
     const done = screen.getByRole('region', { name: 'Resuelto: acepta justo lo pedido' });
     expect(done).toHaveTextContent('Tu autómata usa 3 estados; el mínimo es 3.');
     // «Enviar» ya no está: el foco queda en el título de lo resuelto.
@@ -155,5 +164,32 @@ describe('un puzzle de Autómatas', () => {
     });
     await user.click(screen.getByRole('button', { name: 'Enviar' }));
     expect(onSolved).toHaveBeenCalledWith({ stars: 3, detail: '2 estados (par 2), al primer envío' });
+  });
+
+  it('solo con el teclado: Tab recorre cada tarjeta, las flechas mueven el inicial y el espacio marca la aceptación', async () => {
+    const { user } = setup(empieza);
+    // «Agregar un estado» con Enter; después se vuelve al comienzo y se entra con Tab: el primer control es el radio del inicial.
+    screen.getByRole('button', { name: 'Agregar un estado' }).focus();
+    await user.keyboard('{Enter}');
+    expect(rows()).toHaveLength(2);
+    (document.activeElement as HTMLElement).blur();
+    await user.tab();
+    expect(screen.getByRole('radio', { name: 'q0 es el inicial' })).toHaveFocus();
+    // Las flechas mueven el inicial (es un solo grupo de radios) y lo devuelven.
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('radio', { name: 'q1 es el inicial' })).toBeChecked();
+    await user.keyboard('{ArrowUp}');
+    expect(screen.getByRole('radio', { name: 'q0 es el inicial' })).toBeChecked();
+    // Tab: la aceptación de q0 y sus dos destinos; después, sin pasar por el radio de q1, la aceptación de q1.
+    await user.tab();
+    expect(screen.getByRole('checkbox', { name: 'q0 acepta' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('combobox', { name: 'Desde q0 con a' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('combobox', { name: 'Desde q0 con b' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('checkbox', { name: 'q1 acepta' })).toHaveFocus();
+    await user.keyboard(' ');
+    expect(screen.getByRole('checkbox', { name: 'q1 acepta' })).toBeChecked();
   });
 });
