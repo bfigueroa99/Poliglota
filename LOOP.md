@@ -226,7 +226,8 @@ evidencia`. Vista dos veces, se promueve a una prueba o a una guarda de `loop.py
 - Todo lo que escribe el loop lleva `<!-- loop -->`: escribe con la cuenta del dueño, y si no, se leería como
   un pedido.
 - Etiquetas: `loop:ignorar` (fuera), `loop:reporte-aceptado` (la de arriba), `loop:en-curso` (tomado; si no se
-  movió en el plazo de un reclamo, vuelve a ser pedido) y `loop:necesita-humano` (lo quita el dueño al responder).
+  movió en el plazo de un reclamo, vuelve a ser pedido) y `loop:necesita-humano` (lo quita el dueño al responder; con
+  las dos, manda esta).
   Reemplazar `labels` reemplaza el conjunto entero.
 - `Refs #K` hacia `dev`, nunca `Closes`: cerraría a destiempo al promover. Se cierra a mano al fusionar.
 - Lo que el loop no puede hacer (tocar `master`, secretos, producción, una decisión de producto) se comenta y

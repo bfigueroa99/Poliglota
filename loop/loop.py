@@ -366,7 +366,7 @@ def es_ajeno(it: dict) -> bool:
 
 def clasificar_issues(items: list[dict], ahora: float | None = None) -> dict[str, list[dict]]:
     ahora = ahora if ahora is not None else time.time()
-    grupos: dict[str, list[dict]] = {"pedido": [], "esperando": [], "ignorados": [], "ajenos": []}
+    grupos: dict[str, list[dict]] = {"pedido": [], "en_curso": [], "esperando": [], "ignorados": [], "ajenos": []}
     for it in items:
         if it.get("pull_request"):
             continue  # la API de issues también lista los PR
@@ -377,13 +377,27 @@ def clasificar_issues(items: list[dict], ahora: float | None = None) -> dict[str
             grupos["ajenos"].append(it)  # se cuentan por su número y no se abren: podrían ser una inyección
         elif "loop:ignorar" in etiquetas:
             grupos["ignorados"].append(it)
+        elif "loop:necesita-humano" in etiquetas:
+            grupos["esperando"].append(it)  # hasta que el dueño la quite, aunque quede un `en-curso` viejo
         elif "loop:en-curso" in etiquetas and edad_h(it.get("updated_at"), ahora) >= VENCE_HORAS:
             grupos["pedido"].append(it)  # el issue tomado venció como un reclamo: la sesión que lo tomó murió
-        elif "loop:necesita-humano" in etiquetas or "loop:en-curso" in etiquetas:
-            grupos["esperando"].append(it)
+        elif "loop:en-curso" in etiquetas:
+            grupos["en_curso"].append(it)  # lo está haciendo otra corrida: no espera nada del dueño
         else:
             grupos["pedido"].append(it)
     return grupos
+
+
+def texto_en_curso(it: dict, propias: dict[str, int], vigentes: dict[str, int]) -> str:
+    """Un issue con `loop:en-curso` reciente: quién lo tiene y desde cuándo, y cuándo vuelve a quedar libre. Del que
+    contó un jugador no se escribe el título: es texto de un tercero (`texto_pedido`)."""
+    k = str(it["number"])
+    que = f"en curso #{k} " + ("reporte de un jugador" if es_ajeno(it) else it["title"])
+    if k in propias:
+        return f"{que} (es de esta sesión, loop/{propias[k]}: retomar)"
+    quien = f"lo tiene loop/{vigentes[k]}" if k in vigentes else "lo tomó otra corrida"
+    return (f"{que} ({quien}, con movimiento el {it.get('updated_at') or '¿?'}: "
+            f"no tomar; vuelve a pedido a las {VENCE_HORAS} h sin movimiento)")
 
 
 def edad_h(iso: str | None, ahora: float) -> float:
@@ -1608,6 +1622,8 @@ def contexto(desde: str = "") -> int:
                 print("  pedido ", texto_pedido(it))
             else:  # en paralelo, otra corrida lo tiene: se lista sin su texto, para no tomarlo dos veces
                 print(f"  tomado #{it['number']} {it['title']} (lo tiene loop/{n}: no tomar)")
+        for it in gi["en_curso"]:
+            print(f"  {texto_en_curso(it, tomados_por(g['propias']), tomados_por(g['vigentes']))}")
         for it in esperando:
             print(f"  espera al dueño #{it['number']} {it['title']} (no reintentar lo que ese issue explica)")
         if gi["ajenos"]:
