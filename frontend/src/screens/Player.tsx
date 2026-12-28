@@ -56,6 +56,7 @@ import {
   isAnswered,
   type AnswerValue,
 } from '../exercises/views';
+import { puzzleForLevel } from '../puzzles/catalog';
 import { hrefFor, useGame } from '../state';
 import { CodeBlock } from '../ui/Code';
 import { Bolt, Confetti, Flame, Hearts, MasteryMeter, ProgressBar, Stars, TrackBadge } from '../ui/common';
@@ -887,6 +888,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
           {spec.lesson.demo && <LessonDemo demo={spec.lesson.demo} syntax={spec.lesson.syntax} />}
           <Markdown source={spec.lesson.markdown} syntax={spec.lesson.syntax} />
         </article>
+        {spec.level && <LessonPuzzle trackId={spec.level.trackId} levelId={spec.level.levelId} />}
         {/* El jefe es el repaso de la unidad (core/rounds.ts): se dice antes de empezar, no al encontrarse los ejercicios. */}
         {spec.level?.boss && spec.round && spec.round.reviews > 0 && (
           <p className="muted">Repasa el mundo entero: además de lo suyo, trae uno de cada nivel de este mundo.</p>
@@ -1807,6 +1809,18 @@ export function DailyCodeInvite() {
     <p className="daily-code-invite">
       ¿Te quedan ganas? <a href={hrefFor({ name: 'dailyCode' })}>Resuelve el reto de código</a>: una función con cinco
       pruebas, en JavaScript o en Python. Es opcional y da {DAILY_XP} XP más.
+    </p>
+  );
+}
+
+/** El enlace de la lección a su puzzle, si el nivel tiene uno (puzzles/catalog.ts, `LEVEL_PUZZLES`): lo mismo, de otra forma. */
+function LessonPuzzle({ trackId, levelId }: { trackId: string; levelId: string }) {
+  const puzzle = puzzleForLevel(trackId, levelId);
+  if (!puzzle) return null;
+  return (
+    <p className="lesson-puzzle">
+      Para practicar lo mismo de otra forma, prueba el puzzle{' '}
+      <a href={hrefFor({ name: 'puzzle', kind: puzzle.kind, puzzleId: puzzle.puzzleId })}>{puzzle.name}</a>.
     </p>
   );
 }

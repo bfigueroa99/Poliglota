@@ -1,0 +1,210 @@
+/* Autómatas: el lenguaje pedido, el diagrama, la tabla de transiciones, las pruebas y el envío. Solo usa tokens, que
+   declara cada tema (themes/<id>.css). */
+
+.afd {
+  display: grid;
+  /* minmax(0, 1fr): una tabla ancha se desplaza dentro de su caja en vez de ensanchar la página. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.afd h3 {
+  margin: 0 0 8px;
+  font: 600 var(--text-lg) var(--font-display);
+}
+
+.afd .md p {
+  margin: 0 0 8px;
+}
+
+.afd-diagram {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  max-height: 360px;
+  margin: 0 auto 12px;
+}
+
+.afd-node circle {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.afd-node-accept circle {
+  stroke: var(--good);
+}
+
+.afd-node text {
+  fill: var(--text);
+  font: 600 12px var(--mono);
+}
+
+.afd-edge {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+.afd-arrowhead {
+  fill: var(--muted);
+}
+
+.afd-label {
+  fill: var(--text);
+  font: 12px var(--mono);
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 3px;
+}
+
+.afd-states {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 10px;
+}
+
+.afd-state {
+  min-width: 0;
+  margin: 0;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.afd-state legend {
+  padding: 0 4px;
+  font: 600 var(--text-sm) var(--mono);
+}
+
+.afd-flags,
+.afd-moves {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.afd-moves {
+  margin-top: 6px;
+}
+
+/* Tamaños táctiles de 44 px (WCAG 2.5.5): la etiqueta entera es el área del radio y de la casilla, y la lista y el
+   campo miden lo mismo. */
+.afd-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.afd-check input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  flex: none;
+}
+
+.afd-move {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+
+.afd-move select {
+  width: 100%;
+  min-height: 44px;
+  padding: 2px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--text-sm) var(--mono);
+}
+
+.afd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.afd-table th,
+.afd-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.afd-actions,
+.afd-word-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.afd-try {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.afd-try > p {
+  margin: 0;
+}
+
+.afd-word {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+.afd-word label {
+  font-weight: 600;
+}
+
+.afd-word input {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--code-bg);
+  color: var(--text);
+  font: var(--text-sm) var(--mono);
+}
+
+.afd-examples .afd-bad td:last-child,
+.afd-trace.afd-bad {
+  color: var(--bad-text);
+}
+
+.afd-examples .afd-ok td:last-child,
+.afd-trace.afd-ok {
+  color: var(--good-text);
+}
+
+.afd-trace {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.afd-problem {
+  margin: 8px 0 0;
+  color: var(--bad-text);
+  font-weight: 600;
+}
+
+.afd-submit p.muted {
+  margin: 8px 0 0;
+}
+
+/* Los ejemplos caben a 320 px: sus celdas sí parten la línea. */
+.afd-examples th,
+.afd-examples td {
+  white-space: normal;
+  padding: 6px 4px;
+}

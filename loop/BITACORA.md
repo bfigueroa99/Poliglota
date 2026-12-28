@@ -4421,3 +4421,28 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #443
 - PR: #449
 - Siguiente: QA: la primera visita a la guía o a la hoja de referencia deja el foco en `<body>`, porque el `h1` todavía no existe cuando App mueve el foco: la pista completa llega después. Viene de antes. Probarlo con una prueba de pantalla y llevar el foco al título cuando la pista llega.
+
+## Loop 296 · ISSUE · 2026-12-28
+- Qué: un tipo de puzzle nuevo, `automatas` (`frontend/src/puzzles/automatas/`), con 8 puzzles sobre {a, b} y {0, 1}. Se arma un AFD con una tarjeta por estado: el inicial, la aceptación y una lista por símbolo. El diagrama SVG es ayuda visual, fuera del lector. «Probar» corre los ejemplos o una cadena paso a paso. «Enviar» compara con la referencia recorriendo a lo ancho el autómata producto (`difference`, con la cadena más corta que los separa). El par es el mínimo de estados por refinamiento de Moore (`minimalStates`), sin contar el estado trampa; una transición que falta rechaza. El tipo entra en el catálogo, los nombres, `KIND_LOOK`, la validación del backend y la e2e. La lección `teoria-de-la-computacion/afd` enlaza al puzzle (`LEVEL_PUZZLES`) y nombra el estado trampa de un AFD parcial. README (87 puzzles; decía 68), `backend/README.md` y `docs/DISEÑO.md` actualizados.
+- Por qué: #442, pedido del dueño (turno ISSUE, el primero del parte).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7048`.
+  - Pruebas nuevas:
+    - `dfa.test.ts`: correr, equivalencia y la cadena más corta comparada con todas las cadenas hasta largo 8; estados útiles, mínimo y estrellas.
+    - `puzzles.test.ts`: cada referencia contra su lenguaje escrito como función, en todas las cadenas hasta largo 10, más que es mínima y que los ejemplos del enunciado son verdad.
+    - `Automatas.test.tsx`, con axe y teclado (Tab, flechas y espacio).
+    - En `Puzzles.test.tsx`, el enlace de la lección y un puzzle de cada tipo.
+    - En el backend, `test_optional_fields` con `automatas/…`, visto fallar sin el cambio en `validation.py`.
+  - `automatas.e2e.ts` (320 y 390 px) mide las tarjetas y cada control (44 px) y arma el autómata solo con teclas. Con la tabla anterior falla (`TimeoutError` en `.afd-states`).
+  - En Chromium, sin scroll horizontal a 320 y 390 px.
+  - Puerta: `verificar: VERDE (160 s)`; después de la revisión, `verificar: VERDE (165 s)`; sobre el SHA integrado con `origin/dev` (que avanzó con #450), `verificar: VERDE (149 s)`. Las tres con `PUERTA VERDE · sello guardado`.
+  - e2e completa con flock: `153 passed (3.7m)` antes de la revisión y `155 passed (3.8m)` con todo integrado.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Confirmó la teoría: referencias hasta largo 10, Hopcroft da los mismos pares, 0 diferencias en 3000 AFD al azar. Dos hallazgos, arreglados:
+  - A 320 y 390 px la columna «Con b» quedaba fuera de la vista (la tabla medía 436 px en una caja de 286 o 356). Ahora hay tarjetas por estado y una e2e que mide el ancho.
+  - Los controles medían menos de 44 px.
+  - Menores, hechos: los avisos repetidos se vuelven a anunciar; prueba solo con teclado; la lección `afd` daba la respuesta de «Termina en ab», que pasó a «Contiene ab»; la lección nombra el estado trampa; `validation.py` dice 87; las referencias se prueban hasta largo 10.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development, accessibility-review; de turno, accessibility. Por ella: el foco pasa al título de lo resuelto cuando «Enviar» desaparece, el resultado se dice con texto y no solo con color, y (tras la revisión) los controles miden 44 px.
+- Issues: Refs #442
+- PR: #452
+- Siguiente: ISSUE: el diagrama de 4 estados o más junta etiquetas donde hay flechas en los dos sentidos; repartirlas mejor (`layout.ts`) con una prueba de que no se tocan.

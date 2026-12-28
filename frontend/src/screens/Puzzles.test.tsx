@@ -7,6 +7,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dayOf, type Progress } from '../core/game';
+import { AUTOMATAS } from '../puzzles/automatas/puzzles';
 import { GHOST_PUZZLES } from '../puzzles/fantasma/puzzles';
 import { FABRICA } from '../puzzles/fabrica/puzzles';
 import { INVERNADERO } from '../puzzles/invernadero/puzzles';
@@ -16,6 +17,7 @@ import { REGEX_PUZZLES } from '../puzzles/regex/puzzles';
 import { KATAS } from '../puzzles/banco/katas';
 import { TRANSMISIONES } from '../puzzles/transmisiones/days';
 import { deviceSeed, inputFor } from '../puzzles/transmisiones/rules';
+import { fillAutomaton } from '../test/automatas';
 import { axeViolations, renderApp, savedProgress, seedProgress, typed, vimTyped } from '../test/utils';
 
 // El Misterio SQL corre SQLite en un worker; jsdom no tiene workers, así que corre en el mismo hilo.
@@ -54,6 +56,25 @@ describe('las entradas a Puzzles', () => {
   });
 });
 
+describe('la lección que enlaza a su puzzle', () => {
+  it('«Autómatas finitos deterministas» lleva al primer puzzle de Autómatas; pasa axe', async () => {
+    seed();
+    renderApp('#nivel-teoria-de-la-computacion--afd');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Autómatas finitos deterministas' })).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Autómatas' });
+    expect(link).toHaveAttribute('href', `#puzzle-automatas--${AUTOMATAS[0].id}`);
+    expect(link.closest('p')).toHaveTextContent('Para practicar lo mismo de otra forma, prueba el puzzle Autómatas.');
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('un nivel sin puzzle no muestra el enlace', async () => {
+    seed();
+    renderApp('#nivel-vim--modos');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Una tecla, dos modos' })).toBeInTheDocument();
+    expect(screen.queryByText(/Para practicar lo mismo de otra forma/)).not.toBeInTheDocument();
+  });
+});
+
 describe('el índice', () => {
   it('un apartado por tipo, con su frase, su avance y su cómo se juega; todo abierto (salvo los días por llegar) y un recomendado', async () => {
     // El 1 de diciembre de 2026: la primera Transmisión ya llegó y las otras once no.
@@ -65,11 +86,11 @@ describe('el índice', () => {
     renderApp('#puzzles');
     // La sección se carga aparte (React.lazy): la primera vez llega un momento después.
     expect(await screen.findByRole('heading', { level: 1, name: 'Puzzles' })).toBeInTheDocument();
-    expect(screen.getByText(/de 79 puzzles resueltos/)).toHaveTextContent('2 de 79 puzzles resueltos · 5 de 237 estrellas');
+    expect(screen.getByText(/de 87 puzzles resueltos/)).toHaveTextContent('2 de 87 puzzles resueltos · 5 de 261 estrellas');
     expect(await axeViolations()).toEqual([]);
 
     const names = ['Laberinto Vim', 'Crucigrama de regex', 'Tuberías de Bash', 'Ramas de Git', 'Carrera contra el fantasma', 'Invernadero', 'Fábrica', 'Banco de pruebas'];
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([...names, 'Transmisiones', 'Misterio SQL']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([...names, 'Transmisiones', 'Misterio SQL', 'Autómatas']);
     for (const name of names) {
       const section = kindSection(name);
       // Juego libre: los ocho puzzles de cada tipo son enlaces, sin candados.
@@ -298,6 +319,14 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     await solved(30);
     expect(savedProgress().puzzles?.[`misterio/${mystery.id}`]).toMatchObject({ stars: 3 });
 
+    // Autómatas: la tabla del autómata de referencia, enviada a la primera.
+    const automaton = AUTOMATAS[0];
+    await open('Autómatas', automaton.title);
+    await fillAutomaton(user, automaton.solution);
+    await user.click(screen.getByRole('button', { name: 'Enviar' }));
+    await solved(30);
+    expect(savedProgress().puzzles?.[`automatas/${automaton.id}`]).toMatchObject({ stars: 3 });
+
     // Ramas de Git: los dos comandos de la solución.
     await open('Ramas de Git', 'Una rama para probar');
     await user.type(screen.getByRole('textbox', { name: 'Tu comando' }), 'git switch -c radar{Enter}git commit{Enter}');
@@ -311,16 +340,16 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     await solved(30, 'Todo terreno');
 
     const saved = savedProgress();
-    expect(saved.xp).toBe(300);
+    expect(saved.xp).toBe(330);
     expect(Object.keys(saved.puzzles ?? {}).sort()).toEqual(
-      ['fantasma/haiku-del-bug', KEY, `regex/${cross.id}`, 'tuberias/paginas-perdidas', 'ramas/primera-rama', `invernadero/${row.id}`, `fabrica/${cinta.id}`, `banco/${kata.id}`, `transmisiones/${day.id}`, `misterio/${mystery.id}`].sort(),
+      ['fantasma/haiku-del-bug', KEY, `regex/${cross.id}`, 'tuberias/paginas-perdidas', 'ramas/primera-rama', `invernadero/${row.id}`, `fabrica/${cinta.id}`, `banco/${kata.id}`, `transmisiones/${day.id}`, `misterio/${mystery.id}`, `automatas/${automaton.id}`].sort(),
     );
     expect(Object.values(saved.puzzles ?? {}).every((r) => r.stars === 3 && !Number.isNaN(Date.parse(r.at)))).toBe(true);
     expect(saved.achievements).toHaveProperty('todo-terreno');
-    // Resolver algo nuevo sostiene la racha; las misiones vieron diez aciertos.
+    // Resolver algo nuevo sostiene la racha; las misiones vieron once aciertos.
     expect(saved.streak.count).toBe(1);
-    expect(saved.quests?.counts.right).toBe(10);
-    expect(screen.getByText(/de 79 puzzles resueltos/)).toHaveTextContent('10 de 79 puzzles resueltos · 30 de 237 estrellas');
+    expect(saved.quests?.counts.right).toBe(11);
+    expect(screen.getByText(/de 87 puzzles resueltos/)).toHaveTextContent('11 de 87 puzzles resueltos · 33 de 261 estrellas');
   });
 });
 
@@ -328,15 +357,11 @@ describe('el último puzzle de la sección', () => {
   it('al resolverlo no ofrece «Siguiente puzzle»: «Volver a Puzzles» pasa a ser el botón principal', async () => {
     seed();
     const user = userEvent.setup();
-    const last = CASES[CASES.length - 1];
-    renderApp(`#puzzle-misterio--${last.id}`);
-    const query = await screen.findByRole('textbox', { name: 'Tu consulta (SQL)' });
-    await user.clear(query);
-    await user.click(query);
-    await user.paste(last.solution);
-    await user.click(screen.getByRole('button', { name: 'Ejecutar' }));
-    expect(await screen.findByRole('cell', { name: last.answer })).toBeInTheDocument();
-    await user.type(screen.getByRole('textbox', { name: '¿Quién fue? Escribe su nombre completo' }), `${last.answer}{Enter}`);
+    const last = AUTOMATAS[AUTOMATAS.length - 1];
+    renderApp(`#puzzle-automatas--${last.id}`);
+    await screen.findByRole('heading', { level: 2, name: last.title });
+    await fillAutomaton(user, last.solution);
+    await user.click(screen.getByRole('button', { name: 'Enviar' }));
     const box = aviso();
     expect(box).toHaveAccessibleName('¡Puzzle resuelto!');
     expect(within(box).queryByRole('link', { name: 'Siguiente puzzle' })).not.toBeInTheDocument();

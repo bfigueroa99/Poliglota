@@ -3,6 +3,7 @@
 // la lectura del progreso (core/storage.ts), que no cargan React. Las pantallas usan ./index.ts, que agrega el
 // componente de cada tipo.
 
+import { AUTOMATAS } from './automatas/puzzles';
 import { KATA_LIST } from './banco/list';
 import { FABRICA } from './fabrica/puzzles';
 import { GHOST_PUZZLES } from './fantasma/puzzles';
@@ -16,7 +17,7 @@ import { PUZZLES as TUBERIAS } from './tuberias/puzzles';
 import type { PuzzleDef, PuzzleKindId } from './types';
 
 /** Los tipos, en el orden en que los muestra la sección. Son parte de la clave del progreso: no se renombran. */
-export const PUZZLE_KIND_IDS: readonly PuzzleKindId[] = ['laberinto', 'regex', 'tuberias', 'ramas', 'fantasma', 'invernadero', 'fabrica', 'banco', 'transmisiones', 'misterio'];
+export const PUZZLE_KIND_IDS: readonly PuzzleKindId[] = ['laberinto', 'regex', 'tuberias', 'ramas', 'fantasma', 'invernadero', 'fabrica', 'banco', 'transmisiones', 'misterio', 'automatas'];
 
 /** Los puzzles de cada tipo, de fácil a difícil. */
 export const PUZZLE_CATALOG: Readonly<Record<PuzzleKindId, readonly PuzzleDef[]>> = {
@@ -31,6 +32,7 @@ export const PUZZLE_CATALOG: Readonly<Record<PuzzleKindId, readonly PuzzleDef[]>
   banco: KATA_LIST,
   transmisiones: DAY_LIST,
   misterio: CASE_LIST,
+  automatas: AUTOMATAS,
 };
 
 /**
@@ -48,7 +50,22 @@ export const PUZZLE_KIND_NAMES: Readonly<Record<PuzzleKindId, string>> = {
   banco: 'Banco de pruebas',
   transmisiones: 'Transmisiones',
   misterio: 'Misterio SQL',
+  automatas: 'Autómatas',
 };
+
+/**
+ * Los niveles que tienen un tipo de puzzle para practicar lo mismo de otra forma (`pista/nivel` → tipo): la lección
+ * enlaza al primer puzzle de ese tipo. Una prueba (core/puzzles.test.ts) exige que cada nivel exista en las semillas.
+ */
+export const LEVEL_PUZZLES: Readonly<Record<string, PuzzleKindId>> = {
+  'teoria-de-la-computacion/afd': 'automatas',
+};
+
+/** El puzzle que practica un nivel, con su tipo y el primero de la lista, o null si no tiene. */
+export function puzzleForLevel(trackId: string, levelId: string): { kind: PuzzleKindId; name: string; puzzleId: string } | null {
+  const kind = LEVEL_PUZZLES[`${trackId}/${levelId}`];
+  return kind ? { kind, name: PUZZLE_KIND_NAMES[kind], puzzleId: PUZZLE_CATALOG[kind][0].id } : null;
+}
 
 export function isPuzzleKindId(id: string): id is PuzzleKindId {
   return (PUZZLE_KIND_IDS as readonly string[]).includes(id);
