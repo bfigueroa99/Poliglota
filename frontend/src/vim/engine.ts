@@ -132,6 +132,8 @@ const MAX_JUMPS = 100;
 const MAX_AGAIN = 10_000;
 // Las teclas que ponen un registro en normal.
 const PUTS = new Set(['p', 'P', 'gp', 'gP']);
+/** Los que pegan con la sangría de la línea del cursor. En visual los cuatro hacen lo mismo, salvo sobre un bloque. */
+const INDENTED_PUTS = new Set([']p', ']P', '[p', '[P']);
 
 /** Lo más largo que puede quedar un reemplazo de `:s` con sus `~`. */
 const MAX_REPLACEMENT = 10_000;
@@ -287,7 +289,7 @@ const REINDENT_PENDING = 'Aquí «=» todavía no ordena la sangría. Usa > y < 
 /** Lo que `.` repite: lo que cambia el texto. */
 const REPEATABLE = new Set([
   'x', 'X', 'D', 'C', 's', 'S', 'p', 'P', 'J', '~', 'r', 'i', 'a', 'I', 'A', 'o', 'O', 'R', 'C-a', 'C-x',
-  'gJ', 'gp', 'gP', 'gi', 'gI',
+  'gJ', 'gp', 'gP', 'gi', 'gI', ']p', ']P', '[p', '[P',
 ]);
 
 /** Las macros de nroff que abren una sección: el valor por omisión de 'sections' en Vim, de a dos letras. */
@@ -465,6 +467,7 @@ export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
     if (!isCharKey(a) && !(k === 'z' || k === 'Z') && !(k === 'r' && (a === 'CR' || a === 'C-j'))) return 'invalid';
     return { reg, count, body, action: k, arg: a };
   }
+  if ((k === '[' || k === ']') && (keys[i + 1] === 'p' || keys[i + 1] === 'P')) return { reg, count, body, action: k + keys[i + 1] };
   const m = parseMotion(keys, i);
   if (m === 'incomplete' || m === 'invalid') return m;
   return { reg, count, body, motion: m.motion, arg: m.arg };
@@ -1113,10 +1116,10 @@ export class Vim {
     let before = this.snapshot();
     const selfManaged = p.action === 'u' || p.action === 'U' || p.action === 'C-r' || p.action === '.' || p.action === '@' || p.action === '&' || p.action === 'g&';
     // `".p` vuelve a escribir lo último que se escribió, como `stuff_inserted` de Vim: sus teclas se anotan solas.
-    if (PUTS.has(p.action ?? '') && regName(p.reg) === '.') {
+    if ((PUTS.has(p.action ?? '') || INDENTED_PUTS.has(p.action ?? '')) && regName(p.reg) === '.') {
       const empty = this.lastInserted.length === 0;
       const after = p.action!.startsWith('g');
-      this.putInserted(p.action === 'P' || p.action === 'gP', p.count ?? 1, after);
+      this.putInserted(p.action !== 'p' && p.action !== 'gp' && p.action !== ']p', p.count ?? 1, after);
       // Sin nada escrito todavía, falla, pero Vim ya lo anotó (`prep_redo_cmd`, antes de `do_put`): `x".p.` no vuelve
       // a borrar, y el `.` falla igual. No deja paso de deshacer: `do_put` sale antes de su `u_save`. La `l` de `gp`
       // llega igual, después del error: mueve aunque corte la macro (`:norm ".gpx` mueve y no borra).
@@ -2698,6 +2701,19 @@ export class Vim {
         this.put(regName(p.reg), n, a === 'gP', undefined, true);
         this.afterFailedPut(p.reg);
         return;
+      case ']p':
+      case ']P':
+      case '[p':
+      case '[P': {
+        const reg = regName(p.reg);
+        const val = this.readRegister(reg);
+        const here = this.lines[this.row];
+        const row = this.row;
+        this.put(reg, n, a !== ']p', val?.linewise ? indentedLike(val, here) : val);
+        if (val) this.indentGrown(row, n, val, here);
+        this.afterFailedPut(p.reg);
+        return;
+      }
       case 'J':
       case 'gJ': {
         // Como `nv_join` de Vim: una cuenta de más de 2 que se pasa del final se recorta a las líneas que quedan, y `.`
@@ -4281,6 +4297,19 @@ export class Vim {
     } else if (op === 'd') this.emptyDelete = 'redo';
   }
 
+  /** Lo copiado por caracteres que `]p` puso `n` veces en `row`: la sangría cambia solo en las líneas que agregó debajo. */
+  private indentGrown(row: number, n: number, val: Register, here: string): void {
+    const grown = val.linewise || val.block ? 0 : n * (val.text.split('\n').length - 1);
+    if (grown === 0) return;
+    const last = row + grown;
+    const was = this.lineLen(last);
+    this.lines.splice(row + 1, grown, ...likeIndent(this.lines.slice(row + 1, last + 1), here));
+    // `']` sigue al último carácter puesto, que se corrió con la sangría.
+    if (this.putSpan?.[1][0] !== last) return;
+    this.putSpan = [this.putSpan[0], [last, Math.max(0, this.putSpan[1][1] + this.lineLen(last) - was)]];
+    this.noteChange(...this.putSpan);
+  }
+
   /**
    * Un `p` que no pegó nada es igual lo que repite `.`: Vim anota el comando (`prep_redo_cmd`) antes de mirar el registro,
    * así que `dd"ap.` no vuelve a borrar. Con un registro común vacío, `do_put` además deja un paso de deshacer vacío
@@ -4776,6 +4805,13 @@ export class Vim {
         this.visualOperator('g' + n, reg, undefined, undefined, n === 'J' ? 1 : (count ?? 1));
         return;
       }
+    }
+    if (INDENTED_PUTS.has(k + (keys[i + 1] ?? ''))) {
+      const block = this.mode === 'visual-block';
+      done();
+      if (block) this.blockPut(k === ']' && keys[i + 1] === 'p' ? 'p' : 'P', reg, count ?? 1, false, true);
+      else this.visualOperator(']p', reg, undefined, undefined, count ?? 1);
+      return;
     }
     if (k === 'r') {
       if (rest < 2) return;
@@ -5325,17 +5361,19 @@ export class Vim {
    * texto de una línea se repite en cada línea del bloque que llega a su columna; uno de varias líneas va en la primera;
    * y uno por líneas, debajo del bloque (`p`) o encima (`P`). `.` repite solo el borrado.
    */
-  private blockPut(k: 'p' | 'P', reg: string | null, n: number, after = false): void {
+  private blockPut(k: 'p' | 'P', reg: string | null, n: number, after = false, indented = false): void {
     // El registro se lee antes de borrar: con `p`, el borrado lo reemplaza.
     const name = regName(reg);
     if (name === '.') return this.blockPutInserted(k, n, after);
-    const val = this.readRegister(name);
+    let val = this.readRegister(name);
     const { top, bottom, left } = this.blockRect();
     const lines = [...this.lines];
     const lastStep = this.undoStack[this.undoStack.length - 1];
     const endRow = this.row;
-    this.blockOperator('d', k === 'P' && !after ? '_' : null);
+    this.blockOperator('d', k === 'P' && !after && !indented ? '_' : null);
     this.putSpan = null;
+    const here = this.lines[this.row];
+    if (indented && val?.linewise) val = indentedLike(val, here);
     // Donde quedó el cursor tras borrar: ahí empieza lo que se pone, en esa columna de la pantalla en las demás líneas.
     const at = this.lines[top].length < this.blockAt ? this.lines[top].length : this.blockAt;
     const screen = screenAt(this.lines[top], at);
@@ -5379,6 +5417,7 @@ export class Vim {
       this.row = top;
       this.col = at;
       this.put(name, n, true, val, after);
+      if (indented) this.indentGrown(top, n, val, here);
     }
     // Si el borrado no cambió nada (un bloque sobre líneas que no llegan), lo puesto igual es un paso de deshacer.
     if (this.undoStack[this.undoStack.length - 1] === lastStep && !sameLines(lines, this.lines)) {
@@ -5497,7 +5536,7 @@ export class Vim {
 
   private visualOperator(op: string, reg: string | null, undoAt?: Pos, shift?: number, n = 1): void {
     this.noteResel(op === 'D' || op === 'Y' || op === 'C' ? 'visual-line' : this.mode);
-    if (PUTS.has(op) && regName(reg) === '.') return this.visualPutInserted(op, n, undoAt);
+    if ((PUTS.has(op) || op === ']p') && regName(reg) === '.') return this.visualPutInserted(op, n, undoAt);
     if ((op === 'c' || op === 'C') && readOnlyReg(reg)) return this.refuseVisualChange(op, reg, undoAt);
     if (WRITES_REGISTER.has(op) && this.refusesWrite(reg)) {
       const sel = this.selection!;
@@ -5525,7 +5564,7 @@ export class Vim {
     // `gp` y `gP`: igual que `p` y `P`, con el cursor después de lo puesto.
     const after = op === 'gp' || op === 'gP';
     const keep = op === 'P'; // `gP` sí cambia el registro: Vim mira solo la primera tecla.
-    if (keep || after) theOp = 'p';
+    if (keep || after || op === ']p') theOp = 'p';
     if (theOp === 'J' || theOp === 'gJ') {
       // Si no hay con qué unir, falla y el cursor queda al principio de la selección (por líneas, donde se apretó `.`).
       this.setCursor(linewise ? (undoAt ?? [sel.start[0], 0]) : sel.start);
@@ -5535,13 +5574,16 @@ export class Vim {
       // ninguno). Un registro vacío igual borra la selección.
       const name = regName(reg);
       // `"_` se pone como un texto vacío (con `V`, una línea vacía), sin error, como en Vim.
-      const val: Register | undefined = name === '_' ? { text: '', linewise: false } : this.readRegister(name);
+      let val: Register | undefined = name === '_' ? { text: '', linewise: false } : this.readRegister(name);
       const range: OpRange = linewise
         ? { start: [sel.start[0], 0], end: [sel.end[0], 0], type: 'linewise' }
         : { start: sel.start, end: sel.end, type: 'inclusive', exact: true, visual: true };
       if (!linewise && sel.start[0] === sel.end[0]) this.keepLine(sel.start[0], this.lines[sel.start[0]], sel.start);
       this.applyOperator('d', range, keep ? '_' : null);
       this.putSpan = null;
+      // Con `]p`, la sangría es la de la línea donde quedó el cursor tras borrar.
+      const here = this.lines[this.row];
+      if (op === ']p' && val && (linewise || val.linewise)) val = indentedLike(val, here);
       // Si el borrado dejó una sola línea vacía, `do_put` la guarda para `U` (`u_save(0, 2)`), como al pegar en normal.
       if (val && this.oneBlankLine()) this.keepLine(0, '', this.cursor);
       if (!val) {
@@ -5584,6 +5626,7 @@ export class Vim {
       } else if (val.text !== '' || val.linewise) {
         const atEnd = !linewise && this.col < sel.start[1];
         this.put(name, n, linewise ? sel.start[0] <= this.last && this.row >= sel.start[0] : !atEnd, val, after);
+        if (op === ']p' && !linewise) this.indentGrown(sel.start[0], n, val, here);
       }
       // Si se borraron todas las líneas (`ggVGp`), lo puesto deja detrás la línea vacía que quedó: Vim la borra.
       const emptied = linewise && sel.end[0] - sel.start[0] + 1 === before.lines.length;
@@ -6992,6 +7035,21 @@ const LINE_COMMANDS: [string, number, LineCommand['name']][] = [
   ['put', 2, 'pu'],
   ['mark', 2, 'k'],
 ];
+
+function indentedLike(val: Register, model: string): Register {
+  return { ...val, text: likeIndent(val.text.split('\n'), model).join('\n') };
+}
+
+/** Las líneas con la sangría de `model`, y entre ellas la misma diferencia que tenían (`]p`: `PUT_FIXINDENT` de Vim). */
+function likeIndent(lines: string[], model: string): string[] {
+  const width = (line: string) => screenAt(line, /^[ \t]*/.exec(line)![0].length);
+  let shift: number | null = null;
+  return lines.map((line) => {
+    if (line === '') return line;
+    shift ??= width(model) - width(line);
+    return ' '.repeat(Math.max(0, width(line) + shift)) + line.replace(/^[ \t]*/, '');
+  });
+}
 
 /**
  * Lo que cambia `:s` en una línea. Como `do_sub` de Vim: con `g`, algo vacío pegado al final de lo anterior no cuenta, y
