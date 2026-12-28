@@ -202,7 +202,8 @@ export function tokenize(code: string, syntax: SyntaxId): Token[] {
         continue;
       }
     }
-    const num = /^(0x[0-9a-fA-F_]+|\d[\d_]*(\.\d+)?([eE][+-]?\d+)?)/.exec(rest);
+    // En C++, `1'000` es un número con separador de dígitos, no el comienzo de un carácter.
+    const num = (lang === 'cpp' ? /^(0x[0-9a-fA-F']+|\d(?:'?\d)*(\.\d+)?([eE][+-]?\d+)?)/ : /^(0x[0-9a-fA-F_]+|\d[\d_]*(\.\d+)?([eE][+-]?\d+)?)/).exec(rest);
     if (num && (i === 0 || !/\w/.test(code[i - 1]))) {
       push(num[0], 'num');
       i += num[0].length;
@@ -236,7 +237,8 @@ export function tokenize(code: string, syntax: SyntaxId): Token[] {
       let c: string | undefined;
       if (spec.keywords.has(key)) c = 'kw';
       else if (spec.types.has(key)) c = 'type';
-      else if (after === '(' || (syntax === 'rust' && after === '!')) c = 'fn';
+      // En C++, una plantilla que se llama (`std::make_unique<Nave>(3)`) también es una llamada.
+      else if (after === '(' || (syntax === 'rust' && after === '!') || (lang === 'cpp' && /^<[\w:,\s*&<>]*>\(/.test(code.slice(i + w.length)))) c = 'fn';
       else if (/^[A-Z]/.test(w) && syntax !== 'sql') c = 'type';
       push(w, c);
       i += w.length;

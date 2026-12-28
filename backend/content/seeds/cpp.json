@@ -15,7 +15,7 @@
         {
           "id": "string-y-cout",
           "title": "string y cout",
-          "lesson": "### Hola, C++\n\n```cpp\n#include <iostream>\n#include <string>\n\nint main() {\n    std::string nombre = \"Ana\";\n    std::cout << \"Hola, \" << nombre << \"\\n\";\n}\n```\n\n`std::cout` es la salida, y `<<` le manda cada cosa en orden y sin espacios: `std::cout << 7 << 2` imprime `72`. `\"\\n\"` baja de línea. `std::` dice que el nombre viene de la biblioteca estándar. Si `main` llega al final sin `return`, es como si terminara con `return 0`.\n\n### std::string\n\nEl texto de C++ guarda su largo y crece solo, sin un `'\\0'` que cuidar a mano:\n\n```cpp\nstd::string s = \"pan\";\ns += \"es\";                    // \"panes\"\nstd::cout << s.size();        // 5\nstd::cout << (s == \"panes\");  // 1: compara las letras\nstd::cout << s[0];            // p\nstd::cout << s.substr(1, 3);  // ane: 3 letras desde la 1\n```\n\nLas posiciones parten en 0. `+` pega dos textos, y `std::to_string(7)` convierte un número en el texto `\"7\"`.\n\n> `\"a\" + \"b\"` no compila: los dos son literales de C, no `std::string`. Basta con que uno lo sea: `nombre + \"!\"`.",
+          "lesson": "### Hola, C++\n\n```cpp\n#include <iostream>\n#include <string>\n\nint main() {\n    std::string nombre = \"Ana\";\n    std::cout << \"Hola, \" << nombre << \"\\n\";\n}\n```\n\n`std::cout` es la salida, y `<<` le manda cada cosa en orden y sin espacios: `std::cout << 7 << 2` imprime `72`. `\"\\n\"` baja de línea. `std::` dice que el nombre viene de la biblioteca estándar. Esta pista usa C++20. Si `main` llega al final sin `return`, es como si terminara con `return 0`.\n\n### std::string\n\nEl texto de C++ guarda su largo y crece solo, sin un `'\\0'` que cuidar a mano:\n\n```cpp\nstd::string s = \"pan\";\ns += \"es\";                    // \"panes\"\nstd::cout << s.size();        // 5\nstd::cout << (s == \"panes\");  // 1: compara las letras\nstd::cout << s[0];            // p\nstd::cout << s.substr(1, 3);  // ane: 3 letras desde la 1\n```\n\nLas posiciones parten en 0. `+` pega dos textos, y `std::to_string(7)` convierte un número en el texto `\"7\"`.\n\n> `\"a\" + \"b\"` no compila: los dos son literales de C, no `std::string`. Basta con que uno lo sea: `nombre + \"!\"`.",
           "demo": {
             "kind": "code",
             "code": "std::string s = \"pan\";\ns += \"es\";\nstd::cout << s.size() << \"\\n\";\nstd::cout << (s == \"panes\") << \"\\n\";\nstd::cout << s.substr(1, 3) << \"\\n\";",
@@ -244,7 +244,7 @@
         {
           "id": "vector",
           "title": "vector",
-          "lesson": "### Una lista que crece\n\n`std::vector` (de `<vector>`) es un arreglo que guarda su tamaño y crece solo. Entre `<>` va el tipo de lo que guarda:\n\n```cpp\nstd::vector<int> notas = {7, 9, 5};\nnotas.push_back(8);          // {7, 9, 5, 8}\nstd::cout << notas.size();   // 4\nstd::cout << notas[1];       // 9\n```\n\n`back()` lee el último, `pop_back()` lo quita y `empty()` dice si no queda nada. El `for` de rango toma cada elemento, en orden:\n\n```cpp\nint suma = 0;\nfor (int n : notas) {\n    suma += n;\n}\n```\n\nComo en C, `notas[10]` no revisa el índice: leer fuera del vector es comportamiento indefinido. `notas.at(10)` sí revisa, y lanza la excepción `std::out_of_range`.\n\n### Borrar\n\n`notas.erase(notas.begin() + i)` borra el de la posición `i`, y los que venían después se corren un lugar a la izquierda. Por eso, si borras mientras avanzas con `++i`, te saltas el que llegó a ocupar ese lugar. Recorre desde el final, `for (std::size_t i = notas.size(); i-- > 0;)`, o avanza solo cuando no borras.\n\n> `size()` es un `std::size_t`, sin signo: nunca es negativo, y con el vector vacío `notas.size() - 1` da un número enorme.",
+          "lesson": "### Una lista que crece\n\n`std::vector` (de `<vector>`) es un arreglo que guarda su tamaño y crece solo. Entre `<>` va el tipo de lo que guarda:\n\n```cpp\nstd::vector<int> notas = {7, 9, 5};\nnotas.push_back(8);          // {7, 9, 5, 8}\nstd::cout << notas.size();   // 4\nstd::cout << notas[1];       // 9\n```\n\n`back()` lee el último, `pop_back()` lo quita y `empty()` dice si no queda nada. El `for` de rango toma cada elemento, en orden:\n\n```cpp\nint suma = 0;\nfor (int n : notas) {\n    suma += n;\n}\n```\n\nComo en C, `notas[10]` no revisa el índice: leer fuera del vector es comportamiento indefinido. `notas.at(10)` sí revisa, y lanza la excepción `std::out_of_range`.\n\n### Borrar\n\n`notas.erase(notas.begin() + i)` borra el de la posición `i`, y los que venían después se corren un lugar a la izquierda. Por eso, si borras mientras avanzas con `++i`, te saltas el que llegó a ocupar ese lugar. Recorre desde el final, `for (std::size_t i = notas.size(); i-- > 0;)`, o avanza solo cuando no borras. Desde C++20, `std::erase_if(notas, [](int n) { return n < 0; });` borra todos los negativos de una vez: lo que va entre `[]` y `}` es una función sin nombre que dice cuáles borrar.\n\n> `size()` es un `std::size_t`, sin signo: nunca es negativo, y con el vector vacío `notas.size() - 1` da un número enorme.",
           "demo": {
             "kind": "code",
             "code": "std::vector<int> notas = {7, 9, 5};\nnotas.push_back(8);\nint suma = 0;\nfor (int n : notas) suma += n;\nstd::cout << notas.size() << \" \" << suma;",
@@ -715,7 +715,7 @@
             {
               "kind": "trap",
               "prompt": "El reactor se enfría si `nucleo` baja de 100. ¿Qué va en el hueco?",
-              "explain": "Un parámetro sin `&` recibe una copia: `enfriar` le restaría 50 a la copia y `nucleo` seguiría en 120. `auto` deduce `int`, sin `&`: también es una copia.",
+              "explain": "Un parámetro sin `&` recibe una copia: `enfriar` le restaría 50 a la copia y `nucleo` seguiría en 120. `auto` en un parámetro (C++20) deduce `int`, sin `&`: también es una copia.",
               "scene": "reactor",
               "code": "void enfriar(___ temp) { temp -= 50; }\n\nint main() {\n    int nucleo = 120;\n    enfriar(nucleo);\n    std::cout << \"nucleo = \" << nucleo;\n}",
               "options": [
@@ -1433,7 +1433,7 @@
                   "a": "nullptr",
                   "b": "→ 8"
                 },
-                "say": "`std::move` le pasa el dueño a `b`. `a` queda vacío."
+                "say": "`auto b = std::move(a)` le pasa el dueño a `b`. `a` queda vacío."
               },
               {
                 "line": 4,
@@ -1463,7 +1463,7 @@
             {
               "kind": "choice",
               "prompt": "`nave` es un `std::unique_ptr<Nave>`. ¿Qué pasa con `auto otra = nave;`?",
-              "explain": "No compila: copiarlo dejaría dos dueños, y los dos harían `delete` del mismo objeto. Para pasar el dueño, `std::move(nave)`.",
+              "explain": "No compila: copiarlo dejaría dos dueños, y los dos harían `delete` del mismo objeto. Para pasar el dueño, `auto otra = std::move(nave);`.",
               "options": [
                 "No compila",
                 "Las dos apuntan a la misma nave",
@@ -1474,7 +1474,7 @@
               "feedback": {
                 "1": "Dos dueños harían dos `delete` del mismo objeto: por eso no se permite.",
                 "2": "`unique_ptr` no copia el objeto que apunta. Si quieres otra nave, créala: `std::make_unique<Nave>(*nave)`.",
-                "3": "Eso pasa con `std::move(nave)`, no con una copia, que ni siquiera compila."
+                "3": "Eso pasa con `auto otra = std::move(nave)`, no con una copia, que ni siquiera compila."
               }
             },
             {
@@ -1489,7 +1489,7 @@
             {
               "kind": "input",
               "prompt": "Completa para que `b` pase a ser el dueño.",
-              "explain": "Un `unique_ptr` no se copia: se mueve, con `std::move(a)`. Después, `a` queda vacío.",
+              "explain": "Un `unique_ptr` no se copia: se mueve. Con `auto b = std::move(a)`, `b` pasa a ser el dueño y `a` queda vacío.",
               "code": "auto a = std::make_unique<int>(1);\nauto b = ___;",
               "answers": [
                 "std::move(a)"
@@ -1498,7 +1498,7 @@
             {
               "kind": "choice",
               "prompt": "¿Qué imprime?",
-              "explain": "Después de `std::move`, `a` queda vacío: `a == nullptr` es verdadero, y se imprime 1. `*b` es el 4.",
+              "explain": "Después de `auto b = std::move(a)`, `a` queda vacío: `a == nullptr` es verdadero, y se imprime 1. `*b` es el 4.",
               "code": "auto a = std::make_unique<int>(4);\nauto b = std::move(a);\nstd::cout << (a == nullptr) << *b;",
               "options": [
                 "14",
@@ -1516,7 +1516,7 @@
             {
               "kind": "bug",
               "prompt": "`Nave` tiene un campo `vidas`. ¿Qué línea tiene comportamiento indefinido?",
-              "explain": "Después de `std::move`, `nave` está vacío: `nave->vidas` lee a través de un puntero nulo. El dueño ahora es `otra`.",
+              "explain": "Después de `auto otra = std::move(nave)`, `nave` está vacío: `nave->vidas` lee a través de un puntero nulo. El dueño ahora es `otra`.",
               "code": [
                 "auto nave = std::make_unique<Nave>(3);",
                 "auto otra = std::move(nave);",
@@ -1608,6 +1608,7 @@
               "answers": [
                 "std::unique_ptr<Nave> hangar = std::move(nave);",
                 "auto hangar = std::move(nave);",
+                "auto hangar(std::move(nave));",
                 "std::unique_ptr<Nave> hangar(std::move(nave));",
                 "std::unique_ptr<Nave> hangar{std::move(nave)};"
               ],
@@ -1619,7 +1620,7 @@
             {
               "kind": "trap",
               "prompt": "El reactor se enfría si `refri` todavía tiene refrigerante. ¿Qué va en el hueco para guardar una reserva sin quitárselo?",
-              "explain": "`std::move` no copia: le pasa el dueño a `reserva` y deja `refri` vacío. Para tener otro con el mismo valor, se crea uno nuevo: `std::make_unique<int>(*refri)`.",
+              "explain": "`std::move` no copia: con `auto reserva = std::move(refri)`, el dueño pasa a `reserva` y `refri` queda vacío. Para tener otro con el mismo valor, se crea uno nuevo: `std::make_unique<int>(*refri)`.",
               "scene": "reactor",
               "code": "auto refri = std::make_unique<int>(50);  // litros\nauto reserva = ___;\nif (refri) std::cout << \"enfría con \" << *refri;\nelse std::cout << \"sin refrigerante\";",
               "options": [
@@ -1629,10 +1630,10 @@
               "answer": 0,
               "outputs": [
                 "enfría con 50 → refri sigue siendo dueño de sus 50 litros",
-                "sin refrigerante → std::move le pasó el dueño a reserva y refri quedó vacío"
+                "sin refrigerante → auto reserva = std::move(refri) le pasó el dueño a reserva y refri quedó vacío"
               ],
               "feedback": {
-                "1": "`std::move` no copia: pasa el dueño. `refri` queda en `nullptr` y el `if` da falso."
+                "1": "`std::move` no copia: con `auto reserva = std::move(refri)`, el dueño pasa a `reserva`. `refri` queda en `nullptr` y el `if` da falso."
               }
             }
           ]
@@ -1640,7 +1641,7 @@
         {
           "id": "jefe-clases-y-recursos",
           "title": "Jefe: Clases y recursos",
-          "lesson": "### Repaso del mundo\n\n- Una clase junta datos y funciones. Lo `private` solo lo tocan sus funciones; en un `struct`, todo es `public` si no dices otra cosa.\n- Una función `const` no cambia el objeto, y es la única que se llama sobre algo `const`.\n- El constructor corre al nacer y el destructor (`~`) al morir: al salir de las llaves, al revés de como nacieron.\n- RAII: el constructor toma el recurso y el destructor lo suelta.\n- `std::unique_ptr` es el único dueño: `std::make_unique` lo crea, no se copia, se mueve con `std::move` y borra solo.\n\n```cpp\n{\n    auto log = std::make_unique<Archivo>(\"log\");   // abro log\n    auto otro = std::move(log);                    // log queda vacío\n}   // cierro log: una sola vez\n```",
+          "lesson": "### Repaso del mundo\n\n- Una clase junta datos y funciones. Lo `private` solo lo tocan sus funciones; en un `struct`, todo es `public` si no dices otra cosa.\n- Una función `const` no cambia el objeto, y solo esas se pueden llamar sobre algo `const`.\n- El constructor corre al nacer y el destructor (`~`) al morir: al salir de las llaves, al revés de como nacieron.\n- RAII: el constructor toma el recurso y el destructor lo suelta.\n- `std::unique_ptr` es el único dueño: `std::make_unique` lo crea, no se copia, se pasa a otro con `auto b = std::move(a)` y borra solo.\n\n```cpp\n{\n    auto log = std::make_unique<Archivo>(\"log\");   // abro log\n    auto otro = std::move(log);                    // log queda vacío\n}   // cierro log: una sola vez\n```",
           "demo": {
             "kind": "code",
             "code": "{\n    auto log = std::make_unique<Archivo>(\"log\");\n    auto otro = std::move(log);\n    std::cout << (log == nullptr) << \"\\n\";\n}\nstd::cout << \"fin\";",
@@ -1674,7 +1675,7 @@
                   "otro": null
                 },
                 "out": "cierro log",
-                "say": "Al cerrar la llave, `otro` borra el archivo: cierra una sola vez."
+                "say": "Al cerrar la llave, `otro` borra el `Archivo`, y su destructor cierra: una sola vez."
               },
               {
                 "line": 6,
@@ -1738,7 +1739,7 @@
             },
             {
               "kind": "order",
-              "prompt": "Ordena para que imprima `31`, sin usar un puntero vacío.",
+              "prompt": "`Nave` es una clase con un campo `vidas` y un constructor que recibe las vidas. Ordena para que imprima `31`, sin usar un puntero vacío.",
               "explain": "`a` nace con 5 vidas y le quita 2 mientras es dueño; después le pasa el dueño a `b`, que tiene 3, y `a` queda vacío: 1.",
               "lines": [
                 "auto a = std::make_unique<Nave>(5);",
@@ -1820,6 +1821,7 @@
               "answer": 14,
               "answers": [
                 "auto a = std::make_unique<Archivo>(\"log\");",
+                "const auto a = std::make_unique<Archivo>(\"log\");",
                 "std::unique_ptr<Archivo> a = std::make_unique<Archivo>(\"log\");",
                 "std::unique_ptr<Archivo> a(new Archivo(\"log\"));",
                 "std::unique_ptr<Archivo> a{new Archivo(\"log\")};"
