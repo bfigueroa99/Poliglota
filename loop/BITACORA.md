@@ -3937,3 +3937,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: ninguno
 - PR: #419
 - Siguiente: VIM: `]p` y `[p`, pegar con la sangría del cursor.
+
+## Loop 277 · ISSUE · 2026-12-28
+- Qué: al terminar el examen de una certificación, una lista dice cuántas preguntas salieron bien en cada mundo, del más flojo al mejor y sin mostrar las respuestas. Si no se aprobó (también si el intento no cuenta), el mundo más flojo trae «Practicar <mundo>», la práctica del final de ese mundo (`examWorlds` y `examByWorld` en `core/certification.ts`, y `ExamResults` en `Player.tsx`).
+- Por qué: #413. Quien reprobaba veía solo «n de 20» y no sabía qué repasar.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 403, frontend: tests: 6906. Hay 3 pruebas de reglas y 3 de pantalla con axe. Contra el código de `dev`, fallan las 5 nuevas: «examWorlds is not a function» y «Unable to find … list "Cómo te fue en cada mundo"». `loop.py puerta` salió VERDE (119 s) y, tras la revisión, otra vez VERDE (124 s); sobre lo integrado con origin/dev, VERDE (175 s). La e2e completa con flock dio 148 passed; sobre lo integrado dio 147 passed y 1 failed (`examen.e2e.ts`, que aislada dio 1 passed), y la siguiente corrida completa dio 148 passed. En Chromium (`vite preview` en el puerto 5411), a 320 px, a 320 px con la letra al 200 % y a 390 px, no hubo desborde (`scrollWidth` igual al ancho) y el enlace mide 44 px de alto.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin bloqueos. Rindió un examen reprobado en la app a 320 px con la letra al 200 %: el desglose sumó 20 y el enlace abrió `#practica-c--0`. Menores arreglados: (1) el enlace aparece también en un intento que no cuenta. Se deja así, y lo dicen el README, el comentario y una prueba. (2) La aserción `queryByText('4')` pasaba también sin el cambio; se reemplazó por el texto exacto de cada fila. (3) Se comprobó, corriéndolas, que las pruebas fallan contra dev.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: test-driven-development (las pruebas primero, vistas fallar); accessibility-engineering (reserva): lista con nombre, enlace que se entiende solo, letra al 200 % y objetivo de 44 px; no hubo lector de pantalla de verdad. auth-and-authorization (de turno) saltada: no se tocan cuentas ni permisos.
+- Issues: Refs #413
+- PR: #421
+- Siguiente: JUEGO: el desglose del examen en una pista de un solo mundo (hoy no sale) y el foco al llegar al resultado del examen (queda en `<body>`; venía de antes).
