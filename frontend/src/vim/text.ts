@@ -543,7 +543,7 @@ export function matchBracket(lines: string[], pos: Pos, escaped = isEscaped(line
 /**
  * El primer `open` (hacia atrás) o `close` (hacia adelante) sin pareja desde `pos`, sin mirar lo que hay en `pos`:
  * `[(`, `[{`, `])` y `]}` de Vim, que llaman a `findmatchlimit` con el carácter que buscan. Cuenta y salta lo mismo
- * que `%`, y no se fija en los escapados (`\(`), como Vim cuando no parte de un paréntesis.
+ * que `%`, y salta los escapados (`\(`), como Vim cuando no parte de un paréntesis.
  */
 export function unmatchedBracket(lines: string[], pos: Pos, open: string, close: string, backwards: boolean): Pos | null {
   return scanBracket(lines, pos, open, close, backwards, false);
