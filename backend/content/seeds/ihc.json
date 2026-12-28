@@ -1663,7 +1663,7 @@
               "prompt": "En el mapa de la app del metro, las estaciones cerradas se marcan con un punto rojo y las abiertas con un punto verde, sin nada más. ¿Cuál es el mejor arreglo?",
               "explain": "Quien distingue mal el rojo del verde no ve ninguna diferencia, y una leyenda de colores no le sirve. Una forma distinta (una X) y un texto («Cerrada») llevan la información por otro canal además del color.",
               "options": [
-                "Darles a las cerradas otra forma, como una X",
+                "Darles a las cerradas una X y el texto «Cerrada»",
                 "Usar un rojo más intenso para las cerradas",
                 "Cambiar el verde por azul y dejar el rojo",
                 "Agregar una leyenda que explique qué significa cada color"
@@ -1895,7 +1895,7 @@
               "prompt": "En el formulario de una tienda, alguien escribe un código postal de 6 dígitos y el país usa 7. ¿Qué mensaje es mejor?",
               "explain": "El buen mensaje dice qué pasó (faltan dígitos) y cómo seguir (revisarlo), con palabras de la persona. «Inválido», los nombres internos de los campos y el «¡Ups!» genérico la dejan adivinando.",
               "options": [
-                "El código postal lleva 7 dígitos y escribiste 6.",
+                "Al código postal le falta un dígito: lleva 7. Revísalo.",
                 "Código postal inválido.",
                 "Error: el campo CP no cumple el formato.",
                 "¡Ups! Algo salió mal con tu dirección. Inténtalo de nuevo."
@@ -2914,7 +2914,7 @@
               "prompt": "El título de una sección de la tienda mide 20 px, no va en negrita y tiene un contraste de 3,8:1 con su fondo. ¿Cumple el nivel AA?",
               "explain": "El texto grande empieza en 24 px, o en 18,7 px si va en negrita. Con 20 px normal es texto normal y pide 4,5:1, así que 3,8:1 no cumple. Subir el título a 24 px o ponerlo en negrita lo dejaría en el umbral de 3:1.",
               "options": [
-                "No: a ese tamaño pide 4,5:1",
+                "No: a 20 px sin negrita pide 4,5:1",
                 "Sí: por ser un título le basta con 3:1",
                 "Sí: cualquier contraste sobre 3:1 cumple",
                 "No: los títulos piden 7:1"
@@ -4399,7 +4399,7 @@
               "prompt": "El equipo quiere saber **por qué** la gente abandona el formulario de la tienda en el paso de la dirección. ¿Qué método responde mejor?",
               "explain": "El porqué se ve observando: una prueba de usabilidad con personas que piensan en voz alta muestra dónde dudan y qué esperaban. Una A/B diría qué versión pierde menos gente, pero no la causa.",
               "options": [
-                "Ver a la gente usarlo y pensar en voz alta",
+                "Pedir que lo usen mientras piensan en voz alta",
                 "Una prueba A/B con dos colores para el botón",
                 "Calcular el SUS del formulario",
                 "Medir solo el tiempo que tarda cada persona en ese paso"
@@ -4445,7 +4445,7 @@
               "prompt": "Un equipo muestra la versión A a todos sus usuarios en abril y la versión B a todos en mayo, y compara las compras. ¿Por qué no es una buena prueba A/B?",
               "explain": "En una A/B, las dos versiones corren al mismo tiempo y se asignan al azar. Así, lo único distinto entre los grupos es la versión. Entre abril y mayo cambian feriados, ofertas y hábitos, y la diferencia puede no venir de B.",
               "options": [
-                "Las versiones no corrieron al mismo tiempo",
+                "No corrieron a la vez ni con reparto al azar",
                 "Dos meses es demasiado poco tiempo",
                 "Hay que probar cada versión con una sola persona",
                 "Una A/B no sirve para medir compras"
@@ -4677,7 +4677,7 @@
               "prompt": "En una prueba, la moderadora dice: «Muy bien, ahora toca el botón verde de abajo. ¿Cierto que es fácil?». ¿Qué problema tiene?",
               "explain": "Le indica el camino (ya no sabes si lo habría encontrado sola) y le sugiere la respuesta (por amabilidad, dirá que sí). En una prueba se da el objetivo, se observa y se devuelven las preguntas.",
               "options": [
-                "Le sugiere la respuesta: no sabes qué habría hecho sola",
+                "Le da el camino: ya no sabes qué habría hecho sola",
                 "Ninguno: animar a la persona la pone cómoda",
                 "Solo que debió decir «botón verde» sin «de abajo»",
                 "Que debió preguntar al final de la sesión, no durante la tarea"

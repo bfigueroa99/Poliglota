@@ -14,7 +14,8 @@
 // el 8000, en `default`).
 //
 // 2026-12-24: la pista de IA, donde la opción correcta era la más larga en 104 de 125 preguntas y se acertaba sin leer:
-// opciones reescritas para que el largo no diga nada. Lo mismo, en Ingeniería de software y Seguridad.
+// opciones reescritas para que el largo no diga nada. Lo mismo, en Ingeniería de software, Seguridad,
+// Ética e IHC (2026-12-28).
 
 /** Clave vieja → clave nueva. */
 export const RENAMED_KEYS: Readonly<Record<string, string>> = {
@@ -270,7 +271,7 @@ export const RENAMED_KEYS: Readonly<Record<string, string>> = {
   'etica-y-profesion/jefe-etica/6ee376f4': 'etica-y-profesion/jefe-etica/18a9c3fb',
   'etica-y-profesion/jefe-etica/64d08bc2': 'etica-y-profesion/jefe-etica/30ca8182',
   'etica-y-profesion/jefe-etica/dc20bd08': 'etica-y-profesion/jefe-etica/96ebc222',
-  'etica-y-profesion/consentimiento-y-derechos/bc409c4d': 'etica-y-profesion/consentimiento-y-derechos/21bea85a',
+  'etica-y-profesion/consentimiento-y-derechos/bc409c4d': 'etica-y-profesion/consentimiento-y-derechos/6393b087',
   'etica-y-profesion/anonimizar/de916f02': 'etica-y-profesion/anonimizar/914a0263',
   'etica-y-profesion/anonimizar/4f8ff2c4': 'etica-y-profesion/anonimizar/ad767342',
   'etica-y-profesion/jefe-privacidad/7e1a0db2': 'etica-y-profesion/jefe-privacidad/861acf2b',
@@ -278,8 +279,8 @@ export const RENAMED_KEYS: Readonly<Record<string, string>> = {
   'etica-y-profesion/derecho-de-autor/4f7e9cea': 'etica-y-profesion/derecho-de-autor/1c225d42',
   'etica-y-profesion/derecho-de-autor/5c6b4958': 'etica-y-profesion/derecho-de-autor/2375f909',
   'etica-y-profesion/licencias-libres/27fde9f1': 'etica-y-profesion/licencias-libres/dbb3f032',
-  'etica-y-profesion/patentes-marcas-ia/88752d1a': 'etica-y-profesion/patentes-marcas-ia/f5260be4',
-  'etica-y-profesion/patentes-marcas-ia/2893c8c8': 'etica-y-profesion/patentes-marcas-ia/dbea0514',
+  'etica-y-profesion/patentes-marcas-ia/88752d1a': 'etica-y-profesion/patentes-marcas-ia/2efe2b0d',
+  'etica-y-profesion/patentes-marcas-ia/2893c8c8': 'etica-y-profesion/patentes-marcas-ia/7975d30a',
   'etica-y-profesion/jefe-propiedad/656ec8ca': 'etica-y-profesion/jefe-propiedad/f0d06df2',
   'etica-y-profesion/jefe-propiedad/8a16bb36': 'etica-y-profesion/jefe-propiedad/2b5060bb',
   'etica-y-profesion/sesgo-algoritmico/77e98812': 'etica-y-profesion/sesgo-algoritmico/4006ad7d',
@@ -288,7 +289,7 @@ export const RENAMED_KEYS: Readonly<Record<string, string>> = {
   'etica-y-profesion/accesibilidad/349a4858': 'etica-y-profesion/accesibilidad/2908297b',
   'etica-y-profesion/accesibilidad/5c6873ad': 'etica-y-profesion/accesibilidad/82848a7c',
   'etica-y-profesion/impacto-y-responsabilidad/0906c46d': 'etica-y-profesion/impacto-y-responsabilidad/3676bfc1',
-  'etica-y-profesion/impacto-y-responsabilidad/398076b1': 'etica-y-profesion/impacto-y-responsabilidad/d08754e2',
+  'etica-y-profesion/impacto-y-responsabilidad/398076b1': 'etica-y-profesion/impacto-y-responsabilidad/874d8d44',
   'etica-y-profesion/impacto-y-responsabilidad/df95a66e': 'etica-y-profesion/impacto-y-responsabilidad/61090f96',
   'etica-y-profesion/impacto-y-responsabilidad/9021b057': 'etica-y-profesion/impacto-y-responsabilidad/c8ef2755',
   'etica-y-profesion/jefe-sociedad/5c44d80f': 'etica-y-profesion/jefe-sociedad/7516c8d3',
@@ -301,13 +302,13 @@ export const RENAMED_KEYS: Readonly<Record<string, string>> = {
   'ihc/jefe-usabilidad/58cf1990': 'ihc/jefe-usabilidad/cb45694e',
   'ihc/memoria-hick-fitts/49aa701c': 'ihc/memoria-hick-fitts/44bf596a',
   'ihc/memoria-hick-fitts/79a86a0c': 'ihc/memoria-hick-fitts/8fddc4e0',
-  'ihc/percepcion-visual/2df4cc61': 'ihc/percepcion-visual/a960ae23',
-  'ihc/formularios-y-errores/e1c9a321': 'ihc/formularios-y-errores/62bdad70',
+  'ihc/percepcion-visual/2df4cc61': 'ihc/percepcion-visual/20f4f8d8',
+  'ihc/formularios-y-errores/e1c9a321': 'ihc/formularios-y-errores/69a73548',
   'ihc/formularios-y-errores/c8303485': 'ihc/formularios-y-errores/83d1ddcb',
   'ihc/jefe-mente/f43e2f5a': 'ihc/jefe-mente/9535d747',
   'ihc/jefe-mente/9df6f061': 'ihc/jefe-mente/1f525441',
   'ihc/jefe-mente/91618f6c': 'ihc/jefe-mente/3dd205ac',
-  'ihc/accesibilidad-en-practica/304c97a9': 'ihc/accesibilidad-en-practica/080cb59d',
+  'ihc/accesibilidad-en-practica/304c97a9': 'ihc/accesibilidad-en-practica/6efa6d4d',
   'ihc/diseno-inclusivo/6f64bbc6': 'ihc/diseno-inclusivo/83100773',
   'ihc/diseno-inclusivo/216b7f00': 'ihc/diseno-inclusivo/ed922b98',
   'ihc/diseno-inclusivo/510f8752': 'ihc/diseno-inclusivo/ff36f510',
@@ -320,9 +321,9 @@ export const RENAMED_KEYS: Readonly<Record<string, string>> = {
   'ihc/investigar-con-usuarios/c80ace70': 'ihc/investigar-con-usuarios/6a488fb9',
   'ihc/prototipos-y-pruebas/b09211c4': 'ihc/prototipos-y-pruebas/194c24c9',
   'ihc/metricas-y-ab/d8a60a0f': 'ihc/metricas-y-ab/4a3777f9',
-  'ihc/metricas-y-ab/42d1edeb': 'ihc/metricas-y-ab/6f70938e',
-  'ihc/metricas-y-ab/35833667': 'ihc/metricas-y-ab/971a2ba1',
-  'ihc/jefe-evaluar/48082722': 'ihc/jefe-evaluar/1e1873b7',
+  'ihc/metricas-y-ab/42d1edeb': 'ihc/metricas-y-ab/cab91cde',
+  'ihc/metricas-y-ab/35833667': 'ihc/metricas-y-ab/e7eca311',
+  'ihc/jefe-evaluar/48082722': 'ihc/jefe-evaluar/11067b73',
   'ihc/jefe-evaluar/60acf5ca': 'ihc/jefe-evaluar/939af91e',
   'ihc/jefe-evaluar/b20e383e': 'ihc/jefe-evaluar/f83638de',
   'ihc/jefe-evaluar/061d1e9e': 'ihc/jefe-evaluar/49faaae4',

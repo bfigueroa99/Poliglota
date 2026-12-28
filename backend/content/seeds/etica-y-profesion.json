@@ -1733,7 +1733,7 @@
               "prompt": "¿Qué hizo la Ley 21.719 en Chile?",
               "explain": "La Ley 21.719, de 2024, modificó a fondo la Ley 19.628, puso al día sus principios y derechos, y creó la Agencia de Protección de Datos Personales.",
               "options": [
-                "Actualizó la ley que había y creó una agencia que fiscaliza",
+                "Actualizó la ley de datos que había y creó una agencia",
                 "Prohibió que las empresas guarden datos personales",
                 "Copió el GDPR europeo, tal cual, como ley chilena",
                 "Creó la primera ley de datos personales que ha tenido el país"
@@ -3288,7 +3288,7 @@
               "prompt": "Haces un fork de un navegador de código abierto y quieres publicarlo con el mismo nombre y el mismo logo. ¿Qué tienes que revisar?",
               "explain": "Pasa de verdad: LibreOffice nació como fork de OpenOffice.org con otro nombre, porque la marca original tenía otro dueño. El código era libre; la marca, no.",
               "options": [
-                "La política de marca: la licencia del código no siempre la cubre",
+                "La política de marca: la licencia no siempre cubre el nombre",
                 "Nada: si la licencia es libre, puedes usar todo, incluido el nombre",
                 "Solo que el código compile",
                 "Que tu fork tenga una patente propia"
@@ -3337,7 +3337,7 @@
               "prompt": "Un asistente de IA te sugiere 40 líneas idénticas a una función de un proyecto GPL, con sus comentarios y todo. Tu producto es cerrado. ¿Qué haces?",
               "explain": "El estatus legal de lo que genera una IA sigue en discusión, pero una copia literal de código GPL es una copia de código GPL. Lo prudente es tratarla como código de terceros: revisar su origen y su licencia, o no usarla.",
               "options": [
-                "Escribes tu propia versión o buscas otra librería",
+                "Escribes tu versión o buscas otra de licencia compatible",
                 "La usas: lo que genera una IA no tiene licencia",
                 "La usas, pero antes les cambias el nombre a todas las variables",
                 "La usas, porque la herramienta es de pago"
@@ -4576,7 +4576,7 @@
               "prompt": "Tras el Therac-25, cada parte podía culpar a otra: los programadores, el fabricante, los operadores, los hospitales. ¿Qué lección deja para un equipo de software?",
               "explain": "Los sistemas complejos fallan por cadenas de decisiones. Responder por tu parte (revisar, avisar, documentar) y que alguien mire el sistema completo es lo que evita que el riesgo se pierda entre las grietas.",
               "options": [
-                "Alguien tiene que hacerse cargo del sistema completo",
+                "Cada uno responde por su parte y alguien, por el conjunto",
                 "Si la culpa es de muchos, no es de nadie",
                 "La responsabilidad es solo de quien escribió la línea con el error",
                 "La responsabilidad es solo de quien operó la máquina"
