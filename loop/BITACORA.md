@@ -3925,3 +3925,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: ninguno
 - PR: #418
 - Siguiente: CONTENIDO: en Ética y en Interacción humano-computador, la correcta deja de ser la más larga.
+
+## Loop 278 · CONTENIDO · 2026-12-28
+- Qué: en Ética y profesión y en Interacción humano-computador se reescribieron 65 preguntas para que la opción correcta no se note por el largo. Era la más larga en el 59 %; queda en 10 de 74 y 12 de 75. Las dos pistas salen de la lista de excepciones de la prueba. El repaso guardado sigue a cada pregunta.
+- Por qué: se podía acertar sin leer.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 195, frontend: tests: 6906, backend: tests: 403. La prueba del tope falla con el contenido anterior. Puerta VERDE.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin bloqueos; comparó las 65, sus claves y lo legal. Arreglado: diez opciones que al acortarse perdieron una condición o un paso. Queda: varios distractores usan absolutos («de ninguna forma», «todos sus datos»), que también ayudan a descartarlos.
+- Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento no; revisión: subagente (opus) · high
+- Skills: idempotency-and-side-effects (reserva): comprobó que aplicar dos veces las claves renombradas no mueve el progreso; auth-and-authorization (de turno) saltada: no se tocan cuentas ni permisos.
+- Issues: ninguno
+- PR: #419
+- Siguiente: VIM: `]p` y `[p`, pegar con la sangría del cursor.
