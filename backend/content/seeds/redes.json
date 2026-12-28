@@ -893,6 +893,31 @@
                 "2": "Está bien: 400 / 8 = 50.",
                 "4": "Está bien: lo que de verdad logras es el throughput."
               }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Un archivo de 100 MB por un enlace de 40 Mbps tiene que dar `Tarda unos 20 s`, pero da `Tarda unos 2 s`. Arregla la línea con el error.",
+              "explain": "Los archivos se miden en bytes y los enlaces en bits: 100 MB son 100 × 8 = 800 megabits, y 800 / 40 = 20 s. Multiplica por 8 antes de dividir: `$(( ))` divide sin decimales, y `megabytes / mbps * 8` daría 2 × 8 = 16.",
+              "hint": "¿En qué unidad viene el tamaño del archivo, y en cuál la velocidad del enlace?",
+              "code": [
+                "# Cuánto tarda en bajar un archivo, sin contar la latencia",
+                "megabytes=100     # tamaño del archivo",
+                "mbps=40           # velocidad del enlace, en megabits por segundo",
+                "segundos=$(( megabytes / mbps ))",
+                "echo \"Tarda unos $segundos s\""
+              ],
+              "answer": 3,
+              "answers": [
+                "segundos=$(( megabytes * 8 / mbps ))",
+                "segundos=$(( 8 * megabytes / mbps ))",
+                "segundos=$(( (megabytes * 8) / mbps ))",
+                "segundos=$(( (8 * megabytes) / mbps ))",
+                "segundos=$(( $megabytes * 8 / $mbps ))",
+                "(( segundos = megabytes * 8 / mbps ))"
+              ],
+              "lineFeedback": {
+                "1": "El tamaño va en megabytes, como se miden los archivos: el dato está bien."
+              }
             }
           ]
         },
@@ -1664,6 +1689,36 @@
                 "0": "Con /25 solo salen 2 subredes (.0 y .128): sería la segunda, pero no tendrías 4.",
                 "2": "Un /27 parte la red en 8 subredes de 32, no en 4.",
                 "3": "El prefijo está bien, pero .128 es la tercera: la segunda empieza en .64."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Para `10.0.5.70/26` tiene que imprimir `red 10.0.5.64, broadcast 10.0.5.127`, pero el broadcast sale `10.0.5.128`, que ya es del bloque siguiente. Arregla la línea con el error.",
+              "explain": "El broadcast es la última dirección del bloque. Un bloque de 64 que parte en la 64 termina en la 127: la primera más 63. `red + bloque` ya es la primera del bloque siguiente; hay que restarle 1.",
+              "hint": "Si el bloque parte en `red` y tiene `bloque` direcciones, ¿cuál es la última?",
+              "code": [
+                "# Red y broadcast de una IP, mirando solo su último número (de /24 a /32)",
+                "ultimo=70         # la IP es 10.0.5.70",
+                "prefijo=26",
+                "bloque=$(( 2 ** (32 - prefijo) ))",
+                "red=$(( ultimo / bloque * bloque ))",
+                "broadcast=$(( red + bloque ))",
+                "echo \"red 10.0.5.$red, broadcast 10.0.5.$broadcast\""
+              ],
+              "answer": 5,
+              "answers": [
+                "broadcast=$(( red + bloque - 1 ))",
+                "broadcast=$(( bloque + red - 1 ))",
+                "broadcast=$(( red - 1 + bloque ))",
+                "broadcast=$(( red + (bloque - 1) ))",
+                "broadcast=$(( $red + $bloque - 1 ))",
+                "broadcast=$(( red | (bloque - 1) ))",
+                "broadcast=$(( ultimo | (bloque - 1) ))",
+                "(( broadcast = red + bloque - 1 ))"
+              ],
+              "lineFeedback": {
+                "3": "Con /26 quedan 32 − 26 = 6 bits para el equipo: bloques de 2^6 = 64 direcciones.",
+                "4": "La división entera descarta el resto: 70 / 64 = 1, y 1 × 64 = 64, donde parte el bloque."
               }
             }
           ]
@@ -3268,6 +3323,29 @@
                 "400 kb/s"
               ],
               "placeholder": "kbps"
+            },
+            {
+              "kind": "fix",
+              "prompt": "El cliente envía 200 bytes desde `seq=3001`. El script tiene que imprimir el `ack` con que responde el servidor, pero imprime `ack=3200`, uno menos. Arregla la línea con el error.",
+              "explain": "El ACK no dice el último byte que llegó, sino el próximo que se espera. Llegaron los bytes del 3001 al 3200, así que el servidor pide el 3201: `seq + bytes`.",
+              "hint": "Si llegó todo hasta el byte 3200, ¿qué número pide el servidor?",
+              "code": [
+                "# El servidor confirma un envío del cliente",
+                "seq=3001          # número del primer byte del envío",
+                "bytes=200         # largo del envío",
+                "ack=$(( seq + bytes - 1 ))",
+                "echo \"Servidor -> ACK ack=$ack\""
+              ],
+              "answer": 3,
+              "answers": [
+                "ack=$(( seq + bytes ))",
+                "ack=$(( bytes + seq ))",
+                "ack=$(( $seq + $bytes ))",
+                "(( ack = seq + bytes ))"
+              ],
+              "lineFeedback": {
+                "2": "200 bytes desde el 3001: son los bytes del 3001 al 3200."
+              }
             }
           ]
         },
@@ -4731,6 +4809,35 @@
               "lineFeedback": {
                 "1": "Está bien: es lo que suele responder un POST que creó algo.",
                 "4": "Está bien: es un 5xx, y suele ser temporal."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "La función tiene que decir de quién es el error según el código de estado, pero `clasificar 404` culpa al servidor. Arregla la línea con el error.",
+              "explain": "Los `4xx` son errores del cliente: pidió algo que no existe (`404`), sin autenticarse (`401`) o que no tiene permitido (`403`). Los del servidor son los `5xx`.",
+              "hint": "¿Quién se equivocó cuando la respuesta es un `4xx`?",
+              "code": [
+                "# Dice de quién es el error, según el código de estado",
+                "clasificar() {",
+                "  case \"$1\" in",
+                "    2??) echo \"salió bien\" ;;",
+                "    3??) echo \"ve a otro lado\" ;;",
+                "    4??) echo \"error del servidor\" ;;",
+                "    5??) echo \"error del servidor\" ;;",
+                "    *)   echo \"no es un código de estado\" ;;",
+                "  esac",
+                "}",
+                "clasificar 404"
+              ],
+              "answer": 5,
+              "answers": [
+                "4??) echo \"error del cliente\" ;;",
+                "4??) echo 'error del cliente' ;;",
+                "4[0-9][0-9]) echo \"error del cliente\" ;;",
+                "4[0-9][0-9]) echo 'error del cliente' ;;"
+              ],
+              "lineFeedback": {
+                "4": "Los `3xx` mandan a otro lado (`301`, con la cabecera `Location`) o a la copia de la caché (`304`): esta línea está bien."
               }
             }
           ]
