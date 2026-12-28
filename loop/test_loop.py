@@ -370,8 +370,27 @@ class IssuesTest(unittest.TestCase):
             {"number": 2, "author_association": "OWNER", "labels": ["loop:en-curso"], "updated_at": "2026-12-07T06:00:00Z"},
         ]
         g = L.clasificar_issues(items, ahora=AHORA)
-        self.assertEqual([i["number"] for i in g["esperando"]], [1])
+        self.assertEqual([i["number"] for i in g["en_curso"]], [1])
+        self.assertEqual(g["esperando"], [])  # lo hace otra corrida: no espera nada del dueño
         self.assertEqual([i["number"] for i in g["pedido"]], [2])
+
+    def test_necesita_humano_manda_sobre_en_curso(self):
+        # Reciente o vencido: lo que espera una respuesta del dueño no vuelve a ser pedido por un `en-curso` olvidado.
+        for hora in ("2026-12-07T11:00:00Z", "2026-12-07T06:00:00Z"):
+            with self.subTest(hora=hora):
+                it = {"number": 3, "author_association": "OWNER", "labels": ["loop:en-curso", "loop:necesita-humano"],
+                      "updated_at": hora}
+                g = L.clasificar_issues([it], ahora=AHORA)
+                self.assertEqual([i["number"] for i in g["esperando"]], [3])
+                self.assertEqual((g["en_curso"], g["pedido"]), ([], []))
+
+    def test_en_curso_dice_quien_lo_tiene(self):
+        it = {"number": 307, "title": "Bits en C", "updated_at": "2026-12-07T11:00:00Z"}
+        con_rama = L.texto_en_curso(it, {"307": 195})
+        self.assertIn("en curso #307 Bits en C (lo tiene loop/195", con_rama)
+        self.assertIn("no tomar", con_rama)
+        self.assertNotIn("dueño", con_rama)
+        self.assertIn("lo tomó otra corrida", L.texto_en_curso(it, {}))
 
     def test_lee_el_listado_rest_no_la_busqueda(self):
         ordenes = []
