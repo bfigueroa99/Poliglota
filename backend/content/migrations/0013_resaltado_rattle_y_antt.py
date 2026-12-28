@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("content", "0011_resaltado_cpp"),
+        ("content", "0012_emparejar"),
     ]
 
     operations = [
