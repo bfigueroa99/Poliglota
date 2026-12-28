@@ -80,6 +80,13 @@ ciencias de la computación (18 pistas, 296 niveles y 3371 ejercicios).
   de un solo uso y se lo das, escrito o como enlace (abrirlo deja el código puesto; enviar la solicitud es un botón); cuando lo usa, ves quién es y decides si aceptas. Cada uno ve del otro solo su nombre de
   usuario y los días seguidos que llevan los dos, hasta ayer. Se puede dejar o bloquear cuando quieras, y no hay avisos. Con
   «No quiero compartir mi racha» sales del todo: se termina lo que compartías y nadie puede pedirte nada hasta que vuelvas.
+- **Tarea por enlace**: en la guía de cada mundo, «Armar una tarea con estos niveles» deja marcar sus niveles, ponerle
+  un título y copiar un enlace (`#tarea-…`). Quien lo abre ve cada nivel con su estado en su propio progreso (sin
+  jugar, bloqueado, jugado con sus estrellas), un botón para jugar el que sigue y, al terminarla, un resumen para
+  copiar sin su nombre («Tarea «Bucles»: 5 de 5, 13 estrellas»). Todo va en el enlace: no se guarda en ningún servidor
+  y quien la armó no ve el avance de nadie. Lleva hasta 20 niveles; un nivel que ya no existe se muestra como «Nivel que
+  ya no está». El título lo escribe quien manda el enlace: se muestra como cita, con esa aclaración, bajo un
+  encabezado fijo «Tarea compartida», como texto y cortado en 60 caracteres.
 - **Tu año en Políglota**: en diciembre y enero, el perfil muestra la tarjeta «Tu 2026 en Políglota»: días que
   jugaste, XP del año, el mes con más XP, la racha más larga del año, los niveles nuevos, las pistas que terminaste y lo
   más alto (una certificación de ese año o, si no hay, la medalla que subió de grado ese año). Un nivel saltado con la

@@ -49,7 +49,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 - **Estrellas**: 3 − errores − retos de Vim sobre el par − textos de mecanografía bajo la meta (mínimo 1). Repetir un nivel ya dominado da la mitad de XP la
   primera vez del día y nada después, salvo que se mejoren las estrellas.
 - **Racha** por días del calendario local; **meta diaria** de XP configurable.
-- **Navegación por hash** con nombres simples (`#pista-rust`, `#nivel-rust--hola-mundo`): el build funciona abierto desde cualquier carpeta o servidor estático, y los enlaces a una pista o a un nivel se pueden compartir.
+- **Navegación por hash** con nombres simples (`#pista-rust`, `#nivel-rust--hola-mundo`): el build funciona abierto desde cualquier carpeta o servidor estático, y los enlaces a una pista o a un nivel se pueden compartir. La tarea (`#tarea-python/hola,python/bucles--Bucles`, #414) es la única que lleva una lista y un título libre: el título va al final, después del primer `--` (los ids no lo llevan), y `core/assignment.ts` lo limpia y lo corta.
 - **Una página estática por pista, para los buscadores** (issue #168; `frontend/src/prerender/`): con la navegación por
   hash, un buscador ve una sola dirección. El build escribe `pistas/<id>.html` desde las semillas (nombre, lema, mundos y
   niveles, y el enlace a `#pista-<id>`), la lista `pistas.html`, `robots.txt` y `sitemap.xml`. La app y sus direcciones no

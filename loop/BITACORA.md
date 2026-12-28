@@ -4116,3 +4116,44 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #407 (se cierra al fusionar)
 - PR: #427
 - Siguiente: ISSUE #409 (IA, embeddings y RAG) o #414 (una tarea por enlace). #410 sigue con su última tanda.
+
+## Loop 286 · ISSUE · 2026-12-28
+- Qué: una tarea por enlace (#414).
+  - Ruta `#tarea-<pista>/<nivel>,…--<título>`, que se lee y se escribe en `core/assignment.ts`:
+    - lleva como mucho 20 niveles;
+    - los ids que no son kebab-case se descartan;
+    - el título pierde los caracteres de control, las marcas de dirección y los de ancho cero, y se corta por grafemas en 60.
+  - Pantalla `screens/Assignment.tsx`, con el encabezado fijo «Tarea compartida» y el título citado («Título escrito por quien te mandó el enlace»).
+    - Cada nivel muestra su estado en el progreso de quien la abre: jugado con sus estrellas, sin jugar, bloqueado (con cuál lo abre), saltado con la prueba, o «Nivel que ya no está».
+    - Lleva un botón para jugar el siguiente que ya está abierto.
+    - Al terminarla, ofrece un resumen para copiar, sin nombre.
+  - En la guía de cada mundo, «Armar una tarea con estos niveles».
+  - README y `docs/DISEÑO.md`.
+- Por qué: es el issue #414 del dueño, el que ofrecía el «Siguiente» del Loop 285.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 403, frontend: tests: 6976.
+  - Pruebas nuevas: `core/assignment.test.ts` (20) y `screens/Tarea.test.tsx` (8, con axe).
+  - Quité el `key={link}` del botón de copiar y la prueba falló como se esperaba.
+  - La primera puerta salió ROJA en `state.test.tsx` («Found multiple elements with the text: printf y tipos»): el armador cerrado repetía los nombres de los niveles. Ahora el armador solo dibuja su contenido al abrirse. La siguiente puerta salió VERDE (128 s) y, después de la revisión, VERDE (147 s).
+  - `temas.e2e.ts` suma la tarea y la guía con el armador abierto (axe con contraste, sin scroll horizontal a 360 px).
+  - La e2e completa bajo flock:
+    - primero: 150 pasaron y 1 falló, `examen.e2e.ts:91` (la falla conocida, que también falla en dev); sola, pasó;
+    - después de la revisión: 151 de 151.
+  - Lo miré en Chromium a 390 px.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin bloqueos. Probó el flujo en la app real. Lo que se arregló:
+  1. El título del enlace era el h1 y el título de la pestaña, con la voz de la app (`…entra a evil.com/login`). Ahora el h1 es fijo, el título va citado con su autor y la pestaña dice «Tarea compartida».
+  2. Quitar U+200B, U+200C, U+2060, U+FEFF y U+00AD. U+200D se queda, porque va dentro de los emoji compuestos.
+  3. «1 de 1 nivel jugado» en singular.
+  4. «★» pasa a «estrellas».
+  5. Cortar por grafemas con `Intl.Segmenter`.
+  6. En `temas.e2e.ts`, corregir el comentario y abrir el `<details>` por su rol.
+  7. Que la región `role=status` exista siempre.
+  8. «Ver la tarea…» a 44 px de alto.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (la puerta roja y lo de la revisión); revisión: subagente (opus) · high
+- Skills: test-driven-development (las pruebas de `core/assignment.ts` y de pantalla) y accessibility-review (axe, 24 a 44 px para tocar, la región de estado). click-path-audit, la de turno, encontró que «Copiado» seguía puesto después de cambiar el enlace: se arregló con `key={link}`, con su prueba.
+- Issues: Refs #414 (se cierra al fusionar)
+- PR: #428
+- Siguiente: ISSUE #409 (IA, embeddings y RAG). Sobre #414 queda:
+  - el armador solo junta niveles de un mundo;
+  - al terminar un nivel, el jugador vuelve al mapa y no a la tarea;
+  - la guía se desborda a 320 px con la letra al 200 %, por el texto de la lección (no es de esta rama).

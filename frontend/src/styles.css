@@ -8968,3 +8968,142 @@ rect.ts-dim {
   flex-wrap: wrap;
   align-items: center;
 }
+
+/* ── Tarea por enlace (#414, screens/Assignment.tsx) ───────────────────────── */
+
+.assignment-title {
+  margin: 4px 0 12px;
+}
+
+.assignment-title blockquote {
+  margin: 0;
+  padding: 4px 0 4px 14px;
+  border-left: 4px solid var(--border);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.assignment-title blockquote p {
+  margin: 0;
+}
+
+.assignment-title figcaption {
+  margin-top: 4px;
+}
+
+.assignment-note:empty {
+  margin: 0;
+}
+
+/* 44 px de alto para tocarlo con el dedo. */
+.assignment-preview {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.assignment-subtitle {
+  margin-top: 24px;
+}
+
+.assignment-done {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.assignment-done p {
+  margin: 0;
+}
+
+.assignment-list {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding-left: 1.6em;
+}
+
+.assignment-item {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+/* El nombre y el estado en dos líneas: a 390 px, con letra grande, en una no caben. */
+.assignment-name {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.assignment-name a {
+  /* 24 px de alto como mínimo para tocarlo (WCAG 2.5.8). */
+  display: inline-block;
+  min-height: 24px;
+  font-weight: 600;
+}
+
+.assignment-state {
+  display: flex;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.assignment-builder {
+  margin-top: 32px;
+}
+
+.assignment-builder summary {
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+.assignment-builder input[type='text'] {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  margin: 4px 0 12px;
+  background: var(--surface);
+}
+
+.assignment-builder .field {
+  display: block;
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+
+.assignment-pick {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.assignment-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+
+/* 24 px: el mínimo de un objetivo de pulsación (WCAG 2.5.8). */
+.assignment-check input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+/* El enlace entero en la caja de copiar: largo y sin espacios, se parte donde haga falta para no salirse. */
+.assignment-builder .share-text {
+  overflow-wrap: anywhere;
+}
