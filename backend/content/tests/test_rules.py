@@ -129,6 +129,7 @@ class ExerciseCleanInvalidTests(SimpleTestCase):
             ([["a", "uno"], ["b", "dos"]], "Emparejar lleva de 3 a 5 pares"),
             ([[str(i), str(i)] for i in range(6)], "Emparejar lleva de 3 a 5 pares"),
             ([["a", "uno"], ["b", " "], ["c", "tres"]], "ninguno vacío"),
+            ([["a", "uno"], ["b", "dos\ny tres"], ["c", "tres"]], "va en una sola línea"),
             ([["a", "uno"], ["a ", "dos"], ["c", "tres"]], "«a» se repite en la columna izquierda"),
             ([["a", "uno"], ["b", "uno"], ["c", "tres"]], "«uno» se repite en la columna derecha"),
             ([["a", "uno"], ["a", "uno"], ["c", "tres"]], "se repite en la columna izquierda"),

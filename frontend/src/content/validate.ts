@@ -81,11 +81,17 @@ export function validateExercise(ex: Exercise, syntax?: SyntaxId): string[] {
       }
       break;
     case 'match': {
+      // Lo que manda el servidor no lo revisó TypeScript: sin lista, no hay nada más que mirar.
+      if (!Array.isArray(ex.pairs)) {
+        errors.push('«pairs» tiene que ser una lista de pares');
+        break;
+      }
       if (ex.pairs.length < 3 || ex.pairs.length > 5) errors.push('emparejar lleva de 3 a 5 pares');
       if (ex.pairs.some((p) => !Array.isArray(p) || p.length !== 2 || p.some((t) => typeof t !== 'string' || !t.trim()))) {
         errors.push('cada par lleva dos textos, ninguno vacío');
         break;
       }
+      if (ex.pairs.some((p) => p.some((t) => t.includes('\n')))) errors.push('cada texto de un par va en una sola línea');
       // Dos textos iguales en una columna (contando los espacios de los lados) harían intercambiables sus parejas.
       for (const [side, name] of [[0, 'izquierda'], [1, 'derecha']] as const) {
         const seen = new Set<string>();

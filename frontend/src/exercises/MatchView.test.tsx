@@ -46,6 +46,8 @@ async function start() {
 
 const column = (side: 'izquierda' | 'derecha') => screen.getByRole('group', { name: side === 'izquierda' ? 'Primera lista' : 'Segunda lista' });
 const items = (side: 'izquierda' | 'derecha') => within(column(side)).getAllByRole('button');
+/** El aviso de las uniones, que lee el lector de pantalla. */
+const said = () => document.querySelector('.match [role="status"]');
 const plain = (text: string) => text.replace(/`/g, '');
 /** Lo que dice un botón, sin el número de su unión ni lo que solo oye el lector de pantalla. */
 const shown = (b: Element | null) => (b?.querySelector('.option-text')?.textContent ?? '');
@@ -79,6 +81,25 @@ describe('emparejar', () => {
     }
   });
 
+  it('con las semillas del reproductor, la altura de un texto no dice dónde está su pareja', () => {
+    // Las semillas que usa Player.tsx (ExerciseBody): pequeñas y seguidas, de un turno al siguiente.
+    const seeds = Array.from({ length: 60 }, (_, index) => [0, 1, 2].map((attempt) => index * 7919 + attempt * 104729 + 1)).flat();
+    for (const n of [3, 4, 5]) {
+      let same = 0;
+      const patterns = new Map<string, number>();
+      for (const seed of seeds) {
+        const { left, right } = matchColumns(n, seed);
+        // Dónde quedó la pareja de cada fila: el patrón que un jugador podría aprender.
+        const pattern = left.map((pair) => right.indexOf(pair)).join('');
+        patterns.set(pattern, (patterns.get(pattern) ?? 0) + 1);
+        same += left.filter((pair, row) => right[row] === pair).length;
+      }
+      const rate = same / (seeds.length * n);
+      expect([n, rate < 1.5 / n]).toEqual([n, true]);
+      expect([n, Math.max(...patterns.values()) / seeds.length < 0.35]).toEqual([n, true]);
+    }
+  });
+
   it('con un par cruzado cuesta una vida, dice cuáles iban juntos y vuelve; con todos bien, pasa', async () => {
     const user = await start();
     expect(screen.getByText('Empareja')).toBeInTheDocument();
@@ -97,6 +118,7 @@ describe('emparejar', () => {
     await arrowTo(user, 'derecha', commit[1]);
     await user.keyboard('{Enter}');
     expect(within(column('izquierda')).getByRole('button', { name: /^git add, unido con «guarda una versión»$/ })).toBeInTheDocument();
+    expect(said()).toHaveTextContent('«git add» unido con «guarda una versión». 1 de 3 unidos.');
     // Empezar por la derecha también une.
     await arrowTo(user, 'derecha', add[1]);
     await user.keyboard(' ');
@@ -109,7 +131,15 @@ describe('emparejar', () => {
     await user.keyboard('{Enter}');
     expect(await axeViolations()).toEqual([]);
 
-    // Con todo unido, Enter sobre la lista comprueba: no suelta el último par.
+    // Enter hace lo mismo que tocar, también con todo unido: suelta el último par, y se vuelve a unir.
+    await user.keyboard('{Enter}');
+    expect(said()).toHaveTextContent('«muestra qué cambió» suelto. 2 de 3 unidos.');
+    expect(screen.getByRole('button', { name: 'Comprobar' })).toBeDisabled();
+    await arrowTo(user, 'izquierda', status[0]);
+    await user.keyboard('{Enter}');
+    expect(said()).toHaveTextContent('«git status» unido con «muestra qué cambió». 3 de 3 unidos.');
+    // Se comprueba con «Comprobar», como al ordenar líneas.
+    await tabTo(user, 'Comprobar');
     await user.keyboard('{Enter}');
     expect(screen.getByRole('img', { name: '2 de 3 vidas' })).toBeInTheDocument();
     const next = screen.getByRole('button', { name: 'Continuar' });

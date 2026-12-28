@@ -359,23 +359,37 @@ export function FixView({ ex, value, onChange, revealed, correct, syntax, onSubm
 
 /** El orden de las dos columnas de un `match`: cada una barajada por su lado, y nunca las dos en el mismo orden. */
 export function matchColumns(n: number, seed: number): { left: number[]; right: number[] } {
-  const left = shuffledIndices(n, seed);
-  let right = shuffledIndices(n, seed + 1);
-  // En el mismo orden, cada pareja quedaría a la altura de la suya: se adivinaría sin leer.
+  // Cada lista con su propia semilla, mezclada: con `seed` y `seed + 1` tal cual, las semillas chicas y seguidas del
+  // reproductor daban barajas correlacionadas, y la pareja quedaba a la misma altura casi la mitad de las veces.
+  const left = shuffledIndices(n, mixSeed(seed, 1));
+  let right = shuffledIndices(n, mixSeed(seed, 2));
+  // En el mismo orden, cada pareja quedaría a la altura de la suya: se adivinaría sin leer. Se baraja otra vez (rotar
+  // siempre igual hacía de ese giro el patrón más común).
+  for (let salt = 3; salt < 40 && right.every((r, i) => r === left[i]); salt++) right = shuffledIndices(n, mixSeed(seed, salt));
   if (right.every((r, i) => r === left[i])) right = [...right.slice(1), right[0]];
   return { left, right };
+}
+
+/** Una semilla nueva a partir de otra y de una sal (el final de splitmix32): dos sales dan dos secuencias sin relación. */
+function mixSeed(seed: number, salt: number): number {
+  let z = (seed + Math.imul(salt, 0x9e3779b9)) | 0;
+  z = Math.imul(z ^ (z >>> 16), 0x85ebca6b);
+  z = Math.imul(z ^ (z >>> 13), 0xc2b2ae35);
+  return (z ^ (z >>> 16)) >>> 0;
 }
 
 type Side = 'left' | 'right';
 
 /**
  * Emparejar: se toca un texto de una lista y después su pareja en la otra (en cualquier orden). Tocar uno ya unido
- * lo suelta y lo deja elegido, para unirlo con otro; con todo unido, Enter comprueba (como sobre la opción ya elegida
- * de una pregunta) y Espacio sigue soltando. Las flechas recorren las listas (arriba y abajo en una, a los lados de una a la otra); Enter o Espacio eligen.
+ * lo suelta y lo deja elegido, para unirlo con otro. Enter y Espacio hacen siempre lo mismo que tocar: se comprueba con
+ * «Comprobar», como al ordenar líneas. Las flechas recorren las listas (arriba y abajo en una, a los lados de una a la otra); Enter o Espacio eligen.
  */
-export function MatchView({ ex, value, onChange, revealed, seed, onSubmit }: ViewProps<MatchExercise, Extract<AnswerValue, { kind: 'match' }>>) {
+export function MatchView({ ex, value, onChange, revealed, seed }: ViewProps<MatchExercise, Extract<AnswerValue, { kind: 'match' }>>) {
   const { left, right } = useMemo(() => matchColumns(ex.pairs.length, seed), [ex, seed]);
   const [picked, setPicked] = useState<{ side: Side; pair: number } | null>(null);
+  // Lo que acaba de pasar, para el lector de pantalla: la unión o lo soltado, y cuántos pares van.
+  const [said, setSaid] = useState('');
   const root = useRef<HTMLDivElement>(null);
   const { links } = value;
   const partnerOf = (side: Side, pair: number): number | null => (side === 'left' ? links[pair] : links.indexOf(pair) === -1 ? null : links.indexOf(pair));
@@ -386,6 +400,9 @@ export function MatchView({ ex, value, onChange, revealed, seed, onSubmit }: Vie
     if (side === 'left') next[pair] = null;
     else next.forEach((r, i) => r === pair && (next[i] = null));
   };
+  const textOf = (side: Side, pair: number) => ex.pairs[pair][side === 'left' ? 0 : 1].replace(/`/g, '');
+  const tell = (what: string, next: (number | null)[]) =>
+    setSaid(`${what} ${next.filter((r) => r !== null).length} de ${ex.pairs.length} unidos.`);
   const press = (side: Side, pair: number) => {
     if (revealed) return;
     if (picked && picked.side !== side) {
@@ -395,6 +412,8 @@ export function MatchView({ ex, value, onChange, revealed, seed, onSubmit }: Vie
       if (side === 'left') next[pair] = picked.pair;
       else next[picked.pair] = pair;
       onChange({ kind: 'match', links: next });
+      const [l, r] = side === 'left' ? [pair, picked.pair] : [picked.pair, pair];
+      tell(`«${textOf('left', l)}» unido con «${textOf('right', r)}».`, next);
       setPicked(null);
     } else if (picked?.side === side && picked.pair === pair) {
       setPicked(null);
@@ -403,6 +422,7 @@ export function MatchView({ ex, value, onChange, revealed, seed, onSubmit }: Vie
         const next = [...links];
         unlink(next, side, pair);
         onChange({ kind: 'match', links: next });
+        tell(`«${textOf(side, pair)}» suelto.`, next);
       }
       setPicked({ side, pair });
     }
@@ -442,12 +462,7 @@ export function MatchView({ ex, value, onChange, revealed, seed, onSubmit }: Vie
             className={`option match-item ${state}`}
             disabled={revealed}
             onClick={() => press(side, pair)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && links.every((r) => r !== null)) {
-                e.preventDefault();
-                onSubmit?.();
-              } else move(e, side, row);
-            }}
+            onKeyDown={(e) => move(e, side, row)}
           >
             {leftPair !== null && (
               <span className="option-key match-tag" aria-hidden="true">{tag(leftPair)}</span>
@@ -466,6 +481,7 @@ export function MatchView({ ex, value, onChange, revealed, seed, onSubmit }: Vie
       <p className="muted small match-help">
         Toca un texto de una lista y después su pareja en la otra. Tocar uno ya unido lo suelta.
       </p>
+      <p className="sr-only" role="status">{revealed ? '' : said}</p>
       <div className="match-cols">
         {column('left', left, 'Primera lista')}
         {column('right', right, 'Segunda lista')}

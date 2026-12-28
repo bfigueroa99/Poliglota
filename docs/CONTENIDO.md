@@ -67,8 +67,8 @@ Level    id, title, lesson, demo, boss?, exercises    ← una lección corta, su
   error clásico que la merezca (ver `trap`). Empiezan fácil y suben. Después de esos puede ir un **banco**: más
   ejercicios de la misma idea, hasta 12 en total, para que cada ronda traiga otros (ver «Cómo se usan en las
   rondas»). Un nivel con el banco lleno puede llegar a 13 cuando suma su `fix` (#311, #312 y #410): va al final,
-  después del `bug` de la misma idea. Lo mismo con un `match` (#439), que va después de los que había y antes de la
-  trampa.
+  después del `bug` de la misma idea. También puede llegar a 13 por un `match` (#439), que va después de los que
+  había y antes de la trampa; un jefe, a 10.
 - **Un mundo o un nivel nuevo en una pista publicada** lleva su `since`, porque la certificación pide los niveles de
   la pista: `WORLD_SINCE` (`pista/mundo`) o `LEVEL_SINCE` (`pista/nivel`, para uno suelto en un mundo que ya estaba)
   en `frontend/src/core/certification.ts` y en `backend/progress/certification.py`, y `worlds` o `levels` en
@@ -254,7 +254,7 @@ que es el nombre de cada lenguaje o herramienta) y se ve si el jugador la pide; 
   - Va después de un `bug` de la misma idea y en un nivel donde el error ya se enseñó: pide encontrar y escribir.
 - **`match`**: emparejar. `pairs` lleva de 3 a 5 pares `[izquierda, derecha]` en el orden correcto; la app baraja cada
   columna por su lado (nunca las dos en el mismo orden). El jugador toca un texto y después su pareja en la otra columna,
-  y comprueba con todos unidos; un par cruzado es un error, como en cualquier ejercicio: cuesta una vida y el ejercicio
+  y comprueba con «Comprobar» y todos unidos (Enter y Espacio hacen lo mismo que tocar); un par cruzado es un error, como en cualquier ejercicio: cuesta una vida y el ejercicio
   vuelve sin las uniones. Los dos textos admiten el mini-markdown de una línea (`código`). Reglas para escribirlos:
   - Sirve para unir cosas de la misma clase con lo que hacen o lo que son: un comando con lo que hace, una regla con lo
     que ignora, un concepto con su definición. En vez de tres o cuatro `choice` sueltos que preguntan lo mismo.

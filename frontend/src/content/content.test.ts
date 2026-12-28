@@ -169,6 +169,8 @@ describe('validador: trampas', () => {
     expect(validateExercise(pairs(['git push', ' guarda ']))).toEqual(['«guarda» se repite en la columna derecha: dos pares serían intercambiables']);
     expect(validateExercise(pairs(['git push', '  ']))).toEqual(['cada par lleva dos textos, ninguno vacío']);
     expect(validateExercise(pairs(['git push'] as unknown as [string, string]))).toEqual(['cada par lleva dos textos, ninguno vacío']);
+    expect(validateExercise(pairs(['git push', 'sube\nlos commits']))).toEqual(['cada texto de un par va en una sola línea']);
+    expect(validateExercise({ ...match, pairs: 'git add=prepara' as unknown as [string, string][] })).toEqual(['«pairs» tiene que ser una lista de pares']);
   });
 
   it('pide una escena que existe, un solo hueco y una salida por opción', async () => {

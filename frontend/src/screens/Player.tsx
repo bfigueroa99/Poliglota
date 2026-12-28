@@ -1189,7 +1189,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
           </div>
         ) : ex.kind !== 'vim' ? (
           <div className="feedback-inner">
-            <span className="muted small kbd-hint-only">{answered ? 'Enter para comprobar' : ''}</span>
+            <span className="muted small kbd-hint-only">{answered && ex.kind !== 'match' ? 'Enter para comprobar' : ''}</span>
             <button className="btn primary big" type="button" disabled={!answered} onClick={check}>
               Comprobar
             </button>

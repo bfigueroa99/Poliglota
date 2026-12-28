@@ -181,6 +181,8 @@ def _check_match(data: dict, errors: list[str]) -> None:
     if any(not text.strip() for pair in pairs for text in pair):
         errors.append("Cada par lleva dos textos, ninguno vacío.")
         return
+    if any("\n" in text for pair in pairs for text in pair):
+        errors.append("Cada texto de un par va en una sola línea.")
     # Dos textos iguales en una columna harían intercambiables sus parejas (como en validate.ts).
     for side, name in ((0, "izquierda"), (1, "derecha")):
         seen: set[str] = set()

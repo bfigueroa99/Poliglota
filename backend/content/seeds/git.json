@@ -387,15 +387,15 @@
               "pairs": [
                 [
                   "`git init`",
-                  "crea `.git`: la carpeta pasa a ser un repositorio"
+                  "empieza un repositorio en la carpeta donde estás"
                 ],
                 [
                   "`git add app.py`",
-                  "copia `app.py`, tal como está ahora, al área de preparación"
+                  "copia el archivo, tal como está ahora, al área de preparación"
                 ],
                 [
                   "`git commit -m \"…\"`",
-                  "guarda lo preparado como un commit nuevo"
+                  "guarda lo preparado como una versión nueva, con su mensaje"
                 ],
                 [
                   "`git config --global user.name \"Ana\"`",
@@ -1086,7 +1086,7 @@
                 ],
                 [
                   "`git log -- app.py`",
-                  "solo los commits que cambiaron `app.py`"
+                  "solo los commits que cambiaron ese archivo"
                 ],
                 [
                   "`git show 278ce8f`",
@@ -1304,7 +1304,7 @@
               "pairs": [
                 [
                   "`*.log`",
-                  "ignora lo que termina en `.log`, en cualquier carpeta"
+                  "ignora los archivos con esa extensión, en cualquier carpeta"
                 ],
                 [
                   "`__pycache__/`",
@@ -1312,7 +1312,7 @@
                 ],
                 [
                   "`/build`",
-                  "ignora solo el `build` de la raíz"
+                  "ignora solo el de la raíz, no el de una subcarpeta"
                 ],
                 [
                   "`!instalacion.log`",
@@ -1698,11 +1698,11 @@
                 ],
                 [
                   "`git rm --cached .env`",
-                  "deja de seguir `.env` sin borrarlo de tu carpeta"
+                  "deja de seguir un archivo sin borrarlo de tu carpeta"
                 ],
                 [
                   "`git check-ignore -v servidor.log`",
-                  "dice qué regla de `.gitignore` ignora `servidor.log`"
+                  "dice qué regla deja fuera ese archivo"
                 ]
               ]
             }
