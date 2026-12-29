@@ -147,6 +147,13 @@ interface SavedEntry {
   top: number;
   size: number;
   same: number;
+  /**
+   * De `splice`: cuántas líneas viejas guardó (`ue_size`), cuántas tenía el texto al guardarla (`ue_lcount`) y, si guardó
+   * una, cuál era. Con eso, otra entrada de una línea en la misma fila se junta con esta, como `u_savecommon`.
+   */
+  old?: number;
+  count?: number;
+  orig?: string;
 }
 
 /** Cuántas entradas de un cambio se anotan para `<C-r>`: con más, decide `redoCursor` con el cambio entero. */
@@ -768,7 +775,8 @@ export class Vim {
    * (unir, borrar o pegar líneas vacías o repetidas), `<C-r>` vuelve al cursor de antes del cambio si cae en ella, como
    * `u_undoredo`. Lo toma el próximo `pushUndo`; `feed` lo olvida si ningún paso lo tomó.
    */
-  private savedFrom: { top: number; end: number; join: number | null; entries: SavedEntry[] | null } | null = null;
+  private savedFrom: { top: number | null; end: number | null; join: number | null; entries: SavedEntry[] | null } | null =
+    null;
   /** Corre un `J`: sus `splice` no anotan entradas, porque la del `J` ya cubre las líneas que une. */
   private joining = false;
   /** Cuántos comandos corrió la línea de `:` en curso (`ex`), separados por `|`. */
@@ -1393,7 +1401,7 @@ export class Vim {
     let same = 0;
     while (same < del && same < items.length && this.lines[at + same] === items[same]) same++;
     // Las líneas que borra un `J` no guardan aparte: `do_join` las quita con `del_lines(…, FALSE)`, dentro de su entrada.
-    if (!this.joining) this.noteSaved(at, items.length, false, same);
+    if (!this.joining) this.noteSaved(at, items.length, false, same, true, { del, first: items[0] });
     this.lines.splice(at, del, ...items);
     const kept = at + Math.min(del, items.length);
     this.moveMarks(([r, c]) => (r < kept ? [r, c] : r < at + del ? null : [r + items.length - del, c]), kept);
@@ -1401,20 +1409,60 @@ export class Vim {
 
   /**
    * Anota que el cambio en curso guardó desde la fila `row` (`u_save` de Vim) y que ahí quedaron `size` líneas: queda la
-   * más alta, y lo guardado llega hasta la última que alcanzó alguna.
+   * más alta, y lo guardado llega hasta la última que alcanzó alguna. Con `range` en `false` solo suma la entrada, sin
+   * correr ese rango: las de un `:m` que no lo anotaba (`moveLines`).
    */
-  private noteSaved(row: number, size: number, join = false, same?: number): void {
+  private noteSaved(
+    row: number,
+    size: number,
+    join = false,
+    same?: number,
+    range = true,
+    spliced?: { del: number; first: string | undefined },
+  ): void {
     const s = this.savedFrom;
     const j = s?.join ?? null;
-    // Las entradas en orden, de lo que pasa por `splice` y de un `J`: lo que guarda sin decir `same` (un `:m`) las invalida.
+    // Las entradas en orden, de `splice`, de un `J` y de un `:m`: lo que guarda sin decir `same` las invalida.
     const prev = s ? s.entries : [];
-    const entries = prev && same !== undefined && prev.length < MAX_ENTRIES ? [...prev, { top: row, size, same }] : null;
+    const merged = prev && spliced ? this.mergeSaved(prev, row, size, spliced.del, spliced.first) : null;
+    const entry: SavedEntry = { top: row, size, same: same ?? 0 };
+    if (spliced) Object.assign(entry, { old: spliced.del, count: this.lines.length, orig: this.lines[row] });
+    const entries = merged
+      ? merged
+      : prev && same !== undefined && prev.length < MAX_ENTRIES
+        ? [...prev, entry]
+        : null;
+    const top = s?.top ?? null;
+    const end = s?.end ?? null;
     this.savedFrom = {
-      top: Math.min(s?.top ?? row, row),
-      end: Math.max(s?.end ?? row + size, row + size),
+      top: range ? Math.min(top ?? row, row) : top,
+      end: range ? Math.max(end ?? row + size, row + size) : end,
       join: join ? Math.min(j ?? row, row) : j,
       entries,
     };
+  }
+
+  /**
+   * Las entradas, si la que guarda una línea en `row` se junta con una anterior, o `null`. Como `u_savecommon` de Vim: una
+   * entrada de una línea no se guarda otra vez si una de las últimas diez ya guardó esa misma línea, y desde ella no
+   * cambió el número de líneas (la última, desde que se guardó: `ue_lcount`). La anterior crece o se achica con este
+   * cambio, y su primera línea queda igual si la vieja es la que pone. `:3s/./Q/|.d` deja una sola entrada, que borra.
+   */
+  private mergeSaved(entries: SavedEntry[], row: number, size: number, del: number, first: string | undefined): SavedEntry[] | null {
+    if (del !== 1) return null;
+    for (let k = entries.length - 1; k >= 0 && k >= entries.length - 10; k--) {
+      const e = entries[k];
+      if (e.old === undefined || e.count === undefined) return null;
+      if (k === entries.length - 1 ? e.count !== this.lines.length : e.old !== e.size) return null;
+      if (e.old > 1 && row >= e.top && row + 1 <= e.top + e.old) return null;
+      if (e.old !== 1 || e.top !== row) continue;
+      // La última toma el tamaño de ahora; una más vieja ya tiene su fila de abajo fija (`ue_bot`) y no cambia.
+      const last = k === entries.length - 1;
+      const grown = last ? e.size + size - del : e.size;
+      const kept = last ? (grown > 0 && first === e.orig ? 1 : 0) : e.same;
+      return entries.map((x, i) => (i === k ? { ...x, size: grown, same: kept } : x));
+    }
+    return null;
   }
 
   /**
@@ -3638,7 +3686,7 @@ export class Vim {
     const saved = this.savedFrom;
     s.plainFrom = saved?.join != null ? Math.min(s.from ?? saved.join, saved.join) : s.from;
     if (saved !== null) {
-      if (s.from === undefined || saved.top <= s.from) {
+      if (saved.top !== null && saved.end !== null && (s.from === undefined || saved.top <= s.from)) {
         s.from = saved.top;
         s.fromSize = saved.end - saved.top;
       }
@@ -6224,11 +6272,11 @@ export class Vim {
       if (join !== null) step.from = Math.min(step.from ?? join, join);
       // Con el cursor de antes de `:m` o `:t` (`at`), Vim va a la primera línea que cambió en cada entrada, aunque otro
       // comando la deje igual a la de al lado: `4G:3t0|s/./Q/<CR>u<C-r>` sobre «Q», «a».. «e» vuelve a la 0. Solo la cima.
-      if (step.at && saved) step.from = Math.min(step.from ?? saved.top, saved.top);
-      // Si todo lo guardaron comandos que anotan su entrada (`splice` o un `J`, sin `:m`, y nada cambió más arriba sin
+      if (step.at && saved?.top != null) step.from = Math.min(step.from ?? saved.top, saved.top);
+      // Si todo lo guardaron comandos que anotan su entrada (`splice`, un `J` o un `:m`, y nada cambió más arriba sin
       // guardar), `<C-r>` sigue sus entradas una por una, como Vim, que no compara el cursor de antes con el cambio entero:
       // `5G:5t0|co4<CR>u<C-r>` sobre «ab cd», «ef», «», «gh», «ij kl», «m» vuelve a la 0, no a la 4.
-      const entries = !first && exMove === undefined ? (saved?.entries ?? null) : null;
+      const entries = !first ? (saved?.entries ?? null) : null;
       if (entries && entries.length > 1) {
         let changed = 0;
         while (changed < before.lines.length && before.lines[changed] === this.lines[changed]) changed++;
@@ -6904,8 +6952,11 @@ export class Vim {
       const pre = this.exMove === undefined ? [...this.lines] : null;
       const redoRow = this.moveRedoRow(from, n, at, down);
       this.noteExUndo(down ? this.undoCursor(from, n) : nearOld || nearNew ? this.cursor : [old, this.fnb(old)]);
-      // Como `do_move`, guarda primero donde entran (`u_save(dest, dest + 1)`), que es lo primero que mira `<C-r>`.
-      if (!down) this.noteSaved(at, n);
+      // Como `do_move`, guarda primero donde entran (`u_save(dest, dest + 1)`: ninguna línea vieja, `n` nuevas), que es
+      // lo primero que mira `<C-r>`, y después de donde salen, ya corridas si entraron arriba (`newsize` 0). Hacia abajo
+      // no corre el rango guardado del paso: solo suma las entradas.
+      this.noteSaved(at, n, false, 0, !down);
+      this.noteSaved(down ? from : from + n, 0, false, 0, false);
       const moved = this.lines.splice(from, n);
       this.lines.splice(from + by, 0, ...moved);
       this.exMove = pre ? { row: redoRow, pre, post: [...this.lines] } : null;
