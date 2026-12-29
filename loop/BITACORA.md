@@ -4756,3 +4756,20 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #465
 - Siguiente: VIM (#207): los pasos que no pasan por `splice` (`J`, `:m` dentro de una línea con `|`, `:s`, `:>`) todavía deciden con el cambio entero; anotar su entrada (`J`: desde su línea, con `newsize` 1) sumaría las líneas de `:` que hoy quedan fuera (en la batería de `|`, 148 de 2000 siguen distintos).
+
+## Loop 310 · ISSUE · 2026-12-29
+- Qué: `<C-r>` después de una línea de `:` con `|` que trae un `:j` sigue también la entrada del `J`, como Vim 9.1. `do_join` guarda una sola entrada desde la línea del `J` (`newsize` 1) y borra las que une con `del_lines(…, FALSE)`, sin guardarlas aparte. El motor no anotaba esa entrada y, con ella, dejaba de seguir las demás: `<C-r>` comparaba el cursor de antes con el cambio entero. `1G:3,3t1|3j|j<CR>u<C-r>` sobre «x», «x», «x» daba [2,0] y Vim da [0,0].
+  - `join` anota su entrada al final, con `same` 1 si lo unido no agregó nada (líneas vacías), y sus `splice` no anotan otras (`joining`). `runEx` ya no exige que no haya `J` para seguir las entradas.
+- Por qué: el «Siguiente» del Loop 309 (VIM, #207), su primera parte (`J`). El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7217`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `1G:3,3t1|3j|j<CR>u<C-r>` → `"cursor": [0, 0]`).
+  - La prueba nueva («rehacer una línea de : con un :j sigue también la entrada del J», 14 casos) falla con el `engine.ts` de `dev` (`AssertionError` en el primer caso) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4467.
+  - Baterías al azar contra Vim (distintos en dev → rama, arreglados, nuevos): líneas de `:` con `:j` y `|`, 2000 (216 → 101, 115, 0) y otras 2000 (178 → 74, 104, 0); `:g/…/j`, `:normal J` y macros con `J`, 2000 (0 → 0).
+  - Puerta: `verificar: VERDE (159 s)` con `PUERTA VERDE · sello guardado`; tras la revisión, `verificar: VERDE (143 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con baterías propias (unos 14 400 casos: 250 arreglados, 0 regresiones). Un hallazgo menor, arreglado: ninguna prueba cubría la guarda de `splice` durante un `J`, que solo cambia el resultado con un `:j` de más de 32 líneas (`MAX_ENTRIES`). Entró un caso a la prueba (`38G:5,38j|2j<CR>Gu<C-r>`: Vim [1,0]; sin la guarda, [3,0]).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, tech-debt: el comentario de `noteSaved` todavía decía que un `J` invalida las entradas, y se corrigió. Saltadas: error-handling (el cambio es del motor, sin red ni recargas) y plain-language (no toca lecciones).
+- Issues: Refs #207
+- PR: #466
+- Siguiente: VIM (#207): un `:m` dentro de una línea de `:` con `|` sigue invalidando las entradas (`7G:4j|m0<CR>u<C-r>` sobre «ef», «  c», «ab cd», «e», «e», «ef», «(z»: Vim [0,0], motor [3,0]); anotar sus dos entradas de `do_move`. Después, `:s` y `:>`, y la columna de `<C-r>` tras un `:j` (`3G:1j 3|1j<CR>u<C-r>` sobre «ef», «x y», «  c»: Vim [0,2], motor [0,1]).
