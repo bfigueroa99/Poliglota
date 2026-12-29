@@ -1231,6 +1231,37 @@ describe('borrar, cambiar y copiar', () => {
     }
   });
 
+  it('rehacer un cambio de varias entradas sigue cada una, como u_undoredo, y no compara con el cambio entero (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. `u_undoredo` rehace las entradas de la primera a la última, y una que queda más
+    // arriba que la fila ya elegida decide otra vez: el cursor de antes vuelve si cae en ella o justo al lado; si no, va a
+    // su primera línea que cambia. Antes se comparaba el cursor con el cambio entero, que abarca más.
+    const cases: [string, string, string, Pos][] = [
+      // Una línea de `:` con `|`: cuenta la entrada más alta, no el cambio entero.
+      ['ab cd\nef\n\ngh\nij kl\nm', '5G:5t0|co4<CR>u<C-r>', 'ij kl\nab cd\nef\n\nij kl\ngh\nij kl\nm', [0, 0]],
+      ['b\n  c\nb\n\ne', '2G:3d|.t0<CR>u<C-r>', '\nb\n  c\n\ne', [0, 0]],
+      ['b\nx\na\nb\n\n  c\na', 'jj:.+1t3|4co5<CR>u<C-r>', 'b\nx\na\nb\nb\nb\n\n  c\na', [2, 0]],
+      ['  c\nab cd\ne\n  c\nab cd\nab cd\ne', 'G:1t4|3d<CR>ggu<C-r>', '  c\nab cd\n  c\n  c\nab cd\nab cd\ne', [4, 0]],
+      ['x\nx\nab cd\na', ':1,3t.|.-1co2<CR>ggu<C-r>', 'x\nx\nx\nx\nab cd\nx\nab cd\na', [0, 0]],
+      // Una entrada que solo borra no decide. Pasada la última línea, la fila vuelve a la última y, si queda justo debajo
+      // del cursor de antes, a la de él.
+      ['x\nab cd\ne\na', '3G:2,3co4|1d<CR>u<C-r>', 'ab cd\ne\na\nab cd\ne', [4, 0]],
+      ['x\nab cd\ne\na', '3G:2,3co4|2,3d<CR>u<C-r>', 'x\na\nab cd\ne', [2, 0]],
+      // Una macro con cuenta, `@a@@` o `:g`: cada paso de adentro es una entrada.
+      ['\n\n\n\n', 'ggqa:1,3co3<CR>5GqG2@au<C-r>', '\n\n\n\n\n\n\n\n\n\n\n\n\n', [3, 0]],
+      ['a\ne\ne\n', 'jjqaO<Esc>kddq5G3@aGu<C-r>', '\n\n\n', [1, 0]],
+      ['a\nb\n\ne\na\nx', 'kqa:4co2<CR>q5G2@au<C-r>', 'a\nb\ne\n\ne\n\ne\na\nx', [2, 0]],
+      ['b\nb\nb\ne\ne\nb', 'qaP2Gddqjj3@aggu<C-r>', 'b\ne\nb\ne\nb', [1, 0]],
+      ['  c\ne\na\nab cd\ne\n\na', 'qaO<Esc>2Gddpqjj2@auu<C-r><C-r>', '\n\n  c\ne\na\n\nab cd\ne\n\na', [2, 2]],
+      ['e\nb\ne\ne', 'ggqa:.-1co.-1|.-1t2<CR>Gq@a@@uu<C-r><C-r>', 'e\ne\ne\ne\ne\nb\ne\ne\ne\ne', [2, 0]],
+      ['b\n  c\ne\na\nab cd\n  c', '3Gqa:t0<CR>qqb3G@ayypqgg2@bggu<C-r>', '  c\n  c\ne\ne\n  c\n  c\ne\nb\n  c\ne\na\nab cd\n  c', [0, 2]],
+      ['ab cd\nx\ne\n\nb\ne', '3G:g/e/t0<CR>ggu<C-r>', 'e\ne\nab cd\nx\ne\n\nb\ne', [0, 0]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([JSON.stringify(text), keys, v.text, v.cursor, v.mode]).toEqual([JSON.stringify(text), keys, out, cursor, 'normal']);
+    }
+  });
+
   it('Ctrl-a y Ctrl-x suman y restan', () => {
     expect(run('x = 41;', '<C-a>').text).toBe('x = 42;');
     expect(run('x = 41;', '10<C-x>').text).toBe('x = 31;');

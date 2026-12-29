@@ -139,6 +139,19 @@ interface Snapshot {
   redoRow?: number;
 }
 
+/**
+ * Una entrada de deshacer de Vim (`u_save`), en el orden en que se guardó: su primera fila (`top`), cuántas líneas quedan
+ * ahí después del cambio (`size`, el `newsize`) y cuántas de las primeras quedaron iguales (`same`).
+ */
+interface SavedEntry {
+  top: number;
+  size: number;
+  same: number;
+}
+
+/** Cuántas entradas de un cambio se anotan para `<C-r>`: con más, decide `redoCursor` con el cambio entero. */
+const MAX_ENTRIES = 32;
+
 /** Lo que anota un `:m` para su `<C-r>`: la fila (`redoRow`) y las líneas de antes y de después de mudarlas. */
 interface MoveRedo {
   row: number;
@@ -664,6 +677,27 @@ function replaceChar(key: string, cr: boolean): string {
   return key;
 }
 
+/**
+ * La fila donde `<C-r>` deja el cursor después de rehacer estas entradas, como `u_undoredo` de Vim, que las rehace de la
+ * primera a la última: una entrada más arriba que la fila ya elegida decide otra vez. Si el cursor de antes (`at`) cae en
+ * ella o justo al lado, vuelve ahí; si no, va a su primera línea que cambia, y una que no cambia ninguna (borra líneas, o
+ * pone las mismas) no decide, salvo que sea la última y nadie haya decidido. Al final, la fila queda en el texto (`last`
+ * es la última) y, si cae justo debajo del cursor de antes, vuelve a la de él. `null` si ninguna decidió.
+ */
+function redoEntriesRow(entries: SavedEntry[], at: number, last: number): number | null {
+  let chosen = Infinity;
+  entries.forEach((e, k) => {
+    if (e.top >= chosen) return;
+    if (at >= e.top - 1 && at <= e.top + e.size) chosen = at;
+    else if (e.same < e.size) chosen = e.top + e.same;
+    else if (chosen === Infinity && k === entries.length - 1) chosen = e.top;
+  });
+  if (chosen === Infinity) return null;
+  // Pasada la última línea, Vim la trae a la última antes de mirar si cayó a una fila del cursor de antes.
+  const row = Math.min(chosen, last);
+  return row === at + 1 && row > 0 ? at : row;
+}
+
 export class Vim {
   lines: string[];
   row = 0;
@@ -734,7 +768,7 @@ export class Vim {
    * (unir, borrar o pegar líneas vacías o repetidas), `<C-r>` vuelve al cursor de antes del cambio si cae en ella, como
    * `u_undoredo`. Lo toma el próximo `pushUndo`; `feed` lo olvida si ningún paso lo tomó.
    */
-  private savedFrom: { top: number; end: number; join: number | null } | null = null;
+  private savedFrom: { top: number; end: number; join: number | null; entries: SavedEntry[] | null } | null = null;
   /** Cuántos comandos corrió la línea de `:` en curso (`ex`), separados por `|`. */
   private exRan = 0;
   /** La última sustitución, para `&`, `g&` y `:s` sin patrón. */
@@ -1354,7 +1388,9 @@ export class Vim {
    * las que borra las pierden y las de más abajo se corren.
    */
   private splice(at: number, del: number, ...items: string[]): void {
-    this.noteSaved(at, items.length);
+    let same = 0;
+    while (same < del && same < items.length && this.lines[at + same] === items[same]) same++;
+    this.noteSaved(at, items.length, false, same);
     this.lines.splice(at, del, ...items);
     const kept = at + Math.min(del, items.length);
     this.moveMarks(([r, c]) => (r < kept ? [r, c] : r < at + del ? null : [r + items.length - del, c]), kept);
@@ -1364,13 +1400,17 @@ export class Vim {
    * Anota que el cambio en curso guardó desde la fila `row` (`u_save` de Vim) y que ahí quedaron `size` líneas: queda la
    * más alta, y lo guardado llega hasta la última que alcanzó alguna.
    */
-  private noteSaved(row: number, size: number, join = false): void {
+  private noteSaved(row: number, size: number, join = false, same?: number): void {
     const s = this.savedFrom;
     const j = s?.join ?? null;
+    // Las entradas en orden, solo de lo que pasa por `splice`: lo que guarda otra cosa (un `J`, un `:m`) las invalida.
+    const prev = s ? s.entries : [];
+    const entries = prev && same !== undefined && prev.length < MAX_ENTRIES ? [...prev, { top: row, size, same }] : null;
     this.savedFrom = {
       top: Math.min(s?.top ?? row, row),
       end: Math.max(s?.end ?? row + size, row + size),
       join: join ? Math.min(j ?? row, row) : j,
+      entries,
     };
   }
 
@@ -3508,9 +3548,32 @@ export class Vim {
       this.undoStack.splice(depth);
     } else if (this.undoStack.length > depth + 1) {
       // Juntos, el primer paso ya no es todo el cambio: la fila que guardó para `<C-r>` un `:m` solo no vale (`2@a`).
-      this.undoStack.splice(depth + 1);
-      delete this.undoStack[depth].redoRow;
+      const step = this.undoStack[depth];
+      const joined = this.undoStack.splice(depth + 1);
+      delete step.redoRow;
+      const row = this.entriesRedoRow([step, ...joined]);
+      if (row !== null) step.redoRow = row;
     }
+  }
+
+  /**
+   * La fila de `<C-r>` de un paso que junta varios (`2@a`): cada uno es una entrada de `redoEntriesRow`. Solo con pasos
+   * de una entrada cada uno, que saben dónde guardaron (`from`, `fromSize`); si no, `null` y decide `redoCursor`.
+   */
+  private entriesRedoRow(steps: Snapshot[]): number | null {
+    if (steps.some((s) => s.from === undefined || s.fromSize === undefined || s.redoRow !== undefined)) return null;
+    const entries = steps.map((s, k): SavedEntry => {
+      const top = s.from as number;
+      const size = s.fromSize as number;
+      const before = s.lines;
+      const after = k + 1 < steps.length ? steps[k + 1].lines : this.lines;
+      const old = size - (after.length - before.length);
+      let same = 0;
+      while (same < size && same < old && before[top + same] === after[top + same]) same++;
+      return { top, size, same };
+    });
+    // El cursor de antes es el del primer paso (`uh_cursor`): el de `<C-r>` si es un `:t` (`at`), que `u` deja en otro.
+    return redoEntriesRow(entries, (steps[0].at ?? steps[0].cursor)[0], this.last);
   }
 
   // ── Deshacer ────────────────────────────────────────────────────────────────
@@ -6152,9 +6215,17 @@ export class Vim {
       // Con el cursor de antes de `:m` o `:t` (`at`), Vim va a la primera línea que cambió en cada entrada, aunque otro
       // comando la deje igual a la de al lado: `4G:3t0|s/./Q/<CR>u<C-r>` sobre «Q», «a».. «e» vuelve a la 0. Solo la cima.
       if (step.at && saved) step.from = Math.min(step.from ?? saved.top, saved.top);
-      // Frontera: Vim compara `uh_cursor` solo con la entrada más alta (`[top, top+newsize+1]`), y aquí se compara con el
-      // cambio entero: `5G:5t0|co4<CR>u<C-r>` sobre «ab cd», «ef», «», «gh», «ij kl», «m» da [4,0] y Vim [0,0]. Lo mismo
-      // con una macro con cuenta (`ggqa:1,3co3<CR>5GqG2@au<C-r>` sobre cinco líneas vacías: Vim [3,0]).
+      // Si todo lo guardaron comandos que pasan por `splice` (sin `J` ni `:m`, y nada cambió más arriba sin guardar),
+      // `<C-r>` sigue sus entradas una por una, como Vim, que no compara el cursor de antes con el cambio entero:
+      // `5G:5t0|co4<CR>u<C-r>` sobre «ab cd», «ef», «», «gh», «ij kl», «m» vuelve a la 0, no a la 4.
+      const entries = !first && saved?.join === null && exMove === undefined ? saved.entries : null;
+      if (entries && entries.length > 1) {
+        let changed = 0;
+        while (changed < before.lines.length && before.lines[changed] === this.lines[changed]) changed++;
+        const top = Math.min(...entries.map((e) => e.top));
+        const row = changed >= top ? redoEntriesRow(entries, (step.at ?? step.cursor)[0], this.last) : null;
+        if (row !== null) step.redoRow = row;
+      }
     } else if (first?.from !== undefined) {
       step.from = first.from;
       step.fromSize = first.fromSize;
