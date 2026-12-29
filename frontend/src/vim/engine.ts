@@ -1445,8 +1445,8 @@ export class Vim {
   /**
    * Las entradas, si la que guarda una línea en `row` se junta con una anterior, o `null`. Como `u_savecommon` de Vim: una
    * entrada de una línea no se guarda otra vez si una de las últimas diez ya guardó esa misma línea, y desde ella no
-   * cambió el número de líneas (la última, desde que se guardó: `ue_lcount`). La anterior crece o se achica con este
-   * cambio, y su primera línea queda igual si la vieja es la que pone. `:3s/./Q/|.d` deja una sola entrada, que borra.
+   * cambió el número de líneas (la última, desde que se guardó: `ue_lcount`). La anterior pasa al final y queda del tamaño
+   * que deja este cambio. `:3s/./Q/|.d` deja una sola entrada, que borra.
    */
   private mergeSaved(entries: SavedEntry[], row: number, size: number, del: number, first: string | undefined): SavedEntry[] | null {
     if (del !== 1) return null;
@@ -1456,11 +1456,16 @@ export class Vim {
       if (k === entries.length - 1 ? e.count !== this.lines.length : e.old !== e.size) return null;
       if (e.old > 1 && row >= e.top && row + 1 <= e.top + e.old) return null;
       if (e.old !== 1 || e.top !== row) continue;
-      // La última toma el tamaño de ahora; una más vieja ya tiene su fila de abajo fija (`ue_bot`) y no cambia.
-      const last = k === entries.length - 1;
-      const grown = last ? e.size + size - del : e.size;
-      const kept = last ? (grown > 0 && first === e.orig ? 1 : 0) : e.same;
-      return entries.map((x, i) => (i === k ? { ...x, size: grown, same: kept } : x));
+      // Vim la pasa a ser la última (las que salta no cambian el número de líneas ni la incluyen) y le da el tamaño que
+      // deja este cambio. Su línea cambió si la de ahora no es la que guardó. Si borró, su `ue_lcount` queda el de antes
+      // (`newbot`), y otra no se junta con ella.
+      const merged: SavedEntry = {
+        ...e,
+        size,
+        same: size > 0 && first === e.orig ? 1 : 0,
+        count: size === 0 ? e.count : this.lines.length,
+      };
+      return [...entries.slice(0, k), ...entries.slice(k + 1), merged];
     }
     return null;
   }

@@ -1332,6 +1332,9 @@ describe('borrar, cambiar y copiar', () => {
       ['x\n  c\n\na\na', '1G:.d|1d|2,2co$<CR>Gu<C-r>', '\na\na\na', [0, 0]],
       // Dos `:s` en la misma línea son una entrada: su línea cambió (de «e» a «Q») aunque la segunda la deje igual.
       ['x y\ne\n  c\nx y', '4G:1m3|1s/./Q/|1s/./Q/<CR>u<C-r>', 'Q\n  c\nx y\nx y', [0, 0]],
+      // Con otra en medio, la vieja que se junta pasa a ser la última, del tamaño que deja este cambio.
+      ['e\n(z\ne\na', '3G:4t4|1s/$//|2s/./R/|1s/^/QQ/<CR>u<C-r>', 'QQe\nRz\ne\na\na', [0, 0]],
+      ['e\n(z\ne\na', '3G:4t4|1s/$//|2s/./R/|1d<CR>u<C-r>', 'Rz\ne\na\na', [2, 0]],
     ];
     for (const [text, keys, out, cursor] of cases) {
       const v = run(text, keys);
