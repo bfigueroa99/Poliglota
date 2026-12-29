@@ -3550,17 +3550,19 @@ export class Vim {
       // Juntos, el primer paso ya no es todo el cambio: la fila que guardó para `<C-r>` un `:m` solo no vale (`2@a`).
       const step = this.undoStack[depth];
       const joined = this.undoStack.splice(depth + 1);
+      const moved = step.redoRow !== undefined;
       delete step.redoRow;
-      const row = this.entriesRedoRow([step, ...joined]);
+      const row = this.entriesRedoRow([step, ...joined], moved);
       if (row !== null) step.redoRow = row;
     }
   }
 
   /**
    * La fila de `<C-r>` de un paso que junta varios (`2@a`): cada uno es una entrada de `redoEntriesRow`. Solo con pasos
-   * de una entrada cada uno, que saben dónde guardaron (`from`, `fromSize`); si no, `null` y decide `redoCursor`.
+   * de una entrada cada uno, que saben dónde guardaron (`from`, `fromSize`); si no, `null` y decide `redoCursor`. Si el
+   * primero es un `:m` (`moved`), su primera entrada (`do_move`: donde entran las líneas) solo inserta y decide siempre.
    */
-  private entriesRedoRow(steps: Snapshot[]): number | null {
+  private entriesRedoRow(steps: Snapshot[], moved = false): number | null {
     if (steps.some((s) => s.from === undefined || s.fromSize === undefined || s.redoRow !== undefined)) return null;
     const entries = steps.map((s, k): SavedEntry => {
       const top = s.from as number;
@@ -3570,7 +3572,7 @@ export class Vim {
       const old = size - (after.length - before.length);
       let same = 0;
       while (same < size && same < old && before[top + same] === after[top + same]) same++;
-      return { top, size, same };
+      return { top, size, same: k === 0 && moved ? 0 : same };
     });
     // El cursor de antes es el del primer paso (`uh_cursor`): el de `<C-r>` si es un `:t` (`at`), que `u` deja en otro.
     return redoEntriesRow(entries, (steps[0].at ?? steps[0].cursor)[0], this.last);

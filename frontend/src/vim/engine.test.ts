@@ -1254,6 +1254,9 @@ describe('borrar, cambiar y copiar', () => {
       ['  c\ne\na\nab cd\ne\n\na', 'qaO<Esc>2Gddpqjj2@auu<C-r><C-r>', '\n\n  c\ne\na\n\nab cd\ne\n\na', [2, 2]],
       ['e\nb\ne\ne', 'ggqa:.-1co.-1|.-1t2<CR>Gq@a@@uu<C-r><C-r>', 'e\ne\ne\ne\ne\nb\ne\ne\ne\ne', [2, 0]],
       ['b\n  c\ne\na\nab cd\n  c', '3Gqa:t0<CR>qqb3G@ayypqgg2@bggu<C-r>', '  c\n  c\ne\ne\n  c\n  c\ne\nb\n  c\ne\na\nab cd\n  c', [0, 2]],
+      // Una macro que empieza con `:m`: su primera entrada solo inserta, y decide aunque la línea quede igual.
+      ['ef\nab cd\nx\na\na', 'qa:m0<CR>:s/./Q/<CR>:.t.+1<CR>q3G@a@@u<C-r>', 'Qf\nQf\nQf\nQf\nab cd\nx\na\na', [0, 0]],
+      ['a\nef\n  c\nab cd', 'jqa:m0<CR>dd:.t.+1<CR>q2G@a@@u<C-r>', 'a\na\na\nab cd', [0, 0]],
       ['ab cd\nx\ne\n\nb\ne', '3G:g/e/t0<CR>ggu<C-r>', 'e\ne\nab cd\nx\ne\n\nb\ne', [0, 0]],
     ];
     for (const [text, keys, out, cursor] of cases) {
