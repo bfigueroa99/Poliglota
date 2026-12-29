@@ -4828,3 +4828,21 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #469
 - Siguiente: VIM (#207): un error dentro de un `:normal` que corre un `:g` no corta el de afuera (`:g/o/norm :foo<C-v><CR><CR>` sobre «uno»…«seis»: Vim [0,0], motor [4,0]). Después, `joinspaces` en `J` y `:j` (`J` sobre «a!», «b»: Vim «a!  b») y el cursor de `u` tras `:t` o `:co` hacia `$`.
+
+## Loop 314 · ISSUE · 2026-12-29
+- Qué: un error dentro de un `:normal` (no un pitido) corta el `:g` que lo corre, como `emsg` de Vim con `global_busy`: un `:` que falla, una búsqueda sin resultado, una marca que no está, un registro vacío, `*` sin palabra, `@:`, `@@` o `@.` sin nada. El motor seguía con las demás líneas: `:g/o/norm :foo<C-v><CR><CR>` sobre «uno»…«seis» terminaba en [4,0] y Vim en [0,0].
+  - `errored` anota un mensaje de error; el `:normal` lo pasa a `exFailed` solo dentro de un `:g`.
+  - Lo que hacía falta para no dar casos nuevos distintos: `@` con un registro que nunca se puso falla y corta lo que sigue (`do_execreg`), salvo `"_`; la línea de `:` que escribió el jugador pasa a ser la de `@:` cuando termina otra de adentro, y no queda si corrió `@:`.
+- Por qué: el «Siguiente» del Loop 313 (VIM, #207), su primera parte. El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7222`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `:g/o/norm :foo<C-v><CR><CR>` → `"cursor": [0, 0]`).
+  - Dos pruebas nuevas («un error dentro de un :normal corta el :g…», 17 casos; «@ con un registro que nunca se puso…», 19 casos) fallan con el `engine.ts` de `dev` (`AssertionError`) y pasan con el cambio. `npx vitest run src/vim/`: pasan 4473. Mutaciones: sin el corte del `:g`, sin el fallo de `@` o guardando siempre la línea con `@:`, falla una prueba.
+  - Baterías al azar contra Vim (distintos en dev → arreglados, nuevos): `:g` con `:normal` 2500 (595 → 572, 0); macros, `@:` y `:normal` 2496 (616 → 603, 0).
+  - Puerta: `verificar: VERDE (124 s)` con `PUERTA VERDE · sello guardado`; tras la revisión, `verificar: VERDE (124 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), unos 110 casos propios contra Vim. Encontró una regresión que bloqueaba (`:s/a/Y/<CR>:norm :norm @:…` daba «Yaaaaa», Vim «YYaaaa»: la línea de `@:` cambiaba al empezar la de adentro y no al terminar) y dos huecos (`@.` sin texto no cortaba el `:g`; `@@` sin macro no fallaba, ya en dev): los tres arreglados con su caso en la prueba. Uno menor sin arreglar, ya en dev: `gn` al final de un `:normal` dentro de un `:g`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (la regresión de `@:`); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, ux-copy (nada que cambiar): el cambio no agrega textos que lea el jugador. Saltadas: accessibility (sin pantalla) y query-discipline (sin base de datos).
+- Issues: Refs #207
+- PR: #470
+- Siguiente: VIM (#207): `joinspaces` en `J` y `:j` (`J` sobre «a!», «b»: Vim «a!  b»). Después, `ZZ` dentro de un `:normal` en un `:g` (Vim corta con E32), `gn` al final de un `:normal` en un `:g` y el cursor de `u` tras `:t` o `:co` hacia `$`.

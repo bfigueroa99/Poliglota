@@ -4603,6 +4603,72 @@ describe('línea de comandos', () => {
     }
   });
 
+  it('un error dentro de un :normal corta el :g que lo corre; un pitido no (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. Como `emsg` de Vim con `global_busy`: un mensaje de error (un `:` que falla, una
+    // búsqueda sin resultado, una marca que no está, un registro vacío, `*` sin palabra) corta el `:g` después de esa
+    // línea, también desde un `:normal`. Un pitido (un movimiento que no puede, `@a` sin nada) solo corta las teclas
+    // que siguen en esa línea. Antes, el `:g` seguía con las demás: `:g/o/norm :foo^M` terminaba en la última.
+    const L = 'uno\ndos\ntres\ncuatro\ncinco\nseis';
+    const X = 'unox\ndosx\ntres\ncuatrox\ncincox\nseis';
+    const cases: [string, string, string, Pos][] = [
+      [L, ':g/o/norm :foo<C-v><CR><CR>', L, [0, 0]],
+      [L, ':g/o/norm Ax<C-v><Esc>:foo<C-v><CR>Ay<CR>', 'unox\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      [L, ':g/o/norm /zzz<C-v><CR>Ax<CR>', L, [0, 0]],
+      [L, ':g/o/norm Ax<C-v><Esc>/zzz<C-v><CR><CR>', 'unox\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      [L, ":g/o/norm Ax<C-v><Esc>'a<CR>", 'unox\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      [L, ':g/o/norm Ax<C-v><Esc>ma`b<CR>', 'unox\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      [L, ':g/o/norm Ax<C-v><Esc>"Zp<CR>', 'unox\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      [L, ':g/o/norm Ax<C-v><Esc>":p<CR>', 'unox\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      [L, ':g/o/norm Ax<C-v><Esc>@:<CR>', 'unox\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      [L, ':g/o/norm Ax<C-v><Esc>:1,2g/n/s/n/N/<C-v><CR><CR>', 'unox\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      [L, ':g/o/norm Ax<C-v><Esc>:norm :foo<C-v><C-v><C-v><CR><C-v><CR><CR>', 'unox\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      ['uno\n\ndos\ntres\ncuatro', ':g/^/norm Ax<C-v><Esc>j*<CR>', 'unox\n\ndos\ntres\ncuatro', [1, 0]],
+      // Un pitido o un `:s` sin el patrón (dentro de un `:g` no avisa) no lo cortan.
+      [L, ':g/o/norm 10lAx<CR>', X, [4, 5]],
+      [L, ':g/o/norm Ax<C-v><Esc>:s/zzz/q/<C-v><CR><CR>', X, [4, 5]],
+      [L, ':g/o/norm Ax<C-v><Esc>"Zyy<CR>', X, [4, 5]],
+      [L, ':g/o/norm Ax<C-v><Esc>n<CR>', X, [0, 2]],
+      // Fuera de un `:g`, el error corta solo lo que sigue en su línea, como antes.
+      [L, ':%norm /zzz<C-v><CR>Ax<CR>', L, [5, 0]],
+    ];
+    for (const [text, keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor]).toEqual([keys, want, cursor]);
+    }
+  });
+
+  it('@ con un registro que nunca se puso falla y corta lo que sigue; @: repite la línea que corresponde (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. `do_execreg` de Vim falla sin mensaje con un registro sin poner (no con uno
+    // vacío por `qaq`, ni con `"_`). La línea de `:` que escribió el jugador pasa a ser la de `@:` cuando otra línea de
+    // `:` termina de correr adentro de ella (salvo que esa haya corrido `@:`), y no queda si corrió `@:`. `@@` sin una
+    // macro antes (E748) y `@.` sin nada escrito (E29) son errores: cortan también el `:g`.
+    const cases: [string, string, string, Pos][] = [
+      ['abc', ':norm @aix<CR>', 'abc', [0, 0]],
+      ['abc', 'qbq:norm @bix<CR>', 'xabc', [0, 0]],
+      ['abc', ':norm @_ix<CR>', 'xabc', [0, 0]],
+      ['abc', ':norm @"ix<CR>', 'abc', [0, 0]],
+      ['uno\ndos\ntres\ncuatro\ncinco\nseis', ':g/o/norm Ax<C-v><Esc>@q<CR>', 'unox\ndosx\ntres\ncuatrox\ncincox\nseis', [4, 5]],
+      ['a\nb\nc\nd\ne', ':norm :1d<C-v><CR>@:<CR>', '', [0, 0]],
+      ['a\nb\nc\nd\ne', ':norm :1d<C-v><CR><CR>@:', 'c\nd\ne', [0, 0]],
+      ['a\nb\nc\nd\ne\nf', ':g/^/norm :1d<C-v><CR>@:<CR>', '', [0, 0]],
+      ['aaa\nb', ':s/a/X/<CR>:norm @:<CR>', 'XXa\nb', [0, 0]],
+      ['aaaaaa\nb', ':s/a/X/|norm @:<CR>', 'Xaaaaa\nb', [0, 0]],
+      ['aaaaaa', ':s/a/X/<CR>:norm x@:<CR>@:', 'XXaaa', [0, 0]],
+      ['aaaaaa', ':s/a/X/<CR>:s/a/Y/|norm @:<CR>@:', 'XYXXaa', [0, 0]],
+      ['ab cd\nef\n\na\nef\n  c', 'ma:norm :1d<C-v><CR>@:<CR>u:norm x@:<CR>', '', [0, 0]],
+      ['aaaaaa', ':s/a/Y/<CR>:norm :norm @:<C-v><C-v><C-v><CR><C-v><CR><CR>', 'YYaaaa', [0, 0]],
+      ['aaaaaa\nb', ':s/a/Y/<CR>:g/a/norm :norm @:<C-v><C-v><C-v><CR><C-v><CR><CR>', 'YYaaaa\nb', [1, 0]],
+      ['uno\ndos\ntres\ncuatro\ncinco\nseis', ':g/o/norm @.Ax<CR>', 'uno\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      ['abc def', ':norm @@ix<CR>', 'abc def', [0, 0]],
+      ['uno\ndos\ntres\ncuatro\ncinco\nseis', ':g/o/norm Ax<C-v><Esc>@@<CR>', 'unox\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      ['abcdef', 'qaxq@a@@', 'def', [0, 0]],
+    ];
+    for (const [text, keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor]).toEqual([keys, want, cursor]);
+    }
+  });
+
   it(':g y :v le pasan a :normal los espacios del final, como Vim', () => {
     // Comparado con Vim 9 (`vim -Nu NONE -es`): el espacio del final es parte de lo que se teclea.
     expect(run('a\nb', ':g/a/norm I- <CR>').text).toBe('- a\nb');

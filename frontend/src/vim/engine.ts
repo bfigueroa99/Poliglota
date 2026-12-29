@@ -997,8 +997,15 @@ export class Vim {
   private question: Question | null = null;
   /** Un comando de `:` dio un error: un `:g` se corta ahí, como en Vim (`emsg` con `global_busy`). */
   private exFailed = false;
+  /**
+   * Un comando dio un mensaje de error (`emsg` de Vim), no solo un pitido: una búsqueda sin resultado, una marca que no
+   * está, un registro vacío o un `:` que falla. Dentro de un `:g`, eso corta el `:g` también desde un `:normal`.
+   */
+  private errored = false;
   /** Lo que repite `@:`: la última línea de `:` que escribió el jugador, aunque haya fallado a mitad. */
   private lastCmdline: string[] | undefined;
+  /** La línea de `:` que escribió el jugador y que está corriendo, mientras todavía no es la de `@:`. */
+  private typedRunning: string[] | null = null;
   /** Si el comando de `:` solo hizo sonar la campana: corta la macro, pero no lo que sigue al `|`. */
   private beeped = false;
   /** Desde dónde se anota lo que cambia la línea de `:` que corre: su comienzo, o su último `:u` o `:red`. */
@@ -1997,7 +2004,11 @@ export class Vim {
       }
       case 'n':
       case 'N': {
-        if (!this.lastSearch) return null;
+        // Sin una búsqueda anterior es E35.
+        if (!this.lastSearch) {
+          this.errored = true;
+          return null;
+        }
         const ahead = motion === 'n' ? this.lastSearch.forward : !this.lastSearch.forward;
         this.searchWrapped = false;
         const to = this.repeatSearch(ahead, n);
@@ -2012,7 +2023,11 @@ export class Vim {
         // Como `nv_ident` de Vim: busca la palabra bajo el cursor o la siguiente de la línea y, si no hay, la puntuación.
         // `*` y `#` la buscan entera (`\<` y `\>`), salvo la puntuación. `g*` y `g#`, también dentro de otra palabra.
         const ident = identUnderCursor(L[r], c);
-        if (!ident) return null;
+        // Sin nada que buscar es E348.
+        if (!ident) {
+          this.errored = true;
+          return null;
+        }
         const whole = ident.keyword && motion.length === 1;
         const forward = motion.endsWith('*');
         const pattern = `${whole ? '\\<' : ''}${escapeVimLiteral(L[r].slice(ident.start, ident.end))}${whole ? '\\>' : ''}`;
@@ -2025,7 +2040,11 @@ export class Vim {
       case '`':
       case "'": {
         const m = arg !== undefined ? this.markPos(arg) : null;
-        if (!m || m[0] > this.last) return null;
+        // Una marca que no está (E20) o que quedó después de la última línea (E19).
+        if (!m || m[0] > this.last) {
+          this.errored = true;
+          return null;
+        }
         this.setJump();
         if (motion === "'") return { pos: [m[0], this.fnb(m[0])], type: 'linewise' };
         // Una marca que quedó después del final (se acortó la línea) cae en el último carácter (`check_cursor` de Vim);
@@ -2104,6 +2123,7 @@ export class Vim {
     const matches = spans.map(({ r, s }): Pos => [r, s]);
     if (matches.length === 0) {
       this.message = `Patrón no encontrado: ${pattern}`;
+      this.errored = true;
       this.fail();
       return null;
     }
@@ -3099,6 +3119,7 @@ export class Vim {
     if (!val && reg === '_') return;
     if (!val) {
       this.message = `El registro ${reg} está vacío`;
+      this.errored = true;
       this.fail();
       return;
     }
@@ -3597,11 +3618,26 @@ export class Vim {
   }
 
   private playMacro(reg: string | null, n: number): void {
-    if (!reg) return;
+    // `@@` sin una macro antes es E748: corta lo que sigue y el `:g` de afuera.
+    if (!reg) {
+      this.errored = true;
+      return this.fail();
+    }
     // `@.` corre lo último que se escribió como comandos, como Vim.
     const keys = reg === ':' ? this.lastCmdline : reg === '.' ? (this.lastInserted.length ? this.lastInserted : undefined) : this.registerKeys(reg);
     // `@:` sin una línea de `:` antes es un error (E30): corta la macro o el `:normal` que lo trae.
-    if (reg === ':' && !keys) return this.fail();
+    if (reg === ':' && !keys) {
+      this.errored = true;
+      return this.fail();
+    }
+    if (reg === ':') this.typedRunning = null;
+    // Un registro que nunca se puso falla sin mensaje, como `do_execreg` de Vim: corta lo que sigue en la macro o el
+    // `:normal` (`:norm @aix` no escribe nada), pero no el `:g` de afuera. `"_` se lee vacío y no falla.
+    if (!keys && reg !== '_') {
+      // `@.` sin nada escrito antes es E29, un error que también corta el `:g`.
+      if (reg === '.') this.errored = true;
+      return this.fail();
+    }
     if (!keys || this.depth > 20) return;
     this.lastMacro = reg;
     const start = this.undoStack.length + this.undoShifted;
@@ -5631,6 +5667,7 @@ export class Vim {
     if (!val) {
       if (name !== '_') {
         this.message = `El registro ${name} está vacío`;
+        this.errored = true;
         this.fail();
       }
       this.selectPut();
@@ -5838,6 +5875,7 @@ export class Vim {
       if (val && this.oneBlankLine()) this.keepLine(0, '', this.cursor);
       if (!val) {
         this.message = `El registro ${name} está vacío`;
+        this.errored = true;
         this.fail();
       } else if (linewise && val.block) {
         // Por líneas con un registro de bloque: cada pieza es una línea nueva en lugar de las borradas, como en Vim. Si
@@ -6096,10 +6134,29 @@ export class Vim {
         this.remember(line);
         // Una búsqueda desde el modo visual vuelve a él, con la selección hasta lo encontrado.
         this.closeCmdline();
-        this.runCmdline(line);
+        const typed = line.length > 1 && line[0] === ':' && this.typedCmdline;
+        const outerRunning = this.typedRunning;
+        const mine = [...line, 'CR'];
+        let keep = false;
+        if (typed) this.typedRunning = mine;
+        try {
+          this.runCmdline(line);
+        } finally {
+          if (typed) {
+            keep = this.typedRunning === mine;
+            this.typedRunning = outerRunning;
+          } else if (line[0] === ':' && this.typedRunning) {
+            // Como `do_cmdline` de Vim: la línea que escribió el jugador pasa a ser la de `@:` cuando termina otra línea
+            // de `:` que corrió adentro (de un `:normal` o una macro), salvo que esa haya corrido `@:`. Así
+            // `:norm :1d^M@:` repite la de afuera, y `:norm :norm @:^V^M^M`, la de antes.
+            this.lastCmdline = this.typedRunning;
+            this.typedRunning = null;
+          }
+        }
         // Lo que repite `@:`: la última línea de `:` que se escribió (no una de adentro de otra ni de una macro), aunque
-        // un comando suyo haya fallado, como Vim.
-        if (line.length > 1 && line[0] === ':' && this.typedCmdline) this.lastCmdline = [...line, 'CR'];
+        // un comando suyo haya fallado, como Vim. Una que corrió `@:` no queda (`do_execreg` borra `new_last_cmdline`):
+        // después de `:norm x@:`, `@:` repite la de antes.
+        if (keep) this.lastCmdline = mine;
         return;
       }
       case 'Tab':
@@ -6195,6 +6252,7 @@ export class Vim {
       this.searchOp = null;
       if (!this.readSearch(kind, body)) {
         this.message = 'No hay una búsqueda anterior';
+        this.errored = true;
         this.fail();
         return;
       }
@@ -6474,6 +6532,7 @@ export class Vim {
       rest = next;
     }
     this.failed ||= outer || beeped;
+    if (this.exFailed) this.errored = true;
   }
 
   private exCommand(input: string): void {
@@ -6761,6 +6820,8 @@ export class Vim {
       this.restartEdit = null;
       const top = hasRange ? from : this.row;
       const bottom = hasRange ? to : this.row;
+      const outerErrored = this.errored;
+      this.errored = false;
       for (let r = top; r <= bottom; r++) {
         // Como `ex_normal` de Vim: con rango, cada línea empieza en su columna 0; sin rango, las teclas corren
         // desde donde está el cursor (`lx:norm lx` borra la tercera letra, no la segunda). `:g` siempre pasa el rango.
@@ -6804,8 +6865,10 @@ export class Vim {
         const at = Math.max(0, this.macroCut - this.undoShifted);
         this.exStart = { before: this.undoStack[at] ?? this.snapshot(), depth: at, moved: true };
       } else this.macroCut = cutBefore;
-      // Un `:` de adentro que falla no corta el `:g` de afuera.
-      this.exFailed = false;
+      // Un error de adentro (no un pitido) corta el `:g` de afuera, como `emsg` de Vim con `global_busy`:
+      // `:g/o/norm :foo^M` corre en la primera línea y para. Fuera de un `:g`, no corta nada más.
+      this.exFailed = this.inGlobal && this.errored;
+      this.errored ||= outerErrored;
       return;
     }
     const sort = EX_SORT.exec(rest);
