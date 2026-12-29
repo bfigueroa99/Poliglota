@@ -4568,6 +4568,41 @@ describe('línea de comandos', () => {
     }
   });
 
+  it('un :g dentro de otro mira solo la línea del cursor, como ex_global con global_busy (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. Vim no recorre el texto otra vez: corre el comando en la línea donde está el
+    // `:g` de afuera, si calza, y con un rango que no sea el texto entero da E147 y corta el de afuera. Antes, el de
+    // adentro recorría todo en cada vuelta: `:v/x/d|g/e/t$` copiaba «ef» decenas de veces y con `@:` no terminaba.
+    const T = 'x y\n  c\n\nb\nef\na';
+    const L = 'uno\ndos\ntres\ncuatro\ncinco\nseis';
+    const cases: [string, string, string, Pos][] = [
+      [T, '3G:v/x/d|g/e/t$<CR>', 'x y\nef\nef', [2, 0]],
+      [T, '1G:g/./2,3g/e/s/e/E/<CR>', T, [0, 0]],
+      [T, '1G:g/e/2,3g/e/s/e/E/<CR>', T, [4, 0]],
+      [T, '1G:g/e/%g/e/s/e/E/<CR>', 'x y\n  c\n\nb\nEf\na', [4, 0]],
+      [T, '1G:g/e/1,$g/e/s/e/E/<CR>', 'x y\n  c\n\nb\nEf\na', [4, 0]],
+      [T, '1G:g/e/g!/b/s/^/Q/<CR>', 'x y\n  c\n\nb\nQef\na', [4, 0]],
+      // Lo que sigue al `|` es del `:g` de adentro: si la línea no calza, tampoco corre.
+      [T, '1G:g/e/v/e/s/^/Q/|s/$/W/<CR>', T, [4, 0]],
+      [T, '1G:g/e/g/e/<CR>', T, [4, 0]],
+      [T, '1G:g/e/g/e/d<CR>', 'x y\n  c\n\nb\na', [4, 0]],
+      [L, ':g/o/g/s/d<CR>', 'uno\ntres\ncuatro\ncinco\nseis', [3, 0]],
+      [L, ':g/o/s/o/0/|g/u/t0<CR>', 'cuatr0\nun0\nun0\nd0s\ntres\ncuatr0\ncinc0\nseis', [6, 0]],
+      [L, ':g/./g/c/m0<CR>', 'cinco\ncuatro\nuno\ndos\ntres\nseis', [5, 0]],
+      [L, ':v/z/j|g/s/s/$/!/<CR>', 'uno dos!\ntres cuatro!\ncinco seis!', [2, 0]],
+      [L, ':g/e/v/c/t.<CR>u', L, [2, 0]],
+      [L, ':g/i/.g/i/d<CR>', L, [4, 0]],
+      [L, ':g/a/g/\\n/s/$/;/<CR>', 'uno\ndos\ntres\ncuatro;\ncinco\nseis', [3, 0]],
+      // Con `@:` se repite y termina, como en Vim.
+      [T, '3G:v/x/d|g/e/t$<CR>@:', 'x y\nef\nef', [2, 0]],
+      [L, ':g/./d|g/./t$<CR>', 'dos\ntres\ncuatro\ncinco\nseis\ndos', [5, 0]],
+      [L, ':g/s/g/s/t.<CR>@:', 'uno\ndos\ndos\ndos\ndos\ntres\ntres\ntres\ntres\ncuatro\ncinco\nseis\nseis\nseis\nseis', [14, 0]],
+    ];
+    for (const [text, keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor]).toEqual([keys, want, cursor]);
+    }
+  });
+
   it(':g y :v le pasan a :normal los espacios del final, como Vim', () => {
     // Comparado con Vim 9 (`vim -Nu NONE -es`): el espacio del final es parte de lo que se teclea.
     expect(run('a\nb', ':g/a/norm I- <CR>').text).toBe('- a\nb');

@@ -9,7 +9,7 @@ import { afterSentence, sentenceMotion, sentenceObject } from './sentences';
 import { tagBlock } from './tags';
 import { currentSearch, lastOf, matchSpans } from './gn';
 import { countJoined, joinedRows, substituteJoined } from './multiline';
-import { compilePattern, compileReplacement, type ReplPart, escapeVimLiteral, expandReplacement, nextIndex } from './pattern';
+import { compilePattern, compileReplacement, type CompiledPattern, type ReplPart, escapeVimLiteral, expandReplacement, nextIndex } from './pattern';
 import {
   afterCluster,
   blockSlice,
@@ -6678,6 +6678,19 @@ export class Vim {
       const { pattern, next } = readPattern(glob[3], 0, glob[2]);
       const all = !hasRange;
       const cmd = glob[3].slice(next).replace(/^\s+/, '');
+      // Un `:g` dentro de otro (`:v/x/d|g/e/t$`) mira solo la línea del cursor, como `ex_global` de Vim con
+      // `global_busy`; con un rango que no sea el texto entero es E147, que corta el de afuera. Recorrer todo el texto
+      // en cada vuelta lo hacía crecer sin fin con `@:` y le congelaba la pestaña a quien juega.
+      if (this.inGlobal) {
+        if (hasRange && (from !== 0 || to !== this.last)) {
+          this.message = 'Un :g dentro de otro no lleva rango: mira solo la línea en que está';
+          this.exFailed = true;
+          this.fail();
+          return;
+        }
+        this.globalOne(pattern, cmd, glob[1] !== 'g');
+        return;
+      }
       this.exGlobal = true;
       try {
         this.globalDepth++;
@@ -7275,21 +7288,42 @@ export class Vim {
     return true;
   }
 
-  private global(pattern: string, command: string, invert: boolean, from: number, to: number): void {
+  /** El patrón de un `:g`, que queda como la última búsqueda; `null` si no hay o no se pudo leer. */
+  private globalPattern(pattern: string): { pat: string; compiled: CompiledPattern } | null {
     const pat = pattern || this.lastSearch?.pattern;
-    if (!pat) return;
+    if (!pat) return null;
     const compiled = compilePattern(pat, false);
     if (!compiled) {
       this.message = `Patrón inválido: ${pat}`;
       this.exFailed = true;
       this.fail();
-      return;
+      return null;
     }
     // Queda como la última búsqueda y como el patrón de la última sustitución (`RE_BOTH` de Vim): lo toman `n`, un `//`
     // de adentro y `&`.
     this.lastSearch = { ...this.lastSearch, pattern: pat, forward: this.lastSearch?.forward ?? true };
     if (pattern !== '') this.remember('\0' + pattern);
     if (this.lastSub) this.lastSub = { ...this.lastSub, pattern: pat };
+    return { pat, compiled };
+  }
+
+  /** Un `:g` dentro de otro: corre el comando en la línea del cursor si calza, como `global_exe_one` de Vim. */
+  private globalOne(pattern: string, command: string, invert: boolean): void {
+    const found = this.globalPattern(pattern);
+    if (!found) return;
+    const { pat, compiled } = found;
+    const row = this.row;
+    const match = compiled.joined ? joinedRows(this.lines, compilePattern(pat)!.regex).has(row) : compiled.regex.test(this.lines[row]);
+    if (match === invert) return;
+    this.setCursor([row, 0]);
+    if (command.trim() === '') this.setCursor([row, this.fnb(row)]);
+    else this.ex(command);
+  }
+
+  private global(pattern: string, command: string, invert: boolean, from: number, to: number): void {
+    const found = this.globalPattern(pattern);
+    if (!found) return;
+    const { pat, compiled } = found;
     const rows: number[] = [];
     const joined = compiled.joined ? joinedRows(this.lines, compilePattern(pat)!.regex) : null;
     for (let r = from; r <= to; r++) if ((joined ? joined.has(r) : compiled.regex.test(this.lines[r])) !== invert) rows.push(r);
