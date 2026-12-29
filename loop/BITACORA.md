@@ -4811,3 +4811,20 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #468
 - Siguiente: VIM (#207): el cuelgue de `3G:v/x/d|g/e/t$<CR>@:` sobre «x y», «  c», «», «b», «ef», «a» (Vim: «x y», «ef», «ef», [2,0]), que también le congelaría la pestaña a quien juega. Después, el cursor de `u` tras `:t` o `:co` hacia `$` (`1G:co2<CR>uu` sobre «ab cd», «(z»: Vim [0,0], motor [1,0]) y `:>`, `:<`, `:pu` sin `old`.
+
+## Loop 313 · ISSUE · 2026-12-29
+- Qué: un `:g` dentro de otro (`:v/x/d|g/e/t$`, `:g/e/g!/b/…`) mira solo la línea del cursor, como `ex_global` de Vim 9.1 con `global_busy` (`global_exe_one`): corre su comando ahí si calza; con un rango que no sea el texto entero da E147 y corta el de afuera. Antes recorría el texto entero en cada vuelta: `3G:v/x/d|g/e/t$<CR>` copiaba «ef» decenas de veces y con `@:` no terminaba, lo que le congelaba la pestaña a quien juega.
+  - `globalPattern` reúne lo que el `:g` hace con su patrón (última búsqueda, historial, patrón de `:s`), y `globalOne` corre la versión anidada. El de adentro ya no pone `inGlobal` en falso al salir.
+- Por qué: el «Siguiente» del Loop 312 (VIM, #207), su primera parte (el cuelgue). El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7221`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `3G:v/x/d|g/e/t$<CR>@:` → `"texto": "x y\nef\nef"`, `"cursor": [2, 0]`).
+  - La prueba nueva («un :g dentro de otro mira solo la línea del cursor…», 19 casos) falla con el `engine.ts` de `dev` (`AssertionError` en el primer caso) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4471. Mutación: sin la guarda del rango (E147), falla.
+  - Batería al azar contra Vim (2500 casos: dos `:g` con `|`, uno dentro de otro, con rango; después `@:`, `u`, `<C-r>`), sin los de `>` (Vim usa tabs): 2162 casos, distintos en dev → rama 897 → 41, 856 arreglados, 0 nuevos; los 77 que no terminaban en dev (tope de 3000 líneas en `splice`) terminan. Los 41 que siguen son de antes: 34 del cursor de `u` tras un `:g`, 6 de `joinspaces` (`:j` tras `!`) y 1 del texto que queda vacío.
+  - Puerta: `verificar: VERDE (177 s)` con `PUERTA VERDE · sello guardado`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con unos 110 casos propios contra Vim. Sin hallazgos que bloqueen. Tres menores, sin arreglar: un error dentro de un `:normal` no corta el `:g` de afuera (ya en dev, también con E147 por `:normal`); el historial de búsqueda tras un `:g` no sigue el orden de Vim (ya en dev); un patrón de varias líneas en el `:g` de adentro recorre el texto en cada vuelta (cuadrático, no se nota con los textos del juego).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, testing-strategy (sirvió): la batería se armó por formas del comando y por lo que viene después, y se comparó con dev con un tope para que el cuelgue no congele la prueba. Saltadas: auth-and-authorization (sin cuentas) y product-lens (no toca lecciones).
+- Issues: Refs #207
+- PR: #469
+- Siguiente: VIM (#207): un error dentro de un `:normal` que corre un `:g` no corta el de afuera (`:g/o/norm :foo<C-v><CR><CR>` sobre «uno»…«seis»: Vim [0,0], motor [4,0]). Después, `joinspaces` en `J` y `:j` (`J` sobre «a!», «b»: Vim «a!  b») y el cursor de `u` tras `:t` o `:co` hacia `$`.
