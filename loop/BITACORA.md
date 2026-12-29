@@ -4773,3 +4773,22 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #466
 - Siguiente: VIM (#207): un `:m` dentro de una línea de `:` con `|` sigue invalidando las entradas (`7G:4j|m0<CR>u<C-r>` sobre «ef», «  c», «ab cd», «e», «e», «ef», «(z»: Vim [0,0], motor [3,0]); anotar sus dos entradas de `do_move`. Después, `:s` y `:>`, y la columna de `<C-r>` tras un `:j` (`3G:1j 3|1j<CR>u<C-r>` sobre «ef», «x y», «  c»: Vim [0,2], motor [0,1]).
+
+## Loop 311 · ISSUE · 2026-12-29
+- Qué: `<C-r>` después de una línea de `:` con `|` que trae un `:m` sigue sus dos entradas, como `do_move` de Vim 9.1: primero donde entran las líneas (ninguna vieja, `n` nuevas), después de donde salen (`newsize` 0). Antes, un `:m` hacía que `<C-r>` comparara el cursor de antes con el cambio entero: `7G:4j|m0<CR>u<C-r>` sobre «ef», «  c», «ab cd», «e», «e», «ef», «(z» daba [3,0] y Vim da [0,0].
+  - `moveLines` anota las dos entradas; hacia abajo solo las suma, sin correr el rango del paso (`noteSaved(…, range)`), y `runEx` ya no exige que no haya `:m` para seguirlas.
+  - La regla de `u_savecommon`: una entrada de una línea no se guarda otra vez si una de las diez anteriores ya guardó esa fila y el número de líneas no cambió desde entonces (la última, desde que se guardó). La vieja pasa a ser la última, del tamaño que deja el cambio (`mergeSaved`). `:3s/./Q/|.d` deja una sola entrada, que borra y no decide.
+- Por qué: el «Siguiente» del Loop 310 (VIM, #207), su primera parte (`:m`). El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7218`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `7G:4j|m0<CR>u<C-r>` → `"cursor": [0, 0]`).
+  - Las dos pruebas nuevas («rehacer una línea de : con un :m sigue sus dos entradas», 14 casos; «una entrada de una línea en la fila que otra ya guardó se junta con ella», 9 casos) fallan con el `engine.ts` de `dev` (`AssertionError`) y pasan con el cambio. `npx vitest run src/vim/`: pasan 4469.
+  - Mutaciones: sin la unión, sin mirar el número de líneas o dando la línea por igual, falla la prueba. Cambiar la fila de la segunda entrada de un `:m` hacia arriba es equivalente: nunca decide, queda bajo la que eligió la primera.
+  - Baterías al azar contra Vim (distintos en dev → rama, arreglados, nuevos): líneas con `:m` y `|` más mezcla y sin `:m`, 6500 (730 → 68, 662, 0); macros con `:m`, 2000 (94 → 89, 5, 0); las de la revisión, 4000 (754 → 44, 710, 0), 6000 (859 → 409, 450, 0) y 3456 (600 → 252, 348, 0).
+  - Puerta: `verificar: VERDE (132 s)` con `PUERTA VERDE · sello guardado`; tras la revisión, `verificar: VERDE (125 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con seis baterías propias (23 456 casos). Encontró 12 regresiones de un patrón, arregladas y con dos casos en la prueba: al juntar con una entrada que no es la última, Vim la mueve al final y le da el tamaño nuevo; conservar su lugar y su `same` daba otra fila (`3G:4t4|1s/$//|2s/./R/|1s/^/QQ/<CR>u<C-r>`: Vim [0,0], rama [2,0]). Anotó aparte que el cursor de `u` tras `:.m0|+1m-1` sale mal también en `dev` (Vim [2,0], motor [5,2]).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, ninguna calzó. Saltadas: postgres-patterns (el cambio es del motor, sin base de datos), design-critique y accessibility-engineering (no toca pantallas).
+- Issues: Refs #207
+- PR: #467
+- Siguiente: VIM (#207): el cursor de `u` después de dos `:m` en una línea con `|` (`6G:.m0|+1m-1<CR>u` sobre «ab cd», «ef», «», «a», «ef», «  c»: Vim [2,0], motor [5,2]). Después, la columna de `<C-r>` tras un `:j` (`3G:1j 3|1j<CR>u<C-r>` sobre «ef», «x y», «  c»: Vim [0,2], motor [0,1]) y `:>`.
