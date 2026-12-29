@@ -4640,7 +4640,8 @@ describe('línea de comandos', () => {
   it('@ con un registro que nunca se puso falla y corta lo que sigue; @: repite la línea que corresponde (#207)', () => {
     // Lo esperado sale de `loop.py vim`. `do_execreg` de Vim falla sin mensaje con un registro sin poner (no con uno
     // vacío por `qaq`, ni con `"_`). La línea de `:` que escribió el jugador pasa a ser la de `@:` cuando otra línea de
-    // `:` empieza a correr adentro de ella, y no queda si corrió `@:`.
+    // `:` termina de correr adentro de ella (salvo que esa haya corrido `@:`), y no queda si corrió `@:`. `@@` sin una
+    // macro antes (E748) y `@.` sin nada escrito (E29) son errores: cortan también el `:g`.
     const cases: [string, string, string, Pos][] = [
       ['abc', ':norm @aix<CR>', 'abc', [0, 0]],
       ['abc', 'qbq:norm @bix<CR>', 'xabc', [0, 0]],
@@ -4655,6 +4656,12 @@ describe('línea de comandos', () => {
       ['aaaaaa', ':s/a/X/<CR>:norm x@:<CR>@:', 'XXaaa', [0, 0]],
       ['aaaaaa', ':s/a/X/<CR>:s/a/Y/|norm @:<CR>@:', 'XYXXaa', [0, 0]],
       ['ab cd\nef\n\na\nef\n  c', 'ma:norm :1d<C-v><CR>@:<CR>u:norm x@:<CR>', '', [0, 0]],
+      ['aaaaaa', ':s/a/Y/<CR>:norm :norm @:<C-v><C-v><C-v><CR><C-v><CR><CR>', 'YYaaaa', [0, 0]],
+      ['aaaaaa\nb', ':s/a/Y/<CR>:g/a/norm :norm @:<C-v><C-v><C-v><CR><C-v><CR><CR>', 'YYaaaa\nb', [1, 0]],
+      ['uno\ndos\ntres\ncuatro\ncinco\nseis', ':g/o/norm @.Ax<CR>', 'uno\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      ['abc def', ':norm @@ix<CR>', 'abc def', [0, 0]],
+      ['uno\ndos\ntres\ncuatro\ncinco\nseis', ':g/o/norm Ax<C-v><Esc>@@<CR>', 'unox\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      ['abcdef', 'qaxq@a@@', 'def', [0, 0]],
     ];
     for (const [text, keys, want, cursor] of cases) {
       const v = run(text, keys);

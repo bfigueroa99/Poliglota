@@ -3618,7 +3618,11 @@ export class Vim {
   }
 
   private playMacro(reg: string | null, n: number): void {
-    if (!reg) return;
+    // `@@` sin una macro antes es E748: corta lo que sigue y el `:g` de afuera.
+    if (!reg) {
+      this.errored = true;
+      return this.fail();
+    }
     // `@.` corre lo último que se escribió como comandos, como Vim.
     const keys = reg === ':' ? this.lastCmdline : reg === '.' ? (this.lastInserted.length ? this.lastInserted : undefined) : this.registerKeys(reg);
     // `@:` sin una línea de `:` antes es un error (E30): corta la macro o el `:normal` que lo trae.
@@ -3629,7 +3633,11 @@ export class Vim {
     if (reg === ':') this.typedRunning = null;
     // Un registro que nunca se puso falla sin mensaje, como `do_execreg` de Vim: corta lo que sigue en la macro o el
     // `:normal` (`:norm @aix` no escribe nada), pero no el `:g` de afuera. `"_` se lee vacío y no falla.
-    if (!keys && reg !== '_') return this.fail();
+    if (!keys && reg !== '_') {
+      // `@.` sin nada escrito antes es E29, un error que también corta el `:g`.
+      if (reg === '.') this.errored = true;
+      return this.fail();
+    }
     if (!keys || this.depth > 20) return;
     this.lastMacro = reg;
     const start = this.undoStack.length + this.undoShifted;
@@ -6127,12 +6135,6 @@ export class Vim {
         // Una búsqueda desde el modo visual vuelve a él, con la selección hasta lo encontrado.
         this.closeCmdline();
         const typed = line.length > 1 && line[0] === ':' && this.typedCmdline;
-        // Como `do_cmdline` de Vim: la línea que escribió el jugador pasa a ser la de `@:` cuando otra línea de `:`
-        // empieza a correr adentro (de un `:normal` o una macro), no antes. Así `:norm :1d^M@:` repite la de afuera.
-        if (line[0] === ':' && !typed && this.typedRunning) {
-          this.lastCmdline = this.typedRunning;
-          this.typedRunning = null;
-        }
         const outerRunning = this.typedRunning;
         const mine = [...line, 'CR'];
         let keep = false;
@@ -6143,6 +6145,12 @@ export class Vim {
           if (typed) {
             keep = this.typedRunning === mine;
             this.typedRunning = outerRunning;
+          } else if (line[0] === ':' && this.typedRunning) {
+            // Como `do_cmdline` de Vim: la línea que escribió el jugador pasa a ser la de `@:` cuando termina otra línea
+            // de `:` que corrió adentro (de un `:normal` o una macro), salvo que esa haya corrido `@:`. Así
+            // `:norm :1d^M@:` repite la de afuera, y `:norm :norm @:^V^M^M`, la de antes.
+            this.lastCmdline = this.typedRunning;
+            this.typedRunning = null;
           }
         }
         // Lo que repite `@:`: la última línea de `:` que se escribió (no una de adentro de otra ni de una macro), aunque
