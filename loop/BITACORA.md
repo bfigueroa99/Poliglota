@@ -4719,3 +4719,22 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #463
 - Siguiente: VIM (#207): guardar el `newsize` de la entrada más alta del paso, para que `<C-r>` compare el `uh_cursor` solo con ella (`5G:5t0|co4<CR>u<C-r>` sobre «ab cd», «ef», «», «gh», «ij kl», «m»: Vim [0,0]; `ggqa:1,3co3<CR>5GqG2@au<C-r>` sobre cinco líneas vacías: Vim [3,0]). Después, las dos entradas de `u_save` de `do_move` (`G:1m3<CR>u<C-r>` sobre «a», «», «b», «», «c», «»: Vim [3,0]).
+## Loop 308 · ISSUE · 2026-12-29
+- Qué: `<C-r>` después de un `:m` vuelve a la línea que elige Vim. `do_move` guarda dos entradas de deshacer, primero donde entran las líneas (`u_save(dest, dest + 1)`) y después de donde salen, y `u_undoredo` las rehace en ese orden: el cursor de antes vuelve si cae en las que entran o al lado (hacia abajo, también en la primera que sale o la de encima); si no, va a la primera que entró, contada antes de borrar las de origen. El motor iba a la primera línea que cambió del texto entero: `G:1m3<CR>u<C-r>` sobre «a», «», «b», «», «c», «» daba [0,0] y Vim da [3,0].
+  - El `:m` calcula esa fila (`moveRedoRow`) y el paso la lleva (`Snapshot.redoRow`) solo si ese `:m` es todo el cambio neto de la línea de `:` (`exMove`, con las líneas de antes y de después).
+  - Con destino `$`, Vim trae la fila a la última antes de mirar si cayó a una de distancia del cursor de antes (`2G:1,2m3<CR>u<C-r>` sobre «», «x», «x»: Vim [1,0]).
+- Por qué: el «Siguiente» del Loop 307 (VIM, #207), su segunda parte (las dos entradas de `u_save` de `do_move`). El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7215`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `G:1m3<CR>u<C-r>` → `"cursor": [3, 0]`).
+  - La prueba nueva («rehacer un :m vuelve a la línea que elige Vim con las dos entradas de do_move», 18 casos) falla con el `engine.ts` de `dev` (`AssertionError` en el primer caso) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4465.
+  - Baterías al azar contra Vim: 1500 `:m` solos (diferencias de 306 a 0), 96 `:m$` dirigidos (0), 2000 mezclados (`:m` con `|`, `:g`, `:normal`, macros, `:t`: de 434 a 285, 149 arregladas, ninguna nueva) y, tras la revisión, 1500 de macros con cuenta, `@:` y `:normal` (de 389 a 221, 168 arregladas, ninguna nueva).
+  - Puerta: `verificar: VERDE (176 s)` con `PUERTA VERDE · sello guardado`; tras la revisión, `verificar: VERDE (173 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con cinco baterías propias (12 674 casos). Encontró dos regresiones frente a `dev`, arregladas y con sus casos en la prueba:
+  - Una macro con cuenta, `@:` o `@a@@` junta sus pasos en el primero, que conservaba el `redoRow` del primer `:m` (`2Gqa:.-1m.+1<CR>q2@au<C-r>`: Vim [2,0], rama [4,0]). `executeMacro` lo borra al juntar.
+  - Otro comando después del `:m` en la misma línea puede guardar deshacer sin cambiar el texto (`j:1m3|norm x<CR>u<C-r>`: Vim [1,0], rama [3,0]). Ahora cualquier comando que siga al `:m`, o un `:normal` que dejó pasos, le quita la fila.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, typescript-patterns: la forma anónima del `:m` anotado, repetida, pasó a la interfaz `MoveRedo`. Saltadas: idempotency-and-side-effects (el cambio es del motor, sin progreso ni rachas) y teach (no toca lecciones).
+- Issues: Refs #207
+- PR: #464
+- Siguiente: VIM (#207): guardar el `newsize` de la entrada más alta del paso, para que `<C-r>` compare el `uh_cursor` solo con ella (`5G:5t0|co4<CR>u<C-r>` sobre «ab cd», «ef», «», «gh», «ij kl», «m»: Vim [0,0]; `ggqa:1,3co3<CR>5GqG2@au<C-r>` sobre cinco líneas vacías: Vim [3,0]). Lo mismo para un `:m` dentro de un paso que junta varios (`2Gqa:.-1m.+1<CR>q2@au<C-r>` ya coincide, pero por la regla vieja).

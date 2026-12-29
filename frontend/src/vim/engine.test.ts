@@ -1194,6 +1194,43 @@ describe('borrar, cambiar y copiar', () => {
     }
   });
 
+  it('rehacer un :m vuelve a la línea que elige Vim con las dos entradas de do_move (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. `do_move` guarda primero donde entran las líneas (`u_save(dest, dest + 1)`) y
+    // después de donde salen, y `<C-r>` las rehace en ese orden: el cursor de antes vuelve si cae en las que entran o al
+    // lado (o, hacia abajo, en la primera que sale o la de encima); si no, va a la primera que entró, contada antes de
+    // borrar las de origen. Antes se iba a la primera línea que cambió del texto entero.
+    const cases: [string, string, string, Pos][] = [
+      // Hacia abajo: la fila del destino, aunque ahí ya esté otra línea.
+      ['a\n\nb\n\nc\n', 'G:1m3<CR>u<C-r>', '\nb\na\n\nc\n', [3, 0]],
+      ['\na\ne\n  c\nx\n', '3G:1m5<CR>Gu<C-r>', 'a\ne\n  c\nx\n\n', [5, 0]],
+      // Hacia arriba: la primera que entró, aunque el cursor de antes quedara en las líneas que cambiaron.
+      ['a\ne\nx\ne', '3Gw:3m0<CR>Gu<C-r>', 'x\na\ne\ne', [0, 0]],
+      ['\n  c\n\ne', '4G:4m1<CR>Gu<C-r>', '\ne\n  c\n', [1, 0]],
+      ['x\na\ne\nb', '4G$:4m0<CR>ku<C-r>', 'b\nx\na\ne', [0, 0]],
+      ['\ne\nx\n  c\na\n\nb', '6G:7m2<CR>ggu<C-r>', '\ne\nb\nx\n  c\na\n', [2, 0]],
+      ['a\nb\nc\nd\ne\nf', '5G:2m0<CR>u<C-r>', 'b\na\nc\nd\ne\nf', [0, 0]],
+      // Al final (`$`), la primera que entró queda pasada la última: Vim la trae a la última y, si cae a una fila del
+      // cursor de antes, vuelve a la de él.
+      ['\nx\nx', '2G:1,2m3<CR>u<C-r>', 'x\n\nx', [1, 0]],
+      ['b\nb\nb\n  c\n  c\n\n', '2G:5m7<CR>j2u2<C-r>', 'b\nb\nb\n  c\n\n\n  c', [6, 2]],
+      ['x\na\n  c\n\na', '1Gw:1,3m5<CR>gguu<C-r>', '\na\nx\na\n  c', [4, 2]],
+      ['a\nb\nc\nd\ne\nf', '3G:1m$<CR>u<C-r>', 'b\nc\nd\ne\nf\na', [5, 0]],
+      // Con el cursor llevado por un rango sin cambio antes del `:m`, cuenta ese (`uh_cursor` es el del `u_save`).
+      ['a\nb\nc\nd\ne\nf', ':5|1m3<CR>u<C-r>', 'b\nc\na\nd\ne\nf', [4, 0]],
+      // Si el paso junta más que ese `:m` (una macro con cuenta, `@:`, otro comando que guarda después), decide como antes.
+      ['e\ne\n\nx\n  c', '2Gqa:.-1m.+1<CR>q2@au<C-r>', 'e\ne\n\n  c\nx', [2, 0]],
+      ['e\n  c\nx\n\na\n  c', '2Gqa:1m.+1<CR>xq2@au<C-r>', '\n\n  \na\n\n  c', [2, 0]],
+      ['a\n\na\na\nx', ':.-1m.+1<CR>2@:u<C-r>.', 'a\n\na\na\nx', [1, 0]],
+      ['b\na\ne\nx\ne\n\nb', 'qa:.-1m5<CR>:.+1m2<CR>q@a@@u<C-r>', 'a\nb\ne\nx\ne\n\nb', [2, 0]],
+      ['\n\n  c\na\nab cd\ne', 'j:1m3|norm x<CR>u<C-r>', '\n  c\n\na\nab cd\ne', [1, 0]],
+      ['a\nb\nc\nd\ne\nf', 'gg:5m$|1t0|1d<CR>u<C-r>', 'a\nb\nc\nd\nf\ne', [0, 0]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([JSON.stringify(text), keys, v.text, v.cursor, v.mode]).toEqual([JSON.stringify(text), keys, out, cursor, 'normal']);
+    }
+  });
+
   it('Ctrl-a y Ctrl-x suman y restan', () => {
     expect(run('x = 41;', '<C-a>').text).toBe('x = 42;');
     expect(run('x = 41;', '10<C-x>').text).toBe('x = 31;');
