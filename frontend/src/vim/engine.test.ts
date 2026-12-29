@@ -1283,6 +1283,8 @@ describe('borrar, cambiar y copiar', () => {
       ['ef\ne\nb\ne\nx\ne', '5G:.co2|6j 3<CR>u<C-r>', 'ef\ne\nx\nb\ne\nx e', [2, 0]],
       // Unir líneas vacías deja la línea igual: la entrada del `J` no cambia ninguna y no decide.
       ['ab cd\n\n\n', '3G:co4|2j 3<CR>u<C-r>', 'ab cd\n\n', [2, 0]],
+      // Un `:j` de más de 32 líneas sigue siendo una entrada: si cada línea que une sumara la suya, pasarían el tope.
+      ['  c\n\nb\na\nab cd\n\na\nb\nb\nx\na\na\nx\na\n\nb\n  c\ne\nx\nx\nb\ne\na\nx\n  c\nb\nb\nb\nx\nx\nb\nx\na\n\nx\nab cd\ne\nb', '38G:5,38j|2j<CR>Gu<C-r>', '  c\nb\na\nab cd a b b x a a x a b c e x x b e a x c b b b x x b x a x ab cd e b', [1, 0]],
     ];
     for (const [text, keys, out, cursor] of cases) {
       const v = run(text, keys);
