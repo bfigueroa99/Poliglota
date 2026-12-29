@@ -3506,7 +3506,11 @@ export class Vim {
     if (this.inserting && this.pendingUndo) {
       this.pendingUndo = this.undoStack[depth];
       this.undoStack.splice(depth);
-    } else this.undoStack.splice(depth + 1);
+    } else if (this.undoStack.length > depth + 1) {
+      // Juntos, el primer paso ya no es todo el cambio: la fila que guardó para `<C-r>` un `:m` solo no vale (`2@a`).
+      this.undoStack.splice(depth + 1);
+      delete this.undoStack[depth].redoRow;
+    }
   }
 
   // ── Deshacer ────────────────────────────────────────────────────────────────
@@ -6156,7 +6160,7 @@ export class Vim {
       step.fromSize = first.fromSize;
     }
     // Un `:m` que es todo el cambio de la línea sabe dónde lo deja `<C-r>`.
-    if (exMove && sameLines(exMove.pre, before.lines) && sameLines(exMove.post, this.lines)) step.redoRow = exMove.row;
+    if (!first && exMove && sameLines(exMove.pre, before.lines) && sameLines(exMove.post, this.lines)) step.redoRow = exMove.row;
     if (!sameLines(before.lines, this.lines)) this.pushUndo(step);
     // Cambiar algo por lo mismo (`:s/a/a/`, `:sort` de lo que ya estaba en orden) también deja su paso.
     else if (at) this.pushUndo(step);
@@ -6271,6 +6275,9 @@ export class Vim {
     let step = first;
     while ((step || rest !== null) && !this.failed && !this.exFailed) {
       let next = rest;
+      // Otro comando después de un `:m` puede guardar deshacer sin cambiar el texto (`:1m3|norm x` en una línea vacía), y
+      // en Vim esa entrada también cuenta para `<C-r>`: el `:m` ya no es todo el paso.
+      if (this.exMove) this.exMove = null;
       this.exRan++;
       if (step) {
         step();

@@ -1217,6 +1217,13 @@ describe('borrar, cambiar y copiar', () => {
       ['a\nb\nc\nd\ne\nf', '3G:1m$<CR>u<C-r>', 'b\nc\nd\ne\nf\na', [5, 0]],
       // Con el cursor llevado por un rango sin cambio antes del `:m`, cuenta ese (`uh_cursor` es el del `u_save`).
       ['a\nb\nc\nd\ne\nf', ':5|1m3<CR>u<C-r>', 'b\nc\na\nd\ne\nf', [4, 0]],
+      // Si el paso junta más que ese `:m` (una macro con cuenta, `@:`, otro comando que guarda después), decide como antes.
+      ['e\ne\n\nx\n  c', '2Gqa:.-1m.+1<CR>q2@au<C-r>', 'e\ne\n\n  c\nx', [2, 0]],
+      ['e\n  c\nx\n\na\n  c', '2Gqa:1m.+1<CR>xq2@au<C-r>', '\n\n  \na\n\n  c', [2, 0]],
+      ['a\n\na\na\nx', ':.-1m.+1<CR>2@:u<C-r>.', 'a\n\na\na\nx', [1, 0]],
+      ['b\na\ne\nx\ne\n\nb', 'qa:.-1m5<CR>:.+1m2<CR>q@a@@u<C-r>', 'a\nb\ne\nx\ne\n\nb', [2, 0]],
+      ['\n\n  c\na\nab cd\ne', 'j:1m3|norm x<CR>u<C-r>', '\n  c\n\na\nab cd\ne', [1, 0]],
+      ['a\nb\nc\nd\ne\nf', 'gg:5m$|1t0|1d<CR>u<C-r>', 'a\nb\nc\nd\nf\ne', [0, 0]],
     ];
     for (const [text, keys, out, cursor] of cases) {
       const v = run(text, keys);
