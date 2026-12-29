@@ -132,6 +132,18 @@ interface Snapshot {
    * dónde lo deja `u` (`exUndoAt`), pero `<C-r>` decide con este (`G:1,2m4<CR>ggu<C-r>` sobre cinco líneas vuelve a la 4).
    */
   at?: Pos;
+  /**
+   * La fila donde `<C-r>` deja el cursor, cuando el comando la sabe de antemano: un `:m` solo, que Vim guarda en dos
+   * entradas (`do_move`: primero donde entran las líneas, después de donde salen) y rehace en ese orden.
+   */
+  redoRow?: number;
+}
+
+/** Lo que anota un `:m` para su `<C-r>`: la fila (`redoRow`) y las líneas de antes y de después de mudarlas. */
+interface MoveRedo {
+  row: number;
+  pre: string[];
+  post: string[];
 }
 
 /** Un paso de rehacer: el texto que vuelve y el paso de deshacer de donde salió, con el cursor de antes del cambio. */
@@ -711,6 +723,11 @@ export class Vim {
    * `:` llevan el cursor a su rango antes de guardar (`:d`, `:j`, `:s`, `:>`), y ahí los dos son el mismo.
    */
   private exRedoAt: Pos | null = null;
+  /**
+   * La fila de `<C-r>` del primer `:m` de la línea de `:` en curso, con las líneas de antes y de después de mudarlas.
+   * `runEx` la da al paso solo si ese `:m` es todo el cambio (ver `moveRedoRow`); `null` después de un segundo `:m`.
+   */
+  private exMove: MoveRedo | null | undefined = undefined;
   /**
    * La primera línea que guardó el cambio en curso para su paso de deshacer (`u_save` de Vim desde ahí): la del `J`, la
    * primera que borra o agrega un `dd`, `o`, `p`, `:d`, `:t` o un Enter, y la más alta que toca `:m`. Aunque quede igual
@@ -3620,8 +3637,22 @@ export class Vim {
     this.lines = [...s.lines];
     this.emptyBuf = s.empty === true;
     this.restoreMarks(before, s.marks);
-    this.setCursor(this.redoCursor(before, s.undone.at ?? s.undone.cursor, s.undone.from, s.undone.fromSize));
+    const at = s.undone.at ?? s.undone.cursor;
+    this.setCursor(
+      s.undone.redoRow !== undefined
+        ? this.redoRowCursor(at, s.undone.redoRow)
+        : this.redoCursor(before, at, s.undone.from, s.undone.fromSize),
+    );
     this.markMacroCut();
+  }
+
+  /**
+   * El cursor de `<C-r>` en la fila que el paso ya sabe (`redoRow`): con la columna de antes si es la suya, y si no, en
+   * el primer carácter que no es blanco.
+   */
+  private redoRowCursor(at: Pos, row: number): Pos {
+    const r = Math.min(row, this.lines.length - 1);
+    return [r, at[0] === r ? at[1] : firstNonBlank(this.lines[r])];
   }
 
   /**
@@ -6052,8 +6083,10 @@ export class Vim {
     this.exStart = { before, depth, moved: false };
     const outerExUndoAt = this.exUndoAt;
     const outerExRedoAt = this.exRedoAt;
+    const outerExMove = this.exMove;
     this.exUndoAt = null;
     this.exRedoAt = null;
+    this.exMove = undefined;
     const outerRan = this.exRan;
     this.exRan = 0;
     const outerCut = this.macroCut;
@@ -6071,8 +6104,10 @@ export class Vim {
     this.macroCut = cut ?? outerCut;
     const exUndoAt = this.exUndoAt;
     const exRedoAt = this.exRedoAt;
+    const exMove = this.takeExMove();
     this.exUndoAt = outerExUndoAt;
     this.exRedoAt = outerExRedoAt;
+    this.exMove = outerExMove;
     const ran = this.exRan;
     this.exRan = outerRan;
     const start = this.exStart;
@@ -6120,6 +6155,8 @@ export class Vim {
       step.from = first.from;
       step.fromSize = first.fromSize;
     }
+    // Un `:m` que es todo el cambio de la línea sabe dónde lo deja `<C-r>`.
+    if (exMove && sameLines(exMove.pre, before.lines) && sameLines(exMove.post, this.lines)) step.redoRow = exMove.row;
     if (!sameLines(before.lines, this.lines)) this.pushUndo(step);
     // Cambiar algo por lo mismo (`:s/a/a/`, `:sort` de lo que ya estaba en orden) también deja su paso.
     else if (at) this.pushUndo(step);
@@ -6134,6 +6171,11 @@ export class Vim {
     const step: Snapshot = { ...before, cursor: undoAt };
     if (redoAt && cmpPos(redoAt, undoAt) !== 0) step.at = redoAt;
     return step;
+  }
+
+  /** El `:m` que anotó la línea de `:` (`exMove`). Leerlo en un método evita que TypeScript lo dé por `undefined`. */
+  private takeExMove(): MoveRedo | null | undefined {
+    return this.exMove;
   }
 
   /** Anota el cursor de `u` y el de `<C-r>` del primer cambio de `:m` o `:t`, que guardan sin mover el cursor. */
@@ -6741,6 +6783,25 @@ export class Vim {
     return [at, at <= this.last ? this.fnb(at) : 0];
   }
 
+  /**
+   * La fila donde `<C-r>` deja el cursor después de pasar `n` líneas desde `from` a quedar antes de la fila `at`, como
+   * `u_undoredo` de Vim con las dos entradas de `do_move`, que rehace en el orden en que se guardaron. La primera es
+   * donde entran (`u_save(dest, dest + 1)`): el cursor de antes vuelve si cae en ellas o al lado; si no, va a la primera
+   * que entró, contada antes de borrar las de origen. La segunda, de donde salen, solo cuenta hacia abajo (hacia arriba
+   * queda debajo de la fila que ya eligió la primera), y solo con el cursor en la de encima o la primera que sale.
+   * `G:1m3<CR>u<C-r>` sobre «a», «», «b», «», «c», «» deja la fila 3.
+   */
+  private moveRedoRow(from: number, n: number, at: number, down: boolean): number {
+    const row = this.row;
+    const near = (row >= at - 1 && row <= at + n) || (down && row >= from - 1 && row <= from);
+    // Con el destino al final, la primera que entró queda pasada la última línea, y Vim la trae a la última antes de
+    // mirar si cayó a una fila del cursor de antes (`G:1,2m$<CR>u<C-r>` desde la 2 de tres líneas vuelve a la 2).
+    let target = Math.min(near ? row : at, this.lines.length - 1);
+    // Como Vim al final de `u_undoredo`: a una fila del cursor de antes, vuelve a la suya.
+    if (target === row + 1) target = row;
+    return target;
+  }
+
   /** `:m`: pasa las líneas `from` a `to` a quedar antes de la fila `at`, con sus marcas y la última selección. */
   private moveLines(from: number, to: number, at: number): void {
     const n = to - from + 1;
@@ -6752,11 +6813,14 @@ export class Vim {
       const nearOld = this.row >= from + n - 1 && this.row <= from + 2 * n;
       const nearNew = this.row === at - 1 || this.row === at;
       const old = Math.min(from + n, this.last);
+      const pre = this.exMove === undefined ? [...this.lines] : null;
+      const redoRow = this.moveRedoRow(from, n, at, down);
       this.noteExUndo(down ? this.undoCursor(from, n) : nearOld || nearNew ? this.cursor : [old, this.fnb(old)]);
       // Como `do_move`, guarda primero donde entran (`u_save(dest, dest + 1)`), que es lo primero que mira `<C-r>`.
       if (!down) this.noteSaved(at, n);
       const moved = this.lines.splice(from, n);
       this.lines.splice(from + by, 0, ...moved);
+      this.exMove = pre ? { row: redoRow, pre, post: [...this.lines] } : null;
       const move = ([r, c]: Pos): Pos => {
         if (r >= from && r <= to) return [r + by, c];
         if (down ? r > to && r < at : r >= at && r < from) return [down ? r - n : r + n, c];
