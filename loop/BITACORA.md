@@ -4792,3 +4792,22 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #467
 - Siguiente: VIM (#207): el cursor de `u` después de dos `:m` en una línea con `|` (`6G:.m0|+1m-1<CR>u` sobre «ab cd», «ef», «», «a», «ef», «  c»: Vim [2,0], motor [5,2]). Después, la columna de `<C-r>` tras un `:j` (`3G:1j 3|1j<CR>u<C-r>` sobre «ef», «x y», «  c»: Vim [0,2], motor [0,1]) y `:>`.
+
+## Loop 312 · ISSUE · 2026-12-29
+- Qué: `u` después de una línea de `:` con `|` sigue sus entradas de deshacer de la última a la primera, como `u_undoredo` de Vim 9.1, con la misma regla que `<C-r>` y el tamaño que vuelve: el cursor de antes si cae en una o justo al lado, si no su primera línea que cambia; pasada la última línea, la última. El motor dejaba el cursor donde lo dejaba el primer comando: `6G:.m0|+1m-1<CR>u` sobre «ab cd», «ef», «», «a», «ef», «  c» daba [5,2] y Vim da [2,0].
+  - Cada entrada anota cuántas líneas vuelven (`old`): `splice` ya lo hacía, y ahora también un `J` (las que une) y las dos de un `:m` (0 y `n`). `undoEntriesCursor` las recorre al revés con `redoEntriesRow`; el cursor de antes queda en `at` para `<C-r>`.
+  - Fuera: una línea que corrió un `:g` (su cursor de antes es la línea donde corre el primer cambio) y un texto que queda vacío (`UH_EMPTYBUF`).
+- Por qué: el «Siguiente» del Loop 311 (VIM, #207), su primera parte. El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7220`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `6G:.m0|+1m-1<CR>u` → `"cursor": [2, 0]`).
+  - La prueba nueva («deshacer una línea de : con | sigue sus entradas de la última a la primera», 20 casos) falla con el `engine.ts` de `dev` (`AssertionError`) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4470.
+  - Mutaciones: sin la guarda de `:g`, sin la del texto vacío o sin traer la fila a la última, falla la prueba.
+  - Baterías al azar contra Vim (distintos en dev → rama, arreglados, nuevos): con `:m` 2000 (164 → 15, 149, 0) y 2000 (146 → 7, 139, 0); mezcla 2000 (218 → 16, 202, 0); sin `:m` 2000 (206 → 18, 188, 0); `:g`, `:normal`, macros y `@:` 2000 (180 → 83, 97, 0) y 2000 (203 → 88, 115, 0); con el destino al final 2000 (507 → 16, 491, 0).
+  - Puerta: `verificar: VERDE (251 s)` con `PUERTA VERDE · sello guardado`; tras la fila al final, `verificar: VERDE (277 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sobre la punta 6b3a098, con dos baterías propias (3000 casos amplios: 80 arreglados, 0 nuevos; 4000 dirigidos: 311 arreglados, 0 nuevos). Sin hallazgos que bloqueen; uno menor sin arreglar (un comentario de `undoEntriesCursor` de más de 120 columnas). Antes de ella, la batería con el destino al final dio 1 caso nuevo (`2G:$m0|co$<CR>ggu`: Vim [5,2], rama [5,0]), arreglado en 6b3a098 con su caso en la prueba. Encontró aparte un cuelgue que ya está en `dev`: `3G:v/x/d|g/e/t$<CR>@:` sobre «x y», «  c», «», «b», «ef», «a» no termina (también con `qa…q@a`).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (la fila pasada la última línea); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, cazar-bugs (a medias): su tabla de bordes guió las baterías al azar contra Vim (texto vacío, `:g`, destino al final); no se sembró nada aparte porque el turno es de arreglar. Saltadas: ninguna.
+- Issues: Refs #207
+- PR: #468
+- Siguiente: VIM (#207): el cuelgue de `3G:v/x/d|g/e/t$<CR>@:` sobre «x y», «  c», «», «b», «ef», «a» (Vim: «x y», «ef», «ef», [2,0]), que también le congelaría la pestaña a quien juega. Después, el cursor de `u` tras `:t` o `:co` hacia `$` (`1G:co2<CR>uu` sobre «ab cd», «(z»: Vim [0,0], motor [1,0]) y `:>`, `:<`, `:pu` sin `old`.

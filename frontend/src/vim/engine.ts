@@ -148,8 +148,9 @@ interface SavedEntry {
   size: number;
   same: number;
   /**
-   * De `splice`: cuántas líneas viejas guardó (`ue_size`), cuántas tenía el texto al guardarla (`ue_lcount`) y, si guardó
-   * una, cuál era. Con eso, otra entrada de una línea en la misma fila se junta con esta, como `u_savecommon`.
+   * Cuántas líneas viejas guardó (`ue_size`): las que vuelven al deshacerla. Lo anotan `splice`, un `J` y un `:m`.
+   * De `splice`, además, cuántas tenía el texto al guardarla (`ue_lcount`) y, si guardó una, cuál era. Con eso, otra
+   * entrada de una línea en la misma fila se junta con esta, como `u_savecommon`.
    */
   old?: number;
   count?: number;
@@ -691,7 +692,7 @@ function replaceChar(key: string, cr: boolean): string {
  * pone las mismas) no decide, salvo que sea la última y nadie haya decidido. Al final, la fila queda en el texto (`last`
  * es la última) y, si cae justo debajo del cursor de antes, vuelve a la de él. `null` si ninguna decidió.
  */
-function redoEntriesRow(entries: SavedEntry[], at: number, last: number): number | null {
+function redoEntriesRow(entries: { top: number; size: number; same: number }[], at: number, last: number): number | null {
   let chosen = Infinity;
   entries.forEach((e, k) => {
     if (e.top >= chosen) return;
@@ -703,6 +704,26 @@ function redoEntriesRow(entries: SavedEntry[], at: number, last: number): number
   // Pasada la última línea, Vim la trae a la última antes de mirar si cayó a una fila del cursor de antes.
   const row = Math.min(chosen, last);
   return row === at + 1 && row > 0 ? at : row;
+}
+
+/**
+ * Dónde deja el cursor `u` después de deshacer estas entradas, como `u_undoredo` de Vim, que las deshace de la última a la
+ * primera, con la misma regla que `redoEntriesRow` y el tamaño que vuelve (`old`): `lines` es el texto ya deshecho y `at`
+ * el cursor de antes del cambio. La fila sale como en `redoEntriesRow` (pasada la última línea, la última; justo debajo
+ * de la de `at`, la de `at`); en la fila de `at`, con su columna, y en otra, en el primer carácter que no es blanco
+ * (`2G:$m0|co$<CR>u` sobre «e», «  c», «», «», «b», «  c» deja [5,2]). `null` si a alguna entrada le falta `old` o ninguna decidió. `6G:.m0|+1m-1<CR>u` sobre «ab cd», «ef», «», «a»,
+ * «ef», «  c» deja [2,0].
+ */
+function undoEntriesCursor(entries: SavedEntry[], at: Pos, lines: string[]): Pos | null {
+  const back: { top: number; size: number; same: number }[] = [];
+  for (let k = entries.length - 1; k >= 0; k--) {
+    const e = entries[k];
+    if (e.old === undefined) return null;
+    back.push({ top: e.top, size: e.old, same: e.same });
+  }
+  const row = redoEntriesRow(back, at[0], lines.length - 1);
+  if (row === null) return null;
+  return [row, row === at[0] ? at[1] : firstNonBlank(lines[row])];
 }
 
 export class Vim {
@@ -781,6 +802,11 @@ export class Vim {
   private joining = false;
   /** Cuántos comandos corrió la línea de `:` en curso (`ex`), separados por `|`. */
   private exRan = 0;
+  /**
+   * Si la línea de `:` en curso corrió un `:g`: su cursor de antes (`uh_cursor`) es la línea donde corrió el primer
+   * cambio, no el que guarda el paso, así que `u` no sigue sus entradas (ver `runEx`).
+   */
+  private exGlobal = false;
   /** La última sustitución, para `&`, `g&` y `:s` sin patrón. */
   private lastSub: { pattern: string; replacement: string; flags: string } | null = null;
   /** El reemplazo de la última sustitución, ya sin sus `~`: lo que vale un `~` en la que sigue. */
@@ -1419,6 +1445,7 @@ export class Vim {
     same?: number,
     range = true,
     spliced?: { del: number; first: string | undefined },
+    old?: number,
   ): void {
     const s = this.savedFrom;
     const j = s?.join ?? null;
@@ -1426,6 +1453,7 @@ export class Vim {
     const prev = s ? s.entries : [];
     const merged = prev && spliced ? this.mergeSaved(prev, row, size, spliced.del, spliced.first) : null;
     const entry: SavedEntry = { top: row, size, same: same ?? 0 };
+    if (old !== undefined) entry.old = old;
     if (spliced) Object.assign(entry, { old: spliced.del, count: this.lines.length, orig: this.lines[row] });
     const entries = merged
       ? merged
@@ -3167,8 +3195,9 @@ export class Vim {
     // blanco es solo el espacio y el tab: un espacio duro o un `\f` ni se quitan ni evitan el espacio (#207).
     let end = this.lines[this.row].slice(-1);
     const old = this.lines[this.row];
+    let joined = 1;
     this.joining = true;
-    for (let i = 1; i < n && this.row < this.last; i++) {
+    for (let i = 1; i < n && this.row < this.last; i++, joined++) {
       const cur = this.lines[this.row];
       const nxt = raw ? this.lines[this.row + 1] : this.lines[this.row + 1].replace(/^[ \t]+/, '');
       const sep = raw || cur === '' || nxt === '' || end === ' ' || end === '\t' || nxt.startsWith(')') ? '' : ' ';
@@ -3184,7 +3213,7 @@ export class Vim {
     this.joining = false;
     // Como `do_join`, una sola entrada (`u_save` desde la línea del `J`, con `newsize` 1): para `<C-r>`, la línea queda
     // igual si lo unido no agregó nada (líneas vacías).
-    this.noteSaved(this.row, 1, true, this.lines[this.row] === old ? 1 : 0);
+    this.noteSaved(this.row, 1, true, this.lines[this.row] === old ? 1 : 0, true, undefined, joined);
     this.setCursor([this.row, col]);
     this.noteChange([this.row, first], [this.row, this.lineLen()], [this.row + 1, 0]);
   }
@@ -6219,6 +6248,8 @@ export class Vim {
     this.exMove = undefined;
     const outerRan = this.exRan;
     this.exRan = 0;
+    const outerGlobal = this.exGlobal;
+    this.exGlobal = false;
     const outerCut = this.macroCut;
     this.macroCut = null;
     const outerSync = this.syncAt;
@@ -6240,6 +6271,8 @@ export class Vim {
     this.exMove = outerExMove;
     const ran = this.exRan;
     this.exRan = outerRan;
+    const ranGlobal = this.exGlobal;
+    this.exGlobal = outerGlobal || ranGlobal;
     const start = this.exStart;
     this.exStart = outerStart;
     // `:normal u` deshace de verdad, como en Vim: no se anota como un cambio, y lo que cambia después es un paso aparte.
@@ -6286,8 +6319,18 @@ export class Vim {
         let changed = 0;
         while (changed < before.lines.length && before.lines[changed] === this.lines[changed]) changed++;
         const top = Math.min(...entries.map((e) => e.top));
-        const row = changed >= top ? redoEntriesRow(entries, (step.at ?? step.cursor)[0], this.last) : null;
+        const uh = step.at ?? step.cursor;
+        const row = changed >= top ? redoEntriesRow(entries, uh[0], this.last) : null;
         if (row !== null) step.redoRow = row;
+        // `u` también las sigue, de la última a la primera: `6G:.m0|+1m-1<CR>u` sobre «ab cd», «ef», «», «a», «ef», «  c»
+        // vuelve a la 2, no a donde lo dejaba el primer `:m` (la 5). El cursor de antes queda para `<C-r>` (`at`).
+        // Sin un `:g`, que guarda desde la línea donde corre, ni un texto que queda vacío (`UH_EMPTYBUF`), que Vim deshace
+        // de otra forma (`3G:d|d|d<CR>u` sobre «», «ef», «e» vuelve a la 2).
+        const undoAt = changed >= top && !ranGlobal && !this.bufEmpty() ? undoEntriesCursor(entries, uh, before.lines) : null;
+        if (undoAt && cmpPos(undoAt, step.cursor) !== 0) {
+          step.at = uh;
+          step.cursor = undoAt;
+        }
       }
     } else if (first?.from !== undefined) {
       step.from = first.from;
@@ -6635,6 +6678,7 @@ export class Vim {
       const { pattern, next } = readPattern(glob[3], 0, glob[2]);
       const all = !hasRange;
       const cmd = glob[3].slice(next).replace(/^\s+/, '');
+      this.exGlobal = true;
       try {
         this.globalDepth++;
         try {
@@ -6960,8 +7004,8 @@ export class Vim {
       // Como `do_move`, guarda primero donde entran (`u_save(dest, dest + 1)`: ninguna línea vieja, `n` nuevas), que es
       // lo primero que mira `<C-r>`, y después de donde salen, ya corridas si entraron arriba (`newsize` 0). Hacia abajo
       // no corre el rango guardado del paso: solo suma las entradas.
-      this.noteSaved(at, n, false, 0, !down);
-      this.noteSaved(down ? from : from + n, 0, false, 0, false);
+      this.noteSaved(at, n, false, 0, !down, undefined, 0);
+      this.noteSaved(down ? from : from + n, 0, false, 0, false, undefined, n);
       const moved = this.lines.splice(from, n);
       this.lines.splice(from + by, 0, ...moved);
       this.exMove = pre ? { row: redoRow, pre, post: [...this.lines] } : null;

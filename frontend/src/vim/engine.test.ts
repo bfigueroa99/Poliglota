@@ -1318,6 +1318,41 @@ describe('borrar, cambiar y copiar', () => {
     }
   });
 
+  it('deshacer una línea de : con | sigue sus entradas de la última a la primera, como u_undoredo (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. `u` deshace las entradas al revés de como se guardaron, con la misma regla que
+    // `<C-r>` y el tamaño que vuelve: el cursor de antes si cae en una o justo al lado, o su primera línea que cambia.
+    // Antes, `u` dejaba el cursor donde lo dejaba el primer comando de la línea.
+    const cases: [string, string, Pos][] = [
+      ['ab cd\nef\n\na\nef\n  c', '6G:.m0|+1m-1<CR>u', [2, 0]],
+      ['a\n\na\nef\nx y', '5G:-1m1|.m5<CR>ggu', [1, 0]],
+      ['e\ne\nx\nb\nx', '3G:4d|1m1|+1s/./Q/<CR>Gu', [1, 0]],
+      ['b\nab cd\na\n(z', '3G:+1m1|+1m0<CR>Gu', [2, 0]],
+      ['(z\n\n  c\nef\n\nef', '3G:2,5m0|-1d|-1m4<CR>u', [2, 2]],
+      ['(z\n  c\n', '2G:+1co$|.j|m1<CR>u', [1, 2]],
+      ['\n(z\n(z\n', '3G:4co$|-1j|3,3s/./Q/<CR>u', [2, 0]],
+      ['b\nab cd\nx\ne\n  c', '5G:.d|s/./Q/|3,3s/./Q/<CR>u', [2, 0]],
+      ['e\n\ne\nb', '2G:+1t3|1,3d|2co$<CR>u', [1, 0]],
+      ['x y\n(z\nx y\nx y\na', '5G:-1co$|3s/./Q/<CR>ggu', [2, 0]],
+      ['a\nx\n(z\nef', '1G:+1co$|-1d|3,3t0<CR>Gu', [0, 0]],
+      // Pasada la última línea, la fila es la última, en su primer carácter que no es blanco.
+      ['e\n  c\n\n\nb\n  c', '2G:$m0|co$<CR>ggu', [5, 2]],
+      // Rehacer y deshacer otra vez vuelve a dejarlo ahí.
+      ['\n(z\nx y\nx y\n(z\ne', '3G:-1t0|3t3<CR>ggu<C-r>u', [2, 0]],
+      ['x\nb\nef', '1G:-1t2|t.|t0<CR>u<C-r>u', [0, 0]],
+      ['x\n  c\nb\nab cd\n\n\n  c', '6G:1co$|-1j<CR>u<C-r>u', [5, 0]],
+      ['\ne\nb\nx\n  c\nab cd', '3G:s/./Q/|m1|-1d<CR>ggu<C-r>u', [0, 0]],
+      ['ef\nb\nab cd\nx y\na\nef', '6G:m0|m4<CR>2Gu<C-r>u', [0, 0]],
+      ['e\na\n  c\n  c\nb\n(z\n', '7G:.m$|.m0|-1d<CR>ggu<C-r>u', [0, 0]],
+      // Un `:g` guarda desde la línea donde corre, y un texto que queda vacío se deshace aparte: siguen como antes.
+      ['e\nx y\n\ne\nx\na\n(z', '1G:g/a/s/./Q/|g/^$/d<CR>Guu', [5, 0]],
+      ['\nef\ne', '3G:d|d|d<CR>u', [2, 0]],
+    ];
+    for (const [text, keys, cursor] of cases) {
+      const v = run(text, keys);
+      expect([JSON.stringify(text), keys, v.text, v.cursor, v.mode]).toEqual([JSON.stringify(text), keys, text, cursor, 'normal']);
+    }
+  });
+
   it('rehacer: una entrada de una línea en la fila que otra ya guardó se junta con ella, como u_savecommon (#207)', () => {
     // Lo esperado sale de `loop.py vim`. `:s` guarda su línea y `:d` de la misma no guarda otra vez: queda una entrada que
     // borra y no decide. Con una entrada aparte, `<C-r>` iba a la fila del `:s`.
