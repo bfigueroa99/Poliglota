@@ -4738,3 +4738,21 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #464
 - Siguiente: VIM (#207): guardar el `newsize` de la entrada más alta del paso, para que `<C-r>` compare el `uh_cursor` solo con ella (`5G:5t0|co4<CR>u<C-r>` sobre «ab cd», «ef», «», «gh», «ij kl», «m»: Vim [0,0]; `ggqa:1,3co3<CR>5GqG2@au<C-r>` sobre cinco líneas vacías: Vim [3,0]). Lo mismo para un `:m` dentro de un paso que junta varios (`2Gqa:.-1m.+1<CR>q2@au<C-r>` ya coincide, pero por la regla vieja).
+
+## Loop 309 · ISSUE · 2026-12-29
+- Qué: `<C-r>` después de un cambio que guardó varias entradas de deshacer (una línea de `:` con `|`, una macro con cuenta, `@a@@`, `:g`) sigue cada entrada, como `u_undoredo` de Vim 9.1: las rehace de la primera a la última, una que queda más arriba que la fila ya elegida decide otra vez, el cursor de antes vuelve si cae en ella o justo al lado, si no va a su primera línea que cambia, y una que solo borra o pone las mismas líneas no decide (salvo la última, si nadie decidió). El motor comparaba el cursor con el cambio entero: `5G:5t0|co4<CR>u<C-r>` sobre «ab cd», «ef», «», «gh», «ij kl», «m» daba [4,0] y Vim da [0,0].
+  - `splice` anota cada entrada (`SavedEntry`: fila, `newsize` y cuántas líneas quedaron iguales) y `redoEntriesRow` aplica la regla. Pasada la última línea, la fila vuelve a la última antes de mirar si quedó justo debajo del cursor de antes (`3G:2,3co4|2,3d<CR>u<C-r>`: Vim [2,0]).
+  - En una línea de `:`, solo si todo lo guardó `splice` (sin `J` ni `:m`) y nada cambió más arriba sin guardar; en una macro, cada paso es una entrada, y un `:m` al principio decide siempre en su primera entrada, que solo inserta.
+- Por qué: el «Siguiente» del Loop 308 (VIM, #207). El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7216`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `ggqa:1,3co3<CR>5GqG2@au<C-r>` sobre cinco líneas vacías → `"cursor": [3, 0]`).
+  - La prueba nueva («rehacer un cambio de varias entradas sigue cada una…», 17 casos) falla con el `engine.ts` de `dev` (`AssertionError` en el primer caso) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4466.
+  - Baterías al azar contra Vim (distintos en dev → rama, arreglados, nuevos): líneas con `|` 2000 (220 → 148, 72, 0) y 1500 (455 → 418, 37, 0); macros 2000 (64 → 17, 47, 0) y 1500 (127 → 97, 30, 0); mezcla con `:g`, `@:` y macros anidadas 2000 (159 → 90, 69, 0); macros con `:m` del revisor 2000 (485 → 398, 87, 0); `:normal` 1500 y un solo comando 1500, sin cambios.
+  - Puerta: `verificar: VERDE (122 s)` con `PUERTA VERDE · sello guardado`; tras la revisión, `verificar: VERDE (119 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con seis baterías propias (16 000 casos: 724 arreglados, 7 nuevos). Las 7 regresiones eran una: una macro que empieza con `:m` perdía el `redoRow` antes de juntar y su primera entrada, que en `do_move` solo inserta, no decidía si la línea movida quedaba igual a la de ahí (`qa:m0<CR>:s/./Q/<CR>:.t.+1<CR>q3G@a@@u<C-r>`: Vim [0,0], rama [2,0]). Arreglada, con dos casos en la prueba.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, security-review: nada que cambiar (las entradas anotadas tienen tope, `MAX_ENTRIES`, y lo que compara `splice` no pasa de sus líneas). Saltadas: click-path-audit (no toca pantallas) y motion-foundations (no toca animación).
+- Issues: Refs #207
+- PR: #465
+- Siguiente: VIM (#207): los pasos que no pasan por `splice` (`J`, `:m` dentro de una línea con `|`, `:s`, `:>`) todavía deciden con el cambio entero; anotar su entrada (`J`: desde su línea, con `newsize` 1) sumaría las líneas de `:` que hoy quedan fuera (en la batería de `|`, 148 de 2000 siguen distintos).
