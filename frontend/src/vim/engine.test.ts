@@ -1292,6 +1292,56 @@ describe('borrar, cambiar y copiar', () => {
     }
   });
 
+  it('rehacer una línea de : con un :m sigue sus dos entradas, como do_move (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. `do_move` guarda primero donde entran las líneas (ninguna vieja, `n` nuevas) y
+    // después de donde salen (`newsize` 0). Antes, un `:m` en una línea con `|` hacía que `<C-r>` comparara con el cambio
+    // entero.
+    const cases: [string, string, string, Pos][] = [
+      ['ef\n  c\nab cd\ne\ne\nef\n(z', '7G:4j|m0<CR>u<C-r>', 'e e\nef\n  c\nab cd\nef\n(z', [0, 0]],
+      ['(z\n  c\n(z\na\nb\nab cd\nef', '6G:j|6m0<CR>u<C-r>', 'ab cd ef\n(z\n  c\n(z\na\nb', [0, 0]],
+      ['(z\nef\ne', '3G:j|1,2m$|1co.<CR>u<C-r>', 'e\n(z\nef\ne', [2, 0]],
+      ['  c\nx y\n  c\nef', '4G:3m0|2d|.co$<CR>2Gu<C-r>', '  c\nx y\nef\nx y', [0, 2]],
+      ['x\nef\nx\nab cd\nef\nx\n  c', '5G:7m.|m0|4j!<CR>Gu<C-r>', '  c\nx\nef\nxab cd\nef\nx', [0, 2]],
+      ['b\ne\nx\nb', '1G:4,4j!|m0|4,4j<CR>u<C-r>', 'b\nb\ne\nx', [0, 0]],
+      ['(z\ne\nef\n\nb\nef\nef', '5G:1,2m4|5,5m0<CR>u<C-r>', 'b\nef\n\n(z\ne\nef\nef', [0, 0]],
+      ['ab cd\nef\nx\na\nx y\na', '3G:j!|3m0<CR>2Gu<C-r>', 'xa\nab cd\nef\nx y\na', [0, 0]],
+      ['\n  c\nef\nx y\n(z\nab cd\nx', '1G:5m7|t-1<CR>ggu<C-r>', '\n  c\nef\nx y\nab cd\nx\n(z\n(z', [6, 0]],
+      ['a\nb\nef\n\nx y', '3G:1m0|3m$|co$<CR>Gu<C-r>', 'a\nb\n\nx y\nef\nef', [5, 0]],
+      ['x\n  c\nb\nx y\n(z', '2G:5j|3m4|1d<CR>2Gu<C-r>', '  c\nx y\nb\n(z', [3, 0]],
+      ['b\nab cd\nx\ne\n  c', '4G:5m0|3s/./Q/|j!<CR>Gu<C-r>', '  c\nb\nQb cdx\ne', [0, 2]],
+      ['ab cd\ne\n  c\nb\n(z', '5G:4m2|1,3t-1<CR>u<C-r>', 'ab cd\ne\nab cd\ne\nb\nb\n  c\n(z', [2, 0]],
+      ['e\n  c\nef\na\n\nx y\nab cd', '6G:5m6|.d<CR>u<C-r>', 'e\n  c\nef\na\nx y\nab cd', [5, 0]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([JSON.stringify(text), keys, v.text, v.cursor, v.mode]).toEqual([JSON.stringify(text), keys, out, cursor, 'normal']);
+    }
+  });
+
+  it('rehacer: una entrada de una línea en la fila que otra ya guardó se junta con ella, como u_savecommon (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. `:s` guarda su línea y `:d` de la misma no guarda otra vez: queda una entrada que
+    // borra y no decide. Con una entrada aparte, `<C-r>` iba a la fila del `:s`.
+    const cases: [string, string, string, Pos][] = [
+      ['e\n  c\nef\na\n\nx y\nab cd', '6G:5m6|3s/./Q/|.d<CR>u<C-r>', 'e\n  c\na\nx y\n\nab cd', [5, 0]],
+      ['e\n  c\nef\na\n\nx y\nab cd', '6G:7t7|3s/./Q/|.d<CR>u<C-r>', 'e\n  c\na\n\nx y\nab cd\nab cd', [5, 0]],
+      ['e\n  c\nef\na\n\nx y\nab cd', '6G:3t3|3s/./Q/|.d<CR>u<C-r>', 'e\n  c\nef\na\n\nx y\nab cd', [3, 0]],
+      // Sin nada más que decida, la última entrada va a su fila.
+      ['e\n  c\nef\na\n\nx y\nab cd', '6G:3s/./Q/|.d<CR>u<C-r>', 'e\n  c\na\n\nx y\nab cd', [2, 0]],
+      // Si entre las dos cambió el número de líneas, no se juntan.
+      ['e\n  c\nef\na\n\nx y\nab cd', '6G:3s/./Q/|5m6|.d<CR>u<C-r>', 'e\n  c\nQf\na\nx y\nab cd', [2, 0]],
+      ['x\n  c\n\na\na', '1G:.d|1d|2,2co$<CR>Gu<C-r>', '\na\na\na', [0, 0]],
+      // Dos `:s` en la misma línea son una entrada: su línea cambió (de «e» a «Q») aunque la segunda la deje igual.
+      ['x y\ne\n  c\nx y', '4G:1m3|1s/./Q/|1s/./Q/<CR>u<C-r>', 'Q\n  c\nx y\nx y', [0, 0]],
+      // Con otra en medio, la vieja que se junta pasa a ser la última, del tamaño que deja este cambio.
+      ['e\n(z\ne\na', '3G:4t4|1s/$//|2s/./R/|1s/^/QQ/<CR>u<C-r>', 'QQe\nRz\ne\na\na', [0, 0]],
+      ['e\n(z\ne\na', '3G:4t4|1s/$//|2s/./R/|1d<CR>u<C-r>', 'Rz\ne\na\na', [2, 0]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([JSON.stringify(text), keys, v.text, v.cursor, v.mode]).toEqual([JSON.stringify(text), keys, out, cursor, 'normal']);
+    }
+  });
+
   it('Ctrl-a y Ctrl-x suman y restan', () => {
     expect(run('x = 41;', '<C-a>').text).toBe('x = 42;');
     expect(run('x = 41;', '10<C-x>').text).toBe('x = 31;');
