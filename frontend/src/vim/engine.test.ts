@@ -1334,6 +1334,8 @@ describe('borrar, cambiar y copiar', () => {
       ['e\n\ne\nb', '2G:+1t3|1,3d|2co$<CR>u', [1, 0]],
       ['x y\n(z\nx y\nx y\na', '5G:-1co$|3s/./Q/<CR>ggu', [2, 0]],
       ['a\nx\n(z\nef', '1G:+1co$|-1d|3,3t0<CR>Gu', [0, 0]],
+      // Pasada la última línea, la fila es la última, en su primer carácter que no es blanco.
+      ['e\n  c\n\n\nb\n  c', '2G:$m0|co$<CR>ggu', [5, 2]],
       // Rehacer y deshacer otra vez vuelve a dejarlo ahí.
       ['\n(z\nx y\nx y\n(z\ne', '3G:-1t0|3t3<CR>ggu<C-r>u', [2, 0]],
       ['x\nb\nef', '1G:-1t2|t.|t0<CR>u<C-r>u', [0, 0]],

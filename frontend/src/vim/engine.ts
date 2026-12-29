@@ -692,16 +692,7 @@ function replaceChar(key: string, cr: boolean): string {
  * pone las mismas) no decide, salvo que sea la última y nadie haya decidido. Al final, la fila queda en el texto (`last`
  * es la última) y, si cae justo debajo del cursor de antes, vuelve a la de él. `null` si ninguna decidió.
  */
-function redoEntriesRow(entries: SavedEntry[], at: number, last: number): number | null {
-  const chosen = entriesRow(entries, at);
-  if (chosen === null) return null;
-  // Pasada la última línea, Vim la trae a la última antes de mirar si cayó a una fila del cursor de antes.
-  const row = Math.min(chosen, last);
-  return row === at + 1 && row > 0 ? at : row;
-}
-
-/** La fila que eligen las entradas en el orden en que se recorren (el bucle de `u_undoredo`), o `null` si ninguna decidió. */
-function entriesRow(entries: { top: number; size: number; same: number }[], at: number): number | null {
+function redoEntriesRow(entries: { top: number; size: number; same: number }[], at: number, last: number): number | null {
   let chosen = Infinity;
   entries.forEach((e, k) => {
     if (e.top >= chosen) return;
@@ -709,15 +700,18 @@ function entriesRow(entries: { top: number; size: number; same: number }[], at: 
     else if (e.same < e.size) chosen = e.top + e.same;
     else if (chosen === Infinity && k === entries.length - 1) chosen = e.top;
   });
-  return chosen === Infinity ? null : chosen;
+  if (chosen === Infinity) return null;
+  // Pasada la última línea, Vim la trae a la última antes de mirar si cayó a una fila del cursor de antes.
+  const row = Math.min(chosen, last);
+  return row === at + 1 && row > 0 ? at : row;
 }
 
 /**
  * Dónde deja el cursor `u` después de deshacer estas entradas, como `u_undoredo` de Vim, que las deshace de la última a la
  * primera, con la misma regla que `redoEntriesRow` y el tamaño que vuelve (`old`): `lines` es el texto ya deshecho y `at`
- * el cursor de antes del cambio. En la fila de `at`, con su columna; en otra, en el primer carácter que no es blanco;
- * pasada la última línea, en la columna 0 de la última. La vuelta de Vim a la fila de `at` cuando queda justo debajo no
- * hace falta: una entrada que elige esa fila también tiene a `at` al lado, y lo elige a él. `null` si a alguna entrada le falta `old` o ninguna decidió. `6G:.m0|+1m-1<CR>u` sobre «ab cd», «ef», «», «a»,
+ * el cursor de antes del cambio. La fila sale como en `redoEntriesRow` (pasada la última línea, la última; justo debajo
+ * de la de `at`, la de `at`); en la fila de `at`, con su columna, y en otra, en el primer carácter que no es blanco
+ * (`2G:$m0|co$<CR>u` sobre «e», «  c», «», «», «b», «  c» deja [5,2]). `null` si a alguna entrada le falta `old` o ninguna decidió. `6G:.m0|+1m-1<CR>u` sobre «ab cd», «ef», «», «a»,
  * «ef», «  c» deja [2,0].
  */
 function undoEntriesCursor(entries: SavedEntry[], at: Pos, lines: string[]): Pos | null {
@@ -727,10 +721,9 @@ function undoEntriesCursor(entries: SavedEntry[], at: Pos, lines: string[]): Pos
     if (e.old === undefined) return null;
     back.push({ top: e.top, size: e.old, same: e.same });
   }
-  const chosen = entriesRow(back, at[0]);
-  if (chosen === null) return null;
-  if (chosen > lines.length - 1) return [lines.length - 1, 0];
-  return [chosen, chosen === at[0] ? at[1] : firstNonBlank(lines[chosen])];
+  const row = redoEntriesRow(back, at[0], lines.length - 1);
+  if (row === null) return null;
+  return [row, row === at[0] ? at[1] : firstNonBlank(lines[row])];
 }
 
 export class Vim {
