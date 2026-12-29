@@ -769,6 +769,8 @@ export class Vim {
    * `u_undoredo`. Lo toma el próximo `pushUndo`; `feed` lo olvida si ningún paso lo tomó.
    */
   private savedFrom: { top: number; end: number; join: number | null; entries: SavedEntry[] | null } | null = null;
+  /** Corre un `J`: sus `splice` no anotan entradas, porque la del `J` ya cubre las líneas que une. */
+  private joining = false;
   /** Cuántos comandos corrió la línea de `:` en curso (`ex`), separados por `|`. */
   private exRan = 0;
   /** La última sustitución, para `&`, `g&` y `:s` sin patrón. */
@@ -1390,7 +1392,8 @@ export class Vim {
   private splice(at: number, del: number, ...items: string[]): void {
     let same = 0;
     while (same < del && same < items.length && this.lines[at + same] === items[same]) same++;
-    this.noteSaved(at, items.length, false, same);
+    // Las líneas que borra un `J` no guardan aparte: `do_join` las quita con `del_lines(…, FALSE)`, dentro de su entrada.
+    if (!this.joining) this.noteSaved(at, items.length, false, same);
     this.lines.splice(at, del, ...items);
     const kept = at + Math.min(del, items.length);
     this.moveMarks(([r, c]) => (r < kept ? [r, c] : r < at + del ? null : [r + items.length - del, c]), kept);
@@ -1403,7 +1406,7 @@ export class Vim {
   private noteSaved(row: number, size: number, join = false, same?: number): void {
     const s = this.savedFrom;
     const j = s?.join ?? null;
-    // Las entradas en orden, solo de lo que pasa por `splice`: lo que guarda otra cosa (un `J`, un `:m`) las invalida.
+    // Las entradas en orden, de lo que pasa por `splice` y de un `J`: lo que guarda sin decir `same` (un `:m`) las invalida.
     const prev = s ? s.entries : [];
     const entries = prev && same !== undefined && prev.length < MAX_ENTRIES ? [...prev, { top: row, size, same }] : null;
     this.savedFrom = {
@@ -3110,7 +3113,8 @@ export class Vim {
     // tras una línea vacía se pone aunque la línea ya termine en espacio (`3J` en «a ␣», «», «b» da «a␣␣b»). Y su
     // blanco es solo el espacio y el tab: un espacio duro o un `\f` ni se quitan ni evitan el espacio (#207).
     let end = this.lines[this.row].slice(-1);
-    this.noteSaved(this.row, 1, true);
+    const old = this.lines[this.row];
+    this.joining = true;
     for (let i = 1; i < n && this.row < this.last; i++) {
       const cur = this.lines[this.row];
       const nxt = raw ? this.lines[this.row + 1] : this.lines[this.row + 1].replace(/^[ \t]+/, '');
@@ -3124,6 +3128,10 @@ export class Vim {
       this.joinVisual(this.row, by, cut, sep.length);
       this.splice(this.row + 1, 1);
     }
+    this.joining = false;
+    // Como `do_join`, una sola entrada (`u_save` desde la línea del `J`, con `newsize` 1): para `<C-r>`, la línea queda
+    // igual si lo unido no agregó nada (líneas vacías).
+    this.noteSaved(this.row, 1, true, this.lines[this.row] === old ? 1 : 0);
     this.setCursor([this.row, col]);
     this.noteChange([this.row, first], [this.row, this.lineLen()], [this.row + 1, 0]);
   }
@@ -6217,10 +6225,10 @@ export class Vim {
       // Con el cursor de antes de `:m` o `:t` (`at`), Vim va a la primera línea que cambió en cada entrada, aunque otro
       // comando la deje igual a la de al lado: `4G:3t0|s/./Q/<CR>u<C-r>` sobre «Q», «a».. «e» vuelve a la 0. Solo la cima.
       if (step.at && saved) step.from = Math.min(step.from ?? saved.top, saved.top);
-      // Si todo lo guardaron comandos que pasan por `splice` (sin `J` ni `:m`, y nada cambió más arriba sin guardar),
-      // `<C-r>` sigue sus entradas una por una, como Vim, que no compara el cursor de antes con el cambio entero:
+      // Si todo lo guardaron comandos que anotan su entrada (`splice` o un `J`, sin `:m`, y nada cambió más arriba sin
+      // guardar), `<C-r>` sigue sus entradas una por una, como Vim, que no compara el cursor de antes con el cambio entero:
       // `5G:5t0|co4<CR>u<C-r>` sobre «ab cd», «ef», «», «gh», «ij kl», «m» vuelve a la 0, no a la 4.
-      const entries = !first && saved?.join === null && exMove === undefined ? saved.entries : null;
+      const entries = !first && exMove === undefined ? (saved?.entries ?? null) : null;
       if (entries && entries.length > 1) {
         let changed = 0;
         while (changed < before.lines.length && before.lines[changed] === this.lines[changed]) changed++;

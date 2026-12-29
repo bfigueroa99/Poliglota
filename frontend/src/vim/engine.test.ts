@@ -1265,6 +1265,31 @@ describe('borrar, cambiar y copiar', () => {
     }
   });
 
+  it('rehacer una línea de : con un :j sigue también la entrada del J, como do_join (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. `do_join` guarda una sola entrada desde la línea del `J`, con `newsize` 1, y borra
+    // las que une sin guardarlas aparte. Antes, un `J` en la línea de `:` hacía que `<C-r>` comparara con el cambio entero.
+    const cases: [string, string, string, Pos][] = [
+      ['x\nx\nx', '1G:3,3t1|3j|j<CR>u<C-r>', 'x\nx\nx x', [0, 0]],
+      ['\n\nb\nb', '3G:co0|3j!|3,4j<CR>u<C-r>', 'b\n\nb b', [0, 0]],
+      ['ef\ne\n  c\nb\n', '4G:.j|co0<CR>u<C-r>', 'b\nef\ne\n  c\nb', [0, 0]],
+      ['b\nx\nef\ne\ne', '4G:3t0|4j<CR>Gu<C-r>', 'ef\nb\nx\nef e\ne', [0, 0]],
+      ['e\nb\na', '1G:3,3s/./Q/|1j<CR>Gu<C-r>', 'e b\nQ', [0, 0]],
+      ['b\n\na\nb\nef', '2G:1t4|5j|1d<CR>u<C-r>', '\na\nb\nb ef', [3, 0]],
+      ['  c\n\nb\nab cd\n', '3G:3t4|1j<CR>u<C-r>', '  c\nb\nab cd\nb\n', [4, 0]],
+      ['e\ne\ne\nef\na', '4G:.j 3|4co1<CR>u<C-r>', 'e\nef a\ne\ne\nef a', [1, 0]],
+      ['ef\nab cd\ne\ne', '3G:j!|1j!<CR>u<C-r>', 'efab cd\nee', [0, 0]],
+      ['\n\n  c\nef', '2G:4co2|d|1j<CR>ggu<C-r>', '\n  c\nef', [1, 0]],
+      ['e\na\nb\nef\nb\na', '4G:5j 3|2j<CR>Gu<C-r>', 'e\na b\nef\nb a', [1, 0]],
+      ['ef\ne\nb\ne\nx\ne', '5G:.co2|6j 3<CR>u<C-r>', 'ef\ne\nx\nb\ne\nx e', [2, 0]],
+      // Unir líneas vacías deja la línea igual: la entrada del `J` no cambia ninguna y no decide.
+      ['ab cd\n\n\n', '3G:co4|2j 3<CR>u<C-r>', 'ab cd\n\n', [2, 0]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([JSON.stringify(text), keys, v.text, v.cursor, v.mode]).toEqual([JSON.stringify(text), keys, out, cursor, 'normal']);
+    }
+  });
+
   it('Ctrl-a y Ctrl-x suman y restan', () => {
     expect(run('x = 41;', '<C-a>').text).toBe('x = 42;');
     expect(run('x = 41;', '10<C-x>').text).toBe('x = 31;');
