@@ -4838,7 +4838,7 @@ describe('línea de comandos', () => {
       const v = run(text, keys);
       expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, want, cursor, 'normal']);
     }
-    expect(run('ab\ncd', ':g//d<CR>').message).toMatch(/E35/);
+    expect(run('ab\ncd', ':g//d<CR>').message).toBe('No hay una búsqueda anterior');
   });
 
   it('@ con un registro que nunca se puso falla y corta lo que sigue; @: repite la línea que corresponde (#207)', () => {

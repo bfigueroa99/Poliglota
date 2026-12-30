@@ -7429,7 +7429,7 @@ export class Vim {
     const pat = pattern || this.lastSearch?.pattern;
     if (!pat) {
       // Sin patrón y sin una búsqueda anterior es E35 (`emsg` en `ex_global` de Vim): corta la macro y lo que sigue.
-      this.message = 'E35: No hay una búsqueda anterior';
+      this.message = 'No hay una búsqueda anterior';
       this.exFailed = true;
       this.fail();
       return null;
