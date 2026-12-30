@@ -10,6 +10,7 @@ import { clearSavedPlay, kindOf, loadSavedPlay, type SavedPlay } from '../core/r
 import { buildRound, catalogItems, pickChallenge, roundSeed, type RoundItem } from '../core/rounds';
 import type { Level, Track } from '../core/types';
 import { hrefFor, useFullTrack, useGame, useTrack } from '../state';
+import { currentDesign, tabTitle } from '../themes';
 import { Mascot } from '../ui/Mascot';
 import { NewerApp } from '../ui/NewerApp';
 import { Player, type PlaySpec, type SessionItem } from './Player';
@@ -170,7 +171,7 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
     const play = loadSavedPlay();
     if (!play || kindOf(play) !== 'challenge' || play.trackId !== track.id || play.levelId !== level.id) return;
     window.history.replaceState(window.history.state, '', hrefFor({ name: 'challenge', trackId: track.id, levelId: level.id }));
-    document.title = `Desafío: ${level.title} · ${track.name} · Políglota`;
+    document.title = tabTitle(`Desafío: ${level.title} · ${track.name}`, currentDesign());
   }, [challenge, track, level]);
 
   if (summary && track === undefined) {

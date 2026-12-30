@@ -1,0 +1,780 @@
+/* El diseño «Terminal» (Ajustes, a pedido de Benjamin el 2026-12-30): la misma app, dibujada para que en el trabajo pase
+   por una terminal de verdad. No es otro tema: es una capa sobre Atlas que vale solo con data-design='terminal' en
+   <html> (themes/index.ts) y solo en pantalla: lo que se imprime sale como siempre.
+
+   Reglas de la capa: una sola letra y un solo tamaño, fondo negro, sin tarjetas, sombras, esquinas redondas, degradados
+   ni movimiento, sin dibujos ni logos, y el color solo donde lo pondría una consola (el prompt, un resultado, un aviso).
+   Los textos y lo que hace cada control no cambian. Lo que se esconde es decoración: nada que diga algo que no esté
+   también escrito. Una pantalla nueva sale bien si usa los tokens y las clases comunes. */
+
+@media screen {
+  /* Los colores: la paleta de 16 de la consola de Windows sobre su negro. El segundo selector gana también al alto
+     contraste en claro, que lleva un atributo más. */
+  :root[data-skin='atlas'][data-design='terminal'],
+  :root[data-skin='atlas'][data-design='terminal'][data-contrast] {
+    --bg: #0c0c0c;
+    --surface: #0c0c0c;
+    --surface-2: #1c1c1c;
+    --panel: #0c0c0c;
+    --border: #3a3a3a;
+    --border-strong: #808080;
+    --text: #cccccc;
+    --muted: #9a9a9a;
+    --accent: #61d6d6;
+    --accent-fill: #cccccc;
+    --accent-ink: #0c0c0c;
+    --accent-text: #61d6d6;
+    --accent-soft: #1c1c1c;
+    --special: #d7c56b;
+    --special-ink: #0c0c0c;
+    --special-text: #d7c56b;
+    --special-soft: #0c0c0c;
+    --selection: #264f78;
+    --good: #4ec94e;
+    --good-ink: #0c0c0c;
+    --good-text: #4ec94e;
+    --good-soft: #0c0c0c;
+    --bad: #f0626e;
+    --bad-ink: #0c0c0c;
+    --bad-text: #f0626e;
+    --bad-soft: #0c0c0c;
+    --gold: #d7c56b;
+    --gold-text: #d7c56b;
+    --fire: #cccccc;
+    --fire-text: #cccccc;
+    --neon-cyan: #61d6d6;
+    --neon-magenta: #cccccc;
+    --screen: #0c0c0c;
+    --screen-line: #3a3a3a;
+    --code-bg: #0c0c0c;
+    --tok-kw: #6fa8ff;
+    --tok-type: #61d6d6;
+    --tok-str: #4ec94e;
+    --tok-num: #d7c56b;
+    --tok-com: #9a9a9a;
+    --tok-fn: #f2f2f2;
+    --glow: transparent;
+    --glow-soft: transparent;
+    --shadow: none;
+    --shadow-sm: none;
+    --shadow-lg: none;
+    --shadow-up: none;
+    --scrim: rgb(0 0 0 / 70%);
+    --hero-bg: transparent;
+    --hero-text: #cccccc;
+    --hero-muted: #9a9a9a;
+    --hero-line: transparent;
+    --hero-action: #cccccc;
+    --hero-ink: #0c0c0c;
+    --vim-bg: #0c0c0c;
+    --vim-fg: #cccccc;
+    --vim-muted: #9a9a9a;
+    --vim-line: #1c1c1c;
+    --vim-sel: #264f78;
+    --vim-bar: #1c1c1c;
+    --vim-bar-fg: #cccccc;
+    --vim-rule: #3a3a3a;
+    --vim-edge: #808080;
+    --vim-key: #0c0c0c;
+    --vim-key-edge: #808080;
+    --vim-key-down: #3a3a3a;
+    --vim-wall: #3a3a3a;
+    --vim-green: #4ec94e;
+    --vim-blue: #cccccc;
+    --vim-blue-ink: #0c0c0c;
+    --vim-rose: #d7a0c8;
+    --vim-yellow: #d7c56b;
+    --vim-amber: #d7c56b;
+    --vim-red: #f0626e;
+    --vim-cur-soft: #1c1c1c;
+    --vim-err-soft: #1c1c1c;
+    --f-pinky: #cccccc;
+    --f-ring: #cccccc;
+    --f-middle: #cccccc;
+    --f-index-l: #cccccc;
+    --f-index-r: #cccccc;
+    --f-thumb: #cccccc;
+    --radius-xs: 0;
+    --radius-sm: 0;
+    --radius-md: 0;
+    --radius-lg: 0;
+    --radius-pill: 0;
+    /* La de la consola de cada sistema; JetBrains Mono viene con la app. */
+    --mono: 'Cascadia Mono', Consolas, Menlo, 'JetBrains Mono', ui-monospace, monospace;
+    --font: var(--mono);
+    --font-display: var(--mono);
+    /* Una consola tiene un solo tamaño de letra. En rem: sigue al «Tamaño del texto» de Ajustes. */
+    --text-xs: 0.875rem;
+    --text-sm: 0.875rem;
+    --text-code: 0.875rem;
+    --text-base: 0.875rem;
+    --text-lg: 0.875rem;
+    --text-xl: 0.875rem;
+    --text-2xl: 0.875rem;
+    --text-3xl: 0.875rem;
+    --page-w: 120ch;
+    --narrow-w: 100ch;
+    --rail-width: 0px;
+    color-scheme: dark;
+  }
+
+  :root[data-skin='atlas'][data-design='terminal'][data-contrast='more'] {
+    --bg: #000000;
+    --surface: #000000;
+    --panel: #000000;
+    --code-bg: #000000;
+    --vim-bg: #000000;
+    --text: #ffffff;
+    --muted: #d0d0d0;
+    --border: #808080;
+    --border-strong: #b0b0b0;
+    --accent-fill: #ffffff;
+    --accent-ink: #000000;
+    --bad: #ff9aa2;
+    --bad-text: #ff9aa2;
+    --good: #7be87b;
+    --good-text: #7be87b;
+    --tok-com: #c0c0c0;
+    --tok-kw: #a9ccff;
+    --vim-fg: #ffffff;
+    --vim-muted: #d0d0d0;
+  }
+
+  :root[data-design='terminal'] {
+    body {
+      font: 0.875rem/1.5 var(--mono);
+      scrollbar-color: #3a3a3a transparent;
+    }
+
+    *,
+    *::before,
+    *::after {
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      text-shadow: none !important;
+      letter-spacing: 0 !important;
+      font-family: var(--mono) !important;
+      animation: none !important;
+      transition: none !important;
+      backdrop-filter: none !important;
+    }
+
+    /* El color de cada pista llega en el atributo style: solo así se le gana. */
+    [style*='--track'],
+    [style*='--bar'],
+    [style*='--tone'] {
+      --track: #cccccc !important;
+      --track-ink: #0c0c0c !important;
+      --bar: #9a9a9a !important;
+      --tone: #cccccc !important;
+    }
+
+    ::selection {
+      background: #cccccc;
+      color: #0c0c0c;
+    }
+
+    /* ── Las líneas de comando (App.tsx) ── */
+    .term-prompt {
+      padding: 12px 16px 0;
+      overflow-wrap: anywhere;
+    }
+
+    .page + .term-prompt {
+      padding: 0 16px 24px;
+    }
+
+    .term-user {
+      color: #4ec94e;
+    }
+
+    .term-path {
+      color: #6fa8ff;
+    }
+
+    .term-cursor {
+      display: inline-block;
+      width: 1ch;
+      height: 1.2em;
+      vertical-align: text-bottom;
+      background: #cccccc;
+    }
+
+    /* ── Decoración que una consola no tiene ── */
+    .mascot,
+    .mascot-says,
+    .mascot-ground,
+    .map-mascot,
+    .hero-mascot,
+    .puzzles-mascot,
+    .track-badge,
+    .brand-mark,
+    .nav-icon,
+    .streak-badge,
+    .lvl-badge,
+    .ring,
+    .flame,
+    .bolt,
+    .chip .glyph,
+    .btn > .glyph,
+    .quest-icon,
+    .look-art,
+    .shop-art,
+    .confetti,
+    .medal,
+    .track-medal,
+    .trap-stage {
+      display: none !important;
+    }
+
+    /* ── La página: pegada a la izquierda, sin marco ── */
+    .page,
+    .play-page {
+      margin-inline: 0;
+      padding: 8px 16px 24px;
+    }
+
+    .center-page {
+      min-height: 0;
+      place-items: start;
+    }
+
+    h1,
+    h2,
+    h3,
+    .page h1,
+    .play-page h1,
+    .home-page .hero h1,
+    .home-page .section-title,
+    .home-page .welcome h2,
+    .track-overview .track-head h1,
+    .lesson-page h1 {
+      font-size: 0.875rem;
+      font-weight: 700;
+      line-height: 1.5;
+      color: #f2f2f2;
+      margin-block: 1.2em 0.4em;
+    }
+
+    .page h1 {
+      margin-top: 0;
+    }
+
+    h1::before {
+      content: '# ' / '';
+      color: var(--muted);
+    }
+
+    h2::before {
+      content: '## ' / '';
+      color: var(--muted);
+    }
+
+    .section-title {
+      gap: 0;
+      white-space: pre-wrap;
+    }
+
+    /* ── Barra de arriba: una línea de estado, como la de tmux ── */
+    #root:has(> .topbar) {
+      padding-inline-start: 0;
+    }
+
+    .topbar {
+      flex-wrap: wrap;
+      min-height: 0;
+      gap: 0 2ch;
+      padding: 4px 16px;
+      background: #1c1c1c;
+      border: 0;
+    }
+
+    .topbar .brand,
+    .topbar .search-open,
+    .topbar .topnav {
+      position: relative;
+      inset: auto;
+      width: auto;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+
+    .topbar .brand {
+      font-size: 0;
+      font-weight: 400;
+    }
+
+    .topbar .brand::before {
+      content: '[0] ~' / '';
+      font-size: 0.875rem;
+      color: #4ec94e;
+    }
+
+    .topbar .topnav {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 0 2ch;
+      overflow: visible;
+      background: none;
+    }
+
+    .topbar .topnav a {
+      flex: none;
+      flex-direction: row;
+    }
+
+    .topbar .search-open .glyph {
+      display: none;
+    }
+
+    .topbar .search-open::before {
+      content: '/' / '';
+      color: var(--muted);
+    }
+
+    .search-open-key {
+      display: none;
+    }
+
+    .topbar .topnav a,
+    .topbar .search-open,
+    .topbar .chip {
+      min-height: 24px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--text);
+      font-size: 0.875rem;
+      font-weight: 400;
+      text-transform: lowercase;
+    }
+
+    .topbar .topnav a.active {
+      background: none;
+      color: #f2f2f2;
+      text-decoration: underline;
+    }
+
+    .topbar .chips {
+      flex-wrap: wrap;
+      gap: 0 2ch;
+    }
+
+    /* Sin su dibujo, cada número dice qué es (el lector de pantalla ya lo dice con su propio texto). */
+    .chip:has(.flame)::before {
+      content: 'racha:' / '';
+    }
+
+    .chip:has(.bolt)::before {
+      content: 'xp:' / '';
+    }
+
+    .chip-coins::before {
+      content: 'saldo:' / '';
+    }
+
+    .chip::before {
+      color: var(--muted);
+    }
+
+    .chip {
+      gap: 0;
+    }
+
+    /* ── Botones: texto entre corchetes; el principal, en video inverso ── */
+    .btn {
+      min-height: 32px;
+      padding: 2px 1ch;
+      font-weight: 400;
+    }
+
+    .btn::before {
+      border: 0;
+      background: transparent;
+    }
+
+    .btn.primary::before,
+    .btn.danger::before {
+      background: var(--btn-bg);
+    }
+
+    .btn:not(.primary, .danger) {
+      --btn-ink: #f2f2f2;
+    }
+
+    .btn:not(.primary, .danger)::before {
+      content: '[' / '';
+      inset: 0 auto 0 0;
+      display: grid;
+      align-items: center;
+      color: var(--muted);
+    }
+
+    .btn:not(.primary, .danger)::after {
+      content: ']' / '';
+      position: absolute;
+      inset: 0 0 0 auto;
+      display: grid;
+      align-items: center;
+      color: var(--muted);
+    }
+
+    .btn:hover:not(:disabled, [aria-disabled='true']) {
+      text-decoration: underline;
+    }
+
+    /* ── Tarjetas: sin caja ── */
+    .card,
+    .stat,
+    .banner,
+    .hero,
+    .world-head,
+    .resume-card,
+    .track-overview,
+    .daily-card,
+    .profile-page .profile-card,
+    .home-page .hero-back,
+    .home-page .hero-welcome,
+    .home-page .hero-back .resume-card {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--text);
+    }
+
+    .card,
+    .home-today > *,
+    .hero {
+      margin-block: 0 1.2em;
+    }
+
+    .page.section > *,
+    .profile-layout > * {
+      max-width: none;
+    }
+
+    /* ── Barras de avance: bloques ── */
+    .progress {
+      height: 0.9em;
+      background: repeating-linear-gradient(90deg, #3a3a3a 0 calc(1ch - 1px), transparent calc(1ch - 1px) 1ch);
+      flex: none;
+      width: min(100%, 30ch);
+      min-width: 0;
+    }
+
+    .progress-fill {
+      background: repeating-linear-gradient(90deg, var(--bar) 0 calc(1ch - 1px), transparent calc(1ch - 1px) 1ch);
+    }
+
+    /* ── Inicio ── */
+    .home-page .hero-back,
+    .home-page .hero-welcome,
+    .home-today {
+      display: block;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+
+    .hero-stats .stat {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 1ch;
+    }
+
+    .hero-stats .stat br {
+      display: none;
+    }
+
+    .hero-stats .stat br + .muted::before {
+      content: ' ';
+    }
+
+    .resume-card {
+      display: block;
+    }
+
+    .resume-actions {
+      margin-top: 4px;
+    }
+
+    .btn.big,
+    .resume-actions .btn,
+    .daily-card .btn,
+    .hero-actions .btn {
+      width: auto;
+      min-width: 0;
+      flex: none;
+    }
+
+    /* Las pistas, una por línea, como un ls -l. */
+    .home-page .track-grid,
+    .in-progress-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+
+    .home-page .track-grid .track-card,
+    .track-card {
+      display: block;
+      padding: 2px 0;
+      border: 0;
+      background: none;
+    }
+
+    .home-page .track-grid .track-card:hover,
+    .path-link:hover {
+      background: #1c1c1c;
+    }
+
+    .track-card .progress {
+      height: 0.9em;
+    }
+
+    .track-card-body {
+      gap: 0;
+    }
+
+    @media (min-width: 1000px) {
+      .home-page .track-grid .track-card-body {
+        display: grid;
+        grid-template-columns: 34ch minmax(0, 1fr) 22ch;
+        gap: 0 2ch;
+      }
+
+      /* La barra de cada pista repite el porcentaje, que ya va al lado del nombre. */
+      .home-page .track-grid .track-card .progress {
+        display: none;
+      }
+
+      .home-page .track-grid .track-card-body > .muted:last-child {
+        text-align: end;
+      }
+    }
+
+    /* ── Mapa de una pista ── */
+    .path {
+      gap: 0;
+      padding: 4px 0 0;
+    }
+
+    .path::before,
+    .path::after,
+    .path-item::before,
+    .path-item::after {
+      display: none;
+    }
+
+    .path-item {
+      margin: 0;
+      padding: 0;
+      transform: none;
+    }
+
+    .path-link {
+      gap: 1ch;
+      padding: 2px 0;
+    }
+
+    .node {
+      width: 3ch;
+      height: 1.5em;
+      border: 0;
+      background: none;
+      font: inherit;
+      color: var(--muted);
+    }
+
+    .node .glyph {
+      width: 1em;
+      height: 1em;
+    }
+
+    .node.done {
+      color: var(--good-text);
+    }
+
+    .node.current {
+      background: #cccccc;
+      color: #0c0c0c;
+    }
+
+    .guide-link,
+    .quick-link,
+    .legend-link,
+    .games-chip,
+    .pill,
+    .start-tag,
+    .session-tag,
+    .cert-link,
+    .tip,
+    .tabs,
+    .tab,
+    .keycap,
+    .option-key {
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+
+    .guide-link,
+    .quick-link,
+    .legend-link,
+    .games-chip {
+      min-height: 0;
+    }
+
+    .tabs {
+      gap: 2ch;
+    }
+
+    .tab {
+      min-height: 32px;
+      font-weight: 400;
+    }
+
+    .tab.active {
+      color: #f2f2f2;
+      text-decoration: underline;
+    }
+
+    .tip {
+      padding-inline-start: 2ch;
+      border-inline-start: 1px solid var(--border-strong);
+    }
+
+    .keycap {
+      color: #f2f2f2;
+      font-weight: 700;
+      min-width: 0;
+    }
+
+    .pill,
+    .start-tag,
+    .session-tag {
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .star,
+    .stars {
+      color: var(--muted);
+    }
+
+    .star {
+      width: 1em;
+      height: 1em;
+    }
+
+    /* En el ranking la medalla no lleva texto al lado: queda una marca con su nombre en el título. */
+    .lb-medal::before {
+      content: '*' / '';
+      color: var(--gold-text);
+    }
+
+    .lb-row .lb-rank {
+      background: none;
+      color: var(--muted);
+    }
+
+    /* ── Una partida ── */
+
+    .hearts .heart {
+      width: 1em;
+      height: 1em;
+      --bad: #9a9a9a;
+    }
+
+    .feedback .btn.primary,
+    .feedback .btn {
+      --btn-bg: #cccccc;
+      --btn-line: #cccccc;
+      --btn-ink: #0c0c0c;
+    }
+
+    .feedback .btn:not(.primary, .danger) {
+      --btn-ink: #f2f2f2;
+    }
+
+    .feedback .feedback-mark {
+      border: 0;
+      background: none;
+    }
+
+    .lesson,
+    .lesson .md,
+    .md,
+    .md li,
+    .md > p,
+    .exercise-ask,
+    .prompt,
+    .vim-buffer,
+    .typing-text,
+    .out-info {
+      font-size: 0.875rem;
+      line-height: 1.5;
+    }
+
+    .lesson {
+      padding: 0;
+      border: 0;
+    }
+
+    .vim:focus-within,
+    .vim {
+      border-color: var(--border-strong);
+    }
+
+    .feedback-inner {
+      max-width: none;
+      margin: 0;
+      padding-inline: 16px;
+      justify-content: flex-start;
+    }
+
+    .option,
+    .code-block,
+    .lesson,
+    .demo {
+      background: none;
+    }
+
+    .option {
+      min-height: 0;
+      padding-block: 6px;
+      border: 1px solid transparent;
+    }
+
+    .option.selected {
+      background: #1c1c1c;
+      border-color: #808080;
+    }
+
+    .feedback {
+      background: #1c1c1c;
+      border: 0;
+    }
+
+    /* Con el dedo, lo que se toca sigue siendo grande aunque se vea como texto. */
+    @media (pointer: coarse) {
+      .btn,
+      .tab,
+      .option,
+      .guide-link,
+      .quick-link,
+      .legend-link,
+      .games-chip,
+      .topbar .topnav a,
+      .topbar .search-open,
+      .topbar .chip {
+        min-height: 44px;
+      }
+    }
+  }
+}

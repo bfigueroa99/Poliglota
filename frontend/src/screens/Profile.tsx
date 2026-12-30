@@ -13,7 +13,7 @@ import { seasonYear, yearSummary } from '../core/year';
 import { useDevice } from '../pwa/device';
 import { hrefFor, useGame, type SyncState } from '../state';
 import { KeyboardLayoutPicker } from '../ui/KeyboardLayoutPicker';
-import { applyColorMode, loadColorMode, saveColorMode, type ColorMode } from '../themes';
+import { applyColorMode, applyDesign, loadColorMode, saveColorMode, saveDesign, useDesign, type ColorMode, type Design } from '../themes';
 import { Flame, FreeNote, ProgressBar, TrackBadge } from '../ui/common';
 import { StreakCalendar, WeekChart } from '../ui/History';
 import { AchievementIcon, Glyph } from '../ui/Icons';
@@ -58,6 +58,7 @@ export function Profile({ friendCode }: { friendCode?: string }) {
   const { progress, setProgress, tracks, user } = useGame();
   const [sound, setSound] = useState(soundEnabled);
   const [mode, setMode] = useState<ColorMode>(loadColorMode);
+  const design = useDesign();
   const reading = readingOf(progress.reading);
   const [note, setNote] = useState('');
   // Confirmaciones en la página (en algunos visores `window.confirm` no aparece): lo que espera un "sí".
@@ -233,11 +234,30 @@ export function Profile({ friendCode }: { friendCode?: string }) {
           </select>
         </label>
         <StreakGoalSetting />
+        {/* El diseño es de este navegador: «Terminal» en el trabajo no cambia el computador de la casa. */}
+        <label className="setting">
+          <span>Diseño</span>
+          <select
+            value={design}
+            onChange={(e) => {
+              const d = e.target.value as Design;
+              saveDesign(d);
+              applyDesign(d);
+            }}
+          >
+            <option value="classic">Clásico</option>
+            <option value="terminal">Terminal</option>
+          </select>
+        </label>
+        {design === 'terminal' && (
+          <p className="muted small">La terminal es siempre oscura y no se anima. Vale solo en este navegador; los sonidos se apagan más abajo.</p>
+        )}
         {/* Claro u oscuro es de este navegador, como los sonidos: aparte del tema, que viaja con el progreso. */}
         <label className="setting">
           <span>Modo</span>
           <select
-            value={mode}
+            value={design === 'terminal' ? 'dark' : mode}
+            disabled={design === 'terminal'}
             onChange={(e) => {
               const m = e.target.value as ColorMode;
               setMode(m);

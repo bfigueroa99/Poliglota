@@ -69,9 +69,11 @@ describe.each(layers)('themes/%s: los dos bloques del modo claro', (file) => {
 // Las variables que leen la base, el CSS de los puzzles y las pantallas (var(--x) en un estilo en línea) y que ninguno
 // declara: las declara cada tema. Si a una capa le falta una, lo que la usa se ve sin color (o con el del navegador).
 const SRC = fileURLToPath(new URL('../', import.meta.url));
+/** El diseño «Terminal» es otra capa: redeclara los tokens de Atlas, así que no cuenta como quien los usa o los declara. */
+const TERMINAL = 'terminal.css';
 const sources = (re: RegExp) =>
   (readdirSync(SRC, { recursive: true }) as string[]).filter(
-    (f) => re.test(f) && !f.startsWith('themes/') && !/\.test\./.test(f),
+    (f) => re.test(f) && !f.startsWith('themes/') && f !== TERMINAL && !/\.test\./.test(f),
   );
 const read_ = (f: string) => readFileSync(`${SRC}${f}`, 'utf8');
 

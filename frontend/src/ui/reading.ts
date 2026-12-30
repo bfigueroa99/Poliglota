@@ -24,11 +24,18 @@ let contrastChoice: ContrastChoice = 'auto';
 let contrastQuery: MediaQueryList | null = null;
 
 function setMotion() {
-  document.documentElement.dataset.motion = reducesMotion(choice, systemReduces()) ? 'reduce' : 'full';
+  const root = document.documentElement;
+  // El diseño «Terminal» (themes/index.ts) va siempre quieto, diga lo que diga el ajuste: una terminal no se anima.
+  root.dataset.motion = root.dataset.design === 'terminal' || reducesMotion(choice, systemReduces()) ? 'reduce' : 'full';
 }
 
 function setContrast() {
   document.documentElement.dataset.contrast = wantsContrast(contrastChoice, systemSays(CONTRAST_QUERY)) ? 'more' : 'normal';
+}
+
+/** Vuelve a resolver el movimiento con el ajuste ya puesto: lo llama el cambio de diseño. */
+export function refreshMotion(): void {
+  setMotion();
 }
 
 /** Pone en <html> los ajustes guardados (o los de entrada, si no hay). */

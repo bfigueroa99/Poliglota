@@ -120,6 +120,32 @@ describe('los datos del perfil', () => {
   });
 });
 
+describe('el diseño', () => {
+  it('se elige en Ajustes, se guarda en este navegador sin tocar el progreso y cambia la pestaña', async () => {
+    seedProgress({ xp: 300 });
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    const design = screen.getByRole('combobox', { name: 'Diseño' });
+    const mode = screen.getByRole('combobox', { name: 'Modo' });
+    expect(design).toHaveValue('classic');
+
+    await user.selectOptions(design, 'Terminal');
+    expect(document.documentElement.dataset.design).toBe('terminal');
+    expect(localStorage.getItem('poliglota:diseno:v1')).toBe('terminal');
+    expect(document.title).toBe('bash: ~/perfil');
+    expect(mode).toBeDisabled();
+    expect(mode).toHaveValue('dark');
+    expect(savedProgress().xp).toBe(300);
+    expect(await axeViolations()).toEqual([]);
+
+    await user.selectOptions(design, 'Clásico');
+    expect(document.documentElement.dataset.design).toBeUndefined();
+    expect(document.title).toBe('Perfil · Políglota');
+    expect(mode).toBeEnabled();
+    expect(mode).toHaveValue('auto');
+  });
+});
+
 describe('los ajustes de lectura (#237)', () => {
   it('el tamaño del texto y reducir movimiento se eligen en Ajustes, se guardan y se ponen en la página', async () => {
     seedProgress({ xp: 300 });
