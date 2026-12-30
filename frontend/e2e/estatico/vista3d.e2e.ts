@@ -12,6 +12,9 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/prueba';
 import { Puzzles } from '../paginas/Puzzles';
 
+// Con los niveles del camino que abren los puzzles y los talleres ya pasados.
+test.use({ caminoAndado: true });
+
 /** Cada puzzle con mundo y su tablero de siempre (el `plano` de Vista3D; el Laberinto no tiene: su tablero es el editor). */
 const CON_MUNDO: { tipo: string; titulo: string; tablero: (page: Page) => ReturnType<Page['locator']> }[] = [
   { tipo: 'Laberinto Vim', titulo: LABERINTOS[0].title, tablero: (page) => page.getByRole('textbox', { name: /^Laberinto Vim/ }) },

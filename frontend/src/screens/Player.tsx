@@ -56,7 +56,6 @@ import {
   isAnswered,
   type AnswerValue,
 } from '../exercises/views';
-import { puzzleForLevel } from '../puzzles/catalog';
 import { hrefFor, useGame } from '../state';
 import { CodeBlock } from '../ui/Code';
 import { Bolt, Confetti, Flame, Hearts, MasteryMeter, ProgressBar, Stars, TrackBadge } from '../ui/common';
@@ -71,6 +70,7 @@ import { ReportLink, chosenAnswerText, exerciseCode, type ReportTarget } from '.
 import { ShareBox } from '../ui/Share';
 import { play } from '../ui/sound';
 import { medalCheer, TrackMedal } from '../ui/TrackMedal';
+import { LessonUnlocks, NewUnlocks } from '../ui/Unlocks';
 
 /** Un ejercicio de la sesión, con de dónde viene (para el repaso) y cómo resaltar su código. */
 export interface SessionItem {
@@ -860,6 +860,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
           </ul>
           {opens && <p>Al terminar esta ronda se abre «{r.nextTitle}».</p>}
         </article>
+        {spec.level && <LessonUnlocks trackId={spec.level.trackId} levelId={spec.level.levelId} />}
         <div className="lesson-actions">
           <span className="muted">{plural(total, 'ejercicio')}{withHearts ? ` · ${plural(maxHearts, 'vida')}` : ''}</span>
           <button ref={startButton} className="btn primary big" type="button" onClick={() => setPhase('play')}>
@@ -888,7 +889,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
           {spec.lesson.demo && <LessonDemo demo={spec.lesson.demo} syntax={spec.lesson.syntax} />}
           <Markdown source={spec.lesson.markdown} syntax={spec.lesson.syntax} />
         </article>
-        {spec.level && <LessonPuzzle trackId={spec.level.trackId} levelId={spec.level.levelId} />}
+        {spec.level && <LessonUnlocks trackId={spec.level.trackId} levelId={spec.level.levelId} />}
         {/* El jefe es el repaso de la unidad (core/rounds.ts): se dice antes de empezar, no al encontrarse los ejercicios. */}
         {spec.level?.boss && spec.round && spec.round.reviews > 0 && (
           <p className="muted">Repasa el mundo entero: además de lo suyo, trae uno de cada nivel de este mundo.</p>
@@ -1420,6 +1421,7 @@ function Results({ spec, result, stats, onRetry }: {
           {stats.underPar > 0 && <span><strong>{stats.underPar}</strong> bajo el par</span>}
         </div>
         <DayChips result={result} />
+        <NewUnlocks result={result} />
         <NewMedals result={result} />
         <NewAchievements result={result} />
         {/* Como Duolingo desde octubre de 2026: al final de la lección, recordar sin opciones. */}
@@ -1663,6 +1665,7 @@ function SessionResults({ spec, result, firstTryRight, total, passed, seconds, o
         )}
         <XpGain result={result} />
         <DayChips result={result} />
+        <NewUnlocks result={result} />
         <NewMedals result={result} />
         <NewAchievements result={result} />
         <div className="result-actions">
@@ -1809,18 +1812,6 @@ export function DailyCodeInvite() {
     <p className="daily-code-invite">
       ¿Te quedan ganas? <a href={hrefFor({ name: 'dailyCode' })}>Resuelve el reto de código</a>: una función con cinco
       pruebas, en JavaScript o en Python. Es opcional y da {DAILY_XP} XP más.
-    </p>
-  );
-}
-
-/** El enlace de la lección a su puzzle, si el nivel tiene uno (puzzles/catalog.ts, `LEVEL_PUZZLES`): lo mismo, de otra forma. */
-function LessonPuzzle({ trackId, levelId }: { trackId: string; levelId: string }) {
-  const puzzle = puzzleForLevel(trackId, levelId);
-  if (!puzzle) return null;
-  return (
-    <p className="lesson-puzzle">
-      Para practicar lo mismo de otra forma, prueba el puzzle{' '}
-      <a href={hrefFor({ name: 'puzzle', kind: puzzle.kind, puzzleId: puzzle.puzzleId })}>{puzzle.name}</a>.
     </p>
   );
 }

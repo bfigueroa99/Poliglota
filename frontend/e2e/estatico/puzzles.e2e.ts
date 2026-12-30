@@ -21,6 +21,9 @@ import { App } from '../paginas/App';
 import { sinScrollHorizontal } from '../paginas/diseno';
 import { Puzzles } from '../paginas/Puzzles';
 
+// Con los niveles del camino que abren los puzzles y los talleres ya pasados.
+test.use({ caminoAndado: true });
+
 /** Los primeros puzzles de cada tipo, con cómo se resuelven. */
 const PRIMEROS = [
   { tipo: 'Laberinto Vim', clave: `laberinto/${LABERINTOS[0].id}`, titulo: LABERINTOS[0].title, xp: puzzleValue(LABERINTOS[0].difficulty, 3), resolver: (s: Puzzles) => s.laberinto(LABERINTOS[0]) },

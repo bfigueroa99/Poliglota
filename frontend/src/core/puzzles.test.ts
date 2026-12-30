@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ALL_PUZZLE_KEYS, isPuzzleOpen, LEVEL_PUZZLES, PUZZLE_CATALOG, PUZZLE_KIND_IDS, PUZZLE_KIND_NAMES, puzzleForLevel } from '../puzzles/catalog';
+import { ALL_PUZZLE_KEYS, isPuzzleOpen, PUZZLE_CATALOG, PUZZLE_KIND_IDS, PUZZLE_KIND_NAMES } from '../puzzles/catalog';
 import { ALL_PUZZLES, findPuzzle, PUZZLE_KINDS, puzzleAfter } from '../puzzles';
 import {
   ACHIEVEMENTS,
@@ -61,19 +61,6 @@ describe('el catálogo de los puzzles', () => {
     const source = readFileSync(join(process.cwd(), '..', 'backend', 'progress', 'validation.py'), 'utf8');
     const tuple = /^PUZZLE_KINDS = \(([^)]*)\)/m.exec(source)?.[1] ?? '';
     expect([...tuple.matchAll(/"([a-z]+)"/g)].map((m) => m[1])).toEqual([...PUZZLE_KIND_IDS]);
-  });
-
-  it('cada nivel que enlaza a un puzzle existe en las semillas, y lleva al primero de su tipo', () => {
-    for (const [key, kind] of Object.entries(LEVEL_PUZZLES)) {
-      const [trackId, levelId] = key.split('/');
-      const seed = JSON.parse(readFileSync(join(process.cwd(), '..', 'backend', 'content', 'seeds', `${trackId}.json`), 'utf8')) as {
-        worlds: { levels: { id: string }[] }[];
-      };
-      expect(seed.worlds.flatMap((w) => w.levels.map((l) => l.id)), key).toContain(levelId);
-      expect(puzzleForLevel(trackId, levelId)).toEqual({ kind, name: PUZZLE_KIND_NAMES[kind], puzzleId: PUZZLE_CATALOG[kind][0].id });
-    }
-    expect(LEVEL_PUZZLES).toEqual({ 'teoria-de-la-computacion/afd': 'automatas', 'arquitectura/compuertas': 'compuertas' });
-    expect(puzzleForLevel('teoria-de-la-computacion', 'afn')).toBeNull();
   });
 
   it('cada id es kebab-case, único en su tipo y sin `--` (separa el tipo del id en la ruta)', () => {

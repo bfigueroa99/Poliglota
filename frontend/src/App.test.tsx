@@ -187,8 +187,8 @@ describe('las pantallas', () => {
       const links = within(section).getAllByRole('link');
       expect(links.map((a) => a.getAttribute('href'))).toEqual(group.tracks.map((t) => `#pista-${t.id}`));
     }
-    const more = within(list).getByRole('region', { name: 'Práctica y puzzles' });
-    expect(within(more).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#practica', '#puzzles']);
+    const more = within(list).getByRole('region', { name: 'Práctica, puzzles y talleres' });
+    expect(within(more).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#practica', '#puzzles', '#talleres']);
     expect(await axeViolations()).toEqual([]);
   });
 

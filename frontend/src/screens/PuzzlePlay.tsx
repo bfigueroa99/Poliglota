@@ -6,6 +6,7 @@
 import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import { applyPuzzle, dayOf, puzzleSeconds, type AppliedResult } from '../core/game';
 import { boostsLeft } from '../core/quests';
+import { isPuzzleUnlocked, puzzleOpensWith } from '../core/unlocks';
 import { findPuzzle, puzzleAfter } from '../puzzles';
 import { isPuzzleOpen } from '../puzzles/catalog';
 import { openingText } from '../puzzles/transmisiones/rules';
@@ -17,11 +18,13 @@ import { Medal } from '../ui/Icons';
 import { MascotSays, useMascotLine } from '../ui/Mascot';
 import { plural } from '../ui/plural';
 import { play } from '../ui/sound';
+import { opensWithText } from '../ui/Unlocks';
 import { DayChips, NewAchievements, NewMedals, wonMedal, XpGain } from './Player';
 import { DifficultyTag, HowTo, KIND_LOOK } from './Puzzles';
 
 export function PuzzlePlay({ kind, puzzleId }: { kind: string; puzzleId: string }) {
   useFocusTitleOnMount();
+  const { progress, tracks } = useGame();
   const found = findPuzzle(kind, puzzleId);
   if (!found) {
     return (
@@ -44,6 +47,27 @@ export function PuzzlePlay({ kind, puzzleId }: { kind: string; puzzleId: string 
         <a className="btn primary" href={hrefFor({ name: 'puzzles' })}>
           Volver a Puzzles
         </a>
+      </main>
+    );
+  }
+  if (!isPuzzleUnlocked(progress, found.kind.id, found.puzzle.id, tracks)) {
+    // Un enlace directo a uno que el camino todavía no abre: dice qué nivel falta y lleva a su pista.
+    const opens = puzzleOpensWith(progress, found.kind.id, found.puzzle.id, tracks);
+    return (
+      <main className="page narrow">
+        <h1>{found.kind.name}</h1>
+        <h2>{found.puzzle.title}</h2>
+        <p className="muted">Este puzzle todavía está cerrado. {opensWithText(opens)}.</p>
+        <div className="hero-actions">
+          {opens && (
+            <a className="btn primary" href={hrefFor({ name: 'track', trackId: opens.trackId })}>
+              Ir a {opens.trackName}
+            </a>
+          )}
+          <a className={opens ? 'btn ghost' : 'btn primary'} href={hrefFor({ name: 'puzzles' })}>
+            Volver a Puzzles
+          </a>
+        </div>
       </main>
     );
   }
@@ -143,7 +167,7 @@ function PuzzleScreen({ kind, puzzle }: { kind: PuzzleKind; puzzle: PuzzleDef })
       </div>
       <HowTo kind={kind} open={firstOfKind} />
       <Component key={attempt} puzzle={puzzle} onSolved={onSolved} />
-      {solved && <SolvedNote solved={solved} puzzleKey={key} next={puzzleAfter(kind.id, puzzle.id, dayOf(new Date()))} onAgain={again} />}
+      {solved && <SolvedNote solved={solved} puzzleKey={key} next={puzzleAfter(kind.id, puzzle.id, dayOf(new Date()), (r) => isPuzzleUnlocked(progress, r.kind.id, r.puzzle.id, tracks))} onAgain={again} />}
       <p className="sr-only" role="status">
         {say}
       </p>

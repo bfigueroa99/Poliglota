@@ -40,6 +40,21 @@
   border-color: var(--good);
 }
 
+/* Cerrado todavía: sin enlace, y dice qué nivel lo abre. */
+.ws-row.is-locked {
+  border-style: dashed;
+  background: transparent;
+}
+
+.ws-row.is-locked:hover {
+  border-color: var(--border);
+  background: transparent;
+}
+
+.ws-row.is-locked .ws-row-top .glyph {
+  color: var(--muted);
+}
+
 .ws-row-top {
   display: flex;
   flex-wrap: wrap;

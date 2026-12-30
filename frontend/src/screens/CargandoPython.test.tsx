@@ -3,6 +3,7 @@
 // región viva. Y si el código pasa el tope de tiempo, el aviso habla de su código, no de un juego. En jsdom no hay
 // workers ni Pyodide: el corredor se reemplaza por uno que se queda cargando y anota lo que le pidieron.
 
+import { pathWalked } from '../test/camino';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -27,7 +28,7 @@ beforeEach(() => {
 
 describe('mientras carga Python', () => {
   it('el reto de código lo avisa, marca su zona como ocupada y pide su propio aviso de tiempo', async () => {
-    seedProgress();
+    seedProgress({ levels: pathWalked() });
     localStorage.setItem('poliglota.reto-codigo.lenguaje', 'python');
     const user = userEvent.setup();
     renderApp('#reto-codigo');
@@ -39,7 +40,7 @@ describe('mientras carga Python', () => {
   });
 
   it('un taller de Python también', async () => {
-    seedProgress();
+    seedProgress({ levels: pathWalked() });
     const user = userEvent.setup();
     renderApp('#taller-turnos-de-guardia');
     await screen.findByRole('heading', { level: 1, name: 'Turnos de guardia' });

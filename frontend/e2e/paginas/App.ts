@@ -1,10 +1,26 @@
 // La app entera: abrir una ruta, la barra de navegación y lo que quedó guardado en el navegador.
 
-import type { Page } from '@playwright/test';
-import type { Progress } from '../../src/core/game';
+import type { BrowserContext, Page } from '@playwright/test';
+import { emptyProgress, type Progress } from '../../src/core/game';
+import { pathWalked } from '../../src/test/camino';
 
 /** La clave del progreso en localStorage (src/core/storage.ts). */
 export const CLAVE_PROGRESO = 'poliglota:progreso:v1';
+
+/**
+ * Los niveles que abren los puzzles y los talleres, ya pasados, si el navegador no tiene progreso. Vale desde la carga
+ * siguiente: se llama antes de abrir la app.
+ */
+export async function andarCamino(donde: Page | BrowserContext): Promise<void> {
+  await donde.addInitScript(
+    ({ clave, progreso }) => {
+      // Una página sin origen propio (`about:blank`, un marco aislado) no tiene almacén, y leerlo lanza.
+      if (window.origin === 'null') return;
+      if (localStorage.getItem(clave) === null) localStorage.setItem(clave, JSON.stringify(progreso));
+    },
+    { clave: CLAVE_PROGRESO, progreso: { ...emptyProgress(), onboarded: true, levels: pathWalked() } },
+  );
+}
 
 export type Seccion = 'Práctica' | 'Puzzles' | 'Ranking' | 'Perfil';
 

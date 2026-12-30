@@ -6,10 +6,14 @@
 
 import { emptyProgress, type Progress } from '../../src/core/game';
 import { CASES } from '../../src/puzzles/misterio/cases';
+import { pathWalked } from '../../src/test/camino';
 import { expect, test } from '../fixtures/prueba';
 import { CLAVE_PROGRESO } from '../paginas/App';
 import { revisarConAxe, sinScrollHorizontal } from '../paginas/diseno';
 import { Puzzles } from '../paginas/Puzzles';
+
+// Con los niveles del camino que abren los puzzles y los talleres ya pasados.
+test.use({ caminoAndado: true });
 
 const caso = CASES[0];
 
@@ -134,7 +138,7 @@ test.describe('a 320 px con letra muy grande', () => {
   test.use({ viewport: { width: 320, height: 700 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 
   test('nada se desborda: el caso, el error, la acusación y el caso cerrado; axe sin faltas', async ({ page }) => {
-    const progreso: Progress = { ...emptyProgress(), onboarded: true, reading: { size: 'xlarge', motion: 'auto', at: '2026-12-23T12:00:00.000Z' } };
+    const progreso: Progress = { ...emptyProgress(), onboarded: true, levels: pathWalked(), reading: { size: 'xlarge', motion: 'auto', at: '2026-12-23T12:00:00.000Z' } };
     await page.addInitScript(({ clave, progreso }) => localStorage.setItem(clave, JSON.stringify(progreso)), { clave: CLAVE_PROGRESO, progreso });
     await page.goto(`/#puzzle-misterio--${caso.id}`);
     await expect(page.getByRole('heading', { level: 2, name: caso.title })).toBeVisible();
@@ -159,7 +163,7 @@ test.describe('a 320 px con letra muy grande', () => {
   // Los casos 2 y 3 tienen más tablas y una solución más larga: con letra muy grande tampoco se desbordan.
   for (const otro of CASES.slice(1)) {
     test(`«${otro.title}» con letra muy grande: abierto, con una tabla entera y cerrado, sin desborde ni faltas de axe`, async ({ page }) => {
-      const progreso: Progress = { ...emptyProgress(), onboarded: true, reading: { size: 'xlarge', motion: 'auto', at: '2026-12-23T12:00:00.000Z' } };
+      const progreso: Progress = { ...emptyProgress(), onboarded: true, levels: pathWalked(), reading: { size: 'xlarge', motion: 'auto', at: '2026-12-23T12:00:00.000Z' } };
       await page.addInitScript(({ clave, progreso }) => localStorage.setItem(clave, JSON.stringify(progreso)), { clave: CLAVE_PROGRESO, progreso });
       await page.goto(`/#puzzle-misterio--${otro.id}`);
       await expect(page.getByRole('heading', { level: 2, name: otro.title })).toBeVisible();

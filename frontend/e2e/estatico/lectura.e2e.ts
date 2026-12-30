@@ -9,7 +9,7 @@ import type { Reading } from '../../src/core/reading';
 import type { SavedPlay } from '../../src/core/resume';
 import { nivel, ordenDePistas, pista } from '../fixtures/contenido';
 import { expect, test } from '../fixtures/prueba';
-import { App, CLAVE_PROGRESO } from '../paginas/App';
+import { andarCamino, App, CLAVE_PROGRESO } from '../paginas/App';
 import { revisarConAxe, sinScrollHorizontal } from '../paginas/diseno';
 import { Inicio } from '../paginas/Inicio';
 import { Mapa } from '../paginas/Mapa';
@@ -570,7 +570,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 }
 
 test('el código se dibuja como se escribe: ninguna pieza junta `!=` ni `=>` en un solo signo', async ({ page }) => {
-  await sembrar(page);
+  await andarCamino(page);
   /** Las piezas con la letra de código, y las que la dibujan con ligaduras. */
   const conLigaduras = () =>
     page.locator('main').evaluate((main) => {

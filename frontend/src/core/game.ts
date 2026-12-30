@@ -46,6 +46,7 @@ import { newerKeyboard, type KeyboardChoice } from './keyboardLayout';
 import { newerReading, type Reading } from './reading';
 import { chooseGoal, mergeGoals, reachGoal, type StreakGoal } from './streakGoal';
 import { mergeRepairs, REPAIR_SESSIONS, repairOffer, stepRepair, type StreakRepair } from './streakRepair';
+import { newlyUnlocked, type LevelUnlocks } from './unlocks';
 import { mergeWorkshops, WORKSHOP_STEP_WEIGHT, workshopStepXp, type WorkshopRecord } from './workshops';
 import type { WorkshopKind } from '../workshops/types';
 
@@ -666,6 +667,8 @@ export interface AppliedResult {
   monthlyBadge: string | null;
   /** Las monedas ganadas con esta sesión (lo ganado después menos lo ganado antes). */
   coins: number;
+  /** Los puzzles y talleres que se acaban de abrir en el camino (unlocks.ts). */
+  unlocked: LevelUnlocks;
 }
 
 /**
@@ -790,6 +793,7 @@ function finish(
     boostEarned,
     monthlyBadge,
     coins: coinsEarned(progress, tracks) - coinsEarned(prev, tracks),
+    unlocked: newlyUnlocked(prev, progress, tracks),
   };
 }
 

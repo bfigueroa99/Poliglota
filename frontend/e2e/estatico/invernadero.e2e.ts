@@ -7,6 +7,9 @@ import { expect, test } from '../fixtures/prueba';
 import { sinScrollHorizontal } from '../paginas/diseno';
 import { Puzzles } from '../paginas/Puzzles';
 
+// Con los niveles del camino que abren los puzzles y los talleres ya pasados.
+test.use({ caminoAndado: true });
+
 const fila = INVERNADERO[0];
 const PYTHON = 'for _ in range(5):\n    move("east")\n    print("cosecho", harvest())\n';
 const TYPESCRIPT = "const ir = (d: 'east'): boolean => move(d) as boolean;\nfor (let i: number = 0; i < 5; i++) { ir('east'); harvest(); }\n";

@@ -7,12 +7,13 @@ import { lazy, Suspense, useId, useLayoutEffect, useRef, useState } from 'react'
 import { dayOf } from '../core/game';
 import { GIVE_UP_MS, KATA_ROUND, KATA_ROUND_LANGS, kataRoundLine, kataRoundOf, recordKataRound, runTime, type KataRecords, type KataRoundLang, type KataRoundOutcome, type KataRun } from '../core/kataRound';
 import { loadKataRecords, saveKataRecords } from '../core/storage';
+import { isPuzzleUnlocked } from '../core/unlocks';
 import { formatTime } from '../core/vimRound';
 import { loading } from '../pwa/loading';
 import { KATA_LIST } from '../puzzles/banco/list';
 import '../puzzles/codigo/programa.css';
 import type { PuzzleDef } from '../puzzles/types';
-import { hrefFor } from '../state';
+import { hrefFor, useGame } from '../state';
 import { play } from '../ui/sound';
 import { RoundClock } from './RoundClock';
 
@@ -36,6 +37,7 @@ interface Round {
 const elapsed = (r: Round) => ('since' in r.clock ? performance.now() - r.clock.since : r.clock.held);
 
 export function KataTimed({ onRunning }: { onRunning: (running: boolean) => void }) {
+  const { progress, tracks } = useGame();
   const ids = useId();
   const [lang, setLang] = useState<KataRoundLang>('javascript');
   const [records, setRecords] = useState<KataRecords>(loadKataRecords);
@@ -174,7 +176,12 @@ export function KataTimed({ onRunning }: { onRunning: (running: boolean) => void
           <ol className="timed-runs" aria-label="Las tres katas">
             {round.runs.map((r, i) => (
               <li key={round.katas[i].id}>
-                <a href={hrefFor({ name: 'puzzle', kind: 'banco', puzzleId: round.katas[i].id })}>{round.katas[i].title}</a>
+                {/* La ronda las trae todas; el enlace, solo a las que el camino ya abrió en el Banco. */}
+                {isPuzzleUnlocked(progress, 'banco', round.katas[i].id, tracks) ? (
+                  <a href={hrefFor({ name: 'puzzle', kind: 'banco', puzzleId: round.katas[i].id })}>{round.katas[i].title}</a>
+                ) : (
+                  <strong>{round.katas[i].title}</strong>
+                )}
                 <span className="muted small">
                   {formatTime(r.ms)}
                   {r.gaveUp && ` + ${GIVE_UP_MS / 60_000} min por rendirte`}

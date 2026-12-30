@@ -56,21 +56,6 @@ export const PUZZLE_KIND_NAMES: Readonly<Record<PuzzleKindId, string>> = {
   compuertas: 'Compuertas',
 };
 
-/**
- * Los niveles que tienen un tipo de puzzle para practicar lo mismo de otra forma (`pista/nivel` → tipo): la lección
- * enlaza al primer puzzle de ese tipo. Una prueba (core/puzzles.test.ts) exige que cada nivel exista en las semillas.
- */
-export const LEVEL_PUZZLES: Readonly<Record<string, PuzzleKindId>> = {
-  'teoria-de-la-computacion/afd': 'automatas',
-  'arquitectura/compuertas': 'compuertas',
-};
-
-/** El puzzle que practica un nivel, con su tipo y el primero de la lista, o null si no tiene. */
-export function puzzleForLevel(trackId: string, levelId: string): { kind: PuzzleKindId; name: string; puzzleId: string } | null {
-  const kind = LEVEL_PUZZLES[`${trackId}/${levelId}`];
-  return kind ? { kind, name: PUZZLE_KIND_NAMES[kind], puzzleId: PUZZLE_CATALOG[kind][0].id } : null;
-}
-
 export function isPuzzleKindId(id: string): id is PuzzleKindId {
   return (PUZZLE_KIND_IDS as readonly string[]).includes(id);
 }

@@ -9,7 +9,7 @@ interacción humano-computador, y ética y profesión) jugando. Cada pista se di
 mundos; cada mundo, en niveles con una lección corta y sus ejercicios; y cada mundo termina con un **jefe** que
 mezcla todo lo del mundo. Hay XP, rangos, estrellas, vidas, combos, una racha diaria con protectores, una meta diaria,
 misiones del día, un desafío del mes, un modo legendario, logros, un reto del día, un repaso espaciado de lo que
-costó, práctica de tus teclas débiles en mecanografía, 95 puzzles de juego libre (entre ellos, un bot que programas
+costó, práctica de tus teclas débiles en mecanografía, 95 puzzles que se abren al avanzar por las pistas (entre ellos, un bot que programas
 y una fábrica que armas con código, en el lenguaje que quieras), talleres para armar programas paso a paso con sus
 labs, una certificación por pista con examen y certificado verificable, temas, una mascota con accesorios para personalizarla,
 medallas por pista, monedas con una tienda, cuentas y un ranking semanal.
@@ -151,9 +151,11 @@ ciencias de la computación (18 pistas, 296 niveles y 3404 ejercicios).
   multiplexor, un medio sumador y un sumador completo) queda como pieza para los siguientes, hasta un sumador de 2
   bits. Cada pieza es una tarjeta con una lista por entrada, que se usa con el teclado, y el diagrama va al lado;
   «Probar» corre la tabla de verdad entera, marca las filas que fallan y rechaza un ciclo, y el par es el mínimo de
-  piezas. La lección «Compuertas y álgebra booleana» de Arquitectura lleva a él. Es
-  juego libre: todos están abiertos (las Transmisiones, desde su día), sin vidas, y cada tipo recomienda el siguiente
-  sin resolver. El Laberinto, el Invernadero, la Fábrica y la Carrera contra el fantasma se ven en **3D** si el
+  piezas. La lección «Compuertas y álgebra booleana» de Arquitectura lleva a él. Cada
+  puzzle **se abre en el camino**, al terminar un nivel que enseña lo que pide (las Transmisiones, además, desde su
+  día): el mapa de la pista lo muestra como una parada, la lección y el resultado lo avisan, y lo cerrado dice con qué
+  nivel se abre. Lo ya resuelto nunca se cierra. Tienen su propio progreso (resueltos, estrellas y abiertos), aparte del
+  de la pista; no hay vidas, y cada tipo recomienda el siguiente sin resolver. El Laberinto, el Invernadero, la Fábrica y la Carrera contra el fantasma se ven en **3D** si el
   navegador tiene WebGPU (con botones para la cámara y «Ver en 2D» para volver al tablero de siempre). Un puzzle vale según
   su dificultad y sus mejores estrellas (de 10 a 50 XP): la primera vez da su valor y mejorar las estrellas da la
   diferencia, así que resolverlo perfecto a la primera rinde lo mismo que mejorar de a poco; repetirlo no da nada.
@@ -201,7 +203,8 @@ ciencias de la computación (18 pistas, 296 niveles y 3404 ejercicios).
     calculan con tu progreso, así que quien ya jugó tiene monedas desde el primer día. En la tienda, los accesorios
     cuestan de 40 a 120 monedas; comprar pide confirmación, lo comprado se pone al tiro y queda para
     siempre. No hay dinero real.
-- **Talleres** (`#talleres`): armar un programa de verdad, paso a paso, en JavaScript, TypeScript, Python o SQL. Cada paso trae sus
+- **Talleres** (`#talleres`): armar un programa de verdad, paso a paso, en JavaScript, TypeScript, Python o SQL. Se abren
+  en el camino, como los puzzles, y también llevan su progreso aparte. Cada paso trae sus
   instrucciones (una idea, con un ejemplo), el código del paso anterior ya resuelto y sus **pruebas**, que miran lo que
   hace el programa: lo que imprime, lo que valen sus variables y lo que devuelven sus funciones. «Comprobar» (o
   Ctrl+Enter) corre el código en el navegador y marca cada prueba con ✓ o ✗, con la pista de la primera que falla y la

@@ -38,10 +38,11 @@ export const ALL_PUZZLES: readonly PuzzleRef[] = PUZZLE_KINDS.flatMap((kind) => 
 
 /**
  * El que sigue en el orden de la sección (al terminar un tipo, el primero del siguiente), o null después del último.
- * Se salta los que todavía no se abren (`today`, `AAAA-MM-DD`): «Siguiente puzzle» no lleva a una transmisión cerrada.
+ * Se salta los que todavía no se abren, por su día (`today`, `AAAA-MM-DD`) o por el camino (`unlocked`): «Siguiente
+ * puzzle» no lleva a uno cerrado.
  */
-export function puzzleAfter(kindId: string, puzzleId: string, today: string): PuzzleRef | null {
+export function puzzleAfter(kindId: string, puzzleId: string, today: string, unlocked: (r: PuzzleRef) => boolean = () => true): PuzzleRef | null {
   const i = ALL_PUZZLES.findIndex((r) => r.kind.id === kindId && r.puzzle.id === puzzleId);
   if (i < 0) return null;
-  return ALL_PUZZLES.slice(i + 1).find((r) => isPuzzleOpen(r.puzzle, today)) ?? null;
+  return ALL_PUZZLES.slice(i + 1).find((r) => isPuzzleOpen(r.puzzle, today) && unlocked(r)) ?? null;
 }
