@@ -4846,3 +4846,20 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #470
 - Siguiente: VIM (#207): `joinspaces` en `J` y `:j` (`J` sobre «a!», «b»: Vim «a!  b»). Después, `ZZ` dentro de un `:normal` en un `:g` (Vim corta con E32), `gn` al final de un `:normal` en un `:g` y el cursor de `u` tras `:t` o `:co` hacia `$`.
+
+## Loop 315 · ISSUE · 2026-12-30
+- Qué: `J`, `VJ` y `:j` ponen dos espacios tras un `.`, `!` o `?`, como `do_join` de Vim con `joinspaces` (que Vim trae) y sin la `j` en `cpoptions`. Si el trozo ya termina en un espacio, se mira el carácter de antes y se suma uno solo («a. » + «b» da «a.  b»). `gJ` y `:j!` siguen sin espacio. El motor ponía siempre uno: `J` sobre «a!», «b» daba «a! b» y Vim «a!  b».
+  - Cada carácter es el base de su celda (`MB_PTR_BACK` y `mb_ptr2char`): las marcas combinantes no cuentan.
+- Por qué: el «Siguiente» del Loop 314 (VIM, #207), su primera parte. El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7224`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `J` sobre «a!», «b» → `"texto": "a!  b"`, `"cursor": [0, 2]`; `:%j<CR>` sobre «a.», «b.», «c» → `"a.  b.  c"`).
+  - La prueba nueva («J y :j ponen dos espacios tras un punto…», 32 casos) falla con el `engine.ts` de `dev` (`AssertionError`: «a! b» contra «a!  b») y pasa con el cambio; los casos de marcas combinantes fallan con el primer commit de la rama y pasan con el segundo. `npx vitest run src/vim/`: pasan 4474.
+  - Batería al azar contra Vim (1500 casos: líneas con `.`, `!`, `?`, espacios, tabs, `)`, vacías y emoji; `J`, `3J`, `gJ`, `VjJ`, `:j`, `:j!`, `:%j`, `:g/./j`, `:normal`, `.`, `u`, `<C-r>`): distintos en dev → rama 606 → 0.
+  - Puerta: `verificar: VERDE (251 s)` con `PUERTA VERDE · sello guardado`; tras la revisión, `verificar: VERDE (244 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), 91 casos propios contra Vim (marcas, `gv`, deshacer, `.`, visual, ex, edición después). Un hallazgo para arreglar: con una marca combinante tras el signo («a.\u0301») el motor ponía un espacio y Vim dos; arreglado con sus casos en la prueba. Fuera del diff: el motor no tiene `:execute` (`:exe "normal J"` no hace nada).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (las marcas combinantes); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, security-review (nada que cambiar): el cambio es una función pura del motor, sin red, cuentas ni HTML. Saltadas: error-handling (sin red ni recarga) y plain-language (no agrega textos).
+- Issues: Refs #207
+- PR: #471
+- Siguiente: VIM (#207): `ZZ` dentro de un `:normal` en un `:g` (Vim corta con E32). Después, `gn` al final de un `:normal` en un `:g` y el cursor de `u` tras `:t` o `:co` hacia `$`.
