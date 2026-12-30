@@ -74,7 +74,7 @@ export async function pisados(page: Page): Promise<string[]> {
       const otro = [0.1, 0.5, 0.9]
         .flatMap((x) => [0.1, 0.5, 0.9].map((y) => document.elementFromPoint(caja.left + caja.width * x, caja.top + caja.height * y)))
         .map((encima) => encima?.closest(CONTROL))
-        .find((encima) => encima && encima !== el && !encima.closest('.feedback, .topbar, .topnav') && !el.contains(encima) && !encima.contains(el));
+        .find((encima) => encima && encima !== el && !encima.closest('.feedback, .topbar') && !el.contains(encima) && !encima.contains(el));
       if (otro) fuera.push(`«${nombre(otro)}» tapa parte de «${nombre(el)}»`);
     }
     window.scrollTo({ top: arriba, behavior: 'instant' });
@@ -93,7 +93,7 @@ export async function tapadosConFoco(page: Page): Promise<string[]> {
       if (document.activeElement !== el) continue; // deshabilitado
       const caja = el.getBoundingClientRect();
       const encima = document.elementFromPoint(caja.left + caja.width / 2, caja.top + caja.height / 2);
-      const fijo = encima?.closest('.feedback, .topbar, .topnav');
+      const fijo = encima?.closest('.feedback, .topbar');
       if (!encima || (fijo && !fijo.contains(el))) fuera.push((el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 40));
     }
     return fuera;

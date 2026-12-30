@@ -439,8 +439,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     compra) vuelve a lo de entrada. Nada de eso rechaza el progreso: un 400 por una compra dejaba sin guardar también
     la XP, los niveles y la racha de cada guardado siguiente. La respuesta trae lo guardado y el navegador lo adopta
     (`adoptSaved` en `core/game.ts`). Una compra ya guardada no se vuelve a revisar y conserva su fecha y su precio.
-  - *Dónde se ve*: la vitrina («Tu estilo») y la tienda, en el perfil (la barra de abajo del teléfono ya tiene cuatro
-    destinos que apenas caben en 360 px); el saldo, en la barra de arriba; la medalla destacada, junto al nombre en el
+  - *Dónde se ve*: la vitrina («Tu estilo») y la tienda, en el perfil; el saldo, en la barra de arriba; la medalla destacada, junto al nombre en el
     ranking. En el celular, si la barra de arriba lleva números, se esconde «Políglota» y queda el logo, y si los chips
     no caben van en dos filas.
   - *El tema Holograma* (el primero de los futuristas, `themes/holograma.css`, borrado el 2026-12-11) se describe a
@@ -660,9 +659,11 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Carga aparte*: la sección (los cuatro componentes, el simulador de coreutils y sus estilos) se baja al entrar con
     `React.lazy`: sumaba 28 KB comprimidos (un 20 %) al JavaScript inicial. En el inicial queda solo el catálogo de
     datos (`puzzles/catalog.ts`), que usan los logros, el inicio y la lectura del progreso: crece unos 8 KB.
-  - *En la app*: «Puzzles» en la navegación principal (en el teléfono, la barra de abajo pasa a cuatro destinos, con
-    la letra un punto más chica para que quepan en 360 px), una tarjeta en el inicio junto a Práctica, con la de
-    Talleres al lado, y un enlace en Práctica. La mascota acompaña el índice con una frase del día.
+  - *En la app*: sin menú de secciones. Hasta el 2026-12-30 hubo una barra (a la izquierda en el escritorio, abajo en el
+    teléfono); Benjamin pidió quitarla porque los puzzles y los talleres ya están en el camino. Práctica, Puzzles, Talleres y
+    Ranking son tarjetas del inicio, antes de la lista de pistas; el logo vuelve al inicio desde cualquier pantalla; el
+    perfil está arriba (en el inicio dice «Perfil»; en las demás, es el rango), junto al buscador. Práctica enlaza a
+    Puzzles. La mascota acompaña el índice con una frase del día.
 - **El Invernadero** (`src/puzzles/invernadero/`): programar al bot de la bahía de cultivo de la nave, en **cualquier
   lenguaje**. Benjamin pidió juegos del género de los que se programa un robot que trabaja una grilla, con el proceso
   `replica-*` de skillsf99 y que se pudiera usar cualquier lenguaje. El recon, la arquitectura, el diseño, las pruebas,

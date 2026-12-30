@@ -84,20 +84,10 @@ for (const ancho of [360, 390]) {
   test.describe(`en un teléfono de ${ancho} px`, () => {
     test.use({ viewport: { width: ancho, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 
-    test('el índice y un puzzle de cada tipo no se desbordan, y la barra de abajo trae los cinco destinos', async ({ page }) => {
+    test('el índice y un puzzle de cada tipo no se desbordan', async ({ page }) => {
       const seccion = new Puzzles(page);
       await seccion.abrir();
       await sinScrollHorizontal(page, 'índice de Puzzles');
-      // Los cinco destinos caben enteros, cada uno en una línea.
-      const nav = page.getByRole('navigation', { name: 'Principal' });
-      const destinos = nav.getByRole('link');
-      await expect(destinos).toHaveText(['Práctica', 'Talleres', 'Puzzles', 'Ranking', 'Perfil']);
-      for (const destino of await destinos.all()) {
-        const caja = await destino.boundingBox();
-        expect(caja!.x).toBeGreaterThanOrEqual(0);
-        expect(caja!.x + caja!.width).toBeLessThanOrEqual(ancho);
-        expect(await destino.evaluate((el) => el.scrollWidth <= el.clientWidth && el.getClientRects().length === 1)).toBe(true);
-      }
       await seccion.seccion('Laberinto Vim').getByText('Cómo se juega').click();
       await sinScrollHorizontal(page, 'índice con el cómo se juega abierto');
 

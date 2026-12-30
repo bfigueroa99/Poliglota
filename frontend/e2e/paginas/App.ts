@@ -32,10 +32,6 @@ export class App {
     await this.page.goto(`/${ruta}`);
   }
 
-  get navegacion() {
-    return this.page.getByRole('navigation', { name: 'Principal' });
-  }
-
   get titulo() {
     return this.page.getByRole('heading', { level: 1 });
   }
@@ -45,8 +41,12 @@ export class App {
     return this.page.getByRole('banner').getByRole('link', { name: /^\d+ monedas?$/ });
   }
 
+  /** A una sección desde cualquier pantalla con barra: el perfil está arriba; las demás, en las tarjetas del inicio. */
   async ir(seccion: Seccion): Promise<void> {
-    await this.navegacion.getByRole('link', { name: seccion, exact: true }).click();
+    if (seccion === 'Perfil') return this.page.getByRole('banner').getByRole('link', { name: /^Perfil/ }).click();
+    await this.page.getByRole('link', { name: 'Políglota' }).click();
+    const tarjetas = this.page.getByRole('region', { name: 'Práctica, puzzles, talleres y ranking' });
+    await tarjetas.getByRole('link', { name: new RegExp(`^${seccion}`) }).click();
   }
 
   /** El día de hoy en el navegador (`AAAA-MM-DD`, en su zona horaria, como `dayOf`): con él se eligen el reto y las misiones. */

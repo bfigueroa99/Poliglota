@@ -199,7 +199,10 @@ export function Home() {
       {/* Lo que ya empezaste, y después el camino para hacerlas todas. */}
       {!welcome && <InProgress except={lastTrack?.id} />}
       {!welcome && <RoadmapCard />}
+      {!welcome && <Sections />}
       {welcome ? <Welcome /> : <TrackGrid />}
+      {/* En la bienvenida van al final: primero, la primera lección. */}
+      {welcome && <Sections />}
       {tracks.length > 0 && tracks.every((t) => t.worlds.every((w) => w.levels.every((l) => isCompleted(progress, t.id, l.id)))) && (
         <p className="banner goal"><Glyph name="globe" /> Terminaste todas las pistas. Eres oficialmente políglota.</p>
       )}
@@ -351,11 +354,9 @@ function InProgress({ except }: { except?: string }) {
   );
 }
 
-/** Las pistas con su avance, agrupadas por área, y la práctica, los puzzles y los talleres al final, con su avance aparte. */
+/** Las pistas con su avance, agrupadas por área. */
 function TrackGrid() {
   const { progress, tracks } = useGame();
-  const puzzles = puzzleProgress(progress, tracks);
-  const workshops = workshopProgress(progress, tracks);
   const card = (t: TrackSummary) => {
     const s = trackStats(progress, t);
     const started = s.done > 0;
@@ -386,7 +387,22 @@ function TrackGrid() {
           {group.tracks.map(card)}
         </AreaSection>
       ))}
-      <AreaSection id="area-mas" title="Práctica, puzzles y talleres">
+    </section>
+  );
+}
+
+/**
+ * Las secciones que no son una pista. Es la única entrada a ellas además del camino (no hay menú), así que va antes de la
+ * lista de pistas, que es larga.
+ */
+function Sections() {
+  const { progress, tracks } = useGame();
+  const puzzles = puzzleProgress(progress, tracks);
+  const workshops = workshopProgress(progress, tracks);
+  return (
+    <section className="area" aria-labelledby="secciones">
+      <h2 className="section-title" id="secciones">Práctica, puzzles, talleres y ranking</h2>
+      <div className="track-grid">
         <a className="track-card dojo-card" href={hrefFor({ name: 'dojo' })}>
           <span className="track-badge" style={{ '--track': 'var(--neon-cyan)' } as CSSProperties} aria-hidden><Glyph name="keyboard" size={24} /></span>
           <span className="track-card-body">
@@ -416,7 +432,14 @@ function TrackGrid() {
             </span>
           </span>
         </a>
-      </AreaSection>
+        <a className="track-card ranking-card" href={hrefFor({ name: 'ranking' })}>
+          <span className="track-badge" style={{ '--track': 'var(--neon-magenta)' } as CSSProperties} aria-hidden><Glyph name="trophy" size={24} /></span>
+          <span className="track-card-body">
+            <span className="track-card-title">Ranking</span>
+            <span className="muted small">La tabla de la semana, con la XP de quienes tienen cuenta.</span>
+          </span>
+        </a>
+      </div>
     </section>
   );
 }

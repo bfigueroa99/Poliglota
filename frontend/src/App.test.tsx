@@ -176,7 +176,7 @@ describe('las pantallas', () => {
     expect(await screen.findByRole('main')).toHaveTextContent('Lee una lección corta');
   });
 
-  it('el inicio muestra las pistas agrupadas por área, y después la práctica y los puzzles', async () => {
+  it('el inicio muestra las pistas agrupadas por área, y antes, las secciones que no son una pista; sin menú de navegación', async () => {
     seedProgress();
     renderApp();
     const list = await screen.findByRole('region', { name: 'Pistas' });
@@ -187,8 +187,12 @@ describe('las pantallas', () => {
       const links = within(section).getAllByRole('link');
       expect(links.map((a) => a.getAttribute('href'))).toEqual(group.tracks.map((t) => `#pista-${t.id}`));
     }
-    const more = within(list).getByRole('region', { name: 'Práctica, puzzles y talleres' });
-    expect(within(more).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#practica', '#puzzles', '#talleres']);
+    const more = screen.getByRole('region', { name: 'Práctica, puzzles, talleres y ranking' });
+    expect(within(more).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#practica', '#puzzles', '#talleres', '#ranking']);
+    expect(more.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // El perfil (la cuenta y los ajustes) queda arriba, y no hay barra de secciones.
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Perfil' })).toHaveAttribute('href', '#perfil');
+    expect(screen.queryByRole('navigation', { name: 'Principal' })).not.toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
   });
 
@@ -275,9 +279,9 @@ describe('las pantallas', () => {
     // A la vista, la cifra; para los lectores, también la palabra.
     const coins = within(bar).getByRole('link', { name: '160 monedas' });
     expect(coins).toHaveTextContent(/^160 monedas$/);
-    expect(coins.nextElementSibling).toBe(within(bar).getByRole('link', { name: /^Rango 1/ }));
+    expect(coins.nextElementSibling).toBe(within(bar).getByRole('link', { name: /^Perfil: rango 1/ }));
     // «R1» a la vista; el título del chip dice qué es, para quien pasa el puntero sin saberlo.
-    expect(within(bar).getByRole('link', { name: /^Rango 1/ })).toHaveAttribute('title', expect.stringMatching(/^Rango 1 · .+: \d+ XP$/));
+    expect(within(bar).getByRole('link', { name: /^Perfil: rango 1/ })).toHaveAttribute('title', expect.stringMatching(/^Tu perfil · Rango 1 · .+: \d+ XP$/));
     expect(await axeViolations()).toEqual([]);
 
     await user.click(coins);
@@ -288,7 +292,7 @@ describe('las pantallas', () => {
     expect(scrolled.mock.contexts).toContain(shop);
     expect(within(shop).getByText(/^Tienes/)).toHaveTextContent('Tienes 160 monedas.');
     // Sigue siendo el perfil: la navegación lo marca.
-    expect(screen.getByRole('link', { name: 'Perfil' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: /^Perfil: rango/ })).toHaveAttribute('aria-current', 'page');
   });
 
   it('el saldo lleva a la tienda también si ya se está en ella', async () => {

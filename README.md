@@ -182,7 +182,8 @@ ciencias de la computación (19 pistas, 304 niveles y 3462 ejercicios).
     ejemplo, en Linux sin voces instaladas, en Windows sin el paquete de voz en español, o cuando las únicas voces en
     español son de servidor, como las de Google en Chrome de escritorio. Con un lector de pantalla encendido, las dos voces pueden pisarse:
     conviene pausar el lector mientras escuchas.
-  - **Tema**: uno solo, Atlas, en claro y en oscuro: una barra de navegación a la izquierda y una portada violeta con
+  - **Tema**: uno solo, Atlas, en claro y en oscuro: una barra arriba con el logo, el buscador y tus números, sin menú de secciones (están en las
+    tarjetas del inicio y en el camino), y una portada violeta con
     un fondo de caracteres de código que respira alrededor de Peuco (con
     [asciify-engine](https://github.com/ayangabryl/asciify-engine)). Hasta diciembre de 2026 hubo cuatro más (Cristal,
     Papel, Holograma y Misión espacial). Un progreso guardado con uno de ellos se ve con Atlas, y quien compró Holograma

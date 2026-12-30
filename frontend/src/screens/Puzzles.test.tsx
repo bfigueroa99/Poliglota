@@ -45,18 +45,16 @@ afterEach(() => {
 });
 
 describe('las entradas a Puzzles', () => {
-  it('la navegación principal, una tarjeta en el inicio y un enlace en Práctica', async () => {
+  it('una tarjeta en el inicio y un enlace en Práctica; el logo vuelve al inicio', async () => {
     seed();
     const user = userEvent.setup();
     renderApp();
-    expect(screen.getByRole('link', { name: /^Puzzles ?Laberintos de Vim/ })).toHaveAttribute('href', '#puzzles');
-    const nav = screen.getByRole('navigation', { name: 'Principal' });
-    await user.click(within(nav).getByRole('link', { name: 'Puzzles' }));
+    await user.click(screen.getByRole('link', { name: /^Puzzles ?Laberintos de Vim/ }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Puzzles' })).toBeInTheDocument();
-    expect(within(nav).getByRole('link', { name: 'Puzzles' })).toHaveAttribute('aria-current', 'page');
     expect(document.title).toBe('Puzzles · Políglota');
 
-    await user.click(within(nav).getByRole('link', { name: 'Práctica' }));
+    await user.click(screen.getByRole('link', { name: 'Políglota' }));
+    await user.click(await screen.findByRole('link', { name: /^Práctica ?El repaso del día/ }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Práctica' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^Puzzles ?Laberintos de Vim/ })).toHaveAttribute('href', '#puzzles');
   });
@@ -205,7 +203,7 @@ describe('la pantalla de un puzzle', () => {
     expect(screen.getByText('Fácil')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Salir' })).toHaveAttribute('href', '#puzzles');
     // Sin barra de navegación: es una pantalla de juego.
-    expect(screen.queryByRole('navigation', { name: 'Principal' })).not.toBeInTheDocument();
+    expect(document.querySelector('.topbar')).not.toBeInTheDocument();
     expect(document.title).toBe(`${primeros.title} · Puzzles · Políglota`);
     // El laberinto trae su propio cómo se juega en los datos; la pantalla lo muestra una vez, abierto la primera vez.
     expect(screen.getAllByText('Cómo se juega')).toHaveLength(1);
