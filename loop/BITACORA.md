@@ -4879,3 +4879,21 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #472
 - Siguiente: VIM (#207): `gn` al final de un `:normal` en un `:g`. Después, el cursor de `u` tras `:t` o `:co` hacia `$` (`1G:co2<CR>uu` sobre «ab cd», «(z»: Vim [0,0], motor [1,0]).
+
+## Loop 317 · ISSUE · 2026-12-30
+- Qué: un `:normal` que termina en visual deja la selección abierta, como `ex_normal` de Vim: `/o<CR>:norm gn<CR>d` borra lo encontrado, y en `:g/o/norm gn` cada `gn` la estira hasta lo siguiente. Solo una cuenta a medias (`:2norm v2`) lee el Esc que la cierra; una búsqueda a medias vuelve al visual. Antes el motor la cerraba siempre.
+  - `:normal` y `:g` llevan el cursor a la columna 0 sin pedir la columna deseada (`w_set_curswant`): `/o<CR>:2norm j` llega a la columna 2 (Vim [2,2], motor [2,0]). Si un comando la dejó por recalcular, se toma de donde quedó el cursor (`:%norm gnd<CR>k`); terminar un `:normal` y abrir la línea de `:` la resuelven (`wantPending`, `wantHere`, `toLineStart`).
+  - `:normal` salta los blancos antes de las teclas (`:norm  x`) y sin teclas es E471, que corta la macro o el `:g`.
+- Por qué: el «Siguiente» del Loop 316 (VIM, #207), su primera parte. El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7226`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `/o<CR>:g/o/norm gn<CR>x` → `"texto": "un\nseis"`, `"cursor": [0, 1]`; `/o<CR>:norm gn<CR>` → `"modo": "visual"`).
+  - La prueba nueva («un :normal que termina en visual deja la selección abierta…», 27 casos) falla con el `engine.ts` de `dev` (`AssertionError`: «visual» contra «normal») y pasa con el cambio. `npx vitest run src/vim/`: pasan 4476. Mutaciones (sin cada una de las seis piezas): falla.
+  - Baterías al azar contra Vim (distintos en dev → rama, nuevos): `:normal` y `:g` con visual y columna deseada 3000 (873 → 40, 0), columna deseada 2500 (814 → 134, 0; lo que queda es `<C-d>` y `>`, no comparables), macros, `|` y anidados 2500 (875 → 3, 0).
+  - Puerta: `verificar: VERDE (125 s)` con `PUERTA VERDE · sello guardado`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), 410 casos propios contra Vim (bloque, `gv`, deshacer, `.`, macros, `<C-o>`, cuentas, registros): 0 regresiones, 164 arreglados. Sin hallazgos que bloqueen. Uno menor, ya en dev: `:norm!x` y `:norm|x` (sin blanco) no corren en el motor y en Vim sí.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (la columna deseada perezosa y la cuenta a medias salieron de las baterías); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, auth-and-authorization (nada que cambiar): el cambio es del motor, sin cuentas ni permisos. Saltadas: migration-safety (sin datos guardados) y teach (no toca lecciones).
+- Issues: Refs #207
+- PR: #473
+- Siguiente: VIM (#207): `:norm!x` y `:norm|x` sin blanco tras el nombre (Vim corre `x`). Después, el cursor de `u` tras `:t` o `:co` hacia `$` (`1G:co2<CR>uu` sobre «ab cd», «(z»: Vim [0,0], motor [1,0]).
