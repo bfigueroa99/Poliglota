@@ -133,9 +133,10 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   rechazaba el progreso entero, por el número de entradas o por el tamaño del guardado. Lleno, sale primero lo casi
   aprendido (la caja más alta) y, a igual caja, lo que lleva más tiempo sin repasarse; con un orden fijo, para que
   dos dispositivos suelten lo mismo. `budget.test.ts` revisa que el progreso más grande quepa en un guardado.
-  Era 2.000 hasta el cuarto mundo de Java (#436, Loop 303), que dejó ese progreso 226 bytes sobre los 512 KB. Con
-  1.900 quedan unos 14 KB de holgura, unos 60 niveles: la próxima vez conviene subir `MAX_BODY_BYTES` (el backend
-  primero) en vez de seguir bajando el repaso.
+  Era 2.000 hasta el cuarto mundo de Java (#436, Loop 303), que dejó ese progreso 226 bytes sobre los 512 KB
+  de entonces. Con las nueve pistas del 2026-12-30 volvió a pasarse (532.525 bytes) y subió `MAX_BODY_BYTES`, a 640 KB
+  (y `DATA_UPLOAD_MAX_MEMORY_SIZE` a 750), en vez de seguir bajando el repaso: quedan unos 120 KB, unos 500 niveles.
+  El backend se publica antes que la app, o a la vez.
 - **La racha pide aprender**: avanza con un nivel nuevo, mejores estrellas, un repaso o práctica de 5
   ejercicios, o el reto del día; repetir lo dominado no la sostiene y da poca XP. Los protectores de racha se ganan
   (uno cada 7 días, hasta 2), nunca se compran.

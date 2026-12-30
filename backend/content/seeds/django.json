@@ -1,0 +1,2804 @@
+{
+  "id": "django",
+  "name": "Django",
+  "glyph": "Dj",
+  "color": "#0c4b33",
+  "tagline": "El framework web de Python: rutas, base de datos, formularios, usuarios y un panel de administración ya hecho.",
+  "syntax": "python",
+  "area": "languages",
+  "worlds": [
+    {
+      "id": "primeros-pasos",
+      "title": "Primeros pasos",
+      "description": "Un proyecto que corre, una dirección que responde y una página con datos.",
+      "levels": [
+        {
+          "id": "proyecto-y-app",
+          "title": "Proyecto y aplicaciones",
+          "lesson": "### Un framework con todo adentro\n\n**Django** hace sitios web en Python. Trae resuelto lo que casi todo sitio necesita: rutas, base de datos, formularios, usuarios y un panel de administración.\n\n```bash\npython -m venv .venv && source .venv/bin/activate\npip install django\ndjango-admin startproject config .\npython manage.py startapp panes\npython manage.py runserver\n```\n\n- El **proyecto** es el sitio completo. Aquí se llama `config` y guarda los ajustes.\n- Una **app** es una parte del sitio con su propio tema: `panes`, `pedidos`. Un proyecto tiene varias.\n\n### Qué hay en cada archivo\n\n- `manage.py`: por aquí pasan todos los comandos.\n- `config/settings.py`: los ajustes.\n- `config/urls.py`: las direcciones.\n- `panes/models.py`: los datos.\n- `panes/views.py`: lo que responde a cada pedido.\n\n### Avisarle a Django\n\nCrear la app no basta. Hay que **instalarla** en los ajustes:\n\n```python\nINSTALLED_APPS = [\n    \"panes\",\n    \"django.contrib.admin\",\n    # ...\n]\n```\n\nSi falta, Django no ve sus modelos ni sus plantillas.\n\n> `runserver` es para tu máquina: recarga solo cuando guardas, pero no está hecho para producción.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "django-admin startproject config .",
+                "say": "El punto final crea el proyecto **aquí**, sin otra carpeta."
+              },
+              {
+                "cmd": "ls",
+                "out": "config  manage.py",
+                "say": "`manage.py` para los comandos y `config` con los ajustes."
+              },
+              {
+                "cmd": "python manage.py startapp panes",
+                "say": "Creas una app. Falta sumarla a `INSTALLED_APPS`."
+              },
+              {
+                "cmd": "ls panes",
+                "out": "__init__.py  admin.py  apps.py\nmigrations  models.py  tests.py\nviews.py",
+                "say": "Cada archivo tiene su papel: datos, vistas, pruebas."
+              },
+              {
+                "cmd": "python manage.py runserver",
+                "out": "Starting development server at\nhttp://127.0.0.1:8000/",
+                "say": "El sitio ya responde en tu máquina."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué diferencia hay entre un proyecto y una app de Django?",
+              "explain": "Una tienda es un proyecto; dentro, `panes`, `pedidos` y `clientes` pueden ser apps.",
+              "options": [
+                "El proyecto es el sitio; la app, una parte",
+                "La app es para teléfonos",
+                "El proyecto es de pago y la app, gratuita",
+                "Son dos nombres de lo mismo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Aquí «app» es una carpeta de Python con un tema propio.",
+                "2": "Django es libre y gratuito entero.",
+                "3": "Un proyecto contiene varias apps."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Creaste la app `panes` con sus modelos, pero `makemigrations` dice que no hay cambios. ¿Qué falta?",
+              "explain": "Django solo mira las apps instaladas.",
+              "options": [
+                "Sumarla a INSTALLED_APPS",
+                "Reiniciar el computador",
+                "Instalar otra vez Django",
+                "Crear las tablas a mano"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los ajustes se leen en cada comando.",
+                "2": "Está instalado: el comando respondió.",
+                "3": "Las crea `migrate`, cuando ve los modelos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Para qué sirve `runserver`?",
+              "explain": "Es cómodo para desarrollar. En producción se usa un servidor hecho para eso, como Gunicorn.",
+              "options": [
+                "Para probar el sitio mientras lo escribes",
+                "Para publicar el sitio en internet, con HTTPS",
+                "Para crear la base de datos",
+                "Para correr las pruebas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La documentación pide no usarlo en producción.",
+                "2": "Eso lo hace `migrate`.",
+                "3": "Eso es `manage.py test`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el comando que crea la app `pedidos`.",
+              "explain": "`startapp` crea la carpeta con `models.py`, `views.py` y los demás.",
+              "code": "python manage.py ___ pedidos",
+              "answers": [
+                "startapp"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿En qué archivo del proyecto está `INSTALLED_APPS`? Escribe el nombre del archivo.",
+              "explain": "Junto con la base de datos, el idioma y la zona horaria.",
+              "answers": [
+                "settings.py",
+                "config/settings.py",
+                "settings"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo se empieza un proyecto con una app.",
+              "explain": "Se instala Django, se crea el proyecto, después la app, y al final se avisa en los ajustes.",
+              "lines": [
+                "pip install django",
+                "django-admin startproject config .",
+                "python manage.py startapp panes",
+                "agregar \"panes\" a INSTALLED_APPS"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada archivo con lo que guarda.",
+              "explain": "Con esto ya sabes dónde buscar casi todo.",
+              "pairs": [
+                [
+                  "models.py",
+                  "los datos"
+                ],
+                [
+                  "views.py",
+                  "lo que responde a un pedido"
+                ],
+                [
+                  "urls.py",
+                  "las direcciones"
+                ],
+                [
+                  "settings.py",
+                  "los ajustes del sitio"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "vistas-y-urls",
+          "title": "Vistas y direcciones",
+          "lesson": "### Una vista\n\nUna **vista** es una función que recibe el pedido y devuelve una respuesta:\n\n```python\nfrom django.http import HttpResponse\n\ndef saludo(request):\n    return HttpResponse(\"Hola, pan fresco\")\n```\n\n### Una dirección para la vista\n\nEn `panes/urls.py`:\n\n```python\nfrom django.urls import path\nfrom . import views\n\napp_name = \"panes\"\nurlpatterns = [\n    path(\"\", views.lista, name=\"lista\"),\n    path(\"<int:pk>/\", views.detalle, name=\"detalle\"),\n]\n```\n\nY en `config/urls.py` se cuelgan de un prefijo:\n\n```python\npath(\"panes/\", include(\"panes.urls\")),\n```\n\nAhora `/panes/7/` llama a `detalle(request, pk=7)`. `<int:pk>` captura un número y lo **convierte**; `/panes/abc/` no calza y da 404.\n\n### Nombres, no direcciones escritas\n\nCada ruta tiene un nombre. Con él se arma la dirección:\n\n```python\nreverse(\"panes:detalle\", args=[7])   # \"/panes/7/\"\n```\n\nSi mañana cambias `panes/` por `productos/`, nada más se toca.\n\n### Siempre una respuesta\n\nUna vista que olvida el `return` devuelve `None` y Django lanza un `ValueError`.\n\n> Django recorre las rutas **en orden** y usa la primera que calza.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "p",
+                "label": "GET /panes/7/",
+                "x": 0,
+                "y": 0,
+                "w": 2
+              },
+              {
+                "id": "c",
+                "label": "config/urls.py",
+                "x": 0,
+                "y": 1.4,
+                "w": 2
+              },
+              {
+                "id": "a",
+                "label": "panes/urls.py",
+                "x": 0,
+                "y": 2.8,
+                "w": 2
+              },
+              {
+                "id": "v",
+                "label": "detalle(request, pk=7)",
+                "x": 0,
+                "y": 4.2,
+                "w": 2.6
+              },
+              {
+                "id": "r",
+                "label": "respuesta",
+                "x": 2.9,
+                "y": 2.1,
+                "shape": "note",
+                "w": 1.1
+              }
+            ],
+            "edges": [
+              {
+                "from": "p",
+                "to": "c"
+              },
+              {
+                "from": "c",
+                "to": "a",
+                "label": "panes/"
+              },
+              {
+                "from": "a",
+                "to": "v",
+                "label": "<int:pk>/"
+              },
+              {
+                "from": "v",
+                "to": "r"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "p"
+                ],
+                "say": "Llega un pedido a `/panes/7/`."
+              },
+              {
+                "on": [
+                  "c"
+                ],
+                "say": "`config/urls.py` reconoce `panes/` y pasa lo que queda, `7/`, a la app."
+              },
+              {
+                "on": [
+                  "a"
+                ],
+                "say": "`<int:pk>/` calza con `7/` y convierte el texto en el número 7."
+              },
+              {
+                "on": [
+                  "v"
+                ],
+                "say": "Django llama a la vista con ese número."
+              },
+              {
+                "good": [
+                  "r"
+                ],
+                "say": "Lo que la vista devuelve es la respuesta."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "La ruta es `path(\"<int:pk>/\", views.detalle)` y alguien entra a `/panes/abc/`. ¿Qué pasa?",
+              "explain": "`abc` no es un número entero, así que la ruta no calza y ninguna otra tampoco.",
+              "options": [
+                "Responde 404",
+                "La vista recibe pk=\"abc\"",
+                "La vista recibe pk=0",
+                "Se cae el servidor"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El convertidor `int` solo acepta números.",
+                "2": "No inventa un valor.",
+                "3": "Una dirección que no existe es algo normal."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué conviene `reverse(\"panes:detalle\", args=[7])` antes que escribir `\"/panes/7/\"`?",
+              "explain": "El nombre queda igual aunque cambie la dirección.",
+              "options": [
+                "Porque sigue funcionando si cambia la ruta",
+                "Porque es más corto",
+                "Porque guarda la respuesta en caché un rato",
+                "Porque revisa que el pan 7 exista"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es más largo.",
+                "2": "Solo arma un texto.",
+                "3": "No consulta la base de datos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Dentro de `panes`, las rutas son `<str:nombre>/` y después `nuevo/`. Entras a `/panes/nuevo/`. ¿Qué vista corre?",
+              "explain": "`<str:nombre>` acepta cualquier texto, también `nuevo`. La ruta fija debe ir antes.",
+              "options": [
+                "La de <str:nombre>, por ir primero",
+                "La de nuevo/, por ser la más exacta",
+                "Las dos",
+                "Ninguna: da 404"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No busca la mejor: usa la primera que calza.",
+                "2": "Un pedido llega a una sola vista.",
+                "3": "`nuevo` calza con `<str:nombre>`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para sumar las rutas de la app `pedidos` bajo `pedidos/`.",
+              "explain": "`include` pasa el resto de la dirección a otro archivo de rutas.",
+              "code": "path(\"pedidos/\", ___(\"pedidos.urls\")),",
+              "answers": [
+                "include"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la parte que captura un número entero y lo entrega como `pk`.",
+              "explain": "El formato es `<convertidor:nombre>`. El nombre tiene que ser el del parámetro de la vista.",
+              "code": "path(\"___/editar/\", views.editar)",
+              "answers": [
+                "<int:pk>"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Django lanza «didn't return an HttpResponse object. It returned None instead». Arregla la línea.",
+              "explain": "La función arma la respuesta, pero no la devuelve.",
+              "code": [
+                "from django.http import HttpResponse",
+                "",
+                "def hora(request):",
+                "    HttpResponse(\"Son las 8\")"
+              ],
+              "answer": 3,
+              "answers": [
+                "return HttpResponse(\"Son las 8\")",
+                "return HttpResponse('Son las 8')"
+              ],
+              "lineFeedback": {
+                "0": "La importación está bien.",
+                "2": "Toda vista recibe el pedido como primer parámetro."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada dirección con la ruta que la atiende.",
+              "explain": "`int` acepta dígitos, `slug` letras, números, guiones y guiones bajos.",
+              "pairs": [
+                [
+                  "/panes/",
+                  "path(\"\", ...)"
+                ],
+                [
+                  "/panes/12/",
+                  "path(\"<int:pk>/\", ...)"
+                ],
+                [
+                  "/panes/pan-de-ajo/",
+                  "path(\"<slug:s>/\", ...)"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "plantillas",
+          "title": "Plantillas",
+          "lesson": "### HTML con huecos\n\nLa vista junta los datos y una **plantilla** los dibuja:\n\n```python\nfrom django.shortcuts import render\nfrom .models import Pan\n\ndef lista(request):\n    panes = Pan.objects.all()\n    return render(request, \"panes/lista.html\", {\"panes\": panes})\n```\n\nEl archivo va en `panes/templates/panes/lista.html`. El nombre repetido evita que dos apps se pisen.\n\n```html\n{% extends \"base.html\" %}\n{% block contenido %}\n  {% for pan in panes %}\n    <a href=\"{% url 'panes:detalle' pan.pk %}\">{{ pan.nombre }}</a>\n  {% empty %}\n    <p>No queda pan.</p>\n  {% endfor %}\n{% endblock %}\n```\n\n- `{{ ... }}` **escribe** un valor.\n- `{% ... %}` **hace** algo: repetir, decidir, heredar.\n- `{{ pan.nombre|upper }}` pasa el valor por un **filtro**.\n\n### Heredar\n\n`base.html` tiene el esqueleto, con sus `{% block %}`. Cada página usa `extends` y rellena los bloques: la cabecera se escribe una sola vez.\n\n### Escapado\n\nDjango **escapa** lo que escribe: un nombre con `<b>` se ve como texto y no como negrita. Eso detiene la mayoría de los ataques XSS. El filtro `|safe` lo apaga: nunca con texto de usuarios.\n\n> Una variable que no existe no da error: se escribe **vacía**. Si falta algo en la página, revisa el nombre.",
+          "demo": {
+            "kind": "code",
+            "syntax": "plain",
+            "code": "{% for pan in panes %}\n  <li>{{ pan.nombre }}</li>\n{% empty %}\n  <li>No queda pan.</li>\n{% endfor %}",
+            "steps": [
+              {
+                "vars": {
+                  "panes": "[Berlín, <b>Hallulla</b>]"
+                },
+                "say": "La vista pasó `panes` con dos panes."
+              },
+              {
+                "line": 1,
+                "vars": {
+                  "pan": "Berlín"
+                },
+                "out": "<li>Berlín</li>",
+                "say": "Primera vuelta: `pan` es el Berlín."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "pan": "<b>Hallulla</b>"
+                },
+                "out": "<li>Berlín</li>\n<li>&lt;b&gt;Hallulla&lt;/b&gt;</li>",
+                "say": "Segunda: el nombre trae etiquetas y Django las **escapa**."
+              },
+              {
+                "line": 4,
+                "vars": {
+                  "panes": "[]"
+                },
+                "out": "<li>No queda pan.</li>",
+                "say": "Con la lista vacía saldría lo de `empty`."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "La página sale bien, pero donde va el precio no hay nada. En la plantilla dice `{{ pan.presio }}`. ¿Por qué no hubo un error?",
+              "explain": "En las plantillas, lo que no existe se escribe vacío.",
+              "options": [
+                "Lo que no existe se escribe vacío",
+                "Django corrigió el nombre por su cuenta",
+                "El precio es cero",
+                "Falta correr migrate"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si lo hubiera corregido, se vería el precio.",
+                "2": "Un cero se escribiría como `0`.",
+                "3": "Sin la tabla, la consulta sí daría un error."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un cliente se registró con el nombre `<script>robar()</script>` y tu plantilla usa `{{ cliente.nombre }}`. ¿Qué ve quien abre la página?",
+              "explain": "Django escapa los `<` y `>` al escribir, y el navegador no los toma como etiquetas.",
+              "options": [
+                "El texto tal cual, sin ejecutarse",
+                "Se ejecuta el script",
+                "Una página de error, porque no es un nombre",
+                "El nombre vacío"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Solo pasaría con `|safe` o el escapado apagado.",
+                "2": "Es un texto válido.",
+                "3": "No borra nada: lo escapa."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Para qué sirve `{% extends \"base.html\" %}`?",
+              "explain": "La página hija solo escribe los bloques que cambian.",
+              "options": [
+                "Para reutilizar el esqueleto de otra plantilla",
+                "Para insertar un pedazo pequeño dentro de la página",
+                "Para importar un modelo",
+                "Para cargar un archivo CSS"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es `{% include %}`.",
+                "2": "Los datos los pasa la vista.",
+                "3": "Eso es `{% static %}` dentro de un `link`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para escribir el nombre en mayúsculas.",
+              "explain": "La barra vertical pasa el valor por un filtro.",
+              "code": "{{ pan.nombre|___ }}",
+              "answers": [
+                "upper"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la etiqueta que arma la dirección a partir del nombre de la ruta.",
+              "explain": "`{% url %}` es el `reverse` de las plantillas.",
+              "code": "<a href=\"{% ___ 'panes:detalle' pan.pk %}\">",
+              "answers": [
+                "url"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "La plantilla muestra comentarios que escribe cualquier visitante. ¿Qué línea es peligrosa?",
+              "explain": "`|safe` le dice a Django que no escape: un `<script>` de un visitante correría en el navegador de los demás.",
+              "code": [
+                "{% for c in comentarios %}",
+                "  <h3>{{ c.autor }}</h3>",
+                "  <p>{{ c.texto|safe }}</p>",
+                "  <small>{{ c.fecha|date:\"d/m/Y\" }}</small>",
+                "{% endfor %}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Se escapa sola, como toda variable.",
+                "3": "Solo da formato a la fecha."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena una plantilla que hereda de `base.html` y muestra un título.",
+              "explain": "`extends` tiene que ser lo primero. El bloque se abre, se rellena y se cierra.",
+              "lines": [
+                "{% extends \"base.html\" %}",
+                "{% block contenido %}",
+                "<h1>{{ titulo }}</h1>",
+                "{% endblock %}"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-primeros-pasos",
+          "title": "Jefe: Primeros pasos",
+          "lesson": "### Repaso\n\n- Un **proyecto** es el sitio; una **app**, una parte con su tema. La app se instala en `INSTALLED_APPS`.\n- `manage.py` corre los comandos: `startapp`, `runserver`.\n- Una **vista** recibe `request` y devuelve una respuesta, siempre.\n- Las rutas se prueban en orden. `<int:pk>` captura y convierte. `include` cuelga las de una app.\n- Los enlaces se arman con el **nombre** de la ruta: `reverse` en Python, `{% url %}` en la plantilla.\n- `{{ }}` escribe y `{% %}` hace. Lo que no existe sale vacío, y todo se escapa.\n\n```python\ndef detalle(request, pk):\n    pan = get_object_or_404(Pan, pk=pk)\n    return render(request, \"panes/detalle.html\", {\"pan\": pan})\n```\n\n`get_object_or_404` busca el pan y, si no está, responde 404 en vez de un error 500. Ese es el recorrido de casi toda página: la ruta elige la vista, la vista busca los datos y la plantilla los dibuja.\n\n> Si una página falla, sigue ese orden: ¿calzó la ruta?, ¿qué hizo la vista?, ¿qué nombre usa la plantilla?",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "INSTALLED_APPS",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "path(\"<int:pk>/\", views.detalle)",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "return render(request, ..., {...})",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "{{ valor }} y {% orden %}",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "{% url \"panes:detalle\" pan.pk %}",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "Sin esto, Django no ve la app."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "La primera ruta que calza gana."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "Una vista siempre devuelve algo."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "Uno escribe, el otro hace."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "Los enlaces, por nombre."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un pan que no existe hace que `/panes/999/` responda 500. La vista usa `Pan.objects.get(pk=pk)`. ¿Qué cambias?",
+              "explain": "`get` lanza `DoesNotExist`. `get_object_or_404` lo convierte en la respuesta correcta.",
+              "options": [
+                "Usar get_object_or_404(Pan, pk=pk)",
+                "Crear el pan 999",
+                "Cambiar <int:pk> por <str:pk> en la ruta",
+                "Quitar la ruta"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Mañana alguien prueba el 1000.",
+                "2": "El número calza bien; lo que falta es el pan.",
+                "3": "Tampoco funcionarían los panes que sí existen."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Django dice `TemplateDoesNotExist: panes/lista.html`. El archivo está en `panes/lista.html`, junto a `views.py`. ¿Dónde debe ir?",
+              "explain": "Django busca en la carpeta `templates` de cada app instalada.",
+              "options": [
+                "panes/templates/panes/lista.html",
+                "config/lista.html",
+                "panes/views/lista.html",
+                "panes/migrations/lista.html"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La carpeta del proyecto no se revisa sola.",
+                "2": "No es una carpeta de plantillas.",
+                "3": "Ahí van los cambios de la base de datos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Quién busca los datos en la base cuando se pide una página?",
+              "explain": "La plantilla solo dibuja lo que recibe, y la ruta solo elige a quién llamar.",
+              "options": [
+                "La vista",
+                "La ruta",
+                "El navegador",
+                "settings.py"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Elige la vista, nada más.",
+                "2": "Solo recibe el HTML.",
+                "3": "Dice qué base usar, no qué buscar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la función que arma la página con una plantilla.",
+              "explain": "`render` recibe el pedido, la plantilla y un diccionario de datos.",
+              "code": "return ___(request, \"panes/lista.html\", {\"panes\": panes})",
+              "answers": [
+                "render"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué dirección devuelve `reverse(\"panes:detalle\", args=[3])`, si las rutas de la app cuelgan de `panes/` y la de detalle es `<int:pk>/`?",
+              "explain": "Se juntan el prefijo y la ruta, con la barra inicial.",
+              "answers": [
+                "/panes/3/",
+                "\"/panes/3/\""
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "La página de detalle da `TypeError: detalle() got an unexpected keyword argument 'pan_id'`. Arregla la **ruta**.",
+              "explain": "El nombre capturado tiene que ser el del parámetro: la vista es `def detalle(request, pk)`.",
+              "code": [
+                "app_name = \"panes\"",
+                "urlpatterns = [",
+                "    path(\"\", views.lista, name=\"lista\"),",
+                "    path(\"<int:pan_id>/\", views.detalle, name=\"detalle\"),",
+                "]"
+              ],
+              "answer": 3,
+              "answers": [
+                "path(\"<int:pk>/\", views.detalle, name=\"detalle\"),",
+                "path(\"<int:pk>/\", views.detalle, name=\"detalle\")"
+              ],
+              "lineFeedback": {
+                "0": "Es el prefijo de los nombres.",
+                "2": "La lista no captura nada."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el recorrido de un pedido.",
+              "explain": "La ruta elige, la vista busca y la plantilla dibuja.",
+              "lines": [
+                "llega GET /panes/3/",
+                "la ruta elige la vista",
+                "la vista busca el pan",
+                "la plantilla arma el HTML",
+                "sale la respuesta"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada síntoma con su causa.",
+              "explain": "Son los cuatro tropiezos del primer día.",
+              "pairs": [
+                [
+                  "404 en una dirección",
+                  "ninguna ruta calza"
+                ],
+                [
+                  "un hueco en la página",
+                  "la variable tiene otro nombre"
+                ],
+                [
+                  "ValueError: returned None",
+                  "falta un return en la vista"
+                ],
+                [
+                  "TemplateDoesNotExist",
+                  "la plantilla está en otra carpeta"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "datos",
+      "title": "Los datos",
+      "description": "Tablas escritas como clases y consultas escritas en Python.",
+      "levels": [
+        {
+          "id": "modelos-y-migraciones",
+          "title": "Modelos y migraciones",
+          "lesson": "### Una clase, una tabla\n\n```python\nfrom django.db import models\n\nclass Pan(models.Model):\n    nombre = models.CharField(max_length=80)\n    precio = models.PositiveIntegerField()\n    disponible = models.BooleanField(default=True)\n\n    def __str__(self):\n        return self.nombre\n```\n\nCada atributo es una columna. Django agrega solo la columna `id`. `__str__` dice cómo se muestra el objeto en el panel y en la terminal.\n\n### Migraciones\n\nCambiar la clase no cambia la base. Son dos pasos:\n\n```bash\npython manage.py makemigrations\npython manage.py migrate\n```\n\n- `makemigrations` compara los modelos con las migraciones y **escribe un archivo** con la diferencia.\n- `migrate` **aplica** a la base los archivos pendientes.\n\nLos archivos van a git: así cada persona, y producción, llega a la misma base.\n\n### Agregar una columna obligatoria\n\nSi la tabla ya tiene filas, Django pregunta con qué llenarlas. Dale un `default`, o permite vacíos con `null=True`.\n\n- `null=True` es de la **base**: acepta `NULL`.\n- `blank=True` es del **formulario**: acepta que quede sin llenar.\n\n> No edites una migración que ya se aplicó en producción: haz otra.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "python manage.py makemigrations",
+                "out": "Migrations for 'panes':\n  panes/migrations/0001_initial.py\n    + Create model Pan",
+                "say": "Django leyó tu clase y **escribió un archivo**. La base sigue igual."
+              },
+              {
+                "cmd": "python manage.py showmigrations panes",
+                "out": "panes\n [ ] 0001_initial",
+                "say": "Los corchetes vacíos: está pendiente."
+              },
+              {
+                "cmd": "python manage.py migrate",
+                "out": "Applying panes.0001_initial... OK",
+                "say": "Ahora sí: la tabla existe."
+              },
+              {
+                "cmd": "python manage.py showmigrations panes",
+                "out": "panes\n [X] 0001_initial",
+                "say": "Queda anotada y no se vuelve a aplicar."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Agregaste un campo al modelo y la página da `no such column`. ¿Qué falta?",
+              "explain": "La clase cambió, pero la tabla no.",
+              "options": [
+                "makemigrations y migrate",
+                "Reiniciar el navegador",
+                "Agregar el campo a la plantilla",
+                "Borrar la base"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El error viene de la base de datos.",
+                "2": "La consulta falla antes de llegar a la plantilla.",
+                "3": "Perderías los datos por algo que resuelven dos comandos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace `makemigrations`?",
+              "explain": "Solo escribe el archivo. Quien toca la base es `migrate`.",
+              "options": [
+                "Escribe un archivo con los cambios",
+                "Cambia las tablas",
+                "Copia los datos a otra base, por si acaso",
+                "Borra las migraciones viejas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso lo hace `migrate`.",
+                "2": "Eso es un respaldo.",
+                "3": "No borra nada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una compañera bajó tu rama y le faltan tablas, aunque corrió `migrate`. ¿Qué olvidaste?",
+              "explain": "Sin el archivo no tiene nada que aplicar.",
+              "options": [
+                "Subir los archivos de migración a git",
+                "Mandarle tu base de datos",
+                "Darle permisos de administradora",
+                "Escribir __str__ en el modelo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cada quien arma la suya con las migraciones.",
+                "2": "No es un asunto de permisos.",
+                "3": "Solo cambia cómo se muestra."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el campo: un texto de hasta 50 caracteres.",
+              "explain": "`CharField` lleva `max_length`. Para textos largos está `TextField`.",
+              "code": "nombre = models.___(max_length=50)",
+              "answers": [
+                "CharField"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la columna acepte `NULL` en la base.",
+              "explain": "`null` es de la base y `blank`, del formulario.",
+              "code": "retiro = models.DateField(___=True, blank=True)",
+              "answers": [
+                "null"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Cambiaste un modelo. Ordena lo que sigue hasta que producción quede al día.",
+              "explain": "Se escribe la migración, se prueba en tu máquina, se sube, y producción la aplica.",
+              "lines": [
+                "python manage.py makemigrations",
+                "python manage.py migrate",
+                "git add panes/migrations && git commit",
+                "python manage.py migrate, en producción"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada dato con el campo que le queda.",
+              "explain": "Elegir bien el campo da la validación gratis.",
+              "pairs": [
+                [
+                  "un nombre corto",
+                  "CharField"
+                ],
+                [
+                  "un comentario largo",
+                  "TextField"
+                ],
+                [
+                  "un sí o no",
+                  "BooleanField"
+                ],
+                [
+                  "dinero con centavos",
+                  "DecimalField"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "consultas",
+          "title": "Consultar con el ORM",
+          "lesson": "### Preguntar en Python\n\nEl **ORM** traduce Python a SQL. Todo parte de `Pan.objects`:\n\n```python\nPan.objects.create(nombre=\"Berlín\", precio=1500)\nPan.objects.all()\nPan.objects.filter(precio__lt=1000)\nPan.objects.exclude(disponible=False)\nPan.objects.order_by(\"-precio\")[:3]\nPan.objects.get(pk=1)\n```\n\n`precio__lt` es «precio menor que». Hay más: `__gte` (mayor o igual), `__icontains` (contiene, sin importar mayúsculas), `__in`, `__isnull`. El guion en `order_by(\"-precio\")` invierte el orden.\n\n### Uno o varios\n\n- `filter` devuelve un **conjunto**, que puede estar vacío.\n- `get` devuelve **un objeto**. Si no hay, lanza `Pan.DoesNotExist`; si hay más de uno, `MultipleObjectsReturned`.\n\n### Perezosas\n\nUn conjunto no consulta hasta que lo usas: al recorrerlo, contarlo o imprimirlo. Por eso se puede ir armando por partes:\n\n```python\npanes = Pan.objects.filter(disponible=True)\nif busca:\n    panes = panes.filter(nombre__icontains=busca)\n```\n\nEs **una** consulta, al final.\n\n### Cuentas en la base\n\n```python\nPan.objects.filter(precio__lt=1000).count()\nPan.objects.update(precio=F(\"precio\") + 100)\n```\n\n`F(\"precio\")` es el valor de la columna: la suma ocurre en la base, sin traer nada a Python.\n\n> `save()` no valida. `full_clean()` y los formularios, sí.",
+          "demo": {
+            "kind": "code",
+            "code": "panes = Pan.objects.filter(disponible=True)\npanes = panes.filter(precio__lt=1000)\npanes = panes.order_by(\"-precio\")\nfor pan in panes:\n    print(pan.nombre)",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "consultas": "0"
+                },
+                "say": "Creas un conjunto. Todavía **no** hay consulta."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "consultas": "0"
+                },
+                "say": "Sumas otra condición. Sigue sin haber consulta."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "consultas": "0"
+                },
+                "say": "Y el orden: de mayor a menor precio."
+              },
+              {
+                "line": 4,
+                "vars": {
+                  "pan": "Marraqueta",
+                  "consultas": "1"
+                },
+                "say": "Al recorrerlo, Django manda **una** consulta con todo junto."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "pan": "Hallulla",
+                  "consultas": "1"
+                },
+                "out": "Marraqueta\nHallulla",
+                "say": "Salen los panes de menos de 1000, del más caro al más barato."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuántas consultas hace este código, si nadie usa `panes` después?",
+              "explain": "Los conjuntos son perezosos: solo consultan cuando se usan.",
+              "code": "panes = Pan.objects.filter(disponible=True)\npanes = panes.order_by(\"nombre\")",
+              "options": [
+                "Ninguna",
+                "Una",
+                "Dos",
+                "Una por cada pan"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Llegaría al recorrerlo o contarlo.",
+                "2": "Encadenar `filter` no consulta.",
+                "3": "No se recorre nada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "No hay ningún pan llamado Baguette. ¿Qué pasa con `Pan.objects.get(nombre=\"Baguette\")`?",
+              "explain": "`get` promete un objeto; si no lo encuentra, avisa con una excepción.",
+              "options": [
+                "Lanza Pan.DoesNotExist",
+                "Devuelve None",
+                "Devuelve un conjunto vacío",
+                "Crea el pan"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`filter(...).first()` sí devuelve `None`.",
+                "2": "Eso hace `filter`.",
+                "3": "Eso haría `get_or_create`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Dos cajas suman 100 a la vez con `pan.precio += 100; pan.save()`. A veces se pierde un aumento. ¿Por qué lo arregla `F(\"precio\") + 100`?",
+              "explain": "Con `+=`, las dos leen el mismo valor viejo. Con `F`, cada suma parte del valor que haya en la base.",
+              "options": [
+                "La suma la hace la base, sobre el valor actual",
+                "F bloquea a la otra caja con un aviso",
+                "F guarda tan rápido que las dos cajas nunca coinciden",
+                "F suma en Python con más precisión"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No avisa a nadie.",
+                "2": "No depende de la suerte.",
+                "3": "Justamente no suma en Python."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: panes de precio **mayor o igual** a 500.",
+              "explain": "`gte` viene de *greater than or equal*. `gt` es solo mayor.",
+              "hint": "Antes van dos guiones bajos, que ya están escritos.",
+              "code": "Pan.objects.filter(precio_____=500)",
+              "answers": [
+                "gte"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para buscar panes que contengan «queso», sin importar mayúsculas.",
+              "explain": "`contains` distingue mayúsculas; `icontains`, no.",
+              "code": "Pan.objects.filter(nombre_____=\"queso\")",
+              "answers": [
+                "icontains",
+                "nombre__icontains"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Quieres los tres panes más caros y salen los más baratos. Arregla la línea.",
+              "explain": "Un guion delante del campo invierte el orden.",
+              "code": [
+                "caros = Pan.objects.filter(disponible=True)",
+                "caros = caros.order_by(\"precio\")",
+                "caros = caros[:3]"
+              ],
+              "answer": 1,
+              "answers": [
+                "caros = caros.order_by(\"-precio\")",
+                "caros = caros.order_by('-precio')"
+              ],
+              "lineFeedback": {
+                "0": "El filtro es el pedido.",
+                "2": "Tres es la cantidad correcta."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada llamada con lo que devuelve.",
+              "explain": "Saber si viene uno o varios evita la mitad de los errores.",
+              "pairs": [
+                [
+                  "filter(...)",
+                  "un conjunto, quizá vacío"
+                ],
+                [
+                  "get(...)",
+                  "un objeto o una excepción"
+                ],
+                [
+                  "filter(...).first()",
+                  "un objeto o None"
+                ],
+                [
+                  "filter(...).count()",
+                  "un número"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "relaciones",
+          "title": "Relaciones",
+          "lesson": "### Uno a muchos\n\n```python\nclass Categoria(models.Model):\n    nombre = models.CharField(max_length=50, unique=True)\n\nclass Pan(models.Model):\n    nombre = models.CharField(max_length=80)\n    categoria = models.ForeignKey(\n        Categoria, on_delete=models.PROTECT, related_name=\"panes\")\n```\n\nSe recorre en los dos sentidos: `pan.categoria` y `categoria.panes.all()`. En los filtros se cruza con `__`: `Pan.objects.filter(categoria__nombre=\"Dulces\")`.\n\n`on_delete` dice qué pasa al borrar la categoría: `CASCADE` borra sus panes, `PROTECT` lo impide y `SET_NULL` los deja sin categoría.\n\nPara muchos a muchos está `ManyToManyField`: un pan, varios ingredientes, y al revés.\n\n### El problema N+1\n\n```python\nfor pan in Pan.objects.all():\n    print(pan.categoria.nombre)\n```\n\nCon 100 panes son **101 consultas**: una por la lista y una más por cada pan. Se arregla pidiendo todo junto:\n\n```python\nPan.objects.select_related(\"categoria\")       # 1, con JOIN\nCategoria.objects.prefetch_related(\"panes\")   # 2\n```\n\n`select_related` va hacia **uno**; `prefetch_related`, hacia **muchos**.\n\n### Resumir\n\n```python\nCategoria.objects.annotate(total=Count(\"panes\"))\n```\n\nCada categoría trae su `total`.\n\n> Una plantilla también puede causar N+1: `{{ pan.categoria.nombre }}` consulta igual.",
+          "demo": {
+            "kind": "code",
+            "code": "panes = Pan.objects.all()\nfor pan in panes:\n    print(pan.categoria.nombre)\n\npanes = Pan.objects.select_related(\"categoria\")\nfor pan in panes:\n    print(pan.categoria.nombre)",
+            "steps": [
+              {
+                "line": 2,
+                "vars": {
+                  "consultas": "1"
+                },
+                "say": "Una consulta trae los cuatro panes, sin sus categorías."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "consultas": "2"
+                },
+                "out": "Dulces",
+                "say": "Al pedir la categoría del primero, sale otra consulta."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "consultas": "5"
+                },
+                "err": "4 panes, 5 consultas",
+                "say": "Y otra por cada pan: con cuatro, cinco en total."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "consultas": "0"
+                },
+                "say": "Con `select_related`, la categoría viene en la misma consulta."
+              },
+              {
+                "line": 7,
+                "vars": {
+                  "consultas": "1"
+                },
+                "out": "Dulces\nSalados\nSalados\nDulces",
+                "say": "Al recorrer no sale ninguna más."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una página con 50 pedidos muestra el nombre del cliente de cada uno y hace 51 consultas. ¿Qué agregas?",
+              "explain": "Cada pedido tiene **un** cliente: se trae con un `JOIN`.",
+              "options": [
+                "select_related(\"cliente\")",
+                "order_by(\"cliente\")",
+                "filter(cliente=50)",
+                "count()"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Solo cambia el orden.",
+                "2": "Traería los pedidos de un solo cliente.",
+                "3": "Devuelve un número."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una categoría no debe poder borrarse mientras tenga panes. ¿Qué `on_delete` usas?",
+              "explain": "`PROTECT` lanza `ProtectedError` si hay panes que apuntan a ella.",
+              "options": [
+                "models.PROTECT",
+                "models.CASCADE",
+                "models.SET_NULL",
+                "models.DO_NOTHING"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Borraría también los panes.",
+                "2": "La borraría y dejaría los panes sin categoría.",
+                "3": "Le deja el problema a la base de datos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con `related_name=\"panes\"`, ¿cómo obtienes los panes de una categoría?",
+              "explain": "El nombre se usa desde el otro lado de la relación. Sin él sería `pan_set`.",
+              "options": [
+                "categoria.panes.all()",
+                "categoria.pan",
+                "Pan.panes(categoria)",
+                "panes.categoria.all()"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un atributo así no existe.",
+                "2": "`panes` está en la categoría, no en el pan.",
+                "3": "Va al revés."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: los panes cuya categoría se llama «Dulces».",
+              "explain": "Los dos guiones bajos cruzan la relación y llegan al campo de la otra tabla.",
+              "code": "Pan.objects.filter(___=\"Dulces\")",
+              "answers": [
+                "categoria__nombre"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: traer las categorías con todos sus panes, en dos consultas.",
+              "explain": "Hacia muchos es `prefetch_related`: una consulta por tabla, y Django los junta.",
+              "code": "Categoria.objects.___(\"panes\")",
+              "answers": [
+                "prefetch_related"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Django exige decir qué pasa al borrar el cliente. Tienen que borrarse sus pedidos. Arregla la línea.",
+              "explain": "`on_delete` es obligatorio en una `ForeignKey`.",
+              "code": [
+                "class Pedido(models.Model):",
+                "    fecha = models.DateField()",
+                "    cliente = models.ForeignKey(Cliente)"
+              ],
+              "answer": 2,
+              "answers": [
+                "cliente = models.ForeignKey(Cliente, on_delete=models.CASCADE)"
+              ],
+              "lineFeedback": {
+                "0": "El modelo hereda bien.",
+                "1": "La fecha no se relaciona con otra tabla."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada situación con su relación.",
+              "explain": "Pregúntate cuántos hay de cada lado.",
+              "pairs": [
+                [
+                  "un pan tiene una categoría",
+                  "ForeignKey"
+                ],
+                [
+                  "un pan tiene varios ingredientes, y al revés",
+                  "ManyToManyField"
+                ],
+                [
+                  "un usuario tiene un solo perfil",
+                  "OneToOneField"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-datos",
+          "title": "Jefe: Los datos",
+          "lesson": "### Repaso\n\n- Un **modelo** es una clase y una tabla. `makemigrations` escribe el cambio; `migrate` lo aplica. Los archivos van a git.\n- `null` es de la base; `blank`, del formulario.\n- `filter` da un conjunto; `get`, un objeto o una excepción.\n- Los conjuntos son **perezosos** y se encadenan.\n- `campo__condicion` compara y `relacion__campo` cruza tablas.\n- `F(\"campo\")` calcula en la base.\n- `ForeignKey` lleva `on_delete`. `related_name` nombra el camino de vuelta.\n- **N+1**: `select_related` hacia uno, `prefetch_related` hacia muchos.\n\n```python\n(Categoria.objects\n    .annotate(total=Count(\"panes\"))\n    .filter(total__gt=0)\n    .order_by(\"-total\"))\n```\n\nSe lee de arriba abajo: cuenta los panes de cada categoría, deja las que tienen alguno y ordena de más a menos. Es una sola consulta, y no trae ni un pan a Python.\n\nPara ver el SQL que sale, imprime `panes.query`. Y si una página va lenta, cuenta sus consultas antes de tocar nada.\n\n> El ORM no reemplaza saber SQL: te ahorra escribirlo, no entenderlo.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "makemigrations → migrate",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "filter: varios · get: uno",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "precio__lt · categoria__nombre",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "F(\"precio\") + 100",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "select_related · prefetch_related",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "Uno escribe el archivo y el otro cambia la base."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "`get` lanza una excepción si no hay o si sobran."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "Dos guiones bajos comparan o cruzan tablas."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "La cuenta la hace la base."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "Hacia uno y hacia muchos: adiós al N+1."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué trae `Pan.objects.filter(categoria__nombre=\"Dulces\", precio__lt=1000)`?",
+              "explain": "Las condiciones dentro de un mismo `filter` se cumplen todas.",
+              "options": [
+                "Los dulces de menos de 1000",
+                "Los dulces y, además, todo lo de menos de 1000",
+                "Las categorías con panes baratos",
+                "Un solo pan"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Para «o» se usan objetos `Q`.",
+                "2": "Parte de `Pan`: devuelve panes.",
+                "3": "`filter` devuelve un conjunto."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La página de categorías lista los panes de cada una y hace una consulta por categoría. ¿Qué usas?",
+              "explain": "De una categoría se va hacia **muchos** panes.",
+              "options": [
+                "prefetch_related(\"panes\")",
+                "select_related(\"panes\")",
+                "annotate(Count(\"panes\"))",
+                "get(panes=True)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Solo sirve hacia uno, y aquí da un error.",
+                "2": "Cuenta los panes, pero no los trae.",
+                "3": "`get` busca un solo objeto."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una revisión aparece un cambio a `0003_precio.py`, una migración ya aplicada en producción. ¿Qué pides?",
+              "explain": "Producción ya la tiene anotada y no la vuelve a correr: el cambio nunca llegaría.",
+              "options": [
+                "Dejarla igual y hacer una nueva",
+                "Borrar las tres migraciones",
+                "Aceptarlo: migrate notará el cambio",
+                "Correr migrate dos veces"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Producción quedaría sin historia que seguir.",
+                "2": "Solo mira si está aplicada, no su contenido.",
+                "3": "La segunda no haría nada."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la condición: panes cuyo precio esté en la lista.",
+              "explain": "`__in` acepta una lista, o incluso otro conjunto.",
+              "hint": "Los dos guiones bajos ya están.",
+              "code": "Pan.objects.filter(precio_____=[250, 300])",
+              "answers": [
+                "in"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para subir 50 a todos los precios sin traerlos a Python.",
+              "explain": "`F` nombra la columna y la base hace la suma, con un solo `UPDATE`.",
+              "code": "Pan.objects.update(precio=___(\"precio\") + 50)",
+              "answers": [
+                "F"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "La vista se cae cuando el cliente no tiene pedidos. ¿Qué línea lo causa?",
+              "explain": "`get` lanza `DoesNotExist` si no hay ninguno, y `MultipleObjectsReturned` si hay varios. Aquí va `.filter(...).order_by(\"-fecha\").first()`.",
+              "code": [
+                "def ultimo(request, pk):",
+                "    cliente = get_object_or_404(Cliente, pk=pk)",
+                "    pedido = Pedido.objects.get(cliente=cliente)",
+                "    return render(request, \"ultimo.html\", {\"pedido\": pedido})"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Si el cliente no existe responde 404, que es lo correcto.",
+                "3": "La plantilla aguanta un pedido vacío."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la consulta: las tres categorías con más panes.",
+              "explain": "Primero se cuenta, después se ordena por esa cuenta y al final se corta.",
+              "lines": [
+                "Categoria.objects",
+                ".annotate(total=Count(\"panes\"))",
+                ".order_by(\"-total\")",
+                "[:3]"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada error con su causa.",
+              "explain": "El mensaje suele decir en qué capa está el problema.",
+              "pairs": [
+                [
+                  "no such table",
+                  "falta correr migrate"
+                ],
+                [
+                  "DoesNotExist",
+                  "get no encontró nada"
+                ],
+                [
+                  "MultipleObjectsReturned",
+                  "get encontró más de uno"
+                ],
+                [
+                  "ProtectedError",
+                  "otros objetos apuntan al que borras"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "formularios-y-usuarios",
+      "title": "Formularios y usuarios",
+      "description": "Recibir datos sin confiar en ellos, saber quién entra y administrar el sitio.",
+      "levels": [
+        {
+          "id": "formularios",
+          "title": "Formularios",
+          "lesson": "### Un formulario desde el modelo\n\n```python\nclass PanForm(forms.ModelForm):\n    class Meta:\n        model = Pan\n        fields = [\"nombre\", \"precio\", \"categoria\"]\n\n    def clean_precio(self):\n        precio = self.cleaned_data[\"precio\"]\n        if precio < 100:\n            raise forms.ValidationError(\"Muy barato.\")\n        return precio\n```\n\nHace tres trabajos: dibuja los campos, **valida** lo que llega y lo guarda. Lista los campos uno por uno: con `\"__all__\"`, un campo nuevo quedaría editable sin que nadie lo decida.\n\n### La vista\n\n```python\ndef nuevo(request):\n    form = PanForm(request.POST or None)\n    if request.method == \"POST\" and form.is_valid():\n        pan = form.save()\n        return redirect(\"panes:detalle\", pk=pan.pk)\n    return render(request, \"panes/form.html\", {\"form\": form})\n```\n\nSi algo está mal, vuelve a dibujar el formulario con los errores y lo ya escrito. Si está bien, **redirige**: así, recargar la página no guarda dos veces.\n\n### La plantilla\n\n```html\n<form method=\"post\">\n  {% csrf_token %}\n  {{ form.as_p }}\n  <button>Guardar</button>\n</form>\n```\n\n`{% csrf_token %}` demuestra que el envío salió de tu página, y no de otro sitio que aprovecha la sesión abierta. Sin él, Django responde 403.\n\n> Solo después de `is_valid()` existe `cleaned_data`, con los valores ya convertidos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "g",
+                "label": "GET: vacío",
+                "x": 0,
+                "y": 0,
+                "w": 1.7
+              },
+              {
+                "id": "d",
+                "label": "dibujar formulario",
+                "x": 2.1,
+                "y": 0,
+                "w": 1.9
+              },
+              {
+                "id": "p",
+                "label": "POST",
+                "x": 0,
+                "y": 1.7,
+                "w": 1.7
+              },
+              {
+                "id": "v",
+                "label": "is_valid()",
+                "x": 2.1,
+                "y": 1.7,
+                "w": 1.9
+              },
+              {
+                "id": "s",
+                "label": "save()",
+                "x": 2.1,
+                "y": 3.2,
+                "w": 1.9
+              },
+              {
+                "id": "r",
+                "label": "redirect",
+                "x": 0,
+                "y": 3.2,
+                "w": 1.7
+              },
+              {
+                "id": "m",
+                "label": "",
+                "x": 0,
+                "y": 4.6,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "edges": [
+              {
+                "from": "g",
+                "to": "d"
+              },
+              {
+                "from": "p",
+                "to": "v"
+              },
+              {
+                "from": "v",
+                "to": "d",
+                "label": "no"
+              },
+              {
+                "from": "v",
+                "to": "s",
+                "label": "sí"
+              },
+              {
+                "from": "s",
+                "to": "r"
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "m": "GET /panes/nuevo/"
+                },
+                "on": [
+                  "g",
+                  "d"
+                ],
+                "say": "Al entrar, la vista dibuja el formulario vacío."
+              },
+              {
+                "set": {
+                  "m": "precio=50"
+                },
+                "on": [
+                  "p",
+                  "v"
+                ],
+                "say": "La persona envía un precio de 50."
+              },
+              {
+                "set": {
+                  "m": "Muy barato."
+                },
+                "on": [
+                  "d"
+                ],
+                "bad": [
+                  "v"
+                ],
+                "say": "No es válido: se dibuja otra vez, con el error y lo ya escrito."
+              },
+              {
+                "set": {
+                  "m": "precio=500"
+                },
+                "on": [
+                  "p",
+                  "s"
+                ],
+                "good": [
+                  "v"
+                ],
+                "say": "Corrige y envía 500. Ahora sí: se guarda."
+              },
+              {
+                "set": {
+                  "m": "302 → /panes/2/"
+                },
+                "good": [
+                  "r"
+                ],
+                "say": "Y se redirige. Recargar repite un GET, no el envío."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Envías un formulario y Django responde 403, «CSRF verification failed». ¿Qué falta en la plantilla?",
+              "explain": "Cada `form` con `method=\"post\"` a tu sitio lo necesita.",
+              "options": [
+                "{% csrf_token %} dentro del form",
+                "Un botón con type=\"submit\"",
+                "Iniciar sesión",
+                "{{ form.errors }}"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El formulario ya se envió.",
+                "2": "El mensaje habla de CSRF, no de permisos.",
+                "3": "Muestra errores de validación; aquí ni se llegó a validar."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué se redirige después de guardar?",
+              "explain": "Sin la redirección, recargar vuelve a enviar el mismo POST.",
+              "options": [
+                "Para que recargar no guarde dos veces",
+                "Para que la página siguiente cargue más rápido",
+                "Porque POST no puede responder HTML",
+                "Para borrar la sesión"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es un pedido más.",
+                "2": "Puede: con errores se dibuja la página.",
+                "3": "La sesión no cambia."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un visitante modifica el HTML en su navegador y manda `precio=-5`. ¿Qué lo detiene?",
+              "explain": "Lo que valida el navegador se puede saltar. La validación que cuenta es la del servidor.",
+              "options": [
+                "La validación del formulario en Django",
+                "El atributo min del campo, en el HTML",
+                "El csrf_token",
+                "Nada: hay que confiar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Está en el navegador del visitante, que lo puede cambiar.",
+                "2": "El envío salió de tu página: el token es válido.",
+                "3": "Nunca se confía en lo que llega."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: el método que valida y dice si se puede guardar.",
+              "explain": "Devuelve `True` o `False`, y deja los errores en `form.errors`.",
+              "code": "if form.___():\n    form.save()",
+              "answers": [
+                "is_valid"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Después de validar, ¿en qué atributo del formulario están los valores limpios y convertidos?",
+              "explain": "Un número llega como texto en `request.POST`; en `cleaned_data` ya es un número.",
+              "answers": [
+                "cleaned_data",
+                "form.cleaned_data"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Alguien envía un precio de 50 y la página se cae con un error 500. ¿Qué línea está mal?",
+              "explain": "`save()` se llama sin haber validado. Hay que preguntar primero `form.is_valid()`.",
+              "code": [
+                "def nuevo(request):",
+                "    form = PanForm(request.POST)",
+                "    form.save()",
+                "    return redirect(\"panes:lista\")"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Así se carga lo enviado.",
+                "3": "Redirigir al final está bien."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el método que rechaza precios bajos.",
+              "explain": "Se lee el valor, se revisa y, si está bien, se devuelve. Olvidar el `return` lo deja en `None`.",
+              "lines": [
+                "def clean_precio(self):",
+                "    precio = self.cleaned_data[\"precio\"]",
+                "    if precio < 100:",
+                "        raise forms.ValidationError(\"Muy barato.\")",
+                "    return precio"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "usuarios-y-permisos",
+          "title": "Usuarios y permisos",
+          "lesson": "### Ya viene hecho\n\n`django.contrib.auth` trae usuarios, grupos, permisos y sesiones. Las contraseñas se guardan con un **hash** lento, nunca en texto.\n\n```python\npath(\"cuentas/\", include(\"django.contrib.auth.urls\")),\n```\n\nCon esa línea tienes entrar, salir y recuperar la contraseña. Tú escribes las plantillas, como `registration/login.html`, y pones `LOGIN_URL = \"login\"` en los ajustes.\n\n### Quién es\n\nEn la vista, `request.user` es la persona. Si no entró, es un `AnonymousUser`; se distingue con `request.user.is_authenticated`.\n\n### Dos preguntas distintas\n\n**¿Entró?** y **¿puede?**\n\n```python\n@login_required\ndef mis_pedidos(request):\n    pedidos = Pedido.objects.filter(cliente=request.user)\n    return render(request, \"pedidos/mios.html\", {\"pedidos\": pedidos})\n\n@permission_required(\"panes.delete_pan\", raise_exception=True)\ndef borrar(request, pk): ...\n```\n\nDjango crea cuatro permisos por modelo: `add`, `change`, `delete` y `view`.\n\n### De quién es esto\n\n`login_required` no alcanza para ver **un** pedido. Si buscas solo por `pk`, cualquiera cambia el número y ve el ajeno:\n\n```python\nget_object_or_404(Pedido, pk=pk, cliente=request.user)\n```\n\n### Tu propio usuario\n\nAl empezar un proyecto, crea una clase que herede de `AbstractUser` y ponla en `AUTH_USER_MODEL`. Cambiarlo después cuesta mucho.\n\n> Esconder un botón en la plantilla no protege nada: la vista tiene que revisar.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "a",
+                "label": "Ana (entró)",
+                "x": 0,
+                "y": 0.3,
+                "w": 1.5
+              },
+              {
+                "id": "v",
+                "label": "/pedidos/8/",
+                "x": 2.2,
+                "y": 0.3,
+                "w": 1.8
+              },
+              {
+                "id": "q1",
+                "label": "¿entró?",
+                "x": 2.2,
+                "y": 1.7,
+                "w": 1.8
+              },
+              {
+                "id": "q2",
+                "label": "¿es suyo?",
+                "x": 2.2,
+                "y": 3,
+                "w": 1.8
+              },
+              {
+                "id": "r",
+                "label": "",
+                "x": 0,
+                "y": 4.5,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "edges": [
+              {
+                "from": "a",
+                "to": "v"
+              },
+              {
+                "from": "v",
+                "to": "q1"
+              },
+              {
+                "from": "q1",
+                "to": "q2"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "a",
+                  "v"
+                ],
+                "say": "Ana entró y pide el pedido 8, que es de Luis."
+              },
+              {
+                "good": [
+                  "q1"
+                ],
+                "say": "`login_required` pregunta si entró. Sí."
+              },
+              {
+                "set": {
+                  "r": "get(pk=8): lo muestra"
+                },
+                "bad": [
+                  "q2"
+                ],
+                "say": "Sin otra revisión, vería el pedido de Luis."
+              },
+              {
+                "set": {
+                  "r": "get(pk=8, cliente=ana): 404"
+                },
+                "good": [
+                  "q2",
+                  "r"
+                ],
+                "say": "Con `cliente=request.user` en la búsqueda, no lo encuentra: 404."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "`/pedidos/8/` lleva `@login_required` y busca con `get_object_or_404(Pedido, pk=pk)`. ¿Qué problema tiene?",
+              "explain": "Saber que alguien entró no dice que el pedido sea suyo.",
+              "options": [
+                "Cualquiera con cuenta ve pedidos ajenos",
+                "Ninguno: hay que haber entrado para verlo",
+                "Los pedidos quedan públicos",
+                "El dueño no puede verlo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Entrar no basta: falta revisar de quién es.",
+                "2": "Sin sesión no se ven.",
+                "3": "Sí puede."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué guarda Django en la columna `password`?",
+              "explain": "Con el hash se puede comprobar una contraseña, pero no recuperarla.",
+              "options": [
+                "Un hash lento, con su sal",
+                "La contraseña en texto",
+                "La contraseña cifrada, para poder leerla",
+                "Nada: la guarda el navegador"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una filtración entregaría todas las claves.",
+                "2": "Un hash no se puede deshacer.",
+                "3": "El navegador guarda la cookie de sesión."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Escondiste el botón «Borrar» a quien no es administrador, y no tocaste la vista. ¿Está protegido?",
+              "explain": "La dirección sigue ahí y se puede pedir a mano.",
+              "options": [
+                "No: la vista tiene que revisar el permiso",
+                "Sí: sin botón no hay forma de borrar",
+                "Sí, si la dirección es difícil de adivinar",
+                "Sí: lo hace el csrf_token"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Basta con escribir la dirección o armar el pedido.",
+                "2": "Tarde o temprano se conoce.",
+                "3": "El token no revisa permisos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el decorador que manda a iniciar sesión a quien no ha entrado.",
+              "explain": "Redirige a la página de entrada y vuelve después, gracias a `?next=`.",
+              "code": "@___\ndef mis_pedidos(request):\n    ...",
+              "answers": [
+                "login_required"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: buscar el pedido solo si es de quien está conectado.",
+              "explain": "Si es de otra persona responde 404, sin contar que existe.",
+              "code": "get_object_or_404(Pedido, pk=pk, cliente=___)",
+              "answers": [
+                "request.user"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "El usuario se crea, pero no puede entrar con su clave: quedó guardada en texto. Arregla la línea.",
+              "explain": "`create_user` pasa la clave por el hash. `create` la guarda como viene.",
+              "code": [
+                "from django.contrib.auth.models import User",
+                "",
+                "def registrar(nombre, clave):",
+                "    User.objects.create(username=nombre, password=clave)"
+              ],
+              "answer": 3,
+              "answers": [
+                "User.objects.create_user(username=nombre, password=clave)",
+                "User.objects.create_user(nombre, password=clave)"
+              ],
+              "lineFeedback": {
+                "0": "La importación está bien.",
+                "2": "Los parámetros son los que hacen falta."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada pregunta con la herramienta.",
+              "explain": "Cada una responde algo distinto: usar una no reemplaza a las otras.",
+              "pairs": [
+                [
+                  "¿entró?",
+                  "login_required"
+                ],
+                [
+                  "¿su rol puede borrar panes?",
+                  "permission_required"
+                ],
+                [
+                  "¿este pedido es suyo?",
+                  "filtrar por request.user"
+                ],
+                [
+                  "¿el envío salió de mi sitio?",
+                  "csrf_token"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "el-admin",
+          "title": "El panel de administración",
+          "lesson": "### Un panel en tres líneas\n\n```python\nfrom django.contrib import admin\nfrom .models import Pan\n\nadmin.site.register(Pan)\n```\n\nCrea un superusuario y entra a `/admin/`:\n\n```bash\npython manage.py createsuperuser\n```\n\nYa puedes ver, crear, editar y borrar panes.\n\n### A tu medida\n\n```python\n@admin.register(Pan)\nclass PanAdmin(admin.ModelAdmin):\n    list_display = [\"nombre\", \"precio\", \"categoria\", \"disponible\"]\n    list_filter = [\"disponible\", \"categoria\"]\n    search_fields = [\"nombre\"]\n    list_editable = [\"precio\"]\n    list_select_related = [\"categoria\"]\n```\n\n- `list_display`: las columnas.\n- `list_filter`: los filtros del costado.\n- `search_fields`: en qué busca la caja de texto.\n- `list_editable`: lo que se cambia desde la lista.\n\n### Quién entra\n\nHace falta `is_staff`. Y cada persona ve solo aquello para lo que tiene **permiso**: con un grupo «Ventas» que puede cambiar panes y nada más, no hace falta repartir superusuarios.\n\n### Para qué no es\n\nEs para **tu equipo**, no para clientes. Si empiezas a cambiarle la forma para que parezca el sitio, lo que necesitas son vistas propias.\n\n> En producción, todos con contraseña larga y, si se puede, detrás de una red privada o un segundo factor.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "python manage.py createsuperuser",
+                "out": "Username: ana\nPassword:\nSuperuser created successfully.",
+                "say": "Creas la primera cuenta con todos los permisos."
+              },
+              {
+                "cmd": "cat panes/admin.py",
+                "out": "from django.contrib import admin\nfrom .models import Pan\n\nadmin.site.register(Pan)",
+                "say": "Registras el modelo: eso es todo."
+              },
+              {
+                "cmd": "python manage.py runserver",
+                "out": "Starting development server at\nhttp://127.0.0.1:8000/",
+                "say": "En `/admin/` aparece «Pans», con su lista y su formulario."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Creaste el modelo `Pedido`, corriste las migraciones y no aparece en `/admin/`. ¿Qué falta?",
+              "explain": "El panel solo muestra los modelos registrados.",
+              "options": [
+                "Registrarlo en admin.py",
+                "Reinstalar Django",
+                "Hacer una plantilla",
+                "Una ruta en urls.py para Pedido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El panel funciona: falta decirle qué mostrar.",
+                "2": "El panel dibuja sus páginas solo.",
+                "3": "Basta con la de `admin/`, que ya está."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una persona de ventas debe cambiar precios en el panel, y nada más. ¿Qué cuenta le das?",
+              "explain": "`is_staff` deja entrar y el grupo dice qué puede hacer.",
+              "options": [
+                "Una de staff, en un grupo con ese permiso",
+                "Una de superusuario",
+                "La tuya",
+                "Una sin is_staff"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Podría borrar todo y crear otras cuentas.",
+                "2": "No se sabría quién hizo cada cambio.",
+                "3": "No podría entrar al panel."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tus clientes tienen que ver y editar sus pedidos. ¿Les abres el panel?",
+              "explain": "El panel supone gente de confianza. Los clientes necesitan páginas que muestren solo lo suyo.",
+              "options": [
+                "No: haces vistas para ellos",
+                "Sí, con is_staff y sin más permisos",
+                "Sí, como superusuarios",
+                "Sí, con otros colores"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Verían los pedidos de todos.",
+                "2": "Podrían borrar el sitio entero.",
+                "3": "El problema no es cómo se ve."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: las columnas que muestra la lista.",
+              "explain": "Puede llevar campos del modelo y también funciones tuyas.",
+              "code": "class PanAdmin(admin.ModelAdmin):\n    ___ = [\"nombre\", \"precio\"]",
+              "answers": [
+                "list_display"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el comando que crea la primera cuenta de administración.",
+              "explain": "Pregunta el nombre, el correo y la contraseña.",
+              "code": "python manage.py ___",
+              "answers": [
+                "createsuperuser"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "La búsqueda del panel falla con un error. ¿Qué línea la rompe?",
+              "explain": "`categoria` es una relación, y no se puede buscar texto en ella: hay que decir en qué campo, `categoria__nombre`.",
+              "code": [
+                "@admin.register(Pan)",
+                "class PanAdmin(admin.ModelAdmin):",
+                "    list_display = [\"nombre\", \"categoria\"]",
+                "    list_filter = [\"categoria\"]",
+                "    search_fields = [\"nombre\", \"categoria\"]"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "0": "Registra el modelo con esta clase.",
+                "2": "En la lista sí se puede mostrar una relación.",
+                "3": "También se puede filtrar por ella."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada opción con lo que agrega al panel.",
+              "explain": "Con estas cuatro, un modelo de miles de filas ya se puede manejar.",
+              "pairs": [
+                [
+                  "list_display",
+                  "las columnas"
+                ],
+                [
+                  "list_filter",
+                  "los filtros del costado"
+                ],
+                [
+                  "search_fields",
+                  "la caja de búsqueda"
+                ],
+                [
+                  "list_editable",
+                  "cambiar valores desde la lista"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-formularios-y-usuarios",
+          "title": "Jefe: Formularios y usuarios",
+          "lesson": "### Repaso\n\n- Un `ModelForm` dibuja, **valida** y guarda. Los campos se listan uno por uno.\n- `is_valid()` primero; después, `cleaned_data` o `save()`.\n- Tras guardar, **redirect**.\n- `{% csrf_token %}` en cada formulario con POST.\n- `login_required` pregunta si entró; `permission_required`, si puede; filtrar por `request.user`, si es suyo.\n- Las claves van con `create_user` o `set_password`: se guarda un hash.\n- El **panel** es para tu equipo, con grupos y permisos.\n\n```python\n@login_required\ndef editar(request, pk):\n    pedido = get_object_or_404(Pedido, pk=pk, cliente=request.user)\n    form = PedidoForm(request.POST or None, instance=pedido)\n    if request.method == \"POST\" and form.is_valid():\n        form.save()\n        return redirect(\"pedidos:detalle\", pk=pedido.pk)\n    return render(request, \"pedidos/form.html\", {\"form\": form})\n```\n\n`instance` hace que el formulario **edite** ese pedido; sin él crearía otro.\n\n> Todo lo que llega del navegador se puede falsificar: los campos ocultos, los números de la dirección y las cookies que tú escribas sin firmar.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "is_valid() → save() → redirect",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "{% csrf_token %}",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "login_required",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "cliente=request.user",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "create_user(...)",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "En ese orden, siempre."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "Sin él, Django responde 403."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "Dice que entró; no de quién es la cosa."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "La búsqueda misma protege lo ajeno."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "Guarda un hash, no la clave."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Editas un pedido, guardas y aparece un pedido **nuevo**. ¿Qué olvidaste?",
+              "explain": "Sin `instance`, el `ModelForm` no sabe que ya hay un objeto.",
+              "options": [
+                "Pasar instance=pedido al formulario",
+                "Llamar a is_valid()",
+                "El csrf_token",
+                "Correr migrate"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sí validó: guardó.",
+                "2": "Sin él habría respondido 403.",
+                "3": "La tabla ya existe."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El formulario lleva el campo oculto `cliente_id` y la vista guarda con ese valor. ¿Qué puede pasar?",
+              "explain": "Un campo oculto se edita en el navegador. El cliente se toma de `request.user`.",
+              "options": [
+                "Que alguien cree pedidos a nombre de otro",
+                "Nada: el campo no se ve",
+                "Que Django rechace el envío por falta de CSRF",
+                "Que el pedido quede sin cliente"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Se ve y se cambia con las herramientas del navegador.",
+                "2": "El envío sale de tu página.",
+                "3": "Quedaría con el que diga el campo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una compañera de bodega necesita cargar productos hoy, y no hay páginas para eso. ¿Qué es lo más rápido?",
+              "explain": "Es para eso: gente del equipo que maneja datos.",
+              "options": [
+                "El panel, con un grupo para bodega",
+                "Darle acceso a la base de datos",
+                "Escribir el sitio de bodega entero",
+                "Que te mande un correo por cada producto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Podría romper datos sin ninguna validación.",
+                "2": "Quizá más adelante; hoy no alcanza.",
+                "3": "Funciona un día."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para volver a la lista después de guardar.",
+              "explain": "Acepta el nombre de una ruta, igual que `reverse`.",
+              "code": "form.save()\nreturn ___(\"panes:lista\")",
+              "answers": [
+                "redirect"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para cambiar la clave de un usuario que ya existe.",
+              "explain": "`set_password` calcula el hash. Después hay que guardar.",
+              "code": "usuario.___(\"clave nueva\")\nusuario.save()",
+              "answers": [
+                "set_password"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Hay que entrar para borrar, pero cualquiera borra pedidos ajenos. Arregla la línea.",
+              "explain": "Al buscar también por el dueño, un pedido ajeno da 404.",
+              "hint": "El dueño está en el campo `cliente`.",
+              "code": [
+                "@login_required",
+                "def borrar(request, pk):",
+                "    pedido = get_object_or_404(Pedido, pk=pk)",
+                "    pedido.delete()",
+                "    return redirect(\"pedidos:lista\")"
+              ],
+              "answer": 2,
+              "answers": [
+                "pedido = get_object_or_404(Pedido, pk=pk, cliente=request.user)",
+                "pedido = get_object_or_404(Pedido, cliente=request.user, pk=pk)"
+              ],
+              "lineFeedback": {
+                "0": "Exige haber entrado: está bien, pero no basta.",
+                "3": "Borra lo que se encontró: el problema es qué se encontró."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando alguien envía un formulario correcto.",
+              "explain": "Primero la seguridad del envío, después la validación, y al final guardar y redirigir.",
+              "lines": [
+                "Django revisa el csrf_token",
+                "is_valid() revisa los datos",
+                "save() guarda en la base",
+                "redirect manda a otra página"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada respuesta con lo que pasó.",
+              "explain": "El código cuenta en qué paso se quedó.",
+              "pairs": [
+                [
+                  "403",
+                  "faltó el token o el permiso"
+                ],
+                [
+                  "302 a la página de entrada",
+                  "no había iniciado sesión"
+                ],
+                [
+                  "200 con errores a la vista",
+                  "los datos no eran válidos"
+                ],
+                [
+                  "404",
+                  "no existe o no es suyo"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "api-y-produccion",
+      "title": "API, pruebas y producción",
+      "description": "Hablar con otras aplicaciones, probar lo que haces y publicarlo sin sustos.",
+      "levels": [
+        {
+          "id": "una-api",
+          "title": "Una API en JSON",
+          "lesson": "### Con lo que trae Django\n\n```python\nfrom django.http import JsonResponse\n\ndef lista(request):\n    panes = list(Pan.objects.values(\"id\", \"nombre\", \"precio\"))\n    return JsonResponse({\"panes\": panes})\n```\n\n`values` da diccionarios, y `JsonResponse` los convierte. Para una API pequeña alcanza.\n\n### Django REST framework\n\nPara crear, validar, paginar y dar permisos, lo usual es **DRF**, que se instala aparte: `pip install djangorestframework` y `\"rest_framework\"` en `INSTALLED_APPS`.\n\n```python\nclass PanSerializer(serializers.ModelSerializer):\n    class Meta:\n        model = Pan\n        fields = [\"id\", \"nombre\", \"precio\", \"categoria\"]\n\nclass PanViewSet(viewsets.ModelViewSet):\n    queryset = Pan.objects.order_by(\"id\")\n    serializer_class = PanSerializer\n    permission_classes = [permissions.IsAuthenticatedOrReadOnly]\n```\n\n- El **serializer** es el formulario de la API: convierte y valida.\n- El **viewset** junta listar, crear, ver, cambiar y borrar.\n- El **router** arma las rutas: `router.register(\"panes\", PanViewSet)`.\n\n### Lo que responde\n\n- `200` al leer y `201` al crear.\n- `400` con los errores de cada campo.\n- `401` o `403` si no puede, y `404` si no existe.\n\n> Lista los campos del serializer uno por uno. Con `\"__all__\"`, el día que agregues `costo_interno` lo publicas sin darte cuenta.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "curl localhost:8000/api/panes/1/",
+                "out": "{\"id\":1,\"nombre\":\"Berlín\",\n\"precio\":1500,\"categoria\":1}",
+                "say": "Leer está abierto a todos: 200."
+              },
+              {
+                "cmd": "curl -X POST localhost:8000/api/panes/",
+                "out": "{\"detail\":\"Authentication credentials\nwere not provided.\"}",
+                "say": "Crear, no: el permiso pide identificarse."
+              },
+              {
+                "cmd": "curl -u ana -d nombre= -d precio=-3 …",
+                "out": "{\"nombre\":[\"This field may not be\nblank.\"],\"precio\":[\"Ensure this value\nis greater than or equal to 0.\"],\n\"categoria\":[\"This field is required.\"]}",
+                "say": "Con cuenta pero datos malos: 400, con el error de cada campo."
+              },
+              {
+                "cmd": "curl -u ana -d nombre=Kuchen …",
+                "out": "{\"id\":3,\"nombre\":\"Kuchen\",\n\"precio\":500,\"categoria\":1}",
+                "say": "Todo bien: 201 y el pan creado."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué papel cumple un serializer?",
+              "explain": "Convierte en los dos sentidos y, al recibir, valida.",
+              "options": [
+                "Convierte objetos a JSON y valida lo que llega",
+                "Guarda en caché las respuestas",
+                "Reparte los pedidos entre varios servidores a la vez",
+                "Crea las tablas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es otra pieza.",
+                "2": "Eso es un balanceador.",
+                "3": "Eso lo hacen las migraciones."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu serializer usa `fields = \"__all__\"` y mañana alguien agrega `costo_interno` al modelo. ¿Qué pasa?",
+              "explain": "`\"__all__\"` incluye lo de hoy y lo de mañana.",
+              "options": [
+                "La API publica el costo",
+                "Nada: hay que pedirlo",
+                "Da un error hasta que lo agregues",
+                "Solo lo ven los administradores"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Entra solo.",
+                "2": "No avisa: ese es el problema.",
+                "3": "El serializer no distingue por sí mismo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con `IsAuthenticatedOrReadOnly`, ¿qué puede hacer alguien sin cuenta?",
+              "explain": "El nombre lo dice: autenticado, o solo lectura.",
+              "options": [
+                "Leer",
+                "Leer y crear",
+                "Nada",
+                "Todo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Crear pide identificarse.",
+                "2": "Leer está permitido.",
+                "3": "Escribir no."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la respuesta en JSON, sin DRF.",
+              "explain": "Espera un diccionario; para mandar una lista suelta exige `safe=False`.",
+              "code": "return ___({\"panes\": panes})",
+              "answers": [
+                "JsonResponse"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Crear un pan por la API salió bien. ¿Con qué código responde DRF?",
+              "explain": "`201 Created`: se creó algo nuevo.",
+              "answers": [
+                "201",
+                "201 Created"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "La lista de panes da `TypeError: In order to allow non-dict objects to be serialized…`. Arregla la línea poniendo la lista bajo la clave `\"panes\"`.",
+              "explain": "`JsonResponse` espera un diccionario. Con una clave, además, después puedes sumar otros datos.",
+              "code": [
+                "def lista(request):",
+                "    panes = list(Pan.objects.values(\"id\", \"nombre\"))",
+                "    return JsonResponse(panes)"
+              ],
+              "answer": 2,
+              "answers": [
+                "return JsonResponse({\"panes\": panes})",
+                "return JsonResponse({'panes': panes})"
+              ],
+              "lineFeedback": {
+                "1": "Una lista de diccionarios: se puede convertir."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada código con lo que cuenta.",
+              "explain": "Quien usa tu API decide según el código, no según el texto.",
+              "pairs": [
+                [
+                  "201",
+                  "se creó"
+                ],
+                [
+                  "400",
+                  "los datos están mal"
+                ],
+                [
+                  "403",
+                  "no tiene permiso"
+                ],
+                [
+                  "404",
+                  "no existe"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pruebas",
+          "title": "Pruebas",
+          "lesson": "### Una prueba\n\n```python\nfrom django.test import TestCase\nfrom django.urls import reverse\n\nclass PanTests(TestCase):\n    @classmethod\n    def setUpTestData(cls):\n        cls.dulces = Categoria.objects.create(nombre=\"Dulces\")\n        cls.berlin = Pan.objects.create(\n            nombre=\"Berlín\", precio=1500, categoria=cls.dulces)\n\n    def test_la_lista_muestra_el_pan(self):\n        r = self.client.get(reverse(\"panes:lista\"))\n        self.assertContains(r, \"Berlín\")\n\n    def test_crear_pide_entrar(self):\n        r = self.client.post(reverse(\"panes:nuevo\"), {})\n        self.assertEqual(r.status_code, 302)\n```\n\n```bash\npython manage.py test\n```\n\nDjango crea una **base aparte**, corre todo y la borra. Cada prueba parte limpia, porque lo que hizo se deshace al terminar.\n\n### Lo que ayuda\n\n- `self.client` es un navegador de mentira: pide páginas sin red.\n- `self.client.force_login(usuario)` entra sin contraseña.\n- `assertContains`, `assertRedirects` y `assertNumQueries` revisan lo típico de un sitio.\n\n### Qué probar\n\nTus reglas, no las de Django: quién puede ver qué, qué se rechaza, qué cuenta sale. Un permiso merece dos pruebas: quien **puede** y quien **no**.\n\n> Cuando aparezca un error, escribe primero la prueba que lo muestra. Después lo arreglas.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "python manage.py test",
+                "out": "Found 3 test(s).\nCreating test database for alias\n'default'...",
+                "say": "Crea una base aparte: tus datos no se tocan."
+              },
+              {
+                "out": "F..\nFAIL: test_no_existe\nAssertionError: 200 != 404",
+                "say": "Una falla: la página respondió 200 y se esperaba 404."
+              },
+              {
+                "cmd": "python manage.py test panes.tests.PanTests",
+                "out": "...\nOK",
+                "say": "Corriges y corres solo esa clase."
+              },
+              {
+                "cmd": "python manage.py test",
+                "out": "Found 3 test(s).\n...\nOK",
+                "say": "Todas, antes de publicar."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Corres `manage.py test`. ¿Qué pasa con los datos de tu base?",
+              "explain": "Las pruebas usan otra base, que se crea al empezar y se borra al terminar.",
+              "options": [
+                "Nada: usa una base aparte",
+                "Se borran",
+                "Se mezclan con los de prueba",
+                "Se copian a la de prueba"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Tu base no se toca.",
+                "2": "Son dos bases distintas.",
+                "3": "Parte vacía: cada prueba crea lo que necesita."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres asegurar que nadie vea pedidos ajenos. ¿Qué pruebas escribes?",
+              "explain": "Probar solo un lado no detecta una vista que rechaza a todos, ni una que deja pasar a todos.",
+              "options": [
+                "Que el dueño lo ve y que otro recibe 404",
+                "Que el dueño lo ve",
+                "Que `login_required` funciona",
+                "Que el modelo Pedido tiene un campo cliente"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Pasaría aunque lo viera todo el mundo.",
+                "2": "Eso ya lo prueba Django.",
+                "3": "No dice nada sobre quién lo ve."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una prueba crea un pan y otra espera cero panes. ¿Se molestan entre sí?",
+              "explain": "`TestCase` envuelve cada prueba en una transacción y la deshace.",
+              "options": [
+                "No: cada una se deshace al terminar",
+                "Sí, si la primera corre antes",
+                "Sí, siempre",
+                "Solo si están en el mismo archivo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Lo que creó ya no está.",
+                "2": "Cada prueba parte limpia.",
+                "3": "No importa dónde estén."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para entrar como `self.ana` sin escribir su clave.",
+              "explain": "Además es más rápido: se salta el cálculo del hash.",
+              "code": "self.client.___(self.ana)",
+              "answers": [
+                "force_login"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la revisión: la página contiene el texto «Berlín».",
+              "explain": "`assertContains` revisa también que el código sea 200.",
+              "code": "self.___(respuesta, \"Berlín\")",
+              "answers": [
+                "assertContains"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta prueba pasa aunque la vista esté rota. ¿Qué línea tiene la culpa?",
+              "explain": "Se compara algo consigo mismo, así que nunca falla. Debería comparar con `404`.",
+              "code": [
+                "def test_ajeno(self):",
+                "    self.client.force_login(self.luis)",
+                "    r = self.client.get(\"/pedidos/8/\")",
+                "    self.assertEqual(r.status_code, r.status_code)"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Entra como otra persona: es el caso que interesa.",
+                "2": "Pide el pedido ajeno."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Llegó un reporte de error. Ordena cómo lo resuelves con pruebas.",
+              "explain": "La prueba en rojo demuestra que entendiste el error; en verde, que lo arreglaste.",
+              "lines": [
+                "escribir una prueba que muestre el error",
+                "verla fallar",
+                "arreglar el código",
+                "verla pasar",
+                "correr todas las pruebas"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "produccion",
+          "title": "Publicarlo",
+          "lesson": "### Los ajustes que cambian\n\n```python\nSECRET_KEY = os.environ[\"SECRET_KEY\"]\nDEBUG = False\nALLOWED_HOSTS = [\"pan.example\"]\n```\n\n- Con `DEBUG = True`, un error le muestra al mundo tu código y tus ajustes. En producción, **siempre** `False`.\n- `SECRET_KEY` firma las sesiones. Va en una variable de entorno, nunca en git.\n- `ALLOWED_HOSTS` dice qué dominios atiende. Si falta el tuyo, responde 400.\n\nDjango revisa la lista por ti:\n\n```bash\npython manage.py check --deploy\n```\n\n### Quién atiende\n\n`runserver` no. Se usa un servidor como **Gunicorn**, detrás de uno que pone HTTPS:\n\n```bash\ngunicorn config.wsgi:application --workers 3\n```\n\n### Archivos estáticos\n\nCon `DEBUG` apagado, Django deja de servir el CSS. `collectstatic` junta todo en `STATIC_ROOT`, y lo entrega el servidor web, una CDN o **WhiteNoise**.\n\n### El orden al publicar\n\n```bash\npip install -r requirements.txt\npython manage.py migrate\npython manage.py collectstatic --noinput\n# y reiniciar Gunicorn\n```\n\nLa base, PostgreSQL. SQLite está bien para empezar y para un solo servidor con poco tráfico.\n\n> Con `DEBUG = False` los errores no se ven en la página: revisa los registros, o conecta un servicio que te avise.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "python manage.py check --deploy",
+                "out": "?: (security.W018) You should not have\nDEBUG set to True in deployment.\n?: (security.W020) ALLOWED_HOSTS must\nnot be empty in deployment.",
+                "say": "Django revisa tus ajustes y dice qué falta."
+              },
+              {
+                "cmd": "python manage.py migrate",
+                "out": "Applying panes.0004_oferta... OK",
+                "say": "Primero, la base al día."
+              },
+              {
+                "cmd": "python manage.py collectstatic --noinput",
+                "out": "131 static files copied to\n'/srv/pan/static'.",
+                "say": "Junta el CSS y las imágenes en una carpeta."
+              },
+              {
+                "cmd": "gunicorn config.wsgi:application --workers 3",
+                "out": "Listening at: http://127.0.0.1:8000",
+                "say": "Tres procesos atienden, detrás del que pone HTTPS."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Publicaste con `DEBUG = False` y el sitio funciona, pero sin estilos. ¿Qué pasó?",
+              "explain": "Con `DEBUG` apagado, Django no sirve los archivos estáticos.",
+              "options": [
+                "Nadie está sirviendo los estáticos",
+                "El CSS tiene un error",
+                "Falta correr migrate",
+                "Hay que volver a poner DEBUG = True"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En tu máquina se veía bien.",
+                "2": "Es de la base, no del CSS.",
+                "3": "Expondría tu código en cada error."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El sitio responde 400 a todo en el dominio nuevo. ¿Qué revisas?",
+              "explain": "Django rechaza los pedidos para dominios que no estén en la lista.",
+              "options": [
+                "ALLOWED_HOSTS",
+                "SECRET_KEY",
+                "STATIC_ROOT",
+                "INSTALLED_APPS"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si faltara, no habría partido.",
+                "2": "Afecta los estilos, no todo el sitio.",
+                "3": "No depende del dominio."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué es grave dejar `DEBUG = True` en producción?",
+              "explain": "La página de error está hecha para quien programa.",
+              "options": [
+                "Un error muestra tu código y tus ajustes",
+                "El sitio se ve distinto",
+                "Django cobra más",
+                "Los usuarios no pueden entrar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El problema no es cómo se ve.",
+                "2": "Es gratuito.",
+                "3": "Sí pueden, y ese es el riesgo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la revisión de los ajustes de producción.",
+              "explain": "Avisa de `DEBUG`, HTTPS, las cookies y la clave.",
+              "code": "python manage.py check ___",
+              "answers": [
+                "--deploy"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para juntar los archivos estáticos en `STATIC_ROOT`.",
+              "explain": "Con `--noinput` no pregunta, y sirve en un script.",
+              "code": "python manage.py ___ --noinput",
+              "answers": [
+                "collectstatic"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de los ajustes de producción es un peligro?",
+              "explain": "La clave firma las sesiones: quien lea el repositorio podría falsificarlas. Va en una variable de entorno, y esta ya hay que cambiarla.",
+              "code": [
+                "DEBUG = False",
+                "ALLOWED_HOSTS = [\"pan.example\"]",
+                "SECRET_KEY = \"k3-9vmz-panaderia-2026\"",
+                "STATIC_ROOT = \"/srv/pan/static\""
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Apagado, como corresponde.",
+                "1": "Solo tu dominio: bien.",
+                "3": "La carpeta de los estáticos no es secreta."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena una publicación.",
+              "explain": "Las dependencias primero, porque el código las usa. La base se actualiza antes de que el código nuevo atienda.",
+              "lines": [
+                "pip install -r requirements.txt",
+                "python manage.py migrate",
+                "python manage.py collectstatic --noinput",
+                "reiniciar Gunicorn"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-api-y-produccion",
+          "title": "Jefe: API, pruebas y producción",
+          "lesson": "### Repaso\n\n- `JsonResponse` alcanza para una API pequeña. **DRF** suma serializers, viewsets, permisos y paginación.\n- El **serializer** convierte y valida. Los campos, uno por uno.\n- `manage.py test` usa una base aparte y deshace cada prueba. Un permiso se prueba por los dos lados.\n- En producción: `DEBUG = False`, `SECRET_KEY` fuera de git y tu dominio en `ALLOWED_HOSTS`.\n- `check --deploy` revisa los ajustes.\n- **Gunicorn** atiende y `collectstatic` junta los estáticos.\n- Al publicar: dependencias, `migrate`, `collectstatic` y reiniciar.\n\n```python\ndef test_una_consulta(self):\n    with self.assertNumQueries(1):\n        list(Pan.objects.select_related(\"categoria\"))\n```\n\nUna prueba así cuida la velocidad: si alguien quita el `select_related` y una página vuelve al N+1, falla antes de llegar a producción.\n\n### Hacia dónde seguir\n\nTareas en segundo plano, caché, vistas basadas en clases y traducciones. La documentación oficial es de las mejores que hay y tiene partes en español.\n\n> Un sitio Django sencillo, bien puesto, aguanta mucho más tráfico del que tendrás el primer año.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "serializer: convierte y valida",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "puede · no puede",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "DEBUG = False",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "check --deploy",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "migrate → collectstatic → reiniciar",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "El formulario de la API."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "Los permisos se prueban por los dos lados."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "O un error le muestra tu código al mundo."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "Django revisa la lista por ti."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "El orden de cada publicación."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "El código nuevo usa una columna nueva. Reinicias Gunicorn y **después** corres `migrate`. ¿Qué ven los usuarios entre medio?",
+              "explain": "El código ya pide una columna que la base no tiene.",
+              "options": [
+                "Errores 500 donde se usa esa columna",
+                "Nada distinto",
+                "El sitio anterior, hasta que termine migrate",
+                "Un formulario vacío"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La columna todavía no existe.",
+                "2": "Gunicorn ya corre el código nuevo.",
+                "3": "La consulta falla antes."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un teléfono y una web van a usar los mismos panes: listar, crear, cambiar y borrar, con permisos. ¿Qué eliges?",
+              "explain": "Es justo lo que un viewset trae hecho.",
+              "options": [
+                "DRF, con un ModelViewSet",
+                "El panel de administración",
+                "Una plantilla por cada pantalla del teléfono",
+                "Que el teléfono se conecte a la base"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es para tu equipo, no una API.",
+                "2": "El teléfono necesita datos, no HTML.",
+                "3": "Tendría que llevar la clave de la base adentro."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Las pruebas pasan y en producción hay un error 500, sin detalles en la página. ¿Dónde miras?",
+              "explain": "Con `DEBUG = False`, el detalle no va a la página sino a los registros.",
+              "options": [
+                "En los registros del servidor",
+                "Activando DEBUG un rato",
+                "En el HTML de la página",
+                "En las migraciones"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Durante ese rato, todos ven tu código.",
+                "2": "Solo dice que hubo un error.",
+                "3": "Quizá, pero primero hay que leer el error."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: la prueba falla si la página hace más de dos consultas.",
+              "explain": "Es la mejor defensa contra un N+1 que vuelve.",
+              "code": "with self.___(2):\n    self.client.get(\"/panes/\")",
+              "answers": [
+                "assertNumQueries"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para leer la clave desde el entorno.",
+              "explain": "Si la variable falta, falla al partir: mejor eso que correr con una clave por omisión.",
+              "code": "SECRET_KEY = os.___[\"SECRET_KEY\"]",
+              "answers": [
+                "environ",
+                "os.environ"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "La API muestra `costo_interno` a cualquiera. Deja públicos solo `id`, `nombre` y `precio`, en ese orden.",
+              "explain": "Con la lista escrita, un campo nuevo no se publica hasta que alguien lo decida.",
+              "code": [
+                "class PanSerializer(serializers.ModelSerializer):",
+                "    class Meta:",
+                "        model = Pan",
+                "        fields = \"__all__\""
+              ],
+              "answer": 3,
+              "answers": [
+                "fields = [\"id\", \"nombre\", \"precio\"]",
+                "fields = ['id', 'nombre', 'precio']",
+                "fields = (\"id\", \"nombre\", \"precio\")",
+                "fields = ('id', 'nombre', 'precio')"
+              ],
+              "lineFeedback": {
+                "0": "La clase base es la correcta.",
+                "2": "El modelo es el que se quiere mostrar."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las piezas de una API con DRF, de los datos hacia afuera.",
+              "explain": "Cada pieza usa la anterior.",
+              "lines": [
+                "modelo Pan",
+                "PanSerializer",
+                "PanViewSet",
+                "router.register(\"panes\", PanViewSet)"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada comando con el momento en que se usa.",
+              "explain": "Con estos cuatro, publicar es siempre igual.",
+              "pairs": [
+                [
+                  "test",
+                  "antes de publicar"
+                ],
+                [
+                  "check --deploy",
+                  "al preparar los ajustes"
+                ],
+                [
+                  "migrate",
+                  "cuando cambiaron los modelos"
+                ],
+                [
+                  "collectstatic",
+                  "cuando cambió el CSS"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

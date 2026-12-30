@@ -16,13 +16,13 @@ from .models import Certificate, Progress
 from .store import save_progress
 from .validation import validate_progress
 
-MAX_BODY_BYTES = 512 * 1024
+MAX_BODY_BYTES = 640 * 1024
 LOGIN_REQUIRED = "Inicia sesión para guardar tu progreso."
-TOO_BIG = "El progreso pesa más de 512 KB: no se puede guardar."
+TOO_BIG = "El progreso pesa más de 640 KB: no se puede guardar."
 # Guardados seguidos de un mismo jugador. La app sube 800 ms después del último cambio (frontend/src/state.tsx), así
 # que una pestaña jugando sin parar hace a lo más unos 13 PUT en 10 s; y si uno falla no lo reintenta hasta el
 # cambio siguiente, así que el tope no puede rozar ese ritmo. Deja 20 en 10 s (dos pestañas o dispositivos de sobra)
-# y frena a un script que mande cientos: cada guardado lee y valida hasta 512 KB y escribe en la base.
+# y frena a un script que mande cientos: cada guardado lee y valida hasta 640 KB y escribe en la base.
 SAVES_PER_WINDOW = 20
 SAVE_WINDOW_SECONDS = 10
 TOO_MANY_SAVES = "Demasiados guardados seguidos. Espera unos segundos."

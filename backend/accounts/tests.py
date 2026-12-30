@@ -161,10 +161,10 @@ class AuthFlowTests(CacheIsolationMixin, TestCase):
                 self.assertEqual(response.status_code, 400)
                 self.assertIn("__all__", response.json()["errors"])
 
-    def test_bodies_over_600_kb_are_not_read(self):
+    def test_bodies_over_750_kb_are_not_read(self):
         # Un registro válido con relleno: con el tope por omisión de Django (2,5 MB) se crearía la cuenta.
         self.api.get("/api/csrf/")
-        body = {"username": "ana", "password": GOOD_PASSWORD, "relleno": "x" * (600 * 1024)}
+        body = {"username": "ana", "password": GOOD_PASSWORD, "relleno": "x" * (750 * 1024)}
         with self.assertLogs("django.security.RequestDataTooBig", "ERROR"):
             response = self.api.post(REGISTER, body)
         self.assertEqual(response.status_code, 400)

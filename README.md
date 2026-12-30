@@ -1,9 +1,11 @@
 # Políglota
 
-Una app para aprender **Vim**, **mecanografía**, **IA y agentes**, **Git**, **Docker**, **Kubernetes**, lenguajes de programación (**Rust**, **Rattle**,
-**Python**, **JavaScript**, **TypeScript**, **Go**, **C**, **C++**, **Java**, **Kotlin**, **SQL** y **Bash**), **React** y las áreas de la ingeniería en
+Una app para aprender **Vim**, **mecanografía**, **IA y agentes** (con pistas de **asistentes de IA** e **ingeniería de agentes**), **Git**, **Docker**,
+**Kubernetes**, **AWS**, lenguajes de programación (**Rust**, **Rattle**,
+**Python**, **JavaScript**, **TypeScript**, **Go**, **C**, **C++**, **Java**, **Kotlin**, **SQL** y **Bash**), **PostgreSQL**, **HTML y CSS**, **React**, **Node.js**,
+**Next.js**, **Django**, las bibliotecas de datos de Python (**NumPy**, **pandas**, **Matplotlib**, **scikit-learn** y **PyTorch**) y las áreas de la ingeniería en
 **ciencias de la computación** (matemáticas, algoritmos, teoría de la computación, arquitectura de computadores,
-sistemas operativos, redes, bases de datos, lenguajes y compiladores, ingeniería de software, seguridad, sistemas
+sistemas operativos, Linux, redes, bases de datos, lenguajes y compiladores, ingeniería de software, seguridad, sistemas
 distribuidos, desarrollo web, nube y DevOps, sistemas embebidos, computación gráfica, aprendizaje automático,
 interacción humano-computador, y ética y profesión) jugando. Cada pista se divide en
 mundos; cada mundo, en niveles con una lección corta y sus ejercicios; y cada mundo termina con un **jefe** que
@@ -14,9 +16,9 @@ y una fábrica que armas con código, en el lenguaje que quieras), talleres para
 labs, una certificación por pista con examen y certificado verificable, temas, una mascota con accesorios para personalizarla,
 medallas por pista, monedas con una tienda, cuentas y un ranking semanal.
 
-Contenido: 37 pistas, 167 mundos, 655 niveles y 7497 ejercicios (107 de ellos, trampas), con más de 9500 explicaciones
+Contenido: 51 pistas, 197 mundos, 775 niveles y 8367 ejercicios (112 de ellos, trampas), con más de 12 000 explicaciones
 para las respuestas equivocadas típicas. El inicio agrupa las pistas en tres secciones: herramientas, lenguajes y
-ciencias de la computación (18 pistas, 296 niveles y 3404 ejercicios).
+ciencias de la computación (19 pistas, 304 niveles y 3462 ejercicios).
 
 ## Cómo se juega
 

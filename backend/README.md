@@ -54,7 +54,7 @@ de la cookie `csrftoken` (la cookie se lee desde JavaScript).
 | `POST /api/auth/logout/` | 200 `{"user": null}`. |
 | `POST /api/auth/delete/` `{"password"}` | Borra la cuenta de la sesión y todo lo suyo, y cierra la sesión: 200 `{"user": null}` (ver «Borrar la cuenta»). 400 `{"errors": {"password": ["La contraseña no es correcta."]}}` si falta o no es la de la cuenta; 401 `{"error": "Inicia sesión para borrar tu cuenta."}` sin sesión; 409 `{"error": "Una cuenta del admin se borra desde el admin."}` si la cuenta es del staff; 429 como el login, con el mismo contador. |
 | `GET /api/progress/` | `{"progress": <Progress o null>, "updated_at": <ISO o null>}`; 401 `{"error": "Inicia sesión para guardar tu progreso."}` sin sesión. |
-| `PUT /api/progress/` `{"progress": <Progress>}` | 200 con la misma forma que el GET, con la XP que quedó guardada (recortada si pasaba los topes: ver «Límites»); 400 `{"errors": ["…"]}` si no es un `Progress` válido o si trae una compra nueva que no alcanza (ver «Progreso»); 413 si el cuerpo pasa de 512 KB; 429 `{"error": "Demasiados guardados seguidos. Espera unos segundos."}` y `Retry-After` pasados 20 guardados en 10 s del mismo jugador; 401 sin sesión. |
+| `PUT /api/progress/` `{"progress": <Progress>}` | 200 con la misma forma que el GET, con la XP que quedó guardada (recortada si pasaba los topes: ver «Límites»); 400 `{"errors": ["…"]}` si no es un `Progress` válido o si trae una compra nueva que no alcanza (ver «Progreso»); 413 si el cuerpo pasa de 640 KB; 429 `{"error": "Demasiados guardados seguidos. Espera unos segundos."}` y `Retry-After` pasados 20 guardados en 10 s del mismo jugador; 401 sin sesión. |
 | `GET /api/leaderboard/?period=week\|all` | `{"period", "entries": [{"rank", "username", "xp", "medal"}], "me": {"rank", "xp", "medal"} \| null}`. Los 20 primeros; `week` por omisión. `medal` es la medalla que el jugador destaca, `{"track", "grade"}` (`grade`: `bronce`, `plata`, `oro` o `epica`), o `null`. |
 | `POST /api/certificates/` `{"track"}` | Emite el certificado de esa pista, o devuelve el que ya tiene: 201 (nuevo) o 200 `{"certificate": {"code", "name", "track", "trackName", "issuedAt"}}`. Solo si el progreso **guardado** lo respalda: el reclamo en `certificates`, el examen aprobado en `exams` (con `passedAt` y una mejor nota que aprueba: el 90 % de `total`, redondeado hacia arriba) y todos los niveles de la pista (los saltados cuentan); en JavaScript, TypeScript, SQL y Python, además, sus talleres y labs con todos los pasos (`progress/certification.py`). Si no, 409 `{"errors": ["…"]}` con lo que falta. 401 sin sesión, 404 `{"error": "No hay una pista con ese id."}`, 429 pasados 30 pedidos por minuto del mismo jugador. |
 | `GET /api/certificates/<código>/` | Público, sin sesión: `{"certificate": {"code", "name", "track", "trackName", "issuedAt"}}`, o 404 `{"error": "No hay un certificado con ese código."}`. El código son 10 caracteres de `23456789ABCDEFGHJKMNPQRSTUVWXYZ` (sin los que se confunden al copiarlos). Solo eso: ni el usuario ni el progreso. |
@@ -88,7 +88,7 @@ Detalles que importan al cliente:
   (la cola de repaso: `pista/nivel/hash` → `{box 1..5, due "AAAA-MM-DD", misses}`, hasta 5.000), `learned` (lo que
   salió del repaso por aprendido en los últimos 60 días: `pista/nivel/hash` → el día, `"AAAA-MM-DD"`, hasta 5.000; con
   eso, fusionar con la copia vieja de otro dispositivo no lo devuelve al repaso). La app guarda menos de cada uno
-  (1.900, `MAX_REVIEW_ITEMS` en `frontend/src/core/review.ts`): con 5.000 de los dos, el progreso no cabe en 512 KB, `freezes` (0 a 2),
+  (1.900, `MAX_REVIEW_ITEMS` en `frontend/src/core/review.ts`): con 5.000 de los dos, el progreso no cabe en 640 KB, `freezes` (0 a 2),
   `streakGoal` (la meta de racha: `{days}` con 7, 14, 30, 50, 100 o 365, y `reached`, `"AAAA-MM-DD"`, si se cumplió),
   `goalsAt` (`{daily?, streak?}`: la fecha y hora ISO en que se eligió la meta diaria y en que se eligió o se quitó la de
   racha, hasta 40 caracteres; al fusionar dos dispositivos, la app se queda con lo más nuevo),
@@ -550,5 +550,5 @@ manage.py import_content`.
   siguientes (la app reenvía siempre su XP). Así nadie queda trabado por haber jugado mucho sin conexión, y el ranking
   no se infla de golpe. La primera subida de una cuenta puede traer hasta 20.000 (quien jugó sin cuenta y después la
   crea) y no cuenta para el tope por hora. Un nivel da a lo más ~150 XP y una sesión de repaso ~100.
-- **Tamaños**: cuerpos de más de 600 KB ni se leen (400); el progreso, hasta 512 KB (413); contraseñas de hasta 256
+- **Tamaños**: cuerpos de más de 750 KB ni se leen (400); el progreso, hasta 640 KB (413); contraseñas de hasta 256
   caracteres.

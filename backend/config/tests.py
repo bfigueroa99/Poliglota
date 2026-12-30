@@ -176,7 +176,7 @@ class EnvironmentSettingsTests(SimpleTestCase):
         self.assertEqual(loaded["X_FRAME_OPTIONS"], "DENY")
         self.assertEqual(loaded["SECURE_REFERRER_POLICY"], "strict-origin-when-cross-origin")
         self.assertEqual(loaded["CACHES"]["default"]["BACKEND"], "django.core.cache.backends.locmem.LocMemCache")
-        self.assertEqual(loaded["DATA_UPLOAD_MAX_MEMORY_SIZE"], 600 * 1024)
+        self.assertEqual(loaded["DATA_UPLOAD_MAX_MEMORY_SIZE"], 750 * 1024)
 
 
 class HealthCheckTests(TestCase):
