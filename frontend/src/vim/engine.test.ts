@@ -4841,6 +4841,47 @@ describe('línea de comandos', () => {
     expect(run('ab\ncd', ':g//d<CR>').message).toBe('No hay una búsqueda anterior');
   });
 
+  it(':g se puede abreviar como en Vim (:gl, :glob, :vg…) y puede llevar blancos antes del patrón (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. En la tabla de Vim el nombre es `:g[lobal]` (con `!`) y `:v[global]` (sin `!`,
+    // E477), y como en `find_ex_command` termina en la primera no letra: `:vlobal` y `:globall` no son comandos (E492),
+    // y `:g!lobal` es `:g!` con una letra como separador (E146). Todos cortan la macro. Como en `do_one_cmd`, los blancos
+    // tras el nombre se saltan: `:g /ab/d` es `:g/ab/d`. El `|` de adentro sigue siendo del comando del `:g`. Una `\` no
+    // separa el patrón (E10): `:globa!\w!d` es un error, no un `:g!` con `\` por separador.
+    const text = 'ab\ncd\nab\nef';
+    const cases: [string, string, Pos][] = [
+      [':gl/ab/d<CR>', 'cd\nef', [1, 0]],
+      [':glob/ab/d<CR>', 'cd\nef', [1, 0]],
+      [':globa/ab/d<CR>', 'cd\nef', [1, 0]],
+      [':global!/ab/d<CR>', 'ab\nab', [1, 0]],
+      [':gl!/ab/d<CR>', 'ab\nab', [1, 0]],
+      [':g!!ab!d<CR>', 'ab\nab', [1, 0]],
+      [':vg/ab/d<CR>', 'ab\nab', [1, 0]],
+      [':vglo/ab/d<CR>', 'ab\nab', [1, 0]],
+      [':vglobal/ab/d<CR>', 'ab\nab', [1, 0]],
+      [':g /ab/d<CR>', 'cd\nef', [1, 0]],
+      [':gl /ab/d<CR>', 'cd\nef', [1, 0]],
+      [':v /ab/d<CR>', 'ab\nab', [1, 0]],
+      [':3,4gl/ab/d<CR>', 'ab\ncd\nef', [2, 0]],
+      [':gl/ab/s/b/X/|s/a/Y/<CR>', 'YX\ncd\nYX\nef', [2, 0]],
+      [':vg/ab/s/c/X/|s/d/Y/<CR>', 'ab\nXY\nab\nef', [3, 0]],
+      [':g/ab/vgl/zz/s/a/Z/<CR>', 'Zb\ncd\nZb\nef', [2, 0]],
+      [':norm :glo/ab/d<C-v><CR><CR>', 'cd\nef', [1, 0]],
+      ['qa:gl/ab/d<CR>q:2,$d<CR>@a', 'cd', [0, 0]],
+      ['qa:vlobal/ab/d<CR>jq@a', text, [1, 0]],
+      ['qa:globall/ab/d<CR>jq@a', text, [1, 0]],
+      ['qa:vgl!/ab/d<CR>jq@a', text, [1, 0]],
+    ];
+    for (const [keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, want, cursor, 'normal']);
+    }
+    const five = 'ab\ncd\nab\nef\ngh';
+    for (const keys of ['qa:v!/ab/d<CR>jq@a', 'qa:vgl!/ab/d<CR>jq@a', 'qa:g\\w\\d<CR>jq@a', 'qa:globa!\\w!d<CR>jq@a']) {
+      expect([keys, run(five, keys).text, run(five, keys).cursor]).toEqual([keys, five, [1, 0]]);
+    }
+    expect(run(five, 'qa:g!lobal/ab/d<CR>jjq@a').cursor).toEqual([2, 0]);
+  });
+
   it('@ con un registro que nunca se puso falla y corta lo que sigue; @: repite la línea que corresponde (#207)', () => {
     // Lo esperado sale de `loop.py vim`. `do_execreg` de Vim falla sin mensaje con un registro sin poner (no con uno
     // vacío por `qaq`, ni con `"_`). La línea de `:` que escribió el jugador pasa a ser la de `@:` cuando otra línea de
