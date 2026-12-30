@@ -7427,7 +7427,13 @@ export class Vim {
   /** El patrón de un `:g`, que queda como la última búsqueda; `null` si no hay o no se pudo leer. */
   private globalPattern(pattern: string): { pat: string; compiled: CompiledPattern } | null {
     const pat = pattern || this.lastSearch?.pattern;
-    if (!pat) return null;
+    if (!pat) {
+      // Sin patrón y sin una búsqueda anterior es E35 (`emsg` en `ex_global` de Vim): corta la macro y lo que sigue.
+      this.message = 'E35: No hay una búsqueda anterior';
+      this.exFailed = true;
+      this.fail();
+      return null;
+    }
     const compiled = compilePattern(pat, false);
     if (!compiled) {
       this.message = `Patrón inválido: ${pat}`;

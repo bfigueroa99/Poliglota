@@ -4816,6 +4816,31 @@ describe('línea de comandos', () => {
     expect(run('a\nb', ':v/./d<CR>').message).toMatch(/El patrón está en todas las líneas: \./);
   });
 
+  it('un :g sin patrón y sin una búsqueda anterior es E35: corta la macro y lo que sigue (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. `ex_global` de Vim, con el patrón vacío y sin una búsqueda anterior, da E35 con
+    // `emsg`: un error que corta la macro, el `|` de adentro y el resto de un `:normal`. Con una búsqueda anterior (la de
+    // un `/`, o el patrón del `:g` de afuera) la toma, como antes.
+    const cases: [string, string, string, Pos][] = [
+      ['ab\ncd\nef', 'qa:g//d<CR>jq@a', 'ab\ncd\nef', [1, 0]],
+      ['ab\ncd\nef', 'qa:g/<CR>jq@a', 'ab\ncd\nef', [1, 0]],
+      ['ab\ncd\nef', 'qa:g//<CR>jq@a', 'ab\ncd\nef', [1, 0]],
+      ['ab\ncd\nef', 'qa:v//d<CR>jq@a', 'ab\ncd\nef', [1, 0]],
+      ['ab\ncd\nef', 'qa:g!//d<CR>jq@a', 'ab\ncd\nef', [1, 0]],
+      ['ab\ncd\nef', 'qa:g//d|norm x<CR>jxq@a', 'ab\nd\nef', [1, 0]],
+      ['ab\ncd\nef', 'qa:%g//d<CR>jxq@a', 'ab\nd\nef', [1, 0]],
+      ['ab\ncd\nef', 'qa:g//d<CR>jq2@a', 'ab\ncd\nef', [1, 0]],
+      ['ab\ncd\nef', ':norm :g//d<C-v><CR>x<CR>', 'ab\ncd\nef', [0, 0]],
+      ['ab\ncd\nef', 'qa:g//d<CR>jq:g/c/d<CR>', 'ab\nef', [1, 0]],
+      ['ab\ncd\nef', '/c<CR>gg:g//d<CR>', 'ab\nef', [1, 0]],
+      ['ab\ncd\nef\ngh', 'qa:g/./g//d<CR>jxq@a', '', [0, 0]],
+    ];
+    for (const [text, keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, want, cursor, 'normal']);
+    }
+    expect(run('ab\ncd', ':g//d<CR>').message).toMatch(/E35/);
+  });
+
   it('@ con un registro que nunca se puso falla y corta lo que sigue; @: repite la línea que corresponde (#207)', () => {
     // Lo esperado sale de `loop.py vim`. `do_execreg` de Vim falla sin mensaje con un registro sin poner (no con uno
     // vacío por `qaq`, ni con `"_`). La línea de `:` que escribió el jugador pasa a ser la de `@:` cuando otra línea de
