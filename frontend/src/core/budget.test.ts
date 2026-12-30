@@ -21,7 +21,7 @@ const SEEDS = join(BACKEND, 'content/seeds');
 const order: string[] = JSON.parse(readFileSync(join(SEEDS, 'order.json'), 'utf8'));
 const tracks: Track[] = order.map((id) => JSON.parse(readFileSync(join(SEEDS, `${id}.json`), 'utf8')));
 
-/** `MAX_BODY_BYTES = 512 * 1024` en progress/views.py, evaluado. */
+/** `MAX_BODY_BYTES = 640 * 1024` en progress/views.py, evaluado. */
 function maxBodyBytes(): number {
   const views = readFileSync(join(BACKEND, 'progress/views.py'), 'utf8');
   const expr = views.match(/^MAX_BODY_BYTES = ([\d_ *]+)$/m)?.[1];
@@ -90,7 +90,7 @@ describe('el tamaño del progreso', () => {
     const body = JSON.stringify({ progress: biggestProgress() });
     const bytes = new TextEncoder().encode(body).length;
     const max = maxBodyBytes();
-    expect(max).toBe(512 * 1024);
+    expect(max).toBe(640 * 1024);
     expect(bytes, `${bytes} bytes de ${max}`).toBeLessThan(max);
   });
 });

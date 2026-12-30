@@ -1,0 +1,1494 @@
+{
+  "id": "pytorch",
+  "name": "PyTorch",
+  "glyph": "Pt",
+  "color": "#d9381e",
+  "tagline": "Redes neuronales por dentro: tensores, gradientes y el bucle que las entrena.",
+  "syntax": "python",
+  "area": "languages",
+  "worlds": [
+    {
+      "id": "tensores-y-gradientes",
+      "title": "Tensores y gradientes",
+      "description": "Las piezas con que se arma y se entrena cualquier red.",
+      "levels": [
+        {
+          "id": "tensores",
+          "title": "Tensores",
+          "lesson": "### Arreglos con dos poderes\n\n**PyTorch** es la biblioteca con que se construye buena parte de la inteligencia artificial actual. Su pieza básica es el **tensor**: como un arreglo de NumPy, con dos agregados. Puede vivir en una **tarjeta de video** y sabe calcular **derivadas**.\n\n```python\nimport torch\n\nx = torch.tensor([[1., 2.], [3., 4.]])\nx.shape      # torch.Size([2, 2])\nx.dtype      # torch.float32\nx * 10\nx @ x        # producto de matrices\nx.mean(dim=0)\n```\n\nLo que en NumPy es `axis`, aquí se llama `dim`. El broadcasting funciona igual.\n\n### El tipo\n\nLas redes trabajan con `float32`. Con enteros sale `int64`, y al mezclarlos en un producto aparece `expected both vectors to have same dtype`. Se arregla con `x.float()`, o escribiendo `1.` con punto.\n\n### Dónde vive\n\n```python\ndevice = \"cuda\" if torch.cuda.is_available() else \"cpu\"\nx = x.to(device)\n```\n\nDos tensores tienen que estar en el **mismo** lugar para operarse. En un Mac, la tarjeta se llama `\"mps\"`.\n\n### Agregar un eje\n\n```python\nv = torch.linspace(0, 1, 50)   # [50]\nv.unsqueeze(1)                 # [50, 1]\n```\n\nLas capas esperan `[ejemplos, características]`, aunque haya una sola característica.\n\n> Ante cualquier error, imprime `shape`, `dtype` y `device`. Casi todos salen de ahí.",
+          "demo": {
+            "kind": "code",
+            "code": "import torch\na = torch.tensor([1, 2])\nprint(a.dtype)\nb = torch.tensor([1., 2.])\nprint(b.dtype)\nprint(a.float() @ b)\nprint(b.unsqueeze(1).shape)",
+            "steps": [
+              {
+                "line": 2,
+                "vars": {
+                  "a": "[1, 2]"
+                },
+                "say": "Un tensor hecho con enteros."
+              },
+              {
+                "line": 3,
+                "out": "torch.int64",
+                "say": "Quedó como `int64`."
+              },
+              {
+                "line": 4,
+                "vars": {
+                  "b": "[1., 2.]"
+                },
+                "say": "Con puntos decimales…"
+              },
+              {
+                "line": 5,
+                "out": "torch.int64\ntorch.float32",
+                "say": "…es `float32`, lo que usan las redes."
+              },
+              {
+                "line": 6,
+                "out": "torch.int64\ntorch.float32\ntensor(5.)",
+                "say": "Para multiplicarlos hay que igualar los tipos."
+              },
+              {
+                "line": 7,
+                "out": "torch.int64\ntorch.float32\ntensor(5.)\ntorch.Size([2, 1])",
+                "say": "Y así, un vector de 2 pasa a ser 2 filas de 1."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué puede hacer un tensor que un arreglo de NumPy no?",
+              "explain": "Las dos cosas hacen posible entrenar redes grandes.",
+              "options": [
+                "Usar la tarjeta de video y calcular derivadas",
+                "Guardar números decimales de cualquier tamaño y precisión",
+                "Tener más de dos dimensiones, para guardar imágenes o video",
+                "Guardar textos y números mezclados en una misma tabla"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Tiene tipos de tamaño fijo, como NumPy.",
+                "2": "NumPy también las tiene.",
+                "3": "Ninguno de los dos está hecho para eso."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Aparece «Expected all tensors to be on the same device». ¿Qué pasó?",
+              "explain": "Uno está en la tarjeta de video y otro en la memoria del procesador.",
+              "options": [
+                "Uno está en la GPU y otro en la CPU",
+                "El computador no tiene tarjeta de video",
+                "Los tensores tienen formas distintas",
+                "Se acabó la memoria"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Entonces fallaría antes, al mover el primero.",
+                "2": "Ese error habla de `size` o `shape`.",
+                "3": "Ese dice `out of memory`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tienes 100 temperaturas en un tensor de forma `[100]`. La capa pide `[ejemplos, características]`. ¿Qué forma necesitas?",
+              "explain": "Cien ejemplos, con una característica cada uno.",
+              "options": [
+                "[100, 1]",
+                "[1, 100]",
+                "[100]",
+                "[100, 100]"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sería un solo ejemplo con cien características.",
+                "2": "Le falta el eje de las características.",
+                "3": "No tienes diez mil datos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: el promedio de cada columna.",
+              "explain": "En NumPy sería `axis=0`.",
+              "code": "x.mean(___)",
+              "answers": [
+                "dim=0",
+                "0",
+                "axis=0"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para agregar un eje al final: de `[50]` a `[50, 1]`.",
+              "explain": "El número dice en qué posición va el eje nuevo.",
+              "code": "v.___(1)",
+              "answers": [
+                "unsqueeze"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Da «expected both vectors to have same dtype». Arregla la primera línea para que sea `float32`.",
+              "explain": "Basta un decimal para que el tensor sea `float32`.",
+              "code": [
+                "a = torch.tensor([1, 2])",
+                "b = torch.tensor([0.5, 0.5])",
+                "print(a @ b)"
+              ],
+              "answer": 0,
+              "answers": [
+                "a = torch.tensor([1., 2.])",
+                "a = torch.tensor([1.0, 2.0])",
+                "a = torch.tensor([1, 2]).float()",
+                "a = torch.tensor([1, 2], dtype=torch.float32)",
+                "a = torch.tensor([1., 2])",
+                "a = torch.tensor([1, 2.])"
+              ],
+              "lineFeedback": {
+                "1": "Este ya es `float32`.",
+                "2": "El producto está bien, cuando los tipos calzan."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une NumPy con su equivalente en PyTorch.",
+              "explain": "Si sabes uno, ya sabes casi todo del otro.",
+              "pairs": [
+                [
+                  "axis",
+                  "dim"
+                ],
+                [
+                  "np.array",
+                  "torch.tensor"
+                ],
+                [
+                  "a.astype(np.float32)",
+                  "a.float()"
+                ],
+                [
+                  "np.concatenate",
+                  "torch.cat"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "gradientes",
+          "title": "Gradientes",
+          "lesson": "### Hacia dónde moverse\n\nEntrenar es ajustar números para que el error baje. El **gradiente** dice, para cada número, cuánto cambia el error si lo subes un poco. Si es positivo, conviene bajarlo; si es negativo, subirlo.\n\nPyTorch lo calcula solo, y se llama **autograd**:\n\n```python\nx = torch.tensor(3., requires_grad=True)\ny = x ** 2\ny.backward()\nx.grad        # tensor(6.)\n```\n\nLa derivada de x² es 2x, y en 3 vale 6. PyTorch anotó cada operación y la recorrió hacia atrás: por eso `backward`.\n\n### Un paso\n\n```python\nwith torch.no_grad():\n    x -= 0.1 * x.grad      # de 3 a 2.4\n```\n\nSe avanza **en contra** del gradiente. El 0.1 es la **tasa de aprendizaje**: muy chica, tarda una eternidad; muy grande, se pasa de largo y el error explota.\n\n### Se acumula\n\nOtro `backward` no reemplaza el gradiente: lo **suma** al anterior. Por eso hay que ponerlo en cero antes de cada paso.\n\n### Sin anotar\n\nAl usar la red, y no entrenarla, las anotaciones sobran. `torch.no_grad()` las apaga y ahorra memoria. Y para pasar a NumPy un tensor con gradiente: `x.detach().numpy()`.\n\n> No necesitas calcular derivadas a mano. Sí entender qué dicen: hacia dónde y con cuánta fuerza.",
+          "demo": {
+            "kind": "code",
+            "code": "x = torch.tensor(3., requires_grad=True)\ny = x ** 2\ny.backward()\nprint(x.grad)\ny = x ** 2\ny.backward()\nprint(x.grad)",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "x": "3."
+                },
+                "say": "Un número que se podrá ajustar."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "y": "9."
+                },
+                "say": "Una cuenta con él. PyTorch la anota."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "x.grad": "6."
+                },
+                "say": "Recorre lo anotado hacia atrás."
+              },
+              {
+                "line": 4,
+                "out": "tensor(6.)",
+                "say": "Si x sube un poco, y sube seis veces eso."
+              },
+              {
+                "line": 6,
+                "vars": {
+                  "x.grad": "12."
+                },
+                "say": "La misma cuenta otra vez…"
+              },
+              {
+                "line": 7,
+                "out": "tensor(6.)\ntensor(12.)",
+                "say": "…y sale 12, no 6: el gradiente **se sumó** al anterior."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "El gradiente de un peso es **positivo**. ¿Qué haces con ese peso para bajar el error?",
+              "explain": "Positivo significa que al subir el peso sube el error.",
+              "options": [
+                "Bajarlo un poco",
+                "Subirlo un poco",
+                "Dejarlo en cero",
+                "Nada: positivo es bueno"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El error crecería.",
+                "2": "Puede ser un salto demasiado grande.",
+                "3": "El signo dice dirección, no calidad."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En cada paso el error se vuelve más grande, hasta dar `nan`. ¿Qué ajustas primero?",
+              "explain": "Cada paso se pasa de largo y cae más lejos.",
+              "options": [
+                "Bajar la tasa de aprendizaje",
+                "Subir la tasa de aprendizaje",
+                "Entrenar durante más vueltas",
+                "Agregarle más capas a la red"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los saltos serían aún mayores.",
+                "2": "Seguiría alejándose.",
+                "3": "No corrige el tamaño del paso."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Llamas dos veces a `backward` sin poner los gradientes en cero. ¿Qué hay en `.grad`?",
+              "explain": "PyTorch los acumula.",
+              "options": [
+                "La suma de los dos",
+                "Solo el último",
+                "Solo el primero",
+                "Un cero, porque se cancelan entre ellos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Haría falta ponerlos en cero.",
+                "2": "El segundo se agrega.",
+                "3": "Se suman, no se restan."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Si `x = 5` y `y = x ** 2`, ¿cuánto vale `x.grad` después de `y.backward()`?",
+              "explain": "La derivada es 2x.",
+              "answers": [
+                "10",
+                "10.",
+                "10.0",
+                "tensor(10.)"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para usar la red sin anotar operaciones.",
+              "explain": "Ahorra memoria y tiempo.",
+              "code": "with torch.___():\n    respuesta = modelo(x)",
+              "answers": [
+                "no_grad",
+                "inference_mode"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena un paso de aprendizaje, hecho a mano.",
+              "explain": "Calcular, medir, ir hacia atrás y moverse en contra.",
+              "lines": [
+                "prediccion = peso * x",
+                "error = (prediccion - y) ** 2",
+                "error.backward()",
+                "with torch.no_grad(): peso -= 0.1 * peso.grad"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada pieza con su papel.",
+              "explain": "Con estas cuatro ideas se entrena una red de cualquier tamaño.",
+              "pairs": [
+                [
+                  "requires_grad=True",
+                  "este número se puede ajustar"
+                ],
+                [
+                  "backward()",
+                  "calcula los gradientes"
+                ],
+                [
+                  ".grad",
+                  "hacia dónde sube el error"
+                ],
+                [
+                  "tasa de aprendizaje",
+                  "de qué largo es el paso"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "el-bucle",
+          "title": "El bucle de entrenamiento",
+          "lesson": "### Cinco líneas\n\nCasi todo entrenamiento en PyTorch es esto:\n\n```python\nmodelo = nn.Linear(1, 1)\nopt = torch.optim.SGD(modelo.parameters(), lr=0.5)\nperdida = nn.MSELoss()\n\nfor epoca in range(200):\n    pred = modelo(X)            # 1. predecir\n    error = perdida(pred, y)    # 2. medir\n    opt.zero_grad()             # 3. limpiar gradientes\n    error.backward()            # 4. calcular los nuevos\n    opt.step()                  # 5. ajustar\n```\n\n- `nn.Linear(1, 1)` calcula `peso * x + sesgo`. Parte con números al azar.\n- La **pérdida** (*loss*) mide qué tan mal está: un solo número, que tiene que bajar.\n- El **optimizador** mueve los pesos. `Adam` suele andar bien sin mucho ajuste.\n- Una **época** es una vuelta completa a los datos.\n\n### Funciona\n\nCon datos que siguen `y = 3x + 1`, la pérdida pasa de 4,65 a casi 0, y al final el peso vale 3,00 y el sesgo, 1,00. Nadie se los dijo: los encontró.\n\n### Qué pérdida\n\n- Para un **número**: `nn.MSELoss`.\n- Para una **categoría**: `nn.CrossEntropyLoss`.\n- Para sí o no: `nn.BCEWithLogitsLoss`.\n\n> Imprime la pérdida cada tanto con `error.item()`. Si no baja en las primeras vueltas, algo está mal: no esperes al final.",
+          "demo": {
+            "kind": "code",
+            "code": "for epoca in range(200):\n    pred = modelo(X)\n    error = perdida(pred, y)\n    opt.zero_grad()\n    error.backward()\n    opt.step()",
+            "steps": [
+              {
+                "line": 2,
+                "vars": {
+                  "época": "0"
+                },
+                "say": "El modelo parte con números al azar y predice cualquier cosa."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "error": "4.6548"
+                },
+                "say": "La pérdida lo mide: muy mal."
+              },
+              {
+                "line": 4,
+                "vars": {
+                  "grad": "0"
+                },
+                "say": "Se limpian los gradientes de la vuelta anterior."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "grad": "nuevo"
+                },
+                "say": "Se calcula hacia dónde mover cada peso."
+              },
+              {
+                "line": 6,
+                "vars": {
+                  "época": "1"
+                },
+                "say": "Y se mueven. Empieza otra vuelta."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "error": "0.0003",
+                  "época": "50"
+                },
+                "say": "Cincuenta vueltas después ya casi no se equivoca."
+              },
+              {
+                "line": 1,
+                "vars": {
+                  "peso": "3.0000",
+                  "sesgo": "1.0000"
+                },
+                "out": "y = 3x + 1",
+                "say": "El peso llegó a 3 y el sesgo a 1: encontró la regla."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Olvidas `opt.zero_grad()`. ¿Qué pasa?",
+              "explain": "Los gradientes se suman con los de todas las vueltas anteriores.",
+              "options": [
+                "Los pasos usan gradientes viejos acumulados",
+                "Nada: es opcional y solo ahorra memoria",
+                "PyTorch se detiene con un error que lo explica",
+                "El modelo vuelve a empezar de cero en cada vuelta"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cambia el resultado.",
+                "2": "No avisa, y por eso cuesta encontrarlo.",
+                "3": "Los pesos no se borran."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Predices el precio de una casa. ¿Qué pérdida usas?",
+              "explain": "La respuesta es un número.",
+              "options": [
+                "nn.MSELoss",
+                "nn.CrossEntropyLoss",
+                "nn.BCEWithLogitsLoss",
+                "Ninguna: el porcentaje de aciertos basta"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es para elegir entre categorías.",
+                "2": "Es para sí o no.",
+                "3": "No tiene gradiente que seguir."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La pérdida se queda igual desde la primera vuelta. ¿Qué revisas **primero**?",
+              "explain": "Es lo que mueve los pesos. Sin eso todo corre y nada aprende.",
+              "options": [
+                "Que se llame a opt.step()",
+                "Que haya suficientes épocas",
+                "Que el computador tenga tarjeta de video",
+                "Que los datos estén ordenados de menor a mayor"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si no baja nada en diez, tampoco en mil.",
+                "2": "Sin ella es más lento, pero aprende.",
+                "3": "No es un requisito."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la línea que calcula los gradientes.",
+              "explain": "Se llama sobre la pérdida.",
+              "code": "error.___()",
+              "answers": [
+                "backward"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama una vuelta completa a todos los datos de entrenamiento?",
+              "explain": "En inglés, *epoch*.",
+              "answers": [
+                "época",
+                "epoca",
+                "una época",
+                "epoch"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el cuerpo del bucle.",
+              "explain": "Predecir, medir, limpiar, calcular y ajustar.",
+              "lines": [
+                "pred = modelo(X)",
+                "error = perdida(pred, y)",
+                "opt.zero_grad()",
+                "error.backward()",
+                "opt.step()"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este modelo no aprende nada, y no da error. ¿Qué línea borra el trabajo hecho?",
+              "explain": "Limpia los gradientes justo **después** de calcularlos: `step` no tiene nada que usar.",
+              "code": [
+                "pred = modelo(X)",
+                "error = perdida(pred, y)",
+                "error.backward()",
+                "opt.zero_grad()",
+                "opt.step()"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Predecir es lo primero.",
+                "1": "Medir, lo segundo.",
+                "2": "Calcula bien los gradientes.",
+                "4": "Ajusta, pero le dejaron los gradientes vacíos."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-tensores",
+          "title": "Jefe: Tensores y gradientes",
+          "lesson": "### Repaso\n\n- Un **tensor** es un arreglo que puede usar la tarjeta de video y calcular derivadas.\n- `float32` para las redes. `dim` es el `axis` de NumPy. `unsqueeze` agrega un eje.\n- Todo en el mismo `device`.\n- El **gradiente** dice hacia dónde sube el error: se avanza en contra.\n- `backward()` **acumula**: antes, `zero_grad()`.\n- La **tasa de aprendizaje** es el largo del paso.\n- El bucle: predecir, medir, limpiar, calcular, ajustar.\n\n```python\nX = torch.linspace(0, 1, 50).unsqueeze(1)\ny = 3 * X + 1\nmodelo = nn.Linear(1, 1)\nopt = torch.optim.SGD(modelo.parameters(), lr=0.5)\nfor _ in range(200):\n    error = nn.functional.mse_loss(modelo(X), y)\n    opt.zero_grad()\n    error.backward()\n    opt.step()\nprint(modelo.weight.item(), modelo.bias.item())\n```\n\nEste programa completo encuentra el 3 y el 1. Un modelo de lenguaje se entrena con el mismo bucle: cambian el modelo, los datos y la cantidad de máquinas.\n\n> Prueba primero con un problema del que ya sabes la respuesta. Si tu bucle no encuentra `3x + 1`, tampoco encontrará nada más.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "shape · dtype · device",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "en contra del gradiente",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "zero → backward → step",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "lr: el largo del paso",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "la pérdida tiene que bajar",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "Lo primero que se imprime ante un error."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "El gradiente apunta hacia donde sube."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "Limpiar, calcular, ajustar."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "Muy grande explota; muy chico no llega."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "Y desde las primeras vueltas."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué cambia de una vuelta a la siguiente en el entrenamiento?",
+              "explain": "El optimizador ajusta el peso y el sesgo; lo demás queda fijo.",
+              "options": [
+                "Los pesos del modelo",
+                "Los datos de entrenamiento",
+                "La cantidad de capas",
+                "La fórmula de la pérdida"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Son los mismos.",
+                "2": "Se decide antes.",
+                "3": "Es la vara con que se mide: no se mueve."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con `lr=10` la pérdida va 4, 90, 2100… Con `lr=0.00001` va 4,000, 3,999, 3,998… ¿Qué haces?",
+              "explain": "Con una explota y con la otra casi no avanza: el valor útil está entre las dos.",
+              "options": [
+                "Probar valores intermedios",
+                "Quedarse con 10, que avanza más rápido",
+                "Quedarse con 0,00001 y esperar",
+                "Cambiar la pérdida por otra"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Avanza en la dirección equivocada.",
+                "2": "Tardaría cientos de miles de vueltas.",
+                "3": "El problema es el tamaño del paso."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`x.numpy()` da «Can't call numpy() on Tensor that requires grad». ¿Qué escribes?",
+              "explain": "`detach` entrega el mismo valor, sin las anotaciones.",
+              "options": [
+                "x.detach().numpy()",
+                "x.backward().numpy()",
+                "x.grad.numpy()",
+                "numpy(x, force=True)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`backward` no devuelve un tensor.",
+                "2": "Es el gradiente, no el valor.",
+                "3": "No existe esa función."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué forma tiene `torch.linspace(0, 1, 50).unsqueeze(1)`? Escribe los números, entre corchetes.",
+              "explain": "Cincuenta ejemplos con una característica.",
+              "answers": [
+                "[50, 1]",
+                "[50,1]",
+                "torch.Size([50, 1])",
+                "(50, 1)"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el método que mueve los pesos.",
+              "explain": "Usa los gradientes que calculó `backward`.",
+              "code": "opt.___()",
+              "answers": [
+                "step"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Los gradientes se acumulan de una vuelta a otra. Arregla la línea que está de más, cambiándola por la que falta.",
+              "explain": "En cada vuelta hay que limpiar antes de calcular.",
+              "code": [
+                "for epoca in range(100):",
+                "    error = perdida(modelo(X), y)",
+                "    print(\"limpiando\")",
+                "    error.backward()",
+                "    opt.step()"
+              ],
+              "answer": 2,
+              "answers": [
+                "opt.zero_grad()",
+                "modelo.zero_grad()"
+              ],
+              "lineFeedback": {
+                "1": "Predice y mide en una línea.",
+                "3": "Calcula los gradientes.",
+                "4": "Ajusta los pesos."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la preparación, antes del bucle.",
+              "explain": "El optimizador necesita los pesos de un modelo que ya exista.",
+              "lines": [
+                "import torch",
+                "from torch import nn",
+                "modelo = nn.Linear(1, 1)",
+                "opt = torch.optim.SGD(modelo.parameters(), lr=0.5)"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada síntoma con su causa probable.",
+              "explain": "Los cuatro aparecen en tu primera semana.",
+              "pairs": [
+                [
+                  "la pérdida explota",
+                  "tasa de aprendizaje muy alta"
+                ],
+                [
+                  "la pérdida no se mueve",
+                  "falta opt.step()"
+                ],
+                [
+                  "same dtype",
+                  "mezclaste enteros y decimales"
+                ],
+                [
+                  "same device",
+                  "un tensor quedó en la CPU"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "una-red",
+      "title": "Una red que clasifica",
+      "description": "Capas, lotes, evaluación y lo que se hace con el modelo entrenado.",
+      "levels": [
+        {
+          "id": "el-modelo",
+          "title": "Armar una red",
+          "lesson": "### Capas apiladas\n\n```python\nclass Red(nn.Module):\n    def __init__(self):\n        super().__init__()\n        self.capas = nn.Sequential(\n            nn.Linear(4, 16),\n            nn.ReLU(),\n            nn.Linear(16, 3),\n        )\n\n    def forward(self, x):\n        return self.capas(x)\n```\n\n`forward` dice cómo pasa un dato por la red. No se llama directo: se usa `modelo(x)`.\n\n### Las formas encajan\n\nEntran 4 características, pasan a 16 números y salen 3, uno por clase. La salida de una capa es la entrada de la siguiente. Si no calzan: `mat1 and mat2 shapes cannot be multiplied`.\n\nCon 8 ejemplos, entra `[8, 4]` y sale `[8, 3]`. El primer eje es siempre el **lote**.\n\n### ¿Por qué ReLU?\n\n`ReLU` deja pasar los positivos y convierte los negativos en 0. Sin algo así entre medio, dos capas lineales juntas equivalen a **una** sola: la red no podría aprender curvas.\n\n### Los logits\n\nLos 3 números que salen no son probabilidades: son **logits**. El mayor gana. Para verlos como probabilidades, `softmax`:\n\n```python\nlogits.argmax(dim=1)     # la clase elegida\nlogits.softmax(dim=1)    # suman 1\n```\n\n`CrossEntropyLoss` espera los **logits**: no le pongas `softmax` antes.\n\n> Cuenta los pesos: (4 × 16 + 16) + (16 × 3 + 3) = 131.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "x",
+                "label": "[8, 4]",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 1.4
+              },
+              {
+                "id": "l1",
+                "label": "Linear(4, 16)",
+                "x": 0,
+                "y": 1.2,
+                "w": 2
+              },
+              {
+                "id": "h",
+                "label": "[8, 16]",
+                "x": 2.6,
+                "y": 1.2,
+                "shape": "note",
+                "w": 1.4
+              },
+              {
+                "id": "r",
+                "label": "ReLU",
+                "x": 0,
+                "y": 2.4,
+                "w": 2
+              },
+              {
+                "id": "h2",
+                "label": "[8, 16]",
+                "x": 2.6,
+                "y": 2.4,
+                "shape": "note",
+                "w": 1.4
+              },
+              {
+                "id": "l2",
+                "label": "Linear(16, 3)",
+                "x": 0,
+                "y": 3.6,
+                "w": 2
+              },
+              {
+                "id": "y",
+                "label": "[8, 3]",
+                "x": 2.6,
+                "y": 3.6,
+                "shape": "note",
+                "w": 1.4
+              },
+              {
+                "id": "a",
+                "label": "argmax: la clase",
+                "x": 0,
+                "y": 4.8,
+                "w": 2
+              }
+            ],
+            "edges": [
+              {
+                "from": "x",
+                "to": "l1"
+              },
+              {
+                "from": "l1",
+                "to": "r"
+              },
+              {
+                "from": "r",
+                "to": "l2"
+              },
+              {
+                "from": "l2",
+                "to": "a"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "x"
+                ],
+                "say": "Entran 8 flores, con 4 medidas cada una."
+              },
+              {
+                "on": [
+                  "l1",
+                  "h"
+                ],
+                "say": "La primera capa convierte 4 números en 16."
+              },
+              {
+                "on": [
+                  "r",
+                  "h2"
+                ],
+                "say": "`ReLU` apaga los negativos. La forma no cambia."
+              },
+              {
+                "on": [
+                  "l2",
+                  "y"
+                ],
+                "say": "La última deja 3: un puntaje por especie."
+              },
+              {
+                "good": [
+                  "a"
+                ],
+                "say": "Gana el mayor."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una capa es `nn.Linear(4, 16)` y la que sigue, `nn.Linear(8, 3)`. ¿Qué pasa?",
+              "explain": "La primera entrega 16 y la segunda espera 8.",
+              "options": [
+                "Falla: 16 no calza con 8",
+                "Funciona: PyTorch ajusta el tamaño solo",
+                "Funciona, pero usa solo 8 de los 16",
+                "Falla: la segunda debería ser más grande"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las formas tienen que calzar.",
+                "2": "No descarta valores.",
+                "3": "Puede ser más chica, si calza la entrada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quitas todos los `ReLU` de una red de 10 capas. ¿Qué te queda?",
+              "explain": "Componer operaciones lineales da otra operación lineal.",
+              "options": [
+                "Algo equivalente a una sola capa lineal",
+                "Una red más precisa, porque no se pierden los números negativos",
+                "Una red igual de capaz, pero más rápida",
+                "Un error: es obligatorio poner uno entre capas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Pierde la capacidad de aprender curvas.",
+                "2": "Es mucho menos capaz.",
+                "3": "Corre sin avisar."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué salida le das a `nn.CrossEntropyLoss`?",
+              "explain": "La pérdida ya aplica el softmax por dentro, de una forma más estable.",
+              "options": [
+                "Los logits, tal como salen",
+                "Las probabilidades, después de `softmax`",
+                "La clase elegida, con `argmax`",
+                "Un sí o un no por ejemplo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Se aplicaría dos veces y aprendería peor.",
+                "2": "No tiene gradiente.",
+                "3": "Necesita los puntajes de todas las clases."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: una capa que recibe 28 × 28 = 784 números y entrega 10.",
+              "explain": "Primero lo que entra y después lo que sale.",
+              "code": "nn.Linear(___)",
+              "answers": [
+                "784, 10",
+                "784,10"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para obtener la clase con mayor puntaje de cada ejemplo.",
+              "explain": "`dim=1` recorre las clases.",
+              "code": "clases = logits.___(dim=1)",
+              "answers": [
+                "argmax"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Da «mat1 and mat2 shapes cannot be multiplied (8x5 and 4x16)». Los datos traen 5 características. Arregla la capa.",
+              "explain": "La primera capa tiene que esperar tantas características como traen los datos.",
+              "code": [
+                "red = nn.Sequential(",
+                "    nn.Linear(4, 16),",
+                "    nn.ReLU(),",
+                "    nn.Linear(16, 3),",
+                ")"
+              ],
+              "answer": 1,
+              "answers": [
+                "nn.Linear(5, 16),",
+                "nn.Linear(5, 16)"
+              ],
+              "lineFeedback": {
+                "2": "`ReLU` acepta cualquier forma.",
+                "3": "Recibe los 16 de la capa anterior: calza."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada pieza con lo que hace.",
+              "explain": "Con estas cuatro ya puedes leer una red simple.",
+              "pairs": [
+                [
+                  "nn.Linear",
+                  "mezcla las entradas con pesos"
+                ],
+                [
+                  "nn.ReLU",
+                  "convierte los negativos en 0"
+                ],
+                [
+                  "softmax",
+                  "pasa puntajes a probabilidades"
+                ],
+                [
+                  "forward",
+                  "dice por dónde pasa el dato"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "lotes-y-evaluacion",
+          "title": "Lotes y evaluación",
+          "lesson": "### De a pocos\n\nLos datos rara vez caben enteros en la memoria. Se entregan en **lotes** (*batches*):\n\n```python\nfrom torch.utils.data import DataLoader, TensorDataset\n\ndatos = TensorDataset(X_ent, y_ent)\ncargador = DataLoader(datos, batch_size=32, shuffle=True)\n\nfor epoca in range(20):\n    modelo.train()\n    for xb, yb in cargador:\n        error = perdida(modelo(xb), yb)\n        opt.zero_grad()\n        error.backward()\n        opt.step()\n```\n\nCon 150 ejemplos son 5 lotes: cuatro de 32 y uno de 22. `shuffle=True` los mezcla en cada época, para que no aprenda el orden.\n\n### Evaluar\n\n```python\nmodelo.eval()\nwith torch.no_grad():\n    clases = modelo(X_pru).argmax(dim=1)\n    aciertos = (clases == y_pru).float().mean()\n```\n\nSon dos cosas distintas:\n\n- `eval()` cambia cómo se **portan** algunas capas. `Dropout`, por ejemplo, apaga neuronas al azar solo mientras entrena.\n- `no_grad()` deja de **anotar** para los gradientes.\n\n### Cuándo parar\n\nMira la pérdida de entrenamiento y la de **validación**. Cuando la primera sigue bajando y la segunda empieza a subir, está memorizando. Guarda el modelo de ese punto: se llama **parada temprana**.\n\n> Vuelve a `modelo.train()` después de evaluar. Olvidarlo no da error.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "python entrenar.py",
+                "out": "época   pérdida   aciertos\n  0      1.229     0.27\n 25      0.347     0.83\n 50      0.175     0.97",
+                "say": "Clasifica tres especies de flores. Al comienzo acierta como al azar."
+              },
+              {
+                "out": "época   pérdida   aciertos\n 75      0.107     0.97\n100      0.080     0.97",
+                "say": "La pérdida sigue bajando y los aciertos ya no suben."
+              },
+              {
+                "out": "mejor época: 50\nguardado: red.pt",
+                "say": "Seguir no ayuda: se guarda el modelo de ese punto."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Para qué se mezclan los datos en cada época?",
+              "explain": "Si vienen ordenados por clase, un lote entero sería de una sola y la red iría de un lado a otro.",
+              "options": [
+                "Para que no aprenda el orden en que vienen",
+                "Para que cada época vea datos completamente nuevos",
+                "Para que los lotes ocupen menos memoria",
+                "Para que el conjunto de prueba también se mezcle"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Son los mismos, en otro orden.",
+                "2": "Pesan lo mismo.",
+                "3": "La prueba no necesita mezclarse."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La red responde distinto cada vez que le das el **mismo** dato. Usa `Dropout`. ¿Qué olvidaste?",
+              "explain": "En modo entrenamiento, `Dropout` apaga neuronas al azar.",
+              "options": [
+                "modelo.eval()",
+                "torch.no_grad()",
+                "opt.zero_grad()",
+                "shuffle=True"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Apaga las anotaciones, no el `Dropout`.",
+                "2": "Es parte del entrenamiento.",
+                "3": "Solo mezcla los datos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La pérdida de entrenamiento baja y la de validación sube desde la época 12. ¿Qué haces?",
+              "explain": "Desde ahí memoriza en vez de aprender.",
+              "options": [
+                "Quedarte con el modelo de la época 12",
+                "Entrenar 100 épocas más",
+                "Agregar capas para que aprenda mejor",
+                "Mirar solo la pérdida de entrenamiento"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Memorizaría todavía más.",
+                "2": "Una red más grande memoriza más fácil.",
+                "3": "Esconde el problema."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con 1000 ejemplos y `batch_size=100`, ¿cuántas veces se ajustan los pesos en una época?",
+              "explain": "Una por lote.",
+              "answers": [
+                "10"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para volver al modo de entrenamiento.",
+              "explain": "Reactiva `Dropout` y las demás capas que cambian.",
+              "code": "modelo.___()",
+              "answers": [
+                "train"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Los aciertos salen sospechosamente buenos. ¿Qué línea tiene el problema?",
+              "explain": "Evalúa con los datos de entrenamiento. Debería usar `X_pru` e `y_pru`.",
+              "code": [
+                "modelo.eval()",
+                "with torch.no_grad():",
+                "    clases = modelo(X_ent).argmax(dim=1)",
+                "    print((clases == y_ent).float().mean())"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es lo correcto antes de evaluar.",
+                "1": "Evita anotar de más.",
+                "3": "Compara con las respuestas de los mismos datos: arrastra el error de la línea anterior."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa en una época.",
+              "explain": "Entrenar por lotes, evaluar sin gradientes y decidir.",
+              "lines": [
+                "modelo.train()",
+                "recorrer los lotes y ajustar los pesos",
+                "modelo.eval()",
+                "medir con los datos de validación",
+                "guardar si es el mejor hasta ahora"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guardar-y-reutilizar",
+          "title": "Guardar y reutilizar",
+          "lesson": "### Guardar los pesos\n\n```python\ntorch.save(modelo.state_dict(), \"red.pt\")\n\nmodelo = Red()\nmodelo.load_state_dict(torch.load(\"red.pt\"))\nmodelo.eval()\n```\n\n`state_dict()` es un diccionario con los pesos. Para cargarlos necesitas la **clase** que los usa. `torch.load` acepta por omisión solo pesos, y no cualquier objeto: así un archivo ajeno no puede ejecutar código. No le pongas `weights_only=False` a algo que bajaste.\n\n### No partir de cero\n\nEntrenar una red de imágenes desde cero pide millones de fotos. Una ya entrenada sabe ver bordes, texturas y formas. Le cambias la última capa y entrenas con las tuyas: es la **transferencia de aprendizaje**.\n\n```python\nred = models.resnet18(weights=\"DEFAULT\")\nfor p in red.parameters():\n    p.requires_grad = False\nred.fc = nn.Linear(red.fc.in_features, 3)\n```\n\nLos pesos de antes quedan **congelados** y solo aprende la capa nueva. Con unos cientos de fotos puede bastar.\n\n### Capas para cada cosa\n\n- **Convoluciones** (`Conv2d`): imágenes. Buscan el mismo patrón en toda la foto.\n- **Atención** (`MultiheadAttention`): texto, y casi todo lo demás hoy. Es la base de los modelos de lenguaje.\n- **Lineales**: tablas, y el final de casi todas.\n\n> Antes de entrenar algo grande, mira si ya existe un modelo que lo haga. Casi siempre existe.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "f",
+                "label": "foto",
+                "x": 1.3,
+                "y": 0,
+                "w": 1.4
+              },
+              {
+                "id": "c",
+                "label": "capas entrenadas",
+                "x": 0.6,
+                "y": 1.3,
+                "w": 2.8
+              },
+              {
+                "id": "v",
+                "label": "última: 1000 clases",
+                "x": 0.6,
+                "y": 2.7,
+                "shape": "cell",
+                "w": 2.8
+              },
+              {
+                "id": "m",
+                "label": "",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "edges": [
+              {
+                "from": "f",
+                "to": "c"
+              },
+              {
+                "from": "c",
+                "to": "v"
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "m": "aprendió con otros"
+                },
+                "on": [
+                  "c"
+                ],
+                "say": "Una red que ya vio un millón de fotos sabe reconocer bordes y formas."
+              },
+              {
+                "set": {
+                  "m": "perro, tostadora, volcán…"
+                },
+                "bad": [
+                  "v"
+                ],
+                "say": "Su última capa separa 1000 clases que no te sirven."
+              },
+              {
+                "set": {
+                  "m": "pan, queso, té",
+                  "v": "última: 3 clases"
+                },
+                "on": [
+                  "v"
+                ],
+                "say": "La cambias por una con las tuyas."
+              },
+              {
+                "set": {
+                  "m": "requires_grad = False"
+                },
+                "good": [
+                  "v"
+                ],
+                "dim": [
+                  "c"
+                ],
+                "say": "Congelas lo demás y entrenas solo esa."
+              },
+              {
+                "set": {
+                  "m": "transferencia de aprendizaje"
+                },
+                "good": [
+                  "m"
+                ],
+                "say": "Con unos cientos de fotos ya reconoce tus productos."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Tienes 300 fotos de tus productos y quieres clasificarlas. ¿Por dónde empiezas?",
+              "explain": "Lo general ya está aprendido: solo falta lo tuyo.",
+              "options": [
+                "Con una red ya entrenada",
+                "Con una red enorme, desde cero",
+                "Juntando un millón de fotos",
+                "Con una regresión lineal sobre los puntos de la foto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con 300 fotos, memorizaría.",
+                "2": "No hace falta para empezar.",
+                "3": "Pierde las formas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué significa «congelar» una capa?",
+              "explain": "Sin gradiente, el optimizador no la toca.",
+              "options": [
+                "Que sus pesos no cambian al entrenar",
+                "Que la red se la salta y no la usa",
+                "Que sus pesos se ponen todos en cero",
+                "Que se guarda en un archivo aparte"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Se usa igual: solo no aprende.",
+                "2": "Conservan lo aprendido.",
+                "3": "No tiene relación con guardar."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Guardaste el `state_dict` y en otro programa, al cargarlo, dice `Missing key(s)`. ¿Qué pasó?",
+              "explain": "Los nombres del diccionario no calzan con los de la clase.",
+              "options": [
+                "La clase tiene otras capas",
+                "Falta entrenar el modelo otra vez",
+                "El archivo se debe abrir en modo texto",
+                "Falta llamar a `backward`"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los pesos están; no calzan con esa red.",
+                "2": "No es un archivo de texto.",
+                "3": "No se está entrenando."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: el diccionario con los pesos del modelo.",
+              "explain": "Es lo que se guarda, en vez del objeto completo.",
+              "code": "torch.save(modelo.___(), \"red.pt\")",
+              "answers": [
+                "state_dict"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué capa es la típica para imágenes? Escribe su nombre en PyTorch.",
+              "explain": "Pasa un filtro pequeño por toda la foto.",
+              "answers": [
+                "Conv2d",
+                "nn.Conv2d"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Se quería congelar la red, pero sigue aprendiendo entera. Arregla la línea.",
+              "explain": "`requires_grad` va en `False`.",
+              "code": [
+                "for p in red.parameters():",
+                "    p.requires_grad = True",
+                "red.fc = nn.Linear(red.fc.in_features, 3)"
+              ],
+              "answer": 1,
+              "answers": [
+                "p.requires_grad = False"
+              ],
+              "lineFeedback": {
+                "0": "Recorre todos los pesos: bien.",
+                "2": "La capa nueva sí aprende, y se crea después de congelar."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la transferencia de aprendizaje.",
+              "explain": "La capa nueva se agrega **después** de congelar, para que sí aprenda.",
+              "lines": [
+                "cargar una red ya entrenada",
+                "congelar sus pesos",
+                "cambiar la última capa por una con tus clases",
+                "entrenar con tus fotos",
+                "evaluar con fotos que no vio"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-una-red",
+          "title": "Jefe: Una red que clasifica",
+          "lesson": "### Repaso\n\n- Una red es un `nn.Module` con un `forward`. Las formas de las capas tienen que **encajar**.\n- Entre capas lineales va algo como `ReLU`, o equivalen a una sola.\n- La salida son **logits**: `argmax` elige y `CrossEntropyLoss` los recibe tal cual.\n- `DataLoader` reparte en lotes y mezcla.\n- `train()` para entrenar; `eval()` y `no_grad()` para evaluar.\n- Se para cuando la validación empieza a empeorar.\n- Se guarda el `state_dict`. Y se parte de una red ya entrenada siempre que se pueda.\n\n```python\nred.eval()\nwith torch.no_grad():\n    logits = red(preparar(foto).unsqueeze(0))\n    prob = logits.softmax(dim=1)\n    clase = prob.argmax(dim=1).item()\n```\n\n`unsqueeze(0)` agrega el eje del **lote**: una sola foto también se manda como un lote de uno.\n\n### Lo que sigue\n\nLa documentación oficial tiene buenos tutoriales. Después, la biblioteca **Transformers**, de Hugging Face, te deja usar modelos enormes ya entrenados con las mismas ideas de este curso.\n\n> Prueba tu código con un solo lote. Una red sana puede memorizar 32 ejemplos en un minuto; si no puede, hay un error.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "Linear(4, 16) → Linear(16, 3)",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "logits → CrossEntropyLoss",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "train() y eval()",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "validación que sube: parar",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "congelar y cambiar el final",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "Lo que sale de una entra en la otra."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "Sin `softmax` entre medio."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "Cambian cómo se portan algunas capas."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "Está memorizando."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "Aprovecha lo que otra red ya aprendió."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Tu red no logra memorizar ni un lote de 32 ejemplos. ¿Qué concluyes?",
+              "explain": "Memorizar un lote es lo más fácil que existe.",
+              "options": [
+                "Que hay un error en el código",
+                "Que faltan datos",
+                "Que hay sobreajuste",
+                "Que hay que entrenar una semana"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con más datos es más difícil, no más fácil.",
+                "2": "Eso es memorizar de más; aquí no memoriza.",
+                "3": "Un lote toma segundos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La red espera `[lote, 3, 224, 224]` y tienes una foto `[3, 224, 224]`. ¿Qué haces?",
+              "explain": "Una sola foto es un lote de uno.",
+              "options": [
+                "foto.unsqueeze(0)",
+                "foto.unsqueeze(3)",
+                "foto.reshape(224, 224, 3)",
+                "Repetir la foto 32 veces"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Agrega el eje al final.",
+                "2": "Desordena los canales y no agrega el lote.",
+                "3": "Funcionaría, pero hace 32 veces el trabajo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con `CrossEntropyLoss`, ¿cómo van las respuestas correctas de 8 ejemplos y 3 clases?",
+              "explain": "El número de la clase de cada ejemplo, como entero.",
+              "options": [
+                "8 enteros: 0, 1 o 2",
+                "8 textos con el nombre de la clase",
+                "8 decimales entre 0 y 1",
+                "Un solo número: la clase más común"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las redes trabajan con números.",
+                "2": "Eso es para sí o no.",
+                "3": "Cada ejemplo tiene la suya."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántos pesos tiene `nn.Linear(10, 5)`, contando los sesgos?",
+              "explain": "10 × 5 + 5.",
+              "answers": [
+                "55"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que los puntajes sumen 1 y se lean como probabilidades.",
+              "explain": "`dim=1` porque las clases van en el segundo eje.",
+              "code": "logits.___(dim=1)",
+              "answers": [
+                "softmax"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Entrena bien la primera época y después casi no mejora. Usa `Dropout` y evalúa en cada vuelta. ¿Qué falta, y dónde? Marca la línea que deja la red en el modo equivocado.",
+              "explain": "Después de `eval()` nadie vuelve a `train()`: conviene llamarlo al comienzo de cada época.",
+              "code": [
+                "for epoca in range(20):",
+                "    for xb, yb in cargador:",
+                "        ajustar(red, xb, yb)",
+                "    red.eval()",
+                "    medir(red, X_val, y_val)"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Recorre los lotes.",
+                "2": "Ajusta los pesos con cada lote.",
+                "4": "Medir en cada época está bien."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena un proyecto con PyTorch.",
+              "explain": "Lo barato primero: así los errores aparecen en minutos.",
+              "lines": [
+                "mirar los datos y sus formas",
+                "memorizar un solo lote, para probar el código",
+                "entrenar mirando la validación",
+                "guardar el mejor state_dict",
+                "evaluar una vez con la prueba"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada problema con lo que se prueba primero.",
+              "explain": "Ninguno se resuelve agregando capas.",
+              "pairs": [
+                [
+                  "memoriza y falla con lo nuevo",
+                  "más datos o parar antes"
+                ],
+                [
+                  "la pérdida da nan",
+                  "bajar la tasa de aprendizaje"
+                ],
+                [
+                  "cambia la respuesta cada vez",
+                  "modelo.eval()"
+                ],
+                [
+                  "pocos datos",
+                  "una red ya entrenada"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1643 @@
+{
+  "id": "ingenieria-de-agentes",
+  "name": "Ingeniería de agentes",
+  "glyph": "Ag",
+  "color": "#0e9f8e",
+  "tagline": "Qué ponerle en el contexto, cómo dejarlo buscar por su cuenta y cómo armar el arnés que lo mantiene en rumbo.",
+  "syntax": "python",
+  "area": "tools",
+  "worlds": [
+    {
+      "id": "contexto",
+      "title": "Ingeniería de contexto",
+      "description": "Decidir qué ve el modelo en cada paso, y qué no.",
+      "levels": [
+        {
+          "id": "presupuesto",
+          "title": "El contexto es un presupuesto",
+          "lesson": "### Del prompt al contexto\n\nLa **ingeniería de prompts** busca las palabras justas para una pregunta. Un agente hace muchas llamadas seguidas, y en cada una el modelo ve todo esto:\n\n- las instrucciones del sistema,\n- las herramientas y su descripción,\n- los ejemplos,\n- la conversación y **cada resultado** de herramienta.\n\nLa **ingeniería de contexto** decide qué entra ahí en cada paso.\n\n### Más no es mejor\n\nAunque quepa, el texto de más distrae. A medida que el contexto crece, el modelo recupera peor lo que está adentro: se le dice *context rot*. La meta es el conjunto **más chico** de información **útil**.\n\n### Dónde ahorrar\n\n- **Instrucciones**: concretas, sin listar cada caso posible.\n- **Herramientas**: pocas y sin traslape. Si tú dudas cuál usar, el modelo también.\n- **Resultados**: que una herramienta devuelva lo necesario y no la tabla entera.\n\n```python\ndef buscar_pedidos(cliente, limite=10):\n    \"\"\"Los últimos pedidos de un cliente: id, fecha y total.\"\"\"\n    filas = db.pedidos(cliente)[:limite]\n    return [{\"id\": f.id, \"fecha\": f.fecha, \"total\": f.total}\n            for f in filas]\n```\n\n> Cada token que agregas compite con los demás por la atención del modelo.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "i",
+                "label": "instrucciones: 2 mil",
+                "x": 0,
+                "y": 0,
+                "shape": "cell",
+                "w": 4
+              },
+              {
+                "id": "h",
+                "label": "herramientas: 6 mil",
+                "x": 0,
+                "y": 1,
+                "shape": "cell",
+                "w": 4
+              },
+              {
+                "id": "r",
+                "label": "un resultado: 90 mil",
+                "x": 0,
+                "y": 2,
+                "shape": "cell",
+                "w": 4
+              },
+              {
+                "id": "p",
+                "label": "la pregunta: 50",
+                "x": 0,
+                "y": 3,
+                "shape": "cell",
+                "w": 4
+              },
+              {
+                "id": "m",
+                "label": "",
+                "x": 0,
+                "y": 4.5,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "i",
+                  "h",
+                  "r",
+                  "p"
+                ],
+                "say": "Esto ve el modelo en una llamada. Los números son de ejemplo."
+              },
+              {
+                "set": {
+                  "m": "50 de 98 mil tokens"
+                },
+                "on": [
+                  "p"
+                ],
+                "dim": [
+                  "i",
+                  "h",
+                  "r"
+                ],
+                "say": "La pregunta es lo que importa y es lo más chico."
+              },
+              {
+                "set": {
+                  "m": "casi todo es ruido"
+                },
+                "bad": [
+                  "r"
+                ],
+                "say": "Una herramienta devolvió una tabla entera."
+              },
+              {
+                "set": {
+                  "m": "de 98 mil a 8 mil tokens",
+                  "r": "un resultado: 400"
+                },
+                "good": [
+                  "r"
+                ],
+                "say": "Devuelve solo diez filas con tres campos."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué diferencia a la ingeniería de contexto de la de prompts?",
+              "explain": "Un prompt es una parte. En un agente, el contexto crece y cambia con cada paso.",
+              "options": [
+                "Cuida todo lo que ve el modelo en cada paso",
+                "Usa palabras más técnicas al escribir la pregunta",
+                "Solo sirve para modelos muy grandes",
+                "Consiste en llenar la ventana lo más posible"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El vocabulario no es la diferencia.",
+                "2": "Sirve para todos.",
+                "3": "Es casi lo contrario."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu modelo acepta un millón de tokens. ¿Conviene mandarle siempre todo el manual?",
+              "explain": "Que quepa no quiere decir que lo use bien, y se paga en cada llamada.",
+              "options": [
+                "No: lo que sobra distrae y se paga",
+                "Sí: mientras más sepa, mejor",
+                "Sí, si el manual está bien escrito",
+                "No: los modelos no leen manuales"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Lo útil se pierde entre lo demás.",
+                "2": "Aun así, la mayoría no viene al caso.",
+                "3": "Los leen; el punto es qué parte."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El agente confunde `buscar_cliente`, `obtener_cliente` y `consultar_cliente`. ¿Qué haces?",
+              "explain": "Si una persona no sabe cuál usar, el modelo tampoco.",
+              "options": [
+                "Las juntas en una sola, bien descrita",
+                "Agregas una cuarta para casos generales",
+                "Les pones números: cliente1, cliente2 y cliente3",
+                "Subes la temperatura"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sería una más para confundir.",
+                "2": "El nombre diría todavía menos.",
+                "3": "Haría más variada la elección, no mejor."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la herramienta devuelva solo los primeros `limite` pedidos.",
+              "explain": "Un tope por omisión protege el contexto aunque el modelo lo olvide.",
+              "hint": "Un corte de lista, desde el comienzo.",
+              "code": "filas = db.pedidos(cliente)___",
+              "answers": [
+                "[:limite]"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de esta herramienta llena el contexto sin necesidad?",
+              "explain": "Manda cada columna de cada fila. Bastan unos campos y un tope.",
+              "code": [
+                "def clientes_activos():",
+                "    \"\"\"Los clientes con pedidos este mes.\"\"\"",
+                "    filas = db.clientes(activos=True)",
+                "    return [f.todas_las_columnas() for f in filas]"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "La descripción es corta y clara.",
+                "2": "La consulta ya filtra."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada parte del contexto con cómo cuidarla.",
+              "explain": "Todas ocupan el mismo presupuesto.",
+              "pairs": [
+                [
+                  "instrucciones",
+                  "concretas, sin cada caso posible"
+                ],
+                [
+                  "herramientas",
+                  "pocas y sin traslape"
+                ],
+                [
+                  "ejemplos",
+                  "unos pocos, variados y típicos"
+                ],
+                [
+                  "resultados",
+                  "solo los campos necesarios"
+                ]
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo afinas las instrucciones de un agente.",
+              "explain": "Se parte de lo mínimo y se agrega solo lo que una falla real demuestra que hace falta.",
+              "lines": [
+                "escribir unas instrucciones mínimas",
+                "probar con casos reales",
+                "ver dónde falla",
+                "agregar la regla que lo evita",
+                "probar otra vez"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "justo-a-tiempo",
+          "title": "Traerlo cuando hace falta",
+          "lesson": "### Dos formas de dar información\n\n- **Antes**: buscas lo que podría servir y lo pones en el contexto. Rápido, pero adivinas.\n- **Justo a tiempo**: le das **referencias**, como rutas, enlaces o consultas, y herramientas para abrirlas. Carga lo que necesita, cuando lo necesita.\n\nUna persona hace lo segundo: no memoriza el archivador, sabe dónde está cada carpeta.\n\n### De a poco\n\nLos nombres, los tamaños y las fechas ya informan. `test_pagos.py` dice qué es sin abrirlo. El agente explora por capas:\n\n```python\nlistar(\"docs/\")                 # nombres y tamaños\nbuscar(\"devolución\", \"docs/\")   # líneas que calzan\nleer(\"docs/ventas.md\", 40, 80)  # solo ese trozo\n```\n\nAsí, un proyecto de millones de líneas se recorre con unos miles de tokens.\n\n### Mezclar\n\nCasi siempre conviene un poco de cada una: lo que **siempre** hace falta va al comienzo, como un `AGENTS.md`, y el resto se busca.\n\nLas **skills** siguen esa idea: el agente ve el nombre y una línea de cada una, y abre la completa solo si le sirve.\n\n### Lo que cuesta\n\nBuscar toma tiempo y llamadas. Y sin buenas herramientas, el agente se pierde o lee de más.\n\n> Si el nombre de tus archivos no dice nada, el agente tendrá que abrirlos todos.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "listar docs/",
+                "out": "ventas.md     38 KB\nenvios.md     12 KB\nhistoria.md  210 KB",
+                "say": "Solo los nombres y los tamaños: muy pocos tokens."
+              },
+              {
+                "cmd": "buscar \"devolución\" docs/",
+                "out": "docs/ventas.md:47: Plazo de devolución",
+                "say": "Una línea calza. Ya sabe dónde mirar."
+              },
+              {
+                "cmd": "leer docs/ventas.md 40 55",
+                "out": "47: Plazo de devolución\n48: 10 días desde la entrega.\n…",
+                "say": "Lee 15 líneas, no 260 KB."
+              },
+              {
+                "out": "El plazo es de 10 días desde la\nentrega (docs/ventas.md:48).",
+                "say": "Y responde diciendo de dónde lo sacó."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un agente tiene que responder sobre 5000 documentos. ¿Qué le das?",
+              "explain": "Abre lo que necesita, y el resto no ocupa contexto.",
+              "options": [
+                "Herramientas para buscar y abrir partes",
+                "Los 5000 en el contexto",
+                "Los 50 más recientes, siempre los mismos",
+                "Un resumen de una página de todos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No caben, y si cupieran distraerían.",
+                "2": "La respuesta puede estar en otro.",
+                "3": "Se pierden los detalles que importan."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué conviene cargar **siempre** al comienzo?",
+              "explain": "Se usa en casi todas las tareas y es corto.",
+              "options": [
+                "Los comandos y las reglas del proyecto",
+                "El código completo",
+                "Todos los registros de la semana",
+                "Las skills completas, por si alguna sirve"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Se abre lo que haga falta.",
+                "2": "Se buscan si vienen al caso.",
+                "3": "Bastan su nombre y una línea."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál es el costo de buscar justo a tiempo?",
+              "explain": "Cada búsqueda es otra llamada.",
+              "options": [
+                "Toma más pasos y más tiempo",
+                "Siempre gasta más tokens que cargar todo",
+                "El modelo olvida cómo buscar",
+                "No funciona con archivos de texto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Suele gastar muchos menos.",
+                "2": "Las herramientas están descritas en cada llamada.",
+                "3": "Es donde mejor funciona."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: leer solo las líneas 40 a 80.",
+              "explain": "Con rangos, un archivo enorme se lee por trozos.",
+              "code": "leer(\"docs/ventas.md\", ___)",
+              "answers": [
+                "40, 80",
+                "40,80"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la exploración, de lo que menos contexto gasta a lo que más.",
+              "explain": "Cada paso decide si vale la pena el siguiente.",
+              "lines": [
+                "listar los nombres de los archivos",
+                "buscar una palabra",
+                "leer el trozo que calzó",
+                "leer el archivo entero"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada información con cuándo darla.",
+              "explain": "La pregunta es qué tan seguido hace falta.",
+              "pairs": [
+                [
+                  "cómo correr las pruebas",
+                  "siempre, al comienzo"
+                ],
+                [
+                  "el contenido de un archivo",
+                  "cuando lo va a cambiar"
+                ],
+                [
+                  "la guía para hacer planillas",
+                  "si la tarea es una planilla"
+                ]
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "La herramienta devuelve el archivo entero aunque le pidan un rango. Arregla la última línea para que use `desde` y `hasta`, con `hasta` incluida.",
+              "explain": "Las líneas se cuentan desde 1 y las listas desde 0: por eso el `- 1`.",
+              "hint": "La línea 1 es `lineas[0]`.",
+              "code": [
+                "def leer(ruta, desde, hasta):",
+                "    lineas = open(ruta).read().splitlines()",
+                "    return lineas"
+              ],
+              "answer": 2,
+              "answers": [
+                "return lineas[desde - 1:hasta]",
+                "return lineas[desde-1:hasta]",
+                "return lineas[(desde - 1):hasta]"
+              ],
+              "lineFeedback": {
+                "0": "Los parámetros son los que hacen falta.",
+                "1": "Separar en líneas está bien."
+              }
+            }
+          ]
+        },
+        {
+          "id": "tareas-largas",
+          "title": "Tareas que no caben",
+          "lesson": "### Cuando la ventana se llena\n\nUna tarea de horas produce más texto del que cabe. Hay tres salidas, y se combinan.\n\n### 1. Compactar\n\nSe resume la conversación y se sigue desde el resumen. Lo difícil es **qué guardar**: decisiones, errores abiertos y lo que falta. Se tiran los resultados viejos de herramientas, que ya cumplieron.\n\n### 2. Tomar notas\n\nEl agente escribe **fuera** del contexto, en un archivo, y lo lee cuando lo necesita:\n\n```yaml\n# progreso.md\nHecho: login y registro, con sus pruebas.\nDecisión: precios en enteros, sin centavos.\nFalta: descuento de socios.\nOjo: test_correo falla si no hay red.\n```\n\nSobrevive a la compactación y a cerrar la sesión.\n\n### 3. Subagentes\n\nUno principal reparte. Cada subagente trabaja con su contexto **limpio**, puede gastar decenas de miles de tokens explorando, y devuelve un resumen corto.\n\n### Cuál usar\n\n- **Compactar**: conversaciones largas, de ida y vuelta.\n- **Notas**: trabajo por etapas con avances claros.\n- **Subagentes**: investigar varias cosas a la vez.\n\n> Lo que solo está en la conversación se puede perder. Lo importante va a un archivo.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "c",
+                "label": "contexto: 95 %",
+                "x": 0,
+                "y": 0,
+                "w": 1.9
+              },
+              {
+                "id": "n",
+                "label": "progreso.md",
+                "x": 2.1,
+                "y": 0,
+                "w": 1.9
+              },
+              {
+                "id": "r",
+                "label": "resumen: 4 %",
+                "x": 0,
+                "y": 2,
+                "w": 1.9
+              },
+              {
+                "id": "s",
+                "label": "sigue trabajando",
+                "x": 0,
+                "y": 3.5,
+                "w": 1.9
+              },
+              {
+                "id": "m",
+                "label": "",
+                "x": 0,
+                "y": 4.8,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "edges": [
+              {
+                "from": "c",
+                "to": "n",
+                "id": "a",
+                "label": "anota"
+              },
+              {
+                "from": "c",
+                "to": "r",
+                "id": "b",
+                "label": "compacta"
+              },
+              {
+                "from": "r",
+                "to": "s"
+              },
+              {
+                "from": "n",
+                "to": "s",
+                "id": "d",
+                "label": "lee"
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "m": "queda poco espacio"
+                },
+                "bad": [
+                  "c"
+                ],
+                "say": "La ventana está casi llena."
+              },
+              {
+                "set": {
+                  "m": "decisiones y pendientes"
+                },
+                "on": [
+                  "n",
+                  "a"
+                ],
+                "say": "Lo importante ya está escrito en un archivo."
+              },
+              {
+                "set": {
+                  "m": "se van los resultados viejos"
+                },
+                "on": [
+                  "r",
+                  "b"
+                ],
+                "say": "La conversación se resume en unas líneas."
+              },
+              {
+                "set": {
+                  "m": "el detalle no se perdió"
+                },
+                "good": [
+                  "s",
+                  "d"
+                ],
+                "say": "Sigue desde el resumen y lee sus notas si le falta algo."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Al compactar, ¿qué es lo **primero** que se puede tirar?",
+              "explain": "Ya se usaron, ocupan mucho y se pueden volver a pedir.",
+              "options": [
+                "Los resultados viejos de herramientas",
+                "Las decisiones tomadas",
+                "Los errores que siguen abiertos",
+                "El encargo original"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin ellas, volvería a discutir lo ya resuelto.",
+                "2": "Es lo que falta por hacer.",
+                "3": "Es la meta."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tienes que comparar ocho bibliotecas leyendo su documentación. ¿Qué técnica calza?",
+              "explain": "Son investigaciones independientes, y al final solo importa el resumen de cada una.",
+              "options": [
+                "Un subagente por biblioteca",
+                "Cargar las ocho documentaciones a la vez",
+                "Compactar después de cada página",
+                "Una sola pregunta sin leer nada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Llenarían el contexto principal.",
+                "2": "Sirve, pero irías de una en una y perdiendo detalle.",
+                "3": "Respondería de memoria, quizá desactualizada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Cierras la sesión y mañana sigue otra, desde cero. ¿Qué la salva?",
+              "explain": "El archivo sigue en el disco; la conversación, no.",
+              "options": [
+                "Un archivo con lo hecho y lo que falta",
+                "La memoria del modelo",
+                "Una ventana de contexto más grande",
+                "Haber compactado"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No recuerda entre sesiones por sí mismo.",
+                "2": "También termina con la sesión.",
+                "3": "El resumen vivía en esa conversación."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama resumir la conversación para seguir trabajando desde el resumen?",
+              "explain": "Muchos agentes lo hacen solos cuando la ventana se llena.",
+              "answers": [
+                "compactar",
+                "compactación",
+                "compactacion",
+                "la compactación"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea sobra en estas notas de progreso?",
+              "explain": "Es un resultado que se puede volver a pedir. En las notas van decisiones y pendientes.",
+              "code": [
+                "Hecho: login con sus pruebas",
+                "Decisión: precios en enteros",
+                "Salida completa de pytest: 4000 líneas...",
+                "Falta: descuento de socios"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Lo terminado evita repetir.",
+                "1": "Una decisión que el código no explica.",
+                "3": "Es lo que sigue."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada técnica con su trabajo ideal.",
+              "explain": "Se pueden usar las tres en una misma tarea.",
+              "pairs": [
+                [
+                  "compactar",
+                  "una conversación larga"
+                ],
+                [
+                  "tomar notas",
+                  "una obra por etapas"
+                ],
+                [
+                  "subagentes",
+                  "investigar varias cosas a la vez"
+                ]
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace un agente principal con sus subagentes.",
+              "explain": "El principal nunca ve lo que exploraron: solo lo que resumieron.",
+              "lines": [
+                "partir la tarea en partes independientes",
+                "darle a cada subagente un encargo completo",
+                "esperar los resúmenes",
+                "juntarlos y decidir"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-contexto",
+          "title": "Jefe: Ingeniería de contexto",
+          "lesson": "### Repaso\n\n- El contexto es un **presupuesto**: instrucciones, herramientas, ejemplos y resultados compiten por la atención.\n- Busca el conjunto más **chico** que alcanza. Lo que sobra distrae: *context rot*.\n- Herramientas pocas, sin traslape, y que devuelvan solo lo necesario.\n- **Justo a tiempo**: referencias y búsqueda, en vez de cargar todo. Lo que siempre hace falta, al comienzo.\n- Para tareas largas: **compactar**, **notas** en un archivo y **subagentes** con contexto limpio.\n\n```python\ncontexto = [\n    instrucciones,          # cortas\n    leer(\"AGENTS.md\"),      # siempre\n    leer(\"progreso.md\"),    # en qué vamos\n    pregunta,\n]\n```\n\nCon eso el agente ya puede empezar. Todo lo demás lo trae con sus herramientas, cuando le haga falta.\n\n### Una prueba simple\n\nImprime lo que el modelo recibió en una llamada y léelo entero. Si a ti te cuesta encontrar qué hay que hacer, a él también. Suele aparecer algo repetido, una herramienta que nadie usa o una regla que contradice a otra.\n\n> Antes de cambiar de modelo, mira qué le estás mostrando.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "lo mínimo que alcanza",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "pocas herramientas, sin traslape",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "listar → buscar → leer un trozo",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "progreso.md",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "un subagente, un resumen",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "Cada token compite por la atención."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "Si tú dudas, el modelo también."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "La información llega cuando hace falta."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "Lo escrito sobrevive a la sesión."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "Explora en su contexto y vuelve con lo justo."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Después de 60 pasos, el agente olvidó que los precios son enteros. Estaba dicho en el mensaje 3. ¿Qué haces?",
+              "explain": "Queda a la vista en cada sesión, sin depender de un mensaje viejo.",
+              "options": [
+                "Escribirlo en las reglas del proyecto",
+                "Repetirlo en cada mensaje",
+                "Pedirle más atención",
+                "Darle una ventana más grande"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Gasta contexto y se te va a olvidar.",
+                "2": "No cambia lo que tiene delante.",
+                "3": "El mensaje seguiría perdido entre más texto."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una herramienta devuelve 80 mil tokens y el agente usa tres datos. ¿Cuál es el mejor arreglo?",
+              "explain": "Se arregla en el origen: no llega a entrar.",
+              "options": [
+                "Que devuelva solo los campos pedidos",
+                "Pedirle al modelo que ignore el resto",
+                "Compactar después de cada llamada",
+                "Quitar la herramienta"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Lo que está en el contexto pesa igual.",
+                "2": "Se paga la llamada completa y además el resumen.",
+                "3": "Los tres datos hacen falta."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué debería volver de un subagente que revisó 40 archivos?",
+              "explain": "El principal necesita la conclusión, no el recorrido.",
+              "options": [
+                "Un resumen corto, con las rutas que importan",
+                "Los 40 archivos",
+                "Solo un «listo»",
+                "Su conversación completa"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Llenarían el contexto que se quería cuidar.",
+                "2": "No se puede decidir con eso.",
+                "3": "Tiene todo el ruido de la búsqueda."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama, en inglés, la pérdida de precisión de un modelo cuando el contexto crece? Dos palabras.",
+              "explain": "«Rot» es pudrirse: el texto sigue ahí, pero rinde menos.",
+              "answers": [
+                "context rot"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: en vez de cargar todos los documentos, el agente recibe ___ (rutas, enlaces, consultas) y los abre si los necesita.",
+              "explain": "Una ruta ocupa unas pocas palabras; el documento, miles.",
+              "answers": [
+                "referencias",
+                "las referencias",
+                "referencia"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "El resultado repite la tabla completa en cada paso. Haz que devuelva solo `id` y `total` de cada fila.",
+              "explain": "Se eligen los campos al armar la respuesta.",
+              "hint": "Un diccionario por fila, con `f[\"id\"]` y `f[\"total\"]`.",
+              "code": [
+                "def pedidos(cliente):",
+                "    \"\"\"Id y total de los pedidos de un cliente.\"\"\"",
+                "    filas = db.pedidos(cliente)",
+                "    return [dict(f) for f in filas]"
+              ],
+              "answer": 3,
+              "answers": [
+                "return [{\"id\": f[\"id\"], \"total\": f[\"total\"]} for f in filas]",
+                "return [{'id': f['id'], 'total': f['total']} for f in filas]"
+              ],
+              "lineFeedback": {
+                "1": "La descripción promete justo eso.",
+                "2": "Trae los pedidos de un solo cliente."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace una sesión nueva que retoma una tarea larga.",
+              "explain": "Primero se ubica, después comprueba el punto de partida y recién ahí avanza.",
+              "lines": [
+                "leer progreso.md",
+                "ver los últimos commits",
+                "correr las pruebas",
+                "elegir lo que sigue",
+                "trabajar en eso"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada síntoma con su arreglo.",
+              "explain": "Casi ninguno se arregla con un prompt más largo.",
+              "pairs": [
+                [
+                  "elige mal la herramienta",
+                  "juntar las que se parecen"
+                ],
+                [
+                  "olvida una decisión vieja",
+                  "anotarla en un archivo"
+                ],
+                [
+                  "lee documentos que no vienen al caso",
+                  "darle búsqueda"
+                ],
+                [
+                  "la ventana se llena",
+                  "compactar"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rag-y-arnes",
+      "title": "RAG agéntico y arnés",
+      "description": "Un agente que decide qué buscar y un entorno que no lo deja dar por terminado lo que no lo está.",
+      "levels": [
+        {
+          "id": "rag-agentico",
+          "title": "RAG agéntico",
+          "lesson": "### Lo que RAG hace fijo\n\nEn un **RAG** simple, el programa busca una vez con la pregunta tal como llegó, pega los trozos y el modelo responde. Funciona con «¿cuál es el plazo de devolución?». Falla con «¿qué cambió entre la política de 2025 y la de 2026?», que pide **dos** búsquedas y compararlas.\n\n### Darle el buscador al agente\n\nEn un **RAG agéntico**, buscar es una **herramienta**. El modelo decide:\n\n- **si** hace falta buscar,\n- **con qué palabras**, que pueden no ser las del usuario,\n- **dónde**: documentos, base de datos o web,\n- y si lo encontrado **alcanza** o hay que buscar otra vez.\n\n```python\nwhile pasos < 6:\n    r = modelo(mensajes, herramientas=[buscar, abrir])\n    if not r.llamadas:\n        return r.texto\n    mensajes += ejecutar(r.llamadas)\n    pasos += 1\nreturn \"No lo encontré en los documentos.\"\n```\n\n### Cuándo no\n\nCuesta más llamadas, más tiempo, y es más difícil de predecir. Si tus preguntas son directas y siempre van al mismo lugar, el RAG simple es mejor. Empieza por ese.\n\n### Lo que no cambia\n\nLa respuesta **cita** de dónde salió, y si no está en los documentos, lo dice. Y el agente solo busca donde **esa persona** puede leer.\n\n> El tope de pasos no es un detalle: sin él, una pregunta sin respuesta busca para siempre.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "q",
+                "label": "«¿Qué cambió en 2026?»",
+                "x": 0.8,
+                "y": 0,
+                "w": 2.4
+              },
+              {
+                "id": "m",
+                "label": "agente",
+                "x": 1.3,
+                "y": 1.4,
+                "w": 1.4
+              },
+              {
+                "id": "b",
+                "label": "buscar",
+                "x": 0,
+                "y": 2.8,
+                "w": 1.4
+              },
+              {
+                "id": "d",
+                "label": "documentos",
+                "x": 2.6,
+                "y": 2.8,
+                "w": 1.4
+              },
+              {
+                "id": "n",
+                "label": "",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "edges": [
+              {
+                "from": "q",
+                "to": "m"
+              },
+              {
+                "from": "m",
+                "to": "b",
+                "id": "a"
+              },
+              {
+                "from": "b",
+                "to": "d",
+                "id": "c"
+              },
+              {
+                "from": "d",
+                "to": "m",
+                "id": "e"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "q",
+                  "m"
+                ],
+                "say": "Una búsqueda con esa frase no trae nada útil."
+              },
+              {
+                "set": {
+                  "n": "2025: 30 días"
+                },
+                "on": [
+                  "b",
+                  "a"
+                ],
+                "send": [
+                  {
+                    "from": "b",
+                    "to": "d",
+                    "label": "política 2025"
+                  }
+                ],
+                "say": "Primera búsqueda, con sus propias palabras."
+              },
+              {
+                "set": {
+                  "n": "2025: 30 días · 2026: 10 días"
+                },
+                "on": [
+                  "b"
+                ],
+                "send": [
+                  {
+                    "from": "b",
+                    "to": "d",
+                    "label": "política 2026"
+                  }
+                ],
+                "say": "Alcanza para la mitad. Busca otra vez."
+              },
+              {
+                "set": {
+                  "n": "bajó de 30 a 10 días [1][2]"
+                },
+                "good": [
+                  "m",
+                  "n"
+                ],
+                "say": "Ahora sí: compara, responde y cita los dos documentos."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué decide el modelo en un RAG agéntico que en uno simple está fijo?",
+              "explain": "La búsqueda pasa de ser un paso del programa a una herramienta del modelo.",
+              "options": [
+                "Si buscar, qué, dónde y cuántas veces",
+                "Qué documentos existen",
+                "Quién puede leer cada documento",
+                "El tamaño de su ventana de contexto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los documentos son los mismos.",
+                "2": "Eso lo decide tu programa, nunca el modelo.",
+                "3": "Depende del modelo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu asistente responde siempre preguntas directas sobre un manual. ¿Qué armas?",
+              "explain": "Es más barato, más rápido y más fácil de probar.",
+              "options": [
+                "Un RAG simple",
+                "Un RAG agéntico, por si acaso",
+                "Un agente con acceso a la web",
+                "Un modelo entrenado desde cero con el manual"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Pagas pasos que no necesitas.",
+                "2": "La respuesta está en el manual.",
+                "3": "Carísimo, y habría que repetirlo con cada cambio."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El agente buscó seis veces y no encontró nada. ¿Qué responde?",
+              "explain": "Es la respuesta correcta y es útil: la persona sabe que tiene que mirar en otra parte.",
+              "options": [
+                "Que no está en los documentos",
+                "Lo más probable, sin aclararlo",
+                "Sigue buscando sin límite",
+                "Los seis resultados que no sirven"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sería inventar con cara de verdad.",
+                "2": "Gasta sin fin.",
+                "3": "Le deja el trabajo al usuario."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la condición: si el modelo no pidió ninguna herramienta, ya tiene la respuesta.",
+              "explain": "Es la salida normal del bucle.",
+              "code": "if not ___:\n    return r.texto",
+              "answers": [
+                "r.llamadas"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este agente a veces no termina nunca. ¿Qué línea hay que cambiar?",
+              "explain": "Falta un tope. `while pasos < 6`, y sumar uno en cada vuelta.",
+              "code": [
+                "while True:",
+                "    r = modelo(mensajes, herramientas=[buscar])",
+                "    if not r.llamadas:",
+                "        return r.texto",
+                "    mensajes += ejecutar(r.llamadas)"
+              ],
+              "answer": 0,
+              "lineFeedback": {
+                "1": "La llamada lleva sus herramientas.",
+                "3": "Es la salida cuando ya hay respuesta.",
+                "4": "Agregar los resultados es lo que le permite avanzar."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo resuelve «¿quién vende más este año que el pasado?».",
+              "explain": "Dos búsquedas, porque una sola no puede responder.",
+              "lines": [
+                "decidir que faltan dos datos",
+                "buscar las ventas de este año",
+                "buscar las del año pasado",
+                "comparar",
+                "responder citando las dos fuentes"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada pregunta con lo que necesita.",
+              "explain": "El tipo de pregunta decide cuánto agente hace falta.",
+              "pairs": [
+                [
+                  "¿Cuál es el horario?",
+                  "una búsqueda"
+                ],
+                [
+                  "¿Qué cambió entre dos versiones?",
+                  "varias búsquedas y comparar"
+                ],
+                [
+                  "¿Cuántos pedidos hubo ayer?",
+                  "una consulta a la base"
+                ],
+                [
+                  "Tradúceme esta frase",
+                  "ninguna búsqueda"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "el-arnes",
+          "title": "El arnés",
+          "lesson": "### Lo que rodea al modelo\n\nEl **arnés** (*harness*) es el programa que convierte un modelo en un agente: arma el contexto, ejecuta las herramientas, pide permisos, guarda el avance y decide cuándo parar. Con el mismo modelo, un arnés mejor da resultados mejores.\n\n### Fallas típicas en trabajos largos\n\n- Quiere hacer **todo de una vez**, se queda sin contexto y deja algo a medias.\n- La sesión siguiente **adivina** en qué iba.\n- Da por **terminado** lo que nunca probó.\n\n### Lo que las evita\n\n1. **Una lista de funciones** en un archivo, todas marcadas como pendientes. Una a la vez, y solo cambia de estado al comprobarla.\n2. **Un archivo de progreso** y un **commit** por avance. Cada sesión empieza leyendo los dos.\n3. **Un comando para partir**, como `./iniciar.sh`, que levanta el proyecto.\n4. **Comprobar primero**: antes de agregar algo, revisa que lo anterior siga funcionando.\n5. **Dejar limpio**: al terminar, el código compila, las pruebas pasan y el avance está anotado.\n\n```yaml\n- funcion: \"entrar con correo y clave\"\n  comprobada: true\n- funcion: \"aplicar un cupón al carro\"\n  comprobada: false\n```\n\nSon costumbres de cualquier buen equipo que trabaja por turnos.\n\n> Cada pieza del arnés supone algo que el modelo no hace bien. Con un modelo nuevo, revisa cuáles sobran.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "p",
+                "label": "progreso.md + git",
+                "x": 0,
+                "y": 0,
+                "w": 4
+              },
+              {
+                "id": "a",
+                "label": "sesión 1",
+                "x": 0,
+                "y": 1.5,
+                "w": 1.2
+              },
+              {
+                "id": "b",
+                "label": "sesión 2",
+                "x": 1.4,
+                "y": 1.5,
+                "w": 1.2
+              },
+              {
+                "id": "c",
+                "label": "sesión 3",
+                "x": 2.8,
+                "y": 1.5,
+                "w": 1.2
+              },
+              {
+                "id": "l",
+                "label": "login: pendiente",
+                "x": 0,
+                "y": 3,
+                "shape": "cell",
+                "w": 4
+              },
+              {
+                "id": "k",
+                "label": "cupón: pendiente",
+                "x": 0,
+                "y": 3.9,
+                "shape": "cell",
+                "w": 4
+              },
+              {
+                "id": "m",
+                "label": "",
+                "x": 0,
+                "y": 5,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "edges": [
+              {
+                "from": "a",
+                "to": "p",
+                "id": "x"
+              },
+              {
+                "from": "b",
+                "to": "p",
+                "id": "y"
+              },
+              {
+                "from": "c",
+                "to": "p",
+                "id": "z"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "l",
+                  "k"
+                ],
+                "say": "La lista empieza con todo pendiente."
+              },
+              {
+                "set": {
+                  "l": "login: comprobado",
+                  "m": "commit: login"
+                },
+                "on": [
+                  "a",
+                  "x"
+                ],
+                "good": [
+                  "l"
+                ],
+                "say": "La sesión 1 hace **una** función, la prueba, anota y hace un commit."
+              },
+              {
+                "set": {
+                  "m": "sigue: cupón"
+                },
+                "on": [
+                  "b",
+                  "y"
+                ],
+                "say": "La 2 no recuerda nada, pero lee el progreso y sabe qué sigue."
+              },
+              {
+                "set": {
+                  "k": "cupón: comprobado",
+                  "m": "commit: cupón"
+                },
+                "on": [
+                  "b"
+                ],
+                "good": [
+                  "k"
+                ],
+                "say": "Primero revisa que el login siga andando. Después hace el cupón."
+              },
+              {
+                "set": {
+                  "m": "nada quedó a medias"
+                },
+                "on": [
+                  "c",
+                  "z"
+                ],
+                "say": "La 3 encuentra todo limpio y anotado."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué es el arnés de un agente?",
+              "explain": "El modelo solo genera texto. Lo demás lo pone el programa que lo rodea.",
+              "options": [
+                "El programa que rodea al modelo",
+                "El modelo ya entrenado",
+                "El prompt del usuario",
+                "Un servidor con tarjetas de video"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es lo que el arnés usa.",
+                "2": "Es una de las cosas que el arnés le entrega.",
+                "3": "Ahí corre el modelo, pero no es el arnés."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El agente intentó hacer la aplicación completa en una sesión y quedó a medias. ¿Qué cambias?",
+              "explain": "Con una función por vez, siempre hay algo terminado y comprobado.",
+              "options": [
+                "Una función a la vez, desde una lista",
+                "Le pides que se apure",
+                "Le das más herramientas",
+                "Unes todas las funciones en un encargo más detallado"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El problema no es la velocidad.",
+                "2": "Tendría más formas de quedar a medias.",
+                "3": "Seguiría siendo todo de una vez."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué cada sesión parte revisando que lo anterior funcione?",
+              "explain": "Si algo quedó roto y se construye encima, después cuesta mucho más encontrarlo.",
+              "options": [
+                "Para no construir sobre algo roto",
+                "Para gastar el contexto que sobra",
+                "Para que la bitácora quede más larga",
+                "Porque git lo exige"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El contexto se cuida.",
+                "2": "No es el fin.",
+                "3": "Git guarda lo que le des, roto o no."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el estado con que empieza cada función de la lista.",
+              "explain": "Todas pendientes: así nadie las da por hechas sin probarlas.",
+              "code": "- funcion: \"aplicar un cupón\"\n  comprobada: ___",
+              "answers": [
+                "false",
+                "False"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la rutina de cada sesión.",
+              "explain": "Ubicarse, comprobar, avanzar en una cosa y dejar limpio.",
+              "lines": [
+                "leer el progreso y los últimos commits",
+                "levantar el proyecto y probar lo que ya había",
+                "elegir una función pendiente",
+                "hacerla y comprobarla",
+                "anotar y hacer un commit"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de estas instrucciones hace que dé por terminado lo que no probó?",
+              "explain": "Se marca al **comprobarla**, no al escribirla.",
+              "code": [
+                "Toma una función pendiente.",
+                "Escribe el código.",
+                "Márcala como comprobada.",
+                "Haz un commit con lo que cambió."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Una a la vez está bien.",
+                "1": "Es el trabajo.",
+                "3": "Un commit por avance está bien."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada falla con la pieza que la evita.",
+              "explain": "Cada pieza existe porque algo falló antes.",
+              "pairs": [
+                [
+                  "adivina en qué iba",
+                  "archivo de progreso"
+                ],
+                [
+                  "hace todo de una vez",
+                  "lista de funciones"
+                ],
+                [
+                  "pierde diez minutos en partir",
+                  "un comando que levanta el proyecto"
+                ],
+                [
+                  "no puede volver atrás",
+                  "un commit por avance"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "verificar-y-medir",
+          "title": "Verificar y medir",
+          "lesson": "### Que se dé cuenta solo\n\nLa mejora más grande de un arnés es una **comprobación** que el agente pueda correr. De más barata a más cara:\n\n1. Tipos y estilo: segundos.\n2. Pruebas unitarias.\n3. **De punta a punta**: abrir la aplicación en un navegador y usarla como una persona.\n4. Otro modelo que revisa con una pauta.\n5. Una persona.\n\nUn agente puede tener las pruebas unitarias en verde y un botón que no hace nada. Para una web, dale un navegador.\n\n### Barreras en el código\n\nLo obligatorio no se pide en el prompt: lo impone el arnés.\n\n```python\ndef ejecutar(orden):\n    if orden.toca(\"produccion\") and not aprobada(orden):\n        return \"Bloqueado: necesita aprobación.\"\n    return correr(orden)\n```\n\nEl mensaje vuelve al modelo, que así puede tomar otro camino.\n\n### Medir\n\nCambiar una línea del prompt puede arreglar un caso y romper tres. Junta entre 20 y 50 **tareas reales** con su criterio, córrelas con cada cambio y compara. Como el modelo varía, repite cada una **varias veces**.\n\nMira también los **registros**: qué herramienta usó, dónde se enredó, cuánto costó.\n\n> «Se ve mejor» no es un resultado. «Pasó de 31 a 38 de 50» sí.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "npm run tipos && npm test",
+                "out": "42 passed",
+                "say": "Todo verde. ¿Está listo?"
+              },
+              {
+                "cmd": "node probar_carro.mjs",
+                "out": "abrir /carro\nclic en «Aplicar cupón»\nesperado: $900 · visto: $1000",
+                "say": "En el navegador, el botón no hace nada. La prueba unitaria no lo veía."
+              },
+              {
+                "cmd": "git diff --stat",
+                "out": "carro.tsx | 3 ++-",
+                "say": "El agente lee el error y conecta el botón."
+              },
+              {
+                "cmd": "node probar_carro.mjs",
+                "out": "esperado: $900 · visto: $900\nOK",
+                "say": "Ahora sí está comprobado, como lo usaría una persona."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Las pruebas unitarias pasan y el botón «Pagar» no responde. ¿Qué comprobación faltaba?",
+              "explain": "Prueba el recorrido completo, con la pantalla incluida.",
+              "options": [
+                "Una de punta a punta, en el navegador",
+                "Más pruebas unitarias de la suma",
+                "Un revisor de estilo",
+                "Preguntarle al agente si lo probó"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La suma ya está bien.",
+                "2": "El código puede ser muy prolijo y no estar conectado.",
+                "3": "No comprueba nada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Nadie debe borrar datos de producción sin aprobación. ¿Dónde va esa regla?",
+              "explain": "El código que ejecuta las órdenes la hace cumplir siempre.",
+              "options": [
+                "En el arnés, antes de ejecutar",
+                "En el prompt, al comienzo",
+                "En el prompt, al final y con mayúsculas",
+                "En la documentación del equipo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es un pedido: puede fallar.",
+                "2": "Sigue siendo un pedido.",
+                "3": "El agente quizá ni la lea."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Cambiaste el prompt y un caso que fallaba ahora pasa. ¿Lo publicas?",
+              "explain": "Pudo empeorar en otros casos, o haber pasado por azar.",
+              "options": [
+                "Antes, corres todas las tareas varias veces",
+                "Sí: se arregló",
+                "No: los prompts no se tocan",
+                "Sí, si se lee mejor"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Miraste un solo caso, una sola vez.",
+                "2": "Se tocan, pero midiendo.",
+                "3": "Cómo se lee no dice cómo rinde."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Tu agente resolvió 38 de 50 tareas. ¿Qué porcentaje es?",
+              "explain": "38 / 50 = 0,76.",
+              "answers": [
+                "76",
+                "76 %",
+                "76%"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "La barrera no bloquea nada: ejecuta aunque no esté aprobada. Arregla la condición.",
+              "explain": "Hay que bloquear cuando toca producción y **no** está aprobada.",
+              "code": [
+                "def ejecutar(orden):",
+                "    if orden.toca(\"produccion\") and aprobada(orden):",
+                "        return \"Bloqueado: necesita aprobación.\"",
+                "    return correr(orden)"
+              ],
+              "answer": 1,
+              "answers": [
+                "if orden.toca(\"produccion\") and not aprobada(orden):"
+              ],
+              "lineFeedback": {
+                "2": "El mensaje es claro y el modelo puede leerlo.",
+                "3": "Ejecutar lo que pasó la barrera está bien."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las comprobaciones, de la más barata a la más cara.",
+              "explain": "Las baratas se corren en cada cambio; las caras, al final.",
+              "lines": [
+                "tipos y estilo",
+                "pruebas unitarias",
+                "un recorrido en el navegador",
+                "una persona que lo revisa"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada herramienta de medición con lo que responde.",
+              "explain": "Se necesitan las cuatro para saber si vas mejorando.",
+              "pairs": [
+                [
+                  "conjunto de tareas",
+                  "¿rinde mejor que antes?"
+                ],
+                [
+                  "repetir cada tarea",
+                  "¿fue suerte?"
+                ],
+                [
+                  "registros",
+                  "¿dónde se enredó?"
+                ],
+                [
+                  "costo por tarea",
+                  "¿vale lo que cuesta?"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-rag-y-arnes",
+          "title": "Jefe: RAG agéntico y arnés",
+          "lesson": "### Repaso\n\n- **RAG simple**: el programa busca una vez. **Agéntico**: el modelo decide si buscar, qué, dónde y cuántas veces, con un tope.\n- La respuesta cita su fuente. Si no está, lo dice. Los permisos los aplica tu programa.\n- El **arnés** rodea al modelo: contexto, herramientas, permisos, avance y término.\n- Una función a la vez, con su estado, un archivo de progreso y un commit.\n- Se marca como lista al **comprobarla**, de punta a punta.\n- Lo obligatorio lo impone el código, no el prompt.\n- Se mide con tareas reales, varias veces.\n\n```python\nwhile quedan(funciones):\n    f = siguiente(funciones)\n    sesion(f, leer(\"progreso.md\"))\n    if comprobar(f):\n        marcar(f)\n        commit(f)\n```\n\nFíjate en quién decide que algo está listo: `comprobar`, y no el modelo.\n\n### Empieza simple\n\nUna llamada con buen contexto resuelve más de lo que parece. Agrega un bucle cuando haga falta más de un paso, y subagentes cuando uno solo no alcance. Cada pieza que sumas también falla, cuesta y hay que cuidarla.\n\n> El mejor arnés es el más chico que pasa tus pruebas.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "buscar es una herramienta",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "un tope de pasos",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "una función, una prueba, un commit",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "la barrera va en el código",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "38 de 50",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "El modelo decide cuándo y con qué palabras."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "O una pregunta sin respuesta no termina."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "La sesión siguiente parte de algo firme."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "El prompt pide; el arnés impide."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "Un número, no una impresión."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un usuario pregunta por sueldos y el agente encuentra un documento que esa persona no puede ver. ¿Dónde estuvo la falla?",
+              "explain": "La búsqueda debe filtrar por la persona **antes** de que el modelo vea algo.",
+              "options": [
+                "En el buscador, que no filtró por permisos",
+                "En el modelo, que debió callarse",
+                "En el usuario, por preguntar",
+                "En la ventana de contexto, que era muy grande"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Lo que entra al contexto ya se puede filtrar.",
+                "2": "Preguntar no es una falla.",
+                "3": "El tamaño no tiene que ver."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Llega un modelo nuevo, mucho mejor. ¿Qué haces con tu arnés?",
+              "explain": "Hay piezas que compensaban algo que el modelo nuevo ya hace bien.",
+              "options": [
+                "Medir otra vez y quitar lo que sobre",
+                "Dejarlo igual: ya funciona",
+                "Botarlo entero",
+                "Agregar más reglas, para controlarlo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Quizá frena al modelo nuevo.",
+                "2": "Los permisos y las comprobaciones siguen haciendo falta.",
+                "3": "Sin medir no sabes si ayudan."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Quién decide que una función está lista?",
+              "explain": "El modelo tiende a dar por hecho lo que escribió.",
+              "options": [
+                "Una comprobación que se ejecuta",
+                "El modelo, cuando lo dice",
+                "El número de líneas escritas",
+                "El tiempo que tomó"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es la falla más común.",
+                "2": "No mide si funciona.",
+                "3": "Tampoco."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: solo se marca la función si pasa la revisión.",
+              "explain": "La decisión la toma el arnés con un resultado, no con una opinión.",
+              "code": "sesion(f)\nif ___(f):\n    marcar(f)",
+              "answers": [
+                "comprobar"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama, en inglés, el programa que rodea al modelo y lo convierte en agente?",
+              "explain": "De ahí *harness engineering*.",
+              "answers": [
+                "harness",
+                "agent harness"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de este bucle deja el trabajo sin punto de retorno?",
+              "explain": "El commit va por función. Con uno solo al final, un error en la quinta arrastra a las otras cuatro.",
+              "code": [
+                "for f in pendientes:",
+                "    sesion(f)",
+                "    if comprobar(f): marcar(f)",
+                "commit(\"todo listo\")"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Una a la vez.",
+                "1": "Una sesión por función.",
+                "2": "Se marca solo lo comprobado."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo agregas complejidad, solo si la anterior no alcanza.",
+              "explain": "Cada escalón cuesta más y es más difícil de predecir.",
+              "lines": [
+                "una llamada con buen contexto",
+                "una búsqueda antes de la llamada",
+                "un agente con herramientas",
+                "varios agentes que se reparten el trabajo"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada disciplina con lo que cuida.",
+              "explain": "Las cuatro son capas de lo mismo: qué decirle, qué mostrarle, cómo busca y qué lo rodea.",
+              "pairs": [
+                [
+                  "ingeniería de prompts",
+                  "las palabras de un pedido"
+                ],
+                [
+                  "ingeniería de contexto",
+                  "lo que ve en cada paso"
+                ],
+                [
+                  "RAG agéntico",
+                  "busca cuando lo decide"
+                ],
+                [
+                  "ingeniería del arnés",
+                  "el programa que lo rodea"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

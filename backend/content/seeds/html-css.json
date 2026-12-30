@@ -1,0 +1,1578 @@
+{
+  "id": "html-css",
+  "name": "HTML y CSS",
+  "glyph": "H5",
+  "color": "#e34f26",
+  "tagline": "La página desde cero: etiquetas con significado, formularios, y el CSS que la acomoda.",
+  "syntax": "javascript",
+  "area": "languages",
+  "worlds": [
+    {
+      "id": "html",
+      "title": "HTML",
+      "description": "Etiquetas, enlaces, imágenes y formularios.",
+      "levels": [
+        {
+          "id": "etiquetas",
+          "title": "Etiquetas y estructura",
+          "lesson": "### Una página es un árbol\n\nHTML describe **qué es** cada parte del texto. Una **etiqueta** abre, otra cierra, y lo que queda adentro es su contenido:\n\n```jsx\n<!doctype html>\n<html lang=\"es\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <title>Panadería Sol</title>\n  </head>\n  <body>\n    <h1>Panadería Sol</h1>\n    <p>Pan <strong>recién</strong> hecho.</p>\n  </body>\n</html>\n```\n\n- `<head>` lleva datos **sobre** la página: el título de la pestaña y la codificación. No se ve en ella.\n- `<body>` lleva lo que se ve.\n- `lang=\"es\"` es un **atributo**: un dato extra de la etiqueta. Este le dice al lector de pantalla en qué idioma leer.\n\n### Títulos y listas\n\n`<h1>` es el título principal y `<h2>` a `<h6>`, los subtítulos, sin saltarse niveles. Una lista con viñetas es `<ul>` y una numerada, `<ol>`; cada elemento es un `<li>`.\n\n### Se cierran en orden\n\nLo último que se abre es lo primero que se cierra: `<p><em>hola</em></p>`. El navegador no se queja si te equivocas: **adivina**, y a veces adivina mal.\n\n> Elige la etiqueta por lo que el texto **es**, no por cómo se ve. Para el aspecto está CSS.",
+          "demo": {
+            "kind": "code",
+            "code": "<h1>Panadería Sol</h1>\n<p>Pan <strong>fresco</strong>.</p>\n<ul>\n  <li>Marraqueta</li>\n  <li>Hallulla</li>\n</ul>",
+            "steps": [
+              {
+                "line": 1,
+                "out": "Panadería Sol",
+                "say": "`<h1>` abre y `</h1>` cierra: es el título principal."
+              },
+              {
+                "line": 2,
+                "hi": "<p>",
+                "out": "Pan fresco.",
+                "say": "`<p>` es un párrafo."
+              },
+              {
+                "line": 2,
+                "hi": "<strong>fresco</strong>",
+                "say": "`<strong>` va adentro del párrafo y se cierra antes que él."
+              },
+              {
+                "line": 3,
+                "say": "`<ul>` abre una lista sin números."
+              },
+              {
+                "line": 4,
+                "out": "• Marraqueta",
+                "say": "Cada elemento es un `<li>`: el navegador le pone la viñeta."
+              },
+              {
+                "line": 5,
+                "out": "• Hallulla",
+                "say": "Otro `<li>`, otra viñeta."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Dónde va el `<title>` de la página?",
+              "explain": "En `<head>`: es un dato sobre la página. Se ve en la pestaña y en los buscadores, no en el contenido.",
+              "options": [
+                "En head",
+                "En body",
+                "En h1",
+                "Antes del doctype"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En `<body>` va lo que se ve en la página.",
+                "2": "`<h1>` es el título visible; `<title>`, el de la pestaña.",
+                "3": "El `<!doctype html>` va siempre primero."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué etiqueta es una lista numerada?",
+              "explain": "`<ol>` viene de *ordered list*: el orden importa y el navegador pone los números.",
+              "options": [
+                "ol",
+                "ul",
+                "li",
+                "nl"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`<ul>` es la lista sin orden, con viñetas.",
+                "2": "`<li>` es un elemento de la lista, no la lista.",
+                "3": "Esa etiqueta no existe."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres un texto grande en medio de un párrafo, que no es un título. ¿Usas `<h2>`?",
+              "explain": "`<h2>` dice «aquí empieza una sección». Un lector de pantalla la anunciaría así. El tamaño se cambia con CSS.",
+              "options": [
+                "No: el tamaño es trabajo de CSS",
+                "Sí: es la forma más corta de agrandar texto",
+                "Sí, si no hay otro h2 en la página",
+                "No: h2 es solo para menús"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Agranda, pero le miente a quien navega por títulos.",
+                "2": "La cantidad no cambia lo que significa.",
+                "3": "`<h2>` es un subtítulo de sección, en cualquier parte."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el atributo que dice que la página está en español.",
+              "explain": "`lang` le dice al lector de pantalla y al traductor en qué idioma está el texto.",
+              "code": "<html ___=\"es\">",
+              "answers": [
+                "lang"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el cierre que falta.",
+              "explain": "Se cierra primero lo último que se abrió: `<em>` va dentro de `<p>`, así que `</em>` va antes de `</p>`.",
+              "code": "<p>Es <em>muy</em> rico y <em>barato___</p>",
+              "answers": [
+                "</em>"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las líneas de una lista con dos panes, primero la marraqueta.",
+              "explain": "`<ul>` envuelve a los `<li>`, y se cierra al final.",
+              "lines": [
+                "<ul>",
+                "  <li>Marraqueta</li>",
+                "  <li>Hallulla</li>",
+                "</ul>"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea tiene las etiquetas mal cerradas?",
+              "explain": "`<strong>` se abrió dentro de `<p>`, así que se cierra antes: `</strong></p>`.",
+              "code": [
+                "<h1>Horario</h1>",
+                "<p>Lunes a viernes</p>",
+                "<p>Sábado <strong>cerrado</p></strong>",
+                "<p>Domingo de 9 a 13</p>"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "El título abre y cierra bien.",
+                "1": "Un párrafo simple, bien cerrado.",
+                "3": "También está bien."
+              }
+            }
+          ]
+        },
+        {
+          "id": "enlaces-e-imagenes",
+          "title": "Enlaces e imágenes",
+          "lesson": "### Enlaces\n\n`<a>` lleva a otra parte, y `href` dice adónde:\n\n```jsx\n<a href=\"https://ejemplo.com\">Otro sitio</a>\n<a href=\"/precios\">Otra página de este sitio</a>\n<a href=\"#horario\">Una parte de esta página</a>\n```\n\n`#horario` salta al elemento que tenga `id=\"horario\"`. Un `id` no se repite en la página.\n\nEl texto del enlace tiene que entenderse **solo**: quien usa un lector de pantalla puede recorrer únicamente los enlaces, y «haz clic aquí» no dice nada.\n\n### Imágenes\n\n```jsx\n<img src=\"/pan.jpg\" alt=\"Marraquetas recién horneadas\"\n     width=\"600\" height=\"400\" />\n```\n\n- `src` es el archivo.\n- `alt` es el texto que la **reemplaza**: lo lee el lector de pantalla y se ve si la imagen no carga. Si es solo un adorno, va vacío: `alt=\"\"`.\n- `width` y `height` le reservan el lugar, y la página no salta cuando la imagen llega.\n\n`<img>` no tiene contenido, así que no se cierra con otra etiqueta.\n\n### Rutas\n\n`/pan.jpg` parte de la raíz del sitio. `pan.jpg` parte de la carpeta de la página actual, y se rompe si la página cambia de lugar.\n\n> Omitir `alt` no es lo mismo que dejarlo vacío: sin él, algunos lectores leen el nombre del archivo.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "p",
+                "label": "/precios",
+                "x": 0,
+                "y": 0.4,
+                "w": 1.4
+              },
+              {
+                "id": "h",
+                "label": "inicio",
+                "x": 2.4,
+                "y": 0.4,
+                "w": 1.4
+              },
+              {
+                "id": "id",
+                "label": "id=\"horario\"",
+                "x": 2.4,
+                "y": 1.8,
+                "shape": "cell",
+                "w": 1.4
+              },
+              {
+                "id": "i",
+                "label": "pan.jpg",
+                "x": 0,
+                "y": 3.2,
+                "w": 1.4
+              },
+              {
+                "id": "alt",
+                "label": "alt: Marraquetas recién horneadas",
+                "x": 0,
+                "y": 4.6,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "h",
+                "to": "p",
+                "label": "/precios"
+              },
+              {
+                "from": "h",
+                "to": "id",
+                "label": "#horario"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "p",
+                  "h"
+                ],
+                "say": "`href=\"/precios\"` lleva a otra página del mismo sitio."
+              },
+              {
+                "on": [
+                  "id"
+                ],
+                "say": "`href=\"#horario\"` salta dentro de la página, al elemento con ese `id`."
+              },
+              {
+                "on": [
+                  "i"
+                ],
+                "say": "`<img src=\"/pan.jpg\">` pide el archivo de la imagen."
+              },
+              {
+                "show": [
+                  "alt"
+                ],
+                "on": [
+                  "alt"
+                ],
+                "bad": [
+                  "i"
+                ],
+                "say": "Si no carga, o si alguien no la ve, queda su `alt`."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Para qué sirve `alt` en una imagen?",
+              "explain": "Es el texto que la reemplaza: lo lee un lector de pantalla y aparece si la imagen no carga.",
+              "options": [
+                "Describe la imagen a quien no la ve",
+                "Pone un título al pasar el mouse",
+                "Elige otro archivo si el primero no está disponible",
+                "Alinea la imagen"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso lo hace el atributo `title`.",
+                "2": "Para eso está `<picture>`, con varias fuentes.",
+                "3": "El lugar se decide con CSS."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace `<a href=\"#contacto\">`?",
+              "explain": "El `#` nombra una parte de la misma página: el elemento con `id=\"contacto\"`.",
+              "options": [
+                "Salta a id=\"contacto\" en esta página",
+                "Abre la página /contacto",
+                "Busca la palabra «contacto» en todo el texto",
+                "Abre un correo nuevo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Para eso sería `href=\"/contacto\"`.",
+                "2": "Busca un `id`, no una palabra.",
+                "3": "Eso es `href=\"mailto:…\"`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál es el mejor texto para un enlace a la lista de precios?",
+              "explain": "Se entiende sin leer lo que lo rodea, que es como lo oye quien recorre los enlaces de la página.",
+              "options": [
+                "Lista de precios",
+                "Haz clic aquí",
+                "Más",
+                "https://ejemplo.com/precios?v=2"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Fuera de contexto no dice adónde lleva.",
+                "2": "No dice más de qué.",
+                "3": "Un lector de pantalla leería la dirección completa."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una línea es solo un adorno. Completa su texto alternativo.",
+              "explain": "Vacío, `alt=\"\"`, le dice al lector de pantalla que la salte. Sin el atributo, podría leer el nombre del archivo.",
+              "hint": "Tiene que estar, pero no decir nada.",
+              "code": "<img src=\"/linea.svg\" alt=___ />",
+              "answers": [
+                "\"\"",
+                "''"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el atributo que dice adónde lleva el enlace.",
+              "explain": "`href` (*hypertext reference*) es la dirección. Sin él, `<a>` no es un enlace y no se llega con el teclado.",
+              "code": "<a ___=\"/pan\">Nuestros panes</a>",
+              "answers": [
+                "href"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "El enlace tiene que saltar al horario de esta misma página, pero intenta abrir otra. Arregla la línea.",
+              "explain": "Sin `#`, `horario` es la ruta de una página. Con `#horario`, es el elemento que tiene ese `id`.",
+              "code": [
+                "<nav>",
+                "  <a href=\"horario\">Horario</a>",
+                "</nav>",
+                "<h2 id=\"horario\">Horario</h2>"
+              ],
+              "answer": 1,
+              "answers": [
+                "<a href=\"#horario\">Horario</a>",
+                "<a href='#horario'>Horario</a>",
+                "<a href=#horario>Horario</a>"
+              ],
+              "lineFeedback": {
+                "0": "`<nav>` solo agrupa los enlaces.",
+                "3": "El `id` está bien: es el destino."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada dirección con lo que hace el enlace.",
+              "explain": "La barra inicial parte de la raíz del sitio, el `#` se queda en la página y `mailto:` abre el correo.",
+              "pairs": [
+                [
+                  "/precios",
+                  "otra página del sitio"
+                ],
+                [
+                  "#precios",
+                  "otra parte de la página"
+                ],
+                [
+                  "https://otro.cl",
+                  "otro sitio"
+                ],
+                [
+                  "mailto:a@b.cl",
+                  "un correo nuevo"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "formularios",
+          "title": "Formularios",
+          "lesson": "### Pedir datos\n\n```jsx\n<form action=\"/pedidos\" method=\"post\">\n  <label for=\"correo\">Correo</label>\n  <input id=\"correo\" name=\"correo\" type=\"email\" required />\n  <button>Pedir</button>\n</form>\n```\n\n- `<label>` dice qué se pide. Su `for` apunta al `id` del campo: así, tocar el texto enfoca el campo, y el lector de pantalla lo anuncia.\n- `name` es el nombre con que el dato **viaja** al servidor. Un campo sin `name` no se envía.\n- `type` elige el teclado del teléfono y lo que se acepta: `email`, `number`, `date`, `password`.\n- `required` no deja enviar si está vacío.\n\n### GET o POST\n\nCon `method=\"get\"` los datos van en la dirección (`/buscar?q=pan`): bien para una búsqueda, que se puede compartir. Con `post` van en el cuerpo: es lo que corresponde cuando algo **cambia**, como un pedido.\n\n### El botón\n\nDentro de un formulario, un `<button>` **envía** aunque no se lo pidas. Si es para otra cosa, lleva `type=\"button\"`.\n\n> La validación del navegador ayuda a quien se equivoca, pero cualquiera puede saltársela. El servidor valida siempre, otra vez.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "l",
+                "label": "label for=\"correo\"",
+                "x": 0,
+                "y": 0.2,
+                "w": 2
+              },
+              {
+                "id": "i",
+                "label": "input id=\"correo\" name=\"correo\"",
+                "x": 0,
+                "y": 1.5,
+                "w": 3
+              },
+              {
+                "id": "b",
+                "label": "button",
+                "x": 0,
+                "y": 2.8,
+                "w": 1.4
+              },
+              {
+                "id": "s",
+                "label": "servidor",
+                "x": 2.6,
+                "y": 4.2,
+                "w": 1.4
+              }
+            ],
+            "edges": [
+              {
+                "from": "l",
+                "to": "i",
+                "label": "for → id"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "l",
+                  "i"
+                ],
+                "say": "El `for` de la etiqueta apunta al `id` del campo: quedan unidos."
+              },
+              {
+                "on": [
+                  "b"
+                ],
+                "bad": [
+                  "i"
+                ],
+                "say": "Escribes `ana` y aprietas el botón: `type=\"email\"` lo rechaza antes de enviar."
+              },
+              {
+                "good": [
+                  "i"
+                ],
+                "say": "Con `ana@sol.cl` pasa."
+              },
+              {
+                "on": [
+                  "s"
+                ],
+                "send": [
+                  {
+                    "from": "b",
+                    "to": "s",
+                    "label": "correo=…"
+                  }
+                ],
+                "say": "El dato viaja con su `name`: `correo=ana@sol.cl`."
+              },
+              {
+                "good": [
+                  "s"
+                ],
+                "say": "El servidor lo valida otra vez: no puede confiar en el navegador."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un campo se ve bien, pero su dato nunca llega al servidor. ¿Qué le falta?",
+              "explain": "El dato viaja como `name=valor`. Sin `name`, el navegador no lo incluye.",
+              "options": [
+                "name",
+                "id",
+                "required",
+                "placeholder"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El `id` sirve para la etiqueta y el CSS, no para el envío.",
+                "2": "Obliga a llenarlo, pero no cambia si se envía.",
+                "3": "Es solo el texto gris de ejemplo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué método corresponde a un formulario que crea un pedido?",
+              "explain": "Crear un pedido cambia algo en el servidor, y eso va por POST. Con GET, recargar o compartir la dirección podría repetirlo.",
+              "options": [
+                "post",
+                "get",
+                "put",
+                "send"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es para leer, como una búsqueda: los datos quedan en la dirección.",
+                "2": "Un formulario HTML solo envía con GET o POST.",
+                "3": "Ese método no existe."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Dentro de un formulario pones un `<button>` para mostrar la clave, y al apretarlo se envía todo. ¿Por qué?",
+              "explain": "En un formulario, el tipo de un botón es `submit` si no dices otra cosa. Con `type=\"button\"` no envía.",
+              "options": [
+                "Por omisión, un botón envía",
+                "Falta el atributo action",
+                "El label está mal puesto",
+                "Todo clic dentro de un formulario lo envía"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin `action` se envía igual, a la misma página.",
+                "2": "La etiqueta no envía formularios.",
+                "3": "Solo los botones de envío y la tecla Enter en un campo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la etiqueta quede unida al campo.",
+              "explain": "`for` lleva el `id` del campo, no su `name`.",
+              "code": "<label for=\"___\">Teléfono</label>\n<input id=\"tel\" name=\"telefono\" type=\"tel\" />",
+              "answers": [
+                "tel"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué valor de `type` esconde lo que se escribe?",
+              "explain": "`type=\"password\"` muestra puntos. Solo lo esconde en la pantalla: para que viaje cifrado hace falta HTTPS.",
+              "code": "<input name=\"clave\" type=\"___\" />",
+              "answers": [
+                "password"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El formulario se envía, pero la dirección no llega. ¿Qué línea tiene el error?",
+              "explain": "Ese campo no tiene `name`, así que el navegador no lo incluye en el envío.",
+              "code": [
+                "<form action=\"/pedidos\" method=\"post\">",
+                "  <input name=\"nombre\" />",
+                "  <input id=\"direccion\" />",
+                "  <button>Enviar</button>",
+                "</form>"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "El destino y el método están bien.",
+                "1": "Este tiene `name`: sí llega.",
+                "3": "Un botón sin tipo envía el formulario."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena un formulario de búsqueda: primero la etiqueta, después el campo y al final el botón.",
+              "explain": "La etiqueta va antes del campo que nombra, y el botón cierra el recorrido del teclado.",
+              "lines": [
+                "<form action=\"/buscar\">",
+                "  <label for=\"q\">Buscar</label>",
+                "  <input id=\"q\" name=\"q\" />",
+                "  <button>Ir</button>",
+                "</form>"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-html",
+          "title": "Jefe: HTML",
+          "lesson": "### Repaso\n\n- `<head>` lleva datos sobre la página y `<body>`, lo que se ve. `lang` dice el idioma.\n- Las etiquetas se cierran en orden inverso al que se abrieron.\n- **Títulos** de `<h1>` a `<h6>` según la estructura, no según el tamaño.\n- **Enlaces**: `/ruta` va a otra página del sitio y `#id`, a una parte de esta. El texto se entiende solo.\n- **Imágenes**: siempre con `alt`, y vacío si son un adorno.\n- **Formularios**: `<label for>` une con el `id`, y `name` es lo que viaja. POST si algo cambia.\n\n```jsx\n<main>\n  <h1>Reservas</h1>\n  <form action=\"/reservas\" method=\"post\">\n    <label for=\"dia\">Día</label>\n    <input id=\"dia\" name=\"dia\" type=\"date\" required />\n    <button>Reservar</button>\n  </form>\n</main>\n```\n\n`<main>` es el contenido principal: hay uno por página. Junto con `<nav>`, `<header>` y `<footer>`, dice qué es cada zona, y un lector de pantalla puede saltar directo a ella.\n\n> Una prueba rápida: recorre tu página solo con [[Tab]] y [[Enter]]. Si algo no se alcanza, falta la etiqueta correcta.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "head: datos · body: lo que se ve",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "h1 › h2 › h3",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "a href · #id · /ruta",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "img alt=\"…\"",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "label for → input id, name",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "La página tiene dos partes, y solo `<body>` se ve."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "Los títulos arman el índice de la página."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "Un enlace dice adónde va, y su texto se entiende solo."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "`alt` reemplaza a la imagen para quien no la ve."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "`for` une la etiqueta; `name` es lo que viaja."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un botón hecho con `<div onclick>` funciona con el mouse. ¿Qué le falta frente a `<button>`?",
+              "explain": "Un `<div>` no recibe el foco con Tab, no responde a Enter y el lector de pantalla no lo anuncia como botón. `<button>` trae todo eso.",
+              "options": [
+                "Se usa con teclado y se anuncia como botón",
+                "Nada: solo cambia cómo se ve en la pantalla",
+                "Puede tener colores",
+                "Carga más rápido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El aspecto se puede igualar con CSS; el comportamiento, no gratis.",
+                "2": "Con CSS, los dos pueden tener cualquier color.",
+                "3": "La velocidad es la misma."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué etiqueta envuelve el contenido principal de la página?",
+              "explain": "`<main>` marca lo propio de esta página, sin el menú ni el pie. Hay una visible por página.",
+              "options": [
+                "main",
+                "head",
+                "header",
+                "section"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`<head>` lleva los datos de la página, no contenido.",
+                "2": "`<header>` es el encabezado: el logo, el menú.",
+                "3": "Es una sección cualquiera, y puede haber muchas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una foto del local va junto al texto que dice cómo llegar. ¿Qué `alt` conviene?",
+              "explain": "Dice lo que la foto aporta a quien no la ve: cómo reconocer el lugar.",
+              "options": [
+                "alt=\"Fachada azul, junto al banco\"",
+                "alt=\"foto\"",
+                "alt=\"IMG_2031.jpg\"",
+                "alt=\"\""
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No dice nada de lo que muestra.",
+                "2": "El nombre del archivo no describe la imagen.",
+                "3": "Vacío es para adornos, y esta foto ayuda a llegar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: el clic en «Nombre» tiene que enfocar el campo.",
+              "explain": "`for` se une con el `id` del campo.",
+              "code": "<label for=\"nom\">Nombre</label>\n<input id=\"___\" name=\"nombre\" />",
+              "answers": [
+                "nom"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que el botón no envíe el formulario.",
+              "explain": "`type=\"button\"` deja un botón sin acción propia: la pones tú con JavaScript.",
+              "code": "<button type=\"___\">Mostrar clave</button>",
+              "answers": [
+                "button"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "El campo tiene que llegar al servidor con el nombre `edad`, pero no llega. Arregla la línea.",
+              "explain": "`id` no se envía. El dato viaja con su `name`.",
+              "code": [
+                "<form action=\"/alta\" method=\"post\">",
+                "  <input type=\"number\" id=\"edad\" />",
+                "  <button>Enviar</button>",
+                "</form>"
+              ],
+              "answer": 1,
+              "answers": [
+                "<input type=\"number\" name=\"edad\" />",
+                "<input type=\"number\" id=\"edad\" name=\"edad\" />",
+                "<input type=\"number\" name=\"edad\" id=\"edad\" />",
+                "<input type=\"number\" name=\"edad\">",
+                "<input type=\"number\" id=\"edad\" name=\"edad\">",
+                "<input name=\"edad\" type=\"number\" />",
+                "<input id=\"edad\" name=\"edad\" type=\"number\" />"
+              ],
+              "lineFeedback": {
+                "0": "Va por POST a `/alta`: está bien.",
+                "2": "Este botón envía el formulario."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena una página mínima.",
+              "explain": "Primero el tipo de documento, después `<head>` con los datos y al final `<body>`.",
+              "lines": [
+                "<!doctype html>",
+                "<html lang=\"es\">",
+                "<head><title>Sol</title></head>",
+                "<body><h1>Panadería Sol</h1></body>",
+                "</html>"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada etiqueta con lo que marca.",
+              "explain": "Dicen qué es cada zona de la página, y un lector de pantalla puede saltar entre ellas.",
+              "pairs": [
+                [
+                  "nav",
+                  "los enlaces para navegar"
+                ],
+                [
+                  "main",
+                  "el contenido principal"
+                ],
+                [
+                  "footer",
+                  "el pie de la página"
+                ],
+                [
+                  "label",
+                  "el nombre de un campo"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "css",
+      "title": "CSS",
+      "description": "A quién se le aplica un estilo, cuánto mide una caja y cómo se acomoda.",
+      "levels": [
+        {
+          "id": "selectores",
+          "title": "Selectores y cascada",
+          "lesson": "### Una regla\n\n```jsx\n.precio {\n  color: green;\n  font-weight: bold;\n}\n```\n\nEl **selector** (`.precio`) dice a quién y las **declaraciones**, qué. Va en un archivo aparte, que la página pide con `<link rel=\"stylesheet\" href=\"/estilos.css\" />`.\n\n- `p`: todos los párrafos.\n- `.precio`: los que tienen `class=\"precio\"`. Se puede repetir.\n- `#total`: el que tiene `id=\"total\"`.\n- `nav a`: los enlaces que están **dentro** de un `<nav>`.\n- `a:hover`: un enlace con el mouse encima.\n\n### ¿Y si dos reglas chocan?\n\nGana la más **específica**: un `id` le gana a una clase, y una clase, a una etiqueta. Si empatan, gana la **última** que aparece. Eso es la cascada.\n\n### Lo que se hereda\n\nEl color y la letra pasan de una caja a lo que tiene dentro: pones `font-family` en `body` y vale para toda la página. Los márgenes y los bordes no se heredan.\n\n### Variables\n\n`--marca: #e34f26;` en `:root` guarda un valor, y `color: var(--marca)` lo usa.\n\n> Usa clases para casi todo. Un `id` en el CSS gana siempre, y después cuesta cambiarlo.",
+          "demo": {
+            "kind": "code",
+            "syntax": "plain",
+            "code": "p { color: gray; }\n.precio { color: green; }\n#total { color: red; }\n\n<p class=\"precio\" id=\"total\">$900</p>",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "color": "gray"
+                },
+                "say": "El párrafo es un `p`: esta regla le vale, y lo deja gris."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "color": "green"
+                },
+                "say": "También tiene la clase `precio`. Una clase le gana a una etiqueta."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "color": "red"
+                },
+                "say": "Y tiene el `id` `total`. Un `id` le gana a la clase."
+              },
+              {
+                "line": 5,
+                "out": "$900 en rojo",
+                "say": "Las tres le valen, pero gana la más específica: rojo."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué selecciona `.aviso`?",
+              "explain": "El punto nombra una clase: todos los elementos con `class=\"aviso\"`.",
+              "options": [
+                "Los elementos con class=\"aviso\"",
+                "El elemento con id=\"aviso\"",
+                "Las etiquetas <aviso>",
+                "Los archivos que terminan en .aviso"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es `#aviso`.",
+                "2": "Una etiqueta va sin punto.",
+                "3": "CSS selecciona elementos de la página, no archivos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un `<a class=\"boton\">` cumple `a { color: blue }` y `.boton { color: white }`. ¿De qué color queda?",
+              "explain": "Una clase es más específica que una etiqueta, así que gana aunque esté escrita antes.",
+              "options": [
+                "Blanco",
+                "Azul",
+                "Celeste: se mezclan",
+                "Depende de cuál esté última"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La etiqueta `a` es menos específica que la clase.",
+                "2": "No se mezclan: gana una sola.",
+                "3": "El orden solo decide cuando la especificidad empata."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Pones `font-family` y `border` en `body`. ¿Qué pasa con los párrafos?",
+              "explain": "El texto se hereda y los bordes no: si se heredaran, cada párrafo tendría su propio marco.",
+              "options": [
+                "Heredan la letra, pero no el borde",
+                "Heredan las dos cosas",
+                "No heredan nada",
+                "Heredan el borde, pero no la letra"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los bordes no se heredan.",
+                "2": "Las propiedades del texto sí pasan a lo de adentro.",
+                "3": "Es al revés."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el selector de los enlaces que están dentro de un `<nav>`.",
+              "explain": "Un espacio entre dos selectores significa «dentro de». Con coma, `nav, a`, serían los dos por separado.",
+              "code": "___ { color: white; }",
+              "answers": [
+                "nav a"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para usar la variable `--marca`.",
+              "explain": "`var()` lee una variable de CSS. Si cambias `--marca`, cambia en todas partes.",
+              "code": ":root { --marca: #e34f26; }\nh1 { color: ___; }",
+              "answers": [
+                "var(--marca)"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "El precio tiene que verse verde, pero la regla no le llega a `<b class=\"precio\">`. Arregla la línea.",
+              "explain": "Sin el punto, `precio` busca una etiqueta `<precio>`. Una clase se escribe `.precio`.",
+              "code": [
+                "b { color: black; }",
+                "precio { color: green; }"
+              ],
+              "answer": 1,
+              "answers": [
+                ".precio { color: green; }",
+                ".precio { color: green }",
+                "b.precio { color: green; }"
+              ],
+              "lineFeedback": {
+                "0": "Le vale al `<b>`, pero la clase le ganaría."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "La esclusa se abre solo con el botón verde. Hay una regla `.boton { color: red }` antes. ¿Qué selector la vence?",
+              "explain": "`#abrir` es un `id`, más específico que `.boton`.",
+              "scene": "esclusa",
+              "code": ".boton { color: red; }\n___ { color: green; }\n\n<button class=\"boton\" id=\"abrir\">",
+              "options": [
+                "#abrir",
+                "button",
+                ".abrir",
+                "*"
+              ],
+              "answer": 0,
+              "outputs": [
+                "el id gana: verde",
+                "la clase .boton gana: sigue rojo",
+                "ningún elemento tiene esa clase: sigue rojo",
+                "* no suma especificidad: sigue rojo"
+              ],
+              "feedback": {
+                "1": "Una etiqueta es menos específica que una clase, aunque vaya después.",
+                "2": "`abrir` es su `id`, no su clase: va con `#`.",
+                "3": "`*` le vale a todos, pero pierde con cualquier clase."
+              }
+            }
+          ]
+        },
+        {
+          "id": "la-caja",
+          "title": "La caja y los tamaños",
+          "lesson": "### Todo es una caja\n\nDe adentro hacia afuera: el **contenido**, el **relleno** (`padding`), el **borde** (`border`) y el **margen** (`margin`), que la separa de las demás.\n\n### El ancho que sorprende\n\nPor omisión, `width` mide **solo el contenido**. Esta caja ocupa 240 px: 200 + 20 + 20.\n\n```jsx\n.tarjeta {\n  width: 200px;\n  padding: 20px;\n}\n```\n\nPor eso casi todos los proyectos empiezan con esto, que hace que `width` cuente también el relleno y el borde:\n\n```jsx\n* { box-sizing: border-box; }\n```\n\n### Unidades\n\n- `px`: fija.\n- `rem`: según el tamaño de letra de la página, 16 px si nadie lo cambió. Crece si la persona agranda la letra.\n- `%`: según la caja que la contiene.\n- `vw` y `vh`: el 1 % del ancho y del alto de la ventana.\n\n### En bloque o en línea\n\nUn `<p>` o un `<div>` es **bloque**: ocupa todo el ancho y empieza línea. Un `<a>` o un `<span>` va **en línea**, junto al texto, y no hace caso de `width`.\n\n> Para el texto usa `rem`. Con `px`, quien necesita letra grande no la obtiene.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "m",
+                "label": "margin",
+                "x": 0,
+                "y": 0,
+                "w": 4
+              },
+              {
+                "id": "b",
+                "label": "border",
+                "x": 0.4,
+                "y": 1,
+                "w": 3.2
+              },
+              {
+                "id": "p",
+                "label": "padding: 20px",
+                "x": 0.8,
+                "y": 2,
+                "w": 2.4
+              },
+              {
+                "id": "c",
+                "label": "contenido: 200px",
+                "x": 1.2,
+                "y": 3,
+                "w": 1.6
+              },
+              {
+                "id": "t",
+                "label": "ocupa 240px",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "c"
+                ],
+                "say": "En el centro, el **contenido**: `width: 200px` mide solo esto."
+              },
+              {
+                "on": [
+                  "p"
+                ],
+                "say": "Alrededor va el relleno: 20 px por lado."
+              },
+              {
+                "on": [
+                  "b",
+                  "m"
+                ],
+                "say": "Después el borde, que aquí no hay, y afuera el margen, que separa."
+              },
+              {
+                "show": [
+                  "t"
+                ],
+                "bad": [
+                  "t"
+                ],
+                "say": "200 + 20 + 20: la caja ocupa 240 px, no 200."
+              },
+              {
+                "set": {
+                  "c": "contenido: 160px",
+                  "t": "ocupa 200px"
+                },
+                "good": [
+                  "t"
+                ],
+                "say": "Con `box-sizing: border-box`, los 200 px ya incluyen el relleno."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué separa a una caja de sus vecinas?",
+              "explain": "El margen queda por fuera del borde. El relleno está por dentro.",
+              "options": [
+                "margin",
+                "padding",
+                "border",
+                "width"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El relleno separa el contenido del borde, por dentro.",
+                "2": "Es la línea que la rodea.",
+                "3": "Es el ancho, no una separación."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con `width: 100px; padding: 10px; border: 0` y sin tocar `box-sizing`, ¿cuánto ocupa de ancho?",
+              "explain": "Por omisión `width` mide solo el contenido, y el relleno se suma a los dos lados: 100 + 10 + 10.",
+              "options": [
+                "120px",
+                "100px",
+                "110px",
+                "80px"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería con `box-sizing: border-box`.",
+                "2": "El relleno va a los dos lados.",
+                "3": "El relleno se suma; no se resta."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué conviene `rem` para el tamaño del texto?",
+              "explain": "`rem` depende del tamaño de letra de la página: si alguien lo agranda en su navegador, tu texto crece con él.",
+              "options": [
+                "Respeta la letra que eligió la persona",
+                "Se ve igual en todas las pantallas del mundo",
+                "Es el único que acepta decimales",
+                "Carga más rápido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es más bien lo que intenta `px`, y ahí está el problema.",
+                "2": "`px` también acepta decimales.",
+                "3": "La unidad no cambia la velocidad."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `width` incluya el relleno y el borde.",
+              "explain": "Con `border-box`, el ancho que escribes es el que ocupa la caja, sin contar el margen.",
+              "code": "* { box-sizing: ___; }",
+              "answers": [
+                "border-box"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "La letra de la página mide 16px. ¿Cuántos píxeles son `1.5rem`?",
+              "explain": "1.5 × 16 = 24.",
+              "answers": [
+                "24",
+                "24px",
+                "24 px"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada unidad con aquello de lo que depende.",
+              "explain": "Solo `px` no depende de nada. `rem` mira la letra de la página y `%`, la caja que la contiene.",
+              "pairs": [
+                [
+                  "px",
+                  "de nada: es fija"
+                ],
+                [
+                  "rem",
+                  "de la letra de la página"
+                ],
+                [
+                  "%",
+                  "de la caja que la contiene"
+                ],
+                [
+                  "vw",
+                  "del ancho de la ventana"
+                ]
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El enlace tiene que medir 200px de ancho, pero no cambia. ¿Qué línea hace que `width` no funcione?",
+              "explain": "Un elemento en línea no hace caso de `width`. Con `display: inline-block` o `block`, sí.",
+              "code": [
+                ".boton {",
+                "  display: inline;",
+                "  width: 200px;",
+                "  padding: 1rem;",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "El ancho está bien escrito: lo ignora el modo de la caja.",
+                "3": "El relleno funciona, y no anula el ancho."
+              }
+            }
+          ]
+        },
+        {
+          "id": "flexbox-y-grid",
+          "title": "Flexbox y Grid",
+          "lesson": "### Flexbox: en una dirección\n\n`display: flex` en el **contenedor** pone a sus hijos en fila:\n\n```jsx\n.menu {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: 1rem;\n}\n```\n\n- `justify-content` reparte a lo largo de la fila: `center`, `space-between`.\n- `align-items` alinea en la otra dirección: de arriba a abajo, si es una fila.\n- `gap` separa a los hijos, sin márgenes sueltos en las puntas.\n- `flex-direction: column` los apila, y entonces los dos ejes se cambian.\n- `flex-wrap: wrap` los deja bajar de línea si no caben.\n\n### Grid: filas y columnas\n\n```jsx\n.fotos {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 1rem;\n}\n```\n\n`1fr` es una parte del espacio libre: tres columnas iguales. Con `200px 1fr`, un menú fijo y el resto para el contenido.\n\n### Según la pantalla\n\n```jsx\n@media (min-width: 600px) {\n  .fotos { grid-template-columns: repeat(3, 1fr); }\n}\n```\n\nEsa regla vale solo desde 600 px. Se escribe primero el teléfono y se agrega lo de las pantallas grandes.\n\n> ¿Una fila o una columna? Flexbox. ¿Una cuadrícula? Grid.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "a",
+                "label": "A",
+                "x": 0,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "b",
+                "label": "B",
+                "x": 0.8,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "c",
+                "label": "C",
+                "x": 1.6,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "t",
+                "label": "display: flex",
+                "x": 0,
+                "y": 3.2,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "a",
+                  "b",
+                  "c"
+                ],
+                "say": "Con `display: flex`, los hijos quedan en fila, al comienzo."
+              },
+              {
+                "set": {
+                  "t": "justify-content: center"
+                },
+                "move": {
+                  "a": [
+                    0.8,
+                    1
+                  ],
+                  "b": [
+                    1.6,
+                    1
+                  ],
+                  "c": [
+                    2.4,
+                    1
+                  ]
+                },
+                "say": "`justify-content: center` los junta en el centro."
+              },
+              {
+                "set": {
+                  "t": "justify-content: space-between"
+                },
+                "move": {
+                  "a": [
+                    0,
+                    1
+                  ],
+                  "b": [
+                    1.6,
+                    1
+                  ],
+                  "c": [
+                    3.2,
+                    1
+                  ]
+                },
+                "say": "`space-between` manda los extremos a las puntas."
+              },
+              {
+                "set": {
+                  "t": "flex-direction: column"
+                },
+                "move": {
+                  "a": [
+                    1.6,
+                    0
+                  ],
+                  "b": [
+                    1.6,
+                    1
+                  ],
+                  "c": [
+                    1.6,
+                    2
+                  ]
+                },
+                "say": "`flex-direction: column` los apila."
+              },
+              {
+                "set": {
+                  "t": "grid-template-columns: 1fr 1fr"
+                },
+                "move": {
+                  "a": [
+                    0.8,
+                    0
+                  ],
+                  "b": [
+                    1.6,
+                    0
+                  ],
+                  "c": [
+                    0.8,
+                    1
+                  ]
+                },
+                "say": "Con Grid, dos columnas iguales: el tercero baja a la fila siguiente."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Dónde se escribe `display: flex` para poner tres botones en fila?",
+              "explain": "Se pone en el contenedor, y sus hijos directos se acomodan.",
+              "options": [
+                "En la caja que contiene los botones",
+                "En cada botón",
+                "En body, siempre",
+                "Solo en el primer botón de la fila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso acomodaría lo que hay dentro de cada botón.",
+                "2": "Solo si los botones son hijos directos de `body`.",
+                "3": "El primero no manda sobre sus hermanos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una fila de flexbox, ¿qué propiedad centra de arriba a abajo?",
+              "explain": "`align-items` trabaja en el eje que cruza la fila, que ahí es el vertical.",
+              "options": [
+                "align-items: center",
+                "justify-content: center",
+                "text-align: center",
+                "gap: center"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa centra a lo largo de la fila: de izquierda a derecha.",
+                "2": "Esa centra el texto dentro de su caja, a lo ancho.",
+                "3": "`gap` lleva una medida, no una posición."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace `grid-template-columns: 200px 1fr`?",
+              "explain": "La primera columna mide 200 px y la segunda toma todo lo que sobra.",
+              "options": [
+                "Una columna fija y otra con el resto",
+                "Dos columnas iguales de 200px",
+                "Una columna de 201 píxeles",
+                "200 columnas de una fracción cada una"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Iguales serían `1fr 1fr`.",
+                "2": "`1fr` es una parte del espacio libre, no un píxel.",
+                "3": "Eso sería `repeat(200, 1fr)`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para tener cuatro columnas iguales.",
+              "explain": "`repeat(4, 1fr)` vale por escribir `1fr` cuatro veces.",
+              "hint": "Una función que repite, con una fracción.",
+              "code": "grid-template-columns: ___;",
+              "answers": [
+                "repeat(4, 1fr)",
+                "1fr 1fr 1fr 1fr"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la propiedad que separa a los hijos 1rem entre sí.",
+              "explain": "`gap` deja espacio entre los hijos y no en las puntas. Sirve en flexbox y en grid.",
+              "code": ".menu { display: flex; ___: 1rem; }",
+              "answers": [
+                "gap"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena: una columna en el teléfono, y tres desde 600px.",
+              "explain": "Primero la regla para todas las pantallas; después, la de las anchas, que la reemplaza cuando se cumple.",
+              "lines": [
+                ".fotos { display: grid; }",
+                "@media (min-width: 600px) {",
+                "  .fotos { grid-template-columns: repeat(3, 1fr); }",
+                "}"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "El logo va a la izquierda y el menú, en la otra punta. Hoy quedan juntos al centro. Arregla la línea.",
+              "explain": "`space-between` manda el primero a una punta y el último a la otra.",
+              "code": [
+                ".barra {",
+                "  display: flex;",
+                "  justify-content: center;",
+                "  align-items: center;",
+                "}"
+              ],
+              "answer": 2,
+              "answers": [
+                "justify-content: space-between;",
+                "justify-content: space-between"
+              ],
+              "lineFeedback": {
+                "1": "Sin `flex` no habría fila que repartir.",
+                "3": "Los centra de arriba a abajo, y eso está bien."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-css",
+          "title": "Jefe: CSS",
+          "lesson": "### Repaso\n\n- **Selectores**: `p`, `.clase`, `#id`, `nav a`. Gana el más específico y, si empatan, el último.\n- El color y la letra **se heredan**; los márgenes y los bordes, no.\n- **Caja**: contenido, `padding`, `border` y `margin`. Con `box-sizing: border-box`, `width` cuenta el relleno y el borde.\n- `rem` para el texto: respeta la letra que eligió la persona.\n- **Flexbox** para una fila o una columna: `justify-content` a lo largo y `align-items` a lo ancho.\n- **Grid** para filas y columnas: `1fr` es una parte del espacio libre.\n- `@media (min-width: …)` agrega reglas desde cierto ancho.\n\n```jsx\n* { box-sizing: border-box; }\n.tarjetas {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));\n  gap: 1rem;\n}\n```\n\nEsa cuadrícula pone tantas columnas de al menos 220 px como quepan, sin ninguna `@media`.\n\n> Si algo no se ve como esperas, abre las herramientas del navegador: muestran qué reglas le llegan y cuáles quedaron tachadas.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "#id › .clase › etiqueta",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "margin · border · padding · contenido",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "box-sizing: border-box",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "flex: una fila · grid: una cuadrícula",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "@media (min-width: 600px)",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "Gana la regla más específica."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "Todo es una caja, con esas cuatro capas."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "Así, `width` es lo que la caja ocupa."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "Elige según cuántas direcciones tienes."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "Primero el teléfono; después, lo de las pantallas anchas."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Dos reglas con el mismo selector dan colores distintos. ¿Cuál gana?",
+              "explain": "Con la misma especificidad, decide el orden: la última.",
+              "options": [
+                "La última",
+                "La primera",
+                "La que tiene más líneas",
+                "Ninguna: el navegador muestra un error"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con igual especificidad, la que viene después la reemplaza.",
+                "2": "El largo de la regla no cuenta.",
+                "3": "CSS no se queja: siempre aplica una."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres centrar una caja a lo ancho y a lo alto de su contenedor. ¿Con qué?",
+              "explain": "En el contenedor: `display: flex`, `justify-content: center` y `align-items: center`, una por eje.",
+              "options": [
+                "Flexbox, con justify-content y align-items",
+                "text-align: center en la caja que quieres centrar",
+                "margin: 0",
+                "color: center"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso centra el texto de adentro, y solo a lo ancho.",
+                "2": "Quita los márgenes, pero no centra.",
+                "3": "`color` es para el color del texto."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En el teléfono la página se ve diminuta, como en un computador. ¿Qué suele faltar en `<head>`?",
+              "explain": "Sin `<meta name=\"viewport\" content=\"width=device-width\">`, el teléfono finge una pantalla ancha y encoge la página.",
+              "options": [
+                "La etiqueta meta viewport",
+                "Un segundo h1",
+                "box-sizing: border-box",
+                "El atributo lang"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los títulos no cambian la escala.",
+                "2": "Cambia cómo se mide una caja, no la escala de la página.",
+                "3": "Dice el idioma; no afecta el tamaño."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con `box-sizing: border-box`, `width: 300px` y `padding: 20px` sin borde, ¿cuántos píxeles quedan para el contenido?",
+              "explain": "El relleno se descuenta de los 300: 300 − 20 − 20 = 260.",
+              "answers": [
+                "260",
+                "260px",
+                "260 px"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: los estilos de adentro valen solo desde 900px de ancho.",
+              "explain": "`min-width: 900px` se cumple cuando la ventana mide 900 px o más.",
+              "code": "@media (___: 900px) {\n  .menu { display: flex; }\n}",
+              "answers": [
+                "min-width"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Las tres tarjetas tienen que medir lo mismo, pero la del medio sale al doble. Arregla la línea.",
+              "explain": "`2fr` toma dos partes del espacio libre. Con `1fr` en las tres, son iguales.",
+              "code": [
+                ".tarjetas {",
+                "  display: grid;",
+                "  grid-template-columns: 1fr 2fr 1fr;",
+                "  gap: 1rem;",
+                "}"
+              ],
+              "answer": 2,
+              "answers": [
+                "grid-template-columns: 1fr 1fr 1fr;",
+                "grid-template-columns: repeat(3, 1fr);",
+                "grid-template-columns: 1fr 1fr 1fr",
+                "grid-template-columns: repeat(3, 1fr)"
+              ],
+              "lineFeedback": {
+                "1": "`grid` es justo lo que arma la cuadrícula.",
+                "3": "`gap` separa las tarjetas por igual."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estos selectores del menos específico al más específico.",
+              "explain": "El universal no suma nada; después la etiqueta, la clase y el `id`.",
+              "lines": [
+                "* { color: gray; }",
+                "p { color: black; }",
+                ".precio { color: green; }",
+                "#total { color: red; }"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada propiedad con lo que cambia.",
+              "explain": "`padding` es por dentro y `margin`, por fuera. `gap` separa a los hijos de un contenedor.",
+              "pairs": [
+                [
+                  "padding",
+                  "el espacio dentro de la caja"
+                ],
+                [
+                  "margin",
+                  "el espacio fuera de la caja"
+                ],
+                [
+                  "gap",
+                  "el espacio entre los hijos"
+                ],
+                [
+                  "justify-content",
+                  "el reparto a lo largo"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

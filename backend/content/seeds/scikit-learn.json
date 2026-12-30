@@ -1,0 +1,1591 @@
+{
+  "id": "scikit-learn",
+  "name": "scikit-learn",
+  "glyph": "Sk",
+  "color": "#c2570c",
+  "tagline": "Modelos que aprenden de tablas: entrenar, evaluar sin engañarse y dejar todo en un pipeline.",
+  "syntax": "python",
+  "area": "languages",
+  "worlds": [
+    {
+      "id": "primer-modelo",
+      "title": "El primer modelo",
+      "description": "Entrenar, predecir y saber si de verdad funciona.",
+      "levels": [
+        {
+          "id": "fit-y-predict",
+          "title": "fit y predict",
+          "lesson": "### Dos métodos\n\n**scikit-learn** reúne los modelos clásicos de aprendizaje automático, y todos se usan igual:\n\n```python\nfrom sklearn.neighbors import KNeighborsClassifier\n\nmodelo = KNeighborsClassifier()\nmodelo.fit(X, y)          # aprende\nmodelo.predict(X_nuevos)  # responde\n```\n\n- `X` es una **tabla**: una fila por ejemplo, una columna por característica.\n- `y` es la **respuesta** de cada fila: una columna.\n\nPor costumbre, `X` va en mayúscula, porque es una tabla, e `y` en minúscula.\n\n### Clasificar o estimar\n\n- Si `y` es una **categoría** (spam o no), es **clasificación**: `KNeighborsClassifier`, `LogisticRegression`.\n- Si es un **número** (un precio), es **regresión**: `LinearRegression`, `KNeighborsRegressor`.\n\nOjo con el nombre: `LogisticRegression` clasifica.\n\n### La forma importa\n\n`X` tiene que tener dos dimensiones, aunque haya una sola característica:\n\n```python\nLinearRegression().fit([[1], [2], [3]], [2, 4, 6])\n```\n\nCon `[1, 2, 3]` da `Expected 2D array, got 1D array instead`. En pandas, `df[[\"metros\"]]` da una tabla y `df[\"metros\"]`, una columna suelta.\n\n### Lo aprendido\n\nQueda en atributos que terminan en guion bajo, como `modelo.coef_`. Existen solo después de `fit`.\n\n> Cambiar de modelo es cambiar **una** línea. Aprovéchalo: prueba varios.",
+          "demo": {
+            "kind": "code",
+            "code": "from sklearn.linear_model import LinearRegression\nX = [[1], [2], [3]]\ny = [2, 4, 6]\nmodelo = LinearRegression()\nmodelo.fit(X, y)\nprint(modelo.predict([[4]]))\nprint(modelo.coef_)",
+            "steps": [
+              {
+                "line": 2,
+                "vars": {
+                  "X": "(3, 1)"
+                },
+                "say": "Tres ejemplos con una característica: tres filas, una columna."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "y": "[2, 4, 6]"
+                },
+                "say": "Y la respuesta de cada uno."
+              },
+              {
+                "line": 4,
+                "say": "El modelo todavía no sabe nada."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "modelo": "entrenado"
+                },
+                "say": "Con `fit` busca la regla que mejor calza."
+              },
+              {
+                "line": 6,
+                "out": "[8.]",
+                "say": "Nunca vio el 4, y responde 8."
+              },
+              {
+                "line": 7,
+                "out": "[8.]\n[2.]",
+                "say": "Aprendió que hay que multiplicar por 2."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Quieres predecir el **precio** de una casa. ¿Qué tipo de problema es?",
+              "explain": "La respuesta es un número.",
+              "options": [
+                "Regresión",
+                "Clasificación",
+                "Agrupamiento",
+                "Ninguno: los precios no se pueden predecir"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sería si la respuesta fuera una categoría, como «cara» o «barata».",
+                "2": "Eso es cuando no hay respuestas de las que aprender.",
+                "3": "Se pueden estimar, con cierto error."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`modelo.predict(X)` da `NotFittedError`. ¿Qué falta?",
+              "explain": "Primero aprende y después responde.",
+              "options": [
+                "Llamar a fit antes",
+                "Instalar otra versión de scikit-learn",
+                "Darle más columnas a `X`",
+                "Convertir `y` a texto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El error dice que falta entrenar.",
+                "2": "Aún no llega a mirarlas.",
+                "3": "No tiene relación."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tienes `df` con las columnas `metros` y `precio`. ¿Qué le pasas como `X` para predecir el precio?",
+              "explain": "`X` tiene que ser una tabla, y no puede traer la respuesta.",
+              "options": [
+                "df[[\"metros\"]]",
+                "df[\"metros\"]",
+                "df[[\"metros\", \"precio\"]]",
+                "df[\"precio\"]"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es una columna suelta, de una dimensión.",
+                "2": "Le estarías dando la respuesta.",
+                "3": "Eso es `y`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el método que entrena.",
+              "explain": "Recibe la tabla y las respuestas.",
+              "code": "modelo.___(X, y)",
+              "answers": [
+                "fit"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿`LogisticRegression` sirve para clasificar o para estimar un número? Responde `clasificar` o `estimar`.",
+              "explain": "El nombre es histórico: predice la probabilidad de cada clase.",
+              "answers": [
+                "clasificar"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Da «Expected 2D array, got 1D array instead». Arregla la línea, con una fila por ejemplo.",
+              "explain": "Una fila por ejemplo, aunque tenga un solo valor.",
+              "code": [
+                "from sklearn.linear_model import LinearRegression",
+                "X = [30, 45, 60]",
+                "y = [900, 1300, 1800]",
+                "LinearRegression().fit(X, y)"
+              ],
+              "answer": 1,
+              "answers": [
+                "X = [[30], [45], [60]]"
+              ],
+              "lineFeedback": {
+                "0": "La importación está bien.",
+                "2": "`y` sí es de una dimensión.",
+                "3": "Aquí salta el error, pero viene de los datos."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada nombre con lo que contiene, si predices si un correo es spam.",
+              "explain": "`X` son las pistas; `y`, la respuesta.",
+              "pairs": [
+                [
+                  "una fila de X",
+                  "un correo"
+                ],
+                [
+                  "una columna de X",
+                  "una característica, como el largo"
+                ],
+                [
+                  "y",
+                  "si cada correo es spam o no"
+                ],
+                [
+                  "predict(X)",
+                  "lo que el modelo responde"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "separar",
+          "title": "Separar para evaluar",
+          "lesson": "### El examen con las respuestas\n\nSi pruebas el modelo con los mismos datos con que aprendió, puede haberlos **memorizado**. Se guarda una parte que no ve:\n\n```python\nfrom sklearn.model_selection import train_test_split\n\nX_ent, X_pru, y_ent, y_pru = train_test_split(\n    X, y, test_size=0.2, random_state=42, stratify=y)\n\nmodelo.fit(X_ent, y_ent)\nmodelo.score(X_pru, y_pru)\n```\n\n- `test_size=0.2`: aparta el 20 %.\n- `random_state`: la semilla, para repetir la misma división.\n- `stratify=y`: mantiene la proporción de cada clase en las dos partes. Para clasificación.\n\n### Sobreajuste\n\n- Árbol sin límite: 1,00 en entrenamiento y **0,91** en prueba.\n- Árbol de profundidad 3: 0,98 y **0,94**.\n\nSon datos reales de un problema médico que trae la biblioteca. El primer árbol se aprendió todo de memoria y rinde **peor** con casos nuevos. Una brecha grande entre las dos notas es la señal.\n\n### Contra qué comparar\n\nUn 63 % ¿es bueno? En ese problema, responder siempre lo más frecuente ya da 63 %:\n\n```python\nDummyClassifier().fit(X_ent, y_ent).score(X_pru, y_pru)\n```\n\n> El conjunto de prueba se usa **una vez**, al final. Si eliges el modelo mirándolo, deja de ser una prueba.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "d",
+                "label": "569 casos",
+                "x": 1.1,
+                "y": 0,
+                "w": 1.8
+              },
+              {
+                "id": "e",
+                "label": "entrenar: 455",
+                "x": 0,
+                "y": 1.4,
+                "w": 1.9
+              },
+              {
+                "id": "p",
+                "label": "probar: 114",
+                "x": 2.1,
+                "y": 1.4,
+                "w": 1.9
+              },
+              {
+                "id": "m",
+                "label": "árbol",
+                "x": 0,
+                "y": 2.8,
+                "shape": "round",
+                "w": 1.9
+              },
+              {
+                "id": "n",
+                "label": "",
+                "x": 0,
+                "y": 4.6,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "edges": [
+              {
+                "from": "d",
+                "to": "e"
+              },
+              {
+                "from": "d",
+                "to": "p"
+              },
+              {
+                "from": "e",
+                "to": "m",
+                "label": "fit"
+              },
+              {
+                "from": "p",
+                "to": "m",
+                "label": "score"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "d",
+                  "e",
+                  "p"
+                ],
+                "say": "Se apartan 114 casos que el modelo no verá."
+              },
+              {
+                "set": {
+                  "n": "fit(X_ent, y_ent)"
+                },
+                "on": [
+                  "e",
+                  "m"
+                ],
+                "say": "El árbol aprende con los otros 455."
+              },
+              {
+                "set": {
+                  "n": "entrenamiento: 1,00"
+                },
+                "on": [
+                  "e"
+                ],
+                "say": "Con lo que ya vio, perfecto. No dice nada."
+              },
+              {
+                "set": {
+                  "n": "entrenamiento: 1,00 · prueba: 0,91"
+                },
+                "on": [
+                  "p"
+                ],
+                "say": "Con casos nuevos acierta menos: esta es su nota de verdad."
+              },
+              {
+                "set": {
+                  "n": "entrenamiento: 0,98 · prueba: 0,94"
+                },
+                "good": [
+                  "p",
+                  "n"
+                ],
+                "say": "Con profundidad 3 memoriza menos y acierta más."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un modelo saca 0,99 en entrenamiento y 0,70 en prueba. ¿Qué le pasa?",
+              "explain": "La brecha entre las dos notas es la marca de quien memorizó.",
+              "options": [
+                "Está sobreajustado",
+                "Está listo para usarse",
+                "Aprendió demasiado poco",
+                "La prueba está mal calculada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con casos nuevos acierta solo 7 de cada 10.",
+                "2": "Entonces sería malo también en entrenamiento.",
+                "3": "Es la nota que importa."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El 95 % de las transacciones son legítimas. Tu modelo acierta el 95 %. ¿Es bueno?",
+              "explain": "Decir siempre «legítima» acierta lo mismo y no detecta ningún fraude.",
+              "options": [
+                "No: decir siempre «legítima» da lo mismo",
+                "Sí: 95 % es una nota muy alta",
+                "Sí, si se entrenó con muchos datos",
+                "No: debería ser 100 %"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Depende de contra qué se compara.",
+                "2": "La cantidad no cambia esa comparación.",
+                "3": "Ningún modelo útil llega siempre a eso."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Para qué sirve `stratify=y`?",
+              "explain": "Sin eso, por azar, la prueba podría quedar casi sin casos raros.",
+              "options": [
+                "Para que las dos partes tengan la misma mezcla de clases",
+                "Para ordenar los datos de menor a mayor antes de dividirlos",
+                "Para que el modelo aprenda más rápido con menos datos en cada parte",
+                "Para que la división sea la misma cada vez que se corre el programa"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al contrario, los mezcla.",
+                "2": "No cambia la velocidad.",
+                "3": "Eso lo hace `random_state`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para apartar un cuarto de los datos.",
+              "explain": "Es la proporción que va a la prueba.",
+              "code": "train_test_split(X, y, test_size=___)",
+              "answers": [
+                "0.25"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: el modelo que responde siempre lo más frecuente, para tener contra qué comparar.",
+              "explain": "Si tu modelo no le gana, no aprendió nada útil.",
+              "code": "base = ___().fit(X_ent, y_ent)",
+              "answers": [
+                "DummyClassifier"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "La nota sale perfecta, y es mentira. Arregla la línea que evalúa.",
+              "explain": "Se estaba evaluando con los mismos datos del entrenamiento.",
+              "code": [
+                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y)",
+                "modelo.fit(X_ent, y_ent)",
+                "print(modelo.score(X_ent, y_ent))"
+              ],
+              "answer": 2,
+              "answers": [
+                "print(modelo.score(X_pru, y_pru))"
+              ],
+              "lineFeedback": {
+                "0": "La división está bien.",
+                "1": "Se entrena con la parte que corresponde."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena una evaluación honesta.",
+              "explain": "Se aparta antes de entrenar, y la prueba va al final.",
+              "lines": [
+                "dividir los datos",
+                "entrenar con una parte",
+                "predecir la parte apartada",
+                "comparar con las respuestas"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "metricas",
+          "title": "Qué errores comete",
+          "lesson": "### No todos los errores cuestan igual\n\nDecirle a alguien sano que está enfermo es una molestia. Lo contrario puede ser grave. El porcentaje de aciertos (*accuracy*) los cuenta igual.\n\n### La matriz de confusión\n\n```python\nfrom sklearn.metrics import confusion_matrix, classification_report\n\ny_pred = modelo.predict(X_pru)\nconfusion_matrix(y_pru, y_pred)\n# [[41  1]\n#  [ 1 71]]\n```\n\nLas filas son la **verdad** y las columnas, lo que **dijo** el modelo. La diagonal son los aciertos.\n\n### Dos preguntas\n\n- **Precisión**: de lo que marcó, ¿cuánto era cierto?\n- **Exhaustividad** (*recall*): de lo que era cierto, ¿cuánto encontró?\n\nSuelen tironearse: marcar más cosas encuentra más y se equivoca más. El **F1** las resume en un número. `classification_report` las muestra por clase.\n\n### Mover el umbral\n\n```python\nprob = modelo.predict_proba(X_pru)[:, 1]\ny_pred = prob >= 0.2\n```\n\n`predict` marca desde 0,5. Con 0,2 se escapan menos casos, a cambio de más falsas alarmas. **Cuánto** es una decisión tuya, no del modelo.\n\n### Para números\n\n`mean_absolute_error` dice en cuánto se equivoca en promedio, en la misma unidad: «falla por 3 millones».\n\n> Elige la métrica **antes** de entrenar. Si no, vas a elegir la que te favorezca.",
+          "demo": {
+            "kind": "table",
+            "code": "confusion_matrix(y_pru, y_pred)",
+            "table": {
+              "name": "fraudes",
+              "columns": [
+                "verdad",
+                "dijo no",
+                "dijo sí"
+              ],
+              "rows": [
+                [
+                  "no era",
+                  "950",
+                  "20"
+                ],
+                [
+                  "era",
+                  "10",
+                  "20"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "rows": [
+                  1
+                ],
+                "say": "Mil compras, y 30 eran fraude. Los números son de ejemplo."
+              },
+              {
+                "rows": [
+                  0,
+                  1
+                ],
+                "say": "Acertó en 970 de 1000: 97 %. Suena muy bien."
+              },
+              {
+                "rows": [
+                  1
+                ],
+                "say": "Exhaustividad: de los 30 fraudes encontró 20. Se le escapó un tercio."
+              },
+              {
+                "cols": [
+                  2
+                ],
+                "say": "Precisión: de los 40 que marcó, 20 eran de verdad. La mitad."
+              },
+              {
+                "rows": [
+                  0,
+                  1
+                ],
+                "cols": [
+                  1,
+                  2
+                ],
+                "say": "El 97 % escondía las dos cosas."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un detector marca 10 correos como spam y 9 lo son. En total había 90. ¿Cómo está?",
+              "explain": "Precisión 9/10. Exhaustividad 9/90: encontró uno de cada diez.",
+              "options": [
+                "Preciso, pero se le escapa casi todo",
+                "Encuentra casi todo, con muchas falsas alarmas",
+                "Excelente en los dos sentidos",
+                "Malo en los dos sentidos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es al revés.",
+                "2": "Encontró 9 de 90.",
+                "3": "De lo que marca, acierta el 90 %."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Buscas una enfermedad grave que tiene tratamiento. ¿Qué te importa más?",
+              "explain": "Un caso que se escapa cuesta mucho más que repetir un examen.",
+              "options": [
+                "La exhaustividad (recall)",
+                "La precisión",
+                "El porcentaje de aciertos",
+                "La velocidad del modelo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Evita falsas alarmas, pero aquí lo grave es no detectar.",
+                "2": "Con pocos enfermos, puede ser alto sin encontrar ninguno.",
+                "3": "No es lo que está en juego."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Bajas el umbral de 0,5 a 0,2. ¿Qué pasa?",
+              "explain": "Marca más casos: encuentra más de los reales y también más falsos.",
+              "options": [
+                "Sube la exhaustividad y baja la precisión",
+                "Suben las dos",
+                "Baja la exhaustividad y sube la precisión",
+                "Nada, si no vuelves a entrenar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Casi nunca se gana en las dos a la vez.",
+                "2": "Eso pasa al **subir** el umbral.",
+                "3": "El umbral se aplica después de entrenar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Había 50 fraudes y el modelo encontró 40. ¿Cuál es su exhaustividad, en porcentaje?",
+              "explain": "40 / 50.",
+              "answers": [
+                "80",
+                "80 %",
+                "80%"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para obtener la probabilidad de cada clase, en vez de la respuesta.",
+              "explain": "Da una columna por clase, y cada fila suma 1.",
+              "code": "modelo.___(X_pru)",
+              "answers": [
+                "predict_proba"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada medida con su pregunta.",
+              "explain": "Un solo número nunca lo cuenta todo.",
+              "pairs": [
+                [
+                  "precisión",
+                  "de lo que marcó, ¿cuánto era?"
+                ],
+                [
+                  "exhaustividad",
+                  "de lo que era, ¿cuánto marcó?"
+                ],
+                [
+                  "accuracy",
+                  "¿qué parte del total acertó?"
+                ],
+                [
+                  "error absoluto medio",
+                  "¿por cuánto falla un número?"
+                ]
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este informe esconde un problema: solo el 1 % de los casos son fraude. ¿Qué línea engaña?",
+              "explain": "Con 1 % de fraudes, decir siempre «no» ya da 99 %.",
+              "code": [
+                "y_pred = modelo.predict(X_pru)",
+                "print(\"Aciertos:\", accuracy_score(y_pru, y_pred))",
+                "print(\"Encontrados:\", recall_score(y_pru, y_pred))"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Predice con los datos de prueba.",
+                "2": "Dice qué parte de los fraudes encontró: es la útil."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-primer-modelo",
+          "title": "Jefe: El primer modelo",
+          "lesson": "### Repaso\n\n- `fit(X, y)` aprende y `predict(X)` responde. `X` es una tabla; `y`, una columna.\n- Categoría: **clasificación**. Número: **regresión**.\n- `train_test_split` aparta datos que el modelo no ve. `stratify` cuida la mezcla y `random_state`, la repetición.\n- Mucho mejor en entrenamiento que en prueba: **sobreajuste**.\n- Compara siempre con un `DummyClassifier`.\n- **Precisión**: de lo que marcó, cuánto era. **Exhaustividad**: de lo que era, cuánto marcó.\n- El umbral lo eliges tú.\n\n```python\nX_ent, X_pru, y_ent, y_pru = train_test_split(\n    X, y, random_state=0, stratify=y)\nfor modelo in (DummyClassifier(), KNeighborsClassifier(),\n               DecisionTreeClassifier(max_depth=3)):\n    modelo.fit(X_ent, y_ent)\n    y_pred = modelo.predict(X_pru)\n    print(type(modelo).__name__, recall_score(y_pru, y_pred))\n```\n\nComo todos se usan igual, comparar tres modelos es un `for`.\n\n> La pregunta que decide un proyecto no es qué modelo usar. Es si los datos que tienes hoy se parecen a los que verá mañana.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "fit → predict → score",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "X: tabla · y: columna",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "1,00 y 0,91",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "contra un Dummy",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "precisión o exhaustividad",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "Todos los modelos, la misma forma."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "Una fila por ejemplo."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "Memorizó: la nota es la segunda."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "Sin comparación, un número no dice nada."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "Depende de qué error cuesta más."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Agregas la columna `fecha_de_alta` para predecir si un paciente se sanará, y el modelo acierta 100 %. ¿Qué pasó?",
+              "explain": "Ese dato solo existe cuando el paciente ya se sanó. Es una **fuga** de información.",
+              "options": [
+                "Le diste la respuesta sin querer",
+                "Encontraste el mejor modelo",
+                "Las fechas son la mejor característica para cualquier modelo",
+                "Faltan datos de prueba"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un 100 % casi siempre es una fuga.",
+                "2": "Aquí contiene el resultado.",
+                "3": "El problema está en la columna."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué conviene probar **primero** en un problema nuevo?",
+              "explain": "Da una referencia, se entiende y a veces basta.",
+              "options": [
+                "Un modelo simple, contra un Dummy",
+                "El modelo más complejo que exista",
+                "Todos los modelos, con el conjunto de prueba, y quedarse con el mejor",
+                "Ninguno, hasta juntar un millón de filas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin referencia no sabrás si vale lo que cuesta.",
+                "2": "Eliges mirando la prueba, que deja de serlo.",
+                "3": "Con mucho menos ya se aprende algo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Para predecir ventas del mes que viene, ¿cómo separas los datos?",
+              "explain": "Mezclar meses al azar dejaría que el modelo viera el futuro.",
+              "options": [
+                "Entrenar con lo viejo y probar con lo último",
+                "Al azar, como siempre",
+                "Entrenar con lo último y probar con lo viejo",
+                "Sin separar, porque hay pocos meses"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Aprendería de meses posteriores a los que predice.",
+                "2": "Es al revés de como se va a usar.",
+                "3": "No sabrías si funciona."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "De 25 casos que marcó, 20 eran ciertos. ¿Cuál es su precisión, en porcentaje?",
+              "explain": "20 / 25.",
+              "answers": [
+                "80",
+                "80 %",
+                "80%"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la división sea la misma cada vez que corras el programa.",
+              "explain": "Cualquier número fijo sirve.",
+              "code": "train_test_split(X, y, ___=42)",
+              "answers": [
+                "random_state"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "El modelo ve la respuesta: `X` incluye la columna `precio`, que es lo que se quiere predecir. Arregla la línea.",
+              "explain": "`X` lleva todo **menos** la respuesta.",
+              "code": [
+                "df = pd.read_csv(\"casas.csv\")   # metros, piezas, precio",
+                "X = df[[\"metros\", \"piezas\", \"precio\"]]",
+                "y = df[\"precio\"]"
+              ],
+              "answer": 1,
+              "answers": [
+                "X = df[[\"metros\", \"piezas\"]]",
+                "X = df[['metros', 'piezas']]",
+                "X = df.drop(columns=[\"precio\"])",
+                "X = df.drop(columns=\"precio\")"
+              ],
+              "lineFeedback": {
+                "0": "Lee las tres columnas.",
+                "2": "La respuesta es el precio: bien."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el primer modelo, de los datos a la nota.",
+              "explain": "La división va antes de entrenar.",
+              "lines": [
+                "X, y = df[[\"metros\"]], df[\"precio\"]",
+                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y)",
+                "modelo = LinearRegression().fit(X_ent, y_ent)",
+                "print(modelo.score(X_pru, y_pru))"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada señal con lo que significa.",
+              "explain": "Las cuatro se ven antes de publicar el modelo, si las buscas.",
+              "pairs": [
+                [
+                  "1,00 y 0,70",
+                  "sobreajuste"
+                ],
+                [
+                  "0,60 y 0,60",
+                  "aprendió muy poco"
+                ],
+                [
+                  "igual que el Dummy",
+                  "no aprendió nada útil"
+                ],
+                [
+                  "100 % en la prueba",
+                  "quizá una fuga de información"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hacerlo-bien",
+      "title": "Hacerlo bien",
+      "description": "Preparar columnas sin trampas, elegir ajustes y dejar un modelo que se pueda usar.",
+      "levels": [
+        {
+          "id": "pipelines",
+          "title": "Pipelines",
+          "lesson": "### Preparar los datos\n\nMuchos modelos necesitan preparación:\n\n- **Escalar**: si una columna va de 0 a 1 y otra de 0 a un millón, la segunda manda. `StandardScaler` deja cada una con promedio 0 y desviación 1. Lo piden KNN, las regresiones con penalización y las redes. Los árboles, no.\n- **Categorías**: `OneHotEncoder` convierte «Centro» y «Norte» en columnas de unos y ceros.\n- **Faltantes**: `SimpleImputer` rellena con el promedio o la mediana.\n\n### La trampa\n\n```python\nX = StandardScaler().fit_transform(X)      # mira TODO\nX_ent, X_pru, ... = train_test_split(X, y)\n```\n\nEl promedio se calculó también con los datos de prueba: el modelo se enteró de algo que no debía. Es una **fuga**.\n\n### La solución\n\nUn **pipeline** junta preparación y modelo en una sola pieza:\n\n```python\nmodelo = make_pipeline(StandardScaler(), KNeighborsClassifier())\nmodelo.fit(X_ent, y_ent)\nmodelo.score(X_pru, y_pru)\n```\n\n`fit` calcula el promedio solo con el entrenamiento; al predecir, usa **ese** promedio. En los datos médicos, escalar sube a KNN de 0,91 a 0,96.\n\n### Cada columna, lo suyo\n\n```python\npreparar = make_column_transformer(\n    (OneHotEncoder(handle_unknown=\"ignore\"), [\"barrio\"]),\n    (StandardScaler(), [\"metros\"]))\nmodelo = make_pipeline(preparar, LinearRegression())\n```\n\n> `fit` solo con el entrenamiento. `transform`, con todo. El pipeline lo hace por ti.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "x",
+                "label": "X_ent",
+                "x": 0,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "s",
+                "label": "escalar",
+                "x": 1.5,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "m",
+                "label": "KNN",
+                "x": 2.9,
+                "y": 0,
+                "w": 1.1
+              },
+              {
+                "id": "p",
+                "label": "X_pru",
+                "x": 0,
+                "y": 2,
+                "w": 1.2
+              },
+              {
+                "id": "s2",
+                "label": "escalar",
+                "x": 1.5,
+                "y": 2,
+                "w": 1.2
+              },
+              {
+                "id": "m2",
+                "label": "KNN",
+                "x": 2.9,
+                "y": 2,
+                "w": 1.1
+              },
+              {
+                "id": "n",
+                "label": "",
+                "x": 0,
+                "y": 4.2,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "edges": [
+              {
+                "from": "x",
+                "to": "s"
+              },
+              {
+                "from": "s",
+                "to": "m"
+              },
+              {
+                "from": "p",
+                "to": "s2"
+              },
+              {
+                "from": "s2",
+                "to": "m2"
+              },
+              {
+                "from": "s",
+                "to": "s2",
+                "id": "k",
+                "dashed": true
+              },
+              {
+                "from": "m",
+                "to": "m2",
+                "id": "l",
+                "dashed": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "n": "promedio: 14,1"
+                },
+                "on": [
+                  "x",
+                  "s"
+                ],
+                "say": "`fit`: el escalador calcula promedio y desviación con el entrenamiento."
+              },
+              {
+                "set": {
+                  "n": "promedio: 14,1 · KNN entrenado"
+                },
+                "on": [
+                  "s",
+                  "m"
+                ],
+                "say": "Escala esos datos y el modelo aprende con ellos."
+              },
+              {
+                "set": {
+                  "n": "usa el 14,1"
+                },
+                "on": [
+                  "p",
+                  "s2",
+                  "k"
+                ],
+                "say": "Llega la prueba. Se escala con el promedio **de antes**, no con uno nuevo."
+              },
+              {
+                "set": {
+                  "n": "sin fuga"
+                },
+                "good": [
+                  "m2",
+                  "l"
+                ],
+                "say": "El modelo responde. La prueba no influyó en nada."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué escalar **antes** de separar los datos es una trampa?",
+              "explain": "El promedio y la desviación traen información de casos que el modelo no debía conocer.",
+              "options": [
+                "La preparación ya vio los datos de prueba",
+                "Porque escalar cambia las respuestas de `y`",
+                "Porque después no se puede separar una tabla escalada",
+                "Porque los datos escalados ocupan más memoria"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Solo se escala `X`.",
+                "2": "Se puede, y ese es el riesgo.",
+                "3": "No es el problema."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos modelos **no** necesita que escales?",
+              "explain": "Un árbol pregunta «¿metros > 80?»: la escala da igual.",
+              "options": [
+                "Un árbol de decisión",
+                "KNN",
+                "Una red neuronal",
+                "Una regresión logística con penalización"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Mide distancias: la columna grande manda.",
+                "2": "Aprende mucho peor sin escalar.",
+                "3": "La penalización depende de la escala."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu columna `barrio` tiene textos y el modelo falla con «could not convert string to float». ¿Qué usas?",
+              "explain": "Crea una columna de unos y ceros por barrio.",
+              "options": [
+                "OneHotEncoder",
+                "Números: Centro 1, Norte 2, Sur 3",
+                "StandardScaler",
+                "Borrar la columna"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El modelo creería que Sur es el triple de Centro.",
+                "2": "Solo trabaja con números.",
+                "3": "Quizá sea la que más informa."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para juntar la preparación y el modelo.",
+              "explain": "Se usa como un modelo cualquiera: `fit`, `predict` y `score`.",
+              "code": "modelo = ___(StandardScaler(), KNeighborsClassifier())",
+              "answers": [
+                "make_pipeline"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para rellenar los números que faltan con la mediana.",
+              "explain": "Calcula la mediana solo con el entrenamiento, si va dentro del pipeline.",
+              "code": "SimpleImputer(strategy=\"___\")",
+              "answers": [
+                "median"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código tiene una fuga. ¿Qué línea la causa?",
+              "explain": "`fit_transform` sobre la prueba calcula **otro** promedio, con esos datos. Ahí va `transform`.",
+              "code": [
+                "esc = StandardScaler()",
+                "A = esc.fit_transform(X_ent)",
+                "B = esc.fit_transform(X_pru)",
+                "modelo.fit(A, y_ent)"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Crea el escalador.",
+                "1": "Con el entrenamiento sí se aprende el promedio.",
+                "3": "Entrena con los datos ya escalados."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada problema con su pieza.",
+              "explain": "Todas pueden ir dentro del mismo pipeline.",
+              "pairs": [
+                [
+                  "columnas de tamaños muy distintos",
+                  "StandardScaler"
+                ],
+                [
+                  "textos con categorías",
+                  "OneHotEncoder"
+                ],
+                [
+                  "números que faltan",
+                  "SimpleImputer"
+                ],
+                [
+                  "cada columna necesita lo suyo",
+                  "make_column_transformer"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "validacion-y-ajustes",
+          "title": "Elegir los ajustes",
+          "lesson": "### Una división puede engañar\n\nCon otra semilla, la nota cambia. La **validación cruzada** divide el entrenamiento en 5 partes, y cada una hace de prueba una vez:\n\n```python\nfrom sklearn.model_selection import cross_val_score\n\nnotas = cross_val_score(modelo, X_ent, y_ent, cv=5)\nnotas.mean(), notas.std()\n```\n\nMira también la desviación: 0,93 con ±0,05 y 0,94 con ±0,05 son, en la práctica, lo mismo.\n\n### Hiperparámetros\n\nLo que eliges **antes** de entrenar: cuántos vecinos, qué profundidad. En vez de adivinar, prueba:\n\n```python\nbusqueda = GridSearchCV(\n    make_pipeline(StandardScaler(), KNeighborsClassifier()),\n    {\"kneighborsclassifier__n_neighbors\": [1, 5, 15]},\n    cv=5)\nbusqueda.fit(X_ent, y_ent)\nbusqueda.best_params_\n```\n\nEl nombre es el del paso, dos guiones bajos y el ajuste. Después, `busqueda` ya es el mejor modelo, entrenado de nuevo con todo el entrenamiento.\n\n### Cuidado con la cuenta\n\nTres ajustes con 5 valores cada uno son 125 combinaciones; con `cv=5`, 625 entrenamientos. `RandomizedSearchCV` prueba solo algunas al azar y suele acercarse mucho.\n\n### Y al final\n\n```python\nbusqueda.score(X_pru, y_pru)\n```\n\n**Una** vez. Esa es la nota que se informa.\n\n> Se elige con validación cruzada y se informa con la prueba.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "v1",
+                "label": "1: prueba",
+                "x": 0,
+                "y": 0,
+                "shape": "cell",
+                "w": 1.3
+              },
+              {
+                "id": "v2",
+                "label": "2",
+                "x": 1.35,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.62
+              },
+              {
+                "id": "v3",
+                "label": "3",
+                "x": 2.02,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.62
+              },
+              {
+                "id": "v4",
+                "label": "4",
+                "x": 2.69,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.62
+              },
+              {
+                "id": "v5",
+                "label": "5",
+                "x": 3.36,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.62
+              },
+              {
+                "id": "n",
+                "label": "",
+                "x": 0,
+                "y": 1.6,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "t",
+                "label": "X_pru: guardado",
+                "x": 0,
+                "y": 3.6,
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "n": "0,95"
+                },
+                "on": [
+                  "v1"
+                ],
+                "say": "El entrenamiento se parte en cinco. La 1 hace de prueba y se entrena con las demás."
+              },
+              {
+                "set": {
+                  "n": "0,95 · 0,97",
+                  "v1": "1",
+                  "v2": "P"
+                },
+                "on": [
+                  "v2"
+                ],
+                "say": "Después le toca a la 2…"
+              },
+              {
+                "set": {
+                  "n": "0,95 · 0,97 · 0,96 · 0,98 · 0,97",
+                  "v2": "2"
+                },
+                "on": [
+                  "v3",
+                  "v4",
+                  "v5"
+                ],
+                "say": "…y así, hasta que todas pasaron."
+              },
+              {
+                "set": {
+                  "n": "promedio 0,966 ± 0,010"
+                },
+                "good": [
+                  "n"
+                ],
+                "say": "El promedio es más confiable que una sola nota."
+              },
+              {
+                "on": [
+                  "t"
+                ],
+                "say": "El conjunto de prueba sigue sin tocarse."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué gana `cross_val_score` frente a una sola división?",
+              "explain": "Cinco notas dicen cuánto cambia el resultado según qué datos tocaron.",
+              "options": [
+                "Una nota más confiable, y cuánto varía",
+                "Un modelo que siempre acierta más",
+                "Que entrena cinco veces más rápido",
+                "Que ya no hace falta un conjunto de prueba"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Mide mejor; no cambia el modelo.",
+                "2": "Entrena cinco veces: tarda más.",
+                "3": "Hace falta, para la nota final."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Probaste 200 combinaciones y elegiste la que mejor salió **en el conjunto de prueba**. ¿Qué problema hay?",
+              "explain": "Con 200 intentos, alguna sale bien por suerte.",
+              "options": [
+                "La nota es demasiado optimista",
+                "Ninguno: es la mejor combinación",
+                "Que faltó probar 200 más",
+                "Que las combinaciones tenían que ser impares"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es la que mejor calzó con esos datos.",
+                "2": "Empeoraría lo mismo.",
+                "3": "No hay tal regla."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El modelo A da 0,93 ± 0,04 y el B, 0,94 ± 0,04. B tarda diez veces más. ¿Cuál eliges?",
+              "explain": "La diferencia cabe de sobra en la variación.",
+              "options": [
+                "A: rinden igual y es más rápido",
+                "B: 0,94 es mayor que 0,93",
+                "Ninguno: hay que llegar a 1,00",
+                "Los dos a la vez, siempre"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con esa variación, no se distinguen.",
+                "2": "Casi nunca es posible.",
+                "3": "Pagas el costo de B sin una ganancia clara."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Quieres probar 4 profundidades con `cv=5`. ¿Cuántos entrenamientos hace `GridSearchCV`, sin contar el final?",
+              "explain": "4 × 5. Al terminar entrena una vez más, con el mejor ajuste.",
+              "answers": [
+                "20"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: el ajuste ganador.",
+              "explain": "Los atributos que aparecen después de `fit` terminan en guion bajo.",
+              "code": "busqueda.fit(X_ent, y_ent)\nprint(busqueda.___)",
+              "answers": [
+                "best_params_"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Se eligen los ajustes con todos los datos, también los de prueba. Arregla la línea.",
+              "explain": "La búsqueda solo puede ver el entrenamiento.",
+              "code": [
+                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y)",
+                "busqueda = GridSearchCV(modelo, ajustes, cv=5)",
+                "busqueda.fit(X, y)",
+                "print(busqueda.score(X_pru, y_pru))"
+              ],
+              "answer": 2,
+              "answers": [
+                "busqueda.fit(X_ent, y_ent)"
+              ],
+              "lineFeedback": {
+                "0": "La división está bien.",
+                "1": "La búsqueda está bien armada.",
+                "3": "La nota final con la prueba: correcto."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la búsqueda de los mejores ajustes.",
+              "explain": "La prueba aparece al principio, para apartarla, y al final.",
+              "lines": [
+                "apartar el conjunto de prueba",
+                "armar el pipeline",
+                "buscar ajustes con validación cruzada",
+                "evaluar una vez con la prueba"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "usar-el-modelo",
+          "title": "Entender y usar",
+          "lesson": "### Qué modelo probar\n\nPara tablas, un buen orden:\n\n1. **Regresión lineal o logística**: rápida y se entiende.\n2. **Bosque aleatorio** (`RandomForestClassifier`): muchos árboles que votan. Funciona bien casi sin ajustes.\n3. **Árboles potenciados** (`HistGradientBoostingClassifier`): suelen ser los mejores en tablas, y aceptan datos que faltan.\n\nLas redes neuronales brillan con imágenes, audio y texto. En tablas, rara vez ganan.\n\n### En qué se fija\n\n```python\nfrom sklearn.inspection import permutation_importance\n\nr = permutation_importance(modelo, X_pru, y_pru, random_state=0)\nr.importances_mean\n```\n\nDesordena una columna y mide cuánto empeora el modelo. Si no cambia, no la usaba. Que una columna **importe** no quiere decir que sea la **causa**.\n\n### Guardar\n\n```python\nimport joblib\njoblib.dump(modelo, \"modelo.joblib\")\nmodelo = joblib.load(\"modelo.joblib\")\n```\n\nGuarda el **pipeline entero**, y anota la versión de scikit-learn: un archivo de una versión puede fallar en otra. Y **nunca** abras uno de origen dudoso: al cargarlo puede ejecutar código.\n\n### Cuando ya está en uso\n\nEl mundo cambia: precios, costumbres, productos. Un modelo que no se vuelve a entrenar va fallando de a poco y sin aviso. Guarda lo que predijo y compáralo con lo que pasó.\n\n> Si decide sobre personas, revisa sus errores **por grupo**. Un promedio bueno puede esconder que falla siempre con los mismos.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "python entrenar.py",
+                "out": "CV: 0.956\nprueba: 0.956\nguardado: modelo.joblib",
+                "say": "El pipeline completo queda en un archivo. Los números son de ejemplo."
+              },
+              {
+                "cmd": "python importancia.py",
+                "out": "area_peor        0.031\ntextura_peor     0.012\nsimetría         0.000",
+                "say": "Desordenar la simetría no cambia nada: el modelo no la usa."
+              },
+              {
+                "cmd": "python predecir.py caso.csv",
+                "out": "benigno (0.97)",
+                "say": "Otro programa lo carga y responde."
+              },
+              {
+                "cmd": "python vigilar.py",
+                "out": "enero:   0.95\nfebrero: 0.94\nmarzo:   0.86",
+                "say": "Algo cambió en marzo. Toca mirar los datos y entrenar otra vez."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Tienes una tabla de 20 000 clientes con números y categorías. ¿Qué pruebas antes que una red neuronal?",
+              "explain": "En tablas, los árboles suelen rendir igual o mejor, con mucho menos trabajo.",
+              "options": [
+                "Un bosque o árboles potenciados",
+                "Nada: las redes siempre ganan",
+                "Un modelo de lenguaje",
+                "Una red más grande, desde el principio"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En tablas, rara vez.",
+                "2": "No está hecho para esto.",
+                "3": "Más costo sin una referencia."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El modelo dice que `trae_paraguas` es muy importante para predecir lluvia. ¿Qué concluyes?",
+              "explain": "Sirve para predecir, pero llevar paraguas no hace llover.",
+              "options": [
+                "Que ayuda a predecir, no que la cause",
+                "Que llevar paraguas hace llover",
+                "Que hay un error en el modelo",
+                "Que hay que borrar las demás columnas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Confunde predecir con causar.",
+                "2": "El modelo encontró una pista real.",
+                "3": "Las otras también pueden aportar."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Te mandan un `modelo.joblib` por correo, de alguien que no conoces. ¿Qué haces?",
+              "explain": "Cargarlo puede ejecutar código, igual que abrir un programa.",
+              "options": [
+                "No cargarlo",
+                "Cargarlo y ver qué responde",
+                "Cargarlo sin conexión a internet",
+                "Cambiarle el nombre y cargarlo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Para entonces ya se ejecutó.",
+                "2": "Igual puede borrar o copiar archivos.",
+                "3": "El contenido es el mismo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para guardar el modelo entrenado.",
+              "explain": "Conviene guardar el pipeline, con su preparación adentro.",
+              "code": "joblib.___(modelo, \"modelo.joblib\")",
+              "answers": [
+                "dump"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama en español el modelo `RandomForestClassifier`? Dos palabras.",
+              "explain": "Cada árbol ve una parte distinta de los datos, y votan.",
+              "answers": [
+                "bosque aleatorio",
+                "bosques aleatorios"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "En producción el modelo responde cualquier cosa. ¿Qué línea olvidó algo?",
+              "explain": "Guardó solo el modelo: en producción los datos llegan sin escalar. Hay que guardar el pipeline.",
+              "code": [
+                "esc = StandardScaler().fit(X_ent)",
+                "knn = KNeighborsClassifier().fit(esc.transform(X_ent), y_ent)",
+                "joblib.dump(knn, \"modelo.joblib\")"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Aprende la escala con el entrenamiento.",
+                "1": "Entrena con los datos escalados."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada pregunta con lo que la responde.",
+              "explain": "Un modelo en uso necesita las cuatro.",
+              "pairs": [
+                [
+                  "¿qué columnas usa?",
+                  "permutation_importance"
+                ],
+                [
+                  "¿sigue acertando?",
+                  "comparar con lo que pasó"
+                ],
+                [
+                  "¿falla más con algún grupo?",
+                  "la métrica, separada por grupo"
+                ],
+                [
+                  "¿cómo lo llevo a otro programa?",
+                  "joblib"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-hacerlo-bien",
+          "title": "Jefe: Hacerlo bien",
+          "lesson": "### Repaso\n\n- Un **pipeline** junta preparación y modelo, y evita fugas: aprende solo del entrenamiento.\n- `StandardScaler` para escalas, `OneHotEncoder` para categorías, `SimpleImputer` para faltantes.\n- `cross_val_score` da varias notas: mira el promedio y cuánto varían.\n- `GridSearchCV` elige ajustes. La prueba se usa **una** vez, al final.\n- En tablas: primero algo lineal, después un bosque o árboles potenciados.\n- Importante para predecir no es lo mismo que causa.\n- Guarda el pipeline entero, y vigílalo cuando esté en uso.\n\n```python\npreparar = make_column_transformer(\n    (OneHotEncoder(handle_unknown=\"ignore\"), [\"barrio\"]),\n    (SimpleImputer(), [\"metros\", \"piezas\"]))\nmodelo = make_pipeline(preparar, RandomForestRegressor())\nprint(cross_val_score(modelo, X_ent, y_ent, cv=5).mean())\nmodelo.fit(X_ent, y_ent)\njoblib.dump(modelo, \"casas.joblib\")\n```\n\n`handle_unknown=\"ignore\"` evita que un barrio nuevo haga caer el programa el día que aparezca.\n\n> Con mejores datos, un modelo simple le gana a uno complejo con datos malos. Casi siempre rinde más mirar los errores uno por uno que cambiar de modelo.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "make_pipeline(...)",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "cross_val_score(cv=5)",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "GridSearchCV",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "importa ≠ causa",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "joblib.dump(pipeline)",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "Preparación y modelo, sin fugas."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "Cinco notas, no una."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "Elige con validación, no con la prueba."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "El paraguas no hace llover."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "Entero, con la preparación."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "En producción aparece el barrio «Oriente», que no estaba al entrenar, y el programa se cae. ¿Qué faltó?",
+              "explain": "Con esa opción, un valor desconocido queda como todo ceros.",
+              "options": [
+                "handle_unknown=\"ignore\" en el OneHotEncoder",
+                "Entrenar con más árboles",
+                "Escalar la columna `barrio`",
+                "Borrar los clientes de Oriente"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El error viene de la preparación.",
+                "2": "Es texto.",
+                "3": "Son clientes de verdad."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu pipeline da 0,96 en validación cruzada y 0,71 en producción. ¿Qué investigas primero?",
+              "explain": "Puede haber una fuga, o los datos nuevos no se parecen a los de antes.",
+              "options": [
+                "Si los datos de producción son distintos",
+                "Si conviene un modelo más grande",
+                "Si `cv=10` da una nota más alta",
+                "Si el servidor es muy lento"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El problema no parece ser la capacidad.",
+                "2": "La nota de validación ya es alta.",
+                "3": "La velocidad no cambia las respuestas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu modelo para dar créditos acierta 92 %. En un grupo de clientes, 70 %. ¿Qué haces?",
+              "explain": "El promedio escondía que a unos les falla mucho más.",
+              "options": [
+                "No usarlo hasta entender y corregir eso",
+                "Usarlo: 92 % es muy bueno",
+                "Informar solo el 92 %",
+                "Sacar a ese grupo de la prueba"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No lo es para ese grupo.",
+                "2": "Escondería el problema.",
+                "3": "La nota sube y el daño sigue."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el nombre del ajuste `max_depth` del paso `decisiontreeclassifier`.",
+              "explain": "El paso, dos guiones bajos y el ajuste.",
+              "code": "{\"___\": [3, 5, 10]}",
+              "answers": [
+                "decisiontreeclassifier__max_depth"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Al predecir datos nuevos, el escalador usa el promedio del conjunto de ___. Completa.",
+              "explain": "El mismo que aprendió en `fit`.",
+              "answers": [
+                "entrenamiento",
+                "entrenar"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Se escala **antes** de separar. Cambia la última línea para que el modelo incluya el escalador en un pipeline (y así se puede borrar la primera).",
+              "explain": "El pipeline aprende la escala solo del entrenamiento.",
+              "code": [
+                "# X = StandardScaler().fit_transform(X)",
+                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y)",
+                "modelo = KNeighborsClassifier()"
+              ],
+              "answer": 2,
+              "answers": [
+                "modelo = make_pipeline(StandardScaler(), KNeighborsClassifier())"
+              ],
+              "lineFeedback": {
+                "0": "Ya está comentada.",
+                "1": "Separa los datos originales: bien."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena un proyecto completo.",
+              "explain": "La prueba queda guardada casi todo el camino.",
+              "lines": [
+                "apartar el conjunto de prueba",
+                "medir un Dummy como referencia",
+                "probar pipelines con validación cruzada",
+                "evaluar el elegido con la prueba",
+                "guardarlo y vigilarlo en uso"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada error con su consecuencia.",
+              "explain": "Los cuatro dan una nota más linda que la realidad, o un modelo inútil.",
+              "pairs": [
+                [
+                  "escalar antes de separar",
+                  "una fuga"
+                ],
+                [
+                  "elegir con la prueba",
+                  "una nota optimista"
+                ],
+                [
+                  "guardar sin el escalador",
+                  "respuestas sin sentido"
+                ],
+                [
+                  "no volver a entrenar",
+                  "falla de a poco"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

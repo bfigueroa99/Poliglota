@@ -81,7 +81,7 @@ def save_progress(user, data: dict) -> Progress:
 
 
 def _locked_row(user, with_purchases: bool) -> Progress | None:
-    # Sin el JSON guardado: se reemplaza entero, y leerlo sería traer y decodificar hasta 512 KB para nada. De él solo
+    # Sin el JSON guardado: se reemplaza entero, y leerlo sería traer y decodificar hasta 640 KB para nada. De él solo
     # las compras (en `stored_purchases`, sacadas en la base), y solo si el progreso nuevo trae compras.
     rows = Progress.objects.select_for_update().defer("data").filter(user=user)
     if with_purchases:

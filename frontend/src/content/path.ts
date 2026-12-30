@@ -45,14 +45,14 @@ export const PATH: readonly PathStage[] = [
   {
     id: 'datos',
     title: 'Datos',
-    why: 'Preguntarles cosas a tus datos con SQL y entender qué pasa detrás de cada consulta.',
-    tracks: ['sql', 'bases-de-datos'],
+    why: 'Preguntarles cosas a tus datos con SQL y entender qué pasa detrás de cada consulta; después, PostgreSQL, la base que vas a encontrar en el trabajo; y con Python, NumPy para calcular, pandas para las tablas y Matplotlib para verlas.',
+    tracks: ['sql', 'bases-de-datos', 'postgresql', 'numpy', 'pandas', 'matplotlib'],
   },
   {
     id: 'maquina',
     title: 'La máquina por dentro',
-    why: 'C y la memoria, y C++, que la cuida con clases; el procesador y el sistema operativo; después Rust, que hace lo mismo sin miedo, y Rattle, que además lo demuestra.',
-    tracks: ['c', 'cpp', 'arquitectura', 'sistemas-operativos', 'rust', 'rattle'],
+    why: 'C y la memoria, y C++, que la cuida con clases; el procesador, el sistema operativo y Linux, que lo pone en práctica; después Rust, que hace lo mismo sin miedo, y Rattle, que además lo demuestra.',
+    tracks: ['c', 'cpp', 'arquitectura', 'sistemas-operativos', 'linux', 'rust', 'rattle'],
   },
   {
     id: 'red',
@@ -63,8 +63,11 @@ export const PATH: readonly PathStage[] = [
   {
     id: 'construir',
     title: 'Construir software',
-    why: 'La web y sus interfaces con React, pantallas que se entienden, el trabajo en equipo, empaquetarlo con Docker, orquestarlo con Kubernetes, llevarlo a producción y protegerlo.',
-    tracks: ['desarrollo-web', 'react', 'ihc', 'ingenieria-de-software', 'docker', 'kubernetes', 'nube-y-devops', 'seguridad'],
+    why: 'La web: HTML y CSS, interfaces con React, y el servidor con Node.js, Next.js o Django; pantallas que se entienden, el trabajo en equipo, empaquetarlo con Docker, orquestarlo con Kubernetes, llevarlo a producción, también en AWS, y protegerlo.',
+    tracks: [
+      'html-css', 'desarrollo-web', 'react', 'nodejs', 'nextjs', 'django', 'ihc', 'ingenieria-de-software', 'docker', 'kubernetes', 'nube-y-devops',
+      'aws', 'seguridad',
+    ],
   },
   {
     id: 'especialidades',
@@ -75,8 +78,8 @@ export const PATH: readonly PathStage[] = [
   {
     id: 'ia',
     title: 'IA y oficio',
-    why: 'Cómo aprende una máquina, cómo usar agentes con criterio y el impacto de lo que construyes.',
-    tracks: ['aprendizaje-automatico', 'ia', 'etica-y-profesion'],
+    why: 'Cómo aprende una máquina, y cómo hacerlo tú con scikit-learn y PyTorch; cómo usar asistentes y agentes con criterio, cómo construirlos y el impacto de lo que construyes.',
+    tracks: ['aprendizaje-automatico', 'scikit-learn', 'pytorch', 'ia', 'asistentes-ia', 'ingenieria-de-agentes', 'etica-y-profesion'],
   },
 ];
 
