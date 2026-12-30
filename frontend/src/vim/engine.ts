@@ -6788,9 +6788,10 @@ export class Vim {
     // son teclas (`:g/x/norm I- ` inserta "- "). Los demás comandos los vuelven a recortar al pasar por `ex`.
     const glob = EX_GLOBAL.exec(restRaw);
     if (glob) {
-      const { pattern, next } = readPattern(glob[3], 0, glob[2]);
+      const { pattern, next } = readPattern(glob[4], 0, glob[3]);
       const all = !hasRange;
-      const cmd = glob[3].slice(next).replace(/^\s+/, '');
+      const cmd = glob[4].slice(next).replace(/^\s+/, '');
+      const invert = glob[1] === undefined || glob[2] === '!';
       // Un `:g` dentro de otro (`:v/x/d|g/e/t$`) mira solo la línea del cursor, como `ex_global` de Vim con
       // `global_busy`; con un rango que no sea el texto entero es E147, que corta el de afuera. Recorrer todo el texto
       // en cada vuelta lo hacía crecer sin fin con `@:` y le congelaba la pestaña a quien juega.
@@ -6801,14 +6802,14 @@ export class Vim {
           this.fail();
           return;
         }
-        this.globalOne(pattern, cmd, glob[1] !== 'g');
+        this.globalOne(pattern, cmd, invert);
         return;
       }
       this.exGlobal = true;
       try {
         this.globalDepth++;
         try {
-          this.global(pattern, cmd, glob[1] !== 'g', all ? 0 : from, all ? this.last : to);
+          this.global(pattern, cmd, invert, all ? 0 : from, all ? this.last : to);
         } finally {
           this.globalDepth--;
         }
@@ -7656,7 +7657,15 @@ function colAtByte(line: string, bytes: number): number {
 // Los comandos de `:` que llevan rango, como los reconoce `exRange`. Un registro pegado con `<C-r>` puede traer `\r`.
 const EX_SUB = /^s(?:ubstitute)?([^\w\s])(.*)$/s;
 const EX_AGAIN = /^(?:s(?:ubstitute)?(?=$|\s|g|\d|i$)|&)\s*(&?[a-zA-Z#]*\s*\d*)$/;
-const EX_GLOBAL = /^(g!|g|v)(?:lobal)?([^\w\s])(.*)$/s;
+// Como en la tabla de Vim, `:g[lobal]` lleva `!` y `:v[global]` no (E477), y como en `find_ex_command` el nombre termina
+// en la primera no letra: `:gl` y `:vg` son `:global` y `:vglobal`, `:vlobal` y `:globall` no son comandos y `:g!lobal`
+// es `:g!` con una letra por separador (E146). Como en `do_one_cmd`, los blancos tras el nombre se saltan (`:g /x/d`).
+// Grupos: 1 el nombre `g…`, 2 su `!` (si lo hay, el `!` es siempre el del nombre, nunca el separador), 3 el separador y
+// 4 lo que sigue. Sin el grupo 1, es `:v`. Una `\` no separa: en Vim pide `\/`, `\?` o `\&` (E10), que el motor no tiene.
+const GLOBAL_NAME = String.raw`(?:(g(?:l(?:o(?:b(?:al?)?)?)?)?)(?![a-zA-Z])(!|(?!!))|v(?:g(?:l(?:o(?:b(?:al?)?)?)?)?)?(?![a-zA-Z!]))\s*`;
+const EX_GLOBAL = new RegExp(String.raw`^${GLOBAL_NAME}([^\w\s\\])(.*)$`, 's');
+/** Los comandos que se quedan con el resto de la línea, `|` incluido: `:g`, `:v` y `:normal`. */
+const EX_WHOLE_LINE = new RegExp(String.raw`^(?:${GLOBAL_NAME}[^\w\s\\]|norm(?:al?)?(?![a-zA-Z]))`);
 const EX_SHIFT = /^([<>])\s*(\1*)\s*(\d*)$/;
 const EX_ALIGN = /^(le|lef|left|ri|rig|righ|right|ce|cen|cent|cente|center)(?![a-z])\s*(-?\d*)/;
 // Como `do_one_cmd` de Vim, los blancos antes de las teclas se saltan (`:norm  x` es `:norm x`), y sin teclas es E471. Como
@@ -7798,7 +7807,7 @@ function changeCase(kind: string, s: string): string {
 function splitBar(line: string): [string, string | null] {
   const start = /^(?:'.|[\s%.$+\-,;\d]|\/(?:\\.|[^\\/])*(?:\/|$)|\?(?:\\.|[^\\?])*(?:\?|$))*/.exec(line)![0].length;
   const rest = line.slice(start);
-  if (/^(?:(?:g!?|v)(?:lobal)?!?[^\w\s]|norm(?:al?)?(?![a-zA-Z]))/.test(rest)) return [line, null];
+  if (EX_WHOLE_LINE.test(rest)) return [line, null];
   let i = start;
   const sub = /^s(?:ubstitute)?([^\w\s&|])/.exec(rest);
   if (sub) {

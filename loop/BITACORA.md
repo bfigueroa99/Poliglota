@@ -4945,3 +4945,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #483
 - Siguiente: VIM (#207): `:gl`/`:glob` como `:global`. Después, el cursor de `u` tras `:t` o `:co` hacia `$` (`1G:co2<CR>uu` sobre «ab cd», «(z»: Vim [0,0], motor [1,0]).
+
+## Loop 321 · ISSUE · 2026-12-30
+- Qué: `:g` se abrevia como en la tabla de Vim, `:g[lobal]` con `!` y `:v[global]` sin `!`. El nombre termina en la primera no letra, como en `find_ex_command`. `:gl/ab/d`, `:glob`, `:globa`, `:gl!`, `:vg` y `:vglobal` corren, y como en `do_one_cmd` los blancos que siguen al nombre se saltan: `:g /ab/d` y `:v /ab/d` corren. `:vlobal`, `:globall`, `:g!lobal`, `:v!` y una `\` como separador dan error y cortan la macro. El `!` que sigue al nombre es siempre el del comando, nunca el separador. `splitBar` le deja la línea entera a esos nombres (`:gl/ab/s/b/X/|s/a/Y/`).
+- Por qué: el «Siguiente» del Loop 320 (VIM, #207), su primera parte. El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7403`.
+  - Lo esperado sale de `loop.py vim`. Por ejemplo, `:gl/ab/d<CR>` sobre «ab», «cd», «ab», «ef» da `"texto": "cd\nef"` y `"cursor": [1, 0]`, y `qa:vlobal/ab/d<CR>jq@a` deja el texto como estaba, en [1, 0].
+  - La prueba nueva («:g se puede abreviar como en Vim…», 25 casos) falla con el `engine.ts` de `dev` (`AssertionError` en `:gl/ab/d<CR>`) y pasa con el cambio. Con `npx vitest run src/vim/` pasan 4480.
+  - Batería al azar contra Vim, de 600 casos: nombres, `!`, separadores, blancos, rangos, macros, `u`, `@:` y `:normal`. Quedan 442 comparables al sacar `<Tab>`, que en Vim completa. Los distintos bajan de 195 en dev a 1 en la rama, sin ninguno nuevo de verdad: el que queda es `:g!/norm/ x` (`:x` sale de Vim y no se puede comparar). Una primera vuelta encontró que `\` servía de separador (`:globa!\w!d`), que en Vim es E10, y se arregló.
+  - Puerta: `verificar: VERDE (133 s)` con `PUERTA VERDE · sello guardado`. Tras la revisión, `verificar: VERDE (128 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con 314 casos propios contra Vim: 0 regresiones y 60 arreglados. Encontró un hallazgo menor, ya arreglado: un caso de la prueba estaba repetido. Fuera del diff, ya en dev: un dígito o `_` no sirve de separador (`:g1ab1d`), `:g\/d` y `:g\&d` no toman la última búsqueda, y falta `:goto`.
+- Modelos: contexto, puerta y cierre: comando. ISSUE: la sesión (opus) · high, no al primer intento (el `!` como separador y la `\` salieron de las baterías). Revisión: subagente (opus) · high.
+- Skills: iteracion y test-driven-development. De turno, product-lens (a medias): su ICE puso por delante el blanco de `:g /x/` frente a `:gl`, y la batería lo confirmó, pero es de producto y el cambio ya estaba dado.
+- Issues: Refs #207
+- PR: #484
+- Siguiente: VIM (#207): un dígito o `_` como separador de `:g` (`:g1ab1d` sobre «ab», «cd», «ab»…: Vim borra las «ab»), y `:g\/d` / `:g\&d` con la última búsqueda. Después, el cursor de `u` tras `:t` o `:co` hacia `$` (`1G:co2<CR>uu` sobre «ab cd», «(z»: Vim [0,0], motor [1,0]).
