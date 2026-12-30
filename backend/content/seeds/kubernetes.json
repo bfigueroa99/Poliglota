@@ -437,6 +437,34 @@
                 "bucle de reconciliacion"
               ],
               "placeholder": "Escribe la palabra"
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada pieza de Kubernetes con lo que hace.",
+              "explain": "Todo pedido entra por la API, y etcd guarda el estado. El planificador asigna cada copia nueva a un nodo, y un controlador compara lo deseado con lo observado y corrige la diferencia: eso es la reconciliación. En cada nodo, el kubelet arranca los contenedores que le tocan e informa a la API cómo van.",
+              "hint": "Uno de estos corre en cada nodo; los otros son del plano de control.",
+              "pairs": [
+                [
+                  "la API",
+                  "es la puerta de entrada: todo pedido pasa por ella"
+                ],
+                [
+                  "etcd",
+                  "es donde queda guardado el estado del clúster"
+                ],
+                [
+                  "el planificador",
+                  "fija en qué nodo va a correr cada copia nueva"
+                ],
+                [
+                  "un controlador",
+                  "compara lo deseado con lo observado y corrige"
+                ],
+                [
+                  "el kubelet",
+                  "arranca los contenedores de su nodo e informa cómo van"
+                ]
+              ]
             }
           ]
         },
@@ -2662,6 +2690,34 @@
               "placeholder": "Escribe el comando"
             },
             {
+              "kind": "match",
+              "prompt": "Une cada comando con lo que hace con el Deployment `recetas`.",
+              "explain": "`set image` cambia la plantilla: eso crea una revisión nueva y un ReplicaSet nuevo. `rollout status` espera hasta que termina, o hasta que pasa el plazo de progreso. `rollout history` lista las revisiones y `rollout undo` vuelve a la anterior. `rollout restart` cambia los Pods por otros iguales, sin tocar la imagen.",
+              "hint": "Solo uno de estos cambia la versión de la app.",
+              "pairs": [
+                [
+                  "`kubectl set image deployment/recetas recetas=recetas:2.0`",
+                  "pasa la app a otra versión y abre una revisión"
+                ],
+                [
+                  "`kubectl rollout status deployment/recetas`",
+                  "espera hasta que el cambio termine o se atasque"
+                ],
+                [
+                  "`kubectl rollout history deployment/recetas`",
+                  "lista las revisiones que guarda el clúster"
+                ],
+                [
+                  "`kubectl rollout undo deployment/recetas`",
+                  "vuelve a la plantilla de la revisión anterior"
+                ],
+                [
+                  "`kubectl rollout restart deployment/recetas`",
+                  "cambia los Pods por otros iguales, sin otra imagen"
+                ]
+              ]
+            },
+            {
               "kind": "trap",
               "prompt": "La actualización del Deployment `recetas` a `recetas:rota` lo dejó en READY 0/3, y el reactor se calienta. Antes corría `recetas:2.0`. ¿Qué comando lo enfría?",
               "explain": "Solo `rollout undo` cambia la plantilla de vuelta a `recetas:2.0`. Reiniciar o borrar Pods crea otros con la misma plantilla rota, y `rollout status` solo mira.",
@@ -3220,6 +3276,30 @@
                 "recetas.default.svc.cluster.local."
               ],
               "placeholder": "Escribe el nombre"
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada parte de `recetas-svc.yaml` con lo que dice.",
+              "explain": "`kind: Service` pone un nombre y una IP fijos delante de Pods que van y vienen. El selector dice a qué Pods van los pedidos: los que llevan la etiqueta `app: recetas`. `port` es donde recibe el Service y `targetPort`, donde escucha la app en cada Pod; si no coinciden con la app, nadie responde.",
+              "hint": "Uno de los números es el de afuera del Pod; el otro, el de adentro.",
+              "pairs": [
+                [
+                  "`kind: Service`",
+                  "un nombre y una IP fijos delante de Pods que cambian"
+                ],
+                [
+                  "`selector: {app: recetas}`",
+                  "a qué Pods van los pedidos: los de esa etiqueta"
+                ],
+                [
+                  "`port: 80`",
+                  "en qué número recibe los pedidos, antes de repartirlos"
+                ],
+                [
+                  "`targetPort: 8000`",
+                  "en qué número escucha la app dentro de cada Pod"
+                ]
+              ]
             },
             {
               "kind": "trap",
@@ -4630,6 +4710,30 @@
               ]
             },
             {
+              "kind": "match",
+              "prompt": "Une cada forma de exponer el Service `recetas` con cómo se llega a él desde tu computador.",
+              "explain": "ClusterIP, el tipo por omisión, solo existe dentro del clúster. `port-forward` abre un túnel desde tu computador a uno solo de los Pods, mientras el comando corre. NodePort abre el mismo puerto en cada nodo (por omisión, uno del 30000 al 32767). LoadBalancer es un NodePort que además pide una IP externa; en kind nadie la entrega y queda `<pending>`.",
+              "hint": "Uno de estos no deja entrar desde tu máquina, y otro dura solo mientras corre.",
+              "pairs": [
+                [
+                  "`type: ClusterIP`",
+                  "su dirección solo sirve adentro: tu computador no la alcanza"
+                ],
+                [
+                  "`kubectl port-forward svc/recetas 8080:80`",
+                  "un túnel desde tu computador a un solo Pod, mientras corre"
+                ],
+                [
+                  "`type: NodePort`",
+                  "un número del 30000 al 32767 (por omisión), en cada máquina"
+                ],
+                [
+                  "`type: LoadBalancer`",
+                  "además pide una IP externa; en kind queda sin ella"
+                ]
+              ]
+            },
+            {
               "kind": "trap",
               "prompt": "Peuco cruza el puente cuando `recetas` le responde por un túnel. El Service `recetas` recibe en el 80 y entrega al 8000 de la app. ¿Qué va en el hueco?",
               "explain": "Con `svc/recetas`, el número de la derecha es un `port` del Service. kubectl lo traduce al `targetPort` y el túnel llega al 8000 de un Pod. Un puerto que el Service no tiene no abre ningún túnel.",
@@ -5747,6 +5851,34 @@
                 "kubectl get persistentvolumes"
               ],
               "placeholder": "Escribe el comando"
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada término con lo que es en el almacenamiento de un Pod.",
+              "explain": "Un `emptyDir` es del Pod: aguanta que el contenedor se reinicie, pero se borra con el Pod. La PVC pide un disco, con su tamaño y su modo de acceso, y la StorageClass dice cómo se crea ese disco. El PersistentVolume es el disco que se crea, sin namespace. `ReadWriteOnce` deja que lo monte un solo nodo a la vez.",
+              "hint": "Dos de estos son discos o pedidos de disco; otro dice cómo se fabrican.",
+              "pairs": [
+                [
+                  "`emptyDir`",
+                  "aguanta que el contenedor se reinicie; se va con el Pod"
+                ],
+                [
+                  "PersistentVolumeClaim",
+                  "dice cuánto disco necesita la app y en qué modo"
+                ],
+                [
+                  "PersistentVolume",
+                  "el disco de verdad, que no es de ningún namespace"
+                ],
+                [
+                  "StorageClass",
+                  "cómo se fabrica cada disco; en kind, `standard`"
+                ],
+                [
+                  "`ReadWriteOnce`",
+                  "lo puede montar un solo nodo a la vez, no varios"
+                ]
+              ]
             },
             {
               "kind": "trap",
@@ -7621,6 +7753,34 @@
                 "kubectl events"
               ],
               "placeholder": "Escribe el comando"
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada comando con lo que te muestra de un Pod que falla.",
+              "explain": "Se va de lo general a lo particular: `get pods` dice cuál falla y cuántos reinicios lleva; `describe` muestra el estado del contenedor y los Events de ese Pod. `logs` es lo que imprimió el contenedor que corre ahora, y con `--previous`, el que se cayó. `get events` junta los de todo el namespace.",
+              "hint": "Dos son `logs`: uno mira el contenedor de ahora y el otro, el que se cayó.",
+              "pairs": [
+                [
+                  "`kubectl get pods`",
+                  "cuál falla, con su STATUS y cuántos RESTARTS"
+                ],
+                [
+                  "`kubectl describe pod recetas`",
+                  "el estado del contenedor y los avisos de solo ese"
+                ],
+                [
+                  "`kubectl logs recetas`",
+                  "lo que imprime el contenedor que corre ahora"
+                ],
+                [
+                  "`kubectl logs recetas --previous`",
+                  "lo que imprimió el contenedor que se cayó"
+                ],
+                [
+                  "`kubectl get events`",
+                  "los avisos de todo el namespace, de todos sus objetos"
+                ]
+              ]
             },
             {
               "kind": "trap",

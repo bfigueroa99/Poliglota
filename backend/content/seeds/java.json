@@ -2849,6 +2849,1080 @@
           ]
         }
       ]
+    },
+    {
+      "id": "lambdas-streams-y-optional",
+      "title": "Lambdas, streams y Optional",
+      "description": "Funciones guardadas en variables con lambdas y referencias a métodos; streams que filtran, transforman y agrupan; y record y Optional para datos con nombre y resultados que pueden faltar.",
+      "levels": [
+        {
+          "id": "lambdas",
+          "title": "Lambdas y referencias a métodos",
+          "lesson": "### Una función guardada en una variable\n\n```java\nFunction<String, Integer> largo = s -> s.length();\nPredicate<Integer> positivo = n -> n > 0;\n\nlargo.apply(\"hola\");    // 4\npositivo.test(-2);      // false\n```\n\nUna **lambda** es una función sin nombre: antes de `->`, sus parámetros; después, lo que devuelve. Se guarda en una variable cuyo tipo es una **interfaz funcional**, una interfaz con un solo método abstracto. `Function<T, R>` recibe un `T` y devuelve un `R`, y se llama con `apply`; `Predicate<T>` devuelve un `boolean`, y se llama con `test`. Las dos vienen de `java.util.function`.\n\nCon más de una línea, el cuerpo va entre llaves y con `return`: `n -> { int d = n * 2; return d + 1; }`.\n\n### Referencias a métodos\n\nSi la lambda solo llama a un método, se escribe con `::`:\n\n```java\nFunction<String, Integer> largo = String::length;    // s -> s.length()\nFunction<String, Integer> num = Integer::parseInt;   // s -> Integer.parseInt(s)\n```\n\nMuchos métodos reciben una: `lista.removeIf(s -> s.isBlank())` borra los textos en blanco, y `lista.forEach(System.out::println)` imprime cada elemento.\n\n> Una lambda puede usar una variable local de afuera solo si esa variable no cambia después de asignarse (*efectivamente final*). Si cambia, la lambda no compila.",
+          "demo": {
+            "kind": "code",
+            "code": "Function<String, Integer> len = String::length;\nPredicate<Integer> corto = x -> x < 4;\nint n = len.apply(\"sol\");\nSystem.out.println(n);\nSystem.out.println(corto.test(n));",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "len": "String::length"
+                },
+                "say": "`len` guarda una función: recibe un `String` y devuelve su largo. Todavía no corre."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "corto": "x -> x < 4"
+                },
+                "say": "`corto` es un `Predicate`: recibe un número y devuelve `true` o `false`."
+              },
+              {
+                "line": 3,
+                "hi": "len.apply(\"sol\")",
+                "vars": {
+                  "n": "3"
+                },
+                "say": "`apply` corre la función con `\"sol\"`: da 3."
+              },
+              {
+                "line": 4,
+                "out": "3",
+                "say": "Se imprime 3."
+              },
+              {
+                "line": 5,
+                "hi": "corto.test(n)",
+                "out": "true",
+                "say": "`test` corre el `Predicate` con 3: `3 < 4` es `true`."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Con qué método se corre un `Predicate`?",
+              "explain": "`Predicate<T>` tiene un solo método abstracto, `test`, que recibe un `T` y devuelve un `boolean`. Cada interfaz funcional tiene el suyo: `apply` en `Function`, `run` en `Runnable`.",
+              "options": [
+                "apply",
+                "test",
+                "run",
+                "call"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "`apply` es el método de `Function`. En un `Predicate` no existe: no compila.",
+                "2": "`run` es el de `Runnable`, que no recibe nada ni devuelve nada.",
+                "3": "`call` es el de `Callable`, que no recibe nada y devuelve un valor."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`apply` corre la lambda con `\"Valparaíso\"`, que tiene 10 letras, y devuelve un `Integer`: `10 + 1` es una suma, 11.",
+              "code": "Function<String, Integer> largo = s -> s.length();\nSystem.out.println(largo.apply(\"Valparaíso\") + 1);",
+              "answers": [
+                "11"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué tipo va en el hueco?",
+              "explain": "`s -> s.isEmpty()` recibe un `String` y devuelve un `boolean`: es un `Predicate<String>`. `Function<String, Boolean>` también compilaría, pero no está entre las opciones.",
+              "code": "___ vacio = s -> s.isEmpty();",
+              "options": [
+                "Predicate<Boolean>",
+                "Function<String>",
+                "Predicate<String>",
+                "String"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Con `Predicate<Boolean>`, `s` sería un `Boolean`, y un `Boolean` no tiene `isEmpty()`: no compila.",
+                "1": "`Function` lleva dos tipos, el que recibe y el que devuelve: `Function<String>` no compila.",
+                "3": "Una lambda solo se guarda en una interfaz funcional. `String` no lo es: no compila."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con una referencia a método que haga lo mismo que `s -> s.toUpperCase()`.",
+              "explain": "`String::toUpperCase` llama a `toUpperCase()` sobre el `String` que recibe: es la lambda escrita con `::`.",
+              "code": "Function<String, String> grita = ___;",
+              "answers": [
+                "String::toUpperCase"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`removeIf` borra de la lista cada elemento con el que el `Predicate` da `true`: los dos textos vacíos. Quedan `ana` y `eva`.",
+              "code": "List<String> v = new ArrayList<>(List.of(\"ana\", \"\", \"eva\", \"\"));\nv.removeIf(s -> s.isEmpty());\nSystem.out.println(v.size());",
+              "options": [
+                "4",
+                "0",
+                "2",
+                "Lanza ConcurrentModificationException"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "`removeIf` sí cambia la lista: borra los que cumplen la condición.",
+                "1": "Solo borra aquellos con los que el `Predicate` da `true`: los vacíos, no todos.",
+                "3": "`removeIf` recorre y borra por dentro de la lista, sin el problema del `for` mejorado que borra mientras recorre."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`total` cambia dentro de la lambda, y una lambda solo puede usar variables locales que no cambian (efectivamente finales). javac marca la línea de la lambda. Para sumar, un `for`: `for (int p : precios) total += p;`.",
+              "code": [
+                "int total = 0;",
+                "List<Integer> precios = List.of(300, 500);",
+                "precios.forEach(p -> total += p);",
+                "System.out.println(total);"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Declarar un `int` con 0 compila.",
+                "1": "`List.of` con dos números compila: es una `List<Integer>`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la lambda para que `esPar` dé `true` con los números pares.",
+              "explain": "El resto de dividir por 2 es 0 justo en los pares. La lambda recibe el número y devuelve esa comparación: `n -> n % 2 == 0`. El nombre del parámetro lo eliges tú.",
+              "code": "Predicate<Integer> esPar = ___;",
+              "answers": [
+                "n -> n % 2 == 0",
+                "x -> x % 2 == 0",
+                "s -> s % 2 == 0",
+                "p -> p % 2 == 0",
+                "e -> e % 2 == 0",
+                "i -> i % 2 == 0",
+                "k -> k % 2 == 0",
+                "t -> t % 2 == 0",
+                "a -> a % 2 == 0",
+                "num -> num % 2 == 0",
+                "numero -> numero % 2 == 0",
+                "(n) -> n % 2 == 0",
+                "(x) -> x % 2 == 0",
+                "(s) -> s % 2 == 0",
+                "(p) -> p % 2 == 0",
+                "(e) -> e % 2 == 0",
+                "(i) -> i % 2 == 0",
+                "(k) -> k % 2 == 0",
+                "(t) -> t % 2 == 0",
+                "(a) -> a % 2 == 0",
+                "(num) -> num % 2 == 0",
+                "(numero) -> numero % 2 == 0",
+                "n -> 0 == n % 2",
+                "x -> 0 == x % 2",
+                "s -> 0 == s % 2",
+                "p -> 0 == p % 2",
+                "e -> 0 == e % 2",
+                "i -> 0 == i % 2",
+                "k -> 0 == k % 2",
+                "t -> 0 == t % 2",
+                "a -> 0 == a % 2",
+                "num -> 0 == num % 2",
+                "numero -> 0 == numero % 2",
+                "n -> (n % 2) == 0",
+                "x -> (x % 2) == 0",
+                "s -> (s % 2) == 0",
+                "p -> (p % 2) == 0",
+                "e -> (e % 2) == 0",
+                "i -> (i % 2) == 0",
+                "k -> (k % 2) == 0",
+                "t -> (t % 2) == 0",
+                "a -> (a % 2) == 0",
+                "num -> (num % 2) == 0",
+                "numero -> (numero % 2) == 0",
+                "(Integer n) -> n % 2 == 0",
+                "(Integer x) -> x % 2 == 0",
+                "(Integer s) -> s % 2 == 0",
+                "(Integer p) -> p % 2 == 0",
+                "(Integer e) -> e % 2 == 0",
+                "(Integer i) -> i % 2 == 0",
+                "(Integer k) -> k % 2 == 0",
+                "(Integer t) -> t % 2 == 0",
+                "(Integer a) -> a % 2 == 0",
+                "(Integer num) -> num % 2 == 0",
+                "(Integer numero) -> numero % 2 == 0",
+                "n -> (n % 2 == 0)",
+                "x -> (x % 2 == 0)",
+                "s -> (s % 2 == 0)",
+                "p -> (p % 2 == 0)",
+                "e -> (e % 2 == 0)",
+                "i -> (i % 2 == 0)",
+                "k -> (k % 2 == 0)",
+                "t -> (t % 2 == 0)",
+                "a -> (a % 2 == 0)",
+                "num -> (num % 2 == 0)",
+                "numero -> (numero % 2 == 0)",
+                "(n) -> (n % 2 == 0)",
+                "(x) -> (x % 2 == 0)",
+                "(s) -> (s % 2 == 0)",
+                "(p) -> (p % 2 == 0)",
+                "(e) -> (e % 2 == 0)",
+                "(i) -> (i % 2 == 0)",
+                "(k) -> (k % 2 == 0)",
+                "(t) -> (t % 2 == 0)",
+                "(a) -> (a % 2 == 0)",
+                "(num) -> (num % 2 == 0)",
+                "(numero) -> (numero % 2 == 0)",
+                "n -> { return n % 2 == 0; }",
+                "x -> { return x % 2 == 0; }",
+                "s -> { return s % 2 == 0; }",
+                "p -> { return p % 2 == 0; }",
+                "e -> { return e % 2 == 0; }",
+                "i -> { return i % 2 == 0; }",
+                "k -> { return k % 2 == 0; }",
+                "t -> { return t % 2 == 0; }",
+                "a -> { return a % 2 == 0; }",
+                "num -> { return num % 2 == 0; }",
+                "numero -> { return numero % 2 == 0; }"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el método que imprime cada texto de la lista sin los espacios de los bordes.",
+              "explain": "La lambda de `forEach` tiene dos líneas, así que su cuerpo va entre llaves: primero se calcula `t` y después se imprime. `});` cierra la lambda y la llamada; la última llave, el método.",
+              "lines": [
+                "static void mostrar(List<String> v) {",
+                "    v.forEach(s -> {",
+                "        String t = s.strip();",
+                "        System.out.println(t);",
+                "    });",
+                "}"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`Integer::parseInt` convierte el texto en número, así que cada `apply` devuelve un `Integer`: `40 + 2` es una suma, 42.",
+              "code": "Function<String, Integer> num = Integer::parseInt;\nSystem.out.println(num.apply(\"40\") + num.apply(\"2\"));",
+              "options": [
+                "402",
+                "42",
+                "No compila",
+                "Lanza NumberFormatException"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Eso pasaría sumando los textos. `apply` ya devolvió números, y `+` entre números suma.",
+                "2": "`parseInt` recibe un `String` y devuelve un `int`: calza con `Function<String, Integer>`.",
+                "3": "`\"40\"` y `\"2\"` son números bien escritos: `parseInt` no lanza nada."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "La lambda suma uno y dobla. `f.apply(3)` da `(3 + 1) * 2`, 8; y `f.apply(8)` da `(8 + 1) * 2`, 18.",
+              "code": "Function<Integer, Integer> f = n -> {\n    int d = n + 1;\n    return d * 2;\n};\nSystem.out.println(f.apply(f.apply(3)));",
+              "answers": [
+                "18"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "Una referencia a método nombra el método, sin llamarlo: va sin paréntesis. `String::toUpperCase` es la función; `String::toUpperCase()` no compila.",
+              "code": [
+                "Function<String, Integer> largo = String::length;",
+                "Predicate<String> vacio = String::isEmpty;",
+                "Function<String, String> grita = String::toUpperCase();",
+                "System.out.println(largo.apply(\"hola\"));"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "`String::length` recibe un `String` y devuelve un `int`: calza con `Function<String, Integer>`.",
+                "3": "`apply` es el método de `Function`: compila."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir cada nombre en su línea, pero no compila. Arregla la línea.",
+              "explain": "En una referencia a método no van los paréntesis: `System.out::println` es la función que `forEach` llama con cada nombre. Con una lambda, `n -> System.out.println(n)`.",
+              "hint": "¿Lleva paréntesis una referencia a método?",
+              "code": [
+                "List<String> nombres = List.of(\"Ana\", \"Eva\");",
+                "System.out.println(\"Nombres:\");",
+                "nombres.forEach(System.out::println());",
+                "System.out.println(nombres.size() + \" en total\");"
+              ],
+              "answer": 2,
+              "answers": [
+                "nombres.forEach(System.out::println);",
+                "nombres.forEach(n -> System.out.println(n));",
+                "nombres.forEach(x -> System.out.println(x));",
+                "nombres.forEach(s -> System.out.println(s));",
+                "nombres.forEach(p -> System.out.println(p));",
+                "nombres.forEach(e -> System.out.println(e));",
+                "nombres.forEach(i -> System.out.println(i));",
+                "nombres.forEach(k -> System.out.println(k));",
+                "nombres.forEach(t -> System.out.println(t));",
+                "nombres.forEach(a -> System.out.println(a));",
+                "nombres.forEach(nombre -> System.out.println(nombre));",
+                "nombres.forEach((n) -> System.out.println(n));",
+                "nombres.forEach((x) -> System.out.println(x));",
+                "nombres.forEach((s) -> System.out.println(s));",
+                "nombres.forEach((p) -> System.out.println(p));",
+                "nombres.forEach((e) -> System.out.println(e));",
+                "nombres.forEach((i) -> System.out.println(i));",
+                "nombres.forEach((k) -> System.out.println(k));",
+                "nombres.forEach((t) -> System.out.println(t));",
+                "nombres.forEach((a) -> System.out.println(a));",
+                "nombres.forEach((nombre) -> System.out.println(nombre));",
+                "for (String n : nombres) System.out.println(n);",
+                "for (String x : nombres) System.out.println(x);",
+                "for (String s : nombres) System.out.println(s);",
+                "for (String p : nombres) System.out.println(p);",
+                "for (String e : nombres) System.out.println(e);",
+                "for (String i : nombres) System.out.println(i);",
+                "for (String k : nombres) System.out.println(k);",
+                "for (String t : nombres) System.out.println(t);",
+                "for (String a : nombres) System.out.println(a);",
+                "for (String nombre : nombres) System.out.println(nombre);",
+                "for (var n : nombres) System.out.println(n);",
+                "for (var x : nombres) System.out.println(x);",
+                "for (var s : nombres) System.out.println(s);",
+                "for (var p : nombres) System.out.println(p);",
+                "for (var e : nombres) System.out.println(e);",
+                "for (var i : nombres) System.out.println(i);",
+                "for (var k : nombres) System.out.println(k);",
+                "for (var t : nombres) System.out.println(t);",
+                "for (var a : nombres) System.out.println(a);",
+                "for (var nombre : nombres) System.out.println(nombre);"
+              ],
+              "lineFeedback": {
+                "0": "`List.of` con dos textos compila.",
+                "3": "Imprimir el tamaño de la lista compila."
+              }
+            }
+          ]
+        },
+        {
+          "id": "streams",
+          "title": "Streams",
+          "lesson": "### Una cadena de pasos\n\n```java\nList<String> nombres = List.of(\"Ana\", \"Beto\", \"Caro\", \"Dani\");\n\nList<String> r = nombres.stream()\n    .filter(n -> n.length() > 3)    // Beto, Caro, Dani\n    .map(String::toUpperCase)       // BETO, CARO, DANI\n    .sorted(Comparator.reverseOrder())\n    .toList();                      // [DANI, CARO, BETO]\n```\n\n`stream()` recorre la lista sin cambiarla. `filter` deja pasar los elementos con los que el `Predicate` da `true`; `map` cambia cada uno por lo que devuelve la `Function`; `sorted()` ordena de menor a mayor, o con el `Comparator` que le pases.\n\n### Nada corre sin una terminal\n\n`filter`, `map` y `sorted` son **intermedias**: arman el camino, pero ninguna lambda corre hasta que llega una **terminal**: `toList()`, `collect(...)`, `count()` o `forEach(...)`. `toList()` existe desde Java 16 y da una lista que no se puede modificar; `collect(Collectors.toList())` no promete nada de eso, y en el JDK de hoy da una que sí se puede.\n\nUn stream se recorre **una sola vez**: en el JDK, volver a usarlo lanza `IllegalStateException`. Para recorrer de nuevo, pide otro con `stream()`.\n\n### Agrupar\n\n```java\nMap<Integer, List<String>> porLargo = nombres.stream()\n    .collect(Collectors.groupingBy(String::length));\n// 3 → [Ana]   4 → [Beto, Caro, Dani]\n```\n\n`groupingBy` arma un mapa: la clave es lo que devuelve la función, y el valor, la lista de los elementos que dieron esa clave, en su orden. El orden de las claves no está garantizado.",
+          "demo": {
+            "kind": "code",
+            "code": "List<Integer> n = List.of(4, 9, 2, 7);\nList<Integer> r = n.stream()\n    .filter(x -> x > 3)\n    .map(x -> x * 10)\n    .sorted()\n    .toList();\nSystem.out.println(r);",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "n": "[4, 9, 2, 7]"
+                },
+                "say": "Una lista de cuatro números."
+              },
+              {
+                "line": 5,
+                "say": "`filter`, `map` y `sorted` arman el camino: todavía no corre ninguna lambda."
+              },
+              {
+                "line": 6,
+                "hi": "toList()",
+                "say": "`toList()` es la terminal: recién ahora pasan los números por el camino."
+              },
+              {
+                "line": 3,
+                "hi": "filter(x -> x > 3)",
+                "say": "Uno por uno, cada número pasa por `filter` y, si sigue, por `map`, antes que el siguiente: el 4 sigue."
+              },
+              {
+                "line": 4,
+                "hi": "map(x -> x * 10)",
+                "say": "`map` cambia el 4 por 40. Igual con los demás: el 9 da 90, el 2 no cumple `x > 3` y queda fuera, y el 7 da 70."
+              },
+              {
+                "line": 5,
+                "say": "`sorted()` los ordena de menor a mayor: 40, 70 y 90."
+              },
+              {
+                "line": 6,
+                "vars": {
+                  "r": "[40, 70, 90]"
+                },
+                "say": "`toList()` los junta en una lista nueva."
+              },
+              {
+                "line": 7,
+                "out": "[40, 70, 90]",
+                "say": "Se imprime `r`. La lista `n` no cambió."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`filter` deja pasar los números con los que `n > 8` da `true`: 12 y 20, en el orden de la lista. El 8 no pasa, porque `>` es estricto.",
+              "code": "List<Integer> v = List.of(5, 12, 8, 20);\nSystem.out.println(v.stream().filter(n -> n > 8).toList());",
+              "options": [
+                "[12, 8, 20]",
+                "[5, 8]",
+                "2",
+                "[12, 20]"
+              ],
+              "answer": 3,
+              "feedback": {
+                "0": "`>` es estricto: `8 > 8` es `false`, y el 8 queda fuera.",
+                "1": "Esos son los que no cumplen la condición. `filter` deja pasar los que la cumplen.",
+                "2": "Eso daría `count()`. `toList()` junta los elementos en una lista."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`map` cambia cada texto por lo que devuelve `String::length`: `sol` da 3, `mar` da 3 y `luna`, 4. El orden es el de la lista.",
+              "code": "List<String> v = List.of(\"sol\", \"mar\", \"luna\");\nSystem.out.println(v.stream().map(String::length).toList());",
+              "answers": [
+                "[3, 3, 4]"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas es una operación terminal?",
+              "explain": "`count()` recorre el stream y devuelve un número, un `long`: es terminal. `filter`, `map` y `sorted` devuelven otro stream y no corren hasta que llega una terminal.",
+              "options": [
+                "filter(...)",
+                "count()",
+                "map(...)",
+                "sorted()"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "`filter` devuelve otro stream: es intermedia.",
+                "2": "`map` devuelve otro stream: es intermedia.",
+                "3": "`sorted` también devuelve un stream, ordenado: es intermedia."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para quedarte solo con los nombres que empiezan con `A`.",
+              "explain": "`filter` deja pasar los elementos con los que el `Predicate` da `true`: los que empiezan con `A`.",
+              "code": "List<String> v = List.of(\"Ana\", \"Beto\", \"Alba\");\nList<String> conA = v.stream().___(s -> s.startsWith(\"A\")).toList();",
+              "answers": [
+                "filter"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`filter` deja pasar `bb` y `dd`, los de largo 2, y `count()` los cuenta: 2. `count()` devuelve un `long`.",
+              "code": "long n = List.of(\"a\", \"bb\", \"ccc\", \"dd\").stream()\n    .filter(s -> s.length() == 2)\n    .count();\nSystem.out.println(n);",
+              "options": [
+                "[bb, dd]",
+                "4",
+                "2",
+                "No compila"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Eso daría `toList()`. `count()` devuelve cuántos son, no cuáles.",
+                "1": "Esos son todos. `count()` cuenta los que pasaron el `filter`.",
+                "3": "`count()` devuelve un `long`, y `n` es un `long`: compila."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para agrupar los productos por su primera letra.",
+              "explain": "`Collectors.groupingBy` arma un mapa: la clave es lo que devuelve la función (la primera letra) y el valor, la lista de los que dieron esa clave, en su orden.",
+              "code": "List<String> v = List.of(\"pan\", \"queso\", \"palta\");\nMap<Character, List<String>> porLetra = v.stream()\n    .collect(Collectors.___(s -> s.charAt(0)));",
+              "answers": [
+                "groupingBy"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para guardar en `r` los largos de más de 3 letras de la lista `palabras` e imprimirlos.",
+              "explain": "Primero `map` cambia cada palabra por su largo, y después `filter` compara números: al revés, `n > 3` compararía un `String`, y no compila. `toList()` cierra la cadena.",
+              "lines": [
+                "List<String> palabras = List.of(\"sol\", \"luna\", \"estrella\");",
+                "List<Integer> r = palabras.stream()",
+                "    .map(String::length)",
+                "    .filter(n -> n > 3)",
+                "    .toList();",
+                "System.out.println(r);"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`map` es intermedia, y la cadena termina sin una terminal: la lambda no corre nunca, y solo se imprime `fin`. Con `.toList()` al final, sí se imprimirían `sol` y `mar`.",
+              "code": "List<String> v = List.of(\"sol\", \"mar\");\nv.stream().map(s -> {\n    System.out.println(s);\n    return s.length();\n});\nSystem.out.println(\"fin\");",
+              "options": [
+                "sol, mar y fin, cada uno en su línea",
+                "fin",
+                "3, 3 y fin",
+                "No compila"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Para eso, la lambda tendría que correr. Sin una terminal, `map` no corre.",
+                "2": "Nada imprime los largos: solo los devuelve `map`, que además no corre.",
+                "3": "Compila: una cadena sin terminal es válida. Solo no hace nada."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir `[sol, luna, mar]`, pero se cae con `UnsupportedOperationException`. ¿En qué línea se lanza?",
+              "explain": "`toList()` da una lista que no se puede modificar: `add` lanza `UnsupportedOperationException`. Para agregarle, se copia: `new ArrayList<>(...toList())`.",
+              "code": [
+                "List<String> v = Stream.of(\"sol\", \"luna\").toList();",
+                "System.out.println(v.size());",
+                "v.add(\"mar\");",
+                "System.out.println(v);"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Crear la lista no lanza nada: el problema aparece al modificarla.",
+                "1": "Leer el tamaño de una lista que no se puede modificar está permitido."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`map(String::length)` cambia cada texto por un número, así que `toList()` da una `List<Integer>`, y no se puede guardar en una `List<String>`. Con `List<Integer> largos`, compila e imprime 2 y `[3, 4]`.",
+              "code": [
+                "List<String> v = List.of(\"sol\", \"luna\");",
+                "List<String> largos = v.stream().map(String::length).toList();",
+                "System.out.println(largos.size());",
+                "System.out.println(largos);"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "`List.of` con dos textos compila.",
+                "2": "`size()` existe en cualquier lista: compila."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `9`, la suma de los largos, pero no compila. Arregla la línea.",
+              "explain": "Después de `map(String::length)` hay números: `toList()` da una `List<Integer>`. Con ese tipo, el `for` también compila.",
+              "hint": "¿Qué hay en el stream después de `map(String::length)`?",
+              "code": [
+                "List<String> v = List.of(\"luna\", \"marte\");",
+                "List<String> largos = v.stream().map(String::length).toList();",
+                "int total = 0;",
+                "for (int n : largos) total += n;",
+                "System.out.println(total);"
+              ],
+              "answer": 1,
+              "answers": [
+                "List<Integer> largos = v.stream().map(String::length).toList();",
+                "var largos = v.stream().map(String::length).toList();",
+                "List<Integer> largos = v.stream().map(String::length).collect(Collectors.toList());",
+                "var largos = v.stream().map(String::length).collect(Collectors.toList());",
+                "List<Integer> largos = v.stream().map(n -> n.length()).toList();",
+                "List<Integer> largos = v.stream().map(x -> x.length()).toList();",
+                "List<Integer> largos = v.stream().map(s -> s.length()).toList();",
+                "List<Integer> largos = v.stream().map(p -> p.length()).toList();",
+                "List<Integer> largos = v.stream().map(e -> e.length()).toList();",
+                "List<Integer> largos = v.stream().map(i -> i.length()).toList();",
+                "List<Integer> largos = v.stream().map(k -> k.length()).toList();",
+                "List<Integer> largos = v.stream().map(t -> t.length()).toList();",
+                "List<Integer> largos = v.stream().map(a -> a.length()).toList();",
+                "var largos = v.stream().map(n -> n.length()).toList();",
+                "var largos = v.stream().map(x -> x.length()).toList();",
+                "var largos = v.stream().map(s -> s.length()).toList();",
+                "var largos = v.stream().map(p -> p.length()).toList();",
+                "var largos = v.stream().map(e -> e.length()).toList();",
+                "var largos = v.stream().map(i -> i.length()).toList();",
+                "var largos = v.stream().map(k -> k.length()).toList();",
+                "var largos = v.stream().map(t -> t.length()).toList();",
+                "var largos = v.stream().map(a -> a.length()).toList();",
+                "List<Integer> largos = v.stream().map(n -> n.length()).collect(Collectors.toList());",
+                "List<Integer> largos = v.stream().map(x -> x.length()).collect(Collectors.toList());",
+                "List<Integer> largos = v.stream().map(s -> s.length()).collect(Collectors.toList());",
+                "List<Integer> largos = v.stream().map(p -> p.length()).collect(Collectors.toList());",
+                "List<Integer> largos = v.stream().map(e -> e.length()).collect(Collectors.toList());",
+                "List<Integer> largos = v.stream().map(i -> i.length()).collect(Collectors.toList());",
+                "List<Integer> largos = v.stream().map(k -> k.length()).collect(Collectors.toList());",
+                "List<Integer> largos = v.stream().map(t -> t.length()).collect(Collectors.toList());",
+                "List<Integer> largos = v.stream().map(a -> a.length()).collect(Collectors.toList());"
+              ],
+              "lineFeedback": {
+                "0": "`List.of` con dos textos compila.",
+                "3": "javac también marca esta línea, pero se arregla sola cuando `largos` es una lista de números."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "Peuco cuenta las lecturas altas y bajas del reactor para enfriarlo a tiempo. ¿Qué va en el hueco?",
+              "explain": "Un stream se recorre una sola vez: después de `count()`, `flujo` ya se usó, y en el JDK encadenarle otra operación lanza `IllegalStateException`, aunque sea intermedia como `sorted()` o `distinct()`. `temps.stream()` pide un stream nuevo de la misma lista.",
+              "scene": "reactor",
+              "code": "List<Integer> temps = List.of(70, 85, 92);\nStream<Integer> flujo = temps.stream();\nlong altas = flujo.filter(t -> t > 80).count();\nList<Integer> bajas = ___.filter(t -> t <= 80).toList();\nSystem.out.println(altas + \" altas y \" + bajas.size() + \" baja\");",
+              "options": [
+                "flujo",
+                "flujo.sorted()",
+                "temps.stream()",
+                "flujo.distinct()"
+              ],
+              "answer": 2,
+              "outputs": [
+                "flujo ya se usó en count() → IllegalStateException",
+                "sorted() sobre un stream ya usado → IllegalStateException",
+                "un stream nuevo → 2 altas y 1 baja",
+                "distinct() sobre un stream ya usado → IllegalStateException"
+              ],
+              "feedback": {
+                "0": "`count()` ya recorrió `flujo`: usarlo otra vez lanza `IllegalStateException`.",
+                "1": "`sorted()` no da un stream nuevo: sale del mismo `flujo`, que ya se usó.",
+                "3": "`distinct()` también sale de `flujo`, que ya se usó: lanza igual."
+              }
+            }
+          ]
+        },
+        {
+          "id": "record-y-optional",
+          "title": "record y Optional",
+          "lesson": "### Datos con nombre: `record`\n\n```java\nrecord Producto(String nombre, int precio) {}\n\nProducto p = new Producto(\"té\", 1200);\np.nombre();              // \"té\"\nSystem.out.println(p);   // Producto[nombre=té, precio=1200]\n```\n\nUn `record` es una clase para guardar datos. El compilador le genera el constructor, un método para leer cada campo (`nombre()`, sin `get`), `equals`, que compara campo por campo, y `toString`. Sus campos son `final`: no se pueden reasignar.\n\n### Un resultado que puede faltar: `Optional`\n\n```java\nOptional<Producto> barato = carta.stream()\n    .filter(x -> x.precio() < 1000)\n    .findFirst();\n```\n\n`findFirst`, `max` y `min` devuelven un `Optional`: una caja con un valor, o vacía si no hubo ninguno. `max(Comparator.comparing(Producto::precio))` busca el más caro. Para usar lo de adentro:\n\n- `orElse(otro)`: el valor, u `otro` si está vacía.\n- `map(f)`: aplica `f` al valor, si lo hay; si no, sigue vacía.\n- `ifPresent(accion)`: corre la acción solo si hay un valor.\n- `isPresent()` e `isEmpty()`: si tiene algo o no.\n\n`get()` sobre un `Optional` vacío lanza `NoSuchElementException`: compruébalo antes o usa `orElse`. Y `Optional.of(x)` lanza `NullPointerException` si `x` es `null`; para un valor que puede ser `null` está `Optional.ofNullable(x)`.",
+          "demo": {
+            "kind": "code",
+            "code": "record Producto(String nombre, int precio) {}\nvar carta = List.of(new Producto(\"té\", 1200),\n    new Producto(\"pan\", 800));\nOptional<Producto> o = carta.stream()\n    .filter(x -> x.precio() > 5000)\n    .findFirst();\nSystem.out.println(o.isPresent());\nString n = o.map(Producto::nombre)\n    .orElse(\"nada\");\nSystem.out.println(n);",
+            "steps": [
+              {
+                "line": 2,
+                "vars": {
+                  "carta": "[Producto[nombre=té, …], …]"
+                },
+                "say": "Dos productos. Cada `record` trae su constructor, sin escribirlo."
+              },
+              {
+                "line": 5,
+                "hi": "x.precio() > 5000",
+                "say": "`filter` usará `precio()`, el método que lee el campo."
+              },
+              {
+                "line": 6,
+                "vars": {
+                  "o": "Optional.empty"
+                },
+                "say": "`findFirst` hace correr la cadena: ninguno pasa de 5000, y devuelve un `Optional` vacío, no `null`."
+              },
+              {
+                "line": 7,
+                "out": "false",
+                "say": "`isPresent()` da `false`: la caja está vacía."
+              },
+              {
+                "line": 8,
+                "hi": "map(Producto::nombre)",
+                "say": "`map` no tiene a qué aplicar `nombre`: sigue vacío."
+              },
+              {
+                "line": 9,
+                "vars": {
+                  "n": "\"nada\""
+                },
+                "say": "`orElse` da el valor de respaldo, `\"nada\"`."
+              },
+              {
+                "line": 10,
+                "out": "nada",
+                "say": "Se imprime `nada`, sin una excepción."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "El `record` trae un método para leer cada campo: `x()` da 3 e `y()` da 4. Son `int`, así que `+` suma: 7.",
+              "code": "record Punto(int x, int y) {}\nPunto p = new Punto(3, 4);\nSystem.out.println(p.x() + p.y());",
+              "options": [
+                "34",
+                "Punto[x=3, y=4]",
+                "No compila",
+                "7"
+              ],
+              "answer": 3,
+              "feedback": {
+                "0": "`x()` e `y()` devuelven `int`, y entre dos `int`, `+` suma.",
+                "1": "Eso imprimiría `System.out.println(p)`. Aquí se suman dos campos.",
+                "2": "Compila: un `record` trae `x()` e `y()` sin escribirlos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "El `equals` de un `record` compara campo por campo: `a` y `b` tienen los mismos, así que da `true`. `==` da `true` solo si son el mismo objeto, y `new` creó dos: `false`.",
+              "code": "record Punto(int x, int y) {}\nPunto a = new Punto(1, 2);\nPunto b = new Punto(1, 2);\nSystem.out.println(a.equals(b) + \" \" + (a == b));",
+              "options": [
+                "true true",
+                "false false",
+                "true false",
+                "false true"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "`==` entre objetos da `true` solo si son el mismo, y cada `new` crea uno distinto.",
+                "1": "El `equals` de un `record` compara los campos, y son iguales.",
+                "3": "Está al revés: `equals` compara los campos; `==`, si es el mismo objeto."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "El `toString` de un `record` escribe su nombre y, entre corchetes, cada campo con su valor.",
+              "code": "record Nota(String ramo, int valor) {}\nSystem.out.println(new Nota(\"Física\", 6));",
+              "answers": [
+                "Nota[ramo=Física, valor=6]"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "Los campos de un `record` son `final`: no se pueden cambiar después de crearlo. Para otro precio, se crea otro: `p = new Producto(\"té\", 900);`.",
+              "code": [
+                "record Producto(String nombre, int precio) {}",
+                "Producto p = new Producto(\"té\", 1200);",
+                "p.precio = 900;",
+                "System.out.println(p.precio());"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Así se declara un `record`: su nombre y sus campos, entre paréntesis.",
+                "3": "`precio()` es el método que el `record` trae para leer el campo: compila."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para leer el nombre, o `sin nombre` si el `Optional` está vacío.",
+              "explain": "`orElse` devuelve el valor de adentro, o el que le pasas si está vacío. Aquí está vacío: `sin nombre`.",
+              "code": "Optional<String> nombre = Optional.empty();\nString n = nombre.___(\"sin nombre\");",
+              "answers": [
+                "orElse"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`ifPresent` corre la acción solo si hay un valor: con `a` imprime `sol`, y con `b`, vacío, no hace nada. Después, `!`.",
+              "code": "Optional<String> a = Optional.of(\"sol\");\nOptional<String> b = Optional.empty();\na.ifPresent(s -> System.out.print(s));\nb.ifPresent(s -> System.out.print(\"luna\"));\nSystem.out.println(\"!\");",
+              "options": [
+                "solluna!",
+                "!",
+                "solnull!",
+                "sol!"
+              ],
+              "answer": 3,
+              "feedback": {
+                "0": "`b` está vacío: su acción no corre, y `luna` no se imprime.",
+                "1": "`a` sí tiene un valor: su acción corre e imprime `sol`.",
+                "2": "Con un `Optional` vacío, `ifPresent` no corre la acción: no hay un `null` que imprimir."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`o` tiene `pan`: `map` le aplica `String::length` y queda un `Optional` con 3. `orElse(0)` saca el 3; el 0 sería solo si estuviera vacío.",
+              "code": "Optional<String> o = Optional.of(\"pan\");\nSystem.out.println(o.map(String::length).orElse(0));",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para imprimir el nombre del producto más caro.",
+              "explain": "El `record` se declara antes de usarlo. `max` con `Comparator.comparing(Producto::precio)` busca el más caro y devuelve un `Optional`; `map` y `orElse` sacan el nombre.",
+              "lines": [
+                "record Producto(String nombre, int precio) {}",
+                "var carta = List.of(new Producto(\"té\", 1200), new Producto(\"pan\", 800));",
+                "Optional<Producto> caro = carta.stream()",
+                "    .max(Comparator.comparing(Producto::precio));",
+                "System.out.println(caro.map(Producto::nombre).orElse(\"nada\"));"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`filter` deja a Beto y a Caro, los de nota 6 o más, en ese orden. `map` cambia cada uno por su nombre y `findFirst` toma el primero: `Beto`. `orElse` no hace falta, porque hubo uno.",
+              "code": "record Alumno(String nombre, int nota) {}\nvar curso = List.of(new Alumno(\"Ana\", 5), new Alumno(\"Beto\", 7), new Alumno(\"Caro\", 6));\nSystem.out.println(curso.stream()\n    .filter(a -> a.nota() >= 6)\n    .map(Alumno::nombre)\n    .findFirst()\n    .orElse(\"nadie\"));",
+              "answers": [
+                "Beto"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir `Ana: sin correo`, pero se cae con `NullPointerException`. ¿Qué línea tiene el error?",
+              "explain": "`Optional.of` no acepta `null`: lanza `NullPointerException` ahí mismo. Para un valor que puede ser `null` está `Optional.ofNullable`, que da un `Optional` vacío.",
+              "code": [
+                "String correo = null;",
+                "String nombre = \"Ana\";",
+                "Optional<String> o = Optional.of(correo);",
+                "String texto = o.orElse(\"sin correo\");",
+                "System.out.println(nombre + \": \" + texto);"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Un `String` puede guardar `null`: esta línea no lanza nada.",
+                "3": "`orElse` con un texto de respaldo es justo lo que hace falta aquí."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir el largo del apodo de Beto, o `0` porque no tiene, pero se cae con `NullPointerException`. Arregla la línea.",
+              "explain": "`apodos.get(\"Beto\")` devuelve `null`, y `Optional.of(null)` lanza. `Optional.ofNullable` da un `Optional` vacío, y `orElse(0)` da el 0.",
+              "hint": "¿Qué devuelve `apodos.get(\"Beto\")`?",
+              "code": [
+                "Map<String, String> apodos = Map.of(\"Ana\", \"Anita\");",
+                "Optional<String> apodo = Optional.of(apodos.get(\"Beto\"));",
+                "int largo = apodo.map(String::length).orElse(0);",
+                "System.out.println(largo);"
+              ],
+              "answer": 1,
+              "answers": [
+                "Optional<String> apodo = Optional.ofNullable(apodos.get(\"Beto\"));",
+                "var apodo = Optional.ofNullable(apodos.get(\"Beto\"));"
+              ],
+              "lineFeedback": {
+                "0": "`Map.of` con una clave y su valor compila.",
+                "2": "`map` y `orElse(0)` están bien: dan 0 con un `Optional` vacío."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "La clave de la esclusa puede faltar en el registro; si falta, vale la de fábrica, `0000`. ¿Qué va en el hueco para que Peuco pase?",
+              "explain": "La clave de `esclusa` no está, así que `clave` es un `Optional` vacío. `orElse(\"0000\")` da la de fábrica. `get()` sobre un vacío lanza `NoSuchElementException`, y `orElse(null)` deja un `null` que lanza al llamar a `equals`.",
+              "scene": "esclusa",
+              "code": "Map<String, String> claves = Map.of(\"bodega\", \"4521\");\nOptional<String> clave = Optional.ofNullable(claves.get(\"esclusa\"));\nString c = ___;\nif (c.equals(\"0000\")) System.out.println(\"esclusa abierta\");\nelse System.out.println(\"clave \" + c + \" rechazada\");",
+              "options": [
+                "clave.get()",
+                "clave.orElse(\"0000\")",
+                "String.valueOf(clave)",
+                "clave.orElse(null)"
+              ],
+              "answer": 1,
+              "outputs": [
+                "clave está vacía → NoSuchElementException",
+                "c = \"0000\" → esclusa abierta",
+                "c = \"Optional.empty\" → clave rechazada",
+                "c = null → NullPointerException en equals"
+              ],
+              "feedback": {
+                "0": "`get()` sobre un `Optional` vacío lanza `NoSuchElementException`.",
+                "2": "Eso convierte la caja en texto: `Optional.empty`, que no es una clave.",
+                "3": "Saca un `null`, y `c.equals(...)` sobre `null` lanza `NullPointerException`."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-lambdas-streams-y-optional",
+          "title": "Jefe: Lambdas, streams y Optional",
+          "lesson": "### Todo junto\n\n```java\nrecord Pedido(String cliente, int total) {}\n\nvar pedidos = List.of(new Pedido(\"Ana\", 800), new Pedido(\"Beto\", 300));\n\nOptional<String> primero = pedidos.stream()\n    .filter(p -> p.total() > 500)\n    .map(Pedido::cliente)\n    .findFirst();\n```\n\n- Una lambda (`p -> p.total() > 500`) o una referencia a método (`Pedido::cliente`) es una función guardada en una interfaz funcional. Solo usa variables locales de afuera que no cambian.\n- `filter`, `map` y `sorted` son intermedias: no corren hasta que llega una terminal (`toList()`, `count()`, `findFirst()`, `forEach`, `collect`).\n- Un stream se recorre una sola vez.\n- `findFirst` y `max` devuelven un `Optional`: se abre con `orElse` o `map`, no con un `get()` a ciegas.",
+          "demo": {
+            "kind": "code",
+            "code": "record Pedido(String cliente, int total) {}\nvar ps = List.of(new Pedido(\"Ana\", 800),\n    new Pedido(\"Beto\", 300));\nOptional<String> top = ps.stream()\n    .filter(p -> p.total() > 500)\n    .map(Pedido::cliente)\n    .findFirst();\nSystem.out.println(top.orElse(\"nadie\"));",
+            "steps": [
+              {
+                "line": 2,
+                "vars": {
+                  "ps": "[Pedido[cliente=Ana, …], …]"
+                },
+                "say": "Un `record` y dos pedidos, sin escribir constructor."
+              },
+              {
+                "line": 5,
+                "hi": "p -> p.total() > 500",
+                "say": "Una lambda en `filter`: dejará pasar los pedidos de más de 500."
+              },
+              {
+                "line": 6,
+                "hi": "Pedido::cliente",
+                "say": "Una referencia a método en `map`: cada pedido que pase dará su cliente."
+              },
+              {
+                "line": 7,
+                "vars": {
+                  "top": "Optional[Ana]"
+                },
+                "say": "`findFirst` es la terminal: recién ahí corre la cadena. Pasa el de Ana, con 800, y queda en un `Optional`."
+              },
+              {
+                "line": 8,
+                "out": "Ana",
+                "say": "`orElse` saca a Ana; con la caja vacía, daría `nadie`."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`filter` deja los pares, 4 y 10, y `map` divide cada uno por 2: `[2, 5]`. El 7 no llega al `map`.",
+              "code": "var v = List.of(4, 7, 10);\nSystem.out.println(v.stream().filter(n -> n % 2 == 0).map(n -> n / 2).toList());",
+              "options": [
+                "[4, 10]",
+                "[2, 3, 5]",
+                "[2, 5]",
+                "[2, 3.5, 5]"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Esos son los que pasan el `filter`; después, `map` los divide por 2.",
+                "1": "El 7 no es par: `filter` lo deja fuera antes del `map`.",
+                "3": "El 7 no pasa el `filter`. Y entre `int`, `/` da un entero."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`groupingBy(Venta::local)` junta las ventas de cada local en una lista, en su orden: la de Norte tiene una sola venta, la de 500.",
+              "code": "record Venta(String local, int monto) {}\nvar ventas = List.of(new Venta(\"Centro\", 300), new Venta(\"Norte\", 500), new Venta(\"Centro\", 200));\nMap<String, List<Venta>> porLocal = ventas.stream()\n    .collect(Collectors.groupingBy(Venta::local));\nSystem.out.println(porLocal.get(\"Norte\").get(0).monto());",
+              "answers": [
+                "500"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Ninguna venta pasa de 1000: `findFirst` devuelve un `Optional` vacío, `map` lo deja vacío y `orElse` da `ninguno`.",
+              "code": "record Venta(String local, int monto) {}\nvar ventas = List.of(new Venta(\"Sur\", 900), new Venta(\"Este\", 400));\nSystem.out.println(ventas.stream()\n    .filter(x -> x.monto() > 1000)\n    .map(Venta::local)\n    .findFirst()\n    .orElse(\"ninguno\"));",
+              "options": [
+                "null",
+                "Optional.empty",
+                "ninguno",
+                "Lanza NoSuchElementException"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Un `Optional` vacío no es `null`: `orElse` da el valor de respaldo.",
+                "1": "`orElse` abre la caja: con una vacía, da `ninguno`, no el `Optional`.",
+                "3": "`orElse` no lanza: eso pasaría con `get()` sobre un vacío."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con una referencia a método para quedarte con el monto de cada venta.",
+              "explain": "El `record` trae `monto()`, y `Venta::monto` lo llama sobre cada venta: es `x -> x.monto()` escrito con `::`.",
+              "code": "record Venta(String local, int monto) {}\nvar ventas = List.of(new Venta(\"Sur\", 900), new Venta(\"Este\", 400));\nList<Integer> montos = ventas.stream().map(___).toList();",
+              "answers": [
+                "Venta::monto"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`iva` multiplica por 119 y divide por 100, entre enteros: 100 da 119 y 1000 da 1190. El `for` los suma: 1309.",
+              "code": "Function<Integer, Integer> iva = p -> p * 119 / 100;\nvar precios = List.of(100, 1000);\nint total = 0;\nfor (int p : precios.stream().map(iva).toList()) total += p;\nSystem.out.println(total);",
+              "answers": [
+                "1309"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`saludo` cambia en la línea 3, así que ya no es efectivamente final, y la lambda no puede usarla. javac marca la lambda. Con otra variable, `String s = saludo + \", \";`, la lambda usa `s` y compila.",
+              "code": [
+                "var nombres = List.of(\"Ana\", \"Beto\");",
+                "String saludo = \"Hola\";",
+                "saludo = saludo + \", \";",
+                "nombres.forEach(n -> System.out.println(saludo + n));"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "`List.of` con dos textos compila.",
+                "2": "Cambiar una variable compila; el problema es que, después, una lambda la usa."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para imprimir cuántos pedidos pasan de 500.",
+              "explain": "El `record` va antes de usarlo, después la lista. La cadena parte en `stream()`, `filter` deja los grandes y `count()`, la terminal, los cuenta.",
+              "lines": [
+                "record Pedido(String cliente, int total) {}",
+                "var pedidos = List.of(new Pedido(\"Ana\", 800), new Pedido(\"Beto\", 300));",
+                "long grandes = pedidos.stream()",
+                "    .filter(p -> p.total() > 500)",
+                "    .count();",
+                "System.out.println(grandes);"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir cada precio con IVA, pero solo imprime `fin`. ¿Qué línea tiene el error?",
+              "explain": "La cadena termina en un `map`, que es intermedio: sin una terminal, ninguna lambda corre. La última línea de la cadena tiene que ser una terminal, como `.forEach(p -> System.out.println(\"$\" + p));`.",
+              "code": [
+                "var precios = List.of(1000, 2000);",
+                "precios.stream()",
+                "    .map(p -> p * 119 / 100)",
+                "    .map(p -> \"$\" + p);",
+                "System.out.println(\"fin\");"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "`List.of` con dos números compila y da la lista de precios.",
+                "2": "La cuenta del IVA está bien: 1000 da 1190."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `ANA`, `EVA` y `listo: 2`, cada uno en su línea, pero solo imprime `listo: 2`. Arregla la línea.",
+              "explain": "`map` es intermedio: sin una terminal, no corre. `forEach(System.out::println)` es la terminal que imprime cada nombre ya en mayúsculas.",
+              "hint": "¿Qué le falta a la cadena para que corra?",
+              "code": [
+                "List<String> nombres = List.of(\"ana\", \"eva\");",
+                "int cuantos = nombres.size();",
+                "nombres.stream().map(String::toUpperCase);",
+                "System.out.println(\"listo: \" + cuantos);"
+              ],
+              "answer": 2,
+              "answers": [
+                "nombres.stream().map(String::toUpperCase).forEach(System.out::println);",
+                "nombres.stream().map(String::toUpperCase).forEach(n -> System.out.println(n));",
+                "nombres.stream().map(String::toUpperCase).forEach(x -> System.out.println(x));",
+                "nombres.stream().map(String::toUpperCase).forEach(s -> System.out.println(s));",
+                "nombres.stream().map(String::toUpperCase).forEach(p -> System.out.println(p));",
+                "nombres.stream().map(String::toUpperCase).forEach(e -> System.out.println(e));",
+                "nombres.stream().map(String::toUpperCase).forEach(i -> System.out.println(i));",
+                "nombres.stream().map(String::toUpperCase).forEach(k -> System.out.println(k));",
+                "nombres.stream().map(String::toUpperCase).forEach(t -> System.out.println(t));",
+                "nombres.stream().map(String::toUpperCase).forEach(a -> System.out.println(a));",
+                "nombres.stream().map(n -> n.toUpperCase()).forEach(System.out::println);",
+                "nombres.stream().map(x -> x.toUpperCase()).forEach(System.out::println);",
+                "nombres.stream().map(s -> s.toUpperCase()).forEach(System.out::println);",
+                "nombres.stream().map(p -> p.toUpperCase()).forEach(System.out::println);",
+                "nombres.stream().map(e -> e.toUpperCase()).forEach(System.out::println);",
+                "nombres.stream().map(i -> i.toUpperCase()).forEach(System.out::println);",
+                "nombres.stream().map(k -> k.toUpperCase()).forEach(System.out::println);",
+                "nombres.stream().map(t -> t.toUpperCase()).forEach(System.out::println);",
+                "nombres.stream().map(a -> a.toUpperCase()).forEach(System.out::println);",
+                "nombres.forEach(n -> System.out.println(n.toUpperCase()));",
+                "nombres.forEach(x -> System.out.println(x.toUpperCase()));",
+                "nombres.forEach(s -> System.out.println(s.toUpperCase()));",
+                "nombres.forEach(p -> System.out.println(p.toUpperCase()));",
+                "nombres.forEach(e -> System.out.println(e.toUpperCase()));",
+                "nombres.forEach(i -> System.out.println(i.toUpperCase()));",
+                "nombres.forEach(k -> System.out.println(k.toUpperCase()));",
+                "nombres.forEach(t -> System.out.println(t.toUpperCase()));",
+                "nombres.forEach(a -> System.out.println(a.toUpperCase()));",
+                "for (String n : nombres) System.out.println(n.toUpperCase());",
+                "for (String x : nombres) System.out.println(x.toUpperCase());",
+                "for (String s : nombres) System.out.println(s.toUpperCase());",
+                "for (String p : nombres) System.out.println(p.toUpperCase());",
+                "for (String e : nombres) System.out.println(e.toUpperCase());",
+                "for (String i : nombres) System.out.println(i.toUpperCase());",
+                "for (String k : nombres) System.out.println(k.toUpperCase());",
+                "for (String t : nombres) System.out.println(t.toUpperCase());",
+                "for (String a : nombres) System.out.println(a.toUpperCase());"
+              ],
+              "lineFeedback": {
+                "0": "`List.of` con dos textos compila.",
+                "3": "Imprimir `listo` y la cuenta al final está bien."
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

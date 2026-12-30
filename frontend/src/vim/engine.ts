@@ -9,7 +9,7 @@ import { afterSentence, sentenceMotion, sentenceObject } from './sentences';
 import { tagBlock } from './tags';
 import { currentSearch, lastOf, matchSpans } from './gn';
 import { countJoined, joinedRows, substituteJoined } from './multiline';
-import { compilePattern, compileReplacement, type ReplPart, escapeVimLiteral, expandReplacement, nextIndex } from './pattern';
+import { compilePattern, compileReplacement, type CompiledPattern, type ReplPart, escapeVimLiteral, expandReplacement, nextIndex } from './pattern';
 import {
   afterCluster,
   blockSlice,
@@ -115,8 +115,56 @@ interface Snapshot {
    * líneas, y `<C-r>` vuelve al cursor guardado si cae entre ellas.
    */
   from?: number;
+  /**
+   * Cuántas líneas quedan, después del cambio, en lo que guardó desde `from` (el `newsize` de la entrada de Vim): `<C-r>`
+   * vuelve al cursor guardado si cae entre ellas o justo al lado, aunque sean iguales a las de antes.
+   */
+  fromSize?: number;
+  /**
+   * El `from` de antes de `fromSize`: solo la cima de un bloque o la línea de un `J`. Lo usa la línea de `:` que corre
+   * varios comandos con `|`, donde juntar en un rango lo guardado por cada uno da otra fila que Vim (ver `runEx`).
+   */
+  plainFrom?: number;
   /** Si el buffer era el vacío de Vim (`UH_EMPTYBUF`): deshacer o rehacer hasta aquí lo vuelve a dejar así. */
   empty?: boolean;
+  /**
+   * El cursor de antes del cambio (`uh_cursor` de Vim), cuando `cursor` es otro: un comando de `:` guarda en `cursor`
+   * dónde lo deja `u` (`exUndoAt`), pero `<C-r>` decide con este (`G:1,2m4<CR>ggu<C-r>` sobre cinco líneas vuelve a la 4).
+   */
+  at?: Pos;
+  /**
+   * La fila donde `<C-r>` deja el cursor, cuando el comando la sabe de antemano: un `:m` solo, que Vim guarda en dos
+   * entradas (`do_move`: primero donde entran las líneas, después de donde salen) y rehace en ese orden.
+   */
+  redoRow?: number;
+}
+
+/**
+ * Una entrada de deshacer de Vim (`u_save`), en el orden en que se guardó: su primera fila (`top`), cuántas líneas quedan
+ * ahí después del cambio (`size`, el `newsize`) y cuántas de las primeras quedaron iguales (`same`).
+ */
+interface SavedEntry {
+  top: number;
+  size: number;
+  same: number;
+  /**
+   * Cuántas líneas viejas guardó (`ue_size`): las que vuelven al deshacerla. Lo anotan `splice`, un `J` y un `:m`.
+   * De `splice`, además, cuántas tenía el texto al guardarla (`ue_lcount`) y, si guardó una, cuál era. Con eso, otra
+   * entrada de una línea en la misma fila se junta con esta, como `u_savecommon`.
+   */
+  old?: number;
+  count?: number;
+  orig?: string;
+}
+
+/** Cuántas entradas de un cambio se anotan para `<C-r>`: con más, decide `redoCursor` con el cambio entero. */
+const MAX_ENTRIES = 32;
+
+/** Lo que anota un `:m` para su `<C-r>`: la fila (`redoRow`) y las líneas de antes y de después de mudarlas. */
+interface MoveRedo {
+  row: number;
+  pre: string[];
+  post: string[];
 }
 
 /** Un paso de rehacer: el texto que vuelve y el paso de deshacer de donde salió, con el cursor de antes del cambio. */
@@ -637,6 +685,47 @@ function replaceChar(key: string, cr: boolean): string {
   return key;
 }
 
+/**
+ * La fila donde `<C-r>` deja el cursor después de rehacer estas entradas, como `u_undoredo` de Vim, que las rehace de la
+ * primera a la última: una entrada más arriba que la fila ya elegida decide otra vez. Si el cursor de antes (`at`) cae en
+ * ella o justo al lado, vuelve ahí; si no, va a su primera línea que cambia, y una que no cambia ninguna (borra líneas, o
+ * pone las mismas) no decide, salvo que sea la última y nadie haya decidido. Al final, la fila queda en el texto (`last`
+ * es la última) y, si cae justo debajo del cursor de antes, vuelve a la de él. `null` si ninguna decidió.
+ */
+function redoEntriesRow(entries: { top: number; size: number; same: number }[], at: number, last: number): number | null {
+  let chosen = Infinity;
+  entries.forEach((e, k) => {
+    if (e.top >= chosen) return;
+    if (at >= e.top - 1 && at <= e.top + e.size) chosen = at;
+    else if (e.same < e.size) chosen = e.top + e.same;
+    else if (chosen === Infinity && k === entries.length - 1) chosen = e.top;
+  });
+  if (chosen === Infinity) return null;
+  // Pasada la última línea, Vim la trae a la última antes de mirar si cayó a una fila del cursor de antes.
+  const row = Math.min(chosen, last);
+  return row === at + 1 && row > 0 ? at : row;
+}
+
+/**
+ * Dónde deja el cursor `u` después de deshacer estas entradas, como `u_undoredo` de Vim, que las deshace de la última a la
+ * primera, con la misma regla que `redoEntriesRow` y el tamaño que vuelve (`old`): `lines` es el texto ya deshecho y `at`
+ * el cursor de antes del cambio. La fila sale como en `redoEntriesRow` (pasada la última línea, la última; justo debajo
+ * de la de `at`, la de `at`); en la fila de `at`, con su columna, y en otra, en el primer carácter que no es blanco
+ * (`2G:$m0|co$<CR>u` sobre «e», «  c», «», «», «b», «  c» deja [5,2]). `null` si a alguna entrada le falta `old` o ninguna decidió. `6G:.m0|+1m-1<CR>u` sobre «ab cd», «ef», «», «a»,
+ * «ef», «  c» deja [2,0].
+ */
+function undoEntriesCursor(entries: SavedEntry[], at: Pos, lines: string[]): Pos | null {
+  const back: { top: number; size: number; same: number }[] = [];
+  for (let k = entries.length - 1; k >= 0; k--) {
+    const e = entries[k];
+    if (e.old === undefined) return null;
+    back.push({ top: e.top, size: e.old, same: e.same });
+  }
+  const row = redoEntriesRow(back, at[0], lines.length - 1);
+  if (row === null) return null;
+  return [row, row === at[0] ? at[1] : firstNonBlank(lines[row])];
+}
+
 export class Vim {
   lines: string[];
   row = 0;
@@ -658,7 +747,39 @@ export class Vim {
   registers: Record<string, Register> = {};
 
   private pending: string[] = [];
-  private want = 0;
+  /**
+   * La columna de la pantalla que buscan `j` y `k` (`w_curswant` de Vim). Fijarla con un valor (`$`, `9|`, un `j`
+   * que la conserva) la deja resuelta; `wantHere` la toma del cursor y la deja por recalcular, como `w_set_curswant`.
+   */
+  private wantCol = 0;
+  /**
+   * Como `w_set_curswant` de Vim: la columna deseada se recalcula donde esté el cursor cuando haga falta. Solo se nota
+   * cuando un comando mueve el cursor sin tocarla (`ex_normal` y `:g` lo llevan a la columna 0 de cada línea): si está
+   * resuelta, se conserva (tras `/o` en «uno», `:2norm j` llega a la columna 2); si no, se toma de ahí (`:%norm gnd`
+   * borra y sigue: lo que venga después parte de la columna 0). Abrir la línea de `:` y terminar un `:normal` la
+   * resuelven.
+   */
+  private wantPending = true;
+
+  private get want(): number {
+    return this.wantCol;
+  }
+
+  private set want(col: number) {
+    this.wantCol = col;
+    this.wantPending = false;
+  }
+
+  /** La columna deseada pasa a ser la del cursor, por recalcular (`w_set_curswant = TRUE`). */
+  private wantHere(): void {
+    this.wantCol = this.screenCol();
+    this.wantPending = true;
+  }
+
+  /** Lleva el cursor a la columna 0 de `row` sin pedir la columna deseada, como `ex_normal` y `global_exe` de Vim. */
+  private toLineStart(row: number): void {
+    this.setCursor([row, 0], !this.wantPending);
+  }
   /** La columna que buscan ↑ y ↓ mientras se escribe, desde la primera hasta que llega otra tecla. */
   private insertWant: number | null = null;
   private undoStack: Snapshot[] = [];
@@ -692,10 +813,32 @@ export class Vim {
    */
   private exUndoAt: Pos | null = null;
   /**
-   * La primera línea que guardó un `J` (`u_save` de `do_join` desde ahí) para el próximo paso de deshacer: aunque quede
-   * igual (unir líneas vacías), `<C-r>` vuelve al cursor de antes del `J` si cae en ella, como `u_undoredo`.
+   * El cursor de antes de `:m` o `:t` (`uh_cursor` de Vim), que `<C-r>` usa aparte de `exUndoAt`. Los demás comandos de
+   * `:` llevan el cursor a su rango antes de guardar (`:d`, `:j`, `:s`, `:>`), y ahí los dos son el mismo.
    */
-  private joinFrom: number | null = null;
+  private exRedoAt: Pos | null = null;
+  /**
+   * La fila de `<C-r>` del primer `:m` de la línea de `:` en curso, con las líneas de antes y de después de mudarlas.
+   * `runEx` la da al paso solo si ese `:m` es todo el cambio (ver `moveRedoRow`); `null` después de un segundo `:m`.
+   */
+  private exMove: MoveRedo | null | undefined = undefined;
+  /**
+   * La primera línea que guardó el cambio en curso para su paso de deshacer (`u_save` de Vim desde ahí): la del `J`, la
+   * primera que borra o agrega un `dd`, `o`, `p`, `:d`, `:t` o un Enter, y la más alta que toca `:m`. Aunque quede igual
+   * (unir, borrar o pegar líneas vacías o repetidas), `<C-r>` vuelve al cursor de antes del cambio si cae en ella, como
+   * `u_undoredo`. Lo toma el próximo `pushUndo`; `feed` lo olvida si ningún paso lo tomó.
+   */
+  private savedFrom: { top: number | null; end: number | null; join: number | null; entries: SavedEntry[] | null } | null =
+    null;
+  /** Corre un `J`: sus `splice` no anotan entradas, porque la del `J` ya cubre las líneas que une. */
+  private joining = false;
+  /** Cuántos comandos corrió la línea de `:` en curso (`ex`), separados por `|`. */
+  private exRan = 0;
+  /**
+   * Si la línea de `:` en curso corrió un `:g`: su cursor de antes (`uh_cursor`) es la línea donde corrió el primer
+   * cambio, no el que guarda el paso, así que `u` no sigue sus entradas (ver `runEx`).
+   */
+  private exGlobal = false;
   /** La última sustitución, para `&`, `g&` y `:s` sin patrón. */
   private lastSub: { pattern: string; replacement: string; flags: string } | null = null;
   /** El reemplazo de la última sustitución, ya sin sus `~`: lo que vale un `~` en la que sigue. */
@@ -886,8 +1029,15 @@ export class Vim {
   private question: Question | null = null;
   /** Un comando de `:` dio un error: un `:g` se corta ahí, como en Vim (`emsg` con `global_busy`). */
   private exFailed = false;
+  /**
+   * Un comando dio un mensaje de error (`emsg` de Vim), no solo un pitido: una búsqueda sin resultado, una marca que no
+   * está, un registro vacío o un `:` que falla. Dentro de un `:g`, eso corta el `:g` también desde un `:normal`.
+   */
+  private errored = false;
   /** Lo que repite `@:`: la última línea de `:` que escribió el jugador, aunque haya fallado a mitad. */
   private lastCmdline: string[] | undefined;
+  /** La línea de `:` que escribió el jugador y que está corriendo, mientras todavía no es la de `@:`. */
+  private typedRunning: string[] | null = null;
   /** Si el comando de `:` solo hizo sonar la campana: corta la macro, pero no lo que sigue al `|`. */
   private beeped = false;
   /** Desde dónde se anota lo que cambia la línea de `:` que corre: su comienzo, o su último `:u` o `:red`. */
@@ -898,7 +1048,7 @@ export class Vim {
     this.row = Math.min(Math.max(0, cursor[0]), this.lines.length - 1);
     this.col = cursor[1];
     this.clampCursor();
-    this.want = this.screenCol();
+    this.wantHere();
   }
 
   // ── Estado público ──────────────────────────────────────────────────────────
@@ -957,6 +1107,8 @@ export class Vim {
       this.macroRec.keys.push(key);
     }
     this.process(key);
+    // Un cambio que no dejó paso (no cambió nada) no le pasa su primera línea guardada al siguiente.
+    if (this.mode === 'normal' && !this.pendingUndo) this.savedFrom = null;
   }
 
   /** Recibe una secuencia en notación de Vim: `vim.type("ciwhola<Esc>")`. */
@@ -1311,9 +1463,78 @@ export class Vim {
    * las que borra las pierden y las de más abajo se corren.
    */
   private splice(at: number, del: number, ...items: string[]): void {
+    let same = 0;
+    while (same < del && same < items.length && this.lines[at + same] === items[same]) same++;
+    // Las líneas que borra un `J` no guardan aparte: `do_join` las quita con `del_lines(…, FALSE)`, dentro de su entrada.
+    if (!this.joining) this.noteSaved(at, items.length, false, same, true, { del, first: items[0] });
     this.lines.splice(at, del, ...items);
     const kept = at + Math.min(del, items.length);
     this.moveMarks(([r, c]) => (r < kept ? [r, c] : r < at + del ? null : [r + items.length - del, c]), kept);
+  }
+
+  /**
+   * Anota que el cambio en curso guardó desde la fila `row` (`u_save` de Vim) y que ahí quedaron `size` líneas: queda la
+   * más alta, y lo guardado llega hasta la última que alcanzó alguna. Con `range` en `false` solo suma la entrada, sin
+   * correr ese rango: las de un `:m` que no lo anotaba (`moveLines`).
+   */
+  private noteSaved(
+    row: number,
+    size: number,
+    join = false,
+    same?: number,
+    range = true,
+    spliced?: { del: number; first: string | undefined },
+    old?: number,
+  ): void {
+    const s = this.savedFrom;
+    const j = s?.join ?? null;
+    // Las entradas en orden, de `splice`, de un `J` y de un `:m`: lo que guarda sin decir `same` las invalida.
+    const prev = s ? s.entries : [];
+    const merged = prev && spliced ? this.mergeSaved(prev, row, size, spliced.del, spliced.first) : null;
+    const entry: SavedEntry = { top: row, size, same: same ?? 0 };
+    if (old !== undefined) entry.old = old;
+    if (spliced) Object.assign(entry, { old: spliced.del, count: this.lines.length, orig: this.lines[row] });
+    const entries = merged
+      ? merged
+      : prev && same !== undefined && prev.length < MAX_ENTRIES
+        ? [...prev, entry]
+        : null;
+    const top = s?.top ?? null;
+    const end = s?.end ?? null;
+    this.savedFrom = {
+      top: range ? Math.min(top ?? row, row) : top,
+      end: range ? Math.max(end ?? row + size, row + size) : end,
+      join: join ? Math.min(j ?? row, row) : j,
+      entries,
+    };
+  }
+
+  /**
+   * Las entradas, si la que guarda una línea en `row` se junta con una anterior, o `null`. Como `u_savecommon` de Vim: una
+   * entrada de una línea no se guarda otra vez si una de las últimas diez ya guardó esa misma línea, y desde ella no
+   * cambió el número de líneas (la última, desde que se guardó: `ue_lcount`). La anterior pasa al final y queda del tamaño
+   * que deja este cambio. `:3s/./Q/|.d` deja una sola entrada, que borra.
+   */
+  private mergeSaved(entries: SavedEntry[], row: number, size: number, del: number, first: string | undefined): SavedEntry[] | null {
+    if (del !== 1) return null;
+    for (let k = entries.length - 1; k >= 0 && k >= entries.length - 10; k--) {
+      const e = entries[k];
+      if (e.old === undefined || e.count === undefined) return null;
+      if (k === entries.length - 1 ? e.count !== this.lines.length : e.old !== e.size) return null;
+      if (e.old > 1 && row >= e.top && row + 1 <= e.top + e.old) return null;
+      if (e.old !== 1 || e.top !== row) continue;
+      // Vim la pasa a ser la última (las que salta no cambian el número de líneas ni la incluyen) y le da el tamaño que
+      // deja este cambio. Su línea cambió si la de ahora no es la que guardó. Si borró, su `ue_lcount` queda el de antes
+      // (`newbot`), y otra no se junta con ella.
+      const merged: SavedEntry = {
+        ...e,
+        size,
+        same: size > 0 && first === e.orig ? 1 : 0,
+        count: size === 0 ? e.count : this.lines.length,
+      };
+      return [...entries.slice(0, k), ...entries.slice(k + 1), merged];
+    }
+    return null;
   }
 
   /**
@@ -1398,7 +1619,7 @@ export class Vim {
     this.row = r;
     this.col = c;
     this.clampCursor();
-    if (!keepWant) this.want = this.screenCol();
+    if (!keepWant) this.wantHere();
   }
 
   /**
@@ -1440,7 +1661,7 @@ export class Vim {
     if (!res) {
       // Vim deja la columna deseada en el final aunque `2$` falle en la última línea.
       if (motion === '$' || motion === 'g_') this.want = Infinity;
-      else if (WANT_ON_FAIL.has(motion)) this.want = this.screenCol();
+      else if (WANT_ON_FAIL.has(motion)) this.wantHere();
       this.fail();
       return;
     }
@@ -1815,7 +2036,11 @@ export class Vim {
       }
       case 'n':
       case 'N': {
-        if (!this.lastSearch) return null;
+        // Sin una búsqueda anterior es E35.
+        if (!this.lastSearch) {
+          this.errored = true;
+          return null;
+        }
         const ahead = motion === 'n' ? this.lastSearch.forward : !this.lastSearch.forward;
         this.searchWrapped = false;
         const to = this.repeatSearch(ahead, n);
@@ -1830,7 +2055,11 @@ export class Vim {
         // Como `nv_ident` de Vim: busca la palabra bajo el cursor o la siguiente de la línea y, si no hay, la puntuación.
         // `*` y `#` la buscan entera (`\<` y `\>`), salvo la puntuación. `g*` y `g#`, también dentro de otra palabra.
         const ident = identUnderCursor(L[r], c);
-        if (!ident) return null;
+        // Sin nada que buscar es E348.
+        if (!ident) {
+          this.errored = true;
+          return null;
+        }
         const whole = ident.keyword && motion.length === 1;
         const forward = motion.endsWith('*');
         const pattern = `${whole ? '\\<' : ''}${escapeVimLiteral(L[r].slice(ident.start, ident.end))}${whole ? '\\>' : ''}`;
@@ -1843,7 +2072,11 @@ export class Vim {
       case '`':
       case "'": {
         const m = arg !== undefined ? this.markPos(arg) : null;
-        if (!m || m[0] > this.last) return null;
+        // Una marca que no está (E20) o que quedó después de la última línea (E19).
+        if (!m || m[0] > this.last) {
+          this.errored = true;
+          return null;
+        }
         this.setJump();
         if (motion === "'") return { pos: [m[0], this.fnb(m[0])], type: 'linewise' };
         // Una marca que quedó después del final (se acortó la línea) cae en el último carácter (`check_cursor` de Vim);
@@ -1922,6 +2155,7 @@ export class Vim {
     const matches = spans.map(({ r, s }): Pos => [r, s]);
     if (matches.length === 0) {
       this.message = `Patrón no encontrado: ${pattern}`;
+      this.errored = true;
       this.fail();
       return null;
     }
@@ -2190,7 +2424,7 @@ export class Vim {
     if (!res && EMPTY_OK.has(motion)) return { start, end: start, type: 'exclusive' };
     // `d2$` y `d2g_` que fallan en la última línea dejan igual la columna deseada en el final.
     if (!res && (motion === '$' || motion === 'g_')) this.want = Infinity;
-    else if (!res && WANT_ON_FAIL.has(motion)) this.want = this.screenCol();
+    else if (!res && WANT_ON_FAIL.has(motion)) this.wantHere();
     if (!res) return null;
     // Un movimiento que se movió pero falló (`3ge` que llega a [0, 0] antes de tiempo) deja el cursor donde llegó y
     // cancela el operador, como `clearopbeep` en Vim.
@@ -2888,7 +3122,14 @@ export class Vim {
         }
         return;
       case 'Z':
-        this.message = 'Aquí no hay archivo que guardar: ¡sigue practicando!';
+        // El ejercicio es un buffer cambiado y sin nombre: `ZZ` (`:x`) da E32, un error que corta la macro, el
+        // `:normal` y el `:g` de afuera. `Z` con otra tecla solo suena. `ZQ` saldría sin guardar: aquí no hace nada.
+        if (p.arg === 'Z') {
+          this.message = 'Aquí no hay archivo que guardar: ¡sigue practicando!';
+          this.errored = true;
+          this.fail();
+        } else if (p.arg !== 'Q') this.beep();
+        else this.message = 'Aquí no hay archivo que guardar: ¡sigue practicando!';
         return;
       case 'z':
         return;
@@ -2917,6 +3158,7 @@ export class Vim {
     if (!val && reg === '_') return;
     if (!val) {
       this.message = `El registro ${reg} está vacío`;
+      this.errored = true;
       this.fail();
       return;
     }
@@ -3011,13 +3253,27 @@ export class Vim {
     // Como `do_join`: el espacio depende del último carácter del trozo recién unido, no de la línea entera, así que
     // tras una línea vacía se pone aunque la línea ya termine en espacio (`3J` en «a ␣», «», «b» da «a␣␣b»). Y su
     // blanco es solo el espacio y el tab: un espacio duro o un `\f` ni se quitan ni evitan el espacio (#207).
-    let end = this.lines[this.row].slice(-1);
-    this.joinFrom = Math.min(this.joinFrom ?? this.row, this.row);
-    for (let i = 1; i < n && this.row < this.last; i++) {
+    // Con `joinspaces` (lo trae Vim) y sin la `j` en `cpoptions`, tras un `.`, `!` o `?` el espacio es doble; si el trozo
+    // ya termina en un espacio, se mira el carácter de antes (`endcurr2`) y se suma uno solo.
+    // Como `MB_PTR_BACK` y `mb_ptr2char`, cada uno es el carácter base de su celda: las marcas combinantes no cuentan.
+    const tail = (s: string): [string, string] => {
+      const t = s.replace(/\p{M}+$/u, '');
+      return [t.slice(-1), t.slice(0, -1).replace(/\p{M}+$/u, '').slice(-1)];
+    };
+    let [end, end2] = tail(this.lines[this.row]);
+    const old = this.lines[this.row];
+    let joined = 1;
+    this.joining = true;
+    for (let i = 1; i < n && this.row < this.last; i++, joined++) {
       const cur = this.lines[this.row];
       const nxt = raw ? this.lines[this.row + 1] : this.lines[this.row + 1].replace(/^[ \t]+/, '');
-      const sep = raw || cur === '' || nxt === '' || end === ' ' || end === '\t' || nxt.startsWith(')') ? '' : ' ';
-      end = nxt.slice(-1);
+      let sep = '';
+      if (!raw && cur !== '' && nxt !== '' && end !== '\t' && !nxt.startsWith(')')) {
+        const mark = end === ' ' ? end2 : end;
+        if (end !== ' ') sep += ' ';
+        if (mark === '.' || mark === '!' || mark === '?') sep += ' ';
+      }
+      [end, end2] = tail(nxt);
       col = cur.length;
       this.lines[this.row] = cur + sep + nxt;
       const by = cur.length + sep.length;
@@ -3026,6 +3282,10 @@ export class Vim {
       this.joinVisual(this.row, by, cut, sep.length);
       this.splice(this.row + 1, 1);
     }
+    this.joining = false;
+    // Como `do_join`, una sola entrada (`u_save` desde la línea del `J`, con `newsize` 1): para `<C-r>`, la línea queda
+    // igual si lo unido no agregó nada (líneas vacías).
+    this.noteSaved(this.row, 1, true, this.lines[this.row] === old ? 1 : 0, true, undefined, joined);
     this.setCursor([this.row, col]);
     this.noteChange([this.row, first], [this.row, this.lineLen()], [this.row + 1, 0]);
   }
@@ -3409,11 +3669,26 @@ export class Vim {
   }
 
   private playMacro(reg: string | null, n: number): void {
-    if (!reg) return;
+    // `@@` sin una macro antes es E748: corta lo que sigue y el `:g` de afuera.
+    if (!reg) {
+      this.errored = true;
+      return this.fail();
+    }
     // `@.` corre lo último que se escribió como comandos, como Vim.
     const keys = reg === ':' ? this.lastCmdline : reg === '.' ? (this.lastInserted.length ? this.lastInserted : undefined) : this.registerKeys(reg);
     // `@:` sin una línea de `:` antes es un error (E30): corta la macro o el `:normal` que lo trae.
-    if (reg === ':' && !keys) return this.fail();
+    if (reg === ':' && !keys) {
+      this.errored = true;
+      return this.fail();
+    }
+    if (reg === ':') this.typedRunning = null;
+    // Un registro que nunca se puso falla sin mensaje, como `do_execreg` de Vim: corta lo que sigue en la macro o el
+    // `:normal` (`:norm @aix` no escribe nada), pero no el `:g` de afuera. `"_` se lee vacío y no falla.
+    if (!keys && reg !== '_') {
+      // `@.` sin nada escrito antes es E29, un error que también corta el `:g`.
+      if (reg === '.') this.errored = true;
+      return this.fail();
+    }
     if (!keys || this.depth > 20) return;
     this.lastMacro = reg;
     const start = this.undoStack.length + this.undoShifted;
@@ -3448,7 +3723,36 @@ export class Vim {
     if (this.inserting && this.pendingUndo) {
       this.pendingUndo = this.undoStack[depth];
       this.undoStack.splice(depth);
-    } else this.undoStack.splice(depth + 1);
+    } else if (this.undoStack.length > depth + 1) {
+      // Juntos, el primer paso ya no es todo el cambio: la fila que guardó para `<C-r>` un `:m` solo no vale (`2@a`).
+      const step = this.undoStack[depth];
+      const joined = this.undoStack.splice(depth + 1);
+      const moved = step.redoRow !== undefined;
+      delete step.redoRow;
+      const row = this.entriesRedoRow([step, ...joined], moved);
+      if (row !== null) step.redoRow = row;
+    }
+  }
+
+  /**
+   * La fila de `<C-r>` de un paso que junta varios (`2@a`): cada uno es una entrada de `redoEntriesRow`. Solo con pasos
+   * de una entrada cada uno, que saben dónde guardaron (`from`, `fromSize`); si no, `null` y decide `redoCursor`. Si el
+   * primero es un `:m` (`moved`), su primera entrada (`do_move`: donde entran las líneas) solo inserta y decide siempre.
+   */
+  private entriesRedoRow(steps: Snapshot[], moved = false): number | null {
+    if (steps.some((s) => s.from === undefined || s.fromSize === undefined || s.redoRow !== undefined)) return null;
+    const entries = steps.map((s, k): SavedEntry => {
+      const top = s.from as number;
+      const size = s.fromSize as number;
+      const before = s.lines;
+      const after = k + 1 < steps.length ? steps[k + 1].lines : this.lines;
+      const old = size - (after.length - before.length);
+      let same = 0;
+      while (same < size && same < old && before[top + same] === after[top + same]) same++;
+      return { top, size, same: k === 0 && moved ? 0 : same };
+    });
+    // El cursor de antes es el del primer paso (`uh_cursor`): el de `<C-r>` si es un `:t` (`at`), que `u` deja en otro.
+    return redoEntriesRow(entries, (steps[0].at ?? steps[0].cursor)[0], this.last);
   }
 
   // ── Deshacer ────────────────────────────────────────────────────────────────
@@ -3483,7 +3787,7 @@ export class Vim {
     const k = this.kept;
     if (!k || k.row > this.last) {
       this.message = 'No hay una línea que devolver a como estaba';
-      this.want = this.screenCol();
+      this.wantHere();
       this.fail();
       return;
     }
@@ -3500,9 +3804,14 @@ export class Vim {
   private pushUndo(s: Snapshot): void {
     if (this.unkept) this.unkept = false;
     else this.keepChanged(s);
-    if (this.joinFrom !== null) {
-      s.from = Math.min(s.from ?? this.joinFrom, this.joinFrom);
-      this.joinFrom = null;
+    const saved = this.savedFrom;
+    s.plainFrom = saved?.join != null ? Math.min(s.from ?? saved.join, saved.join) : s.from;
+    if (saved !== null) {
+      if (saved.top !== null && saved.end !== null && (s.from === undefined || saved.top <= s.from)) {
+        s.from = saved.top;
+        s.fromSize = saved.end - saved.top;
+      }
+      this.savedFrom = null;
     }
     // Como `u_savecommon` de Vim, el paso guarda la última selección de antes del cambio (antes de que la corriera).
     if (s.visual === undefined) s.visual = this.visualBeforeChange !== undefined ? this.visualBeforeChange : this.lastVisual;
@@ -3530,7 +3839,7 @@ export class Vim {
     const s = this.undoStack.pop();
     if (!s) {
       this.message = 'Ya estás en el cambio más antiguo';
-      this.want = this.screenCol();
+      this.wantHere();
       // Como en Vim, sin nada que deshacer o rehacer corta la macro o el `:normal` que lo corre.
       this.fail();
       return;
@@ -3561,7 +3870,7 @@ export class Vim {
     const s = this.redoStack.pop();
     if (!s) {
       this.message = 'Ya estás en el cambio más reciente';
-      this.want = this.screenCol();
+      this.wantHere();
       // Como en Vim, sin nada que deshacer o rehacer corta la macro o el `:normal` que lo corre.
       this.fail();
       return;
@@ -3574,8 +3883,22 @@ export class Vim {
     this.lines = [...s.lines];
     this.emptyBuf = s.empty === true;
     this.restoreMarks(before, s.marks);
-    this.setCursor(this.redoCursor(before, s.undone.cursor, s.undone.from));
+    const at = s.undone.at ?? s.undone.cursor;
+    this.setCursor(
+      s.undone.redoRow !== undefined
+        ? this.redoRowCursor(at, s.undone.redoRow)
+        : this.redoCursor(before, at, s.undone.from, s.undone.fromSize),
+    );
     this.markMacroCut();
+  }
+
+  /**
+   * El cursor de `<C-r>` en la fila que el paso ya sabe (`redoRow`): con la columna de antes si es la suya, y si no, en
+   * el primer carácter que no es blanco.
+   */
+  private redoRowCursor(at: Pos, row: number): Pos {
+    const r = Math.min(row, this.lines.length - 1);
+    return [r, at[0] === r ? at[1] : firstNonBlank(this.lines[r])];
   }
 
   /**
@@ -3583,7 +3906,7 @@ export class Vim {
    * de deshacer). Si cae en lo que cambió, o justo encima, vuelve ahí; si no, a la primera línea que cambió, en su
    * primer carácter que no es blanco. Si lo rehecho borró las últimas líneas, al primero que no es blanco de la última.
    */
-  private redoCursor(before: string[], at: Pos, from?: number): Pos {
+  private redoCursor(before: string[], at: Pos, from?: number, fromSize?: number): Pos {
     const after = this.lines;
     let first = 0;
     while (first < before.length && first < after.length && before[first] === after[first]) first++;
@@ -3598,7 +3921,11 @@ export class Vim {
     const size = after.length - first - tail;
     // Si no cambió ninguna línea (un paso vacío), Vim vuelve igual al cursor guardado.
     let row = at[0];
-    if (first < before.length || first < after.length) row = at[0] >= first - 1 && at[0] <= first + size ? at[0] : first;
+    const near = (top: number, n: number): boolean => at[0] >= top - 1 && at[0] <= top + n;
+    // Lo guardado desde `from` cuenta con sus líneas aunque queden iguales: `o<Esc>ku<C-r>` sobre líneas vacías vuelve a la 0.
+    const saved = from !== undefined && fromSize !== undefined && near(from, fromSize);
+    // Un paso que en neto no cambia líneas pero guardó desde `from` (`gg:t$|d<CR>u<C-r>`) también decide por las líneas.
+    if (first < before.length || first < after.length || from !== undefined) row = near(first, size) || saved ? at[0] : first;
     if (row >= after.length) return [after.length - 1, firstNonBlank(after[after.length - 1])];
     return [row, at[0] === row ? at[1] : firstNonBlank(after[row])];
   }
@@ -4431,7 +4758,8 @@ export class Vim {
     // `<C-o>j` desde el final de una línea vuelve a escribir al final de la de abajo (`curswant` de Vim).
     if (this.col > 0 && (!ctrlO || this.col >= this.lineLen())) this.col -= widthBefore(this.lines[this.row], this.col);
     this.clampCursor(false);
-    this.want = keepWant ? wantBefore : this.screenCol();
+    if (keepWant) this.want = wantBefore;
+    else this.wantHere();
     this.finishBlockInsert();
     if (this.recordingChange && s) {
       this.lastChange = { ...this.recordingChange, keys: [...this.recordingChange.keys, ...s.keys, 'Esc'] };
@@ -4500,7 +4828,7 @@ export class Vim {
       return;
     }
     if (r.mode === 'visual-line') {
-      this.want = this.screenCol();
+      this.wantHere();
       return;
     }
     const want = r.mode === 'visual' && r.lines > 1 ? r.cols : from + r.cols * count - 1;
@@ -4620,7 +4948,7 @@ export class Vim {
       done();
       this.exitVisual();
       // Como `nv_esc` de Vim (`w_set_curswant`): la columna deseada pasa a ser la del cursor, también tras `$` o `gn`.
-      this.want = this.screenCol();
+      this.wantHere();
       return;
     }
     // `<C-q>` es `<C-v>` también en visual: cambia a bloque, o sale si ya lo era.
@@ -4717,7 +5045,7 @@ export class Vim {
       }
       // Las comillas son de una línea: con varias filas elegidas, Vim falla y deja la selección como estaba.
       if ('"\'`'.includes(ch) && this.visualAnchor[0] !== this.row) {
-        this.want = this.screenCol();
+        this.wantHere();
         this.fail();
         return;
       }
@@ -4733,7 +5061,7 @@ export class Vim {
         if (cmpPos(this.visualAnchor, this.cursor) === 0) this.setJump();
         const tag = tagBlock(this.lines, this.visualAnchor, this.cursor, k === 'a', count ?? 1);
         if (!tag) {
-          this.want = this.screenCol();
+          this.wantHere();
           this.fail();
           return;
         }
@@ -4750,14 +5078,14 @@ export class Vim {
       // También pita (`clearopbeep` en `nv_object`), y el pitido corta la macro; un `<Esc>` solo cancela.
       if (!obj) {
         this.col = col;
-        this.want = this.screenCol();
+        this.wantHere();
         if (ch !== 'Esc') this.fail();
         return;
       }
       // `i(` sobre un par vacío no tiene nada que seleccionar: Vim falla y deja la selección como estaba.
       if (bracketPair(keys[i + 1]) && obj.type === 'exclusive' && cmpPos(obj.end, obj.start) <= 0) {
         this.col = col;
-        this.want = this.screenCol();
+        this.wantHere();
         this.fail();
         return;
       }
@@ -4889,7 +5217,7 @@ export class Vim {
     if (!res && (m.motion === '$' || m.motion === 'g_')) this.want = Infinity;
     // `w`, `b`, `n` o `'m` que fallan dejan de seguir el final de la línea (tras `$`), como en Vim: el bloque vuelve a
     // tener borde en la columna del cursor, y `j` y `k` la buscan.
-    else if (!res && WANT_ON_FAIL.has(m.motion)) this.want = this.screenCol();
+    else if (!res && WANT_ON_FAIL.has(m.motion)) this.wantHere();
     if (res) {
       const vertical = VERTICAL.has(m.motion);
       if (m.motion === '$') this.want = Infinity;
@@ -5391,6 +5719,7 @@ export class Vim {
     if (!val) {
       if (name !== '_') {
         this.message = `El registro ${name} está vacío`;
+        this.errored = true;
         this.fail();
       }
       this.selectPut();
@@ -5598,6 +5927,7 @@ export class Vim {
       if (val && this.oneBlankLine()) this.keepLine(0, '', this.cursor);
       if (!val) {
         this.message = `El registro ${name} está vacío`;
+        this.errored = true;
         this.fail();
       } else if (linewise && val.block) {
         // Por líneas con un registro de bloque: cada pieza es una línea nueva en lugar de las borradas, como en Vim. Si
@@ -5753,6 +6083,8 @@ export class Vim {
 
   /** Abre la línea de comandos con `text` ya escrito (su primer carácter es `:`, `/` o `?`); al cerrarla vuelve a `back`. */
   private openCmdline(text: string, back: Mode): void {
+    // Vim calcula la columna deseada que estaba por recalcular antes de correr la línea (`:2norm j` tras `/o`).
+    this.wantPending = false;
     this.cmdlineReturn = back;
     this.setCmdline(text);
     this.cmdlineRegPending = false;
@@ -5856,10 +6188,29 @@ export class Vim {
         this.remember(line);
         // Una búsqueda desde el modo visual vuelve a él, con la selección hasta lo encontrado.
         this.closeCmdline();
-        this.runCmdline(line);
+        const typed = line.length > 1 && line[0] === ':' && this.typedCmdline;
+        const outerRunning = this.typedRunning;
+        const mine = [...line, 'CR'];
+        let keep = false;
+        if (typed) this.typedRunning = mine;
+        try {
+          this.runCmdline(line);
+        } finally {
+          if (typed) {
+            keep = this.typedRunning === mine;
+            this.typedRunning = outerRunning;
+          } else if (line[0] === ':' && this.typedRunning) {
+            // Como `do_cmdline` de Vim: la línea que escribió el jugador pasa a ser la de `@:` cuando termina otra línea
+            // de `:` que corrió adentro (de un `:normal` o una macro), salvo que esa haya corrido `@:`. Así
+            // `:norm :1d^M@:` repite la de afuera, y `:norm :norm @:^V^M^M`, la de antes.
+            this.lastCmdline = this.typedRunning;
+            this.typedRunning = null;
+          }
+        }
         // Lo que repite `@:`: la última línea de `:` que se escribió (no una de adentro de otra ni de una macro), aunque
-        // un comando suyo haya fallado, como Vim.
-        if (line.length > 1 && line[0] === ':' && this.typedCmdline) this.lastCmdline = [...line, 'CR'];
+        // un comando suyo haya fallado, como Vim. Una que corrió `@:` no queda (`do_execreg` borra `new_last_cmdline`):
+        // después de `:norm x@:`, `@:` repite la de antes.
+        if (keep) this.lastCmdline = mine;
         return;
       }
       case 'Tab':
@@ -5955,6 +6306,7 @@ export class Vim {
       this.searchOp = null;
       if (!this.readSearch(kind, body)) {
         this.message = 'No hay una búsqueda anterior';
+        this.errored = true;
         this.fail();
         return;
       }
@@ -5966,7 +6318,7 @@ export class Vim {
       const found = this.repeatSearch(kind === '/', this.searchCount);
       if (found) this.setCursor(found.pos);
       // Como `normal_search`, la que no encuentra también deja la columna deseada en la del cursor (#207).
-      else this.want = this.screenCol();
+      else this.wantHere();
       return;
     }
     const depth = this.undoStack.length;
@@ -6001,7 +6353,15 @@ export class Vim {
     const outerStart = this.exStart;
     this.exStart = { before, depth, moved: false };
     const outerExUndoAt = this.exUndoAt;
+    const outerExRedoAt = this.exRedoAt;
+    const outerExMove = this.exMove;
     this.exUndoAt = null;
+    this.exRedoAt = null;
+    this.exMove = undefined;
+    const outerRan = this.exRan;
+    this.exRan = 0;
+    const outerGlobal = this.exGlobal;
+    this.exGlobal = false;
     const outerCut = this.macroCut;
     this.macroCut = null;
     const outerSync = this.syncAt;
@@ -6016,7 +6376,15 @@ export class Vim {
     const cut = this.macroCut;
     this.macroCut = cut ?? outerCut;
     const exUndoAt = this.exUndoAt;
+    const exRedoAt = this.exRedoAt;
+    const exMove = this.takeExMove();
     this.exUndoAt = outerExUndoAt;
+    this.exRedoAt = outerExRedoAt;
+    this.exMove = outerExMove;
+    const ran = this.exRan;
+    this.exRan = outerRan;
+    const ranGlobal = this.exGlobal;
+    this.exGlobal = outerGlobal || ranGlobal;
     const start = this.exStart;
     this.exStart = outerStart;
     // `:normal u` deshace de verdad, como en Vim: no se anota como un cambio, y lo que cambia después es un paso aparte.
@@ -6026,7 +6394,7 @@ export class Vim {
       // Lo que cambió después de un `:u` de la misma línea (`:u|d`).
       if (start.moved && !sameLines(start.before.lines, this.lines)) {
         this.undoStack.splice(at);
-        this.pushUndo({ ...start.before, cursor: exUndoAt ?? start.before.cursor });
+        this.pushUndo(this.exStep(start.before, exUndoAt, exRedoAt));
       }
       return;
     }
@@ -6040,11 +6408,74 @@ export class Vim {
     // entradas del bloque y se queda con la de más arriba; tomar la del primero es una aproximación (`:normal GxggJ`
     // sobre «a».. «e» sigue distinto).
     const at = first?.cursor ?? exUndoAt;
-    const step: Snapshot = at ? { ...before, cursor: at } : before;
-    if (first?.from !== undefined) step.from = first.from;
+    const step: Snapshot = first ? { ...before, cursor: first.cursor } : this.exStep(before, exUndoAt, exRedoAt);
+    if (first?.at) step.at = first.at;
+    // Frontera: con varios comandos separados por `|`, Vim lleva una entrada por cada `u_save`, con su `newsize`, y
+    // `:>`, `:<` o `:s` guardan sin pasar por `splice`. Juntarlas en un rango da otra fila (`2G:5t5|2d<CR>3Gu<C-r>`
+    // sobre «b», «», «b», «», «b», «»: Vim [1,0]), así que ahí queda solo la línea de un `J` o la cima de un bloque.
+    if (ran > 1) {
+      if (first?.plainFrom !== undefined) step.from = first.plainFrom;
+      // Lo que guardó un comando que no dejó su propio paso tampoco junta rango: solo cuenta la línea de un `J`.
+      const saved = this.savedFrom;
+      this.savedFrom = null;
+      const join = saved?.join ?? null;
+      if (join !== null) step.from = Math.min(step.from ?? join, join);
+      // Con el cursor de antes de `:m` o `:t` (`at`), Vim va a la primera línea que cambió en cada entrada, aunque otro
+      // comando la deje igual a la de al lado: `4G:3t0|s/./Q/<CR>u<C-r>` sobre «Q», «a».. «e» vuelve a la 0. Solo la cima.
+      if (step.at && saved?.top != null) step.from = Math.min(step.from ?? saved.top, saved.top);
+      // Si todo lo guardaron comandos que anotan su entrada (`splice`, un `J` o un `:m`, y nada cambió más arriba sin
+      // guardar), `<C-r>` sigue sus entradas una por una, como Vim, que no compara el cursor de antes con el cambio entero:
+      // `5G:5t0|co4<CR>u<C-r>` sobre «ab cd», «ef», «», «gh», «ij kl», «m» vuelve a la 0, no a la 4.
+      const entries = !first ? (saved?.entries ?? null) : null;
+      if (entries && entries.length > 1) {
+        let changed = 0;
+        while (changed < before.lines.length && before.lines[changed] === this.lines[changed]) changed++;
+        const top = Math.min(...entries.map((e) => e.top));
+        const uh = step.at ?? step.cursor;
+        const row = changed >= top ? redoEntriesRow(entries, uh[0], this.last) : null;
+        if (row !== null) step.redoRow = row;
+        // `u` también las sigue, de la última a la primera: `6G:.m0|+1m-1<CR>u` sobre «ab cd», «ef», «», «a», «ef», «  c»
+        // vuelve a la 2, no a donde lo dejaba el primer `:m` (la 5). El cursor de antes queda para `<C-r>` (`at`).
+        // Sin un `:g`, que guarda desde la línea donde corre, ni un texto que queda vacío (`UH_EMPTYBUF`), que Vim deshace
+        // de otra forma (`3G:d|d|d<CR>u` sobre «», «ef», «e» vuelve a la 2).
+        const undoAt = changed >= top && !ranGlobal && !this.bufEmpty() ? undoEntriesCursor(entries, uh, before.lines) : null;
+        if (undoAt && cmpPos(undoAt, step.cursor) !== 0) {
+          step.at = uh;
+          step.cursor = undoAt;
+        }
+      }
+    } else if (first?.from !== undefined) {
+      step.from = first.from;
+      step.fromSize = first.fromSize;
+    }
+    // Un `:m` que es todo el cambio de la línea sabe dónde lo deja `<C-r>`.
+    if (!first && exMove && sameLines(exMove.pre, before.lines) && sameLines(exMove.post, this.lines)) step.redoRow = exMove.row;
     if (!sameLines(before.lines, this.lines)) this.pushUndo(step);
     // Cambiar algo por lo mismo (`:s/a/a/`, `:sort` de lo que ya estaba en orden) también deja su paso.
     else if (at) this.pushUndo(step);
+  }
+
+  /**
+   * El paso de un comando de `:`: `u` deja el cursor en `undoAt` (el `exUndoAt` que calculó el comando). Si el comando
+   * guardó otro cursor para `<C-r>` (`redoAt`, el `uh_cursor` de `:m` y `:t`), va aparte.
+   */
+  private exStep(before: Snapshot, undoAt: Pos | null, redoAt: Pos | null): Snapshot {
+    if (!undoAt) return before;
+    const step: Snapshot = { ...before, cursor: undoAt };
+    if (redoAt && cmpPos(redoAt, undoAt) !== 0) step.at = redoAt;
+    return step;
+  }
+
+  /** El `:m` que anotó la línea de `:` (`exMove`). Leerlo en un método evita que TypeScript lo dé por `undefined`. */
+  private takeExMove(): MoveRedo | null | undefined {
+    return this.exMove;
+  }
+
+  /** Anota el cursor de `u` y el de `<C-r>` del primer cambio de `:m` o `:t`, que guardan sin mover el cursor. */
+  private noteExUndo(undoAt: Pos): void {
+    if (this.exUndoAt) return;
+    this.exUndoAt = undoAt;
+    this.exRedoAt = this.cursor;
   }
 
   private parseAddress(s: string, i: number): [number | null, number] {
@@ -6133,6 +6564,10 @@ export class Vim {
     let step = first;
     while ((step || rest !== null) && !this.failed && !this.exFailed) {
       let next = rest;
+      // Otro comando después de un `:m` puede guardar deshacer sin cambiar el texto (`:1m3|norm x` en una línea vacía), y
+      // en Vim esa entrada también cuenta para `<C-r>`: el `:m` ya no es todo el paso.
+      if (this.exMove) this.exMove = null;
+      this.exRan++;
       if (step) {
         step();
         step = undefined;
@@ -6151,6 +6586,7 @@ export class Vim {
       rest = next;
     }
     this.failed ||= outer || beeped;
+    if (this.exFailed) this.errored = true;
   }
 
   private exCommand(input: string): void {
@@ -6355,6 +6791,20 @@ export class Vim {
       const { pattern, next } = readPattern(glob[3], 0, glob[2]);
       const all = !hasRange;
       const cmd = glob[3].slice(next).replace(/^\s+/, '');
+      // Un `:g` dentro de otro (`:v/x/d|g/e/t$`) mira solo la línea del cursor, como `ex_global` de Vim con
+      // `global_busy`; con un rango que no sea el texto entero es E147, que corta el de afuera. Recorrer todo el texto
+      // en cada vuelta lo hacía crecer sin fin con `@:` y le congelaba la pestaña a quien juega.
+      if (this.inGlobal) {
+        if (hasRange && (from !== 0 || to !== this.last)) {
+          this.message = 'Un :g dentro de otro no lleva rango: mira solo la línea en que está';
+          this.exFailed = true;
+          this.fail();
+          return;
+        }
+        this.globalOne(pattern, cmd, glob[1] !== 'g');
+        return;
+      }
+      this.exGlobal = true;
       try {
         this.globalDepth++;
         try {
@@ -6407,13 +6857,22 @@ export class Vim {
     }
     const norm = EX_NORMAL.exec(restRaw);
     if (norm) {
+      // Sin teclas, `:normal` es un error (E471, pide un argumento): corta la macro, el `:normal` o el `:g` que lo corre.
+      if (!norm[1]) {
+        this.message = 'Falta un argumento';
+        this.exFailed = true;
+        this.errored = true;
+        this.fail();
+        return;
+      }
       // Lo escrito en la línea son caracteres, no notación: `<Esc>` son cinco letras y un `^A` de `<C-v><C-a>` es Ctrl+a.
       const keys = textToKeys(norm[1]);
       // Lo que cambió antes en la misma línea se anota ya, para que un `u` de adentro lo encuentre (`:d|norm u`).
       const { before, depth } = this.exStart;
       if (this.undoStack.length === depth && (this.exUndoAt || !sameLines(before.lines, this.lines))) {
-        this.pushUndo({ ...before, cursor: this.exUndoAt ?? before.cursor });
+        this.pushUndo(this.exStep(before, this.exUndoAt, this.exRedoAt));
         this.exUndoAt = null;
+        this.exRedoAt = null;
       }
       const cutBefore = this.macroCut;
       this.macroCut = null;
@@ -6423,13 +6882,18 @@ export class Vim {
       this.restartEdit = null;
       const top = hasRange ? from : this.row;
       const bottom = hasRange ? to : this.row;
+      const outerErrored = this.errored;
+      this.errored = false;
       for (let r = top; r <= bottom; r++) {
         // Como `ex_normal` de Vim: con rango, cada línea empieza en su columna 0; sin rango, las teclas corren
         // desde donde está el cursor (`lx:norm lx` borra la tercera letra, no la segunda). `:g` siempre pasa el rango.
         // Vim no corrige el rango si las teclas borran o unen líneas: una fila que ya no existe se recorta a la
         // última, que corre las teclas otra vez (`:%normal J` en cuatro líneas prueba `J` dos veces en la segunda).
-        if (hasRange) this.setCursor([Math.min(r, this.last), 0]);
-        this.mode = 'normal';
+        // Sin pedir la columna deseada (`toLineStart`): tras `/o` en «uno», `:2norm j` llega a la columna 2 de la tercera.
+        if (hasRange) this.toLineStart(Math.min(r, this.last));
+        // Como `ex_normal` de Vim, una selección que dejó la línea anterior sigue abierta: `:2,4norm v` la abre en la 2,
+        // la cierra en la 3 y la abre otra vez en la 4, y en `:g/o/norm gn` cada `gn` la estira hasta lo siguiente.
+        if (!this.mode.startsWith('visual')) this.mode = 'normal';
         this.pending = [];
         this.failed = false;
         // Como `exec_normal` de Vim, lo que deja un `:put .` de adentro se escribe ahí mismo, también dentro de un `:g`.
@@ -6446,12 +6910,17 @@ export class Vim {
         // `process` puede haber cambiado el modo: TypeScript no lo sabe.
         const mode = this.mode as Mode;
         if (mode === 'insert' || mode === 'replace') this.finishInsert();
-        else if (mode !== 'normal') {
-          // Una búsqueda a medias queda en el historial, como la que se deja con Esc.
+        else if (mode === 'cmdline') {
+          // Una búsqueda a medias queda en el historial, como la que se deja con Esc, y vuelve al visual del que salió
+          // (`:norm v/x` deja la selección). Una línea de `:` a medias vuelve a normal.
           if (this.cmdline) this.remember(this.cmdline);
-          this.cmdlineReturn = 'normal';
+          if (!this.cmdlineReturn.startsWith('visual')) this.cmdlineReturn = 'normal';
           this.closeCmdline();
         }
+        // Lo que no hace es cerrar la selección: en Vim, `:norm gn` deja el visual abierto, y lo que se teclea después
+        // trabaja sobre ella (`:norm gn<CR>d` borra lo encontrado). Solo una cuenta a medias (`:norm v2`, `v"a2`) lee
+        // el Esc con que Vim completa lo que falta, y ese Esc la cierra (`nv_esc`); un registro solo (`v"a`) no lo lee.
+        else if (mode.startsWith('visual') && countTail(this.pending)) this.visualKey('Esc');
         // Lo que quedó a medias se descarta, también un operador que esperaba su búsqueda (`:normal d/x`), un `<C-o>`
         // que esperaba su comando y una pregunta, que sin teclas se responde con Esc.
         if (this.question) this.answer('Esc');
@@ -6461,13 +6930,18 @@ export class Vim {
       }
       this.restartEdit = outerRestart;
       this.failed = false;
+      // Como `update_topline_cursor` al final de `ex_normal`: la columna deseada queda resuelta donde quedó el cursor, y
+      // la vuelta siguiente de un `:g` la conserva (`:g/o/norm jx` baja a la columna que dejó la `x` de antes).
+      this.wantPending = false;
       // Tras un `u` de adentro, lo que sigue en un `:g` (`:g/a/d|norm u`) se cuenta desde ahí.
       if (this.macroCut !== null) {
         const at = Math.max(0, this.macroCut - this.undoShifted);
         this.exStart = { before: this.undoStack[at] ?? this.snapshot(), depth: at, moved: true };
       } else this.macroCut = cutBefore;
-      // Un `:` de adentro que falla no corta el `:g` de afuera.
-      this.exFailed = false;
+      // Un error de adentro (no un pitido) corta el `:g` de afuera, como `emsg` de Vim con `global_busy`:
+      // `:g/o/norm :foo^M` corre en la primera línea y para. Fuera de un `:g`, no corta nada más.
+      this.exFailed = this.inGlobal && this.errored;
+      this.errored ||= outerErrored;
       return;
     }
     const sort = EX_SORT.exec(rest);
@@ -6515,8 +6989,9 @@ export class Vim {
     const { before, depth } = this.exStart;
     if (this.exUndoAt || !sameLines(before.lines, this.lines)) {
       this.undoStack.splice(depth);
-      this.pushUndo({ ...before, cursor: this.exUndoAt ?? before.cursor });
+      this.pushUndo(this.exStep(before, this.exUndoAt, this.exRedoAt));
       this.exUndoAt = null;
+      this.exRedoAt = null;
     }
     this.failed = false;
     if (back) this.undo();
@@ -6618,7 +7093,7 @@ export class Vim {
         if (row === null || next !== arg.length || row > this.last || row < -1) return bad('Falta decir después de qué línea: una que exista, o 0 para el principio');
         if (cmd.name === 't') {
           const copied = this.lines.slice(from, to + 1);
-          this.exUndoAt ??= this.undoCursor(row + 1, 0);
+          this.noteExUndo(this.undoCursor(row + 1, 0));
           this.adjustVisual(row + 1, Infinity, copied.length, 0);
           this.splice(row + 1, 0, ...copied);
           this.kept = null;
@@ -6642,6 +7117,25 @@ export class Vim {
     return [at, at <= this.last ? this.fnb(at) : 0];
   }
 
+  /**
+   * La fila donde `<C-r>` deja el cursor después de pasar `n` líneas desde `from` a quedar antes de la fila `at`, como
+   * `u_undoredo` de Vim con las dos entradas de `do_move`, que rehace en el orden en que se guardaron. La primera es
+   * donde entran (`u_save(dest, dest + 1)`): el cursor de antes vuelve si cae en ellas o al lado; si no, va a la primera
+   * que entró, contada antes de borrar las de origen. La segunda, de donde salen, solo cuenta hacia abajo (hacia arriba
+   * queda debajo de la fila que ya eligió la primera), y solo con el cursor en la de encima o la primera que sale.
+   * `G:1m3<CR>u<C-r>` sobre «a», «», «b», «», «c», «» deja la fila 3.
+   */
+  private moveRedoRow(from: number, n: number, at: number, down: boolean): number {
+    const row = this.row;
+    const near = (row >= at - 1 && row <= at + n) || (down && row >= from - 1 && row <= from);
+    // Con el destino al final, la primera que entró queda pasada la última línea, y Vim la trae a la última antes de
+    // mirar si cayó a una fila del cursor de antes (`G:1,2m$<CR>u<C-r>` desde la 2 de tres líneas vuelve a la 2).
+    let target = Math.min(near ? row : at, this.lines.length - 1);
+    // Como Vim al final de `u_undoredo`: a una fila del cursor de antes, vuelve a la suya.
+    if (target === row + 1) target = row;
+    return target;
+  }
+
   /** `:m`: pasa las líneas `from` a `to` a quedar antes de la fila `at`, con sus marcas y la última selección. */
   private moveLines(from: number, to: number, at: number): void {
     const n = to - from + 1;
@@ -6653,10 +7147,17 @@ export class Vim {
       const nearOld = this.row >= from + n - 1 && this.row <= from + 2 * n;
       const nearNew = this.row === at - 1 || this.row === at;
       const old = Math.min(from + n, this.last);
-      if (down) this.exUndoAt ??= this.undoCursor(from, n);
-      else this.exUndoAt ??= nearOld || nearNew ? this.cursor : [old, this.fnb(old)];
+      const pre = this.exMove === undefined ? [...this.lines] : null;
+      const redoRow = this.moveRedoRow(from, n, at, down);
+      this.noteExUndo(down ? this.undoCursor(from, n) : nearOld || nearNew ? this.cursor : [old, this.fnb(old)]);
+      // Como `do_move`, guarda primero donde entran (`u_save(dest, dest + 1)`: ninguna línea vieja, `n` nuevas), que es
+      // lo primero que mira `<C-r>`, y después de donde salen, ya corridas si entraron arriba (`newsize` 0). Hacia abajo
+      // no corre el rango guardado del paso: solo suma las entradas.
+      this.noteSaved(at, n, false, 0, !down, undefined, 0);
+      this.noteSaved(down ? from : from + n, 0, false, 0, false, undefined, n);
       const moved = this.lines.splice(from, n);
       this.lines.splice(from + by, 0, ...moved);
+      this.exMove = pre ? { row: redoRow, pre, post: [...this.lines] } : null;
       const move = ([r, c]: Pos): Pos => {
         if (r >= from && r <= to) return [r + by, c];
         if (down ? r > to && r < at : r >= at && r < from) return [down ? r - n : r + n, c];
@@ -6923,27 +7424,49 @@ export class Vim {
     return true;
   }
 
-  private global(pattern: string, command: string, invert: boolean, from: number, to: number): void {
+  /** El patrón de un `:g`, que queda como la última búsqueda; `null` si no hay o no se pudo leer. */
+  private globalPattern(pattern: string): { pat: string; compiled: CompiledPattern } | null {
     const pat = pattern || this.lastSearch?.pattern;
-    if (!pat) return;
+    if (!pat) return null;
     const compiled = compilePattern(pat, false);
     if (!compiled) {
       this.message = `Patrón inválido: ${pat}`;
       this.exFailed = true;
       this.fail();
-      return;
+      return null;
     }
     // Queda como la última búsqueda y como el patrón de la última sustitución (`RE_BOTH` de Vim): lo toman `n`, un `//`
     // de adentro y `&`.
     this.lastSearch = { ...this.lastSearch, pattern: pat, forward: this.lastSearch?.forward ?? true };
     if (pattern !== '') this.remember('\0' + pattern);
     if (this.lastSub) this.lastSub = { ...this.lastSub, pattern: pat };
+    return { pat, compiled };
+  }
+
+  /** Un `:g` dentro de otro: corre el comando en la línea del cursor si calza, como `global_exe_one` de Vim. */
+  private globalOne(pattern: string, command: string, invert: boolean): void {
+    const found = this.globalPattern(pattern);
+    if (!found) return;
+    const { pat, compiled } = found;
+    const row = this.row;
+    const match = compiled.joined ? joinedRows(this.lines, compilePattern(pat)!.regex).has(row) : compiled.regex.test(this.lines[row]);
+    if (match === invert) return;
+    this.toLineStart(row);
+    if (command.trim() === '') this.setCursor([row, this.fnb(row)]);
+    else this.ex(command);
+  }
+
+  private global(pattern: string, command: string, invert: boolean, from: number, to: number): void {
+    const found = this.globalPattern(pattern);
+    if (!found) return;
+    const { pat, compiled } = found;
     const rows: number[] = [];
     const joined = compiled.joined ? joinedRows(this.lines, compilePattern(pat)!.regex) : null;
     for (let r = from; r <= to; r++) if ((joined ? joined.has(r) : compiled.regex.test(this.lines[r])) !== invert) rows.push(r);
     if (rows.length === 0) {
-      this.message = `Patrón no encontrado: ${pat}`;
-      this.fail();
+      // Sin líneas marcadas no es un error: `ex_global` de Vim lo dice con `smsg`, no con `emsg`, así que no corta la
+      // macro, el `:normal` ni lo que sigue (`qa:g/z/d<CR>jq@a` baja dos líneas).
+      this.message = invert ? `El patrón está en todas las líneas: ${pat}` : `Patrón no encontrado: ${pat}`;
       return;
     }
     this.setJump();
@@ -7007,7 +7530,9 @@ export class Vim {
       const log: TrackLog = { lines: null, ids: null, removed: 0 };
       const untrack = trackLines(raw, ids, fresh, log);
       try {
-        this.setCursor([r, 0]);
+        // Como `global_exe` de Vim, sin pedir la columna deseada (`toLineStart`): tras `/o` en «uno», `:g/o/norm j`
+        // deja el cursor en la columna 2 de la línea de abajo, no en la 0.
+        this.toLineStart(r);
         if (command.trim() === '') this.setCursor([r, this.fnb(r)]);
         else this.ex(command);
       } finally {
@@ -7128,7 +7653,10 @@ const EX_AGAIN = /^(?:s(?:ubstitute)?(?=$|\s|g|\d|i$)|&)\s*(&?[a-zA-Z#]*\s*\d*)$
 const EX_GLOBAL = /^(g!|g|v)(?:lobal)?([^\w\s])(.*)$/s;
 const EX_SHIFT = /^([<>])\s*(\1*)\s*(\d*)$/;
 const EX_ALIGN = /^(le|lef|left|ri|rig|righ|right|ce|cen|cent|cente|center)(?![a-z])\s*(-?\d*)/;
-const EX_NORMAL = /^norm(?:al)?!?\s(.*)$/s;
+// Como `do_one_cmd` de Vim, los blancos antes de las teclas se saltan (`:norm  x` es `:norm x`), y sin teclas es E471. Como
+// `find_ex_command`, el nombre (`:norm`, `:norma` o `:normal`) termina en la primera no letra: `:norm!x` y `:norm|x`
+// corren `x` y `|x`, y `:normaa` no es un comando.
+const EX_NORMAL = /^norm(?:al?)?(?![a-zA-Z])!?[ \t]*(.*)$/s;
 const EX_SORT = /^sort?(?:(!)\s*|\s+|$)([a-z]*)$/;
 // `:delm`, `:delma`, …, `:delmarks`, con `!` o con las marcas (`:delm"` vale: el nombre termina en la primera no letra).
 const EX_DELMARKS = /^delm(?:a(?:r(?:ks?)?)?)?(?![a-zA-Z])(!?)\s*(.*)$/;
@@ -7264,7 +7792,7 @@ function changeCase(kind: string, s: string): string {
 function splitBar(line: string): [string, string | null] {
   const start = /^(?:'.|[\s%.$+\-,;\d]|\/(?:\\.|[^\\/])*(?:\/|$)|\?(?:\\.|[^\\?])*(?:\?|$))*/.exec(line)![0].length;
   const rest = line.slice(start);
-  if (/^(?:(?:g!?|v)(?:lobal)?!?[^\w\s]|norm(?:al)?!?\s)/.test(rest)) return [line, null];
+  if (/^(?:(?:g!?|v)(?:lobal)?!?[^\w\s]|norm(?:al?)?(?![a-zA-Z]))/.test(rest)) return [line, null];
   let i = start;
   const sub = /^s(?:ubstitute)?([^\w\s&|])/.exec(rest);
   if (sub) {

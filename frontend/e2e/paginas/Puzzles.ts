@@ -2,6 +2,9 @@
 // de resuelto. Cada tipo se resuelve como lo haría alguien con el teclado, con la solución de sus propios datos.
 
 import { expect, type Page } from '@playwright/test';
+import type { Dfa } from '../../src/puzzles/automatas/dfa';
+import { PARTS, type Circuit } from '../../src/puzzles/compuertas/circuit';
+import { sourceText } from '../../src/test/compuertas';
 import type { LaberintoDef } from '../../src/puzzles/laberinto/logic';
 import type { RegexPuzzle } from '../../src/puzzles/regex/logic';
 import type { GhostPuzzle } from '../../src/puzzles/fantasma/puzzles';
@@ -138,6 +141,68 @@ export class Puzzles {
     const campo = this.page.getByRole('textbox', { name: '¿Quién fue? Escribe su nombre completo' });
     await campo.fill(caso.answer);
     await campo.press('Enter');
+  }
+
+  /**
+   * Autómatas, solo con el teclado de verdad: Enter en «Agregar un estado», y desde el radio del inicial, Tab por cada
+   * tarjeta (el radio de las demás no es parada: es un solo grupo), Space en las que aceptan y flecha abajo en cada lista
+   * hasta su destino. Al final, Enter en «Enviar». Las referencias empiezan todas en q0.
+   */
+  async automata(dfa: Dfa): Promise<void> {
+    expect(dfa.start, 'el recorrido con Tab parte del inicial q0').toBe(0);
+    const teclado = this.page.keyboard;
+    await this.page.getByRole('button', { name: 'Agregar un estado' }).focus();
+    for (let s = 1; s < dfa.accepting.length; s++) await teclado.press('Enter');
+    await this.page.getByRole('radio', { name: 'q0 es el inicial' }).focus();
+    for (let s = 0; s < dfa.accepting.length; s++) {
+      await teclado.press('Tab');
+      await expect(this.page.getByRole('checkbox', { name: `q${s} acepta` })).toBeFocused();
+      if (dfa.accepting[s]) await teclado.press('Space');
+      for (const [i, c] of dfa.alphabet.entries()) {
+        await teclado.press('Tab');
+        const lista = this.page.getByRole('combobox', { name: `Desde q${s} con ${c}` });
+        await expect(lista).toBeFocused();
+        const t = dfa.delta[s][i];
+        // La primera opción es «— rechaza»; después, q0, q1…
+        for (let k = 0; k < (t === null ? 0 : t + 1); k++) await teclado.press('ArrowDown');
+        await expect(lista.locator('option:checked')).toHaveText(t === null ? '— rechaza' : `q${t}`);
+      }
+    }
+    await this.page.getByRole('button', { name: 'Enviar' }).focus();
+    await teclado.press('Enter');
+  }
+
+  /**
+   * Compuertas, con el teclado de verdad: en cada lista, flechas hasta la opción (se cuenta desde la elegida) y, para
+   * cada pieza, Tab hasta «Agregar» y Enter. Al final, Enter en «Probar». Las piezas se agregan en el orden de sus ids.
+   */
+  async circuito(puzzle: { inputs: readonly string[]; outputs: readonly string[] }, circuit: Circuit): Promise<void> {
+    const teclado = this.page.keyboard;
+    const elegir = async (nombre: string, texto: string) => {
+      const lista = this.page.getByRole('combobox', { name: nombre, exact: true });
+      await lista.focus();
+      const opciones = await lista.locator('option').allTextContents();
+      const destino = opciones.indexOf(texto);
+      expect(destino, `${nombre}: «${texto}» en ${opciones.join(' | ')}`).toBeGreaterThanOrEqual(0);
+      const actual = await lista.evaluate((el) => (el as HTMLSelectElement).selectedIndex);
+      for (let k = actual; k < destino; k++) await teclado.press('ArrowDown');
+      for (let k = actual; k > destino; k--) await teclado.press('ArrowUp');
+      await expect(lista.locator('option:checked')).toHaveText(texto);
+    };
+    const gates = [...circuit.gates].sort((a, b) => a.id - b.id);
+    for (const g of gates) {
+      await elegir('Pieza', PARTS[g.part].name);
+      await teclado.press('Tab');
+      await expect(this.page.getByRole('button', { name: 'Agregar', exact: true })).toBeFocused();
+      await teclado.press('Enter');
+      await expect(this.page.getByRole('group', { name: `P${g.id} · ${PARTS[g.part].name}` })).toBeVisible();
+    }
+    for (const g of gates) {
+      for (const [k, entrada] of PARTS[g.part].inputs.entries()) await elegir(`P${g.id}, entrada ${entrada}`, sourceText(circuit, puzzle.inputs, g.inputs[k]));
+    }
+    for (const [k, salida] of puzzle.outputs.entries()) await elegir(`${salida} sale de`, sourceText(circuit, puzzle.inputs, circuit.outputs[k]));
+    await this.page.getByRole('button', { name: 'Probar' }).focus();
+    await teclado.press('Enter');
   }
 
   /** La entrada de este dispositivo en una Transmisión, como se ve desplegada. */

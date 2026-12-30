@@ -43,7 +43,6 @@ describe('contenido', () => {
     // su número solo baja, y al arreglar una pista se quita de la lista.
     const TOPE = 45;
     const DEUDA: Record<string, number> = {
-      git: 46,
       'teoria-de-la-computacion': 50,
       'desarrollo-web': 52,
       'sistemas-embebidos': 53,
@@ -215,7 +214,7 @@ describe('validador: una pista nueva', () => {
     // Sin esto, solo el backend lo rechazaba (las opciones del modelo), y la app lo mostraba sin resaltar.
     const { validateTrack } = await import('./validate');
     expect(validateTrack(track('java'))).toEqual([]);
-    expect(validateTrack(track('kotlin'))).toEqual([expect.stringContaining('pista/: el resaltado «kotlin» no existe')]);
+    expect(validateTrack(track('haskell'))).toEqual([expect.stringContaining('pista/: el resaltado «haskell» no existe')]);
   });
 
   it('la app y el backend conocen los mismos resaltados', () => {

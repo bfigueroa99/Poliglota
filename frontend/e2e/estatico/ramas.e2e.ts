@@ -6,6 +6,9 @@ import { expect, test } from '../fixtures/prueba';
 import { revisarConAxe, sinScrollHorizontal } from '../paginas/diseno';
 import { Puzzles } from '../paginas/Puzzles';
 
+// Con los niveles del camino que abren los puzzles y los talleres ya pasados.
+test.use({ caminoAndado: true });
+
 test.use({ viewport: { width: 320, height: 700 } });
 
 test('el primer reto se resuelve escribiendo, y la fila de cada commit queda junto a su punto', async ({ page }) => {

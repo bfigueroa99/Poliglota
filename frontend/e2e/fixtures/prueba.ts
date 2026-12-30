@@ -4,6 +4,7 @@
 // la página ve de WebGPU (`webgpu`), para que los puzzles con mundo den lo mismo en una máquina con GPU o sin ella.
 
 import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
+import { andarCamino } from '../paginas/App';
 
 /** Lo que dice Playwright, no la app, cuando una prueba bloquea el service worker (`serviceWorkers: 'block'`). */
 const WORKER_BLOQUEADO = /^consola \(warning\): Service Worker registration blocked by Playwright/;
@@ -49,6 +50,8 @@ interface Opciones {
   consolaEsperada: RegExp[];
   /** Por omisión, `sin-api`: así corren las e2e (el 3D se prueba en `vista3d.e2e.ts` y en las pruebas del motor). */
   webgpu: WebGPU;
+  /** Parte con los niveles que abren los puzzles y los talleres ya pasados, si el navegador no tiene progreso. */
+  caminoAndado: boolean;
 }
 
 /** Corre en la página antes que la app (`addInitScript`): no puede usar nada de este archivo. */
@@ -80,9 +83,11 @@ interface Fixtures {
 export const test = base.extend<Opciones & Fixtures>({
   consolaEsperada: [[], { option: true }],
   webgpu: ['sin-api', { option: true }],
+  caminoAndado: [false, { option: true }],
   vigilancia: [
-    async ({ context, consolaEsperada, webgpu }, use) => {
+    async ({ context, consolaEsperada, webgpu, caminoAndado }, use) => {
       await context.addInitScript(fijarWebGPU, webgpu);
+      if (caminoAndado) await andarCamino(context);
       const vigilancia = new Vigilancia(consolaEsperada);
       vigilancia.vigilar(context);
       await use(vigilancia);

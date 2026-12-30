@@ -4421,3 +4421,511 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #443
 - PR: #449
 - Siguiente: QA: la primera visita a la guía o a la hoja de referencia deja el foco en `<body>`, porque el `h1` todavía no existe cuando App mueve el foco: la pista completa llega después. Viene de antes. Probarlo con una prueba de pantalla y llevar el foco al título cuando la pista llega.
+
+## Loop 296 · ISSUE · 2026-12-28
+- Qué: un tipo de puzzle nuevo, `automatas` (`frontend/src/puzzles/automatas/`), con 8 puzzles sobre {a, b} y {0, 1}. Se arma un AFD con una tarjeta por estado: el inicial, la aceptación y una lista por símbolo. El diagrama SVG es ayuda visual, fuera del lector. «Probar» corre los ejemplos o una cadena paso a paso. «Enviar» compara con la referencia recorriendo a lo ancho el autómata producto (`difference`, con la cadena más corta que los separa). El par es el mínimo de estados por refinamiento de Moore (`minimalStates`), sin contar el estado trampa; una transición que falta rechaza. El tipo entra en el catálogo, los nombres, `KIND_LOOK`, la validación del backend y la e2e. La lección `teoria-de-la-computacion/afd` enlaza al puzzle (`LEVEL_PUZZLES`) y nombra el estado trampa de un AFD parcial. README (87 puzzles; decía 68), `backend/README.md` y `docs/DISEÑO.md` actualizados.
+- Por qué: #442, pedido del dueño (turno ISSUE, el primero del parte).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7048`.
+  - Pruebas nuevas:
+    - `dfa.test.ts`: correr, equivalencia y la cadena más corta comparada con todas las cadenas hasta largo 8; estados útiles, mínimo y estrellas.
+    - `puzzles.test.ts`: cada referencia contra su lenguaje escrito como función, en todas las cadenas hasta largo 10, más que es mínima y que los ejemplos del enunciado son verdad.
+    - `Automatas.test.tsx`, con axe y teclado (Tab, flechas y espacio).
+    - En `Puzzles.test.tsx`, el enlace de la lección y un puzzle de cada tipo.
+    - En el backend, `test_optional_fields` con `automatas/…`, visto fallar sin el cambio en `validation.py`.
+  - `automatas.e2e.ts` (320 y 390 px) mide las tarjetas y cada control (44 px) y arma el autómata solo con teclas. Con la tabla anterior falla (`TimeoutError` en `.afd-states`).
+  - En Chromium, sin scroll horizontal a 320 y 390 px.
+  - Puerta: `verificar: VERDE (160 s)`; después de la revisión, `verificar: VERDE (165 s)`; sobre el SHA integrado con `origin/dev` (que avanzó con #450), `verificar: VERDE (149 s)`. Las tres con `PUERTA VERDE · sello guardado`.
+  - e2e completa con flock: `153 passed (3.7m)` antes de la revisión y `155 passed (3.8m)` con todo integrado.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Confirmó la teoría: referencias hasta largo 10, Hopcroft da los mismos pares, 0 diferencias en 3000 AFD al azar. Dos hallazgos, arreglados:
+  - A 320 y 390 px la columna «Con b» quedaba fuera de la vista (la tabla medía 436 px en una caja de 286 o 356). Ahora hay tarjetas por estado y una e2e que mide el ancho.
+  - Los controles medían menos de 44 px.
+  - Menores, hechos: los avisos repetidos se vuelven a anunciar; prueba solo con teclado; la lección `afd` daba la respuesta de «Termina en ab», que pasó a «Contiene ab»; la lección nombra el estado trampa; `validation.py` dice 87; las referencias se prueban hasta largo 10.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development, accessibility-review; de turno, accessibility. Por ella: el foco pasa al título de lo resuelto cuando «Enviar» desaparece, el resultado se dice con texto y no solo con color, y (tras la revisión) los controles miden 44 px.
+- Issues: Refs #442
+- PR: #452
+- Siguiente: ISSUE: el diagrama de 4 estados o más junta etiquetas donde hay flechas en los dos sentidos; repartirlas mejor (`layout.ts`) con una prueba de que no se tocan.
+
+## Loop 297 · ISSUE · 2026-12-28
+- Qué: un tipo de puzzle nuevo, `compuertas` (`frontend/src/puzzles/compuertas/`), con 8 puzzles. Va de NOT con una NAND a AND, OR, XOR, multiplexor, medio sumador, sumador completo y sumador de 2 bits, y lo armado en cada uno queda como pieza en los siguientes.
+  - Simulador puro (`circuit.ts`): ordena las piezas por su cableado y evalúa solo las que llegan a una salida.
+    - Errores con código, que el componente traduce: `output-open`, `input-open`, y `cycle` con sus piezas en orden.
+    - Compara fila por fila con la tabla pedida.
+  - «Probar» corre la tabla entera y marca con texto cada fila que falla. No cuesta nada: las estrellas son por piezas, como en Tuberías.
+  - El tipo entra en catálogo, nombres, `KIND_LOOK`, validación del backend, `LEVEL_PUZZLES` (`arquitectura/compuertas`) y la e2e.
+  - La lección ya no da «`A NAND A` es `NOT A`», que era la respuesta del primer puzzle.
+  - README (95 puzzles, decía 87; doce juegos), `backend/README.md` y `docs/DISEÑO.md` actualizados.
+  - Decisión provisional, para el dueño: sin la cuadrícula ni el «mover» del issue. Hay tarjetas por pieza con una lista por entrada, para el teclado y el lector. El diagrama SVG es ayuda visual: no baja del 92 % de su tamaño y se desplaza en su caja.
+- Por qué: #441, pedido del dueño (turno ISSUE, el primero del parte).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7106`.
+  - Pruebas nuevas:
+    - `circuit.test.ts`. Sin la detección de ciclos falla con `Maximum call stack size exceeded`.
+    - `puzzles.test.ts`: búsqueda exhaustiva con par − 1 piezas, sin ningún circuito. Los pares son 1, 2, 3, 3, 3, 2, 3, 2. Prueba también las soluciones que nombran las explicaciones.
+    - `Compuertas.test.tsx`, con axe y `user.keyboard`. El aviso repetido falla sin `key={tries}`.
+    - `Puzzles.test.tsx`: enlace de la lección, uno de cada tipo y el último de la sección.
+    - En el backend, `test_progress` con `compuertas/…` falla sin el cambio en `validation.py`.
+  - `compuertas.e2e.ts` (320 y 390 px) arma el sumador de 2 bits con flechas y Enter. Mide las cajas sin desplazamiento lateral y los 12 controles de 44 px. Capturas a 320 px en Chromium.
+  - Puerta: `verificar: VERDE (142 s)`; después de la revisión, `verificar: VERDE (137 s)`. Las dos con `PUERTA VERDE · sello guardado`. `dev` no avanzó.
+  - e2e completa con flock: `157 passed (3.7m)` y, después de la revisión, `157 passed (3.6m)`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Confirmó los pares con una búsqueda propia en Python, las explicaciones, los ciclos y la pantalla a 320 px en claro y en oscuro. Lo que encontró, arreglado:
+  - El aviso de ciclo («cada una depende de la otra») solo valía con dos piezas. Ahora sigue el orden del ciclo, con una prueba de tres piezas.
+  - Nada probaba que el aviso repetido se volviera a montar.
+  - El diagrama achicaba el texto en circuitos largos.
+  - «Solo con NAND» en la explicación de XOR.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development, accessibility-review; de turno, error-handling. Por ella: los errores del circuito son valores con código (resultado tipado, sin excepciones) y el mensaje para el jugador se arma aparte, en el componente.
+- Issues: Refs #441
+- PR: #453
+- Siguiente: ISSUE: una tanda secuencial de Compuertas (flip-flop, registro), si el dueño acepta las tarjetas en vez de la cuadrícula.
+
+## Loop 298 · ISSUE · 2026-12-28
+- Qué: primera tanda de #440. 13 ejercicios `match` (emparejar), uno por mundo, al final del nivel cuya lección enseña cada par (nunca en el jefe):
+  - Ética y profesión: `marcos-eticos`, `anonimizar`, `patentes-marcas-ia`, `sesgo-algoritmico`.
+  - IHC: `heuristicas-nielsen`, `memoria-hick-fitts`, `wcag-y-pour`, `investigar-con-usuarios`.
+  - Teoría de la computación: `expresiones-regulares`, `pila-y-chomsky`, `detencion-y-rice`, `problemas-dificiles`, `compuertas-y-entrelazamiento`.
+  - README recontado: decía 7241 ejercicios y había 7246 (el Loop del #439 no sumó sus cinco); ahora 7259, y 3404 en ciencias de la computación. `docs/DISEÑO.md` dice qué falta.
+- Por qué: #440, pedido del dueño (turno ISSUE, el primero del parte).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7133`.
+  - Regex con `python3 -I` y `re.fullmatch` contra todas las cadenas sobre {a, b} de hasta 8 letras: cada una calza con una sola descripción. X, H, H·H y CNOT con sus matrices.
+  - Un script confirmó que ninguna derecha repite una palabra (de más de 3 letras) de su izquierda.
+  - `npx vitest run src/content/content.test.ts` → `Tests 52 passed (52)`.
+  - Puerta: `verificar: VERDE (146 s)` y, tras la revisión, `verificar: VERDE (156 s)`, las dos con `PUERTA VERDE · sello guardado`. `dev` no avanzó. Sin e2e: no cambia ninguna pantalla (el revisor midió 320 px sin desborde).
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Las 13 matrices tienen una sola solución, las regex y las compuertas están bien, sin desborde a 320 px y los conteos coinciden. Tres menores de texto, arreglados: la derecha de «casos pequeños» era un sinónimo de su izquierda; las consignas de `memoria-hick-fitts` y de las compuertas no se entendían solas en el repaso; «en él» pasó a «en esa persona».
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, plain-language (frases cortas y una idea por derecha, todas de la misma forma); saltada typescript-patterns (sin TypeScript en el cambio).
+- Issues: Refs #440
+- PR: #454
+- Siguiente: ISSUE: segunda tanda de #440 (Git, los mundos que faltan, Docker y Kubernetes). Para probar un `match` en la ronda 2 hace falta un nivel con `mastery: 1`.
+
+## Loop 299 · ISSUE · 2026-12-28
+- Qué: segunda y última tanda de #440. 13 ejercicios `match` (emparejar), uno por mundo, al final del nivel cuya lección enseña cada par (antes de la trampa, nunca en el jefe):
+  - Git (los mundos que faltaban): `ramas-y-head`, `corregir-commits`, `traer-y-subir`.
+  - Docker: `ciclo-de-vida`, `primer-dockerfile`, `volumenes`, `compose-dia-a-dia`.
+  - Kubernetes: `cluster-y-reconciliacion`, `rollout-y-vuelta`, `k8s-service`, `k8s-exponer-afuera`, `k8s-volumenes-persistentes`, `k8s-diagnostico`.
+  - README recontado con un script: 7259 → 7272 ejercicios (ciencias de la computación no cambia: las tres son `tools`). `docs/DISEÑO.md` dice que la tanda está hecha.
+- Por qué: #440, pedido del dueño (turno ISSUE, el primero del parte); el «Siguiente» del Loop 298.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7133`.
+  - Git 2.43 en un repo temporal: `reset --soft` deja `M `, sin modo ` M`, `--hard` el árbol limpio; `--amend --no-edit` cambia el hash y suma lo preparado; `fetch` no mueve `main`; `pull --rebase` deja el commit propio encima; `--force-with-lease` sale `! [rejected] main -> main (stale info)`; `branch -d` falla con `not fully merged` y `-D` borra.
+  - Docker sin daemon aquí: opciones vistas con `--help` del CLI y de Compose v5.8.1 (`down -v`, `run --rm`, `up --build`, `logs -f`, `stop -t`). Kubernetes sin kubectl aquí: las líneas YAML pasan por PyYAML (`python3 -I`) y el resto sale de la lección de cada nivel.
+  - Un script: ninguna derecha repite palabra, subpalabra (ClusterIP → IP) ni prefijo de 4 letras de su izquierda; derechas de 32 a 62 caracteres, parejas dentro de cada ejercicio.
+  - `npx vitest run src/content/content.test.ts` → `Tests 52 passed (52)`.
+  - Puerta: `verificar: VERDE (153 s)` y, tras la revisión, `verificar: VERDE (142 s)`, las dos con `PUERTA VERDE · sello guardado`. Sin e2e: no cambia ninguna pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Dos repeticiones de palabra («Pod» en `describe pod`, «IP» en ClusterIP), arregladas; menores, arreglados: la derecha de `set image` también valía para `rollout restart`; `git branch` lista solo las locales; la consigna de `k8s-service` decía «línea» y el selector no lo es; «máquina» era a la vez el computador y el nodo; `docker stop` (10 s), el rango de NodePort y `FROM` ahora dicen «por omisión» o «casi siempre».
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno saltadas: security-review (texto de contenido, sin código, cuentas ni claves), make-interfaces-feel-better (no cambia pantallas) y postgres-patterns (no toca datos).
+- Issues: Refs #440
+- PR: #455
+
+## Loop 300 · ISSUE · 2026-12-28
+- Qué: C++ suma un tercer mundo, «Plantillas y la STL» (`plantillas-y-la-stl`), con tres niveles y su jefe:
+  - `plantillas`: el `T` deducido, `<double>` a mano y `Caja<T>`;
+  - `map-y-unordered-map`: `[]` crea al leer; `contains`, `find` y `at`; `unordered_map` no guarda orden;
+  - `algoritmos-y-lambdas`: `sort` con comparador, `count_if`, `find_if` y las capturas por copia y por referencia;
+  - `jefe-plantillas-y-la-stl`.
+  - Son 45 ejercicios, con `feedback` y `lineFeedback` completos y un `fix` por nivel. Hay tres trampas: un `T` `int` que divide enteros, `carga["sal"]` que agrega un tanque (y `at`, que lanza) y una captura por copia que se queda con el 60.
+  - C++ ya está en `master` (`publicado.json` la trae desde la promoción de hoy, #451), así que el mundo lleva su `since` sin fecha en `certification.ts`, `certification.py` y el fixture, y en la lista de `certification.test.ts`.
+  - README recontado con un script: 163 mundos, 639 niveles, 7317 ejercicios y 98 trampas. `docs/DISEÑO.md` deja abiertos la concurrencia, `std::set` y los rangos.
+- Por qué: #435, pedido del dueño (turno ISSUE, el primero del parte).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7133`.
+  - `verify3.py` (en el scratchpad) compiló y corrió 104 programas y, después de la revisión, 108, con 0 problemas. Usó g++ 13.3 con `-std=c++20 -Wall -Wextra -fsanitize=address,undefined` y clang++ 18.1 sin sanitizers; lo indefinido lo midió solo g++, con ASan.
+    - Cubre cada salida, cada «no compila», el `*it` sobre `v.end()`, cada respuesta aceptada, cada opción de las trampas, y las lecciones y las animaciones.
+    - Los `fix` se compilan sin preludio. Con libstdc++, `unordered_map` con a, b y c sale `cba` en los dos compiladores.
+  - g++ y clang++ marcan el error de `mayor(p, q)` en el `return` y apuntan a la llamada.
+  - `npx vitest run src/content/ src/core/certification.test.ts` → `Tests 160 passed (160)`; `manage.py test content progress` → `Ran 243 tests`, OK.
+  - Puerta: `verificar: VERDE (140 s)` y, tras la revisión, `verificar: VERDE (145 s)`, las dos con `PUERTA VERDE · sello guardado`. `dev` no avanzó. Sin e2e: no cambia ninguna pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin bloqueos; compiló por su cuenta 119 programas, sin diferencias. Lo que encontró, arreglado:
+  1. El feedback de «c, b, a» en `unordered_map` decía que ninguna regla da ese orden, y libstdc++ lo da: ahora dice que depende de la implementación.
+  2. En el `bug` de `mayor(p, q)`, los compiladores marcan el `return`: la consigna pregunta por la llamada, y esa línea lleva su `lineFeedback`.
+  3. Cuatro ejercicios usaban `mayor` o `Caja` «de la lección», y en el examen y el repaso salen sueltos: ahora traen la definición.
+  4. Menores: frases que hablaban de la máquina como persona; la correcta era la más larga en dos trampas; dos líneas de la animación pasaban de 48 caracteres; «tarda lo mismo» pasó a «los pasos no crecen»; dos `answers` más.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, product-lens: que cada lección enseñe lo que miden sus ejercicios sin regalarlos. Por eso cambiaron `mayor(3, 2.5)`, `<double>` y el comparador. Saltada: accessibility-engineering (no toca pantallas).
+- Issues: Refs #435
+- PR: #456
+- Siguiente: ISSUE #436 (Java: comprobar en `publicado.json`, porque también está en `master`). Sobre C++ queda un cuarto mundo de concurrencia.
+
+## Loop 301 · ISSUE · 2026-12-28
+- Qué: una pista nueva de Kotlin (`kotlin`) con sus dos primeros mundos (#438).
+  - «De Java a Kotlin» trae `val-y-var`, `fun-if-y-when` y `null-safety`, más su jefe. «Clases y colecciones» trae `data-class`, `listas-y-lambdas` y `funciones-de-extension`, más su jefe.
+  - En total, 8 niveles y 86 ejercicios, con un `fix` en cada nivel y 4 trampas: `$nombre.length` en una plantilla, `!!` sobre un `null` (el issue lo pide), `===` entre dos data class iguales (también lo pide) y un `filter` que no se guarda.
+  - La app suma el resaltado `kotlin` en `Code.tsx`: alias `kt`, y un nombre seguido de una lambda (`map {`) se marca como llamada.
+  - También: `SYNTAXES` de los dos lados, `Track.Syntax` con la migración `0014_resaltado_kotlin`, el logo `siKotlin`, y `order.json` y `path.ts` con Kotlin después de Java.
+  - La prueba del validador que usaba «kotlin» como resaltado desconocido ahora usa «haskell».
+  - README con 37 pistas, 165 mundos, 647 niveles y 7403 ejercicios (102 de ellos, trampas), recontados con `totales.py`; `docs/DISEÑO.md` al día. Es una pista nueva: no lleva `since`.
+- Por qué: #438, pedido del dueño; el turno ISSUE y el primero del parte sin `loop:necesita-humano`.
+- Verificación: LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7133.
+  - kotlinc 2.1.0 (bajado al scratchpad), sobre la JVM 21. `build.py` arma la semilla y la comprueba: 220 comprobaciones y, después de la revisión, 232, con 0 fallas.
+    - Cubre cada salida, cada «no compila» con la línea que marca el compilador, cada `NullPointerException`, cada respuesta aceptada, cada opción de las trampas, el código de las lecciones y las animaciones, y la advertencia de la extensión tapada.
+    - Del `order` de `data-class` se compilaron las 6 permutaciones: solo una compila.
+  - `build.py` también revisa la forma: la correcta nunca es la más larga (ni empatada), lecciones de 80 a 250 palabras, líneas de animación de 48 caracteres o menos, sin «dice», «pregunta», «ve» ni «recuerda».
+  - La prueba nueva del resaltado falló sin el cambio de `Code.tsx`.
+  - Puerta: `verificar: VERDE (171 s)` y, tras la revisión, `verificar: VERDE (170 s)`, con `PUERTA VERDE · sello guardado`. `dev` no avanzó.
+  - La e2e completa con flock pasó 157 de 157, antes y después de la revisión.
+  - En Chromium (vite preview en el 5491), a 390 y 320 px: la pista, las dos guías resaltadas y la tarjeta del inicio con el logo. axe (wcag2a, 2aa y 21aa) sin violaciones; `scrollWidth` igual al ancho.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin bloqueos; compiló 160 programas propios y todo coincidió. Lo que se arregló:
+  1. «Una extensión solo llega a lo público» era falso (también lee lo `internal` del módulo): ahora dice «lo visible desde fuera: no lo private ni lo protected».
+  2. El `order` de `data-class` admitía la clase al final, en estilo script: ahora se ordena el cuerpo de `main`.
+  3. Cinco respuestas que compilan: `(s ?: "").length`, `(apodo ?: "").length`, `nums.filter(Int::esPar)`, `p -> p * 9 / 10` y otros nombres de parámetro en el `fix` del jefe 2.
+  4. El resaltado suma `catch`, `finally`, `const` y `suspend`, con su prueba.
+  5. El «por qué» de la etapa Programar encadenaba dos «y».
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, click-path-audit: el camino del jugador hasta la pista nueva, mirado en el navegador (inicio, pista, guías). Saltada: cazar-bugs (deja tests y hallazgos, no arreglos, y esto es contenido).
+- Issues: Refs #438 (se cierra al fusionar)
+- PR: #457
+- Siguiente: ISSUE #436 o #437. Sobre Kotlin quedan los mundos siguientes: interfaces y `sealed class`, mapas y conjuntos, `let` y `apply` (sin corrutinas ni Android, como dice #438).
+
+## Loop 302 · ISSUE · 2026-12-28
+- Qué: Git suma un quinto mundo, «Investigar la historia» (`investigar-la-historia`), con tres niveles y su jefe:
+  - `buscar-en-la-historia`: `git log -S`, `-G`, `--grep`, `-p -- archivo` y `git blame -L`;
+  - `bisect`: `start`, `good`, `bad`, `run` (0, 125, y 1 a 127 normalmente malo) y `reset`;
+  - `cherry-pick`: un commit nuevo con otro hash, `-x`, rangos `A..B`, conflictos y `-m 1` en una fusión;
+  - `jefe-investigar-la-historia`.
+  - Son 49 ejercicios, con `feedback` y `lineFeedback` completos y un `fix` por nivel. Hay tres trampas: `-S PUERTO`, que no ve el cambio de 8000 a 5000; `bisect` sin `reset`, que hace nacer `arreglo` en `9a856cc`; y `cherry-pick` de una fusión sin `-m`.
+  - Git ya está en `master` (`publicado.json` y `origin/master` lo traen), así que el mundo lleva su `since` sin fecha en `certification.ts`, `certification.py`, el fixture y la lista de `certification.test.ts`. Con las opciones nuevas, Git quedó en el tope de «la correcta es la más larga» y salió de `DEUDA` en `content.test.ts`.
+  - README recontado con un script: 166 mundos, 651 niveles, 7452 ejercicios y 105 trampas. `docs/DISEÑO.md` suma una nota del mundo con lo que queda fuera (hooks, submódulos, worktrees, `git describe` y `cherry-pick` en el puzzle).
+- Por qué: #437, pedido del dueño (turno ISSUE, el primero del parte sin `necesita-humano`).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7137`.
+  - `build.sh` (en el scratchpad) arma `recetas` con Git 2.43 y fechas fijas, así que los hashes son de verdad. Tiene una variante con la fusión de `ayuda` para la trampa.
+  - `verify.py` hizo 143 comprobaciones y, tras la revisión, 144, con 0 fallas. Cubre cada salida de las animaciones, cada respuesta aceptada de `input` y `fix`, cada opción y salida de las trampas, 125 que salta, 128 que detiene y 127 que da `bogus exit code`. También cuenta unos 10 pasos con 1000 commits y unos 8 con 200, en repos sintéticos.
+  - `ordenes.py` y `orden1.py` corrieron todas las permutaciones de los cuatro `order`: cada uno tiene un solo orden válido. Las reglas son que un hash no se usa antes de que una salida lo muestre, y que `good` o `bad` van después de probar el commit donde está `HEAD`.
+  - `npx vitest run src/content/ src/core/certification.test.ts` → `Tests 162 passed (162)`; `manage.py test content progress` → `Ran 243 tests`, OK.
+  - Puerta: `verificar: VERDE (165 s)` y, tras la revisión, `verificar: VERDE (139 s)`, las dos con `PUERTA VERDE · sello guardado`. `dev` no avanzó. Sin e2e: no cambia ninguna pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin bloqueos; armó su propio `recetas` y le dieron los mismos hashes. Lo que encontró, arreglado:
+  1. Un `feedback` de `cherry-pick` citaba la salida de la animación («la salida dice `Author: Bruno`»): ahora se entiende solo.
+  2. Lenguaje antropomórfico en `bisect` («¿Cómo sabe…?», «responda solo», «responde según…») y, buscando, «ve» y «responde» en otros textos.
+  3. Menores: la trampa de `bisect` dice «Peuco está en `main`»; «1 a 127, malo» pasó a «normalmente malo», con 126 y 127 en la lección; la animación del conflicto muestra la línea `error: could not apply …`. Para que esa línea quepa en 48 caracteres, el tercer commit de `buscar` pasó a «Puerto 8080» (`4c924c8`).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, migration-safety (reserva): la compatibilidad hacia atrás de la certificación, con `since` sin fecha, ids nuevos y sin migración. Saltadas: code-simplification (no hay código que simplificar) y auth-and-authorization (no toca cuentas).
+- Issues: Refs #437
+- PR: #458
+- Siguiente: ISSUE #436 (Java, cuarto mundo). Sobre Git quedan `git describe` con etiquetas anotadas y `cherry-pick` en el puzzle Ramas de Git.
+
+## Loop 303 · ISSUE · 2026-12-28
+- Qué: Java suma un cuarto mundo, «Lambdas, streams y Optional» (`lambdas-streams-y-optional`), con tres niveles y su jefe:
+  - `lambdas`: `Function` y `Predicate`, cuerpos con llaves, referencias a métodos, `removeIf`, `forEach` y variables efectivamente finales;
+  - `streams`: `filter`, `map`, `sorted`, `toList()` (Java 16+, inmodificable), `count`, `groupingBy`, la terminal que hace correr la cadena y el stream que se recorre una vez;
+  - `record-y-optional`: `record` y `Optional` (`findFirst`, `max`, `orElse`, `map`, `ifPresent`, `ofNullable`, y `get()` y `of(null)` que lanzan);
+  - `jefe-lambdas-streams-y-optional`.
+  - Son 45 ejercicios con `feedback` y `lineFeedback` completos, un `fix` por nivel y dos trampas: el stream usado dos veces y `Optional.get()` sobre un vacío.
+  - Java ya está en `master` (`publicado.json`): `since` sin fecha en `certification.ts`, `certification.py`, el fixture y la lista de `certification.test.ts`. README recontado con `totales.py`: 167 mundos, 655 niveles, 7497 ejercicios y 107 trampas.
+  - `MAX_REVIEW_ITEMS` (y `MAX_LEARNED`) baja de 2000 a 1900, en un commit aparte: con el mundo, `budget.test.ts` daba 524514 bytes de 524288; con 1900, 510114. `docs/DISEÑO.md` anota que la próxima vez conviene subir `MAX_BODY_BYTES`.
+- Por qué: #436, pedido del dueño (turno ISSUE, el primero del parte sin `necesita-humano`); el «Siguiente» del Loop 302.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7137`.
+  - `j4/build.py` (scratchpad) corre cada programa con javac y java 21 en un solo proceso (`Runner.java`): 2530 comprobaciones y, tras la revisión, 2563, con 0 fallas. Cubre cada salida, cada respuesta aceptada, cada «no compila» con su línea (y, tras la revisión, que javac marque una sola), cada excepción con su línea, cada opción de las trampas, las lecciones y las animaciones, el número que pide cada `fix`, y las 720, 720, 120 y 720 permutaciones de los cuatro `order`: en cada uno corre una sola.
+  - `build.py` revisa la forma: la correcta nunca es la más larga ni empata, lecciones de 80 a 250 palabras, animaciones de 48 caracteres o menos por línea, `lineFeedback` que no delata por descarte y sin «dice», «pregunta», «ve», «sabe», «decide» ni «responde».
+  - `npx vitest run src/content/ src/core/` → `Tests 717 passed (717)`; `manage.py test content progress` → OK.
+  - En la primera puerta, rojo de carga: `src/screens/profile/DeleteAccount.test.tsx` pasa aislado.
+  - Puerta: `PUERTA VERDE · sello guardado (rojo de carga: src/screens/profile/DeleteAccount.test.tsx)`, que pasó aislado y ya salía así en `dev` (Loops 183 y 216); tras la revisión, `verificar: VERDE (137 s)` y `PUERTA VERDE · sello guardado`. `dev` no avanzó. Sin e2e: no cambia ninguna pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Aceptó el tope de 1900 (el servidor acepta 5000 y la app recorta al cargar y al fusionar). Lo que encontró, arreglado:
+  1. El `fix` de streams pedía imprimir 9 y daba 12: ahora suma «luna» y «marte»; `build.py` compara el número del enunciado con la salida arreglada.
+  2. El `bug` «¿Qué línea no compila?» de streams tenía dos líneas marcadas por javac: las de después ya no dependen del tipo, y `build.py` exige una sola.
+  3. Menores: «variables locales de afuera» en el jefe; la animación de streams cuenta que cada número pasa por `filter` y `map` antes que el siguiente; `esPar` acepta `n -> (n % 2 == 0)` y el cuerpo con `return`; la holgura del tope en `docs/DISEÑO.md`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, teach: la lección da el conocimiento y el ejercicio lo recupera (la lambda de dos líneas del ejercicio dejó de ser la de la lección; la correcta cambia de lugar y no se adivina por el largo). Saltadas: motion-foundations y design-critique (no hay pantallas).
+- Issues: Refs #436
+- PR: #459
+- Siguiente: ISSUE #207. Sobre Java quedan hilos y concurrencia, y en streams `flatMap`, `reduce` y más `Collectors`.
+
+## Loop 304 · ISSUE · 2026-12-28
+- Qué: `<C-r>` vuelve a la primera línea que guardó el cambio (`u_save` de Vim) también en `dd`, `o`, `O`, `p`, `P`, `:d`, `:t`, un Enter y `:m` hacia arriba, no solo en `J`. `joinFrom` pasa a `savedFrom`: lo anota `splice` (y `:m` su destino) con la fila más alta y cuántas líneas quedan ahí. El paso guarda eso como `from` y `fromSize` (el `newsize` de la entrada de Vim). `redoCursor` vuelve al cursor guardado si cae en `[from-1, from+fromSize]`, aunque esas líneas sean iguales a las de al lado. `feed` olvida lo anotado si ningún paso lo tomó. Antes, `jddu<C-r>` sobre «\n\n\n» daba [2,0] y Vim da [1,0].
+  - Frontera: una línea de `:` con varios comandos (`|`) se queda como en `dev`, con `plainFrom`: solo la línea de un `J` o la cima de un bloque. Vim lleva una entrada por cada `u_save`.
+- Por qué: #207, el «Siguiente» del Loop 292 (llevar el `from` de `u_save` a `dd`, `o`, `p`, `:d` y `:m`).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7137`.
+  - Los tres casos del «Siguiente», con `loop.py vim`:
+    - `jddu<C-r>`: [1,0];
+    - `:3,4j|u<CR>:6m0<CR>u<C-r>`: [0,0];
+    - `o<Esc>ku<C-r>` sobre «\n\n\n\n»: [0,0]. La entrada del Loop 292 decía [4,0], pero con ese texto Vim da [0,0].
+  - Test nuevo en `engine.test.ts` con 28 casos de `loop.py vim --casos`. Sin el cambio fallan 24: el primero es `jddu<C-r>`, que daba [2,0]. `npx vitest run src/vim/`: pasan 4463.
+  - Comparado al azar con Vim en 9 baterías (13 050 casos: tres de esta corrida y seis del revisor, entre ellas cadenas con `|`): de 2590 casos distintos en `dev` quedan 1544, y ninguno empeora.
+  - Puerta: `verificar: VERDE (133 s)` con `PUERTA VERDE · sello guardado`; tras la revisión, `verificar: VERDE (142 s)`. `dev` no avanzó. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Con 5500 casos de su propio generador, los comandos solos no empeoraban. Encontró una regresión en las líneas de `:` con `|`: juntar en un rango lo que guardó cada comando, con `:>` y `:<`, que guardan sin `splice`, daba otra fila. En 800 cadenas al azar mejoraban 76 y empeoraban 17. Tres casos:
+  - `2G:5t5|2d<CR>3Gu<C-r>`: Vim [1,0];
+  - `4G:>|2d<CR>6Gu<C-r>`: Vim [2,0];
+  - `3G:4m0|5t$<CR>u3G<C-r>`: Vim [0,0].
+  - Se arregló volviendo a lo de `dev` en esas líneas, y los tres casos entraron a la prueba. Menor: `j:m0<CR>ku<C-r>` ya pasaba en `dev`; se sacó, y el conteo es 24, no 25.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, error-handling: su regla de no tragarse un error en silencio llevó a que `feed` olvide a propósito, y con comentario, lo anotado que ningún paso tomó. Saltada: security-review (el cambio es del motor, sin cuentas ni código de la persona).
+- Issues: Refs #207
+- PR: #460
+- Siguiente: VIM (#207): guardar en el paso el `uh_cursor` de Vim aparte del cursor que deja `u` (`exUndoAt`). Con eso se arreglan `:m` hacia abajo y `:t` con el cursor lejos: `G:1,2m4<CR>ggu<C-r>` sobre `x` ×5 da [4,0] en Vim y [0,0] en el motor. Después, una entrada por cada `u_save` para las líneas de `:` con `|`.
+
+## Loop 305 · QA · 2026-12-28
+- Qué: `e2e/django/examen.e2e.ts:91` ya no falla al azar. Corrige lo que decía el «Siguiente» del Loop 283: no era una carrera de lectura. El ejercicio de `enum-y-switch` en `c.json` tiene la opción `"uno "` (lo que imprime `printf("uno ")`), que termina en espacio. El textContent del botón también lo trae, pero la prueba lo recortaba con `b.trim()` y lo comparaba contra la opción cruda. Así nunca reconocía ese ejercicio, y fallaba cada vez que el examen lo sacaba: 5 de los 45 del último mundo de C, cerca de 1 vez de cada 9. Ahora `plano()` junta los espacios y quita los de los bordes en los dos lados; el comentario avisa que en `bash.json` confundiría «hola mundo» con «hola    mundo».
+- Por qué: el «Siguiente» del Loop 283 (QA: la e2e del examen falla 1 de cada 5 en `dev`). El parte daba ISSUE solo por el paraguas #207 (Vim), que ya tomaron los Loops 292 y 304; la sesión que lanzó esta corrida en paralelo pidió variar, y esta e2e fallaba en cada revisión con la e2e completa.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7138`, con un rojo de carga en `src/screens/Workshops.test.tsx`, que pasó aislado.
+  - Sonda temporal (sin commitear) en `estatico`: 38 exámenes de C seguidos con el buscador de `dev` reconocen 145 de 147 ejercicios, y sus 3 fallas son todas «¿Qué imprime?» con el `switch` de «uno »; con el arreglo, 38 exámenes y 0 fallas.
+  - Determinista: una copia de la e2e con `Math.random` fijo en 0,2 hace que el examen traiga ese ejercicio. La de `dev` falló 3 de 3 («No encuentro el ejercicio de la consigna «¿Qué imprime?»»); la de la rama pasó 3 de 3.
+  - La e2e real con flock, en tandas de 10 (el backend limita a 10 cuentas por hora): `dev` falló 1 de 10 y después 1 de 20, siempre en la línea 91; la rama pasó 30 de 30.
+  - Puerta: `verificar: VERDE (129 s)` con `PUERTA VERDE · sello guardado` y, tras la revisión, `verificar: VERDE (129 s)`. La e2e completa con flock: `157 passed (3.5m)`. `dev` no avanzó.
+- Rinde: evidencia
+- Revisión: subagente (`revisor-loop`), sin bloqueos; con semilla fija, `dev` falló 2 de 2 y la rama pasó 2 de 2. Menor, arreglado: el comentario decía que el botón se veía sin el espacio, y el que lo quitaba era el `trim()` de la prueba; se sumó la advertencia sobre `bash.json`. Encontró dos cosas que ya estaban en `dev` y van al «Siguiente».
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, testing-strategy (reserva): la prueba de punta a punta depende del azar del contenido y nada prueba su buscador de forma determinista, un pendiente. Saltada: query-discipline (no hay consultas a la base).
+- Issues: sin pedidos
+- PR: #461
+- Siguiente: CONTENIDO: en `teoria-de-la-computacion.json`, nivel `pila-y-chomsky`, la opción `a*b*` (y su `explain`) pasa por la cursiva de `ui/Markdown.tsx` y se dibuja «ab»: va entre comillas invertidas. En `bash.json`, `comillas-y-expansion`, «hola mundo» y «hola    mundo» tienen el mismo nombre accesible: un lector de pantalla oye dos opciones iguales. Después, QA: un buscador determinista para la e2e del examen.
+## Loop 306 · QA · 2026-12-28
+- Qué: `Inline` (`ui/Markdown.tsx`) leía como cursiva o negrita el `*` de código escrito sin comillas invertidas, y el jugador veía otra cosa. Se arreglaron seis textos:
+  - Teoría de la computación, `pila-y-chomsky/11`: la opción y el `explain` con `a*b*`, que se dibujaba «ab».
+  - Go, `decidir-y-repetir/11`: «7*7 es 49 … 8*8 es 64» se veía «77 … 88».
+  - Rust, `prestamos/8` y `genericos/9`: los mensajes de rustc se cortaban en el `*` de `*s` y de `*x`. Ahora van entre «» y completos, como los da `rustc`.
+  - Compiladores, `analisis-sintactico/0`: «2 ** 9» abría una negrita que cerraba dentro del código siguiente.
+  - En Bash, `comillas-y-expansion/9`, «hola mundo» y «hola    mundo» tenían el mismo nombre accesible. Ahora las cuatro opciones dicen qué son: «con un solo espacio», «con los cuatro espacios», etc.
+  - En teoría de la computación, la correcta ya no es la más larga: se quitó «las a primero».
+  - Prueba nueva, `frontend/src/ui/Markdown.content.test.tsx`. Pasa por el `Inline` real cada texto de las semillas que la app dibuja con él: consigna, explicación, ayuda, feedback, lineFeedback, opciones (con la regla de `OptionText` sobre las resaltadas), pares, lección y demo. Falla si un énfasis queda pegado a una letra, un número o un paréntesis, si empieza o termina con espacio o si se traga una comilla invertida, y también si dos opciones de un ejercicio suenan igual.
+- Por qué: el «Siguiente» del Loop 305. El parte daba ISSUE solo por el paraguas #207, y la sesión que lanzó esta corrida en paralelo pidió variar, como en el Loop 305.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7138`.
+  - Un script pasó por la regex de `Inline` los 7570 énfasis de todas las semillas y los filtró por contexto pegado. Quedaron los 5 de la primera tanda; el revisor sumó el de compiladores, y el segundo sondeo ya no da ninguno en un texto que se dibuje.
+  - Sin el arreglo, la prueba falla en rust, go, teoria-de-la-computacion y bash, y con la regla nueva también en compiladores. Con el arreglo: `Tests  76 passed (76)`.
+  - Con la herramienta real: `go run` imprime 8; `rustc` da «cannot borrow `*s` as mutable, as it is behind a `&` reference» (E0596) y «cannot move out of `*x` which is behind a shared reference» (E0507); en `bash`, `echo $saludo` da «hola mundo».
+  - Puerta: `verificar: VERDE (143 s)` y, tras la revisión, `verificar: VERDE (138 s)` con `PUERTA VERDE · sello guardado`. La e2e completa con flock, sobre el primer commit: `157 passed (3.6m)`; la revisión no tocó ningún componente. `dev` no avanzó.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`), sin bloqueos. Encontró dos cosas, ya arregladas:
+  - La regla dejaba pasar `2 ** 9` en compiladores; se sumó la regla del espacio o la comilla invertida dentro del énfasis.
+  - La trampa de Bash era la única opción descrita, y eso la delataba.
+  - Menores: no pasar por `Inline` las opciones resaltadas, y aclarar que la prueba no cubre puzzles, talleres ni código del día. `a*b*` queda como la única opción en código de su ejercicio: no delata la correcta.
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, plain-language: los mensajes de rustc se citan enteros, no se reescriben. Saltada: ux-copy (el cambio no trae texto de interfaz).
+- Issues: sin pedidos
+- PR: #462
+- Siguiente: QA: la misma prueba de énfasis para el contenido que vive en el frontend (puzzles, talleres y código del día), que esta no cubre. Después, un buscador determinista para la e2e del examen.
+
+## Loop 307 · ISSUE · 2026-12-28
+- Qué: `<C-r>` después de `:m` o `:t` vuelve al cursor de antes del comando, como Vim. `:m` y `:t` guardan (`u_save`) sin mover el cursor, así que el `uh_cursor` del paso es el de antes de `:`. El paso guardaba en su lugar dónde lo deja `u` (`exUndoAt`), y `<C-r>` decidía con ese: `G:1,2m4<CR>ggu<C-r>` sobre cinco «x» daba [0,0] y Vim da [4,0].
+  - Ahora el paso lleva ese cursor aparte (`Snapshot.at`, anotado por `noteExUndo`), solo en `:m` y `:t`. `:d`, `:j`, `:s` y `:>` llevan antes el cursor a su rango, y ahí los dos coinciden: ponerlo en todos rompía 102 casos de la primera batería.
+  - En una línea con `|`, el paso suma la cima de lo guardado si lleva `at` (`4G:3t0|s/./Q/<CR>u<C-r>`: Vim [0,0]).
+  - Un paso que en neto no cambia líneas vuelve a la línea que guardó (`gg:t$|d<CR>u<C-r>`: Vim [5,0]).
+- Por qué: el «Siguiente» del Loop 304 (VIM, #207). El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7214`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `G:1,2m4<CR>ggu<C-r>` → `"cursor": [4, 0]`).
+  - La prueba nueva («rehacer un :m o un :t vuelve al cursor de antes del comando», 21 casos) falla con el `engine.ts` de `dev` (`AssertionError` en el primer caso) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4464.
+  - Dos baterías al azar contra Vim: 1481 casos (`:m`, `:t`, `:d`, `:j`, `:s`, `:>`, `:g`, líneas con `|`) y 1483 (`:m` y `:t` dentro de `:normal`, `:g`, macros y `:u` en la misma línea). Las diferencias bajan de 369 a 240 (129 arregladas) y de 419 a 287 (132 arregladas), y ninguna es nueva.
+  - Puerta: `verificar: VERDE (176 s)` con `PUERTA VERDE · sello guardado`; tras la revisión, `verificar: VERDE (175 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con 10 500 casos de su propio generador: arreglados 101, 398 y 184, y nuevos 3, 85 y 7. Encontró dos causas:
+  - Un paso sin cambio neto de líneas iba al cursor de antes (`gg:t$|d<CR>u<C-r>`). Se arregló, y sus dos casos entraron a la prueba.
+  - Con varias entradas de `u_save` (más de un comando con `|`, o una macro con cuenta), el cursor de antes se compara con el cambio entero y no con la entrada más alta (`5G:5t0|co4<CR>u<C-r>`: Vim [0,0], rama [4,0]). Queda anotada como frontera en `runEx` y va al «Siguiente»: quitar `at` en esos pasos perdía 398 arreglados.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, cazar-bugs (reserva): probar el contrato del campo nuevo en macros, `:normal`, `:g` y líneas con `|` dio el caso de `:3t0|s`. Saltadas: auth-and-authorization (el cambio es del motor, sin cuentas ni claves) y accessibility (no toca pantallas).
+- Issues: Refs #207
+- PR: #463
+- Siguiente: VIM (#207): guardar el `newsize` de la entrada más alta del paso, para que `<C-r>` compare el `uh_cursor` solo con ella (`5G:5t0|co4<CR>u<C-r>` sobre «ab cd», «ef», «», «gh», «ij kl», «m»: Vim [0,0]; `ggqa:1,3co3<CR>5GqG2@au<C-r>` sobre cinco líneas vacías: Vim [3,0]). Después, las dos entradas de `u_save` de `do_move` (`G:1m3<CR>u<C-r>` sobre «a», «», «b», «», «c», «»: Vim [3,0]).
+## Loop 308 · ISSUE · 2026-12-29
+- Qué: `<C-r>` después de un `:m` vuelve a la línea que elige Vim. `do_move` guarda dos entradas de deshacer, primero donde entran las líneas (`u_save(dest, dest + 1)`) y después de donde salen, y `u_undoredo` las rehace en ese orden: el cursor de antes vuelve si cae en las que entran o al lado (hacia abajo, también en la primera que sale o la de encima); si no, va a la primera que entró, contada antes de borrar las de origen. El motor iba a la primera línea que cambió del texto entero: `G:1m3<CR>u<C-r>` sobre «a», «», «b», «», «c», «» daba [0,0] y Vim da [3,0].
+  - El `:m` calcula esa fila (`moveRedoRow`) y el paso la lleva (`Snapshot.redoRow`) solo si ese `:m` es todo el cambio neto de la línea de `:` (`exMove`, con las líneas de antes y de después).
+  - Con destino `$`, Vim trae la fila a la última antes de mirar si cayó a una de distancia del cursor de antes (`2G:1,2m3<CR>u<C-r>` sobre «», «x», «x»: Vim [1,0]).
+- Por qué: el «Siguiente» del Loop 307 (VIM, #207), su segunda parte (las dos entradas de `u_save` de `do_move`). El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7215`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `G:1m3<CR>u<C-r>` → `"cursor": [3, 0]`).
+  - La prueba nueva («rehacer un :m vuelve a la línea que elige Vim con las dos entradas de do_move», 18 casos) falla con el `engine.ts` de `dev` (`AssertionError` en el primer caso) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4465.
+  - Baterías al azar contra Vim: 1500 `:m` solos (diferencias de 306 a 0), 96 `:m$` dirigidos (0), 2000 mezclados (`:m` con `|`, `:g`, `:normal`, macros, `:t`: de 434 a 285, 149 arregladas, ninguna nueva) y, tras la revisión, 1500 de macros con cuenta, `@:` y `:normal` (de 389 a 221, 168 arregladas, ninguna nueva).
+  - Puerta: `verificar: VERDE (176 s)` con `PUERTA VERDE · sello guardado`; tras la revisión, `verificar: VERDE (173 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con cinco baterías propias (12 674 casos). Encontró dos regresiones frente a `dev`, arregladas y con sus casos en la prueba:
+  - Una macro con cuenta, `@:` o `@a@@` junta sus pasos en el primero, que conservaba el `redoRow` del primer `:m` (`2Gqa:.-1m.+1<CR>q2@au<C-r>`: Vim [2,0], rama [4,0]). `executeMacro` lo borra al juntar.
+  - Otro comando después del `:m` en la misma línea puede guardar deshacer sin cambiar el texto (`j:1m3|norm x<CR>u<C-r>`: Vim [1,0], rama [3,0]). Ahora cualquier comando que siga al `:m`, o un `:normal` que dejó pasos, le quita la fila.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, typescript-patterns: la forma anónima del `:m` anotado, repetida, pasó a la interfaz `MoveRedo`. Saltadas: idempotency-and-side-effects (el cambio es del motor, sin progreso ni rachas) y teach (no toca lecciones).
+- Issues: Refs #207
+- PR: #464
+- Siguiente: VIM (#207): guardar el `newsize` de la entrada más alta del paso, para que `<C-r>` compare el `uh_cursor` solo con ella (`5G:5t0|co4<CR>u<C-r>` sobre «ab cd», «ef», «», «gh», «ij kl», «m»: Vim [0,0]; `ggqa:1,3co3<CR>5GqG2@au<C-r>` sobre cinco líneas vacías: Vim [3,0]). Lo mismo para un `:m` dentro de un paso que junta varios (`2Gqa:.-1m.+1<CR>q2@au<C-r>` ya coincide, pero por la regla vieja).
+
+## Loop 309 · ISSUE · 2026-12-29
+- Qué: `<C-r>` después de un cambio que guardó varias entradas de deshacer (una línea de `:` con `|`, una macro con cuenta, `@a@@`, `:g`) sigue cada entrada, como `u_undoredo` de Vim 9.1: las rehace de la primera a la última, una que queda más arriba que la fila ya elegida decide otra vez, el cursor de antes vuelve si cae en ella o justo al lado, si no va a su primera línea que cambia, y una que solo borra o pone las mismas líneas no decide (salvo la última, si nadie decidió). El motor comparaba el cursor con el cambio entero: `5G:5t0|co4<CR>u<C-r>` sobre «ab cd», «ef», «», «gh», «ij kl», «m» daba [4,0] y Vim da [0,0].
+  - `splice` anota cada entrada (`SavedEntry`: fila, `newsize` y cuántas líneas quedaron iguales) y `redoEntriesRow` aplica la regla. Pasada la última línea, la fila vuelve a la última antes de mirar si quedó justo debajo del cursor de antes (`3G:2,3co4|2,3d<CR>u<C-r>`: Vim [2,0]).
+  - En una línea de `:`, solo si todo lo guardó `splice` (sin `J` ni `:m`) y nada cambió más arriba sin guardar; en una macro, cada paso es una entrada, y un `:m` al principio decide siempre en su primera entrada, que solo inserta.
+- Por qué: el «Siguiente» del Loop 308 (VIM, #207). El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7216`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `ggqa:1,3co3<CR>5GqG2@au<C-r>` sobre cinco líneas vacías → `"cursor": [3, 0]`).
+  - La prueba nueva («rehacer un cambio de varias entradas sigue cada una…», 17 casos) falla con el `engine.ts` de `dev` (`AssertionError` en el primer caso) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4466.
+  - Baterías al azar contra Vim (distintos en dev → rama, arreglados, nuevos): líneas con `|` 2000 (220 → 148, 72, 0) y 1500 (455 → 418, 37, 0); macros 2000 (64 → 17, 47, 0) y 1500 (127 → 97, 30, 0); mezcla con `:g`, `@:` y macros anidadas 2000 (159 → 90, 69, 0); macros con `:m` del revisor 2000 (485 → 398, 87, 0); `:normal` 1500 y un solo comando 1500, sin cambios.
+  - Puerta: `verificar: VERDE (122 s)` con `PUERTA VERDE · sello guardado`; tras la revisión, `verificar: VERDE (119 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con seis baterías propias (16 000 casos: 724 arreglados, 7 nuevos). Las 7 regresiones eran una: una macro que empieza con `:m` perdía el `redoRow` antes de juntar y su primera entrada, que en `do_move` solo inserta, no decidía si la línea movida quedaba igual a la de ahí (`qa:m0<CR>:s/./Q/<CR>:.t.+1<CR>q3G@a@@u<C-r>`: Vim [0,0], rama [2,0]). Arreglada, con dos casos en la prueba.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, security-review: nada que cambiar (las entradas anotadas tienen tope, `MAX_ENTRIES`, y lo que compara `splice` no pasa de sus líneas). Saltadas: click-path-audit (no toca pantallas) y motion-foundations (no toca animación).
+- Issues: Refs #207
+- PR: #465
+- Siguiente: VIM (#207): los pasos que no pasan por `splice` (`J`, `:m` dentro de una línea con `|`, `:s`, `:>`) todavía deciden con el cambio entero; anotar su entrada (`J`: desde su línea, con `newsize` 1) sumaría las líneas de `:` que hoy quedan fuera (en la batería de `|`, 148 de 2000 siguen distintos).
+
+## Loop 310 · ISSUE · 2026-12-29
+- Qué: `<C-r>` después de una línea de `:` con `|` que trae un `:j` sigue también la entrada del `J`, como Vim 9.1. `do_join` guarda una sola entrada desde la línea del `J` (`newsize` 1) y borra las que une con `del_lines(…, FALSE)`, sin guardarlas aparte. El motor no anotaba esa entrada y, con ella, dejaba de seguir las demás: `<C-r>` comparaba el cursor de antes con el cambio entero. `1G:3,3t1|3j|j<CR>u<C-r>` sobre «x», «x», «x» daba [2,0] y Vim da [0,0].
+  - `join` anota su entrada al final, con `same` 1 si lo unido no agregó nada (líneas vacías), y sus `splice` no anotan otras (`joining`). `runEx` ya no exige que no haya `J` para seguir las entradas.
+- Por qué: el «Siguiente» del Loop 309 (VIM, #207), su primera parte (`J`). El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7217`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `1G:3,3t1|3j|j<CR>u<C-r>` → `"cursor": [0, 0]`).
+  - La prueba nueva («rehacer una línea de : con un :j sigue también la entrada del J», 14 casos) falla con el `engine.ts` de `dev` (`AssertionError` en el primer caso) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4467.
+  - Baterías al azar contra Vim (distintos en dev → rama, arreglados, nuevos): líneas de `:` con `:j` y `|`, 2000 (216 → 101, 115, 0) y otras 2000 (178 → 74, 104, 0); `:g/…/j`, `:normal J` y macros con `J`, 2000 (0 → 0).
+  - Puerta: `verificar: VERDE (159 s)` con `PUERTA VERDE · sello guardado`; tras la revisión, `verificar: VERDE (143 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con baterías propias (unos 14 400 casos: 250 arreglados, 0 regresiones). Un hallazgo menor, arreglado: ninguna prueba cubría la guarda de `splice` durante un `J`, que solo cambia el resultado con un `:j` de más de 32 líneas (`MAX_ENTRIES`). Entró un caso a la prueba (`38G:5,38j|2j<CR>Gu<C-r>`: Vim [1,0]; sin la guarda, [3,0]).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, tech-debt: el comentario de `noteSaved` todavía decía que un `J` invalida las entradas, y se corrigió. Saltadas: error-handling (el cambio es del motor, sin red ni recargas) y plain-language (no toca lecciones).
+- Issues: Refs #207
+- PR: #466
+- Siguiente: VIM (#207): un `:m` dentro de una línea de `:` con `|` sigue invalidando las entradas (`7G:4j|m0<CR>u<C-r>` sobre «ef», «  c», «ab cd», «e», «e», «ef», «(z»: Vim [0,0], motor [3,0]); anotar sus dos entradas de `do_move`. Después, `:s` y `:>`, y la columna de `<C-r>` tras un `:j` (`3G:1j 3|1j<CR>u<C-r>` sobre «ef», «x y», «  c»: Vim [0,2], motor [0,1]).
+
+## Loop 311 · ISSUE · 2026-12-29
+- Qué: `<C-r>` después de una línea de `:` con `|` que trae un `:m` sigue sus dos entradas, como `do_move` de Vim 9.1: primero donde entran las líneas (ninguna vieja, `n` nuevas), después de donde salen (`newsize` 0). Antes, un `:m` hacía que `<C-r>` comparara el cursor de antes con el cambio entero: `7G:4j|m0<CR>u<C-r>` sobre «ef», «  c», «ab cd», «e», «e», «ef», «(z» daba [3,0] y Vim da [0,0].
+  - `moveLines` anota las dos entradas; hacia abajo solo las suma, sin correr el rango del paso (`noteSaved(…, range)`), y `runEx` ya no exige que no haya `:m` para seguirlas.
+  - La regla de `u_savecommon`: una entrada de una línea no se guarda otra vez si una de las diez anteriores ya guardó esa fila y el número de líneas no cambió desde entonces (la última, desde que se guardó). La vieja pasa a ser la última, del tamaño que deja el cambio (`mergeSaved`). `:3s/./Q/|.d` deja una sola entrada, que borra y no decide.
+- Por qué: el «Siguiente» del Loop 310 (VIM, #207), su primera parte (`:m`). El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7218`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `7G:4j|m0<CR>u<C-r>` → `"cursor": [0, 0]`).
+  - Las dos pruebas nuevas («rehacer una línea de : con un :m sigue sus dos entradas», 14 casos; «una entrada de una línea en la fila que otra ya guardó se junta con ella», 9 casos) fallan con el `engine.ts` de `dev` (`AssertionError`) y pasan con el cambio. `npx vitest run src/vim/`: pasan 4469.
+  - Mutaciones: sin la unión, sin mirar el número de líneas o dando la línea por igual, falla la prueba. Cambiar la fila de la segunda entrada de un `:m` hacia arriba es equivalente: nunca decide, queda bajo la que eligió la primera.
+  - Baterías al azar contra Vim (distintos en dev → rama, arreglados, nuevos): líneas con `:m` y `|` más mezcla y sin `:m`, 6500 (730 → 68, 662, 0); macros con `:m`, 2000 (94 → 89, 5, 0); las de la revisión, 4000 (754 → 44, 710, 0), 6000 (859 → 409, 450, 0) y 3456 (600 → 252, 348, 0).
+  - Puerta: `verificar: VERDE (132 s)` con `PUERTA VERDE · sello guardado`; tras la revisión, `verificar: VERDE (125 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con seis baterías propias (23 456 casos). Encontró 12 regresiones de un patrón, arregladas y con dos casos en la prueba: al juntar con una entrada que no es la última, Vim la mueve al final y le da el tamaño nuevo; conservar su lugar y su `same` daba otra fila (`3G:4t4|1s/$//|2s/./R/|1s/^/QQ/<CR>u<C-r>`: Vim [0,0], rama [2,0]). Anotó aparte que el cursor de `u` tras `:.m0|+1m-1` sale mal también en `dev` (Vim [2,0], motor [5,2]).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (lo de la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, ninguna calzó. Saltadas: postgres-patterns (el cambio es del motor, sin base de datos), design-critique y accessibility-engineering (no toca pantallas).
+- Issues: Refs #207
+- PR: #467
+- Siguiente: VIM (#207): el cursor de `u` después de dos `:m` en una línea con `|` (`6G:.m0|+1m-1<CR>u` sobre «ab cd», «ef», «», «a», «ef», «  c»: Vim [2,0], motor [5,2]). Después, la columna de `<C-r>` tras un `:j` (`3G:1j 3|1j<CR>u<C-r>` sobre «ef», «x y», «  c»: Vim [0,2], motor [0,1]) y `:>`.
+
+## Loop 312 · ISSUE · 2026-12-29
+- Qué: `u` después de una línea de `:` con `|` sigue sus entradas de deshacer de la última a la primera, como `u_undoredo` de Vim 9.1, con la misma regla que `<C-r>` y el tamaño que vuelve: el cursor de antes si cae en una o justo al lado, si no su primera línea que cambia; pasada la última línea, la última. El motor dejaba el cursor donde lo dejaba el primer comando: `6G:.m0|+1m-1<CR>u` sobre «ab cd», «ef», «», «a», «ef», «  c» daba [5,2] y Vim da [2,0].
+  - Cada entrada anota cuántas líneas vuelven (`old`): `splice` ya lo hacía, y ahora también un `J` (las que une) y las dos de un `:m` (0 y `n`). `undoEntriesCursor` las recorre al revés con `redoEntriesRow`; el cursor de antes queda en `at` para `<C-r>`.
+  - Fuera: una línea que corrió un `:g` (su cursor de antes es la línea donde corre el primer cambio) y un texto que queda vacío (`UH_EMPTYBUF`).
+- Por qué: el «Siguiente» del Loop 311 (VIM, #207), su primera parte. El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7220`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `6G:.m0|+1m-1<CR>u` → `"cursor": [2, 0]`).
+  - La prueba nueva («deshacer una línea de : con | sigue sus entradas de la última a la primera», 20 casos) falla con el `engine.ts` de `dev` (`AssertionError`) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4470.
+  - Mutaciones: sin la guarda de `:g`, sin la del texto vacío o sin traer la fila a la última, falla la prueba.
+  - Baterías al azar contra Vim (distintos en dev → rama, arreglados, nuevos): con `:m` 2000 (164 → 15, 149, 0) y 2000 (146 → 7, 139, 0); mezcla 2000 (218 → 16, 202, 0); sin `:m` 2000 (206 → 18, 188, 0); `:g`, `:normal`, macros y `@:` 2000 (180 → 83, 97, 0) y 2000 (203 → 88, 115, 0); con el destino al final 2000 (507 → 16, 491, 0).
+  - Puerta: `verificar: VERDE (251 s)` con `PUERTA VERDE · sello guardado`; tras la fila al final, `verificar: VERDE (277 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sobre la punta 6b3a098, con dos baterías propias (3000 casos amplios: 80 arreglados, 0 nuevos; 4000 dirigidos: 311 arreglados, 0 nuevos). Sin hallazgos que bloqueen; uno menor sin arreglar (un comentario de `undoEntriesCursor` de más de 120 columnas). Antes de ella, la batería con el destino al final dio 1 caso nuevo (`2G:$m0|co$<CR>ggu`: Vim [5,2], rama [5,0]), arreglado en 6b3a098 con su caso en la prueba. Encontró aparte un cuelgue que ya está en `dev`: `3G:v/x/d|g/e/t$<CR>@:` sobre «x y», «  c», «», «b», «ef», «a» no termina (también con `qa…q@a`).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (la fila pasada la última línea); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, cazar-bugs (a medias): su tabla de bordes guió las baterías al azar contra Vim (texto vacío, `:g`, destino al final); no se sembró nada aparte porque el turno es de arreglar. Saltadas: ninguna.
+- Issues: Refs #207
+- PR: #468
+- Siguiente: VIM (#207): el cuelgue de `3G:v/x/d|g/e/t$<CR>@:` sobre «x y», «  c», «», «b», «ef», «a» (Vim: «x y», «ef», «ef», [2,0]), que también le congelaría la pestaña a quien juega. Después, el cursor de `u` tras `:t` o `:co` hacia `$` (`1G:co2<CR>uu` sobre «ab cd», «(z»: Vim [0,0], motor [1,0]) y `:>`, `:<`, `:pu` sin `old`.
+
+## Loop 313 · ISSUE · 2026-12-29
+- Qué: un `:g` dentro de otro (`:v/x/d|g/e/t$`, `:g/e/g!/b/…`) mira solo la línea del cursor, como `ex_global` de Vim 9.1 con `global_busy` (`global_exe_one`): corre su comando ahí si calza; con un rango que no sea el texto entero da E147 y corta el de afuera. Antes recorría el texto entero en cada vuelta: `3G:v/x/d|g/e/t$<CR>` copiaba «ef» decenas de veces y con `@:` no terminaba, lo que le congelaba la pestaña a quien juega.
+  - `globalPattern` reúne lo que el `:g` hace con su patrón (última búsqueda, historial, patrón de `:s`), y `globalOne` corre la versión anidada. El de adentro ya no pone `inGlobal` en falso al salir.
+- Por qué: el «Siguiente» del Loop 312 (VIM, #207), su primera parte (el cuelgue). El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7221`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `3G:v/x/d|g/e/t$<CR>@:` → `"texto": "x y\nef\nef"`, `"cursor": [2, 0]`).
+  - La prueba nueva («un :g dentro de otro mira solo la línea del cursor…», 19 casos) falla con el `engine.ts` de `dev` (`AssertionError` en el primer caso) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4471. Mutación: sin la guarda del rango (E147), falla.
+  - Batería al azar contra Vim (2500 casos: dos `:g` con `|`, uno dentro de otro, con rango; después `@:`, `u`, `<C-r>`), sin los de `>` (Vim usa tabs): 2162 casos, distintos en dev → rama 897 → 41, 856 arreglados, 0 nuevos; los 77 que no terminaban en dev (tope de 3000 líneas en `splice`) terminan. Los 41 que siguen son de antes: 34 del cursor de `u` tras un `:g`, 6 de `joinspaces` (`:j` tras `!`) y 1 del texto que queda vacío.
+  - Puerta: `verificar: VERDE (177 s)` con `PUERTA VERDE · sello guardado`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con unos 110 casos propios contra Vim. Sin hallazgos que bloqueen. Tres menores, sin arreglar: un error dentro de un `:normal` no corta el `:g` de afuera (ya en dev, también con E147 por `:normal`); el historial de búsqueda tras un `:g` no sigue el orden de Vim (ya en dev); un patrón de varias líneas en el `:g` de adentro recorre el texto en cada vuelta (cuadrático, no se nota con los textos del juego).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, testing-strategy (sirvió): la batería se armó por formas del comando y por lo que viene después, y se comparó con dev con un tope para que el cuelgue no congele la prueba. Saltadas: auth-and-authorization (sin cuentas) y product-lens (no toca lecciones).
+- Issues: Refs #207
+- PR: #469
+- Siguiente: VIM (#207): un error dentro de un `:normal` que corre un `:g` no corta el de afuera (`:g/o/norm :foo<C-v><CR><CR>` sobre «uno»…«seis»: Vim [0,0], motor [4,0]). Después, `joinspaces` en `J` y `:j` (`J` sobre «a!», «b»: Vim «a!  b») y el cursor de `u` tras `:t` o `:co` hacia `$`.
+
+## Loop 314 · ISSUE · 2026-12-29
+- Qué: un error dentro de un `:normal` (no un pitido) corta el `:g` que lo corre, como `emsg` de Vim con `global_busy`: un `:` que falla, una búsqueda sin resultado, una marca que no está, un registro vacío, `*` sin palabra, `@:`, `@@` o `@.` sin nada. El motor seguía con las demás líneas: `:g/o/norm :foo<C-v><CR><CR>` sobre «uno»…«seis» terminaba en [4,0] y Vim en [0,0].
+  - `errored` anota un mensaje de error; el `:normal` lo pasa a `exFailed` solo dentro de un `:g`.
+  - Lo que hacía falta para no dar casos nuevos distintos: `@` con un registro que nunca se puso falla y corta lo que sigue (`do_execreg`), salvo `"_`; la línea de `:` que escribió el jugador pasa a ser la de `@:` cuando termina otra de adentro, y no queda si corrió `@:`.
+- Por qué: el «Siguiente» del Loop 313 (VIM, #207), su primera parte. El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7222`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `:g/o/norm :foo<C-v><CR><CR>` → `"cursor": [0, 0]`).
+  - Dos pruebas nuevas («un error dentro de un :normal corta el :g…», 17 casos; «@ con un registro que nunca se puso…», 19 casos) fallan con el `engine.ts` de `dev` (`AssertionError`) y pasan con el cambio. `npx vitest run src/vim/`: pasan 4473. Mutaciones: sin el corte del `:g`, sin el fallo de `@` o guardando siempre la línea con `@:`, falla una prueba.
+  - Baterías al azar contra Vim (distintos en dev → arreglados, nuevos): `:g` con `:normal` 2500 (595 → 572, 0); macros, `@:` y `:normal` 2496 (616 → 603, 0).
+  - Puerta: `verificar: VERDE (124 s)` con `PUERTA VERDE · sello guardado`; tras la revisión, `verificar: VERDE (124 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), unos 110 casos propios contra Vim. Encontró una regresión que bloqueaba (`:s/a/Y/<CR>:norm :norm @:…` daba «Yaaaaa», Vim «YYaaaa»: la línea de `@:` cambiaba al empezar la de adentro y no al terminar) y dos huecos (`@.` sin texto no cortaba el `:g`; `@@` sin macro no fallaba, ya en dev): los tres arreglados con su caso en la prueba. Uno menor sin arreglar, ya en dev: `gn` al final de un `:normal` dentro de un `:g`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (la regresión de `@:`); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, ux-copy (nada que cambiar): el cambio no agrega textos que lea el jugador. Saltadas: accessibility (sin pantalla) y query-discipline (sin base de datos).
+- Issues: Refs #207
+- PR: #470
+- Siguiente: VIM (#207): `joinspaces` en `J` y `:j` (`J` sobre «a!», «b»: Vim «a!  b»). Después, `ZZ` dentro de un `:normal` en un `:g` (Vim corta con E32), `gn` al final de un `:normal` en un `:g` y el cursor de `u` tras `:t` o `:co` hacia `$`.
+
+## Loop 315 · ISSUE · 2026-12-30
+- Qué: `J`, `VJ` y `:j` ponen dos espacios tras un `.`, `!` o `?`, como `do_join` de Vim con `joinspaces` (que Vim trae) y sin la `j` en `cpoptions`. Si el trozo ya termina en un espacio, se mira el carácter de antes y se suma uno solo («a. » + «b» da «a.  b»). `gJ` y `:j!` siguen sin espacio. El motor ponía siempre uno: `J` sobre «a!», «b» daba «a! b» y Vim «a!  b».
+  - Cada carácter es el base de su celda (`MB_PTR_BACK` y `mb_ptr2char`): las marcas combinantes no cuentan.
+- Por qué: el «Siguiente» del Loop 314 (VIM, #207), su primera parte. El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7224`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `J` sobre «a!», «b» → `"texto": "a!  b"`, `"cursor": [0, 2]`; `:%j<CR>` sobre «a.», «b.», «c» → `"a.  b.  c"`).
+  - La prueba nueva («J y :j ponen dos espacios tras un punto…», 32 casos) falla con el `engine.ts` de `dev` (`AssertionError`: «a! b» contra «a!  b») y pasa con el cambio; los casos de marcas combinantes fallan con el primer commit de la rama y pasan con el segundo. `npx vitest run src/vim/`: pasan 4474.
+  - Batería al azar contra Vim (1500 casos: líneas con `.`, `!`, `?`, espacios, tabs, `)`, vacías y emoji; `J`, `3J`, `gJ`, `VjJ`, `:j`, `:j!`, `:%j`, `:g/./j`, `:normal`, `.`, `u`, `<C-r>`): distintos en dev → rama 606 → 0.
+  - Puerta: `verificar: VERDE (251 s)` con `PUERTA VERDE · sello guardado`; tras la revisión, `verificar: VERDE (244 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), 91 casos propios contra Vim (marcas, `gv`, deshacer, `.`, visual, ex, edición después). Un hallazgo para arreglar: con una marca combinante tras el signo («a.\u0301») el motor ponía un espacio y Vim dos; arreglado con sus casos en la prueba. Fuera del diff: el motor no tiene `:execute` (`:exe "normal J"` no hace nada).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (las marcas combinantes); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, security-review (nada que cambiar): el cambio es una función pura del motor, sin red, cuentas ni HTML. Saltadas: error-handling (sin red ni recarga) y plain-language (no agrega textos).
+- Issues: Refs #207
+- PR: #471
+- Siguiente: VIM (#207): `ZZ` dentro de un `:normal` en un `:g` (Vim corta con E32). Después, `gn` al final de un `:normal` en un `:g` y el cursor de `u` tras `:t` o `:co` hacia `$`.
+
+## Loop 316 · ISSUE · 2026-12-30
+- Qué: `ZZ` es un error, como en Vim con el texto del ejercicio (un buffer cambiado y sin nombre: `ZZ` es `:x` y da E32). Como todo `emsg`, corta lo que sigue en la macro o el `:normal` y, dentro de un `:g`, el `:g`. Tecleado, lo que sigue corre. `Z` con otra tecla que no sea `Z` ni `Q` solo suena. El motor dejaba el mensaje y seguía: `:g/o/norm ZZ` sobre «uno»…«seis» terminaba en [4,0] y Vim en [0,0]; `qaZZjq2@a` terminaba en [3,0] y Vim en [1,0].
+- Por qué: el «Siguiente» del Loop 315 (VIM, #207), su primera parte. El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7225`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `:g/o/norm ZZ<CR>` → `"cursor": [0, 0]`; `:2,4norm xZZx<CR>` → `"texto": "uno\nos\nres\nuatro\ncinco\nseis"`, `"cursor": [3, 0]`; `:g/o/norm Zx<CR>` → `"cursor": [4, 0]`).
+  - La prueba nueva («ZZ es un error (E32…», 18 casos) falla con el `engine.ts` de `dev` (`AssertionError` en `qaZZjq2@a`: 3 contra 1) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4475.
+  - Batería al azar contra Vim (700 casos: `ZZ`, `2ZZ`, `"aZZ`, `Zx`, `Zj` con `x`, `dd`, `p`, `u`, `A…` en `:g`, `:normal` con y sin rango, macros, `@:`): distintos en dev → rama 86 → 0, 86 arreglados, 0 nuevos.
+  - Puerta: `verificar: VERDE (144 s)` con `PUERTA VERDE · sello guardado`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), 117 casos propios contra Vim (105 comparables coinciden; dev fallaba 44; los otros 12 son `ZQ`, que cierra Vim). Sin hallazgos que bloqueen. Dos menores sin arreglar: `ZQ` no corta nada en el motor (no se puede comparar: Vim sale) y el mensaje de `ZZ` y `ZQ` está escrito dos veces.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, performance-optimization (nada que cambiar): el cambio es una rama más de un `switch`, sin bucles ni red, y corta antes un `:g`. Saltadas: click-path-audit (no toca pantallas) y accessibility-engineering (sin pantalla).
+- Issues: Refs #207
+- PR: #472
+- Siguiente: VIM (#207): `gn` al final de un `:normal` en un `:g`. Después, el cursor de `u` tras `:t` o `:co` hacia `$` (`1G:co2<CR>uu` sobre «ab cd», «(z»: Vim [0,0], motor [1,0]).
+
+## Loop 317 · ISSUE · 2026-12-30
+- Qué: un `:normal` que termina en visual deja la selección abierta, como `ex_normal` de Vim: `/o<CR>:norm gn<CR>d` borra lo encontrado, y en `:g/o/norm gn` cada `gn` la estira hasta lo siguiente. Solo una cuenta a medias (`:2norm v2`) lee el Esc que la cierra; una búsqueda a medias vuelve al visual. Antes el motor la cerraba siempre.
+  - `:normal` y `:g` llevan el cursor a la columna 0 sin pedir la columna deseada (`w_set_curswant`): `/o<CR>:2norm j` llega a la columna 2 (Vim [2,2], motor [2,0]). Si un comando la dejó por recalcular, se toma de donde quedó el cursor (`:%norm gnd<CR>k`); terminar un `:normal` y abrir la línea de `:` la resuelven (`wantPending`, `wantHere`, `toLineStart`).
+  - `:normal` salta los blancos antes de las teclas (`:norm  x`) y sin teclas es E471, que corta la macro o el `:g`.
+- Por qué: el «Siguiente» del Loop 316 (VIM, #207), su primera parte. El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7226`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `/o<CR>:g/o/norm gn<CR>x` → `"texto": "un\nseis"`, `"cursor": [0, 1]`; `/o<CR>:norm gn<CR>` → `"modo": "visual"`).
+  - La prueba nueva («un :normal que termina en visual deja la selección abierta…», 27 casos) falla con el `engine.ts` de `dev` (`AssertionError`: «visual» contra «normal») y pasa con el cambio. `npx vitest run src/vim/`: pasan 4476. Mutaciones (sin cada una de las seis piezas): falla.
+  - Baterías al azar contra Vim (distintos en dev → rama, nuevos): `:normal` y `:g` con visual y columna deseada 3000 (873 → 40, 0), columna deseada 2500 (814 → 134, 0; lo que queda es `<C-d>` y `>`, no comparables), macros, `|` y anidados 2500 (875 → 3, 0).
+  - Puerta: `verificar: VERDE (125 s)` con `PUERTA VERDE · sello guardado`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), 410 casos propios contra Vim (bloque, `gv`, deshacer, `.`, macros, `<C-o>`, cuentas, registros): 0 regresiones, 164 arreglados. Sin hallazgos que bloqueen. Uno menor, ya en dev: `:norm!x` y `:norm|x` (sin blanco) no corren en el motor y en Vim sí.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento no (la columna deseada perezosa y la cuenta a medias salieron de las baterías); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, auth-and-authorization (nada que cambiar): el cambio es del motor, sin cuentas ni permisos. Saltadas: migration-safety (sin datos guardados) y teach (no toca lecciones).
+- Issues: Refs #207
+- PR: #473
+- Siguiente: VIM (#207): `:norm!x` y `:norm|x` sin blanco tras el nombre (Vim corre `x`). Después, el cursor de `u` tras `:t` o `:co` hacia `$` (`1G:co2<CR>uu` sobre «ab cd», «(z»: Vim [0,0], motor [1,0]).
+
+## Loop 318 · ISSUE · 2026-12-30
+- Qué: `:normal` no pide un blanco tras su nombre, como `find_ex_command` de Vim: el nombre termina en la primera no letra, así que `:norm!x`, `:norm|x` (va a la columna 0 y borra), `:norma x` y `:2norm1x` corren sus teclas, y `:normaa` o `:normX` siguen sin ser comandos (E492). El motor pedía un blanco tras el nombre o el `!` y daba el resto por un comando desconocido. `splitBar` también deja la línea entera a un `:normal` pegado (`:norm|x|x`).
+- Por qué: el «Siguiente» del Loop 317 (VIM, #207), su primera parte. El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7227`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `3l:norm|x<CR>` sobre «uno»… → `"texto": "no\ndos…"`, `"cursor": [0, 0]`; `qa:normaa x<CR>jq@a` → `"cursor": [1, 0]`).
+  - La prueba nueva («:normal no pide un blanco tras su nombre…», 19 casos) falla con el `engine.ts` de `dev` (`AssertionError` en `3l:norm!x<CR>`) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4477.
+  - Batería al azar contra Vim (1500 casos de nombres, `!`, separadores, rangos, `:g`/`:v`, macros, `u`, `.`; quedan 970 comparables al sacar `<Tab>`, que en Vim completa, y `:nor`, que es `:noremap`): distintos en dev → rama 184 → 1, 183 arreglados, 0 nuevos. El que queda ya estaba en dev: un `:g` sin coincidencias corta la macro en el motor y en Vim no.
+  - Puerta: `verificar: VERDE (126 s)` con `PUERTA VERDE · sello guardado`; tras la revisión, `verificar: VERDE (125 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), 234 casos propios contra Vim: 0 regresiones. Un hallazgo menor, arreglado: la fila `:norm!!x` pasaba también en dev; ahora va dentro de una macro (dev [1,0], Vim [2,0]). Fuera del diff, ya en dev: `:gl`/`:glob` no son `:global`, `::norm x` no salta los `:` de más, sin `:silent` ni `:execute`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, cazar-bugs (a medias): su tabla de bordes guió la batería, pero es de caza sin arreglo y el cambio ya estaba dado. Saltada: motion-foundations (sin animación).
+- Issues: Refs #207
+- PR: #474
+- Siguiente: VIM (#207): un `:g` sin coincidencias no es un error en Vim (`qa:g/z/d<CR>jq@a`: Vim [2,0]) y el motor corta la macro. Después, `:gl`/`:glob` como `:global`, y el cursor de `u` tras `:t` o `:co` hacia `$`.
+
+## Loop 319 · ISSUE · 2026-12-30
+- Qué: un `:g` sin líneas marcadas (o un `:v`/`:g!` cuyo patrón está en todas) avisa pero no es un error, como `ex_global` de Vim (`smsg`, no `emsg`): no corta la macro, el `:normal` ni lo que sigue. `qa:g/z/d<CR>jq@a` baja dos líneas. El aviso de `:v` dice «El patrón está en todas las líneas: …» en vez de «Patrón no encontrado».
+- Por qué: el «Siguiente» del Loop 318 (VIM, #207), su primera parte. El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7228`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `qa:g/z/d<CR>jq@a` sobre «a», «b», «c» → `"cursor": [2, 0]`; `qa:g/z/d|norm x<CR>jxq@a` → `"texto": "a\n\n\nd"`).
+  - La prueba nueva («un :g sin líneas marcadas lo dice, pero no es un error…», 13 casos) falla con el `engine.ts` de `dev` (`AssertionError` en `qa:g/z/d<CR>jq@a`) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4478.
+  - Batería al azar contra Vim (900 casos de `:g`, `:v`, `:g!` con rangos, macros, cuentas, `u`, `n`, ``` `` ```): distintos en dev → rama 127 → 0, sin nuevos.
+  - Puerta: `verificar: VERDE (136 s)` con `PUERTA VERDE · sello guardado`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), 51 casos contra Vim: 0 regresiones, 10 arreglados. Sin hallazgos en el diff. Uno menor, ya en dev: `:g//d` o `:g/` sin búsqueda anterior sale en silencio y Vim da E35, que corta la macro.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, plain-language (sirvió): el aviso nuevo de `:v` lleva verbo. Saltadas: design-critique (no toca pantallas) y typescript-patterns (tres líneas, sin tipos ni módulos nuevos).
+- Issues: Refs #207
+- PR: #476
+- Siguiente: VIM (#207): `:g//d` o `:g/` sin búsqueda anterior es E35 en Vim y corta la macro (`qa:g//d<CR>jq@a` sobre «ab», «cd», «ef»: Vim [1,0], motor [2,0]). Después, `:gl`/`:glob` como `:global`, y el cursor de `u` tras `:t` o `:co` hacia `$`.

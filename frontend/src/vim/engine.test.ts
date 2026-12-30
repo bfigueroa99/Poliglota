@@ -1073,6 +1073,51 @@ describe('borrar, cambiar y copiar', () => {
     }
   });
 
+  it('J y :j ponen dos espacios tras un punto, un ! o un ?, como do_join con joinspaces (#207)', () => {
+    // Lo esperado sale de `loop.py vim`: Vim trae `joinspaces` y su `cpoptions` no tiene la `j`, así que tras `.`, `!` o
+    // `?` el espacio es doble. Si el trozo ya termina en un espacio, `do_join` mira el carácter de antes y suma uno solo.
+    const cases: [string, string, string, Pos][] = [
+      ['a!\nb', 'J', 'a!  b', [0, 2]],
+      ['a.\nb', 'J', 'a.  b', [0, 2]],
+      ['a?\nb', 'J', 'a?  b', [0, 2]],
+      ['a.\n  b', 'J', 'a.  b', [0, 2]],
+      ['a. \nb', 'J', 'a.  b', [0, 3]],
+      ['. \nb', 'J', '.  b', [0, 2]],
+      ['😀.\nb', 'J', '😀.  b', [0, 3]],
+      // Las marcas combinantes van con su carácter base, como en `do_join`.
+      ['a.\u0301\nb', 'J', 'a.\u0301  b', [0, 3]],
+      ['a.\u0301 \nb', 'J', 'a.\u0301  b', [0, 4]],
+      ['a!\u20dd\nb', 'J', 'a!\u20dd  b', [0, 3]],
+      ['a \u0301\nb', 'J', 'a \u0301b', [0, 3]],
+      ['\u0301\nb', 'J', '\u0301 b', [0, 1]],
+      ['a.\nb\nc', '3J', 'a.  b c', [0, 5]],
+      ['a. \n\nb', '3J', 'a.  b', [0, 3]],
+      ['a.\nb', 'VjJ', 'a.  b', [0, 2]],
+      ['a.\nb.\nc', ':%j<CR>', 'a.  b.  c', [0, 0]],
+      ['a!\nb', ':j<CR>', 'a!  b', [0, 0]],
+      ['a.\nb', ':normal J<CR>', 'a.  b', [0, 2]],
+      ['a.\nb\nc\nd', 'J.j', 'a.  b c\nd', [1, 0]],
+      ['a!\nb\nc', 'Jj.', 'a!  b\nc', [1, 0]],
+      ['a.\nb', 'Ju', 'a.\nb', [0, 0]],
+      ['a.\nb', 'Ju<C-r>', 'a.  b', [0, 0]],
+      // Lo que no cambia: dos espacios ya puestos, un tab, otro signo, un `)`, una línea vacía en medio y `gJ` o `:j!`.
+      ['a.  \nb', 'J', 'a.  b', [0, 4]],
+      ['a.\t\nb', 'J', 'a.\tb', [0, 3]],
+      ['😀 \nb', 'J', '😀 b', [0, 3]],
+      ['a,\nb', 'J', 'a, b', [0, 2]],
+      ['a.)\nb', 'J', 'a.) b', [0, 3]],
+      ['a"\nb', 'J', 'a" b', [0, 2]],
+      ['a.\n)b', 'J', 'a.)b', [0, 2]],
+      ['a.\n\nb', '3J', 'a. b', [0, 2]],
+      ['a.\nb', 'gJ', 'a.b', [0, 2]],
+      ['a!\nb', ':j!<CR>', 'a!b', [0, 0]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([JSON.stringify(text), keys, v.text, v.cursor, v.mode]).toEqual([JSON.stringify(text), keys, out, cursor, 'normal']);
+    }
+  });
+
   it('rehacer un J que une líneas vacías vuelve a la línea donde se unió, como u_undoredo (#207)', () => {
     // Lo esperado sale de `loop.py vim`. `u_save` guarda desde la línea del `J`, así que `<C-r>` vuelve al cursor de
     // antes del cambio aunque esa línea quede igual: antes el motor buscaba la primera línea distinta y caía más abajo.
@@ -1104,6 +1149,272 @@ describe('borrar, cambiar y copiar', () => {
       ['a\n\n\nb', '3Ju<C-r>', 'a\nb', [0, 0]],
       ['\n\n\n', '3J.u<C-r>', '', [0, 0]],
       ['\n\n\n', ':%s/\\n//<CR>u<C-r>', '', [0, 0]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([JSON.stringify(text), keys, v.text, v.cursor, v.mode]).toEqual([JSON.stringify(text), keys, out, cursor, 'normal']);
+    }
+  });
+
+  it('rehacer un dd, o, p, :d, :t o :m sobre líneas iguales vuelve a la primera que guardó, como u_undoredo (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. Cada cambio guarda desde su primera línea (`u_save`): la que borra `dd` o `:d`,
+    // la que agrega `o`, `O`, `p`, `P`, `:t` o un Enter, y la de destino de `:m` hacia arriba. Si esas líneas son iguales a
+    // las de al lado, buscar la primera distinta caía más abajo, y `<C-r>` no volvía al cursor de antes del cambio.
+    const cases: [string, string, string, Pos][] = [
+      ['\n\n\n', 'jddu<C-r>', '\n\n', [1, 0]],
+      ['\n\n\n', 'kddGu<C-r>', '\n\n', [0, 0]],
+      ['\nb\n\n\n\n', '2j2ddu<C-r>', '\nb\n\n', [2, 0]],
+      ['\n\n', ':d<CR>u<C-r>', '\n', [0, 0]],
+      ['\n\n\n', 'k:d<CR>Gu<C-r>', '\n\n', [0, 0]],
+      ['\n\n\n\n', 'o<Esc>ku<C-r>', '\n\n\n\n\n', [0, 0]],
+      ['\n\n\n', 'jo<Esc>2ku<C-r>', '\n\n\n\n', [1, 0]],
+      ['\n\n\n\n', 'O<Esc>wu<C-r>', '\n\n\n\n\n', [0, 0]],
+      ['\n\n\n\na', 'jjO<Esc>ku<C-r>', '\n\n\n\n\na', [2, 0]],
+      ['a\n\n', 'A<CR><Esc>2ku<C-r>', 'a\n\n\n', [0, 0]],
+      ['b\n  x\na\nb', 'yjPu<C-r>', 'b\n  x\nb\n  x\na\nb', [0, 0]],
+      ['  x\na', 'yjP$u<C-r>', '  x\na\n  x\na', [0, 0]],
+      ['\n\n', 'jyjpggu<C-r>', '\n\n\n\n', [1, 0]],
+      ['\n', 'yy3pGu<C-r>', '\n\n\n\n', [0, 0]],
+      ['a\na\na', 'yyPjju<C-r>', 'a\na\na\na', [0, 0]],
+      ['\n\n\n\n', 'yypjjuu<C-r><C-r>', '\n\n\n\n\n', [0, 0]],
+      ['\n\n\n\n', 'jjddo<Esc>ku<C-r>', '\n\n\n\n', [2, 0]],
+      ['\n\nb\n\na', ':t0<CR>2ku<C-r>', '\n\n\nb\n\na', [0, 0]],
+      ['\na\n\n\nab cd', '2j:t.<CR>Gugg<C-r>', '\na\n\n\n\nab cd', [2, 0]],
+      // `:m` hacia arriba guarda primero el destino, con las líneas que entran: `<C-r>` vuelve al cursor si cae ahí.
+      ['\n\n\n\n\n', ':3,4j|u<CR>:6m0<CR>u<C-r>', '\n\n\n\n\n', [0, 0]],
+      ['\n\n\n\n\n', 'G:m0<CR>Gu<C-r>', '\n\n\n\n\n', [0, 0]],
+      // Dentro de `:normal` y de una macro, igual.
+      ['b\na\n\n\na', ':2,3normal o<CR>ju<C-r>', 'b\na\n\n\n\n\na', [1, 0]],
+      ['b\na\n\na\n', 'k:normal dd<CR>yjP2kuj<C-r>', 'a\n\na\n\na\n', [0, 0]],
+      ['\n\n\n\n', 'jqqddq@qGu<C-r>', '\n\n', [1, 0]],
+      // Lo que ya coincidía: `:m` hacia abajo con líneas distintas.
+      ['a\nb\nc', ':1m$<CR>u<C-r>', 'b\nc\na', [0, 0]],
+      // Frontera: una línea de `:` con varios comandos (`|`) no junta lo guardado por cada uno, como hace Vim con una
+      // entrada por `u_save`; queda como antes.
+      ['b\n\nb\n\nb\n', '2G:5t5|2d<CR>3Gu<C-r>', 'b\nb\n\nb\nb\n', [1, 0]],
+      ['b\n\n\n', '4G:>|2d<CR>6Gu<C-r>', 'b\n\n', [2, 0]],
+      ['a\nx\na\n\n', '3G:4m0|5t$<CR>u3G<C-r>', '\na\nx\na\n\n', [0, 0]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([JSON.stringify(text), keys, v.text, v.cursor, v.mode]).toEqual([JSON.stringify(text), keys, out, cursor, 'normal']);
+    }
+  });
+
+  it('rehacer un :m o un :t vuelve al cursor de antes del comando, no al que deja u (uh_cursor, #207)', () => {
+    // Lo esperado sale de `loop.py vim`. `:m` y `:t` guardan (`u_save`) sin mover el cursor, así que el `uh_cursor` del paso
+    // es el de antes de `:`. El paso guardaba en su lugar dónde lo deja `u` (`exUndoAt`), y `<C-r>` decidía con ese.
+    // `:d`, `:j`, `:s` y `:>` llevan antes el cursor a su rango: ahí los dos coinciden, y no cambian.
+    const cases: [string, string, string, Pos][] = [
+      ['x\nx\nx\nx\nx', 'G:1,2m4<CR>ggu<C-r>', 'x\nx\nx\nx\nx', [4, 0]],
+      ['a\nb\nc\nd\ne', '4G:1,2m4<CR>Guu<C-r>', 'c\nd\na\nb\ne', [3, 0]],
+      ['a\nb\nc\nd\ne', '4G:2m4<CR>ku<C-r>', 'a\nc\nd\nb\ne', [3, 0]],
+      ['\n\n\n\n\n', 'G:2,3m$<CR>u<C-r>', '\n\n\n\n\n', [5, 0]],
+      ['a\n\nb\n\nc\n', '3G:1m3<CR>wu<C-r>', '\nb\na\n\nc\n', [2, 0]],
+      ['  a\nb\n  c\nd\ne\nf', '2j:4m1<CR>uu<C-r>', '  a\nd\nb\n  c\ne\nf', [2, 0]],
+      ['a\n\nb\n\nc\n', 'w:2,3m0<CR>ju<C-r>', '\nb\na\n\nc\n', [1, 0]],
+      // `:t`, con la columna de antes si vuelve a su línea.
+      ['a\nb\nc\nd\ne', '3G:5t1<CR>3Gu<C-r>', 'a\ne\nb\nc\nd\ne', [2, 0]],
+      ['a\n\nb\n\nc\n', 'j:t0<CR>kuu<C-r>', '\na\n\nb\n\nc\n', [1, 0]],
+      ['ab cd\nef\n\ngh\nij kl\nm', 'G:2t4<CR>juu<C-r>', 'ab cd\nef\n\ngh\nef\nij kl\nm', [5, 0]],
+      ['  a\nb\n  c\nd\ne\nf', 'k:t$<CR>ggu<C-r>', '  a\nb\n  c\nd\ne\nf\n  a', [6, 2]],
+      ['  a\nb\n  c\nd\ne\nf', '4G:1,2t5<CR>Gu<C-r>', '  a\nb\n  c\nd\ne\n  a\nb\nf', [5, 2]],
+      // En una línea con `|`, el del primer comando.
+      ['a\n\nb\n\nc\n', ':1t$|m0<CR>u<C-r>', 'a\na\n\nb\n\nc\n', [0, 0]],
+      ['a\n\nb\n\nc\n', 'j:4m0|5t$<CR>wu<C-r>', '\na\n\nb\nc\n\nc', [1, 0]],
+      ['a\nb\nc\nd\ne', '2j:3,4m1|2d<CR>$u<C-r>', 'a\nd\nb\ne', [2, 0]],
+      // Y la primera línea que guardó, aunque el comando siguiente la deje igual a la de abajo.
+      ['Q\na\nb\nc\nd\ne', '4G:3t0|s/./Q/<CR>ju<C-r>', 'Q\nQ\na\nb\nc\nd\ne', [0, 0]],
+      // Un paso que en neto no cambia líneas vuelve a la que guardó, no al cursor de antes.
+      ['a\nb\nc\nd\ne\nf', 'gg:t$|d<CR>u<C-r>', 'a\nb\nc\nd\ne\nf', [5, 0]],
+      ['a\nb\nc\nd\ne\nf', ':1t$|$d<CR>2u2<C-r>', 'a\nb\nc\nd\ne\nf', [5, 0]],
+      // Los que llevan el cursor a su rango, como antes.
+      ['\n\n\n\n\n', ':2,3j<CR>$uu<C-r>', '\n\n\n\n', [1, 0]],
+      ['\n\n\n\n\n', 'gg:2,3d<CR>gguu<C-r>', '\n\n\n', [1, 0]],
+      ['  a\nb\n  c\nd\ne\nf', '3G:s/./Z/<CR>2ju<C-r>u<C-r>', '  a\nb\nZ c\nd\ne\nf', [2, 0]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([JSON.stringify(text), keys, v.text, v.cursor, v.mode]).toEqual([JSON.stringify(text), keys, out, cursor, 'normal']);
+    }
+  });
+
+  it('rehacer un :m vuelve a la línea que elige Vim con las dos entradas de do_move (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. `do_move` guarda primero donde entran las líneas (`u_save(dest, dest + 1)`) y
+    // después de donde salen, y `<C-r>` las rehace en ese orden: el cursor de antes vuelve si cae en las que entran o al
+    // lado (o, hacia abajo, en la primera que sale o la de encima); si no, va a la primera que entró, contada antes de
+    // borrar las de origen. Antes se iba a la primera línea que cambió del texto entero.
+    const cases: [string, string, string, Pos][] = [
+      // Hacia abajo: la fila del destino, aunque ahí ya esté otra línea.
+      ['a\n\nb\n\nc\n', 'G:1m3<CR>u<C-r>', '\nb\na\n\nc\n', [3, 0]],
+      ['\na\ne\n  c\nx\n', '3G:1m5<CR>Gu<C-r>', 'a\ne\n  c\nx\n\n', [5, 0]],
+      // Hacia arriba: la primera que entró, aunque el cursor de antes quedara en las líneas que cambiaron.
+      ['a\ne\nx\ne', '3Gw:3m0<CR>Gu<C-r>', 'x\na\ne\ne', [0, 0]],
+      ['\n  c\n\ne', '4G:4m1<CR>Gu<C-r>', '\ne\n  c\n', [1, 0]],
+      ['x\na\ne\nb', '4G$:4m0<CR>ku<C-r>', 'b\nx\na\ne', [0, 0]],
+      ['\ne\nx\n  c\na\n\nb', '6G:7m2<CR>ggu<C-r>', '\ne\nb\nx\n  c\na\n', [2, 0]],
+      ['a\nb\nc\nd\ne\nf', '5G:2m0<CR>u<C-r>', 'b\na\nc\nd\ne\nf', [0, 0]],
+      // Al final (`$`), la primera que entró queda pasada la última: Vim la trae a la última y, si cae a una fila del
+      // cursor de antes, vuelve a la de él.
+      ['\nx\nx', '2G:1,2m3<CR>u<C-r>', 'x\n\nx', [1, 0]],
+      ['b\nb\nb\n  c\n  c\n\n', '2G:5m7<CR>j2u2<C-r>', 'b\nb\nb\n  c\n\n\n  c', [6, 2]],
+      ['x\na\n  c\n\na', '1Gw:1,3m5<CR>gguu<C-r>', '\na\nx\na\n  c', [4, 2]],
+      ['a\nb\nc\nd\ne\nf', '3G:1m$<CR>u<C-r>', 'b\nc\nd\ne\nf\na', [5, 0]],
+      // Con el cursor llevado por un rango sin cambio antes del `:m`, cuenta ese (`uh_cursor` es el del `u_save`).
+      ['a\nb\nc\nd\ne\nf', ':5|1m3<CR>u<C-r>', 'b\nc\na\nd\ne\nf', [4, 0]],
+      // Si el paso junta más que ese `:m` (una macro con cuenta, `@:`, otro comando que guarda después), decide como antes.
+      ['e\ne\n\nx\n  c', '2Gqa:.-1m.+1<CR>q2@au<C-r>', 'e\ne\n\n  c\nx', [2, 0]],
+      ['e\n  c\nx\n\na\n  c', '2Gqa:1m.+1<CR>xq2@au<C-r>', '\n\n  \na\n\n  c', [2, 0]],
+      ['a\n\na\na\nx', ':.-1m.+1<CR>2@:u<C-r>.', 'a\n\na\na\nx', [1, 0]],
+      ['b\na\ne\nx\ne\n\nb', 'qa:.-1m5<CR>:.+1m2<CR>q@a@@u<C-r>', 'a\nb\ne\nx\ne\n\nb', [2, 0]],
+      ['\n\n  c\na\nab cd\ne', 'j:1m3|norm x<CR>u<C-r>', '\n  c\n\na\nab cd\ne', [1, 0]],
+      ['a\nb\nc\nd\ne\nf', 'gg:5m$|1t0|1d<CR>u<C-r>', 'a\nb\nc\nd\nf\ne', [0, 0]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([JSON.stringify(text), keys, v.text, v.cursor, v.mode]).toEqual([JSON.stringify(text), keys, out, cursor, 'normal']);
+    }
+  });
+
+  it('rehacer un cambio de varias entradas sigue cada una, como u_undoredo, y no compara con el cambio entero (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. `u_undoredo` rehace las entradas de la primera a la última, y una que queda más
+    // arriba que la fila ya elegida decide otra vez: el cursor de antes vuelve si cae en ella o justo al lado; si no, va a
+    // su primera línea que cambia. Antes se comparaba el cursor con el cambio entero, que abarca más.
+    const cases: [string, string, string, Pos][] = [
+      // Una línea de `:` con `|`: cuenta la entrada más alta, no el cambio entero.
+      ['ab cd\nef\n\ngh\nij kl\nm', '5G:5t0|co4<CR>u<C-r>', 'ij kl\nab cd\nef\n\nij kl\ngh\nij kl\nm', [0, 0]],
+      ['b\n  c\nb\n\ne', '2G:3d|.t0<CR>u<C-r>', '\nb\n  c\n\ne', [0, 0]],
+      ['b\nx\na\nb\n\n  c\na', 'jj:.+1t3|4co5<CR>u<C-r>', 'b\nx\na\nb\nb\nb\n\n  c\na', [2, 0]],
+      ['  c\nab cd\ne\n  c\nab cd\nab cd\ne', 'G:1t4|3d<CR>ggu<C-r>', '  c\nab cd\n  c\n  c\nab cd\nab cd\ne', [4, 0]],
+      ['x\nx\nab cd\na', ':1,3t.|.-1co2<CR>ggu<C-r>', 'x\nx\nx\nx\nab cd\nx\nab cd\na', [0, 0]],
+      // Una entrada que solo borra no decide. Pasada la última línea, la fila vuelve a la última y, si queda justo debajo
+      // del cursor de antes, a la de él.
+      ['x\nab cd\ne\na', '3G:2,3co4|1d<CR>u<C-r>', 'ab cd\ne\na\nab cd\ne', [4, 0]],
+      ['x\nab cd\ne\na', '3G:2,3co4|2,3d<CR>u<C-r>', 'x\na\nab cd\ne', [2, 0]],
+      // Una macro con cuenta, `@a@@` o `:g`: cada paso de adentro es una entrada.
+      ['\n\n\n\n', 'ggqa:1,3co3<CR>5GqG2@au<C-r>', '\n\n\n\n\n\n\n\n\n\n\n\n\n', [3, 0]],
+      ['a\ne\ne\n', 'jjqaO<Esc>kddq5G3@aGu<C-r>', '\n\n\n', [1, 0]],
+      ['a\nb\n\ne\na\nx', 'kqa:4co2<CR>q5G2@au<C-r>', 'a\nb\ne\n\ne\n\ne\na\nx', [2, 0]],
+      ['b\nb\nb\ne\ne\nb', 'qaP2Gddqjj3@aggu<C-r>', 'b\ne\nb\ne\nb', [1, 0]],
+      ['  c\ne\na\nab cd\ne\n\na', 'qaO<Esc>2Gddpqjj2@auu<C-r><C-r>', '\n\n  c\ne\na\n\nab cd\ne\n\na', [2, 2]],
+      ['e\nb\ne\ne', 'ggqa:.-1co.-1|.-1t2<CR>Gq@a@@uu<C-r><C-r>', 'e\ne\ne\ne\ne\nb\ne\ne\ne\ne', [2, 0]],
+      ['b\n  c\ne\na\nab cd\n  c', '3Gqa:t0<CR>qqb3G@ayypqgg2@bggu<C-r>', '  c\n  c\ne\ne\n  c\n  c\ne\nb\n  c\ne\na\nab cd\n  c', [0, 2]],
+      // Una macro que empieza con `:m`: su primera entrada solo inserta, y decide aunque la línea quede igual.
+      ['ef\nab cd\nx\na\na', 'qa:m0<CR>:s/./Q/<CR>:.t.+1<CR>q3G@a@@u<C-r>', 'Qf\nQf\nQf\nQf\nab cd\nx\na\na', [0, 0]],
+      ['a\nef\n  c\nab cd', 'jqa:m0<CR>dd:.t.+1<CR>q2G@a@@u<C-r>', 'a\na\na\nab cd', [0, 0]],
+      ['ab cd\nx\ne\n\nb\ne', '3G:g/e/t0<CR>ggu<C-r>', 'e\ne\nab cd\nx\ne\n\nb\ne', [0, 0]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([JSON.stringify(text), keys, v.text, v.cursor, v.mode]).toEqual([JSON.stringify(text), keys, out, cursor, 'normal']);
+    }
+  });
+
+  it('rehacer una línea de : con un :j sigue también la entrada del J, como do_join (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. `do_join` guarda una sola entrada desde la línea del `J`, con `newsize` 1, y borra
+    // las que une sin guardarlas aparte. Antes, un `J` en la línea de `:` hacía que `<C-r>` comparara con el cambio entero.
+    const cases: [string, string, string, Pos][] = [
+      ['x\nx\nx', '1G:3,3t1|3j|j<CR>u<C-r>', 'x\nx\nx x', [0, 0]],
+      ['\n\nb\nb', '3G:co0|3j!|3,4j<CR>u<C-r>', 'b\n\nb b', [0, 0]],
+      ['ef\ne\n  c\nb\n', '4G:.j|co0<CR>u<C-r>', 'b\nef\ne\n  c\nb', [0, 0]],
+      ['b\nx\nef\ne\ne', '4G:3t0|4j<CR>Gu<C-r>', 'ef\nb\nx\nef e\ne', [0, 0]],
+      ['e\nb\na', '1G:3,3s/./Q/|1j<CR>Gu<C-r>', 'e b\nQ', [0, 0]],
+      ['b\n\na\nb\nef', '2G:1t4|5j|1d<CR>u<C-r>', '\na\nb\nb ef', [3, 0]],
+      ['  c\n\nb\nab cd\n', '3G:3t4|1j<CR>u<C-r>', '  c\nb\nab cd\nb\n', [4, 0]],
+      ['e\ne\ne\nef\na', '4G:.j 3|4co1<CR>u<C-r>', 'e\nef a\ne\ne\nef a', [1, 0]],
+      ['ef\nab cd\ne\ne', '3G:j!|1j!<CR>u<C-r>', 'efab cd\nee', [0, 0]],
+      ['\n\n  c\nef', '2G:4co2|d|1j<CR>ggu<C-r>', '\n  c\nef', [1, 0]],
+      ['e\na\nb\nef\nb\na', '4G:5j 3|2j<CR>Gu<C-r>', 'e\na b\nef\nb a', [1, 0]],
+      ['ef\ne\nb\ne\nx\ne', '5G:.co2|6j 3<CR>u<C-r>', 'ef\ne\nx\nb\ne\nx e', [2, 0]],
+      // Unir líneas vacías deja la línea igual: la entrada del `J` no cambia ninguna y no decide.
+      ['ab cd\n\n\n', '3G:co4|2j 3<CR>u<C-r>', 'ab cd\n\n', [2, 0]],
+      // Un `:j` de más de 32 líneas sigue siendo una entrada: si cada línea que une sumara la suya, pasarían el tope.
+      ['  c\n\nb\na\nab cd\n\na\nb\nb\nx\na\na\nx\na\n\nb\n  c\ne\nx\nx\nb\ne\na\nx\n  c\nb\nb\nb\nx\nx\nb\nx\na\n\nx\nab cd\ne\nb', '38G:5,38j|2j<CR>Gu<C-r>', '  c\nb\na\nab cd a b b x a a x a b c e x x b e a x c b b b x x b x a x ab cd e b', [1, 0]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([JSON.stringify(text), keys, v.text, v.cursor, v.mode]).toEqual([JSON.stringify(text), keys, out, cursor, 'normal']);
+    }
+  });
+
+  it('rehacer una línea de : con un :m sigue sus dos entradas, como do_move (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. `do_move` guarda primero donde entran las líneas (ninguna vieja, `n` nuevas) y
+    // después de donde salen (`newsize` 0). Antes, un `:m` en una línea con `|` hacía que `<C-r>` comparara con el cambio
+    // entero.
+    const cases: [string, string, string, Pos][] = [
+      ['ef\n  c\nab cd\ne\ne\nef\n(z', '7G:4j|m0<CR>u<C-r>', 'e e\nef\n  c\nab cd\nef\n(z', [0, 0]],
+      ['(z\n  c\n(z\na\nb\nab cd\nef', '6G:j|6m0<CR>u<C-r>', 'ab cd ef\n(z\n  c\n(z\na\nb', [0, 0]],
+      ['(z\nef\ne', '3G:j|1,2m$|1co.<CR>u<C-r>', 'e\n(z\nef\ne', [2, 0]],
+      ['  c\nx y\n  c\nef', '4G:3m0|2d|.co$<CR>2Gu<C-r>', '  c\nx y\nef\nx y', [0, 2]],
+      ['x\nef\nx\nab cd\nef\nx\n  c', '5G:7m.|m0|4j!<CR>Gu<C-r>', '  c\nx\nef\nxab cd\nef\nx', [0, 2]],
+      ['b\ne\nx\nb', '1G:4,4j!|m0|4,4j<CR>u<C-r>', 'b\nb\ne\nx', [0, 0]],
+      ['(z\ne\nef\n\nb\nef\nef', '5G:1,2m4|5,5m0<CR>u<C-r>', 'b\nef\n\n(z\ne\nef\nef', [0, 0]],
+      ['ab cd\nef\nx\na\nx y\na', '3G:j!|3m0<CR>2Gu<C-r>', 'xa\nab cd\nef\nx y\na', [0, 0]],
+      ['\n  c\nef\nx y\n(z\nab cd\nx', '1G:5m7|t-1<CR>ggu<C-r>', '\n  c\nef\nx y\nab cd\nx\n(z\n(z', [6, 0]],
+      ['a\nb\nef\n\nx y', '3G:1m0|3m$|co$<CR>Gu<C-r>', 'a\nb\n\nx y\nef\nef', [5, 0]],
+      ['x\n  c\nb\nx y\n(z', '2G:5j|3m4|1d<CR>2Gu<C-r>', '  c\nx y\nb\n(z', [3, 0]],
+      ['b\nab cd\nx\ne\n  c', '4G:5m0|3s/./Q/|j!<CR>Gu<C-r>', '  c\nb\nQb cdx\ne', [0, 2]],
+      ['ab cd\ne\n  c\nb\n(z', '5G:4m2|1,3t-1<CR>u<C-r>', 'ab cd\ne\nab cd\ne\nb\nb\n  c\n(z', [2, 0]],
+      ['e\n  c\nef\na\n\nx y\nab cd', '6G:5m6|.d<CR>u<C-r>', 'e\n  c\nef\na\nx y\nab cd', [5, 0]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([JSON.stringify(text), keys, v.text, v.cursor, v.mode]).toEqual([JSON.stringify(text), keys, out, cursor, 'normal']);
+    }
+  });
+
+  it('deshacer una línea de : con | sigue sus entradas de la última a la primera, como u_undoredo (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. `u` deshace las entradas al revés de como se guardaron, con la misma regla que
+    // `<C-r>` y el tamaño que vuelve: el cursor de antes si cae en una o justo al lado, o su primera línea que cambia.
+    // Antes, `u` dejaba el cursor donde lo dejaba el primer comando de la línea.
+    const cases: [string, string, Pos][] = [
+      ['ab cd\nef\n\na\nef\n  c', '6G:.m0|+1m-1<CR>u', [2, 0]],
+      ['a\n\na\nef\nx y', '5G:-1m1|.m5<CR>ggu', [1, 0]],
+      ['e\ne\nx\nb\nx', '3G:4d|1m1|+1s/./Q/<CR>Gu', [1, 0]],
+      ['b\nab cd\na\n(z', '3G:+1m1|+1m0<CR>Gu', [2, 0]],
+      ['(z\n\n  c\nef\n\nef', '3G:2,5m0|-1d|-1m4<CR>u', [2, 2]],
+      ['(z\n  c\n', '2G:+1co$|.j|m1<CR>u', [1, 2]],
+      ['\n(z\n(z\n', '3G:4co$|-1j|3,3s/./Q/<CR>u', [2, 0]],
+      ['b\nab cd\nx\ne\n  c', '5G:.d|s/./Q/|3,3s/./Q/<CR>u', [2, 0]],
+      ['e\n\ne\nb', '2G:+1t3|1,3d|2co$<CR>u', [1, 0]],
+      ['x y\n(z\nx y\nx y\na', '5G:-1co$|3s/./Q/<CR>ggu', [2, 0]],
+      ['a\nx\n(z\nef', '1G:+1co$|-1d|3,3t0<CR>Gu', [0, 0]],
+      // Pasada la última línea, la fila es la última, en su primer carácter que no es blanco.
+      ['e\n  c\n\n\nb\n  c', '2G:$m0|co$<CR>ggu', [5, 2]],
+      // Rehacer y deshacer otra vez vuelve a dejarlo ahí.
+      ['\n(z\nx y\nx y\n(z\ne', '3G:-1t0|3t3<CR>ggu<C-r>u', [2, 0]],
+      ['x\nb\nef', '1G:-1t2|t.|t0<CR>u<C-r>u', [0, 0]],
+      ['x\n  c\nb\nab cd\n\n\n  c', '6G:1co$|-1j<CR>u<C-r>u', [5, 0]],
+      ['\ne\nb\nx\n  c\nab cd', '3G:s/./Q/|m1|-1d<CR>ggu<C-r>u', [0, 0]],
+      ['ef\nb\nab cd\nx y\na\nef', '6G:m0|m4<CR>2Gu<C-r>u', [0, 0]],
+      ['e\na\n  c\n  c\nb\n(z\n', '7G:.m$|.m0|-1d<CR>ggu<C-r>u', [0, 0]],
+      // Un `:g` guarda desde la línea donde corre, y un texto que queda vacío se deshace aparte: siguen como antes.
+      ['e\nx y\n\ne\nx\na\n(z', '1G:g/a/s/./Q/|g/^$/d<CR>Guu', [5, 0]],
+      ['\nef\ne', '3G:d|d|d<CR>u', [2, 0]],
+    ];
+    for (const [text, keys, cursor] of cases) {
+      const v = run(text, keys);
+      expect([JSON.stringify(text), keys, v.text, v.cursor, v.mode]).toEqual([JSON.stringify(text), keys, text, cursor, 'normal']);
+    }
+  });
+
+  it('rehacer: una entrada de una línea en la fila que otra ya guardó se junta con ella, como u_savecommon (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. `:s` guarda su línea y `:d` de la misma no guarda otra vez: queda una entrada que
+    // borra y no decide. Con una entrada aparte, `<C-r>` iba a la fila del `:s`.
+    const cases: [string, string, string, Pos][] = [
+      ['e\n  c\nef\na\n\nx y\nab cd', '6G:5m6|3s/./Q/|.d<CR>u<C-r>', 'e\n  c\na\nx y\n\nab cd', [5, 0]],
+      ['e\n  c\nef\na\n\nx y\nab cd', '6G:7t7|3s/./Q/|.d<CR>u<C-r>', 'e\n  c\na\n\nx y\nab cd\nab cd', [5, 0]],
+      ['e\n  c\nef\na\n\nx y\nab cd', '6G:3t3|3s/./Q/|.d<CR>u<C-r>', 'e\n  c\nef\na\n\nx y\nab cd', [3, 0]],
+      // Sin nada más que decida, la última entrada va a su fila.
+      ['e\n  c\nef\na\n\nx y\nab cd', '6G:3s/./Q/|.d<CR>u<C-r>', 'e\n  c\na\n\nx y\nab cd', [2, 0]],
+      // Si entre las dos cambió el número de líneas, no se juntan.
+      ['e\n  c\nef\na\n\nx y\nab cd', '6G:3s/./Q/|5m6|.d<CR>u<C-r>', 'e\n  c\nQf\na\nx y\nab cd', [2, 0]],
+      ['x\n  c\n\na\na', '1G:.d|1d|2,2co$<CR>Gu<C-r>', '\na\na\na', [0, 0]],
+      // Dos `:s` en la misma línea son una entrada: su línea cambió (de «e» a «Q») aunque la segunda la deje igual.
+      ['x y\ne\n  c\nx y', '4G:1m3|1s/./Q/|1s/./Q/<CR>u<C-r>', 'Q\n  c\nx y\nx y', [0, 0]],
+      // Con otra en medio, la vieja que se junta pasa a ser la última, del tamaño que deja este cambio.
+      ['e\n(z\ne\na', '3G:4t4|1s/$//|2s/./R/|1s/^/QQ/<CR>u<C-r>', 'QQe\nRz\ne\na\na', [0, 0]],
+      ['e\n(z\ne\na', '3G:4t4|1s/$//|2s/./R/|1d<CR>u<C-r>', 'Rz\ne\na\na', [2, 0]],
     ];
     for (const [text, keys, out, cursor] of cases) {
       const v = run(text, keys);
@@ -4299,6 +4610,241 @@ describe('línea de comandos', () => {
     for (const [keys, text, cursor] of cases) {
       const v = run(L, keys);
       expect([keys, v.text, v.cursor]).toEqual([keys, text, cursor]);
+    }
+  });
+
+  it('un :g dentro de otro mira solo la línea del cursor, como ex_global con global_busy (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. Vim no recorre el texto otra vez: corre el comando en la línea donde está el
+    // `:g` de afuera, si calza, y con un rango que no sea el texto entero da E147 y corta el de afuera. Antes, el de
+    // adentro recorría todo en cada vuelta: `:v/x/d|g/e/t$` copiaba «ef» decenas de veces y con `@:` no terminaba.
+    const T = 'x y\n  c\n\nb\nef\na';
+    const L = 'uno\ndos\ntres\ncuatro\ncinco\nseis';
+    const cases: [string, string, string, Pos][] = [
+      [T, '3G:v/x/d|g/e/t$<CR>', 'x y\nef\nef', [2, 0]],
+      [T, '1G:g/./2,3g/e/s/e/E/<CR>', T, [0, 0]],
+      [T, '1G:g/e/2,3g/e/s/e/E/<CR>', T, [4, 0]],
+      [T, '1G:g/e/%g/e/s/e/E/<CR>', 'x y\n  c\n\nb\nEf\na', [4, 0]],
+      [T, '1G:g/e/1,$g/e/s/e/E/<CR>', 'x y\n  c\n\nb\nEf\na', [4, 0]],
+      [T, '1G:g/e/g!/b/s/^/Q/<CR>', 'x y\n  c\n\nb\nQef\na', [4, 0]],
+      // Lo que sigue al `|` es del `:g` de adentro: si la línea no calza, tampoco corre.
+      [T, '1G:g/e/v/e/s/^/Q/|s/$/W/<CR>', T, [4, 0]],
+      [T, '1G:g/e/g/e/<CR>', T, [4, 0]],
+      [T, '1G:g/e/g/e/d<CR>', 'x y\n  c\n\nb\na', [4, 0]],
+      [L, ':g/o/g/s/d<CR>', 'uno\ntres\ncuatro\ncinco\nseis', [3, 0]],
+      [L, ':g/o/s/o/0/|g/u/t0<CR>', 'cuatr0\nun0\nun0\nd0s\ntres\ncuatr0\ncinc0\nseis', [6, 0]],
+      [L, ':g/./g/c/m0<CR>', 'cinco\ncuatro\nuno\ndos\ntres\nseis', [5, 0]],
+      [L, ':v/z/j|g/s/s/$/!/<CR>', 'uno dos!\ntres cuatro!\ncinco seis!', [2, 0]],
+      [L, ':g/e/v/c/t.<CR>u', L, [2, 0]],
+      [L, ':g/i/.g/i/d<CR>', L, [4, 0]],
+      [L, ':g/a/g/\\n/s/$/;/<CR>', 'uno\ndos\ntres\ncuatro;\ncinco\nseis', [3, 0]],
+      // Con `@:` se repite y termina, como en Vim.
+      [T, '3G:v/x/d|g/e/t$<CR>@:', 'x y\nef\nef', [2, 0]],
+      [L, ':g/./d|g/./t$<CR>', 'dos\ntres\ncuatro\ncinco\nseis\ndos', [5, 0]],
+      [L, ':g/s/g/s/t.<CR>@:', 'uno\ndos\ndos\ndos\ndos\ntres\ntres\ntres\ntres\ncuatro\ncinco\nseis\nseis\nseis\nseis', [14, 0]],
+    ];
+    for (const [text, keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor]).toEqual([keys, want, cursor]);
+    }
+  });
+
+  it('un error dentro de un :normal corta el :g que lo corre; un pitido no (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. Como `emsg` de Vim con `global_busy`: un mensaje de error (un `:` que falla, una
+    // búsqueda sin resultado, una marca que no está, un registro vacío, `*` sin palabra) corta el `:g` después de esa
+    // línea, también desde un `:normal`. Un pitido (un movimiento que no puede, `@a` sin nada) solo corta las teclas
+    // que siguen en esa línea. Antes, el `:g` seguía con las demás: `:g/o/norm :foo^M` terminaba en la última.
+    const L = 'uno\ndos\ntres\ncuatro\ncinco\nseis';
+    const X = 'unox\ndosx\ntres\ncuatrox\ncincox\nseis';
+    const cases: [string, string, string, Pos][] = [
+      [L, ':g/o/norm :foo<C-v><CR><CR>', L, [0, 0]],
+      [L, ':g/o/norm Ax<C-v><Esc>:foo<C-v><CR>Ay<CR>', 'unox\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      [L, ':g/o/norm /zzz<C-v><CR>Ax<CR>', L, [0, 0]],
+      [L, ':g/o/norm Ax<C-v><Esc>/zzz<C-v><CR><CR>', 'unox\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      [L, ":g/o/norm Ax<C-v><Esc>'a<CR>", 'unox\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      [L, ':g/o/norm Ax<C-v><Esc>ma`b<CR>', 'unox\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      [L, ':g/o/norm Ax<C-v><Esc>"Zp<CR>', 'unox\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      [L, ':g/o/norm Ax<C-v><Esc>":p<CR>', 'unox\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      [L, ':g/o/norm Ax<C-v><Esc>@:<CR>', 'unox\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      [L, ':g/o/norm Ax<C-v><Esc>:1,2g/n/s/n/N/<C-v><CR><CR>', 'unox\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      [L, ':g/o/norm Ax<C-v><Esc>:norm :foo<C-v><C-v><C-v><CR><C-v><CR><CR>', 'unox\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      ['uno\n\ndos\ntres\ncuatro', ':g/^/norm Ax<C-v><Esc>j*<CR>', 'unox\n\ndos\ntres\ncuatro', [1, 0]],
+      // Un pitido o un `:s` sin el patrón (dentro de un `:g` no avisa) no lo cortan.
+      [L, ':g/o/norm 10lAx<CR>', X, [4, 5]],
+      [L, ':g/o/norm Ax<C-v><Esc>:s/zzz/q/<C-v><CR><CR>', X, [4, 5]],
+      [L, ':g/o/norm Ax<C-v><Esc>"Zyy<CR>', X, [4, 5]],
+      [L, ':g/o/norm Ax<C-v><Esc>n<CR>', X, [0, 2]],
+      // Fuera de un `:g`, el error corta solo lo que sigue en su línea, como antes.
+      [L, ':%norm /zzz<C-v><CR>Ax<CR>', L, [5, 0]],
+    ];
+    for (const [text, keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor]).toEqual([keys, want, cursor]);
+    }
+  });
+
+  it('ZZ es un error (E32, sin nombre de archivo): corta la macro, el :normal y el :g; otra tecla tras Z suena (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. El texto del ejercicio es un buffer cambiado y sin nombre: `ZZ` es `:x`, que da
+    // E32. Como todo `emsg`, corta lo que sigue en la macro o el `:normal` y, dentro de un `:g`, el `:g`. Tecleado, lo
+    // que sigue corre. `Z` con otra tecla que no sea `Z` ni `Q` solo suena: corta la macro, pero no el `:g`. Antes,
+    // `ZZ` solo dejaba un mensaje y todo seguía: `:g/o/norm ZZ` terminaba en la última línea con «o».
+    const L = 'uno\ndos\ntres\ncuatro\ncinco\nseis';
+    const cases: [string, string, string, Pos][] = [
+      [L, 'ZZj', L, [1, 0]],
+      [L, '2ZZj', L, [1, 0]],
+      [L, 'qaZZjq2@a', L, [1, 0]],
+      [L, 'qajZZjq@a', L, [3, 0]],
+      [L, 'qaZxjq@a', L, [1, 0]],
+      [L, ':norm ZZx<CR>', L, [0, 0]],
+      [L, ':norm xZZx<CR>', 'no\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      [L, ':2,4norm xZZx<CR>', 'uno\nos\nres\nuatro\ncinco\nseis', [3, 0]],
+      [L, ':g/o/norm ZZ<CR>', L, [0, 0]],
+      [L, ':g/s/norm ZZ<CR>', L, [1, 0]],
+      [L, ':g/o/norm 3ZZ<CR>', L, [0, 0]],
+      [L, ':g/o/norm "aZZ<CR>', L, [0, 0]],
+      [L, ':g/o/norm xZZx<CR>', 'no\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      [L, ':g/o/s/o/0/|norm ZZ<CR>', 'un0\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      [L, 'qaZZjq:g/o/norm @a<CR>', L, [0, 0]],
+      [L, ':g/o/norm ZZ<CR>@:', L, [0, 0]],
+      [L, ':g/o/norm Zx<CR>', L, [4, 0]],
+      [L, 'ix<C-o>ZZy<Esc>', 'xyuno\ndos\ntres\ncuatro\ncinco\nseis', [0, 1]],
+    ];
+    for (const [text, keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor]).toEqual([keys, want, cursor]);
+    }
+  });
+
+  it('un :normal que termina en visual deja la selección abierta; :normal y :g no piden la columna deseada (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. Como `ex_normal` de Vim, al acabarse las teclas no se cierra la selección: lo
+    // que se teclea después trabaja sobre ella, y la línea siguiente de un rango o de un `:g` empieza con ella abierta
+    // (en `:g/o/norm gn` cada `gn` la estira). Solo una cuenta a medias lee el Esc que la cierra (`:2norm v2`). Los dos
+    // llevan el cursor a la columna 0 de cada línea sin pedir la columna deseada: si estaba resuelta (tras `/o`, `$`, o
+    // al terminar un `:normal`), `j` la busca; si un comando la dejó por recalcular, se toma de donde quedó el cursor
+    // (`:%norm gnd`). Y `:normal` salta los blancos antes de las teclas, y sin teclas es un error (E471).
+    const L = 'uno\ndos\ntres\ncuatro\ncinco\nseis';
+    const M = 'ab cd ef\n  gh ij\nkl\n\nmn op qr\nst';
+    const cases: [string, string, string, Pos, string][] = [
+      [L, '/o<CR>:norm gn<CR>', L, [0, 2], 'visual'],
+      [L, '/o<CR>:norm gn<CR>d', 'un\ndos\ntres\ncuatro\ncinco\nseis', [0, 1], 'normal'],
+      [L, '/o<CR>:norm gn<CR>o', L, [0, 2], 'visual'],
+      [L, '/o<CR>:g/o/norm gn<CR>', L, [4, 4], 'visual'],
+      [L, '/o<CR>:g/o/norm gn<CR>x', 'un\nseis', [0, 1], 'normal'],
+      [L, '/o<CR>:g/e/norm gN<CR>x', 'uno\ndos\ntris', [2, 2], 'normal'],
+      [L, '/o<CR>:2,4norm gn<CR>x', 'uno\nd\ncinco\nseis', [1, 0], 'normal'],
+      [L, '/o<CR>:norm V<CR>d', 'dos\ntres\ncuatro\ncinco\nseis', [0, 0], 'normal'],
+      [L, '/o<CR>:norm v<CR>iZ<Esc>', L, [0, 2], 'normal'],
+      [L, '/o<CR>:2,4norm v<CR>gv', L, [2, 0], 'visual'],
+      [L, '/o<CR>:norm v/s<CR>', L, [0, 2], 'visual'],
+      [L, '/o<CR>:norm v/s<CR>d', 'un\ndos\ntres\ncuatro\ncinco\nseis', [0, 1], 'normal'],
+      [L, '/o<CR>:norm vfx<CR>d', 'un\ndos\ntres\ncuatro\ncinco\nseis', [0, 1], 'normal'],
+      [L, ':2norm v2<CR>', L, [1, 0], 'normal'],
+      [L, ':2norm v"a2<CR>', L, [1, 0], 'normal'],
+      [L, ':2norm V"a<CR>', L, [1, 0], 'visual-line'],
+      [L, '3l:g/o/norm vj<CR>', L, [5, 2], 'normal'],
+      [L, '/o<CR>:2norm j<CR>', L, [2, 2], 'normal'],
+      [L, '/o<CR>:g/o/norm j<CR>', L, [5, 2], 'normal'],
+      [L, '$:2norm j<CR>', L, [2, 3], 'normal'],
+      [L, '/o<CR>:g/o/norm jx<CR>', 'uno\ndo\ntes\ncuatro\ncnco\nsis', [5, 1], 'normal'],
+      [M, '/o<CR>:%norm gnd<CR>k', 'ab cd ef\n  gh ij\nkl\n\nmn p qr\nst', [4, 0], 'normal'],
+      [L, '3l:norm <CR>', L, [0, 2], 'normal'],
+      [L, 'qa:norm <CR>jq@a', L, [1, 0], 'normal'],
+      [L, '3l:g/o/norm <CR>', L, [0, 0], 'normal'],
+      [L, '3l:norm  x<CR>', 'un\ndos\ntres\ncuatro\ncinco\nseis', [0, 1], 'normal'],
+      [L, '3l:2norm!   x<CR>', 'uno\nos\ntres\ncuatro\ncinco\nseis', [1, 0], 'normal'],
+    ];
+    for (const [text, keys, want, cursor, mode] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, want, cursor, mode]);
+    }
+  });
+
+  it(':normal no pide un blanco tras su nombre: :norm!x, :norm|x y :norma x corren sus teclas (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. Como `find_ex_command` de Vim, el nombre termina en la primera no letra y
+    // `:normal` se abrevia hasta `:norm` (`:norma` también vale, `:normaa` es E492); después del `!` y de los blancos,
+    // todo es teclas, también un `|` (`:norm|x` va a la columna 0 y borra) o una cifra (`:2norm1x`).
+    const L = 'uno\ndos\ntres\ncuatro\ncinco\nseis';
+    const cases: [string, string, Pos][] = [
+      ['3l:norm!x<CR>', 'un\ndos\ntres\ncuatro\ncinco\nseis', [0, 1]],
+      ['3l:norm|x<CR>', 'no\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      ['3l:normal|x<CR>', 'no\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      ['3l:norm|x|x<CR>', 'o\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      [':norma x<CR>', 'no\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      [':normal!x<CR>', 'no\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      [':norma!x<CR>', 'no\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      [':2norm1x<CR>', 'uno\nos\ntres\ncuatro\ncinco\nseis', [1, 0]],
+      [':norm$x<CR>', 'un\ndos\ntres\ncuatro\ncinco\nseis', [0, 1]],
+      [':norm!A!<CR>', 'uno!\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      ['qa:norm!!x<CR>jq@a', L, [2, 0]],
+      [':norm"ayyj"ap<CR>', 'uno\ndos\nuno\ntres\ncuatro\ncinco\nseis', [2, 0]],
+      [':g/o/norm!x<CR>', 'no\nos\ntres\nuatro\ninco\nseis', [4, 0]],
+      [':g/e/norm$x<CR>', 'uno\ndos\ntre\ncuatro\ncinco\nsei', [5, 2]],
+      [':2,3norm|x<CR>', 'uno\nos\nres\ncuatro\ncinco\nseis', [2, 0]],
+      [':s/u/U/|norm!x<CR>', 'no\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      [':normaa x<CR>', L, [0, 0]],
+      ['qa:normaa x<CR>jq@a', L, [1, 0]],
+      [':normX<CR>', L, [0, 0]],
+    ];
+    for (const [keys, want, cursor] of cases) {
+      const v = run(L, keys);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, want, cursor, 'normal']);
+    }
+  });
+
+  it('un :g sin líneas marcadas lo dice, pero no es un error: no corta la macro ni lo que sigue (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. `ex_global` de Vim avisa «Pattern not found» (o, con `:v` y `:g!`, «Pattern
+    // found in every line») con `smsg`, no con `emsg`: la macro sigue, el `|` de adentro no corre y nada se mueve.
+    const cases: [string, string, string, Pos][] = [
+      ['a\nb\nc', 'qa:g/z/d<CR>jq@a', 'a\nb\nc', [2, 0]],
+      ['a\nb\nc', 'qa:v/./d<CR>jq@a', 'a\nb\nc', [2, 0]],
+      ['a\nb\nc', 'qa:g!/./d<CR>jq@a', 'a\nb\nc', [2, 0]],
+      ['a\nb\nc', 'qa:g/z/s/a/x/<CR>jq@a', 'a\nb\nc', [2, 0]],
+      ['a\nb\nc', 'qa:2,3g/a/d<CR>jq@a', 'a\nb\nc', [2, 0]],
+      ['a\nb\nc', 'qa:g/z/<CR>jq@a', 'a\nb\nc', [2, 0]],
+      ['ab\nb\nc', 'qa:g/z/norm x<CR>jxq@a', 'ab\n\n', [2, 0]],
+      ['a\nb\nc\nd', 'qa:g/z/d|norm x<CR>jxq@a', 'a\n\n\nd', [2, 0]],
+      ['a\nb\nc\nd', 'qa:%g/z/d<CR>jxq@a', 'a\n\n\nd', [2, 0]],
+      ['a\nb\nc\nd', 'qa:g/z/d<CR>jq2@a', 'a\nb\nc\nd', [3, 0]],
+      ['a\nb\nc\nd', 'qa:g/./g/z/d<CR>jxq@a', 'a\nb\nc\n', [3, 0]],
+      ['a\nb\nc\nd', 'qa:g/\\(/d<CR>jxq@a', 'a\n\nc\nd', [1, 0]],
+      ['a\nb\nc\nd', 'jj:g/z/d<CR>``', 'a\nb\nc\nd', [0, 0]],
+    ];
+    for (const [text, keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, want, cursor, 'normal']);
+    }
+    expect(run('a\nb', ':g/z/d<CR>').message).toMatch(/Patrón no encontrado: z/);
+    expect(run('a\nb', ':v/./d<CR>').message).toMatch(/El patrón está en todas las líneas: \./);
+  });
+
+  it('@ con un registro que nunca se puso falla y corta lo que sigue; @: repite la línea que corresponde (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. `do_execreg` de Vim falla sin mensaje con un registro sin poner (no con uno
+    // vacío por `qaq`, ni con `"_`). La línea de `:` que escribió el jugador pasa a ser la de `@:` cuando otra línea de
+    // `:` termina de correr adentro de ella (salvo que esa haya corrido `@:`), y no queda si corrió `@:`. `@@` sin una
+    // macro antes (E748) y `@.` sin nada escrito (E29) son errores: cortan también el `:g`.
+    const cases: [string, string, string, Pos][] = [
+      ['abc', ':norm @aix<CR>', 'abc', [0, 0]],
+      ['abc', 'qbq:norm @bix<CR>', 'xabc', [0, 0]],
+      ['abc', ':norm @_ix<CR>', 'xabc', [0, 0]],
+      ['abc', ':norm @"ix<CR>', 'abc', [0, 0]],
+      ['uno\ndos\ntres\ncuatro\ncinco\nseis', ':g/o/norm Ax<C-v><Esc>@q<CR>', 'unox\ndosx\ntres\ncuatrox\ncincox\nseis', [4, 5]],
+      ['a\nb\nc\nd\ne', ':norm :1d<C-v><CR>@:<CR>', '', [0, 0]],
+      ['a\nb\nc\nd\ne', ':norm :1d<C-v><CR><CR>@:', 'c\nd\ne', [0, 0]],
+      ['a\nb\nc\nd\ne\nf', ':g/^/norm :1d<C-v><CR>@:<CR>', '', [0, 0]],
+      ['aaa\nb', ':s/a/X/<CR>:norm @:<CR>', 'XXa\nb', [0, 0]],
+      ['aaaaaa\nb', ':s/a/X/|norm @:<CR>', 'Xaaaaa\nb', [0, 0]],
+      ['aaaaaa', ':s/a/X/<CR>:norm x@:<CR>@:', 'XXaaa', [0, 0]],
+      ['aaaaaa', ':s/a/X/<CR>:s/a/Y/|norm @:<CR>@:', 'XYXXaa', [0, 0]],
+      ['ab cd\nef\n\na\nef\n  c', 'ma:norm :1d<C-v><CR>@:<CR>u:norm x@:<CR>', '', [0, 0]],
+      ['aaaaaa', ':s/a/Y/<CR>:norm :norm @:<C-v><C-v><C-v><CR><C-v><CR><CR>', 'YYaaaa', [0, 0]],
+      ['aaaaaa\nb', ':s/a/Y/<CR>:g/a/norm :norm @:<C-v><C-v><C-v><CR><C-v><CR><CR>', 'YYaaaa\nb', [1, 0]],
+      ['uno\ndos\ntres\ncuatro\ncinco\nseis', ':g/o/norm @.Ax<CR>', 'uno\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      ['abc def', ':norm @@ix<CR>', 'abc def', [0, 0]],
+      ['uno\ndos\ntres\ncuatro\ncinco\nseis', ':g/o/norm Ax<C-v><Esc>@@<CR>', 'unox\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      ['abcdef', 'qaxq@a@@', 'def', [0, 0]],
+    ];
+    for (const [text, keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor]).toEqual([keys, want, cursor]);
     }
   });
 

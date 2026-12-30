@@ -1,0 +1,1790 @@
+{
+  "id": "kotlin",
+  "name": "Kotlin",
+  "glyph": "Kt",
+  "color": "#7f52ff",
+  "tagline": "Lo de Java en menos líneas y sin nulls por sorpresa: el lenguaje de Android, en la misma JVM.",
+  "syntax": "kotlin",
+  "area": "languages",
+  "worlds": [
+    {
+      "id": "de-java-a-kotlin",
+      "title": "De Java a Kotlin",
+      "description": "val y var, plantillas de texto, funciones, if y when como expresiones, y los tipos que admiten null con ?., ?: y !!.",
+      "levels": [
+        {
+          "id": "val-y-var",
+          "title": "val, var y plantillas",
+          "lesson": "### val y var\n\n```kotlin\nval nombre = \"Ana\"   // no se reasigna\nvar vidas = 3        // sí\nvidas = vidas - 1\n```\n\n`val` es una referencia de solo lectura, como una variable `final` de Java; `var` se puede reasignar. Usa `val` siempre que puedas.\n\nNo hace falta escribir el tipo: Kotlin lo infiere del valor. `3` es `Int`, `3.0` es `Double`, `3L` es `Long` y `\"Ana\"` es `String`. Si quieres escribirlo igual, va después del nombre: `val edad: Int = 20`. Escrito o inferido, el tipo queda fijo: una `var` de tipo `Int` no acepta un texto.\n\nLos `;` al final de la línea sobran, y `main` puede ir sin parámetros: `fun main() { println(\"Hola\") }`. Esta pista usa Kotlin 2.\n\n### Plantillas de texto\n\nDentro de un texto, `$` seguido de un nombre pone el valor de esa variable, y `${...}` pone el de cualquier expresión:\n\n```kotlin\nval a = 2\nval b = 3\nprintln(\"$a + $b = ${a + b}\")   // 2 + 3 = 5\n```\n\n> Para un `$` de verdad dentro de un texto, se escribe `\\$`.",
+          "demo": {
+            "kind": "code",
+            "code": "val nombre = \"Ana\"\nvar vidas = 3\nvidas = vidas - 1\nprintln(\"$nombre tiene $vidas vidas\")\nprintln(\"${nombre.length} letras\")",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "nombre": "\"Ana\""
+                },
+                "say": "`val` guarda `\"Ana\"`, y Kotlin infiere que es un `String`."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "vidas": "3"
+                },
+                "say": "`var` guarda 3, un `Int`. Esta sí se puede reasignar."
+              },
+              {
+                "line": 3,
+                "hi": "vidas - 1",
+                "vars": {
+                  "vidas": "2"
+                },
+                "say": "`vidas` pasa a 2. Con `val vidas`, esta línea no compilaría."
+              },
+              {
+                "line": 4,
+                "out": "Ana tiene 2 vidas",
+                "say": "`$nombre` y `$vidas` ponen sus valores dentro del texto."
+              },
+              {
+                "line": 5,
+                "hi": "${nombre.length}",
+                "out": "3 letras",
+                "say": "Con llaves entra una expresión: `${nombre.length}` vale 3."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa con este código?",
+              "explain": "`vidas` es `val`, de solo lectura: la línea `vidas = 2` no compila (*val cannot be reassigned*). Con `var vidas = 3`, imprimiría 2.",
+              "code": "val vidas = 3\nvidas = 2\nprintln(vidas)",
+              "options": [
+                "No compila",
+                "Imprime 2",
+                "Imprime 3",
+                "Compila, pero falla al correr"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`val` no se reasigna: para cambiar el valor, la variable tiene que ser `var`.",
+                "2": "No llega a correr: la segunda línea no compila.",
+                "3": "El error es de compilación, no de ejecución: a un `val` no se le asigna otro valor."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿De qué tipo es `x`?",
+              "explain": "Un número con decimales, como `7.0`, es `Double`. Para un `Float` se escribe `7.0f`, y un número sin decimales, como `7`, es `Int`.",
+              "code": "val x = 7.0",
+              "options": [
+                "Double",
+                "Int",
+                "Float",
+                "BigDecimal"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`7.0` lleva decimales: no es un `Int`. `7` sí lo sería.",
+                "2": "Un literal con decimales es `Double`; un `Float` lleva `f`: `7.0f`.",
+                "3": "`BigDecimal` es una clase de Java para decimales exactos, y se crea a mano: un literal con decimales es `Double`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "Dentro de `${...}` va una expresión: `precio * cantidad` es 15, y su valor queda en el texto.",
+              "code": "val precio = 5\nval cantidad = 3\nprintln(\"Total: ${precio * cantidad}\")",
+              "answers": [
+                "Total: 15"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`$` toma solo un nombre: `$nombre` termina en `nombre`, y `.length` queda escrito como texto. Con llaves, `${nombre.length}`, imprimiría 3.",
+              "code": "val nombre = \"Eva\"\nprintln(\"$nombre.length\")",
+              "options": [
+                "Eva.length",
+                "3",
+                "Eva3",
+                "No compila: la plantilla está mal"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`.length` no se calcula: `$` toma solo el nombre, y lo que sigue es texto. Para el largo, `${nombre.length}`.",
+                "2": "`.length` queda escrito tal cual, con su punto, después de `Eva`.",
+                "3": "Compila: `$nombre` es una plantilla válida, y lo que sigue son letras comunes."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que imprima `Hola, Leo`.",
+              "explain": "`\"Hola, $nombre\"` pone el valor de `nombre` dentro del texto. `\"Hola, \" + nombre` también funciona, pero en Kotlin lo de siempre es la plantilla.",
+              "hint": "¿Qué símbolo pone el valor de una variable dentro de un texto?",
+              "code": "val nombre = \"Leo\"\nprintln(___)",
+              "answers": [
+                "\"Hola, $nombre\"",
+                "\"Hola, ${nombre}\"",
+                "\"Hola, \" + nombre"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`nombre` es `val`: no se le puede asignar `\"Eva\"` después. `puntos` sí cambia, porque es `var`.",
+              "code": [
+                "var puntos = 10",
+                "val nombre = \"Ana\"",
+                "puntos = puntos + 5",
+                "nombre = \"Eva\"",
+                "println(\"$nombre: $puntos\")"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "`puntos` es `var`: reasignarla está permitido."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el programa para que imprima `Quedan 2 vidas`.",
+              "explain": "`vidas` se declara con `var` antes de usarla, se le resta una y recién después se imprime: si se imprimiera antes, saldría 3.",
+              "lines": [
+                "fun main() {",
+                "    var vidas = 3",
+                "    vidas -= 1",
+                "    println(\"Quedan $vidas vidas\")",
+                "}"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa con este código?",
+              "explain": "`edad` se infirió como `Int` a partir de `20`, y ese tipo queda fijo: un texto no se le puede asignar (*type mismatch*). `var` deja cambiar el valor, no el tipo.",
+              "code": "var edad = 20\nedad = \"veinte\"",
+              "options": [
+                "No compila",
+                "edad pasa a ser un String",
+                "Compila, pero falla al correr"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`var` deja cambiar el valor, no el tipo: `edad` es `Int` desde que se le dio `20`.",
+                "2": "Es un error de tipos, y esos se encuentran al compilar: no llega a correr."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`x += 2` deja `x` en 7, y `y` es 7 por 2. La plantilla pone los dos valores separados por el espacio del texto.",
+              "code": "var x = 5\nx += 2\nval y = x * 2\nprintln(\"$x $y\")",
+              "answers": [
+                "7 14"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `Quedan 2`, pero no compila. Corrige la causa, en una sola línea.",
+              "explain": "`vidas` se declaró con `val`, así que no se puede reasignar. Con `var` la resta compila y `vidas` pasa a 2.",
+              "hint": "¿Qué variable cambia de valor, y cómo se declaró?",
+              "code": [
+                "fun main() {",
+                "    val vidas = 3",
+                "    vidas = vidas - 1",
+                "    println(\"Quedan $vidas\")",
+                "}"
+              ],
+              "answer": 1,
+              "answers": [
+                "var vidas = 3",
+                "var vidas: Int = 3"
+              ],
+              "lineFeedback": {
+                "2": "El compilador marca esta línea, pero restar una vida es justo lo que se quiere hacer.",
+                "3": "Imprimir está bien: el problema es de antes."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "La esclusa interior se abre con el código `PEUCO-5`: el nombre y su largo. ¿Qué va en el hueco?",
+              "explain": "`$nombre` pone el nombre, y el largo es una expresión: va entre llaves, `${nombre.length}`. Sin llaves, `.length` queda como texto, y un espacio en la plantilla queda en el código.",
+              "scene": "esclusa",
+              "code": "val nombre = \"PEUCO\"\nval codigo = ___\nprintln(\"codigo = $codigo\")",
+              "options": [
+                "\"$nombre-${nombre.length}\"",
+                "\"${nombre}-$nombre.length\"",
+                "\"$nombre - ${nombre.length}\""
+              ],
+              "answer": 0,
+              "outputs": [
+                "codigo = PEUCO-5 → la esclusa interior se abre",
+                "codigo = PEUCO-PEUCO.length → no es el código",
+                "codigo = PEUCO - 5 → los espacios también son parte del texto"
+              ],
+              "feedback": {
+                "1": "Las llaves van en la expresión: `${nombre}` está bien, pero en `$nombre.length` el `.length` queda escrito como texto.",
+                "2": "Los espacios de una plantilla quedan en el texto: sale `PEUCO - 5`, no `PEUCO-5`."
+              }
+            }
+          ]
+        },
+        {
+          "id": "fun-if-y-when",
+          "title": "fun, if y when",
+          "lesson": "### Funciones\n\n```kotlin\nfun doble(n: Int): Int {\n    return n * 2\n}\nfun triple(n: Int) = n * 3   // cuerpo de expresión\n```\n\nCada parámetro lleva su tipo después del nombre, y el tipo que se devuelve va después de los paréntesis. Con `=` y una sola expresión, ese tipo se infiere y sobra el `return`. Una función que no devuelve nada devuelve `Unit`, el `void` de Java.\n\n### if da un valor\n\nKotlin no tiene el `? :` de Java: el mismo `if` vale algo.\n\n```kotlin\nval menor = if (a < b) a else b\n```\n\nUsado como valor, el `else` es obligatorio.\n\n### when\n\n`when` reemplaza al `switch`: sus ramas se prueban en orden y vale la primera que calza, sin `break`.\n\n```kotlin\nval texto = when (nota) {\n    7 -> \"perfecto\"\n    5, 6 -> \"bien\"\n    in 1..4 -> \"a repasar\"\n    else -> \"no es una nota\"\n}\n```\n\n`5, 6` son dos valores; `1..4` es un rango que incluye los dos extremos. Sin nada entre paréntesis, cada rama es una condición: `when { n < 0 -> ... }`. Como valor, `when` necesita `else` si sus ramas no cubren todos los casos.",
+          "demo": {
+            "kind": "code",
+            "code": "fun nivel(nota: Int) = when (nota) {\n    7 -> \"perfecto\"\n    5, 6 -> \"bien\"\n    else -> \"a repasar\"\n}\nprintln(nivel(6))\nval n = 3\nprintln(if (n > 4) \"aprueba\" else \"repasa\")",
+            "steps": [
+              {
+                "line": 6,
+                "hi": "nivel(6)",
+                "vars": {
+                  "nota": "6"
+                },
+                "say": "`nivel(6)` entra a la función con `nota` en 6."
+              },
+              {
+                "line": 2,
+                "hi": "7 ->",
+                "say": "La primera rama no calza: 6 no es 7."
+              },
+              {
+                "line": 3,
+                "hi": "5, 6 ->",
+                "say": "La segunda calza: 6 es uno de sus dos valores, así que el `when` vale `\"bien\"`."
+              },
+              {
+                "line": 6,
+                "vars": {
+                  "nota": null
+                },
+                "out": "bien",
+                "say": "Ese valor es lo que devuelve la función, sin `return` ni `break`."
+              },
+              {
+                "line": 7,
+                "vars": {
+                  "n": "3"
+                },
+                "say": "`n` vale 3."
+              },
+              {
+                "line": 8,
+                "hi": "if (n > 4)",
+                "out": "repasa",
+                "say": "`if` también da un valor: 3 no es mayor que 4, así que vale `\"repasa\"`."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Con `=`, el cuerpo de `cuadrado` es la expresión `n * n`, y su valor se devuelve sin `return`: 4 por 4 es 16.",
+              "code": "fun cuadrado(n: Int) = n * n\nprintln(cuadrado(4))",
+              "options": [
+                "16",
+                "8",
+                "44",
+                "No compila: falta return"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`n * n` es 4 por 4, no 4 más 4.",
+                "2": "Son números que se multiplican, no textos que se pegan.",
+                "3": "Con `=`, el cuerpo es una expresión: su valor se devuelve sin `return`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿De qué tipo es lo que devuelve esta función?",
+              "explain": "Devuelve `Unit`, un valor único que significa «nada que devolver»: es el `void` de Java. No hace falta escribirlo. `println(saludar())` imprime `hola` y después `kotlin.Unit`.",
+              "code": "fun saludar() {\n    println(\"hola\")\n}",
+              "options": [
+                "Unit",
+                "void",
+                "Any",
+                "Nothing"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`void` es de Java: en Kotlin no es una palabra del lenguaje.",
+                "2": "`Any` es el supertipo de todo, pero una función sin valor que devolver devuelve `Unit`.",
+                "3": "`Nothing` es el tipo de lo que nunca termina, como una función que siempre lanza una excepción."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`a < b` es falso (7 no es menor que 3), así que el `if` vale lo del `else`: `b`, que es 3.",
+              "code": "val a = 7\nval b = 3\nval menor = if (a < b) a else b\nprintln(menor)",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Vale la primera rama que calza. El rango `2..5` incluye el 5, así que `in 2..5` calza antes de llegar a la rama del 5.",
+              "code": "val x = 5\nval t = when (x) {\n    1 -> \"uno\"\n    in 2..5 -> \"pocos\"\n    5 -> \"cinco\"\n    else -> \"muchos\"\n}\nprintln(t)",
+              "options": [
+                "pocos",
+                "cinco",
+                "pocos cinco",
+                "muchos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`in 2..5` calza primero, porque el rango incluye el 5, y las ramas siguientes ya no se prueban.",
+                "2": "Se toma una sola rama: no se sigue de largo, como en un `switch` de Java sin `break`.",
+                "3": "El rango `2..5` incluye sus dos extremos: el 5 está adentro."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la función con un cuerpo de expresión (con `=`), para que devuelva el doble de `n`.",
+              "explain": "`fun doble(n: Int) = n * 2`: con `=`, la expresión es el cuerpo y su tipo, `Int`, se infiere. También se puede escribir: `: Int = n * 2`.",
+              "code": "fun doble(n: Int) ___",
+              "answers": [
+                "= n * 2",
+                "= 2 * n",
+                "= n + n",
+                ": Int = n * 2",
+                ": Int = 2 * n",
+                ": Int = n + n"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "Usado como valor, `when` tiene que cubrir todos los casos, y con un `Int` eso pide `else`: ¿qué valdría `nombre` con un 3? Con `else -> \"otro\"` compila.",
+              "code": [
+                "fun dia(n: Int): String {",
+                "    val nombre = when (n) {",
+                "        1 -> \"lunes\"",
+                "        2 -> \"martes\"",
+                "    }",
+                "    return nombre",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "Esta rama está bien escrita: 1 da `\"lunes\"`.",
+                "5": "`nombre` sería un `String`, como promete la función."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la función que devuelve `\"par\"` o `\"impar\"`.",
+              "explain": "El `if` es el valor del `return`: su primera rama da `\"par\"` cuando el resto de dividir por 2 es 0, y el `else` da `\"impar\"`.",
+              "lines": [
+                "fun paridad(n: Int): String {",
+                "    return if (n % 2 == 0) {",
+                "        \"par\"",
+                "    } else {",
+                "        \"impar\"",
+                "    }",
+                "}"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Sin nada entre paréntesis, cada rama es una condición, y se prueban en orden: 15 no es menor que 12, pero sí que 20.",
+              "code": "fun saludo(hora: Int) = when {\n    hora < 12 -> \"buenos días\"\n    hora < 20 -> \"buenas tardes\"\n    else -> \"buenas noches\"\n}\nprintln(saludo(15))",
+              "options": [
+                "buenas tardes",
+                "buenos días",
+                "buenas noches",
+                "No compila: falta el argumento"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "15 no es menor que 12: esa rama no calza.",
+                "2": "`hora < 20` calza antes de llegar al `else`.",
+                "3": "`when` sin argumento es válido: cada rama es una condición."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`signo(0)` no es negativo y el `if` da `\"0\"`; `signo(-2)` sale en el primer `return` con `\"-\"`; `signo(7)` da `\"+\"`. Los tres textos se pegan.",
+              "code": "fun signo(n: Int): String {\n    if (n < 0) return \"-\"\n    return if (n == 0) \"0\" else \"+\"\n}\nprintln(signo(0) + signo(-2) + signo(7))",
+              "answers": [
+                "0-+"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con un `if` para que `mayor` valga el más grande de `a` y `b`.",
+              "explain": "`if (a > b) a else b` vale `a` si es el más grande y `b` si no. Es lo que en Java se escribía `a > b ? a : b`, que en Kotlin no compila.",
+              "code": "val a = 8\nval b = 5\nval mayor = ___",
+              "answers": [
+                "if (a > b) a else b",
+                "if (a >= b) a else b",
+                "if (b < a) a else b",
+                "if (b <= a) a else b",
+                "if (b > a) b else a",
+                "if (b >= a) b else a",
+                "if (a < b) b else a",
+                "if (a <= b) b else a"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "`dia(n)` tiene que devolver `\"otro\"` con cualquier número que no sea 1 ni 2, pero no compila. Arregla la línea.",
+              "explain": "Con `3 -> \"otro\"`, el 4 o el 0 no tienen rama, y un `when` usado como valor tiene que cubrirlos todos. `else` cubre lo que queda.",
+              "hint": "¿Qué rama toma todo lo que las otras no toman?",
+              "code": [
+                "fun dia(n: Int): String = when (n) {",
+                "    1 -> \"lunes\"",
+                "    2 -> \"martes\"",
+                "    3 -> \"otro\"",
+                "}"
+              ],
+              "answer": 3,
+              "answers": [
+                "else -> \"otro\""
+              ],
+              "lineFeedback": {
+                "0": "El compilador marca aquí el `when`, pero la cabecera está bien.",
+                "1": "Esta rama está bien: 1 es lunes."
+              }
+            }
+          ]
+        },
+        {
+          "id": "null-safety",
+          "title": "Null safety",
+          "lesson": "### Tipos que admiten null\n\nEn Kotlin, un `String` nunca es `null`. Para que pueda serlo, el tipo lleva `?`:\n\n```kotlin\nval a: String = \"hola\"\nval b: String? = null\n```\n\n`b.length` no compila: `b` es un `String?`, y puede ser `null`. Hay cuatro formas de tratarlo:\n\n- `b?.length`: la llamada segura. Si `b` es `null`, no se llama nada y el resultado es `null`; por eso su tipo es `Int?`.\n- `b?.length ?: 0`: el operador Elvis, `?:`, da lo de la izquierda, o lo de la derecha si la izquierda es `null`.\n- `if (b != null) b.length else 0`: dentro del `if`, `b` ya es un `String` (es un *smart cast*).\n- `b!!.length`: la aserción. Convierte `b` en `String`, y si es `null` lanza `NullPointerException`.\n\nMuchas funciones de la biblioteca devuelven un tipo con `?`:\n\n```kotlin\nval n: Int? = \"42\".toIntOrNull()     // 42\nval m: Int? = \"hola\".toIntOrNull()   // null\nprintln(m ?: -1)                      // -1\n```\n\n> `!!` deja pasar un `null` hasta que algo falla más adelante: úsalo solo si de verdad no puede ser `null`.",
+          "demo": {
+            "kind": "code",
+            "code": "val nombre: String? = null\nprintln(nombre?.length)\nprintln(nombre?.length ?: 0)\nprintln(nombre!!.length)",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "nombre": "null"
+                },
+                "say": "`String?` admite `null`, y `nombre` lo guarda."
+              },
+              {
+                "line": 2,
+                "hi": "nombre?.length",
+                "out": "null",
+                "say": "Con `null` a la izquierda, `?.` no llama a `length`: el resultado es `null`."
+              },
+              {
+                "line": 3,
+                "hi": "?: 0",
+                "out": "0",
+                "say": "Elvis cambia ese `null` por 0."
+              },
+              {
+                "line": 4,
+                "hi": "nombre!!",
+                "err": "NullPointerException",
+                "say": "`!!` no da un valor por omisión: con `null`, lanza `NullPointerException`."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas declaraciones no compila?",
+              "explain": "`String`, sin `?`, no admite `null`: guardarle uno no compila. Con `String?` sí, y un `String?` también puede guardar un texto.",
+              "options": [
+                "val s: String = null",
+                "val s: String? = null",
+                "val s: String? = \"hola\"",
+                "val s = \"hola\""
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con `?`, el tipo admite `null`: compila.",
+                "2": "Un `String?` también puede guardar un texto.",
+                "3": "Kotlin infiere `String` y le da un texto: compila."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`?.` es la llamada segura: como `s` es `null`, no llama a `length` y el resultado es `null`, que se imprime así.",
+              "code": "val s: String? = null\nprintln(s?.length)",
+              "options": [
+                "null",
+                "0",
+                "Lanza NullPointerException",
+                "No compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`?.` no pone un 0: con `null` a la izquierda, el resultado es `null`. Para un 0 hace falta `?: 0`.",
+                "2": "`?.` es justamente la llamada que no lanza: si `s` es `null`, no llama a nada.",
+                "3": "Con `?.` compila: es la forma de llamar sobre un tipo que admite `null`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`\"17\".toIntOrNull()` da 17, y `\"diez\".toIntOrNull()` da `null`, que Elvis cambia por 0. 17 más 0 es 17.",
+              "code": "val n = \"17\".toIntOrNull()\nval m = \"diez\".toIntOrNull()\nprintln((n ?: 0) + (m ?: 0))",
+              "answers": [
+                "17"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa al correr?",
+              "explain": "`buscar(2)` devuelve `null`. `!!` convierte el `String?` en `String`, y por eso compila, pero al correr, con `null`, lanza `NullPointerException`.",
+              "code": "fun buscar(id: Int): String? = if (id == 1) \"Ana\" else null\nval nombre = buscar(2)\nprintln(nombre!!.length)",
+              "options": [
+                "Lanza NullPointerException",
+                "Imprime null",
+                "Imprime 0, el largo de un texto vacío",
+                "No compila: falta ?."
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso haría `?.`. `!!` no da `null`: si el valor es `null`, lanza la excepción.",
+                "2": "`null` no se cambia por un texto vacío: eso lo haría `?: \"\"`.",
+                "3": "`!!` convierte el `String?` en `String` y compila; el `null` aparece recién al correr."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `largo` valga el largo de `s`, o 0 si `s` es `null`.",
+              "explain": "`s?.length` da el largo o `null`, y Elvis cambia ese `null` por 0. Un `if (s != null) s.length else 0` hace lo mismo.",
+              "code": "fun largo(s: String?): Int {\n    val largo: Int = ___\n    return largo\n}",
+              "answers": [
+                "s?.length ?: 0",
+                "if (s != null) s.length else 0",
+                "if (s == null) 0 else s.length",
+                "s.orEmpty().length",
+                "(s ?: \"\").length"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`nombre` es un `String?`: `nombre.length`, sin `?.` ni `!!`, no compila. En la línea de `n`, Elvis ya cambió el `null` por `\"visita\"`, así que `n` es un `String` y `n.length` sí compilaría.",
+              "code": [
+                "fun saludo(nombre: String?): String {",
+                "    val n = nombre ?: \"visita\"",
+                "    val largo = nombre.length",
+                "    return \"Hola, $n ($largo)\"",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Elvis da `nombre` o, si es `null`, `\"visita\"`: `n` es un `String` y compila."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la función que devuelve el largo de `s`, o 0 si es `null`.",
+              "explain": "Primero se sale con 0 si `s` es `null`. Después de ese `return`, `s` ya no puede ser `null`, y `s.length` compila sin `?.`: es un *smart cast*.",
+              "lines": [
+                "fun largo(s: String?): Int {",
+                "    if (s == null) return 0",
+                "    return s.length",
+                "}"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Elvis se lee de izquierda a derecha: `a` es `null`, así que pasa a `b`, que no lo es. `\"nada\"` se usaría solo si los dos fueran `null`.",
+              "code": "val a: String? = null\nval b: String? = \"sol\"\nprintln(a ?: b ?: \"nada\")",
+              "options": [
+                "sol",
+                "null",
+                "nada",
+                "solnada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Elvis cambia el `null` de `a` por lo que sigue: `b`, que no es `null`.",
+                "2": "`\"nada\"` se usaría solo si `a` y `b` fueran `null`.",
+                "3": "Elvis elige un valor; no pega textos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`num(\"8\")` da 8, y `num(\"ocho\")` da -1, porque `toIntOrNull()` da `null` y Elvis lo cambia. 8 más -1 es 7.",
+              "code": "fun num(s: String): Int = s.toIntOrNull() ?: -1\nprintln(num(\"8\") + num(\"ocho\"))",
+              "answers": [
+                "7"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "`largoDe` tiene que devolver el largo del apodo, o 0 si es `null` (aquí, imprimir `4`), pero no compila. Arregla la línea.",
+              "explain": "`apodo` es un `String?`, y `apodo.length` no compila. `apodo?.length ?: 0` da el largo, o 0 cuando es `null`. Con `!!` compilaría, pero `largoDe(null)` lanzaría `NullPointerException`.",
+              "hint": "¿Qué operador da un valor por omisión cuando la izquierda es `null`?",
+              "code": [
+                "fun largoDe(apodo: String?): Int {",
+                "    val largo = apodo.length",
+                "    return largo",
+                "}",
+                "fun main() {",
+                "    println(largoDe(\"Pepa\") + largoDe(null))",
+                "}"
+              ],
+              "answer": 1,
+              "answers": [
+                "val largo = apodo?.length ?: 0",
+                "val largo: Int = apodo?.length ?: 0",
+                "val largo = if (apodo != null) apodo.length else 0",
+                "val largo: Int = if (apodo != null) apodo.length else 0",
+                "val largo = if (apodo == null) 0 else apodo.length",
+                "val largo: Int = if (apodo == null) 0 else apodo.length",
+                "val largo = apodo.orEmpty().length",
+                "val largo: Int = apodo.orEmpty().length",
+                "val largo = (apodo ?: \"\").length"
+              ],
+              "lineFeedback": {
+                "2": "Devolver `largo` está bien: el problema es cómo se calcula.",
+                "5": "La llamada con `null` es justo el caso que hay que cubrir."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El reactor se enfría bajando las barras que pida el sensor. Si el sensor no responde (`null`), hay que bajar 3. ¿Qué va en el hueco?",
+              "explain": "Elvis da un valor por omisión cuando la izquierda es `null`: `sensor() ?: 3` vale 3. `!!` no pone ningún valor: lanza la excepción. Y `?.` sobre `null` no llama a nada, así que el resultado sigue siendo `null`.",
+              "scene": "reactor",
+              "code": "fun sensor(): Int? = null\nval barras = ___\nprintln(\"barras = $barras\")",
+              "options": [
+                "sensor() ?: 3",
+                "sensor()!!",
+                "sensor()?.coerceAtLeast(3)"
+              ],
+              "answer": 0,
+              "outputs": [
+                "barras = 3 → bajan las barras y el reactor se enfría",
+                "NullPointerException → el programa se cae y no baja ninguna barra",
+                "barras = null → no baja ninguna barra"
+              ],
+              "feedback": {
+                "1": "`!!` no pone un valor por omisión: con `null`, lanza `NullPointerException`.",
+                "2": "Con `sensor()` en `null`, `?.` no llama a `coerceAtLeast`: el resultado es `null`, no 3."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-de-java-a-kotlin",
+          "title": "Jefe: De Java a Kotlin",
+          "lesson": "### Repaso del mundo\n\n- `val` no se reasigna; `var`, sí. El tipo se infiere del valor y queda fijo.\n- `\"$x\"` pone el valor de una variable dentro de un texto; `\"${...}\"`, el de una expresión.\n- `fun f(n: Int) = n * 2`: con `=`, el cuerpo es una expresión y el tipo que devuelve se infiere.\n- `if` y `when` dan un valor. Usados así, llevan `else`, salvo que el `when` cubra todos los casos.\n- `String?` admite `null`: `?.` llama solo si no es `null`, `?:` da un valor por omisión y `!!` lanza `NullPointerException` si es `null`.\n\n```kotlin\nfun etiqueta(n: Int?): String {\n    val x = n ?: 0\n    return if (x > 0) \"hay $x\" else \"nada\"\n}\nprintln(etiqueta(null))   // nada\n```",
+          "demo": {
+            "kind": "code",
+            "code": "fun etiqueta(n: Int?): String {\n    val x = n ?: 0\n    return if (x > 0) \"hay $x\" else \"nada\"\n}\nprintln(etiqueta(4))\nprintln(etiqueta(null))",
+            "steps": [
+              {
+                "line": 5,
+                "hi": "etiqueta(4)",
+                "vars": {
+                  "n": "4"
+                },
+                "say": "`n` es un `Int?`: puede traer un número o `null`. Aquí trae 4."
+              },
+              {
+                "line": 2,
+                "hi": "n ?: 0",
+                "vars": {
+                  "x": "4"
+                },
+                "say": "`n` no es `null`, así que Elvis da 4, y `x` es un `Int`."
+              },
+              {
+                "line": 3,
+                "hi": "\"hay $x\"",
+                "vars": {
+                  "n": null,
+                  "x": null
+                },
+                "out": "hay 4",
+                "say": "El `if` vale `\"hay 4\"`, con `x` puesto en la plantilla."
+              },
+              {
+                "line": 6,
+                "hi": "etiqueta(null)",
+                "vars": {
+                  "n": "null"
+                },
+                "say": "Ahora `n` es `null`."
+              },
+              {
+                "line": 2,
+                "hi": "n ?: 0",
+                "vars": {
+                  "x": "0"
+                },
+                "say": "Elvis cambia el `null` por 0."
+              },
+              {
+                "line": 3,
+                "hi": "\"nada\"",
+                "vars": {
+                  "n": null,
+                  "x": null
+                },
+                "out": "nada",
+                "say": "0 no es mayor que 0: el `if` vale lo del `else`."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`\"7\"` se convierte en 7; `\"siete\"` no es un número, `toIntOrNull()` da `null` y Elvis lo cambia por 0. La plantilla pega los dos valores: `70`.",
+              "code": "val a = \"7\".toIntOrNull() ?: 0\nval b = \"siete\".toIntOrNull() ?: 0\nprintln(\"$a$b\")",
+              "answers": [
+                "70"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "10 no es mayor que 10 (`>` es estricto), pero sí que 5: el `if` encadenado vale `\"medio\"`.",
+              "code": "fun f(x: Int) = if (x > 10) \"alto\" else if (x > 5) \"medio\" else \"bajo\"\nprintln(f(10))",
+              "options": [
+                "medio",
+                "alto",
+                "bajo",
+                "No compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "10 no es mayor que 10: `>` es estricto.",
+                "2": "10 es mayor que 5: la segunda condición calza.",
+                "3": "Un `if` con `else if` también es una expresión, y termina en `else`: compila."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`largo` es un `Int?`, porque `?.` da `null` cuando `nombre` lo es, y `+` no se puede usar sobre algo que puede ser `null`. Con `(largo ?: 0) + veces` compilaría.",
+              "code": [
+                "fun main() {",
+                "    val nombre: String? = readlnOrNull()",
+                "    var veces = 2",
+                "    veces = veces + 1",
+                "    val largo = nombre?.length",
+                "    println(largo + veces)",
+                "}"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "3": "`veces` es `var`: se puede reasignar.",
+                "4": "`?.` sobre un `String?` compila."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "9 está en el rango `1..9`, que incluye sus dos extremos: `\"poco\"`. 10 no calza en ninguna rama y cae en el `else`: `\"mucho\"`. Los dos textos se pegan.",
+              "code": "fun nivel(p: Int) = when (p) {\n    0 -> \"nada\"\n    in 1..9 -> \"poco\"\n    else -> \"mucho\"\n}\nprintln(nivel(9) + nivel(10))",
+              "answers": [
+                "pocomucho"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la función que saluda a `nombre`, o a `visita` si es `null`.",
+              "explain": "Elvis deja en `n` el nombre, o `\"visita\"` si es `null`; recién después se arma el saludo con la plantilla.",
+              "lines": [
+                "fun saludo(nombre: String?): String {",
+                "    val n = nombre ?: \"visita\"",
+                "    return \"Hola, $n\"",
+                "}"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`\"\"` es un texto vacío, no `null`: su largo es 0. `null` sí cae en el Elvis y da -1. 0 más -1 es -1.",
+              "code": "fun largo(s: String?) = s?.length ?: -1\nprintln(largo(\"\") + largo(null))",
+              "answers": [
+                "-1"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa con este código?",
+              "explain": "Usado como valor, el `if` necesita `else`: si la condición fuera falsa, `y` no tendría valor. Con `else \"chico\"`, imprimiría `grande`.",
+              "code": "val x: Int = 5\nval y = if (x > 3) \"grande\"\nprintln(y)",
+              "options": [
+                "No compila",
+                "Imprime grande",
+                "Imprime kotlin.Unit"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Aunque aquí la condición sea verdadera, un `if` usado como valor necesita `else`: no compila.",
+                "2": "No llega a correr: el `if` sin `else` no puede ser un valor."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`base` es `val`: no se le puede asignar el doble. Con `var base = 4` compilaría e imprimiría `Resultado: 8`.",
+              "code": [
+                "fun doble(n: Int) = n * 2",
+                "fun main() {",
+                "    val base = 4",
+                "    base = doble(base)",
+                "    println(\"Resultado: $base\")",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Una función con cuerpo de expresión: compila y devuelve un `Int`."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`saludo(null)` tiene que devolver `Hola, visita`, pero el código no compila. Arregla la línea.",
+              "explain": "`nombre` es un `String?`, y no cabe en un `String`. Con Elvis, `nombre ?: \"visita\"` siempre es un `String`.",
+              "hint": "¿Qué valor va cuando `nombre` es `null`?",
+              "code": [
+                "fun saludo(nombre: String?): String {",
+                "    val n: String = nombre",
+                "    return \"Hola, $n\"",
+                "}",
+                "fun main() {",
+                "    println(saludo(null))",
+                "}"
+              ],
+              "answer": 1,
+              "answers": [
+                "val n: String = nombre ?: \"visita\"",
+                "val n = nombre ?: \"visita\""
+              ],
+              "lineFeedback": {
+                "2": "La plantilla está bien: falta decidir qué vale `n` cuando `nombre` es `null`.",
+                "5": "Llamar con `null` está permitido: el parámetro es `String?`."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clases-y-colecciones",
+      "title": "Clases y colecciones",
+      "description": "data class y la diferencia entre == y ===, listas de solo lectura y mutables con map y filter, y funciones de extensión.",
+      "levels": [
+        {
+          "id": "data-class",
+          "title": "data class",
+          "lesson": "### Clases en una línea\n\n```kotlin\nclass Gato(val nombre: String, var edad: Int)\nval g = Gato(\"Tom\", 3)   // sin new\ng.edad = 4\n```\n\nLos parámetros del constructor primario que llevan `val` o `var` son propiedades: se leen con un punto, y las `var` también se cambian así. No hace falta `new`.\n\n### data class\n\nCon `data` adelante, Kotlin genera `toString`, `equals`, `hashCode` y `copy` a partir de las propiedades del constructor:\n\n```kotlin\ndata class Punto(val x: Int, val y: Int)\nval p = Punto(1, 2)\nprintln(p)               // Punto(x=1, y=2)\nval q = p.copy(y = 5)    // Punto(x=1, y=5)\nval (a, b) = q           // a = 1, b = 5\n```\n\n`copy` crea otro objeto, con los cambios que le pases por nombre. La última línea desarma `q` en sus propiedades, en el orden del constructor.\n\n### == y ===\n\n`==` compara con `equals`: en una `data class`, propiedad por propiedad. `===` es verdadero solo si las dos referencias apuntan al mismo objeto. Sin `data`, `equals` es el de `Any`, que también compara la identidad.\n\n> El `==` de Kotlin es el `equals` de Java, y el `==` de Java es el `===` de Kotlin.",
+          "demo": {
+            "kind": "code",
+            "code": "data class Punto(val x: Int, val y: Int)\nval p = Punto(1, 2)\nval q = Punto(1, 2)\nprintln(p)\nprintln(p == q)\nprintln(p === q)\nprintln(p.copy(y = 5))",
+            "steps": [
+              {
+                "line": 2,
+                "vars": {
+                  "p": "Punto(x=1, y=2)"
+                },
+                "say": "`p` es un `Punto`, creado sin `new`."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "q": "Punto(x=1, y=2)"
+                },
+                "say": "`q` es otro objeto, con las mismas propiedades."
+              },
+              {
+                "line": 4,
+                "out": "Punto(x=1, y=2)",
+                "say": "El `toString` que genera `data` muestra cada propiedad con su nombre."
+              },
+              {
+                "line": 5,
+                "hi": "p == q",
+                "out": "true",
+                "say": "`==` llama a `equals`, que compara `x` con `x` e `y` con `y`."
+              },
+              {
+                "line": 6,
+                "hi": "p === q",
+                "out": "false",
+                "say": "`===` es verdadero solo con el mismo objeto, y `p` y `q` son dos."
+              },
+              {
+                "line": 7,
+                "hi": "p.copy(y = 5)",
+                "out": "Punto(x=1, y=5)",
+                "say": "`copy` crea otro `Punto` con `y` cambiada; `p` no cambia."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Con `data`, `toString` muestra el nombre de la clase y cada propiedad con su nombre, sin comillas en los textos.",
+              "code": "data class Gato(val nombre: String, val edad: Int)\nprintln(Gato(\"Tom\", 3))",
+              "options": [
+                "Gato(nombre=Tom, edad=3)",
+                "Gato@1b6d3586",
+                "Gato(nombre=\"Tom\", edad=3)",
+                "Tom 3"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso se imprime para una clase sin `data`: su `toString` es el de `Any`, el nombre y un código hash.",
+                "2": "El `toString` generado no pone comillas a los textos.",
+                "3": "Se imprime el nombre de la clase y el de cada propiedad, no solo los valores."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`Caja` no es `data`: su `equals` es el de `Any`, que compara si son el mismo objeto. `a` y `b` son dos objetos, aunque pesen lo mismo.",
+              "code": "class Caja(val peso: Int)\nval a = Caja(3)\nval b = Caja(3)\nprintln(a == b)",
+              "options": [
+                "false",
+                "true",
+                "No compila",
+                "3"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin `data`, `equals` no mira las propiedades: compara si son el mismo objeto, y `a` y `b` son dos.",
+                "2": "`==` entre dos objetos compila siempre: llama a `equals`.",
+                "3": "Se imprime el resultado de comparar los objetos, no el peso."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`copy(x = 7)` crea otro `Punto` con `x` cambiada y la misma `y`. Al imprimirlo, `toString` muestra las dos propiedades.",
+              "code": "data class Punto(val x: Int, val y: Int)\nval p = Punto(2, 3)\nval q = p.copy(x = 7)\nprintln(q)",
+              "answers": [
+                "Punto(x=7, y=3)"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Con `data`, `==` compara las propiedades: las dos son (1, 1), así que da `true`. `===` da `false`: `p` y `q` se crearon por separado y son dos objetos.",
+              "code": "data class Punto(val x: Int, val y: Int)\nval p = Punto(1, 1)\nval q = Punto(1, 1)\nprintln(\"${p == q} ${p === q}\")",
+              "options": [
+                "true false",
+                "true true",
+                "false false",
+                "false true"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`===` es verdadero solo con el mismo objeto, y aquí hay dos llamadas a `Punto(...)`.",
+                "2": "Con `data`, `==` compara las propiedades, y las dos son (1, 1).",
+                "3": "Dos objetos distintos nunca son `===`; y si fueran el mismo, `==` también sería verdadero."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `q` sea una copia de `p` con `y` igual a 0.",
+              "explain": "`p.copy(y = 0)` crea otro `Punto` con la `x` de `p` y la `y` en 0. Se nombra solo lo que cambia.",
+              "code": "data class Punto(val x: Int, val y: Int)\nval p = Punto(4, 9)\nval q = ___",
+              "answers": [
+                "p.copy(y = 0)",
+                "p.copy(x = p.x, y = 0)",
+                "p.copy(p.x, 0)",
+                "Punto(p.x, 0)",
+                "Punto(x = p.x, y = 0)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`edad` es `val`: después de crear el `Gato` no se puede cambiar. Para otra edad se hace una copia, como en la línea de `h`.",
+              "code": [
+                "data class Gato(val nombre: String, val edad: Int)",
+                "fun main() {",
+                "    val g = Gato(\"Tom\", 3)",
+                "    val h = g.copy(edad = 4)",
+                "    g.edad = 5",
+                "    println(h)",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "3": "`copy` crea otro `Gato` y no toca a `g`: compila."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Con `data class Punto(val x: Int, val y: Int)`, ordena `main` para que imprima `1 5`.",
+              "explain": "Primero se crea `p`. La copia con `y = 5` se desarma en `a` y `b`, en el orden del constructor, y recién entonces se imprimen.",
+              "lines": [
+                "fun main() {",
+                "    val p = Punto(1, 2)",
+                "    val (a, b) = p.copy(y = 5)",
+                "    println(\"$a $b\")",
+                "}"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué genera `data` en una clase, además de `toString` y `copy`?",
+              "explain": "`data` genera `equals` y `hashCode`, que comparan las propiedades del constructor, además de `toString`, `copy` y las funciones para desarmarla (`component1`, `component2`…).",
+              "options": [
+                "equals y hashCode",
+                "getters con get en el nombre",
+                "un constructor vacío",
+                "métodos set para cada val"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las propiedades ya se leen sin `get`: `p.x`. `data` no cambia eso.",
+                "2": "`data` no agrega un constructor sin parámetros: hay que pasar cada propiedad.",
+                "3": "Una propiedad `val` no se puede cambiar, con `data` o sin él."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`val (palo, valor) = mano` desarma la carta en sus dos propiedades, en el orden del constructor: `palo` es `oros` y `valor` es 7.",
+              "code": "data class Carta(val palo: String, val valor: Int)\nval mano = Carta(\"oros\", 7)\nval (palo, valor) = mano\nprintln(\"$valor de $palo\")",
+              "answers": [
+                "7 de oros"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir `repetida` cuando las dos cartas tienen el mismo palo y valor, pero no imprime nada. ¿Qué línea tiene el error?",
+              "explain": "`===` es verdadero solo con el mismo objeto, y `a` y `b` son dos. Para comparar palo y valor va `==`, que en una `data class` mira las propiedades.",
+              "code": [
+                "data class Carta(val palo: String, val valor: Int)",
+                "fun main() {",
+                "    val a = Carta(\"oros\", 7)",
+                "    val b = Carta(\"oros\", 7)",
+                "    if (a === b) println(\"repetida\")",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "0": "Con `data`, `equals` compara palo y valor: la clase está bien."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`rojo == otro` tiene que dar `true`, porque los dos colores tienen las mismas propiedades, pero da `false`. Arregla la línea.",
+              "explain": "Sin `data`, `equals` es el de `Any` y compara la identidad: dos objetos distintos nunca son `==`. Con `data`, `equals` compara `r`, `g` y `b`.",
+              "hint": "¿Qué compara `equals` en una clase común?",
+              "code": [
+                "class Color(val r: Int, val g: Int, val b: Int)",
+                "fun main() {",
+                "    val rojo = Color(255, 0, 0)",
+                "    val otro = Color(255, 0, 0)",
+                "    println(rojo == otro)",
+                "}"
+              ],
+              "answer": 0,
+              "answers": [
+                "data class Color(val r: Int, val g: Int, val b: Int)"
+              ],
+              "lineFeedback": {
+                "3": "Un color con las mismas propiedades que `rojo`: justo lo que se quiere comparar.",
+                "4": "`==` es la comparación correcta: el problema es qué compara en esta clase."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "Peuco dicta la clave y la compactadora la compara con la guardada: mismo texto y mismo nivel. ¿Qué va en el hueco para que se detenga?",
+              "explain": "`Clave` es una `data class`, así que `==` compara texto y nivel. `===` es verdadero solo con el mismo objeto, y `dictada` se creó aparte.",
+              "scene": "compactadora",
+              "code": "data class Clave(val texto: String, val nivel: Int)\nval guardada = Clave(\"alto\", 3)\nval dictada = Clave(\"alto\", 3)\nif (___) println(\"me detengo\")\nelse println(\"sigo cerrando\")",
+              "options": [
+                "dictada == guardada",
+                "dictada === guardada",
+                "dictada.nivel > guardada.nivel"
+              ],
+              "answer": 0,
+              "outputs": [
+                "mismo texto y nivel → me detengo",
+                "son dos objetos distintos: false → sigo cerrando",
+                "3 > 3 es false → sigo cerrando"
+              ],
+              "feedback": {
+                "1": "Tienen lo mismo, pero son dos objetos distintos: `===` da `false`.",
+                "2": "Los dos niveles son 3, y 3 no es mayor que 3."
+              }
+            }
+          ]
+        },
+        {
+          "id": "listas-y-lambdas",
+          "title": "Listas, map y filter",
+          "lesson": "### Listas\n\n```kotlin\nval frutas = listOf(\"pera\", \"uva\")    // de solo lectura\nval compras = mutableListOf(\"pan\")     // se puede cambiar\ncompras.add(\"leche\")\nprintln(compras)                        // [pan, leche]\nprintln(frutas[0])                      // pera\n```\n\nUna `List` no tiene `add`: es de solo lectura. `val` y `var` se refieren a la variable, no a la lista: una `val` con una `MutableList` deja agregar elementos, pero no apuntar la variable a otra lista.\n\n### Lambdas\n\nUna lambda es una función entre llaves: `{ x -> x * 2 }`. Si tiene un solo parámetro, se puede omitir y llamarlo `it`. Cuando la lambda es el último argumento, va fuera de los paréntesis:\n\n```kotlin\nval nums = listOf(1, 2, 3, 4)\nval dobles = nums.map { it * 2 }          // [2, 4, 6, 8]\nval pares = nums.filter { it % 2 == 0 }   // [2, 4]\nprintln(nums.count { it > 1 })            // 3\n```\n\n`map` cambia cada elemento por lo que da la lambda; `filter` deja los que cumplen la condición; `count` cuenta los que la cumplen. Ninguna cambia la lista: `map` y `filter` devuelven una lista nueva. `sum()` suma los números de una lista.",
+          "demo": {
+            "kind": "code",
+            "code": "val nums = listOf(1, 2, 3, 4)\nval pares = nums.filter { it % 2 == 0 }\nval dobles = pares.map { it * 10 }\nprintln(dobles)\nprintln(nums)",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "nums": "[1, 2, 3, 4]"
+                },
+                "say": "`listOf` crea una lista de solo lectura."
+              },
+              {
+                "line": 2,
+                "hi": "{ it % 2 == 0 }",
+                "vars": {
+                  "pares": "[2, 4]"
+                },
+                "say": "`filter` deja los que cumplen la condición. `it` es cada número."
+              },
+              {
+                "line": 3,
+                "hi": "{ it * 10 }",
+                "vars": {
+                  "dobles": "[20, 40]"
+                },
+                "say": "`map` cambia cada número por lo que da la lambda."
+              },
+              {
+                "line": 4,
+                "out": "[20, 40]",
+                "say": "Una lista se imprime entre corchetes."
+              },
+              {
+                "line": 5,
+                "out": "[1, 2, 3, 4]",
+                "say": "`nums` sigue igual: `filter` y `map` devolvieron listas nuevas."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`map` arma una lista nueva con lo que da la lambda para cada elemento: 3 por 3, 1 por 1 y 2 por 2.",
+              "code": "val v = listOf(3, 1, 2)\nprintln(v.map { it * it })",
+              "options": [
+                "[9, 1, 4]",
+                "[3, 1, 2]",
+                "14",
+                "No compila: falta x ->"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`map` no devuelve la misma lista: devuelve una nueva con el resultado de la lambda.",
+                "2": "`map` no suma: arma una lista. La suma sería `v.map { it * it }.sum()`.",
+                "3": "Con un solo parámetro, la lambda puede omitirlo y usar `it`: compila."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa con este código?",
+              "explain": "`listOf` da una `List`, de solo lectura: no tiene `add`, y la línea no compila. Para agregar, `mutableListOf(1, 2)`.",
+              "code": "val v = listOf(1, 2)\nv.add(3)\nprintln(v)",
+              "options": [
+                "No compila",
+                "Imprime [1, 2, 3]",
+                "Lanza UnsupportedOperationException"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`listOf` da una `List`, de solo lectura: no tiene `add`. Para agregar, `mutableListOf`.",
+                "2": "No llega a correr: una `List` no tiene `add`, y eso se descubre al compilar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`filter` deja los mayores que 4, en el orden en que estaban: 5, 8 y 10. El 3 queda fuera.",
+              "code": "val v = listOf(5, 8, 3, 10)\nprintln(v.filter { it > 4 })",
+              "answers": [
+                "[5, 8, 10]"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`map` cambia cada texto por su largo, `[1, 2, 3]`, y `sum()` suma esos números: 6.",
+              "code": "val v = listOf(\"a\", \"bb\", \"ccc\")\nprintln(v.map { it.length }.sum())",
+              "options": [
+                "6",
+                "3",
+                "abbccc",
+                "[1, 2, 3]"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es cuántos textos hay, `v.size`. Aquí se suman los largos: 1 + 2 + 3.",
+                "2": "`map` cambia cada texto por su largo: después se suman números, no textos.",
+                "3": "`sum()` suma la lista de largos: da un solo número."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `cortas` tenga las palabras de menos de 4 letras.",
+              "explain": "`filter { it.length < 4 }` deja las palabras cuyo largo es menor que 4: `sol` y `mar`.",
+              "code": "val palabras = listOf(\"sol\", \"luna\", \"mar\", \"cielo\")\nval cortas = palabras.___\nprintln(cortas)  // [sol, mar]",
+              "answers": [
+                "filter { it.length < 4 }",
+                "filter { it.length <= 3 }",
+                "filter { p -> p.length < 4 }",
+                "filter { p -> p.length <= 3 }",
+                "filter { w -> w.length < 4 }",
+                "filter { w -> w.length <= 3 }",
+                "filter { s -> s.length < 4 }",
+                "filter { s -> s.length <= 3 }",
+                "filter { x -> x.length < 4 }",
+                "filter { x -> x.length <= 3 }",
+                "filter { palabra -> palabra.length < 4 }",
+                "filter { palabra -> palabra.length <= 3 }"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`compras` es una `List`, de solo lectura: no tiene `add`. `extra` sí lo tiene, porque es una `MutableList`, aunque la variable sea `val`.",
+              "code": [
+                "fun main() {",
+                "    val compras = listOf(\"pan\", \"leche\")",
+                "    val extra = mutableListOf(\"huevos\")",
+                "    extra.add(\"sal\")",
+                "    compras.add(\"queso\")",
+                "    println(compras)",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "3": "`extra` es una `MutableList`: tiene `add`, aunque sea `val`."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `[2, 4]`.",
+              "explain": "El 4 se agrega antes de filtrar; si se agregara después, `pares` ya estaría calculada y sería `[2]`.",
+              "lines": [
+                "val nums = mutableListOf(1, 2, 3)",
+                "nums.add(4)",
+                "val pares = nums.filter { it % 2 == 0 }",
+                "println(pares)"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué es `it` en `nombres.map { it.length }`?",
+              "explain": "La lambda corre una vez por elemento, y `it` es el elemento de esa vuelta: cada nombre, uno por uno.",
+              "options": [
+                "Cada elemento de nombres",
+                "La lista nombres entera",
+                "El índice de cada elemento",
+                "El resultado anterior de map"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La lambda corre una vez por elemento: `it` es el de esa vuelta.",
+                "2": "Para el índice existe `mapIndexed { i, x -> ... }`; en `map`, `it` es el elemento.",
+                "3": "Cada vuelta recibe solo su elemento, no el resultado de la anterior."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`count` cuenta los que cumplen la condición: 7, 5 y 6 son mayores o iguales que 5. El 4 y el 3, no.",
+              "code": "val notas = listOf(4, 7, 5, 6, 3)\nprintln(notas.count { it >= 5 })",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir cuántos números son negativos (`2`), pero imprime `4`. ¿Qué línea tiene el error?",
+              "explain": "`negativos` ya tiene los dos negativos, pero se imprime el tamaño de `v`, que sigue con sus 4 números: `filter` no cambia la lista original. Va `negativos.size`.",
+              "code": [
+                "fun main() {",
+                "    val v = listOf(-3, 5, -1, 8)",
+                "    val negativos = v.filter { it < 0 }",
+                "    println(v.size)",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "`filter { it < 0 }` deja justo los negativos: `[-3, -1]`."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`rebajar` tiene que imprimir los precios que recibe con un 10 % de descuento (con `listOf(100, 200)`, `[90, 180]`), pero imprime `[100, 200]`. Arregla la línea.",
+              "explain": "`map` no cambia `precios`: devuelve la lista nueva, que quedó en `rebajados`. Es esa la que hay que imprimir.",
+              "hint": "¿Dónde quedaron los precios con descuento?",
+              "code": [
+                "fun rebajar(precios: List<Int>) {",
+                "    val rebajados = precios.map { it * 9 / 10 }",
+                "    println(precios)",
+                "}",
+                "fun main() {",
+                "    rebajar(listOf(100, 200))",
+                "}"
+              ],
+              "answer": 2,
+              "answers": [
+                "println(rebajados)",
+                "println(precios.map { it * 9 / 10 })",
+                "println(precios.map { p -> p * 9 / 10 })"
+              ],
+              "lineFeedback": {
+                "1": "El descuento está bien calculado, y queda en `rebajados`.",
+                "5": "Estos son los precios de ejemplo: `rebajar` tiene que servir con cualquiera."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "Las paredes se detienen cuando ningún sensor marca 0. ¿Qué va en el hueco para sacar los sensores en 0?",
+              "explain": "`filter` no cambia `sensores`: devuelve otra lista. Hay que guardarla en la misma variable, que por eso es `var`. Guardarla en otra variable tampoco sirve: la cuenta se hace sobre `sensores`.",
+              "scene": "compactadora",
+              "code": "var sensores = listOf(3, 0, 5, 0)\n___\nprintln(\"en 0: ${sensores.count { it == 0 }}\")",
+              "options": [
+                "sensores = sensores.filter { it != 0 }",
+                "sensores.filter { it != 0 }",
+                "val sanos = sensores.filter { it != 0 }"
+              ],
+              "answer": 0,
+              "outputs": [
+                "en 0: 0 → las paredes se detienen",
+                "en 0: 2 → la lista nueva no se guardó y sensores quedó igual",
+                "en 0: 2 → sanos no tiene ceros, pero se cuentan los de sensores"
+              ],
+              "feedback": {
+                "1": "`filter` no cambia `sensores`: devuelve otra lista, y aquí se pierde.",
+                "2": "`sanos` está bien, pero la cuenta se hace sobre `sensores`, que sigue con sus ceros."
+              }
+            }
+          ]
+        },
+        {
+          "id": "funciones-de-extension",
+          "title": "Funciones de extensión",
+          "lesson": "### Métodos para una clase ajena\n\n```kotlin\nfun String.gritar(): String = uppercase() + \"!\"\nprintln(\"hola\".gritar())   // HOLA!\n```\n\nUna función de extensión se declara con el tipo que extiende delante del nombre (`String.`) y se llama con un punto, como un método. Dentro, `this` es el objeto sobre el que se llamó, el *receptor*, y se puede omitir: `uppercase()` es `this.uppercase()`.\n\nNo cambia la clase: por dentro es una función común que recibe el receptor como primer parámetro. Por eso solo llega a lo que es visible desde fuera de la clase: no a lo `private` ni a lo `protected`. Y si la clase ya tiene un miembro con el mismo nombre y los mismos parámetros, se llama al miembro.\n\n```kotlin\nfun Int.esPar() = this % 2 == 0\nprintln(4.esPar())                    // true\nprintln(listOf(1, 2, 3).filter { it.esPar() })   // [2]\n```\n\nUna extensión también puede ser de un tipo que admite `null`: `fun String?.oVacio() = this ?: \"\"`. Dentro, `this` puede ser `null`, y se llama sin `?.`.\n\n> Muchas funciones de la biblioteca estándar, como `filter` y `map`, son extensiones.",
+          "demo": {
+            "kind": "code",
+            "code": "fun String.gritar() = uppercase() + \"!\"\nfun Int.esPar() = this % 2 == 0\nprintln(\"hola\".gritar())\nprintln(7.esPar())\nval nums = listOf(1, 2, 3, 4)\nprintln(nums.filter { it.esPar() })",
+            "steps": [
+              {
+                "line": 3,
+                "hi": "\"hola\".gritar()",
+                "vars": {
+                  "this": "\"hola\""
+                },
+                "say": "`\"hola\"` es el receptor: dentro de `gritar`, es `this`."
+              },
+              {
+                "line": 1,
+                "hi": "uppercase()",
+                "vars": {
+                  "this": null
+                },
+                "out": "HOLA!",
+                "say": "`uppercase()` es `this.uppercase()`: da `HOLA`, y se le pega el `!`."
+              },
+              {
+                "line": 4,
+                "hi": "7.esPar()",
+                "out": "false",
+                "say": "En `esPar`, `this` es 7, y 7 % 2 es 1: no es par."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "nums": "[1, 2, 3, 4]"
+                },
+                "say": "Una lista de números."
+              },
+              {
+                "line": 6,
+                "hi": "it.esPar()",
+                "out": "[2, 4]",
+                "say": "Una extensión se usa como cualquier método, también dentro de una lambda."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "En `\"ja\".doble()`, el receptor `this` es `\"ja\"`, y `this + this` lo pega dos veces.",
+              "code": "fun String.doble() = this + this\nprintln(\"ja\".doble())",
+              "options": [
+                "jaja",
+                "ja",
+                "ja ja",
+                "No compila: String no tiene doble"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`this` es `\"ja\"`, y `this + this` lo pega dos veces.",
+                "2": "`+` entre textos no pone espacios.",
+                "3": "La extensión agrega `doble` desde afuera: se llama como un método de `String`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Dentro de `fun Int.triple() = this * 3`, ¿qué es `this`?",
+              "explain": "`this` es el receptor, el número sobre el que se llamó: en `5.triple()`, el 5.",
+              "options": [
+                "El Int sobre el que se llamó",
+                "La función triple",
+                "El número 3",
+                "Nada: this solo existe en clases"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`this` no es la función: es el número que va antes del punto.",
+                "2": "El 3 es el que multiplica; `this` es el número a la izquierda del punto.",
+                "3": "En una extensión, `this` es el receptor, aunque la función no esté dentro de una clase."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "En `3.cuadrado()`, `this` es 3, y 3 por 3 es 9. Después se suma 1.",
+              "code": "fun Int.cuadrado() = this * this\nprintln(3.cuadrado() + 1)",
+              "answers": [
+                "10"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Si la clase ya tiene un miembro con el mismo nombre y los mismos parámetros, se llama al miembro: la extensión queda tapada. Compila, con una advertencia.",
+              "code": "class Perro {\n    fun sonido() = \"guau\"\n}\nfun Perro.sonido() = \"miau\"\nprintln(Perro().sonido())",
+              "options": [
+                "guau",
+                "miau",
+                "guaumiau",
+                "No compila: sonido está repetido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con el mismo nombre y los mismos parámetros, gana el miembro de la clase: la extensión queda tapada.",
+                "2": "Se llama a una sola función: la del miembro.",
+                "3": "Compila: el compilador solo advierte que la extensión queda tapada por el miembro."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la extensión para que `\"Ana\".saludo()` devuelva `Hola, Ana`.",
+              "explain": "Dentro de la extensión, `this` es el texto sobre el que se llamó: `\"Hola, $this\"` lo pone en la plantilla.",
+              "code": "fun String.saludo() = ___",
+              "answers": [
+                "\"Hola, $this\"",
+                "\"Hola, ${this}\"",
+                "\"Hola, \" + this"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`saldo` es `private` en `Cuenta`, y una extensión no está dentro de la clase: solo llega a lo que es visible desde fuera, como `dueno`, y no a lo `private`.",
+              "code": [
+                "class Cuenta(private val saldo: Int, val dueno: String)",
+                "fun Cuenta.etiqueta() = \"Cuenta de $dueno\"",
+                "fun Cuenta.mostrar() = \"Saldo: $saldo\"",
+                "fun main() {",
+                "    println(Cuenta(100, \"Ana\").etiqueta())",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`dueno` es público: una extensión puede leerlo."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la extensión que devuelve el valor absoluto de un `Int`: el número sin su signo.",
+              "explain": "Si el receptor es negativo, se devuelve con el signo cambiado, `-this`; si no, tal cual. El `if` va antes: si el `return this` fuera primero, saldría siempre por ahí.",
+              "lines": [
+                "fun Int.absoluto(): Int {",
+                "    if (this < 0) return -this",
+                "    return this",
+                "}"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`oVacio` es una extensión de `String?`: se puede llamar sobre `null`, sin `?.`, y dentro Elvis cambia ese `null` por un texto vacío.",
+              "code": "fun String?.oVacio() = this ?: \"\"\nval s: String? = null\nprintln(\"[\" + s.oVacio() + \"]\")",
+              "options": [
+                "[]",
+                "[null]",
+                "Lanza NullPointerException",
+                "No compila: falta ?."
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Dentro de `oVacio`, Elvis cambia el `null` por un texto vacío.",
+                "2": "La extensión es de `String?`: se puede llamar sobre `null`, y no lanza nada.",
+                "3": "Una extensión de `String?` se llama sobre un `String?` sin `?.`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "El receptor es la lista, y `filter` se llama sobre `this` sin escribirlo: quedan 12 y 30, porque el 10 no es mayor que 10. Son 2.",
+              "code": "fun List<Int>.sobreDiez() = filter { it > 10 }.size\nprintln(listOf(4, 12, 30, 10).sobreDiez())",
+              "answers": [
+                "2"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "Una extensión se llama sobre su receptor, con un punto: `\"chao\".gritar()`. Como una función común, `gritar(\"chao\")` no compila.",
+              "code": [
+                "fun String.gritar() = uppercase() + \"!\"",
+                "fun main() {",
+                "    val a = \"hola\".gritar()",
+                "    val b = gritar(\"chao\")",
+                "    println(a + b)",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Así se llama una extensión: el receptor va antes del punto."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `[2, 4]` usando la extensión `esPar`, pero no compila. Arregla la línea.",
+              "explain": "`esPar` es una extensión de `Int`: se llama sobre el número, `it.esPar()`, no pasándoselo entre paréntesis.",
+              "hint": "¿Dónde va el número cuando se llama a una extensión?",
+              "code": [
+                "fun Int.esPar() = this % 2 == 0",
+                "fun main() {",
+                "    val nums = listOf(1, 2, 3, 4)",
+                "    println(nums.filter { esPar(it) })",
+                "}"
+              ],
+              "answer": 3,
+              "answers": [
+                "println(nums.filter { it.esPar() })",
+                "println(nums.filter { n -> n.esPar() })",
+                "println(nums.filter { x -> x.esPar() })",
+                "println(nums.filter(Int::esPar))"
+              ],
+              "lineFeedback": {
+                "0": "La extensión está bien: `this % 2 == 0` vale para el número receptor.",
+                "2": "La lista está bien: el problema es cómo se llama a `esPar`."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-clases-y-colecciones",
+          "title": "Jefe: Clases y colecciones",
+          "lesson": "### Repaso del mundo\n\n- `data class` genera `toString`, `equals`, `hashCode` y `copy`, y `val (a, b) = p` la desarma en sus propiedades.\n- `==` compara con `equals`; `===`, si es el mismo objeto. Sin `data`, `equals` también compara la identidad.\n- `listOf` da una lista de solo lectura; `mutableListOf`, una que tiene `add`.\n- `map`, `filter` y `count` reciben una lambda, donde `it` es cada elemento, y no cambian la lista.\n- `fun Tipo.nombre()` declara una extensión: se llama con un punto, y dentro `this` es el receptor.\n\n```kotlin\ndata class Caja(val color: String, val kg: Int)\nfun List<Caja>.peso() = map { it.kg }.sum()\nprintln(listOf(Caja(\"roja\", 3), Caja(\"azul\", 5)).peso())   // 8\n```",
+          "demo": {
+            "kind": "code",
+            "code": "data class Caja(val color: String, val kg: Int)\nfun List<Caja>.peso() = map { it.kg }.sum()\nval a = Caja(\"roja\", 3)\nval b = Caja(\"azul\", 5)\nval cajas = listOf(a, b)\nprintln(cajas.peso())\nprintln(a == b.copy(color = \"roja\", kg = 3))",
+            "steps": [
+              {
+                "line": 3,
+                "vars": {
+                  "a": "Caja(color=roja, kg=3)"
+                },
+                "say": "Una `data class` se crea sin `new`."
+              },
+              {
+                "line": 4,
+                "vars": {
+                  "b": "Caja(color=azul, kg=5)"
+                },
+                "say": "Otra caja, de 5 kg."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "cajas": "[Caja(color=roja, kg=3), Caja(color=azul, kg=5)]"
+                },
+                "say": "Una lista de solo lectura con las dos."
+              },
+              {
+                "line": 6,
+                "hi": "cajas.peso()",
+                "out": "8",
+                "say": "En `peso`, el receptor es la lista: `map` da `[3, 5]` y `sum()`, 8."
+              },
+              {
+                "line": 7,
+                "hi": "a == b.copy(color = \"roja\", kg = 3)",
+                "out": "true",
+                "say": "La copia de `b` queda igual a `a` en todo, y `==` compara propiedades."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`map` cambia cada punto por la suma de sus coordenadas: 1 + 2 es 3, y 3 + 4 es 7.",
+              "code": "data class P(val x: Int, val y: Int)\nval v = listOf(P(1, 2), P(3, 4))\nprintln(v.map { it.x + it.y })",
+              "answers": [
+                "[3, 7]"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`val b = a` no copia el objeto: `b` y `a` son el mismo, así que `a === b` es `true`. `c` se creó aparte: `a === c` es `false`, aunque `a == c`.",
+              "code": "data class Nota(val valor: Int)\nval a = Nota(5)\nval b = a\nval c = Nota(5)\nprintln(\"${a === b} ${a === c}\")",
+              "options": [
+                "true false",
+                "true true",
+                "false false",
+                "false true"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`c` es otro objeto, creado aparte: `===` da `false`, aunque `a == c`.",
+                "2": "`b = a` no copia: `b` y `a` son el mismo objeto.",
+                "3": "Si `a === c` fuera verdadero, `a === b` también lo sería: `b` es el mismo objeto que `a`."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`tareas` es una `List`, de solo lectura: no tiene `add`. En cambio, `hecha` es una propiedad `var` de cada `Tarea`: se puede cambiar aunque la lista no deje agregar.",
+              "code": [
+                "data class Tarea(val nombre: String, var hecha: Boolean)",
+                "fun main() {",
+                "    val tareas = listOf(Tarea(\"lavar\", false))",
+                "    tareas[0].hecha = true",
+                "    tareas.add(Tarea(\"barrer\", false))",
+                "    println(tareas)",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "3": "`hecha` es `var`: se puede cambiar, aunque la lista sea de solo lectura."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "En `pares`, el receptor es la lista y `filter` deja 2, 4 y 6. `.size` los cuenta: 3.",
+              "code": "fun List<Int>.pares() = filter { it % 2 == 0 }\nprintln(listOf(1, 2, 3, 4, 6).pares().size)",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Con `data class Item(val nombre: String, val precio: Int)`, ordena la extensión que suma los precios de una lista de `Item`.",
+              "explain": "La extensión es de `List<Item>`: `map` se llama sobre el receptor y da los precios, y recién después se suman.",
+              "lines": [
+                "fun List<Item>.total(): Int {",
+                "    val precios = map { it.precio }",
+                "    return precios.sum()",
+                "}"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que imprima `[pan, té]`.",
+              "explain": "`map { it.nombre }` cambia cada `Item` por su nombre. La lista nueva se imprime entre corchetes.",
+              "code": "data class Item(val nombre: String, val precio: Int)\nval carro = listOf(Item(\"pan\", 2), Item(\"té\", 1))\nprintln(carro.___)",
+              "answers": [
+                "map { it.nombre }",
+                "map { i -> i.nombre }",
+                "map { x -> x.nombre }",
+                "map { item -> item.nombre }",
+                "map(Item::nombre)"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`w` se calculó con los 3 elementos que tenía `v` en ese momento, y es otra lista: el `add` posterior cambia `v`, que pasa a 4, pero no `w`.",
+              "code": "val v = mutableListOf(1, 2, 3)\nval w = v.map { it * 2 }\nv.add(4)\nprintln(\"${v.size} ${w.size}\")",
+              "options": [
+                "4 3",
+                "4 4",
+                "3 3",
+                "No compila: v es val"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`w` se calculó antes del `add`: es otra lista, y no crece.",
+                "2": "`add` sí cambia `v`: pasa de 3 a 4 elementos.",
+                "3": "`val` impide apuntar `v` a otra lista, no agregarle elementos: es una `MutableList`."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`nombre` es `val` en `Gato`: ni en una copia se puede cambiar después. Para otro nombre, `g.copy(nombre = \"Mía II\")`.",
+              "code": [
+                "data class Gato(val nombre: String, val edad: Int)",
+                "fun main() {",
+                "    val g = Gato(\"Mía\", 2)",
+                "    val (nombre, edad) = g",
+                "    val mayor = g.copy(edad = edad + 1)",
+                "    mayor.nombre = \"Mía II\"",
+                "    println(mayor)",
+                "}"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "3": "Una `data class` se desarma así: `nombre` y `edad` toman sus propiedades.",
+                "4": "`copy` crea otro `Gato` con la edad cambiada: compila."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`gente.adultas()` tiene que dar las personas de 18 años o más (aquí, `[ana, eva]`), pero da `[luis]`. Arregla la línea.",
+              "explain": "La condición estaba al revés: `it.edad < 18` deja a los menores. Con `it.edad >= 18` quedan Ana, de 30, y Eva, de 18.",
+              "hint": "¿Qué deja pasar la condición del `filter`?",
+              "code": [
+                "data class Persona(val nombre: String, val edad: Int)",
+                "fun List<Persona>.adultas() = filter { it.edad < 18 }",
+                "fun main() {",
+                "    val gente = listOf(Persona(\"ana\", 30), Persona(\"luis\", 12), Persona(\"eva\", 18))",
+                "    println(gente.adultas().map { it.nombre })",
+                "}"
+              ],
+              "answer": 1,
+              "answers": [
+                "fun List<Persona>.adultas() = filter { it.edad >= 18 }",
+                "fun List<Persona>.adultas() = filter { it.edad > 17 }",
+                "fun List<Persona>.adultas() = filter { 18 <= it.edad }",
+                "fun List<Persona>.adultas() = filter { p -> p.edad >= 18 }",
+                "fun List<Persona>.adultas() = filter { p -> p.edad > 17 }",
+                "fun List<Persona>.adultas() = filter { p -> 18 <= p.edad }",
+                "fun List<Persona>.adultas() = filter { x -> x.edad >= 18 }",
+                "fun List<Persona>.adultas() = filter { x -> x.edad > 17 }",
+                "fun List<Persona>.adultas() = filter { x -> 18 <= x.edad }",
+                "fun List<Persona>.adultas() = filter { persona -> persona.edad >= 18 }",
+                "fun List<Persona>.adultas() = filter { persona -> persona.edad > 17 }",
+                "fun List<Persona>.adultas() = filter { persona -> 18 <= persona.edad }",
+                "fun List<Persona>.adultas(): List<Persona> = filter { it.edad >= 18 }"
+              ],
+              "lineFeedback": {
+                "0": "La clase está bien: cada persona tiene nombre y edad.",
+                "4": "Imprimir los nombres de `adultas()` es lo que se quiere: el problema es qué deja pasar `adultas`."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

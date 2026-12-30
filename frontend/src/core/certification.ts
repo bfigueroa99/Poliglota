@@ -32,13 +32,16 @@ export interface CertificationStatus {
  * quien aprueba después, sí. `null` mientras está solo en `dev`: no se le pide a nadie hasta que `loop.py fechar`, al
  * promover, le pone la fecha (`notRequired`). Es WORLD_SINCE y LEVEL_SINCE en el servidor (progress/certification.py), y
  * el fixture los ata: si no, quien aprobó antes y aún no tenía su código recibía un 409 al pedirlo (#254). Los mundos
- * son los de los Loops 132 a 135, el de C, del 195, y el de IA, del 287. `progress/tests/fixtures/publicado.json` (lo que ya está en `master`) hace
+ * son los de los Loops 132 a 135, el de C, del 195, el de IA, del 287, el de C++, del 300, el de Git, del 302, y el de Java, del 303. `progress/tests/fixtures/publicado.json` (lo que ya está en `master`) hace
  * fallar la puerta si un mundo o un nivel nuevo llega sin su entrada aquí.
  */
 export const WORLD_SINCE: Readonly<Record<string, string | null>> = {
   'bash/texto-y-procesos': '2026-12-29T00:00:00.000Z',
   'c/bits-enums-y-archivos': '2026-12-29T00:00:00.000Z',
+  'cpp/plantillas-y-la-stl': '2026-12-31T00:00:00.000Z',
+  'git/investigar-la-historia': '2026-12-31T00:00:00.000Z',
   'ia/buscar-en-tus-documentos': '2026-12-29T00:00:00.000Z',
+  'java/lambdas-streams-y-optional': '2026-12-31T00:00:00.000Z',
   'javascript/colecciones-y-sintaxis-moderna': '2026-12-29T00:00:00.000Z',
   'sql/consultas-de-verdad': '2026-12-29T00:00:00.000Z',
   'typescript/tipos-que-calculan': '2026-12-29T00:00:00.000Z',

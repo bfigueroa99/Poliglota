@@ -14,6 +14,16 @@ import { lineName } from '../../src/exercises/lineName';
 const C = pista('c');
 const EJERCICIOS = C.worlds.flatMap((w) => w.levels.flatMap((l) => l.exercises));
 
+/**
+ * Un texto con los espacios juntos y sin los de los bordes, de los dos lados de la comparación. Una opción puede terminar
+ * en espacio («uno », lo que imprime `printf("uno ")` en enum-y-switch). El textContent del botón también lo trae, pero
+ * la prueba lo recortaba con `trim()` y comparaba contra la opción cruda: nunca encontraba ese ejercicio, y fallaba cada
+ * vez que el examen lo sacaba (5 de los 45 del último mundo, cerca de 1 vez de cada 9).
+ * Sirve aquí porque ninguna opción de C se distingue solo por sus espacios; en bash.json, «hola mundo» y «hola    mundo»
+ * quedarían iguales.
+ */
+const plano = (texto: string) => texto.replace(/\s+/g, ' ').trim();
+
 test('reprobado hoy en el teléfono, el examen que rinde el computador no cuenta aunque saque la nota', async ({ page, nuevoDispositivo }) => {
   test.setTimeout(120_000);
   const usuario = nombreUnico('ada');
@@ -80,7 +90,7 @@ test('reprobado hoy en el teléfono, el examen que rinde el computador no cuenta
     };
     const mismas = (e: (typeof EJERCICIOS)[number]) => {
       if (!codigo(e)) return false;
-      if (e.kind === 'choice' || e.kind === 'trap') return e.options.every((o) => botones.some((b) => b.trim().endsWith(visible(o))));
+      if (e.kind === 'choice' || e.kind === 'trap') return e.options.every((o) => botones.some((b) => plano(b).endsWith(plano(visible(o)))));
       if (e.kind === 'order') return e.lines.every((l) => nombres.includes(lineName(l)));
       if (e.kind === 'bug' || e.kind === 'fix') return e.code.length === botones.length;
       return true;

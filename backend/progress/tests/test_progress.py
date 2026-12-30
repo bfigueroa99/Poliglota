@@ -138,6 +138,8 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
                 "transmisiones/baterias": {"stars": 2, "at": "2026-12-01T05:00:00.000Z"},
                 "ramas/primera-rama": {"stars": 2, "at": "2026-12-24T15:00:00.000Z"},
                 "misterio/tanque-vacio": {"stars": 3, "at": "2026-12-23T15:00:00.000Z"},
+                "automatas/termina-en-ab": {"stars": 2, "at": "2026-12-28T15:00:00.000Z"},
+                "compuertas/sumador-completo": {"stars": 3, "at": "2026-12-28T16:00:00.000Z"},
             },
         )
         progress["levels"]["vim/modos"]["skipped"] = True
@@ -305,11 +307,11 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
                 self.assertEqual(response.status_code, 400)
                 self.assertEqual(response.json(), {"errors": ["El cuerpo no es JSON válido."]})
 
-    def test_body_over_512_kb_is_413(self):
-        big = sample_progress(achievements={f"logro-{i}": "x" * 1000 for i in range(600)})
+    def test_body_over_640_kb_is_413(self):
+        big = sample_progress(achievements={f"logro-{i}": "x" * 1000 for i in range(700)})
         response = self.api.put(URL, {"progress": big})
         self.assertEqual(response.status_code, 413)
-        self.assertIn("512 KB", response.json()["error"])
+        self.assertIn("640 KB", response.json()["error"])
         self.assertFalse(Progress.objects.exists())
 
     def test_xp_events_only_when_xp_goes_up(self):
@@ -472,7 +474,7 @@ class SimultaneousSavesTests(FreshCountersMixin, TestCase):
         self.assertEqual((row.xp, row.data["xp"], row.data["dailyGoal"]), (500, 500, 80))
 
     def test_a_save_reads_the_row_without_its_json(self):
-        # El progreso guardado se reemplaza entero: leer su JSON (hasta 512 KB) en cada PUT no sirve de nada.
+        # El progreso guardado se reemplaza entero: leer su JSON (hasta 640 KB) en cada PUT no sirve de nada.
         Progress.objects.create(user=self.user, data=sample_progress(xp=100), xp=100)
         with CaptureQueriesContext(connection) as queries:
             self.assertEqual(self.api.put(URL, {"progress": sample_progress(xp=150)}).status_code, 200)

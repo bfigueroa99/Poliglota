@@ -4,7 +4,9 @@
 
 import { puzzleValue } from '../../src/core/game';
 import { QUEST_XP } from '../../src/core/quests';
+import { AUTOMATAS } from '../../src/puzzles/automatas/puzzles';
 import { KATAS } from '../../src/puzzles/banco/katas';
+import { COMPUERTAS } from '../../src/puzzles/compuertas/puzzles';
 import { FABRICA } from '../../src/puzzles/fabrica/puzzles';
 import { GHOST_PUZZLES } from '../../src/puzzles/fantasma/puzzles';
 import { INVERNADERO } from '../../src/puzzles/invernadero/puzzles';
@@ -18,6 +20,9 @@ import { expect, test } from '../fixtures/prueba';
 import { App } from '../paginas/App';
 import { sinScrollHorizontal } from '../paginas/diseno';
 import { Puzzles } from '../paginas/Puzzles';
+
+// Con los niveles del camino que abren los puzzles y los talleres ya pasados.
+test.use({ caminoAndado: true });
 
 /** Los primeros puzzles de cada tipo, con cómo se resuelven. */
 const PRIMEROS = [
@@ -40,6 +45,8 @@ const PRIMEROS = [
     },
   },
   { tipo: 'Misterio SQL', clave: `misterio/${CASES[0].id}`, titulo: CASES[0].title, xp: puzzleValue(CASES[0].difficulty, 3), resolver: (s: Puzzles) => s.misterio(CASES[0]) },
+  { tipo: 'Autómatas', clave: `automatas/${AUTOMATAS[0].id}`, titulo: AUTOMATAS[0].title, xp: puzzleValue(AUTOMATAS[0].difficulty, 3), resolver: (s: Puzzles) => s.automata(AUTOMATAS[0].solution) },
+  { tipo: 'Compuertas', clave: `compuertas/${COMPUERTAS[0].id}`, titulo: COMPUERTAS[0].title, xp: puzzleValue(COMPUERTAS[0].difficulty, 3), resolver: (s: Puzzles) => s.circuito(COMPUERTAS[0], COMPUERTAS[0].solution) },
   { tipo: 'Carrera contra el fantasma', clave: `fantasma/${GHOST_PUZZLES[0].id}`, titulo: GHOST_PUZZLES[0].title, xp: puzzleValue(GHOST_PUZZLES[0].difficulty, 3), resolver: (s: Puzzles) => s.carrera(GHOST_PUZZLES[0]) },
 ];
 
@@ -70,7 +77,7 @@ test('el primer puzzle de cada tipo se resuelve con el teclado de verdad y guard
   const misiones = progreso?.quests?.done.length ?? 0;
   expect(progreso?.xp).toBe(PRIMEROS.reduce((n, p) => n + p.xp, 0) + misiones * QUEST_XP);
   expect(Object.keys(progreso?.achievements ?? {})).toEqual(expect.arrayContaining(['primer-puzzle', 'todo-terreno']));
-  await expect(page.getByText(/de 79 puzzles resueltos/)).toContainText('10 de 79 puzzles resueltos');
+  await expect(page.getByText(/de 110 puzzles resueltos/)).toContainText('12 de 110 puzzles resueltos');
 });
 
 for (const ancho of [360, 390]) {

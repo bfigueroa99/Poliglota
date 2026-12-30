@@ -1,0 +1,1677 @@
+{
+  "id": "aws",
+  "name": "AWS",
+  "glyph": "Aw",
+  "color": "#ec7211",
+  "tagline": "La nube de Amazon: regiones, permisos, archivos, servidores, funciones y la cuenta a fin de mes.",
+  "syntax": "bash",
+  "area": "tools",
+  "worlds": [
+    {
+      "id": "cimientos",
+      "title": "Los cimientos",
+      "description": "Dónde está todo, quién puede tocarlo y dónde se guardan los archivos.",
+      "levels": [
+        {
+          "id": "regiones-y-cuenta",
+          "title": "Regiones y cuenta",
+          "lesson": "### Computadores de otros, por hora\n\n**AWS** (Amazon Web Services) arrienda servidores, discos, bases y muchos servicios más. Pagas por lo que usas y lo creas en minutos, desde la **consola** web, la terminal o código.\n\n### Región y zona\n\nUna **región** es un lugar del mundo, como `sa-east-1` (São Paulo) o `us-east-1` (Virginia). Adentro hay varias **zonas de disponibilidad**: centros de datos separados, con su propia energía, unidos por una red rápida.\n\n- Elige la región por **cercanía** a tus usuarios, por **precio** y por dónde la ley pide que estén los datos.\n- Reparte lo importante en **dos zonas**: si una falla, sigue la otra.\n\nCasi todo vive en una región. Si creaste un servidor y no lo ves en la consola, mira la región elegida arriba: suele ser otra.\n\n### La cuenta\n\nEl usuario **root** de la cuenta puede todo, hasta cerrarla. Actívale el segundo factor, guárdalo y no trabajes con él.\n\n### Desde la terminal\n\n```bash\naws login\naws sts get-caller-identity\naws s3 ls --region sa-east-1\n```\n\n`get-caller-identity` responde quién eres y en qué cuenta estás: es la primera pregunta cuando algo no cuadra.\n\n> Antes de crear nada, pon un **presupuesto** con aviso por correo. La nube no te detiene sola.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "r",
+                "label": "región sa-east-1",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "a",
+                "label": "zona a",
+                "x": 0,
+                "y": 1.3,
+                "w": 1.8
+              },
+              {
+                "id": "b",
+                "label": "zona b",
+                "x": 2.2,
+                "y": 1.3,
+                "w": 1.8
+              },
+              {
+                "id": "s1",
+                "label": "servidor",
+                "x": 0,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 1.8
+              },
+              {
+                "id": "s2",
+                "label": "servidor",
+                "x": 2.2,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 1.8
+              },
+              {
+                "id": "u",
+                "label": "usuarios",
+                "x": 1.1,
+                "y": 4.4,
+                "w": 1.8
+              }
+            ],
+            "edges": [
+              {
+                "from": "u",
+                "to": "s1",
+                "id": "e1"
+              },
+              {
+                "from": "u",
+                "to": "s2",
+                "id": "e2"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "r"
+                ],
+                "say": "Una **región** es un lugar del mundo. Conviene la más cercana a tus usuarios."
+              },
+              {
+                "on": [
+                  "a",
+                  "b"
+                ],
+                "say": "Adentro hay **zonas**: centros de datos separados entre sí."
+              },
+              {
+                "on": [
+                  "s1",
+                  "s2",
+                  "e1",
+                  "e2"
+                ],
+                "say": "Pones un servidor en cada una, y los dos atienden."
+              },
+              {
+                "bad": [
+                  "a",
+                  "s1",
+                  "e1"
+                ],
+                "say": "Se corta la luz en la zona a."
+              },
+              {
+                "good": [
+                  "b",
+                  "s2",
+                  "e2"
+                ],
+                "dim": [
+                  "a",
+                  "s1",
+                  "e1"
+                ],
+                "say": "La zona b no se entera: tu sitio sigue en pie."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Creaste un servidor ayer y hoy la consola muestra la lista vacía. ¿Qué miras primero?",
+              "explain": "Casi todos los servicios muestran solo lo de la región elegida.",
+              "options": [
+                "La región elegida en la consola",
+                "Si AWS lo borró por falta de uso",
+                "La velocidad de tu conexión",
+                "Si el servidor cambió de nombre"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "AWS no borra servidores porque estén quietos: los sigue cobrando.",
+                "2": "La lista cargó, pero de otra región.",
+                "3": "Aparecería igual, con otro nombre."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Para qué se reparte una aplicación en dos zonas de disponibilidad?",
+              "explain": "Las zonas no comparten energía ni edificio: es raro que fallen juntas.",
+              "options": [
+                "Para seguir si una zona falla",
+                "Para pagar la mitad",
+                "Para estar más cerca de usuarios de otro continente",
+                "Porque AWS lo exige"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Dos servidores cuestan más que uno.",
+                "2": "Las zonas están en la misma región; para eso se usa otra región.",
+                "3": "Se puede usar una sola, con más riesgo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Con qué usuario trabajas cada día?",
+              "explain": "El root puede todo y no se le pueden recortar los permisos. Se guarda para lo que solo él puede hacer.",
+              "options": [
+                "Con uno propio, de permisos acotados",
+                "Con el root de la cuenta",
+                "Con el root, si tiene segundo factor",
+                "Con el de un compañero"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un descuido o un robo alcanzaría a la cuenta completa.",
+                "2": "El segundo factor lo protege de robos, no de tus errores.",
+                "3": "No se sabría quién hizo qué."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para saber con qué cuenta y con qué identidad estás conectado.",
+              "explain": "STS es el servicio de credenciales. Responde el número de cuenta y el nombre de quien llama.",
+              "hint": "«Obtener la identidad de quien llama», en inglés y con guiones.",
+              "code": "aws sts ___",
+              "answers": [
+                "get-caller-identity"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para listar los buckets indicando la región de São Paulo.",
+              "explain": "`--region` manda sobre la región configurada, solo para ese comando.",
+              "code": "aws s3 ls ___ sa-east-1",
+              "answers": [
+                "--region"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada término con lo que es.",
+              "explain": "La región es la ciudad y la zona, un edificio en ella.",
+              "pairs": [
+                [
+                  "región",
+                  "un lugar del mundo con varios centros de datos"
+                ],
+                [
+                  "zona de disponibilidad",
+                  "centros de datos aislados dentro de ese lugar"
+                ],
+                [
+                  "usuario root",
+                  "la identidad que puede todo en la cuenta"
+                ],
+                [
+                  "presupuesto",
+                  "un aviso cuando el gasto pasa de un monto"
+                ]
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Acabas de abrir una cuenta. Ordena los pasos.",
+              "explain": "Primero se protege la cuenta, después se crea con qué trabajar, luego el aviso de gasto y al final se construye.",
+              "lines": [
+                "activar el segundo factor del root",
+                "crear una identidad propia para el día a día",
+                "poner un presupuesto con aviso",
+                "crear el primer servidor"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "iam",
+          "title": "IAM: quién puede qué",
+          "lesson": "### Identidades y políticas\n\n**IAM** decide cada pedido a AWS. Tiene dos piezas:\n\n- **Identidades**: *usuarios* (personas), *grupos* y **roles**.\n- **Políticas**: documentos JSON que dicen qué se puede hacer y sobre qué.\n\n```yaml\n{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [{\n    \"Effect\": \"Allow\",\n    \"Action\": [\"s3:GetObject\"],\n    \"Resource\": \"arn:aws:s3:::fotos-sol/*\"\n  }]\n}\n```\n\nSe lee: **permite** leer objetos del bucket `fotos-sol`. Un **ARN** es el nombre completo de un recurso.\n\n### Cómo se decide\n\n1. Sin nada que lo permita, la respuesta es **no**.\n2. Un `Allow` lo permite.\n3. Un `Deny` explícito gana siempre, haya los `Allow` que haya.\n\n### Roles en vez de claves\n\nUn **rol** no tiene contraseña: alguien lo **asume** y recibe credenciales que vencen solas. Un servidor o una función con un rol accede a S3 sin ninguna clave escrita.\n\nUna clave de acceso fija, en cambio, dura hasta que la borras. Si llega a git, hay programas que la encuentran en minutos.\n\n### Lo mínimo\n\nDa solo lo que hace falta. `\"Action\": \"*\"` sobre `\"Resource\": \"*\"` es ser administrador.\n\n> `AccessDenied` suele decir qué acción faltó: agrega esa, no todas.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "f",
+                "label": "función",
+                "x": 0,
+                "y": 0.4,
+                "w": 1.3
+              },
+              {
+                "id": "r",
+                "label": "rol: lector-fotos",
+                "x": 1.5,
+                "y": 0.4,
+                "w": 2.4
+              },
+              {
+                "id": "p",
+                "label": "Allow s3:GetObject",
+                "x": 1.5,
+                "y": 1.8,
+                "shape": "cell",
+                "w": 2.4
+              },
+              {
+                "id": "s",
+                "label": "S3: fotos-sol",
+                "x": 1.5,
+                "y": 3.4,
+                "w": 2.4
+              },
+              {
+                "id": "m",
+                "label": "",
+                "x": 0,
+                "y": 4.7,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "edges": [
+              {
+                "from": "f",
+                "to": "r",
+                "id": "x"
+              },
+              {
+                "from": "r",
+                "to": "p"
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "m": "credenciales que vencen solas"
+                },
+                "on": [
+                  "f",
+                  "r",
+                  "x"
+                ],
+                "say": "La función no tiene claves: **asume** un rol."
+              },
+              {
+                "set": {
+                  "m": "Allow: s3:GetObject"
+                },
+                "on": [
+                  "p"
+                ],
+                "say": "El rol lleva una política: permite leer objetos."
+              },
+              {
+                "set": {
+                  "m": "permitido"
+                },
+                "good": [
+                  "s",
+                  "m"
+                ],
+                "send": [
+                  {
+                    "from": "f",
+                    "to": "s",
+                    "label": "GetObject"
+                  }
+                ],
+                "say": "Pide leer una foto. Hay un `Allow`: pasa."
+              },
+              {
+                "set": {
+                  "m": "AccessDenied: s3:DeleteObject"
+                },
+                "bad": [
+                  "s",
+                  "m"
+                ],
+                "send": [
+                  {
+                    "from": "f",
+                    "to": "s",
+                    "label": "DeleteObject"
+                  }
+                ],
+                "say": "Pide borrarla. Nada lo permite: la respuesta es no."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un usuario tiene una política que permite `s3:*` y otra que niega `s3:DeleteObject`. ¿Puede borrar?",
+              "explain": "Un `Deny` explícito gana a cualquier `Allow`.",
+              "options": [
+                "No: un Deny gana siempre",
+                "Sí: s3:* incluye borrar",
+                "Depende de cuál se creó primero",
+                "Sí, si es de un grupo de administradores"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Lo incluye, pero el `Deny` pesa más.",
+                "2": "El orden no cuenta.",
+                "3": "El `Deny` vale igual."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una función necesita leer de S3. ¿Cómo le das acceso?",
+              "explain": "El rol le entrega credenciales temporales: no hay claves que guardar ni que se filtren.",
+              "options": [
+                "Con un rol que permita leer ese bucket",
+                "Con tu clave de acceso en una variable",
+                "Haciendo público el bucket",
+                "Con el usuario root"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Dura para siempre, y la función podría hacer todo lo que haces tú.",
+                "2": "Lo leería cualquiera.",
+                "3": "Puede todo: es lo contrario de lo mínimo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un usuario recién creado no tiene ninguna política. ¿Qué puede hacer?",
+              "explain": "En IAM, lo que no está permitido está negado.",
+              "options": [
+                "Nada",
+                "Todo, hasta que lo limites",
+                "Solo leer",
+                "Lo mismo que quien lo creó"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es al revés: hay que darle permisos.",
+                "2": "Leer también necesita un permiso.",
+                "3": "Los permisos no se heredan así."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la política para que permita la acción.",
+              "explain": "`Effect` puede ser `Allow` o `Deny`.",
+              "code": "\"Effect\": \"___\",\n\"Action\": \"s3:GetObject\"",
+              "answers": [
+                "Allow"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama el nombre completo de un recurso, que empieza con `arn:`? Escribe la sigla.",
+              "explain": "*Amazon Resource Name*. En S3 no lleva región ni cuenta, y por eso tiene tantos dos puntos juntos.",
+              "answers": [
+                "ARN"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta política es para una app que solo lee fotos. ¿Qué línea le da de más?",
+              "explain": "`s3:*` incluye borrar y cambiar permisos. Para leer basta `s3:GetObject`.",
+              "code": [
+                "{",
+                "  \"Effect\": \"Allow\",",
+                "  \"Action\": \"s3:*\",",
+                "  \"Resource\": \"arn:aws:s3:::fotos-sol/*\"",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Permitir está bien: lo que importa es qué.",
+                "3": "Limita el permiso a los objetos de un solo bucket."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada pieza de IAM con su papel.",
+              "explain": "Una política sola no hace nada: se la adjuntas a una identidad.",
+              "pairs": [
+                [
+                  "usuario",
+                  "una persona con su acceso"
+                ],
+                [
+                  "rol",
+                  "permisos que se asumen por un rato"
+                ],
+                [
+                  "política",
+                  "la lista de lo permitido y lo negado"
+                ],
+                [
+                  "ARN",
+                  "el nombre completo de un recurso"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s3",
+          "title": "S3: guardar archivos",
+          "lesson": "### Buckets y objetos\n\n**S3** guarda archivos, sin límite de cantidad. Un **bucket** es el contenedor, y cada archivo es un **objeto** con su **clave**: `2026/pan.jpg`.\n\nNo hay carpetas de verdad: la barra es parte del nombre y la consola la dibuja como carpeta. Tampoco se edita un trozo: se sube el objeto entero otra vez.\n\n```bash\naws s3 mb s3://fotos-sol\naws s3 cp pan.jpg s3://fotos-sol/2026/pan.jpg\naws s3 ls s3://fotos-sol/2026/\naws s3 sync ./dist s3://sitio-sol --delete\n```\n\n`sync` copia solo lo que cambió; con `--delete`, borra allá lo que ya no está aquí.\n\n### Privado, siempre\n\nUn bucket nuevo es **privado** y trae activado el bloqueo de acceso público. Déjalo así. Para mostrarle un archivo a alguien:\n\n- una **URL firmada**, que vence sola: `aws s3 presign s3://fotos-sol/2026/pan.jpg --expires-in 3600`;\n- **CloudFront**, la red de distribución, para un sitio entero.\n\n### Cuidar y ahorrar\n\n- El **versionado** guarda las versiones anteriores: salva de un borrado por error.\n- Una **regla de ciclo de vida** mueve lo viejo a una clase más barata, o lo borra.\n\n> S3 cobra por lo guardado, por los pedidos y por lo que **sale** a internet.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "aws s3 cp pan.jpg s3://fotos-sol/",
+                "out": "upload: ./pan.jpg to\ns3://fotos-sol/pan.jpg",
+                "say": "El archivo queda como un **objeto** del bucket."
+              },
+              {
+                "cmd": "curl -I https://fotos-sol.s3…/pan.jpg",
+                "out": "HTTP/1.1 403 Forbidden",
+                "say": "El bucket es privado: desde afuera no se ve."
+              },
+              {
+                "cmd": "aws s3 presign s3://fotos-sol/pan.jpg",
+                "out": "https://fotos-sol.s3…/pan.jpg?X-Amz-…",
+                "say": "Pides una URL firmada, que vence sola."
+              },
+              {
+                "cmd": "curl -I \"$URL\"",
+                "out": "HTTP/1.1 200 OK",
+                "say": "Con la firma, sí: solo ese archivo y solo por un rato."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un cliente tiene que bajar su factura, guardada en un bucket privado. ¿Cómo se la das?",
+              "explain": "La URL firmada abre un solo objeto por un tiempo, y el bucket sigue privado.",
+              "options": [
+                "Con una URL firmada que vence",
+                "Haciendo público el bucket",
+                "Dándole tu clave de acceso",
+                "Creándole una cuenta de AWS"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Todas las facturas quedarían a la vista.",
+                "2": "Podría hacer todo lo que haces tú.",
+                "3": "Es demasiado para bajar un archivo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué es `2026/pan.jpg` en S3?",
+              "explain": "La clave es el nombre completo del objeto. No existe una carpeta `2026`.",
+              "options": [
+                "La clave de un objeto",
+                "Un archivo dentro de la carpeta 2026",
+                "Un bucket",
+                "Una versión del archivo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "S3 no tiene carpetas: la consola las dibuja.",
+                "2": "El bucket va antes: `s3://fotos-sol`.",
+                "3": "Las versiones tienen su propio identificador."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Alguien borró por error un archivo importante. ¿Qué tenía que estar activado para recuperarlo fácil?",
+              "explain": "Con versionado, un borrado pone una marca y las versiones anteriores siguen ahí.",
+              "options": [
+                "El versionado",
+                "El acceso público",
+                "El ciclo de vida",
+                "Una URL firmada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Deja ver, no recuperar.",
+                "2": "Sirve para mover o borrar lo viejo.",
+                "3": "Da acceso a un objeto que exista."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para subir solo lo que cambió de la carpeta `dist`.",
+              "explain": "`sync` compara los dos lados y copia lo distinto.",
+              "code": "aws s3 ___ ./dist s3://sitio-sol",
+              "answers": [
+                "sync"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que copia `pan.jpg` al bucket `fotos-sol`, con el mismo nombre.",
+              "explain": "Con la barra al final, conserva el nombre del archivo.",
+              "answers": [
+                "aws s3 cp pan.jpg s3://fotos-sol/",
+                "aws s3 cp pan.jpg s3://fotos-sol",
+                "aws s3 cp pan.jpg s3://fotos-sol/pan.jpg",
+                "aws s3 cp ./pan.jpg s3://fotos-sol/",
+                "aws s3 cp ./pan.jpg s3://fotos-sol/pan.jpg"
+              ],
+              "placeholder": "Escribe el comando"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este script publica el sitio, pero una vez vació el bucket porque la construcción había fallado. ¿Qué línea hizo el daño?",
+              "explain": "Con `dist` vacía, `--delete` borra todo lo del bucket. Con `set -e` al comienzo, el script se habría detenido cuando falló la construcción.",
+              "code": [
+                "rm -rf dist && mkdir dist",
+                "npm run build",
+                "aws s3 sync ./dist s3://sitio-sol --delete",
+                "echo publicado"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Limpia la carpeta de tu máquina, no el bucket.",
+                "1": "Falló, pero sola no toca el bucket.",
+                "3": "Solo avisa."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada necesidad con lo que la resuelve.",
+              "explain": "Todas dejan el bucket privado.",
+              "pairs": [
+                [
+                  "recuperar un archivo borrado",
+                  "versionado"
+                ],
+                [
+                  "prestar un archivo por una hora",
+                  "URL firmada"
+                ],
+                [
+                  "pasar lo viejo a algo más barato",
+                  "ciclo de vida"
+                ],
+                [
+                  "servir un sitio cerca de cada visitante",
+                  "CloudFront"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-cimientos",
+          "title": "Jefe: Los cimientos",
+          "lesson": "### Repaso\n\n- **Región**: un lugar del mundo. **Zona**: centros de datos aislados dentro de ella. Lo importante va en dos zonas.\n- El **root** se guarda con segundo factor. Se trabaja con otra identidad.\n- **IAM**: lo que no se permite está negado, y un `Deny` gana siempre. Da lo mínimo.\n- **Roles** antes que claves fijas: sus credenciales vencen solas.\n- **S3**: buckets y objetos, privados. Para compartir, URL firmada o CloudFront. El versionado salva de los borrados.\n- `aws sts get-caller-identity` dice quién eres.\n\n```bash\naws sts get-caller-identity\naws s3 mb s3://respaldos-sol --region sa-east-1\naws s3 cp tienda.dump s3://respaldos-sol/2026-12-30.dump\naws s3 ls s3://respaldos-sol\n```\n\nUn respaldo fuera del servidor sobrevive al servidor. Si además el bucket guarda **versiones** y el rol que sube no puede borrarlas, sobrevive también a quien se meta en él.\n\n> Ante un `AccessDenied`, dos preguntas: ¿quién soy? y ¿qué acción me falta?",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "región › zona › servidor",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "sin Allow: no · con Deny: nunca",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "rol: credenciales que vencen",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "s3://bucket/clave",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "privado + URL firmada",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "Cerca de los usuarios, y en más de una zona."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "Así decide IAM cada pedido."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "Mejor que una clave fija en un archivo."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "Un objeto se nombra con su bucket y su clave."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "Se presta un archivo sin abrir el bucket."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Tu clave de acceso quedó en un repositorio público. ¿Qué haces primero?",
+              "explain": "Alguien puede haberla copiado ya. Desactivarla corta el acceso; después se limpia el repositorio.",
+              "options": [
+                "Desactivar la clave en IAM",
+                "Borrar el archivo y hacer otro commit",
+                "Hacer privado el repositorio",
+                "Esperar a ver si alguien la usa"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sigue en la historia, y la clave sigue valiendo.",
+                "2": "Quien la copió la tiene igual.",
+                "3": "Puede ser cosa de minutos, y la cuenta la pagas tú."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un servidor sube respaldos a S3. ¿Qué permisos le das a su rol?",
+              "explain": "Con solo escribir, quien tome el servidor no puede borrar los respaldos. Con el versionado activado, si los pisa queda la versión anterior.",
+              "options": [
+                "Escribir en ese bucket, sin borrar",
+                "s3:* en todos los buckets",
+                "Ninguno: que use el root",
+                "Solo leer la lista de buckets"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Podría borrar todo lo de la cuenta.",
+                "2": "El root puede todo.",
+                "3": "No podría subir nada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa con tu app si está en una sola zona y esa zona se cae?",
+              "explain": "No hay otra copia que atienda hasta que la zona vuelva.",
+              "options": [
+                "Se cae también",
+                "AWS la mueve sola a otra zona",
+                "Sigue, pero más lenta",
+                "Pasa a otra región"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No lo hace si no lo preparaste.",
+                "2": "No queda ningún servidor atendiendo.",
+                "3": "Eso habría que armarlo antes."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para bajar el respaldo al directorio actual.",
+              "explain": "`cp` copia en los dos sentidos: origen y destino. El punto es la carpeta actual.",
+              "code": "aws s3 ___ s3://respaldos-sol/2026-12-30.dump .",
+              "answers": [
+                "cp"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué efecto en una política gana siempre, aunque otra permita lo mismo?",
+              "explain": "Un `Deny` explícito no se puede saltar con un `Allow`.",
+              "answers": [
+                "Deny",
+                "\"Deny\"",
+                "\"Effect\": \"Deny\""
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "La política tiene que permitir leer los **objetos** del bucket, pero todo da `AccessDenied`. Arregla la línea.",
+              "explain": "`arn:aws:s3:::fotos-sol` nombra el bucket. Los objetos van con `/*`.",
+              "code": [
+                "{",
+                "  \"Effect\": \"Allow\",",
+                "  \"Action\": \"s3:GetObject\",",
+                "  \"Resource\": \"arn:aws:s3:::fotos-sol\"",
+                "}"
+              ],
+              "answer": 3,
+              "answers": [
+                "\"Resource\": \"arn:aws:s3:::fotos-sol/*\""
+              ],
+              "lineFeedback": {
+                "1": "Permitir es lo que se busca.",
+                "2": "`s3:GetObject` es la acción de leer un objeto."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Un comando responde `AccessDenied`. Ordena cómo lo resuelves.",
+              "explain": "Primero se confirma quién llama; después, qué falta; se agrega solo eso y se prueba.",
+              "lines": [
+                "aws sts get-caller-identity",
+                "leer qué acción nombra el error",
+                "agregar esa acción a la política",
+                "repetir el comando"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada servicio con lo que hace.",
+              "explain": "IAM no guarda archivos ni corre programas: decide quién puede.",
+              "pairs": [
+                [
+                  "IAM",
+                  "decide los permisos"
+                ],
+                [
+                  "S3",
+                  "guarda archivos"
+                ],
+                [
+                  "CloudFront",
+                  "reparte contenido cerca de cada visitante"
+                ],
+                [
+                  "STS",
+                  "entrega credenciales temporales"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "correr-una-app",
+      "title": "Correr una aplicación",
+      "description": "Servidores, funciones, bases administradas y lo que cuesta todo eso.",
+      "levels": [
+        {
+          "id": "ec2-y-redes",
+          "title": "EC2 y la red",
+          "lesson": "### Un servidor arrendado\n\n**EC2** da máquinas virtuales, las **instancias**. Al crear una eliges:\n\n- la **AMI**: la imagen de partida, por ejemplo Ubuntu;\n- el **tipo**: cuánta CPU y memoria, como `t3.micro`;\n- el **disco**, que es de otro servicio, **EBS**;\n- la **red** y quién puede entrar.\n\n### La red propia\n\nUna **VPC** es tu red privada en la nube, partida en **subredes**. Una subred es *pública* si tiene salida directa a internet y *privada* si no. Lo normal: el balanceador en la pública; la app y la base, en la privada.\n\n### El portero\n\nUn **grupo de seguridad** es el cortafuegos de cada instancia. De entrada no deja pasar **nada**: abres puerto por puerto y dices desde dónde.\n\n```text\nentrada  443  desde 0.0.0.0/0       cualquiera\nentrada  22   desde 203.0.113.7/32  solo mi casa\nentrada  5432 desde grupo-app       solo la app\n```\n\nLa respuesta a un pedido permitido sale sola: no necesita regla.\n\n### Detener no es terminar\n\n`stop` apaga: no pagas la máquina, pero sí el disco. `terminate` la **elimina**, y por omisión también su disco de arranque.\n\n> Una base de datos con el puerto abierto a `0.0.0.0/0` recibe ataques a los pocos minutos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "i",
+                "label": "internet",
+                "x": 1.2,
+                "y": 0,
+                "w": 1.6
+              },
+              {
+                "id": "lb",
+                "label": "balanceador (pública)",
+                "x": 0.8,
+                "y": 1.3,
+                "w": 2.4
+              },
+              {
+                "id": "app",
+                "label": "app (privada)",
+                "x": 0.8,
+                "y": 2.7,
+                "w": 2.4
+              },
+              {
+                "id": "db",
+                "label": "base (privada)",
+                "x": 0.8,
+                "y": 4.1,
+                "w": 2.4
+              }
+            ],
+            "edges": [
+              {
+                "from": "i",
+                "to": "lb",
+                "id": "a",
+                "label": "443"
+              },
+              {
+                "from": "lb",
+                "to": "app",
+                "id": "b",
+                "label": "3000"
+              },
+              {
+                "from": "app",
+                "to": "db",
+                "id": "c",
+                "label": "5432"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "i",
+                  "lb",
+                  "a"
+                ],
+                "say": "Desde internet solo se llega al balanceador, por el 443."
+              },
+              {
+                "on": [
+                  "lb",
+                  "app",
+                  "b"
+                ],
+                "say": "Él reparte los pedidos a la app, que está en una subred privada."
+              },
+              {
+                "on": [
+                  "app",
+                  "db",
+                  "c"
+                ],
+                "say": "La base acepta conexiones solo del grupo de la app."
+              },
+              {
+                "good": [
+                  "db"
+                ],
+                "bad": [
+                  "i"
+                ],
+                "send": [
+                  {
+                    "from": "i",
+                    "to": "db",
+                    "label": "5432"
+                  }
+                ],
+                "say": "Un intento directo a la base desde internet no llega: ninguna regla lo deja pasar."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Creas una instancia con un servidor web y el navegador no conecta. El servidor corre bien. ¿Qué revisas?",
+              "explain": "De entrada el grupo de seguridad no deja pasar nada: hay que abrir el puerto.",
+              "options": [
+                "El grupo de seguridad",
+                "La AMI",
+                "El tamaño del disco EBS",
+                "El usuario root de la cuenta"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si el servidor corre, la imagen está bien.",
+                "2": "No afecta si se puede conectar.",
+                "3": "No tiene que ver con la red."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Desde dónde debe aceptar conexiones el puerto 5432 de tu base?",
+              "explain": "Con el grupo de la app como origen, no importa cuántos servidores tengas ni qué dirección reciban.",
+              "options": [
+                "Solo desde el grupo de la app",
+                "Desde 0.0.0.0/0, con una clave larga",
+                "Desde cualquier país, menos algunos",
+                "Desde ninguna parte"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Queda expuesta a intentos sin fin.",
+                "2": "Sigue abierta a casi todos.",
+                "3": "La app tampoco podría entrar."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Terminas (*terminate*) una instancia que ibas a usar mañana. ¿Qué pasó?",
+              "explain": "`terminate` la elimina y no hay vuelta. Para apagarla hasta mañana era `stop`.",
+              "options": [
+                "Se eliminó",
+                "Se apagó: la enciendes mañana",
+                "Se reinició",
+                "Quedó pausada con su memoria guardada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es `stop`.",
+                "2": "Eso es `reboot`.",
+                "3": "Eso es hibernar, y hay que pedirlo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el origen que significa «cualquier dirección de internet».",
+              "explain": "`/0` deja libre toda la dirección. Está bien para el 443 de un sitio público, y casi nada más.",
+              "code": "entrada  443  desde ___",
+              "answers": [
+                "0.0.0.0/0"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Tu dirección es `203.0.113.7`. ¿Qué sufijo la limita a ella sola?",
+              "explain": "`/32` fija los 32 bits de la dirección: una sola máquina.",
+              "code": "entrada  22  desde 203.0.113.7___",
+              "answers": [
+                "/32",
+                "32"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué regla de entrada hay que cerrar?",
+              "explain": "El 5432 es PostgreSQL: abierto a todo internet, cualquiera puede probar claves.",
+              "code": [
+                "443  desde 0.0.0.0/0",
+                "80   desde 0.0.0.0/0",
+                "5432 desde 0.0.0.0/0",
+                "22   desde 203.0.113.7/32"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "HTTPS para todos: es un sitio público.",
+                "1": "HTTP, normalmente para redirigir a HTTPS.",
+                "3": "SSH solo desde una dirección: bien."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada pieza con lo que es.",
+              "explain": "El disco es aparte de la máquina: por eso sobrevive a un `stop`.",
+              "pairs": [
+                [
+                  "AMI",
+                  "la imagen de partida"
+                ],
+                [
+                  "EBS",
+                  "el disco"
+                ],
+                [
+                  "VPC",
+                  "tu red privada"
+                ],
+                [
+                  "grupo de seguridad",
+                  "el cortafuegos de la instancia"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "lambda",
+          "title": "Lambda: funciones",
+          "lesson": "### Sin servidor que cuidar\n\nCon **Lambda** subes una función y AWS la corre cuando pasa algo: un pedido web, un archivo nuevo en S3, un horario. Si no pasa nada, no pagas cómputo. Si pasa mil veces a la vez, corren mil copias, hasta el tope de tu cuenta.\n\n```javascript\nexport const handler = async (event) => {\n  const nombre = event.queryStringParameters?.nombre ?? 'mundo';\n  return {\n    statusCode: 200,\n    body: JSON.stringify({ saludo: `Hola, ${nombre}` }),\n  };\n};\n```\n\n`handler` es la función que AWS llama y `event`, lo que ocurrió. Su forma depende de quién avisa.\n\n### Lo que hay que saber\n\n- **Arranque en frío**: la primera llamada tarda más, porque AWS prepara una copia. Las siguientes la reutilizan.\n- **Sin memoria**: no guardes nada en variables ni en el disco pensando que estará. Va a una base o a S3.\n- **Un tope de tiempo**: lo fijas tú, dentro de un máximo de minutos. Lo muy largo va a otro servicio.\n- **Puede repetirse**: algunos avisos llegan dos veces. Que hacerlo dos veces dé lo mismo que una.\n- Corre con un **rol** de IAM.\n\n### ¿Lambda, contenedor o EC2?\n\nLambda para trabajos cortos y tráfico irregular. Un contenedor en **ECS** con **Fargate** para una app que atiende todo el día. EC2 si necesitas controlar la máquina.\n\n> Lo que imprime la función queda en **CloudWatch Logs**.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "s",
+                "label": "S3: foto nueva",
+                "x": 0,
+                "y": 0.4,
+                "w": 1.8
+              },
+              {
+                "id": "l",
+                "label": "Lambda: achicar",
+                "x": 2.1,
+                "y": 0.4,
+                "w": 1.9
+              },
+              {
+                "id": "o",
+                "label": "S3: miniaturas",
+                "x": 2.1,
+                "y": 2.3,
+                "w": 1.9
+              },
+              {
+                "id": "c",
+                "label": "CloudWatch Logs",
+                "x": 0,
+                "y": 2.3,
+                "w": 1.8
+              },
+              {
+                "id": "t",
+                "label": "0 copias",
+                "x": 0,
+                "y": 4.2,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "edges": [
+              {
+                "from": "s",
+                "to": "l"
+              },
+              {
+                "from": "l",
+                "to": "o"
+              },
+              {
+                "from": "l",
+                "to": "c",
+                "dashed": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "t"
+                ],
+                "say": "Nadie ha subido nada: no corre ninguna copia y no se paga cómputo."
+              },
+              {
+                "set": {
+                  "t": "1 copia"
+                },
+                "on": [
+                  "l"
+                ],
+                "send": [
+                  {
+                    "from": "s",
+                    "to": "l",
+                    "label": "event"
+                  }
+                ],
+                "say": "Llega una foto. S3 avisa y Lambda prepara una copia: el **arranque en frío**."
+              },
+              {
+                "good": [
+                  "o"
+                ],
+                "send": [
+                  {
+                    "from": "l",
+                    "to": "o",
+                    "label": ".jpg"
+                  }
+                ],
+                "say": "La función achica la foto y la guarda en otro bucket."
+              },
+              {
+                "on": [
+                  "c"
+                ],
+                "say": "Lo que imprimió queda en CloudWatch."
+              },
+              {
+                "set": {
+                  "t": "100 copias"
+                },
+                "on": [
+                  "l",
+                  "t"
+                ],
+                "say": "Llegan 100 fotos juntas: corren 100 copias."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Tu función guarda un contador en una variable global y a veces vuelve a cero. ¿Por qué?",
+              "explain": "Cada copia tiene su memoria, y AWS crea y elimina copias cuando quiere. El contador va en una base.",
+              "options": [
+                "Otra copia parte con su memoria nueva",
+                "Lambda no permite variables",
+                "Falta un rol de IAM",
+                "CloudWatch la borra"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las permite, pero no duran lo que esperas.",
+                "2": "El rol da permisos, no memoria.",
+                "3": "CloudWatch guarda registros."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué es el arranque en frío?",
+              "explain": "AWS tiene que preparar el entorno antes de correr tu código. Las llamadas siguientes aprovechan esa copia.",
+              "options": [
+                "La demora de preparar una copia nueva",
+                "Un error que corta la función",
+                "El tiempo entre dos llamadas",
+                "Apagar la función de noche para ahorrar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Funciona bien, solo que tarda más.",
+                "2": "Eso puede ser cualquier cosa.",
+                "3": "Sin llamadas ya no se paga cómputo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una función cobra un pedido, y el aviso llegó dos veces. ¿Cómo evitas cobrar doble?",
+              "explain": "Los avisos pueden repetirse. Si guardas cuáles ya cobraste, el segundo no hace nada: la operación es *idempotente*.",
+              "options": [
+                "Anotar el pedido y no cobrarlo otra vez",
+                "Dar más memoria a la función",
+                "Subir el tope de tiempo",
+                "Usar una variable global como marca"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No evita que el aviso se repita.",
+                "2": "Tampoco evita la repetición.",
+                "3": "Otra copia no la vería."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el nombre de la función exportada, si la configuración dice `index.handler`.",
+              "explain": "`index.handler` significa: del archivo `index`, la función `handler`.",
+              "code": "export const ___ = async (event) => {\n  return { statusCode: 200, body: 'ok' };\n};",
+              "answers": [
+                "handler"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿En qué servicio quedan los `console.log` de una función Lambda?",
+              "explain": "Cada función tiene su grupo de registros en CloudWatch Logs.",
+              "answers": [
+                "CloudWatch",
+                "CloudWatch Logs",
+                "Amazon CloudWatch",
+                "Amazon CloudWatch Logs"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "El navegador recibe un error, porque `body` tiene que ser un texto. Arregla la línea.",
+              "explain": "La respuesta web de Lambda lleva el cuerpo como texto. `JSON.stringify` convierte el objeto.",
+              "code": [
+                "export const handler = async () => {",
+                "  const datos = { total: 3 };",
+                "  return { statusCode: 200, body: datos };",
+                "};"
+              ],
+              "answer": 2,
+              "answers": [
+                "return { statusCode: 200, body: JSON.stringify(datos) };",
+                "return { statusCode: 200, body: JSON.stringify(datos) }"
+              ],
+              "lineFeedback": {
+                "1": "El objeto está bien armado."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada trabajo con lo que mejor le queda.",
+              "explain": "La pregunta es cuánto dura, cuán seguido corre y cuánto control necesitas.",
+              "pairs": [
+                [
+                  "achicar una foto cuando llega",
+                  "Lambda"
+                ],
+                [
+                  "una API con tráfico todo el día",
+                  "un contenedor en Fargate"
+                ],
+                [
+                  "un programa que exige su propio kernel",
+                  "EC2"
+                ],
+                [
+                  "guardar las fotos",
+                  "S3"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "datos-y-costos",
+          "title": "Bases y costos",
+          "lesson": "### Bases administradas\n\n- **RDS** es una base relacional (PostgreSQL, MySQL) que AWS instala, parcha y respalda. Con **Multi-AZ** hay una copia lista en otra zona.\n- **DynamoDB** guarda elementos por **clave**: rapidísima y sin servidor, pero hay que saber de antemano cómo vas a preguntar. No hay `join`.\n\nSi dudas, RDS con PostgreSQL. Tú sigues a cargo de las tablas, los índices y las consultas.\n\n### Qué se paga\n\n- **Cómputo**: por el tiempo encendido, se use o no.\n- **Almacenamiento**: por lo guardado, aunque nadie lo mire.\n- **Salida de datos** a internet. La entrada no suele cobrarse.\n\nLo olvidado también cuesta: discos sueltos, bases de prueba, puertas NAT, direcciones IP.\n\n### Vigilar\n\n- **Budgets** avisa cuando pasas de un monto. **Avisa**, no apaga nada.\n- **Cost Explorer** muestra en qué se fue.\n- Las **etiquetas** (`proyecto=tienda`) dicen de quién es cada cosa.\n\n### Que quede escrito\n\nLo que armas a clics nadie lo recuerda. Con **infraestructura como código** (CloudFormation, CDK o Terraform) queda en git: se revisa, se repite y se **borra completo** de una vez.\n\n> Terminaste de practicar: elimina lo que creaste y mira la cuenta al día siguiente.",
+          "demo": {
+            "kind": "table",
+            "code": "gasto del mes, por servicio",
+            "table": {
+              "name": "Cost Explorer",
+              "columns": [
+                "servicio",
+                "uso",
+                "USD"
+              ],
+              "rows": [
+                [
+                  "EC2",
+                  "app",
+                  "15"
+                ],
+                [
+                  "RDS",
+                  "base real",
+                  "28"
+                ],
+                [
+                  "RDS",
+                  "base de prueba",
+                  "28"
+                ],
+                [
+                  "EBS",
+                  "disco suelto",
+                  "8"
+                ],
+                [
+                  "S3",
+                  "fotos",
+                  "2"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "cols": [
+                  0,
+                  2
+                ],
+                "say": "Cost Explorer separa el gasto por servicio. Los montos son de ejemplo."
+              },
+              {
+                "rows": [
+                  0,
+                  1
+                ],
+                "say": "La app y su base son lo esperable."
+              },
+              {
+                "rows": [
+                  2
+                ],
+                "say": "Una base de prueba que nadie usa cuesta lo mismo que la real."
+              },
+              {
+                "rows": [
+                  3
+                ],
+                "say": "Un disco quedó de un servidor que ya no existe."
+              },
+              {
+                "table": {
+                  "name": "Cost Explorer",
+                  "columns": [
+                    "servicio",
+                    "uso",
+                    "USD"
+                  ],
+                  "rows": [
+                    [
+                      "EC2",
+                      "app",
+                      "15"
+                    ],
+                    [
+                      "RDS",
+                      "base real",
+                      "28"
+                    ],
+                    [
+                      "S3",
+                      "fotos",
+                      "2"
+                    ]
+                  ]
+                },
+                "cols": [
+                  2
+                ],
+                "say": "Borras los dos: la cuenta baja de 81 a 45."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Con RDS, ¿qué sigue siendo tarea tuya?",
+              "explain": "AWS cuida el servidor: instala, parcha y respalda. Cómo están hechas las tablas y las consultas es asunto tuyo.",
+              "options": [
+                "Los índices y las consultas",
+                "Instalar PostgreSQL",
+                "Cambiar los discos que fallan",
+                "Aplicar los parches del sistema operativo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Lo instala AWS.",
+                "2": "Lo hace AWS.",
+                "3": "También es de AWS."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu presupuesto de 50 dólares llegó al 100 %. ¿Qué pasa con tus servidores?",
+              "explain": "Budgets avisa. Apagar algo es una acción aparte, que tienes que configurar.",
+              "options": [
+                "Siguen corriendo y cobrando",
+                "Se apagan solos",
+                "AWS los borra",
+                "Pasan a ser gratis hasta fin de mes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No, si no configuraste una acción.",
+                "2": "No borra nada por gasto.",
+                "3": "El gasto sigue sumando."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app necesita cruzar clientes, pedidos y productos de mil formas. ¿Qué base eliges?",
+              "explain": "Las consultas variadas con `join` son lo propio de una base relacional.",
+              "options": [
+                "RDS con PostgreSQL",
+                "DynamoDB",
+                "S3",
+                "CloudFront"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Pide saber de antemano cada pregunta, y no hace `join`.",
+                "2": "Guarda archivos; no es una base.",
+                "3": "Reparte contenido."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: el servicio que te avisa cuando el gasto pasa de un monto es AWS ___.",
+              "explain": "Budgets manda un correo al llegar al porcentaje que elijas.",
+              "answers": [
+                "Budgets",
+                "Budget"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué dirección del tráfico suele cobrarse: la entrada desde internet o la salida? Responde `entrada` o `salida`.",
+              "explain": "Subir datos a AWS no suele pagar; sacarlos a internet, sí. Una CDN ayuda a bajar ese costo.",
+              "answers": [
+                "salida",
+                "la salida"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Terminaste un curso y quieres dejar la cuenta en cero. Ordena.",
+              "explain": "Se mira qué hay, se respalda lo que importa, se elimina y se comprueba al día siguiente.",
+              "lines": [
+                "listar lo creado, en todas las regiones usadas",
+                "copiar a tu máquina lo que quieras guardar",
+                "eliminar los recursos",
+                "revisar el gasto al día siguiente"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada herramienta con su pregunta.",
+              "explain": "Una avisa, otra explica, otra ordena y otra permite repetir.",
+              "pairs": [
+                [
+                  "Budgets",
+                  "¿me avisas si gasto de más?"
+                ],
+                [
+                  "Cost Explorer",
+                  "¿en qué se fue la plata?"
+                ],
+                [
+                  "etiquetas",
+                  "¿de qué proyecto es esto?"
+                ],
+                [
+                  "CloudFormation",
+                  "¿cómo lo armo igual otra vez?"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-correr",
+          "title": "Jefe: Correr una aplicación",
+          "lesson": "### Repaso\n\n- **EC2**: instancias con su AMI, su tipo y su disco EBS. `stop` apaga; `terminate` elimina.\n- **VPC**: tu red. La base y la app van en subredes privadas; el balanceador, en la pública.\n- **Grupo de seguridad**: cerrado de entrada. A la base solo entra el grupo de la app.\n- **Lambda**: corre cuando pasa algo, sin memoria entre llamadas, y un aviso puede repetirse.\n- **RDS** es relacional y administrada; **DynamoDB** busca por clave.\n- **Costos**: cómputo encendido, almacenamiento y salida de datos. Budgets avisa, no apaga.\n- **Infraestructura como código**: se repite y se borra completa.\n\n```text\ninternet -> CloudFront -> balanceador -> app (2 zonas) -> RDS\n                 |\n                 +-> S3 (imágenes)\n```\n\nEs una arquitectura común y suficiente para la mayoría de los sitios. Cada pieza tiene una razón: CloudFront acerca, el balanceador reparte, las dos zonas aguantan una caída y RDS cuida los datos.\n\n> Empieza con menos. Una pieza que nadie necesita también se paga, se actualiza y se rompe.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "grupo de seguridad: todo cerrado",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "subred privada: app y base",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "Lambda: evento → función",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "RDS o DynamoDB",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "Budgets avisa, no apaga",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "Se abre puerto por puerto y se dice desde dónde."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "Desde internet solo se ve el balanceador."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "Sin memoria, y a prueba de repeticiones."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "Muchas preguntas distintas, o una sola muy rápida."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "Lo encendido y olvidado se sigue pagando."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una tienda quiere generar un PDF cada vez que llega un pedido, unas 20 veces al día. ¿Qué usas?",
+              "explain": "Es corto, ocasional y lo dispara un evento: solo pagas esas 20 corridas.",
+              "options": [
+                "Lambda",
+                "Una instancia EC2 encendida todo el día",
+                "RDS",
+                "CloudFront"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Pagarías 24 horas por unos minutos de trabajo.",
+                "2": "Es una base de datos.",
+                "3": "Reparte contenido; no genera PDF."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pieza queda en la subred pública en una arquitectura sana?",
+              "explain": "Es la única que tiene que hablar con internet. La app y la base quedan detrás.",
+              "options": [
+                "El balanceador",
+                "La base de datos",
+                "El disco EBS",
+                "El rol de IAM"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No tiene por qué verse desde internet.",
+                "2": "Un disco se conecta a una instancia.",
+                "3": "Un rol no vive en una subred."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Apagaste una instancia con `stop` hace un mes y sigue llegando un cobro. ¿De qué?",
+              "explain": "Apagada no paga cómputo, pero su disco sigue guardado y se cobra.",
+              "options": [
+                "Del disco EBS",
+                "De la CPU",
+                "De la salida de datos",
+                "De la AMI de Ubuntu"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con la instancia detenida no se cobra.",
+                "2": "Apagada no envía nada.",
+                "3": "No es un cobro mensual por instancia detenida."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: la base acepta conexiones solo de la app, cuyo grupo se llama `grupo-app`.",
+              "explain": "El origen puede ser otro grupo de seguridad: sirve aunque cambien las direcciones.",
+              "code": "entrada  5432  desde ___",
+              "answers": [
+                "grupo-app"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama la opción de RDS que mantiene una copia lista en otra zona?",
+              "explain": "AZ es *Availability Zone*. Si falla la principal, RDS pasa a la copia.",
+              "answers": [
+                "Multi-AZ",
+                "Multi AZ",
+                "MultiAZ"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "La cuenta del mes se disparó. ¿Qué línea del inventario es la más sospechosa?",
+              "explain": "Una base de prueba, grande y sin uso, cobra cada hora que está encendida.",
+              "code": [
+                "EC2  app        t3.micro     en uso",
+                "RDS  tienda     db.t4g.small en uso",
+                "RDS  prueba-ana db.r6g.4xlarge sin conexiones",
+                "S3   fotos      3 GB         en uso"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es chica y atiende la app.",
+                "1": "Es la base real.",
+                "3": "3 GB en S3 cuestan centavos."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el camino de un pedido desde el visitante hasta los datos.",
+              "explain": "Cada paso deja pasar solo lo que le toca al siguiente.",
+              "lines": [
+                "visitante",
+                "CloudFront",
+                "balanceador",
+                "app en una subred privada",
+                "RDS"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada problema con su arreglo.",
+              "explain": "Son los cuatro tropiezos más comunes al empezar.",
+              "pairs": [
+                [
+                  "la web no conecta",
+                  "abrir el 443 en el grupo"
+                ],
+                [
+                  "la función olvida los datos",
+                  "guardarlos en una base"
+                ],
+                [
+                  "una zona se cayó",
+                  "repartir la app en dos zonas"
+                ],
+                [
+                  "nadie sabe cómo se armó",
+                  "infraestructura como código"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -14,7 +14,7 @@ import { INVERNADERO } from '../../src/puzzles/invernadero/puzzles';
 import { DAY_LIST } from '../../src/puzzles/transmisiones/list';
 import { nivel } from '../fixtures/contenido';
 import { expect, test } from '../fixtures/prueba';
-import { App } from '../paginas/App';
+import { andarCamino, App } from '../paginas/App';
 import { medirContraste, type MedidaDeContraste } from '../paginas/contraste';
 import { revisarConAxe, sinScrollHorizontal } from '../paginas/diseno';
 import { Inicio } from '../paginas/Inicio';
@@ -72,6 +72,7 @@ const PUZZLES_NUEVOS = [
 
 /** Un puzzle abierto por su enlace, con su tipo y su título a la vista. */
 async function abrirPuzzle(page: Page, { tipo, kind, puzzle }: (typeof PUZZLES_NUEVOS)[number]): Promise<Puzzles> {
+  await andarCamino(page);
   await new App(page).abrir(`#puzzle-${kind}--${puzzle.id}`);
   await expect(page.getByRole('heading', { level: 1, name: tipo })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: puzzle.title })).toBeVisible();

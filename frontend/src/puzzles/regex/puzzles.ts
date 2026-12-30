@@ -55,6 +55,22 @@ export const REGEX_PUZZLES: RegexPuzzle[] = [
     solution: ['PIP', 'NPM'],
   },
   {
+    id: 'datos-y-formatos',
+    title: 'Datos y formatos',
+    difficulty: 1,
+    focus: 'descartar alternativas de una fila con lo que piden las columnas',
+    rows: [
+      [{ pattern: 'S[QT]L', explain: 'una S, una Q o una T, y una L.' }],
+      [{ pattern: 'CSV|TSV|XML', explain: '«CSV», «TSV» o «XML»: tres formatos de datos en texto.' }],
+    ],
+    cols: [
+      [{ pattern: 'S[CX]', explain: 'una S, y luego una C o una X.' }],
+      [{ pattern: 'QS|TM', explain: '«QS» o «TM».' }],
+      [{ pattern: '.V', explain: 'una letra cualquiera y luego una V.' }],
+    ],
+    solution: ['SQL', 'CSV'],
+  },
+  {
     id: 'repeticiones',
     title: 'Repeticiones',
     difficulty: 2,
@@ -87,6 +103,23 @@ export const REGEX_PUZZLES: RegexPuzzle[] = [
       [{ pattern: 'T[A-F]?K+', explain: 'una T, una letra opcional de la A a la F y una o más K.' }],
     ],
     solution: ['CAT', 'SED', 'AWK'],
+  },
+  {
+    id: 'verbos-de-maquina',
+    title: 'Verbos de máquina',
+    difficulty: 2,
+    focus: 'cuantificadores y rangos que solo calzan cruzando filas y columnas',
+    rows: [
+      [{ pattern: 'L[^AEIU]+', explain: 'una L y luego una o más letras que no son A, E, I ni U (la O sí vale).' }],
+      [{ pattern: 'AD?D+', explain: 'una A, una D opcional y una o más D.' }],
+      [{ pattern: 'P[T-V]+', explain: 'una P y luego una o más letras de la T a la V.' }],
+    ],
+    cols: [
+      [{ pattern: 'L?A+P', explain: 'una L opcional, una o más A y una P.' }],
+      [{ pattern: 'O+[C-E]*U', explain: 'una o más O, cero o más letras de la C a la E, y una U.' }],
+      [{ pattern: 'GD*T+', explain: 'una G, cero o más D y una o más T.' }],
+    ],
+    solution: ['LOG', 'ADD', 'PUT'],
   },
   {
     id: 'dos-pistas-a-la-vez',
@@ -152,5 +185,24 @@ export const REGEX_PUZZLES: RegexPuzzle[] = [
       [{ pattern: 'A[S-Z]N?X+', explain: 'una A, una letra de la S a la Z, una N opcional y una o más X.' }],
     ],
     solution: ['JAVA', 'ARGS', 'JSON', 'AJAX'],
+  },
+  {
+    id: 'pruebas-y-ecos',
+    title: 'Pruebas y ecos',
+    difficulty: 3,
+    focus: 'retrorreferencias que obligan a repetir letras en un tablero de 4×4',
+    rows: [
+      [{ pattern: '(T)[^T]+\\1', explain: 'una T, una o más letras que no son T, y otra vez lo que atrapó el grupo: una T.' }],
+      [{ pattern: '(E|O)C+H?O', explain: 'una E o una O, una o más C, una H opcional y una O.' }],
+      [{ pattern: '[M-O]U(.)\\1', explain: 'una M, N u O, una U, y una misma letra dos veces.' }],
+      [{ pattern: '.(.)T\\1', explain: 'una letra cualquiera, otra que el grupo atrapa, una T y la atrapada otra vez.' }],
+    ],
+    cols: [
+      [{ pattern: 'TE+N*D', explain: 'una T, una o más E, cero o más N y una D.' }],
+      [{ pattern: 'EC?U+A', explain: 'una E, una C opcional, una o más U y una A.' }],
+      [{ pattern: 'S+H?[^AEIOU]T', explain: 'una o más S, una H opcional, una consonante y una T.' }],
+      [{ pattern: '(T|S)OL+A', explain: 'una T o una S, una O, una o más L y una A.' }],
+    ],
+    solution: ['TEST', 'ECHO', 'NULL', 'DATA'],
   },
 ];

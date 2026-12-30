@@ -617,7 +617,7 @@ class BadInputTests(FriendsTestCase):
 
 class QueryTests(FriendsTestCase):
     def test_the_list_reads_only_the_streak_of_each_friend(self):
-        """El progreso de un jugador pesa hasta 512 KB y es suyo: de la base salen solo la racha y los protectores, y la
+        """El progreso de un jugador pesa hasta 640 KB y es suyo: de la base salen solo la racha y los protectores, y la
         lista no hace más consultas con más amigos."""
         self.ana.streak(5)
         for i in range(3):

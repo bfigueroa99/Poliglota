@@ -129,10 +129,14 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   Al acertar en la caja 5 sale del repaso, y queda anotado con el día (`learned`, 60 días): sin eso, fusionar con la
   copia vieja de otro dispositivo lo devolvía para hoy, porque nada lo distinguía de un ejercicio que el otro
   dispositivo tenía y este no. Un error del mismo día o posterior sí lo devuelve.
-  El repaso guarda hasta 2.000 ejercicios (y lo aprendido, otros tantos): crecía con cada nivel hasta que el servidor
+  El repaso guarda hasta 1.900 ejercicios (y lo aprendido, otros tantos): crecía con cada nivel hasta que el servidor
   rechazaba el progreso entero, por el número de entradas o por el tamaño del guardado. Lleno, sale primero lo casi
   aprendido (la caja más alta) y, a igual caja, lo que lleva más tiempo sin repasarse; con un orden fijo, para que
   dos dispositivos suelten lo mismo. `budget.test.ts` revisa que el progreso más grande quepa en un guardado.
+  Era 2.000 hasta el cuarto mundo de Java (#436, Loop 303), que dejó ese progreso 226 bytes sobre los 512 KB
+  de entonces. Con las nueve pistas del 2026-12-30 volvió a pasarse (532.525 bytes) y subió `MAX_BODY_BYTES`, a 640 KB
+  (y `DATA_UPLOAD_MAX_MEMORY_SIZE` a 750), en vez de seguir bajando el repaso: quedan unos 120 KB, unos 500 niveles.
+  El backend se publica antes que la app, o a la vez.
 - **La racha pide aprender**: avanza con un nivel nuevo, mejores estrellas, un repaso o práctica de 5
   ejercicios, o el reto del día; repetir lo dominado no la sostiene y da poca XP. Los protectores de racha se ganan
   (uno cada 7 días, hasta 2), nunca se compran.
@@ -597,10 +601,10 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     emulada, el kit dibuja en un canvas 2D a 12 cuadros por segundo. El titular es un `span` propio, para que React no
     escriba encima de lo que el kit está descifrando. Con movimiento reducido el kit deja una imagen quieta. La CSP no
     cambia (el campo corre en el hilo de la página, sin workers de `blob:`).
-- **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): diez juegos que usan
-  lo aprendido en las pistas de otra forma, ocho puzzles cada uno (doce las Transmisiones y tres el Misterio
-  SQL): el Laberinto Vim, el Crucigrama de regex, las Tuberías de Bash, las Ramas de Git, la Carrera contra el fantasma,
-  el Invernadero, la Fábrica, el Banco de pruebas, las Transmisiones y el Misterio SQL.
+- **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): doce juegos que usan
+  lo aprendido en las pistas de otra forma, de ocho a doce puzzles cada uno: el Laberinto Vim, el Crucigrama de regex, las Tuberías de Bash, las Ramas de Git, la Carrera contra el fantasma,
+  el Invernadero, la Fábrica, el Banco de pruebas, las Transmisiones, el Misterio SQL, Autómatas y Compuertas. Se abren
+  avanzando por las pistas (abajo, «Dentro del camino»).
   - *Un contrato para todos* (`puzzles/types.ts`): cada tipo trae sus puzzles (id, título, dificultad de 1 a 3) y un
     componente que juega uno y avisa con `onSolved({ stars, detail })`. La sección los muestra todos igual: el
     índice, el «Cómo se juega» (el `howTo` del tipo, plegable; abierto la primera vez que se juega ese tipo, y una sola
@@ -608,10 +612,22 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     en un h2) y el aviso de resuelto. Si un tipo deja volver a jugar sin desmontarse (la revancha del fantasma, el
     «Reiniciar» del laberinto), avisa otra vez en cada vuelta; la sección se queda con lo mejor. «Jugar de nuevo»
     remonta el componente con otra `key`.
-  - *Sin bloqueo*: todos los puzzles están abiertos desde el comienzo. Los niveles se abren en orden porque cada uno
-    enseña lo que pide el siguiente; los puzzles no enseñan, practican, y un puzzle que se resiste no debería tapar
-    a los demás. En vez de un candado hay un «recomendado» por tipo, el siguiente sin resolver, que sugiere sin
-    obligar. Tampoco hay vidas ni nada que se pierda al salir («Salir» está siempre arriba, sin preguntar).
+  - *Dentro del camino* (`puzzles/gates.ts`, `core/unlocks.ts`; pedido de Benjamin, 2026-12-30): cada puzzle y cada
+    taller se abre al terminar un nivel que enseña lo que pide. Antes estaban todos abiertos y vivían aparte: nadie los
+    encontraba desde una pista. La llave es una lista de niveles `pista/nivel` y basta **uno**: lo que se practica en
+    cualquier lenguaje (el Invernadero, la Fábrica, el Banco) se abre desde varias pistas. Un nivel saltado con la
+    prueba de un mundo también abre.
+  - *Se calcula, no se guarda*: lo abierto sale de `progress.levels`, así que no hay campo nuevo ni migración, y quien ya
+    avanzó encuentra abierto lo que le toca. Lo que ya se resolvió o se empezó nunca se cierra. Un puzzle no se abre
+    resolviendo otro: uno que se resiste no tapa a los demás. Si las pistas que sirve el backend no traen ninguno de los
+    niveles de la llave, queda abierto, para que un cambio de contenido no encierre nada.
+  - *Dónde se ve*: en el mapa de la pista, una parada después del nivel que los abre; en la lección, qué se abre al
+    terminarla; en el resultado, «Desbloqueaste en el camino»; en los índices, lo cerrado dice con qué nivel se abre y
+    lleva a su pista. Cada juego sigue con su «recomendado», el siguiente abierto sin resolver. Tampoco hay vidas ni nada
+    que se pierda al salir («Salir» está siempre arriba, sin preguntar).
+  - *Un progreso aparte*: los puzzles y los talleres no cuentan en la barra de la pista. El mapa, el inicio y cada índice
+    muestran el suyo: resueltos, estrellas y abiertos. La certificación sigue pidiendo los talleres de su pista, y no se
+    puede trabar: la llave de cada taller es un nivel de esa misma pista (hay una prueba).
   - *XP* (`applyPuzzle` y `puzzleValue` en `core/game.ts`): un puzzle vale 10 × dificultad más 10 por cada estrella
     después de la primera (fácil 10–30, medio 20–40, difícil 30–50), bastante menos que un nivel nuevo, para que no
     reemplace aprender. La primera vez da su valor y mejorar da la diferencia: lo ganado con un puzzle es siempre su
@@ -631,8 +647,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     `React.lazy`: sumaba 28 KB comprimidos (un 20 %) al JavaScript inicial. En el inicial queda solo el catálogo de
     datos (`puzzles/catalog.ts`), que usan los logros, el inicio y la lectura del progreso: crece unos 8 KB.
   - *En la app*: «Puzzles» en la navegación principal (en el teléfono, la barra de abajo pasa a cuatro destinos, con
-    la letra un punto más chica para que quepan en 360 px), una tarjeta en el inicio junto a Práctica y un enlace en
-    Práctica. La mascota acompaña el índice con una frase del día.
+    la letra un punto más chica para que quepan en 360 px), una tarjeta en el inicio junto a Práctica, con la de
+    Talleres al lado, y un enlace en Práctica. La mascota acompaña el índice con una frase del día.
 - **El Invernadero** (`src/puzzles/invernadero/`): programar al bot de la bahía de cultivo de la nave, en **cualquier
   lenguaje**. Benjamin pidió juegos del género de los que se programa un robot que trabaja una grilla, con el proceso
   `replica-*` de skillsf99 y que se pudiera usar cualquier lenguaje. El recon, la arquitectura, el diseño, las pruebas,
@@ -784,7 +800,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     calcula ahí mismo. Que alguien pueda leerla desde el navegador no importa: no hay tabla ni premio fuera de la XP de
     puzzles. Por eso tampoco hay espera después de una respuesta equivocada (el original la usa contra el que adivina):
     aquí cuesta una estrella (3 sin equivocarse, 2 con una o dos, 1 con más).
-  - *La única espera de la sección*: los puzzles están abiertos desde el comienzo, salvo las Transmisiones, que llegan
+  - *La única espera de calendario*: los demás puzzles se abren avanzando; las Transmisiones, además, llegan
     una por día (`opensOn` en `PuzzleDef`, en hora local, como la racha). Es lo que hace volver cada día en el
     original y no castiga a nadie: los días pasados quedan abiertos para siempre (no se cierran en 2027) y no hay
     reloj. Antes de su día la casilla dice cuándo llega y no es un enlace; «Recomendado» y «Siguiente puzzle» se saltan
@@ -909,7 +925,15 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   no es un lenguaje. En el camino va al final de «Programar»: supone la terminal (el primer mundo de Bash) y leer un
   poco de Python, y queda antes de Ingeniería de software, cuyo nivel de Git en equipo pasa a ser un repaso. Cuatro
   mundos (primeros commits, ramas, deshacer y trabajo en equipo) con el ejemplo de Docker y Kubernetes: el repositorio
-  `recetas`, que Ana empieza en su computador y en el último mundo sube a GitHub, donde se le suma Bruno.
+  `recetas`, que Ana empieza en su computador y en el cuarto mundo sube a GitHub, donde se le suma Bruno.
+  - *Un quinto mundo, «Investigar la historia»* (#437, Loop 302): buscar en la historia (`git log -S`, `-G`, `--grep`,
+    `-p` y `git blame`), encontrar con `git bisect` el commit que rompió `test.py`, y traer un solo commit con
+    `git cherry-pick` (`-x`, rangos, conflictos y `-m` para una fusión). El mismo `recetas`, con una historia armada
+    con fechas fijas: un descuento que pasa de `0.1` a `10` es el error que busca `bisect`. Quedan fuera los hooks, los
+    submódulos, los worktrees, las etiquetas anotadas con `git describe` y `cherry-pick` en el puzzle Ramas de Git.
+    Cosas que no se adivinan y que el mundo cuenta así: `-S PUERTO` no lista el commit que cambió `8000` por `5000`
+    (la cuenta no cambia, `-G` sí lo lista); `git bisect run` termina en el último commit que probó, que puede ser
+    uno bueno, no en el primero malo; y `cherry-pick` conserva el autor y cambia quien hace el commit.
   - *Los comandos de hoy*: `git switch` y `git restore` primero. `git checkout` y `git reset HEAD <archivo>` se
     nombran una vez, como la forma antigua que sigue funcionando, y se aceptan en las respuestas donde hacen lo mismo.
   - *Mayúsculas donde Git las distingue*: las respuestas escritas no las miran, salvo en los ejercicios donde cambian
@@ -1031,16 +1055,20 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 - Del recon de freeCodeCamp (`docs/replica/freecodecamp/parity.md`): más talleres (Go y Rust), que piden correr esos
   lenguajes en el navegador.
 - Del recon de los sitios de práctica (`docs/replica/retos/parity.md`): diseños para replicar en HTML y CSS.
-- Más ejercicios `match` (emparejar, #439): por ahora, uno por nivel en el primer mundo de Git; llevarlos a las pistas de
-  prosa y de herramientas es #440.
+- Más ejercicios `match` (emparejar, #439): hay uno por nivel en el primer mundo de Git y uno por mundo en los demás
+  mundos de Git, en Docker, Kubernetes, Ética y profesión, IHC y Teoría de la computación (#440), en un nivel que no es
+  el jefe. Las pistas de lenguajes no los llevan: ahí el `fix` y el `bug` cumplen mejor. Lo abierto es sumar más de uno
+  por mundo.
 - Más ejercicios `fix` (arreglar el error escribiendo la línea corregida, #311, #312 y #410): hay uno por mundo en Python,
-  JavaScript, TypeScript, Go, Rust, C, SQL, Bash y React, en cada nivel de Java y de C++, y en Algoritmos, Matemáticas, Aprendizaje
-  automático, Seguridad, Compiladores, Sistemas operativos, Sistemas distribuidos, Sistemas embebidos, Arquitectura,
-  Bases de datos, Redes, Nube y DevOps, Desarrollo web, Computación gráfica e Ingeniería de software. Las pistas de
-  prosa (Ética y profesión, IHC y Teoría de la computación) no los llevan: no tienen código que corregir. Lo abierto
-  es sumar más de uno por mundo.
+  JavaScript, TypeScript, Go, Rust, C, SQL, Bash y React, en cada nivel de Java, de C++ y de Kotlin, y en Algoritmos,
+  Matemáticas, Aprendizaje automático, Seguridad, Compiladores, Sistemas operativos, Sistemas distribuidos, Sistemas
+  embebidos, Arquitectura, Bases de datos, Redes, Nube y DevOps, Desarrollo web, Computación gráfica e Ingeniería de
+  software. Las pistas de prosa (Ética y profesión, IHC y Teoría de la computación) no los llevan: no tienen código
+  que corregir. Lo abierto es sumar más de uno por mundo.
 - Más retroalimentación por opción equivocada en el contenido (el formato ya existe: `feedback`).
-- Más pistas (Haskell, Kotlin…), más mundos en las que tienen tres y los siguientes de C++ (plantillas, la STL a fondo y
-  concurrencia).
+- Más pistas (Haskell…), más mundos en las que tienen tres, los de Java después del cuarto (#436: hilos y concurrencia;
+  en streams, `flatMap`, `reduce` y los `Collectors` más allá de `groupingBy`), los siguientes de C++ (la concurrencia,
+  y la STL más allá de `map`, `sort`, `count_if` y `find_if`: `std::set`, los rangos de C++20) y los de Kotlin, que
+  tiene dos (De Java a Kotlin, y Clases y colecciones): interfaces y `sealed class`, mapas y conjuntos, `let` y `apply`.
 - La vista 3D: medir el recorrido en GPUs de verdad (integradas y de teléfono) con `capturar.mjs` de la skill
   `mundo-procedural`, y pensar si las Tuberías de Bash o las Transmisiones tienen un mundo que mostrar.

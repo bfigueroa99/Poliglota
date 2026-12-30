@@ -1745,7 +1745,8 @@ html:has(.topbar) {
 }
 
 .dojo-card .track-badge,
-.puzzles-card .track-badge {
+.puzzles-card .track-badge,
+.workshops-card .track-badge {
   width: 38px;
   height: 38px;
   font-size: var(--text-xl);
@@ -2053,6 +2054,108 @@ a.path-link:hover {
 /* Bloqueado: se apaga el nombre, no el nodo (opaco, tapa el trazo que pasa por detrás; ya va en gris y punteado). */
 .path-link.locked .node-label {
   opacity: 0.65;
+}
+
+/* La parada de puzzles y talleres, después del nivel que los abre: un nodo más chico y cuadrado, porque no es un nivel, y
+   sus juegos como etiquetas. */
+.games-stop {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 6px 14px 6px 14px;
+}
+
+.node.games {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+
+.node.games.open {
+  border-color: var(--special);
+  color: var(--special-text);
+}
+
+.games-body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.games-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.games-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 3px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  position: relative;
+}
+
+a.games-chip:hover {
+  border-color: var(--special);
+  background: var(--special-soft);
+}
+
+.games-chip.is-done .glyph {
+  color: var(--good-text);
+}
+
+.games-chip.is-locked {
+  border-style: dashed;
+  border-color: var(--border);
+  color: var(--muted);
+}
+
+.games-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (pointer: coarse) {
+  .games-chip {
+    min-height: 44px;
+  }
+}
+
+.new-unlocks {
+  margin-top: 14px;
+  text-align: left;
+}
+
+.track-games {
+  margin-top: 10px;
+}
+
+/* El recuento es una frase, no solo un número: si no cabe junto a la barra, baja de renglón y se parte. */
+.track-games .track-progress {
+  flex-wrap: wrap;
+}
+
+.track-games .track-progress > .progress {
+  flex: 1 1 8rem;
+}
+
+.track-games .track-progress > .muted {
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 /* «¡Aquí!» va junto al nombre del nivel, en el mismo renglón: encima del nodo tapaba al de arriba. Es la marca

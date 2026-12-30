@@ -1,0 +1,1534 @@
+{
+  "id": "nextjs",
+  "name": "Next.js",
+  "glyph": "Nx",
+  "color": "#525f73",
+  "tagline": "React con servidor: rutas por carpetas, datos en el servidor, formularios y caché.",
+  "syntax": "typescript",
+  "area": "languages",
+  "worlds": [
+    {
+      "id": "rutas",
+      "title": "Rutas y componentes",
+      "description": "Cómo se arma un sitio con carpetas y qué corre en cada lado.",
+      "levels": [
+        {
+          "id": "rutas-por-carpetas",
+          "title": "Rutas por carpetas",
+          "lesson": "### Una carpeta, una dirección\n\nNext.js es un *framework* sobre React: agrega servidor, rutas y empaquetado. `npx create-next-app@latest` crea un proyecto y `npm run dev` lo corre.\n\nEn la carpeta `app`, cada carpeta es un trozo de la dirección, y su `page.tsx` es lo que se ve:\n\n```text\napp/page.tsx              /\napp/precios/page.tsx      /precios\napp/blog/[slug]/page.tsx  /blog/lo-que-sea\n```\n\nSin `page.tsx`, una carpeta no es una página: puedes guardar ahí otros archivos.\n\n### Un trozo variable\n\n`[slug]` entre corchetes acepta cualquier valor. Llega en `params`, que es una **promesa**:\n\n```tsx\nexport default async function Page({\n  params,\n}: {\n  params: Promise<{ slug: string }>;\n}) {\n  const { slug } = await params;\n  return <h1>{slug}</h1>;\n}\n```\n\n### Lo que se repite\n\n`layout.tsx` envuelve a las páginas de su carpeta y de las de adentro: el menú va ahí. Al navegar no se vuelve a crear. El de `app/` es obligatorio y lleva `<html>` y `<body>`.\n\n### Navegar\n\n`<Link href=\"/precios\">`, de `next/link`, cambia de página sin recargarla entera.\n\n> Exporta la página con `export default`: así la encuentra Next.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "a",
+                "label": "app/",
+                "x": 1.2,
+                "y": 0,
+                "w": 1.6
+              },
+              {
+                "id": "p",
+                "label": "page.tsx",
+                "x": 0,
+                "y": 1.6,
+                "w": 1.3
+              },
+              {
+                "id": "l",
+                "label": "layout.tsx",
+                "x": 1.35,
+                "y": 1.6,
+                "w": 1.3
+              },
+              {
+                "id": "b",
+                "label": "blog/[slug]/",
+                "x": 2.7,
+                "y": 1.6,
+                "w": 1.3
+              },
+              {
+                "id": "bp",
+                "label": "page.tsx",
+                "x": 2.7,
+                "y": 3,
+                "w": 1.3
+              },
+              {
+                "id": "u",
+                "label": "/",
+                "x": 0,
+                "y": 4.6,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "edges": [
+              {
+                "from": "a",
+                "to": "p"
+              },
+              {
+                "from": "a",
+                "to": "l"
+              },
+              {
+                "from": "a",
+                "to": "b"
+              },
+              {
+                "from": "b",
+                "to": "bp"
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "u": "/"
+                },
+                "on": [
+                  "p"
+                ],
+                "say": "`app/page.tsx` es la portada."
+              },
+              {
+                "on": [
+                  "l"
+                ],
+                "say": "`layout.tsx` la envuelve, junto con todas las demás."
+              },
+              {
+                "set": {
+                  "u": "/blog/pan-de-masa-madre"
+                },
+                "on": [
+                  "b",
+                  "bp"
+                ],
+                "say": "`blog/[slug]` acepta cualquier valor en ese trozo."
+              },
+              {
+                "on": [
+                  "bp"
+                ],
+                "good": [
+                  "u"
+                ],
+                "say": "`await params` da `{ slug: 'pan-de-masa-madre' }`."
+              },
+              {
+                "set": {
+                  "u": "/blog → 404: blog/ no tiene page.tsx"
+                },
+                "bad": [
+                  "u"
+                ],
+                "say": "Una dirección sin carpeta da un 404."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué archivo hace que exista la página `/contacto`?",
+              "explain": "La carpeta da la dirección y `page.tsx`, el contenido.",
+              "options": [
+                "app/contacto/page.tsx",
+                "app/contacto.tsx",
+                "pages/contacto/layout.tsx",
+                "app/contacto/index.html"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En `app`, la dirección la da una carpeta.",
+                "2": "Un `layout` envuelve páginas, pero no es una.",
+                "3": "Next busca un archivo `page`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Dónde pones un menú que tiene que verse en todo el sitio?",
+              "explain": "El layout de la raíz envuelve a todas las páginas, y no se vuelve a crear al navegar.",
+              "options": [
+                "En app/layout.tsx",
+                "En cada page.tsx",
+                "En app/page.tsx",
+                "En next.config.ts"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Funciona, pero lo repites y se rearma en cada página.",
+                "2": "Se vería solo en la portada.",
+                "3": "Ahí va la configuración, no lo que se ve."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué valor tiene `slug` en `/blog/hola`, con `app/blog/[slug]/page.tsx`?",
+              "explain": "El nombre entre corchetes guarda ese trozo de la dirección.",
+              "options": [
+                "'hola'",
+                "'/blog/hola'",
+                "'[slug]'",
+                "undefined"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Solo guarda su trozo, no la ruta completa.",
+                "2": "Los corchetes son del nombre de la carpeta.",
+                "3": "La carpeta acepta cualquier valor."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para leer el `slug`.",
+              "explain": "`params` es una promesa: hay que esperarla antes de leer.",
+              "code": "const { slug } = ___;",
+              "answers": [
+                "await params"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué dirección atiende `app/tienda/ofertas/page.tsx`? Escríbela desde la barra inicial.",
+              "explain": "Cada carpeta dentro de `app` es un trozo de la dirección.",
+              "answers": [
+                "/tienda/ofertas",
+                "/tienda/ofertas/"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "La página da un error porque `slug` sale `undefined`. Arregla la línea.",
+              "explain": "`params` es una promesa. Sin `await`, sacas `slug` de la promesa y no del resultado.",
+              "code": [
+                "export default async function Page({ params }: Props) {",
+                "  const { slug } = params;",
+                "  return <h1>{slug}</h1>;",
+                "}"
+              ],
+              "answer": 1,
+              "answers": [
+                "const { slug } = await params;",
+                "const slug = (await params).slug;"
+              ],
+              "lineFeedback": {
+                "0": "La función ya es `async`: puede usar `await`.",
+                "2": "Muestra lo que recibe."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada archivo con lo que hace.",
+              "explain": "Next reconoce estos archivos por su nombre.",
+              "pairs": [
+                [
+                  "page.tsx",
+                  "lo que se ve en esa dirección"
+                ],
+                [
+                  "layout.tsx",
+                  "lo que envuelve a varias páginas"
+                ],
+                [
+                  "not-found.tsx",
+                  "lo que se ve en un 404"
+                ],
+                [
+                  "loading.tsx",
+                  "lo que se ve mientras carga"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "servidor-y-cliente",
+          "title": "Servidor y cliente",
+          "lesson": "### Por omisión, en el servidor\n\nEn `app`, un componente es de **servidor** si no dices otra cosa. Corre allá y al navegador le llega el resultado, sin su código. Por eso puede:\n\n- ser `async` y consultar la base directo;\n- usar claves secretas;\n- importar paquetes pesados sin que el visitante los baje.\n\n### Cuando hay que reaccionar\n\nLo que necesita `useState`, `useEffect`, `onClick` o el navegador es un componente de **cliente**. Se marca en la primera línea del archivo:\n\n```tsx\n'use client';\n\nimport { useState } from 'react';\n\nexport function Contador() {\n  const [n, setN] = useState(0);\n  return <button onClick={() => setN(n + 1)}>{n}</button>;\n}\n```\n\nTambién se dibuja una vez en el servidor, para mandar el HTML listo. Después el navegador le conecta los eventos: eso es **hidratar**.\n\n### Juntarlos\n\nUna página de servidor puede usar un `<Contador />`. Lo que le pasa como *prop* viaja al navegador, así que tiene que poder enviarse: textos, números, listas y objetos simples. Una función común, no.\n\n`'use client'` marca una frontera: lo que ese archivo importa también va al navegador.\n\n> Pon `'use client'` lo más abajo que puedas: en el botón, no en la página entera.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "p",
+                "label": "page.tsx (servidor)",
+                "x": 0,
+                "y": 0.3,
+                "w": 2.2
+              },
+              {
+                "id": "db",
+                "label": "base de datos",
+                "x": 2.7,
+                "y": 0.3,
+                "w": 1.3
+              },
+              {
+                "id": "c",
+                "label": "Contador",
+                "x": 0,
+                "y": 2,
+                "w": 1.6
+              },
+              {
+                "id": "f",
+                "label": "'use client'",
+                "x": 1.8,
+                "y": 2,
+                "shape": "tag",
+                "w": 1.4
+              },
+              {
+                "id": "n",
+                "label": "navegador",
+                "x": 1.1,
+                "y": 3.8,
+                "w": 1.8
+              }
+            ],
+            "edges": [
+              {
+                "from": "p",
+                "to": "c"
+              },
+              {
+                "from": "c",
+                "to": "n",
+                "id": "h",
+                "dashed": true,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "p"
+                ],
+                "send": [
+                  {
+                    "from": "p",
+                    "to": "db",
+                    "label": "select"
+                  }
+                ],
+                "say": "La página corre en el servidor: puede ser `async` y pedir datos."
+              },
+              {
+                "good": [
+                  "p"
+                ],
+                "send": [
+                  {
+                    "from": "db",
+                    "to": "p",
+                    "label": "filas"
+                  }
+                ],
+                "say": "Los datos vuelven sin pasar por el navegador."
+              },
+              {
+                "on": [
+                  "c",
+                  "f"
+                ],
+                "say": "`Contador` usa `useState`: su archivo empieza con `'use client'`."
+              },
+              {
+                "on": [
+                  "n"
+                ],
+                "send": [
+                  {
+                    "from": "p",
+                    "to": "n",
+                    "label": "HTML"
+                  }
+                ],
+                "say": "Al navegador llega el HTML ya armado, y solo el código de `Contador`."
+              },
+              {
+                "show": [
+                  "h"
+                ],
+                "good": [
+                  "c",
+                  "n"
+                ],
+                "say": "El navegador le conecta los eventos: ya responde a los clics."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un componente usa `useState` y Next se queja de que corre en el servidor. ¿Qué falta?",
+              "explain": "El estado vive en el navegador. `'use client'`, en la primera línea, lo hace un componente de cliente.",
+              "options": [
+                "'use client' en la primera línea",
+                "'use server' en la primera línea",
+                "Hacerlo async",
+                "Moverlo a layout.tsx"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso marca funciones que corren en el servidor.",
+                "2": "Un componente de cliente no puede ser `async`.",
+                "3": "Un layout también es de servidor por omisión."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué ventaja tiene consultar la base desde un componente de servidor?",
+              "explain": "La consulta y la clave se quedan en el servidor, y no hay que crear una API solo para eso.",
+              "options": [
+                "La clave nunca llega al navegador",
+                "La página funciona sin conexión",
+                "Puede usar onClick",
+                "Se actualiza sola cada segundo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin conexión no llega nada del servidor.",
+                "2": "Eso es justo lo que no puede.",
+                "3": "Corre cuando se arma la página."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Desde una página de servidor, ¿qué **no** puedes pasarle a un componente de cliente?",
+              "explain": "Las props viajan por la red. Una función común no se puede enviar; una *server action*, sí.",
+              "options": [
+                "Una función común",
+                "Un texto",
+                "Una lista de números",
+                "Un objeto con nombre y precio"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Viaja sin problema.",
+                "2": "También se puede enviar.",
+                "3": "Si es un objeto simple, viaja."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la primera línea del archivo.",
+              "explain": "La directiva va antes de los `import`, entre comillas.",
+              "code": "___\n\nimport { useState } from 'react';",
+              "answers": [
+                "'use client'",
+                "\"use client\"",
+                "'use client';",
+                "\"use client\";"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama el paso en que el navegador le conecta los eventos al HTML que llegó del servidor? (un verbo)",
+              "explain": "*Hydrate*: el HTML ya se veía; al hidratarlo, responde.",
+              "hint": "Tiene que ver con el agua.",
+              "answers": [
+                "hidratar",
+                "hydrate",
+                "hidratarlo"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta página falla. ¿Qué línea no puede ir en un componente de servidor?",
+              "explain": "`onClick` necesita el navegador. Ese botón va en su propio archivo con `'use client'`.",
+              "code": [
+                "export default async function Page() {",
+                "  const panes = await leerPanes();",
+                "  return (",
+                "    <main>",
+                "      <h1>{panes.length} panes</h1>",
+                "      <button onClick={() => alert('hola')}>Saludar</button>",
+                "    </main>",
+                "  );",
+                "}"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "1": "Un componente de servidor puede esperar datos.",
+                "4": "Mostrar un dato no necesita el navegador."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El láser se apaga con un botón que cuenta los clics con `useState`. ¿Qué va en la primera línea del archivo?",
+              "explain": "Con estado y clics, el componente es de cliente.",
+              "scene": "laser",
+              "code": "___;\n\nexport function Apagar() {\n  const [n, setN] = useState(0);\n  return <button onClick={() => setN(n + 1)}>Apagar</button>;\n}",
+              "options": [
+                "'use client'",
+                "'use server'",
+                "'use strict'",
+                "'use cache'"
+              ],
+              "answer": 0,
+              "outputs": [
+                "el botón responde: láser apagado",
+                "error: useState no va en el servidor",
+                "error: useState no va en el servidor",
+                "error: useState no va en el servidor"
+              ],
+              "feedback": {
+                "1": "`'use server'` marca acciones, no componentes.",
+                "2": "Es el modo estricto de JavaScript: no cambia dónde corre.",
+                "3": "Guarda el resultado en caché, en el servidor."
+              }
+            }
+          ]
+        },
+        {
+          "id": "estados-de-la-pagina",
+          "title": "Cargando, error y título",
+          "lesson": "### Mientras llega\n\nSi una parte tarda, el resto no tiene por qué esperar. `<Suspense>` muestra algo provisorio y lo reemplaza cuando está:\n\n```tsx\nimport { Suspense } from 'react';\n\nexport default function Page() {\n  return (\n    <main>\n      <h1>Panadería Sol</h1>\n      <Suspense fallback={<p>Cargando panes…</p>}>\n        <Panes />\n      </Suspense>\n    </main>\n  );\n}\n```\n\n`Panes` es un componente de servidor `async`. El título sale enseguida y los panes llegan después, en la misma respuesta. Un archivo `loading.tsx` hace lo mismo para la página entera.\n\n### Cuando falla\n\n- `error.tsx` se muestra si algo lanza un error en esa carpeta. Es de cliente, porque ofrece reintentar.\n- `notFound()`, de `next/navigation`, corta y muestra `not-found.tsx`.\n\n```tsx\nconst pan = await buscarPan(slug);\nif (!pan) notFound();\n```\n\n### El título de la pestaña\n\n```tsx\nexport const metadata = { title: 'Panadería Sol' };\n```\n\nSi depende de los datos, exporta una función `generateMetadata`.\n\n### Imágenes\n\n`<Image>`, de `next/image`, ajusta el tamaño a cada pantalla y le reserva su lugar.\n\n> Un `<Suspense>` por cada parte lenta: así una sola no detiene a las demás.",
+          "demo": {
+            "kind": "code",
+            "code": "<h1>Panadería Sol</h1>\n<Suspense fallback={<p>Cargando…</p>}>\n  <Panes />\n</Suspense>\n<footer>Abierto</footer>",
+            "steps": [
+              {
+                "line": 1,
+                "out": "Panadería Sol",
+                "say": "El título no depende de nada: sale enseguida."
+              },
+              {
+                "line": 2,
+                "hi": "<p>Cargando…</p>",
+                "out": "Cargando…",
+                "say": "`Panes` consulta la base y tarda: se ve el `fallback`."
+              },
+              {
+                "line": 5,
+                "out": "Abierto",
+                "say": "El pie tampoco espera."
+              },
+              {
+                "line": 3,
+                "out": "Marraqueta, Hallulla",
+                "say": "Llegan los panes, en la misma respuesta, y ocupan el lugar del aviso."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una página muestra el título y una lista que tarda 3 segundos. ¿Cómo haces que el título no espere?",
+              "explain": "`<Suspense>` separa la parte lenta: lo demás se envía de inmediato.",
+              "options": [
+                "Envolver la lista en Suspense",
+                "Poner 'use client' en la página",
+                "Mover el título a la lista",
+                "Usar notFound()"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cambia dónde corre, no cuánto tarda la consulta.",
+                "2": "Entonces esperaría también.",
+                "3": "Muestra un 404."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Alguien abre `/blog/no-existe`. ¿Qué llamas al no encontrar la entrada?",
+              "explain": "`notFound()` corta el componente, muestra `not-found.tsx` y la página no se guarda en los buscadores.",
+              "options": [
+                "notFound()",
+                "return null",
+                "throw new Error('404')",
+                "console.log(404)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Dejaría una página en blanco, como si existiera.",
+                "2": "Mostraría `error.tsx`, como si algo hubiera fallado.",
+                "3": "Solo lo escribe en la terminal."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué `error.tsx` es un componente de cliente?",
+              "explain": "Ofrece un botón para reintentar y reacciona a errores que ocurren en el navegador.",
+              "options": [
+                "Porque reacciona en el navegador",
+                "Porque los errores solo ocurren en el navegador",
+                "Porque necesita consultar la base",
+                "Porque es más liviano"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "También ocurren en el servidor.",
+                "2": "Un componente de cliente no puede.",
+                "3": "Pesa más: su código viaja al navegador."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa lo que se ve mientras `Panes` carga.",
+              "explain": "`fallback` es lo provisorio.",
+              "code": "<Suspense ___={<p>Cargando…</p>}>\n  <Panes />\n</Suspense>",
+              "answers": [
+                "fallback"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para ponerle título a la pestaña.",
+              "explain": "Next lee la constante `metadata` que exporta la página o el layout, y arma el `<head>`.",
+              "code": "export const ___ = { title: 'Precios' };",
+              "answers": [
+                "metadata"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena una página que muestra una entrada, o un 404 si no existe.",
+              "explain": "Primero se espera `params`, después se busca, se corta si no está y recién ahí se muestra.",
+              "lines": [
+                "const { slug } = await params;",
+                "const entrada = await buscar(slug);",
+                "if (!entrada) notFound();",
+                "return <h1>{entrada.titulo}</h1>;"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El título tarda lo mismo que la lista, a pesar del `Suspense`. ¿Qué línea lo detiene?",
+              "explain": "La página espera los datos **antes** de devolver nada. El `await` tiene que estar dentro de `Panes`.",
+              "code": [
+                "export default async function Page() {",
+                "  const panes = await leerPanes();",
+                "  return (",
+                "    <Suspense fallback={<p>Cargando…</p>}>",
+                "      <Panes lista={panes} />",
+                "    </Suspense>",
+                "  );",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "3": "El `fallback` está bien, pero cuando se llega aquí ya no hay nada que esperar.",
+                "4": "`Panes` recibe la lista ya lista: por eso no espera."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-rutas",
+          "title": "Jefe: Rutas y componentes",
+          "lesson": "### Repaso\n\n- Una carpeta en `app` es un trozo de la dirección, y su `page.tsx`, la página. `[slug]` acepta cualquier valor.\n- `params` es una promesa: `const { slug } = await params`.\n- `layout.tsx` envuelve; el de la raíz es obligatorio.\n- Los componentes son de **servidor** si no dices otra cosa: pueden ser `async` y leer la base.\n- `'use client'` para estado, eventos y navegador, lo más abajo posible.\n- `<Suspense fallback>` deja salir lo rápido primero.\n- `notFound()` muestra el 404 y `error.tsx`, los fallos.\n\n```tsx\nimport Link from 'next/link';\n\nexport default async function Page() {\n  const panes = await leerPanes();\n  return (\n    <ul>\n      {panes.map((p) => (\n        <li key={p.slug}>\n          <Link href={`/panes/${p.slug}`}>{p.nombre}</Link>\n        </li>\n      ))}\n    </ul>\n  );\n}\n```\n\nNi estado, ni efectos, ni una API intermedia: la página pide los datos y los muestra. Nada de este archivo viaja como JavaScript al navegador; llega el HTML.\n\n> Si te descubres escribiendo `useEffect` para cargar datos, pregúntate si ese componente no puede ser de servidor.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "app/blog/[slug]/page.tsx",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "layout.tsx",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "servidor por omisión",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "'use client'",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "<Suspense> · notFound()",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "La carpeta es la dirección; `[slug]`, el trozo variable."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "Envuelve a las páginas y se queda al navegar."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "Lee datos y secretos, y no manda su código."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "Solo donde hay estado o eventos."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "Lo lento aparte, y un 404 de verdad."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Pones `'use client'` en `app/page.tsx` por un solo botón. ¿Qué pierdes?",
+              "explain": "Todo lo que la página importa pasa al navegador, y ya no puede ser `async` ni leer la base.",
+              "options": [
+                "Toda la página viaja al navegador",
+                "Nada: es solo una marca",
+                "La dirección de la página",
+                "El título de la pestaña y nada más"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cambia dónde corre todo ese archivo.",
+                "2": "La dirección la da la carpeta.",
+                "3": "Pierde más: no puede exportar `metadata`, ni ser `async`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué diferencia hay entre `<a href>` y `<Link href>` dentro de tu sitio?",
+              "explain": "`<Link>` cambia de página sin recargar todo y adelanta la carga de los destinos a la vista.",
+              "options": [
+                "Link no recarga la página completa",
+                "Link solo sirve para sitios externos",
+                "a no funciona en Next",
+                "Ninguna"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es al revés: rinde dentro del tuyo.",
+                "2": "Funciona, pero recarga todo.",
+                "3": "La navegación es distinta."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`app/blog/` tiene solo `lista.tsx`. ¿Qué responde `/blog`?",
+              "explain": "Sin `page.tsx`, la carpeta no es una página.",
+              "options": [
+                "Un 404",
+                "Lo que exporte lista.tsx",
+                "La portada del sitio",
+                "Una página en blanco"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Next solo mira los nombres que reconoce.",
+                "2": "No redirige.",
+                "3": "No hay página que mostrar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el nombre de la carpeta para atender `/panes/lo-que-sea`, con el valor en `slug`.",
+              "explain": "Los corchetes hacen variable ese trozo.",
+              "code": "app/panes/___/page.tsx",
+              "answers": [
+                "[slug]"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué función de `next/navigation` muestra la página de 404?",
+              "explain": "Corta el componente ahí mismo: no hace falta `return`.",
+              "answers": [
+                "notFound",
+                "notFound()"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Next se queja de este archivo: un componente de cliente no puede ser `async`. Aquí no hay estado ni eventos. ¿Qué línea sobra?",
+              "explain": "Sin estado ni eventos no hace falta `'use client'`. Sin esa línea es un componente de servidor, y puede ser `async`.",
+              "code": [
+                "'use client';",
+                "export async function Panes() {",
+                "  const panes = await leerPanes();",
+                "  return <p>{panes.length}</p>;",
+                "}"
+              ],
+              "answer": 0,
+              "lineFeedback": {
+                "1": "`async` está bien en un componente de servidor.",
+                "2": "Leer los datos aquí es lo que se busca.",
+                "3": "Mostrar un número no necesita el navegador."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena un componente de cliente que cuenta clics.",
+              "explain": "La directiva va primero; el estado, antes de usarlo.",
+              "lines": [
+                "'use client';",
+                "import { useState } from 'react';",
+                "export function Contador() {",
+                "  const [n, setN] = useState(0);",
+                "  return <button onClick={() => setN(n + 1)}>{n}</button>;",
+                "}"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada necesidad con lo que se usa.",
+              "explain": "Lo que reacciona va en el cliente; lo demás, en el servidor.",
+              "pairs": [
+                [
+                  "leer la base",
+                  "un componente de servidor"
+                ],
+                [
+                  "responder a un clic",
+                  "un componente de cliente"
+                ],
+                [
+                  "un menú en todo el sitio",
+                  "layout.tsx"
+                ],
+                [
+                  "un aviso de carga",
+                  "Suspense"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "datos",
+      "title": "Datos",
+      "description": "Guardar, recordar y publicar.",
+      "levels": [
+        {
+          "id": "server-actions",
+          "title": "Formularios y acciones",
+          "lesson": "### Una función que corre allá\n\nUna **server action** es una función `async` que corre en el servidor y que puedes llamar desde un formulario, sin escribir una API:\n\n```tsx\n// app/acciones.ts\n'use server';\n\nimport { revalidatePath } from 'next/cache';\n\nexport async function crearPan(datos: FormData) {\n  await exigirAdmin();\n  const nombre = String(datos.get('nombre') ?? '').trim();\n  if (!nombre) return;\n  await guardarPan(nombre);\n  revalidatePath('/panes');\n}\n```\n\n```tsx\n<form action={crearPan}>\n  <input name=\"nombre\" required />\n  <button>Agregar</button>\n</form>\n```\n\n- `exigirAdmin` es una función tuya, que lanza un error si quien llama no puede.\n- `'use server'` arriba del archivo marca **todas** sus funciones exportadas.\n- `FormData` trae los campos por su `name`.\n- `revalidatePath` avisa que esa página cambió, para que se rearme con el dato nuevo.\n\n### Es una puerta pública\n\nAunque el botón esté escondido, cualquiera puede llamar a la acción con un POST. **Adentro** de cada una se comprueba quién es, si puede y si el dato es válido.\n\n### ¿Y las API?\n\n`app/api/panes/route.ts` exporta funciones llamadas `GET` o `POST`. Úsalas cuando llama alguien que no es tu página: otra app o un aviso de pagos.\n\n> El formulario funciona aunque el JavaScript todavía no haya cargado.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "f",
+                "label": "form action={crearPan}",
+                "x": 0,
+                "y": 0.3,
+                "w": 2
+              },
+              {
+                "id": "a",
+                "label": "crearPan ('use server')",
+                "x": 1.6,
+                "y": 1.9,
+                "w": 2.4
+              },
+              {
+                "id": "db",
+                "label": "base de datos",
+                "x": 0,
+                "y": 3.5,
+                "w": 1.6
+              },
+              {
+                "id": "p",
+                "label": "/panes",
+                "x": 2.4,
+                "y": 3.5,
+                "w": 1.6
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "f"
+                ],
+                "say": "Alguien escribe «Marraqueta» y aprieta Agregar."
+              },
+              {
+                "on": [
+                  "a"
+                ],
+                "send": [
+                  {
+                    "from": "f",
+                    "to": "a",
+                    "label": "FormData"
+                  }
+                ],
+                "say": "El navegador hace un POST: la función corre en el servidor."
+              },
+              {
+                "good": [
+                  "a"
+                ],
+                "say": "La acción comprueba quién es y revisa el nombre."
+              },
+              {
+                "on": [
+                  "db"
+                ],
+                "send": [
+                  {
+                    "from": "a",
+                    "to": "db",
+                    "label": "insert"
+                  }
+                ],
+                "say": "Guarda el pan."
+              },
+              {
+                "good": [
+                  "p"
+                ],
+                "send": [
+                  {
+                    "from": "a",
+                    "to": "p",
+                    "label": "cambió"
+                  }
+                ],
+                "say": "`revalidatePath('/panes')`: la lista se rearma con el pan nuevo."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Escondiste el botón «Borrar» a quien no es administrador. ¿Es suficiente?",
+              "explain": "La acción se puede llamar con un POST directo. Quien decide es la comprobación dentro de la acción.",
+              "options": [
+                "No: la acción también tiene que comprobarlo",
+                "Sí: sin botón no se puede llamar",
+                "Sí, si el archivo dice 'use server'",
+                "No: hay que esconder también el formulario"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un POST no necesita el botón.",
+                "2": "Esa directiva la publica; no la protege.",
+                "3": "Esconder no protege."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Guardas un pan, pero la lista sigue igual hasta mucho después. ¿Qué faltó en la acción?",
+              "explain": "`revalidatePath` dice que lo guardado de esa página ya no vale.",
+              "options": [
+                "revalidatePath",
+                "notFound",
+                "'use client'",
+                "Un segundo formulario"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Muestra un 404.",
+                "2": "Una acción corre en el servidor.",
+                "3": "El guardado funcionó: falta refrescar."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un servicio de pagos tiene que avisarle a tu sitio. ¿Qué escribes?",
+              "explain": "Llama desde afuera, con un POST a una dirección fija: eso es un *route handler*.",
+              "options": [
+                "Un route.ts con POST",
+                "Una server action",
+                "Un componente con 'use client'",
+                "Un layout.tsx"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es para llamarla desde tus propias páginas: no tiene una dirección fija.",
+                "2": "Corre en el navegador de tus visitantes.",
+                "3": "Envuelve páginas; no recibe avisos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la primera línea del archivo de acciones.",
+              "explain": "`'use server'` marca las funciones que exporta el archivo como acciones.",
+              "code": "___\n\nexport async function crearPan(datos: FormData) {}",
+              "answers": [
+                "'use server'",
+                "\"use server\"",
+                "'use server';",
+                "\"use server\";"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para leer el campo con `name=\"nombre\"`.",
+              "explain": "`FormData` busca por el `name` del campo.",
+              "code": "const nombre = datos.___('nombre');",
+              "answers": [
+                "get"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace una acción segura.",
+              "explain": "Quién es, si el dato sirve, guardar y avisar que la página cambió.",
+              "lines": [
+                "const usuario = await usuarioActual();",
+                "if (!usuario) throw new Error('Sin permiso');",
+                "await borrarPan(id, usuario.id);",
+                "revalidatePath('/panes');"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Al enviar, `nombre` llega como `null`. El formulario está así. Arregla la línea.",
+              "explain": "`FormData` usa el `name`, no el `id`.",
+              "code": [
+                "<form action={crearPan}>",
+                "  <input id=\"nombre\" required />",
+                "  <button>Agregar</button>",
+                "</form>"
+              ],
+              "answer": 1,
+              "answers": [
+                "<input name=\"nombre\" required />",
+                "<input id=\"nombre\" name=\"nombre\" required />",
+                "<input name=\"nombre\" id=\"nombre\" required />",
+                "<input required name=\"nombre\" />"
+              ],
+              "lineFeedback": {
+                "0": "La acción está bien puesta.",
+                "2": "Este botón envía el formulario."
+              }
+            }
+          ]
+        },
+        {
+          "id": "cache",
+          "title": "Guardar en caché",
+          "lesson": "### No repetir el trabajo\n\nSi la lista de panes cambia dos veces al día, no hace falta consultarla en cada visita. `'use cache'` guarda lo que devuelve una función `async`:\n\n```tsx\nimport { cacheLife, cacheTag } from 'next/cache';\n\nexport async function leerPanes() {\n  'use cache';\n  cacheLife('hours');\n  cacheTag('panes');\n  return db.query('SELECT * FROM panes');\n}\n```\n\nNecesita `cacheComponents: true` en `next.config.ts`; los proyectos creados con las opciones recomendadas ya lo traen. En proyectos más antiguos verás otro modelo, con `fetch` y `revalidate`.\n\n- Los argumentos son parte de la clave: `leerPan('a')` y `leerPan('b')` se guardan aparte.\n- `cacheLife('hours')` dice cuánto vale. También hay `'minutes'` o `'days'`.\n- `cacheTag('panes')` le pone una etiqueta, para borrarlo cuando algo cambia.\n\n### Cuando cambia\n\nEn una acción:\n\n- `updateTag('panes')`: lo guardado vence ya. Quien hizo el cambio lo ve enseguida.\n- `revalidateTag('panes', 'max')`: se sigue mostrando lo viejo mientras se prepara lo nuevo.\n\n### Lo que no se guarda\n\nLo que depende de quién mira (su carrito, su nombre) o tiene que estar fresco. Eso va sin `'use cache'` y dentro de un `<Suspense>`.\n\n> Guardar en caché datos de una persona y mostrárselos a otra es un error grave.",
+          "demo": {
+            "kind": "code",
+            "code": "async function leerPanes() {\n  'use cache';\n  cacheTag('panes');\n  return db.query('…');\n}\n\nupdateTag('panes');",
+            "steps": [
+              {
+                "line": 2,
+                "vars": {
+                  "caché": "vacía"
+                },
+                "say": "Primera visita: no hay nada guardado."
+              },
+              {
+                "line": 4,
+                "vars": {
+                  "caché": "[2 panes]"
+                },
+                "out": "consulta a la base",
+                "say": "Se consulta la base, y el resultado queda guardado."
+              },
+              {
+                "line": 2,
+                "out": "desde la caché",
+                "say": "Segunda visita: sale de la caché, sin tocar la base."
+              },
+              {
+                "line": 7,
+                "vars": {
+                  "caché": "vacía"
+                },
+                "say": "Alguien agrega un pan, y la acción vence la etiqueta."
+              },
+              {
+                "line": 4,
+                "vars": {
+                  "caché": "[3 panes]"
+                },
+                "out": "consulta a la base",
+                "say": "La visita siguiente consulta otra vez y ve el pan nuevo."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos datos **no** debe guardarse con `'use cache'` para todos?",
+              "explain": "El carrito es de una persona. Una caché compartida podría mostrárselo a otra.",
+              "options": [
+                "El carrito de quien visita",
+                "La lista de panes",
+                "El horario del local",
+                "Las entradas del blog"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es igual para todos y cambia poco.",
+                "2": "Es igual para todos.",
+                "3": "También."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Editas un pan y quieres ver el cambio enseguida. ¿Qué llamas en la acción?",
+              "explain": "`updateTag` vence lo guardado de inmediato: la próxima lectura espera el dato nuevo.",
+              "options": [
+                "updateTag('panes')",
+                "revalidateTag('panes', 'max')",
+                "cacheLife('days')",
+                "cacheTag('panes')"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Muestra lo viejo mientras prepara lo nuevo: tú verías lo anterior.",
+                "2": "Alarga lo que dura lo guardado.",
+                "3": "Pone la etiqueta; no vence nada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`leerPan(slug)` tiene `'use cache'`. ¿Qué pasa al llamarla con dos `slug` distintos?",
+              "explain": "Los argumentos forman parte de la clave: cada uno tiene su resultado.",
+              "options": [
+                "Se guarda un resultado por cada slug",
+                "El segundo recibe el pan del primero",
+                "Falla: no acepta argumentos",
+                "Solo se guarda el último"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La clave incluye los argumentos.",
+                "2": "Los acepta, si se pueden enviar como datos.",
+                "3": "Se guardan los dos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la directiva que guarda el resultado de la función.",
+              "explain": "Va como primera línea del cuerpo de la función.",
+              "code": "export async function leerPanes() {\n  ___\n  return db.query('SELECT * FROM panes');\n}",
+              "answers": [
+                "'use cache'",
+                "\"use cache\"",
+                "'use cache';",
+                "\"use cache\";"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que lo guardado valga por horas.",
+              "explain": "`cacheLife` recibe un perfil: `'minutes'`, `'hours'`, `'days'`…",
+              "code": "'use cache';\n___('hours');",
+              "answers": [
+                "cacheLife"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada función con lo que hace.",
+              "explain": "Dos se usan al leer, dentro de `'use cache'`, y dos al cambiar los datos.",
+              "pairs": [
+                [
+                  "cacheLife",
+                  "dice cuánto dura"
+                ],
+                [
+                  "cacheTag",
+                  "le pone una etiqueta"
+                ],
+                [
+                  "updateTag",
+                  "lo vence ahora mismo"
+                ],
+                [
+                  "revalidateTag",
+                  "lo renueva por detrás"
+                ]
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Next rechaza esta función con un error. ¿Qué línea no puede ir junto a `'use cache'`?",
+              "explain": "Las cookies son de quien hace el pedido, y lo guardado se comparte. Se leen afuera, y el valor se pasa como argumento: así entra en la clave.",
+              "code": [
+                "async function leerOfertas() {",
+                "  'use cache';",
+                "  cacheLife('hours');",
+                "  const pais = (await cookies()).get('pais')?.value;",
+                "  return buscarOfertas(pais);",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "La directiva está donde corresponde.",
+                "2": "Decir cuánto dura es lo recomendado.",
+                "4": "Buscar y devolver es justo lo que conviene guardar."
+              }
+            }
+          ]
+        },
+        {
+          "id": "publicar",
+          "title": "Configurar y publicar",
+          "lesson": "### Variables de entorno\n\nVan en `.env.local`, que no se sube a git, y se leen con `process.env`:\n\n```bash\nDATABASE_URL=postgresql://…\nNEXT_PUBLIC_MAPA=pk_123\n```\n\n- Sin prefijo, la variable existe **solo en el servidor**. En un componente de cliente da `undefined`.\n- Con `NEXT_PUBLIC_`, su valor se copia dentro del JavaScript que baja el visitante, al construir. **Cualquiera la lee**: nunca una clave secreta.\n\n### Construir\n\n`npm run build` prepara el sitio y `npm start` lo sirve. El resumen de la construcción dice qué páginas quedaron listas de antemano y cuáles se arman en cada visita.\n\n`npm run dev` es solo para trabajar: es más lento y muestra avisos de desarrollo.\n\n### Dónde\n\nEn cualquier servidor con Node, en un contenedor o en una plataforma como Vercel, que lo construye con cada `git push`.\n\n### Antes de la página\n\n`proxy.ts`, en la raíz, corre antes de cada pedido: sirve para redirigir o ajustar cabeceras. Hasta Next 15 se llamaba `middleware.ts`. Sirve para una comprobación rápida, pero el permiso de verdad se revisa donde se leen los datos.\n\n> Si algo funciona con `dev` y falla publicado, prueba en tu máquina con `npm run build` y `npm start`.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "cat .env.local",
+                "out": "DATABASE_URL=postgresql://…\nNEXT_PUBLIC_MAPA=pk_123",
+                "say": "Dos variables: una secreta y una pública."
+              },
+              {
+                "cmd": "npm run build",
+                "out": "✓ Compiled successfully",
+                "say": "Se construye el sitio. `NEXT_PUBLIC_MAPA` queda copiada en el JavaScript."
+              },
+              {
+                "cmd": "npm start",
+                "out": "▲ Next.js\n- Local: http://localhost:3000",
+                "say": "Lo sirve como en producción."
+              },
+              {
+                "cmd": "curl -s localhost:3000 | grep -c postgresql",
+                "out": "0",
+                "say": "`DATABASE_URL` no salió del servidor."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa con una variable que empieza con `NEXT_PUBLIC_`?",
+              "explain": "Se copia en el código que baja el navegador. Es para valores que pueden verse, como la dirección de tu API.",
+              "options": [
+                "Cualquier visitante puede leerla",
+                "Se cifra antes de enviarla",
+                "Solo la ve el administrador",
+                "Se publica en git"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Va tal cual, en el JavaScript.",
+                "2": "No hay ningún control de quién la lee.",
+                "3": "Eso depende de si subes el archivo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un componente de cliente, `process.env.DATABASE_URL` da `undefined`. ¿Qué haces?",
+              "explain": "Está protegida a propósito. La consulta se hace en el servidor y el componente recibe el resultado.",
+              "options": [
+                "Leer los datos en el servidor y pasarlos",
+                "Renombrarla a NEXT_PUBLIC_DATABASE_URL",
+                "Escribir la dirección en el componente",
+                "Usar npm run dev en producción"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Publicarías la clave de tu base.",
+                "2": "También quedaría a la vista.",
+                "3": "No cambia nada y es más lento."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un error aparece solo en el sitio publicado. ¿Cómo lo buscas en tu máquina?",
+              "explain": "`build` y `start` corren el sitio como en producción: `dev` se comporta distinto.",
+              "options": [
+                "npm run build y npm start",
+                "npm run dev",
+                "Borrar .env.local",
+                "Reinstalar el navegador"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es otro modo: puede esconder el error.",
+                "2": "Agregaría otro problema.",
+                "3": "El error está en el sitio."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué prefijo hace visible una variable en el navegador?",
+              "explain": "Es una decisión explícita: lo que lleva ese prefijo es público.",
+              "answers": [
+                "NEXT_PUBLIC_",
+                "NEXT_PUBLIC"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que construye el sitio para producción.",
+              "explain": "Deja el resultado en la carpeta `.next`, que después sirve `npm start`.",
+              "answers": [
+                "npm run build",
+                "npx next build",
+                "next build"
+              ],
+              "placeholder": "Escribe el comando"
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de `.env.local` deja una clave a la vista de todos?",
+              "explain": "Con `NEXT_PUBLIC_`, la clave de pagos termina en el JavaScript del sitio. Se le quita el prefijo y se cambia la clave.",
+              "code": [
+                "DATABASE_URL=postgresql://ana@db/tienda",
+                "NEXT_PUBLIC_SITIO=https://sol.cl",
+                "NEXT_PUBLIC_CLAVE_PAGOS=sk_live_9f2",
+                "CORREO_API_KEY=ck_771"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Sin prefijo, se queda en el servidor.",
+                "1": "La dirección del sitio es pública de todos modos.",
+                "3": "Sin prefijo, no llega al navegador."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para probar el sitio como en producción.",
+              "explain": "Primero los paquetes exactos, después construir y al final servir.",
+              "lines": [
+                "npm ci",
+                "npm run build",
+                "npm start"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-datos",
+          "title": "Jefe: Datos",
+          "lesson": "### Repaso\n\n- **Server actions**: `'use server'`, un `<form action={…}>` y `FormData`. Son públicas: adentro se comprueba quién es y qué manda.\n- `route.ts` con `GET` o `POST` para quien llama desde afuera.\n- `revalidatePath` avisa que una página cambió.\n- `'use cache'` guarda el resultado; `cacheLife` dice cuánto y `cacheTag`, cómo se llama. `updateTag` lo vence ya.\n- Lo personal **no** va a una caché compartida.\n- `NEXT_PUBLIC_` publica la variable; sin él, se queda en el servidor.\n- `npm run build` y `npm start` para probar como en producción.\n\n```tsx\n'use server';\n\nexport async function editarPan(id: string, datos: FormData) {\n  const usuario = await usuarioActual();\n  if (!usuario?.admin) throw new Error('Sin permiso');\n  await actualizarPan(id, String(datos.get('nombre')));\n  updateTag('panes');\n}\n```\n\nEs el recorrido completo: quién es, qué cambia y qué deja de valer. Si falta el primer paso, cualquiera edita; si falta el último, nadie ve el cambio.\n\n> Una acción es una API que no parece una API. Cuídala igual.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "form action={crearPan}",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "¿quién es? ¿puede? ¿sirve el dato?",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "'use cache' + cacheTag",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "updateTag('panes')",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "NEXT_PUBLIC_ = a la vista",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "El formulario llama a una función del servidor."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "Cada acción lo comprueba adentro."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "Guardar lo que es igual para todos."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "Al cambiar, lo guardado vence."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "Solo para lo que puede ser público."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué comprueba primero una acción que borra un pedido?",
+              "explain": "Quién la llama y si ese pedido es suyo. El `id` lo manda el navegador, y puede ser cualquiera.",
+              "options": [
+                "Que quien llama puede borrarlo",
+                "Que el botón estaba visible",
+                "Que la caché está llena",
+                "Que el sitio está en modo dev"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El servidor no sabe qué se veía, y no importa.",
+                "2": "No tiene relación con el permiso.",
+                "3": "La protección vale siempre."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La portada muestra las ofertas, iguales para todos, y el nombre de quien entró. ¿Cómo la armas?",
+              "explain": "Lo común se guarda; lo personal se arma en cada visita y no detiene al resto.",
+              "options": [
+                "Ofertas con 'use cache'; el nombre, en un Suspense",
+                "Todo con 'use cache'",
+                "Todo con 'use client'",
+                "Nada en caché, por seguridad"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El nombre de una persona le saldría a otra.",
+                "2": "Mandarías todo el código al navegador sin necesidad.",
+                "3": "Es seguro, pero repites las ofertas en cada visita."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuándo escribes un `route.ts` y no una server action?",
+              "explain": "Un aviso de pagos o una app móvil necesitan una dirección fija a la que llamar.",
+              "options": [
+                "Cuando llama algo que no es tu página",
+                "Siempre que haya un formulario",
+                "Cuando quieres que sea privado",
+                "Cuando no hay base de datos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Para tus formularios, la acción es más directa.",
+                "2": "Las dos se pueden llamar desde afuera.",
+                "3": "No depende de eso."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la página `/panes` se rearme.",
+              "explain": "Recibe la ruta que cambió.",
+              "code": "___('/panes');",
+              "answers": [
+                "revalidatePath"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el nombre de la función que atiende un POST en `route.ts`.",
+              "explain": "En un *route handler*, cada función se llama como el método, en mayúsculas.",
+              "code": "export async function ___(request: Request) {\n  return Response.json({ ok: true });\n}",
+              "answers": [
+                "POST"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "fix",
+              "prompt": "Cualquiera puede borrar panes, aunque no sea administrador. Arregla la condición.",
+              "explain": "Hay que cortar cuando **no** es administrador. Así como está, solo corta a quien no ha entrado.",
+              "hint": "El usuario tiene un campo `admin`.",
+              "code": [
+                "const usuario = await usuarioActual();",
+                "if (!usuario) throw new Error('Sin permiso');",
+                "await borrarPan(id);"
+              ],
+              "answer": 1,
+              "answers": [
+                "if (!usuario?.admin) throw new Error('Sin permiso');",
+                "if (!usuario || !usuario.admin) throw new Error('Sin permiso');",
+                "if (!usuario?.admin) throw new Error(\"Sin permiso\");"
+              ],
+              "lineFeedback": {
+                "0": "Saber quién es es el primer paso, y está bien.",
+                "2": "Borra cuando se llega hasta aquí: el control va antes."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena una función que guarda la lista de panes por horas.",
+              "explain": "La directiva abre la función; el resultado va al final.",
+              "lines": [
+                "export async function leerPanes() {",
+                "  'use cache';",
+                "  cacheLife('hours');",
+                "  return db.query('SELECT * FROM panes');",
+                "}"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada directiva con lo que marca.",
+              "explain": "Se parecen al escribirlas, pero hacen cosas muy distintas.",
+              "pairs": [
+                [
+                  "'use client'",
+                  "componentes que van al navegador"
+                ],
+                [
+                  "'use server'",
+                  "funciones que se llaman por POST"
+                ],
+                [
+                  "'use cache'",
+                  "resultados que se guardan"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

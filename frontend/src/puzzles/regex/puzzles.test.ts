@@ -1,4 +1,4 @@
-// Los ocho crucigramas: bien armados, de dificultad creciente y con una sola solución sobre la A–Z, que es la
+// Los crucigramas: bien armados, de dificultad creciente y con una sola solución sobre la A–Z, que es la
 // guardada. La unicidad la busca solver.ts por fuerza bruta con poda.
 
 import { describe, expect, it } from 'vitest';
@@ -22,15 +22,15 @@ describe('el tipo regex', () => {
 });
 
 describe('la lista', () => {
-  it('son 8, con ids únicos en kebab-case', () => {
-    expect(REGEX_PUZZLES).toHaveLength(8);
+  it('son 11, con ids únicos en kebab-case', () => {
+    expect(REGEX_PUZZLES).toHaveLength(11);
     const ids = REGEX_PUZZLES.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
   });
 
-  it('3 fáciles, 3 medios y 2 difíciles, en ese orden', () => {
-    expect(REGEX_PUZZLES.map((p) => p.difficulty)).toEqual([1, 1, 1, 2, 2, 2, 3, 3]);
+  it('4 fáciles, 4 medios y 3 difíciles, en ese orden', () => {
+    expect(REGEX_PUZZLES.map((p) => p.difficulty)).toEqual([1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3]);
   });
 
   it('los fáciles son de 2×2 y 2×3; los medios, de 3×3; los difíciles, de 3×3 o 4×4', () => {

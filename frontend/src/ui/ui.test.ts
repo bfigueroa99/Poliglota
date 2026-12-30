@@ -136,6 +136,48 @@ describe('resaltado', () => {
     expect(classes('nullptr', 'c++' as never)).toEqual([['nullptr', 'kw']]);
   });
 
+  it('Kotlin: sus palabras clave, una lambda después del nombre como llamada, los tipos y las plantillas dentro del texto', () => {
+    expect(classes('data class P(val x: Int)\nval s: String? = null\nprintln(v.map { it * 2 })', 'kotlin')).toEqual([
+      ['data', 'kw'],
+      ['class', 'kw'],
+      ['P', 'fn'],
+      ['val', 'kw'],
+      ['Int', 'type'],
+      ['val', 'kw'],
+      ['String', 'type'],
+      ['null', 'kw'],
+      ['println', 'fn'],
+      ['map', 'fn'],
+      ['it', 'kw'],
+      ['2', 'num'],
+    ]);
+    expect(classes('fun f() = when (n) { else -> "$n ${n + 1}" } // fin', 'kotlin')).toEqual([
+      ['fun', 'kw'],
+      ['f', 'fn'],
+      ['when', 'kw'],
+      ['else', 'kw'],
+      ['"$n ${n + 1}"', 'str'],
+      ['// fin', 'com'],
+    ]);
+    // Una palabra clave antes de `{` sigue siendo palabra clave; `lazy {` es una llamada.
+    expect(classes('try { f() } catch (e: Exception) { } finally { g() }', 'kotlin')).toEqual([
+      ['try', 'kw'],
+      ['f', 'fn'],
+      ['catch', 'kw'],
+      ['Exception', 'type'],
+      ['finally', 'kw'],
+      ['g', 'fn'],
+    ]);
+    expect(classes('val x by lazy { 1 }', 'kotlin')).toEqual([
+      ['val', 'kw'],
+      ['by', 'kw'],
+      ['lazy', 'fn'],
+      ['1', 'num'],
+    ]);
+    // El bloque de una lección puede decir `kt`.
+    expect(classes('fun', 'kt' as never)).toEqual([['fun', 'kw']]);
+  });
+
   it('Dockerfile: las instrucciones en mayúscula, las variables y los comentarios', () => {
     expect(classes('FROM python:3.13-slim AS base\nENV PORT=8000\n# corre\nCMD ["python", "app.py", "$PORT"]', 'dockerfile')).toEqual([
       ['FROM', 'kw'],

@@ -39,9 +39,11 @@ export function mergeLearned(a: Learned = {}, b: Learned = {}): Learned {
  * Cuántos ejercicios guarda el repaso como mucho. Sin tope crecía con cada nivel (los errores y dos aciertos al azar)
  * hasta pasar el máximo del servidor (`MAX_REVIEW` en progress/validation.py) o el tamaño de una subida
  * (`MAX_BODY_BYTES` en progress/views.py), y entonces el servidor rechazaba el progreso entero. Con este tope, y el de
- * lo aprendido, el progreso más grande cabe (budget.test.ts).
+ * lo aprendido, el progreso más grande cabe (budget.test.ts). Era 2000 hasta que el cuarto mundo de Java (#436) dejó el
+ * progreso más grande 226 bytes por encima de los 512 KB de entonces: cada nivel suma unos 220 bytes a `levels`. Con nueve pistas
+ * más volvió a pasarse (532 KB), y esa vez subió el tope del servidor, a 640 KB, en vez de achicar el repaso.
  */
-export const MAX_REVIEW_ITEMS = 2000;
+export const MAX_REVIEW_ITEMS = 1900;
 
 /** El máximo de entradas de lo aprendido: el mismo del repaso, del que sale. */
 export const MAX_LEARNED = MAX_REVIEW_ITEMS;

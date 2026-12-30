@@ -1,0 +1,1432 @@
+{
+  "id": "nodejs",
+  "name": "Node.js",
+  "glyph": "No",
+  "color": "#5fa04e",
+  "tagline": "JavaScript fuera del navegador: módulos, archivos, el bucle de eventos y un servidor propio.",
+  "syntax": "javascript",
+  "area": "languages",
+  "worlds": [
+    {
+      "id": "fuera-del-navegador",
+      "title": "Fuera del navegador",
+      "description": "Correr un archivo, usar módulos y paquetes, y no bloquear el programa.",
+      "levels": [
+        {
+          "id": "correr-node",
+          "title": "Correr un archivo",
+          "lesson": "### JavaScript sin página\n\n**Node.js** ejecuta JavaScript fuera del navegador: en tu computador o en un servidor. Usa V8, el mismo motor de Chrome.\n\n```bash\nnode saluda.js Ana\n```\n\nEl lenguaje es el mismo. Lo que cambia es lo que hay **alrededor**:\n\n- No hay `document` ni `window`: no hay página.\n- Hay `process`, el programa que corre, y módulos para archivos, red y procesos.\n- `console.log`, `fetch`, `setTimeout` y `URL` están en los dos lados.\n\n### Lo que recibe el programa\n\n`process.argv` es la lista de lo que escribiste en la terminal. Los dos primeros son la ruta de Node y la del archivo, así que lo tuyo empieza en el **2**:\n\n```javascript\nconst nombre = process.argv[2] ?? 'mundo';\nconsole.log(`Hola, ${nombre}`);\n```\n\n`process.env` trae las **variables de entorno**, siempre como texto.\n\n### Cómo termina\n\nUn programa que termina bien sale con el código **0**, y uno que lanza un error sin atrapar, con **1**. `process.exitCode = 1` avisa que algo salió mal y deja terminar lo pendiente.\n\n> `node --watch app.js` lo vuelve a correr cada vez que guardas.",
+          "demo": {
+            "kind": "code",
+            "code": "const nombre = process.argv[2];\nconst saludo = 'Hola, ' + nombre;\nconsole.log(saludo);",
+            "steps": [
+              {
+                "vars": {
+                  "argv[2]": "'Ana'"
+                },
+                "say": "Corres `node saluda.js Ana`. Los dos primeros de `argv` son Node y el archivo."
+              },
+              {
+                "line": 1,
+                "hi": "process.argv[2]",
+                "vars": {
+                  "nombre": "'Ana'"
+                },
+                "say": "El tercero, en el lugar 2, es lo que escribiste."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "saludo": "'Hola, Ana'"
+                },
+                "say": "Se arma el texto, como en cualquier JavaScript."
+              },
+              {
+                "line": 3,
+                "out": "Hola, Ana",
+                "say": "`console.log` escribe en la terminal, no en una página."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa si un archivo que corres con Node usa `document.title`?",
+              "explain": "No hay página, así que `document` no existe: `ReferenceError: document is not defined`.",
+              "options": [
+                "ReferenceError: document no existe",
+                "Devuelve un texto vacío",
+                "Muestra el título de la terminal",
+                "Abre el navegador y lee el título de la página"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No llega a leer nada: la variable no existe.",
+                "2": "Node no conoce el título de tu terminal.",
+                "3": "Node no abre ningún navegador."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Corres `node suma.js 4 5`. ¿Qué vale `process.argv[2]`?",
+              "explain": "Los argumentos llegan como texto: `'4'`. Para sumar hay que convertirlos con `Number`.",
+              "options": [
+                "'4', un texto",
+                "4, un número",
+                "'suma.js'",
+                "'5'"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los argumentos siempre llegan como texto.",
+                "2": "La ruta del archivo está en el lugar 1.",
+                "3": "Ese es el siguiente, `argv[3]`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos existe en Node y también en el navegador?",
+              "explain": "`fetch` viene incluido en Node desde la versión 18.",
+              "options": [
+                "fetch",
+                "window",
+                "process",
+                "document"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es la ventana del navegador.",
+                "2": "Es de Node: el programa que corre.",
+                "3": "Es la página, y en Node no hay página."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime `node suma.js 4 5`?",
+              "explain": "Los dos son textos, así que `+` los pega: `'4' + '5'` es `'45'`.",
+              "hint": "¿De qué tipo son los argumentos?",
+              "code": "const [, , a, b] = process.argv;\nconsole.log(a + b);",
+              "answers": [
+                "45"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para leer la variable de entorno `PORT`.",
+              "explain": "`process.env` tiene las variables de entorno. Todas son texto; si no está definida, es `undefined`.",
+              "code": "const puerto = ___.PORT;",
+              "answers": [
+                "process.env"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "`node doble.js 21` tiene que imprimir `42`, pero imprime `2121`. Arregla la línea.",
+              "explain": "El argumento es el texto `'21'`, y sumarlo consigo mismo lo repite. `Number` lo convierte.",
+              "code": [
+                "const n = process.argv[2];",
+                "console.log(n + n);"
+              ],
+              "answer": 0,
+              "answers": [
+                "const n = Number(process.argv[2]);",
+                "const n = +process.argv[2];",
+                "const n = parseInt(process.argv[2], 10);",
+                "const n = parseInt(process.argv[2]);",
+                "const n = parseFloat(process.argv[2]);",
+                "const n = Number.parseInt(process.argv[2], 10);"
+              ],
+              "lineFeedback": {
+                "1": "La suma está bien si `n` es un número."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El reactor lee la temperatura límite de `process.env.LIMITE`, que vale `\"90\"`, y le suma 10 de margen. ¿Qué va en el hueco?",
+              "explain": "Las variables de entorno son texto: hay que convertirlas antes de sumar.",
+              "scene": "reactor",
+              "code": "const limite = ___ + 10;\nreactor.limite(limite);",
+              "options": [
+                "Number(process.env.LIMITE)",
+                "process.env.LIMITE",
+                "process.env.limite",
+                "Number(process.LIMITE)"
+              ],
+              "answer": 0,
+              "outputs": [
+                "limite = 100",
+                "limite = '9010': el reactor se recalienta",
+                "limite = NaN: no hay límite",
+                "limite = NaN: no hay límite"
+              ],
+              "feedback": {
+                "1": "`'90' + 10` pega los textos: `'9010'`.",
+                "2": "En Linux y macOS, `limite` y `LIMITE` son variables distintas: da `undefined + 10`.",
+                "3": "Falta `env`: `process.LIMITE` no existe."
+              }
+            }
+          ]
+        },
+        {
+          "id": "modulos-y-npm",
+          "title": "Módulos y npm",
+          "lesson": "### Partir el programa\n\nUn **módulo** es un archivo que exporta algo para que otro lo use:\n\n```javascript\n// precio.js\nexport function conIva(neto) {\n  return Math.round(neto * 1.19);\n}\n\n// app.js\nimport { conIva } from './precio.js';\nimport { readFile } from 'node:fs/promises';\n```\n\n- `./` es un archivo tuyo, y lleva su **extensión**.\n- `node:` es un módulo que viene con Node.\n- Un nombre a secas, como `express`, es un paquete instalado.\n\nEsto es ESM, el sistema estándar. Se activa con `\"type\": \"module\"` en `package.json`. En código antiguo verás CommonJS: `require('./precio')` y `module.exports`.\n\n### npm\n\n`npm install zod` baja un paquete a `node_modules` y lo anota en `package.json`. La versión exacta de cada uno queda en `package-lock.json`.\n\n- `node_modules` **no** se sube a git: se rehace.\n- `package.json` y `package-lock.json` **sí** se suben.\n- `npm ci` instala exactamente lo del lock: es lo que se usa en un servidor.\n\n`\"^4.1.0\"` acepta 4.2 o 4.9, pero no 5.0.\n\n### Scripts\n\n`npm run dev` corre lo que diga `\"dev\"` en la sección `\"scripts\"`.\n\n> Un paquete es código ajeno que corre con tus permisos. Antes de instalarlo, mira que el nombre sea el correcto.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "a",
+                "label": "app.js",
+                "x": 1.4,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "p",
+                "label": "./precio.js",
+                "x": 0,
+                "y": 1.8,
+                "w": 1.3
+              },
+              {
+                "id": "n",
+                "label": "node:fs",
+                "x": 1.4,
+                "y": 1.8,
+                "w": 1.2
+              },
+              {
+                "id": "z",
+                "label": "zod",
+                "x": 2.7,
+                "y": 1.8,
+                "w": 1.3
+              },
+              {
+                "id": "nm",
+                "label": "node_modules",
+                "x": 2.4,
+                "y": 3.6,
+                "w": 1.6
+              }
+            ],
+            "edges": [
+              {
+                "from": "a",
+                "to": "p"
+              },
+              {
+                "from": "a",
+                "to": "n"
+              },
+              {
+                "from": "a",
+                "to": "z"
+              },
+              {
+                "from": "z",
+                "to": "nm",
+                "id": "x",
+                "dashed": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "p"
+                ],
+                "say": "`import … from './precio.js'`: un archivo tuyo, con su extensión."
+              },
+              {
+                "on": [
+                  "n"
+                ],
+                "say": "`'node:fs'` viene con Node: no se instala."
+              },
+              {
+                "on": [
+                  "z"
+                ],
+                "say": "`'zod'`, a secas, es un paquete de npm."
+              },
+              {
+                "on": [
+                  "x",
+                  "nm"
+                ],
+                "say": "Node lo busca en `node_modules`, donde lo dejó `npm install`."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Tu archivo `app.js` hace `import { suma } from 'suma.js'` y falla. El archivo está al lado. ¿Por qué?",
+              "explain": "Sin `./`, Node busca un paquete llamado `suma.js`. Un archivo propio empieza con `./` o `../`.",
+              "options": [
+                "Falta './' al comienzo",
+                "Sobra la extensión .js",
+                "Hay que correr npm install suma",
+                "import solo funciona en el navegador"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En ESM la extensión hace falta.",
+                "2": "Es un archivo tuyo, no un paquete.",
+                "3": "Node también lo tiene."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos **no** se sube a git?",
+              "explain": "`node_modules` pesa mucho y se rehace con `npm ci` a partir del lock.",
+              "options": [
+                "node_modules",
+                "package.json",
+                "package-lock.json",
+                "Tus propios módulos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Dice qué necesita el proyecto: se sube.",
+                "2": "Fija las versiones exactas: se sube.",
+                "3": "Son tu código: se suben."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con `\"zod\": \"^4.1.0\"`, ¿qué versión **no** puede instalar npm?",
+              "explain": "`^` acepta cambios menores y correcciones, pero no la versión mayor siguiente, que puede romper cosas.",
+              "options": [
+                "5.0.0",
+                "4.1.7",
+                "4.9.0",
+                "4.1.0"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es una corrección de la 4.1: entra.",
+                "2": "Es un cambio menor dentro de la 4: entra.",
+                "3": "Es justo la mínima."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que otro archivo pueda importar la función.",
+              "explain": "`export` deja la función a la vista de otros módulos. Sin él, queda privada.",
+              "code": "___ function conIva(neto) {\n  return Math.round(neto * 1.19);\n}",
+              "answers": [
+                "export"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que instala exactamente lo que dice `package-lock.json`, como en un servidor.",
+              "explain": "`npm ci` borra `node_modules` e instala lo del lock, sin cambiarlo. `npm install` podría actualizarlo.",
+              "answers": [
+                "npm ci",
+                "npm clean-install"
+              ],
+              "placeholder": "Escribe el comando"
+            },
+            {
+              "kind": "bug",
+              "prompt": "En un proyecto con `\"type\": \"module\"`, este archivo falla al arrancar. ¿Qué línea lo causa?",
+              "explain": "En un módulo ESM no existe `require`: se usa `import`.",
+              "code": [
+                "import { readFile } from 'node:fs/promises';",
+                "const zod = require('zod');",
+                "import { conIva } from './precio.js';",
+                "",
+                "console.log(conIva(1000));"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Así se importa un módulo de Node.",
+                "2": "Lleva `./` y la extensión: está bien.",
+                "4": "Usa lo importado sin problema."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada comando con lo que hace.",
+              "explain": "`install` puede cambiar el lock; `ci` lo respeta tal cual.",
+              "pairs": [
+                [
+                  "npm install zod",
+                  "agrega un paquete al proyecto"
+                ],
+                [
+                  "npm ci",
+                  "instala justo lo del lock"
+                ],
+                [
+                  "npm run dev",
+                  "corre un script del proyecto"
+                ],
+                [
+                  "npm init",
+                  "crea package.json"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "async-y-archivos",
+          "title": "Archivos sin bloquear",
+          "lesson": "### Un solo hilo\n\nTu JavaScript corre en **un hilo**: hace una cosa a la vez. Lo lento (leer un archivo, esperar la red) Node se lo encarga al sistema y **sigue** con lo demás. Cuando el resultado llega, el **bucle de eventos** corre lo que estaba esperando.\n\n```javascript\nimport { readFile, writeFile } from 'node:fs/promises';\n\nconst texto = await readFile('notas.txt', 'utf8');\nawait writeFile('copia.txt', texto);\n```\n\nSin `'utf8'`, `readFile` da un `Buffer`: los bytes, no un texto.\n\n### Sync bloquea\n\n`readFileSync` detiene **todo** hasta terminar. En un script no importa; en un servidor, nadie más es atendido mientras tanto. Un cálculo largo hace lo mismo.\n\n### A la vez\n\n```javascript\nconst [a, b] = await Promise.all([\n  readFile('a.txt', 'utf8'),\n  readFile('b.txt', 'utf8'),\n]);\n```\n\n`Promise.all` espera las dos lecturas juntas. Si una falla, falla todo.\n\n### Si el archivo no está\n\n`readFile` rechaza con un error cuyo `code` es `'ENOENT'`. Se atrapa con `try` y `catch`.\n\n> `setTimeout(f, 0)` no corre `f` ahora: la deja para cuando el código actual termine.",
+          "demo": {
+            "kind": "code",
+            "code": "console.log('1');\nsetTimeout(() => {\n  console.log('3');\n}, 0);\nconsole.log('2');",
+            "steps": [
+              {
+                "line": 1,
+                "out": "1",
+                "say": "Corre la primera línea."
+              },
+              {
+                "line": 2,
+                "hi": "setTimeout",
+                "say": "`setTimeout` deja la función anotada para después, aunque diga 0."
+              },
+              {
+                "line": 5,
+                "out": "2",
+                "say": "El programa no espera: sigue de largo."
+              },
+              {
+                "line": 3,
+                "out": "3",
+                "say": "Ya no queda código. El bucle de eventos corre lo que estaba anotado."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué devuelve `readFile('a.txt', 'utf8')` de `node:fs/promises`?",
+              "explain": "Una promesa. El texto llega cuando la lectura termina: con `await` se espera.",
+              "options": [
+                "Una promesa del texto",
+                "El texto",
+                "Un Buffer",
+                "undefined"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Haría falta `await` para tenerlo.",
+                "2": "El Buffer es lo que daría la promesa sin `'utf8'`.",
+                "3": "Eso daría la versión con callback, que está en `node:fs`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué `readFileSync` es mala idea al atender pedidos en un servidor?",
+              "explain": "Hay un solo hilo de JavaScript: mientras lee, no se atiende a nadie más.",
+              "options": [
+                "Detiene a todos los demás pedidos",
+                "Lee el archivo a medias",
+                "Solo funciona en Windows",
+                "No puede leer archivos de texto con tildes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Lo lee entero; el problema es la espera.",
+                "2": "Funciona en todos los sistemas.",
+                "3": "Con `'utf8'` los lee bien."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace `Promise.all([a, b])` si `b` falla?",
+              "explain": "Se rechaza con el error de `b`, sin entregar el resultado de `a`. Si quieres los dos resultados pase lo que pase, está `Promise.allSettled`.",
+              "options": [
+                "Falla con el error de b",
+                "Devuelve solo el resultado de a",
+                "Vuelve a intentar b hasta que funcione",
+                "Devuelve undefined en el lugar de b"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No entrega resultados parciales.",
+                "2": "No reintenta nada.",
+                "3": "El `await` lanza el error: no hay lista."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe las letras en orden, separadas por un espacio.",
+              "explain": "Primero termina todo el código actual: A y C. Después el bucle de eventos corre lo pendiente: B.",
+              "code": "console.log('A');\nsetTimeout(() => console.log('B'), 0);\nconsole.log('C');",
+              "answers": [
+                "A C B"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `texto` sea un texto y no un `Buffer`.",
+              "explain": "El segundo argumento es la codificación. Sin ella llegan los bytes.",
+              "code": "const texto = await readFile('notas.txt', ___);",
+              "answers": [
+                "'utf8'",
+                "\"utf8\"",
+                "'utf-8'",
+                "\"utf-8\"",
+                "`utf8`",
+                "{ encoding: 'utf8' }"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir el largo del texto, pero imprime `undefined`. Arregla la línea.",
+              "explain": "Sin `await`, `texto` es una promesa, y una promesa no tiene `length`.",
+              "code": [
+                "import { readFile } from 'node:fs/promises';",
+                "",
+                "const texto = readFile('notas.txt', 'utf8');",
+                "console.log(texto.length);"
+              ],
+              "answer": 2,
+              "answers": [
+                "const texto = await readFile('notas.txt', 'utf8');",
+                "const texto = await readFile('notas.txt', 'utf-8');"
+              ],
+              "lineFeedback": {
+                "0": "La importación está bien.",
+                "3": "`length` funciona en un texto: falta que lo sea."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena: leer un archivo y, si no existe, usar un texto vacío.",
+              "explain": "`let` va afuera para que `texto` exista después. El error de un archivo que no está tiene el código `ENOENT`.",
+              "lines": [
+                "let texto;",
+                "try {",
+                "  texto = await readFile('notas.txt', 'utf8');",
+                "} catch (error) {",
+                "  if (error.code !== 'ENOENT') throw error;",
+                "  texto = '';",
+                "}"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-fuera-del-navegador",
+          "title": "Jefe: Fuera del navegador",
+          "lesson": "### Repaso\n\n- Node corre JavaScript sin página: no hay `document`; hay `process`.\n- `process.argv[2]` es el primer argumento y `process.env`, el entorno. Los dos dan **texto**.\n- **Módulos**: `./archivo.js` es tuyo, `node:fs` viene con Node, y un nombre a secas es un paquete.\n- `package.json` y el lock se suben a git; `node_modules`, no. En un servidor, `npm ci`.\n- **Un hilo**: lo lento se espera con `await`, y mientras tanto Node atiende otra cosa. Las funciones `…Sync` lo detienen todo.\n- `Promise.all` espera varias promesas a la vez.\n\n```javascript\nimport { readdir, readFile } from 'node:fs/promises';\n\nconst nombres = await readdir('notas');\nconst textos = await Promise.all(\n  nombres.map((n) => readFile(`notas/${n}`, 'utf8')),\n);\nconsole.log(textos.length);\n```\n\n`readdir` da los nombres de lo que hay en la carpeta. Todas las lecturas empiezan juntas, y `Promise.all` entrega los textos en el mismo orden de los nombres.\n\n> Con miles de archivos, conviene leerlos por grupos: hay un máximo de archivos abiertos a la vez.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "process.argv · process.env",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "'./mio.js' · 'node:fs' · 'zod'",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "package-lock.json → npm ci",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "await: esperar sin bloquear",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "…Sync: todo se detiene",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "Lo que recibe el programa llega como texto."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "Tres clases de módulo: propio, de Node y de npm."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "El lock fija las versiones exactas."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "Mientras se lee un archivo, Node atiende otra cosa."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "En un servidor, las versiones `Sync` dejan a todos esperando."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un script de Node falla con `Cannot find package 'zod'`. ¿Qué haces primero?",
+              "explain": "El paquete no está en `node_modules`. Si ya figura en `package.json`, basta con `npm install` o `npm ci`.",
+              "options": [
+                "Instalar las dependencias con npm",
+                "Cambiarlo por './zod'",
+                "Reinstalar Node",
+                "Agregar la extensión .js"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`zod` no es un archivo tuyo.",
+                "2": "Node corre bien: le falta un paquete.",
+                "3": "Los paquetes se nombran sin extensión."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un servidor en Node hace un cálculo de 5 segundos. ¿Qué les pasa a los demás pedidos?",
+              "explain": "El cálculo ocupa el único hilo de JavaScript. `await` no ayuda: no hay nada que esperar, sino algo que calcular. Se saca a un *worker* o a otro proceso.",
+              "options": [
+                "Esperan los 5 segundos",
+                "Se atienden igual, cada uno en su propio hilo",
+                "Se rechazan con un error",
+                "El cálculo se pausa para atenderlos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Node no abre un hilo por pedido.",
+                "2": "Quedan en espera, no se rechazan.",
+                "3": "Nadie interrumpe una función que está corriendo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime `node total.js 2 3`?",
+              "explain": "`slice(2)` deja `['2', '3']`, `Number` los convierte y la suma parte en 0.",
+              "code": "const total = process.argv\n  .slice(2)\n  .map(Number)\n  .reduce((a, b) => a + b, 0);\nconsole.log(total);",
+              "answers": [
+                "5"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para esperar las dos lecturas a la vez.",
+              "explain": "`Promise.all` recibe una lista de promesas y da la lista de resultados, en el mismo orden.",
+              "code": "const [a, b] = await ___([\n  readFile('a.txt', 'utf8'),\n  readFile('b.txt', 'utf8'),\n]);",
+              "answers": [
+                "Promise.all"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué `code` tiene el error de leer un archivo que no existe?",
+              "explain": "`ENOENT` viene de *Error, NO ENTry*: no hay tal entrada.",
+              "answers": [
+                "ENOENT",
+                "'ENOENT'"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este programa tiene que copiar el texto, pero escribe `[object Promise]`. ¿Qué línea tiene el error?",
+              "explain": "Falta `await`: `texto` es la promesa, y al ponerla en el texto se vuelve `[object Promise]`.",
+              "code": [
+                "import { readFile, writeFile } from 'node:fs/promises';",
+                "const texto = readFile('a.txt', 'utf8');",
+                "await writeFile('b.txt', `${texto}`);",
+                "console.log('listo');"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Las dos funciones existen en ese módulo.",
+                "2": "Escribe lo que le dan: el problema viene de antes.",
+                "3": "Solo avisa que terminó."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para correr en un servidor un proyecto recién clonado.",
+              "explain": "Primero el código, después sus paquetes exactos y al final el programa.",
+              "lines": [
+                "git clone https://github.com/ana/api",
+                "cd api",
+                "npm ci",
+                "node server.js"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada cosa con lo que es.",
+              "explain": "`node:` marca lo que viene incluido. `process` es global: no se importa.",
+              "pairs": [
+                [
+                  "'./precio.js'",
+                  "un archivo del proyecto"
+                ],
+                [
+                  "'node:path'",
+                  "un módulo incluido en Node"
+                ],
+                [
+                  "'express'",
+                  "un paquete de npm"
+                ],
+                [
+                  "process",
+                  "un objeto global de Node"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "un-servidor",
+      "title": "Un servidor",
+      "description": "Atender pedidos, responder bien y comprobar que funciona.",
+      "levels": [
+        {
+          "id": "http",
+          "title": "Atender pedidos",
+          "lesson": "### Un servidor en pocas líneas\n\n```javascript\nimport { createServer } from 'node:http';\n\nconst server = createServer((req, res) => {\n  if (req.method === 'GET' && req.url === '/hola') {\n    res.writeHead(200, { 'content-type': 'application/json' });\n    res.end(JSON.stringify({ saludo: 'hola' }));\n    return;\n  }\n  res.writeHead(404);\n  res.end();\n});\n\nserver.listen(3000);\n```\n\nLa función corre **una vez por pedido**. `req` es lo que llega (`method`, `url`, `headers`) y `res`, lo que respondes.\n\n- `writeHead` manda el **código** y las cabeceras.\n- `end` manda el cuerpo y **cierra** la respuesta. Sin `end`, el navegador se queda esperando.\n\n### Códigos\n\n`200` salió bien, `201` se creó algo, `400` el pedido está mal, `401` no sé quién eres, `403` no puedes, `404` no existe y `500` falló el servidor.\n\n### El programa no termina\n\nUn servidor queda escuchando, así que `node server.js` no vuelve hasta que lo detienes con [[Ctrl]][[c]].\n\n### ¿Y Express?\n\nCon muchas rutas, un paquete como Express o Fastify ahorra trabajo: `app.get('/hola', (req, res) => res.json({ saludo: 'hola' }))`. Por debajo es lo mismo.\n\n> El `return` después de responder importa: sin él, el código sigue y trata de responder dos veces.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "c",
+                "label": "navegador",
+                "x": 0,
+                "y": 0.5,
+                "w": 1.4
+              },
+              {
+                "id": "s",
+                "label": "server :3000",
+                "x": 2.4,
+                "y": 0.5,
+                "w": 1.6
+              },
+              {
+                "id": "f",
+                "label": "(req, res) => …",
+                "x": 2,
+                "y": 2,
+                "shape": "cell",
+                "w": 2
+              },
+              {
+                "id": "r",
+                "label": "200 application/json",
+                "x": 0,
+                "y": 3.6,
+                "shape": "note",
+                "w": 2.4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "s",
+                "to": "f"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "s"
+                ],
+                "say": "`server.listen(3000)` deja el programa escuchando."
+              },
+              {
+                "on": [
+                  "f"
+                ],
+                "send": [
+                  {
+                    "from": "c",
+                    "to": "s",
+                    "label": "GET /hola"
+                  }
+                ],
+                "say": "Llega un pedido: Node llama a tu función."
+              },
+              {
+                "show": [
+                  "r"
+                ],
+                "on": [
+                  "r"
+                ],
+                "say": "`writeHead(200, …)` manda el código y las cabeceras."
+              },
+              {
+                "good": [
+                  "c"
+                ],
+                "send": [
+                  {
+                    "from": "s",
+                    "to": "c",
+                    "label": "{\"saludo\":\"hola\"}"
+                  }
+                ],
+                "say": "`end` manda el cuerpo y cierra: el navegador deja de esperar."
+              },
+              {
+                "bad": [
+                  "c"
+                ],
+                "send": [
+                  {
+                    "from": "s",
+                    "to": "c",
+                    "label": "404"
+                  }
+                ],
+                "say": "Otra ruta que no existe recibe un 404."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "El navegador queda cargando para siempre al pedir una ruta. ¿Qué suele faltar?",
+              "explain": "Sin `res.end()`, la respuesta nunca se cierra y el navegador sigue esperando.",
+              "options": [
+                "Llamar a res.end()",
+                "Llamar a server.listen()",
+                "Un código 200",
+                "Reiniciar el navegador"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin eso, la conexión se rechazaría enseguida.",
+                "2": "Es el que va por omisión.",
+                "3": "El problema está en el servidor."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Alguien pide un producto que no existe. ¿Qué código respondes?",
+              "explain": "404: no hay nada en esa dirección. El servidor funciona bien, así que no es un 500.",
+              "options": [
+                "404",
+                "200",
+                "500",
+                "401"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Diría que salió bien, y quien llama no notaría el problema.",
+                "2": "Es para cuando falla tu servidor.",
+                "3": "Es para quien no se ha identificado."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuántas veces corre la función que le pasas a `createServer`?",
+              "explain": "Una por cada pedido que llega, mientras el servidor escuche.",
+              "options": [
+                "Una por cada pedido",
+                "Una sola, al arrancar",
+                "Una por cada usuario",
+                "Una por segundo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al arrancar se registra; corre cuando llega un pedido.",
+                "2": "Un mismo usuario puede hacer muchos pedidos.",
+                "3": "No depende del reloj."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para responder un JSON y cerrar la respuesta.",
+              "explain": "`end` manda el último trozo y cierra. El objeto se convierte antes a texto con `JSON.stringify`.",
+              "code": "res.___(JSON.stringify({ ok: true }));",
+              "answers": [
+                "end"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que el servidor escuche en el puerto 3000.",
+              "explain": "`listen` abre el puerto y deja el programa atendiendo.",
+              "code": "server.___(3000);",
+              "answers": [
+                "listen"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Al pedir `/hola`, el servidor se cae con `ERR_HTTP_HEADERS_SENT`. ¿Qué línea hay que completar con un `return`?",
+              "explain": "Después de responder, la función sigue y llama otra vez a `writeHead`. Con un `return` tras el primer `end`, se detiene.",
+              "code": [
+                "createServer((req, res) => {",
+                "  if (req.url === '/hola') {",
+                "    res.end('hola');",
+                "  }",
+                "  res.writeHead(404);",
+                "  res.end();",
+                "});"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "La condición compara bien la ruta.",
+                "4": "Falla aquí, pero porque la respuesta ya había salido.",
+                "5": "Cierra la respuesta 404, como corresponde."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena un servidor que siempre responde `hola`.",
+              "explain": "Se importa, se crea con su función y recién entonces se pone a escuchar.",
+              "lines": [
+                "import { createServer } from 'node:http';",
+                "const server = createServer((req, res) => {",
+                "  res.end('hola');",
+                "});",
+                "server.listen(3000);"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "entorno-y-errores",
+          "title": "Configuración y errores",
+          "lesson": "### Lo que cambia va afuera\n\nEl puerto, la dirección de la base y las claves cambian entre tu máquina y el servidor. Van en **variables de entorno**, no en el código:\n\n```javascript\nconst puerto = Number(process.env.PORT ?? 3000);\nconst clave = process.env.API_KEY;\nif (!clave) throw new Error('Falta API_KEY');\n```\n\nSi falta algo indispensable, que el programa **no arranque**: es mejor que fallar a medianoche.\n\nEn tu máquina se guardan en un archivo `.env`, que Node lee con `node --env-file=.env server.js`. Ese archivo **no se sube a git**.\n\n### Lo que entra se revisa\n\nNunca confíes en lo que llega. `JSON.parse` lanza un error si el texto está mal, y eso es culpa del pedido: un 400.\n\n```javascript\nlet datos;\ntry {\n  datos = JSON.parse(cuerpo);\n} catch {\n  res.writeHead(400);\n  res.end('JSON inválido');\n  return;\n}\n```\n\n### Los errores de verdad\n\nAnte un error inesperado: regístralo con su detalle, y a quien llamó respóndele un 500 **sin** ese detalle. Un mensaje interno le sirve a quien ataca.\n\nUna promesa que falla sin que nadie la atrape termina el proceso.\n\n> Si una clave llegó a git, no basta con borrarla: queda en la historia. Hay que cambiarla.",
+          "demo": {
+            "kind": "code",
+            "code": "const puerto = Number(process.env.PORT ?? 3000);\nconst clave = process.env.API_KEY;\nif (!clave) throw new Error('Falta API_KEY');\nserver.listen(puerto);",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "?? 3000",
+                "vars": {
+                  "puerto": "3000"
+                },
+                "say": "`PORT` no está definida, así que vale el 3000."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "clave": "undefined"
+                },
+                "say": "`API_KEY` tampoco está."
+              },
+              {
+                "line": 3,
+                "err": "Error: Falta API_KEY",
+                "say": "El programa se niega a arrancar, y dice por qué."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "clave": "'abc123'"
+                },
+                "say": "Defines la clave en `.env` y corres con `--env-file=.env`."
+              },
+              {
+                "line": 4,
+                "say": "Ahora sí: el servidor escucha."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Dónde va la clave de la base de datos?",
+              "explain": "En el entorno: así no queda en el código ni en git, y cada servidor usa la suya.",
+              "options": [
+                "En una variable de entorno",
+                "En una constante al comienzo de server.js",
+                "En package.json",
+                "En el navegador, con localStorage"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Quedaría en git, a la vista de quien lea el código.",
+                "2": "También se sube a git.",
+                "3": "Cualquier visitante podría leerla."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Llega un pedido con un JSON mal escrito. ¿Qué respondes?",
+              "explain": "El error es de quien llama: 400. Con 500 dirías que tu servidor falló.",
+              "options": [
+                "400",
+                "500",
+                "200, con una lista vacía",
+                "404"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Diría que la culpa es del servidor.",
+                "2": "Escondería el problema a quien llama.",
+                "3": "La dirección existe; lo malo es el cuerpo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Falla una consulta y el error trae el usuario y la dirección de la base. ¿Qué le respondes a quien llamó?",
+              "explain": "El detalle queda en tu registro. Hacia afuera, un mensaje genérico: lo interno le sirve a quien ataca.",
+              "options": [
+                "Un 500 sin el detalle",
+                "El error completo, para que lo pueda reportar",
+                "Un 200 vacío",
+                "Nada: cierras la conexión sin responder"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Le mostrarías tu base a cualquiera.",
+                "2": "Creería que salió bien.",
+                "3": "No sabría si reintentar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que el puerto sea 3000 cuando `PORT` no está definida.",
+              "explain": "`??` usa el valor de la derecha solo si el de la izquierda es `null` o `undefined`.",
+              "code": "const puerto = Number(process.env.PORT ___ 3000);",
+              "answers": [
+                "??",
+                "||"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que Node lea las variables del archivo `.env`.",
+              "explain": "`--env-file` carga el archivo antes de correr el programa, sin instalar nada.",
+              "code": "node ___=.env server.js",
+              "answers": [
+                "--env-file"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "El servidor tiene que atender aunque `/datos` falle, pero se cae entero con el primer error. Arregla la línea del `try`, para que el `catch` alcance a atrapar.",
+              "explain": "Sin `await`, la promesa falla después de salir del `try`, y nadie la atrapa: Node termina el proceso.",
+              "hint": "`enviarDatos` es `async`.",
+              "code": [
+                "async function atender(req, res) {",
+                "  try {",
+                "    enviarDatos(res);",
+                "  } catch (error) {",
+                "    console.error(error);",
+                "    res.writeHead(500);",
+                "    res.end();",
+                "  }",
+                "}"
+              ],
+              "answer": 2,
+              "answers": [
+                "await enviarDatos(res);"
+              ],
+              "lineFeedback": {
+                "4": "Registrar el error está bien.",
+                "5": "Un 500 es lo que corresponde aquí."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada situación con su código.",
+              "explain": "Los 4xx son problemas del pedido; los 5xx, del servidor.",
+              "pairs": [
+                [
+                  "se creó un pedido",
+                  "201"
+                ],
+                [
+                  "el JSON está mal escrito",
+                  "400"
+                ],
+                [
+                  "no ha iniciado sesión",
+                  "401"
+                ],
+                [
+                  "no existe",
+                  "404"
+                ],
+                [
+                  "falló la base",
+                  "500"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "probar",
+          "title": "Pruebas con node:test",
+          "lesson": "### Viene incluido\n\nNode trae con qué probar, sin instalar nada:\n\n```javascript\nimport { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { conIva } from './precio.js';\n\ntest('suma el 19 % y redondea', () => {\n  assert.equal(conIva(995), 1184);\n});\n```\n\n`node --test` busca los archivos de prueba (como `precio.test.js`), los corre y dice cuáles fallan. Si alguno falla, sale con un código distinto de 0: así se entera el servidor de integración.\n\n### Comparar\n\n- `assert.equal(a, b)`: con `assert/strict`, usa `===`.\n- `assert.deepEqual(a, b)`: compara listas y objetos por dentro. Con `equal`, dos listas iguales son **distintas**, porque son dos objetos.\n- `assert.throws(() => f())`: comprueba que lance un error. Recibe una **función**; si escribes `f()` a secas, el error salta antes de que `assert` lo vea.\n\n### Pruebas con await\n\nLa función de una prueba puede ser `async`: si la promesa falla, la prueba falla.\n\n```javascript\ntest('rechaza un neto negativo', async () => {\n  await assert.rejects(() => cobrar(-5));\n});\n```\n\n> Una prueba que nunca viste fallar no demuestra nada. Rompe el código un momento y mira que se ponga roja.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "node --test",
+                "out": "✖ suma el 19 % y redondea\n  1184.05 !== 1184",
+                "say": "La prueba falla: a `conIva` le faltaba redondear."
+              },
+              {
+                "out": "ℹ pass 0\nℹ fail 1",
+                "say": "El resumen lo dice, y el comando sale con un código distinto de 0."
+              },
+              {
+                "cmd": "node --test",
+                "out": "✔ suma el 19 % y redondea",
+                "say": "Con `Math.round`, pasa."
+              },
+              {
+                "out": "ℹ pass 1\nℹ fail 0",
+                "say": "Ya la viste roja y la viste verde: esta prueba sirve."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hay que instalar para usar `node:test`?",
+              "explain": "Nada: el prefijo `node:` dice que viene con Node.",
+              "options": [
+                "Nada: viene con Node",
+                "El paquete jest",
+                "El paquete node-test",
+                "Un navegador"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es otra herramienta; `node:test` no lo necesita.",
+                "2": "No hace falta ningún paquete.",
+                "3": "Las pruebas corren en la terminal."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`assert.equal([1, 2], [1, 2])` falla. ¿Por qué?",
+              "explain": "Son dos listas distintas en la memoria, y `===` compara si son la misma. `deepEqual` mira adentro.",
+              "options": [
+                "Compara si son la misma lista, no lo de adentro",
+                "Porque assert no acepta listas",
+                "Porque les falta estar ordenadas de menor a mayor",
+                "Porque 1 y 2 son números"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las acepta con `deepEqual`.",
+                "2": "Ya están ordenadas, y no importaría.",
+                "3": "Comparar números funciona bien."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Para qué conviene ver fallar una prueba al menos una vez?",
+              "explain": "Una prueba puede pasar siempre por un error suyo. Si se pone roja cuando rompes el código, de verdad lo vigila.",
+              "options": [
+                "Para saber que detecta el error",
+                "Para que Node la recuerde la próxima vez",
+                "Para que corra más rápido",
+                "Es obligatorio: si no, no corre"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Node no guarda esa historia.",
+                "2": "No cambia su velocidad.",
+                "3": "Corre igual; la duda es si sirve."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para comparar el contenido de los dos objetos.",
+              "explain": "`deepEqual` recorre los objetos y compara cada valor.",
+              "code": "assert.___(leer(), { total: 2 });",
+              "answers": [
+                "deepEqual",
+                "deepStrictEqual"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que corre todas las pruebas del proyecto con Node.",
+              "explain": "`node --test` encuentra los archivos `*.test.js` y los corre.",
+              "answers": [
+                "node --test"
+              ],
+              "placeholder": "Escribe el comando"
+            },
+            {
+              "kind": "fix",
+              "prompt": "La prueba comprueba que `dividir(1, 0)` lance un error, pero se cae antes de comprobarlo. Arregla la línea.",
+              "explain": "`dividir(1, 0)` se evalúa antes de llamar a `throws`, y el error salta ahí. Dentro de una función, `assert` la llama él mismo.",
+              "code": [
+                "test('no divide por cero', () => {",
+                "  assert.throws(dividir(1, 0));",
+                "});"
+              ],
+              "answer": 1,
+              "answers": [
+                "assert.throws(() => dividir(1, 0));",
+                "assert.throws(() => { dividir(1, 0); });",
+                "assert.throws(function () { dividir(1, 0); });"
+              ],
+              "lineFeedback": {
+                "0": "El nombre y la función de la prueba están bien."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena una prueba completa.",
+              "explain": "Primero lo importado, después la prueba con su comprobación.",
+              "hint": "Importa `test` antes que `assert`.",
+              "lines": [
+                "import { test } from 'node:test';",
+                "import assert from 'node:assert/strict';",
+                "test('suma', () => {",
+                "  assert.equal(2 + 3, 5);",
+                "});"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-un-servidor",
+          "title": "Jefe: Un servidor",
+          "lesson": "### Repaso\n\n- `createServer((req, res) => …)` corre una vez por pedido. `end` cierra la respuesta, y un `return` evita responder dos veces.\n- **Códigos**: 200 bien, 201 creado, 400 pedido malo, 401 sin identificar, 404 no existe, 500 falló el servidor.\n- **Entorno**: puerto y claves en `process.env`; en tu máquina, `.env` con `--env-file`, fuera de git. Si falta algo indispensable, no arranques.\n- **Errores**: el detalle al registro; hacia afuera, un 500 genérico. Sin `await`, el `catch` no atrapa la promesa.\n- **Pruebas**: `node --test`, `assert.equal`, `deepEqual` y `throws` con una función.\n\n```javascript\ntest('GET /hola responde 200', async () => {\n  const res = await fetch('http://localhost:3000/hola');\n  assert.equal(res.status, 200);\n  assert.deepEqual(await res.json(), { saludo: 'hola' });\n});\n```\n\nUna prueba como esta mira el servidor desde afuera, como lo haría un cliente: con `fetch` y sin saber cómo está hecho.\n\n> El servidor que mejor falla es el que lo dice pronto y claro.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "createServer((req, res) => …)",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "writeHead → end → return",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "process.env.API_KEY",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "try { await … } catch",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "node --test",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "Una llamada por pedido."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "Código, cuerpo y a salir: una sola respuesta."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "Lo secreto vive en el entorno, no en git."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "Sin `await`, el error se escapa del `catch`."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "Las pruebas avisan antes que los usuarios."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Tu servidor funciona en tu máquina, pero en producción arranca sin la clave y falla con el primer usuario. ¿Qué cambiarías?",
+              "explain": "Comprobar la configuración al arrancar convierte un error tardío en uno inmediato y claro.",
+              "options": [
+                "Que no arranque si falta la clave",
+                "Escribir la clave en el código, por si acaso",
+                "Responder 200 aunque falle",
+                "Reiniciar el servidor cada hora"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Quedaría en git.",
+                "2": "Escondería el problema.",
+                "3": "La clave seguiría faltando."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué código corresponde al crear un producto con éxito?",
+              "explain": "201 dice que se creó algo nuevo.",
+              "options": [
+                "201",
+                "404",
+                "400",
+                "301"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Diría que no existe.",
+                "2": "Diría que el pedido estaba mal.",
+                "3": "Es una redirección permanente."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un `try` rodea a `guardar()`, que es `async`, pero el `catch` nunca corre aunque falle. ¿Por qué?",
+              "explain": "Sin `await`, `guardar()` devuelve la promesa y el `try` termina. El error llega después, cuando ya no hay quien lo atrape.",
+              "options": [
+                "Falta await",
+                "catch no funciona en Node",
+                "Hay que usar assert.throws",
+                "El error no tiene un mensaje de texto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Funciona igual que en el navegador.",
+                "2": "Eso es para las pruebas.",
+                "3": "`catch` atrapa cualquier error."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: si la ruta no existe, se responde el código que corresponde.",
+              "explain": "404 significa que no hay nada en esa dirección.",
+              "code": "res.writeHead(___);\nres.end();",
+              "answers": [
+                "404"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para leer el puerto como número.",
+              "explain": "`process.env.PORT` es texto. `Number` lo convierte.",
+              "code": "const puerto = ___(process.env.PORT ?? 3000);",
+              "answers": [
+                "Number",
+                "parseInt",
+                "+",
+                "parseFloat",
+                "Number.parseInt"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "La prueba siempre pasa, aunque el servidor responda mal. ¿Qué línea tiene el error?",
+              "explain": "`estado` es un 200 escrito a mano, así que la prueba compara 200 con 200. Tenía que leer la respuesta: `res.status`.",
+              "code": [
+                "test('responde 200', async () => {",
+                "  const res = await fetch(url);",
+                "  const estado = 200;",
+                "  assert.equal(estado, 200);",
+                "});"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "El pedido se hace y se espera bien.",
+                "3": "Compara lo que le dan: el valor viene mal de antes."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el manejo de un pedido: leer el dato, revisarlo, guardarlo y responder.",
+              "explain": "Se revisa antes de guardar y se responde después de guardar: así un 201 dice la verdad.",
+              "lines": [
+                "const datos = JSON.parse(cuerpo);",
+                "if (!datos.nombre) return responder(400);",
+                "await guardar(datos);",
+                "responder(201);"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "El servidor tiene que responder JSON, pero falla con `ERR_INVALID_ARG_TYPE`. Arregla la línea.",
+              "explain": "`end` acepta texto o bytes, no un objeto. `JSON.stringify` lo convierte.",
+              "code": [
+                "createServer((req, res) => {",
+                "  res.writeHead(200, { 'content-type': 'application/json' });",
+                "  res.end({ ok: true });",
+                "});"
+              ],
+              "answer": 2,
+              "answers": [
+                "res.end(JSON.stringify({ ok: true }));",
+                "res.end('{\"ok\":true}');"
+              ],
+              "lineFeedback": {
+                "1": "La cabecera dice bien qué viene."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

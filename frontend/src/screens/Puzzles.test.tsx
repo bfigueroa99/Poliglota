@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 // La sección Puzzles jugada desde la app, como la juega alguien: las entradas (navegación, inicio y Práctica), el
-// índice con todo abierto, la pantalla de un puzzle, un puzzle de cada tipo resuelto de punta a punta (con la XP, las
+// índice, cómo se abren en el camino, la pantalla de un puzzle, un puzzle de cada tipo resuelto de punta a punta (con la XP, las
 // estrellas guardadas y los logros), que repetir no dé XP y mejorar sí, y la revancha del fantasma. Con axe.
 
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dayOf, type Progress } from '../core/game';
+import { AUTOMATAS } from '../puzzles/automatas/puzzles';
+import { COMPUERTAS } from '../puzzles/compuertas/puzzles';
 import { GHOST_PUZZLES } from '../puzzles/fantasma/puzzles';
 import { FABRICA } from '../puzzles/fabrica/puzzles';
 import { INVERNADERO } from '../puzzles/invernadero/puzzles';
@@ -16,14 +18,20 @@ import { REGEX_PUZZLES } from '../puzzles/regex/puzzles';
 import { KATAS } from '../puzzles/banco/katas';
 import { TRANSMISIONES } from '../puzzles/transmisiones/days';
 import { deviceSeed, inputFor } from '../puzzles/transmisiones/rules';
+import { fillAutomaton } from '../test/automatas';
+import { pathWalked } from '../test/camino';
+import { fillCircuit } from '../test/compuertas';
 import { axeViolations, renderApp, savedProgress, seedProgress, typed, vimTyped } from '../test/utils';
 
 // El Misterio SQL corre SQLite en un worker; jsdom no tiene workers, así que corre en el mismo hilo.
 vi.mock('../puzzles/misterio/client', async () => (await import('../test/sql')).clientHere);
 
-/** Sin misiones hoy: así la XP guardada es solo la de los puzzles (las misiones tienen sus pruebas en core/). */
+/**
+ * Sin misiones hoy: así la XP guardada es solo la de los puzzles (las misiones tienen sus pruebas en core/). Con el
+ * camino andado, así todos están abiertos; cómo se abren tiene sus pruebas abajo.
+ */
 function seed(patch: Partial<Progress> = {}): Progress {
-  return seedProgress({ quests: { day: dayOf(new Date()), list: [], counts: {}, done: [] }, ...patch });
+  return seedProgress({ quests: { day: dayOf(new Date()), list: [], counts: {}, done: [] }, levels: pathWalked(), ...patch });
 }
 
 const kindSection = (name: string) => screen.getByRole('region', { name });
@@ -54,6 +62,32 @@ describe('las entradas a Puzzles', () => {
   });
 });
 
+describe('la lección que nombra a su puzzle', () => {
+  const lesson = () => document.querySelector('.lesson-puzzle');
+
+  it('antes de terminar el nivel dice qué se abre, sin enlace; terminado, lleva al puzzle; pasa axe', async () => {
+    seed({ levels: {} });
+    const first = renderApp('#nivel-teoria-de-la-computacion--afd');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Autómatas finitos deterministas' })).toBeInTheDocument();
+    expect(lesson()).toHaveTextContent('Al terminar este nivel se abre en el camino: Autómatas.');
+    expect(screen.queryByRole('link', { name: 'Autómatas' })).not.toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+    first.unmount();
+
+    seed();
+    renderApp('#nivel-teoria-de-la-computacion--afd');
+    expect(await screen.findByRole('link', { name: 'Autómatas' })).toHaveAttribute('href', `#puzzle-automatas--${AUTOMATAS[0].id}`);
+    expect(lesson()).toHaveTextContent('Para practicar lo mismo de otra forma: Autómatas.');
+  });
+
+  it('un nivel sin puzzle no muestra el enlace', async () => {
+    seed();
+    renderApp('#nivel-vim--modos');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Una tecla, dos modos' })).toBeInTheDocument();
+    expect(lesson()).toBeNull();
+  });
+});
+
 describe('el índice', () => {
   it('un apartado por tipo, con su frase, su avance y su cómo se juega; todo abierto (salvo los días por llegar) y un recomendado', async () => {
     // El 1 de diciembre de 2026: la primera Transmisión ya llegó y las otras once no.
@@ -65,16 +99,16 @@ describe('el índice', () => {
     renderApp('#puzzles');
     // La sección se carga aparte (React.lazy): la primera vez llega un momento después.
     expect(await screen.findByRole('heading', { level: 1, name: 'Puzzles' })).toBeInTheDocument();
-    expect(screen.getByText(/de 79 puzzles resueltos/)).toHaveTextContent('2 de 79 puzzles resueltos · 5 de 237 estrellas');
+    expect(screen.getByText(/de 110 puzzles resueltos/)).toHaveTextContent('2 de 110 puzzles resueltos · 5 de 330 estrellas · 110 abiertos');
     expect(await axeViolations()).toEqual([]);
 
     const names = ['Laberinto Vim', 'Crucigrama de regex', 'Tuberías de Bash', 'Ramas de Git', 'Carrera contra el fantasma', 'Invernadero', 'Fábrica', 'Banco de pruebas'];
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([...names, 'Transmisiones', 'Misterio SQL']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([...names, 'Transmisiones', 'Misterio SQL', 'Autómatas', 'Compuertas']);
     for (const name of names) {
       const section = kindSection(name);
-      // Juego libre: los ocho puzzles de cada tipo son enlaces, sin candados.
+      // Con el camino andado, los puzzles de cada tipo son enlaces, sin candados.
       const items = within(within(section).getByRole('list', { name: `Puzzles de ${name}` })).getAllByRole('listitem');
-      expect(items).toHaveLength(8);
+      expect(items).toHaveLength(name === 'Crucigrama de regex' || name === 'Tuberías de Bash' ? 11 : 8);
       for (const item of items) expect(within(item).getByRole('link')).toHaveAttribute('href', expect.stringMatching(/^#puzzle-/));
       expect(within(section).getByRole('progressbar', { name: `Estrellas en ${name}` })).toBeInTheDocument();
     }
@@ -91,7 +125,7 @@ describe('el índice', () => {
 
     const lab = kindSection('Laberinto Vim');
     expect(within(lab).getByText(/Recoge las monedas y sal del laberinto/)).toBeInTheDocument();
-    expect(within(lab).getByText(/de 24 estrellas/)).toHaveTextContent('2 de 24 estrellas · 1 de 8 puzzles resueltos');
+    expect(within(lab).getByText(/de 24 estrellas/)).toHaveTextContent('2 de 24 estrellas · 1 de 8 puzzles resueltos · 8 abiertos');
     // Cada ficha dice su dificultad con palabras y sus estrellas, si ya se resolvió.
     expect(within(lab).getByRole('link', { name: `${primeros.title} Fácil 2 de 3 estrellas` })).toHaveAttribute('href', `#puzzle-${KEY.replace('/', '--')}`);
     // El recomendado es el siguiente sin resolver: el botón y su ficha marcada.
@@ -108,6 +142,56 @@ describe('el índice', () => {
     await user.click(howTo);
     expect(howTo.closest('details')).toHaveAttribute('open');
     expect(within(lab).getByText(/Solo cuenta dónde queda el cursor/)).toBeVisible();
+    expect(await axeViolations()).toEqual([]);
+  });
+});
+
+describe('los puzzles se abren en el camino', () => {
+  const at = '2026-12-01T10:00:00.000Z';
+  const done = { stars: 2 as const, completions: 1, firstAt: at, lastAt: at };
+
+  it('el índice muestra los cerrados con el nivel que los abre y ofrece ir a su pista; pasa axe', async () => {
+    seed({ levels: { 'vim/hjkl': done } });
+    renderApp('#puzzles');
+    expect(await screen.findByText(/de 110 puzzles resueltos/)).toHaveTextContent('0 de 110 puzzles resueltos · 0 de 330 estrellas · 1 abierto');
+    expect(screen.getByRole('progressbar', { name: 'Avance en los puzzles' })).toBeInTheDocument();
+    const items = within(within(kindSection('Laberinto Vim')).getByRole('list', { name: 'Puzzles de Laberinto Vim' })).getAllByRole('listitem');
+    expect(within(items[0]).getByRole('link')).toHaveAttribute('href', `#puzzle-laberinto--${primeros.id}`);
+    expect(within(items[1]).queryByRole('link')).not.toBeInTheDocument();
+    expect(items[1]).toHaveTextContent(/Se abre con «.+» de Vim/);
+    const git = kindSection('Ramas de Git');
+    expect(git).toHaveTextContent('Todavía no se abre ninguno.');
+    expect(within(git).getByRole('link', { name: 'Ir a Git para abrir Ramas de Git' })).toHaveAttribute('href', '#pista-git');
+    expect(kindSection('Invernadero')).toHaveTextContent('o su equivalente en otra pista');
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('un enlace directo a uno cerrado no lo juega: dice qué falta y lleva a la pista', async () => {
+    seed({ levels: {} });
+    renderApp(`#puzzle-${KEY.replace('/', '--')}`);
+    expect(await screen.findByText(/^Este puzzle todavía está cerrado\. Se abre con «.+» de Vim\.$/)).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ir a Vim' })).toHaveAttribute('href', '#pista-vim');
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('uno resuelto antes de que hubiera candados sigue abierto', async () => {
+    seed({ levels: {}, puzzles: { [KEY]: { stars: 1, at } } });
+    renderApp(`#puzzle-${KEY.replace('/', '--')}`);
+    expect(await screen.findByRole('textbox', { name: /Laberinto Vim/ })).toBeInTheDocument();
+  });
+
+  it('en el mapa, la parada va después de su nivel, y el avance de los puzzles va aparte del de los niveles; pasa axe', async () => {
+    seed({ levels: { 'vim/hjkl': done }, puzzles: { [KEY]: { stars: 2, at } } });
+    renderApp('#pista-vim');
+    expect(await screen.findByRole('link', { name: /^Laberinto Vim \(1 de 1 resueltos\)$/ })).toHaveAttribute('href', `#puzzle-laberinto--${primeros.id}`);
+    expect(screen.getByRole('progressbar', { name: 'Niveles terminados' })).toHaveAttribute('aria-valuenow', '1');
+    expect(screen.getByRole('progressbar', { name: 'Puzzles resueltos' })).toHaveAttribute('aria-valuenow', '1');
+    expect(document.querySelector('.track-games')).toHaveTextContent('Puzzles: 1/8 · 2/24 ★ · 1 abierto');
+    const stops = [...document.querySelectorAll('.games-item')];
+    expect(stops[0].previousElementSibling).toHaveTextContent('terminado');
+    expect(stops[1]).toHaveTextContent('Se abren al terminar');
+    expect(within(stops[1] as HTMLElement).queryByRole('link')).not.toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
   });
 });
@@ -298,6 +382,22 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     await solved(30);
     expect(savedProgress().puzzles?.[`misterio/${mystery.id}`]).toMatchObject({ stars: 3 });
 
+    // Autómatas: la tabla del autómata de referencia, enviada a la primera.
+    const automaton = AUTOMATAS[0];
+    await open('Autómatas', automaton.title);
+    await fillAutomaton(user, automaton.solution);
+    await user.click(screen.getByRole('button', { name: 'Enviar' }));
+    await solved(30);
+    expect(savedProgress().puzzles?.[`automatas/${automaton.id}`]).toMatchObject({ stars: 3 });
+
+    // Compuertas: la solución guardada, cableada con las listas, y Probar.
+    const circuit = COMPUERTAS[0];
+    await open('Compuertas', circuit.title);
+    await fillCircuit(user, circuit, circuit.solution);
+    await user.click(screen.getByRole('button', { name: 'Probar' }));
+    await solved(30);
+    expect(savedProgress().puzzles?.[`compuertas/${circuit.id}`]).toMatchObject({ stars: 3 });
+
     // Ramas de Git: los dos comandos de la solución.
     await open('Ramas de Git', 'Una rama para probar');
     await user.type(screen.getByRole('textbox', { name: 'Tu comando' }), 'git switch -c radar{Enter}git commit{Enter}');
@@ -311,16 +411,16 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     await solved(30, 'Todo terreno');
 
     const saved = savedProgress();
-    expect(saved.xp).toBe(300);
+    expect(saved.xp).toBe(360);
     expect(Object.keys(saved.puzzles ?? {}).sort()).toEqual(
-      ['fantasma/haiku-del-bug', KEY, `regex/${cross.id}`, 'tuberias/paginas-perdidas', 'ramas/primera-rama', `invernadero/${row.id}`, `fabrica/${cinta.id}`, `banco/${kata.id}`, `transmisiones/${day.id}`, `misterio/${mystery.id}`].sort(),
+      ['fantasma/haiku-del-bug', KEY, `regex/${cross.id}`, 'tuberias/paginas-perdidas', 'ramas/primera-rama', `invernadero/${row.id}`, `fabrica/${cinta.id}`, `banco/${kata.id}`, `transmisiones/${day.id}`, `misterio/${mystery.id}`, `automatas/${automaton.id}`, `compuertas/${circuit.id}`].sort(),
     );
     expect(Object.values(saved.puzzles ?? {}).every((r) => r.stars === 3 && !Number.isNaN(Date.parse(r.at)))).toBe(true);
     expect(saved.achievements).toHaveProperty('todo-terreno');
-    // Resolver algo nuevo sostiene la racha; las misiones vieron diez aciertos.
+    // Resolver algo nuevo sostiene la racha; las misiones vieron doce aciertos.
     expect(saved.streak.count).toBe(1);
-    expect(saved.quests?.counts.right).toBe(10);
-    expect(screen.getByText(/de 79 puzzles resueltos/)).toHaveTextContent('10 de 79 puzzles resueltos · 30 de 237 estrellas');
+    expect(saved.quests?.counts.right).toBe(12);
+    expect(screen.getByText(/de 110 puzzles resueltos/)).toHaveTextContent('12 de 110 puzzles resueltos · 36 de 330 estrellas');
   });
 });
 
@@ -328,15 +428,11 @@ describe('el último puzzle de la sección', () => {
   it('al resolverlo no ofrece «Siguiente puzzle»: «Volver a Puzzles» pasa a ser el botón principal', async () => {
     seed();
     const user = userEvent.setup();
-    const last = CASES[CASES.length - 1];
-    renderApp(`#puzzle-misterio--${last.id}`);
-    const query = await screen.findByRole('textbox', { name: 'Tu consulta (SQL)' });
-    await user.clear(query);
-    await user.click(query);
-    await user.paste(last.solution);
-    await user.click(screen.getByRole('button', { name: 'Ejecutar' }));
-    expect(await screen.findByRole('cell', { name: last.answer })).toBeInTheDocument();
-    await user.type(screen.getByRole('textbox', { name: '¿Quién fue? Escribe su nombre completo' }), `${last.answer}{Enter}`);
+    const last = COMPUERTAS[COMPUERTAS.length - 1];
+    renderApp(`#puzzle-compuertas--${last.id}`);
+    await screen.findByRole('heading', { level: 2, name: last.title });
+    await fillCircuit(user, last, last.solution);
+    await user.click(screen.getByRole('button', { name: 'Probar' }));
     const box = aviso();
     expect(box).toHaveAccessibleName('¡Puzzle resuelto!');
     expect(within(box).queryByRole('link', { name: 'Siguiente puzzle' })).not.toBeInTheDocument();

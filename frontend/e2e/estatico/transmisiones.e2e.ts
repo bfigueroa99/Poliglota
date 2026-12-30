@@ -9,6 +9,9 @@ import { expect, test } from '../fixtures/prueba';
 import { sinScrollHorizontal } from '../paginas/diseno';
 import { Puzzles } from '../paginas/Puzzles';
 
+// Con los niveles del camino que abren los puzzles y los talleres ya pasados.
+test.use({ caminoAndado: true });
+
 const dia = TRANSMISIONES[0];
 
 async function abrir(seccion: Puzzles) {

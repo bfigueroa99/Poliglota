@@ -1,0 +1,1483 @@
+{
+  "id": "postgresql",
+  "name": "PostgreSQL",
+  "glyph": "Pg",
+  "color": "#4169e1",
+  "tagline": "La base de datos en serio: sus tipos, JSONB, planes de consulta, permisos y respaldos.",
+  "syntax": "sql",
+  "area": "languages",
+  "worlds": [
+    {
+      "id": "conocer-postgres",
+      "title": "Conocer PostgreSQL",
+      "description": "La consola, los tipos que evitan errores y lo que un INSERT puede devolver.",
+      "levels": [
+        {
+          "id": "psql",
+          "title": "Entrar con psql",
+          "lesson": "### Un servidor y sus bases\n\nPostgreSQL es un **servidor**: queda corriendo y los programas se conectan, por omisión en el puerto **5432**. Adentro hay varias **bases**; cada base tiene **esquemas** (el normal se llama `public`) y cada esquema, tablas.\n\n`psql` es su consola:\n\n```bash\npsql -h localhost -U ana tienda\npsql \"postgresql://ana@localhost:5432/tienda\"\n```\n\nLa segunda forma junta todo en una dirección: es la que usan las aplicaciones.\n\n### Dos clases de órdenes\n\nLo que empieza con `\\` es de **psql** y no lleva punto y coma:\n\n- `\\l` lista las bases y `\\c tienda` se cambia a otra.\n- `\\dt` lista las tablas y `\\d productos` describe una.\n- `\\x` muestra cada fila hacia abajo, cómodo si hay muchas columnas.\n- `\\q` sale.\n\nLo demás es **SQL** y corre recién con el `;`. Si apretaste Enter y no pasó nada, mira el indicador: `tienda=#` pasó a `tienda-#`. Está esperando el resto.\n\n### Comillas\n\n`'Pan'` es un **texto**. `\"Pan\"` es el **nombre** de una columna o de una tabla. Confundirlas da `column \"Pan\" does not exist`.\n\n> Sin comillas, PostgreSQL pasa los nombres a minúsculas: `Productos` y `productos` son la misma tabla.",
+          "demo": {
+            "kind": "terminal",
+            "prompt": ">",
+            "steps": [
+              {
+                "cmd": "psql -U ana tienda",
+                "out": "tienda=>",
+                "say": "Entras a la base `tienda` con el usuario `ana`."
+              },
+              {
+                "cmd": "\\dt",
+                "out": " public | productos | table",
+                "say": "`\\dt` lista las tablas. Es una orden de psql: va sin `;`."
+              },
+              {
+                "cmd": "select count(*) from productos",
+                "out": "tienda->",
+                "say": "El indicador cambió a `->`: falta el punto y coma."
+              },
+              {
+                "cmd": ";",
+                "out": " count\n-------\n     2",
+                "say": "Con el `;`, la consulta corre."
+              },
+              {
+                "cmd": "\\q",
+                "say": "`\\q` sale de la consola."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Escribes `select 1` y aprietas Enter, pero no pasa nada. ¿Por qué?",
+              "explain": "psql junta líneas hasta encontrar un `;`. El indicador lo muestra: pasa de `=` a `-`.",
+              "options": [
+                "Falta el punto y coma",
+                "El servidor se cayó",
+                "Hay que escribir SELECT con mayúsculas",
+                "Falta el nombre de la tabla"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Habría un mensaje de error.",
+                "2": "A SQL no le importan las mayúsculas en sus palabras.",
+                "3": "`select 1` es válido sin tabla."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué orden de psql muestra las columnas de la tabla `productos`?",
+              "explain": "`\\d` describe: columnas, tipos, índices y restricciones.",
+              "options": [
+                "\\d productos",
+                "\\dt",
+                "\\c productos",
+                "\\l productos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Lista las tablas, sin sus columnas.",
+                "2": "`\\c` se conecta a otra base.",
+                "3": "`\\l` lista bases."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`where nombre = \"Pan\"` responde `column \"Pan\" does not exist`. ¿Qué pasa?",
+              "explain": "Las comillas dobles son para nombres de columnas y tablas. Un texto va entre comillas simples.",
+              "options": [
+                "Un texto va con comillas simples",
+                "No hay ningún producto llamado Pan",
+                "Falta crear un índice",
+                "Hay que escribir pan en minúsculas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Entonces daría cero filas, no un error.",
+                "2": "Un índice cambia la velocidad, no el significado.",
+                "3": "Seguiría buscando una columna."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la orden de psql que lista las tablas.",
+              "explain": "`\\dt` viene de *describe tables*.",
+              "hint": "Una barra invertida y dos letras.",
+              "answers": [
+                "\\dt",
+                "\\dt;"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿En qué puerto escucha PostgreSQL si nadie lo cambió?",
+              "explain": "Es el 5432. En una dirección se escribe después de los dos puntos: `localhost:5432`.",
+              "answers": [
+                "5432"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada orden de psql con lo que hace.",
+              "explain": "Todas empiezan con `\\` y van sin punto y coma.",
+              "pairs": [
+                [
+                  "\\l",
+                  "lista las bases"
+                ],
+                [
+                  "\\c tienda",
+                  "se conecta a otra base"
+                ],
+                [
+                  "\\dt",
+                  "lista las tablas"
+                ],
+                [
+                  "\\q",
+                  "sale de la consola"
+                ]
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la sesión: entrar, ver las tablas, contar los productos y salir.",
+              "explain": "Primero se entra con `psql`; adentro, las órdenes de psql van sin `;` y el SQL, con él.",
+              "lines": [
+                "psql -U ana tienda",
+                "\\dt",
+                "select count(*) from productos;",
+                "\\q"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tipos",
+          "title": "Tipos que cuidan los datos",
+          "lesson": "### Elegir bien\n\n```sql\ncreate table productos (\n  id     bigint generated always as identity primary key,\n  nombre text not null unique,\n  precio numeric(10, 2) not null check (precio >= 0),\n  creado timestamptz not null default now()\n);\n```\n\n- **`text`** para textos. No hace falta `varchar(255)`: no es más rápido.\n- **`numeric`** para la plata: es exacto. Con `float8`, `0.1 + 0.2` da `0.30000000000000004`.\n- **`timestamptz`** para un momento. Guarda el instante y lo muestra en la zona de quien pregunta. `timestamp`, a secas, no sabe de zonas.\n- **`identity`** numera sola. Reemplaza al antiguo `serial`, y con `always` rechaza un `id` puesto a mano.\n- **`boolean`**, **`date`** y **`uuid`** existen: no los guardes como texto.\n\n### Convertir\n\n`'7'::int` convierte el texto en entero. Es la forma corta de `cast('7' as int)`.\n\nOjo con la división: entre enteros, `7 / 2` da `3`. Con `7 / 2.0` da `3.5`.\n\n### Que la base diga que no\n\n`not null`, `unique`, `check` y `references` rechazan un dato malo venga de donde venga: tu app, un script o tú a las tres de la mañana.\n\n> El tipo es la primera validación. Una fecha guardada como texto acepta `'31/02'`.",
+          "demo": {
+            "kind": "table",
+            "code": "insert into productos (nombre, precio)\nvalues ('Té', -1);",
+            "table": {
+              "name": "productos",
+              "columns": [
+                "id",
+                "nombre",
+                "precio"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "Pan",
+                  "900.00"
+                ],
+                [
+                  "2",
+                  "Queso",
+                  "4500.00"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "cols": [
+                  0
+                ],
+                "say": "La tabla tiene dos productos. El `id` se numeró solo."
+              },
+              {
+                "cols": [
+                  2
+                ],
+                "say": "`numeric(10, 2)` guarda la plata exacta, con dos decimales."
+              },
+              {
+                "line": 2,
+                "say": "Alguien intenta guardar un precio negativo."
+              },
+              {
+                "rows": [
+                  0,
+                  1
+                ],
+                "say": "`check (precio >= 0)` lo rechaza: la tabla queda igual."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué tipo conviene para un precio?",
+              "explain": "`numeric` es exacto. Los de punto flotante redondean en binario, y los centavos se pierden de a poco.",
+              "options": [
+                "numeric",
+                "float8",
+                "text",
+                "boolean"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es aproximado: `0.1 + 0.2` no da `0.3`.",
+                "2": "No podrías sumarlo sin convertirlo, y acepta cualquier cosa.",
+                "3": "Solo guarda verdadero o falso."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tienes usuarios en Santiago y en Madrid. ¿Con qué tipo guardas el momento de una compra?",
+              "explain": "`timestamptz` guarda el instante, sin dudas, y lo muestra en la zona de cada conexión.",
+              "options": [
+                "timestamptz",
+                "timestamp",
+                "date",
+                "text"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No sabe en qué zona estaba el reloj: «10:00» ¿de dónde?",
+                "2": "Pierde la hora.",
+                "3": "No se puede ordenar ni restar bien."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué ventaja tiene un `check` en la tabla si la app ya valida?",
+              "explain": "La base recibe datos de muchos lados. La restricción vale para todos, también para lo que se escribe a mano.",
+              "options": [
+                "Vale para todo lo que escriba en la base",
+                "Hace que las consultas sean más rápidas",
+                "Corrige solo el dato malo",
+                "Ninguna: es repetir el trabajo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso lo hace un índice.",
+                "2": "No corrige: rechaza.",
+                "3": "La app no es la única que escribe."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué da `select 7 / 2;`?",
+              "explain": "Los dos son enteros, y la división entre enteros descarta la parte decimal.",
+              "code": "select 7 / 2;",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para convertir el texto en entero.",
+              "explain": "`::` convierte al tipo de la derecha. También vale `cast('7' as int)`.",
+              "code": "select '7'___int + 1;",
+              "answers": [
+                "::"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "`0.1 + 0.2` tiene que dar exactamente `0.3` en esta tabla. Arregla la línea.",
+              "explain": "`float8` es aproximado. `numeric` guarda los decimales tal cual.",
+              "code": [
+                "create table pagos (",
+                "  id bigint generated always as identity,",
+                "  monto float8 not null,",
+                "  hecho timestamptz not null",
+                ");"
+              ],
+              "answer": 2,
+              "answers": [
+                "monto numeric not null,",
+                "monto numeric(10, 2) not null,",
+                "monto numeric(12, 2) not null,",
+                "monto decimal not null,",
+                "monto decimal(10, 2) not null,"
+              ],
+              "lineFeedback": {
+                "1": "El `id` se numera solo: está bien.",
+                "3": "`timestamptz` es lo indicado para un momento."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada dato con su tipo.",
+              "explain": "El tipo correcto rechaza por ti los datos imposibles.",
+              "pairs": [
+                [
+                  "un precio",
+                  "numeric"
+                ],
+                [
+                  "el instante de una compra",
+                  "timestamptz"
+                ],
+                [
+                  "un cumpleaños",
+                  "date"
+                ],
+                [
+                  "si está activo",
+                  "boolean"
+                ],
+                [
+                  "un comentario",
+                  "text"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "returning-y-upsert",
+          "title": "RETURNING y ON CONFLICT",
+          "lesson": "### Que el cambio te responda\n\n`insert`, `update` y `delete` pueden devolver las filas que tocaron:\n\n```sql\ninsert into productos (nombre, precio)\nvalues ('Pan', 900)\nreturning id;\n```\n\nAsí sabes el `id` nuevo sin otra consulta. Y `delete … returning *` te muestra qué borraste.\n\n### Insertar o actualizar\n\n¿Y si `'Pan'` ya existe? La columna es `unique`, así que el `insert` falla. `on conflict` dice qué hacer:\n\n```sql\ninsert into productos (nombre, precio)\nvalues ('Pan', 950)\non conflict (nombre)\ndo update set precio = excluded.precio\nreturning id, precio;\n```\n\n`excluded` es la fila que **intentabas** insertar. `do nothing` la salta, y entonces `returning` no devuelve nada.\n\nHacer un `select` y después decidir falla cuando llegan dos a la vez: los dos ven que no existe y los dos insertan. `on conflict` lo resuelve en un solo paso.\n\nNecesita una restricción `unique` o una clave primaria sobre esa columna.\n\n### Probar sin miedo\n\n`begin;` abre una transacción. Nada queda firme hasta `commit;`, y `rollback;` lo deshace.\n\n> Antes de un `delete` a mano: `begin`, bórralo con `returning *`, mira, y decide.",
+          "demo": {
+            "kind": "table",
+            "code": "insert into productos (nombre, precio)\nvalues ('Pan', 950)\non conflict (nombre)\ndo update set precio = excluded.precio;",
+            "table": {
+              "name": "productos",
+              "columns": [
+                "id",
+                "nombre",
+                "precio"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "Pan",
+                  "900.00"
+                ],
+                [
+                  "2",
+                  "Queso",
+                  "4500.00"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "line": 2,
+                "say": "Quieres guardar `'Pan'` a 950."
+              },
+              {
+                "line": 3,
+                "rows": [
+                  0
+                ],
+                "say": "Pero `nombre` es `unique` y ya hay un `'Pan'`: hay conflicto."
+              },
+              {
+                "line": 4,
+                "table": {
+                  "name": "productos",
+                  "columns": [
+                    "id",
+                    "nombre",
+                    "precio"
+                  ],
+                  "rows": [
+                    [
+                      "1",
+                      "Pan",
+                      "950.00"
+                    ],
+                    [
+                      "2",
+                      "Queso",
+                      "4500.00"
+                    ]
+                  ]
+                },
+                "rows": [
+                  0
+                ],
+                "cols": [
+                  2
+                ],
+                "say": "`do update` cambia la fila que ya estaba. `excluded.precio` es el 950."
+              },
+              {
+                "rows": [
+                  0
+                ],
+                "cols": [
+                  0
+                ],
+                "say": "Sigue habiendo una sola fila de Pan, con el mismo `id`."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Para qué sirve `returning id` en un `insert`?",
+              "explain": "Devuelve el `id` que la base acaba de asignar, en la misma orden.",
+              "options": [
+                "Para saber el id de la fila nueva",
+                "Para elegir el id de la fila nueva",
+                "Para deshacer el insert",
+                "Para ordenar por id"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El `id` lo elige la base; `returning` lo informa.",
+                "2": "Eso lo hace `rollback`.",
+                "3": "Eso es `order by`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En `do update set precio = excluded.precio`, ¿qué es `excluded`?",
+              "explain": "La fila que querías insertar y chocó. La que ya estaba se nombra con el nombre de la tabla.",
+              "options": [
+                "La fila que intentabas insertar",
+                "La fila que ya estaba en la tabla",
+                "Las filas borradas",
+                "Una tabla que tienes que crear antes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa es `productos.precio`.",
+                "2": "Aquí no se borra nada.",
+                "3": "La pone PostgreSQL."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Dos pedidos llegan a la vez: cada uno busca «Pan», no lo encuentra y lo inserta. ¿Qué lo evita?",
+              "explain": "Con la restricción `unique`, la base no deja dos, y `on conflict` decide qué hacer en un solo paso.",
+              "options": [
+                "unique con on conflict",
+                "Buscar dos veces antes de insertar",
+                "Un índice normal sobre nombre",
+                "returning id"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los dos pueden volver a no verlo.",
+                "2": "Acelera la búsqueda, pero permite repetidos.",
+                "3": "Informa el `id`; no evita la carrera."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para saltarse la fila si ya existe, sin error.",
+              "explain": "`do nothing` no toca la fila que estaba. Entonces `returning` no devuelve filas.",
+              "code": "insert into productos (nombre, precio)\nvalues ('Pan', 950)\non conflict (nombre) ___;",
+              "answers": [
+                "do nothing"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para ver las filas que se borraron.",
+              "explain": "`returning` funciona en `insert`, `update` y `delete`.",
+              "code": "delete from productos\nwhere precio = 0\n___ *;",
+              "answers": [
+                "returning"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Vas a borrar pedidos viejos a mano. Ordena los pasos para poder arrepentirte.",
+              "explain": "Dentro de la transacción ves lo borrado. `rollback` lo deshace todo, y con `commit` ya no hay vuelta.",
+              "hint": "Al final compruebas que no se perdió nada.",
+              "lines": [
+                "begin;",
+                "delete from pedidos where estado = 'viejo' returning *;",
+                "rollback;",
+                "select count(*) from pedidos;"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Si el producto ya existe, tiene que quedar con el precio **nuevo**, pero queda con el viejo. Arregla la línea.",
+              "explain": "`productos.precio` es el que ya estaba. El que querías insertar es `excluded.precio`.",
+              "code": [
+                "insert into productos (nombre, precio)",
+                "values ('Pan', 950)",
+                "on conflict (nombre)",
+                "do update set precio = productos.precio;"
+              ],
+              "answer": 3,
+              "answers": [
+                "do update set precio = excluded.precio;",
+                "do update set precio = excluded.precio",
+                "do update set precio = 950;"
+              ],
+              "lineFeedback": {
+                "1": "Los valores nuevos son los correctos.",
+                "2": "Es la columna `unique`: está bien."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-conocer",
+          "title": "Jefe: Conocer PostgreSQL",
+          "lesson": "### Repaso\n\n- **psql**: `\\dt` lista tablas, `\\d tabla` las describe y `\\q` sale. El SQL corre con `;`.\n- `'texto'` con comillas simples; `\"nombre\"` con dobles.\n- **Tipos**: `numeric` para la plata, `timestamptz` para un instante, `text` para textos e `identity` para numerar.\n- `'7'::int` convierte. Entre enteros, `7 / 2` es `3`.\n- **Restricciones**: `not null`, `unique`, `check` y `references` valen para quien sea que escriba.\n- `returning` devuelve las filas tocadas.\n- `on conflict (columna) do update set … = excluded.…` inserta o actualiza en un paso.\n- `begin`, y después `commit` o `rollback`.\n\n```sql\ninsert into visitas (pagina, total)\nvalues ('/inicio', 1)\non conflict (pagina)\ndo update set total = visitas.total + 1\nreturning total;\n```\n\nEste contador no pierde visitas aunque lleguen mil a la vez: cada una suma sobre lo que de verdad hay en la fila, sin leer primero y escribir después.\n\n> `visitas.total` es lo que ya estaba. Aquí `excluded.total` sería siempre 1.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "'texto' · \"columna\"",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "numeric · timestamptz · identity",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "not null · unique · check",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "returning id",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "on conflict … do update",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "Las comillas simples son texto; las dobles, nombres."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "Tipos que evitan errores de plata, de hora y de numeración."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "La base rechaza el dato malo, venga de donde venga."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "El cambio responde con lo que tocó."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "Insertar o actualizar, en un solo paso."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "`insert into productos (id, nombre, precio) values (9, …)` falla en una columna `generated always as identity`. ¿Por qué?",
+              "explain": "`always` reserva la numeración para la base. Se omite el `id` y ella lo pone.",
+              "options": [
+                "El id lo asigna solo la base",
+                "El 9 ya estaba usado",
+                "Falta returning",
+                "identity solo acepta textos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El error sería de clave repetida.",
+                "2": "Es opcional y no evita el error.",
+                "3": "Es para números enteros."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué da `0.1::float8 + 0.2::float8 = 0.3::float8`?",
+              "explain": "La suma da `0.30000000000000004`, que no es `0.3`. Con `numeric` sería verdadero.",
+              "options": [
+                "Falso",
+                "Verdadero",
+                "Un error de tipos",
+                "null"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con `numeric` sí; `float8` es aproximado.",
+                "2": "Son del mismo tipo: se pueden sumar y comparar.",
+                "3": "No hay ningún valor nulo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un `insert … on conflict (correo) do nothing returning id` no devuelve nada. ¿Qué significa?",
+              "explain": "La fila ya existía: no se insertó, y `returning` solo devuelve las filas tocadas.",
+              "options": [
+                "El correo ya existía",
+                "El insert falló con un error",
+                "El id quedó en null",
+                "Falta un commit"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Habría un mensaje de error.",
+                "2": "Una clave primaria nunca es nula.",
+                "3": "Dentro de la transacción ya se vería."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para sumar una visita a la fila que ya estaba.",
+              "explain": "El valor que ya estaba se nombra con la tabla: `visitas.total`. `excluded.total` es el que se intentó insertar.",
+              "code": "insert into visitas (pagina, total)\nvalues ('/inicio', 1)\non conflict (pagina)\ndo update set total = ___ + 1;",
+              "answers": [
+                "visitas.total"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué da `select 7 / 2.0 > 3;`? Responde `true` o `false`.",
+              "explain": "Con un decimal, la división da `3.5`, que es mayor que 3.",
+              "code": "select 7 / 2.0 > 3;",
+              "answers": [
+                "true",
+                "t",
+                "verdadero"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta tabla deja guardar dos personas con el mismo correo. ¿Qué línea hay que cambiar?",
+              "explain": "`not null` obliga a llenarlo, pero no a que sea distinto. Falta `unique`.",
+              "code": [
+                "create table personas (",
+                "  id bigint generated always as identity primary key,",
+                "  correo text not null,",
+                "  creado timestamptz not null default now()",
+                ");"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "La clave primaria ya es única: es el correo el que se repite.",
+                "3": "La fecha de creación puede coincidir."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena un insertar o actualizar que devuelve el id.",
+              "explain": "El conflicto va después de los valores, y `returning`, siempre al final.",
+              "lines": [
+                "insert into productos (nombre, precio)",
+                "values ('Pan', 950)",
+                "on conflict (nombre)",
+                "do update set precio = excluded.precio",
+                "returning id;"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "La consulta tiene que traer el producto Pan, pero responde `column \"Pan\" does not exist`. Arregla la línea.",
+              "explain": "Un texto va entre comillas simples; las dobles son para nombres.",
+              "code": [
+                "select id, precio",
+                "from productos",
+                "where nombre = \"Pan\";"
+              ],
+              "answer": 2,
+              "answers": [
+                "where nombre = 'Pan';",
+                "where nombre = 'Pan'"
+              ],
+              "lineFeedback": {
+                "0": "Las dos columnas existen.",
+                "1": "La tabla existe."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "en-produccion",
+      "title": "En producción",
+      "description": "Datos flexibles, consultas rápidas, permisos justos y respaldos que sirven.",
+      "levels": [
+        {
+          "id": "jsonb",
+          "title": "JSONB",
+          "lesson": "### Cuando cada fila es distinta\n\nUn pan tiene harina y una polera, talla y color. Para esos datos que cambian de fila en fila hay **`jsonb`**:\n\n```sql\nalter table productos add column datos jsonb not null default '{}';\n\nupdate productos set datos = '{\"talla\": \"M\", \"tags\": [\"verano\"]}'\nwhere id = 1;\n```\n\n### Leer\n\n- `datos->>'talla'` da el **texto** `M`.\n- `datos->'talla'` da **JSON**: `\"M\"`, con sus comillas. Sirve para seguir bajando: `datos->'medidas'->>'alto'`.\n- Una clave que no está da `null`, sin error.\n\nComo `->>` siempre da texto, un número se convierte: `(datos->>'peso')::int > 9`. Sin eso se comparan textos, y `'10' > '9'` es falso.\n\n### Buscar\n\n`@>` pregunta si un JSON **contiene** a otro:\n\n```sql\nselect * from productos where datos @> '{\"talla\": \"M\"}';\ncreate index on productos using gin (datos);\n```\n\nEl índice **GIN** acelera ese `@>`.\n\n### Cambiar una clave\n\n`datos || '{\"talla\": \"L\"}'` pisa esa clave y deja las demás.\n\n> Lo que todas las filas tienen (el nombre, el precio) va en **columnas**: con su tipo, sus restricciones y sus índices.",
+          "demo": {
+            "kind": "table",
+            "code": "select nombre, datos->>'talla' as talla\nfrom productos\nwhere datos @> '{\"talla\": \"M\"}';",
+            "table": {
+              "name": "productos",
+              "columns": [
+                "nombre",
+                "datos"
+              ],
+              "rows": [
+                [
+                  "Polera",
+                  "{\"talla\": \"M\"}"
+                ],
+                [
+                  "Pan",
+                  "{\"harina\": \"trigo\"}"
+                ],
+                [
+                  "Gorro",
+                  "{\"talla\": \"L\"}"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "cols": [
+                  1
+                ],
+                "say": "Cada producto trae datos distintos en `datos`."
+              },
+              {
+                "line": 3,
+                "rows": [
+                  0
+                ],
+                "say": "`@>` deja las filas cuyo JSON contiene `{\"talla\": \"M\"}`."
+              },
+              {
+                "line": 3,
+                "rows": [
+                  1
+                ],
+                "say": "El pan no tiene talla: no la contiene, y no hay error."
+              },
+              {
+                "line": 1,
+                "table": {
+                  "name": "resultado",
+                  "columns": [
+                    "nombre",
+                    "talla"
+                  ],
+                  "rows": [
+                    [
+                      "Polera",
+                      "M"
+                    ]
+                  ]
+                },
+                "say": "`->>'talla'` saca el valor como texto."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "`datos` es `{\"talla\": \"M\"}`. ¿Qué da `datos->>'talla'`?",
+              "explain": "`->>` da el valor como texto. `->` lo daría como JSON, con comillas.",
+              "options": [
+                "M, un texto",
+                "\"M\", con sus comillas",
+                "Un error, porque falta convertirlo a jsonb",
+                "true"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso da `->`, que devuelve JSON.",
+                "2": "La columna ya es `jsonb`.",
+                "3": "Para preguntar si existe la clave está `?`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué `datos->>'peso' > '9'` no encuentra un producto con peso 10?",
+              "explain": "`->>` da texto, y entre textos `'10'` va antes que `'9'`: compara letra por letra.",
+              "options": [
+                "Compara textos, no números",
+                "jsonb no guarda números",
+                "El operador > no funciona con jsonb",
+                "Falta un índice GIN"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sí los guarda; `->>` los entrega como texto.",
+                "2": "Aquí compara dos textos, y funciona.",
+                "3": "Un índice no cambia el resultado."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Todos tus productos tienen precio. ¿Dónde lo guardas?",
+              "explain": "Lo que todas las filas tienen va en una columna: con su tipo, su `check` y su índice.",
+              "options": [
+                "En una columna numeric",
+                "En datos, junto a lo demás",
+                "En las dos partes, por seguridad",
+                "En una tabla de precios en JSON"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Perderías el tipo y las restricciones.",
+                "2": "Tarde o temprano no van a coincidir.",
+                "3": "Complica la consulta sin ganar nada."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para sacar la talla como texto.",
+              "explain": "`->>` con dos `>` da texto; con uno, JSON.",
+              "code": "select datos___'talla' from productos;",
+              "answers": [
+                "->>"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: productos cuyo JSON contiene `{\"talla\": \"M\"}`.",
+              "explain": "`@>` pregunta si lo de la izquierda contiene lo de la derecha, y puede usar un índice GIN.",
+              "code": "select * from productos\nwhere datos ___ '{\"talla\": \"M\"}';",
+              "answers": [
+                "@>"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que traer los productos de más de 9 kilos, pero se salta los de 10. Arregla la línea.",
+              "explain": "Hay que convertir el texto a número, y los paréntesis van antes de `::`.",
+              "code": [
+                "select nombre",
+                "from productos",
+                "where datos->>'peso' > '9';"
+              ],
+              "answer": 2,
+              "answers": [
+                "where (datos->>'peso')::int > 9;",
+                "where (datos->>'peso')::numeric > 9;",
+                "where (datos->>'peso')::integer > 9;",
+                "where (datos->'peso')::int > 9;",
+                "where cast(datos->>'peso' as int) > 9;"
+              ],
+              "lineFeedback": {
+                "0": "La columna es la que se pide.",
+                "1": "La tabla es la correcta."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada operador con lo que da.",
+              "explain": "Una sola letra de diferencia cambia el tipo del resultado.",
+              "pairs": [
+                [
+                  "->",
+                  "un valor en JSON"
+                ],
+                [
+                  "->>",
+                  "un valor en texto"
+                ],
+                [
+                  "@>",
+                  "si contiene a otro JSON"
+                ],
+                [
+                  "||",
+                  "los dos JSON unidos"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "explain-e-indices",
+          "title": "EXPLAIN e índices",
+          "lesson": "### Preguntar cómo lo hará\n\n`explain analyze` corre la consulta y cuenta qué hizo:\n\n```sql\nexplain analyze\nselect * from pedidos where cliente_id = 42;\n```\n\nCon 200 000 pedidos y sin índice, dice algo así:\n\n```text\nSeq Scan on pedidos (actual time=0.01..12.6 rows=20)\n  Rows Removed by Filter: 199980\nExecution Time: 12.6 ms\n```\n\n**Seq Scan**: leyó la tabla entera para quedarse con 20 filas. Después de `create index on pedidos (cliente_id);` usa el índice y tarda 0.08 ms.\n\n### Qué indexar\n\n- Lo que va en `where` y en los `join`. Una clave foránea **no** trae índice sola en la tabla que apunta.\n- `(cliente_id, creado)` sirve para buscar por cliente, o por cliente y fecha; por fecha sola, casi nada.\n- Un índice **parcial** cubre solo lo que buscas: `create index on pedidos (id) where estado = 'pendiente';`.\n\nCada índice se actualiza en cada escritura: los que nadie usa solo cuestan.\n\n### Con la app andando\n\n`create index` bloquea las escrituras mientras trabaja. `create index concurrently` tarda más, pero no las detiene.\n\n> `explain analyze` **ejecuta** la consulta. Con un `delete`, rodéalo de `begin` y `rollback`.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "q",
+                "label": "cliente_id = 42",
+                "x": 0.8,
+                "y": 0,
+                "w": 2.4
+              },
+              {
+                "id": "s",
+                "label": "Seq Scan",
+                "x": 0,
+                "y": 1.6,
+                "w": 1.8
+              },
+              {
+                "id": "i",
+                "label": "Index",
+                "x": 2.2,
+                "y": 1.6,
+                "w": 1.8,
+                "hidden": true
+              },
+              {
+                "id": "t",
+                "label": "200 000 filas",
+                "x": 0.8,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 2.4
+              },
+              {
+                "id": "r",
+                "label": "",
+                "x": 0,
+                "y": 4.6,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "edges": [
+              {
+                "from": "q",
+                "to": "s",
+                "id": "a"
+              },
+              {
+                "from": "s",
+                "to": "t",
+                "id": "b"
+              },
+              {
+                "from": "q",
+                "to": "i",
+                "id": "c",
+                "hidden": true
+              },
+              {
+                "from": "i",
+                "to": "t",
+                "id": "d",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "r": "¿Cómo los encuentra?"
+                },
+                "on": [
+                  "q"
+                ],
+                "say": "Buscas los pedidos de un cliente."
+              },
+              {
+                "set": {
+                  "r": "lee 200 000 filas, quedan 20"
+                },
+                "on": [
+                  "s",
+                  "a",
+                  "b",
+                  "t"
+                ],
+                "bad": [
+                  "s"
+                ],
+                "say": "Sin índice, `Seq Scan`: lee la tabla completa."
+              },
+              {
+                "set": {
+                  "r": "12.6 ms"
+                },
+                "bad": [
+                  "r"
+                ],
+                "say": "Tardó 12.6 ms, y crece junto con la tabla."
+              },
+              {
+                "show": [
+                  "i",
+                  "c",
+                  "d"
+                ],
+                "on": [
+                  "i"
+                ],
+                "say": "Creas un índice en `cliente_id`."
+              },
+              {
+                "set": {
+                  "r": "0.08 ms"
+                },
+                "good": [
+                  "i",
+                  "c",
+                  "d",
+                  "r"
+                ],
+                "dim": [
+                  "s"
+                ],
+                "say": "Va derecho a las 20 filas: 0.08 ms."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "En un plan ves `Seq Scan` y `Rows Removed by Filter: 199980`. ¿Qué te dice?",
+              "explain": "Leyó casi 200 mil filas para descartarlas. Un índice en la columna del filtro llevaría directo a las que sirven.",
+              "options": [
+                "Leyó la tabla entera para pocas filas",
+                "Borró 199980 filas",
+                "El índice está dañado",
+                "La consulta tiene un error de sintaxis"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las descartó del resultado; siguen en la tabla.",
+                "2": "`Seq Scan` significa que no usó ningún índice.",
+                "3": "Con un error no habría plan."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tienes un índice en `(cliente_id, creado)`. ¿Qué búsqueda **no** acelera bien?",
+              "explain": "Está ordenado primero por cliente. Las fechas quedan repartidas en todo el índice, como buscar por nombre en una guía ordenada por apellido.",
+              "options": [
+                "Solo por creado",
+                "Solo por cliente_id",
+                "Por cliente_id y creado",
+                "Por cliente_id, ordenado por creado"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es la primera columna: sirve.",
+                "2": "Es justo para lo que está hecho.",
+                "3": "También: dentro de cada cliente ya viene ordenado."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué no poner un índice en cada columna?",
+              "explain": "Cada `insert` y muchos `update` tienen que actualizar todos los índices, y ocupan disco.",
+              "options": [
+                "Cada escritura se vuelve más lenta",
+                "PostgreSQL acepta uno solo por tabla",
+                "Los índices cambian el resultado de las consultas",
+                "Un índice borra las filas repetidas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Acepta muchos.",
+                "2": "Solo cambian cómo se llega a él.",
+                "3": "Solo uno `unique` las rechaza, y no borra."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para ver el plan **y** los tiempos reales.",
+              "explain": "`explain` solo estima. Con `analyze` ejecuta la consulta y mide.",
+              "code": "___\nselect * from pedidos where cliente_id = 42;",
+              "answers": [
+                "explain analyze",
+                "explain (analyze)",
+                "explain (analyze, buffers)"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para crear el índice sin detener las escrituras.",
+              "explain": "`concurrently` tarda más, pero deja que la app siga escribiendo. No se puede usar dentro de una transacción.",
+              "code": "create index ___ on pedidos (cliente_id);",
+              "answers": [
+                "concurrently"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Una consulta es lenta. Ordena los pasos.",
+              "explain": "Se mide, se cambia una cosa y se mide otra vez: sin la segunda medida no sabes si sirvió.",
+              "lines": [
+                "explain analyze select * from pedidos where cliente_id = 42; -- antes",
+                "create index concurrently on pedidos (cliente_id);",
+                "explain analyze select * from pedidos where cliente_id = 42; -- después"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Querías solo medir, pero esta secuencia perdió datos. ¿Qué línea fue?",
+              "explain": "`explain analyze` ejecuta de verdad lo que mide, y sin `begin` y `rollback` el borrado queda firme.",
+              "code": [
+                "select count(*) from pedidos;",
+                "explain delete from pedidos where total = 0;",
+                "explain analyze delete from pedidos where total = 0;",
+                "select count(*) from pedidos;"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`explain` a secas solo estima: no borra.",
+                "3": "Contar no cambia nada; aquí se nota la pérdida."
+              }
+            }
+          ]
+        },
+        {
+          "id": "roles-y-respaldos",
+          "title": "Permisos y respaldos",
+          "lesson": "### Un rol para cada cosa\n\nEn PostgreSQL, usuarios y grupos son **roles**. Tu app no necesita ser `postgres`, que puede borrarlo todo:\n\n```sql\ncreate role app login password '…';\ngrant select, insert, update on pedidos to app;\n```\n\nLo que no se da, no se puede: un `delete` de `app` responde `permission denied for table pedidos`. `revoke` quita un permiso.\n\nSi un día alguien logra colar SQL en tu app, llegará solo hasta donde llegue ese rol.\n\n### Respaldar\n\n`pg_dump` saca una copia coherente de **una** base, aunque se siga usando:\n\n```bash\npg_dump -Fc -d tienda -f tienda.dump\ncreatedb tienda_prueba\npg_restore -d tienda_prueba tienda.dump\n```\n\n`-Fc` es el formato comprimido que lee `pg_restore`. Sin él sale SQL en texto, que se carga con `psql`.\n\nUn respaldo diario pierde hasta un día. Para volver a un minuto exacto se guarda además el **WAL**, el diario donde PostgreSQL anota cada cambio antes de aplicarlo.\n\n### Limpieza\n\nUn `update` no pisa la fila: escribe otra versión y deja la vieja. `autovacuum` recoge las que ya nadie mira. Déjalo encendido.\n\n> Un respaldo que nunca restauraste es una esperanza, no un respaldo.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "pg_dump -Fc -d tienda -f t.dump",
+                "say": "`pg_dump` copia la base `tienda` mientras la app sigue usándola."
+              },
+              {
+                "cmd": "createdb prueba",
+                "say": "Para probar el respaldo se crea otra base: nunca encima de la real."
+              },
+              {
+                "cmd": "pg_restore -d prueba t.dump",
+                "say": "Se restaura ahí."
+              },
+              {
+                "cmd": "psql -d prueba -c \"select count(*) from pedidos\"",
+                "out": " count\n--------\n 200000",
+                "say": "Están todos los pedidos: ahora sí es un respaldo."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Con qué rol debería conectarse tu aplicación?",
+              "explain": "Con uno propio que pueda solo lo que la app hace. Si algo sale mal, el daño queda limitado.",
+              "options": [
+                "Uno propio, con los permisos justos",
+                "postgres, para que nunca falten permisos",
+                "El tuyo, el mismo con que administras",
+                "Ninguno: las apps no usan roles"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es superusuario: un error o un ataque alcanza a todo.",
+                "2": "Mezcla dos trabajos y le da de más.",
+                "3": "Toda conexión entra con un rol."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace que un respaldo sea confiable?",
+              "explain": "Solo al restaurarlo sabes que está completo y que sabes hacerlo.",
+              "options": [
+                "Haberlo restaurado alguna vez",
+                "Que el archivo pese mucho",
+                "Guardarlo en el mismo disco que la base",
+                "Que el comando no haya dado errores"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El tamaño no dice si sirve.",
+                "2": "Si el disco falla, se pierden los dos.",
+                "3": "Es necesario, pero no alcanza."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace `autovacuum`?",
+              "explain": "Cada `update` y `delete` deja versiones viejas de las filas. `autovacuum` libera ese espacio y actualiza las estadísticas.",
+              "options": [
+                "Recoge las versiones viejas de las filas",
+                "Borra los pedidos antiguos",
+                "Hace un respaldo cada noche",
+                "Crea los índices que faltan en las tablas grandes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Nunca borra datos vigentes.",
+                "2": "Para eso está `pg_dump`, programado por ti.",
+                "3": "Los índices los creas tú."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `app` pueda leer la tabla `pedidos`, y nada más.",
+              "explain": "`grant` da el permiso y `select` es leer.",
+              "code": "___ on pedidos to app;",
+              "answers": [
+                "grant select"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la orden que le quita a `app` el permiso de borrar.",
+              "explain": "`revoke … from` deshace un `grant … to`.",
+              "code": "___ delete on pedidos from app;",
+              "answers": [
+                "revoke"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para sacar un respaldo y comprobar que sirve, sin tocar la base real.",
+              "explain": "Se restaura en una base aparte y se mira que los datos estén.",
+              "lines": [
+                "pg_dump -Fc -d tienda -f tienda.dump",
+                "createdb tienda_prueba",
+                "pg_restore -d tienda_prueba tienda.dump",
+                "psql -d tienda_prueba -c \"select count(*) from pedidos\""
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este script le da a la app más de lo que necesita: solo tiene que leer y crear pedidos. ¿Qué línea sobra?",
+              "explain": "`grant all` incluye borrar y vaciar la tabla. Con la línea anterior ya tenía lo justo.",
+              "code": [
+                "create role app login password 'x';",
+                "grant select, insert on pedidos to app;",
+                "grant all on pedidos to app;",
+                "revoke all on clientes from app;"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "La app necesita un rol para entrar.",
+                "1": "Leer y crear: justo lo que hace.",
+                "3": "Quita permisos, no los agrega."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-produccion",
+          "title": "Jefe: En producción",
+          "lesson": "### Repaso\n\n- **JSONB** para lo que cambia de fila en fila: `->>` da texto, `->` da JSON y `@>` busca, con un índice GIN. Lo que todas tienen va en columnas.\n- **`explain analyze`** mide de verdad, porque ejecuta. `Seq Scan` con muchas filas descartadas pide un índice.\n- **Índices**: en lo que filtras y unes. En `(a, b)`, primero manda `a`. `concurrently` no detiene las escrituras.\n- **Roles**: la app entra con el suyo, con `grant` de lo justo.\n- **Respaldos**: `pg_dump -Fc`, `pg_restore` en otra base, y comprobar.\n- **`autovacuum`** recoge las versiones viejas: no lo apagues.\n\n```sql\ncreate index concurrently on pedidos (creado)\nwhere estado = 'pendiente';\n```\n\nUn índice parcial como este es chico aunque la tabla sea enorme: solo tiene los pendientes, que son los que la app busca a cada rato. Los pedidos listos ni siquiera lo tocan al insertarse.\n\n> Mide, cambia **una** cosa y vuelve a medir.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "datos @> '{…}' + GIN",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "explain analyze",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "create index concurrently",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "grant select, insert … to app",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "pg_dump → pg_restore → mirar",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "Buscar dentro de JSON, con índice."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "Ejecuta la consulta y muestra en qué se fue el tiempo."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "Un índice nuevo sin detener a la app."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "Cada rol, con lo justo."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "Un respaldo se prueba restaurándolo."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una tabla tiene un millón de pedidos y 200 pendientes, que se consultan todo el tiempo. ¿Qué índice conviene?",
+              "explain": "Un índice parcial guarda solo los pendientes: es diminuto y barato de mantener.",
+              "options": [
+                "Uno parcial: where estado = 'pendiente'",
+                "Uno GIN en todas las columnas de la tabla",
+                "Ninguno: PostgreSQL ya sabe cuáles son",
+                "Uno en total"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "GIN es para buscar dentro de JSON, listas o textos.",
+                "2": "Sin índice lee la tabla completa.",
+                "3": "No es la columna por la que se busca."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Creaste `pedidos.cliente_id` con `references clientes`. Buscar los pedidos de un cliente es lento. ¿Por qué?",
+              "explain": "La clave foránea comprueba que el cliente exista, pero no crea un índice en `pedidos`.",
+              "options": [
+                "La clave foránea no crea ese índice",
+                "references hace lentas todas las consultas",
+                "Falta un respaldo",
+                "cliente_id debería ser jsonb"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Solo cuesta al escribir.",
+                "2": "No tiene que ver con la velocidad.",
+                "3": "Sería peor: perdería el tipo y la referencia."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un `delete` de la app responde `permission denied`. ¿Es un problema?",
+              "explain": "Si la app no debería borrar, es la protección funcionando. Si debería, se le da ese permiso y nada más.",
+              "options": [
+                "No, si la app no tiene que borrar",
+                "Sí: hay que darle el rol postgres",
+                "Sí: la tabla está dañada",
+                "No: igual borró las filas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Le darías todo por un solo permiso.",
+                "2": "El mensaje habla de permisos.",
+                "3": "Rechazado significa que no cambió nada."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para comparar el peso como número.",
+              "explain": "`->>` da texto. Los paréntesis hacen que se convierta el valor completo.",
+              "code": "where (datos->>'peso')___ > 9",
+              "answers": [
+                "::int",
+                "::integer",
+                "::numeric",
+                "::bigint"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: el tipo de índice que acelera `datos @> '…'`.",
+              "explain": "GIN indexa cada clave y cada valor de adentro del JSON.",
+              "code": "create index on productos using ___ (datos);",
+              "answers": [
+                "gin"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "La app sigue en uso y este índice la dejó sin poder escribir. Arregla la línea para que no la detenga.",
+              "explain": "`concurrently` construye el índice sin bloquear las escrituras.",
+              "code": [
+                "set statement_timeout = 0;",
+                "create index on pedidos (cliente_id);",
+                "analyze pedidos;"
+              ],
+              "answer": 1,
+              "answers": [
+                "create index concurrently on pedidos (cliente_id);",
+                "create index concurrently on pedidos (cliente_id)",
+                "create index concurrently on pedidos using btree (cliente_id);"
+              ],
+              "lineFeedback": {
+                "0": "Quita el límite de tiempo: útil con un índice largo.",
+                "2": "Actualiza las estadísticas y no detiene las escrituras."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Quieres medir cuánto tarda un borrado sin perder datos. Ordena.",
+              "explain": "`explain analyze` ejecuta el borrado dentro de la transacción, y `rollback` lo deshace.",
+              "lines": [
+                "begin;",
+                "explain analyze delete from pedidos where total = 0;",
+                "rollback;"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada síntoma con lo que ayuda.",
+              "explain": "Cada uno tiene su herramienta; ninguna reemplaza a otra.",
+              "pairs": [
+                [
+                  "una consulta lenta",
+                  "explain analyze"
+                ],
+                [
+                  "una app con demasiado poder",
+                  "revoke"
+                ],
+                [
+                  "miedo a perder los datos",
+                  "pg_dump y restaurar"
+                ],
+                [
+                  "datos distintos en cada fila",
+                  "jsonb"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

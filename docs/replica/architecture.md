@@ -47,7 +47,7 @@ Todos opcionales, para que un progreso viejo siga siendo válido y un navegador 
   sería peor).
 - **Topes del servidor**: la XP doble duplica la de una partida (~300 XP como máximo); los topes de `store.py` (3.000
   por guardado, 6.000 por hora) siguen holgados.
-- **Tamaño**: un año de historial son ~10 KB; el progreso tiene un tope de 512 KB.
+- **Tamaño**: un año de historial son ~10 KB; el progreso tiene un tope de 640 KB.
 
 ## Orden de construcción
 

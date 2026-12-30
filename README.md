@@ -1,22 +1,24 @@
 # Políglota
 
-Una app para aprender **Vim**, **mecanografía**, **IA y agentes**, **Git**, **Docker**, **Kubernetes**, lenguajes de programación (**Rust**, **Rattle**,
-**Python**, **JavaScript**, **TypeScript**, **Go**, **C**, **C++**, **Java**, **SQL** y **Bash**), **React** y las áreas de la ingeniería en
+Una app para aprender **Vim**, **mecanografía**, **IA y agentes** (con pistas de **asistentes de IA** e **ingeniería de agentes**), **Git**, **Docker**,
+**Kubernetes**, **AWS**, lenguajes de programación (**Rust**, **Rattle**,
+**Python**, **JavaScript**, **TypeScript**, **Go**, **C**, **C++**, **Java**, **Kotlin**, **SQL** y **Bash**), **PostgreSQL**, **HTML y CSS**, **React**, **Node.js**,
+**Next.js**, **Django**, las bibliotecas de datos de Python (**NumPy**, **pandas**, **Matplotlib**, **scikit-learn** y **PyTorch**) y las áreas de la ingeniería en
 **ciencias de la computación** (matemáticas, algoritmos, teoría de la computación, arquitectura de computadores,
-sistemas operativos, redes, bases de datos, lenguajes y compiladores, ingeniería de software, seguridad, sistemas
+sistemas operativos, Linux, redes, bases de datos, lenguajes y compiladores, ingeniería de software, seguridad, sistemas
 distribuidos, desarrollo web, nube y DevOps, sistemas embebidos, computación gráfica, aprendizaje automático,
 interacción humano-computador, y ética y profesión) jugando. Cada pista se divide en
 mundos; cada mundo, en niveles con una lección corta y sus ejercicios; y cada mundo termina con un **jefe** que
 mezcla todo lo del mundo. Hay XP, rangos, estrellas, vidas, combos, una racha diaria con protectores, una meta diaria,
 misiones del día, un desafío del mes, un modo legendario, logros, un reto del día, un repaso espaciado de lo que
-costó, práctica de tus teclas débiles en mecanografía, 68 puzzles de juego libre (entre ellos, un bot que programas
+costó, práctica de tus teclas débiles en mecanografía, 110 puzzles que se abren al avanzar por las pistas (entre ellos, un bot que programas
 y una fábrica que armas con código, en el lenguaje que quieras), talleres para armar programas paso a paso con sus
 labs, una certificación por pista con examen y certificado verificable, temas, una mascota con accesorios para personalizarla,
 medallas por pista, monedas con una tienda, cuentas y un ranking semanal.
 
-Contenido: 36 pistas, 162 mundos, 635 niveles y 7241 ejercicios (95 de ellos, trampas), con más de 9500 explicaciones
+Contenido: 51 pistas, 197 mundos, 775 niveles y 8367 ejercicios (112 de ellos, trampas), con más de 12 000 explicaciones
 para las respuestas equivocadas típicas. El inicio agrupa las pistas en tres secciones: herramientas, lenguajes y
-ciencias de la computación (18 pistas, 296 niveles y 3391 ejercicios).
+ciencias de la computación (19 pistas, 304 niveles y 3462 ejercicios).
 
 ## Cómo se juega
 
@@ -25,7 +27,8 @@ ciencias de la computación (18 pistas, 296 niveles y 3391 ejercicios).
   sus variables, una terminal, una consulta filtrando su tabla, o piezas y mensajes que viajan (una red, un árbol, un
   autómata). Se reproduce sola, se pausa y se recorre paso a paso.
 - **Ejercicios**: elegir la respuesta, completar el código, predecir la salida, ordenar líneas, emparejar cada término
-  con su pareja (por ahora, en el primer mundo de Git), encontrar la línea con el error, **retos en un editor Vim de verdad** dentro de la app (con el par de teclas, como en el golf; resuelto
+  con su pareja (en el primer mundo de Git y en un nivel de cada mundo de Ética y profesión, IHC y Teoría de la
+  computación), encontrar la línea con el error, **retos en un editor Vim de verdad** dentro de la app (con el par de teclas, como en el golf; resuelto
   sobre el par sin ver la solución, tus teclas se muestran junto a una solución y se marca dónde se separan) y
   **mecanografía** con un teclado en pantalla que muestra qué dedo usar, en la distribución de Latinoamérica o la de
   España (se elige junto al teclado o en los ajustes del perfil, y viaja con el progreso; las lecciones nombran las
@@ -119,8 +122,7 @@ ciencias de la computación (18 pistas, 296 niveles y 3391 ejercicios).
   mejor marca en el dispositivo), mecanografía libre (con tus propios textos y con tus teclas débiles: las que más
   errores y lentitud te dan, con palabras para practicarlas, y con tu marca personal por tipo de texto), una zona de código donde JavaScript corre de verdad y
   una ronda de tres katas contra el reloj, en JavaScript o Python, también solo contra tu propia marca.
-- **Puzzles** (`#puzzles`): diez juegos para usar lo aprendido de otra forma, con ocho puzzles cada uno (doce las
-  Transmisiones y tres el Misterio SQL), de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
+- **Puzzles** (`#puzzles`): doce juegos para usar lo aprendido de otra forma, con ocho a doce puzzles cada uno, de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
   regex** (llenar una cuadrícula para que cada fila y columna calce con su expresión regular), las **Tuberías de
   Bash** (encadenar `grep`, `sort`, `cut`, `uniq` y compañía hasta que la salida calce), las **Ramas de Git** (escribir `git switch`, `merge` o
   `rebase` hasta que el grafo de commits quede como el objetivo), la **Carrera contra el
@@ -139,11 +141,22 @@ ciencias de la computación (18 pistas, 296 niveles y 3391 ejercicios).
   respuesta (ver [`docs/replica/retos/`](docs/replica/retos/), con el recon de los sitios de práctica). El
   **Misterio SQL** son casos por resolver con consultas sobre una base SQLite de verdad (sql.js, en un worker y
   servido por la misma app, sin red): se escriben consultas, se ven sus filas y se acusa a alguien por su nombre; la
-  respuesta solo sale uniendo tablas (dos en el primer caso, tres en el segundo y cinco en el tercero, que pide
-  además contar con `GROUP BY` y buscar lo que falta con `NOT EXISTS` o `NOT IN`), consultar no cuesta nada y cada acusación
-  equivocada quita una estrella. Es
-  juego libre: todos están abiertos (las Transmisiones, desde su día), sin vidas, y cada tipo recomienda el siguiente
-  sin resolver. El Laberinto, el Invernadero, la Fábrica y la Carrera contra el fantasma se ven en **3D** si el
+  respuesta solo sale uniendo tablas (son ocho casos: del primero, con dos tablas, a los que piden contar con
+  `GROUP BY`, buscar lo que falta con `LEFT JOIN` o `NOT EXISTS` y ordenar con ventanas), consultar no cuesta nada y cada acusación
+  equivocada quita una estrella. **Autómatas** es armar un autómata finito determinista que acepte un lenguaje dicho en
+  palabras («terminan en `ab`», «múltiplos de 3 en binario»), con una tabla de transiciones que se usa con el teclado
+  y su diagrama al lado: «Probar» corre los ejemplos o una cadena paso a paso, «Enviar» lo compara con el de referencia
+  y, si no calza, da la cadena más corta en que difieren, y el par es el mínimo de estados (sin contar un estado
+  trampa). La lección «Autómatas finitos deterministas» de Teoría de la computación lleva a él. **Compuertas** es
+  cablear circuitos con piezas: al comienzo solo una NAND, y lo que se arma en cada puzzle (NOT, AND, OR, XOR, un
+  multiplexor, un medio sumador y un sumador completo) queda como pieza para los siguientes, hasta un sumador de 2
+  bits. Cada pieza es una tarjeta con una lista por entrada, que se usa con el teclado, y el diagrama va al lado;
+  «Probar» corre la tabla de verdad entera, marca las filas que fallan y rechaza un ciclo, y el par es el mínimo de
+  piezas. La lección «Compuertas y álgebra booleana» de Arquitectura lleva a él. Cada
+  puzzle **se abre en el camino**, al terminar un nivel que enseña lo que pide (las Transmisiones, además, desde su
+  día): el mapa de la pista lo muestra como una parada, la lección y el resultado lo avisan, y lo cerrado dice con qué
+  nivel se abre. Lo ya resuelto nunca se cierra. Tienen su propio progreso (resueltos, estrellas y abiertos), aparte del
+  de la pista; no hay vidas, y cada tipo recomienda el siguiente sin resolver. El Laberinto, el Invernadero, la Fábrica y la Carrera contra el fantasma se ven en **3D** si el
   navegador tiene WebGPU (con botones para la cámara y «Ver en 2D» para volver al tablero de siempre). Un puzzle vale según
   su dificultad y sus mejores estrellas (de 10 a 50 XP): la primera vez da su valor y mejorar las estrellas da la
   diferencia, así que resolverlo perfecto a la primera rinde lo mismo que mejorar de a poco; repetirlo no da nada.
@@ -191,7 +204,8 @@ ciencias de la computación (18 pistas, 296 niveles y 3391 ejercicios).
     calculan con tu progreso, así que quien ya jugó tiene monedas desde el primer día. En la tienda, los accesorios
     cuestan de 40 a 120 monedas; comprar pide confirmación, lo comprado se pone al tiro y queda para
     siempre. No hay dinero real.
-- **Talleres** (`#talleres`): armar un programa de verdad, paso a paso, en JavaScript, TypeScript, Python o SQL. Cada paso trae sus
+- **Talleres** (`#talleres`): armar un programa de verdad, paso a paso, en JavaScript, TypeScript, Python o SQL. Se abren
+  en el camino, como los puzzles, y también llevan su progreso aparte. Cada paso trae sus
   instrucciones (una idea, con un ejemplo), el código del paso anterior ya resuelto y sus **pruebas**, que miran lo que
   hace el programa: lo que imprime, lo que valen sus variables y lo que devuelven sus funciones. «Comprobar» (o
   Ctrl+Enter) corre el código en el navegador y marca cada prueba con ✓ o ✗, con la pista de la primera que falla y la

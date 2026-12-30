@@ -8,6 +8,9 @@ import { expect, test } from '../fixtures/prueba';
 import { sinScrollHorizontal } from '../paginas/diseno';
 import { Puzzles } from '../paginas/Puzzles';
 
+// Con los niveles del camino que abren los puzzles y los talleres ya pasados.
+test.use({ caminoAndado: true });
+
 const par = KATAS.find((k) => k.id === 'par-de-combustible')!;
 
 async function abrir(seccion: Puzzles, titulo: string) {

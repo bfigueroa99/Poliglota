@@ -6,6 +6,9 @@ import { findWorkshop } from '../../src/workshops/index';
 import { expect, test } from '../fixtures/prueba';
 import { chicos, sinScrollHorizontal } from '../paginas/diseno';
 
+// Con los niveles del camino que abren los puzzles y los talleres ya pasados.
+test.use({ caminoAndado: true });
+
 const BITACORA = findWorkshop('bitacora-de-a-bordo')!;
 const MANIFIESTO = findWorkshop('manifiesto-de-carga')!;
 const BODEGA = findWorkshop('la-bodega-en-tablas')!;

@@ -47,7 +47,7 @@ describe('los casos', () => {
         expect(runQuery(SQL, c.setup, c.starter).ok).toBe(true);
       });
 
-      it('el ejemplo de «Cómo se juega» corre en su base y trae filas (es el mismo para los tres casos)', () => {
+      it('el ejemplo de «Cómo se juega» corre en su base y trae filas (es el mismo para todos los casos)', () => {
         const example = /```sql\n([\s\S]*?)\n```/.exec(HOW_TO)?.[1];
         expect(example).toBeDefined();
         expect(rows(c, example!).length).toBeGreaterThan(0);
@@ -159,5 +159,113 @@ describe('El registro borrado', () => {
     const notIn =
       "t.id NOT IN (SELECT d.tripulante_id FROM declaraciones AS d JOIN accesos AS a ON a.tripulante_id = d.tripulante_id AND a.puerta = d.lugar WHERE a.hora BETWEEN '21:00' AND '22:00')";
     expect(suspects(c, [SESSION, notIn, OVER_QUOTA]).all).toEqual(['Irene Mora']);
+  });
+});
+
+describe('La nota anónima', () => {
+  const c = CASES.find((x) => x.id === 'nota-anonima')!;
+  it('con las tres pistas queda una persona; sin una cualquiera, quedan dos', () => {
+    const DINER = "EXISTS (SELECT 1 FROM accesos AS a WHERE a.tripulante_id = t.id AND a.puerta = 'Comedor' AND a.hora >= '22:00')";
+    const { all, withoutEach } = suspects(c, ["t.nombre LIKE 'M%'", 't.cubierta = 3', DINER]);
+    expect(all).toEqual(['Marta Olea']);
+    expect(withoutEach).toEqual([
+      ['Marta Olea', 'Nicolás Araya'],
+      ['Marta Olea', 'Mateo Bravo'],
+      ['Marta Olea', 'Miriam Castro'],
+    ]);
+  });
+});
+
+describe('La mochila olvidada', () => {
+  const c = CASES.find((x) => x.id === 'mochila-olvidada')!;
+  const FROM = 'SELECT t.nombre FROM mochilas AS m JOIN tripulantes AS t ON t.id = m.tripulante_id JOIN accesos AS a ON a.tripulante_id = t.id WHERE';
+  const COLOR = "m.color = 'Verde'";
+  const WEIGHT = 'm.kilos > 8';
+  const DOCK = "a.puerta = 'Muelle' AND a.hora < '08:00'";
+
+  it('con las tres pistas queda una persona; con dos, quedan sospechosos de más', () => {
+    expect(names(c, `${FROM} ${COLOR} AND ${WEIGHT} AND ${DOCK}`)).toEqual(['Daniela Figueroa']);
+    expect(names(c, `${FROM} ${WEIGHT} AND ${DOCK}`)).toEqual(['Abel Cárdenas', 'Cristóbal Elgueta', 'Daniela Figueroa']);
+    expect(names(c, `${FROM} ${COLOR} AND ${DOCK}`)).toEqual(['Abel Cárdenas', 'Daniela Figueroa']);
+    expect(names(c, `${FROM} ${COLOR} AND ${WEIGHT}`)).toEqual(['Bárbara Donoso', 'Daniela Figueroa']);
+  });
+
+  it('la trampa del epílogo: Abel tiene una verde y una pesada, pero no son la misma', () => {
+    const bag = (cond: string) => `EXISTS (SELECT 1 FROM mochilas AS m WHERE m.tripulante_id = t.id AND ${cond})`;
+    const early = `EXISTS (SELECT 1 FROM accesos AS a WHERE a.tripulante_id = t.id AND ${DOCK})`;
+    expect(suspects(c, [bag(COLOR), bag(WEIGHT), early]).all).toEqual(['Abel Cárdenas', 'Daniela Figueroa']);
+  });
+});
+
+describe('Raciones de más', () => {
+  const c = CASES.find((x) => x.id === 'raciones-de-mas')!;
+  const total = (cond: string) => `(SELECT sum(r.cantidad) FROM retiros AS r WHERE r.tripulante_id = t.id AND r.producto = 'Chocolate') ${cond}`;
+  const AREA = "t.area = 'Navegación'";
+  const NIGHT = "EXISTS (SELECT 1 FROM accesos AS a WHERE a.tripulante_id = t.id AND a.puerta = 'Bodega' AND a.hora BETWEEN '00:00' AND '05:00')";
+
+  it('con las tres pistas queda una persona; sin una cualquiera, quedan dos', () => {
+    const { all, withoutEach } = suspects(c, [total('> 10'), AREA, NIGHT]);
+    expect(all).toEqual(['Amparo Lillo']);
+    expect(withoutEach).toEqual([
+      ['Amparo Lillo', 'Cecilia Neira'],
+      ['Amparo Lillo', 'Boris Muñoz'],
+      ['Amparo Lillo', 'Dante Olguín'],
+    ]);
+  });
+
+  it('las trampas del epílogo: ningún retiro pasa de 10, «10 o más» y sumar el café dan a alguien de más', () => {
+    expect(rows(c, 'SELECT count(*) FROM retiros WHERE cantidad > 10')).toEqual([[0]]);
+    expect(suspects(c, [total('>= 10'), AREA, NIGHT]).all).toEqual(['Amparo Lillo', 'Cecilia Neira']);
+    const everything = '(SELECT sum(r.cantidad) FROM retiros AS r WHERE r.tripulante_id = t.id) > 10';
+    expect(suspects(c, [everything, AREA, NIGHT]).all).toEqual(['Amparo Lillo', 'Cecilia Neira']);
+  });
+});
+
+describe('El apagón general', () => {
+  const c = CASES.find((x) => x.id === 'apagon-general')!;
+  const DOOR = "EXISTS (SELECT 1 FROM accesos AS a WHERE a.tripulante_id = t.id AND a.puerta = 'Generador' AND a.hora BETWEEN '20:00' AND '21:00')";
+  const AREA = "t.area = 'Ingeniería'";
+  const ABSENT = 'NOT EXISTS (SELECT 1 FROM asistencias AS s WHERE s.tripulante_id = t.id)';
+
+  it('con las tres pistas queda una persona; sin una cualquiera, quedan dos', () => {
+    const { all, withoutEach } = suspects(c, [DOOR, AREA, ABSENT]);
+    expect(all).toEqual(['Berta Silva']);
+    expect(withoutEach).toEqual([
+      ['Berta Silva', 'Dora Ulloa'],
+      ['Berta Silva', 'Ciro Toledo'],
+      ['Aldo Riquelme', 'Berta Silva'],
+    ]);
+  });
+
+  it('la trampa del epílogo: con NOT IN no sale nadie por el NULL, y sacándolo sí', () => {
+    expect(suspects(c, [DOOR, AREA, 't.id NOT IN (SELECT tripulante_id FROM asistencias)']).all).toEqual([]);
+    expect(suspects(c, [DOOR, AREA, 't.id NOT IN (SELECT tripulante_id FROM asistencias WHERE tripulante_id IS NOT NULL)']).all).toEqual(['Berta Silva']);
+  });
+});
+
+describe('La tarjeta clonada', () => {
+  const c = CASES.find((x) => x.id === 'tarjeta-clonada')!;
+  const twice = (cond: string) =>
+    `EXISTS (SELECT 1 FROM accesos AS a JOIN accesos AS b ON b.tripulante_id = a.tripulante_id AND b.hora = a.hora AND ${cond} WHERE a.tripulante_id = t.id)`;
+  const TWO_DOORS = twice('b.puerta <> a.puerta');
+  const MASTER = "(SELECT n.nivel FROM niveles AS n WHERE n.tripulante_id = t.id ORDER BY n.desde DESC LIMIT 1) = 'Maestra'";
+  const NOT_LOST = "NOT EXISTS (SELECT 1 FROM reportes AS r WHERE r.tripulante_id = t.id AND r.motivo = 'Perdida')";
+
+  it('con las tres pistas queda una persona; sin una cualquiera, quedan dos', () => {
+    const { all, withoutEach } = suspects(c, [TWO_DOORS, MASTER, NOT_LOST]);
+    expect(all).toEqual(['Celeste Durán']);
+    expect(withoutEach).toEqual([
+      ['Celeste Durán', 'Dionisio Erazo'],
+      ['Agustín Bello', 'Celeste Durán'],
+      ['Blanca Cuevas', 'Celeste Durán'],
+    ]);
+  });
+
+  it('las trampas del epílogo: la misma puerta, un nivel que ya no vale y un reporte por otro motivo', () => {
+    expect(suspects(c, [twice('1 = 1'), MASTER, NOT_LOST]).all).toEqual(['Celeste Durán', 'Dionisio Erazo']);
+    const everMaster = "EXISTS (SELECT 1 FROM niveles AS n WHERE n.tripulante_id = t.id AND n.nivel = 'Maestra')";
+    expect(suspects(c, [TWO_DOORS, everMaster, NOT_LOST]).all).toEqual(['Agustín Bello', 'Celeste Durán']);
+    const noReport = 'NOT EXISTS (SELECT 1 FROM reportes AS r WHERE r.tripulante_id = t.id)';
+    expect(suspects(c, [TWO_DOORS, MASTER, noReport]).all).toEqual([]);
   });
 });

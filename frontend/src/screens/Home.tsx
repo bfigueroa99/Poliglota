@@ -5,11 +5,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { groupByArea } from '../content/areas';
 import { pathStages } from '../content/path';
-import { canGoLegendary, currentStreak, dailyXp, dayOf, isCompleted, nextLevel, playerLevel, puzzleStats, setDailyGoal, trackStats } from '../core/game';
+import { canGoLegendary, currentStreak, dailyXp, dayOf, isCompleted, nextLevel, playerLevel, setDailyGoal, trackStats } from '../core/game';
 import { isDailyDone } from '../core/daily';
+import { puzzleProgress, workshopProgress } from '../core/unlocks';
 import { clearSavedPlay, kindOf, loadSavedPlay, reviewStillDue, touchesSavedPlay, type SavedPlay } from '../core/resume';
 import type { LevelSummary, TrackSummary } from '../core/types';
-import { PUZZLE_CATALOG, PUZZLE_KIND_IDS } from '../puzzles/catalog';
 import { useDevice } from '../pwa/device';
 import { hrefFor, useGame } from '../state';
 import { useHeroGround } from '../ui/ascii';
@@ -349,13 +349,11 @@ function InProgress({ except }: { except?: string }) {
   );
 }
 
-/** Las pistas con su avance, agrupadas por área, y la práctica y los puzzles al final. */
+/** Las pistas con su avance, agrupadas por área, y la práctica, los puzzles y los talleres al final, con su avance aparte. */
 function TrackGrid() {
   const { progress, tracks } = useGame();
-  const puzzles = PUZZLE_KIND_IDS.map((k) => puzzleStats(progress, k, PUZZLE_CATALOG[k].map((p) => p.id))).reduce(
-    (a, s) => ({ solved: a.solved + s.solved, total: a.total + s.total, stars: a.stars + s.stars }),
-    { solved: 0, total: 0, stars: 0 },
-  );
+  const puzzles = puzzleProgress(progress, tracks);
+  const workshops = workshopProgress(progress, tracks);
   const card = (t: TrackSummary) => {
     const s = trackStats(progress, t);
     const started = s.done > 0;
@@ -386,7 +384,7 @@ function TrackGrid() {
           {group.tracks.map(card)}
         </AreaSection>
       ))}
-      <AreaSection id="area-mas" title="Práctica y puzzles">
+      <AreaSection id="area-mas" title="Práctica, puzzles y talleres">
         <a className="track-card dojo-card" href={hrefFor({ name: 'dojo' })}>
           <span className="track-badge" style={{ '--track': 'var(--neon-cyan)' } as CSSProperties} aria-hidden><Glyph name="keyboard" size={24} /></span>
           <span className="track-card-body">
@@ -399,11 +397,21 @@ function TrackGrid() {
           <span className="track-card-body">
             <span className="track-card-title">Puzzles</span>
             <span className="muted small">Laberintos de Vim, regex, Bash, bots y fábricas que programas, katas con pruebas y una transmisión por día de diciembre.</span>
-            {puzzles.solved > 0 && (
-              <span className="muted small">
-                {puzzles.solved} de {plural(puzzles.total, 'puzzle')} resueltos · {puzzles.stars} ★
-              </span>
-            )}
+            <ProgressBar value={puzzles.solved} max={puzzles.total} color="var(--neon-magenta)" label="Avance en los puzzles" />
+            <span className="muted small">
+              {puzzles.solved} de {plural(puzzles.total, 'puzzle')} resueltos · {puzzles.stars} ★ · {plural(puzzles.open, 'abierto')}
+            </span>
+          </span>
+        </a>
+        <a className="track-card workshops-card" href={hrefFor({ name: 'workshops' })}>
+          <span className="track-badge" style={{ '--track': 'var(--neon-cyan)' } as CSSProperties} aria-hidden><Glyph name="terminal" size={24} /></span>
+          <span className="track-card-body">
+            <span className="track-card-title">Talleres</span>
+            <span className="muted small">Programas de verdad, paso a paso y con pruebas, en JavaScript, TypeScript, Python y SQL.</span>
+            <ProgressBar value={workshops.done} max={workshops.total} color="var(--neon-cyan)" label="Avance en los talleres" />
+            <span className="muted small">
+              {workshops.done} de {plural(workshops.total, 'proyecto')} terminados · {plural(workshops.open, 'abierto')}
+            </span>
           </span>
         </a>
       </AreaSection>
