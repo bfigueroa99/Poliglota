@@ -4929,3 +4929,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #476
 - Siguiente: VIM (#207): `:g//d` o `:g/` sin búsqueda anterior es E35 en Vim y corta la macro (`qa:g//d<CR>jq@a` sobre «ab», «cd», «ef»: Vim [1,0], motor [2,0]). Después, `:gl`/`:glob` como `:global`, y el cursor de `u` tras `:t` o `:co` hacia `$`.
+
+## Loop 320 · ISSUE · 2026-12-30
+- Qué: un `:g` (o `:v`, `:g!`) con el patrón vacío y sin una búsqueda anterior es E35, como `ex_global` de Vim (`emsg`): corta la macro, el `|` de adentro y el resto de un `:normal`. `qa:g//d<CR>jq@a` sobre «ab», «cd», «ef» queda en [1,0]; el motor salía en silencio y la macro seguía. El aviso es «No hay una búsqueda anterior», el mismo de `n` y `gn`. Con una búsqueda anterior (un `/` o el patrón del `:g` de afuera) la toma, como antes.
+- Por qué: el «Siguiente» del Loop 319 (VIM, #207), su primera parte. El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7402`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `qa:g//d<CR>jq@a` → `"cursor": [1, 0]`; `qa:g//d|norm x<CR>jxq@a` → `"texto": "ab\nd\nef"`; `qa:g/./g//d<CR>jxq@a` → `"texto": ""`).
+  - La prueba nueva («un :g sin patrón y sin una búsqueda anterior es E35…», 12 casos) falla con el `engine.ts` de `dev` (`AssertionError` en `qa:g//d<CR>jq@a`: 2 contra 1) y pasa con el cambio.
+  - Batería al azar contra Vim (580 casos de `:g//`, `:g/`, `:v//`, `:g!//`, `:s//`, anidados, rangos, macros, `:normal`, `u`, `n`): distintos en dev → rama 64 → 0, 0 nuevos.
+  - Puerta: `verificar: VERDE (131 s)` con `PUERTA VERDE · sello guardado`; tras la revisión, `verificar: VERDE (128 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), 55 casos propios contra Vim: 9 arreglados, 0 regresiones. Un hallazgo menor, arreglado: el aviso llevaba el código `E35:`, único mensaje del editor con código de Vim.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, security-review (nada que cambiar): el aviso nuevo es fijo y el patrón sigue pasando por `compilePattern`. Saltada: postgres-patterns (motor de Vim, sin base de datos).
+- Issues: Refs #207
+- PR: #483
+- Siguiente: VIM (#207): `:gl`/`:glob` como `:global`. Después, el cursor de `u` tras `:t` o `:co` hacia `$` (`1G:co2<CR>uu` sobre «ab cd», «(z»: Vim [0,0], motor [1,0]).
