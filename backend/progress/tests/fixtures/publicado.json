@@ -1,5 +1,5 @@
 {
-  "_": "Lo publicado al promover dev el 2026-12-28: los mundos y niveles de cada pista y los talleres. Un mundo, un nivel o un taller que no esté aquí lleva su `since` (#254). Lo rehace `loop.py fechar` al promover.",
+  "_": "Lo publicado al promover dev el 2026-12-30: los mundos y niveles de cada pista y los talleres. Un mundo, un nivel o un taller que no esté aquí lleva su `since` (#254). Lo rehace `loop.py fechar` al promover.",
   "tracks": {
     "vim": {
       "primeros-pasos": ["modos", "hjkl", "insertar-y-corregir", "jefe-primeros-pasos"],
@@ -60,6 +60,40 @@
       "efectos": ["use-effect", "limpieza", "use-ref", "jefe-efectos"],
       "escalar": ["contexto", "hooks-propios", "rendimiento", "jefe-escalar"]
     },
+    "nodejs": {
+      "fuera-del-navegador": ["correr-node", "modulos-y-npm", "async-y-archivos", "jefe-fuera-del-navegador"],
+      "un-servidor": ["http", "entorno-y-errores", "probar", "jefe-un-servidor"]
+    },
+    "nextjs": {
+      "rutas": ["rutas-por-carpetas", "servidor-y-cliente", "estados-de-la-pagina", "jefe-rutas"],
+      "datos": ["server-actions", "cache", "publicar", "jefe-datos"]
+    },
+    "django": {
+      "primeros-pasos": ["proyecto-y-app", "vistas-y-urls", "plantillas", "jefe-primeros-pasos"],
+      "datos": ["modelos-y-migraciones", "consultas", "relaciones", "jefe-datos"],
+      "formularios-y-usuarios": ["formularios", "usuarios-y-permisos", "el-admin", "jefe-formularios-y-usuarios"],
+      "api-y-produccion": ["una-api", "pruebas", "produccion", "jefe-api-y-produccion"]
+    },
+    "numpy": {
+      "arreglos": ["el-arreglo", "elegir-valores", "ejes-y-matrices", "jefe-arreglos"],
+      "calcular": ["broadcasting", "azar-y-estadistica", "errores-silenciosos", "jefe-calcular"]
+    },
+    "pandas": {
+      "la-tabla": ["dataframe", "elegir-filas", "limpiar", "jefe-la-tabla"],
+      "resumir-y-cruzar": ["agrupar", "cruzar", "fechas", "jefe-resumir"]
+    },
+    "matplotlib": {
+      "dibujar": ["figura-y-ejes", "elegir-el-grafico", "que-se-entienda", "jefe-dibujar"],
+      "contar-la-verdad": ["escalas", "distribuciones", "repetir", "jefe-contar-la-verdad"]
+    },
+    "scikit-learn": {
+      "primer-modelo": ["fit-y-predict", "separar", "metricas", "jefe-primer-modelo"],
+      "hacerlo-bien": ["pipelines", "validacion-y-ajustes", "usar-el-modelo", "jefe-hacerlo-bien"]
+    },
+    "pytorch": {
+      "tensores-y-gradientes": ["tensores", "gradientes", "el-bucle", "jefe-tensores"],
+      "una-red": ["el-modelo", "lotes-y-evaluacion", "guardar-y-reutilizar", "jefe-una-red"]
+    },
     "go": {
       "fundamentos": ["hola-go", "decidir-y-repetir", "jefe-fundamentos"],
       "datos": ["slices-y-maps", "structs-y-metodos", "jefe-datos"],
@@ -77,12 +111,18 @@
     },
     "cpp": {
       "de-c-a-cpp": ["string-y-cout", "vector", "referencias-y-auto", "jefe-de-c-a-cpp"],
-      "clases-y-recursos": ["clases", "constructores-y-raii", "unique-ptr", "jefe-clases-y-recursos"]
+      "clases-y-recursos": ["clases", "constructores-y-raii", "unique-ptr", "jefe-clases-y-recursos"],
+      "plantillas-y-la-stl": ["plantillas", "map-y-unordered-map", "algoritmos-y-lambdas", "jefe-plantillas-y-la-stl"]
     },
     "java": {
       "fundamentos": ["main-y-tipos", "decidir-y-repetir", "strings", "jefe-fundamentos"],
       "clases-y-objetos": ["clases-y-constructores", "static-y-private", "listas-y-null", "jefe-clases-y-objetos"],
-      "errores-interfaces-y-colecciones": ["excepciones", "interfaces", "mapas-y-enums", "jefe-errores-interfaces-y-colecciones"]
+      "errores-interfaces-y-colecciones": ["excepciones", "interfaces", "mapas-y-enums", "jefe-errores-interfaces-y-colecciones"],
+      "lambdas-streams-y-optional": ["lambdas", "streams", "record-y-optional", "jefe-lambdas-streams-y-optional"]
+    },
+    "kotlin": {
+      "de-java-a-kotlin": ["val-y-var", "fun-if-y-when", "null-safety", "jefe-de-java-a-kotlin"],
+      "clases-y-colecciones": ["data-class", "listas-y-lambdas", "funciones-de-extension", "jefe-clases-y-colecciones"]
     },
     "sql": {
       "consultas": ["select-y-where", "ordenar-y-resumir", "funciones-de-resumen", "jefe-consultas"],
@@ -90,17 +130,26 @@
       "modificar-y-disenar": ["modificar-datos", "disenar-tablas", "jefe-modificar-y-disenar"],
       "consultas-de-verdad": ["null-y-coalesce", "case-y-agregados-condicionales", "with-y-ventanas", "jefe-consultas-de-verdad"]
     },
+    "postgresql": {
+      "conocer-postgres": ["psql", "tipos", "returning-y-upsert", "jefe-conocer"],
+      "en-produccion": ["jsonb", "explain-e-indices", "roles-y-respaldos", "jefe-produccion"]
+    },
     "bash": {
       "la-terminal": ["moverse", "archivos", "jefe-terminal"],
       "tuberias": ["redirecciones", "pipes-y-filtros", "jefe-tuberias"],
       "scripts": ["primer-script", "condiciones-y-bucles", "jefe-scripts"],
       "texto-y-procesos": ["comillas-y-expansion", "sed-y-awk", "codigos-de-salida", "jefe-texto-y-procesos"]
     },
+    "html-css": {
+      "html": ["etiquetas", "enlaces-e-imagenes", "formularios", "jefe-html"],
+      "css": ["selectores", "la-caja", "flexbox-y-grid", "jefe-css"]
+    },
     "git": {
       "primeros-commits": ["repositorio-y-commit", "estado-y-diferencias", "la-historia", "ignorar-archivos", "jefe-primeros-commits"],
       "ramas": ["ramas-y-head", "fusionar", "conflictos", "rebase", "jefe-ramas"],
       "deshacer": ["descartar-cambios", "corregir-commits", "revertir", "stash-y-reflog", "jefe-deshacer"],
-      "trabajo-en-equipo": ["clonar-y-remotos", "traer-y-subir", "pull-requests", "jefe-trabajo-en-equipo"]
+      "trabajo-en-equipo": ["clonar-y-remotos", "traer-y-subir", "pull-requests", "jefe-trabajo-en-equipo"],
+      "investigar-la-historia": ["buscar-en-la-historia", "bisect", "cherry-pick", "jefe-investigar-la-historia"]
     },
     "ia": {
       "que-es-un-modelo": ["tokens-y-prediccion", "ventana-de-contexto", "entrenamiento-y-alucinaciones", "jefe-modelos"],
@@ -110,6 +159,14 @@
       "construir-con-la-api": ["primera-llamada", "herramientas-en-codigo", "costos-y-evaluaciones", "jefe-api"],
       "riesgos-y-buen-uso": ["privacidad-y-datos", "inyeccion-de-prompts", "sesgos-y-criterio", "jefe-riesgos"],
       "buscar-en-tus-documentos": ["embeddings", "buscar-por-parecido", "rag", "jefe-rag"]
+    },
+    "asistentes-ia": {
+      "conocerlos": ["quien-es-quien", "instrucciones", "permisos", "jefe-conocerlos"],
+      "trabajar-con-ellos": ["encargar", "revisar", "elegir", "jefe-trabajar"]
+    },
+    "ingenieria-de-agentes": {
+      "contexto": ["presupuesto", "justo-a-tiempo", "tareas-largas", "jefe-contexto"],
+      "rag-y-arnes": ["rag-agentico", "el-arnes", "verificar-y-medir", "jefe-rag-y-arnes"]
     },
     "docker": {
       "imagenes-y-contenedores": ["imagen-y-contenedor", "ciclo-de-vida", "imagenes-y-etiquetas", "jefe-imagenes-y-contenedores"],
@@ -124,6 +181,10 @@
       "k8s-trafico-externo": ["k8s-exponer-afuera", "k8s-ingress", "k8s-jefe-trafico-externo"],
       "k8s-datos-persistentes": ["k8s-volumenes-persistentes", "k8s-statefulsets", "k8s-jefe-datos-persistentes"],
       "k8s-operacion": ["k8s-recursos", "k8s-probes", "k8s-diagnostico", "k8s-jefe-estabiliza-recetas"]
+    },
+    "aws": {
+      "cimientos": ["regiones-y-cuenta", "iam", "s3", "jefe-cimientos"],
+      "correr-una-app": ["ec2-y-redes", "lambda", "datos-y-costos", "jefe-correr"]
     },
     "matematicas": {
       "logica": ["proposiciones", "tablas-de-verdad", "cuantificadores", "jefe-logica"],
@@ -156,6 +217,10 @@
       "planificacion-y-concurrencia": ["planificar-la-cpu", "condiciones-de-carrera", "semaforos-e-interbloqueos", "jefe-concurrencia"],
       "memoria": ["espacio-de-direcciones", "paginas-y-tlb", "fallos-de-pagina", "jefe-memoria"],
       "archivos-y-aislamiento": ["inodos-y-permisos", "entrada-y-salida", "vm-y-contenedores", "jefe-archivos"]
+    },
+    "linux": {
+      "el-sistema": ["arbol-de-directorios", "permisos", "paquetes", "jefe-el-sistema"],
+      "administrar": ["procesos", "servicios", "red-y-ssh", "jefe-administrar"]
     },
     "redes": {
       "como-se-organiza": ["capas", "enlace", "medir-red", "jefe-organizacion"],
