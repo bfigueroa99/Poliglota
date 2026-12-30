@@ -354,7 +354,7 @@ select {
 
 /* ── Barra superior ─────────────────────────────────────────────────────────── */
 
-/* Si el nombre, la navegación y los números del día no caben en una fila (una tableta, una ventana angosta), los
+/* Si el nombre, el buscador y los números del día no caben en una fila (una tableta, una ventana angosta), los
    números bajan a otra: la barra crece, pero nunca se sale de la pantalla. */
 .topbar {
   position: sticky;
@@ -405,37 +405,23 @@ select {
   font: 600 var(--text-xs) var(--mono);
 }
 
-.topnav {
-  display: flex;
-  gap: 2px;
-}
-
-/* Las secciones, como las pestañas de un panel. La actual toma el color del acento (además de aria-current); la marca
-   que no la dice solo con color la pone el tema. */
-.topnav a {
-  position: relative;
+/* La entrada al perfil en el inicio, donde la barra no lleva los números del día. */
+.profile-link {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  gap: 6px;
+  min-height: 44px;
+  margin-left: auto;
   padding: 6px 10px;
   border-radius: var(--radius-sm);
   color: var(--muted);
+  font: 600 var(--text-sm) var(--font-display);
   text-decoration: none;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: var(--text-sm);
-  transition-property: color, background-color;
-  transition-duration: var(--dur-fast);
-  transition-timing-function: var(--ease-out);
 }
 
-.topnav a:hover {
+.profile-link:hover {
   color: var(--text);
   background: var(--surface-2);
-}
-
-.topnav a.active {
-  color: var(--accent-text);
 }
 
 /* Si aun así no caben (la XP doble, cifras de tres o cuatro dígitos), los chips se reparten en dos filas. */
@@ -511,65 +497,14 @@ html:has(.topbar) {
 }
 
 @media (max-width: 560px) {
-  /* En el celular la navegación baja a una barra fija abajo, al alcance del pulgar: arriba queda una sola fila con
-     el nombre y los números del día, y la página gana el alto de una fila entera. */
   /* En el celular, el logo y los números del día van en la misma fila: si no caben, los chips se reparten en dos
      filas al lado del logo, en vez de bajar todos debajo de él. */
   .topbar {
     flex-wrap: nowrap;
     gap: 8px;
-    /* Sin desenfoque: un backdrop-filter haría de la barra el marco de la navegación fija, que quedaría pegada a
-       ella y no al borde de la pantalla. */
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: var(--bg);
-  }
-
-  .topnav {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 10;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 4px;
-    padding-top: 6px;
-    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
-    padding-left: max(8px, env(safe-area-inset-left, 0px));
-    padding-right: max(8px, env(safe-area-inset-right, 0px));
-    background: var(--bg);
-    border-top: 1px solid var(--border);
-    box-shadow: var(--shadow-up);
-  }
-
-  /* Cinco destinos en 360 px: cada uno mide unos 66 px, así que la letra baja y el espaciado se angosta. Con el texto
-     grande de Ajustes la letra crece solo mientras «Talleres» quepa en su casilla (3,6 % del ancho de la pantalla),
-     y nunca baja de la de siempre: a 320 px con letra muy grande se salía. */
-  .topnav a {
-    justify-content: center;
-    min-height: 48px;
-    padding: 6px 2px;
-    font-size: max(12px, min(var(--text-xs), 3.6vw));
-  }
-
-  .topnav a.active {
-    background: var(--accent-soft);
-  }
-
-  /* Con el teclado del teléfono abierto, la barra se esconde: si no, quedaría encima del teclado, tapando lo que se
-     escribe (el editor Vim, la mecanografía, el código, la cuenta). */
-  body:has(:is(input, textarea, select):focus) .topnav {
-    display: none;
-  }
-
-  /* Lo último de la página no queda debajo de la barra: ni al llegar al final ni al recibir el foco. */
-  .topbar ~ .page {
-    padding-bottom: calc(96px + 60px + env(safe-area-inset-bottom, 0px));
-  }
-
-  html:has(.topnav) {
-    scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
   }
 
   .brand {
@@ -587,6 +522,11 @@ html:has(.topbar) {
   .topbar:has(.chips) .brand {
     font-size: 0;
     gap: 0;
+  }
+
+  /* En el inicio no hay números: con la letra del navegador al doble, «Perfil» baja de renglón en vez de salirse. */
+  .topbar:has(.profile-link) {
+    flex-wrap: wrap;
   }
 }
 
@@ -1746,7 +1686,8 @@ html:has(.topbar) {
 
 .dojo-card .track-badge,
 .puzzles-card .track-badge,
-.workshops-card .track-badge {
+.workshops-card .track-badge,
+.ranking-card .track-badge {
   width: 38px;
   height: 38px;
   font-size: var(--text-xl);
@@ -6190,7 +6131,7 @@ button.track-card {
 .path-link,
 .icon-btn,
 .link-btn,
-.topnav a,
+.profile-link,
 .brand,
 .chip-level,
 .chip-coins,
@@ -9095,7 +9036,6 @@ rect.ts-dim {
 /* Al imprimir el certificado, solo el certificado. */
 @media print {
   body:has(.certificate) .topbar,
-  body:has(.certificate) .topnav,
   .cert-actions {
     display: none !important;
   }

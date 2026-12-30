@@ -47,7 +47,6 @@ describe('el índice de los talleres', () => {
     expect(within(screen.getByRole('region', { name: 'TypeScript' })).getByRole('link', { name: /Lab Control de acoplamiento/ })).toHaveAttribute('href', '#taller-control-de-acoplamiento');
     expect(screen.getByRole('region', { name: 'Python' })).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'SQL' })).getByRole('link', { name: 'certificación de SQL' })).toHaveAttribute('href', '#certificacion-sql');
-    expect(screen.getByRole('link', { name: 'Talleres' })).toHaveAttribute('aria-current', 'page');
     expect(await axeViolations()).toEqual([]);
   });
 });

@@ -24,7 +24,7 @@ import { Bolt, Flame } from './ui/common';
 import { DeviceNotice } from './ui/DeviceNotice';
 import { FRIENDS_SECTION, focusMainContent, focusScreenTitle, focusSection, guideLevelSection } from './ui/focus';
 import { LessonSearch } from './ui/LessonSearch';
-import { Glyph, type GlyphName } from './ui/Icons';
+import { Glyph } from './ui/Icons';
 import { LoadBoundary } from './ui/LoadBoundary';
 import { Mascot } from './ui/Mascot';
 
@@ -235,14 +235,10 @@ function skipToContent(e: MouseEvent<HTMLAnchorElement>) {
   focusMainContent();
 }
 
-const NAVIGATION = [
-  { route: 'dojo', label: 'Práctica', icon: 'target' },
-  { route: 'workshops', label: 'Talleres', icon: 'terminal' },
-  { route: 'puzzles', label: 'Puzzles', icon: 'puzzle' },
-  { route: 'ranking', label: 'Ranking', icon: 'trophy' },
-  { route: 'profile', label: 'Perfil', icon: 'badge' },
-] as const satisfies ReadonlyArray<{ route: Route['name']; label: string; icon: GlyphName }>;
-
+/**
+ * La barra de arriba: el logo (que lleva al inicio), el buscador y los números del día. No hay menú de secciones (pedido de
+ * Benjamin, 2026-12-30): lo que se juega está en el camino, y las demás secciones, en las tarjetas del inicio.
+ */
 function TopBar({ active, here }: { active: string; here: string }) {
   const { progress, tracks } = useGame();
   const bar = useTopBarHeight();
@@ -264,16 +260,13 @@ function TopBar({ active, here }: { active: string; here: string }) {
         Políglota
       </a>
       <LessonSearch />
-      <nav className="topnav" aria-label="Principal">
-        {NAVIGATION.map(({ route, label, icon }) => (
-          <a key={route} className={active === route ? 'active' : ''} aria-current={active === route ? 'page' : undefined} href={hrefFor({ name: route })}>
-            <span className="nav-icon"><Glyph name={icon} size={20} /></span>
-            {label}
-          </a>
-        ))}
-      </nav>
-      {/* En el inicio estos números ya están, más grandes: aquí sobrarían. */}
-      {active !== 'home' && (
+      {/* En el inicio estos números ya están, más grandes: aquí sobrarían. Queda la entrada al perfil (la cuenta y los
+          ajustes), que en las demás pantallas es el rango. */}
+      {active === 'home' ? (
+        <a className="profile-link" href={hrefFor({ name: 'profile' })}>
+          <Glyph name="badge" size={20} /> Perfil
+        </a>
+      ) : (
         <div className="chips">
           <span className={`chip ${streak > 0 ? 'chip-fire' : ''}`} title="Días seguidos jugando">
             <Flame lit={streak > 0} /> {streak}
@@ -294,9 +287,9 @@ function TopBar({ active, here }: { active: string; here: string }) {
             <Glyph name="coin" /> {coins}{' '}
             <span className="sr-only">{coins === 1 ? 'moneda' : 'monedas'}</span>
           </a>
-          <a className="chip chip-level" href={hrefFor({ name: 'profile' })} title={`Rango ${lvl.level} · ${lvl.title}: ${progress.xp} XP`}>
+          <a className="chip chip-level" aria-current={active === 'profile' ? 'page' : undefined} href={hrefFor({ name: 'profile' })} title={`Tu perfil · Rango ${lvl.level} · ${lvl.title}: ${progress.xp} XP`}>
             <span aria-hidden="true">R{lvl.level}</span>
-            <span className="sr-only">Rango {lvl.level}, {lvl.title}</span>
+            <span className="sr-only">Perfil: rango {lvl.level}, {lvl.title}</span>
           </a>
         </div>
       )}

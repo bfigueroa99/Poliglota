@@ -20,14 +20,12 @@
   src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
 }
 
-.nav-icon,
 .welcome-actions {
   display: none;
 }
 
 :root:where([data-skin='atlas']) {
   --page-w: 1220px;
-  --rail-width: 208px;
   --hero-bg: #2a205a;
   --hero-text: #f8f5ff;
   --hero-muted: #e2d9ff;
@@ -71,16 +69,6 @@
   background: var(--accent-fill);
   border-color: var(--accent-fill);
   color: var(--accent-ink);
-}
-
-:where([data-skin='atlas']) .nav-icon {
-  display: flex;
-  flex-shrink: 0;
-}
-
-:where([data-skin='atlas']) .topnav .active {
-  background: var(--accent-soft);
-  color: var(--accent-text);
 }
 
 :where([data-skin='atlas']) .btn::before {
@@ -312,58 +300,14 @@
   border-radius: var(--radius-md);
 }
 
+/* En una pantalla ancha, el logo y los números se alinean con la página, y la barra es baja: en la bienvenida las pistas
+   tienen que asomar sin desplazar (e2e/estatico/portada.e2e.ts). */
 @media (min-width: 1000px) {
-  :where([data-skin='atlas']) #root:has(> .topbar) {
-    padding-inline-start: var(--rail-width);
-  }
-
-  :where([data-skin='atlas']) .topbar .brand {
-    position: fixed;
-    z-index: 11;
-    inset: 22px auto auto 20px;
-  }
-
-  /* La lupa del buscador va en el riel, bajo el logo: en la barra de arriba la haría crecer en el inicio, que en el
-     escritorio no la muestra (la bienvenida tiene que caber sin desplazar, e2e/estatico/portada.e2e.ts). */
-  :where([data-skin='atlas']) .topbar .search-open {
-    position: fixed;
-    z-index: 11;
-    inset: 76px auto auto 14px;
-    width: calc(var(--rail-width) - 28px);
-    min-height: 44px;
-  }
-
-  :where([data-skin='atlas']) .topbar .search-open-key {
-    margin-inline-start: auto;
-  }
-
-  :where([data-skin='atlas']) .topnav {
-    position: fixed;
-    inset: 0 auto 0 0;
-    width: var(--rail-width);
-    flex-direction: column;
-    gap: 5px;
-    padding: 136px 14px 18px;
-    overflow-y: auto;
-    background: var(--surface);
-    border-inline-end: 1px solid var(--border);
-  }
-
-  :where([data-skin='atlas']) .topnav a {
-    gap: 11px;
-    min-height: 46px;
-    padding-inline: 12px;
-    font-size: var(--text-base);
-  }
-
-  :where([data-skin='atlas']) .topbar:not(:has(.chips)) {
+  :where([data-skin='atlas']) .topbar {
+    --gutter: clamp(16px, 3vw, 44px);
     min-height: 0;
-    border: 0;
-    padding-block: 0;
-  }
-
-  html:where([data-skin='atlas']):has(.topbar:not(:has(.chips))) {
-    scroll-padding-top: 16px;
+    padding-block: 4px;
+    padding-inline: max(var(--gutter), calc((100% - var(--page-w)) / 2 + var(--gutter)));
   }
 }
 
@@ -385,13 +329,22 @@
 /* Una pantalla baja de escritorio (1024×600, 1024×720, o 1366×768 con las barras del navegador): el héroe mide lo
    mismo a cualquier alto, así que aquí se aprieta para terminar antes del 55 % y que las pistas asomen sin desplazar
    (e2e/estatico/portada.e2e.ts). La columna del texto se ensancha para que la nota de «Empezar» vaya a su lado y el
-   párrafo ocupe dos líneas, el relleno de arriba y abajo queda en 24 px, y Peuco se achica para que su columna no pase
+   párrafo ocupe dos líneas, el relleno de arriba y abajo queda en 12 px, y Peuco se achica para que su columna no pase
    a ser la más alta. A 1024×600 el héroe terminaba en 397 px con el tope en 330. El corte en 760 px de alto cubre
    1024×720 y 1152×701, que también pasaban del 55 %. */
 @media (min-width: 761px) and (max-height: 760px) {
   :where([data-skin='atlas']) .home-page .hero-welcome {
     grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
-    padding: 24px clamp(24px, 3vw, 64px);
+    padding: 12px clamp(24px, 3vw, 64px);
+  }
+
+  /* La barra de arriba también ocupa: se aprietan ella y el aire que la separa del héroe. */
+  :where([data-skin='atlas']) .topbar:has(~ .home-page .hero-welcome) {
+    padding-block: 2px;
+  }
+
+  :where([data-skin='atlas']) .home-page:has(.hero-welcome) {
+    padding-top: 10px;
   }
 
   :where([data-skin='atlas']) .hero-welcome .hero-text > p {
@@ -410,7 +363,7 @@
 @media (min-width: 761px) and (max-height: 760px) {
   :root[data-text-size]:where([data-skin='atlas']) .home-page .hero-welcome {
     grid-template-columns: minmax(0, 2.8fr) minmax(0, 1fr);
-    padding-block: 16px;
+    padding-block: 12px;
   }
 
   :root[data-text-size]:where([data-skin='atlas']) .home-page .hero-welcome h1 {
@@ -439,19 +392,6 @@
 @media (max-width: 560px) {
   :where([data-skin='atlas']) .topbar:has(.chips) .brand {
     font-size: 0;
-  }
-
-  :where([data-skin='atlas']) .topnav {
-    gap: 2px;
-    background: var(--surface);
-  }
-
-  :where([data-skin='atlas']) .topnav a {
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
-    min-height: 50px;
-    line-height: 1.1;
   }
 
   :where([data-skin='atlas']) .home-page .hero-back {

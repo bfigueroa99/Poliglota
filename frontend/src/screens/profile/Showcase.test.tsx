@@ -155,7 +155,7 @@ describe('`#perfil-estilo` lleva a la vitrina', () => {
     await user.paste(ex.answers[0]);
     await user.keyboard('{Enter}');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(screen.queryByRole('link', { name: 'Perfil' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Perfil/ })).toBeNull();
 
     await act(async () => {
       window.location.hash = '#perfil-estilo';
@@ -167,12 +167,12 @@ describe('`#perfil-estilo` lleva a la vitrina', () => {
     expect(scrolled.mock.contexts).toContain(showcase);
     expect(tile('Gorro de lana')).toHaveAccessibleDescription(/Nuevo/);
     // Sigue siendo el perfil: la navegación lo marca.
-    expect(screen.getByRole('link', { name: 'Perfil' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: /^Perfil: rango/ })).toHaveAttribute('aria-current', 'page');
     expect(document.title).toBe('Perfil · Políglota');
     expect(await axeViolations()).toEqual([]);
 
     // «Perfil» en la navegación vuelve al comienzo, con el foco en el título de la pantalla, como siempre.
-    await user.click(screen.getByRole('link', { name: 'Perfil' }));
+    await user.click(screen.getByRole('link', { name: /^Perfil: rango/ }));
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
   });
 
