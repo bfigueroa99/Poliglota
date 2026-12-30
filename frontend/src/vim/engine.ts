@@ -747,7 +747,39 @@ export class Vim {
   registers: Record<string, Register> = {};
 
   private pending: string[] = [];
-  private want = 0;
+  /**
+   * La columna de la pantalla que buscan `j` y `k` (`w_curswant` de Vim). Fijarla con un valor (`$`, `9|`, un `j`
+   * que la conserva) la deja resuelta; `wantHere` la toma del cursor y la deja por recalcular, como `w_set_curswant`.
+   */
+  private wantCol = 0;
+  /**
+   * Como `w_set_curswant` de Vim: la columna deseada se recalcula donde esté el cursor cuando haga falta. Solo se nota
+   * cuando un comando mueve el cursor sin tocarla (`ex_normal` y `:g` lo llevan a la columna 0 de cada línea): si está
+   * resuelta, se conserva (tras `/o` en «uno», `:2norm j` llega a la columna 2); si no, se toma de ahí (`:%norm gnd`
+   * borra y sigue: lo que venga después parte de la columna 0). Abrir la línea de `:` y terminar un `:normal` la
+   * resuelven.
+   */
+  private wantPending = true;
+
+  private get want(): number {
+    return this.wantCol;
+  }
+
+  private set want(col: number) {
+    this.wantCol = col;
+    this.wantPending = false;
+  }
+
+  /** La columna deseada pasa a ser la del cursor, por recalcular (`w_set_curswant = TRUE`). */
+  private wantHere(): void {
+    this.wantCol = this.screenCol();
+    this.wantPending = true;
+  }
+
+  /** Lleva el cursor a la columna 0 de `row` sin pedir la columna deseada, como `ex_normal` y `global_exe` de Vim. */
+  private toLineStart(row: number): void {
+    this.setCursor([row, 0], !this.wantPending);
+  }
   /** La columna que buscan ↑ y ↓ mientras se escribe, desde la primera hasta que llega otra tecla. */
   private insertWant: number | null = null;
   private undoStack: Snapshot[] = [];
@@ -1016,7 +1048,7 @@ export class Vim {
     this.row = Math.min(Math.max(0, cursor[0]), this.lines.length - 1);
     this.col = cursor[1];
     this.clampCursor();
-    this.want = this.screenCol();
+    this.wantHere();
   }
 
   // ── Estado público ──────────────────────────────────────────────────────────
@@ -1587,7 +1619,7 @@ export class Vim {
     this.row = r;
     this.col = c;
     this.clampCursor();
-    if (!keepWant) this.want = this.screenCol();
+    if (!keepWant) this.wantHere();
   }
 
   /**
@@ -1629,7 +1661,7 @@ export class Vim {
     if (!res) {
       // Vim deja la columna deseada en el final aunque `2$` falle en la última línea.
       if (motion === '$' || motion === 'g_') this.want = Infinity;
-      else if (WANT_ON_FAIL.has(motion)) this.want = this.screenCol();
+      else if (WANT_ON_FAIL.has(motion)) this.wantHere();
       this.fail();
       return;
     }
@@ -2392,7 +2424,7 @@ export class Vim {
     if (!res && EMPTY_OK.has(motion)) return { start, end: start, type: 'exclusive' };
     // `d2$` y `d2g_` que fallan en la última línea dejan igual la columna deseada en el final.
     if (!res && (motion === '$' || motion === 'g_')) this.want = Infinity;
-    else if (!res && WANT_ON_FAIL.has(motion)) this.want = this.screenCol();
+    else if (!res && WANT_ON_FAIL.has(motion)) this.wantHere();
     if (!res) return null;
     // Un movimiento que se movió pero falló (`3ge` que llega a [0, 0] antes de tiempo) deja el cursor donde llegó y
     // cancela el operador, como `clearopbeep` en Vim.
@@ -3755,7 +3787,7 @@ export class Vim {
     const k = this.kept;
     if (!k || k.row > this.last) {
       this.message = 'No hay una línea que devolver a como estaba';
-      this.want = this.screenCol();
+      this.wantHere();
       this.fail();
       return;
     }
@@ -3807,7 +3839,7 @@ export class Vim {
     const s = this.undoStack.pop();
     if (!s) {
       this.message = 'Ya estás en el cambio más antiguo';
-      this.want = this.screenCol();
+      this.wantHere();
       // Como en Vim, sin nada que deshacer o rehacer corta la macro o el `:normal` que lo corre.
       this.fail();
       return;
@@ -3838,7 +3870,7 @@ export class Vim {
     const s = this.redoStack.pop();
     if (!s) {
       this.message = 'Ya estás en el cambio más reciente';
-      this.want = this.screenCol();
+      this.wantHere();
       // Como en Vim, sin nada que deshacer o rehacer corta la macro o el `:normal` que lo corre.
       this.fail();
       return;
@@ -4726,7 +4758,8 @@ export class Vim {
     // `<C-o>j` desde el final de una línea vuelve a escribir al final de la de abajo (`curswant` de Vim).
     if (this.col > 0 && (!ctrlO || this.col >= this.lineLen())) this.col -= widthBefore(this.lines[this.row], this.col);
     this.clampCursor(false);
-    this.want = keepWant ? wantBefore : this.screenCol();
+    if (keepWant) this.want = wantBefore;
+    else this.wantHere();
     this.finishBlockInsert();
     if (this.recordingChange && s) {
       this.lastChange = { ...this.recordingChange, keys: [...this.recordingChange.keys, ...s.keys, 'Esc'] };
@@ -4795,7 +4828,7 @@ export class Vim {
       return;
     }
     if (r.mode === 'visual-line') {
-      this.want = this.screenCol();
+      this.wantHere();
       return;
     }
     const want = r.mode === 'visual' && r.lines > 1 ? r.cols : from + r.cols * count - 1;
@@ -4915,7 +4948,7 @@ export class Vim {
       done();
       this.exitVisual();
       // Como `nv_esc` de Vim (`w_set_curswant`): la columna deseada pasa a ser la del cursor, también tras `$` o `gn`.
-      this.want = this.screenCol();
+      this.wantHere();
       return;
     }
     // `<C-q>` es `<C-v>` también en visual: cambia a bloque, o sale si ya lo era.
@@ -5012,7 +5045,7 @@ export class Vim {
       }
       // Las comillas son de una línea: con varias filas elegidas, Vim falla y deja la selección como estaba.
       if ('"\'`'.includes(ch) && this.visualAnchor[0] !== this.row) {
-        this.want = this.screenCol();
+        this.wantHere();
         this.fail();
         return;
       }
@@ -5028,7 +5061,7 @@ export class Vim {
         if (cmpPos(this.visualAnchor, this.cursor) === 0) this.setJump();
         const tag = tagBlock(this.lines, this.visualAnchor, this.cursor, k === 'a', count ?? 1);
         if (!tag) {
-          this.want = this.screenCol();
+          this.wantHere();
           this.fail();
           return;
         }
@@ -5045,14 +5078,14 @@ export class Vim {
       // También pita (`clearopbeep` en `nv_object`), y el pitido corta la macro; un `<Esc>` solo cancela.
       if (!obj) {
         this.col = col;
-        this.want = this.screenCol();
+        this.wantHere();
         if (ch !== 'Esc') this.fail();
         return;
       }
       // `i(` sobre un par vacío no tiene nada que seleccionar: Vim falla y deja la selección como estaba.
       if (bracketPair(keys[i + 1]) && obj.type === 'exclusive' && cmpPos(obj.end, obj.start) <= 0) {
         this.col = col;
-        this.want = this.screenCol();
+        this.wantHere();
         this.fail();
         return;
       }
@@ -5184,7 +5217,7 @@ export class Vim {
     if (!res && (m.motion === '$' || m.motion === 'g_')) this.want = Infinity;
     // `w`, `b`, `n` o `'m` que fallan dejan de seguir el final de la línea (tras `$`), como en Vim: el bloque vuelve a
     // tener borde en la columna del cursor, y `j` y `k` la buscan.
-    else if (!res && WANT_ON_FAIL.has(m.motion)) this.want = this.screenCol();
+    else if (!res && WANT_ON_FAIL.has(m.motion)) this.wantHere();
     if (res) {
       const vertical = VERTICAL.has(m.motion);
       if (m.motion === '$') this.want = Infinity;
@@ -6050,6 +6083,8 @@ export class Vim {
 
   /** Abre la línea de comandos con `text` ya escrito (su primer carácter es `:`, `/` o `?`); al cerrarla vuelve a `back`. */
   private openCmdline(text: string, back: Mode): void {
+    // Vim calcula la columna deseada que estaba por recalcular antes de correr la línea (`:2norm j` tras `/o`).
+    this.wantPending = false;
     this.cmdlineReturn = back;
     this.setCmdline(text);
     this.cmdlineRegPending = false;
@@ -6283,7 +6318,7 @@ export class Vim {
       const found = this.repeatSearch(kind === '/', this.searchCount);
       if (found) this.setCursor(found.pos);
       // Como `normal_search`, la que no encuentra también deja la columna deseada en la del cursor (#207).
-      else this.want = this.screenCol();
+      else this.wantHere();
       return;
     }
     const depth = this.undoStack.length;
@@ -6822,6 +6857,14 @@ export class Vim {
     }
     const norm = EX_NORMAL.exec(restRaw);
     if (norm) {
+      // Sin teclas, `:normal` es un error (E471, pide un argumento): corta la macro, el `:normal` o el `:g` que lo corre.
+      if (!norm[1]) {
+        this.message = 'Falta un argumento';
+        this.exFailed = true;
+        this.errored = true;
+        this.fail();
+        return;
+      }
       // Lo escrito en la línea son caracteres, no notación: `<Esc>` son cinco letras y un `^A` de `<C-v><C-a>` es Ctrl+a.
       const keys = textToKeys(norm[1]);
       // Lo que cambió antes en la misma línea se anota ya, para que un `u` de adentro lo encuentre (`:d|norm u`).
@@ -6846,8 +6889,11 @@ export class Vim {
         // desde donde está el cursor (`lx:norm lx` borra la tercera letra, no la segunda). `:g` siempre pasa el rango.
         // Vim no corrige el rango si las teclas borran o unen líneas: una fila que ya no existe se recorta a la
         // última, que corre las teclas otra vez (`:%normal J` en cuatro líneas prueba `J` dos veces en la segunda).
-        if (hasRange) this.setCursor([Math.min(r, this.last), 0]);
-        this.mode = 'normal';
+        // Sin pedir la columna deseada (`toLineStart`): tras `/o` en «uno», `:2norm j` llega a la columna 2 de la tercera.
+        if (hasRange) this.toLineStart(Math.min(r, this.last));
+        // Como `ex_normal` de Vim, una selección que dejó la línea anterior sigue abierta: `:2,4norm v` la abre en la 2,
+        // la cierra en la 3 y la abre otra vez en la 4, y en `:g/o/norm gn` cada `gn` la estira hasta lo siguiente.
+        if (!this.mode.startsWith('visual')) this.mode = 'normal';
         this.pending = [];
         this.failed = false;
         // Como `exec_normal` de Vim, lo que deja un `:put .` de adentro se escribe ahí mismo, también dentro de un `:g`.
@@ -6864,12 +6910,17 @@ export class Vim {
         // `process` puede haber cambiado el modo: TypeScript no lo sabe.
         const mode = this.mode as Mode;
         if (mode === 'insert' || mode === 'replace') this.finishInsert();
-        else if (mode !== 'normal') {
-          // Una búsqueda a medias queda en el historial, como la que se deja con Esc.
+        else if (mode === 'cmdline') {
+          // Una búsqueda a medias queda en el historial, como la que se deja con Esc, y vuelve al visual del que salió
+          // (`:norm v/x` deja la selección). Una línea de `:` a medias vuelve a normal.
           if (this.cmdline) this.remember(this.cmdline);
-          this.cmdlineReturn = 'normal';
+          if (!this.cmdlineReturn.startsWith('visual')) this.cmdlineReturn = 'normal';
           this.closeCmdline();
         }
+        // Lo que no hace es cerrar la selección: en Vim, `:norm gn` deja el visual abierto, y lo que se teclea después
+        // trabaja sobre ella (`:norm gn<CR>d` borra lo encontrado). Solo una cuenta a medias (`:norm v2`, `v"a2`) lee
+        // el Esc con que Vim completa lo que falta, y ese Esc la cierra (`nv_esc`); un registro solo (`v"a`) no lo lee.
+        else if (mode.startsWith('visual') && countTail(this.pending)) this.visualKey('Esc');
         // Lo que quedó a medias se descarta, también un operador que esperaba su búsqueda (`:normal d/x`), un `<C-o>`
         // que esperaba su comando y una pregunta, que sin teclas se responde con Esc.
         if (this.question) this.answer('Esc');
@@ -6879,6 +6930,9 @@ export class Vim {
       }
       this.restartEdit = outerRestart;
       this.failed = false;
+      // Como `update_topline_cursor` al final de `ex_normal`: la columna deseada queda resuelta donde quedó el cursor, y
+      // la vuelta siguiente de un `:g` la conserva (`:g/o/norm jx` baja a la columna que dejó la `x` de antes).
+      this.wantPending = false;
       // Tras un `u` de adentro, lo que sigue en un `:g` (`:g/a/d|norm u`) se cuenta desde ahí.
       if (this.macroCut !== null) {
         const at = Math.max(0, this.macroCut - this.undoShifted);
@@ -7397,7 +7451,7 @@ export class Vim {
     const row = this.row;
     const match = compiled.joined ? joinedRows(this.lines, compilePattern(pat)!.regex).has(row) : compiled.regex.test(this.lines[row]);
     if (match === invert) return;
-    this.setCursor([row, 0]);
+    this.toLineStart(row);
     if (command.trim() === '') this.setCursor([row, this.fnb(row)]);
     else this.ex(command);
   }
@@ -7475,7 +7529,9 @@ export class Vim {
       const log: TrackLog = { lines: null, ids: null, removed: 0 };
       const untrack = trackLines(raw, ids, fresh, log);
       try {
-        this.setCursor([r, 0]);
+        // Como `global_exe` de Vim, sin pedir la columna deseada (`toLineStart`): tras `/o` en «uno», `:g/o/norm j`
+        // deja el cursor en la columna 2 de la línea de abajo, no en la 0.
+        this.toLineStart(r);
         if (command.trim() === '') this.setCursor([r, this.fnb(r)]);
         else this.ex(command);
       } finally {
@@ -7596,7 +7652,8 @@ const EX_AGAIN = /^(?:s(?:ubstitute)?(?=$|\s|g|\d|i$)|&)\s*(&?[a-zA-Z#]*\s*\d*)$
 const EX_GLOBAL = /^(g!|g|v)(?:lobal)?([^\w\s])(.*)$/s;
 const EX_SHIFT = /^([<>])\s*(\1*)\s*(\d*)$/;
 const EX_ALIGN = /^(le|lef|left|ri|rig|righ|right|ce|cen|cent|cente|center)(?![a-z])\s*(-?\d*)/;
-const EX_NORMAL = /^norm(?:al)?!?\s(.*)$/s;
+// Como `do_one_cmd` de Vim, los blancos antes de las teclas se saltan (`:norm  x` es `:norm x`), y sin teclas es E471.
+const EX_NORMAL = /^norm(?:al)?!?(?:[ \t]+(.*))?$/s;
 const EX_SORT = /^sort?(?:(!)\s*|\s+|$)([a-z]*)$/;
 // `:delm`, `:delma`, …, `:delmarks`, con `!` o con las marcas (`:delm"` vale: el nombre termina en la primera no letra).
 const EX_DELMARKS = /^delm(?:a(?:r(?:ks?)?)?)?(?![a-zA-Z])(!?)\s*(.*)$/;

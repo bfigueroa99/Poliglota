@@ -4714,6 +4714,50 @@ describe('línea de comandos', () => {
     }
   });
 
+  it('un :normal que termina en visual deja la selección abierta; :normal y :g no piden la columna deseada (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. Como `ex_normal` de Vim, al acabarse las teclas no se cierra la selección: lo
+    // que se teclea después trabaja sobre ella, y la línea siguiente de un rango o de un `:g` empieza con ella abierta
+    // (en `:g/o/norm gn` cada `gn` la estira). Solo una cuenta a medias lee el Esc que la cierra (`:2norm v2`). Los dos
+    // llevan el cursor a la columna 0 de cada línea sin pedir la columna deseada: si estaba resuelta (tras `/o`, `$`, o
+    // al terminar un `:normal`), `j` la busca; si un comando la dejó por recalcular, se toma de donde quedó el cursor
+    // (`:%norm gnd`). Y `:normal` salta los blancos antes de las teclas, y sin teclas es un error (E471).
+    const L = 'uno\ndos\ntres\ncuatro\ncinco\nseis';
+    const M = 'ab cd ef\n  gh ij\nkl\n\nmn op qr\nst';
+    const cases: [string, string, string, Pos, string][] = [
+      [L, '/o<CR>:norm gn<CR>', L, [0, 2], 'visual'],
+      [L, '/o<CR>:norm gn<CR>d', 'un\ndos\ntres\ncuatro\ncinco\nseis', [0, 1], 'normal'],
+      [L, '/o<CR>:norm gn<CR>o', L, [0, 2], 'visual'],
+      [L, '/o<CR>:g/o/norm gn<CR>', L, [4, 4], 'visual'],
+      [L, '/o<CR>:g/o/norm gn<CR>x', 'un\nseis', [0, 1], 'normal'],
+      [L, '/o<CR>:g/e/norm gN<CR>x', 'uno\ndos\ntris', [2, 2], 'normal'],
+      [L, '/o<CR>:2,4norm gn<CR>x', 'uno\nd\ncinco\nseis', [1, 0], 'normal'],
+      [L, '/o<CR>:norm V<CR>d', 'dos\ntres\ncuatro\ncinco\nseis', [0, 0], 'normal'],
+      [L, '/o<CR>:norm v<CR>iZ<Esc>', L, [0, 2], 'normal'],
+      [L, '/o<CR>:2,4norm v<CR>gv', L, [2, 0], 'visual'],
+      [L, '/o<CR>:norm v/s<CR>', L, [0, 2], 'visual'],
+      [L, '/o<CR>:norm v/s<CR>d', 'un\ndos\ntres\ncuatro\ncinco\nseis', [0, 1], 'normal'],
+      [L, '/o<CR>:norm vfx<CR>d', 'un\ndos\ntres\ncuatro\ncinco\nseis', [0, 1], 'normal'],
+      [L, ':2norm v2<CR>', L, [1, 0], 'normal'],
+      [L, ':2norm v"a2<CR>', L, [1, 0], 'normal'],
+      [L, ':2norm V"a<CR>', L, [1, 0], 'visual-line'],
+      [L, '3l:g/o/norm vj<CR>', L, [5, 2], 'normal'],
+      [L, '/o<CR>:2norm j<CR>', L, [2, 2], 'normal'],
+      [L, '/o<CR>:g/o/norm j<CR>', L, [5, 2], 'normal'],
+      [L, '$:2norm j<CR>', L, [2, 3], 'normal'],
+      [L, '/o<CR>:g/o/norm jx<CR>', 'uno\ndo\ntes\ncuatro\ncnco\nsis', [5, 1], 'normal'],
+      [M, '/o<CR>:%norm gnd<CR>k', 'ab cd ef\n  gh ij\nkl\n\nmn p qr\nst', [4, 0], 'normal'],
+      [L, '3l:norm <CR>', L, [0, 2], 'normal'],
+      [L, 'qa:norm <CR>jq@a', L, [1, 0], 'normal'],
+      [L, '3l:g/o/norm <CR>', L, [0, 0], 'normal'],
+      [L, '3l:norm  x<CR>', 'un\ndos\ntres\ncuatro\ncinco\nseis', [0, 1], 'normal'],
+      [L, '3l:2norm!   x<CR>', 'uno\nos\ntres\ncuatro\ncinco\nseis', [1, 0], 'normal'],
+    ];
+    for (const [text, keys, want, cursor, mode] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, want, cursor, mode]);
+    }
+  });
+
   it('@ con un registro que nunca se puso falla y corta lo que sigue; @: repite la línea que corresponde (#207)', () => {
     // Lo esperado sale de `loop.py vim`. `do_execreg` de Vim falla sin mensaje con un registro sin poner (no con uno
     // vacío por `qaq`, ni con `"_`). La línea de `:` que escribió el jugador pasa a ser la de `@:` cuando otra línea de
