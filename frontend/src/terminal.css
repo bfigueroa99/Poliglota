@@ -114,7 +114,6 @@
     --text-3xl: 0.875rem;
     --page-w: 120ch;
     --narrow-w: 100ch;
-    --rail-width: 0px;
     color-scheme: dark;
   }
 
@@ -209,7 +208,6 @@
     .puzzles-mascot,
     .track-badge,
     .brand-mark,
-    .nav-icon,
     .streak-badge,
     .lvl-badge,
     .ring,
@@ -276,10 +274,6 @@
     }
 
     /* ── Barra de arriba: una línea de estado, como la de tmux ── */
-    #root:has(> .topbar) {
-      padding-inline-start: 0;
-    }
-
     .topbar {
       flex-wrap: wrap;
       min-height: 0;
@@ -291,7 +285,7 @@
 
     .topbar .brand,
     .topbar .search-open,
-    .topbar .topnav {
+    .topbar .profile-link {
       position: relative;
       inset: auto;
       width: auto;
@@ -312,20 +306,7 @@
       color: #4ec94e;
     }
 
-    .topbar .topnav {
-      flex-direction: row;
-      flex-wrap: wrap;
-      gap: 0 2ch;
-      overflow: visible;
-      background: none;
-    }
-
-    .topbar .topnav a {
-      flex: none;
-      flex-direction: row;
-    }
-
-    .topbar .search-open .glyph {
+    .topbar :is(.search-open, .profile-link) .glyph {
       display: none;
     }
 
@@ -338,7 +319,7 @@
       display: none;
     }
 
-    .topbar .topnav a,
+    .topbar .profile-link,
     .topbar .search-open,
     .topbar .chip {
       min-height: 24px;
@@ -349,12 +330,6 @@
       font-size: 0.875rem;
       font-weight: 400;
       text-transform: lowercase;
-    }
-
-    .topbar .topnav a.active {
-      background: none;
-      color: #f2f2f2;
-      text-decoration: underline;
     }
 
     .topbar .chips {
@@ -770,7 +745,7 @@
       .quick-link,
       .legend-link,
       .games-chip,
-      .topbar .topnav a,
+      .topbar .profile-link,
       .topbar .search-open,
       .topbar .chip {
         min-height: 44px;
