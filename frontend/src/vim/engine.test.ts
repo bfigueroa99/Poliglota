@@ -1073,6 +1073,51 @@ describe('borrar, cambiar y copiar', () => {
     }
   });
 
+  it('J y :j ponen dos espacios tras un punto, un ! o un ?, como do_join con joinspaces (#207)', () => {
+    // Lo esperado sale de `loop.py vim`: Vim trae `joinspaces` y su `cpoptions` no tiene la `j`, así que tras `.`, `!` o
+    // `?` el espacio es doble. Si el trozo ya termina en un espacio, `do_join` mira el carácter de antes y suma uno solo.
+    const cases: [string, string, string, Pos][] = [
+      ['a!\nb', 'J', 'a!  b', [0, 2]],
+      ['a.\nb', 'J', 'a.  b', [0, 2]],
+      ['a?\nb', 'J', 'a?  b', [0, 2]],
+      ['a.\n  b', 'J', 'a.  b', [0, 2]],
+      ['a. \nb', 'J', 'a.  b', [0, 3]],
+      ['. \nb', 'J', '.  b', [0, 2]],
+      ['😀.\nb', 'J', '😀.  b', [0, 3]],
+      // Las marcas combinantes van con su carácter base, como en `do_join`.
+      ['a.\u0301\nb', 'J', 'a.\u0301  b', [0, 3]],
+      ['a.\u0301 \nb', 'J', 'a.\u0301  b', [0, 4]],
+      ['a!\u20dd\nb', 'J', 'a!\u20dd  b', [0, 3]],
+      ['a \u0301\nb', 'J', 'a \u0301b', [0, 3]],
+      ['\u0301\nb', 'J', '\u0301 b', [0, 1]],
+      ['a.\nb\nc', '3J', 'a.  b c', [0, 5]],
+      ['a. \n\nb', '3J', 'a.  b', [0, 3]],
+      ['a.\nb', 'VjJ', 'a.  b', [0, 2]],
+      ['a.\nb.\nc', ':%j<CR>', 'a.  b.  c', [0, 0]],
+      ['a!\nb', ':j<CR>', 'a!  b', [0, 0]],
+      ['a.\nb', ':normal J<CR>', 'a.  b', [0, 2]],
+      ['a.\nb\nc\nd', 'J.j', 'a.  b c\nd', [1, 0]],
+      ['a!\nb\nc', 'Jj.', 'a!  b\nc', [1, 0]],
+      ['a.\nb', 'Ju', 'a.\nb', [0, 0]],
+      ['a.\nb', 'Ju<C-r>', 'a.  b', [0, 0]],
+      // Lo que no cambia: dos espacios ya puestos, un tab, otro signo, un `)`, una línea vacía en medio y `gJ` o `:j!`.
+      ['a.  \nb', 'J', 'a.  b', [0, 4]],
+      ['a.\t\nb', 'J', 'a.\tb', [0, 3]],
+      ['😀 \nb', 'J', '😀 b', [0, 3]],
+      ['a,\nb', 'J', 'a, b', [0, 2]],
+      ['a.)\nb', 'J', 'a.) b', [0, 3]],
+      ['a"\nb', 'J', 'a" b', [0, 2]],
+      ['a.\n)b', 'J', 'a.)b', [0, 2]],
+      ['a.\n\nb', '3J', 'a. b', [0, 2]],
+      ['a.\nb', 'gJ', 'a.b', [0, 2]],
+      ['a!\nb', ':j!<CR>', 'a!b', [0, 0]],
+    ];
+    for (const [text, keys, out, cursor] of cases) {
+      const v = run(text, keys);
+      expect([JSON.stringify(text), keys, v.text, v.cursor, v.mode]).toEqual([JSON.stringify(text), keys, out, cursor, 'normal']);
+    }
+  });
+
   it('rehacer un J que une líneas vacías vuelve a la línea donde se unió, como u_undoredo (#207)', () => {
     // Lo esperado sale de `loop.py vim`. `u_save` guarda desde la línea del `J`, así que `<C-r>` vuelve al cursor de
     // antes del cambio aunque esa línea quede igual: antes el motor buscaba la primera línea distinta y caía más abajo.

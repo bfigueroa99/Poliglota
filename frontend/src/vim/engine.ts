@@ -3214,15 +3214,27 @@ export class Vim {
     // Como `do_join`: el espacio depende del último carácter del trozo recién unido, no de la línea entera, así que
     // tras una línea vacía se pone aunque la línea ya termine en espacio (`3J` en «a ␣», «», «b» da «a␣␣b»). Y su
     // blanco es solo el espacio y el tab: un espacio duro o un `\f` ni se quitan ni evitan el espacio (#207).
-    let end = this.lines[this.row].slice(-1);
+    // Con `joinspaces` (lo trae Vim) y sin la `j` en `cpoptions`, tras un `.`, `!` o `?` el espacio es doble; si el trozo
+    // ya termina en un espacio, se mira el carácter de antes (`endcurr2`) y se suma uno solo.
+    // Como `MB_PTR_BACK` y `mb_ptr2char`, cada uno es el carácter base de su celda: las marcas combinantes no cuentan.
+    const tail = (s: string): [string, string] => {
+      const t = s.replace(/\p{M}+$/u, '');
+      return [t.slice(-1), t.slice(0, -1).replace(/\p{M}+$/u, '').slice(-1)];
+    };
+    let [end, end2] = tail(this.lines[this.row]);
     const old = this.lines[this.row];
     let joined = 1;
     this.joining = true;
     for (let i = 1; i < n && this.row < this.last; i++, joined++) {
       const cur = this.lines[this.row];
       const nxt = raw ? this.lines[this.row + 1] : this.lines[this.row + 1].replace(/^[ \t]+/, '');
-      const sep = raw || cur === '' || nxt === '' || end === ' ' || end === '\t' || nxt.startsWith(')') ? '' : ' ';
-      end = nxt.slice(-1);
+      let sep = '';
+      if (!raw && cur !== '' && nxt !== '' && end !== '\t' && !nxt.startsWith(')')) {
+        const mark = end === ' ' ? end2 : end;
+        if (end !== ' ') sep += ' ';
+        if (mark === '.' || mark === '!' || mark === '?') sep += ' ';
+      }
+      [end, end2] = tail(nxt);
       col = cur.length;
       this.lines[this.row] = cur + sep + nxt;
       const by = cur.length + sep.length;
