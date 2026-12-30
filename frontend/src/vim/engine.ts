@@ -3216,8 +3216,12 @@ export class Vim {
     // blanco es solo el espacio y el tab: un espacio duro o un `\f` ni se quitan ni evitan el espacio (#207).
     // Con `joinspaces` (lo trae Vim) y sin la `j` en `cpoptions`, tras un `.`, `!` o `?` el espacio es doble; si el trozo
     // ya termina en un espacio, se mira el carácter de antes (`endcurr2`) y se suma uno solo.
-    let end = this.lines[this.row].slice(-1);
-    let end2 = this.lines[this.row].slice(-2, -1);
+    // Como `MB_PTR_BACK` y `mb_ptr2char`, cada uno es el carácter base de su celda: las marcas combinantes no cuentan.
+    const tail = (s: string): [string, string] => {
+      const t = s.replace(/\p{M}+$/u, '');
+      return [t.slice(-1), t.slice(0, -1).replace(/\p{M}+$/u, '').slice(-1)];
+    };
+    let [end, end2] = tail(this.lines[this.row]);
     const old = this.lines[this.row];
     let joined = 1;
     this.joining = true;
@@ -3230,8 +3234,7 @@ export class Vim {
         if (end !== ' ') sep += ' ';
         if (mark === '.' || mark === '!' || mark === '?') sep += ' ';
       }
-      end = nxt.slice(-1);
-      end2 = nxt.slice(-2, -1);
+      [end, end2] = tail(nxt);
       col = cur.length;
       this.lines[this.row] = cur + sep + nxt;
       const by = cur.length + sep.length;

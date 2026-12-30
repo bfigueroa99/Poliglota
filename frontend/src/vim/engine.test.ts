@@ -1084,6 +1084,12 @@ describe('borrar, cambiar y copiar', () => {
       ['a. \nb', 'J', 'a.  b', [0, 3]],
       ['. \nb', 'J', '.  b', [0, 2]],
       ['😀.\nb', 'J', '😀.  b', [0, 3]],
+      // Las marcas combinantes van con su carácter base, como en `do_join`.
+      ['a.\u0301\nb', 'J', 'a.\u0301  b', [0, 3]],
+      ['a.\u0301 \nb', 'J', 'a.\u0301  b', [0, 4]],
+      ['a!\u20dd\nb', 'J', 'a!\u20dd  b', [0, 3]],
+      ['a \u0301\nb', 'J', 'a \u0301b', [0, 3]],
+      ['\u0301\nb', 'J', '\u0301 b', [0, 1]],
       ['a.\nb\nc', '3J', 'a.  b c', [0, 5]],
       ['a. \n\nb', '3J', 'a.  b', [0, 3]],
       ['a.\nb', 'VjJ', 'a.  b', [0, 2]],
