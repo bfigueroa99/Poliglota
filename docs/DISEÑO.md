@@ -601,8 +601,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     escriba encima de lo que el kit está descifrando. Con movimiento reducido el kit deja una imagen quieta. La CSP no
     cambia (el campo corre en el hilo de la página, sin workers de `blob:`).
 - **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): doce juegos que usan
-  lo aprendido en las pistas de otra forma, ocho puzzles cada uno (doce las Transmisiones y tres el Misterio
-  SQL): el Laberinto Vim, el Crucigrama de regex, las Tuberías de Bash, las Ramas de Git, la Carrera contra el fantasma,
+  lo aprendido en las pistas de otra forma, de ocho a doce puzzles cada uno: el Laberinto Vim, el Crucigrama de regex, las Tuberías de Bash, las Ramas de Git, la Carrera contra el fantasma,
   el Invernadero, la Fábrica, el Banco de pruebas, las Transmisiones, el Misterio SQL, Autómatas y Compuertas. Se abren
   avanzando por las pistas (abajo, «Dentro del camino»).
   - *Un contrato para todos* (`puzzles/types.ts`): cada tipo trae sus puzzles (id, título, dificultad de 1 a 3) y un

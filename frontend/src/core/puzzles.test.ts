@@ -43,7 +43,7 @@ const solve = (over: Partial<PuzzleOutcome> = {}): PuzzleOutcome => ({
 });
 
 describe('el catálogo de los puzzles', () => {
-  it('son 95: ocho por tipo, doce Transmisiones y tres casos del Misterio SQL, en el orden de la sección y con el componente de cada tipo', () => {
+  it('son 110: ocho por tipo, once de regex y de Tuberías, doce Transmisiones y doce Autómatas, en el orden de la sección y con el componente de cada tipo', () => {
     expect(PUZZLE_KIND_IDS).toEqual(['laberinto', 'regex', 'tuberias', 'ramas', 'fantasma', 'invernadero', 'fabrica', 'banco', 'transmisiones', 'misterio', 'automatas', 'compuertas']);
     expect(PUZZLE_KINDS.map((k) => k.id)).toEqual(PUZZLE_KIND_IDS);
     // La línea de tiempo del perfil nombra el tipo sin cargar React: con el mismo nombre que la sección.
@@ -52,9 +52,10 @@ describe('el catálogo de los puzzles', () => {
     // liviana (list.ts) que tiene que calzar con su contenido.
     const meta = (p: { id: string; title: string; difficulty: number; opensOn?: string }) => ({ id: p.id, title: p.title, difficulty: p.difficulty, opensOn: p.opensOn });
     for (const kind of PUZZLE_KINDS) expect(PUZZLE_CATALOG[kind.id].map(meta), kind.id).toEqual(kind.puzzles.map(meta));
-    for (const kind of PUZZLE_KIND_IDS) expect(PUZZLE_CATALOG[kind], kind).toHaveLength(kind === 'transmisiones' ? 12 : kind === 'misterio' ? 3 : 8);
-    expect(ALL_PUZZLE_KEYS).toHaveLength(95);
-    expect(ALL_PUZZLES).toHaveLength(95);
+    const count = { regex: 11, tuberias: 11, transmisiones: 12, automatas: 12 } as Partial<Record<string, number>>;
+    for (const kind of PUZZLE_KIND_IDS) expect(PUZZLE_CATALOG[kind], kind).toHaveLength(count[kind] ?? 8);
+    expect(ALL_PUZZLE_KEYS).toHaveLength(110);
+    expect(ALL_PUZZLES).toHaveLength(110);
   });
 
   it('el backend acepta todos los tipos del catálogo (si no, rechaza entero el progreso de quien los juegue)', () => {
@@ -232,7 +233,7 @@ describe('logros de los puzzles', () => {
     expect(unlocked(last)).toEqual(['todo-terreno']);
   });
 
-  it('«Mente maestra» con los 95 en 3 estrellas, no antes', () => {
+  it('«Mente maestra» con los 110 en 3 estrellas, no antes', () => {
     const at = NOON.toISOString();
     const [lastKey, ...rest] = [...ALL_PUZZLE_KEYS].reverse();
     const puzzles = Object.fromEntries(rest.map((k) => [k, { stars: 3 as const, at }]));
@@ -242,7 +243,7 @@ describe('logros de los puzzles', () => {
     expect(unlocked(applyPuzzle(p, solve({ kind, puzzleId, stars: 2 }), [], NOON))).toEqual([]);
     const r = applyPuzzle(p, solve({ kind, puzzleId, stars: 3 }), [], NOON);
     expect(unlocked(r)).toEqual(['mente-maestra']);
-    expect(ACHIEVEMENTS.find((a) => a.id === 'mente-maestra')?.description).toBe('Resuelve los 95 puzzles con 3 estrellas.');
+    expect(ACHIEVEMENTS.find((a) => a.id === 'mente-maestra')?.description).toBe('Resuelve los 110 puzzles con 3 estrellas.');
   });
 });
 

@@ -99,16 +99,16 @@ describe('el índice', () => {
     renderApp('#puzzles');
     // La sección se carga aparte (React.lazy): la primera vez llega un momento después.
     expect(await screen.findByRole('heading', { level: 1, name: 'Puzzles' })).toBeInTheDocument();
-    expect(screen.getByText(/de 95 puzzles resueltos/)).toHaveTextContent('2 de 95 puzzles resueltos · 5 de 285 estrellas · 95 abiertos');
+    expect(screen.getByText(/de 110 puzzles resueltos/)).toHaveTextContent('2 de 110 puzzles resueltos · 5 de 330 estrellas · 110 abiertos');
     expect(await axeViolations()).toEqual([]);
 
     const names = ['Laberinto Vim', 'Crucigrama de regex', 'Tuberías de Bash', 'Ramas de Git', 'Carrera contra el fantasma', 'Invernadero', 'Fábrica', 'Banco de pruebas'];
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([...names, 'Transmisiones', 'Misterio SQL', 'Autómatas', 'Compuertas']);
     for (const name of names) {
       const section = kindSection(name);
-      // Con el camino andado, los ocho puzzles de cada tipo son enlaces, sin candados.
+      // Con el camino andado, los puzzles de cada tipo son enlaces, sin candados.
       const items = within(within(section).getByRole('list', { name: `Puzzles de ${name}` })).getAllByRole('listitem');
-      expect(items).toHaveLength(8);
+      expect(items).toHaveLength(name === 'Crucigrama de regex' || name === 'Tuberías de Bash' ? 11 : 8);
       for (const item of items) expect(within(item).getByRole('link')).toHaveAttribute('href', expect.stringMatching(/^#puzzle-/));
       expect(within(section).getByRole('progressbar', { name: `Estrellas en ${name}` })).toBeInTheDocument();
     }
@@ -153,7 +153,7 @@ describe('los puzzles se abren en el camino', () => {
   it('el índice muestra los cerrados con el nivel que los abre y ofrece ir a su pista; pasa axe', async () => {
     seed({ levels: { 'vim/hjkl': done } });
     renderApp('#puzzles');
-    expect(await screen.findByText(/de 95 puzzles resueltos/)).toHaveTextContent('0 de 95 puzzles resueltos · 0 de 285 estrellas · 1 abierto');
+    expect(await screen.findByText(/de 110 puzzles resueltos/)).toHaveTextContent('0 de 110 puzzles resueltos · 0 de 330 estrellas · 1 abierto');
     expect(screen.getByRole('progressbar', { name: 'Avance en los puzzles' })).toBeInTheDocument();
     const items = within(within(kindSection('Laberinto Vim')).getByRole('list', { name: 'Puzzles de Laberinto Vim' })).getAllByRole('listitem');
     expect(within(items[0]).getByRole('link')).toHaveAttribute('href', `#puzzle-laberinto--${primeros.id}`);
@@ -420,7 +420,7 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     // Resolver algo nuevo sostiene la racha; las misiones vieron doce aciertos.
     expect(saved.streak.count).toBe(1);
     expect(saved.quests?.counts.right).toBe(12);
-    expect(screen.getByText(/de 95 puzzles resueltos/)).toHaveTextContent('12 de 95 puzzles resueltos · 36 de 285 estrellas');
+    expect(screen.getByText(/de 110 puzzles resueltos/)).toHaveTextContent('12 de 110 puzzles resueltos · 36 de 330 estrellas');
   });
 });
 

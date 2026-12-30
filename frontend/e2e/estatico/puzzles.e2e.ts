@@ -77,7 +77,7 @@ test('el primer puzzle de cada tipo se resuelve con el teclado de verdad y guard
   const misiones = progreso?.quests?.done.length ?? 0;
   expect(progreso?.xp).toBe(PRIMEROS.reduce((n, p) => n + p.xp, 0) + misiones * QUEST_XP);
   expect(Object.keys(progreso?.achievements ?? {})).toEqual(expect.arrayContaining(['primer-puzzle', 'todo-terreno']));
-  await expect(page.getByText(/de 95 puzzles resueltos/)).toContainText('12 de 95 puzzles resueltos');
+  await expect(page.getByText(/de 110 puzzles resueltos/)).toContainText('12 de 110 puzzles resueltos');
 });
 
 for (const ancho of [360, 390]) {
