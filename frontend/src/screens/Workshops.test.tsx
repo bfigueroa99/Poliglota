@@ -6,8 +6,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { dayOf } from '../core/game';
+import { dayOf, type Progress } from '../core/game';
 import { WORKSHOP_STEP_XP, WORKSHOP_DONE_XP } from '../core/workshops';
+import { pathWalked } from '../test/camino';
 import { axeViolations, renderApp, savedProgress, seedProgress } from '../test/utils';
 import { findWorkshop } from '../workshops/index';
 
@@ -24,6 +25,9 @@ const editor = () => screen.getByRole('textbox', { name: /Tu código/ });
 const stepLine = () => screen.getByText((_, el) => el?.tagName === 'P' && /^Paso \d+ de \d+$/.test(el.textContent ?? '')).textContent;
 const tests = () => within(screen.getByRole('heading', { name: 'Pruebas' }).closest('section')!).getAllByRole('listitem');
 
+/** Con el camino andado, todos los talleres están abiertos; cómo se abren tiene su prueba en el índice. */
+const seed = (patch: Partial<Progress> = {}) => seedProgress({ levels: pathWalked(), ...patch });
+
 /** Reemplaza el código del editor pegándolo, como alguien que copia de otro lado. */
 async function replaceCode(user: ReturnType<typeof userEvent.setup>, code: string) {
   await user.clear(editor());
@@ -33,7 +37,7 @@ async function replaceCode(user: ReturnType<typeof userEvent.setup>, code: strin
 
 describe('el índice de los talleres', () => {
   it('agrupa los talleres y labs por lenguaje, con su avance y el enlace a la certificación', async () => {
-    seedProgress({ workshops: { 'bitacora-de-a-bordo': { steps: 3, at: '2026-12-01T10:00:00.000Z' } } });
+    seed({ workshops: { 'bitacora-de-a-bordo': { steps: 3, at: '2026-12-01T10:00:00.000Z' } } });
     renderApp('#talleres');
     expect(await screen.findByRole('heading', { level: 1, name: 'Talleres' })).toBeInTheDocument();
     const js = screen.getByRole('region', { name: 'JavaScript' });
@@ -48,9 +52,31 @@ describe('el índice de los talleres', () => {
   });
 });
 
+describe('los talleres se abren en el camino', () => {
+  it('los cerrados dicen qué nivel los abre, sin enlace; uno empezado sigue abierto; el avance va aparte; pasa axe', async () => {
+    seed({ levels: {}, workshops: { 'bitacora-de-a-bordo': { steps: 3, at: '2026-12-01T10:00:00.000Z' } } });
+    renderApp('#talleres');
+    expect(await screen.findByText(/de 12 proyectos terminados/)).toHaveTextContent('0 de 12 proyectos terminados · 1 abierto');
+    expect(screen.getByRole('progressbar', { name: 'Avance en los talleres' })).toHaveAttribute('aria-valuenow', '3');
+    const js = within(screen.getByRole('region', { name: 'JavaScript' })).getAllByRole('listitem');
+    expect(within(js[0]).getByRole('link')).toHaveAttribute('href', '#taller-bitacora-de-a-bordo');
+    expect(within(js[1]).queryByRole('link')).not.toBeInTheDocument();
+    expect(js[1]).toHaveTextContent(/Se abre con «.+» de JavaScript/);
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('un enlace directo a uno cerrado dice qué falta y lleva a la pista', async () => {
+    seed({ levels: {} });
+    renderApp('#taller-horas-de-vuelo');
+    expect(await screen.findByText(/^Este lab todavía está cerrado\. Se abre con «.+» de SQL\.$/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ir a SQL' })).toHaveAttribute('href', '#pista-sql');
+    expect(screen.queryByRole('button', { name: /Comprobar/ })).not.toBeInTheDocument();
+  });
+});
+
 describe('un paso de un taller', () => {
   it('con un error, dice qué prueba falta y su pista; corregido, pasa, da XP y sigue con Enter', async () => {
-    seedProgress();
+    seed();
     const user = userEvent.setup();
     renderApp('#taller-bitacora-de-a-bordo');
     expect(await screen.findByRole('heading', { level: 1, name: 'Bitácora de a bordo' })).toBeInTheDocument();
@@ -86,7 +112,7 @@ describe('un paso de un taller', () => {
   });
 
   it('en TypeScript, un error de tipos se lee en español en la consola y en el aviso; corregido, pasa', async () => {
-    seedProgress();
+    seed();
     const user = userEvent.setup();
     renderApp('#taller-manifiesto-de-carga');
     expect(await screen.findByRole('heading', { level: 1, name: 'Manifiesto de carga' })).toBeInTheDocument();
@@ -107,7 +133,7 @@ describe('un paso de un taller', () => {
   }, 30_000);
 
   it('en SQL, un error se lee con su línea y en español; corregido, pasa, y una consulta muestra sus filas', async () => {
-    seedProgress({ workshops: { 'la-bodega-en-tablas': { steps: 2, at: '2026-12-01T10:00:00.000Z' } } });
+    seed({ workshops: { 'la-bodega-en-tablas': { steps: 2, at: '2026-12-01T10:00:00.000Z' } } });
     const user = userEvent.setup();
     renderApp('#taller-la-bodega-en-tablas');
     expect(await screen.findByRole('heading', { level: 1, name: 'La bodega en tablas' })).toBeInTheDocument();
@@ -127,7 +153,7 @@ describe('un paso de un taller', () => {
   });
 
   it('al pasar, comenta el estilo del código sin bloquear; con el código limpio no dice nada', async () => {
-    seedProgress();
+    seed();
     const user = userEvent.setup();
     renderApp('#taller-bitacora-de-a-bordo');
     await screen.findByRole('heading', { level: 1, name: 'Bitácora de a bordo' });
@@ -156,7 +182,7 @@ describe('un paso de un taller', () => {
   });
 
   it('Ctrl+Enter, con el paso ya aprobado y el código sin cambios, sigue al siguiente', async () => {
-    seedProgress();
+    seed();
     const user = userEvent.setup();
     renderApp('#taller-bitacora-de-a-bordo');
     await screen.findByRole('heading', { level: 1, name: 'Bitácora de a bordo' });
@@ -169,7 +195,7 @@ describe('un paso de un taller', () => {
   });
 
   it('el borrador de un paso no se pierde al salir, y se puede volver al código de partida', async () => {
-    seedProgress({ workshops: { 'bitacora-de-a-bordo': { steps: 2, at: '2026-12-01T10:00:00.000Z' } } });
+    seed({ workshops: { 'bitacora-de-a-bordo': { steps: 2, at: '2026-12-01T10:00:00.000Z' } } });
     const user = userEvent.setup();
     const first = renderApp('#taller-bitacora-de-a-bordo');
     await screen.findByRole('heading', { level: 1, name: 'Bitácora de a bordo' });
@@ -195,7 +221,7 @@ describe('un paso de un taller', () => {
   });
 
   it('un error del programa se muestra en la consola con su línea', async () => {
-    seedProgress();
+    seed();
     const user = userEvent.setup();
     renderApp('#taller-bitacora-de-a-bordo');
     await screen.findByRole('heading', { level: 1, name: 'Bitácora de a bordo' });
@@ -209,7 +235,7 @@ describe('un lab', () => {
   it('no tiene pasos: con todas las pruebas, se termina y da lo de terminarlo', async () => {
     // Las misiones del día salen de la fecha, y la de XP pide más o menos según el día: con una que el lab no mueve, el
     // total es solo lo de la sesión, cualquier día que corra la prueba.
-    seedProgress({ quests: { day: dayOf(new Date()), list: [{ metric: 'levels', target: 3 }], counts: {}, done: [] } });
+    seed({ quests: { day: dayOf(new Date()), list: [{ metric: 'levels', target: 3 }], counts: {}, done: [] } });
     const user = userEvent.setup();
     renderApp('#taller-ficha-de-tripulante');
     expect(await screen.findByRole('heading', { level: 1, name: 'Ficha de tripulante' })).toBeInTheDocument();
@@ -232,7 +258,7 @@ describe('un lab', () => {
   });
 
   it('un taller que no existe lo dice', async () => {
-    seedProgress();
+    seed();
     renderApp('#taller-no-existe');
     expect(await screen.findByRole('heading', { level: 1, name: 'No encontré ese taller' })).toBeInTheDocument();
   });

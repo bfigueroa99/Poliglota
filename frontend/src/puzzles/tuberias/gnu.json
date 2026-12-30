@@ -686,6 +686,11 @@
       "output": "120 eli\n102 beto\n99 gabi\n"
     },
     {
+      "id": "ultimos-errores",
+      "shell": "cat bitacora.log | grep ERROR | tail -n 3",
+      "output": "08:41 ERROR valvula trabada\n09:02 ERROR bateria al 5%\n09:07 ERROR generador detenido\n"
+    },
+    {
       "id": "ciudades",
       "shell": "cat clientes.csv | cut -d, -f2 | sort -u",
       "output": "Caracas\nLima\nMontevideo\nQuito\nSantiago\n"
@@ -701,6 +706,11 @@
       "output": "      4 ana\n      2 beto\n      2 caro\n      1 dani\n"
     },
     {
+      "id": "visitantes-distintos",
+      "shell": "cat visitas.txt | cut -d' ' -f1 | sort -u | wc -l",
+      "output": "5\n"
+    },
+    {
       "id": "la-ip-insistente",
       "shell": "cat access.log | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 3",
       "output": "      6 10.0.0.7\n      5 10.0.0.12\n      4 10.0.0.5\n"
@@ -709,6 +719,11 @@
       "id": "lo-mas-pedido",
       "shell": "cat pedidos.csv | cut -d, -f3 | tr ';' '\\n' | sort | uniq -c | sort -rn | head -n 3",
       "output": "      6 pan\n      5 cafe\n      3 leche\n"
+    },
+    {
+      "id": "que-se-rompe-mas",
+      "shell": "cat access.log | grep -v 200 | cut -d' ' -f4 | sort | uniq -c | sort -rn",
+      "output": "      4 404\n      2 500\n      1 403\n"
     }
   ]
 }

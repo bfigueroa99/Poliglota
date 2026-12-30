@@ -1,11 +1,13 @@
 // La sección Puzzles: el índice. Un apartado por tipo (laberinto Vim, crucigrama de regex, tuberías de Bash, ramas de Git, carrera
 // contra el fantasma, invernadero, fábrica, banco de pruebas, transmisiones, misterio SQL, autómatas, compuertas) con su frase, su avance en
-// estrellas, su «Cómo se juega» y sus puzzles. Es juego libre: todos están abiertos desde el comienzo, sin bloqueos ni vidas, y el
-// «recomendado» solo sugiere el siguiente sin resolver. La única espera es la del calendario: cada Transmisión llega
-// su día de diciembre (`opensOn`) y antes se ve con su fecha, sin enlace.
+// estrellas, su «Cómo se juega» y sus puzzles. Cada puzzle se abre en el camino, al terminar el nivel que enseña lo que
+// pide (core/unlocks.ts), y nunca por haber resuelto otro; los cerrados se ven con el nivel que falta, sin enlace. Su
+// avance va aparte del de las pistas. Sin vidas: el «recomendado» solo sugiere el siguiente sin resolver. Una Transmisión,
+// además, espera su día de diciembre (`opensOn`).
 
 import { useId } from 'react';
 import { dayOf, nextPuzzle, puzzleStats } from '../core/game';
+import { isPuzzleUnlocked, puzzleOpensWith, puzzleProgress } from '../core/unlocks';
 import type { SyntaxId } from '../core/types';
 import { PUZZLE_KINDS } from '../puzzles';
 import { isPuzzleOpen } from '../puzzles/catalog';
@@ -18,6 +20,7 @@ import { useFocusTitleOnMount } from '../ui/focus';
 import { Markdown } from '../ui/Markdown';
 import { MascotSays, useMascotLine } from '../ui/Mascot';
 import { plural } from '../ui/plural';
+import { opensWithText } from '../ui/Unlocks';
 
 /** El ícono y el tono de cada tipo (sus medallones), y con qué resaltar el código de su «Cómo se juega». */
 export const KIND_LOOK: Record<PuzzleKindId, { glyph: GlyphName; tone: MedalKind; syntax: SyntaxId }> = {
@@ -67,14 +70,11 @@ export function HowTo({ kind, open = false }: { kind: PuzzleKind; open?: boolean
 }
 
 export function Puzzles() {
-  const { progress } = useGame();
+  const { progress, tracks } = useGame();
   useFocusTitleOnMount();
   // La frase cambia con el día, no en cada visita.
   const line = useMascotLine('puzzles', `puzzles|${dayOf(new Date())}`);
-  const totals = PUZZLE_KINDS.map((k) => puzzleStats(progress, k.id, k.puzzles.map((p) => p.id))).reduce(
-    (a, s) => ({ solved: a.solved + s.solved, total: a.total + s.total, stars: a.stars + s.stars, maxStars: a.maxStars + s.maxStars }),
-    { solved: 0, total: 0, stars: 0, maxStars: 0 },
-  );
+  const totals = puzzleProgress(progress, tracks);
   return (
     <main className="page puzzles">
       <section className="puzzles-hero">
@@ -83,13 +83,14 @@ export function Puzzles() {
           <p className="muted">
             Doce juegos para usar lo que aprendes de otra forma: Vim, expresiones regulares, Bash, ramas de Git, mecanografía, un bot que
             programas, una fábrica que armas con código, funciones que pasan un banco de pruebas, un acertijo por día de
-            diciembre, en el lenguaje que quieras, casos que se resuelven con SQL, autómatas que armas tú y circuitos que cableas desde una compuerta NAND. Juega el que quieras, en el orden que quieras, y vuelve a cualquiera para
-            mejorar sus estrellas.
+            diciembre, en el lenguaje que quieras, casos que se resuelven con SQL, autómatas que armas tú y circuitos que cableas desde una compuerta NAND. Se van abriendo
+            en el camino, al terminar el nivel que enseña lo que piden, y puedes volver a cualquiera para mejorar sus estrellas.
           </p>
           <p className="puzzles-total">
             <strong>{totals.solved}</strong> de {plural(totals.total, 'puzzle')} resueltos · <strong>{totals.stars}</strong> de{' '}
-            {totals.maxStars} estrellas
+            {totals.maxStars} estrellas · {plural(totals.open, 'abierto')}
           </p>
+          <ProgressBar value={totals.solved} max={totals.total} label="Avance en los puzzles" valueText={`${totals.solved} de ${totals.total} puzzles resueltos`} />
         </div>
         <MascotSays className="puzzles-mascot" mood="pensando" size={88} line={line} />
       </section>
@@ -101,11 +102,16 @@ export function Puzzles() {
 }
 
 function KindSection({ kind }: { kind: PuzzleKind }) {
-  const { progress } = useGame();
+  const { progress, tracks } = useGame();
   const titleId = useId();
   const s = puzzleStats(progress, kind.id, kind.puzzles.map((p) => p.id));
   const today = dayOf(new Date());
-  const open = kind.puzzles.filter((p) => isPuzzleOpen(p, today));
+  const unlocked = (p: PuzzleDef) => isPuzzleUnlocked(progress, kind.id, p.id, tracks);
+  const open = kind.puzzles.filter((p) => isPuzzleOpen(p, today) && unlocked(p));
+  // Lo que falta: primero, el nivel que abre el siguiente; si no queda ninguno por el camino, el día del que viene.
+  const locked = kind.puzzles.find((p) => !unlocked(p));
+  const opens = locked && puzzleOpensWith(progress, kind.id, locked.id, tracks);
+  const waiting = kind.puzzles.find((p) => !isPuzzleOpen(p, today));
   // Lo recomendado sale de lo que ya se abrió: una Transmisión de mañana no se puede recomendar hoy.
   const next = nextPuzzle(progress, kind.id, open);
   const look = KIND_LOOK[kind.id];
@@ -120,7 +126,7 @@ function KindSection({ kind }: { kind: PuzzleKind }) {
       </div>
       <div className="puzzle-kind-progress">
         <p className="small">
-          <strong>{s.stars}</strong> de {s.maxStars} estrellas · {s.solved} de {plural(s.total, 'puzzle')} resueltos
+          <strong>{s.stars}</strong> de {s.maxStars} estrellas · {s.solved} de {plural(s.total, 'puzzle')} resueltos · {plural(open.length, 'abierto')}
         </p>
         <ProgressBar value={s.stars} max={s.maxStars} label={`Estrellas en ${kind.name}`} valueText={`${s.stars} de ${s.maxStars} estrellas`} />
       </div>
@@ -130,8 +136,19 @@ function KindSection({ kind }: { kind: PuzzleKind }) {
           <a className="btn primary" href={hrefFor({ name: 'puzzle', kind: kind.id, puzzleId: next.id })}>
             Recomendado: {next.title}
           </a>
-        ) : open.length < kind.puzzles.length ? (
-          <p className="pill done">Resolviste todos los abiertos: el próximo llega el {openingText(kind.puzzles[open.length].opensOn!)}</p>
+        ) : opens ? (
+          <>
+            <p className="muted small">
+              {open.length > 0 ? 'Resolviste todos los abiertos. El siguiente: ' : 'Todavía no se abre ninguno. El primero: '}
+              termina «{opens.title}» de {opens.trackName}{opens.others ? ', o su equivalente en otra pista' : ''}.
+            </p>
+            <a className="btn ghost" href={hrefFor({ name: 'track', trackId: opens.trackId })}>
+              Ir a {opens.trackName}{' '}
+              <span className="sr-only">para abrir {kind.name}</span>
+            </a>
+          </>
+        ) : waiting ? (
+          <p className="pill done">Resolviste todos los abiertos: el próximo llega el {openingText(waiting.opensOn!)}</p>
         ) : (
           <p className="pill done">Resolviste todos</p>
         )}
@@ -139,10 +156,10 @@ function KindSection({ kind }: { kind: PuzzleKind }) {
       <ul className="puzzle-tiles" aria-label={`Puzzles de ${kind.name}`}>
         {kind.puzzles.map((p, i) => (
           <li key={p.id}>
-            {isPuzzleOpen(p, today) ? (
+            {isPuzzleOpen(p, today) && unlocked(p) ? (
               <PuzzleTile kind={kind} puzzle={p} n={i + 1} recommended={next?.id === p.id} />
             ) : (
-              <LockedTile puzzle={p} n={i + 1} />
+              <LockedTile puzzle={p} n={i + 1} why={unlocked(p) ? `Llega el ${openingText(p.opensOn!)}` : opensWithText(puzzleOpensWith(progress, kind.id, p.id, tracks))} />
             )}
           </li>
         ))}
@@ -173,8 +190,8 @@ function PuzzleTile({ kind, puzzle, n, recommended }: { kind: PuzzleKind; puzzle
   );
 }
 
-/** Un puzzle que todavía no se abre (una Transmisión de otro día): se ve su número, su título y cuándo llega. */
-function LockedTile({ puzzle, n }: { puzzle: PuzzleDef; n: number }) {
+/** Un puzzle que todavía no se abre: se ve su número, su título y qué falta (el nivel que lo abre, o su día). */
+function LockedTile({ puzzle, n, why }: { puzzle: PuzzleDef; n: number; why: string }) {
   return (
     <div className="puzzle-tile is-locked">
       <span className="puzzle-tile-top">
@@ -185,7 +202,7 @@ function LockedTile({ puzzle, n }: { puzzle: PuzzleDef; n: number }) {
       </span>{' '}
       <span className="puzzle-tile-title">{puzzle.title}</span>{' '}
       <span className="puzzle-tile-foot">
-        <DifficultyTag level={puzzle.difficulty} /> <span className="puzzle-tile-todo">Llega el {openingText(puzzle.opensOn!)}</span>
+        <DifficultyTag level={puzzle.difficulty} /> <span className="puzzle-tile-todo">{why}</span>
       </span>
     </div>
   );

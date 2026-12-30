@@ -45,8 +45,8 @@ describe('el tipo Tuberías', () => {
     expect(parseBlocks(tuberias.howTo).length).toBeGreaterThan(2);
   });
 
-  it('tiene 8 puzzles: 3 fáciles, 3 medios y 2 difíciles, en orden de dificultad', () => {
-    expect(PUZZLES.map((p) => p.difficulty)).toEqual([1, 1, 1, 2, 2, 2, 3, 3]);
+  it('tiene 11 puzzles: 4 fáciles, 4 medios y 3 difíciles, en orden de dificultad', () => {
+    expect(PUZZLES.map((p) => p.difficulty)).toEqual([1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3]);
   });
 
   it('los ids son únicos y en kebab-case', () => {

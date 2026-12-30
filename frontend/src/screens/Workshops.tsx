@@ -8,6 +8,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { applyWorkshopStep, dayOf, type AppliedResult } from '../core/game';
+import { isWorkshopUnlocked, workshopOpensWith, workshopProgress } from '../core/unlocks';
 import { currentStep, isWorkshopDone, stepsDone } from '../core/workshops';
 import { workshopComments, type Comment } from '../puzzles/banco/analyzer';
 import { CodePane, ConsolePane, store, type ConsoleLine } from '../puzzles/codigo/Programa';
@@ -19,6 +20,7 @@ import { Glyph } from '../ui/Icons';
 import { Inline, Markdown } from '../ui/Markdown';
 import { MascotSays, useMascotLine } from '../ui/Mascot';
 import { plural } from '../ui/plural';
+import { opensWithText } from '../ui/Unlocks';
 import { allPassed, gradeStep, type TestResult } from '../workshops/grade';
 import { findWorkshop, stepStart, WORKSHOPS } from '../workshops/index';
 import { startStep } from '../workshops/start';
@@ -63,7 +65,7 @@ export function Workshops() {
   const { progress, tracks } = useGame();
   useFocusTitleOnMount();
   const line = useMascotLine('talleres', `talleres|${dayOf(new Date())}`);
-  const done = WORKSHOPS.filter((w) => isWorkshopDone(progress.workshops, { id: w.id, steps: w.steps.length })).length;
+  const totals = workshopProgress(progress, tracks);
   return (
     <main className="page workshops">
       <section className="puzzles-hero">
@@ -73,10 +75,12 @@ export function Workshops() {
             Arma programas de verdad, paso a paso. Cada paso agrega una o dos líneas, y sus pruebas te dicen si ya está:
             lo que imprime tu programa, lo que valen sus variables, lo que devuelven sus funciones. Después de cada taller
             viene su <strong>lab</strong>: un programa parecido, sin guía, solo con las historias de usuario y sus pruebas.
+            Se van abriendo en el camino, al terminar el nivel que enseña lo que piden.
           </p>
           <p className="puzzles-total">
-            <strong>{done}</strong> de {plural(WORKSHOPS.length, 'proyecto')} terminados
+            <strong>{totals.done}</strong> de {plural(totals.total, 'proyecto')} terminados · {plural(totals.open, 'abierto')}
           </p>
+          <ProgressBar value={totals.steps} max={totals.maxSteps} label="Avance en los talleres" valueText={`${totals.steps} de ${totals.maxSteps} pasos`} />
         </div>
         <MascotSays className="puzzles-mascot" mood="pensando" size={88} line={line} />
       </section>
@@ -118,11 +122,23 @@ function LangSection({ lang, list, trackName, trackColor, trackGlyph }: { lang: 
 }
 
 function WorkshopRow({ w }: { w: WorkshopDef }) {
-  const { progress } = useGame();
+  const { progress, tracks } = useGame();
   const total = w.steps.length;
   const done = Math.min(stepsDone(progress.workshops, w.id), total);
   const finished = done >= total;
   const status = statusText({ id: w.id, kind: w.kind, steps: total }, done);
+  if (!isWorkshopUnlocked(progress, w.id, tracks)) {
+    return (
+      <div className="ws-row is-locked">
+        <span className="ws-row-top">
+          <span className={`pill ws-kind is-${w.kind}`}>{KIND_NAMES[w.kind]}</span>{' '}
+          <span className="ws-row-title">{w.title}</span> <Glyph name="lock" size={16} />
+        </span>{' '}
+        <span className="ws-row-tagline muted small">{w.tagline}</span>{' '}
+        <span className="ws-status small">{opensWithText(workshopOpensWith(progress, w.id, tracks))}</span>
+      </div>
+    );
+  }
   return (
     <a className={`ws-row ${finished ? 'is-done' : ''}`} href={hrefFor({ name: 'workshop', workshopId: w.id })}>
       <span className="ws-row-top">
@@ -145,6 +161,7 @@ function WorkshopRow({ w }: { w: WorkshopDef }) {
 // ── Un taller ────────────────────────────────────────────────────────────────
 
 export function WorkshopPlay({ workshopId }: { workshopId: string }) {
+  const { progress, tracks } = useGame();
   const w = findWorkshop(workshopId);
   useFocusTitleOnMount();
   if (!w) {
@@ -155,6 +172,23 @@ export function WorkshopPlay({ workshopId }: { workshopId: string }) {
           <p className="muted">Puede que el enlace esté mal: elige uno desde la sección.</p>
           <div className="result-actions">
             <a className="btn primary big" href={hrefFor({ name: 'workshops' })}>Ver los talleres</a>
+          </div>
+        </div>
+      </main>
+    );
+  }
+  if (!isWorkshopUnlocked(progress, w.id, tracks)) {
+    // Un enlace directo a uno que el camino todavía no abre: dice qué nivel falta y lleva a su pista.
+    const opens = workshopOpensWith(progress, w.id, tracks);
+    return (
+      <main className="page narrow center-page">
+        <div className="card result-card">
+          <p className="eyebrow">{KIND_NAMES[w.kind]}</p>
+          <h1>{w.title}</h1>
+          <p className="muted">Este {KIND_NAMES[w.kind].toLowerCase()} todavía está cerrado. {opensWithText(opens)}.</p>
+          <div className="result-actions">
+            {opens && <a className="btn primary big" href={hrefFor({ name: 'track', trackId: opens.trackId })}>Ir a {opens.trackName}</a>}
+            <a className="btn ghost" href={hrefFor({ name: 'workshops' })}>Ver los talleres</a>
           </div>
         </div>
       </main>

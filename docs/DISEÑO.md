@@ -602,10 +602,9 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     escriba encima de lo que el kit está descifrando. Con movimiento reducido el kit deja una imagen quieta. La CSP no
     cambia (el campo corre en el hilo de la página, sin workers de `blob:`).
 - **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): doce juegos que usan
-  lo aprendido en las pistas de otra forma, ocho puzzles cada uno (doce las Transmisiones y tres el Misterio
-  SQL): el Laberinto Vim, el Crucigrama de regex, las Tuberías de Bash, las Ramas de Git, la Carrera contra el fantasma,
-  el Invernadero, la Fábrica, el Banco de pruebas, las Transmisiones, el Misterio SQL, Autómatas y Compuertas. Un nivel puede
-  enlazar a un tipo que practica lo mismo (`LEVEL_PUZZLES` en `puzzles/catalog.ts`): la lección lo dice al final.
+  lo aprendido en las pistas de otra forma, de ocho a doce puzzles cada uno: el Laberinto Vim, el Crucigrama de regex, las Tuberías de Bash, las Ramas de Git, la Carrera contra el fantasma,
+  el Invernadero, la Fábrica, el Banco de pruebas, las Transmisiones, el Misterio SQL, Autómatas y Compuertas. Se abren
+  avanzando por las pistas (abajo, «Dentro del camino»).
   - *Un contrato para todos* (`puzzles/types.ts`): cada tipo trae sus puzzles (id, título, dificultad de 1 a 3) y un
     componente que juega uno y avisa con `onSolved({ stars, detail })`. La sección los muestra todos igual: el
     índice, el «Cómo se juega» (el `howTo` del tipo, plegable; abierto la primera vez que se juega ese tipo, y una sola
@@ -613,10 +612,22 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     en un h2) y el aviso de resuelto. Si un tipo deja volver a jugar sin desmontarse (la revancha del fantasma, el
     «Reiniciar» del laberinto), avisa otra vez en cada vuelta; la sección se queda con lo mejor. «Jugar de nuevo»
     remonta el componente con otra `key`.
-  - *Sin bloqueo*: todos los puzzles están abiertos desde el comienzo. Los niveles se abren en orden porque cada uno
-    enseña lo que pide el siguiente; los puzzles no enseñan, practican, y un puzzle que se resiste no debería tapar
-    a los demás. En vez de un candado hay un «recomendado» por tipo, el siguiente sin resolver, que sugiere sin
-    obligar. Tampoco hay vidas ni nada que se pierda al salir («Salir» está siempre arriba, sin preguntar).
+  - *Dentro del camino* (`puzzles/gates.ts`, `core/unlocks.ts`; pedido de Benjamin, 2026-12-30): cada puzzle y cada
+    taller se abre al terminar un nivel que enseña lo que pide. Antes estaban todos abiertos y vivían aparte: nadie los
+    encontraba desde una pista. La llave es una lista de niveles `pista/nivel` y basta **uno**: lo que se practica en
+    cualquier lenguaje (el Invernadero, la Fábrica, el Banco) se abre desde varias pistas. Un nivel saltado con la
+    prueba de un mundo también abre.
+  - *Se calcula, no se guarda*: lo abierto sale de `progress.levels`, así que no hay campo nuevo ni migración, y quien ya
+    avanzó encuentra abierto lo que le toca. Lo que ya se resolvió o se empezó nunca se cierra. Un puzzle no se abre
+    resolviendo otro: uno que se resiste no tapa a los demás. Si las pistas que sirve el backend no traen ninguno de los
+    niveles de la llave, queda abierto, para que un cambio de contenido no encierre nada.
+  - *Dónde se ve*: en el mapa de la pista, una parada después del nivel que los abre; en la lección, qué se abre al
+    terminarla; en el resultado, «Desbloqueaste en el camino»; en los índices, lo cerrado dice con qué nivel se abre y
+    lleva a su pista. Cada juego sigue con su «recomendado», el siguiente abierto sin resolver. Tampoco hay vidas ni nada
+    que se pierda al salir («Salir» está siempre arriba, sin preguntar).
+  - *Un progreso aparte*: los puzzles y los talleres no cuentan en la barra de la pista. El mapa, el inicio y cada índice
+    muestran el suyo: resueltos, estrellas y abiertos. La certificación sigue pidiendo los talleres de su pista, y no se
+    puede trabar: la llave de cada taller es un nivel de esa misma pista (hay una prueba).
   - *XP* (`applyPuzzle` y `puzzleValue` en `core/game.ts`): un puzzle vale 10 × dificultad más 10 por cada estrella
     después de la primera (fácil 10–30, medio 20–40, difícil 30–50), bastante menos que un nivel nuevo, para que no
     reemplace aprender. La primera vez da su valor y mejorar da la diferencia: lo ganado con un puzzle es siempre su
@@ -636,8 +647,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     `React.lazy`: sumaba 28 KB comprimidos (un 20 %) al JavaScript inicial. En el inicial queda solo el catálogo de
     datos (`puzzles/catalog.ts`), que usan los logros, el inicio y la lectura del progreso: crece unos 8 KB.
   - *En la app*: «Puzzles» en la navegación principal (en el teléfono, la barra de abajo pasa a cuatro destinos, con
-    la letra un punto más chica para que quepan en 360 px), una tarjeta en el inicio junto a Práctica y un enlace en
-    Práctica. La mascota acompaña el índice con una frase del día.
+    la letra un punto más chica para que quepan en 360 px), una tarjeta en el inicio junto a Práctica, con la de
+    Talleres al lado, y un enlace en Práctica. La mascota acompaña el índice con una frase del día.
 - **El Invernadero** (`src/puzzles/invernadero/`): programar al bot de la bahía de cultivo de la nave, en **cualquier
   lenguaje**. Benjamin pidió juegos del género de los que se programa un robot que trabaja una grilla, con el proceso
   `replica-*` de skillsf99 y que se pudiera usar cualquier lenguaje. El recon, la arquitectura, el diseño, las pruebas,
@@ -789,7 +800,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     calcula ahí mismo. Que alguien pueda leerla desde el navegador no importa: no hay tabla ni premio fuera de la XP de
     puzzles. Por eso tampoco hay espera después de una respuesta equivocada (el original la usa contra el que adivina):
     aquí cuesta una estrella (3 sin equivocarse, 2 con una o dos, 1 con más).
-  - *La única espera de la sección*: los puzzles están abiertos desde el comienzo, salvo las Transmisiones, que llegan
+  - *La única espera de calendario*: los demás puzzles se abren avanzando; las Transmisiones, además, llegan
     una por día (`opensOn` en `PuzzleDef`, en hora local, como la racha). Es lo que hace volver cada día en el
     original y no castiga a nadie: los días pasados quedan abiertos para siempre (no se cierran en 2027) y no hay
     reloj. Antes de su día la casilla dice cuándo llega y no es un enlace; «Recomendado» y «Siguiente puzzle» se saltan

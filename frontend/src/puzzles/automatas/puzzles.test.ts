@@ -1,4 +1,4 @@
-// Los ocho puzzles de Autómatas: cada referencia acepta exactamente el lenguaje de su enunciado (escrito aquí como
+// Los puzzles de Autómatas: cada referencia acepta exactamente el lenguaje de su enunciado (escrito aquí como
 // función y probado en todas las cadenas hasta largo 10), es mínima, y los ejemplos del enunciado dicen la verdad.
 
 import { describe, expect, it } from 'vitest';
@@ -16,6 +16,10 @@ const LANGUAGE: Record<string, (w: string) => boolean> = {
   'a-y-b-pares': (w) => [...w].filter((c) => c === 'a').length % 2 === 0 && [...w].filter((c) => c === 'b').length % 2 === 0,
   'penultimo-es-1': (w) => w.length >= 2 && w[w.length - 2] === '1',
   'multiplo-de-3': (w) => (w === '' ? 0 : parseInt(w, 2)) % 3 === 0,
+  'largo-par': (w) => w.length % 2 === 0,
+  'termina-en-abb': (w) => w.endsWith('abb'),
+  'contiene-101': (w) => w.includes('101'),
+  'multiplo-de-5': (w) => (w === '' ? 0 : parseInt(w, 2)) % 5 === 0,
 };
 
 /** Lo que afirma cada enunciado con ejemplos: las que sí y las que no. */
@@ -28,6 +32,10 @@ const CLAIMS: Record<string, { yes: string[]; no: string[] }> = {
   'a-y-b-pares': { yes: ['abab', 'bb', ''], no: ['ab', 'aab'] },
   'penultimo-es-1': { yes: ['10', '11', '0110'], no: ['01', '1', ''] },
   'multiplo-de-3': { yes: ['11', '110', '1001', ''], no: ['101'] },
+  'largo-par': { yes: ['', 'ab', 'bbba'], no: ['b', 'aba'] },
+  'termina-en-abb': { yes: ['abb', 'aabb', 'babb'], no: ['abba', 'abbb', 'bb'] },
+  'contiene-101': { yes: ['101', '1101', '01010'], no: ['1001', '110', ''] },
+  'multiplo-de-5': { yes: ['', '101', '1010', '1111'], no: ['110', '1000'] },
 };
 
 function words(alphabet: readonly string[], n: number): string[] {
@@ -49,10 +57,10 @@ describe('el tipo automatas', () => {
 });
 
 describe('la lista', () => {
-  it('son 8, de fácil a difícil, con ids únicos en kebab-case', () => {
-    expect(AUTOMATAS.map((p) => p.difficulty)).toEqual([1, 1, 1, 2, 2, 2, 3, 3]);
+  it('son 12, de fácil a difícil, con ids únicos en kebab-case', () => {
+    expect(AUTOMATAS.map((p) => p.difficulty)).toEqual([1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3]);
     const ids = AUTOMATAS.map((p) => p.id);
-    expect(new Set(ids).size).toBe(8);
+    expect(new Set(ids).size).toBe(12);
     expect(Object.keys(LANGUAGE).sort()).toEqual([...ids].sort());
   });
 
@@ -66,6 +74,10 @@ describe('la lista', () => {
       'a-y-b-pares': 4,
       'penultimo-es-1': 4,
       'multiplo-de-3': 3,
+      'largo-par': 2,
+      'termina-en-abb': 4,
+      'contiene-101': 4,
+      'multiplo-de-5': 5,
     });
   });
 });

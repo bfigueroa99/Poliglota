@@ -6,6 +6,11 @@ import type { PuzzleDef } from '../types';
 
 export const CASE_LIST: readonly PuzzleDef[] = [
   { id: 'tanque-vacio', title: 'El tanque vacío', difficulty: 1 },
+  { id: 'nota-anonima', title: 'La nota anónima', difficulty: 1 },
+  { id: 'mochila-olvidada', title: 'La mochila olvidada', difficulty: 1 },
   { id: 'muestra-perdida', title: 'La muestra perdida', difficulty: 2 },
+  { id: 'raciones-de-mas', title: 'Raciones de más', difficulty: 2 },
+  { id: 'apagon-general', title: 'El apagón general', difficulty: 2 },
   { id: 'registro-borrado', title: 'El registro borrado', difficulty: 3 },
+  { id: 'tarjeta-clonada', title: 'La tarjeta clonada', difficulty: 3 },
 ];

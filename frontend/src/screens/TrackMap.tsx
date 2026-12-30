@@ -2,9 +2,10 @@
 // dominio (las rondas jugadas: el siguiente se abre con MASTERY_TO_UNLOCK). Un nivel con 3 estrellas abre su modo
 // legendario; uno superado así se ve distinto. Uno terminado ofrece su repaso rápido (pocos ejercicios suyos, a la
 // medida y sin vidas). Al final de cada mundo, después del jefe, su práctica: la «práctica en el camino» de Duolingo,
-// a la medida y sin vidas, con lo ya jugado en ese mundo.
+// a la medida y sin vidas, con lo ya jugado en ese mundo. Después del nivel que los abre va la parada de sus puzzles y
+// talleres (ui/Unlocks.tsx): no cuentan como niveles, y su avance va aparte, arriba.
 
-import { useEffect, type CSSProperties } from 'react';
+import { Fragment, useEffect, type CSSProperties } from 'react';
 import { certificationStatus } from '../core/certification';
 import {
   allLevels,
@@ -20,6 +21,7 @@ import {
   PLACEMENT_MAX_MISTAKES,
   trackStats,
 } from '../core/game';
+import { gamesOfTrack, puzzleProgress, workshopProgress } from '../core/unlocks';
 import { QUICK_SIZE, roundLength } from '../core/rounds';
 import { Glyph } from '../ui/Icons';
 import { Mascot } from '../ui/Mascot';
@@ -27,6 +29,7 @@ import { Inline } from '../ui/Markdown';
 import { plural } from '../ui/plural';
 import { hrefFor, useGame, useTrack } from '../state';
 import { MasteryMeter, ProgressBar, Stars, TrackBadge } from '../ui/common';
+import { GamesStop } from '../ui/Unlocks';
 import { motionReduced } from '../ui/reading';
 
 // Un zigzag suave: cada nodo se corre a un lado según su posición en la pista. El trazo del mapa une cada nodo con el
@@ -66,6 +69,7 @@ export function TrackMap({ trackId }: { trackId: string }) {
             {stats.done}/{stats.total} niveles · {stats.stars}/{stats.maxStars} ★
           </span>
         </div>
+        <TrackGames track={track} />
       </div>
       <CertificationLink track={track} />
 
@@ -135,7 +139,8 @@ export function TrackMap({ trackId }: { trackId: string }) {
                   </>
                 );
                 return (
-                  <li key={level.id} className={offset > 0 ? 'path-item is-right' : 'path-item'} style={route}>
+                  <Fragment key={level.id}>
+                  <li className={offset > 0 ? 'path-item is-right' : 'path-item'} style={route}>
                     {open ? (
                       <a className="path-link" href={hrefFor({ name: 'level', trackId: track.id, levelId: level.id })}>
                         {body}
@@ -177,6 +182,8 @@ export function TrackMap({ trackId }: { trackId: string }) {
                       </a>
                     )}
                   </li>
+                  <GamesStop trackId={track.id} level={level} offset={offset} />
+                  </Fragment>
                 );
               })}
               <PracticeNode trackId={track.id} worldIndex={wi} world={world} at={practiceAt} />
@@ -185,6 +192,35 @@ export function TrackMap({ trackId }: { trackId: string }) {
         );
       })}
     </main>
+  );
+}
+
+/** El avance en los puzzles y en los talleres que esta pista abre, aparte del de sus niveles. */
+function TrackGames({ track }: { track: Parameters<typeof gamesOfTrack>[0] }) {
+  const { progress, tracks } = useGame();
+  const games = gamesOfTrack(track);
+  const p = puzzleProgress(progress, tracks, games.puzzles);
+  const w = workshopProgress(progress, tracks, games.workshops);
+  if (p.total + w.total === 0) return null;
+  return (
+    <div className="track-games">
+      {p.total > 0 && (
+        <div className="track-progress">
+          <ProgressBar value={p.solved} max={p.total} color="var(--special)" label="Puzzles resueltos" />
+          <span className="muted small">
+            <a href={hrefFor({ name: 'puzzles' })}>Puzzles</a>: {p.solved}/{p.total} · {p.stars}/{p.maxStars} ★ · {plural(p.open, 'abierto')}
+          </span>
+        </div>
+      )}
+      {w.total > 0 && (
+        <div className="track-progress">
+          <ProgressBar value={w.done} max={w.total} color="var(--special)" label="Talleres terminados" />
+          <span className="muted small">
+            <a href={hrefFor({ name: 'workshops' })}>Talleres</a>: {w.done}/{w.total} · {plural(w.open, 'abierto')}
+          </span>
+        </div>
+      )}
+    </div>
   );
 }
 
