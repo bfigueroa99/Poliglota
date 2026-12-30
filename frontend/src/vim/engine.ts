@@ -7464,8 +7464,9 @@ export class Vim {
     const joined = compiled.joined ? joinedRows(this.lines, compilePattern(pat)!.regex) : null;
     for (let r = from; r <= to; r++) if ((joined ? joined.has(r) : compiled.regex.test(this.lines[r])) !== invert) rows.push(r);
     if (rows.length === 0) {
-      this.message = `Patrón no encontrado: ${pat}`;
-      this.fail();
+      // Sin líneas marcadas no es un error: `ex_global` de Vim lo dice con `smsg`, no con `emsg`, así que no corta la
+      // macro, el `:normal` ni lo que sigue (`qa:g/z/d<CR>jq@a` baja dos líneas).
+      this.message = invert ? `El patrón está en todas las líneas: ${pat}` : `Patrón no encontrado: ${pat}`;
       return;
     }
     this.setJump();
