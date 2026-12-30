@@ -9,6 +9,7 @@ import { currentLook, DEFAULT_LOOK, setLook } from '../../src/core/cosmetics';
 import { ACHIEVEMENTS, emptyProgress, LEGENDARY_BONUS, xpFor, type LevelRecord, type Progress } from '../../src/core/game';
 import { exerciseKey } from '../../src/core/review';
 import type { TrapExercise } from '../../src/core/types';
+import type { Design } from '../../src/themes';
 import { nivel, ordenDePistas, pista } from '../fixtures/contenido';
 import { CLAVE_PROGRESO } from './App';
 
@@ -16,6 +17,8 @@ export type Modo = 'light' | 'dark';
 
 /** La clave del modo en localStorage (src/themes/index.ts). */
 const CLAVE_MODO = 'poliglota:modo:v1';
+/** La clave del diseño en localStorage (src/themes/index.ts). */
+const CLAVE_DISENO = 'poliglota:diseno:v1';
 
 /** El reloj de la página se fija en este día: así lo sembrado es de hoy (la racha, las misiones, el calendario). */
 const HOY = '2026-12-01';
@@ -136,6 +139,8 @@ function jugador(levels: Progress['levels']): Progress {
 
 interface Opciones {
   jugador?: Jugador;
+  /** El diseño elegido en «Ajustes»; sin él, el de siempre. */
+  diseno?: Design;
 }
 
 /**
@@ -169,12 +174,13 @@ export async function sembrar(page: Page, modo: Modo, opciones: Opciones = {}): 
   await page.clock.setFixedTime(AHORA);
   await page.emulateMedia({ colorScheme: otroModo(modo) });
   await page.addInitScript(
-    ({ claveProgreso, claveModo, progreso, modo }) => {
+    ({ claveProgreso, claveModo, claveDiseno, progreso, modo, diseno }) => {
       if (localStorage.getItem(claveProgreso) !== null) return;
       localStorage.setItem(claveProgreso, JSON.stringify(progreso));
       localStorage.setItem(claveModo, modo);
+      if (diseno) localStorage.setItem(claveDiseno, diseno);
     },
-    { claveProgreso: CLAVE_PROGRESO, claveModo: CLAVE_MODO, progreso: progresoDe(opciones), modo },
+    { claveProgreso: CLAVE_PROGRESO, claveModo: CLAVE_MODO, claveDiseno: CLAVE_DISENO, progreso: progresoDe(opciones), modo, diseno: opciones.diseno },
   );
 }
 

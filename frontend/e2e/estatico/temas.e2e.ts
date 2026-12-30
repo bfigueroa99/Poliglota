@@ -125,7 +125,9 @@ const RUTAS: { nombre: string; abrir: (page: Page) => Promise<void> }[] = [
       await expect(consola).toContainText('Falló:');
       const equivocada = (TRAMPA.ejercicio.answer + 1) % TRAMPA.ejercicio.options.length;
       await expect(consola).toContainText(TRAMPA.ejercicio.outputs[equivocada]);
-      await expect(page.locator('.trap-svg .mascot-peuco')).toBeVisible();
+      // En «Terminal» no hay dibujos: lo que pasó lo dice la consola.
+      const terminal = (await page.locator('html').getAttribute('data-design')) === 'terminal';
+      await expect(page.locator('.trap-svg .mascot-peuco')).toBeVisible({ visible: !terminal });
       await expect(page.getByRole('main').getByRole('group').getByRole('button', { name: visible(TRAMPA.ejercicio.options[equivocada]) })).toBeDisabled();
     },
   },
@@ -307,6 +309,52 @@ for (const modo of MODOS) {
   });
 }
 
+// El diseño «Terminal», en un teléfono y en un computador: las mismas pantallas y las mismas reglas que Atlas.
+for (const { ancho, isMobile } of [{ ancho: ANCHO, isMobile: true }, { ancho: 1280, isMobile: false }]) {
+  test.describe(`Terminal en ${ancho} px`, () => {
+    test.use({ viewport: { width: ancho, height: 800 }, isMobile, hasTouch: isMobile });
+
+    test('axe sin faltas, sin scroll horizontal y sin nada que delate la app', async ({ page }) => {
+      // El modo guardado es el claro: la terminal es oscura igual.
+      await sembrar(page, 'light', { diseno: 'terminal' });
+      for (const ruta of RUTAS) {
+        await ruta.abrir(page);
+        await expect(page.locator('html')).toHaveAttribute('data-design', 'terminal');
+        await expect(page, ruta.nombre).toHaveTitle(/^bash: ~/);
+        await expect(page.locator('.mascot:visible, .track-badge:visible'), ruta.nombre).toHaveCount(0);
+        expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), ruta.nombre).toBe('rgb(12, 12, 12)');
+        await revisar(page, `terminal ${ruta.nombre}`);
+      }
+    });
+  });
+}
+
+test('el diseño se elige en «Ajustes», sigue al recargar y vuelve al de siempre', async ({ page }) => {
+  await sembrar(page, 'light');
+  const perfil = new Perfil(page);
+  await perfil.abrir();
+  const html = page.locator('html');
+  const icono = page.locator('link[rel="icon"]');
+  const peuco = await icono.getAttribute('href');
+  await expect(perfil.diseno).toHaveValue('classic');
+
+  await perfil.diseno.selectOption('Terminal');
+  await expect(html).toHaveAttribute('data-design', 'terminal');
+  await expect(page).toHaveTitle('bash: ~/perfil');
+  await expect(perfil.modo).toBeDisabled();
+  expect(await icono.getAttribute('href')).not.toBe(peuco);
+
+  await page.reload();
+  await expect(html).toHaveAttribute('data-design', 'terminal');
+  await expect(page).toHaveTitle('bash: ~/perfil');
+
+  await perfil.diseno.selectOption('Clásico');
+  await expect(html).not.toHaveAttribute('data-design');
+  await expect(page).toHaveTitle('Perfil · Políglota');
+  await expect(perfil.modo).toHaveValue('light');
+  expect(await icono.getAttribute('href')).toBe(peuco);
+});
+
 test('el modo elegido sigue al recargar', async ({ page }) => {
   // En claro, con el sistema en oscuro; el modo se elige en «Ajustes».
   await sembrar(page, 'light');
@@ -344,10 +392,10 @@ test.describe('en un computador', () => {
       .poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.includes('Inter') && f.status === 'loaded')))
       .toBe(true);
     await page.evaluate(() => document.fonts.ready);
-    // La meta diaria, la meta de racha, el modo, el tamaño del texto, reducir movimiento, alto contraste y el teclado: los siete tienen
+    // La meta diaria, la meta de racha, el diseño, el modo, el tamaño del texto, reducir movimiento, alto contraste y el teclado: los ocho tienen
     // que volver a dibujarse.
     const selects = await page.locator('select').all();
-    expect(selects).toHaveLength(7);
+    expect(selects).toHaveLength(8);
     for (const select of selects) {
       const visto = await select.screenshot();
       // Un cálculo de diseño a la fuerza: así se ve el <select> dibujado con las letras que ya están.
