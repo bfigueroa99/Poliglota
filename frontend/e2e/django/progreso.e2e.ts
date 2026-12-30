@@ -35,17 +35,21 @@ test('con la cuenta abierta, jugar un nivel lo deja guardado en el servidor', as
   await expect.poll(() => perfil.xpTotal()).toBe(xp);
 });
 
-test('un puzzle del Invernadero también se guarda en el servidor (el tipo nuevo no rechaza el progreso)', async ({ page }) => {
-  const perfil = new Perfil(page);
-  await perfil.abrir();
-  await perfil.crearCuenta(nombreUnico('rosa'), CLAVE);
-  await perfil.esperarGuardado();
+test.describe('con los puzzles ya abiertos en el camino', () => {
+  test.use({ caminoAndado: true });
 
-  const fila = INVERNADERO[0];
-  const seccion = new Puzzles(page);
-  await seccion.abrir();
-  await seccion.jugarRecomendado('Invernadero', fila.title);
-  await seccion.invernadero(fila);
-  await expect(seccion.aviso).toBeVisible();
-  await expect.poll(async () => (await progresoEnElServidor(page))?.puzzles?.[`invernadero/${fila.id}`]?.stars).toBe(3);
+  test('un puzzle del Invernadero también se guarda en el servidor (el tipo nuevo no rechaza el progreso)', async ({ page }) => {
+    const perfil = new Perfil(page);
+    await perfil.abrir();
+    await perfil.crearCuenta(nombreUnico('rosa'), CLAVE);
+    await perfil.esperarGuardado();
+
+    const fila = INVERNADERO[0];
+    const seccion = new Puzzles(page);
+    await seccion.abrir();
+    await seccion.jugarRecomendado('Invernadero', fila.title);
+    await seccion.invernadero(fila);
+    await expect(seccion.aviso).toBeVisible();
+    await expect.poll(async () => (await progresoEnElServidor(page))?.puzzles?.[`invernadero/${fila.id}`]?.stars).toBe(3);
+  });
 });
