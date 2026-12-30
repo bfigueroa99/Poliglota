@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL as NodeURL } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { THEMES, type ThemeId } from '../core/cosmetics';
-import { applyColorMode, DEFAULT_SKIN, loadColorMode, redrawSelectsOnFontLoad, saveColorMode } from './index';
+import { applyReading } from '../ui/reading';
+import { applyColorMode, applyDesign, DEFAULT_SKIN, loadColorMode, loadDesign, redrawSelectsOnFontLoad, saveColorMode, saveDesign, tabTitle, terminalPath } from './index';
 
 const root = document.documentElement;
 
@@ -14,6 +15,8 @@ afterEach(() => {
   vi.doUnmock('react-dom/client');
   vi.unstubAllGlobals();
   root.removeAttribute('data-theme');
+  root.removeAttribute('data-design');
+  document.head.innerHTML = '';
   localStorage.clear();
 });
 
@@ -127,5 +130,56 @@ describe('el modo claro u oscuro', () => {
     expect(root.dataset.theme).toBe('dark');
     fresh.applyColorMode('auto');
     expect(root.dataset.theme).toBe('light');
+  });
+});
+
+describe('el diseño «Terminal»', () => {
+  it('se guarda en este navegador; sin nada guardado, o con algo que no se entiende, es el de siempre', () => {
+    expect(loadDesign()).toBe('classic');
+    saveDesign('terminal');
+    expect(loadDesign()).toBe('terminal');
+    localStorage.setItem('poliglota:diseno:v1', 'matrix');
+    expect(loadDesign()).toBe('classic');
+    breakLocalStorage();
+    expect(loadDesign()).toBe('classic');
+    expect(() => saveDesign('terminal')).not.toThrow();
+  });
+
+  it('main.tsx lo pone antes de dibujar', async () => {
+    localStorage.setItem('poliglota:diseno:v1', 'terminal');
+    await startMain();
+    expect(root.dataset.design).toBe('terminal');
+    expect(root.dataset.motion).toBe('reduce');
+  });
+
+  it('cambia el ícono y el color de la barra, y al volver los deja como estaban', () => {
+    document.head.innerHTML = '<link rel="icon" href="peuco.svg"><meta name="theme-color" content="#f5f5fc">';
+    const icon = document.querySelector('link')!;
+    const color = document.querySelector('meta')!;
+    applyDesign('terminal');
+    applyDesign('terminal');
+    expect(icon.getAttribute('href')).toMatch(/^data:image\/svg/);
+    expect(color.content).toBe('#0c0c0c');
+    applyDesign('classic');
+    expect(icon.getAttribute('href')).toBe('peuco.svg');
+    expect(color.content).toBe('#f5f5fc');
+    expect(root.hasAttribute('data-design')).toBe(false);
+  });
+
+  it('no se anima aunque el ajuste pida movimiento; al volver, manda el ajuste', () => {
+    applyReading({ size: 'normal', motion: 'full', at: '2026-12-30T00:00:00.000Z' });
+    expect(root.dataset.motion).toBe('full');
+    applyDesign('terminal');
+    expect(root.dataset.motion).toBe('reduce');
+    applyDesign('classic');
+    expect(root.dataset.motion).toBe('full');
+    applyReading(undefined);
+  });
+
+  it('la pestaña dice dónde se está sin nombrar la app', () => {
+    expect(tabTitle('Inicio', 'terminal')).toBe('bash: ~');
+    expect(tabTitle('Variables y tipos · Rust', 'terminal')).toBe('bash: ~/rust/variables-y-tipos');
+    expect(terminalPath('Práctica · C++')).toBe('~/c++/practica');
+    expect(tabTitle('Perfil', 'classic')).toBe('Perfil · Políglota');
   });
 });

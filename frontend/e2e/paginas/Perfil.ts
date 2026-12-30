@@ -63,6 +63,11 @@ export class Perfil {
     return this.page.getByRole('list', { name: 'Medallas por pista' });
   }
 
+  /** El diseño, clásico o «Terminal», en «Ajustes». */
+  get diseno() {
+    return this.page.getByRole('combobox', { name: 'Diseño' });
+  }
+
   /** El modo claro u oscuro, en «Ajustes». */
   get modo() {
     return this.page.getByRole('combobox', { name: 'Modo' });

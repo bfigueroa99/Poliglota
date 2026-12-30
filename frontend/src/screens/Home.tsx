@@ -12,6 +12,7 @@ import { clearSavedPlay, kindOf, loadSavedPlay, reviewStillDue, touchesSavedPlay
 import type { LevelSummary, TrackSummary } from '../core/types';
 import { useDevice } from '../pwa/device';
 import { hrefFor, useGame } from '../state';
+import { useDesign } from '../themes';
 import { useHeroGround } from '../ui/ascii';
 import { Bolt, Flame, FreeNote, ProgressBar, Ring, TrackBadge } from '../ui/common';
 import { focusSection } from '../ui/focus';
@@ -43,10 +44,11 @@ export function Home() {
   const greetLine = useMascotLine('saludo', dayOf(now));
   const goalMet = today >= goal;
   // El fondo de caracteres de la portada (ui/ascii.ts): sin WebGL2, la portada de siempre.
+  const design = useDesign();
   const heroRef = useRef<HTMLElement>(null);
   const copyRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLSpanElement>(null);
-  const groundDrawing = useHeroGround(welcome ? 'welcome' : 'back', { hero: heroRef, copy: copyRef, title: titleRef });
+  const groundDrawing = useHeroGround(design === 'terminal' ? null : welcome ? 'welcome' : 'back', { hero: heroRef, copy: copyRef, title: titleRef });
   const heading = fresh ? 'Aprende a programar jugando' : '¡Sigamos!';
   // Una partida que quedó a medias (la pestaña se recargó o se cerró): va primero (#240). La de un nivel, si su pista
   // sigue; la legendaria, si además el nivel sigue con sus 3 estrellas; la de un desafío, si su nivel sigue en la pista;

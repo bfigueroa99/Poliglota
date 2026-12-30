@@ -20,6 +20,7 @@ import { WORKSHOP_LIST } from './workshops/list';
 import { useDevice } from './pwa/device';
 import { loading } from './pwa/loading';
 import { hrefFor, useGame, useRoute, type Route } from './state';
+import { tabTitle, terminalPath, useDesign } from './themes';
 import { Bolt, Flame } from './ui/common';
 import { DeviceNotice } from './ui/DeviceNotice';
 import { FRIENDS_SECTION, focusMainContent, focusScreenTitle, focusSection, guideLevelSection } from './ui/focus';
@@ -117,13 +118,14 @@ export function App() {
   const route = useRoute();
   const { tracks } = useGame();
   const device = useDevice();
+  const design = useDesign();
   const playing = ['level', 'legendary', 'challenge', 'review', 'practice', 'quick', 'placement', 'daily', 'dailyCode', 'ahead', 'puzzle', 'workshop', 'exam'].includes(route.name);
 
   // El título de la pestaña nombra la pantalla. Va aparte del foco: cuando llega el índice de pistas del servidor
   // el título se actualiza, pero el foco no debe volver a saltar al encabezado.
   useEffect(() => {
-    document.title = `${screenTitle(route, tracks)} · Políglota`;
-  }, [route, tracks]);
+    document.title = tabTitle(screenTitle(route, tracks), design);
+  }, [route, tracks, design]);
 
   // Al cambiar de pantalla, el foco va a su encabezado (ui/focus.ts), salvo en el inicio; si la ruta pide una sección
   // (`#perfil-estilo`, `#perfil-tienda`, la guía abierta en un nivel), al título de esa sección, con la sección arriba de
@@ -139,6 +141,7 @@ export function App() {
     <>
       {!playing && <TopBar active={route.name} here={hrefFor(route)} />}
       {!playing && <DeviceNotice device={device} />}
+      {design === 'terminal' && <TerminalPrompt path={terminalPath(screenTitle(route, tracks))} command={playing ? './run' : 'ls -l'} />}
       <LoadBoundary route={hrefFor(route)}>
       {route.name === 'home' && <Home />}
       {route.name === 'track' && <TrackMap trackId={route.trackId} />}
@@ -177,7 +180,20 @@ export function App() {
       {route.name === 'verify' && <VerifyCertificate code={route.code} />}
       {route.name === 'assignment' && <Assignment assignment={route.assignment} />}
       </LoadBoundary>
+      {design === 'terminal' && !playing && <TerminalPrompt path={terminalPath(screenTitle(route, tracks))} />}
     </>
+  );
+}
+
+/**
+ * La línea de comando del diseño «Terminal»: arriba, la que «imprimió» la pantalla; abajo, la que espera, con su cursor.
+ * Es decoración: un lector de pantalla no la lee.
+ */
+function TerminalPrompt({ path, command }: { path: string; command?: string }) {
+  return (
+    <div className="term-prompt" aria-hidden="true">
+      <span className="term-user">dev@local</span>:<span className="term-path">{path}</span>$ {command ?? <span className="term-cursor" />}
+    </div>
   );
 }
 

@@ -348,6 +348,20 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   que dieron XP, para que repetir lo de hoy no las cumpla.
 - **Accesible**: el editor Vim y la mecanografía anuncian lo que pasa a un lector de pantalla; nada se comunica
   solo con color; todo se puede jugar con teclado (revisión con WCAG 2.2).
+- **Dos diseños: el de siempre y «Terminal»** (2026-12-30, a pedido). Benjamin pidió poder elegir en Ajustes un diseño que
+  se vea «literal como si fuera una terminal», para que la app pase desapercibida mientras trabaja. El clásico sigue
+  siendo el de entrada.
+  - *Una capa, no otro tema* (`frontend/src/terminal.css`, bajo `:root[data-design='terminal']`): redeclara los tokens de
+    Atlas y achata sus piezas. Una letra y un tamaño, fondo negro, sin tarjetas, logos, mascota ni movimiento; la
+    barra de arriba es una línea de estado y cada pantalla empieza con su línea de comando. No toca los textos ni lo que
+    hace cada control, así que una pantalla nueva sale bien si usa los tokens y las clases comunes.
+  - *También la pestaña*: el título pasa a `bash: ~/rust/variables` y el ícono, a una consola (`themes/index.ts`). El
+    nombre de la pantalla sigue ahí, para quien usa lector de pantalla o tiene varias pestañas.
+  - *Es de cada navegador* (`poliglota:diseno:v1` en localStorage), como el modo claro u oscuro y no como el `look`: en el
+    trabajo se quiere la terminal y en la casa no. No viaja con el progreso y el servidor no lo conoce.
+  - *Siempre oscura y quieta*: «Modo» queda deshabilitado y el movimiento, reducido, con cualquier ajuste. El tamaño del
+    texto y el alto contraste sí valen. Lo que se imprime (el certificado, la hoja de referencia) sale como siempre.
+  - *La misma vara*: `temas.e2e.ts` pasa axe, contraste y desborde por las mismas pantallas, a 360 y a 1280 px.
 - **Identidad visual: un tema, Atlas, sobre una base común** (`docs/superpowers/specs/2026-12-01-personalizacion-design.md`).
   El dueño pidió una sensación futurista y eligió Holograma entre tres maquetas (Holograma, Misión espacial y Cristal).
   Después pidió que la app fuera personalizable de punta a punta y hubo cuatro temas (**Cristal**, **Papel**,
