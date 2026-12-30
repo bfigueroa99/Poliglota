@@ -4682,6 +4682,38 @@ describe('línea de comandos', () => {
     }
   });
 
+  it('ZZ es un error (E32, sin nombre de archivo): corta la macro, el :normal y el :g; otra tecla tras Z suena (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. El texto del ejercicio es un buffer cambiado y sin nombre: `ZZ` es `:x`, que da
+    // E32. Como todo `emsg`, corta lo que sigue en la macro o el `:normal` y, dentro de un `:g`, el `:g`. Tecleado, lo
+    // que sigue corre. `Z` con otra tecla que no sea `Z` ni `Q` solo suena: corta la macro, pero no el `:g`. Antes,
+    // `ZZ` solo dejaba un mensaje y todo seguía: `:g/o/norm ZZ` terminaba en la última línea con «o».
+    const L = 'uno\ndos\ntres\ncuatro\ncinco\nseis';
+    const cases: [string, string, string, Pos][] = [
+      [L, 'ZZj', L, [1, 0]],
+      [L, '2ZZj', L, [1, 0]],
+      [L, 'qaZZjq2@a', L, [1, 0]],
+      [L, 'qajZZjq@a', L, [3, 0]],
+      [L, 'qaZxjq@a', L, [1, 0]],
+      [L, ':norm ZZx<CR>', L, [0, 0]],
+      [L, ':norm xZZx<CR>', 'no\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      [L, ':2,4norm xZZx<CR>', 'uno\nos\nres\nuatro\ncinco\nseis', [3, 0]],
+      [L, ':g/o/norm ZZ<CR>', L, [0, 0]],
+      [L, ':g/s/norm ZZ<CR>', L, [1, 0]],
+      [L, ':g/o/norm 3ZZ<CR>', L, [0, 0]],
+      [L, ':g/o/norm "aZZ<CR>', L, [0, 0]],
+      [L, ':g/o/norm xZZx<CR>', 'no\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      [L, ':g/o/s/o/0/|norm ZZ<CR>', 'un0\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      [L, 'qaZZjq:g/o/norm @a<CR>', L, [0, 0]],
+      [L, ':g/o/norm ZZ<CR>@:', L, [0, 0]],
+      [L, ':g/o/norm Zx<CR>', L, [4, 0]],
+      [L, 'ix<C-o>ZZy<Esc>', 'xyuno\ndos\ntres\ncuatro\ncinco\nseis', [0, 1]],
+    ];
+    for (const [text, keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor]).toEqual([keys, want, cursor]);
+    }
+  });
+
   it('@ con un registro que nunca se puso falla y corta lo que sigue; @: repite la línea que corresponde (#207)', () => {
     // Lo esperado sale de `loop.py vim`. `do_execreg` de Vim falla sin mensaje con un registro sin poner (no con uno
     // vacío por `qaq`, ni con `"_`). La línea de `:` que escribió el jugador pasa a ser la de `@:` cuando otra línea de

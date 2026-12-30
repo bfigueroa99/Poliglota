@@ -3090,7 +3090,14 @@ export class Vim {
         }
         return;
       case 'Z':
-        this.message = 'Aquí no hay archivo que guardar: ¡sigue practicando!';
+        // El ejercicio es un buffer cambiado y sin nombre: `ZZ` (`:x`) da E32, un error que corta la macro, el
+        // `:normal` y el `:g` de afuera. `Z` con otra tecla solo suena. `ZQ` saldría sin guardar: aquí no hace nada.
+        if (p.arg === 'Z') {
+          this.message = 'Aquí no hay archivo que guardar: ¡sigue practicando!';
+          this.errored = true;
+          this.fail();
+        } else if (p.arg !== 'Q') this.beep();
+        else this.message = 'Aquí no hay archivo que guardar: ¡sigue practicando!';
         return;
       case 'z':
         return;
