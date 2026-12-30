@@ -7652,8 +7652,10 @@ const EX_AGAIN = /^(?:s(?:ubstitute)?(?=$|\s|g|\d|i$)|&)\s*(&?[a-zA-Z#]*\s*\d*)$
 const EX_GLOBAL = /^(g!|g|v)(?:lobal)?([^\w\s])(.*)$/s;
 const EX_SHIFT = /^([<>])\s*(\1*)\s*(\d*)$/;
 const EX_ALIGN = /^(le|lef|left|ri|rig|righ|right|ce|cen|cent|cente|center)(?![a-z])\s*(-?\d*)/;
-// Como `do_one_cmd` de Vim, los blancos antes de las teclas se saltan (`:norm  x` es `:norm x`), y sin teclas es E471.
-const EX_NORMAL = /^norm(?:al)?!?(?:[ \t]+(.*))?$/s;
+// Como `do_one_cmd` de Vim, los blancos antes de las teclas se saltan (`:norm  x` es `:norm x`), y sin teclas es E471. Como
+// `find_ex_command`, el nombre (`:norm`, `:norma` o `:normal`) termina en la primera no letra: `:norm!x` y `:norm|x`
+// corren `x` y `|x`, y `:normaa` no es un comando.
+const EX_NORMAL = /^norm(?:al?)?(?![a-zA-Z])!?[ \t]*(.*)$/s;
 const EX_SORT = /^sort?(?:(!)\s*|\s+|$)([a-z]*)$/;
 // `:delm`, `:delma`, …, `:delmarks`, con `!` o con las marcas (`:delm"` vale: el nombre termina en la primera no letra).
 const EX_DELMARKS = /^delm(?:a(?:r(?:ks?)?)?)?(?![a-zA-Z])(!?)\s*(.*)$/;
@@ -7789,7 +7791,7 @@ function changeCase(kind: string, s: string): string {
 function splitBar(line: string): [string, string | null] {
   const start = /^(?:'.|[\s%.$+\-,;\d]|\/(?:\\.|[^\\/])*(?:\/|$)|\?(?:\\.|[^\\?])*(?:\?|$))*/.exec(line)![0].length;
   const rest = line.slice(start);
-  if (/^(?:(?:g!?|v)(?:lobal)?!?[^\w\s]|norm(?:al)?!?\s)/.test(rest)) return [line, null];
+  if (/^(?:(?:g!?|v)(?:lobal)?!?[^\w\s]|norm(?:al?)?(?![a-zA-Z]))/.test(rest)) return [line, null];
   let i = start;
   const sub = /^s(?:ubstitute)?([^\w\s&|])/.exec(rest);
   if (sub) {

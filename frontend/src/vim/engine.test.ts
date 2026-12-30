@@ -4758,6 +4758,38 @@ describe('línea de comandos', () => {
     }
   });
 
+  it(':normal no pide un blanco tras su nombre: :norm!x, :norm|x y :norma x corren sus teclas (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. Como `find_ex_command` de Vim, el nombre termina en la primera no letra y
+    // `:normal` se abrevia hasta `:norm` (`:norma` también vale, `:normaa` es E492); después del `!` y de los blancos,
+    // todo es teclas, también un `|` (`:norm|x` va a la columna 0 y borra) o una cifra (`:2norm1x`).
+    const L = 'uno\ndos\ntres\ncuatro\ncinco\nseis';
+    const cases: [string, string, Pos][] = [
+      ['3l:norm!x<CR>', 'un\ndos\ntres\ncuatro\ncinco\nseis', [0, 1]],
+      ['3l:norm|x<CR>', 'no\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      ['3l:normal|x<CR>', 'no\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      ['3l:norm|x|x<CR>', 'o\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      [':norma x<CR>', 'no\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      [':normal!x<CR>', 'no\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      [':norma!x<CR>', 'no\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      [':2norm1x<CR>', 'uno\nos\ntres\ncuatro\ncinco\nseis', [1, 0]],
+      [':norm$x<CR>', 'un\ndos\ntres\ncuatro\ncinco\nseis', [0, 1]],
+      [':norm!A!<CR>', 'uno!\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
+      [':norm!!x<CR>', L, [0, 0]],
+      [':norm"ayyj"ap<CR>', 'uno\ndos\nuno\ntres\ncuatro\ncinco\nseis', [2, 0]],
+      [':g/o/norm!x<CR>', 'no\nos\ntres\nuatro\ninco\nseis', [4, 0]],
+      [':g/e/norm$x<CR>', 'uno\ndos\ntre\ncuatro\ncinco\nsei', [5, 2]],
+      [':2,3norm|x<CR>', 'uno\nos\nres\ncuatro\ncinco\nseis', [2, 0]],
+      [':s/u/U/|norm!x<CR>', 'no\ndos\ntres\ncuatro\ncinco\nseis', [0, 0]],
+      [':normaa x<CR>', L, [0, 0]],
+      ['qa:normaa x<CR>jq@a', L, [1, 0]],
+      [':normX<CR>', L, [0, 0]],
+    ];
+    for (const [keys, want, cursor] of cases) {
+      const v = run(L, keys);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, want, cursor, 'normal']);
+    }
+  });
+
   it('@ con un registro que nunca se puso falla y corta lo que sigue; @: repite la línea que corresponde (#207)', () => {
     // Lo esperado sale de `loop.py vim`. `do_execreg` de Vim falla sin mensaje con un registro sin poner (no con uno
     // vacío por `qaq`, ni con `"_`). La línea de `:` que escribió el jugador pasa a ser la de `@:` cuando otra línea de
