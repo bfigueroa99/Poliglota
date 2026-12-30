@@ -4913,3 +4913,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #474
 - Siguiente: VIM (#207): un `:g` sin coincidencias no es un error en Vim (`qa:g/z/d<CR>jq@a`: Vim [2,0]) y el motor corta la macro. Después, `:gl`/`:glob` como `:global`, y el cursor de `u` tras `:t` o `:co` hacia `$`.
+
+## Loop 319 · ISSUE · 2026-12-30
+- Qué: un `:g` sin líneas marcadas (o un `:v`/`:g!` cuyo patrón está en todas) avisa pero no es un error, como `ex_global` de Vim (`smsg`, no `emsg`): no corta la macro, el `:normal` ni lo que sigue. `qa:g/z/d<CR>jq@a` baja dos líneas. El aviso de `:v` dice «El patrón está en todas las líneas: …» en vez de «Patrón no encontrado».
+- Por qué: el «Siguiente» del Loop 318 (VIM, #207), su primera parte. El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7228`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `qa:g/z/d<CR>jq@a` sobre «a», «b», «c» → `"cursor": [2, 0]`; `qa:g/z/d|norm x<CR>jxq@a` → `"texto": "a\n\n\nd"`).
+  - La prueba nueva («un :g sin líneas marcadas lo dice, pero no es un error…», 13 casos) falla con el `engine.ts` de `dev` (`AssertionError` en `qa:g/z/d<CR>jq@a`) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4478.
+  - Batería al azar contra Vim (900 casos de `:g`, `:v`, `:g!` con rangos, macros, cuentas, `u`, `n`, ``` `` ```): distintos en dev → rama 127 → 0, sin nuevos.
+  - Puerta: `verificar: VERDE (136 s)` con `PUERTA VERDE · sello guardado`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), 51 casos contra Vim: 0 regresiones, 10 arreglados. Sin hallazgos en el diff. Uno menor, ya en dev: `:g//d` o `:g/` sin búsqueda anterior sale en silencio y Vim da E35, que corta la macro.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, plain-language (sirvió): el aviso nuevo de `:v` lleva verbo. Saltadas: design-critique (no toca pantallas) y typescript-patterns (tres líneas, sin tipos ni módulos nuevos).
+- Issues: Refs #207
+- PR: #476
+- Siguiente: VIM (#207): `:g//d` o `:g/` sin búsqueda anterior es E35 en Vim y corta la macro (`qa:g//d<CR>jq@a` sobre «ab», «cd», «ef»: Vim [1,0], motor [2,0]). Después, `:gl`/`:glob` como `:global`, y el cursor de `u` tras `:t` o `:co` hacia `$`.
