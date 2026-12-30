@@ -4897,3 +4897,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #473
 - Siguiente: VIM (#207): `:norm!x` y `:norm|x` sin blanco tras el nombre (Vim corre `x`). Después, el cursor de `u` tras `:t` o `:co` hacia `$` (`1G:co2<CR>uu` sobre «ab cd», «(z»: Vim [0,0], motor [1,0]).
+
+## Loop 318 · ISSUE · 2026-12-30
+- Qué: `:normal` no pide un blanco tras su nombre, como `find_ex_command` de Vim: el nombre termina en la primera no letra, así que `:norm!x`, `:norm|x` (va a la columna 0 y borra), `:norma x` y `:2norm1x` corren sus teclas, y `:normaa` o `:normX` siguen sin ser comandos (E492). El motor pedía un blanco tras el nombre o el `!` y daba el resto por un comando desconocido. `splitBar` también deja la línea entera a un `:normal` pegado (`:norm|x|x`).
+- Por qué: el «Siguiente» del Loop 317 (VIM, #207), su primera parte. El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7227`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `3l:norm|x<CR>` sobre «uno»… → `"texto": "no\ndos…"`, `"cursor": [0, 0]`; `qa:normaa x<CR>jq@a` → `"cursor": [1, 0]`).
+  - La prueba nueva («:normal no pide un blanco tras su nombre…», 19 casos) falla con el `engine.ts` de `dev` (`AssertionError` en `3l:norm!x<CR>`) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4477.
+  - Batería al azar contra Vim (1500 casos de nombres, `!`, separadores, rangos, `:g`/`:v`, macros, `u`, `.`; quedan 970 comparables al sacar `<Tab>`, que en Vim completa, y `:nor`, que es `:noremap`): distintos en dev → rama 184 → 1, 183 arreglados, 0 nuevos. El que queda ya estaba en dev: un `:g` sin coincidencias corta la macro en el motor y en Vim no.
+  - Puerta: `verificar: VERDE (126 s)` con `PUERTA VERDE · sello guardado`; tras la revisión, `verificar: VERDE (125 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), 234 casos propios contra Vim: 0 regresiones. Un hallazgo menor, arreglado: la fila `:norm!!x` pasaba también en dev; ahora va dentro de una macro (dev [1,0], Vim [2,0]). Fuera del diff, ya en dev: `:gl`/`:glob` no son `:global`, `::norm x` no salta los `:` de más, sin `:silent` ni `:execute`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, cazar-bugs (a medias): su tabla de bordes guió la batería, pero es de caza sin arreglo y el cambio ya estaba dado. Saltada: motion-foundations (sin animación).
+- Issues: Refs #207
+- PR: #474
+- Siguiente: VIM (#207): un `:g` sin coincidencias no es un error en Vim (`qa:g/z/d<CR>jq@a`: Vim [2,0]) y el motor corta la macro. Después, `:gl`/`:glob` como `:global`, y el cursor de `u` tras `:t` o `:co` hacia `$`.
