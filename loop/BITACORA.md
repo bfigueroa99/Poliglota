@@ -4863,3 +4863,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #471
 - Siguiente: VIM (#207): `ZZ` dentro de un `:normal` en un `:g` (Vim corta con E32). Después, `gn` al final de un `:normal` en un `:g` y el cursor de `u` tras `:t` o `:co` hacia `$`.
+
+## Loop 316 · ISSUE · 2026-12-30
+- Qué: `ZZ` es un error, como en Vim con el texto del ejercicio (un buffer cambiado y sin nombre: `ZZ` es `:x` y da E32). Como todo `emsg`, corta lo que sigue en la macro o el `:normal` y, dentro de un `:g`, el `:g`. Tecleado, lo que sigue corre. `Z` con otra tecla que no sea `Z` ni `Q` solo suena. El motor dejaba el mensaje y seguía: `:g/o/norm ZZ` sobre «uno»…«seis» terminaba en [4,0] y Vim en [0,0]; `qaZZjq2@a` terminaba en [3,0] y Vim en [1,0].
+- Por qué: el «Siguiente» del Loop 315 (VIM, #207), su primera parte. El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7225`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `:g/o/norm ZZ<CR>` → `"cursor": [0, 0]`; `:2,4norm xZZx<CR>` → `"texto": "uno\nos\nres\nuatro\ncinco\nseis"`, `"cursor": [3, 0]`; `:g/o/norm Zx<CR>` → `"cursor": [4, 0]`).
+  - La prueba nueva («ZZ es un error (E32…», 18 casos) falla con el `engine.ts` de `dev` (`AssertionError` en `qaZZjq2@a`: 3 contra 1) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4475.
+  - Batería al azar contra Vim (700 casos: `ZZ`, `2ZZ`, `"aZZ`, `Zx`, `Zj` con `x`, `dd`, `p`, `u`, `A…` en `:g`, `:normal` con y sin rango, macros, `@:`): distintos en dev → rama 86 → 0, 86 arreglados, 0 nuevos.
+  - Puerta: `verificar: VERDE (144 s)` con `PUERTA VERDE · sello guardado`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), 117 casos propios contra Vim (105 comparables coinciden; dev fallaba 44; los otros 12 son `ZQ`, que cierra Vim). Sin hallazgos que bloqueen. Dos menores sin arreglar: `ZQ` no corta nada en el motor (no se puede comparar: Vim sale) y el mensaje de `ZZ` y `ZQ` está escrito dos veces.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, performance-optimization (nada que cambiar): el cambio es una rama más de un `switch`, sin bucles ni red, y corta antes un `:g`. Saltadas: click-path-audit (no toca pantallas) y accessibility-engineering (sin pantalla).
+- Issues: Refs #207
+- PR: #472
+- Siguiente: VIM (#207): `gn` al final de un `:normal` en un `:g`. Después, el cursor de `u` tras `:t` o `:co` hacia `$` (`1G:co2<CR>uu` sobre «ab cd», «(z»: Vim [0,0], motor [1,0]).
