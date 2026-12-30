@@ -4790,6 +4790,32 @@ describe('línea de comandos', () => {
     }
   });
 
+  it('un :g sin líneas marcadas lo dice, pero no es un error: no corta la macro ni lo que sigue (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. `ex_global` de Vim avisa «Pattern not found» (o, con `:v` y `:g!`, «Pattern
+    // found in every line») con `smsg`, no con `emsg`: la macro sigue, el `|` de adentro no corre y nada se mueve.
+    const cases: [string, string, string, Pos][] = [
+      ['a\nb\nc', 'qa:g/z/d<CR>jq@a', 'a\nb\nc', [2, 0]],
+      ['a\nb\nc', 'qa:v/./d<CR>jq@a', 'a\nb\nc', [2, 0]],
+      ['a\nb\nc', 'qa:g!/./d<CR>jq@a', 'a\nb\nc', [2, 0]],
+      ['a\nb\nc', 'qa:g/z/s/a/x/<CR>jq@a', 'a\nb\nc', [2, 0]],
+      ['a\nb\nc', 'qa:2,3g/a/d<CR>jq@a', 'a\nb\nc', [2, 0]],
+      ['a\nb\nc', 'qa:g/z/<CR>jq@a', 'a\nb\nc', [2, 0]],
+      ['ab\nb\nc', 'qa:g/z/norm x<CR>jxq@a', 'ab\n\n', [2, 0]],
+      ['a\nb\nc\nd', 'qa:g/z/d|norm x<CR>jxq@a', 'a\n\n\nd', [2, 0]],
+      ['a\nb\nc\nd', 'qa:%g/z/d<CR>jxq@a', 'a\n\n\nd', [2, 0]],
+      ['a\nb\nc\nd', 'qa:g/z/d<CR>jq2@a', 'a\nb\nc\nd', [3, 0]],
+      ['a\nb\nc\nd', 'qa:g/./g/z/d<CR>jxq@a', 'a\nb\nc\n', [3, 0]],
+      ['a\nb\nc\nd', 'qa:g/\\(/d<CR>jxq@a', 'a\n\nc\nd', [1, 0]],
+      ['a\nb\nc\nd', 'jj:g/z/d<CR>``', 'a\nb\nc\nd', [0, 0]],
+    ];
+    for (const [text, keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, want, cursor, 'normal']);
+    }
+    expect(run('a\nb', ':g/z/d<CR>').message).toMatch(/Patrón no encontrado: z/);
+    expect(run('a\nb', ':v/./d<CR>').message).toMatch(/El patrón está en todas las líneas: \./);
+  });
+
   it('@ con un registro que nunca se puso falla y corta lo que sigue; @: repite la línea que corresponde (#207)', () => {
     // Lo esperado sale de `loop.py vim`. `do_execreg` de Vim falla sin mensaje con un registro sin poner (no con uno
     // vacío por `qaq`, ni con `"_`). La línea de `:` que escribió el jugador pasa a ser la de `@:` cuando otra línea de
