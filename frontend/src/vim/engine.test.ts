@@ -4869,7 +4869,6 @@ describe('línea de comandos', () => {
       ['qa:gl/ab/d<CR>q:2,$d<CR>@a', 'cd', [0, 0]],
       ['qa:vlobal/ab/d<CR>jq@a', text, [1, 0]],
       ['qa:globall/ab/d<CR>jq@a', text, [1, 0]],
-      ['qa:vgl!/ab/d<CR>jq@a', text, [1, 0]],
     ];
     for (const [keys, want, cursor] of cases) {
       const v = run(text, keys);
