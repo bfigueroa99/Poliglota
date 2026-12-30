@@ -4774,7 +4774,7 @@ describe('línea de comandos', () => {
       [':2norm1x<CR>', 'uno\nos\ntres\ncuatro\ncinco\nseis', [1, 0]],
       [':norm$x<CR>', 'un\ndos\ntres\ncuatro\ncinco\nseis', [0, 1]],
       [':norm!A!<CR>', 'uno!\ndos\ntres\ncuatro\ncinco\nseis', [0, 3]],
-      [':norm!!x<CR>', L, [0, 0]],
+      ['qa:norm!!x<CR>jq@a', L, [2, 0]],
       [':norm"ayyj"ap<CR>', 'uno\ndos\nuno\ntres\ncuatro\ncinco\nseis', [2, 0]],
       [':g/o/norm!x<CR>', 'no\nos\ntres\nuatro\ninco\nseis', [4, 0]],
       [':g/e/norm$x<CR>', 'uno\ndos\ntre\ncuatro\ncinco\nsei', [5, 2]],
