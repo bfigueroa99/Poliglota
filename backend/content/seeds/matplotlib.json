@@ -1,0 +1,1565 @@
+{
+  "id": "matplotlib",
+  "name": "Matplotlib",
+  "glyph": "Mp",
+  "color": "#b8510f",
+  "tagline": "Gráficos en Python que se entienden: elegir la forma, dibujarla, rotularla y no engañar a nadie.",
+  "syntax": "python",
+  "area": "languages",
+  "worlds": [
+    {
+      "id": "dibujar",
+      "title": "Dibujar",
+      "description": "La figura, los ejes y el gráfico que corresponde a cada pregunta.",
+      "levels": [
+        {
+          "id": "figura-y-ejes",
+          "title": "Figura y ejes",
+          "lesson": "### Dos piezas\n\n```python\nimport matplotlib.pyplot as plt\n\nfig, ax = plt.subplots()\nax.plot([1, 2, 3], [300, 250, 400])\nax.set_title(\"Ventas de la semana\")\nax.set_xlabel(\"Día\")\nax.set_ylabel(\"Panes\")\nplt.show()\n```\n\n- La **figura** (`fig`) es la hoja completa.\n- Los **ejes** (`ax`) son un gráfico dentro de esa hoja, con su X y su Y. Casi todo se le pide a `ax`.\n\n### Dos estilos\n\nVerás también `plt.plot(...)` y `plt.title(...)`, sin `ax`: dibujan en «el gráfico actual». Sirve para algo rápido. Con más de un gráfico confunde, así que acostúmbrate a `fig, ax`.\n\nLos nombres cambian un poco: `plt.title` es `ax.set_title`; `plt.xlabel` es `ax.set_xlabel`.\n\n### Varios en una hoja\n\n```python\nfig, axs = plt.subplots(1, 2, figsize=(10, 4))\naxs[0].plot(dias, panes)\naxs[1].bar(tipos, totales)\nfig.tight_layout()\n```\n\n`axs` es un arreglo de NumPy: con `(2, 2)` se elige con `axs[0, 1]`. `figsize` va en pulgadas.\n\n### Guardar\n\n```python\nfig.savefig(\"ventas.png\", dpi=150)\n```\n\n> Llama a `savefig` **antes** de `show`. Al cerrar la ventana, la figura puede quedar vacía.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "f",
+                "label": "fig: la hoja",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "a",
+                "label": "axs[0]",
+                "x": 0,
+                "y": 1.3,
+                "w": 1.9
+              },
+              {
+                "id": "b",
+                "label": "axs[1]",
+                "x": 2.1,
+                "y": 1.3,
+                "w": 1.9
+              },
+              {
+                "id": "p",
+                "label": "una línea",
+                "x": 0,
+                "y": 2.7,
+                "shape": "cell",
+                "w": 1.9
+              },
+              {
+                "id": "q",
+                "label": "unas barras",
+                "x": 2.1,
+                "y": 2.7,
+                "shape": "cell",
+                "w": 1.9
+              },
+              {
+                "id": "g",
+                "label": "ventas.png",
+                "x": 1,
+                "y": 4.3,
+                "w": 2
+              }
+            ],
+            "edges": [
+              {
+                "from": "a",
+                "to": "p"
+              },
+              {
+                "from": "b",
+                "to": "q"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "f"
+                ],
+                "say": "`plt.subplots(1, 2)` crea la hoja…"
+              },
+              {
+                "on": [
+                  "a",
+                  "b"
+                ],
+                "say": "…y dos gráficos adentro, uno al lado del otro."
+              },
+              {
+                "on": [
+                  "a",
+                  "p"
+                ],
+                "say": "Al primero le pides una línea."
+              },
+              {
+                "on": [
+                  "b",
+                  "q"
+                ],
+                "say": "Al segundo, barras. Cada uno tiene su título y sus ejes."
+              },
+              {
+                "on": [
+                  "f"
+                ],
+                "good": [
+                  "g"
+                ],
+                "say": "Se guarda la hoja entera, con los dos."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué es `ax` en `fig, ax = plt.subplots()`?",
+              "explain": "La figura es la hoja, y puede tener varios `ax`.",
+              "options": [
+                "Un gráfico, con su X y su Y",
+                "La hoja completa, con todos los gráficos",
+                "Solo la línea horizontal de abajo",
+                "Una lista con los datos del gráfico"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa es `fig`.",
+                "2": "Incluye los dos ejes y lo que se dibuja entre ellos.",
+                "3": "Los datos se los pasas después."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`fig, axs = plt.subplots(1, 2)` y después `axs.plot(x, y)` da un error. ¿Por qué?",
+              "explain": "`axs` es un arreglo con dos gráficos: hay que elegir uno.",
+              "options": [
+                "Falta elegir uno: axs[0]",
+                "Porque `plot` solo existe en `plt`",
+                "Porque con dos gráficos hay que usar barras",
+                "Porque `x` e `y` tienen que ser textos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "También lo tiene cada gráfico.",
+                "2": "Cada uno puede ser de cualquier tipo.",
+                "3": "Pueden ser números, fechas o textos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El archivo guardado sale en blanco. El código llama a `plt.show()` y después a `plt.savefig()`. ¿Qué haces?",
+              "explain": "Al cerrar la ventana, la figura actual queda vacía.",
+              "options": [
+                "Guardar antes de mostrar",
+                "Subir los `dpi` hasta que se vea",
+                "Guardar en PDF, que sí funciona",
+                "Dibujar todo de nuevo en blanco y negro"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Solo cambia el tamaño en puntos.",
+                "2": "También saldría en blanco.",
+                "3": "El color no es el problema."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para ponerle nombre al eje vertical.",
+              "explain": "En `ax`, los nombres llevan `set_`.",
+              "code": "ax.___(\"Panes vendidos\")",
+              "answers": [
+                "set_ylabel"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: una hoja con 2 filas y 3 columnas de gráficos.",
+              "explain": "Primero las filas y después las columnas.",
+              "code": "fig, axs = plt.subplots(___)",
+              "answers": [
+                "2, 3",
+                "2,3",
+                "nrows=2, ncols=3"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Da `TypeError: 'Text' object is not callable`. Arregla la línea.",
+              "explain": "En un `ax`, `title` es el texto que ya está puesto. Para cambiarlo se usa `set_title`.",
+              "code": [
+                "fig, ax = plt.subplots()",
+                "ax.plot(dias, panes)",
+                "ax.title(\"Ventas\")"
+              ],
+              "answer": 2,
+              "answers": [
+                "ax.set_title(\"Ventas\")",
+                "ax.set_title('Ventas')"
+              ],
+              "lineFeedback": {
+                "0": "Crea la hoja y un gráfico.",
+                "1": "Dibuja la línea."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena un gráfico completo, hasta el archivo.",
+              "explain": "Crear, dibujar, rotular y guardar.",
+              "lines": [
+                "fig, ax = plt.subplots()",
+                "ax.plot(dias, panes)",
+                "ax.set_title(\"Ventas de la semana\")",
+                "fig.savefig(\"ventas.png\")"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "elegir-el-grafico",
+          "title": "El gráfico correcto",
+          "lesson": "### Primero la pregunta\n\nEl tipo de gráfico sale de lo que quieres mostrar:\n\n- **¿Cómo cambia en el tiempo?** Una **línea**: `ax.plot(fechas, valores)`.\n- **¿Cuál es mayor?** **Barras**: `ax.bar(nombres, valores)`. Con nombres largos, acostadas: `ax.barh`.\n- **¿Se relacionan dos medidas?** **Puntos**: `ax.scatter(metros, precio)`.\n- **¿Cómo se reparten los valores?** Un **histograma**: `ax.hist(edades, bins=20)`.\n- **¿Se reparten distinto entre grupos?** **Cajas**: `ax.boxplot(listas)`.\n\n### Barras o histograma\n\nSe parecen, y no son lo mismo. Las barras comparan **categorías** que ya existen. El histograma toma **números** sueltos, los junta en tramos y cuenta cuántos caen en cada uno. `bins` es la cantidad de tramos: con muy pocos no se ve la forma; con demasiados, todo es ruido.\n\n### Ordena las barras\n\nDe mayor a menor, salvo que tengan un orden propio, como los meses.\n\n```python\nd = ventas.sort_values(\"total\")\nax.barh(d[\"producto\"], d[\"total\"])\n```\n\n### ¿Y la torta?\n\nCuesta comparar ángulos. Con dos o tres partes se entiende; con más, unas barras se leen mejor.\n\n> Si no puedes decir en una frase qué se ve en el gráfico, todavía no elegiste el gráfico.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "q",
+                "label": "¿qué quiero mostrar?",
+                "x": 0.9,
+                "y": 0,
+                "w": 2.2
+              },
+              {
+                "id": "t",
+                "label": "cambio en el tiempo",
+                "x": 0,
+                "y": 1.4,
+                "shape": "cell",
+                "w": 1.9
+              },
+              {
+                "id": "c",
+                "label": "cuál es mayor",
+                "x": 2.1,
+                "y": 1.4,
+                "shape": "cell",
+                "w": 1.9
+              },
+              {
+                "id": "r",
+                "label": "relación de dos",
+                "x": 0,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 1.9
+              },
+              {
+                "id": "d",
+                "label": "cómo se reparten",
+                "x": 2.1,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 1.9
+              },
+              {
+                "id": "g",
+                "label": "",
+                "x": 0,
+                "y": 4.2,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "q"
+                ],
+                "say": "Todo parte de la pregunta."
+              },
+              {
+                "set": {
+                  "g": "ax.plot(meses, ventas)"
+                },
+                "on": [
+                  "t"
+                ],
+                "say": "Ventas por mes: una línea, que muestra la dirección."
+              },
+              {
+                "set": {
+                  "g": "ax.barh(tiendas, ventas)"
+                },
+                "on": [
+                  "c"
+                ],
+                "say": "Ventas por tienda: barras ordenadas."
+              },
+              {
+                "set": {
+                  "g": "ax.scatter(metros, precio)"
+                },
+                "on": [
+                  "r"
+                ],
+                "say": "Metros y precio de cada casa: puntos."
+              },
+              {
+                "set": {
+                  "g": "ax.hist(edades, bins=20)"
+                },
+                "on": [
+                  "d"
+                ],
+                "say": "Edades de los clientes: un histograma."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Tienes la altura de 500 personas. ¿Qué muestra cómo se reparten?",
+              "explain": "Agrupa las alturas en tramos y cuenta.",
+              "options": [
+                "Un histograma",
+                "Una línea, en el orden en que llegaron",
+                "Una torta de 500 partes",
+                "Barras, una por persona"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El orden de llegada no dice nada.",
+                "2": "No se vería ninguna.",
+                "3": "500 barras no muestran la forma."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres saber si las casas más grandes cuestan más. ¿Qué dibujas?",
+              "explain": "Cada casa es un punto: metros en un eje y precio en el otro.",
+              "options": [
+                "Puntos: metros contra precio",
+                "Dos tortas, una de metros y otra de precios",
+                "Un histograma de los precios",
+                "Una línea que une las casas en cualquier orden"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No juntan los dos datos de una misma casa.",
+                "2": "Muestra solo una medida.",
+                "3": "Unirlas sugiere una secuencia que no existe."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una línea une las ventas de «Norte», «Centro» y «Sur». ¿Qué tiene de malo?",
+              "explain": "La línea sugiere que hay algo **entre** Norte y Centro. Van barras.",
+              "options": [
+                "Sugiere un orden que no existe",
+                "Que son muy pocos datos para dibujar algo",
+                "Que las líneas solo aceptan números enteros",
+                "Nada: línea y barras son intercambiables"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Tres barras se leen perfecto.",
+                "2": "Aceptan decimales y fechas.",
+                "3": "Dicen cosas distintas."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para dibujar barras **horizontales**.",
+              "explain": "Con nombres largos se leen sin girar la cabeza.",
+              "code": "ax.___(tiendas, ventas)",
+              "answers": [
+                "barh"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para dividir las edades en 10 tramos.",
+              "explain": "Prueba con varios valores: la forma puede cambiar mucho.",
+              "code": "ax.hist(edades, ___=10)",
+              "answers": [
+                "bins"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada pregunta con su gráfico.",
+              "explain": "El dato es el mismo; la pregunta decide.",
+              "pairs": [
+                [
+                  "¿sube o baja con los meses?",
+                  "línea"
+                ],
+                [
+                  "¿qué tienda vende más?",
+                  "barras"
+                ],
+                [
+                  "¿estudiar más se nota en la nota?",
+                  "puntos"
+                ],
+                [
+                  "¿cuántos clientes hay de cada edad?",
+                  "histograma"
+                ]
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena: barras de la tienda que más vende a la que menos, de arriba abajo.",
+              "explain": "`barh` dibuja la primera fila **abajo**, por eso se ordena de menor a mayor.",
+              "lines": [
+                "d = ventas.sort_values(\"total\")",
+                "fig, ax = plt.subplots()",
+                "ax.barh(d[\"tienda\"], d[\"total\"])",
+                "ax.set_title(\"Ventas por tienda\")"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "que-se-entienda",
+          "title": "Que se entienda",
+          "lesson": "### Lo mínimo\n\nUn gráfico tiene que entenderse sin ti al lado: un título, qué mide cada eje y **en qué unidad**.\n\n```python\nax.set_title(\"Las ventas se duplicaron en diciembre\")\nax.set_ylabel(\"Ventas (millones de pesos)\")\n```\n\nEl mejor título dice la **conclusión**, no el tema. «Ventas 2026» obliga a buscarla.\n\n### Más de una línea\n\n```python\nax.plot(meses, norte, label=\"Norte\")\nax.plot(meses, sur, label=\"Sur\")\nax.legend()\n```\n\nSin `label`, la leyenda sale vacía. Con pocas líneas, es mejor escribir el nombre al lado de cada una, con `ax.text` o `ax.annotate`.\n\n### Destacar\n\nEl color llama la atención: úsalo para lo que importa y deja el resto en gris.\n\n```python\ncolores = [\"tab:orange\" if t == \"Sur\" else \"lightgray\"\n           for t in tiendas]\nax.bar(tiendas, ventas, color=colores)\n```\n\nCerca de 1 de cada 12 hombres distingue mal algunos colores, sobre todo rojo y verde. No dejes que el color sea la única pista.\n\n### Limpiar\n\n```python\nax.spines[[\"top\", \"right\"]].set_visible(False)\nax.grid(axis=\"y\", alpha=0.3)\n```\n\n> Quita algo y pregúntate si se perdió información. Si no, estaba de más.",
+          "demo": {
+            "kind": "code",
+            "code": "fig, ax = plt.subplots()\nax.plot(meses, norte, label=\"Norte\", color=\"lightgray\")\nax.plot(meses, sur, label=\"Sur\", color=\"tab:orange\")\nax.set_title(\"Sur superó a Norte en octubre\")\nax.set_ylabel(\"Ventas (millones de pesos)\")\nax.legend()\nfig.savefig(\"sur.png\", dpi=150)",
+            "steps": [
+              {
+                "line": 2,
+                "vars": {
+                  "líneas": "1"
+                },
+                "say": "Dos líneas. Norte queda en gris: es el contexto."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "líneas": "2"
+                },
+                "say": "Sur, en naranjo: es la historia."
+              },
+              {
+                "line": 4,
+                "say": "El título cuenta la conclusión."
+              },
+              {
+                "line": 5,
+                "say": "El eje dice qué mide y en qué unidad."
+              },
+              {
+                "line": 6,
+                "say": "La leyenda usa los `label` de cada línea."
+              },
+              {
+                "line": 7,
+                "out": "sur.png",
+                "say": "Y a un archivo, con buena resolución."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál es el mejor título para un gráfico que muestra que los reclamos cayeron a la mitad?",
+              "explain": "Dice qué hay que ver; el gráfico lo demuestra.",
+              "options": [
+                "Los reclamos cayeron a la mitad en junio",
+                "Gráfico de reclamos por mes, enero a diciembre de 2026",
+                "Reclamos",
+                "Datos importantes sobre la atención de clientes de la empresa"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Dice el tema y deja la conclusión al lector.",
+                "2": "No dice ni qué mirar ni de cuándo.",
+                "3": "No dice nada concreto."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`ax.legend()` muestra una leyenda vacía. ¿Qué falta?",
+              "explain": "La leyenda se arma con los nombres que le diste a cada línea.",
+              "options": [
+                "Un label en cada plot",
+                "Llamar a `ax.legend()` antes de dibujar",
+                "Un título para el gráfico",
+                "Cambiar los colores de las líneas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Antes no hay nada que nombrar.",
+                "2": "No tiene relación con la leyenda.",
+                "3": "La leyenda no depende del color."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Marcas lo bueno en verde y lo malo en rojo, y nada más. ¿Qué problema hay?",
+              "explain": "Son justo los colores que más se confunden.",
+              "options": [
+                "Hay quien no los distingue",
+                "El rojo no se imprime bien",
+                "Matplotlib no trae color verde",
+                "Son muy pocos colores"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El problema es de quien mira, no de la impresora.",
+                "2": "Lo trae, con muchos tonos.",
+                "3": "Usar pocos es bueno."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la línea aparezca con su nombre en la leyenda.",
+              "explain": "Después, `ax.legend()`.",
+              "code": "ax.plot(meses, sur, ___=\"Sur\")",
+              "answers": [
+                "label"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este gráfico no se entiende sin preguntar. ¿Qué línea hay que mejorar **primero**?",
+              "explain": "«Valor» no dice de qué ni en qué unidad: ¿pesos, millones, unidades?",
+              "code": [
+                "ax.plot(meses, ventas)",
+                "ax.set_title(\"Las ventas crecieron todo el año\")",
+                "ax.set_ylabel(\"Valor\")",
+                "ax.set_xlabel(\"Mes de 2026\")"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "La línea es correcta para algo en el tiempo.",
+                "1": "El título dice la conclusión.",
+                "3": "Dice qué es y de qué año."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: la resolución con que se guarda el archivo, en puntos por pulgada.",
+              "explain": "Con 150 se ve bien en pantalla; para imprimir se suele pedir 300.",
+              "code": "fig.savefig(\"ventas.png\", ___=300)",
+              "answers": [
+                "dpi"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada pieza con lo que aporta.",
+              "explain": "Las cuatro responden preguntas de quien mira.",
+              "pairs": [
+                [
+                  "título",
+                  "qué hay que ver"
+                ],
+                [
+                  "nombre del eje",
+                  "qué se mide y en qué unidad"
+                ],
+                [
+                  "leyenda",
+                  "qué línea es cuál"
+                ],
+                [
+                  "color",
+                  "dónde mirar primero"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-dibujar",
+          "title": "Jefe: Dibujar",
+          "lesson": "### Repaso\n\n- `fig, ax = plt.subplots()`: la hoja y un gráfico. Con varios, `axs[0]`.\n- En `ax` se usan `set_title`, `set_xlabel` y `set_ylabel`.\n- Línea para el tiempo, barras para comparar, puntos para relacionar e histograma para repartos.\n- Un título con la conclusión y los ejes con su **unidad**.\n- `label` en cada línea y después `legend()`.\n- Un color para lo que importa; gris para el resto.\n- `savefig` antes de `show`.\n\n```python\nfig, ax = plt.subplots(figsize=(8, 4))\nd = ventas.sort_values(\"total\")\nax.barh(d[\"tienda\"], d[\"total\"], color=\"lightgray\")\nax.set_title(\"Centro vende más que las otras tres juntas\")\nax.set_xlabel(\"Ventas (millones de pesos)\")\nfig.tight_layout()\nfig.savefig(\"tiendas.png\", dpi=150)\n```\n\npandas dibuja usando Matplotlib por debajo: `d.plot.barh(x=\"tienda\", y=\"total\", ax=ax)` pone sus barras en tu gráfico, y después lo terminas con `ax`.\n\n> Haz el primer gráfico rápido y feo, para ti. Púlelo solo si se lo vas a mostrar a alguien.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "fig, ax = plt.subplots()",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "la pregunta elige el tipo",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "el título es la conclusión",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "label + legend()",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "savefig, después show",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "La hoja y el gráfico."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "Tiempo, comparación, relación o reparto."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "El gráfico es la prueba."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "Sin nombre no hay leyenda."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "O el archivo sale en blanco."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un gráfico de barras de los doce meses, ordenado de mayor a menor venta. ¿Qué cambiarías?",
+              "explain": "Los meses tienen un orden propio: cambiarlo esconde la evolución.",
+              "options": [
+                "Dejar los meses en su orden",
+                "Nada: las barras siempre se ordenan",
+                "Usar una torta de doce partes",
+                "Ponerle un color distinto a cada mes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Salvo que las categorías ya tengan un orden.",
+                "2": "Sería más difícil de comparar.",
+                "3": "Agrega ruido, no información."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace `fig.tight_layout()`?",
+              "explain": "Reacomoda los márgenes entre los gráficos.",
+              "options": [
+                "Evita que los textos se corten o se pisen",
+                "Achica el archivo guardado",
+                "Junta todos los gráficos en uno solo",
+                "Aprieta los datos para que quepan más"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No cambia el peso.",
+                "2": "Siguen separados.",
+                "3": "No toca los datos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Muestras 8 líneas de colores en un gráfico y nadie entiende nada. ¿Qué haces?",
+              "explain": "Una destacada y el resto de fondo cuenta una historia.",
+              "options": [
+                "Destacar una y dejar las otras en gris",
+                "Agregar una leyenda más grande",
+                "Usar colores más fuertes para todas",
+                "Quitarle los ejes, para despejar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Siguen siendo ocho líneas enredadas.",
+                "2": "Si todo destaca, nada destaca.",
+                "3": "Se pierde la escala."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para sacar el gráfico de la derecha.",
+              "explain": "La cuenta empieza en 0.",
+              "code": "fig, axs = plt.subplots(1, 2)\n___.plot(dias, panes)",
+              "answers": [
+                "axs[1]"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué método de `ax` dibuja un punto por cada par de valores?",
+              "explain": "Se usa para ver si dos medidas se relacionan.",
+              "answers": [
+                "scatter",
+                "ax.scatter"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Da «x and y must have same first dimension, but have shapes (3,) and (4,)». Arregla la primera línea.",
+              "explain": "Hay cuatro ventas y tres días. Falta el 4.",
+              "code": [
+                "dias = [1, 2, 3]",
+                "ventas = [300, 250, 400, 380]",
+                "fig, ax = plt.subplots()",
+                "ax.plot(dias, ventas)"
+              ],
+              "answer": 0,
+              "answers": [
+                "dias = [1, 2, 3, 4]"
+              ],
+              "lineFeedback": {
+                "1": "Son los cuatro datos.",
+                "3": "Avisa del problema, pero no lo causa."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena: dos líneas con su leyenda.",
+              "explain": "La leyenda se pide cuando las líneas ya existen.",
+              "lines": [
+                "fig, ax = plt.subplots()",
+                "ax.plot(meses, norte, label=\"Norte\")",
+                "ax.plot(meses, sur, label=\"Sur\")",
+                "ax.legend()",
+                "fig.savefig(\"zonas.png\")"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada función con su equivalente en `ax`.",
+              "explain": "El estilo con `ax` es el que conviene en todo lo que dure.",
+              "pairs": [
+                [
+                  "plt.title",
+                  "ax.set_title"
+                ],
+                [
+                  "plt.xlabel",
+                  "ax.set_xlabel"
+                ],
+                [
+                  "plt.xlim",
+                  "ax.set_xlim"
+                ],
+                [
+                  "plt.plot",
+                  "ax.plot"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "contar-la-verdad",
+      "title": "Contar la verdad",
+      "description": "Escalas honestas, repartos completos y gráficos que se repiten solos.",
+      "levels": [
+        {
+          "id": "escalas",
+          "title": "Escalas que no engañan",
+          "lesson": "### El cero de las barras\n\nUna barra se lee por su **largo**. Si el eje parte en 95, una venta de 100 parece el doble de una de 97,5. Las barras parten **siempre** en 0, que es lo que hace Matplotlib si no lo tocas.\n\nUna **línea** se lee por su pendiente: puede partir de otro valor. Si lo hace, que se note en los números del eje.\n\n```python\nax.set_ylim(0, 120)\n```\n\n### Comparar dos gráficos\n\nDos gráficos lado a lado con escalas distintas invitan a comparar mal. Compártela:\n\n```python\nfig, axs = plt.subplots(1, 2, sharey=True)\n```\n\n### Escala logarítmica\n\nCuando los valores van de 10 a un millón, los chicos se aplastan. En escala logarítmica, cada paso **multiplica** por 10:\n\n```python\nax.set_yscale(\"log\")\n```\n\nUna línea recta ahí significa crecer siempre al mismo **porcentaje**. Dilo en el eje: casi nadie lo espera. Y no sirve con ceros ni negativos.\n\n### Dos ejes Y\n\nCon `ax.twinx()` se ponen dos medidas en un mismo gráfico. Moviendo las escalas, cualquier par de líneas parece coincidir. Mejor, dos gráficos, uno sobre otro.\n\n> Antes de publicar, pregúntate qué concluiría alguien que lo mira cinco segundos. ¿Es verdad?",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "t",
+                "label": "ventas: 97 y 100",
+                "x": 0.9,
+                "y": 0,
+                "w": 2.2
+              },
+              {
+                "id": "a",
+                "label": "eje desde 95",
+                "x": 0,
+                "y": 1.3,
+                "shape": "note",
+                "w": 1.9
+              },
+              {
+                "id": "b",
+                "label": "eje desde 0",
+                "x": 2.1,
+                "y": 1.3,
+                "shape": "note",
+                "w": 1.9
+              },
+              {
+                "id": "a1",
+                "label": "97: ██",
+                "x": 0,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 1.9
+              },
+              {
+                "id": "a2",
+                "label": "100: █████",
+                "x": 0,
+                "y": 3.4,
+                "shape": "cell",
+                "w": 1.9
+              },
+              {
+                "id": "b1",
+                "label": "97: █████████",
+                "x": 2.1,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 1.9
+              },
+              {
+                "id": "b2",
+                "label": "100: █████████",
+                "x": 2.1,
+                "y": 3.4,
+                "shape": "cell",
+                "w": 1.9
+              },
+              {
+                "id": "m",
+                "label": "",
+                "x": 0,
+                "y": 4.9,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "m": "3 % de diferencia"
+                },
+                "on": [
+                  "t"
+                ],
+                "say": "Dos tiendas venden casi lo mismo."
+              },
+              {
+                "set": {
+                  "m": "parece el doble"
+                },
+                "bad": [
+                  "a",
+                  "a1",
+                  "a2"
+                ],
+                "say": "Si el eje parte en 95, una barra mide más del doble que la otra."
+              },
+              {
+                "set": {
+                  "m": "se ve el 3 %"
+                },
+                "good": [
+                  "b",
+                  "b1",
+                  "b2"
+                ],
+                "say": "Si parte en 0, se ven como son: casi iguales."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un gráfico de **barras** tiene el eje Y desde 95. ¿Qué le pasa a quien lo mira?",
+              "explain": "Compara los largos, y los largos mienten.",
+              "options": [
+                "Ve diferencias mucho mayores que las reales",
+                "Nada: los números del eje están escritos",
+                "Ve diferencias menores que las reales",
+                "No puede ver las barras más altas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Se mira la forma antes que los números.",
+                "2": "Es al revés.",
+                "3": "Se ven: es lo que más destaca."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En escala logarítmica, una línea recta que sube significa…",
+              "explain": "Cada paso del eje multiplica, así que avanzar parejo es multiplicar parejo.",
+              "options": [
+                "Que crece siempre al mismo porcentaje",
+                "Que crece siempre la misma cantidad",
+                "Que dejó de crecer",
+                "Que los datos tienen un error"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es una recta en escala normal.",
+                "2": "Entonces sería horizontal.",
+                "3": "Es un crecimiento muy común."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con dos ejes Y, la venta de helados y los ahogos parecen coincidir. ¿Qué concluyes?",
+              "explain": "Las escalas se eligieron para que calzaran, y además los dos suben con el calor.",
+              "options": [
+                "Que no prueba que uno cause el otro",
+                "Que los helados causan ahogos",
+                "Que los ahogos hacen vender helados",
+                "Que hay que juntar más medidas en el mismo gráfico"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los dos dependen de otra cosa: el verano.",
+                "2": "Tampoco.",
+                "3": "Confundiría más."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que el eje Y vaya de 0 a 100.",
+              "explain": "Sirve también para que dos gráficos se puedan comparar.",
+              "code": "ax.___(0, 100)",
+              "answers": [
+                "set_ylim"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que los dos gráficos usen la misma escala vertical.",
+              "explain": "Así la altura significa lo mismo en los dos.",
+              "code": "fig, axs = plt.subplots(1, 2, ___=True)",
+              "answers": [
+                "sharey"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea vuelve engañoso este gráfico?",
+              "explain": "En barras, el eje tiene que partir en 0.",
+              "code": [
+                "ax.bar([\"2025\", \"2026\"], [980, 1000])",
+                "ax.set_ylim(975, 1002)",
+                "ax.set_title(\"Ventas por año\")",
+                "ax.set_ylabel(\"Millones de pesos\")"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Los datos son los que son.",
+                "2": "Es soso, pero no engaña.",
+                "3": "Dice la unidad."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada caso con la escala que le conviene.",
+              "explain": "La escala es parte del mensaje.",
+              "pairs": [
+                [
+                  "barras de ventas",
+                  "desde 0"
+                ],
+                [
+                  "habitantes: de 500 a 7 millones",
+                  "logarítmica"
+                ],
+                [
+                  "dos ciudades, lado a lado",
+                  "compartida"
+                ],
+                [
+                  "fiebre de un paciente, en una línea",
+                  "de 35 a 42 grados"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "distribuciones",
+          "title": "Mostrar todos los datos",
+          "lesson": "### El promedio esconde\n\nCuatro grupos pueden tener el mismo promedio y ser muy distintos: uno parejo, otro partido en dos, otro con un solo valor enorme. Antes de resumir, **mira los puntos**.\n\n### Tres formas\n\n```python\nax.hist(tiempos, bins=30)\nax.boxplot([lunes, martes], tick_labels=[\"lun\", \"mar\"])\nax.scatter(x, y, alpha=0.3, s=10)\n```\n\n- El **histograma** muestra la forma: una loma, dos lomas, una cola larga.\n- La **caja** resume en cinco marcas: la línea es la mediana, y la caja contiene la mitad central de los datos. Los puntos sueltos son valores alejados. Compara muchos grupos en poco espacio, pero no muestra si hay dos lomas.\n- Los **puntos**, con `alpha` para que sean transparentes: donde se juntan muchos se ve más oscuro.\n\n### Mostrar la duda\n\nUn promedio sacado de pocos datos es poco seguro. Dibújalo:\n\n```python\nax.errorbar(dias, promedio, yerr=error, capsize=4)\nax.fill_between(dias, bajo, alto, alpha=0.2)\n```\n\nY **di qué es** esa barra: puede ser la desviación, el error estándar o un intervalo de confianza, y significan cosas distintas.\n\n### Seaborn\n\nEs otra biblioteca, hecha sobre Matplotlib, con gráficos estadísticos en una línea: `sns.histplot(data=df, x=\"edad\", hue=\"ciudad\")`.\n\n> Un valor muy alejado puede ser un error de tipeo o lo más interesante de tus datos. Míralo antes de borrarlo.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "p",
+                "label": "promedio de los dos: 50",
+                "x": 0.7,
+                "y": 0,
+                "shape": "note",
+                "w": 2.6
+              },
+              {
+                "id": "a",
+                "label": "grupo A: 48 49 50 51 52",
+                "x": 0,
+                "y": 1.4,
+                "shape": "cell",
+                "w": 4
+              },
+              {
+                "id": "b",
+                "label": "grupo B: 10 10 50 90 90",
+                "x": 0,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 4
+              },
+              {
+                "id": "m",
+                "label": "",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "m": "¿son parecidos?"
+                },
+                "on": [
+                  "p"
+                ],
+                "say": "Dos grupos con el mismo promedio."
+              },
+              {
+                "set": {
+                  "m": "el promedio describe bien a A"
+                },
+                "on": [
+                  "a"
+                ],
+                "say": "En A, todos están cerca de 50."
+              },
+              {
+                "set": {
+                  "m": "el promedio no describe a nadie"
+                },
+                "bad": [
+                  "b"
+                ],
+                "say": "En B casi nadie está cerca de 50."
+              },
+              {
+                "set": {
+                  "m": "ax.hist(grupo_b)"
+                },
+                "good": [
+                  "a",
+                  "b"
+                ],
+                "say": "Un histograma lo muestra enseguida: una loma contra dos puntas."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "El promedio de espera es de 5 minutos, y muchos reclaman. ¿Qué miras?",
+              "explain": "Puede que casi todos esperen 2 minutos y unos pocos, 40.",
+              "options": [
+                "El histograma de las esperas",
+                "El promedio, calculado con más decimales",
+                "Una barra con el promedio, en rojo",
+                "El promedio del año anterior"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Seguirá siendo un solo número.",
+                "2": "Muestra lo mismo que ya sabes.",
+                "3": "Tampoco muestra el reparto."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un gráfico de puntos hay 50 000 y se ve una mancha. ¿Qué ayuda?",
+              "explain": "Con transparencia, las zonas con más puntos se ven más oscuras.",
+              "options": [
+                "Puntos chicos y transparentes",
+                "Puntos más grandes, para que se noten",
+                "Unirlos todos con una línea",
+                "Un color distinto para cada punto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Taparían todavía más.",
+                "2": "Sería un ovillo.",
+                "3": "50 000 colores no dicen nada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué **no** muestra un gráfico de cajas?",
+              "explain": "Resume en cinco marcas: dos lomas y una sola pueden dar la misma caja.",
+              "options": [
+                "Si los datos forman dos grupos",
+                "La mediana",
+                "Dónde está la mitad central",
+                "Los valores muy alejados"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es la línea dentro de la caja.",
+                "2": "Es la caja.",
+                "3": "Son los puntos sueltos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que los puntos sean casi transparentes.",
+              "explain": "Va de 0, invisible, a 1, sólido.",
+              "code": "ax.scatter(x, y, ___=0.2)",
+              "answers": [
+                "alpha"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "En una caja, ¿qué marca la línea de adentro?",
+              "explain": "La mitad de los datos queda por debajo y la otra mitad, por encima.",
+              "answers": [
+                "la mediana",
+                "mediana"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada gráfico con lo que muestra mejor.",
+              "explain": "Ninguno sirve para todo.",
+              "pairs": [
+                [
+                  "histograma",
+                  "la forma del reparto"
+                ],
+                [
+                  "cajas",
+                  "muchos grupos, lado a lado"
+                ],
+                [
+                  "puntos",
+                  "la relación entre dos medidas"
+                ],
+                [
+                  "barra de error",
+                  "qué tan seguro es un promedio"
+                ]
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este gráfico tiene un dato que nadie va a entender. ¿Qué línea lo deja sin explicar?",
+              "explain": "El título dice «con su error», pero ¿cuál? Hay que decir si es la desviación, el error estándar o un intervalo.",
+              "code": [
+                "ax.bar(grupos, promedios, yerr=error)",
+                "ax.set_ylabel(\"Minutos de espera\")",
+                "ax.set_title(\"Espera por local, con su error\")",
+                "ax.set_xlabel(\"Local\")"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Dibuja las barras de error: está bien.",
+                "1": "Dice qué mide y en qué unidad.",
+                "3": "Dice qué es cada barra."
+              }
+            }
+          ]
+        },
+        {
+          "id": "repetir",
+          "title": "Gráficos que se repiten",
+          "lesson": "### Una función\n\nSi haces el mismo gráfico para cada tienda, escríbelo una vez. Que reciba el `ax` y los datos:\n\n```python\ndef dibujar_ventas(ax, datos, tienda):\n    d = datos[datos[\"tienda\"] == tienda]\n    ax.plot(d[\"mes\"], d[\"total\"])\n    ax.set_title(tienda)\n\nfig, axs = plt.subplots(2, 2, sharex=True, sharey=True)\nfor ax, tienda in zip(axs.flat, tiendas):\n    dibujar_ventas(ax, ventas, tienda)\n```\n\n`axs.flat` recorre los cuatro sin importar la forma. Varios gráficos chicos con la misma escala se comparan mejor que uno con todas las líneas.\n\n### Un estilo para todos\n\n```python\nplt.rcParams[\"figure.figsize\"] = (8, 4)\nplt.rcParams[\"axes.spines.top\"] = False\nplt.style.use(\"ggplot\")\n```\n\n### Qué formato\n\n- **PNG**: para la web y presentaciones. Está hecho de puntos: elige bien los `dpi`.\n- **SVG** o **PDF**: son vectores y no pierden calidad al agrandarlos. Para imprimir y para documentos.\n\n### Que no se llene la memoria\n\nEn un programa que genera cientos, cierra cada figura:\n\n```python\nfig.savefig(f\"{tienda}.png\")\nplt.close(fig)\n```\n\n### Sin pantalla\n\nEn un servidor no hay ventana: usa solo `savefig`, sin `show`.\n\n> Guarda el código junto al gráfico. Te van a pedir el mismo «pero con los datos de este mes».",
+          "demo": {
+            "kind": "code",
+            "code": "fig, axs = plt.subplots(1, 3, sharey=True)\nfor ax, tienda in zip(axs.flat, tiendas):\n    d = ventas[ventas[\"tienda\"] == tienda]\n    ax.plot(d[\"mes\"], d[\"total\"])\n    ax.set_title(tienda)\nfig.savefig(\"tiendas.svg\")\nplt.close(fig)",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "axs": "3 gráficos"
+                },
+                "say": "Una hoja con tres gráficos y la misma escala."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "tienda": "Norte"
+                },
+                "say": "`zip` junta cada gráfico con su tienda."
+              },
+              {
+                "line": 4,
+                "vars": {
+                  "tienda": "Norte"
+                },
+                "say": "Se dibuja solo lo de esa tienda."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "tienda": "Sur"
+                },
+                "say": "Y lo mismo para las demás."
+              },
+              {
+                "line": 6,
+                "out": "tiendas.svg",
+                "say": "Se guarda como vectores: nítido en cualquier tamaño."
+              },
+              {
+                "line": 7,
+                "say": "Se cierra, para liberar la memoria."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Tienes 12 regiones y una línea por cada una en un solo gráfico. ¿Qué lo mejora más?",
+              "explain": "Cada región se lee sola y, con la misma escala, se comparan.",
+              "options": [
+                "Doce gráficos chicos con la misma escala",
+                "Doce gráficos chicos, cada uno con su propia escala",
+                "Una leyenda con las doce, en letra chica",
+                "Líneas más gruesas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al comparar, las alturas engañarían.",
+                "2": "Obliga a ir y venir.",
+                "3": "Se taparían más."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu programa genera 500 gráficos y se queda sin memoria. ¿Qué falta?",
+              "explain": "`pyplot` guarda cada figura abierta hasta que la cierras.",
+              "options": [
+                "plt.close(fig) después de guardar",
+                "Guardar con menos `dpi`",
+                "Usar `plt.show()` en cada vuelta",
+                "Cambiar PNG por SVG"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El archivo pesa menos, pero la figura sigue abierta.",
+                "2": "Abriría 500 ventanas.",
+                "3": "No libera las figuras."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El gráfico va en un afiche de un metro. ¿En qué formato lo guardas?",
+              "explain": "Los vectores se dibujan nítidos a cualquier tamaño.",
+              "options": [
+                "PDF o SVG",
+                "PNG a 72 dpi",
+                "Una captura de pantalla",
+                "CSV"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Se verían los puntos.",
+                "2": "Tiene todavía menos detalle.",
+                "3": "Son los datos, no el dibujo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para recorrer los gráficos de una hoja de 2 × 2 en un solo `for`.",
+              "explain": "Con dos dimensiones, `for ax in axs` daría filas enteras.",
+              "code": "for ax in axs.___:\n    ax.grid(True)",
+              "answers": [
+                "flat",
+                "flatten()",
+                "ravel()"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para cerrar la figura y liberar su memoria.",
+              "explain": "Hace falta en programas que generan muchas.",
+              "code": "fig.savefig(nombre)\nplt.___(fig)",
+              "answers": [
+                "close"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "La función dibuja siempre en el último gráfico de la hoja. Arregla la línea.",
+              "explain": "`plt.plot` usa «el gráfico actual». Hay que usar el `ax` que llega.",
+              "code": [
+                "def dibujar(ax, datos):",
+                "    plt.plot(datos[\"mes\"], datos[\"total\"])",
+                "    ax.set_ylabel(\"Ventas\")"
+              ],
+              "answer": 1,
+              "answers": [
+                "ax.plot(datos[\"mes\"], datos[\"total\"])",
+                "ax.plot(datos['mes'], datos['total'])"
+              ],
+              "lineFeedback": {
+                "0": "Recibir el `ax` es lo correcto.",
+                "2": "Este sí usa el `ax` que llegó."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena: un archivo por cada tienda.",
+              "explain": "Dentro del bucle, cada vuelta crea, dibuja, guarda y cierra.",
+              "lines": [
+                "for tienda in tiendas:",
+                "    fig, ax = plt.subplots()",
+                "    dibujar_ventas(ax, ventas, tienda)",
+                "    fig.savefig(f\"{tienda}.png\")",
+                "    plt.close(fig)"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-contar-la-verdad",
+          "title": "Jefe: Contar la verdad",
+          "lesson": "### Repaso\n\n- Las barras parten en **0**. Una línea puede partir de otro valor, si se nota.\n- Gráficos que se comparan **comparten** la escala: `sharey=True`.\n- `set_yscale(\"log\")` para valores de tamaños muy distintos: una recta es un porcentaje constante.\n- Dos ejes Y casi siempre confunden.\n- Mira el **reparto** antes que el promedio: histograma, cajas o puntos con `alpha`.\n- Di qué significa cada barra de error.\n- Una función que recibe el `ax`, y `axs.flat` para recorrer.\n- PNG para la pantalla; SVG o PDF para imprimir. `plt.close(fig)` si son muchos.\n\n```python\nfig, (arriba, abajo) = plt.subplots(2, 1, sharex=True)\narriba.plot(dias, temperatura)\narriba.set_ylabel(\"Temperatura (°C)\")\nabajo.bar(dias, helados)\nabajo.set_ylabel(\"Helados vendidos\")\n```\n\nDos gráficos, uno sobre otro, con el mismo eje de días: se ve si van juntos sin forzar que las líneas calcen.\n\n> Engañar con un gráfico es fácil, y sin querer es todavía más fácil. Pídele a alguien que te diga qué ve, antes de contárselo tú.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "barras desde 0",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "sharey=True",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "el reparto, no solo el promedio",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "def dibujar(ax, datos)",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "PNG o SVG",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "Se leen por su largo."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "La misma altura, el mismo valor."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "50 puede ser «todos cerca» o «nadie cerca»."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "Un gráfico que se repite."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "Puntos para la pantalla, vectores para imprimir."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una noticia muestra «el desempleo se disparó»: una línea que va de 8,1 a 8,3, con el eje de 8,0 a 8,4. ¿Qué dirías?",
+              "explain": "La línea puede partir de otro valor, pero la palabra «disparó» no corresponde a 0,2 puntos.",
+              "options": [
+                "El cambio existe, pero es chico",
+                "Es falso: el desempleo no cambió",
+                "Está perfecto: una línea nunca engaña",
+                "Habría que usar una torta"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cambió, 0,2 puntos.",
+                "2": "La escala exagera el cambio.",
+                "3": "No sirve para algo en el tiempo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres comparar los tiempos de 20 servidores. ¿Qué ocupa poco y muestra más que el promedio?",
+              "explain": "Una caja por servidor, lado a lado: mediana, mitad central y valores alejados.",
+              "options": [
+                "Cajas, una por servidor",
+                "Veinte tortas",
+                "Una barra con el promedio de los veinte",
+                "Una tabla con todos los tiempos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No muestran un reparto de tiempos.",
+                "2": "Esconde las diferencias.",
+                "3": "Son miles de números."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué conviene que tu función reciba `ax` en vez de crear su figura?",
+              "explain": "Quien la llama decide si va sola, en una hoja con otras o dentro de un informe.",
+              "options": [
+                "Se puede usar en cualquier hoja",
+                "Porque así dibuja más rápido",
+                "Porque Matplotlib no deja crear figuras en funciones",
+                "Para no tener que ponerle título"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La velocidad es la misma.",
+                "2": "Sí deja.",
+                "3": "El título se pone igual."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para usar escala logarítmica en el eje Y.",
+              "explain": "No sirve si hay ceros o negativos.",
+              "code": "ax.set_yscale(\"___\")",
+              "answers": [
+                "log"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que los dos gráficos, uno sobre otro, compartan los días.",
+              "explain": "El eje X es el mismo y se alinean.",
+              "code": "fig, axs = plt.subplots(2, 1, ___=True)",
+              "answers": [
+                "sharex"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Se comparan dos ciudades lado a lado y parecen iguales, aunque una vende diez veces más. ¿Qué línea lo provoca?",
+              "explain": "Cada gráfico elige su propia escala. Con `sharey=True` se vería la diferencia.",
+              "code": [
+                "fig, axs = plt.subplots(1, 2)",
+                "axs[0].plot(meses, capital)",
+                "axs[1].plot(meses, pueblo)",
+                "fig.savefig(\"ciudades.png\")"
+              ],
+              "answer": 0,
+              "lineFeedback": {
+                "1": "Dibuja la primera.",
+                "2": "Dibuja la segunda.",
+                "3": "Guardar no cambia nada."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo se pasa de los datos a un gráfico honesto.",
+              "explain": "Primero se miran los datos; el pulido va al final.",
+              "lines": [
+                "mirar el reparto con un histograma",
+                "decidir qué se quiere mostrar",
+                "elegir el tipo de gráfico y su escala",
+                "escribir la conclusión en el título",
+                "pedirle a alguien que diga qué ve"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada truco con su arreglo.",
+              "explain": "Muchas veces no hay mala intención: es lo que salió.",
+              "pairs": [
+                [
+                  "barras que parten en 95",
+                  "partir en 0"
+                ],
+                [
+                  "dos ejes Y",
+                  "dos gráficos, uno sobre otro"
+                ],
+                [
+                  "solo el promedio",
+                  "mostrar el reparto"
+                ],
+                [
+                  "escalas distintas lado a lado",
+                  "sharey=True"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

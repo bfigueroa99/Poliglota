@@ -45,8 +45,8 @@ export const PATH: readonly PathStage[] = [
   {
     id: 'datos',
     title: 'Datos',
-    why: 'Preguntarles cosas a tus datos con SQL y entender qué pasa detrás de cada consulta; después, PostgreSQL, la base que vas a encontrar en el trabajo.',
-    tracks: ['sql', 'bases-de-datos', 'postgresql'],
+    why: 'Preguntarles cosas a tus datos con SQL y entender qué pasa detrás de cada consulta; después, PostgreSQL, la base que vas a encontrar en el trabajo; y con Python, NumPy para calcular, pandas para las tablas y Matplotlib para verlas.',
+    tracks: ['sql', 'bases-de-datos', 'postgresql', 'numpy', 'pandas', 'matplotlib'],
   },
   {
     id: 'maquina',
@@ -78,8 +78,8 @@ export const PATH: readonly PathStage[] = [
   {
     id: 'ia',
     title: 'IA y oficio',
-    why: 'Cómo aprende una máquina, cómo usar asistentes y agentes con criterio, cómo construirlos y el impacto de lo que construyes.',
-    tracks: ['aprendizaje-automatico', 'ia', 'asistentes-ia', 'ingenieria-de-agentes', 'etica-y-profesion'],
+    why: 'Cómo aprende una máquina, y cómo hacerlo tú con scikit-learn y PyTorch; cómo usar asistentes y agentes con criterio, cómo construirlos y el impacto de lo que construyes.',
+    tracks: ['aprendizaje-automatico', 'scikit-learn', 'pytorch', 'ia', 'asistentes-ia', 'ingenieria-de-agentes', 'etica-y-profesion'],
   },
 ];
 

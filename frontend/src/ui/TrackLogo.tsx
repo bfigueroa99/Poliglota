@@ -1,13 +1,13 @@
 // El logo de cada lenguaje (o biblioteca, como React, o herramienta, como Docker) en la insignia de su pista. Los logos
 // salen de simple-icons (CC0: los dibujos son de dominio público; las marcas siguen siendo de sus dueños y aquí solo
 // nombran lo que se enseña). Las pistas que no son un lenguaje con logo (Mecanografía, las de IA, SQL, que no tiene uno
-// oficial, AWS, que simple-icons no trae, y las de ciencias de la computación) usan un ícono propio.
+// oficial, AWS y Matplotlib, que simple-icons no trae, y las de ciencias de la computación) usan un ícono propio.
 // Cada pista del contenido tiene que estar en una de las dos listas (TrackLogo.test.tsx; ver «Sumar una pista» en
 // docs/CONTENIDO.md). El `glyph` de texto queda para una pista que esta versión de la app no conoce.
 
 import {
-  siC, siCplusplus, siDjango, siDocker, siGit, siGnubash, siGo, siHtml5, siJavascript, siKotlin, siKubernetes, siLinux, siNextdotjs, siNodedotjs, siOpenjdk,
-  siPostgresql, siPython, siReact, siRust, siTypescript, siVim,
+  siC, siCplusplus, siDjango, siDocker, siGit, siGnubash, siGo, siHtml5, siJavascript, siKotlin, siKubernetes, siLinux, siNextdotjs, siNodedotjs, siNumpy,
+  siOpenjdk, siPandas, siPostgresql, siPython, siPytorch, siReact, siRust, siScikitlearn, siTypescript, siVim,
 } from 'simple-icons';
 import type { GlyphName } from './Icons';
 
@@ -33,6 +33,10 @@ const LOGOS: Record<string, string> = {
   postgresql: siPostgresql.path,
   nextjs: siNextdotjs.path,
   django: siDjango.path,
+  numpy: siNumpy.path,
+  pandas: siPandas.path,
+  'scikit-learn': siScikitlearn.path,
+  pytorch: siPytorch.path,
 };
 
 const OWN_GLYPHS: Record<string, GlyphName> = {
@@ -41,6 +45,7 @@ const OWN_GLYPHS: Record<string, GlyphName> = {
   'asistentes-ia': 'chat',
   'ingenieria-de-agentes': 'loop',
   aws: 'globe',
+  matplotlib: 'compass',
   sql: 'database',
   rattle: 'rattle',
   // Las áreas de las ciencias de la computación, cada una con su ícono.

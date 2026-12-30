@@ -174,9 +174,9 @@ describe('el índice del build', () => {
     expect(missing).toEqual([]);
   });
 
-  it('se queda chico: menos de 400 kB sin comprimir (era de 303 kB al crearlo, con 577 niveles)', () => {
+  it('se queda chico: menos de 500 kB sin comprimir (era de 303 kB al crearlo, con 577 niveles; 414 kB con 775, unos 530 bytes por nivel)', () => {
     const order = JSON.parse(readFileSync(new URL('order.json', SEEDS), 'utf8')) as string[];
     expect(order.length).toBe(BUNDLED_TRACKS.length);
-    expect(JSON.stringify(index).length).toBeLessThan(400_000);
+    expect(JSON.stringify(index).length).toBeLessThan(500_000);
   });
 });
