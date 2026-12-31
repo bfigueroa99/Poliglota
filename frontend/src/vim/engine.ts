@@ -889,6 +889,13 @@ export class Vim {
   private lastChange: Change | null = null;
   private lastFind: { cmd: string; ch: string } | null = null;
   private lastSearch: { pattern: string; forward: boolean; offset?: SearchOffset } | null = null;
+  /**
+   * El patrón de la última búsqueda propiamente tal (`RE_SEARCH` de Vim): lo ponen `/`, `?`, `*`, `#`, una dirección con
+   * patrón y `:g`, pero no `:s`. Lo toman `:g\/` y `:g\?`. `lastSearch` es el último patrón usado, `:s` incluido.
+   */
+  private searchPattern: string | null = null;
+  /** El patrón de la última sustitución (`RE_SUBST` de Vim): lo ponen `:s` y `:g`. Lo toma `:g\&`. */
+  private substitutePattern: string | null = null;
   /** Lo que sigue al `;` de una búsqueda (`/uno/;/dos/`), mientras corre. */
   private searchTail: string | null = null;
   /** Si la última búsqueda dio la vuelta al texto. */
@@ -2064,6 +2071,7 @@ export class Vim {
         const forward = motion.endsWith('*');
         const pattern = `${whole ? '\\<' : ''}${escapeVimLiteral(L[r].slice(ident.start, ident.end))}${whole ? '\\>' : ''}`;
         this.lastSearch = { pattern, forward };
+        this.searchPattern = pattern;
         this.remember('\0' + pattern);
         this.setJump();
         const p = this.searchFrom(pattern, forward, n, [r, ident.start]);
@@ -2191,6 +2199,7 @@ export class Vim {
     const [, where, sign, digits, tail] = /^([esb]?)([+-]?)(\d*)(.*)$/s.exec(body.slice(read.next))!;
     const by = (sign === '-' ? -1 : 1) * (digits ? Number(digits) : sign ? 1 : 0);
     this.lastSearch = { pattern, forward, offset: { line: !where && (sign !== '' || digits !== ''), end: where === 'e', by } };
+    this.searchPattern = pattern;
     if (tail[0] === ';') this.searchTail = tail.slice(1);
     return true;
   }
@@ -6513,7 +6522,10 @@ export class Vim {
         const end = skipEscaped(s, i + 1, ch);
         const pattern = rawPattern(s.slice(i + 1, end), ch) || this.lastSearch?.pattern;
         i = Math.min(s.length, end + 1);
-        if (pattern) this.lastSearch = { pattern, forward: ch === '/' };
+        if (pattern) {
+          this.lastSearch = { pattern, forward: ch === '/' };
+          this.searchPattern = pattern;
+        }
         // Con una dirección de antes en la línea 0 o más arriba, busca desde el cursor (`/dos/-9/ana/`). Después de un
         // `;` que cayó antes de la primera línea, el cursor está ahí: `/` empieza en la primera y `?` da la vuelta.
         const start = row !== null && row >= 0 ? Math.min(row, this.last) : base;
@@ -6788,7 +6800,9 @@ export class Vim {
     // son teclas (`:g/x/norm I- ` inserta "- "). Los demás comandos los vuelven a recortar al pasar por `ex`.
     const glob = EX_GLOBAL.exec(restRaw);
     if (glob) {
-      const { pattern, next } = readPattern(glob[4], 0, glob[3]);
+      // `\/` y `\?` reusan la última búsqueda y `\&` la última sustitución, como `ex_global` de Vim: no hay patrón que leer.
+      const reuse = glob[3].length === 2 ? (glob[3][1] === '&' ? 'substitute' : 'search') : 'last';
+      const { pattern, next } = reuse === 'last' ? readPattern(glob[4], 0, glob[3]) : { pattern: '', next: 0 };
       const all = !hasRange;
       const cmd = glob[4].slice(next).replace(/^\s+/, '');
       const invert = glob[1] === undefined || glob[2] === '!';
@@ -6802,14 +6816,14 @@ export class Vim {
           this.fail();
           return;
         }
-        this.globalOne(pattern, cmd, invert);
+        this.globalOne(pattern, reuse, cmd, invert);
         return;
       }
       this.exGlobal = true;
       try {
         this.globalDepth++;
         try {
-          this.global(pattern, cmd, invert, all ? 0 : from, all ? this.last : to);
+          this.global(pattern, reuse, cmd, invert, all ? 0 : from, all ? this.last : to);
         } finally {
           this.globalDepth--;
         }
@@ -7195,6 +7209,7 @@ export class Vim {
     if (opt[3]) [from, to] = [to, Math.min(this.last, to + Number(opt[3]) - 1)];
     const pat = fl.includes('r') ? (this.lastSearch?.pattern ?? pattern) : pattern;
     this.lastSub = { pattern: pat, replacement, flags: fl.replace(/r/g, '') };
+    if (pat) this.substitutePattern = pat;
     // Un `~` en el reemplazo es el reemplazo anterior, también al repetir; `\~`, una tilde (`regtilde` de Vim).
     const before = this.lastReplacement;
     this.lastReplacement = replacement.replace(/\\[^]|~/g, (x) => (x === '~' ? before : x));
@@ -7425,12 +7440,17 @@ export class Vim {
     return true;
   }
 
-  /** El patrón de un `:g`, que queda como la última búsqueda; `null` si no hay o no se pudo leer. */
-  private globalPattern(pattern: string): { pat: string; compiled: CompiledPattern } | null {
-    const pat = pattern || this.lastSearch?.pattern;
+  /**
+   * El patrón de un `:g`, que queda como la última búsqueda; `null` si no hay o no se pudo leer. Vacío, toma el último
+   * usado (`//`), el de la última búsqueda (`\/`, `\?`) o el de la última sustitución (`\&`).
+   */
+  private globalPattern(pattern: string, reuse: GlobalReuse): { pat: string; compiled: CompiledPattern } | null {
+    const pat =
+      pattern || (reuse === 'search' ? this.searchPattern : reuse === 'substitute' ? this.substitutePattern : this.lastSearch?.pattern);
     if (!pat) {
-      // Sin patrón y sin una búsqueda anterior es E35 (`emsg` en `ex_global` de Vim): corta la macro y lo que sigue.
-      this.message = 'No hay una búsqueda anterior';
+      // Sin patrón y sin una búsqueda anterior es E35 (`emsg` en `ex_global` de Vim), y sin una sustitución anterior, E33:
+      // corta la macro y lo que sigue.
+      this.message = reuse === 'substitute' ? 'No hay una sustitución anterior' : 'No hay una búsqueda anterior';
       this.exFailed = true;
       this.fail();
       return null;
@@ -7445,14 +7465,16 @@ export class Vim {
     // Queda como la última búsqueda y como el patrón de la última sustitución (`RE_BOTH` de Vim): lo toman `n`, un `//`
     // de adentro y `&`.
     this.lastSearch = { ...this.lastSearch, pattern: pat, forward: this.lastSearch?.forward ?? true };
+    this.searchPattern = pat;
+    this.substitutePattern = pat;
     if (pattern !== '') this.remember('\0' + pattern);
     if (this.lastSub) this.lastSub = { ...this.lastSub, pattern: pat };
     return { pat, compiled };
   }
 
   /** Un `:g` dentro de otro: corre el comando en la línea del cursor si calza, como `global_exe_one` de Vim. */
-  private globalOne(pattern: string, command: string, invert: boolean): void {
-    const found = this.globalPattern(pattern);
+  private globalOne(pattern: string, reuse: GlobalReuse, command: string, invert: boolean): void {
+    const found = this.globalPattern(pattern, reuse);
     if (!found) return;
     const { pat, compiled } = found;
     const row = this.row;
@@ -7463,8 +7485,8 @@ export class Vim {
     else this.ex(command);
   }
 
-  private global(pattern: string, command: string, invert: boolean, from: number, to: number): void {
-    const found = this.globalPattern(pattern);
+  private global(pattern: string, reuse: GlobalReuse, command: string, invert: boolean, from: number, to: number): void {
+    const found = this.globalPattern(pattern, reuse);
     if (!found) return;
     const { pat, compiled } = found;
     const rows: number[] = [];
@@ -7661,11 +7683,15 @@ const EX_AGAIN = /^(?:s(?:ubstitute)?(?=$|\s|g|\d|i$)|&)\s*(&?[a-zA-Z#]*\s*\d*)$
 // en la primera no letra: `:gl` y `:vg` son `:global` y `:vglobal`, `:vlobal` y `:globall` no son comandos y `:g!lobal`
 // es `:g!` con una letra por separador (E146). Como en `do_one_cmd`, los blancos tras el nombre se saltan (`:g /x/d`).
 // Grupos: 1 el nombre `g…`, 2 su `!` (si lo hay, el `!` es siempre el del nombre, nunca el separador), 3 el separador y
-// 4 lo que sigue. Sin el grupo 1, es `:v`. Una `\` no separa: en Vim pide `\/`, `\?` o `\&` (E10), que el motor no tiene.
+// 4 lo que sigue. Sin el grupo 1, es `:v`. Como `check_regexp_delim`, solo una letra no separa (E146): un dígito o un `_`
+// sí (`:g1ab1d`). Una `\` no separa: va con `/`, `?` o `&`, que reusan un patrón anterior, y con otra cosa es E10.
 const GLOBAL_NAME = String.raw`(?:(g(?:l(?:o(?:b(?:al?)?)?)?)?)(?![a-zA-Z])(!|(?!!))|v(?:g(?:l(?:o(?:b(?:al?)?)?)?)?)?(?![a-zA-Z!]))\s*`;
-const EX_GLOBAL = new RegExp(String.raw`^${GLOBAL_NAME}([^\w\s\\])(.*)$`, 's');
+const GLOBAL_SEP = String.raw`\\[/?&]|[^a-zA-Z\s\\]`;
+const EX_GLOBAL = new RegExp(String.raw`^${GLOBAL_NAME}(${GLOBAL_SEP})(.*)$`, 's');
+/** De dónde sale el patrón vacío de un `:g`: el último usado (`//`), la última búsqueda (`\/`) o la última sustitución (`\&`). */
+type GlobalReuse = 'last' | 'search' | 'substitute';
 /** Los comandos que se quedan con el resto de la línea, `|` incluido: `:g`, `:v` y `:normal`. */
-const EX_WHOLE_LINE = new RegExp(String.raw`^(?:${GLOBAL_NAME}[^\w\s\\]|norm(?:al?)?(?![a-zA-Z]))`);
+const EX_WHOLE_LINE = new RegExp(String.raw`^(?:${GLOBAL_NAME}(?:${GLOBAL_SEP})|norm(?:al?)?(?![a-zA-Z]))`);
 const EX_SHIFT = /^([<>])\s*(\1*)\s*(\d*)$/;
 const EX_ALIGN = /^(le|lef|left|ri|rig|righ|right|ce|cen|cent|cente|center)(?![a-z])\s*(-?\d*)/;
 // Como `do_one_cmd` de Vim, los blancos antes de las teclas se saltan (`:norm  x` es `:norm x`), y sin teclas es E471. Como
