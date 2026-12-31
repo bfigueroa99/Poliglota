@@ -4959,10 +4959,13 @@ describe('línea de comandos', () => {
       [':substitut-a-X-<CR>', 'Xb\ncd\nab', [0, 0]],
       [':s _a_X_<CR>', 'Xb\ncd\nab', [0, 0]],
       [':s/b/Q/<CR>j:s  /c/Z/<CR>', 'aQ\nZd\nab', [1, 0]],
-      // `:s1a1X1`, `:s|a|X|` y `:s"a"X"` no son un patrón nuevo.
-      [':s1a1X1<CR>', text, [0, 0]],
-      [':s|a|X|<CR>', text, [0, 0]],
-      [':s"a"X"<CR>', text, [0, 0]],
+      // Un `|` dentro del patrón o del reemplazo es una letra más, con cualquier separador y abreviatura.
+      [':%s_c_|_<CR>', 'ab\n|d\nab', [1, 0]],
+      [':g/c/s_c_X|Y_<CR>', 'ab\nX|Yd\nab', [1, 0]],
+      [':su-c|-Z-<CR>', text, [0, 0]],
+      // `:s1a1X1` no es un patrón nuevo, y `:s|…` es `:s` y otro comando.
+      [':s/b/Q/<CR>2G:s1a1X1<CR>', 'aQ\ncd\nab', [1, 0]],
+      [':s/b/Q/<CR>3G:s|s/a/Z/<CR>', 'aQ\ncd\nZQ', [2, 0]],
     ];
     for (const [keys, want, cursor] of cases) {
       const v = run(text, keys);
