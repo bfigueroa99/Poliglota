@@ -4935,6 +4935,55 @@ describe('línea de comandos', () => {
     }
   });
 
+  it(':s toma un _ por separador, se abrevia como en Vim y salta los blancos tras el nombre (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. Como `do_sub` de Vim, no separan una letra (E146), un dígito (la cuenta), `|`
+    // ni `"` (un comentario): un `_` sí. `:s[ubstitute]` se abrevia hasta `:s`, también para repetir (`:sub`), y los
+    // blancos tras el nombre se saltan (`:s /a/Z/`, `:s &` con `&` por separador).
+    const text = 'ab\ncd\nab';
+    const cases: [string, string, Pos][] = [
+      [':s_a_X_<CR>', 'Xb\ncd\nab', [0, 0]],
+      [':%s_a_X_<CR>', 'Xb\ncd\nXb', [2, 0]],
+      [':s_a_X<CR>', 'Xb\ncd\nab', [0, 0]],
+      [':s_a<CR>', 'b\ncd\nab', [0, 0]],
+      [':s_a_X_3<CR>', 'Xb\ncd\nXb', [2, 0]],
+      [':s_a_\\__<CR>', '_b\ncd\nab', [0, 0]],
+      [':s_a_~_<CR>', 'b\ncd\nab', [0, 0]],
+      [':s_a_X_|s_b_Y_<CR>', 'XY\ncd\nab', [0, 0]],
+      [':s_a_X_<CR>u', text, [0, 0]],
+      [':s_a_X_<CR>jg&', 'Xb\ncd\nXb', [2, 0]],
+      [':s_a_X_c<CR>y', 'Xb\ncd\nab', [0, 0]],
+      ['/ab<CR>:s__X_<CR>', 'ab\ncd\nX', [2, 0]],
+      [':g/ab/s_b_Q_<CR>', 'aQ\ncd\naQ', [2, 0]],
+      ['qa:s_c_X_<CR>jq@a', 'ab\nXd\nab', [2, 0]],
+      [':su_a_X_<CR>', 'Xb\ncd\nab', [0, 0]],
+      [':substitut-a-X-<CR>', 'Xb\ncd\nab', [0, 0]],
+      [':s _a_X_<CR>', 'Xb\ncd\nab', [0, 0]],
+      [':s/b/Q/<CR>j:s  /c/Z/<CR>', 'aQ\nZd\nab', [1, 0]],
+      // `:s1a1X1`, `:s|a|X|` y `:s"a"X"` no son un patrón nuevo.
+      [':s1a1X1<CR>', text, [0, 0]],
+      [':s|a|X|<CR>', text, [0, 0]],
+      [':s"a"X"<CR>', text, [0, 0]],
+    ];
+    for (const [keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, want, cursor, 'normal']);
+    }
+    const three = 'ab\nab\nab';
+    const again: [string, string, Pos][] = [
+      [':s/b/Q/g<CR>j:s &<CR>', 'aQ\na\nab', [1, 0]],
+      [':s/b/Q/g<CR>j:s #<CR>', 'aQ\na\nab', [1, 0]],
+      [':s/b/Q/g<CR>j:sub<CR>', 'aQ\naQ\nab', [1, 0]],
+      [':s/b/Q/g<CR>j:su 2<CR>', 'aQ\naQ\naQ', [2, 0]],
+      [':s/b/Q/g<CR>j:sub2<CR>', 'aQ\naQ\naQ', [2, 0]],
+      [':s/b/Q/g<CR>j:substitut<CR>', 'aQ\naQ\nab', [1, 0]],
+      [':s/b/Q/<CR>:%sub<CR>', 'aQ\naQ\naQ', [2, 0]],
+    ];
+    for (const [keys, want, cursor] of again) {
+      const v = run(three, keys);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, want, cursor, 'normal']);
+    }
+  });
+
   it('@ con un registro que nunca se puso falla y corta lo que sigue; @: repite la línea que corresponde (#207)', () => {
     // Lo esperado sale de `loop.py vim`. `do_execreg` de Vim falla sin mensaje con un registro sin poner (no con uno
     // vacío por `qaq`, ni con `"_`). La línea de `:` que escribió el jugador pasa a ser la de `@:` cuando otra línea de

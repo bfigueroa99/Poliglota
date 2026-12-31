@@ -7682,8 +7682,13 @@ function colAtByte(line: string, bytes: number): number {
 }
 
 // Los comandos de `:` que llevan rango, como los reconoce `exRange`. Un registro pegado con `<C-r>` puede traer `\r`.
-const EX_SUB = /^s(?:ubstitute)?([^\w\s])(.*)$/s;
-const EX_AGAIN = /^(?:s(?:ubstitute)?(?=$|\s|g|\d|i$)|&)\s*(&?[a-zA-Z#]*\s*\d*)$/;
+// Como `do_sub` de Vim, `:s[ubstitute]` se abrevia hasta `:s`, los blancos tras el nombre se saltan (`:s /a/X/`) y no
+// separan un blanco, una letra (`check_regexp_delim`, E146), un dígito, `|` ni `"`: un dígito es la cuenta y `"` empieza
+// un comentario (`:s"a"X"` no cambia nada). Un `_` sí separa (`:s_a_X_`).
+const EX_SUB = /^s(?:u(?:b(?:s(?:t(?:i(?:t(?:u(?:te?)?)?)?)?)?)?)?)?\s*([^a-zA-Z0-9\s"|])(.*)$/s;
+// `:s` solo repite la última sustitución, y también sus abreviaturas: `:sub`, `:su 2`, `:substitut`.
+const EX_AGAIN =
+  /^(?:s(?:ubstitute)?(?=$|\s|g|\d|i$)|su(?:b(?:s(?:t(?:i(?:t(?:u(?:te?)?)?)?)?)?)?)?(?=$|\s|\d)|&)\s*(&?[a-zA-Z#]*\s*\d*)$/;
 // Como en la tabla de Vim, `:g[lobal]` lleva `!` y `:v[global]` no (E477), y como en `find_ex_command` el nombre termina
 // en la primera no letra: `:gl` y `:vg` son `:global` y `:vglobal`, `:vlobal` y `:globall` no son comandos y `:g!lobal`
 // es `:g!` con una letra por separador (E146). Como en `do_one_cmd`, los blancos tras el nombre se saltan (`:g /x/d`).
