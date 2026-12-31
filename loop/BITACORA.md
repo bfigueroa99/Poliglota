@@ -4961,3 +4961,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #484
 - Siguiente: VIM (#207): un dígito o `_` como separador de `:g` (`:g1ab1d` sobre «ab», «cd», «ab»…: Vim borra las «ab»), y `:g\/d` / `:g\&d` con la última búsqueda. Después, el cursor de `u` tras `:t` o `:co` hacia `$` (`1G:co2<CR>uu` sobre «ab cd», «(z»: Vim [0,0], motor [1,0]).
+
+## Loop 322 · ISSUE · 2026-12-31
+- Qué: como `check_regexp_delim` de Vim, solo una letra no separa el patrón de un `:g`: un dígito o un `_` sí (`:g1ab1d`, `:g_ab_d` borran las «ab»). Como `ex_global`, `:g\/` y `:g\?` toman la última búsqueda (`RE_SEARCH`: `/`, `?`, `*`, `#`, `n`, una dirección con patrón o un `:g`, no un `:s`) y `:g\&` la última sustitución (`RE_SUBST`: un `:s` o un `:g`). Sin ese patrón es un error que corta la macro. El motor guarda los dos aparte de `lastSearch`, que sigue siendo el último patrón usado (`//`).
+- Por qué: el «Siguiente» del Loop 321 (VIM, #207), su primera parte. El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7404`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `:g1ab1d<CR>` sobre «ab», «cd», «ab», «ef» → `"texto": "cd\nef"`, `"cursor": [1, 0]`; `/cd<CR>:1s/ab/Q/<CR>:g\/d<CR>` → `"texto": "Q\nab\nef"`; `:s/ab/X/<CR>:g\/d<CR>` no cambia nada).
+  - La prueba nueva («:g toma un dígito o un _ por separador, y \/, \? y \& reusan…», 35 casos) falla con el `engine.ts` de `dev` (`AssertionError` en `:g1ab1d<CR>`) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4481.
+  - Batería al azar contra Vim (1499 casos de separadores, `\/`, `\?`, `\&`, `\x`, búsquedas y sustituciones previas, macros, `u`, `n`): distintos en dev → rama 567 → 86. Ninguno de los 86 es de esta rama: son `:p` y `:s_a_X_` (con `_` por separador), que el motor no tiene, y el cursor de `u` tras `:t`. Cinco solo coincidían en dev porque los dos daban error.
+  - Puerta: `verificar: ROJO (frontend: tests)`, con `rojo de carga: los 1 pasan aislados (src/screens/Workshops.test.tsx)` y `PUERTA VERDE · sello guardado`. Tras la revisión, `verificar: VERDE (129 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con su propio arnés contra Vim. Un hallazgo arreglado: `n`, `N`, `/<CR>` y `?<CR>` no dejaban su patrón como la última búsqueda (`:s/ab/X/<CR>n:g\/d<CR>`: Vim borra la «ab»). Fuera del diff, ya en dev: `:s` con la bandera `r` y patrón propio usa la última búsqueda, y faltan `:~` y `:sm`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, no al primer intento (lo de `n` salió en la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, testing-strategy (a medias): su lista de bordes y errores ordenó la prueba, lo demás es genérico.
+- Issues: Refs #207
+- PR: #485
+- Siguiente: VIM (#207): `:s` con `_` por separador (`:s_a_X_`: Vim da «Xb») y `:p` (`:g/ab/p` deja el cursor en la última «ab»). Después, `:s///r` con patrón propio, y el cursor de `u` tras `:t` o `:co` hacia `$`.
