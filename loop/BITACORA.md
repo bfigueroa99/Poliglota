@@ -5009,3 +5009,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #487
 - Siguiente: VIM (#207): `:si`, `:sI`, `:sr` y `:sc` como `:s` con esa opción pegada, también con `"` (`:s/a/X/<CR>j:si"c<CR>`: Vim «Xa», «Xa»), y `:~`. Después, `:p` (`:g/ab/p`), `:s///r` con patrón propio y el cursor de `u` tras `:t` o `:co` hacia `$`.
+
+## Loop 325 · ISSUE · 2026-12-31
+- Qué: como `find_ex_command` de Vim, `:s` con una opción pegada repite la última sustitución con esa opción: `:sg`, `:sI`, `:si` (no `:sim`, `:sil` ni `:sig`), `:sr` (no `:sre`) y `:sc` (no `:scs` ni `:scr`), con más opciones, cuenta y un comentario `"` (`:si"c`, `:sI"c|s/b/Y/`). `:~` repite la última sustitución con la última búsqueda, como `:&` con `r`, con rango, opciones, `&`, cuenta y comentario. Entre `i` e `I` manda la última (`:siI` distingue mayúsculas).
+- Por qué: el «Siguiente» del Loop 324 (VIM, #207), su primera parte. El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7407`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `:s/A/X/<CR>j:si"c<CR>` sobre «aA», «aA», «ab» → `"texto": "aX\nXA\nab"`, `"cursor": [1, 0]`; `:s/a/X/<CR>/A<CR>:~<CR>` → `"texto": "XX\naA\nab"`). Los 44 casos de la prueba coinciden con Vim.
+  - La prueba nueva («:sg, :si, :sI, :sr y :sc repiten…») falla con el `engine.ts` de `dev` (`AssertionError` en `:s/A/X/<CR>j:si"c<CR>`) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4484. La primera vuelta falló en `:siI`, y se arregló.
+  - Batería al azar contra Vim (400 casos de nombres con opciones, `:~`, `:&`, rangos, cuentas, `"`, `|`, `u`, `@:`): distintos en dev → rama 92 → 1, que no es de esta rama (`:2sn2`, que en Vim es `:snext`).
+  - Puerta: `verificar: VERDE (282 s)` con `PUERTA VERDE · sello guardado`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con unos 90 casos propios contra Vim y el motor: un hallazgo menor, no arreglado. `:sc|i` en Vim no es `:s` (mira el `i` tras el `|` antes de cortar) y termina en `:insert`, que el motor no tiene; el motor ahora pregunta y sustituye. Queda en el «Siguiente».
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, no al primer intento (`:siI` salió en la prueba); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, cazar-bugs (a medias): su contrato probado con entradas de borde ordenó la batería contra Vim; sembrar sin arreglar no calza con ISSUE. Saltada: tech-debt (el cambio es de una regla, no de código repetido).
+- Issues: Refs #207
+- PR: #488
+- Siguiente: VIM (#207): `:p` (`:g/ab/p` deja el cursor en la última «ab»), `:s///r` con patrón propio y el cursor de `u` tras `:t` o `:co` hacia `$`. Después, `:sc|i` como en Vim (no es `:s`).

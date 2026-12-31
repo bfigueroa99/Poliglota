@@ -6798,7 +6798,9 @@ export class Vim {
         this.fail();
         return;
       }
-      this.runSubstitute(this.lastSub.pattern, this.lastSub.replacement, again[1], [from, to], true);
+      // `:~` es `:s` con la última búsqueda: la `r` va después del `&`, que tiene que ir primero.
+      const options = rest.startsWith('~') ? again[1].replace(/^&?/, (amp) => amp + 'r') : again[1];
+      this.runSubstitute(this.lastSub.pattern, this.lastSub.replacement, options, [from, to], true);
       return;
     }
     // `:g` lee `restRaw` y al comando solo le quita los espacios del principio: si es un `:normal`, los del final
@@ -7244,7 +7246,8 @@ export class Vim {
       this.join(count, true);
       return;
     }
-    const compiled = compilePattern(pat, true, fl.includes('i'));
+    // Entre `i` e `I` manda la última, como en `do_sub` (`:siI` no ignora mayúsculas).
+    const compiled = compilePattern(pat, true, fl.replace(/[^iI]/g, '').endsWith('i'));
     if (!compiled) {
       this.message = `Patrón inválido: ${pat}`;
       this.exFailed = true;
@@ -7688,13 +7691,18 @@ function colAtByte(line: string, bytes: number): number {
 // un comentario (`:s"a"X"` repite la última sustitución). Un `_` y un `&` sí separan.
 const SUB_NAME = String.raw`s(?:u(?:b(?:s(?:t(?:i(?:t(?:u(?:te?)?)?)?)?)?)?)?)?\s*`;
 const EX_SUB = new RegExp(String.raw`^${SUB_NAME}([^a-zA-Z0-9\s"|])(.*)$`, 's');
-// `:s` solo repite la última sustitución, y también sus abreviaturas: `:sub`, `:su 2`, `:substitut`. Como en `do_sub`,
-// un `"` tras las opciones y la cuenta empieza un comentario (`:s"…`, `:s g2"…`), que `splitBar` deja entero.
-// Solo `:s` lleva una opción pegada (`:sg`): `:substituteg` no es un comando.
-const EX_AGAIN =
-  /^(?:s(?=$|\s|g|\d|i$|")|su(?:b(?:s(?:t(?:i(?:t(?:u(?:te?)?)?)?)?)?)?)?(?=$|\s|\d|")|&)\s*(&?[a-zA-Z#]*\s*\d*\s*(?:"[^]*)?)$/;
+// Solo `:s` lleva una opción pegada (`:sg`): `:substituteg` no es un comando. Como en `find_ex_command` de Vim, son `:s`
+// con su opción `:sg`, `:sI`, `:si` (no `:sim`, `:sil` ni `:sig`), `:sr` (no `:sre`) y `:sc` (no `:scs`, `:scr` ni
+// `:scrip…`); `:se`, `:sn`, `:sp` y `:sl` son otros comandos.
+const S_OPTION = String.raw`g|I|i(?![mlg])|r(?!e)|c(?:$|(?![sr])[^](?:$|(?!i)[^](?!p)))`;
+// `:s` solo repite la última sustitución, y también sus abreviaturas: `:sub`, `:su 2`, `:substitut`. `:&` igual, y `:~`
+// con la última búsqueda, como si llevara `r`. Como en `do_sub`, un `"` tras las opciones y la cuenta empieza un
+// comentario (`:s"…`, `:s g2"…`, `:si"…`), que `splitBar` deja entero.
+const EX_AGAIN = new RegExp(
+  String.raw`^(?:s(?=$|\s|\d|"|${S_OPTION})|su(?:b(?:s(?:t(?:i(?:t(?:u(?:te?)?)?)?)?)?)?)?(?=$|\s|\d|")|&|~)\s*(&?[a-zA-Z#]*\s*\d*\s*(?:"[^]*)?)$`,
+);
 /** El nombre de un `:s` que repite, sin patrón nuevo: hasta dónde llega su comentario lo decide `splitBar`. */
-const EX_AGAIN_NAME = /^(?:s(?:u(?:b(?:s(?:t(?:i(?:t(?:u(?:te?)?)?)?)?)?)?)?)?(?![a-zA-Z])|s(?=[gi])|&)/;
+const EX_AGAIN_NAME = new RegExp(String.raw`^(?:s(?:u(?:b(?:s(?:t(?:i(?:t(?:u(?:te?)?)?)?)?)?)?)?)?(?![a-zA-Z])|s(?=${S_OPTION})|&|~)`);
 // Como en la tabla de Vim, `:g[lobal]` lleva `!` y `:v[global]` no (E477), y como en `find_ex_command` el nombre termina
 // en la primera no letra: `:gl` y `:vg` son `:global` y `:vglobal`, `:vlobal` y `:globall` no son comandos y `:g!lobal`
 // es `:g!` con una letra por separador (E146). Como en `do_one_cmd`, los blancos tras el nombre se saltan (`:g /x/d`).
