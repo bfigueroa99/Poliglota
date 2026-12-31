@@ -4993,3 +4993,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #486
 - Siguiente: VIM (#207): `:s"…` y `:s g"…` repiten la última sustitución (el `"` es un comentario), y `:s&|…` con `&` por separador en `splitBar`. Después, `:p` (`:g/ab/p` deja el cursor en la última «ab»), `:s///r` con patrón propio y el cursor de `u` tras `:t` o `:co` hacia `$`.
+
+## Loop 324 · ISSUE · 2026-12-31
+- Qué: como `do_sub` de Vim, en `:s` un `"` después de las opciones y la cuenta empieza un comentario que se queda con el resto de la línea, `|` incluido. `:s"…`, `:s g"…`, `:sub"…`, `:s 2"…` y `:&&"…` repiten la última sustitución, y `:s/a/X/"…` o `:s/a/X/g 2"…` la hacen. Lo que sigue al `"` no corre (`:s/a/X/ "c|s/a/Y/`). En el reemplazo, `"` sigue siendo una letra. `splitBar` toma `&` de separador como el motor: un `|` en su patrón o su reemplazo es una letra más (`:s&a|&Q&`). Solo `:s` lleva una opción pegada: `:substituteg` y `:substitutegi` ya no repiten.
+- Por qué: el «Siguiente» del Loop 323 (VIM, #207), su primera parte. El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7406`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `:s/a/X/<CR>j:s"c<CR>` sobre «aa», «aa», «a|b» → `"texto": "Xa\nXa\na|b"`, `"cursor": [1, 0]`; `jj:s&|&Q&<CR>` → `"texto": "aa\naa\naQb"`). Los 32 casos de la prueba coinciden con Vim.
+  - La prueba nueva («en :s, un " empieza un comentario…») falla con el `engine.ts` de `dev` (`AssertionError` en `:s/a/X/<CR>j:s"c<CR>`) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4483.
+  - Batería al azar contra Vim (600 casos de nombres, separadores, `"`, `|`, opciones, cuentas, rangos, macros, `u`, `@:`): distintos en dev → rama 132 → 5, ninguno nuevo. La primera vuelta dio uno nuevo, `:substituteg"c`, y se arregló junto con `:substitutegi`. Los 5 que quedan son `|` de separador (Vim queda en la línea de comandos) y `:si"`.
+  - Puerta: `verificar: VERDE (171 s)` con `PUERTA VERDE · sello guardado`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con 110 casos propios contra Vim y contra dev: 0 regresiones, 66 arreglados. Un hallazgo menor, ya en dev: `:si"c` no repite (`EX_AGAIN` acepta la `i` pegada solo al final). Fuera del diff, ya en dev: `:sI`, `:sr`, `:sc` (pregunta), `:~"c` y `:sort"c`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, no al primer intento (`:substituteg` salió en la batería); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, idempotency-and-side-effects (nada que cambiar): «¿y si corre dos veces?» se respondió con `@:` y `u` tras un `:s"…`, ya en la prueba. Saltadas: auth-and-authorization (sin cuentas) y teach (sin lección).
+- Issues: Refs #207
+- PR: #487
+- Siguiente: VIM (#207): `:si`, `:sI`, `:sr` y `:sc` como `:s` con esa opción pegada, también con `"` (`:s/a/X/<CR>j:si"c<CR>`: Vim «Xa», «Xa»), y `:~`. Después, `:p` (`:g/ab/p`), `:s///r` con patrón propio y el cursor de `u` tras `:t` o `:co` hacia `$`.
