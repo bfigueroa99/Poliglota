@@ -5035,6 +5035,63 @@ describe('línea de comandos', () => {
     }
   });
 
+  it(':sg, :si, :sI, :sr y :sc repiten con esa opción, también con un comentario, y :~ repite con la última búsqueda (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. Como `find_ex_command` de Vim, `:s` con una opción pegada es `:s` (no `:sim`,
+    // `:sil`, `:sig`, `:sre`, `:scs` ni `:scr`, que son otros comandos), y como `do_sub`, un `"` tras las opciones empieza
+    // un comentario. `:~` es `:&` con la última búsqueda en vez del último patrón de `:s`: el de `/`, o el de un `:g`.
+    const text = 'aA\naA\nab';
+    const cases: [string, string, Pos][] = [
+      [':s/A/X/<CR>j:si<CR>', 'aX\nXA\nab', [1, 0]],
+      [':s/A/X/<CR>j:si"c<CR>', 'aX\nXA\nab', [1, 0]],
+      [':s/A/X/<CR>j:sig<CR>', 'aX\naA\nab', [1, 0]],
+      [':s/A/X/<CR>j:sil<CR>', 'aX\naA\nab', [1, 0]],
+      [':s/A/X/<CR>j:sI<CR>', 'aX\naX\nab', [1, 0]],
+      [':s/A/X/<CR>j:sI"c|s/b/Y/<CR>', 'aX\naX\nab', [1, 0]],
+      [':s/a/X/<CR>/A<CR>:sr<CR>', 'XX\naA\nab', [0, 0]],
+      [':s/a/X/<CR>/A<CR>:sr"c<CR>', 'XX\naA\nab', [0, 0]],
+      [':s/a/X/<CR>/A<CR>:sre<CR>', 'XA\naA\nab', [0, 1]],
+      [':s/a/X/<CR>j:sc<CR>y', 'XA\nXA\nab', [1, 0]],
+      [':s/a/X/<CR>j:sc<CR>n', 'XA\naA\nab', [1, 0]],
+      [':s/a/X/<CR>j:sc"c<CR>y', 'XA\nXA\nab', [1, 0]],
+      [':s/A/X/<CR>j:sin<CR>', 'aX\naA\nab', [1, 0]],
+      [':s/A/X/<CR>j:sie<CR>', 'aX\nXA\nab', [1, 0]],
+      [':s/A/X/<CR>j:sig2<CR>', 'aX\naA\nab', [1, 0]],
+      [':s/A/X/<CR>j:si 2<CR>', 'aX\nXA\nXb', [2, 0]],
+      [':s/A/X/<CR>j:sir<CR>', 'aX\nXA\nab', [1, 0]],
+      [':s/a/X/<CR>/A<CR>:sri<CR>', 'XX\naA\nab', [0, 0]],
+      [':s/a/X/<CR>/A<CR>:srg<CR>', 'XX\naA\nab', [0, 0]],
+      [':s/A/X/<CR>j:sIr<CR>', 'aX\naX\nab', [1, 0]],
+      [':s/A/X/<CR>j:sIg<CR>', 'aX\naX\nab', [1, 0]],
+      [':s/A/X/<CR>j:siI<CR>', 'aX\naX\nab', [1, 0]],
+      [':s/a/X/<CR>j:sic<CR>y', 'XA\nXA\nab', [1, 0]],
+      [':s/a/X/<CR>/A<CR>:~<CR>', 'XX\naA\nab', [0, 0]],
+      [':s/a/X/<CR>j/b<CR>:~<CR>', 'XA\naA\naX', [2, 0]],
+      [':s/a/X/g<CR>j/A<CR>:~&<CR>', 'XA\naX\nab', [1, 0]],
+      [':s/a/X/<CR>j/A<CR>:~g<CR>', 'XA\naX\nab', [1, 0]],
+      [':s/a/X/<CR>/A<CR>:~"c|s/a/Y/<CR>', 'XX\naA\nab', [0, 0]],
+      [':s/a/X/<CR>/A<CR>:~|s/a/Y/<CR>', 'XX\naA\nab', [0, 0]],
+      [':s/a/X/<CR>/A<CR>:2~<CR>', 'XA\naX\nab', [1, 0]],
+      [':s/a/X/<CR>/A<CR>:~ 2<CR>', 'XX\naX\nab', [1, 0]],
+      [':~<CR>', 'aA\naA\nab', [0, 0]],
+      [':s/a/X/<CR>/A<CR>:~<CR>j:s<CR>', 'XX\naX\nab', [1, 0]],
+      [':s/a/X/<CR>/A<CR>:~<CR>u', 'XA\naA\nab', [0, 0]],
+      [':s/a/X/<CR>/A<CR>:~<CR>j@:', 'XX\naX\nab', [1, 0]],
+      [':s/a/X/<CR>/A<CR>:~x<CR>', 'XA\naA\nab', [0, 1]],
+      [':s/a/X/<CR>j:sg"c<CR>', 'XA\nXA\nab', [1, 0]],
+      [':s/A/X/<CR>j:sp<CR>', 'aX\naA\nab', [1, 0]],
+      [':s/a/X/<CR>j:scs<CR>', 'XA\naA\nab', [1, 0]],
+      [':s/a/X/<CR>j:scr<CR>', 'XA\naA\nab', [1, 0]],
+      [':s/A/X/<CR>j:sim<CR>', 'aX\naA\nab', [1, 0]],
+      [':s/a/X/<CR>/A<CR>:%~<CR>', 'XX\naX\nab', [1, 0]],
+      [':g/a/~<CR>', 'aA\naA\nab', [0, 0]],
+      [':s/a/X/<CR>/A<CR>:g/a/~<CR>', 'XA\nXA\nXb', [2, 0]],
+    ];
+    for (const [keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, want, cursor, 'normal']);
+    }
+  });
+
   it('@ con un registro que nunca se puso falla y corta lo que sigue; @: repite la línea que corresponde (#207)', () => {
     // Lo esperado sale de `loop.py vim`. `do_execreg` de Vim falla sin mensaje con un registro sin poner (no con uno
     // vacío por `qaq`, ni con `"_`). La línea de `:` que escribió el jugador pasa a ser la de `@:` cuando otra línea de
