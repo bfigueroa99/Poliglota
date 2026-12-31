@@ -2049,6 +2049,8 @@ export class Vim {
           return null;
         }
         const ahead = motion === 'n' ? this.lastSearch.forward : !this.lastSearch.forward;
+        // Repetir la búsqueda deja su patrón como el de la última búsqueda (`RE_SEARCH`), también si era el de un `:s`.
+        this.searchPattern = this.lastSearch.pattern;
         this.searchWrapped = false;
         const to = this.repeatSearch(ahead, n);
         // Con un desplazamiento que topa con el borde del texto se quedaría en el lugar: `nv_next` busca una más allá,
@@ -2190,7 +2192,10 @@ export class Vim {
     const forward = kind === '/';
     this.searchTail = null;
     if (body === '') {
-      if (this.lastSearch) this.lastSearch = { ...this.lastSearch, forward };
+      if (this.lastSearch) {
+        this.lastSearch = { ...this.lastSearch, forward };
+        this.searchPattern = this.lastSearch.pattern;
+      }
       return this.lastSearch !== null;
     }
     const read = readPattern(body, 0, kind);

@@ -4912,6 +4912,11 @@ describe('línea de comandos', () => {
       ['/ef<CR>:s//Z/<CR>:g\\&d<CR>', 'ab\ncd\nab\nZ', [3, 0]],
       [':g/cd/<CR>:g\\&d<CR>', 'ab\nab\nef', [1, 0]],
       [':s/ab/X/<CR>:&&<CR>:g\\&d<CR>', 'X\ncd\nef', [2, 0]],
+      // `n`, `N`, `/<CR>` y `?<CR>` repiten el último patrón usado y lo dejan como el de la última búsqueda.
+      [':s/ab/X/<CR>n:g\\/d<CR>', 'X\ncd\nef', [2, 0]],
+      [':s/ab/X/<CR>N:g\\/d<CR>', 'X\ncd\nef', [2, 0]],
+      [':s/ab/X/<CR>/<CR>:g\\/d<CR>', 'X\ncd\nef', [2, 0]],
+      [':s/ab/X/<CR>?<CR>:g\\?d<CR>', 'X\ncd\nef', [2, 0]],
       // Sin la búsqueda o la sustitución que piden, nada cambia: `:s` no pone la búsqueda, ni `/` la sustitución.
       [':s/ab/X/<CR>:g\\/d<CR>', 'X\ncd\nab\nef', [0, 0]],
       ['/cd<CR>:g\\&d<CR>', text, [1, 0]],
@@ -4921,6 +4926,9 @@ describe('línea de comandos', () => {
       const v = run(text, keys);
       expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, want, cursor, 'normal']);
     }
+    const five = 'ab\ncd\nab\nef\ncd';
+    expect(run(five, '/ab<CR>:s/cd/X/<CR>n:g\\/d<CR>').text).toBe('ab\nab\nef');
+    expect(run(five, ':s/ab/X/<CR>3n:g\\/d<CR>').text).toBe('X\ncd\nef\ncd');
     // Un error corta la macro: la `j` del final no corre.
     for (const keys of ['qa:g\\/d<CR>jq@a', 'qa:g!\\&d<CR>jq@a', 'qa:g\\xd<CR>jq@a', 'qa:ga1d<CR>jq@a']) {
       expect([keys, run(text, keys).text, run(text, keys).cursor]).toEqual([keys, text, [1, 0]]);
