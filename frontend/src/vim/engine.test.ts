@@ -4987,6 +4987,54 @@ describe('línea de comandos', () => {
     }
   });
 
+  it('en :s, un " empieza un comentario que llega hasta el final, también el |, y & separa como cualquier otro (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. Como `do_sub` de Vim, después de las opciones y la cuenta un `"` es un comentario:
+    // `:s"…` repite la última sustitución y `:s/a/X/"…` la hace, y lo que sigue al `"` no corre, ni tras un `|`. Dentro del
+    // reemplazo, `"` es una letra más. Un `&` pegado al nombre es el separador: un `|` en su patrón es una letra más.
+    const text = 'aa\naa\na|b';
+    const cases: [string, string, Pos][] = [
+      [':s/a/X/<CR>j:s"c<CR>', 'Xa\nXa\na|b', [1, 0]],
+      [':s/a/X/<CR>j:s g"c<CR>', 'Xa\nXX\na|b', [1, 0]],
+      [':s/a/X/<CR>j:sub"c<CR>', 'Xa\nXa\na|b', [1, 0]],
+      [':s/a/X/<CR>j:s 2"c<CR>', 'Xa\nXa\nX|b', [2, 0]],
+      [':s/a/X/<CR>j:&&"c<CR>', 'Xa\nXa\na|b', [1, 0]],
+      [':s/a/X/<CR>j:s"|s/a/Y/<CR>', 'Xa\nXa\na|b', [1, 0]],
+      [':s/a/X/<CR>:s g"c|s/a/Z/<CR>', 'XX\naa\na|b', [0, 0]],
+      [':s/a/X/<CR>:sg2"c<CR>', 'XX\nXX\na|b', [1, 0]],
+      [':s/a/X/<CR>j:s"c<CR>u', 'Xa\naa\na|b', [1, 0]],
+      [':s/a/X/<CR>j:s"c<CR>@:', 'Xa\nXX\na|b', [1, 0]],
+      [':s/a/X/<CR>:s"x<CR>:s<CR>', 'XX\naa\na|b', [0, 0]],
+      [':s/a/X/"c<CR>', 'Xa\naa\na|b', [0, 0]],
+      [':s/a/X/g"c<CR>', 'XX\naa\na|b', [0, 0]],
+      [':s/a/X/ "c|s/a/Y/<CR>', 'Xa\naa\na|b', [0, 0]],
+      [':s/a/X/g 2"c<CR>', 'XX\nXX\na|b', [1, 0]],
+      [':s/a/X/&"<CR>', 'Xa\naa\na|b', [0, 0]],
+      [':g/a/s/a/X/"c<CR>', 'Xa\nXa\nX|b', [2, 0]],
+      [':s/a/X/|s/a/Y/"c<CR>', 'XY\naa\na|b', [0, 0]],
+      [':s/a/X/g "c<CR>j:&&<CR>', 'XX\nXX\na|b', [1, 0]],
+      // En el reemplazo, `"` es una letra más; tras las opciones, otra cosa que no sea `"` ni `|` es un error.
+      [':s/a/X"c<CR>', 'X"ca\naa\na|b', [0, 0]],
+      [':s/a/X/<CR>:s g x<CR>', 'Xa\naa\na|b', [0, 0]],
+      // Solo `:s` lleva una opción pegada: `:substituteg` no es un comando.
+      [':s/a/X/<CR>G:substituteg"c<CR>', 'Xa\naa\na|b', [2, 0]],
+      [':s/a/X/<CR>G:substitutegi<CR>', 'Xa\naa\na|b', [2, 0]],
+      // `&` por separador: el `|` de su patrón o su reemplazo no corta la línea.
+      ['jj:s&a|&Q&<CR>', 'aa\naa\nQb', [2, 0]],
+      ['jj:s&|&Q&<CR>', 'aa\naa\naQb', [2, 0]],
+      [':s&a|b&X&<CR>', text, [0, 0]],
+      [':s&a&X&|s/a/Y/<CR>', 'XY\naa\na|b', [0, 0]],
+      ['jj:s&|s/b/Y/<CR>', text, [2, 0]],
+      [':s/a/X/<CR>jj:s&&|Q&<CR>', 'Xa\naa\n|Q|b', [2, 0]],
+      ['jj:s &|&Q&<CR>', 'aa\naa\naQb', [2, 0]],
+      ['jj:su&|&Q&"c|s/b/Y/<CR>', 'aa\naa\naQb', [2, 0]],
+      ['qa:s&|&Q&<CR>jq@a', text, [1, 0]],
+    ];
+    for (const [keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, want, cursor, 'normal']);
+    }
+  });
+
   it('@ con un registro que nunca se puso falla y corta lo que sigue; @: repite la línea que corresponde (#207)', () => {
     // Lo esperado sale de `loop.py vim`. `do_execreg` de Vim falla sin mensaje con un registro sin poner (no con uno
     // vacío por `qaq`, ni con `"_`). La línea de `:` que escribió el jugador pasa a ser la de `@:` cuando otra línea de

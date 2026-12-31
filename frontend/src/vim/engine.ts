@@ -7202,7 +7202,8 @@ export class Vim {
 
   /** `:s` con el patrón y el reemplazo ya resueltos: las opciones (`&` primero conserva las de antes) y la cuenta. */
   private runSubstitute(pattern: string, replacement: string, options: string, [from, to]: [number, number], again = false): void {
-    const opt = /^\s*(&?)([cegiInpr#l]*)\s*(\d*)\s*$/.exec(options);
+    // Como `do_sub` de Vim, un `"` tras las opciones y la cuenta es un comentario.
+    const opt = /^\s*(&?)([cegiInpr#l]*)\s*(\d*)\s*(?:"[^]*)?$/.exec(options);
     if (!opt || opt[3] === '0') {
       this.message = opt ? 'La cuenta tiene que ser mayor que cero' : `Opciones que «:s» no conoce: ${options.trim()}`;
       this.exFailed = true;
@@ -7684,12 +7685,16 @@ function colAtByte(line: string, bytes: number): number {
 // Los comandos de `:` que llevan rango, como los reconoce `exRange`. Un registro pegado con `<C-r>` puede traer `\r`.
 // Como `do_sub` de Vim, `:s[ubstitute]` se abrevia hasta `:s`, los blancos tras el nombre se saltan (`:s /a/X/`) y no
 // separan un blanco, una letra (`check_regexp_delim`, E146), un dígito, `|` ni `"`: un dígito es la cuenta y `"` empieza
-// un comentario (en Vim, `:s"a"X"` repite la última sustitución; el motor todavía no lo lee así). Un `_` sí separa.
+// un comentario (`:s"a"X"` repite la última sustitución). Un `_` y un `&` sí separan.
 const SUB_NAME = String.raw`s(?:u(?:b(?:s(?:t(?:i(?:t(?:u(?:te?)?)?)?)?)?)?)?)?\s*`;
 const EX_SUB = new RegExp(String.raw`^${SUB_NAME}([^a-zA-Z0-9\s"|])(.*)$`, 's');
-// `:s` solo repite la última sustitución, y también sus abreviaturas: `:sub`, `:su 2`, `:substitut`.
+// `:s` solo repite la última sustitución, y también sus abreviaturas: `:sub`, `:su 2`, `:substitut`. Como en `do_sub`,
+// un `"` tras las opciones y la cuenta empieza un comentario (`:s"…`, `:s g2"…`), que `splitBar` deja entero.
+// Solo `:s` lleva una opción pegada (`:sg`): `:substituteg` no es un comando.
 const EX_AGAIN =
-  /^(?:s(?:ubstitute)?(?=$|\s|g|\d|i$)|su(?:b(?:s(?:t(?:i(?:t(?:u(?:te?)?)?)?)?)?)?)?(?=$|\s|\d)|&)\s*(&?[a-zA-Z#]*\s*\d*)$/;
+  /^(?:s(?=$|\s|g|\d|i$|")|su(?:b(?:s(?:t(?:i(?:t(?:u(?:te?)?)?)?)?)?)?)?(?=$|\s|\d|")|&)\s*(&?[a-zA-Z#]*\s*\d*\s*(?:"[^]*)?)$/;
+/** El nombre de un `:s` que repite, sin patrón nuevo: hasta dónde llega su comentario lo decide `splitBar`. */
+const EX_AGAIN_NAME = /^(?:s(?:u(?:b(?:s(?:t(?:i(?:t(?:u(?:te?)?)?)?)?)?)?)?)?(?![a-zA-Z])|s(?=[gi])|&)/;
 // Como en la tabla de Vim, `:g[lobal]` lleva `!` y `:v[global]` no (E477), y como en `find_ex_command` el nombre termina
 // en la primera no letra: `:gl` y `:vg` son `:global` y `:vglobal`, `:vlobal` y `:globall` no son comandos y `:g!lobal`
 // es `:g!` con una letra por separador (E146). Como en `do_one_cmd`, los blancos tras el nombre se saltan (`:g /x/d`).
@@ -7839,20 +7844,23 @@ function changeCase(kind: string, s: string): string {
 
 /**
  * Parte una línea de `:` en su primer comando y lo que sigue al `|`. `:g` y `:normal` se quedan con todo; en `:s`, el del
- * patrón o el reemplazo es una letra más, y en los otros `\\|` es una barra.
+ * patrón o el reemplazo es una letra más, y en los otros `\\|` es una barra. En `:s`, un `"` después del reemplazo (o
+ * del nombre, si repite) empieza un comentario que se queda con el resto, `|` incluido, como en `do_sub` de Vim.
  */
 function splitBar(line: string): [string, string | null] {
   const start = /^(?:'.|[\s%.$+\-,;\d]|\/(?:\\.|[^\\/])*(?:\/|$)|\?(?:\\.|[^\\?])*(?:\?|$))*/.exec(line)![0].length;
   const rest = line.slice(start);
   if (EX_WHOLE_LINE.test(rest)) return [line, null];
   let i = start;
-  const sub = new RegExp(String.raw`^${SUB_NAME}([^a-zA-Z0-9\s"&|])`).exec(rest);
+  const sub = new RegExp(String.raw`^${SUB_NAME}([^a-zA-Z0-9\s"|])`).exec(rest);
   if (sub) {
     i = readPattern(line, i + sub[0].length, sub[1]).next;
     i = Math.min(line.length, skipEscaped(line, i, sub[1]) + 1);
   }
+  const comment = sub !== null || EX_AGAIN_NAME.test(rest);
   let command = line.slice(0, i);
   for (; i < line.length; i++) {
+    if (comment && line[i] === '"') return [line, null];
     if (line[i] === '|' && line[i - 1] !== '\\') return [command, line.slice(i + 1)];
     if (line[i] === '|') command = command.slice(0, -1);
     command += line[i];
