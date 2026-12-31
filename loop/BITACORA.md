@@ -4977,3 +4977,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #485
 - Siguiente: VIM (#207): `:s` con `_` por separador (`:s_a_X_`: Vim da «Xb») y `:p` (`:g/ab/p` deja el cursor en la última «ab»). Después, `:s///r` con patrón propio, y el cursor de `u` tras `:t` o `:co` hacia `$`.
+
+## Loop 323 · ISSUE · 2026-12-31
+- Qué: como `do_sub` de Vim, un `_` separa el patrón de un `:s` (`:s_a_X_` da «Xb»), y no lo separan una letra, un dígito (la cuenta), `|` ni `"`. `:s[ubstitute]` se abrevia hasta `:s`, también para repetir (`:su_a_X_`, `:sub`, `:su 2`), y los blancos tras el nombre se saltan (`:s /a/Z/`, `:s &` con `&` por separador). `splitBar` reconoce las mismas formas: un `|` dentro de su patrón o su reemplazo es una letra más (`:%s_|_-_g`). `:s"a"X"` ya no sustituye con `"` por separador.
+- Por qué: el «Siguiente» del Loop 322 (VIM, #207), su primera parte. El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7405`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `:s_a_X_<CR>` sobre «ab», «cd», «ab» → `"texto": "Xb\ncd\nab"`, `"cursor": [0, 0]`; `:s/b/Q/g<CR>j:sub<CR>` sobre tres «ab» → `"texto": "aQ\naQ\nab"`). Los 31 casos de la prueba coinciden con Vim.
+  - La prueba nueva («:s toma un _ por separador, se abrevia como en Vim…») falla con el `engine.ts` de `dev` (`AssertionError` en `:s_a_X_<CR>`) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4482.
+  - Batería al azar contra Vim (437 casos comparables de nombres, abreviaturas, blancos, separadores, banderas, cuentas, rangos, macros, `u`, `g&`, `:&&`, `@:`): distintos en dev → rama 114 → 11. Ninguno de los 11 es de esta rama: un `\_` en el patrón (inválido en Vim) seguido de `g&` falla igual con `/` por separador, y `:s"…` y `:sub"…`, que en Vim repiten la última sustitución.
+  - Puerta: `verificar: VERDE (136 s)` con `PUERTA VERDE · sello guardado`. Tras la revisión, `verificar: VERDE (133 s)`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con su propio arnés contra Vim (101 casos). Un hallazgo que bloqueaba, arreglado: `splitBar` seguía con el nombre y los separadores viejos y cortaba en el `|` del patrón (`:s_a|b_X_`). Dos menores, arreglados: el comentario de `:s"a"X"` decía que no cambia nada, y dos casos de la prueba pasaban sin el cambio. Fuera del diff, ya en dev: `:s"…` no repite, `:s&…` (con `&` pegado) no usa `&` de separador en `splitBar`, y `:s\/Z/` y `:s\&Z&` siguen mal.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, no al primer intento (lo de `splitBar` salió en la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, error-handling (a medias): comprobó que ningún separador rechazado falla en silencio, lo demás no aplica. Saltadas: make-interfaces-feel-better y accessibility-engineering (sin pantalla).
+- Issues: Refs #207
+- PR: #486
+- Siguiente: VIM (#207): `:s"…` y `:s g"…` repiten la última sustitución (el `"` es un comentario), y `:s&|…` con `&` por separador en `splitBar`. Después, `:p` (`:g/ab/p` deja el cursor en la última «ab»), `:s///r` con patrón propio y el cursor de `u` tras `:t` o `:co` hacia `$`.

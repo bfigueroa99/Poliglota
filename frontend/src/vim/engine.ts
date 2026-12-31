@@ -7682,8 +7682,14 @@ function colAtByte(line: string, bytes: number): number {
 }
 
 // Los comandos de `:` que llevan rango, como los reconoce `exRange`. Un registro pegado con `<C-r>` puede traer `\r`.
-const EX_SUB = /^s(?:ubstitute)?([^\w\s])(.*)$/s;
-const EX_AGAIN = /^(?:s(?:ubstitute)?(?=$|\s|g|\d|i$)|&)\s*(&?[a-zA-Z#]*\s*\d*)$/;
+// Como `do_sub` de Vim, `:s[ubstitute]` se abrevia hasta `:s`, los blancos tras el nombre se saltan (`:s /a/X/`) y no
+// separan un blanco, una letra (`check_regexp_delim`, E146), un dígito, `|` ni `"`: un dígito es la cuenta y `"` empieza
+// un comentario (en Vim, `:s"a"X"` repite la última sustitución; el motor todavía no lo lee así). Un `_` sí separa.
+const SUB_NAME = String.raw`s(?:u(?:b(?:s(?:t(?:i(?:t(?:u(?:te?)?)?)?)?)?)?)?)?\s*`;
+const EX_SUB = new RegExp(String.raw`^${SUB_NAME}([^a-zA-Z0-9\s"|])(.*)$`, 's');
+// `:s` solo repite la última sustitución, y también sus abreviaturas: `:sub`, `:su 2`, `:substitut`.
+const EX_AGAIN =
+  /^(?:s(?:ubstitute)?(?=$|\s|g|\d|i$)|su(?:b(?:s(?:t(?:i(?:t(?:u(?:te?)?)?)?)?)?)?)?(?=$|\s|\d)|&)\s*(&?[a-zA-Z#]*\s*\d*)$/;
 // Como en la tabla de Vim, `:g[lobal]` lleva `!` y `:v[global]` no (E477), y como en `find_ex_command` el nombre termina
 // en la primera no letra: `:gl` y `:vg` son `:global` y `:vglobal`, `:vlobal` y `:globall` no son comandos y `:g!lobal`
 // es `:g!` con una letra por separador (E146). Como en `do_one_cmd`, los blancos tras el nombre se saltan (`:g /x/d`).
@@ -7840,7 +7846,7 @@ function splitBar(line: string): [string, string | null] {
   const rest = line.slice(start);
   if (EX_WHOLE_LINE.test(rest)) return [line, null];
   let i = start;
-  const sub = /^s(?:ubstitute)?([^\w\s&|])/.exec(rest);
+  const sub = new RegExp(String.raw`^${SUB_NAME}([^a-zA-Z0-9\s"&|])`).exec(rest);
   if (sub) {
     i = readPattern(line, i + sub[0].length, sub[1]).next;
     i = Math.min(line.length, skipEscaped(line, i, sub[1]) + 1);
