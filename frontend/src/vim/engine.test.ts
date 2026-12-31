@@ -4881,6 +4881,60 @@ describe('línea de comandos', () => {
     expect(run(five, 'qa:g!lobal/ab/d<CR>jjq@a').cursor).toEqual([2, 0]);
   });
 
+  it(':g toma un dígito o un _ por separador, y \\/, \\? y \\& reusan la última búsqueda o la última sustitución (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. Como `check_regexp_delim` de Vim, solo una letra no separa el patrón (E146): un
+    // dígito o un `_` sí (`:g1ab1d`). Como `ex_global`, `\/` y `\?` toman el patrón de la última búsqueda (`RE_SEARCH`:
+    // `/`, `?`, `*`, una dirección con patrón o un `:g`, no un `:s`), y `\&` el de la última sustitución (`RE_SUBST`: un
+    // `:s` o un `:g`). Sin ese patrón es un error que corta la macro (E35 y E33). Otra letra tras la `\` sigue siendo E10.
+    const text = 'ab\ncd\nab\nef';
+    const cases: [string, string, Pos][] = [
+      [':g1ab1d<CR>', 'cd\nef', [1, 0]],
+      [':g_ab_d<CR>', 'cd\nef', [1, 0]],
+      [':g9ab9d<CR>u', text, [0, 0]],
+      [':g_ab_s/b/X/<CR>', 'aX\ncd\naX\nef', [2, 0]],
+      [':g7ab7norm x<CR>', 'b\ncd\nb\nef', [2, 0]],
+      [':v1ab1d<CR>', 'ab\nab', [1, 0]],
+      [':3,4gl1ab1d<CR>', 'ab\ncd\nef', [2, 0]],
+      ['/cd<CR>:g\\/d<CR>', 'ab\nab\nef', [1, 0]],
+      ['/cd<CR>:g\\?d<CR>', 'ab\nab\nef', [1, 0]],
+      ['/cd<CR>:v\\/d<CR>', 'cd', [0, 0]],
+      ['/cd<CR>:g! \\/d<CR>', 'cd', [0, 0]],
+      ['/ab<CR>:g\\/s/b/Y/<CR>', 'aY\ncd\naY\nef', [2, 0]],
+      ['/ab<CR>:g\\/s//Y/<CR>', 'Y\ncd\nY\nef', [2, 0]],
+      ['/ab<CR>:g\\/norm x<CR>', 'b\ncd\nb\nef', [2, 0]],
+      ['*:g\\/d<CR>', 'cd\nef', [1, 0]],
+      [':g/cd/<CR>:g\\/d<CR>', 'ab\nab\nef', [1, 0]],
+      [':g/ab/g\\/s/b/Y/<CR>', 'aY\ncd\naY\nef', [2, 0]],
+      ['/cd<CR>:1s/ab/Q/<CR>:g\\/d<CR>', 'Q\nab\nef', [1, 0]],
+      ['/cd<CR>:2s/cd/Q/<CR>:g\\/d<CR>', 'ab\nQ\nab\nef', [1, 0]],
+      [':s/ab/X/<CR>/ef<CR>:g\\/d<CR>', 'X\ncd\nab', [2, 0]],
+      [':s/ab/X/<CR>/ef<CR>:g\\&d<CR>', 'X\ncd\nef', [2, 0]],
+      ['/ef<CR>:s//Z/<CR>:g\\&d<CR>', 'ab\ncd\nab\nZ', [3, 0]],
+      [':g/cd/<CR>:g\\&d<CR>', 'ab\nab\nef', [1, 0]],
+      [':s/ab/X/<CR>:&&<CR>:g\\&d<CR>', 'X\ncd\nef', [2, 0]],
+      // `n`, `N`, `/<CR>` y `?<CR>` repiten el último patrón usado y lo dejan como el de la última búsqueda.
+      [':s/ab/X/<CR>n:g\\/d<CR>', 'X\ncd\nef', [2, 0]],
+      [':s/ab/X/<CR>N:g\\/d<CR>', 'X\ncd\nef', [2, 0]],
+      [':s/ab/X/<CR>/<CR>:g\\/d<CR>', 'X\ncd\nef', [2, 0]],
+      [':s/ab/X/<CR>?<CR>:g\\?d<CR>', 'X\ncd\nef', [2, 0]],
+      // Sin la búsqueda o la sustitución que piden, nada cambia: `:s` no pone la búsqueda, ni `/` la sustitución.
+      [':s/ab/X/<CR>:g\\/d<CR>', 'X\ncd\nab\nef', [0, 0]],
+      ['/cd<CR>:g\\&d<CR>', text, [1, 0]],
+      ['j*:g\\&d<CR>', text, [1, 0]],
+    ];
+    for (const [keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, want, cursor, 'normal']);
+    }
+    const five = 'ab\ncd\nab\nef\ncd';
+    expect(run(five, '/ab<CR>:s/cd/X/<CR>n:g\\/d<CR>').text).toBe('ab\nab\nef');
+    expect(run(five, ':s/ab/X/<CR>3n:g\\/d<CR>').text).toBe('X\ncd\nef\ncd');
+    // Un error corta la macro: la `j` del final no corre.
+    for (const keys of ['qa:g\\/d<CR>jq@a', 'qa:g!\\&d<CR>jq@a', 'qa:g\\xd<CR>jq@a', 'qa:ga1d<CR>jq@a']) {
+      expect([keys, run(text, keys).text, run(text, keys).cursor]).toEqual([keys, text, [1, 0]]);
+    }
+  });
+
   it('@ con un registro que nunca se puso falla y corta lo que sigue; @: repite la línea que corresponde (#207)', () => {
     // Lo esperado sale de `loop.py vim`. `do_execreg` de Vim falla sin mensaje con un registro sin poner (no con uno
     // vacío por `qaq`, ni con `"_`). La línea de `:` que escribió el jugador pasa a ser la de `@:` cuando otra línea de
