@@ -5025,3 +5025,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #488
 - Siguiente: VIM (#207): `:p` (`:g/ab/p` deja el cursor en la última «ab»), `:s///r` con patrón propio y el cursor de `u` tras `:t` o `:co` hacia `$`. Después, `:sc|i` como en Vim (no es `:s`).
+
+## Loop 326 · ISSUE · 2027-01-01
+- Qué: como `ex_print` de Vim, `:p[rint]`, `:P[rint]`, `:nu[mber]`, `:#` y `:l[ist]` dejan el cursor en el primer no blanco de la última línea del rango, o de las `cuenta` líneas desde ella (recortadas al final), con las opciones `l`, `#` y `p`, sin cambiar el texto ni guardar un paso de deshacer, y fijan la marca de salto (no dentro de un `:g`). `:g/ab/p` deja el cursor en la última «ab». Un `"` tras ellos es un comentario que se queda con el `|`, un nombre con mayúscula sigue con cifras (`:P2` es `:P`, `:1,2Pri2` muestra 1,2), `:#!` es un comentario, no admiten `!` y `:n` sigue sin ser `:number`.
+- Por qué: el «Siguiente» del Loop 325 (VIM, #207), su primera parte (`:p`). El parte daba ISSUE por #207.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7408`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `:g/ab/p<CR>` sobre «  ab», «xab», «\tab c», «d» → `"cursor": [2, 1]`; `:1,2Pri2<CR>` → `"cursor": [1, 0]`; `:1p<CR>''` desde [4, 0] → `"cursor": [4, 0]`). Los casos de la prueba coinciden con Vim.
+  - La prueba nueva («:p, :P, :nu, :# y :l dejan el cursor…») falla con el `engine.ts` de `dev` (`AssertionError` en `:g/ab/p<CR>`) y pasa con el cambio; sus casos de la marca de salto fallan con el primer commit de la rama y pasan con el segundo. `npx vitest run src/vim/`: pasan 4485.
+  - Batería al azar contra Vim: 300 casos (nombres, rangos, cuentas, opciones, `!`, `"`, `|`, `:g`, `:v`, `u`) → 6 distintos (comentario con `|` y `:Pri2`), arreglados → 0; otros 400 (con `@:`, emojis, `P2`, `Pr3`) → 1 (`:#!`), arreglado → 0.
+  - Puerta: `verificar: VERDE (159 s)` con `PUERTA VERDE · sello guardado`, en los dos commits. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con unos 150 casos propios contra Vim y el motor: un hallazgo (no fijaban la marca de salto: `:1p<CR>''` volvía a [0, 2] y no a [4, 0]), arreglado con su prueba. Uno menor sin arreglar: `:1p\|s/^/X/` en Vim muestra la línea 1 y el motor lo toma como sobrante.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, no al primer intento (la batería sacó el comentario con `|` y `:Pri2`); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, ux-copy (nada que cambiar): los mensajes de error reusan los del motor. Saltadas: accessibility (sin pantalla ni teclado nuevo), product-lens (no cambia qué enseña una lección).
+- Issues: Refs #207
+- PR: #489
+- Siguiente: VIM (#207): `:s///r` con patrón propio y el cursor de `u` tras `:t` o `:co` hacia `$`. Después, `:sc|i` como en Vim (no es `:s`) y `:p\|…` (la barra escapada tras `:p`).

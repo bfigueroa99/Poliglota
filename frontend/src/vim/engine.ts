@@ -7108,6 +7108,22 @@ export class Vim {
         this.setCursor([end, this.fnb(end)]);
         return;
       }
+      case 'p': {
+        // Como `ex_print` de Vim: una cuenta son las líneas desde la última del rango (recortadas al final), después
+        // las opciones `l`, `#` y `p`, que solo cambian cómo se muestra. El cursor va al primer no blanco de la última
+        // línea mostrada (`beginline`), que fija también la columna deseada; el texto no cambia ni hay paso de deshacer.
+        if (cmd.bang) return;
+        const f = /^(\d*)\s*[l#p]*\s*(?:".*)?$/.exec(arg);
+        if (!f) return bad(`Sobra algo al final del comando: ${arg}`);
+        if (f[1] !== '') {
+          if (Number(f[1]) === 0) return bad('Hace falta una cuenta mayor que cero');
+          to = Math.min(this.last, to + Number(f[1]) - 1);
+        }
+        // `ex_print` fija la marca de salto antes de mover (`''` vuelve), salvo dentro de un `:g`.
+        this.setJump();
+        this.setCursor([to, this.fnb(to)]);
+        return;
+      }
       case 'm':
       case 't': {
         const [row, next] = this.parseAddress(arg, 0);
@@ -7597,7 +7613,7 @@ export class Vim {
 
 /** Un comando de líneas enteras, ya reconocido por cualquiera de sus formas cortas. */
 interface LineCommand {
-  name: 'd' | 'y' | 'm' | 't' | 'j' | 'pu' | 'k';
+  name: 'd' | 'y' | 'm' | 't' | 'j' | 'pu' | 'k' | 'p';
   bang: boolean;
   arg: string;
 }
@@ -7612,6 +7628,11 @@ const LINE_COMMANDS: [string, number, LineCommand['name']][] = [
   ['join', 1, 'j'],
   ['put', 2, 'pu'],
   ['mark', 2, 'k'],
+  // `:p`, `:P`, `:nu`, `:#` y `:l` muestran líneas, y el editor no tiene dónde: queda lo que hacen con el cursor.
+  ['print', 1, 'p'],
+  ['Print', 1, 'p'],
+  ['number', 2, 'p'],
+  ['list', 1, 'p'],
 ];
 
 function indentedLike(val: Register, model: string): Register {
@@ -7746,7 +7767,14 @@ function parseLineCommand(text: string): LineCommand | null {
   // `:ka` es `:k a`: la marca va pegada.
   const k = /^k\s*([a-zA-Z]?)$/.exec(text);
   if (k) return { name: 'k', bang: false, arg: k[1] };
-  const m = /^([a-z]+)(!?)\s*(.*)$/.exec(text);
+  // `:#!` es un comentario, como la primera línea de un guion: no mueve nada y se queda con el resto, `|` incluido.
+  if (text.startsWith('#!')) return { name: 'p', bang: true, arg: '' };
+  // `:#` es `:number`, y la cuenta puede ir pegada: `:#2`.
+  const hash = /^#\s*(.*)$/.exec(text);
+  if (hash) return { name: 'p', bang: false, arg: hash[1] };
+  // Un nombre con mayúscula sigue con letras y cifras, como el de un comando del usuario en `find_ex_command` de Vim:
+  // `:P2` es `:P`, y el `2` no es una cuenta.
+  const m = /^([A-Z][a-zA-Z]*)[a-zA-Z0-9]*(!?)\s*(.*)$/.exec(text) ?? /^([a-z]+)(!?)\s*(.*)$/.exec(text);
   if (!m) return null;
   const found = LINE_COMMANDS.find(([name, min]) => m[1].length >= min && name.startsWith(m[1]));
   if (!found) return null;
@@ -7858,14 +7886,15 @@ function changeCase(kind: string, s: string): string {
 function splitBar(line: string): [string, string | null] {
   const start = /^(?:'.|[\s%.$+\-,;\d]|\/(?:\\.|[^\\/])*(?:\/|$)|\?(?:\\.|[^\\?])*(?:\?|$))*/.exec(line)![0].length;
   const rest = line.slice(start);
-  if (EX_WHOLE_LINE.test(rest)) return [line, null];
+  if (EX_WHOLE_LINE.test(rest) || rest.startsWith('#!')) return [line, null];
   let i = start;
   const sub = new RegExp(String.raw`^${SUB_NAME}([^a-zA-Z0-9\s"|])`).exec(rest);
   if (sub) {
     i = readPattern(line, i + sub[0].length, sub[1]).next;
     i = Math.min(line.length, skipEscaped(line, i, sub[1]) + 1);
   }
-  const comment = sub !== null || EX_AGAIN_NAME.test(rest);
+  // En `:p` y los suyos, un `"` también empieza un comentario que se queda con el `|`, como en `do_one_cmd` de Vim.
+  const comment = sub !== null || EX_AGAIN_NAME.test(rest) || parseLineCommand(rest)?.name === 'p';
   let command = line.slice(0, i);
   for (; i < line.length; i++) {
     if (comment && line[i] === '"') return [line, null];
