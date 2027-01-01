@@ -5057,3 +5057,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #490
 - Siguiente: VIM (#207): `:s/b/X/ g` da E488 como en Vim (un espacio antes de las opciones), y `:s/b/X/r&` guarda el reemplazo aunque falle. Después, `:sc|i` como en Vim (no es `:s`) y `:p\|…`.
+
+## Loop 328 · ISSUE · 2027-01-01
+- Qué: como `do_sub` de Vim, las opciones de un `:s` nuevo van pegadas a la última barra: `:s/b/X/ g` es E488 y no cambia nada (al repetir, `:& g`, el espacio se salta); tras el espacio solo caben la cuenta, `"` o el final. Un `:s` que falla en sus opciones o su cuenta deja su reemplazo y las opciones que leyó para `:&&` y `:~`, con el patrón de antes (o el de un `:g`); la última búsqueda y el `~` no cambian. El `~` se lee después de unir con `:s/\n//` y de compilar el patrón. `:s z` falla sin guardar nada (E146).
+- Por qué: el «Siguiente» del Loop 327 (VIM, #207), su primera parte. El parte daba ISSUE por #207. Turno de la rotación.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7410`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `:s/b/X/ g<CR>` sobre «ab», «ab» → `"texto": "ab\nab"`; `:s/a/Y/g<CR>u:s/a/X/ g<CR>j:&&<CR>` sobre «aa», «aa» → `"texto": "aa\nXa"`; `:s/b/Y/<CR>u:s/\(/X/<CR>:s/a/~/<CR>` → `"texto": "Yb\nab"`; `:s/a/Y/g<CR>u:s z<CR>j:&&<CR>` → `"texto": "aa\nYY"`). Los 31 casos de la prueba coinciden con Vim.
+  - La prueba nueva («:s con las opciones tras un espacio es un error…») falla con el `engine.ts` de `dev` (`AssertionError`) y pasa con el cambio; sus casos de `:s z` fallan con el primer commit y pasan con el segundo. `npx vitest run src/vim/`: pasan 4487.
+  - Baterías al azar contra Vim, 500 casos cada una: dev 113, 107 y 71 distintos → rama 0, 1 y 4, ninguna regresión (lo que queda también falla en dev: `e` con cuenta 0 y el cursor de `:s/\n//" c`).
+  - Puerta: `verificar: VERDE (165 s)` y `verificar: VERDE (164 s)`, con `PUERTA VERDE · sello guardado` en los dos commits. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con unos 8.100 casos contra Vim: un hallazgo (`:s z` borraba las opciones de `:&&`; en Vim es E146 y no guarda nada), arreglado con su prueba. Cuatro menores que ya estaban en dev: `:& 2z` no llega a `runSubstitute`, con `e` una cuenta 0 no es error, un patrón que no compila queda como última búsqueda en Vim, y `:s/\n// ` con un espacio no une como Vim.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, no al primer intento (la batería sacó el `~` escrito antes de fallar y el patrón de `:g`); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, click-path-audit (sirvió): seguir qué estado escribe cada salida de error de `runSubstitute` encontró el `~` escrito antes del patrón inválido y de la unión con `:s/\n//`.
+- Issues: Refs #207
+- PR: #491
+- Siguiente: VIM (#207): con `e`, una cuenta 0 no es error en `:s` (guarda patrón, búsqueda y `~`, y sigue tras el `|`); un patrón que no compila queda como última búsqueda (`save_re_pat` antes de `vim_regcomp`); `:& 2z` pierde las opciones como en Vim. Después, `:sc|i` como en Vim y `:p\|…`.
