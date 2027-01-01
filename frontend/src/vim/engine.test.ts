@@ -5172,6 +5172,42 @@ describe('línea de comandos', () => {
     }
   });
 
+  it(':s///r con su propio patrón no toma la última búsqueda, y u tras :t o :co hacia $ vuelve a la penúltima (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. Como `do_sub` de Vim, la `r` solo elige el patrón al repetir (`:&r`, `:sr`,
+    // `:~`): `:s/b/X/r` usa «b», que queda como última búsqueda y última sustitución.
+    const subs: [string, string, string, Pos][] = [
+      ['ab\nab', '/a<CR>:s/b/X/r<CR>', 'ab\naX', [1, 0]],
+      ['ab\nab', '/a<CR>:s/b/X/r<CR>j:&&<CR>', 'ab\naX', [1, 0]],
+      ['ab\nab', '/a<CR>:s/b/X/r<CR>j:s<CR>', 'ab\naX', [1, 0]],
+      ['ab\nab', '/a<CR>:s/b/X/r<CR>jn', 'ab\naX', [0, 1]],
+      ['ab\nab', '/a<CR>:s/b/X/gr<CR>j:~<CR>', 'ab\naX', [1, 0]],
+      ['abc\nabc', ':s/b/X/<CR>/a<CR>:s//Y/r<CR>', 'aXc\nYbc', [1, 0]],
+      ['abc\nabc', ':s/b/X/<CR>/c<CR>j:s//Y/<CR>', 'aXc\nabY', [1, 0]],
+      ['abc\nabc', '/c<CR>:s/b/X/r<CR>j:s//Y/<CR>', 'aXc\naYc', [1, 0]],
+      ['abc\nabc', ':s/b/X/r<CR>', 'aXc\nabc', [0, 0]],
+      ['abc\nabc', '/a<CR>:s/b/X/&r<CR>', 'abc\naXc', [1, 0]],
+    ];
+    for (const [text, keys, want, cursor] of subs) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, want, cursor, 'normal']);
+    }
+    // Como `u_undoredo`, deshacer lo que entró después de la última línea deja el cursor en la última, y si el de antes
+    // estaba justo encima, vuelve a él con su columna; si no, al primer no blanco de la última.
+    const copies: [Pos, string, Pos][] = [
+      [[2, 2], ':1t$<CR>u', [2, 2]],
+      [[2, 0], ':t$<CR>u', [2, 0]],
+      [[2, 0], ':co$<CR>u<C-r>u', [2, 0]],
+      [[0, 0], ':1t$<CR>u', [3, 2]],
+      [[1, 1], ':1,2t$<CR>u', [3, 2]],
+      [[3, 0], ':1t$<CR>u', [3, 0]],
+      [[2, 2], ':$t$<CR>u', [2, 2]],
+    ];
+    for (const [start, keys, cursor] of copies) {
+      const v = run('a\nbb\nccc\n  d', keys, start);
+      expect([start, keys, v.text, v.cursor]).toEqual([start, keys, 'a\nbb\nccc\n  d', cursor]);
+    }
+  });
+
   it('@ con un registro que nunca se puso falla y corta lo que sigue; @: repite la línea que corresponde (#207)', () => {
     // Lo esperado sale de `loop.py vim`. `do_execreg` de Vim falla sin mensaje con un registro sin poner (no con uno
     // vacío por `qaq`, ni con `"_`). La línea de `:` que escribió el jugador pasa a ser la de `@:` cuando otra línea de

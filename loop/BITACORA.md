@@ -5041,3 +5041,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #489
 - Siguiente: VIM (#207): `:s///r` con patrón propio y el cursor de `u` tras `:t` o `:co` hacia `$`. Después, `:sc|i` como en Vim (no es `:s`) y `:p\|…` (la barra escapada tras `:p`).
+
+## Loop 327 · ISSUE · 2027-01-01
+- Qué: como `do_sub` de Vim, la opción `r` de `:s` solo elige el patrón al repetir (`:&r`, `:sr`, `:~`): `:s/b/X/r` usa «b», que queda como última búsqueda y última sustitución (`n`, `:&&` y `:~` después la siguen). Como `u_undoredo`, deshacer líneas que `:t`, `:co` o `:put` pusieron después de la última deja el cursor en la última y, si el de antes estaba justo encima, vuelve a él con su columna; si no, al primer no blanco de la última.
+- Por qué: el «Siguiente» del Loop 326 (VIM, #207), su primera parte. El parte daba ISSUE por #207. Turno de la rotación, relevo de la cuenta chatgpt-glock.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7409`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `/a<CR>:s/b/X/r<CR>` sobre «ab», «ab» → `"texto": "ab\naX"`, `"cursor": [1, 0]`; `:1t$<CR>u` desde [2, 2] sobre «a», «bb», «ccc», «  d» → `"cursor": [2, 2]`, desde [0, 0] → `"cursor": [3, 2]`). Los 17 casos de la prueba coinciden con Vim.
+  - La prueba nueva («:s///r con su propio patrón…») falla con el `engine.ts` de `dev` (`AssertionError`) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4486.
+  - Batería al azar contra Vim (600 casos de `:s` con `r`, búsquedas, `:t`, `:co`, `:m`, `u`, `<C-r>`, `g&`, `@:`): distintos en dev → rama 153 → 0. Otras de `:t`/`:put` con `u` (690 casos): 140 → 0.
+  - Puerta: `verificar: VERDE (172 s)` con `PUERTA VERDE · sello guardado`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con 5.960 casos propios contra Vim: la rama difiere en 51, todos ya en dev (dev falla 1.159), sin regresiones reales. Dos menores, fuera del diff: `:s/b/X/ g` (espacio antes de las opciones) en Vim es E488 y el motor sustituye; `:s/b/X/r&` en Vim guarda el reemplazo aunque falle.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, error-handling (nada que cambiar): no hay caminos de error nuevos. Saltadas: query-discipline (sin consultas), security-review (sin entrada nueva).
+- Issues: Refs #207
+- PR: #490
+- Siguiente: VIM (#207): `:s/b/X/ g` da E488 como en Vim (un espacio antes de las opciones), y `:s/b/X/r&` guarda el reemplazo aunque falle. Después, `:sc|i` como en Vim (no es `:s`) y `:p\|…`.
