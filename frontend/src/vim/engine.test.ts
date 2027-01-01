@@ -5092,6 +5092,74 @@ describe('línea de comandos', () => {
     }
   });
 
+  it(':p, :P, :nu, :# y :l dejan el cursor en el primer no blanco de la última línea que muestran (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. Como `ex_print` de Vim, no cambian el texto ni guardan un paso de deshacer:
+    // llevan el cursor al primer no blanco de la última línea del rango, o de las `cuenta` líneas desde ella (recortadas al
+    // final), con las opciones `l`, `#` y `p` después de la cuenta. No admiten `!`, y `:n` es `:next`, no `:number`.
+    const text = '  ab\nxab\n\tab c\nd';
+    const cases: [string, string, Pos][] = [
+      [':g/ab/p<CR>', text, [2, 1]],
+      [':2p<CR>', text, [1, 0]],
+      [':p<CR>', text, [3, 0]],
+      [':1,3p<CR>', text, [2, 1]],
+      [':1p 2<CR>', text, [1, 0]],
+      [':1p2<CR>', text, [1, 0]],
+      [':1p  3<CR>', text, [2, 1]],
+      [':3p 9<CR>', text, [3, 0]],
+      [':1p 2 l<CR>', text, [1, 0]],
+      [':1p l<CR>', text, [0, 2]],
+      [':1p #<CR>', text, [0, 2]],
+      [':1p lp#<CR>', text, [0, 2]],
+      [':1p "c<CR>', text, [0, 2]],
+      [':2,3nu<CR>', text, [2, 1]],
+      [':1num<CR>', text, [0, 2]],
+      [':1nu2<CR>', text, [1, 0]],
+      [':1#<CR>', text, [0, 2]],
+      [':1#2<CR>', text, [1, 0]],
+      [':3l<CR>', text, [2, 1]],
+      [':1li<CR>', text, [0, 2]],
+      [':1list<CR>', text, [0, 2]],
+      [':1l2<CR>', text, [1, 0]],
+      [':1pr<CR>', text, [0, 2]],
+      [':1print<CR>', text, [0, 2]],
+      [':1P<CR>', text, [0, 2]],
+      [':1Pr<CR>', text, [0, 2]],
+      [':1Print<CR>', text, [0, 2]],
+      [':1;+1p<CR>', text, [1, 0]],
+      [':g/a/nu<CR>', text, [2, 1]],
+      [':g/x/p 2<CR>', text, [2, 1]],
+      [':1,2p<CR>u', text, [1, 0]],
+      [':1p|s/a/X/<CR>', '  Xb\nxab\n\tab c\nd', [0, 2]],
+      [':1p 2|s/a/X/<CR>', '  ab\nxXb\n\tab c\nd', [1, 0]],
+      [':1p x<CR>', text, [3, 0]],
+      [':1p 0<CR>', text, [3, 0]],
+      [':1p -2<CR>', text, [3, 0]],
+      [':1p l 2<CR>', text, [3, 0]],
+      [':1p2x<CR>', text, [3, 0]],
+      [':2p!<CR>', text, [3, 0]],
+      [':1nu!<CR>', text, [3, 0]],
+      [':1l!<CR>', text, [3, 0]],
+      [':1n<CR>', text, [3, 0]],
+      [':1,2Pri2<CR>', text, [1, 0]],
+      [':1P2x<CR>', text, [0, 2]],
+      [':1P 2<CR>', text, [1, 0]],
+      [':1li "c|s/^/X/<CR>', text, [0, 2]],
+      [':2#!<CR>', text, [3, 0]],
+      [':#!x|s/^/X/<CR>', text, [3, 0]],
+      [':v/a/#!<CR>', text, [3, 0]],
+      [':v/a/pr "c|s/^/X/<CR>', text, [3, 0]],
+      ['$:/b/# "c|s/^/X/<CR>', text, [0, 2]],
+    ];
+    for (const [keys, cursor] of [['$:2p<CR>j', [2, 2]], ['$:2p<CR>k', [0, 2]]] as [string, Pos][]) {
+      const v = run('abcdef\n  xyz\nabcdef', keys);
+      expect([keys, v.cursor]).toEqual([keys, cursor]);
+    }
+    for (const [keys, want, cursor] of cases) {
+      const v = run(text, keys, [3, 0]);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, want, cursor, 'normal']);
+    }
+  });
+
   it('@ con un registro que nunca se puso falla y corta lo que sigue; @: repite la línea que corresponde (#207)', () => {
     // Lo esperado sale de `loop.py vim`. `do_execreg` de Vim falla sin mensaje con un registro sin poner (no con uno
     // vacío por `qaq`, ni con `"_`). La línea de `:` que escribió el jugador pasa a ser la de `@:` cuando otra línea de
