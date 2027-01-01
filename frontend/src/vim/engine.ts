@@ -6798,7 +6798,14 @@ export class Vim {
         this.fail();
         return;
       }
-      // `:~` es `:s` con la última búsqueda: la `r` va después del `&`, que tiene que ir primero.
+      // Como `do_sub`, tras `:s` (no `:&` ni `:~`) una letra que no es opción abre un patrón nuevo con ella de separador,
+      // y una letra no puede serlo (E146): falla sin guardar nada. `:s z` no borra las opciones de `:&&`.
+      if (/^s/.test(rest) && /^[a-zA-Z]/.test(again[1]) && !/^[cegriIp]/.test(again[1])) {
+        this.message = 'Un separador de «:s» no puede ser una letra';
+        this.exFailed = true;
+        this.fail();
+        return;
+      }
       const options = rest.startsWith('~') ? again[1].replace(/^&?/, (amp) => amp + 'r') : again[1];
       this.runSubstitute(this.lastSub.pattern, this.lastSub.replacement, options, [from, to], true);
       return;

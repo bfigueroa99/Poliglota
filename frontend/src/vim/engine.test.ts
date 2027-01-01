@@ -5242,6 +5242,14 @@ describe('línea de comandos', () => {
       ['ab\nab', ':s/b/Y/<CR>u:s/\\(/X/<CR>:s/a/~/<CR>', 'Yb\nab', [0, 0]],
       ['ab\nab', ':s/b/Y/<CR>u:s/\\n//<CR>u:s/a/~/<CR>', 'Yb\nab', [0, 0]],
       ['ab\nab', ':s/b/Y/<CR>u:s/a/X/n<CR>:s/a/~/<CR>', 'Xb\nab', [0, 0]],
+      // Tras `:s`, una letra que no es opción sería el separador de un patrón nuevo (E146): no guarda nada, y `:&&`
+      // sigue con su `g`. Tras `:&`, sí borra las opciones.
+      ['aa\naa', ':s/a/Y/g<CR>u:s z<CR>j:&&<CR>', 'aa\nYY', [1, 0]],
+      ['aa\naa', ':s/a/Y/g<CR>u:s n<CR>j:&&<CR>', 'aa\nYY', [1, 0]],
+      ['aa\naa', ':s/a/Y/g<CR>u:su z<CR>j:&&<CR>', 'aa\nYY', [1, 0]],
+      ['aa\naa', ':s/a/Y/g<CR>u:g/a/s z<CR>j:&&<CR>', 'aa\nYY', [1, 0]],
+      ['aa\naa', ':s/a/Y/g<CR>u:s Iz<CR>j:&&<CR>', 'aa\nYa', [1, 0]],
+      ['aa\naa', ':s/a/Y/g<CR>u:& z<CR>j:&&<CR>', 'aa\nYa', [1, 0]],
     ];
     for (const [text, keys, want, cursor] of cases) {
       const v = run(text, keys);
