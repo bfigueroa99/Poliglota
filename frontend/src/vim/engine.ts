@@ -7152,7 +7152,10 @@ export class Vim {
    */
   private undoCursor(at: number, n: number): Pos {
     if (this.row >= at - 1 && this.row <= at + n) return this.cursor;
-    return [at, at <= this.last ? this.fnb(at) : 0];
+    if (at <= this.last) return [at, this.fnb(at)];
+    // Pasada la última línea, Vim la trae a la última y, si el cursor de antes estaba justo encima, vuelve a él (el
+    // «off by one» de `u_undoredo`): `:1t$<CR>u` desde la penúltima vuelve a ella; desde otra, al primer no blanco de la última.
+    return this.row + 1 === this.last ? this.cursor : [this.last, this.fnb(this.last)];
   }
 
   /**
@@ -7231,7 +7234,8 @@ export class Vim {
     const fl = (opt[1] ? (this.lastSub?.flags ?? '') : '') + opt[2];
     // Con una cuenta, son esas líneas desde la última del rango.
     if (opt[3]) [from, to] = [to, Math.min(this.last, to + Number(opt[3]) - 1)];
-    const pat = fl.includes('r') ? (this.lastSearch?.pattern ?? pattern) : pattern;
+    // Como `do_sub`, `r` solo elige el patrón al repetir (`:&r`, `:sr`, `:~`): uno escrito en `:s/b/X/r` manda.
+    const pat = again && fl.includes('r') ? (this.lastSearch?.pattern ?? pattern) : pattern;
     this.lastSub = { pattern: pat, replacement, flags: fl.replace(/r/g, '') };
     if (pat) this.substitutePattern = pat;
     // Un `~` en el reemplazo es el reemplazo anterior, también al repetir; `\~`, una tilde (`regtilde` de Vim).
