@@ -5208,6 +5208,49 @@ describe('línea de comandos', () => {
     }
   });
 
+  it(':s con las opciones tras un espacio es un error, y uno que falla en sus opciones deja su reemplazo para :&& (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. Como `do_sub` de Vim, las opciones van pegadas a la última barra de un `:s`
+    // nuevo (al repetir, `:& g`, se salta el espacio); después de un espacio caben la cuenta, un `"` o el final, y lo
+    // demás es E488. Antes de leer las opciones ya guardó el reemplazo, y las que leyó hasta el error también quedan:
+    // `:&&` y `:~` los usan con el patrón de antes. La última búsqueda y el `~` del reemplazo no cambian.
+    const cases: [string, string, string, Pos][] = [
+      ['ab\nab', ':s/b/X/ g<CR>', 'ab\nab', [0, 0]],
+      ['ab\nab', ':s/b/X/ &<CR>', 'ab\nab', [0, 0]],
+      ['ab\nab', ':s/b/X/ 2<CR>', 'aX\naX', [1, 0]],
+      ['ab\nab', ':s/b/X/g 2<CR>', 'aX\naX', [1, 0]],
+      ['ab\nab', ':s/b/X/ "c<CR>', 'aX\nab', [0, 0]],
+      ['ab\nab', '/a<CR>:s/b/X/ g<CR>jn', 'ab\nab', [0, 0]],
+      ['aa\naa\naa', ':s/a/Y/<CR>u:& gz<CR>j:&&<CR>', 'aa\nYY\naa', [1, 0]],
+      ['aa\naa\naa', ':s/a/Y/g<CR>u:& z<CR>j:&&<CR>', 'aa\nYa\naa', [1, 0]],
+      ['aa\naa', ':s/a/Y/<CR>u:s/a/X/gz<CR>j:&&<CR>', 'aa\nXX', [1, 0]],
+      ['aa\naa', ':s/a/Y/g<CR>u:s/a/X/ g<CR>j:&&<CR>', 'aa\nXa', [1, 0]],
+      ['aa\naa', ':s/a/Y/g<CR>u:s/a/X/g0<CR>j:&&<CR>', 'aa\nXX', [1, 0]],
+      ['aa\naa', ':s/a/Y/<CR>u:s/a/X/&gz<CR>j:&&<CR>', 'aa\nXX', [1, 0]],
+      ['ab\nab', ':s/b/Y/<CR>u:s/a/X/z<CR>j:s/a/~/<CR>', 'ab\nYb', [1, 0]],
+      ['ab\nab', ':s/b/X/z<CR>j:s/a/~/<CR>', 'ab\nb', [1, 0]],
+      ['ab\nab', ':s/b/Y/<CR>u:s/c/X/r&<CR>j:~<CR>', 'ab\naX', [1, 0]],
+      ['ab\nab', ':s/b/X/z<CR>jn', 'ab\nab', [1, 0]],
+      ['ab\nab', ':s/a/X/z<CR>j:&&<CR>', 'ab\nab', [1, 0]],
+      ['aa\naa\naa', ':s/a/X/z<CR>/a<CR>:~<CR>', 'Xa\naa\naa', [0, 0]],
+      // Sin patrón, falla antes de leer el `~`: el de después sigue siendo el de antes.
+      ['ab\nab', ':s//X/<CR>:s/a/~/<CR>', 'b\nab', [0, 0]],
+      ['ab\nab', ':s/b/X/z<CR>:sr<CR>:s/a/~/<CR>', 'b\nab', [0, 0]],
+      ['ab\nab', ':s/b/X/p&<CR>:s<CR>:s/a/Y~/<CR>', 'Yb\nab', [0, 0]],
+      // Sin una sustitución antes, el patrón que queda es el de un `:g`.
+      ['aa\nba', ':g/a/s<CR>:s/c/Y/ n<CR>:%&&<CR>', 'Ya\nbY', [1, 0]],
+      // Lo mismo con un patrón inválido o uniendo con `:s/\n//`; contando con `n`, el `~` sí cambia.
+      ['ab\nab', ':s/b/Y/<CR>u:s/\\(/X/<CR>:s/a/~/<CR>', 'Yb\nab', [0, 0]],
+      ['ab\nab', ':s/b/Y/<CR>u:s/\\n//<CR>u:s/a/~/<CR>', 'Yb\nab', [0, 0]],
+      ['ab\nab', ':s/b/Y/<CR>u:s/a/X/n<CR>:s/a/~/<CR>', 'Xb\nab', [0, 0]],
+    ];
+    for (const [text, keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, want, cursor, 'normal']);
+    }
+    // El error dice qué sobra, como E488.
+    expect(run('ab', ':s/b/X/ g<CR>').message).toMatch(/pegadas/);
+  });
+
   it('@ con un registro que nunca se puso falla y corta lo que sigue; @: repite la línea que corresponde (#207)', () => {
     // Lo esperado sale de `loop.py vim`. `do_execreg` de Vim falla sin mensaje con un registro sin poner (no con uno
     // vacío por `qaq`, ni con `"_`). La línea de `:` que escribió el jugador pasa a ser la de `@:` cuando otra línea de

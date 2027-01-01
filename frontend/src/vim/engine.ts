@@ -7223,32 +7223,33 @@ export class Vim {
 
   /** `:s` con el patrón y el reemplazo ya resueltos: las opciones (`&` primero conserva las de antes) y la cuenta. */
   private runSubstitute(pattern: string, replacement: string, options: string, [from, to]: [number, number], again = false): void {
-    // Como `do_sub` de Vim, un `"` tras las opciones y la cuenta es un comentario.
-    const opt = /^\s*(&?)([cegiInpr#l]*)\s*(\d*)\s*(?:"[^]*)?$/.exec(options);
-    if (!opt || opt[3] === '0') {
-      this.message = opt ? 'La cuenta tiene que ser mayor que cero' : `Opciones que «:s» no conoce: ${options.trim()}`;
+    // Como `do_sub` de Vim, las opciones van pegadas a la última barra de un `:s` nuevo (al repetir, `:& g`, el espacio
+    // ya se saltó); después vienen la cuenta y un `"`, que es un comentario.
+    const head = (again ? /^\s*(&?)([cegiInpr#l]*)/ : /^(&?)([cegiInpr#l]*)/).exec(options) ?? ['', '', ''];
+    const opt = /^\s*(\d*)\s*(?:"[^]*)?$/.exec(options.slice(head[0].length));
+    const fl = (head[1] ? (this.lastSub?.flags ?? '') : '') + head[2];
+    if (!opt || opt[1] === '0') {
+      // `do_sub` ya guardó el reemplazo y las opciones que leyó hasta el error: `:&&` y `:~` los usan con el patrón de
+      // antes (el de un `:g`, si no hubo otro). La última búsqueda y el `~` del reemplazo no cambian.
+      const kept = this.lastSub?.pattern ?? this.substitutePattern ?? '';
+      this.lastSub = { pattern: kept, replacement, flags: fl.replace(/r/g, '') };
+      const extra = options.slice(head[0].length).trim();
+      this.message = opt
+        ? 'La cuenta tiene que ser mayor que cero'
+        : !again && head[0] === '' && /^[&cegiInpr#l]/.test(extra)
+          ? `Las opciones de «:s» van pegadas a la última barra: ${extra}`
+          : `Opciones que «:s» no conoce: ${extra}`;
       this.exFailed = true;
       this.fail();
       return;
     }
-    const fl = (opt[1] ? (this.lastSub?.flags ?? '') : '') + opt[2];
     // Con una cuenta, son esas líneas desde la última del rango.
-    if (opt[3]) [from, to] = [to, Math.min(this.last, to + Number(opt[3]) - 1)];
+    if (opt[1]) [from, to] = [to, Math.min(this.last, to + Number(opt[1]) - 1)];
     // Como `do_sub`, `r` solo elige el patrón al repetir (`:&r`, `:sr`, `:~`): uno escrito en `:s/b/X/r` manda.
     const pat = again && fl.includes('r') ? (this.lastSearch?.pattern ?? pattern) : pattern;
     this.lastSub = { pattern: pat, replacement, flags: fl.replace(/r/g, '') };
     if (pat) this.substitutePattern = pat;
-    // Un `~` en el reemplazo es el reemplazo anterior, también al repetir; `\~`, una tilde (`regtilde` de Vim).
-    const before = this.lastReplacement;
-    this.lastReplacement = replacement.replace(/\\[^]|~/g, (x) => (x === '~' ? before : x));
-    // Repetir un reemplazo con dos `~` lo duplica cada vez.
-    if (this.lastReplacement.length > MAX_REPLACEMENT) {
-      this.lastReplacement = before;
-      this.message = 'Ese reemplazo ya quedó demasiado largo';
-      this.exFailed = true;
-      this.fail();
-      return;
-    }
+    // Sin patrón, `do_sub` falla antes de leer el `~` (`regtilde`): sigue siendo el de antes.
     if (!pat) {
       this.message = 'Todavía no buscaste nada: falta el patrón';
       this.exFailed = true;
@@ -7256,7 +7257,7 @@ export class Vim {
       return;
     }
     // Vim no reemplaza con `:s/\\n//`: une las líneas del rango con la que sigue, como `gJ`.
-    if (pat === '\\n' && replacement === '' && !opt[1] && !opt[3] && /^[glp#]?$/.test(opt[2]) && !again) {
+    if (pat === '\\n' && replacement === '' && !head[1] && !opt[1] && /^[glp#]?$/.test(head[2]) && !again) {
       this.lastSearch = { ...this.lastSearch, pattern: pat, forward: this.lastSearch?.forward ?? true };
       this.remember('\0' + pat);
       this.setCursor([from, this.col]);
@@ -7270,6 +7271,18 @@ export class Vim {
     const compiled = compilePattern(pat, true, fl.replace(/[^iI]/g, '').endsWith('i'));
     if (!compiled) {
       this.message = `Patrón inválido: ${pat}`;
+      this.exFailed = true;
+      this.fail();
+      return;
+    }
+    // Un `~` en el reemplazo es el reemplazo anterior, también al repetir; `\~`, una tilde (`regtilde` de Vim). Unir con
+    // `:s/\\n//` no lo lee, y un patrón que no compila lo deja como estaba.
+    const before = this.lastReplacement;
+    this.lastReplacement = replacement.replace(/\\[^]|~/g, (x) => (x === '~' ? before : x));
+    // Repetir un reemplazo con dos `~` lo duplica cada vez.
+    if (this.lastReplacement.length > MAX_REPLACEMENT) {
+      this.lastReplacement = before;
+      this.message = 'Ese reemplazo ya quedó demasiado largo';
       this.exFailed = true;
       this.fail();
       return;
