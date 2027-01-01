@@ -7119,6 +7119,8 @@ export class Vim {
           if (Number(f[1]) === 0) return bad('Hace falta una cuenta mayor que cero');
           to = Math.min(this.last, to + Number(f[1]) - 1);
         }
+        // `ex_print` fija la marca de salto antes de mover (`''` vuelve), salvo dentro de un `:g`.
+        this.setJump();
         this.setCursor([to, this.fnb(to)]);
         return;
       }

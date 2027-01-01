@@ -5150,6 +5150,18 @@ describe('línea de comandos', () => {
       [':v/a/pr "c|s/^/X/<CR>', text, [3, 0]],
       ['$:/b/# "c|s/^/X/<CR>', text, [0, 2]],
     ];
+    // Como `ex_print`, fijan la marca de salto (no dentro de un `:g`, ni si la cuenta no vale).
+    const jumps: [string, Pos][] = [
+      [":1p<CR>''", [4, 0]],
+      [':1p<CR>``', [4, 0]],
+      [":g/a/p<CR>''", [4, 0]],
+      [":1p x<CR>''", [0, 2]],
+      [':2p<CR><C-o>', [4, 0]],
+    ];
+    for (const [keys, cursor] of jumps) {
+      const v = run('  ab\nxab\n\tab c\nd\ne', keys, [4, 0]);
+      expect([keys, v.cursor]).toEqual([keys, cursor]);
+    }
     for (const [keys, cursor] of [['$:2p<CR>j', [2, 2]], ['$:2p<CR>k', [0, 2]]] as [string, Pos][]) {
       const v = run('abcdef\n  xyz\nabcdef', keys);
       expect([keys, v.cursor]).toEqual([keys, cursor]);
