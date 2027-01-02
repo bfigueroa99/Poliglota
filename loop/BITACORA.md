@@ -5286,3 +5286,30 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: iteracion; de turno, ux-copy: los mensajes de error de las consignas con qué pasa y qué tiene que pasar, y los explain sin antropomorfismo. Saltada: idempotency-and-side-effects (no hay operaciones que cambien estado).
 - Issues: Refs #493
 - PR: #512
+
+## Loop 340 · ISSUE · 2027-01-02
+- Qué: #494. Agregué al final de `kotlin.json` el tercer mundo de Kotlin, «Interfaces, sealed class y object» (`interfaces-sealed-y-object`). Tiene tres niveles de 12 ejercicios, cada uno con su trampa: `interfaces`, `sealed-y-when` y `object-y-companion`. El jefe tiene 9. Kotlin está en `publicado.json`, así que el mundo lleva `since` sin fecha: `null` en `WORLD_SINCE` de `certification.ts` y en el fixture, y `None` en `certification.py`; también cambié la lista de `certification.test.ts`. README: 198 mundos, 779 niveles, 8922 ejercicios y 115 trampas, recontado con `totales.py` después de integrar #512. `docs/DISEÑO.md`: Kotlin ya tiene tres mundos.
+- Por qué: el parte daba ISSUE, y #493 lo tenía la otra corrida (loop/339, par-1). #494 era el que seguía en la lista de la tanda. Corrida en paralelo (par-2).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7438`.
+  - kotlinc 2.1.0, con `build3.py`: `kotlinc: 96 comprobaciones, 0 fallas`. Se corrió cada fragmento, cada respuesta de input y de fix metida en su hueco o en su línea, el original de cada fix, cada opción de las trampas, el código de las lecciones y los «¿Por qué no compila?». En cada bug, todos los errores caen en la línea de la respuesta: `'area' hides member of supertype 'Figura' and needs an 'override' modifier`, `interface 'Moneda' does not have constructors`, `'when' expression must be exhaustive`, `unresolved reference 'minutos'`, `cannot access 'constructor(id: Int): Pedido': it is private`, `const 'val' has type List<String>` y `this type has a constructor, so it must be initialized here`.
+  - Las 4 animaciones, compiladas: su salida coincide con sus `out`.
+  - `leak.py` buscó cada respuesta y su lado derecho en la lección y la animación. Encontró una (el input de `Gratis`, cambiado a `Cortesia`) y después ninguna.
+  - `npx vitest run` de content, certification, budget, search y Markdown.content: 241 pruebas, una roja por la lista de `since`, que ajusté. `manage.py test progress content`: 243, OK.
+  - Puerta: `verificar: VERDE (218 s)`, y tras la revisión y con `origin/dev` integrado (#512), `verificar: VERDE`, `PUERTA VERDE · sello guardado`. Sin e2e: no cambia ninguna pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Nada bloqueante: Kotlin 2.1.0 compila y corre todo lo que el mundo afirma. Encontró:
+  - el input de `Cortesia` se resolvía también con `else` (ahora la consigna dice «sin `else`»);
+  - dos respuestas que estaban tal cual en el código de otro ejercicio (`class Perro : Animal`, `override val ruedas = 2`);
+  - dos correctas que parafraseaban la lección;
+  - faltaba aceptar `override var` y las formas nombradas con `Companion`;
+  - «sus variantes son las de este archivo», sin el «aquí»;
+  - `data object` sin «desde Kotlin 1.9»;
+  - exhaustividad repetida en sealed y la función por defecto repetida en interface (cambié un ejercicio de cada uno);
+  - que adentro de la clase lo del companion se usa sin el nombre solo lo decía un explain (ahora está en la lección);
+  - un paso de la animación de sealed fuera de orden.
+  Todo arreglado y vuelto a correr en kotlinc.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, no al primer intento (la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, testing-strategy: el plan de pruebas del cambio (kotlinc sobre cada afirmación, las pruebas de `since` de los dos lados y content, budget y search). Queda anotado un hueco: la puerta no compila Kotlin, así que esto se comprueba fuera del repo. Saltadas: cazar-bugs (caza función por función en el código, y este cambio es contenido) y motion-foundations (no toca animaciones de la interfaz).
+- Issues: Refs #494
+- PR: #513
+- Siguiente: ISSUE (#495): cuarto mundo de Kotlin, «Mapas, conjuntos y funciones de alcance», con cada fragmento en kotlinc y el `since` sin fecha.
