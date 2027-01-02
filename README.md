@@ -205,7 +205,7 @@ ciencias de la computación (19 pistas, 304 niveles y 3496 ejercicios).
     calculan con tu progreso, así que quien ya jugó tiene monedas desde el primer día. En la tienda, los accesorios
     cuestan de 40 a 120 monedas; comprar pide confirmación, lo comprado se pone al tiro y queda para
     siempre. No hay dinero real.
-- **Talleres** (`#talleres`): armar un programa de verdad, paso a paso, en JavaScript, TypeScript, Python, SQL o HTML y CSS. Se abren
+- **Talleres** (`#talleres`): armar un programa de verdad (o una página, en HTML y CSS), paso a paso, en JavaScript, TypeScript, Python o SQL. Se abren
   en el camino, como los puzzles, y también llevan su progreso aparte. Cada paso trae sus
   instrucciones (una idea, con un ejemplo), el código del paso anterior ya resuelto y sus **pruebas**, que miran lo que
   hace el programa: lo que imprime, lo que valen sus variables y lo que devuelven sus funciones. «Comprobar» (o
@@ -225,7 +225,7 @@ ciencias de la computación (19 pistas, 304 niveles y 3496 ejercicios).
   borrador en el navegador, y el avance viaja con la cuenta. La idea viene de los currículos que enseñan construyendo
   proyectos (ver [`docs/replica/freecodecamp/`](docs/replica/freecodecamp/)); los talleres y sus pruebas son propios.
 - **Certificación**: cada pista tiene la suya (`#certificacion-<pista>`; el mapa de la pista dice qué falta). Pide
-  terminar todos sus niveles (los saltados con la prueba de un mundo cuentan) y, en JavaScript, TypeScript, Python, SQL y HTML y CSS, sus talleres
+  terminar todos sus niveles (los saltados con la prueba de un mundo cuentan) y, en las pistas que los tienen (JavaScript, TypeScript, Python, SQL, y HTML y CSS), sus talleres
   y labs (un mundo, un nivel o un taller que llegó después de que aprobaste el examen no se te pide); después, aprobar el **examen**: 20 preguntas de todos los mundos, sin vidas ni ayudas, cada una se responde
   una vez y se aprueba con 18. Al final dice cuántas salieron bien en cada mundo, del más flojo al mejor (sin las
   respuestas) y, si no se aprobó (también si el intento no contó por ser el segundo del día), lleva a la práctica

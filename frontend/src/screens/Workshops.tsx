@@ -514,23 +514,64 @@ function Workshop({ w }: { w: WorkshopDef }) {
   );
 }
 
+/** Los anchos de la vista previa: los mismos con que las pruebas miran la página. */
+const PREVIEW_WIDTHS = [
+  { px: 390, name: 'Teléfono · 390 px' },
+  { px: 600, name: '600 px' },
+  { px: 1024, name: 'Computador · 1024 px' },
+] as const;
+const PREVIEW_HEIGHT = 320;
+
 /**
- * La página del jugador, tal como la dibuja el navegador, en un `iframe` con `sandbox` vacío: sin scripts, sin
- * formularios que se envíen y con un origen propio, sin acceso a la app (CLAUDE.md, «Seguridad»). Su CSP no deja bajar
- * nada (`previewDoc`). Muestra lo último que se comprobó, no cada tecla.
+ * La página del jugador, tal como la dibuja el navegador. Es la única excepción a «nunca HTML crudo» (CLAUDE.md,
+ * «Seguridad»), y por eso va solo así: en un `iframe` con `sandbox` vacío (sin scripts, sin formularios que se envíen y
+ * con un origen propio, sin acceso a la app), con `srcdoc` y la CSP de `previewDoc`, que no deja bajar nada. Nunca se le
+ * suma un `allow-*`. Se ve con el ancho que se elija, achicada si no cabe: así un `@media` se ve como lo miran las
+ * pruebas. Muestra lo último que se comprobó, no cada tecla.
  */
 function PagePreview({ code }: { code: string | null }) {
   const titleId = useId();
+  const [width, setWidth] = useState<number>(PREVIEW_WIDTHS[0].px);
+  const box = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(0);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => setRoom(el.clientWidth));
+    observer.observe(el);
+    setRoom(el.clientWidth);
+    return () => observer.disconnect();
+  }, []);
+  const srcDoc = useMemo(() => (code === null ? null : previewDoc(code)), [code]);
+  const scale = room > 0 ? Math.min(1, room / width) : 1;
   return (
     <section className="card ws-preview" aria-labelledby={titleId}>
       <h3 id={titleId} className="pane-title">
         Vista previa
       </h3>
-      {code === null ? (
-        <p className="muted small">Tu página se ve aquí al comprobar.</p>
-      ) : (
-        <iframe className="ws-preview-frame" title="Vista previa de tu página" sandbox="" srcDoc={previewDoc(code)} />
-      )}
+      <fieldset className="prg-langs">
+        <legend>Ancho de la vista previa</legend>
+        {PREVIEW_WIDTHS.map((w) => (
+          <label key={w.px} className={width === w.px ? 'prg-lang is-on' : 'prg-lang'}>
+            <input type="radio" name={`${titleId}-ancho`} value={w.px} checked={width === w.px} onChange={() => setWidth(w.px)} />
+            {w.name}
+          </label>
+        ))}
+      </fieldset>
+      <div ref={box} className="ws-preview-box" style={{ height: PREVIEW_HEIGHT }}>
+        {srcDoc === null ? (
+          <p className="muted small">Tu página se ve aquí al comprobar.</p>
+        ) : (
+          <iframe
+            className="ws-preview-frame"
+            title="Vista previa de tu página"
+            sandbox=""
+            srcDoc={srcDoc}
+            style={{ width, height: PREVIEW_HEIGHT / scale, transform: scale < 1 ? `scale(${scale})` : undefined }}
+          />
+        )}
+      </div>
+      {scale < 1 && <p className="muted small">Se ve achicada para que quepa: mide {width} px de ancho.</p>}
     </section>
   );
 }

@@ -64,7 +64,7 @@ export const HTML_MISTAKES: readonly HtmlMistake[] = [
   { workshop: F, step: 5, test: 2, what: '«haz clic aquí»', code: swap('>Ver la ruta del viaje<', '>Haz clic aquí<') },
 
   { workshop: F, step: 6, test: 0, what: 'con get', code: swap('method="post"', 'method="get"') },
-  { workshop: F, step: 6, test: 0, what: 'sin action', code: swap(' action="/reservas"', '') },
+  { workshop: F, step: 6, test: 0, what: 'sin action', code: swap(' action="/asientos"', '') },
   { workshop: F, step: 6, test: 1, what: 'sin required', code: swap('name="nombre" required', 'name="nombre"') },
   { workshop: F, step: 6, test: 1, what: 'sin name', code: swap(' name="nombre"', '') },
   { workshop: F, step: 6, test: 2, what: 'el for no calza', code: swap('<label for="nombre">', '<label for="Nombre">') },
@@ -73,8 +73,8 @@ export const HTML_MISTAKES: readonly HtmlMistake[] = [
   { workshop: F, step: 7, test: 0, what: 'un campo de texto', code: swap('type="date"', 'type="text"') },
   { workshop: F, step: 7, test: 0, what: 'la fecha sin required', code: swap('type="date" required', 'type="date"') },
   { workshop: F, step: 7, test: 1, what: 'el label de la fecha sin for', code: swap('<label for="fecha">', '<label>') },
-  { workshop: F, step: 7, test: 2, what: 'type="button"', code: swap('<button>Reservar</button>', '<button type="button">Reservar</button>') },
-  { workshop: F, step: 7, test: 2, what: 'el botón fuera del formulario', code: swap('      <button>Reservar</button>\n    </form>', '    </form>\n    <button>Reservar</button>') },
+  { workshop: F, step: 7, test: 2, what: 'type="button"', code: swap('<button>Apartar el asiento</button>', '<button type="button">Apartar el asiento</button>') },
+  { workshop: F, step: 7, test: 2, what: 'el botón fuera del formulario', code: swap('      <button>Apartar el asiento</button>\n    </form>', '    </form>\n    <button>Apartar el asiento</button>') },
 
   { workshop: T, step: 0, test: 0, what: 'los enlaces en una lista', code: swap('<a href="#carga">Carga</a>', '<span><a href="#carga">Carga</a></span>') },
   { workshop: T, step: 0, test: 0, what: 'otro orden', code: swap('<a href="#turnos">Turnos</a>\n      <a href="#clima">Clima</a>', '<a href="#clima">Clima</a>\n      <a href="#turnos">Turnos</a>') },
@@ -94,6 +94,11 @@ export const HTML_MISTAKES: readonly HtmlMistake[] = [
   { workshop: T, step: 0, test: 8, what: 'sin borde', code: swap('        border: 1px solid #888;\n', '') },
   { workshop: T, step: 0, test: 8, what: 'border: none', code: swap('border: 1px solid #888;', 'border: none;') },
   { workshop: T, step: 0, test: 8, what: 'sin relleno', code: swap('padding: 1rem;', 'padding: 0;') },
+  { workshop: T, step: 0, test: 8, what: 'el borde y después border-style: none', code: swap('border: 1px solid #888;', 'border: 1px solid #888;\n        border-style: none;') },
+  { workshop: T, step: 0, test: 8, what: 'borde de ancho 0', code: swap('border: 1px solid #888;', 'border: 0 solid #888;') },
+  { workshop: T, step: 0, test: 6, what: 'un selector roto en la lista de main', code: swap('        main {\n          display: grid;', '        main, p:::x {\n          display: grid;') },
+  { workshop: T, step: 0, test: 6, what: 'la grilla en @supports', code: swap('@media (min-width: 600px) {', '@supports (display: grid) {') },
+  { workshop: T, step: 0, test: 5, what: 'not print (vale también en el teléfono)', code: swap('(min-width: 600px)', 'not print') },
 ];
 
 /** Otras formas correctas: tienen que pasar todas las pruebas de su paso. */
@@ -102,7 +107,7 @@ export const HTML_VARIANTS: readonly HtmlVariant[] = [
   { workshop: F, step: 2, what: 'con otro texto en la tripulación', code: swap('<li>Ada, capitana</li>', '<li>Ada (capitana)</li>') },
   { workshop: F, step: 4, what: 'con ./', code: swap('src="aurora.png"', 'src="./aurora.png"') },
   { workshop: F, step: 7, what: 'el label envuelve al campo', code: swap('<label for="fecha">Fecha de salida</label>\n      <input id="fecha" name="fecha" type="date" required />', '<label>Fecha de salida <input name="fecha" type="date" required /></label>') },
-  { workshop: F, step: 7, what: 'un input submit', code: swap('<button>Reservar</button>', '<input type="submit" value="Reservar" />') },
+  { workshop: F, step: 7, what: 'un input submit', code: swap('<button>Apartar el asiento</button>', '<input type="submit" value="Apartar el asiento" />') },
   { workshop: F, step: 6, what: 'method en mayúsculas', code: swap('method="post"', 'method="POST"') },
   { workshop: T, step: 0, what: 'tres 1fr', code: swap('repeat(3, 1fr)', '1fr 1fr 1fr') },
   { workshop: T, step: 0, what: 'el @media en rem', code: swap('(min-width: 600px)', '(min-width: 37.5rem)') },
@@ -111,4 +116,12 @@ export const HTML_VARIANTS: readonly HtmlVariant[] = [
   { workshop: T, step: 0, what: 'el nav por su clase', code: chain(swap('    <nav>', '    <nav class="menu">'), swap('      nav {\n', '      .menu {\n')) },
   { workshop: T, step: 0, what: 'column-gap', code: swap('        display: flex;\n        gap: 1rem;\n', '        display: flex;\n        column-gap: 1rem;\n') },
   { workshop: T, step: 0, what: 'el borde por partes', code: swap('border: 1px solid #888;', 'border-width: 1px;\n        border-style: solid;') },
+  { workshop: T, step: 0, what: 'minmax(0, 1fr)', code: swap('repeat(3, 1fr)', 'repeat(3, minmax(0, 1fr))') },
+  { workshop: T, step: 0, what: 'el atajo font', code: swap('font-size: 1rem;', 'font: 1rem/1.5 system-ui;') },
+  { workshop: T, step: 0, what: 'padding-block y padding-inline', code: swap('padding: 1rem;', 'padding-block: 0.5rem;\n        padding-inline: 1rem;') },
+  { workshop: T, step: 0, what: 'el relleno por lados', code: swap('padding: 1rem;', 'padding: 0 1rem;') },
+  { workshop: T, step: 0, what: 'el @media con el rango al revés', code: swap('(min-width: 600px)', '(600px <= width)') },
+  { workshop: T, step: 0, what: 'un display mal escrito después del bueno (el navegador lo ignora)', code: swap('          display: grid;', '          display: grid;\n          display: gird;') },
+  { workshop: T, step: 0, what: 'display en dos palabras', code: swap('          display: grid;', '          display: block grid;') },
+  { workshop: T, step: 0, what: 'gap con dos valores', code: swap('        display: flex;\n        gap: 1rem;\n', '        display: flex;\n        gap: 0 1rem;\n') },
 ];

@@ -39,14 +39,14 @@ const ruta = (id: string) => `    <h2${id}>Ruta</h2>
       <li>Marte</li>
     </ol>
 `;
-const RESERVA = `    <h2>Reservar un asiento</h2>
-    <form action="/reservas" method="post">
+const RESERVA = `    <h2>Pedir un asiento</h2>
+    <form action="/asientos" method="post">
       <label for="nombre">Nombre</label>
       <input id="nombre" name="nombre" required />
 `;
 const FECHA = `      <label for="fecha">Fecha de salida</label>
       <input id="fecha" name="fecha" type="date" required />
-      <button>Reservar</button>
+      <button>Apartar el asiento</button>
 `;
 const FIN_FORM = `    </form>
 `;
@@ -105,7 +105,7 @@ const fichaDeLaNave: WorkshopDef = {
         '  </head>',
         '```',
         '',
-        'Dile a la página que está en **español** y ponle de título `Ficha de la nave`.',
+        'Marca la página como escrita en **español** y ponle de título `Ficha de la nave`.',
       ].join('\n'),
       tests: [
         {
@@ -221,7 +221,7 @@ const fichaDeLaNave: WorkshopDef = {
       tests: [
         {
           text: 'La foto `aurora.png` está en la página.',
-          hint: 'Un `<img>` con `src="aurora.png"`.',
+          hint: 'El nombre del archivo va en `src`, tal cual, sin carpetas delante.',
           check: (run) => all(run, 'img').some((i) => (attr(i, 'src') ?? '').endsWith('aurora.png')),
         },
         {
@@ -257,7 +257,7 @@ const fichaDeLaNave: WorkshopDef = {
       tests: [
         {
           text: 'El subtítulo `Ruta` tiene `id="ruta"`, y nada más en la página tiene ese `id`.',
-          hint: 'El `id` va en la etiqueta que abre el `<h2>` de la ruta: `<h2 id="ruta">`.',
+          hint: 'El `id` va en la etiqueta que abre el subtítulo de la ruta, no en su lista ni en el enlace.',
           check: (run) => all(run, '[id="ruta"]').length === 1 && textOf(all(run, '[id="ruta"]')[0]) === 'Ruta' && all(run, '[id="ruta"]')[0].tagName === 'H2',
         },
         {
@@ -287,14 +287,14 @@ const fichaDeLaNave: WorkshopDef = {
         '  <input id="muelle" name="muelle" required />',
         '```',
         '',
-        'Al final, agrega el subtítulo `Reservar un asiento` y un formulario que mande a `/reservas` con `post` (una reserva cambia algo). ' +
+        'Al final, agrega el subtítulo `Pedir un asiento` y un formulario que mande a `/asientos` con `post` (pedir un asiento cambia algo). ' +
           'Por ahora tiene un campo, obligatorio, para el nombre: `name="nombre"`.',
       ].join('\n'),
       tests: [
         {
-          text: 'Un formulario manda a `/reservas` con `method="post"`.',
-          hint: 'Los dos atributos van en `<form>`. Con `get`, la reserva quedaría escrita en la dirección.',
-          check: (run) => attr(form(run), 'action') === '/reservas' && (attr(form(run), 'method') ?? '').toLowerCase() === 'post',
+          text: 'Un formulario manda a `/asientos` con `method="post"`.',
+          hint: 'Los dos atributos van en `<form>`. Con `get`, el pedido quedaría escrito en la dirección.',
+          check: (run) => attr(form(run), 'action') === '/asientos' && (attr(form(run), 'method') ?? '').toLowerCase() === 'post',
         },
         {
           text: 'Dentro, un campo con `name="nombre"` no se deja vacío.',
@@ -315,7 +315,7 @@ const fichaDeLaNave: WorkshopDef = {
         '<button>Pedir turno</button>',
         '```',
         '',
-        'Agrega al formulario la fecha de salida, obligatoria y con `name="fecha"`, y un botón `Reservar` que lo envíe.',
+        'Agrega al formulario la fecha de salida, obligatoria y con `name="fecha"`, y un botón `Apartar el asiento` que lo envíe.',
       ].join('\n'),
       tests: [
         {
@@ -328,12 +328,12 @@ const fichaDeLaNave: WorkshopDef = {
         },
         labelsTest,
         {
-          text: 'Un botón `Reservar`, dentro del formulario, lo envía.',
+          text: 'Un botón `Apartar el asiento`, dentro del formulario, lo envía.',
           hint: 'El `<button>` va antes de `</form>`, y sin `type="button"`, que lo deja sin enviar.',
           check: (run) =>
             all(run, 'form button, form input[type="submit" i]').some((b) => {
               const type = (attr(b, 'type') ?? 'submit').toLowerCase();
-              return type === 'submit' && (b.tagName === 'BUTTON' ? textOf(b) : attr(b, 'value')) === 'Reservar';
+              return type === 'submit' && (b.tagName === 'BUTTON' ? textOf(b) : attr(b, 'value')) === 'Apartar el asiento';
             }),
         },
       ],
@@ -416,7 +416,10 @@ const SECTIONS = ['carga', 'turnos', 'clima'];
 const cards = (run: StepRun) => all(run, 'main > section.tarjeta');
 
 /** `repeat(3, 1fr)` o `1fr 1fr 1fr`, con los espacios que sean. */
-const threeEqual = (v: string | undefined) => !!v && /^(repeat\(3,1fr\)|1fr1fr1fr)$/.test(v.replace(/\s+/g, ''));
+const threeEqual = (v: string | undefined) => {
+  const col = '(?:1fr|minmax\\(0(?:px)?,1fr\\))';
+  return !!v && new RegExp(`^(?:repeat\\(3,${col}\\)|(${col})\\1\\1)$`).test(v.replace(/\s+/g, ''));
+};
 
 /** `box-sizing` de un elemento, siguiendo `inherit` hasta quien lo declara (el patrón de `html` y `*` que se usa mucho). */
 function boxSizing(run: StepRun, el: Element | null): string | undefined {
@@ -425,7 +428,17 @@ function boxSizing(run: StepRun, el: Element | null): string | undefined {
   return v === 'inherit' ? boxSizing(run, el.parentElement) : v;
 }
 
-const filled = (v: string | undefined) => !!v && !/^(0|0px|none)$/.test(v);
+const filled = (v: string | undefined) => !!v && !/^(0|0px|0rem|0em|none)$/.test(v);
+const SIDES = ['top', 'right', 'bottom', 'left'];
+/** Si alguno de sus lados tiene relleno. */
+const padded = (run: StepRun, el: Element) => SIDES.some((s) => filled(cascaded(pageOf(run), el, `padding-${s}`)));
+/** Si alguno de sus lados tiene un borde que se ve: un estilo que no es `none` ni `hidden`, y un ancho que no es 0. */
+const bordered = (run: StepRun, el: Element) =>
+  SIDES.some((s) => {
+    const style = cascaded(pageOf(run), el, `border-${s}-style`) ?? 'none';
+    const width = cascaded(pageOf(run), el, `border-${s}-width`) ?? 'medium';
+    return !/^(none|hidden)$/.test(style) && filled(width);
+  });
 
 const tablero: WorkshopDef = {
   id: 'tablero-de-la-bahia',
@@ -437,8 +450,8 @@ const tablero: WorkshopDef = {
   topics: ['nav y main', 'box-sizing', 'flexbox', 'grid', '@media', 'rem'],
   intro:
     'La bahía de carga quiere un tablero en una pantalla, y que también se lea en el teléfono. Lee las historias de usuario y escribe la página y su CSS. ' +
-    'Como es un solo archivo, el CSS va en el `<style>` de `<head>`, no en una hoja aparte. En la vista previa, un `@media` mira el ancho de su recuadro, ' +
-    'no el de tu pantalla; las pruebas miran la página a 390, a 600 y a 1024 px.',
+    'Como es un solo archivo, el CSS va en el `<style>` de `<head>`, no en una hoja aparte. Las pruebas miran la página a 390, a 600 y a 1024 px ' +
+    'de ancho, y la vista previa se puede ver con esos mismos anchos.',
   start: TABLERO_START,
   steps: [
     {
@@ -457,7 +470,7 @@ const tablero: WorkshopDef = {
       tests: [
         {
           text: 'El `<nav>` tiene tres enlaces, directo dentro de él, a `#carga`, `#turnos` y `#clima`.',
-          hint: 'Sin una lista en medio: `<nav><a href="#carga">…</a>…</nav>`, así flexbox los pone en fila.',
+          hint: 'Sin una lista en medio: los `<a>` son hijos del `<nav>`, y así flexbox los pone en fila.',
           check: (run) => all(run, 'nav > a').map((a) => attr(a, 'href')).join(' ') === '#carga #turnos #clima',
         },
         {
@@ -475,17 +488,17 @@ const tablero: WorkshopDef = {
         },
         {
           text: 'Todas las cajas de la página usan `box-sizing: border-box`.',
-          hint: 'Una regla para todo: el selector `*`.',
+          hint: 'Una sola regla, con un selector que alcance a todos los elementos de la página.',
           check: (run) => all(run, 'body, body *').every((el) => boxSizing(run, el) === 'border-box'),
         },
         {
           text: 'El `<nav>` usa `display: flex` y separa los enlaces con `gap`.',
           hint: 'Las dos declaraciones van en la regla del `nav`: flexbox se pone en el contenedor, no en los enlaces.',
-          check: (run) => /^(inline-)?flex$/.test(styleOf(run, 'nav', 'display') ?? '') && filled(styleOf(run, 'nav', 'gap') ?? styleOf(run, 'nav', 'column-gap')),
+          check: (run) => /^(inline-)?flex$/.test(styleOf(run, 'nav', 'display') ?? '') && filled(styleOf(run, 'nav', 'column-gap')),
         },
         {
           text: 'En una pantalla de 390 px, las tarjetas van una debajo de otra.',
-          hint: 'Se escribe primero el teléfono: la grilla de tres columnas va dentro de un `@media (min-width: 600px)`.',
+          hint: 'Se escribe primero el teléfono: la grilla de tres columnas va dentro de un `@media` que empieza en 600 px.',
           check: (run) => {
             const display = styleOf(run, 'main', 'display', 390) ?? '';
             const columns = styleOf(run, 'main', 'grid-template-columns', 390);
@@ -494,7 +507,7 @@ const tablero: WorkshopDef = {
         },
         {
           text: 'Desde los 600 px, `<main>` es una grilla (`display: grid`) de tres columnas iguales.',
-          hint: '`grid-template-columns: repeat(3, 1fr)`, y el `@media` empieza justo en 600 px.',
+          hint: 'Tres columnas iguales se piden con la unidad `fr` en `grid-template-columns`; el `@media` empieza justo en 600 px.',
           check: (run) =>
             [600, 1024].every((w) => /^(inline-)?grid$/.test(styleOf(run, 'main', 'display', w) ?? '') && threeEqual(styleOf(run, 'main', 'grid-template-columns', w))),
         },
@@ -505,14 +518,8 @@ const tablero: WorkshopDef = {
         },
         {
           text: 'Cada tarjeta tiene relleno (`padding`) y un borde.',
-          hint: 'En la regla de `.tarjeta`: `padding` y `border`, con su ancho, su estilo y su color.',
-          check: (run) =>
-            cards(run).length === 3 &&
-            cards(run).every((c) => {
-              const page = pageOf(run);
-              const border = cascaded(page, c, 'border') ?? cascaded(page, c, 'border-style');
-              return filled(cascaded(page, c, 'padding')) && filled(border) && !/\bnone\b/.test(border ?? '');
-            }),
+          hint: 'En la regla de las tarjetas: un relleno que no sea 0, y un borde con su ancho, su estilo y su color.',
+          check: (run) => cards(run).length === 3 && cards(run).every((c) => padded(run, c) && bordered(run, c)),
         },
       ],
       solution: TABLERO_SOLUTION,

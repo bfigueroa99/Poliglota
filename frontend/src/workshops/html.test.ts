@@ -15,14 +15,50 @@ const run = (code: string) => runHtmlStep(code, new DOMParser());
 const page = (code: string): PageRun => run(code).page!;
 
 describe('el lector de CSS', () => {
-  it('lee reglas con varios selectores, comentarios, !important y las que están dentro de un @media', () => {
+  it('lee reglas con varios selectores, comentarios, !important y las que están dentro de un @media, con los atajos abiertos', () => {
     const problems: string[] = [];
     const rules = parseCss('/* menú */ nav, .menu { display: flex; gap: 1rem } @media (min-width: 600px) { main { display: grid !important; } } @font-face { font-family: x; }', problems);
     expect(problems).toEqual([]);
+    const d = (prop: string, value: string, important = false) => ({ prop, value, important });
     expect(rules).toEqual([
-      { selectors: ['nav', '.menu'], decls: [{ prop: 'display', value: 'flex', important: false }, { prop: 'gap', value: '1rem', important: false }], media: null },
-      { selectors: ['main'], decls: [{ prop: 'display', value: 'grid', important: true }], media: '(min-width: 600px)' },
+      { selectors: ['nav', '.menu'], decls: [d('display', 'flex'), d('row-gap', '1rem'), d('column-gap', '1rem')], media: null },
+      { selectors: ['main'], decls: [d('display', 'grid', true)], media: '(min-width: 600px)' },
     ]);
+  });
+
+  it('los atajos: padding por lados y lógico, border, border-style, font y display en dos palabras', () => {
+    const decls = (css: string) => parseCss(`p { ${css} }`)[0].decls.map((x) => `${x.prop}=${x.value}`);
+    expect(decls('padding: 1px 2px')).toEqual(['padding-top=1px', 'padding-right=2px', 'padding-bottom=1px', 'padding-left=2px']);
+    expect(decls('padding-block: 3px; padding-inline-start: 4px')).toEqual(['padding-top=3px', 'padding-bottom=3px', 'padding-left=4px']);
+    expect(decls('border: solid 2px red')).toEqual(['top', 'right', 'bottom', 'left'].flatMap((s) => [`border-${s}-width=2px`, `border-${s}-style=solid`, `border-${s}-color=red`]));
+    expect(decls('border-top: 1px')).toEqual(['border-top-width=1px', 'border-top-style=none', 'border-top-color=currentcolor']);
+    expect(decls('border-style: none dashed')).toEqual(['border-top-style=none', 'border-right-style=dashed', 'border-bottom-style=none', 'border-left-style=dashed']);
+    expect(decls('font: bold 1.25rem/1.5 system-ui, sans-serif')).toEqual(['font-size=1.25rem']);
+    expect(decls('display: inline flex')).toEqual(['display=inline-flex']);
+  });
+
+  it('un valor que no vale se ignora, como en el navegador: no le gana al anterior', () => {
+    const problems: string[] = [];
+    const p = page('<style>main { display: grid; display: gird; box-sizing: border-bx; padding: 1rem 2rem 3rem 4rem 5rem; }</style><main></main>');
+    const main = p.doc.querySelector('main')!;
+    expect(cascaded(p, main, 'display')).toBe('grid');
+    expect(cascaded(p, main, 'box-sizing')).toBeUndefined();
+    expect(cascaded(p, main, 'padding-top')).toBeUndefined();
+    parseCss('main { display: gird }', problems);
+    expect(problems).toEqual(['En tu CSS, `display: gird` no es un valor que el navegador entienda: la ignora, y aquí tampoco cuenta.']);
+  });
+
+  it('un selector roto deja sin efecto la regla entera, y lo dice', () => {
+    const r = run('<style>p, p:::x { color: red } p { margin: 0 }</style><p></p>');
+    expect(r.page!.rules.map((x) => x.selectors)).toEqual([['p']]);
+    expect(r.output.map((l) => l.text)).toContain('En tu CSS, el selector «p:::x» no se entiende, y el navegador ignora la regla entera.');
+  });
+
+  it('el CSS anidado y @supports no se leen, y lo dicen; las declaraciones de antes del bloque anidado siguen contando', () => {
+    const problems: string[] = [];
+    const rules = parseCss('nav { display: flex; a { color: red } gap: 1rem } @supports (display: grid) { main { display: grid } }', problems);
+    expect(rules).toEqual([{ selectors: ['nav'], decls: [{ prop: 'display', value: 'flex', important: false }, { prop: 'row-gap', value: '1rem', important: false }, { prop: 'column-gap', value: '1rem', important: false }], media: null }]);
+    expect(problems).toEqual(['En tu CSS hay una regla dentro de otra: aquí no se lee. Escríbela aparte, con su selector completo.', 'En tu CSS, `@supports` no se lee aquí: las reglas de adentro no cuentan.']);
   });
 
   it('dice lo que no entiende, con palabras para el jugador', () => {
@@ -42,6 +78,14 @@ describe('el lector de CSS', () => {
     expect(mediaMatches('(width < 600px)', 390)).toBe(true);
     expect(mediaMatches('print, (min-width: 300px)', 390)).toBe(true);
     expect(mediaMatches('print', 1024)).toBe(false);
+    expect(mediaMatches('not print', 390)).toBe(true);
+    expect(mediaMatches('not screen and (min-width: 600px)', 390)).toBe(true);
+    expect(mediaMatches('not screen and (min-width: 600px)', 700)).toBe(false);
+    expect(mediaMatches('(600px <= width)', 600)).toBe(true);
+    expect(mediaMatches('(600px <= width)', 599)).toBe(false);
+    expect(mediaMatches('(400px <= width < 800px)', 600)).toBe(true);
+    expect(mediaMatches('(400px <= width < 800px)', 800)).toBe(false);
+    expect(mediaMatches('(400px <= width < 800px)', 390)).toBe(false);
     // Lo que no entiende no vale: mejor no aplicar una regla que aplicarla de más.
     expect(mediaMatches('(orientation: landscape)', 1024)).toBe(false);
   });
@@ -88,13 +132,15 @@ describe('la página del jugador no corre', () => {
     expect(r.output.map((l) => l.text)).toContain('Aquí no corre JavaScript: los <script> y los atributos como onclick se quedan sin correr.');
   });
 
-  it('la vista previa lleva su CSP justo después del doctype, sin cambiar el modo de la página', () => {
-    expect(previewDoc('<!doctype html>\n<html>')).toBe(`<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">\n<html>`);
-    expect(previewDoc('<p>hola</p>')).toMatch(/^<meta http-equiv="Content-Security-Policy"[^>]*><p>hola<\/p>$/);
-    const doc = new DOMParser().parseFromString(previewDoc('<!doctype html>\n<html lang="es"><head><title>x</title></head><body></body></html>'), 'text/html');
+  it('la vista previa lleva su CSP primera en <head>, conserva el doctype y deja los enlaces sin navegar', () => {
+    const out = previewDoc('<!doctype html>\n<html lang="es"><head><base href="/x/"><meta http-equiv="refresh" content="0; url=/"><title>x</title></head><body><a href="#ruta">Ruta</a><a href="/otra">Otra</a></body></html>');
+    expect(out).toMatch(/^<!doctype html><html lang="es"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:"><style>/);
+    const doc = new DOMParser().parseFromString(out, 'text/html');
     expect(doc.compatMode).toBe('CSS1Compat');
-    expect(doc.documentElement.lang).toBe('es');
-    expect(doc.head.firstElementChild?.getAttribute('http-equiv')).toBe('Content-Security-Policy');
+    expect(doc.querySelectorAll('[href], base, meta[http-equiv="refresh"]')).toHaveLength(0);
+    expect([...doc.querySelectorAll('a')].map((a) => a.getAttribute('data-href'))).toEqual(['#ruta', '/otra']);
+    // Sin doctype, tampoco se lo pone: la página se ve como la escribió el jugador.
+    expect(previewDoc('<p>hola</p>')).toMatch(/^<html><head><meta http-equiv="Content-Security-Policy"/);
   });
 
   it('un <link> a otra hoja se dice en la consola', () => {

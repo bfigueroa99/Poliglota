@@ -425,7 +425,7 @@ function Sections() {
           <span className="track-badge" style={{ '--track': 'var(--neon-cyan)' } as CSSProperties} aria-hidden><Glyph name="terminal" size={24} /></span>
           <span className="track-card-body">
             <span className="track-card-title">Talleres</span>
-            <span className="muted small">Programas de verdad, paso a paso y con pruebas, en JavaScript, TypeScript, Python, SQL y HTML y CSS.</span>
+            <span className="muted small">Programas de verdad en JavaScript, TypeScript, Python y SQL, y páginas en HTML y CSS, paso a paso y con pruebas.</span>
             <ProgressBar value={workshops.done} max={workshops.total} color="var(--neon-cyan)" label="Avance en los talleres" />
             <span className="muted small">
               {workshops.done} de {plural(workshops.total, 'proyecto')} terminados · {plural(workshops.open, 'abierto')}

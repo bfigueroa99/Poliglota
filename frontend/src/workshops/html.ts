@@ -55,6 +55,136 @@ function splitTop(text: string, sep: string): string[] {
   return out;
 }
 
+// ── Las declaraciones: cada atajo se abre en sus propiedades largas ─────────
+
+/** Los valores que valen en cualquier propiedad. */
+const WIDE = /^(inherit|initial|unset|revert|revert-layer)$/i;
+/** Un largo, o lo que el navegador calcula (una función o una variable): no se revisa por dentro. */
+const LENGTH = /^(0|[-+]?\d*\.?\d+(px|rem|em|%|vw|vh|vmin|vmax|svw|svh|dvw|dvh|lvw|lvh|ch|ex|lh|rlh|pt|pc|cm|mm|in|q)|auto|(calc|min|max|clamp|var|env)\(.*\))$/i;
+const FONT_SIZE_WORDS = /^(xx-small|x-small|small|medium|large|x-large|xx-large|xxx-large|smaller|larger)$/i;
+const BORDER_STYLES = new Set(['none', 'hidden', 'dotted', 'dashed', 'solid', 'double', 'groove', 'ridge', 'inset', 'outset']);
+const BORDER_WIDTHS = /^(thin|medium|thick)$/i;
+const DISPLAY_ONE = new Set([
+  'block', 'inline', 'inline-block', 'flex', 'inline-flex', 'grid', 'inline-grid', 'flow-root', 'none', 'contents', 'list-item',
+  'table', 'inline-table', 'table-row', 'table-cell', 'table-caption', 'table-column', 'table-row-group', 'table-header-group',
+  'table-footer-group', 'table-column-group', 'ruby',
+]);
+/** Los valores de dos palabras de `display` (`block flex`) con su nombre de una (`flex`). */
+const DISPLAY_TWO: Record<string, string> = {
+  'block flow': 'block', 'inline flow': 'inline', 'inline flow-root': 'inline-block', 'block flex': 'flex', 'inline flex': 'inline-flex',
+  'block grid': 'grid', 'inline grid': 'inline-grid', 'block flow-root': 'flow-root', 'block table': 'table', 'inline table': 'inline-table',
+};
+/** Las propiedades de palabras fijas que miran las pruebas: un valor que no está aquí, el navegador lo ignora. */
+const KEYWORDS: Record<string, Set<string>> = {
+  'box-sizing': new Set(['content-box', 'border-box']),
+  'flex-direction': new Set(['row', 'row-reverse', 'column', 'column-reverse']),
+  'flex-wrap': new Set(['nowrap', 'wrap', 'wrap-reverse']),
+};
+const SIDES = ['top', 'right', 'bottom', 'left'] as const;
+type Side = (typeof SIDES)[number];
+/** Las partes lógicas, para una página en español (de izquierda a derecha y de arriba abajo). */
+const LOGICAL: Record<string, Side[]> = {
+  block: ['top', 'bottom'], inline: ['left', 'right'], 'block-start': ['top'], 'block-end': ['bottom'], 'inline-start': ['left'], 'inline-end': ['right'],
+};
+
+/** Los valores separados por espacios, sin partir lo que está entre paréntesis. */
+const words = (value: string) => splitTop(value.trim().replace(/\s+/g, ' '), ' ').filter(Boolean);
+const balanced = (v: string) => [...v].reduce((d, ch) => (d < 0 ? d : ch === '(' ? d + 1 : ch === ')' ? d - 1 : d), 0) === 0;
+
+/** De 1 a 4 valores, como en `padding: 1rem 2rem`: arriba, derecha, abajo, izquierda. */
+function fourSides(value: string): string[] | null {
+  const v = words(value);
+  if (v.length < 1 || v.length > 4) return null;
+  const [t, r = t, b = t, l = r] = v;
+  return [t, r, b, l];
+}
+
+/** `border: 1px solid #888` en su ancho, su estilo y su color. Lo que falta toma su valor de partida, como en el navegador. */
+function borderParts(value: string): { width: string; style: string; color: string } | null {
+  let width: string | undefined;
+  let style: string | undefined;
+  let color: string | undefined;
+  for (const w of words(value)) {
+    const low = w.toLowerCase();
+    if (style === undefined && BORDER_STYLES.has(low)) style = low;
+    else if (width === undefined && (BORDER_WIDTHS.test(w) || (LENGTH.test(w) && !/^auto$/i.test(w)))) width = w;
+    else if (color === undefined) color = w;
+    else return null;
+  }
+  if (width === undefined && style === undefined && color === undefined) return null;
+  return { width: width ?? 'medium', style: style ?? 'none', color: color ?? 'currentcolor' };
+}
+
+/** El tamaño de letra de un atajo `font` (`bold 1rem/1.5 system-ui`): el último largo antes de la familia. */
+function fontSize(value: string): string | null {
+  const m = /(?:^|\s)((?:[-+]?\d*\.?\d+(?:px|rem|em|%|pt|vw|vh|ch|ex))|xx-small|x-small|small|medium|large|x-large|xx-large|smaller|larger)(?:\s*\/\s*\S+)?\s+\S/i.exec(value);
+  return m ? m[1] : null;
+}
+
+/**
+ * Una declaración como la guarda el navegador: los atajos (`padding`, `gap`, `border`, `font`…) en sus propiedades
+ * largas, y `display: block flex` como `flex`. `null` si el valor no vale: el navegador la ignora, y aquí también.
+ */
+function expand(prop: string, value: string): [string, string][] | null {
+  if (value === '' || !balanced(value)) return null;
+  const wide = WIDE.test(value) || /\bvar\(/i.test(value);
+  const sides = (name: (s: Side) => string, list: Side[], vals: string[] | null, ok: (v: string) => boolean): [string, string][] | null =>
+    vals && (wide || vals.every(ok)) ? list.map((s, i) => [name(s), vals[i]]) : null;
+  const length = (v: string) => LENGTH.test(v);
+  const box = /^(margin|padding)(?:-(block|inline|block-start|block-end|inline-start|inline-end|top|right|bottom|left))?$/.exec(prop);
+  if (box) {
+    const [, kind, part] = box;
+    const name = (s: Side) => `${kind}-${s}`;
+    if (!part) return sides(name, [...SIDES], wide ? [value, value, value, value] : fourSides(value), length);
+    const list = LOGICAL[part] ?? [part as Side];
+    const vals = wide ? list.map(() => value) : words(value);
+    const full = list.length === 2 && vals.length === 1 ? [vals[0], vals[0]] : vals;
+    return full.length === list.length ? sides(name, list, full, length) : null;
+  }
+  if (prop === 'gap' || prop === 'grid-gap') {
+    const v = wide ? [value] : words(value);
+    if (v.length < 1 || v.length > 2 || !(wide || v.every(length))) return null;
+    return [['row-gap', v[0]], ['column-gap', v[1] ?? v[0]]];
+  }
+  if (prop === 'row-gap' || prop === 'column-gap' || prop === 'grid-row-gap' || prop === 'grid-column-gap') {
+    return wide || length(value) ? [[prop.replace('grid-', ''), value]] : null;
+  }
+  const border = /^border(?:-(top|right|bottom|left|block|inline))?$/.exec(prop);
+  if (border) {
+    const list = border[1] ? (LOGICAL[border[1]] ?? [border[1] as Side]) : [...SIDES];
+    const parts = wide ? { width: value, style: value, color: value } : borderParts(value);
+    if (!parts) return null;
+    return list.flatMap((s) => [[`border-${s}-width`, parts.width], [`border-${s}-style`, parts.style], [`border-${s}-color`, parts.color]] as [string, string][]);
+  }
+  const borderPart = /^border-(style|width|color)$/.exec(prop);
+  if (borderPart) {
+    const kind = borderPart[1];
+    const ok = kind === 'style' ? (v: string) => BORDER_STYLES.has(v.toLowerCase()) : kind === 'width' ? (v: string) => BORDER_WIDTHS.test(v) || length(v) : () => true;
+    return sides((s) => `border-${s}-${kind}`, [...SIDES], wide ? [value, value, value, value] : fourSides(value), ok);
+  }
+  const sidePart = /^border-(top|right|bottom|left)-(style|width|color)$/.exec(prop);
+  if (sidePart) {
+    const kind = sidePart[2];
+    const ok = wide || (kind === 'style' ? BORDER_STYLES.has(value.toLowerCase()) : kind === 'width' ? BORDER_WIDTHS.test(value) || length(value) : true);
+    return ok ? [[prop, value]] : null;
+  }
+  if (prop === 'font') {
+    if (wide) return [['font-size', value]];
+    const size = fontSize(value);
+    return size ? [['font-size', size]] : null;
+  }
+  if (prop === 'font-size') return wide || length(value) || FONT_SIZE_WORDS.test(value) ? [[prop, value]] : null;
+  if (prop === 'display') {
+    const low = value.toLowerCase().replace(/\s+/g, ' ');
+    if (wide) return [[prop, low]];
+    if (DISPLAY_ONE.has(low)) return [[prop, low]];
+    return DISPLAY_TWO[low] ? [[prop, DISPLAY_TWO[low]]] : null;
+  }
+  const keywords = KEYWORDS[prop];
+  if (keywords) return wide || keywords.has(value.toLowerCase()) ? [[prop, value]] : null;
+  return [[prop, value]];
+}
+
 function parseDecls(body: string, problems: string[]): CssDecl[] {
   const out: CssDecl[] = [];
   for (const raw of splitTop(body, ';')) {
@@ -68,20 +198,26 @@ function parseDecls(body: string, problems: string[]): CssDecl[] {
     let value = text.slice(colon + 1).trim();
     const important = /!\s*important\s*$/i.test(value);
     if (important) value = value.replace(/!\s*important\s*$/i, '').trim();
-    out.push({ prop: text.slice(0, colon).trim().toLowerCase(), value, important });
+    const prop = text.slice(0, colon).trim().toLowerCase();
+    const longhands = prop.startsWith('--') ? [[prop, value] as [string, string]] : expand(prop, value);
+    if (!longhands) {
+      problems.push(`En tu CSS, \`${prop}: ${value.replace(/\s+/g, ' ').slice(0, 40)}\` no es un valor que el navegador entienda: la ignora, y aquí tampoco cuenta.`);
+      continue;
+    }
+    for (const [p, v] of longhands) out.push({ prop: p, value: v, important });
   }
   return out;
 }
 
 /**
- * Las reglas de una hoja de estilos, en el orden en que aparecen, con las de `@media` marcadas. Las demás reglas con `@`
- * (`@keyframes`, `@font-face`…) y las anidadas se saltan: no cambian lo que miran las pruebas. Lo que no se entiende
- * (una llave sin cerrar, una declaración sin `:`) va a `problems`, con palabras para el jugador.
+ * Las reglas de una hoja de estilos, en el orden en que aparecen, con las de `@media` marcadas. `@keyframes` y
+ * `@font-face` se saltan: no cambian lo que miran las pruebas. Lo que no se lee (`@supports`, una regla dentro de otra,
+ * una llave sin cerrar, una declaración sin `:`, un valor que no vale) va a `problems`, con palabras para el jugador.
  */
 export function parseCss(css: string, problems: string[] = []): CssRule[] {
   const src = stripComments(css);
   const rules: CssRule[] = [];
-  type Frame = { kind: 'rule'; selectors: string[] } | { kind: 'media'; media: string } | { kind: 'skip' };
+  type Frame = { kind: 'rule'; selectors: string[]; before: string } | { kind: 'media'; media: string } | { kind: 'skip' };
   const stack: Frame[] = [];
   let buf = '';
   let quote = '';
@@ -99,21 +235,33 @@ export function parseCss(css: string, problems: string[] = []): CssRule[] {
       quote = ch;
       buf += ch;
     } else if (ch === '{') {
+      const top = stack.at(-1);
+      if (top?.kind === 'rule') {
+        // CSS anidado: lo de antes del bloque de adentro son declaraciones de la regla, y no se pierden.
+        const cut = buf.lastIndexOf(';');
+        top.before += `${buf.slice(0, cut + 1)}`;
+        buf = '';
+        problems.push('En tu CSS hay una regla dentro de otra: aquí no se lee. Escríbela aparte, con su selector completo.');
+        stack.push({ kind: 'skip' });
+        continue;
+      }
       const prelude = buf.trim();
       buf = '';
-      const inside = stack.some((f) => f.kind !== 'media');
-      if (inside) stack.push({ kind: 'skip' });
+      if (stack.some((f) => f.kind === 'skip')) stack.push({ kind: 'skip' });
       else if (/^@media\b/i.test(prelude)) stack.push({ kind: 'media', media: prelude.slice(6).trim() });
-      else if (prelude.startsWith('@')) stack.push({ kind: 'skip' });
-      else {
+      else if (prelude.startsWith('@')) {
+        const name = /^@[\w-]+/.exec(prelude)?.[0] ?? prelude;
+        if (!/^@(keyframes|-webkit-keyframes|font-face|page)$/i.test(name)) problems.push(`En tu CSS, \`${name}\` no se lee aquí: las reglas de adentro no cuentan.`);
+        stack.push({ kind: 'skip' });
+      } else {
         const selectors = splitTop(prelude, ',').map((s) => s.trim().replace(/\s+/g, ' ')).filter(Boolean);
         if (selectors.length === 0) problems.push('En tu CSS hay una `{` sin selector antes.');
-        stack.push({ kind: 'rule', selectors });
+        stack.push({ kind: 'rule', selectors, before: '' });
       }
     } else if (ch === '}') {
       const top = stack.pop();
       if (!top) problems.push('En tu CSS sobra una `}`.');
-      else if (top.kind === 'rule' && top.selectors.length > 0) rules.push({ selectors: top.selectors, decls: parseDecls(buf, problems), media: media() });
+      else if (top.kind === 'rule' && top.selectors.length > 0) rules.push({ selectors: top.selectors, decls: parseDecls(`${top.before};${buf}`, problems), media: media() });
       buf = '';
     } else if (ch === ';' && stack.length === 0) {
       // `@import` o `@charset`, afuera de toda regla.
@@ -132,21 +280,33 @@ function px(len: string): number {
   return Number(m[1]) * (m[2] === 'px' ? 1 : 16);
 }
 
-/** Una condición de `@media` con ancho: `(min-width: 600px)`, `(width >= 600px)`. Lo que no entiende no vale. */
+const OPS: Record<string, (a: number, b: number) => boolean> = { '<': (a, b) => a < b, '<=': (a, b) => a <= b, '>': (a, b) => a > b, '>=': (a, b) => a >= b, '=': (a, b) => a === b };
+
+/**
+ * Una condición de `@media` con ancho: `(min-width: 600px)`, `(width >= 600px)`, `(600px <= width)` o
+ * `(400px <= width < 800px)`. Lo que no entiende no vale.
+ */
 function feature(f: string, width: number): boolean {
-  const m = /^\(\s*(min-width|max-width)\s*:\s*([^)]+)\)$/.exec(f);
-  if (m) return m[1] === 'min-width' ? width >= px(m[2]) : width <= px(m[2]);
-  const r = /^\(\s*width\s*(>=|<=|>|<)\s*([^)]+)\)$/.exec(f);
-  if (!r) return false;
-  const n = px(r[2]);
-  return { '>=': width >= n, '<=': width <= n, '>': width > n, '<': width < n }[r[1] as '>=' | '<=' | '>' | '<'];
+  const m = /^\(\s*(min-width|max-width|width)\s*:\s*([^)]+)\)$/.exec(f);
+  if (m) return m[1] === 'min-width' ? width >= px(m[2]) : m[1] === 'max-width' ? width <= px(m[2]) : width === px(m[2]);
+  const LEN = String.raw`(\d+(?:\.\d+)?(?:px|rem|em))`;
+  const OP = '(<=|>=|<|>|=)';
+  const r = new RegExp(String.raw`^\(\s*(?:${LEN}\s*${OP}\s*)?width(?:\s*${OP}\s*${LEN})?\s*\)$`).exec(f);
+  if (!r || (r[1] === undefined && r[3] === undefined)) return false;
+  const left = r[1] === undefined || OPS[r[2]](px(r[1]), width);
+  const right = r[3] === undefined || OPS[r[3]](width, px(r[4]));
+  return left && right;
 }
 
-/** Si una consulta de `@media` vale en una pantalla de este ancho. Entiende `screen`, `all`, `and`, `,` y los anchos. */
+/** Si una consulta de `@media` vale en una pantalla de este ancho: `screen`, `all`, `print`, `not`, `only`, `and`, `,` y los anchos. */
 export function mediaMatches(media: string, width: number): boolean {
   return splitTop(media, ',').some((q) => {
-    const parts = q.trim().toLowerCase().replace(/^only\s+/, '').split(/\s+and\s+/);
-    return parts.every((p) => (p === 'screen' || p === 'all' ? true : feature(p.trim(), width)));
+    let text = q.trim().toLowerCase();
+    const not = /^not\s+/.test(text);
+    text = text.replace(/^(not|only)\s+/, '');
+    const parts = text.split(/\s+and\s+/);
+    const yes = parts.every((p) => (p === 'screen' || p === 'all' ? true : p === 'print' || p === 'speech' ? false : feature(p.trim(), width)));
+    return not ? !yes : yes;
   });
 }
 
@@ -167,7 +327,7 @@ export function specificity(selector: string): [number, number, number] {
     return ' ';
   });
   s = s.replace(/\[[^\]]*\]/g, () => (b++, ' '));
-  s = s.replace(/::[\w-]+/g, () => (c++, ' '));
+  s = s.replace(/::[\w-]+|:(before|after|first-line|first-letter)\b/g, () => (c++, ' '));
   s = s.replace(/#[\w-]+/g, () => (a++, ' '));
   s = s.replace(/\.[\w-]+/g, () => (b++, ' '));
   s = s.replace(/:[\w-]+(\([^)]*\))?/g, () => (b++, ' '));
@@ -175,8 +335,21 @@ export function specificity(selector: string): [number, number, number] {
   return [a, b, c];
 }
 
-/** `el.matches`, pero un selector que el navegador no entiende no calza con nada (en vez de lanzar). */
+/** Un pseudoelemento (`::before`): el selector apunta a algo que no es un elemento de la página. */
+const PSEUDO_ELEMENT = /::?(before|after|first-line|first-letter|marker|placeholder|selection|backdrop|file-selector-button)\b/gi;
+
+/** Si el navegador entiende el selector. Uno con pseudoelemento se revisa sin él (jsdom no los acepta en `matches`). */
+function validSelector(doc: Document, selector: string): boolean {
+  try {
+    doc.querySelector(selector.replace(PSEUDO_ELEMENT, '') || '*');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function matches(el: Element, selector: string): boolean {
+  if (new RegExp(PSEUDO_ELEMENT.source, 'i').test(selector)) return false;
   try {
     return el.matches(selector);
   } catch {
@@ -185,9 +358,10 @@ function matches(el: Element, selector: string): boolean {
 }
 
 /**
- * El valor que la cascada le da a una propiedad de un elemento en una pantalla de `width` px: la declaración de las
- * reglas que calzan (y las de su `@media`, si vale) que gana por `!important`, por el atributo `style`, por
- * especificidad y, a igualdad, por ser la última. Sin herencia ni valores por omisión: `undefined` si nadie la declara.
+ * El valor que la cascada le da a una propiedad larga de un elemento (`padding-top`, no `padding`) en una pantalla de
+ * `width` px: la declaración de las reglas que calzan (y las de su `@media`, si vale) que gana por `!important`, por el
+ * atributo `style`, por especificidad y, a igualdad, por ser la última. Sin herencia ni valores por omisión:
+ * `undefined` si nadie la declara.
  */
 export function cascaded(page: PageRun, el: Element, prop: string, width = DESKTOP): string | undefined {
   let best: { key: number[]; value: string } | undefined;
@@ -233,21 +407,43 @@ function summary(doc: Document, rules: CssRule[], problems: string[]): OutLine[]
 export function runHtmlStep(code: string, parser: DOMParser): StepRun {
   const doc = parser.parseFromString(code, 'text/html');
   const problems: string[] = [];
-  const rules = [...doc.querySelectorAll('style')].flatMap((s) => parseCss(s.textContent ?? '', problems));
+  const rules = [...doc.querySelectorAll('style')]
+    .flatMap((s) => parseCss(s.textContent ?? '', problems))
+    .filter((r) => {
+      // Como en el navegador: un selector que no se entiende deja sin efecto la regla entera, con los demás de su lista.
+      const bad = r.selectors.find((sel) => !validSelector(doc, sel));
+      if (bad) problems.push(`En tu CSS, el selector «${bad.slice(0, 40)}» no se entiende, y el navegador ignora la regla entera.`);
+      return !bad;
+    });
   return { output: summary(doc, rules, problems), error: null, vars: {}, calls: [], page: { doc, rules } };
 }
 
 /**
- * La vista previa: la página del jugador con una CSP propia que no deja bajar nada (ni imágenes de afuera, ni otras
- * hojas, ni scripts), para el `srcdoc` de un `iframe` con `sandbox` vacío. Va justo después del `<!doctype>` (antes, la
- * página se vería en modo «quirks») y antes que todo lo demás: una CSP en `<meta>` vale para lo que viene después. Una
- * segunda CSP del jugador solo puede sumar restricciones.
+ * La vista previa: la página del jugador para el `srcdoc` de un `iframe` con `sandbox` vacío, con una CSP propia que no
+ * deja bajar nada (ni imágenes de afuera, ni otras hojas, ni scripts). Se arma con el `DOMParser`, no con texto:
+ * - la CSP va primera en `<head>`, y vale para todo lo que viene después (una del jugador solo puede sumar restricciones);
+ * - los enlaces no navegan: un documento `about:srcdoc` toma la dirección de la app como base, y `#ruta` cargaría la app
+ *   dentro del marco (y `frame-ancestors 'none'` lo dejaría en una página de error). Su `href` pasa a `data-href` y se
+ *   siguen viendo como enlaces. `<base>` y `<meta http-equiv="refresh">` se quitan por lo mismo;
+ * - el `<!doctype>` se conserva si estaba: sin él, la página se ve en modo «quirks», como en un navegador.
+ * La prueba del paso mira la página del jugador tal como la escribió, no esta.
  */
 export const PREVIEW_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:";
-export function previewDoc(code: string): string {
-  const meta = `<meta http-equiv="Content-Security-Policy" content="${PREVIEW_CSP}">`;
-  const doctype = /^\s*<!doctype[^>]*>/i.exec(code);
-  return doctype ? `${doctype[0]}${meta}${code.slice(doctype[0].length)}` : `${meta}${code}`;
+const LINK_LOOK = ':where(a[data-href]) { color: LinkText; text-decoration: underline; cursor: pointer; }';
+export function previewDoc(code: string, parser: DOMParser = new DOMParser()): string {
+  const doc = parser.parseFromString(code, 'text/html');
+  for (const a of doc.querySelectorAll('a[href], area[href]')) {
+    a.setAttribute('data-href', a.getAttribute('href') ?? '');
+    a.removeAttribute('href');
+  }
+  for (const el of doc.querySelectorAll('base, meta[http-equiv="refresh" i]')) el.remove();
+  const csp = doc.createElement('meta');
+  csp.setAttribute('http-equiv', 'Content-Security-Policy');
+  csp.setAttribute('content', PREVIEW_CSP);
+  const look = doc.createElement('style');
+  look.textContent = LINK_LOOK;
+  doc.head.prepend(csp, look);
+  return `${doc.doctype ? `<!doctype ${doc.doctype.name}>` : ''}${doc.documentElement.outerHTML}`;
 }
 
 // ── Ayudas para escribir las pruebas ─────────────────────────────────────────

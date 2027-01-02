@@ -286,13 +286,34 @@ describe('un taller de HTML y CSS (#497)', () => {
     expect(frame.tagName).toBe('IFRAME');
     // `sandbox` vacío: sin scripts, sin formularios y con un origen aparte.
     expect(frame.getAttribute('sandbox')).toBe('');
-    expect(frame.getAttribute('srcdoc')).toMatch(/^<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none';/);
-    expect(frame.getAttribute('srcdoc')).toContain(attack);
+    expect(frame.getAttribute('srcdoc')).toMatch(/^<!doctype html><html lang="es"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none';/);
     // Ni en la app ni en un documento de la app: lo del jugador no entra al DOM de la página.
     expect(document.querySelector('script:not([src])')).toBeNull();
     expect(document.querySelector('[onerror], img[src="x.png"]')).toBeNull();
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(g.ranByPlayer).toBeUndefined();
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('la vista previa se ve con el ancho que miran las pruebas: 390, 600 o 1024 px, y el enlace no navega', async () => {
+    seed();
+    const user = userEvent.setup();
+    const LAB = findWorkshop('tablero-de-la-bahia')!;
+    renderApp('#taller-tablero-de-la-bahia');
+    await screen.findByRole('heading', { level: 1, name: 'Tablero de la bahía' });
+    await replaceCode(user, LAB.steps[0].solution);
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    expect(await screen.findByRole('heading', { name: '¡Lab terminado: Tablero de la bahía!' })).toBeInTheDocument();
+    const widths = screen.getByRole('group', { name: 'Ancho de la vista previa' });
+    expect(within(widths).getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['390', '600', '1024']);
+    const frame = () => screen.getByTitle('Vista previa de tu página');
+    expect(within(widths).getByRole('radio', { name: 'Teléfono · 390 px' })).toBeChecked();
+    expect(frame().style.width).toBe('390px');
+    await user.click(within(widths).getByRole('radio', { name: 'Computador · 1024 px' }));
+    expect(frame().style.width).toBe('1024px');
+    const shown = new DOMParser().parseFromString(frame().getAttribute('srcdoc')!, 'text/html');
+    expect(shown.querySelectorAll('a[href]')).toHaveLength(0);
+    expect([...shown.querySelectorAll('nav > a')].map((a) => a.getAttribute('data-href'))).toEqual(['#carga', '#turnos', '#clima']);
     expect(await axeViolations()).toEqual([]);
   });
 

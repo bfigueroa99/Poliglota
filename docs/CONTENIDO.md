@@ -359,7 +359,8 @@ pista con certificación, a `backend/progress/certification.py` y a `backend/pro
 (`since: null` en `list.ts` y en el fixture, `None` en `WORKSHOP_SINCE` del servidor), como un mundo nuevo (ver «La
 forma de una pista»): no se le pide a nadie hasta que `loop.py fechar` le pone la fecha de la promoción.
 `frontend/src/workshops/content.test.ts` corre cada paso de verdad: tiene que
-fallar con su código de partida y pasar con su solución.
+fallar con su código de partida y pasar con su solución. Los de HTML los corre `frontend/src/workshops/html.test.ts`, en
+jsdom (necesitan un `DOMParser`), que además exige un error típico por prueba (`frontend/src/test/html-errores.ts`).
 
 ## La puerta
 

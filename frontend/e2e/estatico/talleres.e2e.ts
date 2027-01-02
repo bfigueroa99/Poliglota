@@ -197,6 +197,30 @@ test.describe('HTML y CSS (#497)', () => {
     await expect.poll(() => bloqueados.length).toBe(2);
   });
 
+  test('tocar un enlace de la vista previa no la rompe, y a 1024 px el lab se ve en tres columnas', async ({ page, vigilancia }) => {
+    const LAB = findWorkshop('tablero-de-la-bahia')!;
+    // Medir y tocar dentro del marco hace que Playwright intente correr lo suyo ahí, y el `sandbox` se lo impide: es de la
+    // prueba (la página del lab no trae ningún script).
+    vigilancia.permitir(/^consola \(error\): Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed and the 'allow-scripts' permission is not set\. \[about:srcdoc\]$/);
+    await page.goto('/#taller-tablero-de-la-bahia');
+    await comprobar(page, LAB.steps[0].solution);
+    const marco = page.frameLocator('iframe[title="Vista previa de tu página"]');
+    const tarjetas = marco.locator('section.tarjeta');
+    await expect(tarjetas).toHaveCount(3);
+    // A 390 px (el ancho de partida), una debajo de otra.
+    const arriba = async () => Promise.all([0, 1, 2].map(async (i) => Math.round((await tarjetas.nth(i).boundingBox())!.y)));
+    const [a, b, c] = await arriba();
+    expect(a < b && b < c).toBe(true);
+    await page.getByRole('radio', { name: 'Computador · 1024 px' }).check();
+    await expect.poll(async () => new Set(await arriba()).size).toBe(1);
+    // Un enlace `#carga` dentro del marco: antes cargaba la app ahí adentro, y el marco quedaba en una página de error.
+    await marco.getByText('Turnos', { exact: true }).first().click();
+    await page.waitForTimeout(300);
+    const frame = page.frames().find((f) => f !== page.mainFrame())!;
+    expect(frame.url()).toBe('about:srcdoc');
+    await expect(marco.getByRole('heading', { level: 1, name: 'Tablero de la bahía' })).toBeVisible();
+  });
+
   test.describe('en un teléfono de 390 px', () => {
     test.use({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 
