@@ -5468,3 +5468,24 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #524
 - PR: #528
 - Siguiente: ISSUE (#524): tanda 2, trampas de scikit-learn, PyTorch, Django y PostgreSQL, cada una corrida de verdad (PyPI, un proyecto Django temporal y un Postgres real), y la de vista contra copia en `elegir-valores` de NumPy.
+
+## Loop 347 · ISSUE · 2027-01-02
+- Qué: tanda 2 y última de #524. Ocho trampas, dos por pista, al final de un nivel cuya lección nombra el error (los niveles pasan de 12 a 13): scikit-learn `metricas` (con clases de texto, `classes_` va en orden alfabético y la probabilidad de `"caliente"` es la columna 0) y `pipelines` (`make_column_transformer` descarta sin aviso lo que no nombra); PyTorch `tensores` (`reshape` no traspone) y `el-bucle` (`MSELoss` con `y` de otra forma: el broadcasting solo avisa y el peso queda en 0); Django `consultas` (`first()`/`last()` sin `order_by` van por `id`) y `relaciones` (otro orden, `values_list` o `Laser.objects` sobre lo traído con `prefetch_related` vuelven a consultar); PostgreSQL `tipos` (el decimal entra antes de dividir) y `psql` (un nombre creado con comillas conserva sus mayúsculas). Cada lección suma una frase con el error; el input [7] de `relaciones` pasa de `select_related` al cruce hacia atrás (`panes__precio__lt`). README: 8981 ejercicios, 132 trampas, más de 13 300 explicaciones, recontado con #529 integrado.
+- Por qué: el parte daba ISSUE; #524, el «Siguiente» del Loop 346 (tanda 2). #495 lo tenía la otra corrida (loop/345, par-2). Corrida en paralelo (par-1).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, frontend: tests: 7593, backend: tests: 405`.
+  - `verify.py`, `dj/verify_dj.py`, `dj/verify_dj_pg.py` y `verify_pg.py` (scratchpad `par1/t524b`) corren cada opción tal cual, con la escena simulada: scikit-learn 1.10.0 / torch 2.16.0 / numpy 2.6 / pandas 3.1 y scikit-learn 1.5.2 / torch 2.5.1 / numpy 2.1 / pandas 2.2 (PyPI); Django 6.1.3, 5.2.20 y 4.2.30 con SQLite y 5.2.20 con PostgreSQL 16.16 (consultas contadas con `CaptureQueriesContext`: 2 contra 5); el SQL en un PostgreSQL 16.16 real, cada opción en una transacción con rollback. Las 32 salidas coinciden con `outputs`, igual en todas las versiones (p. ej. `UserWarning: Using a target size (torch.Size([20]))…` y peso `3.7e-07`, `IndexError: index 2 is out of bounds for dimension 0 with size 2`, `porcentaje | 66`, `ERROR: relation "laseres" does not exist`).
+  - Un script: ninguna frase nueva de las lecciones trae una respuesta del nivel (también su lado derecho), salvo `prefetch_related`, que la lección ya enseñaba; ninguna correcta es la única más larga. `totales.py`: `51 199 783 8981 132 13320`.
+  - `npx vitest run src/content/ src/ui/Markdown.content.test.tsx budget search`: 301 pasan. Puerta: `verificar: VERDE (177 s)` y, tras la revisión y con `origin/dev` integrado, `verificar: VERDE (188 s)`, `PUERTA VERDE · sello guardado`. Sin e2e: no cambia ninguna pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`): las 32 opciones daban su `outputs` en todas las versiones. Encontró:
+  - el README chocaba con #529 en la línea de totales (recontado, y «más de 13 300»);
+  - tres frases nuevas (tensores, pipelines, relaciones) regalaban la forma de la correcta: ahora nombran el error sin darla;
+  - `metricas` era el ejemplo de la lección con otro nombre (`[:, 1]` y 0.2): ahora las clases son textos y la correcta es la columna 0;
+  - la trampa de `consultas` (el corte `[:3]` al final) repetía el fix [5], y la lección enumeraba las equivocadas: ahora es `first()`/`last()` sin `order_by`;
+  - N+1 salía 6 veces en 13 en `relaciones`: el input [7] pasó a otra idea;
+  - en `tipos`, la frase de la lección era la opción 3 con otros números, y la correcta era la única que no empezaba con `usado / capacidad`: frase general y `100 * usado / capacidad` (da 66 entero) como equivocada.
+  Todo arreglado y corrido de nuevo en todas las versiones.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, no al primer intento (la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, plain-language: `medir.py` sobre las consignas, explicaciones y frases nuevas (INFLESZ 76), y dos frases partidas en dos. Saltada: auth-and-authorization (son trampas de contenido: no tocan cuentas, claves ni permisos).
+- Issues: Refs #524
+- PR: #530

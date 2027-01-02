@@ -544,7 +544,7 @@
         {
           "id": "metricas",
           "title": "Qué errores comete",
-          "lesson": "### No todos los errores cuestan igual\n\nDecirle a alguien sano que está enfermo es una molestia. Lo contrario puede ser grave. El porcentaje de aciertos (*accuracy*) los cuenta igual.\n\n### La matriz de confusión\n\n```python\nfrom sklearn.metrics import confusion_matrix, classification_report\n\ny_pred = modelo.predict(X_pru)\nconfusion_matrix(y_pru, y_pred)\n# [[41  1]\n#  [ 1 71]]\n```\n\nLas filas son la **verdad** y las columnas, lo que **dijo** el modelo. La diagonal son los aciertos. Por eso la verdad va primero, y lo mismo en `precision_score`, `recall_score` y `mean_absolute_error`: primero lo real, después lo que dijo el modelo.\n\n### Dos preguntas\n\n- **Precisión**: de lo que marcó, ¿cuánto era cierto?\n- **Exhaustividad** (*recall*): de lo que era cierto, ¿cuánto encontró?\n\nSuelen tironearse: marcar más cosas encuentra más y se equivoca más. El **F1** las resume en un número. `classification_report` las muestra por clase.\n\n### Mover el umbral\n\n```python\nprob = modelo.predict_proba(X_pru)[:, 1]\ny_pred = prob >= 0.2\n```\n\n`predict` marca desde 0,5. Con 0,2 se escapan menos casos, a cambio de más falsas alarmas. **Cuánto** es una decisión tuya, no del modelo.\n\n### Para números\n\n`mean_absolute_error` dice en cuánto se equivoca en promedio, en la misma unidad: «falla por 3 millones».\n\n> Elige la métrica **antes** de entrenar. Si no, vas a elegir la que te favorezca.",
+          "lesson": "### No todos los errores cuestan igual\n\nDecirle a alguien sano que está enfermo es una molestia. Lo contrario puede ser grave. El porcentaje de aciertos (*accuracy*) los cuenta igual.\n\n### La matriz de confusión\n\n```python\nfrom sklearn.metrics import confusion_matrix, classification_report\n\ny_pred = modelo.predict(X_pru)\nconfusion_matrix(y_pru, y_pred)\n# [[41  1]\n#  [ 1 71]]\n```\n\nLas filas son la **verdad** y las columnas, lo que **dijo** el modelo. La diagonal son los aciertos. Por eso la verdad va primero, y lo mismo en `precision_score`, `recall_score` y `mean_absolute_error`: primero lo real, después lo que dijo el modelo.\n\n### Dos preguntas\n\n- **Precisión**: de lo que marcó, ¿cuánto era cierto?\n- **Exhaustividad** (*recall*): de lo que era cierto, ¿cuánto encontró?\n\nSuelen tironearse: marcar más cosas encuentra más y se equivoca más. El **F1** las resume en un número. `classification_report` las muestra por clase.\n\n### Mover el umbral\n\n```python\nprob = modelo.predict_proba(X_pru)[:, 1]\ny_pred = prob >= 0.2\n```\n\nHay una columna por clase, en el orden de `modelo.classes_`, que las ordena de menor a mayor: los números por su valor y los textos en orden alfabético.\n\n`predict` marca desde 0,5. Con 0,2 se escapan menos casos, a cambio de más falsas alarmas. **Cuánto** es una decisión tuya, no del modelo.\n\n### Para números\n\n`mean_absolute_error` dice en cuánto se equivoca en promedio, en la misma unidad: «falla por 3 millones».\n\n> Elige la métrica **antes** de entrenar. Si no, vas a elegir la que te favorezca.",
           "demo": {
             "kind": "table",
             "code": "confusion_matrix(y_pru, y_pred)",
@@ -781,6 +781,32 @@
                 "err = mean_absolute_error(y_true=y_pru, y_pred=y_pred)"
               ],
               "caseSensitive": true
+            },
+            {
+              "kind": "trap",
+              "prompt": "Con la temperatura de cada sensor, el modelo estima la probabilidad de que esté `\"caliente\"` o `\"normal\"`. La alarma tiene que marcar los que tengan 0,2 o más de estar calientes: si se le escapa uno, el reactor se recalienta. ¿Qué va en el hueco?",
+              "explain": "`predict_proba` da una columna por clase, en el orden de `modelo.classes_`, y con textos ese orden es el alfabético: `[\"caliente\", \"normal\"]`. La probabilidad de estar caliente es la columna **0**, y `[:, 0]` la toma en todas las filas. `[:, 1]` es la de estar normal, y `[1]` es la fila del segundo sensor, no una columna. `predict` ya eligió cortando en 0,5: el sensor a 50, con 0,38, sale `\"normal\"`.",
+              "hint": "¿En qué orden quedan las clases en `modelo.classes_`?",
+              "scene": "reactor",
+              "code": "from sklearn.linear_model import LogisticRegression\n\ntemps = [[10], [20], [30], [40], [50], [60], [70], [80]]\nestado = [\"normal\", \"normal\", \"normal\", \"caliente\", \"normal\", \"normal\", \"caliente\", \"caliente\"]\nmodelo = LogisticRegression().fit(temps, estado)\nahora = [[20], [50], [90]]\nalarma = ___\nreactor.vigilar(alarma.tolist())",
+              "options": [
+                "modelo.predict_proba(ahora)[:, 0] >= 0.2",
+                "modelo.predict_proba(ahora)[:, 1] >= 0.2",
+                "modelo.predict(ahora) == \"caliente\"",
+                "modelo.predict_proba(ahora)[1] >= 0.2"
+              ],
+              "answer": 0,
+              "outputs": [
+                "caliente: [0.05, 0.38, 0.94] → alarma = [False, True, True]: marca los sensores a 50 y 90 grados",
+                "normal: [0.95, 0.62, 0.06] → alarma = [True, True, False]: se le escapa el de 90",
+                "predict ya cortó en 0,5: [normal, normal, caliente] → alarma = [False, False, True]: se le escapa el de 50",
+                "[1] es la fila del sensor a 50: [0.38, 0.62] → alarma = [True, True]: nadie mira el de 90"
+              ],
+              "feedback": {
+                "1": "Las clases quedan en orden alfabético, `[\"caliente\", \"normal\"]`: la columna 1 es la de estar normal, y el sensor a 90 grados tiene 0,06.",
+                "2": "`predict` ya eligió una clase cortando en 0,5: el sensor a 50, con 0,38 de estar caliente, sale `\"normal\"`.",
+                "3": "`[1]` toma una **fila**, la del segundo sensor, con sus dos probabilidades: la alarma queda con dos valores para tres sensores."
+              }
             }
           ]
         },
@@ -1039,7 +1065,7 @@
         {
           "id": "pipelines",
           "title": "Pipelines",
-          "lesson": "### Preparar los datos\n\nMuchos modelos necesitan preparación:\n\n- **Escalar**: si una columna va de 0 a 1 y otra de 0 a un millón, la segunda manda. `StandardScaler` le resta a cada una su promedio y la divide por su desviación: quedan con promedio 0 y desviación 1. Lo piden KNN, las regresiones con penalización y las redes. Los árboles, no.\n- **Categorías**: `OneHotEncoder` convierte «Centro» y «Norte» en columnas de unos y ceros.\n- **Faltantes**: `SimpleImputer` rellena con el promedio (si no le dices otra cosa) o la mediana.\n\nComo el modelo, cada pieza recibe una **tabla**, aunque sea de una sola columna.\n\n### La trampa\n\n```python\nX = StandardScaler().fit_transform(X)      # mira TODO\nX_ent, X_pru, ... = train_test_split(X, y)\n```\n\nEl promedio se calculó también con los datos de prueba: el modelo se enteró de algo que no debía. Es una **fuga**.\n\n### La solución\n\nUn **pipeline** junta preparación y modelo en una sola pieza:\n\n```python\nmodelo = make_pipeline(StandardScaler(), KNeighborsClassifier())\nmodelo.fit(X_ent, y_ent)\nmodelo.score(X_pru, y_pru)\n```\n\n`fit` calcula el promedio solo con el entrenamiento; al predecir, usa **ese** promedio. En los datos médicos, escalar sube a KNN de 0,91 a 0,96.\n\n### Cada columna, lo suyo\n\n```python\npreparar = make_column_transformer(\n    (OneHotEncoder(handle_unknown=\"ignore\"), [\"barrio\"]),\n    (StandardScaler(), [\"metros\"]))\nmodelo = make_pipeline(preparar, LinearRegression())\n```\n\n> `fit` solo con el entrenamiento. `transform`, con todo. El pipeline lo hace por ti.",
+          "lesson": "### Preparar los datos\n\nMuchos modelos necesitan preparación:\n\n- **Escalar**: si una columna va de 0 a 1 y otra de 0 a un millón, la segunda manda. `StandardScaler` le resta a cada una su promedio y la divide por su desviación: quedan con promedio 0 y desviación 1. Lo piden KNN, las regresiones con penalización y las redes. Los árboles, no.\n- **Categorías**: `OneHotEncoder` convierte «Centro» y «Norte» en columnas de unos y ceros.\n- **Faltantes**: `SimpleImputer` rellena con el promedio (si no le dices otra cosa) o la mediana.\n\nComo el modelo, cada pieza recibe una **tabla**, aunque sea de una sola columna.\n\n### La trampa\n\n```python\nX = StandardScaler().fit_transform(X)      # mira TODO\nX_ent, X_pru, ... = train_test_split(X, y)\n```\n\nEl promedio se calculó también con los datos de prueba: el modelo se enteró de algo que no debía. Es una **fuga**.\n\n### La solución\n\nUn **pipeline** junta preparación y modelo en una sola pieza:\n\n```python\nmodelo = make_pipeline(StandardScaler(), KNeighborsClassifier())\nmodelo.fit(X_ent, y_ent)\nmodelo.score(X_pru, y_pru)\n```\n\n`fit` calcula el promedio solo con el entrenamiento; al predecir, usa **ese** promedio. En los datos médicos, escalar sube a KNN de 0,91 a 0,96.\n\n### Cada columna, lo suyo\n\n```python\npreparar = make_column_transformer(\n    (OneHotEncoder(handle_unknown=\"ignore\"), [\"barrio\"]),\n    (StandardScaler(), [\"metros\"]))\nmodelo = make_pipeline(preparar, LinearRegression())\n```\n\nLas columnas que no nombras se **descartan**, sin aviso: es lo que hace por omisión `remainder`, el parámetro que decide qué pasa con el resto.\n\n> `fit` solo con el entrenamiento. `transform`, con todo. El pipeline lo hace por ti.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -1354,6 +1380,32 @@
                 "2.0",
                 "2,0"
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "El puente pone un pilar por cada columna que entrega `preparar`, y hacen falta 3: dos por el tipo de motor y una por la masa. ¿Qué va en el hueco?",
+              "explain": "`make_column_transformer` entrega las columnas que nombra, y las demás las **descarta**, sin aviso: es lo que hace por omisión, lo mismo que `remainder=\"drop\"`. Con `remainder=\"passthrough\"`, `masa` pasa tal cual y quedan 3. `OneHotEncoder` trata sus columnas como categorías: con `masa` hace una columna por cada valor.",
+              "hint": "¿Qué pasa con una columna que no aparece en `make_column_transformer`?",
+              "scene": "puente",
+              "code": "import pandas as pd\nfrom sklearn.compose import make_column_transformer\nfrom sklearn.preprocessing import OneHotEncoder\n\nnaves = pd.DataFrame({\"motor\": [\"ion\", \"plasma\", \"ion\"], \"masa\": [40, 60, 80]})\npreparar = make_column_transformer(___)\npuente.pilares(preparar.fit_transform(naves).shape[1])  # hacen falta 3",
+              "options": [
+                "(OneHotEncoder(), [\"motor\"]), remainder=\"passthrough\"",
+                "(OneHotEncoder(), [\"motor\"])",
+                "(OneHotEncoder(), [\"motor\"]), remainder=\"drop\"",
+                "(OneHotEncoder(), [\"motor\"]), (OneHotEncoder(), [\"masa\"])"
+              ],
+              "answer": 0,
+              "outputs": [
+                "3 columnas: ion, plasma y la masa tal cual → tres pilares",
+                "2 columnas: masa no estaba en la lista y se descartó sin aviso",
+                "2 columnas: remainder=\"drop\" descarta lo que no se nombró, y masa no se nombró",
+                "5 columnas: la masa pasó por OneHotEncoder, una columna para 40, otra para 60 y otra para 80"
+              ],
+              "feedback": {
+                "1": "Lo que no se nombra se descarta, sin aviso: `masa` no está en la lista y no sale.",
+                "2": "`\"drop\"` es justamente descartar el resto, lo mismo que sin `remainder`: `masa` no sale.",
+                "3": "`OneHotEncoder` trata la masa como una categoría: 40, 60 y 80 son tres columnas, y salen 5."
+              }
             }
           ]
         },

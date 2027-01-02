@@ -1143,7 +1143,7 @@
         {
           "id": "consultas",
           "title": "Consultar con el ORM",
-          "lesson": "### Preguntar en Python\n\nEl **ORM** traduce Python a SQL. Todo parte de `Pan.objects`:\n\n```python\nPan.objects.create(nombre=\"Berlín\", precio=1500)\nPan.objects.all()\nPan.objects.filter(precio__lt=1000)\nPan.objects.exclude(disponible=False)\nPan.objects.order_by(\"-precio\")[:3]\nPan.objects.get(pk=1)\n```\n\n`precio__lt` es «precio menor que». Hay más: `__gte` (mayor o igual), `__icontains` (contiene, sin importar mayúsculas), `__in`, `__isnull`. El guion en `order_by(\"-precio\")` invierte el orden.\n\n### Uno o varios\n\n- `filter` devuelve un **conjunto**, que puede estar vacío.\n- `get` devuelve **un objeto**. Si no hay, lanza `Pan.DoesNotExist`; si hay más de uno, `MultipleObjectsReturned`.\n\n### Perezosas\n\nUn conjunto no consulta hasta que lo usas: al recorrerlo, contarlo o imprimirlo. Por eso se puede ir armando por partes:\n\n```python\npanes = Pan.objects.filter(disponible=True)\nif busca:\n    panes = panes.filter(nombre__icontains=busca)\n```\n\nEs **una** consulta, al final.\n\n### Cuentas en la base\n\n```python\nPan.objects.filter(precio__lt=1000).count()\nPan.objects.update(precio=F(\"precio\") + 100)\n```\n\n`F(\"precio\")` es el valor de la columna: la suma ocurre en la base, sin traer nada a Python.\n\n> `save()` no valida. `full_clean()` y los formularios, sí.",
+          "lesson": "### Preguntar en Python\n\nEl **ORM** traduce Python a SQL. Todo parte de `Pan.objects`:\n\n```python\nPan.objects.create(nombre=\"Berlín\", precio=1500)\nPan.objects.all()\nPan.objects.filter(precio__lt=1000)\nPan.objects.exclude(disponible=False)\nPan.objects.order_by(\"-precio\")[:3]\nPan.objects.get(pk=1)\n```\n\n`precio__lt` es «precio menor que». Hay más: `__gte` (mayor o igual), `__icontains` (contiene, sin importar mayúsculas), `__in`, `__isnull`. El guion en `order_by(\"-precio\")` invierte el orden.\n\n### Uno o varios\n\n- `filter` devuelve un **conjunto**, que puede estar vacío.\n- `get` devuelve **un objeto**. Si no hay, lanza `Pan.DoesNotExist`; si hay más de uno, `MultipleObjectsReturned`.\n\n### Perezosas\n\nUn conjunto no consulta hasta que lo usas: al recorrerlo, contarlo o imprimirlo. Por eso se puede ir armando por partes:\n\n```python\npanes = Pan.objects.filter(disponible=True)\nif busca:\n    panes = panes.filter(nombre__icontains=busca)\n```\n\nEs **una** consulta, al final.\n\n`first()` y `last()` dan el primero y el último según el orden del conjunto. Si no lo tiene, Django ordena por `id`, que es el orden en que se guardaron.\n\n### Cuentas en la base\n\n```python\nPan.objects.filter(precio__lt=1000).count()\nPan.objects.update(precio=F(\"precio\") + 100)\n```\n\n`F(\"precio\")` es el valor de la columna: la suma ocurre en la base, sin traer nada a Python.\n\n> `save()` no valida. `full_clean()` y los formularios, sí.",
           "demo": {
             "kind": "code",
             "code": "panes = Pan.objects.filter(disponible=True)\npanes = panes.filter(precio__lt=1000)\npanes = panes.order_by(\"-precio\")\nfor pan in panes:\n    print(pan.nombre)",
@@ -1363,13 +1363,39 @@
               "lineFeedback": {
                 "2": "`render` recibe el pedido, la plantilla y los datos."
               }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El puente se tiende con el tablón sano más largo, el de 9. ¿Qué va en el hueco?",
+              "explain": "`first()` y `last()` dan el primero y el último **según el orden** del conjunto. De menor a mayor, el último es el más largo: el de 9. Sin `order_by`, Django ordena por `id`, que es el orden en que se guardaron: `last()` da el de 8 y `first()`, el de 5. Con `\"-largo\"` el orden va de mayor a menor, y el último es el más corto.",
+              "hint": "¿En qué orden está el conjunto cuando se le pide el último?",
+              "scene": "puente",
+              "code": "# Tablon(largo, sano), guardados en este orden: 5, 9, 12 (roto), 7 y 8\ntablon = ___\npuente.tender(tablon.largo)  # tiene que ser el de 9",
+              "options": [
+                "Tablon.objects.filter(sano=True).order_by(\"largo\").last()",
+                "Tablon.objects.filter(sano=True).last()",
+                "Tablon.objects.filter(sano=True).first()",
+                "Tablon.objects.filter(sano=True).order_by(\"-largo\").last()"
+              ],
+              "answer": 0,
+              "outputs": [
+                "tablon.largo = 9 → el puente llega",
+                "tablon.largo = 8: sin order_by, last() da el último que se guardó",
+                "tablon.largo = 5: sin order_by, first() da el primero que se guardó",
+                "tablon.largo = 5: de mayor a menor, el último es el más corto"
+              ],
+              "feedback": {
+                "1": "Sin `order_by`, el conjunto va por `id`: `last()` da el último tablón sano que se guardó, el de 8.",
+                "2": "Sin `order_by`, el conjunto va por `id`: `first()` da el primero que se guardó, el de 5.",
+                "3": "`\"-largo\"` ordena de mayor a menor: el último es el más corto, el de 5."
+              }
             }
           ]
         },
         {
           "id": "relaciones",
           "title": "Relaciones",
-          "lesson": "### Uno a muchos\n\n```python\nclass Categoria(models.Model):\n    nombre = models.CharField(max_length=50, unique=True)\n\nclass Pan(models.Model):\n    nombre = models.CharField(max_length=80)\n    categoria = models.ForeignKey(\n        Categoria, on_delete=models.PROTECT, related_name=\"panes\")\n```\n\nSe recorre en los dos sentidos: `pan.categoria` y `categoria.panes.all()`. Sin `related_name`, el camino de vuelta se llama como el modelo, en minúsculas, más `_set`. En los filtros se cruza con `__`: `Pan.objects.filter(categoria__nombre=\"Dulces\")`.\n\n`on_delete` dice qué pasa al borrar la categoría: `CASCADE` borra sus panes, `PROTECT` lo impide y `SET_NULL` los deja sin categoría.\n\nPara muchos a muchos está `ManyToManyField`: un pan, varios ingredientes, y al revés.\n\n### El problema N+1\n\n```python\nfor pan in Pan.objects.all():\n    print(pan.categoria.nombre)\n```\n\nCon 100 panes son **101 consultas**: una por la lista y una más por cada pan. Se arregla pidiendo todo junto:\n\n```python\nPan.objects.select_related(\"categoria\")       # 1, con JOIN\nCategoria.objects.prefetch_related(\"panes\")   # 2\n```\n\n`select_related` va hacia **uno**; `prefetch_related`, hacia **muchos**.\n\n### Resumir\n\n```python\nCategoria.objects.annotate(total=Count(\"panes\"))\n```\n\nCada categoría trae su `total`.\n\n> Una plantilla también puede causar N+1: `{{ pan.categoria.nombre }}` consulta igual.",
+          "lesson": "### Uno a muchos\n\n```python\nclass Categoria(models.Model):\n    nombre = models.CharField(max_length=50, unique=True)\n\nclass Pan(models.Model):\n    nombre = models.CharField(max_length=80)\n    categoria = models.ForeignKey(\n        Categoria, on_delete=models.PROTECT, related_name=\"panes\")\n```\n\nSe recorre en los dos sentidos: `pan.categoria` y `categoria.panes.all()`. Sin `related_name`, el camino de vuelta se llama como el modelo, en minúsculas, más `_set`. En los filtros se cruza con `__`: `Pan.objects.filter(categoria__nombre=\"Dulces\")`.\n\n`on_delete` dice qué pasa al borrar la categoría: `CASCADE` borra sus panes, `PROTECT` lo impide y `SET_NULL` los deja sin categoría.\n\nPara muchos a muchos está `ManyToManyField`: un pan, varios ingredientes, y al revés.\n\n### El problema N+1\n\n```python\nfor pan in Pan.objects.all():\n    print(pan.categoria.nombre)\n```\n\nCon 100 panes son **101 consultas**: una por la lista y una más por cada pan. Se arregla pidiendo todo junto:\n\n```python\nPan.objects.select_related(\"categoria\")       # 1, con JOIN\nCategoria.objects.prefetch_related(\"panes\")   # 2\n```\n\n`select_related` va hacia **uno**; `prefetch_related`, hacia **muchos**.\n\nLo traído con `prefetch_related` sirve tal como llegó: pedirle a `categoria.panes` otro filtro u otro orden vuelve a consultar, una vez por categoría.\n\n### Resumir\n\n```python\nCategoria.objects.annotate(total=Count(\"panes\"))\n```\n\nCada categoría trae su `total`.\n\n> Una plantilla también puede causar N+1: `{{ pan.categoria.nombre }}` consulta igual.",
           "demo": {
             "kind": "code",
             "code": "panes = Pan.objects.all()\nfor pan in panes:\n    print(pan.categoria.nombre)\n\npanes = Pan.objects.select_related(\"categoria\")\nfor pan in panes:\n    print(pan.categoria.nombre)",
@@ -1523,11 +1549,11 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa: los pedidos con su cliente, todo en una sola consulta con JOIN.",
-              "explain": "Cada pedido tiene **un** cliente: hacia uno se usa `select_related`, que lo trae en la misma consulta.",
-              "code": "Pedido.objects.___(\"cliente\")",
+              "prompt": "`Pan` tiene `categoria = models.ForeignKey(Categoria, on_delete=models.PROTECT, related_name=\"panes\")`. Completa: las categorías que tienen algún pan de menos de 500.",
+              "explain": "El cruce con `__` también va hacia atrás, por el `related_name`: `panes__precio__lt=500` pide las categorías con al menos un pan de menos de 500. Una categoría con varios sale una vez por cada uno: `.distinct()` la deja una sola vez.",
+              "code": "Categoria.objects.filter(___=500)",
               "answers": [
-                "select_related"
+                "panes__precio__lt"
               ]
             },
             {
@@ -1581,6 +1607,32 @@
               ],
               "lineFeedback": {
                 "3": "Escribe el cliente y el número del pedido."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "La escotilla se abre si este informe hace **2 consultas o menos**. Hay 3 sectores, con 2 láseres cada uno. ¿Qué va en el hueco?",
+              "explain": "`prefetch_related(\"laseres\")` trae en una segunda consulta los láseres de todos los sectores, y `s.laseres.all()` los lee de ahí: 2 en total. Otro orden o `values_list` sobre `s.laseres` es una consulta nueva, y se hace una vez por sector: 5. `Laser.objects.filter(sector=s)` no sabe nada de lo que se trajo.",
+              "hint": "¿Cuál de las cuatro usa lo que trajo `prefetch_related`?",
+              "scene": "compactadora",
+              "code": "# Laser: sector = models.ForeignKey(Sector, on_delete=models.CASCADE, related_name=\"laseres\")\nsectores = Sector.objects.prefetch_related(\"laseres\")\nfor s in sectores:\n    ids = ___\n    print(s.nombre, ids)\nescotilla.abrir()  # si todo esto hizo 2 consultas o menos",
+              "options": [
+                "[l.id for l in s.laseres.all()]",
+                "[l.id for l in s.laseres.order_by(\"id\")]",
+                "[l.id for l in Laser.objects.filter(sector=s)]",
+                "list(s.laseres.values_list(\"id\", flat=True))"
+              ],
+              "answer": 0,
+              "outputs": [
+                "2 consultas: los sectores y, de una vez, todos sus láseres → la escotilla se abre",
+                "5 consultas: order_by arma una consulta nueva en cada sector, sin usar lo que se trajo",
+                "5 consultas: Laser.objects no usa el prefetch y pregunta otra vez en cada sector",
+                "5 consultas: values_list vuelve a la base en cada sector, sin usar lo que se trajo"
+              ],
+              "feedback": {
+                "1": "Pedir otro orden es una consulta nueva, en cada uno de los 3 sectores: 5 en total.",
+                "2": "`Laser.objects` empieza una consulta desde cero, sin lo que trajo `prefetch_related`: una más por sector.",
+                "3": "`values_list` es otra consulta a la base, en cada sector: 5 en total."
               }
             }
           ]
