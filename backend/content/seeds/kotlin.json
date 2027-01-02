@@ -2740,7 +2740,7 @@
         {
           "id": "mapas",
           "title": "Mapas",
-          "lesson": "### Claves y valores\n\n```kotlin\nval precios = mapOf(\"pan\" to 900, \"leche\" to 1200)\nprintln(precios[\"pan\"])      // 900\nprintln(precios[\"queso\"])    // null\nprintln(precios.getOrDefault(\"queso\", 0))   // 0\n```\n\n`mapOf` arma un `Map` de solo lectura con pares `clave to valor`. `precios[\"pan\"]` busca por la clave y, si no está, da `null`: por eso su tipo es `Int?`, y se completa con `?:` o con `getOrDefault`. Una clave repetida no agrega otra entrada: se queda con el último valor.\n\n### Cambiarlo\n\n```kotlin\nval stock = mutableMapOf(\"pan\" to 3)\nstock[\"pan\"] = 5                          // reemplaza\nval sal = stock.getOrPut(\"sal\") { 1 }     // 1\nprintln(stock)                            // {pan=5, sal=1}\n```\n\nSolo un `MutableMap` acepta `m[k] = v`. `getOrDefault` no guarda nada; `getOrPut` sí: si la clave falta, guarda lo que da la lambda y lo devuelve, y si está, devuelve lo que había.\n\n### Recorrer y agrupar\n\n```kotlin\nfor ((fruta, kg) in mapOf(\"uva\" to 2)) println(\"$fruta: $kg\")   // uva: 2\nval porLargo = listOf(\"uva\", \"pera\", \"kiwi\").groupBy { it.length }\nprintln(porLargo)   // {3=[uva], 4=[pera, kiwi]}\n```\n\n`for ((k, v) in m)` desarma cada entrada. `groupBy` arma un mapa: la clave es lo que da la lambda, y el valor, la lista de los elementos que la dieron, en su orden.",
+          "lesson": "### Claves y valores\n\n```kotlin\nval precios = mapOf(\"pan\" to 900, \"leche\" to 1200)\nprintln(precios[\"pan\"])      // 900\nprintln(precios[\"queso\"])    // null\nprintln(precios.getOrDefault(\"queso\", 0))   // 0\n```\n\n`mapOf` arma un `Map` de solo lectura con pares `clave to valor`. `precios[\"pan\"]` busca por la clave y, si no está, da `null`: por eso su tipo es `Int?`, y se completa con `?:` o con `getOrDefault`. Una clave repetida no agrega otra entrada: se queda con el último valor.\n\n### Cambiarlo\n\n```kotlin\nval stock = mutableMapOf(\"pan\" to 3)\nstock[\"pan\"] = 5                          // reemplaza\nval sal = stock.getOrPut(\"sal\") { 1 }     // 1\nprintln(stock)                            // {pan=5, sal=1}\n```\n\n`stock.keys` y `stock.values` son sus claves y sus valores, y `\"pan\" in stock` pregunta si la clave está. Solo un `MutableMap` acepta `m[k] = v`. `getOrDefault` no guarda nada; `getOrPut` sí: si la clave falta, guarda lo que da la lambda y lo devuelve, y si está, devuelve lo que había.\n\n### Recorrer y agrupar\n\n```kotlin\nfor ((fruta, kg) in mapOf(\"uva\" to 2)) println(\"$fruta: $kg\")   // uva: 2\nval porLargo = listOf(\"uva\", \"pera\", \"kiwi\").groupBy { it.length }\nprintln(porLargo)   // {3=[uva], 4=[pera, kiwi]}\n```\n\n`for ((k, v) in m)` desarma cada entrada. `groupBy` arma un mapa: la clave es lo que da la lambda, y el valor, la lista de los elementos que la dieron, en su orden.",
           "demo": {
             "kind": "code",
             "code": "val stock = mutableMapOf(\"pan\" to 3)\nstock[\"pan\"] = 5\nprintln(stock[\"sal\"])\nval sal = stock.getOrPut(\"sal\") { 1 }\nprintln(stock)",
@@ -2797,7 +2797,7 @@
               ],
               "answer": 0,
               "feedback": {
-                "1": "Buscar una clave que falta no da 0: para un 0 hay que pedirlo, con `?: 0` o `getOrDefault`.",
+                "1": "Un mapa no tiene un valor propio para lo que falta: buscar una clave que no está da `null`.",
                 "2": "`[]` no lanza cuando la clave falta: da `null`.",
                 "3": "Al compilar no se conocen las claves que tendrá el mapa: solo que son `String`."
               }
@@ -2849,7 +2849,7 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa la primera línea para que imprima `{pan=900, leche=1200}`.",
+              "prompt": "Completa la primera línea con un mapa que empiece solo con el pan a 900: la leche la agrega la segunda. Tiene que imprimir `{pan=900, leche=1200}`.",
               "explain": "Para que acepte `precios[\"leche\"] = 1200`, el mapa tiene que ser un `MutableMap`: `mutableMapOf`. Con `mapOf`, esa línea no compila.",
               "code": "val precios = ___\nprecios[\"leche\"] = 1200\nprintln(precios)",
               "answers": [
@@ -2857,7 +2857,9 @@
                 "mutableMapOf<String, Int>(\"pan\" to 900)",
                 "mutableMapOf(Pair(\"pan\", 900))",
                 "linkedMapOf(\"pan\" to 900)",
-                "hashMapOf(\"pan\" to 900)"
+                "hashMapOf(\"pan\" to 900)",
+                "mutableMapOf<String, Int>(Pair(\"pan\", 900))",
+                "mapOf(\"pan\" to 900).toMutableMap()"
               ],
               "caseSensitive": true
             },
@@ -2868,15 +2870,15 @@
               "code": [
                 "fun main() {",
                 "    val precios = mapOf(\"pan\" to 900, \"leche\" to 1200)",
-                "    val pan = precios[\"pan\"] ?: 0",
+                "    val hayPan = \"pan\" in precios",
                 "    precios[\"leche\"] = 1300",
-                "    println(pan)",
+                "    println(hayPan)",
                 "}"
               ],
               "answer": 3,
               "lineFeedback": {
-                "2": "Buscar una clave da un `Int?`, y `?:` lo completa: `pan` es un `Int`.",
-                "4": "Imprimir un `Int` compila."
+                "2": "`in` pregunta si la clave está en el mapa: compila.",
+                "4": "Imprimir un `Boolean` compila."
               }
             },
             {
@@ -2945,8 +2947,7 @@
                 "val quesos = stock.getOrElse(\"queso\") { 0 }"
               ],
               "lineFeedback": {
-                "1": "Un mapa con dos claves, y ninguna es `queso`: compila.",
-                "3": "Imprimir un número compila."
+                "1": "Un mapa con dos claves, y ninguna es `queso`: compila."
               }
             },
             {
@@ -2994,7 +2995,7 @@
         {
           "id": "conjuntos",
           "title": "Conjuntos",
-          "lesson": "### Sin repetidos\n\n```kotlin\nval colores = setOf(\"rojo\", \"azul\", \"rojo\")\nprintln(colores)             // [rojo, azul]\nprintln(colores.size)        // 2\nprintln(\"azul\" in colores)   // true\n```\n\nUn `Set` guarda cada elemento una sola vez: el repetido no entra. `setOf` conserva el orden en que llegaron, pero un conjunto no tiene posiciones: no hay `colores[0]`. Sí tiene `in`, que en un conjunto grande suele ser mucho más rápido que en una lista. Dos conjuntos son `==` si tienen los mismos elementos, en cualquier orden.\n\n`mutableSetOf` da uno que cambia: `add` devuelve `true` si el elemento entró y `false` si ya estaba. `toSet()` sobre una lista da sus elementos sin repetidos.\n\n### Operaciones\n\n```kotlin\nval a = setOf(1, 2, 3)\nval b = setOf(2, 3, 4)\nprintln(a union b)       // [1, 2, 3, 4]\nprintln(a intersect b)   // [2, 3]\nprintln(a subtract b)    // [1]\n```\n\n`union` junta los dos; `intersect` deja los que están en ambos; `subtract`, o `a - b`, deja los de `a` que no están en `b`. El orden de los lados importa: `b - a` es `[4]`. Los resultados siguen el orden del de la izquierda. Se escriben sin punto porque son funciones `infix`, pero `a.union(b)` también vale. Las tres sirven igual con listas, y devuelven un `Set`.",
+          "lesson": "### Sin repetidos\n\n```kotlin\nval colores = setOf(\"rojo\", \"azul\", \"rojo\")\nprintln(colores)             // [rojo, azul]\nprintln(colores.size)        // 2\nprintln(\"azul\" in colores)   // true\n```\n\nUn `Set` guarda cada elemento una sola vez: el repetido no entra. `setOf` conserva el orden en que llegaron, pero un conjunto no tiene posiciones: no hay `colores[0]`. Sí tiene `in`, que en un conjunto grande suele ser mucho más rápido que en una lista. Dos conjuntos son `==` si tienen los mismos elementos, en cualquier orden.\n\n`mutableSetOf` da uno que cambia: `add` devuelve `true` si el elemento entró y `false` si ya estaba. `toSet()` sobre una lista da sus elementos sin repetidos.\n\n### Operaciones\n\n```kotlin\nval a = setOf(1, 2, 3)\nval b = setOf(2, 3, 4)\nprintln(a union b)       // [1, 2, 3, 4]\nprintln(a intersect b)   // [2, 3]\nprintln(a subtract b)    // [1]\n```\n\n`union` junta los dos; `intersect` deja los que están en ambos; `subtract`, o `a - b`, deja los de `a` que no están en `b`. El orden de los lados importa: `b - a` es `[4]`. Los resultados siguen el orden del de la izquierda. Se escriben sin punto porque son funciones `infix`, pero `a.union(b)` también vale. `union`, `intersect` y `subtract` también sirven con listas, y devuelven un `Set`; `-` entre dos listas da una lista.",
           "demo": {
             "kind": "code",
             "code": "val a = setOf(1, 2, 3)\nval b = setOf(2, 3, 4)\nprintln(a union b)\nprintln(a intersect b)\nprintln(a - b)\nprintln(b - a)",
@@ -3108,6 +3109,7 @@
                 "tiradas.toMutableSet()",
                 "tiradas.distinct()",
                 "setOf(*tiradas.toTypedArray())",
+                "mutableSetOf(*tiradas.toTypedArray())",
                 "LinkedHashSet(tiradas)"
               ],
               "caseSensitive": true
@@ -3201,7 +3203,10 @@
                 "val faltan = necesarias.subtract(tengo)",
                 "val faltan = necesarias.minus(tengo)",
                 "val faltan = necesarias.filter { it !in tengo }",
-                "val faltan = necesarias.filterNot { it in tengo }"
+                "val faltan = necesarias.filterNot { it in tengo }",
+                "val faltan = necesarias.filter { x -> x !in tengo }",
+                "val faltan = necesarias.filterNot { tengo.contains(it) }",
+                "val faltan = necesarias.filter { !tengo.contains(it) }"
               ],
               "lineFeedback": {
                 "2": "Lo que se tiene, como pide la consigna: no cambia.",
@@ -3375,7 +3380,7 @@
             {
               "kind": "input",
               "prompt": "Completa con la función de alcance para que imprima `ámbar 80`.",
-              "explain": "El bloque escribe `color` y `brillo` a secas, así que la lámpara tiene que ser `this`, y `lampara` tiene que ser la lámpara, no lo que da el bloque: es `apply`. Con `run`, `lampara` sería el resultado de la última asignación, y no compilaría.",
+              "explain": "El bloque escribe `color` y `brillo` a secas, así que la lámpara tiene que ser `this`, y `lampara` tiene que ser la lámpara, no lo que da el bloque: es `apply`. Con `run`, `lampara` sería `Unit`: en Kotlin una asignación no es una expresión, así que el bloque no devuelve ningún valor, y `lampara.color` no compila.",
               "code": "class Lampara {\n    var color = \"blanco\"\n    var brillo = 50\n}\nval lampara = Lampara().___ {\n    color = \"ámbar\"\n    brillo = 80\n}\nprintln(\"${lampara.color} ${lampara.brillo}\")",
               "answers": [
                 "apply"
@@ -3461,12 +3466,27 @@
                 "val letras = palabra.run { this.length }",
                 "val letras: Int = palabra.let { p -> p.length }",
                 "val letras = palabra.let { p -> p.length }",
+                "val letras: Int = palabra.let { w -> w.length }",
+                "val letras = palabra.let { w -> w.length }",
+                "val letras: Int = palabra.let { s -> s.length }",
+                "val letras = palabra.let { s -> s.length }",
+                "val letras: Int = palabra.let { x -> x.length }",
+                "val letras = palabra.let { x -> x.length }",
+                "val letras: Int = palabra.let { palabra -> palabra.length }",
+                "val letras = palabra.let { palabra -> palabra.length }",
+                "val letras: Int = palabra.let { it -> it.length }",
+                "val letras = palabra.let { it -> it.length }",
+                "val letras: Int = palabra.let(String::length)",
+                "val letras = palabra.let(String::length)",
+                "val letras: Int = palabra.run { count() }",
+                "val letras = palabra.run { count() }",
+                "val letras: Int = palabra.let { it.count() }",
+                "val letras = palabra.let { it.count() }",
                 "val letras: Int = with(palabra) { length }",
                 "val letras = with(palabra) { length }"
               ],
               "lineFeedback": {
-                "1": "Una palabra de 6 letras: compila.",
-                "3": "Imprimir un número compila."
+                "1": "Una palabra de 6 letras: compila."
               }
             },
             {
@@ -3607,14 +3627,16 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa para que cada alumno quede en la lista de su curso, y la lista se cree la primera vez que aparece el curso.",
+              "prompt": "Completa con `getOrPut` para que cada alumno quede en la lista de su curso, y la lista se cree la primera vez que aparece el curso.",
               "explain": "`getOrPut(curso) { mutableListOf() }` devuelve la lista del curso y, si todavía no había una, la crea y la guarda. Después, `add` mete al alumno en ella.",
               "code": "val porCurso = mutableMapOf<String, MutableList<String>>()\nfor ((alumno, curso) in mapOf(\"Ana\" to \"3A\", \"Luis\" to \"3B\", \"Eva\" to \"3A\")) {\n    ___.add(alumno)\n}\nprintln(porCurso)",
               "answers": [
                 "porCurso.getOrPut(curso) { mutableListOf() }",
                 "porCurso.getOrPut(curso) { mutableListOf<String>() }",
                 "porCurso.getOrPut(curso) { ArrayList() }",
-                "porCurso.getOrPut(curso) { arrayListOf() }"
+                "porCurso.getOrPut(curso) { arrayListOf() }",
+                "porCurso.getOrPut(curso) { ArrayList<String>() }",
+                "porCurso.getOrPut(curso) { arrayListOf<String>() }"
               ],
               "caseSensitive": true
             },
@@ -3677,8 +3699,8 @@
             },
             {
               "kind": "fix",
-              "prompt": "Tiene que imprimir `2`, cuántos sietes hay, pero no compila. Arregla la línea sin `!!`: si no hubiera ningún 7, tiene que dar 0.",
-              "explain": "`porNota[7]` es una `List<Int>?`: la clave puede faltar. `?.size` da `null` en ese caso, y `?: 0` lo completa. Contar con `count { it == 7 }` sobre la lista original también da 2.",
+              "prompt": "Tiene que imprimir `2`, cuántos sietes hay, pero no compila. Arregla la línea con `porNota`, sin `!!` y sin cambiar el `groupBy`: si no hubiera ningún 7, tiene que dar 0.",
+              "explain": "`porNota[7]` es una `List<Int>?`: la clave puede faltar. `?.size` da `null` en ese caso, y `?: 0` lo completa. `getOrElse(7) { listOf() }` también sirve: da la lista vacía si falta.",
               "hint": "¿Qué tipo tiene lo que da buscar una clave?",
               "code": [
                 "fun main() {",
@@ -3702,8 +3724,12 @@
                 "val sietes = (porNota[7] ?: emptyList()).size",
                 "val sietes: Int = porNota[7].orEmpty().size",
                 "val sietes = porNota[7].orEmpty().size",
-                "val sietes: Int = notas.count { it == 7 }",
-                "val sietes = notas.count { it == 7 }"
+                "val sietes: Int = porNota.getOrElse(7) { listOf() }.size",
+                "val sietes = porNota.getOrElse(7) { listOf() }.size",
+                "val sietes: Int = porNota.getOrElse(7) { emptyList() }.size",
+                "val sietes = porNota.getOrElse(7) { emptyList() }.size",
+                "val sietes: Int = porNota[7]?.count() ?: 0",
+                "val sietes = porNota[7]?.count() ?: 0"
               ],
               "lineFeedback": {
                 "2": "`groupBy { it }` junta las notas iguales: compila.",
