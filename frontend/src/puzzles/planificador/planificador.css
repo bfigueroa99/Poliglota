@@ -1,0 +1,263 @@
+/* El Planificador: los procesos, las metas, la respuesta y la línea de tiempo (el diagrama de Gantt y sus tablas).
+   Solo usa tokens, que declara cada tema (themes/<id>.css). */
+
+.pl {
+  display: grid;
+  /* minmax(0, 1fr): una línea larga se parte dentro de su caja en vez de ensanchar la página. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.pl h3 {
+  margin: 0 0 8px;
+  font: 600 var(--text-lg) var(--font-display);
+}
+
+.pl .md p {
+  margin: 0 0 8px;
+}
+
+/* Las tablas: pocas columnas angostas, para que quepan enteras en 320 px. */
+.pl-table {
+  width: 100%;
+  margin: 0 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--surface);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.pl-table caption {
+  padding: 4px 0;
+  font-weight: 600;
+  text-align: left;
+}
+
+.pl-table th,
+.pl-table td {
+  padding: 4px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.pl-table thead th {
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+}
+
+.pl-id {
+  font: 700 var(--text-base) var(--mono);
+}
+
+/* Las metas, con su marca en palabras además del color. */
+.pl-goals {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pl-goals li {
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.pl-goals li.is-ok {
+  border-color: var(--good-text);
+}
+
+.pl-goals li.is-bad {
+  border-color: var(--bad-text);
+}
+
+.pl-mark {
+  font: 600 var(--text-sm) var(--font-display);
+}
+
+.is-ok > .pl-mark {
+  color: var(--good-text);
+}
+
+.is-bad > .pl-mark {
+  color: var(--bad-text);
+}
+
+.pl-why {
+  display: block;
+}
+
+/* La respuesta. Tamaños táctiles de 44 px (WCAG 2.5.5). */
+.pl-fields {
+  display: grid;
+  gap: 8px;
+}
+
+.pl-field {
+  display: grid;
+  gap: 4px;
+}
+
+.pl-field label,
+.pl-policies legend {
+  font-weight: 600;
+}
+
+.pl-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--text-base) var(--mono);
+}
+
+.pl-quantum {
+  max-width: 8rem;
+}
+
+.pl-field p {
+  margin: 0;
+}
+
+.pl-policies {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.pl-policy {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.pl-policy input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+
+.pl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.pl .btn {
+  min-height: 44px;
+}
+
+.pl-problem {
+  margin: 8px 0 0;
+  color: var(--bad-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* El diagrama de Gantt: una franja por núcleo, cada tramo en su lugar y de su largo. La tabla de abajo dice lo mismo. */
+.pl-gantt {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 8px;
+  border: 2px solid var(--border-strong);
+  background: var(--surface-2);
+}
+
+.pl-lane {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+}
+
+.pl-lane-name {
+  font: 600 var(--text-sm) var(--font-display);
+}
+
+.pl-track {
+  position: relative;
+  height: 32px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.pl-slice {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--from);
+  width: var(--width);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-right: 2px solid var(--border-strong);
+  color: var(--text);
+  font: 700 var(--text-sm) var(--mono);
+}
+
+.pl-slice.is-p0 {
+  background: var(--accent-soft);
+}
+
+.pl-slice.is-p1 {
+  background: var(--good-soft);
+}
+
+.pl-slice.is-p2 {
+  background: var(--special-soft);
+}
+
+.pl-slice.is-p3 {
+  background: var(--bad-soft);
+}
+
+.pl-slice.is-p4 {
+  background: var(--glow-soft);
+}
+
+.pl-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-left: calc(4.5rem + 6px);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.pl-hint summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--accent-text);
+  font: 600 var(--text-sm) var(--font-display);
+}
+
+.pl-hint p {
+  margin: 4px 0 0;
+}

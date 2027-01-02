@@ -4,7 +4,7 @@
 // nadie la pidiera, y el jugador ve «ab» o «77». Esta prueba pasa por el mismo componente cada texto que la app dibuja
 // con `Inline` o con `Markdown`:
 // - las semillas de las pistas;
-// - los 16 tipos de puzzle: cómo se juega, enunciados, pistas, lo que se explica al resolver, las tablas de órdenes,
+// - los 17 tipos de puzzle: cómo se juega, enunciados, pistas, lo que se explica al resolver, las tablas de órdenes,
 //   los comentarios del banco, lo que contesta la terminal de las Ramas a cada comando de la solución y lo que explica
 //   cada comando de las Tuberías;
 // - los talleres y labs: la intro, los pasos y sus pruebas;
@@ -37,6 +37,8 @@ import { PERMISOS, play as playPermisos } from '../puzzles/permisos/puzzles';
 import { play, PUZZLES as RAMAS } from '../puzzles/ramas/puzzles';
 import { ELSEWHERE, run } from '../puzzles/ramas/repo';
 import { REGEX_PUZZLES } from '../puzzles/regex/puzzles';
+import { POLICIES } from '../puzzles/planificador/model';
+import { evaluate as evaluatePlan, goalText as planGoalText, MAX_QUANTUM, PLANIFICADOR, policiesOf } from '../puzzles/planificador/puzzles';
 import { SELECTORES } from '../puzzles/selectores/puzzles';
 import { evaluate as evaluateNet, goalText, SUBREDES } from '../puzzles/subredes/puzzles';
 import { TRANSMISIONES } from '../puzzles/transmisiones/days';
@@ -284,13 +286,28 @@ function puzzleTexts(kind: PuzzleKindId): Texts {
         }
       }
       break;
+    case 'planificador':
+      for (const p of PLANIFICADOR) {
+        add(`${p.id}/story`, p.story);
+        add(`${p.id}/hint`, p.hint);
+        add(`${p.id}/explain`, p.explain);
+        for (const [k, g] of p.goals.entries()) add(`${p.id}/goal${k}`, planGoalText(g));
+        // Lo que dice Probar con la solución y con cada política y quantum (o con la solución al revés): el porqué de cada meta.
+        const tries: Record<string, string>[] =
+          p.mode === 'policy'
+            ? policiesOf(p).flatMap((policy): Record<string, string>[] => (policy === 'rr' ? Array.from({ length: MAX_QUANTUM }, (_, q) => ({ policy, quantum: String(q + 1) })) : [{ policy }]))
+            : [p.solution, Object.fromEntries(Object.entries(p.solution).map(([k, v]) => [k, v.split(' ').reverse().join(' ')]))];
+        for (const [t, values] of tries.entries()) for (const [k, r] of (evaluatePlan(p, values).results ?? []).entries()) add(`${p.id}/try${t}/why${k}`, r.why);
+      }
+      expect(POLICIES).toHaveLength(6);
+      break;
   }
   return out;
 }
 
 describe('el mini-markdown no se come el código de los puzzles, los talleres ni el código del día', () => {
-  it('recorre los 16 tipos de puzzle y no deja ninguno vacío (salvo el fantasma, que solo trae cómo se juega)', () => {
-    expect(PUZZLE_KINDS).toHaveLength(16);
+  it('recorre los 17 tipos de puzzle y no deja ninguno vacío (salvo el fantasma, que solo trae cómo se juega)', () => {
+    expect(PUZZLE_KINDS).toHaveLength(17);
     for (const kind of PUZZLE_KINDS) if (kind.id !== 'fantasma') expect(puzzleTexts(kind.id).length, kind.id).toBeGreaterThan(0);
   });
 

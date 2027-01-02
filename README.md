@@ -11,7 +11,7 @@ interacción humano-computador, y ética y profesión) jugando. Cada pista se di
 mundos; cada mundo, en niveles con una lección corta y sus ejercicios; y cada mundo termina con un **jefe** que
 mezcla todo lo del mundo. Hay XP, rangos, estrellas, vidas, combos, una racha diaria con protectores, una meta diaria,
 misiones del día, un desafío del mes, un modo legendario, logros, un reto del día, un repaso espaciado de lo que
-costó, práctica de tus teclas débiles en mecanografía, 144 puzzles que se abren al avanzar por las pistas (entre ellos, un bot que programas
+costó, práctica de tus teclas débiles en mecanografía, 152 puzzles que se abren al avanzar por las pistas (entre ellos, un bot que programas
 y una fábrica que armas con código, en el lenguaje que quieras), talleres para armar programas paso a paso con sus
 labs, una certificación por pista con examen y certificado verificable, temas, una mascota con accesorios para personalizarla,
 medallas por pista, monedas con una tienda, cuentas y un ranking semanal.
@@ -122,7 +122,7 @@ ciencias de la computación (19 pistas, 308 niveles y 3542 ejercicios).
   mejor marca en el dispositivo), mecanografía libre (con tus propios textos y con tus teclas débiles: las que más
   errores y lentitud te dan, con palabras para practicarlas, y con tu marca personal por tipo de texto), una zona de código donde JavaScript corre de verdad y
   una ronda de tres katas contra el reloj, en JavaScript o Python, también solo contra tu propia marca.
-- **Puzzles** (`#puzzles`): dieciséis juegos para usar lo aprendido de otra forma, con ocho a doce puzzles cada uno, de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
+- **Puzzles** (`#puzzles`): diecisiete juegos para usar lo aprendido de otra forma, con ocho a doce puzzles cada uno, de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
   regex** (llenar una cuadrícula para que cada fila y columna calce con su expresión regular), las **Tuberías de
   Bash** (encadenar `grep`, `sort`, `cut`, `uniq` y compañía hasta que la salida calce), las **Ramas de Git** (escribir `git switch`, `merge` o
   `rebase` hasta que el grafo de commits quede como el objetivo), la **Carrera contra el
@@ -180,7 +180,16 @@ ciencias de la computación (19 pistas, 308 niveles y 3542 ejercicios).
   de una sola red, que abre «Direcciones IPv4 y subredes» de Redes, tres con uno o dos routers, que abre «Enrutamiento»,
   y la salida a internet, que abre su jefe. El motor lee las direcciones como `ipaddress` de Python (la prueba lo
   compara con miles de casos que sacó Python) y sigue cada paquete con la ruta de prefijo más largo; una búsqueda por
-  fuerza bruta comprobó que todo lo que cumple las metas deja la red como la de referencia. Sin NAT, VLAN, DHCP ni IPv6. Cada
+  fuerza bruta comprobó que todo lo que cumple las metas deja la red como la de referencia. Sin NAT, VLAN, DHCP ni IPv6. El
+  **Planificador** es armar la línea de tiempo de una CPU de uno o dos núcleos: en unos se elige la política (FIFO, SJF,
+  SRTF, round robin con su quantum o por prioridad) y en otros se escribe el plan a mano (`C A B`, o `A2 B A` donde se
+  puede interrumpir), hasta cumplir metas de espera promedio, espera seguida, cambios de contexto, prioridades y plazos.
+  Probar dibuja un diagrama de Gantt y lo repite en tablas, y marca cada meta con su porqué; un plan que no se puede
+  correr no cuenta, y son 3 estrellas sin pruebas fallidas. Son ocho: cuatro que abre «Planificar la CPU» de Sistemas
+  operativos y cuatro (SRTF, inanición, dos núcleos y plazos) que abre su jefe. El motor se compara con una referencia
+  escrita aparte en Python, en cientos de casos al azar, y una búsqueda por fuerza bruta recorre entero lo que se puede
+  escribir en cada puzzle: solo resuelve lo que enseña, cada meta falla con alguna respuesta, y donde se pide la espera
+  promedio de un plan, el tope es la mejor posible. Sin entrada y salida ni colas multinivel. Cada
   puzzle **se abre en el camino**, al terminar un nivel que enseña lo que pide (las Transmisiones, además, desde su
   día): el mapa de la pista lo muestra como una parada, la lección y el resultado lo avisan, y lo cerrado dice con qué
   nivel se abre. Lo ya resuelto nunca se cierra. Tienen su propio progreso (resueltos, estrellas y abiertos), aparte del

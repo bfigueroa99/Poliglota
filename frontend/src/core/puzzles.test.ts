@@ -43,8 +43,8 @@ const solve = (over: Partial<PuzzleOutcome> = {}): PuzzleOutcome => ({
 });
 
 describe('el catálogo de los puzzles', () => {
-  it('son 144: ocho por tipo, once de regex y de Tuberías, doce Transmisiones y doce Autómatas, diez Selectores, en el orden de la sección y con el componente de cada tipo', () => {
-    expect(PUZZLE_KIND_IDS).toEqual(['laberinto', 'regex', 'tuberias', 'ramas', 'fantasma', 'invernadero', 'fabrica', 'banco', 'transmisiones', 'misterio', 'automatas', 'compuertas', 'maquetar', 'permisos', 'selectores', 'subredes']);
+  it('son 152: ocho por tipo, once de regex y de Tuberías, doce Transmisiones y doce Autómatas, diez Selectores, en el orden de la sección y con el componente de cada tipo', () => {
+    expect(PUZZLE_KIND_IDS).toEqual(['laberinto', 'regex', 'tuberias', 'ramas', 'fantasma', 'invernadero', 'fabrica', 'banco', 'transmisiones', 'misterio', 'automatas', 'compuertas', 'maquetar', 'permisos', 'selectores', 'subredes', 'planificador']);
     expect(PUZZLE_KINDS.map((k) => k.id)).toEqual(PUZZLE_KIND_IDS);
     // La línea de tiempo del perfil nombra el tipo sin cargar React: con el mismo nombre que la sección.
     expect(Object.fromEntries(PUZZLE_KINDS.map((k) => [k.id, k.name]))).toEqual(PUZZLE_KIND_NAMES);
@@ -54,8 +54,8 @@ describe('el catálogo de los puzzles', () => {
     for (const kind of PUZZLE_KINDS) expect(PUZZLE_CATALOG[kind.id].map(meta), kind.id).toEqual(kind.puzzles.map(meta));
     const count = { regex: 11, tuberias: 11, transmisiones: 12, automatas: 12, selectores: 10 } as Partial<Record<string, number>>;
     for (const kind of PUZZLE_KIND_IDS) expect(PUZZLE_CATALOG[kind], kind).toHaveLength(count[kind] ?? 8);
-    expect(ALL_PUZZLE_KEYS).toHaveLength(144);
-    expect(ALL_PUZZLES).toHaveLength(144);
+    expect(ALL_PUZZLE_KEYS).toHaveLength(152);
+    expect(ALL_PUZZLES).toHaveLength(152);
   });
 
   it('el backend acepta todos los tipos del catálogo (si no, rechaza entero el progreso de quien los juegue)', () => {
@@ -98,7 +98,7 @@ describe('el catálogo de los puzzles', () => {
     expect(puzzleAfter('transmisiones', days[0].id, '2026-12-01')?.puzzle.id).toBe(firstCase.id);
     expect(puzzleAfter('transmisiones', days[0].id, '2026-12-02')?.puzzle.id).toBe(days[1].id);
     expect(puzzleAfter('banco', lastKata.id, '2026-11-30')?.puzzle.id).toBe(firstCase.id);
-    // Después del último caso sigue Autómatas, después Compuertas, Maquetar, Permisos, Selectores y Subredes, y después del último de la sección no hay siguiente.
+    // Después del último caso sigue Autómatas, después Compuertas, Maquetar, Permisos, Selectores, Subredes y Planificador, y después del último de la sección no hay siguiente.
     const lastCase = PUZZLE_CATALOG.misterio[PUZZLE_CATALOG.misterio.length - 1];
     expect(puzzleAfter('misterio', lastCase.id, '2026-12-01')?.puzzle.id).toBe(PUZZLE_CATALOG.automatas[0].id);
     const lastAutomaton = PUZZLE_CATALOG.automatas[PUZZLE_CATALOG.automatas.length - 1];
@@ -112,7 +112,9 @@ describe('el catálogo de los puzzles', () => {
     const lastSelector = PUZZLE_CATALOG.selectores[PUZZLE_CATALOG.selectores.length - 1];
     expect(puzzleAfter('selectores', lastSelector.id, '2026-12-01')?.puzzle.id).toBe(PUZZLE_CATALOG.subredes[0].id);
     const lastSubred = PUZZLE_CATALOG.subredes[PUZZLE_CATALOG.subredes.length - 1];
-    expect(puzzleAfter('subredes', lastSubred.id, '2026-12-01')).toBeNull();
+    expect(puzzleAfter('subredes', lastSubred.id, '2026-12-01')?.puzzle.id).toBe(PUZZLE_CATALOG.planificador[0].id);
+    const lastPlan = PUZZLE_CATALOG.planificador[PUZZLE_CATALOG.planificador.length - 1];
+    expect(puzzleAfter('planificador', lastPlan.id, '2026-12-01')).toBeNull();
   });
 });
 
@@ -241,7 +243,7 @@ describe('logros de los puzzles', () => {
     expect(unlocked(last)).toEqual(['todo-terreno']);
   });
 
-  it('«Mente maestra» con los 144 en 3 estrellas, no antes', () => {
+  it('«Mente maestra» con los 152 en 3 estrellas, no antes', () => {
     const at = NOON.toISOString();
     const [lastKey, ...rest] = [...ALL_PUZZLE_KEYS].reverse();
     const puzzles = Object.fromEntries(rest.map((k) => [k, { stars: 3 as const, at }]));
@@ -251,7 +253,7 @@ describe('logros de los puzzles', () => {
     expect(unlocked(applyPuzzle(p, solve({ kind, puzzleId, stars: 2 }), [], NOON))).toEqual([]);
     const r = applyPuzzle(p, solve({ kind, puzzleId, stars: 3 }), [], NOON);
     expect(unlocked(r)).toEqual(['mente-maestra']);
-    expect(ACHIEVEMENTS.find((a) => a.id === 'mente-maestra')?.description).toBe('Resuelve los 144 puzzles con 3 estrellas.');
+    expect(ACHIEVEMENTS.find((a) => a.id === 'mente-maestra')?.description).toBe('Resuelve los 152 puzzles con 3 estrellas.');
   });
 });
 
