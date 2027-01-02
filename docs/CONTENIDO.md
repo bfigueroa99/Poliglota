@@ -301,7 +301,8 @@ que es el nombre de cada lenguaje o herramienta) y se ve si el jugador la pide; 
     Sigue siendo a mano: que la meta escrita sea la que pide el enunciado, la frase del porqué, y las trampas de los
     demás lenguajes. Entre ellas están las de pistas de JavaScript o Python que no corren solas, que la prueba nombra y
     cuenta en `UNCHECKED` con su motivo: Next.js y React (JSX), HTML y CSS (el hueco es CSS), Django y las bibliotecas
-    de datos. Una pista nueva de JavaScript, TypeScript o Python con trampas entra en `RUNNERS` o en `UNCHECKED`.
+    de datos. Go también está ahí, con el suyo (pide su compilador). Una pista nueva de JavaScript, TypeScript o Python
+    con trampas entra en `RUNNERS` o en `UNCHECKED`.
 - **`vim`**: un reto en el editor Vim de la app. `start` es el texto inicial, `cursor` dónde empieza el cursor
   (`[fila, columna]` desde 0), y la meta es `target` (el texto final), `targetCursor` (dónde tiene que quedar el
   cursor) o ambas. `solution` es una solución en notación de Vim (`dw`, `ciwhola<Esc>`, `:s/a/b/g<CR>`, `<C-r>`) y
