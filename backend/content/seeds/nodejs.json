@@ -141,6 +141,71 @@
               }
             },
             {
+              "kind": "input",
+              "prompt": "¿Qué imprime `node saludo.js Ana`?",
+              "explain": "`Ana` está en `argv[2]`. `argv[3]` no existe, es `undefined`, y `??` usa entonces `'nadie'`.",
+              "code": "const quien = process.argv[3] ?? 'nadie';\nconsole.log(quien);",
+              "answers": [
+                "nadie"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime `node cuenta.js a b c`?",
+              "explain": "La lista trae la ruta de Node, la del archivo y los tres argumentos: 5 en total.",
+              "code": "console.log(process.argv.length);",
+              "answers": [
+                "5"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Con qué código de salida termina este programa?",
+              "explain": "`JSON.parse` lanza un `SyntaxError` y nadie lo atrapa: Node lo muestra y sale con 1.",
+              "code": "const datos = JSON.parse('{mal');\nconsole.log(datos);",
+              "answers": [
+                "1"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Cuando falta el archivo, el script tiene que terminar con un código distinto de 0, pero termina con 0. ¿Qué línea tiene el error?",
+              "explain": "`exitCode = 0` dice que todo salió bien. Con `process.exitCode = 1`, quien lo corrió se entera del problema.",
+              "code": [
+                "const archivo = process.argv[2];",
+                "if (!archivo) {",
+                "  console.error('Falta el archivo');",
+                "  process.exitCode = 0;",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "El primer argumento está en el lugar 2.",
+                "2": "El aviso va a la salida de errores: está bien."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Si falta `TOKEN`, tiene que terminar ahí mismo con el código 1, sin imprimir `ok`. Hoy termina con 0. El aviso se queda como está. Arregla la línea.",
+              "explain": "`process.exit(1)` termina en el acto con ese código. `process.exitCode = 1` dejaría seguir e imprimiría `ok`.",
+              "code": [
+                "if (!process.env.TOKEN) {",
+                "  console.error('Falta TOKEN');",
+                "  process.exit(0);",
+                "}",
+                "console.log('ok');"
+              ],
+              "answer": 2,
+              "answers": [
+                "process.exit(1);",
+                "process.exit(1)",
+                "throw new Error('Falta TOKEN');"
+              ],
+              "lineFeedback": {
+                "1": "El aviso va a la salida de errores: está bien."
+              }
+            },
+            {
               "kind": "trap",
               "prompt": "El reactor lee la temperatura límite de `process.env.LIMITE`, que vale `\"90\"`, y le suma 10 de margen. ¿Qué va en el hueco?",
               "explain": "Las variables de entorno son texto: hay que convertirlas antes de sumar.",
@@ -369,6 +434,79 @@
                   "crea package.json"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para importar `join` del módulo `path`, que viene con Node.",
+              "explain": "`node:` marca un módulo incluido. Sin el prefijo también funciona, pero con él no se confunde con un paquete.",
+              "code": "import { join } from '___';",
+              "answers": [
+                "node:path",
+                "path"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Con `\"zod\": \"^4.1.0\"`, ¿cuál es la más alta de estas que puede instalar npm: 4.1.3, 4.8.0 o 5.0.1?",
+              "explain": "`^4.1.0` acepta cualquier 4 desde la 4.1.0. La 5.0.1 es otra versión mayor, y queda fuera.",
+              "answers": [
+                "4.8.0"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "En un proyecto con `\"type\": \"module\"`, tiene que imprimir cuántos archivos hay en la carpeta, pero falla con un `ReferenceError` al arrancar. Arregla la línea.",
+              "explain": "En ESM no hay `require`. `import` trae la misma función, y el `await` de arriba, afuera de una función, sí funciona.",
+              "code": [
+                "const { readdir } = require('node:fs/promises');",
+                "",
+                "const nombres = await readdir('.');",
+                "console.log(nombres.length);"
+              ],
+              "answer": 0,
+              "answers": [
+                "import { readdir } from 'node:fs/promises';",
+                "import { readdir } from \"node:fs/promises\";",
+                "import { readdir } from 'fs/promises';",
+                "import { readdir } from \"fs/promises\";"
+              ],
+              "lineFeedback": {
+                "2": "`readdir` da los nombres de lo que hay en la carpeta."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "En un proyecto con ESM, este archivo falla con `ERR_MODULE_NOT_FOUND`, y `precio.js` está al lado. ¿Qué línea lo causa?",
+              "explain": "En ESM, un archivo propio se importa con su extensión: `./precio.js`. Node no la agrega.",
+              "code": [
+                "import { writeFile } from 'node:fs/promises';",
+                "import { conIva } from './precio';",
+                "",
+                "await writeFile('total.txt', String(conIva(1000)));"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Es un módulo que viene con Node: está bien."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`src/app.js` tiene que usar `lib/formato.js`, que está en la carpeta de al lado, pero falla con `Cannot find package 'lib'`. Arregla la línea.",
+              "explain": "Sin `./` ni `../`, Node busca un paquete llamado `lib`. Desde `src/` se sube un nivel con `../`.",
+              "code": [
+                "import { fecha } from 'lib/formato.js';",
+                "",
+                "const hoy = fecha(new Date(0));",
+                "console.log(hoy);"
+              ],
+              "answer": 0,
+              "answers": [
+                "import { fecha } from '../lib/formato.js';",
+                "import { fecha } from \"../lib/formato.js\";"
+              ],
+              "lineFeedback": {
+                "2": "Usa lo importado como cualquier función."
+              }
             }
           ]
         },
@@ -510,6 +648,80 @@
                 "  texto = '';",
                 "}"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime `console.log(typeof (await readFile('a.txt')))`, con `readFile` de `node:fs/promises`?",
+              "explain": "Sin codificación, la lectura da un `Buffer` con los bytes, y un `Buffer` es un objeto.",
+              "options": [
+                "object",
+                "string",
+                "undefined",
+                "buffer"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin `'utf8'` no llega texto: llegan los bytes.",
+                "2": "Con `await`, el resultado ya llegó.",
+                "3": "`typeof` no da ese nombre: un `Buffer` es un objeto."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe los números en orden, separados por un espacio.",
+              "explain": "Primero termina el código actual: 1 y 4. Después corren los pendientes, en el orden en que se programaron: 2 y 3.",
+              "code": "console.log('1');\nsetTimeout(() => console.log('2'), 0);\nsetTimeout(() => console.log('3'), 0);\nconsole.log('4');",
+              "answers": [
+                "1 4 2 3"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`Promise.all` entrega los resultados en el orden de la lista, no en el que terminaron. La lenta va primero en la lista.",
+              "code": "const espera = (ms, valor) =>\n  new Promise((r) => setTimeout(() => r(valor), ms));\n\nconst [a, b] = await Promise.all([\n  espera(30, 'lenta'),\n  espera(10, 'rápida'),\n]);\nconsole.log(a);",
+              "answers": [
+                "lenta",
+                "'lenta'"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que sumar el largo de los dos textos, pero falla con `TypeError: object is not iterable`. ¿Qué línea tiene el error?",
+              "explain": "Sin `await`, `Promise.all` da una promesa, y una promesa no se separa en `[a, b]`. Con `await` se separa la lista de resultados.",
+              "code": [
+                "const [a, b] = Promise.all([",
+                "  readFile('a.txt', 'utf8'),",
+                "  readFile('b.txt', 'utf8'),",
+                "]);",
+                "console.log(a.length + b.length);"
+              ],
+              "answer": 0,
+              "lineFeedback": {
+                "1": "Con `'utf8'` la lectura da texto.",
+                "4": "Si `a` y `b` son textos, la suma funciona."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `listo` recién cuando las dos copias terminaron, pero lo imprime antes. El `console.log` se queda donde está. Arregla la línea.",
+              "explain": "Sin `await`, `Promise.all` empieza a esperar pero el código sigue de largo. Con `await`, la línea siguiente corre cuando las dos terminaron.",
+              "code": [
+                "const copias = [",
+                "  writeFile('a.bak', 'A'),",
+                "  writeFile('b.bak', 'B'),",
+                "];",
+                "Promise.all(copias);",
+                "console.log('listo');"
+              ],
+              "answer": 4,
+              "answers": [
+                "await Promise.all(copias);",
+                "await Promise.all(copias)"
+              ],
+              "lineFeedback": {
+                "1": "Empieza a escribir la primera copia: está bien."
+              }
             }
           ]
         },
@@ -707,6 +919,33 @@
                   "un objeto global de Node"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime `node args.js --rapido 3`?",
+              "explain": "`slice(2)` deja `['--rapido', '3']`: dos elementos, y el primero es `--rapido`.",
+              "code": "const args = process.argv.slice(2);\nconsole.log(args.length, args[0]);",
+              "answers": [
+                "2 --rapido"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir cuántas fotos hay en la carpeta, pero imprime `undefined`. El `console.log` se queda como está. Arregla la línea.",
+              "explain": "Sin `await`, `nombres` es una promesa, que no tiene `length`. Con `await` es la lista de nombres.",
+              "code": [
+                "import { readdir } from 'node:fs/promises';",
+                "const nombres = readdir('fotos');",
+                "console.log(nombres.length);"
+              ],
+              "answer": 1,
+              "answers": [
+                "const nombres = await readdir('fotos');",
+                "const nombres = await readdir(\"fotos\");"
+              ],
+              "lineFeedback": {
+                "0": "`readdir` viene en ese módulo."
+              }
             }
           ]
         }
@@ -920,6 +1159,86 @@
                 "});",
                 "server.listen(3000);"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Corres `node server.js`, que termina con `server.listen(3000)`. ¿Qué hace el programa?",
+              "explain": "`listen` deja el programa escuchando: atiende un pedido tras otro hasta que lo detienes.",
+              "options": [
+                "Queda atendiendo",
+                "Termina al responder el primer pedido",
+                "Termina apenas arranca",
+                "Corre una vez por segundo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Atiende uno tras otro: el primero no lo termina.",
+                "2": "Con `listen`, el programa no termina solo.",
+                "3": "No depende del reloj: la función corre cuando llega un pedido."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con este servidor, ¿qué código de estado recibe un `POST` a `/hola`?",
+              "explain": "La condición pide las dos cosas: `GET` y `/hola`. Un `POST` no la cumple, así que sigue hasta el 404.",
+              "code": "createServer((req, res) => {\n  if (req.method === 'GET' && req.url === '/hola') {\n    res.end('hola');\n    return;\n  }\n  res.writeHead(404);\n  res.end();\n});",
+              "answers": [
+                "404"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Al crear un producto, quien llama tiene que saber que se creó algo nuevo, pero recibe otro código. ¿Qué línea hay que cambiar?",
+              "explain": "200 dice solo que salió bien. Para algo que se creó está el 201.",
+              "code": [
+                "createServer(async (req, res) => {",
+                "  const nuevo = await crear(req);",
+                "  res.writeHead(200, { 'content-type': 'application/json' });",
+                "  res.end(JSON.stringify(nuevo));",
+                "});"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Espera a que se cree antes de responder.",
+                "3": "Manda el producto como texto y cierra."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "A quien llega sin la cabecera `authorization` tiene que responderle el código de «no te has identificado», pero le responde el de «no tienes permiso». Arregla la línea.",
+              "explain": "403 es para quien se identificó y no tiene permiso. Sin identificarse, corresponde el 401.",
+              "code": [
+                "createServer((req, res) => {",
+                "  if (!req.headers.authorization) {",
+                "    res.writeHead(403);",
+                "    res.end();",
+                "    return;",
+                "  }",
+                "  res.end('datos');",
+                "});"
+              ],
+              "answer": 2,
+              "answers": [
+                "res.writeHead(401);",
+                "res.writeHead(401)",
+                "res.statusCode = 401;"
+              ],
+              "lineFeedback": {
+                "1": "Detecta bien a quien no trae la cabecera.",
+                "6": "Quien se identificó recibe los datos."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena un servidor que responde `pong` en `/ping` y 404 en cualquier otra dirección.",
+              "explain": "Si la ruta calza, `return` sale después de responder. Si no, va el código y después el cierre.",
+              "lines": [
+                "createServer((req, res) => {",
+                "  if (req.url === '/ping') return res.end('pong');",
+                "  res.writeHead(404);",
+                "  res.end();",
+                "}).listen(3000);"
+              ]
             }
           ]
         },
@@ -1086,6 +1405,85 @@
                   "500"
                 ]
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una clave llegó a git y la borraste en el commit siguiente. ¿Qué falta?",
+              "explain": "El commit anterior la sigue teniendo, y quien clonó el repositorio también. Hay que dejarla sin valor cambiándola.",
+              "options": [
+                "Cambiar la clave",
+                "Nada: ya no está en el código",
+                "Hacer el repositorio privado por un día",
+                "Borrar también el archivo .env"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sigue en la historia: se ve al revisar el commit anterior.",
+                "2": "Quien ya la copió la sigue teniendo.",
+                "3": "La clave ya salió: borrar archivos no la invalida."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime `PORT=0 node puerto.js`?",
+              "explain": "Las variables de entorno son texto, y `'0'` no es un texto vacío: `||` se queda con él, y `Number('0')` es 0.",
+              "hint": "¿Qué vale `process.env.PORT`, un número o un texto?",
+              "code": "const puerto = Number(process.env.PORT || 3000);\nconsole.log(puerto);",
+              "answers": [
+                "0"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Si falta `API_KEY`, el programa tiene que negarse a arrancar, pero arranca igual. ¿Qué línea tiene el error?",
+              "explain": "Una variable que no está da `undefined`, y `undefined === null` es falso. Con `!clave` se atrapan los dos casos.",
+              "code": [
+                "const clave = process.env.API_KEY;",
+                "if (clave === null) {",
+                "  throw new Error('Falta API_KEY');",
+                "}",
+                "server.listen(3000);"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Así se lee una variable de entorno.",
+                "2": "Lanzar un error aquí detiene el arranque."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Sin `DATABASE_URL`, el programa tiene que detenerse con un error al arrancar, pero sigue e intenta conectarse con `undefined`. La primera línea se queda como está. Arregla la línea.",
+              "explain": "`'undefined'` entre comillas es un texto. La variable que falta es el valor `undefined`, sin comillas, y `!url` la atrapa.",
+              "code": [
+                "const url = process.env.DATABASE_URL;",
+                "if (url === 'undefined') {",
+                "  throw new Error('Falta DATABASE_URL');",
+                "}",
+                "conectar(url);"
+              ],
+              "answer": 1,
+              "answers": [
+                "if (!url) {",
+                "if (url === undefined) {",
+                "if (url == null) {",
+                "if (url == undefined) {",
+                "if (typeof url === 'undefined') {",
+                "if (!url)"
+              ],
+              "lineFeedback": {
+                "2": "Lanzar un error aquí detiene el arranque."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el arranque: leer el token, comprobar que esté, crear el servidor y ponerlo a escuchar.",
+              "explain": "Si el token falta, el `throw` detiene todo antes de que el servidor atienda a nadie.",
+              "lines": [
+                "const token = process.env.TOKEN;",
+                "if (!token) throw new Error('Falta TOKEN');",
+                "const server = createServer(atender);",
+                "server.listen(Number(process.env.PORT ?? 3000));"
+              ]
             }
           ]
         },
@@ -1218,6 +1616,80 @@
                 "  assert.equal(2 + 3, 5);",
                 "});"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué comprueba `assert.throws(() => JSON.parse('{mal'))`?",
+              "explain": "`throws` llama a la función y pasa si lanza un error. `'{mal'` no es JSON, así que la prueba pasa.",
+              "options": [
+                "Que JSON.parse lance un error",
+                "Que el texto sea un JSON válido",
+                "Que la prueba no tarde demasiado en correr",
+                "Que JSON.parse devuelva un objeto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Pasa justo cuando el texto es inválido.",
+                "2": "`throws` no mide tiempos.",
+                "3": "Si devolviera algo sin lanzar, la prueba fallaría."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con `assert` de `node:assert/strict`, ¿cuántas de estas pruebas fallan?",
+              "explain": "`'1' + 1` pega los dos: da `'11'`, que no es `2`. Las otras dos pasan: `deepEqual` mira adentro de la lista.",
+              "code": "test('a', () => assert.equal(1 + 1, 2));\ntest('b', () => assert.equal('1' + 1, 2));\ntest('c', () => assert.deepEqual([1], [1]));",
+              "answers": [
+                "1",
+                "una"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que corre solo las pruebas del archivo `precio.test.js`.",
+              "explain": "`node --test` solo busca todos los archivos de prueba. Con un nombre después, corre ese y nada más.",
+              "answers": [
+                "node --test precio.test.js",
+                "node --test ./precio.test.js"
+              ],
+              "placeholder": "Escribe el comando"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta prueba tiene que pasar si `leer()` devuelve `{ total: 2 }`. Lo devuelve, pero la prueba falla. ¿Qué línea tiene el error?",
+              "explain": "`equal` usa `===`, y dos objetos distintos nunca son `===` aunque tengan lo mismo. `deepEqual` compara lo de adentro.",
+              "code": [
+                "import { test } from 'node:test';",
+                "import assert from 'node:assert/strict';",
+                "test('lee el total', () => {",
+                "  assert.equal(leer(), { total: 2 });",
+                "});"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Es la versión estricta: está bien."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "La prueba tiene que pasar si `pares([1, 2, 3, 4])` da `[2, 4]`. Da eso, pero la prueba falla. Arregla la línea.",
+              "explain": "Con `equal` se comparan dos listas distintas con `===`. `deepEqual` compara elemento por elemento.",
+              "code": [
+                "test('filtra los pares', () => {",
+                "  const r = pares([1, 2, 3, 4]);",
+                "  assert.equal(r, [2, 4]);",
+                "});"
+              ],
+              "answer": 2,
+              "answers": [
+                "assert.deepEqual(r, [2, 4]);",
+                "assert.deepStrictEqual(r, [2, 4]);",
+                "assert.deepEqual(r, [2, 4])",
+                "assert.deepStrictEqual(r, [2, 4])"
+              ],
+              "lineFeedback": {
+                "1": "Guarda el resultado para compararlo."
+              }
             }
           ]
         },
@@ -1422,6 +1894,32 @@
               ],
               "lineFeedback": {
                 "1": "La cabecera dice bien qué viene."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Sin `PORT` en el entorno, ¿qué imprime?",
+              "explain": "`PORT` es `undefined`, así que `??` usa `'3000'`. `Number` lo convierte y la suma da 3001.",
+              "code": "const puerto = Number(process.env.PORT ?? '3000') + 1;\nconsole.log(puerto);",
+              "answers": [
+                "3001"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Cuando falla la base, el servidor responde 500, pero le muestra a quien llama el usuario y la dirección de la base. ¿Qué línea hay que cambiar?",
+              "explain": "El mensaje del error es para tu registro. Hacia afuera va un texto genérico, como `res.end('Error interno')`.",
+              "code": [
+                "} catch (error) {",
+                "  console.error(error);",
+                "  res.writeHead(500);",
+                "  res.end(error.message);",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "El detalle va al registro: está bien.",
+                "2": "Un 500 es lo que corresponde."
               }
             }
           ]
