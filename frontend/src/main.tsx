@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { startOffline } from './pwa/device';
 import { GameProvider } from './state';
+import { preloadScreens } from './ui/lazyScreen';
 import { loadProgress } from './core/storage';
 import { applyColorMode, applyDesign, loadColorMode, loadDesign, redrawSelectsOnFontLoad } from './themes';
 import { applyReading } from './ui/reading';
@@ -31,6 +32,12 @@ function start() {
   );
   // Solo en el build: en desarrollo no hay sw.js, y uno guardado taparía los cambios.
   if (import.meta.env.PROD) startOffline();
+  // Las pantallas que se bajan aparte (ui/lazyScreen.ts), cuando el navegador queda libre después del primer dibujo:
+  // así la primera que se abre casi nunca espera. Safari no tiene requestIdleCallback; ahí, al terminar de cargar.
+  const idle = (run: () => void) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(run, { timeout: 3000 }) : setTimeout(run, 0));
+  const preload = () => idle(() => void preloadScreens());
+  if (document.readyState === 'complete') preload();
+  else window.addEventListener('load', preload, { once: true });
 }
 
 start();

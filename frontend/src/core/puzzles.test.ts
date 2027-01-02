@@ -48,8 +48,8 @@ describe('el catálogo de los puzzles', () => {
     expect(PUZZLE_KINDS.map((k) => k.id)).toEqual(PUZZLE_KIND_IDS);
     // La línea de tiempo del perfil nombra el tipo sin cargar React: con el mismo nombre que la sección.
     expect(Object.fromEntries(PUZZLE_KINDS.map((k) => [k.id, k.name]))).toEqual(PUZZLE_KIND_NAMES);
-    // El catálogo lleva lo que se lista de cada puzzle; las Ramas, el Banco, las Transmisiones y el Misterio, en una lista aparte y
-    // liviana (list.ts) que tiene que calzar con su contenido.
+    // El catálogo lleva lo que se lista de cada puzzle, de la lista liviana de su tipo (list.ts), que tiene que calzar
+    // con su contenido (#544).
     const meta = (p: { id: string; title: string; difficulty: number; opensOn?: string }) => ({ id: p.id, title: p.title, difficulty: p.difficulty, opensOn: p.opensOn });
     for (const kind of PUZZLE_KINDS) expect(PUZZLE_CATALOG[kind.id].map(meta), kind.id).toEqual(kind.puzzles.map(meta));
     const count = { regex: 11, tuberias: 11, transmisiones: 12, automatas: 12, selectores: 10 } as Partial<Record<string, number>>;

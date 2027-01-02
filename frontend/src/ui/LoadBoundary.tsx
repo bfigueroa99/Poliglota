@@ -3,7 +3,7 @@
 // «Cargando…» o en blanco; ahora dice qué pasó y qué hacer. Solo atrapa eso (`LoadError`, de pwa/loading.ts): un error del programa sigue
 // siendo un error.
 
-import { Component, type ReactNode } from 'react';
+import { Component, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useDevice } from '../pwa/device';
 import { LoadError } from '../pwa/loading';
 
@@ -34,10 +34,13 @@ export class LoadBoundary extends Component<Props, { error: unknown }> {
 
 function NotLoaded() {
   const { offline } = useDevice();
+  // El foco al aviso, para que un lector de pantalla lo anuncie: la pantalla que no llegó no lo puso en ningún lado.
+  const title = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => title.current?.focus({ preventScroll: true }), []);
   return (
     <main className="page narrow">
       <div className="card empty-state" role="alert">
-        <h1>No se pudo cargar esta parte</h1>
+        <h1 ref={title} tabIndex={-1}>No se pudo cargar esta parte</h1>
         <p>
           {offline
             ? 'Estás sin conexión y esta parte no está guardada en este dispositivo. Prueba de nuevo cuando vuelva la conexión.'
