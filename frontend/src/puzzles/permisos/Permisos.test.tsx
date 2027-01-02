@@ -41,6 +41,12 @@ const rules = () => within(screen.getByRole('region', { name: /^Reglas/ })).getA
 const status = () => screen.getByRole('status');
 
 describe('Permisos', () => {
+  it('en la ayuda, `-R` no se corta en su guion (issue #536) y se copia tal cual', () => {
+    setup('solo-ops');
+    const code = [...document.querySelectorAll('.inline-code')].find((c) => c.textContent === '-R')!;
+    expect(code.querySelector('.code-join')?.textContent).toBe('-R');
+  });
+
   it('se lee quién es quién, los archivos y las reglas con su porqué, y se resuelve con el teclado: tres estrellas en el par', async () => {
     const { onSolved, type, input, user } = setup('solo-ops');
     const people = within(screen.getByRole('region', { name: 'Quién es quién' })).getAllByRole('listitem');

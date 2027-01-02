@@ -96,17 +96,26 @@ export function Inline({ text }: { text: string }): ReactNode {
 /**
  * Issue #536: el navegador puede cortar el renglón justo después de un guion (la regla de Unicode para `-`), y en el
  * código eso se lee como otra cosa: `find ~/fotos -iname` quedaba con `find ~/fotos -` al final de un renglón. Cada
- * guion (o `--`) va con la letra que lo sigue en un tramo que no se corta (`.code-join`), y así el código se corta en
- * sus espacios o, si un tramo sin espacios no cabe en el renglón, en cualquier otra letra, como antes. Solo se agregan
- * elementos: el texto, y lo que se copia, es el mismo (un guion que no corta, U+2011, ya no sería `-` en la terminal).
+ * guion (o `--`) va con la palabra que lo sigue, hasta el espacio o el guion siguiente, en un tramo que no se corta
+ * (`.code-join`): `-iname`, `--now`; `--force-with-lease` da `--force`, `-with` y `-lease`. Con la palabra entera, y no
+ * con una letra, el lector de pantalla no lee «--n» y «ow» por separado. Una palabra de más de 10 letras (una ruta)
+ * se queda con una sola, y así un tramo tiene 12 como mucho y no desborda un teléfono con la letra al 200 %. Solo se
+ * agregan elementos: el texto, y lo que se copia, es el mismo (el guion que no corta, U+2011, ya no sería `-` en la
+ * terminal).
  */
+const MARKS = String.raw`[\p{M}\ufe0f\u{1F3FB}-\u{1F3FF}]*`;
+const DASH_JOIN = new RegExp(
+  // Uno o dos guiones (también U+2010 y U+2011), y una palabra de hasta 10 que termina ahí, o un solo grafema: una
+  // letra con sus tildes combinantes, un emoji con su tono de piel o una secuencia con ZWJ.
+  String.raw`[-\u2010\u2011]{1,2}(?:[^\s\-\u2010\u2011]{1,10}(?![^\s\-\u2010\u2011])|[^\s\-\u2010\u2011\p{M}]${MARKS}(?:\u200d[^\s\-\u2010\u2011\p{M}]${MARKS})*)`,
+  'gu',
+);
+
 export function joinDashes(code: string): ReactNode {
-  if (!code.includes('-')) return code;
+  if (!/[-\u2010\u2011]/u.test(code)) return code;
   const out: ReactNode[] = [];
-  const re = /-+\S/gu;
   let last = 0;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(code)) !== null) {
+  for (const m of code.matchAll(DASH_JOIN)) {
     if (m.index > last) out.push(code.slice(last, m.index));
     out.push(<span key={m.index} className="code-join">{m[0]}</span>);
     last = m.index + m[0].length;
