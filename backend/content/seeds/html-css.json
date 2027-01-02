@@ -2134,19 +2134,19 @@
             },
             {
               "kind": "choice",
-              "prompt": "¿En qué anchos de ventana se aplican las reglas de `@media (min-width: 600px)`?",
-              "explain": "`min-width` es el ancho mínimo: la condición se cumple en 600 px y en todo lo que pase de ahí.",
+              "prompt": "Una ventana de 1200 px, con el zoom al 300 %, muestra una página que pone dos columnas con `@media (min-width: 30rem)` (480 px con la letra en 16 px). ¿Cuántas columnas ve la persona?",
+              "explain": "Con el zoom al 300 %, la ventana mide 1200 / 3 = 400 px para CSS: no llega a 480, así que valen las reglas sueltas, las del teléfono, y se ve una columna.",
               "options": [
-                "Desde 600 px hacia arriba",
-                "Hasta 600 px",
-                "Solo con exactamente 600 px",
-                "En pantallas de 600 píxeles físicos"
+                "Una",
+                "Dos",
+                "Tres",
+                "Depende del teléfono"
               ],
               "answer": 0,
               "feedback": {
-                "1": "Eso sería `max-width: 600px`.",
-                "2": "`min-width` marca un piso, no un valor exacto.",
-                "3": "Los px de CSS no son los puntos físicos de la pantalla: un teléfono tiene muchos más."
+                "1": "Para CSS la ventana ya no mide 1200: el zoom la angosta a 400.",
+                "2": "La página no pide tres en ningún ancho.",
+                "3": "Es un computador con zoom: lo que cuenta es el ancho para CSS."
               }
             },
             {
@@ -2192,7 +2192,10 @@
               "answers": [
                 "(min-width: 40rem)",
                 "(width >= 40rem)",
-                "screen and (min-width: 40rem)"
+                "screen and (min-width: 40rem)",
+                "only screen and (min-width: 40rem)",
+                "all and (min-width: 40rem)",
+                "(40rem <= width)"
               ]
             },
             {
@@ -2277,19 +2280,18 @@
               "placeholder": "En px"
             },
             {
-              "kind": "order",
-              "prompt": "Ordena: primero la regla del teléfono y después el `@media` que pone dos columnas desde 40rem.",
-              "explain": "La regla suelta es la base para todas las pantallas; el `@media` viene después y solo agrega lo de las anchas.",
-              "lines": [
-                ".galeria { display: grid; gap: 1rem; }",
-                "@media (min-width: 40rem) {",
-                "  .galeria { grid-template-columns: 1fr 1fr; }",
-                "}"
+              "kind": "input",
+              "prompt": "Completa para que el título mida `6vw`, sin bajar de `1.5rem` ni pasar de `3rem`.",
+              "explain": "`clamp()` lleva el mínimo, el ideal y el máximo, en ese orden. Con la letra en 16 px, el título crece con la ventana entre 24 y 48 px.",
+              "hint": "Primero el mínimo y al final el máximo.",
+              "code": "h1 { font-size: ___; }",
+              "answers": [
+                "clamp(1.5rem, 6vw, 3rem)"
               ]
             },
             {
               "kind": "fix",
-              "prompt": "La imagen tiene que llenar el ancho de su caja sin pasar de 900 px, pero en un teléfono se sale por la derecha. Arregla la línea sin tocar `max-width`.",
+              "prompt": "La imagen mide 1200 px de ancho. Tiene que llenar el ancho de su caja sin pasar de 900 px, pero en un teléfono se sale por la derecha. Arregla la línea sin tocar `max-width`.",
               "explain": "`width: 100%` la hace tan ancha como su caja, y `max-width: 900px` la frena en 900. Con `width: auto` mediría lo suyo, 1200 px, topado en 900: seguiría sin caber en el teléfono.",
               "hint": "El ancho tiene que ser relativo a la caja, no una medida fija.",
               "code": [
@@ -2302,7 +2304,7 @@
               "answer": 1,
               "answers": [
                 "width: 100%;",
-                "width: 100%"
+                "inline-size: 100%;"
               ],
               "lineFeedback": {
                 "2": "El techo de 900 px es justo lo pedido."
@@ -2313,7 +2315,7 @@
         {
           "id": "teclado-y-foco",
           "title": "El teclado y el foco",
-          "lesson": "### Tab recorre la página\n\nSin ratón, [[Tab]] lleva el **foco** al siguiente enlace, botón o campo, y [[Shift]]+[[Tab]] lo devuelve. El recorrido sigue el **orden del HTML**, aunque CSS muestre las cosas en otro lugar.\n\n- `tabindex=\"0\"` suma al recorrido algo que no estaba, en su lugar del HTML.\n- `tabindex=\"-1\"` lo deja fuera, aunque un script puede enfocarlo con `focus()`.\n- Un número mayor que 0 se adelanta a todo lo demás y desordena el recorrido.\n\n### Un botón de verdad\n\n```jsx\n<div class=\"boton\" onclick=\"guardar()\">Guardar</div>\n```\n\nSe ve como un botón, pero [[Tab]] no llega a él. Un `<button>` ya trae el foco y el teclado.\n\n### Que se vea dónde está el foco\n\n```jsx\na:focus-visible { outline: 3px solid #1a5fb4; }\n```\n\n`:focus-visible` se aplica cuando el foco llega con el teclado, y no con cada clic en un botón. Quitar el contorno sin poner otro deja a quien usa el teclado sin saber dónde está.\n\n### Saltar al contenido\n\nUn enlace al principio del `<body>`, `<a href=\"#principal\">Saltar al contenido</a>`, lleva al `<main id=\"principal\">` sin recorrer todo el menú con [[Tab]].",
+          "lesson": "### Tab recorre la página\n\nSin ratón, [[Tab]] lleva el **foco** al siguiente enlace, botón o campo, y [[Shift]]+[[Tab]] lo devuelve. Por omisión, el recorrido sigue el **orden del HTML**, aunque CSS muestre las cosas en otro lugar.\n\n- `tabindex=\"0\"` suma al recorrido algo que no estaba, en su lugar del HTML.\n- `tabindex=\"-1\"` lo deja fuera, aunque un script puede enfocarlo con `focus()`.\n- Un número mayor que 0 se adelanta a todo lo demás y desordena el recorrido.\n\n### Un botón de verdad\n\n```jsx\n<div class=\"boton\" onclick=\"guardar()\">Guardar</div>\n```\n\nSe ve como un botón, pero [[Tab]] no llega a él. Un `<button>` ya trae el foco y el teclado.\n\n### Que se vea dónde está el foco\n\n```jsx\na:focus-visible { outline: 3px solid #1a5fb4; }\n```\n\n`:focus-visible` se aplica cuando el foco llega con el teclado, y no con cada clic en un botón. Quitar el contorno sin poner otro deja a quien usa el teclado sin saber dónde está.\n\n### Saltar al contenido\n\nUn enlace al principio del `<body>`, `<a href=\"#principal\">Saltar al contenido</a>`, lleva al `<main id=\"principal\">` sin recorrer todo el menú con [[Tab]].",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -2393,7 +2395,7 @@
                 "dim": [
                   "div"
                 ],
-                "say": "El `<div>` con `onclick` no está en el recorrido: el foco pasa directo al `<button>`."
+                "say": "Dos [[Tab]] más pasan por «Tienda» y «Ayuda». El `<div>` con `onclick` no está en el recorrido: el siguiente llega al `<button>`."
               },
               {
                 "on": [
@@ -2412,7 +2414,7 @@
                 "good": [
                   "main"
                 ],
-                "say": "Con [[Enter]] en «Saltar al contenido», el foco salta al `<main>` sin pasar por el menú."
+                "say": "Con [[Enter]] en «Saltar al contenido», la página salta al `<main>`: el siguiente [[Tab]] va a lo primero que se enfoca dentro de él."
               }
             ]
           },
@@ -2437,7 +2439,7 @@
             {
               "kind": "choice",
               "prompt": "Sin `tabindex`, ¿en qué orden recorre Tab los botones de una página?",
-              "explain": "El recorrido sigue el orden del HTML. Si CSS los muestra en otro lugar, el foco salta de un lado a otro y confunde.",
+              "explain": "Por omisión, el recorrido sigue el orden del HTML. Si CSS los muestra en otro lugar, el foco salta de un lado a otro y confunde.",
               "options": [
                 "El del HTML",
                 "El que se ve en la pantalla",
@@ -2446,7 +2448,7 @@
               ],
               "answer": 0,
               "feedback": {
-                "1": "CSS puede mover lo que se ve, pero el foco sigue al HTML.",
+                "1": "CSS puede mover lo que se ve, pero por omisión el foco sigue al HTML.",
                 "2": "`order`, `row-reverse` o `grid` cambian la posición, no el recorrido.",
                 "3": "El texto de un botón no cambia su turno."
               }
@@ -2552,7 +2554,7 @@
             {
               "kind": "choice",
               "prompt": "Con `flex-direction: row-reverse`, «Siguiente» se ve a la izquierda de «Anterior», pero en el HTML va después. ¿A cuál llega primero Tab?",
-              "explain": "El foco sigue al HTML: primero «Anterior», aunque esté a la derecha. Por eso conviene que el orden visual y el del HTML coincidan.",
+              "explain": "Por omisión, el foco sigue al HTML: primero «Anterior», aunque esté a la derecha. Por eso conviene que el orden visual y el del HTML coincidan.",
               "options": [
                 "A «Anterior»",
                 "A «Siguiente»",
@@ -2605,16 +2607,64 @@
                 "outline: solid 4px",
                 "outline: 4px solid currentColor;",
                 "outline: 4px solid currentColor",
-                "outline: 4px solid currentcolor;",
-                "outline: 4px solid currentcolor",
+                "outline: 4px currentColor solid;",
+                "outline: 4px currentColor solid",
                 "outline: solid 4px currentColor;",
                 "outline: solid 4px currentColor",
+                "outline: solid currentColor 4px;",
+                "outline: solid currentColor 4px",
+                "outline: currentColor 4px solid;",
+                "outline: currentColor 4px solid",
+                "outline: currentColor solid 4px;",
+                "outline: currentColor solid 4px",
+                "outline: 4px solid currentcolor;",
+                "outline: 4px solid currentcolor",
+                "outline: 4px currentcolor solid;",
+                "outline: 4px currentcolor solid",
                 "outline: solid 4px currentcolor;",
                 "outline: solid 4px currentcolor",
+                "outline: solid currentcolor 4px;",
+                "outline: solid currentcolor 4px",
+                "outline: currentcolor 4px solid;",
+                "outline: currentcolor 4px solid",
+                "outline: currentcolor solid 4px;",
+                "outline: currentcolor solid 4px",
                 "outline: 4px solid #1a5fb4;",
                 "outline: 4px solid #1a5fb4",
+                "outline: 4px #1a5fb4 solid;",
+                "outline: 4px #1a5fb4 solid",
                 "outline: solid 4px #1a5fb4;",
-                "outline: solid 4px #1a5fb4"
+                "outline: solid 4px #1a5fb4",
+                "outline: solid #1a5fb4 4px;",
+                "outline: solid #1a5fb4 4px",
+                "outline: #1a5fb4 4px solid;",
+                "outline: #1a5fb4 4px solid",
+                "outline: #1a5fb4 solid 4px;",
+                "outline: #1a5fb4 solid 4px",
+                "outline: 4px solid #1A5FB4;",
+                "outline: 4px solid #1A5FB4",
+                "outline: 4px #1A5FB4 solid;",
+                "outline: 4px #1A5FB4 solid",
+                "outline: solid 4px #1A5FB4;",
+                "outline: solid 4px #1A5FB4",
+                "outline: solid #1A5FB4 4px;",
+                "outline: solid #1A5FB4 4px",
+                "outline: #1A5FB4 4px solid;",
+                "outline: #1A5FB4 4px solid",
+                "outline: #1A5FB4 solid 4px;",
+                "outline: #1A5FB4 solid 4px",
+                "outline: 4px solid rgb(26, 95, 180);",
+                "outline: 4px solid rgb(26, 95, 180)",
+                "outline: 4px rgb(26, 95, 180) solid;",
+                "outline: 4px rgb(26, 95, 180) solid",
+                "outline: solid 4px rgb(26, 95, 180);",
+                "outline: solid 4px rgb(26, 95, 180)",
+                "outline: solid rgb(26, 95, 180) 4px;",
+                "outline: solid rgb(26, 95, 180) 4px",
+                "outline: rgb(26, 95, 180) 4px solid;",
+                "outline: rgb(26, 95, 180) 4px solid",
+                "outline: rgb(26, 95, 180) solid 4px;",
+                "outline: rgb(26, 95, 180) solid 4px"
               ],
               "lineFeedback": {
                 "1": "El color del texto está bien: el contorno lo usa.",
@@ -2626,7 +2676,7 @@
         {
           "id": "lector-de-pantalla",
           "title": "Para el lector de pantalla",
-          "lesson": "### Lo que se oye\n\nUn lector de pantalla dice el **nombre** y el **rol** de cada cosa: «Buscar, botón». Los saca del HTML.\n\n- **Regiones**: `<header>` (la cabecera), `<nav>` (los enlaces del sitio), `<main>` (lo propio de la página, uno solo) y `<footer>` (el pie). Se salta de una a otra.\n- `alt` dice lo que la imagen **aporta ahí**. En un enlace al inicio, «Inicio», no «logo azul».\n- Un `<label>` que envuelve su campo también lo nombra, sin `for`.\n\n### La primera regla de ARIA\n\nSi una etiqueta de HTML ya hace lo que necesitas, úsala en vez de ARIA. `role=\"button\"` cambia lo que se anuncia, pero no da foco ni teclado. ARIA sirve para nombrar lo que no tiene texto:\n\n```jsx\n<button aria-label=\"Cerrar\">✕</button>\n<h2 id=\"t-envios\">Envíos</h2>\n<section aria-labelledby=\"t-envios\">…</section>\n```\n\n`aria-label` pone el nombre con un texto; `aria-labelledby` lo toma de un elemento que ya se ve. Si están los dos, gana `aria-labelledby`.\n\n### Contraste\n\nWCAG 2.2, en su nivel AA, pide **4,5:1** entre el texto y su fondo. Al texto grande (24 px, o 18,66 px en negrita) y a lo que dibuja un control, como el borde de un campo, les basta **3:1**.",
+          "lesson": "### Lo que se oye\n\nUn lector de pantalla dice el **nombre** y el **rol** de cada cosa: «Buscar, botón». Los saca del HTML.\n\n- **Regiones**: `<header>` (la cabecera), `<nav>` (los enlaces del sitio), `<main>` (lo propio de la página, uno solo) y `<footer>` (el pie). Se salta de una a otra.\n- `alt` dice lo que la imagen **aporta ahí**. En un enlace al inicio, «Inicio», no «logo azul».\n- Un `<label>` que envuelve su campo también lo nombra, sin `for`.\n\n### La primera regla de ARIA\n\nSi una etiqueta de HTML ya hace lo que necesitas, úsala en vez de ARIA. `role=\"button\"` cambia lo que se anuncia, pero no da foco ni teclado. ARIA sirve, por ejemplo, para nombrar lo que no tiene texto:\n\n```jsx\n<button aria-label=\"Cerrar\">✕</button>\n<h2 id=\"t-envios\">Envíos</h2>\n<section aria-labelledby=\"t-envios\">…</section>\n```\n\n`aria-label` pone el nombre con un texto; `aria-labelledby` lo toma de un elemento que ya se ve. Si están los dos, gana `aria-labelledby`.\n\n### Contraste\n\nWCAG 2.2, en su nivel AA, pide **4,5:1** entre el texto y su fondo. Al texto grande (24 px, o 18,66 px en negrita) y a lo que dibuja un control, como el borde de un campo, les basta **3:1**.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -2834,37 +2884,36 @@
             },
             {
               "kind": "bug",
-              "prompt": "El logo lleva a la página de inicio, pero el lector de pantalla lo anuncia como «logo azul con una ola, enlace». ¿Qué línea hay que cambiar, sin usar ARIA, para que diga adónde lleva?",
-              "explain": "Dentro de un enlace, el `alt` de la imagen es el nombre del enlace: tiene que decir adónde va, «Inicio», no cómo se ve.",
+              "prompt": "El gráfico muestra que las ventas subieron 20 % en marzo, pero el lector de pantalla lo anuncia como «ventas.png», y quien no lo ve se queda sin el dato. ¿Qué línea hay que cambiar?",
+              "explain": "El `alt` tiene el nombre del archivo, que no dice nada. Tiene que contar lo que el gráfico aporta: «Las ventas subieron 20 % en marzo».",
               "code": [
-                "<header>",
-                "  <a href=\"/\">",
-                "    <img src=\"/logo.svg\" alt=\"logo azul con una ola\">",
-                "  </a>",
-                "  <nav aria-label=\"Principal\">…</nav>",
-                "</header>"
+                "<article>",
+                "  <h2>Ventas de marzo</h2>",
+                "  <img src=\"/graficos/ventas.png\" alt=\"ventas.png\">",
+                "  <p>El detalle por tienda está más abajo.</p>",
+                "</article>"
               ],
               "answer": 2,
               "lineFeedback": {
-                "1": "`href=\"/\"` lleva al inicio, que es justo lo que hay que anunciar.",
-                "4": "Ese nombre es del menú, no del enlace del logo."
+                "1": "El título nombra el tema, pero no da el dato del gráfico.",
+                "3": "Ese párrafo habla de otra cosa: el gráfico sigue sin su dato."
               }
             },
             {
               "kind": "choice",
-              "prompt": "Una imagen muestra un gráfico en que las ventas subieron 20 % en marzo. ¿Qué `alt` le sirve a quien no la ve?",
-              "explain": "`alt` cuenta lo que la imagen aporta: el dato. Un nombre de archivo o «gráfico» no dicen nada, y un `alt` vacío la esconde como si fuera un adorno.",
+              "prompt": "¿Con qué rol anuncia el lector de pantalla un `<nav>`?",
+              "explain": "`<nav>` es una región de navegación: el lector la anuncia así y deja saltar a ella, como a `<main>`.",
               "options": [
-                "Ventas: subieron 20 % en marzo",
-                "Gráfico de barras de colores",
-                "grafico-ventas.png",
-                "Ninguno: alt vacío, como un adorno"
+                "Navegación",
+                "Enlace",
+                "Lista",
+                "Encabezado"
               ],
               "answer": 0,
               "feedback": {
-                "1": "Describe cómo se ve, no lo que muestra.",
-                "2": "El nombre del archivo no le dice nada a nadie.",
-                "3": "Vacío es para los adornos. Esta imagen trae un dato."
+                "1": "Los enlaces van dentro; la región entera es otra cosa.",
+                "2": "Una lista es `<ul>` u `<ol>`, aunque el menú a veces lleve una adentro.",
+                "3": "Eso es un `<h1>` a `<h6>`, o la región `<header>`, que se anuncia de otro modo."
               }
             },
             {
@@ -2912,7 +2961,7 @@
             },
             {
               "kind": "fix",
-              "prompt": "El enlace al carro tiene que anunciarse como «Carro de compras», pero se anuncia como «carro.svg». Arregla la línea sin usar ARIA.",
+              "prompt": "El enlace al carro tiene que anunciarse como «Carro de compras», pero se anuncia como «carro.svg». Arregla la línea con un atributo, sin usar ARIA.",
               "explain": "Dentro del enlace, el `alt` de la imagen es su nombre. Con `alt=\"Carro de compras\"`, el lector dice adónde lleva.",
               "hint": "El nombre del enlace sale del texto que reemplaza a la imagen.",
               "code": [
@@ -2923,16 +2972,28 @@
               "answer": 1,
               "answers": [
                 "<img src=\"/iconos/carro.svg\" alt=\"Carro de compras\">",
+                "<img src=\"/iconos/carro.svg\" alt='Carro de compras'>",
+                "<img src='/iconos/carro.svg' alt=\"Carro de compras\">",
                 "<img src='/iconos/carro.svg' alt='Carro de compras'>",
                 "<img alt=\"Carro de compras\" src=\"/iconos/carro.svg\">",
+                "<img alt=\"Carro de compras\" src='/iconos/carro.svg'>",
+                "<img alt='Carro de compras' src=\"/iconos/carro.svg\">",
                 "<img alt='Carro de compras' src='/iconos/carro.svg'>",
                 "<img src=\"/iconos/carro.svg\" alt=\"Carro de compras\" />",
+                "<img src=\"/iconos/carro.svg\" alt='Carro de compras' />",
+                "<img src='/iconos/carro.svg' alt=\"Carro de compras\" />",
                 "<img src='/iconos/carro.svg' alt='Carro de compras' />",
                 "<img alt=\"Carro de compras\" src=\"/iconos/carro.svg\" />",
+                "<img alt=\"Carro de compras\" src='/iconos/carro.svg' />",
+                "<img alt='Carro de compras' src=\"/iconos/carro.svg\" />",
                 "<img alt='Carro de compras' src='/iconos/carro.svg' />",
                 "<img src=\"/iconos/carro.svg\" alt=\"Carro de compras\"/>",
+                "<img src=\"/iconos/carro.svg\" alt='Carro de compras'/>",
+                "<img src='/iconos/carro.svg' alt=\"Carro de compras\"/>",
                 "<img src='/iconos/carro.svg' alt='Carro de compras'/>",
                 "<img alt=\"Carro de compras\" src=\"/iconos/carro.svg\"/>",
+                "<img alt=\"Carro de compras\" src='/iconos/carro.svg'/>",
+                "<img alt='Carro de compras' src=\"/iconos/carro.svg\"/>",
                 "<img alt='Carro de compras' src='/iconos/carro.svg'/>"
               ],
               "lineFeedback": {
@@ -3026,8 +3087,8 @@
           "exercises": [
             {
               "kind": "choice",
-              "prompt": "Los campos están en orden en el HTML y CSS no los mueve, pero Tab salta de «Nombre» a «Enviar» y vuelve a «Correo». ¿Qué lo causa?",
-              "explain": "Un `tabindex` mayor que 0 se adelanta a todo lo que tiene el orden del HTML. Con `0`, o sin `tabindex` en lo que ya se enfoca, el recorrido vuelve a ser el del HTML.",
+              "prompt": "En el HTML van «Nombre», «Correo» y «Enviar», y CSS no los mueve, pero Tab va de «Nombre» a «Enviar» y después a «Correo». ¿Qué lo causa, casi siempre?",
+              "explain": "Los `tabindex` mayores que 0 van primero, de menor a mayor, y después el resto, en el orden del HTML. Si «Nombre» tiene `tabindex=\"1\"` y «Enviar», `tabindex=\"2\"`, los dos pasan antes que «Correo». Sin ellos, el recorrido vuelve a ser el del HTML.",
               "options": [
                 "Un tabindex mayor que 0",
                 "Un :focus-visible sin contorno",
@@ -3043,19 +3104,19 @@
             },
             {
               "kind": "choice",
-              "prompt": "Un `<div onclick=\"enviar()\">Enviar</div>` no funciona con el teclado. Según la primera regla de ARIA, ¿qué haces?",
-              "explain": "Hay una etiqueta de HTML que ya hace eso: `<button>`. Trae el foco, el teclado y el rol sin agregar nada.",
+              "prompt": "Un campo de correo se anuncia solo como «campo de texto», sin decir qué pide. ¿Qué le falta?",
+              "explain": "El nombre de un campo sale de su `<label>`, unido con `for` o envolviéndolo. Sin él, el lector solo dice qué clase de campo es.",
               "options": [
-                "Lo cambio por un <button>",
-                "Le agrego role=\"button\"",
-                "Le agrego aria-label=\"Enviar\"",
-                "Le pongo un :focus-visible"
+                "Su <label>",
+                "type=\"text\"",
+                "tabindex=\"0\"",
+                "Un :focus-visible"
               ],
               "answer": 0,
               "feedback": {
-                "1": "Cambia lo que se anuncia, pero sigue sin foco y sin teclado.",
-                "2": "Ya tiene nombre: le falta ser un botón.",
-                "3": "No hay foco que dibujar: Tab no llega."
+                "1": "El tipo ya está: el lector dice «campo de texto». Le falta el nombre.",
+                "2": "Un campo ya recibe el foco; lo que falta es su nombre.",
+                "3": "Eso dibuja el foco, pero no dice qué pide el campo."
               }
             },
             {
@@ -3162,7 +3223,7 @@
             },
             {
               "kind": "fix",
-              "prompt": "El botón tiene que anunciarse como «Cerrar», pero se anuncia solo como «botón». Arregla la línea sin agregar texto a la vista, sin tocar el `<svg>` ni usar `title`.",
+              "prompt": "El botón tiene que anunciarse como «Cerrar», pero se anuncia solo como «botón». Arregla la línea con un atributo, sin tocar el `<svg>` ni usar `title`.",
               "explain": "El ícono está escondido (`aria-hidden`) y no hay texto, así que el botón queda sin nombre. `aria-label=\"Cerrar\"` se lo da.",
               "hint": "Falta el atributo de ARIA que pone el nombre con un texto.",
               "code": [
@@ -3173,16 +3234,52 @@
               "answer": 0,
               "answers": [
                 "<button type=\"button\" class=\"cerrar\" aria-label=\"Cerrar\">",
+                "<button type=\"button\" class=\"cerrar\" aria-label='Cerrar'>",
+                "<button type=\"button\" class='cerrar' aria-label=\"Cerrar\">",
+                "<button type=\"button\" class='cerrar' aria-label='Cerrar'>",
+                "<button type='button' class=\"cerrar\" aria-label=\"Cerrar\">",
+                "<button type='button' class=\"cerrar\" aria-label='Cerrar'>",
+                "<button type='button' class='cerrar' aria-label=\"Cerrar\">",
                 "<button type='button' class='cerrar' aria-label='Cerrar'>",
                 "<button type=\"button\" aria-label=\"Cerrar\" class=\"cerrar\">",
+                "<button type=\"button\" aria-label=\"Cerrar\" class='cerrar'>",
+                "<button type=\"button\" aria-label='Cerrar' class=\"cerrar\">",
+                "<button type=\"button\" aria-label='Cerrar' class='cerrar'>",
+                "<button type='button' aria-label=\"Cerrar\" class=\"cerrar\">",
+                "<button type='button' aria-label=\"Cerrar\" class='cerrar'>",
+                "<button type='button' aria-label='Cerrar' class=\"cerrar\">",
                 "<button type='button' aria-label='Cerrar' class='cerrar'>",
                 "<button class=\"cerrar\" type=\"button\" aria-label=\"Cerrar\">",
+                "<button class=\"cerrar\" type=\"button\" aria-label='Cerrar'>",
+                "<button class=\"cerrar\" type='button' aria-label=\"Cerrar\">",
+                "<button class=\"cerrar\" type='button' aria-label='Cerrar'>",
+                "<button class='cerrar' type=\"button\" aria-label=\"Cerrar\">",
+                "<button class='cerrar' type=\"button\" aria-label='Cerrar'>",
+                "<button class='cerrar' type='button' aria-label=\"Cerrar\">",
                 "<button class='cerrar' type='button' aria-label='Cerrar'>",
                 "<button class=\"cerrar\" aria-label=\"Cerrar\" type=\"button\">",
+                "<button class=\"cerrar\" aria-label=\"Cerrar\" type='button'>",
+                "<button class=\"cerrar\" aria-label='Cerrar' type=\"button\">",
+                "<button class=\"cerrar\" aria-label='Cerrar' type='button'>",
+                "<button class='cerrar' aria-label=\"Cerrar\" type=\"button\">",
+                "<button class='cerrar' aria-label=\"Cerrar\" type='button'>",
+                "<button class='cerrar' aria-label='Cerrar' type=\"button\">",
                 "<button class='cerrar' aria-label='Cerrar' type='button'>",
                 "<button aria-label=\"Cerrar\" type=\"button\" class=\"cerrar\">",
+                "<button aria-label=\"Cerrar\" type=\"button\" class='cerrar'>",
+                "<button aria-label=\"Cerrar\" type='button' class=\"cerrar\">",
+                "<button aria-label=\"Cerrar\" type='button' class='cerrar'>",
+                "<button aria-label='Cerrar' type=\"button\" class=\"cerrar\">",
+                "<button aria-label='Cerrar' type=\"button\" class='cerrar'>",
+                "<button aria-label='Cerrar' type='button' class=\"cerrar\">",
                 "<button aria-label='Cerrar' type='button' class='cerrar'>",
                 "<button aria-label=\"Cerrar\" class=\"cerrar\" type=\"button\">",
+                "<button aria-label=\"Cerrar\" class=\"cerrar\" type='button'>",
+                "<button aria-label=\"Cerrar\" class='cerrar' type=\"button\">",
+                "<button aria-label=\"Cerrar\" class='cerrar' type='button'>",
+                "<button aria-label='Cerrar' class=\"cerrar\" type=\"button\">",
+                "<button aria-label='Cerrar' class=\"cerrar\" type='button'>",
+                "<button aria-label='Cerrar' class='cerrar' type=\"button\">",
                 "<button aria-label='Cerrar' class='cerrar' type='button'>"
               ],
               "lineFeedback": {
