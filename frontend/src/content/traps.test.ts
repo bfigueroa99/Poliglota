@@ -59,6 +59,16 @@ const FIXTURES: Record<string, TrapFixture> = {
   'python/funciones-y-colecciones/funciones': { goal: ['reactor.ajustar(350)'] },
   // «salta primero a la baliza más cercana» (la de 7 m)
   'python/estructuras-de-datos/ordenar-y-combinar': { goal: ['teletransportar(7)'] },
+  // «salta a la baliza del medio de la lista, la de 30 m»
+  'python/fundamentos/colecciones-y-bucles': { goal: ['teletransportar(30)'] },
+  // «lleva solo la bodega de vuelta, con su caja de 25 kg»
+  'python/mas-alla/clases-y-excepciones': { goal: ['teletransportar(25)'] },
+  // «baja lo que suman las tres barras de enfriamiento: 45 grados»
+  'python/objetos-a-fondo/metodos-especiales': { goal: ['reactor.enfriar(45)'] },
+  // «entrar a la nave por la puerta interior»
+  'python/python-idiomatico/context-managers': { goal: ["esclusa.abrir('interior')"] },
+  // «guarda el largo del puente, 12 m, … lo lee para extenderlo»
+  'python/archivos-tipos-y-pruebas/archivos-y-json': { goal: ['puente.extender(12)'] },
 };
 
 interface Found {
