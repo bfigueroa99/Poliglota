@@ -5313,3 +5313,29 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #494
 - PR: #513
 - Siguiente: ISSUE (#495): cuarto mundo de Kotlin, «Mapas, conjuntos y funciones de alcance», con cada fragmento en kotlinc y el `since` sin fecha.
+
+## Loop 342 · ISSUE · 2027-01-02
+- Qué: #497. Un lenguaje de taller nuevo, `html`, con el taller «Ficha de la nave» (8 pasos, se abre con `html-css/formularios`) y el lab «Tablero de la bahía» (con `html-css/jefe-css`).
+  - La página del jugador no corre: se lee con `DOMParser` (`workshops/html.ts`), y un lector propio abre su CSS en propiedades largas. Las pruebas miran los elementos y lo que la cascada da a cada propiedad, con cada `@media` a 390, 600 y 1024 px.
+  - La vista previa es un `iframe` con `sandbox=""`, `srcdoc` y `PREVIEW_CSP`, y los enlaces pasan a `data-href`. Se elige su ancho entre 390, 600 y 1024 px.
+  - Los dos van con `since` sin fecha en `list.ts`, `certification.py` y el fixture. README, portada, CONTENIDO.md, DISEÑO.md y CLAUDE.md (la excepción a «nunca HTML crudo») quedan al día.
+- Por qué: el parte daba ISSUE. #496 lo tenía la otra corrida (loop/341, par-1), y #497 era el que seguía en la lista de la tanda. Corrida en paralelo (par-2).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7438`.
+  - `npx vitest run src/workshops/html.test.ts`: 39 pasan. Cada paso falla con su partida y pasa con su solución. Cada prueba de cada paso tiene un error típico que la hace fallar, y las otras formas correctas pasan (`src/test/html-errores.ts`). Además, el lector (atajos, valores inválidos, selector roto, `not`, rangos, anidado, `@supports`) y que un `<script>` o un `onerror` no corren.
+  - `Workshops.test.tsx`: 15 pasan (el ataque no corre, el marco aislado, el selector de ancho y los enlaces sin `href`). `certification.test.ts` y `test_certificates.py`: sin fecha no se pide a nadie; con fecha, solo a quien aprueba después (409 «Faltan 2 taller(es) o lab(s).», y 201 al terminarlos).
+  - Chromium, con `flock` sobre e2e.lock: `talleres.e2e.ts` 14 pasan. Cuentan la misma tabla de errores y variantes, que Chrome bloqueó el script y el `onerror` (2 avisos) y que ninguna imagen tuvo respuesta. También que tocar un enlace deja el marco en `about:srcdoc` con la página, que a 1024 px las tres tarjetas quedan a la misma altura y que a 390 px no hay desborde y axe no encuentra faltas.
+  - La e2e completa, antes de la revisión: 177 pasan.
+  - Puerta: `verificar: VERDE (172 s)` y, tras la revisión, `verificar: VERDE (193 s)`, `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con capturas en Chromium y el build real. Nada bloqueante en seguridad: ninguna carga probada pidió algo ni corrió. Encontró:
+  - un enlace `#id` en la vista previa cargaba la app dentro del marco, y `frame-ancestors 'none'` lo dejaba en `chrome-error://` (ahora los `href` pasan a `data-href`);
+  - el marco de 356 a 522 px nunca mostraba la grilla (ahora hay un selector de ancho);
+  - formas correctas que fallaban (`minmax(0, 1fr)`, `font:`, `padding-block`, `(600px <= width)`) y una mala que pasaba (`border-style: none`);
+  - un valor inválido posterior ganaba, un selector roto no anulaba su regla, y `@supports`, `not print` y el CSS anidado no se leían bien;
+  - la excepción a «nunca HTML crudo» no estaba escrita;
+  - «Dile a la página»; `/reservas` y «Reservar» casi igual que la lección del jefe de HTML; pistas con la respuesta literal; ```html sin resaltar; y «SQL y HTML y CSS» en la portada.
+  Todo arreglado, con sus casos en la tabla.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, no al primer intento (la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, accessibility-review (axe, 390 px, el marco con título); de turno, teach: cada paso es una idea con un ejemplo distinto de la respuesta, la prueba da la retroalimentación al tiro y el lab pide recordar sin guía. Saltada: security-review (reserva; el aislamiento del marco se prueba en la pantalla y en la e2e).
+- Issues: Refs #497
+- PR: #514

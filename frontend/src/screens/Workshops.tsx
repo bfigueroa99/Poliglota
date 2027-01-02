@@ -22,25 +22,33 @@ import { MascotSays, useMascotLine } from '../ui/Mascot';
 import { plural } from '../ui/plural';
 import { opensWithText } from '../ui/Unlocks';
 import { allPassed, gradeStep, type TestResult } from '../workshops/grade';
+import { previewDoc } from '../workshops/html';
 import { findWorkshop, stepStart, WORKSHOPS } from '../workshops/index';
 import { startStep } from '../workshops/start';
 import type { WorkshopDef, WorkshopKind, WorkshopLang } from '../workshops/types';
 import { DayChips, NewAchievements, NewMedals, XpGain } from './Player';
 import '../workshops/workshops.css';
 
-export const LANG_NAMES: Record<WorkshopLang, string> = { javascript: 'JavaScript', typescript: 'TypeScript', python: 'Python', sql: 'SQL' };
+export const LANG_NAMES: Record<WorkshopLang, string> = { javascript: 'JavaScript', typescript: 'TypeScript', python: 'Python', sql: 'SQL', html: 'HTML y CSS' };
 export const KIND_NAMES: Record<WorkshopKind, string> = { taller: 'Taller', lab: 'Lab' };
-const LANG_ORDER: WorkshopLang[] = ['javascript', 'typescript', 'python', 'sql'];
+const LANG_ORDER: WorkshopLang[] = ['javascript', 'typescript', 'python', 'sql', 'html'];
 /** Lo que se baja la primera vez que se comprueba, y cómo se dice. JavaScript no baja nada, y SQLite pesa poco. */
 const LOADING: Record<WorkshopLang, { short: string; long: string }> = {
   javascript: { short: '', long: '' },
   typescript: { short: 'Cargando el revisor de tipos…', long: 'Cargando el revisor de tipos de TypeScript (1 MB la primera vez; después queda en tu navegador)…' },
   sql: { short: '', long: '' },
+  html: { short: '', long: '' },
   python: { short: 'Cargando Python…', long: 'Cargando Python (unos 12 MB la primera vez; después queda en tu navegador)…' },
 };
 
 /** Lo que se dice de cada lenguaje bajo el editor. */
-const LANG_NOTES: Record<WorkshopLang, string> = { javascript: '', typescript: 'Los tipos se revisan antes de correr.', python: '', sql: 'Cada vez se parte de una base vacía.' };
+const LANG_NOTES: Record<WorkshopLang, string> = {
+  javascript: '',
+  typescript: 'Los tipos se revisan antes de correr.',
+  python: '',
+  sql: 'Cada vez se parte de una base vacía.',
+  html: 'Nada corre: la página se lee y se ve en la vista previa.',
+};
 
 /** El borrador de un paso: lo que el jugador escribió, en este navegador. */
 const draftKey = (id: string, step: number) => `poliglota.taller.${id}.${step}`;
@@ -403,7 +411,7 @@ function Workshop({ w }: { w: WorkshopDef }) {
               <Inline text={w.intro} />
             </div>
           )}
-          <Markdown source={step.instructions} syntax={w.lang} />
+          <Markdown source={step.instructions} syntax={w.lang === 'html' ? 'plain' : w.lang} />
           <section className="ws-tests-wrap" aria-labelledby={`${ids}-tests`}>
             <h3 className="pane-title" id={`${ids}-tests`}>
               Pruebas
@@ -435,8 +443,8 @@ function Workshop({ w }: { w: WorkshopDef }) {
 
         <section className="ws-work" aria-label="Tu código" aria-busy={busy}>
           <CodePane
-            // SQL solo cambia la sangría del editor, que es la de JavaScript: dos espacios.
-            mode={w.lang === 'sql' ? 'javascript' : w.lang}
+            // SQL y HTML solo cambian la sangría del editor, que es la de JavaScript: dos espacios.
+            mode={w.lang === 'sql' || w.lang === 'html' ? 'javascript' : w.lang}
             code={code}
             phase={phase}
             onChange={changeCode}
@@ -496,12 +504,75 @@ function Workshop({ w }: { w: WorkshopDef }) {
             </div>
           )}
           {checked?.passed && <StyleComments comments={workshopComments(checked.code, w.lang)} />}
-          <ConsolePane lines={lines} placeholder="Lo que imprima tu programa aparece aquí al comprobar." />
+          {w.lang === 'html' && <PagePreview code={checked?.code ?? null} />}
+          <ConsolePane lines={lines} placeholder={w.lang === 'html' ? 'Lo que se lea de tu página aparece aquí al comprobar.' : 'Lo que imprima tu programa aparece aquí al comprobar.'} />
         </section>
       </div>
 
       {final && <Finished w={w} result={final} next={nextWorkshop} />}
     </main>
+  );
+}
+
+/** Los anchos de la vista previa: los mismos con que las pruebas miran la página. */
+const PREVIEW_WIDTHS = [
+  { px: 390, name: 'Teléfono · 390 px' },
+  { px: 600, name: '600 px' },
+  { px: 1024, name: 'Computador · 1024 px' },
+] as const;
+const PREVIEW_HEIGHT = 320;
+
+/**
+ * La página del jugador, tal como la dibuja el navegador. Es la única excepción a «nunca HTML crudo» (CLAUDE.md,
+ * «Seguridad»), y por eso va solo así: en un `iframe` con `sandbox` vacío (sin scripts, sin formularios que se envíen y
+ * con un origen propio, sin acceso a la app), con `srcdoc` y la CSP de `previewDoc`, que no deja bajar nada. Nunca se le
+ * suma un `allow-*`. Se ve con el ancho que se elija, achicada si no cabe: así un `@media` se ve como lo miran las
+ * pruebas. Muestra lo último que se comprobó, no cada tecla.
+ */
+function PagePreview({ code }: { code: string | null }) {
+  const titleId = useId();
+  const [width, setWidth] = useState<number>(PREVIEW_WIDTHS[0].px);
+  const box = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(0);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => setRoom(el.clientWidth));
+    observer.observe(el);
+    setRoom(el.clientWidth);
+    return () => observer.disconnect();
+  }, []);
+  const srcDoc = useMemo(() => (code === null ? null : previewDoc(code)), [code]);
+  const scale = room > 0 ? Math.min(1, room / width) : 1;
+  return (
+    <section className="card ws-preview" aria-labelledby={titleId}>
+      <h3 id={titleId} className="pane-title">
+        Vista previa
+      </h3>
+      <fieldset className="prg-langs">
+        <legend>Ancho de la vista previa</legend>
+        {PREVIEW_WIDTHS.map((w) => (
+          <label key={w.px} className={width === w.px ? 'prg-lang is-on' : 'prg-lang'}>
+            <input type="radio" name={`${titleId}-ancho`} value={w.px} checked={width === w.px} onChange={() => setWidth(w.px)} />
+            {w.name}
+          </label>
+        ))}
+      </fieldset>
+      <div ref={box} className="ws-preview-box" style={{ height: PREVIEW_HEIGHT }}>
+        {srcDoc === null ? (
+          <p className="muted small">Tu página se ve aquí al comprobar.</p>
+        ) : (
+          <iframe
+            className="ws-preview-frame"
+            title="Vista previa de tu página"
+            sandbox=""
+            srcDoc={srcDoc}
+            style={{ width, height: PREVIEW_HEIGHT / scale, transform: scale < 1 ? `scale(${scale})` : undefined }}
+          />
+        )}
+      </div>
+      {scale < 1 && <p className="muted small">Se ve achicada para que quepa: mide {width} px de ancho.</p>}
+    </section>
   );
 }
 

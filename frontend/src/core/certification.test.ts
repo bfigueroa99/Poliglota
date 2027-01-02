@@ -183,6 +183,29 @@ describe('un proyecto que llegó después de la certificación (`since`)', () =>
   });
 });
 
+describe('los proyectos de HTML y CSS (#497), que llegan a una pista que ya certificaba sin ellos', () => {
+  const html = { ...track('html-css', 1, 3), id: 'html-css' };
+  const projects = WORKSHOP_LIST.filter((w) => w.trackId === 'html-css');
+  const dated = WORKSHOP_LIST.map((w) => (w.trackId === 'html-css' ? { ...w, since: DATED } : w));
+  const passedAt = (when: string): Progress => ({ ...withLevels(html), exams: { 'html-css': at(when) } });
+
+  it('son un taller y un lab, sin fecha mientras están solo en dev: no se le piden a nadie', () => {
+    expect(projects.map((w) => [w.id, w.kind, w.since])).toEqual([
+      ['ficha-de-la-nave', 'taller', null],
+      ['tablero-de-la-bahia', 'lab', null],
+    ]);
+    for (const when of [BEFORE, '2027-06-01T00:00:00.000Z']) expect(workshopsRequired('html-css', when)).toEqual([]);
+    expect(workshopsRequired('html-css')).toEqual([]);
+    expect(certificationStatus(passedAt(BEFORE), html, '2027-06-02')).toMatchObject({ canClaim: true, workshops: { total: 0, pending: [] } });
+  });
+
+  it('con fecha (como quedan al promover): a quien aprobó antes no se le piden; a quien aprueba después, sí', () => {
+    expect(workshopsRequired('html-css', BEFORE, dated)).toEqual([]);
+    expect(workshopsRequired('html-css', DATED, dated).map((w) => w.id)).toEqual(['ficha-de-la-nave', 'tablero-de-la-bahia']);
+    expect(workshopsRequired('html-css', undefined, dated)).toHaveLength(2);
+  });
+});
+
 describe('un mundo o un nivel que llegó después de la certificación (`since`, #254)', () => {
   const bash = BUNDLED_TRACKS.find((t) => t.id === 'bash')!;
   const added = bash.worlds.find((w) => w.id === 'texto-y-procesos')!;

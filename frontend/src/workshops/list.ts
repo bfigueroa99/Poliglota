@@ -132,6 +132,28 @@ export const WORKSHOP_LIST: readonly WorkshopSummary[] = [
     steps: 1,
     since: '2026-12-29T00:00:00.000Z',
   },
+  {
+    id: 'ficha-de-la-nave',
+    kind: 'taller',
+    lang: 'html',
+    trackId: 'html-css',
+    title: 'Ficha de la nave',
+    tagline: 'La página de la Aurora: quién viaja, por dónde va y un formulario para reservar un asiento.',
+    topics: ['encabezados', 'listas', 'imágenes y alt', 'enlaces', 'formularios y label'],
+    steps: 8,
+    since: null,
+  },
+  {
+    id: 'tablero-de-la-bahia',
+    kind: 'lab',
+    lang: 'html',
+    trackId: 'html-css',
+    title: 'Tablero de la bahía',
+    tagline: 'La página que dice qué pasa en la bahía: un menú en fila y tres tarjetas que se acomodan al teléfono. Sin guía.',
+    topics: ['nav y main', 'box-sizing', 'flexbox', 'grid', '@media', 'rem'],
+    steps: 1,
+    since: null,
+  },
 ];
 
 /** Los talleres y labs de una pista: los proyectos que pide su certificación (core/certificates.ts). */

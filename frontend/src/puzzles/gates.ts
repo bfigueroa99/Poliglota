@@ -200,4 +200,6 @@ export const WORKSHOP_GATES: Readonly<Record<string, Gate>> = {
   'registro-de-averias': ['python/jefe-mas-alla'],
   'la-bodega-en-tablas': ['sql/disenar-tablas'],
   'horas-de-vuelo': ['sql/null-y-coalesce'],
+  'ficha-de-la-nave': ['html-css/formularios'],
+  'tablero-de-la-bahia': ['html-css/jefe-css'],
 };

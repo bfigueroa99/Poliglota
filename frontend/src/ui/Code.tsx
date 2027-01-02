@@ -137,6 +137,9 @@ const ALIASES: Record<string, SyntaxId> = {
   js: 'javascript',
   ts: 'typescript',
   jsx: 'javascript',
+  // HTML y CSS se leen con el resaltado de JavaScript, como los ejemplos de la pista (```jsx).
+  html: 'javascript',
+  css: 'javascript',
   tsx: 'typescript',
   sh: 'bash',
   shell: 'bash',
