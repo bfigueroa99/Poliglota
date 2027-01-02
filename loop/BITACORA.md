@@ -5723,3 +5723,22 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #538
 - PR: #551
 - Siguiente: #538, tanda 3: las trampas de Rust en Propiedad, Structs y enums, Errores, Colecciones e iteradores y Traits y genéricos, comprobadas con `rustc` (compilar aparte y correr el binario con tope, como en `par1-trampas-go/correr.py`).
+
+## Loop 360 · ISSUE · 2027-01-02
+- Qué: issue #538, tanda 3 (la última): una trampa de Rust en cada mundo que no tenía; ahora los 7 tienen al menos una (antes, 2). Van en `mover-y-clonar` (la función que cambia un clon y cuyo resultado se pierde), `option` (un `let` dentro del bloque de `if let` declara otra variable en vez de asignar), `panic-y-result` (`parse` no acepta el salto de línea del final: `trim` frente a `trim_end_matches(' ')` y `replace(' ', "")`), `iteradores` (una closure `move` se lleva una copia de un `i32`) y `traits` (`PartialOrd` derivado ordena las variantes sin valor propio por el lugar en que están escritas). Cada una reemplaza al ejercicio más parecido del banco, nunca uno de los 8 primeros, y cada lección suma una frase que nombra el error. Los casos de `option` y `panic-y-result` en `content.test.ts` pasan del índice 12 al 11 (su `fix` subió un lugar). README: 150 trampas.
+- Por qué: #538 (Rust tenía 2 trampas en 28 niveles); el «Siguiente» del Loop 359. Corrió en paralelo con par-2 (loop/358, #517).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, frontend: tests: 8066, backend: tests: 406`.
+  - Trampas: cada opción con rustc 1.97.0 en las ediciones 2021 y 2024 (la pista no nombra edición), compilada aparte y el binario con `timeout -s KILL 5`, la escena como grabadora: la correcta hace exactamente las llamadas del enunciado y ninguna equivocada (`MAL: 0`), las dos ediciones dan lo mismo y `rustfmt --check` deja igual el código que se ve. Lo que imprime cada una, y los avisos de rustc, van en el PR.
+  - Puerta: la primera salió `verificar: ROJO (frontend: tests)` por los índices de `content.test.ts`; arreglados, `PUERTA VERDE · sello guardado`, y otra vez con la revisión y `origin/dev` integrado (no había avanzado). e2e completa con candado sobre ese SHA: `210 passed (6.5m)`. `totales.py`: 51 202 795 9120 150 13544.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Encontró:
+  - en la lección de `traits`, el orden por lugar era falso con discriminantes explícitos (`Alto = 2, Medio = 1` da `Alto > Medio`): la frase y el explain llevan la condición;
+  - `panic-y-result` se resolvía por el nombre (`trim` frente a `trim_start`) y ninguna lección enseñaba `trim`: las equivocadas pasan a `parse` sin quitar nada, `trim_end_matches(' ')` y `replace(' ', "")`, y la lección nombra el método;
+  - en `traits`, la correcta era la única que comparaba hacia abajo: quedan dos con `>=` y dos con `<=`/`<`, y `Bajo` pasa a `Visita` para que la correcta no sea la más larga;
+  - en `iteradores`, la copia a mano dentro de la closure era poco creíble: pasa a `alertas = 1`;
+  - en `option`, las salidas decían «la plataforma de partida» y la escena muestra el salto mal hecho: ahora dicen `teletransportar(1), no a la 7`, y el explain parte por asignar frente a declarar.
+  Todo arreglado y vuelto a correr. Confirmó lo que se afirma de Rust en las dos ediciones, los reemplazos, los índices y el formato byte a byte.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: subagente par-1 (opus) · high, no al primer intento (la revisión); revisión: subagente (opus)
+- Skills: iteracion. De turno, teach: variar el lugar de la correcta y emparejar los largos de las opciones.
+- Issues: Refs #538
+- PR: #552
