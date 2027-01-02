@@ -148,6 +148,78 @@
                   "los ajustes del sitio"
                 ]
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Escribiste `django-admin startproject config`, sin el punto final. ¿Dónde queda `manage.py`?",
+              "explain": "Sin el punto, Django crea una carpeta `config` nueva y pone dentro `manage.py` y otra `config` con los ajustes. Con el punto, usa la carpeta en que estás.",
+              "options": [
+                "En una carpeta config nueva",
+                "En la carpeta donde lo corriste",
+                "En config/settings.py",
+                "En ninguna: falta el punto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasa con el punto: «aquí».",
+                "2": "`settings.py` es un archivo, no una carpeta.",
+                "3": "El punto es opcional: sin él, el proyecto va a una carpeta nueva."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el comando que levanta el sitio en tu máquina, en el puerto 8080.",
+              "explain": "`runserver` sirve el sitio para probarlo y se recarga cuando guardas un archivo. Recibe el puerto, o `ip:puerto`; sin él, usa el 8000.",
+              "code": "python manage.py ___ 8080",
+              "answers": [
+                "runserver"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué archivo de la raíz del proyecto corres con `python` para usar `startapp`, `runserver` o `migrate`? Escribe su nombre.",
+              "explain": "`manage.py` hace lo mismo que `django-admin`, pero ya sabe qué ajustes usar: los de ese proyecto.",
+              "answers": [
+                "manage.py"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Después de instalar la app `panes`, cualquier comando termina en `ModuleNotFoundError: No module named 'panesdjango'`. ¿Qué línea tiene el error?",
+              "explain": "Falta la coma después de `\"panes\"`. Python pega dos textos seguidos sin coma y queda uno solo, `\"panesdjango.contrib.admin\"`, que no es ningún módulo.",
+              "code": [
+                "INSTALLED_APPS = [",
+                "    \"panes\"",
+                "    \"django.contrib.admin\",",
+                "    \"django.contrib.auth\",",
+                "]"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Así empieza la lista de apps.",
+                "2": "Una app que trae Django, escrita tal cual."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que instalar la app `pedidos`, pero cualquier comando termina en `ModuleNotFoundError: No module named 'pedido'`. Arregla la línea.",
+              "explain": "Cada entrada de `INSTALLED_APPS` es el nombre de la carpeta de la app, tal cual, o la clase de `apps.py` (`pedidos.apps.PedidosConfig`): Django la importa como un módulo de Python.",
+              "code": [
+                "INSTALLED_APPS = [",
+                "    \"pedido\",",
+                "    \"django.contrib.admin\",",
+                "]"
+              ],
+              "answer": 1,
+              "answers": [
+                "\"pedidos\",",
+                "'pedidos',",
+                "\"pedidos.apps.PedidosConfig\",",
+                "'pedidos.apps.PedidosConfig',"
+              ],
+              "lineFeedback": {
+                "2": "Esta app viene con Django y se llama así."
+              }
             }
           ]
         },
@@ -356,6 +428,73 @@
                   "path(\"<slug:s>/\", ...)"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "La ruta es `path(\"<int:pk>/\", views.detalle)`. Completa la vista para que reciba el número.",
+              "explain": "Django pasa lo capturado como argumento con nombre: la vista tiene que tener un parámetro que se llame igual, `pk`.",
+              "code": "def detalle(request, ___):",
+              "answers": [
+                "pk",
+                "pk: int",
+                "pk:int"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para armar la dirección del pedido 4 con el nombre de su ruta, sin escribirla a mano.",
+              "explain": "`reverse` busca la ruta por su nombre (`app:nombre`) y arma la dirección con los argumentos.",
+              "code": "url = ___(\"pedidos:detalle\", args=[4])",
+              "answers": [
+                "reverse",
+                "reverse_lazy"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace Django con un pedido a `/panes/7/`, si `config/urls.py` cuelga `panes/` con `include`.",
+              "explain": "El archivo del proyecto se queda con `panes/` y pasa el resto a las rutas de la app, que capturan y convierten el número.",
+              "lines": [
+                "llega el pedido GET /panes/7/",
+                "config/urls.py calza con panes/",
+                "panes/urls.py recibe lo que queda: 7/",
+                "<int:pk> convierte \"7\" en el número 7",
+                "corre detalle(request, pk=7)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Entrar a `/panes/` lanza `TypeError: lista() takes 0 positional arguments but 1 was given`. ¿Qué línea tiene el error?",
+              "explain": "Django siempre llama a la vista con el pedido como primer argumento. Una vista sin el parámetro `request` no lo puede recibir.",
+              "code": [
+                "from django.http import HttpResponse",
+                "",
+                "def lista():",
+                "    return HttpResponse(\"Hay pan\")"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Devuelve una respuesta, como debe."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "La vista tiene que responder «Hay pan», pero Django lanza `AttributeError: 'str' object has no attribute 'get'`. Arregla la línea.",
+              "explain": "Una vista devuelve una respuesta, no un texto suelto. Django pasa lo devuelto por sus middleware, y el primero que busca una cabecera con `.get` falla: un texto no tiene cabeceras.",
+              "code": [
+                "from django.http import HttpResponse",
+                "",
+                "def hay(request):",
+                "    return \"Hay pan\""
+              ],
+              "answer": 3,
+              "answers": [
+                "return HttpResponse(\"Hay pan\")",
+                "return HttpResponse('Hay pan')"
+              ],
+              "lineFeedback": {
+                "2": "La vista recibe el pedido, como debe."
+              }
             }
           ]
         },
@@ -497,6 +636,71 @@
                 "<h1>{{ titulo }}</h1>",
                 "{% endblock %}"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la etiqueta que repite el bloque por cada comentario de la lista.",
+              "explain": "`{% for %}` recorre la lista y se cierra con `{% endfor %}`, como un `for` de Python.",
+              "code": "{% ___ c in comentarios %}",
+              "answers": [
+                "for"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la primera línea de una página que usa el esqueleto de `esqueleto.html`.",
+              "explain": "`extends` va primero, y la página solo rellena los `{% block %}` que cambian.",
+              "code": "{% ___ \"esqueleto.html\" %}",
+              "answers": [
+                "extends"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena una lista que dice «No queda pan.» cuando no hay ninguno.",
+              "explain": "`{% empty %}` va dentro del `for`, antes de cerrarlo, y se usa solo si la lista está vacía.",
+              "lines": [
+                "{% for pan in panes %}",
+                "  <li>{{ pan.nombre }}</li>",
+                "{% empty %}",
+                "  <li>No queda pan.</li>",
+                "{% endfor %}"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "La página lanza `TemplateSyntaxError: Invalid block tag on line 5: 'endblock', expected 'empty' or 'endfor'`. ¿Qué línea tiene el error?",
+              "explain": "Las etiquetas se cierran de adentro hacia afuera: el `for` se abrió último, así que se cierra primero, con `{% endfor %}`. Después viene el `{% endblock %}` del bloque.",
+              "code": [
+                "{% extends \"base.html\" %}",
+                "{% block contenido %}",
+                "  {% for pan in panes %}",
+                "    <p>{{ pan.nombre }}</p>",
+                "  {% endblock %}",
+                "{% endblock %}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "0": "`extends` va primero, como debe.",
+                "3": "Escribe el nombre de cada pan."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "La lista tiene que mostrar cada pan, pero Django lanza `TemplateSyntaxError: Invalid block tag on line 3: 'end', expected 'empty' or 'endfor'`. Arregla la línea.",
+              "explain": "Cada etiqueta de bloque se cierra con la suya: `for` con `endfor`, `block` con `endblock`, `if` con `endif`.",
+              "code": [
+                "{% for pan in panes %}",
+                "  <p>{{ pan.nombre }}</p>",
+                "{% end %}"
+              ],
+              "answer": 2,
+              "answers": [
+                "{% endfor %}"
+              ],
+              "lineFeedback": {
+                "1": "Escribe el nombre de cada pan."
+              }
             }
           ]
         },
@@ -707,6 +911,29 @@
                   "la plantilla está en otra carpeta"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: busca la categoría y, si no existe, responde 404 en vez de un error 500.",
+              "explain": "`get_object_or_404` hace el `get` y convierte `DoesNotExist` en una respuesta 404.",
+              "code": "categoria = ___(Categoria, pk=pk)",
+              "answers": [
+                "get_object_or_404"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "La página de detalle lanza `TemplateDoesNotExist`, aunque `panes/templates/panes/detalle.html` existe. ¿Qué línea tiene el error?",
+              "explain": "`render` recibe primero el pedido. Sin él, toma el diccionario como nombre de la plantilla, y esa no existe.",
+              "code": [
+                "def detalle(request, pk):",
+                "    pan = get_object_or_404(Pan, pk=pk)",
+                "    return render(\"panes/detalle.html\", {\"pan\": pan})"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Busca el pan o responde 404."
+              }
             }
           ]
         }
@@ -849,6 +1076,67 @@
                   "DecimalField"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "`makemigrations` ya escribió el archivo de la app `panes`. Completa el comando que lo aplica a la base.",
+              "explain": "`migrate` corre las migraciones pendientes (aquí, solo las de `panes`) y anota en la base cuáles ya se aplicaron.",
+              "code": "python manage.py ___ panes",
+              "answers": [
+                "migrate"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "La tabla ya tiene panes. Completa para que la columna nueva parta en 0 en los que ya existen.",
+              "explain": "Con `default`, la migración llena las filas que ya estaban y Django no pregunta nada. Desde Django 5.0 también vale `db_default`, que deja el valor por omisión en la propia base.",
+              "code": "stock = models.PositiveIntegerField(___=0)",
+              "answers": [
+                "default",
+                "db_default"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el método para que, en el panel de administración, un pan se lea «Berlín (1500)».",
+              "explain": "`__str__` devuelve el texto del objeto. Sin él, el panel muestra «Pan object (1)».",
+              "code": "def ___(self):\n    return f\"{self.nombre} ({self.precio})\"",
+              "answers": [
+                "__str__"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`makemigrations` crea la tabla sin la columna `precio` y no avisa nada. ¿Qué línea tiene el error?",
+              "explain": "Sin paréntesis, `precio` guarda la clase `PositiveIntegerField`, no un campo. `makemigrations` solo toma como columnas los campos, así que salta ese atributo sin error.",
+              "code": [
+                "class Pan(models.Model):",
+                "    nombre = models.CharField(max_length=80)",
+                "    precio = models.PositiveIntegerField",
+                "    disponible = models.BooleanField(default=True)"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Un texto corto con su tope.",
+                "3": "Un sí o no que parte en sí."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "El modelo tiene que guardar una descripción de hasta 200 caracteres, pero lanza `TypeError: Field.__init__() got an unexpected keyword argument 'max_lenght'`. Arregla la línea.",
+              "explain": "El argumento es `max_length`. Un nombre mal escrito no se ignora: Django lo rechaza al cargar el modelo.",
+              "code": [
+                "class Pan(models.Model):",
+                "    descripcion = models.CharField(max_lenght=200)",
+                "    precio = models.PositiveIntegerField()"
+              ],
+              "answer": 1,
+              "answers": [
+                "descripcion = models.CharField(max_length=200)"
+              ],
+              "lineFeedback": {
+                "2": "Un entero que no baja de cero."
+              }
             }
           ]
         },
@@ -966,7 +1254,7 @@
             {
               "kind": "input",
               "prompt": "Completa para buscar panes que contengan «queso», sin importar mayúsculas.",
-              "explain": "`contains` distingue mayúsculas; `icontains`, no.",
+              "explain": "`icontains` no distingue mayúsculas en ninguna base. `contains` depende de la base: en PostgreSQL las distingue, y en SQLite usa `LIKE`, que ignora las mayúsculas de las letras sin tilde.",
               "code": "Pan.objects.filter(nombre_____=\"queso\")",
               "answers": [
                 "icontains",
@@ -1014,13 +1302,74 @@
                   "un número"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para traer todos los panes ordenados por nombre, de la A a la Z.",
+              "explain": "`order_by(\"nombre\")` ordena de menor a mayor; con un guion delante, al revés.",
+              "code": "Pan.objects.___(\"nombre\")",
+              "answers": [
+                "order_by"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para saber cuántos panes disponibles hay, sin traerlos a Python.",
+              "explain": "`count()` le pide la cuenta a la base (`SELECT COUNT(*)`). `len()` traería todos los panes para contarlos.",
+              "code": "Pan.objects.filter(disponible=True).___()",
+              "answers": [
+                "count"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la condición: panes de precio menor que 500.",
+              "explain": "El campo, dos guiones bajos y la comparación: `precio__lt=500`. `lt` viene de «less than».",
+              "code": "Pan.objects.filter(___)",
+              "answers": [
+                "precio__lt=500",
+                "precio__lte=499"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "La vista tiene que responder con el nombre de un pan, pero lanza `AttributeError: 'QuerySet' object has no attribute 'nombre'`. ¿Qué línea tiene el error?",
+              "explain": "`filter` devuelve un conjunto, aunque traiga un solo pan, y un conjunto no tiene `nombre`. Para un objeto se usa `get(pk=pk)`, o `get_object_or_404`.",
+              "code": [
+                "def detalle(request, pk):",
+                "    pan = Pan.objects.filter(pk=pk)",
+                "    return HttpResponse(pan.nombre)"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "La vista recibe el número de la ruta."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "La vista tiene que listar los panes de menos de 800, pero lanza `MultipleObjectsReturned`. Arregla la línea.",
+              "explain": "`get` promete un solo objeto y falla si hay varios. Para una lista se usa `filter`.",
+              "code": [
+                "def baratos(request):",
+                "    panes = Pan.objects.get(precio__lt=800)",
+                "    return render(request, \"panes/lista.html\", {\"panes\": panes})"
+              ],
+              "answer": 1,
+              "answers": [
+                "panes = Pan.objects.filter(precio__lt=800)",
+                "panes = Pan.objects.filter(precio__lte=799)",
+                "panes = Pan.objects.exclude(precio__gte=800)"
+              ],
+              "lineFeedback": {
+                "2": "`render` recibe el pedido, la plantilla y los datos."
+              }
             }
           ]
         },
         {
           "id": "relaciones",
           "title": "Relaciones",
-          "lesson": "### Uno a muchos\n\n```python\nclass Categoria(models.Model):\n    nombre = models.CharField(max_length=50, unique=True)\n\nclass Pan(models.Model):\n    nombre = models.CharField(max_length=80)\n    categoria = models.ForeignKey(\n        Categoria, on_delete=models.PROTECT, related_name=\"panes\")\n```\n\nSe recorre en los dos sentidos: `pan.categoria` y `categoria.panes.all()`. En los filtros se cruza con `__`: `Pan.objects.filter(categoria__nombre=\"Dulces\")`.\n\n`on_delete` dice qué pasa al borrar la categoría: `CASCADE` borra sus panes, `PROTECT` lo impide y `SET_NULL` los deja sin categoría.\n\nPara muchos a muchos está `ManyToManyField`: un pan, varios ingredientes, y al revés.\n\n### El problema N+1\n\n```python\nfor pan in Pan.objects.all():\n    print(pan.categoria.nombre)\n```\n\nCon 100 panes son **101 consultas**: una por la lista y una más por cada pan. Se arregla pidiendo todo junto:\n\n```python\nPan.objects.select_related(\"categoria\")       # 1, con JOIN\nCategoria.objects.prefetch_related(\"panes\")   # 2\n```\n\n`select_related` va hacia **uno**; `prefetch_related`, hacia **muchos**.\n\n### Resumir\n\n```python\nCategoria.objects.annotate(total=Count(\"panes\"))\n```\n\nCada categoría trae su `total`.\n\n> Una plantilla también puede causar N+1: `{{ pan.categoria.nombre }}` consulta igual.",
+          "lesson": "### Uno a muchos\n\n```python\nclass Categoria(models.Model):\n    nombre = models.CharField(max_length=50, unique=True)\n\nclass Pan(models.Model):\n    nombre = models.CharField(max_length=80)\n    categoria = models.ForeignKey(\n        Categoria, on_delete=models.PROTECT, related_name=\"panes\")\n```\n\nSe recorre en los dos sentidos: `pan.categoria` y `categoria.panes.all()`. Sin `related_name`, el camino de vuelta se llama como el modelo, en minúsculas, más `_set`. En los filtros se cruza con `__`: `Pan.objects.filter(categoria__nombre=\"Dulces\")`.\n\n`on_delete` dice qué pasa al borrar la categoría: `CASCADE` borra sus panes, `PROTECT` lo impide y `SET_NULL` los deja sin categoría.\n\nPara muchos a muchos está `ManyToManyField`: un pan, varios ingredientes, y al revés.\n\n### El problema N+1\n\n```python\nfor pan in Pan.objects.all():\n    print(pan.categoria.nombre)\n```\n\nCon 100 panes son **101 consultas**: una por la lista y una más por cada pan. Se arregla pidiendo todo junto:\n\n```python\nPan.objects.select_related(\"categoria\")       # 1, con JOIN\nCategoria.objects.prefetch_related(\"panes\")   # 2\n```\n\n`select_related` va hacia **uno**; `prefetch_related`, hacia **muchos**.\n\n### Resumir\n\n```python\nCategoria.objects.annotate(total=Count(\"panes\"))\n```\n\nCada categoría trae su `total`.\n\n> Una plantilla también puede causar N+1: `{{ pan.categoria.nombre }}` consulta igual.",
           "demo": {
             "kind": "code",
             "code": "panes = Pan.objects.all()\nfor pan in panes:\n    print(pan.categoria.nombre)\n\npanes = Pan.objects.select_related(\"categoria\")\nfor pan in panes:\n    print(pan.categoria.nombre)",
@@ -1171,6 +1520,68 @@
                   "OneToOneField"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: los pedidos con su cliente, todo en una sola consulta con JOIN.",
+              "explain": "Cada pedido tiene **un** cliente: hacia uno se usa `select_related`, que lo trae en la misma consulta.",
+              "code": "Pedido.objects.___(\"cliente\")",
+              "answers": [
+                "select_related"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "`Pan` tiene `categoria = models.ForeignKey(Categoria, on_delete=models.PROTECT)`, sin `related_name`. Completa para pedir los panes de una categoría.",
+              "explain": "Sin `related_name`, el camino de vuelta se llama como el modelo en minúsculas más `_set`.",
+              "code": "categoria.___.all()",
+              "answers": [
+                "pan_set"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "`Pedido` tiene `cliente = models.ForeignKey(Cliente, on_delete=models.CASCADE, related_name=\"pedidos\")`. Completa: cada cliente con cuántos pedidos tiene, en `cantidad`.",
+              "explain": "`Count` cuenta en la base, y `annotate` le pega el resultado a cada cliente con el nombre que le das.",
+              "code": "Cliente.objects.annotate(cantidad=___(\"pedidos\"))",
+              "answers": [
+                "Count",
+                "models.Count"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con 200 pedidos, este código hace 201 consultas. ¿Qué línea hay que cambiar?",
+              "explain": "La lista se pide sin los clientes, y cada `p.cliente` consulta otra vez. Con `Pedido.objects.select_related(\"cliente\")` en el `for`, es una sola.",
+              "code": [
+                "for p in Pedido.objects.all():",
+                "    print(p.cliente.nombre)",
+                "print(\"Listo\")"
+              ],
+              "answer": 0,
+              "lineFeedback": {
+                "2": "Se imprime una sola vez, al final."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`Pedido` tiene `cliente = models.ForeignKey(Cliente, on_delete=models.CASCADE, related_name=\"pedidos\")`. Esto tiene que traer los clientes con sus pedidos en dos consultas, pero lanza `FieldError: Invalid field name(s) given in select_related: 'pedidos'`. Arregla la línea.",
+              "explain": "De un cliente se va hacia **muchos** pedidos: eso es `prefetch_related`, que hace una consulta por tabla y los junta en Python. `select_related` solo sigue relaciones hacia uno.",
+              "code": [
+                "clientes = Cliente.objects.select_related(\"pedidos\")",
+                "for c in clientes:",
+                "    for p in c.pedidos.all():",
+                "        print(c.nombre, p.pk)"
+              ],
+              "answer": 0,
+              "answers": [
+                "clientes = Cliente.objects.prefetch_related(\"pedidos\")",
+                "clientes = Cliente.objects.prefetch_related('pedidos')"
+              ],
+              "lineFeedback": {
+                "3": "Escribe el cliente y el número del pedido."
+              }
             }
           ]
         },
@@ -1377,6 +1788,30 @@
                   "otros objetos apuntan al que borras"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para ver, casi como SQL, la consulta que armó este conjunto, sin correrla.",
+              "explain": "`query` es la consulta que armó el ORM, y mostrarla no consulta la base. Es casi el SQL: los valores no siempre salen entre comillas, así que no siempre se puede pegar tal cual.",
+              "code": "baratos = Pan.objects.filter(precio__lt=500)\nprint(baratos.___)",
+              "answers": [
+                "query"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Borrar una categoría que tiene panes tiene que fallar con `ProtectedError`, pero se lleva sus panes con ella. ¿Qué línea tiene el error?",
+              "explain": "`CASCADE` borra lo que apunta a la categoría. Con `on_delete=models.PROTECT`, Django impide borrarla mientras tenga panes.",
+              "code": [
+                "class Pan(models.Model):",
+                "    nombre = models.CharField(max_length=80)",
+                "    categoria = models.ForeignKey(Categoria, on_delete=models.CASCADE)",
+                "    precio = models.PositiveIntegerField()"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Un texto corto con su tope."
+              }
             }
           ]
         }
