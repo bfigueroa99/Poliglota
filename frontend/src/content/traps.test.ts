@@ -47,6 +47,10 @@ const FIXTURES: Record<string, TrapFixture> = {
   'javascript/colecciones-y-sintaxis-moderna/iteradores-y-generadores': { goal: ['reactor.enfriar(100)'] },
   // «`process.env.LIMITE`, que vale `"90"`, y le suma 10 de margen»
   'nodejs/fuera-del-navegador/correr-node': { goal: ['reactor.limite(100)'], prelude: "const process = { env: { LIMITE: '90' } };" },
+  // «el reactor tiene que enfriar esos grados: 100». El `require` es el de Node de verdad (`process.getBuiltinModule`).
+  'nodejs/eventos-streams-y-senales/eventos': { goal: ['reactor.enfriar(100)'], prelude: 'const require = (id) => process.getBuiltinModule(id);' },
+  // «si el controlador queda cancelado, la esclusa cierra la compuerta exterior»
+  'nodejs/eventos-streams-y-senales/apagarse-bien': { goal: ["esclusa.cerrar('exterior')"] },
   // «`fijarEscudo(0)` apaga los láseres»
   'typescript/modelando/narrowing': { goal: ['laseres.fijar(0)'] },
   // «El reactor tiene que quedar en 100 °C»

@@ -5813,3 +5813,22 @@ L-2 · visto 1 · un `fix` o `input` de SQL cuya línea no es la última acepta 
 - Issues: Refs #544
 - PR: #555
 - Siguiente: bajar el índice de pistas (`virtual:poliglota-manifest`, unos 100 KB sin comprimir del inicial) aparte, o dejar en el inicio solo lo que muestra de cada pista, para que el JavaScript inicial deje de crecer unos 8 KB al mes y no haya que tocar el tope de 200 KB.
+
+## Loop 363 · ISSUE · 2027-01-02
+- Qué: #540. Node.js tiene un tercer mundo, `eventos-streams-y-senales` («Eventos, streams y señales»), con 3 niveles y su jefe: 46 ejercicios y 2 trampas. `eventos` (12: EventEmitter, on/once/emit/off, emit en el acto y en orden, el `'error'` sin escucha que tumba el proceso, `await once` con sus datos en una lista; trampa en el reactor: la escucha anotada tarde o con otro nombre). `streams` (12: createReadStream por trozos y su highWaterMark, readline, pipeline de `node:stream/promises` contra `.pipe()`, write en `false` y `'drain'`). `apagarse-bien` (12: SIGINT y SIGTERM, el 128 + n, SIGKILL que no se escucha, `server.close()` en vez de `process.exit()`, AbortController y `AbortSignal.timeout`; trampa en la esclusa: `control.abort()` y no `signal.abort()`). Jefe de 10. `since` sin fecha en `certification.ts`, su test, `certification.py` y el fixture; metas de las trampas en `traps.test.ts` (la de eventos usa `require('node:events')`: el corredor de trampas arma el programa con `new Function`, donde un `import` es error de sintaxis; el prelude le da el `require` de Node de verdad con `process.getBuiltinModule`). README recontado.
+- Por qué: el parte daba ISSUE y #540 era el sugerido para esta corrida (par-1); #544 lo tenía par-2 (loop/362). Corrida en paralelo.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 406, frontend: tests: 8146`.
+  - node v22.24.0: `verify.py` da `81 bien, 0 fallas` (cada «¿Qué imprime?», cada choice con código, cada bug con y sin arreglo, cada respuesta de cada fix, los order, cada opción de las dos trampas en `.cjs`/`.mjs`, y que la otra línea que también arreglaría un bug o fix la fija la consigna). Señales de verdad a un hijo con un pedido en curso (`sigtest.sh`, curl): sin escucha 143 y 130; con una escucha que solo imprime sigue vivo y atiende; `exit(0)` corta el pedido (curl 52), `close()` lo responde (200), rechaza el nuevo y sale con 0, igual con las 8 respuestas del fix; `kill -9` da 137 aunque haya escucha; `process.on('SIGKILL')` da EINVAL. `readFile` de un disperso de 3 GB: `ERR_FS_FILE_TOO_LARGE`. AbortError, TimeoutError y `once` con signal contra un servidor local. Docker y systemd no se pudieron correr aquí (sin daemon): la lección dice «suelen».
+  - `static.py`: ninguna correcta es la más larga, match sin palabras repetidas, lineFeedback que no delata por descarte. La semilla pasó por import/export en un sqlite temporal hasta salir idéntica.
+  - Lecciones a 320 y 390 px en Chrome: el tablero de streams no cabía («ventas.csv.gz» en una pieza de ancho 1), arreglado.
+  - Puerta: `PUERTA VERDE · sello guardado` (288 s y 346 s). Con la revisión y `origin/dev` integrado (#555): `verificar: VERDE (306 s)`; e2e completa con candado sobre `13d292033`: `214 passed (6.6m)`. `totales.py`: 51 204 803 9213 155 13705.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, todo corrido en node v22.24.0, sin bloqueantes). Encontró:
+  - el jefe se apoyaba en que SIGKILL no se escucha, y eso solo estaba en un feedback: ahora lo enseña la lección de apagarse-bien;
+  - «De a líneas» y «chao» (ahora «Línea por línea» y «adiós», vuelto a correr con la señal), «se rinde», «la terminal muestra como código» y «no espera a nadie»: reescritos;
+  - la trampa de eventos con `require` mientras el resto usa `import`: se queda, por el corredor (ver Qué).
+  Todo arreglado y vuelto a pasar por import/export, la puerta y la e2e.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: subagente par-1 (opus) · medium, no al primer intento (la revisión); revisión: subagente (opus) · high
+- Skills: iteracion. De turno, testing-strategy: cada ejercicio como un contrato con su caso negativo (la otra línea que también arreglaría, la opción que no debe cumplir la meta) y las señales como prueba de integración con un proceso de verdad. Saltada: query-discipline (el cambio no tiene consultas).
+- Issues: Refs #540
+- PR: #556
