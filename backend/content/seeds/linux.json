@@ -2074,6 +2074,1046 @@
           ]
         }
       ]
+    },
+    {
+      "id": "discos-y-tareas",
+      "title": "Discos, búsquedas y tareas",
+      "description": "Encontrar archivos, montar discos y dejar tareas que corren solas.",
+      "levels": [
+        {
+          "id": "buscar",
+          "title": "Buscar archivos con find",
+          "lesson": "### Buscar por lo que el archivo es\n\n`find` recorre una carpeta y todo lo que tiene dentro, y muestra lo que cumple cada prueba:\n\n```bash\nfind /etc -name '*.conf'\n```\n\n- `-name '*.conf'`: por el nombre.\n- `-type f`: solo archivos comunes (`d`: carpetas).\n- `-size +200M`: más de 200 MiB (también `k` y `G`).\n- `-mtime +30`: sin cambios hace más de 30 días.\n\nSi pones varias pruebas, se tienen que cumplir todas. `-iname` es como `-name`, pero no distingue mayúsculas. `-mtime` cuenta días enteros: `+30` toma los que llevan 31 o más.\n\n### Las comillas del patrón\n\nSin comillas, la shell expande `*.conf` **antes** de que `find` lo vea. Si en la carpeta donde estás hay un `app.conf`, `find` recibe `-name app.conf` y busca solo ese nombre. Con comillas, el patrón le llega entero.\n\n### Hacer algo con cada uno\n\n`-exec` corre un comando con lo encontrado: `{}` marca dónde va cada ruta, y el final es `+` o `\\;`.\n\n```bash\nfind /srv/fotos -name '*.bak' -exec du -h {} +\n```\n\nCon `+`, `find` junta muchas rutas en cada llamada; con `\\;`, llama una vez por archivo. La barra hace falta: sin ella, la shell se come el `;`. `-delete`, puesto al final, borra lo encontrado.\n\n> Antes de borrar, corre el mismo `find` sin `-delete` y mira la lista.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "find /srv/fotos -name '*.bak'",
+                "out": "/srv/fotos/2026/viaje.bak\n/srv/fotos/tmp/perfil.bak",
+                "say": "Con comillas, `find` recibe el patrón y revisa también las subcarpetas."
+              },
+              {
+                "cmd": "find /srv/fotos -name '*.bak' -size +1M",
+                "out": "/srv/fotos/2026/viaje.bak",
+                "say": "Con una prueba más, queda solo el que pasa de 1 MiB."
+              },
+              {
+                "cmd": "find /srv/fotos -name '*.bak' -exec du -h {} +",
+                "out": "3.2M\t/srv/fotos/2026/viaje.bak\n8.0K\t/srv/fotos/tmp/perfil.bak",
+                "say": "`-exec` le pasa las rutas a `du`: con `+`, las dos en una sola llamada."
+              },
+              {
+                "cmd": "find /srv/fotos -name '*.bak' -delete",
+                "say": "Ya viste la lista: `-delete`, al final, borra los dos."
+              },
+              {
+                "cmd": "find /srv/fotos -name '*.bak'",
+                "say": "La misma búsqueda ya no encuentra nada."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "En `~/fotos` están `viaje.jpg` y `PLAYA.JPG`. ¿Qué encuentra `find ~/fotos -iname '*.jpg'`?",
+              "explain": "`-iname` compara el nombre sin fijarse en mayúsculas: `*.jpg` calza con `viaje.jpg` y con `PLAYA.JPG`. Con `-name`, solo saldría `viaje.jpg`.",
+              "options": [
+                "Los dos: viaje.jpg y PLAYA.JPG",
+                "Solo viaje.jpg",
+                "Solo los que están en ~/fotos, sin bajar a sus subcarpetas",
+                "Los archivos de ~/fotos que no terminan en .jpg"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso haría `-name`, que sí distingue mayúsculas.",
+                "2": "`find` baja por todas las subcarpetas, con `-name` o con `-iname`.",
+                "3": "La `i` es de *insensitive*: no invierte la búsqueda."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué archivos muestra `find /tmp -mtime +7`?",
+              "explain": "`-mtime` mide en días enteros y `+7` es «más de 7». Un archivo que cambió hace 7 días y 5 horas cuenta como 7, así que no sale: salen los que llevan 8 días o más.",
+              "options": [
+                "Los que llevan al menos 8 días sin cambios",
+                "Los que cambiaron en los últimos 7 días",
+                "Los que cambiaron hace exactamente 7 días",
+                "Los 7 archivos que llevan más tiempo sin cambios"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esos salen con `-mtime -7`: el menos es «menos de».",
+                "2": "Sin signo, `-mtime 7` toma los que llevan 7 días enteros: entre 7 y 8.",
+                "3": "`find` no cuenta archivos: el número es de días."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que busca en `/var/log` los archivos cuyo nombre termina en `.gz`.",
+              "explain": "`-name` compara el nombre con el patrón, y las comillas hacen que `*.gz` le llegue entero a `find`, que revisa también las subcarpetas. Con `-type f` dejas fuera cualquier carpeta que se llame así.",
+              "answers": [
+                "find /var/log -name '*.gz'",
+                "find /var/log -name '*.gz' -type f",
+                "find /var/log -type f -name '*.gz'",
+                "find /var/log/ -name '*.gz'",
+                "find /var/log/ -name '*.gz' -type f",
+                "find /var/log/ -type f -name '*.gz'",
+                "find /var/log -name \"*.gz\"",
+                "find /var/log -name \"*.gz\" -type f",
+                "find /var/log -type f -name \"*.gz\"",
+                "find /var/log/ -name \"*.gz\"",
+                "find /var/log/ -name \"*.gz\" -type f",
+                "find /var/log/ -type f -name \"*.gz\"",
+                "find /var/log -name \\*.gz",
+                "find /var/log -name \\*.gz -type f",
+                "find /var/log -type f -name \\*.gz",
+                "find /var/log/ -name \\*.gz",
+                "find /var/log/ -name \\*.gz -type f",
+                "find /var/log/ -type f -name \\*.gz"
+              ],
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que salgan solo las carpetas cuyo nombre termina en `.d`, como `/etc/cron.d`.",
+              "explain": "`-type d` se queda con las carpetas (d de *directory*). `-type f` serían los archivos comunes.",
+              "code": "find /etc ___ -name '*.d'",
+              "answers": [
+                "-type d"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que busca en `/home` los archivos de más de 500 MiB.",
+              "explain": "`-size +500M` toma lo que pasa de 500 MiB; `M` son mebibytes (1 048 576 bytes). `-type f` se puede sumar para quedarte solo con archivos comunes.",
+              "answers": [
+                "find /home -size +500M",
+                "find /home -size +500M -type f",
+                "find /home -type f -size +500M",
+                "find /home/ -size +500M",
+                "find /home/ -size +500M -type f",
+                "find /home/ -type f -size +500M"
+              ],
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
+            },
+            {
+              "kind": "choice",
+              "prompt": "Encontraste 300 fotos. ¿Cuántas veces corre `gzip` con `find /srv/fotos -name '*.jpg' -exec gzip {} \\;`?",
+              "explain": "Con `\\;`, `find` llama al comando una vez por cada archivo: 300 veces, con una ruta cada una. Con `+` las juntaría en muy pocas llamadas.",
+              "options": [
+                "300 veces, una por cada foto",
+                "Una sola, con todas",
+                "Ninguna: el comando termina en \\; y no en +",
+                "Una por cada carpeta que tenga fotos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso se acerca a lo que hace `+`: juntar las rutas en pocas llamadas.",
+                "2": "`\\;` es uno de los dos finales válidos de `-exec`.",
+                "3": "`find` llama por cada archivo encontrado, no por carpeta."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para borrar los `.tmp` de `/srv/cache`: primero ver la lista, después borrarlos y al final contar los que quedan.",
+              "explain": "La misma búsqueda, tres veces: sin acción muestra qué se va a ir, con `-delete` los borra, y con `| wc -l` cuenta los que quedan (debería dar 0).",
+              "lines": [
+                "find /srv/cache -name '*.tmp'",
+                "find /srv/cache -name '*.tmp' -delete",
+                "find /srv/cache -name '*.tmp' | wc -l"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que borra, con la acción propia de `find`, los archivos de `/tmp/subidas` que llevan 15 días o más sin cambios.",
+              "explain": "`-mtime +14` es «más de 14 días enteros»: 15 o más. `-delete` va al final, después de las pruebas; puesto antes, borraría todo lo que recorre.",
+              "answers": [
+                "find /tmp/subidas -mtime +14 -delete",
+                "find /tmp/subidas -mtime +14 -type f -delete",
+                "find /tmp/subidas -type f -mtime +14 -delete",
+                "find /tmp/subidas/ -mtime +14 -delete",
+                "find /tmp/subidas/ -mtime +14 -type f -delete",
+                "find /tmp/subidas/ -type f -mtime +14 -delete"
+              ],
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este script tiene que comprimir, uno por uno, los `.log` viejos de `/var/log/app`, pero `find` se detiene con `missing argument to -exec`. ¿Qué línea lo causa?",
+              "explain": "Sin la barra, la shell toma el `;` como el fin de su propio comando, y `find` recibe `-exec gzip {}` sin su final. Las otras tres líneas corren bien.",
+              "code": [
+                "cd /var/log/app",
+                "find . -name '*.log' -mtime +30",
+                "find . -name '*.log' -mtime +30 -exec gzip {} ;",
+                "ls -l"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Solo entra a la carpeta: `find .` busca desde ahí.",
+                "1": "Solo lista los que va a comprimir: no tiene `-exec`."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que mostrar con `ls -l` cada `.bak` de `/srv`, pero `find` se detiene con `missing argument to -exec`. Arregla la línea.",
+              "explain": "El `;` suelto se lo queda la shell. Con `\\;` llega a `find` y termina el `-exec`; con `+`, `find` además junta las rutas en pocas llamadas a `ls`.",
+              "code": [
+                "echo 'Copias viejas:'",
+                "find /srv -name '*.bak' -exec ls -l {} ;",
+                "echo 'Listo.'"
+              ],
+              "answer": 1,
+              "answers": [
+                "find /srv -name '*.bak' -exec ls -l {} \\;",
+                "find /srv -name '*.bak' -exec ls -l {} +",
+                "find /srv -name '*.bak' -exec ls -l {} ';'",
+                "find /srv -name '*.bak' -exec ls -l {} \";\"",
+                "find /srv -name '*.bak' -exec ls -l '{}' \\;",
+                "find /srv -name '*.bak' -exec ls -l '{}' +",
+                "find /srv -name '*.bak' -exec ls -l '{}' ';'",
+                "find /srv -name '*.bak' -exec ls -l '{}' \";\"",
+                "find /srv -name '*.bak' -exec ls -l \"{}\" \\;",
+                "find /srv -name '*.bak' -exec ls -l \"{}\" +",
+                "find /srv -name '*.bak' -exec ls -l \"{}\" ';'",
+                "find /srv -name '*.bak' -exec ls -l \"{}\" \";\"",
+                "find /srv -name \"*.bak\" -exec ls -l {} \\;",
+                "find /srv -name \"*.bak\" -exec ls -l {} +",
+                "find /srv -name \"*.bak\" -exec ls -l {} ';'",
+                "find /srv -name \"*.bak\" -exec ls -l {} \";\"",
+                "find /srv -name \"*.bak\" -exec ls -l '{}' \\;",
+                "find /srv -name \"*.bak\" -exec ls -l '{}' +",
+                "find /srv -name \"*.bak\" -exec ls -l '{}' ';'",
+                "find /srv -name \"*.bak\" -exec ls -l '{}' \";\"",
+                "find /srv -name \"*.bak\" -exec ls -l \"{}\" \\;",
+                "find /srv -name \"*.bak\" -exec ls -l \"{}\" +",
+                "find /srv -name \"*.bak\" -exec ls -l \"{}\" ';'",
+                "find /srv -name \"*.bak\" -exec ls -l \"{}\" \";\"",
+                "find /srv -name \\*.bak -exec ls -l {} \\;",
+                "find /srv -name \\*.bak -exec ls -l {} +",
+                "find /srv -name \\*.bak -exec ls -l {} ';'",
+                "find /srv -name \\*.bak -exec ls -l {} \";\"",
+                "find /srv -name \\*.bak -exec ls -l '{}' \\;",
+                "find /srv -name \\*.bak -exec ls -l '{}' +",
+                "find /srv -name \\*.bak -exec ls -l '{}' ';'",
+                "find /srv -name \\*.bak -exec ls -l '{}' \";\"",
+                "find /srv -name \\*.bak -exec ls -l \"{}\" \\;",
+                "find /srv -name \\*.bak -exec ls -l \"{}\" +",
+                "find /srv -name \\*.bak -exec ls -l \"{}\" ';'",
+                "find /srv -name \\*.bak -exec ls -l \"{}\" \";\"",
+                "find /srv -type f -name '*.bak' -exec ls -l {} \\;",
+                "find /srv -type f -name '*.bak' -exec ls -l {} +",
+                "find /srv -type f -name '*.bak' -exec ls -l {} ';'",
+                "find /srv -type f -name '*.bak' -exec ls -l {} \";\"",
+                "find /srv -type f -name '*.bak' -exec ls -l '{}' \\;",
+                "find /srv -type f -name '*.bak' -exec ls -l '{}' +",
+                "find /srv -type f -name '*.bak' -exec ls -l '{}' ';'",
+                "find /srv -type f -name '*.bak' -exec ls -l '{}' \";\"",
+                "find /srv -type f -name '*.bak' -exec ls -l \"{}\" \\;",
+                "find /srv -type f -name '*.bak' -exec ls -l \"{}\" +",
+                "find /srv -type f -name '*.bak' -exec ls -l \"{}\" ';'",
+                "find /srv -type f -name '*.bak' -exec ls -l \"{}\" \";\"",
+                "find /srv -type f -name \"*.bak\" -exec ls -l {} \\;",
+                "find /srv -type f -name \"*.bak\" -exec ls -l {} +",
+                "find /srv -type f -name \"*.bak\" -exec ls -l {} ';'",
+                "find /srv -type f -name \"*.bak\" -exec ls -l {} \";\"",
+                "find /srv -type f -name \"*.bak\" -exec ls -l '{}' \\;",
+                "find /srv -type f -name \"*.bak\" -exec ls -l '{}' +",
+                "find /srv -type f -name \"*.bak\" -exec ls -l '{}' ';'",
+                "find /srv -type f -name \"*.bak\" -exec ls -l '{}' \";\"",
+                "find /srv -type f -name \"*.bak\" -exec ls -l \"{}\" \\;",
+                "find /srv -type f -name \"*.bak\" -exec ls -l \"{}\" +",
+                "find /srv -type f -name \"*.bak\" -exec ls -l \"{}\" ';'",
+                "find /srv -type f -name \"*.bak\" -exec ls -l \"{}\" \";\"",
+                "find /srv -type f -name \\*.bak -exec ls -l {} \\;",
+                "find /srv -type f -name \\*.bak -exec ls -l {} +",
+                "find /srv -type f -name \\*.bak -exec ls -l {} ';'",
+                "find /srv -type f -name \\*.bak -exec ls -l {} \";\"",
+                "find /srv -type f -name \\*.bak -exec ls -l '{}' \\;",
+                "find /srv -type f -name \\*.bak -exec ls -l '{}' +",
+                "find /srv -type f -name \\*.bak -exec ls -l '{}' ';'",
+                "find /srv -type f -name \\*.bak -exec ls -l '{}' \";\"",
+                "find /srv -type f -name \\*.bak -exec ls -l \"{}\" \\;",
+                "find /srv -type f -name \\*.bak -exec ls -l \"{}\" +",
+                "find /srv -type f -name \\*.bak -exec ls -l \"{}\" ';'",
+                "find /srv -type f -name \\*.bak -exec ls -l \"{}\" \";\"",
+                "find /srv -name '*.bak' -type f -exec ls -l {} \\;",
+                "find /srv -name '*.bak' -type f -exec ls -l {} +",
+                "find /srv -name '*.bak' -type f -exec ls -l {} ';'",
+                "find /srv -name '*.bak' -type f -exec ls -l {} \";\"",
+                "find /srv -name '*.bak' -type f -exec ls -l '{}' \\;",
+                "find /srv -name '*.bak' -type f -exec ls -l '{}' +",
+                "find /srv -name '*.bak' -type f -exec ls -l '{}' ';'",
+                "find /srv -name '*.bak' -type f -exec ls -l '{}' \";\"",
+                "find /srv -name '*.bak' -type f -exec ls -l \"{}\" \\;",
+                "find /srv -name '*.bak' -type f -exec ls -l \"{}\" +",
+                "find /srv -name '*.bak' -type f -exec ls -l \"{}\" ';'",
+                "find /srv -name '*.bak' -type f -exec ls -l \"{}\" \";\"",
+                "find /srv -name \"*.bak\" -type f -exec ls -l {} \\;",
+                "find /srv -name \"*.bak\" -type f -exec ls -l {} +",
+                "find /srv -name \"*.bak\" -type f -exec ls -l {} ';'",
+                "find /srv -name \"*.bak\" -type f -exec ls -l {} \";\"",
+                "find /srv -name \"*.bak\" -type f -exec ls -l '{}' \\;",
+                "find /srv -name \"*.bak\" -type f -exec ls -l '{}' +",
+                "find /srv -name \"*.bak\" -type f -exec ls -l '{}' ';'",
+                "find /srv -name \"*.bak\" -type f -exec ls -l '{}' \";\"",
+                "find /srv -name \"*.bak\" -type f -exec ls -l \"{}\" \\;",
+                "find /srv -name \"*.bak\" -type f -exec ls -l \"{}\" +",
+                "find /srv -name \"*.bak\" -type f -exec ls -l \"{}\" ';'",
+                "find /srv -name \"*.bak\" -type f -exec ls -l \"{}\" \";\"",
+                "find /srv -name \\*.bak -type f -exec ls -l {} \\;",
+                "find /srv -name \\*.bak -type f -exec ls -l {} +",
+                "find /srv -name \\*.bak -type f -exec ls -l {} ';'",
+                "find /srv -name \\*.bak -type f -exec ls -l {} \";\"",
+                "find /srv -name \\*.bak -type f -exec ls -l '{}' \\;",
+                "find /srv -name \\*.bak -type f -exec ls -l '{}' +",
+                "find /srv -name \\*.bak -type f -exec ls -l '{}' ';'",
+                "find /srv -name \\*.bak -type f -exec ls -l '{}' \";\"",
+                "find /srv -name \\*.bak -type f -exec ls -l \"{}\" \\;",
+                "find /srv -name \\*.bak -type f -exec ls -l \"{}\" +",
+                "find /srv -name \\*.bak -type f -exec ls -l \"{}\" ';'",
+                "find /srv -name \\*.bak -type f -exec ls -l \"{}\" \";\""
+              ],
+              "lineFeedback": {
+                "0": "Solo imprime el título."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que busca en `/srv/web` los archivos que terminan en `.png`, también si están escritos `.PNG`, con un solo patrón.",
+              "explain": "`-iname` no distingue mayúsculas, así que `'*.png'` calza con `logo.png`, `Logo.PNG` y `foto.Png`.",
+              "answers": [
+                "find /srv/web -iname '*.png'",
+                "find /srv/web -iname '*.png' -type f",
+                "find /srv/web -type f -iname '*.png'",
+                "find /srv/web/ -iname '*.png'",
+                "find /srv/web/ -iname '*.png' -type f",
+                "find /srv/web/ -type f -iname '*.png'",
+                "find /srv/web -iname \"*.png\"",
+                "find /srv/web -iname \"*.png\" -type f",
+                "find /srv/web -type f -iname \"*.png\"",
+                "find /srv/web/ -iname \"*.png\"",
+                "find /srv/web/ -iname \"*.png\" -type f",
+                "find /srv/web/ -type f -iname \"*.png\"",
+                "find /srv/web -iname \\*.png",
+                "find /srv/web -iname \\*.png -type f",
+                "find /srv/web -type f -iname \\*.png",
+                "find /srv/web/ -iname \\*.png",
+                "find /srv/web/ -iname \\*.png -type f",
+                "find /srv/web/ -type f -iname \\*.png",
+                "find /srv/web -iname '*.PNG'",
+                "find /srv/web -iname '*.PNG' -type f",
+                "find /srv/web -type f -iname '*.PNG'",
+                "find /srv/web/ -iname '*.PNG'",
+                "find /srv/web/ -iname '*.PNG' -type f",
+                "find /srv/web/ -type f -iname '*.PNG'",
+                "find /srv/web -iname \"*.PNG\"",
+                "find /srv/web -iname \"*.PNG\" -type f",
+                "find /srv/web -type f -iname \"*.PNG\"",
+                "find /srv/web/ -iname \"*.PNG\"",
+                "find /srv/web/ -iname \"*.PNG\" -type f",
+                "find /srv/web/ -type f -iname \"*.PNG\"",
+                "find /srv/web -iname \\*.PNG",
+                "find /srv/web -iname \\*.PNG -type f",
+                "find /srv/web -type f -iname \\*.PNG",
+                "find /srv/web/ -iname \\*.PNG",
+                "find /srv/web/ -iname \\*.PNG -type f",
+                "find /srv/web/ -type f -iname \\*.PNG"
+              ],
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
+            },
+            {
+              "kind": "trap",
+              "prompt": "Peuco está en `/home/peuco`, donde hay dos registros: `notas.log` y `viejo.log`. Para que el puente tenga espacio hay que comprimir los `.log` de `/var/log/puente` (`motor.log` y `luces.log`). ¿Qué va en el hueco?",
+              "explain": "Entre comillas, `*.log` le llega a `find` tal cual y calza con los dos registros del puente. Sin comillas, la shell lo cambia antes por `notas.log viejo.log`, y `find` toma el segundo nombre como una ruta fuera de lugar y se detiene.",
+              "scene": "puente",
+              "code": "find /var/log/puente -name ___ -exec gzip {} +",
+              "options": [
+                "'*.log'",
+                "*.log",
+                "'.log'",
+                "'*.LOG'"
+              ],
+              "answer": 0,
+              "outputs": [
+                "find recibe *.log: comprime motor.log y luces.log",
+                "find: paths must precede expression: `viejo.log'",
+                "busca un archivo llamado justo .log: no hay ninguno",
+                "-name distingue mayúsculas: nada termina en .LOG"
+              ],
+              "feedback": {
+                "1": "Sin comillas, la shell expande el patrón con lo que hay en `/home/peuco`, y a `find` le llegan dos nombres.",
+                "2": "Sin `*`, el patrón es un nombre exacto.",
+                "3": "`-name` distingue mayúsculas; eso es `-iname`."
+              }
+            }
+          ]
+        },
+        {
+          "id": "discos",
+          "title": "Discos y montajes",
+          "lesson": "### Ver los discos\n\n`lsblk` dibuja los discos y sus particiones como un árbol, con su tamaño y la carpeta donde está montada cada una:\n\n```bash\nNAME   SIZE TYPE MOUNTPOINTS\nvda     40G disk\n└─vda1  40G part /\nvdb     20G disk\n└─vdb1  20G part\n```\n\n`blkid` da el tipo de cada partición y su **UUID**, un número que se graba en ella al formatearla. Los nombres como `vdb` los pone el kernel al encender, en el orden en que encuentra los discos.\n\n### Montar\n\n`mount` cuelga un sistema de archivos en una carpeta que ya existe, y `umount` lo descuelga. `findmnt` lista lo montado, y con una carpeta, solo lo de ahí.\n\n```bash\nsudo mount /dev/vdb1 /respaldo\n```\n\nEso dura hasta reiniciar. Lo que tiene que quedar va en `/etc/fstab`, una línea por montaje: qué, dónde, tipo, opciones y dos números (`0 2` es lo usual para un disco de datos).\n\n```bash\nUUID=2f9c4e1a-7b3d-4c8e-a1f0-5d6e7f8a9b0c  /respaldo  ext4  defaults  0  2\n```\n\n> Después de editar `fstab`, corre `mount -a`: si una línea está mal, lo sabes ahora y no en un arranque que se detiene.\n\n### Qué mide cada uno\n\n`df` le pregunta al sistema de archivos; `du` recorre carpetas y suma lo que encuentra. No siempre coinciden: el espacio de un archivo se libera cuando nadie lo tiene abierto, aunque ya no esté en ninguna carpeta.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "lsblk -o NAME,SIZE,TYPE,MOUNTPOINTS",
+                "out": "NAME   SIZE TYPE MOUNTPOINTS\nvda     40G disk\n└─vda1  40G part /\nvdb     20G disk\n└─vdb1  20G part",
+                "say": "El disco `vdb` tiene una partición, `vdb1`, sin carpeta."
+              },
+              {
+                "cmd": "sudo blkid -s UUID -o value /dev/vdb1",
+                "out": "2f9c4e1a-7b3d-4c8e-a1f0-5d6e7f8a9b0c",
+                "say": "`blkid` da su **UUID**, que va en `/etc/fstab`."
+              },
+              {
+                "cmd": "sudo mount /respaldo",
+                "say": "Con la línea ya en `/etc/fstab`, basta la carpeta: `mount` saca el resto de ahí."
+              },
+              {
+                "cmd": "lsblk -o NAME,MOUNTPOINTS /dev/vdb",
+                "out": "NAME   MOUNTPOINTS\nvdb\n└─vdb1 /respaldo",
+                "say": "Ahora `vdb1` cuelga de `/respaldo`."
+              },
+              {
+                "cmd": "df -h /respaldo",
+                "out": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/vdb1        20G   24K   19G   1% /respaldo",
+                "say": "`df` ya la ve: recién formateada, casi vacía."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "En `lsblk`, la partición `sdb1` no tiene nada en la columna `MOUNTPOINTS`. ¿Qué significa?",
+              "explain": "`MOUNTPOINTS` dice en qué carpeta cuelga cada sistema de archivos. Vacía, la partición existe pero nadie la montó: sus archivos no se ven en ninguna carpeta.",
+              "options": [
+                "Que nadie la montó en ninguna carpeta",
+                "No tiene ningún archivo guardado adentro",
+                "Está dañada",
+                "Está montada en la raíz, /, como el disco principal"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`lsblk` no mira los archivos: una partición llena y sin montar se ve igual.",
+                "2": "Una partición sana y sin montar se ve así.",
+                "3": "La raíz se vería como `/` en esa columna."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué conviene nombrar el disco con `UUID=` en `/etc/fstab`, y no con `/dev/sdb1`?",
+              "explain": "El kernel pone `sda`, `sdb`… en el orden en que encuentra los discos, y ese orden puede cambiar al sumar o quitar uno. El UUID queda grabado en la partición, y cambia solo si la formateas de nuevo.",
+              "options": [
+                "El nombre sdb1 puede cambiar; el UUID solo si la formateas",
+                "fstab no acepta rutas de /dev como nombre de un disco de datos",
+                "Con UUID el disco se monta más rápido al arrancar",
+                "El UUID cifra la partición"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las acepta: el problema es que `sdb1` puede ser otro disco mañana.",
+                "2": "La velocidad es la misma: lo que cambia es que la línea siga apuntando al mismo disco.",
+                "3": "Es solo un identificador: no cifra nada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`df -h` dice que `/` tiene 30 GB ocupados, pero `du -sh` de todas sus carpetas suma 12 GB. ¿Qué puede explicarlo?",
+              "explain": "Un archivo borrado que un proceso todavía tiene abierto ya no está en ninguna carpeta, así que `du` no lo suma, pero su espacio sigue ocupado hasta que el proceso lo cierre, y `df` lo cuenta.",
+              "options": [
+                "Un programa tiene abierto un archivo que ya se borró",
+                "du cuenta en MB y df en GB",
+                "df está contando también la memoria RAM que usa el servidor",
+                "Hay archivos ocultos, que du nunca suma"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con `-h`, los dos eligen la unidad: 12 GB y 30 GB ya están en la misma.",
+                "2": "`df` mira sistemas de archivos, no la memoria: esa la muestra `free`.",
+                "3": "`du` suma también los archivos que empiezan con punto."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que monta la partición `/dev/sdb1` en la carpeta `/datos`, como administrador.",
+              "explain": "`mount` recibe primero qué montar y después dónde. La carpeta tiene que existir, y el montaje dura hasta que reinicies.",
+              "answers": [
+                "sudo mount /dev/sdb1 /datos",
+                "sudo mount -t ext4 /dev/sdb1 /datos",
+                "sudo mount /dev/sdb1 -t ext4 /datos",
+                "sudo mount /dev/sdb1 /datos/",
+                "sudo mount -t ext4 /dev/sdb1 /datos/",
+                "sudo mount /dev/sdb1 -t ext4 /datos/"
+              ],
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que desmonta lo que está montado en `/datos`, como administrador.",
+              "explain": "`umount` (sin la n) descuelga el sistema de archivos de esa carpeta. Si un proceso está usando algo de ahí, responde `target is busy`.",
+              "answers": [
+                "sudo umount /datos",
+                "sudo umount /datos/"
+              ],
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que muestra el UUID y el tipo de la partición `/dev/sdb1`.",
+              "explain": "`blkid /dev/sdb1` imprime su `UUID` y su `TYPE` (como `ext4`), esté montada o no.",
+              "answers": [
+                "sudo blkid /dev/sdb1",
+                "blkid /dev/sdb1",
+                "lsblk -f /dev/sdb1",
+                "sudo lsblk -f /dev/sdb1",
+                "lsblk -o UUID,FSTYPE /dev/sdb1",
+                "lsblk -o FSTYPE,UUID /dev/sdb1",
+                "lsblk -o NAME,FSTYPE,UUID /dev/sdb1",
+                "lsblk -o NAME,UUID,FSTYPE /dev/sdb1"
+              ],
+              "placeholder": "Escribe el comando"
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada comando con lo que hace.",
+              "explain": "`mount -a` y `umount` son los que se confunden: el primero cuelga lo que pide `/etc/fstab`, y el segundo descuelga una carpeta. `lsblk` y `blkid` solo miran.",
+              "pairs": [
+                [
+                  "`lsblk`",
+                  "dibuja discos y particiones en un árbol"
+                ],
+                [
+                  "`blkid`",
+                  "da el tipo y el UUID de cada partición"
+                ],
+                [
+                  "`mount -a`",
+                  "cuelga cada línea de fstab que falte"
+                ],
+                [
+                  "`umount /datos`",
+                  "descuelga el sistema de archivos de una carpeta"
+                ]
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Conectaste un disco ya formateado y la carpeta `/datos` existe. Ordena: ver cómo se llama, averiguar su UUID, escribir la línea de fstab y probarla.",
+              "explain": "Primero el nombre (`lsblk`), después el UUID de esa partición (`blkid`), la línea en `/etc/fstab` y `mount -a`, que la prueba sin reiniciar.",
+              "lines": [
+                "lsblk",
+                "sudo blkid",
+                "sudo nano /etc/fstab",
+                "sudo mount -a"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que muestra el disco `/dev/sdb` y sus particiones como un árbol, con su tamaño.",
+              "explain": "`lsblk` con el nombre de un disco muestra solo ese, con sus particiones colgando debajo.",
+              "answers": [
+                "lsblk /dev/sdb",
+                "sudo lsblk /dev/sdb",
+                "lsblk -o NAME,SIZE /dev/sdb",
+                "lsblk -o NAME,SIZE,TYPE /dev/sdb",
+                "lsblk -o NAME,SIZE,TYPE,MOUNTPOINTS /dev/sdb"
+              ],
+              "placeholder": "Escribe el comando"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres saber qué partición está montada en `/datos`, y con qué opciones. ¿Qué comando lo dice?",
+              "explain": "`findmnt /datos` muestra la carpeta, la partición que cuelga de ahí (`SOURCE`), su tipo y sus opciones.",
+              "options": [
+                "findmnt /datos",
+                "blkid /datos",
+                "du -sh /datos",
+                "mount -a /datos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`blkid` lee particiones, no carpetas: con `/datos` no encuentra nada.",
+                "2": "`du` suma lo que pesan los archivos: no dice de qué partición vienen.",
+                "3": "`-a` monta lo que dice fstab; no sirve para preguntar."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`sudo mount -a` responde `mount point does not exist`, y todas las carpetas existen. ¿Qué línea de `/etc/fstab` está mal?",
+              "explain": "Cada línea va en el mismo orden: qué, dónde, tipo, opciones y los dos números. Con la carpeta adelante, `mount` toma `/datos` como el disco y busca una carpeta llamada `UUID=…`.",
+              "code": [
+                "# <qué> <dónde> <tipo> <opciones> <dump> <pass>",
+                "UUID=1b7f0c3e-5a2d-4e9b-8c6f-0d1e2f3a4b5c  /  ext4  errors=remount-ro  0  1",
+                "/datos  UUID=7c1e2a44-93f0-4b6e-8d5a-2f1b9c0e6d31  ext4  defaults  0  2",
+                "/swapfile  none  swap  sw  0  0"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es un comentario: empieza con `#` y no se lee.",
+                "1": "Es la raíz, con las opciones de Debian y Ubuntu."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`/etc/fstab` tiene que montar la partición ext4 `UUID=3d5b…` en `/fotos`, con `defaults 0 2`, pero `sudo mount -a` responde `mount: ext4: mount point does not exist`. Arregla la línea.",
+              "explain": "El tipo quedó en el lugar de la carpeta: `mount` busca una carpeta llamada `ext4`. El orden es qué, dónde, tipo, opciones y los dos números.",
+              "code": [
+                "# <qué> <dónde> <tipo> <opciones> <dump> <pass>",
+                "UUID=1b7f0c3e-5a2d-4e9b-8c6f-0d1e2f3a4b5c  /  ext4  errors=remount-ro  0  1",
+                "UUID=3d5b8e20-6c4a-4f1e-9b2d-7a8c0e1f2a3b  ext4  /fotos  defaults  0  2"
+              ],
+              "answer": 2,
+              "answers": [
+                "UUID=3d5b8e20-6c4a-4f1e-9b2d-7a8c0e1f2a3b  /fotos  ext4  defaults  0  2",
+                "UUID=\"3d5b8e20-6c4a-4f1e-9b2d-7a8c0e1f2a3b\"  /fotos  ext4  defaults  0  2",
+                "UUID=3d5b8e20-6c4a-4f1e-9b2d-7a8c0e1f2a3b  /fotos/  ext4  defaults  0  2"
+              ],
+              "lineFeedback": {
+                "0": "Es un comentario: no se lee."
+              }
+            }
+          ]
+        },
+        {
+          "id": "tareas",
+          "title": "Tareas que corren solas",
+          "lesson": "### cron\n\n`crontab -e` abre tu lista de tareas y `crontab -l` la muestra. Cada línea lleva cinco campos de tiempo (minuto, hora, día del mes, mes y día de la semana) y el comando:\n\n```bash\n# min hora día mes día-sem  comando\n30 2 * * *     /srv/bin/respaldo.sh\n*/10 * * * *   /srv/bin/revisar.sh\n0 7 * * 1-5    /srv/bin/informe.sh\n```\n\n`*` es «cualquiera», y `*/10` en los minutos, «cada 10». En el último campo, `1-5` es de lunes a viernes, y tanto `0` como `7` son domingo.\n\n### Lo que cron no trae\n\ncron no lee tu `.bashrc`: corre con pocas variables y un `PATH` corto (en Debian y Ubuntu, `/usr/bin:/bin`). Usa rutas completas, o define las variables al principio del crontab, como `SHELL=/bin/bash`. Y ojo con el `%`: en el comando, para cron tiene otro sentido.\n\n### Un timer de systemd\n\nUn timer son dos archivos: `respaldo.service` dice qué corre y `respaldo.timer`, cuándo. Con `Unit=`, un timer activa otro servicio.\n\n```bash\n[Timer]\nOnCalendar=*-*-* 02:30:00\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n```\n\n`OnCalendar=Mon..Fri 07:00` sería de lunes a viernes. En vez de una fecha, `OnBootSec=` cuenta desde el encendido y `OnUnitActiveSec=`, desde la última vez que corrió. Con `Persistent=true`, si el equipo estaba apagado a la hora, al encender corre una sola vez lo que se perdió. Se activa con `enable --now` sobre el `.timer`, y `systemctl list-timers` dice cuándo le toca a cada uno.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "crontab -l",
+                "out": "30 2 * * * /srv/bin/respaldo.sh",
+                "say": "Minuto 30, hora 2, cualquier día: todas las noches a las 2:30."
+              },
+              {
+                "cmd": "cat /etc/systemd/system/respaldo.timer",
+                "out": "[Timer]\nOnCalendar=*-*-* 02:30:00\nPersistent=true\n\n[Install]\nWantedBy=timers.target",
+                "say": "Lo mismo como timer: `OnCalendar=` dice cuándo y el `.service` de igual nombre, qué."
+              },
+              {
+                "cmd": "systemd-analyze calendar '*-*-* 02:30'",
+                "out": "Normalized form: *-*-* 02:30:00\n    Next elapse: Sun 2027-01-03 02:30:00 UTC",
+                "say": "`systemd-analyze calendar` dice cuándo le toca antes de activarlo."
+              },
+              {
+                "cmd": "sudo systemctl enable --now respaldo.timer",
+                "say": "`enable --now` sobre el `.timer` lo deja andando ahora y en cada encendido."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuándo corre `0 3 * * 1 /srv/bin/limpiar.sh`?",
+              "explain": "Los campos van en orden: minuto 0, hora 3, cualquier día del mes, cualquier mes, y el día de la semana 1, que es lunes.",
+              "options": [
+                "Cada lunes a las 3:00 de la mañana",
+                "El día 1 de cada mes a las 3:00",
+                "Todos los días a las 0:03",
+                "Cada 3 horas, pero solo en los días lunes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El día del mes es el tercer campo, y ahí hay `*`. El `1` está en el quinto, el día de la semana.",
+                "2": "El primer campo es el minuto y el segundo, la hora: `0 3` son las 3:00.",
+                "3": "«Cada 3» se escribe `*/3`; un `3` solo es la hora 3."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una tarea de cron llama a `node`, que está en `/usr/local/bin`. En tu terminal funciona, pero cron registra `node: not found`. ¿Por qué?",
+              "explain": "cron no carga tu perfil: su `PATH` por omisión es corto (en Debian y Ubuntu, `/usr/bin:/bin`) y no incluye `/usr/local/bin`. Con la ruta completa, `/usr/local/bin/node`, la tarea lo encuentra.",
+              "options": [
+                "El PATH de cron no incluye /usr/local/bin",
+                "cron solo puede correr scripts de shell, no programas",
+                "A la tarea le falta sudo para poder usar node",
+                "cron lee tu .bashrc y ahí no está"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "cron corre cualquier comando; el problema es encontrarlo.",
+                "2": "Sin permisos, el error sería `Permission denied`, no `not found`.",
+                "3": "Es al revés: cron no lee tu `.bashrc`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El servidor estuvo apagado a la hora del respaldo, y su timer tiene `Persistent=true`. ¿Qué pasa al encenderlo?",
+              "explain": "systemd guarda en el disco cuándo corrió por última vez. Si al activarse el timer ve que se perdió una vez, corre el servicio enseguida, una sola vez.",
+              "options": [
+                "El respaldo corre apenas se activa el timer",
+                "Se salta ese respaldo y espera al de la noche siguiente",
+                "Corre una vez por cada noche que estuvo apagado",
+                "systemd no arranca hasta que termine"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasa sin `Persistent=true`.",
+                "2": "Corre una sola vez, por todo lo que se perdió.",
+                "3": "El respaldo es un servicio más: el arranque no lo espera."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la línea de crontab que corre `/srv/bin/revisar-disco.sh` cada 15 minutos, a toda hora y todos los días.",
+              "explain": "`*/15` en el campo de los minutos es «cada 15»: a las :00, :15, :30 y :45. Los otros cuatro, con `*`, valen para cualquier hora y cualquier día.",
+              "answers": [
+                "*/15 * * * * /srv/bin/revisar-disco.sh",
+                "0,15,30,45 * * * * /srv/bin/revisar-disco.sh",
+                "00,15,30,45 * * * * /srv/bin/revisar-disco.sh",
+                "0-59/15 * * * * /srv/bin/revisar-disco.sh"
+              ],
+              "placeholder": "Escribe la línea"
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el `.timer` para que corra los lunes a las 6:00.",
+              "explain": "El día de la semana va adelante, en inglés: `Mon 06:00` es lo mismo que `Mon *-*-* 06:00:00`. Con `systemd-analyze calendar 'Mon 06:00'` ves cuándo le toca.",
+              "code": "OnCalendar=___",
+              "answers": [
+                "Mon 06:00",
+                "Mon *-*-* 06:00",
+                "Mon 6:00",
+                "Mon *-*-* 6:00",
+                "Mon 06:00:00",
+                "Mon *-*-* 06:00:00",
+                "Mon 6:00:00",
+                "Mon *-*-* 6:00:00",
+                "Monday 06:00",
+                "Monday *-*-* 06:00",
+                "Monday 6:00",
+                "Monday *-*-* 6:00",
+                "Monday 06:00:00",
+                "Monday *-*-* 06:00:00",
+                "Monday 6:00:00",
+                "Monday *-*-* 6:00:00"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que muestra cuándo le toca la próxima vez a `limpiar.timer`, y a ningún otro timer.",
+              "explain": "`systemctl list-timers` muestra la próxima vez (`NEXT`) y la última (`LAST`) de cada timer; con un nombre, muestra solo ese.",
+              "answers": [
+                "systemctl list-timers limpiar.timer",
+                "systemctl list-timers --all limpiar.timer",
+                "systemctl list-timers limpiar.timer --all",
+                "sudo systemctl list-timers limpiar.timer",
+                "sudo systemctl list-timers --all limpiar.timer",
+                "sudo systemctl list-timers limpiar.timer --all"
+              ],
+              "placeholder": "Escribe el comando"
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la primera línea del crontab para que sus tareas encuentren los programas de `/usr/local/bin`.",
+              "explain": "`PATH` es la lista de carpetas donde se buscan los programas. Definida al principio del crontab, vale para todas las tareas de abajo.",
+              "code": "___=/usr/local/bin:/usr/bin:/bin",
+              "answers": [
+                "PATH"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el `.timer` para que la tarea corra 10 minutos después de cada encendido.",
+              "explain": "`OnBootSec=` cuenta desde que arrancó el equipo. `OnUnitActiveSec=` contaría desde la última vez que corrió el servicio, y `OnCalendar=` pide una fecha.",
+              "code": "___=10min",
+              "answers": [
+                "OnBootSec",
+                "OnStartupSec"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "choice",
+              "prompt": "`limpiar.timer` no tiene `Unit=`. ¿Qué activa cuando le toca?",
+              "explain": "Sin `Unit=`, un timer activa el servicio que se llama como él, con `.service` en vez de `.timer`: `limpiar.service`.",
+              "options": [
+                "limpiar.service, el de su mismo nombre",
+                "Ninguno: sin Unit= no hay nada que correr",
+                "Todos los .service de la misma carpeta",
+                "El último .service que se instaló"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`Unit=` es para elegir otro: sin él, vale el del mismo nombre.",
+                "2": "Un timer activa una sola unidad.",
+                "3": "No importa cuándo se instaló: manda el nombre."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este crontab tiene que respaldar a las 2:00 todos los días, mandar el informe a las 7:30 de lunes a viernes y limpiar los domingos a las 18:00. ¿Qué línea no corre a su hora?",
+              "explain": "`18 0` es minuto 18 y hora 0: corre a las 0:18. Para las 18:00 va `0 18 * * 0`: el minuto siempre va primero.",
+              "code": [
+                "MAILTO=ops@ejemplo.com",
+                "0 2 * * * /srv/bin/respaldo.sh",
+                "30 7 * * 1-5 /srv/bin/informe.sh",
+                "18 0 * * 0 /srv/bin/limpiar.sh"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Solo dice a quién le manda cron lo que impriman las tareas.",
+                "1": "Minuto 0, hora 2 y cualquier día: las 2:00 de cada día."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "La tarea de `cerrar-caja.sh` tiene que correr a las 21:05 de lunes a sábado, pero corre a las 5:21. Las demás líneas no cambian. Arregla la línea.",
+              "explain": "El minuto va primero y la hora después: `5 21`. El `1-6` del final, de lunes a sábado, ya estaba bien.",
+              "code": [
+                "SHELL=/bin/sh",
+                "21 5 * * 1-6 /srv/bin/cerrar-caja.sh",
+                "0 6 * * * /srv/bin/abrir-caja.sh"
+              ],
+              "answer": 1,
+              "answers": [
+                "5 21 * * 1-6 /srv/bin/cerrar-caja.sh",
+                "05 21 * * 1-6 /srv/bin/cerrar-caja.sh",
+                "5 21 * * 1,2,3,4,5,6 /srv/bin/cerrar-caja.sh",
+                "05 21 * * 1,2,3,4,5,6 /srv/bin/cerrar-caja.sh",
+                "5 21 * * mon-sat /srv/bin/cerrar-caja.sh",
+                "05 21 * * mon-sat /srv/bin/cerrar-caja.sh",
+                "5 21 * * Mon-Sat /srv/bin/cerrar-caja.sh",
+                "05 21 * * Mon-Sat /srv/bin/cerrar-caja.sh",
+                "5 21 * * MON-SAT /srv/bin/cerrar-caja.sh",
+                "05 21 * * MON-SAT /srv/bin/cerrar-caja.sh"
+              ],
+              "lineFeedback": {
+                "0": "Solo elige la shell que corre los comandos."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El reactor se enfría con un respaldo nuevo cada mañana, con la fecha en el nombre y sin pisar el de ayer. ¿Qué va en el hueco de la línea del crontab?",
+              "explain": "cron convierte cada `%` en un salto de línea antes de que la shell vea el comando, también entre comillas. Con `\\%`, `date` recibe `+%F` y el nombre lleva el día: `datos-2027-01-02.tgz`.",
+              "scene": "reactor",
+              "code": "0 6 * * * tar czf /srv/respaldo/datos-$(date ___).tgz /srv/datos",
+              "options": [
+                "+\\%F",
+                "+%F",
+                "'+%F'",
+                "+\\%Y"
+              ],
+              "answer": 0,
+              "outputs": [
+                "date recibe +%F: datos-2027-01-02.tgz, uno por día",
+                "cron corta en %: sh: Syntax error: end of file unexpected",
+                "cron corta en % igual: sh: Unterminated quoted string",
+                "%Y es solo el año: cada día pisa datos-2027.tgz"
+              ],
+              "feedback": {
+                "1": "Para cron, el `%` corta el comando ahí: `sh` recibe `$(date +` sin cerrar.",
+                "2": "Las comillas son de la shell, y cron lee la línea antes: corta en el `%` igual.",
+                "3": "`%Y` es solo el año: todos los días del año escriben el mismo archivo."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-discos-y-tareas",
+          "title": "Jefe: Discos, búsquedas y tareas",
+          "lesson": "### Un servidor de punta a punta\n\nUna noche de quien administra un servidor chico junta todo el mundo: una carpeta llena de temporales, un disco nuevo que tiene que quedar montado y un respaldo que corre solo.\n\n- **Buscar**: `find` elige por nombre, tipo, tamaño o fecha, y actúa con `-exec` o `-delete`. El patrón va entre comillas.\n- **Discos**: se identifican, se montan y se anotan en `/etc/fstab` por su UUID.\n- **Espacio**: `df` y `du` miden cosas distintas, y no siempre coinciden.\n- **Tareas**: cron lee cinco campos, del minuto al día de la semana, con un entorno mínimo; systemd usa un `.timer` junto a su `.service`.\n\n> Cada paso que cambia el sistema se prueba antes de dejarlo solo.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "df -h /srv",
+                "out": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sdb1        20G   19G  515M  98% /srv",
+                "say": "`df` pregunta al sistema de archivos: `/srv` está casi lleno."
+              },
+              {
+                "cmd": "find /srv/cache -name '*.tmp' -mtime +30",
+                "out": "/srv/cache/a1.tmp\n/srv/cache/b7.tmp",
+                "say": "`find`, con el patrón entre comillas, lista los temporales viejos."
+              },
+              {
+                "cmd": "find /srv/cache -name '*.tmp' -mtime +30 -delete",
+                "say": "Con la lista vista, `-delete` al final los borra."
+              },
+              {
+                "cmd": "crontab -l",
+                "out": "0 3 * * * /srv/bin/limpiar-cache.sh",
+                "say": "Y cron lo repite solo, cada día a las 3:00."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Vas a correr `find /srv -name '*.tmp' -mtime +30 -delete`. ¿Qué conviene hacer antes?",
+              "explain": "El mismo `find` sin `-delete` imprime justo lo que se borraría: si la lista trae algo que no esperabas, lo ves antes de perderlo.",
+              "options": [
+                "Correrlo primero sin -delete",
+                "Cambiar -delete por -exec rm {} +, que pregunta antes de borrar",
+                "Poner -delete al principio, para que se note",
+                "Correrlo como root"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`rm` tampoco pregunta: borra igual.",
+                "2": "Al principio, `-delete` borra todo lo que recorre, antes de mirar el nombre o la fecha.",
+                "3": "`root` borra lo mismo, y tampoco ves qué se va."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un disco nuevo aparece en `lsblk` como `sdb1`, sin carpeta. ¿Qué comando te da su UUID para `/etc/fstab`?",
+              "explain": "`blkid /dev/sdb1` imprime el UUID y el tipo de la partición, montada o no.",
+              "options": [
+                "sudo blkid /dev/sdb1",
+                "sudo df -h /dev/sdb1",
+                "sudo mount -a",
+                "sudo du -sh /dev/sdb1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`df` habla de sistemas montados, y da espacio, no el UUID.",
+                "2": "Ese monta lo que ya está en fstab: todavía no tienes la línea.",
+                "3": "`du` suma lo que pesan archivos: no lee la partición."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué comando muestra cuándo le toca la próxima vez a cada timer de systemd?",
+              "explain": "`systemctl list-timers` lista los timers activos con la próxima vez (`NEXT`) y la última (`LAST`) que corrieron.",
+              "options": [
+                "systemctl list-timers",
+                "crontab -l",
+                "journalctl -u",
+                "systemctl daemon-reload"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa es la lista de cron, no la de systemd.",
+                "2": "`journalctl` muestra lo que ya pasó, no lo que viene.",
+                "3": "Ese relee los archivos de las unidades; no lista nada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Borraste un registro de 18 GB que nginx tenía abierto, y `df -h` sigue mostrando el disco lleno. ¿Qué libera el espacio?",
+              "explain": "El espacio de un archivo borrado se libera cuando el último proceso que lo tiene abierto lo cierra. Al reiniciar nginx, cierra el registro y `df` baja.",
+              "options": [
+                "Reiniciar nginx, para que cierre el archivo",
+                "Correr du -sh en la carpeta del registro",
+                "Vaciar la papelera del servidor",
+                "Esperar a que df se actualice, en unos minutos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`du` solo mide: no libera nada, y ya no ve el archivo.",
+                "2": "`rm` no usa papelera: el nombre ya no está, lo que sigue es el archivo abierto.",
+                "3": "`df` ya está al día: el espacio sigue ocupado de verdad."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que busca en `/var` los archivos de más de 1 GiB.",
+              "explain": "`G` son gibibytes: `-size +1G` toma lo que pasa de 1 GiB. `find` redondea hacia arriba, así que un archivo de 1,5 GiB cuenta como 2.",
+              "answers": [
+                "find /var -size +1G",
+                "find /var -size +1G -type f",
+                "find /var -type f -size +1G",
+                "find /var/ -size +1G",
+                "find /var/ -size +1G -type f",
+                "find /var/ -type f -size +1G"
+              ],
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la línea de crontab que corre `/srv/bin/rotar.sh` los domingos a las 4:00.",
+              "explain": "Minuto 0, hora 4, cualquier día del mes y cualquier mes, y el domingo en el último campo: `0`, `7` o `sun`.",
+              "answers": [
+                "0 4 * * 0 /srv/bin/rotar.sh",
+                "0 4 * * 7 /srv/bin/rotar.sh",
+                "0 4 * * sun /srv/bin/rotar.sh",
+                "0 04 * * 0 /srv/bin/rotar.sh",
+                "0 04 * * 7 /srv/bin/rotar.sh",
+                "0 04 * * sun /srv/bin/rotar.sh",
+                "00 4 * * 0 /srv/bin/rotar.sh",
+                "00 4 * * 7 /srv/bin/rotar.sh",
+                "00 4 * * sun /srv/bin/rotar.sh",
+                "00 04 * * 0 /srv/bin/rotar.sh",
+                "00 04 * * 7 /srv/bin/rotar.sh",
+                "00 04 * * sun /srv/bin/rotar.sh"
+              ],
+              "placeholder": "Escribe la línea"
+            },
+            {
+              "kind": "input",
+              "prompt": "Editaste `/etc/fstab`. Escribe el comando que monta todo lo que dice y todavía no está montado, como administrador.",
+              "explain": "`mount -a` recorre `/etc/fstab` y monta cada línea que falta. Si una está mal, lo dice ahora y no al reiniciar.",
+              "answers": [
+                "sudo mount -a",
+                "sudo mount --all"
+              ],
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
+            },
+            {
+              "kind": "order",
+              "prompt": "El disco de `/var` se llenó. Ordena: ver qué disco está lleno, listar los registros de más de 100 MiB y comprimirlos.",
+              "explain": "`df -h` dice qué se llenó; `find` con `-size` muestra los culpables, y el mismo `find` con `-exec gzip {} +` los comprime.",
+              "lines": [
+                "df -h",
+                "find /var/log -size +100M",
+                "find /var/log -size +100M -exec gzip {} +"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este script corre en `/home/luis`, donde hay un `ventas.csv` y todavía no existe `informes`; eso no cambia. Tiene que guardar en `informes/lista.txt` todos los `.csv` de `/srv/datos`, pero lista menos. ¿Qué línea lo causa?",
+              "explain": "Sin comillas, la shell cambia `*.csv` por `ventas.csv` antes de llamar a `find`, que busca solo archivos con ese nombre. Con `'*.csv'` el patrón le llega entero.",
+              "code": [
+                "mkdir -p informes",
+                "find /srv/datos -name *.csv > informes/lista.txt",
+                "wc -l informes/lista.txt"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Solo crea la carpeta donde va la lista."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que borrar, con la acción propia de `find`, todos los `.tmp` de `/srv/cache`, pero corre en `/home/ana`, donde hay un `sesion.tmp`, y solo borra los que se llaman así. La carpeta y los `echo` no cambian. Arregla la línea.",
+              "explain": "Con comillas, `*.tmp` le llega a `find` como patrón y calza con todos los `.tmp` de `/srv/cache`, haya lo que haya en `/home/ana`.",
+              "code": [
+                "echo 'Limpiando...'",
+                "find /srv/cache -name *.tmp -delete",
+                "echo 'Listo.'"
+              ],
+              "answer": 1,
+              "answers": [
+                "find /srv/cache -name '*.tmp' -delete",
+                "find /srv/cache -type f -name '*.tmp' -delete",
+                "find /srv/cache -name '*.tmp' -type f -delete",
+                "find /srv/cache -name \"*.tmp\" -delete",
+                "find /srv/cache -type f -name \"*.tmp\" -delete",
+                "find /srv/cache -name \"*.tmp\" -type f -delete",
+                "find /srv/cache -name \\*.tmp -delete",
+                "find /srv/cache -type f -name \\*.tmp -delete",
+                "find /srv/cache -name \\*.tmp -type f -delete"
+              ],
+              "lineFeedback": {
+                "0": "Solo imprime un aviso."
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
