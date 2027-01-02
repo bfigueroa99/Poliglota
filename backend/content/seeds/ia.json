@@ -3754,7 +3754,7 @@
         {
           "id": "el-bucle-del-agente",
           "title": "El bucle del agente",
-          "lesson": "Un **agente** es un modelo que trabaja en un bucle: recibe un objetivo, decide usar una herramienta, mira el resultado y decide el paso siguiente, hasta terminar.\n\nEl modelo no ejecuta nada por sí mismo: **pide** una herramienta con ciertos argumentos, tu programa la ejecuta y le devuelve el resultado.\n\n```text\nObjetivo: ¿cuántos tests fallan en el proyecto y por qué?\nModelo -> pide run_command(\"pytest -q\")\nApp    -> ejecuta y devuelve \"2 failed, 40 passed\"\nModelo -> pide read_file(\"tests/test_cart.py\")\nApp    -> devuelve el archivo\nModelo -> \"Fallan 2 tests del carrito porque...\"\n```\n\nTodo bucle necesita **condiciones de parada**:\n\n- el modelo responde sin pedir más herramientas (terminó);\n- se llegó a un máximo de pasos, de tiempo o de costo;\n- hace falta una persona para seguir.\n\nY las acciones que cambian algo afuera (borrar, enviar, pagar, publicar) deberían pasar por **aprobación humana**: el agente propone y una persona confirma.\n\n> Leer es barato y reversible; escribir no siempre. Da permiso libre para lo primero y pide confirmación para lo segundo.",
+          "lesson": "Un **agente** es un modelo que trabaja en un bucle: recibe un objetivo, decide usar una herramienta, mira el resultado y decide el paso siguiente, hasta terminar.\n\nEl modelo no ejecuta nada por sí mismo: **pide** una herramienta con ciertos argumentos, tu programa la ejecuta y le devuelve el resultado. Si el resultado no vuelve en los mensajes, el modelo no lo recibe: en la vuelta siguiente pide lo mismo, hasta el tope de pasos.\n\n```text\nObjetivo: ¿cuántos tests fallan en el proyecto y por qué?\nModelo -> pide run_command(\"pytest -q\")\nApp    -> ejecuta y devuelve \"2 failed, 40 passed\"\nModelo -> pide read_file(\"tests/test_cart.py\")\nApp    -> devuelve el archivo\nModelo -> \"Fallan 2 tests del carrito porque...\"\n```\n\nTodo bucle necesita **condiciones de parada**:\n\n- el modelo responde sin pedir más herramientas (terminó);\n- se llegó a un máximo de pasos, de tiempo o de costo;\n- hace falta una persona para seguir.\n\nY las acciones que cambian algo afuera (borrar, enviar, pagar, publicar) deberían pasar por **aprobación humana**: el agente propone y una persona confirma.\n\n> Leer es barato y reversible; escribir no siempre. Da permiso libre para lo primero y pide confirmación para lo segundo.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -4023,25 +4023,6 @@
               ]
             },
             {
-              "kind": "bug",
-              "prompt": "Este bucle ejecuta las herramientas, pero el modelo nunca llega a ver lo que devolvieron. ¿Qué línea tiene el error?",
-              "explain": "Solo se agrega el pedido del modelo, no el `result`. En la vuelta siguiente el modelo pide lo mismo otra vez, sin saber qué obtuvo. Debe agregarse también el resultado: `messages += [reply, result]`.",
-              "code": [
-                "for step in range(MAX_STEPS):",
-                "    reply = model(messages, tools)",
-                "    if not reply.wants_tool:",
-                "        break",
-                "    result = run_tool(reply.tool, reply.args)",
-                "    messages.append(reply)",
-                "print(reply.text)"
-              ],
-              "answer": 5,
-              "lineFeedback": {
-                "3": "Salir cuando el modelo no pide herramientas es lo correcto.",
-                "4": "Ejecutar la herramienta es correcto: el problema es qué se guarda después."
-              }
-            },
-            {
               "kind": "choice",
               "prompt": "En cada paso del bucle se vuelve a enviar toda la conversación al modelo. ¿Qué pasa con el costo de cada paso a medida que el agente avanza?",
               "explain": "Como la ventana de contexto se llena con cada pedido y resultado, los pasos finales cuestan más que los iniciales. Por eso conviene un tope de pasos o de costo, y resultados de herramientas concisos.",
@@ -4056,6 +4037,32 @@
                 "0": "El modelo no guarda memoria entre llamadas: recibe de nuevo todo el texto, y cuanto más largo, más cuesta.",
                 "2": "Cada llamada procesa más texto que la anterior: el costo no es fijo.",
                 "3": "Lo que gasta es el procesamiento del texto por el modelo, no la herramienta."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El reactor se enfría con el número que lee `leer_sensor`: 80. El modelo de mentira pide esa herramienta hasta que le llega su resultado. ¿Qué va en el hueco?",
+              "explain": "El modelo solo conoce lo que va en `mensajes`. El resultado de la herramienta tiene que volver ahí, como un mensaje nuevo: en la vuelta siguiente, el modelo lo recibe y responde con él. Si solo se guarda el pedido, o se imprime el número, el modelo pide lo mismo en las 4 vueltas y `respuesta[\"texto\"]` queda en `None`. Y un número suelto no es un mensaje: `modelo` lo lee como un diccionario y falla.",
+              "hint": "¿Qué tiene que recibir el modelo en la vuelta siguiente para dejar de pedir la herramienta?",
+              "scene": "reactor",
+              "code": "def modelo(mensajes):\n    # De mentira: pide la herramienta hasta que le llega su resultado.\n    resultados = [m[\"texto\"] for m in mensajes if m[\"de\"] == \"herramienta\"]\n    if resultados:\n        return {\"pide\": None, \"texto\": resultados[-1]}\n    return {\"pide\": \"leer_sensor\", \"texto\": None}\n\n\ndef leer_sensor():\n    return 80\n\n\nmensajes = [{\"de\": \"usuario\", \"texto\": \"¿Cuánto hay que enfriar?\"}]\nfor paso in range(4):\n    respuesta = modelo(mensajes)\n    if respuesta[\"pide\"] is None:\n        break\n    resultado = leer_sensor()\n    ___\nreactor.enfriar(respuesta[\"texto\"])",
+              "options": [
+                "mensajes.append({\"de\": \"modelo\", \"texto\": respuesta[\"pide\"]})",
+                "print(resultado)",
+                "mensajes.append({\"de\": \"herramienta\", \"texto\": resultado})",
+                "mensajes.append(resultado)"
+              ],
+              "answer": 2,
+              "outputs": [
+                "respuesta[\"texto\"] = None → enfriar(None): el modelo no recibe el 80 y pide la herramienta en las 4 vueltas",
+                "imprime 80, pero respuesta[\"texto\"] = None → enfriar(None): el 80 sale en la pantalla, no en los mensajes",
+                "respuesta[\"texto\"] = 80 → enfriar(80): el reactor baja a tiempo",
+                "un número suelto en mensajes → TypeError: 'int' object is not subscriptable"
+              ],
+              "feedback": {
+                "0": "Se guarda el pedido, pero no el resultado: el modelo no recibe el 80 y vuelve a pedir la herramienta en cada vuelta.",
+                "1": "`print` muestra el 80 en la pantalla, pero `mensajes` no cambia: el modelo no lo recibe.",
+                "3": "`modelo` espera diccionarios con `de` y `texto`: un número suelto en `mensajes` no se puede leer así, y lanza `TypeError`."
               }
             }
           ]
@@ -5610,7 +5617,7 @@
         {
           "id": "costos-y-evaluaciones",
           "title": "Costos, caché y evaluaciones",
-          "lesson": "### Tokens y costo\n\nCada respuesta trae `usage`, con los tokens de **entrada** (todo lo que enviaste: system, historial, herramientas, documentos) y los de **salida** (lo que generó el modelo):\n\n```python\nprint(response.usage.input_tokens, response.usage.output_tokens)\n```\n\nSe cobra por token, y la salida suele costar varias veces más que la entrada. Los precios cambian: consúltalos en la página del proveedor. En un agente, el historial crece en cada paso y se reenvía entero, así que la entrada se acumula rápido.\n\n### Caché de prompts\n\nSi muchas llamadas empiezan igual (un system largo, un manual), la **caché de prompts** reutiliza ese comienzo, y leerlo de la caché cuesta una fracción del precio normal. Funciona por coincidencia exacta del prefijo: lo fijo va primero y lo que cambia, al final.\n\n### Evaluaciones\n\nPara saber si un cambio de prompt o de modelo mejora algo, arma un **conjunto de pruebas**: casos reales con lo que esperas de cada uno. Califica con código cuando hay una respuesta exacta (¿la etiqueta coincide?, ¿el JSON es válido?), con otro modelo y una rúbrica cuando no la hay, y revisa una muestra a mano.\n\n> Veinte casos reales valen más que \"lo probé un par de veces y anduvo\".",
+          "lesson": "### Tokens y costo\n\nCada respuesta trae `usage`, con los tokens de **entrada** (todo lo que enviaste: system, historial, herramientas, documentos) y los de **salida** (lo que generó el modelo):\n\n```python\nprint(response.usage.input_tokens, response.usage.output_tokens)\n```\n\nSe cobra por token, y la salida suele costar varias veces más que la entrada. Los precios cambian: consúltalos en la página del proveedor. En un agente, el historial crece en cada paso y se reenvía entero, así que la entrada se acumula rápido. Sumar solo lo que agrega cada paso da menos de lo que se cobra.\n\n### Caché de prompts\n\nSi muchas llamadas empiezan igual (un system largo, un manual), la **caché de prompts** reutiliza ese comienzo, y leerlo de la caché cuesta una fracción del precio normal. Funciona por coincidencia exacta del prefijo: lo fijo va primero y lo que cambia, al final.\n\n### Evaluaciones\n\nPara saber si un cambio de prompt o de modelo mejora algo, arma un **conjunto de pruebas**: casos reales con lo que esperas de cada uno. Califica con código cuando hay una respuesta exacta (¿la etiqueta coincide?, ¿el JSON es válido?), con otro modelo y una rúbrica cuando no la hay, y revisa una muestra a mano.\n\n> Veinte casos reales valen más que \"lo probé un par de veces y anduvo\".",
           "demo": {
             "kind": "table",
             "syntax": "python",
@@ -5944,23 +5951,6 @@
               ]
             },
             {
-              "kind": "bug",
-              "prompt": "Sumas los tokens de varias respuestas para saber cuánto gastaste, pero el total de entrada sale mal. ¿Qué línea tiene el error?",
-              "explain": "La entrada se cuenta con `usage.input_tokens`; `output_tokens` es lo que generó el modelo. Con esa línea el total de entrada suma tokens de salida, y como la salida se cobra distinto, el costo calculado queda mal.",
-              "code": [
-                "total_in = 0",
-                "total_out = 0",
-                "for r in respuestas:",
-                "    total_in += r.usage.output_tokens",
-                "    total_out += r.usage.output_tokens"
-              ],
-              "answer": 3,
-              "lineFeedback": {
-                "2": "Recorrer las respuestas está bien: hay que sumar el uso de cada una.",
-                "4": "Esta línea sí suma los tokens de salida, con `output_tokens`."
-              }
-            },
-            {
               "kind": "choice",
               "prompt": "Cambias un prompt y acierta 9 de tus 10 casos de prueba; el anterior acertaba 8. ¿Qué conclusión es razonable?",
               "explain": "Con solo 10 casos, un acierto más o menos puede ser casualidad o un caso raro. Conviene ampliar el conjunto con más casos reales y mirar también qué casos cambiaron, no solo el total, antes de decidir.",
@@ -5975,6 +5965,29 @@
                 "1": "Un caso de diferencia sobre 10 es muy poco para estar seguro: podría cambiar con otro caso.",
                 "2": "No son idénticos, pero la diferencia es demasiado pequeña para sacar conclusiones firmes.",
                 "3": "Las pruebas sí sirven: solo que con tan pocos casos hay que usarlas con cautela y ampliarlas."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "La escotilla se abre con los tokens de entrada que cobró la API en las tres llamadas del agente, sin caché de prompts. Cada llamada reenvía el historial entero. ¿Qué va en el hueco?",
+              "explain": "Cada llamada manda el historial completo, y todo se cobra como entrada. La primera llamada lleva 120 tokens, la segunda 200 y la tercera 250: suman 570. Sumar solo lo nuevo de cada paso da 250, lo que costaría si la API guardara lo anterior. Y `historial + nuevos` cuenta dos veces lo nuevo, porque `historial` ya lo incluye.",
+              "hint": "¿Cuántos tokens lleva la tercera llamada: solo los 50 nuevos, o también todo lo anterior?",
+              "scene": "compactadora",
+              "code": "# Los tokens que cada paso suma al historial.\nnuevos_por_paso = [120, 80, 50]\n\nhistorial = 0\ncobrados = 0\nfor nuevos in nuevos_por_paso:\n    historial += nuevos\n    cobrados += ___\nescotilla.abrir(cobrados)",
+              "options": [
+                "nuevos",
+                "historial",
+                "historial + nuevos"
+              ],
+              "answer": 1,
+              "outputs": [
+                "cobrados = 250 → abrir(250): cuenta cada token una sola vez, como si la API guardara lo anterior",
+                "cobrados = 570 → abrir(570): la escotilla se abre",
+                "cobrados = 820 → abrir(820): lo nuevo de cada paso se cuenta dos veces"
+              ],
+              "feedback": {
+                "0": "Cada llamada reenvía todo el historial, y todo se cobra: la tercera lleva 250 tokens, no 50.",
+                "2": "`historial` ya incluye lo nuevo de ese paso: sumarle `nuevos` lo cuenta dos veces."
               }
             }
           ]
@@ -7640,7 +7653,7 @@
         {
           "id": "embeddings",
           "title": "Embeddings: textos como números",
-          "lesson": "### Un texto, una lista de números\n\nUn **modelo de embeddings** convierte un texto en un **vector**: una lista de números de largo fijo (de cientos a miles). No escribe una respuesta: solo da esa lista. Está entrenado para que los textos de **significado parecido** queden **cerca**, aunque no compartan ni una palabra.\n\n```python\nperro   = [0.9, 0.2]\ngato    = [0.8, 0.3]\nfactura = [0.1, 0.9]\n```\n\nCon dos números se pueden dibujar como puntos: `perro` y `gato` quedan juntos, y `factura`, lejos. Los vectores de verdad tienen muchas más dimensiones, pero la idea es la misma.\n\n### Medir el parecido\n\nLa medida más usada es la **similitud del coseno**: compara la **dirección** de dos vectores, no su largo. Vale 1 si apuntan igual, 0 si son perpendiculares y -1 si apuntan al revés.\n\n```python\ndef coseno(a, b):\n    punto = sum(x * y for x, y in zip(a, b))\n    return punto / (norma(a) * norma(b))\n```\n\n`punto` es el **producto punto** (multiplica par a par y suma) y `norma(v)` es el largo del vector: la raíz de la suma de sus cuadrados.\n\n> Compara solo vectores del mismo modelo: dos modelos ordenan el espacio cada uno a su manera.",
+          "lesson": "### Un texto, una lista de números\n\nUn **modelo de embeddings** convierte un texto en un **vector**: una lista de números de largo fijo (de cientos a miles). No escribe una respuesta: solo da esa lista. Está entrenado para que los textos de **significado parecido** queden **cerca**, aunque no compartan ni una palabra.\n\n```python\nperro   = [0.9, 0.2]\ngato    = [0.8, 0.3]\nfactura = [0.1, 0.9]\n```\n\nCon dos números se pueden dibujar como puntos: `perro` y `gato` quedan juntos, y `factura`, lejos. Los vectores de verdad tienen muchas más dimensiones, pero la idea es la misma.\n\n### Medir el parecido\n\nLa medida más usada es la **similitud del coseno**: compara la **dirección** de dos vectores, no su largo. Vale 1 si apuntan igual, 0 si son perpendiculares y -1 si apuntan al revés.\n\n```python\ndef coseno(a, b):\n    punto = sum(x * y for x, y in zip(a, b))\n    return punto / (norma(a) * norma(b))\n```\n\n`punto` es el **producto punto** (multiplica par a par y suma) y `norma(v)` es el largo del vector: la raíz de la suma de sus cuadrados. Sin dividir por las normas, el producto punto crece con el largo: un vector largo puede ganar aunque apunte hacia otro lado.\n\n> Compara solo vectores del mismo modelo: dos modelos ordenan el espacio cada uno a su manera.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -7940,19 +7953,30 @@
               }
             },
             {
-              "kind": "input",
-              "prompt": "Si dos vectores ya tienen largo 1 (están normalizados), su similitud del coseno es igual a una operación más simple. ¿Cuál?",
-              "explain": "Con los dos largos iguales a 1, la división es por 1 × 1 y queda solo el producto punto. Por eso muchos sistemas guardan los vectores normalizados: compararlos es multiplicar y sumar.",
-              "hint": "Mira el denominador de `coseno` cuando los dos largos valen 1.",
-              "answers": [
-                "producto punto",
-                "el producto punto",
-                "su producto punto",
-                "producto escalar",
-                "el producto escalar",
-                "producto interno",
-                "el producto interno"
-              ]
+              "kind": "trap",
+              "prompt": "El teletransportador salta a la baliza que más se parece a la pregunta por su dirección, como mide la similitud del coseno: la de 7 m. La de 42 m tiene un vector más largo. ¿Qué va en el hueco?",
+              "explain": "La similitud del coseno divide el producto punto por el largo de los dos vectores. La pregunta ya mide 1, así que basta con dividir por `norma(v)`: la baliza de 7 m da 0.99 y la de 42 m, 0.8. Sin dividir, el producto punto crece con el largo, y la de 42 m gana con 4 contra 0.9. Dividir solo por `norma(pregunta)` divide todo por el mismo número: el orden no cambia. Y `norma(v)` mide solo el largo, sin mirar la dirección.",
+              "hint": "¿Cuál de las opciones deja de premiar a un vector solo por ser largo?",
+              "scene": "teletransporte",
+              "code": "import math\n\n\ndef norma(v):\n    return math.sqrt(sum(x * x for x in v))\n\n\ndef punto(a, b):\n    return sum(x * y for x, y in zip(a, b))\n\n\npregunta = [1, 0]  # ya tiene largo 1\nbalizas = {7: [0.9, 0.1], 42: [4, 3]}\n\n\ndef parecido(v):\n    return ___\n\n\nmejor = max(balizas, key=lambda b: parecido(balizas[b]))\nteletransportar(mejor)",
+              "options": [
+                "punto(pregunta, v)",
+                "punto(pregunta, v) / norma(pregunta)",
+                "punto(pregunta, v) / norma(v)",
+                "norma(v)"
+              ],
+              "answer": 2,
+              "outputs": [
+                "mejor = 42 → salto a la baliza de 42 m: con el producto punto solo, gana el vector más largo",
+                "mejor = 42 → salto a la baliza de 42 m: dividir todo por el mismo número no cambia el orden",
+                "mejor = 7 → salto a la baliza de 7 m",
+                "mejor = 42 → salto a la baliza de 42 m: gana el vector más largo, apunte hacia donde apunte"
+              ],
+              "feedback": {
+                "0": "El producto punto crece con el largo del vector: la de 42 m da 4 y la de 7 m da 0.9, aunque la de 7 m apunta casi igual que la pregunta.",
+                "1": "`norma(pregunta)` es la misma para las dos balizas: dividir por ella no cambia cuál gana.",
+                "3": "`norma(v)` mide solo el largo del vector, sin mirar hacia dónde apunta."
+              }
             }
           ]
         },

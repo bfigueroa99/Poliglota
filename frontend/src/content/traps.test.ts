@@ -14,7 +14,15 @@ const order: string[] = JSON.parse(readFileSync(join(SEEDS, 'order.json'), 'utf8
 const read = (id: string): Track => JSON.parse(readFileSync(join(SEEDS, `${id}.json`), 'utf8'));
 
 /** Las pistas cuyas trampas corren con nada más que el lenguaje, y en cuál. */
-const RUNNERS: Record<string, Lang> = { javascript: 'javascript', nodejs: 'javascript', typescript: 'typescript', python: 'python' };
+const RUNNERS: Record<string, Lang> = {
+  javascript: 'javascript',
+  nodejs: 'javascript',
+  typescript: 'typescript',
+  python: 'python',
+  // Sin la API (#541): el modelo y la herramienta son de mentira, escritos en el mismo fragmento.
+  ia: 'python',
+  'ingenieria-de-agentes': 'python',
+};
 
 /** Las pistas de JavaScript, TypeScript o Python cuyas trampas no corren aquí, y por qué. */
 const UNCHECKED: Record<string, string> = {
@@ -69,6 +77,16 @@ const FIXTURES: Record<string, TrapFixture> = {
   'python/python-idiomatico/context-managers': { goal: ["escotilla.abrir('PEUCO-7')"] },
   // «guarda el largo del puente, 12 m, … lo lee para extenderlo»
   'python/archivos-tipos-y-pruebas/archivos-y-json': { goal: ['puente.extender(12)'] },
+  // «El reactor se enfría con el número que lee `leer_sensor`: 80»
+  'ia/agentes-y-herramientas/el-bucle-del-agente': { goal: ['reactor.enfriar(80)'] },
+  // «salta a la baliza que más se parece a la pregunta por su dirección … la de 7 m»
+  'ia/buscar-en-tus-documentos/embeddings': { goal: ['teletransportar(7)'] },
+  // «los tokens de entrada que cobró la API en las tres llamadas»: 120 + 200 + 250
+  'ia/construir-con-la-api/costos-y-evaluaciones': { goal: ['escotilla.abrir(570)'] },
+  // «con el código más nuevo, y solo si el encargo sigue en el contexto»
+  'ingenieria-de-agentes/contexto/tareas-largas': { goal: ["escotilla.abrir('4444')"] },
+  // «Peuco puede leer el de la compuerta interior»
+  'ingenieria-de-agentes/rag-y-arnes/rag-agentico': { goal: ["esclusa.abrir('interior')"] },
 };
 
 interface Found {

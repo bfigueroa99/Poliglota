@@ -278,7 +278,9 @@ que es el nombre de cada lenguaje o herramienta) y se ve si el jugador la pide; 
     lo que haría el código equivocado.
   - Opciones que **compilan y corren**: si una no compila, nada se ejecuta y la escena no tendría qué mostrar.
   - Cada `outputs` se comprueba corriendo el código en el lenguaje de verdad antes de publicarlo. En JavaScript,
-    TypeScript y Python (las pistas `javascript`, `nodejs`, `typescript` y `python`) parte lo hace la puerta:
+    TypeScript y Python (las pistas `javascript`, `nodejs`, `typescript` y `python`, más `ia` e
+    `ingenieria-de-agentes`, cuyas trampas no llaman a ninguna API: el modelo y sus herramientas son de mentira, escritos en
+    el mismo fragmento) parte lo hace la puerta:
     `frontend/src/content/traps.test.ts` corre cada opción con el corredor de los programas del jugador (Sucrase y el
     revisor de tipos para TypeScript, Pyodide para Python, sin red), con los objetos de la escena (`reactor`,
     `teletransportar`) como grabadoras que anotan cada llamada. Exige:

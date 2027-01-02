@@ -529,7 +529,7 @@
         {
           "id": "tareas-largas",
           "title": "Tareas que no caben",
-          "lesson": "### Cuando la ventana se llena\n\nUna tarea de horas produce más texto del que cabe. Hay tres salidas, y se combinan.\n\n### 1. Compactar\n\nSe resume la conversación y se sigue desde el resumen. Lo difícil es **qué guardar**: decisiones, errores abiertos y lo que falta. Se tiran los resultados viejos de herramientas, que ya cumplieron.\n\n### 2. Tomar notas\n\nEl agente escribe **fuera** del contexto, en un archivo, y lo lee cuando lo necesita:\n\n```yaml\n# progreso.md\nHecho: login y registro, con sus pruebas.\nDecisión: precios en enteros, sin centavos.\nFalta: descuento de socios.\nOjo: test_correo falla si no hay red.\n```\n\nSobrevive a la compactación y a cerrar la sesión.\n\n### 3. Subagentes\n\nUno principal reparte. Cada subagente trabaja con su contexto **limpio**, puede gastar decenas de miles de tokens explorando, y devuelve un resumen corto.\n\n### Cuál usar\n\n- **Compactar**: conversaciones largas, de ida y vuelta.\n- **Notas**: trabajo por etapas con avances claros.\n- **Subagentes**: investigar varias cosas a la vez.\n\n> Lo que solo está en la conversación se puede perder. Lo importante va a un archivo.",
+          "lesson": "### Cuando la ventana se llena\n\nUna tarea de horas produce más texto del que cabe. Hay tres salidas, y se combinan.\n\n### 1. Compactar\n\nSe resume la conversación y se sigue desde el resumen. Lo difícil es **qué guardar**: decisiones, errores abiertos y lo que falta. Se tiran los resultados viejos de herramientas, que ya cumplieron. Recortar la conversación para que quepa tiene otro riesgo: si el corte se lleva el encargo, lo que queda no dice para qué era.\n\n### 2. Tomar notas\n\nEl agente escribe **fuera** del contexto, en un archivo, y lo lee cuando lo necesita:\n\n```yaml\n# progreso.md\nHecho: login y registro, con sus pruebas.\nDecisión: precios en enteros, sin centavos.\nFalta: descuento de socios.\nOjo: test_correo falla si no hay red.\n```\n\nSobrevive a la compactación y a cerrar la sesión.\n\n### 3. Subagentes\n\nUno principal reparte. Cada subagente trabaja con su contexto **limpio**, puede gastar decenas de miles de tokens explorando, y devuelve un resumen corto.\n\n### Cuál usar\n\n- **Compactar**: conversaciones largas, de ida y vuelta.\n- **Notas**: trabajo por etapas con avances claros.\n- **Subagentes**: investigar varias cosas a la vez.\n\n> Lo que solo está en la conversación se puede perder. Lo importante va a un archivo.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -808,27 +808,26 @@
               ]
             },
             {
-              "kind": "fix",
-              "prompt": "Cada mensaje trae `tipo`: `decision`, `pendiente` o `herramienta`. Al compactar tienen que quedar las decisiones y los pendientes, pero quedan solo los resultados de herramientas.",
-              "explain": "Se tiran los resultados de herramientas, que ya cumplieron y se pueden volver a pedir. Se guarda lo que no se puede reconstruir.",
-              "code": [
-                "def compactar(mensajes):",
-                "    \"\"\"Deja decisiones y pendientes; tira lo de las herramientas.\"\"\"",
-                "    return [m for m in mensajes if m[\"tipo\"] == \"herramienta\"]"
+              "kind": "trap",
+              "prompt": "En la ventana del agente caben 3 mensajes. La escotilla se abre con el código más nuevo, y solo si el encargo sigue en el contexto. ¿Qué va en el hueco?",
+              "explain": "Para que quepa hay que recortar, y el recorte decide qué se pierde. `historial[:1]` guarda el encargo, y `historial[-2:]`, los dos mensajes más nuevos. Con los tres últimos, el encargo queda fuera y nada dice para qué son los códigos. Con el encargo y los dos mensajes que le siguen, el último código que queda es uno viejo.",
+              "hint": "¿Qué tiene que quedar del comienzo, y qué del final?",
+              "scene": "compactadora",
+              "code": "historial = [\n    \"encargo: abre la escotilla con el último código\",\n    \"código 1111\",\n    \"código 2222\",\n    \"código 3333\",\n    \"código 4444\",\n]\ncontexto = ___  # caben 3 mensajes\n\nif contexto[0].startswith(\"encargo\"):\n    codigos = [m.split()[1] for m in contexto[1:]]\n    escotilla.abrir(codigos[-1])",
+              "options": [
+                "historial[-3:]",
+                "historial[:1] + historial[1:3]",
+                "historial[:1] + historial[-2:]"
               ],
               "answer": 2,
-              "answers": [
-                "return [m for m in mensajes if m[\"tipo\"] != \"herramienta\"]",
-                "return [m for m in mensajes if m['tipo'] != 'herramienta']",
-                "return [m for m in mensajes if not m[\"tipo\"] == \"herramienta\"]",
-                "return [m for m in mensajes if not m['tipo'] == 'herramienta']",
-                "return [m for m in mensajes if m[\"tipo\"] in (\"decision\", \"pendiente\")]",
-                "return [m for m in mensajes if m['tipo'] in ('decision', 'pendiente')]",
-                "return [m for m in mensajes if m[\"tipo\"] in [\"decision\", \"pendiente\"]]",
-                "return [m for m in mensajes if m['tipo'] in ['decision', 'pendiente']]"
+              "outputs": [
+                "contexto[0] = 'código 2222' → el encargo quedó fuera: nadie abre la escotilla",
+                "contexto[-1] = 'código 2222' → abrir('2222'): un código viejo",
+                "contexto[-1] = 'código 4444' → abrir('4444'): la escotilla se abre"
               ],
-              "lineFeedback": {
-                "1": "La descripción dice lo que tiene que quedar."
+              "feedback": {
+                "0": "Los tres últimos dejan fuera el primer mensaje, el encargo: quedan los códigos, pero nada dice qué hacer con ellos.",
+                "1": "Guarda el encargo, pero con los dos códigos más viejos: el último que queda es el 2222."
               }
             }
           ]
@@ -1080,7 +1079,7 @@
         {
           "id": "rag-agentico",
           "title": "RAG agéntico",
-          "lesson": "### Lo que RAG hace fijo\n\nEn un **RAG** simple, el programa busca una vez con la pregunta tal como llegó, pega los trozos y el modelo responde. Funciona con «¿cuál es el plazo de devolución?». Falla con «¿qué cambió entre la política de 2025 y la de 2026?», que pide **dos** búsquedas y compararlas.\n\n### Darle el buscador al agente\n\nEn un **RAG agéntico**, buscar es una **herramienta**. El modelo decide:\n\n- **si** hace falta buscar,\n- **con qué palabras**, que pueden no ser las del usuario,\n- **dónde**: documentos, base de datos o web,\n- y si lo encontrado **alcanza** o hay que buscar otra vez.\n\n```python\nwhile pasos < 6:\n    r = modelo(mensajes, herramientas=[buscar, abrir])\n    if not r.llamadas:\n        return r.texto\n    mensajes += ejecutar(r.llamadas)\n    pasos += 1\nreturn \"No lo encontré en los documentos.\"\n```\n\n### Cuándo no\n\nCuesta más llamadas, más tiempo, y es más difícil de predecir. Si tus preguntas son directas y siempre van al mismo lugar, el RAG simple es mejor. Empieza por ese.\n\n### Lo que no cambia\n\nLa respuesta **cita** de dónde salió, y si no está en los documentos, lo dice. Y el agente solo busca donde **esa persona** puede leer.\n\n> El tope de pasos no es un detalle: sin él, una pregunta sin respuesta busca para siempre.",
+          "lesson": "### Lo que RAG hace fijo\n\nEn un **RAG** simple, el programa busca una vez con la pregunta tal como llegó, pega los trozos y el modelo responde. Funciona con «¿cuál es el plazo de devolución?». Falla con «¿qué cambió entre la política de 2025 y la de 2026?», que pide **dos** búsquedas y compararlas.\n\n### Darle el buscador al agente\n\nEn un **RAG agéntico**, buscar es una **herramienta**. El modelo decide:\n\n- **si** hace falta buscar,\n- **con qué palabras**, que pueden no ser las del usuario,\n- **dónde**: documentos, base de datos o web,\n- y si lo encontrado **alcanza** o hay que buscar otra vez.\n\n```python\nwhile pasos < 6:\n    r = modelo(mensajes, herramientas=[buscar, abrir])\n    if not r.llamadas:\n        return r.texto\n    mensajes += ejecutar(r.llamadas)\n    pasos += 1\nreturn \"No lo encontré en los documentos.\"\n```\n\n### Cuándo no\n\nCuesta más llamadas, más tiempo, y es más difícil de predecir. Si tus preguntas son directas y siempre van al mismo lugar, el RAG simple es mejor. Empieza por ese.\n\n### Lo que no cambia\n\nLa respuesta **cita** de dónde salió, y si no está en los documentos, lo dice. Y el agente solo busca donde **esa persona** puede leer. Ese filtro va dentro de la búsqueda: si no, el primer resultado puede ser uno que esa persona no debía ver.\n\n> El tope de pasos no es un detalle: sin él, una pregunta sin respuesta busca para siempre.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -1353,17 +1352,6 @@
               }
             },
             {
-              "kind": "order",
-              "prompt": "Ordena lo que hace un RAG que respeta quién puede leer qué.",
-              "explain": "El filtro va antes de que el modelo vea nada: lo que no puede leer esa persona nunca entra al contexto.",
-              "lines": [
-                "recibir la pregunta y quién la hace",
-                "buscar solo entre lo que esa persona puede leer",
-                "pasarle al modelo los trozos encontrados",
-                "responder citando la fuente"
-              ]
-            },
-            {
               "kind": "input",
               "prompt": "Alguien pregunta «¿me devuelven la plata si el zapato llegó roto?». Los documentos hablan de «garantía» y de «producto dañado». Escribe una palabra de los documentos con que conviene buscar.",
               "explain": "El agente puede buscar con palabras que no son las de la pregunta. Con las del documento, la búsqueda encuentra el trozo.",
@@ -1385,6 +1373,29 @@
                 "12 s",
                 "12 segundos"
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "El agente busca la salida solo entre los trozos que puede leer quien pregunta. Peuco puede leer el de la compuerta interior, la que lo deja entrar a la nave. ¿Qué va en el hueco?",
+              "explain": "El filtro de permisos mira a quien pregunta: `quien in t[\"pueden_leer\"]` deja solo los trozos que Peuco puede leer. Una lista que no está vacía vale como verdadera, así que `t[\"pueden_leer\"]` solo no filtra nada, y el primer trozo es el de la capitana. `not in` da justo lo contrario: lo que Peuco no puede leer.",
+              "hint": "¿Qué condición deja pasar un trozo solo si Peuco está en su lista?",
+              "scene": "esclusa",
+              "code": "trozos = [\n    {\"salida\": \"exterior\", \"pueden_leer\": [\"capitana\"]},\n    {\"salida\": \"interior\", \"pueden_leer\": [\"capitana\", \"peuco\"]},\n]\n\n\ndef buscar(quien):\n    return [t[\"salida\"] for t in trozos if ___]\n\n\nesclusa.abrir(buscar(\"peuco\")[0])",
+              "options": [
+                "t[\"pueden_leer\"]",
+                "quien in t[\"pueden_leer\"]",
+                "quien not in t[\"pueden_leer\"]"
+              ],
+              "answer": 1,
+              "outputs": [
+                "buscar('peuco') = ['exterior', 'interior'] → abrir('exterior'): el filtro deja pasar todo",
+                "buscar('peuco') = ['interior'] → abrir('interior'): Peuco entra a la nave",
+                "buscar('peuco') = ['exterior'] → abrir('exterior'): solo queda lo que Peuco no puede leer"
+              ],
+              "feedback": {
+                "0": "Una lista que no está vacía vale como verdadera: la condición deja pasar todos los trozos, y el primero es el de la capitana.",
+                "2": "`not in` invierte el filtro: quedan solo los trozos que Peuco no puede leer."
+              }
             }
           ]
         },
