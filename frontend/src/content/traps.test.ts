@@ -16,12 +16,8 @@ const read = (id: string): Track => JSON.parse(readFileSync(join(SEEDS, `${id}.j
 /** Las pistas cuyas trampas corren con nada más que el lenguaje, y en cuál. */
 const RUNNERS: Record<string, Lang> = { javascript: 'javascript', nodejs: 'javascript', typescript: 'typescript', python: 'python' };
 
-/**
- * Las pistas de JavaScript, TypeScript o Python cuyas trampas no corren aquí, y por qué. También Go, que las tiene en
- * todos sus mundos (#538): se anota para que el motivo quede escrito junto a las demás.
- */
+/** Las pistas de JavaScript, TypeScript o Python cuyas trampas no corren aquí, y por qué. */
 const UNCHECKED: Record<string, string> = {
-  go: 'piden el compilador de Go, que la puerta no trae: cada opción se corre a mano con `go` (docs/CONTENIDO.md, `trap`)',
   nextjs: 'JSX y la frontera entre cliente y servidor: piden Next.js',
   react: 'JSX y lo que dibuja React: piden React y su render',
   'html-css': 'el hueco es CSS: pide un navegador',

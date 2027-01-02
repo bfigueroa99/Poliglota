@@ -1823,7 +1823,7 @@
             {
               "kind": "trap",
               "prompt": "El sensor marca 60 grados, dentro del rango: sin falla, el reactor pasa a enfriarse. ¿Qué va en el hueco?",
-              "explain": "Un valor de interfaz es `nil` solo si no guarda nada, ni tipo ni valor. Con `var falla error`, si no hubo falla, `revisar` devuelve una interfaz vacía y `err != nil` da `false`. Con `var falla *ErrSensor`, el puntero es `nil`, pero el `error` que devuelve `revisar` guarda su tipo, `*ErrSensor`, y ya no es `nil`. Escribir `= nil` no cambia ese tipo. Y `&ErrSensor{}` es un puntero de verdad, a un sensor con `Grados` en 0.",
+              "explain": "Un valor de interfaz es `nil` solo si no guarda nada, ni tipo ni valor. Con `var falla error`, si no hubo falla, `revisar` devuelve una interfaz vacía y `err != nil` da `false`. Con `var falla *ErrSensor`, el puntero es `nil`, pero el `error` que devuelve `revisar` guarda su tipo, `*ErrSensor`, y ya no es `nil`. Escribir `= nil` no cambia ese tipo. Y `var falla error = &ErrSensor{}` guarda desde el principio un sensor de verdad, con `Grados` en 0.",
               "hint": "Al salir de `revisar`, `falla` se vuelve un `error`. ¿En qué opción ese `error` queda sin nada adentro?",
               "scene": "reactor",
               "code": "type ErrSensor struct{ Grados int }\n\nfunc (e *ErrSensor) Error() string {\n    return fmt.Sprintf(\"sensor fuera de rango: %d\", e.Grados)\n}\n\nfunc revisar(grados int) error {\n    ___\n    if grados > 90 {\n        falla = &ErrSensor{Grados: grados}\n    }\n    return falla\n}\n\nfunc main() {\n    if err := revisar(60); err != nil {\n        fmt.Println(\"falla:\", err)\n        return\n    }\n    reactor.Enfriar()\n}",
@@ -1831,19 +1831,19 @@
                 "var falla *ErrSensor",
                 "var falla error",
                 "var falla *ErrSensor = nil",
-                "falla := &ErrSensor{}"
+                "var falla error = &ErrSensor{}"
               ],
               "answer": 1,
               "outputs": [
                 "err guarda un *ErrSensor nil, y no es nil → imprime falla: <nil> y el reactor no se enfría",
                 "err = nil → reactor.Enfriar()",
                 "err guarda un *ErrSensor nil, y no es nil → imprime falla: <nil> y el reactor no se enfría",
-                "err = &ErrSensor{Grados: 0} → imprime falla: sensor fuera de rango: 0 y el reactor no se enfría"
+                "err guarda un sensor con Grados en 0 → imprime falla: sensor fuera de rango: 0 y el reactor no se enfría"
               ],
               "feedback": {
                 "0": "El puntero es `nil`, pero al devolverlo como `error` la interfaz guarda su tipo, `*ErrSensor`: `err != nil` da `true`.",
                 "2": "`= nil` es lo mismo que no escribir nada: `falla` sigue siendo un `*ErrSensor`, y el `error` que sale de `revisar` no es `nil`.",
-                "3": "`&ErrSensor{}` crea un sensor de verdad, con `Grados` en 0: `revisar` siempre devuelve una falla."
+                "3": "`&ErrSensor{}` crea un sensor de verdad, con `Grados` en 0: `revisar` devuelve una falla aunque el sensor esté en rango."
               }
             }
           ]
@@ -2659,7 +2659,7 @@
         {
           "id": "variadicas",
           "title": "Variádicas y retornos con nombre",
-          "lesson": "### Funciones variádicas\n\nSi el último parámetro lleva `...` antes del tipo, la función acepta cualquier cantidad de argumentos de ese tipo, incluso ninguno. Adentro, ese parámetro es un slice:\n\n```go\nfunc sumar(nums ...int) int {\n    total := 0\n    for _, n := range nums {\n        total += n\n    }\n    return total\n}\n\nsumar()        // 0\nsumar(1, 2, 3) // 6\ns := []int{4, 5}\nsumar(s...)    // 9: el slice va como la lista de argumentos\n```\n\n`fmt.Println` es variádica: por eso recibe tantos argumentos como quieras. Su parámetro es `...any`, y `any` es el tipo que acepta valores de cualquier tipo.\n\nCon `s...` no se copia nada: la función recibe ese mismo slice, y lo que cambie en él se ve afuera.\n\n### Retornos con nombre\n\nLos resultados pueden tener nombre: `func dividir(a, b int) (cociente, resto int)`. Son variables que ya existen al entrar en la función, empiezan en su valor cero, y un `return` a secas devuelve lo que valgan en ese momento.\n\n> El `return` a secas va bien en funciones cortas. En las largas obliga a buscar qué se está devolviendo: ahí conviene escribir los valores.",
+          "lesson": "### Funciones variádicas\n\nSi el último parámetro lleva `...` antes del tipo, la función acepta cualquier cantidad de argumentos de ese tipo, incluso ninguno. Adentro, ese parámetro es un slice:\n\n```go\nfunc sumar(nums ...int) int {\n    total := 0\n    for _, n := range nums {\n        total += n\n    }\n    return total\n}\n\nsumar()        // 0\nsumar(1, 2, 3) // 6\ns := []int{4, 5}\nsumar(s...)    // 9: el slice va como la lista de argumentos\n```\n\n`fmt.Println` es variádica: por eso recibe tantos argumentos como quieras. Su parámetro es `...any`, y `any` es el tipo que acepta valores de cualquier tipo.\n\nCon `s...` no se copia nada: la función recibe ese mismo slice, y lo que cambie en él se ve afuera. Para que trabaje sobre otros números, el slice que le pases tiene que tener un arreglo propio.\n\n### Retornos con nombre\n\nLos resultados pueden tener nombre: `func dividir(a, b int) (cociente, resto int)`. Son variables que ya existen al entrar en la función, empiezan en su valor cero, y un `return` a secas devuelve lo que valgan en ese momento.\n\n> El `return` a secas va bien en funciones cortas. En las largas obliga a buscar qué se está devolviendo: ahí conviene escribir los valores.",
           "demo": {
             "kind": "code",
             "code": "func sumar(nums ...int) int {\n    total := 0\n    for _, n := range nums {\n        total += n\n    }\n    return total\n}\nfunc dividir(a, b int) (cociente, resto int) {\n    cociente = a / b\n    resto = a % b\n    return\n}\n\nfunc main() {\n    s := []int{4, 5}\n    fmt.Println(sumar(), sumar(1, 2, 3), sumar(s...))\n    fmt.Println(dividir(7, 2))\n}",
@@ -2876,27 +2876,27 @@
             {
               "kind": "trap",
               "prompt": "El panel muestra la distancia de la ruta y Peuco salta a su primera plataforma, la 7. ¿Qué va en el hueco?",
-              "explain": "Con `s...`, una función variádica no recibe una copia: recibe ese mismo slice, y `pasos[i] *= 2` cambia los números de `ruta`. `ruta[:]` es otra vista del mismo arreglo. `append(ruta[:0], ruta...)` escribe en la capacidad que ya tiene `ruta`: otra vez el mismo arreglo. `slices.Clone(ruta)` crea un arreglo nuevo, y lo que `metros` cambie queda ahí.",
-              "hint": "¿Cuál de las cuatro le da a `metros` números que no son los de `ruta`?",
+              "explain": "Con `s...`, una función variádica no recibe una copia: recibe ese mismo slice, y `pasos[i] *= 2` cambia los números de `ruta`. `append` escribe en el arreglo del slice que recibe mientras le quede capacidad: `ruta[:0]` y `ruta[:1]` tienen la de `ruta`, así que los dos terminan en su mismo arreglo. `[]int(nil)` no tiene capacidad, y `append` crea un arreglo nuevo con los mismos números: lo que `metros` cambie queda ahí.",
+              "hint": "¿En cuál el `append` no tiene lugar donde escribir y tiene que crear un arreglo nuevo?",
               "scene": "teletransporte",
               "code": "func metros(pasos ...int) int {\n    total := 0\n    for i := range pasos {\n        pasos[i] *= 2 // cada paso mide 2 m\n        total += pasos[i]\n    }\n    return total\n}\n\nfunc main() {\n    ruta := []int{7, 3, 5}\n    fmt.Println(\"distancia:\", metros(___))\n    teletransportar(ruta[0])\n}",
               "options": [
                 "ruta...",
-                "ruta[:]...",
-                "slices.Clone(ruta)...",
-                "append(ruta[:0], ruta...)..."
+                "append(ruta[:0], ruta...)...",
+                "append([]int(nil), ruta...)...",
+                "append(ruta[:1], ruta[1:]...)..."
               ],
               "answer": 2,
               "outputs": [
                 "ruta = [14 6 10] → salto a la plataforma 14: metros dobló los números de ruta",
-                "ruta = [14 6 10] → salto a la plataforma 14: ruta[:] es el mismo arreglo",
+                "ruta = [14 6 10] → salto a la plataforma 14: el append escribió en el arreglo de ruta",
                 "ruta = [7 3 5] → distancia: 30, y salto a la plataforma 7",
-                "ruta = [14 6 10] → salto a la plataforma 14: el append escribió en el arreglo de ruta"
+                "ruta = [14 6 10] → salto a la plataforma 14: ruta[:1] tenía lugar y el append escribió en el arreglo de ruta"
               ],
               "feedback": {
                 "0": "`ruta...` pasa el slice mismo: `pasos` y `ruta` son el mismo arreglo, y `metros` dobla sus números.",
-                "1": "`ruta[:]` va de punta a punta del mismo arreglo: no es una copia.",
-                "3": "`ruta[:0]` tiene la capacidad de `ruta`, así que el `append` escribe en su arreglo, no en uno nuevo."
+                "1": "`ruta[:0]` está vacío, pero tiene la capacidad de `ruta`: el `append` escribe en su arreglo, no en uno nuevo.",
+                "3": "`ruta[:1]` tiene lugar para dos números más, y el `append` los escribe en el arreglo de `ruta`: `metros` dobla los de `ruta`."
               }
             }
           ]
@@ -5483,25 +5483,28 @@
             },
             {
               "kind": "trap",
-              "prompt": "Cuando vence el plazo de 50 ms, `vigilar` tiene que terminar para que el reactor pase a enfriarse. ¿Qué va en el hueco?",
-              "explain": "Dentro de un `select`, `break` sale del `select`, no del `for`: la vuelta siguiente encuentra `ctx.Done()` cerrado otra vez, y así para siempre. `continue` pasa directo a esa vuelta. `return` termina `vigilar`, y `main` sigue con `reactor.Enfriar()`. Para salir solo del `for`, `break` necesita una etiqueta en el bucle.",
-              "hint": "¿De qué sale cada una: del `select`, de la vuelta o de la función?",
+              "prompt": "Cuando vence el plazo de 50 ms, `vigilar` tiene que dejar de leer y enfriar el reactor. ¿Qué va en el hueco?",
+              "explain": "Con `listo = true`, el `for` revisa su condición, ve que ya terminó y `vigilar` sigue con `reactor.Enfriar()`. Dentro de un `select`, `break` sale del `select`, no del `for`: `listo` sigue en `false`, y la vuelta siguiente encuentra `ctx.Done()` cerrado otra vez, sin fin. `return` sí sale del bucle, pero también de `vigilar`, y se salta el `reactor.Enfriar()` de abajo. Y `ctx.Err() == nil` da `false` cuando el plazo venció: `listo` no cambia.",
+              "hint": "¿Cuál deja que el `for` termine y que `vigilar` siga con la línea de abajo?",
               "scene": "reactor",
-              "code": "func vigilar(ctx context.Context, lecturas <-chan int) {\n    for {\n        select {\n        case g := <-lecturas:\n            fmt.Println(\"lectura:\", g)\n        case <-ctx.Done():\n            ___\n        }\n    }\n}\n\nfunc main() {\n    ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)\n    defer cancel()\n    vigilar(ctx, make(chan int))\n    reactor.Enfriar()\n}",
+              "code": "func vigilar(ctx context.Context, lecturas <-chan int) {\n    listo := false\n    for !listo {\n        select {\n        case g := <-lecturas:\n            fmt.Println(\"lectura:\", g)\n        case <-ctx.Done():\n            ___\n        }\n    }\n    reactor.Enfriar()\n}\n\nfunc main() {\n    ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)\n    defer cancel()\n    vigilar(ctx, make(chan int))\n}",
               "options": [
                 "break",
-                "return",
-                "continue"
+                "listo = ctx.Err() == nil",
+                "listo = true",
+                "return"
               ],
-              "answer": 1,
+              "answer": 2,
               "outputs": [
-                "break sale solo del select → el for gira para siempre y reactor.Enfriar() nunca corre",
-                "vigilar termina a los 50 ms → reactor.Enfriar()",
-                "continue vuelve al for → ctx.Done() sigue cerrado, el bucle gira para siempre y reactor.Enfriar() nunca corre"
+                "break sale solo del select → listo sigue en false, el for vuelve a girar sin fin y reactor.Enfriar() no llega a correr",
+                "ctx.Err() es context deadline exceeded → listo = false, el for vuelve a girar sin fin y reactor.Enfriar() no llega a correr",
+                "el for termina a los 50 ms → reactor.Enfriar()",
+                "return sale de vigilar → reactor.Enfriar() queda sin correr"
               ],
               "feedback": {
-                "0": "`break` sale del `select`, no del `for`: la vuelta siguiente vuelve a encontrar `ctx.Done()` cerrado, sin fin.",
-                "2": "`continue` empieza otra vuelta del `for`, y `ctx.Done()` sigue cerrado: el bucle no termina nunca."
+                "0": "`break` sale del `select`, no del `for`: `listo` sigue en `false` y la vuelta siguiente vuelve a encontrar `ctx.Done()` cerrado.",
+                "1": "Con el plazo vencido, `ctx.Err()` no es `nil`: la comparación da `false`, y el `for` sigue girando.",
+                "3": "`return` termina `vigilar` entera: el bucle se acaba, pero `reactor.Enfriar()` está después, en la misma función."
               }
             }
           ]
