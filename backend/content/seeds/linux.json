@@ -269,7 +269,7 @@
             {
               "kind": "choice",
               "prompt": "¿De dónde sale lo que muestra `cat /proc/cpuinfo`?",
-              "explain": "`/proc` no está en el disco: cada vez que lees uno de sus archivos, el kernel arma la respuesta en ese momento. Por eso `/proc/cpuinfo` siempre dice lo que el kernel sabe del procesador ahora.",
+              "explain": "`/proc` no está en el disco: cada vez que lees uno de sus archivos, el kernel arma el contenido en ese momento. Por eso `/proc/cpuinfo` describe el procesador de esta máquina tal como está ahora.",
               "options": [
                 "Lo arma el kernel al leerlo",
                 "De un archivo guardado en el disco al instalar el sistema",
@@ -284,23 +284,30 @@
               }
             },
             {
-              "kind": "input",
-              "prompt": "Completa para leer cuánto lleva encendida la máquina, en el archivo que arma el kernel.",
-              "explain": "`/proc/uptime` no está en el disco: al leerlo, el kernel responde con los segundos que lleva encendido.",
-              "hint": "Está en la carpeta que inventa el kernel, y se llama como el tiempo encendido en inglés.",
-              "code": "cat ___",
-              "answers": [
-                "/proc/uptime"
-              ]
+              "kind": "bug",
+              "prompt": "Querías saber cuánto ocupa la carpeta `/srv/fotos`. ¿Qué línea mide el disco entero donde está, en vez de la carpeta?",
+              "explain": "`df` mide sistemas de archivos: con una ruta, muestra el disco que la contiene, con su tamaño y lo libre. Lo que ocupa una carpeta lo suma `du -sh /srv/fotos`.",
+              "code": [
+                "ls /srv/fotos",
+                "df -h /srv/fotos",
+                "ls -l /srv"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "`ls` solo lista lo que hay dentro."
+              }
             },
             {
               "kind": "input",
-              "prompt": "Completa para que lo que imprime `./respaldo.sh` desaparezca en vez de verse en la terminal.",
-              "explain": "Lo que se escribe en `/dev/null` se descarta. Es un archivo que inventa el kernel, como los de `/proc`.",
-              "code": "./respaldo.sh > ___",
+              "prompt": "Escribe el comando que muestra, en unidades legibles, cuánto espacio libre queda en el disco donde está `/home`.",
+              "explain": "Con una ruta, `df` muestra solo el sistema de archivos que la contiene. `-h` pone los tamaños en G y M.",
+              "hint": "El comando de siempre para el espacio libre, con la carpeta al final.",
               "answers": [
-                "/dev/null"
-              ]
+                "df -h /home",
+                "df -h /home/",
+                "df --human-readable /home"
+              ],
+              "placeholder": "Escribe el comando"
             },
             {
               "kind": "order",
@@ -314,25 +321,28 @@
             },
             {
               "kind": "fix",
-              "prompt": "Tiene que imprimir una sola línea con el total que ocupa `/var/log`, pero imprime además una línea por cada carpeta que tiene dentro. Arregla la línea.",
+              "prompt": "La línea de `du` tiene que imprimir solo el total de `/srv/fotos`, pero imprime además una línea por cada carpeta que tiene dentro. Arregla la línea.",
               "explain": "Sin `-s`, `du` imprime cada carpeta que recorre y el total al final. Con `-s` (*summarize*) queda solo el total, y `-h` lo muestra en M o G.",
               "code": [
                 "df -h",
-                "du -h /var/log",
-                "ls /var/log"
+                "du -h /srv/fotos",
+                "ls /srv/fotos"
               ],
               "answer": 1,
               "answers": [
-                "du -sh /var/log",
-                "du -hs /var/log",
-                "du -s -h /var/log",
-                "du -h -s /var/log",
-                "du -sh /var/log/",
-                "du -hs /var/log/"
+                "du -sh /srv/fotos",
+                "du -hs /srv/fotos",
+                "du -s -h /srv/fotos",
+                "du -h -s /srv/fotos",
+                "du -sh /srv/fotos/",
+                "du -hs /srv/fotos/",
+                "du -h -d 0 /srv/fotos",
+                "du -hd 0 /srv/fotos",
+                "du -hd0 /srv/fotos",
+                "du -h --max-depth=0 /srv/fotos"
               ],
               "lineFeedback": {
-                "0": "`df -h` mide los discos enteros, y ya imprime una línea por disco.",
-                "2": "`ls` lista los nombres; no suma tamaños."
+                "0": "`df -h` mide los discos enteros, no una carpeta."
               }
             }
           ]
@@ -558,7 +568,7 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa para quitarle a todos los que no son el dueño ni del grupo el permiso de leer `notas.txt`, sin tocar nada más.",
+              "prompt": "Completa para quitarle a todos los que no son el dueño ni son del grupo el permiso de leer `notas.txt`, sin tocar nada más.",
               "explain": "`o` es el resto (*others*), y `-r` le quita leer. Con letras se cambia solo lo que nombras; con un número se reescriben los tres grupos.",
               "hint": "`u` es el dueño y `g` el grupo. ¿Cuál es el resto?",
               "code": "chmod ___ notas.txt",
@@ -587,19 +597,19 @@
               ],
               "answer": 1,
               "lineFeedback": {
-                "0": "640 es `rw-r-----`: el grupo lee y el resto no.",
-                "2": "`ls -l` muestra los permisos; no los cambia."
+                "0": "640 es `rw-r-----`: el grupo lee y el resto no."
               }
             },
             {
               "kind": "fix",
-              "prompt": "`deploy.sh` tiene que quedar `rwxr--r--`: que solo su dueño pueda ejecutarlo y los demás puedan leerlo. Hoy queda `rw-r--r--`. Arregla la línea.",
+              "prompt": "El script tiene que dejar `deploy.sh` con `rwxr--r--`: que solo su dueño pueda ejecutarlo y los demás puedan leerlo. Hoy queda `rw-r--r--`. Arregla la línea.",
               "explain": "`rwx` es 7 y cada `r--`, 4: 744. Con 755 también lo ejecutarían el grupo y el resto, y con 700 ya no podrían leerlo.",
               "code": [
-                "chmod 644 deploy.sh",
-                "ls -l deploy.sh"
+                "cp plantilla.sh deploy.sh",
+                "git add deploy.sh",
+                "chmod 644 deploy.sh"
               ],
-              "answer": 0,
+              "answer": 2,
               "answers": [
                 "chmod 744 deploy.sh",
                 "chmod 0744 deploy.sh",
@@ -607,7 +617,7 @@
                 "chmod u=rwx,g=r,o=r deploy.sh"
               ],
               "lineFeedback": {
-                "1": "`ls -l` solo muestra los permisos que quedaron."
+                "0": "Copia la plantilla; los permisos se deciden después."
               }
             },
             {
@@ -782,18 +792,9 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa para ver en qué distribución estás.",
-              "explain": "`/etc/os-release` es un archivo de texto con el nombre y la versión de la distribución. Lo traen casi todas, así que sirve antes de saber si usar `apt`, `dnf` o `apk`.",
-              "code": "cat ___",
-              "answers": [
-                "/etc/os-release"
-              ]
-            },
-            {
-              "kind": "input",
-              "prompt": "Completa para saber si `git` está instalado y dónde.",
-              "explain": "`command -v git` imprime la ruta del programa que correría, o nada si no está en ninguna carpeta del `PATH`. `command -V` dice lo mismo en una frase.",
-              "code": "command ___ git",
+              "prompt": "Completa para saber si `htop` está instalado y dónde.",
+              "explain": "`command -v` imprime la ruta del programa que correría, o nada si no está en ninguna carpeta del `PATH`. `command -V` dice lo mismo en una frase.",
+              "code": "command ___ htop",
               "answers": [
                 "-v",
                 "-V"
@@ -801,34 +802,48 @@
             },
             {
               "kind": "order",
-              "prompt": "En un contenedor de Alpine, ordena: refrescar la lista de paquetes, instalar `curl` y comprobar que responde.",
-              "explain": "Es el mismo recorrido que con `apt`, con otros nombres: `apk update` baja la lista, `apk add` instala y `curl --version` comprueba que el programa quedó.",
+              "prompt": "En Ubuntu, ordena: ver qué distribución es, refrescar la lista de paquetes e instalar `curl`.",
+              "explain": "Primero se confirma que es una distribución con `apt`; después se baja la lista nueva, y recién con ella se instala.",
               "lines": [
-                "apk update",
-                "apk add curl",
-                "curl --version"
+                "cat /etc/os-release",
+                "sudo apt update",
+                "sudo apt install curl"
               ]
             },
             {
-              "kind": "fix",
-              "prompt": "En un contenedor de Alpine, el script tiene que instalar `curl` y mostrar su versión, pero responde `apt: not found`. Arregla la línea.",
-              "explain": "Alpine no trae `apt`: su gestor es `apk`, y en él instalar se dice `add`. `--no-cache` baja la lista en el momento y no la guarda, algo común en las imágenes de Docker.",
-              "hint": "En `apk`, instalar se dice `add`.",
+              "kind": "bug",
+              "prompt": "En un contenedor de Alpine, este script tiene que instalar `curl`. ¿Qué línea lo detiene con `not found`?",
+              "explain": "Alpine no trae `apt`: su gestor es `apk`. Con `set -e`, el script se detiene en la primera orden que falla.",
               "code": [
                 "#!/bin/sh",
-                "apk update",
+                "set -e",
                 "apt install curl",
                 "curl --version"
               ],
               "answer": 2,
+              "lineFeedback": {
+                "1": "`set -e` solo hace que el script pare en el primer error."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "En un contenedor de Alpine, el script tiene que instalar `git` y mostrar su versión, pero se detiene con `apt-get: not found`. Arregla la línea.",
+              "explain": "Alpine usa `apk`, y en él instalar se dice `add`. `--no-cache` baja la lista en el momento y no la guarda, algo común en las imágenes de Docker.",
+              "hint": "En `apk`, instalar se dice `add`.",
+              "code": [
+                "#!/bin/sh",
+                "set -e",
+                "apt-get install -y git",
+                "git --version"
+              ],
+              "answer": 2,
               "answers": [
-                "apk add curl",
-                "apk add --no-cache curl"
+                "apk add git",
+                "apk add --no-cache git",
+                "apk add -U git"
               ],
               "lineFeedback": {
-                "0": "Alpine trae `sh`: esa línea está bien.",
-                "1": "`apk update` es el gestor correcto de Alpine.",
-                "3": "Solo comprueba que `curl` quedó instalado."
+                "1": "`set -e` solo hace que el script pare en el primer error."
               }
             }
           ]
@@ -1043,13 +1058,13 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa para que `/srv/sitio` y todo lo que tiene dentro queden de `ana`, con el grupo `equipo`.",
-              "explain": "`-R` recorre la carpeta entera, y `ana:equipo` cambia dueño y grupo de una vez. Sin `-R`, solo cambiaría la carpeta de arriba.",
-              "code": "sudo chown ___ /srv/sitio",
+              "prompt": "Completa para que `/srv/tienda` y todo lo que tiene dentro queden de `luis`, con el grupo `ventas`.",
+              "explain": "`-R` recorre la carpeta entera, y `luis:ventas` cambia dueño y grupo de una vez. Sin `-R`, solo cambiaría la carpeta de arriba.",
+              "code": "sudo chown ___ /srv/tienda",
               "answers": [
-                "-R ana:equipo",
-                "--recursive ana:equipo",
-                "ana:equipo -R"
+                "-R luis:ventas",
+                "--recursive luis:ventas",
+                "luis:ventas -R"
               ]
             },
             {
@@ -1063,8 +1078,7 @@
               ],
               "answer": 1,
               "lineFeedback": {
-                "0": "Cambia dueño y grupo: el resto no gana ningún permiso.",
-                "2": "`ls -ld` solo muestra la carpeta."
+                "0": "Cambia dueño y grupo: el resto no gana ningún permiso."
               }
             }
           ]
@@ -1192,15 +1206,16 @@
             },
             {
               "kind": "input",
-              "prompt": "Escribe el comando que lista todos los procesos del sistema, de todos los usuarios.",
-              "explain": "`ps aux` muestra todos los procesos con su dueño, su PID y cuánta CPU y memoria usan. `ps -ef` es la forma con guion, y muestra también el PID del padre.",
+              "prompt": "Escribe el comando que lista todos los procesos del sistema y muestra, para cada uno, el PID de su padre.",
+              "explain": "`ps -ef` lista todos los procesos con su PID y el de su padre (`PPID`). `ps aux` muestra CPU y memoria, pero no el padre.",
               "answers": [
-                "ps aux",
                 "ps -ef",
-                "ps -e",
-                "ps -A",
-                "ps ax",
-                "ps -eF"
+                "ps -eF",
+                "ps -elf",
+                "ps -efH",
+                "ps -ef --forest",
+                "ps axj",
+                "ps axl"
               ],
               "placeholder": "Escribe el comando"
             },
@@ -1217,15 +1232,13 @@
             {
               "kind": "input",
               "prompt": "Completa para mandarle `SIGTERM` al proceso 4312 nombrando la señal.",
-              "explain": "`-TERM` nombra la señal; `-15` es su número. Es la misma que manda `kill` sin opciones, escrita para que se lea.",
+              "explain": "`-TERM` nombra la señal; su número es 15. Es la misma que manda `kill` sin opciones, escrita para que se lea.",
               "code": "kill ___ 4312",
               "answers": [
                 "-TERM",
                 "-SIGTERM",
-                "-15",
                 "-s TERM",
-                "-s SIGTERM",
-                "-s 15"
+                "-s SIGTERM"
               ]
             },
             {
@@ -1241,24 +1254,29 @@
               "answer": 1,
               "lineFeedback": {
                 "0": "Solo muestra si el proceso 5120 existe.",
-                "2": "Solo espera 10 segundos.",
-                "3": "Solo mira si sigue vivo."
+                "2": "Solo espera 10 segundos."
               }
             },
             {
               "kind": "fix",
-              "prompt": "El script tiene que escribir `listo` enseguida, mientras `./copiar.sh` sigue copiando, pero `listo` aparece recién cuando la copia termina. Arregla la línea.",
-              "explain": "Con `&` al final, la shell deja `./copiar.sh` en segundo plano y sigue con la línea siguiente sin esperarlo.",
+              "prompt": "Tiene que pedirle al proceso 812 que termine y dejarlo guardar, pero lo mata sin aviso. Arregla la línea.",
+              "explain": "`kill` sin opciones manda `SIGTERM`, que el proceso puede atender para guardar y cerrar. `-9` manda `SIGKILL`, que no se puede atrapar.",
               "code": [
-                "./copiar.sh",
-                "echo listo"
+                "ps -p 812",
+                "kill -9 812",
+                "sleep 5"
               ],
-              "answer": 0,
+              "answer": 1,
               "answers": [
-                "./copiar.sh &"
+                "kill 812",
+                "kill -15 812",
+                "kill -TERM 812",
+                "kill -SIGTERM 812",
+                "kill -s TERM 812",
+                "kill -s SIGTERM 812"
               ],
               "lineFeedback": {
-                "1": "`echo` corre apenas le toca: el problema es que le toca tarde."
+                "0": "Solo muestra si el proceso 812 existe."
               }
             },
             {
@@ -1528,14 +1546,14 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa para ver solo las últimas 50 líneas del registro de `nginx`.",
-              "explain": "`-n 50` deja las últimas 50 líneas. Sin eso, `journalctl -u` muestra todo el registro del servicio desde el principio.",
+              "prompt": "Completa para ver solo las últimas 100 líneas del registro de `nginx`.",
+              "explain": "`-n 100` deja las últimas 100 líneas. Sin eso, `journalctl -u` muestra todo el registro del servicio desde el principio.",
               "code": "journalctl -u nginx ___",
               "answers": [
-                "-n 50",
-                "-n50",
-                "--lines 50",
-                "--lines=50"
+                "-n 100",
+                "-n100",
+                "--lines 100",
+                "--lines=100"
               ]
             },
             {
@@ -1806,27 +1824,28 @@
             },
             {
               "kind": "input",
-              "prompt": "Escribe el comando que crea un par de claves SSH de tipo ed25519.",
-              "explain": "`ssh-keygen` crea la clave privada y la pública (`.pub`). `-t ed25519` elige el tipo: claves cortas y rápidas, que casi todos los servidores aceptan hoy.",
+              "prompt": "Escribe el comando que copia tu clave pública al servidor `10.0.0.8`, para entrar como `luis`.",
+              "explain": "`ssh-copy-id` agrega tu clave pública a `~/.ssh/authorized_keys` de esa cuenta. La privada no sale de tu máquina.",
               "answers": [
-                "ssh-keygen -t ed25519"
+                "ssh-copy-id luis@10.0.0.8",
+                "ssh-copy-id -i ~/.ssh/id_ed25519.pub luis@10.0.0.8"
               ],
               "placeholder": "Escribe el comando"
             },
             {
               "kind": "input",
-              "prompt": "Escribe el comando que manda 3 pings a `1.1.1.1` y termina solo.",
-              "explain": "`-c 3` (*count*) manda tres y se detiene. Sin `-c`, el `ping` de Linux sigue hasta que lo cortas con [[Ctrl]][[c]].",
+              "prompt": "Escribe el comando que manda 5 pings a `8.8.8.8` y termina solo.",
+              "explain": "`-c 5` (*count*) manda cinco y se detiene. Sin `-c`, el `ping` de la mayoría de las distribuciones sigue hasta que lo cortas con [[Ctrl]][[c]].",
               "answers": [
-                "ping -c 3 1.1.1.1",
-                "ping -c3 1.1.1.1"
+                "ping -c 5 8.8.8.8",
+                "ping -c5 8.8.8.8"
               ],
               "placeholder": "Escribe el comando"
             },
             {
               "kind": "input",
               "prompt": "Completa para que el cortafuegos de Ubuntu deje entrar las conexiones de SSH.",
-              "explain": "SSH usa el puerto 22 por TCP. `ufw allow ssh` dice lo mismo con el nombre del servicio.",
+              "explain": "SSH usa el puerto 22 por TCP, y `allow 22/tcp` abre solo eso. `allow 22` abre el puerto en TCP y en UDP, y `allow ssh` toma el puerto del servicio en `/etc/services`.",
               "code": "sudo ufw ___",
               "answers": [
                 "allow 22/tcp",
@@ -1855,8 +1874,7 @@
               ],
               "answer": 1,
               "lineFeedback": {
-                "0": "Abre el puerto 3000 en el cortafuegos: eso hace falta.",
-                "2": "Solo muestra qué puertos escuchan."
+                "0": "Abre el puerto 3000 en el cortafuegos: eso hace falta."
               }
             }
           ]
@@ -2040,23 +2058,17 @@
               "placeholder": "Escribe el comando"
             },
             {
-              "kind": "fix",
-              "prompt": "El servicio `api` tiene que quedar andando ahora y en cada encendido, pero después de reiniciar el servidor ya no está. Arregla la línea.",
-              "explain": "`start` lo arranca solo ahora; `enable --now` lo arranca ahora y lo deja anotado para cada encendido.",
+              "kind": "bug",
+              "prompt": "El servicio `api` tiene que arrancar solo en cada encendido. ¿Qué línea lo arranca únicamente por esta vez?",
+              "explain": "`start` lo arranca ahora y nada más: al reiniciar el servidor no vuelve. `enable --now` lo arranca y además lo deja anotado para cada encendido.",
               "code": [
                 "sudo systemctl daemon-reload",
                 "sudo systemctl start api",
                 "systemctl status api"
               ],
               "answer": 1,
-              "answers": [
-                "sudo systemctl enable --now api",
-                "sudo systemctl --now enable api",
-                "sudo systemctl enable --now api.service"
-              ],
               "lineFeedback": {
-                "0": "Hace que systemd lea el archivo: eso hace falta.",
-                "2": "Solo muestra el estado."
+                "0": "Hace que systemd vuelva a leer los archivos de servicio."
               }
             }
           ]

@@ -178,11 +178,11 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa el atributo que dice en qué codificación está escrita la página.",
-              "explain": "`charset=\"utf-8\"` le dice al navegador cómo leer los bytes del archivo. Sin eso, una `ñ` o una tilde pueden verse como símbolos raros.",
-              "code": "<meta ___=\"utf-8\" />",
+              "prompt": "Completa la etiqueta que abre el nombre de la pestaña.",
+              "explain": "`<title>` va en `<head>` y es el nombre de la pestaña y de los favoritos. No se ve dentro de la página.",
+              "code": "<___>Pan del día</title>",
               "answers": [
-                "charset"
+                "<title>"
               ]
             },
             {
@@ -192,14 +192,14 @@
               "lines": [
                 "<head>",
                 "  <meta charset=\"utf-8\" />",
-                "  <title>Panadería Sol</title>",
+                "  <title>Café Luna</title>",
                 "</head>"
               ]
             },
             {
               "kind": "fix",
               "prompt": "Solo «hoy» tiene que verse en cursiva, pero la cursiva sigue también en el párrafo de abajo. Arregla la línea.",
-              "explain": "El `<em>` quedó abierto. El navegador cierra el párrafo, pero adivina que la cursiva seguía y la vuelve a abrir en el párrafo siguiente. Cerrarlo antes de `</p>` la deja solo en «hoy».",
+              "explain": "El `<em>` quedó abierto. Al cerrar el párrafo, el navegador vuelve a abrir la cursiva pendiente en el párrafo siguiente, como lo pide el estándar de HTML. Cerrarla antes de `</p>` la deja solo en «hoy».",
               "code": [
                 "<h1>Ofertas</h1>",
                 "<p>Solo <em>hoy</p>",
@@ -210,8 +210,7 @@
                 "<p>Solo <em>hoy</em></p>"
               ],
               "lineFeedback": {
-                "0": "El título se abre y se cierra bien.",
-                "2": "Este párrafo está bien escrito: la cursiva le llega desde arriba."
+                "0": "El título se abre y se cierra bien."
               }
             }
           ]
@@ -454,7 +453,7 @@
             {
               "kind": "bug",
               "prompt": "¿Qué imagen no le reserva su lugar a la página, y la hace saltar cuando termina de cargar?",
-              "explain": "Sin `width` y `height`, el navegador no sabe cuánto mide la imagen hasta que llega, y entonces empuja hacia abajo el texto que ya estabas leyendo.",
+              "explain": "Sin `width` y `height`, el navegador no tiene las medidas de la imagen hasta que llega, y entonces empuja hacia abajo el texto que ya estabas leyendo.",
               "code": [
                 "<img src=\"/logo.svg\" alt=\"Panadería Sol\" width=\"120\" height=\"40\" />",
                 "<img src=\"/pan.jpg\" alt=\"Marraquetas recién horneadas\" />",
@@ -462,8 +461,7 @@
               ],
               "answer": 1,
               "lineFeedback": {
-                "0": "Trae su ancho y su alto: su lugar queda reservado.",
-                "2": "Su `alt` vacío está bien para un adorno, y trae sus medidas."
+                "0": "Trae su ancho y su alto: su lugar queda reservado."
               }
             },
             {
@@ -484,8 +482,7 @@
                 "<img alt=\"Panadería Sol\" src=\"/logo-sol.png\">"
               ],
               "lineFeedback": {
-                "0": "`<header>` marca la cabecera: está bien.",
-                "2": "Solo cierra la cabecera."
+                "0": "`<header>` marca la cabecera: está bien."
               }
             }
           ]
@@ -681,7 +678,7 @@
               "kind": "input",
               "prompt": "Completa para que el formulario no se pueda enviar con este campo vacío.",
               "explain": "`required` no lleva valor: basta con que esté. Si el campo queda vacío, el navegador no envía y lo señala.",
-              "code": "<input id=\"correo\" name=\"correo\" type=\"email\" ___ />",
+              "code": "<input id=\"tel\" name=\"telefono\" type=\"tel\" ___ />",
               "answers": [
                 "required"
               ]
@@ -724,22 +721,21 @@
             },
             {
               "kind": "fix",
-              "prompt": "Tocar el texto «Correo» tiene que enfocar el campo, que se queda con el `id` `correo`. Hoy no pasa nada. Arregla la línea.",
-              "explain": "`for` tiene que ser igual al `id` del campo. Con `for=\"email\"`, la etiqueta apunta a un elemento que no existe.",
+              "prompt": "Tocar el texto «Nombre» tiene que enfocar el campo, que se queda con el `id` `nombre`. Hoy no pasa nada. Arregla la línea.",
+              "explain": "`for` tiene que ser igual al `id` del campo. Con `for=\"name\"`, la etiqueta apunta a un elemento que no existe.",
               "code": [
-                "<label for=\"email\">Correo</label>",
-                "<input id=\"correo\" name=\"correo\" type=\"email\" />",
+                "<label for=\"name\">Nombre</label>",
+                "<input id=\"nombre\" name=\"nombre\" />",
                 "<button>Enviar</button>"
               ],
               "answer": 0,
               "answers": [
-                "<label for=\"correo\">Correo</label>",
-                "<label for='correo'>Correo</label>",
-                "<label for=correo>Correo</label>"
+                "<label for=\"nombre\">Nombre</label>",
+                "<label for='nombre'>Nombre</label>",
+                "<label for=nombre>Nombre</label>"
               ],
               "lineFeedback": {
-                "1": "Este campo ya tiene el `id` que se pide.",
-                "2": "El botón envía; no tiene que ver con la etiqueta."
+                "1": "Este campo ya tiene el `id` que se pide."
               }
             }
           ]
@@ -978,8 +974,7 @@
               "answer": 2,
               "lineFeedback": {
                 "0": "Marca la zona de navegación: está bien.",
-                "1": "«Precios» dice adónde lleva.",
-                "3": "Solo cierra la navegación."
+                "1": "«Precios» dice adónde lleva."
               }
             }
           ]
@@ -1175,18 +1170,21 @@
               "prompt": "Los enlaces de `<ul class=\"menu\">` tienen que verse blancos, pero la regla pinta de blanco todos los enlaces de la página. Arregla la línea.",
               "explain": "`.menu a` elige los enlaces que están dentro de algo con `class=\"menu\"`. Con `a` solo, la regla vale para todos.",
               "code": [
+                "body { font-family: Georgia, serif; }",
                 ".menu { background: navy; }",
                 "a { color: white; }"
               ],
-              "answer": 1,
+              "answer": 2,
               "answers": [
                 ".menu a { color: white; }",
                 ".menu a { color: white }",
                 "ul.menu a { color: white; }",
-                "ul.menu a { color: white }"
+                "ul.menu a { color: white }",
+                ".menu li a { color: white; }",
+                ".menu li a { color: white }"
               ],
               "lineFeedback": {
-                "0": "Pinta el fondo del menú: esa regla está bien."
+                "1": "Pinta el fondo del menú: esa regla está bien."
               }
             },
             {
@@ -1464,24 +1462,22 @@
             },
             {
               "kind": "fix",
-              "prompt": "La tarjeta tiene que ocupar 300px en total, con su `width` de 300px y su relleno de 20px, pero ocupa 340px. Arregla la línea.",
-              "explain": "Con `content-box`, `width` mide solo el contenido y el relleno se suma afuera: 300 + 40. Con `border-box`, los 300px ya incluyen el relleno y el borde.",
+              "prompt": "Sin usar `box-sizing`, la tarjeta tiene que ocupar 300px de ancho en total con su relleno de 20px, pero ocupa 340px. Arregla la línea.",
+              "explain": "Por omisión, `width` mide solo el contenido, y el relleno se suma a los dos lados: para 300 en total, el contenido mide 300 − 20 − 20 = 260.",
+              "hint": "El relleno va a la izquierda y a la derecha.",
               "code": [
                 ".tarjeta {",
-                "  box-sizing: content-box;",
                 "  width: 300px;",
                 "  padding: 20px;",
                 "}"
               ],
               "answer": 1,
               "answers": [
-                "box-sizing: border-box;",
-                "box-sizing: border-box"
+                "width: 260px;",
+                "width: 260px"
               ],
               "lineFeedback": {
-                "0": "El selector elige bien la tarjeta.",
-                "2": "300px es justo el ancho que se pide.",
-                "3": "El relleno de 20px es parte de lo pedido."
+                "2": "El relleno de 20px es parte de lo pedido."
               }
             }
           ]
@@ -1762,7 +1758,8 @@
               "explain": "`240px` queda fija y `1fr` toma todo el espacio que sobra. Es el diseño típico de un menú al lado del contenido.",
               "code": "grid-template-columns: ___;",
               "answers": [
-                "240px 1fr"
+                "240px 1fr",
+                "240px auto"
               ]
             },
             {
@@ -2007,7 +2004,6 @@
               ],
               "answer": 2,
               "lineFeedback": {
-                "0": "Elige la familia de letra, no su tamaño.",
                 "1": "`rem` sigue la letra que eligió la persona.",
                 "3": "`0.875rem` también crece con ella."
               }
