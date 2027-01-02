@@ -1102,7 +1102,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 - Más pistas (Haskell…), más mundos en las que tienen tres, los de Java después del cuarto (#436: hilos y concurrencia;
   en streams, `flatMap`, `reduce` y los `Collectors` más allá de `groupingBy`), los siguientes de C++ (la concurrencia,
   y la STL más allá de `map`, `sort`, `count_if` y `find_if`: `std::set`, los rangos de C++20) y los de Kotlin, que
-  tiene tres (De Java a Kotlin; Clases y colecciones; e Interfaces, sealed class y object): mapas y conjuntos, `let` y
-  `apply` (#495).
+  tiene cuatro (De Java a Kotlin; Clases y colecciones; Interfaces, sealed class y object; y Mapas, conjuntos y
+  funciones de alcance): las corrutinas y `Flow`.
 - La vista 3D: medir el recorrido en GPUs de verdad (integradas y de teléfono) con `capturar.mjs` de la skill
   `mundo-procedural`, y pensar si las Tuberías de Bash o las Transmisiones tienen un mundo que mostrar.
