@@ -177,11 +177,10 @@
             },
             {
               "kind": "input",
-              "prompt": "¿Por qué archivo del proyecto pasan comandos como `startapp`, `runserver` o `migrate`? Escribe su nombre.",
-              "explain": "`manage.py` queda en la raíz del proyecto: es `django-admin` con los ajustes de ese proyecto ya puestos.",
+              "prompt": "¿Qué archivo de la raíz del proyecto corres con `python` para usar `startapp`, `runserver` o `migrate`? Escribe su nombre.",
+              "explain": "`manage.py` hace lo mismo que `django-admin`, pero ya sabe qué ajustes usar: los de ese proyecto.",
               "answers": [
-                "manage.py",
-                "python manage.py"
+                "manage.py"
               ]
             },
             {
@@ -198,23 +197,25 @@
               "answer": 1,
               "lineFeedback": {
                 "0": "Así empieza la lista de apps.",
-                "2": "Esta app viene con Django y lleva su coma."
+                "2": "Una app que trae Django, escrita tal cual."
               }
             },
             {
               "kind": "fix",
-              "prompt": "Tiene que instalar la app `panes`, pero cualquier comando termina en `ModuleNotFoundError: No module named 'pane'`. Arregla la línea.",
-              "explain": "Cada entrada de `INSTALLED_APPS` es el nombre de la carpeta de la app, tal cual: Django la importa como un módulo de Python.",
+              "prompt": "Tiene que instalar la app `pedidos`, pero cualquier comando termina en `ModuleNotFoundError: No module named 'pedido'`. Arregla la línea.",
+              "explain": "Cada entrada de `INSTALLED_APPS` es el nombre de la carpeta de la app, tal cual, o la clase de `apps.py` (`pedidos.apps.PedidosConfig`): Django la importa como un módulo de Python.",
               "code": [
                 "INSTALLED_APPS = [",
-                "    \"pane\",",
+                "    \"pedido\",",
                 "    \"django.contrib.admin\",",
                 "]"
               ],
               "answer": 1,
               "answers": [
-                "\"panes\",",
-                "'panes',"
+                "\"pedidos\",",
+                "'pedidos',",
+                "\"pedidos.apps.PedidosConfig\",",
+                "'pedidos.apps.PedidosConfig',"
               ],
               "lineFeedback": {
                 "2": "Esta app viene con Django y se llama así."
@@ -434,16 +435,19 @@
               "explain": "Django pasa lo capturado como argumento con nombre: la vista tiene que tener un parámetro que se llame igual, `pk`.",
               "code": "def detalle(request, ___):",
               "answers": [
-                "pk"
+                "pk",
+                "pk: int",
+                "pk:int"
               ]
             },
             {
               "kind": "input",
-              "prompt": "Completa para armar la dirección del pan 7 con el nombre de la ruta, sin escribirla a mano.",
+              "prompt": "Completa para armar la dirección del pedido 4 con el nombre de su ruta, sin escribirla a mano.",
               "explain": "`reverse` busca la ruta por su nombre (`app:nombre`) y arma la dirección con los argumentos.",
-              "code": "url = ___(\"panes:detalle\", args=[7])",
+              "code": "url = ___(\"pedidos:detalle\", args=[4])",
               "answers": [
-                "reverse"
+                "reverse",
+                "reverse_lazy"
               ]
             },
             {
@@ -1085,15 +1089,16 @@
             {
               "kind": "input",
               "prompt": "La tabla ya tiene panes. Completa para que la columna nueva parta en 0 en los que ya existen.",
-              "explain": "Con `default`, la migración llena las filas que ya estaban y Django no pregunta nada.",
+              "explain": "Con `default`, la migración llena las filas que ya estaban y Django no pregunta nada. Desde Django 5.0 también vale `db_default`, que deja el valor por omisión en la propia base.",
               "code": "stock = models.PositiveIntegerField(___=0)",
               "answers": [
-                "default"
+                "default",
+                "db_default"
               ]
             },
             {
               "kind": "input",
-              "prompt": "Completa el método que dice cómo se muestra un pan en el panel y en la terminal.",
+              "prompt": "Completa el método para que, en el panel de administración, un pan se lea «Berlín (1500)».",
               "explain": "`__str__` devuelve el texto del objeto. Sin él, el panel muestra «Pan object (1)».",
               "code": "def ___(self):\n    return f\"{self.nombre} ({self.precio})\"",
               "answers": [
@@ -1103,7 +1108,7 @@
             {
               "kind": "bug",
               "prompt": "`makemigrations` crea la tabla sin la columna `precio` y no avisa nada. ¿Qué línea tiene el error?",
-              "explain": "Sin paréntesis, `precio` guarda la clase `PositiveIntegerField`, no un campo. Django no lo ve como columna y lo pasa por alto.",
+              "explain": "Sin paréntesis, `precio` guarda la clase `PositiveIntegerField`, no un campo. `makemigrations` solo toma como columnas los campos, así que salta ese atributo sin error.",
               "code": [
                 "class Pan(models.Model):",
                 "    nombre = models.CharField(max_length=80)",
@@ -1249,7 +1254,7 @@
             {
               "kind": "input",
               "prompt": "Completa para buscar panes que contengan «queso», sin importar mayúsculas.",
-              "explain": "`contains` distingue mayúsculas; `icontains`, no.",
+              "explain": "`icontains` no distingue mayúsculas en ninguna base. `contains` depende de la base: en PostgreSQL las distingue, y en SQLite usa `LIKE`, que ignora las mayúsculas de las letras sin tilde.",
               "code": "Pan.objects.filter(nombre_____=\"queso\")",
               "answers": [
                 "icontains",
@@ -1342,20 +1347,21 @@
             },
             {
               "kind": "fix",
-              "prompt": "La vista tiene que listar los panes de menos de 1000, pero lanza `MultipleObjectsReturned`. Arregla la línea.",
+              "prompt": "La vista tiene que listar los panes de menos de 800, pero lanza `MultipleObjectsReturned`. Arregla la línea.",
               "explain": "`get` promete un solo objeto y falla si hay varios. Para una lista se usa `filter`.",
               "code": [
                 "def baratos(request):",
-                "    panes = Pan.objects.get(precio__lt=1000)",
+                "    panes = Pan.objects.get(precio__lt=800)",
                 "    return render(request, \"panes/lista.html\", {\"panes\": panes})"
               ],
               "answer": 1,
               "answers": [
-                "panes = Pan.objects.filter(precio__lt=1000)",
-                "panes = Pan.objects.exclude(precio__gte=1000)"
+                "panes = Pan.objects.filter(precio__lt=800)",
+                "panes = Pan.objects.filter(precio__lte=799)",
+                "panes = Pan.objects.exclude(precio__gte=800)"
               ],
               "lineFeedback": {
-                "2": "La plantilla espera una lista, y eso hay que darle."
+                "2": "`render` recibe el pedido, la plantilla y los datos."
               }
             }
           ]
@@ -1363,7 +1369,7 @@
         {
           "id": "relaciones",
           "title": "Relaciones",
-          "lesson": "### Uno a muchos\n\n```python\nclass Categoria(models.Model):\n    nombre = models.CharField(max_length=50, unique=True)\n\nclass Pan(models.Model):\n    nombre = models.CharField(max_length=80)\n    categoria = models.ForeignKey(\n        Categoria, on_delete=models.PROTECT, related_name=\"panes\")\n```\n\nSe recorre en los dos sentidos: `pan.categoria` y `categoria.panes.all()`. En los filtros se cruza con `__`: `Pan.objects.filter(categoria__nombre=\"Dulces\")`.\n\n`on_delete` dice qué pasa al borrar la categoría: `CASCADE` borra sus panes, `PROTECT` lo impide y `SET_NULL` los deja sin categoría.\n\nPara muchos a muchos está `ManyToManyField`: un pan, varios ingredientes, y al revés.\n\n### El problema N+1\n\n```python\nfor pan in Pan.objects.all():\n    print(pan.categoria.nombre)\n```\n\nCon 100 panes son **101 consultas**: una por la lista y una más por cada pan. Se arregla pidiendo todo junto:\n\n```python\nPan.objects.select_related(\"categoria\")       # 1, con JOIN\nCategoria.objects.prefetch_related(\"panes\")   # 2\n```\n\n`select_related` va hacia **uno**; `prefetch_related`, hacia **muchos**.\n\n### Resumir\n\n```python\nCategoria.objects.annotate(total=Count(\"panes\"))\n```\n\nCada categoría trae su `total`.\n\n> Una plantilla también puede causar N+1: `{{ pan.categoria.nombre }}` consulta igual.",
+          "lesson": "### Uno a muchos\n\n```python\nclass Categoria(models.Model):\n    nombre = models.CharField(max_length=50, unique=True)\n\nclass Pan(models.Model):\n    nombre = models.CharField(max_length=80)\n    categoria = models.ForeignKey(\n        Categoria, on_delete=models.PROTECT, related_name=\"panes\")\n```\n\nSe recorre en los dos sentidos: `pan.categoria` y `categoria.panes.all()`. Sin `related_name`, el camino de vuelta se llama como el modelo, en minúsculas, más `_set`. En los filtros se cruza con `__`: `Pan.objects.filter(categoria__nombre=\"Dulces\")`.\n\n`on_delete` dice qué pasa al borrar la categoría: `CASCADE` borra sus panes, `PROTECT` lo impide y `SET_NULL` los deja sin categoría.\n\nPara muchos a muchos está `ManyToManyField`: un pan, varios ingredientes, y al revés.\n\n### El problema N+1\n\n```python\nfor pan in Pan.objects.all():\n    print(pan.categoria.nombre)\n```\n\nCon 100 panes son **101 consultas**: una por la lista y una más por cada pan. Se arregla pidiendo todo junto:\n\n```python\nPan.objects.select_related(\"categoria\")       # 1, con JOIN\nCategoria.objects.prefetch_related(\"panes\")   # 2\n```\n\n`select_related` va hacia **uno**; `prefetch_related`, hacia **muchos**.\n\n### Resumir\n\n```python\nCategoria.objects.annotate(total=Count(\"panes\"))\n```\n\nCada categoría trae su `total`.\n\n> Una plantilla también puede causar N+1: `{{ pan.categoria.nombre }}` consulta igual.",
           "demo": {
             "kind": "code",
             "code": "panes = Pan.objects.all()\nfor pan in panes:\n    print(pan.categoria.nombre)\n\npanes = Pan.objects.select_related(\"categoria\")\nfor pan in panes:\n    print(pan.categoria.nombre)",
@@ -1535,11 +1541,12 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa: cada categoría con cuántos panes tiene, en `cantidad`.",
-              "explain": "`Count` cuenta en la base, y `annotate` le pega el resultado a cada categoría con el nombre que le das.",
-              "code": "Categoria.objects.annotate(cantidad=___(\"panes\"))",
+              "prompt": "`Pedido` tiene `cliente = models.ForeignKey(Cliente, on_delete=models.CASCADE, related_name=\"pedidos\")`. Completa: cada cliente con cuántos pedidos tiene, en `cantidad`.",
+              "explain": "`Count` cuenta en la base, y `annotate` le pega el resultado a cada cliente con el nombre que le das.",
+              "code": "Cliente.objects.annotate(cantidad=___(\"pedidos\"))",
               "answers": [
-                "Count"
+                "Count",
+                "models.Count"
               ],
               "caseSensitive": true
             },
@@ -1554,26 +1561,26 @@
               ],
               "answer": 0,
               "lineFeedback": {
-                "1": "Leer el cliente está bien: el problema es que nadie lo pidió antes."
+                "2": "Se imprime una sola vez, al final."
               }
             },
             {
               "kind": "fix",
-              "prompt": "Tiene que traer las categorías con sus panes en dos consultas, pero lanza `FieldError: Invalid field name(s) given in select_related: 'panes'`. Arregla la línea.",
-              "explain": "De una categoría se va hacia **muchos** panes: eso es `prefetch_related`, que hace una consulta por tabla y los junta en Python. `select_related` solo sigue relaciones hacia uno.",
+              "prompt": "`Pedido` tiene `cliente = models.ForeignKey(Cliente, on_delete=models.CASCADE, related_name=\"pedidos\")`. Esto tiene que traer los clientes con sus pedidos en dos consultas, pero lanza `FieldError: Invalid field name(s) given in select_related: 'pedidos'`. Arregla la línea.",
+              "explain": "De un cliente se va hacia **muchos** pedidos: eso es `prefetch_related`, que hace una consulta por tabla y los junta en Python. `select_related` solo sigue relaciones hacia uno.",
               "code": [
-                "categorias = Categoria.objects.select_related(\"panes\")",
-                "for c in categorias:",
-                "    for pan in c.panes.all():",
-                "        print(c.nombre, pan.nombre)"
+                "clientes = Cliente.objects.select_related(\"pedidos\")",
+                "for c in clientes:",
+                "    for p in c.pedidos.all():",
+                "        print(c.nombre, p.pk)"
               ],
               "answer": 0,
               "answers": [
-                "categorias = Categoria.objects.prefetch_related(\"panes\")",
-                "categorias = Categoria.objects.prefetch_related('panes')"
+                "clientes = Cliente.objects.prefetch_related(\"pedidos\")",
+                "clientes = Cliente.objects.prefetch_related('pedidos')"
               ],
               "lineFeedback": {
-                "3": "Escribe la categoría y el pan."
+                "3": "Escribe el cliente y el número del pedido."
               }
             }
           ]
@@ -1784,9 +1791,9 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa para ver el SQL que va a mandar este conjunto, sin correrlo.",
-              "explain": "`query` es la consulta que armó el ORM. Imprimirla no consulta la base.",
-              "code": "panes = Pan.objects.filter(disponible=True)\nprint(panes.___)",
+              "prompt": "Completa para ver, casi como SQL, la consulta que armó este conjunto, sin correrla.",
+              "explain": "`query` es la consulta que armó el ORM, y mostrarla no consulta la base. Es casi el SQL: los valores no siempre salen entre comillas, así que no siempre se puede pegar tal cual.",
+              "code": "baratos = Pan.objects.filter(precio__lt=500)\nprint(baratos.___)",
               "answers": [
                 "query"
               ]
@@ -1803,7 +1810,7 @@
               ],
               "answer": 2,
               "lineFeedback": {
-                "1": "El nombre no apunta a otra tabla."
+                "1": "Un texto corto con su tope."
               }
             }
           ]
