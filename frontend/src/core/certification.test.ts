@@ -218,7 +218,7 @@ describe('un mundo o un nivel que llegó después de la certificación (`since`,
     exams: when ? { bash: at(when) } : {},
   });
 
-  it('los mundos de los Loops 132 a 135, el de C del 195, el de IA del 287, el de C++ del 300, el de Git del 302, el de Java del 303 y los de Kotlin del 340 y el 345 llevan su `since`, sin fecha o con la medianoche UTC que les pone `fechar`, y cada uno existe', () => {
+  it('los mundos de los Loops 132 a 135, el de C del 195, el de IA del 287, el de C++ del 300, el de Git del 302, el de Java del 303 los de Kotlin del 340 y el 345 y el de Linux del 349 llevan su `since`, sin fecha o con la medianoche UTC que les pone `fechar`, y cada uno existe', () => {
     expect(Object.keys(WORLD_SINCE)).toEqual([
       'bash/texto-y-procesos',
       'c/bits-enums-y-archivos',
@@ -229,6 +229,7 @@ describe('un mundo o un nivel que llegó después de la certificación (`since`,
       'javascript/colecciones-y-sintaxis-moderna',
       'kotlin/interfaces-sealed-y-object',
       'kotlin/mapas-conjuntos-y-alcance',
+      'linux/discos-y-tareas',
       'sql/consultas-de-verdad',
       'typescript/tipos-que-calculan',
     ]);
