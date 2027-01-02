@@ -5683,3 +5683,62 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #537
 - PR: #548
 - Siguiente: las trampas de SQL (`sql` 5, `postgresql` 2) con sql.js, que ya está en node_modules, por el mismo corredor.
+
+## Loop 357 · ISSUE · 2027-01-02
+- Qué: issue #538, tanda 1: una trampa de Python en cada mundo que no tenía. Ahora los 7 mundos tienen al menos una (antes, 2). Van en `colecciones-y-bucles` (el índice con `/` o contando desde 1), `clases-y-excepciones` (la lista en la clase o como parámetro por omisión), `metodos-especiales` (`__iter__` que devuelve la lista, `yield` de la lista o `enumerate`), `context-managers` (lo que recibe el `as`) y `archivos-y-json` (`json.dumps` que no escribe, `str()`, `f.write` de un dict). Cada una reemplaza al ejercicio más parecido del banco, nunca uno de los 8 primeros, y cada lección suma una frase que nombra el error sin la forma de la correcta. Antes, una tarea chica: `lectura.e2e.ts:700` mide con 40 diseños de la página y no 40 por párrafo, y solo las letras que deciden.
+- Por qué: #538 (las pistas de lenguajes más largas tenían 2 trampas). La e2e se había vencido a los 30 s con carga 6 en el Loop 356. Corrió en paralelo con par-2.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, frontend: tests: 8025, backend: tests: 406` (`verificar: VERDE (282 s)`).
+  - e2e: con la CPU de la página frenada 20 veces por CDP, medir la guía de Git bajó de 7,5–9,4 s a 1,3–1,5 s (26 160 → 3680 rectángulos), y las dos pruebas, de 25,7 s a 12,2 s. Sin `joinDashes`, la vieja y la nueva dan los mismos 345 cortes. `--repeat-each 5` con la puerta del frontend corriendo: `15 passed` dos veces. No pude reproducir el vencimiento de 30 s en sí.
+  - Trampas: cada opción corrida con python3 3.13.18 (las salidas van en el PR). `traps.test.ts` pasa las 7 de Python, y con una salida, una respuesta y una llamada cambiadas a mano falla las 3.
+  - Puerta: `verificar: VERDE (190 s)`; con la revisión y `origin/dev` integrado, `verificar: VERDE (243 s)`, `PUERTA VERDE · sello guardado`. e2e completa con candado: `206 passed (5.1m)` y, sobre el SHA integrado, `210 passed (5.0m)`. `totales.py` después de integrar: 51 202 795 9120 140 13527.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Encontró:
+  - la escena de la esclusa no cuadraba con las equivocadas (una lanzaba AttributeError sin abrir nada), y la correcta era la suma de dos equivocadas: ahora es la compactadora, con `return`, `yield` o una asignación del mismo valor;
+  - `Bodega.cajas = []` dentro de `__init__` no es el error clásico y dependía del orden: ahora el hueco va en la clase, con `cajas = []` y `cajas=[]` por omisión;
+  - el `% 2` era una adivinanza: ahora se cruzan `/` o `//` con y sin el `+ 1` (`round(len / 2)` no sirve de equivocada: da 2);
+  - se había quitado Basket, el único con `__len__`/`__add__`: vuelve, y sale un input de `__eq__`;
+  - el PR tenía que traer lo que imprime cada opción.
+  Todo arreglado. Confirmó que quitar ejercicios solo deja huérfana su clave, y que la semilla queda idéntica byte a byte.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: subagente par-1 (opus) · high, no al primer intento (la revisión); revisión: subagente (opus)
+- Skills: iteracion. De turno, plain-language: frases nuevas cortas y sin «siempre» ni «nunca»; `medir.py` dio INFLESZ 70.
+- Issues: Refs #538
+- PR: #550
+- Siguiente: la pestaña Repaso de Práctica (`Dojo.tsx:82-83`) cuenta las claves huérfanas («Hoy toca 1 ejercicio» y después el repaso sale vacío). Para arreglarlo hay que cargar las pistas del repaso, como `ReviewSession`, con su prueba de pantalla.
+
+## Loop 359 · ISSUE · 2027-01-02
+- Qué: issue #538, tanda 2: una trampa de Go en cada mundo que no tenía; ahora los 7 tienen al menos una (antes, 2). Van en `hola-go` (convertir a `float64` después de la división entera, `2.0` junto a un `int`, `1 / 2`), `errores-e-interfaces` (el `error` que guarda un `*ErrSensor` nil), `variadicas` (`s...` pasa el mismo slice y un `append` con capacidad escribe en su arreglo), `embedding` (el método promovido llama al `Lado` de adentro) y `select-y-context` (`break` en un `case` sale del `select`; `return` se salta el enfriado). Cada una reemplaza al ejercicio más parecido del banco, nunca uno de los 8 primeros, y cada lección suma una frase que nombra el error. El input que sale de `hola-go` decía que `total / 2.0` no compila, y compila: su caso de `content.test.ts` se va con él. De paso, sin comillas invertidas en las salidas de trampas de `react` y `rattle`, que la consola muestra como texto plano.
+- Por qué: #538 (Go tenía 2 trampas en 25 niveles). Corrió en paralelo con par-2 (loop/358, #517).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 406, frontend: tests: 8066` (`verificar: VERDE (191 s)`).
+  - Trampas: cada opción con go 1.27.5 (`go build` y el binario con tope de 5 s, la escena como grabadora): la correcta hace la llamada del enunciado y ninguna equivocada (`MAL: 0`), `go vet` sin avisos en las 19. Lo que imprime cada una va en el PR.
+  - Puerta: `verificar: VERDE (241 s)`; con la revisión y `origin/dev` integrado (no había avanzado), `verificar: VERDE (264 s)`, `PUERTA VERDE · sello guardado`. e2e completa con candado sobre ese SHA: `210 passed (7.2m)`. `totales.py`: 51 202 795 9120 145 13534.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Encontró:
+  - la de `variadicas` repetía la trampa de `slices-y-maps` (`x`, `x[:]`, `slices.Clone`), y `slices.Clone` no lo enseña ninguna lección: ahora la correcta es `append([]int(nil), ruta...)...`, con la forma de dos equivocadas;
+  - en `errores-e-interfaces`, la correcta era la única sin `ErrSensor`: la cuarta pasa a `var falla error = &ErrSensor{}`;
+  - en `select-y-context`, el bug [5] de los 8 primeros ya mostraba `case <-ctx.Done: return` donde iba el hueco: ahora `vigilar` enfría después de `for !listo`, la correcta es `listo = true` y `return` se salta el enfriado;
+  - «siempre» y «nunca» en salidas y explicaciones; la entrada `go` de `UNCHECKED`, que ninguna prueba usaba; las comillas invertidas de `react` y `rattle`.
+  Todo arreglado y vuelto a correr. Confirmó lo que se afirma de Go, los reemplazos y el formato byte a byte.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: subagente par-1 (opus) · high, no al primer intento (la revisión); revisión: subagente (opus)
+- Skills: iteracion. De turno, click-path-audit: el recorrido de una trampa (elegir, comprobar, consola y escena) mostró que `outputs` se dibuja como texto plano, y por eso salieron las comillas invertidas.
+- Issues: Refs #538
+- PR: #551
+- Siguiente: #538, tanda 3: las trampas de Rust en Propiedad, Structs y enums, Errores, Colecciones e iteradores y Traits y genéricos, comprobadas con `rustc` (compilar aparte y correr el binario con tope, como en `par1-trampas-go/correr.py`).
+
+## Loop 360 · ISSUE · 2027-01-02
+- Qué: issue #538, tanda 3 (la última): una trampa de Rust en cada mundo que no tenía; ahora los 7 tienen al menos una (antes, 2). Van en `mover-y-clonar` (la función que cambia un clon y cuyo resultado se pierde), `option` (un `let` dentro del bloque de `if let` declara otra variable en vez de asignar), `panic-y-result` (`parse` no acepta el salto de línea del final: `trim` frente a `trim_end_matches(' ')` y `replace(' ', "")`), `iteradores` (una closure `move` se lleva una copia de un `i32`) y `traits` (`PartialOrd` derivado ordena las variantes sin valor propio por el lugar en que están escritas). Cada una reemplaza al ejercicio más parecido del banco, nunca uno de los 8 primeros, y cada lección suma una frase que nombra el error. Los casos de `option` y `panic-y-result` en `content.test.ts` pasan del índice 12 al 11 (su `fix` subió un lugar). README: 150 trampas.
+- Por qué: #538 (Rust tenía 2 trampas en 28 niveles); el «Siguiente» del Loop 359. Corrió en paralelo con par-2 (loop/358, #517).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, frontend: tests: 8066, backend: tests: 406`.
+  - Trampas: cada opción con rustc 1.97.0 en las ediciones 2021 y 2024 (la pista no nombra edición), compilada aparte y el binario con `timeout -s KILL 5`, la escena como grabadora: la correcta hace exactamente las llamadas del enunciado y ninguna equivocada (`MAL: 0`), las dos ediciones dan lo mismo y `rustfmt --check` deja igual el código que se ve. Lo que imprime cada una, y los avisos de rustc, van en el PR.
+  - Puerta: la primera salió `verificar: ROJO (frontend: tests)` por los índices de `content.test.ts`; arreglados, `PUERTA VERDE · sello guardado`, y otra vez con la revisión y `origin/dev` integrado (no había avanzado). e2e completa con candado sobre ese SHA: `210 passed (6.5m)`. `totales.py`: 51 202 795 9120 150 13544.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Encontró:
+  - en la lección de `traits`, el orden por lugar era falso con discriminantes explícitos (`Alto = 2, Medio = 1` da `Alto > Medio`): la frase y el explain llevan la condición;
+  - `panic-y-result` se resolvía por el nombre (`trim` frente a `trim_start`) y ninguna lección enseñaba `trim`: las equivocadas pasan a `parse` sin quitar nada, `trim_end_matches(' ')` y `replace(' ', "")`, y la lección nombra el método;
+  - en `traits`, la correcta era la única que comparaba hacia abajo: quedan dos con `>=` y dos con `<=`/`<`, y `Bajo` pasa a `Visita` para que la correcta no sea la más larga;
+  - en `iteradores`, la copia a mano dentro de la closure era poco creíble: pasa a `alertas = 1`;
+  - en `option`, las salidas decían «la plataforma de partida» y la escena muestra el salto mal hecho: ahora dicen `teletransportar(1), no a la 7`, y el explain parte por asignar frente a declarar.
+  Todo arreglado y vuelto a correr. Confirmó lo que se afirma de Rust en las dos ediciones, los reemplazos, los índices y el formato byte a byte.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: subagente par-1 (opus) · high, no al primer intento (la revisión); revisión: subagente (opus)
+- Skills: iteracion. De turno, teach: variar el lugar de la correcta y emparejar los largos de las opciones.
+- Issues: Refs #538
+- PR: #552

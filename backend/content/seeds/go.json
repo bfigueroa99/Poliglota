@@ -15,7 +15,7 @@
         {
           "id": "hola-go",
           "title": "Hola, Go",
-          "lesson": "### Un programa completo\n\nTodo programa ejecutable en Go vive en el paquete `main` y arranca en la función `main`:\n\n```go\npackage main\n\nimport \"fmt\"\n\nfunc main() {\n    nombre := \"Go\"\n    var version int = 22\n    var listo bool\n    fmt.Println(\"Hola,\", nombre, version, listo)\n}\n```\n\nImprime `Hola, Go 22 false`: `fmt.Println` separa sus argumentos con un espacio y termina la línea.\n\n### Dos formas de declarar\n\n- `var x int = 5` (o `var x = 5`): sirve en cualquier lugar, también fuera de las funciones.\n- `x := 5`: la declaración corta. Solo existe dentro de una función, y el tipo se deduce del valor.\n\n### Tipos y valores cero\n\nCada variable tiene un tipo fijo: `int`, `float64`, `string`, `bool`… Go no los mezcla por su cuenta: para sumar un `int` con un `float64` conviertes uno, como `float64(n)`. Entre enteros, `/` descarta los decimales (`7 / 2` es `3`) y `%` da el resto (`7 % 2` es `1`); con un decimal escrito tal cual, como en `7.0 / 2`, el `2` se adapta y da `3.5`.\n\nLo que declaras sin inicializar empieza en su **valor cero**: `0` en los números, `\"\"` en los strings y `false` en los `bool`. Por eso `listo` vale `false`.\n\n> El compilador rechaza las variables y los imports que no usas. Molesta al principio, pero casi siempre señala un error a medio escribir.",
+          "lesson": "### Un programa completo\n\nTodo programa ejecutable en Go vive en el paquete `main` y arranca en la función `main`:\n\n```go\npackage main\n\nimport \"fmt\"\n\nfunc main() {\n    nombre := \"Go\"\n    var version int = 22\n    var listo bool\n    fmt.Println(\"Hola,\", nombre, version, listo)\n}\n```\n\nImprime `Hola, Go 22 false`: `fmt.Println` separa sus argumentos con un espacio y termina la línea.\n\n### Dos formas de declarar\n\n- `var x int = 5` (o `var x = 5`): sirve en cualquier lugar, también fuera de las funciones.\n- `x := 5`: la declaración corta. Solo existe dentro de una función, y el tipo se deduce del valor.\n\n### Tipos y valores cero\n\nCada variable tiene un tipo fijo: `int`, `float64`, `string`, `bool`… Go no los mezcla por su cuenta: para sumar un `int` con un `float64` conviertes uno, como `float64(n)`. Entre enteros, `/` descarta los decimales (`7 / 2` es `3`) y `%` da el resto (`7 % 2` es `1`); con un decimal escrito tal cual, como en `7.0 / 2`, el `2` se adapta y da `3.5`. Convertir a `float64` después de dividir no sirve: la división entera ya descartó los decimales.\n\nLo que declaras sin inicializar empieza en su **valor cero**: `0` en los números, `\"\"` en los strings y `false` en los `bool`. Por eso `listo` vale `false`.\n\n> El compilador rechaza las variables y los imports que no usas. Molesta al principio, pero casi siempre señala un error a medio escribir.",
           "demo": {
             "kind": "code",
             "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    nombre := \"Go\"\n    var version int = 22\n    var listo bool\n    fmt.Println(\"Hola,\", nombre, version, listo)\n}",
@@ -213,17 +213,6 @@
               }
             },
             {
-              "kind": "input",
-              "prompt": "Completa la conversión para que `mitad` valga `3.5`.",
-              "explain": "`float64(total)` convierte el 7 en `7.0` antes de dividir, y entonces `7.0 / 2.0` da 3.5. Sin la conversión no compila: `total` es un `int` y `2.0` pide un decimal.",
-              "hint": "El nombre del tipo decimal se usa como si fuera una función.",
-              "code": "func main() {\n    total := 7\n    mitad := ___(total) / 2.0\n    fmt.Println(mitad)\n}",
-              "answers": [
-                "float64",
-                "float32"
-              ]
-            },
-            {
               "kind": "order",
               "prompt": "Ordena las líneas para tener un programa que compile e imprima `15`.",
               "explain": "Todo programa empieza con `package main`, después van los `import` y al final `func main()`. Dentro, `puntos` se declara antes de cambiarlo, y se cambia antes de imprimirlo.",
@@ -236,6 +225,32 @@
                 "    fmt.Println(puntos)",
                 "}"
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "El pasillo mide 9 m y Peuco tiene que aparecer justo en la mitad, a 4.5 m. ¿Qué va en el hueco?",
+              "explain": "`float64(largo) / 2` convierte primero y divide después: es una división de decimales y da `4.5`. `float64(largo / 2)` divide entre enteros y convierte el `4` que queda: los decimales ya se perdieron. Un número escrito tal cual toma el tipo de lo que lo acompaña: junto a `largo`, que es `int`, `2.0` es un entero, y la división también. Y `1 / 2` son dos enteros: da `0`, y lo que se multiplique por él, también.",
+              "hint": "¿Dónde aparece el `float64` en cada opción: antes o después de dividir?",
+              "scene": "teletransporte",
+              "code": "largo := 9\nmitad := ___\nteletransportar(mitad)",
+              "options": [
+                "float64(largo / 2)",
+                "float64(largo) * (1 / 2)",
+                "float64(largo) / 2",
+                "float64(largo / 2.0)"
+              ],
+              "answer": 2,
+              "outputs": [
+                "mitad = 4 → salto a 4 m: largo / 2 ya había dado 4 al convertir",
+                "mitad = 0 → salto a 0 m: 1 / 2 entre enteros es 0",
+                "mitad = 4.5 → salto a la mitad del pasillo",
+                "mitad = 4 → salto a 4 m: junto a un int, 2.0 divide como entero"
+              ],
+              "feedback": {
+                "0": "La división va primero, y entre dos enteros: `9 / 2` da `4`. Convertir ese `4` a `float64` no trae de vuelta el `.5`.",
+                "1": "`1 / 2` son dos enteros y da `0`: `mitad` vale `0`.",
+                "3": "`2.0` no vuelve decimal la división: un número escrito tal cual toma el tipo de `largo`, que es `int`, y `9 / 2` da `4`."
+              }
             }
           ]
         },
@@ -1572,7 +1587,7 @@
         {
           "id": "errores-e-interfaces",
           "title": "Errores e interfaces",
-          "lesson": "### Los errores son valores\n\nEn Go no hay excepciones para los errores de todos los días. Una función que puede fallar devuelve un `error` como último resultado, y quien la llama lo revisa en el momento:\n\n```go\nn, err := strconv.Atoi(\"42x\")\nif err != nil {\n    fmt.Println(\"no es un número:\", err)\n    return\n}\nfmt.Println(n * 2)\n```\n\n`nil` significa «sin error». Creas los tuyos con `errors.New(\"…\")` o con `fmt.Errorf`, que arma el mensaje como `Printf`. Con el verbo `%w`, `fmt.Errorf(\"leer config: %w\", err)` además **envuelve** el error original, y `errors.Is(err, objetivo)` lo encuentra aunque esté envuelto.\n\n### Interfaces implícitas\n\nUna interfaz es una lista de métodos. Un tipo la cumple con solo tener esos métodos: no existe `implements`.\n\n```go\ntype Figura interface {\n    Area() float64\n}\n\ntype Cuadrado struct{ Lado float64 }\n\nfunc (c Cuadrado) Area() float64 { return c.Lado * c.Lado }\n```\n\n`Cuadrado` ya es una `Figura`. Y `error` es una interfaz más: cualquier tipo con un método `Error() string` es un error.\n\n> Revisa el error justo después de cada llamada y sal temprano: así el camino normal queda a la izquierda, sin sangría.",
+          "lesson": "### Los errores son valores\n\nEn Go no hay excepciones para los errores de todos los días. Una función que puede fallar devuelve un `error` como último resultado, y quien la llama lo revisa en el momento:\n\n```go\nn, err := strconv.Atoi(\"42x\")\nif err != nil {\n    fmt.Println(\"no es un número:\", err)\n    return\n}\nfmt.Println(n * 2)\n```\n\n`nil` significa «sin error». Creas los tuyos con `errors.New(\"…\")` o con `fmt.Errorf`, que arma el mensaje como `Printf`. Con el verbo `%w`, `fmt.Errorf(\"leer config: %w\", err)` además **envuelve** el error original, y `errors.Is(err, objetivo)` lo encuentra aunque esté envuelto.\n\n### Interfaces implícitas\n\nUna interfaz es una lista de métodos. Un tipo la cumple con solo tener esos métodos: no existe `implements`.\n\n```go\ntype Figura interface {\n    Area() float64\n}\n\ntype Cuadrado struct{ Lado float64 }\n\nfunc (c Cuadrado) Area() float64 { return c.Lado * c.Lado }\n```\n\n`Cuadrado` ya es una `Figura`. Y `error` es una interfaz más: cualquier tipo con un método `Error() string` es un error. Una interfaz es `nil` solo si no guarda nada: si guarda un puntero `nil` de un tipo concreto, ya no lo es.\n\n> Revisa el error justo después de cada llamada y sal temprano: así el camino normal queda a la izquierda, sin sangría.",
           "demo": {
             "kind": "code",
             "code": "type Figura interface {\n    Area() float64\n}\n\ntype Cuadrado struct{ Lado float64 }\n\nfunc (c Cuadrado) Area() float64 { return c.Lado * c.Lado }\n\nfunc main() {\n    var f Figura = Cuadrado{Lado: 3}\n    fmt.Println(f.Area())\n    n, err := strconv.Atoi(\"42x\")\n    if err != nil {\n        fmt.Println(\"no es un número:\", err)\n        return\n    }\n    fmt.Println(n * 2)\n}",
@@ -1762,29 +1777,6 @@
               }
             },
             {
-              "kind": "bug",
-              "prompt": "El compilador dice que `ErrEdad` no cumple la interfaz `error`. ¿Qué línea hay que corregir?",
-              "explain": "El método tiene que llamarse `Error`, con mayúscula: Go distingue mayúsculas, y un método `error` no es el que pide la interfaz. Sin él, `ErrEdad` no cumple `error` y la línea 8 no compila.",
-              "hint": "Compara el nombre del método con el que pide la interfaz `error`.",
-              "code": [
-                "type ErrEdad struct{ Minima int }",
-                "",
-                "func (e ErrEdad) error() string {",
-                "    return fmt.Sprintf(\"hay que tener %d años\", e.Minima)",
-                "}",
-                "",
-                "func main() {",
-                "    var err error = ErrEdad{Minima: 18}",
-                "    fmt.Println(err)",
-                "}"
-              ],
-              "answer": 2,
-              "lineFeedback": {
-                "0": "Un campo `Minima` en el struct está bien: lo que falla es el método.",
-                "7": "El compilador marca esta línea, pero el arreglo está en el nombre del método."
-              }
-            },
-            {
               "kind": "order",
               "prompt": "Ordena `cargar`, que llama a `buscar(id)` (devuelve un `error`) y, si falla, devuelve ese error con el contexto `cargar <id>:` delante, sin perder el original.",
               "explain": "Primero se llama a `buscar` y se guarda su `err`. Si no es `nil`, se sale temprano con un error nuevo que envuelve al original con `%w`. Si todo salió bien, el último `return` devuelve `nil`.",
@@ -1826,6 +1818,32 @@
                 "1": "La condición está bien: `-1` entra aquí.",
                 "4": "Aquí sí va `nil`: es el caso en que la edad vale.",
                 "8": "Revisar `err != nil` es lo correcto; el problema es que nunca llega un error."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El sensor marca 60 grados, dentro del rango: sin falla, el reactor pasa a enfriarse. ¿Qué va en el hueco?",
+              "explain": "Un valor de interfaz es `nil` solo si no guarda nada, ni tipo ni valor. Con `var falla error`, si no hubo falla, `revisar` devuelve una interfaz vacía y `err != nil` da `false`. Con `var falla *ErrSensor`, el puntero es `nil`, pero el `error` que devuelve `revisar` guarda su tipo, `*ErrSensor`, y ya no es `nil`. Escribir `= nil` no cambia ese tipo. Y `var falla error = &ErrSensor{}` guarda desde el principio un sensor de verdad, con `Grados` en 0.",
+              "hint": "Al salir de `revisar`, `falla` se vuelve un `error`. ¿En qué opción ese `error` queda sin nada adentro?",
+              "scene": "reactor",
+              "code": "type ErrSensor struct{ Grados int }\n\nfunc (e *ErrSensor) Error() string {\n    return fmt.Sprintf(\"sensor fuera de rango: %d\", e.Grados)\n}\n\nfunc revisar(grados int) error {\n    ___\n    if grados > 90 {\n        falla = &ErrSensor{Grados: grados}\n    }\n    return falla\n}\n\nfunc main() {\n    if err := revisar(60); err != nil {\n        fmt.Println(\"falla:\", err)\n        return\n    }\n    reactor.Enfriar()\n}",
+              "options": [
+                "var falla *ErrSensor",
+                "var falla error",
+                "var falla *ErrSensor = nil",
+                "var falla error = &ErrSensor{}"
+              ],
+              "answer": 1,
+              "outputs": [
+                "err guarda un *ErrSensor nil, y no es nil → imprime falla: <nil> y el reactor no se enfría",
+                "err = nil → reactor.Enfriar()",
+                "err guarda un *ErrSensor nil, y no es nil → imprime falla: <nil> y el reactor no se enfría",
+                "err guarda un sensor con Grados en 0 → imprime falla: sensor fuera de rango: 0 y el reactor no se enfría"
+              ],
+              "feedback": {
+                "0": "El puntero es `nil`, pero al devolverlo como `error` la interfaz guarda su tipo, `*ErrSensor`: `err != nil` da `true`.",
+                "2": "`= nil` es lo mismo que no escribir nada: `falla` sigue siendo un `*ErrSensor`, y el `error` que sale de `revisar` no es `nil`.",
+                "3": "`&ErrSensor{}` crea un sensor de verdad, con `Grados` en 0: `revisar` devuelve una falla aunque el sensor esté en rango."
               }
             }
           ]
@@ -2641,7 +2659,7 @@
         {
           "id": "variadicas",
           "title": "Variádicas y retornos con nombre",
-          "lesson": "### Funciones variádicas\n\nSi el último parámetro lleva `...` antes del tipo, la función acepta cualquier cantidad de argumentos de ese tipo, incluso ninguno. Adentro, ese parámetro es un slice:\n\n```go\nfunc sumar(nums ...int) int {\n    total := 0\n    for _, n := range nums {\n        total += n\n    }\n    return total\n}\n\nsumar()        // 0\nsumar(1, 2, 3) // 6\ns := []int{4, 5}\nsumar(s...)    // 9: el slice va como la lista de argumentos\n```\n\n`fmt.Println` es variádica: por eso recibe tantos argumentos como quieras. Su parámetro es `...any`, y `any` es el tipo que acepta valores de cualquier tipo.\n\n### Retornos con nombre\n\nLos resultados pueden tener nombre: `func dividir(a, b int) (cociente, resto int)`. Son variables que ya existen al entrar en la función, empiezan en su valor cero, y un `return` a secas devuelve lo que valgan en ese momento.\n\n> El `return` a secas va bien en funciones cortas. En las largas obliga a buscar qué se está devolviendo: ahí conviene escribir los valores.",
+          "lesson": "### Funciones variádicas\n\nSi el último parámetro lleva `...` antes del tipo, la función acepta cualquier cantidad de argumentos de ese tipo, incluso ninguno. Adentro, ese parámetro es un slice:\n\n```go\nfunc sumar(nums ...int) int {\n    total := 0\n    for _, n := range nums {\n        total += n\n    }\n    return total\n}\n\nsumar()        // 0\nsumar(1, 2, 3) // 6\ns := []int{4, 5}\nsumar(s...)    // 9: el slice va como la lista de argumentos\n```\n\n`fmt.Println` es variádica: por eso recibe tantos argumentos como quieras. Su parámetro es `...any`, y `any` es el tipo que acepta valores de cualquier tipo.\n\nCon `s...` no se copia nada: la función recibe ese mismo slice, y lo que cambie en él se ve afuera. Para que trabaje sobre otros números, el slice que le pases tiene que tener un arreglo propio.\n\n### Retornos con nombre\n\nLos resultados pueden tener nombre: `func dividir(a, b int) (cociente, resto int)`. Son variables que ya existen al entrar en la función, empiezan en su valor cero, y un `return` a secas devuelve lo que valgan en ese momento.\n\n> El `return` a secas va bien en funciones cortas. En las largas obliga a buscar qué se está devolviendo: ahí conviene escribir los valores.",
           "demo": {
             "kind": "code",
             "code": "func sumar(nums ...int) int {\n    total := 0\n    for _, n := range nums {\n        total += n\n    }\n    return total\n}\nfunc dividir(a, b int) (cociente, resto int) {\n    cociente = a / b\n    resto = a % b\n    return\n}\n\nfunc main() {\n    s := []int{4, 5}\n    fmt.Println(sumar(), sumar(1, 2, 3), sumar(s...))\n    fmt.Println(dividir(7, 2))\n}",
@@ -2824,24 +2842,6 @@
               ]
             },
             {
-              "kind": "choice",
-              "prompt": "¿Qué imprime?",
-              "explain": "Un `return` con una expresión asigna ese valor al resultado con nombre y devuelve eso: `r + 1` es 10 + 1. Solo el `return` a secas devuelve `r` tal cual.",
-              "code": "func calcular(x int) (r int) {\n    r = x\n    r *= 2\n    return r + 1\n}\n\nfunc main() {\n    fmt.Println(calcular(5))\n}",
-              "options": [
-                "11",
-                "10",
-                "5",
-                "6"
-              ],
-              "answer": 0,
-              "feedback": {
-                "1": "`r` vale 10 antes del `return`, pero el `return` lleva `r + 1`, y ese valor es el que se devuelve.",
-                "2": "`r` no vuelve a valer `x`: se multiplicó por 2 antes del `return`.",
-                "3": "`return r + 1` no suma 1 a `x`: suma 1 a `r`, que ya valía el doble."
-              }
-            },
-            {
               "kind": "bug",
               "prompt": "¿Qué línea no compila?",
               "explain": "El resultado `n` ya existe al entrar a la función, así que `n := 2` no declara nada nuevo: *no new variables on left side of :=*. Se escribe `n = 2`.",
@@ -2872,6 +2872,32 @@
                 "    return",
                 "}"
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "El panel muestra la distancia de la ruta y Peuco salta a su primera plataforma, la 7. ¿Qué va en el hueco?",
+              "explain": "Con `s...`, una función variádica no recibe una copia: recibe ese mismo slice, y `pasos[i] *= 2` cambia los números de `ruta`. `append` escribe en el arreglo del slice que recibe mientras le quede capacidad: `ruta[:0]` y `ruta[:1]` tienen la de `ruta`, así que los dos terminan en su mismo arreglo. `[]int(nil)` no tiene capacidad, y `append` crea un arreglo nuevo con los mismos números: lo que `metros` cambie queda ahí.",
+              "hint": "¿En cuál el `append` no tiene lugar donde escribir y tiene que crear un arreglo nuevo?",
+              "scene": "teletransporte",
+              "code": "func metros(pasos ...int) int {\n    total := 0\n    for i := range pasos {\n        pasos[i] *= 2 // cada paso mide 2 m\n        total += pasos[i]\n    }\n    return total\n}\n\nfunc main() {\n    ruta := []int{7, 3, 5}\n    fmt.Println(\"distancia:\", metros(___))\n    teletransportar(ruta[0])\n}",
+              "options": [
+                "ruta...",
+                "append(ruta[:0], ruta...)...",
+                "append([]int(nil), ruta...)...",
+                "append(ruta[:1], ruta[1:]...)..."
+              ],
+              "answer": 2,
+              "outputs": [
+                "ruta = [14 6 10] → salto a la plataforma 14: metros dobló los números de ruta",
+                "ruta = [14 6 10] → salto a la plataforma 14: el append escribió en el arreglo de ruta",
+                "ruta = [7 3 5] → distancia: 30, y salto a la plataforma 7",
+                "ruta = [14 6 10] → salto a la plataforma 14: ruta[:1] tenía lugar y el append escribió en el arreglo de ruta"
+              ],
+              "feedback": {
+                "0": "`ruta...` pasa el slice mismo: `pasos` y `ruta` son el mismo arreglo, y `metros` dobla sus números.",
+                "1": "`ruta[:0]` está vacío, pero tiene la capacidad de `ruta`: el `append` escribe en su arreglo, no en uno nuevo.",
+                "3": "`ruta[:1]` tiene lugar para dos números más, y el `append` los escribe en el arreglo de `ruta`: `metros` dobla los de `ruta`."
+              }
             }
           ]
         },
@@ -3407,7 +3433,7 @@
         {
           "id": "embedding",
           "title": "Embedding y composición",
-          "lesson": "### Composición en vez de herencia\n\nGo no tiene herencia. En su lugar, un struct puede **incrustar** otro tipo (*embedding*): lo pones entre los campos, solo con su tipo, sin nombre.\n\n```go\ntype Motor struct{ Potencia int }\n\nfunc (m Motor) Encender() string { return \"brrrum\" }\n\ntype Auto struct {\n    Motor // incrustado: el campo se llama Motor\n    Marca string\n}\n\na := Auto{Motor{150}, \"Fiat\"}\nfmt.Println(a.Potencia, a.Encender()) // 150 brrrum\n```\n\nLos campos y métodos de `Motor` quedan **promovidos**: los usas desde `a` como si fueran de `Auto`. `a.Encender()` es un atajo de `a.Motor.Encender()`. Y como los métodos promovidos cuentan, `Auto` cumple las interfaces que cumple `Motor`.\n\nSi `Auto` define su propio `Encender`, ese gana: el de afuera tapa al de adentro, que sigue disponible como `a.Motor.Encender()`. Y si dos tipos incrustados promueven un método con el mismo nombre, Go no elige: llamarlo sin el camino largo no compila (`ambiguous selector`).\n\nLas interfaces también se componen: `io.ReadWriter` incrusta `io.Reader` e `io.Writer`, y pide los métodos de las dos.\n\n> Un `Auto` no es un `Motor`: no puedes pasar un `Auto` donde se pide un `Motor`. Embedding es composición, no herencia.",
+          "lesson": "### Composición en vez de herencia\n\nGo no tiene herencia. En su lugar, un struct puede **incrustar** otro tipo (*embedding*): lo pones entre los campos, solo con su tipo, sin nombre.\n\n```go\ntype Motor struct{ Potencia int }\n\nfunc (m Motor) Encender() string { return \"brrrum\" }\n\ntype Auto struct {\n    Motor // incrustado: el campo se llama Motor\n    Marca string\n}\n\na := Auto{Motor{150}, \"Fiat\"}\nfmt.Println(a.Potencia, a.Encender()) // 150 brrrum\n```\n\nLos campos y métodos de `Motor` quedan **promovidos**: los usas desde `a` como si fueran de `Auto`. `a.Encender()` es un atajo de `a.Motor.Encender()`. Y como los métodos promovidos cuentan, `Auto` cumple las interfaces que cumple `Motor`.\n\nSi `Auto` define su propio `Encender`, ese gana: el de afuera tapa al de adentro, que sigue disponible como `a.Motor.Encender()`. Pero tapa solo desde afuera: un método de `Motor` que llama a otro de sus métodos sigue llamando al de `Motor`. Y si dos tipos incrustados promueven un método con el mismo nombre, Go no elige: llamarlo sin el camino largo no compila (`ambiguous selector`).\n\nLas interfaces también se componen: `io.ReadWriter` incrusta `io.Reader` e `io.Writer`, y pide los métodos de las dos.\n\n> Un `Auto` no es un `Motor`: no puedes pasar un `Auto` donde se pide un `Motor`. Embedding es composición, no herencia.",
           "demo": {
             "kind": "code",
             "code": "type Motor struct{ Potencia int }\n\nfunc (m Motor) Encender() string { return \"brrrum\" }\n\ntype Auto struct {\n    Motor // incrustado: el campo se llama Motor\n    Marca string\n}\n\nfunc main() {\n    a := Auto{Motor{150}, \"Fiat\"}\n    fmt.Println(a.Potencia, a.Encender())\n}",
@@ -3611,22 +3637,29 @@
               }
             },
             {
-              "kind": "choice",
-              "prompt": "¿Qué imprime?",
-              "explain": "`Saludo` es un método de `Base`: su receptor `b` es una `Base`, y `b.Nombre()` llama al `Nombre` de `Base`. Que `Hijo` defina el suyo lo tapa solo cuando se llama desde un `Hijo`; no cambia lo que hace `Base` por dentro. Embedding no es herencia.",
-              "hint": "¿De qué tipo es `b` dentro de `Saludo`?",
-              "code": "type Base struct{}\n\nfunc (Base) Nombre() string   { return \"base\" }\nfunc (b Base) Saludo() string { return \"hola \" + b.Nombre() }\n\ntype Hijo struct{ Base }\n\nfunc (Hijo) Nombre() string { return \"hijo\" }\n\nfunc main() {\n    fmt.Println(Hijo{}.Saludo())\n}",
+              "kind": "trap",
+              "prompt": "Peuco espera dentro de la esclusa: tiene que abrirse la compuerta interior. ¿Qué va en el hueco?",
+              "explain": "`puerta.Abrir()` es un atajo de `puerta.Compuerta.Abrir()`: el método promovido recibe la `Compuerta` de adentro, no la `Interior`. Dentro de él, `c.Lado()` es el `Lado` de `Compuerta`, que dice `\"exterior\"`. Go no busca otro `Lado` en el struct de afuera: el de `Interior` gana solo cuando se llama desde una `Interior`, como en `puerta.Lado()`.",
+              "hint": "Dentro de `Abrir`, ¿`c` es la `Interior` o la `Compuerta` que lleva adentro?",
+              "scene": "esclusa",
+              "code": "type Compuerta struct{}\n\nfunc (Compuerta) Lado() string { return \"exterior\" }\nfunc (c Compuerta) Abrir()     { esclusa.Abrir(c.Lado()) }\n\ntype Interior struct{ Compuerta }\n\nfunc (Interior) Lado() string { return \"interior\" }\n\nfunc main() {\n    puerta := Interior{}\n    ___\n}",
               "options": [
-                "hola base",
-                "hola hijo",
-                "hola",
-                "No compila"
+                "puerta.Abrir()",
+                "esclusa.Abrir(puerta.Lado())",
+                "puerta.Compuerta.Abrir()",
+                "esclusa.Abrir(puerta.Compuerta.Lado())"
               ],
-              "answer": 0,
+              "answer": 1,
+              "outputs": [
+                "c.Lado() = \"exterior\" → esclusa.Abrir(\"exterior\"): Abrir es de Compuerta",
+                "puerta.Lado() = \"interior\" → esclusa.Abrir(\"interior\")",
+                "c.Lado() = \"exterior\" → esclusa.Abrir(\"exterior\")",
+                "puerta.Compuerta.Lado() = \"exterior\" → esclusa.Abrir(\"exterior\")"
+              ],
               "feedback": {
-                "1": "Go no tiene herencia: dentro de `Saludo`, `b` es una `Base`, y no sabe que está incrustada en un `Hijo`.",
-                "2": "`Saludo` devuelve `\"hola \"` seguido del resultado de `b.Nombre()`, no solo la primera parte.",
-                "3": "Compila: `Hijo` puede definir su propio `Nombre` aunque `Base` ya tenga uno."
+                "0": "`Abrir` está promovido, pero sigue siendo de `Compuerta`: adentro, `c.Lado()` es el de `Compuerta`, que dice `\"exterior\"`.",
+                "2": "Por el camino largo pasa lo mismo que con el atajo: `Abrir` de `Compuerta` llama al `Lado` de `Compuerta`.",
+                "3": "`puerta.Compuerta.Lado()` pide a propósito el `Lado` de adentro, el que dice `\"exterior\"`."
               }
             }
           ]
@@ -5250,7 +5283,7 @@
         {
           "id": "select-y-context",
           "title": "select, plazos y context",
-          "lesson": "### select\n\n`select` espera en varios canales a la vez y sigue con el primero que esté listo; si hay varios listos, elige uno al azar. Con `default` no espera: si ninguno está listo, corre el `default`. Recuerda que un canal con búfer, `make(chan int, 3)`, acepta envíos sin esperar hasta llenarse.\n\n```go\nselect {\ncase msg := <-respuestas:\n    fmt.Println(\"llegó:\", msg)\ncase <-time.After(2 * time.Second):\n    fmt.Println(\"tiempo agotado\")\n}\n```\n\n`time.After` devuelve un canal que recibe un valor cuando pasa ese tiempo: así se pone un límite a una espera.\n\n### context\n\nUn `context.Context` lleva una señal de cancelación a todas las funciones de una operación:\n\n```go\nctx, cancel := context.WithTimeout(context.Background(), time.Second)\ndefer cancel()\n\nselect {\ncase r := <-resultado:\n    fmt.Println(r)\ncase <-ctx.Done():\n    fmt.Println(ctx.Err()) // context deadline exceeded\n}\n```\n\n`ctx.Done()` es un canal que se cierra al cancelar o al vencer el plazo, y desde ahí `ctx.Err()` dice por qué: `context.Canceled` o `context.DeadlineExceeded`. `context.WithCancel` es igual, pero sin plazo: cancelas tú, llamando a `cancel()`.\n\n> Llama siempre a `cancel`, con `defer`: libera lo que el contexto tenga reservado. Y el contexto va como primer parámetro: `func Buscar(ctx context.Context, q string)`.",
+          "lesson": "### select\n\n`select` espera en varios canales a la vez y sigue con el primero que esté listo; si hay varios listos, elige uno al azar. Con `default` no espera: si ninguno está listo, corre el `default`. Recuerda que un canal con búfer, `make(chan int, 3)`, acepta envíos sin esperar hasta llenarse.\n\n```go\nselect {\ncase msg := <-respuestas:\n    fmt.Println(\"llegó:\", msg)\ncase <-time.After(2 * time.Second):\n    fmt.Println(\"tiempo agotado\")\n}\n```\n\n`time.After` devuelve un canal que recibe un valor cuando pasa ese tiempo: así se pone un límite a una espera.\n\n### context\n\nUn `context.Context` lleva una señal de cancelación a todas las funciones de una operación:\n\n```go\nctx, cancel := context.WithTimeout(context.Background(), time.Second)\ndefer cancel()\n\nselect {\ncase r := <-resultado:\n    fmt.Println(r)\ncase <-ctx.Done():\n    fmt.Println(ctx.Err()) // context deadline exceeded\n}\n```\n\n`ctx.Done()` es un canal que se cierra al cancelar o al vencer el plazo, y desde ahí `ctx.Err()` dice por qué: `context.Canceled` o `context.DeadlineExceeded`. `context.WithCancel` es igual, pero sin plazo: cancelas tú, llamando a `cancel()`. Ojo con un `select` dentro de un `for`: un `break` en uno de sus `case` sale del `select`, no del bucle.\n\n> Llama siempre a `cancel`, con `defer`: libera lo que el contexto tenga reservado. Y el contexto va como primer parámetro: `func Buscar(ctx context.Context, q string)`.",
           "demo": {
             "kind": "code",
             "code": "ctx, cancel := context.WithTimeout(\n    context.Background(), time.Second)\ndefer cancel()\n\nresultado := make(chan string, 1)\ngo func() {\n    time.Sleep(2 * time.Second)\n    resultado <- \"listo\"\n}()\n\nselect {\ncase r := <-resultado:\n    fmt.Println(r)\ncase <-ctx.Done():\n    fmt.Println(ctx.Err())\n}",
@@ -5425,16 +5458,6 @@
             {
               "kind": "input",
               "prompt": "¿Qué imprime?",
-              "explain": "La primera llamada encuentra el 7 en el búfer y lo recibe. En la segunda, el canal está vacío: el `case` no está listo y corre el `default`, que no espera. Los argumentos de `Println` se evalúan de izquierda a derecha, por eso sale `7 vacío`.",
-              "hint": "Cuenta cuántos valores hay en el canal antes de cada llamada.",
-              "code": "ch := make(chan int, 1)\nch <- 7\n\nleer := func() string {\n    select {\n    case v := <-ch:\n        return fmt.Sprint(v)\n    default:\n        return \"vacío\"\n    }\n}\nfmt.Println(leer(), leer())",
-              "answers": [
-                "7 vacío"
-              ]
-            },
-            {
-              "kind": "input",
-              "prompt": "¿Qué imprime?",
               "explain": "`<-ctx.Done()` espera hasta que venza el plazo de 20 ms. Entonces `ctx.Err()` es `context.DeadlineExceeded`: la primera comparación da `true`. `context.Canceled` es el error de cuando alguien llama a `cancel()`, así que la segunda da `false`. Así se distingue un plazo vencido de una cancelación.",
               "hint": "El contexto terminó porque pasó el plazo, no porque alguien llamó a `cancel()`.",
               "code": "ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)\ndefer cancel()\n\n<-ctx.Done()\nfmt.Println(ctx.Err() == context.DeadlineExceeded, ctx.Err() == context.Canceled)",
@@ -5456,6 +5479,32 @@
               "answer": 1,
               "lineFeedback": {
                 "2": "Pasar `ctx` como primer parámetro es lo correcto; el problema está en cómo se creó."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "Cuando vence el plazo de 50 ms, `vigilar` tiene que dejar de leer y enfriar el reactor. ¿Qué va en el hueco?",
+              "explain": "Con `listo = true`, el `for` revisa su condición, ve que ya terminó y `vigilar` sigue con `reactor.Enfriar()`. Dentro de un `select`, `break` sale del `select`, no del `for`: `listo` sigue en `false`, y la vuelta siguiente encuentra `ctx.Done()` cerrado otra vez, sin fin. `return` sí sale del bucle, pero también de `vigilar`, y se salta el `reactor.Enfriar()` de abajo. Y `ctx.Err() == nil` da `false` cuando el plazo venció: `listo` no cambia.",
+              "hint": "¿Cuál deja que el `for` termine y que `vigilar` siga con la línea de abajo?",
+              "scene": "reactor",
+              "code": "func vigilar(ctx context.Context, lecturas <-chan int) {\n    listo := false\n    for !listo {\n        select {\n        case g := <-lecturas:\n            fmt.Println(\"lectura:\", g)\n        case <-ctx.Done():\n            ___\n        }\n    }\n    reactor.Enfriar()\n}\n\nfunc main() {\n    ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)\n    defer cancel()\n    vigilar(ctx, make(chan int))\n}",
+              "options": [
+                "break",
+                "listo = ctx.Err() == nil",
+                "listo = true",
+                "return"
+              ],
+              "answer": 2,
+              "outputs": [
+                "break sale solo del select → listo sigue en false, el for vuelve a girar sin fin y reactor.Enfriar() no llega a correr",
+                "ctx.Err() es context deadline exceeded → listo = false, el for vuelve a girar sin fin y reactor.Enfriar() no llega a correr",
+                "el for termina a los 50 ms → reactor.Enfriar()",
+                "return sale de vigilar → reactor.Enfriar() queda sin correr"
+              ],
+              "feedback": {
+                "0": "`break` sale del `select`, no del `for`: `listo` sigue en `false` y la vuelta siguiente vuelve a encontrar `ctx.Done()` cerrado.",
+                "1": "Con el plazo vencido, `ctx.Err()` no es `nil`: la comparación da `false`, y el `for` sigue girando.",
+                "3": "`return` termina `vigilar` entera: el bucle se acaba, pero `reactor.Enfriar()` está después, en la misma función."
               }
             }
           ]

@@ -237,7 +237,7 @@
         {
           "id": "colecciones-y-bucles",
           "title": "Listas, diccionarios y bucles",
-          "lesson": "### Guardar muchos valores y recorrerlos\n\nUna **lista** guarda valores en orden; un **diccionario** asocia cada clave con un valor. Las dos se pueden modificar.\n\n```python\nlangs = [\"python\", \"rust\"]\nlangs.append(\"go\")\nprint(langs[0], langs[-1], len(langs))  # python go 3\n\nages = {\"ada\": 36, \"alan\": 41}\nages[\"grace\"] = 85\nfor name, age in ages.items():\n    if age > 40:\n        print(name)                     # alan y luego grace\n```\n\nLos índices empiezan en 0 y los negativos cuentan desde el final. `for` recorre cualquier colección: sobre un diccionario recorre sus claves, y con `.items()`, los pares clave-valor. `range(n)` da los números de 0 a `n - 1`, y `while` repite mientras su condición sea verdadera.\n\nLeer con `[]` una clave que no existe lanza `KeyError`; `.get(clave, por_defecto)` devuelve el valor por defecto en su lugar.\n\n> `b = a` no copia la lista: los dos nombres apuntan a la misma. Para copiarla, usa `a.copy()`.",
+          "lesson": "### Guardar muchos valores y recorrerlos\n\nUna **lista** guarda valores en orden; un **diccionario** asocia cada clave con un valor. Las dos se pueden modificar.\n\n```python\nlangs = [\"python\", \"rust\"]\nlangs.append(\"go\")\nprint(langs[0], langs[-1], len(langs))  # python go 3\n\nages = {\"ada\": 36, \"alan\": 41}\nages[\"grace\"] = 85\nfor name, age in ages.items():\n    if age > 40:\n        print(name)                     # alan y luego grace\n```\n\nLos índices empiezan en 0 y los negativos cuentan desde el final. `for` recorre cualquier colección: sobre un diccionario recorre sus claves, y con `.items()`, los pares clave-valor. `range(n)` da los números de 0 a `n - 1`, y `while` repite mientras su condición sea verdadera.\n\nLeer con `[]` una clave que no existe lanza `KeyError`; `.get(clave, por_defecto)` devuelve el valor por defecto en su lugar. El índice de una lista es un número entero: con un `float`, aunque valga `2.0`, Python lanza `TypeError`.\n\n> `b = a` no copia la lista: los dos nombres apuntan a la misma. Para copiarla, usa `a.copy()`.",
           "demo": {
             "kind": "code",
             "code": "langs = [\"python\", \"rust\"]\nlangs.append(\"go\")\nprint(langs[0], langs[-1], len(langs))\n\nages = {\"ada\": 36, \"alan\": 41}\nages[\"grace\"] = 85\nfor name, age in ages.items():\n    if age > 40:\n        print(name)",
@@ -413,24 +413,6 @@
               }
             },
             {
-              "kind": "bug",
-              "prompt": "¿Qué línea lanza un error?",
-              "explain": "La lista tiene 3 elementos, con índices 0, 1 y 2. `letters[3]` se sale de la lista y lanza `IndexError`. El último elemento es `letters[2]`, o `letters[-1]`.",
-              "hint": "Los índices empiezan en 0: ¿hasta cuál llegan con 3 elementos?",
-              "code": [
-                "letters = [\"a\", \"b\", \"c\"]",
-                "print(letters[0])",
-                "print(letters[3])",
-                "print(len(letters))"
-              ],
-              "answer": 2,
-              "lineFeedback": {
-                "0": "Una lista de tres textos, bien escrita.",
-                "1": "Los índices empiezan en 0, así que `letters[0]` es `\"a\"`.",
-                "3": "`len` da cuántos elementos hay: 3. Recuerda ese número y piensa cuál es el último índice."
-              }
-            },
-            {
               "kind": "input",
               "prompt": "¿Qué imprime? Escribe la salida exacta.",
               "explain": "El bucle guarda en `longest` el largo más grande que ha visto: 1, luego 2, luego 3. Como `\"ccc\"` tiene 3 letras, al final `longest` vale 3.",
@@ -483,6 +465,32 @@
                 "1": "Empezar en 0 es lo correcto para sumar. El problema es lo que pasa después con `total`.",
                 "2": "El `for` recorre bien la lista: `price` vale 2, luego 3 y luego 5.",
                 "4": "Imprime `total` cuando el bucle ya terminó, que es lo que se busca."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "Peuco salta a la baliza del medio de la lista, la de 30 m. ¿Qué va en el hueco?",
+              "explain": "Los índices empiezan en 0: en una lista de 5, el del medio es el `2`. `/` da un `float` (`2.5` o `3.0`), y una lista no acepta un `float` como índice. `//` divide y se queda con la parte entera. El `+ 1` sirve para contar posiciones desde 1, no índices desde 0.",
+              "hint": "¿Qué tipo de número da cada división? ¿Y los índices cuentan desde 0 o desde 1?",
+              "scene": "teletransporte",
+              "code": "balizas = [10, 20, 30, 40, 50]\nmedio = ___\nteletransportar(balizas[medio])",
+              "options": [
+                "(len(balizas) + 1) // 2",
+                "len(balizas) / 2",
+                "(len(balizas) + 1) / 2",
+                "len(balizas) // 2"
+              ],
+              "answer": 3,
+              "outputs": [
+                "medio = 3 → salto a la baliza de 40 m: el índice 3 es la cuarta",
+                "medio = 2.5 → TypeError: list indices must be integers or slices, not float",
+                "medio = 3.0 → TypeError: list indices must be integers or slices, not float",
+                "medio = 2 → salto a la baliza de 30 m"
+              ],
+              "feedback": {
+                "0": "`(5 + 1) // 2` es `3`: la posición del medio contando desde 1. Los índices cuentan desde 0, y el `3` es la cuarta baliza, la de 40 m.",
+                "1": "`/` da un `float`: `medio` vale `2.5`, y el índice de una lista tiene que ser un entero.",
+                "2": "`/` da un `float` aunque la división sea exacta: `medio` vale `3.0`, y una lista no lo acepta como índice."
               }
             }
           ]
@@ -1585,7 +1593,7 @@
         {
           "id": "clases-y-excepciones",
           "title": "Clases y excepciones",
-          "lesson": "### Objetos que se defienden\n\nUna **clase** junta datos con las funciones que trabajan sobre ellos, sus **métodos**. `__init__` prepara cada objeto nuevo, y `self` es el objeto sobre el que se llama el método.\n\n```python\nclass Account:\n    def __init__(self, owner, balance=0):\n        self.owner = owner\n        self.balance = balance\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            raise ValueError(\"saldo insuficiente\")\n        self.balance -= amount\n\nacc = Account(\"Ada\", 100)\ntry:\n    acc.withdraw(150)\nexcept ValueError as e:\n    print(\"No se pudo:\", e)  # No se pudo: saldo insuficiente\n```\n\n`raise` corta la función y lanza una **excepción**. Quien llama la atrapa con `try`/`except`; si nadie la atrapa, el programa termina con un *traceback*. Un bloque `finally` corre siempre, haya error o no.\n\nUn atributo escrito en la clase misma, fuera de los métodos (por ejemplo, `count = 0` justo debajo de `class Account:`), es **uno solo** y lo comparten todos los objetos: se lee y se cambia con `Account.count`.\n\n> Atrapa solo los errores que sabes manejar: `except ValueError`, no un `except:` pelado que esconde todo.",
+          "lesson": "### Objetos que se defienden\n\nUna **clase** junta datos con las funciones que trabajan sobre ellos, sus **métodos**. `__init__` prepara cada objeto nuevo, y `self` es el objeto sobre el que se llama el método.\n\n```python\nclass Account:\n    def __init__(self, owner, balance=0):\n        self.owner = owner\n        self.balance = balance\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            raise ValueError(\"saldo insuficiente\")\n        self.balance -= amount\n\nacc = Account(\"Ada\", 100)\ntry:\n    acc.withdraw(150)\nexcept ValueError as e:\n    print(\"No se pudo:\", e)  # No se pudo: saldo insuficiente\n```\n\n`raise` corta la función y lanza una **excepción**. Quien llama la atrapa con `try`/`except`; si nadie la atrapa, el programa termina con un *traceback*. Un bloque `finally` corre siempre, haya error o no.\n\nUn atributo escrito en la clase misma, fuera de los métodos (por ejemplo, `count = 0` justo debajo de `class Account:`), es **uno solo** y lo comparten todos los objetos: se lee y se cambia con `Account.count`. Si ese atributo es una lista, lo que le agrega un objeto lo ven todos.\n\n> Atrapa solo los errores que sabes manejar: `except ValueError`, no un `except:` pelado que esconde todo.",
           "demo": {
             "kind": "code",
             "code": "class Account:\n    def __init__(self, owner, balance=0):\n        self.owner = owner\n        self.balance = balance\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            raise ValueError(\"saldo insuficiente\")\n        self.balance -= amount\n\nacc = Account(\"Ada\", 100)\ntry:\n    acc.withdraw(150)\nexcept ValueError as e:\n    print(\"No se pudo:\", e)",
@@ -1779,16 +1787,6 @@
               ]
             },
             {
-              "kind": "input",
-              "prompt": "¿Qué imprime? Escribe la salida exacta.",
-              "explain": "`issued` está en la clase: es uno solo y lo comparten todos. Cada `Ticket()` lo sube y se copia a `self.number`, que es propio de cada objeto: `a` se queda con 1 y `c` con 3. Al final `Ticket.issued` vale 3.",
-              "hint": "`issued` es de la clase; `number` es de cada objeto.",
-              "code": "class Ticket:\n    issued = 0\n\n    def __init__(self):\n        Ticket.issued += 1\n        self.number = Ticket.issued\n\na = Ticket()\nb = Ticket()\nc = Ticket()\nprint(a.number, c.number, Ticket.issued)",
-              "answers": [
-                "1 3 3"
-              ]
-            },
-            {
               "kind": "bug",
               "prompt": "¿Qué línea falla con un error distinto del que quería lanzar el autor?",
               "explain": "`raise` solo acepta excepciones, no un string: Python responde con `TypeError: exceptions must derive from BaseException`. Lo correcto es `raise ValueError(\"saldo insuficiente\")`.",
@@ -1826,6 +1824,32 @@
                 "    return age",
                 "print(read_age(\"abc\"))"
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "El teletransportador lleva solo la bodega de vuelta, con su caja de 25 kg. ¿Qué va en el hueco?",
+              "explain": "`self.cajas = []` dentro de `__init__` crea una lista nueva **en cada objeto**. `cajas = []` escrito en la clase es un solo atributo para todas las bodegas, y la caja de `ida` también aparece en `vuelta`. Con `cajas=[]` como parámetro pasa lo mismo: esa lista se crea una vez, al definir la función, y todas las bodegas la reciben. Y `cajas = []` dentro de `__init__`, sin `self.`, es una variable local que desaparece al terminar.",
+              "hint": "¿Cuántas listas se crean en cada opción: una por bodega, una para todas o ninguna en el objeto?",
+              "scene": "teletransporte",
+              "code": "class Bodega:\n    ___\n\n    def cargar(self, kg):\n        self.cajas.append(kg)\n\n\nida = Bodega()\nvuelta = Bodega()\nida.cargar(40)\nvuelta.cargar(25)\nteletransportar(sum(vuelta.cajas))",
+              "options": [
+                "cajas = []",
+                "def __init__(self): self.cajas = []",
+                "def __init__(self, cajas=[]): self.cajas = cajas",
+                "def __init__(self): cajas = []"
+              ],
+              "answer": 1,
+              "outputs": [
+                "vuelta.cajas = [40, 25] → salto con 65 kg: las dos bodegas usan la lista de la clase",
+                "vuelta.cajas = [25] → salto con 25 kg",
+                "vuelta.cajas = [40, 25] → salto con 65 kg: las dos reciben la misma lista por omisión",
+                "cajas es una variable local → AttributeError: 'Bodega' object has no attribute 'cajas'"
+              ],
+              "feedback": {
+                "0": "Un atributo escrito en la clase es uno solo para todos los objetos: `vuelta.cajas` es la misma lista que `ida.cajas`, con 40 y 25.",
+                "2": "El valor por omisión `[]` se crea una sola vez, al definir `__init__`: las dos bodegas guardan la misma lista.",
+                "3": "Sin `self.`, `cajas` es una variable local de `__init__`: el objeto no recibe ningún atributo y `self.cajas` falla."
+              }
             }
           ]
         },
@@ -3459,7 +3483,7 @@
         {
           "id": "metodos-especiales",
           "title": "Métodos especiales",
-          "lesson": "### Que tus objetos hablen Python\n\nLos métodos con doble guion bajo, como `__init__`, son los que Python llama por su cuenta. Si los defines, tus objetos funcionan con `print`, `==`, `len`, `for` o `+`.\n\n```python\nclass Money:\n    def __init__(self, amount):\n        self.amount = amount\n\n    def __repr__(self):\n        return f\"Money({self.amount})\"\n\n    def __str__(self):\n        return f\"${self.amount}\"\n\n    def __eq__(self, other):\n        return self.amount == other.amount\n\n    def __add__(self, other):\n        return Money(self.amount + other.amount)\n\ntotal = Money(5) + Money(3)\nprint(total)              # $8\nprint([total])            # [Money(8)]\nprint(total == Money(8))  # True\n```\n\n- `__str__` es el texto para personas (`print`, `str`); `__repr__`, el texto para programadores: lo que ves en la consola, dentro de una lista o al depurar. Si solo defines `__repr__`, Python lo usa para los dos.\n- `__eq__` define `==`. Sin él, dos objetos solo son iguales si son el mismo objeto.\n- `__len__` responde a `len()`, `__iter__` a `for` y `__add__` a `+`.\n\n> Un buen `__repr__` se parece al código que crea el objeto: `Money(8)`.",
+          "lesson": "### Que tus objetos hablen Python\n\nLos métodos con doble guion bajo, como `__init__`, son los que Python llama por su cuenta. Si los defines, tus objetos funcionan con `print`, `==`, `len`, `for` o `+`.\n\n```python\nclass Money:\n    def __init__(self, amount):\n        self.amount = amount\n\n    def __repr__(self):\n        return f\"Money({self.amount})\"\n\n    def __str__(self):\n        return f\"${self.amount}\"\n\n    def __eq__(self, other):\n        return self.amount == other.amount\n\n    def __add__(self, other):\n        return Money(self.amount + other.amount)\n\ntotal = Money(5) + Money(3)\nprint(total)              # $8\nprint([total])            # [Money(8)]\nprint(total == Money(8))  # True\n```\n\n- `__str__` es el texto para personas (`print`, `str`); `__repr__`, el texto para programadores: lo que ves en la consola, dentro de una lista o al depurar. Si solo defines `__repr__`, Python lo usa para los dos.\n- `__eq__` define `==`. Sin él, dos objetos solo son iguales si son el mismo objeto.\n- `__len__` responde a `len()`, `__iter__` a `for` y `__add__` a `+`. `__iter__` tiene que devolver un **iterador**: una lista se puede recorrer, pero no es uno, y devolverla lanza `TypeError`.\n\n> Un buen `__repr__` se parece al código que crea el objeto: `Money(8)`.",
           "demo": {
             "kind": "code",
             "code": "class Money:\n    def __init__(self, amount):\n        self.amount = amount\n    def __repr__(self):\n        return f\"Money({self.amount})\"\n    def __str__(self):\n        return f\"${self.amount}\"\n    def __eq__(self, other):\n        return self.amount == other.amount\n    def __add__(self, other):\n        return Money(self.amount + other.amount)\n\ntotal = Money(5) + Money(3)\nprint(total)\nprint([total])\nprint(total == Money(8))",
@@ -3627,16 +3651,6 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa con el método especial que define cuándo dos `Card` son iguales con `==`.",
-              "explain": "`==` llama a `__eq__`. Aquí compara el valor de `rank`: así dos objetos distintos con el mismo `rank` son iguales. Sin `__eq__`, solo serían iguales si fueran el mismo objeto.",
-              "hint": "Lleva doble guion bajo antes y después.",
-              "code": "class Card:\n    def __init__(self, rank):\n        self.rank = rank\n\n    def ___(self, other):\n        return self.rank == other.rank\n\nprint(Card(\"K\") == Card(\"K\"))  # True",
-              "answers": [
-                "__eq__"
-              ]
-            },
-            {
-              "kind": "input",
               "prompt": "¿Qué imprime?",
               "explain": "`+` llama a `__add__`, que crea un `Basket` con las dos listas juntas: `[\"a\", \"b\", \"c\"]`. Luego `len()` llama a `__len__` y devuelve el largo de esa lista: 3.",
               "hint": "Primero ocurre la suma; `len` se aplica al resultado.",
@@ -3709,6 +3723,32 @@
                 "1": "El constructor está bien: guarda las dos coordenadas.",
                 "5": "`__eq__` es el método que usa `==`: su nombre y sus parámetros están bien.",
                 "8": "`==` es lo que se quiere probar."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El reactor baja lo que suman las tres barras de enfriamiento: 45 grados. ¿Qué va en el hueco?",
+              "explain": "`sum`, `for` y `list` le piden a `__iter__` un **iterador** y lo recorren hasta que se acaba. `iter(self.grados)` devuelve uno sobre la lista. La lista misma se puede recorrer, pero no es un iterador: devolverla lanza `TypeError`. `yield self.grados` entrega la lista entera como un solo valor, y `enumerate` entrega pares `(índice, valor)`.",
+              "hint": "`sum` recorre lo que entrega `__iter__`, valor por valor. ¿Qué valores entrega cada opción?",
+              "scene": "reactor",
+              "code": "class Barras:\n    def __init__(self, grados):\n        self.grados = grados\n\n    def __iter__(self):\n        ___\n\n\nenfriadores = Barras([20, 15, 10])\nreactor.enfriar(sum(enfriadores))",
+              "options": [
+                "return self.grados",
+                "yield self.grados",
+                "return iter(self.grados)",
+                "return enumerate(self.grados)"
+              ],
+              "answer": 2,
+              "outputs": [
+                "sum(enfriadores) → TypeError: iter() returned non-iterator of type 'list'",
+                "sum(enfriadores) → TypeError: unsupported operand type(s) for +: 'int' and 'list'",
+                "sum(enfriadores) = 45 → el reactor baja 45 grados",
+                "sum(enfriadores) → TypeError: unsupported operand type(s) for +: 'int' and 'tuple'"
+              ],
+              "feedback": {
+                "0": "`__iter__` tiene que devolver un iterador, y una lista no lo es: Python lanza `TypeError` antes de sumar nada.",
+                "1": "`yield self.grados` entrega la lista entera como un solo valor: `sum` intenta hacer `0 + [20, 15, 10]`.",
+                "3": "`enumerate` entrega pares, `(0, 20)`, `(1, 15)`…: `sum` intenta sumarle una tupla a un número."
               }
             }
           ]
@@ -4443,7 +4483,7 @@
         {
           "id": "context-managers",
           "title": "Context managers y with",
-          "lesson": "### Abrir, usar y cerrar sin olvidos\n\nUn **context manager** prepara algo al entrar a un bloque `with` y lo limpia al salir, **pase lo que pase**: aunque haya un `return` o una excepción en el medio. El ejemplo clásico es `with open(...)`, que cierra el archivo solo.\n\n```python\nclass Task:\n    def __enter__(self):\n        print(\"empieza\")\n        return self\n\n    def __exit__(self, exc_type, exc, tb):\n        print(\"termina\")\n        return False\n\nwith Task() as t:\n    print(\"trabajando\")  # empieza, trabajando, termina\n```\n\n`with` llama a `__enter__`, y lo que este devuelve queda en la variable del `as`. Al salir, llama a `__exit__` con los datos de la excepción, si la hubo (si no, los tres son `None`). Si `__exit__` devuelve `True`, la excepción se descarta; si no, sigue su camino.\n\nCon `contextlib`, lo mismo se escribe como un generador:\n\n```python\nfrom contextlib import contextmanager\n\n@contextmanager\ndef task():\n    print(\"empieza\")\n    try:\n        yield\n    finally:\n        print(\"termina\")\n```\n\n> Lo que va antes del `yield` hace de `__enter__`, y lo que va en el `finally`, de `__exit__`.",
+          "lesson": "### Abrir, usar y cerrar sin olvidos\n\nUn **context manager** prepara algo al entrar a un bloque `with` y lo limpia al salir, **pase lo que pase**: aunque haya un `return` o una excepción en el medio. El ejemplo clásico es `with open(...)`, que cierra el archivo solo.\n\n```python\nclass Task:\n    def __enter__(self):\n        print(\"empieza\")\n        return self\n\n    def __exit__(self, exc_type, exc, tb):\n        print(\"termina\")\n        return False\n\nwith Task() as t:\n    print(\"trabajando\")  # empieza, trabajando, termina\n```\n\n`with` llama a `__enter__`, y lo que este devuelve queda en la variable del `as`. Si `__enter__` no devuelve nada, esa variable queda en `None`. Al salir, llama a `__exit__` con los datos de la excepción, si la hubo (si no, los tres son `None`). Si `__exit__` devuelve `True`, la excepción se descarta; si no, sigue su camino.\n\nCon `contextlib`, lo mismo se escribe como un generador:\n\n```python\nfrom contextlib import contextmanager\n\n@contextmanager\ndef task():\n    print(\"empieza\")\n    try:\n        yield\n    finally:\n        print(\"termina\")\n```\n\n> Lo que va antes del `yield` hace de `__enter__`, y lo que va en el `finally`, de `__exit__`.",
           "demo": {
             "kind": "code",
             "code": "class Task:\n    def __enter__(self):\n        print(\"empieza\")\n        return self\n\n    def __exit__(self, exc_type, exc, tb):\n        print(\"termina\")\n        return False\n\nwith Task() as t:\n    print(\"trabajando\")",
@@ -4615,16 +4655,6 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa con el nombre del método que Python llama al entrar al `with`.",
-              "explain": "`with` llama a `__enter__` al empezar el bloque, y lo que ese método devuelve queda en la variable del `as`. Su pareja, `__exit__`, corre al salir. Los dos nombres llevan doble guion bajo a cada lado: son métodos especiales que Python busca por ese nombre exacto.",
-              "hint": "Es el que va antes de `__exit__`; lleva dos guiones bajos a cada lado.",
-              "code": "class Lamp:\n    def ___(self):\n        print(\"encendida\")\n        return self\n\n    def __exit__(self, exc_type, exc, tb):\n        print(\"apagada\")\n\nwith Lamp() as lamp:\n    print(\"leyendo\")",
-              "answers": [
-                "__enter__"
-              ]
-            },
-            {
-              "kind": "input",
               "prompt": "¿Qué imprime el `print` de dentro del bloque? Escribe solo esa línea.",
               "explain": "El valor del `as` es lo que entrega el `yield`: aquí `name.upper()`, o sea `\"DIV\"`. Por eso el bloque imprime `dentro de DIV` (la etiqueta que se pasó al `with` era `\"div\"`, en minúscula). `abre div` y `cierra div` salen antes y después, desde el generador.",
               "hint": "¿Qué valor entrega el `yield`?",
@@ -4674,6 +4704,29 @@
                 "with section(\"datos\"):",
                 "    print(\"filas: 3\")"
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "Las paredes se cierran. La escotilla se abre con el código del panel, `'PEUCO-7'`. ¿Qué va en el hueco?",
+              "explain": "Lo que devuelve `__enter__` queda en la variable del `as`: con `return self.codigo`, `codigo` es `'PEUCO-7'`. Una asignación no devuelve nada, así que `codigo` queda en `None`. Y con `yield`, `__enter__` pasa a ser un generador: `codigo` recibe el generador sin que corra. El `yield` va en una función con `@contextmanager`.",
+              "hint": "El `as codigo` recibe lo que devuelve `__enter__`. ¿Cuál de las tres devuelve el texto?",
+              "scene": "compactadora",
+              "code": "class Panel:\n    def __init__(self, codigo):\n        self.codigo = codigo\n\n    def __enter__(self):\n        print(\"panel encendido\")\n        ___\n\n    def __exit__(self, exc_type, exc, tb):\n        print(\"panel apagado\")\n        return False\n\n\nwith Panel(\"PEUCO-7\") as codigo:\n    escotilla.abrir(codigo)",
+              "options": [
+                "yield self.codigo",
+                "self.listo = self.codigo",
+                "return self.codigo"
+              ],
+              "answer": 2,
+              "outputs": [
+                "__enter__ es un generador → la escotilla recibe el generador, no el código",
+                "__enter__ devuelve None → abrir(None): la escotilla sigue cerrada",
+                "__enter__ devuelve 'PEUCO-7' → abrir('PEUCO-7'): la escotilla se abre"
+              ],
+              "feedback": {
+                "0": "Un `yield` convierte `__enter__` en un generador: `codigo` recibe el generador, no el texto.",
+                "1": "Una asignación guarda el código en el objeto, pero `__enter__` no devuelve nada: `codigo` queda en `None`."
+              }
             }
           ]
         },
@@ -5126,7 +5179,7 @@
         {
           "id": "archivos-y-json",
           "title": "Archivos y JSON",
-          "lesson": "### Guardar y leer datos\n\n`pathlib.Path` representa una ruta y sabe operar con ella. Para leer o escribir un archivo, ábrelo con `with open(...)`: se cierra solo al salir del bloque.\n\n```python\nimport json\nfrom pathlib import Path\n\nfolder = Path(\"datos\")\nfolder.mkdir(exist_ok=True)\npath = folder / \"config.json\"      # datos/config.json\n\nconfig = {\"tema\": \"oscuro\", \"volumen\": 7}\nwith open(path, \"w\", encoding=\"utf-8\") as f:\n    f.write(json.dumps(config))\n\nwith open(path, encoding=\"utf-8\") as f:\n    loaded = json.loads(f.read())\nprint(loaded[\"volumen\"])           # 7\nprint(path.suffix, path.exists())  # .json True\n```\n\n- El modo de `open`: `\"r\"` lee (es el modo por omisión), `\"w\"` **reemplaza** el archivo entero y `\"a\"` agrega al final.\n- `json.dumps` convierte datos de Python en un texto JSON, y `json.loads` hace el camino inverso. El viaje no siempre es exacto: JSON no tiene tuplas (vuelven como listas) y sus claves son siempre texto. `json.dump` y `json.load`, sin la *s*, hacen lo mismo con un archivo abierto.\n- Para archivos cortos, `path.read_text()` y `path.write_text(texto)` lo hacen todo en una línea.\n\n> Indica siempre `encoding=\"utf-8\"`: si no, cada sistema usa su codificación por defecto y las tildes pueden llegar rotas.",
+          "lesson": "### Guardar y leer datos\n\n`pathlib.Path` representa una ruta y sabe operar con ella. Para leer o escribir un archivo, ábrelo con `with open(...)`: se cierra solo al salir del bloque.\n\n```python\nimport json\nfrom pathlib import Path\n\nfolder = Path(\"datos\")\nfolder.mkdir(exist_ok=True)\npath = folder / \"config.json\"      # datos/config.json\n\nconfig = {\"tema\": \"oscuro\", \"volumen\": 7}\nwith open(path, \"w\", encoding=\"utf-8\") as f:\n    f.write(json.dumps(config))\n\nwith open(path, encoding=\"utf-8\") as f:\n    loaded = json.loads(f.read())\nprint(loaded[\"volumen\"])           # 7\nprint(path.suffix, path.exists())  # .json True\n```\n\n- El modo de `open`: `\"r\"` lee (es el modo por omisión), `\"w\"` **reemplaza** el archivo entero y `\"a\"` agrega al final.\n- `json.dumps` convierte datos de Python en un texto JSON, y `json.loads` hace el camino inverso. Ese texto solo se devuelve: para que llegue al archivo, algo tiene que escribirlo. El viaje no siempre es exacto: JSON no tiene tuplas (vuelven como listas) y sus claves son siempre texto. `json.dump` y `json.load`, sin la *s*, hacen lo mismo con un archivo abierto.\n- Para archivos cortos, `path.read_text()` y `path.write_text(texto)` lo hacen todo en una línea.\n\n> Indica siempre `encoding=\"utf-8\"`: si no, cada sistema usa su codificación por defecto y las tildes pueden llegar rotas.",
           "demo": {
             "kind": "code",
             "code": "import json\nfrom pathlib import Path\n\nfolder = Path(\"datos\")\nfolder.mkdir(exist_ok=True)\npath = folder / \"config.json\"\n\nconfig = {\"tema\": \"oscuro\", \"volumen\": 7}\nwith open(path, \"w\", encoding=\"utf-8\") as f:\n    f.write(json.dumps(config))\n\nwith open(path, encoding=\"utf-8\") as f:\n    loaded = json.loads(f.read())\nprint(loaded[\"volumen\"])\nprint(path.suffix, path.exists())",
@@ -5335,18 +5388,6 @@
               }
             },
             {
-              "kind": "order",
-              "prompt": "Ordena para guardar `{\"nivel\": 3}` en `estado.json`, leerlo de vuelta e imprimir `3`.",
-              "explain": "Se escribe primero y se lee después: abrir para leer un archivo que todavía no existe lanzaría `FileNotFoundError`. `json.dump(datos, f)` escribe en el archivo abierto y `json.load(f)` lo lee, sin pasar por `dumps` ni `loads`. Cada `with` cierra el archivo al terminar, y el segundo lo abre de nuevo, ya con los datos adentro.",
-              "lines": [
-                "import json",
-                "with open(\"estado.json\", \"w\", encoding=\"utf-8\") as f:",
-                "    json.dump({\"nivel\": 3}, f)",
-                "with open(\"estado.json\", encoding=\"utf-8\") as f:",
-                "    print(json.load(f)[\"nivel\"])"
-              ]
-            },
-            {
               "kind": "fix",
               "prompt": "`text` tiene que guardar el diccionario como texto JSON, con comillas dobles, pero queda con comillas simples. Arregla la línea con el error.",
               "explain": "`str(user)` da el texto de Python, con comillas simples, que no es JSON válido. `json.dumps(user)` lo convierte a JSON.",
@@ -5367,6 +5408,32 @@
                 "0": "El módulo ya está importado: falta usarlo.",
                 "2": "El diccionario está bien; las comillas con que se escribe en Python no cambian lo que guarda.",
                 "4": "Imprime el texto tal como quedó."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El panel guarda el largo del puente, 12 m, en `puente.json`, y después lo lee para extenderlo. ¿Qué va en el hueco?",
+              "explain": "`json.dump(datos, f)` escribe el JSON en el archivo abierto. `json.dumps` solo **devuelve** el texto: si nada lo escribe, el archivo queda vacío. `str()` da el diccionario con comillas simples, que JSON no acepta, y `f.write` recibe solo texto.",
+              "hint": "¿Cuál deja en el archivo un texto que `json.load` pueda leer?",
+              "scene": "puente",
+              "code": "import json\n\nwith open(\"puente.json\", \"w\", encoding=\"utf-8\") as f:\n    ___\n\nwith open(\"puente.json\", encoding=\"utf-8\") as f:\n    datos = json.load(f)\npuente.extender(datos[\"largo\"])",
+              "options": [
+                "json.dumps({\"largo\": 12})",
+                "f.write(str({\"largo\": 12}))",
+                "json.dump({\"largo\": 12}, f)",
+                "f.write({\"largo\": 12})"
+              ],
+              "answer": 2,
+              "outputs": [
+                "el archivo queda vacío → JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+                "el archivo dice {'largo': 12} → JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+                "datos = {'largo': 12} → extender(12): el puente llega al otro lado",
+                "el archivo queda vacío → TypeError: write() argument must be str, not dict"
+              ],
+              "feedback": {
+                "0": "`json.dumps` devuelve el texto JSON, pero nada lo escribe: el archivo queda vacío y `json.load` falla.",
+                "1": "`str()` da el texto de Python, `{'largo': 12}`, con comillas simples: no es un JSON válido.",
+                "3": "`f.write` escribe texto, y un diccionario no lo es: lanza `TypeError`."
               }
             }
           ]
