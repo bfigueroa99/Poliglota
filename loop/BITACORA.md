@@ -5660,3 +5660,26 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: iteracion. De turno, error-handling: los problemas de un plan como códigos (`PlanError`) y un aviso que dice qué pasó y cómo se arregla, sin contarlo como prueba fallida.
 - Issues: Refs #520
 - PR: #549
+
+## Loop 356 · ISSUE · 2027-01-02
+- Qué: issue #537. Las trampas de JavaScript, TypeScript y Python se comprueban solas. `frontend/src/content/traps.test.ts` (con su corredor en `frontend/src/test/traps.ts`) corre cada opción de las 12 trampas de `javascript`, `nodejs`, `typescript` y `python` con el corredor de los programas del jugador (`runCode`: `new Function` en modo estricto, Sucrase y el revisor de tipos para TypeScript, el Pyodide de node_modules para Python; sin red), con la escena como grabadoras. Exige que la correcta corra y cumpla la meta de su trampa (`goal`, escrita a partir del enunciado), que ninguna equivocada la cumpla y que cada una termine distinto. También, que el literal con que empieza la salida sea el valor que hay, que las llamadas que nombra hayan llegado, que nombre un error solo si lo hubo y, en TypeScript, que cada opción compile. Next.js, React, HTML y CSS, Django y las bibliotecas de datos quedan en `UNCHECKED`, con su motivo y su cuenta. CONTENIDO.md dice qué se lee solo y qué sigue a mano.
+- Por qué: CONTENIDO pedía correr cada `outputs` a mano y nada lo comprobaba (octava pasada de Falcon). Corrió en paralelo con par-2 (#520).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 406, frontend: tests: 8000` (304ce7ee7, `verificar: VERDE (206 s)`).
+  - Las 12 trampas de hoy pasan todas las reglas: ninguna estaba mal y no se tocó contenido.
+  - Rompí a propósito dos semillas reales: en la de `??` puse `espera = 0` en la salida de `||`, y en la de `sorted` puse `[7, 19, 42]` en la salida de `reverse=True`. La prueba falló con `la salida dice espera = 0, y dio 5` y `la salida dice ruta = [7, 19, 42], y dio [42, 19, 7]`, y las dejé como estaban (`git checkout`).
+  - Cambié la respuesta marcada a cada una de las otras opciones en las 12 trampas (31 casos): todos fallan (`NOT CAUGHT []`).
+  - 13 pruebas del corredor alteran una trampa en memoria: otro valor, otra respuesta, una equivocada igual a la correcta, una llamada que no llegó o que no existe, un error callado, lo que imprime la sonda, comillas en lo impreso, un tipeo en la correcta y una opción que no compila. La de la sonda falla sin su arreglo (`Received []`).
+  - Tiempo: el archivo tarda de 2,4 a 3,0 s solo (tres corridas, carga 7). En la puerta corre en paralelo con los demás.
+  - Puerta: `verificar: VERDE (279 s)`; con los arreglos de la revisión, `verificar: VERDE (253 s)`, `PUERTA VERDE · sello guardado`. e2e completa con candado: `205 passed, 1 failed (5.8m)`. La que falló es `lectura.e2e.ts:700` (Terminal, un tope de 30 s con carga 6). Sola, con `--repeat-each 3`, dio `72 passed`. `totales.py`: 51 pistas, 202 mundos, 795 niveles, 9120 ejercicios, 135 trampas, 13 516 explicaciones (sin cambio).
+- Rinde: evidencia
+- Revisión: subagente (`revisor-loop`). Encontró:
+  - lo que imprimía la sonda se contaba como del programa («imprime 49» pasaba con `clave(8)`): ahora se descarta, con su prueba;
+  - invertir la respuesta en closures, iteradores o nodejs no fallaba: ahora cada trampa lleva su meta y ninguna equivocada puede cumplirla;
+  - CONTENIDO no decía qué formas se leen ni dónde se evalúan, ni que html-css queda a mano;
+  - menores: una llamada nombrada que no existe se saltaba; «, » no cerraba un literal; «imprime 'hola'» fallaba por las comillas; un tipeo de la correcta entraba como parte de la escena; código muerto y líneas de más de 150.
+  Todo arreglado, cada punto con su prueba.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: subagente par-1 (opus) · high, no al primer intento (la revisión); revisión: subagente (opus)
+- Skills: iteracion. De turno, error-handling: «nunca tragarse un error en silencio». Un literal que no se lee, una llamada nombrada que no existe o una trampa sin meta ahora son un problema que se ve, no algo que se salta.
+- Issues: Refs #537
+- PR: #548
+- Siguiente: las trampas de SQL (`sql` 5, `postgresql` 2) con sql.js, que ya está en node_modules, por el mismo corredor.
