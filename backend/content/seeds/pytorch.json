@@ -15,7 +15,7 @@
         {
           "id": "tensores",
           "title": "Tensores",
-          "lesson": "### Arreglos con dos poderes\n\n**PyTorch** es la biblioteca con que se construye buena parte de la inteligencia artificial actual. Su pieza básica es el **tensor**: como un arreglo de NumPy, con dos agregados. Puede vivir en una **tarjeta de video** y sabe calcular **derivadas**.\n\n```python\nimport torch\n\nx = torch.tensor([[1., 2.], [3., 4.]])\nx.shape      # torch.Size([2, 2])\nx.dtype      # torch.float32\nx * 10\nx @ x        # producto de matrices\nx.mean(dim=0)\n```\n\nLo que en NumPy es `axis`, aquí se llama `dim`, en `mean`, `sum` y las demás. El broadcasting funciona igual.\n\n### El tipo\n\nLas redes trabajan con `float32`. Con enteros sale `int64`, y al mezclarlos en un producto aparece `expected both vectors to have same dtype`. Se arregla con `x.float()`, o escribiendo `1.` con punto.\n\n### Dónde vive\n\n```python\ndevice = \"cuda\" if torch.cuda.is_available() else \"cpu\"\nx = x.to(device)\n```\n\nDos tensores tienen que estar en el **mismo** lugar para operarse. En un Mac, la tarjeta se llama `\"mps\"`.\n\n### Agregar un eje\n\n```python\nv = torch.linspace(0, 1, 50)   # [50]\nv.unsqueeze(1)                 # [50, 1]\n```\n\nLas capas esperan `[ejemplos, características]`, aunque haya una sola característica. Y `reshape` reacomoda los mismos números en otra forma: `torch.arange(12).reshape(3, 4)` da 3 filas de 4.\n\n> Ante cualquier error, imprime `shape`, `dtype` y `device`. Casi todos salen de ahí.",
+          "lesson": "### Arreglos con dos poderes\n\n**PyTorch** es la biblioteca con que se construye buena parte de la inteligencia artificial actual. Su pieza básica es el **tensor**: como un arreglo de NumPy, con dos agregados. Puede vivir en una **tarjeta de video** y sabe calcular **derivadas**.\n\n```python\nimport torch\n\nx = torch.tensor([[1., 2.], [3., 4.]])\nx.shape      # torch.Size([2, 2])\nx.dtype      # torch.float32\nx * 10\nx @ x        # producto de matrices\nx.mean(dim=0)\n```\n\nLo que en NumPy es `axis`, aquí se llama `dim`, en `mean`, `sum` y las demás. El broadcasting funciona igual.\n\n### El tipo\n\nLas redes trabajan con `float32`. Con enteros sale `int64`, y al mezclarlos en un producto aparece `expected both vectors to have same dtype`. Se arregla con `x.float()`, o escribiendo `1.` con punto.\n\n### Dónde vive\n\n```python\ndevice = \"cuda\" if torch.cuda.is_available() else \"cpu\"\nx = x.to(device)\n```\n\nDos tensores tienen que estar en el **mismo** lugar para operarse. En un Mac, la tarjeta se llama `\"mps\"`.\n\n### Agregar un eje\n\n```python\nv = torch.linspace(0, 1, 50)   # [50]\nv.unsqueeze(1)                 # [50, 1]\n```\n\nLas capas esperan `[ejemplos, características]`, aunque haya una sola característica. Y `reshape` reacomoda los mismos números en otra forma: `torch.arange(12).reshape(3, 4)` da 3 filas de 4. No cambia el orden de los números: para que las filas pasen a ser columnas está `x.T`, o `x.transpose(0, 1)`.\n\n> Ante cualquier error, imprime `shape`, `dtype` y `device`. Casi todos salen de ahí.",
           "demo": {
             "kind": "code",
             "code": "import torch\na = torch.tensor([1, 2])\nprint(a.dtype)\nb = torch.tensor([1., 2.])\nprint(b.dtype)\nprint(a.float() @ b)\nprint(b.unsqueeze(1).shape)",
@@ -303,6 +303,32 @@
               "lineFeedback": {
                 "0": "Importa PyTorch."
               }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El sensor guarda las plataformas en dos filas: la fila 0 trae la x de cada una, y la fila 1, su y. El teletransportador necesita una fila por plataforma, `[x, y]`. Peuco va a la tercera, `(3, 30)`. ¿Qué va en el hueco?",
+              "explain": "`reshape` no mueve los números: los lee en orden (1, 2, 3, 10, 20, 30) y los reparte en la forma nueva, de a dos, así que la tercera fila queda `[20., 30.]`. `transpose(0, 1)` intercambia los ejes: lo que era la columna 2, `[3., 30.]`, pasa a ser la fila 2. `unsqueeze` solo agrega un eje de tamaño 1.",
+              "hint": "¿En qué orden lee `reshape` los números?",
+              "scene": "teletransporte",
+              "code": "import torch\n\nlecturas = torch.tensor([[1., 2., 3.], [10., 20., 30.]])\nplataformas = ___\nteletransportar(*plataformas[2].tolist())  # la tercera: (3, 30)",
+              "options": [
+                "lecturas.transpose(0, 1)",
+                "lecturas.reshape(3, 2)",
+                "lecturas.flatten().reshape(3, 2)",
+                "lecturas.unsqueeze(1)"
+              ],
+              "answer": 0,
+              "outputs": [
+                "plataformas[2] = [3.0, 30.0] → salto a (3, 30)",
+                "plataformas[2] = [20.0, 30.0]: reshape repartió los números en orden, de a dos → salto a (20, 30)",
+                "plataformas[2] = [20.0, 30.0]: aplanar y repartir de a dos es lo mismo que reshape → salto a (20, 30)",
+                "IndexError: index 2 is out of bounds for dimension 0 with size 2 → la forma quedó [2, 1, 3]"
+              ],
+              "feedback": {
+                "1": "`reshape(3, 2)` toma 1, 2, 3, 10, 20, 30 en ese orden y los reparte de a dos: la tercera fila es `[20., 30.]`.",
+                "2": "`flatten` deja los números en el mismo orden, y `reshape` los reparte igual: la tercera fila es `[20., 30.]`.",
+                "3": "`unsqueeze(1)` agrega un eje: la forma pasa a `[2, 1, 3]` y el primer eje sigue teniendo 2, así que no hay índice 2."
+              }
             }
           ]
         },
@@ -560,7 +586,7 @@
         {
           "id": "el-bucle",
           "title": "El bucle de entrenamiento",
-          "lesson": "### Cinco líneas\n\nCasi todo entrenamiento en PyTorch es esto:\n\n```python\nmodelo = nn.Linear(1, 1)\nopt = torch.optim.SGD(modelo.parameters(), lr=0.5)\nperdida = nn.MSELoss()\n\nfor epoca in range(200):\n    pred = modelo(X)            # 1. predecir\n    error = perdida(pred, y)    # 2. medir\n    opt.zero_grad()             # 3. limpiar gradientes\n    error.backward()            # 4. calcular los nuevos\n    opt.step()                  # 5. ajustar\n```\n\n- `nn.Linear(1, 1)` calcula `peso * x + sesgo`. Parte con números al azar.\n- La **pérdida** (*loss*) mide qué tan mal está: un solo número, que tiene que bajar.\n- El **optimizador** mueve los pesos. `Adam` suele andar bien sin mucho ajuste.\n- Una **época** es una vuelta completa a los datos.\n\n### Funciona\n\nCon datos que siguen `y = 3x + 1`, la pérdida pasa de 4,65 a casi 0, y al final el peso vale 3,00 y el sesgo, 1,00. Nadie se los dijo: los encontró.\n\n### Qué pérdida\n\n- Para un **número**: `nn.MSELoss`, el promedio de los errores al cuadrado.\n- Para una **categoría**: `nn.CrossEntropyLoss`.\n- Para sí o no: `nn.BCEWithLogitsLoss`.\n\n> Imprime la pérdida cada tanto con `error.item()`. Si no baja en las primeras vueltas, algo está mal: no esperes al final.",
+          "lesson": "### Cinco líneas\n\nCasi todo entrenamiento en PyTorch es esto:\n\n```python\nmodelo = nn.Linear(1, 1)\nopt = torch.optim.SGD(modelo.parameters(), lr=0.5)\nperdida = nn.MSELoss()\n\nfor epoca in range(200):\n    pred = modelo(X)            # 1. predecir\n    error = perdida(pred, y)    # 2. medir\n    opt.zero_grad()             # 3. limpiar gradientes\n    error.backward()            # 4. calcular los nuevos\n    opt.step()                  # 5. ajustar\n```\n\n- `nn.Linear(1, 1)` calcula `peso * x + sesgo`. Parte con números al azar.\n- La **pérdida** (*loss*) mide qué tan mal está: un solo número, que tiene que bajar.\n- El **optimizador** mueve los pesos. `Adam` suele andar bien sin mucho ajuste.\n- Una **época** es una vuelta completa a los datos.\n\n### Funciona\n\nCon datos que siguen `y = 3x + 1`, la pérdida pasa de 4,65 a casi 0, y al final el peso vale 3,00 y el sesgo, 1,00. Nadie se los dijo: los encontró.\n\n### Qué pérdida\n\n- Para un **número**: `nn.MSELoss`, el promedio de los errores al cuadrado.\n- Para una **categoría**: `nn.CrossEntropyLoss`.\n- Para sí o no: `nn.BCEWithLogitsLoss`.\n\nLa pérdida compara `pred` e `y` elemento por elemento: necesitan la **misma forma**. Si no, el broadcasting las estira, la cuenta sale mal y solo hay un aviso.\n\n> Imprime la pérdida cada tanto con `error.item()`. Si no baja en las primeras vueltas, algo está mal: no esperes al final.",
           "demo": {
             "kind": "code",
             "code": "for epoca in range(200):\n    pred = modelo(X)\n    error = perdida(pred, y)\n    opt.zero_grad()\n    error.backward()\n    opt.step()",
@@ -810,6 +836,32 @@
                 "tensor(2.5)",
                 "2.5000"
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "El puente se extiende lo que diga el peso que encuentre el entrenamiento. Los datos siguen `y = 3x + 1`, así que tiene que dar 3. ¿Qué va en el hueco?",
+              "explain": "`modelo(X)` da forma `[20, 1]`, y `MSELoss` compara elemento por elemento: `y` necesita la misma forma. Con `[20]` o `[1, 20]`, el broadcasting compara **cada** predicción con **cada** `y`, una tabla de 20 × 20. Para esa cuenta, lo mejor es una recta plana en el promedio, 2,5: el peso queda en 0. PyTorch solo lo avisa con un `UserWarning`.",
+              "hint": "¿Qué forma tiene `modelo(X)`? ¿Y la de `y` en cada opción?",
+              "scene": "puente",
+              "code": "import torch\nfrom torch import nn\n\ntorch.manual_seed(0)\nX = torch.linspace(0, 1, 20).unsqueeze(1)\ny = ___\nmodelo = nn.Linear(1, 1)\nopt = torch.optim.SGD(modelo.parameters(), lr=0.5)\nperdida = nn.MSELoss()\nfor epoca in range(500):\n    error = perdida(modelo(X), y)\n    opt.zero_grad()\n    error.backward()\n    opt.step()\npuente.extender(modelo.weight.item())  # tiene que dar 3",
+              "options": [
+                "torch.linspace(1, 4, 20).unsqueeze(1)",
+                "torch.linspace(1, 4, 20)",
+                "torch.linspace(1, 4, 20).unsqueeze(0)",
+                "torch.linspace(1, 4, 20).unsqueeze(1).flatten()"
+              ],
+              "answer": 0,
+              "outputs": [
+                "y tiene forma [20, 1], como modelo(X) → peso = 3.00: el puente llega",
+                "y tiene forma [20]: cada predicción se compara con cada y, y solo hay un UserWarning → peso = 0.00",
+                "y tiene forma [1, 20]: se arma una tabla de 20 × 20, y solo hay un UserWarning → peso = 0.00",
+                "flatten() deshace el unsqueeze: y vuelve a la forma [20], y solo hay un UserWarning → peso = 0.00"
+              ],
+              "feedback": {
+                "1": "`y` tiene forma `[20]` y `modelo(X)`, `[20, 1]`: el broadcasting compara cada predicción con cada `y`, y el peso termina en 0.",
+                "2": "`unsqueeze(0)` agrega el eje adelante: `[1, 20]`, una fila. Contra `[20, 1]`, el broadcasting arma una tabla de 20 × 20.",
+                "3": "`flatten()` aplana: deja `y` otra vez en `[20]`, y el broadcasting compara cada predicción con cada `y`."
+              }
             }
           ]
         },

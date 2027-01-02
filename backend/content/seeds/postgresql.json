@@ -15,7 +15,7 @@
         {
           "id": "psql",
           "title": "Entrar con psql",
-          "lesson": "### Un servidor y sus bases\n\nPostgreSQL es un **servidor**: queda corriendo y los programas se conectan, por omisión en el puerto **5432**. Adentro hay varias **bases**; cada base tiene **esquemas** (el normal se llama `public`) y cada esquema, tablas.\n\n`psql` es su consola:\n\n```bash\npsql -h localhost -U ana tienda\npsql \"postgresql://ana@localhost:5432/tienda\"\n```\n\nLa segunda forma junta todo en una dirección: es la que usan las aplicaciones.\n\n### Dos clases de órdenes\n\nLo que empieza con `\\` es de **psql** y no lleva punto y coma:\n\n- `\\l` lista las bases y `\\c tienda` se cambia a otra.\n- `\\dt` lista las tablas y `\\d productos` describe una.\n- `\\x` muestra cada fila hacia abajo, cómodo si hay muchas columnas.\n- `\\q` sale.\n\nLo demás es **SQL** y corre recién con el `;`. Si apretaste Enter y no pasó nada, mira el indicador: `tienda=#` pasó a `tienda-#`. Está esperando el resto.\n\n### Comillas\n\n`'Pan'` es un **texto**. `\"Pan\"` es el **nombre** de una columna o de una tabla. Confundirlas da `column \"Pan\" does not exist`.\n\n> Sin comillas, PostgreSQL pasa los nombres a minúsculas: `Productos` y `productos` son la misma tabla.",
+          "lesson": "### Un servidor y sus bases\n\nPostgreSQL es un **servidor**: queda corriendo y los programas se conectan, por omisión en el puerto **5432**. Adentro hay varias **bases**; cada base tiene **esquemas** (el normal se llama `public`) y cada esquema, tablas.\n\n`psql` es su consola:\n\n```bash\npsql -h localhost -U ana tienda\npsql \"postgresql://ana@localhost:5432/tienda\"\n```\n\nLa segunda forma junta todo en una dirección: es la que usan las aplicaciones.\n\n### Dos clases de órdenes\n\nLo que empieza con `\\` es de **psql** y no lleva punto y coma:\n\n- `\\l` lista las bases y `\\c tienda` se cambia a otra.\n- `\\dt` lista las tablas y `\\d productos` describe una.\n- `\\x` muestra cada fila hacia abajo, cómodo si hay muchas columnas.\n- `\\q` sale.\n\nLo demás es **SQL** y corre recién con el `;`. Si apretaste Enter y no pasó nada, mira el indicador: `tienda=#` pasó a `tienda-#`. Está esperando el resto.\n\n### Comillas\n\n`'Pan'` es un **texto**. `\"Pan\"` es el **nombre** de una columna o de una tabla. Confundirlas da `column \"Pan\" does not exist`.\n\n> Sin comillas, PostgreSQL pasa los nombres a minúsculas: `Productos` y `productos` son la misma tabla. Con comillas dobles, el nombre queda tal cual, con sus mayúsculas.",
           "demo": {
             "kind": "terminal",
             "prompt": ">",
@@ -214,13 +214,39 @@
               "lineFeedback": {
                 "0": "Te conecta a la base donde está la tabla."
               }
+            },
+            {
+              "kind": "trap",
+              "prompt": "Una herramienta creó la tabla de los láseres con `create table \"Laseres\" (…)`, con comillas. ¿Qué va en el hueco para apagar los tres?",
+              "explain": "Sin comillas, PostgreSQL pasa los nombres a minúsculas: `Laseres` y `public.Laseres` se leen `laseres`, y esa tabla no existe. Con comillas dobles, el nombre queda tal cual, mayúsculas incluidas, así que la tabla se llama `Laseres` y solo `\"Laseres\"` la nombra. Por eso conviene crear las tablas en minúsculas y sin comillas.",
+              "hint": "¿Qué le pasa a un nombre sin comillas? ¿Y a uno con comillas?",
+              "scene": "laser",
+              "code": "-- create table \"Laseres\" (id int, encendido boolean);\n-- tiene tres láseres, los tres encendidos\nupdate ___ set encendido = false;",
+              "options": [
+                "\"Laseres\"",
+                "Laseres",
+                "\"laseres\"",
+                "public.Laseres"
+              ],
+              "answer": 0,
+              "outputs": [
+                "UPDATE 3 → se apagan los tres láseres",
+                "ERROR: relation \"laseres\" does not exist → sin comillas, Laseres pasó a minúsculas",
+                "ERROR: relation \"laseres\" does not exist → con comillas, laseres en minúsculas es otro nombre",
+                "ERROR: relation \"public.laseres\" does not exist → el esquema no cambia nada: sin comillas, pasa a minúsculas"
+              ],
+              "feedback": {
+                "1": "Sin comillas, `Laseres` pasa a `laseres`, y la tabla se creó con mayúscula: no existe ninguna `laseres`.",
+                "2": "Con comillas, el nombre se toma tal cual, y `laseres`, en minúsculas, no es `Laseres`.",
+                "3": "Nombrar el esquema no cambia la regla: sin comillas, `Laseres` pasa a minúsculas."
+              }
             }
           ]
         },
         {
           "id": "tipos",
           "title": "Tipos que cuidan los datos",
-          "lesson": "### Elegir bien\n\n```sql\ncreate table productos (\n  id     bigint generated always as identity primary key,\n  nombre text not null unique,\n  precio numeric(10, 2) not null check (precio >= 0),\n  creado timestamptz not null default now()\n);\n```\n\n- **`text`** para textos. No hace falta `varchar(255)`: no es más rápido.\n- **`numeric`** para la plata: es exacto. Con `float8`, `0.1 + 0.2` da `0.30000000000000004`.\n- **`timestamptz`** para un momento. Guarda el instante y lo muestra en la zona de quien pregunta. `timestamp`, a secas, no sabe de zonas.\n- **`identity`** numera sola. Reemplaza al antiguo `serial`, y con `always` rechaza un `id` puesto a mano.\n- **`boolean`**, **`date`** y **`uuid`** existen: no los guardes como texto.\n\n### Convertir\n\n`'7'::int` convierte el texto en entero. Es la forma corta de `cast('7' as int)`. A una `date` se le puede sumar un entero: cuenta días.\n\nOjo con la división: entre enteros, `7 / 2` da `3`. Con `7 / 2.0` da `3.5`.\n\n### Que la base diga que no\n\n`not null`, `unique`, `check` y `references` rechazan un dato malo venga de donde venga: tu app, un script o tú a las tres de la mañana.\n\n> El tipo es la primera validación. Una fecha guardada como texto acepta `'31/02'`.",
+          "lesson": "### Elegir bien\n\n```sql\ncreate table productos (\n  id     bigint generated always as identity primary key,\n  nombre text not null unique,\n  precio numeric(10, 2) not null check (precio >= 0),\n  creado timestamptz not null default now()\n);\n```\n\n- **`text`** para textos. No hace falta `varchar(255)`: no es más rápido.\n- **`numeric`** para la plata: es exacto. Con `float8`, `0.1 + 0.2` da `0.30000000000000004`.\n- **`timestamptz`** para un momento. Guarda el instante y lo muestra en la zona de quien pregunta. `timestamp`, a secas, no sabe de zonas.\n- **`identity`** numera sola. Reemplaza al antiguo `serial`, y con `always` rechaza un `id` puesto a mano.\n- **`boolean`**, **`date`** y **`uuid`** existen: no los guardes como texto.\n\n### Convertir\n\n`'7'::int` convierte el texto en entero. Es la forma corta de `cast('7' as int)`. A una `date` se le puede sumar un entero: cuenta días.\n\nOjo con la división: entre enteros, `7 / 2` da `3`. Con `7 / 2.0` da `3.5`. Convertir después ya es tarde: `(7 / 2)::numeric` da `3`, porque la división ya se hizo.\n\n### Que la base diga que no\n\n`not null`, `unique`, `check` y `references` rechazan un dato malo venga de donde venga: tu app, un script o tú a las tres de la mañana.\n\n> El tipo es la primera validación. Una fecha guardada como texto acepta `'31/02'`.",
           "demo": {
             "kind": "table",
             "code": "insert into productos (nombre, precio)\nvalues ('Té', -1);",
@@ -467,6 +493,32 @@
               ],
               "lineFeedback": {
                 "1": "Toda línea es de un pedido: `not null` está bien."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El reactor abre el refrigerante de reserva cuando el tanque principal va en 75 % o más, y va en 30 de 40 litros. ¿Qué va en el hueco para que el panel reciba ese 75?",
+              "explain": "Entre enteros, `30 / 40` da `0`: se pierde lo que va después de la coma. La cuenta va de izquierda a derecha, así que el decimal tiene que entrar **antes** de dividir: `100.0 * usado` ya es `numeric`, y `3000.0 / 40` da 75. Multiplicar por `100.0` o convertir con `::numeric` después de dividir llega tarde.",
+              "hint": "¿Cuál es la primera cuenta de cada opción, y es entre enteros?",
+              "scene": "reactor",
+              "code": "-- tanque(usado int, capacidad int): (30, 40)\nselect ___ as porcentaje\nfrom tanque;",
+              "options": [
+                "100.0 * usado / capacidad",
+                "usado / capacidad * 100",
+                "usado / capacidad * 100.0",
+                "(usado / capacidad)::numeric * 100"
+              ],
+              "answer": 0,
+              "outputs": [
+                "porcentaje = 75.0000000000000000 → se abre la reserva",
+                "porcentaje = 0: 30 / 40 entre enteros da 0, y 0 * 100 sigue siendo 0",
+                "porcentaje = 0.0: la división entera ya dio 0 antes de llegar al 100.0",
+                "porcentaje = 0: el ::numeric llega tarde, cuando 30 / 40 ya dio 0"
+              ],
+              "feedback": {
+                "1": "La primera cuenta es `30 / 40`, entre enteros: da 0, y multiplicarlo por 100 no lo arregla.",
+                "2": "`30 / 40` se hace primero, entre enteros, y da 0: el `100.0` llega cuando ya no hay nada que salvar.",
+                "3": "El paréntesis divide primero, entre enteros: `30 / 40` da 0, y convertir ese 0 sigue dando 0."
               }
             }
           ]
