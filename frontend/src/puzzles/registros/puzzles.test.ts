@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import casos from './registros.casos.json';
+import dosCambios from './registros.dos-cambios.json';
 import { assemble } from './machine';
 import { casesOf, registrosResult, REGISTROS, runCase, submit, type RegistrosDef } from './puzzles';
 
@@ -120,6 +121,33 @@ describe('los puzzles de Registros', () => {
     const solving = (id: string, size: number) => REF.find((r) => r.id === id)!.search.bySize.find((b) => b.size === size)?.solving;
     expect(solving('la-copia', 3)).toBeGreaterThan(0);
     expect(solving('sin-ceros', 4)).toBeGreaterThan(0);
+  });
+
+  it('a dos cambios de la referencia (dos_cambios.mjs), en los cuatro más largos, tampoco hay nada más corto, con menos pasos ni trampas', () => {
+    const D = (dosCambios as { puzzles: { id: string; evaluated: number; shorter: unknown[]; fewer: unknown[]; traps: unknown[] }[] }).puzzles;
+    expect(D.map((d) => d.id)).toEqual(['el-mayor', 'multiplica', 'al-reves', 'el-maximo']);
+    for (const d of D) {
+      expect(d.evaluated, d.id).toBeGreaterThan(10_000_000);
+      expect({ shorter: d.shorter, fewer: d.fewer, traps: d.traps }, d.id).toEqual({ shorter: [], fewer: [], traps: [] });
+    }
+  });
+
+  it('las dos trampas que encontró la revisión (a dos cambios) ya no pasan: las atrapa la entrada que se sumó por ellas', () => {
+    const traps: [string, string, number[]][] = [
+      // Termina después del par (0, b): antes ese par iba solo y al final.
+      ['multiplica', 'otra:\n  in x5\n  in x6\n  li x7, 0\nmira:\n  beq x6, x0, listo\n  add x7, x7, x5\n  addi x6, x6, -1\n  bne x5, x0, mira\nlisto:\n  out x7\n  beq x6, x0, otra', [0, 3, 2, 5]],
+      // No guarda un valor igual a su dirección.
+      ['al-reves', 'guarda:\n  beq x5, x10, lee\n  sw x5, 0(x10)\n  addi x10, x10, 4\nlee:\n  in x5\n  bne x5, x0, guarda\nescribe:\n  addi x10, x10, -4\n  lw x5, 0(x10)\n  out x5\n  bne x10, x0, escribe', [9, 4, 0]],
+    ];
+    for (const [id, source, input] of traps) {
+      const p = REGISTROS.find((q) => q.id === id)!;
+      const s = submit(p, source);
+      expect(s.kind === 'fail' && s.failed.input, id).toEqual(input);
+      // Sin esa entrada, pasaría las demás.
+      const a = assemble(source);
+      if ('error' in a) throw new Error(a.error.code);
+      for (const e of casesOf(p)) if (JSON.stringify(e) !== JSON.stringify(input)) expect(runCase(a.program, p, e).ok, `${id} con ${JSON.stringify(e)}`).toBe(true);
+    }
   });
 
   it('un programa con un problema no se envía: dice el problema, y un ciclo sin fin se detiene con su mensaje', () => {

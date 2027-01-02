@@ -697,12 +697,19 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     pasos, registros, memoria y el mismo problema en la misma línea. Los dos pares salen de la referencia de cada puzzle.
     La misma referencia en Python busca por fuerza bruta: todos los programas de hasta 4 instrucciones en los cinco
     primeros (con los registros de la referencia; se llenan corriendo, y una salida equivocada corta la rama), y los que
-    están a un cambio de cada referencia (una instrucción menos y otra cambiada, o una cambiada). `puzzles.test.ts`
+    están a un cambio de cada referencia (una instrucción menos y otra cambiada, o una cambiada). A dos cambios (dos
+    cambiadas, o una o dos menos y otra cambiada), en El mayor, Multiplicar, Al revés y El máximo, busca
+    `dos_cambios.mjs`, aparte y en JavaScript porque en Python tardaría horas: lee la referencia de
+    `registros.casos.json` y escribe `registros.dos-cambios.json`, unos 17 a 62 millones de programas por puzzle en
+    unos 3 minutos. `puzzles.test.ts`
     exige lo que encontró: nada más corto, nada del mismo largo con menos pasos y ninguna trampa, un programa que pasa
     las entradas del juego sin hacer lo pedido, en 300 entradas al azar. Esa búsqueda mejoró dos referencias (El máximo
     bajó de 8 a 6 instrucciones, y Multiplicar sumando dio un paso menos por par) y obligó a sumar entradas con un 0 o
-    un 1 a media cinta. No prueba que los pares de los tres últimos sean los mínimos posibles, solo que nada cerca de la
-    referencia los mejora. El editor es un `textarea` sin autocorrector ni mayúsculas automáticas; la corrida se lee en
+    un 1 a media cinta; la de dos cambios, que vino de la revisión, sumó un par (0, b) seguido de otro en Multiplicar y
+    un valor igual a su dirección en Al revés. Los dos programas que pasaban antes quedan como pruebas que tienen que
+    fallar. Nada de esto prueba que los pares de El mayor (6), Multiplicar, Al revés y El máximo sean los mínimos
+    posibles: la búsqueda exhaustiva llega a 4 instrucciones, y lo demás solo dice que nada cerca de la referencia los
+    mejora. El editor es un `textarea` sin autocorrector ni mayúsculas automáticas; la corrida se lee en
     una lista (la instrucción que sigue con `aria-current` y «← sigue» en texto) y en tablas, y cada paso se anuncia.
   - *Dentro del camino* (`puzzles/gates.ts`, `core/unlocks.ts`; pedido de Benjamin, 2026-12-30): cada puzzle y cada
     taller se abre al terminar un nivel que enseña lo que pide. Antes estaban todos abiertos y vivían aparte: nadie los

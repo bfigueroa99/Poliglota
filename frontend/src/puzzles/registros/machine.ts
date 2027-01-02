@@ -71,7 +71,8 @@ export type Assembled = { program: Instr[]; labels: Map<string, number> } | { er
 // parte de lo escrito, y una palabra con uno raro no calza con nada.
 const SPACES = /[\t\u00a0]/g;
 const REGISTER = /^x([0-9]|[12][0-9]|3[01])$/;
-const NUMBER = /^[+-]?[0-9]{1,10}$/;
+// Cualquier cantidad de dígitos: uno que no cabe es un problema de rango, no de forma.
+const NUMBER = /^[+-]?[0-9]+$/;
 const LABEL = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const MEMORY = /^([\s\S]*)\(([\s\S]*)\)$/;
 const IMM12 = [-2048, 2047] as const;
@@ -411,7 +412,7 @@ export function runErrorText(e: RunError): string {
     case 'pasos':
       return `${at}el programa llegó a ${MAX_STEPS.toLocaleString('es-CL')} pasos sin terminar. ¿Hay un ciclo que no sale nunca?`;
     case 'salida':
-      return `${at}el programa ya escribió ${MAX_OUTPUT} números y quiere seguir: ningún puzzle pide tantos.`;
+      return `${at}la salida ya tiene ${MAX_OUTPUT} números y esta instrucción escribiría otro: ningún puzzle pide tantos.`;
     case 'direccion':
       return `${at}la dirección ${e.address} está fuera de la memoria, que va de 0 a ${4 * (MEMORY_WORDS - 1)}.`;
     case 'alineada':

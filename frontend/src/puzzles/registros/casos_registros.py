@@ -83,7 +83,7 @@ def leer_registro(s, n):
 
 
 def leer_numero(s, n, tipo):
-    if re.fullmatch(r"[+-]?[0-9]{1,10}", s) is None:
+    if re.fullmatch(r"[+-]?[0-9]+", s, re.ASCII) is None:
         raise Problema("numero", n, corta(s))
     v = int(s)
     lo, hi = RANGO[tipo]
@@ -329,7 +329,7 @@ PUZZLES = [
         "spec": por_pares,
         "random": pares_al_azar(0, 7),
         "example": [3, 4, 5, 0, 2, 6],
-        "hidden": [[0, 3], [7, 1, 1, 7], [6, 6, 0, 0, 4, 2]],
+        "hidden": [[0, 3, 2, 5], [7, 1, 1, 7], [6, 6, 0, 0, 4, 2]],
         "solution": "otra:\n  in x5\n  in x6\n  li x7, 0\n  beq x6, x0, listo\nsuma:\n  add x7, x7, x5\n  addi x6, x6, -1\n  bne x6, x0, suma\nlisto:\n  out x7\n  j otra",
         "search": 0,
         "regs": 0,
@@ -339,7 +339,7 @@ PUZZLES = [
         "spec": al_reves,
         "random": lambda g: [g.randint(1, 60) for _ in range(g.randint(1, 10))] + [0],
         "example": [4, 9, 2, 0],
-        "hidden": [[7, 0], [1, 2, 3, 4, 5, 6, 7, 8, 0], [30, 30, 5, 0]],
+        "hidden": [[7, 0], [1, 2, 3, 4, 5, 6, 7, 8, 0], [30, 30, 5, 0], [9, 4, 0]],
         "solution": "  in x5\nguarda:\n  sw x5, 0(x10)\n  addi x10, x10, 4\n  in x5\n  bne x5, x0, guarda\nescribe:\n  addi x10, x10, -4\n  lw x5, 0(x10)\n  out x5\n  bne x10, x0, escribe",
         "search": 0,
         "regs": 0,
@@ -771,8 +771,9 @@ def revisar(pz):
         "sameSizeNeighbors": len(iguales),
         "fewerStepsNeighbors": [texto_de(p) for p, s in iguales if s < pasos],
         "traps": trampas[:5],
-        "random": entradas[:40],
-        "randomExpected": [pz["spec"](e) for e in entradas[:40]],
+        "program": [{"op": i["op"], "regs": i["regs"], "imm": i["imm"], "target": i.get("target", -1)} for i in prog],
+        "random": entradas,
+        "randomExpected": [pz["spec"](e) for e in entradas],
     }
 
 

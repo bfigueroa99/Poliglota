@@ -120,7 +120,7 @@ describe('los topes', () => {
 
   it('una palabra larguísima se muestra cortada en el error, sin partir un emoji', () => {
     const e = asm(`li x5, ${'9'.repeat(40)}`);
-    expect(e).toEqual({ code: 'numero', line: 1, token: `${'9'.repeat(24)}…` });
+    expect(e).toEqual({ code: 'rango', line: 1, token: `${'9'.repeat(24)}…` });
     const emoji = asm(`${'😀'.repeat(30)} x5`);
     expect(emoji).toEqual({ code: 'instruccion', line: 1, token: `${'😀'.repeat(24)}…` });
   });
@@ -144,6 +144,7 @@ describe('lo que se escribe mal', () => {
       ['li x5, 1.5', { code: 'numero', line: 1, token: '1.5' }],
       ['addi x5, x5, 2048', { code: 'rango', line: 1, token: '2048' }],
       ['li x5, 2147483648', { code: 'rango', line: 1, token: '2147483648' }],
+      ['li x5, 99999999999', { code: 'rango', line: 1, token: '99999999999' }],
       ['lw x5, x10', { code: 'memoria', line: 1, token: 'x10' }],
       ['lw x5, 4(x10', { code: 'memoria', line: 1, token: '4(x10' }],
       ['sw x5, 4096(x10)', { code: 'rango', line: 1, token: '4096' }],
@@ -155,6 +156,8 @@ describe('lo que se escribe mal', () => {
       ['j Fin\nfin:', { code: 'etiqueta-desconocida', line: 1, token: 'Fin' }],
     ];
     for (const [src, want] of cases) expect(asm(src), JSON.stringify(src)).toEqual(want);
+    // Con ceros de más a la izquierda, un número chico sigue cabiendo.
+    expect(asm('li x5, -00000000000000000001')).toBe('bien');
   });
 
   it('el primer problema, en el orden de las líneas, es el que se informa; las etiquetas sin poner, al final', () => {

@@ -199,8 +199,9 @@ ciencias de la computación (19 pistas, 308 niveles y 3542 ejercicios).
   cuál falla. Dos pares, instrucciones y pasos: 3 estrellas dentro de los dos. Son ocho: cuatro que abre «Ensamblador e
   ISA» de Arquitectura de computadores y cuatro que abre su jefe, «El procesador». La máquina se compara con una referencia escrita
   aparte en Python, en 500 programas al azar, también rotos y con unicode raro; una búsqueda por fuerza bruta de los
-  programas de hasta 4 instrucciones (en los cinco primeros) y de los que están a un cambio de cada referencia no
-  encontró nada más corto, nada del mismo largo con menos pasos ni trampas. Sin multiplicación, segmentación, cachés ni interrupciones. Cada
+  programas de hasta 4 instrucciones (en los cinco primeros), de los que están a un cambio de cada referencia y, en los
+  cuatro de referencia más larga, a dos cambios, no encontró nada más corto, nada del mismo largo con menos pasos ni
+  trampas. Eso no prueba que los pares de El mayor (6), Multiplicar, Al revés y El máximo sean los mínimos posibles. Sin multiplicación, segmentación, cachés ni interrupciones. Cada
   puzzle **se abre en el camino**, al terminar un nivel que enseña lo que pide (las Transmisiones, además, desde su
   día): el mapa de la pista lo muestra como una parada, la lección y el resultado lo avisan, y lo cerrado dice con qué
   nivel se abre. Lo ya resuelto nunca se cierra. Tienen su propio progreso (resueltos, estrellas y abiertos), aparte del

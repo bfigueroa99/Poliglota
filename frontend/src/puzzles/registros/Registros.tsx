@@ -215,7 +215,8 @@ function Board({ puzzle, onSolved }: PuzzleProps<RegistrosDef>) {
         </details>
       )}
 
-      <p className="sr-only" role="status">
+      {/* Con la clave de lo apretado: un aviso igual al anterior se monta de nuevo y el lector lo vuelve a leer. */}
+      <p className="sr-only" role="status" key={`status-${presses}`}>
         {announce}
       </p>
     </div>
@@ -278,6 +279,7 @@ function Run({ trace, puzzle, expected }: { trace: Trace; puzzle: RegistrosDef; 
         <p>
           {status}
           {state.done && (same ? ' La salida es la pedida.' : ' La salida no es la pedida.')}
+          {state.done && <span className="muted small"> El par de pasos se cuenta en la entrada de «Enviar» que más pasos pide, no solo en el ejemplo.</span>}
         </p>
       )}
 

@@ -101,9 +101,14 @@ describe('un puzzle de Registros', () => {
     expect(status()).toHaveTextContent('Paso 3, línea 4: j otra: salta a otra. Sigue la línea 2.');
     expect(await axeViolations()).toEqual([]);
 
-    // «Probar» la corre entera.
+    // «Probar» la corre entera. Dos veces con el mismo resultado: el aviso se monta de nuevo, y se vuelve a leer.
     await user.click(button('Probar'));
     expect(status()).toHaveTextContent('Probar: terminó en 13 pasos. Escribió 3, 8, -1, 5; es lo pedido.');
+    const first = status();
+    await user.click(button('Probar'));
+    expect(status()).toHaveTextContent('Probar: terminó en 13 pasos. Escribió 3, 8, -1, 5; es lo pedido.');
+    expect(status()).not.toBe(first);
+    expect(screen.getByText(/El par de pasos se cuenta en la entrada de «Enviar» que más pasos pide/)).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: /La corrida/ })).getByText(/Terminó en 13 pasos/)).toHaveTextContent('Terminó en 13 pasos. La salida es la pedida.');
   });
 
