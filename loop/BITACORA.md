@@ -5417,3 +5417,23 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: iteracion, test-driven-development (las pruebas de pantalla vistas fallar); de turno, accessibility-engineering: el atributo no entra al árbol accesible y la prueba nueva pasa axe. Saltada query-discipline: no hay consultas.
 - Issues: Refs #500
 - PR: #527
+
+## Loop 346 · ISSUE · 2027-01-02
+- Qué: tanda 1 de #524. Seis trampas, dos por pista, al final de un nivel cuya lección nombra el error (los niveles pasan de 12 a 13): NumPy `broadcasting` (restar `mean(axis=1)` a una matriz cuadrada calza por casualidad) y `errores-silenciosos` (`uint8` que da la vuelta); pandas `elegir-filas` (`loc[0]` después de filtrar da `KeyError`) y `limpiar` (`== np.nan` nunca encuentra un `NaN`); Matplotlib `figura-y-ejes` (`axs` de una dimensión con `subplots(1, 2)`) y `repetir` (`for ax in axs` da filas al pasar de `(1, 4)` a `(2, 2)`). Tres lecciones suman una frase con el error. README: 8928 ejercicios, 121 trampas. Cuatro ideas del issue cambiaron para no repetir lo que el nivel ya practica (el PR explica cada una).
+- Por qué: el parte daba ISSUE; #524, en el orden de Falcon, y #495 lo tenía la otra corrida (loop/345, par-2). Corrida en paralelo (par-1).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 405, frontend: tests: 7593`.
+  - `verify.py` (scratchpad `par1/t524`) corre cada opción tal cual, con la escena simulada y los avisos a la vista, en NumPy 2.6.0 / pandas 3.1.2 / Matplotlib 3.11.2 y en NumPy 1.26.4 / pandas 2.3.3 / Matplotlib 3.9.4: cada salida coincide con `outputs`, igual en las dos (p. ej. `KeyError: 0`, `IndexError: too many indices for array: array is 1-dimensional, but 2 were indexed`, `AttributeError: 'numpy.ndarray' object has no attribute 'set_title'`, `uint8(44)`, `[50. 30. 10.]`).
+  - Un script: ninguna frase nueva de las lecciones trae una respuesta del nivel; ninguna correcta es la única más larga. `totales.py`: `51 198 779 8928 121 13225`.
+  - `npx vitest run src/content/ src/ui/Markdown.content.test.tsx budget search`: 301 pasan. Puerta: `verificar: VERDE (242 s)` y, tras la revisión, `verificar: VERDE (211 s)`, `PUERTA VERDE · sello guardado`. Sin e2e: no cambia ninguna pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), nada bloqueante: las seis trampas correctas en NumPy 1.24–2.6, pandas 1.5–3.1 y Matplotlib 3.6–3.11 (también pandas 2.2 con CoW y los avisos como errores). Encontró:
+  - la trampa de `elegir-filas` (entonces `sort_values` sin guardar) repetía el choice [2] de la misma ronda: ahora prueba el índice después de filtrar;
+  - la de `repetir` quedaba regalada por el explain del input [3] y la frase nueva de la lección: se quitó la frase, el explain ya no adelanta la respuesta y la trampa cuenta el cambio de `(1, 4)` a `(2, 2)`;
+  - el explain de `uint8` no decía «que cabe en `uint8`» (con 300, NumPy 2 lanza `OverflowError`);
+  - en `limpiar`, la correcta era la única sin `==`: `== "NaN"` pasó a `.eq(np.nan)`.
+  Todo arreglado y corrido de nuevo en las dos versiones.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, no al primer intento (la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, error-handling: los errores silenciosos como trampa (lo que falla sin avisar se muestra con su valor) y cada `outputs` con el mensaje exacto que dio el intérprete. Saltada: tech-debt (no hay código que se repita en este cambio).
+- Issues: Refs #524
+- PR: #528
+- Siguiente: ISSUE (#524): tanda 2, trampas de scikit-learn, PyTorch, Django y PostgreSQL, cada una corrida de verdad (PyPI, un proyecto Django temporal y un Postgres real), y la de vista contra copia en `elegir-valores` de NumPy.
