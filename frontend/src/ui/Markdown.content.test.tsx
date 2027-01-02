@@ -4,7 +4,7 @@
 // nadie la pidiera, y el jugador ve «ab» o «77». Esta prueba pasa por el mismo componente cada texto que la app dibuja
 // con `Inline` o con `Markdown`:
 // - las semillas de las pistas;
-// - los 17 tipos de puzzle: cómo se juega, enunciados, pistas, lo que se explica al resolver, las tablas de órdenes,
+// - los 18 tipos de puzzle: cómo se juega, enunciados, pistas, lo que se explica al resolver, las tablas de órdenes,
 //   los comentarios del banco, lo que contesta la terminal de las Ramas a cada comando de la solución y lo que explica
 //   cada comando de las Tuberías;
 // - los talleres y labs: la intro, los pasos y sus pruebas;
@@ -39,6 +39,8 @@ import { ELSEWHERE, run } from '../puzzles/ramas/repo';
 import { REGEX_PUZZLES } from '../puzzles/regex/puzzles';
 import { POLICIES } from '../puzzles/planificador/model';
 import { evaluate as evaluatePlan, goalText as planGoalText, MAX_QUANTUM, PLANIFICADOR, policiesOf } from '../puzzles/planificador/puzzles';
+import { asmErrorText, assemble, describeStep, initialState, OPS, runErrorText, step as stepMachine, type AsmErrorCode, type RunErrorCode } from '../puzzles/registros/machine';
+import { REGISTROS } from '../puzzles/registros/puzzles';
 import { SELECTORES } from '../puzzles/selectores/puzzles';
 import { evaluate as evaluateNet, goalText, SUBREDES } from '../puzzles/subredes/puzzles';
 import { TRANSMISIONES } from '../puzzles/transmisiones/days';
@@ -301,13 +303,38 @@ function puzzleTexts(kind: PuzzleKindId): Texts {
       }
       expect(POLICIES).toHaveLength(6);
       break;
+    case 'registros': {
+      for (const p of REGISTROS) {
+        add(`${p.id}/story`, p.story);
+        add(`${p.id}/hint`, p.hint);
+        add(`${p.id}/explain`, p.explain);
+        // Lo que dice «Un paso» en cada instrucción de la referencia, con la entrada de ejemplo.
+        const a = assemble(p.solution);
+        if ('error' in a) throw new Error(p.id);
+        let s = initialState();
+        for (let k = 0; !s.done && k < 500; k++) {
+          add(`${p.id}/paso${k}`, describeStep(a.program, p.example, s));
+          const r = stepMachine(a.program, p.example, s);
+          if ('error' in r) throw new Error(p.id);
+          s = r.state;
+        }
+      }
+      // Cada problema al leer y al correr, con lo escrito hecho de asteriscos y guiones bajos, que el mini-markdown podría leer como énfasis.
+      const asmCodes: AsmErrorCode[] = ['largo-texto', 'lineas', 'vacio', 'instruccion', 'operandos', 'registro', 'numero', 'rango', 'memoria', 'etiqueta', 'etiqueta-repetida', 'etiqueta-desconocida'];
+      for (const code of asmCodes) add(`asm/${code}`, asmErrorText({ code, line: 3, token: code === 'operandos' ? OPS[0] : '*_a_*' }));
+      add('asm/comilla', asmErrorText({ code: 'registro', line: 1, token: '`*x*`' }));
+      for (const op of OPS) add(`asm/operandos/${op}`, asmErrorText({ code: 'operandos', line: 1, token: op }));
+      const runCodes: RunErrorCode[] = ['pasos', 'salida', 'direccion', 'alineada'];
+      for (const code of runCodes) add(`run/${code}`, runErrorText({ code, line: 2, address: 6 }));
+      break;
+    }
   }
   return out;
 }
 
 describe('el mini-markdown no se come el código de los puzzles, los talleres ni el código del día', () => {
-  it('recorre los 17 tipos de puzzle y no deja ninguno vacío (salvo el fantasma, que solo trae cómo se juega)', () => {
-    expect(PUZZLE_KINDS).toHaveLength(17);
+  it('recorre los 18 tipos de puzzle y no deja ninguno vacío (salvo el fantasma, que solo trae cómo se juega)', () => {
+    expect(PUZZLE_KINDS).toHaveLength(18);
     for (const kind of PUZZLE_KINDS) if (kind.id !== 'fantasma') expect(puzzleTexts(kind.id).length, kind.id).toBeGreaterThan(0);
   });
 

@@ -1,5 +1,5 @@
 // La sección Puzzles: el índice. Un apartado por tipo (laberinto Vim, crucigrama de regex, tuberías de Bash, ramas de Git, carrera
-// contra el fantasma, invernadero, fábrica, banco de pruebas, transmisiones, misterio SQL, autómatas, compuertas, maquetar, permisos, selectores, subredes, planificador) con su frase, su avance en
+// contra el fantasma, invernadero, fábrica, banco de pruebas, transmisiones, misterio SQL, autómatas, compuertas, maquetar, permisos, selectores, subredes, planificador, registros) con su frase, su avance en
 // estrellas, su «Cómo se juega» y sus puzzles. Cada puzzle se abre en el camino, al terminar el nivel que enseña lo que
 // pide (core/unlocks.ts), y nunca por haber resuelto otro; los cerrados se ven con el nivel que falta, sin enlace. Su
 // avance va aparte del de las pistas. Sin vidas: el «recomendado» solo sugiere el siguiente sin resolver. Una Transmisión,
@@ -41,6 +41,7 @@ export const KIND_LOOK: Record<PuzzleKindId, { glyph: GlyphName; tone: MedalKind
   selectores: { glyph: 'target', tone: 'precision', syntax: 'plain' },
   subredes: { glyph: 'wifi', tone: 'avance', syntax: 'plain' },
   planificador: { glyph: 'clock', tone: 'reto', syntax: 'plain' },
+  registros: { glyph: 'bars', tone: 'precision', syntax: 'plain' },
 };
 
 const DIFFICULTY: Record<PuzzleDef['difficulty'], string> = { 1: 'Fácil', 2: 'Media', 3: 'Difícil' };

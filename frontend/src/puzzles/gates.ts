@@ -223,6 +223,16 @@ export const PUZZLE_GATES: Readonly<Record<PuzzleKindId, Readonly<Record<string,
     'dos-nucleos': ['sistemas-operativos/jefe-concurrencia'],
     'a-tiempo': ['sistemas-operativos/jefe-concurrencia'],
   },
+  registros: {
+    'la-copia': ['arquitectura/ensamblador'],
+    'de-a-pares': ['arquitectura/ensamblador'],
+    'sin-ceros': ['arquitectura/ensamblador'],
+    'el-mayor': ['arquitectura/ensamblador'],
+    'cuenta-atras': ['arquitectura/jefe-procesador'],
+    'multiplica': ['arquitectura/jefe-procesador'],
+    'al-reves': ['arquitectura/jefe-procesador'],
+    'el-maximo': ['arquitectura/jefe-procesador'],
+  },
 };
 
 /**

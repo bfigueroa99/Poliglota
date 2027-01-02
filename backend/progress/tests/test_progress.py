@@ -145,6 +145,7 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
                 "selectores/las-puntas": {"stars": 3, "at": "2027-01-02T16:00:00.000Z"},
                 "subredes/dos-oficinas": {"stars": 2, "at": "2027-01-02T16:00:00.000Z"},
                 "planificador/el-convoy": {"stars": 3, "at": "2027-01-02T16:00:00.000Z"},
+                "registros/la-copia": {"stars": 3, "at": "2027-01-02T16:00:00.000Z"},
             },
         )
         progress["levels"]["vim/modos"]["skipped"] = True
