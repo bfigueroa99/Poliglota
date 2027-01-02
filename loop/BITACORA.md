@@ -5258,3 +5258,31 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: iteracion, test-driven-development (la prueba vista fallar con errores metidos); de turno, plain-language: la cabecera del test, en frases cortas y en lista. Saltada: auth-and-authorization (no toca cuentas, claves ni permisos).
 - Issues: Refs #499
 - PR: #511
+
+## Loop 339 · ISSUE · 2027-01-02
+- Qué: tanda 5 y última de #493. En PyTorch, los niveles normales pasan de 7 a 12 ejercicios y los jefes de 8 a 10: 34 nuevos, casi todos de producir (input, bug y fix), después de los que había y sin cambiar ningún id. Tres lecciones suman una línea con lo que piden los nuevos: `dim` en `sum` y `reshape`, lo que promedia `MSELoss`, y cómo se toma una capa de un `nn.Sequential` por su posición. README: 8877 ejercicios, recontado con #511 integrado. Con esto, #493 queda completo.
+- Por qué: el «Siguiente» del Loop 337. El parte daba ISSUE, y #499 lo tenía la otra corrida (loop/338, par-2). Corrida en paralelo (par-1).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7412`.
+  - torch 2.16.0 (CPU) en un venv temporal, de la rueda de PyPI: el proxy niega download.pytorch.org. `verify.py` corre cada fragmento tal cual, cada arreglo y cada respuesta aceptada, con los avisos como errores: `FALLAS: 0`. Entre ellos:
+    - `mean` de enteros o de booleanos da `could not infer output dtype`; `std` de enteros, `std and var only support floating point`;
+    - sin `requires_grad`, `element 0 of tensors does not require grad`;
+    - `modelo.parameters` sin paréntesis, `'method' object is not iterable`, y `Adam(modelo)`, `'Linear' object is not iterable`;
+    - `CrossEntropyLoss` con una sola salida deja la pérdida en `-0.0` y los pesos iguales;
+    - `unsqueeze(0)` y la falta del eje dan `mat1 and mat2 shapes cannot be multiplied (1x40 and 1x1)`;
+    - `super().__init__` sin paréntesis da `cannot assign module before Module.__init__() call`;
+    - `TensorDataset(X)` da `expected 2, got 1`, y `DataLoader(X)`, `too many values to unpack`;
+    - guardar el modelo entero y cargarlo por omisión da `Weights only load failed`;
+    - `weights_only=False` ejecuta el código de un archivo armado para eso, uno inofensivo.
+  - `reglas.py`: ninguna respuesta ni lado derecho en la lección, ningún lineFeedback en la respuesta ni en todas las demás líneas, ningún explain con la respuesta de otro ejercicio del nivel.
+  - `npx vitest run src/content/ src/ui/Markdown.content.test.tsx budget search`: 270 pasan. Puerta: `verificar: VERDE (176 s)` y, tras la revisión y con `origin/dev` integrado (#511), `verificar: VERDE (234 s)`, `PUERTA VERDE · sello guardado`. Sin e2e: no cambia ninguna pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), nada bloqueante: todo corre en torch 2.16 y da lo que dice. Encontró:
+  - tres consignas que citaban `NotImplementedError`, que hasta PyTorch 2.14 era `RuntimeError` (ahora citan solo el mensaje);
+  - «congelar» cuatro veces en guardar-y-reutilizar, con un bug justo después del fix de la misma línea (ese bug ahora trata de guardar y cargar);
+  - `torch.softmax` sin todas las formas del eje en el jefe;
+  - equivalentes que faltaban: `axis=-1`, `reshape` con lista, `argmax(axis=1)`, `[..., None]`, `shuffle` antes de `batch_size`, `.to(dtype=...)`, `Linear` con nombres, `red[-1]` mezclado con `red[2]`.
+  Todo arreglado, con los equivalentes generados por un script y corridos.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, no al primer intento (la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, ux-copy: los mensajes de error de las consignas con qué pasa y qué tiene que pasar, y los explain sin antropomorfismo. Saltada: idempotency-and-side-effects (no hay operaciones que cambien estado).
+- Issues: Refs #493
+- PR: #512
