@@ -644,7 +644,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     `[class…]`, que eligen por cosas que la bodega no muestra o por pedazos de palabras) y lo dice con un mensaje. Manda
     Chromium: `selector.test.ts` trae un caso medido por cada forma aceptada y `selectores.e2e.ts` compara miles de
     árboles y selectores al azar, también rotos, con `document.querySelectorAll`. Así se vio que `-->` no es un nombre
-    para CSS y que `<html>` cuenta como primer y último hijo. El árbol vive en `<body>` de un documento sin modo
+    para CSS, que Chromium se equivoca con `:nth-child` cerca de 2^31 (los números van hasta 999) y que `<html>` cuenta
+    como primer y último hijo. El árbol vive en `<body>` de un documento sin modo
     quirks: las clases y los ids distinguen mayúsculas, las etiquetas y los nombres de atributos no. Las bodegas se
     armaron contra una fuerza bruta (`puzzles.test.ts`): cada selector que las resuelve hasta tres caracteres sobre el
     par tiene que tomar lo mismo que el de referencia en sesenta bodegas mutadas, o es una trampa.
