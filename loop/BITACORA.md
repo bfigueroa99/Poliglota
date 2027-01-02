@@ -5233,3 +5233,28 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #493
 - PR: #510
 - Siguiente: ISSUE (#493): tanda 5, PyTorch, con cada fragmento corrido en torch y sin temas repetidos en un mismo nivel.
+
+## Loop 338 · ISSUE · 2027-01-02
+- Qué: #499. Antes, `Markdown.content.test.tsx` revisaba las cursivas y negritas rotas solo en las semillas. Ahora también revisa:
+  - los 12 tipos de puzzle: howTo, enunciados, pistas, explicaciones, tablas de órdenes, comentarios del banco, lo que contesta la terminal de Ramas (a la solución y los mensajes fijos de `run`) y lo que explica cada comando de Tuberías (cada texto una vez);
+  - cada taller y lab (intro, pasos, y texto y pista de cada prueba);
+  - los 31 retos del código del día.
+  `analyzer.ts` exporta `JS_RULES` y `PY_RULES`, y `repo.ts` exporta `ELSEWHERE`, solo para que la prueba los lea. No apareció contenido roto.
+- Por qué: el parte daba ISSUE. #493 lo tenía la otra corrida (loop/337, par-1) y #499 era el siguiente de la lista. Corrida en paralelo (par-2).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7412`.
+  - `npx vitest run src/ui/Markdown.content.test.tsx`: 130 pasan.
+  - Errores metidos a mano y deshechos:
+    - `a*b*` en el paso 1 de bitacora-de-a-bordo, `7*7 y 8*8` en el tip de primeros-pasos y `*p y *q` en contar-vocales: `Tests 3 failed | 127 passed (130)`, justo esas tres.
+    - `a*b*` en `ELSEWHERE.add` y `7*7 y 8*8` en «Escribe un comando de Git»: falla solo `puzzles: ramas`, con esas dos líneas.
+  - Textos recorridos: laberinto 8, regex 80, tuberías 246 (antes de deduplicar), ramas 42, invernadero 23, fábrica 15, banco 75, transmisiones 118, misterio 73, autómatas 24 y compuertas 16, más 12 talleres y labs y 31 retos del día.
+  - `npx tsc --noEmit` limpio. Puerta: `verificar: VERDE (225 s)`; con la revisión y `origin/dev` integrado (#510), `verificar: VERDE (219 s)`, `PUERTA VERDE · sello guardado`.
+  - Sin e2e: no cambia ninguna pantalla.
+- Rinde: evidencia
+- Revisión: subagente (`revisor-loop`), sin nada bloqueante. Metió 4 errores en campos que la corrida no había probado (tuberías/wc, misterio about, compuertas explain y el hint del lab turnos-de-guardia) y fallaron justo esas 4. Menores:
+  - los mensajes fijos de la terminal de Ramas no se recorrían: sumados, con `ELSEWHERE` exportado;
+  - Tuberías repetía el mismo error una vez por puzzle: ahora cada texto va una vez;
+  - queda anotado, sin cambio: el collector pasa por `parseBlocks` también campos que se dibujan con `Inline`. Los textos fijos de `Ramas.tsx` (Deshacer y los sufijos del grafo) siguen fuera.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development (la prueba vista fallar con errores metidos); de turno, plain-language: la cabecera del test, en frases cortas y en lista. Saltada: auth-and-authorization (no toca cuentas, claves ni permisos).
+- Issues: Refs #499
+- PR: #511
