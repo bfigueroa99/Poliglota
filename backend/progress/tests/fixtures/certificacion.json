@@ -37,6 +37,7 @@
     "kotlin/interfaces-sealed-y-object": null,
     "kotlin/mapas-conjuntos-y-alcance": null,
     "linux/discos-y-tareas": null,
+    "nodejs/eventos-streams-y-senales": null,
     "pandas/remodelar": null,
     "postgresql/transacciones-y-concurrencia": null,
     "sql/consultas-de-verdad": "2026-12-29T00:00:00.000Z",

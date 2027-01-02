@@ -1949,6 +1949,1062 @@
           ]
         }
       ]
+    },
+    {
+      "id": "eventos-streams-y-senales",
+      "title": "Eventos, streams y señales",
+      "description": "EventEmitter y sus escuchas, archivos que se recorren por trozos con pipeline, y un proceso que se apaga en orden.",
+      "levels": [
+        {
+          "id": "eventos",
+          "title": "Eventos",
+          "lesson": "### Emitir y escuchar\n\nMucho de Node funciona con **eventos**: un servidor emite uno por cada pedido; un archivo que se lee, uno por cada trozo. Los objetos que emiten son `EventEmitter`:\n\n```javascript\nimport { EventEmitter } from 'node:events';\n\nconst horno = new EventEmitter();\nhorno.on('listo', (plato) => console.log('sirve', plato));\nhorno.emit('listo', 'pan');\nconsole.log('fin');\n```\n\n- `on(nombre, función)` anota una **escucha**, que corre cada vez que llega ese evento. `off` la saca.\n- `once` anota una que corre solo la primera vez.\n- `emit(nombre, ...datos)` le pasa los datos a cada escucha.\n\n### En el acto\n\n`emit` no deja nada para después: llama a las escuchas **en ese momento**, una tras otra, en el orden en que se anotaron. Por eso ese programa imprime `sirve pan` antes que `fin`. Una escucha anotada después del `emit` no recibe ese evento.\n\n### El evento `'error'`\n\nEs especial: si se emite y **no hay** ninguna escucha para `'error'`, `emit` lanza ese error, y sin un `try` el proceso termina. Todo emisor que pueda fallar necesita su escucha de `'error'`.\n\n### Esperar un evento\n\nLa función `once` de `node:events` da una promesa que se cumple con el próximo evento, y trae sus datos en una lista:\n\n```javascript\nimport { once } from 'node:events';\nconst [plato] = await once(horno, 'listo');\n```",
+          "demo": {
+            "kind": "code",
+            "code": "const horno = new EventEmitter();\nhorno.on('listo', (plato) =>\n  console.log('sirve', plato));\nhorno.emit('listo', 'pan');\nconsole.log('fin');",
+            "steps": [
+              {
+                "line": 1,
+                "say": "`horno` es un emisor, todavía sin escuchas."
+              },
+              {
+                "line": 2,
+                "hi": "on('listo'",
+                "say": "`on` anota la función para `'listo'`. Todavía no corre."
+              },
+              {
+                "line": 4,
+                "hi": "emit('listo', 'pan')",
+                "say": "`emit` llama en el acto a las escuchas de `'listo'`, con `'pan'`."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "plato": "'pan'"
+                },
+                "out": "sirve pan",
+                "say": "La escucha corre antes de que el programa siga."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "plato": null
+                },
+                "out": "fin",
+                "say": "Recién cuando la escucha terminó, sigue la línea siguiente."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime este programa?",
+              "explain": "`emit` llama a la escucha en ese momento, antes de seguir: primero `B`, después `A` dentro del `emit` y al final `C`.",
+              "code": "import { EventEmitter } from 'node:events';\nconst tienda = new EventEmitter();\ntienda.on('venta', () => console.log('A'));\nconsole.log('B');\ntienda.emit('venta');\nconsole.log('C');",
+              "options": [
+                "B C A",
+                "B A C",
+                "A B C",
+                "B C"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "`emit` no deja la escucha para después, como `setTimeout`: la llama en el acto.",
+                "2": "`on` solo anota la función; corre recién con el `emit`.",
+                "3": "La escucha sí corre: se anotó antes del `emit`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una función se anotó con `once('tic', f)` y después el evento `'tic'` se emite tres veces. ¿Cuántas veces corre `f`?",
+              "explain": "`once` saca la escucha apenas corre: el segundo y el tercer `emit` ya no la encuentran.",
+              "options": [
+                "3",
+                "0",
+                "1",
+                "2"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Eso haría `on`, que la deja anotada.",
+                "1": "La primera vez sí corre: se anotó antes de los `emit`.",
+                "3": "Después de la primera vez ya no está anotada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa al hacer `emisor.emit('error', new Error('x'))` si no hay ninguna escucha para `'error'`?",
+              "explain": "`'error'` es el único evento que no se pierde en silencio: sin escucha, `emit` lanza el error. Si nada lo atrapa, el proceso termina con código 1.",
+              "options": [
+                "Nada: `emit` devuelve false y el programa sigue",
+                "Imprime un aviso y el programa sigue",
+                "Lo guarda hasta que se anote una escucha",
+                "Lanza el error: sin try, el proceso cae"
+              ],
+              "answer": 3,
+              "feedback": {
+                "0": "Eso pasa con cualquier otro evento sin escuchas, no con `'error'`.",
+                "1": "No es un aviso: es el error lanzado, y corta el programa.",
+                "2": "Un emisor no guarda eventos: el que llega sin escuchas no queda para nadie."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la función corra en **cada** venta, no solo en la primera.",
+              "explain": "`on` deja la escucha anotada para todos los eventos que vengan. `once` la sacaría después de la primera.",
+              "code": "tienda.___('venta', (monto) => console.log('vendí', monto));",
+              "answers": [
+                "on",
+                "addListener",
+                "prependListener"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "Los datos que van después del nombre en `emit` llegan a la escucha como sus argumentos, en el mismo orden: `monto` es 5 y `moneda`, `'USD'`.",
+              "code": "import { EventEmitter } from 'node:events';\nconst tienda = new EventEmitter();\ntienda.on('venta', (monto, moneda) => console.log(monto * 2, moneda));\ntienda.emit('venta', 5, 'USD');",
+              "answers": [
+                "10 USD"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe las palabras en orden, separadas por un espacio.",
+              "explain": "En el primer `emit` corren las dos, en el orden en que se anotaron, y la de `once` se saca. En el segundo queda solo la de `on`.",
+              "code": "import { EventEmitter } from 'node:events';\nconst reloj = new EventEmitter();\nreloj.once('tic', () => console.log('uno'));\nreloj.on('tic', () => console.log('dos'));\nreloj.emit('tic');\nreloj.emit('tic');",
+              "answers": [
+                "uno dos dos"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada método de un `EventEmitter` con lo que hace.",
+              "explain": "`on` y `once` anotan; la diferencia es si la escucha sigue ahí después de correr. `emit` las llama, y `off` saca una.",
+              "pairs": [
+                [
+                  "`on`",
+                  "corre la función con cada evento"
+                ],
+                [
+                  "`once`",
+                  "corre la función solo con el primero"
+                ],
+                [
+                  "`emit`",
+                  "llama en el acto a las escuchas"
+                ],
+                [
+                  "`off`",
+                  "saca una escucha de la lista"
+                ]
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para esperar, con `await`, el próximo evento `'listo'` del motor.",
+              "explain": "`once` de `node:events` da una promesa que se cumple con el próximo evento. Sus datos llegan en una lista, y `[version]` toma el primero.",
+              "code": "import { once } from 'node:events';\nconst [version] = await ___(motor, 'listo');",
+              "answers": [
+                "once"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Más tarde, el motor hace `motor.emit('listo', 3, 'ok')`. ¿Qué vale `datos` en `const datos = await once(motor, 'listo')`?",
+              "explain": "La promesa de `once` se cumple con la lista de todos los datos del evento, aunque sea uno solo. Por eso se suele escribir `const [v] = await once(…)`.",
+              "options": [
+                "3",
+                "[3, 'ok']",
+                "'ok'",
+                "['listo', 3, 'ok']"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Sería el primero, pero llegan todos juntos en una lista.",
+                "2": "Llegan todos, no el último.",
+                "3": "El nombre del evento no viene en la lista: solo sus datos."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "La descarga avisa sus fallos con el evento `'error'`, y el programa tiene que mostrar el mensaje y seguir hasta imprimir `sigo`. Hoy termina con `Error: sin red`. ¿Qué línea tiene el error?",
+              "explain": "La escucha está anotada para `'fallo'`, un evento que nadie emite. Para `'error'` no hay ninguna, así que `emit` lanza el error y el proceso termina antes de `sigo`. Con `descarga.on('error', …)` el mensaje se muestra y el programa sigue.",
+              "code": [
+                "import { EventEmitter } from 'node:events';",
+                "const descarga = new EventEmitter();",
+                "descarga.on('fallo', (err) => console.error(err.message));",
+                "descarga.emit('error', new Error('sin red'));",
+                "console.log('sigo');"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "El fallo se emite como `'error'`, que es lo que pide la consigna.",
+                "4": "Esta línea está bien: el programa no alcanza a llegar a ella."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `falló: disco lleno`, `falló: sin red` y `fin`, pero después del primero se cae con `Error: sin red`. Los `emit` no cambian. Arregla la línea.",
+              "explain": "Con `once`, la escucha de `'error'` se saca después del primer fallo, y el segundo `emit('error')` ya no tiene ninguna escucha: lanza el error. Con `on` queda anotada para los dos.",
+              "hint": "¿Cuántas veces corre una escucha anotada con `once`?",
+              "code": [
+                "import { EventEmitter } from 'node:events';",
+                "const cola = new EventEmitter();",
+                "cola.once('error', (err) => console.log('falló:', err.message));",
+                "cola.emit('error', new Error('disco lleno'));",
+                "cola.emit('error', new Error('sin red'));",
+                "console.log('fin');"
+              ],
+              "answer": 2,
+              "answers": [
+                "cola.on('error', (err) => console.log('falló:', err.message));",
+                "cola.on('error', (err) => console.log('falló:', err.message))",
+                "cola.on(\"error\", (err) => console.log(\"falló:\", err.message));",
+                "cola.on(\"error\", (err) => console.log(\"falló:\", err.message))",
+                "cola.on('error', err => console.log('falló:', err.message));",
+                "cola.on('error', err => console.log('falló:', err.message))",
+                "cola.on(\"error\", err => console.log(\"falló:\", err.message));",
+                "cola.on(\"error\", err => console.log(\"falló:\", err.message))",
+                "cola.addListener('error', (err) => console.log('falló:', err.message));",
+                "cola.addListener('error', (err) => console.log('falló:', err.message))",
+                "cola.addListener(\"error\", (err) => console.log(\"falló:\", err.message));",
+                "cola.addListener(\"error\", (err) => console.log(\"falló:\", err.message))",
+                "cola.prependListener('error', (err) => console.log('falló:', err.message));",
+                "cola.prependListener('error', (err) => console.log('falló:', err.message))",
+                "cola.prependListener(\"error\", (err) => console.log(\"falló:\", err.message));",
+                "cola.prependListener(\"error\", (err) => console.log(\"falló:\", err.message))"
+              ],
+              "lineFeedback": {
+                "1": "Así se crea el emisor.",
+                "4": "Los `emit` se quedan como están, y este es el segundo fallo."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El sensor avisa la temperatura con el evento `'lectura'`, y el reactor tiene que enfriar esos grados: 100. ¿Qué va en el hueco?",
+              "explain": "`emit` llama en el acto a las escuchas que ya están anotadas, y solo a las del mismo nombre: la escucha tiene que anotarse antes del `emit` y para `'lectura'`.",
+              "scene": "reactor",
+              "code": "const { EventEmitter } = require('node:events');\nconst sensor = new EventEmitter();\nconst enfriar = (grados) => reactor.enfriar(grados);\n___\nsensor.emit('lectura', 100);",
+              "options": [
+                "setTimeout(() => sensor.on('lectura', enfriar));",
+                "sensor.on('Lectura', enfriar);",
+                "sensor.on('lectura', enfriar);",
+                "sensor.emit('lectura', enfriar);"
+              ],
+              "answer": 2,
+              "outputs": [
+                "la escucha se anota después del emit: el 100 ya pasó y el reactor se recalienta",
+                "'Lectura' no es 'lectura': ninguna escucha corre y el reactor se recalienta",
+                "enfriar(100): el reactor baja a tiempo",
+                "otro emit, sin escuchas: nada llama a enfriar y el reactor se recalienta"
+              ],
+              "feedback": {
+                "0": "`setTimeout` deja la escucha para después, y `emit` corre antes: el evento llega sin escuchas.",
+                "1": "Los nombres de los eventos distinguen mayúsculas: `'Lectura'` es otro evento.",
+                "3": "`emit` no anota nada: emite un evento más, que tampoco tiene escuchas."
+              }
+            }
+          ]
+        },
+        {
+          "id": "streams",
+          "title": "Streams",
+          "lesson": "### Por partes\n\n`readFile` trae el archivo **entero** a la memoria (en Node 22, uno de más de 2 GiB ni siquiera lo lee). Un **stream** lo recorre por trozos:\n\n```javascript\nimport { createReadStream } from 'node:fs';\n\nconst ventas = createReadStream('ventas.csv', { highWaterMark: 16 * 1024 });\nlet bytes = 0;\nfor await (const trozo of ventas) bytes += trozo.length;\n```\n\nCada trozo es un `Buffer` de hasta `highWaterMark` bytes (64 KiB si no lo das), así que la memoria no crece con el archivo. Para ir línea por línea: `createInterface({ input: ventas })`, de `node:readline`, también con `for await`.\n\n### Conectar streams\n\n`pipeline`, de `node:stream/promises`, pasa cada trozo de uno al siguiente y da una promesa:\n\n```javascript\nawait pipeline(\n  createReadStream('ventas.csv'),\n  createGzip(),\n  createWriteStream('ventas.csv.gz'),\n);\n```\n\n`createGzip`, de `node:zlib`, comprime lo que pasa; `createGunzip` lo descomprime. Si cualquiera falla, `pipeline` los cierra todos y **rechaza** con ese error, que un `try` atrapa. El viejo `a.pipe(b)` no lo hace: el error de `a` no llega a `b`, y si no hay escucha de su `'error'`, el proceso termina.\n\n### Contrapresión\n\nSi escribes más rápido de lo que el destino acepta, `write` guarda lo que sobra y devuelve `false` cuando lo guardado llega a su `highWaterMark`: es la señal de esperar el evento `'drain'` antes de seguir. `end()` cierra el destino. `pipeline` hace todo eso por ti.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "lee",
+                "label": "ventas.csv",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "id": "gz",
+                "label": "gzip",
+                "x": 1.5,
+                "y": 0,
+                "shape": "round"
+              },
+              {
+                "id": "es",
+                "label": "ventas.csv.gz",
+                "x": 3,
+                "y": 0
+              },
+              {
+                "id": "lleno",
+                "label": "write() → false: el destino está lleno",
+                "x": 0,
+                "y": 1.5,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "falla",
+                "label": "pipeline cierra los tres y rechaza",
+                "x": 0,
+                "y": 3,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "lee",
+                "to": "gz",
+                "id": "a"
+              },
+              {
+                "from": "gz",
+                "to": "es",
+                "id": "b"
+              }
+            ],
+            "steps": [
+              {
+                "send": [
+                  {
+                    "from": "lee",
+                    "to": "gz",
+                    "label": "64 KiB"
+                  }
+                ],
+                "say": "`createReadStream` entrega el archivo en trozos, no entero."
+              },
+              {
+                "send": [
+                  {
+                    "from": "gz",
+                    "to": "es",
+                    "label": "comprimido"
+                  }
+                ],
+                "say": "`createGzip` comprime cada trozo y lo pasa al archivo de destino."
+              },
+              {
+                "show": [
+                  "lleno"
+                ],
+                "bad": [
+                  "es"
+                ],
+                "say": "El disco escribe más lento: `write` devuelve `false` y `pipeline` deja de leer."
+              },
+              {
+                "good": [
+                  "es"
+                ],
+                "send": [
+                  {
+                    "from": "es",
+                    "to": "gz",
+                    "label": "'drain'"
+                  }
+                ],
+                "say": "Con `'drain'` hay lugar otra vez, y los trozos vuelven a pasar."
+              },
+              {
+                "show": [
+                  "falla"
+                ],
+                "bad": [
+                  "lee"
+                ],
+                "say": "Si uno falla, `pipeline` cierra los tres y su promesa se rechaza."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Tienes que contar las líneas de un registro de 500 MB en un servidor con poca memoria. ¿Por qué usar `createReadStream` y no `readFile`?",
+              "explain": "`readFile` junta los 500 MB antes de darte nada. El stream entrega un trozo, lo sueltas y llega el siguiente: la memoria usada no depende del tamaño del archivo.",
+              "options": [
+                "`readFile` no puede con textos de 500 MB",
+                "Tiene en memoria un trozo a la vez",
+                "Usa varios hilos y termina antes",
+                "`readFile` detiene el programa mientras lee"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Sí puede: su tope, en Node 22, es 2 GiB. El problema es que los 500 MB quedan en la memoria.",
+                "2": "Tu JavaScript sigue en un hilo; lo que cambia es cuánto se guarda a la vez.",
+                "3": "El de `node:fs/promises` no detiene nada: espera con una promesa."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Sin `highWaterMark`, ¿de qué tamaño son como mucho los trozos que entrega `createReadStream`?",
+              "explain": "64 KiB es el tope por omisión de un stream de lectura de archivos. Con `{ highWaterMark: n }` se cambia.",
+              "options": [
+                "Una línea",
+                "64 KiB",
+                "1 byte",
+                "El archivo entero"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "De a líneas va `createInterface`, de `node:readline`. El stream entrega bytes.",
+                "2": "Sería lentísimo: los trozos son bastante más grandes.",
+                "3": "Eso es lo que hace `readFile`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con `origen.pipe(destino)`, `origen` falla a la mitad. ¿Qué pasa con `destino`?",
+              "explain": "`.pipe()` solo mueve datos: cuando `origen` falla, se desconecta, pero `destino` no recibe el error ni se cierra. Por eso se usa `pipeline`.",
+              "options": [
+                "Se cierra y recibe el mismo error",
+                "Sigue abierto, como si faltaran datos",
+                "Se borra lo que ya tenía escrito",
+                "Recibe el error en su evento `'error'`"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Eso es lo que hace `pipeline`, no `.pipe()`.",
+                "2": "Nadie borra nada: lo escrito queda, a medias.",
+                "3": "El error se emite solo en `origen`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para importar la versión de `pipeline` que da una promesa.",
+              "explain": "`node:stream/promises` trae `pipeline` con promesa, para usarla con `await` y `try`. La de `node:stream` pide una función al final.",
+              "code": "import { pipeline } from '___';",
+              "answers": [
+                "node:stream/promises",
+                "stream/promises"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "`letras.txt` tiene 10 bytes: `abcdefghij`. ¿Qué imprime? Escribe los números separados por un espacio.",
+              "explain": "Con `highWaterMark: 4`, cada trozo trae hasta 4 bytes: 4, 4 y los 2 que quedan.",
+              "code": "import { createReadStream } from 'node:fs';\nconst letras = createReadStream('letras.txt', { highWaterMark: 4 });\nconst largos = [];\nfor await (const trozo of letras) largos.push(trozo.length);\nconsole.log(largos.join(' '));",
+              "answers": [
+                "4 4 2"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: cuando `write` devuelve `false`, el programa espera este evento antes de escribir más.",
+              "explain": "`'drain'` llega cuando el destino vació lo que tenía guardado. Seguir escribiendo sin esperarlo hace crecer la memoria.",
+              "code": "if (!salida.write(linea)) {\n  await once(salida, '___');\n}",
+              "answers": [
+                "drain"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena: descomprimir `respaldo.sql.gz` en `respaldo.sql`.",
+              "explain": "`pipeline` va del origen al destino: leer el `.gz`, descomprimirlo con `createGunzip` y escribir el resultado.",
+              "lines": [
+                "await pipeline(",
+                "  createReadStream('respaldo.sql.gz'),",
+                "  createGunzip(),",
+                "  createWriteStream('respaldo.sql'),",
+                ");"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Comprimes con `await pipeline(leer, comprimir, escribir)` dentro de un `try`, y el disco se llena a la mitad. ¿Qué pasa?",
+              "explain": "El error de `escribir` rechaza la promesa de `pipeline`, y el `try` lo atrapa. Los tres streams quedan cerrados.",
+              "options": [
+                "El programa cae con un error sin atrapar",
+                "`pipeline` reintenta el trozo que faltó",
+                "Corre el `catch`, con el error del disco",
+                "Queda esperando a que haya espacio"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Eso pasaría con `.pipe()`, que no junta los errores.",
+                "1": "No reintenta nada: se rinde con el primer error.",
+                "3": "Un disco lleno es un error, no una espera."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada pieza con lo que hace o lo que indica.",
+              "explain": "`createReadStream` da bytes y `createInterface`, líneas. `write` en `false` pide esperar, y `'drain'` dice que ya se puede seguir.",
+              "pairs": [
+                [
+                  "`createReadStream`",
+                  "entrega un archivo por trozos"
+                ],
+                [
+                  "`createInterface`",
+                  "entrega un texto línea por línea"
+                ],
+                [
+                  "`write()` da `false`",
+                  "lo guardado llegó al tope"
+                ],
+                [
+                  "`'drain'`",
+                  "ya hay lugar para seguir"
+                ],
+                [
+                  "`pipeline`",
+                  "conecta streams y junta sus errores"
+                ]
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe los dos valores separados por un espacio.",
+              "explain": "Tras el primer `write` quedan 2 bytes guardados, menos que el tope de 4: `true`. Con el segundo llegan a 4, el tope: `false`.",
+              "hint": "`write` devuelve `false` cuando lo guardado llega al `highWaterMark`.",
+              "code": "import { Writable } from 'node:stream';\nconst lenta = new Writable({\n  highWaterMark: 4,\n  write(trozo, _, listo) { setTimeout(listo, 10); },\n});\nconsole.log(lenta.write('ab'), lenta.write('cd'));",
+              "answers": [
+                "true false"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Si falta `entrada.csv`, el programa tiene que imprimir `no se pudo copiar` y terminar con el código 1. Hoy se cae con `Error: ENOENT` sin imprimirlo. ¿Qué línea tiene el error?",
+              "explain": "El error de `.pipe()` llega después, como evento `'error'` del stream de lectura, cuando el `try` ya terminó; nadie lo escucha y el proceso cae. Con `await pipeline(…)` el error rechaza la promesa y el `catch` lo atrapa.",
+              "code": [
+                "import { createReadStream, createWriteStream } from 'node:fs';",
+                "import { pipeline } from 'node:stream/promises';",
+                "try {",
+                "  createReadStream('entrada.csv').pipe(createWriteStream('salida.csv'));",
+                "} catch {",
+                "  console.error('no se pudo copiar');",
+                "  process.exitCode = 1;",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "`pipeline` está importado, pero falta usarlo.",
+                "6": "Así se pide el código 1 sin cortar nada."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `listo` recién cuando `fotos.tar.gz` quedó escrito, y `falló: ENOENT` si falta `fotos.tar`. Hoy imprime `listo` de inmediato y, si falta el archivo, se cae. Los `console` se quedan como están. Arregla la línea.",
+              "explain": "`.pipe()` no da nada que esperar ni junta los errores. `await pipeline(…)` espera a que termine la escritura y, si algo falla, rechaza: el `catch` recibe el error con su `code`.",
+              "hint": "`pipeline` ya está importado, y recibe los tres streams en orden.",
+              "code": [
+                "import { createReadStream, createWriteStream } from 'node:fs';",
+                "import { createGzip } from 'node:zlib';",
+                "import { pipeline } from 'node:stream/promises';",
+                "try {",
+                "  createReadStream('fotos.tar').pipe(createGzip()).pipe(createWriteStream('fotos.tar.gz'));",
+                "  console.log('listo');",
+                "} catch (err) {",
+                "  console.error('falló:', err.code);",
+                "}"
+              ],
+              "answer": 4,
+              "answers": [
+                "await pipeline(createReadStream('fotos.tar'), createGzip(), createWriteStream('fotos.tar.gz'));",
+                "await pipeline(createReadStream('fotos.tar'), createGzip(), createWriteStream('fotos.tar.gz'))",
+                "await pipeline(createReadStream(\"fotos.tar\"), createGzip(), createWriteStream(\"fotos.tar.gz\"));",
+                "await pipeline(createReadStream(\"fotos.tar\"), createGzip(), createWriteStream(\"fotos.tar.gz\"))"
+              ],
+              "lineFeedback": {
+                "1": "`createGzip` comprime: es el paso del medio.",
+                "5": "El `console.log` se queda aquí; lo que falta es esperar antes de llegar a él."
+              }
+            }
+          ]
+        },
+        {
+          "id": "apagarse-bien",
+          "title": "Apagarse bien",
+          "lesson": "### Las señales\n\nEl sistema le manda **señales** a un proceso. Dos le piden que termine:\n\n- `SIGINT`: la manda [[Ctrl]][[c]] en la terminal.\n- `SIGTERM`: la manda `kill` sin opciones, y suelen mandarla también Docker o systemd al detener un servicio.\n\nEn Linux y macOS, sin escucha, Node termina en el acto y la terminal muestra como código 128 más el número de la señal (`SIGINT` es la 2; `SIGTERM`, la 15). Lo que estaba a medias se corta.\n\n### Cerrar en orden\n\n```javascript\nprocess.on('SIGTERM', () => {\n  console.log('apagando');\n  server.close(() => console.log('cerrado'));\n});\n```\n\nCon una escucha, la señal ya **no** termina el proceso: lo decide tu código. `server.close()` no acepta más conexiones; los pedidos que ya llegaron reciben su respuesta, y al final corre la función. Cuando no queda nada pendiente, Node sale solo, con código 0. `process.exit()` no espera a nadie.\n\n### Cancelar\n\nUn `AbortController` cancela lo que recibió su `signal`:\n\n```javascript\nconst corte = new AbortController();\nconst pedido = fetch(url, { signal: corte.signal });\ncorte.abort();\n```\n\n`abort()` rechaza esas promesas con un `AbortError`. La `signal` solo se lee: se cancela con el controlador. `AbortSignal.timeout(5000)` da una que se cancela sola a los 5000 ms (con `fetch`, el error es `TimeoutError`). También la aceptan `setTimeout` de `node:timers/promises` y `once`.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "node server.js",
+                "out": "escuchando en 3000",
+                "say": "El servidor arranca y queda escuchando."
+              },
+              {
+                "cmd": "kill 4123",
+                "say": "`kill` sin opciones manda `SIGTERM` al proceso 4123, que es el servidor."
+              },
+              {
+                "out": "apagando",
+                "say": "La escucha de `SIGTERM` corre: el proceso no termina solo."
+              },
+              {
+                "out": "cerrado",
+                "say": "`server.close()` esperó la respuesta que estaba en curso."
+              },
+              {
+                "cmd": "echo $?",
+                "out": "0",
+                "say": "Sin nada pendiente, Node salió solo y con código 0."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué señal le manda `kill 4123` al proceso 4123?",
+              "explain": "Sin opciones, `kill` manda `SIGTERM`: le pide al proceso que termine, y el proceso puede escucharla para cerrar en orden.",
+              "options": [
+                "SIGINT",
+                "SIGKILL",
+                "SIGTERM",
+                "SIGHUP"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Esa es la de Ctrl+C en la terminal.",
+                "1": "Esa es la de `kill -9`, y un proceso no la puede escuchar.",
+                "3": "Esa llega, por ejemplo, cuando se cierra la terminal."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un servidor tiene `process.on('SIGTERM', () => console.log('chao'))` y nada más para apagarse. ¿Qué pasa cuando recibe `SIGTERM`?",
+              "explain": "La escucha reemplaza lo que Node hace por omisión: imprime `chao` y nada más. El servidor sigue escuchando, así que el proceso no termina.",
+              "options": [
+                "Imprime chao y termina con código 0",
+                "Termina sin imprimir nada",
+                "Imprime chao y sigue atendiendo",
+                "Imprime chao y termina con código 143"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Nada en la escucha lo termina, y el servidor sigue abierto.",
+                "1": "Con una escucha, Node ya no termina por su cuenta.",
+                "3": "Ese código es el de terminar por la señal, sin escucha."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un pedido lento está en curso cuando corre `server.close()`. ¿Qué pasa?",
+              "explain": "`close` cierra la puerta, no la casa: rechaza conexiones nuevas, y el pedido que ya llegó recibe su respuesta. La función de `close` corre cuando no queda ninguno.",
+              "options": [
+                "El pedido lento se corta en el acto",
+                "El lento termina; uno nuevo no entra",
+                "Sigue aceptando hasta quedar sin pedidos",
+                "El proceso sale de inmediato con código 0"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Eso haría `process.exit()`.",
+                "2": "Deja de aceptar desde ese momento.",
+                "3": "Espera al pedido en curso antes de que el proceso pueda salir."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que Ctrl+C llame a `cerrar` en vez de terminar el programa de golpe.",
+              "explain": "`process` es un `EventEmitter`, y cada señal es un evento con su nombre: `on('SIGINT', …)` la escucha.",
+              "code": "process.___('SIGINT', () => cerrar());",
+              "answers": [
+                "on",
+                "once",
+                "addListener",
+                "prependListener",
+                "prependOnceListener"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "A los 50 ms, `abort()` cancela la espera de 1000 ms: la promesa se rechaza con un error cuyo `name` es `AbortError`, y `terminó` no se imprime.",
+              "code": "import { setTimeout as esperar } from 'node:timers/promises';\nconst control = new AbortController();\nsetTimeout(() => control.abort(), 50);\ntry {\n  await esperar(1000, null, { signal: control.signal });\n  console.log('terminó');\n} catch (err) {\n  console.log(err.name);\n}",
+              "answers": [
+                "AbortError"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para poder cancelar la descarga con `control.abort()`.",
+              "explain": "`AbortController` trae dos cosas: `abort()`, para cancelar, y `signal`, que se le pasa a lo que se quiere poder cancelar.",
+              "code": "const control = new ___();\nconst respuesta = fetch(url, { signal: control.signal });",
+              "answers": [
+                "AbortController"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena: pedir `url` con un tope de 3 segundos e imprimir el código de la respuesta o, si falla, el nombre del error.",
+              "explain": "`AbortSignal.timeout(3000)` cancela el `fetch` si pasan 3 s, y el `catch` recibe un `TimeoutError`.",
+              "lines": [
+                "try {",
+                "  const r = await fetch(url, { signal: AbortSignal.timeout(3000) });",
+                "  console.log(r.status);",
+                "} catch (err) {",
+                "  console.log(err.name);",
+                "}"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "El servidor tarda 2 s en responder. ¿Con qué error se rechaza `fetch(url, { signal: AbortSignal.timeout(100) })`?",
+              "explain": "Cuando el que cancela es el tope de tiempo, `fetch` se rechaza con `TimeoutError`; con `abort()` sería `AbortError`.",
+              "options": [
+                "AbortError",
+                "TimeoutError",
+                "ECONNRESET",
+                "Ninguno: espera los 2 s"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Ese es el de `abort()`. Con `AbortSignal.timeout`, `fetch` da otro nombre.",
+                "2": "La conexión no se cayó: la canceló el tope.",
+                "3": "La señal cancela a los 100 ms."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En Linux, `node server.js` no tiene escucha de `SIGTERM` y recibe `kill`. ¿Qué imprime `echo $?` justo después?",
+              "explain": "Sin escucha, la señal termina el proceso, y la terminal muestra 128 más su número: `SIGTERM` es la 15, así que 143.",
+              "answers": [
+                "143"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Al recibir `SIGTERM`, el servidor tiene que dejar de aceptar pedidos y terminar recién cuando respondió los que estaban en curso. Hoy los corta. ¿Qué línea tiene el error?",
+              "explain": "`server.close()` empieza a cerrar, pero `process.exit(0)` termina el proceso en la línea siguiente, con las respuestas a medias. Sin esa línea, Node sale solo cuando `close` terminó.",
+              "code": [
+                "import { createServer } from 'node:http';",
+                "const server = createServer((req, res) => setTimeout(() => res.end('ok'), 2000));",
+                "server.listen(3000);",
+                "process.on('SIGTERM', () => {",
+                "  server.close();",
+                "  process.exit(0);",
+                "});"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "1": "Cada pedido tarda 2 s: por eso importa esperar.",
+                "4": "`close` deja de aceptar y espera a los que están en curso."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Con Ctrl+C tiene que imprimir `cerrando…`, no aceptar pedidos nuevos y terminar recién cuando respondió los que estaban en curso. Hoy los corta. El aviso se queda. Arregla la línea.",
+              "explain": "`process.exit(0)` termina en el acto. `server.close()` deja de aceptar y espera las respuestas en curso; después, sin nada pendiente, Node sale solo con código 0.",
+              "hint": "¿Qué método del servidor espera a los pedidos que ya llegaron?",
+              "code": [
+                "import { createServer } from 'node:http';",
+                "const server = createServer((req, res) => setTimeout(() => res.end('listo'), 1500));",
+                "server.listen(8080);",
+                "process.on('SIGINT', () => {",
+                "  console.log('cerrando…');",
+                "  process.exit(0);",
+                "});"
+              ],
+              "answer": 5,
+              "answers": [
+                "server.close();",
+                "server.close()",
+                "server.close(() => process.exit(0));",
+                "server.close(() => process.exit(0))",
+                "server.close(() => process.exit());",
+                "server.close(() => process.exit())",
+                "server.close(() => { process.exitCode = 0; });",
+                "server.close(() => { process.exitCode = 0; })"
+              ],
+              "lineFeedback": {
+                "2": "El puerto no tiene que ver con cómo se apaga.",
+                "4": "El aviso se queda como está."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "Peuco tiene que cancelar la salida al espacio: si el controlador queda cancelado, la esclusa cierra la compuerta exterior. ¿Qué va en el hueco?",
+              "explain": "Se cancela con el controlador: `control.abort()`. La `signal` solo se lee, y `AbortSignal.abort()` crea otra señal, ya cancelada, que no es la de `control`.",
+              "scene": "esclusa",
+              "code": "const control = new AbortController();\n___\nif (control.signal.aborted) {\n  esclusa.cerrar('exterior');\n}",
+              "options": [
+                "control.signal.abort();",
+                "AbortSignal.abort();",
+                "control.abort();",
+                "control.abort;"
+              ],
+              "answer": 2,
+              "outputs": [
+                "TypeError: control.signal.abort is not a function",
+                "otra señal queda cancelada; control.signal.aborted = false y la compuerta exterior se abre",
+                "control.signal.aborted = true: cerrar('exterior')",
+                "sin paréntesis no llama a nada; control.signal.aborted = false y la compuerta exterior se abre"
+              ],
+              "feedback": {
+                "0": "La `signal` no tiene `abort`: solo se lee.",
+                "1": "`AbortSignal.abort()` da una señal nueva, ya cancelada; la de `control` sigue igual.",
+                "3": "Sin `()` solo nombra el método: no lo llama."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-eventos-streams-y-senales",
+          "title": "Jefe: Eventos, streams y señales",
+          "lesson": "### Repaso\n\n- **Eventos**: `on` anota una escucha, `once` una que corre una vez y `emit` las llama en el acto, en orden. Un `'error'` sin escucha lanza el error.\n- `await once(emisor, 'nombre')` espera el próximo evento y da sus datos en una lista.\n- **Streams**: `createReadStream` entrega trozos y `createInterface`, líneas, los dos con `for await`.\n- `await pipeline(a, b, c)` conecta y rechaza si cualquiera falla; `.pipe()` no junta los errores.\n- **Contrapresión**: `write` en `false` pide esperar `'drain'`.\n- **Señales**: `SIGINT` (Ctrl+C) y `SIGTERM` (`kill`). Con `process.on`, el cierre es tuyo: `server.close()` y no `process.exit()`.\n- **Cancelar**: `AbortController` y su `signal`; `AbortSignal.timeout(ms)` para un tope.\n\n```javascript\nfor await (const trozo of entrada) {\n  if (!salida.write(trozo)) await once(salida, 'drain');\n}\nsalida.end();\n```\n\nAsí se copia a mano respetando la contrapresión: lo mismo que hace `pipeline`, sin sus errores juntos.\n\n> Lo que se puede esperar, espéralo con `await`: una promesa suelta no la atrapa ningún `try`.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "emit → las escuchas, en el acto",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "'error' sin escucha → el proceso cae",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "await pipeline(a, b, c)",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "SIGTERM → server.close()",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "control.abort() → AbortError",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "Un evento corre sus escuchas antes de la línea siguiente."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "Todo emisor que puede fallar lleva su escucha de `'error'`."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "Los streams se conectan con `pipeline`, que junta los errores."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "Al apagarse, primero se responden los pedidos en curso."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "Lo que tiene tope o se puede cancelar lleva una `signal`."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Copias un stream en otro y quieres atrapar en un `try` el error de cualquiera de los dos. ¿Qué usas?",
+              "explain": "`pipeline` de `node:stream/promises` rechaza con el primer error de cualquiera de los streams, y con `await` el `try` lo atrapa.",
+              "options": [
+                "origen.pipe(destino)",
+                "await pipeline(origen, destino)",
+                "for await (const t of origen) destino.write(t)",
+                "await readFile y después writeFile"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "`.pipe()` no junta los errores: el del origen no llega a ningún `try`.",
+                "2": "El error de `destino` llega como evento, fuera del `try`, y además no se espera `'drain'`.",
+                "3": "Funciona, pero ya no es un stream: el archivo entero pasa por la memoria."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Cada vez que despliegas una versión nueva, los pedidos en curso se cortan. ¿Qué le falta al servidor?",
+              "explain": "El despliegue manda `SIGTERM`. Con una escucha que llama a `server.close()`, los pedidos en curso terminan antes de salir.",
+              "options": [
+                "Escuchar SIGTERM y llamar a server.close()",
+                "Escuchar SIGTERM y llamar a process.exit(0)",
+                "Escuchar SIGKILL y llamar a server.close()",
+                "Subir el highWaterMark del servidor"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`process.exit(0)` corta los mismos pedidos, solo que con código 0.",
+                "2": "`SIGKILL` no se puede escuchar.",
+                "3": "La contrapresión no tiene que ver con cómo se apaga el proceso."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`salida.write(trozo)` devolvió `false`. ¿Qué haces antes de escribir el trozo siguiente?",
+              "explain": "`false` pide una pausa: el destino tiene guardado hasta su tope. `'drain'` avisa cuando puede recibir más.",
+              "options": [
+                "Volver a escribir el mismo trozo",
+                "Cerrar con `end()` y abrir otro destino",
+                "Esperar el evento `'drain'`",
+                "Nada: `false` dice que se descartó"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Ese trozo ya quedó guardado: lo escribirías dos veces.",
+                "1": "El destino está bien; solo va más lento.",
+                "3": "No se descartó: quedó guardado, y seguir sin esperar hace crecer la memoria."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa con la promesa de `fetch(url, { signal: control.signal })` si corre `control.abort()` antes de que llegue la respuesta?",
+              "explain": "`abort()` rechaza lo que recibió esa `signal`: el `fetch` se rechaza con un `AbortError`.",
+              "options": [
+                "Se cumple con una respuesta vacía",
+                "Se rechaza con un AbortError",
+                "Queda pendiente para siempre",
+                "Se rechaza con un TimeoutError"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "No hay respuesta: se canceló antes.",
+                "2": "La cancelación la rechaza; no la deja colgada.",
+                "3": "Ese es el de `AbortSignal.timeout`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe los números en orden, separados por un espacio.",
+              "explain": "El primer `emit` encuentra una escucha: 1. El segundo, dos, en el orden en que se anotaron: 1 y 2.",
+              "code": "import { EventEmitter } from 'node:events';\nconst e = new EventEmitter();\ne.on('x', () => console.log(1));\ne.emit('x');\ne.on('x', () => console.log(2));\ne.emit('x');",
+              "answers": [
+                "1 1 2"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que el pedido se cancele solo si pasan 3 segundos.",
+              "explain": "`AbortSignal.timeout(ms)` da una `signal` que se cancela sola al cumplirse el tiempo, sin un controlador aparte.",
+              "code": "const r = await fetch(url, { signal: AbortSignal.___(3000) });",
+              "answers": [
+                "timeout"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Si falta `datos.csv`, tiene que imprimir solo `falló`. Hoy imprime `copiado` y después se cae con `ENOENT`. ¿Qué línea tiene el error?",
+              "explain": "Sin `await`, la promesa de `pipeline` se rechaza después de que el `try` terminó: nadie la atrapa y el proceso cae. Con `await pipeline(…)` el `catch` recibe el error y `copiado` no se imprime.",
+              "code": [
+                "import { createReadStream, createWriteStream } from 'node:fs';",
+                "import { pipeline } from 'node:stream/promises';",
+                "try {",
+                "  pipeline(createReadStream('datos.csv'), createWriteStream('copia.csv'));",
+                "  console.log('copiado');",
+                "} catch {",
+                "  console.log('falló');",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "La versión con promesa es la que se puede esperar.",
+                "6": "Este mensaje está bien; falta que el error llegue hasta aquí."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena: copiar `entrada` en `salida` por trozos, esperando cuando el destino está lleno, y cerrarlo al final.",
+              "explain": "Se escribe cada trozo; si `write` da `false`, se espera `'drain'`. Cuando no quedan trozos, `end()` cierra el destino.",
+              "lines": [
+                "for await (const trozo of entrada) {",
+                "  if (!salida.write(trozo)) {",
+                "    await once(salida, 'drain');",
+                "  }",
+                "}",
+                "salida.end();"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada cosa con lo que la dispara o lo que hace.",
+              "explain": "Las dos señales piden terminar: `SIGINT` viene del teclado y `SIGTERM`, de `kill` o de quien administra el servicio. `close` y `abort` son las herramientas para terminar en orden.",
+              "pairs": [
+                [
+                  "`SIGINT`",
+                  "la manda Ctrl+C en la terminal"
+                ],
+                [
+                  "`SIGTERM`",
+                  "la manda `kill` sin opciones"
+                ],
+                [
+                  "`server.close()`",
+                  "rechaza conexiones nuevas"
+                ],
+                [
+                  "`control.abort()`",
+                  "cancela lo que usa su `signal`"
+                ],
+                [
+                  "`'drain'`",
+                  "avisa que el destino tiene lugar"
+                ]
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `versión 2.1` cuando el motor emite `'listo'`, pero imprime `versión undefined` de inmediato. El `console.log` se queda como está. Arregla la línea.",
+              "explain": "`once` da una promesa, y una promesa no tiene `[0]`: sin `await`, el programa sigue de largo. Con `await once(…)`, `datos` es la lista de los datos del evento, y `datos[0]` es `'2.1'`.",
+              "hint": "¿Qué da `once` de `node:events`, y qué hace falta para esperarla?",
+              "code": [
+                "import { EventEmitter, once } from 'node:events';",
+                "const motor = new EventEmitter();",
+                "setTimeout(() => motor.emit('listo', '2.1'), 100);",
+                "const datos = once(motor, 'listo');",
+                "console.log('versión', datos[0]);"
+              ],
+              "answer": 3,
+              "answers": [
+                "const datos = await once(motor, 'listo');",
+                "const datos = await once(motor, 'listo')",
+                "const datos = await once(motor, \"listo\");",
+                "const datos = await once(motor, \"listo\")",
+                "let datos = await once(motor, 'listo');",
+                "let datos = await once(motor, 'listo')",
+                "let datos = await once(motor, \"listo\");",
+                "let datos = await once(motor, \"listo\")"
+              ],
+              "lineFeedback": {
+                "1": "Así se crea el emisor.",
+                "2": "El evento llega a los 100 ms, con `'2.1'`."
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

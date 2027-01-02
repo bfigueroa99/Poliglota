@@ -68,6 +68,7 @@ WORLD_SINCE: dict[str, datetime | None] = {
     "kotlin/interfaces-sealed-y-object": None,
     "kotlin/mapas-conjuntos-y-alcance": None,
     "linux/discos-y-tareas": None,
+    "nodejs/eventos-streams-y-senales": None,
     "pandas/remodelar": None,
     "postgresql/transacciones-y-concurrencia": None,
     "sql/consultas-de-verdad": datetime(2026, 12, 29, tzinfo=UTC),
