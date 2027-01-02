@@ -364,3 +364,22 @@
 .code-archive-what a {
   padding: 4px 0;
 }
+
+/* La vista previa de un taller de HTML: la página del jugador en un marco aislado. Fondo blanco, como una página sin
+   estilos en un navegador: con el tema oscuro detrás, la letra negra de la página no se leería. */
+.ws-preview {
+  display: grid;
+  gap: 8px;
+}
+
+.ws-preview p {
+  margin: 0;
+}
+
+.ws-preview-frame {
+  width: 100%;
+  height: 320px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: #fff;
+}

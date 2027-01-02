@@ -110,7 +110,9 @@ export function renderApp(hash = '') {
  * estilos. Lo revisa una prueba en el navegador, en cada tema (e2e/estatico/temas.e2e.ts).
  */
 export async function axeViolations(root: Element = document.body): Promise<string[]> {
-  const result = await axe.run(root, { rules: { 'color-contrast': { enabled: false } } });
+  // Sin entrar a los marcos: el único es la vista previa de un taller de HTML, que es la página del jugador (y jsdom no
+  // deja a axe hablar con un marco aislado). Que el marco tenga su título sí se revisa.
+  const result = await axe.run(root, { iframes: false, rules: { 'color-contrast': { enabled: false } } });
   return result.violations.map((v) => `${v.id} (${v.help}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
 }
 

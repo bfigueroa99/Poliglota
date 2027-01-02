@@ -2,9 +2,10 @@
 // JavaScript y en Python (Pyodide servido por la misma app); un bucle sin fin se corta sin colgar la página, y la
 // pantalla de un taller no se desborda en un teléfono. Python tarda unos segundos la primera vez: carga ~13 MB.
 
+import { HTML_MISTAKES, HTML_VARIANTS } from '../../src/test/html-errores';
 import { findWorkshop } from '../../src/workshops/index';
 import { expect, test } from '../fixtures/prueba';
-import { chicos, sinScrollHorizontal } from '../paginas/diseno';
+import { chicos, revisarConAxe, sinScrollHorizontal } from '../paginas/diseno';
 
 // Con los niveles del camino que abren los puzzles y los talleres ya pasados.
 test.use({ caminoAndado: true });
@@ -110,6 +111,107 @@ test('un bucle sin fin se corta a los 8 segundos sin colgar la página, y lo sig
   await editor(page).fill(BITACORA.steps[0].solution);
   await page.getByRole('button', { name: 'Comprobar' }).click();
   await expect(page.getByRole('button', { name: 'Seguir al paso 2' })).toBeVisible();
+});
+
+test.describe('HTML y CSS (#497)', () => {
+  // La vista previa no baja nada (su CSP): Chrome anota cada imagen que no dejó bajar, y eso es lo que se quiere. Y
+  // `serviceWorkers: 'block'` de Playwright mira `navigator.serviceWorker` en cada marco, también en este, donde leerlo
+  // lanza: es de la prueba, no de la app, que en el marco no corre (sin `allow-scripts`). Lo demás, como en el proyecto
+  // (playwright.config.ts). Una sola expresión: con dos o más, `test.use` toma la lista por un par [valor, opciones].
+  test.use({
+    consolaEsperada: [
+      new RegExp(
+        [
+          /^consola \(error\): Failed to load resource: the server responded with a status of 404 \(Not Found\) \[http:\/\/127\.0\.0\.1:5205\/api\/auth\/me\/\]$/,
+          /^consola \(error\): Loading the image 'http:\/\/127\.0\.0\.1:5205\/[\w.-]+\.(png|jpg)' violates the following Content Security Policy directive: "img-src data:"\. The action has been blocked\. \[about:srcdoc\]$/,
+          /^excepción sin atrapar: Failed to read the 'serviceWorker' property from 'Navigator': Service worker is disabled because the context is sandboxed and lacks the 'allow-same-origin' flag\.$/,
+        ]
+          .map((r) => r.source)
+          .join('|'),
+      ),
+    ],
+  });
+
+  /**
+   * Comprueba y espera el resultado de esta vez: primero vuelve al código de partida, que deja cada prueba «esperando»,
+   * para no leer el resultado de la comprobación anterior.
+   */
+  async function comprobar(page: import('@playwright/test').Page, code: string) {
+    await page.getByRole('button', { name: 'Volver al inicial' }).first().click();
+    await page.getByRole('group', { name: 'Volver al código de partida' }).getByRole('button', { name: 'Volver al inicial' }).click();
+    await expect(page.locator('.ws-tests > li.is-waiting')).toHaveCount(await page.locator('.ws-tests > li').count());
+    await editor(page).fill(code);
+    await page.getByRole('button', { name: 'Comprobar' }).click();
+    await expect(page.locator('.ws-tests > li.is-waiting')).toHaveCount(0);
+  }
+
+  for (const id of ['ficha-de-la-nave', 'tablero-de-la-bahia']) {
+    const w = findWorkshop(id)!;
+    test(`${w.title}: en Chromium, cada error típico hace fallar su prueba, las otras formas correctas pasan y cada paso pasa con su solución`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.goto(`/#taller-${id}`);
+      await expect(page.getByRole('heading', { level: 1, name: w.title })).toBeVisible();
+      for (const [i, step] of w.steps.entries()) {
+        for (const m of HTML_MISTAKES.filter((x) => x.workshop === id && x.step === i)) {
+          await comprobar(page, m.code(step.solution));
+          await expect(page.locator('.ws-tests > li').nth(m.test), `paso ${i + 1}, ${m.what}`).toHaveClass(/is-fail/);
+        }
+        for (const v of HTML_VARIANTS.filter((x) => x.workshop === id && x.step === i)) {
+          await comprobar(page, v.code(step.solution));
+          await expect(page.locator('.ws-tests > li.is-fail'), `paso ${i + 1}, ${v.what}`).toHaveCount(0);
+        }
+        await comprobar(page, step.solution);
+        await expect(page.locator('.ws-tests > li.is-fail'), `paso ${i + 1}, la solución`).toHaveCount(0);
+        if (i < w.steps.length - 1) await page.getByRole('button', { name: `Seguir al paso ${i + 2}` }).click();
+      }
+      await expect(page.getByRole('region', { name: /terminado/ })).toBeVisible();
+    });
+  }
+
+  test('ni un <script> ni un onerror del jugador corren, la vista previa no baja nada y la página se ve', async ({ page, vigilancia }) => {
+    const NAVE = findWorkshop('ficha-de-la-nave')!;
+    // Chrome avisa de cada script que el marco no dejó correr: el `<script>` y el `onerror`. Son los que se esperan aquí.
+    const BLOQUEADO = /^consola \(error\): Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed and the 'allow-scripts' permission is not set\. \[about:srcdoc\]$/;
+    vigilancia.permitir(BLOQUEADO);
+    const bloqueados: string[] = [];
+    page.on('console', (m) => BLOQUEADO.test(`consola (${m.type()}): ${m.text()} [${m.location().url}]`) && bloqueados.push(m.text()));
+    // Lo que llegó al servidor: una imagen que la CSP frena se pide (el evento `request` sale igual) pero no tiene respuesta.
+    const respuestas: string[] = [];
+    page.on('response', (r) => /\.png$/.test(r.url()) && respuestas.push(r.url()));
+    await page.goto('/#taller-ficha-de-la-nave');
+    const ataque =
+      '<script>document.body.dataset.corrio = "script"; top.document.title = "script"</script>' +
+      '<img src="x.png" onerror="document.body.dataset.corrio = \'onerror\'; top.document.title = \'onerror\'">';
+    await comprobar(page, NAVE.steps[1].solution.replace('  </body>', `    ${ataque}\n  </body>`));
+    await expect(page.getByRole('button', { name: 'Seguir al paso 2' })).toBeVisible();
+    const marco = page.frameLocator('iframe[title="Vista previa de tu página"]');
+    await expect(marco.getByRole('heading', { level: 1, name: 'Aurora' })).toBeVisible();
+    // La letra de la página se lee: negra sobre el blanco del marco, con el tema oscuro de la app detrás.
+    expect(await page.locator('iframe').evaluate((f) => getComputedStyle(f).backgroundColor)).toBe('rgb(255, 255, 255)');
+    const titulo = await page.title();
+    await page.waitForTimeout(300);
+    expect(await marco.locator('body').evaluate((b) => (b as HTMLElement).dataset.corrio ?? null)).toBeNull();
+    expect(await page.title()).toBe(titulo);
+    expect(await page.locator('iframe').getAttribute('sandbox')).toBe('');
+    expect(respuestas).toEqual([]);
+    await expect.poll(() => bloqueados.length).toBe(2);
+  });
+
+  test.describe('en un teléfono de 390 px', () => {
+    test.use({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+
+    test('el taller con su vista previa no se desborda y pasa axe', async ({ page, vigilancia }) => {
+      const NAVE = findWorkshop('ficha-de-la-nave')!;
+      // axe quiere entrar al marco con un mensaje para el origen de la app, y el marco tiene otro (`null`): justo el
+      // aislamiento que se busca. Lo de adentro es la página del jugador, no la de la app.
+      vigilancia.permitir(/^consola \(warning\): Failed to execute 'postMessage' on 'DOMWindow': The target origin provided \('http:\/\/127\.0\.0\.1:5205'\) does not match the recipient window's origin \('null'\)\.$/);
+      await page.goto('/#taller-ficha-de-la-nave');
+      await comprobar(page, NAVE.steps[2].solution);
+      await expect(page.frameLocator('iframe[title="Vista previa de tu página"]').getByRole('heading', { level: 2, name: 'Tripulación' })).toBeVisible();
+      await sinScrollHorizontal(page, 'un taller de HTML con su vista previa');
+      expect((await revisarConAxe(page)).faltas).toEqual([]);
+    });
+  });
 });
 
 test.describe('en un teléfono de 390 px', () => {

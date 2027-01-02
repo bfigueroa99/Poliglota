@@ -47,6 +47,10 @@ describe('el índice de los talleres', () => {
     expect(within(screen.getByRole('region', { name: 'TypeScript' })).getByRole('link', { name: /Lab Control de acoplamiento/ })).toHaveAttribute('href', '#taller-control-de-acoplamiento');
     expect(screen.getByRole('region', { name: 'Python' })).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'SQL' })).getByRole('link', { name: 'certificación de SQL' })).toHaveAttribute('href', '#certificacion-sql');
+    const html = screen.getByRole('region', { name: 'HTML y CSS' });
+    expect(within(html).getByRole('link', { name: /Taller Ficha de la nave .*Sin empezar · 8 pasos/ })).toHaveAttribute('href', '#taller-ficha-de-la-nave');
+    expect(within(html).getByRole('link', { name: /Lab Tablero de la bahía/ })).toHaveAttribute('href', '#taller-tablero-de-la-bahia');
+    expect(within(html).getByRole('link', { name: 'certificación de HTML y CSS' })).toHaveAttribute('href', '#certificacion-html-css');
     expect(await axeViolations()).toEqual([]);
   });
 });
@@ -55,7 +59,7 @@ describe('los talleres se abren en el camino', () => {
   it('los cerrados dicen qué nivel los abre, sin enlace; uno empezado sigue abierto; el avance va aparte; pasa axe', async () => {
     seed({ levels: {}, workshops: { 'bitacora-de-a-bordo': { steps: 3, at: '2026-12-01T10:00:00.000Z' } } });
     renderApp('#talleres');
-    expect(await screen.findByText(/de 12 proyectos terminados/)).toHaveTextContent('0 de 12 proyectos terminados · 1 abierto');
+    expect(await screen.findByText(/de 14 proyectos terminados/)).toHaveTextContent('0 de 14 proyectos terminados · 1 abierto');
     expect(screen.getByRole('progressbar', { name: 'Avance en los talleres' })).toHaveAttribute('aria-valuenow', '3');
     const js = within(screen.getByRole('region', { name: 'JavaScript' })).getAllByRole('listitem');
     expect(within(js[0]).getByRole('link')).toHaveAttribute('href', '#taller-bitacora-de-a-bordo');
@@ -260,5 +264,52 @@ describe('un lab', () => {
     seed();
     renderApp('#taller-no-existe');
     expect(await screen.findByRole('heading', { level: 1, name: 'No encontré ese taller' })).toBeInTheDocument();
+  });
+});
+
+describe('un taller de HTML y CSS (#497)', () => {
+  const NAVE = findWorkshop('ficha-de-la-nave')!;
+
+  it('la página se lee sin correr: un <script> o un onerror del jugador no corren, y la vista previa es un marco aislado', async () => {
+    seed();
+    const user = userEvent.setup();
+    const g = globalThis as { ranByPlayer?: number };
+    renderApp('#taller-ficha-de-la-nave');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ficha de la nave' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Vista previa' })).toHaveTextContent('Tu página se ve aquí al comprobar.');
+    const attack = '<img src="x.png" onerror="globalThis.ranByPlayer = 1"><script>globalThis.ranByPlayer = 2</script>';
+    await replaceCode(user, NAVE.steps[0].solution.replace('  <body>\n', `  <body>\n    ${attack}\n`));
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    expect(await screen.findByRole('button', { name: 'Seguir al paso 2' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Consola' })).toHaveTextContent('Aquí no corre JavaScript');
+    const frame = screen.getByTitle('Vista previa de tu página');
+    expect(frame.tagName).toBe('IFRAME');
+    // `sandbox` vacío: sin scripts, sin formularios y con un origen aparte.
+    expect(frame.getAttribute('sandbox')).toBe('');
+    expect(frame.getAttribute('srcdoc')).toMatch(/^<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none';/);
+    expect(frame.getAttribute('srcdoc')).toContain(attack);
+    // Ni en la app ni en un documento de la app: lo del jugador no entra al DOM de la página.
+    expect(document.querySelector('script:not([src])')).toBeNull();
+    expect(document.querySelector('[onerror], img[src="x.png"]')).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(g.ranByPlayer).toBeUndefined();
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('un paso con un error dice qué prueba falta y su pista, y corregido pasa', async () => {
+    seed();
+    const user = userEvent.setup();
+    renderApp('#taller-ficha-de-la-nave');
+    await screen.findByRole('heading', { level: 1, name: 'Ficha de la nave' });
+    await replaceCode(user, NAVE.steps[0].solution.replace('<html lang="es">', '<html>'));
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    expect(await screen.findByText(/No pasa:/)).toBeInTheDocument();
+    expect(tests()[0]).toHaveTextContent('Pista: El atributo va en la etiqueta que abre <html>, no en otra.');
+    expect(tests()[1]).toHaveTextContent('Pasa:');
+    expect(screen.getByRole('status')).toHaveTextContent('Falta una prueba. Revisa la pista de la primera.');
+    await replaceCode(user, NAVE.steps[0].solution);
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    expect(await screen.findByRole('button', { name: 'Seguir al paso 2' })).toHaveFocus();
+    expect(savedProgress().workshops?.['ficha-de-la-nave']?.steps).toBe(1);
   });
 });

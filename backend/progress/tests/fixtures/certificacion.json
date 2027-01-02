@@ -19,7 +19,9 @@
     { "id": "lecturas-de-sensores", "track": "python", "steps": 9, "since": "2026-12-29T00:00:00.000Z" },
     { "id": "registro-de-averias", "track": "python", "steps": 1, "since": "2026-12-29T00:00:00.000Z" },
     { "id": "la-bodega-en-tablas", "track": "sql", "steps": 10, "since": "2026-12-29T00:00:00.000Z" },
-    { "id": "horas-de-vuelo", "track": "sql", "steps": 1, "since": "2026-12-29T00:00:00.000Z" }
+    { "id": "horas-de-vuelo", "track": "sql", "steps": 1, "since": "2026-12-29T00:00:00.000Z" },
+    { "id": "ficha-de-la-nave", "track": "html-css", "steps": 8, "since": null },
+    { "id": "tablero-de-la-bahia", "track": "html-css", "steps": 1, "since": null }
   ],
   "worlds": {
     "bash/texto-y-procesos": "2026-12-29T00:00:00.000Z",

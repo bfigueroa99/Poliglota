@@ -8,11 +8,15 @@
 
 import type { OutLine } from '../puzzles/codigo/run';
 import type { QueryOutcome, QueryResult } from '../puzzles/misterio/engine';
+import type { PageRun } from './html';
 
 /** Los que corre el worker de los programas (run.ts). TypeScript, además, con su revisor (type-checker.ts). */
 export type ProgramLang = 'javascript' | 'typescript' | 'python';
-/** Los lenguajes de los talleres: SQL corre aparte, en el worker de SQLite (sql.ts). */
-export type WorkshopLang = ProgramLang | 'sql';
+/**
+ * Los lenguajes de los talleres: SQL corre aparte, en el worker de SQLite (sql.ts), y HTML no corre: la página se lee con
+ * `DOMParser`, que no ejecuta nada (html.ts).
+ */
+export type WorkshopLang = ProgramLang | 'sql' | 'html';
 
 /** Lo que puede valer una variable para las pruebas: lo que viaja por JSON entre JavaScript y Python. */
 export type WValue = number | string | boolean | null | WValue[] | { [key: string]: WValue };
@@ -75,6 +79,8 @@ export interface StepRun {
   types?: boolean[];
   /** Solo SQL. */
   sql?: SqlRun;
+  /** Solo HTML: la página leída y las reglas de sus `<style>`. */
+  page?: PageRun;
 }
 
 export interface WorkshopTest {
