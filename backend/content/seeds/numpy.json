@@ -1706,7 +1706,7 @@
             },
             {
               "kind": "input",
-              "prompt": "¿Qué da `np.array([1, np.nan, 3]).sum()`?",
+              "prompt": "¿Qué da `np.array([2.5, np.nan, 4.0]).sum()`?",
               "explain": "Basta un `nan` para que la suma entera sea `nan`: contagia igual que en el promedio.",
               "answers": [
                 "nan",

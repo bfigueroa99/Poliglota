@@ -958,7 +958,7 @@
             {
               "kind": "bug",
               "prompt": "La columna `precio` trae algunos «s/i» y la conversión se cae con `ValueError`. ¿Qué línea hay que cambiar?",
-              "explain": "Sin `errors=\"coerce\"`, el primer texto que no es un número detiene todo. Con él, queda como `NaN` y se puede contar.",
+              "explain": "Sin `errors=\"coerce\"`, la conversión se detiene en el primer «s/i». Con él, ese valor queda como `NaN` y se puede contar.",
               "code": [
                 "import pandas as pd",
                 "v = pd.read_csv(\"ventas.csv\")",
