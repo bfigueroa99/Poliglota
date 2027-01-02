@@ -5366,3 +5366,34 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: iteracion; de turno, product-lens. Su auditoría del recorrido hizo que el primer puzzle se resuelva con `center`, el valor que ya enseña la lección.
 - Issues: Refs #496
 - PR: #515
+
+## Loop 343 · ISSUE · 2027-01-02
+- Qué: #498. Permisos, el tipo de puzzle número 14: dejar que cada cuenta de un servidor Linux pueda justo lo que le toca, escribiendo `chmod` (octal y simbólico), `chown` y `chgrp`, con `-R`. Tiene ocho puzzles:
+  - cinco se abren con `linux/permisos`;
+  - tres se abren con `linux/jefe-el-sistema` (`puzzles/gates.ts`).
+  - `puzzles/permisos/perms.ts` es un motor puro. El dueño va primero y no se suma; pasar por una carpeta pide `x`; `ls` pide `r`; crear y borrar piden `w` y `x` en la carpeta; un script pide `r` y `x`. Rechaza con su motivo setuid/setgid, el sticky bit, `X`, `g=u` y un modo sin u/g/o/a (el umask).
+  - La pantalla muestra quién es quién, la tabla de archivos (la ruta primero y los permisos en palabras para el lector) y las reglas con «Se cumple» o «Falta» y su porqué.
+  - Backend: `validation.py` («Hay 126»). Prueba de Markdown: 14 tipos. La lección «Permisos» de Linux suma la tríada única, la `r` de un script, la `w` y la `x` de la carpeta y `chgrp`. README (126 puzzles, catorce juegos), backend/README y DISEÑO están al día.
+- Por qué: el parte daba ISSUE, y #498 era el sugerido de la tanda. Corrida en paralelo (par-2), junto con el Loop 341 (Maquetar).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 405, frontend: tests: 7484`.
+  - Contra Linux 6.18 y GNU coreutils 9.4, con usuarios de verdad (`useradd` y `runuser`, borrados al terminar): 10492 casos al azar de los ocho puzzles (leer con `cat`, escribir con `: >>`, correr con `./`, entrar con `cd`, ver con `ls`, crear con `touch`, borrar con `rm -f`) y 1500 modos de chmod, 0 diferencias. Las soluciones, corridas con los comandos de verdad, dejan los mismos modos y dueños. Con `r` y sin `x`: `ls` sale 0 y `ls -l` sale 1.
+  - `npx vitest run src/puzzles/permisos`: 23 pasan.
+    - `perms.test.ts` trae los casos medidos en Linux.
+    - `puzzles.test.ts` busca todos los caminos con un comando menos que el par y no encuentra ninguno; también corre las trampas de la revisión, que no resuelven.
+    - `Permisos.test.tsx` juega con el teclado y pasa axe.
+  - Una fuerza bruta aparte (cada comando hasta el par y cada variación de un comando desde la solución) no deja ninguna solución que dé escribir, crear o borrar de más fuera de lo que la historia permite.
+  - Chromium con `flock`: `permisos.e2e.ts` recorre los ocho puzzles a 320 y 390 px, en el diseño de siempre y en Terminal, con axe de la página entera antes y después de resolver; 4 pasan. La e2e completa, sobre el SHA integrado con #515: 187 pasan.
+  - Puerta: `verificar: VERDE (326 s)` antes de la revisión y, con `origin/dev` integrado, `verificar: VERDE (260 s)`, `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (el de la corrida), con Linux y Chromium. Encontró:
+  - seis puzzles se resolvían en el par con trampas que dejaban escribir, crear o borrar a quien no debía (`chmod 642`, `746`, `070`, `242`, `chgrp ops; chmod 672`, `chmod o+wx proyectos`). Se sumaron las reglas de quién no escribe, no crea y no borra, con una prueba por trampa;
+  - la tabla «Archivos» fallaba `scrollable-region-focusable` a 320 y 390 px y se cortaba en Terminal. Ahora cabe sin desplazarse, con una e2e con axe;
+  - la lección no enseñaba `chgrp`, la tríada única, la `r` de un script ni la `w` y la `x` para crear;
+  - «listar» pedía `r` y `x`, pero `ls` solo pide `r`;
+  - `chmod +t` daba el mensaje del umask;
+  - los permisos no se leían en palabras.
+  - La búsqueda del par mínimo ya había encontrado antes atajos con «grupos que niegan» en la carpeta compartida, y se cerraron con más reglas.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, no al primer intento (la revisión); revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development (el motor contra Linux), accessibility-review (axe, teclado, 44 px, 320 px, Terminal); de turno, click-path-audit: se recorrieron enviar, ↑/↓, Deshacer, Volver al comienzo y la pista, y ningún manejador deshace a otro.
+- Issues: Refs #498
+- PR: #516
