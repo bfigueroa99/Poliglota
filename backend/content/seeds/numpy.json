@@ -1320,6 +1320,32 @@
               "lineFeedback": {
                 "1": "Tres filas y dos columnas."
               }
+            },
+            {
+              "kind": "trap",
+              "prompt": "Cada fila es un sensor del reactor, y cada una se centra en su propio promedio. El sensor de la última fila tiene que quedar con máximo `10`. ¿Qué va en el hueco?",
+              "explain": "`mean(axis=1)` da un promedio por fila, con forma `(3,)`, y NumPy alinea las formas a la derecha: lo estira como una **fila** y le resta cada promedio a una columna. Como la matriz es de `(3, 3)`, las formas calzan por casualidad y no hay error. Con `reshape(-1, 1)` queda como columna, `(3, 1)`, y a cada fila se le resta su propio promedio.",
+              "hint": "¿Los tres promedios se restan como fila o como columna?",
+              "scene": "reactor",
+              "code": "import numpy as np\n\nlecturas = np.array([[10, 20, 30], [40, 50, 60], [70, 80, 90]])\ncentradas = ___\nreactor.calibrar(centradas[2].max())",
+              "options": [
+                "lecturas - lecturas.mean(axis=1).reshape(-1, 1)",
+                "lecturas - lecturas.mean(axis=1)",
+                "lecturas - lecturas.mean(axis=0)",
+                "lecturas - lecturas.mean(axis=1).reshape(1, -1)"
+              ],
+              "answer": 0,
+              "outputs": [
+                "centradas[2] = [-10. 0. 10.] → max 10: el reactor queda calibrado",
+                "calzó por casualidad: centradas[2] = [50. 30. 10.] → max 50",
+                "promedio de cada columna: centradas[2] = [30. 30. 30.] → max 30",
+                "los promedios quedan en fila: centradas[2] = [50. 30. 10.] → max 50"
+              ],
+              "feedback": {
+                "1": "Los promedios tienen forma `(3,)` y se estiran como una fila: cada uno se resta a una columna. Con una matriz cuadrada no hay error, pero el resultado está mal.",
+                "2": "`axis=0` da el promedio de cada columna, no el de cada sensor.",
+                "3": "`reshape(1, -1)` deja los promedios en una fila, `(1, 3)`: se restan por columna, igual que sin `reshape`."
+              }
             }
           ]
         },
@@ -1771,6 +1797,32 @@
               "answers": [
                 "2"
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "El abismo mide 300 m. El puente ya tiene 200 m extendidos y le faltan 100, los dos guardados como `uint8`. ¿Qué va en el hueco para que llegue al otro lado?",
+              "explain": "Un `uint8` llega hasta 255: `200 + 100` da la vuelta y queda en 44, sin aviso. Hay que convertir **antes** de sumar: con `tramo.astype(np.int32)`, la suma se hace en `int32` y da 300. Convertir el resultado ya es tarde, y sumar un `int` de Python que cabe en `uint8` tampoco ayuda: el resultado sigue siendo `uint8`.",
+              "hint": "¿En qué tipo se hace la suma en cada opción?",
+              "scene": "puente",
+              "code": "import numpy as np\n\ntramo = np.array([200], dtype=np.uint8)  # ya extendido\nextra = np.array([100], dtype=np.uint8)  # lo que falta\nlargo = ___\npuente.extender(largo[0])",
+              "options": [
+                "tramo.astype(np.int32) + extra",
+                "tramo + extra",
+                "(tramo + extra).astype(np.int32)",
+                "tramo + 100"
+              ],
+              "answer": 0,
+              "outputs": [
+                "largo = [300] → el puente mide 300 m",
+                "largo = [44]: 300 no cabe en uint8 y da la vuelta → el puente mide 44 m",
+                "largo = [44]: la suma dio la vuelta antes de convertir → el puente mide 44 m",
+                "largo = [44]: el resultado sigue siendo uint8 → el puente mide 44 m"
+              ],
+              "feedback": {
+                "1": "Los dos son `uint8`, y la suma también: 300 no cabe y queda en 44, sin aviso.",
+                "2": "`astype` llega tarde: la suma ya se hizo en `uint8` y dio 44, que convertido sigue siendo 44.",
+                "3": "Un `int` de Python que cabe en `uint8` se suma con el tipo del arreglo: el resultado es `uint8` y da 44."
+              }
             }
           ]
         },

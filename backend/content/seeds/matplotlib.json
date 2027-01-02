@@ -15,7 +15,7 @@
         {
           "id": "figura-y-ejes",
           "title": "Figura y ejes",
-          "lesson": "### Dos piezas\n\n```python\nimport matplotlib.pyplot as plt\n\nfig, ax = plt.subplots()\nax.plot([1, 2, 3], [300, 250, 400])\nax.set_title(\"Ventas de la semana\")\nax.set_xlabel(\"Día\")\nax.set_ylabel(\"Panes\")\nplt.show()\n```\n\n- La **figura** (`fig`) es la hoja completa.\n- Los **ejes** (`ax`) son un gráfico dentro de esa hoja, con su X y su Y. Casi todo se le pide a `ax`.\n\n### Dos estilos\n\nVerás también `plt.plot(...)` y `plt.title(...)`, sin `ax`: dibujan en «el gráfico actual». Sirve para algo rápido. Con más de un gráfico confunde: el actual es el último que se creó, aunque dibujes en otro. Acostúmbrate a `fig, ax`.\n\nLos nombres cambian un poco: `plt.title` es `ax.set_title`; `plt.xlabel` es `ax.set_xlabel`.\n\n### Varios en una hoja\n\n```python\nfig, axs = plt.subplots(1, 2, figsize=(10, 4))\naxs[0].plot(dias, panes)\naxs[1].bar(tipos, totales)\nfig.tight_layout()\n```\n\n`axs` es un arreglo de NumPy: con `(2, 2)` se elige con `axs[fila, columna]`, desde 0, como `axs[0, 1]`. `figsize` va en pulgadas: primero el ancho y después el alto.\n\n### Guardar\n\n```python\nfig.savefig(\"ventas.png\", dpi=150)\n```\n\n> Llama a `savefig` **antes** de `show`. Al cerrar la ventana, la figura puede quedar vacía.",
+          "lesson": "### Dos piezas\n\n```python\nimport matplotlib.pyplot as plt\n\nfig, ax = plt.subplots()\nax.plot([1, 2, 3], [300, 250, 400])\nax.set_title(\"Ventas de la semana\")\nax.set_xlabel(\"Día\")\nax.set_ylabel(\"Panes\")\nplt.show()\n```\n\n- La **figura** (`fig`) es la hoja completa.\n- Los **ejes** (`ax`) son un gráfico dentro de esa hoja, con su X y su Y. Casi todo se le pide a `ax`.\n\n### Dos estilos\n\nVerás también `plt.plot(...)` y `plt.title(...)`, sin `ax`: dibujan en «el gráfico actual». Sirve para algo rápido. Con más de un gráfico confunde: el actual es el último que se creó, aunque dibujes en otro. Acostúmbrate a `fig, ax`.\n\nLos nombres cambian un poco: `plt.title` es `ax.set_title`; `plt.xlabel` es `ax.set_xlabel`.\n\n### Varios en una hoja\n\n```python\nfig, axs = plt.subplots(1, 2, figsize=(10, 4))\naxs[0].plot(dias, panes)\naxs[1].bar(tipos, totales)\nfig.tight_layout()\n```\n\n`axs` es un arreglo de NumPy: con `(2, 2)` se elige con `axs[fila, columna]`, desde 0, como `axs[0, 1]`. Con una sola fila o una sola columna, `axs` tiene una sola dimensión: lleva un índice, no dos. `figsize` va en pulgadas: primero el ancho y después el alto.\n\n### Guardar\n\n```python\nfig.savefig(\"ventas.png\", dpi=150)\n```\n\n> Llama a `savefig` **antes** de `show`. Al cerrar la ventana, la figura puede quedar vacía.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -296,6 +296,32 @@
                 "fig.savefig(\"tipos.png\", dpi=200)",
                 "plt.show()"
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "El proyector dibuja la orilla en el gráfico de la izquierda y el puente en el de la derecha, en una hoja de `(1, 2)`. ¿Qué va en el hueco?",
+              "explain": "Con una sola fila, `axs` tiene una dimensión: el de la derecha es `axs[1]`. `axs[0, 1]` pide dos índices a un arreglo de uno, `axs[0][1]` le pide un índice a un gráfico, y `axs[2]` no existe: los tres se caen y no se proyecta nada.",
+              "hint": "¿Cuántas dimensiones tiene `axs` con `subplots(1, 2)`?",
+              "scene": "puente",
+              "code": "import matplotlib.pyplot as plt\n\nfig, axs = plt.subplots(1, 2)\naxs[0].plot([0, 1], [0, 0])  # la orilla\n___  # el puente\npuente.proyectar(fig)",
+              "options": [
+                "axs[1].plot([0, 10], [0, 0])",
+                "axs[0, 1].plot([0, 10], [0, 0])",
+                "axs[0][1].plot([0, 10], [0, 0])",
+                "axs[2].plot([0, 10], [0, 0])"
+              ],
+              "answer": 0,
+              "outputs": [
+                "el puente va en el gráfico de la derecha → se proyecta",
+                "IndexError: too many indices for array: array is 1-dimensional, but 2 were indexed",
+                "TypeError: 'Axes' object is not subscriptable",
+                "IndexError: index 2 is out of bounds for axis 0 with size 2"
+              ],
+              "feedback": {
+                "1": "Con `subplots(1, 2)`, `axs` tiene una sola dimensión: dos índices dan `IndexError`.",
+                "2": "`axs[0]` ya es el gráfico de la izquierda, y a un gráfico no se le pide `[1]`: da `TypeError`.",
+                "3": "Se cuenta desde 0: con dos gráficos, los índices son 0 y 1."
+              }
             }
           ]
         },
@@ -1747,7 +1773,7 @@
             {
               "kind": "input",
               "prompt": "Completa para recorrer los gráficos de una hoja de 2 × 2 en un solo `for`.",
-              "explain": "Con dos dimensiones, `for ax in axs` daría filas enteras.",
+              "explain": "`flat` recorre los gráficos uno por uno, sin importar la forma de la hoja.",
               "code": "for ax in axs.___:\n    ax.grid(True)",
               "answers": [
                 "flat",
@@ -1884,6 +1910,32 @@
                 "1": "Es lo único que deja el gráfico en algún lado.",
                 "2": "Crea la hoja y el gráfico.",
                 "3": "Libera la memoria de la figura."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "La hoja de los láseres era de `(1, 4)` y pasó a `(2, 2)`. Cada panel controla un láser, que se apaga cuando su panel tiene el título `apagado`. ¿Qué va en el hueco para apagar los cuatro?",
+              "explain": "Con `(1, 4)`, `axs` tiene una dimensión y un `for` sobre él da los cuatro gráficos. Con `(2, 2)` tiene dos, y el `for` recorre sus **filas**: cada una es un arreglo de dos gráficos, no un gráfico. `axs.flat` recorre los cuatro sin importar la forma. Con `axs[0]` solo se recorre la primera fila: dos láseres siguen encendidos.",
+              "hint": "¿Qué es `ax` en cada vuelta: un gráfico o una fila de gráficos?",
+              "scene": "laser",
+              "code": "import matplotlib.pyplot as plt\n\nfig, axs = plt.subplots(2, 2)  # antes, (1, 4)\nfor ax in ___:\n    ax.set_title(\"apagado\")\npasillo.leer(fig)",
+              "options": [
+                "axs.flat",
+                "axs",
+                "axs[0]",
+                "list(axs)"
+              ],
+              "answer": 0,
+              "outputs": [
+                "los 4 paneles dicen «apagado» → los láseres se apagan",
+                "AttributeError: 'numpy.ndarray' object has no attribute 'set_title'",
+                "solo 2 de 4 paneles dicen «apagado» → quedan 2 láseres encendidos",
+                "AttributeError: 'numpy.ndarray' object has no attribute 'set_title'"
+              ],
+              "feedback": {
+                "1": "Recorrer `axs` da sus filas: cada `ax` es un arreglo de dos gráficos y no tiene `set_title`.",
+                "2": "`axs[0]` es solo la primera fila: apaga dos láseres y deja dos encendidos.",
+                "3": "`list` no aplana: la lista tiene las dos filas, y cada fila no tiene `set_title`."
               }
             }
           ]
