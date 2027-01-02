@@ -168,6 +168,82 @@
                   "lo que el modelo responde"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "`modelo` ya está entrenado. Escribe la línea que guarda en `pred` lo que responde para las filas de `casas_nuevas`.",
+              "explain": "`predict` recibe una tabla con las mismas columnas que se usaron al entrenar, y da una respuesta por fila.",
+              "answers": [
+                "pred = modelo.predict(casas_nuevas)",
+                "pred = modelo.predict(X=casas_nuevas)"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "`df` tiene las columnas `edad`, `ingreso` y `compra`, y quieres predecir `compra`. Escribe la expresión que da `X`: las otras dos columnas, como tabla.",
+              "explain": "Dos pares de corchetes dan una tabla; `X` lleva todo **menos** la respuesta.",
+              "answers": [
+                "df[[\"edad\", \"ingreso\"]]",
+                "df[['edad', 'ingreso']]",
+                "df[[\"ingreso\", \"edad\"]]",
+                "df[['ingreso', 'edad']]",
+                "df.drop(columns=\"compra\")",
+                "df.drop(columns='compra')",
+                "df.drop(columns=[\"compra\"])",
+                "df.drop(columns=['compra'])",
+                "df.drop(\"compra\", axis=1)",
+                "df.drop('compra', axis=1)"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que aprender a decir si un correo es spam, y se cae con `ValueError: could not convert string to float: 'spam'`. Los datos no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "Las respuestas son categorías, así que es clasificación. `LinearRegression` estima números y no sabe qué hacer con «spam»; `LogisticRegression`, a pesar del nombre, clasifica.",
+              "code": [
+                "from sklearn.linear_model import LinearRegression, LogisticRegression",
+                "X = [[1, 0], [0, 1], [1, 1], [0, 0]]",
+                "y = [\"spam\", \"normal\", \"spam\", \"normal\"]",
+                "modelo = LinearRegression().fit(X, y)"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Una fila por correo.",
+                "2": "Una categoría por correo."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que estimar el precio, en millones, de una casa de 75 m² e imprimir `[1.5]`, y se cae con `ValueError: Unknown label type: continuous`. Los datos y el `print` no cambian. Arréglalo.",
+              "explain": "El precio es un número, así que es regresión: el vecino más cercano de 75 es el de 70, y su precio es 1,5. El clasificador espera categorías.",
+              "code": [
+                "from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor",
+                "X = [[50], [70], [90], [120]]",
+                "y = [1.1, 1.5, 1.9, 2.6]",
+                "modelo = KNeighborsClassifier(n_neighbors=1).fit(X, y)",
+                "print(modelo.predict([[75]]))"
+              ],
+              "answer": 3,
+              "answers": [
+                "modelo = KNeighborsRegressor(n_neighbors=1).fit(X, y)",
+                "modelo = KNeighborsRegressor(1).fit(X, y)"
+              ],
+              "lineFeedback": {
+                "0": "Importa los dos modelos de vecinos.",
+                "2": "Precios en millones."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena: aprender de tres casas y estimar el precio de una de 50 m².",
+              "explain": "Primero la clase, después el modelo, el entrenamiento y al final la pregunta.",
+              "lines": [
+                "from sklearn.linear_model import LinearRegression",
+                "modelo = LinearRegression()",
+                "modelo.fit([[30], [45], [60]], [900, 1300, 1800])",
+                "print(modelo.predict([[50]]))"
+              ]
             }
           ]
         },
@@ -383,13 +459,88 @@
                 "predecir la parte apartada",
                 "comparar con las respuestas"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la línea que divide `X` e `y` en `X_ent, X_pru, y_ent, y_pru`, con el 30 % para la prueba.",
+              "explain": "`train_test_split` devuelve primero las dos partes de `X` y después las dos de `y`; `test_size` es la parte que va a la prueba.",
+              "answers": [
+                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, test_size=0.3)",
+                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, test_size=.3)",
+                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, test_size=0.30)",
+                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, train_size=0.7)"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Tienes 200 filas y divides con `test_size=0.25`. ¿Cuántas filas van a la prueba?",
+              "explain": "Un cuarto de 200: 50 a la prueba y 150 al entrenamiento.",
+              "answers": [
+                "50"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir la nota del árbol en la prueba, y se cae con `ValueError: Number of labels=5 does not match number of samples=15`. Los datos no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "`train_test_split` devuelve las dos partes de `X` y después las dos de `y`. Con otro orden a la izquierda, `y_ent` recibe filas de `X` de prueba, y no hay tantas respuestas como filas.",
+              "code": [
+                "from sklearn.model_selection import train_test_split",
+                "from sklearn.tree import DecisionTreeClassifier",
+                "X = [[i] for i in range(20)]",
+                "y = [0] * 10 + [1] * 10",
+                "X_ent, y_ent, X_pru, y_pru = train_test_split(X, y, random_state=0)",
+                "modelo = DecisionTreeClassifier().fit(X_ent, y_ent)",
+                "print(modelo.score(X_pru, y_pru))"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Veinte filas, de a un número.",
+                "3": "Diez de cada clase.",
+                "6": "La nota se mide con la prueba."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que apartar el 20 % para la prueba e imprimir `4`, y se cae con `ValueError: test_size=20 should be either positive and smaller than the number of samples 20 or a float in the (0, 1) range`. Los datos no cambian. Arréglalo.",
+              "explain": "Con un decimal, `test_size` es la proporción: `0.2` es el 20 %. Con un entero es una cantidad de filas, y 20 son todas.",
+              "code": [
+                "from sklearn.model_selection import train_test_split",
+                "X = [[i] for i in range(20)]",
+                "y = [0] * 10 + [1] * 10",
+                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, test_size=20)",
+                "print(len(X_pru))"
+              ],
+              "answer": 3,
+              "answers": [
+                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, test_size=0.2)",
+                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, test_size=.2)",
+                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, test_size=0.20)",
+                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, test_size=4)",
+                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, train_size=0.8)"
+              ],
+              "lineFeedback": {
+                "1": "Veinte filas.",
+                "4": "Cuántas fueron a la prueba."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena: un modelo que responde siempre la clase más frecuente, y su respuesta para una fila nueva.",
+              "explain": "La clase, el modelo, el entrenamiento y la respuesta. Imprime `[0]`: tres de cada cuatro respuestas son 0, y responde eso para cualquier fila.",
+              "lines": [
+                "from sklearn.dummy import DummyClassifier",
+                "base = DummyClassifier()",
+                "base.fit([[1], [2], [3], [4]], [0, 0, 0, 1])",
+                "print(base.predict([[9]]))"
+              ]
             }
           ]
         },
         {
           "id": "metricas",
           "title": "Qué errores comete",
-          "lesson": "### No todos los errores cuestan igual\n\nDecirle a alguien sano que está enfermo es una molestia. Lo contrario puede ser grave. El porcentaje de aciertos (*accuracy*) los cuenta igual.\n\n### La matriz de confusión\n\n```python\nfrom sklearn.metrics import confusion_matrix, classification_report\n\ny_pred = modelo.predict(X_pru)\nconfusion_matrix(y_pru, y_pred)\n# [[41  1]\n#  [ 1 71]]\n```\n\nLas filas son la **verdad** y las columnas, lo que **dijo** el modelo. La diagonal son los aciertos.\n\n### Dos preguntas\n\n- **Precisión**: de lo que marcó, ¿cuánto era cierto?\n- **Exhaustividad** (*recall*): de lo que era cierto, ¿cuánto encontró?\n\nSuelen tironearse: marcar más cosas encuentra más y se equivoca más. El **F1** las resume en un número. `classification_report` las muestra por clase.\n\n### Mover el umbral\n\n```python\nprob = modelo.predict_proba(X_pru)[:, 1]\ny_pred = prob >= 0.2\n```\n\n`predict` marca desde 0,5. Con 0,2 se escapan menos casos, a cambio de más falsas alarmas. **Cuánto** es una decisión tuya, no del modelo.\n\n### Para números\n\n`mean_absolute_error` dice en cuánto se equivoca en promedio, en la misma unidad: «falla por 3 millones».\n\n> Elige la métrica **antes** de entrenar. Si no, vas a elegir la que te favorezca.",
+          "lesson": "### No todos los errores cuestan igual\n\nDecirle a alguien sano que está enfermo es una molestia. Lo contrario puede ser grave. El porcentaje de aciertos (*accuracy*) los cuenta igual.\n\n### La matriz de confusión\n\n```python\nfrom sklearn.metrics import confusion_matrix, classification_report\n\ny_pred = modelo.predict(X_pru)\nconfusion_matrix(y_pru, y_pred)\n# [[41  1]\n#  [ 1 71]]\n```\n\nLas filas son la **verdad** y las columnas, lo que **dijo** el modelo. La diagonal son los aciertos. Por eso la verdad va primero, y lo mismo en `precision_score`, `recall_score` y `mean_absolute_error`: primero lo real, después lo que dijo el modelo.\n\n### Dos preguntas\n\n- **Precisión**: de lo que marcó, ¿cuánto era cierto?\n- **Exhaustividad** (*recall*): de lo que era cierto, ¿cuánto encontró?\n\nSuelen tironearse: marcar más cosas encuentra más y se equivoca más. El **F1** las resume en un número. `classification_report` las muestra por clase.\n\n### Mover el umbral\n\n```python\nprob = modelo.predict_proba(X_pru)[:, 1]\ny_pred = prob >= 0.2\n```\n\n`predict` marca desde 0,5. Con 0,2 se escapan menos casos, a cambio de más falsas alarmas. **Cuánto** es una decisión tuya, no del modelo.\n\n### Para números\n\n`mean_absolute_error` dice en cuánto se equivoca en promedio, en la misma unidad: «falla por 3 millones».\n\n> Elige la métrica **antes** de entrenar. Si no, vas a elegir la que te favorezca.",
           "demo": {
             "kind": "table",
             "code": "confusion_matrix(y_pru, y_pred)",
@@ -560,6 +711,72 @@
                 "0": "Predice con los datos de prueba.",
                 "2": "Dice qué parte de los fraudes encontró: es la útil."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "`confusion_matrix(y_pru, y_pred)` da `[[40, 10], [20, 30]]`. ¿Cuántos casos positivos (clase 1) se le escaparon al modelo?",
+              "explain": "Las filas son la verdad y las columnas, lo que dijo el modelo: la fila 1 son los positivos de verdad, y de ellos 20 quedaron en la columna 0.",
+              "answers": [
+                "20"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "`confusion_matrix(y_pru, y_pred)` da `[[40, 10], [20, 30]]`. ¿Cuál es la precisión para la clase 1, en porcentaje?",
+              "explain": "Marcó como positivos los de la columna 1: 10 + 30 = 40, y eran ciertos 30. 30 / 40 = 75 %.",
+              "answers": [
+                "75",
+                "75 %",
+                "75%"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir cuántos casos reales se escaparon, `Se escaparon: 2`, e imprime `Se escaparon: 1`. Los datos y el `print` no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "`confusion_matrix` recibe primero la verdad y después lo predicho. Al revés, las filas pasan a ser lo que dijo el modelo, y `m[1, 0]` cuenta las falsas alarmas.",
+              "code": [
+                "from sklearn.metrics import confusion_matrix",
+                "y_real = [1, 1, 1, 0, 0, 0, 0]",
+                "y_pred = [1, 0, 0, 0, 0, 0, 1]",
+                "m = confusion_matrix(y_pred, y_real)",
+                "print(\"Se escaparon:\", m[1, 0])"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Tres casos reales y cuatro que no.",
+                "4": "Fila 1, columna 0: lo real que el modelo no marcó."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir la exhaustividad, `0.5`, e imprime `0.6666666666666666`. Los datos no cambian. Arréglalo.",
+              "explain": "Había 4 casos reales y el modelo encontró 2: 0,5. Con los argumentos al revés, la cuenta toma lo predicho como si fuera la verdad, y da la precisión.",
+              "code": [
+                "from sklearn.metrics import recall_score",
+                "y_real = [1, 1, 1, 1, 0, 0]",
+                "y_pred = [1, 1, 0, 0, 0, 1]",
+                "print(recall_score(y_pred, y_real))"
+              ],
+              "answer": 3,
+              "answers": [
+                "print(recall_score(y_real, y_pred))",
+                "print(recall_score(y_true=y_real, y_pred=y_pred))",
+                "print(recall_score(y_pred=y_pred, y_true=y_real))"
+              ],
+              "lineFeedback": {
+                "1": "Cuatro casos reales.",
+                "2": "Lo que dijo el modelo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la línea que guarda en `err` el error absoluto medio entre las respuestas reales `y_pru` y las estimadas `y_pred`.",
+              "explain": "Como las demás métricas, primero lo real y después lo estimado. El resultado está en la unidad de `y`.",
+              "answers": [
+                "err = mean_absolute_error(y_pru, y_pred)",
+                "err = mean_absolute_error(y_true=y_pru, y_pred=y_pred)"
+              ],
+              "caseSensitive": true
             }
           ]
         },
@@ -770,6 +987,41 @@
                   "quizá una fuga de información"
                 ]
               ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que aprender a estimar el precio a partir de los metros, y se cae con `ValueError: Expected a 2-dimensional container but got <class 'pandas.Series'> instead`. Los datos y la última línea no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "`df[\"metros\"]` es una columna suelta, de una dimensión. `X` tiene que ser una tabla, aunque tenga una sola columna: `df[[\"metros\"]]`.",
+              "code": [
+                "import pandas as pd",
+                "from sklearn.linear_model import LinearRegression",
+                "df = pd.DataFrame({\"metros\": [40, 60, 80], \"precio\": [1200, 1700, 2300]})",
+                "X = df[\"metros\"]",
+                "modelo = LinearRegression().fit(X, df[\"precio\"])"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Tres casas.",
+                "4": "Entrena con `X` y los precios."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir el precio estimado de una casa de 50 m², `[1458.33333333]`, y se cae con `ValueError: Expected 2D array, got 1D array instead`. Arréglalo.",
+              "explain": "Para predecir también va una tabla: una fila por casa, aunque sea una sola casa con un solo dato.",
+              "code": [
+                "from sklearn.linear_model import LinearRegression",
+                "modelo = LinearRegression().fit([[40], [60], [80]], [1200, 1700, 2300])",
+                "print(modelo.predict([50]))"
+              ],
+              "answer": 2,
+              "answers": [
+                "print(modelo.predict([[50]]))",
+                "print(modelo.predict(X=[[50]]))"
+              ],
+              "lineFeedback": {
+                "0": "Importa el modelo."
+              }
             }
           ]
         }
@@ -783,7 +1035,7 @@
         {
           "id": "pipelines",
           "title": "Pipelines",
-          "lesson": "### Preparar los datos\n\nMuchos modelos necesitan preparación:\n\n- **Escalar**: si una columna va de 0 a 1 y otra de 0 a un millón, la segunda manda. `StandardScaler` deja cada una con promedio 0 y desviación 1. Lo piden KNN, las regresiones con penalización y las redes. Los árboles, no.\n- **Categorías**: `OneHotEncoder` convierte «Centro» y «Norte» en columnas de unos y ceros.\n- **Faltantes**: `SimpleImputer` rellena con el promedio o la mediana.\n\n### La trampa\n\n```python\nX = StandardScaler().fit_transform(X)      # mira TODO\nX_ent, X_pru, ... = train_test_split(X, y)\n```\n\nEl promedio se calculó también con los datos de prueba: el modelo se enteró de algo que no debía. Es una **fuga**.\n\n### La solución\n\nUn **pipeline** junta preparación y modelo en una sola pieza:\n\n```python\nmodelo = make_pipeline(StandardScaler(), KNeighborsClassifier())\nmodelo.fit(X_ent, y_ent)\nmodelo.score(X_pru, y_pru)\n```\n\n`fit` calcula el promedio solo con el entrenamiento; al predecir, usa **ese** promedio. En los datos médicos, escalar sube a KNN de 0,91 a 0,96.\n\n### Cada columna, lo suyo\n\n```python\npreparar = make_column_transformer(\n    (OneHotEncoder(handle_unknown=\"ignore\"), [\"barrio\"]),\n    (StandardScaler(), [\"metros\"]))\nmodelo = make_pipeline(preparar, LinearRegression())\n```\n\n> `fit` solo con el entrenamiento. `transform`, con todo. El pipeline lo hace por ti.",
+          "lesson": "### Preparar los datos\n\nMuchos modelos necesitan preparación:\n\n- **Escalar**: si una columna va de 0 a 1 y otra de 0 a un millón, la segunda manda. `StandardScaler` le resta a cada una su promedio y la divide por su desviación: quedan con promedio 0 y desviación 1. Lo piden KNN, las regresiones con penalización y las redes. Los árboles, no.\n- **Categorías**: `OneHotEncoder` convierte «Centro» y «Norte» en columnas de unos y ceros.\n- **Faltantes**: `SimpleImputer` rellena con el promedio (si no le dices otra cosa) o la mediana.\n\nComo el modelo, cada pieza recibe una **tabla**, aunque sea de una sola columna.\n\n### La trampa\n\n```python\nX = StandardScaler().fit_transform(X)      # mira TODO\nX_ent, X_pru, ... = train_test_split(X, y)\n```\n\nEl promedio se calculó también con los datos de prueba: el modelo se enteró de algo que no debía. Es una **fuga**.\n\n### La solución\n\nUn **pipeline** junta preparación y modelo en una sola pieza:\n\n```python\nmodelo = make_pipeline(StandardScaler(), KNeighborsClassifier())\nmodelo.fit(X_ent, y_ent)\nmodelo.score(X_pru, y_pru)\n```\n\n`fit` calcula el promedio solo con el entrenamiento; al predecir, usa **ese** promedio. En los datos médicos, escalar sube a KNN de 0,91 a 0,96.\n\n### Cada columna, lo suyo\n\n```python\npreparar = make_column_transformer(\n    (OneHotEncoder(handle_unknown=\"ignore\"), [\"barrio\"]),\n    (StandardScaler(), [\"metros\"]))\nmodelo = make_pipeline(preparar, LinearRegression())\n```\n\n> `fit` solo con el entrenamiento. `transform`, con todo. El pipeline lo hace por ti.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -1021,13 +1273,87 @@
                   "make_column_transformer"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la línea que crea `modelo`: un pipeline que rellena los números que faltan con el **promedio** y después usa una `LinearRegression`.",
+              "explain": "`SimpleImputer` rellena con el promedio si no le dices otra cosa, y dentro del pipeline lo calcula solo con el entrenamiento.",
+              "answers": [
+                "modelo = make_pipeline(SimpleImputer(), LinearRegression())",
+                "modelo = make_pipeline(SimpleImputer(strategy=\"mean\"), LinearRegression())",
+                "modelo = make_pipeline(SimpleImputer(strategy='mean'), LinearRegression())"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que convertir `barrio` en columnas de unos y ceros y escalar `metros`, y se cae con `ValueError: could not convert string to float: 'Centro'`. Los datos no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "El escalador recibió la columna de textos. Cada pieza va con su columna: los barrios al `OneHotEncoder` y los metros al `StandardScaler`.",
+              "code": [
+                "import pandas as pd",
+                "from sklearn.compose import make_column_transformer",
+                "from sklearn.preprocessing import OneHotEncoder, StandardScaler",
+                "df = pd.DataFrame({\"barrio\": [\"Centro\", \"Norte\", \"Sur\"], \"metros\": [40, 60, 80]})",
+                "preparar = make_column_transformer(",
+                "    (OneHotEncoder(), [\"barrio\"]),",
+                "    (StandardScaler(), [\"barrio\"]))",
+                "print(preparar.fit_transform(df).shape)"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "3": "Una columna de textos y una de números.",
+                "5": "Los barrios, en unos y ceros."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `(3, 3)`, una columna por barrio, y se cae con `ValueError: Expected a 2-dimensional container but got <class 'pandas.Series'> instead`. Los datos y el `print` no cambian. Arréglalo.",
+              "explain": "Como un modelo, el `OneHotEncoder` recibe una tabla: dos pares de corchetes, aunque sea una sola columna.",
+              "code": [
+                "import pandas as pd",
+                "from sklearn.preprocessing import OneHotEncoder",
+                "df = pd.DataFrame({\"barrio\": [\"Centro\", \"Norte\", \"Sur\"]})",
+                "cod = OneHotEncoder().fit_transform(df[\"barrio\"])",
+                "print(cod.shape)"
+              ],
+              "answer": 3,
+              "answers": [
+                "cod = OneHotEncoder().fit_transform(df[[\"barrio\"]])",
+                "cod = OneHotEncoder().fit_transform(df[['barrio']])",
+                "cod = OneHotEncoder().fit_transform(df)"
+              ],
+              "lineFeedback": {
+                "1": "Trae el codificador.",
+                "2": "Tres barrios distintos."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena: un pipeline que escala y clasifica, entrenado y medido. Los imports ya están y los datos ya están divididos.",
+              "explain": "El escalador existe antes de entrar al pipeline, el pipeline antes de entrenar y el entrenamiento antes de la nota.",
+              "lines": [
+                "esc = StandardScaler()",
+                "clf = make_pipeline(esc, KNeighborsClassifier())",
+                "clf.fit(X_ent, y_ent)",
+                "print(clf.score(X_pru, y_pru))"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un `StandardScaler` aprendió, para `edad`, promedio 50 y desviación 10. ¿En qué valor deja una edad de 70?",
+              "explain": "Le resta el promedio y divide por la desviación: (70 − 50) / 10 = 2. Queda a dos desviaciones sobre el promedio.",
+              "answers": [
+                "2",
+                "2.0",
+                "2,0"
+              ]
             }
           ]
         },
         {
           "id": "validacion-y-ajustes",
           "title": "Elegir los ajustes",
-          "lesson": "### Una división puede engañar\n\nCon otra semilla, la nota cambia. La **validación cruzada** divide el entrenamiento en 5 partes, y cada una hace de prueba una vez:\n\n```python\nfrom sklearn.model_selection import cross_val_score\n\nnotas = cross_val_score(modelo, X_ent, y_ent, cv=5)\nnotas.mean(), notas.std()\n```\n\nMira también la desviación: 0,93 con ±0,05 y 0,94 con ±0,05 son, en la práctica, lo mismo.\n\n### Hiperparámetros\n\nLo que eliges **antes** de entrenar: cuántos vecinos, qué profundidad. En vez de adivinar, prueba:\n\n```python\nbusqueda = GridSearchCV(\n    make_pipeline(StandardScaler(), KNeighborsClassifier()),\n    {\"kneighborsclassifier__n_neighbors\": [1, 5, 15]},\n    cv=5)\nbusqueda.fit(X_ent, y_ent)\nbusqueda.best_params_\n```\n\nEl nombre es el del paso, dos guiones bajos y el ajuste. Después, `busqueda` ya es el mejor modelo, entrenado de nuevo con todo el entrenamiento.\n\n### Cuidado con la cuenta\n\nTres ajustes con 5 valores cada uno son 125 combinaciones; con `cv=5`, 625 entrenamientos. `RandomizedSearchCV` prueba solo algunas al azar y suele acercarse mucho.\n\n### Y al final\n\n```python\nbusqueda.score(X_pru, y_pru)\n```\n\n**Una** vez. Esa es la nota que se informa.\n\n> Se elige con validación cruzada y se informa con la prueba.",
+          "lesson": "### Una división puede engañar\n\nCon otra semilla, la nota cambia. La **validación cruzada** divide el entrenamiento en 5 partes, y cada una hace de prueba una vez:\n\n```python\nfrom sklearn.model_selection import cross_val_score\n\nnotas = cross_val_score(modelo, X_ent, y_ent, cv=5)\nnotas.mean(), notas.std()\n```\n\nMira también la desviación: 0,93 con ±0,05 y 0,94 con ±0,05 son, en la práctica, lo mismo.\n\n### Hiperparámetros\n\nLo que eliges **antes** de entrenar: cuántos vecinos, qué profundidad. En vez de adivinar, prueba:\n\n```python\nbusqueda = GridSearchCV(\n    make_pipeline(StandardScaler(), KNeighborsClassifier()),\n    {\"kneighborsclassifier__n_neighbors\": [1, 5, 15]},\n    cv=5)\nbusqueda.fit(X_ent, y_ent)\nbusqueda.best_params_\n```\n\nEl nombre es el del paso (`make_pipeline` lo nombra con su clase, en minúsculas), dos guiones bajos y el ajuste. Después, `busqueda` ya es el mejor modelo, entrenado de nuevo con todo el entrenamiento.\n\n### Cuidado con la cuenta\n\nTres ajustes con 5 valores cada uno son 125 combinaciones; con `cv=5`, 625 entrenamientos. `RandomizedSearchCV` prueba solo algunas al azar y suele acercarse mucho.\n\n### Y al final\n\n```python\nbusqueda.score(X_pru, y_pru)\n```\n\n**Una** vez. Esa es la nota que se informa.\n\n> Se elige con validación cruzada y se informa con la prueba.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -1236,13 +1562,96 @@
                 "buscar ajustes con validación cruzada",
                 "evaluar una vez con la prueba"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la línea que guarda en `notas` la validación cruzada de `modelo` en **10** partes, sobre `X_ent` e `y_ent`.",
+              "explain": "`cv` dice en cuántas partes se divide: con 10, cada parte hace de prueba una vez y salen 10 notas.",
+              "answers": [
+                "notas = cross_val_score(modelo, X_ent, y_ent, cv=10)",
+                "notas = cross_val_score(modelo, X=X_ent, y=y_ent, cv=10)",
+                "notas = cross_val_score(estimator=modelo, X=X_ent, y=y_ent, cv=10)"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Se cae con `ValueError: Invalid parameter 'decisiontreeclassifier_max_depth' for estimator Pipeline`. Los datos y el pipeline no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "Entre el nombre del paso y el del ajuste van **dos** guiones bajos: `decisiontreeclassifier__max_depth`. Con uno solo, el pipeline busca un paso con ese nombre largo, y no existe.",
+              "code": [
+                "from sklearn.datasets import load_iris",
+                "from sklearn.impute import SimpleImputer",
+                "from sklearn.model_selection import GridSearchCV, train_test_split",
+                "from sklearn.pipeline import make_pipeline",
+                "from sklearn.tree import DecisionTreeClassifier",
+                "X_ent, X_pru, y_ent, y_pru = train_test_split(*load_iris(return_X_y=True), random_state=0)",
+                "modelo = make_pipeline(SimpleImputer(), DecisionTreeClassifier())",
+                "ajustes = {\"decisiontreeclassifier_max_depth\": [2, 4]}",
+                "busqueda = GridSearchCV(modelo, ajustes, cv=5).fit(X_ent, y_ent)"
+              ],
+              "answer": 7,
+              "lineFeedback": {
+                "5": "Aparta la prueba.",
+                "6": "Rellena lo que falte y clasifica.",
+                "8": "Busca con el entrenamiento."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Se cae con `ValueError: Invalid parameter 'KNeighborsClassifier' for estimator Pipeline`. Se quiere probar el ajuste `weights` del clasificador con sus dos valores. Los datos y el pipeline no cambian. Arréglalo.",
+              "explain": "`make_pipeline` nombra cada paso con su clase en minúsculas: el paso se llama `kneighborsclassifier`, y el ajuste va después de dos guiones bajos.",
+              "code": [
+                "from sklearn.datasets import load_iris",
+                "from sklearn.model_selection import GridSearchCV, train_test_split",
+                "from sklearn.neighbors import KNeighborsClassifier",
+                "from sklearn.pipeline import make_pipeline",
+                "from sklearn.preprocessing import StandardScaler",
+                "X_ent, X_pru, y_ent, y_pru = train_test_split(*load_iris(return_X_y=True), random_state=0)",
+                "modelo = make_pipeline(StandardScaler(), KNeighborsClassifier())",
+                "ajustes = {\"KNeighborsClassifier__weights\": [\"uniform\", \"distance\"]}",
+                "busqueda = GridSearchCV(modelo, ajustes, cv=5).fit(X_ent, y_ent)"
+              ],
+              "answer": 7,
+              "answers": [
+                "ajustes = {\"kneighborsclassifier__weights\": [\"uniform\", \"distance\"]}",
+                "ajustes = {'kneighborsclassifier__weights': ['uniform', 'distance']}",
+                "ajustes = {\"kneighborsclassifier__weights\": [\"distance\", \"uniform\"]}",
+                "ajustes = {'kneighborsclassifier__weights': ['distance', 'uniform']}",
+                "ajustes = dict(kneighborsclassifier__weights=[\"uniform\", \"distance\"])",
+                "ajustes = dict(kneighborsclassifier__weights=['uniform', 'distance'])"
+              ],
+              "lineFeedback": {
+                "5": "Aparta la prueba.",
+                "6": "Escala y clasifica."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "`cross_val_score` dio `[0.80, 0.84, 0.86, 0.88, 0.92]`. ¿Cuál es el promedio?",
+              "explain": "Las cinco suman 4,30, y 4,30 / 5 = 0,86. La desviación dice cuánto se alejan de ese promedio.",
+              "answers": [
+                "0.86",
+                "0,86",
+                ".86"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena: buscar cuántos vecinos conviene y dar la nota final. El pipeline `modelo` y los datos divididos ya existen.",
+              "explain": "Los ajustes existen antes de la búsqueda, la búsqueda se entrena con el entrenamiento y la prueba aparece una sola vez, al final.",
+              "lines": [
+                "ajustes = {\"kneighborsclassifier__n_neighbors\": [3, 7]}",
+                "grid = GridSearchCV(modelo, ajustes, cv=4)",
+                "grid.fit(X_ent, y_ent)",
+                "print(grid.score(X_pru, y_pru))"
+              ]
             }
           ]
         },
         {
           "id": "usar-el-modelo",
           "title": "Entender y usar",
-          "lesson": "### Qué modelo probar\n\nPara tablas, un buen orden:\n\n1. **Regresión lineal o logística**: rápida y se entiende.\n2. **Bosque aleatorio** (`RandomForestClassifier`): muchos árboles que votan. Funciona bien casi sin ajustes.\n3. **Árboles potenciados** (`HistGradientBoostingClassifier`): suelen ser los mejores en tablas, y aceptan datos que faltan.\n\nLas redes neuronales brillan con imágenes, audio y texto. En tablas, rara vez ganan.\n\n### En qué se fija\n\n```python\nfrom sklearn.inspection import permutation_importance\n\nr = permutation_importance(modelo, X_pru, y_pru, random_state=0)\nr.importances_mean\n```\n\nDesordena una columna y mide cuánto empeora el modelo. Si no cambia, no la usaba. Que una columna **importe** no quiere decir que sea la **causa**.\n\n### Guardar\n\n```python\nimport joblib\njoblib.dump(modelo, \"modelo.joblib\")\nmodelo = joblib.load(\"modelo.joblib\")\n```\n\nGuarda el **pipeline entero**, y anota la versión de scikit-learn: un archivo de una versión puede fallar en otra. Y **nunca** abras uno de origen dudoso: al cargarlo puede ejecutar código.\n\n### Cuando ya está en uso\n\nEl mundo cambia: precios, costumbres, productos. Un modelo que no se vuelve a entrenar va fallando de a poco y sin aviso. Guarda lo que predijo y compáralo con lo que pasó.\n\n> Si decide sobre personas, revisa sus errores **por grupo**. Un promedio bueno puede esconder que falla siempre con los mismos.",
+          "lesson": "### Qué modelo probar\n\nPara tablas, un buen orden:\n\n1. **Regresión lineal o logística**: rápida y se entiende.\n2. **Bosque aleatorio** (`RandomForestClassifier`): muchos árboles que votan; `n_estimators` dice cuántos. Funciona bien casi sin ajustes.\n3. **Árboles potenciados** (`HistGradientBoostingClassifier`): suelen ser los mejores en tablas, y aceptan datos que faltan.\n\nLas redes neuronales brillan con imágenes, audio y texto. En tablas, rara vez ganan.\n\n### En qué se fija\n\n```python\nfrom sklearn.inspection import permutation_importance\n\nr = permutation_importance(modelo, X_pru, y_pru, random_state=0)\nr.importances_mean\n```\n\nDesordena una columna y mide cuánto empeora el modelo. Si no cambia, no la usaba. Que una columna **importe** no quiere decir que sea la **causa**.\n\n### Guardar\n\n```python\nimport joblib\njoblib.dump(modelo, \"modelo.joblib\")\nmodelo = joblib.load(\"modelo.joblib\")\n```\n\nGuarda el **pipeline entero**, y anota la versión de scikit-learn: un archivo de una versión puede fallar en otra. Y **nunca** abras uno de origen dudoso: al cargarlo puede ejecutar código.\n\n### Cuando ya está en uso\n\nEl mundo cambia: precios, costumbres, productos. Un modelo que no se vuelve a entrenar va fallando de a poco y sin aviso. Guarda lo que predijo y compáralo con lo que pasó.\n\n> Si decide sobre personas, revisa sus errores **por grupo**. Un promedio bueno puede esconder que falla siempre con los mismos.",
           "demo": {
             "kind": "terminal",
             "steps": [
@@ -1374,6 +1783,81 @@
                   "¿cómo lo llevo a otro programa?",
                   "joblib"
                 ]
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la línea que carga en `modelo` el archivo `casas.joblib`, que guardaste tú.",
+              "explain": "`joblib.load` devuelve el objeto tal como se guardó, listo para `predict`. Solo con archivos propios: cargar uno ajeno puede ejecutar código.",
+              "answers": [
+                "modelo = joblib.load(\"casas.joblib\")",
+                "modelo = joblib.load('casas.joblib')",
+                "modelo = joblib.load(filename=\"casas.joblib\")",
+                "modelo = joblib.load(filename='casas.joblib')"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la línea que crea `bosque`: un bosque aleatorio que clasifica, con 300 árboles.",
+              "explain": "`n_estimators` es la cantidad de árboles que votan. Más árboles dan un voto más estable, y tardan más.",
+              "answers": [
+                "bosque = RandomForestClassifier(n_estimators=300)",
+                "bosque = RandomForestClassifier(300)"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir el acierto de cada grupo, `A 1.0` y `B 0.0`, e imprime `0.5` en los dos. Los datos y el `for` no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "Dentro del `for`, `parte` trae solo las filas de ese grupo, pero la cuenta usa `d`, la tabla entera: da el acierto de todos, dos veces.",
+              "code": [
+                "import pandas as pd",
+                "from sklearn.metrics import accuracy_score",
+                "d = pd.DataFrame({\"grupo\": [\"A\", \"A\", \"B\", \"B\"], \"real\": [1, 0, 1, 1], \"pred\": [1, 0, 0, 0]})",
+                "for g, parte in d.groupby(\"grupo\"):",
+                "    print(g, accuracy_score(d[\"real\"], d[\"pred\"]))"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Dos filas de cada grupo.",
+                "3": "Una vuelta por grupo."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir la exhaustividad del grupo B, `B: 0.5`, e imprime `B: 1.0`. Los datos y el `print` no cambian. Arréglalo.",
+              "explain": "El filtro se quedaba con las filas de A, donde el modelo encontró todo. En B hay dos casos reales y encontró uno.",
+              "code": [
+                "import pandas as pd",
+                "from sklearn.metrics import recall_score",
+                "d = pd.DataFrame({\"grupo\": [\"A\", \"A\", \"B\", \"B\"], \"real\": [1, 1, 1, 1], \"pred\": [1, 1, 1, 0]})",
+                "b = d[d[\"grupo\"] == \"A\"]",
+                "print(\"B:\", recall_score(b[\"real\"], b[\"pred\"]))"
+              ],
+              "answer": 3,
+              "answers": [
+                "b = d[d[\"grupo\"] == \"B\"]",
+                "b = d[d['grupo'] == 'B']",
+                "b = d[d.grupo == \"B\"]",
+                "b = d[d.grupo == 'B']",
+                "b = d[d[\"grupo\"] != \"A\"]",
+                "b = d[d['grupo'] != 'A']",
+                "b = d.loc[d[\"grupo\"] == \"B\"]",
+                "b = d.loc[d['grupo'] == 'B']"
+              ],
+              "lineFeedback": {
+                "1": "Trae la métrica.",
+                "2": "Dos filas de cada grupo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Al desordenar la columna `metros`, la nota del modelo baja de 0,90 a 0,60. Al desordenar `color`, de 0,90 a 0,89. ¿Qué columna usa más el modelo?",
+              "explain": "Si desordenar una columna casi no cambia la nota, el modelo no se apoyaba en ella. Eso no dice que `metros` sea la causa del precio.",
+              "answers": [
+                "metros",
+                "`metros`"
               ]
             }
           ]
@@ -1582,6 +2066,30 @@
                   "falla de a poco"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la línea que crea `modelo`: un pipeline que escala las columnas y después usa una `LogisticRegression`.",
+              "explain": "Con el escalador dentro del pipeline, escalar y clasificar se entrenan juntos con una sola llamada a `fit`, y no queda una fuga a mano.",
+              "answers": [
+                "modelo = make_pipeline(StandardScaler(), LogisticRegression())"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir `[[0. 0.]]` para un barrio que no estaba en los datos de `fit`, y se cae con `ValueError: Found unknown categories ['Oriente'] in column 0 during transform`. Los barrios no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "Por omisión, un barrio nuevo es un error. Con `handle_unknown=\"ignore\"` al crear el codificador, queda como una fila de ceros.",
+              "code": [
+                "import pandas as pd",
+                "from sklearn.preprocessing import OneHotEncoder",
+                "cod = OneHotEncoder().fit(pd.DataFrame({\"barrio\": [\"Centro\", \"Norte\"]}))",
+                "print(cod.transform(pd.DataFrame({\"barrio\": [\"Oriente\"]})).toarray())"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Un barrio nuevo, como los que llegan en producción."
+              }
             }
           ]
         }
