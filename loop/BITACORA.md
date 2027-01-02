@@ -5742,3 +5742,26 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: iteracion. De turno, teach: variar el lugar de la correcta y emparejar los largos de las opciones.
 - Issues: Refs #538
 - PR: #552
+
+## Loop 358 · ISSUE · 2027-01-02
+- Qué: issue #517: el puzzle Registros, tipo 18 (160 puzzles). Se escribe un programa en un ensamblador tipo RISC-V (`li`, `add`, `sub`, `addi`, `lw`, `sw`, `beq`, `bne`, `blt`, `j` y etiquetas, más `in` y `out` del juguete) para un procesador de juguete, hasta convertir la entrada en la salida pedida. Ocho puzzles: cuatro que abre `arquitectura/ensamblador` y cuatro que abre `arquitectura/jefe-procesador`. Dos pares (instrucciones, y pasos en la entrada que más pide): 3 estrellas dentro de los dos. `machine.ts` es la máquina pura, con topes de pasos, salida, caracteres y líneas, y errores en español con su línea. La pantalla usa un `textarea` sin autocorrector; «Un paso» se anuncia en palabras y marca con `aria-current` la instrucción que sigue. La lección «Ensamblador e ISA» suma etiquetas, ciclos, `add`/`sub` y `li`; la del jefe, la condición al final del ciclo y el puntero que avanza de a 4.
+- Por qué: #517 (el mundo «El procesador» no abría ningún puzzle). Corrió en paralelo con par-1 (Loops 359 y 360, #538).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 406, frontend: tests: 8061`.
+  - `casos_registros.py` (referencia aparte en Python): 500 programas al azar, también rotos y con unicode hostil; `machine.test.ts` exige la misma salida, pasos, registros, memoria y el mismo problema en la misma línea, con los 16 códigos. Corrido otra vez, regenera su JSON byte por byte.
+  - Búsqueda por fuerza bruta: exhaustiva hasta 4 instrucciones en los cinco primeros, a un cambio de cada referencia (Python) y a dos cambios en El mayor, Multiplicar, Al revés y El máximo (`dos_cambios.mjs`, 17 a 62 millones de programas cada uno, `real 3m1s`). Queda: nada más corto, nada del mismo largo con menos pasos, 0 trampas en 300 entradas al azar. Mejoró dos referencias (El máximo de 8 a 6 instrucciones) y obligó a sumar entradas ocultas.
+  - `li` → `addi` desde `x0` (con números de 12 bits) y la sintaxis de etiquetas, comentarios y `lw x5, (x10)`, comprobados con `llvm-mc -triple=riscv32` 18.1.3.
+  - Puerta: `PUERTA VERDE · sello guardado`; otra vez con la revisión (`verificar: VERDE (231 s)`) y con `origin/dev` integrado (#551 y #552), `verificar: VERDE (224 s)`. e2e completa con candado sobre ese SHA: `214 passed (5.9m)`. `totales.py`: 51 202 795 9120 150 13544.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, con su propio intérprete: 289 000 corridas, 0 diferencias). Encontró:
+  - dos trampas a dos cambios de la referencia, que la búsqueda a uno no veía: en Multiplicar, un programa que termina después del par (0, b), porque ese par iba solo y al final; en Al revés, uno que se salta el `sw` si el valor es igual a su dirección. Sumé `[0, 3, 2, 5]` y `[9, 4, 0]`, la búsqueda a dos cambios y los dos programas como pruebas que tienen que fallar;
+  - README y DISEÑO decían más de lo comprobado: ahora dicen a dos cambios, y que tampoco está probado que el par de El mayor sea el mínimo;
+  - los enunciados no decían los topes (16 números en Al revés, 64 de salida): ya los dicen;
+  - un número con demasiados dígitos daba «no es un número entero»: ahora da el error de rango;
+  - el mensaje del tope de salida hablaba del programa como si quisiera algo: reescrito;
+  - el `role=status` no se volvía a leer con el mismo resultado: lleva la clave de lo apretado, con su prueba;
+  - Probar ahora dice que el par de pasos se cuenta en las entradas de «Enviar».
+- Modelos: contexto, puerta y cierre: comando; ISSUE: subagente par-2 (opus) · high, no al primer intento (la revisión); revisión: subagente (opus)
+- Skills: iteracion. De turno, idempotency-and-side-effects: con la pregunta «¿qué pasa si Enviar corre dos veces?», `onSolved` va una vez por vuelta y la sección se queda con las mejores estrellas, así que no hizo falta cambio.
+- Issues: Refs #517
+- PR: #553
+- Siguiente: una búsqueda exhaustiva de 5 instrucciones para El mayor (par 6), en JavaScript como `dos_cambios.mjs`, que diga si el par es el mínimo.

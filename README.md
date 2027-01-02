@@ -11,7 +11,7 @@ interacción humano-computador, y ética y profesión) jugando. Cada pista se di
 mundos; cada mundo, en niveles con una lección corta y sus ejercicios; y cada mundo termina con un **jefe** que
 mezcla todo lo del mundo. Hay XP, rangos, estrellas, vidas, combos, una racha diaria con protectores, una meta diaria,
 misiones del día, un desafío del mes, un modo legendario, logros, un reto del día, un repaso espaciado de lo que
-costó, práctica de tus teclas débiles en mecanografía, 152 puzzles que se abren al avanzar por las pistas (entre ellos, un bot que programas
+costó, práctica de tus teclas débiles en mecanografía, 160 puzzles que se abren al avanzar por las pistas (entre ellos, un bot que programas
 y una fábrica que armas con código, en el lenguaje que quieras), talleres para armar programas paso a paso con sus
 labs, una certificación por pista con examen y certificado verificable, temas, una mascota con accesorios para personalizarla,
 medallas por pista, monedas con una tienda, cuentas y un ranking semanal.
@@ -122,7 +122,7 @@ ciencias de la computación (19 pistas, 308 niveles y 3542 ejercicios).
   mejor marca en el dispositivo), mecanografía libre (con tus propios textos y con tus teclas débiles: las que más
   errores y lentitud te dan, con palabras para practicarlas, y con tu marca personal por tipo de texto), una zona de código donde JavaScript corre de verdad y
   una ronda de tres katas contra el reloj, en JavaScript o Python, también solo contra tu propia marca.
-- **Puzzles** (`#puzzles`): diecisiete juegos para usar lo aprendido de otra forma, con ocho a doce puzzles cada uno, de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
+- **Puzzles** (`#puzzles`): dieciocho juegos para usar lo aprendido de otra forma, con ocho a doce puzzles cada uno, de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
   regex** (llenar una cuadrícula para que cada fila y columna calce con su expresión regular), las **Tuberías de
   Bash** (encadenar `grep`, `sort`, `cut`, `uniq` y compañía hasta que la salida calce), las **Ramas de Git** (escribir `git switch`, `merge` o
   `rebase` hasta que el grafo de commits quede como el objetivo), la **Carrera contra el
@@ -190,7 +190,18 @@ ciencias de la computación (19 pistas, 308 niveles y 3542 ejercicios).
   que repasa la inanición y suma SRTF, plazos y dos núcleos. El motor se compara con una referencia
   escrita aparte en Python, en cientos de casos al azar, y una búsqueda por fuerza bruta recorre entero lo que se puede
   escribir en cada puzzle: solo resuelve lo que enseña, cada meta falla con alguna respuesta, y donde se pide la espera
-  promedio de un plan, el tope es la mejor posible. Sin entrada y salida ni colas multinivel. Cada
+  promedio de un plan, el tope es la mejor posible. Sin entrada y salida ni colas multinivel. En
+  **Registros** se programa un procesador de juguete en un ensamblador tipo RISC-V (`li`, `add`, `sub`, `addi`, `lw`,
+  `sw`, `beq`, `bne`, `blt`, `j` y etiquetas, más `in` y `out` para leer la entrada y escribir la salida), hasta que la
+  salida sea la pedida: copiar, sumar de a pares, quitar ceros, el mayor de cada par, contar hacia atrás, multiplicar
+  sumando, invertir con la memoria y el máximo de cada grupo. Probar corre el ejemplo, entero o de a un paso, con la
+  instrucción que sigue marcada y los registros y la memoria en tablas; Enviar corre también otras entradas y dice en
+  cuál falla. Dos pares, instrucciones y pasos: 3 estrellas dentro de los dos. Son ocho: cuatro que abre «Ensamblador e
+  ISA» de Arquitectura de computadores y cuatro que abre su jefe, «El procesador». La máquina se compara con una referencia escrita
+  aparte en Python, en 500 programas al azar, también rotos y con unicode raro; una búsqueda por fuerza bruta de los
+  programas de hasta 4 instrucciones (en los cinco primeros), de los que están a un cambio de cada referencia y, en los
+  cuatro de referencia más larga, a dos cambios, no encontró nada más corto, nada del mismo largo con menos pasos ni
+  trampas. Eso no prueba que los pares de El mayor (6), Multiplicar, Al revés y El máximo sean los mínimos posibles. Sin multiplicación, segmentación, cachés ni interrupciones. Cada
   puzzle **se abre en el camino**, al terminar un nivel que enseña lo que pide (las Transmisiones, además, desde su
   día): el mapa de la pista lo muestra como una parada, la lección y el resultado lo avisan, y lo cerrado dice con qué
   nivel se abre. Lo ya resuelto nunca se cierra. Tienen su propio progreso (resueltos, estrellas y abiertos), aparte del

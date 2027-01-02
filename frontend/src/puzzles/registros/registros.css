@@ -1,0 +1,193 @@
+/* Registros: el ejemplo, el editor del programa y la corrida (el programa con la instrucción que sigue, los registros
+   y la memoria). Solo usa tokens, que declara cada tema (themes/<id>.css). */
+
+.rg {
+  display: grid;
+  /* minmax(0, 1fr): una línea larga se parte dentro de su caja en vez de ensanchar la página. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.rg h3 {
+  margin: 0 0 8px;
+  font: 600 var(--text-lg) var(--font-display);
+}
+
+.rg h4 {
+  margin: 0 0 4px;
+  font: 600 var(--text-base) var(--font-display);
+}
+
+.rg .md p,
+.rg-run p {
+  margin: 0 0 8px;
+}
+
+/* La entrada y la salida: una etiqueta y sus números, que se parten entre comas si no caben. */
+.rg-io {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0 0 8px;
+}
+
+.rg-io dt {
+  font-weight: 600;
+}
+
+.rg-io dd {
+  margin: 0;
+}
+
+.rg-nums {
+  font: var(--text-base) var(--mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.rg-label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.rg-editor {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--text-base) / 1.5 var(--mono);
+  resize: vertical;
+}
+
+.rg-form p {
+  margin: 6px 0 0;
+}
+
+.rg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.rg .btn {
+  min-height: 44px;
+}
+
+.rg-problem {
+  margin: 8px 0 0;
+  color: var(--bad-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.rg-problem ul {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+
+.rg-last {
+  padding: 6px 8px;
+  border-left: 4px solid var(--accent-text);
+  background: var(--surface-2);
+  overflow-wrap: anywhere;
+}
+
+/* El programa y los registros, lado a lado si hay lugar; uno debajo del otro en un teléfono. */
+.rg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 12px;
+}
+
+.rg-listing {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font: var(--text-sm) / 1.6 var(--mono);
+}
+
+.rg-listing li {
+  display: flex;
+  gap: 8px;
+  padding: 2px 8px;
+  border-left: 4px solid transparent;
+  overflow-wrap: anywhere;
+}
+
+/* La que sigue: con borde, fondo y «← sigue» en texto, no solo con el color. */
+.rg-listing li.is-current {
+  border-left-color: var(--accent-text);
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+
+.rg-line {
+  flex: none;
+  min-width: 2ch;
+  color: var(--muted);
+  text-align: right;
+}
+
+.rg-mark {
+  color: var(--accent-text);
+}
+
+.rg-table {
+  width: 100%;
+  margin: 0 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--surface);
+  font: var(--text-sm) var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.rg-table caption {
+  padding: 4px 0;
+  font: 600 var(--text-base) var(--font-display);
+  text-align: left;
+}
+
+.rg-table th,
+.rg-table td {
+  padding: 4px 8px;
+  text-align: left;
+}
+
+.rg-table thead th {
+  border-bottom: 1px solid var(--border);
+}
+
+.rg-code {
+  overflow-x: auto;
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--code-bg);
+  font: var(--text-sm) / 1.5 var(--mono);
+}
+
+.rg-hint summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--accent-text);
+  font: 600 var(--text-sm) var(--font-display);
+}
+
+.rg-hint p {
+  margin: 4px 0 0;
+}
