@@ -277,7 +277,7 @@ function rebase(r: Repo, tokens: string[]): Done {
 const COMMANDS: Record<string, (r: Repo, tokens: string[]) => Done> = { commit, branch, switch: switchTo, checkout, merge, rebase };
 
 /** Los que existen en Git y aquí no, con qué hacer en su lugar. */
-const ELSEWHERE: Record<string, string> = {
+export const ELSEWHERE: Record<string, string> = {
   add: 'Aquí no hay archivos: cada `git commit` ya trae su cambio.',
   status: 'El grafo ya muestra dónde estás: HEAD.',
   log: 'El grafo de tu repositorio ya es el `git log --graph --all`.',

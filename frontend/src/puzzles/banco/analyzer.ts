@@ -16,7 +16,7 @@ interface Rule extends Comment {
   test: (code: string) => boolean;
 }
 
-const JS_RULES: Rule[] = [
+export const JS_RULES: readonly Rule[] = [
   {
     id: 'var',
     kind: 'sugerencia',
@@ -49,7 +49,7 @@ const JS_RULES: Rule[] = [
   },
 ];
 
-const PY_RULES: Rule[] = [
+export const PY_RULES: readonly Rule[] = [
   {
     id: 'range-len',
     kind: 'sugerencia',
