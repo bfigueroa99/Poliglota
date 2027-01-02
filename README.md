@@ -11,7 +11,7 @@ interacción humano-computador, y ética y profesión) jugando. Cada pista se di
 mundos; cada mundo, en niveles con una lección corta y sus ejercicios; y cada mundo termina con un **jefe** que
 mezcla todo lo del mundo. Hay XP, rangos, estrellas, vidas, combos, una racha diaria con protectores, una meta diaria,
 misiones del día, un desafío del mes, un modo legendario, logros, un reto del día, un repaso espaciado de lo que
-costó, práctica de tus teclas débiles en mecanografía, 110 puzzles que se abren al avanzar por las pistas (entre ellos, un bot que programas
+costó, práctica de tus teclas débiles en mecanografía, 118 puzzles que se abren al avanzar por las pistas (entre ellos, un bot que programas
 y una fábrica que armas con código, en el lenguaje que quieras), talleres para armar programas paso a paso con sus
 labs, una certificación por pista con examen y certificado verificable, temas, una mascota con accesorios para personalizarla,
 medallas por pista, monedas con una tienda, cuentas y un ranking semanal.
@@ -122,7 +122,7 @@ ciencias de la computación (19 pistas, 304 niveles y 3496 ejercicios).
   mejor marca en el dispositivo), mecanografía libre (con tus propios textos y con tus teclas débiles: las que más
   errores y lentitud te dan, con palabras para practicarlas, y con tu marca personal por tipo de texto), una zona de código donde JavaScript corre de verdad y
   una ronda de tres katas contra el reloj, en JavaScript o Python, también solo contra tu propia marca.
-- **Puzzles** (`#puzzles`): doce juegos para usar lo aprendido de otra forma, con ocho a doce puzzles cada uno, de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
+- **Puzzles** (`#puzzles`): trece juegos para usar lo aprendido de otra forma, con ocho a doce puzzles cada uno, de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
   regex** (llenar una cuadrícula para que cada fila y columna calce con su expresión regular), las **Tuberías de
   Bash** (encadenar `grep`, `sort`, `cut`, `uniq` y compañía hasta que la salida calce), las **Ramas de Git** (escribir `git switch`, `merge` o
   `rebase` hasta que el grafo de commits quede como el objetivo), la **Carrera contra el
@@ -152,7 +152,13 @@ ciencias de la computación (19 pistas, 304 niveles y 3496 ejercicios).
   multiplexor, un medio sumador y un sumador completo) queda como pieza para los siguientes, hasta un sumador de 2
   bits. Cada pieza es una tarjeta con una lista por entrada, que se usa con el teclado, y el diagrama va al lado;
   «Probar» corre la tabla de verdad entera, marca las filas que fallan y rechaza un ciclo, y el par es el mínimo de
-  piezas. La lección «Compuertas y álgebra booleana» de Arquitectura lleva a él. Cada
+  piezas. La lección «Compuertas y álgebra booleana» de Arquitectura lleva a él. **Maquetar** es acomodar las cajas
+  de una bodega en sus marcas escribiendo CSS: cinco puzzles de flexbox (`justify-content`, `align-items`,
+  `flex-direction`, `gap`, `order`, `flex-wrap` y `align-content`) que abre «Flexbox y Grid» de HTML y CSS, y tres de
+  grid (`grid-template-columns`, `grid-template-rows`, `grid-column` y `grid-row`) que abre su jefe. Un modelo propio
+  calcula dónde cae cada caja, igual que Chromium (la e2e lo compara en cientos de casos al azar); la bodega y una
+  tabla con la posición de cada caja cambian mientras se escribe, lo que no entiende el tablero se rechaza con un
+  mensaje, y el par es la solución más corta que se conoce, en declaraciones. Cada
   puzzle **se abre en el camino**, al terminar un nivel que enseña lo que pide (las Transmisiones, además, desde su
   día): el mapa de la pista lo muestra como una parada, la lección y el resultado lo avisan, y lo cerrado dice con qué
   nivel se abre. Lo ya resuelto nunca se cierra. Tienen su propio progreso (resueltos, estrellas y abiertos), aparte del

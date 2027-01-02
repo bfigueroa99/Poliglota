@@ -3,7 +3,7 @@
 // que axe deja sin decidir medido aparte (paginas/contraste.ts) y nada que se desborde a lo ancho. Las pantallas son
 // las de siempre más las que trajo dev: el inicio con las pistas por área, una trampa de las lecciones (desde el
 // repaso), y el Invernadero, la Fábrica, el Banco de pruebas y las Transmisiones, cada uno en su índice y jugado (los
-// programas corren en el worker de verdad, sin servidor).
+// programas corren en el worker de verdad, sin servidor), y Maquetar a medias, con su bodega y su tabla.
 
 import type { Page } from '@playwright/test';
 import type { Leaderboard } from '../../src/api';
@@ -11,6 +11,7 @@ import { SHOP_ITEMS } from '../../src/core/coins';
 import { KATAS } from '../../src/puzzles/banco/katas';
 import { FABRICA } from '../../src/puzzles/fabrica/puzzles';
 import { INVERNADERO } from '../../src/puzzles/invernadero/puzzles';
+import { MAQUETAR } from '../../src/puzzles/maquetar/puzzles';
 import { DAY_LIST } from '../../src/puzzles/transmisiones/list';
 import { nivel } from '../fixtures/contenido';
 import { expect, test } from '../fixtures/prueba';
@@ -172,6 +173,21 @@ const RUTAS: { nombre: string; abrir: (page: Page) => Promise<void> }[] = [
     abrir: async (page) => {
       const seccion = await abrirPuzzle(page, TRANSMISION);
       await seccion.entrada();
+    },
+  },
+  {
+    nombre: 'Maquetar con cajas fuera de su marca',
+    abrir: async (page) => {
+      // La bodega es un dibujo; la tabla dice lo mismo en texto, también en «Terminal».
+      const filas = MAQUETAR.find((p) => p.id === 'dos-filas')!;
+      await andarCamino(page);
+      await new App(page).abrir(`#puzzle-maquetar--${filas.id}`);
+      await expect(page.getByRole('heading', { level: 2, name: filas.title })).toBeVisible();
+      await page.getByRole('textbox', { name: 'Declaraciones de .bodega', exact: true }).fill('flex-wrap: wrap;\ngap: 40px;');
+      await page.getByRole('button', { name: 'Probar' }).click();
+      // Sin align-content, la segunda fila ya queda en sus marcas y la primera no.
+      await expect(page.getByRole('alert')).toHaveText('3 de 6 cajas en su marca. A la caja A le falta: 40 px más abajo.');
+      await expect(page.getByRole('table').getByRole('row').filter({ hasText: '✓ sí' })).toHaveCount(3);
     },
   },
   {
