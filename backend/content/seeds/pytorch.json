@@ -200,14 +200,16 @@
                 "torch.sum(ventas, axis=1)",
                 "ventas.sum(dim=-1)",
                 "ventas.sum(-1)",
+                "ventas.sum(axis=-1)",
                 "torch.sum(ventas, dim=-1)",
-                "torch.sum(ventas, -1)"
+                "torch.sum(ventas, -1)",
+                "torch.sum(ventas, axis=-1)"
               ],
               "caseSensitive": true
             },
             {
               "kind": "bug",
-              "prompt": "Tiene que imprimir `tensor(90.)` y después `tensor(30.)`, y se cae con `NotImplementedError: mean(): could not infer output dtype`. ¿Qué línea hay que cambiar?",
+              "prompt": "Tiene que imprimir `tensor(90.)` y después `tensor(30.)`, y se cae con `mean(): could not infer output dtype`. ¿Qué línea hay que cambiar?",
               "explain": "Sin decimales, el tensor es `int64`, y `mean` solo trabaja con decimales: el promedio de unos enteros puede no ser entero. `sum` sí acepta enteros, pero así imprime `tensor(90)`, sin el punto.",
               "code": [
                 "import torch",
@@ -232,21 +234,30 @@
                 "v.reshape(-1, 3)",
                 "v.reshape((2, -1))",
                 "v.reshape((-1, 3))",
+                "v.reshape([2, 3])",
+                "v.reshape([2, -1])",
+                "v.reshape([-1, 3])",
                 "v.view(2, 3)",
                 "v.view((2, 3))",
                 "v.view(2, -1)",
                 "v.view(-1, 3)",
                 "v.view((2, -1))",
                 "v.view((-1, 3))",
+                "v.view([2, 3])",
+                "v.view([2, -1])",
+                "v.view([-1, 3])",
                 "torch.reshape(v, (2, 3))",
                 "torch.reshape(v, (2, -1))",
-                "torch.reshape(v, (-1, 3))"
+                "torch.reshape(v, (-1, 3))",
+                "torch.reshape(v, [2, 3])",
+                "torch.reshape(v, [2, -1])",
+                "torch.reshape(v, [-1, 3])"
               ],
               "caseSensitive": true
             },
             {
               "kind": "fix",
-              "prompt": "Tiene que imprimir la desviación estándar, `tensor(2.)`, y se cae con `NotImplementedError: std and var only support floating point and complex dtypes`. El `print` no cambia. Arréglalo.",
+              "prompt": "Tiene que imprimir la desviación estándar, `tensor(2.)`, y se cae con `std and var only support floating point and complex dtypes`. El `print` no cambia. Arréglalo.",
               "explain": "Con un decimal en cualquiera de los números, el tensor pasa a `float32` y `std` ya tiene con qué trabajar. También sirve `.float()` al final.",
               "code": [
                 "import torch",
@@ -285,7 +296,9 @@
                 "datos = torch.tensor([2, 4, 6], dtype=torch.float32)",
                 "datos = torch.tensor([2, 4, 6], dtype=torch.float)",
                 "datos = torch.tensor([2, 4, 6]).to(torch.float32)",
-                "datos = torch.tensor([2, 4, 6]).to(torch.float)"
+                "datos = torch.tensor([2, 4, 6]).to(torch.float)",
+                "datos = torch.tensor([2, 4, 6]).to(dtype=torch.float32)",
+                "datos = torch.tensor([2, 4, 6]).to(dtype=torch.float)"
               ],
               "lineFeedback": {
                 "0": "Importa PyTorch."
@@ -1047,9 +1060,14 @@
                 "X = torch.linspace(0, 3, 30).unsqueeze(dim=-1)",
                 "X = torch.linspace(0, 3, 30).reshape(-1, 1)",
                 "X = torch.linspace(0, 3, 30).reshape(30, 1)",
+                "X = torch.linspace(0, 3, 30).reshape(30, -1)",
+                "X = torch.linspace(0, 3, 30).reshape((-1, 1))",
+                "X = torch.linspace(0, 3, 30).reshape((30, 1))",
                 "X = torch.linspace(0, 3, 30).view(-1, 1)",
                 "X = torch.linspace(0, 3, 30).view(30, 1)",
-                "X = torch.linspace(0, 3, 30)[:, None]"
+                "X = torch.linspace(0, 3, 30).view(30, -1)",
+                "X = torch.linspace(0, 3, 30)[:, None]",
+                "X = torch.linspace(0, 3, 30)[..., None]"
               ],
               "lineFeedback": {
                 "3": "Espera una característica por ejemplo."
@@ -1353,6 +1371,8 @@
                 "elegidas = puntajes.argmax(1)",
                 "elegidas = puntajes.argmax(dim=-1)",
                 "elegidas = puntajes.argmax(-1)",
+                "elegidas = puntajes.argmax(axis=1)",
+                "elegidas = puntajes.argmax(axis=-1)",
                 "elegidas = torch.argmax(puntajes, dim=1)",
                 "elegidas = torch.argmax(puntajes, 1)",
                 "elegidas = torch.argmax(puntajes, dim=-1)",
@@ -1368,9 +1388,21 @@
               "explain": "`nn.Sequential` pasa el dato por cada pieza en el orden escrito. Los 8 que entrega la primera son los que recibe la última.",
               "answers": [
                 "nn.Sequential(nn.Linear(2, 8), nn.ReLU(), nn.Linear(8, 1))",
+                "nn.Sequential(nn.Linear(2, 8), nn.ReLU(), nn.Linear(in_features=8, out_features=1))",
+                "nn.Sequential(nn.Linear(in_features=2, out_features=8), nn.ReLU(), nn.Linear(8, 1))",
+                "nn.Sequential(nn.Linear(in_features=2, out_features=8), nn.ReLU(), nn.Linear(in_features=8, out_features=1))",
                 "nn.Sequential(nn.Linear(2, 8), nn.ReLU(), nn.Linear(8, 1),)",
+                "nn.Sequential(nn.Linear(2, 8), nn.ReLU(), nn.Linear(in_features=8, out_features=1),)",
+                "nn.Sequential(nn.Linear(in_features=2, out_features=8), nn.ReLU(), nn.Linear(8, 1),)",
+                "nn.Sequential(nn.Linear(in_features=2, out_features=8), nn.ReLU(), nn.Linear(in_features=8, out_features=1),)",
                 "torch.nn.Sequential(torch.nn.Linear(2, 8), torch.nn.ReLU(), torch.nn.Linear(8, 1))",
-                "torch.nn.Sequential(torch.nn.Linear(2, 8), torch.nn.ReLU(), torch.nn.Linear(8, 1),)"
+                "torch.nn.Sequential(torch.nn.Linear(2, 8), torch.nn.ReLU(), torch.nn.Linear(in_features=8, out_features=1))",
+                "torch.nn.Sequential(torch.nn.Linear(in_features=2, out_features=8), torch.nn.ReLU(), torch.nn.Linear(8, 1))",
+                "torch.nn.Sequential(torch.nn.Linear(in_features=2, out_features=8), torch.nn.ReLU(), torch.nn.Linear(in_features=8, out_features=1))",
+                "torch.nn.Sequential(torch.nn.Linear(2, 8), torch.nn.ReLU(), torch.nn.Linear(8, 1),)",
+                "torch.nn.Sequential(torch.nn.Linear(2, 8), torch.nn.ReLU(), torch.nn.Linear(in_features=8, out_features=1),)",
+                "torch.nn.Sequential(torch.nn.Linear(in_features=2, out_features=8), torch.nn.ReLU(), torch.nn.Linear(8, 1),)",
+                "torch.nn.Sequential(torch.nn.Linear(in_features=2, out_features=8), torch.nn.ReLU(), torch.nn.Linear(in_features=8, out_features=1),)"
               ],
               "caseSensitive": true
             },
@@ -1572,7 +1604,11 @@
                 "cargador = DataLoader(dataset=TensorDataset(X, y), batch_size=20)",
                 "cargador = DataLoader(dataset=TensorDataset(X, y), batch_size=20, shuffle=True)",
                 "cargador = DataLoader(dataset=TensorDataset(X, y), batch_size=20, shuffle=False)",
-                "cargador = DataLoader(TensorDataset(X, y), 20)"
+                "cargador = DataLoader(TensorDataset(X, y), 20)",
+                "cargador = DataLoader(TensorDataset(X, y), 20, shuffle=False)",
+                "cargador = DataLoader(TensorDataset(X, y), 20, shuffle=True)",
+                "cargador = DataLoader(TensorDataset(X, y), shuffle=False, batch_size=20)",
+                "cargador = DataLoader(TensorDataset(X, y), shuffle=True, batch_size=20)"
               ],
               "lineFeedback": {
                 "2": "60 ejemplos de 5 características."
@@ -1580,7 +1616,7 @@
             },
             {
               "kind": "bug",
-              "prompt": "Tiene que imprimir la proporción de aciertos, `tensor(0.7500)`, y se cae con `NotImplementedError: mean(): could not infer output dtype`, que termina en `Got: Bool`. ¿Qué línea hay que cambiar?",
+              "prompt": "Tiene que imprimir la proporción de aciertos, `tensor(0.7500)`, y se cae con `mean(): could not infer output dtype`, un mensaje que termina en `Got: Bool`. ¿Qué línea hay que cambiar?",
               "explain": "`==` da un tensor de verdaderos y falsos, y `mean` no promedia eso. Pasado a decimales, cada acierto vale 1 y cada error 0, y el promedio es la proporción.",
               "code": [
                 "import torch",
@@ -1800,20 +1836,20 @@
             },
             {
               "kind": "bug",
-              "prompt": "Se quería congelar la red y cambiarle la última capa. El `print` cuenta los pesos que van a aprender: tiene que dar `15`, los de la capa nueva, y da `51`. La red y el `print` no cambian. ¿Qué línea hay que cambiar?",
-              "explain": "`==` compara y descarta el resultado: no cambia nada, y todos los pesos siguen aprendiendo. Para congelar hace falta asignar, con un solo `=`.",
+              "prompt": "Tiene que guardar los pesos de `modelo` y cargarlos en `otro`, y la última línea se cae con `Weights only load failed`. Sin `weights_only=False`, ¿qué línea hay que cambiar?",
+              "explain": "`torch.save(modelo, ...)` guarda el objeto entero, y `torch.load`, por omisión, acepta solo pesos: no arma la capa. Si se guardan solo los pesos, el archivo lleva un diccionario de tensores, y ese sí se carga.",
               "code": [
+                "import torch",
                 "from torch import nn",
-                "red = nn.Sequential(nn.Linear(8, 4), nn.ReLU(), nn.Linear(4, 2))",
-                "for p in red.parameters():",
-                "    p.requires_grad == False",
-                "red[2] = nn.Linear(4, 3)",
-                "print(sum(p.numel() for p in red.parameters() if p.requires_grad))"
+                "modelo = nn.Linear(4, 3)",
+                "torch.save(modelo, \"red.pt\")",
+                "otro = nn.Linear(4, 3)",
+                "otro.load_state_dict(torch.load(\"red.pt\"))"
               ],
               "answer": 3,
               "lineFeedback": {
-                "2": "Recorre todos los pesos de la red.",
-                "4": "La capa nueva, con 3 clases: sus 15 pesos son los que tienen que aprender."
+                "2": "La capa cuyos pesos se quieren guardar.",
+                "4": "La misma clase, para recibir los pesos."
               }
             },
             {
@@ -1852,12 +1888,18 @@
                 "red[2] = nn.Linear(red[2].in_features, 3)",
                 "red[2] = nn.Linear(in_features=red[2].in_features, out_features=3)",
                 "red[2] = nn.Linear(red[2].in_features, out_features=3)",
+                "red[2] = nn.Linear(red[-1].in_features, 3)",
+                "red[2] = nn.Linear(in_features=red[-1].in_features, out_features=3)",
+                "red[2] = nn.Linear(red[-1].in_features, out_features=3)",
                 "red[2] = nn.Linear(red[0].out_features, 3)",
                 "red[2] = nn.Linear(in_features=red[0].out_features, out_features=3)",
                 "red[2] = nn.Linear(red[0].out_features, out_features=3)",
                 "red[-1] = nn.Linear(5, 3)",
                 "red[-1] = nn.Linear(in_features=5, out_features=3)",
                 "red[-1] = nn.Linear(5, out_features=3)",
+                "red[-1] = nn.Linear(red[2].in_features, 3)",
+                "red[-1] = nn.Linear(in_features=red[2].in_features, out_features=3)",
+                "red[-1] = nn.Linear(red[2].in_features, out_features=3)",
                 "red[-1] = nn.Linear(red[-1].in_features, 3)",
                 "red[-1] = nn.Linear(in_features=red[-1].in_features, out_features=3)",
                 "red[-1] = nn.Linear(red[-1].in_features, out_features=3)",
@@ -2168,13 +2210,37 @@
                 "prob = red(flor).unsqueeze(0).softmax(dim=-1)",
                 "prob = red(flor).unsqueeze(0).softmax(-1)",
                 "prob = torch.softmax(red(flor.unsqueeze(0)), dim=1)",
+                "prob = torch.softmax(red(flor.unsqueeze(0)), 1)",
+                "prob = torch.softmax(red(flor.unsqueeze(0)), dim=-1)",
+                "prob = torch.softmax(red(flor.unsqueeze(0)), -1)",
                 "prob = torch.softmax(red(flor.unsqueeze(dim=0)), dim=1)",
+                "prob = torch.softmax(red(flor.unsqueeze(dim=0)), 1)",
+                "prob = torch.softmax(red(flor.unsqueeze(dim=0)), dim=-1)",
+                "prob = torch.softmax(red(flor.unsqueeze(dim=0)), -1)",
                 "prob = torch.softmax(red(flor[None]), dim=1)",
+                "prob = torch.softmax(red(flor[None]), 1)",
+                "prob = torch.softmax(red(flor[None]), dim=-1)",
+                "prob = torch.softmax(red(flor[None]), -1)",
                 "prob = torch.softmax(red(flor.reshape(1, -1)), dim=1)",
+                "prob = torch.softmax(red(flor.reshape(1, -1)), 1)",
+                "prob = torch.softmax(red(flor.reshape(1, -1)), dim=-1)",
+                "prob = torch.softmax(red(flor.reshape(1, -1)), -1)",
                 "prob = torch.softmax(red(flor.reshape(1, 4)), dim=1)",
+                "prob = torch.softmax(red(flor.reshape(1, 4)), 1)",
+                "prob = torch.softmax(red(flor.reshape(1, 4)), dim=-1)",
+                "prob = torch.softmax(red(flor.reshape(1, 4)), -1)",
                 "prob = torch.softmax(red(flor.view(1, -1)), dim=1)",
+                "prob = torch.softmax(red(flor.view(1, -1)), 1)",
+                "prob = torch.softmax(red(flor.view(1, -1)), dim=-1)",
+                "prob = torch.softmax(red(flor.view(1, -1)), -1)",
                 "prob = torch.softmax(red(flor.view(1, 4)), dim=1)",
-                "prob = torch.softmax(red(flor).unsqueeze(0), dim=1)"
+                "prob = torch.softmax(red(flor.view(1, 4)), 1)",
+                "prob = torch.softmax(red(flor.view(1, 4)), dim=-1)",
+                "prob = torch.softmax(red(flor.view(1, 4)), -1)",
+                "prob = torch.softmax(red(flor).unsqueeze(0), dim=1)",
+                "prob = torch.softmax(red(flor).unsqueeze(0), 1)",
+                "prob = torch.softmax(red(flor).unsqueeze(0), dim=-1)",
+                "prob = torch.softmax(red(flor).unsqueeze(0), -1)"
               ],
               "lineFeedback": {
                 "2": "4 características, 8 en medio y 3 clases."
