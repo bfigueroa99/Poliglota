@@ -5397,3 +5397,23 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: iteracion, test-driven-development (el motor contra Linux), accessibility-review (axe, teclado, 44 px, 320 px, Terminal); de turno, click-path-audit: se recorrieron enviar, ↑/↓, Deshacer, Volver al comienzo y la pista, y ningún manejador deshace a otro.
 - Issues: Refs #498
 - PR: #516
+
+## Loop 344 · ISSUE · 2027-01-02
+- Qué: #500. La e2e del examen ya no adivina la pregunta por su texto: la busca por su clave.
+  - `Player.tsx`: la sección de la pregunta lleva `data-ejercicio`, la clave del ejercicio (`exerciseKey`, la del repaso). Sale del contenido público y no revela la respuesta.
+  - `examen.e2e.ts` arma el mapa clave → ejercicio desde la semilla de C y responde el de la clave. Espera a que la clave cambie antes de leer la siguiente, para no leer la pregunta que se va. Ya no usa `trozoDeConsigna`, `plano` ni las cuatro reglas de desempate.
+  - `Certification.test.tsx`: la clave va en la sección de la consigna, no cambia con la corrección y sí con la pregunta. En el examen de la app es la de un ejercicio de C cuya consigna es la que se ve. Las dos pasan axe.
+  - `content.test.ts`: ninguna clave se repite en las semillas.
+  - Se quita `frontend/x2.jsonl`, olvidado desde d021d37d8: nada lo nombra.
+  - `e2e/paginas/Nivel.ts` no cambia: `responder(ej)` recibe el ejercicio, no lo adivina.
+- Por qué: el parte daba ISSUE y #500 era el sugerido de la tanda. Corrida en paralelo (par-1), junto con el Loop 343 (Permisos).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 405, frontend: tests: 7567`.
+  - Las dos pruebas de pantalla fallan sin el atributo («expected null to be 'c/printf-y-tipos/00000001'», «la clave null no es de ningún ejercicio de C»). La de unicidad falla con el primer ejercicio de `c/printf-y-tipos` duplicado: «c/printf-y-tipos #14 = c/printf-y-tipos #1».
+  - Chromium con `flock`, `examen.e2e.ts`: una pasada y dos `--repeat-each=10`, «10 passed (1.8m)» y «10 passed (1.9m)» (la e2e de Django aguanta 10). Sobre el SHA integrado con #516: «1 passed».
+  - Puerta: `verificar: VERDE (286 s)` antes de la revisión y, con la revisión y `origin/dev` (#516) integrado, `verificar: VERDE (169 s)`, `PUERTA VERDE · sello guardado`.
+- Rinde: evidencia
+- Revisión: subagente, sin nada que arreglar: la clave no filtra nada y no vio carreras. Dos menores, hechos: axe en la prueba del examen en la app y la prueba de claves únicas (sin ella, un ejercicio repetido colgaría la e2e). De paso, `frontend/x2.jsonl`.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento sí; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development (las pruebas de pantalla vistas fallar); de turno, accessibility-engineering: el atributo no entra al árbol accesible y la prueba nueva pasa axe. Saltada query-discipline: no hay consultas.
+- Issues: Refs #500
+- PR: #527
