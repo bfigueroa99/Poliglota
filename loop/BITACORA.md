@@ -5417,3 +5417,34 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: iteracion, test-driven-development (las pruebas de pantalla vistas fallar); de turno, accessibility-engineering: el atributo no entra al árbol accesible y la prueba nueva pasa axe. Saltada query-discipline: no hay consultas.
 - Issues: Refs #500
 - PR: #527
+
+## Loop 345 · ISSUE · 2027-01-02
+- Qué: #495. Agregué al final de `kotlin.json` el cuarto mundo de Kotlin, «Mapas, conjuntos y funciones de alcance» (`mapas-conjuntos-y-alcance`).
+  - Tiene tres niveles de 12 ejercicios, cada uno con su trampa y con un `fix` después de un `bug` de la misma idea: `mapas` (la trampa es contar con `?: 0`), `conjuntos` (comparar como `Set`) y `funciones-de-alcance` (`apply` devuelve el objeto). El jefe tiene 9.
+  - El mundo lleva un solo `match`: más de uno por mundo está en «Lo que queda abierto».
+  - Kotlin está en `publicado.json`, así que el mundo lleva `since` sin fecha: `null` en `WORLD_SINCE` de `certification.ts` y en el fixture, y `None` en `certification.py`. También cambié la lista de `certification.test.ts`.
+  - `gates.ts` no cambia: Kotlin ya tiene un nivel en `COLLECTIONS`.
+  - README: 199 mundos, 783 niveles, 8967 ejercicios y 118 trampas, recontado con `totales.py` después de integrar #527. `docs/DISEÑO.md`: Kotlin tiene cuatro mundos y lo abierto son las corrutinas y `Flow`.
+- Por qué: el parte daba ISSUE con #495, el «Siguiente» del Loop 340. #500 lo tenía la otra corrida (loop/344, par-1). Corrida en paralelo (par-2).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 405, frontend: tests: 7591`.
+  - kotlinc 2.1.0, instalado de nuevo desde GitHub releases en `scratchpad/kt2/`, con `verif.py`: `kotlinc: 143 comprobaciones, 0 fallas`. Corrí cada fragmento, cada respuesta de input y de fix metida en su hueco o en su línea, el original de cada fix, cada opción de las trampas, los `order`, el `match`, el código de las lecciones (contra sus comentarios) y las 4 animaciones (contra sus `out`).
+  - En cada bug, todos los errores caen en la línea de la respuesta: `no 'set' operator method providing array access`, `actual 'kotlin.Int?'`, `no 'get' operator method`, `unresolved reference 'length'`, `actual 'Caja'`, `only safe (?.) … calls are allowed on a nullable receiver` y `List<String>?`.
+  - El arnés del revisor (`kh.py`, con sus casos `t1.py` y `t2.py`), repetido después de los arreglos: todo da lo esperado. Lo único distinto son diferencias de forma de su arnés: las `outputs` de las trampas con su porqué, el bug lógico que corre y el `order` sin su clase.
+  - `leak.py` buscó cada respuesta y su lado derecho en la lección, en la animación y en los otros ejercicios. Encontró una (`mutableMapOf("pan" to 900)` en el `order`, cambiado) y después ninguna.
+  - `npx vitest run` de content, certification, budget, search, Markdown.content, unlocks y demo: 271 pasan. `manage.py test progress content`: OK.
+  - Puerta: `verificar: VERDE (199 s)` y, después de la revisión y con `origin/dev` integrado (#527), `verificar: VERDE (240 s)`, `PUERTA VERDE · sello guardado`. Sin e2e: no cambia ninguna pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), con su propio arnés de kotlinc. Pasaron la estructura, el `since`, los totales, la semántica y las trampas. Encontró:
+  - en el input de mapas, `mutableMapOf` con las dos claves, `toMutableMap()` y `Pair` con tipos daban la salida y no se aceptaban (ahora la consigna fija el mapa inicial y se aceptan las dos últimas);
+  - la lección de conjuntos decía que `-` entre listas da un `Set`, y da una `List`;
+  - faltaban formas en los fix de alcance (nombres del parámetro, `let(String::length)`, `count()`), en el del jefe (`getOrElse`, `?.count()`, que ahora pide usar `porNota` sin cambiar el `groupBy`, lo que cierra el arreglo por otra línea) y en el de conjuntos (`filter` con `contains`);
+  - «el resultado de la última asignación» (es `Unit`: la asignación no es expresión);
+  - dos fix con `lineFeedback` en todas las líneas sanas;
+  - `?: 0` en cuatro ejercicios de mapas (el bug de solo lectura pasa a `in`);
+  - `keys`, `values` e `in` sin enseñar (ahora están en la lección);
+  - `getOrPut` sin acotar en el jefe.
+  Todo arreglado y vuelto a correr en kotlinc.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, no al primer intento (la revisión); revisión: subagente (opus) · high
+- Skills: iteracion. De turno, error-handling: miré el diff con «no tragar errores»; cada respaldo (`?: 0`, `getOrDefault`) está donde la clave que falta es un dato válido, y el `!!` del jefe se descarta con su motivo. Saltada: tech-debt (reserva; el cambio es contenido nuevo).
+- Issues: Refs #495
+- PR: #529
