@@ -77,7 +77,7 @@ export function Inline({ text }: { text: string }): ReactNode {
   while ((m = re.exec(text)) !== null) {
     if (m.index > last) out.push(text.slice(last, m.index));
     if (m[1] !== undefined) {
-      const code = <code key={k++} className="inline-code">{m[1]}</code>;
+      const code = <code key={k++} className="inline-code">{joinDashes(m[1])}</code>;
       if (m[1].length <= 16) short.add(code);
       out.push(code);
     } else if (m[2] !== undefined) out.push(<strong key={k++}><Inline text={m[2]} /></strong>);
@@ -91,6 +91,28 @@ export function Inline({ text }: { text: string }): ReactNode {
   }
   if (last < text.length) out.push(text.slice(last));
   return <>{glued(out, short).map((n, i) => <Fragment key={i}>{n}</Fragment>)}</>;
+}
+
+/**
+ * Issue #536: el navegador puede cortar el renglón justo después de un guion (la regla de Unicode para `-`), y en el
+ * código eso se lee como otra cosa: `find ~/fotos -iname` quedaba con `find ~/fotos -` al final de un renglón. Cada
+ * guion (o `--`) va con la letra que lo sigue en un tramo que no se corta (`.code-join`), y así el código se corta en
+ * sus espacios o, si un tramo sin espacios no cabe en el renglón, en cualquier otra letra, como antes. Solo se agregan
+ * elementos: el texto, y lo que se copia, es el mismo (un guion que no corta, U+2011, ya no sería `-` en la terminal).
+ */
+export function joinDashes(code: string): ReactNode {
+  if (!code.includes('-')) return code;
+  const out: ReactNode[] = [];
+  const re = /-+\S/gu;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(code)) !== null) {
+    if (m.index > last) out.push(code.slice(last, m.index));
+    out.push(<span key={m.index} className="code-join">{m[0]}</span>);
+    last = m.index + m[0].length;
+  }
+  if (last < code.length) out.push(code.slice(last));
+  return out;
 }
 
 /**
