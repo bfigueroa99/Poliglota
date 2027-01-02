@@ -25,6 +25,8 @@ promueve a una prueba o a una guarda de `loop/loop.py`, y la entrada que lo hace
 
 L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms`, `findByRole` sin encontrar) con la máquina compartida por otros 12 loops (carga 25 a 31 en 4 CPU), y la repetición aislada también cae → bajar a `VERIFICAR_HILOS=1` (`loop/PROGRAMADOR.md`, «Carga») y repetir la base antes de tomar REPARAR: el conjunto de archivos rojos cambia de una corrida a otra · tres bases rojas (12, 15 y 3 archivos) y la cuarta verde con un rojo de carga (Loop 1, `loop/loop.py puerta --base`)
 
+L-2 · visto 1 · un `fix` o `input` de SQL cuya línea no es la última acepta la respuesta sin `;` → en psql esa sentencia se pega a la línea siguiente y da `syntax error` (como el `;` de CSS antes de `}`): en las nuevas se acepta sin `;` solo si la línea es la última, y si no, la ayuda dice que termina en `;`. Los viejos que la aceptan (explain-e-indices #11, roles-y-respaldos #11, jefe-produccion #5) se dejaron como están · Loop 361, `verify_l1.py` en psql 16.16
+
 ## Iteraciones
 
 ## Loop 1 · CONTENIDO · 2026-12-07
@@ -5765,3 +5767,24 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #517
 - PR: #553
 - Siguiente: una búsqueda exhaustiva de 5 instrucciones para El mayor (par 6), en JavaScript como `dos_cambios.mjs`, que diga si el par es el mínimo.
+
+## Loop 361 · ISSUE · 2027-01-02
+- Qué: #539. PostgreSQL tiene un tercer mundo, `transacciones-y-concurrencia` («Transacciones y concurrencia»), con 3 niveles y su jefe: 47 ejercicios y 3 trampas. `transacciones` (12: begin/commit/rollback, autocommit, la transacción abortada y su `commit` que responde `ROLLBACK`, savepoint y `rollback to`, `UPDATE 0`, el DDL que se deshace y el `identity` que no vuelve atrás; trampa en la esclusa). `aislamiento` (13: read committed por omisión, la foto de repeatable read que se toma en la primera consulta, `could not serialize access`, write skew contra serializable, repetir la transacción entera, la actualización perdida y `set transaction` tarde; trampa en el reactor: subir el nivel sin reintentar pierde una carga). `bloqueos-y-vacuum` (12: for update, skip locked, nowait, deadlock y el orden de los bloqueos, MVCC, «dead but not yet removable», vacuum dentro de un begin, vacuum full; trampa en la compactadora: soltar el bloqueo con el `commit` sin marcar el trabajo). Jefe de 10. `since` sin fecha en `certification.ts`, su test, `certification.py` y el fixture; README recontado.
+- Por qué: el parte daba ISSUE y #539 era el sugerido para esta corrida (par-1); #517 lo tenía par-2 (loop/358). Corrida en paralelo.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 406, frontend: tests: 8066`.
+  - PostgreSQL 16.16 propio (`initdb` en `/tmp/pg539.*`, puerto 5481). En psql: la lección, cada respuesta aceptada, el código con el error y cada opción de las trampas (`verify_l1.py`). Con psycopg y 2 a 4 sesiones de verdad (`exp*.py`, `verify_conc.py`): lectura no repetible, la foto de RR, `could not serialize access` en RR y serializable (también en el `commit`), write skew con la app que reintenta (con cada respuesta del fix queda uno de turno), read uncommitted igual a RC, el `update` que espera y relee (50), la actualización perdida (80), for update (B recibe 70), skip locked con 3 y 4 procesos, nowait, deadlock tras `deadlock_timeout` = 1s y el orden que lo evita, el bloqueo en autocommit, 10 000 versiones recogidas, la transacción abierta que las retiene (con vacuum full también), `VACUUM cannot run inside a transaction block`, vacuum full que frena un select y vacuum que no, y `FOR UPDATE is not allowed with aggregate functions`.
+  - Un script (`static.py`): ninguna correcta es la más larga, ni respuestas ni lados derechos copiados de la lección, match sin palabras repetidas, lineFeedback que no delata por descarte.
+  - Puerta: un ROJO de verdad (`backend: tests`, el orden de claves de los `set` del demo no era el de export_content), arreglado pasando la semilla por import/export; después `PUERTA VERDE · sello guardado` (283 s). Con la revisión y `origin/dev` integrado (#553): `verificar: VERDE (231 s)`, sello guardado. e2e completa con candado sobre `830acc383`: `214 passed (5.7m)`. Lecciones vistas a 320 y 390 px, sin scroll horizontal. `totales.py`: 51 203 799 9167 153 13635.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, con todas las respuestas corridas en PG 16.16). Encontró:
+  - el jefe estrenaba dos errores (vacuum dentro de un begin y for update con `count(*)`): ahora los enseña la lección de bloqueos-y-vacuum;
+  - el explain del match del jefe decía que «current transaction is aborted» se arregla repitiendo: ahora dice el segundo y el del deadlock;
+  - un feedback de aislamiento decía que ese `commit` confirmaría datos viejos, y responde `ROLLBACK`: corregido;
+  - «al tiro» (dos lugares), antropomorfismos («lo nota», «vigila», «no ve»), la salida de una opción de la trampa de la compactadora, una «: y» y el matiz de qué transacción abierta retiene versiones;
+  - las lecciones no enseñaban el `ROLLBACK` del `commit` abortado, el DDL transaccional, el `identity`, `set transaction` ni el orden contra el deadlock: ahora sí, y «Versiones» quedó como repaso de «Permisos y respaldos»;
+  - los tres fix que exigen `;` ahora lo dicen en su ayuda (la lección L-2).
+  Todo arreglado y vuelto a pasar por la puerta y la e2e.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: subagente par-1 (opus) · medium, no al primer intento (la revisión); revisión: subagente (opus) · high
+- Skills: iteracion. De turno, cazar-bugs: cada respuesta probada como un contrato contra el PostgreSQL de verdad, con varias sesiones para la concurrencia, y la clase «persistencia» (importar y exportar) encontró el orden de claves.
+- Issues: Refs #539
+- PR: #554

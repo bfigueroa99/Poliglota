@@ -38,6 +38,7 @@
     "kotlin/mapas-conjuntos-y-alcance": null,
     "linux/discos-y-tareas": null,
     "pandas/remodelar": null,
+    "postgresql/transacciones-y-concurrencia": null,
     "sql/consultas-de-verdad": "2026-12-29T00:00:00.000Z",
     "typescript/tipos-que-calculan": "2026-12-29T00:00:00.000Z"
   },
