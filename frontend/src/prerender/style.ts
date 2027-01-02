@@ -30,6 +30,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: 0.92em; backgr
 .list li { padding: 8px 0; }
 .inline { display: flex; flex-wrap: wrap; gap: 4px 18px; list-style: none; margin: 0; padding: 0; }
 .nowrap { white-space: nowrap; }
+.code-join { white-space: nowrap; }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #111225; --surface: #1b1d34; --border: #363958; --text: #f6f5ff; --muted: #babddd;

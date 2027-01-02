@@ -4,7 +4,7 @@
 // «Deshacer» quita el último.
 
 import { useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Inline, Markdown } from '../../ui/Markdown';
+import { Inline, joinDashes, Markdown } from '../../ui/Markdown';
 import { plural } from '../../ui/plural';
 import { rate } from '../tuberias/rules';
 import type { PuzzleProps } from '../types';
@@ -219,7 +219,7 @@ function Puzzle({ puzzle, onSolved }: PuzzleProps<PermisosDef>) {
           </div>
           <p className="muted small" id={`${ids}-help`}>
             Hay <code className="inline-code">chmod</code>, <code className="inline-code">chown</code> y <code className="inline-code">chgrp</code>, con{' '}
-            <code className="inline-code">-R</code> si hace falta. Eres root: no hace falta <code className="inline-code">sudo</code>. ↑ trae lo anterior.
+            <code className="inline-code">{joinDashes('-R')}</code> si hace falta. Eres root: no hace falta <code className="inline-code">sudo</code>. ↑ trae lo anterior.
           </p>
         </form>
         <div className="permisos-actions">

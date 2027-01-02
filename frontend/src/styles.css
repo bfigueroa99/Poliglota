@@ -2187,6 +2187,12 @@ a.games-chip:hover {
   border: 1px solid var(--border);
 }
 
+/* Un guion con la letra que lo sigue (ui/Markdown.tsx, joinDashes): el renglón no se corta entre los dos (issue #536).
+   Es un tramo de unas pocas letras, así que no desborda; no es `.nowrap`, que la letra grande vuelve a soltar. */
+.code-join {
+  white-space: nowrap;
+}
+
 /* El consejo es un aviso del sistema: un panel teñido del acento, con su rótulo (la marca de adelante la pone el
    tema). */
 .tip {
