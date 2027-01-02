@@ -125,13 +125,19 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 - **Carga por pista**: la app arranca con un índice liviano (ids, títulos y cuántos ejercicios hay) y baja cada
   pista al jugarla. El índice crece apenas con cada nivel (su id, su título y cuántos ejercicios tiene); los
   ejercicios y las lecciones no entran al JavaScript inicial. Ese paso lo bajó de unos 330 KB comprimidos a 115.
-  - *Presupuesto* (#544): lo que baja `index.html` antes de mostrar el inicio (su script y sus `modulepreload`) pesaba
-    365 KB con gzip el 2027-01-02, sin que nada avisara: el catálogo de los puzzles traía los datos completos de cada
-    tipo y todas las pantallas, con el editor Vim, iban en el paquete principal. Ahora el catálogo usa la lista liviana
-    de cada tipo (`puzzles/<tipo>/list.ts`) y todas las pantallas menos el inicio se bajan aparte
-    (`ui/lazyScreen.ts`), apenas el navegador queda libre después del primer dibujo: medido, 190 KB (66 de React, 124
-    del resto, y de eso unos 100 KB sin comprimir son el índice de las pistas). El build falla si pasa del
-    tope de 200 KB o si los datos de un puzzle vuelven al inicial (`pwa/initial.ts`). Subir el tope lo decide una persona.
+  - *Presupuesto* (#544): lo que se baja antes de mostrar el inicio (el script de `index.html` y todo lo que importa de
+    entrada, que Vite anuncia con `modulepreload`) pesaba 366 KB con gzip el 2027-01-02, sin que nada avisara: el
+    catálogo de los puzzles traía los datos completos de cada tipo y todas las pantallas, con el editor Vim, iban en el
+    paquete principal. Ahora el catálogo usa la lista liviana de cada tipo (`puzzles/<tipo>/list.ts`) y todas las
+    pantallas menos el inicio se bajan aparte (`ui/lazyScreen.ts`), apenas el navegador queda libre después del primer
+    dibujo; si una no pudo llegar (sin red), volver a ella la intenta de nuevo. Medido: 191 KB (66 de React y 125 del
+    resto; de eso, unos 100 KB sin comprimir son el índice de las pistas). Se mide con gzip de nivel 6, el de
+    `nginx.conf` (por omisión nginx usa el 1, y eran 221 KB). El build falla si pasa del tope de 200 KB o si los
+    datos de un puzzle vuelven al inicial (`pwa/initial.ts`). Subir el tope lo decide una persona.
+  - *El ritmo*: el índice de las pistas cuesta unos 30 bytes con gzip por nivel (con la parte de la descripción de su
+    mundo), y del 3 de diciembre al 2 de enero se sumaron 277 niveles (de 518 a 795): unos 8 KB al mes, así que el
+    margen de 9 KB alcanza para cerca de un mes. El paso siguiente para no tocar el tope
+    es bajar el índice aparte: que el inicio lleve solo lo que muestra de cada pista y el resto llegue con la pista.
 - **Repaso espaciado** (cajas de Leitner, 1-3-7-21-60 días): lo que costó vuelve al día siguiente y después cada vez más espaciado; sin esto, lo
   aprendido en un mundo no volvía nunca.
   Al acertar en la caja 5 sale del repaso, y queda anotado con el día (`learned`, 60 días): sin eso, fusionar con la

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { INITIAL_JS_BUDGET_KB, initialReport, initialScripts, isPuzzleData } from './initial';
+import { GZIP_LEVEL, INITIAL_JS_BUDGET_KB, initialFiles, initialReport, initialScripts, isPuzzleData } from './initial';
 
 const HTML = `<!doctype html><html><head>
 <script type="application/ld+json">{"@type":"WebSite"}</script>
@@ -31,13 +31,22 @@ describe('el JavaScript inicial', () => {
     expect(initialScripts(HTML)).toEqual(['assets/index-A1.js', 'assets/rolldown-runtime-B2.js', 'assets/react-C3.js']);
   });
 
+  it('suma también lo que esos archivos importan de entrada, aunque falte su modulepreload, sin los import dinámicos', () => {
+    const imports: Record<string, string[]> = {
+      'assets/index-A1.js': ['assets/react-C3.js', 'assets/comun-F6.js'],
+      'assets/comun-F6.js': ['assets/react-C3.js', 'assets/hondo-G7.js'],
+      'assets/hondo-G7.js': ['assets/comun-F6.js'],
+    };
+    expect(initialFiles(HTML, (f) => imports[f])).toEqual(['assets/index-A1.js', 'assets/react-C3.js', 'assets/comun-F6.js', 'assets/hondo-G7.js', 'assets/rolldown-runtime-B2.js']);
+  });
+
   it('suma lo comprimido de todos y no reclama si está bajo el tope', () => {
     const files = [
       { fileName: 'assets/index-A1.js', code: noise(20_000), moduleIds: ['/repo/frontend/src/App.tsx', '/repo/frontend/src/puzzles/catalog.ts', '/repo/frontend/src/puzzles/regex/list.ts'] },
       { fileName: 'assets/react-C3.js', code: noise(10_000), moduleIds: ['/repo/frontend/node_modules/react/index.js'] },
     ];
     const report = initialReport(files, 100);
-    expect(report.gzipBytes).toBe(files.reduce((sum, f) => sum + gzipSync(f.code, { level: 9 }).length, 0));
+    expect(report.gzipBytes).toBe(files.reduce((sum, f) => sum + gzipSync(f.code, { level: GZIP_LEVEL }).length, 0));
     expect(report.problems).toEqual([]);
   });
 
@@ -70,8 +79,11 @@ describe('el JavaScript inicial', () => {
     for (const bad of ['src/puzzles/banco/katas.ts', 'src/puzzles/laberinto/data.ts', 'src/puzzles/tuberias/puzzles.ts', 'src\\puzzles\\regex\\puzzles.ts']) expect(isPuzzleData(`/r/frontend/${bad}`), bad).toBe(true);
   });
 
-  it('docs/DISEÑO.md dice el mismo tope', () => {
+  it('docs/DISEÑO.md dice el mismo tope, y nginx.conf comprime con el nivel que se mide', () => {
     const design = readFileSync(join(process.cwd(), '..', 'docs', 'DISEÑO.md'), 'utf8');
-    expect(design).toContain(`tope de ${INITIAL_JS_BUDGET_KB} KB`);
+    expect(design).toMatch(new RegExp(`tope\\s+de\\s+${INITIAL_JS_BUDGET_KB}\\s+KB`));
+    // Y con el mismo nivel de gzip que nginx.conf, que es el que se mide.
+    const nginx = readFileSync(join(process.cwd(), 'nginx.conf'), 'utf8');
+    expect(/^\s*gzip_comp_level\s+(\d+);/m.exec(nginx)?.[1]).toBe(String(GZIP_LEVEL));
   });
 });

@@ -6,7 +6,7 @@
 // (lazy siempre espera una vuelta de la promesa). Aquí, si el módulo ya llegó, lazy recibe una promesa que se cumple en
 // el acto y la pantalla se dibuja sin Suspense: React mira si la promesa ya se cumplió justo después de llamar a `then`.
 
-import { lazy, type ComponentType } from 'react';
+import { createElement, lazy, type ComponentType } from 'react';
 import { loading } from '../pwa/loading';
 
 const PRELOADS: (() => Promise<unknown>)[] = [];
@@ -15,7 +15,7 @@ const PRELOADS: (() => Promise<unknown>)[] = [];
 export interface LazyModule<M> {
   /** El componente `name` del módulo, con React.lazy: se dibuja sin Suspense si el módulo ya llegó. */
   pick<K extends keyof M>(name: K): M[K];
-  /** Lo baja si no está. Un fallo (sin red) no queda guardado: la vez siguiente se intenta de nuevo. */
+  /** Lo baja si no está. Un fallo (sin red) no queda guardado: la vez siguiente se intenta de nuevo, también al dibujar. */
   preload(): Promise<M>;
 }
 
@@ -33,11 +33,23 @@ export function lazyModule<M>(load: () => Promise<M>): LazyModule<M> {
   PRELOADS.push(preload);
   const now = <T>(value: T) => ({ then: (resolve: (v: T) => void) => resolve(value) }) as unknown as Promise<T>;
   return {
-    pick: (name) =>
-      lazy(() => {
-        const as = (m: M) => ({ default: m[name] as unknown as ComponentType<unknown> });
-        return mod ? now(as(mod)) : preload().then(as);
-      }) as unknown as M[typeof name],
+    pick: (name) => {
+      // React.lazy guarda el rechazo para siempre: después de un fallo (sin red), la pantalla se quedaría en «No se
+      // pudo cargar» hasta recargar la página. Por eso un fallo cambia el lazy por uno nuevo, y volver a la pantalla
+      // (ui/LoadBoundary.tsx se limpia al cambiar de ruta) la intenta de nuevo.
+      const make = () =>
+        lazy(() => {
+          const as = (m: M) => ({ default: m[name] as unknown as ComponentType<object> });
+          if (mod) return now(as(mod));
+          return preload().then(as, (e: unknown) => {
+            current = make();
+            throw e;
+          });
+        });
+      let current = make();
+      const Screen = (props: object) => createElement(current, props);
+      return Screen as unknown as M[typeof name];
+    },
     preload,
   };
 }

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type MouseEvent } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import { coinBalance } from './core/coins';
 import { currentStreak, dailyXp, dayOf, playerLevel } from './core/game';
 import { codeArchiveDays, dayText } from './core/daily';
@@ -148,9 +148,7 @@ export function App() {
       {!playing && <TopBar active={route.name} here={hrefFor(route)} />}
       {!playing && <DeviceNotice device={device} />}
       {design === 'terminal' && <TerminalPrompt path={terminalPath(screenTitle(route, tracks))} command={playing ? './run' : 'ls -l'} />}
-      <LoadBoundary route={hrefFor(route)}>
-      <Suspense fallback={<LoadingSection text="Cargando…" />}>
-      <ScreenFocus route={route} />
+      <ScreenFrame route={route}>
       {route.name === 'home' && <Home />}
       {route.name === 'track' && <TrackMap trackId={route.trackId} />}
       {route.name === 'level' && <LevelPlayer trackId={route.trackId} levelId={route.levelId} />}
@@ -187,19 +185,32 @@ export function App() {
       {route.name === 'certificate' && <CertificateView trackId={route.trackId} />}
       {route.name === 'verify' && <VerifyCertificate code={route.code} />}
       {route.name === 'assignment' && <Assignment assignment={route.assignment} />}
-      </Suspense>
-      </LoadBoundary>
+      </ScreenFrame>
       {design === 'terminal' && !playing && <TerminalPrompt path={terminalPath(screenTitle(route, tracks))} />}
     </>
   );
 }
 
 /**
+ * El marco de la pantalla de cada ruta: lo que no se pudo bajar (LoadBoundary), el «Cargando…» mientras llega y el
+ * foco al cambiar de pantalla.
+ *
  * Al cambiar de pantalla, el foco va a su encabezado (ui/focus.ts), salvo en el inicio; si la ruta pide una sección
  * (`#perfil-estilo`, `#perfil-tienda`, la guía abierta en un nivel), al título de esa sección, con la sección arriba de
  * la pantalla. Va dentro del Suspense de las pantallas: si la pantalla todavía no llegó, el efecto corre cuando llega,
  * con su encabezado ya dibujado, y no sobre el «Cargando…».
  */
+export function ScreenFrame({ route, children }: { route: Route; children: ReactNode }) {
+  return (
+    <LoadBoundary route={hrefFor(route)}>
+      <Suspense fallback={<LoadingSection text="Cargando…" />}>
+        <ScreenFocus route={route} />
+        {children}
+      </Suspense>
+    </LoadBoundary>
+  );
+}
+
 function ScreenFocus({ route }: { route: Route }) {
   useEffect(() => {
     if (route.name === 'home') return;

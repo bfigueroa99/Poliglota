@@ -1,21 +1,40 @@
-// El presupuesto del JavaScript inicial (#544): lo que index.html hace bajar antes de mostrar el inicio (su script y
-// los `modulepreload`), comprimido con gzip. Creció de 115 KB a unos 365 sin que nada avisara, porque el catálogo de
-// los puzzles traía los datos completos de cada tipo y todas las pantallas iban en el paquete principal. El build falla
-// si se pasa del tope o si los datos de un puzzle vuelven al inicial. El tope y el número medido están en
-// docs/DISEÑO.md, «Carga por pista»: una prueba (initial.test.ts) exige que digan lo mismo.
+// El presupuesto del JavaScript inicial (#544): lo que el navegador baja antes de mostrar el inicio (el script de
+// index.html y todo lo que importa de entrada, que Vite anuncia con `modulepreload`), comprimido con gzip de nivel 6,
+// el de nginx.conf. Creció de 115 KB a unos 365 sin que nada avisara, porque el catálogo de los puzzles traía los datos
+// completos de cada tipo y todas las pantallas iban en el paquete principal. El build falla si se pasa del tope o si
+// los datos de un puzzle vuelven al inicial. docs/DISEÑO.md, «Carga por pista», dice el tope (initial.test.ts exige
+// que sea este) y lo medido el día del cambio, con el ritmo al que crece.
 
 import { gzipSync } from 'node:zlib';
 import type { Plugin } from 'vite';
 
-/** El tope, en KB (1024 bytes) comprimidos con gzip de nivel 9. Medido después de #544: 190 KB. */
+/** El tope, en KB (1024 bytes) comprimidos con gzip de nivel 6. Subirlo lo decide una persona. */
 export const INITIAL_JS_BUDGET_KB = 200;
 
-/** Los archivos que index.html baja al abrir: el script de entrada y los que anuncia con `modulepreload`, en orden. */
+/** El nivel de gzip de nginx.conf (`gzip_comp_level`): se mide lo que baja de verdad. */
+export const GZIP_LEVEL = 6;
+
+/** Los scripts que nombra index.html: el de entrada y los que anuncia con `modulepreload`, en orden. */
 export function initialScripts(html: string): string[] {
   const clean = (href: string) => href.replace(/^\.\//, '');
   const scripts = [...html.matchAll(/<script\b[^>]*\btype="module"[^>]*\bsrc="([^"]+)"/g)].map((m) => clean(m[1]));
   const preloads = [...html.matchAll(/<link\b[^>]*\brel="modulepreload"[^>]*\bhref="([^"]+)"/g)].map((m) => clean(m[1]));
   return [...new Set([...scripts, ...preloads])];
+}
+
+/**
+ * Lo que se baja al abrir: lo que nombra index.html y, por si falta algún `modulepreload`, todo lo que esos archivos
+ * importan de entrada (`imports` del build, sin los import dinámicos), hasta el fondo.
+ */
+export function initialFiles(html: string, imports: (file: string) => readonly string[] | undefined): string[] {
+  const seen = new Set<string>();
+  const visit = (file: string) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    for (const next of imports(file) ?? []) visit(next);
+  };
+  for (const file of initialScripts(html)) visit(file);
+  return [...seen];
 }
 
 /** Un módulo que no puede entrar al inicial: los datos y los componentes de cada tipo de puzzle, fuera de su list.ts. */
@@ -35,7 +54,7 @@ export interface InitialReport {
 }
 
 export function initialReport(files: readonly InitialFile[], budgetKb = INITIAL_JS_BUDGET_KB): InitialReport {
-  const sizes = files.map((f) => ({ name: f.fileName, gzip: gzipSync(f.code, { level: 9 }).length }));
+  const sizes = files.map((f) => ({ name: f.fileName, gzip: gzipSync(f.code, { level: GZIP_LEVEL }).length }));
   const gzipBytes = sizes.reduce((sum, s) => sum + s.gzip, 0);
   const problems: string[] = [];
   const kb = (bytes: number) => (bytes / 1024).toFixed(1);
@@ -48,7 +67,7 @@ export function initialReport(files: readonly InitialFile[], budgetKb = INITIAL_
   return { gzipBytes, problems };
 }
 
-/** Revisa el build: lo que baja index.html, contra el tope. */
+/** Revisa el build: lo que se baja al abrir, contra el tope. */
 export function initialBudget(budgetKb = INITIAL_JS_BUDGET_KB): Plugin {
   return {
     name: 'poliglota-initial-budget',
@@ -57,7 +76,10 @@ export function initialBudget(budgetKb = INITIAL_JS_BUDGET_KB): Plugin {
       const html = bundle['index.html'];
       // Sin index.html o sin scripts, no hay qué medir: eso es un error, no un presupuesto cumplido.
       if (!html || html.type !== 'asset') this.error('el build no trae index.html: no se puede medir el JavaScript inicial');
-      const names = initialScripts(String(html.source));
+      const names = initialFiles(String(html.source), (name) => {
+        const chunk = bundle[name];
+        return chunk?.type === 'chunk' ? chunk.imports : undefined;
+      });
       if (names.length === 0) this.error('index.html no baja ningún script: no se puede medir el JavaScript inicial');
       const files = names.map((name): InitialFile => {
         const chunk = bundle[name];

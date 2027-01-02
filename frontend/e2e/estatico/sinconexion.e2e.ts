@@ -190,6 +190,9 @@ test('una versión nueva llega aunque el worker de la vieja siga a cargo, y sin 
   await cortar(page, sitio);
   await page.reload();
   await expect(page.getByText(TEXTO_2)).toBeVisible();
+  // Y sin red se abre una pantalla que se baja aparte, de la versión nueva: su trozo nombra al principal nuevo.
+  await page.goto('/#perfil');
+  await expect(page.getByRole('heading', { level: 2, name: 'Avance por pista' })).toBeVisible();
 });
 
 test('en una app que quedó abierta, la versión nueva se avisa, no corta nada y sus partes viejas siguen cargando', async ({ page, sitio }) => {
