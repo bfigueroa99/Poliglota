@@ -262,7 +262,7 @@
             {
               "kind": "choice",
               "prompt": "Un producto te deja cambiar el modelo con un menú. Al cambiarlo, ¿qué cambia?",
-              "explain": "El modelo es la pieza que escribe. Los permisos, las ventanas y las herramientas son del producto, y siguen iguales.",
+              "explain": "El modelo es la pieza que escribe. Los permisos, las ventanas y las herramientas los pone el producto: cambiar de modelo no los suele tocar.",
               "options": [
                 "Cómo redacta las respuestas",
                 "Los permisos que le diste",
@@ -271,8 +271,8 @@
               ],
               "answer": 0,
               "feedback": {
-                "1": "Los permisos los pone el producto, y no cambian con el modelo.",
-                "2": "Las ventanas son del producto: se ven igual con cualquier modelo.",
+                "1": "Los permisos los pone el producto, no el modelo.",
+                "2": "Las ventanas son del programa, no del modelo que usa.",
                 "3": "Las herramientas las da el producto que rodea al modelo."
               }
             },
@@ -297,7 +297,7 @@
               "lines": [
                 "abre el archivo donde está la suma",
                 "cambia la línea con el error",
-                "corre las pruebas",
+                "corre las pruebas con el cambio hecho",
                 "te muestra el resultado para que lo revises"
               ]
             },
@@ -407,7 +407,8 @@
               "hint": "«Agentes», en inglés y en mayúsculas, con extensión `.md`.",
               "answers": [
                 "AGENTS.md"
-              ]
+              ],
+              "caseSensitive": true
             },
             {
               "kind": "input",
@@ -483,7 +484,8 @@
               "answers": [
                 "app/AGENTS.md",
                 "./app/AGENTS.md"
-              ]
+              ],
+              "caseSensitive": true
             },
             {
               "kind": "order",
@@ -518,7 +520,7 @@
               "prompt": "En `AGENTS.md` dice «nunca borres la carpeta `respaldos/`». Tiene que ser imposible, no solo poco probable. ¿Qué falta?",
               "explain": "El archivo de instrucciones pide, y casi siempre se cumple. Lo que no puede pasar nunca se bloquea con permisos.",
               "options": [
-                "Una regla de permisos que lo bloquee",
+                "Una barrera que niegue ese borrado",
                 "Repetir la misma línea tres veces más",
                 "Moverla al comienzo del archivo, en negrita",
                 "Escribirla también en GEMINI.md"
@@ -527,7 +529,7 @@
               "feedback": {
                 "1": "Repetirla la hace más visible, pero sigue siendo un pedido.",
                 "2": "Al comienzo se ve más, pero sigue pudiendo pasarse por alto.",
-                "3": "Otro archivo de instrucciones es otro pedido, y solo lo leen las herramientas de Gemini."
+                "3": "Otro archivo de instrucciones es otro pedido, no una barrera."
               }
             }
           ]
@@ -784,15 +786,14 @@
               "explain": "Todo parte de un texto ajeno que entra al contexto. Si la clave no estuviera a mano, la cadena se corta ahí.",
               "lines": [
                 "el agente abre una página web",
-                "la página trae una orden escondida",
-                "esa orden entra en su contexto",
+                "la orden escondida que trae entra en su contexto",
                 "usa una clave que tenía a mano",
                 "la clave sale hacia afuera"
               ]
             },
             {
               "kind": "bug",
-              "prompt": "Antes de soltar al agente quieres un punto de retorno y trabajar en una rama nueva. Al terminar los comandos sigues en `main`. ¿Qué línea falla?",
+              "prompt": "Antes de soltar al agente quieres un punto de retorno y trabajar en una rama nueva. ¿Qué línea hace que sigas en `main`?",
               "explain": "`git branch` crea la rama, pero te deja en la que estabas: los cambios del agente caerían en `main`.",
               "code": [
                 "git add .",
@@ -817,7 +818,9 @@
               "answers": [
                 "git switch -c agente/precios",
                 "git checkout -b agente/precios",
-                "git switch --create agente/precios"
+                "git switch --create agente/precios",
+                "git switch -C agente/precios",
+                "git switch --create=agente/precios"
               ],
               "lineFeedback": {
                 "1": "Guarda lo que había: es el punto al que puedes volver."
@@ -1046,8 +1049,8 @@
             },
             {
               "kind": "input",
-              "prompt": "El modo «aceptar ediciones» cambia archivos sin preguntarte. ¿Qué sigue consultándote antes de hacerlo? Una palabra.",
-              "explain": "Un comando puede borrar, instalar o publicar. Por eso en ese modo se aprueba aparte.",
+              "prompt": "El modo «aceptar ediciones» cambia archivos sin preguntarte. ¿Qué te sigue consultando, por lo general, antes de hacerlo? Una palabra.",
+              "explain": "Un comando puede borrar, instalar o publicar. Por eso en ese modo se suelen aprobar aparte (algunos productos dejan pasar unos pocos comandos comunes de archivos).",
               "answers": [
                 "comandos",
                 "los comandos",
@@ -1300,7 +1303,7 @@
               "prompt": "En la misma conversación pides arreglar el cupón del carro y después rediseñar la portada. ¿Qué conviene?",
               "explain": "Cada tema deja archivos y pruebas en el contexto. El segundo encargo rinde más con una conversación limpia.",
               "options": [
-                "Una conversación para cada uno",
+                "Empezar de cero para la portada",
                 "Seguir en la misma: ahorras tiempo",
                 "Sumar un tercer pedido, ya que estás",
                 "Que el agente elija cuál hacer"
@@ -1313,29 +1316,37 @@
               }
             },
             {
-              "kind": "input",
-              "prompt": "Como regla práctica, ¿después de cuántas correcciones en lo mismo conviene empezar una sesión nueva? Escribe el número.",
-              "explain": "Si ya falló dos veces en lo mismo, los intentos fallidos llenan el contexto. Una sesión nueva parte con un encargo que cuenta lo aprendido.",
-              "answers": [
-                "2",
-                "dos"
-              ]
-            },
-            {
               "kind": "choice",
-              "prompt": "¿Por qué conviene pedirle al agente que escriba primero una prueba que falle?",
-              "explain": "La prueba falla antes del arreglo y pasa después: así el agente tiene cómo ver si lo logró.",
+              "prompt": "Pediste un plan para cambiar 60 archivos y trae un paso que no querías. ¿Cuándo conviene corregirlo?",
+              "explain": "En el plan son tres líneas; en el código, muchos archivos que revisar y deshacer.",
               "options": [
-                "Así tiene cómo comprobar su arreglo",
-                "Para que el diff quede más largo",
-                "Porque sin pruebas no puede leer archivos",
-                "Para que la suite tarde más"
+                "Ahora, antes de que escriba código",
+                "Al final, cuando leas el diff",
+                "Nunca: el plan lo propone el agente",
+                "Después de la mitad de los cambios"
               ],
               "answer": 0,
               "feedback": {
-                "1": "El largo del diff no dice nada de si funciona.",
+                "1": "Para entonces el paso equivocado ya está en muchos archivos.",
+                "2": "El plan se corrige justamente para que no haga lo que no querías.",
+                "3": "A la mitad ya hay trabajo que deshacer."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué conviene pedirle al agente que, antes del arreglo, escriba una prueba que no pase?",
+              "explain": "La prueba falla antes del arreglo y pasa después: así el agente tiene cómo ver si lo logró.",
+              "options": [
+                "Así tiene cómo comprobar su arreglo",
+                "Así ya no hace falta que revises el diff",
+                "Porque sin pruebas no puede leer archivos",
+                "Así el arreglo queda escrito más rápido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El diff se revisa igual: la prueba dice si funciona, no si hizo solo lo pedido.",
                 "2": "Lee archivos igual; la prueba le sirve para comprobar.",
-                "3": "El tiempo no es la meta: lo que importa es tener con qué comprobar."
+                "3": "No lo acelera: le da con qué ver si el arreglo funciona."
               }
             }
           ]
@@ -1749,20 +1760,20 @@
               "options": [
                 "El grande, aunque cueste más",
                 "Uno chico: todos rinden igual",
-                "El más barato, sin mirar más",
-                "Ninguno: eso no se puede investigar"
+                "El que más sale en anuncios",
+                "Uno chico, y que lo intente mil veces"
               ],
               "answer": 0,
               "feedback": {
                 "1": "No rinden igual: para tareas difíciles la diferencia se nota.",
-                "2": "El precio importa en lo simple y repetido; esto no lo es.",
-                "3": "Con el código y los registros, un asistente ayuda a acotar la causa."
+                "2": "La publicidad no dice cómo rinde con tu error.",
+                "3": "Repetir con el chico gasta más y no suple el razonamiento que falta."
               }
             },
             {
               "kind": "bug",
               "prompt": "El plan para decidir entre dos asistentes. ¿Qué paso arruina la comparación?",
-              "explain": "Si cada uno recibe las tareas que le acomodan, gana el que tuvo las fáciles. Se comparan con las mismas.",
+              "explain": "Si cada uno recibe las tareas que le acomodan, gana el que tuvo las fáciles, no el que rinde mejor.",
               "code": [
                 "Juntar cinco tareas reales ya resueltas.",
                 "Decidir antes qué cuenta como bien hecho.",
@@ -1793,13 +1804,21 @@
               }
             },
             {
-              "kind": "input",
-              "prompt": "Hay que renombrar una función en 200 archivos, y las pruebas dicen si quedó bien. ¿Qué forma de ayuda usas: chat, autocompletado o agente?",
-              "explain": "Son muchos cambios en muchos archivos, y se pueden comprobar solos: el trabajo de un agente.",
-              "answers": [
-                "agente",
-                "un agente"
-              ]
+              "kind": "choice",
+              "prompt": "Vas a pegar código de tu trabajo en un asistente que no has usado. ¿Qué revisas primero?",
+              "explain": "Lo que le muestras puede guardarse o usarse para entrenar, según el producto y el plan. Tu trabajo puede prohibirlo.",
+              "options": [
+                "Qué hace con lo que le muestras",
+                "Cuántos usuarios tiene en el mundo",
+                "Si su logo combina con tu editor",
+                "Cuál es el más nuevo del mes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Que lo use mucha gente no dice qué pasa con tus datos.",
+                "2": "El aspecto no cambia qué pasa con tu código.",
+                "3": "Lo nuevo no dice nada sobre el trato de tus datos."
+              }
             },
             {
               "kind": "input",
@@ -2034,7 +2053,7 @@
             },
             {
               "kind": "input",
-              "prompt": "Pediste cambiar un archivo y el agente dice que terminó; no creó archivos nuevos. ¿Qué comando de git te muestra la lista de archivos cambiados, con cuántas líneas cambió en cada uno?",
+              "prompt": "Pediste cambiar un archivo y el agente dice que terminó; no creó archivos nuevos ni hizo `git add`. ¿Qué comando de git te muestra la lista de archivos cambiados, con cuántas líneas cambió en cada uno?",
               "explain": "Un archivo que no esperabas en esa lista es la primera señal de que se salió del encargo.",
               "answers": [
                 "git diff --stat",

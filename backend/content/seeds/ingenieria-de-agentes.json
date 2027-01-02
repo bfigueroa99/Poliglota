@@ -223,15 +223,15 @@
               "prompt": "La ventana del modelo todavía tiene espacio, pero la conversación ya es muy larga. ¿Qué suele pasar?",
               "explain": "Aunque todo quepa, con más texto el modelo encuentra peor lo importante: *context rot*.",
               "options": [
-                "Se le escapa más lo importante",
+                "Rinde peor con lo importante",
                 "Nada: mientras quepa, rinde igual",
-                "Se detiene y pide una ventana nueva",
-                "Borra solo lo más antiguo, sin avisar"
+                "La llamada falla con un error",
+                "Se borra lo más antiguo, sin aviso"
               ],
               "answer": 0,
               "feedback": {
-                "1": "Que quepa no quiere decir que se use bien: el texto de más distrae.",
-                "2": "No se detiene: sigue, pero con menos precisión.",
+                "1": "Que quepa no quiere decir que se use bien: el texto de más resta precisión.",
+                "2": "No falla: sigue respondiendo, con menos precisión.",
                 "3": "Lo antiguo sigue ahí; el problema es que hay demasiado."
               }
             },
@@ -272,7 +272,7 @@
             {
               "kind": "input",
               "prompt": "Las instrucciones del sistema ocupan 3000 tokens y van en cada llamada. Un agente hace 20 llamadas. ¿Cuántos tokens de instrucciones mandó en total?",
-              "explain": "3000 × 20 = 60 000. Lo que agregas a las instrucciones se manda y se procesa en cada paso, no una sola vez.",
+              "explain": "3000 × 20 = 60 000 tokens enviados. Algunos servicios guardan en caché lo que se repite y lo cobran más barato, pero igual ocupa contexto en cada paso.",
               "answers": [
                 "60000",
                 "60 000",
@@ -749,19 +749,23 @@
             {
               "kind": "input",
               "prompt": "Completa la etiqueta de la línea que dice lo que queda por hacer.",
-              "explain": "Las notas guardan lo hecho, lo decidido y lo que falta: con eso una sesión nueva sabe por dónde seguir.",
+              "explain": "Las notas guardan lo hecho, lo decidido y lo que falta: con eso una sesión nueva tiene por dónde seguir.",
               "code": "Hecho: exportar a PDF.\nDecisión: fechas en UTC.\n___: exportar a CSV.",
               "answers": [
                 "Falta",
                 "Pendiente",
                 "Pendientes",
                 "Por hacer",
-                "Queda"
+                "Queda",
+                "Faltan",
+                "Queda por hacer",
+                "Siguiente",
+                "TODO"
               ]
             },
             {
               "kind": "bug",
-              "prompt": "Este agente principal manda a un subagente a evaluar una biblioteca. ¿Qué línea le llena el contexto al principal?",
+              "prompt": "Este agente principal manda a un subagente a evaluar una biblioteca (`nuevo_subagente` ya existe). ¿Qué línea le llena el contexto al principal?",
               "explain": "La conversación completa trae todo lo que exploró. El principal necesita el resumen que pidió.",
               "code": [
                 "def investigar(biblioteca):",
@@ -788,8 +792,8 @@
               "answer": 0,
               "feedback": {
                 "1": "Compactar sirve en una conversación larga, pero el resumen no sobrevive tres días de sesiones.",
-                "2": "Aunque quepa, el texto de más distrae, y al cerrar la sesión se pierde.",
-                "3": "Partir en trozos tan chicos hace que nadie vea la obra completa."
+                "2": "Aunque quepa, el texto de más resta precisión, y al cerrar la sesión se pierde.",
+                "3": "Con trozos tan chicos, ningún contexto tiene la obra completa."
               }
             },
             {
@@ -1059,7 +1063,7 @@
             {
               "kind": "input",
               "prompt": "Una herramienta devuelve 2000 filas de unos 40 tokens cada una. Le pones un tope de 10 filas. ¿Cuántos tokens entran ahora?",
-              "explain": "10 × 40 = 400, en vez de 80 000. El tope se pone en la herramienta, antes de que el resultado entre al contexto.",
+              "explain": "10 × 40 = 400, en vez de 80 000.",
               "answers": [
                 "400"
               ]
@@ -1255,7 +1259,7 @@
             {
               "kind": "bug",
               "prompt": "Este agente a veces no termina nunca. ¿Qué línea hay que cambiar?",
-              "explain": "Falta un tope. `while pasos < 6`, y sumar uno en cada vuelta.",
+              "explain": "Con `while True`, el bucle solo sale cuando el modelo deja de pedir herramientas. Una pregunta sin respuesta da vueltas para siempre.",
               "code": [
                 "while True:",
                 "    r = modelo(mensajes, herramientas=[buscar])",
@@ -1307,7 +1311,7 @@
             },
             {
               "kind": "fix",
-              "prompt": "El agente tiene que poder buscar hasta 6 veces y después rendirse (`modelo`, `buscar` y `ejecutar` ya existen). Ahora, con una pregunta sin respuesta, no termina nunca.",
+              "prompt": "El agente tiene que poder buscar hasta 6 veces y después rendirse (`modelo`, `buscar` y `ejecutar` ya existen). Ahora, con una pregunta sin respuesta, no termina nunca. El `while` no cambia.",
               "explain": "El contador nunca pasa de 1, así que `intentos < 6` se cumple siempre. Sumando uno en cada vuelta, a la sexta sale del bucle.",
               "code": [
                 "def responder(mensajes):",
@@ -1333,17 +1337,17 @@
             },
             {
               "kind": "choice",
-              "prompt": "El agente responde bien el plazo de devolución, pero no dice de qué documento lo sacó. ¿Qué le falta a la respuesta?",
+              "prompt": "El agente responde bien cuántos días hay para devolver un producto, pero no dice de qué documento lo sacó. ¿Qué le falta a la respuesta?",
               "explain": "Con la fuente a la vista, la persona puede comprobarla, y un error se nota enseguida.",
               "options": [
                 "Nombrar el documento fuente",
-                "Ser más larga",
-                "Una búsqueda en la web",
+                "Un tono más seguro y directo",
+                "Otra búsqueda, esta vez en la web",
                 "Nada: la respuesta es correcta"
               ],
               "answer": 0,
               "feedback": {
-                "1": "El largo no la hace más confiable.",
+                "1": "El tono no la hace más confiable: la fuente sí.",
                 "2": "La respuesta ya estaba en los documentos: falta decir en cuál.",
                 "3": "Sin fuente, nadie puede saber si es correcta sin buscar de nuevo."
               }
@@ -1650,7 +1654,7 @@
             {
               "kind": "fix",
               "prompt": "`siguiente` tiene que devolver la primera función que falta comprobar, pero devuelve una ya comprobada.",
-              "explain": "La condición estaba al revés: las pendientes son las que tienen `comprobada` en `False`.",
+              "explain": "La condición estaba al revés: devolvía la primera que ya estaba hecha.",
               "code": [
                 "def siguiente(funciones):",
                 "    \"\"\"La primera función que falta comprobar.\"\"\"",
@@ -1873,7 +1877,7 @@
               ],
               "answer": 2,
               "lineFeedback": {
-                "1": "La condición es la correcta: lo que pasa adentro es el problema."
+                "1": "Reconoce las órdenes que tocan producción."
               }
             },
             {
@@ -1895,13 +1899,13 @@
                 "Que un modelo aparte las califique",
                 "Pruebas unitarias de cada respuesta",
                 "Revisar solo el tipo y el estilo del código",
-                "Preguntarle al agente si fue amable"
+                "Preguntarle al mismo agente si lo hizo bien"
               ],
               "answer": 0,
               "feedback": {
                 "1": "Una prueba unitaria compara valores exactos; la amabilidad no tiene uno.",
                 "2": "Tipos y estilo revisan código, no el tono de una respuesta.",
-                "3": "El mismo que escribió no es quien mejor lo revisa."
+                "3": "Revisar con el mismo que escribió arrastra sus mismos errores."
               }
             },
             {
@@ -1918,25 +1922,24 @@
               "answer": 3,
               "lineFeedback": {
                 "0": "`veces` llega con 5 si no se dice otra cosa.",
-                "4": "Divide por todas las corridas que debería haber."
+                "4": "Devuelve una fracción entre 0 y 1."
               }
             },
             {
-              "kind": "fix",
-              "prompt": "`tasa` recibe una lista de `True` y `False`, una por tarea, y tiene que dar la fracción de tareas resueltas con cualquier cantidad. Ahora solo acierta si son 50.",
-              "explain": "Se divide por el largo de la lista, el que sea. Con 38 de 50 da 0,76; con 9 de 10, 0,9.",
-              "code": [
-                "def tasa(resultados):",
-                "    \"\"\"Fracción de tareas resueltas.\"\"\"",
-                "    return sum(resultados) / 50"
+              "kind": "choice",
+              "prompt": "El agente cambió el texto del botón «Pagar» y los tipos pasan. ¿Qué comprobación muestra que la página sigue funcionando?",
+              "explain": "Los tipos revisan el código, no la pantalla. Un recorrido de punta a punta aprieta el botón y mira qué pasa.",
+              "options": [
+                "Un recorrido real por la página",
+                "Volver a revisar solo los tipos y el estilo",
+                "Preguntarle al agente si ya lo probó",
+                "Esperar a que un cliente reclame"
               ],
-              "answer": 2,
-              "answers": [
-                "return sum(resultados) / len(resultados)",
-                "return resultados.count(True) / len(resultados)"
-              ],
-              "lineFeedback": {
-                "1": "La descripción dice lo que tiene que dar."
+              "answer": 0,
+              "feedback": {
+                "1": "Ya pasaron: no dicen nada de si el botón responde.",
+                "2": "Su respuesta no es una comprobación: hay que correr algo.",
+                "3": "Es la comprobación más cara: la paga un cliente."
               }
             }
           ]
@@ -2146,13 +2149,13 @@
             },
             {
               "kind": "bug",
-              "prompt": "¿Qué línea de este bucle da por lista una función sin comprobarla?",
+              "prompt": "¿Qué línea de este bucle da por lista una función sin comprobarla? (`sesion`, `marcar`, `comprobar` y `commit` ya existen.)",
               "explain": "Marca antes de saber si pasó: `marcar` va dentro del `if`, junto al commit.",
               "code": [
                 "for f in pendientes:",
                 "    sesion(f)",
                 "    marcar(f)",
-                "    if pasa_pruebas(f):",
+                "    if comprobar(f):",
                 "        commit(f)"
               ],
               "answer": 2,
