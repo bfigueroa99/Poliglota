@@ -623,9 +623,9 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     emulada, el kit dibuja en un canvas 2D a 12 cuadros por segundo. El titular es un `span` propio, para que React no
     escriba encima de lo que el kit está descifrando. Con movimiento reducido el kit deja una imagen quieta. La CSP no
     cambia (el campo corre en el hilo de la página, sin workers de `blob:`).
-- **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): diecisiete juegos que usan
+- **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): dieciocho juegos que usan
   lo aprendido en las pistas de otra forma, de ocho a doce puzzles cada uno: el Laberinto Vim, el Crucigrama de regex, las Tuberías de Bash, las Ramas de Git, la Carrera contra el fantasma,
-  el Invernadero, la Fábrica, el Banco de pruebas, las Transmisiones, el Misterio SQL, Autómatas, Compuertas, Maquetar, Permisos, Selectores, Subredes y Planificador. Se abren
+  el Invernadero, la Fábrica, el Banco de pruebas, las Transmisiones, el Misterio SQL, Autómatas, Compuertas, Maquetar, Permisos, Selectores, Subredes, Planificador y Registros. Se abren
   avanzando por las pistas (abajo, «Dentro del camino»).
   - *Un contrato para todos* (`puzzles/types.ts`): cada tipo trae sus puzzles (id, título, dificultad de 1 a 3) y un
     componente que juega uno y avisa con `onSolved({ stars, detail })`. La sección los muestra todos igual: el
@@ -686,6 +686,31 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     expropiativa, SRTF…), cada meta falla con alguna respuesta y hace falta (sin ella resuelven más), y donde la meta es
     la espera promedio de un plan, el tope es la mejor posible. Un plan que no se puede correr no cuenta como prueba
     fallida, y lo que escribe el jugador se lee con expresiones ancladas, hasta 60 caracteres, y se muestra como texto.
+  - *Registros, una máquina de juguete con su gemela en Python* (`puzzles/registros/`, #517): `machine.ts` lee el
+    programa (`assemble`) y lo corre de a una instrucción (`step`, sin DOM, que devuelve un estado nuevo). Tiene 32
+    registros de 32 bits con signo, `x0` fijo en 0, 16 palabras de memoria y las instrucciones de la lección
+    «Ensamblador» más `in` y `out`, que son del juguete: `in` con la entrada vacía termina el programa, así que un ciclo
+    sin condición sirve para cualquier largo. Todo lo que arma texto tiene tope (2000 caracteres, 80 líneas, 5000 pasos y
+    64 números de salida), lo escrito se muestra cortado en los errores y siempre como texto, y solo el espacio, el tab y
+    el espacio duro separan palabras: una `х` cirílica o un dígito ancho no pasan por un registro. `casos_registros.py`
+    es la referencia escrita aparte: 500 programas al azar, también rotos, y `machine.test.ts` exige la misma salida,
+    pasos, registros, memoria y el mismo problema en la misma línea. Los dos pares salen de la referencia de cada puzzle.
+    La misma referencia en Python busca por fuerza bruta: todos los programas de hasta 4 instrucciones en los cinco
+    primeros (con los registros de la referencia; se llenan corriendo, y una salida equivocada corta la rama), y los que
+    están a un cambio de cada referencia (una instrucción menos y otra cambiada, o una cambiada). A dos cambios (dos
+    cambiadas, o una o dos menos y otra cambiada), en El mayor, Multiplicar, Al revés y El máximo, busca
+    `dos_cambios.mjs`, aparte y en JavaScript porque en Python tardaría horas: lee la referencia de
+    `registros.casos.json` y escribe `registros.dos-cambios.json`, unos 17 a 62 millones de programas por puzzle en
+    unos 3 minutos. `puzzles.test.ts`
+    exige lo que encontró: nada más corto, nada del mismo largo con menos pasos y ninguna trampa, un programa que pasa
+    las entradas del juego sin hacer lo pedido, en 300 entradas al azar. Esa búsqueda mejoró dos referencias (El máximo
+    bajó de 8 a 6 instrucciones, y Multiplicar sumando dio un paso menos por par) y obligó a sumar entradas con un 0 o
+    un 1 a media cinta; la de dos cambios, que vino de la revisión, sumó un par (0, b) seguido de otro en Multiplicar y
+    un valor igual a su dirección en Al revés. Los dos programas que pasaban antes quedan como pruebas que tienen que
+    fallar. Nada de esto prueba que los pares de El mayor (6), Multiplicar, Al revés y El máximo sean los mínimos
+    posibles: la búsqueda exhaustiva llega a 4 instrucciones, y lo demás solo dice que nada cerca de la referencia los
+    mejora. El editor es un `textarea` sin autocorrector ni mayúsculas automáticas; la corrida se lee en
+    una lista (la instrucción que sigue con `aria-current` y «← sigue» en texto) y en tablas, y cada paso se anuncia.
   - *Dentro del camino* (`puzzles/gates.ts`, `core/unlocks.ts`; pedido de Benjamin, 2026-12-30): cada puzzle y cada
     taller se abre al terminar un nivel que enseña lo que pide. Antes estaban todos abiertos y vivían aparte: nadie los
     encontraba desde una pista. La llave es una lista de niveles `pista/nivel` y basta **uno**: lo que se practica en

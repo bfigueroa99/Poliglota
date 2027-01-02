@@ -194,6 +194,24 @@ export class Puzzles {
     await this.page.keyboard.press('Enter');
   }
 
+  /**
+   * Registros: el programa escrito en el editor con el teclado (Enter entre líneas), y Tab hasta «Enviar», que va
+   * después de «Probar» y «Un paso».
+   */
+  async registros(source: string): Promise<void> {
+    const editor = this.page.getByRole('textbox', { name: 'Programa en ensamblador' });
+    await editor.focus();
+    await this.page.keyboard.press('ControlOrMeta+a');
+    await this.page.keyboard.press('Delete');
+    await this.page.keyboard.type(source);
+    await expect(editor).toHaveValue(source);
+    for (const name of ['Probar', 'Un paso', 'Enviar']) {
+      await this.page.keyboard.press('Tab');
+      await expect(this.page.getByRole('button', { name })).toBeFocused();
+    }
+    await this.page.keyboard.press('Enter');
+  }
+
   /** Una Transmisión: las respuestas de cada parte escritas a mano, como las traería alguien de su computador. */
   async transmision(respuestas: readonly string[]): Promise<void> {
     for (const [i, r] of respuestas.entries()) {
