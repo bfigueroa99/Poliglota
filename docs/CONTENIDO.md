@@ -277,7 +277,18 @@ que es el nombre de cada lenguaje o herramienta) y se ve si el jugador la pide; 
     paredes se cierran, el salto sale mal; las frases están en `exercises/TrapScene.tsx`). Elige la escena según
     lo que haría el código equivocado.
   - Opciones que **compilan y corren**: si una no compila, nada se ejecuta y la escena no tendría qué mostrar.
-  - Cada `outputs` se comprueba corriendo el código en el lenguaje de verdad antes de publicarlo.
+  - Cada `outputs` se comprueba corriendo el código en el lenguaje de verdad antes de publicarlo. En JavaScript,
+    TypeScript y Python (las pistas `javascript`, `nodejs`, `typescript` y `python`) lo hace la puerta:
+    `frontend/src/content/traps.test.ts` corre cada opción con el corredor de los programas del jugador (Sucrase y el
+    revisor de tipos para TypeScript, Pyodide para Python, sin red), con los objetos de la escena (`reactor`,
+    `teletransportar`) como grabadoras. Exige que la correcta corra sin error, que cada equivocada termine distinto
+    (otras llamadas a la escena u otro error), que el valor con que empieza la salida (`espera = 0`, `clave(7) → 49`,
+    `ruta = None`, `imprime 350`) sea el que hay justo antes de la primera instrucción que toca la escena, que cada
+    llamada a la escena que nombra (`fijar(100)`) sea una que llegó, que nombre un error (`TypeError`) solo si la
+    corrida terminó en ese, y, en TypeScript, que cada opción compile. Lo que el código toma de afuera y da el enunciado
+    (`process.env.LIMITE`) va en `FIXTURES`. La frase del «por qué» y las trampas de los demás lenguajes (también
+    React, Next.js, Django y las bibliotecas de datos, que la prueba nombra y cuenta) siguen siendo a mano. Una pista
+    nueva de JavaScript, TypeScript o Python con trampas entra en `RUNNERS` o en `UNCHECKED`, con su motivo.
 - **`vim`**: un reto en el editor Vim de la app. `start` es el texto inicial, `cursor` dónde empieza el cursor
   (`[fila, columna]` desde 0), y la meta es `target` (el texto final), `targetCursor` (dónde tiene que quedar el
   cursor) o ambas. `solution` es una solución en notación de Vim (`dw`, `ciwhola<Esc>`, `:s/a/b/g<CR>`, `<C-r>`) y
