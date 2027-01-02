@@ -2171,8 +2171,8 @@
                 "find /var/log/ -name \\*.gz -type f",
                 "find /var/log/ -type f -name \\*.gz"
               ],
-              "caseSensitive": true,
-              "placeholder": "Escribe el comando"
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
             },
             {
               "kind": "input",
@@ -2196,8 +2196,8 @@
                 "find /home/ -size +500M -type f",
                 "find /home/ -type f -size +500M"
               ],
-              "caseSensitive": true,
-              "placeholder": "Escribe el comando"
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
             },
             {
               "kind": "choice",
@@ -2238,8 +2238,8 @@
                 "find /tmp/subidas/ -mtime +14 -type f -delete",
                 "find /tmp/subidas/ -type f -mtime +14 -delete"
               ],
-              "caseSensitive": true,
-              "placeholder": "Escribe el comando"
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
             },
             {
               "kind": "bug",
@@ -2423,8 +2423,8 @@
                 "find /srv/web/ -iname \\*.PNG -type f",
                 "find /srv/web/ -type f -iname \\*.PNG"
               ],
-              "caseSensitive": true,
-              "placeholder": "Escribe el comando"
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
             },
             {
               "kind": "trap",
@@ -2550,8 +2550,8 @@
                 "sudo mount -t ext4 /dev/sdb1 /datos/",
                 "sudo mount /dev/sdb1 -t ext4 /datos/"
               ],
-              "caseSensitive": true,
-              "placeholder": "Escribe el comando"
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
             },
             {
               "kind": "input",
@@ -2561,8 +2561,8 @@
                 "sudo umount /datos",
                 "sudo umount /datos/"
               ],
-              "caseSensitive": true,
-              "placeholder": "Escribe el comando"
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
             },
             {
               "kind": "input",
@@ -3028,8 +3028,8 @@
                 "find /var/ -size +1G -type f",
                 "find /var/ -type f -size +1G"
               ],
-              "caseSensitive": true,
-              "placeholder": "Escribe el comando"
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
             },
             {
               "kind": "input",
@@ -3059,8 +3059,8 @@
                 "sudo mount -a",
                 "sudo mount --all"
               ],
-              "caseSensitive": true,
-              "placeholder": "Escribe el comando"
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
             },
             {
               "kind": "order",
