@@ -5489,3 +5489,25 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: iteracion; de turno, plain-language: `medir.py` sobre las consignas, explicaciones y frases nuevas (INFLESZ 76), y dos frases partidas en dos. Saltada: auth-and-authorization (son trampas de contenido: no tocan cuentas, claves ni permisos).
 - Issues: Refs #524
 - PR: #530
+
+## Loop 348 · ISSUE · 2027-01-02
+- Qué: #521. HTML y CSS suma un tercer mundo, `accesible-y-adaptable`, con tres niveles de 12 y un jefe de 10: `adaptable` (`@media` desde el teléfono, `max-width: 100%` y `height: auto`, `clamp()` y el zoom que angosta la ventana), `teclado-y-foco` (el orden del HTML, `tabindex`, un `<div>` con `onclick` que no es un botón, `:focus-visible` y «Saltar al contenido») y `lector-de-pantalla` (regiones, un `alt` que dice lo que aporta, el `<label>` que envuelve, la primera regla de ARIA, `aria-label` frente a `aria-labelledby` y el contraste de WCAG 2.2 AA: 4,5:1 y 3:1). `since: null` en `WORLD_SINCE` (frontend y backend) y en el fixture. README: 200 mundos, 787 niveles y 9027 ejercicios (con las trampas del Loop 347).
+- Por qué: el parte daba ISSUE; #521 era el sugerido y #524 lo tenía la otra corrida (loop/347, par-1). Corrida en paralelo (par-2).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 405, frontend: tests: 7593`.
+  - Chromium (Playwright 1.63, Chromium 159), scripts temporales en el scratchpad: cada medida (`@media` en 599/600 y 639/640 con cada respuesta del input, la foto de 1200 px con cada respuesta del fix a 390 y 1400 px, `clamp()` a 300, 400, 600 y 1000 px), el recorrido de Tab (`<div onclick>` y `role=button` fuera, `tabindex` 1 y 2 antes que el resto, `row-reverse` sin cambiar el orden, Enter y Espacio), `:focus-visible` con Tab y no con clic, las 64 formas del contorno (todas dan `solid 4px rgb(26, 95, 180)`), y los nombres del árbol de accesibilidad de Chromium (el gráfico, las 24 formas del `<img>` y las 48 del `<button>` del jefe dan el nombre pedido).
+  - WCAG 2.2 y ARIA buscados con WebSearch (sin WebFetch): solo títulos y direcciones de la W3C; las cifras salen de lo sabido y de Chromium.
+  - Un script: ninguna lección trae la línea entera de una respuesta; ninguna correcta es la única más larga; ningún `match` repite palabra. `totales.py` tras integrar origin/dev: `51 200 787 9027 132 13393`.
+  - `npx vitest run src/content/ src/core/certification.test.ts src/ui/Markdown.content.test.tsx src/core/budget.test.ts`: 328 pasan. Puerta: `verificar: VERDE (231 s)`, tras la revisión `verificar: VERDE (225 s)` y sobre el SHA integrado `verificar: VERDE (263 s)`, `PUERTA VERDE · sello guardado`. Sin e2e: no cambia ninguna pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, con Chromium 159). Confirmó las medidas, el teclado, los nombres y las cifras. Encontró:
+  - el fix de la portada aceptaba `width: 100%` sin `;`, que se pega a `max-width` y Chromium descarta las dos (la foto seguía en 1200): fuera; suma `inline-size: 100%;` y la consigna dice los 1200 px;
+  - faltaban formas del contorno (color primero, `#1A5FB4`, `rgb()`), del `@media` (`only screen`, `all and`, `(40rem <= width)`) y comillas mezcladas en los fix de HTML;
+  - un `<span class="sr-only">` o un texto daban el mismo nombre: los dos fix de HTML piden «con un atributo»;
+  - «el foco sigue al HTML» solo por omisión (`reading-flow: flex-visual`); la animación decía que el foco salta al `<main>` (va a lo primero enfocable dentro) y se saltaba «Tienda» y «Ayuda»;
+  - temas repetidos: `@media (min-width…)` en cinco ejercicios, el order que repetía `flexbox-y-grid`, el div a button tres veces y el alt del logo que repetía `enlaces-e-imagenes`: [1] pasa al zoom, [10] a escribir un `clamp()`, el jefe [1] al `<label>` que falta y el bug del lector al `alt` de un gráfico;
+  - el explain del `tabindex` del jefe no explicaba el orden: ahora con 1 y 2.
+  Todo arreglado y vuelto a correr en Chromium con mis scripts y los del revisor.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, no al primer intento (la revisión); revisión: subagente (opus) · high
+- Skills: iteracion. De turno, plain-language (reserva): `medir.py` sobre las cuatro lecciones da INFLESZ 85 y 13,1 palabras por frase. Saltada: auth-and-authorization (el cambio es contenido de HTML y CSS, sin cuentas ni claves).
+- Issues: Refs #521
+- PR: #531
