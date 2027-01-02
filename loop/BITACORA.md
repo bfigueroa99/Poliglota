@@ -5573,4 +5573,4 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, no al primer intento (la revisión); revisión: subagente (opus) · high
 - Skills: iteracion, test-driven-development (cada trampa y cada diferencia con Chromium, primero como test rojo) y accessibility-review (axe, 44 px, teclado y lectores en la e2e). De turno, cazar-bugs: la comparación al azar contra Chromium y la fuerza bruta de trampas son su «buscar el caso que rompe».
 - Issues: Refs #519
-- PR: #PENDIENTE
+- PR: #534
