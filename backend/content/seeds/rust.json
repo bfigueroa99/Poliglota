@@ -1839,7 +1839,7 @@
         {
           "id": "mover-y-clonar",
           "title": "Mover y clonar",
-          "lesson": "Cada valor en Rust tiene **un dueño**: la variable que lo guarda. Cuando el dueño sale de su bloque, el valor se libera. No hay recolector de basura: el compilador sabe, al compilar, cuándo liberar cada cosa.\n\n```rust\nlet a = String::from(\"hola\");\nlet b = a;            // el String se MUEVE a b\n// println!(\"{a}\");   // error E0382: a ya no es dueña de nada\nlet c = b.clone();    // copia completa: ahora hay dos String\nprintln!(\"{b} {c}\");\n```\n\n¿Por qué `let b = a` no copia? Un `String` guarda su texto en el *heap*, y la variable solo tiene un puntero a ese texto. Si `a` y `b` apuntaran al mismo texto y las dos lo liberaran al final, se liberaría dos veces. Rust lo evita así: la asignación **traspasa** la propiedad y `a` queda inválida. Lo mismo pasa al pasar un `String` a una función.\n\nSi de verdad quieres dos copias, las pides con `.clone()`. Es explícito a propósito: copiar un texto largo cuesta.\n\nLos tipos simples, que caben enteros en la pila (`i32`, `f64`, `bool`, `char`…), son `Copy`: asignarlos copia los bits, y la variable original sigue valiendo.",
+          "lesson": "Cada valor en Rust tiene **un dueño**: la variable que lo guarda. Cuando el dueño sale de su bloque, el valor se libera. No hay recolector de basura: el compilador sabe, al compilar, cuándo liberar cada cosa.\n\n```rust\nlet a = String::from(\"hola\");\nlet b = a;            // el String se MUEVE a b\n// println!(\"{a}\");   // error E0382: a ya no es dueña de nada\nlet c = b.clone();    // copia completa: ahora hay dos String\nprintln!(\"{b} {c}\");\n```\n\n¿Por qué `let b = a` no copia? Un `String` guarda su texto en el *heap*, y la variable solo tiene un puntero a ese texto. Si `a` y `b` apuntaran al mismo texto y las dos lo liberaran al final, se liberaría dos veces. Rust lo evita así: la asignación **traspasa** la propiedad y `a` queda inválida. Lo mismo pasa al pasar un `String` a una función.\n\nSi de verdad quieres dos copias, las pides con `.clone()`. Es explícito a propósito: copiar un texto largo cuesta. Y el clon es otro valor: una función que recibe un clon trabaja sobre esa copia, y el original queda como estaba.\n\nLos tipos simples, que caben enteros en la pila (`i32`, `f64`, `bool`, `char`…), son `Copy`: asignarlos copia los bits, y la variable original sigue valiendo.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -2169,14 +2169,27 @@
               }
             },
             {
-              "kind": "input",
-              "prompt": "¿Qué imprime? Escribe los dos textos separados por un espacio.",
-              "explain": "`tag(a.clone())` entrega una copia, así que `a` sigue valiendo `rust`. Esa copia vuelve de la función con un `#` y se mueve a `b`; `tag(b)` la recibe, agrega otro `#` y la devuelve a `c`. `b` ya no existe, pero el `println!` no la usa.",
-              "hint": "Sigue quién es dueño de cada `String` después de cada llamada.",
-              "code": "fn tag(mut s: String) -> String {\n    s.push('#');\n    s\n}\n\nfn main() {\n    let a = String::from(\"rust\");\n    let b = tag(a.clone());\n    let c = tag(b);\n    println!(\"{a} {c}\");\n}",
-              "answers": [
-                "rust rust##"
-              ]
+              "kind": "trap",
+              "prompt": "Peuco espera en la esclusa. Una orden que no nombra la compuerta abre la exterior: a la esclusa tiene que llegarle `abrir interior`. ¿Qué va en el hueco?",
+              "explain": "`orden.clone()` es una `String` nueva, independiente de `orden`. `completar` le agrega `\" interior\"` a esa copia y la devuelve: si nadie la guarda en `orden`, `orden` sigue diciendo `\"abrir\"`. Con `orden = completar(orden.clone())`, lo que vuelve reemplaza al texto viejo. Guardarlo en otra variable no sirve: a la esclusa le llega `orden`. (Ahí el clon sobra: `orden = completar(orden)` hace lo mismo sin copiar.)",
+              "hint": "¿En qué variable termina el texto que devuelve `completar`?",
+              "scene": "esclusa",
+              "code": "fn completar(mut orden: String) -> String {\n    orden.push_str(\" interior\");\n    orden\n}\n\nfn main() {\n    let mut orden = String::from(\"abrir\");\n    ___;\n    esclusa.abrir(orden);\n}",
+              "options": [
+                "completar(orden.clone())",
+                "let completa = completar(orden.clone())",
+                "orden = completar(orden.clone())"
+              ],
+              "answer": 2,
+              "outputs": [
+                "orden = \"abrir\" → esclusa.abrir(\"abrir\"): completar cambió el clon, y lo que devolvió se perdió",
+                "orden = \"abrir\" → esclusa.abrir(\"abrir\"): el texto completo quedó en completa",
+                "orden = \"abrir interior\" → esclusa.abrir(\"abrir interior\")"
+              ],
+              "feedback": {
+                "0": "`completar` le agrega `\" interior\"` al clon y lo devuelve, pero nadie guarda lo que devuelve: `orden` sigue diciendo `\"abrir\"`.",
+                "1": "El texto completo queda en `completa`, pero a la esclusa le llega `orden`, que sigue diciendo `\"abrir\"`."
+              }
             }
           ]
         },
@@ -3676,7 +3689,7 @@
         {
           "id": "option",
           "title": "Option e if let",
-          "lesson": "Rust no tiene `null`. Cuando un valor puede faltar, se usa el enum `Option<T>` de la biblioteca estándar:\n\n```rust\nenum Option<T> {\n    Some(T),\n    None,\n}\n```\n\n`Some` y `None` se usan sin prefijo porque vienen importados. Un `Option<i32>` **no es** un `i32`: no puedes sumarlo ni usarlo como número hasta comprobar qué variante es. Así el compilador te obliga a pensar en el caso vacío, justo el que se olvida con `null`.\n\n```rust\nfn divide(a: i32, b: i32) -> Option<i32> {\n    if b == 0 { None } else { Some(a / b) }\n}\n\nfn main() {\n    match divide(10, 2) {\n        Some(n) => println!(\"resultado: {n}\"),\n        None => println!(\"no se puede dividir por cero\"),\n    }\n    if let Some(n) = divide(7, 0) {\n        println!(\"{n}\"); // no se ejecuta\n    }\n}\n```\n\n`if let` es un `match` de un solo brazo: ejecuta el bloque solo si el patrón encaja, y admite un `else`. Úsalo cuando solo te interesa un caso.\n\n> `opt.unwrap_or(0)` devuelve el valor de dentro o, si es `None`, el que le pasas.",
+          "lesson": "Rust no tiene `null`. Cuando un valor puede faltar, se usa el enum `Option<T>` de la biblioteca estándar:\n\n```rust\nenum Option<T> {\n    Some(T),\n    None,\n}\n```\n\n`Some` y `None` se usan sin prefijo porque vienen importados. Un `Option<i32>` **no es** un `i32`: no puedes sumarlo ni usarlo como número hasta comprobar qué variante es. Así el compilador te obliga a pensar en el caso vacío, justo el que se olvida con `null`.\n\n```rust\nfn divide(a: i32, b: i32) -> Option<i32> {\n    if b == 0 { None } else { Some(a / b) }\n}\n\nfn main() {\n    match divide(10, 2) {\n        Some(n) => println!(\"resultado: {n}\"),\n        None => println!(\"no se puede dividir por cero\"),\n    }\n    if let Some(n) = divide(7, 0) {\n        println!(\"{n}\"); // no se ejecuta\n    }\n}\n```\n\n`if let` es un `match` de un solo brazo: ejecuta el bloque solo si el patrón encaja, y admite un `else`. Úsalo cuando solo te interesa un caso. Un `let` dentro de su bloque declara otra variable, que vive solo ahí: si se llama como una de afuera, la tapa hasta la llave de cierre, y la de afuera queda como estaba.\n\n> `opt.unwrap_or(0)` devuelve el valor de dentro o, si es `None`, el que le pasas.",
           "demo": {
             "kind": "code",
             "code": "fn divide(a: i32, b: i32) -> Option<i32> {\n    if b == 0 { None } else { Some(a / b) }\n}\n\nfn main() {\n    match divide(10, 2) {\n        Some(n) => println!(\"resultado: {n}\"),\n        None => println!(\"no se puede dividir por cero\"),\n    }\n    if let Some(n) = divide(7, 0) {\n        println!(\"{n}\");\n    }\n}",
@@ -3884,16 +3897,6 @@
               ]
             },
             {
-              "kind": "input",
-              "prompt": "¿Qué imprime? Escribe los tres números separados por espacios.",
-              "explain": "`pick(Some(2), None)`: `a` encaja y da 2. `pick(None, Some(3))`: `a` no encaja, pero `b` sí y da 3 × 10 = 30. `pick(None, None)`: ninguno encaja y cae en el `else` final, 0.",
-              "hint": "Cada `if let` solo se ejecuta si su patrón encaja; si no, se pasa al siguiente.",
-              "code": "fn pick(a: Option<i32>, b: Option<i32>) -> i32 {\n    if let Some(x) = a {\n        x\n    } else if let Some(y) = b {\n        y * 10\n    } else {\n        0\n    }\n}\n\nfn main() {\n    println!(\"{} {} {}\", pick(Some(2), None), pick(None, Some(3)), pick(None, None));\n}",
-              "answers": [
-                "2 30 0"
-              ]
-            },
-            {
               "kind": "fix",
               "prompt": "No hay nota. Tiene que imprimir `sin nota`, pero no compila. Arregla la línea con el error.",
               "explain": "Un `match` tiene que cubrir todos los casos, y falta `None`. El segundo brazo repite `Some`: ahí va `None`.",
@@ -3926,6 +3929,32 @@
                 "0": "`None` es un valor válido de `Option<u32>`.",
                 "2": "El caso con nota está bien.",
                 "5": "Imprime el texto que dio el `match`."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "Llegó el destino: la plataforma 7. Peuco tiene que saltar ahí, no quedarse en la de partida. ¿Qué va en el hueco?",
+              "explain": "`plataforma = p` cambia la `plataforma` de afuera, que es `mut`: después del bloque vale `7`. Con `let`, lleve o no `mut`, se declara otra `plataforma` que tapa a la de afuera solo hasta la llave de cierre; después, la de afuera sigue en `1`. Y `==` compara en vez de asignar: el `false` que da se descarta.",
+              "hint": "Al cerrar la llave del `if let`, ¿qué `plataforma` queda?",
+              "scene": "teletransporte",
+              "code": "let destino: Option<u32> = Some(7);\nlet mut plataforma = 1; // la de partida\nif let Some(p) = destino {\n    ___;\n}\nteletransportar(plataforma);",
+              "options": [
+                "plataforma = p",
+                "let plataforma = p",
+                "plataforma == p",
+                "let mut plataforma = p"
+              ],
+              "answer": 0,
+              "outputs": [
+                "plataforma = 7 → salto a la plataforma 7",
+                "plataforma = 1 → salto a la plataforma de partida: el let declaró otra plataforma, que solo vivía en el bloque",
+                "plataforma = 1 → salto a la plataforma de partida: == comparó y el resultado se descartó",
+                "plataforma = 1 → salto a la plataforma de partida: con mut también es otra plataforma, la del bloque"
+              ],
+              "feedback": {
+                "1": "`let` declara una `plataforma` nueva, que solo vive dentro del bloque: la de afuera sigue en `1`.",
+                "2": "`==` compara: da `false` y ese resultado se pierde. `plataforma` sigue en `1`.",
+                "3": "`mut` no cambia nada: `let` declara otra `plataforma`, que tapa a la de afuera hasta la llave de cierre."
               }
             }
           ]
@@ -4261,7 +4290,7 @@
         {
           "id": "panic-y-result",
           "title": "panic! y Result",
-          "lesson": "Rust separa dos clases de errores:\n\n- **Irrecuperables**: un bug, algo que nunca debería pasar. `panic!(\"mensaje\")` detiene el programa. Leer fuera de rango o dividir un entero por cero también provocan un pánico.\n- **Recuperables**: algo que puede salir mal y es normal, como un archivo que no existe o un texto que no es un número. Para eso está `Result<T, E>`.\n\n```rust\nenum Result<T, E> {\n    Ok(T),\n    Err(E),\n}\n```\n\n`Ok` lleva el valor bueno; `Err`, la descripción del error. Como con `Option`, no puedes usar el valor sin mirar antes qué variante es:\n\n```rust\nfn main() {\n    match \"42\".parse::<i32>() {\n        Ok(n) => println!(\"doble: {}\", n * 2),\n        Err(e) => println!(\"no es un número: {e}\"),\n    }\n}\n```\n\n(El `::<i32>` le dice a `parse` a qué tipo convertir.)\n\nPara prototipos hay atajos: `.unwrap()` devuelve el valor de `Ok` o entra en pánico si es `Err`, y `.expect(\"mensaje\")` hace lo mismo con un mensaje tuyo. `Option` también los tiene: con `None`, entran en pánico. Son cómodos, pero cada uno es un pánico esperando su momento.\n\n> Si vas a usar uno, prefiere `expect`: cuando falle, el mensaje dirá *qué* esperabas.",
+          "lesson": "Rust separa dos clases de errores:\n\n- **Irrecuperables**: un bug, algo que nunca debería pasar. `panic!(\"mensaje\")` detiene el programa. Leer fuera de rango o dividir un entero por cero también provocan un pánico.\n- **Recuperables**: algo que puede salir mal y es normal, como un archivo que no existe o un texto que no es un número. Para eso está `Result<T, E>`.\n\n```rust\nenum Result<T, E> {\n    Ok(T),\n    Err(E),\n}\n```\n\n`Ok` lleva el valor bueno; `Err`, la descripción del error. Como con `Option`, no puedes usar el valor sin mirar antes qué variante es:\n\n```rust\nfn main() {\n    match \"42\".parse::<i32>() {\n        Ok(n) => println!(\"doble: {}\", n * 2),\n        Err(e) => println!(\"no es un número: {e}\"),\n    }\n}\n```\n\n(El `::<i32>` le dice a `parse` a qué tipo convertir.) `parse` no acepta nada que no sea parte del número: ni un espacio ni el salto de línea con que termina una línea leída del teclado.\n\nPara prototipos hay atajos: `.unwrap()` devuelve el valor de `Ok` o entra en pánico si es `Err`, y `.expect(\"mensaje\")` hace lo mismo con un mensaje tuyo. `Option` también los tiene: con `None`, entran en pánico. Son cómodos, pero cada uno es un pánico esperando su momento.\n\n> Si vas a usar uno, prefiere `expect`: cuando falle, el mensaje dirá *qué* esperabas.",
           "demo": {
             "kind": "code",
             "code": "fn main() {\n    for text in [\"42\", \"hola\"] {\n        match text.parse::<i32>() {\n            Ok(n) => println!(\"doble: {}\", n * 2),\n            Err(e) => println!(\"no es un número: {e}\"),\n        }\n    }\n    let n: i32 = \"x\".parse().expect(\"un número\");\n    println!(\"{n}\");\n}",
@@ -4456,25 +4485,6 @@
               ]
             },
             {
-              "kind": "choice",
-              "prompt": "¿Qué imprime?",
-              "explain": "`\"3.5\"` se puede leer como `f64`, así que `a` vale 3.5. Como `i32` no es un número válido (tiene un punto), `parse` da `Err` y `unwrap_or(0)` entrega 0. El texto es el mismo: manda el tipo al que se convierte.",
-              "hint": "¿Se puede leer `\"3.5\"` como entero?",
-              "code": "fn main() {\n    let a = \"3.5\".parse::<f64>().unwrap_or(0.0);\n    let b = \"3.5\".parse::<i32>().unwrap_or(0);\n    println!(\"{a} {b}\");\n}",
-              "options": [
-                "3.5 0",
-                "3.5 3",
-                "3 3",
-                "3.5 3.5"
-              ],
-              "answer": 0,
-              "feedback": {
-                "1": "`parse::<i32>` no redondea ni corta: `\"3.5\"` no es un entero, da `Err` y se usa el valor de reserva, 0.",
-                "2": "`parse::<f64>` conserva el 3.5, y `parse::<i32>` falla con ese texto.",
-                "3": "`parse::<i32>` no acepta decimales: da `Err`, y `unwrap_or(0)` entrega 0."
-              }
-            },
-            {
               "kind": "fix",
               "prompt": "Si el texto no es un número, tiene que usar `0`. Pero el programa termina con un `panic`. Arregla la línea con el error.",
               "explain": "`unwrap` entra en pánico si el `Result` es un `Err`. `unwrap_or(0)` da `0` en ese caso y sigue.",
@@ -4500,6 +4510,32 @@
               "lineFeedback": {
                 "0": "Que el texto no sea un número es el caso que hay que resolver, no el error.",
                 "2": "Imprime el número, si es que llega hasta aquí."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El sensor manda la temperatura como una línea de texto: `75` y un salto de línea. Sobre 60 grados, el reactor tiene que enfriarse. ¿Qué va en el hueco?",
+              "explain": "`parse` rechaza el texto entero si trae algo que no es parte del número, y `\"75\\n\"` termina en un salto de línea: da `Err`. `trim()` quita los espacios y saltos de línea de los dos extremos, y `\"75\"` sí se convierte. `trim_start()` solo quita los del principio, y el salto está al final. Con `unwrap_or(0)`, el `Err` se vuelve `0` y el reactor no se enfría; con `unwrap()`, el programa entra en pánico antes de llegar al `if`.",
+              "hint": "¿Qué opción le entrega a `parse` el texto sin el salto de línea del final?",
+              "scene": "reactor",
+              "code": "let linea = String::from(\"75\\n\"); // lo que mandó el sensor\nlet grados: i32 = ___;\nif grados > 60 {\n    reactor.enfriar();\n}",
+              "options": [
+                "linea.parse().unwrap_or(0)",
+                "linea.trim_start().parse().unwrap_or(0)",
+                "linea.parse().unwrap()",
+                "linea.trim().parse().unwrap_or(0)"
+              ],
+              "answer": 3,
+              "outputs": [
+                "grados = 0 → el reactor no se enfría: parse no acepta el salto de línea, y unwrap_or da 0",
+                "grados = 0 → el reactor no se enfría: trim_start quita lo del principio, y el salto de línea está al final",
+                "pánico: called Result::unwrap() on an Err value: ParseIntError { kind: InvalidDigit }",
+                "grados = 75 → reactor.enfriar()"
+              ],
+              "feedback": {
+                "0": "`\"75\\n\"` termina en un salto de línea, y `parse` no lo acepta: da `Err`, y `unwrap_or` lo cambia por `0`.",
+                "1": "`trim_start` quita solo lo del principio. El salto de línea está al final, y `parse` sigue dando `Err`.",
+                "2": "`parse` da `Err` por el salto de línea del final, y `unwrap` sobre un `Err` entra en pánico: el programa se detiene antes del `if`."
               }
             }
           ]
@@ -5865,7 +5901,7 @@
         {
           "id": "iteradores",
           "title": "Iteradores y closures",
-          "lesson": "Un **iterador** produce valores de a uno. `v.iter()` recorre un vector prestándolo, y sobre él puedes encadenar adaptadores:\n\n```rust\nlet nums = vec![1, 2, 3, 4, 5, 6];\nlet total: i32 = nums\n    .iter()\n    .filter(|n| *n % 2 == 0) // 2, 4, 6\n    .map(|n| n * 10)         // 20, 40, 60\n    .sum();                  // 120\n\nlet factor = 3;\nlet scaled: Vec<i32> = nums.iter().map(|n| n * factor).collect();\n```\n\n- `map` transforma cada elemento; `filter` deja pasar los que cumplen la condición.\n- `sum`, `count` (cuántos elementos llegan) y `collect` **consumen** el iterador y producen el resultado. `collect` necesita saber qué construir: por eso la anotación `Vec<i32>`.\n- Los adaptadores son **perezosos**: un `map` solo no hace nada hasta que algo consume el iterador.\n- `iter()` presta los elementos; `into_iter()` consume el vector y entrega los elementos mismos.\n\nLo que va entre barras, `|n| n * factor`, es una **closure**: una función anónima. A diferencia de una `fn`, puede usar las variables de alrededor, como `factor`: las **captura**. Por defecto las captura prestadas, de la forma más ligera que le baste; con `move |n| …` se queda con ellas.\n\n> `filter` recibe una referencia a cada elemento, por eso aparece el `*` en `*n % 2`.",
+          "lesson": "Un **iterador** produce valores de a uno. `v.iter()` recorre un vector prestándolo, y sobre él puedes encadenar adaptadores:\n\n```rust\nlet nums = vec![1, 2, 3, 4, 5, 6];\nlet total: i32 = nums\n    .iter()\n    .filter(|n| *n % 2 == 0) // 2, 4, 6\n    .map(|n| n * 10)         // 20, 40, 60\n    .sum();                  // 120\n\nlet factor = 3;\nlet scaled: Vec<i32> = nums.iter().map(|n| n * factor).collect();\n```\n\n- `map` transforma cada elemento; `filter` deja pasar los que cumplen la condición.\n- `sum`, `count` (cuántos elementos llegan) y `collect` **consumen** el iterador y producen el resultado. `collect` necesita saber qué construir: por eso la anotación `Vec<i32>`.\n- Los adaptadores son **perezosos**: un `map` solo no hace nada hasta que algo consume el iterador.\n- `iter()` presta los elementos; `into_iter()` consume el vector y entrega los elementos mismos.\n\nLo que va entre barras, `|n| n * factor`, es una **closure**: una función anónima. A diferencia de una `fn`, puede usar las variables de alrededor, como `factor`: las **captura**. Por defecto las captura prestadas, de la forma más ligera que le baste; con `move |n| …` se queda con ellas. Si lo que se lleva es `Copy`, como un `i32`, se lleva una copia: lo que la closure le cambie no se ve afuera.\n\n> `filter` recibe una referencia a cada elemento, por eso aparece el `*` en `*n % 2`.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -6186,13 +6222,27 @@
               }
             },
             {
-              "kind": "input",
-              "prompt": "¿Qué imprime?",
-              "explain": "El `filter` usa la variable `min` capturada y deja pasar 4 y 6. `map` los multiplica por 10 (40 y 60) y `sum` los suma: 100.",
-              "code": "fn main() {\n    let min = 3;\n    let v = vec![1, 4, 2, 6];\n    let s: i32 = v.iter().filter(|x| **x > min).map(|x| x * 10).sum();\n    println!(\"{s}\");\n}",
-              "answers": [
-                "100"
-              ]
+              "kind": "trap",
+              "prompt": "Las paredes se acercan. Si dos o más sensores marcan más de 5, la escotilla se abre. ¿Qué va en el hueco?",
+              "explain": "Sin `move`, la closure toma `alertas` prestada como `&mut`, y cada `alertas += 1` suma en la variable de afuera: termina en `2`. Con `move`, la closure se lleva `alertas`, y como un `i32` es `Copy`, se lleva una copia: suma en su copia y la de afuera sigue en `0`. Copiarla a mano dentro del cuerpo hace lo mismo, y peor: la copia nueva nace en cada llamada y se pierde al terminar.",
+              "hint": "¿En cuál la closure suma en la misma `alertas` que revisa el `if`?",
+              "scene": "compactadora",
+              "code": "let sensores = vec![3, 8, 9];\nlet mut alertas = 0;\nlet mut revisar = ___;\nfor s in &sensores {\n    revisar(*s);\n}\nif alertas >= 2 {\n    escotilla.abrir();\n}",
+              "options": [
+                "move |s: i32| if s > 5 { alertas += 1 }",
+                "|s: i32| { let mut alertas = alertas; if s > 5 { alertas += 1 } }",
+                "|s: i32| if s > 5 { alertas += 1 }"
+              ],
+              "answer": 2,
+              "outputs": [
+                "alertas = 0 → la escotilla no se abre: la closure sumó en su propia copia de alertas",
+                "alertas = 0 → la escotilla no se abre: cada llamada sumó en una copia que se perdió al terminar",
+                "alertas = 2 → escotilla.abrir()"
+              ],
+              "feedback": {
+                "0": "Con `move`, la closure se lleva una copia de `alertas`, porque un `i32` es `Copy`: suma en su copia, y la de afuera sigue en `0`.",
+                "1": "El `let` del cuerpo copia `alertas` en cada llamada: el `+= 1` cambia esa copia, que se pierde al terminar la llamada."
+              }
             }
           ]
         },
@@ -6383,7 +6433,7 @@
         {
           "id": "traits",
           "title": "Traits",
-          "lesson": "Un **trait** describe un comportamiento que varios tipos pueden compartir: una lista de métodos que el tipo promete tener.\n\n```rust\ntrait Describe {\n    fn name(&self) -> String;\n\n    fn describe(&self) -> String { // método por defecto\n        format!(\"Soy {}\", self.name())\n    }\n}\n\nstruct Dog;\n\nimpl Describe for Dog {\n    fn name(&self) -> String {\n        String::from(\"un perro\")\n    }\n}\n// Dog.describe() devuelve \"Soy un perro\"\n```\n\n`impl Describe for Dog` cumple la promesa: tiene que implementar **todos** los métodos que en el trait no tienen cuerpo. Los que sí lo tienen son **por defecto**: el tipo los recibe tal cual, o los reemplaza escribiendo los suyos.\n\nMuchos traits de la biblioteca estándar no hace falta escribirlos a mano: el compilador los genera con `derive`.\n\n```rust\n#[derive(Debug, Clone, PartialEq)]\nstruct Point {\n    x: i32,\n    y: i32,\n}\n```\n\n- `Debug` permite imprimir con `{:?}`.\n- `Clone` agrega `.clone()`.\n- `PartialEq` permite comparar con `==` y `!=`, campo por campo.\n\n> `derive` solo funciona si todos los campos implementan ese trait: un struct con un campo sin `Clone` no puede derivar `Clone`.",
+          "lesson": "Un **trait** describe un comportamiento que varios tipos pueden compartir: una lista de métodos que el tipo promete tener.\n\n```rust\ntrait Describe {\n    fn name(&self) -> String;\n\n    fn describe(&self) -> String { // método por defecto\n        format!(\"Soy {}\", self.name())\n    }\n}\n\nstruct Dog;\n\nimpl Describe for Dog {\n    fn name(&self) -> String {\n        String::from(\"un perro\")\n    }\n}\n// Dog.describe() devuelve \"Soy un perro\"\n```\n\n`impl Describe for Dog` cumple la promesa: tiene que implementar **todos** los métodos que en el trait no tienen cuerpo. Los que sí lo tienen son **por defecto**: el tipo los recibe tal cual, o los reemplaza escribiendo los suyos.\n\nMuchos traits de la biblioteca estándar no hace falta escribirlos a mano: el compilador los genera con `derive`.\n\n```rust\n#[derive(Debug, Clone, PartialEq)]\nstruct Point {\n    x: i32,\n    y: i32,\n}\n```\n\n- `Debug` permite imprimir con `{:?}`.\n- `Clone` agrega `.clone()`.\n- `PartialEq` permite comparar con `==` y `!=`, campo por campo.\n- `PartialOrd` permite comparar con `<` y `>`. En un enum, ordena las variantes por el lugar en que están escritas, no por lo que dicen sus nombres.\n\n> `derive` solo funciona si todos los campos implementan ese trait: un struct con un campo sin `Clone` no puede derivar `Clone`.",
           "demo": {
             "kind": "code",
             "code": "trait Describe {\n    fn name(&self) -> String;\n    fn describe(&self) -> String {\n        format!(\"Soy {}\", self.name())\n    }\n}\n\nstruct Dog;\n\nimpl Describe for Dog {\n    fn name(&self) -> String {\n        String::from(\"un perro\")\n    }\n}\n\nfn main() {\n    println!(\"{}\", Dog.describe());\n}",
@@ -6605,17 +6655,6 @@
             },
             {
               "kind": "input",
-              "prompt": "¿Qué imprime? Escribe la línea completa.",
-              "explain": "El `Debug` derivado imprime el nombre del struct y cada campo con su nombre y su valor en formato `Debug`: el `String` sale entre comillas, como `\"Rex\"`, y el número, tal cual.",
-              "hint": "El formato `{:?}` de un `String` incluye las comillas.",
-              "code": "#[derive(Debug)]\nstruct Pet {\n    name: String,\n    legs: u8,\n}\n\nfn main() {\n    let p = Pet { name: String::from(\"Rex\"), legs: 4 };\n    println!(\"{:?}\", p);\n}",
-              "answers": [
-                "Pet { name: \"Rex\", legs: 4 }",
-                "Pet {name: \"Rex\", legs: 4}"
-              ]
-            },
-            {
-              "kind": "input",
               "prompt": "¿Qué imprime?",
               "explain": "`Dog` usa el `legs` por defecto (4) y `Bird` lo reemplaza (2). `describe` es el mismo método por defecto para los dos, pero cada uno llama al `legs` de su propio tipo: `4 patas` y `2 patas`.",
               "code": "trait Animal {\n    fn legs(&self) -> u32 {\n        4\n    }\n\n    fn describe(&self) -> String {\n        format!(\"{} patas\", self.legs())\n    }\n}\n\nstruct Dog;\nstruct Bird;\n\nimpl Animal for Dog {}\n\nimpl Animal for Bird {\n    fn legs(&self) -> u32 {\n        2\n    }\n}\n\nfn main() {\n    println!(\"{} / {}\", Dog.describe(), Bird.describe());\n}",
@@ -6647,6 +6686,32 @@
                 "1": "El trait solo declara el método, sin cuerpo: está bien.",
                 "5": "El método calza con el del trait.",
                 "7": "`talk` acepta cualquier tipo que cumpla `Speak`: es lo que se quiere."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "Peuco tiene un pase Alto, y los láseres se apagan con un pase Medio o Alto. ¿Qué va en el hueco?",
+              "explain": "El `PartialOrd` derivado ordena las variantes por el lugar en que están escritas, sin importar sus nombres: la primera es la menor. Aquí `Alto` va primero, así que `Alto < Medio < Bajo`. Por eso `pase <= Pase::Medio` da `true` para `Alto` y `Medio`, y `false` para `Bajo`. `pase >= Pase::Medio` y `pase > Pase::Bajo` dan `false` con `Alto`, y la versión larga, con `==` y `>`, también.",
+              "hint": "¿Qué variante está escrita primero en el enum? El orden derivado empieza por ella.",
+              "scene": "laser",
+              "code": "#[derive(PartialEq, PartialOrd)]\nenum Pase {\n    Alto,\n    Medio,\n    Bajo,\n}\n\nfn main() {\n    let pase = Pase::Alto;\n    if ___ {\n        laser.apagar();\n    }\n}",
+              "options": [
+                "pase >= Pase::Medio",
+                "pase <= Pase::Medio",
+                "pase > Pase::Bajo",
+                "pase == Pase::Medio || pase > Pase::Medio"
+              ],
+              "answer": 1,
+              "outputs": [
+                "pase >= Pase::Medio = false → los láseres siguen: Alto está escrito antes que Medio, y es menor",
+                "pase <= Pase::Medio = true → laser.apagar()",
+                "pase > Pase::Bajo = false → los láseres siguen: Bajo está escrito al final, y es el mayor",
+                "pase == Pase::Medio || pase > Pase::Medio = false → los láseres siguen: Alto no es Medio, y es menor que Medio"
+              ],
+              "feedback": {
+                "0": "El orden derivado sigue el lugar de cada variante: `Alto` está escrito antes que `Medio`, así que es menor, y `>=` da `false`.",
+                "2": "`Bajo` está escrito al final: en el orden derivado es el mayor, y nada es `>` que él.",
+                "3": "Es `>=` escrito largo: `Alto` no es `Medio`, y como está escrito antes, tampoco es mayor. Da `false`."
               }
             }
           ]
