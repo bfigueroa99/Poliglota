@@ -199,39 +199,40 @@
             },
             {
               "kind": "bug",
-              "prompt": "Tiene que aprender a decir si un correo es spam, y se cae con `ValueError: could not convert string to float: 'spam'`. Los datos no cambian. ¿Qué línea hay que cambiar?",
-              "explain": "Las respuestas son categorías, así que es clasificación. `LinearRegression` estima números y no sabe qué hacer con «spam»; `LogisticRegression`, a pesar del nombre, clasifica.",
+              "prompt": "Tiene que imprimir lo que sube el precio por cada metro, `[30.]`, y se cae con `AttributeError: 'LinearRegression' object has no attribute 'coef'`. Los datos no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "Lo que `fit` aprende se guarda con un guion bajo al final del nombre: `coef_`. Sin él, ese atributo no existe.",
               "code": [
-                "from sklearn.linear_model import LinearRegression, LogisticRegression",
-                "X = [[1, 0], [0, 1], [1, 1], [0, 0]]",
-                "y = [\"spam\", \"normal\", \"spam\", \"normal\"]",
-                "modelo = LinearRegression().fit(X, y)"
+                "from sklearn.linear_model import LinearRegression",
+                "X = [[30], [45], [60]]",
+                "y = [900, 1300, 1800]",
+                "modelo = LinearRegression().fit(X, y)",
+                "print(modelo.coef)"
               ],
-              "answer": 3,
+              "answer": 4,
               "lineFeedback": {
-                "1": "Una fila por correo.",
-                "2": "Una categoría por correo."
+                "1": "Una fila por casa.",
+                "2": "El precio de cada una."
               }
             },
             {
               "kind": "fix",
-              "prompt": "Tiene que estimar el precio, en millones, de una casa de 75 m² e imprimir `[1.5]`, y se cae con `ValueError: Unknown label type: continuous`. Los datos y el `print` no cambian. Arréglalo.",
-              "explain": "El precio es un número, así que es regresión: el vecino más cercano de 75 es el de 70, y su precio es 1,5. El clasificador espera categorías.",
+              "prompt": "Tiene que imprimir `[30.]`, lo que sube el precio por cada metro, y se cae con `AttributeError: 'LinearRegression' object has no attribute 'coef_'`. Los datos y el `print` no cambian. Arréglalo.",
+              "explain": "`coef_` aparece recién cuando el modelo aprende. Un modelo recién creado todavía no tiene nada que mostrar.",
               "code": [
-                "from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor",
-                "X = [[50], [70], [90], [120]]",
-                "y = [1.1, 1.5, 1.9, 2.6]",
-                "modelo = KNeighborsClassifier(n_neighbors=1).fit(X, y)",
-                "print(modelo.predict([[75]]))"
+                "from sklearn.linear_model import LinearRegression",
+                "X = [[30], [45], [60]]",
+                "y = [900, 1300, 1800]",
+                "modelo = LinearRegression()",
+                "print(modelo.coef_)"
               ],
               "answer": 3,
               "answers": [
-                "modelo = KNeighborsRegressor(n_neighbors=1).fit(X, y)",
-                "modelo = KNeighborsRegressor(1).fit(X, y)"
+                "modelo = LinearRegression().fit(X, y)",
+                "modelo = LinearRegression().fit(X=X, y=y)"
               ],
               "lineFeedback": {
-                "0": "Importa los dos modelos de vecinos.",
-                "2": "Precios en millones."
+                "0": "Importa el modelo.",
+                "2": "El precio de cada casa."
               }
             },
             {
@@ -462,23 +463,13 @@
             },
             {
               "kind": "input",
-              "prompt": "Escribe la línea que divide `X` e `y` en `X_ent, X_pru, y_ent, y_pru`, con el 30 % para la prueba.",
-              "explain": "`train_test_split` devuelve primero las dos partes de `X` y después las dos de `y`; `test_size` es la parte que va a la prueba.",
+              "prompt": "Escribe la línea que divide `X` e `y` en `X_ent, X_pru, y_ent, y_pru` con la semilla 7 y la misma mezcla de clases que `y` en las dos partes, sin otros argumentos.",
+              "explain": "`random_state` fija el azar y `stratify=y` mantiene la proporción de cada clase. La parte de prueba queda en el 25 %, que es lo que hace si no se le pide otra cosa.",
               "answers": [
-                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, test_size=0.3)",
-                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, test_size=.3)",
-                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, test_size=0.30)",
-                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, train_size=0.7)"
+                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, random_state=7, stratify=y)",
+                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, stratify=y, random_state=7)"
               ],
               "caseSensitive": true
-            },
-            {
-              "kind": "input",
-              "prompt": "Tienes 200 filas y divides con `test_size=0.25`. ¿Cuántas filas van a la prueba?",
-              "explain": "Un cuarto de 200: 50 a la prueba y 150 al entrenamiento.",
-              "answers": [
-                "50"
-              ]
             },
             {
               "kind": "bug",
@@ -502,26 +493,39 @@
             },
             {
               "kind": "fix",
-              "prompt": "Tiene que apartar el 20 % para la prueba e imprimir `4`, y se cae con `ValueError: test_size=20 should be either positive and smaller than the number of samples 20 or a float in the (0, 1) range`. Los datos no cambian. Arréglalo.",
-              "explain": "Con un decimal, `test_size` es la proporción: `0.2` es el 20 %. Con un entero es una cantidad de filas, y 20 son todas.",
+              "prompt": "Tiene que imprimir `5 5`, las filas y las respuestas de la prueba, y se cae con `ValueError: too many values to unpack (expected 2)`. Los datos y los argumentos no cambian. Arréglalo.",
+              "explain": "`train_test_split(X, y)` devuelve cuatro partes: las dos de `X` y después las dos de `y`. A la izquierda tienen que estar los cuatro nombres.",
               "code": [
                 "from sklearn.model_selection import train_test_split",
                 "X = [[i] for i in range(20)]",
                 "y = [0] * 10 + [1] * 10",
-                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, test_size=20)",
-                "print(len(X_pru))"
+                "X_ent, X_pru = train_test_split(X, y, random_state=0)",
+                "print(len(X_pru), len(y_pru))"
               ],
               "answer": 3,
               "answers": [
-                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, test_size=0.2)",
-                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, test_size=.2)",
-                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, test_size=0.20)",
-                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, test_size=4)",
-                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, train_size=0.8)"
+                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, random_state=0)"
               ],
               "lineFeedback": {
                 "1": "Veinte filas.",
-                "4": "Cuántas fueron a la prueba."
+                "2": "Diez de cada clase."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que apartar el 20 % de las filas para la prueba, e imprime `16`. Los datos y el `print` no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "`test_size` es la parte que va a la prueba, no la que se queda para entrenar: 0,8 aparta 16 de 20. Para el 20 %, 0,2.",
+              "code": [
+                "from sklearn.model_selection import train_test_split",
+                "X = [[i] for i in range(20)]",
+                "y = [0] * 10 + [1] * 10",
+                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, test_size=0.8)",
+                "print(len(X_pru))"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Veinte filas.",
+                "2": "Diez de cada clase."
               }
             },
             {
@@ -744,7 +748,7 @@
               "answer": 3,
               "lineFeedback": {
                 "1": "Tres casos reales y cuatro que no.",
-                "4": "Fila 1, columna 0: lo real que el modelo no marcó."
+                "2": "Lo que dijo el modelo."
               }
             },
             {
@@ -1276,7 +1280,7 @@
             },
             {
               "kind": "input",
-              "prompt": "Escribe la línea que crea `modelo`: un pipeline que rellena los números que faltan con el **promedio** y después usa una `LinearRegression`.",
+              "prompt": "Escribe la línea que crea `modelo` con `make_pipeline`: primero rellena los números que faltan con el **promedio** y después usa una `LinearRegression`.",
               "explain": "`SimpleImputer` rellena con el promedio si no le dices otra cosa, y dentro del pipeline lo calcula solo con el entrenamiento.",
               "answers": [
                 "modelo = make_pipeline(SimpleImputer(), LinearRegression())",
@@ -1287,7 +1291,7 @@
             },
             {
               "kind": "bug",
-              "prompt": "Tiene que convertir `barrio` en columnas de unos y ceros y escalar `metros`, y se cae con `ValueError: could not convert string to float: 'Centro'`. Los datos no cambian. ¿Qué línea hay que cambiar?",
+              "prompt": "Tiene que pasar cada barrio a su propia columna y escalar `metros`, y se cae con `ValueError: could not convert string to float: 'Centro'`. Los datos no cambian. ¿Qué línea hay que cambiar?",
               "explain": "El escalador recibió la columna de textos. Cada pieza va con su columna: los barrios al `OneHotEncoder` y los metros al `StandardScaler`.",
               "code": [
                 "import pandas as pd",
@@ -1302,29 +1306,32 @@
               "answer": 6,
               "lineFeedback": {
                 "3": "Una columna de textos y una de números.",
-                "5": "Los barrios, en unos y ceros."
+                "7": "Cuántas filas y columnas salen."
               }
             },
             {
               "kind": "fix",
-              "prompt": "Tiene que imprimir `(3, 3)`, una columna por barrio, y se cae con `ValueError: Expected a 2-dimensional container but got <class 'pandas.Series'> instead`. Los datos y el `print` no cambian. Arréglalo.",
-              "explain": "Como un modelo, el `OneHotEncoder` recibe una tabla: dos pares de corchetes, aunque sea una sola columna.",
+              "prompt": "Tiene que imprimir `(3, 4)`: tres columnas por los barrios y una por las piezas. Se cae con `ValueError: Some column names are not columns of the dataframe: {'pieza'}`. Los datos no cambian. Arréglalo.",
+              "explain": "La tabla tiene `piezas`, en plural: cada pieza del preparador recibe el nombre exacto de su columna.",
               "code": [
                 "import pandas as pd",
+                "from sklearn.compose import make_column_transformer",
+                "from sklearn.impute import SimpleImputer",
                 "from sklearn.preprocessing import OneHotEncoder",
-                "df = pd.DataFrame({\"barrio\": [\"Centro\", \"Norte\", \"Sur\"]})",
-                "cod = OneHotEncoder().fit_transform(df[\"barrio\"])",
-                "print(cod.shape)"
+                "df = pd.DataFrame({\"barrio\": [\"Centro\", \"Norte\", \"Sur\"], \"piezas\": [2, None, 3]})",
+                "preparar = make_column_transformer(",
+                "    (OneHotEncoder(), [\"barrio\"]),",
+                "    (SimpleImputer(), [\"pieza\"]))",
+                "print(preparar.fit_transform(df).shape)"
               ],
-              "answer": 3,
+              "answer": 7,
               "answers": [
-                "cod = OneHotEncoder().fit_transform(df[[\"barrio\"]])",
-                "cod = OneHotEncoder().fit_transform(df[['barrio']])",
-                "cod = OneHotEncoder().fit_transform(df)"
+                "(SimpleImputer(), [\"piezas\"]))",
+                "(SimpleImputer(), ['piezas']))"
               ],
               "lineFeedback": {
-                "1": "Trae el codificador.",
-                "2": "Tres barrios distintos."
+                "4": "Tres barrios, y un número de piezas que falta.",
+                "6": "Los barrios, cada uno en su columna."
               }
             },
             {
@@ -1787,19 +1794,16 @@
             },
             {
               "kind": "input",
-              "prompt": "Escribe la línea que carga en `modelo` el archivo `casas.joblib`, que guardaste tú.",
-              "explain": "`joblib.load` devuelve el objeto tal como se guardó, listo para `predict`. Solo con archivos propios: cargar uno ajeno puede ejecutar código.",
+              "prompt": "Escribe la línea que crea `reg`: el primer modelo que conviene probar para estimar un número en una tabla, la regresión lineal.",
+              "explain": "Es rápida, se entiende y da la referencia: un modelo más complejo tiene que ganarle para valer lo que cuesta.",
               "answers": [
-                "modelo = joblib.load(\"casas.joblib\")",
-                "modelo = joblib.load('casas.joblib')",
-                "modelo = joblib.load(filename=\"casas.joblib\")",
-                "modelo = joblib.load(filename='casas.joblib')"
+                "reg = LinearRegression()"
               ],
               "caseSensitive": true
             },
             {
               "kind": "input",
-              "prompt": "Escribe la línea que crea `bosque`: un bosque aleatorio que clasifica, con 300 árboles.",
+              "prompt": "Escribe la línea que crea `bosque`: un bosque aleatorio que clasifica, con 300 árboles y ningún otro ajuste.",
               "explain": "`n_estimators` es la cantidad de árboles que votan. Más árboles dan un voto más estable, y tardan más.",
               "answers": [
                 "bosque = RandomForestClassifier(n_estimators=300)",
@@ -2068,28 +2072,32 @@
               ]
             },
             {
-              "kind": "input",
-              "prompt": "Escribe la línea que crea `modelo`: un pipeline que escala las columnas y después usa una `LogisticRegression`.",
-              "explain": "Con el escalador dentro del pipeline, escalar y clasificar se entrenan juntos con una sola llamada a `fit`, y no queda una fuga a mano.",
-              "answers": [
-                "modelo = make_pipeline(StandardScaler(), LogisticRegression())"
+              "kind": "bug",
+              "prompt": "La nota en la prueba sale más alta de lo que el modelo rinde con datos nuevos. Los datos no cambian. ¿Qué línea causa la fuga?",
+              "explain": "El escalador aprendió el promedio de **todas** las filas antes de separar, también las de prueba. Dentro de un pipeline, el promedio saldría solo de `X_ent`.",
+              "code": [
+                "from sklearn.datasets import load_breast_cancer",
+                "from sklearn.model_selection import train_test_split",
+                "from sklearn.neighbors import KNeighborsClassifier",
+                "from sklearn.preprocessing import StandardScaler",
+                "X, y = load_breast_cancer(return_X_y=True)",
+                "X = StandardScaler().fit_transform(X)",
+                "X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, random_state=0)",
+                "print(KNeighborsClassifier().fit(X_ent, y_ent).score(X_pru, y_pru))"
               ],
-              "caseSensitive": true
+              "answer": 5,
+              "lineFeedback": {
+                "4": "Los datos médicos de la biblioteca.",
+                "6": "Separa en dos partes."
+              }
             },
             {
-              "kind": "bug",
-              "prompt": "Tiene que imprimir `[[0. 0.]]` para un barrio que no estaba en los datos de `fit`, y se cae con `ValueError: Found unknown categories ['Oriente'] in column 0 during transform`. Los barrios no cambian. ¿Qué línea hay que cambiar?",
-              "explain": "Por omisión, un barrio nuevo es un error. Con `handle_unknown=\"ignore\"` al crear el codificador, queda como una fila de ceros.",
-              "code": [
-                "import pandas as pd",
-                "from sklearn.preprocessing import OneHotEncoder",
-                "cod = OneHotEncoder().fit(pd.DataFrame({\"barrio\": [\"Centro\", \"Norte\"]}))",
-                "print(cod.transform(pd.DataFrame({\"barrio\": [\"Oriente\"]})).toarray())"
-              ],
-              "answer": 2,
-              "lineFeedback": {
-                "3": "Un barrio nuevo, como los que llegan en producción."
-              }
+              "kind": "input",
+              "prompt": "`GridSearchCV` prueba 3 valores de `n_estimators` y 2 de `max_depth`, con `cv=5`. ¿Cuántos entrenamientos hace, sin contar el final?",
+              "explain": "3 × 2 son 6 combinaciones, y cada una se entrena 5 veces: 30.",
+              "answers": [
+                "30"
+              ]
             }
           ]
         }

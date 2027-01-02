@@ -273,6 +273,8 @@
               "answers": [
                 "axs[0].set_ylabel(\"Panes\")",
                 "axs[0].set_ylabel('Panes')",
+                "axs[0].set_ylabel(ylabel=\"Panes\")",
+                "axs[0].set_ylabel(ylabel='Panes')",
                 "axs[-2].set_ylabel(\"Panes\")",
                 "axs[-2].set_ylabel('Panes')",
                 "axs[0].set(ylabel=\"Panes\")",
@@ -300,7 +302,7 @@
         {
           "id": "elegir-el-grafico",
           "title": "El gráfico correcto",
-          "lesson": "### Primero la pregunta\n\nEl tipo de gráfico sale de lo que quieres mostrar:\n\n- **¿Cómo cambia en el tiempo?** Una **línea**: `ax.plot(fechas, valores)`.\n- **¿Cuál es mayor?** **Barras**: `ax.bar(nombres, valores)`. Con nombres largos, acostadas: `ax.barh`.\n- **¿Se relacionan dos medidas?** **Puntos**: `ax.scatter(metros, precio)`.\n- **¿Cómo se reparten los valores?** Un **histograma**: `ax.hist(edades, bins=20)`.\n- **¿Se reparten distinto entre grupos?** **Cajas**: `ax.boxplot(listas)`.\n\n### Barras o histograma\n\nSe parecen, y no son lo mismo. Las barras comparan **categorías** que ya existen. El histograma toma **números** sueltos, los junta en tramos y cuenta cuántos caen en cada uno. `bins` es la cantidad de tramos: con muy pocos no se ve la forma; con demasiados, todo es ruido.\n\n### Ordena las barras\n\nDe mayor a menor, salvo que tengan un orden propio, como los meses.\n\n```python\nd = ventas.sort_values(\"total\")\nax.barh(d[\"producto\"], d[\"total\"])\n```\n\n### ¿Y la torta?\n\nCuesta comparar ángulos. Con dos o tres partes se entiende; con más, unas barras se leen mejor.\n\n> Si no puedes decir en una frase qué se ve en el gráfico, todavía no elegiste el gráfico.",
+          "lesson": "### Primero la pregunta\n\nEl tipo de gráfico sale de lo que quieres mostrar:\n\n- **¿Cómo cambia en el tiempo?** Una **línea**: `ax.plot(fechas, valores)`.\n- **¿Cuál es mayor?** **Barras**: `ax.bar(nombres, valores)`. Con nombres largos, acostadas: `ax.barh`.\n- **¿Se relacionan dos medidas?** **Puntos**: `ax.scatter(metros, precio)`.\n- **¿Cómo se reparten los valores?** Un **histograma**: `ax.hist(edades, bins=20)`.\n- **¿Se reparten distinto entre grupos?** **Cajas**: `ax.boxplot(listas)`, que recibe una lista con un grupo por caja.\n\n### Barras o histograma\n\nSe parecen, y no son lo mismo. Las barras comparan **categorías** que ya existen. El histograma toma **números** sueltos, los junta en tramos y cuenta cuántos caen en cada uno. `bins` es la cantidad de tramos: con muy pocos no se ve la forma; con demasiados, todo es ruido.\n\n### Ordena las barras\n\nDe mayor a menor, salvo que tengan un orden propio, como los meses.\n\n```python\nd = ventas.sort_values(\"total\")\nax.barh(d[\"producto\"], d[\"total\"])\n```\n\n### ¿Y la torta?\n\nCuesta comparar ángulos. Con dos o tres partes se entiende; con más, unas barras se leen mejor.\n\n> Si no puedes decir en una frase qué se ve en el gráfico, todavía no elegiste el gráfico.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -503,76 +505,81 @@
             },
             {
               "kind": "input",
-              "prompt": "Escribe la llamada que dibuja en `ax` el histograma de la lista `tiempos`, con 12 tramos.",
-              "explain": "`bins=12` reparte el rango de los tiempos en 12 intervalos del mismo ancho, y la altura de cada barra es cuántos tiempos quedaron ahí.",
+              "prompt": "Escribe la llamada que dibuja en `ax` cómo cambió la temperatura durante el día: `horas` en el eje X y `grados` en el Y.",
+              "explain": "Para algo que cambia en el tiempo va una línea: `plot` une los puntos en el orden de las horas.",
               "answers": [
-                "ax.hist(tiempos, bins=12)",
-                "ax.hist(tiempos, 12)",
-                "ax.hist(x=tiempos, bins=12)"
+                "ax.plot(horas, grados)"
               ],
               "caseSensitive": true
-            },
-            {
-              "kind": "input",
-              "prompt": "Escribe la llamada que dibuja en `ax` un punto por alumno: `horas` de estudio en el eje X y `notas` en el Y.",
-              "explain": "`scatter` recibe primero lo del eje X y después lo del Y; cada par es un punto.",
-              "answers": [
-                "ax.scatter(horas, notas)",
-                "ax.scatter(x=horas, y=notas)",
-                "ax.scatter(y=notas, x=horas)"
-              ],
-              "caseSensitive": true
-            },
-            {
-              "kind": "bug",
-              "prompt": "Tiene que mostrar cómo se reparten las edades de los clientes, y dibuja una barra por cliente. Las edades no cambian. ¿Qué línea hay que cambiar?",
-              "explain": "Una barra por cliente es una lista dibujada, no un reparto. Un histograma junta las edades en tramos y cuenta cuántas caen en cada uno: ahí se ve la forma.",
-              "code": [
-                "import matplotlib.pyplot as plt",
-                "edades = [23, 35, 35, 41, 52, 29, 35, 60]",
-                "fig, ax = plt.subplots()",
-                "ax.bar(range(len(edades)), edades)",
-                "ax.set_title(\"¿Cuántos clientes hay de cada edad?\")"
-              ],
-              "answer": 3,
-              "lineFeedback": {
-                "1": "Ocho edades sueltas.",
-                "4": "La pregunta es la que se quiere responder."
-              }
-            },
-            {
-              "kind": "fix",
-              "prompt": "Tiene que comparar con barras las ventas de tres zonas, y las une con una línea, como si hubiera algo entre Norte y Centro. Los datos no cambian. Arréglalo.",
-              "explain": "Las zonas son categorías sin orden: cada una va en su barra, con `bar` (o `barh`, acostadas).",
-              "code": [
-                "import matplotlib.pyplot as plt",
-                "zonas = [\"Norte\", \"Centro\", \"Sur\"]",
-                "ventas = [120, 340, 90]",
-                "fig, ax = plt.subplots()",
-                "ax.plot(zonas, ventas)"
-              ],
-              "answer": 4,
-              "answers": [
-                "ax.bar(zonas, ventas)",
-                "ax.barh(zonas, ventas)",
-                "ax.bar(x=zonas, height=ventas)",
-                "ax.barh(y=zonas, width=ventas)"
-              ],
-              "lineFeedback": {
-                "1": "Las tres zonas.",
-                "3": "La hoja y el gráfico."
-              }
             },
             {
               "kind": "input",
               "prompt": "Los tiempos de tres locales están en las listas `a`, `b` y `c`. Escribe la llamada que dibuja en `ax` una caja por local.",
-              "explain": "`boxplot` recibe **una** lista con un grupo por caja. Con `a + b + c` las listas se pegarían y saldría una sola.",
+              "explain": "Con `a + b + c` las listas se pegarían en una sola y saldría una caja. Cada grupo va como un elemento de la lista.",
               "answers": [
                 "ax.boxplot([a, b, c])",
                 "ax.boxplot((a, b, c))",
                 "ax.boxplot(x=[a, b, c])"
               ],
               "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que comparar las ventas de tres zonas, y las une con una línea, como si hubiera algo entre Norte y Centro. Los datos y el título no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "Las zonas son categorías sin orden entre ellas: cada una va en su propia barra. Una línea sugiere un camino de una a otra.",
+              "code": [
+                "import matplotlib.pyplot as plt",
+                "zonas = [\"Norte\", \"Centro\", \"Sur\"]",
+                "ventas = [120, 340, 90]",
+                "fig, ax = plt.subplots()",
+                "ax.plot(zonas, ventas)",
+                "ax.set_title(\"Centro vende más que Norte y Sur juntos\")"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Las tres zonas.",
+                "5": "Dice la conclusión."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que mostrar si las casas más grandes cuestan más, con un punto por casa, y las une con una línea que va y vuelve en el orden de la lista. Los datos no cambian. Arréglalo.",
+              "explain": "Dos medidas de una misma casa son un punto: `scatter` dibuja cada par suelto, sin inventar un recorrido entre casas.",
+              "code": [
+                "import matplotlib.pyplot as plt",
+                "superficie = [60, 45, 90, 70]",
+                "precio = [1500, 1200, 2400, 1600]",
+                "fig, ax = plt.subplots()",
+                "ax.plot(superficie, precio)"
+              ],
+              "answer": 4,
+              "answers": [
+                "ax.scatter(superficie, precio)",
+                "ax.scatter(x=superficie, y=precio)",
+                "ax.plot(superficie, precio, \"o\")",
+                "ax.plot(superficie, precio, 'o')"
+              ],
+              "lineFeedback": {
+                "1": "Los metros cuadrados de cada casa.",
+                "3": "La hoja y el gráfico."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una torta muestra los gastos de una casa en 9 partes de tamaño parecido. ¿Qué problema tiene?",
+              "explain": "Nueve ángulos casi iguales no se ordenan a simple vista. Nueve barras ordenadas, sí.",
+              "options": [
+                "No se sabe cuál es mayor",
+                "Matplotlib no dibuja más de ocho partes",
+                "Las tortas solo aceptan números enteros",
+                "Faltan colores después de la sexta parte"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Dibuja las que le pidas.",
+                "2": "Acepta decimales.",
+                "3": "Los colores se repiten, pero se pueden elegir."
+              }
             }
           ]
         },
@@ -754,7 +761,7 @@
             {
               "kind": "bug",
               "prompt": "Centro tiene que salir en naranja y las otras zonas en gris, y las tres barras salen del mismo azul. Los datos y la lista de colores no cambian. ¿Qué línea hay que cambiar?",
-              "explain": "La lista `colores` está bien armada, pero nadie se la pasa a `bar`: sin `color=colores`, cada barra sale del color de siempre.",
+              "explain": "La lista `colores` está bien armada, pero `bar` nunca la recibe: cada barra sale del color de siempre.",
               "code": [
                 "import matplotlib.pyplot as plt",
                 "zonas = [\"Norte\", \"Centro\", \"Sur\"]",
@@ -784,6 +791,7 @@
               "answer": 5,
               "answers": [
                 "ax.bar(zonas, kilos, color=colores)",
+                "ax.bar(zonas, height=kilos, color=colores)",
                 "ax.bar(x=zonas, height=kilos, color=colores)"
               ],
               "lineFeedback": {
@@ -792,21 +800,18 @@
               }
             },
             {
-              "kind": "choice",
-              "prompt": "Dos líneas, Norte en azul y Sur en naranja, y solo la leyenda dice cuál es cuál. ¿Qué ayuda más a quien distingue mal los colores?",
-              "explain": "El nombre escrito al lado de cada línea no depende del color, y además ahorra ir y volver a la leyenda.",
-              "options": [
-                "El nombre junto a cada línea",
-                "Colores más fuertes",
-                "Una leyenda más grande, arriba",
-                "Rojo y verde, que contrastan más"
+              "kind": "input",
+              "prompt": "Escribe la línea que agrega a `ax` una grilla solo con líneas **verticales**, para leer mejor el eje X.",
+              "explain": "`axis` elige qué eje lleva líneas de guía: con `\"x\"` salen verticales, una por cada marca del eje horizontal.",
+              "answers": [
+                "ax.grid(axis=\"x\")",
+                "ax.grid(axis='x')",
+                "ax.grid(True, axis=\"x\")",
+                "ax.grid(True, axis='x')",
+                "ax.grid(visible=True, axis=\"x\")",
+                "ax.grid(visible=True, axis='x')"
               ],
-              "answer": 0,
-              "feedback": {
-                "1": "Siguen siendo dos colores que hay que distinguir.",
-                "2": "Sigue pidiendo que se reconozca el color.",
-                "3": "Son justo los que más se confunden."
-              }
+              "caseSensitive": true
             }
           ]
         },
@@ -1024,7 +1029,9 @@
                 "fig.savefig(\"informe.png\", dpi=200)",
                 "fig.savefig('informe.png', dpi=200)",
                 "fig.savefig(fname=\"informe.png\", dpi=200)",
-                "fig.savefig(fname='informe.png', dpi=200)"
+                "fig.savefig(fname='informe.png', dpi=200)",
+                "plt.savefig(\"informe.png\", dpi=200)",
+                "plt.savefig('informe.png', dpi=200)"
               ],
               "caseSensitive": true
             },
@@ -1043,7 +1050,7 @@
               "answer": 4,
               "lineFeedback": {
                 "1": "Los tres meses.",
-                "3": "Esta ya tiene su nombre."
+                "2": "La hoja y el gráfico."
               }
             }
           ]
@@ -1058,7 +1065,7 @@
         {
           "id": "escalas",
           "title": "Escalas que no engañan",
-          "lesson": "### El cero de las barras\n\nUna barra se lee por su **largo**. Si el eje parte en 95, una venta de 100 parece el doble de una de 97,5. Las barras parten **siempre** en 0, que es lo que hace Matplotlib si no lo tocas.\n\nUna **línea** se lee por su pendiente: puede partir de otro valor. Si lo hace, que se note en los números del eje.\n\n```python\nax.set_ylim(0, 120)\n```\n\nPrimero va el piso y después el techo. `set_xlim` hace lo mismo con el eje X: el borde izquierdo y después el derecho.\n\n### Comparar dos gráficos\n\nDos gráficos lado a lado con escalas distintas invitan a comparar mal. Compártela:\n\n```python\nfig, axs = plt.subplots(1, 2, sharey=True)\n```\n\n### Escala logarítmica\n\nCuando los valores van de 10 a un millón, los chicos se aplastan. En escala logarítmica, cada paso **multiplica** por 10:\n\n```python\nax.set_yscale(\"log\")\n```\n\nEl eje X tiene su propio `set_xscale`. Una línea recta en esa escala significa crecer siempre al mismo **porcentaje**. Dilo en el eje: casi nadie lo espera. Y no sirve con ceros ni negativos.\n\n### Dos ejes Y\n\nCon `ax.twinx()` se ponen dos medidas en un mismo gráfico. Moviendo las escalas, cualquier par de líneas parece coincidir. Mejor, dos gráficos, uno sobre otro.\n\n> Antes de publicar, pregúntate qué concluiría alguien que lo mira cinco segundos. ¿Es verdad?",
+          "lesson": "### El cero de las barras\n\nUna barra se lee por su **largo**. Si el eje parte en 95, una venta de 100 parece el doble de una de 97,5. Las barras parten **siempre** en 0, que es lo que hace Matplotlib si no lo tocas.\n\nUna **línea** se lee por su pendiente: puede partir de otro valor. Si lo hace, que se note en los números del eje.\n\n```python\nax.set_ylim(0, 120)\n```\n\nPrimero va el piso y después el techo. `set_xlim` hace lo mismo con el eje X: el borde izquierdo y después el derecho.\n\n### Comparar dos gráficos\n\nDos gráficos lado a lado con escalas distintas invitan a comparar mal. Compártela:\n\n```python\nfig, axs = plt.subplots(1, 2, sharey=True)\n```\n\n### Escala logarítmica\n\nCuando los valores van de 10 a un millón, los chicos se aplastan. En escala logarítmica, cada paso **multiplica** por 10:\n\n```python\nax.set_yscale(\"log\")\n```\n\nEl eje X tiene su propio `set_xscale`. Una línea recta en esa escala significa crecer siempre al mismo **porcentaje**. Dilo en el eje: casi nadie lo espera. Y no sirve con ceros ni negativos.\n\n### Dos ejes Y\n\nCon `ax.twinx()` se ponen dos medidas en un mismo gráfico: devuelve otro `ax`, con su eje Y a la derecha, y lo que se dibuja o se rotula en él usa esa escala. Moviendo las escalas, cualquier par de líneas parece coincidir. Mejor, dos gráficos, uno sobre otro.\n\n> Antes de publicar, pregúntate qué concluiría alguien que lo mira cinco segundos. ¿Es verdad?",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -1284,40 +1291,47 @@
             },
             {
               "kind": "bug",
-              "prompt": "Las barras tienen que crecer hacia arriba desde 0, hasta un techo de 120, y cuelgan desde arriba, con el 0 en el techo. Los datos no cambian. ¿Qué línea hay que cambiar?",
-              "explain": "El primer número es el piso y el segundo, el techo. Al revés, el eje queda dado vuelta y las barras cuelgan del 0, que quedó arriba.",
+              "prompt": "La venta de helados tiene que dibujarse con su propia escala, en el eje de la derecha, y queda aplastada junto a la temperatura, en el de la izquierda. Los datos no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "Crear `derecho` no basta: hay que dibujar en él. `ax.plot` sigue usando el eje de la izquierda, con la escala de la temperatura.",
               "code": [
                 "import matplotlib.pyplot as plt",
+                "dias = [1, 2, 3]",
                 "fig, ax = plt.subplots()",
-                "ax.bar([\"2025\", \"2026\"], [80, 110])",
-                "ax.set_ylim(120, 0)",
-                "ax.set_ylabel(\"Millones de pesos\")"
+                "ax.plot(dias, [20, 24, 31])",
+                "derecho = ax.twinx()",
+                "ax.plot(dias, [300, 420, 800])"
               ],
-              "answer": 3,
+              "answer": 5,
               "lineFeedback": {
-                "2": "Dos años, con sus ventas.",
-                "4": "Dice qué se mide y en qué unidad."
+                "1": "Tres días.",
+                "3": "La temperatura, a la izquierda."
               }
             },
             {
               "kind": "fix",
-              "prompt": "Los años tienen que avanzar de izquierda a derecha, de 2020 a 2026, y avanzan al revés. Los datos no cambian. Arréglalo.",
-              "explain": "En `set_xlim`, el primero es el borde izquierdo y el segundo, el derecho. Con el mayor primero, el tiempo corre hacia la izquierda.",
+              "prompt": "El nombre «Helados vendidos» tiene que ir en el eje de la derecha, el de los helados, y queda en el de la izquierda. Los datos no cambian. Arréglalo.",
+              "explain": "Cada eje Y tiene su rótulo. El de la derecha es `derecho`, así que el nombre se le pide a él.",
               "code": [
                 "import matplotlib.pyplot as plt",
+                "dias = [1, 2, 3]",
                 "fig, ax = plt.subplots()",
-                "ax.plot([2020, 2023, 2026], [40, 55, 90])",
-                "ax.set_xlim(2026, 2020)"
+                "ax.plot(dias, [20, 24, 31])",
+                "derecho = ax.twinx()",
+                "derecho.plot(dias, [300, 420, 800])",
+                "ax.set_ylabel(\"Helados vendidos\")"
               ],
-              "answer": 3,
+              "answer": 6,
               "answers": [
-                "ax.set_xlim(2020, 2026)",
-                "ax.set_xlim(left=2020, right=2026)",
-                "ax.set_xlim((2020, 2026))",
-                "ax.set_xlim([2020, 2026])"
+                "derecho.set_ylabel(\"Helados vendidos\")",
+                "derecho.set_ylabel('Helados vendidos')",
+                "derecho.set_ylabel(ylabel=\"Helados vendidos\")",
+                "derecho.set_ylabel(ylabel='Helados vendidos')",
+                "derecho.set(ylabel=\"Helados vendidos\")",
+                "derecho.set(ylabel='Helados vendidos')"
               ],
               "lineFeedback": {
-                "2": "Tres años, de menor a mayor."
+                "1": "Tres días.",
+                "4": "El segundo eje, a la derecha."
               }
             },
             {
@@ -1332,16 +1346,21 @@
               ]
             },
             {
-              "kind": "input",
-              "prompt": "Dos barras, de 1000 y de 975, con `ax.set_ylim(950, 1000)`. ¿Cuántas veces más alta que la segunda se **ve** la primera?",
-              "explain": "Sobre el piso de 950, la primera asoma 50 y la segunda 25: se ve el doble de alta, aunque vende apenas un 2,5 % más. Por eso las barras parten en 0.",
-              "answers": [
-                "2",
-                "el doble",
-                "dos",
-                "2 veces",
-                "dos veces"
-              ]
+              "kind": "bug",
+              "prompt": "Las barras tienen que crecer hacia arriba desde 0, hasta un techo de 120, y cuelgan desde arriba, con el 0 en el techo. Los datos no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "El primer número es el piso y el segundo, el techo. Al revés, el eje queda dado vuelta y las barras cuelgan del 0, que quedó arriba.",
+              "code": [
+                "import matplotlib.pyplot as plt",
+                "fig, ax = plt.subplots()",
+                "ax.bar([\"2025\", \"2026\"], [80, 110])",
+                "ax.set_ylim(120, 0)",
+                "ax.set_ylabel(\"Millones de pesos\")"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Dos años, con sus ventas.",
+                "4": "Dice qué se mide y en qué unidad."
+              }
             }
           ]
         },
@@ -1800,26 +1819,28 @@
                 "plt.rcParams[\"figure.figsize\"] = [6, 3]",
                 "plt.rcParams['figure.figsize'] = [6, 3]",
                 "plt.rcParams.update({\"figure.figsize\": (6, 3)})",
-                "plt.rcParams.update({'figure.figsize': (6, 3)})"
+                "plt.rcParams.update({'figure.figsize': (6, 3)})",
+                "plt.rc(\"figure\", figsize=(6, 3))",
+                "plt.rc('figure', figsize=(6, 3))"
               ],
               "caseSensitive": true
             },
             {
               "kind": "bug",
-              "prompt": "Los dos gráficos de la hoja tienen que tener su línea, y quedan vacíos. Los datos y las llamadas no cambian. ¿Qué línea hay que cambiar?",
-              "explain": "Dentro de la función, `plt.subplots()` crea otra figura y tapa el `ax` que llegó: cada línea se dibuja en una hoja nueva. La función tiene que usar el `ax` que recibe, sin crear nada.",
+              "prompt": "Cada gráfico tiene que dibujar los valores que recibe, y los dos muestran la misma línea plana. Las llamadas no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "La función dibuja `datos`, la lista de afuera, y no `valores`, lo que llega en cada llamada: por eso los dos gráficos son iguales.",
               "code": [
                 "import matplotlib.pyplot as plt",
+                "datos = [9, 9, 9]",
                 "def dibujar(ax, valores):",
-                "    fig, ax = plt.subplots()",
-                "    ax.plot(valores)",
+                "    ax.plot(datos)",
                 "fig, axs = plt.subplots(1, 2)",
                 "dibujar(axs[0], [1, 3, 2])",
                 "dibujar(axs[1], [2, 2, 5])"
               ],
-              "answer": 2,
+              "answer": 3,
               "lineFeedback": {
-                "1": "Recibe el gráfico y los datos.",
+                "2": "Recibe el gráfico y los datos.",
                 "4": "La hoja con los dos gráficos.",
                 "5": "Pasa el de la izquierda."
               }
@@ -1849,21 +1870,20 @@
               }
             },
             {
-              "kind": "bug",
-              "prompt": "Cada vuelta tiene que cerrar su figura después de guardarla, y al terminar quedan dos abiertas. ¿Qué línea hay que cambiar?",
-              "explain": "`plt.close(fig)` está fuera del `for`: corre una vez, al final, y cierra solo la última figura. Con cuatro espacios delante queda dentro y cierra cada una.",
-              "code": [
-                "import matplotlib.pyplot as plt",
-                "for i in range(3):",
-                "    fig, ax = plt.subplots()",
-                "    ax.plot([1, 2, 3], [i, i + 1, i])",
-                "    fig.savefig(f\"tienda{i}.png\")",
+              "kind": "choice",
+              "prompt": "Tu programa corre cada noche en un servidor sin pantalla y guarda un gráfico. ¿Qué llamada sobra?",
+              "explain": "Sin ventana no hay dónde mostrar nada: basta con `savefig`, y `plt.close` libera la figura.",
+              "options": [
+                "plt.show()",
+                "fig.savefig(\"ventas.png\")",
+                "plt.subplots()",
                 "plt.close(fig)"
               ],
-              "answer": 5,
-              "lineFeedback": {
-                "1": "Tres vueltas.",
-                "3": "Dibuja la línea de esa vuelta."
+              "answer": 0,
+              "feedback": {
+                "1": "Es lo único que deja el gráfico en algún lado.",
+                "2": "Crea la hoja y el gráfico.",
+                "3": "Libera la memoria de la figura."
               }
             }
           ]
@@ -2023,7 +2043,7 @@
             {
               "kind": "bug",
               "prompt": "Se comparan dos ciudades lado a lado y parecen iguales, aunque una vende diez veces más. ¿Qué línea lo provoca?",
-              "explain": "Cada gráfico elige su propia escala. Con `sharey=True` se vería la diferencia.",
+              "explain": "Cada gráfico elige su propia escala, y las dos ciudades llegan al mismo techo. Con una escala común se vería la diferencia.",
               "code": [
                 "fig, axs = plt.subplots(1, 2)",
                 "axs[0].plot(meses, capital)",
@@ -2075,7 +2095,7 @@
             {
               "kind": "input",
               "prompt": "Escribe la llamada que dibuja en `ax` un punto por cada par de `x` e `y`, casi transparentes: `alpha` de 0,1.",
-              "explain": "Con 50 000 puntos, la transparencia deja ver dónde se juntan más: esas zonas se ven más oscuras.",
+              "explain": "Con muchos puntos, la transparencia deja ver dónde se juntan más: esas zonas se ven más oscuras.",
               "answers": [
                 "ax.scatter(x, y, alpha=0.1)",
                 "ax.scatter(x, y, alpha=.1)",
@@ -2100,7 +2120,8 @@
                 "fig, axs = plt.subplots(1, 2, sharey='all')",
                 "fig, axs = plt.subplots(1, 2, sharey=\"row\")",
                 "fig, axs = plt.subplots(1, 2, sharey='row')",
-                "fig, axs = plt.subplots(nrows=1, ncols=2, sharey=True)"
+                "fig, axs = plt.subplots(nrows=1, ncols=2, sharey=True)",
+                "fig, axs = plt.subplots(ncols=2, sharey=True)"
               ],
               "lineFeedback": {
                 "0": "La importación habitual.",
