@@ -2123,8 +2123,8 @@
               },
               {
                 "set": {
-                  "c1": "cuenta 1 · 100",
-                  "n": "rollback"
+                  "n": "rollback",
+                  "c1": "cuenta 1 · 100"
                 },
                 "good": [
                   "c1"
@@ -2759,12 +2759,12 @@
             ],
             "steps": [
               {
-                "show": [
-                  "a1"
-                ],
                 "set": {
                   "n": "A bloqueó la fila 1"
                 },
+                "show": [
+                  "a1"
+                ],
                 "on": [
                   "a",
                   "f1"
@@ -2772,12 +2772,12 @@
                 "say": "A toma la fila 1 con `for update`."
               },
               {
-                "show": [
-                  "b2"
-                ],
                 "set": {
                   "n": "B bloqueó la fila 2"
                 },
+                "show": [
+                  "b2"
+                ],
                 "on": [
                   "b",
                   "f2"
@@ -2785,12 +2785,12 @@
                 "say": "B toma la fila 2."
               },
               {
-                "show": [
-                  "a2"
-                ],
                 "set": {
                   "n": "A pide la fila 2 y espera"
                 },
+                "show": [
+                  "a2"
+                ],
                 "on": [
                   "a",
                   "a2"
@@ -2798,12 +2798,12 @@
                 "say": "A pide la fila 2: está tomada, así que espera."
               },
               {
-                "show": [
-                  "b1"
-                ],
                 "set": {
                   "n": "B pide la fila 1: ninguna puede seguir"
                 },
+                "show": [
+                  "b1"
+                ],
                 "bad": [
                   "a2",
                   "b1"
@@ -2811,13 +2811,13 @@
                 "say": "B pide la fila 1. Cada una espera a la otra: un *deadlock*."
               },
               {
+                "set": {
+                  "n": "deadlock detected: A se aborta"
+                },
                 "hide": [
                   "a1",
                   "a2"
                 ],
-                "set": {
-                  "n": "deadlock detected: A se aborta"
-                },
                 "bad": [
                   "a"
                 ],
