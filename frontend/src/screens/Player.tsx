@@ -1056,7 +1056,9 @@ export function Player({ spec }: { spec: PlaySpec }) {
         </div>
       )}
 
-      <section className={`exercise kind-${ex.kind}`} key={`${turn.index}-${turn.attempt}`}>
+      {/* `data-ejercicio` es la clave del ejercicio (la del repaso, core/review.ts): sale del contenido público y no
+          revela la respuesta. La usan las e2e para saber qué pregunta se ve sin adivinarla por el texto (#500). */}
+      <section className={`exercise kind-${ex.kind}`} key={`${turn.index}-${turn.attempt}`} data-ejercicio={item.key}>
         <div className={coach ? 'exercise-head has-coach' : 'exercise-head'}>
           {coach && <span className="exercise-coach"><Mascot mood={coachMood} size={64} /></span>}
           <div className="exercise-ask">
