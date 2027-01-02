@@ -15,7 +15,7 @@
         {
           "id": "rutas-por-carpetas",
           "title": "Rutas por carpetas",
-          "lesson": "### Una carpeta, una dirección\n\nNext.js es un *framework* sobre React: agrega servidor, rutas y empaquetado. `npx create-next-app@latest` crea un proyecto y `npm run dev` lo corre.\n\nEn la carpeta `app`, cada carpeta es un trozo de la dirección, y su `page.tsx` es lo que se ve:\n\n```text\napp/page.tsx              /\napp/precios/page.tsx      /precios\napp/blog/[slug]/page.tsx  /blog/lo-que-sea\n```\n\nSin `page.tsx`, una carpeta no es una página: puedes guardar ahí otros archivos.\n\n### Un trozo variable\n\n`[slug]` entre corchetes acepta cualquier valor. Llega en `params`, que es una **promesa**:\n\n```tsx\nexport default async function Page({\n  params,\n}: {\n  params: Promise<{ slug: string }>;\n}) {\n  const { slug } = await params;\n  return <h1>{slug}</h1>;\n}\n```\n\n### Lo que se repite\n\n`layout.tsx` envuelve a las páginas de su carpeta y de las de adentro: el menú va ahí. Al navegar no se vuelve a crear. El de `app/` es obligatorio y lleva `<html>` y `<body>`.\n\n### Navegar\n\n`<Link href=\"/precios\">`, de `next/link`, cambia de página sin recargarla entera.\n\n> Exporta la página con `export default`: así la encuentra Next.",
+          "lesson": "### Una carpeta, una dirección\n\nNext.js es un *framework* sobre React: agrega servidor, rutas y empaquetado. `npx create-next-app@latest` crea un proyecto y `npm run dev` lo corre.\n\nEn la carpeta `app`, cada carpeta es un trozo de la dirección, y su `page.tsx` es lo que se ve:\n\n```text\napp/page.tsx              /\napp/precios/page.tsx      /precios\napp/blog/[slug]/page.tsx  /blog/lo-que-sea\n```\n\nSin `page.tsx`, una carpeta no es una página: puedes guardar ahí otros archivos.\n\n### Un trozo variable\n\n`[slug]` entre corchetes acepta cualquier valor. Llega en `params`, que es una **promesa**:\n\n```tsx\nexport default async function Page({\n  params,\n}: {\n  params: Promise<{ slug: string }>;\n}) {\n  const { slug } = await params;\n  return <h1>{slug}</h1>;\n}\n```\n\n### Lo que se repite\n\n`layout.tsx` envuelve a las páginas de su carpeta y de las de adentro: recibe la página en `children`, y el menú va a su lado. Al navegar no se vuelve a crear. El de `app/` es obligatorio y lleva `<html>` y `<body>`.\n\n### Navegar\n\n`<Link href=\"/precios\">`, de `next/link`, cambia de página sin recargarla entera.\n\n> Exporta la página con `export default`: así la encuentra Next.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -239,13 +239,100 @@
                   "lo que se ve mientras carga"
                 ]
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "El menú está en `app/layout.tsx`. ¿Qué pasa con él al ir de `/precios` a `/contacto` con un `Link`?",
+              "explain": "Las dos páginas están dentro del mismo `layout.tsx`. Al navegar, Next cambia solo lo que va en `children`, y el layout queda como estaba.",
+              "options": [
+                "Sigue ahí: solo cambia la página",
+                "Se vuelve a crear desde cero",
+                "Desaparece hasta que carga la página",
+                "Se recarga el sitio entero"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El layout no se vuelve a crear al navegar: por eso un menú con estado no pierde lo que tenía.",
+                "2": "El layout envuelve a las dos páginas: mientras cambia lo de adentro, el menú sigue a la vista.",
+                "3": "`Link` cambia de página sin recargar el sitio: esa es su diferencia con un `<a>` común."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "La página está en `app/tienda/[categoria]/page.tsx`. Completa el tipo de `params`.",
+              "explain": "La clave de `params` es el nombre de la carpeta entre corchetes. Con `[categoria]`, en `/tienda/quesos` llega `{ categoria: 'quesos' }`.",
+              "code": "params: Promise<{ ___: string }>;",
+              "answers": [
+                "categoria"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la ruta del archivo que hace que exista la página `/panes/ofertas` (la carpeta `app` está en la raíz del proyecto).",
+              "explain": "Cada carpeta dentro de `app` es un trozo de la dirección, y `page.tsx` la hace visible. Si el proyecto no usa TypeScript, es `page.jsx` o `page.js`.",
+              "answers": [
+                "app/panes/ofertas/page.tsx",
+                "app/panes/ofertas/page.jsx",
+                "app/panes/ofertas/page.js",
+                "./app/panes/ofertas/page.tsx"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Al ir a `/precios` desde este menú, la página se recarga entera. ¿Qué línea lo causa?",
+              "explain": "Un `<a>` común le pide al servidor una página nueva, y el navegador la carga desde cero. Un `Link` cambia solo lo que hace falta, sin recargar.",
+              "code": [
+                "import Link from 'next/link';",
+                "",
+                "export function Menu() {",
+                "  return (",
+                "    <nav>",
+                "      <Link href=\"/\">Inicio</Link>",
+                "      <a href=\"/precios\">Precios</a>",
+                "    </nav>",
+                "  );",
+                "}"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "0": "`Link` viene de `next/link`, como tiene que ser.",
+                "2": "Un componente común, que puede ir en el layout."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Este enlace tiene que llevar a `/contacto` sin recargar la página, pero TypeScript marca que `Link` no tiene la propiedad `to`. Arregla la línea.",
+              "explain": "`to` es el nombre que usan otras bibliotecas de rutas. El `Link` de Next recibe la dirección en `href`, como un `<a>`.",
+              "code": [
+                "import Link from 'next/link';",
+                "",
+                "export function Pie() {",
+                "  return <Link to=\"/contacto\">Contacto</Link>;",
+                "}"
+              ],
+              "answer": 3,
+              "answers": [
+                "return <Link href=\"/contacto\">Contacto</Link>;",
+                "return <Link href=\"/contacto\">Contacto</Link>",
+                "return <Link href='/contacto'>Contacto</Link>;",
+                "return <Link href='/contacto'>Contacto</Link>",
+                "return <Link href={\"/contacto\"}>Contacto</Link>;",
+                "return <Link href={\"/contacto\"}>Contacto</Link>",
+                "return <Link href={'/contacto'}>Contacto</Link>;",
+                "return <Link href={'/contacto'}>Contacto</Link>"
+              ],
+              "lineFeedback": {
+                "0": "Importa `Link` de donde corresponde."
+              }
             }
           ]
         },
         {
           "id": "servidor-y-cliente",
           "title": "Servidor y cliente",
-          "lesson": "### Por omisión, en el servidor\n\nEn `app`, un componente es de **servidor** si no dices otra cosa. Corre allá y al navegador le llega el resultado, sin su código. Por eso puede:\n\n- ser `async` y consultar la base directo;\n- usar claves secretas;\n- importar paquetes pesados sin que el visitante los baje.\n\n### Cuando hay que reaccionar\n\nLo que necesita `useState`, `useEffect`, `onClick` o el navegador es un componente de **cliente**. Se marca en la primera línea del archivo:\n\n```tsx\n'use client';\n\nimport { useState } from 'react';\n\nexport function Contador() {\n  const [n, setN] = useState(0);\n  return <button onClick={() => setN(n + 1)}>{n}</button>;\n}\n```\n\nTambién se dibuja una vez en el servidor, para mandar el HTML listo. Después el navegador le conecta los eventos: eso es **hidratar**.\n\n### Juntarlos\n\nUna página de servidor puede usar un `<Contador />`. Lo que le pasa como *prop* viaja al navegador, así que tiene que poder enviarse: textos, números, listas y objetos simples. Una función común, no.\n\n`'use client'` marca una frontera: lo que ese archivo importa también va al navegador.\n\n> Pon `'use client'` lo más abajo que puedas: en el botón, no en la página entera.",
+          "lesson": "### Por omisión, en el servidor\n\nEn `app`, un componente es de **servidor** si no dices otra cosa. Corre allá y al navegador le llega el resultado, sin su código. Por eso puede:\n\n- ser `async` y consultar la base directo;\n- usar claves secretas;\n- importar paquetes pesados sin que el visitante los baje.\n\n### Cuando hay que reaccionar\n\nLo que necesita `useState`, `useEffect`, `onClick` o el navegador es un componente de **cliente**. Se marca en la primera línea del archivo, antes de los `import`:\n\n```tsx\n'use client';\n\nimport { useState } from 'react';\n\nexport function Contador() {\n  const [n, setN] = useState(0);\n  return <button onClick={() => setN(n + 1)}>{n}</button>;\n}\n```\n\nTambién se dibuja una vez en el servidor, para mandar el HTML listo. Después el navegador le conecta los eventos: eso es **hidratar**.\n\n### Juntarlos\n\nUna página de servidor puede usar un `<Contador />`. Lo que le pasa como *prop* viaja al navegador, así que tiene que poder enviarse: textos, números, listas y objetos simples. Una función común, no.\n\n`'use client'` marca una frontera: lo que ese archivo importa también va al navegador.\n\n> Pon `'use client'` lo más abajo que puedas: en el botón, no en la página entera.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -455,6 +542,99 @@
               }
             },
             {
+              "kind": "choice",
+              "prompt": "`Menu.tsx` empieza con `'use client'` e importa `formatearPrecio` de `precios.ts`. ¿Dónde termina el código de `precios.ts`?",
+              "explain": "Lo que importa un archivo de cliente también es de cliente. Por eso ahí no se importa un módulo con claves o con consultas a la base.",
+              "options": [
+                "También en el navegador",
+                "Solo en el servidor",
+                "En ninguna parte: no se importa",
+                "Solo en la primera visita"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`'use client'` marca una frontera: lo que importa ese archivo viaja con él al navegador.",
+                "2": "Se importa como cualquier módulo; la diferencia es que ahora también lo baja el visitante.",
+                "3": "El código del componente se usa en cada visita para conectar los eventos, y lo que importa va con él."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo llega a la pantalla un componente de cliente, desde que alguien abre la página.",
+              "explain": "El HTML llega listo, así que se ve antes de que cargue el JavaScript. Cuando el código del componente está, el navegador lo hidrata: le conecta los eventos y el estado.",
+              "lines": [
+                "el servidor corre el componente y arma el HTML",
+                "el HTML llega al navegador",
+                "el navegador baja el JavaScript del componente",
+                "el componente queda hidratado y responde a los clics"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Next no construye este componente. ¿Qué línea está en el lugar equivocado?",
+              "explain": "La directiva va antes que todo, también antes de los `import`. Más abajo, Next avisa que tiene que ir arriba, y el archivo queda como de servidor, donde `useState` no funciona.",
+              "code": [
+                "import { useState } from 'react';",
+                "'use client';",
+                "",
+                "export function MeGusta() {",
+                "  const [activo, setActivo] = useState(false);",
+                "  return <button onClick={() => setActivo(!activo)}>{activo ? 'Te gusta' : 'Me gusta'}</button>;",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Importar `useState` está bien: viene de React.",
+                "4": "Un estado que parte en `false`."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`Boton` es un componente de cliente. Esta página de servidor falla al construir con `Functions cannot be passed directly to Client Components`. ¿Qué línea lo causa?",
+              "explain": "Lo que una página de servidor le pasa a un componente de cliente viaja al navegador, y una función común no puede viajar. Si `Boton` tiene que reaccionar al toque, el `onClick` va adentro de `Boton`.",
+              "code": [
+                "import { Boton } from './boton';",
+                "",
+                "export default function Page() {",
+                "  const saludo = 'Hola';",
+                "  return (",
+                "    <main>",
+                "      <h1>{saludo}</h1>",
+                "      <Boton texto=\"Ver\" cantidad={3} />",
+                "      <Boton texto=\"Comprar\" alTocar={() => console.log('compra')} />",
+                "    </main>",
+                "  );",
+                "}"
+              ],
+              "answer": 8,
+              "lineFeedback": {
+                "3": "Un texto común, que se usa en el servidor.",
+                "7": "`texto` y `cantidad` son un texto y un número: llegan bien."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`Precio` es de cliente y muestra el texto que recibe en `texto`. La página tiene que mostrar `$350`, armado con `formato`, pero falla al construir porque le pasa una función. Arregla la línea; `formato` sigue siendo una función.",
+              "explain": "`formato(350)` corre en el servidor y da el texto `$350`, que sí puede viajar. `formato` a secas es la función, y una función no cruza al navegador.",
+              "code": [
+                "import { Precio } from './precio';",
+                "",
+                "export default function Page() {",
+                "  const formato = (n: number) => `$${n}`;",
+                "  return <Precio texto={formato} />;",
+                "}"
+              ],
+              "answer": 4,
+              "answers": [
+                "return <Precio texto={formato(350)} />;",
+                "return <Precio texto={formato(350)} />"
+              ],
+              "lineFeedback": {
+                "0": "Importar un componente de cliente desde uno de servidor está bien.",
+                "3": "Arma el precio con su signo: corre en el servidor."
+              }
+            },
+            {
               "kind": "trap",
               "prompt": "El láser se apaga con un botón que cuenta los clics con `useState`. ¿Qué va en la primera línea del archivo?",
               "explain": "Con estado y clics, el componente es de cliente.",
@@ -484,7 +664,7 @@
         {
           "id": "estados-de-la-pagina",
           "title": "Cargando, error y título",
-          "lesson": "### Mientras llega\n\nSi una parte tarda, el resto no tiene por qué esperar. `<Suspense>` muestra algo provisorio y lo reemplaza cuando está:\n\n```tsx\nimport { Suspense } from 'react';\n\nexport default function Page() {\n  return (\n    <main>\n      <h1>Panadería Sol</h1>\n      <Suspense fallback={<p>Cargando panes…</p>}>\n        <Panes />\n      </Suspense>\n    </main>\n  );\n}\n```\n\n`Panes` es un componente de servidor `async`. El título sale enseguida y los panes llegan después, en la misma respuesta. Un archivo `loading.tsx` hace lo mismo para la página entera.\n\n### Cuando falla\n\n- `error.tsx` se muestra si algo lanza un error en esa carpeta. Es de cliente, porque ofrece reintentar.\n- `notFound()`, de `next/navigation`, corta y muestra `not-found.tsx`.\n\n```tsx\nconst pan = await buscarPan(slug);\nif (!pan) notFound();\n```\n\n### El título de la pestaña\n\n```tsx\nexport const metadata = { title: 'Panadería Sol' };\n```\n\nSi depende de los datos, exporta una función `generateMetadata`.\n\n### Imágenes\n\n`<Image>`, de `next/image`, ajusta el tamaño a cada pantalla y le reserva su lugar.\n\n> Un `<Suspense>` por cada parte lenta: así una sola no detiene a las demás.",
+          "lesson": "### Mientras llega\n\nSi una parte tarda, el resto no tiene por qué esperar. `<Suspense>` muestra algo provisorio y lo reemplaza cuando está:\n\n```tsx\nimport { Suspense } from 'react';\n\nexport default function Page() {\n  return (\n    <main>\n      <h1>Panadería Sol</h1>\n      <Suspense fallback={<p>Cargando panes…</p>}>\n        <Panes />\n      </Suspense>\n    </main>\n  );\n}\n```\n\n`Panes` es un componente de servidor `async`. El título sale enseguida y los panes llegan después, en la misma respuesta. Un archivo `loading.tsx` hace lo mismo para la página entera de su carpeta.\n\n### Cuando falla\n\n- `error.tsx` se muestra si algo lanza un error en esa carpeta. Es de cliente, porque ofrece reintentar.\n- `notFound()`, de `next/navigation`, corta y muestra `not-found.tsx`.\n\n```tsx\nconst pan = await buscarPan(slug);\nif (!pan) notFound();\n```\n\n### El título de la pestaña\n\n```tsx\nexport const metadata = { title: 'Panadería Sol' };\n```\n\nSi depende de los datos, exporta una función `generateMetadata`: recibe los mismos `params` que la página y devuelve ese objeto.\n\n### Imágenes\n\n`<Image>`, de `next/image`, ajusta el tamaño a cada pantalla y le reserva su lugar.\n\n> Un `<Suspense>` por cada parte lenta: así una sola no detiene a las demás.",
           "demo": {
             "kind": "code",
             "code": "<h1>Panadería Sol</h1>\n<Suspense fallback={<p>Cargando…</p>}>\n  <Panes />\n</Suspense>\n<footer>Abierto</footer>",
@@ -612,13 +792,102 @@
                 "3": "El `fallback` está bien, pero cuando se llega aquí ya no hay nada que esperar.",
                 "4": "`Panes` recibe la lista ya lista: por eso no espera."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`Panes` y `Ofertas` van cada uno en su `<Suspense>`. `Ofertas` tarda 5 segundos. ¿Cuándo se ven los panes?",
+              "explain": "Con un `<Suspense>` por parte, cada una reemplaza su aviso de carga cuando está lista. Los panes no esperan a las ofertas.",
+              "options": [
+                "Apenas están listos",
+                "A los 5 segundos, con las ofertas",
+                "Cuando cargan todas las partes",
+                "Solo al recargar la página"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cada `<Suspense>` espera solo a lo suyo: la parte lenta no detiene a las demás.",
+                "2": "Eso pasaría con un solo `<Suspense>` alrededor de las dos.",
+                "3": "Las partes llegan en la misma respuesta, a medida que están: no hace falta recargar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la ruta del archivo que muestra un aviso mientras carga la página `/panes` entera (la carpeta `app` está en la raíz del proyecto).",
+              "explain": "`loading.tsx` va en la misma carpeta que el `page.tsx` de esa dirección. Next lo usa como el aviso de un `<Suspense>` que envuelve a la página.",
+              "answers": [
+                "app/panes/loading.tsx",
+                "app/panes/loading.jsx",
+                "app/panes/loading.js",
+                "./app/panes/loading.tsx"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la función que le pone a la pestaña el título de la entrada del blog.",
+              "explain": "`generateMetadata` recibe los mismos `params` que la página. Primero sale el `slug`, con él se busca la entrada, y al final se devuelve el objeto con `title`.",
+              "lines": [
+                "export async function generateMetadata({ params }: Props) {",
+                "  const { slug } = await params;",
+                "  const entrada = await buscarEntrada(slug);",
+                "  return { title: entrada.titulo };",
+                "}"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Todas las entradas del blog muestran el 404, también las que existen. ¿Qué línea está mal?",
+              "explain": "`'slug'` entre comillas es el texto «slug», no la variable: siempre se busca la misma entrada, que no existe. Sin comillas, `buscarEntrada(slug)` usa lo que vino en la dirección.",
+              "code": [
+                "import { notFound } from 'next/navigation';",
+                "import { buscarEntrada, type Props } from './datos';",
+                "",
+                "export default async function Page({ params }: Props) {",
+                "  const { slug } = await params;",
+                "  const entrada = await buscarEntrada('slug');",
+                "  if (!entrada) notFound();",
+                "  return <h1>{entrada.titulo}</h1>;",
+                "}"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "4": "Así se saca el `slug` de la dirección.",
+                "6": "Sin entrada, corta y muestra el 404: es lo esperado."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que mostrar el 404 cuando la entrada no existe, pero no compila: TypeScript dice que `next/router` no exporta `notFound`. Arregla la línea.",
+              "explain": "`next/router` es del sistema de rutas antiguo, el de la carpeta `pages`. En `app`, `notFound`, `redirect` y los hooks de navegación vienen de `next/navigation`.",
+              "code": [
+                "import { notFound } from 'next/router';",
+                "import { buscarEntrada, type Props } from './datos';",
+                "",
+                "export default async function Page({ params }: Props) {",
+                "  const { slug } = await params;",
+                "  const entrada = await buscarEntrada(slug);",
+                "  if (!entrada) notFound();",
+                "  return <h1>{entrada.titulo}</h1>;",
+                "}"
+              ],
+              "answer": 0,
+              "answers": [
+                "import { notFound } from 'next/navigation';",
+                "import { notFound } from 'next/navigation'",
+                "import { notFound } from \"next/navigation\";",
+                "import { notFound } from \"next/navigation\""
+              ],
+              "lineFeedback": {
+                "1": "Trae la búsqueda y el tipo de las props.",
+                "6": "Si no hay entrada, corta ahí."
+              }
             }
           ]
         },
         {
           "id": "jefe-rutas",
           "title": "Jefe: Rutas y componentes",
-          "lesson": "### Repaso\n\n- Una carpeta en `app` es un trozo de la dirección, y su `page.tsx`, la página. `[slug]` acepta cualquier valor.\n- `params` es una promesa: `const { slug } = await params`.\n- `layout.tsx` envuelve; el de la raíz es obligatorio.\n- Los componentes son de **servidor** si no dices otra cosa: pueden ser `async` y leer la base.\n- `'use client'` para estado, eventos y navegador, lo más abajo posible.\n- `<Suspense fallback>` deja salir lo rápido primero.\n- `notFound()` muestra el 404 y `error.tsx`, los fallos.\n\n```tsx\nimport Link from 'next/link';\n\nexport default async function Page() {\n  const panes = await leerPanes();\n  return (\n    <ul>\n      {panes.map((p) => (\n        <li key={p.slug}>\n          <Link href={`/panes/${p.slug}`}>{p.nombre}</Link>\n        </li>\n      ))}\n    </ul>\n  );\n}\n```\n\nNi estado, ni efectos, ni una API intermedia: la página pide los datos y los muestra. Nada de este archivo viaja como JavaScript al navegador; llega el HTML.\n\n> Si te descubres escribiendo `useEffect` para cargar datos, pregúntate si ese componente no puede ser de servidor.",
+          "lesson": "### Repaso\n\n- Una carpeta en `app` es un trozo de la dirección, y su `page.tsx`, la página. `[slug]` acepta cualquier valor.\n- `params` es una promesa: `const { slug } = await params`.\n- `layout.tsx` envuelve y pone la página en `children`; el de la raíz es obligatorio.\n- Los componentes son de **servidor** si no dices otra cosa: pueden ser `async` y leer la base.\n- `'use client'` para estado, eventos y navegador, lo más abajo posible.\n- `<Suspense fallback>` deja salir lo rápido primero.\n- `notFound()` muestra el 404 y `error.tsx`, los fallos.\n\n```tsx\nimport Link from 'next/link';\n\nexport default async function Page() {\n  const panes = await leerPanes();\n  return (\n    <ul>\n      {panes.map((p) => (\n        <li key={p.slug}>\n          <Link href={`/panes/${p.slug}`}>{p.nombre}</Link>\n        </li>\n      ))}\n    </ul>\n  );\n}\n```\n\nNi estado, ni efectos, ni una API intermedia: la página pide los datos y los muestra. Nada de este archivo viaja como JavaScript al navegador; llega el HTML.\n\n> Si te descubres escribiendo `useEffect` para cargar datos, pregúntate si ese componente no puede ser de servidor.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -820,6 +1089,44 @@
                   "Suspense"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la ruta del archivo que atiende `/panes/marraqueta` y `/panes/hallulla`, con el nombre del pan en `params.pan` (la carpeta `app` está en la raíz del proyecto).",
+              "explain": "`[pan]` entre corchetes acepta cualquier trozo, y su nombre es la clave de `params`: en `/panes/hallulla` llega `{ pan: 'hallulla' }`.",
+              "answers": [
+                "app/panes/[pan]/page.tsx",
+                "app/panes/[pan]/page.jsx",
+                "app/panes/[pan]/page.js",
+                "./app/panes/[pan]/page.tsx"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con este `app/layout.tsx`, todas las páginas muestran el menú y nada más. ¿Qué línea tiene el error?",
+              "explain": "La página llega al layout en `children`, y hay que ponerla donde va: `<main>{children}</main>`. Con el `<main>` vacío, el layout se dibuja y la página no.",
+              "code": [
+                "export default function RootLayout({",
+                "  children,",
+                "}: {",
+                "  children: React.ReactNode;",
+                "}) {",
+                "  return (",
+                "    <html lang=\"es\">",
+                "      <body>",
+                "        <nav>Panadería Sol</nav>",
+                "        <main></main>",
+                "      </body>",
+                "    </html>",
+                "  );",
+                "}"
+              ],
+              "answer": 9,
+              "lineFeedback": {
+                "6": "El layout de la raíz lleva `<html>`: está bien.",
+                "8": "El menú, que se ve en todas las páginas."
+              }
             }
           ]
         }
@@ -833,7 +1140,7 @@
         {
           "id": "server-actions",
           "title": "Formularios y acciones",
-          "lesson": "### Una función que corre allá\n\nUna **server action** es una función `async` que corre en el servidor y que puedes llamar desde un formulario, sin escribir una API:\n\n```tsx\n// app/acciones.ts\n'use server';\n\nimport { revalidatePath } from 'next/cache';\n\nexport async function crearPan(datos: FormData) {\n  await exigirAdmin();\n  const nombre = String(datos.get('nombre') ?? '').trim();\n  if (!nombre) return;\n  await guardarPan(nombre);\n  revalidatePath('/panes');\n}\n```\n\n```tsx\n<form action={crearPan}>\n  <input name=\"nombre\" required />\n  <button>Agregar</button>\n</form>\n```\n\n- `exigirAdmin` es una función tuya, que lanza un error si quien llama no puede.\n- `'use server'` arriba del archivo marca **todas** sus funciones exportadas.\n- `FormData` trae los campos por su `name`.\n- `revalidatePath` avisa que esa página cambió, para que se rearme con el dato nuevo.\n\n### Es una puerta pública\n\nAunque el botón esté escondido, cualquiera puede llamar a la acción con un POST. **Adentro** de cada una se comprueba quién es, si puede y si el dato es válido.\n\n### ¿Y las API?\n\n`app/api/panes/route.ts` exporta funciones llamadas `GET` o `POST`. Úsalas cuando llama alguien que no es tu página: otra app o un aviso de pagos.\n\n> El formulario funciona aunque el JavaScript todavía no haya cargado.",
+          "lesson": "### Una función que corre allá\n\nUna **server action** es una función `async` que corre en el servidor y que puedes llamar desde un formulario, sin escribir una API:\n\n```tsx\n// app/acciones.ts\n'use server';\n\nimport { revalidatePath } from 'next/cache';\n\nexport async function crearPan(datos: FormData) {\n  await exigirAdmin();\n  const nombre = String(datos.get('nombre') ?? '').trim();\n  if (!nombre) return;\n  await guardarPan(nombre);\n  revalidatePath('/panes');\n}\n```\n\n```tsx\n<form action={crearPan}>\n  <input name=\"nombre\" required />\n  <button>Agregar</button>\n</form>\n```\n\n- `exigirAdmin` es una función tuya, que lanza un error si quien llama no puede.\n- `'use server'` arriba del archivo marca **todas** sus funciones exportadas.\n- `FormData` trae los campos por su `name`, siempre como texto: un número se convierte con `Number`.\n- `revalidatePath` avisa que esa página cambió, para que se rearme con el dato nuevo.\n\n### Es una puerta pública\n\nAunque el botón esté escondido, cualquiera puede llamar a la acción con un POST. **Adentro** de cada una se comprueba quién es, si puede y si el dato es válido.\n\n### ¿Y las API?\n\n`app/api/panes/route.ts` exporta funciones llamadas `GET` o `POST`. Cada una recibe el `Request` (`request.json()` lee lo que mandaron) y devuelve un `Response`, como `Response.json(datos)`. Úsalas cuando llama alguien que no es tu página: otra app o un aviso de pagos.\n\n> El formulario funciona aunque el JavaScript todavía no haya cargado.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -1025,6 +1332,86 @@
                 "0": "La acción está bien puesta.",
                 "2": "Este botón envía el formulario."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un formulario manda `<input name=\"cantidad\" value=\"3\" />`. ¿Qué da `datos.get('cantidad')` en la acción?",
+              "explain": "`FormData` guarda texto: `'3'`, no `3`. Si lo sumas sin convertir, `'3' + 1` da `'31'`.",
+              "options": [
+                "El texto '3'",
+                "El número 3",
+                "null",
+                "Un arreglo con el 3"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Todo lo que llega en `FormData` es texto (o un archivo): un número hay que convertirlo.",
+                "2": "`get` da `null` solo si no hay un campo con ese `name`, y aquí sí lo hay.",
+                "3": "`get` da el primer valor de ese campo. Todos juntos, como arreglo, los da `getAll`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la ruta del archivo que atiende los pedidos a `/api/pedidos` (la carpeta `app` está en la raíz del proyecto).",
+              "explain": "Un `route.ts` dentro de `app/api/pedidos` atiende esa dirección. En la misma carpeta no puede haber también un `page.tsx`: los dos responderían a lo mismo.",
+              "answers": [
+                "app/api/pedidos/route.ts",
+                "app/api/pedidos/route.js",
+                "./app/api/pedidos/route.ts"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena un `route.ts` que recibe un pedido en JSON, lo guarda y responde con el código 201.",
+              "explain": "`POST` recibe el `Request`, y `request.json()` lee lo que mandaron. Después de guardarlo se devuelve un `Response`: `Response.json` lo arma con el código que le digas.",
+              "lines": [
+                "export async function POST(request: Request) {",
+                "  const pedido = await request.json();",
+                "  await guardarPedido(pedido);",
+                "  return Response.json(pedido, { status: 201 });",
+                "}"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`npm run build` no acepta este `app/api/panes/route.ts`: TypeScript dice que no tiene nada en común con lo que espera una ruta. ¿Qué línea está mal?",
+              "explain": "Next busca funciones que se llamen como el método, en mayúsculas: `GET`, `POST`, `DELETE`. `post` es una función más del archivo, así que la ruta no atiende nada.",
+              "code": [
+                "import { guardarPan } from './panes';",
+                "",
+                "export async function post(request: Request) {",
+                "  const datos = await request.json();",
+                "  await guardarPan(datos.nombre);",
+                "  return Response.json({ ok: true });",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Lee el JSON que mandaron.",
+                "5": "Responde con un `Response`, como corresponde."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`/api/estado` tiene que responder el JSON `{\"ok\":true}`, pero `npm run build` falla: el `GET` tiene que devolver un `Response`, y devuelve un objeto común. Arregla la línea.",
+              "explain": "Una ruta responde con un `Response`. `Response.json({ ok: listo })` lo arma con el objeto convertido a JSON y con su cabecera `Content-Type`.",
+              "code": [
+                "export async function GET() {",
+                "  const listo = true;",
+                "  return { ok: listo };",
+                "}"
+              ],
+              "answer": 2,
+              "answers": [
+                "return Response.json({ ok: listo });",
+                "return Response.json({ ok: listo })",
+                "return new Response(JSON.stringify({ ok: listo }));",
+                "return new Response(JSON.stringify({ ok: listo }))"
+              ],
+              "lineFeedback": {
+                "1": "Un valor cualquiera, que va en la respuesta."
+              }
             }
           ]
         },
@@ -1187,6 +1574,99 @@
                 "2": "Decir cuánto dura es lo recomendado.",
                 "4": "Buscar y devolver es justo lo que conviene guardar."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Agregas `'use cache'` a una función y `npm run build` falla pidiendo activar algo. ¿Qué falta?",
+              "explain": "`'use cache'` necesita `cacheComponents: true` en `next.config.ts`. Sin eso, Next corta la construcción y lo dice en el error.",
+              "options": [
+                "cacheComponents: true en next.config.ts",
+                "Poner 'use client' en la primera línea del archivo",
+                "Un cacheTag con el nombre de la función",
+                "Instalar aparte un paquete de caché"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`'use client'` es para componentes del navegador; `'use cache'` corre en el servidor.",
+                "2": "`cacheTag` es opcional: sirve para vencer lo guardado, no para activarlo.",
+                "3": "Viene con Next: solo hay que encenderlo en la configuración."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El horario del local es igual para todos y cambia una vez al año. ¿Qué le pones a la función que lo lee, después de `'use cache'`?",
+              "explain": "Un dato que casi no cambia y es igual para todos puede durar días guardado: la base se consulta muy pocas veces.",
+              "options": [
+                "cacheLife('days')",
+                "cacheLife('minutes')",
+                "cacheLife('seconds')",
+                "Nada: va sin 'use cache'"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con minutos, la función vuelve a correr muchas veces al día por un dato que casi no cambia.",
+                "2": "Con segundos es casi no guardar: el horario iría a la base en casi cada visita.",
+                "3": "El horario es igual para todos y cambia poco: es justo lo que conviene guardar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "`leerPan(slug)` tiene `'use cache'`. Se llama con `'marraqueta'`, después con `'hallulla'` y otra vez con `'marraqueta'`, una tras otra. ¿Cuántos resultados distintos quedan guardados?",
+              "explain": "Los argumentos son parte de la clave: `'marraqueta'` se guarda una vez y la tercera llamada lo reutiliza. `'hallulla'` es otra clave.",
+              "answers": [
+                "2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`leerPanes` lleva `cacheTag('panes')`. Quien edita un pan sigue viendo el precio viejo justo después de guardar. ¿Qué línea causa que vea lo viejo?",
+              "explain": "`revalidateTag('panes', 'max')` sigue mostrando lo viejo mientras prepara lo nuevo. Para que quien editó vea su cambio enseguida, la acción vence la etiqueta con `updateTag`.",
+              "code": [
+                "'use server';",
+                "",
+                "import { revalidateTag } from 'next/cache';",
+                "import { actualizarPan, exigirAdmin } from './panes';",
+                "",
+                "export async function editarPan(id: string, precio: number) {",
+                "  await exigirAdmin();",
+                "  await actualizarPan(id, precio);",
+                "  revalidateTag('panes', 'max');",
+                "}"
+              ],
+              "answer": 8,
+              "lineFeedback": {
+                "6": "Comprueba quién llama antes de tocar nada.",
+                "7": "Guarda el cambio en la base."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`leerOfertas` guarda con `cacheTag('ofertas')`. Después de esta acción, las ofertas tienen que verse con el cambio enseguida, pero siguen iguales. Arregla la línea; la etiqueta de `leerOfertas` queda como está.",
+              "explain": "`updateTag` vence lo que lleva **esa** etiqueta, letra por letra. `'oferta'` no es `'ofertas'`: lo guardado con la otra etiqueta sigue valiendo.",
+              "code": [
+                "'use server';",
+                "",
+                "import { updateTag } from 'next/cache';",
+                "import { actualizarOferta, exigirAdmin } from './ofertas';",
+                "",
+                "export async function editarOferta(id: string, precio: number) {",
+                "  await exigirAdmin();",
+                "  await actualizarOferta(id, precio);",
+                "  updateTag('oferta');",
+                "}"
+              ],
+              "answer": 8,
+              "answers": [
+                "updateTag('ofertas');",
+                "updateTag('ofertas')",
+                "updateTag(\"ofertas\");",
+                "updateTag(\"ofertas\")"
+              ],
+              "lineFeedback": {
+                "2": "Viene de `next/cache`, como las demás funciones de caché.",
+                "7": "Guarda el cambio en la base."
+              }
             }
           ]
         },
@@ -1318,13 +1798,93 @@
                 "npm run build",
                 "npm start"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En el resumen de `npm run build`, `/pedidos` aparece como *Dynamic* y `/precios` como *Static*. ¿Qué quiere decir *Dynamic*?",
+              "explain": "*Dynamic* es una página que se arma en el servidor con cada visita, por ejemplo porque lee datos del pedido. *Static* quedó lista al construir y se entrega tal cual.",
+              "options": [
+                "Que se arma en cada visita",
+                "Que quedó lista al construir",
+                "Que tiene un error que revisar",
+                "Que corre solo en el navegador"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa es *Static*: la página que quedó armada de antemano, como `/precios`.",
+                "2": "Un error corta la construcción: no aparece en la lista como una página más.",
+                "3": "Una página *Dynamic* se arma en el servidor, con cada pedido."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`proxy.ts` ya manda a `/entrar` a quien no inició sesión. ¿Dónde compruebas que alguien puede ver **ese** pedido?",
+              "explain": "La comprobación va donde se leen los datos: la consulta del pedido revisa que sea de quien lo pide. Así vale, llegue el pedido por donde llegue.",
+              "options": [
+                "Donde se lee el pedido",
+                "Solo en proxy.ts",
+                "En el layout de la raíz",
+                "En el navegador, antes de pedirlo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`proxy.ts` sirve para una revisión rápida; el permiso de verdad se revisa junto a los datos.",
+                "2": "El layout no vuelve a correr al navegar entre sus páginas: no es un buen lugar para un permiso.",
+                "3": "Lo que corre en el navegador lo puede cambiar quien lo usa."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa con un pedido a `/panes`, en un sitio que tiene `proxy.ts`.",
+              "explain": "`proxy.ts` corre antes que todo, así que puede redirigir sin que la página llegue a correr. Si lo deja pasar, la página lee sus datos y arma la respuesta.",
+              "lines": [
+                "corre proxy.ts",
+                "corre la página y lee los datos",
+                "la respuesta llega al navegador"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`proxy.ts` no corre nunca, aunque el sitio funciona. ¿Qué archivo está mal ubicado?",
+              "explain": "`proxy.ts` va en la raíz del proyecto, junto a `next.config.ts` (o dentro de `src`, si el proyecto la usa). Dentro de `app` es un archivo más, y Next no lo corre antes de los pedidos.",
+              "code": [
+                "app/page.tsx",
+                "app/layout.tsx",
+                "app/proxy.ts",
+                "next.config.ts"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "El layout de la raíz va dentro de `app`, como la página."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`.env.local` tiene `NEXT_PUBLIC_MAPA=pk_123`, la clave pública del mapa. En este componente de cliente, `clave` da `undefined` en el navegador. Arregla la línea; `.env.local` queda igual.",
+              "explain": "El nombre tiene que ser el del archivo, con su prefijo: `process.env.NEXT_PUBLIC_MAPA`. Al construir, Next escribe ahí `'pk_123'`; con otro nombre no hay nada que copiar.",
+              "code": [
+                "'use client';",
+                "",
+                "export function Mapa() {",
+                "  const clave = process.env.MAPA;",
+                "  return <div data-clave={clave} />;",
+                "}"
+              ],
+              "answer": 3,
+              "answers": [
+                "const clave = process.env.NEXT_PUBLIC_MAPA;",
+                "const clave = process.env.NEXT_PUBLIC_MAPA"
+              ],
+              "lineFeedback": {
+                "0": "Es de cliente porque el mapa se dibuja en el navegador."
+              }
             }
           ]
         },
         {
           "id": "jefe-datos",
           "title": "Jefe: Datos",
-          "lesson": "### Repaso\n\n- **Server actions**: `'use server'`, un `<form action={…}>` y `FormData`. Son públicas: adentro se comprueba quién es y qué manda.\n- `route.ts` con `GET` o `POST` para quien llama desde afuera.\n- `revalidatePath` avisa que una página cambió.\n- `'use cache'` guarda el resultado; `cacheLife` dice cuánto y `cacheTag`, cómo se llama. `updateTag` lo vence ya.\n- Lo personal **no** va a una caché compartida.\n- `NEXT_PUBLIC_` publica la variable; sin él, se queda en el servidor.\n- `npm run build` y `npm start` para probar como en producción.\n\n```tsx\n'use server';\n\nexport async function editarPan(id: string, datos: FormData) {\n  const usuario = await usuarioActual();\n  if (!usuario?.admin) throw new Error('Sin permiso');\n  await actualizarPan(id, String(datos.get('nombre')));\n  updateTag('panes');\n}\n```\n\nEs el recorrido completo: quién es, qué cambia y qué deja de valer. Si falta el primer paso, cualquiera edita; si falta el último, nadie ve el cambio.\n\n> Una acción es una API que no parece una API. Cuídala igual.",
+          "lesson": "### Repaso\n\n- **Server actions**: `'use server'`, un `<form action={…}>` y `FormData`, que trae cada campo como texto. Son públicas: adentro se comprueba quién es y qué manda.\n- `route.ts` con `GET` o `POST` para quien llama desde afuera.\n- `revalidatePath` avisa que una página cambió.\n- `'use cache'` guarda el resultado; `cacheLife` dice cuánto y `cacheTag`, cómo se llama. `updateTag` lo vence ya.\n- Lo personal **no** va a una caché compartida.\n- `NEXT_PUBLIC_` publica la variable; sin él, se queda en el servidor.\n- `npm run build` y `npm start` para probar como en producción.\n\n```tsx\n'use server';\n\nexport async function editarPan(id: string, datos: FormData) {\n  const usuario = await usuarioActual();\n  if (!usuario?.admin) throw new Error('Sin permiso');\n  await actualizarPan(id, String(datos.get('nombre')));\n  updateTag('panes');\n}\n```\n\nEs el recorrido completo: quién es, qué cambia y qué deja de valer. Si falta el primer paso, cualquiera edita; si falta el último, nadie ve el cambio.\n\n> Una acción es una API que no parece una API. Cuídala igual.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -1525,6 +2085,57 @@
                   "resultados que se guardan"
                 ]
               ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Cualquiera que arme el POST a mano puede borrar panes. ¿Qué línea lo permite?",
+              "explain": "El campo `admin` lo escribe quien manda el formulario: cualquiera puede poner `si`. El permiso tiene que salir de `usuario`, que el servidor averigua por su cuenta.",
+              "code": [
+                "'use server';",
+                "",
+                "import { updateTag } from 'next/cache';",
+                "import { borrarDeLaBase, usuarioActual } from './panes';",
+                "",
+                "export async function borrarPan(id: string, datos: FormData) {",
+                "  const usuario = await usuarioActual();",
+                "  if (datos.get('admin') !== 'si') throw new Error('Sin permiso');",
+                "  await borrarDeLaBase(id);",
+                "  updateTag('panes');",
+                "}"
+              ],
+              "answer": 7,
+              "lineFeedback": {
+                "6": "Averigua quién llama, en el servidor.",
+                "9": "Vence la lista guardada, para que se vea sin el pan."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`actualizarPrecio` recibe el precio como `number`. La acción tiene que guardarlo, pero no compila: TypeScript dice que `datos.get('precio')` no es un `number`. Arregla la línea.",
+              "explain": "Lo que trae `FormData` es texto, o `null` si el campo no está. `Number(…)` lo convierte, y `actualizarPrecio` recibe el número que espera.",
+              "code": [
+                "'use server';",
+                "",
+                "import { updateTag } from 'next/cache';",
+                "import { actualizarPrecio, exigirAdmin } from './panes';",
+                "",
+                "export async function cambiarPrecio(id: string, datos: FormData) {",
+                "  await exigirAdmin();",
+                "  await actualizarPrecio(id, datos.get('precio'));",
+                "  updateTag('panes');",
+                "}"
+              ],
+              "answer": 7,
+              "answers": [
+                "await actualizarPrecio(id, Number(datos.get('precio')));",
+                "await actualizarPrecio(id, Number(datos.get('precio')))",
+                "await actualizarPrecio(id, Number(datos.get(\"precio\")));",
+                "await actualizarPrecio(id, Number(datos.get(\"precio\")))"
+              ],
+              "lineFeedback": {
+                "6": "Comprueba el permiso antes de cambiar nada.",
+                "8": "Vence la lista guardada."
+              }
             }
           ]
         }
