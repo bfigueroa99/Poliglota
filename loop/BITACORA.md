@@ -5594,3 +5594,25 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: iteracion. De turno, cazar-bugs: su tabla de entradas hostiles y de crecimiento sin tope guió los ataques al lector (aun así, tres de los hallazgos de la revisión eran de esa clase).
 - Issues: Refs #525. Para el dueño: la llave del taller es del mundo 1, pero los pasos 7 y 8 usan lo de los mundos 2 y 3 (se dejó como pidió el issue).
 - PR: #535
+
+## Loop 353 · ISSUE · 2027-01-02
+- Qué: #518. Un tipo de puzzle nuevo, `subredes` («Subredes», el 16.º): una red de switches, cables, PCs y routers con campos para llenar (IP, máscara en CIDR o en puntos, puerta de enlace, rutas) y metas de dos clases: «se hablan» (el paquete llega y la respuesta vuelve) y «no le llega nada». Ocho puzzles: cuatro de una red (`redes/subredes`), tres con uno o dos routers (`redes/enrutamiento`) y «Salida a internet» (`redes/jefe-internet`), que dice que en la realidad 10/8 es privada y R1 haría NAT. Sin par: 3 estrellas sin pruebas fallidas, y probar con algo vacío no cuenta. Motor `net.ts`: lee IPv4, prefijos, máscaras y redes de destino estrictas como `ipaddress` de Python (salvo la máscara invertida), entrega directo en la red de la interfaz si alguien en ese switch tiene la dirección, y si no usa la ruta de prefijo más largo hacia un siguiente salto de su red; solo reenvían los routers; TTL de 16; campos de hasta 40 caracteres y lo escrito repetido corto y sin comillas invertidas. `PUZZLE_KINDS` del backend con su test, 144 puzzles en README, backend/README, DISEÑO («Subredes, un modelo que calza con Python»), conteos y Markdown.
+- Por qué: el parte daba ISSUE y #518 era el sugerido; #525 lo tenía la otra corrida (loop/352, par-1). Corrida en paralelo (par-2).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 405, frontend: tests: 7817`.
+  - `python3 -I frontend/src/puzzles/subredes/casos_ipv4.py` → `ipv4.casos.json: 2525 casos (Python 3.13.18)`; `net.test.ts` los compara (direcciones con la mitad rotas, prefijos y máscaras, red y broadcast, destinos estrictos, 300 tablas de prefijo más largo) y trae una prueba por regla: 0 diferencias con Python.
+  - `puzzles.test.ts`: fuerza bruta de trampas (cada cambio de uno y dos campos con sus valores cercanos, los puzzles de uno o dos campos con cada dirección de sus /24, 4000 al azar; hasta 75 000 configuraciones en «Salida a internet»): todo lo que cumple las metas deja igual quién le llega a quién. Control: sin su «no le llega nada», «La máscara que falta» da la trampa `/25` (`A>C:10`). Nueva de la revisión: cada «no le llega nada» falla con alguna configuración bien escrita (con un A→C fijo agregado, falla: `expected [ 'A→C' ]`).
+  - `Subredes.test.tsx` (axe, Mayúsculas+Tab y Enter, estrellas por pruebas fallidas, lo escrito como texto) y `subredes.e2e.ts`: los ocho en clásico y Terminal a 320 y 390 px, axe de la página entera sin probar, con una prueba fallida y resuelto, tablas dentro del ancho, campos de 44 px, con el teclado.
+  - Puerta: `verificar: VERDE (149 s)`; e2e completa con candado `197 passed (4.5m)`. Con los arreglos y #535 integrado (`d87b3835a`): `verificar: VERDE (298 s)`, `PUERTA VERDE · sello guardado`; e2e completa con candado `203 passed (5.1m)`. `totales.py`: 51 pistas, 202 mundos, 795 niveles, 9120 ejercicios, 135 trampas, 13 516 explicaciones (sin cambio); puzzles 144.
+  - Sin `ip` (iproute2) en el contenedor: no se comparó con Linux real; DISEÑO dice que la red es un modelo (sin ARP, rp_filter, cortafuegos ni NAT).
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Encontró:
+  - `inputMode="decimal"` en los campos: en iOS es-CL trae coma y no trae `/`; ahora `text`;
+  - «Salida a internet» chocaba con el jefe, que enseña NAT para lo privado: la historia lo dice;
+  - antropomorfismo («creería», «no conoce», «no sabe llegar»): ahora «la red de A incluye a C» y «no tiene una ruta hacia»;
+  - dos «no le llega nada» que no podían fallar (A→D en «La puerta de enlace», A→C en «Dos oficinas»): cambiada a A→E con la máscara de A para llenar, y quitada; test nuevo;
+  - menores: la puerta de enlace que es la propia IP ahora lo dice; un destino sin barra avisa en vez de leerse como /32; la prueba de pantalla usa Mayúsculas+Tab; el howTo dice «paquete IP dirigido a C» y que no hay ARP.
+  Todo arreglado y vuelto a correr.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: subagente par-2 (opus) · high, no al primer intento (la revisión); revisión: subagente (opus)
+- Skills: iteracion. De turno, security-review: su lista de validación de entradas guió el tope de 40 caracteres, la lectura con expresiones ancladas, el eco corto sin comillas invertidas y el dibujo solo como texto de React.
+- Issues: Refs #518
+- PR: #546
