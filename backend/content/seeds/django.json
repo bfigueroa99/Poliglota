@@ -1825,7 +1825,7 @@
         {
           "id": "formularios",
           "title": "Formularios",
-          "lesson": "### Un formulario desde el modelo\n\n```python\nclass PanForm(forms.ModelForm):\n    class Meta:\n        model = Pan\n        fields = [\"nombre\", \"precio\", \"categoria\"]\n\n    def clean_precio(self):\n        precio = self.cleaned_data[\"precio\"]\n        if precio < 100:\n            raise forms.ValidationError(\"Muy barato.\")\n        return precio\n```\n\nHace tres trabajos: dibuja los campos, **valida** lo que llega y lo guarda. Lista los campos uno por uno: con `\"__all__\"`, un campo nuevo quedaría editable sin que nadie lo decida.\n\n### La vista\n\n```python\ndef nuevo(request):\n    form = PanForm(request.POST or None)\n    if request.method == \"POST\" and form.is_valid():\n        pan = form.save()\n        return redirect(\"panes:detalle\", pk=pan.pk)\n    return render(request, \"panes/form.html\", {\"form\": form})\n```\n\nSi algo está mal, vuelve a dibujar el formulario con los errores y lo ya escrito. Si está bien, **redirige**: así, recargar la página no guarda dos veces.\n\n### La plantilla\n\n```html\n<form method=\"post\">\n  {% csrf_token %}\n  {{ form.as_p }}\n  <button>Guardar</button>\n</form>\n```\n\n`{% csrf_token %}` demuestra que el envío salió de tu página, y no de otro sitio que aprovecha la sesión abierta. Sin él, Django responde 403.\n\n> Solo después de `is_valid()` existe `cleaned_data`, con los valores ya convertidos.",
+          "lesson": "### Un formulario desde el modelo\n\n```python\nclass PanForm(forms.ModelForm):\n    class Meta:\n        model = Pan\n        fields = [\"nombre\", \"precio\", \"categoria\"]\n\n    def clean_precio(self):\n        precio = self.cleaned_data[\"precio\"]\n        if precio < 100:\n            raise forms.ValidationError(\"Muy barato.\")\n        return precio\n```\n\nHace tres trabajos: dibuja los campos, **valida** lo que llega y lo guarda. Lista los campos uno por uno: con `\"__all__\"`, un campo nuevo quedaría editable sin que nadie lo decida.\n\n### La vista\n\n```python\ndef nuevo(request):\n    form = PanForm(request.POST or None)\n    if request.method == \"POST\" and form.is_valid():\n        pan = form.save()\n        return redirect(\"panes:detalle\", pk=pan.pk)\n    return render(request, \"panes/form.html\", {\"form\": form})\n```\n\nSi algo está mal, vuelve a dibujar el formulario con los errores y lo ya escrito. Los mensajes quedan en un diccionario del formulario, con una lista por campo. Si está bien, **redirige**: así, recargar la página no guarda dos veces.\n\n### La plantilla\n\n```html\n<form method=\"post\">\n  {% csrf_token %}\n  {{ form.as_p }}\n  <button>Guardar</button>\n</form>\n```\n\n`{% csrf_token %}` demuestra que el envío salió de tu página, y no de otro sitio que aprovecha la sesión abierta. Sin él, Django responde 403.\n\n> Solo después de `is_valid()` existe `cleaned_data`, con los valores ya convertidos.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -2133,7 +2133,7 @@
         {
           "id": "usuarios-y-permisos",
           "title": "Usuarios y permisos",
-          "lesson": "### Ya viene hecho\n\n`django.contrib.auth` trae usuarios, grupos, permisos y sesiones. Las contraseñas se guardan con un **hash** lento, nunca en texto.\n\n```python\npath(\"cuentas/\", include(\"django.contrib.auth.urls\")),\n```\n\nCon esa línea tienes entrar, salir y recuperar la contraseña. Tú escribes las plantillas, como `registration/login.html`, y pones `LOGIN_URL = \"login\"` en los ajustes.\n\n### Quién es\n\nEn la vista, `request.user` es la persona. Si no entró, es un `AnonymousUser`; se distingue con `request.user.is_authenticated`.\n\n### Dos preguntas distintas\n\n**¿Entró?** y **¿puede?**\n\n```python\n@login_required\ndef mis_pedidos(request):\n    pedidos = Pedido.objects.filter(cliente=request.user)\n    return render(request, \"pedidos/mios.html\", {\"pedidos\": pedidos})\n\n@permission_required(\"panes.delete_pan\", raise_exception=True)\ndef borrar(request, pk): ...\n```\n\nDjango crea cuatro permisos por modelo: `add`, `change`, `delete` y `view`.\n\n### De quién es esto\n\n`login_required` no alcanza para ver **un** pedido. Si buscas solo por `pk`, cualquiera cambia el número y ve el ajeno:\n\n```python\nget_object_or_404(Pedido, pk=pk, cliente=request.user)\n```\n\n### Tu propio usuario\n\nAl empezar un proyecto, crea una clase que herede de `AbstractUser` y ponla en `AUTH_USER_MODEL`. Cambiarlo después cuesta mucho.\n\n> Esconder un botón en la plantilla no protege nada: la vista tiene que revisar.",
+          "lesson": "### Ya viene hecho\n\n`django.contrib.auth` trae usuarios, grupos, permisos y sesiones. Las contraseñas se guardan con un **hash** lento, nunca en texto.\n\n```python\npath(\"cuentas/\", include(\"django.contrib.auth.urls\")),\n```\n\nCon esa línea tienes entrar, salir y recuperar la contraseña. Tú escribes las plantillas, como `registration/login.html`, y pones `LOGIN_URL = \"login\"` en los ajustes.\n\n### Quién es\n\nEn la vista, `request.user` es la persona. Si no entró, es un `AnonymousUser`; se distingue con `request.user.is_authenticated`.\n\n### Dos preguntas distintas\n\n**¿Entró?** y **¿puede?**\n\n```python\n@login_required\ndef mis_pedidos(request):\n    pedidos = Pedido.objects.filter(cliente=request.user)\n    return render(request, \"pedidos/mios.html\", {\"pedidos\": pedidos})\n\n@permission_required(\"panes.delete_pan\", raise_exception=True)\ndef borrar(request, pk): ...\n```\n\nSin `raise_exception`, a quien entró y no tiene el permiso lo manda otra vez a la página de entrada; con él, recibe «prohibido».\n\nDjango crea cuatro permisos por modelo: `add`, `change`, `delete` y `view`.\n\n### De quién es esto\n\n`login_required` no alcanza para ver **un** pedido. Si buscas solo por `pk`, cualquiera cambia el número y ve el ajeno:\n\n```python\nget_object_or_404(Pedido, pk=pk, cliente=request.user)\n```\n\n### Tu propio usuario\n\nAl empezar un proyecto, crea una clase que herede de `AbstractUser` y ponla en `AUTH_USER_MODEL`. Cambiarlo después cuesta mucho.\n\n> Esconder un botón en la plantilla no protege nada: la vista tiene que revisar.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -2360,7 +2360,8 @@
               "code": "@permission_required(\"___\")",
               "answers": [
                 "panes.change_pan"
-              ]
+              ],
+              "caseSensitive": true
             },
             {
               "kind": "input",
@@ -2370,7 +2371,8 @@
               "code": "AUTH_USER_MODEL = \"___\"",
               "answers": [
                 "cuentas.Usuario"
-              ]
+              ],
+              "caseSensitive": true
             },
             {
               "kind": "bug",
@@ -2384,7 +2386,8 @@
               ],
               "answer": 2,
               "lineFeedback": {
-                "0": "Exige haber entrado: hace falta, pero no dice de quién es cada pedido."
+                "0": "Sin sesión, manda a la página de entrada.",
+                "3": "Dibuja la lista con la plantilla de «Mis pedidos»."
               }
             },
             {
@@ -2413,7 +2416,7 @@
         {
           "id": "el-admin",
           "title": "El panel de administración",
-          "lesson": "### Un panel en tres líneas\n\n```python\nfrom django.contrib import admin\nfrom .models import Pan\n\nadmin.site.register(Pan)\n```\n\nCrea un superusuario y entra a `/admin/`:\n\n```bash\npython manage.py createsuperuser\n```\n\nYa puedes ver, crear, editar y borrar panes.\n\n### A tu medida\n\n```python\n@admin.register(Pan)\nclass PanAdmin(admin.ModelAdmin):\n    list_display = [\"nombre\", \"precio\", \"categoria\", \"disponible\"]\n    list_filter = [\"disponible\", \"categoria\"]\n    search_fields = [\"nombre\"]\n    list_editable = [\"precio\"]\n    list_select_related = [\"categoria\"]\n```\n\n- `list_display`: las columnas.\n- `list_filter`: los filtros del costado.\n- `search_fields`: en qué busca la caja de texto.\n- `list_editable`: lo que se cambia desde la lista.\n\n### Quién entra\n\nHace falta `is_staff`. Y cada persona ve solo aquello para lo que tiene **permiso**: con un grupo «Ventas» que puede cambiar panes y nada más, no hace falta repartir superusuarios.\n\n### Para qué no es\n\nEs para **tu equipo**, no para clientes. Si empiezas a cambiarle la forma para que parezca el sitio, lo que necesitas son vistas propias.\n\n> En producción, todos con contraseña larga y, si se puede, detrás de una red privada o un segundo factor.",
+          "lesson": "### Un panel en tres líneas\n\n```python\nfrom django.contrib import admin\nfrom .models import Pan\n\nadmin.site.register(Pan)\n```\n\nCrea un superusuario y entra a `/admin/`:\n\n```bash\npython manage.py createsuperuser\n```\n\nYa puedes ver, crear, editar y borrar panes.\n\n### A tu medida\n\n```python\n@admin.register(Pan)\nclass PanAdmin(admin.ModelAdmin):\n    list_display = [\"nombre\", \"precio\", \"categoria\", \"disponible\"]\n    list_filter = [\"disponible\", \"categoria\"]\n    search_fields = [\"nombre\"]\n    list_editable = [\"precio\"]\n    list_select_related = [\"categoria\"]\n```\n\n- `list_display`: las columnas.\n- `list_filter`: los filtros del costado.\n- `search_fields`: en qué busca la caja de texto.\n- `list_editable`: lo que se cambia desde la lista.\n\n### Quién entra\n\nHace falta `is_staff`. Y cada persona ve solo aquello para lo que tiene **permiso**: con un grupo «Ventas» que puede cambiar panes y nada más, no hace falta repartir superusuarios.\n\nCada modelo se registra una sola vez: con `admin.site.register` o con el decorador, no con los dos.\n\n### Para qué no es\n\nEs para **tu equipo**, no para clientes. Si empiezas a cambiarle la forma para que parezca el sitio, lo que necesitas son vistas propias.\n\n> En producción, todos con contraseña larga y, si se puede, detrás de una red privada o un segundo factor.",
           "demo": {
             "kind": "terminal",
             "steps": [
@@ -2564,7 +2567,7 @@
             },
             {
               "kind": "input",
-              "prompt": "`ines` es la cuenta de Inés, que trabaja en la tienda. Completa la marca que la deja entrar al panel de administración.",
+              "prompt": "Inés ya tiene cuenta, pero al entrar a `/admin/` lee «Please enter the correct username and password for a staff account». Completa la línea que lo arregla.",
               "explain": "Con `is_staff` entra; lo que puede ver y cambiar ahí depende de sus permisos o de su grupo.",
               "code": "ines.___ = True\nines.save()",
               "answers": [
@@ -2870,7 +2873,7 @@
         {
           "id": "una-api",
           "title": "Una API en JSON",
-          "lesson": "### Con lo que trae Django\n\n```python\nfrom django.http import JsonResponse\n\ndef lista(request):\n    panes = list(Pan.objects.values(\"id\", \"nombre\", \"precio\"))\n    return JsonResponse({\"panes\": panes})\n```\n\n`values` da diccionarios, y `JsonResponse` los convierte. Para una API pequeña alcanza.\n\n### Django REST framework\n\nPara crear, validar, paginar y dar permisos, lo usual es **DRF**, que se instala aparte: `pip install djangorestframework` y `\"rest_framework\"` en `INSTALLED_APPS`.\n\n```python\nclass PanSerializer(serializers.ModelSerializer):\n    class Meta:\n        model = Pan\n        fields = [\"id\", \"nombre\", \"precio\", \"categoria\"]\n\nclass PanViewSet(viewsets.ModelViewSet):\n    queryset = Pan.objects.order_by(\"id\")\n    serializer_class = PanSerializer\n    permission_classes = [permissions.IsAuthenticatedOrReadOnly]\n```\n\n- El **serializer** es el formulario de la API: convierte y valida.\n- El **viewset** junta listar, crear, ver, cambiar y borrar.\n- El **router** arma las rutas: `router.register(\"panes\", PanViewSet)`.\n\n### Lo que responde\n\n- `200` al leer y `201` al crear.\n- `400` con los errores de cada campo.\n- `401` o `403` si no puede, y `404` si no existe.\n\n> Lista los campos del serializer uno por uno. Con `\"__all__\"`, el día que agregues `costo_interno` lo publicas sin darte cuenta.",
+          "lesson": "### Con lo que trae Django\n\n```python\nfrom django.http import JsonResponse\n\ndef lista(request):\n    panes = list(Pan.objects.values(\"id\", \"nombre\", \"precio\"))\n    return JsonResponse({\"panes\": panes})\n```\n\n`values` da diccionarios, y `JsonResponse` los convierte. Para una API pequeña alcanza.\n\n`JsonResponse` exige un diccionario, por seguridad. Para responder otra cosa, como una lista suelta, hay que apagar esa revisión con su argumento `safe`.\n\n### Django REST framework\n\nPara crear, validar, paginar y dar permisos, lo usual es **DRF**, que se instala aparte: `pip install djangorestframework` y `\"rest_framework\"` en `INSTALLED_APPS`.\n\n```python\nclass PanSerializer(serializers.ModelSerializer):\n    class Meta:\n        model = Pan\n        fields = [\"id\", \"nombre\", \"precio\", \"categoria\"]\n\nclass PanViewSet(viewsets.ModelViewSet):\n    queryset = Pan.objects.order_by(\"id\")\n    serializer_class = PanSerializer\n    permission_classes = [permissions.IsAuthenticatedOrReadOnly]\n```\n\n- El **serializer** es el formulario de la API: convierte y valida.\n- El **viewset** junta listar, crear, ver, cambiar y borrar.\n- El **router** arma las rutas: `router.register(\"panes\", PanViewSet)`.\n\nOtras clases de `permissions`: `AllowAny` deja pasar a cualquiera, `IsAuthenticated` pide sesión también para leer e `IsAdminUser` solo deja a las cuentas con `is_staff`.\n\n### Lo que responde\n\n- `200` al leer y `201` al crear.\n- `400` con los errores de cada campo.\n- `401` o `403` si no puede, y `404` si no existe.\n\n> Lista los campos del serializer uno por uno. Con `\"__all__\"`, el día que agregues `costo_interno` lo publicas sin darte cuenta.",
           "demo": {
             "kind": "terminal",
             "steps": [
@@ -3018,17 +3021,17 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa para traer de cada pan solo su `id` y su `precio`, como diccionarios.",
-              "explain": "`values` pide a la base solo esas columnas y da un diccionario por fila, listo para `JsonResponse`.",
-              "code": "Pan.objects.___(\"id\", \"precio\")",
+              "prompt": "Una API usa `IsAuthenticatedOrReadOnly`. Alguien sin sesión manda `DELETE /api/panes/3/`. ¿Con qué código responde DRF? Escribe el número.",
+              "explain": "Borrar no es leer, así que se rechaza. Con la autenticación por sesión, que DRF trae de entrada, es 403; con una por token, como `TokenAuthentication`, es 401.",
               "answers": [
-                "values"
+                "403",
+                "401"
               ]
             },
             {
               "kind": "choice",
               "prompt": "Alguien que inició sesión manda `{\"nombre\": \"Dobla\", \"precio\": \"caro\"}` a `POST /api/panes/`, y `precio` es un número entero en el modelo. ¿Con qué código responde DRF?",
-              "explain": "El serializer no puede convertir `\"caro\"` en número: responde 400 y, bajo `precio`, dice qué falta.",
+              "explain": "El serializer no puede convertir `\"caro\"` en número: responde 400 y, bajo `precio`, dice qué está mal.",
               "options": [
                 "400",
                 "201, con el precio en 0",
@@ -3037,7 +3040,7 @@
               ],
               "answer": 0,
               "feedback": {
-                "1": "No inventa un valor: rechaza el dato.",
+                "1": "Un dato mal escrito no se cambia por 0: se rechaza.",
                 "2": "El error es del dato, y se responde como tal.",
                 "3": "200 diría que todo salió bien."
               }
@@ -3054,13 +3057,13 @@
               ],
               "answer": 3,
               "lineFeedback": {
-                "1": "Un orden fijo hace que las páginas no cambien entre pedidos.",
+                "0": "Un `ModelViewSet` junta listar, crear, ver, cambiar y borrar.",
                 "2": "Es la clase que convierte cada pan."
               }
             },
             {
               "kind": "fix",
-              "prompt": "La API de proveedores es para el equipo: hay que haber iniciado sesión, también para leer. Hoy la lee cualquiera. Arregla la línea.",
+              "prompt": "La API de proveedores es para cualquiera con cuenta: hay que haber iniciado sesión, también para leer. Hoy la lee cualquiera. Arregla la línea.",
               "explain": "`IsAuthenticated` pide sesión para todo; `AllowAny` no pide nada.",
               "code": [
                 "class ProveedorViewSet(viewsets.ModelViewSet):",
@@ -3074,7 +3077,8 @@
                 "permission_classes = (permissions.IsAuthenticated,)"
               ],
               "lineFeedback": {
-                "2": "El serializer no decide quién entra."
+                "0": "Hereda de `ModelViewSet`, como cualquier API completa.",
+                "1": "Ordenar por `id` deja fijas las páginas."
               }
             }
           ]
@@ -3082,7 +3086,7 @@
         {
           "id": "pruebas",
           "title": "Pruebas",
-          "lesson": "### Una prueba\n\n```python\nfrom django.test import TestCase\nfrom django.urls import reverse\n\nclass PanTests(TestCase):\n    @classmethod\n    def setUpTestData(cls):\n        cls.dulces = Categoria.objects.create(nombre=\"Dulces\")\n        cls.berlin = Pan.objects.create(\n            nombre=\"Berlín\", precio=1500, categoria=cls.dulces)\n\n    def test_la_lista_muestra_el_pan(self):\n        r = self.client.get(reverse(\"panes:lista\"))\n        self.assertContains(r, \"Berlín\")\n\n    def test_crear_pide_entrar(self):\n        r = self.client.post(reverse(\"panes:nuevo\"), {})\n        self.assertEqual(r.status_code, 302)\n```\n\n```bash\npython manage.py test\n```\n\nDjango crea una **base aparte**, corre todo y la borra. Cada prueba parte limpia, porque lo que hizo se deshace al terminar.\n\n### Lo que ayuda\n\n- `self.client` es un navegador de mentira: pide páginas sin red.\n- `self.client.force_login(usuario)` entra sin contraseña.\n- `assertContains`, `assertRedirects` y `assertNumQueries` revisan lo típico de un sitio.\n\n### Qué probar\n\nTus reglas, no las de Django: quién puede ver qué, qué se rechaza, qué cuenta sale. Un permiso merece dos pruebas: quien **puede** y quien **no**.\n\n> Cuando aparezca un error, escribe primero la prueba que lo muestra. Después lo arreglas.",
+          "lesson": "### Una prueba\n\n```python\nfrom django.test import TestCase\nfrom django.urls import reverse\n\nclass PanTests(TestCase):\n    @classmethod\n    def setUpTestData(cls):\n        cls.dulces = Categoria.objects.create(nombre=\"Dulces\")\n        cls.berlin = Pan.objects.create(\n            nombre=\"Berlín\", precio=1500, categoria=cls.dulces)\n\n    def test_la_lista_muestra_el_pan(self):\n        r = self.client.get(reverse(\"panes:lista\"))\n        self.assertContains(r, \"Berlín\")\n\n    def test_crear_pide_entrar(self):\n        r = self.client.post(reverse(\"panes:nuevo\"), {})\n        self.assertEqual(r.status_code, 302)\n```\n\n```bash\npython manage.py test\n```\n\nDjango crea una **base aparte**, corre todo y la borra. Se le puede pasar una app, un módulo o una clase para correr solo eso. Cada prueba parte limpia, porque lo que hizo se deshace al terminar.\n\n### Lo que ayuda\n\n- Solo corren los métodos cuyo nombre empieza con `test`.\n- `self.client` es un navegador de mentira: pide páginas sin red.\n- `self.client.force_login(usuario)` entra sin contraseña.\n- `assertContains`, `assertRedirects` y `assertNumQueries` revisan lo típico de un sitio.\n\n### Qué probar\n\nTus reglas, no las de Django: quién puede ver qué, qué se rechaza, qué cuenta sale. Un permiso merece dos pruebas: quien **puede** y quien **no**.\n\n> Cuando aparezca un error, escribe primero la prueba que lo muestra. Después lo arreglas.",
           "demo": {
             "kind": "terminal",
             "steps": [
@@ -3402,11 +3406,12 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa el ajuste con la carpeta donde `collectstatic` junta los archivos estáticos.",
-              "explain": "Sin `STATIC_ROOT`, `collectstatic` se detiene con `ImproperlyConfigured`: no sabe dónde copiar.",
-              "code": "___ = BASE_DIR / \"staticfiles\"",
+              "prompt": "Los ajustes de tu proyecto están en la carpeta `tienda`, junto a su `wsgi.py`. Completa el comando que lo arranca con Gunicorn.",
+              "explain": "Gunicorn recibe el módulo `wsgi` del proyecto y, tras los dos puntos, el objeto `application`. Si se omite, busca `application` igual.",
+              "code": "gunicorn ___ --workers 3",
               "answers": [
-                "STATIC_ROOT"
+                "tienda.wsgi:application",
+                "tienda.wsgi"
               ]
             },
             {
@@ -3434,47 +3439,8 @@
             },
             {
               "kind": "bug",
-              "prompt": "El sitio responde 400 a todo en `panes.example`. ¿Qué línea de los ajustes tiene el error?",
-              "explain": "`ALLOWED_HOSTS` lleva solo el nombre del dominio, sin `https://`: `[\"panes.example\"]`.",
-              "code": [
-                "import os",
-                "DEBUG = False",
-                "SECRET_KEY = os.environ[\"SECRET_KEY\"]",
-                "ALLOWED_HOSTS = [\"https://panes.example\"]"
-              ],
-              "answer": 3,
-              "lineFeedback": {
-                "1": "Apagado, como corresponde.",
-                "2": "La clave sale del entorno: bien."
-              }
-            },
-            {
-              "kind": "fix",
-              "prompt": "El sitio tiene que atender `panes.example`, pero responde 400 a todo. Arregla la línea.",
-              "explain": "Django compara solo el nombre, sin el puerto, así que `panes.example:8000` no coincide con nada. Va el dominio solo.",
-              "code": [
-                "import os",
-                "DEBUG = False",
-                "SECRET_KEY = os.environ[\"SECRET_KEY\"]",
-                "ALLOWED_HOSTS = [\"panes.example:8000\"]"
-              ],
-              "answer": 3,
-              "answers": [
-                "ALLOWED_HOSTS = [\"panes.example\"]",
-                "ALLOWED_HOSTS = ['panes.example']",
-                "ALLOWED_HOSTS = (\"panes.example\",)",
-                "ALLOWED_HOSTS = ('panes.example',)",
-                "ALLOWED_HOSTS = [\".panes.example\"]",
-                "ALLOWED_HOSTS = ['.panes.example']"
-              ],
-              "lineFeedback": {
-                "2": "Leer la clave del entorno está bien."
-              }
-            },
-            {
-              "kind": "bug",
               "prompt": "El servidor tiene la variable de entorno `DEBUG=False` y, aun así, un error muestra la página de depuración con el código. ¿Qué línea tiene el error?",
-              "explain": "Las variables de entorno son texto: `os.environ.get` da `\"False\"`, y un texto no vacío cuenta como verdadero. Se compara, por ejemplo `os.environ.get(\"DEBUG\") == \"1\"`.",
+              "explain": "Las variables de entorno son texto: `os.environ.get` da `\"False\"`, y un texto no vacío cuenta como verdadero. Hay que comparar el texto con el valor que se espera.",
               "code": [
                 "import os",
                 "SECRET_KEY = os.environ[\"SECRET_KEY\"]",
@@ -3483,8 +3449,50 @@
               ],
               "answer": 2,
               "lineFeedback": {
-                "1": "La clave sale del entorno, fuera de git.",
-                "3": "Solo el dominio: bien."
+                "0": "Hace falta para leer el entorno.",
+                "1": "La clave sale del entorno, fuera de git."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`DEBUG` tiene que encenderse solo si la variable de entorno `DEBUG` vale `1`, pero queda encendido siempre, también sin la variable. Arregla la línea.",
+              "explain": "`\"0\"` es un texto no vacío, así que cuenta como verdadero. Al comparar con `\"1\"` queda `True` o `False` de verdad.",
+              "code": [
+                "import os",
+                "SECRET_KEY = os.environ[\"SECRET_KEY\"]",
+                "DEBUG = os.environ.get(\"DEBUG\", \"0\")",
+                "ALLOWED_HOSTS = [\"panes.example\"]"
+              ],
+              "answer": 2,
+              "answers": [
+                "DEBUG = os.environ.get(\"DEBUG\") == \"1\"",
+                "DEBUG = os.environ.get('DEBUG') == '1'",
+                "DEBUG = os.environ.get(\"DEBUG\", \"0\") == \"1\"",
+                "DEBUG = os.environ.get('DEBUG', '0') == '1'",
+                "DEBUG = os.getenv(\"DEBUG\") == \"1\"",
+                "DEBUG = os.getenv('DEBUG') == '1'",
+                "DEBUG = os.environ.get(\"DEBUG\", \"\") == \"1\"",
+                "DEBUG = os.environ.get('DEBUG', '') == '1'"
+              ],
+              "lineFeedback": {
+                "0": "Hace falta para leer el entorno.",
+                "3": "Solo el dominio del sitio."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este script publica una versión nueva del sitio en el servidor. ¿Qué línea no está hecha para producción?",
+              "explain": "`runserver` es para tu máquina. En producción atiende un servidor como Gunicorn, detrás de otro que pone HTTPS.",
+              "code": [
+                "pip install -r requirements.txt",
+                "python manage.py migrate",
+                "python manage.py collectstatic --noinput",
+                "python manage.py runserver 0.0.0.0:8000"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "La base se actualiza antes de que atienda el código nuevo.",
+                "2": "Junta los estáticos sin preguntar."
               }
             }
           ]
@@ -3714,11 +3722,11 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa el permiso de DRF para una API de panes que cualquiera lee y solo quien inició sesión crea o cambia.",
-              "explain": "Sin sesión deja `GET`; para `POST`, `PUT` o `DELETE` pide haber entrado.",
+              "prompt": "La API de costos la usa solo el equipo de la tienda, y sus cuentas tienen `is_staff`. Completa el permiso de DRF.",
+              "explain": "`IsAdminUser` deja pasar solo a cuentas con `is_staff`, para leer y para escribir. Un cliente con sesión recibe 403.",
               "code": "permission_classes = [permissions.___]",
               "answers": [
-                "IsAuthenticatedOrReadOnly"
+                "IsAdminUser"
               ]
             }
           ]
