@@ -117,6 +117,14 @@ describe('los puzzles del Planificador', () => {
     expect(PLANIFICADOR.map((p) => p.difficulty)).toEqual([1, 1, 2, 2, 2, 3, 2, 3]);
   });
 
+  it('los datos: cada proceso dura 1 ms o más, las letras no se repiten, y solo un plan de un núcleo se puede partir', () => {
+    for (const p of PLANIFICADOR) {
+      for (const x of p.procs) expect(Number.isInteger(x.burst) && x.burst >= 1 && /^[A-Z]$/.test(x.id), `${p.id}/${x.id}`).toBe(true);
+      expect(new Set(p.procs.map((x) => x.id)).size, p.id).toBe(p.procs.length);
+      if (p.split) expect({ mode: p.mode, cores: p.cores }, p.id).toEqual({ mode: 'plan', cores: 1 });
+    }
+  });
+
   it('la solución guardada resuelve cada uno, por el mismo camino que la pantalla', () => {
     for (const p of PLANIFICADOR) {
       expect(emptyFields(p, p.solution), p.id).toEqual([]);
@@ -167,6 +175,63 @@ describe('la búsqueda por fuerza bruta, contra la referencia en Python', () => 
         bestWait: r.bestWait,
       });
       if (r.solvers.length) expect([...s.solvers].sort(), p.id).toEqual([...r.solvers].sort());
+    }
+  });
+
+  it('lo que el plan acepta escrito de otra forma cae en una línea de tiempo ya contada: la búsqueda no deja nada fuera', () => {
+    const key = (slices: Slice[]) => JSON.stringify(slices);
+    const random = (() => {
+      let s = 520;
+      return (n: number) => ((s = (s * 1664525 + 1013904223) >>> 0), s % n);
+    })();
+    for (const p of PLANIFICADOR.filter((x) => x.mode === 'plan')) {
+      const known = new Set([...everything(p)].map((x) => key(x.slices)));
+      const texts = (vs: Record<string, string>) => (p.cores === 1 ? [vs.core1] : [vs.core1, vs.core2]);
+      const lands = (ts: string[], what: string) => {
+        const r = runPlan(p.procs, ts, p.split === true);
+        if ('slices' in r) expect(known.has(key(r.slices)), `${p.id}: ${what} ${JSON.stringify(ts)}`).toBe(true);
+        return 'slices' in r;
+      };
+      // En minúsculas, con comas, flechas y espacios duros.
+      const sol = texts(p.solution);
+      for (const f of [(t: string) => t.toLowerCase(), (t: string) => t.replace(/ /g, ', '), (t: string) => t.replace(/ /g, ' -> '), (t: string) => t.replace(/ /g, '\u00a0')]) {
+        expect(lands(sol.map(f), 'escrito de otra forma'), p.id).toBe(true);
+      }
+      if (p.split) {
+        // Un proceso partido en tramos seguidos (`A2 A2 A2` es `A6`) y un proceso puesto antes de llegar (el núcleo lo espera).
+        expect(lands([p.procs.flatMap((x) => Array.from({ length: x.burst }, () => `${x.id}1`)).join(' ')], 'en tramos de 1 ms'), p.id).toBe(true);
+        expect(lands([[...p.procs].reverse().map((x) => x.id).join(' ')], 'el último en llegar primero'), p.id).toBe(true);
+      }
+      // Y miles al azar: todo lo que corre cae en lo contado.
+      let ran = 0;
+      for (let k = 0; k < 3000; k++) {
+        let ts: string[];
+        if (p.split) {
+          // Tramos al azar que gastan justo lo de cada uno; el último de cada proceso, a veces sin número.
+          const left = new Map(p.procs.map((x) => [x.id, x.burst]));
+          const parts: string[] = [];
+          while ([...left.values()].some((v) => v > 0)) {
+            const open = [...left.keys()].filter((id) => left.get(id)! > 0);
+            const id = open[random(open.length)];
+            const d = 1 + random(left.get(id)!);
+            left.set(id, left.get(id)! - d);
+            const name = random(5) ? id : id.toLowerCase();
+            parts.push(left.get(id) === 0 && random(2) ? name : `${name}${d}`);
+          }
+          ts = [parts.join(' ')];
+        } else {
+          // Sin partir: un orden al azar, a veces en minúsculas, repartido al azar entre los núcleos.
+          const order = [...p.procs].map((x) => (random(5) ? x.id : x.id.toLowerCase()));
+          for (let i = order.length - 1; i > 0; i--) {
+            const j = random(i + 1);
+            [order[i], order[j]] = [order[j], order[i]];
+          }
+          const cut = 1 + random(order.length - 1);
+          ts = p.cores === 1 ? [order.join(' ')] : [order.slice(0, cut).join(' '), order.slice(cut).join(' ')];
+        }
+        if (lands(ts, 'al azar')) ran++;
+      }
+      expect(ran, p.id).toBeGreaterThan(5);
     }
   });
 

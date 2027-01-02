@@ -186,7 +186,8 @@ ciencias de la computación (19 pistas, 308 niveles y 3542 ejercicios).
   puede interrumpir), hasta cumplir metas de espera promedio, espera seguida, cambios de contexto, prioridades y plazos.
   Probar dibuja un diagrama de Gantt y lo repite en tablas, y marca cada meta con su porqué; un plan que no se puede
   correr no cuenta, y son 3 estrellas sin pruebas fallidas. Son ocho: cuatro que abre «Planificar la CPU» de Sistemas
-  operativos y cuatro (SRTF, inanición, dos núcleos y plazos) que abre su jefe. El motor se compara con una referencia
+  operativos (FIFO, SJF, round robin, cambios de contexto y prioridad con y sin expropiar) y cuatro que abre su jefe,
+  que repasa la inanición y suma SRTF, plazos y dos núcleos. El motor se compara con una referencia
   escrita aparte en Python, en cientos de casos al azar, y una búsqueda por fuerza bruta recorre entero lo que se puede
   escribir en cada puzzle: solo resuelve lo que enseña, cada meta falla con alguna respuesta, y donde se pide la espera
   promedio de un plan, el tope es la mejor posible. Sin entrada y salida ni colas multinivel. Cada

@@ -264,6 +264,9 @@ function Board({ puzzle, onSolved }: PuzzleProps<PlanificadorDef>) {
   );
 }
 
+/** Un instante, sin que «t = 8» se parta en dos líneas en una columna angosta. */
+const at = (t: number) => `t\u00a0=\u00a0${t}`;
+
 /** La línea de tiempo de la última prueba: el diagrama de Gantt, cada tramo en una tabla y cómo le fue a cada proceso. */
 function Timeline({ puzzle, run, tone, hasDeadline }: { puzzle: PlanificadorDef; run: Run; tone: Map<string, number>; hasDeadline: boolean }) {
   const ids = useId();
@@ -326,7 +329,7 @@ function Timeline({ puzzle, run, tone, hasDeadline }: { puzzle: PlanificadorDef;
       </table>
 
       <table className="pl-table" aria-labelledby={`${ids}-stats`}>
-        <caption id={`${ids}-stats`}>Cómo le fue a cada proceso, en ms</caption>
+        <caption id={`${ids}-stats`}>Cómo le fue a cada proceso</caption>
         <thead>
           <tr>
             <th scope="col">
@@ -346,10 +349,10 @@ function Timeline({ puzzle, run, tone, hasDeadline }: { puzzle: PlanificadorDef;
                 <th scope="row" className="pl-id">
                   {s.id}
                 </th>
-                <td>{s.finish}</td>
-                <td>{s.wait}</td>
-                <td>{s.turnaround}</td>
-                {hasDeadline && <td>{deadline === undefined ? '—' : s.finish <= deadline ? `${deadline}, a tiempo` : `${deadline}, tarde`}</td>}
+                <td>{at(s.finish)}</td>
+                <td>{s.wait} ms</td>
+                <td>{s.turnaround} ms</td>
+                {hasDeadline && <td>{deadline === undefined ? '—' : s.finish <= deadline ? `${at(deadline)}, a tiempo` : `${at(deadline)}, tarde`}</td>}
               </tr>
             );
           })}

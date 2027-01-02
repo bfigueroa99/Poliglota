@@ -53,6 +53,7 @@ export function simulate(procs: readonly Proc[], policy: Policy, quantum: number
   const units: { t: number; core: number; i: number }[] = [];
   const preemptive = policy === 'srtf' || policy === 'prio-exp';
   const prio = (i: number) => procs[i].priority ?? 1;
+  assertBursts(procs);
 
   for (let t = 0; rem.some((r) => r > 0); t++) {
     if (t > MAX_TIME) throw new Error('la simulación no termina');
@@ -122,6 +123,11 @@ export function simulate(procs: readonly Proc[], policy: Policy, quantum: number
   return join(units.map((u) => ({ core: u.core, proc: procs[u.i].id, start: u.t, end: u.t + 1 })));
 }
 
+/** Un proceso de 0 ms no corre nunca y la simulación no terminaría: los datos tienen que tener 1 ms o más. */
+function assertBursts(procs: readonly Proc[]): void {
+  for (const p of procs) if (!Number.isInteger(p.burst) || p.burst < 1) throw new Error(`${p.id} tiene que durar 1 ms o más`);
+}
+
 function compare(a: readonly number[], b: readonly number[]): number {
   for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return a[k] - b[k];
   return 0;
@@ -152,7 +158,8 @@ export type PlanError =
   | { code: 'largo'; core: number; proc: string; asked: number; left: number }
   | { code: 'falta'; procs: { id: string; left: number }[] };
 
-const SEPARATOR = /[ \t,]+|->|→|>/;
+// El espacio duro (U+00A0) también separa: lo pegan algunos teclados y al copiar de una página.
+const SEPARATOR = /[ \t\u00a0,]+|->|→|>/;
 const TOKEN = /^([A-Za-z])([0-9]{1,2})?$/;
 
 /** Las partes de un campo del plan: letras con o sin sus ms, separadas por espacios, comas o flechas. */
@@ -164,6 +171,7 @@ export const planTokens = (text: string): string[] => text.split(SEPARATOR).filt
  * el núcleo queda libre o cuando el proceso llega, lo que pase después.
  */
 export function runPlan(procs: readonly Proc[], texts: readonly string[], split: boolean): { slices: Slice[] } | { error: PlanError } {
+  assertBursts(procs);
   const byId = new Map(procs.map((p) => [p.id, p]));
   const rem = new Map(procs.map((p) => [p.id, p.burst]));
   const seen = new Set<string>();

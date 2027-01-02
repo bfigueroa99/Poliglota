@@ -79,11 +79,12 @@ describe('un puzzle del Planificador', () => {
       ['C', 't = 11', 't = 16'],
       ['D', 't = 16', 't = 17'],
     ]);
-    expect(rows('Cómo le fue a cada proceso, en ms')).toEqual([
-      ['A', '9', '0', '9'],
-      ['B', '11', '9', '11'],
-      ['C', '16', '11', '16'],
-      ['D', '17', '16', '17'],
+    // «Termina» es un instante; la espera y el retorno, duraciones.
+    expect(rows('Cómo le fue a cada proceso').map((r) => r.map((c) => c?.replace(/\u00a0/g, ' ')))).toEqual([
+      ['A', 't = 9', '0 ms', '9 ms'],
+      ['B', 't = 11', '9 ms', '11 ms'],
+      ['C', 't = 16', '11 ms', '16 ms'],
+      ['D', 't = 17', '16 ms', '17 ms'],
     ]);
     expect(screen.getByText(/^Espera promedio/)).toHaveTextContent('Espera promedio: 9 ms. Retorno promedio: 13,25 ms. 3 cambios de contexto.');
     expect(await axeViolations()).toEqual([]);
@@ -144,7 +145,7 @@ describe('un puzzle del Planificador', () => {
     await user.click(probar());
     expect(goals()).toEqual(['✗ FallaNadie pasa su plazoB termina en t = 7 y su plazo es t = 6.']);
     expect(rows('Cada tramo')[0]).toEqual(['1', 'A', 't = 0', 't = 4']);
-    expect(rows('Cómo le fue a cada proceso, en ms').find((r) => r[0] === 'B')).toEqual(['B', '7', '3', '6', '6, tarde']);
+    expect(rows('Cómo le fue a cada proceso').find((r) => r[0] === 'B')?.map((c) => c?.replace(/\u00a0/g, ' '))).toEqual(['B', 't = 7', '3 ms', '6 ms', 't = 6, tarde']);
     expect(onSolved).not.toHaveBeenCalled();
   });
 

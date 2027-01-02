@@ -72,6 +72,16 @@ describe('las políticas con los ejemplos de la pista Sistemas operativos', () =
     expect([total('sjf'), total('rr'), total('fifo')]).toEqual([5, 9, 13]);
   });
 
+  it('el jefe: con dos núcleos ocupados por dos largos, el corto espera detrás de ellos; SRTF lo hace correr apenas llega', () => {
+    const p: Proc[] = [
+      { id: 'A', arrival: 0, burst: 6 },
+      { id: 'B', arrival: 0, burst: 5 },
+      { id: 'C', arrival: 1, burst: 1 },
+    ];
+    expect(waits(p, simulate(p, 'fifo', 1, 2))).toEqual({ A: 0, B: 0, C: 4 });
+    expect(waits(p, simulate(p, 'srtf', 1, 2)).C).toBe(0);
+  });
+
   it('round robin: el que agota su quantum vuelve detrás del que llega en ese mismo ms', () => {
     const p: Proc[] = [
       { id: 'A', arrival: 0, burst: 4 },
@@ -150,7 +160,7 @@ describe('un plan escrito a mano', () => {
   });
 
   it('acepta comas, flechas y minúsculas; `A1 A2` es lo mismo que `A`', () => {
-    for (const text of ['a, b', 'A -> B', 'A→B', 'A > B']) expect(runPlan(p, [text], false), text).toEqual(runPlan(p, ['A B'], false));
+    for (const text of ['a, b', 'A -> B', 'A→B', 'A > B', 'A\u00a0B']) expect(runPlan(p, [text], false), text).toEqual(runPlan(p, ['A B'], false));
     expect(runPlan(p, ['A1 A2 B'], true)).toEqual(runPlan(p, ['A B'], false));
   });
 
@@ -170,6 +180,15 @@ describe('un plan escrito a mano', () => {
     expect(code(['A-B'])).toBe('token');
     expect(code(['A3'], true) === 'falta' && code(['A 3'], true)).toBe('token');
     expect(code([`${'A '.repeat(30)}B`])).toBe('largo-texto');
+  });
+
+  it('un proceso de 0 ms no se acepta: no correría nunca y la simulación no terminaría', () => {
+    const q: Proc[] = [
+      { id: 'A', arrival: 0, burst: 0 },
+      { id: 'B', arrival: 0, burst: 2 },
+    ];
+    expect(() => simulate(q, 'fifo', 1, 1)).toThrow('A tiene que durar 1 ms o más');
+    expect(() => runPlan(q, ['B'], false)).toThrow('A tiene que durar 1 ms o más');
   });
 
   it('con dos núcleos, cada núcleo lleva su tiempo y un proceso no se repite entre ellos', () => {

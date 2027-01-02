@@ -110,7 +110,7 @@ def juntar(historia, procs):
 
 
 # Sin \s ni \d: en Python valen para cualquier alfabeto, y en JavaScript no igual.
-SEPARADOR = re.compile(r"[ \t,]+|->|→|>")
+SEPARADOR = re.compile(r"[ \t\u00a0,]+|->|→|>")
 TOKEN = re.compile(r"^([A-Za-z])([0-9]{1,2})?$")
 MAX_PLAN = 60
 
