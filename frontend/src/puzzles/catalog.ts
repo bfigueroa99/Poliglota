@@ -12,6 +12,7 @@ import { INVERNADERO } from './invernadero/puzzles';
 import { LABERINTOS } from './laberinto/data';
 import { MAQUETAR } from './maquetar/puzzles';
 import { CASE_LIST } from './misterio/list';
+import { PERMISOS } from './permisos/puzzles';
 import { RAMAS_LIST } from './ramas/list';
 import { REGEX_PUZZLES } from './regex/puzzles';
 import { DAY_LIST } from './transmisiones/list';
@@ -19,7 +20,7 @@ import { PUZZLES as TUBERIAS } from './tuberias/puzzles';
 import type { PuzzleDef, PuzzleKindId } from './types';
 
 /** Los tipos, en el orden en que los muestra la sección. Son parte de la clave del progreso: no se renombran. */
-export const PUZZLE_KIND_IDS: readonly PuzzleKindId[] = ['laberinto', 'regex', 'tuberias', 'ramas', 'fantasma', 'invernadero', 'fabrica', 'banco', 'transmisiones', 'misterio', 'automatas', 'compuertas', 'maquetar'];
+export const PUZZLE_KIND_IDS: readonly PuzzleKindId[] = ['laberinto', 'regex', 'tuberias', 'ramas', 'fantasma', 'invernadero', 'fabrica', 'banco', 'transmisiones', 'misterio', 'automatas', 'compuertas', 'maquetar', 'permisos'];
 
 /** Los puzzles de cada tipo, de fácil a difícil. */
 export const PUZZLE_CATALOG: Readonly<Record<PuzzleKindId, readonly PuzzleDef[]>> = {
@@ -37,6 +38,7 @@ export const PUZZLE_CATALOG: Readonly<Record<PuzzleKindId, readonly PuzzleDef[]>
   automatas: AUTOMATAS,
   compuertas: COMPUERTAS,
   maquetar: MAQUETAR,
+  permisos: PERMISOS,
 };
 
 /**
@@ -57,6 +59,7 @@ export const PUZZLE_KIND_NAMES: Readonly<Record<PuzzleKindId, string>> = {
   automatas: 'Autómatas',
   compuertas: 'Compuertas',
   maquetar: 'Maquetar',
+  permisos: 'Permisos',
 };
 
 export function isPuzzleKindId(id: string): id is PuzzleKindId {
