@@ -651,40 +651,52 @@ test.describe('a 320 px con la letra del navegador al 200 %, las pistas', () => 
  * Issue #536: el navegador puede cortar un renglón justo después de un guion (la regla de Unicode para `-`), y en el
  * código eso se lee como otra cosa: `find ~/fotos -iname` quedaba con `find ~/fotos -` al final de un renglón e `iname`
  * en el siguiente. Cada párrafo o ítem con un código que tiene guion se corre de a un carácter (un texto de relleno
- * delante) y se mide letra por letra: un guion seguido de algo nunca queda al final de su renglón.
+ * delante) y se mide: un guion seguido de algo nunca queda al final de su renglón.
+ *
+ * Lo caro es lo que el navegador recalcula, y se hace lo justo. Los párrafos se corren todos a la vez: los renglones
+ * de uno no dependen del texto de otro, así que son 40 diseños de la página y no 40 por párrafo. Y de cada código con
+ * guion se mide solo lo que decide: el guion y la letra que lo sigue, y su primera y su última letra (el renglón solo
+ * baja a lo largo de un código: está partido si y solo si esas dos difieren). Antes, un párrafo a la vez y todas sus
+ * letras: en la guía de Git, 520 diseños y 26 160 rectángulos, y con la CPU de la página frenada 20 veces la prueba
+ * pasaba de 25 s de sus 30.
  */
 async function cortesEnElGuion(page: Page): Promise<{ cortes: string[]; codigos: number; partidos: number }> {
   return page.evaluate(() => {
     const cortes: string[] = [];
     let partidos = 0;
     const codigos = [...document.querySelectorAll('main .md .inline-code')].filter((c) => /-\S/u.test(c.textContent ?? ''));
-    const bloques = new Set(codigos.map((c) => c.closest('p, li')).filter((b): b is HTMLElement => b !== null));
-    for (const bloque of bloques) {
-      const relleno = document.createTextNode('');
-      bloque.prepend(relleno);
-      for (let k = 0; k < 40; k++) {
-        relleno.data = 'ab '.repeat(14).slice(0, k);
-        for (const code of bloque.querySelectorAll('.inline-code')) {
-          const letras: { c: string; top: number }[] = [];
-          const textos = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
-          for (let t = textos.nextNode() as Text | null; t; t = textos.nextNode() as Text | null) {
-            for (let i = 0; i < t.length; i++) {
-              const r = document.createRange();
-              r.setStart(t, i);
-              r.setEnd(t, i + 1);
-              letras.push({ c: t.data[i], top: Math.round(r.getBoundingClientRect().top) });
-            }
-          }
-          if (new Set(letras.map((l) => l.top)).size > 1) partidos++;
-          for (let i = 0; i + 1 < letras.length; i++) {
-            if (letras[i].c === '-' && /\S/u.test(letras[i + 1].c) && letras[i].top !== letras[i + 1].top) {
-              cortes.push(`${code.textContent} (relleno de ${k}): el renglón termina en «${letras.slice(0, i + 1).map((l) => l.c).join('')}»`);
-            }
+    // Solo los que están en un párrafo o un ítem: los que el relleno corre.
+    const medidos = codigos.filter((c) => c.closest('p, li') !== null);
+    const bloques = new Set(medidos.map((c) => c.closest('p, li') as HTMLElement));
+    const rellenos = [...bloques].map((bloque) => bloque.insertBefore(document.createTextNode(''), bloque.firstChild));
+    // Las letras de cada código en orden, sin medirlas: el texto puede venir en varios nodos (joinDashes).
+    const letrasDe = medidos.map((code) => {
+      const letras: { t: Text; i: number; c: string }[] = [];
+      const textos = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+      for (let t = textos.nextNode() as Text | null; t; t = textos.nextNode() as Text | null) {
+        for (let i = 0; i < t.length; i++) letras.push({ t, i, c: t.data[i] });
+      }
+      return letras;
+    });
+    for (let k = 0; k < 40; k++) {
+      for (const relleno of rellenos) relleno.data = 'ab '.repeat(14).slice(0, k);
+      medidos.forEach((code, n) => {
+        const letras = letrasDe[n];
+        const top = (i: number): number => {
+          const r = document.createRange();
+          r.setStart(letras[i].t, letras[i].i);
+          r.setEnd(letras[i].t, letras[i].i + 1);
+          return Math.round(r.getBoundingClientRect().top);
+        };
+        if (top(0) !== top(letras.length - 1)) partidos++;
+        for (let i = 0; i + 1 < letras.length; i++) {
+          if (letras[i].c === '-' && /\S/u.test(letras[i + 1].c) && top(i) !== top(i + 1)) {
+            cortes.push(`${code.textContent} (relleno de ${k}): el renglón termina en «${letras.slice(0, i + 1).map((l) => l.c).join('')}»`);
           }
         }
-      }
-      relleno.remove();
+      });
     }
+    for (const relleno of rellenos) relleno.remove();
     return { cortes, codigos: codigos.length, partidos };
   });
 }
@@ -693,17 +705,27 @@ test.describe('a 320 px, el código en línea', () => {
   test.use({ viewport: { width: 320, height: 700 } });
 
   // Las guías de los mundos con `find` (`-iname`, y `-name '*.conf'` o `-size +200M` en una lista) y con
-  // `git push --force-with-lease`: se abren sin jugar nada y traen todas las lecciones del mundo.
-  const vistas = ['#guia-linux--2--buscar', '#guia-git--3--traer-y-subir'];
+  // `git push --force-with-lease`: se abren sin jugar nada y traen todas las lecciones del mundo. Cada una con un código
+  // que solo está en ella: la segunda se abre cambiando solo el `#`, y hasta que la app la dibuja sigue a la vista la
+  // primera, que también tiene `.inline-code`.
+  const vistas = [
+    ['#guia-linux--2--buscar', '-iname'],
+    ['#guia-git--3--traer-y-subir', '--force-with-lease'],
+  ] as const;
+
+  /** Abre la guía y espera lo que cambia lo medido: su código a la vista y las fuentes cargadas (Terminal pone todo en monoespaciada). */
+  async function abrirGuia(page: Page, vista: string, testigo: string): Promise<void> {
+    await new App(page).abrir(vista);
+    await expect(page.locator('main .md .inline-code', { hasText: testigo }).first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  }
 
   for (const diseno of ['clásico', 'Terminal'] as const) {
     test(`no se corta en su guion, en el diseño ${diseno}`, async ({ page }) => {
       await sembrar(page);
       if (diseno === 'Terminal') await page.addInitScript((clave) => localStorage.setItem(clave, 'terminal'), CLAVE_DISENO);
-      const app = new App(page);
-      for (const vista of vistas) {
-        await app.abrir(vista);
-        await expect(page.locator('main .md .inline-code').first()).toBeVisible();
+      for (const [vista, testigo] of vistas) {
+        await abrirGuia(page, vista, testigo);
         if (diseno === 'Terminal') await expect(page.locator('html')).toHaveAttribute('data-design', 'terminal');
         const { cortes, codigos, partidos } = await cortesEnElGuion(page);
         expect(cortes, vista).toEqual([]);
@@ -718,10 +740,8 @@ test.describe('a 320 px, el código en línea', () => {
   test('con la letra del navegador al 200 %, tampoco, y la página no se desplaza de lado', async ({ page }) => {
     await letraDelNavegadorAl200(page);
     await sembrar(page);
-    const app = new App(page);
-    for (const vista of vistas) {
-      await app.abrir(vista);
-      await expect(page.locator('main .md .inline-code').first()).toBeVisible();
+    for (const [vista, testigo] of vistas) {
+      await abrirGuia(page, vista, testigo);
       expect((await cortesEnElGuion(page)).cortes, vista).toEqual([]);
       await sinScrollHorizontal(page, vista);
     }
