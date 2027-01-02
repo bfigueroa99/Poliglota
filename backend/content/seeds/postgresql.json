@@ -2029,7 +2029,7 @@
         {
           "id": "transacciones",
           "title": "Transacciones",
-          "lesson": "### Todo o nada\n\nUna transferencia son dos `update`. Si el segundo falla, el primero no puede quedar solo. Una **transacción** los junta:\n\n```sql\nbegin;\nupdate cuentas set saldo = saldo - 30 where id = 1;\nupdate cuentas set saldo = saldo + 30 where id = 2;\ncommit;\n```\n\nHasta el `commit`, los cambios son solo de esta sesión. `rollback` descarta todo lo hecho desde el `begin`.\n\nSin `begin`, psql trabaja en **autocommit**: cada sentencia se confirma sola apenas termina.\n\n### Un error la aborta entera\n\nSi una sentencia falla dentro de la transacción, PostgreSQL no sigue como si nada: la transacción queda **abortada**, y todo lo que escribas después responde `current transaction is aborted, commands ignored until end of transaction block` hasta que la termines.\n\n### Puntos para volver\n\n`savepoint` marca un punto con nombre dentro de la transacción:\n\n```sql\nsavepoint antes_del_bono;\n```\n\n`rollback to` ese nombre deshace solo lo posterior al punto, y la transacción vuelve a aceptar sentencias. Lo anterior sigue esperando su `commit`.\n\n> En las versiones actuales de psql, el indicador avisa: `tienda=*#` dentro de una transacción y `tienda=!#` si quedó abortada.",
+          "lesson": "### Todo o nada\n\nUna transferencia son dos `update`. Si el segundo falla, el primero no puede quedar solo. Una **transacción** los junta:\n\n```sql\nbegin;\nupdate cuentas set saldo = saldo - 30 where id = 1;\nupdate cuentas set saldo = saldo + 30 where id = 2;\ncommit;\n```\n\nHasta el `commit`, los cambios son solo de esta sesión. `rollback` descarta todo lo hecho desde el `begin`.\n\nSin `begin`, psql trabaja en **autocommit**: cada sentencia se confirma sola apenas termina.\n\n### Un error la aborta entera\n\nSi una sentencia falla dentro de la transacción, PostgreSQL no sigue como si nada: la transacción queda **abortada**, y todo lo que escribas después responde `current transaction is aborted, commands ignored until end of transaction block`. Ya no se puede confirmar: el `commit` la termina deshaciéndola, y psql responde `ROLLBACK`.\n\n### Puntos para volver\n\n`savepoint` marca un punto con nombre dentro de la transacción:\n\n```sql\nsavepoint antes_del_bono;\n```\n\n`rollback to` ese nombre deshace solo lo posterior al punto, y la transacción vuelve a aceptar sentencias. Lo anterior sigue esperando su `commit`.\n\n> Casi todo el DDL (`create table`, `alter table`) entra en la transacción y se deshace con ella. Lo que no retrocede es el contador de un `identity`: el número que usó un `insert` deshecho queda gastado.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -2174,7 +2174,7 @@
               "explain": "Una transacción abortada no se puede confirmar: el `commit` la termina igual, pero deshaciendo todo, y psql responde `ROLLBACK`. Por eso conviene mirar esa respuesta y no solo que no hubo error.",
               "options": [
                 "El update, que sí funcionó",
-                "Nada: ese commit termina en ROLLBACK",
+                "Nada de lo que hizo",
                 "El update y la parte buena del insert",
                 "Todo, porque commit obliga a guardar"
               ],
@@ -2266,7 +2266,7 @@
               "explain": "En PostgreSQL, casi todo el DDL (`create table`, `alter table`, `drop table`) es parte de la transacción: el `rollback` lo deshace. Sirve para probar una migración entera y volver atrás si algo falla. Unas pocas órdenes, como `create database`, no pueden correr dentro de una.",
               "options": [
                 "Queda: create table se confirma solo",
-                "Desaparece: también se deshace",
+                "Deja de existir",
                 "Queda, pero vacía",
                 "Queda bloqueada hasta reiniciar el servidor"
               ],
@@ -2298,7 +2298,7 @@
               "kind": "fix",
               "prompt": "En `etiquetas`, `nombre` es `unique`. La transacción tiene que registrar la etiqueta si es nueva y sumarle un uso, pero cuando ya existía se aborta y el `commit` responde `ROLLBACK`. Arregla la línea sin sacar la transacción.",
               "explain": "`on conflict (nombre) do nothing` salta la fila repetida sin error, así que la transacción sigue viva y el `update` suma el uso. Evitar el error es mejor que dejarlo pasar: dentro de una transacción, el primero la aborta.",
-              "hint": "El `insert` puede decir qué hacer si el nombre ya está.",
+              "hint": "El `insert` puede decir qué hacer si el nombre ya está. La sentencia termina en `;`: sin él, se pega a la línea siguiente.",
               "code": [
                 "begin;",
                 "insert into etiquetas (nombre, usos) values ('sql', 0);",
@@ -2346,7 +2346,7 @@
         {
           "id": "aislamiento",
           "title": "Niveles de aislamiento",
-          "lesson": "### Qué ve cada una\n\nCuando dos transacciones corren a la vez, el **nivel de aislamiento** dice cuánto ve cada una de lo que la otra confirma. Se elige al abrirla:\n\n```sql\nbegin isolation level repeatable read;\n```\n\n- **`read committed`** es el que se usa si no eliges. Cada sentencia ve lo confirmado hasta el momento en que **ella** empieza, así que dos `select` iguales pueden dar distinto.\n- **`repeatable read`** toma una foto de los datos en la primera consulta y la usa hasta el final. Si quieres cambiar una fila que otra cambió y confirmó después de esa foto, falla.\n- **`serializable`** además vigila lo que leíste: si el resultado no podría salir de correrlas de a una, anula una de ellas.\n\nEn PostgreSQL no hay lecturas sucias: `read uncommitted` se comporta como `read committed`.\n\n### Cuando choca\n\nLos dos niveles altos fallan con `could not serialize access…` (código `40001`). No es un error del programa: la app tiene que **repetir** la transacción desde el principio, porque lo que leyó ya no vale.\n\n### Sin subir el nivel\n\nEn `read committed`, `set saldo = saldo - 30` espera a quien esté cambiando la fila y resta sobre lo que esa otra confirmó. Si en cambio la app lee el saldo, resta por su cuenta y escribe el número, pisa el cambio de la otra.\n\n> Más aislamiento no es gratis: más transacciones fallan y hay que repetirlas.",
+          "lesson": "### Qué ve cada una\n\nCuando dos transacciones corren a la vez, el **nivel de aislamiento** dice cuánto ve cada una de lo que la otra confirma. Se elige al abrirla:\n\n```sql\nbegin isolation level repeatable read;\n```\n\nTambién vale `set transaction isolation level …` como primera sentencia, antes de cualquier consulta.\n\n- **`read committed`** es el que se usa si no eliges. Cada sentencia ve lo confirmado hasta el momento en que **ella** empieza, así que dos `select` iguales pueden dar distinto.\n- **`repeatable read`** toma una foto de los datos en la primera consulta y la usa hasta el final. Si quieres cambiar una fila que otra cambió y confirmó después de esa foto, falla.\n- **`serializable`** además revisa lo que leíste: si el resultado no podría salir de correrlas de a una, anula una de ellas.\n\nEn PostgreSQL no hay lecturas sucias: `read uncommitted` se comporta como `read committed`.\n\n### Cuando choca\n\nLos dos niveles altos fallan con `could not serialize access…` (código `40001`). No es un error del programa: la app tiene que **repetir** la transacción desde el principio, porque lo que leyó ya no vale.\n\n### Sin subir el nivel\n\nEn `read committed`, `set saldo = saldo - 30` espera a quien esté cambiando la fila y resta sobre lo que esa otra confirmó. Si en cambio la app lee el saldo, resta por su cuenta y escribe el número, pisa el cambio de la otra.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -2518,7 +2518,7 @@
             {
               "kind": "choice",
               "prompt": "Ana y Beto están de turno, y tiene que quedar al menos uno. Cada uno, en su transacción `repeatable read`, cuenta los de turno (2), se saca y confirma, a la vez. ¿Cómo termina?",
-              "explain": "Cada uno cambió una fila distinta, así que `repeatable read` no ve ningún choque: los dos confirman y no queda nadie. Cada uno leyó algo que el otro cambió; detectar eso es lo que agrega `serializable`.",
+              "explain": "Cada uno cambió una fila distinta, así que `repeatable read` no detecta ningún choque: los dos confirman y no queda nadie. Cada uno leyó algo que el otro cambió; detectar eso es lo que agrega `serializable`.",
               "options": [
                 "Falla la segunda con could not serialize access",
                 "Los dos confirman y no queda nadie de turno",
@@ -2527,7 +2527,7 @@
               ],
               "answer": 1,
               "feedback": {
-                "0": "Eso pasa en `serializable`, que vigila lo leído; aquí cada uno tocó una fila distinta.",
+                "0": "Eso pasa en `serializable`, que revisa lo leído; aquí cada uno tocó una fila distinta.",
                 "2": "No hay espera: cambian filas distintas, y cada uno cuenta sobre su foto.",
                 "3": "Ninguna falla en este nivel: por eso la regla se rompe."
               }
@@ -2535,7 +2535,7 @@
             {
               "kind": "input",
               "prompt": "Completa para que, en el caso de Ana y Beto, PostgreSQL anule una de las dos transacciones en vez de dejar el turno vacío.",
-              "explain": "`serializable` vigila lo que cada transacción leyó. Si el resultado no podría salir de correrlas de a una, la que confirma segunda falla con `could not serialize access due to read/write dependencies among transactions`, y al repetirse cuenta 1 y no se saca.",
+              "explain": "`serializable` revisa lo que cada transacción leyó. Si el resultado no podría salir de correrlas de a una, la que confirma segunda falla con `could not serialize access due to read/write dependencies among transactions`, y al repetirse cuenta 1 y no se saca.",
               "hint": "El nivel más alto.",
               "code": "begin isolation level ___;",
               "answers": [
@@ -2555,7 +2555,7 @@
               "answer": 1,
               "feedback": {
                 "0": "La transacción está abortada: rechaza toda sentencia hasta terminarla.",
-                "2": "Sin repetir la lectura, confirmaría un cálculo hecho con datos viejos.",
+                "2": "La transacción está abortada: ese `commit` solo respondería `ROLLBACK`, sin guardar nada.",
                 "3": "PostgreSQL no reintenta solo: eso le toca a la app."
               }
             },
@@ -2639,7 +2639,7 @@
               "kind": "fix",
               "prompt": "Ana y Beto corren esto a la vez, cada uno con su nombre, y tiene que quedar al menos uno de turno. La app solo se saca si el `select` cuenta 2 o más, pero hoy los dos se sacan. Arregla la línea sin tocar el `select` ni el `update`.",
               "explain": "En `serializable`, PostgreSQL ve que cada una leyó lo que la otra cambió y anula a la que confirma segunda; al repetirla, la app cuenta 1 y no se saca. En `repeatable read`, cada una cambia una fila distinta y no hay choque.",
-              "hint": "¿Qué nivel vigila también lo que cada una leyó?",
+              "hint": "¿Qué nivel revisa también lo que cada una leyó? La sentencia termina en `;`: sin él, se pega a la línea siguiente.",
               "code": [
                 "begin isolation level repeatable read;",
                 "select count(*) from guardias where de_turno;",
@@ -2686,7 +2686,7 @@
         {
           "id": "bloqueos-y-vacuum",
           "title": "Bloqueos y VACUUM",
-          "lesson": "### Reservar una fila\n\nEntre leer una fila y cambiarla, otra transacción puede cambiarla también. `for update` la **bloquea**:\n\n```sql\nbegin;\nselect saldo from cuentas where id = 1 for update;\n```\n\nQuien pida esa fila con `for update`, o quiera cambiarla, **espera** a que la transacción que la tomó termine. Un `select` simple no espera: lee la última versión confirmada.\n\n### Colas de trabajos\n\nSi varios procesos toman tareas de una tabla, esperar los frena a todos. `skip locked` salta las filas que otro ya bloqueó y sigue con las libres; `nowait`, en cambio, falla de inmediato.\n\n### Deadlocks\n\nA tiene la fila 1 y pide la 2; B tiene la 2 y pide la 1. Ninguna puede seguir. Pasado `deadlock_timeout` (un segundo, por omisión), PostgreSQL lo nota y corta el ciclo con `deadlock detected`.\n\n### Versiones\n\nUn `update` no pisa la fila: escribe una versión nueva y la vieja queda para quien todavía la esté leyendo. Así funciona **MVCC**, y por eso leer no bloquea a quien escribe. `vacuum` recoge las versiones que ya nadie puede ver, para reusar su espacio; *autovacuum* lo corre solo.\n\n> `vacuum full` sí achica el archivo, pero reescribe la tabla y la bloquea entera mientras tanto.",
+          "lesson": "### Reservar una fila\n\nEntre leer una fila y cambiarla, otra transacción puede cambiarla también. `for update` la **bloquea**:\n\n```sql\nbegin;\nselect saldo from cuentas where id = 1 for update;\n```\n\nQuien pida esa fila con `for update`, o quiera cambiarla, **espera** a que la transacción que la tomó termine. Un `select` simple no espera: lee la última versión confirmada.\n\n### Colas de trabajos\n\nSi varios procesos toman tareas de una tabla, esperar los frena a todos. `skip locked` salta las filas que otro ya bloqueó y sigue con las libres; `nowait`, en cambio, falla de inmediato.\n\n### Deadlocks\n\nA tiene la fila 1 y pide la 2; B tiene la 2 y pide la 1. Ninguna puede seguir. Pasado `deadlock_timeout` (un segundo, por omisión), PostgreSQL lo detecta y corta el ciclo con `deadlock detected`. Si todas bloquean las filas en un mismo orden, por ejemplo de menor a mayor `id`, el ciclo no se forma.\n\n### Versiones\n\nComo viste en «Permisos y respaldos», cada `update` deja la versión vieja de la fila (**MVCC**): por eso leer no bloquea a quien escribe, y `vacuum` recoge esas versiones. Se corre fuera de una transacción: dentro de un `begin` da error.\n\n> `vacuum full` sí achica el archivo, pero reescribe la tabla y la bloquea entera mientras tanto.\n\n> `for update` bloquea filas: no acepta un `count(*)` ni otras funciones que juntan filas.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -2821,7 +2821,7 @@
                 "bad": [
                   "a"
                 ],
-                "say": "Al segundo, PostgreSQL lo nota y aborta a una, aquí A, con `deadlock detected`."
+                "say": "Al segundo, PostgreSQL lo detecta y aborta a una, aquí A, con `deadlock detected`."
               },
               {
                 "set": {
@@ -2891,7 +2891,7 @@
             {
               "kind": "input",
               "prompt": "Completa para que, si otro proceso ya tiene la fila, la consulta falle de inmediato en vez de esperar.",
-              "explain": "Con `nowait`, si la fila está tomada, la consulta falla al tiro con `could not obtain lock on row in relation \"trabajos\"`, y la transacción queda abortada. Sirve cuando esperar es peor que reintentar después.",
+              "explain": "Con `nowait`, si la fila está tomada, la consulta falla de inmediato con `could not obtain lock on row in relation \"trabajos\"`, y la transacción queda abortada. Sirve cuando esperar es peor que reintentar después.",
               "hint": "Una palabra: «no esperes».",
               "code": "select * from trabajos where id = 1 for update ___",
               "answers": [
@@ -2921,9 +2921,9 @@
               "prompt": "Dos transferencias, una de la cuenta 1 a la 2 y otra de la 2 a la 1, chocan de vez en cuando con `deadlock detected`. ¿Qué lo evita?",
               "explain": "El ciclo aparece porque cada una toma las filas en otro orden. Si las dos bloquean primero la de menor id, por ejemplo con `select … where id in (1, 2) order by id for update`, la segunda espera a la primera y no se forma el ciclo.",
               "options": [
-                "Subir deadlock_timeout a un minuto",
+                "Subir deadlock_timeout a un par de minutos",
                 "Correrlas en serializable",
-                "Tomar las filas en el mismo orden",
+                "Que las dos bloqueen primero la cuenta 1",
                 "Un índice en cuentas.id"
               ],
               "answer": 2,
@@ -2960,7 +2960,7 @@
                 ],
                 [
                   "`nowait`",
-                  "da error al tiro si alguien la tiene"
+                  "da error de inmediato si alguien la tiene"
                 ],
                 [
                   "`vacuum`",
@@ -2975,7 +2975,7 @@
             {
               "kind": "choice",
               "prompt": "`vacuum (verbose) visitas` termina con `tuples: 0 removed, 2000 remain, 1000 are dead but not yet removable`. ¿Qué lo explica?",
-              "explain": "`vacuum` no recoge una versión que alguna transacción en curso todavía podría leer. Una transacción que quedó abierta (en `pg_stat_activity` se ve `idle in transaction`) las retiene y la tabla crece. Se arregla terminándola.",
+              "explain": "`vacuum` no recoge una versión que alguna transacción en curso todavía podría leer. Una transacción que quedó abierta (en `pg_stat_activity` se ve `idle in transaction`) puede retenerlas, si ya escribió algo o trabaja con una foto, como en `repeatable read`; una `read committed` que solo leyó no retiene nada entre sentencias. Mientras tanto la tabla crece; se arregla terminándola.",
               "options": [
                 "autovacuum está apagado",
                 "Hace falta vacuum full para borrar esas filas",
@@ -3047,7 +3047,7 @@
               ],
               "answer": 1,
               "outputs": [
-                "imprime 1 → el bloqueo se suelta con el commit, y el 1 sigue pendiente: el B también lo toma",
+                "imprime la fila (1, frenar paredes, pendiente, 0) → el bloqueo se suelta con el commit, y el 1 sigue pendiente: el B también lo toma",
                 "UPDATE 1 → el 1 ya no está pendiente: el B toma el 2 y abre la escotilla",
                 "imprime una línea vacía → un segundo después, el commit suelta el 1, que sigue pendiente: el B también lo toma",
                 "UPDATE 1 → cuenta el intento, pero el 1 sigue pendiente: el B también lo toma"
@@ -3207,7 +3207,7 @@
               "answer": 2,
               "feedback": {
                 "0": "Lo que hizo estaba en la transacción, y se deshizo con ella.",
-                "1": "Las lecturas no se guardan: y lo que escribió se deshizo.",
+                "1": "Las lecturas no se guardan, y lo que escribió se deshizo.",
                 "3": "Un error al confirmar significa que no se confirmó nada."
               }
             },
@@ -3253,7 +3253,7 @@
             {
               "kind": "match",
               "prompt": "Une cada error con lo que lo causó.",
-              "explain": "Los que se confunden: `deadlock detected` es un ciclo de esperas que PostgreSQL corta, y `could not obtain lock` es `nowait`, que ni siquiera espera. Los dos primeros y el del *deadlock* se resuelven repitiendo la transacción.",
+              "explain": "Los que se confunden: `deadlock detected` es un ciclo de esperas que PostgreSQL corta, y `could not obtain lock` es `nowait`, que ni siquiera espera. El segundo y el del *deadlock* se resuelven repitiendo la transacción.",
               "pairs": [
                 [
                   "`current transaction is aborted`",
@@ -3261,7 +3261,7 @@
                 ],
                 [
                   "`could not serialize access`",
-                  "un nivel alto de aislamiento vio un choque"
+                  "un nivel alto de aislamiento detectó un choque"
                 ],
                 [
                   "`deadlock detected`",
@@ -3298,7 +3298,7 @@
               "kind": "fix",
               "prompt": "Los dos cajeros corren este script, cada uno con su monto. A la vez cobraron 25 y 15 de la cuenta 4, que tenía 100: cada uno leyó 100 y escribió su resultado, y quedó en 85 en vez de 60. Arregla la línea (aquí, la del que cobra 25) para que ninguno pise al otro, sin tocar las demás.",
               "explain": "`saldo = saldo - 25` resta sobre lo que hay en la fila al momento de cambiarla. Si el otro cajero la está cambiando, este espera y resta sobre lo que el otro confirmó: 100 − 15 − 25 = 60.",
-              "hint": "Que la resta la haga PostgreSQL sobre el valor de la fila.",
+              "hint": "Que la resta la haga PostgreSQL sobre el valor de la fila. La sentencia termina en `;`: sin él, se pega a la línea siguiente.",
               "code": [
                 "begin;",
                 "select saldo from cuentas where id = 4;",
