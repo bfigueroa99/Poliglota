@@ -149,13 +149,78 @@
                 "select count(*) from productos;",
                 "\\q"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la orden de psql que muestra las columnas, los tipos y los índices de la tabla `clientes`.",
+              "explain": "`\\d` seguido del nombre describe esa tabla. `\\d+` agrega detalles, como el espacio que ocupa cada columna.",
+              "answers": [
+                "\\d clientes",
+                "\\d+ clientes",
+                "\\d public.clientes"
+              ],
+              "placeholder": "Escribe la orden"
+            },
+            {
+              "kind": "input",
+              "prompt": "Estás en psql, conectado a `tienda`. Escribe la orden que te pasa a la base `ventas` sin salir de la consola.",
+              "explain": "`\\c` (o `\\connect`) cierra la conexión a la base actual y abre una a la otra, con el mismo usuario.",
+              "answers": [
+                "\\c ventas",
+                "\\connect ventas"
+              ],
+              "placeholder": "Escribe la orden"
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la dirección para entrar como `ana` a la base `tienda` del servidor `db.ejemplo.cl`, en el puerto que PostgreSQL usa si nadie lo cambia.",
+              "explain": "Después de la `@` va el servidor y, tras los dos puntos, el puerto. Si se omite, se usa el 5432, así que las dos formas llegan al mismo lugar.",
+              "code": "psql \"postgresql://ana@___/tienda\"",
+              "answers": [
+                "db.ejemplo.cl:5432",
+                "db.ejemplo.cl"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Escribiste esta sesión a mano en psql para ver los productos, pero salió sin mostrar ninguno. ¿Qué línea tiene el error?",
+              "explain": "Sin el `;`, la consulta quedó guardada a medias: el indicador pasó a `tienda-#`. `\\q` sale de inmediato, y lo que no se completó se pierde.",
+              "code": [
+                "psql -U ana tienda",
+                "\\dt",
+                "select * from productos",
+                "\\q"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Entra a la base `tienda` con el usuario `ana`.",
+                "1": "Las órdenes de psql van sin `;`: esta funciona."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que mostrar cuántos productos hay, pero el indicador cambia a `tienda-#` y no aparece nada. Arregla la línea.",
+              "explain": "El SQL corre recién cuando llega el `;`. `\\g` también lo manda a correr, pero el `;` es lo habitual.",
+              "code": [
+                "\\c tienda",
+                "\\x",
+                "select count(*) from productos"
+              ],
+              "answer": 2,
+              "answers": [
+                "select count(*) from productos;",
+                "select count(*) from productos \\g"
+              ],
+              "lineFeedback": {
+                "0": "Te conecta a la base donde está la tabla."
+              }
             }
           ]
         },
         {
           "id": "tipos",
           "title": "Tipos que cuidan los datos",
-          "lesson": "### Elegir bien\n\n```sql\ncreate table productos (\n  id     bigint generated always as identity primary key,\n  nombre text not null unique,\n  precio numeric(10, 2) not null check (precio >= 0),\n  creado timestamptz not null default now()\n);\n```\n\n- **`text`** para textos. No hace falta `varchar(255)`: no es más rápido.\n- **`numeric`** para la plata: es exacto. Con `float8`, `0.1 + 0.2` da `0.30000000000000004`.\n- **`timestamptz`** para un momento. Guarda el instante y lo muestra en la zona de quien pregunta. `timestamp`, a secas, no sabe de zonas.\n- **`identity`** numera sola. Reemplaza al antiguo `serial`, y con `always` rechaza un `id` puesto a mano.\n- **`boolean`**, **`date`** y **`uuid`** existen: no los guardes como texto.\n\n### Convertir\n\n`'7'::int` convierte el texto en entero. Es la forma corta de `cast('7' as int)`.\n\nOjo con la división: entre enteros, `7 / 2` da `3`. Con `7 / 2.0` da `3.5`.\n\n### Que la base diga que no\n\n`not null`, `unique`, `check` y `references` rechazan un dato malo venga de donde venga: tu app, un script o tú a las tres de la mañana.\n\n> El tipo es la primera validación. Una fecha guardada como texto acepta `'31/02'`.",
+          "lesson": "### Elegir bien\n\n```sql\ncreate table productos (\n  id     bigint generated always as identity primary key,\n  nombre text not null unique,\n  precio numeric(10, 2) not null check (precio >= 0),\n  creado timestamptz not null default now()\n);\n```\n\n- **`text`** para textos. No hace falta `varchar(255)`: no es más rápido.\n- **`numeric`** para la plata: es exacto. Con `float8`, `0.1 + 0.2` da `0.30000000000000004`.\n- **`timestamptz`** para un momento. Guarda el instante y lo muestra en la zona de quien pregunta. `timestamp`, a secas, no sabe de zonas.\n- **`identity`** numera sola. Reemplaza al antiguo `serial`, y con `always` rechaza un `id` puesto a mano.\n- **`boolean`**, **`date`** y **`uuid`** existen: no los guardes como texto.\n\n### Convertir\n\n`'7'::int` convierte el texto en entero. Es la forma corta de `cast('7' as int)`. A una `date` se le puede sumar un entero: cuenta días.\n\nOjo con la división: entre enteros, `7 / 2` da `3`. Con `7 / 2.0` da `3.5`.\n\n### Que la base diga que no\n\n`not null`, `unique`, `check` y `references` rechazan un dato malo venga de donde venga: tu app, un script o tú a las tres de la mañana.\n\n> El tipo es la primera validación. Una fecha guardada como texto acepta `'31/02'`.",
           "demo": {
             "kind": "table",
             "code": "insert into productos (nombre, precio)\nvalues ('Té', -1);",
@@ -325,13 +390,91 @@
                   "text"
                 ]
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Cada envío trae un código como `550e8400-e29b-41d4-a716-446655440000`. ¿Con qué tipo lo guardas?",
+              "explain": "`uuid` guarda esos 16 bytes y rechaza un código mal escrito, como uno al que le falta una cifra.",
+              "options": [
+                "uuid",
+                "text",
+                "bigint",
+                "numeric"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Aceptaría cualquier texto, también un código incompleto.",
+                "2": "No es un número: tiene letras y guiones.",
+                "3": "Tampoco es un número: las letras y los guiones no caben."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué da `select 9 / 4;`?",
+              "explain": "Los dos son enteros, así que el resultado también: se descarta la parte decimal. `9 / 4.0` daría `2.25`.",
+              "code": "select 9 / 4;",
+              "answers": [
+                "2"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué da esta consulta? Escribe la fecha como la muestra PostgreSQL.",
+              "explain": "`::date` convierte el texto en una fecha, y sumarle un entero avanza ese número de días.",
+              "hint": "Con el texto convertido, el `+ 1` cuenta días.",
+              "code": "select '2027-03-01'::date + 1;",
+              "answers": [
+                "2027-03-02"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta tabla acepta un producto con precio `-500`. ¿Qué línea hay que cambiar?",
+              "explain": "`not null` obliga a poner un precio, pero no dice cuál sirve. Falta `check (precio >= 0)` en esa línea.",
+              "code": [
+                "create table productos (",
+                "  id bigint generated always as identity primary key,",
+                "  nombre text not null unique,",
+                "  precio numeric(10, 2) not null,",
+                "  creado timestamptz not null default now()",
+                ");"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "`unique` evita dos productos con el mismo nombre, no un precio imposible.",
+                "4": "La fecha de creación no tiene que ver con el precio."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "La tabla tiene que rechazar una cantidad menor que 1, pero acepta una línea con cantidad `0`. Sin agregar otra restricción, arregla la línea.",
+              "explain": "`>= 0` deja pasar el cero. Con `> 0` o `>= 1`, la base lo rechaza con `violates check constraint`.",
+              "code": [
+                "create table lineas (",
+                "  pedido_id bigint not null,",
+                "  cantidad int not null check (cantidad >= 0),",
+                "  precio numeric(10, 2) not null",
+                ");"
+              ],
+              "answer": 2,
+              "answers": [
+                "cantidad int not null check (cantidad > 0),",
+                "cantidad int not null check (cantidad >= 1),",
+                "cantidad integer not null check (cantidad > 0),",
+                "cantidad integer not null check (cantidad >= 1),",
+                "cantidad int check (cantidad > 0) not null,",
+                "cantidad int check (cantidad >= 1) not null,"
+              ],
+              "lineFeedback": {
+                "1": "Toda línea es de un pedido: `not null` está bien."
+              }
             }
           ]
         },
         {
           "id": "returning-y-upsert",
           "title": "RETURNING y ON CONFLICT",
-          "lesson": "### Que el cambio te responda\n\n`insert`, `update` y `delete` pueden devolver las filas que tocaron:\n\n```sql\ninsert into productos (nombre, precio)\nvalues ('Pan', 900)\nreturning id;\n```\n\nAsí sabes el `id` nuevo sin otra consulta. Y `delete … returning *` te muestra qué borraste.\n\n### Insertar o actualizar\n\n¿Y si `'Pan'` ya existe? La columna es `unique`, así que el `insert` falla. `on conflict` dice qué hacer:\n\n```sql\ninsert into productos (nombre, precio)\nvalues ('Pan', 950)\non conflict (nombre)\ndo update set precio = excluded.precio\nreturning id, precio;\n```\n\n`excluded` es la fila que **intentabas** insertar. `do nothing` la salta, y entonces `returning` no devuelve nada.\n\nHacer un `select` y después decidir falla cuando llegan dos a la vez: los dos ven que no existe y los dos insertan. `on conflict` lo resuelve en un solo paso.\n\nNecesita una restricción `unique` o una clave primaria sobre esa columna.\n\n### Probar sin miedo\n\n`begin;` abre una transacción. Nada queda firme hasta `commit;`, y `rollback;` lo deshace.\n\n> Antes de un `delete` a mano: `begin`, bórralo con `returning *`, mira, y decide.",
+          "lesson": "### Que el cambio te responda\n\n`insert`, `update` y `delete` pueden devolver las filas que tocaron:\n\n```sql\ninsert into productos (nombre, precio)\nvalues ('Pan', 900)\nreturning id;\n```\n\nAsí sabes el `id` nuevo sin otra consulta. Y `delete … returning *` te muestra qué borraste.\n\n### Insertar o actualizar\n\n¿Y si `'Pan'` ya existe? La columna es `unique`, así que el `insert` falla. `on conflict` dice qué hacer:\n\n```sql\ninsert into productos (nombre, precio)\nvalues ('Pan', 950)\non conflict (nombre)\ndo update set precio = excluded.precio\nreturning id, precio;\n```\n\n`excluded` es la fila que **intentabas** insertar; la que ya estaba se nombra con el nombre de la tabla. `do nothing` la salta, y entonces `returning` no devuelve nada.\n\nHacer un `select` y después decidir falla cuando llegan dos a la vez: los dos ven que no existe y los dos insertan. `on conflict` lo resuelve en un solo paso.\n\nNecesita una restricción `unique` o una clave primaria sobre esa columna.\n\n### Probar sin miedo\n\n`begin;` abre una transacción. Nada queda firme hasta `commit;`, y `rollback;` lo deshace.\n\n> Antes de un `delete` a mano: `begin`, bórralo con `returning *`, mira, y decide.",
           "demo": {
             "kind": "table",
             "code": "insert into productos (nombre, precio)\nvalues ('Pan', 950)\non conflict (nombre)\ndo update set precio = excluded.precio;",
@@ -510,6 +653,74 @@
                 "1": "Los valores nuevos son los correctos.",
                 "2": "Es la columna `unique`: está bien."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "`Pan` ya está en la tabla y `Té` no. ¿Cuántas filas devuelve?",
+              "explain": "`Pan` choca y `do nothing` lo salta; `Té` entra. `returning` devuelve solo las filas que de verdad se insertaron.",
+              "code": "insert into productos (nombre, precio)\nvalues ('Pan', 950), ('Té', 1500)\non conflict (nombre) do nothing\nreturning id;",
+              "answers": [
+                "1",
+                "una"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Llegan 5 unidades de `A1`, que ya tenía 3. Completa para que queden 8.",
+              "explain": "`excluded.cantidad` son las 5 que llegan y `stock.cantidad`, las 3 que ya había. Se suman las dos.",
+              "code": "insert into stock (sku, cantidad)\nvalues ('A1', 5)\non conflict (sku)\ndo update set cantidad = ___ + excluded.cantidad;",
+              "answers": [
+                "stock.cantidad"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El insertar o actualizar falla con `there is no unique or exclusion constraint matching the ON CONFLICT specification`. ¿Qué línea hay que cambiar?",
+              "explain": "`on conflict (sku)` necesita una restricción `unique` o una clave primaria sobre `sku`, y la tabla no la tiene. Con `sku text not null unique` funciona.",
+              "code": [
+                "create table stock (",
+                "  sku text not null,",
+                "  cantidad int not null",
+                ");",
+                "insert into stock (sku, cantidad) values ('A1', 5)",
+                "on conflict (sku) do update set cantidad = excluded.cantidad;"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "Dos productos pueden tener la misma cantidad: aquí no va `unique`.",
+                "4": "Los valores calzan con las columnas."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "En `correos`, `direccion` es `unique` e `id` se numera solo. Tiene que saltarse una dirección que ya está, pero falla con `duplicate key value violates unique constraint`. Arregla la línea.",
+              "explain": "`id` nunca choca, porque la base lo numera. El choque es en `direccion`, y es esa la que va entre paréntesis.",
+              "code": [
+                "insert into correos (direccion)",
+                "values ('ana@ejemplo.cl')",
+                "on conflict (id) do nothing;"
+              ],
+              "answer": 2,
+              "answers": [
+                "on conflict (direccion) do nothing;",
+                "on conflict (direccion) do nothing",
+                "on conflict do nothing;",
+                "on conflict do nothing"
+              ],
+              "lineFeedback": {
+                "1": "Es la dirección que se quiere guardar."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Vas a subir todos los precios un 10 %. Ordena: abrir la transacción, subirlos viendo cómo quedan, revisar la suma nueva y recién entonces dejarlo firme.",
+              "explain": "Dentro de la transacción el cambio se ve pero no es definitivo. Si la suma no cuadra, un `rollback` en vez del `commit` lo deshace.",
+              "lines": [
+                "begin;",
+                "update productos set precio = precio * 1.1 returning nombre, precio;",
+                "select sum(precio) from productos;",
+                "commit;"
+              ]
             }
           ]
         },
@@ -714,6 +925,32 @@
                 "0": "Las dos columnas existen.",
                 "1": "La tabla existe."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué da esta consulta?",
+              "explain": "`'10'::int` es el entero 10, y entre enteros la división descarta los decimales: 10 / 4 es 2.",
+              "code": "select '10'::int / 4;",
+              "answers": [
+                "2"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Los pagos llegan desde Santiago y desde Madrid, cada uno con la hora de su reloj, y quedan horas que no se pueden comparar ni ordenar: un mismo instante se guarda como 01:28 y como 05:28. ¿Qué línea hay que cambiar?",
+              "explain": "`timestamp` a secas guarda la hora del reloj, sin su zona. `timestamptz` guarda el instante, así que dos pagos del mismo momento quedan iguales, vengan de donde vengan.",
+              "code": [
+                "create table pagos (",
+                "  id bigint generated always as identity primary key,",
+                "  monto numeric(10, 2) not null,",
+                "  hecho timestamp not null default now()",
+                ");"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "La numeración sola está bien.",
+                "2": "`numeric` es exacto: lo indicado para un monto."
+              }
             }
           ]
         }
@@ -906,6 +1143,73 @@
                   "los dos JSON unidos"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "`datos` es `{\"envio\": {\"ciudad\": \"Talca\"}}`. ¿Qué da `datos->'envio'->>'ciudad'`?",
+              "explain": "`->` baja a `envio` y lo deja como JSON; `->>` saca `ciudad` como texto, sin comillas.",
+              "answers": [
+                "Talca"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué da esta consulta?",
+              "explain": "`||` junta los dos JSON, y una clave repetida queda con el valor de la derecha. `color` sigue en `rojo`.",
+              "code": "select ('{\"talla\": \"M\", \"color\": \"rojo\"}'::jsonb\n  || '{\"talla\": \"L\"}') ->> 'talla';",
+              "answers": [
+                "L"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena: agregar a `poleras` una columna JSON, indexarla para buscar dentro y buscar las azules.",
+              "explain": "Primero tiene que existir la columna; el índice GIN es el que acelera el `@>`.",
+              "lines": [
+                "alter table poleras add column extra jsonb not null default '{}';",
+                "create index on poleras using gin (extra);",
+                "select id from poleras where extra @> '{\"color\": \"azul\"}';"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que traer los productos con más de 5 de stock, guardado en `datos`, pero falla con `operator does not exist: jsonb > integer`. ¿Qué línea tiene el error?",
+              "explain": "`->` da JSON, y un JSON no se compara con un número. Con `(datos->>'stock')::int > 5` se compara el número.",
+              "code": [
+                "select nombre, precio",
+                "from productos",
+                "where datos->'stock' > 5",
+                "order by nombre;"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Las dos columnas existen.",
+                "3": "Ordenar no cambia qué filas salen."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que listar los productos de color rojo, pero falla con `invalid input syntax for type json`. Arregla la línea.",
+              "explain": "`->` da JSON, así que `'rojo'` se lee como JSON, y no lo es: le faltan las comillas dobles. `->>` da texto, que sí se compara con `'rojo'`.",
+              "code": [
+                "select nombre, precio",
+                "from productos",
+                "where datos->'color' = 'rojo';"
+              ],
+              "answer": 2,
+              "answers": [
+                "where datos->>'color' = 'rojo';",
+                "where datos->>'color' = 'rojo'",
+                "where datos @> '{\"color\": \"rojo\"}';",
+                "where datos->'color' = '\"rojo\"';",
+                "where (datos->>'color') = 'rojo';",
+                "where datos @> '{\"color\": \"rojo\"}'",
+                "where datos->'color' = '\"rojo\"'",
+                "where (datos->>'color') = 'rojo'"
+              ],
+              "lineFeedback": {
+                "0": "Las dos columnas existen."
+              }
             }
           ]
         },
@@ -1138,13 +1442,93 @@
                 "1": "`explain` a secas solo estima: no borra.",
                 "3": "Contar no cambia nada; aquí se nota la pérdida."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`pedidos.cliente_id` tiene `references clientes`. Borrar un cliente tarda mucho en una tabla con millones de pedidos. ¿Por qué?",
+              "explain": "Antes de borrar, PostgreSQL busca si algún pedido apunta a ese cliente. Sin índice en `pedidos (cliente_id)`, lee la tabla entera para saberlo.",
+              "options": [
+                "Busca sus pedidos sin un índice",
+                "Falta un índice en clientes (id)",
+                "El borrado reescribe toda la tabla clientes",
+                "references bloquea la base entera"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La clave primaria ya trae su índice.",
+                "2": "Un borrado marca la fila; no reescribe la tabla.",
+                "3": "Comprueba las filas que apuntan, no bloquea todo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La app busca pedidos por cliente y estado, y a veces solo por cliente. ¿Qué índice sirve para las dos?",
+              "explain": "Un índice de dos columnas está ordenado primero por la primera. Si empieza por `cliente_id`, sirve para buscar solo por cliente.",
+              "options": [
+                "(cliente_id, estado)",
+                "(estado, cliente_id)",
+                "Uno GIN con las dos columnas",
+                "Ninguno: hacen falta dos índices"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Está ordenado primero por estado: los de un cliente quedan repartidos en todo el índice.",
+                "2": "GIN es para buscar dentro de JSON, listas o textos.",
+                "3": "Uno alcanza si empieza por la columna que se busca sola."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "El plan dice `Seq Scan on pedidos (… rows=10)` y `Rows Removed by Filter: 49990`. ¿Cuántas filas leyó?",
+              "explain": "Leyó las 10 que devolvió más las 49 990 que descartó: la tabla entera, 50 000 filas.",
+              "answers": [
+                "50000",
+                "50 000",
+                "50.000",
+                "50,000"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta migración corre con la app atendiendo, y un buen rato nadie puede guardar pedidos. ¿Qué línea lo causa?",
+              "explain": "`create index` sin `concurrently` bloquea las escrituras de la tabla mientras lo construye, y en una tabla grande eso tarda.",
+              "code": [
+                "begin;",
+                "alter table pedidos add column nota text;",
+                "commit;",
+                "create index on pedidos (creado);",
+                "analyze pedidos;"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Una columna que acepta `null` y no tiene valor por omisión se agrega casi al instante.",
+                "4": "Actualiza las estadísticas sin detener las escrituras."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que crear el índice único de los correos sin detener las escrituras de la app, pero las detiene mientras trabaja. Arregla la línea.",
+              "explain": "`concurrently` también sirve con `unique`: tarda más, pero la app sigue escribiendo. No va dentro de una transacción.",
+              "code": [
+                "set lock_timeout = '5s';",
+                "create unique index on clientes (correo);",
+                "analyze clientes;"
+              ],
+              "answer": 1,
+              "answers": [
+                "create unique index concurrently on clientes (correo);",
+                "create unique index concurrently on clientes (correo)"
+              ],
+              "lineFeedback": {
+                "0": "Pone un tope a la espera de un bloqueo: está bien."
+              }
             }
           ]
         },
         {
           "id": "roles-y-respaldos",
           "title": "Permisos y respaldos",
-          "lesson": "### Un rol para cada cosa\n\nEn PostgreSQL, usuarios y grupos son **roles**. Tu app no necesita ser `postgres`, que puede borrarlo todo:\n\n```sql\ncreate role app login password '…';\ngrant select, insert, update on pedidos to app;\n```\n\nLo que no se da, no se puede: un `delete` de `app` responde `permission denied for table pedidos`. `revoke` quita un permiso.\n\nSi un día alguien logra colar SQL en tu app, llegará solo hasta donde llegue ese rol.\n\n### Respaldar\n\n`pg_dump` saca una copia coherente de **una** base, aunque se siga usando:\n\n```bash\npg_dump -Fc -d tienda -f tienda.dump\ncreatedb tienda_prueba\npg_restore -d tienda_prueba tienda.dump\n```\n\n`-Fc` es el formato comprimido que lee `pg_restore`. Sin él sale SQL en texto, que se carga con `psql`.\n\nUn respaldo diario pierde hasta un día. Para volver a un minuto exacto se guarda además el **WAL**, el diario donde PostgreSQL anota cada cambio antes de aplicarlo.\n\n### Limpieza\n\nUn `update` no pisa la fila: escribe otra versión y deja la vieja. `autovacuum` recoge las que ya nadie mira. Déjalo encendido.\n\n> Un respaldo que nunca restauraste es una esperanza, no un respaldo.",
+          "lesson": "### Un rol para cada cosa\n\nEn PostgreSQL, usuarios y grupos son **roles**. Tu app no necesita ser `postgres`, que puede borrarlo todo:\n\n```sql\ncreate role app login password '…';\ngrant select, insert, update on pedidos to app;\n```\n\nLo que no se da, no se puede: un `delete` de `app` responde `permission denied for table pedidos`. `revoke` quita un permiso, y `all` los nombra todos a la vez.\n\nSi un día alguien logra colar SQL en tu app, llegará solo hasta donde llegue ese rol.\n\n### Respaldar\n\n`pg_dump` saca una copia coherente de **una** base, aunque se siga usando:\n\n```bash\npg_dump -Fc -d tienda -f tienda.dump\ncreatedb tienda_prueba\npg_restore -d tienda_prueba tienda.dump\n```\n\n`-Fc` es el formato comprimido que lee `pg_restore`. Sin él sale SQL en texto, que se carga con `psql` y su opción `-f`, la del archivo.\n\nUn respaldo diario pierde hasta un día. Para volver a un minuto exacto se guarda además el **WAL**, el diario donde PostgreSQL anota cada cambio antes de aplicarlo.\n\n### Limpieza\n\nUn `update` no pisa la fila: escribe otra versión y deja la vieja. `autovacuum` recoge las que ya nadie mira. Déjalo encendido.\n\n> Un respaldo que nunca restauraste es una esperanza, no un respaldo.",
           "demo": {
             "kind": "terminal",
             "steps": [
@@ -1263,6 +1647,85 @@
                 "0": "La app necesita un rol para entrar.",
                 "1": "Leer y crear: justo lo que hace.",
                 "3": "Quita permisos, no los agrega."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El respaldo diario se saca a las 3:00 y el disco falla a las 18:00. Sin guardar el WAL, ¿qué se pierde?",
+              "explain": "El respaldo es la base como estaba a las 3:00. Lo que cambió después solo queda en el WAL, el diario de cambios.",
+              "options": [
+                "Lo hecho después de las 3:00",
+                "Nada, si el respaldo terminó bien",
+                "Todo lo de la semana",
+                "Solo lo del último minuto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El respaldo no trae lo que pasó después de sacarlo.",
+                "2": "Se pierde desde el último respaldo, no desde el primero.",
+                "3": "Volver a un minuto exacto pide guardar también el WAL."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Sacaste un respaldo con `pg_dump -d tienda -f tienda.sql`, sin `-Fc`. Escribe el comando que lo carga en la base vacía `copia`.",
+              "explain": "Sin `-Fc`, el respaldo es SQL en texto: `psql` lo corre línea por línea. `pg_restore` lee solo los otros formatos.",
+              "answers": [
+                "psql -d copia -f tienda.sql",
+                "psql copia -f tienda.sql",
+                "psql -f tienda.sql copia",
+                "psql -f tienda.sql -d copia",
+                "psql -d copia < tienda.sql",
+                "psql copia < tienda.sql"
+              ],
+              "placeholder": "Escribe el comando"
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para quitarle a `app` todos los permisos sobre `pedidos`.",
+              "explain": "`all` nombra todos los permisos de una tabla a la vez. También se escribe `all privileges`.",
+              "code": "revoke ___ on pedidos from app;",
+              "answers": [
+                "all",
+                "all privileges"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "La app tiene que poder leer y crear clientes, pero su `insert` responde `permission denied for table clientes`. ¿Qué línea hay que cambiar?",
+              "explain": "Sobre `clientes` solo tiene `select`. Falta `insert`: `grant select, insert on clientes to app;`.",
+              "code": [
+                "create role app login password 'x';",
+                "grant select, insert on pedidos to app;",
+                "grant select on clientes to app;",
+                "revoke delete on pedidos from app;"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "La app necesita un rol para entrar.",
+                "1": "Leer y crear pedidos: es lo que la app hace con esa tabla."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "La app solo lee `clientes` y tiene que leer y actualizar `pedidos`, pero su `update` responde `permission denied for table pedidos`. Arregla la línea.",
+              "explain": "Sobre `pedidos` tenía solo `select`. Se agrega `update`, y nada más: borrar no le hace falta.",
+              "code": [
+                "create role app login password 'x';",
+                "grant select on pedidos to app;",
+                "grant select on clientes to app;"
+              ],
+              "answer": 1,
+              "answers": [
+                "grant select, update on pedidos to app;",
+                "grant update, select on pedidos to app;",
+                "grant select, update on table pedidos to app;",
+                "grant select, update on pedidos to app",
+                "grant update, select on pedidos to app",
+                "grant select, update on table pedidos to app"
+              ],
+              "lineFeedback": {
+                "0": "El rol existe y puede entrar."
               }
             }
           ]
@@ -1474,6 +1937,33 @@
                   "jsonb"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Sacaste `pg_dump -Fc -d tienda -f t.dump`. Escribe el comando que lo restaura en la base `prueba`, que ya existe y está vacía.",
+              "explain": "El formato `-Fc` lo lee `pg_restore`, y `-d` dice en qué base dejarlo.",
+              "answers": [
+                "pg_restore -d prueba t.dump",
+                "pg_restore --dbname=prueba t.dump",
+                "pg_restore --dbname prueba t.dump",
+                "pg_restore -d prueba -Fc t.dump",
+                "pg_restore t.dump -d prueba"
+              ],
+              "placeholder": "Escribe el comando"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con este índice, buscar `datos @> '{\"talla\": \"M\"}'` sigue leyendo la tabla entera. ¿Qué línea hay que cambiar?",
+              "explain": "Un índice normal (B-tree) sobre un JSON sirve para compararlo entero, no para `@>`. El que busca adentro es `using gin`.",
+              "code": [
+                "alter table productos add column datos jsonb not null default '{}';",
+                "create index on productos (datos);",
+                "select * from productos where datos @> '{\"talla\": \"M\"}';"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "La columna y su valor por omisión están bien."
+              }
             }
           ]
         }
