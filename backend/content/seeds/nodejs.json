@@ -2348,7 +2348,7 @@
               ],
               "answer": 1,
               "feedback": {
-                "0": "De a líneas va `createInterface`, de `node:readline`. El stream entrega bytes.",
+                "0": "Línea por línea va `createInterface`, de `node:readline`. El stream entrega bytes.",
                 "2": "Sería lentísimo: los trozos son bastante más grandes.",
                 "3": "Eso es lo que hace `readFile`."
               }
@@ -2423,7 +2423,7 @@
               "answer": 2,
               "feedback": {
                 "0": "Eso pasaría con `.pipe()`, que no junta los errores.",
-                "1": "No reintenta nada: se rinde con el primer error.",
+                "1": "No reintenta nada: se detiene en el primer error.",
                 "3": "Un disco lleno es un error, no una espera."
               }
             },
@@ -2517,7 +2517,7 @@
         {
           "id": "apagarse-bien",
           "title": "Apagarse bien",
-          "lesson": "### Las señales\n\nEl sistema le manda **señales** a un proceso. Dos le piden que termine:\n\n- `SIGINT`: la manda [[Ctrl]][[c]] en la terminal.\n- `SIGTERM`: la manda `kill` sin opciones, y suelen mandarla también Docker o systemd al detener un servicio.\n\nEn Linux y macOS, sin escucha, Node termina en el acto y la terminal muestra como código 128 más el número de la señal (`SIGINT` es la 2; `SIGTERM`, la 15). Lo que estaba a medias se corta.\n\n### Cerrar en orden\n\n```javascript\nprocess.on('SIGTERM', () => {\n  console.log('apagando');\n  server.close(() => console.log('cerrado'));\n});\n```\n\nCon una escucha, la señal ya **no** termina el proceso: lo decide tu código. `server.close()` no acepta más conexiones; los pedidos que ya llegaron reciben su respuesta, y al final corre la función. Cuando no queda nada pendiente, Node sale solo, con código 0. `process.exit()` no espera a nadie.\n\n### Cancelar\n\nUn `AbortController` cancela lo que recibió su `signal`:\n\n```javascript\nconst corte = new AbortController();\nconst pedido = fetch(url, { signal: corte.signal });\ncorte.abort();\n```\n\n`abort()` rechaza esas promesas con un `AbortError`. La `signal` solo se lee: se cancela con el controlador. `AbortSignal.timeout(5000)` da una que se cancela sola a los 5000 ms (con `fetch`, el error es `TimeoutError`). También la aceptan `setTimeout` de `node:timers/promises` y `once`.",
+          "lesson": "### Las señales\n\nEl sistema le manda **señales** a un proceso. Dos le piden que termine:\n\n- `SIGINT`: la manda [[Ctrl]][[c]] en la terminal.\n- `SIGTERM`: la manda `kill` sin opciones, y suelen mandarla también Docker o systemd al detener un servicio.\n\nEn Linux y macOS, sin escucha, Node termina en el acto y el shell da como código 128 más el número de la señal (`SIGINT` es la 2; `SIGTERM`, la 15). Lo que estaba a medias se corta. `kill -9` manda `SIGKILL`, que no se puede escuchar: el proceso termina sin aviso.\n\n### Cerrar en orden\n\n```javascript\nprocess.on('SIGTERM', () => {\n  console.log('apagando');\n  server.close(() => console.log('cerrado'));\n});\n```\n\nCon una escucha, la señal ya **no** termina el proceso: lo decide tu código. `server.close()` no acepta más conexiones; los pedidos que ya llegaron reciben su respuesta, y al final corre la función. Cuando no queda nada pendiente, Node sale solo, con código 0. `process.exit()` no espera a que terminen los pedidos.\n\n### Cancelar\n\nUn `AbortController` cancela lo que recibió su `signal`:\n\n```javascript\nconst corte = new AbortController();\nconst pedido = fetch(url, { signal: corte.signal });\ncorte.abort();\n```\n\n`abort()` rechaza esas promesas con un `AbortError`. La `signal` solo se lee: se cancela con el controlador. `AbortSignal.timeout(5000)` da una que se cancela sola a los 5000 ms (con `fetch`, el error es `TimeoutError`). También la aceptan `setTimeout` de `node:timers/promises` y `once`.",
           "demo": {
             "kind": "terminal",
             "steps": [
@@ -2565,13 +2565,13 @@
             },
             {
               "kind": "choice",
-              "prompt": "Un servidor tiene `process.on('SIGTERM', () => console.log('chao'))` y nada más para apagarse. ¿Qué pasa cuando recibe `SIGTERM`?",
-              "explain": "La escucha reemplaza lo que Node hace por omisión: imprime `chao` y nada más. El servidor sigue escuchando, así que el proceso no termina.",
+              "prompt": "Un servidor tiene `process.on('SIGTERM', () => console.log('adiós'))` y nada más para apagarse. ¿Qué pasa cuando recibe `SIGTERM`?",
+              "explain": "La escucha reemplaza lo que Node hace por omisión: imprime `adiós` y nada más. El servidor sigue escuchando, así que el proceso no termina.",
               "options": [
-                "Imprime chao y termina con código 0",
+                "Imprime adiós y termina con código 0",
                 "Termina sin imprimir nada",
-                "Imprime chao y sigue atendiendo",
-                "Imprime chao y termina con código 143"
+                "Imprime adiós y sigue atendiendo",
+                "Imprime adiós y termina con código 143"
               ],
               "answer": 2,
               "feedback": {
@@ -2663,7 +2663,7 @@
             {
               "kind": "input",
               "prompt": "En Linux, `node server.js` no tiene escucha de `SIGTERM` y recibe `kill`. ¿Qué imprime `echo $?` justo después?",
-              "explain": "Sin escucha, la señal termina el proceso, y la terminal muestra 128 más su número: `SIGTERM` es la 15, así que 143.",
+              "explain": "Sin escucha, la señal termina el proceso, y el shell da 128 más su número: `SIGTERM` es la 15, así que 143.",
               "answers": [
                 "143"
               ]
