@@ -277,7 +277,31 @@ que es el nombre de cada lenguaje o herramienta) y se ve si el jugador la pide; 
     paredes se cierran, el salto sale mal; las frases están en `exercises/TrapScene.tsx`). Elige la escena según
     lo que haría el código equivocado.
   - Opciones que **compilan y corren**: si una no compila, nada se ejecuta y la escena no tendría qué mostrar.
-  - Cada `outputs` se comprueba corriendo el código en el lenguaje de verdad antes de publicarlo.
+  - Cada `outputs` se comprueba corriendo el código en el lenguaje de verdad antes de publicarlo. En JavaScript,
+    TypeScript y Python (las pistas `javascript`, `nodejs`, `typescript` y `python`) parte lo hace la puerta:
+    `frontend/src/content/traps.test.ts` corre cada opción con el corredor de los programas del jugador (Sucrase y el
+    revisor de tipos para TypeScript, Pyodide para Python, sin red), con los objetos de la escena (`reactor`,
+    `teletransportar`) como grabadoras que anotan cada llamada. Exige:
+    - que la correcta corra sin error y cumpla la **meta** de la trampa (`goal` en `FIXTURES` de esa prueba: las
+      llamadas a la escena que pide el enunciado, como `escotilla.abrir(49)`), y que ninguna equivocada la cumpla. Una
+      trampa nueva de esas pistas lleva su meta ahí, escrita a partir del enunciado, y lo que el código toma de afuera y
+      el enunciado da (`process.env.LIMITE`) va en su `prelude`;
+    - que cada equivocada termine distinto de la correcta: otras llamadas a la escena, u otro error;
+    - que el valor con que **empieza** la salida sea el que hay. Se leen solo dos formas: `expr = valor` o
+      `expr → valor`, y `imprime valor` (que puede seguir con «, pero expr → valor»), donde `valor` es un literal (un
+      número, un texto entre comillas, `None`, `undefined`, `NaN`, `true`… o una lista de eso) seguido de « → », «: »,
+      «, » o el fin de la frase. `expr` se evalúa justo antes de la primera instrucción de nivel cero que toca la
+      escena. Cualquier otra forma («0 es falsy → else»), un número que no va al principio («baja a 350 °C») o un
+      segundo valor no se leen: esos se revisan a mano;
+    - que cada llamada con argumentos que nombra la salida (`fijar(100)`) sea una que llegó a la escena, o una función
+      del código (`clave(7)`); un nombre que no está en ningún lado falla;
+    - que nombre un error (`TypeError`) si y solo si la corrida terminó en ese, y, en TypeScript, que cada opción
+      compile.
+
+    Sigue siendo a mano: que la meta escrita sea la que pide el enunciado, la frase del porqué, y las trampas de los
+    demás lenguajes. Entre ellas están las de pistas de JavaScript o Python que no corren solas, que la prueba nombra y
+    cuenta en `UNCHECKED` con su motivo: Next.js y React (JSX), HTML y CSS (el hueco es CSS), Django y las bibliotecas
+    de datos. Una pista nueva de JavaScript, TypeScript o Python con trampas entra en `RUNNERS` o en `UNCHECKED`.
 - **`vim`**: un reto en el editor Vim de la app. `start` es el texto inicial, `cursor` dónde empieza el cursor
   (`[fila, columna]` desde 0), y la meta es `target` (el texto final), `targetCursor` (dónde tiene que quedar el
   cursor) o ambas. `solution` es una solución en notación de Vim (`dw`, `ciwhola<Esc>`, `:s/a/b/g<CR>`, `<C-r>`) y
