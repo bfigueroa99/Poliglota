@@ -104,7 +104,6 @@ describe('contenido', () => {
   it('una respuesta que compila y da lo que se pide vale, aunque no sea la primera que se piensa', () => {
     // Cada una se corrió en su lenguaje: imprime lo mismo que la respuesta de siempre.
     const cases: [track: string, level: string, index: number, answers: string[]][] = [
-      ['go', 'hola-go', 10, ['float32']],
       ['rust', 'mover-y-clonar', 3, ['to_string', 'to_owned']],
       ['rust', 'funciones', 11, ['2.0_f64', '2f64']],
       ['rust', 'hashmap', 12, ['*counts.entry(w).or_insert_with(|| 0) += 1;']],

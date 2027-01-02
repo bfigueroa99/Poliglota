@@ -1916,9 +1916,9 @@
               ],
               "answer": 1,
               "outputs": [
-                "Apagados: 0 → `next` es el mismo array: el `push` lo cambió por dentro y React no ve un valor nuevo. Los láseres siguen",
-                "Apagados: 1 → `[...apagados]` es una copia: React ve un array distinto y redibuja. El panel se actualiza",
-                "Apagados: 0 → `sort()` ordena en el lugar y devuelve el mismo array: React no ve un valor nuevo y no redibuja"
+                "Apagados: 0 → next es el mismo array: el push lo cambió por dentro y React no ve un valor nuevo. Los láseres siguen",
+                "Apagados: 1 → [...apagados] es una copia: React ve un array distinto y redibuja. El panel se actualiza",
+                "Apagados: 0 → sort() ordena en el lugar y devuelve el mismo array: React no ve un valor nuevo y no redibuja"
               ],
               "feedback": {
                 "0": "`next` y `apagados` son el mismo array: el `push` muta el estado y `setApagados` recibe el mismo objeto.",
@@ -2384,9 +2384,9 @@
               ],
               "answer": 1,
               "outputs": [
-                "`name:` es la clave literal «name» → form.clave sigue en '' → escotilla.abrir('')",
+                "name: es la clave literal «name» → form.clave sigue en '' → escotilla.abrir('')",
                 "[e.target.name] vale 'clave' → form.clave = '4821' → escotilla.abrir('4821')",
-                "el input no tiene `id`: e.target.id es '' → se guarda en form[''] → form.clave sigue en '' → escotilla.abrir('')"
+                "el input no tiene id: e.target.id es '' → se guarda en form[''] → form.clave sigue en '' → escotilla.abrir('')"
               ],
               "feedback": {
                 "0": "Sin corchetes, `name` es una clave fija: el texto se guarda en `form.name`, no en `form.clave`.",

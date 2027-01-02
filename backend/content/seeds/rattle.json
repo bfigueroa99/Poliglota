@@ -816,7 +816,7 @@
               "answer": 0,
               "outputs": [
                 "255 tramos → el puente llega",
-                "44 tramos → `as` recortó 300 a 44",
+                "44 tramos → as recortó 300 a 44",
                 "150 tramos → caben, pero no alcanzan"
               ],
               "feedback": {
