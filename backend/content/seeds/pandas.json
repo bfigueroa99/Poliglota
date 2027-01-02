@@ -323,7 +323,7 @@
         {
           "id": "elegir-filas",
           "title": "Elegir filas",
-          "lesson": "### Filtrar\n\n```python\nventas[ventas[\"precio\"] > 1000]\n```\n\nLa comparación da un verdadero o falso por fila, y quedan las verdaderas. Para juntar condiciones, `&` y `|` con **paréntesis**:\n\n```python\nventas[(ventas[\"producto\"] == \"Pan\") & (ventas[\"cantidad\"] >= 2)]\n```\n\nOtras útiles: `.isin([\"Pan\", \"Leche\"])`, `.between(500, 1000)`, `.str.contains(\"queso\", case=False)`.\n\n### `loc` e `iloc`\n\n- `loc[filas, columnas]` elige por **etiqueta** o condición.\n- `iloc[filas, columnas]`, por **posición**.\n\n```python\nventas.loc[ventas[\"producto\"] == \"Pan\", [\"fecha\", \"cantidad\"]]\nventas.iloc[0]         # la primera fila\nventas.iloc[:10, :2]   # diez filas, dos columnas\n```\n\n### Cambiar solo algunas\n\nSiempre con `loc`, en **un solo paso**:\n\n```python\nventas.loc[ventas[\"producto\"] == \"Pan\", \"precio\"] = 950\n```\n\nEscrito como `ventas[filtro][\"precio\"] = 950` **no cambia nada**: el filtro entrega una copia, y cambias la copia. pandas te avisa, pero sigue.\n\n### Ordenar\n\n```python\nventas.sort_values(\"precio\", ascending=False).head(3)\n```\n\n> Casi todo en pandas devuelve una tabla **nueva**. Si no guardas el resultado, se pierde.",
+          "lesson": "### Filtrar\n\n```python\nventas[ventas[\"precio\"] > 1000]\n```\n\nLa comparación da un verdadero o falso por fila, y quedan las verdaderas. Para juntar condiciones, `&` y `|` con **paréntesis**:\n\n```python\nventas[(ventas[\"producto\"] == \"Pan\") & (ventas[\"cantidad\"] >= 2)]\n```\n\nOtras útiles: `.isin([\"Pan\", \"Leche\"])`, `.between(500, 1000)`, `.str.contains(\"queso\", case=False)`.\n\n### `loc` e `iloc`\n\n- `loc[filas, columnas]` elige por **etiqueta** o condición.\n- `iloc[filas, columnas]`, por **posición**.\n\nUn filtro conserva las etiquetas del índice: la primera fila que queda puede ser la 4, y entonces `loc[0]` no la encuentra.\n\n```python\nventas.loc[ventas[\"producto\"] == \"Pan\", [\"fecha\", \"cantidad\"]]\nventas.iloc[0]         # la primera fila\nventas.iloc[:10, :2]   # diez filas, dos columnas\n```\n\n### Cambiar solo algunas\n\nSiempre con `loc`, en **un solo paso**:\n\n```python\nventas.loc[ventas[\"producto\"] == \"Pan\", \"precio\"] = 950\n```\n\nEscrito como `ventas[filtro][\"precio\"] = 950` **no cambia nada**: el filtro entrega una copia, y cambias la copia. pandas te avisa, pero sigue.\n\n### Ordenar\n\n```python\nventas.sort_values(\"precio\", ascending=False).head(3)\n```\n\n> Casi todo en pandas devuelve una tabla **nueva**. Si no guardas el resultado, se pierde.",
           "demo": {
             "kind": "table",
             "code": "es_pan = ventas[\"producto\"] == \"Pan\"\nventas[es_pan]\nventas.loc[es_pan, \"precio\"] = 950",
@@ -688,28 +688,28 @@
             },
             {
               "kind": "trap",
-              "prompt": "El teletransportador salta a la baliza de la primera fila, y Peuco tiene que llegar a la más cercana. ¿Qué va en el hueco?",
-              "explain": "`sort_values` devuelve una tabla **nueva**, ordenada; si no la guardas, `balizas` queda como estaba. Por omisión ordena de menor a mayor. `sort_index` ordena por el índice, que aquí ya iba 0, 1, 2.",
-              "hint": "Después de la línea del hueco, ¿en qué orden están las filas de `balizas`?",
+              "prompt": "El teletransportador lleva a Peuco a la primera nave lista para salir. ¿Qué va en el hueco?",
+              "explain": "El filtro conserva las etiquetas del índice: en `listas` quedan las filas 1 y 2, y no hay fila 0. `loc[0]` y `[0]` buscan la **etiqueta** 0 y dan `KeyError`. `iloc[0]` cuenta posiciones, desde 0: es la primera fila, tenga la etiqueta que tenga.",
+              "hint": "Después del filtro, ¿qué etiquetas tiene el índice de `listas`?",
               "scene": "teletransporte",
-              "code": "import pandas as pd\n\nbalizas = pd.DataFrame({\"nombre\": [\"Duna\", \"Cobre\", \"Ámbar\"], \"km\": [35, 12, 80]})\n___\nteletransportar(balizas[\"nombre\"].iloc[0])  # la más cercana",
+              "code": "import pandas as pd\n\nnaves = pd.DataFrame({\"nave\": [\"Tordo\", \"Cóndor\", \"Loica\"], \"lista\": [False, True, True]})\nlistas = naves[naves[\"lista\"]]\nprimera = ___\nteletransportar(primera)  # la primera nave lista",
               "options": [
-                "balizas = balizas.sort_values(\"km\")",
-                "balizas.sort_values(\"km\")",
-                "balizas = balizas.sort_values(\"km\", ascending=False)",
-                "balizas = balizas.sort_index()"
+                "listas[\"nave\"].iloc[0]",
+                "listas[\"nave\"].loc[0]",
+                "listas[\"nave\"][0]",
+                "listas[\"nave\"].values[1]"
               ],
               "answer": 0,
               "outputs": [
-                "la primera fila es Cobre → salto a la baliza de 12 km",
-                "balizas sigue igual: la primera es Duna → salto a la de 35 km",
-                "la primera es Ámbar → salto a la de 80 km, la más lejana",
-                "el índice ya iba en orden: la primera es Duna → salto a la de 35 km"
+                "primera = Cóndor → salto a la primera nave lista",
+                "KeyError: 0 → la fila 0 no pasó el filtro",
+                "KeyError: 0 → la fila 0 no pasó el filtro",
+                "primera = Loica → salto a la segunda nave lista"
               ],
               "feedback": {
-                "1": "`sort_values` no cambia `balizas`: devuelve una tabla ordenada que nadie guarda.",
-                "2": "`ascending=False` ordena de mayor a menor: la primera es la más lejana.",
-                "3": "`sort_index` ordena por el índice, que ya estaba en orden: las filas quedan como estaban."
+                "1": "`loc` busca la etiqueta 0, y la fila 0 no pasó el filtro: da `KeyError`.",
+                "2": "Con un índice de números, `[0]` busca la etiqueta 0, como `loc`: da `KeyError`.",
+                "3": "`values` cuenta desde 0: `values[1]` es la segunda nave."
               }
             }
           ]
@@ -1024,7 +1024,7 @@
             {
               "kind": "trap",
               "prompt": "El reactor revisa las zonas que tienen la temperatura vacía, y a la zona B le falta el dato. ¿Qué va en el hueco?",
-              "explain": "`NaN` no es igual a nada, ni a sí mismo: `== np.nan` da `False` en todas las filas, y `== None` también. Para encontrar los datos que faltan está `isna()`.",
+              "explain": "`NaN` no es igual a nada, ni a sí mismo: `== np.nan` da `False` en todas las filas, y `eq(np.nan)`, que es lo mismo, también. `== None` tampoco los encuentra. Para encontrar los datos que faltan está `isna()`.",
               "hint": "¿Qué da `np.nan == np.nan`?",
               "scene": "reactor",
               "code": "import numpy as np\nimport pandas as pd\n\nsensores = pd.DataFrame({\"zona\": [\"A\", \"B\", \"C\"], \"temp\": [21.0, np.nan, 23.0]})\nsin_dato = ___\nreactor.revisar(sensores.loc[sin_dato, \"zona\"].tolist())",
@@ -1032,7 +1032,7 @@
                 "sensores[\"temp\"].isna()",
                 "sensores[\"temp\"] == np.nan",
                 "sensores[\"temp\"] == None",
-                "sensores[\"temp\"] == \"NaN\""
+                "sensores[\"temp\"].eq(np.nan)"
               ],
               "answer": 0,
               "outputs": [
@@ -1044,7 +1044,7 @@
               "feedback": {
                 "1": "`np.nan == np.nan` es `False`: la comparación no encuentra ninguna fila.",
                 "2": "En una columna de números, lo que falta es `NaN`, y `== None` da `False` en todas las filas.",
-                "3": "`\"NaN\"` es un texto y la columna tiene números: ninguna fila es igual a ese texto."
+                "3": "`eq` compara igual que `==`, y `NaN` no es igual a nada: da `False` en todas las filas."
               }
             }
           ]

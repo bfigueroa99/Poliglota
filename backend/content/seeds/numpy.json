@@ -1801,7 +1801,7 @@
             {
               "kind": "trap",
               "prompt": "El abismo mide 300 m. El puente ya tiene 200 m extendidos y le faltan 100, los dos guardados como `uint8`. ¿Qué va en el hueco para que llegue al otro lado?",
-              "explain": "Un `uint8` llega hasta 255: `200 + 100` da la vuelta y queda en 44, sin aviso. Hay que convertir **antes** de sumar: con `tramo.astype(np.int32)`, la suma se hace en `int32` y da 300. Convertir el resultado ya es tarde, y sumar un `int` de Python tampoco ayuda: el resultado sigue siendo `uint8`.",
+              "explain": "Un `uint8` llega hasta 255: `200 + 100` da la vuelta y queda en 44, sin aviso. Hay que convertir **antes** de sumar: con `tramo.astype(np.int32)`, la suma se hace en `int32` y da 300. Convertir el resultado ya es tarde, y sumar un `int` de Python que cabe en `uint8` tampoco ayuda: el resultado sigue siendo `uint8`.",
               "hint": "¿En qué tipo se hace la suma en cada opción?",
               "scene": "puente",
               "code": "import numpy as np\n\ntramo = np.array([200], dtype=np.uint8)  # ya extendido\nextra = np.array([100], dtype=np.uint8)  # lo que falta\nlargo = ___\npuente.extender(largo[0])",
