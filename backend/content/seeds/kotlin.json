@@ -1851,7 +1851,7 @@
               "explain": "Una interfaz no guarda estado: `unidad` no puede llevar un valor inicial con `=`. Para dar un valor por defecto se escribe `val unidad: String get() = \"°C\"`, o se deja sin valor y cada clase lo pone con `override`.",
               "code": "interface Sensor {\n    val unidad: String = \"°C\"\n    fun leer(): Double\n}",
               "options": [
-                "Una interfaz no guarda valores iniciales",
+                "El = de unidad no se permite ahí",
                 "Falta override antes de val",
                 "Un val de interfaz tiene que ser var",
                 "A la interfaz le falta una clase que la implemente"
@@ -1892,12 +1892,12 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa la primera línea de la clase para que `Perro` implemente `Animal`.",
-              "explain": "En Kotlin no hay `implements`: la interfaz va después de `:`. Como `Animal` no tiene constructor, no lleva paréntesis.",
-              "code": "interface Animal {\n    fun sonido(): String\n}\n___ {\n    override fun sonido() = \"guau\"\n}",
+              "prompt": "Completa la primera línea de la clase para que `Gato` implemente `Mascota`.",
+              "explain": "En Kotlin no hay `implements`: la interfaz va después de `:`. Como `Mascota` no tiene constructor, no lleva paréntesis.",
+              "code": "interface Mascota {\n    fun sonido(): String\n}\n___ {\n    override fun sonido() = \"miau\"\n}",
               "answers": [
-                "class Perro : Animal",
-                "class Perro() : Animal"
+                "class Gato : Mascota",
+                "class Gato() : Mascota"
               ]
             },
             {
@@ -1924,8 +1924,8 @@
             {
               "kind": "input",
               "prompt": "¿Qué imprime?",
-              "explain": "`Rana` implementa las dos interfaces, separadas por comas, y toma la función con cuerpo de cada una: `nada` y `salta`.",
-              "code": "interface Nadador {\n    fun nadar() = \"nada\"\n}\ninterface Saltador {\n    fun saltar() = \"salta\"\n}\nclass Rana : Nadador, Saltador\nval r = Rana()\nprintln(r.nadar() + \" y \" + r.saltar())",
+              "explain": "`Rana` implementa las dos interfaces, separadas por comas, y cada función que declaran lleva su `override` en la clase: `nadar` da `nada` y `saltar`, `salta`.",
+              "code": "interface Nadador {\n    fun nadar(): String\n}\ninterface Saltador {\n    fun saltar(): String\n}\nclass Rana : Nadador, Saltador {\n    override fun nadar() = \"nada\"\n    override fun saltar() = \"salta\"\n}\nval r = Rana()\nprintln(r.nadar() + \" y \" + r.saltar())",
               "answers": [
                 "nada y salta"
               ]
@@ -1985,6 +1985,7 @@
               "answers": [
                 "override val nombre = \"círculo\"",
                 "override val nombre: String = \"círculo\"",
+                "override var nombre = \"círculo\"",
                 "override val nombre get() = \"círculo\"",
                 "override val nombre: String get() = \"círculo\""
               ],
@@ -2064,6 +2065,11 @@
                 "say": "El `when` devuelve el texto de esa rama."
               },
               {
+                "line": 11,
+                "hi": "resumen(Gratis)",
+                "say": "Ahora se llama con `Gratis`."
+              },
+              {
                 "line": 8,
                 "hi": "Gratis",
                 "say": "`Gratis` es un `object`: se compara con el único que hay, sin `is`."
@@ -2096,20 +2102,20 @@
             },
             {
               "kind": "choice",
-              "prompt": "Con este código, se agrega `object Amarilla : Luz` y no se toca `accion`. ¿Qué pasa?",
-              "explain": "`accion` es un `when` sin `else` sobre un tipo sellado: el compilador comprueba que cubra todas las variantes y, con `Amarilla`, ya no las cubre. El error sale al compilar, antes de que nadie llame a `accion(Amarilla)`.",
-              "code": "sealed interface Luz\nobject Roja : Luz\nobject Verde : Luz\nfun accion(l: Luz) = when (l) {\n    Roja -> \"frena\"\n    Verde -> \"avanza\"\n}",
+              "prompt": "¿Qué imprime?",
+              "explain": "En la rama `is Numero`, `n` ya es un `Numero` y se lee su `valor`: 3 no llega a 4, así que da `reprueba`. `Ausente` es un `object` y cae en su propia rama: `sin nota`.",
+              "code": "sealed interface Nota\nclass Numero(val valor: Int) : Nota\nobject Ausente : Nota\nfun texto(n: Nota) = when (n) {\n    is Numero -> if (n.valor >= 4) \"aprueba\" else \"reprueba\"\n    Ausente -> \"sin nota\"\n}\nprintln(texto(Numero(3)) + \", \" + texto(Ausente))",
               "options": [
-                "Error de compilación en accion",
-                "accion(Amarilla) devuelve null",
-                "Una excepción al llamar accion(Amarilla)",
-                "Nada: cae en la primera rama"
+                "reprueba, sin nota",
+                "aprueba, sin nota",
+                "reprueba, Ausente",
+                "No compila: Nota no tiene valor"
               ],
               "answer": 0,
               "feedback": {
-                "1": "`accion` devuelve `String`, que no admite `null`, y un caso sin rama no compila.",
-                "2": "No llega a correr: el `when` sin `else` se revisa al compilar.",
-                "3": "Un `when` no cae en una rama que no calza: sin la de `Amarilla`, no compila."
+                "1": "`valor` es 3, y la rama da `aprueba` solo desde 4.",
+                "2": "Se imprime lo que devuelve la rama de `Ausente`, no el nombre del objeto.",
+                "3": "En la rama `is Numero`, `n` ya es un `Numero`: su `valor` se lee sin conversión a mano."
               }
             },
             {
@@ -2143,7 +2149,7 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa la rama para que `resumen(Cortesia)` dé `cortesía`.",
+              "prompt": "Completa la rama, sin `else`, para que `resumen(Cortesia)` dé `cortesía`.",
               "explain": "`Cortesia` es un `object`: hay uno solo, así que la rama lo nombra y el `when` lo compara con `==`. `is Cortesia` también compila, pero no hace falta.",
               "code": "sealed interface Pago\nclass Efectivo(val monto: Int) : Pago\nobject Cortesia : Pago\nfun resumen(p: Pago) = when (p) {\n    is Efectivo -> \"efectivo ${p.monto}\"\n    ___ -> \"cortesía\"\n}",
               "answers": [
@@ -2166,7 +2172,7 @@
                 ],
                 [
                   "`object Gratis : Pago`",
-                  "una variante sin datos, de la que hay una sola"
+                  "una variante que se nombra tal cual, sin crearla"
                 ],
                 [
                   "`else ->`",
@@ -2292,7 +2298,7 @@
         {
           "id": "object-y-companion",
           "title": "object y companion object",
-          "lesson": "### Un solo objeto\n\n```kotlin\nobject Config {\n    var idioma = \"es\"\n    fun saludo() = if (idioma == \"es\") \"Hola\" else \"Hello\"\n}\nConfig.idioma = \"en\"\nprintln(Config.saludo())   // Hello\n```\n\n`object` declara una clase y su única instancia a la vez. No tiene constructor: se usa por su nombre, y lo que cambia lo ven todos los que lo usan, porque no hay otro. Se imprime como cualquier clase, con su nombre y un código hash; un `data object` se imprime solo con su nombre.\n\n### companion object en vez de static\n\nKotlin no tiene `static`. Lo que en Java sería de la clase, y no de cada instancia, va en su `companion object`:\n\n```kotlin\nclass Pin private constructor(val n: String) {\n    companion object {\n        const val MAX = 4\n        fun crear(s: String) = Pin(s.take(MAX))\n    }\n}\nprintln(Pin.crear(\"123456\").n)   // 1234\n```\n\nSe usa con el nombre de la clase: `Pin.MAX`, `Pin.crear(...)`. Hay uno solo para toda la clase, no uno por instancia. Con `private constructor`, solo el código de la clase (el companion incluido) puede llamar a `Pin(...)`. `take(4)` se queda con los primeros 4 caracteres.\n\n`const val` es una constante que se conoce al compilar: un número, un `Boolean`, un `Char` o un `String`, y solo en un `object`, en un companion o fuera de toda clase.",
+          "lesson": "### Un solo objeto\n\n```kotlin\nobject Config {\n    var idioma = \"es\"\n    fun saludo() = if (idioma == \"es\") \"Hola\" else \"Hello\"\n}\nConfig.idioma = \"en\"\nprintln(Config.saludo())   // Hello\n```\n\n`object` declara una clase y su única instancia a la vez. No tiene constructor: se usa por su nombre, y lo que cambia lo ven todos los que lo usan, porque no hay otro. Se imprime como cualquier clase, con su nombre y un código hash; un `data object` (desde Kotlin 1.9) se imprime solo con su nombre.\n\n### companion object en vez de static\n\nKotlin no tiene `static`. Lo que en Java sería de la clase, y no de cada instancia, va en su `companion object`:\n\n```kotlin\nclass Pin private constructor(val n: String) {\n    companion object {\n        const val MAX = 4\n        fun crear(s: String) = Pin(s.take(MAX))\n    }\n}\nprintln(Pin.crear(\"123456\").n)   // 1234\n```\n\nSe usa con el nombre de la clase: `Pin.MAX`, `Pin.crear(...)`. Hay uno solo para toda la clase, no uno por instancia. Con `private constructor`, solo el código de la clase (el companion incluido) puede llamar a `Pin(...)`. Dentro de la clase, lo del companion se usa sin el nombre: `crear` lee `MAX` a secas. `take(4)` se queda con los primeros 4 caracteres.\n\n`const val` es una constante que se conoce al compilar: un número, un `Boolean`, un `Char` o un `String`, y solo en un `object`, en un companion o fuera de toda clase.",
           "demo": {
             "kind": "code",
             "code": "object Config {\n    var idioma = \"es\"\n}\nval a = Config\nval b = Config\na.idioma = \"en\"\nprintln(b.idioma)\nclass Pin private constructor(val n: String) {\n    companion object {\n        const val MAX = 4\n        fun crear(s: String) = Pin(s.take(MAX))\n    }\n}\nprintln(Pin.crear(\"123456\").n)",
@@ -2388,7 +2394,8 @@
               "answers": [
                 "Usuario.crear(\"ana\")",
                 "Usuario.crear(nombre = \"ana\")",
-                "Usuario.Companion.crear(\"ana\")"
+                "Usuario.Companion.crear(\"ana\")",
+                "Usuario.Companion.crear(nombre = \"ana\")"
               ]
             },
             {
@@ -2435,6 +2442,7 @@
                 "val c = Cupon.de(\"verano\")",
                 "val c = Cupon.Companion.de(\"verano\")",
                 "val c = Cupon.de(texto = \"verano\")",
+                "val c = Cupon.Companion.de(texto = \"verano\")",
                 "val c = Cupon.de(\"VERANO\")"
               ],
               "lineFeedback": {
@@ -2445,7 +2453,7 @@
             {
               "kind": "choice",
               "prompt": "¿Qué imprime?",
-              "explain": "Con `data object`, Kotlin genera un `toString` que da solo el nombre: `Lleno`. Un `object` común se imprime con su nombre, una `@` y un código hash.",
+              "explain": "Con `data object` (desde Kotlin 1.9), Kotlin genera un `toString` que da solo el nombre: `Lleno`. Un `object` común se imprime con su nombre, una `@` y un código hash.",
               "code": "data object Lleno\nprintln(Lleno)",
               "options": [
                 "Lleno",
@@ -2546,7 +2554,7 @@
               {
                 "line": 1,
                 "hi": "sealed interface",
-                "say": "Una interfaz sellada: sus variantes son las de este archivo."
+                "say": "Una interfaz sellada: aquí, sus variantes son las de este archivo."
               },
               {
                 "line": 4,
@@ -2654,14 +2662,16 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa para que `Moto` reemplace `ruedas`, de la interfaz, con 2.",
-              "explain": "`ruedas` trae 4 por defecto con `get()`. Para reemplazarla, la clase la declara con `override` y su propio valor.",
-              "code": "interface Vehiculo {\n    val ruedas: Int get() = 4\n}\nclass Moto : Vehiculo {\n    ___\n}\nprintln(Moto().ruedas)",
+              "prompt": "Completa para que `Taburete` reemplace `patas`, de la interfaz, con 3.",
+              "explain": "`patas` trae 4 por defecto con `get()`. Para reemplazarla, la clase la declara con `override` y su propio valor.",
+              "code": "interface Mueble {\n    val patas: Int get() = 4\n}\nclass Taburete : Mueble {\n    ___\n}\nprintln(Taburete().patas)",
               "answers": [
-                "override val ruedas = 2",
-                "override val ruedas: Int = 2",
-                "override val ruedas get() = 2",
-                "override val ruedas: Int get() = 2"
+                "override val patas = 3",
+                "override val patas: Int = 3",
+                "override val patas get() = 3",
+                "override val patas: Int get() = 3",
+                "override var patas = 3",
+                "override var patas: Int = 3"
               ]
             },
             {
