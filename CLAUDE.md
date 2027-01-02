@@ -32,7 +32,8 @@ son las semillas JSON de `backend/content/seeds/`. Qué hace y cómo se corre: `
 - **Seguridad**: el contenido se dibuja como elementos de React (`ui/Markdown.tsx`), nunca como HTML crudo; el
   backend valida todo lo que recibe y limita intentos (ver `backend/README.md`). La única excepción es la página que
   escribe el jugador en un taller de HTML: se dibuja solo dentro de un `iframe` con `sandbox=""`, por `srcdoc` y con
-  `PREVIEW_CSP` (`workshops/html.ts`), y nunca se le suma un `allow-*`.
+  `PREVIEW_CSP` (`workshops/html.ts`), y nunca se le suma un `allow-*`. Lo que dibuja el componente de un taller de
+  React va por el mismo marco; el componente no se ejecuta: se lee (`workshops/jsx-reader.ts`, ver `docs/DISEÑO.md`).
 
 <!-- skillsf99:enlace -->
 ## Skills y herramientas: skillsf99 y supermcp

@@ -206,6 +206,27 @@ describe('los proyectos de HTML y CSS (#497), que llegan a una pista que ya cert
   });
 });
 
+describe('los proyectos de React (#525), que llegan a una pista que ya certificaba sin ellos', () => {
+  const react = { ...track('react', 1, 3), id: 'react' };
+  const projects = WORKSHOP_LIST.filter((w) => w.trackId === 'react');
+  const dated = WORKSHOP_LIST.map((w) => (w.trackId === 'react' ? { ...w, since: DATED } : w));
+  const passedAt = (when: string): Progress => ({ ...withLevels(react), exams: { react: at(when) } });
+
+  it('son un taller y un lab, sin fecha mientras están solo en dev: no se le piden a nadie', () => {
+    expect(projects.map((w) => [w.id, w.kind, w.since])).toEqual([
+      ['panel-de-la-tripulacion', 'taller', null],
+      ['botiquin-de-a-bordo', 'lab', null],
+    ]);
+    expect(workshopsRequired('react', BEFORE)).toEqual([]);
+    expect(certificationStatus(passedAt(BEFORE), react, '2027-06-02')).toMatchObject({ canClaim: true, workshops: { total: 0, pending: [] } });
+  });
+
+  it('con fecha: a quien aprobó antes no se le piden; a quien aprueba después, sí', () => {
+    expect(workshopsRequired('react', BEFORE, dated)).toEqual([]);
+    expect(workshopsRequired('react', DATED, dated).map((w) => w.id)).toEqual(['panel-de-la-tripulacion', 'botiquin-de-a-bordo']);
+  });
+});
+
 describe('un mundo o un nivel que llegó después de la certificación (`since`, #254)', () => {
   const bash = BUNDLED_TRACKS.find((t) => t.id === 'bash')!;
   const added = bash.worlds.find((w) => w.id === 'texto-y-procesos')!;

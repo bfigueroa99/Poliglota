@@ -204,9 +204,9 @@ const NOT_IN_WORKSHOPS = new Set(['leftover-log', 'leftover-print']);
 export const WORKSHOP_COMMENTS_MAX = 2;
 
 /** Los comentarios de estilo al pasar un paso de un taller: las reglas del banco que valen ahí, y no más de dos. */
-export function workshopComments(code: string, lang: Lang | 'sql' | 'html'): Comment[] {
-  // SQL y HTML no tienen reglas de estilo todavía.
-  if (lang === 'sql' || lang === 'html') return [];
+export function workshopComments(code: string, lang: Lang | 'sql' | 'html' | 'react'): Comment[] {
+  // SQL, HTML y React no tienen reglas de estilo todavía.
+  if (lang === 'sql' || lang === 'html' || lang === 'react') return [];
   return analyze(code, lang)
     .filter((c) => !NOT_IN_WORKSHOPS.has(c.id))
     .slice(0, WORKSHOP_COMMENTS_MAX);

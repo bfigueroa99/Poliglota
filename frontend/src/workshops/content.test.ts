@@ -12,7 +12,7 @@ import { runStep } from './run';
 import { runSqlStep } from './sql';
 import type { Inspect, WorkshopLang } from './types';
 
-const runAny = async (lang: Exclude<WorkshopLang, 'html'>, code: string, inspect?: Inspect) =>
+const runAny = async (lang: Exclude<WorkshopLang, 'html' | 'react'>, code: string, inspect?: Inspect) =>
   lang === 'sql' ? runSqlStep(await loadSql(), code, inspect) : runStep(lang, code, inspect, options);
 
 describe('el contenido de los talleres', () => {
@@ -60,9 +60,10 @@ describe('el contenido de los talleres', () => {
     }
   });
 
-  // Los de HTML necesitan un `DOMParser`, que aquí (node, por Pyodide) no hay: los corre html.test.ts, en jsdom.
+  // Los de HTML y React necesitan un `DOMParser`, que aquí (node, por Pyodide) no hay: los corren html.test.ts y
+  // jsx-reader.test.ts, en jsdom.
   for (const w of WORKSHOPS) {
-    if (w.lang === 'html') continue;
+    if (w.lang === 'html' || w.lang === 'react') continue;
     const lang = w.lang;
     describe(w.title, () => {
       w.steps.forEach((step, i) => {

@@ -309,6 +309,30 @@ class IssueTests(TestCase):
             self.save(levels=levels, workshops=done, exams={"html-css": passed_exam(passedAt="2026-12-10T00:00:00.000Z")}, certificates=claim)
             self.assertEqual(self.issue("html-css").status_code, 201)
 
+    def test_the_react_projects_are_asked_only_after_they_arrive(self):
+        """React certificaba sin proyectos; su taller y su lab (#525) llegan después. Sin fecha (solo en dev) no se le
+        piden a nadie; con la fecha de `fechar`, quien aprueba desde ese día los tiene que terminar."""
+        new = {wid: steps for wid, (track, steps) in WORKSHOPS.items() if track == "react"}
+        self.assertEqual(new, {"panel-de-la-tripulacion": 8, "botiquin-de-a-bordo": 1})
+        self.assertEqual({wid: WORKSHOP_SINCE[wid] for wid in new}, dict.fromkeys(new))
+        make_level("react", "componentes", "jsx")
+        levels = {"react/jsx": played()}
+        claim = {"react": {"at": "2026-12-10T12:00:00.000Z", "name": "Ada"}}
+        self.save(levels=levels, exams={"react": passed_exam(passedAt="2026-12-10T10:00:00.000Z")}, certificates=claim)
+        self.assertEqual(self.issue("react").status_code, 201)
+        Certificate.objects.all().delete()
+        with patch.dict(WORKSHOP_SINCE, dict.fromkeys(new, DATED)):
+            self.save(levels=levels, exams={"react": passed_exam(passedAt="2026-12-09T23:59:59.000Z")}, certificates=claim)
+            self.assertEqual(self.issue("react").status_code, 201)
+            Certificate.objects.all().delete()
+            self.save(levels=levels, exams={"react": passed_exam(passedAt="2026-12-10T00:00:00.000Z")}, certificates=claim)
+            res = self.issue("react")
+            self.assertEqual(res.status_code, 409, res.content)
+            self.assertIn("Faltan 2 taller(es) o lab(s).", res.json()["errors"])
+            done = {wid: {"steps": steps, "at": NOW, "doneAt": NOW} for wid, steps in new.items()}
+            self.save(levels=levels, workshops=done, exams={"react": passed_exam(passedAt="2026-12-10T00:00:00.000Z")}, certificates=claim)
+            self.assertEqual(self.issue("react").status_code, 201)
+
     def test_what_is_not_published_yet_is_asked_of_nobody(self):
         """Lo que está solo en dev lleva `None` (lo fecha `loop.py fechar` al promover): no se le pide a nadie, apruebe
         cuando apruebe. Si la promoción llega tarde, el error es no pedirlo, nunca un 409 (#254)."""

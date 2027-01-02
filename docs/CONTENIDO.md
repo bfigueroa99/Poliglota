@@ -361,6 +361,8 @@ forma de una pista»): no se le pide a nadie hasta que `loop.py fechar` le pone 
 `frontend/src/workshops/content.test.ts` corre cada paso de verdad: tiene que
 fallar con su código de partida y pasar con su solución. Los de HTML los corre `frontend/src/workshops/html.test.ts`, en
 jsdom (necesitan un `DOMParser`), que además exige un error típico por prueba (`frontend/src/test/html-errores.ts`).
+Los de React, `frontend/src/workshops/jsx-reader.test.ts`: también exige un error típico por prueba y prueba las otras
+formas correctas del paso (`frontend/src/test/react-errores.ts`), comparando lo que dibujan con `react-dom/server`.
 
 ## La puerta
 
