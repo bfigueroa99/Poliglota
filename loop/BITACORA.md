@@ -5073,3 +5073,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #491
 - Siguiente: VIM (#207): con `e`, una cuenta 0 no es error en `:s` (guarda patrón, búsqueda y `~`, y sigue tras el `|`); un patrón que no compila queda como última búsqueda (`save_re_pat` antes de `vim_regcomp`); `:& 2z` pierde las opciones como en Vim. Después, `:sc|i` como en Vim y `:p\|…`.
+
+## Loop 329 · ISSUE · 2027-01-02
+- Qué: como `do_sub` de Vim, cada `e` de `:s` da vuelta el aviso (`ee` vuelve a avisar, `eee` no), y con él una cuenta 0 (también `00`) no es E939: el rango queda vacío, no cambia nada y lo que sigue al `|` corre, pero el patrón, la última búsqueda, el historial y el `~` se guardan. Como `search_regcomp`, el patrón de un `:s` queda en el historial y como última búsqueda antes de compilarlo: tras uno que no compila, `n` lo vuelve a usar y falla.
+- Por qué: el «Siguiente» del Loop 328 (VIM, #207), sus dos primeras partes. El parte daba ISSUE por #207. Corrida en paralelo (par-1).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7411`.
+  - Lo esperado sale de `loop.py vim` (p. ej. `:s/b/X/e 0|s/a/Y/<CR>` sobre «ab», «ab», «ab» → `"texto": "Yb\nab\nab"`; `:s/z/X/ee|s/a/Y/<CR>` → `"texto": "ab\nab"`; `/b<CR>gg:s/\(/X/<CR>n` → `"cursor": [0, 0]`; `:s/b/Q/<CR>u:s/a/Z~/e 0<CR>:3s/a/~/<CR>` → `"texto": "ab\nab\nZQb"`). Los 23 casos de la prueba coinciden con Vim.
+  - La prueba nueva («:s con `e` y una cuenta 0 no es error…») falla con el `engine.ts` de `dev` (`AssertionError`) y pasa con el cambio. `npx vitest run src/vim/`: pasan 4488.
+  - Baterías al azar contra Vim, 500 casos cada una: coinciden dev 405, 379 y 397 → rama 475, 469 y 477; sus 3 «regresiones» eran aciertos casuales de dev (historial de `/` tras un `:s` dentro de un `:g`).
+  - Puerta: `verificar: VERDE (153 s)`, `PUERTA VERDE · sello guardado`. Sin e2e: el cambio no se ve fuera del motor.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`): sin hallazgos que arreglar; en 2000 casos al azar, 91 arreglados y ninguno peor. Uno que ya estaba en dev: dentro de una misma línea de comandos (`:g/p/s/q/…` o `:s/…|s/…`) Vim reemplaza en el historial el patrón anterior por el nuevo y el motor guarda los dos (`/a<CR>:s/z/X/e|s/q/Y/e<CR>gg/<Up><Up><CR>` sobre «xy», «z», «a», «q»: Vim [2,0], motor [1,0]).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, al primer intento; revisión: subagente (opus) · high
+- Skills: iteracion, test-driven-development; de turno, code-simplification (sirvió poco): mirar el diff no dejó nada que simplificar; saltadas plain-language y motion-foundations (no calzaban).
+- Issues: Refs #207
+- PR: #502
+- Siguiente: VIM (#207): dentro de una misma línea de comandos, un patrón nuevo reemplaza en el historial de búsquedas al anterior de esa línea (¿`last_maptick` de `add_to_history`? comprobarlo); `:& 2z` pierde las opciones como en Vim. Después, `:sc|i` como en Vim y `:p\|…`.
