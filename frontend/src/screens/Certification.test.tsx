@@ -246,8 +246,11 @@ describe('el examen', () => {
     const porClave = new Map(full.worlds.flatMap((w) => w.levels.flatMap((l) => l.exercises.map((ex) => [exerciseKey('c', l.id, ex), ex] as const))));
     const ej = porClave.get(clave ?? '');
     expect(ej, `la clave ${clave} no es de ningún ejercicio de C`).toBeDefined();
-    const { container } = render(<Inline text={ej!.prompt} />);
-    expect(consigna.textContent).toBe(container.textContent);
+    // axe antes de dibujar la consigna de referencia, que queda fuera de los landmarks de la app.
+    expect(await axeViolations()).toEqual([]);
+    const referencia = render(<Inline text={ej!.prompt} />);
+    expect(consigna.textContent).toBe(referencia.container.textContent);
+    referencia.unmount();
     open.unmount();
 
     seedProgress();
