@@ -8,7 +8,7 @@ import { Inline, Markdown } from '../../ui/Markdown';
 import { plural } from '../../ui/plural';
 import { rate } from '../tuberias/rules';
 import type { PuzzleProps } from '../types';
-import { evaluate, modeString, ruleText, run, type World } from './perms';
+import { evaluate, modeString, modeWords, ruleText, run, type World } from './perms';
 import type { PermisosDef } from './puzzles';
 import './permisos.css';
 
@@ -132,23 +132,29 @@ function Puzzle({ puzzle, onSolved }: PuzzleProps<PermisosDef>) {
             <table className="permisos-files" aria-labelledby={`${ids}-files`}>
               <thead>
                 <tr>
-                  <th scope="col">Permisos</th>
-                  <th scope="col">Dueño</th>
-                  <th scope="col">Grupo</th>
                   <th scope="col">Nombre</th>
+                  <th scope="col">Permisos</th>
+                  <th scope="col">Dueño y grupo</th>
                 </tr>
               </thead>
               <tbody>
                 {world.nodes.map((n) => (
                   <tr key={n.path}>
-                    <td>
-                      <code>{modeString(n.mode, n.dir)}</code>
-                    </td>
-                    <td>{n.owner}</td>
-                    <td>{n.group}</td>
                     <th scope="row">
                       <code>{n.dir ? `${n.path}/` : n.path}</code>
                     </th>
+                    <td>
+                      {/* Las letras se ven; el lector de pantalla oye lo que dicen. */}
+                      <code aria-hidden="true">{modeString(n.mode, n.dir)}</code>
+                      <span className="sr-only">{modeWords(n.mode, n.dir)}</span>
+                    </td>
+                    {/* Uno sobre otro: así la tabla cabe en 320 px sin desplazarse. */}
+                    <td>
+                      <span className="sr-only">dueño </span>
+                      <span className="permisos-who">{n.owner}</span>
+                      <span className="sr-only">, grupo </span>
+                      <span className="permisos-who">{n.group}</span>
+                    </td>
                   </tr>
                 ))}
               </tbody>

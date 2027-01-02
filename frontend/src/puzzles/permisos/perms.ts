@@ -45,8 +45,8 @@ export const NEEDS: Readonly<Record<Action, { on: 'self' | 'parent'; perms: read
   // Un script lo lee su intérprete: sin `r` no corre, aunque tenga `x`.
   correr: { on: 'self', perms: ['r', 'x'], dir: false },
   entrar: { on: 'self', perms: ['x'], dir: true },
-  // `ls -l`: los nombres salen de `r`, y lo demás de cada archivo, de `x`.
-  listar: { on: 'self', perms: ['r', 'x'], dir: true },
+  // `ls` a secas: los nombres salen de `r`. (`ls -l` pide además `x`, para mirar cada archivo.)
+  listar: { on: 'self', perms: ['r'], dir: true },
   crear: { on: 'self', perms: ['w', 'x'], dir: true },
   // Borrar es cambiar la carpeta, no el archivo: los permisos del archivo no importan.
   borrar: { on: 'parent', perms: ['w', 'x'], dir: false },
@@ -74,6 +74,19 @@ export const has = (node: Node, who: Who, perm: 'r' | 'w' | 'x'): boolean => (no
 export function modeString(mode: number, dir?: boolean): string {
   const bits = (['u', 'g', 'o'] as const).map((who) => (['r', 'w', 'x'] as const).map((p) => ((mode & (BIT[p] << SHIFT[who])) !== 0 ? p : '-')).join('')).join('');
   return dir === undefined ? bits : `${dir ? 'd' : '-'}${bits}`;
+}
+
+/**
+ * Lo mismo que `drwxr-x---`, en palabras, para un lector de pantalla: «carpeta; dueño lee, escribe, entra; grupo
+ * lee, entra; resto nada».
+ */
+export function modeWords(mode: number, dir: boolean): string {
+  const verbs = dir ? ['lee', 'escribe', 'entra'] : ['lee', 'escribe', 'ejecuta'];
+  const part = (name: string, who: Who) => {
+    const can = (['r', 'w', 'x'] as const).map((p, i) => ((mode & (BIT[p] << SHIFT[who])) !== 0 ? verbs[i] : null)).filter(Boolean);
+    return `${name} ${can.length ? can.join(', ') : 'nada'}`;
+  };
+  return [dir ? 'carpeta' : 'archivo', part('dueño', 'u'), part('grupo', 'g'), part('resto', 'o')].join('; ');
 }
 
 export interface Verdict {
@@ -174,13 +187,17 @@ export function parseMode(text: string): { op: ModeOp } | { error: string } {
   for (const clause of clauses) {
     const m = /^([ugoa]*)((?:[-+=][^-+=]*)+)$/.exec(clause);
     if (!m) return { error: `No entiendo \`${text}\`: se escribe como \`640\` o como \`u+x\`, \`g-w\`, \`o=\`.` };
+    const special = /[st]/.exec(m[2]);
+    if (special) {
+      const what = special[0] === 's' ? 'setuid y setgid no entran' : 'el sticky bit no entra';
+      return { error: `\`${m[2]}\` pide \`${special[0]}\`: ${what} en este puzzle; solo \`r\`, \`w\` y \`x\`.` };
+    }
     if (m[1] === '') {
       return { error: `Di a quién: \`u\`, \`g\`, \`o\` o \`a\` antes del \`${m[2][0]}\`. Sin eso, \`chmod\` mira el umask, que este puzzle no tiene.` };
     }
     const who = new Set((m[1].includes('a') ? 'ugo' : m[1]).split('') as Who[]);
     const mask = [...who].reduce((acc, w) => acc | (7 << SHIFT[w]), 0);
     for (const [, sign, letters] of m[2].matchAll(/([-+=])([^-+=]*)/g)) {
-      if (/[st]/.test(letters)) return { error: `\`${sign}${letters}\` pide \`${letters.includes('s') ? 's' : 't'}\`: ${SPECIAL}` };
       if (/X/.test(letters)) return { error: '`X` (mayúscula) no entra en este puzzle: usa `x`.' };
       if (/[ugo]/.test(letters)) return { error: `\`${sign}${letters}\` copia los permisos de otro; aquí se escriben las letras: \`r\`, \`w\` y \`x\`.` };
       if (!/^[rwx]*$/.test(letters)) return { error: `\`${letters}\` no son permisos: solo \`r\`, \`w\` y \`x\`.` };

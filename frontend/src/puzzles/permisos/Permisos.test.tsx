@@ -27,7 +27,16 @@ const files = () =>
   within(screen.getByRole('table', { name: 'Archivos' }))
     .getAllByRole('row')
     .slice(1)
-    .map((r) => within(r).getAllByRole('cell').map((c) => c.textContent).concat(within(r).getByRole('rowheader').textContent ?? ''));
+    .map((r) => {
+      const [mode, who] = within(r).getAllByRole('cell');
+      return [within(r).getByRole('rowheader').textContent, mode.querySelector('code')?.textContent, ...[...who.querySelectorAll('.permisos-who')].map((s) => s.textContent)];
+    });
+/** Lo que oye un lector de pantalla en la columna Permisos. */
+const heard = () =>
+  within(screen.getByRole('table', { name: 'Archivos' }))
+    .getAllByRole('row')
+    .slice(1)
+    .map((r) => within(r).getAllByRole('cell')[0].querySelector('.sr-only')?.textContent);
 const rules = () => within(screen.getByRole('region', { name: /^Reglas/ })).getAllByRole('listitem');
 const status = () => screen.getByRole('status');
 
@@ -36,21 +45,22 @@ describe('Permisos', () => {
     const { onSolved, type, input, user } = setup('solo-ops');
     const people = within(screen.getByRole('region', { name: 'Quién es quién' })).getAllByRole('listitem');
     expect(people.map((li) => li.textContent)).toEqual(['ana grupo ana', 'dani grupos dani, ops', 'eva grupos eva, ops', 'bruno grupo bruno']);
-    expect(files()).toEqual([['-rwxr-xr-x', 'ana', 'ana', 'deploy.sh']]);
-    expect(screen.getByRole('heading', { level: 3, name: 'Reglas · se cumplen 3 de 5' })).toBeInTheDocument();
+    expect(files()).toEqual([['deploy.sh', '-rwxr-xr-x', 'ana', 'ana']]);
+    expect(heard()).toEqual(['archivo; dueño lee, escribe, ejecuta; grupo lee, ejecuta; resto lee, ejecuta']);
+    expect(screen.getByRole('heading', { level: 3, name: 'Reglas · se cumplen 7 de 9' })).toBeInTheDocument();
     // Lo que se cumple o no se dice con palabras, no solo con la marca.
     expect(rules()[0]).toHaveTextContent('✓ Se cumple');
     expect(rules()[0]).toHaveTextContent('dani corre deploy.sh');
     expect(rules()[0]).toHaveTextContent('dani es del resto (ni dueño ni del grupo ana) de deploy.sh, con r-x.');
-    expect(rules()[3]).toHaveTextContent('✗ Falta');
-    expect(rules()[3]).toHaveTextContent('ana no corre deploy.sh');
-    expect(rules()[3]).toHaveTextContent('ana es el dueño de deploy.sh, con rwx.');
+    expect(rules()[4]).toHaveTextContent('✗ Falta');
+    expect(rules()[4]).toHaveTextContent('ana no corre deploy.sh');
+    expect(rules()[4]).toHaveTextContent('ana es el dueño de deploy.sh, con rwx.');
     expect(screen.getByText('Se puede con 2 comandos.')).toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
 
     await type('chgrp ops deploy.sh');
-    expect(files()).toEqual([['-rwxr-xr-x', 'ana', 'ops', 'deploy.sh']]);
-    expect(status()).toHaveTextContent('deploy.sh queda -rwxr-xr-x ana ops. Se cumplen 3 de 5 reglas.');
+    expect(files()).toEqual([['deploy.sh', '-rwxr-xr-x', 'ana', 'ops']]);
+    expect(status()).toHaveTextContent('deploy.sh queda -rwxr-xr-x ana ops. Se cumplen 7 de 9 reglas.');
     expect(onSolved).not.toHaveBeenCalled();
     await type('chmod 650 deploy.sh');
     expect(onSolved).toHaveBeenCalledExactlyOnceWith({ stars: 3, detail: 'En el par: 2 comandos' });
@@ -69,7 +79,7 @@ describe('Permisos', () => {
   it('un comando mal escrito lo dice y no cuenta; uno que no cambia nada tampoco; u+s se rechaza con su motivo', async () => {
     const { type, input, onSolved } = setup('el-script-no-corre');
     await type('chmod u+s copia.sh');
-    expect(status()).toHaveTextContent('chmod: +s pide s: setuid, setgid y el sticky bit no entran en este puzzle: solo r, w y x.');
+    expect(status()).toHaveTextContent('chmod: +s pide s: setuid y setgid no entran en este puzzle; solo r, w y x.');
     // La línea mala se queda para corregirla.
     expect(input).toHaveValue('chmod u+s copia.sh');
     await userEvent.clear(input);
@@ -88,20 +98,21 @@ describe('Permisos', () => {
   it('↑ trae lo anterior, Deshacer quita el último y Volver al comienzo deja todo como al principio', async () => {
     const { type, input, user } = setup('la-carpeta-cerrada');
     await type('chmod 755 privado');
-    expect(files()[0]).toEqual(['drwxr-xr-x', 'ana', 'equipo', 'privado/']);
-    expect(rules()[2]).toHaveTextContent('✗ Falta');
+    expect(files()[0]).toEqual(['privado/', 'drwxr-xr-x', 'ana', 'equipo']);
+    expect(heard()[0]).toBe('carpeta; dueño lee, escribe, entra; grupo lee, entra; resto lee, entra');
+    expect(rules()[6]).toHaveTextContent('✗ Falta');
     expect(screen.getByText('Llevas 1 comando; se puede con 1.')).toBeInTheDocument();
     await user.click(input);
     await user.keyboard('{ArrowUp}');
     expect(input).toHaveValue('chmod 755 privado');
     await user.clear(input);
     await user.click(screen.getByRole('button', { name: 'Deshacer' }));
-    expect(files()[0]).toEqual(['drwx------', 'ana', 'equipo', 'privado/']);
+    expect(files()[0]).toEqual(['privado/', 'drwx------', 'ana', 'equipo']);
     expect(status()).toHaveTextContent('Volviste a como estaba antes del último comando.');
     expect(input).toHaveFocus();
     await type('chown carla privado');
     await user.click(screen.getByRole('button', { name: 'Volver al comienzo' }));
-    expect(files()[0]).toEqual(['drwx------', 'ana', 'equipo', 'privado/']);
+    expect(files()[0]).toEqual(['privado/', 'drwx------', 'ana', 'equipo']);
     expect(screen.queryByRole('list', { name: 'Lo que ya escribiste' })).not.toBeInTheDocument();
     expect(screen.getByText('Se puede con 1 comando.')).toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
@@ -113,7 +124,7 @@ describe('Permisos', () => {
     expect(hint.closest('details')).not.toHaveAttribute('open');
     await user.click(hint);
     expect(hint.closest('details')).toHaveAttribute('open');
-    expect(rules()[0]).toHaveTextContent('gabi no pasa por proyectos/: es del resto (ni dueño ni del grupo ana), con ---, sin x.');
-    expect(rules()[4]).toHaveTextContent('bruno no ve qué hay en proyectos/');
+    expect(rules()[2]).toHaveTextContent('gabi no pasa por proyectos/: es del resto (ni dueño ni del grupo ana), con ---, sin x.');
+    expect(rules()[8]).toHaveTextContent('bruno no ve qué hay en proyectos/');
   });
 });

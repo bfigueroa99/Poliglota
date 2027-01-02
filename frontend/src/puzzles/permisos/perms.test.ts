@@ -1,7 +1,7 @@
 // El motor de Permisos contra Linux. Cada caso esperado salió de correr lo mismo con usuarios y archivos de verdad
 // (Linux 6.18, GNU coreutils 9.4, con `runuser` para cada usuario): leer con `cat`, escribir con `: >>`, correr con
-// `./script`, entrar con `cd`, listar con `ls -l`, crear con `touch` y borrar con `rm -f`. En el Loop 343 se compararon
-// así 9638 casos al azar de los ocho puzzles y 1500 modos de `chmod`, sin ninguna diferencia.
+// `./script`, entrar con `cd`, ver qué hay con `ls`, crear con `touch` y borrar con `rm -f`. En el Loop 343 se compararon
+// así 10492 casos al azar de los ocho puzzles y 1500 modos de `chmod`, sin ninguna diferencia.
 
 import { describe, expect, it } from 'vitest';
 import { check, evaluate, modeString, parseMode, run, type World } from './perms';
@@ -36,7 +36,7 @@ describe('quién puede qué', () => {
     expect(check(w, 'bruno', 'correr', 's.sh').why).toContain('le falta `r`');
   });
 
-  it('una carpeta: `x` para pasar y entrar, `r` y `x` para listar, `w` y `x` para crear', () => {
+  it('una carpeta: `x` para pasar y entrar, `r` para ver qué hay con `ls`, `w` y `x` para crear', () => {
     const w = world('drwx--x--- ana equipo d', '-rw-r--r-- ana equipo d/f.txt');
     expect(can(w, 'bruno', 'entrar', 'd')).toBe(true);
     expect(can(w, 'bruno', 'leer', 'd/f.txt')).toBe(true); // pasa con `x` sin ver la lista
@@ -45,8 +45,8 @@ describe('quién puede qué', () => {
     expect(can(w, 'carla', 'leer', 'd/f.txt')).toBe(false);
     expect(check(w, 'carla', 'leer', 'd/f.txt').why).toBe('`carla` no pasa por `d/`: es del resto (ni dueño ni del grupo `equipo`), con `---`, sin `x`.');
     const r = world('drwxr----- ana equipo d', '-rw-r--r-- ana equipo d/f.txt');
-    // Con `r` y sin `x`, `ls -l` no puede mirar lo de adentro, ni `cd` entrar.
-    expect(can(r, 'bruno', 'listar', 'd')).toBe(false);
+    // Con `r` y sin `x`, `ls` muestra los nombres, pero `cd` no entra ni se llega a lo de adentro.
+    expect(can(r, 'bruno', 'listar', 'd')).toBe(true);
     expect(can(r, 'bruno', 'entrar', 'd')).toBe(false);
     expect(can(r, 'bruno', 'leer', 'd/f.txt')).toBe(false);
   });
@@ -102,8 +102,10 @@ describe('chmod', () => {
       expect(out.world).toBe(w);
       return out.text;
     };
-    expect(error('chmod u+s a.txt')).toBe('chmod: `+s` pide `s`: setuid, setgid y el sticky bit no entran en este puzzle: solo `r`, `w` y `x`.');
-    expect(error('chmod o+t a.txt')).toContain('sticky');
+    expect(error('chmod u+s a.txt')).toBe('chmod: `+s` pide `s`: setuid y setgid no entran en este puzzle; solo `r`, `w` y `x`.');
+    expect(error('chmod o+t a.txt')).toBe('chmod: `+t` pide `t`: el sticky bit no entra en este puzzle; solo `r`, `w` y `x`.');
+    // Sin a quién, el sticky bit también dice lo suyo, no lo del umask.
+    expect(error('chmod +t a.txt')).toBe('chmod: `+t` pide `t`: el sticky bit no entra en este puzzle; solo `r`, `w` y `x`.');
     expect(error('chmod 4755 a.txt')).toContain('cuarta cifra');
     expect(error('chmod 0888 a.txt')).toContain('no es octal');
     expect(error('chmod +x a.txt')).toContain('umask');

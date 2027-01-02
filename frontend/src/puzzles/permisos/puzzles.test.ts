@@ -148,6 +148,31 @@ describe('los puzzles de Permisos', () => {
     expect(solves('carpeta-compartida', ['chgrp equipo compartido', 'chmod 777 compartido', 'chmod g-w compartido/plan.txt'])).toBe(false);
   });
 
+  it('las trampas no resuelven: cumplir lo pedido dejando escribir, crear o borrar a quien no debe', () => {
+    // Cada una cumplía las reglas de la primera versión con el par de comandos (revisión del Loop 343).
+    const traps: Record<string, string[][]> = {
+      'solo-el-equipo': [['chmod 642 informe.txt'], ['chmod 240 informe.txt']],
+      'el-script-no-corre': [['chmod 746 copia.sh'], ['chmod 144 copia.sh']],
+      'la-carpeta-cerrada': [['chmod 070 privado'], ['chown bruno privado'], ['chmod 714 privado']],
+      'el-dueno-primero': [['chmod 242 bitacora.log']],
+      'solo-ops': [
+        ['chgrp ops deploy.sh', 'chmod 672 deploy.sh'],
+        ['chgrp ops deploy.sh', 'chmod 256 deploy.sh'],
+        ['chgrp ops deploy.sh', 'chmod 270 deploy.sh'],
+      ],
+      'el-sitio-de-luis': [['chown -R luis:ventas sitio', 'chmod -R g+w sitio']],
+      'carpeta-compartida': [['chgrp equipo compartido', 'chmod 774 compartido', 'chmod 644 compartido/plan.txt']],
+      'el-camino-entero': [
+        ['chmod o+wx proyectos', 'chown gabi proyectos/web/index.html'],
+        ['chmod 700 proyectos', 'chown gabi proyectos/web/index.html'],
+      ],
+    };
+    for (const p of PERMISOS) {
+      for (const lines of traps[p.id] ?? []) expect(solved(play(lines, p.world), p.rules), `${p.id}: ${lines.join('; ')}`).toBe(false);
+    }
+    expect(Object.keys(traps).sort()).toEqual(PERMISOS.map((p) => p.id).sort());
+  });
+
   it('la lección de la carpeta compartida no miente: carla no escribe el plan, pero sí lo borra', () => {
     const p = PERMISOS.find((x) => x.id === 'carpeta-compartida')!;
     const end = play(p.solution, p.world);

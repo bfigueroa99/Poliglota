@@ -15,7 +15,7 @@ export const permisos: PuzzleKind<PermisosDef> = {
     'Cada archivo tiene un **dueño**, un **grupo** y nueve letras, como en `ls -l`: tres para el dueño, tres para el grupo y tres para el resto. `r` es leer, `w` escribir y `x` ejecutar.',
     '',
     '- Linux mira en orden: si eres el dueño, valen las letras del dueño; si no, si eres del grupo, las del grupo; si no, las del resto. No se suman.',
-    '- Para llegar a un archivo hay que pasar por cada carpeta de arriba, y pasar pide `x`. Ver la lista de una carpeta pide `r` y `x`; crear o borrar algo en ella, `w` y `x`.',
+    '- Para llegar a un archivo hay que pasar por cada carpeta de arriba, y pasar pide `x`. Ver qué hay en una carpeta con `ls` pide `r`; crear o borrar algo en ella, `w` y `x`.',
     '- Un script se corre con `r` y `x`: su intérprete tiene que leerlo.',
     '- `chmod 640 archivo` pone las letras en números (`r` 4, `w` 2, `x` 1); `chmod g+w`, `o-r` o `u=rwx` cambia solo las de `u` (dueño), `g` (grupo), `o` (resto) o `a` (todos).',
     '- `chown luis archivo` cambia el dueño, `chown luis:ventas archivo` el dueño y el grupo, y `chgrp ventas archivo` solo el grupo. `-R` llega a todo lo que hay dentro de una carpeta.',

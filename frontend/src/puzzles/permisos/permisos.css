@@ -37,7 +37,6 @@
 }
 
 .permisos-table-wrap {
-  overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -51,9 +50,22 @@
 
 .permisos-files th,
 .permisos-files td {
-  padding: 6px 10px;
+  padding: 6px 5px;
   text-align: left;
+  vertical-align: top;
+}
+
+/* La tabla cabe sin desplazarse: las letras no se parten, la ruta sí. */
+.permisos-files td:nth-child(2) {
   white-space: nowrap;
+}
+
+.permisos-files tbody th {
+  overflow-wrap: anywhere;
+}
+
+.permisos-who {
+  display: block;
 }
 
 .permisos-files thead th {

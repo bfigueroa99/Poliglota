@@ -18,7 +18,7 @@ export type Modo = 'light' | 'dark';
 /** La clave del modo en localStorage (src/themes/index.ts). */
 const CLAVE_MODO = 'poliglota:modo:v1';
 /** La clave del diseño en localStorage (src/themes/index.ts). */
-const CLAVE_DISENO = 'poliglota:diseno:v1';
+export const CLAVE_DISENO = 'poliglota:diseno:v1';
 
 /** El reloj de la página se fija en este día: así lo sembrado es de hoy (la racha, las misiones, el calendario). */
 const HOY = '2026-12-01';
