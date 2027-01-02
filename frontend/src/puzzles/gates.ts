@@ -171,6 +171,16 @@ export const PUZZLE_GATES: Readonly<Record<PuzzleKindId, Readonly<Record<string,
     'sumador-completo': ['arquitectura/circuitos-combinacionales'],
     'sumador-de-2-bits': ['arquitectura/jefe-logica'],
   },
+  permisos: {
+    'solo-el-equipo': ['linux/permisos'],
+    'el-script-no-corre': ['linux/permisos'],
+    'la-carpeta-cerrada': ['linux/permisos'],
+    'el-dueno-primero': ['linux/permisos'],
+    'solo-ops': ['linux/permisos'],
+    'el-sitio-de-luis': ['linux/jefe-el-sistema'],
+    'carpeta-compartida': ['linux/jefe-el-sistema'],
+    'el-camino-entero': ['linux/jefe-el-sistema'],
+  },
 };
 
 /**

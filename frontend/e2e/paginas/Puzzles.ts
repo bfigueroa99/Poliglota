@@ -119,6 +119,11 @@ export class Puzzles {
     }
   }
 
+  /** Permisos: los comandos, uno por uno, en una terminal como la de las Ramas. */
+  async permisos(comandos: readonly string[]): Promise<void> {
+    await this.ramas(comandos);
+  }
+
   /** Una Transmisión: las respuestas de cada parte escritas a mano, como las traería alguien de su computador. */
   async transmision(respuestas: readonly string[]): Promise<void> {
     for (const [i, r] of respuestas.entries()) {

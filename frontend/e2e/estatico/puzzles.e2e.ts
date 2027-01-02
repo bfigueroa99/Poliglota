@@ -12,6 +12,7 @@ import { GHOST_PUZZLES } from '../../src/puzzles/fantasma/puzzles';
 import { INVERNADERO } from '../../src/puzzles/invernadero/puzzles';
 import { LABERINTOS } from '../../src/puzzles/laberinto/data';
 import { CASES } from '../../src/puzzles/misterio/cases';
+import { PERMISOS } from '../../src/puzzles/permisos/puzzles';
 import { PUZZLES as RAMAS } from '../../src/puzzles/ramas/puzzles';
 import { REGEX_PUZZLES } from '../../src/puzzles/regex/puzzles';
 import { TRANSMISIONES } from '../../src/puzzles/transmisiones/days';
@@ -47,6 +48,7 @@ const PRIMEROS = [
   { tipo: 'Misterio SQL', clave: `misterio/${CASES[0].id}`, titulo: CASES[0].title, xp: puzzleValue(CASES[0].difficulty, 3), resolver: (s: Puzzles) => s.misterio(CASES[0]) },
   { tipo: 'Autómatas', clave: `automatas/${AUTOMATAS[0].id}`, titulo: AUTOMATAS[0].title, xp: puzzleValue(AUTOMATAS[0].difficulty, 3), resolver: (s: Puzzles) => s.automata(AUTOMATAS[0].solution) },
   { tipo: 'Compuertas', clave: `compuertas/${COMPUERTAS[0].id}`, titulo: COMPUERTAS[0].title, xp: puzzleValue(COMPUERTAS[0].difficulty, 3), resolver: (s: Puzzles) => s.circuito(COMPUERTAS[0], COMPUERTAS[0].solution) },
+  { tipo: 'Permisos', clave: `permisos/${PERMISOS[0].id}`, titulo: PERMISOS[0].title, xp: puzzleValue(PERMISOS[0].difficulty, 3), resolver: (s: Puzzles) => s.permisos(PERMISOS[0].solution) },
   { tipo: 'Carrera contra el fantasma', clave: `fantasma/${GHOST_PUZZLES[0].id}`, titulo: GHOST_PUZZLES[0].title, xp: puzzleValue(GHOST_PUZZLES[0].difficulty, 3), resolver: (s: Puzzles) => s.carrera(GHOST_PUZZLES[0]) },
 ];
 
@@ -77,7 +79,7 @@ test('el primer puzzle de cada tipo se resuelve con el teclado de verdad y guard
   const misiones = progreso?.quests?.done.length ?? 0;
   expect(progreso?.xp).toBe(PRIMEROS.reduce((n, p) => n + p.xp, 0) + misiones * QUEST_XP);
   expect(Object.keys(progreso?.achievements ?? {})).toEqual(expect.arrayContaining(['primer-puzzle', 'todo-terreno']));
-  await expect(page.getByText(/de 110 puzzles resueltos/)).toContainText('12 de 110 puzzles resueltos');
+  await expect(page.getByText(/de 118 puzzles resueltos/)).toContainText('13 de 118 puzzles resueltos');
 });
 
 for (const ancho of [360, 390]) {
