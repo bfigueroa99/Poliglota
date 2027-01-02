@@ -4,7 +4,7 @@
 // nadie la pidiera, y el jugador ve «ab» o «77». Esta prueba pasa por el mismo componente cada texto que la app dibuja
 // con `Inline` o con `Markdown`:
 // - las semillas de las pistas;
-// - los 14 tipos de puzzle: cómo se juega, enunciados, pistas, lo que se explica al resolver, las tablas de órdenes,
+// - los 15 tipos de puzzle: cómo se juega, enunciados, pistas, lo que se explica al resolver, las tablas de órdenes,
 //   los comentarios del banco, lo que contesta la terminal de las Ramas a cada comando de la solución y lo que explica
 //   cada comando de las Tuberías;
 // - los talleres y labs: la intro, los pasos y sus pruebas;
@@ -37,6 +37,7 @@ import { PERMISOS, play as playPermisos } from '../puzzles/permisos/puzzles';
 import { play, PUZZLES as RAMAS } from '../puzzles/ramas/puzzles';
 import { ELSEWHERE, run } from '../puzzles/ramas/repo';
 import { REGEX_PUZZLES } from '../puzzles/regex/puzzles';
+import { SELECTORES } from '../puzzles/selectores/puzzles';
 import { TRANSMISIONES } from '../puzzles/transmisiones/days';
 import { explain, explainCat } from '../puzzles/tuberias/explain';
 import { PUZZLES as TUBERIAS } from '../puzzles/tuberias/puzzles';
@@ -258,13 +259,21 @@ function puzzleTexts(kind: PuzzleKindId): Texts {
         }
       }
       break;
+    case 'selectores':
+      for (const p of SELECTORES) {
+        add(`${p.id}/statement`, p.statement);
+        // Como lo dibuja la pantalla: con «No debe tomar» delante.
+        add(`${p.id}/avoid`, `**No debe tomar:** ${p.avoid}`);
+        add(`${p.id}/explain`, p.explain);
+      }
+      break;
   }
   return out;
 }
 
 describe('el mini-markdown no se come el código de los puzzles, los talleres ni el código del día', () => {
-  it('recorre los 14 tipos de puzzle y no deja ninguno vacío (salvo el fantasma, que solo trae cómo se juega)', () => {
-    expect(PUZZLE_KINDS).toHaveLength(14);
+  it('recorre los 15 tipos de puzzle y no deja ninguno vacío (salvo el fantasma, que solo trae cómo se juega)', () => {
+    expect(PUZZLE_KINDS).toHaveLength(15);
     for (const kind of PUZZLE_KINDS) if (kind.id !== 'fantasma') expect(puzzleTexts(kind.id).length, kind.id).toBeGreaterThan(0);
   });
 
