@@ -1785,6 +1785,942 @@
           ]
         }
       ]
+    },
+    {
+      "id": "interfaces-sealed-y-object",
+      "title": "Interfaces, sealed class y object",
+      "description": "interface con funciones por defecto, jerarquías sealed con un when que no necesita else, y object y companion object en lugar de static.",
+      "levels": [
+        {
+          "id": "interfaces",
+          "title": "interface",
+          "lesson": "### Un contrato con código por defecto\n\n```kotlin\ninterface Figura {\n    val nombre: String\n    fun area(): Double\n    fun describir() = \"$nombre: ${area()}\"\n}\nclass Cuadrado(val lado: Double) : Figura {\n    override val nombre = \"cuadrado\"\n    override fun area() = lado * lado\n}\nval f: Figura = Cuadrado(3.0)\nprintln(f.describir())   // cuadrado: 9.0\n```\n\nUna `interface` declara lo que una clase tiene que tener. Lo que no trae cuerpo (`nombre`, `area`) lo implementa cada clase; lo que sí lo trae (`describir`) viene hecho, y una clase puede reemplazarlo. Una variable de tipo `Figura` guarda cualquier clase que la implemente, y cada llamada usa la versión de esa clase.\n\n### Las reglas\n\n- Se implementa con `:` después del constructor, sin `implements`. Varias van separadas por comas: `class Pato : Nadador, Volador`.\n- Cada miembro que implementa o reemplaza lleva `override`. Una función con otro nombre u otros parámetros no reemplaza nada: es una más, y la interfaz sigue llamando a la suya.\n- La interfaz no guarda estado: sus propiedades no llevan valor inicial con `=`. Sí pueden traer uno por defecto con `get()`: `val lados: Int get() = 4`.\n- No tiene constructor: `Figura()` no crea nada.",
+          "demo": {
+            "kind": "code",
+            "code": "interface Figura {\n    val nombre: String\n    fun area(): Double\n    fun describir() = \"$nombre: ${area()}\"\n}\nclass Cuadrado(val lado: Double) : Figura {\n    override val nombre = \"cuadrado\"\n    override fun area() = lado * lado\n}\nval f: Figura = Cuadrado(3.0)\nprintln(f.describir())",
+            "steps": [
+              {
+                "line": 10,
+                "hi": "Cuadrado(3.0)",
+                "say": "`f` es de tipo `Figura` y guarda un `Cuadrado` de lado 3.0."
+              },
+              {
+                "line": 11,
+                "hi": "f.describir()",
+                "say": "`Cuadrado` no escribió `describir`: se usa la de la interfaz."
+              },
+              {
+                "line": 4,
+                "hi": "$nombre",
+                "say": "`nombre` es el del `Cuadrado`: `\"cuadrado\"`."
+              },
+              {
+                "line": 4,
+                "hi": "area()",
+                "say": "`area()` también es la del `Cuadrado`: 3.0 * 3.0."
+              },
+              {
+                "line": 11,
+                "out": "cuadrado: 9.0",
+                "say": "El texto sale de la interfaz, y los datos, de la clase."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`Perro` reemplaza `sonido` con `override` y da `guau`. `Pez` no lo reemplaza: usa el de la interfaz, que tiene cuerpo y da `...`.",
+              "code": "interface Animal {\n    fun sonido() = \"...\"\n}\nclass Perro : Animal {\n    override fun sonido() = \"guau\"\n}\nclass Pez : Animal\nprintln(Perro().sonido() + \" \" + Pez().sonido())",
+              "options": [
+                "guau ...",
+                "guau",
+                "No compila: Pez no implementa sonido",
+                "... ..."
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`Pez` también tiene `sonido`: el de la interfaz, que devuelve `...`.",
+                "2": "`sonido` trae cuerpo en la interfaz: `Pez` no tiene que escribirlo.",
+                "3": "`Perro` reemplazó `sonido` con `override`: su versión manda."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué no compila?",
+              "explain": "Una interfaz no guarda estado: `unidad` no puede llevar un valor inicial con `=`. Para dar un valor por defecto se escribe `val unidad: String get() = \"°C\"`, o se deja sin valor y cada clase lo pone con `override`.",
+              "code": "interface Sensor {\n    val unidad: String = \"°C\"\n    fun leer(): Double\n}",
+              "options": [
+                "Una interfaz no guarda valores iniciales",
+                "Falta override antes de val",
+                "Un val de interfaz tiene que ser var",
+                "A la interfaz le falta una clase que la implemente"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`override` va en la clase que implementa, no en la interfaz que declara.",
+                "2": "Con `var` tampoco: el problema es el `=`, no si se puede cambiar.",
+                "3": "Una interfaz compila aunque nadie la implemente todavía."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`t` es de tipo `Tarifa`, pero guarda un `Taxi`. `viaje` viene de la interfaz y llama a `precio`, que es la de `Taxi`: 500 + 300 * 2 = 1100.",
+              "code": "interface Tarifa {\n    fun precio(km: Int): Int\n    fun viaje(km: Int) = \"Total: ${precio(km)}\"\n}\nclass Taxi : Tarifa {\n    override fun precio(km: Int) = 500 + 300 * km\n}\nval t: Tarifa = Taxi()\nprintln(t.viaje(2))",
+              "answers": [
+                "Total: 1100"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`mostrar` viene de la interfaz, pero la `texto()` que llama es la de `Alerta`, que la reemplazó: queda `[ALERTA]`. La versión de la interfaz solo se usaría en una clase que no la reemplace.",
+              "code": "interface Aviso {\n    fun texto() = \"aviso\"\n    fun mostrar() = \"[\" + texto() + \"]\"\n}\nclass Alerta : Aviso {\n    override fun texto() = \"ALERTA\"\n}\nprintln(Alerta().mostrar())",
+              "options": [
+                "[ALERTA]",
+                "[aviso]",
+                "ALERTA",
+                "No compila: falta reemplazar mostrar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Dentro de `mostrar`, `texto()` es la del objeto que llama, y `Alerta` la reemplazó.",
+                "2": "`mostrar` agrega los corchetes: se imprime lo que devuelve, no solo `texto()`.",
+                "3": "`mostrar` trae cuerpo en la interfaz: `Alerta` no tiene que escribirla."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la primera línea de la clase para que `Perro` implemente `Animal`.",
+              "explain": "En Kotlin no hay `implements`: la interfaz va después de `:`. Como `Animal` no tiene constructor, no lleva paréntesis.",
+              "code": "interface Animal {\n    fun sonido(): String\n}\n___ {\n    override fun sonido() = \"guau\"\n}",
+              "answers": [
+                "class Perro : Animal",
+                "class Perro() : Animal"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`area` implementa la de `Figura`, así que tiene que llevar `override`: sin él, es un error de compilación: taparía a la de la interfaz sin decirlo.",
+              "code": [
+                "interface Figura {",
+                "    fun area(): Double",
+                "}",
+                "class Circulo(val r: Double) : Figura {",
+                "    fun area() = 3.14 * r * r",
+                "}",
+                "fun main() {",
+                "    println(Circulo(1.0).area())",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "3": "`Circulo` implementa `Figura` con `:`, sin paréntesis: compila.",
+                "7": "Llamar a `area` sobre un `Circulo` compila."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`Rana` implementa las dos interfaces, separadas por comas, y toma la función con cuerpo de cada una: `nada` y `salta`.",
+              "code": "interface Nadador {\n    fun nadar() = \"nada\"\n}\ninterface Saltador {\n    fun saltar() = \"salta\"\n}\nclass Rana : Nadador, Saltador\nval r = Rana()\nprintln(r.nadar() + \" y \" + r.saltar())",
+              "answers": [
+                "nada y salta"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Con `interface Figura { fun area(): Double; fun describir() = \"área ${area()}\" }` y una clase `Rect(a, b)` que la implementa, ordena `main` para que imprima `6.0` y después `área 6.0`.",
+              "explain": "Primero se crea el rectángulo, guardado como `Figura`. Después se imprime su área y, al final, lo que arma `describir`, que viene de la interfaz.",
+              "lines": [
+                "fun main() {",
+                "    val r: Figura = Rect(2.0, 3.0)",
+                "    println(r.area())",
+                "    println(r.describir())",
+                "}"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "Una interfaz no tiene constructor: `Moneda()` no crea nada. Lo que se crea es una clase que la implementa, como `Peso()`.",
+              "code": [
+                "interface Moneda {",
+                "    val simbolo: String",
+                "    fun mostrar(monto: Int) = \"$simbolo$monto\"",
+                "}",
+                "class Peso : Moneda {",
+                "    override val simbolo = \"$\"",
+                "}",
+                "fun main() {",
+                "    val m = Moneda()",
+                "    println(Peso().mostrar(500))",
+                "}"
+              ],
+              "answer": 8,
+              "lineFeedback": {
+                "2": "Una función con cuerpo en la interfaz compila: lee `simbolo`, que cada clase pone.",
+                "5": "Un `$` solo, sin un nombre detrás, se escribe tal cual en el texto: compila."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `círculo`, pero no compila. Arregla la línea sin tocar la interfaz: `Circulo` tiene que seguir implementándola.",
+              "explain": "`nombre` implementa la propiedad de `Figura`, así que lleva `override`, igual que una función. Sin él, el compilador avisa que tapa a la de la interfaz.",
+              "hint": "¿Qué lleva todo miembro que implementa uno de la interfaz?",
+              "code": [
+                "interface Figura {",
+                "    val nombre: String",
+                "}",
+                "class Circulo : Figura {",
+                "    val nombre = \"círculo\"",
+                "}",
+                "fun main() {",
+                "    println(Circulo().nombre)",
+                "}"
+              ],
+              "answer": 4,
+              "answers": [
+                "override val nombre = \"círculo\"",
+                "override val nombre: String = \"círculo\"",
+                "override val nombre get() = \"círculo\"",
+                "override val nombre: String get() = \"círculo\""
+              ],
+              "lineFeedback": {
+                "1": "La interfaz declara `nombre` sin valor, como tiene que ser.",
+                "7": "Se lee la propiedad del `Circulo`: compila si la clase está bien."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`ruedas` trae un valor por defecto con `get()`: `Auto` no la reemplaza y tiene 4. `Moto` la reemplaza con `override` y tiene 2. `info` usa la de cada clase.",
+              "code": "interface Vehiculo {\n    val ruedas: Int get() = 4\n    fun info() = \"$ruedas ruedas\"\n}\nclass Auto : Vehiculo\nclass Moto : Vehiculo {\n    override val ruedas = 2\n}\nprintln(Auto().info() + \", \" + Moto().info())",
+              "options": [
+                "4 ruedas, 2 ruedas",
+                "4 ruedas, 4 ruedas",
+                "No compila: la interfaz tiene un valor",
+                "2 ruedas, 2 ruedas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`Moto` reemplazó `ruedas`: `info` lee la suya, que es 2.",
+                "2": "Un valor con `get()` sí se permite: lo que no compila es uno inicial con `=`.",
+                "3": "`Auto` no reemplazó `ruedas`: usa el 4 de la interfaz."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "Peuco teclea `7412` en la esclusa. La interfaz trae la clave de fábrica, `0000`, y `Nave` tiene que cambiarla. ¿Qué va en el hueco para que se abra la puerta interior?",
+              "explain": "Solo `override fun clave()` reemplaza la función de la interfaz, y `abrir` llama a `clave()`. Una función con otro nombre, o con un parámetro, es una más: `abrir` sigue llamando a la de la interfaz, que da `0000`.",
+              "scene": "esclusa",
+              "code": "interface Esclusa {\n    fun clave() = \"0000\"\n    fun abrir(c: String) = if (c == clave()) \"interior\" else \"exterior\"\n}\nclass Nave : Esclusa {\n    ___\n}\nprintln(\"abre la \" + Nave().abrir(\"7412\"))",
+              "options": [
+                "override fun clave() = \"7412\"",
+                "fun codigo() = \"7412\"",
+                "fun clave(nueva: String) = \"7412\""
+              ],
+              "answer": 0,
+              "outputs": [
+                "clave() da \"7412\" → abre la interior",
+                "codigo() es otra función: clave() sigue en \"0000\" → abre la exterior",
+                "clave(nueva) es otra función: clave() sigue en \"0000\" → abre la exterior"
+              ],
+              "feedback": {
+                "1": "`abrir` llama a `clave()`, no a `codigo()`: la de la interfaz sigue dando `0000`.",
+                "2": "Con un parámetro es otra función: `abrir` llama a `clave()` sin argumentos, la de la interfaz."
+              }
+            }
+          ]
+        },
+        {
+          "id": "sealed-y-when",
+          "title": "sealed y when",
+          "lesson": "### Un tipo con variantes cerradas\n\n```kotlin\nsealed interface Pago\nclass Tarjeta(val ultimos: String) : Pago\nclass Efectivo(val monto: Int) : Pago\nobject Gratis : Pago\n\nfun resumen(p: Pago) = when (p) {\n    is Tarjeta -> \"tarjeta ${p.ultimos}\"\n    is Efectivo -> \"efectivo ${p.monto}\"\n    Gratis -> \"gratis\"\n}\n```\n\nCon `sealed`, las variantes de `Pago` son solo las que se declaran en su mismo paquete y módulo (aquí, en el mismo archivo). Como la lista está cerrada, el compilador puede comprobar que ese `when` las cubre todas, y no hace falta `else`.\n\nEn cada rama, `is` comprueba el tipo y además lo convierte: `p.ultimos` se lee porque ahí `p` ya es `Tarjeta` (un *smart cast*). `Gratis` es un `object`, la variante sin datos: hay uno solo, y se nombra sin `is`.\n\n### Lo que se gana\n\nCuando el tipo crezca, por ejemplo con una `Transferencia`, el compilador vuelve a comprobar cada `when` sin `else` que use `Pago`. Un `else` se la tragaría sin avisar.\n\n### sealed class\n\nLo mismo con una clase: sus hijas la extienden llamando a su constructor, con paréntesis, y así heredan lo que guarda.\n\n```kotlin\nsealed class Forma(val color: String)\nclass Circulo(val r: Int) : Forma(\"rojo\")\n```\n\nUna `sealed class` no se crea directamente: se crea una de sus hijas.",
+          "demo": {
+            "kind": "code",
+            "code": "sealed interface Pago\nclass Tarjeta(val ultimos: String) : Pago\nclass Efectivo(val monto: Int) : Pago\nobject Gratis : Pago\nfun resumen(p: Pago) = when (p) {\n    is Tarjeta -> \"tarjeta ${p.ultimos}\"\n    is Efectivo -> \"efectivo ${p.monto}\"\n    Gratis -> \"gratis\"\n}\nprintln(resumen(Efectivo(500)))\nprintln(resumen(Gratis))",
+            "steps": [
+              {
+                "line": 10,
+                "hi": "Efectivo(500)",
+                "say": "Se llama a `resumen` con un `Efectivo` de 500."
+              },
+              {
+                "line": 6,
+                "hi": "is Tarjeta",
+                "say": "No es una `Tarjeta`: esta rama no corre."
+              },
+              {
+                "line": 7,
+                "hi": "p.monto",
+                "say": "Es un `Efectivo`: en esta rama `p` ya es `Efectivo` y tiene `monto`."
+              },
+              {
+                "line": 10,
+                "out": "efectivo 500",
+                "say": "El `when` devuelve el texto de esa rama."
+              },
+              {
+                "line": 8,
+                "hi": "Gratis",
+                "say": "`Gratis` es un `object`: se compara con el único que hay, sin `is`."
+              },
+              {
+                "line": 11,
+                "out": "gratis",
+                "say": "Tres variantes, tres ramas y ningún `else`."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`accion(Verde)` entra en la rama de `Verde` y devuelve `avanza`. Como `Luz` es sellada y las dos variantes tienen su rama, el `when` no necesita `else`.",
+              "code": "sealed interface Luz\nobject Roja : Luz\nobject Verde : Luz\nfun accion(l: Luz) = when (l) {\n    Roja -> \"frena\"\n    Verde -> \"avanza\"\n}\nprintln(accion(Verde))",
+              "options": [
+                "avanza",
+                "frena",
+                "No compila: falta else",
+                "Verde"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`frena` es la rama de `Roja`, y se llamó con `Verde`.",
+                "2": "`Luz` es sellada y sus dos variantes tienen rama: no falta ninguna.",
+                "3": "Se imprime lo que devuelve la rama, no el nombre de la variante."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con este código, se agrega `object Amarilla : Luz` y no se toca `accion`. ¿Qué pasa?",
+              "explain": "`accion` es un `when` sin `else` sobre un tipo sellado: el compilador comprueba que cubra todas las variantes y, con `Amarilla`, ya no las cubre. El error sale al compilar, antes de que nadie llame a `accion(Amarilla)`.",
+              "code": "sealed interface Luz\nobject Roja : Luz\nobject Verde : Luz\nfun accion(l: Luz) = when (l) {\n    Roja -> \"frena\"\n    Verde -> \"avanza\"\n}",
+              "options": [
+                "Error de compilación en accion",
+                "accion(Amarilla) devuelve null",
+                "Una excepción al llamar accion(Amarilla)",
+                "Nada: cae en la primera rama"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`accion` devuelve `String`, que no admite `null`, y un caso sin rama no compila.",
+                "2": "No llega a correr: el `when` sin `else` se revisa al compilar.",
+                "3": "Un `when` no cae en una rama que no calza: sin la de `Amarilla`, no compila."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "En cada rama, `is` deja leer las propiedades de esa variante: el rectángulo da 2 * 5 = 10 y el círculo, 3 * 1 * 1 = 3. La suma es 13.",
+              "code": "sealed class Forma\nclass Circulo(val r: Int) : Forma()\nclass Rect(val a: Int, val b: Int) : Forma()\nfun area(f: Forma) = when (f) {\n    is Circulo -> 3 * f.r * f.r\n    is Rect -> f.a * f.b\n}\nprintln(area(Rect(2, 5)) + area(Circulo(1)))",
+              "answers": [
+                "13"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`Pago` tiene tres variantes y el `when` nombra dos: sin la rama de `Transferencia` no cubre todas, y el compilador marca el `when`, que es donde falta. Declarar la variante compila sin problema.",
+              "code": [
+                "sealed interface Pago",
+                "class Tarjeta(val ultimos: String) : Pago",
+                "class Efectivo(val monto: Int) : Pago",
+                "class Transferencia(val banco: String) : Pago",
+                "fun resumen(p: Pago) = when (p) {",
+                "    is Tarjeta -> \"tarjeta ${p.ultimos}\"",
+                "    is Efectivo -> \"efectivo ${p.monto}\"",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "3": "Agregar una variante a un tipo sellado compila: la línea se declara como las otras dos.",
+                "6": "En esta rama `p` ya es `Efectivo`: `p.monto` compila."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la rama para que `resumen(Cortesia)` dé `cortesía`.",
+              "explain": "`Cortesia` es un `object`: hay uno solo, así que la rama lo nombra y el `when` lo compara con `==`. `is Cortesia` también compila, pero no hace falta.",
+              "code": "sealed interface Pago\nclass Efectivo(val monto: Int) : Pago\nobject Cortesia : Pago\nfun resumen(p: Pago) = when (p) {\n    is Efectivo -> \"efectivo ${p.monto}\"\n    ___ -> \"cortesía\"\n}",
+              "answers": [
+                "Cortesia",
+                "is Cortesia"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada trozo de código con lo que hace.",
+              "explain": "`sealed` cierra la lista de variantes, y por eso el `when` no necesita `else`. `is` comprueba el tipo y, en su rama, deja leer lo que esa variante guarda. Un `object` es la variante sin datos: hay una sola. Y `else` se lleva todo lo que no se nombró, también lo que se agregue después.",
+              "pairs": [
+                [
+                  "`sealed interface Pago`",
+                  "un tipo cuyas variantes se conocen todas al compilar"
+                ],
+                [
+                  "`is Tarjeta ->`",
+                  "una rama que además deja leer `p.ultimos`"
+                ],
+                [
+                  "`object Gratis : Pago`",
+                  "una variante sin datos, de la que hay una sola"
+                ],
+                [
+                  "`else ->`",
+                  "una rama que recibe lo que las otras no nombran"
+                ]
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`map` cambia cada celda por su daño: las vacías dan 0 y las minas, su `danio`, que se lee porque la rama `is Mina` ya convirtió `c`. Queda `[0, 3, 0, 2]`, y la suma es 5.",
+              "code": "sealed interface Celda\nobject Vacia : Celda\nclass Mina(val danio: Int) : Celda\nval tablero = listOf(Vacia, Mina(3), Vacia, Mina(2))\nval total = tablero.map { c ->\n    when (c) {\n        Vacia -> 0\n        is Mina -> c.danio\n    }\n}.sum()\nprintln(total)",
+              "answers": [
+                "5"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "En la rama `is Correo`, `e` es un `Correo`, que guarda `dias`, no `minutos`. El *smart cast* convierte al tipo de la rama, y solo se leen las propiedades de ese tipo: ahí va `${e.dias} días`.",
+              "code": [
+                "sealed interface Envio",
+                "class Moto(val minutos: Int) : Envio",
+                "class Correo(val dias: Int) : Envio",
+                "fun demora(e: Envio) = when (e) {",
+                "    is Moto -> \"${e.minutos} min\"",
+                "    is Correo -> \"${e.minutos} días\"",
+                "}"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "3": "Las dos variantes tienen su rama: el `when` las cubre sin `else`.",
+                "4": "En la rama `is Moto`, `e` es una `Moto`, que tiene `minutos`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué no compila?",
+              "explain": "`Forma` es una `sealed class`: sus hijas la extienden llamando a su constructor, con paréntesis: `: Forma()`. Una `sealed interface` no los llevaría, porque no tiene constructor.",
+              "code": "sealed class Forma\nclass Circulo(val r: Int) : Forma",
+              "options": [
+                "Le faltan los paréntesis a Forma",
+                "Una sealed class no se puede extender",
+                "Circulo también tiene que ser sealed",
+                "Falta override antes de val r"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Se extiende: para eso está, y solo desde su mismo paquete y módulo.",
+                "2": "Las hijas no tienen que ser selladas: solo la madre cierra la lista.",
+                "3": "`r` es una propiedad nueva de `Circulo`, no reemplaza nada de `Forma`."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`resumen(Transferencia(\"BCI\"))` tiene que dar `transferencia BCI`, pero da `otro`. Arregla la línea sin dejar un `else`, para que el compilador avise si llega otra forma de pago.",
+              "explain": "El `else` se llevaba la `Transferencia` sin decir nada. Con su propia rama, `is Transferencia`, el `when` cubre las dos variantes y `p.banco` se lee porque ahí `p` ya es `Transferencia`.",
+              "hint": "¿Qué rama le falta al `when` para cubrir las dos variantes?",
+              "code": [
+                "sealed interface Pago",
+                "class Efectivo(val monto: Int) : Pago",
+                "class Transferencia(val banco: String) : Pago",
+                "fun resumen(p: Pago) = when (p) {",
+                "    is Efectivo -> \"efectivo ${p.monto}\"",
+                "    else -> \"otro\"",
+                "}",
+                "fun main() {",
+                "    println(resumen(Transferencia(\"BCI\")))",
+                "}"
+              ],
+              "answer": 5,
+              "answers": [
+                "is Transferencia -> \"transferencia ${p.banco}\"",
+                "is Transferencia -> \"transferencia \" + p.banco"
+              ],
+              "lineFeedback": {
+                "2": "La variante guarda el banco en `banco`: justo lo que hay que imprimir.",
+                "4": "La rama de `Efectivo` está bien: no es la que corre aquí."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`hora` está en la `sealed class` y cada hija se la pasa a su constructor con `Evento(h)`. Por eso se lee en cualquier `Evento`, sin `is`: queda `[7, 10]`.",
+              "code": "sealed class Evento(val hora: Int)\nclass Alarma(h: Int) : Evento(h)\nclass Reunion(h: Int, val sala: String) : Evento(h)\nval hoy = listOf(Alarma(7), Reunion(10, \"B\"))\nprintln(hoy.map { it.hora })",
+              "options": [
+                "[7, 10]",
+                "No compila: Alarma no tiene hora",
+                "[10]",
+                "[Alarma, Reunion]"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`Alarma` hereda `hora` de `Evento`: se la pasa con `Evento(h)`.",
+                "2": "`map` no filtra: da un valor por cada evento, y hay dos.",
+                "3": "`map` cambia cada evento por lo que devuelve la lambda: su `hora`."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El reactor se calienta y Peuco manda `Enfriar`, la orden que se sumó hace poco. ¿Qué rama va en el hueco para que se cumpla?",
+              "explain": "Solo una rama que nombre `Enfriar` cumple la orden. `else` e `is Orden` compilan, pero se llevan a `Enfriar` junto con todo lo que no se nombró, y el reactor no baja. Con la rama propia, el compilador además avisa si mañana llega otra orden.",
+              "scene": "reactor",
+              "code": "sealed interface Orden\nobject Calentar : Orden\nobject Apagar : Orden\nobject Enfriar : Orden\nfun ejecutar(o: Orden) = when (o) {\n    Calentar -> \"sube la temperatura\"\n    Apagar -> \"apaga el reactor\"\n    ___\n}\nprintln(ejecutar(Enfriar))",
+              "options": [
+                "Enfriar -> \"baja la temperatura\"",
+                "else -> \"mantiene la temperatura\"",
+                "is Orden -> \"repite la última orden\""
+              ],
+              "answer": 0,
+              "outputs": [
+                "Enfriar → baja la temperatura",
+                "else atrapa a Enfriar → mantiene la temperatura",
+                "is Orden vale para toda orden → repite la última orden"
+              ],
+              "feedback": {
+                "1": "El `else` se lleva a `Enfriar` sin avisar, y mantener la temperatura no enfría el reactor.",
+                "2": "Toda orden es una `Orden`: la rama atrapa a `Enfriar` y no baja la temperatura."
+              }
+            }
+          ]
+        },
+        {
+          "id": "object-y-companion",
+          "title": "object y companion object",
+          "lesson": "### Un solo objeto\n\n```kotlin\nobject Config {\n    var idioma = \"es\"\n    fun saludo() = if (idioma == \"es\") \"Hola\" else \"Hello\"\n}\nConfig.idioma = \"en\"\nprintln(Config.saludo())   // Hello\n```\n\n`object` declara una clase y su única instancia a la vez. No tiene constructor: se usa por su nombre, y lo que cambia lo ven todos los que lo usan, porque no hay otro. Se imprime como cualquier clase, con su nombre y un código hash; un `data object` se imprime solo con su nombre.\n\n### companion object en vez de static\n\nKotlin no tiene `static`. Lo que en Java sería de la clase, y no de cada instancia, va en su `companion object`:\n\n```kotlin\nclass Pin private constructor(val n: String) {\n    companion object {\n        const val MAX = 4\n        fun crear(s: String) = Pin(s.take(MAX))\n    }\n}\nprintln(Pin.crear(\"123456\").n)   // 1234\n```\n\nSe usa con el nombre de la clase: `Pin.MAX`, `Pin.crear(...)`. Hay uno solo para toda la clase, no uno por instancia. Con `private constructor`, solo el código de la clase (el companion incluido) puede llamar a `Pin(...)`. `take(4)` se queda con los primeros 4 caracteres.\n\n`const val` es una constante que se conoce al compilar: un número, un `Boolean`, un `Char` o un `String`, y solo en un `object`, en un companion o fuera de toda clase.",
+          "demo": {
+            "kind": "code",
+            "code": "object Config {\n    var idioma = \"es\"\n}\nval a = Config\nval b = Config\na.idioma = \"en\"\nprintln(b.idioma)\nclass Pin private constructor(val n: String) {\n    companion object {\n        const val MAX = 4\n        fun crear(s: String) = Pin(s.take(MAX))\n    }\n}\nprintln(Pin.crear(\"123456\").n)",
+            "steps": [
+              {
+                "line": 4,
+                "hi": "Config",
+                "say": "`a` no es una copia: es el único `Config` que hay."
+              },
+              {
+                "line": 5,
+                "hi": "Config",
+                "say": "`b` también lo es: `a` y `b` nombran el mismo objeto."
+              },
+              {
+                "line": 6,
+                "hi": "a.idioma = \"en\"",
+                "say": "Se cambia el idioma a través de `a`."
+              },
+              {
+                "line": 7,
+                "out": "en",
+                "say": "`b` lee el cambio, porque el objeto es uno solo."
+              },
+              {
+                "line": 14,
+                "hi": "Pin.crear(\"123456\")",
+                "say": "`crear` se llama con el nombre de la clase, sin un `Pin` antes."
+              },
+              {
+                "line": 11,
+                "hi": "s.take(MAX)",
+                "say": "Dentro del companion sí se puede usar el constructor privado."
+              },
+              {
+                "line": 14,
+                "out": "1234",
+                "say": "El `Pin` se quedó con los primeros 4 caracteres."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`Marcador` es un `object`: hay uno solo, y las dos sumas cambian el mismo `puntos`. 0 + 5 + 3 = 8.",
+              "code": "object Marcador {\n    var puntos = 0\n}\nMarcador.puntos += 5\nMarcador.puntos += 3\nprintln(Marcador.puntos)",
+              "options": [
+                "8",
+                "3",
+                "0",
+                "No compila: falta crear el Marcador"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las dos líneas cambian el mismo `Marcador`: la segunda suma sobre lo que dejó la primera.",
+                "2": "`Marcador.puntos += 5` sí cambia el objeto: se imprime lo que quedó.",
+                "3": "Un `object` ya existe: se usa por su nombre, sin crearlo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué no compila?",
+              "explain": "`Marcador` es un `object`: el nombre ya es la instancia, y no tiene constructor para crear otra. Se usa tal cual: `Marcador.puntos`.",
+              "code": "object Marcador {\n    var puntos = 0\n}\nval m = Marcador()\nprintln(m.puntos)",
+              "options": [
+                "Marcador ya es la instancia: no se crea otra",
+                "Falta new antes de Marcador",
+                "Las propiedades de un object tienen que ser val",
+                "Falta companion antes de object"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Kotlin no usa `new` nunca; y un `object` tampoco se crea sin él.",
+                "2": "Un `object` puede tener `var`: el problema está en la línea que lo usa.",
+                "3": "Un `object` vale por sí solo; `companion` es para uno dentro de una clase."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`desdeF` está en el companion: se llama con el nombre de la clase y crea la `Temperatura`. (212 - 32) / 1.8 da 100.0, un `Double`.",
+              "code": "class Temperatura(val celsius: Double) {\n    companion object {\n        fun desdeF(f: Double) = Temperatura((f - 32) / 1.8)\n    }\n}\nprintln(Temperatura.desdeF(212.0).celsius)",
+              "answers": [
+                "100.0"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para crear un `Usuario` llamado `ana` con la función de su companion.",
+              "explain": "El constructor es privado, así que desde afuera el `Usuario` se crea con `crear`, que está en el companion y se llama con el nombre de la clase: `Usuario.crear(\"ana\")`.",
+              "code": "class Usuario private constructor(val nombre: String) {\n    companion object {\n        fun crear(nombre: String) = Usuario(nombre)\n    }\n}\nval u = ___\nprintln(u.nombre)",
+              "answers": [
+                "Usuario.crear(\"ana\")",
+                "Usuario.crear(nombre = \"ana\")",
+                "Usuario.Companion.crear(\"ana\")"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "El constructor de `Pedido` es privado: fuera de la clase no se puede llamar a `Pedido(7)`. Desde afuera, un pedido se crea con `Pedido.nuevo()`, que está en el companion y sí puede usarlo.",
+              "code": [
+                "class Pedido private constructor(val id: Int) {",
+                "    companion object {",
+                "        private var siguiente = 1",
+                "        fun nuevo() = Pedido(siguiente++)",
+                "    }",
+                "}",
+                "fun main() {",
+                "    val a = Pedido.nuevo()",
+                "    val b = Pedido(7)",
+                "    println(a.id)",
+                "}"
+              ],
+              "answer": 8,
+              "lineFeedback": {
+                "2": "Una variable privada del companion es una sola para toda la clase: compila.",
+                "9": "`id` es una propiedad pública del pedido: se lee desde afuera."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `VERANO`, pero no compila. Arregla la línea sin tocar la clase `Cupon`.",
+              "explain": "El constructor de `Cupon` es privado: desde `main` no se puede llamar a `Cupon(...)`. La forma de crear uno es `Cupon.de(...)`, del companion, que además lo pasa a mayúsculas.",
+              "hint": "¿Qué función de la clase puede crear un `Cupon` desde afuera?",
+              "code": [
+                "class Cupon private constructor(val codigo: String) {",
+                "    companion object {",
+                "        fun de(texto: String) = Cupon(texto.uppercase())",
+                "    }",
+                "}",
+                "fun main() {",
+                "    val c = Cupon(\"verano\")",
+                "    println(c.codigo)",
+                "}"
+              ],
+              "answer": 6,
+              "answers": [
+                "val c = Cupon.de(\"verano\")",
+                "val c = Cupon.Companion.de(\"verano\")",
+                "val c = Cupon.de(texto = \"verano\")",
+                "val c = Cupon.de(\"VERANO\")"
+              ],
+              "lineFeedback": {
+                "2": "Dentro del companion sí se puede usar el constructor privado: compila.",
+                "7": "`codigo` es pública: se lee desde `main` sin problema."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Con `data object`, Kotlin genera un `toString` que da solo el nombre: `Lleno`. Un `object` común se imprime con su nombre, una `@` y un código hash.",
+              "code": "data object Lleno\nprintln(Lleno)",
+              "options": [
+                "Lleno",
+                "Lleno@6d06d69c",
+                "Lleno()",
+                "data object Lleno"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso imprime un `object` sin `data`: el nombre, una `@` y un código hash.",
+                "2": "Un `object` no tiene constructor: su `toString` no lleva paréntesis.",
+                "3": "Se imprime el objeto, no su declaración."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Con `object Cola { val turnos = mutableListOf<String>() }`, ordena `main` para que imprima `[ana, luis]` y después `ana`.",
+              "explain": "Los dos `add` cambian la misma lista, porque `Cola` es una sola: primero `ana`, después `luis`. Recién entonces se imprime la lista y su primer turno.",
+              "lines": [
+                "fun main() {",
+                "    Cola.turnos.add(\"ana\")",
+                "    Cola.turnos.add(\"luis\")",
+                "    println(Cola.turnos)",
+                "    println(Cola.turnos[0])",
+                "}"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`siguiente` está en el companion: hay uno solo para todos los boletos. `a` toma el 1 y lo sube a 2; `b` toma el 2 y lo sube a 3. Al final, `Boleto.siguiente` vale 3.",
+              "code": "class Boleto {\n    val numero = siguiente++\n    companion object {\n        var siguiente = 1\n    }\n}\nval a = Boleto()\nval b = Boleto()\nprintln(\"${a.numero} ${b.numero} ${Boleto.siguiente}\")",
+              "answers": [
+                "1 2 3"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`const val` necesita un valor que se conozca al compilar, y solo de un tipo básico: un número, un `Boolean`, un `Char` o un `String`. Una lista se crea al correr, así que `NOMBRES` tiene que ser un `val` común.",
+              "code": [
+                "object Limites {",
+                "    const val MAX = 10",
+                "    const val NOMBRES = listOf(\"a\", \"b\")",
+                "    val MIN = 1",
+                "}",
+                "fun main() {",
+                "    println(Limites.MAX)",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "`MIN` es una propiedad del object: se lee como `Limites.MIN`.",
+                "6": "`MAX` se lee con el nombre del object: compila."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "Dentro de la clase, `MAX` del companion se usa sin el nombre de la clase. `Bohemia` tiene 7 letras, más que 5: `take(5)` deja `Bohem` y se le suman los tres puntos.",
+              "code": "class Cancion(val titulo: String) {\n    companion object {\n        const val MAX = 5\n    }\n    fun corto() = if (titulo.length > MAX) titulo.take(MAX) + \"...\" else titulo\n}\nprintln(Cancion(\"Bohemia\").corto())",
+              "answers": [
+                "Bohem..."
+              ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "El teletransporte lleva a Peuco si su mochila pesa 20 kg o menos. En la otra mochila van 18 kg. ¿Qué va en el hueco para que Peuco salte?",
+              "explain": "Con `var peso = 0`, cada mochila lleva su propio peso: la de Peuco, 6 kg. En un companion, `peso` es uno solo para todas las mochilas y suma los 18 kg de la otra: 24. Y partir en 20 deja la de Peuco en 26.",
+              "scene": "teletransporte",
+              "code": "class Mochila {\n    ___\n    fun meter(kg: Int) { peso += kg }\n    fun liviana() = peso <= 20\n}\nval otra = Mochila()\nval dePeuco = Mochila()\notra.meter(18)\ndePeuco.meter(6)\nprintln(if (dePeuco.liviana()) \"salta\" else \"pesa demasiado\")",
+              "options": [
+                "var peso = 0",
+                "companion object { var peso = 0 }",
+                "var peso = 20"
+              ],
+              "answer": 0,
+              "outputs": [
+                "la mochila de Peuco pesa 6 → salta",
+                "el peso del companion es uno para las dos: 24 → pesa demasiado",
+                "parte en 20 y suma 6: 26 → pesa demasiado"
+              ],
+              "feedback": {
+                "1": "Lo del companion es uno para toda la clase: la mochila de Peuco suma también los 18 kg de la otra.",
+                "2": "Una mochila vacía pesa 0: partir en 20 deja la de Peuco en 26."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-interfaces-sealed-y-object",
+          "title": "Jefe: Interfaces, sealed class y object",
+          "lesson": "### Repaso del mundo\n\n- Una `interface` declara lo que una clase tiene que tener y puede traer funciones con cuerpo. Se implementa con `:`, y cada miembro que implementa o reemplaza lleva `override`.\n- Sus propiedades no llevan valor inicial con `=`; un valor por defecto va con `get()`.\n- `sealed` cierra la lista de variantes: un `when` que las nombra todas no necesita `else`, y el compilador avisa si falta una.\n- En una rama `is`, el valor ya es de ese tipo (*smart cast*). Las hijas de una `sealed class` llaman a su constructor: `: Forma()`.\n- `object` es una clase con su única instancia; `companion object` guarda lo que es de la clase y no de cada instancia.\n\n```kotlin\nsealed interface Ficha { fun valor(): Int }\nobject Blanca : Ficha { override fun valor() = 0 }\nclass Numero(val n: Int) : Ficha { override fun valor() = n }\nprintln(listOf(Numero(3), Blanca).map { it.valor() })   // [3, 0]\n```",
+          "demo": {
+            "kind": "code",
+            "code": "sealed interface Ficha {\n    fun valor(): Int\n}\nobject Blanca : Ficha {\n    override fun valor() = 0\n}\nclass Numero(val n: Int) : Ficha {\n    override fun valor() = n\n}\nfun doble(f: Ficha) = when (f) {\n    Blanca -> \"blanca\"\n    is Numero -> \"doble ${f.n}\"\n}\nval fichas = listOf(Numero(3), Blanca)\nprintln(fichas.map { it.valor() })\nprintln(doble(Numero(5)))",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "sealed interface",
+                "say": "Una interfaz sellada: sus variantes son las de este archivo."
+              },
+              {
+                "line": 4,
+                "hi": "object Blanca",
+                "say": "`Blanca` es un `object`: una sola, sin datos."
+              },
+              {
+                "line": 14,
+                "hi": "listOf(Numero(3), Blanca)",
+                "say": "Una lista con las dos variantes, guardadas como `Ficha`."
+              },
+              {
+                "line": 15,
+                "out": "[3, 0]",
+                "say": "Cada una usa su `valor()`, con `override`."
+              },
+              {
+                "line": 12,
+                "hi": "f.n",
+                "say": "En la rama `is Numero`, `f` ya es `Numero` y tiene `n`."
+              },
+              {
+                "line": 16,
+                "out": "doble 5",
+                "say": "El `when` nombra las dos variantes: no necesita `else`."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "Cada figura usa su `area()`: el cuadrado de lado 3 da 9 y el rectángulo de 2 por 4, 8. `map` da `[9, 8]` y `sum()`, 17.",
+              "code": "sealed interface Figura {\n    fun area(): Int\n}\nclass Cuadrado(val l: Int) : Figura {\n    override fun area() = l * l\n}\nclass Rect(val a: Int, val b: Int) : Figura {\n    override fun area() = a * b\n}\nval figuras = listOf(Cuadrado(3), Rect(2, 4))\nprintln(figuras.map { it.area() }.sum())",
+              "answers": [
+                "17"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`is Cargable` es verdadero para cada objeto cuya clase implementa la interfaz: los dos `Celular`. La `Piedra` no la implementa. `count` da 2.",
+              "code": "interface Cargable\nclass Celular : Cargable\nclass Piedra\nval cosas = listOf(Celular(), Piedra(), Celular())\nprintln(cosas.count { it is Cargable })",
+              "options": [
+                "2",
+                "3",
+                "0",
+                "No compila: la lista mezcla tipos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`Piedra` no implementa `Cargable`: `is` da `false` para ella.",
+                "2": "`is` mira la clase de cada objeto, y `Celular` implementa `Cargable` aunque la interfaz esté vacía.",
+                "3": "Una lista puede mezclar clases: su tipo queda como el que tienen en común, `Any`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Cada `Caja()` es otra, pero las dos suman en `Tienda`, que es un `object`: hay una sola. Tras dos cobros, `ventas` vale 2.",
+              "code": "object Tienda {\n    var ventas = 0\n}\nclass Caja {\n    fun cobrar() { Tienda.ventas++ }\n}\nCaja().cobrar()\nCaja().cobrar()\nprintln(Tienda.ventas)",
+              "options": [
+                "2",
+                "1",
+                "0",
+                "No compila: Tienda no se creó"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las cajas son dos, pero `Tienda` es una sola: las dos suman en el mismo `ventas`.",
+                "2": "`cobrar` sí cambia `Tienda.ventas`: se imprime lo que quedó después de los dos cobros.",
+                "3": "Un `object` no se crea: existe desde que se usa por primera vez."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`puntos` da 0 para la `Blanca` y el doble de `n` para un `Numero`: 3 da 6 y 5 da 10. `map` los deja en el orden de la lista.",
+              "code": "sealed interface Ficha\nobject Blanca : Ficha\nclass Numero(val n: Int) : Ficha\nfun puntos(f: Ficha) = when (f) {\n    Blanca -> 0\n    is Numero -> f.n * 2\n}\nprintln(listOf(Numero(3), Blanca, Numero(5)).map { puntos(it) })",
+              "answers": [
+                "[6, 0, 10]"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`sonido` de `Vaca` implementa el de `Animal`, pero le falta `override`. `Gato` lo lleva, y por eso su línea compila.",
+              "code": [
+                "sealed interface Animal {",
+                "    fun sonido(): String",
+                "}",
+                "class Gato : Animal {",
+                "    override fun sonido() = \"miau\"",
+                "}",
+                "class Vaca : Animal {",
+                "    fun sonido() = \"mu\"",
+                "}"
+              ],
+              "answer": 7,
+              "lineFeedback": {
+                "1": "Una función sin cuerpo en la interfaz: cada variante la implementa.",
+                "6": "`Vaca` implementa la interfaz sellada con `:`, sin paréntesis: compila."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `Moto` reemplace `ruedas`, de la interfaz, con 2.",
+              "explain": "`ruedas` trae 4 por defecto con `get()`. Para reemplazarla, la clase la declara con `override` y su propio valor.",
+              "code": "interface Vehiculo {\n    val ruedas: Int get() = 4\n}\nclass Moto : Vehiculo {\n    ___\n}\nprintln(Moto().ruedas)",
+              "answers": [
+                "override val ruedas = 2",
+                "override val ruedas: Int = 2",
+                "override val ruedas get() = 2",
+                "override val ruedas: Int get() = 2"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la clase `Pedido`: su constructor es privado y un companion la crea con `nuevo(id)`.",
+              "explain": "El constructor privado va en la primera línea, con la clase. Adentro, el `companion object` y, en él, `nuevo`, que sí puede llamar a `Pedido(id)`. Cada llave cierra lo que abrió, de adentro hacia afuera.",
+              "lines": [
+                "class Pedido private constructor(val id: Int) {",
+                "    companion object {",
+                "        fun nuevo(id: Int) = Pedido(id)",
+                "    }",
+                "}"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`Estado` es una `sealed class`: cada hija llama a su constructor, con paréntesis. `Listo` lo hace con `Estado()`; a `Error` le faltan: va `: Estado()`.",
+              "code": [
+                "sealed class Estado",
+                "object Listo : Estado()",
+                "class Error(val msg: String) : Estado",
+                "fun texto(e: Estado) = when (e) {",
+                "    Listo -> \"listo\"",
+                "    is Error -> \"error: ${e.msg}\"",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Un `object` también puede ser hija de una `sealed class`: llama a su constructor.",
+                "3": "Las dos variantes tienen rama: el `when` no necesita `else`."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `3`, pero no compila. Arregla la línea.",
+              "explain": "`Nota` guarda `valor` y es una `sealed class`: cada hija le pasa el suyo al constructor. `Aprobada` lo hace con `Nota(v)`; `Reprobada` también tiene que hacerlo.",
+              "hint": "¿Cómo le pasa `Aprobada` su valor a `Nota`?",
+              "code": [
+                "sealed class Nota(val valor: Int)",
+                "class Aprobada(v: Int) : Nota(v)",
+                "class Reprobada(v: Int) : Nota",
+                "fun main() {",
+                "    println(Reprobada(3).valor)",
+                "}"
+              ],
+              "answer": 2,
+              "answers": [
+                "class Reprobada(v: Int) : Nota(v)",
+                "class Reprobada(v: Int) : Nota(valor = v)"
+              ],
+              "lineFeedback": {
+                "1": "Así se extiende una `sealed class` que guarda algo: pasándoselo al constructor.",
+                "4": "`valor` está en `Nota`: se lee en cualquier hija."
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
