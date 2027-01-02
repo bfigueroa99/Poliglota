@@ -171,6 +171,16 @@ export const PUZZLE_GATES: Readonly<Record<PuzzleKindId, Readonly<Record<string,
     'sumador-completo': ['arquitectura/circuitos-combinacionales'],
     'sumador-de-2-bits': ['arquitectura/jefe-logica'],
   },
+  maquetar: {
+    'al-centro': ['html-css/flexbox-y-grid'],
+    'al-rincon': ['html-css/flexbox-y-grid'],
+    'columna-a-la-derecha': ['html-css/flexbox-y-grid'],
+    'orden-de-carga': ['html-css/flexbox-y-grid'],
+    'dos-filas': ['html-css/flexbox-y-grid'],
+    'columnas-a-medida': ['html-css/jefe-css'],
+    'una-caja-a-lo-ancho': ['html-css/jefe-css'],
+    'bodega-completa': ['html-css/jefe-css'],
+  },
 };
 
 /**

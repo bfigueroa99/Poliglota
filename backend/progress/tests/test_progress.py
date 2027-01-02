@@ -140,6 +140,7 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
                 "misterio/tanque-vacio": {"stars": 3, "at": "2026-12-23T15:00:00.000Z"},
                 "automatas/termina-en-ab": {"stars": 2, "at": "2026-12-28T15:00:00.000Z"},
                 "compuertas/sumador-completo": {"stars": 3, "at": "2026-12-28T16:00:00.000Z"},
+                "maquetar/dos-filas": {"stars": 2, "at": "2027-01-02T16:00:00.000Z"},
             },
         )
         progress["levels"]["vim/modos"]["skipped"] = True

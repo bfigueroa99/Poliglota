@@ -51,7 +51,7 @@ const PRIMEROS: Progress['levels'] = {
  * Los jugadores sembrados, por lo que jugaron:
  * - `conMedallas`, el de las pantallas: una medalla de cada grado en el estante (bronce de Python, plata de TypeScript,
  *   oro de C y épica de Bash, que destaca) y las demás pistas en silueta. Compró la Corona y la lleva puesta: la mascota
- *   sale con ella y la tienda dice «Ya es tuyo».
+ *   sale con ella y la tienda dice «Ya es tuyo». Jugó también «Flexbox y Grid» de HTML y CSS, que abre Maquetar.
  * - `sinSaldo`: Bash entero con 3 estrellas (su oro), sin legendarios ni compras. No le alcanza para la Corona: la
  *   tienda dice cuánto le falta.
  */
@@ -61,6 +61,7 @@ const NIVELES: Record<Jugador, () => Progress['levels']> = {
   conMedallas: () => ({
     ...PRIMEROS,
     ...nivelesDe('python', 2, { solo: ['jefe-fundamentos'] }),
+    ...nivelesDe('html-css', 2, { solo: ['flexbox-y-grid'] }),
     ...nivelesDe('typescript', 2),
     ...nivelesDe('c', 3),
     ...nivelesDe('bash', 3, { legendary: true }),
