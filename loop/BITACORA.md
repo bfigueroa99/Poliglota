@@ -5511,3 +5511,23 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: iteracion. De turno, plain-language (reserva): `medir.py` sobre las cuatro lecciones da INFLESZ 85 y 13,1 palabras por frase. Saltada: auth-and-authorization (el cambio es contenido de HTML y CSS, sin cuentas ni claves).
 - Issues: Refs #521
 - PR: #531
+
+## Loop 350 · ISSUE · 2027-01-02
+- Qué: #522. pandas suma un tercer mundo, `remodelar` («Remodelar sin sorpresas»), con 47 ejercicios y 1 trampa: `ancha-y-larga` (12: `melt`, `pivot`, `pivot_table` con `aggfunc`), `cambiar-sin-sorpresas` (13, trampa `esclusa`: Copy-on-Write de pandas 3, asignación encadenada, `inplace` sobre una columna sola, una columna guardada en una variable, `loc` en un paso y `assign`, también con `lambda`), `vectorizar` (12: columnas enteras en vez de `apply` o `for`, `np.where`, `map` frente a `replace`, `.str`, `astype("category")` y `memory_usage(deep=True)`) y `jefe-remodelar` (10). `since` sin fecha de `pandas/remodelar` en `certification.ts`, `certification.py`, el fixture y la lista de `certification.test.ts`; README recontado.
+- Por qué: el parte daba ISSUE; #522 era el sugerido y #523 lo tenía la otra corrida (loop/349, par-1). Corrida en paralelo (par-2).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 405, frontend: tests: 7593`.
+  - Un script (`verify.py`, en el scratchpad) corre cada bug, cada respuesta de cada fix, cada opción de la trampa, los inputs y el código de las lecciones en pandas 2.2.3, 3.0.0 (Python 3.14) y 3.1.2 (con y sin pyarrow, Python 3.13 y 3.14): `FALLAS: 0` en los cinco. Lo que cambia entre 2.2 y 3 (`df["c"][filtro] = x`, `s = df["c"]; s.iloc[0] = …`, `df["c"].fillna(…, inplace=True)`, `abierta[:] = False`) lo dice el texto, y cada ejercicio que depende de eso dice «en pandas 3».
+  - Documentación de pandas buscada con WebSearch (sin WebFetch): solo títulos (guía «Copy-on-Write (CoW)» 3.0, migration guide, `ChainedAssignmentError`, anuncio de 3.0). La evidencia fuerte son las corridas y los textos de los avisos de 3.1.2.
+  - Un script: ninguna lección trae la línea entera de una respuesta; ninguna correcta es la más larga; cada lección de 152 a 247 palabras. `totales.py`: `51 201 791 9074 133 13454` antes de integrar.
+  - `npx vitest run src/content/ src/ui/Markdown.content.test.tsx src/core/`: 907 pasan; `manage.py test content`: OK. Chromium a 390 y 320 px: axe sin violaciones propias (`page-has-heading-one` sale igual en `agrupar`) y sin scroll horizontal. `flock … npx playwright test --trace off`: 187 pasan. Puerta: `PUERTA VERDE · sello guardado` en cada commit.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, con pandas 3.0.0 y Python 3.14). Confirmó todo lo técnico, también `ChainedAssignmentError` en 3.14. Encontró:
+  - la trampa era el ejemplo de la lección con otros nombres y repetía el contraste del match y del bug de los 8 primeros (y tres ejercicios del mundo 1): ahora es una columna guardada en una variable (`abierta[:]`, `abierta.iloc[1]`), que solo tiene este nivel;
+  - los 7 bugs se resolvían por descarte (import, datos, línea mala, print): cada uno lleva una línea de trabajo más (`str.strip`, `str.lower`, `sort_values`, `round`, un filtro);
+  - temas repetidos 4 o 5 veces (asignación encadenada; `map`/`replace`; `apply` por fila): a lo más 3 por nivel, con `assign` y `lambda`, devolver una columna a la tabla, `np.where` y `astype` para escribir, y `.str`;
+  - el explain de vectorizar #0 daba el fix #11, `astype` no se enseñaba, el fix de humedad rechazaba la forma con `loc` e `isna` que enseña su nivel, y faltaban formas equivalentes (`pd.pivot`, `set_index`/`unstack`, `groupby`/`unstack`, `aggfunc=sum`, `mul`, atributos);
+  - «cientos de veces» (midió ~1500): «cientos o miles»; «tarda minutos» sin medir: fuera; el jefe estrenaba `assign` con `lambda`: ahora se enseña en su nivel.
+- Modelos: la sesión (Opus 5.5) en todo, al primer intento en la puerta; revisión: subagente `revisor-loop`.
+- Skills: design-critique (de turno): las animaciones se partían a 320 px; el código de las tres `table` bajó a 24 caracteres por línea. Saltadas: accessibility (calzó la de turno; axe y 320 px se pasaron igual) y migration-safety (no cambia el progreso).
+- Issues: Refs #522
+- PR: #532
